@@ -393,6 +393,10 @@ export function projectConversation(
           pushNotice(CONVERSATION_NOTICE_KINDS.FINALIZING, event);
         else if (change.toState === ASSESSMENT_LIFECYCLE_STATES.FAILED)
           pushNotice(CONVERSATION_NOTICE_KINDS.FAILED, event);
+        else if (change.toState === ASSESSMENT_LIFECYCLE_STATES.CANCELLED) {
+          closeWork(event.timestamp);
+          pushNotice(CONVERSATION_NOTICE_KINDS.CANCELLED, event);
+        }
         else if (
           change.toState === ASSESSMENT_LIFECYCLE_STATES.COMPLETE &&
           !completionEmitted

@@ -1,0 +1,507 @@
+{
+  "assessmentId": "11111111-1111-4111-8111-111111111111",
+  "states": {
+    "WORKING": {
+      "lifecycle": {
+        "state": "ACTIVE"
+      },
+      "executionState": "RUNNING",
+      "events": [
+        {
+          "eventId": "00000000-0000-4000-8000-000000000001",
+          "assessmentId": "11111111-1111-4111-8111-111111111111",
+          "threadId": "22222222-2222-4222-8222-222222222222",
+          "sequence": 1,
+          "timestamp": "2026-10-11T10:00:00.000Z",
+          "actorType": "API",
+          "eventType": "ASSESSMENT_LIFECYCLE_CHANGED",
+          "payload": {
+            "fromState": "PREPARING",
+            "toState": "ACTIVE",
+            "assessmentRevision": 1
+          }
+        },
+        {
+          "eventId": "00000000-0000-4000-8000-000000000002",
+          "assessmentId": "11111111-1111-4111-8111-111111111111",
+          "threadId": "22222222-2222-4222-8222-222222222222",
+          "sequence": 2,
+          "timestamp": "2026-10-11T10:00:01.000Z",
+          "actorType": "RUNTIME",
+          "executionId": "33333333-3333-4333-8333-333333333333",
+          "eventType": "EXECUTION_STATE_CHANGED",
+          "payload": {
+            "fromState": "QUEUED",
+            "toState": "RUNNING"
+          }
+        }
+      ],
+      "control": null
+    },
+    "STOPPING": {
+      "lifecycle": {
+        "state": "ACTIVE"
+      },
+      "executionState": "RUNNING",
+      "events": [
+        {
+          "eventId": "00000000-0000-4000-8000-000000000001",
+          "assessmentId": "11111111-1111-4111-8111-111111111111",
+          "threadId": "22222222-2222-4222-8222-222222222222",
+          "sequence": 1,
+          "timestamp": "2026-10-11T10:00:00.000Z",
+          "actorType": "API",
+          "eventType": "ASSESSMENT_LIFECYCLE_CHANGED",
+          "payload": {
+            "fromState": "PREPARING",
+            "toState": "ACTIVE",
+            "assessmentRevision": 1
+          }
+        },
+        {
+          "eventId": "00000000-0000-4000-8000-000000000002",
+          "assessmentId": "11111111-1111-4111-8111-111111111111",
+          "threadId": "22222222-2222-4222-8222-222222222222",
+          "sequence": 2,
+          "timestamp": "2026-10-11T10:00:01.000Z",
+          "actorType": "RUNTIME",
+          "executionId": "33333333-3333-4333-8333-333333333333",
+          "eventType": "EXECUTION_STATE_CHANGED",
+          "payload": {
+            "fromState": "QUEUED",
+            "toState": "RUNNING"
+          }
+        }
+      ],
+      "control": {
+        "state": "STOP_REQUESTED",
+        "targetRunId": "33333333-3333-4333-8333-333333333333",
+        "requestId": null
+      }
+    },
+    "PAUSED": {
+      "lifecycle": {
+        "state": "PAUSED"
+      },
+      "executionState": "PAUSED",
+      "events": [
+        {
+          "eventId": "00000000-0000-4000-8000-000000000001",
+          "assessmentId": "11111111-1111-4111-8111-111111111111",
+          "threadId": "22222222-2222-4222-8222-222222222222",
+          "sequence": 1,
+          "timestamp": "2026-10-11T10:00:00.000Z",
+          "actorType": "API",
+          "eventType": "ASSESSMENT_LIFECYCLE_CHANGED",
+          "payload": {
+            "fromState": "PREPARING",
+            "toState": "ACTIVE",
+            "assessmentRevision": 1
+          }
+        },
+        {
+          "eventId": "00000000-0000-4000-8000-000000000002",
+          "assessmentId": "11111111-1111-4111-8111-111111111111",
+          "threadId": "22222222-2222-4222-8222-222222222222",
+          "sequence": 2,
+          "timestamp": "2026-10-11T10:00:01.000Z",
+          "actorType": "RUNTIME",
+          "executionId": "33333333-3333-4333-8333-333333333333",
+          "eventType": "EXECUTION_STATE_CHANGED",
+          "payload": {
+            "fromState": "QUEUED",
+            "toState": "RUNNING"
+          }
+        },
+        {
+          "eventId": "00000000-0000-4000-8000-000000000003",
+          "assessmentId": "11111111-1111-4111-8111-111111111111",
+          "threadId": "22222222-2222-4222-8222-222222222222",
+          "sequence": 3,
+          "timestamp": "2026-10-11T10:00:20.000Z",
+          "actorType": "RUNTIME",
+          "executionId": "33333333-3333-4333-8333-333333333333",
+          "eventType": "EXECUTION_STATE_CHANGED",
+          "payload": {
+            "fromState": "RUNNING",
+            "toState": "PAUSED"
+          }
+        }
+      ],
+      "control": null
+    },
+    "CONTINUING": {
+      "lifecycle": {
+        "state": "PAUSED"
+      },
+      "executionState": "PAUSED",
+      "events": [
+        {
+          "eventId": "00000000-0000-4000-8000-000000000001",
+          "assessmentId": "11111111-1111-4111-8111-111111111111",
+          "threadId": "22222222-2222-4222-8222-222222222222",
+          "sequence": 1,
+          "timestamp": "2026-10-11T10:00:00.000Z",
+          "actorType": "API",
+          "eventType": "ASSESSMENT_LIFECYCLE_CHANGED",
+          "payload": {
+            "fromState": "PREPARING",
+            "toState": "ACTIVE",
+            "assessmentRevision": 1
+          }
+        },
+        {
+          "eventId": "00000000-0000-4000-8000-000000000002",
+          "assessmentId": "11111111-1111-4111-8111-111111111111",
+          "threadId": "22222222-2222-4222-8222-222222222222",
+          "sequence": 2,
+          "timestamp": "2026-10-11T10:00:01.000Z",
+          "actorType": "RUNTIME",
+          "executionId": "33333333-3333-4333-8333-333333333333",
+          "eventType": "EXECUTION_STATE_CHANGED",
+          "payload": {
+            "fromState": "QUEUED",
+            "toState": "RUNNING"
+          }
+        },
+        {
+          "eventId": "00000000-0000-4000-8000-000000000003",
+          "assessmentId": "11111111-1111-4111-8111-111111111111",
+          "threadId": "22222222-2222-4222-8222-222222222222",
+          "sequence": 3,
+          "timestamp": "2026-10-11T10:00:20.000Z",
+          "actorType": "RUNTIME",
+          "executionId": "33333333-3333-4333-8333-333333333333",
+          "eventType": "EXECUTION_STATE_CHANGED",
+          "payload": {
+            "fromState": "RUNNING",
+            "toState": "PAUSED"
+          }
+        }
+      ],
+      "control": {
+        "state": "RESUME_REQUESTED",
+        "targetRunId": "33333333-3333-4333-8333-333333333333",
+        "requestId": null
+      }
+    },
+    "WAITING": {
+      "lifecycle": {
+        "state": "WAITING_FOR_HUMAN"
+      },
+      "executionState": "PAUSED",
+      "events": [
+        {
+          "eventId": "00000000-0000-4000-8000-000000000001",
+          "assessmentId": "11111111-1111-4111-8111-111111111111",
+          "threadId": "22222222-2222-4222-8222-222222222222",
+          "sequence": 1,
+          "timestamp": "2026-10-11T10:00:00.000Z",
+          "actorType": "API",
+          "eventType": "ASSESSMENT_LIFECYCLE_CHANGED",
+          "payload": {
+            "fromState": "PREPARING",
+            "toState": "ACTIVE",
+            "assessmentRevision": 1
+          }
+        },
+        {
+          "eventId": "00000000-0000-4000-8000-000000000002",
+          "assessmentId": "11111111-1111-4111-8111-111111111111",
+          "threadId": "22222222-2222-4222-8222-222222222222",
+          "sequence": 2,
+          "timestamp": "2026-10-11T10:00:01.000Z",
+          "actorType": "RUNTIME",
+          "executionId": "33333333-3333-4333-8333-333333333333",
+          "eventType": "EXECUTION_STATE_CHANGED",
+          "payload": {
+            "fromState": "QUEUED",
+            "toState": "RUNNING"
+          }
+        },
+        {
+          "eventId": "00000000-0000-4000-8000-000000000003",
+          "assessmentId": "11111111-1111-4111-8111-111111111111",
+          "threadId": "22222222-2222-4222-8222-222222222222",
+          "sequence": 3,
+          "timestamp": "2026-10-11T10:00:20.000Z",
+          "actorType": "API",
+          "eventType": "ASSESSMENT_LIFECYCLE_CHANGED",
+          "payload": {
+            "fromState": "ACTIVE",
+            "toState": "WAITING_FOR_HUMAN",
+            "assessmentRevision": 3
+          }
+        }
+      ],
+      "control": null
+    },
+    "FINALIZING": {
+      "lifecycle": {
+        "state": "FINALIZING"
+      },
+      "executionState": "RUNNING",
+      "events": [
+        {
+          "eventId": "00000000-0000-4000-8000-000000000001",
+          "assessmentId": "11111111-1111-4111-8111-111111111111",
+          "threadId": "22222222-2222-4222-8222-222222222222",
+          "sequence": 1,
+          "timestamp": "2026-10-11T10:00:00.000Z",
+          "actorType": "API",
+          "eventType": "ASSESSMENT_LIFECYCLE_CHANGED",
+          "payload": {
+            "fromState": "PREPARING",
+            "toState": "ACTIVE",
+            "assessmentRevision": 1
+          }
+        },
+        {
+          "eventId": "00000000-0000-4000-8000-000000000002",
+          "assessmentId": "11111111-1111-4111-8111-111111111111",
+          "threadId": "22222222-2222-4222-8222-222222222222",
+          "sequence": 2,
+          "timestamp": "2026-10-11T10:00:01.000Z",
+          "actorType": "RUNTIME",
+          "executionId": "33333333-3333-4333-8333-333333333333",
+          "eventType": "EXECUTION_STATE_CHANGED",
+          "payload": {
+            "fromState": "QUEUED",
+            "toState": "RUNNING"
+          }
+        },
+        {
+          "eventId": "00000000-0000-4000-8000-000000000003",
+          "assessmentId": "11111111-1111-4111-8111-111111111111",
+          "threadId": "22222222-2222-4222-8222-222222222222",
+          "sequence": 3,
+          "timestamp": "2026-10-11T10:00:20.000Z",
+          "actorType": "API",
+          "eventType": "ASSESSMENT_LIFECYCLE_CHANGED",
+          "payload": {
+            "fromState": "ACTIVE",
+            "toState": "FINALIZING",
+            "assessmentRevision": 3
+          }
+        }
+      ],
+      "control": null
+    },
+    "COMPLETE": {
+      "lifecycle": {
+        "state": "COMPLETE"
+      },
+      "executionState": "SUCCEEDED",
+      "events": [
+        {
+          "eventId": "00000000-0000-4000-8000-000000000001",
+          "assessmentId": "11111111-1111-4111-8111-111111111111",
+          "threadId": "22222222-2222-4222-8222-222222222222",
+          "sequence": 1,
+          "timestamp": "2026-10-11T10:00:00.000Z",
+          "actorType": "API",
+          "eventType": "ASSESSMENT_LIFECYCLE_CHANGED",
+          "payload": {
+            "fromState": "PREPARING",
+            "toState": "ACTIVE",
+            "assessmentRevision": 1
+          }
+        },
+        {
+          "eventId": "00000000-0000-4000-8000-000000000002",
+          "assessmentId": "11111111-1111-4111-8111-111111111111",
+          "threadId": "22222222-2222-4222-8222-222222222222",
+          "sequence": 2,
+          "timestamp": "2026-10-11T10:00:01.000Z",
+          "actorType": "RUNTIME",
+          "executionId": "33333333-3333-4333-8333-333333333333",
+          "eventType": "EXECUTION_STATE_CHANGED",
+          "payload": {
+            "fromState": "QUEUED",
+            "toState": "RUNNING"
+          }
+        },
+        {
+          "eventId": "00000000-0000-4000-8000-000000000003",
+          "assessmentId": "11111111-1111-4111-8111-111111111111",
+          "threadId": "22222222-2222-4222-8222-222222222222",
+          "sequence": 3,
+          "timestamp": "2026-10-11T10:00:20.000Z",
+          "actorType": "API",
+          "eventType": "ASSESSMENT_LIFECYCLE_CHANGED",
+          "payload": {
+            "fromState": "FINALIZING",
+            "toState": "COMPLETE",
+            "assessmentRevision": 3
+          }
+        }
+      ],
+      "control": null
+    },
+    "BLOCKED": {
+      "lifecycle": {
+        "state": "BLOCKED",
+        "blocker": {
+          "reason": "COMPLIANCE_RULE_SET_UNAVAILABLE",
+          "reference": {
+            "requiredInputId": "55555555-5555-4555-8555-555555555555"
+          }
+        }
+      },
+      "executionState": "PAUSED",
+      "events": [
+        {
+          "eventId": "00000000-0000-4000-8000-000000000001",
+          "assessmentId": "11111111-1111-4111-8111-111111111111",
+          "threadId": "22222222-2222-4222-8222-222222222222",
+          "sequence": 1,
+          "timestamp": "2026-10-11T10:00:00.000Z",
+          "actorType": "API",
+          "eventType": "ASSESSMENT_LIFECYCLE_CHANGED",
+          "payload": {
+            "fromState": "PREPARING",
+            "toState": "ACTIVE",
+            "assessmentRevision": 1
+          }
+        },
+        {
+          "eventId": "00000000-0000-4000-8000-000000000002",
+          "assessmentId": "11111111-1111-4111-8111-111111111111",
+          "threadId": "22222222-2222-4222-8222-222222222222",
+          "sequence": 2,
+          "timestamp": "2026-10-11T10:00:01.000Z",
+          "actorType": "RUNTIME",
+          "executionId": "33333333-3333-4333-8333-333333333333",
+          "eventType": "EXECUTION_STATE_CHANGED",
+          "payload": {
+            "fromState": "QUEUED",
+            "toState": "RUNNING"
+          }
+        },
+        {
+          "eventId": "00000000-0000-4000-8000-000000000003",
+          "assessmentId": "11111111-1111-4111-8111-111111111111",
+          "threadId": "22222222-2222-4222-8222-222222222222",
+          "sequence": 3,
+          "timestamp": "2026-10-11T10:00:20.000Z",
+          "actorType": "API",
+          "eventType": "ASSESSMENT_LIFECYCLE_CHANGED",
+          "payload": {
+            "fromState": "ACTIVE",
+            "toState": "BLOCKED",
+            "assessmentRevision": 3,
+            "blocker": {
+              "reason": "COMPLIANCE_RULE_SET_UNAVAILABLE",
+              "reference": {
+                "requiredInputId": "55555555-5555-4555-8555-555555555555"
+              }
+            }
+          }
+        }
+      ],
+      "control": null
+    },
+    "FAILED": {
+      "lifecycle": {
+        "state": "ACTIVE"
+      },
+      "executionState": "FAILED",
+      "events": [
+        {
+          "eventId": "00000000-0000-4000-8000-000000000001",
+          "assessmentId": "11111111-1111-4111-8111-111111111111",
+          "threadId": "22222222-2222-4222-8222-222222222222",
+          "sequence": 1,
+          "timestamp": "2026-10-11T10:00:00.000Z",
+          "actorType": "API",
+          "eventType": "ASSESSMENT_LIFECYCLE_CHANGED",
+          "payload": {
+            "fromState": "PREPARING",
+            "toState": "ACTIVE",
+            "assessmentRevision": 1
+          }
+        },
+        {
+          "eventId": "00000000-0000-4000-8000-000000000002",
+          "assessmentId": "11111111-1111-4111-8111-111111111111",
+          "threadId": "22222222-2222-4222-8222-222222222222",
+          "sequence": 2,
+          "timestamp": "2026-10-11T10:00:01.000Z",
+          "actorType": "RUNTIME",
+          "executionId": "33333333-3333-4333-8333-333333333333",
+          "eventType": "EXECUTION_STATE_CHANGED",
+          "payload": {
+            "fromState": "QUEUED",
+            "toState": "RUNNING"
+          }
+        },
+        {
+          "eventId": "00000000-0000-4000-8000-000000000003",
+          "assessmentId": "11111111-1111-4111-8111-111111111111",
+          "threadId": "22222222-2222-4222-8222-222222222222",
+          "sequence": 3,
+          "timestamp": "2026-10-11T10:00:20.000Z",
+          "actorType": "RUNTIME",
+          "executionId": "33333333-3333-4333-8333-333333333333",
+          "eventType": "EXECUTION_STATE_CHANGED",
+          "payload": {
+            "fromState": "RUNNING",
+            "toState": "FAILED"
+          }
+        }
+      ],
+      "control": null
+    },
+    "CANCELLED": {
+      "lifecycle": {
+        "state": "CANCELLED"
+      },
+      "executionState": "CANCELLED",
+      "events": [
+        {
+          "eventId": "00000000-0000-4000-8000-000000000001",
+          "assessmentId": "11111111-1111-4111-8111-111111111111",
+          "threadId": "22222222-2222-4222-8222-222222222222",
+          "sequence": 1,
+          "timestamp": "2026-10-11T10:00:00.000Z",
+          "actorType": "API",
+          "eventType": "ASSESSMENT_LIFECYCLE_CHANGED",
+          "payload": {
+            "fromState": "PREPARING",
+            "toState": "ACTIVE",
+            "assessmentRevision": 1
+          }
+        },
+        {
+          "eventId": "00000000-0000-4000-8000-000000000002",
+          "assessmentId": "11111111-1111-4111-8111-111111111111",
+          "threadId": "22222222-2222-4222-8222-222222222222",
+          "sequence": 2,
+          "timestamp": "2026-10-11T10:00:01.000Z",
+          "actorType": "RUNTIME",
+          "executionId": "33333333-3333-4333-8333-333333333333",
+          "eventType": "EXECUTION_STATE_CHANGED",
+          "payload": {
+            "fromState": "QUEUED",
+            "toState": "RUNNING"
+          }
+        },
+        {
+          "eventId": "00000000-0000-4000-8000-000000000003",
+          "assessmentId": "11111111-1111-4111-8111-111111111111",
+          "threadId": "22222222-2222-4222-8222-222222222222",
+          "sequence": 3,
+          "timestamp": "2026-10-11T10:00:20.000Z",
+          "actorType": "API",
+          "eventType": "ASSESSMENT_LIFECYCLE_CHANGED",
+          "payload": {
+            "fromState": "ACTIVE",
+            "toState": "CANCELLED",
+            "assessmentRevision": 3
+          }
+        }
+      ],
+      "control": null
+    }
+  }
+}
