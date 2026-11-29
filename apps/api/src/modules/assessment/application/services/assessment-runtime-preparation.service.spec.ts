@@ -19,13 +19,15 @@ function harness(pinnedId: string | null = null) {
     selectedPreparationResults: null as unknown,
   };
   const client = {
-    $queryRaw: jest.fn(async () => [{ acquired: true }]),
+    $queryRaw: jest.fn(() => Promise.resolve([{ acquired: true }])),
     complianceRuleSetVersion: {
       findFirst: jest.fn(
-        async ({ where }: Prisma.ComplianceRuleSetVersionFindFirstArgs) =>
-          where?.lifecycleState === ArtifactLifecycleState.ACTIVE
-            ? version
-            : null,
+        ({ where }: Prisma.ComplianceRuleSetVersionFindFirstArgs) =>
+          Promise.resolve(
+            where?.lifecycleState === ArtifactLifecycleState.ACTIVE
+              ? version
+              : null,
+          ),
       ),
     },
     legalSourceDocument: {
@@ -43,23 +45,32 @@ function harness(pinnedId: string | null = null) {
     },
     assessmentCase: {
       create: jest.fn(),
-      findUnique: jest.fn(async () => ({
-        ruleSetVersionId: pinnedId,
-        auditMode: AssessmentAuditMode.CUSTOMER_SELECTED,
-      })),
+      findUnique: jest.fn(() =>
+        Promise.resolve({
+          ruleSetVersionId: pinnedId,
+          auditMode: AssessmentAuditMode.CUSTOMER_SELECTED,
+        }),
+      ),
       update: jest.fn(),
     },
     repositorySnapshot: {
-      findFirst: jest.fn(async () => ({
-        id: "snapshot",
-        commitSha: "a".repeat(40),
-      })),
+      findFirst: jest.fn(() =>
+        Promise.resolve({
+          id: "snapshot",
+          commitSha: "a".repeat(40),
+        }),
+      ),
     },
-    repositoryScanJob: { upsert: jest.fn(async () => ({ id: "ticket" })) },
+    repositoryScanJob: {
+      upsert: jest.fn(() => Promise.resolve({ id: "ticket" })),
+    },
     assessmentRule: {
-      findMany: jest.fn(async (_args: Prisma.AssessmentRuleFindManyArgs) => [
-        { assessmentRuleId: "rule", assessmentRuleVersion: 1 },
-      ]),
+      findMany: jest.fn((_args: Prisma.AssessmentRuleFindManyArgs) => {
+        void _args;
+        return Promise.resolve([
+          { assessmentRuleId: "rule", assessmentRuleVersion: 1 },
+        ]);
+      }),
     },
   };
   return {

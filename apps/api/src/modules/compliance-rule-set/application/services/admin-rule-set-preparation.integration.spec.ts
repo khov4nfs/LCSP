@@ -10,11 +10,7 @@ import {
   it,
 } from "@jest/globals";
 import { PrismaPg } from "@prisma/adapter-pg";
-import {
-  AgentExecutionState,
-  LegalSourceLifecycleStatus,
-  PrismaClient,
-} from "@prisma/client";
+import { LegalSourceLifecycleStatus, PrismaClient } from "@prisma/client";
 import {
   COMPLIANCE_RULE_SET_ERROR_CODES,
   COMPLIANCE_RULE_SET_EVENT_TYPES,

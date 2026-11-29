@@ -393,8 +393,8 @@ describe("Reusable selected semantic scope evidence", () => {
         legalSourceVersionId: input.legalSourceVersionId,
       },
     };
-    const findMany = jest.fn(async () => [row]);
-    const count = jest.fn(async () => 0);
+    const findMany = jest.fn(() => Promise.resolve([row]));
+    const count = jest.fn(() => Promise.resolve(0));
     const tx = {
       preparationRuleResult: { findMany },
       selectedRuleScopeAuthorization: { count },

@@ -4,7 +4,6 @@ import {
   Prisma,
   RuleCatalogReviewState,
   ArtifactLifecycleState,
-  PreparationScopeReviewState,
   LegalClaimAccountingRole,
   AgentExecutionState,
   AuthoredLocalizationState,
@@ -17,18 +16,9 @@ import {
 } from "@lcsp/contracts/assessment-domain";
 import {
   COMPLIANCE_RULE_SET_ERROR_CODES,
-  LEGAL_REQUIREMENT_COVERAGE_STATES,
   preparationScopeReviewSubmitSchema,
 } from "@lcsp/contracts/compliance-rule-set";
-import {
-  preparationRuleOutputSchema,
-  selectedScopeDecisionSchema,
-} from "@lcsp/contracts/legal-rule-catalog";
 import { z } from "zod";
-import {
-  canonicalJson,
-  sha256Hex,
-} from "../../../assessment/domain/domain-ids.js";
 import { PrismaService } from "../../../../infrastructure/prisma/prisma.service.js";
 import { problemException } from "../../../../platform/http/filters/error.factory.js";
 import {
@@ -101,7 +91,6 @@ export async function materializeGroupingProposal(
       typeof preparationScopeReviewSubmitSchema.shape.decisions.parse
     >[number]
   >();
-  const selectedRequirementIds: Set<string> | null = null;
   if (preparationRun && preparationRunId) {
     if (preparationRun.executionState === AgentExecutionState.FAILED)
       throw conflict();

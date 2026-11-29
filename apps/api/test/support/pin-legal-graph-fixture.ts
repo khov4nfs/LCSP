@@ -26,15 +26,7 @@ import { fixtureLegalSource } from "./compliance-rule-set-fixtures.js";
 import type { PrismaService } from "../../src/infrastructure/prisma/prisma.service.js";
 import type { PrismaClient } from "@prisma/client";
 import { LegalDocumentGraphService } from "../../src/modules/legal-source/application/services/legal-document-graph.service.js";
-import { ClaimRuleSetPreparationHandler } from "../../src/modules/compliance-rule-set/application/commands/claim-rule-set-preparation/claim-rule-set-preparation.handler.js";
-import { ClaimRuleSetPreparationCommand } from "../../src/modules/compliance-rule-set/application/commands/claim-rule-set-preparation/claim-rule-set-preparation.command.js";
-import { OutboxRepository } from "../../src/platform/outbox/outbox.repository.js";
-import { fixtureSourceAuthority } from "./fixture-source-authority.js";
-import {
-  LEGAL_REQUIREMENT_COVERAGE_STATES,
-  PREPARATION_EXECUTION_CONTRACTS,
-  PREPARATION_SCOPE_STAGES,
-} from "@lcsp/contracts/compliance-rule-set";
+import { LEGAL_REQUIREMENT_COVERAGE_STATES } from "@lcsp/contracts/compliance-rule-set";
 
 /** Only translates the reusable synthetic fixture's node identities into its real DB source pin. */
 export async function pinFixtureRequest<T>(
