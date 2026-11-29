@@ -9,12 +9,12 @@
       "evaluationStage": "ASSESSMENT_ROOT",
       "fixtureFingerprints": {
         "legalSourceSha256": "c09535e6f59e4ae8233af2b41e716d22a02aa07c57ea781305c563a207dd70b7",
-        "p14CaseSha256": "0ead9e2676e5e4f1f74fe637fa2c844b282f3b5a625539acd51c60ea3bd8c92f",
+        "p14CaseSha256": "928c5d7136cf484f86680939c64c09bb04477b72922dc44fcc0e5bf2bd437689",
         "provisionContentSha256": "75954605576e93d2de3d6229151102195b1e5a1b965fe065d6eaf32f7d4250ba",
         "repositorySnapshotSha256": "13ebd54c44bd03183b567edd1ffbe94e6539c79e91c2fb4341869ee2f23b0230",
-        "scenarioSha256": "5f68f7158b01ad9b660fcd1e591e29c5706840e0a0b23c09c762667b7ec4f52f",
-        "targetPropositionSha256": "6992c266a12fa887e892b2930f2a46419ec5f70e8c249a14a1b5ffb8547d61d1",
-        "targetRuleSha256": "1960ed6ec2f9795c090efd4df694982f7a5a51841966336ed2f0bdfe5ce99fab"
+        "scenarioSha256": "21db3646194d9e1f70a0cef325aa0b5bc443320c09029830402b057d9402b902",
+        "targetPropositionSha256": "e3d80101d16b529c979b7c1b9e516316df354dd5f95bfc94f7753d97e414954e",
+        "targetRuleSha256": "fad51b50ca30ae1fb19ff30f9406db05f27c0657b9e45624c58e232dbec57641"
       },
       "jurisdiction": "VIETNAM",
       "lifecycleStage": "INITIAL",
@@ -273,7 +273,7 @@
       "evaluationStage": "ASSESSMENT_ROOT",
       "fixtureFingerprints": {
         "legalSourceSha256": "c09535e6f59e4ae8233af2b41e716d22a02aa07c57ea781305c563a207dd70b7",
-        "p14CaseSha256": "984990817ef7fb6d0eb07e24c95d97ff31418d26b98f420541d176cf3559f051",
+        "p14CaseSha256": "917eddbf8190a546fb75dce34b6cc79846f22021dac648ebd0f34c52930ea8f6",
         "provisionContentSha256": "75954605576e93d2de3d6229151102195b1e5a1b965fe065d6eaf32f7d4250ba",
         "repositorySnapshotSha256": "ddf05fe88fb97fbd93ccfbb448735dffd9e755bdd1d5668df75d28cdf7089ce9",
         "scenarioSha256": "b4668944ef33645133946cf52b290d669947657965089e7b757d937796d01350",
@@ -465,12 +465,12 @@
       "evaluationStage": "ASSESSMENT_ROOT",
       "fixtureFingerprints": {
         "legalSourceSha256": "c09535e6f59e4ae8233af2b41e716d22a02aa07c57ea781305c563a207dd70b7",
-        "p14CaseSha256": "4be360865430b32f2df8987a4ea53bab29c286398fd546b03a29fa4f591931ee",
+        "p14CaseSha256": "e9c1a4cb4c16e166dd26856d7970009325993eefcf55b793a3de8d2575b1ac61",
         "provisionContentSha256": "75954605576e93d2de3d6229151102195b1e5a1b965fe065d6eaf32f7d4250ba",
         "repositorySnapshotSha256": "1951890fa813115bdd9eb378608b3b18a196d49276b4aecec0fe395a50f18eb2",
-        "scenarioSha256": "c56671985d46672bce895d69e4deb016bdfda3cc73869a87747575a4c0bb7fb1",
-        "targetPropositionSha256": "6992c266a12fa887e892b2930f2a46419ec5f70e8c249a14a1b5ffb8547d61d1",
-        "targetRuleSha256": "1960ed6ec2f9795c090efd4df694982f7a5a51841966336ed2f0bdfe5ce99fab"
+        "scenarioSha256": "fa57ccd9994050ebfb8e484b37afcfe8923efe71bb8b9707fd5466bf5d4385b8",
+        "targetPropositionSha256": "e3d80101d16b529c979b7c1b9e516316df354dd5f95bfc94f7753d97e414954e",
+        "targetRuleSha256": "fad51b50ca30ae1fb19ff30f9406db05f27c0657b9e45624c58e232dbec57641"
       },
       "jurisdiction": "VIETNAM",
       "lifecycleStage": "INITIAL",
@@ -723,7 +723,7 @@
   ],
   "cohortKind": "OFFICIAL_VN_SOURCE_PINNED_P14_CASES",
   "cohortPurpose": "ASSESSMENT_ROOT_EXECUTABLE_CANDIDATES_NOT_REVIEWED_GOLD",
-  "cohortSha256": "e8978c8a95eefa904426ae967a18a6798b3f53ce642488593c520d35f10f7052",
+  "cohortSha256": "7615f50bba35b2e4a0cbe588586db2782eb2646f3473e40adc9f4c8ad442c8d0",
   "cohortVersion": "LCSP-400-P14-SHARED-COHORT-V2",
   "corpusDigestSha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
   "corpusId": "lcsp-402-vn-cong-bao-v1",

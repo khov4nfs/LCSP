@@ -37,15 +37,17 @@
 
 ## 3. Extracted Rule Set Preparation Artifacts
 
-Seven complete production `PreparationRuleResult` records were extracted from the production database for Decree 142/2026/NĐ-CP Articles 12, 16, and 17:
+Seven complete production `PreparationRuleResult` records were extracted from the production database for Decree 142/2026/NĐ-CP Articles 12, 16, and 17, reconciled and verified against sanitized raw records in [`actual_preparation_raw_sanitized_export.json`](../../deepagents/evals/legal_reasoning/actual-preparation/actual_preparation_raw_sanitized_export.json):
 
-1. `prep-art12-cl1`: Article 12, Clause 1 — Phân loại hệ thống trí tuệ nhân tạo (Rủi ro cao)
-2. `prep-art12-cl4`: Article 12, Clause 4 — Cập nhật phân loại khi thay đổi tính năng
-3. `prep-art12-cl6`: Article 12, Clause 6 — Đăng ký hệ thống rủi ro cao
-4. `prep-art16-cl1`: Article 16, Clause 1 — Gán nhãn nhận diện nội dung AI
-5. `prep-art16-cl2-pta`: Article 16, Clause 2, Điểm a — Trách nhiệm nhà cung cấp giải pháp tạo nội dung
-6. `prep-art16-cl2-ptb`: Article 16, Clause 2, Điểm b — Trách nhiệm triển khai kỹ thuật đánh dấu
-7. `prep-art17-cl4`: Article 17, Clause 4 — Lưu trữ hồ sơ kỹ thuật và nhật ký vận hành
+1. `prep-actual-claim-001` (Record `5320857b`): Article 12, Clause 1 — Lập hồ sơ phân loại rủi ro đối với hệ thống trí tuệ nhân tạo có rủi ro cao và trung bình trước khi đưa hệ thống vào sử dụng.
+2. `prep-actual-claim-002` (Record `68603287`): Article 12, Clause 2, Point a — Thông tin nhận diện hệ thống trong hồ sơ phân loại (tên hệ thống, phiên bản, mã định danh, nhà cung cấp).
+3. `prep-actual-claim-003` (Record `9912a814`): Article 12, Clause 2, Point d — Nội dung quản lý rủi ro trong hồ sơ phân loại rủi ro (tóm tắt biện pháp quản lý rủi ro, bảo đảm an toàn và tính minh bạch).
+4. `prep-actual-claim-004` (Record `a1ab1a0a`): Article 16, Clause 1 & Clause 2, Point a — Thông báo, đánh dấu kỹ thuật và gắn nhãn hiển thị đối với hệ thống AI và nội dung do hệ thống tạo ra.
+5. `prep-actual-claim-005` (Record `fbe10d38`): Article 16, Clause 2, Point b — Cung cấp thông tin về mục đích sử dụng, phạm vi áp dụng, điều kiện sử dụng và các hạn chế của hệ thống AI.
+6. `prep-actual-claim-006` (Record `fb1fcac6`): Article 17, Clause 2, Point a — Tích hợp dấu hiệu nhận biết kỹ thuật máy đọc được vào cấu trúc tệp tin hoặc dữ liệu nội dung.
+7. `prep-actual-claim-007` (Record `b10fc556`): Article 17, Clause 4 — Duy trì chức năng đánh dấu kỹ thuật trong suốt quá trình tạo, xuất và cung cấp nội dung do AI tạo ra.
+
+*Provenance Status*: Classified as `PRODUCTION_DERIVED_NORMALIZED_EXPORT`. The export is verified structurally via [`actual_preparation_normalization_receipt.json`](../../deepagents/evals/legal_reasoning/actual-preparation/actual_preparation_normalization_receipt.json), but is explicitly preserved as production-derived rather than independently authenticated human gold.
 
 ---
 

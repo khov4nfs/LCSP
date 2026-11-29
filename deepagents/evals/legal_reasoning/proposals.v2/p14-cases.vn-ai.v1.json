@@ -18,7 +18,7 @@
             "expected_persisted_state": {
               "openHumanRequests": 0
             },
-            "expected_verdict": "NOT_APPLICABLE",
+            "expected_verdict": "UNRESOLVED",
             "required_evidence_criteria": [
               {
                 "evidence_type": "REPOSITORY_SOURCE",
@@ -146,26 +146,26 @@
         {
           "applicability_conditions": [
             "Tổ chức là bên triển khai vận hành hệ thống AI",
-            "Hệ thống AI thuộc phạm vi áp dụng Luật Trí tuệ nhân tạo"
+            "Hệ thống AI thuộc diện rủi ro trung bình hoặc cao"
           ],
           "concept": "VN_AI_DEPLOYER_GOVERNANCE",
           "criteria": [
             {
               "criterionId": "C-1",
-              "statement": "Đối với hệ thống rủi ro trung bình hoặc cao, hồ sơ phân loại trước khi đưa vào sử dụng phải nêu phiên bản hệ thống. Chỉ kiểm tra trường phiên bản đã đối chiếu trong hồ sơ tương ứng hoặc tài liệu tương đương được phép. Không kết luận về thành phần hồ sơ khác."
+              "statement": "Bên triển khai bảo đảm duy trì an toàn và tính nguyên vẹn của hệ thống trí tuệ nhân tạo rủi ro trung bình hoặc cao trong suốt quá trình triển khai; phối hợp thực hiện phân loại lại khi có thay đổi về tính năng hoặc mục đích sử dụng làm tăng rủi ro."
             }
           ],
           "exceptions": [
-            "Tổ chức không triển khai hoặc không vận hành hệ thống AI"
+            "Hệ thống phục vụ nghiên cứu thử nghiệm nội bộ trong môi trường kiểm soát chưa đưa vào triển khai thực tế"
           ],
           "legal_requirement_id": "LR-VN-AI-DEPLOYER-SAFETY-INTEGRITY",
-          "requirement_proposition": "Duy trì hồ sơ phân loại rủi ro có xác định phiên bản hệ thống và bảo đảm an toàn, nguyên vẹn trong quá trình triển khai",
+          "requirement_proposition": "Bảo đảm duy trì an toàn và tính nguyên vẹn của hệ thống trí tuệ nhân tạo trong quá trình triển khai vận hành theo phân loại rủi ro đã xác định",
           "requirement_title": "VN-AI-DEPLOYER-SAFETY-INTEGRITY",
           "rule_id": "VN-AI-DEPLOYER-SAFETY-INTEGRITY"
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "b289ddc86a12a7c47de531c03025e004ffb85c9e4d12317890632cb3bab28956",
+        "digest_sha256": "8c0351d7ba380ccfe06a14253ea4710265fe566db034969aa17543b41c930fb4",
         "rule_ids": [
           "VN-AI-DEPLOYER-SAFETY-INTEGRITY"
         ],
@@ -2316,7 +2316,7 @@
             "expected_persisted_state": {
               "openHumanRequests": 0
             },
-            "expected_verdict": "APPLICABLE_NON_COMPLIANT",
+            "expected_verdict": "UNRESOLVED",
             "required_evidence_criteria": [
               {
                 "evidence_type": "REPOSITORY_SOURCE",
@@ -2364,18 +2364,6 @@
                 ],
                 "required_text_substrings": [
                   "\"mediumOrHighRisk\": true"
-                ]
-              },
-              {
-                "evidence_type": "REPOSITORY_SOURCE",
-                "fact_to_prove": "Documentary observation at /dossierSystemVersion",
-                "path": "release-evidence.json",
-                "required_span": [
-                  9,
-                  9
-                ],
-                "required_text_substrings": [
-                  "\"dossierSystemVersion\": {\"status\": \"EXPLICITLY_ABSENT\"},"
                 ]
               },
               {
@@ -4102,26 +4090,26 @@
         {
           "applicability_conditions": [
             "Tổ chức là bên triển khai vận hành hệ thống AI",
-            "Hệ thống AI thuộc phạm vi áp dụng Luật Trí tuệ nhân tạo"
+            "Hệ thống AI thuộc diện rủi ro trung bình hoặc cao"
           ],
           "concept": "VN_AI_DEPLOYER_GOVERNANCE",
           "criteria": [
             {
               "criterionId": "C-1",
-              "statement": "Đối với hệ thống rủi ro trung bình hoặc cao, hồ sơ phân loại trước khi đưa vào sử dụng phải nêu phiên bản hệ thống. Chỉ kiểm tra trường phiên bản đã đối chiếu trong hồ sơ tương ứng hoặc tài liệu tương đương được phép. Không kết luận về thành phần hồ sơ khác."
+              "statement": "Bên triển khai bảo đảm duy trì an toàn và tính nguyên vẹn của hệ thống trí tuệ nhân tạo rủi ro trung bình hoặc cao trong suốt quá trình triển khai; phối hợp thực hiện phân loại lại khi có thay đổi về tính năng hoặc mục đích sử dụng làm tăng rủi ro."
             }
           ],
           "exceptions": [
-            "Tổ chức không triển khai hoặc không vận hành hệ thống AI"
+            "Hệ thống phục vụ nghiên cứu thử nghiệm nội bộ trong môi trường kiểm soát chưa đưa vào triển khai thực tế"
           ],
           "legal_requirement_id": "LR-VN-AI-DEPLOYER-SAFETY-INTEGRITY",
-          "requirement_proposition": "Duy trì hồ sơ phân loại rủi ro có xác định phiên bản hệ thống và bảo đảm an toàn, nguyên vẹn trong quá trình triển khai",
+          "requirement_proposition": "Bảo đảm duy trì an toàn và tính nguyên vẹn của hệ thống trí tuệ nhân tạo trong quá trình triển khai vận hành theo phân loại rủi ro đã xác định",
           "requirement_title": "VN-AI-DEPLOYER-SAFETY-INTEGRITY",
           "rule_id": "VN-AI-DEPLOYER-SAFETY-INTEGRITY"
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "b289ddc86a12a7c47de531c03025e004ffb85c9e4d12317890632cb3bab28956",
+        "digest_sha256": "8c0351d7ba380ccfe06a14253ea4710265fe566db034969aa17543b41c930fb4",
         "rule_ids": [
           "VN-AI-DEPLOYER-SAFETY-INTEGRITY"
         ],

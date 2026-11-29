@@ -21,37 +21,45 @@ def integrate_preparation_artifacts(
     gold_path: Path | None,
     approved_gold_sha256: str | None,
     expected_output_sha256: str | None,
+    expected_manifest_sha256: str | None = None,
+    expected_source_graph_sha256: str | None = None,
     annotations_path: Path | None = None,
     judgments_path: Path | None = None,
     rubric_path: Path | None = None,
     source_graph_path: Path | None = None,
+    normalization_receipt_path: Path | None = None,
 ) -> dict:
     """Business purpose: Import frozen source-pinned Preparation evidence through LCSP-402's own gate.
 
     Business rules:
     - Preparation output and independently approved gold are distinct input files.
     - Actual output bytes must match an externally supplied frozen output digest and its signed manifest.
-    - Artifact validation and reviewed-gold scoring eligibility are strictly separated.
-    - An actual unreviewed artifact can reach artifact validation without approved gold.
+    - Artifact validation (Gate A) and reviewed-gold scoring eligibility (Gate B) are strictly separate.
+    - Scoring is authorized only when both Gate A and Gate B positively succeed; fail closed otherwise.
+    - An actual unreviewed artifact can reach artifact validation without approved gold, but cannot score.
     - Semantic scoring requires independently approved human gold; unapproved gold yields NOT_SCORED.
     - The shared P15 scorer consumes independent annotations and output-bound human judgments.
     - Corpus/document hashes must match the official Vietnamese package; stage is always Preparation.
-    - Structural receipt checks do not authenticate a reviewer or prove a live model invocation.
+    - Non-empty unique claim IDs, unique graph node IDs, unique target bindings, and exact inventories are enforced.
+    - Production normalization receipts are verified against declared records, run IDs, and digests.
+    - A normalized historical production export is never promoted into original frozen model execution evidence.
 
     Execution flow:
-    1. Report absent required artifacts without fabricating execution or labels.
-    2. Validate manifest, source pins, source graph, and claim-to-provision provenance against official text.
-    3. Check gold approval status through reviewed_eval_preflight; if unapproved, report NOT_SCORED with blockers.
-    4. When independently approved gold and judgments are available, invoke the shared P15 scorer.
+    1. Report absent required artifacts and verify mandatory independent digests and pins.
+    2. Check Gate B: gold approval status and reviewed_eval_preflight requirements.
+    3. Check Gate A: validate manifest, source pins, source graph nodes, claims, and claim-to-provision DAG resolution.
+    4. Enforce exact inventory correspondence across candidate claims, annotations, and judgments.
+    5. Evaluate Gate A and Gate B independently; invoke shared P15 scorer only when both succeed.
 
     Failure cases:
-    - Absent artifacts, changed output/source/manifest or unapproved gold yield NOT_SCORED with blockers.
+    - Missing pins, duplicate identities, empty source bindings, changed bytes, or unapproved gold yield NOT_SCORED with blockers.
+    - If Gate A fails, the scorer is never invoked regardless of gold eligibility.
 
     Side effects:
     - Reads explicit local artifacts only; no network, model execution or production writes.
     """
     report = {
-        "integrationVersion": "LCSP-400-PREPARATION-ARTIFACT-V2",
+        "integrationVersion": "LCSP-400-PREPARATION-ARTIFACT-V3",
         "evaluationTarget": "RULE_SET_PREPARATION_OUTPUT",
         "stage": "RULE_SET_PREPARATION",
         "artifactValidationStatus": "UNVALIDATED",
@@ -64,9 +72,10 @@ def integrate_preparation_artifacts(
         "blockingReasons": [],
         "inputProvenance": {},
         "targetCaseCount": 0,
+        "goldApprovalStatus": "UNREVIEWED_CANDIDATE",
     }
 
-    # 1. Check required artifact files
+    # 1. Gate A preflight: Check required artifact files and mandatory output digest pin
     if output_path is None or not output_path.is_file():
         report["artifactBlockingReasons"].append("FROZEN_PREPARATION_OUTPUT_REQUIRED")
         candidate = None
@@ -91,13 +100,26 @@ def integrate_preparation_artifacts(
         report["inputProvenance"]["sourceGraphSha256"] = sha256(raw_source_graph).hexdigest()
         source_graph = json.loads(raw_source_graph)
 
-    # 2. Check independently approved gold eligibility
+    # Mandatory expected output digest check when output file is present
+    if output_path is not None and output_path.is_file():
+        if not expected_output_sha256 or not isinstance(expected_output_sha256, str) or not expected_output_sha256.strip():
+            report["artifactBlockingReasons"].append("FROZEN_PREPARATION_OUTPUT_DIGEST_REQUIRED")
+        elif report["inputProvenance"].get("outputSha256") != expected_output_sha256:
+            report["artifactBlockingReasons"].append("FROZEN_PREPARATION_OUTPUT_DIGEST_MISMATCH")
+
+    # Optional expected manifest digest check
+    if expected_manifest_sha256 and report["inputProvenance"].get("manifestSha256") != expected_manifest_sha256:
+        report["artifactBlockingReasons"].append("FROZEN_PREPARATION_MANIFEST_DIGEST_MISMATCH")
+
+    # 2. Gate B: Check independently approved gold eligibility
     if gold_path is None or not gold_path.is_file():
         report["goldBlockingReasons"].append("FROZEN_PREPARATION_GOLD_REQUIRED")
+        gold = None
     else:
         raw_gold = gold_path.read_bytes()
         report["inputProvenance"]["goldSha256"] = sha256(raw_gold).hexdigest()
         gold = json.loads(raw_gold)
+        report["goldApprovalStatus"] = gold.get("goldApprovalStatus", "UNREVIEWED_CANDIDATE")
         if candidate and manifest:
             gold_failures = reviewed_eval_preflight(
                 gold,
@@ -107,11 +129,12 @@ def integrate_preparation_artifacts(
                 approved_gold_sha256 or "",
             )
             report["goldBlockingReasons"].extend(gold_failures)
+        else:
+            report["goldBlockingReasons"].append("PREPARATION_ARTIFACT_REQUIRED_FOR_GOLD_PREFLIGHT")
+            if gold.get("goldApprovalStatus") != "HUMAN_APPROVED":
+                report["goldBlockingReasons"].append("REVIEWED_EVAL_GOLD_NOT_APPROVED")
 
-    if expected_output_sha256 and report["inputProvenance"].get("outputSha256") != expected_output_sha256:
-        report["artifactBlockingReasons"].append("FROZEN_PREPARATION_OUTPUT_DIGEST_MISMATCH")
-
-    # 3. Validate source graph and claim-to-provision DAG resolution if available
+    # 3. Gate A: Validate source graph, pins, claims, and claim-to-provision DAG resolution
     validated_target_count = 0
     if candidate and manifest and source_graph:
         official = json.loads(
@@ -127,20 +150,91 @@ def integrate_preparation_artifacts(
                 "FROZEN_PREPARATION_OFFICIAL_VN_SOURCE_BINDING_REQUIRED"
             )
 
-        if pins.get("sourceGraphSha256") != report["inputProvenance"]["sourceGraphSha256"]:
+        # Source graph pin validation
+        pinned_source_graph_sha = pins.get("sourceGraphSha256")
+        if not pinned_source_graph_sha:
+            report["artifactBlockingReasons"].append("PREPARATION_PINNED_SOURCE_GRAPH_PIN_MISSING")
+            raise ValueError("PREPARATION_PINNED_SOURCE_GRAPH_PIN_MISSING")
+        if pinned_source_graph_sha != report["inputProvenance"]["sourceGraphSha256"]:
+            report["artifactBlockingReasons"].append("PREPARATION_PINNED_SOURCE_GRAPH_DIGEST_MISMATCH")
             raise ValueError("PREPARATION_PINNED_SOURCE_GRAPH_DIGEST_MISMATCH")
 
+        if expected_source_graph_sha256 and report["inputProvenance"]["sourceGraphSha256"] != expected_source_graph_sha256:
+            report["artifactBlockingReasons"].append("PREPARATION_SOURCE_GRAPH_DIGEST_MISMATCH")
+            raise ValueError("PREPARATION_SOURCE_GRAPH_DIGEST_MISMATCH")
+
         if source_graph.get("legalSourceVersionId") != pins.get("legalSourceVersionId"):
+            report["artifactBlockingReasons"].append("PREPARATION_PINNED_SOURCE_GRAPH_VERSION_MISMATCH")
             raise ValueError("PREPARATION_PINNED_SOURCE_GRAPH_VERSION_MISMATCH")
 
-        nodes = {node["nodeId"]: node for node in source_graph.get("nodes", [])}
-        original_context, _ = _load_legal_context()
-        claims = {
-            row["claimId"]: row
-            for row in candidate.get("semanticGraph", {}).get("claims", [])
-        }
-        if not claims:
+        # Check unique node identities in source graph
+        raw_nodes = source_graph.get("nodes", [])
+        node_ids = [n["nodeId"] for n in raw_nodes if isinstance(n, dict) and "nodeId" in n]
+        if len(node_ids) != len(set(node_ids)):
+            report["artifactBlockingReasons"].append("PREPARATION_SOURCE_GRAPH_DUPLICATE_NODE_IDS")
+            raise ValueError("PREPARATION_SOURCE_GRAPH_DUPLICATE_NODE_IDS")
+        nodes = {node["nodeId"]: node for node in raw_nodes}
+
+        # Check unique claim identities in candidate
+        raw_claims = candidate.get("semanticGraph", {}).get("claims", [])
+        claim_ids = [c["claimId"] for c in raw_claims if isinstance(c, dict) and "claimId" in c]
+        if len(claim_ids) != len(set(claim_ids)):
+            report["artifactBlockingReasons"].append("PREPARATION_CLAIMS_DUPLICATE_CLAIM_IDS")
+            raise ValueError("PREPARATION_CLAIMS_DUPLICATE_CLAIM_IDS")
+        if not raw_claims:
             report["artifactBlockingReasons"].append("PREPARATION_CLAIMS_EMPTY")
+
+        claims = {row["claimId"]: row for row in raw_claims}
+        original_context, _ = _load_legal_context()
+
+        # Check production normalization receipt if applicable
+        receipt_file = normalization_receipt_path or (
+            manifest_path.parent / "actual_preparation_normalization_receipt.json"
+            if manifest_path
+            else None
+        )
+        if manifest.get("provenanceClassification") == "PRODUCTION_DERIVED_NORMALIZED_EXPORT":
+            if not receipt_file or not receipt_file.is_file():
+                report["artifactBlockingReasons"].append("PREPARATION_NORMALIZATION_RECEIPT_REQUIRED")
+                raise ValueError("PREPARATION_NORMALIZATION_RECEIPT_REQUIRED")
+            receipt = json.loads(receipt_file.read_text(encoding="utf-8"))
+            receipt_integrity = receipt.get("integrity", {})
+            if (
+                receipt.get("retrievedRecordsCount") != manifest.get("targetCaseCount")
+                or len(receipt.get("productionRecordIds", [])) != receipt.get("retrievedRecordsCount")
+                or len(receipt.get("preparationRunIds", [])) != receipt.get("retrievedRecordsCount")
+                or receipt_integrity.get("manifestSha256") != manifest.get("manifestSha256")
+                or receipt_integrity.get("outputSha256") != report["inputProvenance"].get("outputSha256")
+                or receipt_integrity.get("sourceGraphSha256") != report["inputProvenance"].get("sourceGraphSha256")
+            ):
+                report["artifactBlockingReasons"].append("PREPARATION_NORMALIZATION_RECEIPT_INVALID")
+                raise ValueError("PREPARATION_NORMALIZATION_RECEIPT_INVALID")
+
+            raw_export_file = manifest_path.parent / "actual_preparation_raw_sanitized_export.json" if manifest_path else None
+            if raw_export_file and raw_export_file.is_file():
+                raw_export_bytes = raw_export_file.read_bytes()
+                report["inputProvenance"]["rawExportSha256"] = sha256(raw_export_bytes).hexdigest()
+                if receipt_integrity.get("rawExportSha256") and report["inputProvenance"]["rawExportSha256"] != receipt_integrity.get("rawExportSha256"):
+                    report["artifactBlockingReasons"].append("PREPARATION_RAW_EXPORT_DIGEST_MISMATCH")
+                    raise ValueError("PREPARATION_RAW_EXPORT_DIGEST_MISMATCH")
+
+            mappings = receipt.get("recordToClaimMappings", [])
+            if mappings:
+                mapped_claims = {m.get("normalizedClaimId") for m in mappings}
+                if mapped_claims != set(claim_ids):
+                    report["artifactBlockingReasons"].append("PREPARATION_NORMALIZATION_MAPPING_MISMATCH")
+                    raise ValueError("PREPARATION_NORMALIZATION_MAPPING_MISMATCH")
+
+        # Enforce non-empty unique sourceNodeIds on every claim
+        for claim in raw_claims:
+            claim_nodes = claim.get("sourceNodeIds")
+            if (
+                not isinstance(claim_nodes, list)
+                or not claim_nodes
+                or len(claim_nodes) != len(set(claim_nodes))
+            ):
+                report["artifactBlockingReasons"].append("PREPARATION_CLAIM_EMPTY_OR_DUPLICATE_SOURCE_NODES")
+                raise ValueError("PREPARATION_P15_CLAIM_PROVISION_MISMATCH")
 
         if judgments_path and judgments_path.is_file() and annotations_path and annotations_path.is_file():
             annotations = load_dataset(annotations_path)
@@ -151,6 +245,29 @@ def integrate_preparation_artifacts(
             ):
                 raise ValueError("PREPARATION_P15_TARGET_MISMATCH")
             predictions = json.loads(judgments_path.read_text(encoding="utf-8"))
+
+            # Enforce unique case IDs in predictions and annotations
+            pred_cases = [r["caseId"] for r in predictions.get("casePredictions", []) if isinstance(r, dict) and "caseId" in r]
+            if len(pred_cases) != len(set(pred_cases)):
+                report["artifactBlockingReasons"].append("PREPARATION_PREDICTIONS_DUPLICATE_CASE_IDS")
+                raise ValueError("PREPARATION_PREDICTIONS_DUPLICATE_CASE_IDS")
+            anno_cases = [r["caseId"] for r in annotations if isinstance(r, dict) and "caseId" in r]
+            if len(anno_cases) != len(set(anno_cases)):
+                report["artifactBlockingReasons"].append("PREPARATION_ANNOTATIONS_DUPLICATE_CASE_IDS")
+                raise ValueError("PREPARATION_ANNOTATIONS_DUPLICATE_CASE_IDS")
+
+            # Enforce exact target inventory coverage
+            pred_claims = {r.get("targetBinding", {}).get("claimId") for r in predictions.get("casePredictions", [])}
+            declared_target_count = manifest.get("targetCaseCount")
+            if declared_target_count is not None and len(pred_claims) != declared_target_count:
+                report["artifactBlockingReasons"].append("PREPARATION_TARGET_INVENTORY_MISMATCH")
+                raise ValueError("PREPARATION_TARGET_INVENTORY_MISMATCH")
+            if not pred_claims.issubset(set(claim_ids)):
+                report["artifactBlockingReasons"].append("PREPARATION_TARGET_INVENTORY_MISMATCH")
+                raise ValueError("PREPARATION_TARGET_INVENTORY_MISMATCH")
+            if declared_target_count is not None and set(claim_ids) != pred_claims:
+                report["artifactBlockingReasons"].append("PREPARATION_TARGET_INVENTORY_MISMATCH")
+                raise ValueError("PREPARATION_TARGET_INVENTORY_MISMATCH")
 
             for row in predictions.get("casePredictions", []):
                 binding = row.get("targetBinding", {})
@@ -253,7 +370,14 @@ def integrate_preparation_artifacts(
                 official["sources"][0],
             )
             for claim in claims.values():
-                claim_nodes = claim.get("sourceNodeIds", [])
+                claim_nodes = claim.get("sourceNodeIds")
+                if (
+                    not isinstance(claim_nodes, list)
+                    or not claim_nodes
+                    or len(claim_nodes) != len(set(claim_nodes))
+                ):
+                    report["artifactBlockingReasons"].append("PREPARATION_CLAIM_EMPTY_OR_DUPLICATE_SOURCE_NODES")
+                    raise ValueError("PREPARATION_P15_CLAIM_PROVISION_MISMATCH")
                 for node_id in claim_nodes:
                     node = nodes.get(node_id)
                     if node is None or node.get("documentId") != source["documentNumber"]:
@@ -287,14 +411,44 @@ def integrate_preparation_artifacts(
                 validated_target_count += 1
 
     report["targetCaseCount"] = validated_target_count
-    if not report["artifactBlockingReasons"]:
+
+    # Evaluate Gate A status positively
+    artifact_gate_passed = (
+        len(report["artifactBlockingReasons"]) == 0
+        and validated_target_count > 0
+        and candidate is not None
+        and manifest is not None
+        and source_graph is not None
+    )
+    if artifact_gate_passed:
         report["artifactValidationStatus"] = "VALIDATED"
-        report["artifactClassification"] = "VALIDATED_PRODUCTION_DERIVED_ARTIFACT"
+        report["artifactClassification"] = (
+            "VALIDATED_PRODUCTION_DERIVED_EXPORT"
+            if manifest and manifest.get("provenanceClassification") == "PRODUCTION_DERIVED_NORMALIZED_EXPORT"
+            else "VALIDATED_PRODUCTION_DERIVED_ARTIFACT"
+        )
+    else:
+        report["artifactValidationStatus"] = "INVALID" if report["artifactBlockingReasons"] else "UNVALIDATED"
+
+    # Evaluate Gate B status positively
+    gold_gate_passed = (
+        len(report["goldBlockingReasons"]) == 0
+        and report.get("goldApprovalStatus") == "HUMAN_APPROVED"
+    )
 
     report["blockingReasons"] = list(report["artifactBlockingReasons"]) + list(report["goldBlockingReasons"])
 
-    # 4. Score dataset only when genuine independently approved gold exists
-    if not report["goldBlockingReasons"] and annotations_path and judgments_path and rubric_path:
+    # 4. Score dataset ONLY when both Gate A and Gate B positively succeed
+    inputs_complete = (
+        annotations_path is not None
+        and annotations_path.is_file()
+        and judgments_path is not None
+        and judgments_path.is_file()
+        and rubric_path is not None
+        and rubric_path.is_file()
+    )
+
+    if artifact_gate_passed and gold_gate_passed and inputs_complete:
         rubric = json.loads(rubric_path.read_text(encoding="utf-8"))
         report["rubricReport"] = score_dataset(annotations, predictions, rubric, official)
         report["scoringStatus"] = report["rubricReport"]["scoringStatus"]
@@ -302,7 +456,12 @@ def integrate_preparation_artifacts(
         report["artifactClassification"] = "FROZEN_PREPARATION_BYTES_REVIEW_AUTHENTICITY_UNVERIFIED"
     else:
         report["scoringStatus"] = "NOT_SCORED"
-        report["scoringReason"] = "NO_APPROVED_INDEPENDENT_LEGAL_GOLD"
+        if not artifact_gate_passed:
+            report["scoringReason"] = "ARTIFACT_VALIDATION_FAILED"
+        elif not gold_gate_passed:
+            report["scoringReason"] = "NO_APPROVED_INDEPENDENT_LEGAL_GOLD"
+        else:
+            report["scoringReason"] = "EVALUATION_INPUTS_INCOMPLETE"
         report["rubricReport"] = {
             "evaluationTarget": "RULE_SET_PREPARATION_OUTPUT",
             "coverage": {"targetCaseCount": validated_target_count},
@@ -319,10 +478,13 @@ if __name__ == "__main__":
     parser.add_argument("--gold", type=Path)
     parser.add_argument("--approved-gold-sha256")
     parser.add_argument("--expected-output-sha256")
+    parser.add_argument("--expected-manifest-sha256")
+    parser.add_argument("--expected-source-graph-sha256")
     parser.add_argument("--annotations", type=Path)
     parser.add_argument("--judgments", type=Path)
     parser.add_argument("--rubric", type=Path)
     parser.add_argument("--source-graph", type=Path)
+    parser.add_argument("--normalization-receipt", type=Path)
     args = parser.parse_args()
     print(
         json.dumps(
@@ -332,10 +494,13 @@ if __name__ == "__main__":
                 gold_path=args.gold,
                 approved_gold_sha256=args.approved_gold_sha256,
                 expected_output_sha256=args.expected_output_sha256,
+                expected_manifest_sha256=args.expected_manifest_sha256,
+                expected_source_graph_sha256=args.expected_source_graph_sha256,
                 annotations_path=args.annotations,
                 judgments_path=args.judgments,
                 rubric_path=args.rubric,
                 source_graph_path=args.source_graph,
+                normalization_receipt_path=args.normalization_receipt,
             ),
             indent=2,
         )

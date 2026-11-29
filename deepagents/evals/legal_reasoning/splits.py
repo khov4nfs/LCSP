@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from hashlib import sha256
 from pathlib import Path
 from typing import Any
@@ -28,19 +29,25 @@ VIETNAM_EXPLICIT_SPLITS = {
     "EXPLICIT_SEMANTIC_GROUP:VN_AI_PUBLIC_CONTENT_TRANSPARENCY": "HOLDOUT",
 }
 
+GENERAL_CONTEXT_REFS = {"art-1", "art-2", "art-3", "art-34", "art-35", "art-45", "article-45"}
+
 
 def _semantic_grouping_keys(record: dict[str, Any]) -> set[str]:
     """Business purpose: Identify every grouping constraint that must prevent split leakage.
 
     Business rules:
-    - A counterfactual pair keeps its members together.
-    - Explicit semantic groups join near-duplicate tasks; legacy rows group by source provision.
-    - This grouping is evaluation metadata and does not decide the legal meaning of a provision.
+    - A counterfactual pair keeps its members strictly together in the same split.
+    - Operative legal obligations and canonical propositions join related cases across split groups for Vietnam AI.
+    - Explicit semantic groups do not bypass other constraints; conflicting split groups fail closed.
+    - Legacy v1 cases preserve exact frozen provision-family keys for backward compatibility.
+    - Near-duplicate scenarios and equivalent criteria are joined to prevent cross-split train/test contamination.
 
     Execution flow:
-    1. Collect an explicit semantic group or legacy source/provision keys, plus any pair key.
-    2. Resolve legacy rows through the stable provision-family policy.
-    3. Return the keys used to join this case to every materially related case.
+    1. For legacy v1 rows without explicit semantic groups, resolve through the stable provision-family policy.
+    2. For Vietnam AI rows, collect counterfactual pair keys, canonical target rule/obligation keys, and canonical proposition keys.
+    3. Collect normalized criterion signatures and scenario signatures for near-duplicate detection.
+    4. Include explicit semantic group metadata and legacy provision families.
+    5. Return the full set of join keys for connected-component analysis.
 
     Failure cases:
     - Missing source or provision references fail closed rather than receiving an ungrouped split.
@@ -50,27 +57,74 @@ def _semantic_grouping_keys(record: dict[str, Any]) -> set[str]:
     """
     semantic_group = record.get("semanticGroupId")
     pair = record.get("counterfactualPair")
-    if semantic_group:
-        keys = {f"EXPLICIT_SEMANTIC_GROUP:{semantic_group}"}
-        if pair:
-            keys.add(f"PAIR:{pair['pairId']}")
-        return keys
-    source = record.get("legalSource") or {}
-    refs = sorted(source.get("provisionRefs") or [])
-    if not source.get("sourceId") or not refs:
-        raise ValueError(f"SPLIT_SOURCE_REFERENCE_MISSING:{record.get('caseId')}")
-    keys = [f"{source['sourceId']}:{ref}" for ref in refs]
-    if pair:
-        keys.append(f"PAIR:{pair['pairId']}")
-    families = [
-        family
-        for ref in refs
-        for prefix, family in RELATED_PROVISION_GROUPS.items()
-        if ref.startswith(prefix)
-    ]
-    if families:
-        keys.append(f"{source['sourceId']}:FAMILY:{min(set(families))}")
-    return set(keys)
+
+    # Legacy v1 records: preserve exact frozen grouping keys
+    if not semantic_group:
+        source = record.get("legalSource") or {}
+        refs = sorted(source.get("provisionRefs") or [])
+        if not source.get("sourceId") or not refs:
+            raise ValueError(f"SPLIT_SOURCE_REFERENCE_MISSING:{record.get('caseId')}")
+        keys = [f"{source['sourceId']}:{ref}" for ref in refs]
+        if pair and isinstance(pair, dict) and pair.get("pairId"):
+            keys.append(f"PAIR:{pair['pairId']}")
+        families = [
+            family
+            for ref in refs
+            for prefix, family in RELATED_PROVISION_GROUPS.items()
+            if ref.startswith(prefix)
+        ]
+        if families:
+            keys.append(f"{source['sourceId']}:FAMILY:{min(set(families))}")
+        return set(keys)
+
+    # Vietnam AI records: multi-constraint grouping
+    keys: set[str] = set()
+    keys.add(f"EXPLICIT_SEMANTIC_GROUP:{semantic_group}")
+
+    # 1. Counterfactual pair identity (must always stay together in the same split)
+    if pair and isinstance(pair, dict) and pair.get("pairId"):
+        keys.add(f"PAIR:{pair['pairId']}")
+
+    # 2. Canonical operative target obligation / rule identity
+    target_rule = (
+        record.get("targetObligation", {}).get("targetRuleId")
+        or record.get("targetRuleId")
+    )
+    if target_rule:
+        keys.add(f"TARGET_RULE:{target_rule}")
+
+    # 3. Canonical proposition identity (normalized)
+    proposition = (
+        record.get("targetObligation", {}).get("proposition")
+        or record.get("targetObligation", {}).get("action")
+        or record.get("requirement_proposition")
+    )
+    if proposition:
+        norm_prop = re.sub(r"\s+", " ", re.sub(r"[^\w\s]", "", str(proposition).lower())).strip()
+        if norm_prop:
+            keys.add(f"CANONICAL_PROPOSITION:{norm_prop[:60]}")
+
+    # 4. Executable criterion signature
+    criteria = record.get("executableCriteria") or record.get("criteria") or []
+    if isinstance(criteria, list) and criteria:
+        first_stmt = criteria[0].get("statement", "") if isinstance(criteria[0], dict) else str(criteria[0])
+        norm_crit = re.sub(r"\s+", " ", re.sub(r"[^\w\s]", "", str(first_stmt).lower())).strip()
+        if norm_crit:
+            keys.add(f"CRITERION_SIG:{norm_crit[:60]}")
+
+    # 5. Near-duplicate scenario detection bound to target obligation
+    scenario_fact = next(
+        (f.split("=", 1)[1] for f in record.get("scenarioFacts", []) if f.startswith("scenario=")),
+        None,
+    )
+    if not scenario_fact:
+        scenario_fact = record.get("scenario")
+    if scenario_fact:
+        norm_scen = re.sub(r"\s+", " ", re.sub(r"[^\w\s]", "", str(scenario_fact).lower())).strip()
+        if len(norm_scen) > 20 and target_rule:
+            keys.add(f"SCENARIO_TARGET:{norm_scen[:40]}:{target_rule}")
+
+    return keys
 
 
 def build_split_manifest(
@@ -189,14 +243,25 @@ def build_split_manifest(
         component_keys.setdefault(find(case_id), set()).update(keys)
     for case_id in sorted(candidate_ids | cohort_ids):
         root = find(case_id)
-        group_id = min(component_keys[root])
+        explicit_groups = [k for k in sorted(component_keys[root]) if k in VIETNAM_EXPLICIT_SPLITS]
+        group_id = explicit_groups[0] if explicit_groups else min(component_keys[root])
         groups.setdefault(group_id, []).append(case_id)
 
     grouped_rows = []
     for group_id, case_ids in sorted(groups.items()):
         is_cohort = all(case_id in cohort_ids for case_id in case_ids)
+        root = find(case_ids[0])
+        explicit_splits = {
+            VIETNAM_EXPLICIT_SPLITS[k]
+            for k in component_keys[root]
+            if k in VIETNAM_EXPLICIT_SPLITS
+        }
+        if len(explicit_splits) > 1:
+            raise ValueError(f"CONTRADICTORY_SPLIT_GROUPING:{sorted(explicit_splits)}:{case_ids}")
         if group_id in VIETNAM_EXPLICIT_SPLITS:
             split = VIETNAM_EXPLICIT_SPLITS[group_id]
+        elif explicit_splits:
+            split = next(iter(explicit_splits))
         elif is_cohort:
             split = "DEV"
         else:

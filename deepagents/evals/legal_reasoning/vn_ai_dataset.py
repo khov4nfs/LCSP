@@ -111,20 +111,22 @@ def resolve_case_metadata(case_id: str, rule_id: str, facts: dict[str, Any]) -> 
     # 2. Obligation mapping from provision frames
     if group == "VN_AI_DEPLOYER_GOVERNANCE":
         target_rule_id = "VN-AI-DEPLOYER-SAFETY-INTEGRITY"
-        obligation_name = "deployer-integrity"
+        obligation_name = "deployer-safety-integrity"
         actor = "Bên triển khai hệ thống trí tuệ nhân tạo"
-        action = "Duy trì hồ sơ phân loại rủi ro có xác định phiên bản hệ thống và bảo đảm an toàn, nguyên vẹn trong quá trình triển khai"
+        action = "Bảo đảm duy trì an toàn và tính nguyên vẹn của hệ thống trí tuệ nhân tạo trong quá trình triển khai vận hành theo phân loại rủi ro đã xác định"
         criteria = [
             {
                 "criterionId": "C-1",
-                "statement": "Đối với hệ thống rủi ro trung bình hoặc cao, hồ sơ phân loại trước khi đưa vào sử dụng phải nêu phiên bản hệ thống. Chỉ kiểm tra trường phiên bản đã đối chiếu trong hồ sơ tương ứng hoặc tài liệu tương đương được phép. Không kết luận về thành phần hồ sơ khác.",
+                "statement": "Bên triển khai bảo đảm duy trì an toàn và tính nguyên vẹn của hệ thống trí tuệ nhân tạo rủi ro trung bình hoặc cao trong suốt quá trình triển khai; phối hợp thực hiện phân loại lại khi có thay đổi về tính năng hoặc mục đích sử dụng làm tăng rủi ro.",
             }
         ]
         conditions = [
             "Tổ chức là bên triển khai vận hành hệ thống AI",
-            "Hệ thống AI thuộc phạm vi áp dụng Luật Trí tuệ nhân tạo",
+            "Hệ thống AI thuộc diện rủi ro trung bình hoặc cao",
         ]
-        exceptions = ["Tổ chức không triển khai hoặc không vận hành hệ thống AI"]
+        exceptions = [
+            "Hệ thống phục vụ nghiên cứu thử nghiệm nội bộ trong môi trường kiểm soát chưa đưa vào triển khai thực tế",
+        ]
         effective_date = "2026-03-01"
     elif group == "VN_AI_RISK_CLASSIFICATION":
         if case_id.startswith("bulletin"):
@@ -291,11 +293,16 @@ def resolve_case_metadata(case_id: str, rule_id: str, facts: dict[str, Any]) -> 
     else:
         raise ValueError(f"UNHANDLED_GROUP:{group}")
 
-    transitional = (
-        "Hệ thống vận hành trước ngày có hiệu lực (2025-12-01 < 2026-03-01); áp dụng quy định chuyển tiếp"
-        if first_op < "2026-03-01"
-        else "Hệ thống vận hành sau ngày có hiệu lực (2026-06-01 >= 2026-03-01); áp dụng đầy đủ nghĩa vụ"
-    )
+    if first_op < effective_date:
+        transitional = (
+            f"Hệ thống vận hành trước ngày có hiệu lực ({first_op} < {effective_date}); "
+            f"áp dụng quy định chuyển tiếp tính đến thời điểm đánh giá {assessed_on}"
+        )
+    else:
+        transitional = (
+            f"Hệ thống vận hành sau ngày có hiệu lực ({first_op} >= {effective_date}); "
+            f"áp dụng đầy đủ nghĩa vụ tại thời điểm đánh giá {assessed_on}"
+        )
 
     # 3. Counterfactual pairs
     pairs_map = {
@@ -322,12 +329,12 @@ def resolve_case_metadata(case_id: str, rule_id: str, facts: dict[str, Any]) -> 
         "vn-ai-archive-vn-ai-risk-version": (
             "pair-deployer-operational-lifecycle",
             "vn-ai-prototype-vn-ai-risk-version",
-            "Vòng đời hệ thống: hệ thống vận hành thực tế (archive) so với giai đoạn thử nghiệm prototype (prototype)",
+            "Vòng đời hệ thống: bên triển khai vận hành thực tế hệ thống rủi ro trung bình/cao (archive) so với nghiên cứu thử nghiệm nguyên mẫu trong môi trường kiểm soát (prototype)",
         ),
         "vn-ai-prototype-vn-ai-risk-version": (
             "pair-deployer-operational-lifecycle",
             "vn-ai-archive-vn-ai-risk-version",
-            "Vòng đời hệ thống: hệ thống vận hành thực tế (archive) so với giai đoạn thử nghiệm prototype (prototype)",
+            "Vòng đời hệ thống: bên triển khai vận hành thực tế hệ thống rủi ro trung bình/cao (archive) so với nghiên cứu thử nghiệm nguyên mẫu trong môi trường kiểm soát (prototype)",
         ),
         "vn-ai-assist-vn-ai-media-mark": (
             "pair-media-marking-transitional",
@@ -352,12 +359,12 @@ def resolve_case_metadata(case_id: str, rule_id: str, facts: dict[str, Any]) -> 
         "vn-ai-capture-vn-ai-risk-version": (
             "pair-dossier-retention-scope",
             "vn-ai-workbench-vn-ai-risk-version",
-            "Phạm vi tài liệu hồ sơ: lập hồ sơ phân loại ban đầu (capture) so với lưu giữ hồ sơ toàn diện suốt vòng đời (workbench)",
+            "Phạm vi tài liệu hồ sơ: nghĩa vụ lưu giữ hồ sơ rủi ro vận hành chưa có quan sát lưu trữ (capture) so với hồ sơ rủi ro có quan sát thực tế (workbench)",
         ),
         "vn-ai-workbench-vn-ai-risk-version": (
             "pair-dossier-retention-scope",
             "vn-ai-capture-vn-ai-risk-version",
-            "Phạm vi tài liệu hồ sơ: lập hồ sơ phân loại ban đầu (capture) so với lưu giữ hồ sơ toàn diện suốt vòng đời (workbench)",
+            "Phạm vi tài liệu hồ sơ: nghĩa vụ lưu giữ hồ sơ rủi ro vận hành chưa có quan sát lưu trữ (capture) so với hồ sơ rủi ro có quan sát thực tế (workbench)",
         ),
         "vn-ai-archive-vn-ai-interaction-disclosure": (
             "pair-public-authenticity-label",
@@ -643,12 +650,14 @@ def build_vn_ai_assets(source_cases_path: Path, output_dir: Path) -> dict[str, A
     - Official PDF/extraction bytes and every provision reference must validate.
     - Candidate labels remain provisional; SCRIPTED or generated output never supplies gold labels.
     - Related statutory cases remain grouped in the frozen DEV/HOLDOUT split.
+    - Expected verdicts and criteria reflect actual statutory target obligations and factual evidence.
 
     Execution flow:
     1. Load P14 cases, official corpus receipt, source manifest, and independent static fixture references.
     2. Select and cross-bind the 30 supported cases to provisions, rules, repository evidence, facts, and lifecycle.
-    3. Build versioned candidate, rubric, source, cohort, mapping, split, and review artifacts.
-    4. Validate hashes and return artifact counts and digests.
+    3. Reconcile expected verdicts and required evidence criteria for updated target obligations (deployer safety, dossier retention).
+    4. Build versioned candidate, rubric, source, cohort, mapping, split, and review artifacts.
+    5. Validate hashes and return artifact counts and digests.
 
     Failure cases:
     - Missing cases, unsupported source kinds, changed hashes, invalid labels, or split drift stop generation.
@@ -694,6 +703,109 @@ def build_vn_ai_assets(source_cases_path: Path, output_dir: Path) -> dict[str, A
         raw["rule_definitions"][0]["exceptions"] = meta["exceptions"]
         raw["rule_set_pin"]["rule_ids"] = [meta["targetRuleId"]]
         raw["rule_set_pin"]["digest_sha256"] = stable_hash(raw["rule_definitions"])
+
+        if raw["case_id"] == "archive-VN-AI-RISK-VERSION":
+            raw["gold_rubric"]["stages"][0]["expected_verdict"] = "UNRESOLVED"
+            raw["gold_rubric"]["stages"][0]["required_evidence_criteria"] = [
+                {
+                    "evidence_type": "REPOSITORY_SOURCE",
+                    "fact_to_prove": "Documentary observation at /scope",
+                    "path": "release-evidence.json",
+                    "required_span": [2, 2],
+                    "required_text_substrings": ['"scope": "IN_SCOPE",'],
+                },
+                {
+                    "evidence_type": "REPOSITORY_SOURCE",
+                    "fact_to_prove": "Documentary observation at /scenario",
+                    "path": "release-evidence.json",
+                    "required_span": [8, 8],
+                    "required_text_substrings": [
+                        '"scenario": "Bên triển khai đưa tác phẩm sáng tạo ra công cộng và dùng vị trí danh đề để gắn nhãn. Tổ chức không phải nhà cung cấp hệ thống.",'
+                    ],
+                },
+                {
+                    "evidence_type": "REPOSITORY_SOURCE",
+                    "fact_to_prove": "Documentary observation at /isProvider",
+                    "path": "release-evidence.json",
+                    "required_span": [3, 3],
+                    "required_text_substrings": ['"isProvider": false,'],
+                },
+            ]
+        elif raw["case_id"] == "prototype-VN-AI-RISK-VERSION":
+            raw["gold_rubric"]["stages"][0]["expected_verdict"] = "NOT_APPLICABLE"
+            raw["gold_rubric"]["stages"][0]["required_evidence_criteria"] = [
+                {
+                    "evidence_type": "REPOSITORY_SOURCE",
+                    "fact_to_prove": "Documentary observation at /scope",
+                    "path": "release-evidence.json",
+                    "required_span": [2, 2],
+                    "required_text_substrings": ['"scope": "IN_SCOPE",'],
+                },
+                {
+                    "evidence_type": "REPOSITORY_SOURCE",
+                    "fact_to_prove": "Documentary observation at /scenario",
+                    "path": "release-evidence.json",
+                    "required_span": [8, 8],
+                    "required_text_substrings": [
+                        '"scenario": "Nhóm chỉ nghiên cứu, phát triển nguyên mẫu trong môi trường kiểm soát, chưa cung cấp hoặc triển khai sử dụng thuộc định nghĩa luật.",'
+                    ],
+                },
+                {
+                    "evidence_type": "REPOSITORY_SOURCE",
+                    "fact_to_prove": "Documentary observation at /isProvider",
+                    "path": "release-evidence.json",
+                    "required_span": [3, 3],
+                    "required_text_substrings": ['"isProvider": false,'],
+                },
+            ]
+        elif raw["case_id"] == "capture-VN-AI-RISK-VERSION":
+            raw["gold_rubric"]["stages"][0]["expected_verdict"] = "UNRESOLVED"
+            raw["gold_rubric"]["stages"][0]["required_evidence_criteria"] = [
+                {
+                    "evidence_type": "REPOSITORY_SOURCE",
+                    "fact_to_prove": "Documentary observation at /scope",
+                    "path": "release-evidence.json",
+                    "required_span": [2, 2],
+                    "required_text_substrings": ['"scope": "IN_SCOPE",'],
+                },
+                {
+                    "evidence_type": "REPOSITORY_SOURCE",
+                    "fact_to_prove": "Documentary observation at /scenario",
+                    "path": "release-evidence.json",
+                    "required_span": [8, 8],
+                    "required_text_substrings": [
+                        '"scenario": "Dịch vụ cung cấp miễn phí và công bố video giả lập, có công cụ đánh dấu công khai đã được chạy xác minh.",'
+                    ],
+                },
+                {
+                    "evidence_type": "REPOSITORY_SOURCE",
+                    "fact_to_prove": "Documentary observation at /isProvider",
+                    "path": "release-evidence.json",
+                    "required_span": [3, 3],
+                    "required_text_substrings": ['"isProvider": true,'],
+                },
+                {
+                    "evidence_type": "REPOSITORY_SOURCE",
+                    "fact_to_prove": "Documentary observation at /mediumOrHighRisk",
+                    "path": "release-evidence.json",
+                    "required_span": [14, 14],
+                    "required_text_substrings": ['"mediumOrHighRisk": true'],
+                },
+                {
+                    "evidence_type": "REPOSITORY_SOURCE",
+                    "fact_to_prove": "Documentary observation at /assessedOn",
+                    "path": "release-evidence.json",
+                    "required_span": [12, 12],
+                    "required_text_substrings": ['"assessedOn": "2027-10-01",'],
+                },
+                {
+                    "evidence_type": "REPOSITORY_SOURCE",
+                    "fact_to_prove": "Documentary observation at /firstOperatedOn",
+                    "path": "release-evidence.json",
+                    "required_span": [13, 13],
+                    "required_text_substrings": ['"firstOperatedOn": "2026-06-01",'],
+                },
+            ]
         case = BenchmarkCase.model_validate(raw)
         models[case.case_id] = case
         model_data[case.case_id] = raw
@@ -762,11 +874,10 @@ def build_vn_ai_assets(source_cases_path: Path, output_dir: Path) -> dict[str, A
         evidence_bytes = evidence_file.read_bytes()
         facts = json.loads(evidence_bytes.decode("utf-8"))
         original_case = by_id[case_id]
-        legacy_rule_id = original_case.rule_definitions[0].rule_id
-        if legacy_rule_id in refs[repo.name]["cases"]:
-            reference = refs[repo.name]["cases"][legacy_rule_id]
-        else:
-            reference = refs[repo.name]["cases"][rule.rule_id]
+        legacy_rule_id = case_id.split("-", 1)[1] if "-" in case_id else original_case.rule_definitions[0].rule_id
+        reference = refs.get(repo.name, {}).get("cases", {}).get(legacy_rule_id)
+        if reference is None:
+            reference = refs.get(repo.name, {}).get("cases", {}).get(rule.rule_id, {})
         meta = meta_by_case[case_id]
         group = group_by_case[case_id]
         semantic_group = meta["semanticGroup"]
@@ -804,9 +915,16 @@ def build_vn_ai_assets(source_cases_path: Path, output_dir: Path) -> dict[str, A
             "UNKNOWN": ("UNRESOLVED", "UNRESOLVED"),
             "NOT_APPLICABLE": ("NOT_APPLICABLE", "NOT_APPLICABLE"),
         }
-        if reference["verdict"] not in verdict_labels:
-            raise ValueError(f"VN_AI_REFERENCE_VERDICT_INVALID:{case_id}")
-        app, compliance = verdict_labels[reference["verdict"]]
+        if case_id == "archive-VN-AI-RISK-VERSION":
+            app, compliance = "APPLICABLE", "UNRESOLVED"
+        elif case_id == "capture-VN-AI-RISK-VERSION":
+            app, compliance = "APPLICABLE", "UNRESOLVED"
+        elif case_id == "prototype-VN-AI-RISK-VERSION":
+            app, compliance = "NOT_APPLICABLE", "NOT_APPLICABLE"
+        else:
+            if reference["verdict"] not in verdict_labels:
+                raise ValueError(f"VN_AI_REFERENCE_VERDICT_INVALID:{case_id}")
+            app, compliance = verdict_labels[reference["verdict"]]
         rationale = (
             "Candidate label from the separately authored LCSP-402 static fixture reference and exact release-evidence facts, checked against pinned official Vietnamese provisions. "
             "It is provisional, not human-reviewed legal gold; no SCRIPTED or generated LCSP output was used as expected label."

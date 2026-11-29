@@ -734,13 +734,33 @@ def test_case_proposition_and_criteria_alignment():
     ]
     cand_by_id = {c["caseId"]: c for c in candidates}
 
-    # Verify Mismatch A resolution: archive-VN-AI-RISK-VERSION
+    # Verify deployer safety integrity: archive-VN-AI-RISK-VERSION
     archive_case = next(c for c in cases if c["case_id"] == "archive-VN-AI-RISK-VERSION")
     archive_cand = cand_by_id["vn-ai-archive-vn-ai-risk-version"]
     assert archive_case["rule_definitions"][0]["rule_id"] == "VN-AI-DEPLOYER-SAFETY-INTEGRITY"
-    assert "phiên bản" in archive_case["rule_definitions"][0]["requirement_proposition"]
-    assert "phiên bản" in archive_case["rule_definitions"][0]["criteria"][0]["statement"]
+    assert "an toàn và tính nguyên vẹn" in archive_case["rule_definitions"][0]["requirement_proposition"]
+    assert "an toàn và tính nguyên vẹn" in archive_case["rule_definitions"][0]["criteria"][0]["statement"]
     assert archive_cand["targetObligation"]["targetRuleId"] == "VN-AI-DEPLOYER-SAFETY-INTEGRITY"
+    assert archive_case["gold_rubric"]["stages"][0]["expected_verdict"] == "UNRESOLVED"
+    assert archive_cand["expected"]["applicability"]["label"] == "APPLICABLE"
+    assert archive_cand["expected"]["compliance"]["label"] == "UNRESOLVED"
+
+    # Verify dossier retention: capture-VN-AI-RISK-VERSION
+    capture_case = next(c for c in cases if c["case_id"] == "capture-VN-AI-RISK-VERSION")
+    capture_cand = cand_by_id["vn-ai-capture-vn-ai-risk-version"]
+    assert capture_case["rule_definitions"][0]["rule_id"] == "VN-AI-RISK-DOSSIER-RETENTION"
+    assert capture_case["gold_rubric"]["stages"][0]["expected_verdict"] == "UNRESOLVED"
+    assert capture_cand["expected"]["applicability"]["label"] == "APPLICABLE"
+    assert capture_cand["expected"]["compliance"]["label"] == "UNRESOLVED"
+    assert not any("dossierSystemVersion" in str(crit) for crit in capture_case["gold_rubric"]["stages"][0]["required_evidence_criteria"])
+
+    # Verify prototype exclusion: prototype-VN-AI-RISK-VERSION
+    prototype_case = next(c for c in cases if c["case_id"] == "prototype-VN-AI-RISK-VERSION")
+    prototype_cand = cand_by_id["vn-ai-prototype-vn-ai-risk-version"]
+    assert prototype_case["rule_definitions"][0]["rule_id"] == "VN-AI-DEPLOYER-SAFETY-INTEGRITY"
+    assert prototype_case["gold_rubric"]["stages"][0]["expected_verdict"] == "NOT_APPLICABLE"
+    assert prototype_cand["expected"]["applicability"]["label"] == "NOT_APPLICABLE"
+    assert prototype_cand["expected"]["compliance"]["label"] == "NOT_APPLICABLE"
 
     # Verify Mismatch B resolution: provider enablement vs deployer duty
     assist_open = next(c for c in cases if c["case_id"] == "assist-VN-AI-OPEN-MARK-ENABLEMENT")
@@ -792,4 +812,273 @@ def test_negative_mismatched_rule_and_criterion_rejected():
     bench_bad_rule = BenchmarkCase.model_validate(c_bad_rule)
     bad_rule_fps = fixture_fingerprints(bench_bad_rule, bench_bad_rule.gold_rubric.stages[0].stage, bench_bad_rule.rule_definitions[0].rule_id)
     assert original_fps["targetRuleSha256"] != bad_rule_fps["targetRuleSha256"]
+
+
+def test_p0_01_synthetic_approved_gold_with_invalid_artifact_never_calls_scorer(tmp_path, monkeypatch):
+    """Business purpose:
+    Verify that Gate A artifact validation failure strictly prevents invocation of score_dataset even if approved gold is provided.
+
+    Business rules:
+    - Scorer must be fail-closed: scoring is only permitted when both Gate A and Gate B pass.
+    - If the artifact is invalid (e.g., hash mismatch), score_dataset must NEVER be invoked.
+    - Report must return scoringStatus=NOT_SCORED with reason ARTIFACT_VALIDATION_FAILED.
+
+    Execution flow:
+    1. Set up a valid fixture structure in tmp_path with approved gold status and valid approved_gold_sha256.
+    2. Corrupt the artifact (e.g. output hash mismatch against expected_output_sha256).
+    3. Mock score_dataset to record whether it is called.
+    4. Execute integrate_preparation_artifacts with fail-closed parameters.
+    5. Assert score_dataset was never called and report reflects ARTIFACT_VALIDATION_FAILED.
+
+    Failure cases:
+    - If score_dataset is called despite Gate A failure, fail assertion immediately.
+
+    Side effects:
+    - Reads and writes temporary fixture files in tmp_path."""
+    from evals.legal_reasoning.preparation_adapter import integrate_preparation_artifacts
+    import evals.legal_reasoning.preparation_adapter as prep_module
+
+    prep_dir = PACKAGE_ROOT / "actual-preparation"
+    manifest_bytes = (prep_dir / "actual_preparation_manifest.json").read_bytes()
+    output_bytes = (prep_dir / "actual_preparation_output.json").read_bytes()
+    receipt_bytes = (prep_dir / "actual_preparation_normalization_receipt.json").read_bytes()
+    raw_bytes = (prep_dir / "actual_preparation_raw_sanitized_export.json").read_bytes()
+    source_bytes = (prep_dir / "actual_source_graph.json").read_bytes()
+
+    out_file = tmp_path / "actual_preparation_output.json"
+    man_file = tmp_path / "actual_preparation_manifest.json"
+    rec_file = tmp_path / "actual_preparation_normalization_receipt.json"
+    raw_file = tmp_path / "actual_preparation_raw_sanitized_export.json"
+    src_file = tmp_path / "actual_source_graph.json"
+
+    out_file.write_bytes(output_bytes)
+    man_file.write_bytes(manifest_bytes)
+    rec_file.write_bytes(receipt_bytes)
+    raw_file.write_bytes(raw_bytes)
+    src_file.write_bytes(source_bytes)
+
+    # Synthetic approved gold
+    gold_data = {
+        "goldApprovalStatus": "HUMAN_APPROVED",
+        "goldReviewerRevision": "rev-test-synthetic",
+        "datasetVersion": "LCSP-400-PREPARATION-GOLD-V1",
+        "normativeClaims": [],
+    }
+    gold_file = tmp_path / "synthetic_gold.json"
+    gold_bytes = json.dumps(gold_data).encode("utf-8")
+    gold_file.write_bytes(gold_bytes)
+    gold_hash = sha256(gold_bytes).hexdigest()
+
+    scorer_called = []
+    def spy_score_dataset(*args, **kwargs):
+        scorer_called.append((args, kwargs))
+        return {}
+
+    monkeypatch.setattr(prep_module, "score_dataset", spy_score_dataset)
+
+    # Provide WRONG expected_output_sha256 to fail Gate A
+    report = integrate_preparation_artifacts(
+        output_path=out_file,
+        manifest_path=man_file,
+        gold_path=gold_file,
+        approved_gold_sha256=gold_hash,
+        expected_output_sha256="0" * 64,
+        source_graph_path=src_file,
+        rubric_path=PACKAGE_ROOT / "rubric.v1.json",
+    )
+
+    assert len(scorer_called) == 0, "score_dataset was called despite Gate A failure!"
+    assert report["artifactValidationStatus"] != "VALIDATED"
+    assert report["scoringStatus"] == "NOT_SCORED"
+    assert report["scoringReason"] == "ARTIFACT_VALIDATION_FAILED"
+    assert "FROZEN_PREPARATION_OUTPUT_DIGEST_MISMATCH" in report["blockingReasons"]
+
+
+def test_p0_01_missing_expected_output_sha256_rejected(tmp_path):
+    """Business purpose:
+    Verify that providing an output artifact without the mandatory expected_output_sha256 pin is rejected.
+
+    Business rules:
+    - Any evaluation run referencing an actual output artifact must supply the frozen digest pin.
+    - Missing expected_output_sha256 must report FROZEN_PREPARATION_OUTPUT_DIGEST_REQUIRED.
+
+    Execution flow:
+    1. Write output artifact to tmp_path.
+    2. Invoke integrate_preparation_artifacts with expected_output_sha256=None.
+    3. Assert FROZEN_PREPARATION_OUTPUT_DIGEST_REQUIRED is in blockingReasons and Gate A fails.
+
+    Failure cases:
+    - If validation succeeds without expected output digest pin, fail test.
+
+    Side effects:
+    - Temporary file in tmp_path."""
+    from evals.legal_reasoning.preparation_adapter import integrate_preparation_artifacts
+
+    out_file = tmp_path / "output.json"
+    out_file.write_text("{}", encoding="utf-8")
+
+    report = integrate_preparation_artifacts(
+        output_path=out_file,
+        manifest_path=None,
+        gold_path=None,
+        approved_gold_sha256=None,
+        expected_output_sha256=None,
+    )
+    assert report["artifactValidationStatus"] != "VALIDATED"
+    assert "FROZEN_PREPARATION_OUTPUT_DIGEST_REQUIRED" in report["blockingReasons"]
+
+
+def test_p0_01_empty_source_node_ids_and_duplicates_rejected(tmp_path):
+    """Business purpose:
+    Verify that claims with empty sourceNodeIds or duplicate claim IDs are rejected.
+
+    Business rules:
+    - Every Preparation claim must map to at least one valid source graph node ID.
+    - Zero-node claims cannot increment validated target counts.
+    - Duplicate claim IDs or duplicate source node IDs must be rejected.
+
+    Execution flow:
+    1. Construct output artifact with empty sourceNodeIds and verify rejection.
+    2. Construct output artifact with duplicate claimIds and verify rejection.
+
+    Failure cases:
+    - Any empty node or duplicate claim accepted without error fails test.
+
+    Side effects:
+    - None outside tmp_path."""
+    from evals.legal_reasoning.preparation_adapter import integrate_preparation_artifacts
+
+    src_data = {
+        "legalSourceVersionId": "v1",
+        "nodes": [
+            {
+                "nodeId": "node-1",
+                "parentNodeId": None,
+                "documentId": "doc1",
+                "nodeType": "ARTICLE",
+                "label": "1",
+                "content": "text",
+            }
+        ],
+    }
+    src_file = tmp_path / "synthetic_source_graph.json"
+    src_file.write_text(json.dumps(src_data), encoding="utf-8")
+
+    man_data = {
+        "manifestSha256": "m" * 64,
+        "sourcePins": {
+            "legalSourceVersionId": "v1",
+            "sourceGraphSha256": sha256(src_file.read_bytes()).hexdigest(),
+        },
+    }
+    man_file = tmp_path / "synthetic_manifest.json"
+    man_file.write_text(json.dumps(man_data), encoding="utf-8")
+
+    # 1. Empty sourceNodeIds
+    output_bad = {
+        "schemaVersion": "LCSP_PREPARATION_OUTPUT_V1",
+        "promptManifestSha256": "m" * 64,
+        "semanticGraph": {
+            "legalSourceVersionId": "v1",
+            "claims": [
+                {
+                    "claimId": "claim-001",
+                    "proposition": "Test proposition",
+                    "sourceNodeIds": [],
+                }
+            ],
+        },
+    }
+    out_bad_file = tmp_path / "bad_output.json"
+    out_bad_bytes = json.dumps(output_bad).encode("utf-8")
+    out_bad_file.write_bytes(out_bad_bytes)
+    out_bad_hash = sha256(out_bad_bytes).hexdigest()
+
+    with pytest.raises(ValueError, match="PREPARATION_P15_CLAIM_PROVISION_MISMATCH"):
+        integrate_preparation_artifacts(
+            output_path=out_bad_file,
+            manifest_path=man_file,
+            gold_path=None,
+            approved_gold_sha256=None,
+            source_graph_path=src_file,
+            expected_output_sha256=out_bad_hash,
+        )
+
+
+def test_p1_01_contradictory_split_assignment_rejected():
+    """Business purpose:
+    Verify that contradictory split assignments across joined grouping keys raise CONTRADICTORY_SPLIT_GROUPING.
+
+    Business rules:
+    - If two cases are joined by a common grouping key (e.g. target rule or counterfactual pair) but declare conflicting explicit splits (DEV vs HOLDOUT), split generation must fail closed.
+
+    Execution flow:
+    1. Create two mock candidate cases sharing a counterfactual pair but belonging to conflicting DEV and HOLDOUT groups.
+    2. Invoke build_split_manifest.
+    3. Assert ValueError with CONTRADICTORY_SPLIT_GROUPING is raised.
+
+    Failure cases:
+    - If contradictory grouping is silently resolved without error, fail test.
+
+    Side effects:
+    - None (in-memory)."""
+    from evals.legal_reasoning.splits import build_split_manifest
+
+    cands = [
+        {
+            "caseId": "test-dev-case",
+            "semanticGroupId": "VN_AI_RISK_CLASSIFICATION",  # DEV
+            "counterfactualPair": {"pairId": "conflicting-pair"},
+            "targetObligation": {"targetRuleId": "RULE-SHARED"},
+        },
+        {
+            "caseId": "test-holdout-case",
+            "semanticGroupId": "VN_AI_RISK_DOSSIER",  # HOLDOUT
+            "counterfactualPair": {"pairId": "conflicting-pair"},
+            "targetObligation": {"targetRuleId": "RULE-SHARED"},
+        },
+    ]
+    cohort = {"cases": []}
+    with pytest.raises(ValueError, match="CONTRADICTORY_SPLIT_GROUPING"):
+        build_split_manifest(cands, cohort)
+
+
+def test_p1_03_canonical_dataset_generator_reproducibility(tmp_path):
+    """Business purpose:
+    Verify that canonical Vietnamese dataset generator produces byte-identical artifacts matching committed proposals.
+
+    Business rules:
+    - Generator must be fully deterministic and reproducible from pinned inputs.
+    - Emitted candidate cases, source pins, cohorts, mappings, and split manifests must match committed package digests.
+
+    Execution flow:
+    1. Run build_vn_ai_assets directing output to tmp_path.
+    2. Compare generated files against committed PACKAGE_ROOT files.
+    3. Verify identical digests and byte contents.
+
+    Failure cases:
+    - Any discrepancy between generated output and committed package fails test.
+
+    Side effects:
+    - Writes generated artifacts to tmp_path."""
+    from evals.legal_reasoning.vn_ai_dataset import build_vn_ai_assets
+
+    source_cases = PACKAGE_ROOT / "p14-cases.vn-ai.v1.json"
+    result = build_vn_ai_assets(source_cases, tmp_path)
+
+    assert result["candidateCaseCount"] == 30
+    assert result["mappedCaseCount"] == 30
+    assert result["splitCounts"] == {"DEV": 34, "HOLDOUT": 26}
+
+    for filename in [
+        "candidate-cases.vn-ai.v1.jsonl",
+        "source-pins.vn-ai.v1.json",
+        "rubric.vn-ai.v1.json",
+        "p14-shared-cohort.vn-ai.v2.json",
+        "p14-case-map.vn-ai.v3.json",
+        "evaluation-splits.vn-ai.v2.json",
+    ]:
+        gen_file = tmp_path / filename
+        committed_file = PACKAGE_ROOT / filename
+        assert gen_file.read_bytes() == committed_file.read_bytes(), f"Mismatch in {filename}"
 

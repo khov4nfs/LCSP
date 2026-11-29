@@ -1,7 +1,7 @@
 {
   "assignmentRule": "Explicit semantic groups preserve predeclared DEV/HOLDOUT assignment; otherwise SHA256(groupId)[0:8] mod 5 == 0 => HOLDOUT; mapped P14 execution cases inherit their candidate group",
   "candidateCaseCount": 30,
-  "candidateDatasetSha256": "c634da81bffa7876e17aa55bf9cdadad7982f49fe2dbbe12113f1642c06ad3c7",
+  "candidateDatasetSha256": "cabc22ff88a32b9ebd4a0cfab67135bf906c1b8dcdc5a6868bbda311def2fc18",
   "groups": [
     {
       "caseIds": [
@@ -101,12 +101,12 @@
     }
   ],
   "sharedCohortCaseCount": 30,
-  "sharedCohortSha256": "e8978c8a95eefa904426ae967a18a6798b3f53ce642488593c520d35f10f7052",
+  "sharedCohortSha256": "7615f50bba35b2e4a0cbe588586db2782eb2646f3473e40adc9f4c8ad442c8d0",
   "splitCaseCounts": {
     "DEV": 34,
     "HOLDOUT": 26
   },
-  "splitDigest": "a722b47564ec5c4339515577bb829704af60675fdf62249416eb7a4aab6fd859",
+  "splitDigest": "f9c85d87d810f7c4d1683baf6c7863263a0df90af0659c4c7cf3212ec45bcd89",
   "splitGroupCounts": {
     "DEV": 4,
     "HOLDOUT": 2
