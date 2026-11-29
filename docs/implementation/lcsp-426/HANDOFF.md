@@ -57,3 +57,6 @@ Per cluster (rows sharing a component): pull Figma → capture before at 1440/12
 
 ## Not yet done (superseded by the sections above)
 - Only the items in Next steps remain.
+
+## Theme decision (2026-11-30, user)
+The app is hard-pinned to the Light theme: `apps/web/src/app/layout.tsx` uses `defaultTheme="light" forcedTheme="light" enableSystem={false}` and the favicon no longer switches on `prefers-color-scheme`. The theme switches were removed from Settings (General) and from the admin account menu (`ADMIN_ACCOUNT_THEME_OPTIONS` config deleted). The `.dark` token block in `globals.css`, `ThemePreferenceControl` and `theme-preference.types.ts` are left in place but unused; delete them (and the now-unused `settingsHub.appearance.*` / `general.appearance` i18n keys) in a follow-up cleanup if the dark theme is permanently dropped.
