@@ -309,6 +309,7 @@
   --color-status-info: var(--status-info);
   --color-status-info-bg: var(--status-info-bg);
   --color-status-info-border: var(--status-info-border);
+  --color-skeleton: var(--skeleton);
   --color-admin-status-active: var(--admin-status-active);
   --color-admin-status-active-foreground: var(--admin-status-active-foreground);
   --color-admin-status-active-border: var(--admin-status-active-border);
@@ -401,6 +402,7 @@
   --status-info-bg: #eef2ff;
   --status-info-border: #c7d2fe;
   --status-draft: #94a3b8;
+  --skeleton: #dde5eb;
   --admin-status-active: #10b981;
   --admin-status-active-foreground: #059669;
   --admin-status-active-border: color-mix(in oklch, var(--admin-status-active) 30%, transparent);
@@ -523,6 +525,7 @@
   --status-info-bg: color-mix(in oklch, #818cf8 18%, transparent);
   --status-info-border: color-mix(in oklch, #818cf8 35%, transparent);
   --status-draft: #94a3b8;
+  --skeleton: #233c4c;
   --admin-status-active: #10b981;
   --admin-status-active-foreground: #34d399;
   --admin-status-active-border: color-mix(in oklch, var(--admin-status-active) 30%, transparent);

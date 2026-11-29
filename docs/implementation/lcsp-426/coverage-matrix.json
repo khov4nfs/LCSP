@@ -13086,23 +13086,43 @@
       "transitions": [],
       "route": null,
       "components": [
-        "apps/web/src/components/molecules/panel-state.tsx"
+        "apps/web/src/components/molecules/panel-state.tsx",
+        "apps/web/src/components/atoms/status-badge.tsx"
       ],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "The state matrix renders populated, empty, loading, error and stale panel states from one shared component.",
+      "expectedBehavior": "Compared against the whole Figma `Data UI / State matrix` frame (1364 wide) by sub-frame: only the per-state panel cards (R159..R165) and status badges (R166..R171) are shared components and are implemented from `PanelState` and `StatusBadge`; the matrix's assessment-table and activity-chart compositions (inline empty/error/filtered/stale messages inside a table or chart, skeleton table rows, chart state overlay) are feature-specific, there is no shared table/chart state component and they were NOT changed. The evidence shows all PanelState variants stacked. IN_PROGRESS until the table/chart state compositions are decided (candidate for a separate feature task or disposition).",
       "tests": [
-        "apps/web/tests/design-system-primitives-ui.test.tsx"
+        "apps/web/tests/state-matrix-light.test.tsx",
+        "apps/web/tests/design-system-primitives-ui.test.tsx",
+        "tests/e2e/lcsp-426/state-matrix-capture.spec.ts"
       ],
-      "viewports": [],
+      "viewports": [
+        1440,
+        1280,
+        768,
+        390
+      ],
       "evidence": {
-        "figma": [],
-        "before": [],
-        "after": []
+        "figma": [
+          "docs/implementation/lcsp-426/evidence/R158/figma-1364.png"
+        ],
+        "before": [
+          "docs/implementation/lcsp-426/evidence/R158/before-1440.png",
+          "docs/implementation/lcsp-426/evidence/R158/before-1280.png",
+          "docs/implementation/lcsp-426/evidence/R158/before-768.png",
+          "docs/implementation/lcsp-426/evidence/R158/before-390.png"
+        ],
+        "after": [
+          "docs/implementation/lcsp-426/evidence/R158/after-1440.png",
+          "docs/implementation/lcsp-426/evidence/R158/after-1280.png",
+          "docs/implementation/lcsp-426/evidence/R158/after-768.png",
+          "docs/implementation/lcsp-426/evidence/R158/after-390.png"
+        ]
       },
-      "status": "BASELINED",
+      "status": "IN_PROGRESS",
       "disposition": null
     },
     {
@@ -13123,17 +13143,31 @@
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "The populated panel state renders its content unchanged.",
+      "expectedBehavior": "Compared against the Figma sub-frame `LCSP Data / Panel state / <state>` (500x208 card), not the larger state matrix. Card: 12px radius, 1px border, 24/20 padding, 12px gap, 18px semibold title, 14px muted description, 40px action (control radius, 16px padding). Evidence captured in isolation (shared component rendered to static HTML and injected into a real app page) because no route mounts every state. Populated renders its children unchanged; when the caller supplies a title, description or action it renders the summary card (primary action) above the children. Deviations: colours come from the Light foundation tokens aligned in R142 (card border #dce5ea vs Figma #d6dfe7, title #172b3a vs #101c29, muted text #506579 vs #48586a); the Figma frame has a fixed 208px height that the component does not copy (height follows content); at 390 the card shrinks below 500px and the description wraps. Before: base Populated rendered nothing without children, so there is no before image. IN_PROGRESS: no production route mounts the Populated summary card (admin legal-source pages only use loading/error), so it is verified by jsdom tests and the isolated capture only.",
       "tests": [
-        "apps/web/tests/design-system-primitives-ui.test.tsx"
+        "apps/web/tests/state-matrix-light.test.tsx",
+        "apps/web/tests/design-system-primitives-ui.test.tsx",
+        "tests/e2e/lcsp-426/state-matrix-capture.spec.ts"
       ],
-      "viewports": [],
+      "viewports": [
+        1440,
+        1280,
+        768,
+        390
+      ],
       "evidence": {
-        "figma": [],
+        "figma": [
+          "docs/implementation/lcsp-426/evidence/R159/figma-500.png"
+        ],
         "before": [],
-        "after": []
+        "after": [
+          "docs/implementation/lcsp-426/evidence/R159/after-1440.png",
+          "docs/implementation/lcsp-426/evidence/R159/after-1280.png",
+          "docs/implementation/lcsp-426/evidence/R159/after-768.png",
+          "docs/implementation/lcsp-426/evidence/R159/after-390.png"
+        ]
       },
-      "status": "BASELINED",
+      "status": "IN_PROGRESS",
       "disposition": null
     },
     {
@@ -13147,20 +13181,38 @@
       "phase": "P1",
       "transitions": [],
       "route": null,
-      "components": [],
+      "components": [
+        "apps/web/src/components/molecules/panel-state.tsx"
+      ],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "The sparse panel state renders a partially filled content panel with a muted hint.",
-      "tests": [],
-      "viewports": [],
+      "expectedBehavior": "Compared against `LCSP Data / Panel state / Sparse`: structurally identical to Populated (same card, title, description and primary action, only the copy differs: `1 result available`), so it is rendered by the Populated summary card with caller copy rather than a new variant. DUPLICATE candidate of R159 (decision left to the controller); the chart-only hint `Only one interval contains data` in the 1685 matrix is feature copy. Not mounted by any production route, so it stays IN_PROGRESS.",
+      "tests": [
+        "apps/web/tests/state-matrix-light.test.tsx",
+        "apps/web/tests/design-system-primitives-ui.test.tsx",
+        "tests/e2e/lcsp-426/state-matrix-capture.spec.ts"
+      ],
+      "viewports": [
+        1440,
+        1280,
+        768,
+        390
+      ],
       "evidence": {
-        "figma": [],
+        "figma": [
+          "docs/implementation/lcsp-426/evidence/R160/figma-500.png"
+        ],
         "before": [],
-        "after": []
+        "after": [
+          "docs/implementation/lcsp-426/evidence/R160/after-1440.png",
+          "docs/implementation/lcsp-426/evidence/R160/after-1280.png",
+          "docs/implementation/lcsp-426/evidence/R160/after-768.png",
+          "docs/implementation/lcsp-426/evidence/R160/after-390.png"
+        ]
       },
-      "status": "BASELINED",
+      "status": "IN_PROGRESS",
       "disposition": null
     },
     {
@@ -13175,24 +13227,42 @@
       "transitions": [],
       "route": null,
       "components": [
-        "apps/web/src/components/molecules/panel-state.tsx",
-        "apps/web/src/components/ui/empty.tsx"
+        "apps/web/src/components/molecules/panel-state.tsx"
       ],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "The empty panel state renders an empty message with an optional action.",
+      "expectedBehavior": "Compared against the Figma sub-frame `LCSP Data / Panel state / <state>` (500x208 card), not the larger state matrix. Card: 12px radius, 1px border, 24/20 padding, 12px gap, 18px semibold title, 14px muted description, 40px action (control radius, 16px padding). Evidence captured in isolation (shared component rendered to static HTML and injected into a real app page) because no route mounts every state. Empty is a status card with a solid border (was dashed and centred), left-aligned text and a primary action; default copy comes from common.states.empty.* when the caller gives none. `ui/empty.tsx` is no longer used by PanelState because Figma's left-aligned solid card differs from its centred dashed layout. Deviations: colours come from the Light foundation tokens aligned in R142 (card border #dce5ea vs Figma #d6dfe7, title #172b3a vs #101c29, muted text #506579 vs #48586a); the Figma frame has a fixed 208px height that the component does not copy (height follows content); at 390 the card shrinks below 500px and the description wraps. IN_PROGRESS: not mounted by any production route.",
       "tests": [
-        "apps/web/tests/design-system-primitives-ui.test.tsx"
+        "apps/web/tests/state-matrix-light.test.tsx",
+        "apps/web/tests/design-system-primitives-ui.test.tsx",
+        "tests/e2e/lcsp-426/state-matrix-capture.spec.ts"
       ],
-      "viewports": [],
+      "viewports": [
+        1440,
+        1280,
+        768,
+        390
+      ],
       "evidence": {
-        "figma": [],
-        "before": [],
-        "after": []
+        "figma": [
+          "docs/implementation/lcsp-426/evidence/R161/figma-500.png"
+        ],
+        "before": [
+          "docs/implementation/lcsp-426/evidence/R161/before-1440.png",
+          "docs/implementation/lcsp-426/evidence/R161/before-1280.png",
+          "docs/implementation/lcsp-426/evidence/R161/before-768.png",
+          "docs/implementation/lcsp-426/evidence/R161/before-390.png"
+        ],
+        "after": [
+          "docs/implementation/lcsp-426/evidence/R161/after-1440.png",
+          "docs/implementation/lcsp-426/evidence/R161/after-1280.png",
+          "docs/implementation/lcsp-426/evidence/R161/after-768.png",
+          "docs/implementation/lcsp-426/evidence/R161/after-390.png"
+        ]
       },
-      "status": "BASELINED",
+      "status": "IN_PROGRESS",
       "disposition": null
     },
     {
@@ -13206,20 +13276,38 @@
       "phase": "P1",
       "transitions": [],
       "route": null,
-      "components": [],
+      "components": [
+        "apps/web/src/components/molecules/panel-state.tsx"
+      ],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "The filtered panel state shows a no-match message with a Reset filters action.",
-      "tests": [],
-      "viewports": [],
+      "expectedBehavior": "Compared against the Figma sub-frame `LCSP Data / Panel state / <state>` (500x208 card), not the larger state matrix. Card: 12px radius, 1px border, 24/20 padding, 12px gap, 18px semibold title, 14px muted description, 40px action (control radius, 16px padding). Evidence captured in isolation (shared component rendered to static HTML and injected into a real app page) because no route mounts every state. Filtered is a new PanelState variant (same card as Empty, outline `Clear filters` action, default copy common.states.filtered.*): it means data exists but the active filters hide it, which Empty (primary create action) cannot express. Deviations: colours come from the Light foundation tokens aligned in R142 (card border #dce5ea vs Figma #d6dfe7, title #172b3a vs #101c29, muted text #506579 vs #48586a); the Figma frame has a fixed 208px height that the component does not copy (height follows content); at 390 the card shrinks below 500px and the description wraps. IN_PROGRESS: not mounted by any production route.",
+      "tests": [
+        "apps/web/tests/state-matrix-light.test.tsx",
+        "apps/web/tests/design-system-primitives-ui.test.tsx",
+        "tests/e2e/lcsp-426/state-matrix-capture.spec.ts"
+      ],
+      "viewports": [
+        1440,
+        1280,
+        768,
+        390
+      ],
       "evidence": {
-        "figma": [],
+        "figma": [
+          "docs/implementation/lcsp-426/evidence/R162/figma-500.png"
+        ],
         "before": [],
-        "after": []
+        "after": [
+          "docs/implementation/lcsp-426/evidence/R162/after-1440.png",
+          "docs/implementation/lcsp-426/evidence/R162/after-1280.png",
+          "docs/implementation/lcsp-426/evidence/R162/after-768.png",
+          "docs/implementation/lcsp-426/evidence/R162/after-390.png"
+        ]
       },
-      "status": "BASELINED",
+      "status": "IN_PROGRESS",
       "disposition": null
     },
     {
@@ -13241,17 +13329,36 @@
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "The loading panel state renders skeleton placeholders with a status role.",
+      "expectedBehavior": "Compared against the Figma sub-frame `LCSP Data / Panel state / <state>` (500x208 card), not the larger state matrix. Card: 12px radius, 1px border, 24/20 padding, 12px gap, 18px semibold title, 14px muted description, 40px action (control radius, 16px padding). Evidence captured in isolation (shared component rendered to static HTML and injected into a real app page) because no route mounts every state. Loading is a busy status (role=status, aria-busy) with the title, description (default common.states.loading.description) and three 12px placeholder lines of 280/380/220px (capped to the card width), coloured by the new --skeleton token (#dde5eb Light; the Dark value #233c4c is a dark-surface choice, not from Figma). Deviations: colours come from the Light foundation tokens aligned in R142 (card border #dce5ea vs Figma #d6dfe7, title #172b3a vs #101c29, muted text #506579 vs #48586a); the Figma frame has a fixed 208px height that the component does not copy (height follows content); at 390 the card shrinks below 500px and the description wraps. Mounted in production by the admin legal-source list/detail pages; verified in isolation.",
       "tests": [
-        "apps/web/tests/design-system-primitives-ui.test.tsx"
+        "apps/web/tests/state-matrix-light.test.tsx",
+        "apps/web/tests/design-system-primitives-ui.test.tsx",
+        "tests/e2e/lcsp-426/state-matrix-capture.spec.ts"
       ],
-      "viewports": [],
+      "viewports": [
+        1440,
+        1280,
+        768,
+        390
+      ],
       "evidence": {
-        "figma": [],
-        "before": [],
-        "after": []
+        "figma": [
+          "docs/implementation/lcsp-426/evidence/R163/figma-500.png"
+        ],
+        "before": [
+          "docs/implementation/lcsp-426/evidence/R163/before-1440.png",
+          "docs/implementation/lcsp-426/evidence/R163/before-1280.png",
+          "docs/implementation/lcsp-426/evidence/R163/before-768.png",
+          "docs/implementation/lcsp-426/evidence/R163/before-390.png"
+        ],
+        "after": [
+          "docs/implementation/lcsp-426/evidence/R163/after-1440.png",
+          "docs/implementation/lcsp-426/evidence/R163/after-1280.png",
+          "docs/implementation/lcsp-426/evidence/R163/after-768.png",
+          "docs/implementation/lcsp-426/evidence/R163/after-390.png"
+        ]
       },
-      "status": "BASELINED",
+      "status": "VERIFIED",
       "disposition": null
     },
     {
@@ -13266,24 +13373,42 @@
       "transitions": [],
       "route": null,
       "components": [
-        "apps/web/src/components/molecules/panel-state.tsx",
-        "apps/web/src/components/ui/alert.tsx"
+        "apps/web/src/components/molecules/panel-state.tsx"
       ],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "The error panel state renders a destructive alert with a retry action.",
+      "expectedBehavior": "Compared against the Figma sub-frame `LCSP Data / Panel state / <state>` (500x208 card), not the larger state matrix. Card: 12px radius, 1px border, 24/20 padding, 12px gap, 18px semibold title, 14px muted description, 40px action (control radius, 16px padding). Evidence captured in isolation (shared component rendered to static HTML and injected into a real app page) because no route mounts every state. Error is a card with role=alert, destructive-toned title (#b91c1c, exact), muted description and an outline `Retry` action without the previous refresh icon (default copy common.states.error.*). Deviations: colours come from the Light foundation tokens aligned in R142 (card border #dce5ea vs Figma #d6dfe7, title #172b3a vs #101c29, muted text #506579 vs #48586a); the Figma frame has a fixed 208px height that the component does not copy (height follows content); at 390 the card shrinks below 500px and the description wraps. Mounted in production by the admin legal-source list/detail pages; verified in isolation.",
       "tests": [
-        "apps/web/tests/design-system-primitives-ui.test.tsx"
+        "apps/web/tests/state-matrix-light.test.tsx",
+        "apps/web/tests/design-system-primitives-ui.test.tsx",
+        "tests/e2e/lcsp-426/state-matrix-capture.spec.ts"
       ],
-      "viewports": [],
+      "viewports": [
+        1440,
+        1280,
+        768,
+        390
+      ],
       "evidence": {
-        "figma": [],
-        "before": [],
-        "after": []
+        "figma": [
+          "docs/implementation/lcsp-426/evidence/R164/figma-500.png"
+        ],
+        "before": [
+          "docs/implementation/lcsp-426/evidence/R164/before-1440.png",
+          "docs/implementation/lcsp-426/evidence/R164/before-1280.png",
+          "docs/implementation/lcsp-426/evidence/R164/before-768.png",
+          "docs/implementation/lcsp-426/evidence/R164/before-390.png"
+        ],
+        "after": [
+          "docs/implementation/lcsp-426/evidence/R164/after-1440.png",
+          "docs/implementation/lcsp-426/evidence/R164/after-1280.png",
+          "docs/implementation/lcsp-426/evidence/R164/after-768.png",
+          "docs/implementation/lcsp-426/evidence/R164/after-390.png"
+        ]
       },
-      "status": "BASELINED",
+      "status": "VERIFIED",
       "disposition": null
     },
     {
@@ -13304,17 +13429,36 @@
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "The stale panel state renders content with a notice that the data may be out of date.",
+      "expectedBehavior": "Compared against the Figma sub-frame `LCSP Data / Panel state / <state>` (500x208 card), not the larger state matrix. Card: 12px radius, 1px border, 24/20 padding, 12px gap, 18px semibold title, 14px muted description, 40px action (control radius, 16px padding). Evidence captured in isolation (shared component rendered to static HTML and injected into a real app page) because no route mounts every state. Stale shows the notice card (neutral ink title, notice from staleNotice/description, outline `Refresh`) and keeps the existing data visible below it; the previous warning-tinted banner was removed because the Figma Stale card has no warning tone. The 'Last updated N minutes ago' title is supplied by the caller (relative time is not computed here). Deviations: colours come from the Light foundation tokens aligned in R142 (card border #dce5ea vs Figma #d6dfe7, title #172b3a vs #101c29, muted text #506579 vs #48586a); the Figma frame has a fixed 208px height that the component does not copy (height follows content); at 390 the card shrinks below 500px and the description wraps. IN_PROGRESS: not mounted by any production route.",
       "tests": [
-        "apps/web/tests/design-system-primitives-ui.test.tsx"
+        "apps/web/tests/state-matrix-light.test.tsx",
+        "apps/web/tests/design-system-primitives-ui.test.tsx",
+        "tests/e2e/lcsp-426/state-matrix-capture.spec.ts"
       ],
-      "viewports": [],
+      "viewports": [
+        1440,
+        1280,
+        768,
+        390
+      ],
       "evidence": {
-        "figma": [],
-        "before": [],
-        "after": []
+        "figma": [
+          "docs/implementation/lcsp-426/evidence/R165/figma-500.png"
+        ],
+        "before": [
+          "docs/implementation/lcsp-426/evidence/R165/before-1440.png",
+          "docs/implementation/lcsp-426/evidence/R165/before-1280.png",
+          "docs/implementation/lcsp-426/evidence/R165/before-768.png",
+          "docs/implementation/lcsp-426/evidence/R165/before-390.png"
+        ],
+        "after": [
+          "docs/implementation/lcsp-426/evidence/R165/after-1440.png",
+          "docs/implementation/lcsp-426/evidence/R165/after-1280.png",
+          "docs/implementation/lcsp-426/evidence/R165/after-768.png",
+          "docs/implementation/lcsp-426/evidence/R165/after-390.png"
+        ]
       },
-      "status": "BASELINED",
+      "status": "IN_PROGRESS",
       "disposition": null
     },
     {
@@ -13335,17 +13479,36 @@
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "The neutral tone renders the matching status badge colors from the shared status tokens.",
+      "expectedBehavior": "Compared against the Figma sub-frame `LCSP Data / Status / neutral` (140x22 badge). Badge: 22px high, 6px radius (arbitrary rounded-[6px], the theme radius scale has no 6px step), 1px border, 8px horizontal padding, 12px semibold label, muted fill #edf2f6 (= --muted, exact), deep teal text #11545b (= --brand-deep, exact). Evidence captured in isolation (shared StatusBadge injected into a real app page). Deviations: Figma frames are 140px wide with a centred label while the badge shrinks to its label; colours come from the R142 status tokens (success text/bg/border match Figma; warning text #925400 vs #92400e and bg #fff5e3 vs #fffbeb; danger text #b42318 vs #b91c1c; info text #2158b5 vs #4338ca; border-border #dce5ea vs #d6dfe7). Neutral text changed from muted grey to deep teal; production consumer: the legal-source Superseded badge.",
       "tests": [
-        "apps/web/tests/design-system-primitives-ui.test.tsx"
+        "apps/web/tests/state-matrix-light.test.tsx",
+        "apps/web/tests/design-system-primitives-ui.test.tsx",
+        "tests/e2e/lcsp-426/state-matrix-capture.spec.ts"
       ],
-      "viewports": [],
+      "viewports": [
+        1440,
+        1280,
+        768,
+        390
+      ],
       "evidence": {
-        "figma": [],
-        "before": [],
-        "after": []
+        "figma": [
+          "docs/implementation/lcsp-426/evidence/R166/figma-140.png"
+        ],
+        "before": [
+          "docs/implementation/lcsp-426/evidence/R166/before-1440.png",
+          "docs/implementation/lcsp-426/evidence/R166/before-1280.png",
+          "docs/implementation/lcsp-426/evidence/R166/before-768.png",
+          "docs/implementation/lcsp-426/evidence/R166/before-390.png"
+        ],
+        "after": [
+          "docs/implementation/lcsp-426/evidence/R166/after-1440.png",
+          "docs/implementation/lcsp-426/evidence/R166/after-1280.png",
+          "docs/implementation/lcsp-426/evidence/R166/after-768.png",
+          "docs/implementation/lcsp-426/evidence/R166/after-390.png"
+        ]
       },
-      "status": "BASELINED",
+      "status": "VERIFIED",
       "disposition": null
     },
     {
@@ -13366,17 +13529,36 @@
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "The success tone renders the matching status badge colors from the shared status tokens.",
+      "expectedBehavior": "Compared against the Figma sub-frame `LCSP Data / Status / success` (140x22 badge). Badge: 22px high, 6px radius (arbitrary rounded-[6px], the theme radius scale has no 6px step), 1px border, 8px horizontal padding, 12px semibold label, green text on #f0fdf4 with #bbf7d0 border. Evidence captured in isolation (shared StatusBadge injected into a real app page). Deviations: Figma frames are 140px wide with a centred label while the badge shrinks to its label; colours come from the R142 status tokens (success text/bg/border match Figma; warning text #925400 vs #92400e and bg #fff5e3 vs #fffbeb; danger text #b42318 vs #b91c1c; info text #2158b5 vs #4338ca; border-border #dce5ea vs #d6dfe7). ",
       "tests": [
-        "apps/web/tests/design-system-primitives-ui.test.tsx"
+        "apps/web/tests/state-matrix-light.test.tsx",
+        "apps/web/tests/design-system-primitives-ui.test.tsx",
+        "tests/e2e/lcsp-426/state-matrix-capture.spec.ts"
       ],
-      "viewports": [],
+      "viewports": [
+        1440,
+        1280,
+        768,
+        390
+      ],
       "evidence": {
-        "figma": [],
-        "before": [],
-        "after": []
+        "figma": [
+          "docs/implementation/lcsp-426/evidence/R167/figma-140.png"
+        ],
+        "before": [
+          "docs/implementation/lcsp-426/evidence/R167/before-1440.png",
+          "docs/implementation/lcsp-426/evidence/R167/before-1280.png",
+          "docs/implementation/lcsp-426/evidence/R167/before-768.png",
+          "docs/implementation/lcsp-426/evidence/R167/before-390.png"
+        ],
+        "after": [
+          "docs/implementation/lcsp-426/evidence/R167/after-1440.png",
+          "docs/implementation/lcsp-426/evidence/R167/after-1280.png",
+          "docs/implementation/lcsp-426/evidence/R167/after-768.png",
+          "docs/implementation/lcsp-426/evidence/R167/after-390.png"
+        ]
       },
-      "status": "BASELINED",
+      "status": "VERIFIED",
       "disposition": null
     },
     {
@@ -13397,17 +13579,36 @@
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "The warning tone renders the matching status badge colors from the shared status tokens.",
+      "expectedBehavior": "Compared against the Figma sub-frame `LCSP Data / Status / warning` (140x22 badge). Badge: 22px high, 6px radius (arbitrary rounded-[6px], the theme radius scale has no 6px step), 1px border, 8px horizontal padding, 12px semibold label, amber text on the warning fill with #fde68a border. Evidence captured in isolation (shared StatusBadge injected into a real app page). Deviations: Figma frames are 140px wide with a centred label while the badge shrinks to its label; colours come from the R142 status tokens (success text/bg/border match Figma; warning text #925400 vs #92400e and bg #fff5e3 vs #fffbeb; danger text #b42318 vs #b91c1c; info text #2158b5 vs #4338ca; border-border #dce5ea vs #d6dfe7). ",
       "tests": [
-        "apps/web/tests/design-system-primitives-ui.test.tsx"
+        "apps/web/tests/state-matrix-light.test.tsx",
+        "apps/web/tests/design-system-primitives-ui.test.tsx",
+        "tests/e2e/lcsp-426/state-matrix-capture.spec.ts"
       ],
-      "viewports": [],
+      "viewports": [
+        1440,
+        1280,
+        768,
+        390
+      ],
       "evidence": {
-        "figma": [],
-        "before": [],
-        "after": []
+        "figma": [
+          "docs/implementation/lcsp-426/evidence/R168/figma-140.png"
+        ],
+        "before": [
+          "docs/implementation/lcsp-426/evidence/R168/before-1440.png",
+          "docs/implementation/lcsp-426/evidence/R168/before-1280.png",
+          "docs/implementation/lcsp-426/evidence/R168/before-768.png",
+          "docs/implementation/lcsp-426/evidence/R168/before-390.png"
+        ],
+        "after": [
+          "docs/implementation/lcsp-426/evidence/R168/after-1440.png",
+          "docs/implementation/lcsp-426/evidence/R168/after-1280.png",
+          "docs/implementation/lcsp-426/evidence/R168/after-768.png",
+          "docs/implementation/lcsp-426/evidence/R168/after-390.png"
+        ]
       },
-      "status": "BASELINED",
+      "status": "VERIFIED",
       "disposition": null
     },
     {
@@ -13428,17 +13629,36 @@
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "The danger tone renders the matching status badge colors from the shared status tokens.",
+      "expectedBehavior": "Compared against the Figma sub-frame `LCSP Data / Status / danger` (140x22 badge). Badge: 22px high, 6px radius (arbitrary rounded-[6px], the theme radius scale has no 6px step), 1px border, 8px horizontal padding, 12px semibold label, red text on #fef2f2 with #fecaca border. Evidence captured in isolation (shared StatusBadge injected into a real app page). Deviations: Figma frames are 140px wide with a centred label while the badge shrinks to its label; colours come from the R142 status tokens (success text/bg/border match Figma; warning text #925400 vs #92400e and bg #fff5e3 vs #fffbeb; danger text #b42318 vs #b91c1c; info text #2158b5 vs #4338ca; border-border #dce5ea vs #d6dfe7). ",
       "tests": [
-        "apps/web/tests/design-system-primitives-ui.test.tsx"
+        "apps/web/tests/state-matrix-light.test.tsx",
+        "apps/web/tests/design-system-primitives-ui.test.tsx",
+        "tests/e2e/lcsp-426/state-matrix-capture.spec.ts"
       ],
-      "viewports": [],
+      "viewports": [
+        1440,
+        1280,
+        768,
+        390
+      ],
       "evidence": {
-        "figma": [],
-        "before": [],
-        "after": []
+        "figma": [
+          "docs/implementation/lcsp-426/evidence/R169/figma-140.png"
+        ],
+        "before": [
+          "docs/implementation/lcsp-426/evidence/R169/before-1440.png",
+          "docs/implementation/lcsp-426/evidence/R169/before-1280.png",
+          "docs/implementation/lcsp-426/evidence/R169/before-768.png",
+          "docs/implementation/lcsp-426/evidence/R169/before-390.png"
+        ],
+        "after": [
+          "docs/implementation/lcsp-426/evidence/R169/after-1440.png",
+          "docs/implementation/lcsp-426/evidence/R169/after-1280.png",
+          "docs/implementation/lcsp-426/evidence/R169/after-768.png",
+          "docs/implementation/lcsp-426/evidence/R169/after-390.png"
+        ]
       },
-      "status": "BASELINED",
+      "status": "VERIFIED",
       "disposition": null
     },
     {
@@ -13459,17 +13679,36 @@
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "The info tone renders the matching status badge colors from the shared status tokens.",
+      "expectedBehavior": "Compared against the Figma sub-frame `LCSP Data / Status / info` (140x22 badge). Badge: 22px high, 6px radius (arbitrary rounded-[6px], the theme radius scale has no 6px step), 1px border, 8px horizontal padding, 12px semibold label, blue text on #eef2ff with #c7d2fe border. Evidence captured in isolation (shared StatusBadge injected into a real app page). Deviations: Figma frames are 140px wide with a centred label while the badge shrinks to its label; colours come from the R142 status tokens (success text/bg/border match Figma; warning text #925400 vs #92400e and bg #fff5e3 vs #fffbeb; danger text #b42318 vs #b91c1c; info text #2158b5 vs #4338ca; border-border #dce5ea vs #d6dfe7). ",
       "tests": [
-        "apps/web/tests/design-system-primitives-ui.test.tsx"
+        "apps/web/tests/state-matrix-light.test.tsx",
+        "apps/web/tests/design-system-primitives-ui.test.tsx",
+        "tests/e2e/lcsp-426/state-matrix-capture.spec.ts"
       ],
-      "viewports": [],
+      "viewports": [
+        1440,
+        1280,
+        768,
+        390
+      ],
       "evidence": {
-        "figma": [],
-        "before": [],
-        "after": []
+        "figma": [
+          "docs/implementation/lcsp-426/evidence/R170/figma-140.png"
+        ],
+        "before": [
+          "docs/implementation/lcsp-426/evidence/R170/before-1440.png",
+          "docs/implementation/lcsp-426/evidence/R170/before-1280.png",
+          "docs/implementation/lcsp-426/evidence/R170/before-768.png",
+          "docs/implementation/lcsp-426/evidence/R170/before-390.png"
+        ],
+        "after": [
+          "docs/implementation/lcsp-426/evidence/R170/after-1440.png",
+          "docs/implementation/lcsp-426/evidence/R170/after-1280.png",
+          "docs/implementation/lcsp-426/evidence/R170/after-768.png",
+          "docs/implementation/lcsp-426/evidence/R170/after-390.png"
+        ]
       },
-      "status": "BASELINED",
+      "status": "VERIFIED",
       "disposition": null
     },
     {
@@ -13483,20 +13722,43 @@
       "phase": "P1",
       "transitions": [],
       "route": null,
-      "components": [],
+      "components": [
+        "apps/web/src/components/atoms/status-badge.tsx"
+      ],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "The muted tone renders a de-emphasized badge or text style.",
-      "tests": [],
-      "viewports": [],
+      "expectedBehavior": "Compared against the Figma sub-frame `LCSP Data / Status / muted` (140x22 badge). Badge: 22px high, 6px radius (arbitrary rounded-[6px], the theme radius scale has no 6px step), 1px border, 8px horizontal padding, 12px semibold label, muted fill #edf2f6 and grey label. Evidence captured in isolation (shared StatusBadge injected into a real app page). Deviations: Figma frames are 140px wide with a centred label while the badge shrinks to its label; colours come from the R142 status tokens (success text/bg/border match Figma; warning text #925400 vs #92400e and bg #fff5e3 vs #fffbeb; danger text #b42318 vs #b91c1c; info text #2158b5 vs #4338ca; border-border #dce5ea vs #d6dfe7). Muted is a new StatusBadge tone (same fill and border as neutral, secondary-text label instead of the deep teal one); label colour is --muted-foreground #506579 vs Figma #435367 because no token matches. No production caller uses the muted tone yet, so it is verified by jsdom tests and the isolated capture only.",
+      "tests": [
+        "apps/web/tests/state-matrix-light.test.tsx",
+        "apps/web/tests/design-system-primitives-ui.test.tsx",
+        "tests/e2e/lcsp-426/state-matrix-capture.spec.ts"
+      ],
+      "viewports": [
+        1440,
+        1280,
+        768,
+        390
+      ],
       "evidence": {
-        "figma": [],
-        "before": [],
-        "after": []
+        "figma": [
+          "docs/implementation/lcsp-426/evidence/R171/figma-140.png"
+        ],
+        "before": [
+          "docs/implementation/lcsp-426/evidence/R171/before-1440.png",
+          "docs/implementation/lcsp-426/evidence/R171/before-1280.png",
+          "docs/implementation/lcsp-426/evidence/R171/before-768.png",
+          "docs/implementation/lcsp-426/evidence/R171/before-390.png"
+        ],
+        "after": [
+          "docs/implementation/lcsp-426/evidence/R171/after-1440.png",
+          "docs/implementation/lcsp-426/evidence/R171/after-1280.png",
+          "docs/implementation/lcsp-426/evidence/R171/after-768.png",
+          "docs/implementation/lcsp-426/evidence/R171/after-390.png"
+        ]
       },
-      "status": "BASELINED",
+      "status": "IN_PROGRESS",
       "disposition": null
     }
   ]
