@@ -146,6 +146,7 @@ function PanelCard({
   );
 }
 
+// LCSP-426 (R158, R159, R161, R162, R165, R171): these states are verified only via jsdom + isolated capture; no production route mounts them. R160 is a DUPLICATE candidate of R159. See HANDOFF.md.
 /**
  * Business purpose: Render standardized Populated, Empty, Filtered, Loading, Error, and Stale panel states aligned to Figma 1681:1307..1338 (Data UI State Matrix 1685:3275), so every data surface communicates availability, absence, failure and staleness the same way.
  * Business rules:

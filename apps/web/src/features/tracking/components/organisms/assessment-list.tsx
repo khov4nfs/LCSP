@@ -64,6 +64,7 @@ function getCoverageRatio(item: CustomerTrackingAssessmentItem): number {
   return total > 0 ? concluded / total : 0;
 }
 
+// LCSP-426 (R151-R154, owned by P3 which is out of scope): below 768px the table scrolls inside its card, so Coverage/Status/Next action are off-screen. Needs a narrow-width design decision. See HANDOFF.md.
 /**
  * Business purpose:
  * Present the filterable, sortable, and paginated Assessments table (Frame 18)
