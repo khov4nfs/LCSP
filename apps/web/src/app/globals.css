@@ -343,20 +343,20 @@
 :root {
   /* Aligned with Figma "08 LCSP · Final SaaS UI — Light" design tokens */
   --radius: 0.75rem;
-  --background: #f5f7fa;
-  --foreground: #101c29;
+  --background: #f3f7f9;
+  --foreground: #172b3a;
   --card: #ffffff;
-  --card-foreground: #101c29;
+  --card-foreground: #172b3a;
   --popover: #ffffff;
-  --popover-foreground: #101c29;
+  --popover-foreground: #172b3a;
   --primary: #123e46;
   --primary-foreground: #ffffff;
   --secondary: #edf2f6;
-  --secondary-foreground: #101c29;
+  --secondary-foreground: #172b3a;
   --muted: #edf2f6;
-  --muted-foreground: #48586a;
+  --muted-foreground: #506579;
   --accent: #e8eef3;
-  --accent-foreground: #101c29;
+  --accent-foreground: #172b3a;
   --brand: #087f75;
   --brand-foreground: #ffffff;
   --brand-deep: #11545b;
@@ -388,16 +388,16 @@
   --outcome-not-evaluated: #728898;
   --status-completed: #087f75;
   --status-running: #635bce;
-  --status-success: #15803d;
+  --status-success: #166534;
   --status-success-bg: #f0fdf4;
   --status-success-border: #bbf7d0;
-  --status-warning: #d97706;
+  --status-warning: #925400;
   --status-warning-bg: #fff5e3;
   --status-warning-border: #fde68a;
-  --status-danger: #dc2626;
+  --status-danger: #b42318;
   --status-danger-bg: #fef2f2;
   --status-danger-border: #fecaca;
-  --status-info: #4338ca;
+  --status-info: #2158b5;
   --status-info-bg: #eef2ff;
   --status-info-border: #c7d2fe;
   --status-draft: #94a3b8;
@@ -418,7 +418,7 @@
   --admin-danger-surface: color-mix(in oklch, var(--admin-status-suspended) 10%, transparent);
   --admin-danger-surface-hover: color-mix(in oklch, var(--admin-status-suspended) 20%, transparent);
   --destructive: #b91c1c;
-  --border: #d6dfe7;
+  --border: #dce5ea;
   --input: #b9c8d4;
   --ring: #087f75;
   --chart-1: #087f75;

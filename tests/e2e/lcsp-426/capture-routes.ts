@@ -28,17 +28,22 @@ async function mockEnvelope(page: Page, pattern: string, data: unknown) {
   );
 }
 
+/** Assessments list page with the tracking overview mocked. */
+const ASSESSMENTS_LIST_CAPTURE: CaptureSpec = {
+  path: "/assessments",
+  setup: async (page) => {
+    await mockEnvelope(
+      page,
+      "**/api/assessments/tracking/overview**",
+      mock("customer-tracking").overview,
+    );
+  },
+};
+
 // Filled per phase: one entry per matrix row that renders in the app.
 export const CAPTURES: Record<string, CaptureSpec> = {
   // R019 "18 Assessments list"
-  R019: {
-    path: "/assessments",
-    setup: async (page) => {
-      await mockEnvelope(
-        page,
-        "**/api/assessments/tracking/overview**",
-        mock("customer-tracking").overview,
-      );
-    },
-  },
+  R019: ASSESSMENTS_LIST_CAPTURE,
+  // R142 "Visual foundation · LCSP Light" (tokens are visible on the same list page)
+  R142: ASSESSMENTS_LIST_CAPTURE,
 };
