@@ -1,0 +1,16 @@
+[
+  {
+    "tag": "span",
+    "className": "truncate",
+    "overflowX": "hidden",
+    "scrollWidth": 93,
+    "clientWidth": 22
+  },
+  {
+    "tag": "span",
+    "className": "truncate",
+    "overflowX": "hidden",
+    "scrollWidth": 165,
+    "clientWidth": 130
+  }
+]

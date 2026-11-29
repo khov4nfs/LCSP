@@ -2,7 +2,7 @@
 
 import { LOCALES, type Locale } from "@lcsp/contracts/shared";
 import { resolveMessage } from "@lcsp/i18n";
-import { PanelLeftIcon, PanelRightIcon } from "lucide-react";
+import { ChevronDownIcon, PanelLeftIcon, PanelRightIcon } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, useSyncExternalStore, type ReactNode } from "react";
 
@@ -31,6 +31,8 @@ import {
   subscribeToAppLocale,
 } from "@/lib/locale";
 import { cn } from "@/lib/utils";
+
+import { buildShellBreadcrumb } from "../../utils/shell-breadcrumb";
 
 import type {
   AppShellNavigationItem,
@@ -140,6 +142,11 @@ export function AssessmentAppShell({
     activeAssessmentItem?.label ??
     activeWorkspaceItem?.label ??
     getFallbackHeaderTitle(pathname, locale);
+  // Figma header shows one line: "<workspace> / <current page or assessment>".
+  const headerBreadcrumb = buildShellBreadcrumb({
+    rootLabel: workspaceSection?.label ?? t("pages.appShell.workspaceNavigation"),
+    currentLabel: assessment?.name ?? headerTitle,
+  });
   const effectiveShellState: AssessmentShellState = {
     ...shellState,
     screen: routeScreen,
@@ -232,7 +239,8 @@ export function AssessmentAppShell({
       </LeftSidebarSlot>
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-        <header className="flex h-13 shrink-0 items-center border-b border-border/70 bg-background/95 px-3 backdrop-blur sm:px-4 lg:px-5">
+        <header className="flex h-12 shrink-0 items-center border-b border-border bg-card pr-4 pl-2.5">
+          {/* Mobile: the trigger opens the navigation sheet (Customer navigation overlay). */}
           <Button
             type="button"
             variant="ghost"
@@ -243,6 +251,22 @@ export function AssessmentAppShell({
           >
             <PanelLeftIcon />
           </Button>
+          {/* Desktop: the same Figma "Sidebar trigger" collapses or restores the left sidebar. */}
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            onClick={toggleLeftSidebar}
+            aria-label={t("pages.appShell.sidebarToggle")}
+            className="hidden lg:inline-flex"
+          >
+            <PanelLeftIcon />
+          </Button>
+          <span
+            aria-hidden="true"
+            data-slot="shell-header-separator"
+            className="mr-2 ml-1.5 h-4 w-px shrink-0 bg-border"
+          />
 
           {leftCollapsed ? (
             <SidebarHeaderControls
@@ -252,20 +276,16 @@ export function AssessmentAppShell({
               onSearch={openAssessmentSearch}
               onToggleCollapse={toggleLeftSidebar}
               showDivider={false}
+              showToggle={false}
             />
           ) : null}
 
           <div
             className={cn("min-w-0 flex-1", leftCollapsed ? "ml-8" : "ml-2")}
           >
-            <p className="truncate text-[0.6875rem] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
-              {headerEyebrow}
+            <p className="truncate text-sm font-medium text-foreground">
+              {headerBreadcrumb}
             </p>
-            {!assessmentId ? (
-              <p className="truncate text-sm font-semibold text-foreground">
-                {headerTitle}
-              </p>
-            ) : null}
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
@@ -288,9 +308,10 @@ export function AssessmentAppShell({
               onClick={() =>
                 setAppLocale(locale === LOCALES[0] ? LOCALES[1] : LOCALES[0])
               }
-              className="text-xs font-medium text-muted-foreground"
+              className="gap-1 text-xs font-normal text-muted-foreground"
             >
               {locale.toUpperCase()}
+              <ChevronDownIcon aria-hidden="true" className="size-3" />
             </Button>
 
             {assessmentId ? (
