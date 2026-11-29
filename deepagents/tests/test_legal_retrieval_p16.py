@@ -20,6 +20,7 @@ from evals.legal_retrieval import (
     run_legal_retrieval_benchmark,
     search_terms_of,
     validate_legal_retrieval_dataset,
+    validate_retrieved_citation,
 )
 from evals.run_manifest import stable_hash
 from evals.source_admission import load_verified_vn_corpus
@@ -238,9 +239,11 @@ def test_p16_untrusted_review_receipt_stays_blocked_and_manifest_pins_per_query(
     dataset = LegalRetrievalDataset.model_validate_json(FIXTURE_PATH.read_bytes())
     no_receipt = json.loads(FIXTURE_PATH.read_text(encoding="utf-8"))
     no_receipt.pop("reviewReceipt", None)
-    content_sha = stable_hash(no_receipt)
+    # Compute digest AFTER setting goldApprovalStatus so the self-signed receipt is digest-valid
+    # and isolates the out-of-band trusted_approved_dataset_sha256 gate.
+    modified_no_receipt = {**no_receipt, "goldApprovalStatus": "INDEPENDENTLY_REVIEWED"}
+    content_sha = stable_hash(modified_no_receipt)
 
-    # Self-signed receipt with recomputed datasetSha256 WITHOUT out-of-band authority hash stays BLOCKED
     self_signed = dataset.model_copy(
         update={
             "goldApprovalStatus": "INDEPENDENTLY_REVIEWED",
@@ -254,11 +257,30 @@ def test_p16_untrusted_review_receipt_stays_blocked_and_manifest_pins_per_query(
     fake_path = tmp_path / "self_signed.json"
     fake_path.write_text(self_signed.model_dump_json(indent=2), encoding="utf-8")
 
+    # 1. Missing out-of-band trusted pin stays BLOCKED even with digest-valid self-signed receipt
     out_dir = tmp_path / "p16-out"
     rc = cli_main(["legal-retrieval", "--dataset", str(fake_path), "--output-dir", str(out_dir)])
     assert rc == 0
     summary = json.loads(capsys.readouterr().out)
     assert summary["acceptanceStatus"] == "BLOCKED_UNTRUSTED_OR_MISSING_REVIEW_RECEIPT"
+
+    # 2. Wrong out-of-band trusted pin also stays BLOCKED
+    wrong_out = tmp_path / "p16-out-wrong"
+    wrong_summary = run_legal_retrieval_benchmark(
+        wrong_out,
+        dataset_path=fake_path,
+        trusted_approved_dataset_sha256="0" * 64,
+    )
+    assert wrong_summary["acceptanceStatus"] == "BLOCKED_UNTRUSTED_OR_MISSING_REVIEW_RECEIPT"
+
+    # 3. Matching explicitly trusted synthetic test pin passes READY
+    ready_out = tmp_path / "p16-out-ready"
+    ready_summary = run_legal_retrieval_benchmark(
+        ready_out,
+        dataset_path=fake_path,
+        trusted_approved_dataset_sha256=content_sha,
+    )
+    assert ready_summary["acceptanceStatus"] == "READY"
 
     manifest = json.loads((out_dir / "manifest.json").read_text(encoding="utf-8"))
     pq_bytes = (out_dir / "per_query_results.jsonl").read_bytes()
@@ -267,3 +289,142 @@ def test_p16_untrusted_review_receipt_stays_blocked_and_manifest_pins_per_query(
 
     with pytest.raises(FileExistsError, match="P16_OUTPUT_ALREADY_EXISTS"):
         run_legal_retrieval_benchmark(out_dir, dataset_path=fake_path, overwrite=False)
+
+
+def test_p16_rejects_sibling_component_substitution_missing_component_narrowed_gold_and_raw_point_only():
+    corpus = load_verified_vn_corpus()
+    dataset = LegalRetrievalDataset.model_validate_json(FIXTURE_PATH.read_bytes())
+    lr10 = next(q for q in dataset.queries if q.queryId == "LR-10")
+    lr11 = next(q for q in dataset.queries if q.queryId == "LR-11")
+    clause_units = _build_corpus_units(corpus, granularity="CLAUSE")
+    raw_units = _build_corpus_units(corpus, granularity="RAW_CHUNK")
+    article_units = _build_corpus_units(corpus, granularity="ARTICLE")
+
+    # 1. Authentic sibling component substitution on ASSEMBLED_LOCATOR hit:
+    # Keep LR-10's valid assembled text/locator/page/hash, swap chunkIds & componentSpans with LR-11's pt-b.
+    lr10_unit = next(
+        u for u in clause_units
+        if u["documentNumber"] == lr10.goldSpans[0].documentNumber and u["locator"] == lr10.goldSpans[0].locator
+    )
+    lr11_comp = lr11.goldSpans[0].sourceChunkComponents[0]
+    swapped_hit = RetrievedLegalSpan(
+        documentNumber=lr10_unit["documentNumber"],
+        locator=lr10_unit["locator"],
+        coordinateSpace="ASSEMBLED_LOCATOR",
+        chunkIds=(lr11_comp.chunkId,),
+        componentSpans=(lr11_comp,),
+        pageStart=lr10_unit["pageStart"],
+        pageEnd=lr10_unit["pageEnd"],
+        sourcePage=lr10_unit["sourcePage"],
+        pdfSha256=lr10_unit["pdfSha256"],
+        manifestSha256=lr10_unit["manifestSha256"],
+        text=lr10_unit["text"],
+        textSha256=lr10_unit["textSha256"],
+        score=1.0,
+    )
+    assert validate_retrieved_citation(swapped_hit, corpus=corpus) is False
+    m_swapped, _ = evaluate_retrieval_hits(
+        queries=[lr10, lr11],
+        hits_by_query={lr10.queryId: [swapped_hit], lr11.queryId: [swapped_hit]},
+        corpus=corpus,
+    )
+    assert m_swapped["citationValidityRateAtK"]["validity@5"] == 0.0
+    assert m_swapped["citationValidHitRecallAtK"]["recall@5"] == 0.0
+
+    # 2. Missing component in ASSEMBLED_LOCATOR hit (multi-component ARTICLE unit with one component dropped)
+    multi_unit = next(u for u in article_units if len(u["componentSpans"]) >= 2)
+    missing_comp_hit = RetrievedLegalSpan(
+        documentNumber=multi_unit["documentNumber"],
+        locator=multi_unit["locator"],
+        coordinateSpace="ASSEMBLED_LOCATOR",
+        chunkIds=multi_unit["chunkIds"][:-1],
+        componentSpans=multi_unit["componentSpans"][:-1],
+        pageStart=multi_unit["pageStart"],
+        pageEnd=multi_unit["pageEnd"],
+        sourcePage=multi_unit["sourcePage"],
+        pdfSha256=multi_unit["pdfSha256"],
+        manifestSha256=multi_unit["manifestSha256"],
+        text=multi_unit["text"],
+        textSha256=multi_unit["textSha256"],
+        score=1.0,
+    )
+    assert validate_retrieved_citation(missing_comp_hit, corpus=corpus) is False
+
+    # 3. Narrowed gold interval with recomputed rawTextSha256 rejected by dataset validation
+    orig_comp = lr10.goldSpans[0].sourceChunkComponents[0]
+    raw_doc = corpus.documents[lr10.goldSpans[0].documentNumber]
+    raw_chunk = next(c for c in raw_doc.chunks if c["locator"] == orig_comp.locator)
+    narrow_text = raw_chunk["content"][:10]
+    narrowed_gold = dataset.model_copy(
+        update={
+            "queries": tuple(
+                q.model_copy(
+                    update={
+                        "goldSpans": (
+                            q.goldSpans[0].model_copy(
+                                update={
+                                    "sourceChunkComponents": (
+                                        orig_comp.model_copy(
+                                            update={
+                                                "rawCharEnd": 10,
+                                                "rawTextSha256": sha256(narrow_text.encode("utf-8")).hexdigest(),
+                                            }
+                                        ),
+                                    )
+                                }
+                            ),
+                        )
+                    }
+                )
+                if q.queryId == "LR-10"
+                else q
+                for q in dataset.queries
+            )
+        }
+    )
+    narrow_errs = validate_legal_retrieval_dataset(narrowed_gold, corpus=corpus)
+    assert any(e.startswith("P16_COMPONENT_RANGE_MISMATCH:LR-10") for e in narrow_errs)
+
+    # 4. Raw point-only (RAW_CHUNK) vs full exception context (ASSEMBLED_LOCATOR) on LR-10
+    lr10_raw_unit = next(
+        u for u in raw_units
+        if u["documentNumber"] == lr10.goldSpans[0].documentNumber and u["locator"] == lr10.goldSpans[0].locator
+    )
+    raw_point_hit = RetrievedLegalSpan(
+        documentNumber=lr10_raw_unit["documentNumber"],
+        locator=lr10_raw_unit["locator"],
+        coordinateSpace="RAW_CHUNK",
+        chunkIds=lr10_raw_unit["chunkIds"],
+        componentSpans=lr10_raw_unit["componentSpans"],
+        pageStart=lr10_raw_unit["pageStart"],
+        pageEnd=lr10_raw_unit["pageEnd"],
+        sourcePage=lr10_raw_unit["sourcePage"],
+        pdfSha256=lr10_raw_unit["pdfSha256"],
+        manifestSha256=lr10_raw_unit["manifestSha256"],
+        text=lr10_raw_unit["text"],
+        textSha256=lr10_raw_unit["textSha256"],
+        score=1.0,
+    )
+    full_ctx_hit = RetrievedLegalSpan(
+        documentNumber=lr10_unit["documentNumber"],
+        locator=lr10_unit["locator"],
+        coordinateSpace="ASSEMBLED_LOCATOR",
+        chunkIds=lr10_unit["chunkIds"],
+        componentSpans=lr10_unit["componentSpans"],
+        pageStart=lr10_unit["pageStart"],
+        pageEnd=lr10_unit["pageEnd"],
+        sourcePage=lr10_unit["sourcePage"],
+        pdfSha256=lr10_unit["pdfSha256"],
+        manifestSha256=lr10_unit["manifestSha256"],
+        text=lr10_unit["text"],
+        textSha256=lr10_unit["textSha256"],
+        score=1.0,
+    )
+    m_raw, _ = evaluate_retrieval_hits(queries=[lr10], hits_by_query={lr10.queryId: [raw_point_hit]}, corpus=corpus)
+    m_full, _ = evaluate_retrieval_hits(queries=[lr10], hits_by_query={lr10.queryId: [full_ctx_hit]}, corpus=corpus)
+    assert m_raw["citationValidHitRecallAtK"]["recall@5"] == 1.0
+    assert m_raw["citationValidBodySpanUnionCoverageAt5"] == 1.0
+    assert m_raw["materialContextPreservedRateAt5"] == 0.0
+    assert m_raw["citationValidFullSpanRecallAtK"]["fullRecall@5"] == 0.0
+    assert m_full["citationValidFullSpanRecallAtK"]["fullRecall@5"] == 1.0
+    assert m_full["materialContextPreservedRateAt5"] == 1.0

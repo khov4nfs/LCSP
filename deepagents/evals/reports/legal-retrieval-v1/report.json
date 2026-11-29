@@ -10,6 +10,7 @@
   "results": {
     "BASELINE_ARTICLE_BM25": {
       "DEV": {
+        "citationValidBodySpanUnionCoverageAt5": 0.8333,
         "citationValidFullSpanRecallAtK": {
           "fullRecall@1": 0.2708,
           "fullRecall@10": 0.8542,
@@ -35,6 +36,7 @@
           "validity@3": 1.0,
           "validity@5": 1.0
         },
+        "materialContextPreservedRateAt5": 0.9583,
         "meanContextCharsAt5": 13036.1,
         "noResultRateAtK": {
           "noResult@1": 0.0,
@@ -70,6 +72,7 @@
         }
       },
       "HOLDOUT": {
+        "citationValidBodySpanUnionCoverageAt5": 0.6389,
         "citationValidFullSpanRecallAtK": {
           "fullRecall@1": 0.5278,
           "fullRecall@10": 0.8333,
@@ -95,6 +98,7 @@
           "validity@3": 1.0,
           "validity@5": 1.0
         },
+        "materialContextPreservedRateAt5": 1.0,
         "meanContextCharsAt5": 23953.4,
         "noResultRateAtK": {
           "noResult@1": 0.0,
@@ -134,6 +138,7 @@
     },
     "CLAUSE_LEADIN_BM25_V2": {
       "DEV": {
+        "citationValidBodySpanUnionCoverageAt5": 0.5833,
         "citationValidFullSpanRecallAtK": {
           "fullRecall@1": 0.4271,
           "fullRecall@10": 0.7083,
@@ -159,6 +164,7 @@
           "validity@3": 1.0,
           "validity@5": 1.0
         },
+        "materialContextPreservedRateAt5": 0.9583,
         "meanContextCharsAt5": 1319.3,
         "noResultRateAtK": {
           "noResult@1": 0.0,
@@ -194,6 +200,7 @@
         }
       },
       "HOLDOUT": {
+        "citationValidBodySpanUnionCoverageAt5": 0.7222,
         "citationValidFullSpanRecallAtK": {
           "fullRecall@1": 0.5,
           "fullRecall@10": 0.7222,
@@ -219,6 +226,7 @@
           "validity@3": 1.0,
           "validity@5": 1.0
         },
+        "materialContextPreservedRateAt5": 1.0,
         "meanContextCharsAt5": 2020.4,
         "noResultRateAtK": {
           "noResult@1": 0.0,
@@ -258,6 +266,7 @@
     },
     "PRODUCT_SEARCH_PINNED_LEGAL_SOURCE": {
       "DEV": {
+        "citationValidBodySpanUnionCoverageAt5": 0.0,
         "citationValidFullSpanRecallAtK": {
           "fullRecall@1": 0.0,
           "fullRecall@10": 0.0,
@@ -283,6 +292,7 @@
           "validity@3": 1.0,
           "validity@5": 1.0
         },
+        "materialContextPreservedRateAt5": 0.7396,
         "meanContextCharsAt5": 694.4,
         "noResultRateAtK": {
           "noResult@1": 0.375,
@@ -318,6 +328,7 @@
         }
       },
       "HOLDOUT": {
+        "citationValidBodySpanUnionCoverageAt5": 0.1564,
         "citationValidFullSpanRecallAtK": {
           "fullRecall@1": 0.0,
           "fullRecall@10": 0.0556,
@@ -343,6 +354,7 @@
           "validity@3": 1.0,
           "validity@5": 1.0
         },
+        "materialContextPreservedRateAt5": 0.8333,
         "meanContextCharsAt5": 455.2,
         "noResultRateAtK": {
           "noResult@1": 0.2778,

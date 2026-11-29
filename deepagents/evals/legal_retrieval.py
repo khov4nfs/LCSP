@@ -225,6 +225,97 @@ def _expected_chunk_id(doc_number: str, chunk: dict[str, Any]) -> str:
     return str(chunk.get("id") or f"{doc_number}::{chunk['locator']}")
 
 
+def _canonical_locator_components(
+    doc: VerifiedCorpusDocument,
+    locator: str,
+) -> tuple[SourceChunkComponent, ...]:
+    """Business purpose: Resolve the exact ordered SourceChunkComponents assembled for a locator.
+
+    Business rules:
+    - Uses the identical clean-chunk filter as _assemble_locator_chunks and fails closed on ::dup- or missing chunks.
+    - Every component spans the full raw chunk [0, len(content)) so neither gold spans nor
+      ASSEMBLED_LOCATOR hits can narrow ranges or substitute sibling chunks.
+
+    Execution flow:
+    1. Filter verified chunks matching locator or its ::part-N / ::cl-N children, rejecting ::dup-.
+    2. Build SourceChunkComponent records with full raw offsets and SHA-256 digests.
+
+    Failure cases:
+    - Raises ValueError on unverified duplicates or missing locator.
+
+    Side effects:
+    - None: pure read-only mapping.
+    """
+    exact_or_parts = [
+        c for c in doc.chunks
+        if "::dup-" not in c["locator"]
+        and (c["locator"] == locator or c["locator"].startswith(f"{locator}::"))
+    ]
+    dup_chunks = [
+        c for c in doc.chunks
+        if "::dup-" in c["locator"] and (c["locator"] == locator or c["locator"].startswith(f"{locator}::"))
+    ]
+    if dup_chunks:
+        raise ValueError(f"SOURCE_ADMISSION_DUPLICATE_LOCATOR_UNVERIFIED:{doc.number}:{locator}")
+    if not exact_or_parts:
+        raise ValueError(f"SOURCE_ADMISSION_LOCATOR_NOT_FOUND:{doc.number}:{locator}")
+    return tuple(
+        SourceChunkComponent(
+            chunkId=_expected_chunk_id(doc.number, c),
+            locator=c["locator"],
+            pageStart=c["pageStart"],
+            pageEnd=c["pageEnd"],
+            rawCharStart=0,
+            rawCharEnd=len(c["content"]),
+            rawTextSha256=sha256(c["content"].encode("utf-8")).hexdigest(),
+        )
+        for c in exact_or_parts
+    )
+
+
+def _required_lead_in_texts(
+    doc: VerifiedCorpusDocument,
+    locator: str,
+) -> tuple[str, ...]:
+    """Business purpose: Extract material parent lead-ins prepended when assembling a locator.
+
+    Business rules:
+    - Point-level exception/condition chunks depend on their parent clauseLeadIn (e.g.
+      '6. Cac truong hop khong phai thuc hien...'); sub-article assemblies depend on articleLeadIn.
+    - A RAW_CHUNK hit omitting these lead-ins must not receive full-span recall=1.0.
+
+    Execution flow:
+    1. Collect clean chunks matching locator.
+    2. Mirror _assemble_locator_chunks to extract any prepended articleLeadIn or clauseLeadIn.
+
+    Failure cases:
+    - Missing chunks returns an empty tuple.
+
+    Side effects:
+    - None: pure read-only inspection.
+    """
+    exact_or_parts = [
+        c for c in doc.chunks
+        if "::dup-" not in c["locator"]
+        and (c["locator"] == locator or c["locator"].startswith(f"{locator}::"))
+    ]
+    if not exact_or_parts:
+        return ()
+    lead_ins: list[str] = []
+    hierarchy = exact_or_parts[0]["hierarchy"]
+    first_base = exact_or_parts[0]["locator"].partition("::part-")[0]
+    if first_base != locator and hierarchy.get("articleHeading") and hierarchy.get("articleLeadIn"):
+        lead_ins.append(hierarchy["articleLeadIn"])
+    seen_clauses: set[Any] = set()
+    for chunk in exact_or_parts:
+        h = chunk["hierarchy"]
+        clause = h.get("clauseNumber")
+        if clause not in seen_clauses and h.get("pointLabel") and h.get("clauseLeadIn"):
+            lead_ins.append(f"{h['clauseNumbering']} {h['clauseLeadIn']}")
+        seen_clauses.add(clause)
+    return tuple(lead_ins)
+
+
 def validate_legal_retrieval_dataset(
     dataset: LegalRetrievalDataset,
     *,
@@ -323,6 +414,10 @@ def validate_legal_retrieval_dataset(
                     errors.append(f"P16_FORGED_CHUNK_ID:{q.queryId}:{comp.chunkId}!={expected_cid}")
                 if raw_chunk["pageStart"] != comp.pageStart or raw_chunk["pageEnd"] != comp.pageEnd:
                     errors.append(f"P16_CHUNK_PAGE_MISMATCH:{q.queryId}:{comp.locator}")
+                if comp.rawCharStart != 0 or comp.rawCharEnd != len(raw_chunk["content"]):
+                    # Gold spans represent full assembled locators; narrowed raw ranges would artificially
+                    # inflate full-span recall when only a sub-slice is matched.
+                    errors.append(f"P16_COMPONENT_RANGE_MISMATCH:{q.queryId}:{comp.locator}")
                 if comp.rawCharEnd > len(raw_chunk["content"]):
                     errors.append(f"P16_CHUNK_SPAN_OUT_OF_BOUNDS:{q.queryId}:{comp.locator}")
                 else:
@@ -332,6 +427,13 @@ def validate_legal_retrieval_dataset(
 
             if seen_comp_locs != set(expected_by_loc.keys()):
                 errors.append(f"P16_COMPONENT_INVENTORY_MISMATCH:{q.queryId}:{span.locator}")
+            else:
+                try:
+                    canonical_comps = _canonical_locator_components(doc, span.locator)
+                    if tuple(span.sourceChunkComponents) != canonical_comps:
+                        errors.append(f"P16_COMPONENT_BINDING_MISMATCH:{q.queryId}:{span.locator}")
+                except ValueError as exc:
+                    errors.append(f"{exc}:{q.queryId}")
 
             if q.category in {"DEFINITION", "EXCEPTION_CONDITION", "LONG_CLAUSE"}:
                 parent_clause = "::".join(span.locator.split("::")[:2])
@@ -410,9 +512,18 @@ def validate_retrieved_citation(
 
     try:
         verified_text, ps, pe = _assemble_locator_chunks(doc, span.locator)
+        # Bind ASSEMBLED_LOCATOR text strictly to the exact ordered full-chunk components
+        # produced by _canonical_locator_components(doc, span.locator), preventing sibling
+        # component substitution (e.g. pt-b metadata paired with pt-a assembled text).
+        canonical_comps = _canonical_locator_components(doc, span.locator)
     except ValueError:
         return False
-    return span.pageStart == ps and span.pageEnd == pe and verified_text == span.text
+    return (
+        span.pageStart == ps
+        and span.pageEnd == pe
+        and verified_text == span.text
+        and span.componentSpans == canonical_comps
+    )
 
 
 def _build_corpus_units(
@@ -487,25 +598,9 @@ def _build_corpus_units(
             seen_locs.add(loc)
             try:
                 text, ps, pe = _assemble_locator_chunks(doc, loc)
+                comps = _canonical_locator_components(doc, loc)
             except ValueError:
                 continue
-            child_chunks = [
-                c for c in doc.chunks
-                if "::dup-" not in c["locator"]
-                and (c["locator"] == loc or c["locator"].startswith(f"{loc}::"))
-            ]
-            comps = tuple(
-                SourceChunkComponent(
-                    chunkId=_expected_chunk_id(doc_num, c),
-                    locator=c["locator"],
-                    pageStart=c["pageStart"],
-                    pageEnd=c["pageEnd"],
-                    rawCharStart=0,
-                    rawCharEnd=len(c["content"]),
-                    rawTextSha256=sha256(c["content"].encode("utf-8")).hexdigest(),
-                )
-                for c in child_chunks
-            )
             tokens = _tokenize(text)
             units.append({
                 "documentId": doc_num,
@@ -794,6 +889,45 @@ def _hit_matches_gold(hit: RetrievedLegalSpan, gold: GoldLegalSpan) -> bool:
     return _gold_component_coverage([hit], gold) > 0.0
 
 
+def _hits_preserve_material_lead_in(
+    hits: Sequence[RetrievedLegalSpan],
+    gold: GoldLegalSpan,
+    corpus: VerifiedOfficialCorpus,
+) -> bool:
+    """Business purpose: Verify that retrieved hits include any material parent lead-ins required by a gold span.
+
+    Business rules:
+    - Point-level exception/condition gold spans (e.g. art-20::cl-6::pt-a) depend on their parent
+      clauseLeadIn/articleLeadIn; a RAW_CHUNK hit omitting that lead-in must not achieve full-span recall.
+    - Requires at least one intersecting ASSEMBLED_LOCATOR hit on the gold document containing every
+      required lead-in string.
+
+    Execution flow:
+    1. Resolve required lead-ins via _required_lead_in_texts(doc, gold.locator).
+    2. If none are required, return True.
+    3. Otherwise require an intersecting ASSEMBLED_LOCATOR hit containing every required lead-in.
+
+    Failure cases:
+    - Missing document or omitted lead-in returns False.
+
+    Side effects:
+    - None: pure predicate.
+    """
+    doc = corpus.documents.get(gold.documentNumber)
+    if doc is None:
+        return False
+    required = _required_lead_in_texts(doc, gold.locator)
+    if not required:
+        return True
+    return any(
+        h.documentNumber == gold.documentNumber
+        and h.coordinateSpace == "ASSEMBLED_LOCATOR"
+        and _gold_component_coverage([h], gold) > 0.0
+        and all(lead_in in h.text for lead_in in required)
+        for h in hits
+    )
+
+
 def evaluate_retrieval_hits(
     *,
     queries: Sequence[LegalRetrievalQuery],
@@ -833,6 +967,7 @@ def evaluate_retrieval_hits(
     empty_query_counts = {k: 0 for k in k_values}
     raw_union_sum = 0.0
     valid_union_sum = 0.0
+    material_ctx_sum = 0.0
     context_chars_sum = 0
     per_query: list[dict[str, Any]] = []
 
@@ -853,7 +988,14 @@ def evaluate_retrieval_hits(
             raw_prec[k] += raw_matched_h / max(1, len(top_k_hits)) if top_k_hits else 0.0
 
             val_matched_g = sum(1 for g in q.goldSpans if any(_hit_matches_gold(h, g) for h in top_k_valid))
-            val_full_g = sum(1 for g in q.goldSpans if _gold_component_coverage(top_k_valid, g) == 1.0)
+            # Full-span recall requires BOTH 100% body component coverage AND preservation of any
+            # required parent lead-ins (so a RAW_CHUNK point-only hit cannot score full recall=1.0).
+            val_full_g = sum(
+                1
+                for g in q.goldSpans
+                if _gold_component_coverage(top_k_valid, g) == 1.0
+                and _hits_preserve_material_lead_in(top_k_valid, g, corpus)
+            )
             val_matched_h = sum(1 for h in top_k_valid if any(_hit_matches_gold(h, g) for g in q.goldSpans))
             valid_hit_recall[k] += val_matched_g / len(q.goldSpans)
             valid_full_recall[k] += val_full_g / len(q.goldSpans)
@@ -864,8 +1006,10 @@ def evaluate_retrieval_hits(
         context_chars_sum += sum(len(h.text) for h in top5_hits)
         q_raw_union = sum(_gold_component_coverage(top5_hits, g) for g in q.goldSpans) / len(q.goldSpans)
         q_val_union = sum(_gold_component_coverage(top5_valid, g) for g in q.goldSpans) / len(q.goldSpans)
+        q_mat_ctx = sum(1.0 for g in q.goldSpans if _hits_preserve_material_lead_in(top5_valid, g, corpus)) / len(q.goldSpans)
         raw_union_sum += q_raw_union
         valid_union_sum += q_val_union
+        material_ctx_sum += q_mat_ctx
 
         per_query.append({
             "queryId": q.queryId,
@@ -873,6 +1017,7 @@ def evaluate_retrieval_hits(
             "category": q.category,
             "rawSpanUnionCoverageAt5": round(q_raw_union, 6),
             "citationValidSpanUnionCoverageAt5": round(q_val_union, 6),
+            "materialContextPreservedAt5": round(q_mat_ctx, 6),
             "hits": [
                 {
                     "documentNumber": h.documentNumber,
@@ -905,6 +1050,8 @@ def evaluate_retrieval_hits(
         "nonEmptyQueryRateAtK": {f"nonEmpty@{k}": round((n - empty_query_counts[k]) / n, 4) for k in k_values},
         "rawSpanUnionCoverageAt5": round(raw_union_sum / n, 4),
         "citationValidSpanUnionCoverageAt5": round(valid_union_sum / n, 4),
+        "citationValidBodySpanUnionCoverageAt5": round(valid_union_sum / n, 4),
+        "materialContextPreservedRateAt5": round(material_ctx_sum / n, 4),
         "meanContextCharsAt5": round(context_chars_sum / n, 1),
     }
     return metrics, per_query
