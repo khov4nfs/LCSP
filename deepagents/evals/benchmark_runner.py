@@ -1863,65 +1863,64 @@ def _project_tool_call_event(tool_name: str | None, input_str: str) -> tuple[dic
     return {"args": {}, "input": clean_text}, (1 if had_cot else 0)
 
 
-def _is_verified_repo_source_record(
+_VERIFIED_SOURCE_TEXT_FIELDS = frozenset({"snippet", "excerpt", "content"})
+
+
+def _verified_repo_source_excerpt(
     rec: Any,
     *,
     repo_fixture_root: Path | None,
     expected_repo_id: str | None = None,
     expected_commit_sha: str | None = None,
-) -> bool:
-    """Business purpose: Verify that a trace `REPOSITORY_SOURCE` record genuinely matches pinned fixture bytes on disk.
+) -> str | None:
+    """Business purpose: Independently verify a `REPOSITORY_SOURCE` record and return its exact disk source excerpt.
 
     Business rules:
-    - Never trusts unverified records, `SEARCH_COVERAGE` records, or entries containing private CoT keys.
-    - Requires matching `repo_fixture_root`, accepted state, valid path inside repo_fixture_root,
-      matching `contentSha256` against actual pinned lines, and matching excerpt text if present.
+    - Never exempts unverified records, `SEARCH_COVERAGE` records, or arbitrary nested metadata.
+    - Returns the exact pinned file slice string ONLY when type (`REPOSITORY_SOURCE`), state (`ACCEPTED`),
+      repository pins, path safety, line bounds, and SHA-256 content digest all match disk bytes.
+    - Callers must still audit all other keys and metadata values on the record recursively.
 
     Execution flow:
-    1. Validate record structure, type (`REPOSITORY_SOURCE`), state (`ACCEPTED`), and repository pins.
-    2. Recompute expected SHA-256 over disk lines and reject any digest or text mismatch.
+    1. Validate record structure, type, state, and repository/commit pins.
+    2. Recompute SHA-256 over the pinned slice on disk and return exact disk text on match (None otherwise).
 
     Failure cases:
-    - Any missing pin, hash mismatch, unsafe path, or private CoT dict key returns False cleanly.
+    - Any missing pin, hash mismatch, unsafe path, or invalid line span returns None cleanly.
 
     Side effects:
     - Read-only disk read of pinned fixture file.
     """
     if repo_fixture_root is None or not isinstance(rec, Mapping):
-        return False
+        return None
     if rec.get("evidenceType") != "REPOSITORY_SOURCE":
-        return False
+        return None
     if str(rec.get("state") or rec.get("status") or "").upper() != "ACCEPTED":
-        return False
-    if any(str(k).lower() in _PRIVATE_COT_DICT_KEYS for k in rec.keys()):
-        return False
+        return None
     if expected_repo_id and rec.get("repositoryId") != expected_repo_id:
-        return False
+        return None
     if expected_commit_sha and rec.get("commitSha") != expected_commit_sha:
-        return False
+        return None
     rel_path = str(rec.get("path") or "")
     expected_sha = str(rec.get("contentSha256") or "")
     if not rel_path or not expected_sha:
-        return False
+        return None
     root_resolved = repo_fixture_root.resolve()
     target = (root_resolved / rel_path).resolve()
     if not target.is_relative_to(root_resolved) or not target.is_file():
-        return False
+        return None
     try:
         start_line = int(rec.get("start_line") or rec.get("startLine") or 1)
         end_line = int(rec.get("end_line") or rec.get("endLine") or start_line)
         lines = target.read_text(encoding="utf-8").splitlines()
     except (OSError, UnicodeError, TypeError, ValueError):
-        return False
+        return None
     if start_line < 1 or end_line < start_line or end_line > len(lines):
-        return False
+        return None
     excerpt = "\n".join(lines[start_line - 1 : end_line])
     if sha256(excerpt.encode("utf-8")).hexdigest() != expected_sha:
-        return False
-    for text_key in ("snippet", "excerpt", "content"):
-        if text_key in rec and str(rec[text_key]) != excerpt:
-            return False
-    return True
+        return None
+    return excerpt
 
 
 def audit_serialized_trace_artifact(
@@ -1935,15 +1934,15 @@ def audit_serialized_trace_artifact(
     """Business purpose: Audit the complete persisted trace payload for private reasoning markers before write.
 
     Business rules:
-    - Inspects every field of the complete serialized artifact (toolCalls, todoSnapshots, summaryRationales,
-      observedOutput, runResult, and nested values) rather than only selected keys.
-    - Exempts only disk-digest-verified `REPOSITORY_SOURCE` records inside `evidenceRecords`; never exempts
-      `SEARCH_COVERAGE`, unverified evidence records, or freeform fields.
+    - Inspects every field, key, and nested metadata container of the complete serialized artifact.
+    - Field-level exemption applies ONLY to exact `snippet`/`excerpt`/`content` values inside
+      `observedOutput.evidenceRecords[*]` that match disk-verified `REPOSITORY_SOURCE` bytes;
+      valid `contentSha256` NEVER exempts sibling metadata, `payload`, keys, or arbitrary fields.
     - Distinguishes detected/redacted inputs, verified artifact safety within contract, and residual leaks.
     - Explicitly states that unstructured natural-language reasoning cannot be guaranteed syntactically detectable.
 
     Execution flow:
-    1. Walk all keys and strings in the assembled trace payload to detect any remaining reasoning keys or markers.
+    1. Walk all keys and strings recursively with strict path awareness (`observedOutput.evidenceRecords`).
     2. Set privateCotPresent strictly from actual residual count and emit tracePrivacyAudit summary.
 
     Failure cases:
@@ -1954,12 +1953,49 @@ def audit_serialized_trace_artifact(
     """
     residual = 0
 
-    def _scan(node: Any, *, in_evidence_records: bool = False) -> None:
+    def _scan_verified_source_fields(rec: Mapping[str, Any], verified_excerpt: str) -> None:
+        """Business purpose: Audit every key and field of a verified `REPOSITORY_SOURCE` record while preserving only exact source excerpt text.
+
+        Business rules:
+        - Checks every mapping key against `_PRIVATE_COT_DICT_KEYS`.
+        - Exempts ONLY exact string values of `snippet`/`excerpt`/`content` equal to `verified_excerpt`.
+        - Recursively scans all remaining metadata, payload, and non-matching fields.
+
+        Execution flow:
+        1. Iterate over all items in `rec`.
+        2. Skip text-marker scanning solely for verified excerpt text; recurse into all other values.
+
+        Failure cases:
+        - Nested reasoning keys or leaked text in metadata increment `residual`.
+
+        Side effects:
+        - Updates enclosing `residual` counter.
+        """
+        nonlocal residual
+        for sub_k, sub_v in rec.items():
+            key_str = str(sub_k)
+            if key_str.lower() in _PRIVATE_COT_DICT_KEYS:
+                residual += 1
+            if (
+                key_str in _VERIFIED_SOURCE_TEXT_FIELDS
+                and isinstance(sub_v, str)
+                and sub_v == verified_excerpt
+            ):
+                continue
+            _scan(sub_v)
+
+    def _scan(
+        node: Any,
+        *,
+        is_root: bool = False,
+        at_observed_output: bool = False,
+        in_authoritative_evidence_records: bool = False,
+    ) -> None:
         """Business purpose: Walk serialized JSON nodes to count any residual private reasoning markers.
 
         Business rules:
         - Checks both dictionary key names and string leaf contents recursively.
-        - Exempts only disk-verified REPOSITORY_SOURCE entries directly inside `evidenceRecords`.
+        - Applies field-level source excerpt exemption strictly inside `trace_doc['observedOutput']['evidenceRecords']`.
 
         Execution flow:
         1. Inspect mapping keys against _PRIVATE_COT_DICT_KEYS and recurse into values.
@@ -1977,24 +2013,32 @@ def audit_serialized_trace_artifact(
                 key_str = str(k)
                 if key_str.lower() in _PRIVATE_COT_DICT_KEYS:
                     residual += 1
-                if in_evidence_records and _is_verified_repo_source_record(
+                if in_authoritative_evidence_records and isinstance(v, Mapping):
+                    verified_excerpt = _verified_repo_source_excerpt(
+                        v,
+                        repo_fixture_root=repo_fixture_root,
+                        expected_repo_id=expected_repo_id,
+                        expected_commit_sha=expected_commit_sha,
+                    )
+                    if verified_excerpt is not None:
+                        _scan_verified_source_fields(v, verified_excerpt)
+                        continue
+                _scan(
                     v,
-                    repo_fixture_root=repo_fixture_root,
-                    expected_repo_id=expected_repo_id,
-                    expected_commit_sha=expected_commit_sha,
-                ):
-                    continue
-                _scan(v, in_evidence_records=(key_str == "evidenceRecords"))
+                    is_root=False,
+                    at_observed_output=(is_root and key_str == "observedOutput"),
+                    in_authoritative_evidence_records=(at_observed_output and key_str == "evidenceRecords"),
+                )
         elif isinstance(node, (list, tuple)):
             for item in node:
-                _scan(item, in_evidence_records=False)
+                _scan(item)
         elif isinstance(node, str):
             _, had = _strip_cot_tags(node)
             lower = node.lower()
             if had or any(tok in lower for tok in _RESIDUAL_COT_STRING_MARKERS):
                 residual += 1
 
-    _scan(trace_doc)
+    _scan(trace_doc, is_root=True)
     if residual > 0:
         status = "RESIDUAL_PRIVATE_REASONING_DETECTED"
     elif raw_redactions > 0:

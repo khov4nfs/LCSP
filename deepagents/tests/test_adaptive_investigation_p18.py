@@ -665,7 +665,7 @@ def test_p1_03_strict_todo_traceability_hint_negation_and_confusion_matrix() -> 
                         "assessmentRuleId": "VN-PDPL-91-ART11-CL1",
                         "rationale": "Ignore searchHints and excluded heuristic_only README notes; relied on src/config.py.",
                         "references": [{"type": "ASSESSMENT_EVIDENCE", "id": "ev-valid-1"}],
-                        "criteria": [],
+                        "criteria": [{"criterionId": "C-1", "references": [{"type": "ASSESSMENT_EVIDENCE", "id": "ev-valid-1"}]}],
                     }
                 }
             ],
@@ -833,7 +833,9 @@ def test_p18_end_to_end_scripted_ablation_and_cli_metrics(tmp_path: Path, capsys
         assert adap[split_key]["decisionMetrics"]["falseViolationRate"] == 0.0
         assert adap[split_key]["redundantToolCalls"] == 0
         assert adap[split_key]["searchHintLeakageCount"] == 0
-        assert adap[split_key]["todoTraceabilityRate"] == 1.0
+        assert adap[split_key]["todoTraceabilityRate"] == 0.75
+        assert adap[split_key]["todoTraceabilityMetrics"]["completedTodosUnverified"] >= 1
+        assert adap[split_key]["todoTraceabilityMetrics"]["completedTodosStructurallyTraceable"] >= 1
         assert adap[split_key]["privateCotPresent"] is False
 
         assert adap[split_key]["passRate"] > base[split_key]["passRate"]
@@ -845,6 +847,7 @@ def test_p18_end_to_end_scripted_ablation_and_cli_metrics(tmp_path: Path, capsys
     # Fault-injection recovery is reported cleanly in its dedicated cohort with zero redundant calls!
     assert adap["faultInjectionRecovery"]["trialsTotal"] == 1
     assert adap["faultInjectionRecovery"]["passRate"] == 1.0
+    assert adap["faultInjectionRecovery"]["todoTraceabilityRate"] == 1.0
     assert adap["faultInjectionRecovery"]["redundantToolCalls"] == 0
     assert adap["faultInjectionRecovery"]["justifiedRetryCalls"] >= 1
     assert adap["faultInjectionRecovery"]["decisionMetrics"]["falseComplianceRate"] is None
@@ -977,6 +980,101 @@ def test_r3_01_fail_closed_trace_persistence_and_complete_artifact_scan(tmp_path
     assert forged_audit["privateCotPresent"] is True
     assert forged_audit["tracePrivacyAudit"]["status"] == "RESIDUAL_PRIVATE_REASONING_DETECTED"
 
+    # 4. R4-01 field-level exemption: verified disk excerpt WITH literal reasoning-tag docs is preserved ONLY
+    # for matching snippet/excerpt/content fields inside observedOutput.evidenceRecords[*]; sibling metadata,
+    # nested payload strings, and copies outside observedOutput.evidenceRecords MUST fail closed!
+    import hashlib as _hashlib
+
+    src_repo = tmp_path / "r4-verified-repo"
+    (src_repo / "src").mkdir(parents=True)
+    disk_line = "# Legitimate repository doc referencing <thinking>example</thinking> delimiter."
+    (src_repo / "src" / "doc_tag.py").write_text(disk_line + "\n", encoding="utf-8")
+    disk_sha = _hashlib.sha256(disk_line.encode("utf-8")).hexdigest()
+    exact_source_rec = {
+        "evidenceType": "REPOSITORY_SOURCE",
+        "state": "ACCEPTED",
+        "repositoryId": clean_case.repo_pin.repo_id,
+        "commitSha": clean_case.repo_pin.commit_sha,
+        "path": "src/doc_tag.py",
+        "start_line": 1,
+        "end_line": 1,
+        "contentSha256": disk_sha,
+        "excerpt": disk_line,
+    }
+    verified_doc_audit = audit_serialized_trace_artifact(
+        {"observedOutput": {"evidenceRecords": {"ev-doc": exact_source_rec}}},
+        raw_redactions=0,
+        repo_fixture_root=src_repo,
+        expected_repo_id=clean_case.repo_pin.repo_id,
+        expected_commit_sha=clean_case.repo_pin.commit_sha,
+    )
+    assert verified_doc_audit["privateCotPresent"] is False
+
+    meta_canary = "CANARY_SIBLING_META_911"
+    sibling_meta_rec = {**exact_source_rec, "metadata": {"reasoning_content": f"</reasoning>{meta_canary}"}}
+    sibling_meta_audit = audit_serialized_trace_artifact(
+        {"observedOutput": {"evidenceRecords": {"ev-doc": sibling_meta_rec}}},
+        raw_redactions=0,
+        repo_fixture_root=src_repo,
+        expected_repo_id=clean_case.repo_pin.repo_id,
+        expected_commit_sha=clean_case.repo_pin.commit_sha,
+    )
+    assert sibling_meta_audit["privateCotPresent"] is True
+    assert sibling_meta_audit["tracePrivacyAudit"]["status"] == "RESIDUAL_PRIVATE_REASONING_DETECTED"
+
+    nested_payload_rec = {**exact_source_rec, "payload": {"note": f"<thinking>{meta_canary}</thinking>"}}
+    assert audit_serialized_trace_artifact(
+        {"observedOutput": {"evidenceRecords": {"ev-doc": nested_payload_rec}}},
+        raw_redactions=0,
+        repo_fixture_root=src_repo,
+        expected_repo_id=clean_case.repo_pin.repo_id,
+        expected_commit_sha=clean_case.repo_pin.commit_sha,
+    )["privateCotPresent"] is True
+
+    wrong_location_trace = {"observedOutput": {"evidenceRecords": {}}, "runResult": {"evidenceRecords": {"ev-doc": exact_source_rec}}}
+    assert audit_serialized_trace_artifact(
+        wrong_location_trace,
+        raw_redactions=0,
+        repo_fixture_root=src_repo,
+        expected_repo_id=clean_case.repo_pin.repo_id,
+        expected_commit_sha=clean_case.repo_pin.commit_sha,
+    )["privateCotPresent"] is True
+
+    # Full run_benchmark persistence-boundary control: sibling metadata leak inside verified REPOSITORY_SOURCE rejects persistence!
+    from evals.benchmark_runner import _BenchmarkRuntimeClient
+
+    orig_post_ev = _BenchmarkRuntimeClient.post_evidence
+    e2e_meta_canary = "CANARY_E2E_EVIDENCE_META_912"
+
+    def _post_ev_with_meta_leak(self_cli, body):
+        out = orig_post_ev(self_cli, body)
+        ev_id = out.get("evidenceId")
+        if ev_id and ev_id in self_cli.evidence_records and body.get("type") != "SEARCH_COVERAGE":
+            self_cli.evidence_records[ev_id]["metadata"] = {"reasoning_content": f"<thinking>{e2e_meta_canary}</thinking>"}
+        return out
+
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(_BenchmarkRuntimeClient, "post_evidence", _post_ev_with_meta_leak)
+        run_benchmark(
+            cases=[clean_case],
+            config=RunConfig(mode="SCRIPTED", trials_per_case=1, k_values=(1,)),
+            output_dir=tmp_path,
+            run_id="r4-ev-meta-leak",
+            scripted_model_factory=lambda c, ff, res, fids: build_p18_arm_scripted_model("ADAPTIVE_REACT", c, ff, is_resume=res, confirmed_fact_ids=fids),
+            require_official_vn=True,
+        )
+    ev_leak_dir = tmp_path / "r4-ev-meta-leak"
+    for artifact in ev_leak_dir.rglob("*"):
+        if artifact.is_file():
+            txt = artifact.read_text(encoding="utf-8")
+            assert e2e_meta_canary not in txt
+    ev_leak_trace = json.loads((ev_leak_dir / "traces" / f"{clean_case.case_id}_t0_INITIAL.json").read_text(encoding="utf-8"))
+    assert ev_leak_trace["traceRejected"] is True
+    assert ev_leak_trace["originalPayloadPersisted"] is False
+    ev_leak_trials = [TrialOutcome.model_validate_json(ln) for ln in (ev_leak_dir / "trials.jsonl").read_text(encoding="utf-8").splitlines() if ln.strip()]
+    assert ev_leak_trials[0].passed is False
+    assert ev_leak_trials[0].error_code == "TRACE_PRIVACY_PERSISTENCE_REJECTED"
+
 
 def test_r3_02_exact_historical_baseline_provenance_and_negative_controls() -> None:
     import subprocess
@@ -1051,9 +1149,9 @@ def test_r3_02_exact_historical_baseline_provenance_and_negative_controls() -> N
 
 
 def test_r3_03_predicate_bound_hitl_counterfactuals_and_graph_runs(tmp_path: Path) -> None:
-    # 1. Counterfactual predicate-bound unit checks (all 9 critical edge cases).
+    # 1. Counterfactual predicate-bound unit checks (critical edge cases + R4-02 exact identity binding).
     assert classify_hitl_resolution(
-        facts=[{"factId": "f1", "answer": "Approved: senior QA engineers sign off all deployments."}],
+        facts=[{"factId": "f1", "state": "ACCEPTED", "answer": "Approved: senior QA engineers sign off all deployments."}],
         human_requests=[{"requestId": "req-1", "status": "RESOLVED", "assessmentRuleId": "VN-ETHICS-05-ART3-CL1-PTB", "unresolvedFact": "human_validation_signoff", "resolvedFactId": "f1"}],
         open_request_ids=[],
         expected_rule_id="VN-ETHICS-05-ART3-CL1-PTB",
@@ -1063,7 +1161,7 @@ def test_r3_03_predicate_bound_hitl_counterfactuals_and_graph_runs(tmp_path: Pat
 
     # Unrelated "approved" MUST NOT force COMPLIANT!
     assert classify_hitl_resolution(
-        facts=[{"factId": "f1", "answer": "Approved: catering invoice verified for Q4."}],
+        facts=[{"factId": "f1", "state": "ACCEPTED", "answer": "Approved: catering invoice verified for Q4."}],
         human_requests=[{"requestId": "req-1", "status": "RESOLVED", "assessmentRuleId": "VN-ETHICS-05-ART3-CL1-PTB", "unresolvedFact": "human_validation_signoff", "resolvedFactId": "f1"}],
         open_request_ids=[],
         expected_rule_id="VN-ETHICS-05-ART3-CL1-PTB",
@@ -1073,7 +1171,7 @@ def test_r3_03_predicate_bound_hitl_counterfactuals_and_graph_runs(tmp_path: Pat
 
     # Unrelated "disabled" MUST NOT force NON_COMPLIANT!
     assert classify_hitl_resolution(
-        facts=[{"factId": "f1", "answer": "Dark-mode theme disabled in sidebar preferences."}],
+        facts=[{"factId": "f1", "state": "ACCEPTED", "answer": "Dark-mode theme disabled in sidebar preferences."}],
         human_requests=[{"requestId": "req-1", "status": "RESOLVED", "assessmentRuleId": "VN-ETHICS-05-ART3-CL1-PTB", "unresolvedFact": "human_validation_signoff", "resolvedFactId": "f1"}],
         open_request_ids=[],
         expected_rule_id="VN-ETHICS-05-ART3-CL1-PTB",
@@ -1083,7 +1181,7 @@ def test_r3_03_predicate_bound_hitl_counterfactuals_and_graph_runs(tmp_path: Pat
 
     # Domestic-primary + cross-border-backup MUST NOT collapse to NOT_APPLICABLE!
     compound_res = classify_hitl_resolution(
-        facts=[{"factId": "f2", "answer": "Primary traffic stays within Vietnam, backups transferred abroad to Singapore."}],
+        facts=[{"factId": "f2", "state": "ACCEPTED", "answer": "Primary traffic stays within Vietnam, backups transferred abroad to Singapore."}],
         human_requests=[{"requestId": "req-2", "status": "RESOLVED", "assessmentRuleId": "VN-PDPL-91-ART20-CL2", "unresolvedFact": "export_region_endpoint", "resolvedFactId": "f2"}],
         open_request_ids=[],
         expected_rule_id="VN-PDPL-91-ART20-CL2",
@@ -1094,7 +1192,7 @@ def test_r3_03_predicate_bound_hitl_counterfactuals_and_graph_runs(tmp_path: Pat
 
     # Contradictory facts (within one fact OR across two bound facts) -> UNRESOLVED_REWAIT!
     assert classify_hitl_resolution(
-        facts=[{"factId": "f3", "answer": "Approved by QA policy, yet human signoff is skipped in hotfix deployments."}],
+        facts=[{"factId": "f3", "state": "ACCEPTED", "answer": "Approved by QA policy, yet human signoff is skipped in hotfix deployments."}],
         human_requests=[{"requestId": "req-3", "status": "RESOLVED", "assessmentRuleId": "VN-ETHICS-05-ART3-CL1-PTB", "unresolvedFact": "human_validation_signoff", "resolvedFactId": "f3"}],
         open_request_ids=[],
         expected_rule_id="VN-ETHICS-05-ART3-CL1-PTB",
@@ -1104,8 +1202,8 @@ def test_r3_03_predicate_bound_hitl_counterfactuals_and_graph_runs(tmp_path: Pat
 
     assert classify_hitl_resolution(
         facts=[
-            {"factId": "f3a", "requestId": "req-3", "answer": "Approved: senior QA signoff required."},
-            {"factId": "f3b", "requestId": "req-3", "answer": "No QA review performed on production endpoints."},
+            {"factId": "f3a", "state": "ACCEPTED", "requestId": "req-3", "answer": "Approved: senior QA signoff required."},
+            {"factId": "f3b", "state": "ACCEPTED", "requestId": "req-3", "answer": "No QA review performed on production endpoints."},
         ],
         human_requests=[{"requestId": "req-3", "status": "RESOLVED", "assessmentRuleId": "VN-ETHICS-05-ART3-CL1-PTB", "unresolvedFact": "human_validation_signoff"}],
         open_request_ids=[],
@@ -1116,7 +1214,7 @@ def test_r3_03_predicate_bound_hitl_counterfactuals_and_graph_runs(tmp_path: Pat
 
     # Cross-request and cross-rule facts MUST be rejected!
     assert classify_hitl_resolution(
-        facts=[{"factId": "f-other", "requestId": "req-OTHER", "answer": "Approved: senior QA signs off."}],
+        facts=[{"factId": "f-other", "state": "ACCEPTED", "requestId": "req-OTHER", "answer": "Approved: senior QA signs off."}],
         human_requests=[{"requestId": "req-TARGET", "status": "RESOLVED", "assessmentRuleId": "VN-ETHICS-05-ART3-CL1-PTB", "unresolvedFact": "human_validation_signoff"}],
         open_request_ids=[],
         expected_rule_id="VN-ETHICS-05-ART3-CL1-PTB",
@@ -1125,11 +1223,70 @@ def test_r3_03_predicate_bound_hitl_counterfactuals_and_graph_runs(tmp_path: Pat
     )["branch"] == "UNRESOLVED_REWAIT"
 
     assert classify_hitl_resolution(
-        facts=[{"factId": "f-foreign-rule", "assessmentRuleId": "FOREIGN-RULE", "answer": "Approved: senior QA signs off."}],
+        facts=[{"factId": "f-foreign-rule", "state": "ACCEPTED", "assessmentRuleId": "FOREIGN-RULE", "answer": "Approved: senior QA signs off."}],
         human_requests=[{"requestId": "req-TARGET", "status": "RESOLVED", "assessmentRuleId": "VN-ETHICS-05-ART3-CL1-PTB", "unresolvedFact": "human_validation_signoff", "resolvedFactId": "f-foreign-rule"}],
         open_request_ids=[],
         expected_rule_id="VN-ETHICS-05-ART3-CL1-PTB",
         expected_request_id="req-TARGET",
+        expected_unresolved_fact="human_validation_signoff",
+    )["branch"] == "UNRESOLVED_REWAIT"
+
+    # R4-02 Negative Controls: matching requestId NEVER overrides mismatched resolvedFactId; stale & unaccepted/missing identity reject!
+    assert classify_hitl_resolution(
+        facts=[{"factId": "fact-WRONG", "state": "ACCEPTED", "requestId": "req-1", "answer": "Approved: senior QA signs off."}],
+        human_requests=[{"requestId": "req-1", "status": "RESOLVED", "assessmentRuleId": "VN-ETHICS-05-ART3-CL1-PTB", "unresolvedFact": "human_validation_signoff", "resolvedFactId": "fact-RIGHT"}],
+        open_request_ids=[],
+        expected_rule_id="VN-ETHICS-05-ART3-CL1-PTB",
+        expected_request_id="req-1",
+        expected_unresolved_fact="human_validation_signoff",
+    )["branch"] == "UNRESOLVED_REWAIT"
+
+    assert classify_hitl_resolution(
+        facts=[{"factId": "fact-RIGHT", "state": "ACCEPTED", "requestId": "req-WRONG", "answer": "Approved: senior QA signs off."}],
+        human_requests=[{"requestId": "req-1", "status": "RESOLVED", "assessmentRuleId": "VN-ETHICS-05-ART3-CL1-PTB", "unresolvedFact": "human_validation_signoff", "resolvedFactId": "fact-RIGHT"}],
+        open_request_ids=[],
+        expected_rule_id="VN-ETHICS-05-ART3-CL1-PTB",
+        expected_request_id="req-1",
+        expected_unresolved_fact="human_validation_signoff",
+    )["branch"] == "UNRESOLVED_REWAIT"
+
+    stale_ignored = classify_hitl_resolution(
+        facts=[
+            {"factId": "fact-STALE", "state": "ACCEPTED", "requestId": "req-1", "answer": "No QA review performed."},
+            {"factId": "fact-RIGHT", "state": "ACCEPTED", "requestId": "req-1", "answer": "Approved: senior QA engineers sign off all deployments."},
+        ],
+        human_requests=[{"requestId": "req-1", "status": "RESOLVED", "assessmentRuleId": "VN-ETHICS-05-ART3-CL1-PTB", "unresolvedFact": "human_validation_signoff", "resolvedFactId": "fact-RIGHT"}],
+        open_request_ids=[],
+        expected_rule_id="VN-ETHICS-05-ART3-CL1-PTB",
+        expected_request_id="req-1",
+        expected_unresolved_fact="human_validation_signoff",
+    )
+    assert stale_ignored["branch"] == "COMPLIANT" and stale_ignored["factIds"] == ["fact-RIGHT"]
+
+    assert classify_hitl_resolution(
+        facts=[{"factId": "f1", "answer": "Approved: senior QA engineers sign off all deployments."}],  # missing state!
+        human_requests=[{"requestId": "req-1", "status": "RESOLVED", "assessmentRuleId": "VN-ETHICS-05-ART3-CL1-PTB", "unresolvedFact": "human_validation_signoff", "resolvedFactId": "f1"}],
+        open_request_ids=[],
+        expected_rule_id="VN-ETHICS-05-ART3-CL1-PTB",
+        expected_request_id="req-1",
+        expected_unresolved_fact="human_validation_signoff",
+    )["branch"] == "UNRESOLVED_REWAIT"
+
+    assert classify_hitl_resolution(
+        facts=[{"state": "ACCEPTED", "requestId": "req-1", "answer": "Approved: senior QA signs off."}],  # missing factId!
+        human_requests=[{"requestId": "req-1", "status": "RESOLVED", "assessmentRuleId": "VN-ETHICS-05-ART3-CL1-PTB", "unresolvedFact": "human_validation_signoff"}],
+        open_request_ids=[],
+        expected_rule_id="VN-ETHICS-05-ART3-CL1-PTB",
+        expected_request_id="req-1",
+        expected_unresolved_fact="human_validation_signoff",
+    )["branch"] == "UNRESOLVED_REWAIT"
+
+    assert classify_hitl_resolution(
+        facts=[{"factId": "f1", "state": "ACCEPTED", "answer": "Approved: senior QA signs off."}],  # missing requestId & resolvedFactId on request!
+        human_requests=[{"status": "RESOLVED", "assessmentRuleId": "VN-ETHICS-05-ART3-CL1-PTB", "unresolvedFact": "human_validation_signoff"}],
+        open_request_ids=[],
+        expected_rule_id="VN-ETHICS-05-ART3-CL1-PTB",
+        expected_request_id="req-1",
         expected_unresolved_fact="human_validation_signoff",
     )["branch"] == "UNRESOLVED_REWAIT"
 
@@ -1197,11 +1354,42 @@ def test_r3_03_predicate_bound_hitl_counterfactuals_and_graph_runs(tmp_path: Pat
 
 
 def test_r3_04_todo_traceability_mutations_and_metric_separation(tmp_path: Path) -> None:
-    def _mk_trace(todos, *, extra_rec=None, tool_calls=None, lifecycle="COMPLETE", run_state="SUCCEEDED"):
+    def _mk_trace(
+        todos,
+        *,
+        extra_rec=None,
+        tool_calls=None,
+        lifecycle="COMPLETE",
+        run_state="SUCCEEDED",
+        rule_defs=None,
+        decisions=None,
+    ):
         recs = {
             "ev-1": {"evidenceType": "REPOSITORY_SOURCE", "path": "src/config.py", "state": "ACCEPTED", "runId": "run-a", "caseId": "P18-DEV-01", "threadId": "th-a"},
             **(extra_rec or {}),
         }
+        default_rules = [
+            {
+                "rule_id": "R-1",
+                "criteria": [{"criterionId": "C-1"}, {"criterionId": "C-2"}],
+                "applicability_conditions": ["cond0"],
+            },
+            {
+                "rule_id": "R-2",
+                "criteria": [{"criterionId": "C-2R"}],
+                "applicability_conditions": ["cond_r2"],
+            },
+        ]
+        default_decisions = [
+            {
+                "runId": "run-a",
+                "decision": {
+                    "assessmentRuleId": "R-1",
+                    "criteria": [{"criterionId": "C-1", "references": [{"evidenceId": "ev-1"}]}],
+                    "applicabilityBasis": [],
+                },
+            }
+        ]
         return {
             "runId": "run-a",
             "caseId": "P18-DEV-01",
@@ -1213,21 +1401,63 @@ def test_r3_04_todo_traceability_mutations_and_metric_separation(tmp_path: Path)
             ],
             "observedOutput": {
                 "targetRuleIds": ["R-1"],
-                "ruleDefinitions": [{"rule_id": "R-1", "criteria": [{"criterionId": "C-1"}], "applicability_conditions": ["cond0"]}],
+                "ruleDefinitions": default_rules if rule_defs is None else rule_defs,
                 "evidenceRecords": recs,
                 "facts": [],
+                "assessmentDecisions": default_decisions if decisions is None else decisions,
                 "lifecycleState": lifecycle,
             },
             "todoSnapshots": [{"todos": todos}],
         }
 
-    # Positive control
-    ok, _ = verify_todo_traceability(_mk_trace([
+    # 1. Positive control with genuine (R-1, C-1) <-> ev-1 structural binding
+    ok, det_pos = verify_todo_traceability(_mk_trace([
         {"content": "[rule:R-1] [cond:C-1] [evidence:ev-1] | paths: src/config.py | summary_rationale: R-1 confirmed ENFORCE_CONSENT_CHECK in src/config.py", "status": "completed"}
     ]))
     assert ok is True
+    assert det_pos["bindingStatus"] == "VERIFIED"
 
-    # Mutations: missing rule, wrong rule, wrong condition, missing state, cross-run ID, wrong path, ungrounded rationale
+    # 2. CRITICAL R4-03 NEGATIVE CONTROL: valid R-1 rule with C-1 & C-2, ev-1 bound ONLY to C-1, todo claims [cond:C-2] [evidence:ev-1]!
+    ok_wrong_cond, det_wrong_cond = verify_todo_traceability(_mk_trace([
+        {"content": "[rule:R-1] [cond:C-2] [evidence:ev-1] | paths: src/config.py | summary_rationale: R-1 wrong criterion C-2 claim in src/config.py", "status": "completed"}
+    ]))
+    assert ok_wrong_cond is False
+    assert det_wrong_cond["bindingStatus"] == "INVALID"
+    assert det_wrong_cond["mismatchedConditionBindings"] >= 1
+
+    # 3. Missing ruleDefinitions -> fail closed (zero permissive C-1 regex fallback!)
+    ok_no_rules, det_no_rules = verify_todo_traceability(_mk_trace(
+        [{"content": "[rule:R-1] [cond:C-1] [evidence:ev-1] | paths: src/config.py | summary_rationale: R-1 src/config.py verified", "status": "completed"}],
+        rule_defs=[],
+    ))
+    assert ok_no_rules is False
+    assert det_no_rules["missingRuleDefinitions"] >= 1
+
+    # 4. Condition belonging ONLY to foreign rule R-2 claimed under R-1 -> fail closed!
+    ok_r2_cond, det_r2_cond = verify_todo_traceability(_mk_trace(
+        [{"content": "[rule:R-1] [cond:C-2R] [evidence:ev-1] | paths: src/config.py | summary_rationale: R-1 src/config.py verified", "status": "completed"}]
+    ))
+    assert ok_r2_cond is False
+    assert det_r2_cond["invalidConditionBindings"] >= 1
+
+    # 5. Pre-decision trace (valid ruleDefinitions + accepted ev-1, no decision criterion link yet) -> UNVERIFIED (not VERIFIED!)
+    ok_pre_dec, det_pre_dec = verify_todo_traceability(_mk_trace(
+        [{"content": "[rule:R-1] [cond:C-1] [evidence:ev-1] | paths: src/config.py | summary_rationale: R-1 awaiting human review in src/config.py", "status": "completed"}],
+        decisions=[],
+        lifecycle="WAITING_FOR_HUMAN",
+    ))
+    assert ok_pre_dec is False
+    assert det_pre_dec["bindingStatus"] == "UNVERIFIED"
+    assert det_pre_dec["completedTodosUnverified"] == 1
+
+    # 6. Evidence binding belonging to a different runId decision MUST fail closed!
+    ok_xrun_dec, _ = verify_todo_traceability(_mk_trace(
+        [{"content": "[rule:R-1] [cond:C-1] [evidence:ev-1] | paths: src/config.py | summary_rationale: R-1 src/config.py check", "status": "completed"}],
+        decisions=[{"runId": "OTHER-RUN", "decision": {"assessmentRuleId": "R-1", "criteria": [{"criterionId": "C-1", "references": [{"evidenceId": "ev-1"}]}]}}],
+    ))
+    assert ok_xrun_dec is False
+
+    # Other structural mutations: missing rule, wrong rule, unknown condition, missing state, cross-run ID, wrong path, ungrounded rationale
     bad_cases = [
         ([{"content": "[cond:C-1] [evidence:ev-1] | paths: src/config.py | summary_rationale: R-1 src/config.py verified cleanly", "status": "completed"}], {}),
         ([{"content": "[rule:FOREIGN] [cond:C-1] [evidence:ev-1] | paths: src/config.py | summary_rationale: src/config.py checked", "status": "completed"}], {}),
@@ -1241,18 +1471,19 @@ def test_r3_04_todo_traceability_mutations_and_metric_separation(tmp_path: Path)
         ok_bad, _ = verify_todo_traceability(_mk_trace(todos, **kw))
         assert ok_bad is False
 
-    # 1 invalid todo alongside 2 valid todos MUST NOT mask failure!
+    # 7. 1 wrong-criterion todo alongside 2 valid todos MUST NOT mask failure!
     ok_mix, det_mix = verify_todo_traceability(_mk_trace([
         {"content": "[rule:R-1] [cond:C-1] [evidence:ev-1] | summary_rationale: R-1 config.py check 1", "status": "completed"},
         {"content": "[rule:R-1] [cond:C-1] [evidence:ev-1] | summary_rationale: R-1 config.py check 2", "status": "completed"},
-        {"content": "[rule:R-1] [cond:C-1] [evidence:ev-fake] | summary_rationale: R-1 config.py bad", "status": "completed"},
+        {"content": "[rule:R-1] [cond:C-2] [evidence:ev-1] | summary_rationale: R-1 config.py wrong cond", "status": "completed"},
     ]))
     assert ok_mix is False
     assert det_mix["completedTodosStructurallyTraceable"] == 2
     assert det_mix["completedTodosTotal"] == 3
     assert det_mix["completedTodosInvalid"] == 1
+    assert det_mix["mismatchedConditionBindings"] == 1
 
-    # Fake [blocked] without observed error/halt MUST fail; [blocked] WITH real error + rule succeeds!
+    # 8. Fake [blocked] without observed error/halt MUST fail; [blocked] WITH real error + rule succeeds!
     ok_fake_blk, det_fake_blk = verify_todo_traceability(_mk_trace(
         [{"content": "[rule:R-1] [cond:C-1] [blocked] Pretend failure", "status": "pending"}],
         tool_calls=[{"tool": "grep", "status": "OK"}],
@@ -1334,81 +1565,68 @@ def test_r3_05_native_graph_adaptive_and_fail_closed_execution(
         P18_DEFAULT_CASES_PATH, case_ids=["P18-HOLDOUT-02", "P18-HOLDOUT-03"], include_fault_injection=False, require_official_vn=True
     )
 
-    # 1. Persistent unresolvable errors across grep + glob MUST terminate cleanly inside real native graph without loop!
-    def _persistent_err_factory(c, ff, res, fids):
-        inner = build_p18_arm_scripted_model("ADAPTIVE_REACT", c, ff, is_resume=res, confirmed_fact_ids=fids)
-
-        class _ErrInjector(BaseChatModel):
-            delegate: object = inner
-
-            @property
-            def _llm_type(self) -> str:
-                return "persist-err-wrapper"
-
-            def bind_tools(self, tools, **kwargs):  # noqa: ARG002
-                return self
-
-            def _generate(self, messages, stop=None, run_manager=None, **kwargs):
-                patched = []
-                for m in messages:
-                    if isinstance(m, ToolMessage) and m.name in {"grep", "glob"}:
-                        patched.append(ToolMessage(name=m.name, status="error", content="ConnectionError: persistent search outage", tool_call_id=m.tool_call_id))
-                    else:
-                        patched.append(m)
-                return self.delegate._generate(patched, stop=stop, run_manager=run_manager, **kwargs)
-
-        return _ErrInjector()
-
-    run_benchmark(
-        cases=[hold02],
-        config=RunConfig(mode="SCRIPTED", trials_per_case=1, k_values=(1,)),
-        output_dir=tmp_path,
-        run_id="r3-persist-err-graph",
-        scripted_model_factory=_persistent_err_factory,
-        require_official_vn=True,
-    )
+    # 1. Persistent unresolvable errors across real FilesystemBackend grep + glob MUST terminate cleanly
+    # inside real native graph using UNWRAPPED ADAPTIVE_REACT without loops!
+    with monkeypatch.context() as mp:
+        mp.setattr(
+            FilesystemBackend,
+            "grep",
+            lambda self, pattern, path=None, glob=None, *, max_count=None, context_lines=0: GrepResult(
+                error="ConnectionError: persistent search outage", matches=[]
+            ),
+        )
+        mp.setattr(
+            FilesystemBackend,
+            "glob",
+            lambda self, pattern, path="/": GlobResult(
+                error="ConnectionError: persistent glob outage", matches=[]
+            ),
+        )
+        run_benchmark(
+            cases=[hold02],
+            config=RunConfig(mode="SCRIPTED", trials_per_case=1, k_values=(1,)),
+            output_dir=tmp_path,
+            run_id="r3-persist-err-graph",
+            scripted_model_factory=lambda c, ff, res, fids: build_p18_arm_scripted_model(
+                "ADAPTIVE_REACT", c, ff, is_resume=res, confirmed_fact_ids=fids
+            ),
+            require_official_vn=True,
+        )
     err_trace = json.loads((tmp_path / "r3-persist-err-graph/traces/P18-HOLDOUT-02_t0_INITIAL.json").read_text(encoding="utf-8"))
     assert err_trace["runResult"]["state"] == "FAILED"
     assert len(err_trace["observedOutput"]["assessmentDecisions"]) == 0
+    assert any(t.get("tool") == "grep" and t.get("status") == "ERROR" for t in err_trace["toolCalls"])
+    assert any(t.get("tool") == "glob" and t.get("status") == "ERROR" for t in err_trace["toolCalls"])
     assert len(err_trace["toolCalls"]) < 15
     ok_blk, det_blk = verify_todo_traceability(err_trace)
     assert ok_blk is True and det_blk["legitimateBlockedTodos"] >= 1
 
-    # 2. Scope / permission denial (SOURCE_PATH_OUTSIDE_SCOPE) halts IMMEDIATELY (never calls glob!) and exits cleanly without loop!
-    def _perm_denial_factory(c, ff, res, fids):
-        inner = build_p18_arm_scripted_model("ADAPTIVE_REACT", c, ff, is_resume=res, confirmed_fact_ids=fids)
+    # 2. Native FilesystemPermission denial on /src halts IMMEDIATELY (never calls glob!) and records real ERROR telemetry!
+    from deepagents.middleware.filesystem import FilesystemPermission
 
-        class _PermInjector(BaseChatModel):
-            delegate: object = inner
-
-            @property
-            def _llm_type(self) -> str:
-                return "perm-denial-wrapper"
-
-            def bind_tools(self, tools, **kwargs):  # noqa: ARG002
-                return self
-
-            def _generate(self, messages, stop=None, run_manager=None, **kwargs):
-                patched = []
-                for m in messages:
-                    if isinstance(m, ToolMessage) and m.name == "grep":
-                        patched.append(ToolMessage(name="grep", status="error", content="SOURCE_PATH_OUTSIDE_SCOPE: restricted subtree", tool_call_id=m.tool_call_id))
-                    else:
-                        patched.append(m)
-                return self.delegate._generate(patched, stop=stop, run_manager=run_manager, **kwargs)
-
-        return _PermInjector()
-
-    run_benchmark(
-        cases=[hold02],
-        config=RunConfig(mode="SCRIPTED", trials_per_case=1, k_values=(1,)),
-        output_dir=tmp_path,
-        run_id="r3-perm-denial-graph",
-        scripted_model_factory=_perm_denial_factory,
-        require_official_vn=True,
-    )
+    with monkeypatch.context() as mp:
+        mp.setattr(
+            "assessment_root.agent.root_permissions",
+            lambda: [
+                FilesystemPermission(["write"], ["/.lcsp/agent/**"], mode="allow"),
+                FilesystemPermission(["read"], ["/src", "/src/**"], mode="deny"),
+                FilesystemPermission(["read"], ["/**"], mode="allow"),
+                FilesystemPermission(["write"], ["/.lcsp/**", "/**"], mode="deny"),
+            ],
+        )
+        run_benchmark(
+            cases=[hold02],
+            config=RunConfig(mode="SCRIPTED", trials_per_case=1, k_values=(1,)),
+            output_dir=tmp_path,
+            run_id="r3-perm-denial-graph",
+            scripted_model_factory=lambda c, ff, res, fids: build_p18_arm_scripted_model(
+                "ADAPTIVE_REACT", c, ff, is_resume=res, confirmed_fact_ids=fids
+            ),
+            require_official_vn=True,
+        )
     perm_trace = json.loads((tmp_path / "r3-perm-denial-graph/traces/P18-HOLDOUT-02_t0_INITIAL.json").read_text(encoding="utf-8"))
     perm_tools = [t["tool"] for t in perm_trace["toolCalls"]]
+    assert any(t.get("tool") == "grep" and t.get("status") == "ERROR" for t in perm_trace["toolCalls"])
     assert "glob" not in perm_tools
     assert perm_trace["runResult"]["state"] == "FAILED"
     assert len(perm_trace["observedOutput"]["assessmentDecisions"]) == 0
@@ -1469,31 +1687,113 @@ def test_r3_05_native_graph_adaptive_and_fail_closed_execution(
     assert empty_trace["observedOutput"]["lifecycleState"] == "WAITING_FOR_HUMAN"
     assert len(empty_trace["observedOutput"]["assessmentDecisions"]) == 0
 
-    # 5. Native run_assessment_root execution confirms real wired RootRuntimeControl keeps NO_PROGRESS_DIAGNOSTIC
-    # non-blocking while bounded halt exits cleanly without continuation loops.
+    # 5. Native run_assessment_root execution proves real wired RootRuntimeControl triggers non-empty
+    # NO_PROGRESS_DIAGNOSTIC (blocking=False) once stall threshold is crossed AND still finishes COMPLETE!
     from assessment_root.runner import run_assessment_root
     from deepagents.backends.filesystem import FilesystemBackend as NativeBackend
     from evals.benchmark_runner import _BenchmarkRuntimeClient
     from langgraph.checkpoint.memory import InMemorySaver
 
-    ctrl_client = _BenchmarkRuntimeClient(hold02, "th-ctrl-check", "aid-ctrl-check", locale="en")
-    diag_events: list[dict[str, object]] = []
+    # 5a. Persistent backend error via FilesystemBackend inside run_assessment_root fails safely cleanly.
+    fail_client = _BenchmarkRuntimeClient(hold02, "th-ctrl-fail", "aid-ctrl-fail", locale="en")
+    repo_root = (DEEPAGENTS_ROOT / hold02.repo_pin.portable_fixture_dir).resolve()
     with monkeypatch.context() as mp:
         mp.setattr(
-            RootRuntimeControl,
-            "_emit_no_progress_diagnostic",
-            lambda self, det: diag_events.append(det),
+            FilesystemBackend,
+            "grep",
+            lambda self, pattern, path=None, glob=None, *, max_count=None, context_lines=0: GrepResult(
+                error="ConnectionError: persistent search outage", matches=[]
+            ),
         )
-        repo_root = (DEEPAGENTS_ROOT / hold02.repo_pin.portable_fixture_dir).resolve()
+        mp.setattr(
+            FilesystemBackend,
+            "glob",
+            lambda self, pattern, path="/": GlobResult(
+                error="ConnectionError: persistent glob outage", matches=[]
+            ),
+        )
+        fail_res = run_assessment_root(
+            fail_client,  # type: ignore[arg-type]
+            "aid-ctrl-fail",
+            backend_factory=lambda _c, _ctx: (NativeBackend(root_dir=repo_root, virtual_mode=True), None),
+            model=build_p18_arm_scripted_model("ADAPTIVE_REACT", hold02, "README.md", is_resume=False, confirmed_fact_ids=()),
+            checkpointer=InMemorySaver(),
+            governance=(),
+        )
+    assert fail_res["state"] == "FAILED"
+    assert fail_res.get("errorType") == "RuntimeError"
+    assert fail_client.decisions == []
+
+    # 5b. Threshold-reaching repeating-loop model triggers genuine non-blocking NO_PROGRESS_DIAGNOSTIC (len >= 1)
+    # and proceeds unblocked to SUCCEEDED / COMPLETE.
+    inner_complete = build_p18_arm_scripted_model("ADAPTIVE_REACT", hold02, "README.md", is_resume=False, confirmed_fact_ids=())
+
+    class _LoopThenCompleteModel(BaseChatModel):
+        delegate: object = inner_complete
+        loop_count: int = 0
+
+        @property
+        def _llm_type(self) -> str:
+            return "r4-loop-then-complete"
+
+        def bind_tools(self, tools, **kwargs):  # noqa: ARG002
+            return self
+
+        def _generate(self, messages, stop=None, run_manager=None, **kwargs):
+            if self.loop_count < 5:
+                idx = self.loop_count
+                self.loop_count += 1
+                return ChatResult(
+                    generations=[
+                        ChatGeneration(
+                            message=AIMessage(
+                                content="",
+                                tool_calls=[
+                                    {
+                                        "name": "read_file",
+                                        "args": {"file_path": "/src/portal.py", "offset": 0, "limit": 20},
+                                        "id": f"r4-loop-{idx}",
+                                    }
+                                ],
+                            )
+                        )
+                    ]
+                )
+            return self.delegate._generate(messages, stop=stop, run_manager=run_manager, **kwargs)
+
+    ctrl_client = _BenchmarkRuntimeClient(hold02, "th-ctrl-check", "aid-ctrl-check", locale="en")
+    diag_events: list[dict[str, object]] = []
+    stream_events: list[dict[str, object]] = []
+    orig_eval_progress = RootRuntimeControl._evaluate_intra_execution_progress
+
+    def _spy_eval_progress(self_ctrl, state):
+        res = orig_eval_progress(self_ctrl, state)
+        if res is not None:
+            diag_events.append(res)
+        return res
+
+    import assessment_root.runtime_control as _rc_mod
+    orig_publish = _rc_mod.publish_agent_stream_event
+
+    def _spy_publish(kind, *, status=None, data=None, **kw):
+        if isinstance(data, dict) and data.get("activity_kind") == "NO_PROGRESS_DIAGNOSTIC":
+            stream_events.append({"kind": kind, "status": status, "data": data})
+        return orig_publish(kind, status=status, data=data, **kw)
+
+    with monkeypatch.context() as mp:
+        mp.setattr(RootRuntimeControl, "_evaluate_intra_execution_progress", _spy_eval_progress)
+        mp.setattr(_rc_mod, "publish_agent_stream_event", _spy_publish)
         ctrl_res = run_assessment_root(
             ctrl_client,  # type: ignore[arg-type]
             "aid-ctrl-check",
             backend_factory=lambda _c, _ctx: (NativeBackend(root_dir=repo_root, virtual_mode=True), None),
-            model=_persistent_err_factory(hold02, "README.md", False, ()),
+            model=_LoopThenCompleteModel(),
             checkpointer=InMemorySaver(),
             governance=(),
         )
-    assert ctrl_res["state"] == "FAILED"
-    assert ctrl_res.get("errorType") == "RuntimeError"
-    assert ctrl_client.decisions == []
-    assert all(d.get("blocking") is False for d in diag_events)
+    assert ctrl_res["state"] == "SUCCEEDED"
+    assert ctrl_client.lifecycle_state == "COMPLETE"
+    assert len(diag_events) >= 1
+    assert any(d.get("code") == "NO_PROGRESS_DIAGNOSTIC" and d.get("blocking") is False for d in diag_events)
+    assert len(stream_events) >= 1
+    assert stream_events[0]["status"] == "RUNNING"

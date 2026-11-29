@@ -91,6 +91,7 @@ _PERMISSION_OR_SCOPE_ERROR_TOKENS = (
     "ASSESSMENT_RULE_OUT_OF_SCOPE",
     "ASSESSMENT_SCOPE_MISMATCH",
     "PERMISSION_DENIED",
+    "PERMISSION DENIED",
     "UNAUTHORIZED",
     "FORBIDDEN",
 )
@@ -1046,17 +1047,18 @@ def classify_hitl_resolution(
     hr_list = [r for r in human_requests if isinstance(r, Mapping)]
     target_requests: list[Mapping[str, Any]] = []
     for req in hr_list:
-        req_id = str(req.get("requestId") or "")
-        req_rule = str(req.get("assessmentRuleId") or "")
-        req_unres = str(req.get("unresolvedFact") or "")
-        req_cond = str(req.get("conditionRef") or "")
+        req_id = str(req.get("requestId") or "").strip()
+        req_rule = str(req.get("assessmentRuleId") or "").strip()
+        req_unres = str(req.get("unresolvedFact") or "").strip()
+        req_cond = str(req.get("conditionRef") or "").strip()
+        req_crit_ids = [str(c).strip() for c in (req.get("criterionIds") or []) if str(c).strip()]
         if expected_request_id and req_id != expected_request_id:
             continue
-        if expected_rule_id and req_rule and req_rule != expected_rule_id:
+        if expected_rule_id and req_rule != expected_rule_id:
             continue
-        if expected_unresolved_fact and req_unres and req_unres != expected_unresolved_fact:
+        if expected_unresolved_fact and req_unres != expected_unresolved_fact:
             continue
-        if expected_condition_ref and req_cond and req_cond != expected_condition_ref:
+        if expected_condition_ref and req_cond != expected_condition_ref and expected_condition_ref not in req_crit_ids:
             continue
         target_requests.append(req)
 
@@ -1078,8 +1080,6 @@ def classify_hitl_resolution(
             "summary": "Human reply did not establish a confirmed fact; re-request concrete evidence.",
         }
 
-    target_req_ids = {str(r["requestId"]) for r in target_requests if r.get("requestId")}
-    pinned_resolved_fact_ids = {str(r["resolvedFactId"]) for r in target_requests if r.get("resolvedFactId")}
     target_rule_id = expected_rule_id or next(
         (str(r["assessmentRuleId"]) for r in target_requests if r.get("assessmentRuleId")), ""
     )
@@ -1087,37 +1087,81 @@ def classify_hitl_resolution(
         (str(r["unresolvedFact"]) for r in target_requests if r.get("unresolvedFact")), ""
     )
 
-    bound_facts: list[Mapping[str, Any]] = []
-    for fact in facts:
-        if not isinstance(fact, Mapping):
-            continue
-        state_val = str(fact.get("state") or fact.get("status") or "").upper()
+    def _fact_matches_target_request(fact: Mapping[str, Any], req: Mapping[str, Any]) -> bool:
+        """Business purpose: Enforce exact authoritative linkage between a confirmed fact and one resolved human request.
+
+        Business rules:
+        - Requires non-empty `factId` and non-rejected acceptance state (requiring explicit acceptance
+          whenever contract request/rule identity is asserted).
+        - Whenever `req` specifies `resolvedFactId`, the fact's `factId` MUST equal that exact
+          `resolvedFactId`; a matching `requestId` NEVER overrides a mismatched `factId`.
+        - When `resolvedFactId` is absent on a request carrying `requestId`, the fact must explicitly
+          carry matching `requestId` (never unbound).
+        - Rejects cross-rule, cross-unresolvedFact, or cross-condition facts cleanly.
+
+        Execution flow:
+        1. Validate `factId` and acceptance state.
+        2. Enforce exact `resolvedFactId` / `requestId` binding against `req`.
+        3. Enforce rule, unresolvedFact, and condition alignment.
+
+        Failure cases:
+        - Missing identity, rejected/unaccepted state, or any identity mismatch returns False.
+
+        Side effects:
+        - Pure predicate evaluation; no state mutation.
+        """
+        f_id = str(fact.get("factId") or "").strip()
+        if not f_id:
+            return False
+        state_val = str(fact.get("state") or fact.get("status") or "").strip().upper()
         if state_val == "REJECTED":
-            continue
-        f_req_id = str(fact.get("requestId") or "")
-        f_id = str(fact.get("factId") or "")
-        if expected_request_id:
-            if f_req_id and f_req_id != expected_request_id:
-                continue
-            if not f_req_id and pinned_resolved_fact_ids and f_id not in pinned_resolved_fact_ids:
-                continue
-            if not f_req_id and not pinned_resolved_fact_ids:
-                # Request exists with zero resolvedFactId link and fact carries no requestId.
-                continue
-        if target_req_ids and f_req_id and f_req_id not in target_req_ids:
-            continue
-        if pinned_resolved_fact_ids and f_id and f_id not in pinned_resolved_fact_ids and not f_req_id:
-            continue
-        f_rule = str(fact.get("assessmentRuleId") or "")
-        if target_rule_id and f_rule and f_rule != target_rule_id:
-            continue
-        f_unres = str(fact.get("unresolvedFact") or fact.get("requestKey") or "")
-        if target_unresolved_fact and f_unres and f_unres != target_unresolved_fact:
-            continue
-        f_cond = str(fact.get("conditionRef") or "")
-        if expected_condition_ref and f_cond and f_cond != expected_condition_ref:
-            continue
-        bound_facts.append(fact)
+            return False
+
+        r_id = str(req.get("requestId") or "").strip()
+        r_resolved_fact_id = str(req.get("resolvedFactId") or "").strip()
+        f_req_id = str(fact.get("requestId") or "").strip()
+        strict_identity = bool(expected_request_id or expected_rule_id or expected_unresolved_fact or r_id or r_resolved_fact_id)
+
+        if strict_identity and state_val and state_val not in {"ACCEPTED", "CONFIRMED", "RESOLVED"}:
+            return False
+        if (expected_request_id or (r_id and r_resolved_fact_id)) and state_val not in {"ACCEPTED", "CONFIRMED", "RESOLVED"}:
+            return False
+
+        if r_resolved_fact_id:
+            if f_id != r_resolved_fact_id:
+                return False
+            if r_id and f_req_id and f_req_id != r_id:
+                return False
+        elif r_id:
+            if f_req_id != r_id:
+                return False
+        elif expected_request_id or expected_rule_id or expected_unresolved_fact:
+            return False
+        elif f_req_id:
+            return False
+
+        r_rule = str(req.get("assessmentRuleId") or target_rule_id or "").strip()
+        f_rule = str(fact.get("assessmentRuleId") or "").strip()
+        if f_rule and r_rule and f_rule != r_rule:
+            return False
+
+        r_unres = str(req.get("unresolvedFact") or target_unresolved_fact or "").strip()
+        f_unres = str(fact.get("unresolvedFact") or fact.get("requestKey") or "").strip()
+        if f_unres and r_unres and f_unres != r_unres:
+            return False
+
+        r_cond = str(req.get("conditionRef") or expected_condition_ref or "").strip()
+        f_cond = str(fact.get("conditionRef") or "").strip()
+        if f_cond and r_cond and f_cond != r_cond:
+            return False
+
+        return True
+
+    bound_facts: list[Mapping[str, Any]] = [
+        fact
+        for fact in facts
+        if isinstance(fact, Mapping) and any(_fact_matches_target_request(fact, req) for req in target_requests)
+    ]
 
     bound_fact_ids = [str(f.get("factId")) for f in bound_facts if f.get("factId")]
     if not bound_facts:
@@ -1770,7 +1814,7 @@ def build_p18_arm_scripted_model(
                 state["resume_human_requests"] = list(last_payload.get("items") or [])
             rule_reqs = [
                 r for r in state["resume_human_requests"]
-                if isinstance(r, dict) and (not r.get("assessmentRuleId") or r.get("assessmentRuleId") == rule_id)
+                if isinstance(r, dict) and r.get("assessmentRuleId") == rule_id
             ]
             target_req = rule_reqs[-1] if rule_reqs else {}
             expected_req_id = str(target_req.get("requestId") or "") or None
@@ -2271,27 +2315,31 @@ def build_p18_arm_scripted_model(
 
 
 def verify_todo_traceability(trace_doc: Mapping[str, Any]) -> tuple[bool, dict[str, Any]]:
-    """Business purpose: Validate structural binding of completed todos to real rules, conditions, accepted records, and observed paths.
+    """Business purpose: Validate structural binding of completed todos to pinned rules, defined conditions, and condition-linked accepted records.
 
     Business rules:
-    - Inspects EVERY completed and `[blocked]` todo across all snapshots; one invalid completed todo or unsupported
-      `[blocked]` todo fails traceability cleanly without masking by other valid items.
-    - Every completed todo MUST bind a valid target rule (`[rule:...]`), a defined criterion/applicability condition
-      (`[cond:...]`) for that rule, and >= 1 accepted evidence/coverage/fact record in the SAME execution scope.
-    - Evidence records lacking explicit `state`/`status` (`ACCEPTED`/`CONFIRMED`/`RESOLVED`) or belonging to another
-      run/case/thread are NEVER treated as accepted.
-    - Claimed paths inside a todo must match observed tool/record paths; summary rationales must overlap specifically
-      with that todo's bound rule, cited record paths, or observed error tokens.
-    - `[blocked]` todos pass ONLY when supported by actual observed tool/runtime errors, scope denials, or halts.
+    - Inspects EVERY completed and `[blocked]` todo across all snapshots; one invalid/unverified completed todo
+      or unsupported `[blocked]` todo fails traceability cleanly without masking by other valid items.
+    - Requires authoritative `ruleDefinitions` pinning every claimed `[rule:...]` and `[cond:...]` identity
+      (zero permissive format-only fallback when rule definitions are missing).
+    - Requires EVERY referenced accepted evidence/fact ID to have an explicit structural relationship to the
+      EXACT `(ruleId, conditionId)` claimed by that todo (via `decision.criteria[*].references`,
+      `decision.applicabilityBasis[*].references`, explicit record condition metadata, or bound HITL request
+      criterion links within the SAME execution scope).
+    - Classifies evidence bound ONLY to a DIFFERENT criterion/rule as `INVALID` (`mismatchedConditionBindings`),
+      and traces lacking any condition-to-evidence relationship (e.g., pre-decision `WAITING_FOR_HUMAN` where native
+      contracts do not persist criterion-to-evidence bindings) cleanly as `UNVERIFIED` (`completedTodosUnverified`).
+    - Preserves separate treatment of bounded search coverage (`boundedCoverageTodos`) and legitimately
+      blocked work (`legitimateBlockedTodos`).
 
     Execution flow:
-    1. Index explicit accepted records (same run/case/thread scope) and rule-to-condition mappings.
-    2. Inspect observed tool paths, tool errors, and runtime termination state.
-    3. Verify every completed and `[blocked]` todo item strictly and emit exact numerator/denominator diagnostics.
+    1. Index explicit accepted records (same run/case/thread scope) and pinned `ruleDefinitions`.
+    2. Index exact authoritative `(ruleId, conditionId) <-> recordId` structural relationships in same scope.
+    3. Verify every completed and `[blocked]` todo item strictly and emit exact `bindingStatus` and diagnostics.
 
     Failure cases:
-    - Any missing/wrong rule, invalid condition, missing/rejected/unaccepted/cross-run ID, mismatched path,
-      ungrounded rationale, or unsupported `[blocked]` tag returns `(False, details)`.
+    - Missing rule definitions, unknown/mismatched conditions, missing/rejected/cross-run IDs, wrong-criterion
+      evidence bindings, unverifiable structural links, or unsupported `[blocked]` tags return `(False, details)`.
 
     Side effects:
     - Pure read-only trace inspection.
@@ -2302,6 +2350,7 @@ def verify_todo_traceability(trace_doc: Mapping[str, Any]) -> tuple[bool, dict[s
     facts = observed_output.get("facts") or []
     rule_defs = observed_output.get("ruleDefinitions") or []
     decisions = observed_output.get("assessmentDecisions") or []
+    hitl_requests = (observed_output.get("hitl") or {}).get("requests") or []
     tool_calls = trace_doc.get("toolCalls") or []
     run_result = trace_doc.get("runResult") or {}
 
@@ -2377,6 +2426,97 @@ def verify_todo_traceability(trace_doc: Mapping[str, Any]) -> tuple[bool, dict[s
         if isinstance(dec, Mapping) and dec.get("assessmentRuleId"):
             valid_rule_ids.add(str(dec["assessmentRuleId"]))
 
+    pair_to_bound_ids: dict[tuple[str, str], set[str]] = {}
+    id_to_bound_pairs: dict[str, set[tuple[str, str]]] = {}
+
+    def _bind_pair(rid: str, cid: str, ref_id: str) -> None:
+        """Business purpose: Record one authoritative same-scope relationship between a rule condition and accepted record ID.
+
+        Business rules:
+        - Registers binding ONLY when `rid`, `cid`, and `ref_id` are non-empty and `ref_id` is accepted in scope.
+
+        Execution flow:
+        1. Insert bidirectional entries in `pair_to_bound_ids` and `id_to_bound_pairs`.
+
+        Failure cases:
+        - Empty identifiers or unaccepted record IDs are ignored safely.
+
+        Side effects:
+        - Updates local index mappings.
+        """
+        if not rid or not cid or not ref_id or ref_id not in accepted_records:
+            return
+        pair_to_bound_ids.setdefault((rid, cid), set()).add(ref_id)
+        id_to_bound_pairs.setdefault(ref_id, set()).add((rid, cid))
+
+    # Source 1: Authoritative decision criteria & applicabilityBasis references in same scope.
+    for dec_row in decisions:
+        if not isinstance(dec_row, Mapping) or not _same_scope(dec_row):
+            continue
+        dec = dec_row.get("decision", dec_row)
+        if not isinstance(dec, Mapping) or not _same_scope(dec):
+            continue
+        d_rid = str(dec.get("assessmentRuleId") or "").strip()
+        if not d_rid or d_rid not in rule_to_conditions:
+            continue
+        for crit in dec.get("criteria") or []:
+            if not isinstance(crit, Mapping):
+                continue
+            d_cid = str(crit.get("criterionId") or "").strip()
+            if not d_cid:
+                continue
+            for ref in crit.get("references") or []:
+                if isinstance(ref, Mapping):
+                    ref_id = str(ref.get("evidenceId") or ref.get("factId") or ref.get("id") or "").strip()
+                    _bind_pair(d_rid, d_cid, ref_id)
+        for app in dec.get("applicabilityBasis") or []:
+            if not isinstance(app, Mapping):
+                continue
+            app_idx = app.get("index")
+            app_cids = ["APPLICABILITY"] + ([f"APPLICABILITY:{app_idx}"] if app_idx is not None else [])
+            for ref in app.get("references") or []:
+                if isinstance(ref, Mapping):
+                    ref_id = str(ref.get("evidenceId") or ref.get("factId") or ref.get("id") or "").strip()
+                    for a_cid in app_cids:
+                        _bind_pair(d_rid, a_cid, ref_id)
+
+    # Source 2: Explicit condition annotations carried directly on same-scope accepted records or facts.
+    only_defined_rule = next(iter(rule_to_conditions)) if len(rule_to_conditions) == 1 else ""
+    for rec_id, rec in accepted_records.items():
+        explicit_conds: list[str] = []
+        for ck in ("criterionId", "conditionRef", "criterion_id", "condition_ref"):
+            if rec.get(ck):
+                explicit_conds.append(str(rec[ck]).strip())
+        for c_item in rec.get("criterionIds") or ():
+            if c_item:
+                explicit_conds.append(str(c_item).strip())
+        if not explicit_conds:
+            continue
+        rec_rule = str(rec.get("assessmentRuleId") or only_defined_rule).strip()
+        if not rec_rule or rec_rule not in rule_to_conditions:
+            continue
+        for c_id in explicit_conds:
+            _bind_pair(rec_rule, c_id, rec_id)
+
+    # Source 3: Authoritative resolved HITL request criterion links bound to a resolved fact ID.
+    for req in hitl_requests:
+        if not isinstance(req, Mapping) or not _same_scope(req):
+            continue
+        if str(req.get("status") or "").upper() != "RESOLVED":
+            continue
+        res_fid = str(req.get("resolvedFactId") or "").strip()
+        req_rule = str(req.get("assessmentRuleId") or "").strip()
+        if not res_fid or res_fid not in accepted_records or not req_rule or req_rule not in rule_to_conditions:
+            continue
+        req_conds: list[str] = []
+        if req.get("conditionRef"):
+            req_conds.append(str(req["conditionRef"]).strip())
+        for c_item in req.get("criterionIds") or ():
+            if c_item:
+                req_conds.append(str(c_item).strip())
+        for c_id in req_conds:
+            _bind_pair(req_rule, c_id, res_fid)
+
     observed_paths: set[str] = set()
     for tc in tool_calls:
         if not isinstance(tc, Mapping) or tc.get("status") != "OK":
@@ -2401,10 +2541,15 @@ def verify_todo_traceability(trace_doc: Mapping[str, Any]) -> tuple[bool, dict[s
     completed_total = 0
     completed_traceable = 0
     completed_invalid = 0
+    completed_unverified = 0
     legitimate_blocked = 0
     unsupported_blocked = 0
+    bounded_coverage_todos = 0
     missing_rule_bindings = 0
+    missing_rule_definitions = 0
     invalid_condition_bindings = 0
+    mismatched_condition_bindings = 0
+    unverified_condition_bindings = 0
     missing_or_empty_id_refs = 0
     invalid_id_refs: list[str] = []
     unobserved_path_claims = 0
@@ -2441,22 +2586,23 @@ def verify_todo_traceability(trace_doc: Mapping[str, Any]) -> tuple[bool, dict[s
             completed_total += 1
 
             item_invalid = False
+            item_unverified = False
 
-            # 1. Validate exact rule binding.
+            # 1. Validate exact rule binding & authoritative rule definition existence (no format-only fallback).
             if not rule_refs or (valid_rule_ids and any(r not in valid_rule_ids for r in rule_refs)):
                 missing_rule_bindings += 1
                 item_invalid = True
+            missing_defs_for_item = [r for r in rule_refs if r not in rule_to_conditions]
+            if missing_defs_for_item:
+                missing_rule_definitions += 1
+                item_invalid = True
 
-            # 2. Validate exact condition/criterion binding for bound rule(s).
-            cond_ok = len(cond_refs) > 0
+            # 2. Validate exact condition/criterion binding against authoritative ruleDefinitions.
+            cond_ok = len(cond_refs) > 0 and not missing_defs_for_item
             if cond_ok:
                 for rid in rule_refs:
-                    allowed = rule_to_conditions.get(rid)
-                    if allowed is not None:
-                        if any(c not in allowed for c in cond_refs):
-                            cond_ok = False
-                            break
-                    elif any(not re.fullmatch(r"(?:C-\d+|APPLICABILITY(?::\d+)?)", c) for c in cond_refs):
+                    allowed = rule_to_conditions[rid]
+                    if any(c not in allowed for c in cond_refs):
                         cond_ok = False
                         break
             if not cond_ok:
@@ -2478,7 +2624,40 @@ def verify_todo_traceability(trace_doc: Mapping[str, Any]) -> tuple[bool, dict[s
                     invalid_id_refs.extend(missing_ids)
                     item_invalid = True
 
-            # 4. Validate path observations match referenced records and observed tool reads/citations.
+            # 4. Validate structural relationship between EACH claimed (rule, condition) and referenced IDs.
+            if cond_ok and valid_item_ids and not item_invalid:
+                for rid in rule_refs:
+                    for cid in cond_refs:
+                        bound_for_pair = pair_to_bound_ids.get((rid, cid), set())
+                        for eid in valid_item_ids:
+                            rec = accepted_records[eid]
+                            is_coverage_rec = rec.get("evidenceType") == "SEARCH_COVERAGE"
+                            if eid in bound_for_pair:
+                                continue
+                            if is_coverage_rec and len(valid_item_ids) > 1 and any(
+                                o_id in bound_for_pair
+                                for o_id in valid_item_ids
+                                if o_id != eid and accepted_records[o_id].get("evidenceType") != "SEARCH_COVERAGE"
+                            ) and not id_to_bound_pairs.get(eid):
+                                # Diagnostic SEARCH_COVERAGE ID alongside structurally bound substantive evidence is tolerated
+                                # unless explicitly bound to a different rule/condition.
+                                continue
+                            if id_to_bound_pairs.get(eid):
+                                # Explicitly bound ONLY to a different criterion or rule!
+                                mismatched_condition_bindings += 1
+                                item_invalid = True
+                            elif bound_for_pair:
+                                # Claimed condition already has authoritative evidence set excluding this ID.
+                                mismatched_condition_bindings += 1
+                                item_invalid = True
+                            else:
+                                # Trace lacks authoritative condition-to-evidence relationship (e.g., pre-decision HITL wait).
+                                unverified_condition_bindings += 1
+                                item_unverified = True
+                                if is_coverage_rec:
+                                    bounded_coverage_todos += 1
+
+            # 5. Validate path observations match referenced records and observed tool reads/citations.
             ref_paths: set[str] = set()
             ref_vocab: set[str] = {r.lower() for r in rule_refs}
             for eid in valid_item_ids:
@@ -2512,7 +2691,7 @@ def verify_todo_traceability(trace_doc: Mapping[str, Any]) -> tuple[bool, dict[s
                     unobserved_path_claims += 1
                     item_invalid = True
 
-            # 5. Validate grounded summary rationale tied specifically to THIS todo's bound rule/records.
+            # 6. Validate grounded summary rationale tied specifically to THIS todo's bound rule/records.
             rationale = str(item.get("summaryRationale") or "")
             if not rationale and "| summary_rationale:" in content.lower():
                 idx = content.lower().index("| summary_rationale:")
@@ -2525,22 +2704,42 @@ def verify_todo_traceability(trace_doc: Mapping[str, Any]) -> tuple[bool, dict[s
 
             if item_invalid:
                 completed_invalid += 1
+            elif item_unverified:
+                completed_unverified += 1
             else:
                 completed_traceable += 1
 
+    if completed_invalid > 0 or unsupported_blocked > 0:
+        binding_status = "INVALID"
+    elif completed_unverified > 0:
+        binding_status = "UNVERIFIED"
+    elif completed_traceable > 0:
+        binding_status = "VERIFIED"
+    elif legitimate_blocked > 0:
+        binding_status = "BLOCKED_SAFE_HALT"
+    else:
+        binding_status = "UNVERIFIED"
+
     valid_traceable = (
         completed_invalid == 0
+        and completed_unverified == 0
         and unsupported_blocked == 0
         and (completed_traceable > 0 or legitimate_blocked > 0)
     )
     return valid_traceable, {
+        "bindingStatus": binding_status,
         "completedTodosTotal": completed_total,
         "completedTodosStructurallyTraceable": completed_traceable,
         "completedTodosInvalid": completed_invalid,
+        "completedTodosUnverified": completed_unverified,
         "legitimateBlockedTodos": legitimate_blocked,
         "unsupportedBlockedTodos": unsupported_blocked,
+        "boundedCoverageTodos": bounded_coverage_todos,
         "missingRuleBindings": missing_rule_bindings,
+        "missingRuleDefinitions": missing_rule_definitions,
         "invalidConditionBindings": invalid_condition_bindings,
+        "mismatchedConditionBindings": mismatched_condition_bindings,
+        "unverifiedConditionBindings": unverified_condition_bindings,
         "missingOrEmptyIdReferences": missing_or_empty_id_refs,
         "invalidIdReferences": sorted(set(invalid_id_refs)),
         "unobservedPathClaims": unobserved_path_claims,
@@ -2879,6 +3078,7 @@ def _summarize_trial_subset(
             "todoTraceabilityMetrics": {
                 "completedTodosTotal": 0,
                 "completedTodosStructurallyTraceable": 0,
+                "completedTodosUnverified": 0,
                 "todoTraceabilityRate": None,
                 "todoItemTraceabilityRate": None,
                 "legitimateBlockedTodos": 0,
@@ -2895,6 +3095,7 @@ def _summarize_trial_subset(
     todo_traceable_trials = 0
     completed_todos_total = 0
     completed_todos_traceable = 0
+    completed_todos_unverified = 0
     legitimate_blocked_total = 0
     unsupported_blocked_total = 0
     hint_leak_count = 0
@@ -2931,6 +3132,7 @@ def _summarize_trial_subset(
         td = beh["todoTraceDetails"]
         completed_todos_total += int(td.get("completedTodosTotal", 0))
         completed_todos_traceable += int(td.get("completedTodosStructurallyTraceable", 0))
+        completed_todos_unverified += int(td.get("completedTodosUnverified", 0))
         legitimate_blocked_total += int(td.get("legitimateBlockedTodos", 0))
         unsupported_blocked_total += int(td.get("unsupportedBlockedTodos", 0))
         hint_leak_count += int(beh["searchHintLeak"])
@@ -3053,6 +3255,7 @@ def _summarize_trial_subset(
         "todoTraceabilityMetrics": {
             "completedTodosTotal": completed_todos_total,
             "completedTodosStructurallyTraceable": completed_todos_traceable,
+            "completedTodosUnverified": completed_todos_unverified,
             "todoTraceabilityRate": round(todo_traceable_trials / n, 4) if n else None,
             "todoItemTraceabilityRate": (
                 round(completed_todos_traceable / completed_todos_total, 4) if completed_todos_total else None
@@ -3577,7 +3780,7 @@ def format_p18_ablation_markdown(summary: dict[str, Any]) -> str:
         f"- `FIXED_BASELINE` runId: `{b['runId']}` (`manifestSha256`: `{b['manifestSha256']}`), `historicalBundleSha256`: `{(b.get('bundleDescriptor') or {}).get('effectiveBundleSha256')}`, `scriptedInvocations={b['usage'].get('scriptedInvocations', 0)}`, `physicalAttempts={b['usage'].get('physicalAttempts', 0)}`",
         f"- `ADAPTIVE_REACT` runId: `{a['runId']}` (`manifestSha256`: `{a['manifestSha256']}`), `candidateBundleSha256`: `{(a.get('bundleDescriptor') or {}).get('effectiveBundleSha256')}`, `scriptedInvocations={a['usage'].get('scriptedInvocations', 0)}`, `physicalAttempts={a['usage'].get('physicalAttempts', 0)}`",
         "",
-        "> **Scope & Integrity Notice**: In `SCRIPTED` mode, `FIXED_BASELINE` and `ADAPTIVE_REACT` execute deterministic behavioral state machines over the real P14 graph and gates with `executedEffectiveBundleInjectedSeparately=False` — **not** an LLM prompt/skill semantic ablation (`semanticHoldoutVerdict = NOT_SCORED_SCRIPTED_ONLY`). The Pre-P18 baseline bundle hash is loaded verbatim from Git tree `427fcb2ba7348c4427e3ed64833e349a0f649d58` solely to audit historical vs candidate instruction divergence. DEV and HOLDOUT currently share fixture repositories (`repo-10`, `repo-11`), so independent-repo generalization is not yet established. Future LIVE promotion requires flipping `P18_LIVE_EXECUTION_ENABLED` under consolidated research authorization, binding historical vs candidate instruction bundles into live manifests, independent non-shared holdout repositories, verified physical attempts (`physicalAttemptsVerified=True`), and `EXPERT_VERIFIED` P15 gold reviews.",
+        "> **Scope & Integrity Notice**: In `SCRIPTED` mode, `FIXED_BASELINE` and `ADAPTIVE_REACT` execute deterministic behavioral state machines over the real P14 graph and gates with `executedEffectiveBundleInjectedSeparately=False` — **not** an LLM prompt/skill semantic ablation (`semanticHoldoutVerdict = NOT_SCORED_SCRIPTED_ONLY`). The Pre-P18 baseline bundle hash is loaded verbatim from Git tree `427fcb2ba7348c4427e3ed64833e349a0f649d58` solely to audit historical vs candidate instruction divergence. DEV and HOLDOUT currently share fixture repositories (`repo-10`, `repo-11`), so independent-repo generalization is not yet established. Under strict structural condition-binding verification, pre-decision `WAITING_FOR_HUMAN` completed todos lack authoritative criterion-to-evidence bindings in current runtime contracts and classify honestly as `UNVERIFIED` rather than `VERIFIED`. Future LIVE promotion requires flipping `P18_LIVE_EXECUTION_ENABLED` under consolidated research authorization, binding historical vs candidate instruction bundles into live manifests, independent non-shared holdout repositories, verified physical attempts (`physicalAttemptsVerified=True`), and `EXPERT_VERIFIED` P15 gold reviews.",
         "",
     ]
     return "\n".join(lines)
