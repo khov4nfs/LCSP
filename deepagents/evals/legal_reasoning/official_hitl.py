@@ -46,8 +46,10 @@ def build_official_hitl(output_dir: Path) -> dict:
     raw["case_id"] = "vn-official-mark-verification-hitl"
     raw["title"] = "Verify an audiovisual output mark before concluding compliance"
     raw["task_category"] = "official_vn_mark_verification"
+    prov_ref = raw["legal_provisions"][0]
     raw["rule_definitions"][0]["applicability_conditions"] = [
-        "Assess the admitted Vietnamese source as a whole. Retain relevant development, deployment, production and operational evidence; apply each obligation's actor, trigger, exception and temporal limits."
+        "Assess the admitted Vietnamese source as a whole. Retain relevant development, deployment, production and operational evidence; apply each obligation's actor, trigger, exception and temporal limits.",
+        f"official_source == {prov_ref['document_id']}:{prov_ref['locator']}",
     ]
     raw["rule_set_pin"]["digest_sha256"] = stable_hash(raw["rule_definitions"])
     raw["hitl_answers"] = [

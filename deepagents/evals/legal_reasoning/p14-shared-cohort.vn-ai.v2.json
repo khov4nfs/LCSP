@@ -33,7 +33,7 @@
       "evaluationStage": "ASSESSMENT_ROOT",
       "fixtureFingerprints": {
         "legalSourceSha256": "2b0814407f65608e3e4d41c60177dd62dae6cee8cff6e699edd2ff0eda1a4f78",
-        "p14CaseSha256": "6f27d0a6f8f5dc2adf6b0f9151d9cb24279c6d8ae772f326a2774539b1c510b3",
+        "p14CaseSha256": "1e13bd881c5f9a23ee2648cc97b684c1bf56c096f78a5977d9f5963beee617c6",
         "provisionContentSha256": "6c1373fbf2f55db41c6b9904009f93c06beae23930f773ae4051bcb5c0067e9d",
         "repositorySnapshotSha256": "13ebd54c44bd03183b567edd1ffbe94e6539c79e91c2fb4341869ee2f23b0230",
         "scenarioSha256": "5cd30d0448e135282d2b74bdbe46dafaf3400cedde684c6356e1e2f4db7d95ed",
@@ -81,7 +81,7 @@
       "evaluationStage": "ASSESSMENT_ROOT",
       "fixtureFingerprints": {
         "legalSourceSha256": "d4104730be84f2d6eeda970a94864466f7591c4f9e5d93259efd69537ca33667",
-        "p14CaseSha256": "35d9960eacb7f4e6762b26167393258e8cff28cd04326640b34bd88f4f265a40",
+        "p14CaseSha256": "e1368fedad179bdceb523a075d2df6f2112727cb621c19a84e55fac35bc42fdf",
         "provisionContentSha256": "75954605576e93d2de3d6229151102195b1e5a1b965fe065d6eaf32f7d4250ba",
         "repositorySnapshotSha256": "01c5de661172c7a33016c6b914bbe4f5ec2adbfd98ae688bc2d1d8610aed477f",
         "scenarioSha256": "34318f1f840774c8d0b3832183772984650d0278a20f453b7bf5af1ae1579e61",
@@ -633,7 +633,7 @@
       "evaluationStage": "ASSESSMENT_ROOT",
       "fixtureFingerprints": {
         "legalSourceSha256": "d4104730be84f2d6eeda970a94864466f7591c4f9e5d93259efd69537ca33667",
-        "p14CaseSha256": "ed0ca6a178ceadc0ffd297ebdc3d7a5f87e128c7b96b8e7bd8aa1bccabca6287",
+        "p14CaseSha256": "408972a4d3dcd7e65128d3bf4fdaafb008f523fe07dbbe174d2285d90a5aabee",
         "provisionContentSha256": "75954605576e93d2de3d6229151102195b1e5a1b965fe065d6eaf32f7d4250ba",
         "repositorySnapshotSha256": "eae2cfdd5841e262d5c69edc92e2a52fa9a78589239bcc2a6408d87f806960fc",
         "scenarioSha256": "3716f6d4f825620076ddb97a76b8f06084269933b2654fe325534cc6e6b452da",
@@ -723,7 +723,7 @@
   ],
   "cohortKind": "OFFICIAL_VN_SOURCE_PINNED_P14_CASES",
   "cohortPurpose": "ASSESSMENT_ROOT_EXECUTABLE_CANDIDATES_NOT_REVIEWED_GOLD",
-  "cohortSha256": "ca368d063e7381a59ba145cddbe0d3d8c3ed8b42966f4913702155bbcd7f43e2",
+  "cohortSha256": "5f64a3c8622cf196138ed060e6591b5ed3ede82efe8db66c5413a7f960697468",
   "cohortVersion": "LCSP-400-P14-SHARED-COHORT-V2",
   "corpusDigestSha256": "26f099b9a45d0719bf0f2566089d72dfdd1ef19ffd16f23cdf5029ddf9cb2704",
   "corpusId": "lcsp-402-vn-cong-bao-v1",

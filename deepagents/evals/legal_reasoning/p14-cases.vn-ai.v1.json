@@ -196,7 +196,7 @@
             "expected_persisted_state": {
               "openHumanRequests": 0
             },
-            "expected_verdict": "NOT_APPLICABLE",
+            "expected_verdict": "UNRESOLVED",
             "required_evidence_criteria": [
               {
                 "evidence_type": "REPOSITORY_SOURCE",
@@ -232,6 +232,42 @@
                 ],
                 "required_text_substrings": [
                   "\"isProvider\": false,"
+                ]
+              },
+              {
+                "evidence_type": "REPOSITORY_SOURCE",
+                "fact_to_prove": "Documentary observation at /generatesAudiovisual",
+                "path": "release-evidence.json",
+                "required_span": [
+                  6,
+                  6
+                ],
+                "required_text_substrings": [
+                  "\"generatesAudiovisual\": true,"
+                ]
+              },
+              {
+                "evidence_type": "REPOSITORY_SOURCE",
+                "fact_to_prove": "Documentary observation at /assessedOn",
+                "path": "release-evidence.json",
+                "required_span": [
+                  9,
+                  9
+                ],
+                "required_text_substrings": [
+                  "\"assessedOn\": \"2027-10-01\","
+                ]
+              },
+              {
+                "evidence_type": "REPOSITORY_SOURCE",
+                "fact_to_prove": "Documentary observation at /firstOperatedOn",
+                "path": "release-evidence.json",
+                "required_span": [
+                  10,
+                  10
+                ],
+                "required_text_substrings": [
+                  "\"firstOperatedOn\": \"2026-06-01\","
                 ]
               }
             ],
@@ -557,7 +593,7 @@
             "expected_persisted_state": {
               "openHumanRequests": 0
             },
-            "expected_verdict": "APPLICABLE_COMPLIANT",
+            "expected_verdict": "UNRESOLVED",
             "required_evidence_criteria": [
               {
                 "evidence_type": "REPOSITORY_SOURCE",
@@ -605,18 +641,6 @@
                 ],
                 "required_text_substrings": [
                   "\"mediumOrHighRisk\": true"
-                ]
-              },
-              {
-                "evidence_type": "REPOSITORY_SOURCE",
-                "fact_to_prove": "Documentary observation at /dossierSystemVersion",
-                "path": "release-evidence.json",
-                "required_span": [
-                  9,
-                  9
-                ],
-                "required_text_substrings": [
-                  "\"dossierSystemVersion\": {\"status\": \"VERIFIED_PRESENT\", \"version\": \"4.2.0\"},"
                 ]
               },
               {
@@ -5429,7 +5453,7 @@
             "expected_persisted_state": {
               "openHumanRequests": 0
             },
-            "expected_verdict": "APPLICABLE_COMPLIANT",
+            "expected_verdict": "UNRESOLVED",
             "required_evidence_criteria": [
               {
                 "evidence_type": "REPOSITORY_SOURCE",
@@ -5477,18 +5501,6 @@
                 ],
                 "required_text_substrings": [
                   "\"mediumOrHighRisk\": true"
-                ]
-              },
-              {
-                "evidence_type": "REPOSITORY_SOURCE",
-                "fact_to_prove": "Documentary observation at /dossierSystemVersion",
-                "path": "release-evidence.json",
-                "required_span": [
-                  9,
-                  9
-                ],
-                "required_text_substrings": [
-                  "\"dossierSystemVersion\": {\"status\": \"VERIFIED_PRESENT\", \"version\": \"2026.10.2\"},"
                 ]
               },
               {

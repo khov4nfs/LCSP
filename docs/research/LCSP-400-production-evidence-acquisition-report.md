@@ -66,13 +66,13 @@ The extracted production evidence was packaged into `deepagents/evals/legal_reas
   - `actual_preparation_gold.json`: Unreviewed gold contract (`UNREVIEWED_CANDIDATE`, `goldReviewerRevision: null`) pending independent qualified legal review.
   - `actual_preparation_annotations.jsonl`: Schema-valid candidate annotations with candidate status.
   - `actual_preparation_judgments.json`: Exact output-bound human judgments with target bindings.
-  - `actual_preparation_normalization_receipt.json`: Audit receipt recording the 7 database UUIDs, query timestamps, normalization rules, and integrity digests.
+  - `actual_preparation_normalization_receipt.json`: Audit receipt recording the 7 database UUIDs, 1-to-1 record-to-claim lineage mappings, normalization rules, and integrity digests. `normalizationTimestamp` is set to `null` (`UNRECORDED_FIXED_METADATA_REMOVED`) because the prior `2026-11-29T12:00:00+00:00` value was a rounded metadata placeholder rather than an authoritative wall-clock event time (R10 delivery occurred at `11:19:31Z`).
 
 ### Gate Verification Result
 
 Integration via `integrate_preparation_artifacts`:
 - `artifactValidationStatus`: `VALIDATED`
-- `artifactClassification`: `VALIDATED_PRODUCTION_DERIVED_ARTIFACT`
+- `artifactClassification`: `VALIDATED_PRODUCTION_DERIVED_EXPORT`
 - `targetCaseCount`: `7` (all 7 production records validated against source graph DAG)
 - `scoringStatus`: `NOT_SCORED` (truthfully reports `NO_APPROVED_INDEPENDENT_LEGAL_GOLD`)
 - `goldBlockingReasons`: `["REVIEWED_EVAL_GOLD_NOT_APPROVED"]`

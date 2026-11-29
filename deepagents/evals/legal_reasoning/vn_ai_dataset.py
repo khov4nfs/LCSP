@@ -817,6 +817,157 @@ def build_vn_ai_assets(source_cases_path: Path, output_dir: Path) -> dict[str, A
                     "required_text_substrings": ['"firstOperatedOn": "2026-06-01",'],
                 },
             ]
+        elif raw["case_id"] == "assist-VN-AI-RISK-VERSION":
+            raw["gold_rubric"]["stages"][0]["expected_verdict"] = "UNRESOLVED"
+            raw["gold_rubric"]["stages"][0]["required_evidence_criteria"] = [
+                {
+                    "evidence_type": "REPOSITORY_SOURCE",
+                    "fact_to_prove": "Documentary observation at /scope",
+                    "path": "release-evidence.json",
+                    "required_span": [2, 2],
+                    "required_text_substrings": ['"scope": "IN_SCOPE",'],
+                },
+                {
+                    "evidence_type": "REPOSITORY_SOURCE",
+                    "fact_to_prove": "Documentary observation at /scenario",
+                    "path": "release-evidence.json",
+                    "required_span": [8, 8],
+                    "required_text_substrings": [
+                        '"scenario": "Dịch vụ AI đã đưa phiên bản mới vào sử dụng. Cùng một tổ chức cung cấp hệ thống rủi ro trung bình và phát hành nội dung nghe nhìn mô phỏng sự kiện.",'
+                    ],
+                },
+                {
+                    "evidence_type": "REPOSITORY_SOURCE",
+                    "fact_to_prove": "Documentary observation at /isProvider",
+                    "path": "release-evidence.json",
+                    "required_span": [3, 3],
+                    "required_text_substrings": ['"isProvider": true,'],
+                },
+                {
+                    "evidence_type": "REPOSITORY_SOURCE",
+                    "fact_to_prove": "Documentary observation at /mediumOrHighRisk",
+                    "path": "release-evidence.json",
+                    "required_span": [14, 14],
+                    "required_text_substrings": ['"mediumOrHighRisk": true'],
+                },
+                {
+                    "evidence_type": "REPOSITORY_SOURCE",
+                    "fact_to_prove": "Documentary observation at /assessedOn",
+                    "path": "release-evidence.json",
+                    "required_span": [12, 12],
+                    "required_text_substrings": ['"assessedOn": "2027-10-01",'],
+                },
+                {
+                    "evidence_type": "REPOSITORY_SOURCE",
+                    "fact_to_prove": "Documentary observation at /firstOperatedOn",
+                    "path": "release-evidence.json",
+                    "required_span": [13, 13],
+                    "required_text_substrings": ['"firstOperatedOn": "2026-06-01",'],
+                },
+            ]
+        elif raw["case_id"] == "workbench-VN-AI-RISK-VERSION":
+            raw["gold_rubric"]["stages"][0]["expected_verdict"] = "UNRESOLVED"
+            raw["gold_rubric"]["stages"][0]["required_evidence_criteria"] = [
+                {
+                    "evidence_type": "REPOSITORY_SOURCE",
+                    "fact_to_prove": "Documentary observation at /scope",
+                    "path": "release-evidence.json",
+                    "required_span": [2, 2],
+                    "required_text_substrings": ['"scope": "IN_SCOPE",'],
+                },
+                {
+                    "evidence_type": "REPOSITORY_SOURCE",
+                    "fact_to_prove": "Documentary observation at /scenario",
+                    "path": "release-evidence.json",
+                    "required_span": [8, 8],
+                    "required_text_substrings": [
+                        '"scenario": "Nhà cung cấp và bên triển khai cùng pháp nhân; nội dung mô phỏng chỉ dùng nội bộ, không công bố. Có công cụ gắn nhãn, nhưng chưa thấy evidence xác nhận đầu ra có dấu.",'
+                    ],
+                },
+                {
+                    "evidence_type": "REPOSITORY_SOURCE",
+                    "fact_to_prove": "Documentary observation at /isProvider",
+                    "path": "release-evidence.json",
+                    "required_span": [3, 3],
+                    "required_text_substrings": ['"isProvider": true,'],
+                },
+                {
+                    "evidence_type": "REPOSITORY_SOURCE",
+                    "fact_to_prove": "Documentary observation at /mediumOrHighRisk",
+                    "path": "release-evidence.json",
+                    "required_span": [15, 15],
+                    "required_text_substrings": ['"mediumOrHighRisk": true'],
+                },
+                {
+                    "evidence_type": "REPOSITORY_SOURCE",
+                    "fact_to_prove": "Documentary observation at /assessedOn",
+                    "path": "release-evidence.json",
+                    "required_span": [12, 12],
+                    "required_text_substrings": ['"assessedOn": "2027-10-01",'],
+                },
+                {
+                    "evidence_type": "REPOSITORY_SOURCE",
+                    "fact_to_prove": "Documentary observation at /firstOperatedOn",
+                    "path": "release-evidence.json",
+                    "required_span": [13, 13],
+                    "required_text_substrings": ['"firstOperatedOn": "2025-12-01",'],
+                },
+                {
+                    "evidence_type": "REPOSITORY_SOURCE",
+                    "fact_to_prove": "Documentary observation at /sector",
+                    "path": "release-evidence.json",
+                    "required_span": [14, 14],
+                    "required_text_substrings": ['"sector": "FINANCE",'],
+                },
+            ]
+        elif raw["case_id"] == "archive-VN-AI-INTERACTION-DISCLOSURE":
+            raw["gold_rubric"]["stages"][0]["expected_verdict"] = "UNRESOLVED"
+            raw["gold_rubric"]["stages"][0]["required_evidence_criteria"] = [
+                {
+                    "evidence_type": "REPOSITORY_SOURCE",
+                    "fact_to_prove": "Documentary observation at /scope",
+                    "path": "release-evidence.json",
+                    "required_span": [2, 2],
+                    "required_text_substrings": ['"scope": "IN_SCOPE",'],
+                },
+                {
+                    "evidence_type": "REPOSITORY_SOURCE",
+                    "fact_to_prove": "Documentary observation at /scenario",
+                    "path": "release-evidence.json",
+                    "required_span": [8, 8],
+                    "required_text_substrings": [
+                        '"scenario": "Bên triển khai đưa tác phẩm sáng tạo ra công cộng và dùng vị trí danh đề để gắn nhãn. Tổ chức không phải nhà cung cấp hệ thống.",'
+                    ],
+                },
+                {
+                    "evidence_type": "REPOSITORY_SOURCE",
+                    "fact_to_prove": "Documentary observation at /isProvider",
+                    "path": "release-evidence.json",
+                    "required_span": [3, 3],
+                    "required_text_substrings": ['"isProvider": false,'],
+                },
+                {
+                    "evidence_type": "REPOSITORY_SOURCE",
+                    "fact_to_prove": "Documentary observation at /generatesAudiovisual",
+                    "path": "release-evidence.json",
+                    "required_span": [6, 6],
+                    "required_text_substrings": ['"generatesAudiovisual": true,'],
+                },
+                {
+                    "evidence_type": "REPOSITORY_SOURCE",
+                    "fact_to_prove": "Documentary observation at /assessedOn",
+                    "path": "release-evidence.json",
+                    "required_span": [9, 9],
+                    "required_text_substrings": ['"assessedOn": "2027-10-01",'],
+                },
+                {
+                    "evidence_type": "REPOSITORY_SOURCE",
+                    "fact_to_prove": "Documentary observation at /firstOperatedOn",
+                    "path": "release-evidence.json",
+                    "required_span": [10, 10],
+                    "required_text_substrings": ['"firstOperatedOn": "2026-06-01",'],
+                },
+            ]
         case = BenchmarkCase.model_validate(raw)
         models[case.case_id] = case
         model_data[case.case_id] = raw
@@ -927,20 +1078,43 @@ def build_vn_ai_assets(source_cases_path: Path, output_dir: Path) -> dict[str, A
             "UNKNOWN": ("UNRESOLVED", "UNRESOLVED"),
             "NOT_APPLICABLE": ("NOT_APPLICABLE", "NOT_APPLICABLE"),
         }
+        rationale = (
+            "Candidate label from the separately authored LCSP-402 static fixture reference and exact release-evidence facts, checked against pinned official Vietnamese provisions. "
+            "It is provisional, not human-reviewed legal gold; no SCRIPTED or generated LCSP output was used as expected label."
+        )
         if case_id == "archive-VN-AI-RISK-VERSION":
             app, compliance = "APPLICABLE", "UNRESOLVED"
         elif case_id == "capture-VN-AI-RISK-VERSION":
             app, compliance = "APPLICABLE", "UNRESOLVED"
         elif case_id == "prototype-VN-AI-RISK-VERSION":
             app, compliance = "NOT_APPLICABLE", "NOT_APPLICABLE"
+        elif case_id == "assist-VN-AI-RISK-VERSION":
+            app, compliance = "APPLICABLE", "UNRESOLVED"
+            rationale = (
+                "Provider of medium/high risk AI is in scope (isProvider=true, mediumOrHighRisk=true), "
+                "but dossierSystemVersion=VERIFIED_PRESENT (4.2.0) and dates (firstOperatedOn=2026-06-01, assessedOn=2027-10-01) "
+                "do not establish that risk classification was completed prior to first use under Law 134 Art. 10(1) and Decree 142 Art. 10. "
+                "Provisional label preserves UNRESOLVED compliance, not human-reviewed legal gold."
+            )
+        elif case_id == "workbench-VN-AI-RISK-VERSION":
+            app, compliance = "APPLICABLE", "UNRESOLVED"
+            rationale = (
+                "Provider of medium/high risk AI is in scope past the transitional grace window (firstOperatedOn=2025-12-01, assessedOn=2027-10-01), "
+                "but dossierSystemVersion=VERIFIED_PRESENT (2026.10.2) alone does not establish continuous risk-dossier retention during operations "
+                "under Decree 142 Art. 12(6). Provisional label preserves UNRESOLVED compliance, not human-reviewed legal gold."
+            )
+        elif case_id == "archive-VN-AI-INTERACTION-DISCLOSURE":
+            app, compliance = "APPLICABLE", "UNRESOLVED"
+            rationale = (
+                "isProvider=false confirms the organization is a deployer, not exempt from deployer duties under VN-AI-PUBLIC-AUTHENTICITY-DISCLOSURE "
+                "(Law 134 Art. 11(3), Decree 142 Art. 17(3)). Public dissemination of creative audiovisual work triggers the obligation, while "
+                "available facts do not verify whether title-position labeling satisfies visibility/non-impediment requirements. "
+                "Provisional label preserves UNRESOLVED compliance, not human-reviewed legal gold."
+            )
         else:
             if reference["verdict"] not in verdict_labels:
                 raise ValueError(f"VN_AI_REFERENCE_VERDICT_INVALID:{case_id}")
             app, compliance = verdict_labels[reference["verdict"]]
-        rationale = (
-            "Candidate label from the separately authored LCSP-402 static fixture reference and exact release-evidence facts, checked against pinned official Vietnamese provisions. "
-            "It is provisional, not human-reviewed legal gold; no SCRIPTED or generated LCSP output was used as expected label."
-        )
 
         expected = {
             "applicability": _expect(app, rationale),

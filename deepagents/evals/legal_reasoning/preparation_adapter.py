@@ -107,9 +107,16 @@ def integrate_preparation_artifacts(
         elif report["inputProvenance"].get("outputSha256") != expected_output_sha256:
             report["artifactBlockingReasons"].append("FROZEN_PREPARATION_OUTPUT_DIGEST_MISMATCH")
 
-    # Optional expected manifest digest check
-    if expected_manifest_sha256 and report["inputProvenance"].get("manifestSha256") != expected_manifest_sha256:
-        report["artifactBlockingReasons"].append("FROZEN_PREPARATION_MANIFEST_DIGEST_MISMATCH")
+    # Mandatory expected manifest digest check when manifest file is present
+    if manifest_path is not None and manifest_path.is_file():
+        if (
+            not expected_manifest_sha256
+            or not isinstance(expected_manifest_sha256, str)
+            or not expected_manifest_sha256.strip()
+        ):
+            report["artifactBlockingReasons"].append("FROZEN_PREPARATION_MANIFEST_DIGEST_REQUIRED")
+        elif report["inputProvenance"].get("manifestSha256") != expected_manifest_sha256:
+            report["artifactBlockingReasons"].append("FROZEN_PREPARATION_MANIFEST_DIGEST_MISMATCH")
 
     # 2. Gate B: Check independently approved gold eligibility
     if gold_path is None or not gold_path.is_file():
@@ -137,15 +144,35 @@ def integrate_preparation_artifacts(
     # 3. Gate A: Validate source graph, pins, claims, and claim-to-provision DAG resolution
     validated_target_count = 0
     if candidate and manifest and source_graph:
+        if (
+            not isinstance(manifest.get("runId"), str)
+            or not manifest.get("runId", "").strip()
+            or not isinstance(manifest.get("manifestSha256"), str)
+            or not manifest.get("manifestSha256", "").strip()
+            or manifest.get("evaluationTarget") != "RULE_SET_PREPARATION_OUTPUT"
+            or not isinstance(manifest.get("targetCaseCount"), int)
+            or manifest.get("targetCaseCount", 0) <= 0
+        ):
+            report["artifactBlockingReasons"].append("PREPARATION_MANIFEST_IDENTITY_INVALID")
+
         official = json.loads(
             (PACKAGE_ROOT / "source-pins.vn-ai.v1.json").read_text(encoding="utf-8")
         )
         pins = manifest.get("sourcePins", {})
-        if pins.get("legalCorpusDigestSha256") != official["officialCorpus"][
-            "corpusDigestSha256"
-        ] or pins.get("legalSourceDocumentSha256") not in {
-            row["pdfSha256"] for row in official["sources"]
-        }:
+        pinned_official_source = next(
+            (
+                row
+                for row in official["sources"]
+                if row["pdfSha256"] == pins.get("legalSourceDocumentSha256")
+                and row["documentNumber"] in str(pins.get("legalSourceVersionId", ""))
+            ),
+            None,
+        )
+        if (
+            pins.get("legalCorpusDigestSha256")
+            != official["officialCorpus"]["corpusDigestSha256"]
+            or pinned_official_source is None
+        ):
             report["artifactBlockingReasons"].append(
                 "FROZEN_PREPARATION_OFFICIAL_VN_SOURCE_BINDING_REQUIRED"
             )
@@ -159,7 +186,14 @@ def integrate_preparation_artifacts(
             report["artifactBlockingReasons"].append("PREPARATION_PINNED_SOURCE_GRAPH_DIGEST_MISMATCH")
             raise ValueError("PREPARATION_PINNED_SOURCE_GRAPH_DIGEST_MISMATCH")
 
-        if expected_source_graph_sha256 and report["inputProvenance"]["sourceGraphSha256"] != expected_source_graph_sha256:
+        if (
+            not expected_source_graph_sha256
+            or not isinstance(expected_source_graph_sha256, str)
+            or not expected_source_graph_sha256.strip()
+        ):
+            report["artifactBlockingReasons"].append("PREPARATION_SOURCE_GRAPH_DIGEST_REQUIRED")
+            raise ValueError("PREPARATION_SOURCE_GRAPH_DIGEST_REQUIRED")
+        if report["inputProvenance"]["sourceGraphSha256"] != expected_source_graph_sha256:
             report["artifactBlockingReasons"].append("PREPARATION_SOURCE_GRAPH_DIGEST_MISMATCH")
             raise ValueError("PREPARATION_SOURCE_GRAPH_DIGEST_MISMATCH")
 
@@ -210,20 +244,104 @@ def integrate_preparation_artifacts(
                 report["artifactBlockingReasons"].append("PREPARATION_NORMALIZATION_RECEIPT_INVALID")
                 raise ValueError("PREPARATION_NORMALIZATION_RECEIPT_INVALID")
 
-            raw_export_file = manifest_path.parent / "actual_preparation_raw_sanitized_export.json" if manifest_path else None
-            if raw_export_file and raw_export_file.is_file():
-                raw_export_bytes = raw_export_file.read_bytes()
-                report["inputProvenance"]["rawExportSha256"] = sha256(raw_export_bytes).hexdigest()
-                if receipt_integrity.get("rawExportSha256") and report["inputProvenance"]["rawExportSha256"] != receipt_integrity.get("rawExportSha256"):
-                    report["artifactBlockingReasons"].append("PREPARATION_RAW_EXPORT_DIGEST_MISMATCH")
-                    raise ValueError("PREPARATION_RAW_EXPORT_DIGEST_MISMATCH")
+            raw_export_file = (
+                manifest_path.parent / "actual_preparation_raw_sanitized_export.json"
+                if manifest_path
+                else None
+            )
+            if not raw_export_file or not raw_export_file.is_file():
+                report["artifactBlockingReasons"].append("PREPARATION_RAW_EXPORT_REQUIRED")
+                raise ValueError("PREPARATION_RAW_EXPORT_REQUIRED")
+            raw_export_bytes = raw_export_file.read_bytes()
+            report["inputProvenance"]["rawExportSha256"] = sha256(raw_export_bytes).hexdigest()
+            expected_raw_sha = receipt_integrity.get("rawExportSha256")
+            if not expected_raw_sha or not isinstance(expected_raw_sha, str) or not expected_raw_sha.strip():
+                report["artifactBlockingReasons"].append("PREPARATION_RAW_EXPORT_DIGEST_REQUIRED")
+                raise ValueError("PREPARATION_RAW_EXPORT_DIGEST_REQUIRED")
+            if report["inputProvenance"]["rawExportSha256"] != expected_raw_sha:
+                report["artifactBlockingReasons"].append("PREPARATION_RAW_EXPORT_DIGEST_MISMATCH")
+                raise ValueError("PREPARATION_RAW_EXPORT_DIGEST_MISMATCH")
 
-            mappings = receipt.get("recordToClaimMappings", [])
-            if mappings:
-                mapped_claims = {m.get("normalizedClaimId") for m in mappings}
-                if mapped_claims != set(claim_ids):
-                    report["artifactBlockingReasons"].append("PREPARATION_NORMALIZATION_MAPPING_MISMATCH")
-                    raise ValueError("PREPARATION_NORMALIZATION_MAPPING_MISMATCH")
+            raw_export = json.loads(raw_export_bytes.decode("utf-8"))
+            raw_records = raw_export.get("records", [])
+            if (
+                not isinstance(raw_records, list)
+                or len(raw_records) != receipt.get("retrievedRecordsCount")
+                or len(raw_records) != manifest.get("targetCaseCount")
+            ):
+                report["artifactBlockingReasons"].append("PREPARATION_RAW_EXPORT_INVENTORY_MISMATCH")
+                raise ValueError("PREPARATION_RAW_EXPORT_INVENTORY_MISMATCH")
+
+            mappings = receipt.get("recordToClaimMappings")
+            if not isinstance(mappings, list) or not mappings:
+                report["artifactBlockingReasons"].append("PREPARATION_NORMALIZATION_MAPPINGS_EMPTY")
+                raise ValueError("PREPARATION_NORMALIZATION_MAPPINGS_EMPTY")
+
+            mapping_rec_ids = [m.get("productionRecordId") for m in mappings]
+            mapping_run_ids = [m.get("preparationRunId") for m in mappings]
+            mapping_claim_ids = [m.get("normalizedClaimId") for m in mappings]
+            mapping_rule_ids = [m.get("normalizedRuleId") for m in mappings]
+            raw_by_id = {r.get("recordId"): r for r in raw_records if isinstance(r, dict)}
+            if (
+                len(mappings) != len(raw_records)
+                or len(mappings) != len(claim_ids)
+                or len(set(mapping_rec_ids)) != len(mappings)
+                or len(set(mapping_run_ids)) != len(mappings)
+                or len(set(mapping_claim_ids)) != len(mappings)
+                or len(set(mapping_rule_ids)) != len(mappings)
+                or set(mapping_rec_ids) != set(receipt.get("productionRecordIds", []))
+                or set(mapping_rec_ids) != set(raw_by_id)
+                or set(mapping_run_ids) != set(receipt.get("preparationRunIds", []))
+                or set(mapping_claim_ids) != set(claim_ids)
+            ):
+                report["artifactBlockingReasons"].append("PREPARATION_NORMALIZATION_MAPPING_MISMATCH")
+                raise ValueError("PREPARATION_NORMALIZATION_MAPPING_MISMATCH")
+
+            for m in mappings:
+                rec_id = m.get("productionRecordId")
+                raw_rec = raw_by_id.get(rec_id)
+                claim = claims.get(m.get("normalizedClaimId"))
+                node_id = m.get("sourceNodeId")
+                node = nodes.get(node_id)
+                if (
+                    raw_rec is None
+                    or claim is None
+                    or node is None
+                    or raw_rec.get("ruleSetPreparationRunId") != m.get("preparationRunId")
+                    or raw_rec.get("legalSourceVersionId") != pins.get("legalSourceVersionId")
+                    or raw_rec.get("sourceNodeId") != node_id
+                    or raw_rec.get("locator") != m.get("locator")
+                    or node_id not in claim.get("sourceNodeIds", [])
+                ):
+                    report["artifactBlockingReasons"].append("PREPARATION_NORMALIZATION_LINEAGE_MISMATCH")
+                    raise ValueError("PREPARATION_NORMALIZATION_LINEAGE_MISMATCH")
+
+                persisted_claim = raw_rec.get("persistedClaim", {})
+                persisted_rule = raw_rec.get("persistedRule", {})
+                if (
+                    claim.get("targetObligation") != m.get("targetObligation")
+                    or claim.get("targetObligation") != persisted_claim.get("targetObligation")
+                    or claim.get("targetObligation") != persisted_rule.get("ruleName")
+                    or claim.get("subject") != persisted_claim.get("subject")
+                    or claim.get("predicate") != persisted_claim.get("predicate")
+                    or claim.get("sourceNodeIds") != persisted_claim.get("sourceNodeIds")
+                ):
+                    report["artifactBlockingReasons"].append("PREPARATION_NORMALIZED_CONTENT_MISMATCH")
+                    raise ValueError("PREPARATION_NORMALIZED_CONTENT_MISMATCH")
+
+                cursor = node
+                seen_lineage: set[str] = set()
+                lineage_nodes: list[dict[str, Any]] = []
+                while cursor is not None:
+                    if cursor["nodeId"] in seen_lineage:
+                        raise ValueError("PREPARATION_P15_SOURCE_GRAPH_CYCLE")
+                    seen_lineage.add(cursor["nodeId"])
+                    lineage_nodes.append(cursor)
+                    cursor = nodes.get(cursor.get("parentNodeId"))
+                art_node = next((item for item in lineage_nodes if item.get("nodeType") == "ARTICLE"), None)
+                if not art_node or f"Điều {art_node['label']}" not in str(m.get("locator", "")):
+                    report["artifactBlockingReasons"].append("PREPARATION_NORMALIZATION_LOCATOR_MISMATCH")
+                    raise ValueError("PREPARATION_NORMALIZATION_LOCATOR_MISMATCH")
 
         # Enforce non-empty unique sourceNodeIds on every claim
         for claim in raw_claims:
@@ -364,11 +482,10 @@ def integrate_preparation_artifacts(
                     if key not in {"bindingKind", "candidateCaseId"}:
                         row[key] = value
         else:
-            # Validate claims directly against source graph
-            source = next(
-                (item for item in official["sources"] if item["sourceId"] == "VN_DECREE_142_2026_ND_CP"),
-                official["sources"][0],
-            )
+            # Validate claims directly against source graph and pinned official source
+            if pinned_official_source is None:
+                raise ValueError("FROZEN_PREPARATION_OFFICIAL_VN_SOURCE_BINDING_REQUIRED")
+            source = pinned_official_source
             for claim in claims.values():
                 claim_nodes = claim.get("sourceNodeIds")
                 if (
@@ -396,6 +513,20 @@ def integrate_preparation_artifacts(
                     ref = f"article-{article['label']}" if article else None
                     if ref not in source["provisions"]:
                         raise ValueError("PREPARATION_P15_CLAIM_PROVISION_MISMATCH")
+                    if claim.get("provisionRefs") and ref not in claim["provisionRefs"]:
+                        raise ValueError("PREPARATION_P15_CLAIM_PROVISION_MISMATCH")
+                    if claim.get("locator") and f"Điều {article['label']}" not in str(claim["locator"]):
+                        raise ValueError("PREPARATION_P15_CLAIM_PROVISION_MISMATCH")
+                    clause_node = next((item for item in lineage if item.get("nodeType") == "CLAUSE"), None)
+                    if claim.get("clauseLabel") is not None and (
+                        clause_node is None or str(clause_node.get("label")) != str(claim["clauseLabel"])
+                    ):
+                        raise ValueError("PREPARATION_P15_CLAIM_PROVISION_MISMATCH")
+                    point_node = next((item for item in lineage if item.get("nodeType") == "POINT"), None)
+                    if claim.get("pointLabel") is not None and (
+                        point_node is None or str(point_node.get("label")) != str(claim["pointLabel"])
+                    ):
+                        raise ValueError("PREPARATION_P15_CLAIM_PROVISION_MISMATCH")
                     original = original_context.get(
                         ("law-" if source["documentNumber"] == "134-2025-QH15" else "decree-")
                         + str(article["label"])
@@ -409,6 +540,10 @@ def integrate_preparation_artifacts(
                     ):
                         raise ValueError("PREPARATION_P15_CLAIM_PROVISION_MISMATCH")
                 validated_target_count += 1
+            declared_target_count = manifest.get("targetCaseCount")
+            if declared_target_count is None or validated_target_count != declared_target_count:
+                report["artifactBlockingReasons"].append("PREPARATION_TARGET_INVENTORY_MISMATCH")
+                raise ValueError("PREPARATION_TARGET_INVENTORY_MISMATCH")
 
     report["targetCaseCount"] = validated_target_count
 
@@ -422,11 +557,13 @@ def integrate_preparation_artifacts(
     )
     if artifact_gate_passed:
         report["artifactValidationStatus"] = "VALIDATED"
-        report["artifactClassification"] = (
-            "VALIDATED_PRODUCTION_DERIVED_EXPORT"
-            if manifest and manifest.get("provenanceClassification") == "PRODUCTION_DERIVED_NORMALIZED_EXPORT"
-            else "VALIDATED_PRODUCTION_DERIVED_ARTIFACT"
-        )
+        provenance = manifest.get("provenanceClassification") if manifest else None
+        if provenance == "PRODUCTION_DERIVED_NORMALIZED_EXPORT":
+            report["artifactClassification"] = "VALIDATED_PRODUCTION_DERIVED_EXPORT"
+        elif isinstance(provenance, str) and provenance.startswith("SYNTHETIC_"):
+            report["artifactClassification"] = "VALIDATED_SYNTHETIC_TEST_ARTIFACT"
+        else:
+            report["artifactClassification"] = "VALIDATED_UNCLASSIFIED_ARTIFACT"
     else:
         report["artifactValidationStatus"] = "INVALID" if report["artifactBlockingReasons"] else "UNVALIDATED"
 

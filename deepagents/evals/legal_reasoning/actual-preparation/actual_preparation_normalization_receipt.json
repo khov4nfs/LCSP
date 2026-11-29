@@ -89,7 +89,9 @@
       "targetObligation": "Duy trì chức năng đánh dấu kỹ thuật cho nội dung do AI tạo ra"
     }
   ],
-  "normalizationTimestamp": "2026-11-29T12:00:00+00:00",
+  "normalizationTimestamp": null,
+  "normalizationTimestampStatus": "UNRECORDED_FIXED_METADATA_REMOVED",
+  "normalizationTimestampNote": "The prior 2026-11-29T12:00:00+00:00 value was a rounded metadata placeholder rather than an authoritative wall-clock normalization timestamp (R10 delivery occurred at 11:19:31Z). Replaced with null rather than fabricating a historical event time.",
   "normalizationMethod": "Verified normalized export of persisted production PreparationRuleResult records into LCSP-400 evaluation target schema.",
   "telemetryAvailability": {
     "instructionReceipt": null,

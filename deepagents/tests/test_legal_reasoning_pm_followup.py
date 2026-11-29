@@ -312,6 +312,8 @@ def test_actual_preparation_evidence_integrates_and_reports_separately():
 
     gold_sha = sha256(gold_path.read_bytes()).hexdigest()
     output_sha = sha256(output_path.read_bytes()).hexdigest()
+    manifest_sha = sha256(manifest_path.read_bytes()).hexdigest()
+    source_graph_sha = sha256(source_graph_path.read_bytes()).hexdigest()
 
     report = integrate_preparation_artifacts(
         output_path=output_path,
@@ -319,6 +321,8 @@ def test_actual_preparation_evidence_integrates_and_reports_separately():
         gold_path=gold_path,
         approved_gold_sha256=gold_sha,
         expected_output_sha256=output_sha,
+        expected_manifest_sha256=manifest_sha,
+        expected_source_graph_sha256=source_graph_sha,
         annotations_path=annotations_path,
         judgments_path=judgments_path,
         rubric_path=PACKAGE_ROOT / "rubric.v1.json",
@@ -326,6 +330,7 @@ def test_actual_preparation_evidence_integrates_and_reports_separately():
     )
 
     assert report["artifactValidationStatus"] == "VALIDATED"
+    assert report["artifactClassification"] == "VALIDATED_PRODUCTION_DERIVED_EXPORT"
     assert report["artifactBlockingReasons"] == []
     assert report["stage"] == "RULE_SET_PREPARATION"
     assert report["evaluationTarget"] == "RULE_SET_PREPARATION_OUTPUT"
@@ -351,6 +356,8 @@ def test_unapproved_gold_cannot_satisfy_reviewed_gate(tmp_path):
         gold_path=gold_path,
         approved_gold_sha256=gold_sha,
         expected_output_sha256=sha256((prep_dir / "actual_preparation_output.json").read_bytes()).hexdigest(),
+        expected_manifest_sha256=sha256(manifest_path.read_bytes()).hexdigest(),
+        expected_source_graph_sha256=sha256((prep_dir / "actual_source_graph.json").read_bytes()).hexdigest(),
         source_graph_path=prep_dir / "actual_source_graph.json",
     )
     assert report["scoringStatus"] == "NOT_SCORED"
@@ -369,6 +376,8 @@ def test_self_calculated_hash_cannot_establish_human_approval(tmp_path):
         gold_path=prep_dir / "actual_preparation_gold.json",
         approved_gold_sha256=self_sha256,
         expected_output_sha256=sha256((prep_dir / "actual_preparation_output.json").read_bytes()).hexdigest(),
+        expected_manifest_sha256=sha256((prep_dir / "actual_preparation_manifest.json").read_bytes()).hexdigest(),
+        expected_source_graph_sha256=sha256((prep_dir / "actual_source_graph.json").read_bytes()).hexdigest(),
         source_graph_path=prep_dir / "actual_source_graph.json",
     )
     assert report["scoringStatus"] == "NOT_SCORED"
@@ -405,6 +414,8 @@ def test_output_derived_claims_cannot_be_promoted_to_approved_gold_without_indep
         gold_path=fake_gold_path,
         approved_gold_sha256=sha256(fake_gold_path.read_bytes()).hexdigest(),
         expected_output_sha256=sha256((prep_dir / "actual_preparation_output.json").read_bytes()).hexdigest(),
+        expected_manifest_sha256=sha256((prep_dir / "actual_preparation_manifest.json").read_bytes()).hexdigest(),
+        expected_source_graph_sha256=sha256((prep_dir / "actual_source_graph.json").read_bytes()).hexdigest(),
         source_graph_path=prep_dir / "actual_source_graph.json",
     )
     assert report["scoringStatus"] == "NOT_SCORED"
@@ -420,6 +431,8 @@ def test_unreviewed_actual_artifact_reaches_validation_reporting_without_approve
         gold_path=prep_dir / "actual_preparation_gold.json",
         approved_gold_sha256=None,
         expected_output_sha256=sha256((prep_dir / "actual_preparation_output.json").read_bytes()).hexdigest(),
+        expected_manifest_sha256=sha256((prep_dir / "actual_preparation_manifest.json").read_bytes()).hexdigest(),
+        expected_source_graph_sha256=sha256((prep_dir / "actual_source_graph.json").read_bytes()).hexdigest(),
         annotations_path=prep_dir / "actual_preparation_annotations.jsonl",
         judgments_path=prep_dir / "actual_preparation_judgments.json",
         source_graph_path=prep_dir / "actual_source_graph.json",
@@ -488,6 +501,8 @@ def test_preparation_structural_fixture_reaches_shared_scorer_without_authentica
     from evals.legal_reasoning.validation import load_dataset
 
     gold, _, output, manifest = inputs()
+    manifest["evaluationTarget"] = "RULE_SET_PREPARATION_OUTPUT"
+    manifest["targetCaseCount"] = 1
     pins = json.loads(
         (PACKAGE_ROOT / "source-pins.vn-ai.v1.json").read_text(encoding="utf-8")
     )
@@ -500,6 +515,7 @@ def test_preparation_structural_fixture_reaches_shared_scorer_without_authentica
     original = context[f"decree-{article_number}"]
     claim = output["semanticGraph"]["claims"][0]
     claim["sourceNodeIds"] = ["a" * 64]
+    output["semanticGraph"]["claims"] = [claim]
     source_graph = {
         "legalSourceVersionId": source["sourceVersion"],
         "nodes": [
@@ -595,6 +611,8 @@ def test_preparation_structural_fixture_reaches_shared_scorer_without_authentica
         "gold_path": paths["gold"],
         "approved_gold_sha256": sha256(paths["gold"].read_bytes()).hexdigest(),
         "expected_output_sha256": output_digest,
+        "expected_manifest_sha256": sha256(paths["manifest"].read_bytes()).hexdigest(),
+        "expected_source_graph_sha256": sha256(source_graph_path.read_bytes()).hexdigest(),
         "annotations_path": annotations,
         "judgments_path": paths["judgments"],
         "rubric_path": PACKAGE_ROOT / "rubric.v1.json",
@@ -643,6 +661,8 @@ def test_preparation_structural_fixture_reaches_shared_scorer_without_authentica
     ).hexdigest()
     paths["judgments"].write_text(json.dumps(judgments), encoding="utf-8")
     args["expected_output_sha256"] = sha256(paths["output"].read_bytes()).hexdigest()
+    args["expected_manifest_sha256"] = sha256(paths["manifest"].read_bytes()).hexdigest()
+    args["expected_source_graph_sha256"] = sha256(source_graph_path.read_bytes()).hexdigest()
     with pytest.raises(ValueError, match="PREPARATION_P15_CLAIM_PROVISION_MISMATCH"):
         integrate_preparation_artifacts(**args)
 
@@ -883,6 +903,8 @@ def test_p0_01_synthetic_approved_gold_with_invalid_artifact_never_calls_scorer(
         gold_path=gold_file,
         approved_gold_sha256=gold_hash,
         expected_output_sha256="0" * 64,
+        expected_manifest_sha256=sha256(manifest_bytes).hexdigest(),
+        expected_source_graph_sha256=sha256(source_bytes).hexdigest(),
         source_graph_path=src_file,
         rubric_path=PACKAGE_ROOT / "rubric.v1.json",
     )
@@ -1002,6 +1024,8 @@ def test_p0_01_empty_source_node_ids_and_duplicates_rejected(tmp_path):
             approved_gold_sha256=None,
             source_graph_path=src_file,
             expected_output_sha256=out_bad_hash,
+            expected_manifest_sha256=sha256(man_file.read_bytes()).hexdigest(),
+            expected_source_graph_sha256=sha256(src_file.read_bytes()).hexdigest(),
         )
 
 
@@ -1082,3 +1106,418 @@ def test_p1_03_canonical_dataset_generator_reproducibility(tmp_path):
         committed_file = PACKAGE_ROOT / filename
         assert gen_file.read_bytes() == committed_file.read_bytes(), f"Mismatch in {filename}"
 
+
+
+def test_r11_p0_corrected_three_cases_and_30_case_correspondence():
+    """Verify R11 P0 fixes for assist, workbench, and archive-disclosure plus full 30-case correspondence."""
+    from evals.legal_reasoning.validation import load_dataset
+
+    p14_cases = {
+        c.case_id: c
+        for c in load_benchmark_cases(PACKAGE_ROOT / "p14-cases.vn-ai.v1.json", split="ALL")
+    }
+    candidates = {
+        row["executionBinding"]["p14CaseId"]: row
+        for row in load_dataset(PACKAGE_ROOT / "candidate-cases.vn-ai.v1.jsonl")
+    }
+    assert len(p14_cases) == 30
+    assert len(candidates) == 30
+
+    # Case A: assist-VN-AI-RISK-VERSION
+    assist = p14_cases["assist-VN-AI-RISK-VERSION"]
+    assist_cand = candidates["assist-VN-AI-RISK-VERSION"]
+    assert assist.rule_definitions[0].rule_id == "VN-AI-RISK-CLASSIFY-PRE-USE"
+    assert assist.gold_rubric.stages[0].expected_verdict == "UNRESOLVED"
+    assert assist_cand["expected"]["applicability"]["label"] == "APPLICABLE"
+    assert assist_cand["expected"]["compliance"]["label"] == "UNRESOLVED"
+    assist_ev = [s for crit in assist.gold_rubric.stages[0].required_evidence_criteria for s in crit.required_text_substrings]
+    assert not any("dossierSystemVersion" in s for s in assist_ev)
+
+    # Case B: workbench-VN-AI-RISK-VERSION
+    workbench = p14_cases["workbench-VN-AI-RISK-VERSION"]
+    workbench_cand = candidates["workbench-VN-AI-RISK-VERSION"]
+    assert workbench.rule_definitions[0].rule_id == "VN-AI-RISK-DOSSIER-RETENTION"
+    assert workbench.gold_rubric.stages[0].expected_verdict == "UNRESOLVED"
+    assert workbench_cand["expected"]["applicability"]["label"] == "APPLICABLE"
+    assert workbench_cand["expected"]["compliance"]["label"] == "UNRESOLVED"
+    workbench_ev = [s for crit in workbench.gold_rubric.stages[0].required_evidence_criteria for s in crit.required_text_substrings]
+    assert not any("dossierSystemVersion" in s for s in workbench_ev)
+
+    # Case C: archive-VN-AI-INTERACTION-DISCLOSURE
+    archive_disc = p14_cases["archive-VN-AI-INTERACTION-DISCLOSURE"]
+    archive_disc_cand = candidates["archive-VN-AI-INTERACTION-DISCLOSURE"]
+    assert archive_disc.rule_definitions[0].rule_id == "VN-AI-PUBLIC-AUTHENTICITY-DISCLOSURE"
+    assert archive_disc.gold_rubric.stages[0].expected_verdict == "UNRESOLVED"
+    assert archive_disc_cand["expected"]["applicability"]["label"] == "APPLICABLE"
+    assert archive_disc_cand["expected"]["compliance"]["label"] == "UNRESOLVED"
+
+    # Full 30-case correspondence check
+    for case_id, case in p14_cases.items():
+        cand = candidates[case_id]
+        rule = case.rule_definitions[0]
+        assert cand["targetObligation"]["targetRuleId"] == rule.rule_id
+        assert cand["targetObligation"]["conditions"] == list(rule.applicability_conditions)
+        assert cand["targetObligation"]["exceptions"] == list(rule.exceptions)
+        p14_verdict = case.gold_rubric.stages[0].expected_verdict
+        comp_label = cand["expected"]["compliance"]["label"]
+        if p14_verdict == "NOT_APPLICABLE":
+            assert comp_label == "NOT_APPLICABLE", case_id
+        elif p14_verdict == "APPLICABLE_COMPLIANT":
+            assert comp_label == "SUPPORTED_COMPLIANCE", case_id
+        elif p14_verdict == "APPLICABLE_NON_COMPLIANT":
+            assert comp_label == "SUPPORTED_NON_COMPLIANCE", case_id
+        elif p14_verdict in {"UNRESOLVED", "WAITING_FOR_HUMAN"}:
+            assert comp_label == "UNRESOLVED", case_id
+
+
+def _build_complete_synthetic_prep_fixture(tmp_path: Path, *, provenance: str = "SYNTHETIC_TEST_ARTIFACT"):
+    """Build a complete explicitly synthetic test-only Preparation fixture for Gate A / Gate B isolation."""
+    tmp_path.mkdir(parents=True, exist_ok=True)
+    from evals.policy_baseline import _load_legal_context
+    from evals.run_manifest import stable_hash
+    from evals.legal_reasoning.validation import load_dataset
+    from test_reviewed_eval_gate import inputs
+
+    gold, _gold_bytes, output, manifest = inputs()
+    context, _ = _load_legal_context()
+    pins = json.loads((PACKAGE_ROOT / "source-pins.vn-ai.v1.json").read_text(encoding="utf-8"))
+    source = next(item for item in pins["sources"] if item["sourceId"] == "VN_DECREE_142_2026_ND_CP")
+
+    source_graph = {
+        "legalSourceVersionId": f"{source['documentNumber']}@pdf-sha256:{source['pdfSha256']}",
+        "nodes": [
+            {
+                "nodeId": "syn-art-12",
+                "parentNodeId": None,
+                "documentId": source["documentNumber"],
+                "nodeType": "ARTICLE",
+                "label": "12",
+                "content": context["decree-12"].content,
+            },
+            {
+                "nodeId": "syn-c1-12",
+                "parentNodeId": "syn-art-12",
+                "documentId": source["documentNumber"],
+                "nodeType": "CLAUSE",
+                "label": "1",
+                "content": context["decree-12"].content.splitlines()[0],
+            },
+        ],
+    }
+    sg_path = tmp_path / "syn_source_graph.json"
+    sg_path.write_text(json.dumps(source_graph, ensure_ascii=False), encoding="utf-8")
+    sg_sha = sha256(sg_path.read_bytes()).hexdigest()
+
+    manifest["provenanceClassification"] = provenance
+    manifest["evaluationTarget"] = "RULE_SET_PREPARATION_OUTPUT"
+    manifest["goldReviewerRevision"] = gold["goldReviewerRevision"]
+    manifest["targetCaseCount"] = 1
+    manifest["sourcePins"].update(
+        legalCorpusDigestSha256=pins["officialCorpus"]["corpusDigestSha256"],
+        legalSourceDocumentSha256=source["pdfSha256"],
+        legalSourceVersionId=source_graph["legalSourceVersionId"],
+        sourceGraphSha256=sg_sha,
+    )
+    manifest["manifestSha256"] = stable_hash({k: v for k, v in manifest.items() if k != "manifestSha256"})
+    man_path = tmp_path / "syn_manifest.json"
+    man_path.write_text(json.dumps(manifest, ensure_ascii=False), encoding="utf-8")
+    man_sha = sha256(man_path.read_bytes()).hexdigest()
+
+    claim = {
+        "claimId": "syn-claim-001",
+        "subject": "AI Provider",
+        "predicate": "Classify risk prior to use",
+        "targetObligation": "Classify risk",
+        "sourceNodeIds": ["syn-c1-12"],
+    }
+    output["promptManifestSha256"] = manifest["manifestSha256"]
+    output["semanticGraph"] = {
+        "legalSourceVersionId": source_graph["legalSourceVersionId"],
+        "claims": [claim],
+    }
+    out_path = tmp_path / "syn_output.json"
+    out_path.write_text(json.dumps(output, ensure_ascii=False), encoding="utf-8")
+    out_sha = sha256(out_path.read_bytes()).hexdigest()
+
+    gold["goldApprovalStatus"] = "HUMAN_APPROVED"
+    gold["legalSourceVersionId"] = source_graph["legalSourceVersionId"]
+    base_gold_claim = dict(gold["normativeClaims"][0])
+    base_gold_claim.update(
+        {
+            "goldClaimId": "syn-gold-001",
+            "claimId": "syn-claim-001",
+            "subject": claim["subject"],
+            "predicate": claim["predicate"],
+            "targetObligation": claim["targetObligation"],
+            "sourceNodeIds": ["syn-c1-12"],
+        }
+    )
+    gold["normativeClaims"] = [base_gold_claim]
+    gold_path = tmp_path / "syn_gold.json"
+    gold_path.write_text(json.dumps(gold, ensure_ascii=False), encoding="utf-8")
+    gold_sha = sha256(gold_path.read_bytes()).hexdigest()
+
+    candidate_row = next(
+        r for r in load_dataset(PACKAGE_ROOT / "candidate-cases.v1.jsonl")
+        if r.get("stage") == "ASSESSMENT_ROOT"
+    )
+    candidate_row["caseId"] = "syn-prep-case-001"
+    candidate_row["stage"] = "RULE_SET_PREPARATION"
+    candidate_row["evaluationTarget"] = "RULE_SET_PREPARATION_OUTPUT"
+    candidate_row["legalSource"] = {
+        "sourceId": source["sourceId"],
+        "sourceVersion": source_graph["legalSourceVersionId"],
+        "sourceUrl": source["sourceUrl"],
+        "citations": ["Điều 12"],
+        "provisionRefs": ["article-12"],
+    }
+    ann_path = tmp_path / "syn_annotations.jsonl"
+    ann_path.write_text(json.dumps(candidate_row, ensure_ascii=False) + "\n", encoding="utf-8")
+
+    judg = {
+        "schemaVersion": "LCSP_PREPARATION_JUDGMENTS_V1",
+        "casePredictions": [
+            {
+                "caseId": "syn-prep-case-001",
+                "stage": "RULE_SET_PREPARATION",
+                "evaluationTarget": "RULE_SET_PREPARATION_OUTPUT",
+                "observationKind": "GENERATED_LCSP_OUTPUT",
+                "targetBinding": {
+                    "bindingKind": "RULE_SET_PREPARATION_OUTPUT",
+                    "candidateCaseId": "syn-prep-case-001",
+                    "claimId": "syn-claim-001",
+                    "claimSha256": stable_hash(claim),
+                    "manifestSha256": manifest["manifestSha256"],
+                    "outputSha256": out_sha,
+                    "runId": manifest["runId"],
+                    "sourceId": source["sourceId"],
+                    "sourceVersion": source_graph["legalSourceVersionId"],
+                    "provisionRefs": ["article-12"],
+                    "instructionBundleDigest": (
+                        manifest["instructionBundle"]["enRuntimeBundleDigest"]
+                        if isinstance(manifest.get("instructionBundle"), dict)
+                        else None
+                    ),
+                    "skillVersionDigest": (
+                        stable_hash(
+                            {
+                                "available": manifest.get("availableSkillsSha256", {}),
+                                "selected": manifest.get("selectedSkillsSha256", {}),
+                            }
+                        )
+                        if manifest.get("availableSkillsSha256") is not None
+                        else None
+                    ),
+                },
+                "humanJudgments": {},
+                "dimensionPredictions": {},
+            }
+        ],
+    }
+    judg_path = tmp_path / "syn_judgments.json"
+    judg_path.write_text(json.dumps(judg, ensure_ascii=False), encoding="utf-8")
+
+    return {
+        "output_path": out_path,
+        "manifest_path": man_path,
+        "gold_path": gold_path,
+        "approved_gold_sha256": gold_sha,
+        "expected_output_sha256": out_sha,
+        "expected_manifest_sha256": man_sha,
+        "expected_source_graph_sha256": sg_sha,
+        "annotations_path": ann_path,
+        "judgments_path": judg_path,
+        "rubric_path": PACKAGE_ROOT / "rubric.v1.json",
+        "source_graph_path": sg_path,
+    }
+
+
+def test_r11_p1_01_gate_a_positive_and_negative_controls(tmp_path, monkeypatch):
+    """Verify Gate A and Gate B isolation with complete synthetic positive and negative controls."""
+    import evals.legal_reasoning.preparation_adapter as prep_module
+    from evals.legal_reasoning.preparation_adapter import integrate_preparation_artifacts
+
+    # Control A: Valid artifact + valid synthetic approved gold -> Gate A & B pass, scorer called once
+    args_a = _build_complete_synthetic_prep_fixture(tmp_path / "ctrl_a", provenance="SYNTHETIC_TEST_ARTIFACT")
+    calls_a = []
+    monkeypatch.setattr(
+        prep_module,
+        "score_dataset",
+        lambda *a, **kw: calls_a.append((a, kw)) or {"scoringStatus": "SCORED", "verifiedSemanticMetrics": True},
+    )
+    report_a = integrate_preparation_artifacts(**args_a)
+    assert report_a["artifactBlockingReasons"] == []
+    assert report_a["artifactValidationStatus"] == "VALIDATED"
+    assert report_a["artifactClassification"] == "FROZEN_PREPARATION_BYTES_REVIEW_AUTHENTICITY_UNVERIFIED"
+    assert report_a["goldApprovalStatus"] == "HUMAN_APPROVED"
+    assert report_a["goldBlockingReasons"] == []
+    assert report_a["scoringStatus"] == "SCORED"
+    assert len(calls_a) == 1
+
+    # Control B: Invalid artifact (output hash mismatch) + valid synthetic approved gold -> Gate B passes, Gate A fails, scorer never called
+    args_b = _build_complete_synthetic_prep_fixture(tmp_path / "ctrl_b", provenance="SYNTHETIC_TEST_ARTIFACT")
+    args_b["expected_output_sha256"] = "0" * 64
+    args_b["annotations_path"] = None
+    args_b["judgments_path"] = None
+    calls_b = []
+    monkeypatch.setattr(
+        prep_module,
+        "score_dataset",
+        lambda *a, **kw: calls_b.append((a, kw)) or {"scoringStatus": "SCORED", "verifiedSemanticMetrics": True},
+    )
+    report_b = integrate_preparation_artifacts(**args_b)
+    assert report_b["goldBlockingReasons"] == []
+    assert report_b["artifactValidationStatus"] != "VALIDATED"
+    assert "FROZEN_PREPARATION_OUTPUT_DIGEST_MISMATCH" in report_b["artifactBlockingReasons"]
+    assert report_b["scoringStatus"] == "NOT_SCORED"
+    assert len(calls_b) == 0
+
+    # Control C: Valid artifact + unapproved gold -> Gate A passes, Gate B fails, scorer never called
+    args_c = _build_complete_synthetic_prep_fixture(tmp_path / "ctrl_c", provenance="UNKNOWN_PROVENANCE")
+    gold_c = json.loads(args_c["gold_path"].read_text(encoding="utf-8"))
+    gold_c["goldApprovalStatus"] = "UNREVIEWED_CANDIDATE"
+    args_c["gold_path"].write_text(json.dumps(gold_c), encoding="utf-8")
+    args_c["approved_gold_sha256"] = sha256(args_c["gold_path"].read_bytes()).hexdigest()
+    calls_c = []
+    monkeypatch.setattr(prep_module, "score_dataset", lambda *a, **kw: calls_c.append((a, kw)) or {"scored": True})
+    report_c = integrate_preparation_artifacts(**args_c)
+    assert report_c["artifactValidationStatus"] == "VALIDATED"
+    assert report_c["artifactClassification"] == "VALIDATED_UNCLASSIFIED_ARTIFACT"
+    assert "REVIEWED_EVAL_GOLD_NOT_APPROVED" in report_c["goldBlockingReasons"]
+    assert report_c["scoringStatus"] == "NOT_SCORED"
+    assert len(calls_c) == 0
+
+    # Negative controls: missing manifest/source graph expected pins, fallback inventory mismatch, wrong locator
+    args_pin = _build_complete_synthetic_prep_fixture(tmp_path / "ctrl_pin")
+    args_pin_missing_man = dict(args_pin, expected_manifest_sha256=None)
+    rep_missing_man = integrate_preparation_artifacts(**args_pin_missing_man)
+    assert "FROZEN_PREPARATION_MANIFEST_DIGEST_REQUIRED" in rep_missing_man["artifactBlockingReasons"]
+
+    args_pin_missing_sg = dict(args_pin, expected_source_graph_sha256=None)
+    with pytest.raises(ValueError, match="PREPARATION_SOURCE_GRAPH_DIGEST_REQUIRED"):
+        integrate_preparation_artifacts(**args_pin_missing_sg)
+
+    # Fallback inventory mismatch (targetCaseCount=2 when only 1 claim exists)
+    args_inv = _build_complete_synthetic_prep_fixture(tmp_path / "ctrl_inv")
+    man_inv = json.loads(args_inv["manifest_path"].read_text(encoding="utf-8"))
+    man_inv["targetCaseCount"] = 2
+    args_inv["manifest_path"].write_text(json.dumps(man_inv), encoding="utf-8")
+    args_inv["expected_manifest_sha256"] = sha256(args_inv["manifest_path"].read_bytes()).hexdigest()
+    args_inv["annotations_path"] = None
+    args_inv["judgments_path"] = None
+    with pytest.raises(ValueError, match="PREPARATION_TARGET_INVENTORY_MISMATCH"):
+        integrate_preparation_artifacts(**args_inv)
+
+
+def test_r11_p1_02_production_normalization_lineage_and_negative_controls(tmp_path):
+    """Verify 1-to-1 production normalization lineage and fail-closed negative controls."""
+    from evals.legal_reasoning.preparation_adapter import integrate_preparation_artifacts
+
+    prep_dir = PACKAGE_ROOT / "actual-preparation"
+
+    def _copy_prep_dir(dest: Path) -> dict[str, Any]:
+        dest.mkdir(parents=True, exist_ok=True)
+        for fname in [
+            "actual_preparation_output.json",
+            "actual_preparation_manifest.json",
+            "actual_preparation_gold.json",
+            "actual_preparation_normalization_receipt.json",
+            "actual_preparation_raw_sanitized_export.json",
+            "actual_source_graph.json",
+            "actual_preparation_annotations.jsonl",
+            "actual_preparation_judgments.json",
+        ]:
+            (dest / fname).write_bytes((prep_dir / fname).read_bytes())
+        return {
+            "output_path": dest / "actual_preparation_output.json",
+            "manifest_path": dest / "actual_preparation_manifest.json",
+            "gold_path": dest / "actual_preparation_gold.json",
+            "approved_gold_sha256": None,
+            "expected_output_sha256": sha256((dest / "actual_preparation_output.json").read_bytes()).hexdigest(),
+            "expected_manifest_sha256": sha256((dest / "actual_preparation_manifest.json").read_bytes()).hexdigest(),
+            "expected_source_graph_sha256": sha256((dest / "actual_source_graph.json").read_bytes()).hexdigest(),
+            "source_graph_path": dest / "actual_source_graph.json",
+            "normalization_receipt_path": dest / "actual_preparation_normalization_receipt.json",
+        }
+
+    # Positive check + timestamp reconciliation
+    args_ok = _copy_prep_dir(tmp_path / "ok")
+    rep_ok = integrate_preparation_artifacts(**args_ok)
+    assert rep_ok["artifactValidationStatus"] == "VALIDATED"
+    assert rep_ok["artifactClassification"] == "VALIDATED_PRODUCTION_DERIVED_EXPORT"
+    receipt_ok = json.loads(args_ok["normalization_receipt_path"].read_text(encoding="utf-8"))
+    assert receipt_ok["normalizationTimestamp"] is None
+    assert receipt_ok["normalizationTimestampStatus"] == "UNRECORDED_FIXED_METADATA_REMOVED"
+
+    # 1. Missing raw export
+    args_1 = _copy_prep_dir(tmp_path / "no_raw")
+    (tmp_path / "no_raw" / "actual_preparation_raw_sanitized_export.json").unlink()
+    with pytest.raises(ValueError, match="PREPARATION_RAW_EXPORT_REQUIRED"):
+        integrate_preparation_artifacts(**args_1)
+
+    # 2. Missing raw digest
+    args_2 = _copy_prep_dir(tmp_path / "no_raw_dig")
+    rec_2 = json.loads(args_2["normalization_receipt_path"].read_text(encoding="utf-8"))
+    rec_2["integrity"]["rawExportSha256"] = None
+    args_2["normalization_receipt_path"].write_text(json.dumps(rec_2), encoding="utf-8")
+    with pytest.raises(ValueError, match="PREPARATION_RAW_EXPORT_DIGEST_REQUIRED"):
+        integrate_preparation_artifacts(**args_2)
+
+    # 3. Empty mappings
+    args_3 = _copy_prep_dir(tmp_path / "empty_map")
+    rec_3 = json.loads(args_3["normalization_receipt_path"].read_text(encoding="utf-8"))
+    rec_3["recordToClaimMappings"] = []
+    args_3["normalization_receipt_path"].write_text(json.dumps(rec_3), encoding="utf-8")
+    with pytest.raises(ValueError, match="PREPARATION_NORMALIZATION_MAPPINGS_EMPTY"):
+        integrate_preparation_artifacts(**args_3)
+
+    # 4. Duplicate associations
+    args_4 = _copy_prep_dir(tmp_path / "dup_map")
+    rec_4 = json.loads(args_4["normalization_receipt_path"].read_text(encoding="utf-8"))
+    rec_4["recordToClaimMappings"][1]["productionRecordId"] = rec_4["recordToClaimMappings"][0]["productionRecordId"]
+    args_4["normalization_receipt_path"].write_text(json.dumps(rec_4), encoding="utf-8")
+    with pytest.raises(ValueError, match="PREPARATION_NORMALIZATION_MAPPING_MISMATCH"):
+        integrate_preparation_artifacts(**args_4)
+
+    # 5. Swapped record/run associations
+    args_5 = _copy_prep_dir(tmp_path / "swap_run")
+    rec_5 = json.loads(args_5["normalization_receipt_path"].read_text(encoding="utf-8"))
+    rec_5["recordToClaimMappings"][0]["preparationRunId"], rec_5["recordToClaimMappings"][1]["preparationRunId"] = (
+        rec_5["recordToClaimMappings"][1]["preparationRunId"],
+        rec_5["recordToClaimMappings"][0]["preparationRunId"],
+    )
+    args_5["normalization_receipt_path"].write_text(json.dumps(rec_5), encoding="utf-8")
+    with pytest.raises(ValueError, match="PREPARATION_NORMALIZATION_LINEAGE_MISMATCH"):
+        integrate_preparation_artifacts(**args_5)
+
+    # 6. Wrong claim association (swap normalizedClaimId between 0 and 1)
+    args_6 = _copy_prep_dir(tmp_path / "swap_claim")
+    rec_6 = json.loads(args_6["normalization_receipt_path"].read_text(encoding="utf-8"))
+    rec_6["recordToClaimMappings"][0]["normalizedClaimId"], rec_6["recordToClaimMappings"][1]["normalizedClaimId"] = (
+        rec_6["recordToClaimMappings"][1]["normalizedClaimId"],
+        rec_6["recordToClaimMappings"][0]["normalizedClaimId"],
+    )
+    args_6["normalization_receipt_path"].write_text(json.dumps(rec_6), encoding="utf-8")
+    with pytest.raises(ValueError, match="PREPARATION_NORMALIZATION_LINEAGE_MISMATCH"):
+        integrate_preparation_artifacts(**args_6)
+
+    # 7. Wrong source locator
+    args_7 = _copy_prep_dir(tmp_path / "bad_loc")
+    rec_7 = json.loads(args_7["normalization_receipt_path"].read_text(encoding="utf-8"))
+    rec_7["recordToClaimMappings"][0]["locator"] = "Điều 99 khoản 9"
+    args_7["normalization_receipt_path"].write_text(json.dumps(rec_7), encoding="utf-8")
+    with pytest.raises(ValueError, match="PREPARATION_NORMALIZATION_LINEAGE_MISMATCH"):
+        integrate_preparation_artifacts(**args_7)
+
+    # 8. Changed normalized content with recomputed receipt hashes
+    args_8 = _copy_prep_dir(tmp_path / "tampered_content")
+    out_8 = json.loads(args_8["output_path"].read_text(encoding="utf-8"))
+    out_8["semanticGraph"]["claims"][0]["predicate"] = "Altered predicate text"
+    args_8["output_path"].write_text(json.dumps(out_8, ensure_ascii=False), encoding="utf-8")
+    new_out_sha = sha256(args_8["output_path"].read_bytes()).hexdigest()
+    args_8["expected_output_sha256"] = new_out_sha
+    rec_8 = json.loads(args_8["normalization_receipt_path"].read_text(encoding="utf-8"))
+    rec_8["integrity"]["outputSha256"] = new_out_sha
+    args_8["normalization_receipt_path"].write_text(json.dumps(rec_8), encoding="utf-8")
+    with pytest.raises(ValueError, match="PREPARATION_NORMALIZED_CONTENT_MISMATCH"):
+        integrate_preparation_artifacts(**args_8)
