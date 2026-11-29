@@ -570,8 +570,16 @@ describe("Official Vietnamese Corpus End-to-End Lifecycle (e2e) [LCSP-424]", () 
       });
     assert.equal(importRes.status, 200);
     const imported = successBody<C.AssessmentRuleImportResult>(importRes);
-    assert.equal(imported.imported.length, 1);
-    assert.ok(imported.imported[0].resultId);
+    assert.equal(imported.imported.length, 2);
+    const inScopeResult = imported.imported.find(
+      (item) => item.ruleId === inScopeRuleId,
+    );
+    const outOfScopeResult = imported.imported.find(
+      (item) => item.ruleId === outOfScopeRuleId,
+    );
+    assert.ok(inScopeResult?.resultId);
+    assert.ok(outOfScopeResult?.resultId);
+    assert.equal(outOfScopeResult.assessmentRuleCount, 0);
 
     // 4. Grouping & Development activation.
     const activateRuleSetRes = await httpRequest(app)
@@ -583,8 +591,8 @@ describe("Official Vietnamese Corpus End-to-End Lifecycle (e2e) [LCSP-424]", () 
         results: [
           {
             ruleId: inScopeRuleId,
-            resultId: imported.imported[0].resultId,
-            revision: imported.imported[0].revision,
+            resultId: inScopeResult.resultId,
+            revision: inScopeResult.revision,
           },
         ],
       });

@@ -46,6 +46,7 @@ const {
   stop,
   seedLegalSource,
   startPreparationFixture,
+  approveRuleCatalogGroupMemberships,
   checkpointDatabaseUrl,
 } = stack;
 let checks = 0;
@@ -132,6 +133,12 @@ try {
     documentId: "SYNTHETIC-NOTICE-INSTRUMENT",
     sourceBytes,
     sourceSha256: contentHash(sourceBytes),
+    officialDocument: {
+      sha256:
+        "181b8687613093eaf42d09af506999a22c7b13453ede8ef574ac48de2e1fdd1b",
+      downloadUrl:
+        "https://congbaocdn.chinhphu.vn/180507251028987904/2026/1/26/l134signed-176941401701024378539.pdf",
+    },
     chunks: locators.map((locator, index) => ({
       locator,
       content: lines[index],
@@ -147,6 +154,7 @@ try {
     [base, workerKey, prep.preparationRunId, seed, "valid"],
   );
   eq(prepared.state, "SUCCEEDED", JSON.stringify(prepared));
+  await approveRuleCatalogGroupMemberships(prepared.submission.ruleSetVersionId);
   const { hashSecret: rawHashSecret, hashSecretSync } = await import(
     pathToFileURL(
       path.join(root, "apps/api/dist/src/platform/security/crypto.utils.js"),

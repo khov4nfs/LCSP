@@ -164,6 +164,12 @@ try {
     name: `${scenario}-source`,
     status: "ACTIVE",
     documentId: DOC,
+    officialDocument: {
+      sha256:
+        "181b8687613093eaf42d09af506999a22c7b13453ede8ef574ac48de2e1fdd1b",
+      downloadUrl:
+        "https://congbaocdn.chinhphu.vn/180507251028987904/2026/1/26/l134signed-176941401701024378539.pdf",
+    },
     chunks: locators.map((locator) => ({
       locator,
       content: contentFor(locator),

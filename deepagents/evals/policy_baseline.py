@@ -728,7 +728,7 @@ def run_policy_baseline(output_dir: Path) -> dict[str, Any]:
             or not path.is_file()
         ):
             raise ValueError("INVALID_POLICY_FIXTURE_TREE")
-        data = path.read_bytes()
+        data = path.read_bytes().replace(b"\r\n", b"\n")
         tree_pin = stable_hash({ARTIFACT: digest(data)})
         snapshot_pins[f"policy-{snapshot_id}"] = {
             "snapshotKind": "SYNTHETIC_FIXTURE",
@@ -792,7 +792,7 @@ def run_policy_baseline(output_dir: Path) -> dict[str, Any]:
     root_dir = output_dir / run_id
     recorded_manifest = json.loads((root_dir / "manifest.json").read_bytes())
     if (
-        recorded_manifest != manifest
+        recorded_manifest != json.loads(json.dumps(manifest))
         or build_benchmark_manifest(run_id=run_id, cases=cases, config=config)
         != manifest
     ):

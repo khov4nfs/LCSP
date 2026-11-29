@@ -239,6 +239,7 @@ const {
   seedLegalSource,
   activateLegalSource,
   startPreparationFixture,
+  approveRuleCatalogGroupMemberships,
   databaseUrl,
   checkpointDatabaseUrl,
   admission,
@@ -316,6 +317,20 @@ try {
       documentId: DOC,
       sourceBytes,
       sourceSha256: contentHash(sourceBytes),
+      officialDocument:
+        variant === "b"
+          ? {
+              sha256:
+                "d65911c89cedad9cb0948824d742363776b9a39428969200951af089ea217468",
+              downloadUrl:
+                "https://congbaocdn.chinhphu.vn/CongBaoCP/VanBan/2025/6/45555/57751-1-2025965-96671-2025-qh15.pdf",
+            }
+          : {
+              sha256:
+                "181b8687613093eaf42d09af506999a22c7b13453ede8ef574ac48de2e1fdd1b",
+              downloadUrl:
+                "https://congbaocdn.chinhphu.vn/180507251028987904/2026/1/26/l134signed-176941401701024378539.pdf",
+            },
       chunks: LOCATORS.map((locator, index) => {
         const content = lines[index];
         return { locator, content, contentSha256: contentHash(content) };
@@ -352,7 +367,9 @@ try {
       [base, workerKey, started.preparationRunId, seedFile, "valid"],
     );
     eq(result.state, "SUCCEEDED", JSON.stringify(result));
-    return result.submission.ruleSetVersionId;
+    const ruleSetVersionId = result.submission.ruleSetVersionId;
+    await approveRuleCatalogGroupMemberships(ruleSetVersionId);
+    return ruleSetVersionId;
   };
   const ruleSet1 = await prepareRuleSet(legalSourceA);
   const ruleCount = (
