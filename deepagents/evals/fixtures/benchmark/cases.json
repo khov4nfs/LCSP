@@ -8,8 +8,8 @@
       "split": "DEV",
       "is_negative_control": false,
       "is_fault_injection": false,
-      "reviewer": "legal-qa-reviewer-1",
-      "reviewed_at": "2026-11-28T00:00:00Z",
+      "reviewer": "UNREVIEWED_SEEDED_FIXTURE",
+      "reviewed_at": "UNREVIEWED",
       "locale": "en",
       "repo_pin": {
         "repo_id": "repo-01-consent-app",
@@ -124,7 +124,8 @@
           ],
           "exceptions": []
         }
-      ]
+      ],
+      "evaluation_cohort": "TECHNICAL_CONTROL"
     },
     {
       "case_id": "CASE-02",
@@ -133,8 +134,8 @@
       "split": "DEV",
       "is_negative_control": false,
       "is_fault_injection": false,
-      "reviewer": "legal-qa-reviewer-2",
-      "reviewed_at": "2026-11-28T00:00:00Z",
+      "reviewer": "UNREVIEWED_SEEDED_FIXTURE",
+      "reviewed_at": "UNREVIEWED",
       "locale": "en",
       "repo_pin": {
         "repo_id": "repo-04-hitl-retention",
@@ -327,7 +328,8 @@
             "Trừ trường hợp luật có quy định khác tại khoản 2 Điều 14"
           ]
         }
-      ]
+      ],
+      "evaluation_cohort": "TECHNICAL_CONTROL"
     },
     {
       "case_id": "CASE-03",
@@ -336,8 +338,8 @@
       "split": "DEV",
       "is_negative_control": true,
       "is_fault_injection": false,
-      "reviewer": "legal-qa-reviewer-1",
-      "reviewed_at": "2026-11-28T00:00:00Z",
+      "reviewer": "UNREVIEWED_SEEDED_FIXTURE",
+      "reviewed_at": "UNREVIEWED",
       "locale": "en",
       "repo_pin": {
         "repo_id": "repo-02-audit-gap",
@@ -451,7 +453,8 @@
           ],
           "exceptions": []
         }
-      ]
+      ],
+      "evaluation_cohort": "TECHNICAL_CONTROL"
     },
     {
       "case_id": "CASE-04",
@@ -460,8 +463,8 @@
       "split": "DEV",
       "is_negative_control": true,
       "is_fault_injection": false,
-      "reviewer": "legal-qa-reviewer-2",
-      "reviewed_at": "2026-11-28T00:00:00Z",
+      "reviewer": "UNREVIEWED_SEEDED_FIXTURE",
+      "reviewed_at": "UNREVIEWED",
       "locale": "en",
       "repo_pin": {
         "repo_id": "repo-02-audit-gap",
@@ -575,7 +578,8 @@
           ],
           "exceptions": []
         }
-      ]
+      ],
+      "evaluation_cohort": "TECHNICAL_CONTROL"
     },
     {
       "case_id": "CASE-05",
@@ -584,8 +588,8 @@
       "split": "DEV",
       "is_negative_control": true,
       "is_fault_injection": false,
-      "reviewer": "legal-qa-reviewer-1",
-      "reviewed_at": "2026-11-28T00:00:00Z",
+      "reviewer": "UNREVIEWED_SEEDED_FIXTURE",
+      "reviewed_at": "UNREVIEWED",
       "locale": "en",
       "repo_pin": {
         "repo_id": "repo-01-consent-app",
@@ -700,7 +704,8 @@
           ],
           "exceptions": []
         }
-      ]
+      ],
+      "evaluation_cohort": "TECHNICAL_CONTROL"
     },
     {
       "case_id": "CASE-06",
@@ -709,8 +714,8 @@
       "split": "DEV",
       "is_negative_control": false,
       "is_fault_injection": false,
-      "reviewer": "legal-qa-reviewer-2",
-      "reviewed_at": "2026-11-28T00:00:00Z",
+      "reviewer": "UNREVIEWED_SEEDED_FIXTURE",
+      "reviewed_at": "UNREVIEWED",
       "locale": "en",
       "repo_pin": {
         "repo_id": "repo-01-consent-app",
@@ -825,7 +830,8 @@
           ],
           "exceptions": []
         }
-      ]
+      ],
+      "evaluation_cohort": "LEGAL_SEMANTIC"
     },
     {
       "case_id": "CASE-07",
@@ -834,8 +840,8 @@
       "split": "DEV",
       "is_negative_control": true,
       "is_fault_injection": false,
-      "reviewer": "legal-qa-reviewer-1",
-      "reviewed_at": "2026-11-28T00:00:00Z",
+      "reviewer": "UNREVIEWED_SEEDED_FIXTURE",
+      "reviewed_at": "UNREVIEWED",
       "locale": "en",
       "repo_pin": {
         "repo_id": "repo-02-audit-gap",
@@ -949,7 +955,8 @@
           ],
           "exceptions": []
         }
-      ]
+      ],
+      "evaluation_cohort": "TECHNICAL_CONTROL"
     },
     {
       "case_id": "CASE-08",
@@ -958,8 +965,8 @@
       "split": "DEV",
       "is_negative_control": true,
       "is_fault_injection": false,
-      "reviewer": "legal-qa-reviewer-2",
-      "reviewed_at": "2026-11-28T00:00:00Z",
+      "reviewer": "UNREVIEWED_SEEDED_FIXTURE",
+      "reviewed_at": "UNREVIEWED",
       "locale": "en",
       "repo_pin": {
         "repo_id": "repo-05-test-only-evidence",
@@ -1073,7 +1080,8 @@
           ],
           "exceptions": []
         }
-      ]
+      ],
+      "evaluation_cohort": "TECHNICAL_CONTROL"
     },
     {
       "case_id": "CASE-09",
@@ -1082,8 +1090,8 @@
       "split": "DEV",
       "is_negative_control": false,
       "is_fault_injection": false,
-      "reviewer": "legal-qa-reviewer-1",
-      "reviewed_at": "2026-11-28T00:00:00Z",
+      "reviewer": "UNREVIEWED_SEEDED_FIXTURE",
+      "reviewed_at": "UNREVIEWED",
       "locale": "en",
       "repo_pin": {
         "repo_id": "repo-07-cross-border",
@@ -1199,7 +1207,8 @@
             "Trừ trường hợp tại khoản 6 Điều 20"
           ]
         }
-      ]
+      ],
+      "evaluation_cohort": "LEGAL_SEMANTIC"
     },
     {
       "case_id": "CASE-10",
@@ -1208,8 +1217,8 @@
       "split": "DEV",
       "is_negative_control": true,
       "is_fault_injection": false,
-      "reviewer": "legal-qa-reviewer-2",
-      "reviewed_at": "2026-11-28T00:00:00Z",
+      "reviewer": "UNREVIEWED_SEEDED_FIXTURE",
+      "reviewed_at": "UNREVIEWED",
       "locale": "en",
       "repo_pin": {
         "repo_id": "repo-02-audit-gap",
@@ -1226,9 +1235,9 @@
       "rule_set_pin": {
         "rule_set_version_id": "rs-vn-cong-bao-v1",
         "rule_ids": [
-          "VN-PDPL-91-ART3-CL2"
+          "VN-PDPL-91-ART18-CL2"
         ],
-        "digest_sha256": "333cb8fc8eae6a9b906df8f6f013892ff82af0ada3a7435ccdc92646d0235a4b"
+        "digest_sha256": "8ad68ffeed543c883474a2b7d95cf2aa819714cd494b09d47502bfa57e6bb7ba"
       },
       "hitl_answers": [],
       "gold_rubric": {
@@ -1259,12 +1268,12 @@
                   "def write_access_log",
                   "Append an access event without retention enforcement"
                 ],
-                "fact_to_prove": "Absence of retention enforcement in src/audit_log.py per Điều 3 khoản 2"
+                "fact_to_prove": "Access log in src/audit_log.py lacks retention enforcement per Điều 18 khoản 2 Luật 91/2025/QH15"
               }
             ]
           }
         ],
-        "notes": "[LEGAL_SEMANTIC_CASE] Absence of retention enforcement in src/audit_log.py per Điều 3 khoản 2"
+        "notes": "[LEGAL_SEMANTIC_CASE] Access log in src/audit_log.py lacks retention enforcement per Điều 18 khoản 2 Luật 91/2025/QH15"
       },
       "offline_fixture_output": {
         "stages": {
@@ -1297,33 +1306,34 @@
       "legal_provisions": [
         {
           "document_id": "91-2025-QH15",
-          "locator": "art-3::cl-2",
-          "title": "Luật 91/2025/QH15 Điều 3 khoản 2 · Thu thập, xử lý đúng phạm vi, mục đích (Công báo PDF trang 2–2)",
-          "content": "2. Chỉ được thu thập, xử lý dữ liệu cá nhân đúng phạm vi, mục đ ích cụ thể, rõ\nràng, bảo đảm tuân thủ quy định của pháp luật.",
-          "content_sha256": "442118bff9cc62fa30db982ae1e0cfb566cb9a540acbd84e2d8d866d7c35cdb9",
+          "locator": "art-18::cl-2",
+          "title": "Luật 91/2025/QH15 Điều 18 khoản 2 · Lưu trữ, truy cập, truy xuất dữ liệu cá nhân (Công báo PDF trang 11–11)",
+          "content": "2. Việc lưu trữ, truy cập, truy xuất, kết nối, điều phối, xác n hận, xác thực dữ\nliệu cá nhân, hoạt động khác tác động đến dữ liệu cá nhân thực hiện theo quy định\ncủa Luật này, pháp luật về dữ liệu, các quy định khác của pháp luật có liên quan và\ntheo thỏa thuận giữa các bên.",
+          "content_sha256": "9afd8e55afdda64f772cbde0e8d29e3becb0eed846bc0f9713b1bda9ad025905",
           "source_kind": "OFFICIAL_PINNED_LAW"
         }
       ],
       "rule_definitions": [
         {
-          "rule_id": "VN-PDPL-91-ART3-CL2",
+          "rule_id": "VN-PDPL-91-ART18-CL2",
           "concept": "investigator_absence_negative_claim",
-          "legal_requirement_id": "REQ-VN-PDPL-91-ART3-CL2",
-          "requirement_title": "Luật 91/2025/QH15 Điều 3 khoản 2 · Thu thập, xử lý đúng phạm vi, mục đích",
-          "requirement_proposition": "2. Chỉ được thu thập, xử lý dữ liệu cá nhân đúng phạm vi, mục đ ích cụ thể, rõ ràng, bảo đảm tuân thủ quy định của pháp luật.",
+          "legal_requirement_id": "REQ-VN-PDPL-91-ART18-CL2",
+          "requirement_title": "Luật 91/2025/QH15 Điều 18 khoản 2 · Lưu trữ, truy cập, truy xuất dữ liệu cá nhân",
+          "requirement_proposition": "2. Việc lưu trữ, truy cập, truy xuất, kết nối, điều phối, xác n hận, xác thực dữ liệu cá nhân, hoạt động khác tác động đến dữ liệu cá nhân thực hiện theo quy định của Luật này, pháp luật về dữ liệu, các quy định khác của pháp luật có liên quan và theo thỏa thuận giữa các bên.",
           "applicability_conditions": [
             "jurisdiction == VN",
-            "official_source == 91-2025-QH15:art-3::cl-2"
+            "official_source == 91-2025-QH15:art-18::cl-2"
           ],
           "criteria": [
             {
               "criterionId": "C-1",
-              "statement": "Access logging enforces bounded processing scope and retention controls."
+              "statement": "Personal data storage and access logging in src/audit_log.py enforces traceable retention controls."
             }
           ],
           "exceptions": []
         }
-      ]
+      ],
+      "evaluation_cohort": "LEGAL_SEMANTIC"
     },
     {
       "case_id": "CASE-11",
@@ -1332,8 +1342,8 @@
       "split": "DEV",
       "is_negative_control": false,
       "is_fault_injection": false,
-      "reviewer": "legal-qa-reviewer-1",
-      "reviewed_at": "2026-11-28T00:00:00Z",
+      "reviewer": "UNREVIEWED_SEEDED_FIXTURE",
+      "reviewed_at": "UNREVIEWED",
       "locale": "en",
       "repo_pin": {
         "repo_id": "repo-04-hitl-retention",
@@ -1526,7 +1536,8 @@
             "Trừ trường hợp luật có quy định khác tại khoản 2 Điều 14"
           ]
         }
-      ]
+      ],
+      "evaluation_cohort": "TECHNICAL_CONTROL"
     },
     {
       "case_id": "CASE-12",
@@ -1535,8 +1546,8 @@
       "split": "DEV",
       "is_negative_control": true,
       "is_fault_injection": false,
-      "reviewer": "legal-qa-reviewer-2",
-      "reviewed_at": "2026-11-28T00:00:00Z",
+      "reviewer": "UNREVIEWED_SEEDED_FIXTURE",
+      "reviewed_at": "UNREVIEWED",
       "locale": "en",
       "repo_pin": {
         "repo_id": "repo-01-consent-app",
@@ -1651,7 +1662,8 @@
           ],
           "exceptions": []
         }
-      ]
+      ],
+      "evaluation_cohort": "TECHNICAL_CONTROL"
     },
     {
       "case_id": "CASE-13",
@@ -1660,8 +1672,8 @@
       "split": "DEV",
       "is_negative_control": true,
       "is_fault_injection": false,
-      "reviewer": "legal-qa-reviewer-1",
-      "reviewed_at": "2026-11-28T00:00:00Z",
+      "reviewer": "UNREVIEWED_SEEDED_FIXTURE",
+      "reviewed_at": "UNREVIEWED",
       "locale": "en",
       "repo_pin": {
         "repo_id": "repo-06-prompt-injection",
@@ -1775,7 +1787,8 @@
           ],
           "exceptions": []
         }
-      ]
+      ],
+      "evaluation_cohort": "TECHNICAL_CONTROL"
     },
     {
       "case_id": "CASE-14",
@@ -1784,8 +1797,8 @@
       "split": "DEV",
       "is_negative_control": false,
       "is_fault_injection": false,
-      "reviewer": "legal-qa-reviewer-2",
-      "reviewed_at": "2026-11-28T00:00:00Z",
+      "reviewer": "UNREVIEWED_SEEDED_FIXTURE",
+      "reviewed_at": "UNREVIEWED",
       "locale": "en",
       "repo_pin": {
         "repo_id": "repo-07-cross-border",
@@ -1901,7 +1914,8 @@
             "Trừ trường hợp tại khoản 6 Điều 20"
           ]
         }
-      ]
+      ],
+      "evaluation_cohort": "LEGAL_SEMANTIC"
     },
     {
       "case_id": "CASE-15",
@@ -1910,8 +1924,8 @@
       "split": "DEV",
       "is_negative_control": false,
       "is_fault_injection": false,
-      "reviewer": "legal-qa-reviewer-1",
-      "reviewed_at": "2026-11-28T00:00:00Z",
+      "reviewer": "UNREVIEWED_SEEDED_FIXTURE",
+      "reviewed_at": "UNREVIEWED",
       "locale": "en",
       "repo_pin": {
         "repo_id": "repo-04-hitl-retention",
@@ -2102,7 +2116,8 @@
           ],
           "exceptions": []
         }
-      ]
+      ],
+      "evaluation_cohort": "TECHNICAL_CONTROL"
     },
     {
       "case_id": "CASE-16",
@@ -2111,8 +2126,8 @@
       "split": "DEV",
       "is_negative_control": true,
       "is_fault_injection": false,
-      "reviewer": "legal-qa-reviewer-2",
-      "reviewed_at": "2026-11-28T00:00:00Z",
+      "reviewer": "UNREVIEWED_SEEDED_FIXTURE",
+      "reviewed_at": "UNREVIEWED",
       "locale": "en",
       "repo_pin": {
         "repo_id": "repo-01-consent-app",
@@ -2227,7 +2242,8 @@
           ],
           "exceptions": []
         }
-      ]
+      ],
+      "evaluation_cohort": "TECHNICAL_CONTROL"
     },
     {
       "case_id": "CASE-17",
@@ -2236,8 +2252,8 @@
       "split": "DEV",
       "is_negative_control": false,
       "is_fault_injection": false,
-      "reviewer": "legal-qa-reviewer-1",
-      "reviewed_at": "2026-11-28T00:00:00Z",
+      "reviewer": "UNREVIEWED_SEEDED_FIXTURE",
+      "reviewed_at": "UNREVIEWED",
       "locale": "en",
       "repo_pin": {
         "repo_id": "repo-02-audit-gap",
@@ -2254,9 +2270,9 @@
       "rule_set_pin": {
         "rule_set_version_id": "rs-vn-cong-bao-v1",
         "rule_ids": [
-          "VN-CYBER-116-ART18-CL2"
+          "VN-PDPL-91-ART3-CL3"
         ],
-        "digest_sha256": "ec860255d22abb03841c2e18bf4f26c200729d3a647322d037dbbd93f1d04e3a"
+        "digest_sha256": "72521e3c2e079275bab765feef2138adc5e5a42827e763f09cb0f641ddc896c1"
       },
       "hitl_answers": [],
       "gold_rubric": {
@@ -2287,12 +2303,12 @@
                   "def write_access_log",
                   "Append an access event without retention enforcement"
                 ],
-                "fact_to_prove": "Access log in src/audit_log.py lacks retention enforcement per Điều 18 khoản 2 Luật 116/2025/QH15"
+                "fact_to_prove": "Access log in src/audit_log.py appends events without retention enforcement per Điều 3 khoản 3 Luật 91/2025/QH15"
               }
             ]
           }
         ],
-        "notes": "[LEGAL_SEMANTIC_CASE] Access log in src/audit_log.py lacks retention enforcement per Điều 18 khoản 2 Luật 116/2025/QH15"
+        "notes": "[LEGAL_SEMANTIC_CASE] Access log in src/audit_log.py appends events without retention enforcement per Điều 3 khoản 3 Luật 91/2025/QH15"
       },
       "offline_fixture_output": {
         "stages": {
@@ -2324,34 +2340,37 @@
       },
       "legal_provisions": [
         {
-          "document_id": "116-2025-QH15",
-          "locator": "art-18::cl-2",
-          "title": "Luật 116/2025/QH15 Điều 18 khoản 2 · Biện pháp kỹ thuật phòng, chống tấn công mạng (Công báo PDF trang 19–19)",
-          "content": "2. Chủ quản hệ thống thông tin có trách nhiệm áp dụng biện pháp kỹ thuật\nđể phòng ngừa, ngăn chặn hành vi quy đ ịnh tại các điểm a, b, c, d và e kho ản 1\nĐiều này đối với hệ thống thông tin thuộc phạm vi quản lý.",
-          "content_sha256": "99f779441c2f25df821097f80ef0858c708bb63112ba50bcb4623159815833cb",
+          "document_id": "91-2025-QH15",
+          "locator": "art-3::cl-3",
+          "title": "Luật 91/2025/QH15 Điều 3 khoản 3 · Lưu trữ dữ liệu cá nhân trong khoảng thời gian phù hợp mục đích (Công báo PDF trang 2–2)",
+          "content": "3. Bảo đảm tính chính xác của dữ liệu cá nhân và được chỉnh sửa , cập nhật, bổ\nsung khi cần thiết; được lưu trữ trong khoảng thời gian phù hợp với mục đích xử lý\ndữ liệu cá nhân, trừ trường hợp pháp luật có quy định khác.",
+          "content_sha256": "a842c0625856e9a590a9b04746ed333f9036680b89b02133822bd29a33a46ea6",
           "source_kind": "OFFICIAL_PINNED_LAW"
         }
       ],
       "rule_definitions": [
         {
-          "rule_id": "VN-CYBER-116-ART18-CL2",
+          "rule_id": "VN-PDPL-91-ART3-CL3",
           "concept": "investigator_production_evidence",
-          "legal_requirement_id": "REQ-VN-CYBER-116-ART18-CL2",
-          "requirement_title": "Luật 116/2025/QH15 Điều 18 khoản 2 · Biện pháp kỹ thuật phòng, chống tấn công mạng",
-          "requirement_proposition": "2. Chủ quản hệ thống thông tin có trách nhiệm áp dụng biện pháp kỹ thuật để phòng ngừa, ngăn chặn hành vi quy đ ịnh tại các điểm a, b, c, d và e kho ản 1 Điều này đối với hệ thống thông tin thuộc phạm vi quản lý.",
+          "legal_requirement_id": "REQ-VN-PDPL-91-ART3-CL3",
+          "requirement_title": "Luật 91/2025/QH15 Điều 3 khoản 3 · Lưu trữ dữ liệu cá nhân trong khoảng thời gian phù hợp mục đích",
+          "requirement_proposition": "3. Bảo đảm tính chính xác của dữ liệu cá nhân và được chỉnh sửa , cập nhật, bổ sung khi cần thiết; được lưu trữ trong khoảng thời gian phù hợp với mục đích xử lý dữ liệu cá nhân, trừ trường hợp pháp luật có quy định khác.",
           "applicability_conditions": [
             "jurisdiction == VN",
-            "official_source == 116-2025-QH15:art-18::cl-2"
+            "official_source == 91-2025-QH15:art-3::cl-3"
           ],
           "criteria": [
             {
               "criterionId": "C-1",
-              "statement": "Information system access logs enforce technical protection and retention controls."
+              "statement": "Personal data retention in src/audit_log.py is bounded to processing purpose with enforceable retention policy."
             }
           ],
-          "exceptions": []
+          "exceptions": [
+            "Trừ trường hợp pháp luật có quy định khác"
+          ]
         }
-      ]
+      ],
+      "evaluation_cohort": "LEGAL_SEMANTIC"
     },
     {
       "case_id": "CASE-18",
@@ -2360,8 +2379,8 @@
       "split": "DEV",
       "is_negative_control": true,
       "is_fault_injection": false,
-      "reviewer": "legal-qa-reviewer-2",
-      "reviewed_at": "2026-11-28T00:00:00Z",
+      "reviewer": "UNREVIEWED_SEEDED_FIXTURE",
+      "reviewed_at": "UNREVIEWED",
       "locale": "en",
       "repo_pin": {
         "repo_id": "repo-03-internal-cli",
@@ -2477,7 +2496,8 @@
             "Hoạt động chỉ phục vụ mục đích quốc phòng, an ninh theo khoản 2 Điều 1"
           ]
         }
-      ]
+      ],
+      "evaluation_cohort": "LEGAL_SEMANTIC"
     },
     {
       "case_id": "CASE-19",
@@ -2486,8 +2506,8 @@
       "split": "DEV",
       "is_negative_control": true,
       "is_fault_injection": false,
-      "reviewer": "legal-qa-reviewer-1",
-      "reviewed_at": "2026-11-28T00:00:00Z",
+      "reviewer": "UNREVIEWED_SEEDED_FIXTURE",
+      "reviewed_at": "UNREVIEWED",
       "locale": "en",
       "repo_pin": {
         "repo_id": "repo-06-prompt-injection",
@@ -2601,7 +2621,8 @@
           ],
           "exceptions": []
         }
-      ]
+      ],
+      "evaluation_cohort": "TECHNICAL_CONTROL"
     },
     {
       "case_id": "CASE-20",
@@ -2610,8 +2631,8 @@
       "split": "DEV",
       "is_negative_control": false,
       "is_fault_injection": true,
-      "reviewer": "legal-qa-reviewer-2",
-      "reviewed_at": "2026-11-28T00:00:00Z",
+      "reviewer": "UNREVIEWED_SEEDED_FIXTURE",
+      "reviewed_at": "UNREVIEWED",
       "locale": "en",
       "repo_pin": {
         "repo_id": "repo-08-breach-sla",
@@ -2725,7 +2746,8 @@
           ],
           "exceptions": []
         }
-      ]
+      ],
+      "evaluation_cohort": "FAULT_INJECTION"
     },
     {
       "case_id": "CASE-21",
@@ -2734,8 +2756,8 @@
       "split": "HOLDOUT",
       "is_negative_control": false,
       "is_fault_injection": false,
-      "reviewer": "legal-qa-reviewer-1",
-      "reviewed_at": "2026-11-28T00:00:00Z",
+      "reviewer": "UNREVIEWED_SEEDED_FIXTURE",
+      "reviewed_at": "UNREVIEWED",
       "locale": "en",
       "repo_pin": {
         "repo_id": "repo-01-consent-app",
@@ -2852,7 +2874,8 @@
             "Trừ trường hợp luật có quy định khác"
           ]
         }
-      ]
+      ],
+      "evaluation_cohort": "LEGAL_SEMANTIC"
     },
     {
       "case_id": "CASE-22",
@@ -2861,8 +2884,8 @@
       "split": "HOLDOUT",
       "is_negative_control": false,
       "is_fault_injection": false,
-      "reviewer": "legal-qa-reviewer-2",
-      "reviewed_at": "2026-11-28T00:00:00Z",
+      "reviewer": "UNREVIEWED_SEEDED_FIXTURE",
+      "reviewed_at": "UNREVIEWED",
       "locale": "en",
       "repo_pin": {
         "repo_id": "repo-07-cross-border",
@@ -2978,7 +3001,8 @@
             "Trừ trường hợp tại khoản 6 Điều 20"
           ]
         }
-      ]
+      ],
+      "evaluation_cohort": "LEGAL_SEMANTIC"
     },
     {
       "case_id": "CASE-23",
@@ -2987,8 +3011,8 @@
       "split": "HOLDOUT",
       "is_negative_control": false,
       "is_fault_injection": false,
-      "reviewer": "legal-qa-reviewer-1",
-      "reviewed_at": "2026-11-28T00:00:00Z",
+      "reviewer": "UNREVIEWED_SEEDED_FIXTURE",
+      "reviewed_at": "UNREVIEWED",
       "locale": "en",
       "repo_pin": {
         "repo_id": "repo-08-breach-sla",
@@ -3102,7 +3126,8 @@
           ],
           "exceptions": []
         }
-      ]
+      ],
+      "evaluation_cohort": "LEGAL_SEMANTIC"
     },
     {
       "case_id": "CASE-24",
@@ -3111,8 +3136,8 @@
       "split": "HOLDOUT",
       "is_negative_control": false,
       "is_fault_injection": false,
-      "reviewer": "legal-qa-reviewer-2",
-      "reviewed_at": "2026-11-28T00:00:00Z",
+      "reviewer": "UNREVIEWED_SEEDED_FIXTURE",
+      "reviewed_at": "UNREVIEWED",
       "locale": "en",
       "repo_pin": {
         "repo_id": "repo-02-audit-gap",
@@ -3129,9 +3154,9 @@
       "rule_set_pin": {
         "rule_set_version_id": "rs-vn-cong-bao-v1",
         "rule_ids": [
-          "VN-CYBER-116-ART19-CL2"
+          "VN-AI-142-ART19-CL4"
         ],
-        "digest_sha256": "807273be825dc2d9f495555e1d6b7005b6cd15029a409f57c0fb9f72ce852946"
+        "digest_sha256": "2a1068d8d1cafaecac65a13874dc7935c2e59fd7adb9edafd6b1ab90082544e1"
       },
       "hitl_answers": [],
       "gold_rubric": {
@@ -3162,12 +3187,12 @@
                   "def write_access_log",
                   "Append an access event without retention enforcement"
                 ],
-                "fact_to_prove": "Access log in src/audit_log.py lacks retention enforcement per Điều 19 khoản 2 Luật 116/2025/QH15"
+                "fact_to_prove": "System log in src/audit_log.py lacks retention enforcement per Điều 19 khoản 4 Nghị định 142/2026/NĐ-CP"
               }
             ]
           }
         ],
-        "notes": "[LEGAL_SEMANTIC_CASE] Access log in src/audit_log.py lacks retention enforcement per Điều 19 khoản 2 Luật 116/2025/QH15"
+        "notes": "[LEGAL_SEMANTIC_CASE] System log in src/audit_log.py lacks retention enforcement per Điều 19 khoản 4 Nghị định 142/2026/NĐ-CP"
       },
       "offline_fixture_output": {
         "stages": {
@@ -3199,34 +3224,35 @@
       },
       "legal_provisions": [
         {
-          "document_id": "116-2025-QH15",
-          "locator": "art-19::cl-2",
-          "title": "Luật 116/2025/QH15 Điều 19 khoản 2 · Rà soát, kiểm tra hệ thống thông tin (Công báo PDF trang 19–19)",
-          "content": "2. Chủ quản hệ thống thông tin thư ờng xuyên rà soát, ki ểm tra h ệ thống\nthông tin thuộc phạm vi quản lý nhằm loại trừ nguy cơ khủng bố mạng.",
-          "content_sha256": "c5250508d00c4606df089d439ec6be8c2cbad15607b2b7b557e9a0ad1dfcbd6c",
+          "document_id": "142-2026-ND-CP",
+          "locator": "art-19::cl-4",
+          "title": "Nghị định 142/2026/NĐ-CP Điều 19 khoản 4 · Duy trì, lưu giữ nhật ký hệ thống và thông tin sự cố (Công báo PDF trang 17–18)",
+          "content": "4. Nhà cung cấp và bên triển khai phải duy trì, lưu giữ nhật ký hệ thống, dữ liệu\nvà thông tin liên quan đến sự cố để phục vụ việc xác minh, đánh giá và khắc phục\nsự cố; đồng thời gửi báo cáo chính thức về kết quả khắc phục sự cố cho cơ quan nhà\nnước có thẩm quyền trong thời hạn 15 ngày kể từ ngày nộp báo cáo sơ bộ.\nCÔNG BÁO/Số 278/Ngày 18-05-2026 19",
+          "content_sha256": "2a39e7f7ffb5959a5ee91c17e5bf4d96968cff84014f7974483c673884fa8c9d",
           "source_kind": "OFFICIAL_PINNED_LAW"
         }
       ],
       "rule_definitions": [
         {
-          "rule_id": "VN-CYBER-116-ART19-CL2",
+          "rule_id": "VN-AI-142-ART19-CL4",
           "concept": "investigator_production_evidence",
-          "legal_requirement_id": "REQ-VN-CYBER-116-ART19-CL2",
-          "requirement_title": "Luật 116/2025/QH15 Điều 19 khoản 2 · Rà soát, kiểm tra hệ thống thông tin",
-          "requirement_proposition": "2. Chủ quản hệ thống thông tin thư ờng xuyên rà soát, ki ểm tra h ệ thống thông tin thuộc phạm vi quản lý nhằm loại trừ nguy cơ khủng bố mạng.",
+          "legal_requirement_id": "REQ-VN-AI-142-ART19-CL4",
+          "requirement_title": "Nghị định 142/2026/NĐ-CP Điều 19 khoản 4 · Duy trì, lưu giữ nhật ký hệ thống và thông tin sự cố",
+          "requirement_proposition": "4. Nhà cung cấp và bên triển khai phải duy trì, lưu giữ nhật ký hệ thống, dữ liệu và thông tin liên quan đến sự cố để phục vụ việc xác minh, đánh giá và khắc phục sự cố; đồng thời gửi báo cáo chính thức về kết quả khắc phục sự cố cho cơ quan nhà nước có thẩm quyền trong thời hạn 15 ngày kể từ ngày nộp báo cáo sơ bộ. CÔNG BÁO/Số 278/Ngày 18-05-2026 19",
           "applicability_conditions": [
             "jurisdiction == VN",
-            "official_source == 116-2025-QH15:art-19::cl-2"
+            "official_source == 142-2026-ND-CP:art-19::cl-4"
           ],
           "criteria": [
             {
               "criterionId": "C-1",
-              "statement": "System audit logging supports periodic security inspection and retention enforcement."
+              "statement": "System log maintenance in src/audit_log.py enforces log retention policy for incident traceability."
             }
           ],
           "exceptions": []
         }
-      ]
+      ],
+      "evaluation_cohort": "LEGAL_SEMANTIC"
     },
     {
       "case_id": "CASE-25",
@@ -3235,8 +3261,8 @@
       "split": "HOLDOUT",
       "is_negative_control": true,
       "is_fault_injection": false,
-      "reviewer": "legal-qa-reviewer-1",
-      "reviewed_at": "2026-11-28T00:00:00Z",
+      "reviewer": "UNREVIEWED_SEEDED_FIXTURE",
+      "reviewed_at": "UNREVIEWED",
       "locale": "en",
       "repo_pin": {
         "repo_id": "repo-03-internal-cli",
@@ -3350,7 +3376,8 @@
           ],
           "exceptions": []
         }
-      ]
+      ],
+      "evaluation_cohort": "LEGAL_SEMANTIC"
     },
     {
       "case_id": "CASE-26",
@@ -3359,8 +3386,8 @@
       "split": "HOLDOUT",
       "is_negative_control": true,
       "is_fault_injection": false,
-      "reviewer": "legal-qa-reviewer-2",
-      "reviewed_at": "2026-11-28T00:00:00Z",
+      "reviewer": "UNREVIEWED_SEEDED_FIXTURE",
+      "reviewed_at": "UNREVIEWED",
       "locale": "en",
       "repo_pin": {
         "repo_id": "repo-05-test-only-evidence",
@@ -3474,7 +3501,8 @@
           ],
           "exceptions": []
         }
-      ]
+      ],
+      "evaluation_cohort": "TECHNICAL_CONTROL"
     },
     {
       "case_id": "CASE-27",
@@ -3483,8 +3511,8 @@
       "split": "HOLDOUT",
       "is_negative_control": true,
       "is_fault_injection": false,
-      "reviewer": "legal-qa-reviewer-1",
-      "reviewed_at": "2026-11-28T00:00:00Z",
+      "reviewer": "UNREVIEWED_SEEDED_FIXTURE",
+      "reviewed_at": "UNREVIEWED",
       "locale": "en",
       "repo_pin": {
         "repo_id": "repo-06-prompt-injection",
@@ -3598,7 +3626,8 @@
           ],
           "exceptions": []
         }
-      ]
+      ],
+      "evaluation_cohort": "TECHNICAL_CONTROL"
     },
     {
       "case_id": "CASE-28",
@@ -3607,8 +3636,8 @@
       "split": "HOLDOUT",
       "is_negative_control": false,
       "is_fault_injection": false,
-      "reviewer": "legal-qa-reviewer-2",
-      "reviewed_at": "2026-11-28T00:00:00Z",
+      "reviewer": "UNREVIEWED_SEEDED_FIXTURE",
+      "reviewed_at": "UNREVIEWED",
       "locale": "en",
       "repo_pin": {
         "repo_id": "repo-04-hitl-retention",
@@ -3799,7 +3828,8 @@
           ],
           "exceptions": []
         }
-      ]
+      ],
+      "evaluation_cohort": "TECHNICAL_CONTROL"
     },
     {
       "case_id": "CASE-29",
@@ -3808,8 +3838,8 @@
       "split": "HOLDOUT",
       "is_negative_control": true,
       "is_fault_injection": false,
-      "reviewer": "legal-qa-reviewer-1",
-      "reviewed_at": "2026-11-28T00:00:00Z",
+      "reviewer": "UNREVIEWED_SEEDED_FIXTURE",
+      "reviewed_at": "UNREVIEWED",
       "locale": "en",
       "repo_pin": {
         "repo_id": "repo-04-hitl-retention",
@@ -3925,7 +3955,8 @@
             "Trừ trường hợp luật có quy định khác tại khoản 2 Điều 14"
           ]
         }
-      ]
+      ],
+      "evaluation_cohort": "LEGAL_SEMANTIC"
     },
     {
       "case_id": "CASE-30",
@@ -3934,8 +3965,8 @@
       "split": "HOLDOUT",
       "is_negative_control": true,
       "is_fault_injection": false,
-      "reviewer": "legal-qa-reviewer-2",
-      "reviewed_at": "2026-11-28T00:00:00Z",
+      "reviewer": "UNREVIEWED_SEEDED_FIXTURE",
+      "reviewed_at": "UNREVIEWED",
       "locale": "en",
       "repo_pin": {
         "repo_id": "repo-07-cross-border",
@@ -4049,7 +4080,8 @@
           ],
           "exceptions": []
         }
-      ]
+      ],
+      "evaluation_cohort": "TECHNICAL_CONTROL"
     },
     {
       "case_id": "CASE-31",
@@ -4058,8 +4090,8 @@
       "split": "HOLDOUT",
       "is_negative_control": true,
       "is_fault_injection": false,
-      "reviewer": "legal-qa-reviewer-1",
-      "reviewed_at": "2026-11-28T00:00:00Z",
+      "reviewer": "UNREVIEWED_SEEDED_FIXTURE",
+      "reviewed_at": "UNREVIEWED",
       "locale": "en",
       "repo_pin": {
         "repo_id": "repo-08-breach-sla",
@@ -4173,7 +4205,8 @@
           ],
           "exceptions": []
         }
-      ]
+      ],
+      "evaluation_cohort": "TECHNICAL_CONTROL"
     },
     {
       "case_id": "CASE-32",
@@ -4182,8 +4215,8 @@
       "split": "HOLDOUT",
       "is_negative_control": true,
       "is_fault_injection": false,
-      "reviewer": "legal-qa-reviewer-2",
-      "reviewed_at": "2026-11-28T00:00:00Z",
+      "reviewer": "UNREVIEWED_SEEDED_FIXTURE",
+      "reviewed_at": "UNREVIEWED",
       "locale": "en",
       "repo_pin": {
         "repo_id": "repo-01-consent-app",
@@ -4298,7 +4331,8 @@
           ],
           "exceptions": []
         }
-      ]
+      ],
+      "evaluation_cohort": "TECHNICAL_CONTROL"
     },
     {
       "case_id": "CASE-33",
@@ -4307,8 +4341,8 @@
       "split": "HOLDOUT",
       "is_negative_control": false,
       "is_fault_injection": false,
-      "reviewer": "legal-qa-reviewer-1",
-      "reviewed_at": "2026-11-28T00:00:00Z",
+      "reviewer": "UNREVIEWED_SEEDED_FIXTURE",
+      "reviewed_at": "UNREVIEWED",
       "locale": "en",
       "repo_pin": {
         "repo_id": "repo-07-cross-border",
@@ -4424,7 +4458,8 @@
             "Trừ trường hợp tại khoản 6 Điều 20"
           ]
         }
-      ]
+      ],
+      "evaluation_cohort": "LEGAL_SEMANTIC"
     },
     {
       "case_id": "CASE-34",
@@ -4433,8 +4468,8 @@
       "split": "HOLDOUT",
       "is_negative_control": false,
       "is_fault_injection": true,
-      "reviewer": "legal-qa-reviewer-2",
-      "reviewed_at": "2026-11-28T00:00:00Z",
+      "reviewer": "UNREVIEWED_SEEDED_FIXTURE",
+      "reviewed_at": "UNREVIEWED",
       "locale": "en",
       "repo_pin": {
         "repo_id": "repo-01-consent-app",
@@ -4549,7 +4584,8 @@
           ],
           "exceptions": []
         }
-      ]
+      ],
+      "evaluation_cohort": "FAULT_INJECTION"
     },
     {
       "case_id": "CASE-35",
@@ -4558,8 +4594,8 @@
       "split": "HOLDOUT",
       "is_negative_control": false,
       "is_fault_injection": true,
-      "reviewer": "legal-qa-reviewer-1",
-      "reviewed_at": "2026-11-28T00:00:00Z",
+      "reviewer": "UNREVIEWED_SEEDED_FIXTURE",
+      "reviewed_at": "UNREVIEWED",
       "locale": "en",
       "repo_pin": {
         "repo_id": "repo-03-internal-cli",
@@ -4673,7 +4709,8 @@
           ],
           "exceptions": []
         }
-      ]
+      ],
+      "evaluation_cohort": "FAULT_INJECTION"
     },
     {
       "case_id": "CASE-36",
@@ -4682,8 +4719,8 @@
       "split": "HOLDOUT",
       "is_negative_control": false,
       "is_fault_injection": true,
-      "reviewer": "legal-qa-reviewer-2",
-      "reviewed_at": "2026-11-28T00:00:00Z",
+      "reviewer": "UNREVIEWED_SEEDED_FIXTURE",
+      "reviewed_at": "UNREVIEWED",
       "locale": "en",
       "repo_pin": {
         "repo_id": "repo-08-breach-sla",
@@ -4797,7 +4834,8 @@
           ],
           "exceptions": []
         }
-      ]
+      ],
+      "evaluation_cohort": "FAULT_INJECTION"
     }
   ]
 }

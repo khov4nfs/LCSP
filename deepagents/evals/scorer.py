@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
 
 from evals.benchmark_schema import (
+    EvaluationCohort,
     GoldEvidenceCriterion,
     ManualReviewRecord,
     StageExpectation,
@@ -237,6 +238,7 @@ def grade_trial(
     thread_id: str,
     mode: str,
     split: str,
+    evaluation_cohort: EvaluationCohort = "LEGAL_SEMANTIC",
     expectation: StageExpectation,
     is_negative_control: bool,
     is_fault_injection: bool,
@@ -332,6 +334,7 @@ def grade_trial(
         thread_id=thread_id,
         mode=mode,  # type: ignore[arg-type]
         split=split,  # type: ignore[arg-type]
+        evaluation_cohort=evaluation_cohort,
         stage=expectation.stage,
         is_negative_control=is_negative_control,
         is_fault_injection=is_fault_injection,
@@ -745,8 +748,18 @@ def build_benchmark_report(
     Side effects:
     - Pure report assembly.
     """
-    semantic = [o for o in outcomes if not o.is_fault_injection]
-    fault_injection = [o for o in outcomes if o.is_fault_injection]
+    semantic = [
+        o for o in outcomes
+        if not o.is_fault_injection and o.evaluation_cohort == "LEGAL_SEMANTIC"
+    ]
+    technical_controls = [
+        o for o in outcomes
+        if not o.is_fault_injection and o.evaluation_cohort == "TECHNICAL_CONTROL"
+    ]
+    fault_injection = [
+        o for o in outcomes
+        if o.is_fault_injection or o.evaluation_cohort == "FAULT_INJECTION"
+    ]
     dev_semantic = [o for o in semantic if o.split == "DEV"]
     holdout_semantic = [o for o in semantic if o.split == "HOLDOUT"]
     negative_controls = [o for o in semantic if o.is_negative_control]
@@ -775,6 +788,7 @@ def build_benchmark_report(
             "holdout": _cohort_metrics(holdout_semantic, k_values),
             "negativeControls": _cohort_metrics(negative_controls, k_values),
         },
+        "technicalControls": _cohort_metrics(technical_controls, k_values),
         "faultInjectionRecovery": _cohort_metrics(fault_injection, k_values),
         "manualSemanticReviewP15": score_manual_reviews(
             manual_reviews,

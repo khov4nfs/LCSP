@@ -37,6 +37,9 @@ from tools.legal.managed_documents.ingest import ingest_document
 
 OFFICIAL_CORPUS_ID = "lcsp-402-vn-cong-bao-v1"
 OFFICIAL_CORPUS_VERSION = "2026-11-28.vn-cong-bao-v1"
+# Independent trusted manifest digest for the checked-in official Công báo corpus (LCSP-402/425).
+TRUSTED_OFFICIAL_MANIFEST_SHA256 = "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
+TRUSTED_CONG_BAO_URL_PREFIX = "https://congbao.chinhphu.vn/"
 OFFICIAL_CORPUS_DIR = Path(__file__).resolve().parent / "corpora" / OFFICIAL_CORPUS_ID
 ALLOWED_JURISDICTION = "VN"
 AS_OF_DATE_DEFAULT = "2026-11-28"
@@ -163,6 +166,9 @@ def load_verified_vn_corpus(corpus_dir: Path = OFFICIAL_CORPUS_DIR) -> VerifiedO
         raise ValueError(f"SOURCE_ADMISSION_CORPUS_MISSING:{corpus_dir}")
 
     manifest_bytes = manifest_path.read_bytes()
+    manifest_sha = _sha256_bytes(manifest_bytes)
+    if manifest_sha != TRUSTED_OFFICIAL_MANIFEST_SHA256:
+        raise ValueError(f"SOURCE_ADMISSION_UNTRUSTED_MANIFEST_DIGEST:{manifest_sha}")
     receipt_bytes = receipt_path.read_bytes()
     manifest_data = json.loads(manifest_bytes.decode("utf-8"))
     receipt_data = json.loads(receipt_bytes.decode("utf-8"))
@@ -171,6 +177,8 @@ def load_verified_vn_corpus(corpus_dir: Path = OFFICIAL_CORPUS_DIR) -> VerifiedO
     verified_docs: dict[str, VerifiedCorpusDocument] = {}
     for doc in manifest_data["documents"]:
         number = doc["number"]
+        if not str(doc.get("sourcePage", "")).startswith(TRUSTED_CONG_BAO_URL_PREFIX):
+            raise ValueError(f"SOURCE_ADMISSION_UNTRUSTED_SOURCE_PAGE:{number}")
         pdf_path = corpus_dir / doc["file"]
         if pdf_path.parent != corpus_dir or pdf_path.is_symlink() or not pdf_path.is_file():
             raise ValueError(f"SOURCE_ADMISSION_PDF_PATH_INVALID:{number}")
@@ -353,11 +361,11 @@ def validate_legal_provision_admission(
         errors.append(str(exc))
         return errors
 
-    # Verify that the provision content is actually grounded in the official PDF text
-    # (either exact match or normalized substring of the verified article/chunk text).
+    # Require full material-context match against the assembled verified provision
+    # so arbitrary short substrings without context cannot pass admission.
     norm_prov = _normalize_whitespace(content)
     norm_verified = _normalize_whitespace(verified_content)
-    if not norm_prov or norm_prov not in norm_verified:
+    if not norm_prov or norm_prov != norm_verified:
         errors.append(f"SOURCE_ADMISSION_UNGROUNDED_CONTENT:{doc_id}:{locator}")
 
     return errors
@@ -421,13 +429,17 @@ def validate_benchmark_case_admission(
         errors.extend(detect_foreign_or_synthetic_markers(
             f"{rule.requirement_title}\n{prop}\n{' '.join(rule.exceptions)}"
         ))
+        has_source_binding = False
         for cond in getattr(rule, "applicability_conditions", ()):
             if any(legacy in cond for legacy in FORBIDDEN_LEGACY_SCOPE_MODES):
                 errors.append(f"SOURCE_ADMISSION_LEGACY_SCOPE_MODE_FORBIDDEN:{case_id}:{cond}")
             if cond.startswith("official_source =="):
+                has_source_binding = True
                 bound_ref = cond.split("==", 1)[1].strip()
                 if bound_ref not in provision_refs:
                     errors.append(f"SOURCE_ADMISSION_RULE_SOURCE_BINDING_MISMATCH:{case_id}:{bound_ref}")
+        if not has_source_binding:
+            errors.append(f"SOURCE_ADMISSION_RULE_SOURCE_BINDING_MISSING:{case_id}:{rule.rule_id}")
 
     return errors
 
@@ -527,7 +539,7 @@ def validate_xtrareg_source_admission(
             errors.append(f"SOURCE_ADMISSION_PAGE_SPAN_MISMATCH:{node_id}:{page_start}-{page_end}")
 
         norm_node = _normalize_whitespace(text)
-        if not norm_node or norm_node not in _normalize_whitespace(verified_text):
+        if not norm_node or norm_node != _normalize_whitespace(verified_text):
             errors.append(f"SOURCE_ADMISSION_UNGROUNDED_NODE_TEXT:{node_id}:{doc_num}:{locator}")
 
     return errors

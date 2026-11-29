@@ -538,7 +538,10 @@ def _benchmark_case(
             "legal_requirement_id": requirement_id,
             "requirement_title": policy.id,
             "requirement_proposition": policy.criterion,
-            "applicability_conditions": [policy_set.applicability],
+            "applicability_conditions": [
+                policy_set.applicability,
+                f"official_source == {legal_context[policy.locator].document_id}:{legal_context[policy.locator].locator}",
+            ],
             "exceptions": list(policy.exceptions),
             "criteria": [
                 {

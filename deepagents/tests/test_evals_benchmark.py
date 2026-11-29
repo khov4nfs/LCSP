@@ -283,10 +283,10 @@ def test_regression_live_preflight_and_simulated_provider_execution(tmp_path, mo
         run_id="live-sim-1",
         live_model_factory=lambda case, _cfg: _build_scripted_model_for_case(case, "src/consent.py"),
     )
-    usage = report["semanticReliability"]["overall"]["usage"]
+    usage = report["technicalControls"]["usage"]
     assert usage["simulatedProviderCalls"] > 0
     assert usage["physicalAttempts"] == 0
-    assert report["semanticReliability"]["overall"]["passedTrials"] == 1
+    assert report["technicalControls"]["passedTrials"] == 1
 
 
 def test_regression_real_scripted_assessment_root_hitl_and_fault_recovery(tmp_path, monkeypatch):
@@ -302,9 +302,9 @@ def test_regression_real_scripted_assessment_root_hitl_and_fault_recovery(tmp_pa
         output_dir=tmp_path,
         run_id="scripted-real-root",
     )
-    assert report["semanticReliability"]["overall"]["usage"]["physicalAttempts"] == 0
-    assert report["semanticReliability"]["overall"]["usage"]["scriptedInvocations"] > 0
-    assert report["semanticReliability"]["overall"]["passedTrials"] == 3
+    assert report["technicalControls"]["usage"]["physicalAttempts"] == 0
+    assert report["technicalControls"]["usage"]["scriptedInvocations"] > 0
+    assert report["technicalControls"]["passedTrials"] == 3
     assert report["faultInjectionRecovery"]["passedTrials"] == 1
     assert report["invariantCoverage"]["completionGateUndecidedRule"] == "NOT_TESTED"
     assert report["invariantCoverage"]["outOfScopeRuleRejection"] == "NOT_TESTED"
@@ -322,7 +322,7 @@ def test_regression_real_scripted_assessment_root_hitl_and_fault_recovery(tmp_pa
         output_dir=tmp_path,
         run_id="hitl-mismatch",
     )
-    assert mismatch_report["semanticReliability"]["overall"]["failuresByCode"].get("HITL_FIXTURE_ANSWER_MISMATCH") == 1
+    assert mismatch_report["technicalControls"]["failuresByCode"].get("HITL_FIXTURE_ANSWER_MISMATCH") == 1
 
 
 def test_regression_p15_fail_closed_and_cli_model_route(tmp_path):
@@ -439,4 +439,4 @@ def test_regression_gold_evidence_content_criterion_and_hitl_resolves_fact_false
         run_id="setup-fail-recorded",
         live_model_factory=_boom,
     )
-    assert err_report["semanticReliability"]["overall"]["failedTrials"] == 1
+    assert err_report["technicalControls"]["failedTrials"] == 1

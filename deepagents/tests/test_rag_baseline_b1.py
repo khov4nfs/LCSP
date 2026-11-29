@@ -50,7 +50,7 @@ def test_b1_uses_actual_model_output_and_rejects_invalid_or_fabricated(tmp_path)
     )
     t_nc = TrialOutcome.model_validate_json((tmp_path / "b1-nc" / "trials.jsonl").read_text().splitlines()[0])
     assert t_nc.actual_verdict == "APPLICABLE_NON_COMPLIANT"
-    assert t_nc.passed is False and r_nc["semanticReliability"]["overall"]["failedTrials"] == 1
+    assert t_nc.passed is False and r_nc["technicalControls"]["failedTrials"] == 1
 
     # 2. Model fails to return structured JSON -> FAIL with B1_STRUCTURED_RESPONSE_INVALID
     run_b1_baseline(

@@ -20,6 +20,20 @@ from datetime import datetime, timezone, timedelta
 from types import SimpleNamespace
 from typing import Any
 import pytest
+
+
+@pytest.fixture(autouse=True)
+def _reset_governed_recovery_store():
+    from middleware.model_governance import MODEL_GOVERNANCE_MIDDLEWARE
+    from middleware.usage_metering import UsageMeteringMiddleware
+
+    for mw in MODEL_GOVERNANCE_MIDDLEWARE:
+        if isinstance(mw, UsageMeteringMiddleware):
+            mw._recovery_store = None
+    yield
+    for mw in MODEL_GOVERNANCE_MIDDLEWARE:
+        if isinstance(mw, UsageMeteringMiddleware):
+            mw._recovery_store = None
 from langchain_core.messages import AIMessage, HumanMessage
 
 from tools.common.capabilities.platform.api_client import WorkerCallbackError

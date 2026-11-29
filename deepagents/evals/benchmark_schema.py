@@ -14,6 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 # Canonical execution modes; offline CI only permits OFFLINE_FIXTURE and SCRIPTED.
 ExecutionMode = Literal["OFFLINE_FIXTURE", "SCRIPTED", "LIVE"]
 BenchmarkSplit = Literal["DEV", "HOLDOUT"]
+EvaluationCohort = Literal["LEGAL_SEMANTIC", "TECHNICAL_CONTROL", "FAULT_INJECTION"]
 StageType = Literal["INITIAL", "WAITING_FOR_HUMAN", "RESUME_FINAL", "FAULT_RECOVERY"]
 CaseVerdict = Literal[
     "APPLICABLE_COMPLIANT",
@@ -144,6 +145,7 @@ class BenchmarkCase(BaseModel):
     title: str = Field(min_length=1)
     task_category: str = Field(min_length=1)
     split: BenchmarkSplit
+    evaluation_cohort: EvaluationCohort = "LEGAL_SEMANTIC"
     is_negative_control: bool = False
     is_fault_injection: bool = False
     reviewer: str = Field(min_length=1)
@@ -190,6 +192,7 @@ class TrialOutcome(BaseModel):
     thread_id: str = Field(min_length=1)
     mode: ExecutionMode
     split: BenchmarkSplit
+    evaluation_cohort: EvaluationCohort = "LEGAL_SEMANTIC"
     stage: StageType
     is_negative_control: bool = False
     is_fault_injection: bool = False

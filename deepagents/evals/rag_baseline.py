@@ -829,6 +829,7 @@ def run_b1_baseline(
                     thread_id=thread_id,
                     mode=config.mode,
                     split=case.split,
+                    evaluation_cohort=case.evaluation_cohort,
                     expectation=expectation,
                     is_negative_control=case.is_negative_control,
                     is_fault_injection=case.is_fault_injection,

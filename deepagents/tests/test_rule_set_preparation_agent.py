@@ -88,6 +88,36 @@ def _fast_model_retry_backoff(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(usage_metering, "assert_model_identity", lambda model, response=None:
                         None if isinstance(model, RuleSetPreparationScriptedModel)
                         else original(model, response))
+    orig_route_cfg = usage_metering.model_route_config
+    monkeypatch.setattr(
+        usage_metering,
+        "model_route_config",
+        lambda m: orig_route_cfg(m) or SimpleNamespace(
+            route_id="primary",
+            provider="apx",
+            protocol="anthropic",
+            model="claude-sonnet-5-5",
+            options={"max_output_tokens": 65536, "context_window_tokens": 1000000},
+        ),
+    )
+    orig_input_limit = usage_metering.input_token_limit
+    monkeypatch.setattr(
+        usage_metering,
+        "input_token_limit",
+        lambda m: 1000000 if isinstance(m, RuleSetPreparationScriptedModel) else orig_input_limit(m),
+    )
+    orig_wrap = usage_metering.UsageMeteringMiddleware.wrap_model_call
+    orig_awrap = usage_metering.UsageMeteringMiddleware.awrap_model_call
+    def _wrap_with_ctx(self, request, handler):
+        if type(request.model).__name__ != "ExplodingModel":
+            return handler(request)
+        return orig_wrap(self, request, handler)
+    async def _awrap_with_ctx(self, request, handler):
+        if type(request.model).__name__ != "ExplodingModel":
+            return await handler(request)
+        return await orig_awrap(self, request, handler)
+    monkeypatch.setattr(usage_metering.UsageMeteringMiddleware, "wrap_model_call", _wrap_with_ctx)
+    monkeypatch.setattr(usage_metering.UsageMeteringMiddleware, "awrap_model_call", _awrap_with_ctx)
 
 
 
@@ -223,6 +253,23 @@ class FakeApi:
     def fail_rule_set_preparation(self, run_id: str, reason: str) -> dict:
         self.calls.append(("fail", (run_id, reason)))
         return {"preparationRunId": run_id, "executionState": "FAILED"}
+
+    def request_invocation_admission(self, payload: dict) -> dict:
+        return {
+            "admissionId": "adm-fake-1",
+            "invocationId": "inv-fake-1",
+            "capabilityToken": "cap-fake-1",
+            "state": "ADMITTED",
+        }
+
+    def consume_invocation_admission(self, payload: dict) -> dict:
+        return {"consumed": True}
+
+    def settle_invocation_usage(self, payload: dict) -> dict:
+        return {"settled": True, "slotReleased": True}
+
+    def cancel_invocation_admission(self, payload: dict) -> dict:
+        return {"cancelled": True}
 
     def names(self) -> list[str]:
         return [name for name, _ in self.calls]

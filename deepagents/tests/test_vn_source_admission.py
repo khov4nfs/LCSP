@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-from evals.benchmark_runner import load_benchmark_cases
+from evals.benchmark_runner import load_benchmark_cases, run_benchmark
 from evals.benchmark_schema import LegalProvisionFixture, RunConfig
 from evals.rag_baseline import run_b1_baseline
 from evals.source_admission import (
@@ -238,8 +238,53 @@ def test_cases_and_xtrareg_gold_preserve_full_propositions_and_unreviewed_status
     for case in cases:
         norm_content = " ".join(case.legal_provisions[0].content.split())
         assert case.rule_definitions[0].requirement_proposition == norm_content
+        assert case.reviewer == "UNREVIEWED_SEEDED_FIXTURE"
+        assert case.reviewed_at == "UNREVIEWED"
 
     vn_gold = json.loads(VN_XTRAREG_GOLD.read_text(encoding="utf-8"))
     assert vn_gold["goldApprovalStatus"] == "SEEDED_UNREVIEWED"
     assert vn_gold["reviewers"] == []
     assert all(o["adjudicationStatus"] == "UNREVIEWED" for o in vn_gold["obligations"])
+
+
+def test_missing_rule_source_binding_and_short_substring_rejected():
+    case = load_benchmark_cases(CASES_PATH, case_ids=["CASE-01"])[0]
+
+    # Missing official_source binding must fail closed
+    no_binding = case.model_copy(
+        update={
+            "rule_definitions": (
+                case.rule_definitions[0].model_copy(
+                    update={"applicability_conditions": ("jurisdiction == VN",)}
+                ),
+            )
+        }
+    )
+    errs = validate_benchmark_case_admission(no_binding, require_official_vn=True)
+    assert any("SOURCE_ADMISSION_RULE_SOURCE_BINDING_MISSING" in e for e in errs)
+
+    # Arbitrary short substring without full material context must fail closed
+    short_text = "Sự đồng ý"
+    short_prov = case.legal_provisions[0].model_copy(
+        update={
+            "content": short_text,
+            "content_sha256": sha256(short_text.encode("utf-8")).hexdigest(),
+        }
+    )
+    short_errs = validate_legal_provision_admission(short_prov)
+    assert any("SOURCE_ADMISSION_UNGROUNDED_CONTENT" in e for e in short_errs)
+
+
+def test_benchmark_report_separates_legal_semantic_technical_and_fault_cohorts(tmp_path):
+    cases = load_benchmark_cases(CASES_PATH, require_official_vn=True)
+    report = run_benchmark(
+        cases=cases,
+        config=RunConfig(mode="OFFLINE_FIXTURE", split="ALL", trials_per_case=1, k_values=(1,)),
+        output_dir=tmp_path,
+        run_id="cohort-check",
+    )
+    assert report["semanticReliability"]["overall"]["totalTrials"] == 13
+    assert report["semanticReliability"]["dev"]["totalTrials"] == 6
+    assert report["semanticReliability"]["holdout"]["totalTrials"] == 7
+    assert report["technicalControls"]["totalTrials"] == 23
+    assert report["faultInjectionRecovery"]["totalTrials"] == 4
