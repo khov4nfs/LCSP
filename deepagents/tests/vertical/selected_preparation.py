@@ -23,6 +23,106 @@ def main():
             model.calls.append("scripted failure")
             raise RuntimeError("Provider-free partial failure fixture")
         model._generate = fail
+    else:
+        from langchain_core.messages import AIMessage
+        from langchain_core.outputs import ChatGeneration, ChatResult
+
+        def succeed(messages, stop=None, run_manager=None, **kwargs):
+            model.calls.append(messages)
+            claim_input = json.loads(messages[-1].content)
+            rule_id = claim_input["ruleId"]
+            citation = claim_input["citations"][0]
+            ref = {
+                "documentId": citation["documentId"],
+                "locator": citation["locator"],
+                "contentSha256": citation["contentSha256"],
+            }
+            req_id = f"{rule_id}:req-1"
+            ar_id = f"{rule_id}:rule-1"
+            args = {
+                "analysis": "Fixture semantic analysis for selected canonical rule.",
+                "legalRequirements": [
+                    {
+                        "legalRequirementId": req_id,
+                        "title": claim_input.get("title", "Selected rule"),
+                        "proposition": "System must satisfy the cited requirement.",
+                        "modality": "DUTY",
+                        "applicabilityMode": "UNCONDITIONAL",
+                        "applicabilityConditions": [],
+                        "operativePropositions": [
+                            {
+                                "actor": "System provider",
+                                "modality": "DUTY",
+                                "action": "Implement required control",
+                                "sourceRefs": [ref],
+                            }
+                        ],
+                        "sourceRefs": [ref],
+                        "coverage": {
+                            "state": "COVERED_BY_ASSESSMENT_RULES",
+                            "nonAssessableReason": None,
+                        },
+                    }
+                ],
+                "assessmentRules": [
+                    {
+                        "assessmentRuleId": ar_id,
+                        "concept": "Selected control verification",
+                        "legalRequirementIds": [req_id],
+                        "criteria": [
+                            {
+                                "criterionId": f"{ar_id}:c-1",
+                                "legalRequirementIds": [req_id],
+                            }
+                        ],
+                        "investigationGoals": ["Verify implementation"],
+                        "startingNodeTypes": [],
+                        "targetNodeTypes": [],
+                        "edgeStrategies": [],
+                        "graphQueries": [],
+                        "keywords": [],
+                        "commonApis": [],
+                        "commonLibraries": [],
+                        "patterns": [],
+                        "requiredEvidence": ["Source or config evidence"],
+                        "supportingEvidence": [],
+                        "negativeEvidence": [],
+                        "sourceRefs": [ref],
+                    }
+                ],
+                "contextRelations": [],
+                "semanticValidation": {
+                    "status": "PASSED",
+                    "verifier": "DEEP_AGENT_SEMANTIC_VALIDATOR",
+                    "checks": [
+                        {
+                            "assessmentRuleId": ar_id,
+                            "legalRequirementId": req_id,
+                            "verdict": "GROUNDED",
+                            "rationale": "Criterion directly verifies the cited requirement.",
+                            "sourceRefs": [ref],
+                        }
+                    ],
+                },
+            }
+            return ChatResult(
+                generations=[
+                    ChatGeneration(
+                        message=AIMessage(
+                            content="",
+                            tool_calls=[
+                                {
+                                    "name": "SelectedPreparationRuleResult",
+                                    "id": "fixture-result",
+                                    "args": args,
+                                }
+                            ],
+                        )
+                    )
+                ]
+            )
+
+        model._generate = succeed
     with TemporaryDirectory(prefix="lcsp369-instructions-") as directory:
         instruction_source_inventory.ROOT = Path(directory)
         asset = Path(directory, "instructions/candidates/r1/preparation.selected.txt")
