@@ -52,7 +52,7 @@ from orchestration.agent_stream import (
 )
 from orchestration.runtime_control import cancellable_async, cancellable_sync, physical_to_thread
 from provider_credentials import llm_provider_timeout_seconds
-from tools.common.capabilities.platform.api_client import WorkerApiClient
+from tools.common.capabilities.platform.api_client import WorkerApiClient, WorkerCallbackError
 from tools.common.capabilities.platform.callback_schemas import SettledUsagePayload
 from tools.common.capabilities.platform.config import resolve_usage_recovery_store_path
 from tools.common.capabilities.platform.logging import get_logger
@@ -559,6 +559,85 @@ def estimate_request_metrics(request: Any, model: Any) -> RequestMetrics:
         provider_context_limit=_provider_context_limit_tokens(model),
         message_count=len(message_list),
         tool_result_count=len(tool_messages),
+    )
+
+
+DEV_ESTIMATE_MISSING_USAGE_ENV = "LCSP_DEV_ESTIMATE_MISSING_USAGE"
+
+
+def dev_usage_estimation_enabled() -> bool:
+    """Business purpose: Decide whether a local development run may settle a model call whose provider reported no usage.
+
+    Business rules:
+    - Only the explicit development flag enables it, and a production environment never does.
+    - Without the flag, usage that is missing or zero stays unverified and retains the wallet slot for review.
+    Execution flow:
+    1. Read the flag and the deployment environment.
+    Failure cases:
+    - Any value other than "1", or NODE_ENV=production, disables estimation.
+    Side effects:
+    - Pure environment read; no persistence or provider call.
+    """
+    return (
+        os.environ.get(DEV_ESTIMATE_MISSING_USAGE_ENV, "").strip() == "1"
+        and os.environ.get("NODE_ENV", "").strip().lower() != "production"
+    )
+
+
+DEV_MAX_ORDINAL_SKIPS = 50
+
+
+def dev_ordinal_resume_enabled() -> bool:
+    """Business purpose: Decide whether a local development run may skip past attempt ordinals the server already holds so a failed audit can be resumed.
+
+    Business rules:
+    - Only the explicit flag LCSP_DEV_ALLOW_RESAMPLE_AFTER_SETTLE=1 enables it, and NODE_ENV=production never does.
+    - Production keeps the strict rule that a replayed attempt reusing a recorded ordinal is an idempotency conflict.
+    Execution flow:
+    1. Read the flag and the deployment environment.
+    Failure cases:
+    - Any other flag value, or production, leaves the idempotency conflict to fail the run.
+    Side effects:
+    - Pure environment read; no persistence or provider call.
+    """
+    return (
+        os.environ.get("LCSP_DEV_ALLOW_RESAMPLE_AFTER_SETTLE", "").strip() == "1"
+        and os.environ.get("NODE_ENV", "").strip().lower() != "production"
+    )
+
+
+def estimate_dev_usage_evidence(request: Any, response: Any, model: Any) -> dict[str, int] | None:
+    """Business purpose: Give a local development call a billable usage figure when its gateway reported none, so the audit continues.
+
+    Business rules:
+    - Used only after the provider's own usage failed verification and only when development estimation is enabled.
+    - Input uses the context guard's conservative request estimate; output uses the returned text and tool-call arguments.
+    - The figure is an estimate, never provider evidence, and callers must log that it was estimated.
+    Execution flow:
+    1. Estimate input tokens from the dispatched request.
+    2. Estimate output tokens from the response content and tool calls, at least one.
+    3. Normalize both through the same verification as provider usage.
+    Failure cases:
+    - A response that cannot be measured yields no evidence and the attempt stays unverified.
+    Side effects:
+    - Pure computation; no persistence or provider call.
+    """
+    try:
+        input_tokens = estimate_request_metrics(request, model).estimated_input_tokens
+        messages = getattr(response, "result", None) or [response]
+        characters = 0
+        for message in messages:
+            content = getattr(message, "content", "")
+            characters += len(content) if isinstance(content, str) else len(_safe_json_bytes(_jsonable(content)))
+            for call in getattr(message, "tool_calls", None) or []:
+                if isinstance(call, dict):
+                    characters += len(str(call.get("name", ""))) + len(_safe_json_bytes(_jsonable(call.get("args", {}))))
+    except Exception:
+        return None
+    from middleware.capability_recovery import extract_verified_token_evidence
+
+    return extract_verified_token_evidence(
+        {"inputTokens": input_tokens, "outputTokens": max(1, math.ceil(characters / 3))}
     )
 
 
@@ -1623,7 +1702,8 @@ class UsageMeteringMiddleware(AgentMiddleware):
         5. On terminal release, preserve the server-owned payment decision and promote the encrypted answer before deleting the capability envelope.
         Failure cases:
         - Non-terminal server responses (settled: false) retain envelope for subsequent crash/reconciliation recovery.
-        - Unverified or invalid usage metadata reports OUTCOME_UNKNOWN and retains envelope.
+        - Unverified or invalid usage metadata reports OUTCOME_UNKNOWN and retains envelope, except that an
+          explicitly enabled local development run settles a logged estimate (LCSP_DEV_ESTIMATE_MISSING_USAGE=1).
         - Network/server or local cleanup errors are logged without suppressing completed inference response or a confirmed payment pause.
         Side effects:
         - Releases admission concurrency slot on server, marks the encrypted answer terminal, deletes local capability envelope, and may flag Root to pause after the model step.
@@ -1662,6 +1742,17 @@ class UsageMeteringMiddleware(AgentMiddleware):
             verified_evidence = None
             if extracted_usage is not None:
                 verified_evidence = extract_verified_token_evidence(extracted_usage)
+            if verified_evidence is None and dev_usage_estimation_enabled():
+                # Development only: a gateway that reports no usage would otherwise hold the wallet slot and
+                # fail the next model call. The estimate is logged and never mistaken for provider evidence.
+                verified_evidence = estimate_dev_usage_evidence(request, response, model_ctx)
+                if verified_evidence is not None:
+                    logger.warning(
+                        "DEV_ESTIMATED_USAGE_SETTLED",
+                        invocation_id=invocation_id,
+                        input_tokens=verified_evidence.get("inputTokens"),
+                        output_tokens=verified_evidence.get("outputTokens"),
+                    )
             tool_call_ids: list[str] = []
             if verified_evidence is not None:
                 try:
@@ -1858,6 +1949,14 @@ class UsageMeteringMiddleware(AgentMiddleware):
         - Updates admission state and writes/delivers usage evidence; no provider replay.
         """
         from tools.common.capabilities.agent_runtime.root_capacity import observe_provider_pressure
+        # The failure class and a bounded message make an otherwise silent retry diagnosable; no prompt content is logged.
+        logger.warning(
+            "MODEL_ATTEMPT_FAILED",
+            invocation_id=invocation_id,
+            error_type=type(error).__name__,
+            status_code=getattr(error, "status_code", None),
+            error_message=str(error)[:300],
+        )
         observe_provider_pressure(error)
         state = active_agent_run_state()
         if state is not None:
@@ -2049,7 +2148,30 @@ class UsageMeteringMiddleware(AgentMiddleware):
         if preparation_run_id:
             admit_payload["preparationRunId"] = preparation_run_id
 
-        admission = client.request_invocation_admission(admit_payload)
+        for _skip in range(DEV_MAX_ORDINAL_SKIPS + 1):
+            try:
+                admission = client.request_invocation_admission(admit_payload)
+                break
+            except WorkerCallbackError as conflict:
+                if (
+                    _skip >= DEV_MAX_ORDINAL_SKIPS
+                    or not dev_ordinal_resume_enabled()
+                    or getattr(conflict, "error_code", None) != "BILLING_IDEMPOTENCY_CONFLICT"
+                ):
+                    raise
+                # A resumed run replays the graph task with ordinals restarting at 1 while the server already holds
+                # earlier attempts of that operation; development moves to the next free ordinal and re-samples.
+                attempt_ordinal += 1
+                admission_request_id = f"adm-req-{logical_op_id}-{attempt_ordinal}"
+                admit_payload["attemptOrdinal"] = attempt_ordinal
+                admit_payload["admissionRequestId"] = admission_request_id
+                if state is not None:
+                    getattr(state, "_attempt_ordinals", {})[logical_op_id] = attempt_ordinal
+                for name, value in (("_lcsp_attempt_ordinal", attempt_ordinal), ("_lcsp_admission_request_id", admission_request_id)):
+                    try:
+                        object.__setattr__(request, name, value)
+                    except Exception:
+                        pass
 
         if admission.get("state") == "IN_FLIGHT":
             raise InFlightAdmissionRecoveryError(admission)

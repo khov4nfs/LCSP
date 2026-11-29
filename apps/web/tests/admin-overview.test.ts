@@ -85,12 +85,26 @@ const fixtureData: AdminOverviewStats = {
     totalUsers: { count: 876, periodChange: 38 },
     activeUsers: { count: 842, percentageOfTotal: 96.1 },
     assessments: { totalCount: 2417, periodCompletedCount: 312 },
-    currentLegalSource: { version: "v2026.08.31", sourceCount: 184, ruleCount: null },
+    currentLegalSource: {
+      version: "v2026.08.31",
+      sourceCount: 184,
+      ruleCount: null,
+    },
   },
   assessmentActivity: {
     points: [
-      { date: "2026-08-20", timestamp: "2026-08-20T00:00:00.000Z", startedCount: 12, completedCount: 10 },
-      { date: "2026-09-02", timestamp: "2026-09-02T00:00:00.000Z", startedCount: 24, completedCount: 18 },
+      {
+        date: "2026-08-20",
+        timestamp: "2026-08-20T00:00:00.000Z",
+        startedCount: 12,
+        completedCount: 10,
+      },
+      {
+        date: "2026-09-02",
+        timestamp: "2026-09-02T00:00:00.000Z",
+        startedCount: 24,
+        completedCount: 18,
+      },
     ],
     totalStarted: 36,
     totalCompleted: 312,
@@ -186,7 +200,9 @@ test("AdminPeriodSelector renders selected period and opens dropdown menu on cli
 
   // Select 7 days
   act(() => {
-    options[0].dispatchEvent(new testWindow.MouseEvent("click", { bubbles: true }));
+    options[0].dispatchEvent(
+      new testWindow.MouseEvent("click", { bubbles: true }),
+    );
   });
 
   assert.equal(selected, ADMIN_OVERVIEW_PERIODS.p7d);
@@ -210,7 +226,10 @@ test("AdminPeriodSelector supports full keyboard navigation (ArrowDown, ArrowUp,
   // Open with ArrowDown
   act(() => {
     trigger.dispatchEvent(
-      new testWindow.KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }),
+      new testWindow.KeyboardEvent("keydown", {
+        key: "ArrowDown",
+        bubbles: true,
+      }),
     );
   });
 
@@ -228,7 +247,10 @@ test("AdminPeriodSelector supports full keyboard navigation (ArrowDown, ArrowUp,
   // Re-open with ArrowUp
   act(() => {
     trigger.dispatchEvent(
-      new testWindow.KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true }),
+      new testWindow.KeyboardEvent("keydown", {
+        key: "ArrowUp",
+        bubbles: true,
+      }),
     );
   });
   listbox = container.querySelector("[role='listbox']");
@@ -237,7 +259,10 @@ test("AdminPeriodSelector supports full keyboard navigation (ArrowDown, ArrowUp,
   // Navigate with ArrowDown
   act(() => {
     listbox?.dispatchEvent(
-      new testWindow.KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }),
+      new testWindow.KeyboardEvent("keydown", {
+        key: "ArrowDown",
+        bubbles: true,
+      }),
     );
   });
 
@@ -365,22 +390,26 @@ test("AdminRecentActivityCard renders audit-safe table rows with localized actio
   const fallbackTargetLabel = resolveAppMessage(
     "pages.admin.overview.recentActivity.targets.userAccount" as MessageKey,
   );
-  const { container: fallbackContainer, cleanup: fallbackCleanup } = renderComponent(
-    createElement(AdminRecentActivityCard, {
-      items: [
-        {
-          id: "evt-null",
-          eventType: "AUTH_ADMIN_USER_SUSPENDED",
-          actionKey: ADMIN_OVERVIEW_ACTION_KEYS.suspendedAccount,
-          occurredAt: "2026-09-11T10:24:00.000Z",
-          adminEmail: null,
-          adminName: null,
-          target: null,
-        },
-      ],
-    }),
+  const { container: fallbackContainer, cleanup: fallbackCleanup } =
+    renderComponent(
+      createElement(AdminRecentActivityCard, {
+        items: [
+          {
+            id: "evt-null",
+            eventType: "AUTH_ADMIN_USER_SUSPENDED",
+            actionKey: ADMIN_OVERVIEW_ACTION_KEYS.suspendedAccount,
+            occurredAt: "2026-09-11T10:24:00.000Z",
+            adminEmail: null,
+            adminName: null,
+            target: null,
+          },
+        ],
+      }),
+    );
+  assert.match(
+    fallbackContainer.textContent ?? "",
+    /AUTH_ADMIN_USER_SUSPENDED/,
   );
-  assert.match(fallbackContainer.textContent ?? "", /AUTH_ADMIN_USER_SUSPENDED/);
   assert.match(fallbackContainer.textContent ?? "", /Suspended/i);
   fallbackCleanup();
 });
@@ -415,12 +444,16 @@ test("AdminLegalSourceStatusCard renders CURRENT and DRAFT legalSource boxes wit
   const noPublishedLabel = resolveAppMessage(
     "pages.admin.overview.legalSourceStatus.noPublished" as MessageKey,
   );
-  const { container: missingContainer, cleanup: missingCleanup } = renderComponent(
-    createElement(AdminLegalSourceStatusCard, {
-      legalSourceStatus: undefined,
-    }),
+  const { container: missingContainer, cleanup: missingCleanup } =
+    renderComponent(
+      createElement(AdminLegalSourceStatusCard, {
+        legalSourceStatus: undefined,
+      }),
+    );
+  assert.doesNotMatch(
+    missingContainer.textContent ?? "",
+    new RegExp(noPublishedLabel, "i"),
   );
-  assert.doesNotMatch(missingContainer.textContent ?? "", new RegExp(noPublishedLabel, "i"));
   assert.match(missingContainer.textContent ?? "", /—/);
   missingCleanup();
 });

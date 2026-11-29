@@ -213,6 +213,10 @@ def preserved_database(conn, state: dict, *, renamed: bool = False) -> str:
                 # LCSP-347 adds defaulted audit-scope metadata; it does not mutate the case's canonical facts.
                 row["row"].pop("auditMode", None)
                 row["row"].pop("auditRequestRevision", None)
+                # LCSP-371 backfills the repository-set proof from the legacy scalar pin.
+                # Compare the pre-existing case facts across deploy; the new proof is checked by its own migration guards.
+                row["row"].pop("repositorySetDigest", None)
+                row["row"].pop("repositoryCount", None)
         if table == "AssessmentRuntime":
             for row in rows:
                 # The current request pointer is nullable scope metadata introduced after the baseline snapshot.

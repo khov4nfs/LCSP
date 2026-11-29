@@ -33,6 +33,10 @@ DEFAULT_AGENT_SERVER_POLL_SECONDS = 0.5
 DEFAULT_AGENT_SERVER_PENDING_HEARTBEAT_SECONDS = 10.0
 _THREAD_NAMESPACE = UUID("b7b26975-09de-44e5-a7d5-c996523fd289")
 _ACTIVE_RUN_STATUSES = {"pending", "running"}
+# Boundaries whose every command is its own unit of work. Several commands of one Assessment (one per
+# repository of a repository set) share the Assessment's thread, so a redelivery may reattach only to the
+# run that was created for the same work item, never to a sibling command's run.
+_PER_WORK_ITEM_BOUNDARIES = frozenset({"assessment_discovery_requested"})
 
 
 class AgentServerRunError(NonRetryableAgentBoundaryError):
@@ -160,7 +164,8 @@ def dispatch_agent_runtime_event(
         if_exists="do_nothing",
         metadata=metadata,
     )
-    run = _find_active_thread_run(client, thread_id, boundary_name)
+    work_item_id = workflow_run_id if boundary_name in _PER_WORK_ITEM_BOUNDARIES else None
+    run = _find_active_thread_run(client, thread_id, boundary_name, work_item_id)
     command_key = _find_text(message, "idempotencyKey")
     if run is not None and boundary_name == ROOT_BOUNDARY and (
         not command_key or (run.get("metadata") or {}).get("lcsp_root_command_key") != command_key
@@ -189,6 +194,7 @@ def dispatch_agent_runtime_event(
                 "correlation_id": correlation_id,
                 "assessment_id": assessment_id,
                 **({"lcsp_root_command_key": command_key} if boundary_name == ROOT_BOUNDARY else {}),
+                **({"lcsp_work_item_id": work_item_id} if work_item_id else {}),
             },
             multitask_strategy="enqueue",
             on_completion="keep",
@@ -451,12 +457,24 @@ def _find_active_thread_run(
     client: Any,
     thread_id: str,
     boundary_name: str,
+    work_item_id: str | None = None,
 ) -> Mapping[str, Any] | None:
-    """Return an already-running run for this boundary so redeliveries reattach.
+    """Business purpose: Reattach a redelivered broker command to the run already executing it, so work is neither duplicated nor skipped.
 
-    RabbitMQ can redeliver the same boundary when the local poller times out even
-    though the remote LangGraph run is still alive. Reusing the active run keeps
-    the scan job idempotent and avoids duplicate provider runs.
+    Business rules:
+    - A run is reused only when it belongs to the same boundary and is still pending or running.
+    - When a work item is given (one repository's discovery of a multi-repository Assessment), only the run
+      created for that same item is reused; a sibling's run on the shared Assessment thread is never adopted,
+      or the sibling would wait for it and be acknowledged without ever executing.
+    - Runs recorded before work items were stamped match any item, so existing deployments keep reattaching.
+    Execution flow:
+    1. List recent runs of the thread.
+    2. Skip other boundaries and runs stamped for a different work item.
+    3. Return the first pending or running run, or none.
+    Failure cases:
+    - A failed listing is treated as no active run so the command creates its own run instead of blocking.
+    Side effects:
+    - Read-only listing of Agent Server runs; no run is created, changed or cancelled.
     """
     try:
         runs = client.runs.list(thread_id, limit=25)
@@ -470,6 +488,9 @@ def _find_active_thread_run(
             continue
         candidate_boundary = metadata.get("lcsp_boundary_name")
         if candidate_boundary != boundary_name:
+            continue
+        candidate_item = metadata.get("lcsp_work_item_id")
+        if work_item_id and candidate_item and candidate_item != work_item_id:
             continue
         if _run_status(candidate, "") in _ACTIVE_RUN_STATUSES:
             return candidate

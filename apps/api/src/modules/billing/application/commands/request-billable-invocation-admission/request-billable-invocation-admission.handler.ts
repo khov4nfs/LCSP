@@ -25,6 +25,10 @@ import {
 import { ModelPricingCalculatorService } from "../../shared/model-pricing-calculator.service.js";
 import { BillingRolloutAuthorityService } from "../../shared/billing-rollout-authority.service.js";
 import { RequestBillableInvocationAdmissionCommand } from "./request-billable-invocation-admission.command.js";
+import {
+  devAllowsResampleAfterSettle,
+  devReleaseUnresolvedAttempts,
+} from "../../shared/dev-admission-policy.js";
 
 export type RequestAdmissionExecutionResult = {
   isReplay: boolean;
@@ -66,7 +70,7 @@ export class RequestBillableInvocationAdmissionHandler implements ICommandHandle
    *   default/OFF pins ADMISSION_REQUIRED and OFF.
    * - Enforces physical invocation retry and zero-redispatch rules under transaction lock (ADR-028 Line 70, 92, 220):
    *   blocks redispatch while prior attempt is unresolved (IN_FLIGHT, DISPATCH_UNKNOWN, OUTCOME_UNKNOWN, BILLING_INTEGRITY_REVIEW);
-   *   blocks further attempts for SETTLED operations;
+   *   blocks further attempts for SETTLED operations (unless an explicitly enabled non-production development run re-samples a discarded paid sample, LCSP_DEV_ALLOW_RESAMPLE_AFTER_SETTLE=1; the same flag also releases earlier failed/unverified attempts of that operation as CONFIRMED_NO_USAGE so the retry is not blocked);
    *   permits incremented attemptOrdinal after terminal non-usage (CONFIRMED_NO_USAGE, EXPIRED);
    *   serializes concurrent retries under logical operation advisory lock and wallet lock, enforcing unique constraint on (logicalOperationId, attemptOrdinal).
    *
@@ -405,7 +409,8 @@ export class RequestBillableInvocationAdmissionHandler implements ICommandHandle
           //    (ADMITTED, IN_FLIGHT, DISPATCH_UNKNOWN, OUTCOME_UNKNOWN, or BILLING_INTEGRITY_REVIEW),
           //    requesting a subsequent physical dispatch is forbidden to prevent duplicate in-flight provider calls or competing with unverified integrity review.
           // 3. Concluded operation check: If any prior attempt already concluded in SETTLED, the business operation is finished; further attempts are rejected.
-          const existingForOperation =
+          const existingForOperation = await devReleaseUnresolvedAttempts(
+            tx,
             await tx.billableInvocationAdmission.findMany({
               where: {
                 logicalOperationId: payload.logicalOperationId,
@@ -414,7 +419,8 @@ export class RequestBillableInvocationAdmissionHandler implements ICommandHandle
                   : {}),
               },
               orderBy: { attemptOrdinal: "desc" },
-            });
+            }),
+          );
 
           if (existingForOperation.length > 0) {
             const maxOrdinal = Math.max(
@@ -448,7 +454,7 @@ export class RequestBillableInvocationAdmissionHandler implements ICommandHandle
             const settledAttempt = existingForOperation.find(
               (a) => a.state === ADMISSION_STATES.SETTLED,
             );
-            if (settledAttempt) {
+            if (settledAttempt && !devAllowsResampleAfterSettle()) {
               throw problemException(
                 BILLING_ERROR_CODES.admissionAlreadySettled,
                 correlationId,
@@ -527,7 +533,7 @@ export class RequestBillableInvocationAdmissionHandler implements ICommandHandle
             const settledAttempt = existingForOperation.find(
               (a) => a.state === ADMISSION_STATES.SETTLED,
             );
-            if (settledAttempt) {
+            if (settledAttempt && !devAllowsResampleAfterSettle()) {
               throw problemException(
                 BILLING_ERROR_CODES.admissionAlreadySettled,
                 correlationId,
