@@ -16,7 +16,7 @@ const locators = ['art-1','art-1::cl-1','art-2','art-2::cl-1','art-3','art-3::cl
 const sourceBytes = Buffer.from(locators.map(locator => `content ${locator}`).join('\n') + '\n', 'utf8');
 const lines = sourceBytes.toString('utf8').split('\n');
 const hashes = Object.fromEntries(locators.map((locator, index) => [locator, contentHash(lines[index])]));
-const legalSource = await seedLegalSource({ name: 'browser-browser', status: 'ACTIVE', documentId: 'SYNTHETIC-NOTICE-INSTRUMENT', sourceBytes, sourceSha256: contentHash(sourceBytes), chunks: locators.map((locator, index) => ({ locator, content: lines[index], contentSha256: hashes[locator] })) });
+const legalSource = await seedLegalSource({ name: 'browser-browser', status: 'ACTIVE', documentId: 'SYNTHETIC-NOTICE-INSTRUMENT', sourceBytes, sourceSha256: contentHash(sourceBytes), officialDocument: { sha256: '181b8687613093eaf42d09af506999a22c7b13453ede8ef574ac48de2e1fdd1b', downloadUrl: 'https://congbaocdn.chinhphu.vn/180507251028987904/2026/1/26/l134signed-176941401701024378539.pdf' }, chunks: locators.map((locator, index) => ({ locator, content: lines[index], contentSha256: hashes[locator] })) });
 const seed = path.join(dir, 'seed.json'); writeFileSync(seed, JSON.stringify({ hashes }));
 const preparation = await stack.startPreparationFixture(legalSource);
 assert.equal(preparation.runs.length, 1);

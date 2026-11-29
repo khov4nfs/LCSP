@@ -393,6 +393,21 @@ export async function startStack({
     { times = 1, concurrent = false } = {},
     startHistoricalPreparation = false,
   ) {
+    if (startHistoricalPreparation) {
+      await q(
+        `INSERT INTO "LegalSourceDocumentBlob"(sha256, bytes, "byteLength")
+         VALUES ('181b8687613093eaf42d09af506999a22c7b13453ede8ef574ac48de2e1fdd1b', 'sample'::bytea, 6)
+         ON CONFLICT (sha256) DO NOTHING`,
+      );
+      await q(
+        `UPDATE "LegalSourceDocument"
+         SET "sourceUrl" = 'https://congbaocdn.chinhphu.vn/180507251028987904/2026/1/26/l134signed-176941401701024378539.pdf',
+             "sourceSha256" = 'sha256:181b8687613093eaf42d09af506999a22c7b13453ede8ef574ac48de2e1fdd1b',
+             "blobSha256" = '181b8687613093eaf42d09af506999a22c7b13453ede8ef574ac48de2e1fdd1b'
+         WHERE "legalSourceVersionId" = $1 AND "blobSha256" IS NULL`,
+        [legalSourceId],
+      );
+    }
     const events = Array.from({ length: times }, () => ({
       legalSourceVersionId: legalSourceId,
       correlationId: randomUUID(),
@@ -534,6 +549,39 @@ export async function startStack({
     requestTimeoutMs: operationTimeoutMs,
   });
   directRootFixtures.set(base, admission);
+  async function approveRuleCatalogGroupMemberships(ruleSetVersionId) {
+    const rules = (
+      await q(
+        `SELECT "assessmentRuleId", "assessmentRuleVersion", ordinal FROM "AssessmentRule" WHERE "ruleSetVersionId"=$1 ORDER BY ordinal`,
+        [ruleSetVersionId],
+      )
+    ).rows;
+    for (const rule of rules) {
+      await q(
+        `INSERT INTO "RuleCatalogGroupMembership"(
+           id, "ruleSetVersionId", "assessmentRuleId", "assessmentRuleVersion",
+           "groupId", "taxonomyVersion", "nameEn", "nameVi", "descriptionEn", "descriptionVi",
+           "rationaleEn", "rationaleVi", "actor", "lifecycleStage", "sourceReferences",
+           ordinal, state, "submittedBy", "approvedBy", "approvedAt"
+         ) VALUES (
+           $1, $2, $3, $4,
+           'USER_FACING_TRANSPARENCY', 'LCSP_RULE_THEMES_V1', 'Transparency', 'Minh bạch',
+           'Transparency description', 'Mô tả minh bạch',
+           'Rationale', 'Lý do', 'DEPLOYER', 'DEPLOYMENT',
+           '[{"documentId":"SYNTHETIC-NOTICE-INSTRUMENT","locator":"art-1"}]'::jsonb,
+           $5, 'APPROVED', 'test-user', 'test-admin', now()
+         ) ON CONFLICT DO NOTHING`,
+        [
+          randomUUID(),
+          ruleSetVersionId,
+          rule.assessmentRuleId,
+          rule.assessmentRuleVersion,
+          rule.ordinal,
+        ],
+      );
+    }
+  }
+
   return {
     admission,
     server,
@@ -549,6 +597,7 @@ export async function startStack({
     activateLegalSource,
     startPreparationFixture,
     materializeLegalSource,
+    approveRuleCatalogGroupMemberships,
     databaseUrl,
     checkpointDatabaseUrl,
     logs: log,

@@ -1,0 +1,174 @@
+{
+  "predictionVersion": "LCSP-400-ACTUAL-PREPARATION-PREDICTIONS-V1",
+  "evaluationTarget": "RULE_SET_PREPARATION_OUTPUT",
+  "casePredictions": [
+    {
+      "caseId": "actual-prep-case-001",
+      "stage": "RULE_SET_PREPARATION",
+      "evaluationTarget": "RULE_SET_PREPARATION_OUTPUT",
+      "observationKind": "GENERATED_LCSP_OUTPUT",
+      "targetBinding": {
+        "bindingKind": "RULE_SET_PREPARATION_OUTPUT",
+        "candidateCaseId": "actual-prep-case-001",
+        "runId": "run-prod-prep-decree142-2026",
+        "manifestSha256": "17e212ddb1557d6de946ee6826767d63f9df0697248cf2b10eee0c343cff9c87",
+        "sourceId": "VN_DECREE_142_2026_ND_CP",
+        "sourceVersion": "142-2026-ND-CP@pdf-sha256:b2f71e9b86a878e4e91e0f59478b893f98a7db853112de66f3a7c58cbf392e18",
+        "provisionRefs": [
+          "article-12"
+        ],
+        "claimId": "prep-actual-claim-001",
+        "claimSha256": "c6c78338017913223060e3aa55adb766b5bae6095a1d36522037bd10e0241af8",
+        "outputSha256": "1e63f89ad422dd12db1dc0e0b28652245954f886eab18d845b3aaee20b5e46fb",
+        "instructionBundleDigest": null,
+        "skillVersionDigest": null
+      },
+      "humanJudgments": {},
+      "dimensionPredictions": {}
+    },
+    {
+      "caseId": "actual-prep-case-002",
+      "stage": "RULE_SET_PREPARATION",
+      "evaluationTarget": "RULE_SET_PREPARATION_OUTPUT",
+      "observationKind": "GENERATED_LCSP_OUTPUT",
+      "targetBinding": {
+        "bindingKind": "RULE_SET_PREPARATION_OUTPUT",
+        "candidateCaseId": "actual-prep-case-002",
+        "runId": "run-prod-prep-decree142-2026",
+        "manifestSha256": "17e212ddb1557d6de946ee6826767d63f9df0697248cf2b10eee0c343cff9c87",
+        "sourceId": "VN_DECREE_142_2026_ND_CP",
+        "sourceVersion": "142-2026-ND-CP@pdf-sha256:b2f71e9b86a878e4e91e0f59478b893f98a7db853112de66f3a7c58cbf392e18",
+        "provisionRefs": [
+          "article-12"
+        ],
+        "claimId": "prep-actual-claim-002",
+        "claimSha256": "a4ea6bd2a1c41f376e99115cc29d3914112c628dc6af9698d8054ff825e920f8",
+        "outputSha256": "1e63f89ad422dd12db1dc0e0b28652245954f886eab18d845b3aaee20b5e46fb",
+        "instructionBundleDigest": null,
+        "skillVersionDigest": null
+      },
+      "humanJudgments": {},
+      "dimensionPredictions": {}
+    },
+    {
+      "caseId": "actual-prep-case-003",
+      "stage": "RULE_SET_PREPARATION",
+      "evaluationTarget": "RULE_SET_PREPARATION_OUTPUT",
+      "observationKind": "GENERATED_LCSP_OUTPUT",
+      "targetBinding": {
+        "bindingKind": "RULE_SET_PREPARATION_OUTPUT",
+        "candidateCaseId": "actual-prep-case-003",
+        "runId": "run-prod-prep-decree142-2026",
+        "manifestSha256": "17e212ddb1557d6de946ee6826767d63f9df0697248cf2b10eee0c343cff9c87",
+        "sourceId": "VN_DECREE_142_2026_ND_CP",
+        "sourceVersion": "142-2026-ND-CP@pdf-sha256:b2f71e9b86a878e4e91e0f59478b893f98a7db853112de66f3a7c58cbf392e18",
+        "provisionRefs": [
+          "article-12"
+        ],
+        "claimId": "prep-actual-claim-003",
+        "claimSha256": "bef3db3a313b5ad81e529f6aa9cd7e47d19017fda3eb94f8986ef28a619a0ab6",
+        "outputSha256": "1e63f89ad422dd12db1dc0e0b28652245954f886eab18d845b3aaee20b5e46fb",
+        "instructionBundleDigest": null,
+        "skillVersionDigest": null
+      },
+      "humanJudgments": {},
+      "dimensionPredictions": {}
+    },
+    {
+      "caseId": "actual-prep-case-004",
+      "stage": "RULE_SET_PREPARATION",
+      "evaluationTarget": "RULE_SET_PREPARATION_OUTPUT",
+      "observationKind": "GENERATED_LCSP_OUTPUT",
+      "targetBinding": {
+        "bindingKind": "RULE_SET_PREPARATION_OUTPUT",
+        "candidateCaseId": "actual-prep-case-004",
+        "runId": "run-prod-prep-decree142-2026",
+        "manifestSha256": "17e212ddb1557d6de946ee6826767d63f9df0697248cf2b10eee0c343cff9c87",
+        "sourceId": "VN_DECREE_142_2026_ND_CP",
+        "sourceVersion": "142-2026-ND-CP@pdf-sha256:b2f71e9b86a878e4e91e0f59478b893f98a7db853112de66f3a7c58cbf392e18",
+        "provisionRefs": [
+          "article-16"
+        ],
+        "claimId": "prep-actual-claim-004",
+        "claimSha256": "a7a3d2859d32cab411470f44202cfeaa41a7e9b08f5d20b7f71e4185544d50a2",
+        "outputSha256": "1e63f89ad422dd12db1dc0e0b28652245954f886eab18d845b3aaee20b5e46fb",
+        "instructionBundleDigest": null,
+        "skillVersionDigest": null
+      },
+      "humanJudgments": {},
+      "dimensionPredictions": {}
+    },
+    {
+      "caseId": "actual-prep-case-005",
+      "stage": "RULE_SET_PREPARATION",
+      "evaluationTarget": "RULE_SET_PREPARATION_OUTPUT",
+      "observationKind": "GENERATED_LCSP_OUTPUT",
+      "targetBinding": {
+        "bindingKind": "RULE_SET_PREPARATION_OUTPUT",
+        "candidateCaseId": "actual-prep-case-005",
+        "runId": "run-prod-prep-decree142-2026",
+        "manifestSha256": "17e212ddb1557d6de946ee6826767d63f9df0697248cf2b10eee0c343cff9c87",
+        "sourceId": "VN_DECREE_142_2026_ND_CP",
+        "sourceVersion": "142-2026-ND-CP@pdf-sha256:b2f71e9b86a878e4e91e0f59478b893f98a7db853112de66f3a7c58cbf392e18",
+        "provisionRefs": [
+          "article-16"
+        ],
+        "claimId": "prep-actual-claim-005",
+        "claimSha256": "f2c268ec7b8907e5908890d4b7f91978521b2c4adbecf9e8d619fb14d600697d",
+        "outputSha256": "1e63f89ad422dd12db1dc0e0b28652245954f886eab18d845b3aaee20b5e46fb",
+        "instructionBundleDigest": null,
+        "skillVersionDigest": null
+      },
+      "humanJudgments": {},
+      "dimensionPredictions": {}
+    },
+    {
+      "caseId": "actual-prep-case-006",
+      "stage": "RULE_SET_PREPARATION",
+      "evaluationTarget": "RULE_SET_PREPARATION_OUTPUT",
+      "observationKind": "GENERATED_LCSP_OUTPUT",
+      "targetBinding": {
+        "bindingKind": "RULE_SET_PREPARATION_OUTPUT",
+        "candidateCaseId": "actual-prep-case-006",
+        "runId": "run-prod-prep-decree142-2026",
+        "manifestSha256": "17e212ddb1557d6de946ee6826767d63f9df0697248cf2b10eee0c343cff9c87",
+        "sourceId": "VN_DECREE_142_2026_ND_CP",
+        "sourceVersion": "142-2026-ND-CP@pdf-sha256:b2f71e9b86a878e4e91e0f59478b893f98a7db853112de66f3a7c58cbf392e18",
+        "provisionRefs": [
+          "article-17"
+        ],
+        "claimId": "prep-actual-claim-006",
+        "claimSha256": "d293252f25ba6e4cbdbb3fe089a5f0f10cbe4d45769ecafeaa55d966db053adb",
+        "outputSha256": "1e63f89ad422dd12db1dc0e0b28652245954f886eab18d845b3aaee20b5e46fb",
+        "instructionBundleDigest": null,
+        "skillVersionDigest": null
+      },
+      "humanJudgments": {},
+      "dimensionPredictions": {}
+    },
+    {
+      "caseId": "actual-prep-case-007",
+      "stage": "RULE_SET_PREPARATION",
+      "evaluationTarget": "RULE_SET_PREPARATION_OUTPUT",
+      "observationKind": "GENERATED_LCSP_OUTPUT",
+      "targetBinding": {
+        "bindingKind": "RULE_SET_PREPARATION_OUTPUT",
+        "candidateCaseId": "actual-prep-case-007",
+        "runId": "run-prod-prep-decree142-2026",
+        "manifestSha256": "17e212ddb1557d6de946ee6826767d63f9df0697248cf2b10eee0c343cff9c87",
+        "sourceId": "VN_DECREE_142_2026_ND_CP",
+        "sourceVersion": "142-2026-ND-CP@pdf-sha256:b2f71e9b86a878e4e91e0f59478b893f98a7db853112de66f3a7c58cbf392e18",
+        "provisionRefs": [
+          "article-17"
+        ],
+        "claimId": "prep-actual-claim-007",
+        "claimSha256": "3f49373cb13309bf1ba2c5355fccd84acb938711ef0d09ffae9a8a34cb9e5f25",
+        "outputSha256": "1e63f89ad422dd12db1dc0e0b28652245954f886eab18d845b3aaee20b5e46fb",
+        "instructionBundleDigest": null,
+        "skillVersionDigest": null
+      },
+      "humanJudgments": {},
+      "dimensionPredictions": {}
+    }
+  ]
+}

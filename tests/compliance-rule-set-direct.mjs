@@ -17,7 +17,7 @@ try {
     { locator: "art-3", content: "Article 3. External reporting\n1. Providers must deliver a signed report to the competent authority." },
   ];
   const bytes = Buffer.from(chunks.map((c) => c.content).join("\n"));
-  const sourceId = await stack.seedLegalSource({ name: "direct-http-" + randomUUID(), status: "ACTIVE", documentId: "DIRECT-FIXTURE", sourceBytes: bytes, sourceSha256: contentHash(bytes), chunks: chunks.map((c) => ({ ...c, contentSha256: contentHash(c.content) })) });
+  const sourceId = await stack.seedLegalSource({ name: "direct-http-" + randomUUID(), status: "ACTIVE", documentId: "DIRECT-FIXTURE", sourceBytes: bytes, sourceSha256: contentHash(bytes), officialDocument: { sha256: "181b8687613093eaf42d09af506999a22c7b13453ede8ef574ac48de2e1fdd1b", downloadUrl: "https://congbaocdn.chinhphu.vn/180507251028987904/2026/1/26/l134signed-176941401701024378539.pdf" }, chunks: chunks.map((c) => ({ ...c, contentSha256: contentHash(c.content) })) });
   const { preparationRunId } = await stack.startPreparationFixture(sourceId);
   const run = (await stack.q('SELECT "executionContract","targetDate" FROM "RuleSetPreparationRun" WHERE id=$1', [preparationRunId])).rows[0];
   assert.equal(run.executionContract, "DIRECT_DRAFT_V1");

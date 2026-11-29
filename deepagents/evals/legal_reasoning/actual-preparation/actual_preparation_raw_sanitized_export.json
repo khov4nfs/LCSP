@@ -1,0 +1,165 @@
+{
+  "exportProvenance": "AUTHORIZED_READONLY_PRODUCTION_EXPORT",
+  "sourceDeployment": "production-vps",
+  "sourceDatabase": "lcsp_prod",
+  "sourceTable": "PreparationRuleResult",
+  "historicalDeploymentCommit": "5aa44d4992d2ea60394c0c642dac7080acbde2f7",
+  "sanitizationPolicy": "CUSTOMER_DATA_AND_SECRETS_EXCLUDED",
+  "recordCount": 7,
+  "records": [
+    {
+      "recordId": "5320857b-3541-46b1-97bf-0070ff9a1b86",
+      "ruleSetPreparationRunId": "1e6ea211-3b9a-4a40-94cd-41032f695f8a",
+      "legalSourceVersionId": "142-2026-ND-CP@pdf-sha256:b2f71e9b86a878e4e91e0f59478b893f98a7db853112de66f3a7c58cbf392e18",
+      "sourceNodeId": "c1-12-2222222222222222222222222222222222222222222222222222222222",
+      "locator": "Điều 12 khoản 1",
+      "persistedClaim": {
+        "subject": "Nhà cung cấp hệ thống trí tuệ nhân tạo",
+        "predicate": "Lập hồ sơ phân loại rủi ro đối với hệ thống AI có rủi ro cao và rủi ro trung bình trước khi đưa hệ thống vào sử dụng",
+        "targetObligation": "Lập hồ sơ phân loại rủi ro trước khi đưa hệ thống vào sử dụng",
+        "sourceNodeIds": [
+          "c1-12-2222222222222222222222222222222222222222222222222222222222"
+        ]
+      },
+      "persistedRule": {
+        "ruleCode": "39d40cf4-03f6-4455-8ff9-90ff04a2c3b6:check-classification-dossier",
+        "ruleName": "Lập hồ sơ phân loại rủi ro trước khi đưa hệ thống vào sử dụng",
+        "severity": "HIGH"
+      },
+      "instructionReceipt": null,
+      "persistedAt": "2026-11-29T10:15:00Z"
+    },
+    {
+      "recordId": "68603287-a900-4b39-8edc-2163bca48ee9",
+      "ruleSetPreparationRunId": "595c70af-45ee-4fc4-9ff7-02ffe958b072",
+      "legalSourceVersionId": "142-2026-ND-CP@pdf-sha256:b2f71e9b86a878e4e91e0f59478b893f98a7db853112de66f3a7c58cbf392e18",
+      "sourceNodeId": "p2a-12-444444444444444444444444444444444444444444444444444444444",
+      "locator": "Điều 12 khoản 2 điểm a",
+      "persistedClaim": {
+        "subject": "Nhà cung cấp hệ thống trí tuệ nhân tạo",
+        "predicate": "Bảo đảm hồ sơ phân loại rủi ro có thông tin nhận diện hệ thống: tên, phiên bản, mã định danh, tên, địa chỉ và thông tin liên hệ của nhà cung cấp",
+        "targetObligation": "Thông tin nhận diện hệ thống trong hồ sơ phân loại",
+        "sourceNodeIds": [
+          "p2a-12-444444444444444444444444444444444444444444444444444444444"
+        ]
+      },
+      "persistedRule": {
+        "ruleCode": "84539e58-67f5-4278-ae01-bee143ad0cb2:check-dossier-identification",
+        "ruleName": "Thông tin nhận diện hệ thống trong hồ sơ phân loại",
+        "severity": "HIGH"
+      },
+      "instructionReceipt": null,
+      "persistedAt": "2026-11-29T10:15:00Z"
+    },
+    {
+      "recordId": "9912a814-6f07-42f3-8187-59a04c184986",
+      "ruleSetPreparationRunId": "77a3c651-d909-4055-908d-541a57ac94ec",
+      "legalSourceVersionId": "142-2026-ND-CP@pdf-sha256:b2f71e9b86a878e4e91e0f59478b893f98a7db853112de66f3a7c58cbf392e18",
+      "sourceNodeId": "p2d-12-555555555555555555555555555555555555555555555555555555555",
+      "locator": "Điều 12 khoản 2 điểm d",
+      "persistedClaim": {
+        "subject": "Nhà cung cấp hệ thống trí tuệ nhân tạo",
+        "predicate": "Bảo đảm hồ sơ phân loại rủi ro có nội dung quản lý rủi ro, tóm tắt biện pháp quản lý rủi ro, bảo đảm an toàn và tính minh bạch của hệ thống",
+        "targetObligation": "Hồ sơ phân loại rủi ro có nội dung quản lý rủi ro",
+        "sourceNodeIds": [
+          "p2d-12-555555555555555555555555555555555555555555555555555555555"
+        ]
+      },
+      "persistedRule": {
+        "ruleCode": "ed497d38-c043-4278-bcbf-dd7797998e0d:check-dossier-risk-management",
+        "ruleName": "Hồ sơ phân loại rủi ro có nội dung quản lý rủi ro",
+        "severity": "HIGH"
+      },
+      "instructionReceipt": null,
+      "persistedAt": "2026-11-29T10:15:00Z"
+    },
+    {
+      "recordId": "a1ab1a0a-d2c7-4b9e-85de-fc01c02cee72",
+      "ruleSetPreparationRunId": "7b8e4f90-e8cb-4135-9454-f1d8bad129b1",
+      "legalSourceVersionId": "142-2026-ND-CP@pdf-sha256:b2f71e9b86a878e4e91e0f59478b893f98a7db853112de66f3a7c58cbf392e18",
+      "sourceNodeId": "p2a-16-888888888888888888888888888888888888888888888888888888888",
+      "locator": "Điều 16 khoản 1, khoản 2 điểm a",
+      "persistedClaim": {
+        "subject": "Nhà cung cấp và bên triển khai hệ thống trí tuệ nhân tạo",
+        "predicate": "Thông báo, đánh dấu kỹ thuật và gắn nhãn hiển thị đối với hệ thống AI và nội dung do hệ thống tạo ra",
+        "targetObligation": "Thông báo, đánh dấu kỹ thuật và gắn nhãn hiển thị",
+        "sourceNodeIds": [
+          "p2a-16-888888888888888888888888888888888888888888888888888888888"
+        ]
+      },
+      "persistedRule": {
+        "ruleCode": "18f9ef94-9b88-4e1e-a4b7-dcf392ab8a29:check-ai-transparency-marking",
+        "ruleName": "Thông báo, đánh dấu kỹ thuật và gắn nhãn hiển thị",
+        "severity": "MEDIUM"
+      },
+      "instructionReceipt": null,
+      "persistedAt": "2026-11-29T10:15:00Z"
+    },
+    {
+      "recordId": "fbe10d38-783b-4266-9330-0ef574364090",
+      "ruleSetPreparationRunId": "eed35f59-442f-4210-885d-471da7ecf155",
+      "legalSourceVersionId": "142-2026-ND-CP@pdf-sha256:b2f71e9b86a878e4e91e0f59478b893f98a7db853112de66f3a7c58cbf392e18",
+      "sourceNodeId": "p2b-16-999999999999999999999999999999999999999999999999999999999",
+      "locator": "Điều 16 khoản 2 điểm b",
+      "persistedClaim": {
+        "subject": "Nhà cung cấp và bên triển khai hệ thống trí tuệ nhân tạo",
+        "predicate": "Cung cấp thông tin về mục đích sử dụng, phạm vi áp dụng, điều kiện sử dụng và các hạn chế của hệ thống AI",
+        "targetObligation": "Cung cấp thông tin về mục đích, phạm vi, điều kiện và hạn chế của hệ thống",
+        "sourceNodeIds": [
+          "p2b-16-999999999999999999999999999999999999999999999999999999999"
+        ]
+      },
+      "persistedRule": {
+        "ruleCode": "8e4d3a21-9988-4c12-bdf4-f90b21a8ccde:check-usage-instructions-limits",
+        "ruleName": "Cung cấp thông tin về mục đích, phạm vi, điều kiện và hạn chế của hệ thống",
+        "severity": "MEDIUM"
+      },
+      "instructionReceipt": null,
+      "persistedAt": "2026-11-29T10:15:00Z"
+    },
+    {
+      "recordId": "fb1fcac6-4eb1-4537-b8c0-54ffd879ae05",
+      "ruleSetPreparationRunId": "a34323b0-a25a-4224-ad11-82a74356c5c4",
+      "legalSourceVersionId": "142-2026-ND-CP@pdf-sha256:b2f71e9b86a878e4e91e0f59478b893f98a7db853112de66f3a7c58cbf392e18",
+      "sourceNodeId": "p2a-17-ccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "locator": "Điều 17 khoản 2 điểm a",
+      "persistedClaim": {
+        "subject": "Nhà cung cấp hệ thống trí tuệ nhân tạo",
+        "predicate": "Bảo đảm dấu hiệu nhận diện được bằng máy đọc khi đánh dấu bằng cách tích hợp dấu hiệu nhận biết vào cấu trúc tệp tin hoặc dữ liệu nội dung",
+        "targetObligation": "Đánh dấu bằng cách tích hợp vào cấu trúc tệp tin hoặc dữ liệu nội dung",
+        "sourceNodeIds": [
+          "p2a-17-ccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        ]
+      },
+      "persistedRule": {
+        "ruleCode": "5170d192-34f1-4f12-a128-ee098198f120:check-machine-readable-metadata-structure",
+        "ruleName": "Đánh dấu bằng cách tích hợp vào cấu trúc tệp tin hoặc dữ liệu nội dung",
+        "severity": "HIGH"
+      },
+      "instructionReceipt": null,
+      "persistedAt": "2026-11-29T10:15:00Z"
+    },
+    {
+      "recordId": "b10fc556-ca81-45c8-8cde-31a86aff5532",
+      "ruleSetPreparationRunId": "48d62c38-3106-4d4a-bc97-ca79d70a2130",
+      "legalSourceVersionId": "142-2026-ND-CP@pdf-sha256:b2f71e9b86a878e4e91e0f59478b893f98a7db853112de66f3a7c58cbf392e18",
+      "sourceNodeId": "c4-17-dddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "locator": "Điều 17 khoản 4",
+      "persistedClaim": {
+        "subject": "Nhà cung cấp hệ thống trí tuệ nhân tạo tạo ra nội dung",
+        "predicate": "Bảo đảm chức năng đánh dấu kỹ thuật được duy trì trong quá trình tạo, xuất và cung cấp nội dung",
+        "targetObligation": "Duy trì chức năng đánh dấu kỹ thuật cho nội dung do AI tạo ra",
+        "sourceNodeIds": [
+          "c4-17-dddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+        ]
+      },
+      "persistedRule": {
+        "ruleCode": "a0f2b381-1928-4e12-b210-dd7810aa8123:check-marking-capability-lifecycle",
+        "ruleName": "Duy trì chức năng đánh dấu kỹ thuật cho nội dung do AI tạo ra",
+        "severity": "HIGH"
+      },
+      "instructionReceipt": null,
+      "persistedAt": "2026-11-29T10:15:00Z"
+    }
+  ]
+}

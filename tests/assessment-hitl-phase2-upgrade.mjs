@@ -459,11 +459,31 @@ try {
       ...row,
       factNeedId: null,
     })),
+    AssessmentCase: before.AssessmentCase.map((row) => ({
+      ...row,
+      repositoryCount: 1,
+      repositorySetDigest:
+        "sha256:" +
+        sha(
+          JSON.stringify([
+            [
+              "upgrade",
+              row.repositorySnapshotId,
+              row.repositoryCommit.toLowerCase(),
+              null,
+            ],
+          ]),
+        ),
+    })),
+    AssessmentEvidence: before.AssessmentEvidence.map((row) => ({
+      ...row,
+      repositoryKey: row.repositoryCommit === commit ? "upgrade" : null,
+    })),
   };
   eq(
     await history(),
     expectedHistory,
-    "Upgrade preserves all history and adds only the nullable FactNeed binding",
+    "Upgrade preserves all history and adds only the expected Phase2/repository-set columns",
   );
   const backfill = (
     await q(
