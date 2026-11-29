@@ -111,6 +111,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     p_legal_trace.add_argument("--dataset", type=Path, default=None)
     p_legal_trace.add_argument("--output-dir", type=Path, required=True)
     p_legal_trace.add_argument("--overwrite", action="store_true")
+    p_legal_trace.add_argument("--mode", choices=["OFFLINE_DIAGNOSTIC", "LIVE"], default="OFFLINE_DIAGNOSTIC")
+    p_legal_trace.add_argument("--allow-live", action="store_true")
+    p_legal_trace.add_argument("--model-route", default="offline-diagnostic")
 
     args = parser.parse_args(argv)
 
@@ -122,10 +125,18 @@ def main(argv: Sequence[str] | None = None) -> int:
             args.output_dir,
             dataset_path=args.dataset or TRACE_FIXTURE_PATH,
             overwrite=args.overwrite,
+            mode=args.mode,
+            allow_live=args.allow_live,
+            model_route=args.model_route,
         )
         print(json.dumps({
             "schemaVersion": report["schemaVersion"],
+            "executionMode": report["executionMode"],
+            "isDiagnosticOnly": report["isDiagnosticOnly"],
             "manifestSha256": report["manifestSha256"],
+            "goldReviewPassed": report["goldReviewPassed"],
+            "semanticAcceptancePassed": report["semanticAcceptancePassed"],
+            "promotionAllowed": report["promotionAllowed"],
             "acceptanceStatus": report["acceptanceStatus"],
             "results": report["results"],
         }, ensure_ascii=False))

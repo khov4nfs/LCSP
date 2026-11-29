@@ -1,22 +1,28 @@
 {
-  "acceptanceStatus": "BLOCKED_UNREVIEWED_GOLD",
+  "acceptanceStatus": "BLOCKED_OFFLINE_DIAGNOSTIC_ONLY",
   "corpusId": "lcsp-402-vn-cong-bao-v1",
   "corpusManifestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
   "corpusVersion": "2026-11-28.vn-cong-bao-v1",
-  "datasetSha256": "57ccef3d0d20bb211541e9aa37497ea6994b7c7892aef59f616fd17597d324d7",
+  "datasetSha256": "fd16822ab82e833332cd063d37f1ac9a96d04ab353f2b8eea84fad16244504f6",
+  "executionMode": "OFFLINE_DIAGNOSTIC",
   "goldApprovalStatus": "SEEDED_UNREVIEWED",
-  "manifestSha256": "cd601a1637f8a41bc65a1616cb5533b624a64c957a59399640669b5fb390ffa8",
-  "mode": "OFFLINE_FIXTURE",
-  "perPairResultsSha256": "2870d46c7a01dafa00e8464ae058a21a4e46ed32c4a6078e1ab24add16661e6c",
+  "goldReviewPassed": false,
+  "isDiagnosticOnly": true,
+  "manifestSha256": "1996b65c7c27cbf57e87eef6e3c1b3f95275c934686903024bfbb321ed0d43e8",
+  "modelRoute": "offline-diagnostic",
+  "perPairResultsSha256": "e4493dc072455f7646c52ccc410ddf024f7565d9e62ba14ee036328c521a561a",
+  "productionInstructionsSha256": "c6187b5e1978f9008425784cd050c4d09fb7a132d64be6767d4e749dd06a88fa",
+  "promotionAllowed": false,
   "promptVersions": {
-    "PROMPT_BASELINE_V1": "8901a3d6bcc4c465bbf8591968c33990f979f4af13cdd21423b777f0becc6f71",
-    "PROMPT_TRACEABILITY_V2": "ac6eeb5dc47b67f56e8e0c8a190dce041a4d179f87178c9839c68bfcd2cfd53f"
+    "PROMPT_BASELINE_V1": "caf1252735bb4fe23a4c62459da501234d203e6e6f2992b00386e21ec146b8b6",
+    "PROMPT_TRACEABILITY_V2": "78631b68f69b9a1a6219265d6d9b412ed800c4ce76d6a7edb0567ef39234980b"
   },
   "runId": "p06-legal-traceability-v1",
   "schemaVersion": "LCSP_P06_MANIFEST_V1",
+  "semanticAcceptancePassed": false,
   "sourceAdmission": {
     "manifestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
     "officialVnVerified": true
   },
-  "strategyImplementationSha256": "835c4c5980f3a159053802c1503f1bbc3562b47f53267daf74836e2039ec72cc"
+  "strategyImplementationSha256": "012f412831de0765bb05ee734eb9be3f139ec7810f6b3957dd9ac4c7a69f1fb7"
 }

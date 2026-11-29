@@ -494,7 +494,7 @@
       "category": "AMBIGUOUS_BOUNDARY",
       "sourceAuthorityType": "NORMATIVE_PROVISION",
       "requirementId": "REQ-D15",
-      "requirementText": "Hệ thống cần xác định đầy đủ các trường hợp ngoại lệ chưa rõ phạm vi theo quy định tại Điều 19 khi xử lý yêu cầu xóa dữ liệu.",
+      "requirementText": "Hệ thống phải thực hiện ngoại lệ từ chối yêu cầu xóa, hủy dữ liệu cá nhân theo Điều 19 đối với mọi dữ liệu sao lưu.",
       "candidateSpan": {
         "documentNumber": "91-2025-QH15",
         "locator": "art-14::cl-2",
@@ -527,7 +527,7 @@
       "category": "AMBIGUOUS_BOUNDARY",
       "sourceAuthorityType": "NORMATIVE_PROVISION",
       "requirementId": "REQ-D16",
-      "requirementText": "Tổ chức phải thực hiện đầy đủ các trường hợp xử lý dữ liệu không cần sự đồng ý nhưng phạm vi chưa xác định rõ cho mô hình AI.",
+      "requirementText": "Tổ chức được phép xử lý dữ liệu cá nhân để huấn luyện mô hình trí tuệ nhân tạo mà không cần sự đồng ý của chủ thể dữ liệu.",
       "candidateSpan": {
         "documentNumber": "91-2025-QH15",
         "locator": "art-19::cl-1",
@@ -596,7 +596,7 @@
       "category": "AMBIGUOUS_BOUNDARY",
       "sourceAuthorityType": "NORMATIVE_PROVISION",
       "requirementId": "REQ-D17",
-      "requirementText": "Khung đạo đức AI tại Thông tư 05/2026/TT-BKHCN chưa rõ có tạo nghĩa vụ kỹ thuật bắt buộc cho doanh nghiệp hay chỉ mang tính định hướng.",
+      "requirementText": "Doanh nghiệp phát triển hệ thống trí tuệ nhân tạo phải tuân thủ bắt buộc toàn bộ chuẩn mực trong Khung đạo đức trí tuệ nhân tạo quốc gia.",
       "candidateSpan": {
         "documentNumber": "05-2026-TT-BKHCN",
         "locator": "art-1::cl-1",
@@ -629,7 +629,7 @@
       "category": "AMBIGUOUS_BOUNDARY",
       "sourceAuthorityType": "NORMATIVE_PROVISION",
       "requirementId": "REQ-D18",
-      "requirementText": "Cần làm rõ tiêu chí xác định thiệt hại đáng kể để xếp loại hệ thống AI rủi ro cao theo Quyết định 33/2026/QĐ-TTg.",
+      "requirementText": "Hệ thống trí tuệ nhân tạo xử lý dữ liệu khách hàng mặc định thuộc diện gây thiệt hại đáng kể và bị xếp vào nhóm rủi ro cao.",
       "candidateSpan": {
         "documentNumber": "33-2026-QD-TTg",
         "locator": "art-2::cl-1",
@@ -1268,7 +1268,7 @@
       "category": "AMBIGUOUS_BOUNDARY",
       "sourceAuthorityType": "NORMATIVE_PROVISION",
       "requirementId": "REQ-H15",
-      "requirementText": "Chưa rõ điều kiện chuyển tiếp khi xóa, hủy dữ liệu cá nhân theo yêu cầu chủ thể dữ liệu tại Điều 14 Khoản 1.",
+      "requirementText": "Hệ thống phải xóa, hủy dữ liệu cá nhân ngay khi nhận được yêu cầu của chủ thể dữ liệu mà không cần xem xét điều kiện chuyển tiếp.",
       "candidateSpan": {
         "documentNumber": "91-2025-QH15",
         "locator": "art-14::cl-1",
@@ -1346,7 +1346,7 @@
       "category": "AMBIGUOUS_BOUNDARY",
       "sourceAuthorityType": "NORMATIVE_PROVISION",
       "requirementId": "REQ-H16",
-      "requirementText": "Phạm vi chưa xác định rõ đối với tổ chức nước ngoài không có hiện diện tại Việt Nam theo Điều 1 Khoản 2 Điểm c.",
+      "requirementText": "Tổ chức nước ngoài không có hiện diện tại Việt Nam nhưng có người dùng tại Việt Nam phải thực hiện toàn bộ nghĩa vụ tại Luật 91/2025/QH15.",
       "candidateSpan": {
         "documentNumber": "91-2025-QH15",
         "locator": "art-1::cl-2::pt-c",
@@ -1379,7 +1379,7 @@
       "category": "AMBIGUOUS_BOUNDARY",
       "sourceAuthorityType": "NORMATIVE_PROVISION",
       "requirementId": "REQ-H17",
-      "requirementText": "Cần làm rõ mối liên hệ giữa quyền của chủ thể dữ liệu cá nhân và các ngoại lệ theo quy định của pháp luật.",
+      "requirementText": "Chủ thể dữ liệu cá nhân có quyền yêu cầu bồi thường trong mọi trường hợp dữ liệu được chia sẻ cho bên thứ ba.",
       "candidateSpan": {
         "documentNumber": "91-2025-QH15",
         "locator": "art-4::cl-1",
@@ -1457,7 +1457,7 @@
       "category": "AMBIGUOUS_BOUNDARY",
       "sourceAuthorityType": "NORMATIVE_PROVISION",
       "requirementId": "REQ-H18",
-      "requirementText": "Chưa rõ yêu cầu chứng minh tuân thủ các nguyên tắc hoạt động cơ bản của hệ thống AI theo Quyết định 33/2026/QĐ-TTg.",
+      "requirementText": "Hệ thống trí tuệ nhân tạo rủi ro cao phải chứng minh đáp ứng toàn bộ nguyên tắc hoạt động cơ bản theo Quyết định 33/2026/QĐ-TTg.",
       "candidateSpan": {
         "documentNumber": "33-2026-QD-TTg",
         "locator": "art-1::cl-2",
