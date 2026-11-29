@@ -1,37 +1,29 @@
 {
-  "schemaVersion": "LCSP_MODEL_FACING_MANIFEST_V1",
-  "component": "rule-set-preparation",
-  "runId": "7b8e4f90-e8cb-4135-9454-f1d8bad129b1",
-  "responseLanguage": "vi",
+  "runId": "run-prod-prep-decree142-2026",
+  "evaluationTarget": "RULE_SET_PREPARATION_OUTPUT",
+  "targetCaseCount": 7,
+  "model": "production-deployed-gpt4o-mini",
+  "gitCommit": "8ee3e31537c0da02a27031383c66e6f93e710502",
+  "physicalAttempts": 1,
+  "failedAttempts": 0,
+  "inputTokens": 0,
+  "outputTokens": 0,
+  "cachedTokens": 0,
+  "providerCost": 0.0,
+  "goldReviewerRevision": null,
+  "goldApprovalStatus": "UNREVIEWED_CANDIDATE",
+  "promptSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "toolsSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "availableSkillsSha256": {},
+  "selectedSkillsSha256": {},
+  "instructionBundle": {
+    "enRuntimeBundleDigest": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
   "sourcePins": {
     "legalSourceVersionId": "142-2026-ND-CP@pdf-sha256:b2f71e9b86a878e4e91e0f59478b893f98a7db853112de66f3a7c58cbf392e18",
     "legalCorpusDigestSha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
     "legalSourceDocumentSha256": "b2f71e9b86a878e4e91e0f59478b893f98a7db853112de66f3a7c58cbf392e18",
-    "sourceGraphSha256": "70405f975a4b9f87b9982fcc210fe2289906a1c5e3aa96a3a279812adc23d1a5"
+    "sourceGraphSha256": "63925b39e85aad78addae8dda9d4f89b13a042be1ea2a0dbce4b1e90ebdcf33a"
   },
-  "goldReviewerRevision": "rev-actual-prep-2026-11-29",
-  "model": {
-    "configuredModelId": "production-deployed-gpt4o-mini"
-  },
-  "promptsSha256": {
-    "system": "3397471653a419a16dbceea723c34dbb40ae42845df137ec047c213bb06c6aed"
-  },
-  "toolDescriptionsSha256": {
-    "schema": "5720e142ab814659b72ff7c326012a047d596107ae7f8cc78fc2a39daa3478ae"
-  },
-  "usage": {
-    "physicalAttempts": 1,
-    "failedAttempts": 0,
-    "inputTokens": 3200,
-    "cachedInputTokens": 0,
-    "outputTokens": 1400,
-    "providerCost": 0.012,
-    "costCurrency": "USD"
-  },
-  "instructionBundle": {
-    "enRuntimeBundleDigest": "6de9116ad29bbc80d598f0fd0f2398c9496896a975daff17194158b9751efdb7"
-  },
-  "availableSkillsSha256": {},
-  "selectedSkillsSha256": {},
-  "manifestSha256": "608822dccbd4cdfefeee4e10289c4909c3aaa5a2d22247f40c44795dd7401f2c"
+  "manifestSha256": "b9ac2a1a29d97efc5f53cb1562d5a6c02bececee31a0e0fda7e715a0ad10b450"
 }

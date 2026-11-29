@@ -200,7 +200,12 @@ def test_absent_preparation_outputs_are_not_simulated_as_an_actual_baseline():
         expected_output_sha256=None,
     )
     assert report["scoringStatus"] == "NOT_SCORED"
-    assert len(report["blockingReasons"]) == 3
+    assert set(report["blockingReasons"]) == {
+        "FROZEN_PREPARATION_OUTPUT_REQUIRED",
+        "FROZEN_PREPARATION_MANIFEST_REQUIRED",
+        "PREPARATION_PINNED_SOURCE_GRAPH_REQUIRED",
+        "FROZEN_PREPARATION_GOLD_REQUIRED",
+    }
     assert report["verifiedSemanticMetrics"] is False
 
 
@@ -224,12 +229,15 @@ def test_revised_proposals_do_not_invent_quality_labels_and_default_cli_uses_exa
     for row in rows:
         assert row["reviewStatus"] == "CANDIDATE"
         assert row["reviewers"] == []
+        assert (
+            row["expected"]["applicability"] is not None
+            and row["expected"]["applicability"]["confidence"] == "CANDIDATE"
+            and row["expected"]["compliance"] is not None
+            and row["expected"]["compliance"]["confidence"] == "CANDIDATE"
+        )
         assert all(
-            row["expected"][key] is not None
-            and row["expected"][key]["confidence"] == "CANDIDATE"
+            row["expected"][key] is None
             for key in (
-                "applicability",
-                "compliance",
                 "actor",
                 "conditions",
                 "exceptions",
@@ -317,14 +325,109 @@ def test_actual_preparation_evidence_integrates_and_reports_separately():
         source_graph_path=source_graph_path,
     )
 
-    assert report["blockingReasons"] == []
+    assert report["artifactValidationStatus"] == "VALIDATED"
+    assert report["artifactBlockingReasons"] == []
     assert report["stage"] == "RULE_SET_PREPARATION"
     assert report["evaluationTarget"] == "RULE_SET_PREPARATION_OUTPUT"
     assert report["scoringStatus"] == "NOT_SCORED"
+    assert "REVIEWED_EVAL_GOLD_NOT_APPROVED" in report["blockingReasons"]
+    assert "REVIEWED_EVAL_GOLD_NOT_APPROVED" in report["goldBlockingReasons"]
     assert report["verifiedSemanticMetrics"] is False
     assert report["reviewAuthenticityStatus"] == "NOT_AUTHENTICATED_BY_TOOL"
     assert report["rubricReport"]["evaluationTarget"] == "RULE_SET_PREPARATION_OUTPUT"
-    assert report["rubricReport"]["coverage"]["targetCaseCount"] == 2
+    assert report["targetCaseCount"] == 7
+
+
+def test_unapproved_gold_cannot_satisfy_reviewed_gate(tmp_path):
+    """Proves unapproved gold fails reviewed_eval_preflight."""
+    prep_dir = PACKAGE_ROOT / "actual-preparation"
+    gold_path = prep_dir / "actual_preparation_gold.json"
+    manifest_path = prep_dir / "actual_preparation_manifest.json"
+    gold_sha = sha256(gold_path.read_bytes()).hexdigest()
+
+    report = integrate_preparation_artifacts(
+        output_path=prep_dir / "actual_preparation_output.json",
+        manifest_path=manifest_path,
+        gold_path=gold_path,
+        approved_gold_sha256=gold_sha,
+        expected_output_sha256=sha256((prep_dir / "actual_preparation_output.json").read_bytes()).hexdigest(),
+        source_graph_path=prep_dir / "actual_source_graph.json",
+    )
+    assert report["scoringStatus"] == "NOT_SCORED"
+    assert "REVIEWED_EVAL_GOLD_NOT_APPROVED" in report["blockingReasons"]
+
+
+def test_self_calculated_hash_cannot_establish_human_approval(tmp_path):
+    """Proves self-calculating the hash of an unapproved gold file fails closed."""
+    prep_dir = PACKAGE_ROOT / "actual-preparation"
+    gold_raw = (prep_dir / "actual_preparation_gold.json").read_bytes()
+    self_sha256 = sha256(gold_raw).hexdigest()
+
+    report = integrate_preparation_artifacts(
+        output_path=prep_dir / "actual_preparation_output.json",
+        manifest_path=prep_dir / "actual_preparation_manifest.json",
+        gold_path=prep_dir / "actual_preparation_gold.json",
+        approved_gold_sha256=self_sha256,
+        expected_output_sha256=sha256((prep_dir / "actual_preparation_output.json").read_bytes()).hexdigest(),
+        source_graph_path=prep_dir / "actual_source_graph.json",
+    )
+    assert report["scoringStatus"] == "NOT_SCORED"
+    assert report["verifiedSemanticMetrics"] is False
+    assert "REVIEWED_EVAL_GOLD_NOT_APPROVED" in report["blockingReasons"]
+
+
+def test_output_derived_claims_cannot_be_promoted_to_approved_gold_without_independent_review(tmp_path):
+    """Proves observed Preparation output cannot be reused as approved gold."""
+    prep_dir = PACKAGE_ROOT / "actual-preparation"
+    output = json.loads((prep_dir / "actual_preparation_output.json").read_text(encoding="utf-8"))
+    fake_gold = {
+        "evaluationTarget": "RULE_SET_PREPARATION_OUTPUT",
+        "legalSourceVersionId": output["semanticGraph"]["legalSourceVersionId"],
+        "goldApprovalStatus": "HUMAN_APPROVED",
+        "goldReviewerRevision": "fabricated-revision-1",
+        "normativeClaims": [
+            {
+                "goldClaimId": f"fake-{c['claimId']}",
+                "claimId": c["claimId"],
+                "subject": c["subject"],
+                "predicate": c["predicate"],
+                "targetObligation": c["targetObligation"],
+                "sourceNodeIds": c["sourceNodeIds"],
+            }
+            for c in output["semanticGraph"]["claims"]
+        ],
+    }
+    fake_gold_path = tmp_path / "fake_gold.json"
+    fake_gold_path.write_text(json.dumps(fake_gold), encoding="utf-8")
+    report = integrate_preparation_artifacts(
+        output_path=prep_dir / "actual_preparation_output.json",
+        manifest_path=prep_dir / "actual_preparation_manifest.json",
+        gold_path=fake_gold_path,
+        approved_gold_sha256=sha256(fake_gold_path.read_bytes()).hexdigest(),
+        expected_output_sha256=sha256((prep_dir / "actual_preparation_output.json").read_bytes()).hexdigest(),
+        source_graph_path=prep_dir / "actual_source_graph.json",
+    )
+    assert report["scoringStatus"] == "NOT_SCORED"
+    assert "REVIEWED_EVAL_GOLD_REVIEW_REVISION_MISSING" in report["blockingReasons"] or "REVIEWED_EVAL_RUN_OR_LOCALE_MISMATCH" in report["blockingReasons"]
+
+
+def test_unreviewed_actual_artifact_reaches_validation_reporting_without_approved_gold(tmp_path):
+    """Proves an actual unreviewed artifact achieves artifact verification without approved gold."""
+    prep_dir = PACKAGE_ROOT / "actual-preparation"
+    report = integrate_preparation_artifacts(
+        output_path=prep_dir / "actual_preparation_output.json",
+        manifest_path=prep_dir / "actual_preparation_manifest.json",
+        gold_path=prep_dir / "actual_preparation_gold.json",
+        approved_gold_sha256=None,
+        expected_output_sha256=sha256((prep_dir / "actual_preparation_output.json").read_bytes()).hexdigest(),
+        annotations_path=prep_dir / "actual_preparation_annotations.jsonl",
+        judgments_path=prep_dir / "actual_preparation_judgments.json",
+        source_graph_path=prep_dir / "actual_source_graph.json",
+    )
+    assert report["artifactValidationStatus"] == "VALIDATED"
+    assert report["artifactBlockingReasons"] == []
+    assert report["scoringStatus"] == "NOT_SCORED"
+    assert "REVIEWED_EVAL_EXPECTED_HASH_INVALID" in report["goldBlockingReasons"]
 
 
 def test_preparation_import_reuses_lcsp402_gate_and_rejects_unreviewed_or_changed_inputs(

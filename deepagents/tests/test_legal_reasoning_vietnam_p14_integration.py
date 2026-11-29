@@ -301,18 +301,18 @@ def test_bound_review_fixture_reaches_score_dataset_without_claiming_human_quali
         if row["caseId"] == candidate["caseId"]
     )
     binding = observed["p14Binding"]
-    conditions_label = candidate["expected"]["conditions"]["label"]
+    compliance_label = candidate["expected"]["compliance"]["label"]
     output_reviewer = {
         "reviewerType": "HUMAN",
         "reviewerId": "test-reviewer-output-1",
         "identityVerificationRef": "https://reviews.acme.com/records/lcsp400-test-output",
         "reviewedAt": "2026-11-28T10:01:00Z",
         "decision": "CONFIRM",
-        "dimensionsReviewed": ["CONDITIONS"],
+        "dimensionsReviewed": ["COMPLIANCE"],
         "dimensionJudgments": [
             {
-                "dimension": "CONDITIONS",
-                "label": conditions_label,
+                "dimension": "COMPLIANCE",
+                "label": compliance_label,
                 "rationale": "Temporary output-binding test fixture.",
             }
         ],
@@ -330,8 +330,8 @@ def test_bound_review_fixture_reaches_score_dataset_without_claiming_human_quali
                 "trialIndex": binding["trialIndex"],
                 "p14Binding": binding,
                 "humanJudgments": {
-                    "conditions": {
-                        "label": conditions_label,
+                    "compliance": {
+                        "label": compliance_label,
                         "reviewStatus": "REVIEWED",
                         "reviewers": [output_reviewer],
                         "reviewerDisagreements": [],

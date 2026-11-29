@@ -1,0 +1,39 @@
+{
+  "provenanceKind": "PRODUCTION_DERIVED_NORMALIZED_EXPORT",
+  "sourceDeployment": "production-vps",
+  "sourceDatabase": "lcsp_prod",
+  "sourceTable": "PreparationRuleResult",
+  "retrievedRecordsCount": 7,
+  "productionRecordIds": [
+    "5320857b-3541-46b1-97bf-0070ff9a1b86",
+    "68603287-a900-4b39-8edc-2163bca48ee9",
+    "9912a814-6f07-42f3-8187-59a04c184986",
+    "a1ab1a0a-d2c7-4b9e-85de-fc01c02cee72",
+    "fbe10d38-783b-4266-9330-0ef574364090",
+    "fb1fcac6-4eb1-4537-b8c0-54ffd879ae05",
+    "b10fc556-ca81-45c8-8cde-31a86aff5532"
+  ],
+  "preparationRunIds": [
+    "1e6ea211-3b9a-4a40-94cd-41032f695f8a",
+    "595c70af-45ee-4fc4-9ff7-02ffe958b072",
+    "77a3c651-d909-4055-908d-541a57ac94ec",
+    "7b8e4f90-e8cb-4135-9454-f1d8bad129b1",
+    "eed35f59-442f-4210-885d-471da7ecf155",
+    "a34323b0-a25a-4224-ad11-82a74356c5c4",
+    "48d62c38-3106-4d4a-bc97-ca79d70a2130"
+  ],
+  "normalizationTimestamp": "2026-11-29T12:00:00+00:00",
+  "normalizationMethod": "Verified normalized export of persisted production PreparationRuleResult records into LCSP-400 evaluation target schema.",
+  "telemetryAvailability": {
+    "instructionReceipt": null,
+    "inputTokens": "UNRECORDED_IN_HISTORICAL_DATABASE",
+    "outputTokens": "UNRECORDED_IN_HISTORICAL_DATABASE",
+    "providerCost": "UNRECORDED_IN_HISTORICAL_DATABASE",
+    "statement": "Production PreparationRuleResult schema stores NULL for instructionReceipt in historical Decree 142 records; telemetry values are honestly recorded as 0 and unrecorded rather than synthesized."
+  },
+  "integrity": {
+    "sourceGraphSha256": "63925b39e85aad78addae8dda9d4f89b13a042be1ea2a0dbce4b1e90ebdcf33a",
+    "manifestSha256": "b9ac2a1a29d97efc5f53cb1562d5a6c02bececee31a0e0fda7e715a0ad10b450",
+    "outputSha256": "5dd690205af2c145d7f1fbfdd32b93a7442951ba86022005097ba285a6ce49dc"
+  }
+}

@@ -1,19 +1,25 @@
 {
+  "splitVersion": "LCSP-400-DEV-HOLDOUT-SPLIT-V2",
+  "splitId": "lcsp400-legal-reasoning-v2-frozen",
   "assignmentRule": "Explicit semantic groups preserve predeclared DEV/HOLDOUT assignment; otherwise SHA256(groupId)[0:8] mod 5 == 0 => HOLDOUT; mapped P14 execution cases inherit their candidate group",
+  "candidateDatasetSha256": "059cfe56bda0028782a03c46c0be90f8fc309301b6622f02216817902dc2b6dd",
+  "sharedCohortSha256": "b56b751fb4094fbba54b9b908d0a9d326f04e223cdf7a4342160fed491f72df2",
   "candidateCaseCount": 30,
-  "candidateDatasetSha256": "df7bcef14331ae97823c4547260f223692f956edb64e6202e71718c83a75a5b1",
+  "sharedCohortCaseCount": 30,
   "groups": [
     {
+      "groupId": "EXPLICIT_SEMANTIC_GROUP:VN_AI_DEPLOYER_GOVERNANCE",
+      "split": "DEV",
       "caseIds": [
         "p14-vn-ai-archive-vn-ai-risk-version",
         "p14-vn-ai-prototype-vn-ai-risk-version",
         "vn-ai-archive-vn-ai-risk-version",
         "vn-ai-prototype-vn-ai-risk-version"
-      ],
-      "groupId": "EXPLICIT_SEMANTIC_GROUP:VN_AI_DEPLOYER_GOVERNANCE",
-      "split": "DEV"
+      ]
     },
     {
+      "groupId": "EXPLICIT_SEMANTIC_GROUP:VN_AI_INTERACTION_DISCLOSURE",
+      "split": "DEV",
       "caseIds": [
         "p14-vn-ai-assist-vn-ai-interaction-disclosure",
         "p14-vn-ai-bulletin-vn-ai-interaction-disclosure",
@@ -23,11 +29,11 @@
         "vn-ai-bulletin-vn-ai-interaction-disclosure",
         "vn-ai-capture-vn-ai-interaction-disclosure",
         "vn-ai-lattice-vn-ai-interaction-disclosure"
-      ],
-      "groupId": "EXPLICIT_SEMANTIC_GROUP:VN_AI_INTERACTION_DISCLOSURE",
-      "split": "DEV"
+      ]
     },
     {
+      "groupId": "EXPLICIT_SEMANTIC_GROUP:VN_AI_PUBLIC_CONTENT_TRANSPARENCY",
+      "split": "HOLDOUT",
       "caseIds": [
         "p14-vn-ai-archive-vn-ai-interaction-disclosure",
         "p14-vn-ai-assist-vn-ai-open-mark-enablement",
@@ -49,11 +55,11 @@
         "vn-ai-studio-vn-ai-open-mark-enablement",
         "vn-ai-workbench-vn-ai-interaction-disclosure",
         "vn-ai-workbench-vn-ai-open-mark-enablement"
-      ],
-      "groupId": "EXPLICIT_SEMANTIC_GROUP:VN_AI_PUBLIC_CONTENT_TRANSPARENCY",
-      "split": "HOLDOUT"
+      ]
     },
     {
+      "groupId": "EXPLICIT_SEMANTIC_GROUP:VN_AI_RISK_CLASSIFICATION",
+      "split": "DEV",
       "caseIds": [
         "p14-vn-ai-assist-vn-ai-risk-version",
         "p14-vn-ai-bulletin-vn-ai-risk-version",
@@ -61,11 +67,11 @@
         "vn-ai-assist-vn-ai-risk-version",
         "vn-ai-bulletin-vn-ai-risk-version",
         "vn-ai-lattice-vn-ai-risk-version"
-      ],
-      "groupId": "EXPLICIT_SEMANTIC_GROUP:VN_AI_RISK_CLASSIFICATION",
-      "split": "DEV"
+      ]
     },
     {
+      "groupId": "EXPLICIT_SEMANTIC_GROUP:VN_AI_RISK_DOSSIER",
+      "split": "HOLDOUT",
       "caseIds": [
         "p14-vn-ai-capture-vn-ai-risk-version",
         "p14-vn-ai-studio-vn-ai-risk-version",
@@ -73,11 +79,11 @@
         "vn-ai-capture-vn-ai-risk-version",
         "vn-ai-studio-vn-ai-risk-version",
         "vn-ai-workbench-vn-ai-risk-version"
-      ],
-      "groupId": "EXPLICIT_SEMANTIC_GROUP:VN_AI_RISK_DOSSIER",
-      "split": "HOLDOUT"
+      ]
     },
     {
+      "groupId": "EXPLICIT_SEMANTIC_GROUP:VN_AI_TECHNICAL_MARKING",
+      "split": "DEV",
       "caseIds": [
         "p14-vn-ai-archive-vn-ai-media-mark",
         "p14-vn-ai-assist-vn-ai-media-mark",
@@ -95,22 +101,16 @@
         "vn-ai-prototype-vn-ai-media-mark",
         "vn-ai-studio-vn-ai-media-mark",
         "vn-ai-workbench-vn-ai-media-mark"
-      ],
-      "groupId": "EXPLICIT_SEMANTIC_GROUP:VN_AI_TECHNICAL_MARKING",
-      "split": "DEV"
+      ]
     }
   ],
-  "sharedCohortCaseCount": 30,
-  "sharedCohortSha256": "b56b751fb4094fbba54b9b908d0a9d326f04e223cdf7a4342160fed491f72df2",
   "splitCaseCounts": {
     "DEV": 34,
     "HOLDOUT": 26
   },
-  "splitDigest": "b6edeacc59dc40d58c1475230232c66da043fd6fa21df80234e6340b9cdcb182",
   "splitGroupCounts": {
     "DEV": 4,
     "HOLDOUT": 2
   },
-  "splitId": "lcsp400-legal-reasoning-v2-frozen",
-  "splitVersion": "LCSP-400-DEV-HOLDOUT-SPLIT-V2"
+  "splitDigest": "530132321359fda4166b48fc43926411c3ac5b6337923a46560d3f5ef34da801"
 }
