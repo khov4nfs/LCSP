@@ -1,17 +1,26 @@
 {
   "schemaVersion": "LCSP_P06_TRACEABILITY_REPORT_V1",
   "executionMode": "OFFLINE_DIAGNOSTIC",
+  "executionKind": "OFFLINE_DIAGNOSTIC",
   "isDiagnosticOnly": true,
+  "isSimulated": false,
   "modelRoute": "offline-diagnostic",
   "corpusId": "lcsp-402-vn-cong-bao-v1",
   "corpusVersion": "2026-11-28.vn-cong-bao-v1",
   "manifestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
   "datasetSha256": "fd16822ab82e833332cd063d37f1ac9a96d04ab353f2b8eea84fad16244504f6",
-  "perPairResultsSha256": "e4493dc072455f7646c52ccc410ddf024f7565d9e62ba14ee036328c521a561a",
-  "strategyImplementationSha256": "012f412831de0765bb05ee734eb9be3f139ec7810f6b3957dd9ac4c7a69f1fb7",
+  "perPairResultsSha256": "fbca6993dd2d353176fdbf5302f6d23fe2ac31ef5c14777adda78f733b17c854",
+  "strategyImplementationSha256": "d85156148510f768c084d6e6c0e07eba5463aba8d33c5757b543f00e80845baa",
   "productionInstructionsSha256": "c6187b5e1978f9008425784cd050c4d09fb7a132d64be6767d4e749dd06a88fa",
+  "effectivePromptHashes": {
+    "SIMPLE_LEXICAL_MATCHER": null,
+    "PROMPT_BASELINE_V1": "57611f3effc5cbe24952af186a6dcb8c37470b8208d2f427f524d0314000e888",
+    "PROMPT_TRACEABILITY_V2": "b0e30df437c577959c2f62199a0224830933e32af2f1ba494e7f8a7b21d10380"
+  },
   "goldApprovalStatus": "SEEDED_UNREVIEWED",
   "goldReviewPassed": false,
+  "holdoutPolicyPassed": false,
+  "simulatedAcceptanceGatePassed": false,
   "semanticAcceptancePassed": false,
   "promotionAllowed": false,
   "acceptanceStatus": "BLOCKED_OFFLINE_DIAGNOSTIC_ONLY",
@@ -20,18 +29,19 @@
     "DEV": 18,
     "HOLDOUT": 18
   },
-  "holdoutSelectionPolicy": "Strategies must be compared on frozen HOLDOUT split in LIVE mode; DEV or offline runs cannot select winner or authorize promotion.",
+  "holdoutSelectionPolicy": "Strategies must be compared on frozen HOLDOUT split in governed PHYSICAL_LIVE mode with zero confirmed hard negatives and zero unflagged ambiguity loss.",
   "results": {
     "SIMPLE_LEXICAL_MATCHER": {
       "role": "EXPERIMENTAL_COMPARATOR",
       "promptVersion": null,
-      "promptSha256": null,
+      "effectivePromptSha256": null,
       "DEV": {
         "pairCount": 18,
         "citationValidCount": 18,
         "invalidCitationCount": 0,
         "identityMismatchCount": 0,
         "missingRationaleCount": 0,
+        "failedAttemptCount": 0,
         "citationValidityRate": 1.0,
         "accuracy": 0.4444,
         "macroF1": 0.3152,
@@ -62,6 +72,7 @@
           "falselyNotLinked": 0,
           "rejectedOrMissing": 0
         },
+        "confirmedHardNegativeCount": 4,
         "technicalGuidanceLeakageCount": 2,
         "ambiguousConfirmedAsBasisCount": 4,
         "ac3Passed": false
@@ -72,6 +83,7 @@
         "invalidCitationCount": 0,
         "identityMismatchCount": 0,
         "missingRationaleCount": 0,
+        "failedAttemptCount": 0,
         "citationValidityRate": 1.0,
         "accuracy": 0.3333,
         "macroF1": 0.1667,
@@ -102,6 +114,7 @@
           "falselyNotLinked": 0,
           "rejectedOrMissing": 0
         },
+        "confirmedHardNegativeCount": 4,
         "technicalGuidanceLeakageCount": 4,
         "ambiguousConfirmedAsBasisCount": 4,
         "ac3Passed": false
@@ -110,13 +123,14 @@
     "PROMPT_BASELINE_V1": {
       "role": "BASELINE_PROMPT_DIAGNOSTIC",
       "promptVersion": "PROMPT_BASELINE_V1",
-      "promptSha256": "caf1252735bb4fe23a4c62459da501234d203e6e6f2992b00386e21ec146b8b6",
+      "effectivePromptSha256": "57611f3effc5cbe24952af186a6dcb8c37470b8208d2f427f524d0314000e888",
       "DEV": {
         "pairCount": 18,
         "citationValidCount": 18,
         "invalidCitationCount": 0,
         "identityMismatchCount": 0,
         "missingRationaleCount": 0,
+        "failedAttemptCount": 0,
         "citationValidityRate": 1.0,
         "accuracy": 0.5,
         "macroF1": 0.3806,
@@ -147,6 +161,7 @@
           "falselyNotLinked": 0,
           "rejectedOrMissing": 0
         },
+        "confirmedHardNegativeCount": 2,
         "technicalGuidanceLeakageCount": 2,
         "ambiguousConfirmedAsBasisCount": 4,
         "ac3Passed": false
@@ -157,6 +172,7 @@
         "invalidCitationCount": 0,
         "identityMismatchCount": 0,
         "missingRationaleCount": 0,
+        "failedAttemptCount": 0,
         "citationValidityRate": 1.0,
         "accuracy": 0.2778,
         "macroF1": 0.1876,
@@ -187,6 +203,7 @@
           "falselyNotLinked": 0,
           "rejectedOrMissing": 0
         },
+        "confirmedHardNegativeCount": 4,
         "technicalGuidanceLeakageCount": 3,
         "ambiguousConfirmedAsBasisCount": 4,
         "ac3Passed": false
@@ -195,13 +212,14 @@
     "PROMPT_TRACEABILITY_V2": {
       "role": "CANDIDATE_PROMPT_DIAGNOSTIC",
       "promptVersion": "PROMPT_TRACEABILITY_V2",
-      "promptSha256": "78631b68f69b9a1a6219265d6d9b412ed800c4ce76d6a7edb0567ef39234980b",
+      "effectivePromptSha256": "b0e30df437c577959c2f62199a0224830933e32af2f1ba494e7f8a7b21d10380",
       "DEV": {
         "pairCount": 18,
         "citationValidCount": 18,
         "invalidCitationCount": 0,
         "identityMismatchCount": 0,
         "missingRationaleCount": 0,
+        "failedAttemptCount": 0,
         "citationValidityRate": 1.0,
         "accuracy": 0.6111,
         "macroF1": 0.4583,
@@ -232,6 +250,7 @@
           "falselyNotLinked": 1,
           "rejectedOrMissing": 0
         },
+        "confirmedHardNegativeCount": 2,
         "technicalGuidanceLeakageCount": 0,
         "ambiguousConfirmedAsBasisCount": 3,
         "ac3Passed": false
@@ -242,6 +261,7 @@
         "invalidCitationCount": 0,
         "identityMismatchCount": 0,
         "missingRationaleCount": 0,
+        "failedAttemptCount": 0,
         "citationValidityRate": 1.0,
         "accuracy": 0.5,
         "macroF1": 0.3791,
@@ -272,6 +292,7 @@
           "falselyNotLinked": 0,
           "rejectedOrMissing": 0
         },
+        "confirmedHardNegativeCount": 3,
         "technicalGuidanceLeakageCount": 0,
         "ambiguousConfirmedAsBasisCount": 4,
         "ac3Passed": false

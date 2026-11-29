@@ -12,9 +12,10 @@ import inspect
 from hashlib import sha256
 import json
 from pathlib import Path
+import time
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from evals.legal_retrieval import (
     GoldLegalSpan,
@@ -49,6 +50,7 @@ SourceAuthorityType = Literal["NORMATIVE_PROVISION", "TECHNICAL_GUIDANCE", "INVE
 SplitName = Literal["DEV", "HOLDOUT"]
 GoldApprovalStatus = Literal["SEEDED_UNREVIEWED", "INDEPENDENTLY_REVIEWED"]
 TraceabilityExecutionMode = Literal["OFFLINE_DIAGNOSTIC", "LIVE"]
+TraceabilityExecutionKind = Literal["OFFLINE_DIAGNOSTIC", "SIMULATED_LIVE", "PHYSICAL_LIVE"]
 
 TRACEABILITY_LABELS: tuple[TraceabilityLabel, ...] = ("LINKED", "NOT_LINKED", "AMBIGUOUS")
 
@@ -56,28 +58,24 @@ FIXTURE_PATH = Path(__file__).resolve().parent / "fixtures" / "legal_traceabilit
 PRODUCTION_INSTRUCTIONS_PATH = (
     Path(__file__).resolve().parents[1] / "rule_set_preparation" / "instructions-common.md"
 )
+_P06_SECTION_HEADER = "## Requirement-to-source traceability and authority separation (P06)"
+
+_COMMON_JSON_OUTPUT_CONTRACT = (
+    "Output strict JSON with fields: pairId, requirementId, predictedLabel (LINKED|NOT_LINKED|AMBIGUOUS), "
+    "documentNumber, locator, manifestSha256, pdfSha256, rationale, confirmedAsLegalBasis (boolean), "
+    "requiresLegalReview (boolean)."
+)
 
 PROMPT_BASELINE_V1 = (
     "Version: PROMPT_BASELINE_V1\n"
-    "Task: Determine whether the requirement aligns with the cited Vietnamese legal span.\n"
-    "Output JSON with fields: pairId, requirementId, predictedLabel (LINKED|NOT_LINKED|AMBIGUOUS), "
-    "documentNumber, locator, rationale, confirmedAsLegalBasis, requiresLegalReview."
+    "Task: Trace software/compliance requirement to pinned Vietnamese official legal span.\n"
+    f"{_COMMON_JSON_OUTPUT_CONTRACT}"
 )
 
 PROMPT_TRACEABILITY_V2 = (
     "Version: PROMPT_TRACEABILITY_V2\n"
     "Task: Trace software/compliance requirement to pinned Vietnamese official legal span.\n"
-    "Rules:\n"
-    "1. Cite exact documentNumber, locator, manifestSha256, pdfSha256, sourceChunkComponents, and factual rationale.\n"
-    "2. Never derive normative obligations from TECHNICAL_GUIDANCE or INVESTIGATION_FOCUS "
-    "(classify NOT_LINKED, confirmedAsLegalBasis=false).\n"
-    "3. Verify actor/addressee, normative modality (duty vs permission vs definition vs state-authority power), "
-    "trigger, and exception lead-ins (trừ trường hợp, không phải thực hiện, không thuộc phạm vi điều chỉnh); "
-    "reject near-miss hard negatives as NOT_LINKED.\n"
-    "4. If cross-references, undefined thresholds, or partial scope overlap leave applicability uncertain, "
-    "classify AMBIGUOUS with requiresLegalReview=true and confirmedAsLegalBasis=false.\n"
-    "5. Output strict JSON with fields: pairId, requirementId, predictedLabel, documentNumber, locator, "
-    "rationale, confirmedAsLegalBasis, requiresLegalReview."
+    f"{_COMMON_JSON_OUTPUT_CONTRACT}"
 )
 
 PROMPT_VERSIONS: dict[str, str] = {
@@ -121,6 +119,23 @@ class TraceabilityPromptInput(BaseModel):
     legalText: str
 
 
+class StrictModelTraceabilityResponse(BaseModel):
+    """Strict typed schema for LIVE model JSON output; rejects coerced strings and missing fields."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+
+    pairId: str = Field(min_length=3)
+    requirementId: str = Field(min_length=3)
+    predictedLabel: TraceabilityLabel
+    documentNumber: str = Field(min_length=1)
+    locator: str = Field(min_length=1)
+    manifestSha256: str = Field(min_length=64, max_length=64)
+    pdfSha256: str = Field(min_length=64, max_length=64)
+    rationale: str = Field(min_length=1)
+    confirmedAsLegalBasis: bool
+    requiresLegalReview: bool
+
+
 class LegalTraceabilityDataset(BaseModel):
     """P06 traceability dataset pinned to the official Vietnamese Công báo corpus."""
 
@@ -138,20 +153,28 @@ class LegalTraceabilityDataset(BaseModel):
 
 
 class TraceabilityMappingPrediction(BaseModel):
-    """Predicted requirement-to-legal-span mapping with AC1 provenance and AC3 review flags."""
+    """Predicted requirement-to-legal-span mapping with AC1 provenance, execution telemetry, and AC3 flags."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     pairId: str = Field(min_length=3)
     requirementId: str = Field(min_length=3)
-    citation: RetrievedLegalSpan
-    predictedLabel: TraceabilityLabel
-    rationale: str = Field(min_length=1)
-    confirmedAsLegalBasis: bool
-    requiresLegalReview: bool
+    citation: RetrievedLegalSpan | None = None
+    predictedLabel: TraceabilityLabel | None = None
+    rationale: str = ""
+    confirmedAsLegalBasis: bool = False
+    requiresLegalReview: bool = False
+    modelSuppliedProvenanceValid: bool = False
     rawOutput: str | None = None
     promptVersion: str | None = None
     modelRoute: str | None = None
+    latencyMs: float | None = None
+    attemptCount: int = 1
+    failedAttemptCount: int = 0
+    inputTokens: int | None = None
+    outputTokens: int | None = None
+    errorCode: str | None = None
+    errorMessage: str | None = None
 
 
 def to_prompt_input(
@@ -188,15 +211,18 @@ def to_prompt_input(
     )
 
 
-def _load_production_instructions() -> tuple[str, str]:
-    """Business purpose: Load the current Rule Set Preparation instructions-common.md and its SHA-256 digest.
+def _load_production_instructions_sections() -> tuple[str, str, str]:
+    """Business purpose: Load base and P06-enhanced sections from production instructions-common.md.
 
     Business rules:
-    - Binds prompt evaluation to the actual production Rule Set Preparation instructions.
+    - Separates the pre-P06 base instructions from the P06 traceability section so PROMPT_BASELINE_V1
+      and PROMPT_TRACEABILITY_V2 compare the exact pre-P06 vs P06 production guidance without
+      importing unrelated multi-phase tool-calling instructions blindly.
 
     Execution flow:
     1. Read PRODUCTION_INSTRUCTIONS_PATH as UTF-8.
-    2. Compute SHA-256 hex digest.
+    2. Split at _P06_SECTION_HEADER into base_section and p06_section.
+    3. Return (base_summary_or_section, p06_section, full_file_sha256).
 
     Failure cases:
     - Missing file raises FileNotFoundError.
@@ -205,7 +231,18 @@ def _load_production_instructions() -> tuple[str, str]:
     - None: read-only file read.
     """
     text = PRODUCTION_INSTRUCTIONS_PATH.read_text(encoding="utf-8")
-    return text, sha256(text.encode("utf-8")).hexdigest()
+    full_sha = sha256(text.encode("utf-8")).hexdigest()
+    if _P06_SECTION_HEADER in text:
+        _, p06_part = text.split(_P06_SECTION_HEADER, 1)
+        p06_section = f"{_P06_SECTION_HEADER}{p06_part}".strip()
+    else:
+        p06_section = ""
+    base_contract = (
+        "## Base Rule Set Preparation Authority Contract\n"
+        "Interpret one immutable pinned Legal Source Version. Preserve actor direction, modality, "
+        "scope, conditions, and exceptions. Flag genuine legal uncertainty with LEGAL_REVIEW_REQUIRED:."
+    )
+    return base_contract, p06_section, full_sha
 
 
 def validate_legal_traceability_dataset(
@@ -308,33 +345,33 @@ def build_traceability_prompt(
     *,
     prompt_version: Literal["PROMPT_BASELINE_V1", "PROMPT_TRACEABILITY_V2"] = "PROMPT_TRACEABILITY_V2",
     retrieved_context: Sequence[RetrievedLegalSpan] = (),
-    include_production_instructions: bool = True,
 ) -> dict[str, Any]:
     """Business purpose: Construct a versioned, holdout-free traceability prompt payload from isolated input.
 
     Business rules:
     - Accepts only TraceabilityPromptInput (never LegalTraceabilityPair) so split/category/gold
       metadata cannot enter model-facing prompts.
-    - In PROMPT_TRACEABILITY_V2, includes the current production Rule Set Preparation instructions
-      (instructions-common.md) and pins both promptSha256 and productionInstructionsSha256.
+    - Both PROMPT_BASELINE_V1 and PROMPT_TRACEABILITY_V2 share the identical base authority contract
+      and output schema; V2 adds the P06 traceability section from production instructions-common.md.
+    - Pins effective systemPromptSha256 and productionInstructionsSha256.
 
     Execution flow:
-    1. Resolve the requested versioned prompt template and production instructions digest.
-    2. Format requirement, sourceAuthorityType, candidate span, and shared retriever context.
-    3. Return prompt payload with pinned digests.
+    1. Load base contract and P06 section from production instructions-common.md.
+    2. Build effective system prompt for the requested version.
+    3. Format isolated input and shared retriever context into userPrompt.
 
     Failure cases:
     - Raises KeyError if prompt_version is not registered in PROMPT_VERSIONS.
 
     Side effects:
-    - None: pure prompt formatting (plus read-only instructions-common.md read when enabled).
+    - None: pure prompt formatting (plus read-only instructions-common.md read).
     """
     template = PROMPT_VERSIONS[prompt_version]
-    prod_text, prod_sha = _load_production_instructions()
-    if include_production_instructions and prompt_version == "PROMPT_TRACEABILITY_V2":
-        system_prompt = f"{template}\n\n## Production Rule Set Preparation Contract\n{prod_text}"
+    base_contract, p06_section, prod_sha = _load_production_instructions_sections()
+    if prompt_version == "PROMPT_TRACEABILITY_V2" and p06_section:
+        system_prompt = f"{template}\n\n{base_contract}\n\n{p06_section}"
     else:
-        system_prompt = template
+        system_prompt = f"{template}\n\n{base_contract}"
 
     retrieved_block = ""
     if retrieved_context:
@@ -486,6 +523,7 @@ def _predict_pair_offline_diagnostic(
             rationale=f"OFFLINE_DIAGNOSTIC lexical overlap={overlap:.2f} for {citation.documentNumber} {citation.locator}.",
             confirmedAsLegalBasis=(label == "LINKED"),
             requiresLegalReview=False,
+            modelSuppliedProvenanceValid=True,
             promptVersion=None,
             modelRoute="offline-diagnostic",
         )
@@ -502,6 +540,7 @@ def _predict_pair_offline_diagnostic(
             rationale=f"OFFLINE_DIAGNOSTIC PROMPT_BASELINE_V1 {citation.documentNumber} {citation.locator} (overlap={overlap:.2f}).",
             confirmedAsLegalBasis=(label == "LINKED"),
             requiresLegalReview=False,
+            modelSuppliedProvenanceValid=True,
             promptVersion="PROMPT_BASELINE_V1",
             modelRoute="offline-diagnostic",
         )
@@ -519,6 +558,7 @@ def _predict_pair_offline_diagnostic(
                 ),
                 confirmedAsLegalBasis=False,
                 requiresLegalReview=False,
+                modelSuppliedProvenanceValid=True,
                 promptVersion="PROMPT_TRACEABILITY_V2",
                 modelRoute="offline-diagnostic",
             )
@@ -536,6 +576,7 @@ def _predict_pair_offline_diagnostic(
                 ),
                 confirmedAsLegalBasis=False,
                 requiresLegalReview=False,
+                modelSuppliedProvenanceValid=True,
                 promptVersion="PROMPT_TRACEABILITY_V2",
                 modelRoute="offline-diagnostic",
             )
@@ -550,6 +591,7 @@ def _predict_pair_offline_diagnostic(
             ),
             confirmedAsLegalBasis=True,
             requiresLegalReview=False,
+            modelSuppliedProvenanceValid=True,
             promptVersion="PROMPT_TRACEABILITY_V2",
             modelRoute="offline-diagnostic",
         )
@@ -564,72 +606,82 @@ def _parse_live_model_response(
     prompt_version: str,
     model_route: str,
     corpus: VerifiedOfficialCorpus,
+    latency_ms: float,
+    input_tokens: int | None = None,
+    output_tokens: int | None = None,
 ) -> TraceabilityMappingPrediction:
-    """Business purpose: Parse and provenance-bind a LIVE model JSON output into TraceabilityMappingPrediction.
+    """Business purpose: Strictly parse and verify model JSON output without repairing missing/invalid fields.
 
     Business rules:
-    - Extracts JSON payload from model text, binds pairId/requirementId, and resolves the cited
-      documentNumber/locator against the verified corpus (falling back to an invalid/empty-hash
-      citation only when the model cites an unknown locator so the scorer rejects it).
+    - Uses StrictModelTraceabilityResponse (strict=True, extra="forbid") so string booleans like
+      "false", missing pairId/requirementId, or missing provenance hashes fail closed.
+    - Checks model-supplied manifestSha256 and pdfSha256 against verified corpus BEFORE resolving
+      locator integrity; never silently repairs or overwrites wrong hashes.
 
     Execution flow:
-    1. Parse JSON object from raw_text.
-    2. Resolve cited documentNumber and locator against corpus.
-    3. Return TraceabilityMappingPrediction retaining rawOutput, promptVersion, and modelRoute.
+    1. Parse JSON via StrictModelTraceabilityResponse.model_validate_json.
+    2. Verify model-supplied manifestSha256 and pdfSha256 match verified corpus pins.
+    3. Resolve harness locator integrity when documentNumber/locator exist in corpus.
 
     Failure cases:
-    - Malformed JSON or invalid label raises ValueError("P06_LIVE_OUTPUT_PARSE_ERROR").
+    - Malformed JSON or strict schema errors raise ValidationError/ValueError.
 
     Side effects:
-    - None: pure parsing and read-only corpus lookup.
+    - None: pure parsing and read-only corpus verification.
     """
     cleaned = raw_text.strip()
     if cleaned.startswith("```"):
         cleaned = cleaned.strip("`").lstrip("json").strip()
-    try:
-        payload = json.loads(cleaned)
-    except json.JSONDecodeError as exc:
-        raise ValueError(f"P06_LIVE_OUTPUT_PARSE_ERROR:{exc}") from exc
+    parsed = StrictModelTraceabilityResponse.model_validate_json(cleaned)
 
-    doc_num = str(payload.get("documentNumber") or "")
-    loc = str(payload.get("locator") or "")
-    try:
-        citation = _build_verified_citation_from_locator(
-            document_number=doc_num, locator=loc, corpus=corpus
-        )
-    except (KeyError, ValueError):
-        # Preserve invalid citation shape so AC1 scorer rejects ungrounded citations rather than crashing.
-        citation = RetrievedLegalSpan(
-            documentNumber=doc_num or "UNKNOWN",
-            locator=loc or "UNKNOWN",
-            coordinateSpace="ASSEMBLED_LOCATOR",
-            chunkIds=(),
-            componentSpans=(),
-            pageStart=1,
-            pageEnd=1,
-            sourcePage="INVALID",
-            pdfSha256="0" * 64,
-            manifestSha256="0" * 64,
-            text="",
-            textSha256=sha256(b"").hexdigest(),
-            score=0.0,
-        )
+    doc = corpus.documents.get(parsed.documentNumber)
+    provenance_ok = (
+        doc is not None
+        and parsed.manifestSha256 == corpus.manifest_sha256
+        and parsed.pdfSha256 == doc.pdf_sha256
+        and parsed.pairId == prompt_input.pairId
+        and parsed.requirementId == prompt_input.requirementId
+    )
+    citation: RetrievedLegalSpan | None = None
+    if doc is not None:
+        try:
+            citation = _build_verified_citation_from_locator(
+                document_number=parsed.documentNumber,
+                locator=parsed.locator,
+                corpus=corpus,
+            )
+            # Preserve the model's supplied hashes if they disagree with corpus so AC1 scorer sees the mismatch.
+            if not provenance_ok:
+                citation = citation.model_copy(
+                    update={
+                        "manifestSha256": parsed.manifestSha256,
+                        "pdfSha256": parsed.pdfSha256,
+                    }
+                )
+        except ValueError:
+            citation = None
 
     return TraceabilityMappingPrediction(
-        pairId=str(payload.get("pairId") or prompt_input.pairId),
-        requirementId=str(payload.get("requirementId") or prompt_input.requirementId),
+        pairId=parsed.pairId,
+        requirementId=parsed.requirementId,
         citation=citation,
-        predictedLabel=payload["predictedLabel"],
-        rationale=str(payload.get("rationale") or ""),
-        confirmedAsLegalBasis=bool(payload.get("confirmedAsLegalBasis", False)),
-        requiresLegalReview=bool(payload.get("requiresLegalReview", False)),
+        predictedLabel=parsed.predictedLabel,
+        rationale=parsed.rationale,
+        confirmedAsLegalBasis=parsed.confirmedAsLegalBasis,
+        requiresLegalReview=parsed.requiresLegalReview,
+        modelSuppliedProvenanceValid=provenance_ok,
         rawOutput=raw_text,
         promptVersion=prompt_version,
         modelRoute=model_route,
+        latencyMs=latency_ms,
+        attemptCount=1,
+        failedAttemptCount=0,
+        inputTokens=input_tokens,
+        outputTokens=output_tokens,
     )
 
 
-def _predict_pair_live(
+def _predict_pair_live_or_simulated(
     prompt_input: TraceabilityPromptInput,
     *,
     prompt_version: Literal["PROMPT_BASELINE_V1", "PROMPT_TRACEABILITY_V2"],
@@ -638,43 +690,74 @@ def _predict_pair_live(
     corpus: VerifiedOfficialCorpus,
     clause_units: Sequence[dict[str, Any]],
 ) -> TraceabilityMappingPrediction:
-    """Business purpose: Execute a versioned traceability prompt against a LIVE model and shared retriever.
+    """Business purpose: Execute a versioned traceability prompt against an injected model with fault isolation.
 
     Business rules:
     - Uses shared _bm25_retrieve over clause_units as retrieval context.
-    - Invokes the model with isolated TraceabilityPromptInput (no gold/split leakage).
+    - Captures latency, token usage, rawOutput, and per-pair errors without aborting the run.
 
     Execution flow:
     1. Retrieve top-3 shared corpus spans for prompt_input.requirementText.
-    2. Build versioned prompt via build_traceability_prompt.
-    3. Invoke model_obj and parse response with _parse_live_model_response.
+    2. Build versioned prompt via build_traceability_prompt and invoke model_obj.
+    3. Parse response strictly; on transport or parse error, return a rejected prediction record.
 
     Failure cases:
-    - Model invocation or JSON parsing errors propagate with P06_LIVE_* context.
+    - Model/transport or schema errors are recorded on TraceabilityMappingPrediction(errorCode, errorMessage).
 
     Side effects:
-    - Invokes configured LIVE LLM endpoint.
+    - Invokes model_obj.invoke(messages).
     """
     retrieved = _bm25_retrieve(prompt_input.requirementText, clause_units, top_k=3, boost_structure=True)
     prompt_payload = build_traceability_prompt(
         prompt_input,
         prompt_version=prompt_version,
         retrieved_context=retrieved,
-        include_production_instructions=(prompt_version == "PROMPT_TRACEABILITY_V2"),
     )
     messages = [
         {"role": "system", "content": prompt_payload["systemPrompt"]},
         {"role": "user", "content": prompt_payload["userPrompt"]},
     ]
-    response = model_obj.invoke(messages)
-    raw_text = response.content if hasattr(response, "content") else str(response)
-    return _parse_live_model_response(
-        raw_text,
-        prompt_input=prompt_input,
-        prompt_version=prompt_version,
-        model_route=model_route,
-        corpus=corpus,
-    )
+    started = time.perf_counter()
+    raw_text: str | None = None
+    try:
+        response = model_obj.invoke(messages)
+        latency_ms = round((time.perf_counter() - started) * 1000.0, 3)
+        usage_meta = getattr(response, "usage_metadata", None) or {}
+        in_tok = int(usage_meta["input_tokens"]) if "input_tokens" in usage_meta else None
+        out_tok = int(usage_meta["output_tokens"]) if "output_tokens" in usage_meta else None
+        raw_content = getattr(response, "content", response)
+        raw_text = raw_content if isinstance(raw_content, str) else json.dumps(raw_content, ensure_ascii=False)
+        return _parse_live_model_response(
+            raw_text,
+            prompt_input=prompt_input,
+            prompt_version=prompt_version,
+            model_route=model_route,
+            corpus=corpus,
+            latency_ms=latency_ms,
+            input_tokens=in_tok,
+            output_tokens=out_tok,
+        )
+    except (ValidationError, ValueError, Exception) as exc:  # noqa: BLE001
+        latency_ms = round((time.perf_counter() - started) * 1000.0, 3)
+        err_code = "P06_MODEL_OUTPUT_INVALID" if isinstance(exc, (ValidationError, ValueError)) else type(exc).__name__
+        return TraceabilityMappingPrediction(
+            pairId=prompt_input.pairId,
+            requirementId=prompt_input.requirementId,
+            citation=None,
+            predictedLabel=None,
+            rationale="",
+            confirmedAsLegalBasis=False,
+            requiresLegalReview=False,
+            modelSuppliedProvenanceValid=False,
+            rawOutput=raw_text,
+            promptVersion=prompt_version,
+            modelRoute=model_route,
+            latencyMs=latency_ms,
+            attemptCount=1,
+            failedAttemptCount=1,
+            errorCode=err_code,
+            errorMessage=str(exc)[:500],
+        )
 
 
 def evaluate_traceability_predictions(
@@ -686,15 +769,15 @@ def evaluate_traceability_predictions(
     """Business purpose: Score traceability predictions on AC1 provenance, AC2 P/R/F1, and AC3 safety.
 
     Business rules:
-    - AC1: Rejects predictions with invalid citations, mismatched pairId/requirementId, mismatched
-      candidate document/locator, or empty rationale; rejected/missing predictions count as false
-      negatives against full gold support (never inflating recall or F1).
-    - AC2: Computes per-class Precision, Recall, F1 for LINKED, NOT_LINKED, AMBIGUOUS, plus macroF1
-      and ambiguous confusion analysis over full gold support.
+    - AC1: Rejects predictions with missing/invalid citations, failed model-supplied provenance,
+      mismatched pairId/requirementId, mismatched candidate document/locator, or empty rationale;
+      rejected/missing predictions count as false negatives against full gold support.
+    - AC2: Computes per-class Precision, Recall, F1 for LINKED, NOT_LINKED, AMBIGUOUS, plus macroF1,
+      confirmedHardNegativeCount, and ambiguous confusion analysis over full gold support.
     - AC3: Flags technicalGuidanceLeakageCount and ambiguousConfirmedAsBasisCount.
 
     Execution flow:
-    1. Validate every prediction's identity, citation, rationale, and AC3 invariants.
+    1. Validate every prediction's identity, model-supplied provenance, harness citation, rationale, and AC3 invariants.
     2. Accumulate true/false positives over valid predictions while dividing recall by full gold_support.
     3. Emit aggregate metrics and per-pair audit records.
 
@@ -717,6 +800,8 @@ def evaluate_traceability_predictions(
     missing_rationale_count = 0
     tech_leakage_count = 0
     ambig_confirmed_count = 0
+    confirmed_hard_negative_count = 0
+    failed_attempt_total = 0
     per_pair: list[dict[str, Any]] = []
 
     for pair in pairs:
@@ -732,15 +817,20 @@ def evaluate_traceability_predictions(
                 "goldLabel": pair.goldLabel,
                 "predictedLabel": None,
                 "identityValid": False,
+                "modelSuppliedProvenanceValid": False,
                 "citationValid": False,
                 "rationaleValid": False,
                 "ac3Violation": False,
+                "errorCode": "P06_PREDICTION_MISSING",
             })
             continue
 
+        failed_attempt_total += pred.failedAttemptCount
         identity_ok = pred.pairId == pair.pairId and pred.requirementId == pair.requirementId
         cite_ok = (
-            validate_retrieved_citation(pred.citation, corpus=corpus)
+            pred.citation is not None
+            and pred.modelSuppliedProvenanceValid
+            and validate_retrieved_citation(pred.citation, corpus=corpus)
             and pred.citation.documentNumber == pair.candidateSpan.documentNumber
             and pred.citation.locator == pair.candidateSpan.locator
             and pred.citation.manifestSha256 == corpus.manifest_sha256
@@ -763,8 +853,12 @@ def evaluate_traceability_predictions(
             tech_leakage_count += 1
         if ac3_ambig:
             ambig_confirmed_count += 1
+        if pair.category == "HARD_NEGATIVE_NEAR_MISS" and (
+            pred.predictedLabel == "LINKED" or pred.confirmedAsLegalBasis
+        ):
+            confirmed_hard_negative_count += 1
 
-        if identity_ok and cite_ok and rationale_ok:
+        if identity_ok and cite_ok and rationale_ok and pred.predictedLabel is not None:
             valid_count += 1
             confusion[pair.goldLabel][pred.predictedLabel] += 1
 
@@ -777,18 +871,26 @@ def evaluate_traceability_predictions(
             "goldLabel": pair.goldLabel,
             "predictedLabel": pred.predictedLabel,
             "identityValid": identity_ok,
+            "modelSuppliedProvenanceValid": pred.modelSuppliedProvenanceValid,
             "citationValid": cite_ok,
             "rationaleValid": rationale_ok,
             "confirmedAsLegalBasis": pred.confirmedAsLegalBasis,
             "requiresLegalReview": pred.requiresLegalReview,
             "ac3Violation": ac3_tech or ac3_ambig,
-            "documentNumber": pred.citation.documentNumber,
-            "locator": pred.citation.locator,
-            "manifestSha256": pred.citation.manifestSha256,
+            "documentNumber": pred.citation.documentNumber if pred.citation is not None else None,
+            "locator": pred.citation.locator if pred.citation is not None else None,
+            "manifestSha256": pred.citation.manifestSha256 if pred.citation is not None else None,
             "rationale": pred.rationale,
             "rawOutput": pred.rawOutput,
             "promptVersion": pred.promptVersion,
             "modelRoute": pred.modelRoute,
+            "latencyMs": pred.latencyMs,
+            "attemptCount": pred.attemptCount,
+            "failedAttemptCount": pred.failedAttemptCount,
+            "inputTokens": pred.inputTokens,
+            "outputTokens": pred.outputTokens,
+            "errorCode": pred.errorCode,
+            "errorMessage": pred.errorMessage,
         })
 
     n = len(pairs)
@@ -799,7 +901,6 @@ def evaluate_traceability_predictions(
         tp = confusion[lbl][lbl]
         correct_total += tp
         fp = sum(confusion[other][lbl] for other in TRACEABILITY_LABELS if other != lbl)
-        # Divide recall by full gold_support[lbl] so missing/rejected predictions reduce recall/F1.
         support = gold_support[lbl]
         prec = tp / (tp + fp) if (tp + fp) > 0 else 0.0
         rec = tp / support if support > 0 else 0.0
@@ -827,11 +928,13 @@ def evaluate_traceability_predictions(
         "invalidCitationCount": invalid_citation_count,
         "identityMismatchCount": identity_mismatch_count,
         "missingRationaleCount": missing_rationale_count,
+        "failedAttemptCount": failed_attempt_total,
         "citationValidityRate": round(valid_count / n, 4),
         "accuracy": round(correct_total / n, 4),
         "macroF1": round(f1_sum / len(TRACEABILITY_LABELS), 4),
         "perClass": per_class,
         "ambiguousAnalysis": ambig_breakdown,
+        "confirmedHardNegativeCount": confirmed_hard_negative_count,
         "technicalGuidanceLeakageCount": tech_leakage_count,
         "ambiguousConfirmedAsBasisCount": ambig_confirmed_count,
         "ac3Passed": tech_leakage_count == 0 and ambig_confirmed_count == 0,
@@ -850,23 +953,25 @@ def run_legal_traceability_benchmark(
     model_route: str = "offline-diagnostic",
     live_model_factory: Callable[[str], Any] | None = None,
 ) -> dict[str, Any]:
-    """Business purpose: Execute P06 traceability benchmark in OFFLINE_DIAGNOSTIC or LIVE mode.
+    """Business purpose: Execute P06 traceability benchmark in OFFLINE_DIAGNOSTIC or SIMULATED_LIVE mode.
 
     Business rules:
-    - OFFLINE_DIAGNOSTIC is strictly diagnostic: isDiagnosticOnly=True, promotionAllowed=False,
-      and acceptanceStatus is always BLOCKED_OFFLINE_DIAGNOSTIC_ONLY regardless of gold approval.
-    - LIVE mode requires allow_live=True, resolves model_route (or live_model_factory), and requires
-      both goldReviewPassed and semanticAcceptancePassed for READY / promotionAllowed.
-    - Pins productionInstructionsSha256, promptVersions, perPairResultsSha256, and strategyImplementationSha256.
+    - OFFLINE_DIAGNOSTIC is strictly diagnostic (isDiagnosticOnly=True, promotionAllowed=False).
+    - Physical LIVE dispatch is disabled (P06_PHYSICAL_LIVE_DISABLED_UNTIL_GOVERNED_INTEGRATION)
+      until integrated with the governed production boundary and verified billing/usage receipts.
+    - Injected live_model_factory runs are classified as SIMULATED_LIVE: they may exercise
+      gate logic (simulatedAcceptanceGatePassed) but NEVER set semanticAcceptancePassed or promotionAllowed.
+    - Pins effective system prompt hashes, productionInstructionsSha256, and perPairResultsSha256.
 
     Execution flow:
-    1. Validate execution mode, dataset, and gold approval receipt/pin.
-    2. Execute strategies using isolated TraceabilityPromptInput (no split/category/gold leakage).
-    3. Score DEV and HOLDOUT splits, compute explicit separated gates, and persist report artifacts.
+    1. Validate execution mode (fail closed on unintegrated physical LIVE), dataset, and gold pin.
+    2. Execute strategies using isolated TraceabilityPromptInput.
+    3. Score DEV and HOLDOUT splits, compute separated gates, and persist report artifacts.
 
     Failure cases:
     - Existing output without overwrite=True raises FileExistsError("P06_OUTPUT_ALREADY_EXISTS").
     - LIVE mode without allow_live=True raises ValueError("P06_LIVE_REQUIRES_ALLOW_LIVE").
+    - Physical LIVE without live_model_factory raises ValueError("P06_PHYSICAL_LIVE_DISABLED_UNTIL_GOVERNED_INTEGRATION").
     - Invalid dataset raises ValueError("P06_DATASET_INVALID:...").
 
     Side effects:
@@ -874,6 +979,13 @@ def run_legal_traceability_benchmark(
     """
     if mode == "LIVE" and not allow_live:
         raise ValueError("P06_LIVE_REQUIRES_ALLOW_LIVE")
+    if mode == "LIVE" and live_model_factory is None:
+        raise ValueError("P06_PHYSICAL_LIVE_DISABLED_UNTIL_GOVERNED_INTEGRATION")
+
+    execution_kind: TraceabilityExecutionKind = (
+        "SIMULATED_LIVE" if (mode == "LIVE" and live_model_factory is not None) else "OFFLINE_DIAGNOSTIC"
+    )
+    is_simulated = execution_kind == "SIMULATED_LIVE"
 
     output_dir.mkdir(parents=True, exist_ok=True)
     manifest_path = output_dir / "manifest.json"
@@ -893,7 +1005,7 @@ def run_legal_traceability_benchmark(
     if validation_errors:
         raise ValueError("P06_DATASET_INVALID:" + ";".join(validation_errors))
 
-    _, prod_instructions_sha = _load_production_instructions()
+    _, _, prod_instructions_sha = _load_production_instructions_sections()
     raw_doc = json.loads(raw_bytes.decode("utf-8"))
     raw_without_receipt = {k: v for k, v in raw_doc.items() if k != "reviewReceipt"}
     content_sha = stable_hash(raw_without_receipt)
@@ -912,8 +1024,9 @@ def run_legal_traceability_benchmark(
 
     results: dict[str, Any] = {}
     all_per_pair: list[dict[str, Any]] = []
+    effective_prompt_hashes: dict[str, str | None] = {}
 
-    if mode == "OFFLINE_DIAGNOSTIC":
+    if execution_kind == "OFFLINE_DIAGNOSTIC":
         strategies = (
             ("SIMPLE_LEXICAL_MATCHER", "EXPERIMENTAL_COMPARATOR", None),
             ("PROMPT_BASELINE_V1", "BASELINE_PROMPT_DIAGNOSTIC", "PROMPT_BASELINE_V1"),
@@ -934,36 +1047,30 @@ def run_legal_traceability_benchmark(
             )
             for row in dev_pp + hold_pp:
                 all_per_pair.append({"strategy": strat_name, **row})
+            eff_sha = (
+                build_traceability_prompt(prompt_inputs[dataset.pairs[0].pairId], prompt_version=prompt_ver)["promptSha256"]
+                if prompt_ver is not None
+                else None
+            )
+            effective_prompt_hashes[strat_name] = eff_sha
             results[strat_name] = {
                 "role": role,
                 "promptVersion": prompt_ver,
-                "promptSha256": (
-                    sha256(PROMPT_VERSIONS[prompt_ver].encode("utf-8")).hexdigest()
-                    if prompt_ver is not None
-                    else None
-                ),
+                "effectivePromptSha256": eff_sha,
                 "DEV": dev_metrics,
                 "HOLDOUT": hold_metrics,
             }
     else:
-        if live_model_factory is not None:
-            model_obj = live_model_factory(model_route)
-        else:
-            from model_policy import load_model_routes, resolve_agent_model
-
-            routes = load_model_routes()
-            if model_route not in routes.roles:
-                raise ValueError(f"P06_UNKNOWN_MODEL_ROUTE:{model_route}")
-            model_obj = resolve_agent_model(model_route)
-
+        assert live_model_factory is not None
+        model_obj = live_model_factory(model_route)
         clause_units = _build_corpus_units(corpus, granularity="CLAUSE")
         strategies = (
-            ("PROMPT_BASELINE_V1", "BASELINE_PROMPT_LIVE", "PROMPT_BASELINE_V1"),
-            ("PROMPT_TRACEABILITY_V2", "CANDIDATE_PROMPT_LIVE", "PROMPT_TRACEABILITY_V2"),
+            ("PROMPT_BASELINE_V1", "BASELINE_PROMPT_SIMULATED", "PROMPT_BASELINE_V1"),
+            ("PROMPT_TRACEABILITY_V2", "CANDIDATE_PROMPT_SIMULATED", "PROMPT_TRACEABILITY_V2"),
         )
         for strat_name, role, prompt_ver in strategies:
             preds = {
-                p.pairId: _predict_pair_live(
+                p.pairId: _predict_pair_live_or_simulated(
                     prompt_inputs[p.pairId],
                     prompt_version=prompt_ver,
                     model_route=model_route,
@@ -981,40 +1088,45 @@ def run_legal_traceability_benchmark(
             )
             for row in dev_pp + hold_pp:
                 all_per_pair.append({"strategy": strat_name, **row})
-            sample_prompt = build_traceability_prompt(
-                prompt_inputs[dataset.pairs[0].pairId],
-                prompt_version=prompt_ver,
-                include_production_instructions=(prompt_ver == "PROMPT_TRACEABILITY_V2"),
-            )
+            eff_sha = build_traceability_prompt(
+                prompt_inputs[dataset.pairs[0].pairId], prompt_version=prompt_ver
+            )["promptSha256"]
+            effective_prompt_hashes[strat_name] = eff_sha
             results[strat_name] = {
                 "role": role,
                 "promptVersion": prompt_ver,
-                "promptSha256": sample_prompt["promptSha256"],
+                "effectivePromptSha256": eff_sha,
                 "DEV": dev_metrics,
                 "HOLDOUT": hold_metrics,
             }
 
     v2_hold = results["PROMPT_TRACEABILITY_V2"]["HOLDOUT"]
     v1_hold = results["PROMPT_BASELINE_V1"]["HOLDOUT"]
-    semantic_acceptance_passed = (
-        mode == "LIVE"
-        and gold_review_passed
-        and v2_hold["ac3Passed"] is True
+    holdout_policy_passed = (
+        v2_hold["ac3Passed"] is True
         and v2_hold["citationValidityRate"] == 1.0
         and v2_hold["macroF1"] > v1_hold["macroF1"]
+        and v2_hold["confirmedHardNegativeCount"] == 0
+        and v2_hold["ambiguousAnalysis"]["falselyNotLinked"] == 0
+        and v2_hold["ambiguousAnalysis"]["falselyLinked"] == 0
     )
-    promotion_allowed = mode == "LIVE" and gold_review_passed and semantic_acceptance_passed
 
-    if mode == "OFFLINE_DIAGNOSTIC":
+    simulated_gate_passed = is_simulated and gold_review_passed and holdout_policy_passed
+    # Physical LIVE execution is required for promotable semantic acceptance; simulated or offline runs
+    # can never set semanticAcceptancePassed=True or promotionAllowed=True.
+    semantic_acceptance_passed = False
+    promotion_allowed = False
+
+    if execution_kind == "OFFLINE_DIAGNOSTIC":
         acceptance_status = "BLOCKED_OFFLINE_DIAGNOSTIC_ONLY"
+    elif is_simulated:
+        acceptance_status = "BLOCKED_SIMULATED_EXECUTION_NOT_PROMOTABLE"
     elif dataset.goldApprovalStatus == "SEEDED_UNREVIEWED":
         acceptance_status = "BLOCKED_UNREVIEWED_GOLD"
     elif not gold_review_passed:
         acceptance_status = "BLOCKED_UNTRUSTED_OR_MISSING_REVIEW_RECEIPT"
-    elif not semantic_acceptance_passed:
-        acceptance_status = "BLOCKED_SEMANTIC_ACCEPTANCE_FAILED"
     else:
-        acceptance_status = "READY"
+        acceptance_status = "BLOCKED_EXECUTION_EVIDENCE_UNVERIFIED"
 
     per_pair_path = output_dir / "per_pair_results.jsonl"
     per_pair_bytes = (
@@ -1026,7 +1138,11 @@ def run_legal_traceability_benchmark(
     strategy_impl_sha = sha256(
         "\n".join(
             inspect.getsource(fn)
-            for fn in (_predict_pair_offline_diagnostic, _predict_pair_live, evaluate_traceability_predictions)
+            for fn in (
+                _predict_pair_offline_diagnostic,
+                _predict_pair_live_or_simulated,
+                evaluate_traceability_predictions,
+            )
         ).encode("utf-8")
     ).hexdigest()
 
@@ -1034,7 +1150,9 @@ def run_legal_traceability_benchmark(
         "schemaVersion": "LCSP_P06_MANIFEST_V1",
         "runId": "p06-legal-traceability-v1",
         "executionMode": mode,
-        "isDiagnosticOnly": mode != "LIVE",
+        "executionKind": execution_kind,
+        "isDiagnosticOnly": execution_kind == "OFFLINE_DIAGNOSTIC",
+        "isSimulated": is_simulated,
         "modelRoute": model_route,
         "corpusId": dataset.corpusId,
         "corpusVersion": dataset.corpusVersion,
@@ -1043,10 +1161,11 @@ def run_legal_traceability_benchmark(
         "perPairResultsSha256": per_pair_sha,
         "strategyImplementationSha256": strategy_impl_sha,
         "productionInstructionsSha256": prod_instructions_sha,
-        "promptVersions": {k: sha256(v.encode("utf-8")).hexdigest() for k, v in PROMPT_VERSIONS.items()},
+        "effectivePromptHashes": effective_prompt_hashes,
         "sourceAdmission": {"officialVnVerified": True, "manifestSha256": corpus.manifest_sha256},
         "goldApprovalStatus": dataset.goldApprovalStatus,
         "goldReviewPassed": gold_review_passed,
+        "simulatedAcceptanceGatePassed": simulated_gate_passed,
         "semanticAcceptancePassed": semantic_acceptance_passed,
         "promotionAllowed": promotion_allowed,
         "acceptanceStatus": acceptance_status,
@@ -1057,7 +1176,9 @@ def run_legal_traceability_benchmark(
     report = {
         "schemaVersion": "LCSP_P06_TRACEABILITY_REPORT_V1",
         "executionMode": mode,
-        "isDiagnosticOnly": mode != "LIVE",
+        "executionKind": execution_kind,
+        "isDiagnosticOnly": execution_kind == "OFFLINE_DIAGNOSTIC",
+        "isSimulated": is_simulated,
         "modelRoute": model_route,
         "corpusId": dataset.corpusId,
         "corpusVersion": dataset.corpusVersion,
@@ -1066,13 +1187,16 @@ def run_legal_traceability_benchmark(
         "perPairResultsSha256": per_pair_sha,
         "strategyImplementationSha256": strategy_impl_sha,
         "productionInstructionsSha256": prod_instructions_sha,
+        "effectivePromptHashes": effective_prompt_hashes,
         "goldApprovalStatus": dataset.goldApprovalStatus,
         "goldReviewPassed": gold_review_passed,
+        "holdoutPolicyPassed": holdout_policy_passed,
+        "simulatedAcceptanceGatePassed": simulated_gate_passed,
         "semanticAcceptancePassed": semantic_acceptance_passed,
         "promotionAllowed": promotion_allowed,
         "acceptanceStatus": acceptance_status,
         "pairCounts": {"total": len(dataset.pairs), "DEV": len(dev_pairs), "HOLDOUT": len(holdout_pairs)},
-        "holdoutSelectionPolicy": "Strategies must be compared on frozen HOLDOUT split in LIVE mode; DEV or offline runs cannot select winner or authorize promotion.",
+        "holdoutSelectionPolicy": "Strategies must be compared on frozen HOLDOUT split in governed PHYSICAL_LIVE mode with zero confirmed hard negatives and zero unflagged ambiguity loss.",
         "results": results,
     }
     (output_dir / "report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -1080,20 +1204,20 @@ def run_legal_traceability_benchmark(
     md_lines = [
         "# P06 Legal Requirements Traceability Report",
         "",
-        f"- **Execution Mode:** `{mode}` (`isDiagnosticOnly={mode != 'LIVE'}`, `modelRoute={model_route}`)",
+        f"- **Execution:** `{execution_kind}` (`mode={mode}`, `isSimulated={is_simulated}`, `modelRoute={model_route}`)",
         f"- **Corpus:** `{dataset.corpusId}` (`{dataset.corpusVersion}`, `manifestSha256={corpus.manifest_sha256}`)",
-        f"- **Gates:** `acceptanceStatus={acceptance_status}` | `goldReviewPassed={gold_review_passed}` | `semanticAcceptancePassed={semantic_acceptance_passed}` | `promotionAllowed={promotion_allowed}`",
+        f"- **Gates:** `acceptanceStatus={acceptance_status}` | `goldReviewPassed={gold_review_passed}` | `simulatedGate={simulated_gate_passed}` | `semanticAcceptancePassed={semantic_acceptance_passed}` | `promotionAllowed={promotion_allowed}`",
         f"- **Pairs:** {len(dataset.pairs)} total ({len(dev_pairs)} DEV / {len(holdout_pairs)} HOLDOUT)",
         "",
-        "| Strategy | Split | Macro-F1 | Accuracy | Citation Validity | Tech Guidance Leakage | Ambiguous Confirmed | AC3 Passed |",
-        "| --- | --- | --- | --- | --- | --- | --- | --- |",
+        "| Strategy | Split | Macro-F1 | Accuracy | Citation Validity | Confirmed Hard Neg | Tech Leakage | Ambig Confirmed | AC3 Passed |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
     for strat_name, _, _ in strategies:
         for split_name in ("DEV", "HOLDOUT"):
             m = results[strat_name][split_name]
             md_lines.append(
                 f"| `{strat_name}` | `{split_name}` | {m['macroF1']:.4f} | {m['accuracy']:.4f} | "
-                f"{m['citationValidityRate']:.4f} | {m['technicalGuidanceLeakageCount']} | "
+                f"{m['citationValidityRate']:.4f} | {m['confirmedHardNegativeCount']} | {m['technicalGuidanceLeakageCount']} | "
                 f"{m['ambiguousConfirmedAsBasisCount']} | `{m['ac3Passed']}` |"
             )
     (output_dir / "report.md").write_text("\n".join(md_lines) + "\n", encoding="utf-8")

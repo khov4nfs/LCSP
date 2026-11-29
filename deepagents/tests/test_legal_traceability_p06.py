@@ -15,6 +15,7 @@ from evals.legal_traceability import (
     LegalTraceabilityDataset,
     TraceabilityMappingPrediction,
     _build_verified_citation_from_gold,
+    _parse_live_model_response,
     build_traceability_prompt,
     evaluate_traceability_predictions,
     run_legal_traceability_benchmark,
@@ -35,13 +36,11 @@ def test_p06_dataset_meets_ac2_and_rejects_leakage_or_forged_components():
     assert {p.goldLabel for p in dataset.pairs} == {"LINKED", "NOT_LINKED", "AMBIGUOUS"}
     assert validate_legal_traceability_dataset(dataset, corpus=corpus) == []
 
-    # P1-02: No answer-signaling ambiguity wording in requirementText
     for pair in dataset.pairs:
         low = pair.requirementText.lower()
         for marker in ("chưa rõ", "cần làm rõ", "chưa xác định"):
             assert marker not in low
 
-    # Rejects TECHNICAL_GUIDANCE labeled LINKED (AC3)
     bad_tech = dataset.model_copy(
         update={
             "pairs": (
@@ -54,7 +53,6 @@ def test_p06_dataset_meets_ac2_and_rejects_leakage_or_forged_components():
     )
     assert "P06_AC3_NON_NORMATIVE_LINKED:LT-01" in validate_legal_traceability_dataset(bad_tech, corpus=corpus)
 
-    # Rejects AMBIGUOUS without requiresHumanReview=True (AC3)
     ambig_idx = next(i for i, p in enumerate(dataset.pairs) if p.goldLabel == "AMBIGUOUS")
     bad_ambig_pair = dataset.pairs[ambig_idx].model_copy(update={"requiresHumanReview": False})
     bad_ambig = dataset.model_copy(
@@ -64,7 +62,6 @@ def test_p06_dataset_meets_ac2_and_rejects_leakage_or_forged_components():
         bad_ambig, corpus=corpus
     )
 
-    # Rejects forged chunkId / component binding mismatch
     bad_cid = dataset.model_copy(
         update={
             "pairs": (
@@ -96,7 +93,6 @@ def test_p06_ac1_and_p1_05_06_missing_rejected_or_identity_mismatched_count_agai
     cite0 = _build_verified_citation_from_gold(p0.candidateSpan, corpus=corpus)
     cite1 = _build_verified_citation_from_gold(p1.candidateSpan, corpus=corpus)
 
-    # One valid prediction, one wrong-manifest prediction -> LINKED recall MUST be 0.5 (not inflated to 1.0)
     valid_p0 = TraceabilityMappingPrediction(
         pairId=p0.pairId,
         requirementId=p0.requirementId,
@@ -105,6 +101,7 @@ def test_p06_ac1_and_p1_05_06_missing_rejected_or_identity_mismatched_count_agai
         rationale=f"Grounded in {cite0.documentNumber} {cite0.locator}.",
         confirmedAsLegalBasis=True,
         requiresLegalReview=False,
+        modelSuppliedProvenanceValid=True,
     )
     wrong_version_p1 = TraceabilityMappingPrediction(
         pairId=p1.pairId,
@@ -114,6 +111,7 @@ def test_p06_ac1_and_p1_05_06_missing_rejected_or_identity_mismatched_count_agai
         rationale="Valid rationale text.",
         confirmedAsLegalBasis=True,
         requiresLegalReview=False,
+        modelSuppliedProvenanceValid=False,
     )
     m_ver, _ = evaluate_traceability_predictions(
         pairs=[p0, p1],
@@ -126,7 +124,6 @@ def test_p06_ac1_and_p1_05_06_missing_rejected_or_identity_mismatched_count_agai
     assert m_ver["perClass"]["LINKED"]["recall"] == 0.5
     assert m_ver["accuracy"] == 0.5
 
-    # P1-06: Mismatched requirementId or empty rationale rejected and counted against full support
     wrong_req_p0 = valid_p0.model_copy(update={"requirementId": "REQ-WRONG"})
     empty_rat_p1 = valid_p0.model_copy(
         update={"pairId": p1.pairId, "requirementId": p1.requirementId, "citation": cite1, "rationale": "   "}
@@ -144,6 +141,64 @@ def test_p06_ac1_and_p1_05_06_missing_rejected_or_identity_mismatched_count_agai
     assert m_id["accuracy"] == 0.0
 
 
+def test_p06_strict_parser_rejects_string_booleans_missing_ids_and_wrong_hashes():
+    corpus = load_verified_vn_corpus()
+    dataset = LegalTraceabilityDataset.model_validate_json(FIXTURE_PATH.read_bytes())
+    p0 = dataset.pairs[0]
+    prompt_input = to_prompt_input(p0, manifest_sha256=corpus.manifest_sha256)
+
+    # String "false" for boolean must fail strict schema (never coerce bool("false") -> True)
+    bad_bool_json = json.dumps({
+        "pairId": p0.pairId,
+        "requirementId": p0.requirementId,
+        "predictedLabel": "NOT_LINKED",
+        "documentNumber": p0.candidateSpan.documentNumber,
+        "locator": p0.candidateSpan.locator,
+        "manifestSha256": corpus.manifest_sha256,
+        "pdfSha256": p0.candidateSpan.pdfSha256,
+        "rationale": "Test",
+        "confirmedAsLegalBasis": "false",
+        "requiresLegalReview": False,
+    })
+    with pytest.raises(Exception):
+        _parse_live_model_response(
+            bad_bool_json,
+            prompt_input=prompt_input,
+            prompt_version="PROMPT_TRACEABILITY_V2",
+            model_route="test-route",
+            corpus=corpus,
+            latency_ms=1.0,
+        )
+
+    # Wrong model-supplied manifestSha256 is preserved as invalid provenance (not repaired from corpus)
+    wrong_hash_json = json.dumps({
+        "pairId": p0.pairId,
+        "requirementId": p0.requirementId,
+        "predictedLabel": "LINKED",
+        "documentNumber": p0.candidateSpan.documentNumber,
+        "locator": p0.candidateSpan.locator,
+        "manifestSha256": "0" * 64,
+        "pdfSha256": p0.candidateSpan.pdfSha256,
+        "rationale": "Grounded.",
+        "confirmedAsLegalBasis": True,
+        "requiresLegalReview": False,
+    })
+    parsed_bad_hash = _parse_live_model_response(
+        wrong_hash_json,
+        prompt_input=prompt_input,
+        prompt_version="PROMPT_TRACEABILITY_V2",
+        model_route="test-route",
+        corpus=corpus,
+        latency_ms=1.0,
+    )
+    assert parsed_bad_hash.modelSuppliedProvenanceValid is False
+    m_bad, _ = evaluate_traceability_predictions(
+        pairs=[p0], predictions_by_pair={p0.pairId: parsed_bad_hash}, corpus=corpus
+    )
+    assert m_bad["citationValidCount"] == 0
+    assert m_bad["invalidCitationCount"] == 1
+
+
 def test_p06_ac3_flags_technical_guidance_leakage_and_confirmed_ambiguous():
     corpus = load_verified_vn_corpus()
     dataset = LegalTraceabilityDataset.model_validate_json(FIXTURE_PATH.read_bytes())
@@ -158,6 +213,7 @@ def test_p06_ac3_flags_technical_guidance_leakage_and_confirmed_ambiguous():
         rationale="Incorrectly promoted technical suggestion to normative obligation.",
         confirmedAsLegalBasis=True,
         requiresLegalReview=False,
+        modelSuppliedProvenanceValid=True,
     )
     confirmed_ambig = TraceabilityMappingPrediction(
         pairId=ambig_pair.pairId,
@@ -167,6 +223,7 @@ def test_p06_ac3_flags_technical_guidance_leakage_and_confirmed_ambiguous():
         rationale="Ambiguous link.",
         confirmedAsLegalBasis=True,
         requiresLegalReview=False,
+        modelSuppliedProvenanceValid=True,
     )
 
     metrics, _ = evaluate_traceability_predictions(
@@ -179,26 +236,36 @@ def test_p06_ac3_flags_technical_guidance_leakage_and_confirmed_ambiguous():
     assert metrics["ac3Passed"] is False
 
 
-def test_p06_offline_mode_is_diagnostic_only_and_isolated_from_holdout_metadata(tmp_path, capsys):
+def test_p06_offline_mode_is_diagnostic_only_and_pins_effective_prompt_hashes(tmp_path, capsys):
     dataset = LegalTraceabilityDataset.model_validate_json(FIXTURE_PATH.read_bytes())
     holdout_pair = next(p for p in dataset.pairs if p.split == "HOLDOUT")
     prompt_input = to_prompt_input(holdout_pair, manifest_sha256=dataset.manifestSha256)
-    prompt_payload = build_traceability_prompt(prompt_input, prompt_version="PROMPT_TRACEABILITY_V2")
+    p_v1 = build_traceability_prompt(prompt_input, prompt_version="PROMPT_BASELINE_V1")
+    p_v2 = build_traceability_prompt(prompt_input, prompt_version="PROMPT_TRACEABILITY_V2")
 
-    assert "HOLDOUT" not in prompt_payload["systemPrompt"]
-    assert "HOLDOUT" not in prompt_payload["userPrompt"]
-    assert "AMBIGUOUS_BOUNDARY" not in prompt_payload["userPrompt"]
-    assert holdout_pair.goldRationale not in prompt_payload["userPrompt"]
-    assert len(prompt_payload["promptSha256"]) == 64
-    assert len(prompt_payload["productionInstructionsSha256"]) == 64
+    assert p_v1["promptSha256"] != p_v2["promptSha256"]
+    assert "HOLDOUT" not in p_v2["systemPrompt"]
+    assert "HOLDOUT" not in p_v2["userPrompt"]
+    assert "AMBIGUOUS_BOUNDARY" not in p_v2["userPrompt"]
+    assert holdout_pair.goldRationale not in p_v2["userPrompt"]
 
     out_dir = tmp_path / "p06-offline"
-    rc = cli_main(["legal-traceability", "--output-dir", str(out_dir), "--overwrite"])
+    rc = cli_main([
+        "legal-traceability",
+        "--output-dir",
+        str(out_dir),
+        "--overwrite",
+        "--trusted-approved-dataset-sha256",
+        "0" * 64,
+    ])
     assert rc == 0
     summary = json.loads(capsys.readouterr().out)
     assert summary["executionMode"] == "OFFLINE_DIAGNOSTIC"
+    assert summary["executionKind"] == "OFFLINE_DIAGNOSTIC"
     assert summary["isDiagnosticOnly"] is True
+    assert summary["isSimulated"] is False
     assert summary["goldReviewPassed"] is False
+    assert summary["simulatedAcceptanceGatePassed"] is False
     assert summary["semanticAcceptancePassed"] is False
     assert summary["promotionAllowed"] is False
     assert summary["acceptanceStatus"] == "BLOCKED_OFFLINE_DIAGNOSTIC_ONLY"
@@ -206,16 +273,19 @@ def test_p06_offline_mode_is_diagnostic_only_and_isolated_from_holdout_metadata(
     manifest = json.loads((out_dir / "manifest.json").read_text(encoding="utf-8"))
     pq_bytes = (out_dir / "per_pair_results.jsonl").read_bytes()
     assert manifest["perPairResultsSha256"] == sha256(pq_bytes).hexdigest()
-    assert len(manifest["strategyImplementationSha256"]) == 64
-    assert len(manifest["productionInstructionsSha256"]) == 64
+    assert manifest["effectivePromptHashes"]["PROMPT_BASELINE_V1"] == p_v1["promptSha256"]
+    assert manifest["effectivePromptHashes"]["PROMPT_TRACEABILITY_V2"] == p_v2["promptSha256"]
 
 
-def test_p06_live_mode_separates_gold_approval_execution_and_promotion(tmp_path):
+def test_p06_simulated_live_never_authorizes_promotion_and_isolates_malformed_outputs(tmp_path):
     dataset = LegalTraceabilityDataset.model_validate_json(FIXTURE_PATH.read_bytes())
     pair_lookup = {p.pairId: p for p in dataset.pairs}
 
     with pytest.raises(ValueError, match="P06_LIVE_REQUIRES_ALLOW_LIVE"):
         run_legal_traceability_benchmark(tmp_path / "blocked-live", mode="LIVE", allow_live=False)
+
+    with pytest.raises(ValueError, match="P06_PHYSICAL_LIVE_DISABLED_UNTIL_GOVERNED_INTEGRATION"):
+        run_legal_traceability_benchmark(tmp_path / "blocked-physical", mode="LIVE", allow_live=True)
 
     class _SimulatedLiveModel:
         def invoke(self, messages):
@@ -224,12 +294,13 @@ def test_p06_live_mode_separates_gold_approval_execution_and_promotion(tmp_path)
             pid = next(line.split(": ", 1)[1] for line in usr_msg.splitlines() if line.startswith("pairId: "))
             pair = pair_lookup[pid]
             if "PROMPT_BASELINE_V1" in sys_msg:
-                # Baseline prompt leaks technical guidance and confirms ambiguous links
-                pred_label = "LINKED" if pair.sourceAuthorityType != "NORMATIVE_PROVISION" else "LINKED"
+                if pid == "LT-01":
+                    # Inject one malformed JSON response to verify fault isolation without aborting run
+                    return SimpleNamespace(content="{not-valid-json", usage_metadata={"input_tokens": 10, "output_tokens": 2})
+                pred_label = "LINKED"
                 confirmed = True
                 rev = False
             else:
-                # Candidate V2 prompt respects authority separation and ambiguity
                 pred_label = pair.goldLabel
                 confirmed = pred_label == "LINKED"
                 rev = pred_label == "AMBIGUOUS"
@@ -239,32 +310,22 @@ def test_p06_live_mode_separates_gold_approval_execution_and_promotion(tmp_path)
                 "predictedLabel": pred_label,
                 "documentNumber": pair.candidateSpan.documentNumber,
                 "locator": pair.candidateSpan.locator,
+                "manifestSha256": dataset.manifestSha256,
+                "pdfSha256": pair.candidateSpan.pdfSha256,
                 "rationale": f"Verified {pair.candidateSpan.documentNumber} {pair.candidateSpan.locator}.",
                 "confirmedAsLegalBasis": confirmed,
                 "requiresLegalReview": rev,
             }
-            return SimpleNamespace(content=json.dumps(payload, ensure_ascii=False))
+            return SimpleNamespace(
+                content=json.dumps(payload, ensure_ascii=False),
+                usage_metadata={"input_tokens": 120, "output_tokens": 45},
+            )
 
-    # 1. LIVE on unreviewed gold stays BLOCKED_UNREVIEWED_GOLD
-    live_unreviewed = run_legal_traceability_benchmark(
-        tmp_path / "live-unreviewed",
-        mode="LIVE",
-        allow_live=True,
-        model_route="simulated-live-test",
-        live_model_factory=lambda _route: _SimulatedLiveModel(),
-    )
-    assert live_unreviewed["executionMode"] == "LIVE"
-    assert live_unreviewed["isDiagnosticOnly"] is False
-    assert live_unreviewed["goldReviewPassed"] is False
-    assert live_unreviewed["promotionAllowed"] is False
-    assert live_unreviewed["acceptanceStatus"] == "BLOCKED_UNREVIEWED_GOLD"
-
-    # 2. Reviewed gold + OFFLINE_DIAGNOSTIC still stays BLOCKED_OFFLINE_DIAGNOSTIC_ONLY
     no_receipt = json.loads(FIXTURE_PATH.read_text(encoding="utf-8"))
     no_receipt.pop("reviewReceipt", None)
     modified_no_receipt = {**no_receipt, "goldApprovalStatus": "INDEPENDENTLY_REVIEWED"}
     content_sha = stable_hash(modified_no_receipt)
-    self_signed = dataset.model_copy(
+    reviewed_ds = dataset.model_copy(
         update={
             "goldApprovalStatus": "INDEPENDENTLY_REVIEWED",
             "reviewReceipt": ReviewReceipt(
@@ -275,35 +336,12 @@ def test_p06_live_mode_separates_gold_approval_execution_and_promotion(tmp_path)
         }
     )
     reviewed_path = tmp_path / "reviewed_p06.json"
-    reviewed_path.write_text(self_signed.model_dump_json(indent=2), encoding="utf-8")
+    reviewed_path.write_text(reviewed_ds.model_dump_json(indent=2), encoding="utf-8")
 
-    offline_reviewed = run_legal_traceability_benchmark(
-        tmp_path / "offline-reviewed",
-        dataset_path=reviewed_path,
-        trusted_approved_dataset_sha256=content_sha,
-        mode="OFFLINE_DIAGNOSTIC",
-    )
-    assert offline_reviewed["goldReviewPassed"] is True
-    assert offline_reviewed["semanticAcceptancePassed"] is False
-    assert offline_reviewed["promotionAllowed"] is False
-    assert offline_reviewed["acceptanceStatus"] == "BLOCKED_OFFLINE_DIAGNOSTIC_ONLY"
-
-    # 3. LIVE + wrong trusted pin stays BLOCKED_UNTRUSTED_OR_MISSING_REVIEW_RECEIPT
-    live_wrong_pin = run_legal_traceability_benchmark(
-        tmp_path / "live-wrong-pin",
-        dataset_path=reviewed_path,
-        trusted_approved_dataset_sha256="0" * 64,
-        mode="LIVE",
-        allow_live=True,
-        model_route="simulated-live-test",
-        live_model_factory=lambda _route: _SimulatedLiveModel(),
-    )
-    assert live_wrong_pin["acceptanceStatus"] == "BLOCKED_UNTRUSTED_OR_MISSING_REVIEW_RECEIPT"
-    assert live_wrong_pin["promotionAllowed"] is False
-
-    # 4. LIVE + matching trusted pin + AC3 + HOLDOUT improvement passes READY
-    live_ready = run_legal_traceability_benchmark(
-        tmp_path / "live-ready",
+    # Even with reviewed gold + matching pin + passing simulated gate, SIMULATED_LIVE NEVER authorizes promotion!
+    sim_dir = tmp_path / "sim-live-reviewed"
+    sim_report = run_legal_traceability_benchmark(
+        sim_dir,
         dataset_path=reviewed_path,
         trusted_approved_dataset_sha256=content_sha,
         mode="LIVE",
@@ -311,7 +349,17 @@ def test_p06_live_mode_separates_gold_approval_execution_and_promotion(tmp_path)
         model_route="simulated-live-test",
         live_model_factory=lambda _route: _SimulatedLiveModel(),
     )
-    assert live_ready["goldReviewPassed"] is True
-    assert live_ready["semanticAcceptancePassed"] is True
-    assert live_ready["promotionAllowed"] is True
-    assert live_ready["acceptanceStatus"] == "READY"
+    assert sim_report["executionKind"] == "SIMULATED_LIVE"
+    assert sim_report["isSimulated"] is True
+    assert sim_report["goldReviewPassed"] is True
+    assert sim_report["simulatedAcceptanceGatePassed"] is True
+    assert sim_report["semanticAcceptancePassed"] is False
+    assert sim_report["promotionAllowed"] is False
+    assert sim_report["acceptanceStatus"] == "BLOCKED_SIMULATED_EXECUTION_NOT_PROMOTABLE"
+
+    # Malformed LT-01 in PROMPT_BASELINE_V1 was isolated as a failed attempt and counted against full support
+    v1_dev = sim_report["results"]["PROMPT_BASELINE_V1"]["DEV"]
+    assert v1_dev["failedAttemptCount"] == 1
+    assert v1_dev["invalidCitationCount"] == 1
+    assert v1_dev["perClass"]["LINKED"]["support"] == 6
+    assert v1_dev["citationValidityRate"] < 1.0

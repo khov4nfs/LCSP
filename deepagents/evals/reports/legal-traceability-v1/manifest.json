@@ -4,25 +4,29 @@
   "corpusManifestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
   "corpusVersion": "2026-11-28.vn-cong-bao-v1",
   "datasetSha256": "fd16822ab82e833332cd063d37f1ac9a96d04ab353f2b8eea84fad16244504f6",
+  "effectivePromptHashes": {
+    "PROMPT_BASELINE_V1": "57611f3effc5cbe24952af186a6dcb8c37470b8208d2f427f524d0314000e888",
+    "PROMPT_TRACEABILITY_V2": "b0e30df437c577959c2f62199a0224830933e32af2f1ba494e7f8a7b21d10380",
+    "SIMPLE_LEXICAL_MATCHER": null
+  },
+  "executionKind": "OFFLINE_DIAGNOSTIC",
   "executionMode": "OFFLINE_DIAGNOSTIC",
   "goldApprovalStatus": "SEEDED_UNREVIEWED",
   "goldReviewPassed": false,
   "isDiagnosticOnly": true,
-  "manifestSha256": "1996b65c7c27cbf57e87eef6e3c1b3f95275c934686903024bfbb321ed0d43e8",
+  "isSimulated": false,
+  "manifestSha256": "bc600ef0d17c9dfa37a339d2ef2aad3769939c5250a15edd366a42215b62a5ba",
   "modelRoute": "offline-diagnostic",
-  "perPairResultsSha256": "e4493dc072455f7646c52ccc410ddf024f7565d9e62ba14ee036328c521a561a",
+  "perPairResultsSha256": "fbca6993dd2d353176fdbf5302f6d23fe2ac31ef5c14777adda78f733b17c854",
   "productionInstructionsSha256": "c6187b5e1978f9008425784cd050c4d09fb7a132d64be6767d4e749dd06a88fa",
   "promotionAllowed": false,
-  "promptVersions": {
-    "PROMPT_BASELINE_V1": "caf1252735bb4fe23a4c62459da501234d203e6e6f2992b00386e21ec146b8b6",
-    "PROMPT_TRACEABILITY_V2": "78631b68f69b9a1a6219265d6d9b412ed800c4ce76d6a7edb0567ef39234980b"
-  },
   "runId": "p06-legal-traceability-v1",
   "schemaVersion": "LCSP_P06_MANIFEST_V1",
   "semanticAcceptancePassed": false,
+  "simulatedAcceptanceGatePassed": false,
   "sourceAdmission": {
     "manifestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
     "officialVnVerified": true
   },
-  "strategyImplementationSha256": "012f412831de0765bb05ee734eb9be3f139ec7810f6b3957dd9ac4c7a69f1fb7"
+  "strategyImplementationSha256": "d85156148510f768c084d6e6c0e07eba5463aba8d33c5757b543f00e80845baa"
 }
