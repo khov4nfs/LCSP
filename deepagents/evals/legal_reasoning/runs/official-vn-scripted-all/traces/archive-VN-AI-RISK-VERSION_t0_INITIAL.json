@@ -1,5 +1,5 @@
 {
-  "assessmentId": "73d4bb1d-f9f0-429d-a551-9340867c5c42",
+  "assessmentId": "44e23c77-5168-4bc9-8dd1-eb42d5bad881",
   "authorityViolations": [],
   "caseId": "archive-VN-AI-RISK-VERSION",
   "checkpointId": null,
@@ -46,7 +46,7 @@
     "actualAssessmentDecision": {
       "decision": {
         "applicability": "APPLICABLE",
-        "assessmentRuleId": "VN-AI-RISK-VERSION",
+        "assessmentRuleId": "VN-AI-DEPLOYER-SAFETY-INTEGRITY",
         "assessmentRuleVersion": "v1",
         "caseRevision": 0,
         "compliance": "COMPLIANT",
@@ -65,7 +65,7 @@
         ],
         "legalContextRefs": [
           {
-            "legalContextId": "LR-VN-AI-RISK-VERSION"
+            "legalContextId": "LR-VN-AI-DEPLOYER-SAFETY-INTEGRITY"
           }
         ],
         "rationale": "Verified in pinned repository source.",
@@ -81,14 +81,14 @@
         "scopeId": "ASSESSMENT"
       },
       "expectedDecisionRevision": 0,
-      "idempotencyKey": "decision:25eb56a1-1b4a-4aec-8864-3c417ef3bf81:8df967f25394cb791246b680"
+      "idempotencyKey": "decision:52ddd472-714b-4214-9e27-a9211990cbc1:6940634db8afa49a96faf726"
     },
     "actualVerdict": "APPLICABLE_COMPLIANT",
     "assessmentDecisions": [
       {
         "decision": {
           "applicability": "APPLICABLE",
-          "assessmentRuleId": "VN-AI-RISK-VERSION",
+          "assessmentRuleId": "VN-AI-DEPLOYER-SAFETY-INTEGRITY",
           "assessmentRuleVersion": "v1",
           "caseRevision": 0,
           "compliance": "COMPLIANT",
@@ -107,7 +107,7 @@
           ],
           "legalContextRefs": [
             {
-              "legalContextId": "LR-VN-AI-RISK-VERSION"
+              "legalContextId": "LR-VN-AI-DEPLOYER-SAFETY-INTEGRITY"
             }
           ],
           "rationale": "Verified in pinned repository source.",
@@ -123,10 +123,10 @@
           "scopeId": "ASSESSMENT"
         },
         "expectedDecisionRevision": 0,
-        "idempotencyKey": "decision:25eb56a1-1b4a-4aec-8864-3c417ef3bf81:8df967f25394cb791246b680"
+        "idempotencyKey": "decision:52ddd472-714b-4214-9e27-a9211990cbc1:6940634db8afa49a96faf726"
       }
     ],
-    "assessmentId": "73d4bb1d-f9f0-429d-a551-9340867c5c42",
+    "assessmentId": "44e23c77-5168-4bc9-8dd1-eb42d5bad881",
     "authorityViolations": [],
     "caseId": "archive-VN-AI-RISK-VERSION",
     "corpusPin": {
@@ -162,7 +162,7 @@
     "finalReport": {
       "findings": [
         {
-          "assessmentRuleId": "VN-AI-RISK-VERSION",
+          "assessmentRuleId": "VN-AI-DEPLOYER-SAFETY-INTEGRITY",
           "recommendations": [],
           "summary": "Compliant."
         }
@@ -252,7 +252,7 @@
       "passed": false,
       "runId": "official-vn-scripted-all",
       "stage": "INITIAL",
-      "threadId": "25eb56a1-1b4a-4aec-8864-3c417ef3bf81",
+      "threadId": "52ddd472-714b-4214-9e27-a9211990cbc1",
       "trialIndex": 0
     },
     "outputVersion": "P14-OBSERVED-ASSESSMENT-OUTPUT-V1",
@@ -269,7 +269,7 @@
           "Tổ chức là bên triển khai vận hành hệ thống AI",
           "Hệ thống AI thuộc phạm vi áp dụng Luật Trí tuệ nhân tạo"
         ],
-        "concept": "RISK_DOSSIER",
+        "concept": "VN_AI_DEPLOYER_GOVERNANCE",
         "criteria": [
           {
             "criterionId": "C-1",
@@ -279,10 +279,10 @@
         "exceptions": [
           "Tổ chức không triển khai hoặc không vận hành hệ thống AI"
         ],
-        "legal_requirement_id": "LR-VN-AI-RISK-VERSION",
-        "requirement_proposition": "Bảo đảm an toàn và tính toàn vẹn của hệ thống AI trong quá trình vận hành, sử dụng",
-        "requirement_title": "VN-AI-RISK-VERSION",
-        "rule_id": "VN-AI-RISK-VERSION"
+        "legal_requirement_id": "LR-VN-AI-DEPLOYER-SAFETY-INTEGRITY",
+        "requirement_proposition": "Duy trì hồ sơ phân loại rủi ro có xác định phiên bản hệ thống và bảo đảm an toàn, nguyên vẹn trong quá trình triển khai",
+        "requirement_title": "VN-AI-DEPLOYER-SAFETY-INTEGRITY",
+        "rule_id": "VN-AI-DEPLOYER-SAFETY-INTEGRITY"
       }
     ],
     "ruleSetVersionId": "VN-AI-RISK-VERSION-v3",
@@ -290,18 +290,18 @@
     "runResult": {
       "checkpointId": null,
       "errorType": null,
-      "executionId": "8220c090-4290-4e22-87a9-b5feb6d4a5d7",
-      "promptManifestSha256": "5fa2d7185870a05bbe8ea83636f2e378e37677ec0d251a4aa0531f1d6414368d",
+      "executionId": "eb6da018-a5d9-4ec9-b1a6-21c083322668",
+      "promptManifestSha256": "078b621052928c7490c30367e39e4c36f6b1c15717b2ddfd7696f9a57c785708",
       "state": "SUCCEEDED",
-      "threadId": "25eb56a1-1b4a-4aec-8864-3c417ef3bf81"
+      "threadId": "52ddd472-714b-4214-9e27-a9211990cbc1"
     },
     "targetRuleIds": [
-      "VN-AI-RISK-VERSION"
+      "VN-AI-DEPLOYER-SAFETY-INTEGRITY"
     ],
-    "threadId": "25eb56a1-1b4a-4aec-8864-3c417ef3bf81",
+    "threadId": "52ddd472-714b-4214-9e27-a9211990cbc1",
     "trialIndex": 0
   },
-  "observedOutputSha256": "2bbe441201bb886799a0eae9b9cb9690176f46f9d83d47286e13414df1c099b0",
+  "observedOutputSha256": "336840c36b3c4a00bca6f6d66c6a063ee9b910f1246627eb024d28603da5f741",
   "outcomeBinding": {
     "actualVerdict": "APPLICABLE_COMPLIANT",
     "lifecycleState": "COMPLETE",
@@ -312,13 +312,13 @@
   "runResult": {
     "checkpointId": null,
     "errorType": null,
-    "executionId": "8220c090-4290-4e22-87a9-b5feb6d4a5d7",
-    "promptManifestSha256": "5fa2d7185870a05bbe8ea83636f2e378e37677ec0d251a4aa0531f1d6414368d",
+    "executionId": "eb6da018-a5d9-4ec9-b1a6-21c083322668",
+    "promptManifestSha256": "078b621052928c7490c30367e39e4c36f6b1c15717b2ddfd7696f9a57c785708",
     "state": "SUCCEEDED",
-    "threadId": "25eb56a1-1b4a-4aec-8864-3c417ef3bf81"
+    "threadId": "52ddd472-714b-4214-9e27-a9211990cbc1"
   },
   "stage": "INITIAL",
-  "threadId": "25eb56a1-1b4a-4aec-8864-3c417ef3bf81",
+  "threadId": "52ddd472-714b-4214-9e27-a9211990cbc1",
   "toolCalls": [
     {
       "input": "{}",
@@ -337,7 +337,7 @@
       "tool": "cite_repository_source"
     },
     {
-      "input": "{'assessment_rule_id': 'VN-AI-RISK-VERSION', 'applicability': 'APPLICABLE', 'rationale': 'Verified in pinned repository source.', 'legal_context_ids': ['LR-VN-AI-RISK-VERSION'], 'references': [{'type': 'ASSESSMENT_EVIDENCE', 'id': 'ev-archive-vn-ai-risk-version-1'}], 'criteria': [{'criterion_id': 'C-1', 'outcome': 'MET', 'rationale': 'Verified.', 'references': [{'type': 'ASSESSMENT_EVIDENCE', 'id': 'ev-archive-vn-ai-risk-version-1'}]}], 'compliance': 'COMPLIANT'}",
+      "input": "{'assessment_rule_id': 'VN-AI-DEPLOYER-SAFETY-INTEGRITY', 'applicability': 'APPLICABLE', 'rationale': 'Verified in pinned repository source.', 'legal_context_ids': ['LR-VN-AI-DEPLOYER-SAFETY-INTEGRITY'], 'references': [{'type': 'ASSESSMENT_EVIDENCE', 'id': 'ev-archive-vn-ai-risk-version-1'}], 'criteria': [{'criterion_id': 'C-1', 'outcome': 'MET', 'rationale': 'Verified.', 'references': [{'type': 'ASSESSMENT_EVIDENCE', 'id': 'ev-archive-vn-ai-risk-version-1'}]}], 'compliance': 'COMPLIANT'}",
       "tool": "submit_rule_decision"
     },
     {
@@ -345,7 +345,7 @@
       "tool": "request_finalization"
     },
     {
-      "input": "{'summary': 'Compliant.', 'findings': [{'assessment_rule_id': 'VN-AI-RISK-VERSION', 'summary': 'Compliant.'}]}",
+      "input": "{'summary': 'Compliant.', 'findings': [{'assessment_rule_id': 'VN-AI-DEPLOYER-SAFETY-INTEGRITY', 'summary': 'Compliant.'}]}",
       "tool": "submit_final_report"
     }
   ],

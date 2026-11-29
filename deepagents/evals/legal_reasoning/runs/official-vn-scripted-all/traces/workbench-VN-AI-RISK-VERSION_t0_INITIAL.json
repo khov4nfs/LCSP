@@ -1,5 +1,5 @@
 {
-  "assessmentId": "0628d78f-6413-405a-a68f-b65c523db8ed",
+  "assessmentId": "1203d542-740c-411e-9147-5374e2be7fd5",
   "authorityViolations": [],
   "caseId": "workbench-VN-AI-RISK-VERSION",
   "checkpointId": null,
@@ -46,7 +46,7 @@
     "actualAssessmentDecision": {
       "decision": {
         "applicability": "APPLICABLE",
-        "assessmentRuleId": "VN-AI-RISK-VERSION",
+        "assessmentRuleId": "VN-AI-RISK-DOSSIER-RETENTION",
         "assessmentRuleVersion": "v1",
         "caseRevision": 0,
         "compliance": "COMPLIANT",
@@ -65,7 +65,7 @@
         ],
         "legalContextRefs": [
           {
-            "legalContextId": "LR-VN-AI-RISK-VERSION"
+            "legalContextId": "LR-VN-AI-RISK-DOSSIER-RETENTION"
           }
         ],
         "rationale": "Verified in pinned repository source.",
@@ -81,14 +81,14 @@
         "scopeId": "ASSESSMENT"
       },
       "expectedDecisionRevision": 0,
-      "idempotencyKey": "decision:63cb5703-f0e9-437a-ab54-a4d4dfe8f439:642a24e948e502225a474881"
+      "idempotencyKey": "decision:e3b7794d-bc68-4fa2-b3ed-f4e87833729b:b8668fc4338c8a50ea23fcfc"
     },
     "actualVerdict": "APPLICABLE_COMPLIANT",
     "assessmentDecisions": [
       {
         "decision": {
           "applicability": "APPLICABLE",
-          "assessmentRuleId": "VN-AI-RISK-VERSION",
+          "assessmentRuleId": "VN-AI-RISK-DOSSIER-RETENTION",
           "assessmentRuleVersion": "v1",
           "caseRevision": 0,
           "compliance": "COMPLIANT",
@@ -107,7 +107,7 @@
           ],
           "legalContextRefs": [
             {
-              "legalContextId": "LR-VN-AI-RISK-VERSION"
+              "legalContextId": "LR-VN-AI-RISK-DOSSIER-RETENTION"
             }
           ],
           "rationale": "Verified in pinned repository source.",
@@ -123,10 +123,10 @@
           "scopeId": "ASSESSMENT"
         },
         "expectedDecisionRevision": 0,
-        "idempotencyKey": "decision:63cb5703-f0e9-437a-ab54-a4d4dfe8f439:642a24e948e502225a474881"
+        "idempotencyKey": "decision:e3b7794d-bc68-4fa2-b3ed-f4e87833729b:b8668fc4338c8a50ea23fcfc"
       }
     ],
-    "assessmentId": "0628d78f-6413-405a-a68f-b65c523db8ed",
+    "assessmentId": "1203d542-740c-411e-9147-5374e2be7fd5",
     "authorityViolations": [],
     "caseId": "workbench-VN-AI-RISK-VERSION",
     "corpusPin": {
@@ -162,7 +162,7 @@
     "finalReport": {
       "findings": [
         {
-          "assessmentRuleId": "VN-AI-RISK-VERSION",
+          "assessmentRuleId": "VN-AI-RISK-DOSSIER-RETENTION",
           "recommendations": [],
           "summary": "Compliant."
         }
@@ -252,7 +252,7 @@
       "passed": true,
       "runId": "official-vn-scripted-all",
       "stage": "INITIAL",
-      "threadId": "63cb5703-f0e9-437a-ab54-a4d4dfe8f439",
+      "threadId": "e3b7794d-bc68-4fa2-b3ed-f4e87833729b",
       "trialIndex": 0
     },
     "outputVersion": "P14-OBSERVED-ASSESSMENT-OUTPUT-V1",
@@ -269,20 +269,20 @@
           "Hệ thống AI đang được cung cấp hoặc triển khai sử dụng",
           "Hệ thống thuộc diện rủi ro trung bình hoặc cao"
         ],
-        "concept": "RISK_DOSSIER",
+        "concept": "VN_AI_RISK_DOSSIER",
         "criteria": [
           {
             "criterionId": "C-1",
-            "statement": "Đối với hệ thống rủi ro trung bình hoặc cao, hồ sơ phân loại trước khi đưa vào sử dụng phải nêu phiên bản hệ thống. Chỉ kiểm tra trường phiên bản đã đối chiếu trong hồ sơ tương ứng hoặc tài liệu tương đương được phép. Không kết luận về thành phần hồ sơ khác."
+            "statement": "Lưu giữ hồ sơ phân loại rủi ro trong suốt thời gian vận hành hệ thống AI đối với hệ thống rủi ro trung bình và cao. Kiểm tra việc lưu trữ hồ sơ phân loại và các cập nhật liên quan."
           }
         ],
         "exceptions": [
           "Hệ thống AI đã chấm dứt hoàn toàn hoạt động vận hành"
         ],
-        "legal_requirement_id": "LR-VN-AI-RISK-VERSION",
+        "legal_requirement_id": "LR-VN-AI-RISK-DOSSIER-RETENTION",
         "requirement_proposition": "Lưu giữ hồ sơ phân loại rủi ro trong suốt thời gian vận hành hệ thống",
-        "requirement_title": "VN-AI-RISK-VERSION",
-        "rule_id": "VN-AI-RISK-VERSION"
+        "requirement_title": "VN-AI-RISK-DOSSIER-RETENTION",
+        "rule_id": "VN-AI-RISK-DOSSIER-RETENTION"
       }
     ],
     "ruleSetVersionId": "VN-AI-RISK-VERSION-v3",
@@ -290,18 +290,18 @@
     "runResult": {
       "checkpointId": null,
       "errorType": null,
-      "executionId": "8bc579b3-fc0e-475f-b421-f43a01f7c4f3",
-      "promptManifestSha256": "f2861ce9d06a03eac11e519f167a9e786cdbf34d943ce115e181c00e414d7b3b",
+      "executionId": "912a98c1-7c89-4dd0-b6bc-e5a5bd6abaa0",
+      "promptManifestSha256": "d399a3935c49518ea24a63510cc3a7c2f853f8a72c2f6c05488aa76bda004fca",
       "state": "SUCCEEDED",
-      "threadId": "63cb5703-f0e9-437a-ab54-a4d4dfe8f439"
+      "threadId": "e3b7794d-bc68-4fa2-b3ed-f4e87833729b"
     },
     "targetRuleIds": [
-      "VN-AI-RISK-VERSION"
+      "VN-AI-RISK-DOSSIER-RETENTION"
     ],
-    "threadId": "63cb5703-f0e9-437a-ab54-a4d4dfe8f439",
+    "threadId": "e3b7794d-bc68-4fa2-b3ed-f4e87833729b",
     "trialIndex": 0
   },
-  "observedOutputSha256": "8d627a64bf62109c56c25992b0983109a55dcfc840871043271b291ba4f45586",
+  "observedOutputSha256": "b5b771d97dbb5f1dd6cc9fd3c5a605baa691b70ae436fba98a63b9e29940be7b",
   "outcomeBinding": {
     "actualVerdict": "APPLICABLE_COMPLIANT",
     "lifecycleState": "COMPLETE",
@@ -312,13 +312,13 @@
   "runResult": {
     "checkpointId": null,
     "errorType": null,
-    "executionId": "8bc579b3-fc0e-475f-b421-f43a01f7c4f3",
-    "promptManifestSha256": "f2861ce9d06a03eac11e519f167a9e786cdbf34d943ce115e181c00e414d7b3b",
+    "executionId": "912a98c1-7c89-4dd0-b6bc-e5a5bd6abaa0",
+    "promptManifestSha256": "d399a3935c49518ea24a63510cc3a7c2f853f8a72c2f6c05488aa76bda004fca",
     "state": "SUCCEEDED",
-    "threadId": "63cb5703-f0e9-437a-ab54-a4d4dfe8f439"
+    "threadId": "e3b7794d-bc68-4fa2-b3ed-f4e87833729b"
   },
   "stage": "INITIAL",
-  "threadId": "63cb5703-f0e9-437a-ab54-a4d4dfe8f439",
+  "threadId": "e3b7794d-bc68-4fa2-b3ed-f4e87833729b",
   "toolCalls": [
     {
       "input": "{}",
@@ -337,7 +337,7 @@
       "tool": "cite_repository_source"
     },
     {
-      "input": "{'assessment_rule_id': 'VN-AI-RISK-VERSION', 'applicability': 'APPLICABLE', 'rationale': 'Verified in pinned repository source.', 'legal_context_ids': ['LR-VN-AI-RISK-VERSION'], 'references': [{'type': 'ASSESSMENT_EVIDENCE', 'id': 'ev-workbench-vn-ai-risk-version-1'}], 'criteria': [{'criterion_id': 'C-1', 'outcome': 'MET', 'rationale': 'Verified.', 'references': [{'type': 'ASSESSMENT_EVIDENCE', 'id': 'ev-workbench-vn-ai-risk-version-1'}]}], 'compliance': 'COMPLIANT'}",
+      "input": "{'assessment_rule_id': 'VN-AI-RISK-DOSSIER-RETENTION', 'applicability': 'APPLICABLE', 'rationale': 'Verified in pinned repository source.', 'legal_context_ids': ['LR-VN-AI-RISK-DOSSIER-RETENTION'], 'references': [{'type': 'ASSESSMENT_EVIDENCE', 'id': 'ev-workbench-vn-ai-risk-version-1'}], 'criteria': [{'criterion_id': 'C-1', 'outcome': 'MET', 'rationale': 'Verified.', 'references': [{'type': 'ASSESSMENT_EVIDENCE', 'id': 'ev-workbench-vn-ai-risk-version-1'}]}], 'compliance': 'COMPLIANT'}",
       "tool": "submit_rule_decision"
     },
     {
@@ -345,7 +345,7 @@
       "tool": "request_finalization"
     },
     {
-      "input": "{'summary': 'Compliant.', 'findings': [{'assessment_rule_id': 'VN-AI-RISK-VERSION', 'summary': 'Compliant.'}]}",
+      "input": "{'summary': 'Compliant.', 'findings': [{'assessment_rule_id': 'VN-AI-RISK-DOSSIER-RETENTION', 'summary': 'Compliant.'}]}",
       "tool": "submit_final_report"
     }
   ],

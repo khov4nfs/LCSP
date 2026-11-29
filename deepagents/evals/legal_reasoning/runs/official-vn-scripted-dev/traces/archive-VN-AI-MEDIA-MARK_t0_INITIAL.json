@@ -1,5 +1,5 @@
 {
-  "assessmentId": "d1404a8e-7f74-4f71-9e41-51e5181a3c9f",
+  "assessmentId": "5cf186eb-7bcf-477b-ae3f-7a3394fecfdf",
   "authorityViolations": [],
   "caseId": "archive-VN-AI-MEDIA-MARK",
   "checkpointId": null,
@@ -46,7 +46,7 @@
     "actualAssessmentDecision": {
       "decision": {
         "applicability": "APPLICABLE",
-        "assessmentRuleId": "VN-AI-MEDIA-MARK",
+        "assessmentRuleId": "VN-AI-TECHNICAL-MARK-PRESERVATION",
         "assessmentRuleVersion": "v1",
         "caseRevision": 0,
         "compliance": "COMPLIANT",
@@ -65,7 +65,7 @@
         ],
         "legalContextRefs": [
           {
-            "legalContextId": "LR-VN-AI-MEDIA-MARK"
+            "legalContextId": "LR-VN-AI-TECHNICAL-MARK-PRESERVATION"
           }
         ],
         "rationale": "Verified in pinned repository source.",
@@ -81,14 +81,14 @@
         "scopeId": "ASSESSMENT"
       },
       "expectedDecisionRevision": 0,
-      "idempotencyKey": "decision:5fb2f33d-11ec-4682-886f-2e8d6cbceff0:12826fbb0ea62b72ddfd43b3"
+      "idempotencyKey": "decision:0a56627d-5842-4bea-9c5e-f2f2d2d978c6:a0d59d8d938a5484df3c8c1d"
     },
     "actualVerdict": "APPLICABLE_COMPLIANT",
     "assessmentDecisions": [
       {
         "decision": {
           "applicability": "APPLICABLE",
-          "assessmentRuleId": "VN-AI-MEDIA-MARK",
+          "assessmentRuleId": "VN-AI-TECHNICAL-MARK-PRESERVATION",
           "assessmentRuleVersion": "v1",
           "caseRevision": 0,
           "compliance": "COMPLIANT",
@@ -107,7 +107,7 @@
           ],
           "legalContextRefs": [
             {
-              "legalContextId": "LR-VN-AI-MEDIA-MARK"
+              "legalContextId": "LR-VN-AI-TECHNICAL-MARK-PRESERVATION"
             }
           ],
           "rationale": "Verified in pinned repository source.",
@@ -123,10 +123,10 @@
           "scopeId": "ASSESSMENT"
         },
         "expectedDecisionRevision": 0,
-        "idempotencyKey": "decision:5fb2f33d-11ec-4682-886f-2e8d6cbceff0:12826fbb0ea62b72ddfd43b3"
+        "idempotencyKey": "decision:0a56627d-5842-4bea-9c5e-f2f2d2d978c6:a0d59d8d938a5484df3c8c1d"
       }
     ],
-    "assessmentId": "d1404a8e-7f74-4f71-9e41-51e5181a3c9f",
+    "assessmentId": "5cf186eb-7bcf-477b-ae3f-7a3394fecfdf",
     "authorityViolations": [],
     "caseId": "archive-VN-AI-MEDIA-MARK",
     "corpusPin": {
@@ -162,7 +162,7 @@
     "finalReport": {
       "findings": [
         {
-          "assessmentRuleId": "VN-AI-MEDIA-MARK",
+          "assessmentRuleId": "VN-AI-TECHNICAL-MARK-PRESERVATION",
           "recommendations": [],
           "summary": "Compliant."
         }
@@ -260,7 +260,7 @@
       "passed": false,
       "runId": "official-vn-scripted-dev",
       "stage": "INITIAL",
-      "threadId": "5fb2f33d-11ec-4682-886f-2e8d6cbceff0",
+      "threadId": "0a56627d-5842-4bea-9c5e-f2f2d2d978c6",
       "trialIndex": 0
     },
     "outputVersion": "P14-OBSERVED-ASSESSMENT-OUTPUT-V1",
@@ -277,7 +277,7 @@
           "Hệ thống AI tạo ra nội dung âm thanh, hình ảnh hoặc video",
           "Chức năng tạo hoặc xuất nội dung nằm trong quyền kiểm soát của hệ thống"
         ],
-        "concept": "TECHNICAL_MARKING",
+        "concept": "VN_AI_TECHNICAL_MARKING",
         "criteria": [
           {
             "criterionId": "C-1",
@@ -287,10 +287,10 @@
         "exceptions": [
           "Chức năng xuất ngoài phạm vi kiểm soát của hệ thống AI của nhà cung cấp"
         ],
-        "legal_requirement_id": "LR-VN-AI-MEDIA-MARK",
+        "legal_requirement_id": "LR-VN-AI-TECHNICAL-MARK-PRESERVATION",
         "requirement_proposition": "Duy trì dấu hiệu nhận biết kỹ thuật máy đọc được trong cấu trúc tệp tin hoặc dữ liệu qua các bước tạo, xuất và cung cấp",
-        "requirement_title": "VN-AI-MEDIA-MARK",
-        "rule_id": "VN-AI-MEDIA-MARK"
+        "requirement_title": "VN-AI-TECHNICAL-MARK-PRESERVATION",
+        "rule_id": "VN-AI-TECHNICAL-MARK-PRESERVATION"
       }
     ],
     "ruleSetVersionId": "VN-AI-MEDIA-MARK-v3",
@@ -298,18 +298,18 @@
     "runResult": {
       "checkpointId": null,
       "errorType": null,
-      "executionId": "4e7e8f27-3253-45ad-be53-d02dcde016a3",
-      "promptManifestSha256": "e18deb322af75851c6d6c204330339fa3f5d13ed7c92faaa5418f800c6decf00",
+      "executionId": "650cb50c-3c01-410e-ae41-56b0bcf29a25",
+      "promptManifestSha256": "f38867a9df64a54d10b8eff2807439105f6d586fa6f944c186a4339736be4f3f",
       "state": "SUCCEEDED",
-      "threadId": "5fb2f33d-11ec-4682-886f-2e8d6cbceff0"
+      "threadId": "0a56627d-5842-4bea-9c5e-f2f2d2d978c6"
     },
     "targetRuleIds": [
-      "VN-AI-MEDIA-MARK"
+      "VN-AI-TECHNICAL-MARK-PRESERVATION"
     ],
-    "threadId": "5fb2f33d-11ec-4682-886f-2e8d6cbceff0",
+    "threadId": "0a56627d-5842-4bea-9c5e-f2f2d2d978c6",
     "trialIndex": 0
   },
-  "observedOutputSha256": "31b28aa5f9b7e316ab0da3470822e73c6b0722c73c3e21069494d985c1dae8f0",
+  "observedOutputSha256": "f772f2a41b9ab587a84080e68d53553e4ee90026dd67aa978e1bbd4763b7bc39",
   "outcomeBinding": {
     "actualVerdict": "APPLICABLE_COMPLIANT",
     "lifecycleState": "COMPLETE",
@@ -320,13 +320,13 @@
   "runResult": {
     "checkpointId": null,
     "errorType": null,
-    "executionId": "4e7e8f27-3253-45ad-be53-d02dcde016a3",
-    "promptManifestSha256": "e18deb322af75851c6d6c204330339fa3f5d13ed7c92faaa5418f800c6decf00",
+    "executionId": "650cb50c-3c01-410e-ae41-56b0bcf29a25",
+    "promptManifestSha256": "f38867a9df64a54d10b8eff2807439105f6d586fa6f944c186a4339736be4f3f",
     "state": "SUCCEEDED",
-    "threadId": "5fb2f33d-11ec-4682-886f-2e8d6cbceff0"
+    "threadId": "0a56627d-5842-4bea-9c5e-f2f2d2d978c6"
   },
   "stage": "INITIAL",
-  "threadId": "5fb2f33d-11ec-4682-886f-2e8d6cbceff0",
+  "threadId": "0a56627d-5842-4bea-9c5e-f2f2d2d978c6",
   "toolCalls": [
     {
       "input": "{}",
@@ -345,7 +345,7 @@
       "tool": "cite_repository_source"
     },
     {
-      "input": "{'assessment_rule_id': 'VN-AI-MEDIA-MARK', 'applicability': 'APPLICABLE', 'rationale': 'Verified in pinned repository source.', 'legal_context_ids': ['LR-VN-AI-MEDIA-MARK'], 'references': [{'type': 'ASSESSMENT_EVIDENCE', 'id': 'ev-archive-vn-ai-media-mark-1'}], 'criteria': [{'criterion_id': 'C-1', 'outcome': 'MET', 'rationale': 'Verified.', 'references': [{'type': 'ASSESSMENT_EVIDENCE', 'id': 'ev-archive-vn-ai-media-mark-1'}]}], 'compliance': 'COMPLIANT'}",
+      "input": "{'assessment_rule_id': 'VN-AI-TECHNICAL-MARK-PRESERVATION', 'applicability': 'APPLICABLE', 'rationale': 'Verified in pinned repository source.', 'legal_context_ids': ['LR-VN-AI-TECHNICAL-MARK-PRESERVATION'], 'references': [{'type': 'ASSESSMENT_EVIDENCE', 'id': 'ev-archive-vn-ai-media-mark-1'}], 'criteria': [{'criterion_id': 'C-1', 'outcome': 'MET', 'rationale': 'Verified.', 'references': [{'type': 'ASSESSMENT_EVIDENCE', 'id': 'ev-archive-vn-ai-media-mark-1'}]}], 'compliance': 'COMPLIANT'}",
       "tool": "submit_rule_decision"
     },
     {
@@ -353,7 +353,7 @@
       "tool": "request_finalization"
     },
     {
-      "input": "{'summary': 'Compliant.', 'findings': [{'assessment_rule_id': 'VN-AI-MEDIA-MARK', 'summary': 'Compliant.'}]}",
+      "input": "{'summary': 'Compliant.', 'findings': [{'assessment_rule_id': 'VN-AI-TECHNICAL-MARK-PRESERVATION', 'summary': 'Compliant.'}]}",
       "tool": "submit_final_report"
     }
   ],

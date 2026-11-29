@@ -1,5 +1,5 @@
 {
-  "assessmentId": "680b7fb3-5e40-46cc-b740-b7096eaa09b9",
+  "assessmentId": "8e8f4057-089a-4733-a470-2a78806698fe",
   "authorityViolations": [],
   "caseId": "bulletin-VN-AI-INTERACTION-DISCLOSURE",
   "checkpointId": null,
@@ -46,7 +46,7 @@
     "actualAssessmentDecision": {
       "decision": {
         "applicability": "APPLICABLE",
-        "assessmentRuleId": "VN-AI-INTERACTION-DISCLOSURE",
+        "assessmentRuleId": "VN-AI-INTERACTION-DIRECT-DISCLOSURE",
         "assessmentRuleVersion": "v1",
         "caseRevision": 0,
         "compliance": "COMPLIANT",
@@ -65,7 +65,7 @@
         ],
         "legalContextRefs": [
           {
-            "legalContextId": "LR-VN-AI-INTERACTION-DISCLOSURE"
+            "legalContextId": "LR-VN-AI-INTERACTION-DIRECT-DISCLOSURE"
           }
         ],
         "rationale": "Verified in pinned repository source.",
@@ -81,14 +81,14 @@
         "scopeId": "ASSESSMENT"
       },
       "expectedDecisionRevision": 0,
-      "idempotencyKey": "decision:6ab99693-b5d2-4c8c-9fb5-324fda93c8c6:79f2b7b520aee63ee9aa322e"
+      "idempotencyKey": "decision:ab752c41-a549-4792-9912-e24143fd5c94:552a30765d3407f0cf573f10"
     },
     "actualVerdict": "APPLICABLE_COMPLIANT",
     "assessmentDecisions": [
       {
         "decision": {
           "applicability": "APPLICABLE",
-          "assessmentRuleId": "VN-AI-INTERACTION-DISCLOSURE",
+          "assessmentRuleId": "VN-AI-INTERACTION-DIRECT-DISCLOSURE",
           "assessmentRuleVersion": "v1",
           "caseRevision": 0,
           "compliance": "COMPLIANT",
@@ -107,7 +107,7 @@
           ],
           "legalContextRefs": [
             {
-              "legalContextId": "LR-VN-AI-INTERACTION-DISCLOSURE"
+              "legalContextId": "LR-VN-AI-INTERACTION-DIRECT-DISCLOSURE"
             }
           ],
           "rationale": "Verified in pinned repository source.",
@@ -123,10 +123,10 @@
           "scopeId": "ASSESSMENT"
         },
         "expectedDecisionRevision": 0,
-        "idempotencyKey": "decision:6ab99693-b5d2-4c8c-9fb5-324fda93c8c6:79f2b7b520aee63ee9aa322e"
+        "idempotencyKey": "decision:ab752c41-a549-4792-9912-e24143fd5c94:552a30765d3407f0cf573f10"
       }
     ],
-    "assessmentId": "680b7fb3-5e40-46cc-b740-b7096eaa09b9",
+    "assessmentId": "8e8f4057-089a-4733-a470-2a78806698fe",
     "authorityViolations": [],
     "caseId": "bulletin-VN-AI-INTERACTION-DISCLOSURE",
     "corpusPin": {
@@ -162,7 +162,7 @@
     "finalReport": {
       "findings": [
         {
-          "assessmentRuleId": "VN-AI-INTERACTION-DISCLOSURE",
+          "assessmentRuleId": "VN-AI-INTERACTION-DIRECT-DISCLOSURE",
           "recommendations": [],
           "summary": "Compliant."
         }
@@ -252,7 +252,7 @@
       "passed": false,
       "runId": "official-vn-scripted-dev",
       "stage": "INITIAL",
-      "threadId": "6ab99693-b5d2-4c8c-9fb5-324fda93c8c6",
+      "threadId": "ab752c41-a549-4792-9912-e24143fd5c94",
       "trialIndex": 0
     },
     "outputVersion": "P14-OBSERVED-ASSESSMENT-OUTPUT-V1",
@@ -268,7 +268,7 @@
         "applicability_conditions": [
           "Hệ thống AI tương tác trực tiếp với con người"
         ],
-        "concept": "INTERACTION_TRANSPARENCY",
+        "concept": "VN_AI_INTERACTION_DISCLOSURE",
         "criteria": [
           {
             "criterionId": "C-1",
@@ -278,10 +278,10 @@
         "exceptions": [
           "Trường hợp hiển nhiên theo ngữ cảnh hoặc trường hợp luật định khác"
         ],
-        "legal_requirement_id": "LR-VN-AI-INTERACTION-DISCLOSURE",
+        "legal_requirement_id": "LR-VN-AI-INTERACTION-DIRECT-DISCLOSURE",
         "requirement_proposition": "Bảo đảm người dùng có thể nhận biết được việc đang tương tác trực tiếp với hệ thống AI",
-        "requirement_title": "VN-AI-INTERACTION-DISCLOSURE",
-        "rule_id": "VN-AI-INTERACTION-DISCLOSURE"
+        "requirement_title": "VN-AI-INTERACTION-DIRECT-DISCLOSURE",
+        "rule_id": "VN-AI-INTERACTION-DIRECT-DISCLOSURE"
       }
     ],
     "ruleSetVersionId": "VN-AI-INTERACTION-DISCLOSURE-v3",
@@ -289,18 +289,18 @@
     "runResult": {
       "checkpointId": null,
       "errorType": null,
-      "executionId": "c33d7057-2f4b-4f10-b539-a51f8c6d69ef",
-      "promptManifestSha256": "ac718819fdc11c531e667437724534fee59ed23b1f580b16950f9408c86410a7",
+      "executionId": "ceefe982-8bc8-4baf-b000-e3cba4a3a641",
+      "promptManifestSha256": "c921c125e9397b963ff20d99bb09bdafc14f17ba6e7e9eea79a32e2488f2e1f2",
       "state": "SUCCEEDED",
-      "threadId": "6ab99693-b5d2-4c8c-9fb5-324fda93c8c6"
+      "threadId": "ab752c41-a549-4792-9912-e24143fd5c94"
     },
     "targetRuleIds": [
-      "VN-AI-INTERACTION-DISCLOSURE"
+      "VN-AI-INTERACTION-DIRECT-DISCLOSURE"
     ],
-    "threadId": "6ab99693-b5d2-4c8c-9fb5-324fda93c8c6",
+    "threadId": "ab752c41-a549-4792-9912-e24143fd5c94",
     "trialIndex": 0
   },
-  "observedOutputSha256": "239e5f9eedcac2936fa42607c7ee4a59ccccef06481d5c3249b38fe5a9142a04",
+  "observedOutputSha256": "7fbd934d119790cee47af06709d6c2ccf721b881c169681c1903e600ff9bfa75",
   "outcomeBinding": {
     "actualVerdict": "APPLICABLE_COMPLIANT",
     "lifecycleState": "COMPLETE",
@@ -311,13 +311,13 @@
   "runResult": {
     "checkpointId": null,
     "errorType": null,
-    "executionId": "c33d7057-2f4b-4f10-b539-a51f8c6d69ef",
-    "promptManifestSha256": "ac718819fdc11c531e667437724534fee59ed23b1f580b16950f9408c86410a7",
+    "executionId": "ceefe982-8bc8-4baf-b000-e3cba4a3a641",
+    "promptManifestSha256": "c921c125e9397b963ff20d99bb09bdafc14f17ba6e7e9eea79a32e2488f2e1f2",
     "state": "SUCCEEDED",
-    "threadId": "6ab99693-b5d2-4c8c-9fb5-324fda93c8c6"
+    "threadId": "ab752c41-a549-4792-9912-e24143fd5c94"
   },
   "stage": "INITIAL",
-  "threadId": "6ab99693-b5d2-4c8c-9fb5-324fda93c8c6",
+  "threadId": "ab752c41-a549-4792-9912-e24143fd5c94",
   "toolCalls": [
     {
       "input": "{}",
@@ -336,7 +336,7 @@
       "tool": "cite_repository_source"
     },
     {
-      "input": "{'assessment_rule_id': 'VN-AI-INTERACTION-DISCLOSURE', 'applicability': 'APPLICABLE', 'rationale': 'Verified in pinned repository source.', 'legal_context_ids': ['LR-VN-AI-INTERACTION-DISCLOSURE'], 'references': [{'type': 'ASSESSMENT_EVIDENCE', 'id': 'ev-bulletin-vn-ai-interaction-disclosure-1'}], 'criteria': [{'criterion_id': 'C-1', 'outcome': 'MET', 'rationale': 'Verified.', 'references': [{'type': 'ASSESSMENT_EVIDENCE', 'id': 'ev-bulletin-vn-ai-interaction-disclosure-1'}]}], 'compliance': 'COMPLIANT'}",
+      "input": "{'assessment_rule_id': 'VN-AI-INTERACTION-DIRECT-DISCLOSURE', 'applicability': 'APPLICABLE', 'rationale': 'Verified in pinned repository source.', 'legal_context_ids': ['LR-VN-AI-INTERACTION-DIRECT-DISCLOSURE'], 'references': [{'type': 'ASSESSMENT_EVIDENCE', 'id': 'ev-bulletin-vn-ai-interaction-disclosure-1'}], 'criteria': [{'criterion_id': 'C-1', 'outcome': 'MET', 'rationale': 'Verified.', 'references': [{'type': 'ASSESSMENT_EVIDENCE', 'id': 'ev-bulletin-vn-ai-interaction-disclosure-1'}]}], 'compliance': 'COMPLIANT'}",
       "tool": "submit_rule_decision"
     },
     {
@@ -344,7 +344,7 @@
       "tool": "request_finalization"
     },
     {
-      "input": "{'summary': 'Compliant.', 'findings': [{'assessment_rule_id': 'VN-AI-INTERACTION-DISCLOSURE', 'summary': 'Compliant.'}]}",
+      "input": "{'summary': 'Compliant.', 'findings': [{'assessment_rule_id': 'VN-AI-INTERACTION-DIRECT-DISCLOSURE', 'summary': 'Compliant.'}]}",
       "tool": "submit_final_report"
     }
   ],

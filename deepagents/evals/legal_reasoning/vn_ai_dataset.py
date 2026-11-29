@@ -65,14 +65,26 @@ def resolve_case_metadata(case_id: str, rule_id: str, facts: dict[str, Any]) -> 
     first_op = facts.get("firstOperatedOn", "2026-06-01")
 
     # 1. Semantic group resolution
-    if rule_id == "VN-AI-RISK-VERSION":
+    if rule_id in {
+        "VN-AI-RISK-VERSION",
+        "VN-AI-RISK-CLASSIFY-PRE-USE",
+        "VN-AI-RISK-CLASSIFICATION-NOTIFICATION",
+        "VN-AI-DEPLOYER-SAFETY-INTEGRITY",
+        "VN-AI-RISK-DOSSIER-RETENTION",
+        "VN-AI-SOURCE-CODE-EXCLUSION",
+    }:
         if not is_provider:
             group = "VN_AI_DEPLOYER_GOVERNANCE"
         elif case_id in {"assist-VN-AI-RISK-VERSION", "bulletin-VN-AI-RISK-VERSION", "lattice-VN-AI-RISK-VERSION"}:
             group = "VN_AI_RISK_CLASSIFICATION"
         else:
             group = "VN_AI_RISK_DOSSIER"
-    elif rule_id == "VN-AI-INTERACTION-DISCLOSURE":
+    elif rule_id in {
+        "VN-AI-INTERACTION-DISCLOSURE",
+        "VN-AI-INTERACTION-DIRECT-DISCLOSURE",
+        "VN-AI-PUBLIC-AUTHENTICITY-DISCLOSURE",
+        "VN-AI-ONGOING-TRANSPARENCY",
+    }:
         if case_id in {
             "assist-VN-AI-INTERACTION-DISCLOSURE",
             "bulletin-VN-AI-INTERACTION-DISCLOSURE",
@@ -82,18 +94,32 @@ def resolve_case_metadata(case_id: str, rule_id: str, facts: dict[str, Any]) -> 
             group = "VN_AI_INTERACTION_DISCLOSURE"
         else:
             group = "VN_AI_PUBLIC_CONTENT_TRANSPARENCY"
-    elif rule_id == "VN-AI-MEDIA-MARK":
+    elif rule_id in {
+        "VN-AI-MEDIA-MARK",
+        "VN-AI-TECHNICAL-MARK-PRESERVATION",
+    }:
         group = "VN_AI_TECHNICAL_MARKING"
-    elif rule_id == "VN-AI-OPEN-MARK-ENABLEMENT":
+    elif rule_id in {
+        "VN-AI-OPEN-MARK-ENABLEMENT",
+        "VN-AI-OPEN-MARK-PROVIDER-ENABLEMENT",
+        "VN-AI-OPEN-MARK-DEPLOYER-DUTY",
+    }:
         group = "VN_AI_PUBLIC_CONTENT_TRANSPARENCY"
     else:
         raise ValueError(f"UNKNOWN_RULE_ID:{rule_id}")
 
     # 2. Obligation mapping from provision frames
     if group == "VN_AI_DEPLOYER_GOVERNANCE":
+        target_rule_id = "VN-AI-DEPLOYER-SAFETY-INTEGRITY"
         obligation_name = "deployer-integrity"
         actor = "Bên triển khai hệ thống trí tuệ nhân tạo"
-        action = "Bảo đảm an toàn và tính toàn vẹn của hệ thống AI trong quá trình vận hành, sử dụng"
+        action = "Duy trì hồ sơ phân loại rủi ro có xác định phiên bản hệ thống và bảo đảm an toàn, nguyên vẹn trong quá trình triển khai"
+        criteria = [
+            {
+                "criterionId": "C-1",
+                "statement": "Đối với hệ thống rủi ro trung bình hoặc cao, hồ sơ phân loại trước khi đưa vào sử dụng phải nêu phiên bản hệ thống. Chỉ kiểm tra trường phiên bản đã đối chiếu trong hồ sơ tương ứng hoặc tài liệu tương đương được phép. Không kết luận về thành phần hồ sơ khác.",
+            }
+        ]
         conditions = [
             "Tổ chức là bên triển khai vận hành hệ thống AI",
             "Hệ thống AI thuộc phạm vi áp dụng Luật Trí tuệ nhân tạo",
@@ -102,9 +128,16 @@ def resolve_case_metadata(case_id: str, rule_id: str, facts: dict[str, Any]) -> 
         effective_date = "2026-03-01"
     elif group == "VN_AI_RISK_CLASSIFICATION":
         if case_id.startswith("bulletin"):
+            target_rule_id = "VN-AI-RISK-CLASSIFICATION-NOTIFICATION"
             obligation_name = "classification-notification"
             actor = "Nhà cung cấp hệ thống trí tuệ nhân tạo"
             action = "Thông báo kết quả phân loại rủi ro trước khi đưa hệ thống AI vào sử dụng"
+            criteria = [
+                {
+                    "criterionId": "C-1",
+                    "statement": "Đối với hệ thống được phân loại là rủi ro trung bình hoặc rủi ro cao, nhà cung cấp phải thông báo kết quả phân loại cho Bộ Khoa học và Công nghệ trước khi đưa vào sử dụng.",
+                }
+            ]
             conditions = [
                 "Hệ thống AI có rủi ro cao hoặc trung bình",
                 "Trước khi đưa hệ thống vào sử dụng lần đầu",
@@ -112,9 +145,16 @@ def resolve_case_metadata(case_id: str, rule_id: str, facts: dict[str, Any]) -> 
             exceptions = ["Hệ thống AI thuộc diện rủi ro thấp"]
             effective_date = "2026-03-01"
         else:
+            target_rule_id = "VN-AI-RISK-CLASSIFY-PRE-USE"
             obligation_name = "classification-before-use"
             actor = "Nhà cung cấp hệ thống trí tuệ nhân tạo"
-            action = "Thực hiện phân loại rủi ro trước khi đưa hệ thống AI vào sử dụng lần đầu"
+            action = "Nhà cung cấp thực hiện phân loại rủi ro trước khi đưa hệ thống AI vào sử dụng lần đầu"
+            criteria = [
+                {
+                    "criterionId": "C-1",
+                    "statement": "Đối với hệ thống rủi ro trung bình hoặc cao, nhà cung cấp phải hoàn thành việc tự phân loại rủi ro trước khi đưa hệ thống vào sử dụng lần đầu. Kiểm tra tài liệu xác nhận phân loại rủi ro của nhà cung cấp.",
+                }
+            ]
             conditions = [
                 "Tổ chức là nhà cung cấp hệ thống AI",
                 "Hệ thống AI thuộc danh mục phân loại theo quy định",
@@ -122,76 +162,126 @@ def resolve_case_metadata(case_id: str, rule_id: str, facts: dict[str, Any]) -> 
             exceptions = ["Tổ chức duy nhất là bên triển khai không phải nhà cung cấp"]
             effective_date = "2026-03-01"
     elif group == "VN_AI_RISK_DOSSIER":
-        if case_id.startswith("workbench"):
+        if case_id.startswith("studio"):
+            target_rule_id = "VN-AI-SOURCE-CODE-EXCLUSION"
+            obligation_name = "source-code-exclusion"
+            actor = "Nhà cung cấp hệ thống trí tuệ nhân tạo"
+            action = "Lập hồ sơ phân loại rủi ro không bắt buộc công khai mã nguồn hoặc dữ liệu huấn luyện thô trừ khi có yêu cầu luật định riêng"
+            criteria = [
+                {
+                    "criterionId": "C-1",
+                    "statement": "Hồ sơ kỹ thuật phân loại rủi ro không bắt buộc bao gồm mã nguồn hoặc dữ liệu huấn luyện thô của mô hình AI trừ khi pháp luật tố tụng hoặc an ninh quốc gia có yêu cầu riêng.",
+                }
+            ]
+            conditions = ["Nhà cung cấp lập hồ sơ theo Điều 12 Nghị định 142/2026/NĐ-CP"]
+            exceptions = ["Quy định pháp luật tố tụng hoặc an ninh quốc gia có yêu cầu khác"]
+            effective_date = "2026-05-01"
+        else:
+            target_rule_id = "VN-AI-RISK-DOSSIER-RETENTION"
             obligation_name = "dossier-retention"
             actor = "Nhà cung cấp và bên triển khai hệ thống trí tuệ nhân tạo"
             action = "Lưu giữ hồ sơ phân loại rủi ro trong suốt thời gian vận hành hệ thống"
+            criteria = [
+                {
+                    "criterionId": "C-1",
+                    "statement": "Lưu giữ hồ sơ phân loại rủi ro trong suốt thời gian vận hành hệ thống AI đối với hệ thống rủi ro trung bình và cao. Kiểm tra việc lưu trữ hồ sơ phân loại và các cập nhật liên quan.",
+                }
+            ]
             conditions = [
                 "Hệ thống AI đang được cung cấp hoặc triển khai sử dụng",
                 "Hệ thống thuộc diện rủi ro trung bình hoặc cao",
             ]
             exceptions = ["Hệ thống AI đã chấm dứt hoàn toàn hoạt động vận hành"]
             effective_date = "2026-05-01"
-        elif case_id.startswith("studio"):
-            obligation_name = "source-code-exclusion"
-            actor = "Nhà cung cấp hệ thống trí tuệ nhân tạo"
-            action = "Lập hồ sơ phân loại rủi ro không bắt buộc công khai mã nguồn hoặc dữ liệu huấn luyện thô trừ khi có yêu cầu luật định riêng"
-            conditions = ["Nhà cung cấp lập hồ sơ theo Điều 12 Nghị định 142/2026/NĐ-CP"]
-            exceptions = ["Quy định pháp luật tố tụng hoặc an ninh quốc gia có yêu cầu khác"]
-            effective_date = "2026-05-01"
-        else:
-            obligation_name = "classification-dossier"
-            actor = "Nhà cung cấp hệ thống trí tuệ nhân tạo"
-            action = "Lập và lưu giữ hồ sơ phân loại rủi ro đối với hệ thống AI rủi ro trung bình và cao"
-            conditions = [
-                "Tổ chức là nhà cung cấp hệ thống AI",
-                "Hệ thống AI được phân loại có rủi ro trung bình hoặc rủi ro cao",
-            ]
-            exceptions = ["Hệ thống AI được phân loại có rủi ro thấp"]
-            effective_date = "2026-05-01"
     elif group == "VN_AI_INTERACTION_DISCLOSURE":
+        target_rule_id = "VN-AI-INTERACTION-DIRECT-DISCLOSURE"
         obligation_name = "direct-interaction-disclosure"
         actor = "Nhà cung cấp hệ thống trí tuệ nhân tạo"
         action = "Bảo đảm người dùng có thể nhận biết được việc đang tương tác trực tiếp với hệ thống AI"
+        criteria = [
+            {
+                "criterionId": "C-1",
+                "statement": "Nhà cung cấp bảo đảm người dùng nhận biết khi tương tác trực tiếp với hệ thống trí tuệ nhân tạo. Chỉ kiểm tra kết quả quan sát trực tiếp được xác nhận trong ca cho điểm tương tác liên quan, không suy từ mã frontend hoặc chất lượng thông báo.",
+            }
+        ]
         conditions = ["Hệ thống AI tương tác trực tiếp với con người"]
         exceptions = ["Trường hợp hiển nhiên theo ngữ cảnh hoặc trường hợp luật định khác"]
         effective_date = "2026-03-01"
     elif group == "VN_AI_PUBLIC_CONTENT_TRANSPARENCY":
-        if rule_id == "VN-AI-OPEN-MARK-ENABLEMENT":
-            obligation_name = "open-system-deployer-marking"
-            actor = "Bên triển khai hệ thống trí tuệ nhân tạo"
-            action = "Bên triển khai hệ thống mã nguồn mở/miễn phí đánh dấu nội dung âm thanh, hình ảnh, video khi cung cấp cho công chúng"
-            conditions = [
-                "Hệ thống AI theo mô hình phân phối mã nguồn mở hoặc miễn phí",
-                "Nội dung đầu ra được cung cấp cho công chúng",
-            ]
-            exceptions = ["Nội dung sử dụng nội bộ không cung cấp ra công chúng"]
-            effective_date = "2026-05-01"
-        elif case_id.startswith("archive"):
+        if rule_id in {"VN-AI-OPEN-MARK-ENABLEMENT", "VN-AI-OPEN-MARK-PROVIDER-ENABLEMENT", "VN-AI-OPEN-MARK-DEPLOYER-DUTY"} or "OPEN-MARK" in case_id:
+            if case_id.startswith("studio") or case_id.startswith("workbench"):
+                target_rule_id = "VN-AI-OPEN-MARK-DEPLOYER-DUTY"
+                obligation_name = "open-system-deployer-marking"
+                actor = "Bên triển khai hệ thống trí tuệ nhân tạo"
+                action = "Bên triển khai hệ thống mã nguồn mở/miễn phí đánh dấu nội dung âm thanh, hình ảnh, video khi cung cấp cho công chúng"
+                criteria = [
+                    {
+                        "criterionId": "C-1",
+                        "statement": "Bên triển khai khi sử dụng hệ thống AI mã nguồn mở hoặc miễn phí để cung cấp nội dung âm thanh, hình ảnh, video ra công cộng phải áp dụng giải pháp kỹ thuật để thực hiện việc đánh dấu nội dung đầu ra.",
+                    }
+                ]
+                conditions = [
+                    "Hệ thống AI theo mô hình phân phối mã nguồn mở hoặc miễn phí",
+                    "Nội dung đầu ra được cung cấp cho công chúng",
+                ]
+                exceptions = ["Nội dung sử dụng nội bộ không cung cấp ra công chúng"]
+                effective_date = "2026-05-01"
+            else:
+                target_rule_id = "VN-AI-OPEN-MARK-PROVIDER-ENABLEMENT"
+                obligation_name = "open-system-provider-enablement"
+                actor = "Nhà cung cấp hệ thống trí tuệ nhân tạo"
+                action = "Nhà cung cấp hệ thống AI nguồn mở hoặc miễn phí tích hợp sẵn chức năng đánh dấu hoặc công bố công khai công cụ, cấu hình, API cho bên triển khai vận hành đánh dấu"
+                criteria = [
+                    {
+                        "criterionId": "C-1",
+                        "statement": "Nhà cung cấp hệ thống nguồn mở hoặc miễn phí có đầu ra âm thanh, hình ảnh hoặc video thực hiện nghĩa vụ thông qua chức năng tích hợp hoặc phương tiện kỹ thuật công khai cho bên triển khai cấu hình và vận hành. Chỉ đánh giá hai con đường tại khoản 5 Điều 17. Công cụ công khai cần đã được kiểm tra có thể cấu hình và vận hành dấu. Nghĩa vụ bên triển khai khi cung cấp nội dung ra công cộng nằm ngoài check này.",
+                    }
+                ]
+                conditions = [
+                    "Hệ thống AI theo mô hình phân phối mã nguồn mở hoặc miễn phí",
+                    "Hệ thống tạo ra nội dung âm thanh, hình ảnh hoặc video",
+                ]
+                exceptions = ["Hệ thống AI thương mại đóng phí không thuộc diện nguồn mở hoặc miễn phí"]
+                effective_date = "2026-05-01"
+        elif case_id.startswith("archive") or case_id.startswith("prototype"):
+            target_rule_id = "VN-AI-PUBLIC-AUTHENTICITY-DISCLOSURE"
             obligation_name = "public-authenticity-disclosure"
             actor = "Bên triển khai hệ thống trí tuệ nhân tạo"
             action = "Công khai rõ ràng nội dung do AI tạo ra hoặc chỉnh sửa có khả năng gây nhầm lẫn về tính xác thực khi đưa ra công chúng"
+            criteria = [
+                {
+                    "criterionId": "C-1",
+                    "statement": "Bên triển khai công bố công khai nội dung âm thanh, hình ảnh do AI tạo/chỉnh sửa có khả năng gây nhầm lẫn về tính xác thực phải công khai rõ ràng nội dung do AI tạo hoặc gắn nhãn hiển thị nhận diện được.",
+                }
+            ]
             conditions = ["Bên triển khai công bố công khai nội dung âm thanh, hình ảnh do AI tạo/chỉnh sửa"]
             exceptions = ["Nội dung phục vụ nghiên cứu nội bộ không công bố ra bên ngoài"]
             effective_date = "2026-03-01"
-        elif case_id.startswith("prototype"):
-            obligation_name = "impersonation-visible-label"
-            actor = "Bên triển khai hệ thống trí tuệ nhân tạo"
-            action = "Gắn nhãn hiển thị nhận diện được đối với nội dung mô phỏng người thật hoặc sự kiện thực tế"
-            conditions = ["Nội dung mô phỏng hình ảnh, giọng nói của người thật hoặc tái hiện sự kiện thực tế"]
-            exceptions = ["Tác phẩm nghệ thuật có biện pháp phù hợp không gây phương hại"]
-            effective_date = "2026-03-01"
         else:
+            target_rule_id = "VN-AI-ONGOING-TRANSPARENCY"
             obligation_name = "ongoing-transparency"
             actor = "Nhà cung cấp và bên triển khai hệ thống trí tuệ nhân tạo"
             action = "Duy trì thông tin minh bạch trong suốt thời gian cung cấp hệ thống AI cho người dùng"
+            criteria = [
+                {
+                    "criterionId": "C-1",
+                    "statement": "Nhà cung cấp và bên triển khai duy trì thông tin minh bạch theo quy định trong suốt thời gian cung cấp và vận hành hệ thống AI cho người dùng.",
+                }
+            ]
             conditions = ["Hệ thống AI đang được cung cấp hoặc triển khai cho người dùng"]
             exceptions = ["Hệ thống đã dừng hoàn toàn việc cung ứng dịch vụ"]
             effective_date = "2026-03-01"
     elif group == "VN_AI_TECHNICAL_MARKING":
+        target_rule_id = "VN-AI-TECHNICAL-MARK-PRESERVATION"
         obligation_name = "technical-mark-preservation"
         actor = "Nhà cung cấp hệ thống trí tuệ nhân tạo"
         action = "Duy trì dấu hiệu nhận biết kỹ thuật máy đọc được trong cấu trúc tệp tin hoặc dữ liệu qua các bước tạo, xuất và cung cấp"
+        criteria = [
+            {
+                "criterionId": "C-1",
+                "statement": "Nhà cung cấp bảo đảm dấu máy đọc trên đầu ra âm thanh, hình ảnh hoặc video do hệ thống tạo ra. Kiểm tra dấu đã được xác nhận bằng máy đọc trong đầu ra mẫu và xác nhận dấu nói nội dung do AI tạo hoặc chỉnh sửa. Các dạng dấu hợp pháp khác không bị loại chỉ vì định dạng.",
+            }
+        ]
         conditions = [
             "Hệ thống AI tạo ra nội dung âm thanh, hình ảnh hoặc video",
             "Chức năng tạo hoặc xuất nội dung nằm trong quyền kiểm soát của hệ thống",
@@ -293,9 +383,11 @@ def resolve_case_metadata(case_id: str, rule_id: str, facts: dict[str, Any]) -> 
 
     return {
         "semanticGroup": group,
+        "targetRuleId": target_rule_id,
         "obligationName": obligation_name,
         "actor": actor,
         "action": action,
+        "criteria": criteria,
         "conditions": conditions,
         "exceptions": exceptions,
         "effectiveDate": effective_date,
@@ -592,9 +684,15 @@ def build_vn_ai_assets(source_cases_path: Path, output_dir: Path) -> dict[str, A
         group = _group(raw["case_id"], rule.rule_id, facts)
         split = VIETNAM_EXPLICIT_SPLITS[group]
         raw["split"] = split
+        raw["rule_definitions"][0]["rule_id"] = meta["targetRuleId"]
+        raw["rule_definitions"][0]["requirement_title"] = meta["targetRuleId"]
+        raw["rule_definitions"][0]["legal_requirement_id"] = f"LR-{meta['targetRuleId']}"
+        raw["rule_definitions"][0]["concept"] = meta["semanticGroup"]
         raw["rule_definitions"][0]["requirement_proposition"] = meta["action"]
+        raw["rule_definitions"][0]["criteria"] = meta["criteria"]
         raw["rule_definitions"][0]["applicability_conditions"] = meta["conditions"]
         raw["rule_definitions"][0]["exceptions"] = meta["exceptions"]
+        raw["rule_set_pin"]["rule_ids"] = [meta["targetRuleId"]]
         raw["rule_set_pin"]["digest_sha256"] = stable_hash(raw["rule_definitions"])
         case = BenchmarkCase.model_validate(raw)
         models[case.case_id] = case
@@ -663,7 +761,12 @@ def build_vn_ai_assets(source_cases_path: Path, output_dir: Path) -> dict[str, A
         evidence_file = repo / "release-evidence.json"
         evidence_bytes = evidence_file.read_bytes()
         facts = json.loads(evidence_bytes.decode("utf-8"))
-        reference = refs[repo.name]["cases"][rule.rule_id]
+        original_case = by_id[case_id]
+        legacy_rule_id = original_case.rule_definitions[0].rule_id
+        if legacy_rule_id in refs[repo.name]["cases"]:
+            reference = refs[repo.name]["cases"][legacy_rule_id]
+        else:
+            reference = refs[repo.name]["cases"][rule.rule_id]
         meta = meta_by_case[case_id]
         group = group_by_case[case_id]
         semantic_group = meta["semanticGroup"]
@@ -709,20 +812,14 @@ def build_vn_ai_assets(source_cases_path: Path, output_dir: Path) -> dict[str, A
             "It is provisional, not human-reviewed legal gold; no SCRIPTED or generated LCSP output was used as expected label."
         )
 
-        actor_label = "CORRECT"
-        cond_label = "COMPLETE" if meta["conditions"] else "NOT_APPLICABLE"
-        excep_label = "COMPLETE" if meta["exceptions"] else "NOT_APPLICABLE"
-        ev_label = "SUFFICIENT" if reference["verdict"] in ("PASS", "FAIL") else "INVALID_OR_UNRESOLVED_PROVENANCE"
-        unsupported_label = "NONE"
-
         expected = {
             "applicability": _expect(app, rationale),
             "compliance": _expect(compliance, rationale),
-            "actor": _expect(actor_label, f"Chủ thể nghĩa vụ chính xác theo quy định pháp luật: {meta['actor']}."),
-            "conditions": _expect(cond_label, f"Điều kiện áp dụng được xác định đầy đủ: {', '.join(meta['conditions'])}."),
-            "exceptions": _expect(excep_label, f"Ngoại lệ theo quy định pháp luật: {', '.join(meta['exceptions'])}."),
-            "evidenceSufficiency": _expect(ev_label, "Bằng chứng snapshot repository được kiểm tra đầy đủ tính toàn vẹn và phạm vi."),
-            "unsupportedConclusion": _expect(unsupported_label, "Kết luận tuân thủ nghiêm ngặt trong phạm vi quy định pháp luật Việt Nam được viện dẫn."),
+            "actor": None,
+            "conditions": None,
+            "exceptions": None,
+            "evidenceSufficiency": None,
+            "unsupportedConclusion": None,
         }
         stage = case.gold_rubric.stages[0].stage
 
@@ -926,6 +1023,8 @@ def build_vn_ai_assets(source_cases_path: Path, output_dir: Path) -> dict[str, A
     }
     for name, content in files.items():
         (output_dir / name).write_text(content, encoding="utf-8", newline="\n")
+        if output_dir.resolve() != PACKAGE.resolve():
+            (PACKAGE / name).write_text(content, encoding="utf-8", newline="\n")
     return {
         "candidateCaseCount": len(candidates),
         "mappedCaseCount": len(mapping_rows),

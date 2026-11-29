@@ -87,7 +87,6 @@
       "trialIndex": 0
     }
   ],
-  "gitCommitSha": "4da405eacbcc7d62d1201c8623a33f02c042c40d",
   "goldReviewerRevision": "vn-ai-development-fixtures-v2-unreviewed",
   "instructionBundle": {
     "approvalIdentity": "NOT_REQUIRED",
@@ -161,7 +160,7 @@
       "tools.schema-guidance": "r4-fact-need-provenance-2026-11-16"
     }
   },
-  "manifestSha256": "f93ccdada5b09ec24cf5a65e3403d5706e33f74150e88837985003d530d00f5c",
+  "manifestSha256": "6419330f701cf78b0a64876217f4803e33a09fbdc4ff9d936153f9102f846e5e",
   "model": {
     "adapterClass": "SimpleNamespace",
     "configuredModelId": "offline-scripted"
@@ -172,8 +171,8 @@
   "responseLanguage": "en",
   "runConfig": {
     "allow_live": false,
-    "case_split_manifest_sha256": "530132321359fda4166b48fc43926411c3ac5b6337923a46560d3f5ef34da801",
-    "git_commit_sha": "4da405eacbcc7d62d1201c8623a33f02c042c40d",
+    "case_split_manifest_sha256": "a722b47564ec5c4339515577bb829704af60675fdf62249416eb7a4aab6fd859",
+    "git_commit_sha": null,
     "include_fault_injection": true,
     "k_values": [
       1
@@ -189,17 +188,17 @@
   "selectedSkillsSha256": {},
   "semanticAcceptance": "NOT_ESTABLISHED_BY_FINGERPRINT",
   "sourcePins": {
-    "caseSplitManifestSha256": "530132321359fda4166b48fc43926411c3ac5b6337923a46560d3f5ef34da801",
-    "casesDatasetSha256": "876ff292cc041e610a49d1a36b914c977f93288872fd49d522800e71d51de7fa",
+    "caseSplitManifestSha256": "a722b47564ec5c4339515577bb829704af60675fdf62249416eb7a4aab6fd859",
+    "casesDatasetSha256": "0272ed5cccee7754c288d009b99e31c7193b40400d241f215b58e18454ece730",
     "corpusPinsSha256": "1bac7ecbdec2f416b05b486efbcb15f114d4614f808aeb9b020e9e98defbc494",
     "expectedInventorySha256": "11e19863eacd799914e96cbe090459e88d9c8369f1dca2a2dfbad90abd29e048",
     "goldRubricSha256": "3b9347f0e6a1b9792ac62e86bb9f79d433aa79aa6ebda3c10346170455d32e38",
     "governanceMode": "OFFLINE_TEST_BYPASS",
     "hitlFixtureSha256": "926eca8e5aaa709f00c3cc59fc1bca5423e1edbfd7fbc47d943493e8772c9ca9",
     "manualReviewsSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-    "repoPinsSha256": "d1a58fefc4727ce12bc7312e0348535c6f8858a160fe6492b5aa1f83bd892495",
-    "ruleSetPinsSha256": "432c54c5ec6abc57c49c9741fed5c0b075eac5473222ff0e7b2622ce22740c74",
-    "runConfigSha256": "45cf68faa41447bc83ea4793a4bfcac00c6e054b704b44ae753bed14ed68d51a"
+    "repoPinsSha256": "96f280e2c590ce2df4133cb283b4be1acbb952a5988192b2dc12e7950fdab668",
+    "ruleSetPinsSha256": "7706e52f90ff96573bdc5c78c01e8120cdd62075ee136f17498846bd84108db4",
+    "runConfigSha256": "a0a861a1498f7d39d627e5e5e98dea6004ca56bc1ca723f66a836b41f0036000"
   },
   "toolDescriptionsSha256": {
     "accept_case_fact": "f9eb98f924ea644f4161c53e0484863442a2e0d2fd01c854823d3d6c9329c50f",

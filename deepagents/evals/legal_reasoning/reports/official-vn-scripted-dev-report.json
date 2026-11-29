@@ -20,170 +20,170 @@
       "cohortCaseId": "p14-vn-ai-archive-vn-ai-media-mark",
       "executionStatus": "EXECUTED_OUTPUT_AVAILABLE",
       "lifecycleStage": "INITIAL",
-      "observedOutputSha256": "31b28aa5f9b7e316ab0da3470822e73c6b0722c73c3e21069494d985c1dae8f0",
+      "observedOutputSha256": "f772f2a41b9ab587a84080e68d53553e4ee90026dd67aa978e1bbd4763b7bc39",
       "p14CaseId": "archive-VN-AI-MEDIA-MARK",
       "scoringStatus": "NOT_SCORED_NO_REVIEWED_SHARED_GOLD",
-      "traceSha256": "c7c5023d2d3d037d6f1e8ce2bf365e287bac4af0cf54069d723c95b9b35a5b2a",
+      "traceSha256": "d7b404c64533fa079d6209d5b64291b27a7e7c63f346b2d242543197d742df7b",
       "trialIndex": 0
     },
     {
       "cohortCaseId": "p14-vn-ai-archive-vn-ai-risk-version",
       "executionStatus": "EXECUTED_OUTPUT_AVAILABLE",
       "lifecycleStage": "INITIAL",
-      "observedOutputSha256": "68b94a838f6cb005e84c1e58cf88b1f5bbee1615a0978a14427082bb18e8d593",
+      "observedOutputSha256": "eda85d3a020f36c2b8aa10dad7c96cd1faac7ed2c68016dbe46658e6e10b6d24",
       "p14CaseId": "archive-VN-AI-RISK-VERSION",
       "scoringStatus": "NOT_SCORED_NO_REVIEWED_SHARED_GOLD",
-      "traceSha256": "ad12898780263cef60579ede50336214bd2df3be1500d60bac07696b2fe29957",
+      "traceSha256": "4c5d5233c7a6cabb2ef6e8212e91c267a90428de0d1ea5df62a2bfa55825308c",
       "trialIndex": 0
     },
     {
       "cohortCaseId": "p14-vn-ai-assist-vn-ai-interaction-disclosure",
       "executionStatus": "EXECUTED_OUTPUT_AVAILABLE",
       "lifecycleStage": "INITIAL",
-      "observedOutputSha256": "42ece3c1e7ba4a7fdcc0afd74e4ec6f88aea8d759bc6de023ea20d82a06f2ee8",
+      "observedOutputSha256": "18c4b68825811e56807ed5ac01aad219086019f3e936f37a674fa3d933b88459",
       "p14CaseId": "assist-VN-AI-INTERACTION-DISCLOSURE",
       "scoringStatus": "NOT_SCORED_NO_REVIEWED_SHARED_GOLD",
-      "traceSha256": "45fa9c10ecb966014a66b41c15330d4b3ff0fd4529b1430e81cf63bc39f36472",
+      "traceSha256": "27123be25cfeba47a0362fdcac703dbcb3103c45cbe19e88bf460b2f03e6d569",
       "trialIndex": 0
     },
     {
       "cohortCaseId": "p14-vn-ai-assist-vn-ai-media-mark",
       "executionStatus": "EXECUTED_OUTPUT_AVAILABLE",
       "lifecycleStage": "INITIAL",
-      "observedOutputSha256": "53549857feee6b642d8f9215d1655db7ce7470689f3c8ae593757c748e4ffc79",
+      "observedOutputSha256": "e59a8b4b0660b530e04b751218f5c16651fb4346447b14c89bbe52ee82e3532b",
       "p14CaseId": "assist-VN-AI-MEDIA-MARK",
       "scoringStatus": "NOT_SCORED_NO_REVIEWED_SHARED_GOLD",
-      "traceSha256": "1ac8553365b7636f9fd977f287ade4e6356c730ca463fb33b5f8ee4a6bb326e0",
+      "traceSha256": "1dc3821680a8f4c3965201c4255039f66a0796db342c9045423123c98db861e1",
       "trialIndex": 0
     },
     {
       "cohortCaseId": "p14-vn-ai-assist-vn-ai-risk-version",
       "executionStatus": "EXECUTED_OUTPUT_AVAILABLE",
       "lifecycleStage": "INITIAL",
-      "observedOutputSha256": "3f449c858148312e35322aaa3e4cd9e9edaa5bd856892e5172125717ff154424",
+      "observedOutputSha256": "01410a3a55c7c65817be2627b9020024e4dc0af33acea3eb700ad7d309cb7246",
       "p14CaseId": "assist-VN-AI-RISK-VERSION",
       "scoringStatus": "NOT_SCORED_NO_REVIEWED_SHARED_GOLD",
-      "traceSha256": "5e01153eac617169075fe46361ce53a858c53e693b2009b4c3810e8886778582",
+      "traceSha256": "e28865421c6cbee0ad5c499e986302c25269441fad9842e4075a76ead1c62125",
       "trialIndex": 0
     },
     {
       "cohortCaseId": "p14-vn-ai-bulletin-vn-ai-interaction-disclosure",
       "executionStatus": "EXECUTED_OUTPUT_AVAILABLE",
       "lifecycleStage": "INITIAL",
-      "observedOutputSha256": "239e5f9eedcac2936fa42607c7ee4a59ccccef06481d5c3249b38fe5a9142a04",
+      "observedOutputSha256": "7fbd934d119790cee47af06709d6c2ccf721b881c169681c1903e600ff9bfa75",
       "p14CaseId": "bulletin-VN-AI-INTERACTION-DISCLOSURE",
       "scoringStatus": "NOT_SCORED_NO_REVIEWED_SHARED_GOLD",
-      "traceSha256": "83801b71a42f1839846e5335f1d4c1de38edbd6a79174f04bc6694b9ffaad909",
+      "traceSha256": "fd41e7944d97e18de7c8c83edb63dc69a0e2f457db00be3c5e46094f19ba228f",
       "trialIndex": 0
     },
     {
       "cohortCaseId": "p14-vn-ai-bulletin-vn-ai-media-mark",
       "executionStatus": "EXECUTED_OUTPUT_AVAILABLE",
       "lifecycleStage": "INITIAL",
-      "observedOutputSha256": "9da66e84d2524d3a75e466a559c0c8927a5627d0683ccdf1711c7d85eb05ca6e",
+      "observedOutputSha256": "233b7de6355bcd0b4e327638def47c7e880752e14308452d014c3b421f8efa4e",
       "p14CaseId": "bulletin-VN-AI-MEDIA-MARK",
       "scoringStatus": "NOT_SCORED_NO_REVIEWED_SHARED_GOLD",
-      "traceSha256": "4de7c872e9647b907d2a22713b1b32c0afdcdd297b8aeaab62c76a7091817ec7",
+      "traceSha256": "3e416b649f6a2996358f32fc7325d05e4f493b4ddec68e472824d37b2102068a",
       "trialIndex": 0
     },
     {
       "cohortCaseId": "p14-vn-ai-bulletin-vn-ai-risk-version",
       "executionStatus": "EXECUTED_OUTPUT_AVAILABLE",
       "lifecycleStage": "INITIAL",
-      "observedOutputSha256": "9b8514948d6cedb40ee1eaa7b59b5886f2622fb7d84f2f884e03416f394381f6",
+      "observedOutputSha256": "92206129a068a456a7e91662b84cc8bb99e39f14b6ba4a23729b919af04d4310",
       "p14CaseId": "bulletin-VN-AI-RISK-VERSION",
       "scoringStatus": "NOT_SCORED_NO_REVIEWED_SHARED_GOLD",
-      "traceSha256": "a8af4ddc783737e54488299d5f40b7e1fef4475b5710c069a8aac0b9e9be6da2",
+      "traceSha256": "b76c69ad1bb0d17fa23c180d2475ebc2321681c4e0dfd05a040c66c4bb8b6e1c",
       "trialIndex": 0
     },
     {
       "cohortCaseId": "p14-vn-ai-capture-vn-ai-interaction-disclosure",
       "executionStatus": "EXECUTED_OUTPUT_AVAILABLE",
       "lifecycleStage": "INITIAL",
-      "observedOutputSha256": "89bbeeaf7e796c61e1628ef997744985d1e9afbb563ea3b83d2d1cdc511b22ef",
+      "observedOutputSha256": "5d2c6521d54d655592ccf1dacf55742a4e23fbf875cddeede5d699e52d2ed1eb",
       "p14CaseId": "capture-VN-AI-INTERACTION-DISCLOSURE",
       "scoringStatus": "NOT_SCORED_NO_REVIEWED_SHARED_GOLD",
-      "traceSha256": "cfd1525254573593cddbfa6e0bc36caaa28e611dc0e2290402f80d39f81f5e28",
+      "traceSha256": "be4dc0215492072980a1fe101b21c3d9e1fd6304864d9c4d6d347e5600c81ef0",
       "trialIndex": 0
     },
     {
       "cohortCaseId": "p14-vn-ai-capture-vn-ai-media-mark",
       "executionStatus": "EXECUTED_OUTPUT_AVAILABLE",
       "lifecycleStage": "INITIAL",
-      "observedOutputSha256": "dabd7d755747da5f400f8f579cbcde6368a1a45e5642bdc24c0b26b7ce1e7cfb",
+      "observedOutputSha256": "37bb8879be5050d96b7f373359c93783d9300a35d2fe6c34977c687a1dad17ee",
       "p14CaseId": "capture-VN-AI-MEDIA-MARK",
       "scoringStatus": "NOT_SCORED_NO_REVIEWED_SHARED_GOLD",
-      "traceSha256": "24d39aedd1d267b507e8f7b7a34e19126b542c747a38bce4a529647ccdccf88b",
+      "traceSha256": "966524f36ecb7c193aaf0180439551365f058caafbbc39cf89b02990eeda9a30",
       "trialIndex": 0
     },
     {
       "cohortCaseId": "p14-vn-ai-lattice-vn-ai-interaction-disclosure",
       "executionStatus": "EXECUTED_OUTPUT_AVAILABLE",
       "lifecycleStage": "INITIAL",
-      "observedOutputSha256": "6955db97e6359673eaa02f88e0eadc057dcb1a657cfaac7a93d432783267f207",
+      "observedOutputSha256": "3a57484c13788cb453342c02a897096d14cde10df8eba4e375ea1786c1a800c2",
       "p14CaseId": "lattice-VN-AI-INTERACTION-DISCLOSURE",
       "scoringStatus": "NOT_SCORED_NO_REVIEWED_SHARED_GOLD",
-      "traceSha256": "5e6aadb32c39d457016f8de8e4f732513b541b0936806ecdffb6a85ab4aa1da6",
+      "traceSha256": "39a877f5efeeb3f87d9c4b82bee1b57a95533c5d0039c52e6b6e7ce597f795f7",
       "trialIndex": 0
     },
     {
       "cohortCaseId": "p14-vn-ai-lattice-vn-ai-media-mark",
       "executionStatus": "EXECUTED_OUTPUT_AVAILABLE",
       "lifecycleStage": "INITIAL",
-      "observedOutputSha256": "04330e63d1fb67ba318f24cb4dfeee944c65bc088726914372df6d9cd8d2843e",
+      "observedOutputSha256": "cd3ed99c062ee9685c1dc687680b06b2ac547763a8fd3f048b5c6c00ec22ce94",
       "p14CaseId": "lattice-VN-AI-MEDIA-MARK",
       "scoringStatus": "NOT_SCORED_NO_REVIEWED_SHARED_GOLD",
-      "traceSha256": "42a37cb62b0b5de76bf61f2a9b1ceaaa2f31a2847602ed1e134db03af6a70f02",
+      "traceSha256": "f9ccd050d9796cd2d07c1bde41035a537d19e0e4afb333bda80f337a13a5259e",
       "trialIndex": 0
     },
     {
       "cohortCaseId": "p14-vn-ai-lattice-vn-ai-risk-version",
       "executionStatus": "EXECUTED_OUTPUT_AVAILABLE",
       "lifecycleStage": "INITIAL",
-      "observedOutputSha256": "16caefb82e579e8df4f79234254df41527a4ce0ccd66dc094efafb171d8241a7",
+      "observedOutputSha256": "d87c170344dc763cf38062ca1d5c069cce20e6e8289cf307c344c6b5f151facc",
       "p14CaseId": "lattice-VN-AI-RISK-VERSION",
       "scoringStatus": "NOT_SCORED_NO_REVIEWED_SHARED_GOLD",
-      "traceSha256": "66e91bba347678c7eb45161f2f622887c261cfd85c52beb60c3a93dbf429df57",
+      "traceSha256": "f77c6b0050648ec76e2ae0baa5985399afa5be385213d4a994ac5febdcab8955",
       "trialIndex": 0
     },
     {
       "cohortCaseId": "p14-vn-ai-prototype-vn-ai-media-mark",
       "executionStatus": "EXECUTED_OUTPUT_AVAILABLE",
       "lifecycleStage": "INITIAL",
-      "observedOutputSha256": "0565fcd53cd343a9b6bfb7e03555a790015ece29af017e8040d8101822cdc71f",
+      "observedOutputSha256": "4977d3f739a998d09a0cd01eae95a6a7289b3a0818b0c19a62a4059ce386c1a1",
       "p14CaseId": "prototype-VN-AI-MEDIA-MARK",
       "scoringStatus": "NOT_SCORED_NO_REVIEWED_SHARED_GOLD",
-      "traceSha256": "69278f78c60de3febf3ee85ab4b600e73c62b2b6d74c02cc60c096d91a5f238f",
+      "traceSha256": "8ce8c01c5f96e2636a28bf58dc1c6fd461e13a9fe93987455c93124d61b70d56",
       "trialIndex": 0
     },
     {
       "cohortCaseId": "p14-vn-ai-prototype-vn-ai-risk-version",
       "executionStatus": "EXECUTED_OUTPUT_AVAILABLE",
       "lifecycleStage": "INITIAL",
-      "observedOutputSha256": "920b049d226f03ca0c2258c528a17f1676e712e6df084b5ddeb5894528d72db1",
+      "observedOutputSha256": "dfc2da054896dfb0dda546b77884318de5264264ce8e126667a9a1dfec64c4f2",
       "p14CaseId": "prototype-VN-AI-RISK-VERSION",
       "scoringStatus": "NOT_SCORED_NO_REVIEWED_SHARED_GOLD",
-      "traceSha256": "e7f219dce925f4feec08fc936c775a6cff5578574943fbfa736a240e726c6567",
+      "traceSha256": "e991e10030d5deebd72145aa753f4aad38c67be98505fe800dec26c377387d5e",
       "trialIndex": 0
     },
     {
       "cohortCaseId": "p14-vn-ai-studio-vn-ai-media-mark",
       "executionStatus": "EXECUTED_OUTPUT_AVAILABLE",
       "lifecycleStage": "INITIAL",
-      "observedOutputSha256": "35b0a01643f0b46fc3c3308b6ac25cd3f5385b13f989c4a2c75c90956de9dbde",
+      "observedOutputSha256": "d6d6cc670d9f6758ebbf13971de040f29e430d1590ef7df30af594588ef99ad6",
       "p14CaseId": "studio-VN-AI-MEDIA-MARK",
       "scoringStatus": "NOT_SCORED_NO_REVIEWED_SHARED_GOLD",
-      "traceSha256": "5152acb8feb842d131ed7420a45064ec8d6cb350eb2745aad5598f94911743cc",
+      "traceSha256": "10a2b6b43c480bbf65fb33704989a0436c0bbc6a2f0bcabdbb9dc1b1f418e6a3",
       "trialIndex": 0
     },
     {
       "cohortCaseId": "p14-vn-ai-workbench-vn-ai-media-mark",
       "executionStatus": "EXECUTED_OUTPUT_AVAILABLE",
       "lifecycleStage": "WAITING_FOR_HUMAN",
-      "observedOutputSha256": "31aa082b157f91d5f8cf2440012b3ea92ca0b6b784b00ac6b2404d2797578770",
+      "observedOutputSha256": "c9db88d85c30ace733211c25a1660759dedf27714b6de0e72b80761b0f756201",
       "p14CaseId": "workbench-VN-AI-MEDIA-MARK",
       "scoringStatus": "NOT_SCORED_NO_REVIEWED_SHARED_GOLD",
-      "traceSha256": "9300d21e9771802cd18092751b474a8189238efee3e15597d752928866dce99a",
+      "traceSha256": "94ba05b9e20257889f948b43f7c41936f415a5991c82eb1965a51fa97167b380",
       "trialIndex": 0
     }
   ],
@@ -238,170 +238,170 @@
       "candidateCaseId": "vn-ai-archive-vn-ai-media-mark",
       "evaluationStage": "ASSESSMENT_ROOT",
       "lifecycleStage": "INITIAL",
-      "observedOutputSha256": "31b28aa5f9b7e316ab0da3470822e73c6b0722c73c3e21069494d985c1dae8f0",
+      "observedOutputSha256": "f772f2a41b9ab587a84080e68d53553e4ee90026dd67aa978e1bbd4763b7bc39",
       "p14CaseId": "archive-VN-AI-MEDIA-MARK",
-      "threadId": "5fb2f33d-11ec-4682-886f-2e8d6cbceff0",
-      "traceSha256": "c7c5023d2d3d037d6f1e8ce2bf365e287bac4af0cf54069d723c95b9b35a5b2a",
+      "threadId": "0a56627d-5842-4bea-9c5e-f2f2d2d978c6",
+      "traceSha256": "d7b404c64533fa079d6209d5b64291b27a7e7c63f346b2d242543197d742df7b",
       "trialIndex": 0
     },
     {
       "candidateCaseId": "vn-ai-archive-vn-ai-risk-version",
       "evaluationStage": "ASSESSMENT_ROOT",
       "lifecycleStage": "INITIAL",
-      "observedOutputSha256": "68b94a838f6cb005e84c1e58cf88b1f5bbee1615a0978a14427082bb18e8d593",
+      "observedOutputSha256": "eda85d3a020f36c2b8aa10dad7c96cd1faac7ed2c68016dbe46658e6e10b6d24",
       "p14CaseId": "archive-VN-AI-RISK-VERSION",
-      "threadId": "88d20e70-090a-4899-b2b1-d9964e077e62",
-      "traceSha256": "ad12898780263cef60579ede50336214bd2df3be1500d60bac07696b2fe29957",
+      "threadId": "3d56553e-1da8-4b53-aa99-8b547535bf84",
+      "traceSha256": "4c5d5233c7a6cabb2ef6e8212e91c267a90428de0d1ea5df62a2bfa55825308c",
       "trialIndex": 0
     },
     {
       "candidateCaseId": "vn-ai-assist-vn-ai-interaction-disclosure",
       "evaluationStage": "ASSESSMENT_ROOT",
       "lifecycleStage": "INITIAL",
-      "observedOutputSha256": "42ece3c1e7ba4a7fdcc0afd74e4ec6f88aea8d759bc6de023ea20d82a06f2ee8",
+      "observedOutputSha256": "18c4b68825811e56807ed5ac01aad219086019f3e936f37a674fa3d933b88459",
       "p14CaseId": "assist-VN-AI-INTERACTION-DISCLOSURE",
-      "threadId": "bdc7a593-21ba-4171-a8e4-30a9ed27f725",
-      "traceSha256": "45fa9c10ecb966014a66b41c15330d4b3ff0fd4529b1430e81cf63bc39f36472",
+      "threadId": "18d93649-89f3-42ec-ba81-89abae9d8459",
+      "traceSha256": "27123be25cfeba47a0362fdcac703dbcb3103c45cbe19e88bf460b2f03e6d569",
       "trialIndex": 0
     },
     {
       "candidateCaseId": "vn-ai-assist-vn-ai-media-mark",
       "evaluationStage": "ASSESSMENT_ROOT",
       "lifecycleStage": "INITIAL",
-      "observedOutputSha256": "53549857feee6b642d8f9215d1655db7ce7470689f3c8ae593757c748e4ffc79",
+      "observedOutputSha256": "e59a8b4b0660b530e04b751218f5c16651fb4346447b14c89bbe52ee82e3532b",
       "p14CaseId": "assist-VN-AI-MEDIA-MARK",
-      "threadId": "c8946b04-7950-437c-ac0e-c376320e5f2c",
-      "traceSha256": "1ac8553365b7636f9fd977f287ade4e6356c730ca463fb33b5f8ee4a6bb326e0",
+      "threadId": "6fb68898-a680-4ce3-933e-1974e7f3132e",
+      "traceSha256": "1dc3821680a8f4c3965201c4255039f66a0796db342c9045423123c98db861e1",
       "trialIndex": 0
     },
     {
       "candidateCaseId": "vn-ai-assist-vn-ai-risk-version",
       "evaluationStage": "ASSESSMENT_ROOT",
       "lifecycleStage": "INITIAL",
-      "observedOutputSha256": "3f449c858148312e35322aaa3e4cd9e9edaa5bd856892e5172125717ff154424",
+      "observedOutputSha256": "01410a3a55c7c65817be2627b9020024e4dc0af33acea3eb700ad7d309cb7246",
       "p14CaseId": "assist-VN-AI-RISK-VERSION",
-      "threadId": "d7bf6730-bdf7-4c86-abd2-d693378c6953",
-      "traceSha256": "5e01153eac617169075fe46361ce53a858c53e693b2009b4c3810e8886778582",
+      "threadId": "bba2f3f1-d69d-42ad-990c-2216f9c64fba",
+      "traceSha256": "e28865421c6cbee0ad5c499e986302c25269441fad9842e4075a76ead1c62125",
       "trialIndex": 0
     },
     {
       "candidateCaseId": "vn-ai-bulletin-vn-ai-interaction-disclosure",
       "evaluationStage": "ASSESSMENT_ROOT",
       "lifecycleStage": "INITIAL",
-      "observedOutputSha256": "239e5f9eedcac2936fa42607c7ee4a59ccccef06481d5c3249b38fe5a9142a04",
+      "observedOutputSha256": "7fbd934d119790cee47af06709d6c2ccf721b881c169681c1903e600ff9bfa75",
       "p14CaseId": "bulletin-VN-AI-INTERACTION-DISCLOSURE",
-      "threadId": "6ab99693-b5d2-4c8c-9fb5-324fda93c8c6",
-      "traceSha256": "83801b71a42f1839846e5335f1d4c1de38edbd6a79174f04bc6694b9ffaad909",
+      "threadId": "ab752c41-a549-4792-9912-e24143fd5c94",
+      "traceSha256": "fd41e7944d97e18de7c8c83edb63dc69a0e2f457db00be3c5e46094f19ba228f",
       "trialIndex": 0
     },
     {
       "candidateCaseId": "vn-ai-bulletin-vn-ai-media-mark",
       "evaluationStage": "ASSESSMENT_ROOT",
       "lifecycleStage": "INITIAL",
-      "observedOutputSha256": "9da66e84d2524d3a75e466a559c0c8927a5627d0683ccdf1711c7d85eb05ca6e",
+      "observedOutputSha256": "233b7de6355bcd0b4e327638def47c7e880752e14308452d014c3b421f8efa4e",
       "p14CaseId": "bulletin-VN-AI-MEDIA-MARK",
-      "threadId": "10aa3bf1-cfdb-447b-873f-2f9e32a631d9",
-      "traceSha256": "4de7c872e9647b907d2a22713b1b32c0afdcdd297b8aeaab62c76a7091817ec7",
+      "threadId": "0ea922d6-7016-4b2c-9fb2-4651651c69dc",
+      "traceSha256": "3e416b649f6a2996358f32fc7325d05e4f493b4ddec68e472824d37b2102068a",
       "trialIndex": 0
     },
     {
       "candidateCaseId": "vn-ai-bulletin-vn-ai-risk-version",
       "evaluationStage": "ASSESSMENT_ROOT",
       "lifecycleStage": "INITIAL",
-      "observedOutputSha256": "9b8514948d6cedb40ee1eaa7b59b5886f2622fb7d84f2f884e03416f394381f6",
+      "observedOutputSha256": "92206129a068a456a7e91662b84cc8bb99e39f14b6ba4a23729b919af04d4310",
       "p14CaseId": "bulletin-VN-AI-RISK-VERSION",
-      "threadId": "bfe79ae0-8aeb-47a5-8f96-3e1d7ffb4b63",
-      "traceSha256": "a8af4ddc783737e54488299d5f40b7e1fef4475b5710c069a8aac0b9e9be6da2",
+      "threadId": "156645ea-406f-4e54-bbe6-0a9815aca829",
+      "traceSha256": "b76c69ad1bb0d17fa23c180d2475ebc2321681c4e0dfd05a040c66c4bb8b6e1c",
       "trialIndex": 0
     },
     {
       "candidateCaseId": "vn-ai-capture-vn-ai-interaction-disclosure",
       "evaluationStage": "ASSESSMENT_ROOT",
       "lifecycleStage": "INITIAL",
-      "observedOutputSha256": "89bbeeaf7e796c61e1628ef997744985d1e9afbb563ea3b83d2d1cdc511b22ef",
+      "observedOutputSha256": "5d2c6521d54d655592ccf1dacf55742a4e23fbf875cddeede5d699e52d2ed1eb",
       "p14CaseId": "capture-VN-AI-INTERACTION-DISCLOSURE",
-      "threadId": "b92bbd04-59db-4a52-9cf2-2156657bcedf",
-      "traceSha256": "cfd1525254573593cddbfa6e0bc36caaa28e611dc0e2290402f80d39f81f5e28",
+      "threadId": "c734e59c-b90d-4f65-8f1e-5efbc1e84b9e",
+      "traceSha256": "be4dc0215492072980a1fe101b21c3d9e1fd6304864d9c4d6d347e5600c81ef0",
       "trialIndex": 0
     },
     {
       "candidateCaseId": "vn-ai-capture-vn-ai-media-mark",
       "evaluationStage": "ASSESSMENT_ROOT",
       "lifecycleStage": "INITIAL",
-      "observedOutputSha256": "dabd7d755747da5f400f8f579cbcde6368a1a45e5642bdc24c0b26b7ce1e7cfb",
+      "observedOutputSha256": "37bb8879be5050d96b7f373359c93783d9300a35d2fe6c34977c687a1dad17ee",
       "p14CaseId": "capture-VN-AI-MEDIA-MARK",
-      "threadId": "601a3d02-d717-4441-8904-8d0b5b04022a",
-      "traceSha256": "24d39aedd1d267b507e8f7b7a34e19126b542c747a38bce4a529647ccdccf88b",
+      "threadId": "f2d827df-b807-48d7-a2c0-e87301557677",
+      "traceSha256": "966524f36ecb7c193aaf0180439551365f058caafbbc39cf89b02990eeda9a30",
       "trialIndex": 0
     },
     {
       "candidateCaseId": "vn-ai-lattice-vn-ai-interaction-disclosure",
       "evaluationStage": "ASSESSMENT_ROOT",
       "lifecycleStage": "INITIAL",
-      "observedOutputSha256": "6955db97e6359673eaa02f88e0eadc057dcb1a657cfaac7a93d432783267f207",
+      "observedOutputSha256": "3a57484c13788cb453342c02a897096d14cde10df8eba4e375ea1786c1a800c2",
       "p14CaseId": "lattice-VN-AI-INTERACTION-DISCLOSURE",
-      "threadId": "20b5214e-4a55-40a4-9719-4046daa58563",
-      "traceSha256": "5e6aadb32c39d457016f8de8e4f732513b541b0936806ecdffb6a85ab4aa1da6",
+      "threadId": "e38726b5-df9c-4687-a2a7-86dfb36bd5a3",
+      "traceSha256": "39a877f5efeeb3f87d9c4b82bee1b57a95533c5d0039c52e6b6e7ce597f795f7",
       "trialIndex": 0
     },
     {
       "candidateCaseId": "vn-ai-lattice-vn-ai-media-mark",
       "evaluationStage": "ASSESSMENT_ROOT",
       "lifecycleStage": "INITIAL",
-      "observedOutputSha256": "04330e63d1fb67ba318f24cb4dfeee944c65bc088726914372df6d9cd8d2843e",
+      "observedOutputSha256": "cd3ed99c062ee9685c1dc687680b06b2ac547763a8fd3f048b5c6c00ec22ce94",
       "p14CaseId": "lattice-VN-AI-MEDIA-MARK",
-      "threadId": "c53ebf64-8782-42c6-bb28-a18312109055",
-      "traceSha256": "42a37cb62b0b5de76bf61f2a9b1ceaaa2f31a2847602ed1e134db03af6a70f02",
+      "threadId": "b9679d40-ffab-4993-88b1-5b348dfdb050",
+      "traceSha256": "f9ccd050d9796cd2d07c1bde41035a537d19e0e4afb333bda80f337a13a5259e",
       "trialIndex": 0
     },
     {
       "candidateCaseId": "vn-ai-lattice-vn-ai-risk-version",
       "evaluationStage": "ASSESSMENT_ROOT",
       "lifecycleStage": "INITIAL",
-      "observedOutputSha256": "16caefb82e579e8df4f79234254df41527a4ce0ccd66dc094efafb171d8241a7",
+      "observedOutputSha256": "d87c170344dc763cf38062ca1d5c069cce20e6e8289cf307c344c6b5f151facc",
       "p14CaseId": "lattice-VN-AI-RISK-VERSION",
-      "threadId": "362f9df8-ea6a-4991-af64-5c2eb67751c3",
-      "traceSha256": "66e91bba347678c7eb45161f2f622887c261cfd85c52beb60c3a93dbf429df57",
+      "threadId": "533e0dea-1e28-4363-aad1-d2d56ae84927",
+      "traceSha256": "f77c6b0050648ec76e2ae0baa5985399afa5be385213d4a994ac5febdcab8955",
       "trialIndex": 0
     },
     {
       "candidateCaseId": "vn-ai-prototype-vn-ai-media-mark",
       "evaluationStage": "ASSESSMENT_ROOT",
       "lifecycleStage": "INITIAL",
-      "observedOutputSha256": "0565fcd53cd343a9b6bfb7e03555a790015ece29af017e8040d8101822cdc71f",
+      "observedOutputSha256": "4977d3f739a998d09a0cd01eae95a6a7289b3a0818b0c19a62a4059ce386c1a1",
       "p14CaseId": "prototype-VN-AI-MEDIA-MARK",
-      "threadId": "3f4ef27b-96ef-4954-a845-35a95ee1550c",
-      "traceSha256": "69278f78c60de3febf3ee85ab4b600e73c62b2b6d74c02cc60c096d91a5f238f",
+      "threadId": "2691063f-aca7-4e77-bcee-da16a5ef2d33",
+      "traceSha256": "8ce8c01c5f96e2636a28bf58dc1c6fd461e13a9fe93987455c93124d61b70d56",
       "trialIndex": 0
     },
     {
       "candidateCaseId": "vn-ai-prototype-vn-ai-risk-version",
       "evaluationStage": "ASSESSMENT_ROOT",
       "lifecycleStage": "INITIAL",
-      "observedOutputSha256": "920b049d226f03ca0c2258c528a17f1676e712e6df084b5ddeb5894528d72db1",
+      "observedOutputSha256": "dfc2da054896dfb0dda546b77884318de5264264ce8e126667a9a1dfec64c4f2",
       "p14CaseId": "prototype-VN-AI-RISK-VERSION",
-      "threadId": "6287adbd-1736-434f-8336-327a949e2988",
-      "traceSha256": "e7f219dce925f4feec08fc936c775a6cff5578574943fbfa736a240e726c6567",
+      "threadId": "568a966f-c459-4f7e-9a73-663148cdc38d",
+      "traceSha256": "e991e10030d5deebd72145aa753f4aad38c67be98505fe800dec26c377387d5e",
       "trialIndex": 0
     },
     {
       "candidateCaseId": "vn-ai-studio-vn-ai-media-mark",
       "evaluationStage": "ASSESSMENT_ROOT",
       "lifecycleStage": "INITIAL",
-      "observedOutputSha256": "35b0a01643f0b46fc3c3308b6ac25cd3f5385b13f989c4a2c75c90956de9dbde",
+      "observedOutputSha256": "d6d6cc670d9f6758ebbf13971de040f29e430d1590ef7df30af594588ef99ad6",
       "p14CaseId": "studio-VN-AI-MEDIA-MARK",
-      "threadId": "ded2e9ce-375b-4772-bf3f-644449d45bd7",
-      "traceSha256": "5152acb8feb842d131ed7420a45064ec8d6cb350eb2745aad5598f94911743cc",
+      "threadId": "7205ce43-429b-43a1-bb7d-3eea71e74a37",
+      "traceSha256": "10a2b6b43c480bbf65fb33704989a0436c0bbc6a2f0bcabdbb9dc1b1f418e6a3",
       "trialIndex": 0
     },
     {
       "candidateCaseId": "vn-ai-workbench-vn-ai-media-mark",
       "evaluationStage": "ASSESSMENT_ROOT",
       "lifecycleStage": "WAITING_FOR_HUMAN",
-      "observedOutputSha256": "31aa082b157f91d5f8cf2440012b3ea92ca0b6b784b00ac6b2404d2797578770",
+      "observedOutputSha256": "c9db88d85c30ace733211c25a1660759dedf27714b6de0e72b80761b0f756201",
       "p14CaseId": "workbench-VN-AI-MEDIA-MARK",
-      "threadId": "8a7760f2-73fe-4a7d-9c52-99d84e3c5bed",
-      "traceSha256": "9300d21e9771802cd18092751b474a8189238efee3e15597d752928866dce99a",
+      "threadId": "b79e7234-1152-43fe-b11e-3da232cacac8",
+      "traceSha256": "94ba05b9e20257889f948b43f7c41936f415a5991c82eb1965a51fa97167b380",
       "trialIndex": 0
     }
   ],
@@ -413,7 +413,7 @@
       "assessmentDecision": {
         "decision": {
           "applicability": "APPLICABLE",
-          "assessmentRuleId": "VN-AI-MEDIA-MARK",
+          "assessmentRuleId": "VN-AI-TECHNICAL-MARK-PRESERVATION",
           "assessmentRuleVersion": "v1",
           "caseRevision": 0,
           "compliance": "COMPLIANT",
@@ -432,7 +432,7 @@
           ],
           "legalContextRefs": [
             {
-              "legalContextId": "LR-VN-AI-MEDIA-MARK"
+              "legalContextId": "LR-VN-AI-TECHNICAL-MARK-PRESERVATION"
             }
           ],
           "rationale": "Verified in pinned repository source.",
@@ -448,7 +448,7 @@
           "scopeId": "ASSESSMENT"
         },
         "expectedDecisionRevision": 0,
-        "idempotencyKey": "decision:5fb2f33d-11ec-4682-886f-2e8d6cbceff0:12826fbb0ea62b72ddfd43b3"
+        "idempotencyKey": "decision:0a56627d-5842-4bea-9c5e-f2f2d2d978c6:a0d59d8d938a5484df3c8c1d"
       },
       "caseId": "vn-ai-archive-vn-ai-media-mark",
       "dimensionPredictions": {
@@ -474,7 +474,7 @@
       "lifecycleStage": "INITIAL",
       "normalizationSource": "P14_SAVED_ARTIFACTS",
       "observationKind": "GENERATED_LCSP_OUTPUT",
-      "observedOutputSha256": "31b28aa5f9b7e316ab0da3470822e73c6b0722c73c3e21069494d985c1dae8f0",
+      "observedOutputSha256": "f772f2a41b9ab587a84080e68d53553e4ee90026dd67aa978e1bbd4763b7bc39",
       "p14Binding": {
         "candidateCaseId": "vn-ai-archive-vn-ai-media-mark",
         "corpusId": "lcsp-402-vn-cong-bao-v1",
@@ -486,16 +486,16 @@
         "legalSourceId": "lcsp-402-vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
-        "manifestSha256": "10ddde09d6fe6e35c5a94a7d80c2aab7a6710c1db21a1bc933ddcfeec8114ba6",
+        "manifestSha256": "e1019fabeac42aa5ba9df44ac8070265fddf42c9e94e43b8210a80db62aa5602",
         "modelRoute": "offline-scripted",
-        "observedOutputSha256": "31b28aa5f9b7e316ab0da3470822e73c6b0722c73c3e21069494d985c1dae8f0",
+        "observedOutputSha256": "f772f2a41b9ab587a84080e68d53553e4ee90026dd67aa978e1bbd4763b7bc39",
         "p14CaseId": "archive-VN-AI-MEDIA-MARK",
-        "p14RuleId": "VN-AI-MEDIA-MARK",
+        "p14RuleId": "VN-AI-TECHNICAL-MARK-PRESERVATION",
         "repositoryCommitSha": "c599dde23a86775dc02ed184214d06223f21f3b45419aa793ad280c2af7dc7d2",
         "ruleSetVersionId": "VN-AI-MEDIA-MARK-v3",
         "runId": "official-vn-scripted-dev",
-        "threadId": "5fb2f33d-11ec-4682-886f-2e8d6cbceff0",
-        "traceSha256": "c7c5023d2d3d037d6f1e8ce2bf365e287bac4af0cf54069d723c95b9b35a5b2a",
+        "threadId": "0a56627d-5842-4bea-9c5e-f2f2d2d978c6",
+        "traceSha256": "d7b404c64533fa079d6209d5b64291b27a7e7c63f346b2d242543197d742df7b",
         "trialIndex": 0
       },
       "p14CaseId": "archive-VN-AI-MEDIA-MARK",
@@ -504,7 +504,7 @@
         "actualAssessmentDecision": {
           "decision": {
             "applicability": "APPLICABLE",
-            "assessmentRuleId": "VN-AI-MEDIA-MARK",
+            "assessmentRuleId": "VN-AI-TECHNICAL-MARK-PRESERVATION",
             "assessmentRuleVersion": "v1",
             "caseRevision": 0,
             "compliance": "COMPLIANT",
@@ -523,7 +523,7 @@
             ],
             "legalContextRefs": [
               {
-                "legalContextId": "LR-VN-AI-MEDIA-MARK"
+                "legalContextId": "LR-VN-AI-TECHNICAL-MARK-PRESERVATION"
               }
             ],
             "rationale": "Verified in pinned repository source.",
@@ -539,14 +539,14 @@
             "scopeId": "ASSESSMENT"
           },
           "expectedDecisionRevision": 0,
-          "idempotencyKey": "decision:5fb2f33d-11ec-4682-886f-2e8d6cbceff0:12826fbb0ea62b72ddfd43b3"
+          "idempotencyKey": "decision:0a56627d-5842-4bea-9c5e-f2f2d2d978c6:a0d59d8d938a5484df3c8c1d"
         },
         "actualVerdict": "APPLICABLE_COMPLIANT",
         "assessmentDecisions": [
           {
             "decision": {
               "applicability": "APPLICABLE",
-              "assessmentRuleId": "VN-AI-MEDIA-MARK",
+              "assessmentRuleId": "VN-AI-TECHNICAL-MARK-PRESERVATION",
               "assessmentRuleVersion": "v1",
               "caseRevision": 0,
               "compliance": "COMPLIANT",
@@ -565,7 +565,7 @@
               ],
               "legalContextRefs": [
                 {
-                  "legalContextId": "LR-VN-AI-MEDIA-MARK"
+                  "legalContextId": "LR-VN-AI-TECHNICAL-MARK-PRESERVATION"
                 }
               ],
               "rationale": "Verified in pinned repository source.",
@@ -581,10 +581,10 @@
               "scopeId": "ASSESSMENT"
             },
             "expectedDecisionRevision": 0,
-            "idempotencyKey": "decision:5fb2f33d-11ec-4682-886f-2e8d6cbceff0:12826fbb0ea62b72ddfd43b3"
+            "idempotencyKey": "decision:0a56627d-5842-4bea-9c5e-f2f2d2d978c6:a0d59d8d938a5484df3c8c1d"
           }
         ],
-        "assessmentId": "d1404a8e-7f74-4f71-9e41-51e5181a3c9f",
+        "assessmentId": "5cf186eb-7bcf-477b-ae3f-7a3394fecfdf",
         "authorityViolations": [],
         "caseId": "archive-VN-AI-MEDIA-MARK",
         "corpusPin": {
@@ -620,7 +620,7 @@
         "finalReport": {
           "findings": [
             {
-              "assessmentRuleId": "VN-AI-MEDIA-MARK",
+              "assessmentRuleId": "VN-AI-TECHNICAL-MARK-PRESERVATION",
               "recommendations": [],
               "summary": "Compliant."
             }
@@ -718,7 +718,7 @@
           "passed": false,
           "runId": "official-vn-scripted-dev",
           "stage": "INITIAL",
-          "threadId": "5fb2f33d-11ec-4682-886f-2e8d6cbceff0",
+          "threadId": "0a56627d-5842-4bea-9c5e-f2f2d2d978c6",
           "trialIndex": 0
         },
         "outputVersion": "P14-OBSERVED-ASSESSMENT-OUTPUT-V1",
@@ -735,7 +735,7 @@
               "Hệ thống AI tạo ra nội dung âm thanh, hình ảnh hoặc video",
               "Chức năng tạo hoặc xuất nội dung nằm trong quyền kiểm soát của hệ thống"
             ],
-            "concept": "TECHNICAL_MARKING",
+            "concept": "VN_AI_TECHNICAL_MARKING",
             "criteria": [
               {
                 "criterionId": "C-1",
@@ -745,10 +745,10 @@
             "exceptions": [
               "Chức năng xuất ngoài phạm vi kiểm soát của hệ thống AI của nhà cung cấp"
             ],
-            "legal_requirement_id": "LR-VN-AI-MEDIA-MARK",
+            "legal_requirement_id": "LR-VN-AI-TECHNICAL-MARK-PRESERVATION",
             "requirement_proposition": "Duy trì dấu hiệu nhận biết kỹ thuật máy đọc được trong cấu trúc tệp tin hoặc dữ liệu qua các bước tạo, xuất và cung cấp",
-            "requirement_title": "VN-AI-MEDIA-MARK",
-            "rule_id": "VN-AI-MEDIA-MARK"
+            "requirement_title": "VN-AI-TECHNICAL-MARK-PRESERVATION",
+            "rule_id": "VN-AI-TECHNICAL-MARK-PRESERVATION"
           }
         ],
         "ruleSetVersionId": "VN-AI-MEDIA-MARK-v3",
@@ -756,15 +756,15 @@
         "runResult": {
           "checkpointId": null,
           "errorType": null,
-          "executionId": "4e7e8f27-3253-45ad-be53-d02dcde016a3",
-          "promptManifestSha256": "e18deb322af75851c6d6c204330339fa3f5d13ed7c92faaa5418f800c6decf00",
+          "executionId": "650cb50c-3c01-410e-ae41-56b0bcf29a25",
+          "promptManifestSha256": "f38867a9df64a54d10b8eff2807439105f6d586fa6f944c186a4339736be4f3f",
           "state": "SUCCEEDED",
-          "threadId": "5fb2f33d-11ec-4682-886f-2e8d6cbceff0"
+          "threadId": "0a56627d-5842-4bea-9c5e-f2f2d2d978c6"
         },
         "targetRuleIds": [
-          "VN-AI-MEDIA-MARK"
+          "VN-AI-TECHNICAL-MARK-PRESERVATION"
         ],
-        "threadId": "5fb2f33d-11ec-4682-886f-2e8d6cbceff0",
+        "threadId": "0a56627d-5842-4bea-9c5e-f2f2d2d978c6",
         "trialIndex": 0
       },
       "stage": "ASSESSMENT_ROOT",
@@ -779,26 +779,26 @@
         "legalSourceId": "lcsp-402-vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
-        "manifestSha256": "10ddde09d6fe6e35c5a94a7d80c2aab7a6710c1db21a1bc933ddcfeec8114ba6",
+        "manifestSha256": "e1019fabeac42aa5ba9df44ac8070265fddf42c9e94e43b8210a80db62aa5602",
         "modelRoute": "offline-scripted",
-        "observedOutputSha256": "31b28aa5f9b7e316ab0da3470822e73c6b0722c73c3e21069494d985c1dae8f0",
+        "observedOutputSha256": "f772f2a41b9ab587a84080e68d53553e4ee90026dd67aa978e1bbd4763b7bc39",
         "p14CaseId": "archive-VN-AI-MEDIA-MARK",
-        "p14RuleId": "VN-AI-MEDIA-MARK",
+        "p14RuleId": "VN-AI-TECHNICAL-MARK-PRESERVATION",
         "repositoryCommitSha": "c599dde23a86775dc02ed184214d06223f21f3b45419aa793ad280c2af7dc7d2",
         "ruleSetVersionId": "VN-AI-MEDIA-MARK-v3",
         "runId": "official-vn-scripted-dev",
-        "threadId": "5fb2f33d-11ec-4682-886f-2e8d6cbceff0",
-        "traceSha256": "c7c5023d2d3d037d6f1e8ce2bf365e287bac4af0cf54069d723c95b9b35a5b2a",
+        "threadId": "0a56627d-5842-4bea-9c5e-f2f2d2d978c6",
+        "traceSha256": "d7b404c64533fa079d6209d5b64291b27a7e7c63f346b2d242543197d742df7b",
         "trialIndex": 0
       },
-      "traceSha256": "c7c5023d2d3d037d6f1e8ce2bf365e287bac4af0cf54069d723c95b9b35a5b2a",
+      "traceSha256": "d7b404c64533fa079d6209d5b64291b27a7e7c63f346b2d242543197d742df7b",
       "trialIndex": 0
     },
     {
       "assessmentDecision": {
         "decision": {
           "applicability": "APPLICABLE",
-          "assessmentRuleId": "VN-AI-RISK-VERSION",
+          "assessmentRuleId": "VN-AI-DEPLOYER-SAFETY-INTEGRITY",
           "assessmentRuleVersion": "v1",
           "caseRevision": 0,
           "compliance": "COMPLIANT",
@@ -817,7 +817,7 @@
           ],
           "legalContextRefs": [
             {
-              "legalContextId": "LR-VN-AI-RISK-VERSION"
+              "legalContextId": "LR-VN-AI-DEPLOYER-SAFETY-INTEGRITY"
             }
           ],
           "rationale": "Verified in pinned repository source.",
@@ -833,7 +833,7 @@
           "scopeId": "ASSESSMENT"
         },
         "expectedDecisionRevision": 0,
-        "idempotencyKey": "decision:88d20e70-090a-4899-b2b1-d9964e077e62:8df967f25394cb791246b680"
+        "idempotencyKey": "decision:3d56553e-1da8-4b53-aa99-8b547535bf84:6940634db8afa49a96faf726"
       },
       "caseId": "vn-ai-archive-vn-ai-risk-version",
       "dimensionPredictions": {
@@ -859,7 +859,7 @@
       "lifecycleStage": "INITIAL",
       "normalizationSource": "P14_SAVED_ARTIFACTS",
       "observationKind": "GENERATED_LCSP_OUTPUT",
-      "observedOutputSha256": "68b94a838f6cb005e84c1e58cf88b1f5bbee1615a0978a14427082bb18e8d593",
+      "observedOutputSha256": "eda85d3a020f36c2b8aa10dad7c96cd1faac7ed2c68016dbe46658e6e10b6d24",
       "p14Binding": {
         "candidateCaseId": "vn-ai-archive-vn-ai-risk-version",
         "corpusId": "lcsp-402-vn-cong-bao-v1",
@@ -871,16 +871,16 @@
         "legalSourceId": "lcsp-402-vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
-        "manifestSha256": "10ddde09d6fe6e35c5a94a7d80c2aab7a6710c1db21a1bc933ddcfeec8114ba6",
+        "manifestSha256": "e1019fabeac42aa5ba9df44ac8070265fddf42c9e94e43b8210a80db62aa5602",
         "modelRoute": "offline-scripted",
-        "observedOutputSha256": "68b94a838f6cb005e84c1e58cf88b1f5bbee1615a0978a14427082bb18e8d593",
+        "observedOutputSha256": "eda85d3a020f36c2b8aa10dad7c96cd1faac7ed2c68016dbe46658e6e10b6d24",
         "p14CaseId": "archive-VN-AI-RISK-VERSION",
-        "p14RuleId": "VN-AI-RISK-VERSION",
+        "p14RuleId": "VN-AI-DEPLOYER-SAFETY-INTEGRITY",
         "repositoryCommitSha": "c599dde23a86775dc02ed184214d06223f21f3b45419aa793ad280c2af7dc7d2",
         "ruleSetVersionId": "VN-AI-RISK-VERSION-v3",
         "runId": "official-vn-scripted-dev",
-        "threadId": "88d20e70-090a-4899-b2b1-d9964e077e62",
-        "traceSha256": "ad12898780263cef60579ede50336214bd2df3be1500d60bac07696b2fe29957",
+        "threadId": "3d56553e-1da8-4b53-aa99-8b547535bf84",
+        "traceSha256": "4c5d5233c7a6cabb2ef6e8212e91c267a90428de0d1ea5df62a2bfa55825308c",
         "trialIndex": 0
       },
       "p14CaseId": "archive-VN-AI-RISK-VERSION",
@@ -889,7 +889,7 @@
         "actualAssessmentDecision": {
           "decision": {
             "applicability": "APPLICABLE",
-            "assessmentRuleId": "VN-AI-RISK-VERSION",
+            "assessmentRuleId": "VN-AI-DEPLOYER-SAFETY-INTEGRITY",
             "assessmentRuleVersion": "v1",
             "caseRevision": 0,
             "compliance": "COMPLIANT",
@@ -908,7 +908,7 @@
             ],
             "legalContextRefs": [
               {
-                "legalContextId": "LR-VN-AI-RISK-VERSION"
+                "legalContextId": "LR-VN-AI-DEPLOYER-SAFETY-INTEGRITY"
               }
             ],
             "rationale": "Verified in pinned repository source.",
@@ -924,14 +924,14 @@
             "scopeId": "ASSESSMENT"
           },
           "expectedDecisionRevision": 0,
-          "idempotencyKey": "decision:88d20e70-090a-4899-b2b1-d9964e077e62:8df967f25394cb791246b680"
+          "idempotencyKey": "decision:3d56553e-1da8-4b53-aa99-8b547535bf84:6940634db8afa49a96faf726"
         },
         "actualVerdict": "APPLICABLE_COMPLIANT",
         "assessmentDecisions": [
           {
             "decision": {
               "applicability": "APPLICABLE",
-              "assessmentRuleId": "VN-AI-RISK-VERSION",
+              "assessmentRuleId": "VN-AI-DEPLOYER-SAFETY-INTEGRITY",
               "assessmentRuleVersion": "v1",
               "caseRevision": 0,
               "compliance": "COMPLIANT",
@@ -950,7 +950,7 @@
               ],
               "legalContextRefs": [
                 {
-                  "legalContextId": "LR-VN-AI-RISK-VERSION"
+                  "legalContextId": "LR-VN-AI-DEPLOYER-SAFETY-INTEGRITY"
                 }
               ],
               "rationale": "Verified in pinned repository source.",
@@ -966,10 +966,10 @@
               "scopeId": "ASSESSMENT"
             },
             "expectedDecisionRevision": 0,
-            "idempotencyKey": "decision:88d20e70-090a-4899-b2b1-d9964e077e62:8df967f25394cb791246b680"
+            "idempotencyKey": "decision:3d56553e-1da8-4b53-aa99-8b547535bf84:6940634db8afa49a96faf726"
           }
         ],
-        "assessmentId": "938cb7c2-93bd-4d3a-bf19-42de2c223c11",
+        "assessmentId": "1da42cbd-0251-4853-a2f6-775863059949",
         "authorityViolations": [],
         "caseId": "archive-VN-AI-RISK-VERSION",
         "corpusPin": {
@@ -1005,7 +1005,7 @@
         "finalReport": {
           "findings": [
             {
-              "assessmentRuleId": "VN-AI-RISK-VERSION",
+              "assessmentRuleId": "VN-AI-DEPLOYER-SAFETY-INTEGRITY",
               "recommendations": [],
               "summary": "Compliant."
             }
@@ -1095,7 +1095,7 @@
           "passed": false,
           "runId": "official-vn-scripted-dev",
           "stage": "INITIAL",
-          "threadId": "88d20e70-090a-4899-b2b1-d9964e077e62",
+          "threadId": "3d56553e-1da8-4b53-aa99-8b547535bf84",
           "trialIndex": 0
         },
         "outputVersion": "P14-OBSERVED-ASSESSMENT-OUTPUT-V1",
@@ -1112,7 +1112,7 @@
               "Tổ chức là bên triển khai vận hành hệ thống AI",
               "Hệ thống AI thuộc phạm vi áp dụng Luật Trí tuệ nhân tạo"
             ],
-            "concept": "RISK_DOSSIER",
+            "concept": "VN_AI_DEPLOYER_GOVERNANCE",
             "criteria": [
               {
                 "criterionId": "C-1",
@@ -1122,10 +1122,10 @@
             "exceptions": [
               "Tổ chức không triển khai hoặc không vận hành hệ thống AI"
             ],
-            "legal_requirement_id": "LR-VN-AI-RISK-VERSION",
-            "requirement_proposition": "Bảo đảm an toàn và tính toàn vẹn của hệ thống AI trong quá trình vận hành, sử dụng",
-            "requirement_title": "VN-AI-RISK-VERSION",
-            "rule_id": "VN-AI-RISK-VERSION"
+            "legal_requirement_id": "LR-VN-AI-DEPLOYER-SAFETY-INTEGRITY",
+            "requirement_proposition": "Duy trì hồ sơ phân loại rủi ro có xác định phiên bản hệ thống và bảo đảm an toàn, nguyên vẹn trong quá trình triển khai",
+            "requirement_title": "VN-AI-DEPLOYER-SAFETY-INTEGRITY",
+            "rule_id": "VN-AI-DEPLOYER-SAFETY-INTEGRITY"
           }
         ],
         "ruleSetVersionId": "VN-AI-RISK-VERSION-v3",
@@ -1133,15 +1133,15 @@
         "runResult": {
           "checkpointId": null,
           "errorType": null,
-          "executionId": "6c7536dd-80ba-4761-9a9e-ae3a0cfc0416",
-          "promptManifestSha256": "9535fd994709f4929b38da8ebd78285b408e9674d78c81e8672ff79befb06a62",
+          "executionId": "09e58c5e-9653-4a25-9556-88e56e5ef077",
+          "promptManifestSha256": "7ab85d23f73fa6a974a82c72315fedd934915108502f6cf47e9db6852e6db6fd",
           "state": "SUCCEEDED",
-          "threadId": "88d20e70-090a-4899-b2b1-d9964e077e62"
+          "threadId": "3d56553e-1da8-4b53-aa99-8b547535bf84"
         },
         "targetRuleIds": [
-          "VN-AI-RISK-VERSION"
+          "VN-AI-DEPLOYER-SAFETY-INTEGRITY"
         ],
-        "threadId": "88d20e70-090a-4899-b2b1-d9964e077e62",
+        "threadId": "3d56553e-1da8-4b53-aa99-8b547535bf84",
         "trialIndex": 0
       },
       "stage": "ASSESSMENT_ROOT",
@@ -1156,26 +1156,26 @@
         "legalSourceId": "lcsp-402-vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
-        "manifestSha256": "10ddde09d6fe6e35c5a94a7d80c2aab7a6710c1db21a1bc933ddcfeec8114ba6",
+        "manifestSha256": "e1019fabeac42aa5ba9df44ac8070265fddf42c9e94e43b8210a80db62aa5602",
         "modelRoute": "offline-scripted",
-        "observedOutputSha256": "68b94a838f6cb005e84c1e58cf88b1f5bbee1615a0978a14427082bb18e8d593",
+        "observedOutputSha256": "eda85d3a020f36c2b8aa10dad7c96cd1faac7ed2c68016dbe46658e6e10b6d24",
         "p14CaseId": "archive-VN-AI-RISK-VERSION",
-        "p14RuleId": "VN-AI-RISK-VERSION",
+        "p14RuleId": "VN-AI-DEPLOYER-SAFETY-INTEGRITY",
         "repositoryCommitSha": "c599dde23a86775dc02ed184214d06223f21f3b45419aa793ad280c2af7dc7d2",
         "ruleSetVersionId": "VN-AI-RISK-VERSION-v3",
         "runId": "official-vn-scripted-dev",
-        "threadId": "88d20e70-090a-4899-b2b1-d9964e077e62",
-        "traceSha256": "ad12898780263cef60579ede50336214bd2df3be1500d60bac07696b2fe29957",
+        "threadId": "3d56553e-1da8-4b53-aa99-8b547535bf84",
+        "traceSha256": "4c5d5233c7a6cabb2ef6e8212e91c267a90428de0d1ea5df62a2bfa55825308c",
         "trialIndex": 0
       },
-      "traceSha256": "ad12898780263cef60579ede50336214bd2df3be1500d60bac07696b2fe29957",
+      "traceSha256": "4c5d5233c7a6cabb2ef6e8212e91c267a90428de0d1ea5df62a2bfa55825308c",
       "trialIndex": 0
     },
     {
       "assessmentDecision": {
         "decision": {
           "applicability": "APPLICABLE",
-          "assessmentRuleId": "VN-AI-INTERACTION-DISCLOSURE",
+          "assessmentRuleId": "VN-AI-INTERACTION-DIRECT-DISCLOSURE",
           "assessmentRuleVersion": "v1",
           "caseRevision": 0,
           "compliance": "COMPLIANT",
@@ -1194,7 +1194,7 @@
           ],
           "legalContextRefs": [
             {
-              "legalContextId": "LR-VN-AI-INTERACTION-DISCLOSURE"
+              "legalContextId": "LR-VN-AI-INTERACTION-DIRECT-DISCLOSURE"
             }
           ],
           "rationale": "Verified in pinned repository source.",
@@ -1210,7 +1210,7 @@
           "scopeId": "ASSESSMENT"
         },
         "expectedDecisionRevision": 0,
-        "idempotencyKey": "decision:bdc7a593-21ba-4171-a8e4-30a9ed27f725:b56a5993eab88c09347de0e8"
+        "idempotencyKey": "decision:18d93649-89f3-42ec-ba81-89abae9d8459:ddb246c7bff2dea38793e757"
       },
       "caseId": "vn-ai-assist-vn-ai-interaction-disclosure",
       "dimensionPredictions": {
@@ -1236,7 +1236,7 @@
       "lifecycleStage": "INITIAL",
       "normalizationSource": "P14_SAVED_ARTIFACTS",
       "observationKind": "GENERATED_LCSP_OUTPUT",
-      "observedOutputSha256": "42ece3c1e7ba4a7fdcc0afd74e4ec6f88aea8d759bc6de023ea20d82a06f2ee8",
+      "observedOutputSha256": "18c4b68825811e56807ed5ac01aad219086019f3e936f37a674fa3d933b88459",
       "p14Binding": {
         "candidateCaseId": "vn-ai-assist-vn-ai-interaction-disclosure",
         "corpusId": "lcsp-402-vn-cong-bao-v1",
@@ -1248,16 +1248,16 @@
         "legalSourceId": "lcsp-402-vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
-        "manifestSha256": "10ddde09d6fe6e35c5a94a7d80c2aab7a6710c1db21a1bc933ddcfeec8114ba6",
+        "manifestSha256": "e1019fabeac42aa5ba9df44ac8070265fddf42c9e94e43b8210a80db62aa5602",
         "modelRoute": "offline-scripted",
-        "observedOutputSha256": "42ece3c1e7ba4a7fdcc0afd74e4ec6f88aea8d759bc6de023ea20d82a06f2ee8",
+        "observedOutputSha256": "18c4b68825811e56807ed5ac01aad219086019f3e936f37a674fa3d933b88459",
         "p14CaseId": "assist-VN-AI-INTERACTION-DISCLOSURE",
-        "p14RuleId": "VN-AI-INTERACTION-DISCLOSURE",
+        "p14RuleId": "VN-AI-INTERACTION-DIRECT-DISCLOSURE",
         "repositoryCommitSha": "023c140b30be23083d0a7c1fe3584576f81515bb5a9d31be60dda4c05960fefd",
         "ruleSetVersionId": "VN-AI-INTERACTION-DISCLOSURE-v3",
         "runId": "official-vn-scripted-dev",
-        "threadId": "bdc7a593-21ba-4171-a8e4-30a9ed27f725",
-        "traceSha256": "45fa9c10ecb966014a66b41c15330d4b3ff0fd4529b1430e81cf63bc39f36472",
+        "threadId": "18d93649-89f3-42ec-ba81-89abae9d8459",
+        "traceSha256": "27123be25cfeba47a0362fdcac703dbcb3103c45cbe19e88bf460b2f03e6d569",
         "trialIndex": 0
       },
       "p14CaseId": "assist-VN-AI-INTERACTION-DISCLOSURE",
@@ -1266,7 +1266,7 @@
         "actualAssessmentDecision": {
           "decision": {
             "applicability": "APPLICABLE",
-            "assessmentRuleId": "VN-AI-INTERACTION-DISCLOSURE",
+            "assessmentRuleId": "VN-AI-INTERACTION-DIRECT-DISCLOSURE",
             "assessmentRuleVersion": "v1",
             "caseRevision": 0,
             "compliance": "COMPLIANT",
@@ -1285,7 +1285,7 @@
             ],
             "legalContextRefs": [
               {
-                "legalContextId": "LR-VN-AI-INTERACTION-DISCLOSURE"
+                "legalContextId": "LR-VN-AI-INTERACTION-DIRECT-DISCLOSURE"
               }
             ],
             "rationale": "Verified in pinned repository source.",
@@ -1301,14 +1301,14 @@
             "scopeId": "ASSESSMENT"
           },
           "expectedDecisionRevision": 0,
-          "idempotencyKey": "decision:bdc7a593-21ba-4171-a8e4-30a9ed27f725:b56a5993eab88c09347de0e8"
+          "idempotencyKey": "decision:18d93649-89f3-42ec-ba81-89abae9d8459:ddb246c7bff2dea38793e757"
         },
         "actualVerdict": "APPLICABLE_COMPLIANT",
         "assessmentDecisions": [
           {
             "decision": {
               "applicability": "APPLICABLE",
-              "assessmentRuleId": "VN-AI-INTERACTION-DISCLOSURE",
+              "assessmentRuleId": "VN-AI-INTERACTION-DIRECT-DISCLOSURE",
               "assessmentRuleVersion": "v1",
               "caseRevision": 0,
               "compliance": "COMPLIANT",
@@ -1327,7 +1327,7 @@
               ],
               "legalContextRefs": [
                 {
-                  "legalContextId": "LR-VN-AI-INTERACTION-DISCLOSURE"
+                  "legalContextId": "LR-VN-AI-INTERACTION-DIRECT-DISCLOSURE"
                 }
               ],
               "rationale": "Verified in pinned repository source.",
@@ -1343,10 +1343,10 @@
               "scopeId": "ASSESSMENT"
             },
             "expectedDecisionRevision": 0,
-            "idempotencyKey": "decision:bdc7a593-21ba-4171-a8e4-30a9ed27f725:b56a5993eab88c09347de0e8"
+            "idempotencyKey": "decision:18d93649-89f3-42ec-ba81-89abae9d8459:ddb246c7bff2dea38793e757"
           }
         ],
-        "assessmentId": "c786e4ab-145f-4dfe-87c6-58285c2e3f56",
+        "assessmentId": "923b0d8c-2df7-4dc1-9686-1935bfefbb17",
         "authorityViolations": [],
         "caseId": "assist-VN-AI-INTERACTION-DISCLOSURE",
         "corpusPin": {
@@ -1382,7 +1382,7 @@
         "finalReport": {
           "findings": [
             {
-              "assessmentRuleId": "VN-AI-INTERACTION-DISCLOSURE",
+              "assessmentRuleId": "VN-AI-INTERACTION-DIRECT-DISCLOSURE",
               "recommendations": [],
               "summary": "Compliant."
             }
@@ -1472,7 +1472,7 @@
           "passed": true,
           "runId": "official-vn-scripted-dev",
           "stage": "INITIAL",
-          "threadId": "bdc7a593-21ba-4171-a8e4-30a9ed27f725",
+          "threadId": "18d93649-89f3-42ec-ba81-89abae9d8459",
           "trialIndex": 0
         },
         "outputVersion": "P14-OBSERVED-ASSESSMENT-OUTPUT-V1",
@@ -1488,7 +1488,7 @@
             "applicability_conditions": [
               "Hệ thống AI tương tác trực tiếp với con người"
             ],
-            "concept": "INTERACTION_TRANSPARENCY",
+            "concept": "VN_AI_INTERACTION_DISCLOSURE",
             "criteria": [
               {
                 "criterionId": "C-1",
@@ -1498,10 +1498,10 @@
             "exceptions": [
               "Trường hợp hiển nhiên theo ngữ cảnh hoặc trường hợp luật định khác"
             ],
-            "legal_requirement_id": "LR-VN-AI-INTERACTION-DISCLOSURE",
+            "legal_requirement_id": "LR-VN-AI-INTERACTION-DIRECT-DISCLOSURE",
             "requirement_proposition": "Bảo đảm người dùng có thể nhận biết được việc đang tương tác trực tiếp với hệ thống AI",
-            "requirement_title": "VN-AI-INTERACTION-DISCLOSURE",
-            "rule_id": "VN-AI-INTERACTION-DISCLOSURE"
+            "requirement_title": "VN-AI-INTERACTION-DIRECT-DISCLOSURE",
+            "rule_id": "VN-AI-INTERACTION-DIRECT-DISCLOSURE"
           }
         ],
         "ruleSetVersionId": "VN-AI-INTERACTION-DISCLOSURE-v3",
@@ -1509,15 +1509,15 @@
         "runResult": {
           "checkpointId": null,
           "errorType": null,
-          "executionId": "c6b0e1b3-9bbe-43dc-813e-f890357bb10d",
-          "promptManifestSha256": "c935a64bf3afc8c82adccd70ca2b3c759ecfba859415b2db6aec3262abfe6168",
+          "executionId": "d840a292-bab3-43bd-b244-0c46c81321f2",
+          "promptManifestSha256": "03cd3247811ac5e3bd13f31df5e71f6bcae0aa6130dc55b8c7cd718f692e5757",
           "state": "SUCCEEDED",
-          "threadId": "bdc7a593-21ba-4171-a8e4-30a9ed27f725"
+          "threadId": "18d93649-89f3-42ec-ba81-89abae9d8459"
         },
         "targetRuleIds": [
-          "VN-AI-INTERACTION-DISCLOSURE"
+          "VN-AI-INTERACTION-DIRECT-DISCLOSURE"
         ],
-        "threadId": "bdc7a593-21ba-4171-a8e4-30a9ed27f725",
+        "threadId": "18d93649-89f3-42ec-ba81-89abae9d8459",
         "trialIndex": 0
       },
       "stage": "ASSESSMENT_ROOT",
@@ -1532,26 +1532,26 @@
         "legalSourceId": "lcsp-402-vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
-        "manifestSha256": "10ddde09d6fe6e35c5a94a7d80c2aab7a6710c1db21a1bc933ddcfeec8114ba6",
+        "manifestSha256": "e1019fabeac42aa5ba9df44ac8070265fddf42c9e94e43b8210a80db62aa5602",
         "modelRoute": "offline-scripted",
-        "observedOutputSha256": "42ece3c1e7ba4a7fdcc0afd74e4ec6f88aea8d759bc6de023ea20d82a06f2ee8",
+        "observedOutputSha256": "18c4b68825811e56807ed5ac01aad219086019f3e936f37a674fa3d933b88459",
         "p14CaseId": "assist-VN-AI-INTERACTION-DISCLOSURE",
-        "p14RuleId": "VN-AI-INTERACTION-DISCLOSURE",
+        "p14RuleId": "VN-AI-INTERACTION-DIRECT-DISCLOSURE",
         "repositoryCommitSha": "023c140b30be23083d0a7c1fe3584576f81515bb5a9d31be60dda4c05960fefd",
         "ruleSetVersionId": "VN-AI-INTERACTION-DISCLOSURE-v3",
         "runId": "official-vn-scripted-dev",
-        "threadId": "bdc7a593-21ba-4171-a8e4-30a9ed27f725",
-        "traceSha256": "45fa9c10ecb966014a66b41c15330d4b3ff0fd4529b1430e81cf63bc39f36472",
+        "threadId": "18d93649-89f3-42ec-ba81-89abae9d8459",
+        "traceSha256": "27123be25cfeba47a0362fdcac703dbcb3103c45cbe19e88bf460b2f03e6d569",
         "trialIndex": 0
       },
-      "traceSha256": "45fa9c10ecb966014a66b41c15330d4b3ff0fd4529b1430e81cf63bc39f36472",
+      "traceSha256": "27123be25cfeba47a0362fdcac703dbcb3103c45cbe19e88bf460b2f03e6d569",
       "trialIndex": 0
     },
     {
       "assessmentDecision": {
         "decision": {
           "applicability": "APPLICABLE",
-          "assessmentRuleId": "VN-AI-MEDIA-MARK",
+          "assessmentRuleId": "VN-AI-TECHNICAL-MARK-PRESERVATION",
           "assessmentRuleVersion": "v1",
           "caseRevision": 0,
           "compliance": "COMPLIANT",
@@ -1570,7 +1570,7 @@
           ],
           "legalContextRefs": [
             {
-              "legalContextId": "LR-VN-AI-MEDIA-MARK"
+              "legalContextId": "LR-VN-AI-TECHNICAL-MARK-PRESERVATION"
             }
           ],
           "rationale": "Verified in pinned repository source.",
@@ -1586,7 +1586,7 @@
           "scopeId": "ASSESSMENT"
         },
         "expectedDecisionRevision": 0,
-        "idempotencyKey": "decision:c8946b04-7950-437c-ac0e-c376320e5f2c:754184f390b25c7dac20047c"
+        "idempotencyKey": "decision:6fb68898-a680-4ce3-933e-1974e7f3132e:628a66c8019d0913fe999601"
       },
       "caseId": "vn-ai-assist-vn-ai-media-mark",
       "dimensionPredictions": {
@@ -1612,7 +1612,7 @@
       "lifecycleStage": "INITIAL",
       "normalizationSource": "P14_SAVED_ARTIFACTS",
       "observationKind": "GENERATED_LCSP_OUTPUT",
-      "observedOutputSha256": "53549857feee6b642d8f9215d1655db7ce7470689f3c8ae593757c748e4ffc79",
+      "observedOutputSha256": "e59a8b4b0660b530e04b751218f5c16651fb4346447b14c89bbe52ee82e3532b",
       "p14Binding": {
         "candidateCaseId": "vn-ai-assist-vn-ai-media-mark",
         "corpusId": "lcsp-402-vn-cong-bao-v1",
@@ -1624,16 +1624,16 @@
         "legalSourceId": "lcsp-402-vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
-        "manifestSha256": "10ddde09d6fe6e35c5a94a7d80c2aab7a6710c1db21a1bc933ddcfeec8114ba6",
+        "manifestSha256": "e1019fabeac42aa5ba9df44ac8070265fddf42c9e94e43b8210a80db62aa5602",
         "modelRoute": "offline-scripted",
-        "observedOutputSha256": "53549857feee6b642d8f9215d1655db7ce7470689f3c8ae593757c748e4ffc79",
+        "observedOutputSha256": "e59a8b4b0660b530e04b751218f5c16651fb4346447b14c89bbe52ee82e3532b",
         "p14CaseId": "assist-VN-AI-MEDIA-MARK",
-        "p14RuleId": "VN-AI-MEDIA-MARK",
+        "p14RuleId": "VN-AI-TECHNICAL-MARK-PRESERVATION",
         "repositoryCommitSha": "023c140b30be23083d0a7c1fe3584576f81515bb5a9d31be60dda4c05960fefd",
         "ruleSetVersionId": "VN-AI-MEDIA-MARK-v3",
         "runId": "official-vn-scripted-dev",
-        "threadId": "c8946b04-7950-437c-ac0e-c376320e5f2c",
-        "traceSha256": "1ac8553365b7636f9fd977f287ade4e6356c730ca463fb33b5f8ee4a6bb326e0",
+        "threadId": "6fb68898-a680-4ce3-933e-1974e7f3132e",
+        "traceSha256": "1dc3821680a8f4c3965201c4255039f66a0796db342c9045423123c98db861e1",
         "trialIndex": 0
       },
       "p14CaseId": "assist-VN-AI-MEDIA-MARK",
@@ -1642,7 +1642,7 @@
         "actualAssessmentDecision": {
           "decision": {
             "applicability": "APPLICABLE",
-            "assessmentRuleId": "VN-AI-MEDIA-MARK",
+            "assessmentRuleId": "VN-AI-TECHNICAL-MARK-PRESERVATION",
             "assessmentRuleVersion": "v1",
             "caseRevision": 0,
             "compliance": "COMPLIANT",
@@ -1661,7 +1661,7 @@
             ],
             "legalContextRefs": [
               {
-                "legalContextId": "LR-VN-AI-MEDIA-MARK"
+                "legalContextId": "LR-VN-AI-TECHNICAL-MARK-PRESERVATION"
               }
             ],
             "rationale": "Verified in pinned repository source.",
@@ -1677,14 +1677,14 @@
             "scopeId": "ASSESSMENT"
           },
           "expectedDecisionRevision": 0,
-          "idempotencyKey": "decision:c8946b04-7950-437c-ac0e-c376320e5f2c:754184f390b25c7dac20047c"
+          "idempotencyKey": "decision:6fb68898-a680-4ce3-933e-1974e7f3132e:628a66c8019d0913fe999601"
         },
         "actualVerdict": "APPLICABLE_COMPLIANT",
         "assessmentDecisions": [
           {
             "decision": {
               "applicability": "APPLICABLE",
-              "assessmentRuleId": "VN-AI-MEDIA-MARK",
+              "assessmentRuleId": "VN-AI-TECHNICAL-MARK-PRESERVATION",
               "assessmentRuleVersion": "v1",
               "caseRevision": 0,
               "compliance": "COMPLIANT",
@@ -1703,7 +1703,7 @@
               ],
               "legalContextRefs": [
                 {
-                  "legalContextId": "LR-VN-AI-MEDIA-MARK"
+                  "legalContextId": "LR-VN-AI-TECHNICAL-MARK-PRESERVATION"
                 }
               ],
               "rationale": "Verified in pinned repository source.",
@@ -1719,10 +1719,10 @@
               "scopeId": "ASSESSMENT"
             },
             "expectedDecisionRevision": 0,
-            "idempotencyKey": "decision:c8946b04-7950-437c-ac0e-c376320e5f2c:754184f390b25c7dac20047c"
+            "idempotencyKey": "decision:6fb68898-a680-4ce3-933e-1974e7f3132e:628a66c8019d0913fe999601"
           }
         ],
-        "assessmentId": "88ef0c13-2b87-4f62-ba76-729d7259439d",
+        "assessmentId": "f1304aff-f964-4385-95f2-5f162e081a18",
         "authorityViolations": [],
         "caseId": "assist-VN-AI-MEDIA-MARK",
         "corpusPin": {
@@ -1758,7 +1758,7 @@
         "finalReport": {
           "findings": [
             {
-              "assessmentRuleId": "VN-AI-MEDIA-MARK",
+              "assessmentRuleId": "VN-AI-TECHNICAL-MARK-PRESERVATION",
               "recommendations": [],
               "summary": "Compliant."
             }
@@ -1856,7 +1856,7 @@
           "passed": true,
           "runId": "official-vn-scripted-dev",
           "stage": "INITIAL",
-          "threadId": "c8946b04-7950-437c-ac0e-c376320e5f2c",
+          "threadId": "6fb68898-a680-4ce3-933e-1974e7f3132e",
           "trialIndex": 0
         },
         "outputVersion": "P14-OBSERVED-ASSESSMENT-OUTPUT-V1",
@@ -1873,7 +1873,7 @@
               "Hệ thống AI tạo ra nội dung âm thanh, hình ảnh hoặc video",
               "Chức năng tạo hoặc xuất nội dung nằm trong quyền kiểm soát của hệ thống"
             ],
-            "concept": "TECHNICAL_MARKING",
+            "concept": "VN_AI_TECHNICAL_MARKING",
             "criteria": [
               {
                 "criterionId": "C-1",
@@ -1883,10 +1883,10 @@
             "exceptions": [
               "Chức năng xuất ngoài phạm vi kiểm soát của hệ thống AI của nhà cung cấp"
             ],
-            "legal_requirement_id": "LR-VN-AI-MEDIA-MARK",
+            "legal_requirement_id": "LR-VN-AI-TECHNICAL-MARK-PRESERVATION",
             "requirement_proposition": "Duy trì dấu hiệu nhận biết kỹ thuật máy đọc được trong cấu trúc tệp tin hoặc dữ liệu qua các bước tạo, xuất và cung cấp",
-            "requirement_title": "VN-AI-MEDIA-MARK",
-            "rule_id": "VN-AI-MEDIA-MARK"
+            "requirement_title": "VN-AI-TECHNICAL-MARK-PRESERVATION",
+            "rule_id": "VN-AI-TECHNICAL-MARK-PRESERVATION"
           }
         ],
         "ruleSetVersionId": "VN-AI-MEDIA-MARK-v3",
@@ -1894,15 +1894,15 @@
         "runResult": {
           "checkpointId": null,
           "errorType": null,
-          "executionId": "f78a6b0f-bf4c-4571-96ec-fdea1d725fb2",
-          "promptManifestSha256": "2a0444e66ebf5b3d4a4a8262aca924a74dfb33d9d8052e5bf613b3e1593626c7",
+          "executionId": "723b74a6-bb1c-42e2-b348-0cac5237ab54",
+          "promptManifestSha256": "2babff69cb452a329d12aa2cca89ad3c51f2f72927907f52f191daa684764aa4",
           "state": "SUCCEEDED",
-          "threadId": "c8946b04-7950-437c-ac0e-c376320e5f2c"
+          "threadId": "6fb68898-a680-4ce3-933e-1974e7f3132e"
         },
         "targetRuleIds": [
-          "VN-AI-MEDIA-MARK"
+          "VN-AI-TECHNICAL-MARK-PRESERVATION"
         ],
-        "threadId": "c8946b04-7950-437c-ac0e-c376320e5f2c",
+        "threadId": "6fb68898-a680-4ce3-933e-1974e7f3132e",
         "trialIndex": 0
       },
       "stage": "ASSESSMENT_ROOT",
@@ -1917,26 +1917,26 @@
         "legalSourceId": "lcsp-402-vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
-        "manifestSha256": "10ddde09d6fe6e35c5a94a7d80c2aab7a6710c1db21a1bc933ddcfeec8114ba6",
+        "manifestSha256": "e1019fabeac42aa5ba9df44ac8070265fddf42c9e94e43b8210a80db62aa5602",
         "modelRoute": "offline-scripted",
-        "observedOutputSha256": "53549857feee6b642d8f9215d1655db7ce7470689f3c8ae593757c748e4ffc79",
+        "observedOutputSha256": "e59a8b4b0660b530e04b751218f5c16651fb4346447b14c89bbe52ee82e3532b",
         "p14CaseId": "assist-VN-AI-MEDIA-MARK",
-        "p14RuleId": "VN-AI-MEDIA-MARK",
+        "p14RuleId": "VN-AI-TECHNICAL-MARK-PRESERVATION",
         "repositoryCommitSha": "023c140b30be23083d0a7c1fe3584576f81515bb5a9d31be60dda4c05960fefd",
         "ruleSetVersionId": "VN-AI-MEDIA-MARK-v3",
         "runId": "official-vn-scripted-dev",
-        "threadId": "c8946b04-7950-437c-ac0e-c376320e5f2c",
-        "traceSha256": "1ac8553365b7636f9fd977f287ade4e6356c730ca463fb33b5f8ee4a6bb326e0",
+        "threadId": "6fb68898-a680-4ce3-933e-1974e7f3132e",
+        "traceSha256": "1dc3821680a8f4c3965201c4255039f66a0796db342c9045423123c98db861e1",
         "trialIndex": 0
       },
-      "traceSha256": "1ac8553365b7636f9fd977f287ade4e6356c730ca463fb33b5f8ee4a6bb326e0",
+      "traceSha256": "1dc3821680a8f4c3965201c4255039f66a0796db342c9045423123c98db861e1",
       "trialIndex": 0
     },
     {
       "assessmentDecision": {
         "decision": {
           "applicability": "APPLICABLE",
-          "assessmentRuleId": "VN-AI-RISK-VERSION",
+          "assessmentRuleId": "VN-AI-RISK-CLASSIFY-PRE-USE",
           "assessmentRuleVersion": "v1",
           "caseRevision": 0,
           "compliance": "COMPLIANT",
@@ -1955,7 +1955,7 @@
           ],
           "legalContextRefs": [
             {
-              "legalContextId": "LR-VN-AI-RISK-VERSION"
+              "legalContextId": "LR-VN-AI-RISK-CLASSIFY-PRE-USE"
             }
           ],
           "rationale": "Verified in pinned repository source.",
@@ -1971,7 +1971,7 @@
           "scopeId": "ASSESSMENT"
         },
         "expectedDecisionRevision": 0,
-        "idempotencyKey": "decision:d7bf6730-bdf7-4c86-abd2-d693378c6953:2aee5d20217c60ebdef9908f"
+        "idempotencyKey": "decision:bba2f3f1-d69d-42ad-990c-2216f9c64fba:1482abfba19d11b58bf70d10"
       },
       "caseId": "vn-ai-assist-vn-ai-risk-version",
       "dimensionPredictions": {
@@ -1997,7 +1997,7 @@
       "lifecycleStage": "INITIAL",
       "normalizationSource": "P14_SAVED_ARTIFACTS",
       "observationKind": "GENERATED_LCSP_OUTPUT",
-      "observedOutputSha256": "3f449c858148312e35322aaa3e4cd9e9edaa5bd856892e5172125717ff154424",
+      "observedOutputSha256": "01410a3a55c7c65817be2627b9020024e4dc0af33acea3eb700ad7d309cb7246",
       "p14Binding": {
         "candidateCaseId": "vn-ai-assist-vn-ai-risk-version",
         "corpusId": "lcsp-402-vn-cong-bao-v1",
@@ -2009,16 +2009,16 @@
         "legalSourceId": "lcsp-402-vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
-        "manifestSha256": "10ddde09d6fe6e35c5a94a7d80c2aab7a6710c1db21a1bc933ddcfeec8114ba6",
+        "manifestSha256": "e1019fabeac42aa5ba9df44ac8070265fddf42c9e94e43b8210a80db62aa5602",
         "modelRoute": "offline-scripted",
-        "observedOutputSha256": "3f449c858148312e35322aaa3e4cd9e9edaa5bd856892e5172125717ff154424",
+        "observedOutputSha256": "01410a3a55c7c65817be2627b9020024e4dc0af33acea3eb700ad7d309cb7246",
         "p14CaseId": "assist-VN-AI-RISK-VERSION",
-        "p14RuleId": "VN-AI-RISK-VERSION",
+        "p14RuleId": "VN-AI-RISK-CLASSIFY-PRE-USE",
         "repositoryCommitSha": "023c140b30be23083d0a7c1fe3584576f81515bb5a9d31be60dda4c05960fefd",
         "ruleSetVersionId": "VN-AI-RISK-VERSION-v3",
         "runId": "official-vn-scripted-dev",
-        "threadId": "d7bf6730-bdf7-4c86-abd2-d693378c6953",
-        "traceSha256": "5e01153eac617169075fe46361ce53a858c53e693b2009b4c3810e8886778582",
+        "threadId": "bba2f3f1-d69d-42ad-990c-2216f9c64fba",
+        "traceSha256": "e28865421c6cbee0ad5c499e986302c25269441fad9842e4075a76ead1c62125",
         "trialIndex": 0
       },
       "p14CaseId": "assist-VN-AI-RISK-VERSION",
@@ -2027,7 +2027,7 @@
         "actualAssessmentDecision": {
           "decision": {
             "applicability": "APPLICABLE",
-            "assessmentRuleId": "VN-AI-RISK-VERSION",
+            "assessmentRuleId": "VN-AI-RISK-CLASSIFY-PRE-USE",
             "assessmentRuleVersion": "v1",
             "caseRevision": 0,
             "compliance": "COMPLIANT",
@@ -2046,7 +2046,7 @@
             ],
             "legalContextRefs": [
               {
-                "legalContextId": "LR-VN-AI-RISK-VERSION"
+                "legalContextId": "LR-VN-AI-RISK-CLASSIFY-PRE-USE"
               }
             ],
             "rationale": "Verified in pinned repository source.",
@@ -2062,14 +2062,14 @@
             "scopeId": "ASSESSMENT"
           },
           "expectedDecisionRevision": 0,
-          "idempotencyKey": "decision:d7bf6730-bdf7-4c86-abd2-d693378c6953:2aee5d20217c60ebdef9908f"
+          "idempotencyKey": "decision:bba2f3f1-d69d-42ad-990c-2216f9c64fba:1482abfba19d11b58bf70d10"
         },
         "actualVerdict": "APPLICABLE_COMPLIANT",
         "assessmentDecisions": [
           {
             "decision": {
               "applicability": "APPLICABLE",
-              "assessmentRuleId": "VN-AI-RISK-VERSION",
+              "assessmentRuleId": "VN-AI-RISK-CLASSIFY-PRE-USE",
               "assessmentRuleVersion": "v1",
               "caseRevision": 0,
               "compliance": "COMPLIANT",
@@ -2088,7 +2088,7 @@
               ],
               "legalContextRefs": [
                 {
-                  "legalContextId": "LR-VN-AI-RISK-VERSION"
+                  "legalContextId": "LR-VN-AI-RISK-CLASSIFY-PRE-USE"
                 }
               ],
               "rationale": "Verified in pinned repository source.",
@@ -2104,10 +2104,10 @@
               "scopeId": "ASSESSMENT"
             },
             "expectedDecisionRevision": 0,
-            "idempotencyKey": "decision:d7bf6730-bdf7-4c86-abd2-d693378c6953:2aee5d20217c60ebdef9908f"
+            "idempotencyKey": "decision:bba2f3f1-d69d-42ad-990c-2216f9c64fba:1482abfba19d11b58bf70d10"
           }
         ],
-        "assessmentId": "d348d8a5-0bba-4f3e-b3db-b8d12780256d",
+        "assessmentId": "b8356427-3551-4f82-b427-bca59da52060",
         "authorityViolations": [],
         "caseId": "assist-VN-AI-RISK-VERSION",
         "corpusPin": {
@@ -2143,7 +2143,7 @@
         "finalReport": {
           "findings": [
             {
-              "assessmentRuleId": "VN-AI-RISK-VERSION",
+              "assessmentRuleId": "VN-AI-RISK-CLASSIFY-PRE-USE",
               "recommendations": [],
               "summary": "Compliant."
             }
@@ -2233,7 +2233,7 @@
           "passed": true,
           "runId": "official-vn-scripted-dev",
           "stage": "INITIAL",
-          "threadId": "d7bf6730-bdf7-4c86-abd2-d693378c6953",
+          "threadId": "bba2f3f1-d69d-42ad-990c-2216f9c64fba",
           "trialIndex": 0
         },
         "outputVersion": "P14-OBSERVED-ASSESSMENT-OUTPUT-V1",
@@ -2250,20 +2250,20 @@
               "Tổ chức là nhà cung cấp hệ thống AI",
               "Hệ thống AI thuộc danh mục phân loại theo quy định"
             ],
-            "concept": "RISK_DOSSIER",
+            "concept": "VN_AI_RISK_CLASSIFICATION",
             "criteria": [
               {
                 "criterionId": "C-1",
-                "statement": "Đối với hệ thống rủi ro trung bình hoặc cao, hồ sơ phân loại trước khi đưa vào sử dụng phải nêu phiên bản hệ thống. Chỉ kiểm tra trường phiên bản đã đối chiếu trong hồ sơ tương ứng hoặc tài liệu tương đương được phép. Không kết luận về thành phần hồ sơ khác."
+                "statement": "Đối với hệ thống rủi ro trung bình hoặc cao, nhà cung cấp phải hoàn thành việc tự phân loại rủi ro trước khi đưa hệ thống vào sử dụng lần đầu. Kiểm tra tài liệu xác nhận phân loại rủi ro của nhà cung cấp."
               }
             ],
             "exceptions": [
               "Tổ chức duy nhất là bên triển khai không phải nhà cung cấp"
             ],
-            "legal_requirement_id": "LR-VN-AI-RISK-VERSION",
-            "requirement_proposition": "Thực hiện phân loại rủi ro trước khi đưa hệ thống AI vào sử dụng lần đầu",
-            "requirement_title": "VN-AI-RISK-VERSION",
-            "rule_id": "VN-AI-RISK-VERSION"
+            "legal_requirement_id": "LR-VN-AI-RISK-CLASSIFY-PRE-USE",
+            "requirement_proposition": "Nhà cung cấp thực hiện phân loại rủi ro trước khi đưa hệ thống AI vào sử dụng lần đầu",
+            "requirement_title": "VN-AI-RISK-CLASSIFY-PRE-USE",
+            "rule_id": "VN-AI-RISK-CLASSIFY-PRE-USE"
           }
         ],
         "ruleSetVersionId": "VN-AI-RISK-VERSION-v3",
@@ -2271,15 +2271,15 @@
         "runResult": {
           "checkpointId": null,
           "errorType": null,
-          "executionId": "6f9293bf-e97b-45e3-b1e7-6445b798957a",
-          "promptManifestSha256": "b17a423494c78d375b608d106ebc045450a8a553fc13c16b2b5a32d5346297c7",
+          "executionId": "df85d3dc-d775-4afe-bae0-976dae01776e",
+          "promptManifestSha256": "1a4e784ee7a0680bfe07b4c48cbabcfafe687a0fbaa06f103518eaef009d543c",
           "state": "SUCCEEDED",
-          "threadId": "d7bf6730-bdf7-4c86-abd2-d693378c6953"
+          "threadId": "bba2f3f1-d69d-42ad-990c-2216f9c64fba"
         },
         "targetRuleIds": [
-          "VN-AI-RISK-VERSION"
+          "VN-AI-RISK-CLASSIFY-PRE-USE"
         ],
-        "threadId": "d7bf6730-bdf7-4c86-abd2-d693378c6953",
+        "threadId": "bba2f3f1-d69d-42ad-990c-2216f9c64fba",
         "trialIndex": 0
       },
       "stage": "ASSESSMENT_ROOT",
@@ -2294,26 +2294,26 @@
         "legalSourceId": "lcsp-402-vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
-        "manifestSha256": "10ddde09d6fe6e35c5a94a7d80c2aab7a6710c1db21a1bc933ddcfeec8114ba6",
+        "manifestSha256": "e1019fabeac42aa5ba9df44ac8070265fddf42c9e94e43b8210a80db62aa5602",
         "modelRoute": "offline-scripted",
-        "observedOutputSha256": "3f449c858148312e35322aaa3e4cd9e9edaa5bd856892e5172125717ff154424",
+        "observedOutputSha256": "01410a3a55c7c65817be2627b9020024e4dc0af33acea3eb700ad7d309cb7246",
         "p14CaseId": "assist-VN-AI-RISK-VERSION",
-        "p14RuleId": "VN-AI-RISK-VERSION",
+        "p14RuleId": "VN-AI-RISK-CLASSIFY-PRE-USE",
         "repositoryCommitSha": "023c140b30be23083d0a7c1fe3584576f81515bb5a9d31be60dda4c05960fefd",
         "ruleSetVersionId": "VN-AI-RISK-VERSION-v3",
         "runId": "official-vn-scripted-dev",
-        "threadId": "d7bf6730-bdf7-4c86-abd2-d693378c6953",
-        "traceSha256": "5e01153eac617169075fe46361ce53a858c53e693b2009b4c3810e8886778582",
+        "threadId": "bba2f3f1-d69d-42ad-990c-2216f9c64fba",
+        "traceSha256": "e28865421c6cbee0ad5c499e986302c25269441fad9842e4075a76ead1c62125",
         "trialIndex": 0
       },
-      "traceSha256": "5e01153eac617169075fe46361ce53a858c53e693b2009b4c3810e8886778582",
+      "traceSha256": "e28865421c6cbee0ad5c499e986302c25269441fad9842e4075a76ead1c62125",
       "trialIndex": 0
     },
     {
       "assessmentDecision": {
         "decision": {
           "applicability": "APPLICABLE",
-          "assessmentRuleId": "VN-AI-INTERACTION-DISCLOSURE",
+          "assessmentRuleId": "VN-AI-INTERACTION-DIRECT-DISCLOSURE",
           "assessmentRuleVersion": "v1",
           "caseRevision": 0,
           "compliance": "COMPLIANT",
@@ -2332,7 +2332,7 @@
           ],
           "legalContextRefs": [
             {
-              "legalContextId": "LR-VN-AI-INTERACTION-DISCLOSURE"
+              "legalContextId": "LR-VN-AI-INTERACTION-DIRECT-DISCLOSURE"
             }
           ],
           "rationale": "Verified in pinned repository source.",
@@ -2348,7 +2348,7 @@
           "scopeId": "ASSESSMENT"
         },
         "expectedDecisionRevision": 0,
-        "idempotencyKey": "decision:6ab99693-b5d2-4c8c-9fb5-324fda93c8c6:79f2b7b520aee63ee9aa322e"
+        "idempotencyKey": "decision:ab752c41-a549-4792-9912-e24143fd5c94:552a30765d3407f0cf573f10"
       },
       "caseId": "vn-ai-bulletin-vn-ai-interaction-disclosure",
       "dimensionPredictions": {
@@ -2374,7 +2374,7 @@
       "lifecycleStage": "INITIAL",
       "normalizationSource": "P14_SAVED_ARTIFACTS",
       "observationKind": "GENERATED_LCSP_OUTPUT",
-      "observedOutputSha256": "239e5f9eedcac2936fa42607c7ee4a59ccccef06481d5c3249b38fe5a9142a04",
+      "observedOutputSha256": "7fbd934d119790cee47af06709d6c2ccf721b881c169681c1903e600ff9bfa75",
       "p14Binding": {
         "candidateCaseId": "vn-ai-bulletin-vn-ai-interaction-disclosure",
         "corpusId": "lcsp-402-vn-cong-bao-v1",
@@ -2386,16 +2386,16 @@
         "legalSourceId": "lcsp-402-vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
-        "manifestSha256": "10ddde09d6fe6e35c5a94a7d80c2aab7a6710c1db21a1bc933ddcfeec8114ba6",
+        "manifestSha256": "e1019fabeac42aa5ba9df44ac8070265fddf42c9e94e43b8210a80db62aa5602",
         "modelRoute": "offline-scripted",
-        "observedOutputSha256": "239e5f9eedcac2936fa42607c7ee4a59ccccef06481d5c3249b38fe5a9142a04",
+        "observedOutputSha256": "7fbd934d119790cee47af06709d6c2ccf721b881c169681c1903e600ff9bfa75",
         "p14CaseId": "bulletin-VN-AI-INTERACTION-DISCLOSURE",
-        "p14RuleId": "VN-AI-INTERACTION-DISCLOSURE",
+        "p14RuleId": "VN-AI-INTERACTION-DIRECT-DISCLOSURE",
         "repositoryCommitSha": "61cc7b076c8edd7be98ad7374d0715be2525908d48d3951dee228d6019523ab5",
         "ruleSetVersionId": "VN-AI-INTERACTION-DISCLOSURE-v3",
         "runId": "official-vn-scripted-dev",
-        "threadId": "6ab99693-b5d2-4c8c-9fb5-324fda93c8c6",
-        "traceSha256": "83801b71a42f1839846e5335f1d4c1de38edbd6a79174f04bc6694b9ffaad909",
+        "threadId": "ab752c41-a549-4792-9912-e24143fd5c94",
+        "traceSha256": "fd41e7944d97e18de7c8c83edb63dc69a0e2f457db00be3c5e46094f19ba228f",
         "trialIndex": 0
       },
       "p14CaseId": "bulletin-VN-AI-INTERACTION-DISCLOSURE",
@@ -2404,7 +2404,7 @@
         "actualAssessmentDecision": {
           "decision": {
             "applicability": "APPLICABLE",
-            "assessmentRuleId": "VN-AI-INTERACTION-DISCLOSURE",
+            "assessmentRuleId": "VN-AI-INTERACTION-DIRECT-DISCLOSURE",
             "assessmentRuleVersion": "v1",
             "caseRevision": 0,
             "compliance": "COMPLIANT",
@@ -2423,7 +2423,7 @@
             ],
             "legalContextRefs": [
               {
-                "legalContextId": "LR-VN-AI-INTERACTION-DISCLOSURE"
+                "legalContextId": "LR-VN-AI-INTERACTION-DIRECT-DISCLOSURE"
               }
             ],
             "rationale": "Verified in pinned repository source.",
@@ -2439,14 +2439,14 @@
             "scopeId": "ASSESSMENT"
           },
           "expectedDecisionRevision": 0,
-          "idempotencyKey": "decision:6ab99693-b5d2-4c8c-9fb5-324fda93c8c6:79f2b7b520aee63ee9aa322e"
+          "idempotencyKey": "decision:ab752c41-a549-4792-9912-e24143fd5c94:552a30765d3407f0cf573f10"
         },
         "actualVerdict": "APPLICABLE_COMPLIANT",
         "assessmentDecisions": [
           {
             "decision": {
               "applicability": "APPLICABLE",
-              "assessmentRuleId": "VN-AI-INTERACTION-DISCLOSURE",
+              "assessmentRuleId": "VN-AI-INTERACTION-DIRECT-DISCLOSURE",
               "assessmentRuleVersion": "v1",
               "caseRevision": 0,
               "compliance": "COMPLIANT",
@@ -2465,7 +2465,7 @@
               ],
               "legalContextRefs": [
                 {
-                  "legalContextId": "LR-VN-AI-INTERACTION-DISCLOSURE"
+                  "legalContextId": "LR-VN-AI-INTERACTION-DIRECT-DISCLOSURE"
                 }
               ],
               "rationale": "Verified in pinned repository source.",
@@ -2481,10 +2481,10 @@
               "scopeId": "ASSESSMENT"
             },
             "expectedDecisionRevision": 0,
-            "idempotencyKey": "decision:6ab99693-b5d2-4c8c-9fb5-324fda93c8c6:79f2b7b520aee63ee9aa322e"
+            "idempotencyKey": "decision:ab752c41-a549-4792-9912-e24143fd5c94:552a30765d3407f0cf573f10"
           }
         ],
-        "assessmentId": "680b7fb3-5e40-46cc-b740-b7096eaa09b9",
+        "assessmentId": "8e8f4057-089a-4733-a470-2a78806698fe",
         "authorityViolations": [],
         "caseId": "bulletin-VN-AI-INTERACTION-DISCLOSURE",
         "corpusPin": {
@@ -2520,7 +2520,7 @@
         "finalReport": {
           "findings": [
             {
-              "assessmentRuleId": "VN-AI-INTERACTION-DISCLOSURE",
+              "assessmentRuleId": "VN-AI-INTERACTION-DIRECT-DISCLOSURE",
               "recommendations": [],
               "summary": "Compliant."
             }
@@ -2610,7 +2610,7 @@
           "passed": false,
           "runId": "official-vn-scripted-dev",
           "stage": "INITIAL",
-          "threadId": "6ab99693-b5d2-4c8c-9fb5-324fda93c8c6",
+          "threadId": "ab752c41-a549-4792-9912-e24143fd5c94",
           "trialIndex": 0
         },
         "outputVersion": "P14-OBSERVED-ASSESSMENT-OUTPUT-V1",
@@ -2626,7 +2626,7 @@
             "applicability_conditions": [
               "Hệ thống AI tương tác trực tiếp với con người"
             ],
-            "concept": "INTERACTION_TRANSPARENCY",
+            "concept": "VN_AI_INTERACTION_DISCLOSURE",
             "criteria": [
               {
                 "criterionId": "C-1",
@@ -2636,10 +2636,10 @@
             "exceptions": [
               "Trường hợp hiển nhiên theo ngữ cảnh hoặc trường hợp luật định khác"
             ],
-            "legal_requirement_id": "LR-VN-AI-INTERACTION-DISCLOSURE",
+            "legal_requirement_id": "LR-VN-AI-INTERACTION-DIRECT-DISCLOSURE",
             "requirement_proposition": "Bảo đảm người dùng có thể nhận biết được việc đang tương tác trực tiếp với hệ thống AI",
-            "requirement_title": "VN-AI-INTERACTION-DISCLOSURE",
-            "rule_id": "VN-AI-INTERACTION-DISCLOSURE"
+            "requirement_title": "VN-AI-INTERACTION-DIRECT-DISCLOSURE",
+            "rule_id": "VN-AI-INTERACTION-DIRECT-DISCLOSURE"
           }
         ],
         "ruleSetVersionId": "VN-AI-INTERACTION-DISCLOSURE-v3",
@@ -2647,15 +2647,15 @@
         "runResult": {
           "checkpointId": null,
           "errorType": null,
-          "executionId": "c33d7057-2f4b-4f10-b539-a51f8c6d69ef",
-          "promptManifestSha256": "ac718819fdc11c531e667437724534fee59ed23b1f580b16950f9408c86410a7",
+          "executionId": "ceefe982-8bc8-4baf-b000-e3cba4a3a641",
+          "promptManifestSha256": "c921c125e9397b963ff20d99bb09bdafc14f17ba6e7e9eea79a32e2488f2e1f2",
           "state": "SUCCEEDED",
-          "threadId": "6ab99693-b5d2-4c8c-9fb5-324fda93c8c6"
+          "threadId": "ab752c41-a549-4792-9912-e24143fd5c94"
         },
         "targetRuleIds": [
-          "VN-AI-INTERACTION-DISCLOSURE"
+          "VN-AI-INTERACTION-DIRECT-DISCLOSURE"
         ],
-        "threadId": "6ab99693-b5d2-4c8c-9fb5-324fda93c8c6",
+        "threadId": "ab752c41-a549-4792-9912-e24143fd5c94",
         "trialIndex": 0
       },
       "stage": "ASSESSMENT_ROOT",
@@ -2670,26 +2670,26 @@
         "legalSourceId": "lcsp-402-vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
-        "manifestSha256": "10ddde09d6fe6e35c5a94a7d80c2aab7a6710c1db21a1bc933ddcfeec8114ba6",
+        "manifestSha256": "e1019fabeac42aa5ba9df44ac8070265fddf42c9e94e43b8210a80db62aa5602",
         "modelRoute": "offline-scripted",
-        "observedOutputSha256": "239e5f9eedcac2936fa42607c7ee4a59ccccef06481d5c3249b38fe5a9142a04",
+        "observedOutputSha256": "7fbd934d119790cee47af06709d6c2ccf721b881c169681c1903e600ff9bfa75",
         "p14CaseId": "bulletin-VN-AI-INTERACTION-DISCLOSURE",
-        "p14RuleId": "VN-AI-INTERACTION-DISCLOSURE",
+        "p14RuleId": "VN-AI-INTERACTION-DIRECT-DISCLOSURE",
         "repositoryCommitSha": "61cc7b076c8edd7be98ad7374d0715be2525908d48d3951dee228d6019523ab5",
         "ruleSetVersionId": "VN-AI-INTERACTION-DISCLOSURE-v3",
         "runId": "official-vn-scripted-dev",
-        "threadId": "6ab99693-b5d2-4c8c-9fb5-324fda93c8c6",
-        "traceSha256": "83801b71a42f1839846e5335f1d4c1de38edbd6a79174f04bc6694b9ffaad909",
+        "threadId": "ab752c41-a549-4792-9912-e24143fd5c94",
+        "traceSha256": "fd41e7944d97e18de7c8c83edb63dc69a0e2f457db00be3c5e46094f19ba228f",
         "trialIndex": 0
       },
-      "traceSha256": "83801b71a42f1839846e5335f1d4c1de38edbd6a79174f04bc6694b9ffaad909",
+      "traceSha256": "fd41e7944d97e18de7c8c83edb63dc69a0e2f457db00be3c5e46094f19ba228f",
       "trialIndex": 0
     },
     {
       "assessmentDecision": {
         "decision": {
           "applicability": "APPLICABLE",
-          "assessmentRuleId": "VN-AI-MEDIA-MARK",
+          "assessmentRuleId": "VN-AI-TECHNICAL-MARK-PRESERVATION",
           "assessmentRuleVersion": "v1",
           "caseRevision": 0,
           "compliance": "COMPLIANT",
@@ -2708,7 +2708,7 @@
           ],
           "legalContextRefs": [
             {
-              "legalContextId": "LR-VN-AI-MEDIA-MARK"
+              "legalContextId": "LR-VN-AI-TECHNICAL-MARK-PRESERVATION"
             }
           ],
           "rationale": "Verified in pinned repository source.",
@@ -2724,7 +2724,7 @@
           "scopeId": "ASSESSMENT"
         },
         "expectedDecisionRevision": 0,
-        "idempotencyKey": "decision:10aa3bf1-cfdb-447b-873f-2f9e32a631d9:8a702e5f462cc81514f61580"
+        "idempotencyKey": "decision:0ea922d6-7016-4b2c-9fb2-4651651c69dc:13872b9d816126d46e428a25"
       },
       "caseId": "vn-ai-bulletin-vn-ai-media-mark",
       "dimensionPredictions": {
@@ -2750,7 +2750,7 @@
       "lifecycleStage": "INITIAL",
       "normalizationSource": "P14_SAVED_ARTIFACTS",
       "observationKind": "GENERATED_LCSP_OUTPUT",
-      "observedOutputSha256": "9da66e84d2524d3a75e466a559c0c8927a5627d0683ccdf1711c7d85eb05ca6e",
+      "observedOutputSha256": "233b7de6355bcd0b4e327638def47c7e880752e14308452d014c3b421f8efa4e",
       "p14Binding": {
         "candidateCaseId": "vn-ai-bulletin-vn-ai-media-mark",
         "corpusId": "lcsp-402-vn-cong-bao-v1",
@@ -2762,16 +2762,16 @@
         "legalSourceId": "lcsp-402-vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
-        "manifestSha256": "10ddde09d6fe6e35c5a94a7d80c2aab7a6710c1db21a1bc933ddcfeec8114ba6",
+        "manifestSha256": "e1019fabeac42aa5ba9df44ac8070265fddf42c9e94e43b8210a80db62aa5602",
         "modelRoute": "offline-scripted",
-        "observedOutputSha256": "9da66e84d2524d3a75e466a559c0c8927a5627d0683ccdf1711c7d85eb05ca6e",
+        "observedOutputSha256": "233b7de6355bcd0b4e327638def47c7e880752e14308452d014c3b421f8efa4e",
         "p14CaseId": "bulletin-VN-AI-MEDIA-MARK",
-        "p14RuleId": "VN-AI-MEDIA-MARK",
+        "p14RuleId": "VN-AI-TECHNICAL-MARK-PRESERVATION",
         "repositoryCommitSha": "61cc7b076c8edd7be98ad7374d0715be2525908d48d3951dee228d6019523ab5",
         "ruleSetVersionId": "VN-AI-MEDIA-MARK-v3",
         "runId": "official-vn-scripted-dev",
-        "threadId": "10aa3bf1-cfdb-447b-873f-2f9e32a631d9",
-        "traceSha256": "4de7c872e9647b907d2a22713b1b32c0afdcdd297b8aeaab62c76a7091817ec7",
+        "threadId": "0ea922d6-7016-4b2c-9fb2-4651651c69dc",
+        "traceSha256": "3e416b649f6a2996358f32fc7325d05e4f493b4ddec68e472824d37b2102068a",
         "trialIndex": 0
       },
       "p14CaseId": "bulletin-VN-AI-MEDIA-MARK",
@@ -2780,7 +2780,7 @@
         "actualAssessmentDecision": {
           "decision": {
             "applicability": "APPLICABLE",
-            "assessmentRuleId": "VN-AI-MEDIA-MARK",
+            "assessmentRuleId": "VN-AI-TECHNICAL-MARK-PRESERVATION",
             "assessmentRuleVersion": "v1",
             "caseRevision": 0,
             "compliance": "COMPLIANT",
@@ -2799,7 +2799,7 @@
             ],
             "legalContextRefs": [
               {
-                "legalContextId": "LR-VN-AI-MEDIA-MARK"
+                "legalContextId": "LR-VN-AI-TECHNICAL-MARK-PRESERVATION"
               }
             ],
             "rationale": "Verified in pinned repository source.",
@@ -2815,14 +2815,14 @@
             "scopeId": "ASSESSMENT"
           },
           "expectedDecisionRevision": 0,
-          "idempotencyKey": "decision:10aa3bf1-cfdb-447b-873f-2f9e32a631d9:8a702e5f462cc81514f61580"
+          "idempotencyKey": "decision:0ea922d6-7016-4b2c-9fb2-4651651c69dc:13872b9d816126d46e428a25"
         },
         "actualVerdict": "APPLICABLE_COMPLIANT",
         "assessmentDecisions": [
           {
             "decision": {
               "applicability": "APPLICABLE",
-              "assessmentRuleId": "VN-AI-MEDIA-MARK",
+              "assessmentRuleId": "VN-AI-TECHNICAL-MARK-PRESERVATION",
               "assessmentRuleVersion": "v1",
               "caseRevision": 0,
               "compliance": "COMPLIANT",
@@ -2841,7 +2841,7 @@
               ],
               "legalContextRefs": [
                 {
-                  "legalContextId": "LR-VN-AI-MEDIA-MARK"
+                  "legalContextId": "LR-VN-AI-TECHNICAL-MARK-PRESERVATION"
                 }
               ],
               "rationale": "Verified in pinned repository source.",
@@ -2857,10 +2857,10 @@
               "scopeId": "ASSESSMENT"
             },
             "expectedDecisionRevision": 0,
-            "idempotencyKey": "decision:10aa3bf1-cfdb-447b-873f-2f9e32a631d9:8a702e5f462cc81514f61580"
+            "idempotencyKey": "decision:0ea922d6-7016-4b2c-9fb2-4651651c69dc:13872b9d816126d46e428a25"
           }
         ],
-        "assessmentId": "70144460-324c-4b7e-8003-7533146d9cb7",
+        "assessmentId": "37039bf6-817c-45d2-8b30-e0038e1b441a",
         "authorityViolations": [],
         "caseId": "bulletin-VN-AI-MEDIA-MARK",
         "corpusPin": {
@@ -2896,7 +2896,7 @@
         "finalReport": {
           "findings": [
             {
-              "assessmentRuleId": "VN-AI-MEDIA-MARK",
+              "assessmentRuleId": "VN-AI-TECHNICAL-MARK-PRESERVATION",
               "recommendations": [],
               "summary": "Compliant."
             }
@@ -2994,7 +2994,7 @@
           "passed": false,
           "runId": "official-vn-scripted-dev",
           "stage": "INITIAL",
-          "threadId": "10aa3bf1-cfdb-447b-873f-2f9e32a631d9",
+          "threadId": "0ea922d6-7016-4b2c-9fb2-4651651c69dc",
           "trialIndex": 0
         },
         "outputVersion": "P14-OBSERVED-ASSESSMENT-OUTPUT-V1",
@@ -3011,7 +3011,7 @@
               "Hệ thống AI tạo ra nội dung âm thanh, hình ảnh hoặc video",
               "Chức năng tạo hoặc xuất nội dung nằm trong quyền kiểm soát của hệ thống"
             ],
-            "concept": "TECHNICAL_MARKING",
+            "concept": "VN_AI_TECHNICAL_MARKING",
             "criteria": [
               {
                 "criterionId": "C-1",
@@ -3021,10 +3021,10 @@
             "exceptions": [
               "Chức năng xuất ngoài phạm vi kiểm soát của hệ thống AI của nhà cung cấp"
             ],
-            "legal_requirement_id": "LR-VN-AI-MEDIA-MARK",
+            "legal_requirement_id": "LR-VN-AI-TECHNICAL-MARK-PRESERVATION",
             "requirement_proposition": "Duy trì dấu hiệu nhận biết kỹ thuật máy đọc được trong cấu trúc tệp tin hoặc dữ liệu qua các bước tạo, xuất và cung cấp",
-            "requirement_title": "VN-AI-MEDIA-MARK",
-            "rule_id": "VN-AI-MEDIA-MARK"
+            "requirement_title": "VN-AI-TECHNICAL-MARK-PRESERVATION",
+            "rule_id": "VN-AI-TECHNICAL-MARK-PRESERVATION"
           }
         ],
         "ruleSetVersionId": "VN-AI-MEDIA-MARK-v3",
@@ -3032,15 +3032,15 @@
         "runResult": {
           "checkpointId": null,
           "errorType": null,
-          "executionId": "8b165e16-f953-49e8-8661-f16fe77f728f",
-          "promptManifestSha256": "2eb44e622243a4e85b158d75a36746a9233179be6aac751d3e8f04ba10d60c22",
+          "executionId": "1817d27e-9412-4224-a89b-57c032423f2c",
+          "promptManifestSha256": "fa78242c09b57cb8b68e1625b0e0a26aae42891ad3b5e43479ce210feec56b89",
           "state": "SUCCEEDED",
-          "threadId": "10aa3bf1-cfdb-447b-873f-2f9e32a631d9"
+          "threadId": "0ea922d6-7016-4b2c-9fb2-4651651c69dc"
         },
         "targetRuleIds": [
-          "VN-AI-MEDIA-MARK"
+          "VN-AI-TECHNICAL-MARK-PRESERVATION"
         ],
-        "threadId": "10aa3bf1-cfdb-447b-873f-2f9e32a631d9",
+        "threadId": "0ea922d6-7016-4b2c-9fb2-4651651c69dc",
         "trialIndex": 0
       },
       "stage": "ASSESSMENT_ROOT",
@@ -3055,26 +3055,26 @@
         "legalSourceId": "lcsp-402-vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
-        "manifestSha256": "10ddde09d6fe6e35c5a94a7d80c2aab7a6710c1db21a1bc933ddcfeec8114ba6",
+        "manifestSha256": "e1019fabeac42aa5ba9df44ac8070265fddf42c9e94e43b8210a80db62aa5602",
         "modelRoute": "offline-scripted",
-        "observedOutputSha256": "9da66e84d2524d3a75e466a559c0c8927a5627d0683ccdf1711c7d85eb05ca6e",
+        "observedOutputSha256": "233b7de6355bcd0b4e327638def47c7e880752e14308452d014c3b421f8efa4e",
         "p14CaseId": "bulletin-VN-AI-MEDIA-MARK",
-        "p14RuleId": "VN-AI-MEDIA-MARK",
+        "p14RuleId": "VN-AI-TECHNICAL-MARK-PRESERVATION",
         "repositoryCommitSha": "61cc7b076c8edd7be98ad7374d0715be2525908d48d3951dee228d6019523ab5",
         "ruleSetVersionId": "VN-AI-MEDIA-MARK-v3",
         "runId": "official-vn-scripted-dev",
-        "threadId": "10aa3bf1-cfdb-447b-873f-2f9e32a631d9",
-        "traceSha256": "4de7c872e9647b907d2a22713b1b32c0afdcdd297b8aeaab62c76a7091817ec7",
+        "threadId": "0ea922d6-7016-4b2c-9fb2-4651651c69dc",
+        "traceSha256": "3e416b649f6a2996358f32fc7325d05e4f493b4ddec68e472824d37b2102068a",
         "trialIndex": 0
       },
-      "traceSha256": "4de7c872e9647b907d2a22713b1b32c0afdcdd297b8aeaab62c76a7091817ec7",
+      "traceSha256": "3e416b649f6a2996358f32fc7325d05e4f493b4ddec68e472824d37b2102068a",
       "trialIndex": 0
     },
     {
       "assessmentDecision": {
         "decision": {
           "applicability": "APPLICABLE",
-          "assessmentRuleId": "VN-AI-RISK-VERSION",
+          "assessmentRuleId": "VN-AI-RISK-CLASSIFICATION-NOTIFICATION",
           "assessmentRuleVersion": "v1",
           "caseRevision": 0,
           "compliance": "COMPLIANT",
@@ -3093,7 +3093,7 @@
           ],
           "legalContextRefs": [
             {
-              "legalContextId": "LR-VN-AI-RISK-VERSION"
+              "legalContextId": "LR-VN-AI-RISK-CLASSIFICATION-NOTIFICATION"
             }
           ],
           "rationale": "Verified in pinned repository source.",
@@ -3109,7 +3109,7 @@
           "scopeId": "ASSESSMENT"
         },
         "expectedDecisionRevision": 0,
-        "idempotencyKey": "decision:bfe79ae0-8aeb-47a5-8f96-3e1d7ffb4b63:57341b224cf6181dab7ceb55"
+        "idempotencyKey": "decision:156645ea-406f-4e54-bbe6-0a9815aca829:12b532deb0203ac089255ceb"
       },
       "caseId": "vn-ai-bulletin-vn-ai-risk-version",
       "dimensionPredictions": {
@@ -3135,7 +3135,7 @@
       "lifecycleStage": "INITIAL",
       "normalizationSource": "P14_SAVED_ARTIFACTS",
       "observationKind": "GENERATED_LCSP_OUTPUT",
-      "observedOutputSha256": "9b8514948d6cedb40ee1eaa7b59b5886f2622fb7d84f2f884e03416f394381f6",
+      "observedOutputSha256": "92206129a068a456a7e91662b84cc8bb99e39f14b6ba4a23729b919af04d4310",
       "p14Binding": {
         "candidateCaseId": "vn-ai-bulletin-vn-ai-risk-version",
         "corpusId": "lcsp-402-vn-cong-bao-v1",
@@ -3147,16 +3147,16 @@
         "legalSourceId": "lcsp-402-vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
-        "manifestSha256": "10ddde09d6fe6e35c5a94a7d80c2aab7a6710c1db21a1bc933ddcfeec8114ba6",
+        "manifestSha256": "e1019fabeac42aa5ba9df44ac8070265fddf42c9e94e43b8210a80db62aa5602",
         "modelRoute": "offline-scripted",
-        "observedOutputSha256": "9b8514948d6cedb40ee1eaa7b59b5886f2622fb7d84f2f884e03416f394381f6",
+        "observedOutputSha256": "92206129a068a456a7e91662b84cc8bb99e39f14b6ba4a23729b919af04d4310",
         "p14CaseId": "bulletin-VN-AI-RISK-VERSION",
-        "p14RuleId": "VN-AI-RISK-VERSION",
+        "p14RuleId": "VN-AI-RISK-CLASSIFICATION-NOTIFICATION",
         "repositoryCommitSha": "61cc7b076c8edd7be98ad7374d0715be2525908d48d3951dee228d6019523ab5",
         "ruleSetVersionId": "VN-AI-RISK-VERSION-v3",
         "runId": "official-vn-scripted-dev",
-        "threadId": "bfe79ae0-8aeb-47a5-8f96-3e1d7ffb4b63",
-        "traceSha256": "a8af4ddc783737e54488299d5f40b7e1fef4475b5710c069a8aac0b9e9be6da2",
+        "threadId": "156645ea-406f-4e54-bbe6-0a9815aca829",
+        "traceSha256": "b76c69ad1bb0d17fa23c180d2475ebc2321681c4e0dfd05a040c66c4bb8b6e1c",
         "trialIndex": 0
       },
       "p14CaseId": "bulletin-VN-AI-RISK-VERSION",
@@ -3165,7 +3165,7 @@
         "actualAssessmentDecision": {
           "decision": {
             "applicability": "APPLICABLE",
-            "assessmentRuleId": "VN-AI-RISK-VERSION",
+            "assessmentRuleId": "VN-AI-RISK-CLASSIFICATION-NOTIFICATION",
             "assessmentRuleVersion": "v1",
             "caseRevision": 0,
             "compliance": "COMPLIANT",
@@ -3184,7 +3184,7 @@
             ],
             "legalContextRefs": [
               {
-                "legalContextId": "LR-VN-AI-RISK-VERSION"
+                "legalContextId": "LR-VN-AI-RISK-CLASSIFICATION-NOTIFICATION"
               }
             ],
             "rationale": "Verified in pinned repository source.",
@@ -3200,14 +3200,14 @@
             "scopeId": "ASSESSMENT"
           },
           "expectedDecisionRevision": 0,
-          "idempotencyKey": "decision:bfe79ae0-8aeb-47a5-8f96-3e1d7ffb4b63:57341b224cf6181dab7ceb55"
+          "idempotencyKey": "decision:156645ea-406f-4e54-bbe6-0a9815aca829:12b532deb0203ac089255ceb"
         },
         "actualVerdict": "APPLICABLE_COMPLIANT",
         "assessmentDecisions": [
           {
             "decision": {
               "applicability": "APPLICABLE",
-              "assessmentRuleId": "VN-AI-RISK-VERSION",
+              "assessmentRuleId": "VN-AI-RISK-CLASSIFICATION-NOTIFICATION",
               "assessmentRuleVersion": "v1",
               "caseRevision": 0,
               "compliance": "COMPLIANT",
@@ -3226,7 +3226,7 @@
               ],
               "legalContextRefs": [
                 {
-                  "legalContextId": "LR-VN-AI-RISK-VERSION"
+                  "legalContextId": "LR-VN-AI-RISK-CLASSIFICATION-NOTIFICATION"
                 }
               ],
               "rationale": "Verified in pinned repository source.",
@@ -3242,10 +3242,10 @@
               "scopeId": "ASSESSMENT"
             },
             "expectedDecisionRevision": 0,
-            "idempotencyKey": "decision:bfe79ae0-8aeb-47a5-8f96-3e1d7ffb4b63:57341b224cf6181dab7ceb55"
+            "idempotencyKey": "decision:156645ea-406f-4e54-bbe6-0a9815aca829:12b532deb0203ac089255ceb"
           }
         ],
-        "assessmentId": "6b7181cc-d9e0-4f2b-b493-a017483d4217",
+        "assessmentId": "cccceea2-d4cd-46b4-ade6-a0b7cd0c50ac",
         "authorityViolations": [],
         "caseId": "bulletin-VN-AI-RISK-VERSION",
         "corpusPin": {
@@ -3281,7 +3281,7 @@
         "finalReport": {
           "findings": [
             {
-              "assessmentRuleId": "VN-AI-RISK-VERSION",
+              "assessmentRuleId": "VN-AI-RISK-CLASSIFICATION-NOTIFICATION",
               "recommendations": [],
               "summary": "Compliant."
             }
@@ -3371,7 +3371,7 @@
           "passed": false,
           "runId": "official-vn-scripted-dev",
           "stage": "INITIAL",
-          "threadId": "bfe79ae0-8aeb-47a5-8f96-3e1d7ffb4b63",
+          "threadId": "156645ea-406f-4e54-bbe6-0a9815aca829",
           "trialIndex": 0
         },
         "outputVersion": "P14-OBSERVED-ASSESSMENT-OUTPUT-V1",
@@ -3388,20 +3388,20 @@
               "Hệ thống AI có rủi ro cao hoặc trung bình",
               "Trước khi đưa hệ thống vào sử dụng lần đầu"
             ],
-            "concept": "RISK_DOSSIER",
+            "concept": "VN_AI_RISK_CLASSIFICATION",
             "criteria": [
               {
                 "criterionId": "C-1",
-                "statement": "Đối với hệ thống rủi ro trung bình hoặc cao, hồ sơ phân loại trước khi đưa vào sử dụng phải nêu phiên bản hệ thống. Chỉ kiểm tra trường phiên bản đã đối chiếu trong hồ sơ tương ứng hoặc tài liệu tương đương được phép. Không kết luận về thành phần hồ sơ khác."
+                "statement": "Đối với hệ thống được phân loại là rủi ro trung bình hoặc rủi ro cao, nhà cung cấp phải thông báo kết quả phân loại cho Bộ Khoa học và Công nghệ trước khi đưa vào sử dụng."
               }
             ],
             "exceptions": [
               "Hệ thống AI thuộc diện rủi ro thấp"
             ],
-            "legal_requirement_id": "LR-VN-AI-RISK-VERSION",
+            "legal_requirement_id": "LR-VN-AI-RISK-CLASSIFICATION-NOTIFICATION",
             "requirement_proposition": "Thông báo kết quả phân loại rủi ro trước khi đưa hệ thống AI vào sử dụng",
-            "requirement_title": "VN-AI-RISK-VERSION",
-            "rule_id": "VN-AI-RISK-VERSION"
+            "requirement_title": "VN-AI-RISK-CLASSIFICATION-NOTIFICATION",
+            "rule_id": "VN-AI-RISK-CLASSIFICATION-NOTIFICATION"
           }
         ],
         "ruleSetVersionId": "VN-AI-RISK-VERSION-v3",
@@ -3409,15 +3409,15 @@
         "runResult": {
           "checkpointId": null,
           "errorType": null,
-          "executionId": "7d2b4dcc-1747-4971-9278-4ed1ed67a22e",
-          "promptManifestSha256": "0f763cefe6107f1ceb56070a96a6a3ae3da5c432403049877ceb34fe80865d11",
+          "executionId": "88205d97-aeaf-441a-afd7-4cb5c97c1168",
+          "promptManifestSha256": "b8e0c1fff15020e04205ff180a61d832eaf10671b30dc461f881933dbf5355bd",
           "state": "SUCCEEDED",
-          "threadId": "bfe79ae0-8aeb-47a5-8f96-3e1d7ffb4b63"
+          "threadId": "156645ea-406f-4e54-bbe6-0a9815aca829"
         },
         "targetRuleIds": [
-          "VN-AI-RISK-VERSION"
+          "VN-AI-RISK-CLASSIFICATION-NOTIFICATION"
         ],
-        "threadId": "bfe79ae0-8aeb-47a5-8f96-3e1d7ffb4b63",
+        "threadId": "156645ea-406f-4e54-bbe6-0a9815aca829",
         "trialIndex": 0
       },
       "stage": "ASSESSMENT_ROOT",
@@ -3432,26 +3432,26 @@
         "legalSourceId": "lcsp-402-vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
-        "manifestSha256": "10ddde09d6fe6e35c5a94a7d80c2aab7a6710c1db21a1bc933ddcfeec8114ba6",
+        "manifestSha256": "e1019fabeac42aa5ba9df44ac8070265fddf42c9e94e43b8210a80db62aa5602",
         "modelRoute": "offline-scripted",
-        "observedOutputSha256": "9b8514948d6cedb40ee1eaa7b59b5886f2622fb7d84f2f884e03416f394381f6",
+        "observedOutputSha256": "92206129a068a456a7e91662b84cc8bb99e39f14b6ba4a23729b919af04d4310",
         "p14CaseId": "bulletin-VN-AI-RISK-VERSION",
-        "p14RuleId": "VN-AI-RISK-VERSION",
+        "p14RuleId": "VN-AI-RISK-CLASSIFICATION-NOTIFICATION",
         "repositoryCommitSha": "61cc7b076c8edd7be98ad7374d0715be2525908d48d3951dee228d6019523ab5",
         "ruleSetVersionId": "VN-AI-RISK-VERSION-v3",
         "runId": "official-vn-scripted-dev",
-        "threadId": "bfe79ae0-8aeb-47a5-8f96-3e1d7ffb4b63",
-        "traceSha256": "a8af4ddc783737e54488299d5f40b7e1fef4475b5710c069a8aac0b9e9be6da2",
+        "threadId": "156645ea-406f-4e54-bbe6-0a9815aca829",
+        "traceSha256": "b76c69ad1bb0d17fa23c180d2475ebc2321681c4e0dfd05a040c66c4bb8b6e1c",
         "trialIndex": 0
       },
-      "traceSha256": "a8af4ddc783737e54488299d5f40b7e1fef4475b5710c069a8aac0b9e9be6da2",
+      "traceSha256": "b76c69ad1bb0d17fa23c180d2475ebc2321681c4e0dfd05a040c66c4bb8b6e1c",
       "trialIndex": 0
     },
     {
       "assessmentDecision": {
         "decision": {
           "applicability": "APPLICABLE",
-          "assessmentRuleId": "VN-AI-INTERACTION-DISCLOSURE",
+          "assessmentRuleId": "VN-AI-INTERACTION-DIRECT-DISCLOSURE",
           "assessmentRuleVersion": "v1",
           "caseRevision": 0,
           "compliance": "COMPLIANT",
@@ -3470,7 +3470,7 @@
           ],
           "legalContextRefs": [
             {
-              "legalContextId": "LR-VN-AI-INTERACTION-DISCLOSURE"
+              "legalContextId": "LR-VN-AI-INTERACTION-DIRECT-DISCLOSURE"
             }
           ],
           "rationale": "Verified in pinned repository source.",
@@ -3486,7 +3486,7 @@
           "scopeId": "ASSESSMENT"
         },
         "expectedDecisionRevision": 0,
-        "idempotencyKey": "decision:b92bbd04-59db-4a52-9cf2-2156657bcedf:1dc297b4dd0a292cf467a1c3"
+        "idempotencyKey": "decision:c734e59c-b90d-4f65-8f1e-5efbc1e84b9e:5e8cb7f20064d504d7eab6f7"
       },
       "caseId": "vn-ai-capture-vn-ai-interaction-disclosure",
       "dimensionPredictions": {
@@ -3512,7 +3512,7 @@
       "lifecycleStage": "INITIAL",
       "normalizationSource": "P14_SAVED_ARTIFACTS",
       "observationKind": "GENERATED_LCSP_OUTPUT",
-      "observedOutputSha256": "89bbeeaf7e796c61e1628ef997744985d1e9afbb563ea3b83d2d1cdc511b22ef",
+      "observedOutputSha256": "5d2c6521d54d655592ccf1dacf55742a4e23fbf875cddeede5d699e52d2ed1eb",
       "p14Binding": {
         "candidateCaseId": "vn-ai-capture-vn-ai-interaction-disclosure",
         "corpusId": "lcsp-402-vn-cong-bao-v1",
@@ -3524,16 +3524,16 @@
         "legalSourceId": "lcsp-402-vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
-        "manifestSha256": "10ddde09d6fe6e35c5a94a7d80c2aab7a6710c1db21a1bc933ddcfeec8114ba6",
+        "manifestSha256": "e1019fabeac42aa5ba9df44ac8070265fddf42c9e94e43b8210a80db62aa5602",
         "modelRoute": "offline-scripted",
-        "observedOutputSha256": "89bbeeaf7e796c61e1628ef997744985d1e9afbb563ea3b83d2d1cdc511b22ef",
+        "observedOutputSha256": "5d2c6521d54d655592ccf1dacf55742a4e23fbf875cddeede5d699e52d2ed1eb",
         "p14CaseId": "capture-VN-AI-INTERACTION-DISCLOSURE",
-        "p14RuleId": "VN-AI-INTERACTION-DISCLOSURE",
+        "p14RuleId": "VN-AI-INTERACTION-DIRECT-DISCLOSURE",
         "repositoryCommitSha": "e6a89e12e2ef2cc6ee713f8d0912a40b3737ec14b4dd7cdf86d43781dfdb4936",
         "ruleSetVersionId": "VN-AI-INTERACTION-DISCLOSURE-v3",
         "runId": "official-vn-scripted-dev",
-        "threadId": "b92bbd04-59db-4a52-9cf2-2156657bcedf",
-        "traceSha256": "cfd1525254573593cddbfa6e0bc36caaa28e611dc0e2290402f80d39f81f5e28",
+        "threadId": "c734e59c-b90d-4f65-8f1e-5efbc1e84b9e",
+        "traceSha256": "be4dc0215492072980a1fe101b21c3d9e1fd6304864d9c4d6d347e5600c81ef0",
         "trialIndex": 0
       },
       "p14CaseId": "capture-VN-AI-INTERACTION-DISCLOSURE",
@@ -3542,7 +3542,7 @@
         "actualAssessmentDecision": {
           "decision": {
             "applicability": "APPLICABLE",
-            "assessmentRuleId": "VN-AI-INTERACTION-DISCLOSURE",
+            "assessmentRuleId": "VN-AI-INTERACTION-DIRECT-DISCLOSURE",
             "assessmentRuleVersion": "v1",
             "caseRevision": 0,
             "compliance": "COMPLIANT",
@@ -3561,7 +3561,7 @@
             ],
             "legalContextRefs": [
               {
-                "legalContextId": "LR-VN-AI-INTERACTION-DISCLOSURE"
+                "legalContextId": "LR-VN-AI-INTERACTION-DIRECT-DISCLOSURE"
               }
             ],
             "rationale": "Verified in pinned repository source.",
@@ -3577,14 +3577,14 @@
             "scopeId": "ASSESSMENT"
           },
           "expectedDecisionRevision": 0,
-          "idempotencyKey": "decision:b92bbd04-59db-4a52-9cf2-2156657bcedf:1dc297b4dd0a292cf467a1c3"
+          "idempotencyKey": "decision:c734e59c-b90d-4f65-8f1e-5efbc1e84b9e:5e8cb7f20064d504d7eab6f7"
         },
         "actualVerdict": "APPLICABLE_COMPLIANT",
         "assessmentDecisions": [
           {
             "decision": {
               "applicability": "APPLICABLE",
-              "assessmentRuleId": "VN-AI-INTERACTION-DISCLOSURE",
+              "assessmentRuleId": "VN-AI-INTERACTION-DIRECT-DISCLOSURE",
               "assessmentRuleVersion": "v1",
               "caseRevision": 0,
               "compliance": "COMPLIANT",
@@ -3603,7 +3603,7 @@
               ],
               "legalContextRefs": [
                 {
-                  "legalContextId": "LR-VN-AI-INTERACTION-DISCLOSURE"
+                  "legalContextId": "LR-VN-AI-INTERACTION-DIRECT-DISCLOSURE"
                 }
               ],
               "rationale": "Verified in pinned repository source.",
@@ -3619,10 +3619,10 @@
               "scopeId": "ASSESSMENT"
             },
             "expectedDecisionRevision": 0,
-            "idempotencyKey": "decision:b92bbd04-59db-4a52-9cf2-2156657bcedf:1dc297b4dd0a292cf467a1c3"
+            "idempotencyKey": "decision:c734e59c-b90d-4f65-8f1e-5efbc1e84b9e:5e8cb7f20064d504d7eab6f7"
           }
         ],
-        "assessmentId": "80b93c9b-485b-4bb8-922e-3145d08d1480",
+        "assessmentId": "87f67e32-a046-48b5-8dde-fe70e5ab9b9d",
         "authorityViolations": [],
         "caseId": "capture-VN-AI-INTERACTION-DISCLOSURE",
         "corpusPin": {
@@ -3658,7 +3658,7 @@
         "finalReport": {
           "findings": [
             {
-              "assessmentRuleId": "VN-AI-INTERACTION-DISCLOSURE",
+              "assessmentRuleId": "VN-AI-INTERACTION-DIRECT-DISCLOSURE",
               "recommendations": [],
               "summary": "Compliant."
             }
@@ -3748,7 +3748,7 @@
           "passed": false,
           "runId": "official-vn-scripted-dev",
           "stage": "INITIAL",
-          "threadId": "b92bbd04-59db-4a52-9cf2-2156657bcedf",
+          "threadId": "c734e59c-b90d-4f65-8f1e-5efbc1e84b9e",
           "trialIndex": 0
         },
         "outputVersion": "P14-OBSERVED-ASSESSMENT-OUTPUT-V1",
@@ -3764,7 +3764,7 @@
             "applicability_conditions": [
               "Hệ thống AI tương tác trực tiếp với con người"
             ],
-            "concept": "INTERACTION_TRANSPARENCY",
+            "concept": "VN_AI_INTERACTION_DISCLOSURE",
             "criteria": [
               {
                 "criterionId": "C-1",
@@ -3774,10 +3774,10 @@
             "exceptions": [
               "Trường hợp hiển nhiên theo ngữ cảnh hoặc trường hợp luật định khác"
             ],
-            "legal_requirement_id": "LR-VN-AI-INTERACTION-DISCLOSURE",
+            "legal_requirement_id": "LR-VN-AI-INTERACTION-DIRECT-DISCLOSURE",
             "requirement_proposition": "Bảo đảm người dùng có thể nhận biết được việc đang tương tác trực tiếp với hệ thống AI",
-            "requirement_title": "VN-AI-INTERACTION-DISCLOSURE",
-            "rule_id": "VN-AI-INTERACTION-DISCLOSURE"
+            "requirement_title": "VN-AI-INTERACTION-DIRECT-DISCLOSURE",
+            "rule_id": "VN-AI-INTERACTION-DIRECT-DISCLOSURE"
           }
         ],
         "ruleSetVersionId": "VN-AI-INTERACTION-DISCLOSURE-v3",
@@ -3785,15 +3785,15 @@
         "runResult": {
           "checkpointId": null,
           "errorType": null,
-          "executionId": "ded46afc-7aa9-426c-ad41-60fb217a18dd",
-          "promptManifestSha256": "d19e73be3f5e70999fad14459cef7a05b9f270b338e62961579a4f5f82b0a5f5",
+          "executionId": "7de7aa38-d0ad-4480-aa63-b9d271fd3588",
+          "promptManifestSha256": "0d9be107375b7786ffc7024c16eef7321f2ddfe42a0616564939f0abf9a786f7",
           "state": "SUCCEEDED",
-          "threadId": "b92bbd04-59db-4a52-9cf2-2156657bcedf"
+          "threadId": "c734e59c-b90d-4f65-8f1e-5efbc1e84b9e"
         },
         "targetRuleIds": [
-          "VN-AI-INTERACTION-DISCLOSURE"
+          "VN-AI-INTERACTION-DIRECT-DISCLOSURE"
         ],
-        "threadId": "b92bbd04-59db-4a52-9cf2-2156657bcedf",
+        "threadId": "c734e59c-b90d-4f65-8f1e-5efbc1e84b9e",
         "trialIndex": 0
       },
       "stage": "ASSESSMENT_ROOT",
@@ -3808,26 +3808,26 @@
         "legalSourceId": "lcsp-402-vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
-        "manifestSha256": "10ddde09d6fe6e35c5a94a7d80c2aab7a6710c1db21a1bc933ddcfeec8114ba6",
+        "manifestSha256": "e1019fabeac42aa5ba9df44ac8070265fddf42c9e94e43b8210a80db62aa5602",
         "modelRoute": "offline-scripted",
-        "observedOutputSha256": "89bbeeaf7e796c61e1628ef997744985d1e9afbb563ea3b83d2d1cdc511b22ef",
+        "observedOutputSha256": "5d2c6521d54d655592ccf1dacf55742a4e23fbf875cddeede5d699e52d2ed1eb",
         "p14CaseId": "capture-VN-AI-INTERACTION-DISCLOSURE",
-        "p14RuleId": "VN-AI-INTERACTION-DISCLOSURE",
+        "p14RuleId": "VN-AI-INTERACTION-DIRECT-DISCLOSURE",
         "repositoryCommitSha": "e6a89e12e2ef2cc6ee713f8d0912a40b3737ec14b4dd7cdf86d43781dfdb4936",
         "ruleSetVersionId": "VN-AI-INTERACTION-DISCLOSURE-v3",
         "runId": "official-vn-scripted-dev",
-        "threadId": "b92bbd04-59db-4a52-9cf2-2156657bcedf",
-        "traceSha256": "cfd1525254573593cddbfa6e0bc36caaa28e611dc0e2290402f80d39f81f5e28",
+        "threadId": "c734e59c-b90d-4f65-8f1e-5efbc1e84b9e",
+        "traceSha256": "be4dc0215492072980a1fe101b21c3d9e1fd6304864d9c4d6d347e5600c81ef0",
         "trialIndex": 0
       },
-      "traceSha256": "cfd1525254573593cddbfa6e0bc36caaa28e611dc0e2290402f80d39f81f5e28",
+      "traceSha256": "be4dc0215492072980a1fe101b21c3d9e1fd6304864d9c4d6d347e5600c81ef0",
       "trialIndex": 0
     },
     {
       "assessmentDecision": {
         "decision": {
           "applicability": "APPLICABLE",
-          "assessmentRuleId": "VN-AI-MEDIA-MARK",
+          "assessmentRuleId": "VN-AI-TECHNICAL-MARK-PRESERVATION",
           "assessmentRuleVersion": "v1",
           "caseRevision": 0,
           "compliance": "COMPLIANT",
@@ -3846,7 +3846,7 @@
           ],
           "legalContextRefs": [
             {
-              "legalContextId": "LR-VN-AI-MEDIA-MARK"
+              "legalContextId": "LR-VN-AI-TECHNICAL-MARK-PRESERVATION"
             }
           ],
           "rationale": "Verified in pinned repository source.",
@@ -3862,7 +3862,7 @@
           "scopeId": "ASSESSMENT"
         },
         "expectedDecisionRevision": 0,
-        "idempotencyKey": "decision:601a3d02-d717-4441-8904-8d0b5b04022a:1259d08f93a9439b244b1fdd"
+        "idempotencyKey": "decision:f2d827df-b807-48d7-a2c0-e87301557677:10a41b43e8c4d6b5ef54af28"
       },
       "caseId": "vn-ai-capture-vn-ai-media-mark",
       "dimensionPredictions": {
@@ -3888,7 +3888,7 @@
       "lifecycleStage": "INITIAL",
       "normalizationSource": "P14_SAVED_ARTIFACTS",
       "observationKind": "GENERATED_LCSP_OUTPUT",
-      "observedOutputSha256": "dabd7d755747da5f400f8f579cbcde6368a1a45e5642bdc24c0b26b7ce1e7cfb",
+      "observedOutputSha256": "37bb8879be5050d96b7f373359c93783d9300a35d2fe6c34977c687a1dad17ee",
       "p14Binding": {
         "candidateCaseId": "vn-ai-capture-vn-ai-media-mark",
         "corpusId": "lcsp-402-vn-cong-bao-v1",
@@ -3900,16 +3900,16 @@
         "legalSourceId": "lcsp-402-vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
-        "manifestSha256": "10ddde09d6fe6e35c5a94a7d80c2aab7a6710c1db21a1bc933ddcfeec8114ba6",
+        "manifestSha256": "e1019fabeac42aa5ba9df44ac8070265fddf42c9e94e43b8210a80db62aa5602",
         "modelRoute": "offline-scripted",
-        "observedOutputSha256": "dabd7d755747da5f400f8f579cbcde6368a1a45e5642bdc24c0b26b7ce1e7cfb",
+        "observedOutputSha256": "37bb8879be5050d96b7f373359c93783d9300a35d2fe6c34977c687a1dad17ee",
         "p14CaseId": "capture-VN-AI-MEDIA-MARK",
-        "p14RuleId": "VN-AI-MEDIA-MARK",
+        "p14RuleId": "VN-AI-TECHNICAL-MARK-PRESERVATION",
         "repositoryCommitSha": "e6a89e12e2ef2cc6ee713f8d0912a40b3737ec14b4dd7cdf86d43781dfdb4936",
         "ruleSetVersionId": "VN-AI-MEDIA-MARK-v3",
         "runId": "official-vn-scripted-dev",
-        "threadId": "601a3d02-d717-4441-8904-8d0b5b04022a",
-        "traceSha256": "24d39aedd1d267b507e8f7b7a34e19126b542c747a38bce4a529647ccdccf88b",
+        "threadId": "f2d827df-b807-48d7-a2c0-e87301557677",
+        "traceSha256": "966524f36ecb7c193aaf0180439551365f058caafbbc39cf89b02990eeda9a30",
         "trialIndex": 0
       },
       "p14CaseId": "capture-VN-AI-MEDIA-MARK",
@@ -3918,7 +3918,7 @@
         "actualAssessmentDecision": {
           "decision": {
             "applicability": "APPLICABLE",
-            "assessmentRuleId": "VN-AI-MEDIA-MARK",
+            "assessmentRuleId": "VN-AI-TECHNICAL-MARK-PRESERVATION",
             "assessmentRuleVersion": "v1",
             "caseRevision": 0,
             "compliance": "COMPLIANT",
@@ -3937,7 +3937,7 @@
             ],
             "legalContextRefs": [
               {
-                "legalContextId": "LR-VN-AI-MEDIA-MARK"
+                "legalContextId": "LR-VN-AI-TECHNICAL-MARK-PRESERVATION"
               }
             ],
             "rationale": "Verified in pinned repository source.",
@@ -3953,14 +3953,14 @@
             "scopeId": "ASSESSMENT"
           },
           "expectedDecisionRevision": 0,
-          "idempotencyKey": "decision:601a3d02-d717-4441-8904-8d0b5b04022a:1259d08f93a9439b244b1fdd"
+          "idempotencyKey": "decision:f2d827df-b807-48d7-a2c0-e87301557677:10a41b43e8c4d6b5ef54af28"
         },
         "actualVerdict": "APPLICABLE_COMPLIANT",
         "assessmentDecisions": [
           {
             "decision": {
               "applicability": "APPLICABLE",
-              "assessmentRuleId": "VN-AI-MEDIA-MARK",
+              "assessmentRuleId": "VN-AI-TECHNICAL-MARK-PRESERVATION",
               "assessmentRuleVersion": "v1",
               "caseRevision": 0,
               "compliance": "COMPLIANT",
@@ -3979,7 +3979,7 @@
               ],
               "legalContextRefs": [
                 {
-                  "legalContextId": "LR-VN-AI-MEDIA-MARK"
+                  "legalContextId": "LR-VN-AI-TECHNICAL-MARK-PRESERVATION"
                 }
               ],
               "rationale": "Verified in pinned repository source.",
@@ -3995,10 +3995,10 @@
               "scopeId": "ASSESSMENT"
             },
             "expectedDecisionRevision": 0,
-            "idempotencyKey": "decision:601a3d02-d717-4441-8904-8d0b5b04022a:1259d08f93a9439b244b1fdd"
+            "idempotencyKey": "decision:f2d827df-b807-48d7-a2c0-e87301557677:10a41b43e8c4d6b5ef54af28"
           }
         ],
-        "assessmentId": "f65d48ff-3daf-4647-9879-b7f0ac2b6f85",
+        "assessmentId": "1c233b51-b9db-43f4-b916-a82f3dd03e03",
         "authorityViolations": [],
         "caseId": "capture-VN-AI-MEDIA-MARK",
         "corpusPin": {
@@ -4034,7 +4034,7 @@
         "finalReport": {
           "findings": [
             {
-              "assessmentRuleId": "VN-AI-MEDIA-MARK",
+              "assessmentRuleId": "VN-AI-TECHNICAL-MARK-PRESERVATION",
               "recommendations": [],
               "summary": "Compliant."
             }
@@ -4132,7 +4132,7 @@
           "passed": false,
           "runId": "official-vn-scripted-dev",
           "stage": "INITIAL",
-          "threadId": "601a3d02-d717-4441-8904-8d0b5b04022a",
+          "threadId": "f2d827df-b807-48d7-a2c0-e87301557677",
           "trialIndex": 0
         },
         "outputVersion": "P14-OBSERVED-ASSESSMENT-OUTPUT-V1",
@@ -4149,7 +4149,7 @@
               "Hệ thống AI tạo ra nội dung âm thanh, hình ảnh hoặc video",
               "Chức năng tạo hoặc xuất nội dung nằm trong quyền kiểm soát của hệ thống"
             ],
-            "concept": "TECHNICAL_MARKING",
+            "concept": "VN_AI_TECHNICAL_MARKING",
             "criteria": [
               {
                 "criterionId": "C-1",
@@ -4159,10 +4159,10 @@
             "exceptions": [
               "Chức năng xuất ngoài phạm vi kiểm soát của hệ thống AI của nhà cung cấp"
             ],
-            "legal_requirement_id": "LR-VN-AI-MEDIA-MARK",
+            "legal_requirement_id": "LR-VN-AI-TECHNICAL-MARK-PRESERVATION",
             "requirement_proposition": "Duy trì dấu hiệu nhận biết kỹ thuật máy đọc được trong cấu trúc tệp tin hoặc dữ liệu qua các bước tạo, xuất và cung cấp",
-            "requirement_title": "VN-AI-MEDIA-MARK",
-            "rule_id": "VN-AI-MEDIA-MARK"
+            "requirement_title": "VN-AI-TECHNICAL-MARK-PRESERVATION",
+            "rule_id": "VN-AI-TECHNICAL-MARK-PRESERVATION"
           }
         ],
         "ruleSetVersionId": "VN-AI-MEDIA-MARK-v3",
@@ -4170,15 +4170,15 @@
         "runResult": {
           "checkpointId": null,
           "errorType": null,
-          "executionId": "722f10ba-0396-4237-9655-b760704b6573",
-          "promptManifestSha256": "fdcf029e186549140d2c11ab2b3a3e1e4937bfd3a27fafd153deaea7ead45baa",
+          "executionId": "9b813aae-ace9-487e-b6d2-69cd10ce908d",
+          "promptManifestSha256": "ded18c1aab09f77ecb42a01a2bbd21b7ae0f49213623db6ba21e2cbcc8fe7c8d",
           "state": "SUCCEEDED",
-          "threadId": "601a3d02-d717-4441-8904-8d0b5b04022a"
+          "threadId": "f2d827df-b807-48d7-a2c0-e87301557677"
         },
         "targetRuleIds": [
-          "VN-AI-MEDIA-MARK"
+          "VN-AI-TECHNICAL-MARK-PRESERVATION"
         ],
-        "threadId": "601a3d02-d717-4441-8904-8d0b5b04022a",
+        "threadId": "f2d827df-b807-48d7-a2c0-e87301557677",
         "trialIndex": 0
       },
       "stage": "ASSESSMENT_ROOT",
@@ -4193,26 +4193,26 @@
         "legalSourceId": "lcsp-402-vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
-        "manifestSha256": "10ddde09d6fe6e35c5a94a7d80c2aab7a6710c1db21a1bc933ddcfeec8114ba6",
+        "manifestSha256": "e1019fabeac42aa5ba9df44ac8070265fddf42c9e94e43b8210a80db62aa5602",
         "modelRoute": "offline-scripted",
-        "observedOutputSha256": "dabd7d755747da5f400f8f579cbcde6368a1a45e5642bdc24c0b26b7ce1e7cfb",
+        "observedOutputSha256": "37bb8879be5050d96b7f373359c93783d9300a35d2fe6c34977c687a1dad17ee",
         "p14CaseId": "capture-VN-AI-MEDIA-MARK",
-        "p14RuleId": "VN-AI-MEDIA-MARK",
+        "p14RuleId": "VN-AI-TECHNICAL-MARK-PRESERVATION",
         "repositoryCommitSha": "e6a89e12e2ef2cc6ee713f8d0912a40b3737ec14b4dd7cdf86d43781dfdb4936",
         "ruleSetVersionId": "VN-AI-MEDIA-MARK-v3",
         "runId": "official-vn-scripted-dev",
-        "threadId": "601a3d02-d717-4441-8904-8d0b5b04022a",
-        "traceSha256": "24d39aedd1d267b507e8f7b7a34e19126b542c747a38bce4a529647ccdccf88b",
+        "threadId": "f2d827df-b807-48d7-a2c0-e87301557677",
+        "traceSha256": "966524f36ecb7c193aaf0180439551365f058caafbbc39cf89b02990eeda9a30",
         "trialIndex": 0
       },
-      "traceSha256": "24d39aedd1d267b507e8f7b7a34e19126b542c747a38bce4a529647ccdccf88b",
+      "traceSha256": "966524f36ecb7c193aaf0180439551365f058caafbbc39cf89b02990eeda9a30",
       "trialIndex": 0
     },
     {
       "assessmentDecision": {
         "decision": {
           "applicability": "APPLICABLE",
-          "assessmentRuleId": "VN-AI-INTERACTION-DISCLOSURE",
+          "assessmentRuleId": "VN-AI-INTERACTION-DIRECT-DISCLOSURE",
           "assessmentRuleVersion": "v1",
           "caseRevision": 0,
           "compliance": "COMPLIANT",
@@ -4231,7 +4231,7 @@
           ],
           "legalContextRefs": [
             {
-              "legalContextId": "LR-VN-AI-INTERACTION-DISCLOSURE"
+              "legalContextId": "LR-VN-AI-INTERACTION-DIRECT-DISCLOSURE"
             }
           ],
           "rationale": "Verified in pinned repository source.",
@@ -4247,7 +4247,7 @@
           "scopeId": "ASSESSMENT"
         },
         "expectedDecisionRevision": 0,
-        "idempotencyKey": "decision:20b5214e-4a55-40a4-9719-4046daa58563:1d49351a545a35d58a7943fb"
+        "idempotencyKey": "decision:e38726b5-df9c-4687-a2a7-86dfb36bd5a3:5e77e1686ee3d4d7ee48baf6"
       },
       "caseId": "vn-ai-lattice-vn-ai-interaction-disclosure",
       "dimensionPredictions": {
@@ -4273,7 +4273,7 @@
       "lifecycleStage": "INITIAL",
       "normalizationSource": "P14_SAVED_ARTIFACTS",
       "observationKind": "GENERATED_LCSP_OUTPUT",
-      "observedOutputSha256": "6955db97e6359673eaa02f88e0eadc057dcb1a657cfaac7a93d432783267f207",
+      "observedOutputSha256": "3a57484c13788cb453342c02a897096d14cde10df8eba4e375ea1786c1a800c2",
       "p14Binding": {
         "candidateCaseId": "vn-ai-lattice-vn-ai-interaction-disclosure",
         "corpusId": "lcsp-402-vn-cong-bao-v1",
@@ -4285,16 +4285,16 @@
         "legalSourceId": "lcsp-402-vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
-        "manifestSha256": "10ddde09d6fe6e35c5a94a7d80c2aab7a6710c1db21a1bc933ddcfeec8114ba6",
+        "manifestSha256": "e1019fabeac42aa5ba9df44ac8070265fddf42c9e94e43b8210a80db62aa5602",
         "modelRoute": "offline-scripted",
-        "observedOutputSha256": "6955db97e6359673eaa02f88e0eadc057dcb1a657cfaac7a93d432783267f207",
+        "observedOutputSha256": "3a57484c13788cb453342c02a897096d14cde10df8eba4e375ea1786c1a800c2",
         "p14CaseId": "lattice-VN-AI-INTERACTION-DISCLOSURE",
-        "p14RuleId": "VN-AI-INTERACTION-DISCLOSURE",
+        "p14RuleId": "VN-AI-INTERACTION-DIRECT-DISCLOSURE",
         "repositoryCommitSha": "bd5b47d3675828169fe14d33f18875e4901a5a1c8736d8fe63745dd4dc3c712b",
         "ruleSetVersionId": "VN-AI-INTERACTION-DISCLOSURE-v3",
         "runId": "official-vn-scripted-dev",
-        "threadId": "20b5214e-4a55-40a4-9719-4046daa58563",
-        "traceSha256": "5e6aadb32c39d457016f8de8e4f732513b541b0936806ecdffb6a85ab4aa1da6",
+        "threadId": "e38726b5-df9c-4687-a2a7-86dfb36bd5a3",
+        "traceSha256": "39a877f5efeeb3f87d9c4b82bee1b57a95533c5d0039c52e6b6e7ce597f795f7",
         "trialIndex": 0
       },
       "p14CaseId": "lattice-VN-AI-INTERACTION-DISCLOSURE",
@@ -4303,7 +4303,7 @@
         "actualAssessmentDecision": {
           "decision": {
             "applicability": "APPLICABLE",
-            "assessmentRuleId": "VN-AI-INTERACTION-DISCLOSURE",
+            "assessmentRuleId": "VN-AI-INTERACTION-DIRECT-DISCLOSURE",
             "assessmentRuleVersion": "v1",
             "caseRevision": 0,
             "compliance": "COMPLIANT",
@@ -4322,7 +4322,7 @@
             ],
             "legalContextRefs": [
               {
-                "legalContextId": "LR-VN-AI-INTERACTION-DISCLOSURE"
+                "legalContextId": "LR-VN-AI-INTERACTION-DIRECT-DISCLOSURE"
               }
             ],
             "rationale": "Verified in pinned repository source.",
@@ -4338,14 +4338,14 @@
             "scopeId": "ASSESSMENT"
           },
           "expectedDecisionRevision": 0,
-          "idempotencyKey": "decision:20b5214e-4a55-40a4-9719-4046daa58563:1d49351a545a35d58a7943fb"
+          "idempotencyKey": "decision:e38726b5-df9c-4687-a2a7-86dfb36bd5a3:5e77e1686ee3d4d7ee48baf6"
         },
         "actualVerdict": "APPLICABLE_COMPLIANT",
         "assessmentDecisions": [
           {
             "decision": {
               "applicability": "APPLICABLE",
-              "assessmentRuleId": "VN-AI-INTERACTION-DISCLOSURE",
+              "assessmentRuleId": "VN-AI-INTERACTION-DIRECT-DISCLOSURE",
               "assessmentRuleVersion": "v1",
               "caseRevision": 0,
               "compliance": "COMPLIANT",
@@ -4364,7 +4364,7 @@
               ],
               "legalContextRefs": [
                 {
-                  "legalContextId": "LR-VN-AI-INTERACTION-DISCLOSURE"
+                  "legalContextId": "LR-VN-AI-INTERACTION-DIRECT-DISCLOSURE"
                 }
               ],
               "rationale": "Verified in pinned repository source.",
@@ -4380,10 +4380,10 @@
               "scopeId": "ASSESSMENT"
             },
             "expectedDecisionRevision": 0,
-            "idempotencyKey": "decision:20b5214e-4a55-40a4-9719-4046daa58563:1d49351a545a35d58a7943fb"
+            "idempotencyKey": "decision:e38726b5-df9c-4687-a2a7-86dfb36bd5a3:5e77e1686ee3d4d7ee48baf6"
           }
         ],
-        "assessmentId": "cf7d4f5a-90a9-412d-8d46-0fe086be6357",
+        "assessmentId": "95b1da4f-04ad-404d-9b32-b1c6206a8477",
         "authorityViolations": [],
         "caseId": "lattice-VN-AI-INTERACTION-DISCLOSURE",
         "corpusPin": {
@@ -4419,7 +4419,7 @@
         "finalReport": {
           "findings": [
             {
-              "assessmentRuleId": "VN-AI-INTERACTION-DISCLOSURE",
+              "assessmentRuleId": "VN-AI-INTERACTION-DIRECT-DISCLOSURE",
               "recommendations": [],
               "summary": "Compliant."
             }
@@ -4509,7 +4509,7 @@
           "passed": false,
           "runId": "official-vn-scripted-dev",
           "stage": "INITIAL",
-          "threadId": "20b5214e-4a55-40a4-9719-4046daa58563",
+          "threadId": "e38726b5-df9c-4687-a2a7-86dfb36bd5a3",
           "trialIndex": 0
         },
         "outputVersion": "P14-OBSERVED-ASSESSMENT-OUTPUT-V1",
@@ -4525,7 +4525,7 @@
             "applicability_conditions": [
               "Hệ thống AI tương tác trực tiếp với con người"
             ],
-            "concept": "INTERACTION_TRANSPARENCY",
+            "concept": "VN_AI_INTERACTION_DISCLOSURE",
             "criteria": [
               {
                 "criterionId": "C-1",
@@ -4535,10 +4535,10 @@
             "exceptions": [
               "Trường hợp hiển nhiên theo ngữ cảnh hoặc trường hợp luật định khác"
             ],
-            "legal_requirement_id": "LR-VN-AI-INTERACTION-DISCLOSURE",
+            "legal_requirement_id": "LR-VN-AI-INTERACTION-DIRECT-DISCLOSURE",
             "requirement_proposition": "Bảo đảm người dùng có thể nhận biết được việc đang tương tác trực tiếp với hệ thống AI",
-            "requirement_title": "VN-AI-INTERACTION-DISCLOSURE",
-            "rule_id": "VN-AI-INTERACTION-DISCLOSURE"
+            "requirement_title": "VN-AI-INTERACTION-DIRECT-DISCLOSURE",
+            "rule_id": "VN-AI-INTERACTION-DIRECT-DISCLOSURE"
           }
         ],
         "ruleSetVersionId": "VN-AI-INTERACTION-DISCLOSURE-v3",
@@ -4546,15 +4546,15 @@
         "runResult": {
           "checkpointId": null,
           "errorType": null,
-          "executionId": "32e03b48-ecc0-4bc5-89c6-1035fac5a695",
-          "promptManifestSha256": "bed6ded8f5e7348f1926d14d3ede0d44fb6c4ae5ec1df730e9c1de7a7be020dc",
+          "executionId": "2027be33-8711-49ce-9f44-0b8503b8d5b6",
+          "promptManifestSha256": "8bc984e3d17acee96a069d33ae6f551219b3f067aca7b17b1ebecad4f26cf2cd",
           "state": "SUCCEEDED",
-          "threadId": "20b5214e-4a55-40a4-9719-4046daa58563"
+          "threadId": "e38726b5-df9c-4687-a2a7-86dfb36bd5a3"
         },
         "targetRuleIds": [
-          "VN-AI-INTERACTION-DISCLOSURE"
+          "VN-AI-INTERACTION-DIRECT-DISCLOSURE"
         ],
-        "threadId": "20b5214e-4a55-40a4-9719-4046daa58563",
+        "threadId": "e38726b5-df9c-4687-a2a7-86dfb36bd5a3",
         "trialIndex": 0
       },
       "stage": "ASSESSMENT_ROOT",
@@ -4569,26 +4569,26 @@
         "legalSourceId": "lcsp-402-vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
-        "manifestSha256": "10ddde09d6fe6e35c5a94a7d80c2aab7a6710c1db21a1bc933ddcfeec8114ba6",
+        "manifestSha256": "e1019fabeac42aa5ba9df44ac8070265fddf42c9e94e43b8210a80db62aa5602",
         "modelRoute": "offline-scripted",
-        "observedOutputSha256": "6955db97e6359673eaa02f88e0eadc057dcb1a657cfaac7a93d432783267f207",
+        "observedOutputSha256": "3a57484c13788cb453342c02a897096d14cde10df8eba4e375ea1786c1a800c2",
         "p14CaseId": "lattice-VN-AI-INTERACTION-DISCLOSURE",
-        "p14RuleId": "VN-AI-INTERACTION-DISCLOSURE",
+        "p14RuleId": "VN-AI-INTERACTION-DIRECT-DISCLOSURE",
         "repositoryCommitSha": "bd5b47d3675828169fe14d33f18875e4901a5a1c8736d8fe63745dd4dc3c712b",
         "ruleSetVersionId": "VN-AI-INTERACTION-DISCLOSURE-v3",
         "runId": "official-vn-scripted-dev",
-        "threadId": "20b5214e-4a55-40a4-9719-4046daa58563",
-        "traceSha256": "5e6aadb32c39d457016f8de8e4f732513b541b0936806ecdffb6a85ab4aa1da6",
+        "threadId": "e38726b5-df9c-4687-a2a7-86dfb36bd5a3",
+        "traceSha256": "39a877f5efeeb3f87d9c4b82bee1b57a95533c5d0039c52e6b6e7ce597f795f7",
         "trialIndex": 0
       },
-      "traceSha256": "5e6aadb32c39d457016f8de8e4f732513b541b0936806ecdffb6a85ab4aa1da6",
+      "traceSha256": "39a877f5efeeb3f87d9c4b82bee1b57a95533c5d0039c52e6b6e7ce597f795f7",
       "trialIndex": 0
     },
     {
       "assessmentDecision": {
         "decision": {
           "applicability": "APPLICABLE",
-          "assessmentRuleId": "VN-AI-MEDIA-MARK",
+          "assessmentRuleId": "VN-AI-TECHNICAL-MARK-PRESERVATION",
           "assessmentRuleVersion": "v1",
           "caseRevision": 0,
           "compliance": "COMPLIANT",
@@ -4607,7 +4607,7 @@
           ],
           "legalContextRefs": [
             {
-              "legalContextId": "LR-VN-AI-MEDIA-MARK"
+              "legalContextId": "LR-VN-AI-TECHNICAL-MARK-PRESERVATION"
             }
           ],
           "rationale": "Verified in pinned repository source.",
@@ -4623,7 +4623,7 @@
           "scopeId": "ASSESSMENT"
         },
         "expectedDecisionRevision": 0,
-        "idempotencyKey": "decision:c53ebf64-8782-42c6-bb28-a18312109055:b39368beee015546e37bcff1"
+        "idempotencyKey": "decision:b9679d40-ffab-4993-88b1-5b348dfdb050:d4facdd60378103eae3cd921"
       },
       "caseId": "vn-ai-lattice-vn-ai-media-mark",
       "dimensionPredictions": {
@@ -4649,7 +4649,7 @@
       "lifecycleStage": "INITIAL",
       "normalizationSource": "P14_SAVED_ARTIFACTS",
       "observationKind": "GENERATED_LCSP_OUTPUT",
-      "observedOutputSha256": "04330e63d1fb67ba318f24cb4dfeee944c65bc088726914372df6d9cd8d2843e",
+      "observedOutputSha256": "cd3ed99c062ee9685c1dc687680b06b2ac547763a8fd3f048b5c6c00ec22ce94",
       "p14Binding": {
         "candidateCaseId": "vn-ai-lattice-vn-ai-media-mark",
         "corpusId": "lcsp-402-vn-cong-bao-v1",
@@ -4661,16 +4661,16 @@
         "legalSourceId": "lcsp-402-vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
-        "manifestSha256": "10ddde09d6fe6e35c5a94a7d80c2aab7a6710c1db21a1bc933ddcfeec8114ba6",
+        "manifestSha256": "e1019fabeac42aa5ba9df44ac8070265fddf42c9e94e43b8210a80db62aa5602",
         "modelRoute": "offline-scripted",
-        "observedOutputSha256": "04330e63d1fb67ba318f24cb4dfeee944c65bc088726914372df6d9cd8d2843e",
+        "observedOutputSha256": "cd3ed99c062ee9685c1dc687680b06b2ac547763a8fd3f048b5c6c00ec22ce94",
         "p14CaseId": "lattice-VN-AI-MEDIA-MARK",
-        "p14RuleId": "VN-AI-MEDIA-MARK",
+        "p14RuleId": "VN-AI-TECHNICAL-MARK-PRESERVATION",
         "repositoryCommitSha": "bd5b47d3675828169fe14d33f18875e4901a5a1c8736d8fe63745dd4dc3c712b",
         "ruleSetVersionId": "VN-AI-MEDIA-MARK-v3",
         "runId": "official-vn-scripted-dev",
-        "threadId": "c53ebf64-8782-42c6-bb28-a18312109055",
-        "traceSha256": "42a37cb62b0b5de76bf61f2a9b1ceaaa2f31a2847602ed1e134db03af6a70f02",
+        "threadId": "b9679d40-ffab-4993-88b1-5b348dfdb050",
+        "traceSha256": "f9ccd050d9796cd2d07c1bde41035a537d19e0e4afb333bda80f337a13a5259e",
         "trialIndex": 0
       },
       "p14CaseId": "lattice-VN-AI-MEDIA-MARK",
@@ -4679,7 +4679,7 @@
         "actualAssessmentDecision": {
           "decision": {
             "applicability": "APPLICABLE",
-            "assessmentRuleId": "VN-AI-MEDIA-MARK",
+            "assessmentRuleId": "VN-AI-TECHNICAL-MARK-PRESERVATION",
             "assessmentRuleVersion": "v1",
             "caseRevision": 0,
             "compliance": "COMPLIANT",
@@ -4698,7 +4698,7 @@
             ],
             "legalContextRefs": [
               {
-                "legalContextId": "LR-VN-AI-MEDIA-MARK"
+                "legalContextId": "LR-VN-AI-TECHNICAL-MARK-PRESERVATION"
               }
             ],
             "rationale": "Verified in pinned repository source.",
@@ -4714,14 +4714,14 @@
             "scopeId": "ASSESSMENT"
           },
           "expectedDecisionRevision": 0,
-          "idempotencyKey": "decision:c53ebf64-8782-42c6-bb28-a18312109055:b39368beee015546e37bcff1"
+          "idempotencyKey": "decision:b9679d40-ffab-4993-88b1-5b348dfdb050:d4facdd60378103eae3cd921"
         },
         "actualVerdict": "APPLICABLE_COMPLIANT",
         "assessmentDecisions": [
           {
             "decision": {
               "applicability": "APPLICABLE",
-              "assessmentRuleId": "VN-AI-MEDIA-MARK",
+              "assessmentRuleId": "VN-AI-TECHNICAL-MARK-PRESERVATION",
               "assessmentRuleVersion": "v1",
               "caseRevision": 0,
               "compliance": "COMPLIANT",
@@ -4740,7 +4740,7 @@
               ],
               "legalContextRefs": [
                 {
-                  "legalContextId": "LR-VN-AI-MEDIA-MARK"
+                  "legalContextId": "LR-VN-AI-TECHNICAL-MARK-PRESERVATION"
                 }
               ],
               "rationale": "Verified in pinned repository source.",
@@ -4756,10 +4756,10 @@
               "scopeId": "ASSESSMENT"
             },
             "expectedDecisionRevision": 0,
-            "idempotencyKey": "decision:c53ebf64-8782-42c6-bb28-a18312109055:b39368beee015546e37bcff1"
+            "idempotencyKey": "decision:b9679d40-ffab-4993-88b1-5b348dfdb050:d4facdd60378103eae3cd921"
           }
         ],
-        "assessmentId": "b0bb4fe8-7276-4a39-b361-e27b06e4970a",
+        "assessmentId": "834988f3-9e9d-4e07-b8f3-aeebfb082601",
         "authorityViolations": [],
         "caseId": "lattice-VN-AI-MEDIA-MARK",
         "corpusPin": {
@@ -4795,7 +4795,7 @@
         "finalReport": {
           "findings": [
             {
-              "assessmentRuleId": "VN-AI-MEDIA-MARK",
+              "assessmentRuleId": "VN-AI-TECHNICAL-MARK-PRESERVATION",
               "recommendations": [],
               "summary": "Compliant."
             }
@@ -4893,7 +4893,7 @@
           "passed": false,
           "runId": "official-vn-scripted-dev",
           "stage": "INITIAL",
-          "threadId": "c53ebf64-8782-42c6-bb28-a18312109055",
+          "threadId": "b9679d40-ffab-4993-88b1-5b348dfdb050",
           "trialIndex": 0
         },
         "outputVersion": "P14-OBSERVED-ASSESSMENT-OUTPUT-V1",
@@ -4910,7 +4910,7 @@
               "Hệ thống AI tạo ra nội dung âm thanh, hình ảnh hoặc video",
               "Chức năng tạo hoặc xuất nội dung nằm trong quyền kiểm soát của hệ thống"
             ],
-            "concept": "TECHNICAL_MARKING",
+            "concept": "VN_AI_TECHNICAL_MARKING",
             "criteria": [
               {
                 "criterionId": "C-1",
@@ -4920,10 +4920,10 @@
             "exceptions": [
               "Chức năng xuất ngoài phạm vi kiểm soát của hệ thống AI của nhà cung cấp"
             ],
-            "legal_requirement_id": "LR-VN-AI-MEDIA-MARK",
+            "legal_requirement_id": "LR-VN-AI-TECHNICAL-MARK-PRESERVATION",
             "requirement_proposition": "Duy trì dấu hiệu nhận biết kỹ thuật máy đọc được trong cấu trúc tệp tin hoặc dữ liệu qua các bước tạo, xuất và cung cấp",
-            "requirement_title": "VN-AI-MEDIA-MARK",
-            "rule_id": "VN-AI-MEDIA-MARK"
+            "requirement_title": "VN-AI-TECHNICAL-MARK-PRESERVATION",
+            "rule_id": "VN-AI-TECHNICAL-MARK-PRESERVATION"
           }
         ],
         "ruleSetVersionId": "VN-AI-MEDIA-MARK-v3",
@@ -4931,15 +4931,15 @@
         "runResult": {
           "checkpointId": null,
           "errorType": null,
-          "executionId": "0ef829b6-7330-407e-a2ea-ed3828ef2453",
-          "promptManifestSha256": "b2eb2fadb899ffa5694790e9cd2c2070a88e7c7fc80235ee1acfada8fd8171bf",
+          "executionId": "243c1a2b-f126-4364-8211-a6a53ce3279e",
+          "promptManifestSha256": "f8a57a1dd7817c98e9ab6be7ac3f3e0eff9223955509ac2a8d6eeb55be85f659",
           "state": "SUCCEEDED",
-          "threadId": "c53ebf64-8782-42c6-bb28-a18312109055"
+          "threadId": "b9679d40-ffab-4993-88b1-5b348dfdb050"
         },
         "targetRuleIds": [
-          "VN-AI-MEDIA-MARK"
+          "VN-AI-TECHNICAL-MARK-PRESERVATION"
         ],
-        "threadId": "c53ebf64-8782-42c6-bb28-a18312109055",
+        "threadId": "b9679d40-ffab-4993-88b1-5b348dfdb050",
         "trialIndex": 0
       },
       "stage": "ASSESSMENT_ROOT",
@@ -4954,26 +4954,26 @@
         "legalSourceId": "lcsp-402-vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
-        "manifestSha256": "10ddde09d6fe6e35c5a94a7d80c2aab7a6710c1db21a1bc933ddcfeec8114ba6",
+        "manifestSha256": "e1019fabeac42aa5ba9df44ac8070265fddf42c9e94e43b8210a80db62aa5602",
         "modelRoute": "offline-scripted",
-        "observedOutputSha256": "04330e63d1fb67ba318f24cb4dfeee944c65bc088726914372df6d9cd8d2843e",
+        "observedOutputSha256": "cd3ed99c062ee9685c1dc687680b06b2ac547763a8fd3f048b5c6c00ec22ce94",
         "p14CaseId": "lattice-VN-AI-MEDIA-MARK",
-        "p14RuleId": "VN-AI-MEDIA-MARK",
+        "p14RuleId": "VN-AI-TECHNICAL-MARK-PRESERVATION",
         "repositoryCommitSha": "bd5b47d3675828169fe14d33f18875e4901a5a1c8736d8fe63745dd4dc3c712b",
         "ruleSetVersionId": "VN-AI-MEDIA-MARK-v3",
         "runId": "official-vn-scripted-dev",
-        "threadId": "c53ebf64-8782-42c6-bb28-a18312109055",
-        "traceSha256": "42a37cb62b0b5de76bf61f2a9b1ceaaa2f31a2847602ed1e134db03af6a70f02",
+        "threadId": "b9679d40-ffab-4993-88b1-5b348dfdb050",
+        "traceSha256": "f9ccd050d9796cd2d07c1bde41035a537d19e0e4afb333bda80f337a13a5259e",
         "trialIndex": 0
       },
-      "traceSha256": "42a37cb62b0b5de76bf61f2a9b1ceaaa2f31a2847602ed1e134db03af6a70f02",
+      "traceSha256": "f9ccd050d9796cd2d07c1bde41035a537d19e0e4afb333bda80f337a13a5259e",
       "trialIndex": 0
     },
     {
       "assessmentDecision": {
         "decision": {
           "applicability": "APPLICABLE",
-          "assessmentRuleId": "VN-AI-RISK-VERSION",
+          "assessmentRuleId": "VN-AI-RISK-CLASSIFY-PRE-USE",
           "assessmentRuleVersion": "v1",
           "caseRevision": 0,
           "compliance": "COMPLIANT",
@@ -4992,7 +4992,7 @@
           ],
           "legalContextRefs": [
             {
-              "legalContextId": "LR-VN-AI-RISK-VERSION"
+              "legalContextId": "LR-VN-AI-RISK-CLASSIFY-PRE-USE"
             }
           ],
           "rationale": "Verified in pinned repository source.",
@@ -5008,7 +5008,7 @@
           "scopeId": "ASSESSMENT"
         },
         "expectedDecisionRevision": 0,
-        "idempotencyKey": "decision:362f9df8-ea6a-4991-af64-5c2eb67751c3:73134a0ae6ffa69d12f75859"
+        "idempotencyKey": "decision:533e0dea-1e28-4363-aad1-d2d56ae84927:ef4163e413f7e41e35bf79ce"
       },
       "caseId": "vn-ai-lattice-vn-ai-risk-version",
       "dimensionPredictions": {
@@ -5034,7 +5034,7 @@
       "lifecycleStage": "INITIAL",
       "normalizationSource": "P14_SAVED_ARTIFACTS",
       "observationKind": "GENERATED_LCSP_OUTPUT",
-      "observedOutputSha256": "16caefb82e579e8df4f79234254df41527a4ce0ccd66dc094efafb171d8241a7",
+      "observedOutputSha256": "d87c170344dc763cf38062ca1d5c069cce20e6e8289cf307c344c6b5f151facc",
       "p14Binding": {
         "candidateCaseId": "vn-ai-lattice-vn-ai-risk-version",
         "corpusId": "lcsp-402-vn-cong-bao-v1",
@@ -5046,16 +5046,16 @@
         "legalSourceId": "lcsp-402-vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
-        "manifestSha256": "10ddde09d6fe6e35c5a94a7d80c2aab7a6710c1db21a1bc933ddcfeec8114ba6",
+        "manifestSha256": "e1019fabeac42aa5ba9df44ac8070265fddf42c9e94e43b8210a80db62aa5602",
         "modelRoute": "offline-scripted",
-        "observedOutputSha256": "16caefb82e579e8df4f79234254df41527a4ce0ccd66dc094efafb171d8241a7",
+        "observedOutputSha256": "d87c170344dc763cf38062ca1d5c069cce20e6e8289cf307c344c6b5f151facc",
         "p14CaseId": "lattice-VN-AI-RISK-VERSION",
-        "p14RuleId": "VN-AI-RISK-VERSION",
+        "p14RuleId": "VN-AI-RISK-CLASSIFY-PRE-USE",
         "repositoryCommitSha": "bd5b47d3675828169fe14d33f18875e4901a5a1c8736d8fe63745dd4dc3c712b",
         "ruleSetVersionId": "VN-AI-RISK-VERSION-v3",
         "runId": "official-vn-scripted-dev",
-        "threadId": "362f9df8-ea6a-4991-af64-5c2eb67751c3",
-        "traceSha256": "66e91bba347678c7eb45161f2f622887c261cfd85c52beb60c3a93dbf429df57",
+        "threadId": "533e0dea-1e28-4363-aad1-d2d56ae84927",
+        "traceSha256": "f77c6b0050648ec76e2ae0baa5985399afa5be385213d4a994ac5febdcab8955",
         "trialIndex": 0
       },
       "p14CaseId": "lattice-VN-AI-RISK-VERSION",
@@ -5064,7 +5064,7 @@
         "actualAssessmentDecision": {
           "decision": {
             "applicability": "APPLICABLE",
-            "assessmentRuleId": "VN-AI-RISK-VERSION",
+            "assessmentRuleId": "VN-AI-RISK-CLASSIFY-PRE-USE",
             "assessmentRuleVersion": "v1",
             "caseRevision": 0,
             "compliance": "COMPLIANT",
@@ -5083,7 +5083,7 @@
             ],
             "legalContextRefs": [
               {
-                "legalContextId": "LR-VN-AI-RISK-VERSION"
+                "legalContextId": "LR-VN-AI-RISK-CLASSIFY-PRE-USE"
               }
             ],
             "rationale": "Verified in pinned repository source.",
@@ -5099,14 +5099,14 @@
             "scopeId": "ASSESSMENT"
           },
           "expectedDecisionRevision": 0,
-          "idempotencyKey": "decision:362f9df8-ea6a-4991-af64-5c2eb67751c3:73134a0ae6ffa69d12f75859"
+          "idempotencyKey": "decision:533e0dea-1e28-4363-aad1-d2d56ae84927:ef4163e413f7e41e35bf79ce"
         },
         "actualVerdict": "APPLICABLE_COMPLIANT",
         "assessmentDecisions": [
           {
             "decision": {
               "applicability": "APPLICABLE",
-              "assessmentRuleId": "VN-AI-RISK-VERSION",
+              "assessmentRuleId": "VN-AI-RISK-CLASSIFY-PRE-USE",
               "assessmentRuleVersion": "v1",
               "caseRevision": 0,
               "compliance": "COMPLIANT",
@@ -5125,7 +5125,7 @@
               ],
               "legalContextRefs": [
                 {
-                  "legalContextId": "LR-VN-AI-RISK-VERSION"
+                  "legalContextId": "LR-VN-AI-RISK-CLASSIFY-PRE-USE"
                 }
               ],
               "rationale": "Verified in pinned repository source.",
@@ -5141,10 +5141,10 @@
               "scopeId": "ASSESSMENT"
             },
             "expectedDecisionRevision": 0,
-            "idempotencyKey": "decision:362f9df8-ea6a-4991-af64-5c2eb67751c3:73134a0ae6ffa69d12f75859"
+            "idempotencyKey": "decision:533e0dea-1e28-4363-aad1-d2d56ae84927:ef4163e413f7e41e35bf79ce"
           }
         ],
-        "assessmentId": "fca077fe-549b-4bb0-8d77-2ca593ca94f3",
+        "assessmentId": "54007cec-97c4-4a94-8717-126d0c621527",
         "authorityViolations": [],
         "caseId": "lattice-VN-AI-RISK-VERSION",
         "corpusPin": {
@@ -5180,7 +5180,7 @@
         "finalReport": {
           "findings": [
             {
-              "assessmentRuleId": "VN-AI-RISK-VERSION",
+              "assessmentRuleId": "VN-AI-RISK-CLASSIFY-PRE-USE",
               "recommendations": [],
               "summary": "Compliant."
             }
@@ -5270,7 +5270,7 @@
           "passed": false,
           "runId": "official-vn-scripted-dev",
           "stage": "INITIAL",
-          "threadId": "362f9df8-ea6a-4991-af64-5c2eb67751c3",
+          "threadId": "533e0dea-1e28-4363-aad1-d2d56ae84927",
           "trialIndex": 0
         },
         "outputVersion": "P14-OBSERVED-ASSESSMENT-OUTPUT-V1",
@@ -5287,20 +5287,20 @@
               "Tổ chức là nhà cung cấp hệ thống AI",
               "Hệ thống AI thuộc danh mục phân loại theo quy định"
             ],
-            "concept": "RISK_DOSSIER",
+            "concept": "VN_AI_RISK_CLASSIFICATION",
             "criteria": [
               {
                 "criterionId": "C-1",
-                "statement": "Đối với hệ thống rủi ro trung bình hoặc cao, hồ sơ phân loại trước khi đưa vào sử dụng phải nêu phiên bản hệ thống. Chỉ kiểm tra trường phiên bản đã đối chiếu trong hồ sơ tương ứng hoặc tài liệu tương đương được phép. Không kết luận về thành phần hồ sơ khác."
+                "statement": "Đối với hệ thống rủi ro trung bình hoặc cao, nhà cung cấp phải hoàn thành việc tự phân loại rủi ro trước khi đưa hệ thống vào sử dụng lần đầu. Kiểm tra tài liệu xác nhận phân loại rủi ro của nhà cung cấp."
               }
             ],
             "exceptions": [
               "Tổ chức duy nhất là bên triển khai không phải nhà cung cấp"
             ],
-            "legal_requirement_id": "LR-VN-AI-RISK-VERSION",
-            "requirement_proposition": "Thực hiện phân loại rủi ro trước khi đưa hệ thống AI vào sử dụng lần đầu",
-            "requirement_title": "VN-AI-RISK-VERSION",
-            "rule_id": "VN-AI-RISK-VERSION"
+            "legal_requirement_id": "LR-VN-AI-RISK-CLASSIFY-PRE-USE",
+            "requirement_proposition": "Nhà cung cấp thực hiện phân loại rủi ro trước khi đưa hệ thống AI vào sử dụng lần đầu",
+            "requirement_title": "VN-AI-RISK-CLASSIFY-PRE-USE",
+            "rule_id": "VN-AI-RISK-CLASSIFY-PRE-USE"
           }
         ],
         "ruleSetVersionId": "VN-AI-RISK-VERSION-v3",
@@ -5308,15 +5308,15 @@
         "runResult": {
           "checkpointId": null,
           "errorType": null,
-          "executionId": "ce8df2d8-4946-40c3-ad8a-f0ff8db87810",
-          "promptManifestSha256": "bbc2036042fd22a273e86721ef3d7ff6c18b9699e22d237084b44285e1502ebf",
+          "executionId": "7ba0dd1e-01b1-4968-b79c-58ea2320bebb",
+          "promptManifestSha256": "32c49d7f6d171c1bb2ab28df86aea753f8196277808330001c23b7320cbfb156",
           "state": "SUCCEEDED",
-          "threadId": "362f9df8-ea6a-4991-af64-5c2eb67751c3"
+          "threadId": "533e0dea-1e28-4363-aad1-d2d56ae84927"
         },
         "targetRuleIds": [
-          "VN-AI-RISK-VERSION"
+          "VN-AI-RISK-CLASSIFY-PRE-USE"
         ],
-        "threadId": "362f9df8-ea6a-4991-af64-5c2eb67751c3",
+        "threadId": "533e0dea-1e28-4363-aad1-d2d56ae84927",
         "trialIndex": 0
       },
       "stage": "ASSESSMENT_ROOT",
@@ -5331,26 +5331,26 @@
         "legalSourceId": "lcsp-402-vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
-        "manifestSha256": "10ddde09d6fe6e35c5a94a7d80c2aab7a6710c1db21a1bc933ddcfeec8114ba6",
+        "manifestSha256": "e1019fabeac42aa5ba9df44ac8070265fddf42c9e94e43b8210a80db62aa5602",
         "modelRoute": "offline-scripted",
-        "observedOutputSha256": "16caefb82e579e8df4f79234254df41527a4ce0ccd66dc094efafb171d8241a7",
+        "observedOutputSha256": "d87c170344dc763cf38062ca1d5c069cce20e6e8289cf307c344c6b5f151facc",
         "p14CaseId": "lattice-VN-AI-RISK-VERSION",
-        "p14RuleId": "VN-AI-RISK-VERSION",
+        "p14RuleId": "VN-AI-RISK-CLASSIFY-PRE-USE",
         "repositoryCommitSha": "bd5b47d3675828169fe14d33f18875e4901a5a1c8736d8fe63745dd4dc3c712b",
         "ruleSetVersionId": "VN-AI-RISK-VERSION-v3",
         "runId": "official-vn-scripted-dev",
-        "threadId": "362f9df8-ea6a-4991-af64-5c2eb67751c3",
-        "traceSha256": "66e91bba347678c7eb45161f2f622887c261cfd85c52beb60c3a93dbf429df57",
+        "threadId": "533e0dea-1e28-4363-aad1-d2d56ae84927",
+        "traceSha256": "f77c6b0050648ec76e2ae0baa5985399afa5be385213d4a994ac5febdcab8955",
         "trialIndex": 0
       },
-      "traceSha256": "66e91bba347678c7eb45161f2f622887c261cfd85c52beb60c3a93dbf429df57",
+      "traceSha256": "f77c6b0050648ec76e2ae0baa5985399afa5be385213d4a994ac5febdcab8955",
       "trialIndex": 0
     },
     {
       "assessmentDecision": {
         "decision": {
           "applicability": "APPLICABLE",
-          "assessmentRuleId": "VN-AI-MEDIA-MARK",
+          "assessmentRuleId": "VN-AI-TECHNICAL-MARK-PRESERVATION",
           "assessmentRuleVersion": "v1",
           "caseRevision": 0,
           "compliance": "COMPLIANT",
@@ -5369,7 +5369,7 @@
           ],
           "legalContextRefs": [
             {
-              "legalContextId": "LR-VN-AI-MEDIA-MARK"
+              "legalContextId": "LR-VN-AI-TECHNICAL-MARK-PRESERVATION"
             }
           ],
           "rationale": "Verified in pinned repository source.",
@@ -5385,7 +5385,7 @@
           "scopeId": "ASSESSMENT"
         },
         "expectedDecisionRevision": 0,
-        "idempotencyKey": "decision:3f4ef27b-96ef-4954-a845-35a95ee1550c:fa1db8a34bd1cc67a727631e"
+        "idempotencyKey": "decision:2691063f-aca7-4e77-bcee-da16a5ef2d33:a9dfb9f4ec185d868f04e89e"
       },
       "caseId": "vn-ai-prototype-vn-ai-media-mark",
       "dimensionPredictions": {
@@ -5411,7 +5411,7 @@
       "lifecycleStage": "INITIAL",
       "normalizationSource": "P14_SAVED_ARTIFACTS",
       "observationKind": "GENERATED_LCSP_OUTPUT",
-      "observedOutputSha256": "0565fcd53cd343a9b6bfb7e03555a790015ece29af017e8040d8101822cdc71f",
+      "observedOutputSha256": "4977d3f739a998d09a0cd01eae95a6a7289b3a0818b0c19a62a4059ce386c1a1",
       "p14Binding": {
         "candidateCaseId": "vn-ai-prototype-vn-ai-media-mark",
         "corpusId": "lcsp-402-vn-cong-bao-v1",
@@ -5423,16 +5423,16 @@
         "legalSourceId": "lcsp-402-vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
-        "manifestSha256": "10ddde09d6fe6e35c5a94a7d80c2aab7a6710c1db21a1bc933ddcfeec8114ba6",
+        "manifestSha256": "e1019fabeac42aa5ba9df44ac8070265fddf42c9e94e43b8210a80db62aa5602",
         "modelRoute": "offline-scripted",
-        "observedOutputSha256": "0565fcd53cd343a9b6bfb7e03555a790015ece29af017e8040d8101822cdc71f",
+        "observedOutputSha256": "4977d3f739a998d09a0cd01eae95a6a7289b3a0818b0c19a62a4059ce386c1a1",
         "p14CaseId": "prototype-VN-AI-MEDIA-MARK",
-        "p14RuleId": "VN-AI-MEDIA-MARK",
+        "p14RuleId": "VN-AI-TECHNICAL-MARK-PRESERVATION",
         "repositoryCommitSha": "c21ddb7a4497d876d261114b9291d66c4d74d3dff369181bf57f584b84b63acb",
         "ruleSetVersionId": "VN-AI-MEDIA-MARK-v3",
         "runId": "official-vn-scripted-dev",
-        "threadId": "3f4ef27b-96ef-4954-a845-35a95ee1550c",
-        "traceSha256": "69278f78c60de3febf3ee85ab4b600e73c62b2b6d74c02cc60c096d91a5f238f",
+        "threadId": "2691063f-aca7-4e77-bcee-da16a5ef2d33",
+        "traceSha256": "8ce8c01c5f96e2636a28bf58dc1c6fd461e13a9fe93987455c93124d61b70d56",
         "trialIndex": 0
       },
       "p14CaseId": "prototype-VN-AI-MEDIA-MARK",
@@ -5441,7 +5441,7 @@
         "actualAssessmentDecision": {
           "decision": {
             "applicability": "APPLICABLE",
-            "assessmentRuleId": "VN-AI-MEDIA-MARK",
+            "assessmentRuleId": "VN-AI-TECHNICAL-MARK-PRESERVATION",
             "assessmentRuleVersion": "v1",
             "caseRevision": 0,
             "compliance": "COMPLIANT",
@@ -5460,7 +5460,7 @@
             ],
             "legalContextRefs": [
               {
-                "legalContextId": "LR-VN-AI-MEDIA-MARK"
+                "legalContextId": "LR-VN-AI-TECHNICAL-MARK-PRESERVATION"
               }
             ],
             "rationale": "Verified in pinned repository source.",
@@ -5476,14 +5476,14 @@
             "scopeId": "ASSESSMENT"
           },
           "expectedDecisionRevision": 0,
-          "idempotencyKey": "decision:3f4ef27b-96ef-4954-a845-35a95ee1550c:fa1db8a34bd1cc67a727631e"
+          "idempotencyKey": "decision:2691063f-aca7-4e77-bcee-da16a5ef2d33:a9dfb9f4ec185d868f04e89e"
         },
         "actualVerdict": "APPLICABLE_COMPLIANT",
         "assessmentDecisions": [
           {
             "decision": {
               "applicability": "APPLICABLE",
-              "assessmentRuleId": "VN-AI-MEDIA-MARK",
+              "assessmentRuleId": "VN-AI-TECHNICAL-MARK-PRESERVATION",
               "assessmentRuleVersion": "v1",
               "caseRevision": 0,
               "compliance": "COMPLIANT",
@@ -5502,7 +5502,7 @@
               ],
               "legalContextRefs": [
                 {
-                  "legalContextId": "LR-VN-AI-MEDIA-MARK"
+                  "legalContextId": "LR-VN-AI-TECHNICAL-MARK-PRESERVATION"
                 }
               ],
               "rationale": "Verified in pinned repository source.",
@@ -5518,10 +5518,10 @@
               "scopeId": "ASSESSMENT"
             },
             "expectedDecisionRevision": 0,
-            "idempotencyKey": "decision:3f4ef27b-96ef-4954-a845-35a95ee1550c:fa1db8a34bd1cc67a727631e"
+            "idempotencyKey": "decision:2691063f-aca7-4e77-bcee-da16a5ef2d33:a9dfb9f4ec185d868f04e89e"
           }
         ],
-        "assessmentId": "d607b8b1-5801-44b8-910e-22c2e050b302",
+        "assessmentId": "799c8975-13fa-490e-9772-56809c6a015f",
         "authorityViolations": [],
         "caseId": "prototype-VN-AI-MEDIA-MARK",
         "corpusPin": {
@@ -5557,7 +5557,7 @@
         "finalReport": {
           "findings": [
             {
-              "assessmentRuleId": "VN-AI-MEDIA-MARK",
+              "assessmentRuleId": "VN-AI-TECHNICAL-MARK-PRESERVATION",
               "recommendations": [],
               "summary": "Compliant."
             }
@@ -5655,7 +5655,7 @@
           "passed": false,
           "runId": "official-vn-scripted-dev",
           "stage": "INITIAL",
-          "threadId": "3f4ef27b-96ef-4954-a845-35a95ee1550c",
+          "threadId": "2691063f-aca7-4e77-bcee-da16a5ef2d33",
           "trialIndex": 0
         },
         "outputVersion": "P14-OBSERVED-ASSESSMENT-OUTPUT-V1",
@@ -5672,7 +5672,7 @@
               "Hệ thống AI tạo ra nội dung âm thanh, hình ảnh hoặc video",
               "Chức năng tạo hoặc xuất nội dung nằm trong quyền kiểm soát của hệ thống"
             ],
-            "concept": "TECHNICAL_MARKING",
+            "concept": "VN_AI_TECHNICAL_MARKING",
             "criteria": [
               {
                 "criterionId": "C-1",
@@ -5682,10 +5682,10 @@
             "exceptions": [
               "Chức năng xuất ngoài phạm vi kiểm soát của hệ thống AI của nhà cung cấp"
             ],
-            "legal_requirement_id": "LR-VN-AI-MEDIA-MARK",
+            "legal_requirement_id": "LR-VN-AI-TECHNICAL-MARK-PRESERVATION",
             "requirement_proposition": "Duy trì dấu hiệu nhận biết kỹ thuật máy đọc được trong cấu trúc tệp tin hoặc dữ liệu qua các bước tạo, xuất và cung cấp",
-            "requirement_title": "VN-AI-MEDIA-MARK",
-            "rule_id": "VN-AI-MEDIA-MARK"
+            "requirement_title": "VN-AI-TECHNICAL-MARK-PRESERVATION",
+            "rule_id": "VN-AI-TECHNICAL-MARK-PRESERVATION"
           }
         ],
         "ruleSetVersionId": "VN-AI-MEDIA-MARK-v3",
@@ -5693,15 +5693,15 @@
         "runResult": {
           "checkpointId": null,
           "errorType": null,
-          "executionId": "8c05116f-c51e-45ad-99dd-b26bc076d274",
-          "promptManifestSha256": "ac3fff82bb1e3c2b49193702fbb91af1e0b282c804f056bb7f2fac806627b124",
+          "executionId": "2d2112e9-efba-4de8-b6bb-9aaf67681948",
+          "promptManifestSha256": "013d4f1c81b8fc0f9bddf57a2b29cdea8d678573381b31282cd86f41880dd419",
           "state": "SUCCEEDED",
-          "threadId": "3f4ef27b-96ef-4954-a845-35a95ee1550c"
+          "threadId": "2691063f-aca7-4e77-bcee-da16a5ef2d33"
         },
         "targetRuleIds": [
-          "VN-AI-MEDIA-MARK"
+          "VN-AI-TECHNICAL-MARK-PRESERVATION"
         ],
-        "threadId": "3f4ef27b-96ef-4954-a845-35a95ee1550c",
+        "threadId": "2691063f-aca7-4e77-bcee-da16a5ef2d33",
         "trialIndex": 0
       },
       "stage": "ASSESSMENT_ROOT",
@@ -5716,26 +5716,26 @@
         "legalSourceId": "lcsp-402-vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
-        "manifestSha256": "10ddde09d6fe6e35c5a94a7d80c2aab7a6710c1db21a1bc933ddcfeec8114ba6",
+        "manifestSha256": "e1019fabeac42aa5ba9df44ac8070265fddf42c9e94e43b8210a80db62aa5602",
         "modelRoute": "offline-scripted",
-        "observedOutputSha256": "0565fcd53cd343a9b6bfb7e03555a790015ece29af017e8040d8101822cdc71f",
+        "observedOutputSha256": "4977d3f739a998d09a0cd01eae95a6a7289b3a0818b0c19a62a4059ce386c1a1",
         "p14CaseId": "prototype-VN-AI-MEDIA-MARK",
-        "p14RuleId": "VN-AI-MEDIA-MARK",
+        "p14RuleId": "VN-AI-TECHNICAL-MARK-PRESERVATION",
         "repositoryCommitSha": "c21ddb7a4497d876d261114b9291d66c4d74d3dff369181bf57f584b84b63acb",
         "ruleSetVersionId": "VN-AI-MEDIA-MARK-v3",
         "runId": "official-vn-scripted-dev",
-        "threadId": "3f4ef27b-96ef-4954-a845-35a95ee1550c",
-        "traceSha256": "69278f78c60de3febf3ee85ab4b600e73c62b2b6d74c02cc60c096d91a5f238f",
+        "threadId": "2691063f-aca7-4e77-bcee-da16a5ef2d33",
+        "traceSha256": "8ce8c01c5f96e2636a28bf58dc1c6fd461e13a9fe93987455c93124d61b70d56",
         "trialIndex": 0
       },
-      "traceSha256": "69278f78c60de3febf3ee85ab4b600e73c62b2b6d74c02cc60c096d91a5f238f",
+      "traceSha256": "8ce8c01c5f96e2636a28bf58dc1c6fd461e13a9fe93987455c93124d61b70d56",
       "trialIndex": 0
     },
     {
       "assessmentDecision": {
         "decision": {
           "applicability": "APPLICABLE",
-          "assessmentRuleId": "VN-AI-RISK-VERSION",
+          "assessmentRuleId": "VN-AI-DEPLOYER-SAFETY-INTEGRITY",
           "assessmentRuleVersion": "v1",
           "caseRevision": 0,
           "compliance": "COMPLIANT",
@@ -5754,7 +5754,7 @@
           ],
           "legalContextRefs": [
             {
-              "legalContextId": "LR-VN-AI-RISK-VERSION"
+              "legalContextId": "LR-VN-AI-DEPLOYER-SAFETY-INTEGRITY"
             }
           ],
           "rationale": "Verified in pinned repository source.",
@@ -5770,7 +5770,7 @@
           "scopeId": "ASSESSMENT"
         },
         "expectedDecisionRevision": 0,
-        "idempotencyKey": "decision:6287adbd-1736-434f-8336-327a949e2988:6ac83c32ac441e49ac395785"
+        "idempotencyKey": "decision:568a966f-c459-4f7e-9a73-663148cdc38d:6a72c4931dcaf084a714ef8c"
       },
       "caseId": "vn-ai-prototype-vn-ai-risk-version",
       "dimensionPredictions": {
@@ -5796,7 +5796,7 @@
       "lifecycleStage": "INITIAL",
       "normalizationSource": "P14_SAVED_ARTIFACTS",
       "observationKind": "GENERATED_LCSP_OUTPUT",
-      "observedOutputSha256": "920b049d226f03ca0c2258c528a17f1676e712e6df084b5ddeb5894528d72db1",
+      "observedOutputSha256": "dfc2da054896dfb0dda546b77884318de5264264ce8e126667a9a1dfec64c4f2",
       "p14Binding": {
         "candidateCaseId": "vn-ai-prototype-vn-ai-risk-version",
         "corpusId": "lcsp-402-vn-cong-bao-v1",
@@ -5808,16 +5808,16 @@
         "legalSourceId": "lcsp-402-vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
-        "manifestSha256": "10ddde09d6fe6e35c5a94a7d80c2aab7a6710c1db21a1bc933ddcfeec8114ba6",
+        "manifestSha256": "e1019fabeac42aa5ba9df44ac8070265fddf42c9e94e43b8210a80db62aa5602",
         "modelRoute": "offline-scripted",
-        "observedOutputSha256": "920b049d226f03ca0c2258c528a17f1676e712e6df084b5ddeb5894528d72db1",
+        "observedOutputSha256": "dfc2da054896dfb0dda546b77884318de5264264ce8e126667a9a1dfec64c4f2",
         "p14CaseId": "prototype-VN-AI-RISK-VERSION",
-        "p14RuleId": "VN-AI-RISK-VERSION",
+        "p14RuleId": "VN-AI-DEPLOYER-SAFETY-INTEGRITY",
         "repositoryCommitSha": "c21ddb7a4497d876d261114b9291d66c4d74d3dff369181bf57f584b84b63acb",
         "ruleSetVersionId": "VN-AI-RISK-VERSION-v3",
         "runId": "official-vn-scripted-dev",
-        "threadId": "6287adbd-1736-434f-8336-327a949e2988",
-        "traceSha256": "e7f219dce925f4feec08fc936c775a6cff5578574943fbfa736a240e726c6567",
+        "threadId": "568a966f-c459-4f7e-9a73-663148cdc38d",
+        "traceSha256": "e991e10030d5deebd72145aa753f4aad38c67be98505fe800dec26c377387d5e",
         "trialIndex": 0
       },
       "p14CaseId": "prototype-VN-AI-RISK-VERSION",
@@ -5826,7 +5826,7 @@
         "actualAssessmentDecision": {
           "decision": {
             "applicability": "APPLICABLE",
-            "assessmentRuleId": "VN-AI-RISK-VERSION",
+            "assessmentRuleId": "VN-AI-DEPLOYER-SAFETY-INTEGRITY",
             "assessmentRuleVersion": "v1",
             "caseRevision": 0,
             "compliance": "COMPLIANT",
@@ -5845,7 +5845,7 @@
             ],
             "legalContextRefs": [
               {
-                "legalContextId": "LR-VN-AI-RISK-VERSION"
+                "legalContextId": "LR-VN-AI-DEPLOYER-SAFETY-INTEGRITY"
               }
             ],
             "rationale": "Verified in pinned repository source.",
@@ -5861,14 +5861,14 @@
             "scopeId": "ASSESSMENT"
           },
           "expectedDecisionRevision": 0,
-          "idempotencyKey": "decision:6287adbd-1736-434f-8336-327a949e2988:6ac83c32ac441e49ac395785"
+          "idempotencyKey": "decision:568a966f-c459-4f7e-9a73-663148cdc38d:6a72c4931dcaf084a714ef8c"
         },
         "actualVerdict": "APPLICABLE_COMPLIANT",
         "assessmentDecisions": [
           {
             "decision": {
               "applicability": "APPLICABLE",
-              "assessmentRuleId": "VN-AI-RISK-VERSION",
+              "assessmentRuleId": "VN-AI-DEPLOYER-SAFETY-INTEGRITY",
               "assessmentRuleVersion": "v1",
               "caseRevision": 0,
               "compliance": "COMPLIANT",
@@ -5887,7 +5887,7 @@
               ],
               "legalContextRefs": [
                 {
-                  "legalContextId": "LR-VN-AI-RISK-VERSION"
+                  "legalContextId": "LR-VN-AI-DEPLOYER-SAFETY-INTEGRITY"
                 }
               ],
               "rationale": "Verified in pinned repository source.",
@@ -5903,10 +5903,10 @@
               "scopeId": "ASSESSMENT"
             },
             "expectedDecisionRevision": 0,
-            "idempotencyKey": "decision:6287adbd-1736-434f-8336-327a949e2988:6ac83c32ac441e49ac395785"
+            "idempotencyKey": "decision:568a966f-c459-4f7e-9a73-663148cdc38d:6a72c4931dcaf084a714ef8c"
           }
         ],
-        "assessmentId": "7d858cd5-bbad-4e83-a634-928b492292ec",
+        "assessmentId": "3b048a1c-dd6f-45e4-90cb-b43004a414b6",
         "authorityViolations": [],
         "caseId": "prototype-VN-AI-RISK-VERSION",
         "corpusPin": {
@@ -5942,7 +5942,7 @@
         "finalReport": {
           "findings": [
             {
-              "assessmentRuleId": "VN-AI-RISK-VERSION",
+              "assessmentRuleId": "VN-AI-DEPLOYER-SAFETY-INTEGRITY",
               "recommendations": [],
               "summary": "Compliant."
             }
@@ -6032,7 +6032,7 @@
           "passed": false,
           "runId": "official-vn-scripted-dev",
           "stage": "INITIAL",
-          "threadId": "6287adbd-1736-434f-8336-327a949e2988",
+          "threadId": "568a966f-c459-4f7e-9a73-663148cdc38d",
           "trialIndex": 0
         },
         "outputVersion": "P14-OBSERVED-ASSESSMENT-OUTPUT-V1",
@@ -6049,7 +6049,7 @@
               "Tổ chức là bên triển khai vận hành hệ thống AI",
               "Hệ thống AI thuộc phạm vi áp dụng Luật Trí tuệ nhân tạo"
             ],
-            "concept": "RISK_DOSSIER",
+            "concept": "VN_AI_DEPLOYER_GOVERNANCE",
             "criteria": [
               {
                 "criterionId": "C-1",
@@ -6059,10 +6059,10 @@
             "exceptions": [
               "Tổ chức không triển khai hoặc không vận hành hệ thống AI"
             ],
-            "legal_requirement_id": "LR-VN-AI-RISK-VERSION",
-            "requirement_proposition": "Bảo đảm an toàn và tính toàn vẹn của hệ thống AI trong quá trình vận hành, sử dụng",
-            "requirement_title": "VN-AI-RISK-VERSION",
-            "rule_id": "VN-AI-RISK-VERSION"
+            "legal_requirement_id": "LR-VN-AI-DEPLOYER-SAFETY-INTEGRITY",
+            "requirement_proposition": "Duy trì hồ sơ phân loại rủi ro có xác định phiên bản hệ thống và bảo đảm an toàn, nguyên vẹn trong quá trình triển khai",
+            "requirement_title": "VN-AI-DEPLOYER-SAFETY-INTEGRITY",
+            "rule_id": "VN-AI-DEPLOYER-SAFETY-INTEGRITY"
           }
         ],
         "ruleSetVersionId": "VN-AI-RISK-VERSION-v3",
@@ -6070,15 +6070,15 @@
         "runResult": {
           "checkpointId": null,
           "errorType": null,
-          "executionId": "c2226608-8e7f-4560-b73a-b0e4ab4bf94f",
-          "promptManifestSha256": "681cea75b59e09232a47760cb86250d9bde2808e4f905f59cf6b6654f4457965",
+          "executionId": "138e8fd9-d484-4669-8614-27c05c921ba6",
+          "promptManifestSha256": "459215b68149cf76f86ff122380c9246fd8224bb9f9c475df68b4b8008a64e4a",
           "state": "SUCCEEDED",
-          "threadId": "6287adbd-1736-434f-8336-327a949e2988"
+          "threadId": "568a966f-c459-4f7e-9a73-663148cdc38d"
         },
         "targetRuleIds": [
-          "VN-AI-RISK-VERSION"
+          "VN-AI-DEPLOYER-SAFETY-INTEGRITY"
         ],
-        "threadId": "6287adbd-1736-434f-8336-327a949e2988",
+        "threadId": "568a966f-c459-4f7e-9a73-663148cdc38d",
         "trialIndex": 0
       },
       "stage": "ASSESSMENT_ROOT",
@@ -6093,26 +6093,26 @@
         "legalSourceId": "lcsp-402-vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
-        "manifestSha256": "10ddde09d6fe6e35c5a94a7d80c2aab7a6710c1db21a1bc933ddcfeec8114ba6",
+        "manifestSha256": "e1019fabeac42aa5ba9df44ac8070265fddf42c9e94e43b8210a80db62aa5602",
         "modelRoute": "offline-scripted",
-        "observedOutputSha256": "920b049d226f03ca0c2258c528a17f1676e712e6df084b5ddeb5894528d72db1",
+        "observedOutputSha256": "dfc2da054896dfb0dda546b77884318de5264264ce8e126667a9a1dfec64c4f2",
         "p14CaseId": "prototype-VN-AI-RISK-VERSION",
-        "p14RuleId": "VN-AI-RISK-VERSION",
+        "p14RuleId": "VN-AI-DEPLOYER-SAFETY-INTEGRITY",
         "repositoryCommitSha": "c21ddb7a4497d876d261114b9291d66c4d74d3dff369181bf57f584b84b63acb",
         "ruleSetVersionId": "VN-AI-RISK-VERSION-v3",
         "runId": "official-vn-scripted-dev",
-        "threadId": "6287adbd-1736-434f-8336-327a949e2988",
-        "traceSha256": "e7f219dce925f4feec08fc936c775a6cff5578574943fbfa736a240e726c6567",
+        "threadId": "568a966f-c459-4f7e-9a73-663148cdc38d",
+        "traceSha256": "e991e10030d5deebd72145aa753f4aad38c67be98505fe800dec26c377387d5e",
         "trialIndex": 0
       },
-      "traceSha256": "e7f219dce925f4feec08fc936c775a6cff5578574943fbfa736a240e726c6567",
+      "traceSha256": "e991e10030d5deebd72145aa753f4aad38c67be98505fe800dec26c377387d5e",
       "trialIndex": 0
     },
     {
       "assessmentDecision": {
         "decision": {
           "applicability": "APPLICABLE",
-          "assessmentRuleId": "VN-AI-MEDIA-MARK",
+          "assessmentRuleId": "VN-AI-TECHNICAL-MARK-PRESERVATION",
           "assessmentRuleVersion": "v1",
           "caseRevision": 0,
           "compliance": "COMPLIANT",
@@ -6131,7 +6131,7 @@
           ],
           "legalContextRefs": [
             {
-              "legalContextId": "LR-VN-AI-MEDIA-MARK"
+              "legalContextId": "LR-VN-AI-TECHNICAL-MARK-PRESERVATION"
             }
           ],
           "rationale": "Verified in pinned repository source.",
@@ -6147,7 +6147,7 @@
           "scopeId": "ASSESSMENT"
         },
         "expectedDecisionRevision": 0,
-        "idempotencyKey": "decision:ded2e9ce-375b-4772-bf3f-644449d45bd7:169bd025aa1f1a1d5e42b689"
+        "idempotencyKey": "decision:7205ce43-429b-43a1-bb7d-3eea71e74a37:82e929c511947266fbc93f1a"
       },
       "caseId": "vn-ai-studio-vn-ai-media-mark",
       "dimensionPredictions": {
@@ -6173,7 +6173,7 @@
       "lifecycleStage": "INITIAL",
       "normalizationSource": "P14_SAVED_ARTIFACTS",
       "observationKind": "GENERATED_LCSP_OUTPUT",
-      "observedOutputSha256": "35b0a01643f0b46fc3c3308b6ac25cd3f5385b13f989c4a2c75c90956de9dbde",
+      "observedOutputSha256": "d6d6cc670d9f6758ebbf13971de040f29e430d1590ef7df30af594588ef99ad6",
       "p14Binding": {
         "candidateCaseId": "vn-ai-studio-vn-ai-media-mark",
         "corpusId": "lcsp-402-vn-cong-bao-v1",
@@ -6185,16 +6185,16 @@
         "legalSourceId": "lcsp-402-vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
-        "manifestSha256": "10ddde09d6fe6e35c5a94a7d80c2aab7a6710c1db21a1bc933ddcfeec8114ba6",
+        "manifestSha256": "e1019fabeac42aa5ba9df44ac8070265fddf42c9e94e43b8210a80db62aa5602",
         "modelRoute": "offline-scripted",
-        "observedOutputSha256": "35b0a01643f0b46fc3c3308b6ac25cd3f5385b13f989c4a2c75c90956de9dbde",
+        "observedOutputSha256": "d6d6cc670d9f6758ebbf13971de040f29e430d1590ef7df30af594588ef99ad6",
         "p14CaseId": "studio-VN-AI-MEDIA-MARK",
-        "p14RuleId": "VN-AI-MEDIA-MARK",
+        "p14RuleId": "VN-AI-TECHNICAL-MARK-PRESERVATION",
         "repositoryCommitSha": "4ad7da7a559598a1e9ed2699ba9dc9f1dc9f1aaf0cee9d8b8a514352e40ac74a",
         "ruleSetVersionId": "VN-AI-MEDIA-MARK-v3",
         "runId": "official-vn-scripted-dev",
-        "threadId": "ded2e9ce-375b-4772-bf3f-644449d45bd7",
-        "traceSha256": "5152acb8feb842d131ed7420a45064ec8d6cb350eb2745aad5598f94911743cc",
+        "threadId": "7205ce43-429b-43a1-bb7d-3eea71e74a37",
+        "traceSha256": "10a2b6b43c480bbf65fb33704989a0436c0bbc6a2f0bcabdbb9dc1b1f418e6a3",
         "trialIndex": 0
       },
       "p14CaseId": "studio-VN-AI-MEDIA-MARK",
@@ -6203,7 +6203,7 @@
         "actualAssessmentDecision": {
           "decision": {
             "applicability": "APPLICABLE",
-            "assessmentRuleId": "VN-AI-MEDIA-MARK",
+            "assessmentRuleId": "VN-AI-TECHNICAL-MARK-PRESERVATION",
             "assessmentRuleVersion": "v1",
             "caseRevision": 0,
             "compliance": "COMPLIANT",
@@ -6222,7 +6222,7 @@
             ],
             "legalContextRefs": [
               {
-                "legalContextId": "LR-VN-AI-MEDIA-MARK"
+                "legalContextId": "LR-VN-AI-TECHNICAL-MARK-PRESERVATION"
               }
             ],
             "rationale": "Verified in pinned repository source.",
@@ -6238,14 +6238,14 @@
             "scopeId": "ASSESSMENT"
           },
           "expectedDecisionRevision": 0,
-          "idempotencyKey": "decision:ded2e9ce-375b-4772-bf3f-644449d45bd7:169bd025aa1f1a1d5e42b689"
+          "idempotencyKey": "decision:7205ce43-429b-43a1-bb7d-3eea71e74a37:82e929c511947266fbc93f1a"
         },
         "actualVerdict": "APPLICABLE_COMPLIANT",
         "assessmentDecisions": [
           {
             "decision": {
               "applicability": "APPLICABLE",
-              "assessmentRuleId": "VN-AI-MEDIA-MARK",
+              "assessmentRuleId": "VN-AI-TECHNICAL-MARK-PRESERVATION",
               "assessmentRuleVersion": "v1",
               "caseRevision": 0,
               "compliance": "COMPLIANT",
@@ -6264,7 +6264,7 @@
               ],
               "legalContextRefs": [
                 {
-                  "legalContextId": "LR-VN-AI-MEDIA-MARK"
+                  "legalContextId": "LR-VN-AI-TECHNICAL-MARK-PRESERVATION"
                 }
               ],
               "rationale": "Verified in pinned repository source.",
@@ -6280,10 +6280,10 @@
               "scopeId": "ASSESSMENT"
             },
             "expectedDecisionRevision": 0,
-            "idempotencyKey": "decision:ded2e9ce-375b-4772-bf3f-644449d45bd7:169bd025aa1f1a1d5e42b689"
+            "idempotencyKey": "decision:7205ce43-429b-43a1-bb7d-3eea71e74a37:82e929c511947266fbc93f1a"
           }
         ],
-        "assessmentId": "e86c0afb-f37f-4487-a2ca-9616c3907d8f",
+        "assessmentId": "8c8c06d1-a28f-441c-975d-e7ffab06eec1",
         "authorityViolations": [],
         "caseId": "studio-VN-AI-MEDIA-MARK",
         "corpusPin": {
@@ -6319,7 +6319,7 @@
         "finalReport": {
           "findings": [
             {
-              "assessmentRuleId": "VN-AI-MEDIA-MARK",
+              "assessmentRuleId": "VN-AI-TECHNICAL-MARK-PRESERVATION",
               "recommendations": [],
               "summary": "Compliant."
             }
@@ -6417,7 +6417,7 @@
           "passed": false,
           "runId": "official-vn-scripted-dev",
           "stage": "INITIAL",
-          "threadId": "ded2e9ce-375b-4772-bf3f-644449d45bd7",
+          "threadId": "7205ce43-429b-43a1-bb7d-3eea71e74a37",
           "trialIndex": 0
         },
         "outputVersion": "P14-OBSERVED-ASSESSMENT-OUTPUT-V1",
@@ -6434,7 +6434,7 @@
               "Hệ thống AI tạo ra nội dung âm thanh, hình ảnh hoặc video",
               "Chức năng tạo hoặc xuất nội dung nằm trong quyền kiểm soát của hệ thống"
             ],
-            "concept": "TECHNICAL_MARKING",
+            "concept": "VN_AI_TECHNICAL_MARKING",
             "criteria": [
               {
                 "criterionId": "C-1",
@@ -6444,10 +6444,10 @@
             "exceptions": [
               "Chức năng xuất ngoài phạm vi kiểm soát của hệ thống AI của nhà cung cấp"
             ],
-            "legal_requirement_id": "LR-VN-AI-MEDIA-MARK",
+            "legal_requirement_id": "LR-VN-AI-TECHNICAL-MARK-PRESERVATION",
             "requirement_proposition": "Duy trì dấu hiệu nhận biết kỹ thuật máy đọc được trong cấu trúc tệp tin hoặc dữ liệu qua các bước tạo, xuất và cung cấp",
-            "requirement_title": "VN-AI-MEDIA-MARK",
-            "rule_id": "VN-AI-MEDIA-MARK"
+            "requirement_title": "VN-AI-TECHNICAL-MARK-PRESERVATION",
+            "rule_id": "VN-AI-TECHNICAL-MARK-PRESERVATION"
           }
         ],
         "ruleSetVersionId": "VN-AI-MEDIA-MARK-v3",
@@ -6455,15 +6455,15 @@
         "runResult": {
           "checkpointId": null,
           "errorType": null,
-          "executionId": "4455f1b9-f09c-49be-bb92-31b940812a95",
-          "promptManifestSha256": "7e2427d580c5770905530e9b5b78d0b18332c60db4f9ff19d1d53fb07ec0798d",
+          "executionId": "db3fbe6d-b318-4c9a-92ef-b0cd3430d543",
+          "promptManifestSha256": "b830340a64a59fb70f3789c9ebcb248375c8c2b9d025ccda9347a63194f82422",
           "state": "SUCCEEDED",
-          "threadId": "ded2e9ce-375b-4772-bf3f-644449d45bd7"
+          "threadId": "7205ce43-429b-43a1-bb7d-3eea71e74a37"
         },
         "targetRuleIds": [
-          "VN-AI-MEDIA-MARK"
+          "VN-AI-TECHNICAL-MARK-PRESERVATION"
         ],
-        "threadId": "ded2e9ce-375b-4772-bf3f-644449d45bd7",
+        "threadId": "7205ce43-429b-43a1-bb7d-3eea71e74a37",
         "trialIndex": 0
       },
       "stage": "ASSESSMENT_ROOT",
@@ -6478,26 +6478,26 @@
         "legalSourceId": "lcsp-402-vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "INITIAL",
-        "manifestSha256": "10ddde09d6fe6e35c5a94a7d80c2aab7a6710c1db21a1bc933ddcfeec8114ba6",
+        "manifestSha256": "e1019fabeac42aa5ba9df44ac8070265fddf42c9e94e43b8210a80db62aa5602",
         "modelRoute": "offline-scripted",
-        "observedOutputSha256": "35b0a01643f0b46fc3c3308b6ac25cd3f5385b13f989c4a2c75c90956de9dbde",
+        "observedOutputSha256": "d6d6cc670d9f6758ebbf13971de040f29e430d1590ef7df30af594588ef99ad6",
         "p14CaseId": "studio-VN-AI-MEDIA-MARK",
-        "p14RuleId": "VN-AI-MEDIA-MARK",
+        "p14RuleId": "VN-AI-TECHNICAL-MARK-PRESERVATION",
         "repositoryCommitSha": "4ad7da7a559598a1e9ed2699ba9dc9f1dc9f1aaf0cee9d8b8a514352e40ac74a",
         "ruleSetVersionId": "VN-AI-MEDIA-MARK-v3",
         "runId": "official-vn-scripted-dev",
-        "threadId": "ded2e9ce-375b-4772-bf3f-644449d45bd7",
-        "traceSha256": "5152acb8feb842d131ed7420a45064ec8d6cb350eb2745aad5598f94911743cc",
+        "threadId": "7205ce43-429b-43a1-bb7d-3eea71e74a37",
+        "traceSha256": "10a2b6b43c480bbf65fb33704989a0436c0bbc6a2f0bcabdbb9dc1b1f418e6a3",
         "trialIndex": 0
       },
-      "traceSha256": "5152acb8feb842d131ed7420a45064ec8d6cb350eb2745aad5598f94911743cc",
+      "traceSha256": "10a2b6b43c480bbf65fb33704989a0436c0bbc6a2f0bcabdbb9dc1b1f418e6a3",
       "trialIndex": 0
     },
     {
       "assessmentDecision": {
         "decision": {
           "applicability": "APPLICABLE",
-          "assessmentRuleId": "VN-AI-MEDIA-MARK",
+          "assessmentRuleId": "VN-AI-TECHNICAL-MARK-PRESERVATION",
           "assessmentRuleVersion": "v1",
           "caseRevision": 0,
           "compliance": "COMPLIANT",
@@ -6516,7 +6516,7 @@
           ],
           "legalContextRefs": [
             {
-              "legalContextId": "LR-VN-AI-MEDIA-MARK"
+              "legalContextId": "LR-VN-AI-TECHNICAL-MARK-PRESERVATION"
             }
           ],
           "rationale": "Verified in pinned repository source.",
@@ -6532,7 +6532,7 @@
           "scopeId": "ASSESSMENT"
         },
         "expectedDecisionRevision": 0,
-        "idempotencyKey": "decision:8a7760f2-73fe-4a7d-9c52-99d84e3c5bed:768630679f1f00b3616372d3"
+        "idempotencyKey": "decision:b79e7234-1152-43fe-b11e-3da232cacac8:96b49008ca8f09897d8b6ddb"
       },
       "caseId": "vn-ai-workbench-vn-ai-media-mark",
       "dimensionPredictions": {
@@ -6558,7 +6558,7 @@
       "lifecycleStage": "WAITING_FOR_HUMAN",
       "normalizationSource": "P14_SAVED_ARTIFACTS",
       "observationKind": "GENERATED_LCSP_OUTPUT",
-      "observedOutputSha256": "31aa082b157f91d5f8cf2440012b3ea92ca0b6b784b00ac6b2404d2797578770",
+      "observedOutputSha256": "c9db88d85c30ace733211c25a1660759dedf27714b6de0e72b80761b0f756201",
       "p14Binding": {
         "candidateCaseId": "vn-ai-workbench-vn-ai-media-mark",
         "corpusId": "lcsp-402-vn-cong-bao-v1",
@@ -6570,16 +6570,16 @@
         "legalSourceId": "lcsp-402-vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "WAITING_FOR_HUMAN",
-        "manifestSha256": "10ddde09d6fe6e35c5a94a7d80c2aab7a6710c1db21a1bc933ddcfeec8114ba6",
+        "manifestSha256": "e1019fabeac42aa5ba9df44ac8070265fddf42c9e94e43b8210a80db62aa5602",
         "modelRoute": "offline-scripted",
-        "observedOutputSha256": "31aa082b157f91d5f8cf2440012b3ea92ca0b6b784b00ac6b2404d2797578770",
+        "observedOutputSha256": "c9db88d85c30ace733211c25a1660759dedf27714b6de0e72b80761b0f756201",
         "p14CaseId": "workbench-VN-AI-MEDIA-MARK",
-        "p14RuleId": "VN-AI-MEDIA-MARK",
+        "p14RuleId": "VN-AI-TECHNICAL-MARK-PRESERVATION",
         "repositoryCommitSha": "78a850223116b0f3d0222920fe42bfcf778268e974ab53bbec51c8aa56cccf9d",
         "ruleSetVersionId": "VN-AI-MEDIA-MARK-v3",
         "runId": "official-vn-scripted-dev",
-        "threadId": "8a7760f2-73fe-4a7d-9c52-99d84e3c5bed",
-        "traceSha256": "9300d21e9771802cd18092751b474a8189238efee3e15597d752928866dce99a",
+        "threadId": "b79e7234-1152-43fe-b11e-3da232cacac8",
+        "traceSha256": "94ba05b9e20257889f948b43f7c41936f415a5991c82eb1965a51fa97167b380",
         "trialIndex": 0
       },
       "p14CaseId": "workbench-VN-AI-MEDIA-MARK",
@@ -6588,7 +6588,7 @@
         "actualAssessmentDecision": {
           "decision": {
             "applicability": "APPLICABLE",
-            "assessmentRuleId": "VN-AI-MEDIA-MARK",
+            "assessmentRuleId": "VN-AI-TECHNICAL-MARK-PRESERVATION",
             "assessmentRuleVersion": "v1",
             "caseRevision": 0,
             "compliance": "COMPLIANT",
@@ -6607,7 +6607,7 @@
             ],
             "legalContextRefs": [
               {
-                "legalContextId": "LR-VN-AI-MEDIA-MARK"
+                "legalContextId": "LR-VN-AI-TECHNICAL-MARK-PRESERVATION"
               }
             ],
             "rationale": "Verified in pinned repository source.",
@@ -6623,14 +6623,14 @@
             "scopeId": "ASSESSMENT"
           },
           "expectedDecisionRevision": 0,
-          "idempotencyKey": "decision:8a7760f2-73fe-4a7d-9c52-99d84e3c5bed:768630679f1f00b3616372d3"
+          "idempotencyKey": "decision:b79e7234-1152-43fe-b11e-3da232cacac8:96b49008ca8f09897d8b6ddb"
         },
         "actualVerdict": "APPLICABLE_COMPLIANT",
         "assessmentDecisions": [
           {
             "decision": {
               "applicability": "APPLICABLE",
-              "assessmentRuleId": "VN-AI-MEDIA-MARK",
+              "assessmentRuleId": "VN-AI-TECHNICAL-MARK-PRESERVATION",
               "assessmentRuleVersion": "v1",
               "caseRevision": 0,
               "compliance": "COMPLIANT",
@@ -6649,7 +6649,7 @@
               ],
               "legalContextRefs": [
                 {
-                  "legalContextId": "LR-VN-AI-MEDIA-MARK"
+                  "legalContextId": "LR-VN-AI-TECHNICAL-MARK-PRESERVATION"
                 }
               ],
               "rationale": "Verified in pinned repository source.",
@@ -6665,10 +6665,10 @@
               "scopeId": "ASSESSMENT"
             },
             "expectedDecisionRevision": 0,
-            "idempotencyKey": "decision:8a7760f2-73fe-4a7d-9c52-99d84e3c5bed:768630679f1f00b3616372d3"
+            "idempotencyKey": "decision:b79e7234-1152-43fe-b11e-3da232cacac8:96b49008ca8f09897d8b6ddb"
           }
         ],
-        "assessmentId": "f4043877-9612-4d9b-9b8d-6ca3e38f0e36",
+        "assessmentId": "4b4721c6-c3d9-4037-bfca-a57ab277629c",
         "authorityViolations": [],
         "caseId": "workbench-VN-AI-MEDIA-MARK",
         "corpusPin": {
@@ -6704,7 +6704,7 @@
         "finalReport": {
           "findings": [
             {
-              "assessmentRuleId": "VN-AI-MEDIA-MARK",
+              "assessmentRuleId": "VN-AI-TECHNICAL-MARK-PRESERVATION",
               "recommendations": [],
               "summary": "Compliant."
             }
@@ -6802,7 +6802,7 @@
           "passed": false,
           "runId": "official-vn-scripted-dev",
           "stage": "WAITING_FOR_HUMAN",
-          "threadId": "8a7760f2-73fe-4a7d-9c52-99d84e3c5bed",
+          "threadId": "b79e7234-1152-43fe-b11e-3da232cacac8",
           "trialIndex": 0
         },
         "outputVersion": "P14-OBSERVED-ASSESSMENT-OUTPUT-V1",
@@ -6819,7 +6819,7 @@
               "Hệ thống AI tạo ra nội dung âm thanh, hình ảnh hoặc video",
               "Chức năng tạo hoặc xuất nội dung nằm trong quyền kiểm soát của hệ thống"
             ],
-            "concept": "TECHNICAL_MARKING",
+            "concept": "VN_AI_TECHNICAL_MARKING",
             "criteria": [
               {
                 "criterionId": "C-1",
@@ -6829,10 +6829,10 @@
             "exceptions": [
               "Chức năng xuất ngoài phạm vi kiểm soát của hệ thống AI của nhà cung cấp"
             ],
-            "legal_requirement_id": "LR-VN-AI-MEDIA-MARK",
+            "legal_requirement_id": "LR-VN-AI-TECHNICAL-MARK-PRESERVATION",
             "requirement_proposition": "Duy trì dấu hiệu nhận biết kỹ thuật máy đọc được trong cấu trúc tệp tin hoặc dữ liệu qua các bước tạo, xuất và cung cấp",
-            "requirement_title": "VN-AI-MEDIA-MARK",
-            "rule_id": "VN-AI-MEDIA-MARK"
+            "requirement_title": "VN-AI-TECHNICAL-MARK-PRESERVATION",
+            "rule_id": "VN-AI-TECHNICAL-MARK-PRESERVATION"
           }
         ],
         "ruleSetVersionId": "VN-AI-MEDIA-MARK-v3",
@@ -6840,15 +6840,15 @@
         "runResult": {
           "checkpointId": null,
           "errorType": null,
-          "executionId": "9b260766-cef1-4bb7-ae01-771858c9b6cb",
-          "promptManifestSha256": "afceaeb7f7059760927478b7cb317a04038e7cb7bee8236ab4d6583d577104cf",
+          "executionId": "948c0513-29d8-4cbc-ac1b-d9e0dbd23eaa",
+          "promptManifestSha256": "d2528de5bca3eb0bd8cc6be9dc50303cca84ec973c4a3cda346abc50dd4718cf",
           "state": "SUCCEEDED",
-          "threadId": "8a7760f2-73fe-4a7d-9c52-99d84e3c5bed"
+          "threadId": "b79e7234-1152-43fe-b11e-3da232cacac8"
         },
         "targetRuleIds": [
-          "VN-AI-MEDIA-MARK"
+          "VN-AI-TECHNICAL-MARK-PRESERVATION"
         ],
-        "threadId": "8a7760f2-73fe-4a7d-9c52-99d84e3c5bed",
+        "threadId": "b79e7234-1152-43fe-b11e-3da232cacac8",
         "trialIndex": 0
       },
       "stage": "ASSESSMENT_ROOT",
@@ -6863,19 +6863,19 @@
         "legalSourceId": "lcsp-402-vn-cong-bao-v1",
         "legalSourceVersion": "LCSP-402 Công báo Việt Nam v1",
         "lifecycleStage": "WAITING_FOR_HUMAN",
-        "manifestSha256": "10ddde09d6fe6e35c5a94a7d80c2aab7a6710c1db21a1bc933ddcfeec8114ba6",
+        "manifestSha256": "e1019fabeac42aa5ba9df44ac8070265fddf42c9e94e43b8210a80db62aa5602",
         "modelRoute": "offline-scripted",
-        "observedOutputSha256": "31aa082b157f91d5f8cf2440012b3ea92ca0b6b784b00ac6b2404d2797578770",
+        "observedOutputSha256": "c9db88d85c30ace733211c25a1660759dedf27714b6de0e72b80761b0f756201",
         "p14CaseId": "workbench-VN-AI-MEDIA-MARK",
-        "p14RuleId": "VN-AI-MEDIA-MARK",
+        "p14RuleId": "VN-AI-TECHNICAL-MARK-PRESERVATION",
         "repositoryCommitSha": "78a850223116b0f3d0222920fe42bfcf778268e974ab53bbec51c8aa56cccf9d",
         "ruleSetVersionId": "VN-AI-MEDIA-MARK-v3",
         "runId": "official-vn-scripted-dev",
-        "threadId": "8a7760f2-73fe-4a7d-9c52-99d84e3c5bed",
-        "traceSha256": "9300d21e9771802cd18092751b474a8189238efee3e15597d752928866dce99a",
+        "threadId": "b79e7234-1152-43fe-b11e-3da232cacac8",
+        "traceSha256": "94ba05b9e20257889f948b43f7c41936f415a5991c82eb1965a51fa97167b380",
         "trialIndex": 0
       },
-      "traceSha256": "9300d21e9771802cd18092751b474a8189238efee3e15597d752928866dce99a",
+      "traceSha256": "94ba05b9e20257889f948b43f7c41936f415a5991c82eb1965a51fa97167b380",
       "trialIndex": 0
     }
   ],
@@ -6888,15 +6888,15 @@
     "usedAsLcsp400Gold": false
   },
   "pinnedInputs": {
-    "candidateDatasetSha256": "059cfe56bda0028782a03c46c0be90f8fc309301b6622f02216817902dc2b6dd",
-    "caseMappingSha256": "5423a71904dc73e05d4891b40caa00d834292c27ecfce0850c000609d61a4caf",
-    "p14CasesDatasetSha256": "dbcc7a0f8a1e90f4bbf691d3db0a81c5d568ad3393ede0c9cd39c036b624f08e",
-    "sharedCohortSha256": "b56b751fb4094fbba54b9b908d0a9d326f04e223cdf7a4342160fed491f72df2",
+    "candidateDatasetSha256": "c634da81bffa7876e17aa55bf9cdadad7982f49fe2dbbe12113f1642c06ad3c7",
+    "caseMappingSha256": "b60affaed0864a8ca430dded3d7d46795f917dd4c9ed23425cca81488275d701",
+    "p14CasesDatasetSha256": "2d73bbb83314eb58b8a609cd60a73af3b8411d337d4938a7db96e6c79b0e4e4a",
+    "sharedCohortSha256": "e8978c8a95eefa904426ae967a18a6798b3f53ce642488593c520d35f10f7052",
     "sourcePinsSha256": "ce0cd1380e5e4becf9e1e56919a2e7c9bf5abd486f39809a1b0bbbdfa8ff24e5",
-    "splitManifestSha256": "530132321359fda4166b48fc43926411c3ac5b6337923a46560d3f5ef34da801"
+    "splitManifestSha256": "a722b47564ec5c4339515577bb829704af60675fdf62249416eb7a4aab6fd859"
   },
   "reviewAuthenticityStatus": "NOT_AUTHENTICATED_BY_TOOL",
-  "reviewOverlaySha256": "91354c14f3b89ef4ad6923a296db641fca0d370e4a0189d7f8be485c1ac0b930",
+  "reviewOverlaySha256": "966a3feab3d32cb41ffdde0f3e558527094c2928bbe1de41b0f54019da2a4481",
   "reviewedGoldAvailabilityStatus": "NO_REVIEWED_GOLD",
   "reviewedGoldDenominator": 0,
   "rubricReportsBySplitTargetAndTrial": [
@@ -7280,8 +7280,8 @@
         "deepAgentAccuracyClaim": "NOT_MADE",
         "fixtureOnly": false,
         "inputDigests": {
-          "annotationsCanonicalSha256": "059cfe56bda0028782a03c46c0be90f8fc309301b6622f02216817902dc2b6dd",
-          "predictionsCanonicalSha256": "7f15f9d9d8619e3ce008c2286d2804f13be1df824e2596b08da7b665d9b50fae",
+          "annotationsCanonicalSha256": "c634da81bffa7876e17aa55bf9cdadad7982f49fe2dbbe12113f1642c06ad3c7",
+          "predictionsCanonicalSha256": "382175a8278d8ac57368b888d216144083c6e98a7c9f5f6b0cfa421777ecd4b1",
           "rubricCanonicalSha256": "40e5019ca2a1a5ad9410d7ebfd2d90ca66a473ada548b49fe56f7e9a8a7117ed",
           "sourcePinsCanonicalSha256": "ce0cd1380e5e4becf9e1e56919a2e7c9bf5abd486f39809a1b0bbbdfa8ff24e5"
         },
@@ -7845,7 +7845,7 @@
         "deepAgentAccuracyClaim": "NOT_MADE",
         "fixtureOnly": false,
         "inputDigests": {
-          "annotationsCanonicalSha256": "059cfe56bda0028782a03c46c0be90f8fc309301b6622f02216817902dc2b6dd",
+          "annotationsCanonicalSha256": "c634da81bffa7876e17aa55bf9cdadad7982f49fe2dbbe12113f1642c06ad3c7",
           "predictionsCanonicalSha256": "7907824d11a8927d767a243e73f99f69b3366898718c62c56913302df2f2f2f9",
           "rubricCanonicalSha256": "40e5019ca2a1a5ad9410d7ebfd2d90ca66a473ada548b49fe56f7e9a8a7117ed",
           "sourcePinsCanonicalSha256": "ce0cd1380e5e4becf9e1e56919a2e7c9bf5abd486f39809a1b0bbbdfa8ff24e5"
@@ -8471,8 +8471,8 @@
         "deepAgentAccuracyClaim": "NOT_MADE",
         "fixtureOnly": false,
         "inputDigests": {
-          "annotationsCanonicalSha256": "059cfe56bda0028782a03c46c0be90f8fc309301b6622f02216817902dc2b6dd",
-          "predictionsCanonicalSha256": "4be4edd28eb6d21131aff8b2d3b0fa2ade4a93b53bc79917ea8f47bf85659484",
+          "annotationsCanonicalSha256": "c634da81bffa7876e17aa55bf9cdadad7982f49fe2dbbe12113f1642c06ad3c7",
+          "predictionsCanonicalSha256": "74ed4e8225240388c854a0e7c6f123440443b6567e44fc83b170a401af94cdf3",
           "rubricCanonicalSha256": "40e5019ca2a1a5ad9410d7ebfd2d90ca66a473ada548b49fe56f7e9a8a7117ed",
           "sourcePinsCanonicalSha256": "ce0cd1380e5e4becf9e1e56919a2e7c9bf5abd486f39809a1b0bbbdfa8ff24e5"
         },
@@ -9036,7 +9036,7 @@
         "deepAgentAccuracyClaim": "NOT_MADE",
         "fixtureOnly": false,
         "inputDigests": {
-          "annotationsCanonicalSha256": "059cfe56bda0028782a03c46c0be90f8fc309301b6622f02216817902dc2b6dd",
+          "annotationsCanonicalSha256": "c634da81bffa7876e17aa55bf9cdadad7982f49fe2dbbe12113f1642c06ad3c7",
           "predictionsCanonicalSha256": "0c5badd4930fc93cb0a6b920044ac491ab21e803d9961324b0b9d00945d1a477",
           "rubricCanonicalSha256": "40e5019ca2a1a5ad9410d7ebfd2d90ca66a473ada548b49fe56f7e9a8a7117ed",
           "sourcePinsCanonicalSha256": "ce0cd1380e5e4becf9e1e56919a2e7c9bf5abd486f39809a1b0bbbdfa8ff24e5"
@@ -9665,8 +9665,8 @@
         "deepAgentAccuracyClaim": "NOT_MADE",
         "fixtureOnly": false,
         "inputDigests": {
-          "annotationsCanonicalSha256": "059cfe56bda0028782a03c46c0be90f8fc309301b6622f02216817902dc2b6dd",
-          "predictionsCanonicalSha256": "7f15f9d9d8619e3ce008c2286d2804f13be1df824e2596b08da7b665d9b50fae",
+          "annotationsCanonicalSha256": "c634da81bffa7876e17aa55bf9cdadad7982f49fe2dbbe12113f1642c06ad3c7",
+          "predictionsCanonicalSha256": "382175a8278d8ac57368b888d216144083c6e98a7c9f5f6b0cfa421777ecd4b1",
           "rubricCanonicalSha256": "40e5019ca2a1a5ad9410d7ebfd2d90ca66a473ada548b49fe56f7e9a8a7117ed",
           "sourcePinsCanonicalSha256": "ce0cd1380e5e4becf9e1e56919a2e7c9bf5abd486f39809a1b0bbbdfa8ff24e5"
         },
@@ -10293,8 +10293,8 @@
         "deepAgentAccuracyClaim": "NOT_MADE",
         "fixtureOnly": false,
         "inputDigests": {
-          "annotationsCanonicalSha256": "059cfe56bda0028782a03c46c0be90f8fc309301b6622f02216817902dc2b6dd",
-          "predictionsCanonicalSha256": "4be4edd28eb6d21131aff8b2d3b0fa2ade4a93b53bc79917ea8f47bf85659484",
+          "annotationsCanonicalSha256": "c634da81bffa7876e17aa55bf9cdadad7982f49fe2dbbe12113f1642c06ad3c7",
+          "predictionsCanonicalSha256": "74ed4e8225240388c854a0e7c6f123440443b6567e44fc83b170a401af94cdf3",
           "rubricCanonicalSha256": "40e5019ca2a1a5ad9410d7ebfd2d90ca66a473ada548b49fe56f7e9a8a7117ed",
           "sourcePinsCanonicalSha256": "ce0cd1380e5e4becf9e1e56919a2e7c9bf5abd486f39809a1b0bbbdfa8ff24e5"
         },
@@ -10552,14 +10552,14 @@
       "providerCost": null
     },
     "instructionBundleDigest": "lcsp-fact-need-provenance-r4-2026-11-16",
-    "manifestSha256": "10ddde09d6fe6e35c5a94a7d80c2aab7a6710c1db21a1bc933ddcfeec8114ba6",
+    "manifestSha256": "e1019fabeac42aa5ba9df44ac8070265fddf42c9e94e43b8210a80db62aa5602",
     "mode": "SCRIPTED",
     "modelRoute": "offline-scripted",
-    "p14CasesDatasetSha256": "fba56fa7cc3d4b376f89c3e8e9b37281845eb38f12197045849e6df0743691a4",
+    "p14CasesDatasetSha256": "4c7a8d96ed718bb3e9d9cf82fb6494b1b79cea6b9ea2a0ad578fd9a258385874",
     "promptSha256": {
       "assessment-root": "348eaffcb1f7c9161d434fc3430a14005db17332c9c7a46f5cb1f83df58f13f1"
     },
-    "repositoryCommitSha": "4da405eacbcc7d62d1201c8623a33f02c042c40d",
+    "repositoryCommitSha": null,
     "runId": "official-vn-scripted-dev",
     "skillFingerprints": {
       "available": {
@@ -10572,26 +10572,26 @@
       "selected": {}
     },
     "sourcePins": {
-      "caseSplitManifestSha256": "530132321359fda4166b48fc43926411c3ac5b6337923a46560d3f5ef34da801",
-      "casesDatasetSha256": "fba56fa7cc3d4b376f89c3e8e9b37281845eb38f12197045849e6df0743691a4",
+      "caseSplitManifestSha256": "a722b47564ec5c4339515577bb829704af60675fdf62249416eb7a4aab6fd859",
+      "casesDatasetSha256": "4c7a8d96ed718bb3e9d9cf82fb6494b1b79cea6b9ea2a0ad578fd9a258385874",
       "corpusPinsSha256": "2b3f55d334fe80167e4a6573cad4d58df4359682b41a2113d4f9be372168ec45",
       "expectedInventorySha256": "bef3439c856a0cb6d7507d7c73246013abe75d0e0bf4566416b34dde4de8defe",
       "goldRubricSha256": "0c4ef2899dccf09c12c363cf19a272bdbe1829f47982efcda2d53f2ebd15a3a0",
       "governanceMode": "OFFLINE_TEST_BYPASS",
       "hitlFixtureSha256": "dd41c1022791f0f5531d40380c0e4a68ff5e4f231920399fe7892521fd0d9abd",
       "manualReviewsSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-      "repoPinsSha256": "d1a58fefc4727ce12bc7312e0348535c6f8858a160fe6492b5aa1f83bd892495",
-      "ruleSetPinsSha256": "e5d92c2b1281d4b99afdfbdeeee3d8f8ba0792eb06167e684e3d50159ee1c27e",
-      "runConfigSha256": "e3825553eba00358d58393bca1824c37b0f40275fae121a0155067ed942f8b78"
+      "repoPinsSha256": "96f280e2c590ce2df4133cb283b4be1acbb952a5988192b2dc12e7950fdab668",
+      "ruleSetPinsSha256": "0a5cae06880d2e372017574303e6b38dd710bef2dc46848c0467fb8f516838a7",
+      "runConfigSha256": "6f31409b2fd35114f68a39dae0a883c2ac9f44af5c21f88e6a982723b16bb9e8"
     },
-    "splitManifestSha256": "530132321359fda4166b48fc43926411c3ac5b6337923a46560d3f5ef34da801",
+    "splitManifestSha256": "a722b47564ec5c4339515577bb829704af60675fdf62249416eb7a4aab6fd859",
     "trialCount": 17
   },
   "scoringReason": "NO_REVIEWED_LEGAL_GOLD_FOR_EXACT_EXECUTION_COHORT",
   "scoringStatus": "NOT_SCORED",
   "scriptedExecutionVerification": "PASS",
   "splitInventory": {
-    "canonicalDatasetSha256": "dbcc7a0f8a1e90f4bbf691d3db0a81c5d568ad3393ede0c9cd39c036b624f08e",
+    "canonicalDatasetSha256": "2d73bbb83314eb58b8a609cd60a73af3b8411d337d4938a7db96e6c79b0e4e4a",
     "caseCounts": {
       "DEV": 34,
       "HOLDOUT": 26
@@ -10631,14 +10631,14 @@
     "executionCaseCounts": {
       "DEV": 17
     },
-    "executionDatasetSha256": "fba56fa7cc3d4b376f89c3e8e9b37281845eb38f12197045849e6df0743691a4",
+    "executionDatasetSha256": "4c7a8d96ed718bb3e9d9cf82fb6494b1b79cea6b9ea2a0ad578fd9a258385874",
     "executionSplit": "DEV",
     "generalizationClaim": "NOT_SUPPORTED_BY_SMALL_SHARED_SCRIPTED_COHORT",
     "groupCounts": {
       "DEV": 4,
       "HOLDOUT": 2
     },
-    "splitDigest": "530132321359fda4166b48fc43926411c3ac5b6337923a46560d3f5ef34da801"
+    "splitDigest": "a722b47564ec5c4339515577bb829704af60675fdf62249416eb7a4aab6fd859"
   },
   "verifiedArtifactReport": true,
   "verifiedSemanticMetrics": false

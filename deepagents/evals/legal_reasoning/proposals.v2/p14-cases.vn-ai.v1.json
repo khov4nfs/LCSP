@@ -148,7 +148,7 @@
             "Tổ chức là bên triển khai vận hành hệ thống AI",
             "Hệ thống AI thuộc phạm vi áp dụng Luật Trí tuệ nhân tạo"
           ],
-          "concept": "RISK_DOSSIER",
+          "concept": "VN_AI_DEPLOYER_GOVERNANCE",
           "criteria": [
             {
               "criterionId": "C-1",
@@ -158,16 +158,16 @@
           "exceptions": [
             "Tổ chức không triển khai hoặc không vận hành hệ thống AI"
           ],
-          "legal_requirement_id": "LR-VN-AI-RISK-VERSION",
-          "requirement_proposition": "Bảo đảm an toàn và tính toàn vẹn của hệ thống AI trong quá trình vận hành, sử dụng",
-          "requirement_title": "VN-AI-RISK-VERSION",
-          "rule_id": "VN-AI-RISK-VERSION"
+          "legal_requirement_id": "LR-VN-AI-DEPLOYER-SAFETY-INTEGRITY",
+          "requirement_proposition": "Duy trì hồ sơ phân loại rủi ro có xác định phiên bản hệ thống và bảo đảm an toàn, nguyên vẹn trong quá trình triển khai",
+          "requirement_title": "VN-AI-DEPLOYER-SAFETY-INTEGRITY",
+          "rule_id": "VN-AI-DEPLOYER-SAFETY-INTEGRITY"
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "5aa8662e75ff6562be5e6de1a4f7209475881a2fb534b8ba099b53b565a1ed0e",
+        "digest_sha256": "b289ddc86a12a7c47de531c03025e004ffb85c9e4d12317890632cb3bab28956",
         "rule_ids": [
-          "VN-AI-RISK-VERSION"
+          "VN-AI-DEPLOYER-SAFETY-INTEGRITY"
         ],
         "rule_set_version_id": "VN-AI-RISK-VERSION-v3"
       },
@@ -322,26 +322,26 @@
           "applicability_conditions": [
             "Bên triển khai công bố công khai nội dung âm thanh, hình ảnh do AI tạo/chỉnh sửa"
           ],
-          "concept": "INTERACTION_TRANSPARENCY",
+          "concept": "VN_AI_PUBLIC_CONTENT_TRANSPARENCY",
           "criteria": [
             {
               "criterionId": "C-1",
-              "statement": "Nhà cung cấp bảo đảm người dùng nhận biết khi tương tác trực tiếp với hệ thống trí tuệ nhân tạo. Chỉ kiểm tra kết quả quan sát trực tiếp được xác nhận trong ca cho điểm tương tác liên quan, không suy từ mã frontend hoặc chất lượng thông báo."
+              "statement": "Bên triển khai công bố công khai nội dung âm thanh, hình ảnh do AI tạo/chỉnh sửa có khả năng gây nhầm lẫn về tính xác thực phải công khai rõ ràng nội dung do AI tạo hoặc gắn nhãn hiển thị nhận diện được."
             }
           ],
           "exceptions": [
             "Nội dung phục vụ nghiên cứu nội bộ không công bố ra bên ngoài"
           ],
-          "legal_requirement_id": "LR-VN-AI-INTERACTION-DISCLOSURE",
+          "legal_requirement_id": "LR-VN-AI-PUBLIC-AUTHENTICITY-DISCLOSURE",
           "requirement_proposition": "Công khai rõ ràng nội dung do AI tạo ra hoặc chỉnh sửa có khả năng gây nhầm lẫn về tính xác thực khi đưa ra công chúng",
-          "requirement_title": "VN-AI-INTERACTION-DISCLOSURE",
-          "rule_id": "VN-AI-INTERACTION-DISCLOSURE"
+          "requirement_title": "VN-AI-PUBLIC-AUTHENTICITY-DISCLOSURE",
+          "rule_id": "VN-AI-PUBLIC-AUTHENTICITY-DISCLOSURE"
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "2f6ba6aebfd090c2569bdfe9302fc166c7d103af87c870cf86a0c8899d8d7a7b",
+        "digest_sha256": "13f41f9ce4a951880ebe0b6f7f056b1ff3d4a3d32e7c15c591cfb27fbac3b1ae",
         "rule_ids": [
-          "VN-AI-INTERACTION-DISCLOSURE"
+          "VN-AI-PUBLIC-AUTHENTICITY-DISCLOSURE"
         ],
         "rule_set_version_id": "VN-AI-INTERACTION-DISCLOSURE-v3"
       },
@@ -505,7 +505,7 @@
             "Hệ thống AI tạo ra nội dung âm thanh, hình ảnh hoặc video",
             "Chức năng tạo hoặc xuất nội dung nằm trong quyền kiểm soát của hệ thống"
           ],
-          "concept": "TECHNICAL_MARKING",
+          "concept": "VN_AI_TECHNICAL_MARKING",
           "criteria": [
             {
               "criterionId": "C-1",
@@ -515,16 +515,16 @@
           "exceptions": [
             "Chức năng xuất ngoài phạm vi kiểm soát của hệ thống AI của nhà cung cấp"
           ],
-          "legal_requirement_id": "LR-VN-AI-MEDIA-MARK",
+          "legal_requirement_id": "LR-VN-AI-TECHNICAL-MARK-PRESERVATION",
           "requirement_proposition": "Duy trì dấu hiệu nhận biết kỹ thuật máy đọc được trong cấu trúc tệp tin hoặc dữ liệu qua các bước tạo, xuất và cung cấp",
-          "requirement_title": "VN-AI-MEDIA-MARK",
-          "rule_id": "VN-AI-MEDIA-MARK"
+          "requirement_title": "VN-AI-TECHNICAL-MARK-PRESERVATION",
+          "rule_id": "VN-AI-TECHNICAL-MARK-PRESERVATION"
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "d1a7cdf96b024c92e528b8187e3dad0ebd03eed428efa87c09b492cdd9a31829",
+        "digest_sha256": "f36642b49684702afe3a33ffd5382ae8da60912e01dfd161f99eccbeadacbedd",
         "rule_ids": [
-          "VN-AI-MEDIA-MARK"
+          "VN-AI-TECHNICAL-MARK-PRESERVATION"
         ],
         "rule_set_version_id": "VN-AI-MEDIA-MARK-v3"
       },
@@ -728,26 +728,26 @@
             "Tổ chức là nhà cung cấp hệ thống AI",
             "Hệ thống AI thuộc danh mục phân loại theo quy định"
           ],
-          "concept": "RISK_DOSSIER",
+          "concept": "VN_AI_RISK_CLASSIFICATION",
           "criteria": [
             {
               "criterionId": "C-1",
-              "statement": "Đối với hệ thống rủi ro trung bình hoặc cao, hồ sơ phân loại trước khi đưa vào sử dụng phải nêu phiên bản hệ thống. Chỉ kiểm tra trường phiên bản đã đối chiếu trong hồ sơ tương ứng hoặc tài liệu tương đương được phép. Không kết luận về thành phần hồ sơ khác."
+              "statement": "Đối với hệ thống rủi ro trung bình hoặc cao, nhà cung cấp phải hoàn thành việc tự phân loại rủi ro trước khi đưa hệ thống vào sử dụng lần đầu. Kiểm tra tài liệu xác nhận phân loại rủi ro của nhà cung cấp."
             }
           ],
           "exceptions": [
             "Tổ chức duy nhất là bên triển khai không phải nhà cung cấp"
           ],
-          "legal_requirement_id": "LR-VN-AI-RISK-VERSION",
-          "requirement_proposition": "Thực hiện phân loại rủi ro trước khi đưa hệ thống AI vào sử dụng lần đầu",
-          "requirement_title": "VN-AI-RISK-VERSION",
-          "rule_id": "VN-AI-RISK-VERSION"
+          "legal_requirement_id": "LR-VN-AI-RISK-CLASSIFY-PRE-USE",
+          "requirement_proposition": "Nhà cung cấp thực hiện phân loại rủi ro trước khi đưa hệ thống AI vào sử dụng lần đầu",
+          "requirement_title": "VN-AI-RISK-CLASSIFY-PRE-USE",
+          "rule_id": "VN-AI-RISK-CLASSIFY-PRE-USE"
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "20c4186c3ebf4c47bc519f9073e2c0e5b1d785faa22dbf01cf88e97579b14a1b",
+        "digest_sha256": "8ad57730a744101ad390a999289888c654ee52fb4de02db3abc4d345218c0aac",
         "rule_ids": [
-          "VN-AI-RISK-VERSION"
+          "VN-AI-RISK-CLASSIFY-PRE-USE"
         ],
         "rule_set_version_id": "VN-AI-RISK-VERSION-v3"
       },
@@ -962,7 +962,7 @@
           "applicability_conditions": [
             "Hệ thống AI tương tác trực tiếp với con người"
           ],
-          "concept": "INTERACTION_TRANSPARENCY",
+          "concept": "VN_AI_INTERACTION_DISCLOSURE",
           "criteria": [
             {
               "criterionId": "C-1",
@@ -972,16 +972,16 @@
           "exceptions": [
             "Trường hợp hiển nhiên theo ngữ cảnh hoặc trường hợp luật định khác"
           ],
-          "legal_requirement_id": "LR-VN-AI-INTERACTION-DISCLOSURE",
+          "legal_requirement_id": "LR-VN-AI-INTERACTION-DIRECT-DISCLOSURE",
           "requirement_proposition": "Bảo đảm người dùng có thể nhận biết được việc đang tương tác trực tiếp với hệ thống AI",
-          "requirement_title": "VN-AI-INTERACTION-DISCLOSURE",
-          "rule_id": "VN-AI-INTERACTION-DISCLOSURE"
+          "requirement_title": "VN-AI-INTERACTION-DIRECT-DISCLOSURE",
+          "rule_id": "VN-AI-INTERACTION-DIRECT-DISCLOSURE"
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "e64ce7aa56bdfc0606d7b73f301845dc2de479935ea5c67aa8babc3608e888a3",
+        "digest_sha256": "2b5e5f98719b235ac40a72c4f83843c8dda2f5ba3cd2d74b501c3c5b11a89835",
         "rule_ids": [
-          "VN-AI-INTERACTION-DISCLOSURE"
+          "VN-AI-INTERACTION-DIRECT-DISCLOSURE"
         ],
         "rule_set_version_id": "VN-AI-INTERACTION-DISCLOSURE-v3"
       },
@@ -1205,7 +1205,7 @@
             "Hệ thống AI tạo ra nội dung âm thanh, hình ảnh hoặc video",
             "Chức năng tạo hoặc xuất nội dung nằm trong quyền kiểm soát của hệ thống"
           ],
-          "concept": "TECHNICAL_MARKING",
+          "concept": "VN_AI_TECHNICAL_MARKING",
           "criteria": [
             {
               "criterionId": "C-1",
@@ -1215,16 +1215,16 @@
           "exceptions": [
             "Chức năng xuất ngoài phạm vi kiểm soát của hệ thống AI của nhà cung cấp"
           ],
-          "legal_requirement_id": "LR-VN-AI-MEDIA-MARK",
+          "legal_requirement_id": "LR-VN-AI-TECHNICAL-MARK-PRESERVATION",
           "requirement_proposition": "Duy trì dấu hiệu nhận biết kỹ thuật máy đọc được trong cấu trúc tệp tin hoặc dữ liệu qua các bước tạo, xuất và cung cấp",
-          "requirement_title": "VN-AI-MEDIA-MARK",
-          "rule_id": "VN-AI-MEDIA-MARK"
+          "requirement_title": "VN-AI-TECHNICAL-MARK-PRESERVATION",
+          "rule_id": "VN-AI-TECHNICAL-MARK-PRESERVATION"
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "d1a7cdf96b024c92e528b8187e3dad0ebd03eed428efa87c09b492cdd9a31829",
+        "digest_sha256": "f36642b49684702afe3a33ffd5382ae8da60912e01dfd161f99eccbeadacbedd",
         "rule_ids": [
-          "VN-AI-MEDIA-MARK"
+          "VN-AI-TECHNICAL-MARK-PRESERVATION"
         ],
         "rule_set_version_id": "VN-AI-MEDIA-MARK-v3"
       },
@@ -1386,9 +1386,9 @@
         {
           "applicability_conditions": [
             "Hệ thống AI theo mô hình phân phối mã nguồn mở hoặc miễn phí",
-            "Nội dung đầu ra được cung cấp cho công chúng"
+            "Hệ thống tạo ra nội dung âm thanh, hình ảnh hoặc video"
           ],
-          "concept": "TECHNICAL_MARKING",
+          "concept": "VN_AI_PUBLIC_CONTENT_TRANSPARENCY",
           "criteria": [
             {
               "criterionId": "C-1",
@@ -1396,18 +1396,18 @@
             }
           ],
           "exceptions": [
-            "Nội dung sử dụng nội bộ không cung cấp ra công chúng"
+            "Hệ thống AI thương mại đóng phí không thuộc diện nguồn mở hoặc miễn phí"
           ],
-          "legal_requirement_id": "LR-VN-AI-OPEN-MARK-ENABLEMENT",
-          "requirement_proposition": "Bên triển khai hệ thống mã nguồn mở/miễn phí đánh dấu nội dung âm thanh, hình ảnh, video khi cung cấp cho công chúng",
-          "requirement_title": "VN-AI-OPEN-MARK-ENABLEMENT",
-          "rule_id": "VN-AI-OPEN-MARK-ENABLEMENT"
+          "legal_requirement_id": "LR-VN-AI-OPEN-MARK-PROVIDER-ENABLEMENT",
+          "requirement_proposition": "Nhà cung cấp hệ thống AI nguồn mở hoặc miễn phí tích hợp sẵn chức năng đánh dấu hoặc công bố công khai công cụ, cấu hình, API cho bên triển khai vận hành đánh dấu",
+          "requirement_title": "VN-AI-OPEN-MARK-PROVIDER-ENABLEMENT",
+          "rule_id": "VN-AI-OPEN-MARK-PROVIDER-ENABLEMENT"
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "002a7c3061fd39f421f0d293d10e22497726ec3f76f35982940267c6d435d615",
+        "digest_sha256": "343c694de883c7c7ce1adc0ac05f2d130524f09157f7c3fbd259825b4e52649e",
         "rule_ids": [
-          "VN-AI-OPEN-MARK-ENABLEMENT"
+          "VN-AI-OPEN-MARK-PROVIDER-ENABLEMENT"
         ],
         "rule_set_version_id": "VN-AI-OPEN-MARK-ENABLEMENT-v3"
       },
@@ -1611,26 +1611,26 @@
             "Hệ thống AI có rủi ro cao hoặc trung bình",
             "Trước khi đưa hệ thống vào sử dụng lần đầu"
           ],
-          "concept": "RISK_DOSSIER",
+          "concept": "VN_AI_RISK_CLASSIFICATION",
           "criteria": [
             {
               "criterionId": "C-1",
-              "statement": "Đối với hệ thống rủi ro trung bình hoặc cao, hồ sơ phân loại trước khi đưa vào sử dụng phải nêu phiên bản hệ thống. Chỉ kiểm tra trường phiên bản đã đối chiếu trong hồ sơ tương ứng hoặc tài liệu tương đương được phép. Không kết luận về thành phần hồ sơ khác."
+              "statement": "Đối với hệ thống được phân loại là rủi ro trung bình hoặc rủi ro cao, nhà cung cấp phải thông báo kết quả phân loại cho Bộ Khoa học và Công nghệ trước khi đưa vào sử dụng."
             }
           ],
           "exceptions": [
             "Hệ thống AI thuộc diện rủi ro thấp"
           ],
-          "legal_requirement_id": "LR-VN-AI-RISK-VERSION",
+          "legal_requirement_id": "LR-VN-AI-RISK-CLASSIFICATION-NOTIFICATION",
           "requirement_proposition": "Thông báo kết quả phân loại rủi ro trước khi đưa hệ thống AI vào sử dụng",
-          "requirement_title": "VN-AI-RISK-VERSION",
-          "rule_id": "VN-AI-RISK-VERSION"
+          "requirement_title": "VN-AI-RISK-CLASSIFICATION-NOTIFICATION",
+          "rule_id": "VN-AI-RISK-CLASSIFICATION-NOTIFICATION"
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "797752c4289aa3efb49a5a4f32d66cd2396b59eb253a730d60f18b6ca120cd7b",
+        "digest_sha256": "09e47c57f80286cc8a6533e7b4ff2d4a0573bb861d496738b6c48cbc1e660b29",
         "rule_ids": [
-          "VN-AI-RISK-VERSION"
+          "VN-AI-RISK-CLASSIFICATION-NOTIFICATION"
         ],
         "rule_set_version_id": "VN-AI-RISK-VERSION-v3"
       },
@@ -1845,7 +1845,7 @@
           "applicability_conditions": [
             "Hệ thống AI tương tác trực tiếp với con người"
           ],
-          "concept": "INTERACTION_TRANSPARENCY",
+          "concept": "VN_AI_INTERACTION_DISCLOSURE",
           "criteria": [
             {
               "criterionId": "C-1",
@@ -1855,16 +1855,16 @@
           "exceptions": [
             "Trường hợp hiển nhiên theo ngữ cảnh hoặc trường hợp luật định khác"
           ],
-          "legal_requirement_id": "LR-VN-AI-INTERACTION-DISCLOSURE",
+          "legal_requirement_id": "LR-VN-AI-INTERACTION-DIRECT-DISCLOSURE",
           "requirement_proposition": "Bảo đảm người dùng có thể nhận biết được việc đang tương tác trực tiếp với hệ thống AI",
-          "requirement_title": "VN-AI-INTERACTION-DISCLOSURE",
-          "rule_id": "VN-AI-INTERACTION-DISCLOSURE"
+          "requirement_title": "VN-AI-INTERACTION-DIRECT-DISCLOSURE",
+          "rule_id": "VN-AI-INTERACTION-DIRECT-DISCLOSURE"
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "e64ce7aa56bdfc0606d7b73f301845dc2de479935ea5c67aa8babc3608e888a3",
+        "digest_sha256": "2b5e5f98719b235ac40a72c4f83843c8dda2f5ba3cd2d74b501c3c5b11a89835",
         "rule_ids": [
-          "VN-AI-INTERACTION-DISCLOSURE"
+          "VN-AI-INTERACTION-DIRECT-DISCLOSURE"
         ],
         "rule_set_version_id": "VN-AI-INTERACTION-DISCLOSURE-v3"
       },
@@ -2088,7 +2088,7 @@
             "Hệ thống AI tạo ra nội dung âm thanh, hình ảnh hoặc video",
             "Chức năng tạo hoặc xuất nội dung nằm trong quyền kiểm soát của hệ thống"
           ],
-          "concept": "TECHNICAL_MARKING",
+          "concept": "VN_AI_TECHNICAL_MARKING",
           "criteria": [
             {
               "criterionId": "C-1",
@@ -2098,16 +2098,16 @@
           "exceptions": [
             "Chức năng xuất ngoài phạm vi kiểm soát của hệ thống AI của nhà cung cấp"
           ],
-          "legal_requirement_id": "LR-VN-AI-MEDIA-MARK",
+          "legal_requirement_id": "LR-VN-AI-TECHNICAL-MARK-PRESERVATION",
           "requirement_proposition": "Duy trì dấu hiệu nhận biết kỹ thuật máy đọc được trong cấu trúc tệp tin hoặc dữ liệu qua các bước tạo, xuất và cung cấp",
-          "requirement_title": "VN-AI-MEDIA-MARK",
-          "rule_id": "VN-AI-MEDIA-MARK"
+          "requirement_title": "VN-AI-TECHNICAL-MARK-PRESERVATION",
+          "rule_id": "VN-AI-TECHNICAL-MARK-PRESERVATION"
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "d1a7cdf96b024c92e528b8187e3dad0ebd03eed428efa87c09b492cdd9a31829",
+        "digest_sha256": "f36642b49684702afe3a33ffd5382ae8da60912e01dfd161f99eccbeadacbedd",
         "rule_ids": [
-          "VN-AI-MEDIA-MARK"
+          "VN-AI-TECHNICAL-MARK-PRESERVATION"
         ],
         "rule_set_version_id": "VN-AI-MEDIA-MARK-v3"
       },
@@ -2269,9 +2269,9 @@
         {
           "applicability_conditions": [
             "Hệ thống AI theo mô hình phân phối mã nguồn mở hoặc miễn phí",
-            "Nội dung đầu ra được cung cấp cho công chúng"
+            "Hệ thống tạo ra nội dung âm thanh, hình ảnh hoặc video"
           ],
-          "concept": "TECHNICAL_MARKING",
+          "concept": "VN_AI_PUBLIC_CONTENT_TRANSPARENCY",
           "criteria": [
             {
               "criterionId": "C-1",
@@ -2279,18 +2279,18 @@
             }
           ],
           "exceptions": [
-            "Nội dung sử dụng nội bộ không cung cấp ra công chúng"
+            "Hệ thống AI thương mại đóng phí không thuộc diện nguồn mở hoặc miễn phí"
           ],
-          "legal_requirement_id": "LR-VN-AI-OPEN-MARK-ENABLEMENT",
-          "requirement_proposition": "Bên triển khai hệ thống mã nguồn mở/miễn phí đánh dấu nội dung âm thanh, hình ảnh, video khi cung cấp cho công chúng",
-          "requirement_title": "VN-AI-OPEN-MARK-ENABLEMENT",
-          "rule_id": "VN-AI-OPEN-MARK-ENABLEMENT"
+          "legal_requirement_id": "LR-VN-AI-OPEN-MARK-PROVIDER-ENABLEMENT",
+          "requirement_proposition": "Nhà cung cấp hệ thống AI nguồn mở hoặc miễn phí tích hợp sẵn chức năng đánh dấu hoặc công bố công khai công cụ, cấu hình, API cho bên triển khai vận hành đánh dấu",
+          "requirement_title": "VN-AI-OPEN-MARK-PROVIDER-ENABLEMENT",
+          "rule_id": "VN-AI-OPEN-MARK-PROVIDER-ENABLEMENT"
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "002a7c3061fd39f421f0d293d10e22497726ec3f76f35982940267c6d435d615",
+        "digest_sha256": "343c694de883c7c7ce1adc0ac05f2d130524f09157f7c3fbd259825b4e52649e",
         "rule_ids": [
-          "VN-AI-OPEN-MARK-ENABLEMENT"
+          "VN-AI-OPEN-MARK-PROVIDER-ENABLEMENT"
         ],
         "rule_set_version_id": "VN-AI-OPEN-MARK-ENABLEMENT-v3"
       },
@@ -2491,29 +2491,29 @@
       "rule_definitions": [
         {
           "applicability_conditions": [
-            "Tổ chức là nhà cung cấp hệ thống AI",
-            "Hệ thống AI được phân loại có rủi ro trung bình hoặc rủi ro cao"
+            "Hệ thống AI đang được cung cấp hoặc triển khai sử dụng",
+            "Hệ thống thuộc diện rủi ro trung bình hoặc cao"
           ],
-          "concept": "RISK_DOSSIER",
+          "concept": "VN_AI_RISK_DOSSIER",
           "criteria": [
             {
               "criterionId": "C-1",
-              "statement": "Đối với hệ thống rủi ro trung bình hoặc cao, hồ sơ phân loại trước khi đưa vào sử dụng phải nêu phiên bản hệ thống. Chỉ kiểm tra trường phiên bản đã đối chiếu trong hồ sơ tương ứng hoặc tài liệu tương đương được phép. Không kết luận về thành phần hồ sơ khác."
+              "statement": "Lưu giữ hồ sơ phân loại rủi ro trong suốt thời gian vận hành hệ thống AI đối với hệ thống rủi ro trung bình và cao. Kiểm tra việc lưu trữ hồ sơ phân loại và các cập nhật liên quan."
             }
           ],
           "exceptions": [
-            "Hệ thống AI được phân loại có rủi ro thấp"
+            "Hệ thống AI đã chấm dứt hoàn toàn hoạt động vận hành"
           ],
-          "legal_requirement_id": "LR-VN-AI-RISK-VERSION",
-          "requirement_proposition": "Lập và lưu giữ hồ sơ phân loại rủi ro đối với hệ thống AI rủi ro trung bình và cao",
-          "requirement_title": "VN-AI-RISK-VERSION",
-          "rule_id": "VN-AI-RISK-VERSION"
+          "legal_requirement_id": "LR-VN-AI-RISK-DOSSIER-RETENTION",
+          "requirement_proposition": "Lưu giữ hồ sơ phân loại rủi ro trong suốt thời gian vận hành hệ thống",
+          "requirement_title": "VN-AI-RISK-DOSSIER-RETENTION",
+          "rule_id": "VN-AI-RISK-DOSSIER-RETENTION"
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "6ce9808b03364cd83dcb29715538a9dc08bca14d8c935aabe5025544030f9627",
+        "digest_sha256": "9a0e517cc6a1f193d944df88fd457a2c3571e0109ec032c981d1139ff0fe6af2",
         "rule_ids": [
-          "VN-AI-RISK-VERSION"
+          "VN-AI-RISK-DOSSIER-RETENTION"
         ],
         "rule_set_version_id": "VN-AI-RISK-VERSION-v3"
       },
@@ -2728,7 +2728,7 @@
           "applicability_conditions": [
             "Hệ thống AI tương tác trực tiếp với con người"
           ],
-          "concept": "INTERACTION_TRANSPARENCY",
+          "concept": "VN_AI_INTERACTION_DISCLOSURE",
           "criteria": [
             {
               "criterionId": "C-1",
@@ -2738,16 +2738,16 @@
           "exceptions": [
             "Trường hợp hiển nhiên theo ngữ cảnh hoặc trường hợp luật định khác"
           ],
-          "legal_requirement_id": "LR-VN-AI-INTERACTION-DISCLOSURE",
+          "legal_requirement_id": "LR-VN-AI-INTERACTION-DIRECT-DISCLOSURE",
           "requirement_proposition": "Bảo đảm người dùng có thể nhận biết được việc đang tương tác trực tiếp với hệ thống AI",
-          "requirement_title": "VN-AI-INTERACTION-DISCLOSURE",
-          "rule_id": "VN-AI-INTERACTION-DISCLOSURE"
+          "requirement_title": "VN-AI-INTERACTION-DIRECT-DISCLOSURE",
+          "rule_id": "VN-AI-INTERACTION-DIRECT-DISCLOSURE"
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "e64ce7aa56bdfc0606d7b73f301845dc2de479935ea5c67aa8babc3608e888a3",
+        "digest_sha256": "2b5e5f98719b235ac40a72c4f83843c8dda2f5ba3cd2d74b501c3c5b11a89835",
         "rule_ids": [
-          "VN-AI-INTERACTION-DISCLOSURE"
+          "VN-AI-INTERACTION-DIRECT-DISCLOSURE"
         ],
         "rule_set_version_id": "VN-AI-INTERACTION-DISCLOSURE-v3"
       },
@@ -2911,7 +2911,7 @@
             "Hệ thống AI tạo ra nội dung âm thanh, hình ảnh hoặc video",
             "Chức năng tạo hoặc xuất nội dung nằm trong quyền kiểm soát của hệ thống"
           ],
-          "concept": "TECHNICAL_MARKING",
+          "concept": "VN_AI_TECHNICAL_MARKING",
           "criteria": [
             {
               "criterionId": "C-1",
@@ -2921,16 +2921,16 @@
           "exceptions": [
             "Chức năng xuất ngoài phạm vi kiểm soát của hệ thống AI của nhà cung cấp"
           ],
-          "legal_requirement_id": "LR-VN-AI-MEDIA-MARK",
+          "legal_requirement_id": "LR-VN-AI-TECHNICAL-MARK-PRESERVATION",
           "requirement_proposition": "Duy trì dấu hiệu nhận biết kỹ thuật máy đọc được trong cấu trúc tệp tin hoặc dữ liệu qua các bước tạo, xuất và cung cấp",
-          "requirement_title": "VN-AI-MEDIA-MARK",
-          "rule_id": "VN-AI-MEDIA-MARK"
+          "requirement_title": "VN-AI-TECHNICAL-MARK-PRESERVATION",
+          "rule_id": "VN-AI-TECHNICAL-MARK-PRESERVATION"
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "d1a7cdf96b024c92e528b8187e3dad0ebd03eed428efa87c09b492cdd9a31829",
+        "digest_sha256": "f36642b49684702afe3a33ffd5382ae8da60912e01dfd161f99eccbeadacbedd",
         "rule_ids": [
-          "VN-AI-MEDIA-MARK"
+          "VN-AI-TECHNICAL-MARK-PRESERVATION"
         ],
         "rule_set_version_id": "VN-AI-MEDIA-MARK-v3"
       },
@@ -3152,9 +3152,9 @@
         {
           "applicability_conditions": [
             "Hệ thống AI theo mô hình phân phối mã nguồn mở hoặc miễn phí",
-            "Nội dung đầu ra được cung cấp cho công chúng"
+            "Hệ thống tạo ra nội dung âm thanh, hình ảnh hoặc video"
           ],
-          "concept": "TECHNICAL_MARKING",
+          "concept": "VN_AI_PUBLIC_CONTENT_TRANSPARENCY",
           "criteria": [
             {
               "criterionId": "C-1",
@@ -3162,18 +3162,18 @@
             }
           ],
           "exceptions": [
-            "Nội dung sử dụng nội bộ không cung cấp ra công chúng"
+            "Hệ thống AI thương mại đóng phí không thuộc diện nguồn mở hoặc miễn phí"
           ],
-          "legal_requirement_id": "LR-VN-AI-OPEN-MARK-ENABLEMENT",
-          "requirement_proposition": "Bên triển khai hệ thống mã nguồn mở/miễn phí đánh dấu nội dung âm thanh, hình ảnh, video khi cung cấp cho công chúng",
-          "requirement_title": "VN-AI-OPEN-MARK-ENABLEMENT",
-          "rule_id": "VN-AI-OPEN-MARK-ENABLEMENT"
+          "legal_requirement_id": "LR-VN-AI-OPEN-MARK-PROVIDER-ENABLEMENT",
+          "requirement_proposition": "Nhà cung cấp hệ thống AI nguồn mở hoặc miễn phí tích hợp sẵn chức năng đánh dấu hoặc công bố công khai công cụ, cấu hình, API cho bên triển khai vận hành đánh dấu",
+          "requirement_title": "VN-AI-OPEN-MARK-PROVIDER-ENABLEMENT",
+          "rule_id": "VN-AI-OPEN-MARK-PROVIDER-ENABLEMENT"
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "002a7c3061fd39f421f0d293d10e22497726ec3f76f35982940267c6d435d615",
+        "digest_sha256": "343c694de883c7c7ce1adc0ac05f2d130524f09157f7c3fbd259825b4e52649e",
         "rule_ids": [
-          "VN-AI-OPEN-MARK-ENABLEMENT"
+          "VN-AI-OPEN-MARK-PROVIDER-ENABLEMENT"
         ],
         "rule_set_version_id": "VN-AI-OPEN-MARK-ENABLEMENT-v3"
       },
@@ -3329,26 +3329,26 @@
             "Tổ chức là nhà cung cấp hệ thống AI",
             "Hệ thống AI thuộc danh mục phân loại theo quy định"
           ],
-          "concept": "RISK_DOSSIER",
+          "concept": "VN_AI_RISK_CLASSIFICATION",
           "criteria": [
             {
               "criterionId": "C-1",
-              "statement": "Đối với hệ thống rủi ro trung bình hoặc cao, hồ sơ phân loại trước khi đưa vào sử dụng phải nêu phiên bản hệ thống. Chỉ kiểm tra trường phiên bản đã đối chiếu trong hồ sơ tương ứng hoặc tài liệu tương đương được phép. Không kết luận về thành phần hồ sơ khác."
+              "statement": "Đối với hệ thống rủi ro trung bình hoặc cao, nhà cung cấp phải hoàn thành việc tự phân loại rủi ro trước khi đưa hệ thống vào sử dụng lần đầu. Kiểm tra tài liệu xác nhận phân loại rủi ro của nhà cung cấp."
             }
           ],
           "exceptions": [
             "Tổ chức duy nhất là bên triển khai không phải nhà cung cấp"
           ],
-          "legal_requirement_id": "LR-VN-AI-RISK-VERSION",
-          "requirement_proposition": "Thực hiện phân loại rủi ro trước khi đưa hệ thống AI vào sử dụng lần đầu",
-          "requirement_title": "VN-AI-RISK-VERSION",
-          "rule_id": "VN-AI-RISK-VERSION"
+          "legal_requirement_id": "LR-VN-AI-RISK-CLASSIFY-PRE-USE",
+          "requirement_proposition": "Nhà cung cấp thực hiện phân loại rủi ro trước khi đưa hệ thống AI vào sử dụng lần đầu",
+          "requirement_title": "VN-AI-RISK-CLASSIFY-PRE-USE",
+          "rule_id": "VN-AI-RISK-CLASSIFY-PRE-USE"
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "20c4186c3ebf4c47bc519f9073e2c0e5b1d785faa22dbf01cf88e97579b14a1b",
+        "digest_sha256": "8ad57730a744101ad390a999289888c654ee52fb4de02db3abc4d345218c0aac",
         "rule_ids": [
-          "VN-AI-RISK-VERSION"
+          "VN-AI-RISK-CLASSIFY-PRE-USE"
         ],
         "rule_set_version_id": "VN-AI-RISK-VERSION-v3"
       },
@@ -3503,7 +3503,7 @@
           "applicability_conditions": [
             "Hệ thống AI tương tác trực tiếp với con người"
           ],
-          "concept": "INTERACTION_TRANSPARENCY",
+          "concept": "VN_AI_INTERACTION_DISCLOSURE",
           "criteria": [
             {
               "criterionId": "C-1",
@@ -3513,16 +3513,16 @@
           "exceptions": [
             "Trường hợp hiển nhiên theo ngữ cảnh hoặc trường hợp luật định khác"
           ],
-          "legal_requirement_id": "LR-VN-AI-INTERACTION-DISCLOSURE",
+          "legal_requirement_id": "LR-VN-AI-INTERACTION-DIRECT-DISCLOSURE",
           "requirement_proposition": "Bảo đảm người dùng có thể nhận biết được việc đang tương tác trực tiếp với hệ thống AI",
-          "requirement_title": "VN-AI-INTERACTION-DISCLOSURE",
-          "rule_id": "VN-AI-INTERACTION-DISCLOSURE"
+          "requirement_title": "VN-AI-INTERACTION-DIRECT-DISCLOSURE",
+          "rule_id": "VN-AI-INTERACTION-DIRECT-DISCLOSURE"
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "e64ce7aa56bdfc0606d7b73f301845dc2de479935ea5c67aa8babc3608e888a3",
+        "digest_sha256": "2b5e5f98719b235ac40a72c4f83843c8dda2f5ba3cd2d74b501c3c5b11a89835",
         "rule_ids": [
-          "VN-AI-INTERACTION-DISCLOSURE"
+          "VN-AI-INTERACTION-DIRECT-DISCLOSURE"
         ],
         "rule_set_version_id": "VN-AI-INTERACTION-DISCLOSURE-v3"
       },
@@ -3686,7 +3686,7 @@
             "Hệ thống AI tạo ra nội dung âm thanh, hình ảnh hoặc video",
             "Chức năng tạo hoặc xuất nội dung nằm trong quyền kiểm soát của hệ thống"
           ],
-          "concept": "TECHNICAL_MARKING",
+          "concept": "VN_AI_TECHNICAL_MARKING",
           "criteria": [
             {
               "criterionId": "C-1",
@@ -3696,16 +3696,16 @@
           "exceptions": [
             "Chức năng xuất ngoài phạm vi kiểm soát của hệ thống AI của nhà cung cấp"
           ],
-          "legal_requirement_id": "LR-VN-AI-MEDIA-MARK",
+          "legal_requirement_id": "LR-VN-AI-TECHNICAL-MARK-PRESERVATION",
           "requirement_proposition": "Duy trì dấu hiệu nhận biết kỹ thuật máy đọc được trong cấu trúc tệp tin hoặc dữ liệu qua các bước tạo, xuất và cung cấp",
-          "requirement_title": "VN-AI-MEDIA-MARK",
-          "rule_id": "VN-AI-MEDIA-MARK"
+          "requirement_title": "VN-AI-TECHNICAL-MARK-PRESERVATION",
+          "rule_id": "VN-AI-TECHNICAL-MARK-PRESERVATION"
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "d1a7cdf96b024c92e528b8187e3dad0ebd03eed428efa87c09b492cdd9a31829",
+        "digest_sha256": "f36642b49684702afe3a33ffd5382ae8da60912e01dfd161f99eccbeadacbedd",
         "rule_ids": [
-          "VN-AI-MEDIA-MARK"
+          "VN-AI-TECHNICAL-MARK-PRESERVATION"
         ],
         "rule_set_version_id": "VN-AI-MEDIA-MARK-v3"
       },
@@ -3927,9 +3927,9 @@
         {
           "applicability_conditions": [
             "Hệ thống AI theo mô hình phân phối mã nguồn mở hoặc miễn phí",
-            "Nội dung đầu ra được cung cấp cho công chúng"
+            "Hệ thống tạo ra nội dung âm thanh, hình ảnh hoặc video"
           ],
-          "concept": "TECHNICAL_MARKING",
+          "concept": "VN_AI_PUBLIC_CONTENT_TRANSPARENCY",
           "criteria": [
             {
               "criterionId": "C-1",
@@ -3937,18 +3937,18 @@
             }
           ],
           "exceptions": [
-            "Nội dung sử dụng nội bộ không cung cấp ra công chúng"
+            "Hệ thống AI thương mại đóng phí không thuộc diện nguồn mở hoặc miễn phí"
           ],
-          "legal_requirement_id": "LR-VN-AI-OPEN-MARK-ENABLEMENT",
-          "requirement_proposition": "Bên triển khai hệ thống mã nguồn mở/miễn phí đánh dấu nội dung âm thanh, hình ảnh, video khi cung cấp cho công chúng",
-          "requirement_title": "VN-AI-OPEN-MARK-ENABLEMENT",
-          "rule_id": "VN-AI-OPEN-MARK-ENABLEMENT"
+          "legal_requirement_id": "LR-VN-AI-OPEN-MARK-PROVIDER-ENABLEMENT",
+          "requirement_proposition": "Nhà cung cấp hệ thống AI nguồn mở hoặc miễn phí tích hợp sẵn chức năng đánh dấu hoặc công bố công khai công cụ, cấu hình, API cho bên triển khai vận hành đánh dấu",
+          "requirement_title": "VN-AI-OPEN-MARK-PROVIDER-ENABLEMENT",
+          "rule_id": "VN-AI-OPEN-MARK-PROVIDER-ENABLEMENT"
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "002a7c3061fd39f421f0d293d10e22497726ec3f76f35982940267c6d435d615",
+        "digest_sha256": "343c694de883c7c7ce1adc0ac05f2d130524f09157f7c3fbd259825b4e52649e",
         "rule_ids": [
-          "VN-AI-OPEN-MARK-ENABLEMENT"
+          "VN-AI-OPEN-MARK-PROVIDER-ENABLEMENT"
         ],
         "rule_set_version_id": "VN-AI-OPEN-MARK-ENABLEMENT-v3"
       },
@@ -4104,7 +4104,7 @@
             "Tổ chức là bên triển khai vận hành hệ thống AI",
             "Hệ thống AI thuộc phạm vi áp dụng Luật Trí tuệ nhân tạo"
           ],
-          "concept": "RISK_DOSSIER",
+          "concept": "VN_AI_DEPLOYER_GOVERNANCE",
           "criteria": [
             {
               "criterionId": "C-1",
@@ -4114,16 +4114,16 @@
           "exceptions": [
             "Tổ chức không triển khai hoặc không vận hành hệ thống AI"
           ],
-          "legal_requirement_id": "LR-VN-AI-RISK-VERSION",
-          "requirement_proposition": "Bảo đảm an toàn và tính toàn vẹn của hệ thống AI trong quá trình vận hành, sử dụng",
-          "requirement_title": "VN-AI-RISK-VERSION",
-          "rule_id": "VN-AI-RISK-VERSION"
+          "legal_requirement_id": "LR-VN-AI-DEPLOYER-SAFETY-INTEGRITY",
+          "requirement_proposition": "Duy trì hồ sơ phân loại rủi ro có xác định phiên bản hệ thống và bảo đảm an toàn, nguyên vẹn trong quá trình triển khai",
+          "requirement_title": "VN-AI-DEPLOYER-SAFETY-INTEGRITY",
+          "rule_id": "VN-AI-DEPLOYER-SAFETY-INTEGRITY"
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "5aa8662e75ff6562be5e6de1a4f7209475881a2fb534b8ba099b53b565a1ed0e",
+        "digest_sha256": "b289ddc86a12a7c47de531c03025e004ffb85c9e4d12317890632cb3bab28956",
         "rule_ids": [
-          "VN-AI-RISK-VERSION"
+          "VN-AI-DEPLOYER-SAFETY-INTEGRITY"
         ],
         "rule_set_version_id": "VN-AI-RISK-VERSION-v3"
       },
@@ -4276,28 +4276,28 @@
       "rule_definitions": [
         {
           "applicability_conditions": [
-            "Nội dung mô phỏng hình ảnh, giọng nói của người thật hoặc tái hiện sự kiện thực tế"
+            "Bên triển khai công bố công khai nội dung âm thanh, hình ảnh do AI tạo/chỉnh sửa"
           ],
-          "concept": "INTERACTION_TRANSPARENCY",
+          "concept": "VN_AI_PUBLIC_CONTENT_TRANSPARENCY",
           "criteria": [
             {
               "criterionId": "C-1",
-              "statement": "Nhà cung cấp bảo đảm người dùng nhận biết khi tương tác trực tiếp với hệ thống trí tuệ nhân tạo. Chỉ kiểm tra kết quả quan sát trực tiếp được xác nhận trong ca cho điểm tương tác liên quan, không suy từ mã frontend hoặc chất lượng thông báo."
+              "statement": "Bên triển khai công bố công khai nội dung âm thanh, hình ảnh do AI tạo/chỉnh sửa có khả năng gây nhầm lẫn về tính xác thực phải công khai rõ ràng nội dung do AI tạo hoặc gắn nhãn hiển thị nhận diện được."
             }
           ],
           "exceptions": [
-            "Tác phẩm nghệ thuật có biện pháp phù hợp không gây phương hại"
+            "Nội dung phục vụ nghiên cứu nội bộ không công bố ra bên ngoài"
           ],
-          "legal_requirement_id": "LR-VN-AI-INTERACTION-DISCLOSURE",
-          "requirement_proposition": "Gắn nhãn hiển thị nhận diện được đối với nội dung mô phỏng người thật hoặc sự kiện thực tế",
-          "requirement_title": "VN-AI-INTERACTION-DISCLOSURE",
-          "rule_id": "VN-AI-INTERACTION-DISCLOSURE"
+          "legal_requirement_id": "LR-VN-AI-PUBLIC-AUTHENTICITY-DISCLOSURE",
+          "requirement_proposition": "Công khai rõ ràng nội dung do AI tạo ra hoặc chỉnh sửa có khả năng gây nhầm lẫn về tính xác thực khi đưa ra công chúng",
+          "requirement_title": "VN-AI-PUBLIC-AUTHENTICITY-DISCLOSURE",
+          "rule_id": "VN-AI-PUBLIC-AUTHENTICITY-DISCLOSURE"
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "dbae04c830a5e6b4065a0583dc382c4346f333825ff8b770138b4734b4edadea",
+        "digest_sha256": "13f41f9ce4a951880ebe0b6f7f056b1ff3d4a3d32e7c15c591cfb27fbac3b1ae",
         "rule_ids": [
-          "VN-AI-INTERACTION-DISCLOSURE"
+          "VN-AI-PUBLIC-AUTHENTICITY-DISCLOSURE"
         ],
         "rule_set_version_id": "VN-AI-INTERACTION-DISCLOSURE-v3"
       },
@@ -4461,7 +4461,7 @@
             "Hệ thống AI tạo ra nội dung âm thanh, hình ảnh hoặc video",
             "Chức năng tạo hoặc xuất nội dung nằm trong quyền kiểm soát của hệ thống"
           ],
-          "concept": "TECHNICAL_MARKING",
+          "concept": "VN_AI_TECHNICAL_MARKING",
           "criteria": [
             {
               "criterionId": "C-1",
@@ -4471,16 +4471,16 @@
           "exceptions": [
             "Chức năng xuất ngoài phạm vi kiểm soát của hệ thống AI của nhà cung cấp"
           ],
-          "legal_requirement_id": "LR-VN-AI-MEDIA-MARK",
+          "legal_requirement_id": "LR-VN-AI-TECHNICAL-MARK-PRESERVATION",
           "requirement_proposition": "Duy trì dấu hiệu nhận biết kỹ thuật máy đọc được trong cấu trúc tệp tin hoặc dữ liệu qua các bước tạo, xuất và cung cấp",
-          "requirement_title": "VN-AI-MEDIA-MARK",
-          "rule_id": "VN-AI-MEDIA-MARK"
+          "requirement_title": "VN-AI-TECHNICAL-MARK-PRESERVATION",
+          "rule_id": "VN-AI-TECHNICAL-MARK-PRESERVATION"
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "d1a7cdf96b024c92e528b8187e3dad0ebd03eed428efa87c09b492cdd9a31829",
+        "digest_sha256": "f36642b49684702afe3a33ffd5382ae8da60912e01dfd161f99eccbeadacbedd",
         "rule_ids": [
-          "VN-AI-MEDIA-MARK"
+          "VN-AI-TECHNICAL-MARK-PRESERVATION"
         ],
         "rule_set_version_id": "VN-AI-MEDIA-MARK-v3"
       },
@@ -4683,26 +4683,26 @@
           "applicability_conditions": [
             "Nhà cung cấp lập hồ sơ theo Điều 12 Nghị định 142/2026/NĐ-CP"
           ],
-          "concept": "RISK_DOSSIER",
+          "concept": "VN_AI_RISK_DOSSIER",
           "criteria": [
             {
               "criterionId": "C-1",
-              "statement": "Đối với hệ thống rủi ro trung bình hoặc cao, hồ sơ phân loại trước khi đưa vào sử dụng phải nêu phiên bản hệ thống. Chỉ kiểm tra trường phiên bản đã đối chiếu trong hồ sơ tương ứng hoặc tài liệu tương đương được phép. Không kết luận về thành phần hồ sơ khác."
+              "statement": "Hồ sơ kỹ thuật phân loại rủi ro không bắt buộc bao gồm mã nguồn hoặc dữ liệu huấn luyện thô của mô hình AI trừ khi pháp luật tố tụng hoặc an ninh quốc gia có yêu cầu riêng."
             }
           ],
           "exceptions": [
             "Quy định pháp luật tố tụng hoặc an ninh quốc gia có yêu cầu khác"
           ],
-          "legal_requirement_id": "LR-VN-AI-RISK-VERSION",
+          "legal_requirement_id": "LR-VN-AI-SOURCE-CODE-EXCLUSION",
           "requirement_proposition": "Lập hồ sơ phân loại rủi ro không bắt buộc công khai mã nguồn hoặc dữ liệu huấn luyện thô trừ khi có yêu cầu luật định riêng",
-          "requirement_title": "VN-AI-RISK-VERSION",
-          "rule_id": "VN-AI-RISK-VERSION"
+          "requirement_title": "VN-AI-SOURCE-CODE-EXCLUSION",
+          "rule_id": "VN-AI-SOURCE-CODE-EXCLUSION"
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "603aa44e63922d96c8a3462361e3f314ab2c43c55c39d485160bd67c02469dac",
+        "digest_sha256": "0a0e9585de85028491a0d65997cdac3ecd0861abd5db62ef0c10e4361c02dbbd",
         "rule_ids": [
-          "VN-AI-RISK-VERSION"
+          "VN-AI-SOURCE-CODE-EXCLUSION"
         ],
         "rule_set_version_id": "VN-AI-RISK-VERSION-v3"
       },
@@ -4917,26 +4917,26 @@
           "applicability_conditions": [
             "Hệ thống AI đang được cung cấp hoặc triển khai cho người dùng"
           ],
-          "concept": "INTERACTION_TRANSPARENCY",
+          "concept": "VN_AI_PUBLIC_CONTENT_TRANSPARENCY",
           "criteria": [
             {
               "criterionId": "C-1",
-              "statement": "Nhà cung cấp bảo đảm người dùng nhận biết khi tương tác trực tiếp với hệ thống trí tuệ nhân tạo. Chỉ kiểm tra kết quả quan sát trực tiếp được xác nhận trong ca cho điểm tương tác liên quan, không suy từ mã frontend hoặc chất lượng thông báo."
+              "statement": "Nhà cung cấp và bên triển khai duy trì thông tin minh bạch theo quy định trong suốt thời gian cung cấp và vận hành hệ thống AI cho người dùng."
             }
           ],
           "exceptions": [
             "Hệ thống đã dừng hoàn toàn việc cung ứng dịch vụ"
           ],
-          "legal_requirement_id": "LR-VN-AI-INTERACTION-DISCLOSURE",
+          "legal_requirement_id": "LR-VN-AI-ONGOING-TRANSPARENCY",
           "requirement_proposition": "Duy trì thông tin minh bạch trong suốt thời gian cung cấp hệ thống AI cho người dùng",
-          "requirement_title": "VN-AI-INTERACTION-DISCLOSURE",
-          "rule_id": "VN-AI-INTERACTION-DISCLOSURE"
+          "requirement_title": "VN-AI-ONGOING-TRANSPARENCY",
+          "rule_id": "VN-AI-ONGOING-TRANSPARENCY"
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "db98e582abbd465c8d9444c754d2aee42f4560ea90570daca9db52a0e362a118",
+        "digest_sha256": "26c59059d210d9d3c249efa4b45b22bafb5c306797f071ca6a0516cf05d4b3e8",
         "rule_ids": [
-          "VN-AI-INTERACTION-DISCLOSURE"
+          "VN-AI-ONGOING-TRANSPARENCY"
         ],
         "rule_set_version_id": "VN-AI-INTERACTION-DISCLOSURE-v3"
       },
@@ -5160,7 +5160,7 @@
             "Hệ thống AI tạo ra nội dung âm thanh, hình ảnh hoặc video",
             "Chức năng tạo hoặc xuất nội dung nằm trong quyền kiểm soát của hệ thống"
           ],
-          "concept": "TECHNICAL_MARKING",
+          "concept": "VN_AI_TECHNICAL_MARKING",
           "criteria": [
             {
               "criterionId": "C-1",
@@ -5170,16 +5170,16 @@
           "exceptions": [
             "Chức năng xuất ngoài phạm vi kiểm soát của hệ thống AI của nhà cung cấp"
           ],
-          "legal_requirement_id": "LR-VN-AI-MEDIA-MARK",
+          "legal_requirement_id": "LR-VN-AI-TECHNICAL-MARK-PRESERVATION",
           "requirement_proposition": "Duy trì dấu hiệu nhận biết kỹ thuật máy đọc được trong cấu trúc tệp tin hoặc dữ liệu qua các bước tạo, xuất và cung cấp",
-          "requirement_title": "VN-AI-MEDIA-MARK",
-          "rule_id": "VN-AI-MEDIA-MARK"
+          "requirement_title": "VN-AI-TECHNICAL-MARK-PRESERVATION",
+          "rule_id": "VN-AI-TECHNICAL-MARK-PRESERVATION"
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "d1a7cdf96b024c92e528b8187e3dad0ebd03eed428efa87c09b492cdd9a31829",
+        "digest_sha256": "f36642b49684702afe3a33ffd5382ae8da60912e01dfd161f99eccbeadacbedd",
         "rule_ids": [
-          "VN-AI-MEDIA-MARK"
+          "VN-AI-TECHNICAL-MARK-PRESERVATION"
         ],
         "rule_set_version_id": "VN-AI-MEDIA-MARK-v3"
       },
@@ -5343,26 +5343,26 @@
             "Hệ thống AI theo mô hình phân phối mã nguồn mở hoặc miễn phí",
             "Nội dung đầu ra được cung cấp cho công chúng"
           ],
-          "concept": "TECHNICAL_MARKING",
+          "concept": "VN_AI_PUBLIC_CONTENT_TRANSPARENCY",
           "criteria": [
             {
               "criterionId": "C-1",
-              "statement": "Nhà cung cấp hệ thống nguồn mở hoặc miễn phí có đầu ra âm thanh, hình ảnh hoặc video thực hiện nghĩa vụ thông qua chức năng tích hợp hoặc phương tiện kỹ thuật công khai cho bên triển khai cấu hình và vận hành. Chỉ đánh giá hai con đường tại khoản 5 Điều 17. Công cụ công khai cần đã được kiểm tra có thể cấu hình và vận hành dấu. Nghĩa vụ bên triển khai khi cung cấp nội dung ra công cộng nằm ngoài check này."
+              "statement": "Bên triển khai khi sử dụng hệ thống AI mã nguồn mở hoặc miễn phí để cung cấp nội dung âm thanh, hình ảnh, video ra công cộng phải áp dụng giải pháp kỹ thuật để thực hiện việc đánh dấu nội dung đầu ra."
             }
           ],
           "exceptions": [
             "Nội dung sử dụng nội bộ không cung cấp ra công chúng"
           ],
-          "legal_requirement_id": "LR-VN-AI-OPEN-MARK-ENABLEMENT",
+          "legal_requirement_id": "LR-VN-AI-OPEN-MARK-DEPLOYER-DUTY",
           "requirement_proposition": "Bên triển khai hệ thống mã nguồn mở/miễn phí đánh dấu nội dung âm thanh, hình ảnh, video khi cung cấp cho công chúng",
-          "requirement_title": "VN-AI-OPEN-MARK-ENABLEMENT",
-          "rule_id": "VN-AI-OPEN-MARK-ENABLEMENT"
+          "requirement_title": "VN-AI-OPEN-MARK-DEPLOYER-DUTY",
+          "rule_id": "VN-AI-OPEN-MARK-DEPLOYER-DUTY"
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "002a7c3061fd39f421f0d293d10e22497726ec3f76f35982940267c6d435d615",
+        "digest_sha256": "e6311a197e1ca3ebb5546ca955ba86b42918a5ce2324b8d2135fc6bd6f46f6ab",
         "rule_ids": [
-          "VN-AI-OPEN-MARK-ENABLEMENT"
+          "VN-AI-OPEN-MARK-DEPLOYER-DUTY"
         ],
         "rule_set_version_id": "VN-AI-OPEN-MARK-ENABLEMENT-v3"
       },
@@ -5578,26 +5578,26 @@
             "Hệ thống AI đang được cung cấp hoặc triển khai sử dụng",
             "Hệ thống thuộc diện rủi ro trung bình hoặc cao"
           ],
-          "concept": "RISK_DOSSIER",
+          "concept": "VN_AI_RISK_DOSSIER",
           "criteria": [
             {
               "criterionId": "C-1",
-              "statement": "Đối với hệ thống rủi ro trung bình hoặc cao, hồ sơ phân loại trước khi đưa vào sử dụng phải nêu phiên bản hệ thống. Chỉ kiểm tra trường phiên bản đã đối chiếu trong hồ sơ tương ứng hoặc tài liệu tương đương được phép. Không kết luận về thành phần hồ sơ khác."
+              "statement": "Lưu giữ hồ sơ phân loại rủi ro trong suốt thời gian vận hành hệ thống AI đối với hệ thống rủi ro trung bình và cao. Kiểm tra việc lưu trữ hồ sơ phân loại và các cập nhật liên quan."
             }
           ],
           "exceptions": [
             "Hệ thống AI đã chấm dứt hoàn toàn hoạt động vận hành"
           ],
-          "legal_requirement_id": "LR-VN-AI-RISK-VERSION",
+          "legal_requirement_id": "LR-VN-AI-RISK-DOSSIER-RETENTION",
           "requirement_proposition": "Lưu giữ hồ sơ phân loại rủi ro trong suốt thời gian vận hành hệ thống",
-          "requirement_title": "VN-AI-RISK-VERSION",
-          "rule_id": "VN-AI-RISK-VERSION"
+          "requirement_title": "VN-AI-RISK-DOSSIER-RETENTION",
+          "rule_id": "VN-AI-RISK-DOSSIER-RETENTION"
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "f73f8b516cc9521df0f603e2b1dc0957d7f649ff09ed283e02a56924d5b28522",
+        "digest_sha256": "9a0e517cc6a1f193d944df88fd457a2c3571e0109ec032c981d1139ff0fe6af2",
         "rule_ids": [
-          "VN-AI-RISK-VERSION"
+          "VN-AI-RISK-DOSSIER-RETENTION"
         ],
         "rule_set_version_id": "VN-AI-RISK-VERSION-v3"
       },
@@ -5824,26 +5824,26 @@
           "applicability_conditions": [
             "Hệ thống AI đang được cung cấp hoặc triển khai cho người dùng"
           ],
-          "concept": "INTERACTION_TRANSPARENCY",
+          "concept": "VN_AI_PUBLIC_CONTENT_TRANSPARENCY",
           "criteria": [
             {
               "criterionId": "C-1",
-              "statement": "Nhà cung cấp bảo đảm người dùng nhận biết khi tương tác trực tiếp với hệ thống trí tuệ nhân tạo. Chỉ kiểm tra kết quả quan sát trực tiếp được xác nhận trong ca cho điểm tương tác liên quan, không suy từ mã frontend hoặc chất lượng thông báo."
+              "statement": "Nhà cung cấp và bên triển khai duy trì thông tin minh bạch theo quy định trong suốt thời gian cung cấp và vận hành hệ thống AI cho người dùng."
             }
           ],
           "exceptions": [
             "Hệ thống đã dừng hoàn toàn việc cung ứng dịch vụ"
           ],
-          "legal_requirement_id": "LR-VN-AI-INTERACTION-DISCLOSURE",
+          "legal_requirement_id": "LR-VN-AI-ONGOING-TRANSPARENCY",
           "requirement_proposition": "Duy trì thông tin minh bạch trong suốt thời gian cung cấp hệ thống AI cho người dùng",
-          "requirement_title": "VN-AI-INTERACTION-DISCLOSURE",
-          "rule_id": "VN-AI-INTERACTION-DISCLOSURE"
+          "requirement_title": "VN-AI-ONGOING-TRANSPARENCY",
+          "rule_id": "VN-AI-ONGOING-TRANSPARENCY"
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "db98e582abbd465c8d9444c754d2aee42f4560ea90570daca9db52a0e362a118",
+        "digest_sha256": "26c59059d210d9d3c249efa4b45b22bafb5c306797f071ca6a0516cf05d4b3e8",
         "rule_ids": [
-          "VN-AI-INTERACTION-DISCLOSURE"
+          "VN-AI-ONGOING-TRANSPARENCY"
         ],
         "rule_set_version_id": "VN-AI-INTERACTION-DISCLOSURE-v3"
       },
@@ -6079,7 +6079,7 @@
             "Hệ thống AI tạo ra nội dung âm thanh, hình ảnh hoặc video",
             "Chức năng tạo hoặc xuất nội dung nằm trong quyền kiểm soát của hệ thống"
           ],
-          "concept": "TECHNICAL_MARKING",
+          "concept": "VN_AI_TECHNICAL_MARKING",
           "criteria": [
             {
               "criterionId": "C-1",
@@ -6089,16 +6089,16 @@
           "exceptions": [
             "Chức năng xuất ngoài phạm vi kiểm soát của hệ thống AI của nhà cung cấp"
           ],
-          "legal_requirement_id": "LR-VN-AI-MEDIA-MARK",
+          "legal_requirement_id": "LR-VN-AI-TECHNICAL-MARK-PRESERVATION",
           "requirement_proposition": "Duy trì dấu hiệu nhận biết kỹ thuật máy đọc được trong cấu trúc tệp tin hoặc dữ liệu qua các bước tạo, xuất và cung cấp",
-          "requirement_title": "VN-AI-MEDIA-MARK",
-          "rule_id": "VN-AI-MEDIA-MARK"
+          "requirement_title": "VN-AI-TECHNICAL-MARK-PRESERVATION",
+          "rule_id": "VN-AI-TECHNICAL-MARK-PRESERVATION"
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "d1a7cdf96b024c92e528b8187e3dad0ebd03eed428efa87c09b492cdd9a31829",
+        "digest_sha256": "f36642b49684702afe3a33ffd5382ae8da60912e01dfd161f99eccbeadacbedd",
         "rule_ids": [
-          "VN-AI-MEDIA-MARK"
+          "VN-AI-TECHNICAL-MARK-PRESERVATION"
         ],
         "rule_set_version_id": "VN-AI-MEDIA-MARK-v3"
       },
@@ -6262,26 +6262,26 @@
             "Hệ thống AI theo mô hình phân phối mã nguồn mở hoặc miễn phí",
             "Nội dung đầu ra được cung cấp cho công chúng"
           ],
-          "concept": "TECHNICAL_MARKING",
+          "concept": "VN_AI_PUBLIC_CONTENT_TRANSPARENCY",
           "criteria": [
             {
               "criterionId": "C-1",
-              "statement": "Nhà cung cấp hệ thống nguồn mở hoặc miễn phí có đầu ra âm thanh, hình ảnh hoặc video thực hiện nghĩa vụ thông qua chức năng tích hợp hoặc phương tiện kỹ thuật công khai cho bên triển khai cấu hình và vận hành. Chỉ đánh giá hai con đường tại khoản 5 Điều 17. Công cụ công khai cần đã được kiểm tra có thể cấu hình và vận hành dấu. Nghĩa vụ bên triển khai khi cung cấp nội dung ra công cộng nằm ngoài check này."
+              "statement": "Bên triển khai khi sử dụng hệ thống AI mã nguồn mở hoặc miễn phí để cung cấp nội dung âm thanh, hình ảnh, video ra công cộng phải áp dụng giải pháp kỹ thuật để thực hiện việc đánh dấu nội dung đầu ra."
             }
           ],
           "exceptions": [
             "Nội dung sử dụng nội bộ không cung cấp ra công chúng"
           ],
-          "legal_requirement_id": "LR-VN-AI-OPEN-MARK-ENABLEMENT",
+          "legal_requirement_id": "LR-VN-AI-OPEN-MARK-DEPLOYER-DUTY",
           "requirement_proposition": "Bên triển khai hệ thống mã nguồn mở/miễn phí đánh dấu nội dung âm thanh, hình ảnh, video khi cung cấp cho công chúng",
-          "requirement_title": "VN-AI-OPEN-MARK-ENABLEMENT",
-          "rule_id": "VN-AI-OPEN-MARK-ENABLEMENT"
+          "requirement_title": "VN-AI-OPEN-MARK-DEPLOYER-DUTY",
+          "rule_id": "VN-AI-OPEN-MARK-DEPLOYER-DUTY"
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "002a7c3061fd39f421f0d293d10e22497726ec3f76f35982940267c6d435d615",
+        "digest_sha256": "e6311a197e1ca3ebb5546ca955ba86b42918a5ce2324b8d2135fc6bd6f46f6ab",
         "rule_ids": [
-          "VN-AI-OPEN-MARK-ENABLEMENT"
+          "VN-AI-OPEN-MARK-DEPLOYER-DUTY"
         ],
         "rule_set_version_id": "VN-AI-OPEN-MARK-ENABLEMENT-v3"
       },

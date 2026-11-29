@@ -679,3 +679,117 @@ def test_pinned_source_and_evidence_bytes_survive_git_checkout():
             ["git", "show", f"HEAD:{relative}"], cwd=repo
         )
         assert path.read_bytes() == committed, relative
+
+
+def test_actual_preparation_files_match_git_blob_bytes():
+    repo = PACKAGE_ROOT.parents[2]
+    prep_dir = PACKAGE_ROOT / "actual-preparation"
+    paths = sorted(prep_dir.glob("*.json")) + sorted(prep_dir.glob("*.jsonl"))
+    assert len(paths) >= 6
+    for path in paths:
+        relative = path.relative_to(repo).as_posix()
+        committed = subprocess.check_output(
+            ["git", "show", f"HEAD:{relative}"], cwd=repo
+        )
+        assert path.read_bytes() == committed, f"Mismatch in git blob bytes for {relative}"
+
+
+def test_executable_obligation_diversity_and_dev_holdout_isolation():
+    package = PACKAGE_ROOT / "proposals.v2"
+    cases = json.loads((package / "p14-cases.vn-ai.v1.json").read_text(encoding="utf-8"))["cases"]
+    cohort = json.loads((package / "p14-shared-cohort.vn-ai.v2.json").read_text(encoding="utf-8"))["cases"]
+    candidates = [
+        json.loads(line)
+        for line in (package / "candidate-cases.vn-ai.v1.jsonl").read_text(encoding="utf-8").splitlines()
+    ]
+    mapping = json.loads((package / "p14-case-map.vn-ai.v3.json").read_text(encoding="utf-8"))["caseMappings"]
+
+    assert len(cases) == 30
+    assert len(cohort) == 30
+    assert len(candidates) == 30
+    assert len(mapping) == 30
+
+    p14_rules = {c["rule_definitions"][0]["rule_id"] for c in cases}
+    cohort_rules = {c["targetRuleId"] for c in cohort}
+    candidate_rules = {c["targetObligation"]["targetRuleId"] for c in candidates}
+    mapping_rules = {c["p14RuleId"] for c in mapping}
+
+    assert len(p14_rules) >= 8, f"Expected >= 8 distinct rule IDs, got {len(p14_rules)}"
+    assert p14_rules == cohort_rules == candidate_rules == mapping_rules
+
+    dev_rules = {c["rule_definitions"][0]["rule_id"] for c in cases if c["split"] == "DEV"}
+    holdout_rules = {c["rule_definitions"][0]["rule_id"] for c in cases if c["split"] == "HOLDOUT"}
+
+    assert len(dev_rules) >= 4, f"Expected >= 4 DEV rule IDs, got {len(dev_rules)}"
+    assert len(holdout_rules) >= 4, f"Expected >= 4 HOLDOUT rule IDs, got {len(holdout_rules)}"
+    assert dev_rules.isdisjoint(holdout_rules), f"Rule ID leakage between DEV and HOLDOUT: {dev_rules & holdout_rules}"
+
+
+def test_case_proposition_and_criteria_alignment():
+    package = PACKAGE_ROOT / "proposals.v2"
+    cases = json.loads((package / "p14-cases.vn-ai.v1.json").read_text(encoding="utf-8"))["cases"]
+    candidates = [
+        json.loads(line)
+        for line in (package / "candidate-cases.vn-ai.v1.jsonl").read_text(encoding="utf-8").splitlines()
+    ]
+    cand_by_id = {c["caseId"]: c for c in candidates}
+
+    # Verify Mismatch A resolution: archive-VN-AI-RISK-VERSION
+    archive_case = next(c for c in cases if c["case_id"] == "archive-VN-AI-RISK-VERSION")
+    archive_cand = cand_by_id["vn-ai-archive-vn-ai-risk-version"]
+    assert archive_case["rule_definitions"][0]["rule_id"] == "VN-AI-DEPLOYER-SAFETY-INTEGRITY"
+    assert "phiên bản" in archive_case["rule_definitions"][0]["requirement_proposition"]
+    assert "phiên bản" in archive_case["rule_definitions"][0]["criteria"][0]["statement"]
+    assert archive_cand["targetObligation"]["targetRuleId"] == "VN-AI-DEPLOYER-SAFETY-INTEGRITY"
+
+    # Verify Mismatch B resolution: provider enablement vs deployer duty
+    assist_open = next(c for c in cases if c["case_id"] == "assist-VN-AI-OPEN-MARK-ENABLEMENT")
+    assert assist_open["rule_definitions"][0]["rule_id"] == "VN-AI-OPEN-MARK-PROVIDER-ENABLEMENT"
+    assert "Nhà cung cấp" in assist_open["rule_definitions"][0]["requirement_proposition"]
+    assert "phương tiện kỹ thuật công khai" in assist_open["rule_definitions"][0]["criteria"][0]["statement"]
+
+    studio_open = next(c for c in cases if c["case_id"] == "studio-VN-AI-OPEN-MARK-ENABLEMENT")
+    assert studio_open["rule_definitions"][0]["rule_id"] == "VN-AI-OPEN-MARK-DEPLOYER-DUTY"
+    assert "Bên triển khai" in studio_open["rule_definitions"][0]["requirement_proposition"]
+    assert "Bên triển khai" in studio_open["rule_definitions"][0]["criteria"][0]["statement"]
+
+    # Verify counterfactual pair consistency
+    pairs = [c["counterfactualPair"] for c in candidates if c.get("counterfactualPair")]
+    assert len(pairs) >= 6
+    for pair in pairs:
+        c1 = cand_by_id[next(c["caseId"] for c in candidates if c.get("counterfactualPair") == pair)]
+        c2 = cand_by_id[pair["counterpartCaseId"]]
+        assert c1["targetObligation"]["targetRuleId"] == c2["targetObligation"]["targetRuleId"]
+        assert c1["semanticGroupId"] == c2["semanticGroupId"]
+
+
+def test_negative_mismatched_rule_and_criterion_rejected():
+    import copy
+    from evals.benchmark_schema import BenchmarkCase
+    from evals.legal_reasoning.vn_ai_dataset import resolve_case_metadata
+    from evals.legal_reasoning.p14_cohort import fixture_fingerprints
+    package = PACKAGE_ROOT / "proposals.v2"
+    cases = json.loads((package / "p14-cases.vn-ai.v1.json").read_text(encoding="utf-8"))["cases"]
+    c = copy.deepcopy(cases[0])
+
+    # 1. Unrecognized rule ID rejected by metadata resolver
+    with pytest.raises(ValueError, match="UNKNOWN_RULE_ID"):
+        resolve_case_metadata(c["case_id"], "INVALID_UNKNOWN_RULE", {})
+
+    # 2. Mismatched proposition causes fixture fingerprint drift and breaks pin
+    bench_case = BenchmarkCase.model_validate(c)
+    original_fps = fixture_fingerprints(bench_case, bench_case.gold_rubric.stages[0].stage, bench_case.rule_definitions[0].rule_id)
+    c_mismatched = copy.deepcopy(c)
+    c_mismatched["rule_definitions"][0]["requirement_proposition"] = "Mismatched unrelated proposition"
+    bench_mismatched = BenchmarkCase.model_validate(c_mismatched)
+    mismatched_fps = fixture_fingerprints(bench_mismatched, bench_mismatched.gold_rubric.stages[0].stage, bench_mismatched.rule_definitions[0].rule_id)
+    assert original_fps["targetPropositionSha256"] != mismatched_fps["targetPropositionSha256"]
+    assert original_fps["targetRuleSha256"] != mismatched_fps["targetRuleSha256"]
+
+    # 4. Mismatched rule ID between case definition and rule_id causes rule sha256 mismatch
+    c_bad_rule = copy.deepcopy(c)
+    c_bad_rule["rule_definitions"][0]["rule_id"] = "VN-AI-OPEN-MARK-DEPLOYER-DUTY"
+    bench_bad_rule = BenchmarkCase.model_validate(c_bad_rule)
+    bad_rule_fps = fixture_fingerprints(bench_bad_rule, bench_bad_rule.gold_rubric.stages[0].stage, bench_bad_rule.rule_definitions[0].rule_id)
+    assert original_fps["targetRuleSha256"] != bad_rule_fps["targetRuleSha256"]
+

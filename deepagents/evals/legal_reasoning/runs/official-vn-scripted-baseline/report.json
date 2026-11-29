@@ -42,7 +42,7 @@
     "outOfScopeRuleRejection": "NOT_TESTED",
     "unverifiedReferenceRejection": "NOT_TESTED"
   },
-  "manifestSha256": "e6dc081262c3e41100dffcf1eef9feff18780478770d3bf38bca698aba04a388",
+  "manifestSha256": "5b87faf31e34a783fed5ee47b02ba3a5c75e36a0c5c76390dc32ad37ffd827eb",
   "manualSemanticReviewP15": {
     "expertVerified": {
       "authorityRespectedRate": null,
@@ -70,11 +70,11 @@
         "RUBRIC_MISMATCH": 14
       },
       "latency": {
-        "maxMs": 271.629,
-        "meanMs": 169.995,
-        "minMs": 142.506,
-        "p50Ms": 151.351,
-        "p95Ms": 254.556
+        "maxMs": 630.323,
+        "meanMs": 338.754,
+        "minMs": 254.778,
+        "p50Ms": 295.8,
+        "p95Ms": 518.901
       },
       "passPowK": {
         "pass^1": {
@@ -108,11 +108,11 @@
         "RUBRIC_MISMATCH": 10
       },
       "latency": {
-        "maxMs": 318.189,
-        "meanMs": 168.574,
-        "minMs": 146.245,
-        "p50Ms": 156.424,
-        "p95Ms": 186.664
+        "maxMs": 588.808,
+        "meanMs": 310.084,
+        "minMs": 228.304,
+        "p50Ms": 279.608,
+        "p95Ms": 341.252
       },
       "passPowK": {
         "pass^1": {
@@ -146,11 +146,11 @@
         "RUBRIC_MISMATCH": 17
       },
       "latency": {
-        "maxMs": 271.629,
-        "meanMs": 168.083,
-        "minMs": 143.606,
-        "p50Ms": 156.229,
-        "p95Ms": 254.556
+        "maxMs": 630.323,
+        "meanMs": 316.514,
+        "minMs": 228.304,
+        "p50Ms": 289.78,
+        "p95Ms": 431.071
       },
       "passPowK": {
         "pass^1": {
@@ -184,11 +184,11 @@
         "RUBRIC_MISMATCH": 24
       },
       "latency": {
-        "maxMs": 318.189,
-        "meanMs": 169.379,
-        "minMs": 142.506,
-        "p50Ms": 153.715,
-        "p95Ms": 254.556
+        "maxMs": 630.323,
+        "meanMs": 326.331,
+        "minMs": 228.304,
+        "p50Ms": 294.046,
+        "p95Ms": 518.901
       },
       "passPowK": {
         "pass^1": {

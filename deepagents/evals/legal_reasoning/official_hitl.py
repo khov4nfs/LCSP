@@ -115,10 +115,12 @@ def build_official_hitl(output_dir: Path) -> dict:
                 "confidence": "CANDIDATE",
                 "details": [row["annotationRationale"]],
             }
+        hitl_rule_id = case.rule_definitions[0].rule_id
         row["executionBinding"].update(
             p14CaseId=case.case_id,
             lifecycleStage=stage,
-            fixtureFingerprints=fixture_fingerprints(case, stage, "VN-AI-MEDIA-MARK"),
+            targetRuleId=hitl_rule_id,
+            fixtureFingerprints=fixture_fingerprints(case, stage, hitl_rule_id),
         )
         cohort_id = "p14-" + row["caseId"]
         fingerprints = row["executionBinding"]["fixtureFingerprints"]
@@ -134,6 +136,7 @@ def build_official_hitl(output_dir: Path) -> dict:
             candidateCaseId=row["caseId"],
             p14CaseId=case.case_id,
             lifecycleStage=stage,
+            targetRuleId=hitl_rule_id,
             fixtureFingerprints=fingerprints,
         )
         candidates.append(row)
@@ -145,7 +148,7 @@ def build_official_hitl(output_dir: Path) -> dict:
                 "p14CaseId": case.case_id,
                 "evaluationStage": "ASSESSMENT_ROOT",
                 "lifecycleStage": stage,
-                "p14RuleId": "VN-AI-MEDIA-MARK",
+                "p14RuleId": hitl_rule_id,
             }
         )
     cohort = {**cohort_template, "cases": cohort_rows}

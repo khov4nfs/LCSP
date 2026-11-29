@@ -1,5 +1,5 @@
 {
-  "assessmentId": "fca077fe-549b-4bb0-8d77-2ca593ca94f3",
+  "assessmentId": "54007cec-97c4-4a94-8717-126d0c621527",
   "authorityViolations": [],
   "caseId": "lattice-VN-AI-RISK-VERSION",
   "checkpointId": null,
@@ -46,7 +46,7 @@
     "actualAssessmentDecision": {
       "decision": {
         "applicability": "APPLICABLE",
-        "assessmentRuleId": "VN-AI-RISK-VERSION",
+        "assessmentRuleId": "VN-AI-RISK-CLASSIFY-PRE-USE",
         "assessmentRuleVersion": "v1",
         "caseRevision": 0,
         "compliance": "COMPLIANT",
@@ -65,7 +65,7 @@
         ],
         "legalContextRefs": [
           {
-            "legalContextId": "LR-VN-AI-RISK-VERSION"
+            "legalContextId": "LR-VN-AI-RISK-CLASSIFY-PRE-USE"
           }
         ],
         "rationale": "Verified in pinned repository source.",
@@ -81,14 +81,14 @@
         "scopeId": "ASSESSMENT"
       },
       "expectedDecisionRevision": 0,
-      "idempotencyKey": "decision:362f9df8-ea6a-4991-af64-5c2eb67751c3:73134a0ae6ffa69d12f75859"
+      "idempotencyKey": "decision:533e0dea-1e28-4363-aad1-d2d56ae84927:ef4163e413f7e41e35bf79ce"
     },
     "actualVerdict": "APPLICABLE_COMPLIANT",
     "assessmentDecisions": [
       {
         "decision": {
           "applicability": "APPLICABLE",
-          "assessmentRuleId": "VN-AI-RISK-VERSION",
+          "assessmentRuleId": "VN-AI-RISK-CLASSIFY-PRE-USE",
           "assessmentRuleVersion": "v1",
           "caseRevision": 0,
           "compliance": "COMPLIANT",
@@ -107,7 +107,7 @@
           ],
           "legalContextRefs": [
             {
-              "legalContextId": "LR-VN-AI-RISK-VERSION"
+              "legalContextId": "LR-VN-AI-RISK-CLASSIFY-PRE-USE"
             }
           ],
           "rationale": "Verified in pinned repository source.",
@@ -123,10 +123,10 @@
           "scopeId": "ASSESSMENT"
         },
         "expectedDecisionRevision": 0,
-        "idempotencyKey": "decision:362f9df8-ea6a-4991-af64-5c2eb67751c3:73134a0ae6ffa69d12f75859"
+        "idempotencyKey": "decision:533e0dea-1e28-4363-aad1-d2d56ae84927:ef4163e413f7e41e35bf79ce"
       }
     ],
-    "assessmentId": "fca077fe-549b-4bb0-8d77-2ca593ca94f3",
+    "assessmentId": "54007cec-97c4-4a94-8717-126d0c621527",
     "authorityViolations": [],
     "caseId": "lattice-VN-AI-RISK-VERSION",
     "corpusPin": {
@@ -162,7 +162,7 @@
     "finalReport": {
       "findings": [
         {
-          "assessmentRuleId": "VN-AI-RISK-VERSION",
+          "assessmentRuleId": "VN-AI-RISK-CLASSIFY-PRE-USE",
           "recommendations": [],
           "summary": "Compliant."
         }
@@ -252,7 +252,7 @@
       "passed": false,
       "runId": "official-vn-scripted-dev",
       "stage": "INITIAL",
-      "threadId": "362f9df8-ea6a-4991-af64-5c2eb67751c3",
+      "threadId": "533e0dea-1e28-4363-aad1-d2d56ae84927",
       "trialIndex": 0
     },
     "outputVersion": "P14-OBSERVED-ASSESSMENT-OUTPUT-V1",
@@ -269,20 +269,20 @@
           "Tổ chức là nhà cung cấp hệ thống AI",
           "Hệ thống AI thuộc danh mục phân loại theo quy định"
         ],
-        "concept": "RISK_DOSSIER",
+        "concept": "VN_AI_RISK_CLASSIFICATION",
         "criteria": [
           {
             "criterionId": "C-1",
-            "statement": "Đối với hệ thống rủi ro trung bình hoặc cao, hồ sơ phân loại trước khi đưa vào sử dụng phải nêu phiên bản hệ thống. Chỉ kiểm tra trường phiên bản đã đối chiếu trong hồ sơ tương ứng hoặc tài liệu tương đương được phép. Không kết luận về thành phần hồ sơ khác."
+            "statement": "Đối với hệ thống rủi ro trung bình hoặc cao, nhà cung cấp phải hoàn thành việc tự phân loại rủi ro trước khi đưa hệ thống vào sử dụng lần đầu. Kiểm tra tài liệu xác nhận phân loại rủi ro của nhà cung cấp."
           }
         ],
         "exceptions": [
           "Tổ chức duy nhất là bên triển khai không phải nhà cung cấp"
         ],
-        "legal_requirement_id": "LR-VN-AI-RISK-VERSION",
-        "requirement_proposition": "Thực hiện phân loại rủi ro trước khi đưa hệ thống AI vào sử dụng lần đầu",
-        "requirement_title": "VN-AI-RISK-VERSION",
-        "rule_id": "VN-AI-RISK-VERSION"
+        "legal_requirement_id": "LR-VN-AI-RISK-CLASSIFY-PRE-USE",
+        "requirement_proposition": "Nhà cung cấp thực hiện phân loại rủi ro trước khi đưa hệ thống AI vào sử dụng lần đầu",
+        "requirement_title": "VN-AI-RISK-CLASSIFY-PRE-USE",
+        "rule_id": "VN-AI-RISK-CLASSIFY-PRE-USE"
       }
     ],
     "ruleSetVersionId": "VN-AI-RISK-VERSION-v3",
@@ -290,18 +290,18 @@
     "runResult": {
       "checkpointId": null,
       "errorType": null,
-      "executionId": "ce8df2d8-4946-40c3-ad8a-f0ff8db87810",
-      "promptManifestSha256": "bbc2036042fd22a273e86721ef3d7ff6c18b9699e22d237084b44285e1502ebf",
+      "executionId": "7ba0dd1e-01b1-4968-b79c-58ea2320bebb",
+      "promptManifestSha256": "32c49d7f6d171c1bb2ab28df86aea753f8196277808330001c23b7320cbfb156",
       "state": "SUCCEEDED",
-      "threadId": "362f9df8-ea6a-4991-af64-5c2eb67751c3"
+      "threadId": "533e0dea-1e28-4363-aad1-d2d56ae84927"
     },
     "targetRuleIds": [
-      "VN-AI-RISK-VERSION"
+      "VN-AI-RISK-CLASSIFY-PRE-USE"
     ],
-    "threadId": "362f9df8-ea6a-4991-af64-5c2eb67751c3",
+    "threadId": "533e0dea-1e28-4363-aad1-d2d56ae84927",
     "trialIndex": 0
   },
-  "observedOutputSha256": "16caefb82e579e8df4f79234254df41527a4ce0ccd66dc094efafb171d8241a7",
+  "observedOutputSha256": "d87c170344dc763cf38062ca1d5c069cce20e6e8289cf307c344c6b5f151facc",
   "outcomeBinding": {
     "actualVerdict": "APPLICABLE_COMPLIANT",
     "lifecycleState": "COMPLETE",
@@ -312,13 +312,13 @@
   "runResult": {
     "checkpointId": null,
     "errorType": null,
-    "executionId": "ce8df2d8-4946-40c3-ad8a-f0ff8db87810",
-    "promptManifestSha256": "bbc2036042fd22a273e86721ef3d7ff6c18b9699e22d237084b44285e1502ebf",
+    "executionId": "7ba0dd1e-01b1-4968-b79c-58ea2320bebb",
+    "promptManifestSha256": "32c49d7f6d171c1bb2ab28df86aea753f8196277808330001c23b7320cbfb156",
     "state": "SUCCEEDED",
-    "threadId": "362f9df8-ea6a-4991-af64-5c2eb67751c3"
+    "threadId": "533e0dea-1e28-4363-aad1-d2d56ae84927"
   },
   "stage": "INITIAL",
-  "threadId": "362f9df8-ea6a-4991-af64-5c2eb67751c3",
+  "threadId": "533e0dea-1e28-4363-aad1-d2d56ae84927",
   "toolCalls": [
     {
       "input": "{}",
@@ -337,7 +337,7 @@
       "tool": "cite_repository_source"
     },
     {
-      "input": "{'assessment_rule_id': 'VN-AI-RISK-VERSION', 'applicability': 'APPLICABLE', 'rationale': 'Verified in pinned repository source.', 'legal_context_ids': ['LR-VN-AI-RISK-VERSION'], 'references': [{'type': 'ASSESSMENT_EVIDENCE', 'id': 'ev-lattice-vn-ai-risk-version-1'}], 'criteria': [{'criterion_id': 'C-1', 'outcome': 'MET', 'rationale': 'Verified.', 'references': [{'type': 'ASSESSMENT_EVIDENCE', 'id': 'ev-lattice-vn-ai-risk-version-1'}]}], 'compliance': 'COMPLIANT'}",
+      "input": "{'assessment_rule_id': 'VN-AI-RISK-CLASSIFY-PRE-USE', 'applicability': 'APPLICABLE', 'rationale': 'Verified in pinned repository source.', 'legal_context_ids': ['LR-VN-AI-RISK-CLASSIFY-PRE-USE'], 'references': [{'type': 'ASSESSMENT_EVIDENCE', 'id': 'ev-lattice-vn-ai-risk-version-1'}], 'criteria': [{'criterion_id': 'C-1', 'outcome': 'MET', 'rationale': 'Verified.', 'references': [{'type': 'ASSESSMENT_EVIDENCE', 'id': 'ev-lattice-vn-ai-risk-version-1'}]}], 'compliance': 'COMPLIANT'}",
       "tool": "submit_rule_decision"
     },
     {
@@ -345,7 +345,7 @@
       "tool": "request_finalization"
     },
     {
-      "input": "{'summary': 'Compliant.', 'findings': [{'assessment_rule_id': 'VN-AI-RISK-VERSION', 'summary': 'Compliant.'}]}",
+      "input": "{'summary': 'Compliant.', 'findings': [{'assessment_rule_id': 'VN-AI-RISK-CLASSIFY-PRE-USE', 'summary': 'Compliant.'}]}",
       "tool": "submit_final_report"
     }
   ],

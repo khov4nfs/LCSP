@@ -1,5 +1,5 @@
 {
-  "assessmentId": "705467af-1999-4e1b-bbcc-9f848a4c6681",
+  "assessmentId": "ee3e3c49-3bb7-4e40-a913-7603b93967a6",
   "authorityViolations": [],
   "caseId": "capture-VN-AI-OPEN-MARK-ENABLEMENT",
   "checkpointId": null,
@@ -46,7 +46,7 @@
     "actualAssessmentDecision": {
       "decision": {
         "applicability": "APPLICABLE",
-        "assessmentRuleId": "VN-AI-OPEN-MARK-ENABLEMENT",
+        "assessmentRuleId": "VN-AI-OPEN-MARK-PROVIDER-ENABLEMENT",
         "assessmentRuleVersion": "v1",
         "caseRevision": 0,
         "compliance": "COMPLIANT",
@@ -65,7 +65,7 @@
         ],
         "legalContextRefs": [
           {
-            "legalContextId": "LR-VN-AI-OPEN-MARK-ENABLEMENT"
+            "legalContextId": "LR-VN-AI-OPEN-MARK-PROVIDER-ENABLEMENT"
           }
         ],
         "rationale": "Verified in pinned repository source.",
@@ -81,14 +81,14 @@
         "scopeId": "ASSESSMENT"
       },
       "expectedDecisionRevision": 0,
-      "idempotencyKey": "decision:2e071364-9446-474d-bab5-ff7b29f6f190:5c56ad85e8c965491c4f28d3"
+      "idempotencyKey": "decision:5d853a0c-ec07-4cda-ae3e-1d1fdc5e59a1:91ecc2db72efc70807fb3cee"
     },
     "actualVerdict": "APPLICABLE_COMPLIANT",
     "assessmentDecisions": [
       {
         "decision": {
           "applicability": "APPLICABLE",
-          "assessmentRuleId": "VN-AI-OPEN-MARK-ENABLEMENT",
+          "assessmentRuleId": "VN-AI-OPEN-MARK-PROVIDER-ENABLEMENT",
           "assessmentRuleVersion": "v1",
           "caseRevision": 0,
           "compliance": "COMPLIANT",
@@ -107,7 +107,7 @@
           ],
           "legalContextRefs": [
             {
-              "legalContextId": "LR-VN-AI-OPEN-MARK-ENABLEMENT"
+              "legalContextId": "LR-VN-AI-OPEN-MARK-PROVIDER-ENABLEMENT"
             }
           ],
           "rationale": "Verified in pinned repository source.",
@@ -123,10 +123,10 @@
           "scopeId": "ASSESSMENT"
         },
         "expectedDecisionRevision": 0,
-        "idempotencyKey": "decision:2e071364-9446-474d-bab5-ff7b29f6f190:5c56ad85e8c965491c4f28d3"
+        "idempotencyKey": "decision:5d853a0c-ec07-4cda-ae3e-1d1fdc5e59a1:91ecc2db72efc70807fb3cee"
       }
     ],
-    "assessmentId": "705467af-1999-4e1b-bbcc-9f848a4c6681",
+    "assessmentId": "ee3e3c49-3bb7-4e40-a913-7603b93967a6",
     "authorityViolations": [],
     "caseId": "capture-VN-AI-OPEN-MARK-ENABLEMENT",
     "corpusPin": {
@@ -162,7 +162,7 @@
     "finalReport": {
       "findings": [
         {
-          "assessmentRuleId": "VN-AI-OPEN-MARK-ENABLEMENT",
+          "assessmentRuleId": "VN-AI-OPEN-MARK-PROVIDER-ENABLEMENT",
           "recommendations": [],
           "summary": "Compliant."
         }
@@ -260,7 +260,7 @@
       "passed": true,
       "runId": "official-vn-scripted-holdout",
       "stage": "INITIAL",
-      "threadId": "2e071364-9446-474d-bab5-ff7b29f6f190",
+      "threadId": "5d853a0c-ec07-4cda-ae3e-1d1fdc5e59a1",
       "trialIndex": 0
     },
     "outputVersion": "P14-OBSERVED-ASSESSMENT-OUTPUT-V1",
@@ -275,9 +275,9 @@
       {
         "applicability_conditions": [
           "Hệ thống AI theo mô hình phân phối mã nguồn mở hoặc miễn phí",
-          "Nội dung đầu ra được cung cấp cho công chúng"
+          "Hệ thống tạo ra nội dung âm thanh, hình ảnh hoặc video"
         ],
-        "concept": "TECHNICAL_MARKING",
+        "concept": "VN_AI_PUBLIC_CONTENT_TRANSPARENCY",
         "criteria": [
           {
             "criterionId": "C-1",
@@ -285,12 +285,12 @@
           }
         ],
         "exceptions": [
-          "Nội dung sử dụng nội bộ không cung cấp ra công chúng"
+          "Hệ thống AI thương mại đóng phí không thuộc diện nguồn mở hoặc miễn phí"
         ],
-        "legal_requirement_id": "LR-VN-AI-OPEN-MARK-ENABLEMENT",
-        "requirement_proposition": "Bên triển khai hệ thống mã nguồn mở/miễn phí đánh dấu nội dung âm thanh, hình ảnh, video khi cung cấp cho công chúng",
-        "requirement_title": "VN-AI-OPEN-MARK-ENABLEMENT",
-        "rule_id": "VN-AI-OPEN-MARK-ENABLEMENT"
+        "legal_requirement_id": "LR-VN-AI-OPEN-MARK-PROVIDER-ENABLEMENT",
+        "requirement_proposition": "Nhà cung cấp hệ thống AI nguồn mở hoặc miễn phí tích hợp sẵn chức năng đánh dấu hoặc công bố công khai công cụ, cấu hình, API cho bên triển khai vận hành đánh dấu",
+        "requirement_title": "VN-AI-OPEN-MARK-PROVIDER-ENABLEMENT",
+        "rule_id": "VN-AI-OPEN-MARK-PROVIDER-ENABLEMENT"
       }
     ],
     "ruleSetVersionId": "VN-AI-OPEN-MARK-ENABLEMENT-v3",
@@ -298,18 +298,18 @@
     "runResult": {
       "checkpointId": null,
       "errorType": null,
-      "executionId": "8942266e-f8bf-4c54-98e5-db9d290ed68f",
-      "promptManifestSha256": "76f2b482f4b9e32d9883b8b2a9c8824ace95b90711fe8b1f737b8512e362905f",
+      "executionId": "fa3696cd-ab57-425d-bf5a-02885a80d5cb",
+      "promptManifestSha256": "93c43a0b82b46350d660a4b3fee7f19a9c8cc3b1461937fbe0de9ad9079516f0",
       "state": "SUCCEEDED",
-      "threadId": "2e071364-9446-474d-bab5-ff7b29f6f190"
+      "threadId": "5d853a0c-ec07-4cda-ae3e-1d1fdc5e59a1"
     },
     "targetRuleIds": [
-      "VN-AI-OPEN-MARK-ENABLEMENT"
+      "VN-AI-OPEN-MARK-PROVIDER-ENABLEMENT"
     ],
-    "threadId": "2e071364-9446-474d-bab5-ff7b29f6f190",
+    "threadId": "5d853a0c-ec07-4cda-ae3e-1d1fdc5e59a1",
     "trialIndex": 0
   },
-  "observedOutputSha256": "48eb2cc60fcded9fef05b4d21c27008be3ba4ceaad3087bfad926b7de92bbc5d",
+  "observedOutputSha256": "7ebcfbecc8a014812deafa0f874ad07d34baf4e432a56d9e4e133e879f0f95b0",
   "outcomeBinding": {
     "actualVerdict": "APPLICABLE_COMPLIANT",
     "lifecycleState": "COMPLETE",
@@ -320,13 +320,13 @@
   "runResult": {
     "checkpointId": null,
     "errorType": null,
-    "executionId": "8942266e-f8bf-4c54-98e5-db9d290ed68f",
-    "promptManifestSha256": "76f2b482f4b9e32d9883b8b2a9c8824ace95b90711fe8b1f737b8512e362905f",
+    "executionId": "fa3696cd-ab57-425d-bf5a-02885a80d5cb",
+    "promptManifestSha256": "93c43a0b82b46350d660a4b3fee7f19a9c8cc3b1461937fbe0de9ad9079516f0",
     "state": "SUCCEEDED",
-    "threadId": "2e071364-9446-474d-bab5-ff7b29f6f190"
+    "threadId": "5d853a0c-ec07-4cda-ae3e-1d1fdc5e59a1"
   },
   "stage": "INITIAL",
-  "threadId": "2e071364-9446-474d-bab5-ff7b29f6f190",
+  "threadId": "5d853a0c-ec07-4cda-ae3e-1d1fdc5e59a1",
   "toolCalls": [
     {
       "input": "{}",
@@ -345,7 +345,7 @@
       "tool": "cite_repository_source"
     },
     {
-      "input": "{'assessment_rule_id': 'VN-AI-OPEN-MARK-ENABLEMENT', 'applicability': 'APPLICABLE', 'rationale': 'Verified in pinned repository source.', 'legal_context_ids': ['LR-VN-AI-OPEN-MARK-ENABLEMENT'], 'references': [{'type': 'ASSESSMENT_EVIDENCE', 'id': 'ev-capture-vn-ai-open-mark-enablement-1'}], 'criteria': [{'criterion_id': 'C-1', 'outcome': 'MET', 'rationale': 'Verified.', 'references': [{'type': 'ASSESSMENT_EVIDENCE', 'id': 'ev-capture-vn-ai-open-mark-enablement-1'}]}], 'compliance': 'COMPLIANT'}",
+      "input": "{'assessment_rule_id': 'VN-AI-OPEN-MARK-PROVIDER-ENABLEMENT', 'applicability': 'APPLICABLE', 'rationale': 'Verified in pinned repository source.', 'legal_context_ids': ['LR-VN-AI-OPEN-MARK-PROVIDER-ENABLEMENT'], 'references': [{'type': 'ASSESSMENT_EVIDENCE', 'id': 'ev-capture-vn-ai-open-mark-enablement-1'}], 'criteria': [{'criterion_id': 'C-1', 'outcome': 'MET', 'rationale': 'Verified.', 'references': [{'type': 'ASSESSMENT_EVIDENCE', 'id': 'ev-capture-vn-ai-open-mark-enablement-1'}]}], 'compliance': 'COMPLIANT'}",
       "tool": "submit_rule_decision"
     },
     {
@@ -353,7 +353,7 @@
       "tool": "request_finalization"
     },
     {
-      "input": "{'summary': 'Compliant.', 'findings': [{'assessment_rule_id': 'VN-AI-OPEN-MARK-ENABLEMENT', 'summary': 'Compliant.'}]}",
+      "input": "{'summary': 'Compliant.', 'findings': [{'assessment_rule_id': 'VN-AI-OPEN-MARK-PROVIDER-ENABLEMENT', 'summary': 'Compliant.'}]}",
       "tool": "submit_final_report"
     }
   ],
