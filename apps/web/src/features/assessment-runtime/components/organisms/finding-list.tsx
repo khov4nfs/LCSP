@@ -2,11 +2,17 @@
 
 import { useState } from "react";
 import { RULE_DECISION_APPLICABILITIES } from "@lcsp/contracts/assessment";
+import { StatusBadge } from "@/components/atoms/status-badge";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { resolveAppMessage } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
+import {
+  COMPLIANCE_OUTCOME_TONES,
+  UNDETERMINED_OUTCOME_TONE,
+} from "../../config/finding-outcome.config";
 import type { DecisionTurn } from "../../types/conversation.types";
+import { copy } from "../../utils/conversation-copy";
 import { EvidenceCountText } from "../molecules/evidence-count-text";
 import { LegalRuleOutput } from "./legal-rule-output";
 
@@ -95,9 +101,10 @@ export function FindingList({
         className="overflow-hidden rounded-xl border border-border bg-card shadow-xs"
       >
         <div className="border-b border-border px-4 py-3">
-          <h2 className="text-sm font-semibold text-foreground">
-            {resolveAppMessage("pages.assessmentWorkspace.findings.listTitle")} (
-            {applicableTurns.length})
+          <h2 className="text-lg font-semibold text-foreground">
+            {resolveAppMessage(
+              "pages.assessmentWorkspace.findings.applicableRulesTitle",
+            )}
           </h2>
         </div>
 
@@ -109,8 +116,18 @@ export function FindingList({
             const evidenceCount = turn.record.decision.references.filter(
               (ref) => ref.type.toLowerCase().includes("evidence"),
             ).length;
-            const label = turn.record.assessmentRuleId;
+            // The row is named by the rule's concept; the technical rule id is only the fallback.
+            const label = turn.concept ?? turn.record.assessmentRuleId;
             const reference = turn.record.decision.rationale;
+            // Only a recorded outcome is shown as one; anything else is reported as undetermined.
+            const outcome =
+              turn.record.decision.compliance &&
+              COMPLIANCE_OUTCOME_TONES[turn.record.decision.compliance]
+                ? turn.record.decision.compliance
+                : null;
+            const outcomeTone = outcome
+              ? COMPLIANCE_OUTCOME_TONES[outcome]
+              : UNDETERMINED_OUTCOME_TONE;
 
             return (
               <li key={turn.record.assessmentRuleId}>
@@ -121,30 +138,40 @@ export function FindingList({
                     setSelectedRuleId(turn.record.assessmentRuleId)
                   }
                   className={cn(
-                    "flex w-full flex-col gap-0.5 px-3.5 py-2 text-left transition-colors focus-visible:outline-2 focus-visible:outline-ring",
+                    "flex w-full items-center justify-between gap-3 px-3.5 py-2 text-left transition-colors focus-visible:outline-2 focus-visible:outline-ring",
                     isSelected
                       ? "bg-brand-mint/45"
                       : "hover:bg-muted/40",
                   )}
                 >
-                  {/* Figma row: name, legal reference, then evidence as plain text lines. */}
-                  <span className="line-clamp-1 text-sm font-semibold text-foreground">
-                    {label}
-                  </span>
-                  {reference ? (
-                    <span className="truncate text-[11px] text-muted-foreground">
-                      {reference}
+                  {/* Figma row: name, legal reference, then evidence as plain text lines, with the outcome badge beside them. */}
+                  <span className="flex min-w-0 flex-col gap-0.5">
+                    <span className="line-clamp-1 text-sm font-semibold text-foreground">
+                      {label}
                     </span>
-                  ) : null}
-                  <EvidenceCountText
-                    evidenceCount={evidenceCount}
-                    className="text-[11px]"
-                  />
+                    {reference ? (
+                      <span className="truncate text-[11px] text-muted-foreground">
+                        {reference}
+                      </span>
+                    ) : null}
+                    <EvidenceCountText
+                      evidenceCount={evidenceCount}
+                      className="text-[11px]"
+                    />
+                  </span>
+                  <StatusBadge tone={outcomeTone} className="shrink-0">
+                    {copy(`decision.outcomes.${outcome ?? "UNDETERMINED"}`)}
+                  </StatusBadge>
                 </button>
               </li>
             );
           })}
         </ul>
+        <p className="border-t border-border px-4 py-3 text-xs text-muted-foreground">
+          {resolveAppMessage("pages.assessmentWorkspace.findings.shownOfTotal")
+            .replace("{shown}", String(applicableTurns.length))
+            .replace("{total}", String(applicableTurns.length))}
+        </p>
       </section>
 
       <RuleOutputMessage turn={activeTurn} />

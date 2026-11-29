@@ -180,8 +180,10 @@ describe("R148 finding row (LCSP Data / Finding list row)", () => {
         text.indexOf("Deletion is based") < text.indexOf("2 items"),
       `expected name, reference, evidence order but got: ${text}`,
     );
+    // Only the outcome is a badge; the evidence count stays plain row text.
+    assert.equal(row.querySelectorAll('[data-slot="badge"]').length, 1);
     assert.equal(
-      row.querySelector('[data-slot="badge"]'),
+      row.querySelector("[data-evidence-state]")?.closest('[data-slot="badge"]'),
       null,
       "evidence count is row text, not a badge",
     );

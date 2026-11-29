@@ -71,10 +71,12 @@ export function RuleAuditPicker({
   assessmentId,
   paused = false,
   runtimeControls,
+  onViewFindings,
 }: {
   assessmentId: string;
   paused?: boolean;
   runtimeControls?: ReactNode;
+  onViewFindings?: () => void;
 }) {
   const catalog = useRuleAuditCatalogQuery(assessmentId);
   const current = useRuleAuditRequestQuery(
@@ -550,6 +552,7 @@ export function RuleAuditPicker({
               paused={paused}
               runtimeControls={runtimeControls}
               onViewResult={viewResult}
+              onViewFindings={onViewFindings}
             />
           ) : null}
           <div className="@container overflow-hidden rounded-xl border border-border bg-card shadow-sm">

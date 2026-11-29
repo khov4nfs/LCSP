@@ -199,6 +199,71 @@ async function selectTwoRules(page: Page) {
   await page.waitForTimeout(300);
 }
 
+/**
+ * Selected-rule audit in progress (Figma frames 77 / 77A): the eight-rule catalog with a two-rule request,
+ * "Account-log retention" ready and "Removal requests" still running (or paused when `paused`).
+ */
+function progressCapture(paused: boolean): CaptureSpec {
+  const fixture = mock("lcsp-426-rule-selection");
+  const ready = mock("selected-rule-audit-ready-request");
+  const readyDetail = mock("selected-rule-audit-ready-detail");
+  const id = fixture.assessmentId as string;
+  const request = {
+    ...ready,
+    // Pausing is a lifecycle/runtime state of the assessment; the audit request itself stays RUNNING.
+    status: "RUNNING",
+    rules: [
+      { ...ready.rules[0], assessmentRuleId: "Rule-1" },
+      { ...ready.rules[1], assessmentRuleId: "Rule-5" },
+    ],
+  };
+  const detail = {
+    ...readyDetail,
+    lifecycle: { ...readyDetail.lifecycle, state: paused ? "PAUSED" : "ACTIVE" },
+    runtime: { ...readyDetail.runtime, executionState: paused ? "PAUSED" : "RUNNING" },
+  };
+  const catalog = {
+    ...fixture,
+    auditRevision: 1,
+    latestRequestId: ready.requestId,
+    latestRequestStatus: "RUNNING",
+    rules: fixture.rules.map((rule: { assessmentRuleId: string }) => {
+      const item = request.rules.find(
+        (entry: { assessmentRuleId: string }) => entry.assessmentRuleId === rule.assessmentRuleId,
+      );
+      return item ? { ...rule, progress: item.progress, decisionId: item.decisionId } : rule;
+    }),
+  };
+  return {
+    path: `/assessments/${id}`,
+    setup: async (page) => {
+      await page.route(`**/api/assessments/${id}**`, (route) => {
+        const url = new URL(route.request().url());
+        const suffix = url.pathname.slice(`/api/assessments/${id}`.length);
+        let data: unknown;
+        if (suffix === "" || suffix === "/") data = detail;
+        else if (suffix === "/rules") data = catalog;
+        else if (suffix === `/rule-audits/${ready.requestId}`) data = request;
+        else if (suffix === "/events") data = mock("selected-rule-audit-ready-events");
+        else if (suffix === "/provenance") data = mock("selected-rule-audit-provenance");
+        else if (suffix === "/human-requests") data = { caseRevision: 1, requests: [] };
+        else if (suffix === "/repository-setup")
+          data = { assessmentId: id, lifecycle: detail.lifecycle, connection: null, snapshot: null, scanJob: null };
+        else return route.continue();
+        return route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({ ok: true, data }),
+        });
+      });
+    },
+    afterLoad: async (page) => {
+      await page.getByRole("tab", { name: /information requests/i }).first().click();
+      await page.waitForTimeout(800);
+    },
+  };
+}
+
 /** Reports library switched to its list view (report table rows). */
 const REPORTS_LIST_CAPTURE: CaptureSpec = {
   path: "/workspace/reports",
@@ -275,6 +340,10 @@ export const CAPTURES: Record<string, CaptureSpec> = {
     await page.getByRole("combobox", { name: /filter by result/i }).click();
     await page.getByRole("option").first().waitFor();
   }),
+  // R060 "77 Request & Progress" (running), R062 "77A Pause / Resume" (paused), R061 "78 Result Detail" (Findings tab)
+  R060: progressCapture(false),
+  R062: progressCapture(true),
+  R061: FINDINGS_CAPTURE,
   // R150 "LCSP Data / Selectable rule row" (SelectableRuleList is not mounted by any production page; see isolated-render)
   // R151 "LCSP Data / Assessment table"
   R151: ASSESSMENTS_LIST_CAPTURE,

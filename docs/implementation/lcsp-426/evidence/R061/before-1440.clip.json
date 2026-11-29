@@ -1,0 +1,16 @@
+[
+  {
+    "tag": "span",
+    "className": "truncate text-[11px] text-muted-foreground",
+    "overflowX": "hidden",
+    "scrollWidth": 374,
+    "clientWidth": 350
+  },
+  {
+    "tag": "nav",
+    "className": "flex w-full items-center justify-between gap-1 overflow-x-auto rounded-lg border border-border/60 bg-muted/30 px-3 py-2 ",
+    "overflowX": "auto",
+    "scrollWidth": 708,
+    "clientWidth": 322
+  }
+]
