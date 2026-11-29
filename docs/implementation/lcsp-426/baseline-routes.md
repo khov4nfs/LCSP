@@ -100,3 +100,11 @@ No exported constant exists in `packages/contracts/src` for the items below. Mat
 - Customer-facing assessment states (`CUSTOMER_ASSESSMENT_STATES`: `UNAVAILABLE`, `SELECTING_RULES`, `WORKING`, `WAITING`) are web-only config derived by `customerAssessmentState`, not contract constants.
 - Overlay, search and filter UI states (R012-R016, R039-R042, R052, R063, R069-R070, R078-R079, R092) have no backend state.
 - `HUMAN_RESOLUTION_REQUEST_STATUSES` is used for information requests; web code still compares lowercase `"open"` / `"OPEN"` raw strings in `AssessmentChatView` (candidate cleanup, not a Task 0.4 change).
+
+## Baseline visual defects
+
+Captured by `tests/e2e/lcsp-426/capture.spec.ts` (`CAPTURE_KIND=before`, row R019 `/assessments`, widths 1440/1280/768/390). Evidence: `docs/implementation/lcsp-426/evidence/R019/before-<width>.png`.
+
+- Document-level horizontal overflow check (`scrollWidth - innerWidth <= 0`): passed at all four widths; no overflow widths to record.
+- R019 @390 and @768: the assessments table is clipped inside its card (columns after "Updated" are cut off and only reachable by in-card horizontal scroll) instead of reflowing; candidate P3 defect against the Figma responsive frame.
+- Sidebar "Recents" shows "Unable to load recent assessments" in the capture because the fixture API on :3102 does not serve the workspace assessment list; this is a capture-data gap, not an app defect. Only `/api/assessments/tracking/overview` is mocked for R019.
