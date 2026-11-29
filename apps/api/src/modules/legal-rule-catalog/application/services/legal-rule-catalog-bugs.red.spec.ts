@@ -94,11 +94,7 @@ describe("Legal Rule Catalog - Bug Reproductions (RED Tests)", () => {
       // Current code throws INELIGIBLE because sha256Hex(windowsChunkText) !== canonicalHash!
       // This assertion asserts that the hydrate call should SUCCEED.
       // Therefore, this test will FAIL (RED) on current production code!
-      const hydrated = await service.hydrate(
-        mockPrisma as any,
-        inputs,
-        "test-cid",
-      );
+      const hydrated = await service.hydrate(mockPrisma, inputs, "test-cid");
       expect(hydrated[0].citations[0].content).toBeDefined();
     });
   });

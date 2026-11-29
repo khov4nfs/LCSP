@@ -326,8 +326,8 @@ export async function startStack({
     const documentRow = randomUUID();
     if (officialDocument) {
       await q(
-        `INSERT INTO "LegalSourceDocumentBlob"(sha256, bytes, "byteLength", "contentType")
-         VALUES ($1,$2,$3,'application/pdf') ON CONFLICT (sha256) DO NOTHING`,
+        `INSERT INTO "LegalSourceDocumentBlob"(sha256, bytes, "byteLength")
+         VALUES ($1,$2,$3) ON CONFLICT (sha256) DO NOTHING`,
         [officialDocument.sha256, sourceBytes, sourceBytes.length],
       );
       await q(

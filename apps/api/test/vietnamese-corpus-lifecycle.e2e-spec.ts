@@ -704,7 +704,7 @@ describe("Official Vietnamese Corpus End-to-End Lifecycle (e2e) [LCSP-424]", () 
     assert.equal(
       (tamperedContentShaRes.body as { problem?: { code?: string } }).problem
         ?.code,
-      C.LEGAL_RULE_CATALOG_ERRORS.SCOPE_REVIEW_REQUIRED,
+      C.LEGAL_RULE_CATALOG_ERRORS.RESULT_INVALID,
     );
 
     const wrongLocatorRes = await httpRequest(app)
