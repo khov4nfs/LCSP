@@ -1,0 +1,4621 @@
+{
+  "rows": [
+    {
+      "id": "R001",
+      "figma": {
+        "nodeId": "1662-658",
+        "label": "08 Final SaaS UI — Light (primary authority)"
+      },
+      "section": "AUTHORITY",
+      "classification": "FINAL_LIGHT",
+      "phase": "P0",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R002",
+      "figma": {
+        "nodeId": "1428-2",
+        "label": "01 Assessment — Post Migration"
+      },
+      "section": "AUTHORITY",
+      "classification": "BEHAVIOR_REFERENCE",
+      "phase": "P0",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R003",
+      "figma": {
+        "nodeId": "1450-2",
+        "label": "02 Assessment Interaction States — Post Migration"
+      },
+      "section": "AUTHORITY",
+      "classification": "BEHAVIOR_REFERENCE",
+      "phase": "P0",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R004",
+      "figma": {
+        "nodeId": "10-2",
+        "label": "03 LCSP Wireframes (IA/flow only)"
+      },
+      "section": "AUTHORITY",
+      "classification": "REFERENCE_ONLY",
+      "phase": "P0",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R005",
+      "figma": {
+        "nodeId": "1451-2",
+        "label": "Flow map"
+      },
+      "section": "AUTHORITY",
+      "classification": "BEHAVIOR_REFERENCE",
+      "phase": "P0",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R006",
+      "figma": {
+        "nodeId": "1748-12843",
+        "label": "106 Overview"
+      },
+      "section": "WORKSPACE",
+      "classification": "FINAL_LIGHT",
+      "phase": "P2",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R007",
+      "figma": {
+        "nodeId": "1662-826",
+        "label": "20 Detail / Main"
+      },
+      "section": "WORKSPACE",
+      "classification": "FINAL_LIGHT",
+      "phase": "P2",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R008",
+      "figma": {
+        "nodeId": "1662-1644",
+        "label": "21 Question open"
+      },
+      "section": "WORKSPACE",
+      "classification": "FINAL_LIGHT",
+      "phase": "P2",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R009",
+      "figma": {
+        "nodeId": "1662-1842",
+        "label": "22 Provenance"
+      },
+      "section": "WORKSPACE",
+      "classification": "FINAL_LIGHT",
+      "phase": "P2",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R010",
+      "figma": {
+        "nodeId": "1662-3143",
+        "label": "40 Compliance preview"
+      },
+      "section": "WORKSPACE",
+      "classification": "FINAL_LIGHT",
+      "phase": "P2",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R011",
+      "figma": {
+        "nodeId": "1662-3306",
+        "label": "41 Expanded preview"
+      },
+      "section": "WORKSPACE",
+      "classification": "FINAL_LIGHT",
+      "phase": "P2",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R012",
+      "figma": {
+        "nodeId": "1728-9744",
+        "label": "Assessment activity"
+      },
+      "section": "WORKSPACE",
+      "classification": "FINAL_LIGHT",
+      "phase": "P2",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R013",
+      "figma": {
+        "nodeId": "1737-12930",
+        "label": "Main search"
+      },
+      "section": "WORKSPACE",
+      "classification": "FINAL_LIGHT",
+      "phase": "P2",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R014",
+      "figma": {
+        "nodeId": "1737-12949",
+        "label": "Main outcome filter"
+      },
+      "section": "WORKSPACE",
+      "classification": "FINAL_LIGHT",
+      "phase": "P2",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R015",
+      "figma": {
+        "nodeId": "1737-13073",
+        "label": "Provenance search"
+      },
+      "section": "WORKSPACE",
+      "classification": "FINAL_LIGHT",
+      "phase": "P2",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R016",
+      "figma": {
+        "nodeId": "1737-13092",
+        "label": "Provenance filter"
+      },
+      "section": "WORKSPACE",
+      "classification": "FINAL_LIGHT",
+      "phase": "P2",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R017",
+      "figma": {
+        "nodeId": "1740-12308",
+        "label": "Customer navigation"
+      },
+      "section": "WORKSPACE",
+      "classification": "FINAL_LIGHT",
+      "phase": "P1",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R018",
+      "figma": {
+        "nodeId": "1828-13598",
+        "label": "Quick actions"
+      },
+      "section": "WORKSPACE",
+      "classification": "FINAL_LIGHT",
+      "phase": "P1",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R019",
+      "figma": {
+        "nodeId": "1662-1523",
+        "label": "18 Assessments list"
+      },
+      "section": "ENTRY",
+      "classification": "FINAL_LIGHT",
+      "phase": "P3",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R020",
+      "figma": {
+        "nodeId": "1662-1616",
+        "label": "19 Create"
+      },
+      "section": "ENTRY",
+      "classification": "FINAL_LIGHT",
+      "phase": "P3",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R021",
+      "figma": {
+        "nodeId": "1662-6005",
+        "label": "67 Choose provider"
+      },
+      "section": "ENTRY",
+      "classification": "FINAL_LIGHT",
+      "phase": "P4",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R022",
+      "figma": {
+        "nodeId": "1662-6130",
+        "label": "68 Secure connection"
+      },
+      "section": "ENTRY",
+      "classification": "FINAL_LIGHT",
+      "phase": "P4",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R023",
+      "figma": {
+        "nodeId": "1662-6263",
+        "label": "69 URL ready"
+      },
+      "section": "ENTRY",
+      "classification": "FINAL_LIGHT",
+      "phase": "P4",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R024",
+      "figma": {
+        "nodeId": "1662-6383",
+        "label": "70 Invalid URL"
+      },
+      "section": "ENTRY",
+      "classification": "FINAL_LIGHT",
+      "phase": "P4",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R025",
+      "figma": {
+        "nodeId": "1662-6504",
+        "label": "71 Connecting"
+      },
+      "section": "ENTRY",
+      "classification": "FINAL_LIGHT",
+      "phase": "P4",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R026",
+      "figma": {
+        "nodeId": "1662-6631",
+        "label": "72 Waiting rules"
+      },
+      "section": "ENTRY",
+      "classification": "FINAL_LIGHT",
+      "phase": "P4",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R027",
+      "figma": {
+        "nodeId": "1662-6760",
+        "label": "73 Resume saved setup"
+      },
+      "section": "ENTRY",
+      "classification": "FINAL_LIGHT",
+      "phase": "P4",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R028",
+      "figma": {
+        "nodeId": "1662-6887",
+        "label": "74 Failed / retry"
+      },
+      "section": "ENTRY",
+      "classification": "FINAL_LIGHT",
+      "phase": "P4",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R029",
+      "figma": {
+        "nodeId": "1662-7017",
+        "label": "75 Activated"
+      },
+      "section": "ENTRY",
+      "classification": "FINAL_LIGHT",
+      "phase": "P4",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R030",
+      "figma": {
+        "nodeId": "1728-11240",
+        "label": "103 GitLab provider"
+      },
+      "section": "ENTRY",
+      "classification": "FINAL_LIGHT",
+      "phase": "P4",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R031",
+      "figma": {
+        "nodeId": "1728-10219",
+        "label": "98 GitLab secure connection"
+      },
+      "section": "ENTRY",
+      "classification": "FINAL_LIGHT",
+      "phase": "P4",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R032",
+      "figma": {
+        "nodeId": "1728-10447",
+        "label": "99 GitLab URL"
+      },
+      "section": "ENTRY",
+      "classification": "FINAL_LIGHT",
+      "phase": "P4",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R033",
+      "figma": {
+        "nodeId": "1728-10648",
+        "label": "100 GitLab connecting"
+      },
+      "section": "ENTRY",
+      "classification": "FINAL_LIGHT",
+      "phase": "P4",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R034",
+      "figma": {
+        "nodeId": "1728-10846",
+        "label": "101 GitLab waiting"
+      },
+      "section": "ENTRY",
+      "classification": "FINAL_LIGHT",
+      "phase": "P4",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R035",
+      "figma": {
+        "nodeId": "1728-11047",
+        "label": "102 GitLab complete"
+      },
+      "section": "ENTRY",
+      "classification": "FINAL_LIGHT",
+      "phase": "P4",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R036",
+      "figma": {
+        "nodeId": "1662-8585",
+        "label": "89 Connection"
+      },
+      "section": "ENTRY",
+      "classification": "FINAL_LIGHT",
+      "phase": "P4",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R037",
+      "figma": {
+        "nodeId": "1662-8661",
+        "label": "90 Source overview"
+      },
+      "section": "ENTRY",
+      "classification": "FINAL_LIGHT",
+      "phase": "P4",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R038",
+      "figma": {
+        "nodeId": "1729-10247",
+        "label": "104 Source overview variant"
+      },
+      "section": "ENTRY",
+      "classification": "FINAL_LIGHT",
+      "phase": "P4",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R039",
+      "figma": {
+        "nodeId": "1744-12448",
+        "label": "Source preview overlay"
+      },
+      "section": "ENTRY",
+      "classification": "FINAL_LIGHT",
+      "phase": "P4",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R040",
+      "figma": {
+        "nodeId": "1744-12458",
+        "label": "Setup request overlay"
+      },
+      "section": "ENTRY",
+      "classification": "FINAL_LIGHT",
+      "phase": "P4",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R041",
+      "figma": {
+        "nodeId": "1729-10203",
+        "label": "Setup overlay"
+      },
+      "section": "ENTRY",
+      "classification": "FINAL_LIGHT",
+      "phase": "P4",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R042",
+      "figma": {
+        "nodeId": "1729-10210",
+        "label": "Scan failed overlay"
+      },
+      "section": "ENTRY",
+      "classification": "FINAL_LIGHT",
+      "phase": "P4",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R043",
+      "figma": {
+        "nodeId": "1662-8503",
+        "label": "88 Concept (reference only)"
+      },
+      "section": "ENTRY",
+      "classification": "REFERENCE_ONLY",
+      "phase": "P4",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R044",
+      "figma": {
+        "nodeId": "1662-8172",
+        "label": "84 Source version selection (admin review, only if reachable in assessment)"
+      },
+      "section": "ENTRY",
+      "classification": "CONDITIONAL_ADMIN",
+      "phase": "P4",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R045",
+      "figma": {
+        "nodeId": "1948-13787",
+        "label": "21A Single and multi-select"
+      },
+      "section": "DISCOVERY",
+      "classification": "FINAL_LIGHT",
+      "phase": "P5",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R046",
+      "figma": {
+        "nodeId": "1948-14075",
+        "label": "21B Boolean"
+      },
+      "section": "DISCOVERY",
+      "classification": "FINAL_LIGHT",
+      "phase": "P5",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R047",
+      "figma": {
+        "nodeId": "1662-7996",
+        "label": "83 Additional Information Request / Response"
+      },
+      "section": "DISCOVERY",
+      "classification": "FINAL_LIGHT",
+      "phase": "P5",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R048",
+      "figma": {
+        "nodeId": "1968-14193",
+        "label": "107 Discovery"
+      },
+      "section": "DISCOVERY",
+      "classification": "FINAL_LIGHT",
+      "phase": "P5",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R049",
+      "figma": {
+        "nodeId": "1970-15095",
+        "label": "Discovery confirmed"
+      },
+      "section": "DISCOVERY",
+      "classification": "FINAL_LIGHT",
+      "phase": "P5",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R050",
+      "figma": {
+        "nodeId": "1970-15346",
+        "label": "Discovery rejected"
+      },
+      "section": "DISCOVERY",
+      "classification": "FINAL_LIGHT",
+      "phase": "P5",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R051",
+      "figma": {
+        "nodeId": "1662-2162",
+        "label": "24 Information requests"
+      },
+      "section": "DISCOVERY",
+      "classification": "FINAL_LIGHT",
+      "phase": "P5",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R052",
+      "figma": {
+        "nodeId": "1728-11475",
+        "label": "All requests overlay"
+      },
+      "section": "DISCOVERY",
+      "classification": "FINAL_LIGHT",
+      "phase": "P5",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R053",
+      "figma": {
+        "nodeId": "1733-10598",
+        "label": "Retention policy"
+      },
+      "section": "DISCOVERY",
+      "classification": "FINAL_LIGHT",
+      "phase": "P5",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R054",
+      "figma": {
+        "nodeId": "1733-10605",
+        "label": "Identity verification"
+      },
+      "section": "DISCOVERY",
+      "classification": "FINAL_LIGHT",
+      "phase": "P5",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R055",
+      "figma": {
+        "nodeId": "1733-10612",
+        "label": "Access permissions"
+      },
+      "section": "DISCOVERY",
+      "classification": "FINAL_LIGHT",
+      "phase": "P5",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R056",
+      "figma": {
+        "nodeId": "1733-10619",
+        "label": "Data export scope"
+      },
+      "section": "DISCOVERY",
+      "classification": "FINAL_LIGHT",
+      "phase": "P5",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R057",
+      "figma": {
+        "nodeId": "1733-10626",
+        "label": "Consent flow"
+      },
+      "section": "DISCOVERY",
+      "classification": "FINAL_LIGHT",
+      "phase": "P5",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R058",
+      "figma": {
+        "nodeId": "1662-7135",
+        "label": "76 Selection"
+      },
+      "section": "AUDIT",
+      "classification": "FINAL_LIGHT",
+      "phase": "P6",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R059",
+      "figma": {
+        "nodeId": "1726-12602",
+        "label": "95 Empty selection"
+      },
+      "section": "AUDIT",
+      "classification": "FINAL_LIGHT",
+      "phase": "P6",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R060",
+      "figma": {
+        "nodeId": "1662-7262",
+        "label": "77 Request & Progress"
+      },
+      "section": "AUDIT",
+      "classification": "FINAL_LIGHT",
+      "phase": "P6",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R061",
+      "figma": {
+        "nodeId": "1662-7364",
+        "label": "78 Result Detail"
+      },
+      "section": "AUDIT",
+      "classification": "FINAL_LIGHT",
+      "phase": "P6",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R062",
+      "figma": {
+        "nodeId": "1952-60465",
+        "label": "77A Pause / Resume"
+      },
+      "section": "AUDIT",
+      "classification": "FINAL_LIGHT",
+      "phase": "P6",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R063",
+      "figma": {
+        "nodeId": "1728-9804",
+        "label": "Progress overlay"
+      },
+      "section": "AUDIT",
+      "classification": "FINAL_LIGHT",
+      "phase": "P6",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R064",
+      "figma": {
+        "nodeId": "1736-12915",
+        "label": "Dynamic request 76"
+      },
+      "section": "AUDIT",
+      "classification": "FINAL_LIGHT",
+      "phase": "P6",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R065",
+      "figma": {
+        "nodeId": "1736-12946",
+        "label": "Dynamic request 95"
+      },
+      "section": "AUDIT",
+      "classification": "FINAL_LIGHT",
+      "phase": "P6",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R066",
+      "figma": {
+        "nodeId": "1737-13992",
+        "label": "Selection filter 1"
+      },
+      "section": "AUDIT",
+      "classification": "FINAL_LIGHT",
+      "phase": "P6",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R067",
+      "figma": {
+        "nodeId": "1737-14015",
+        "label": "Selection filter 2"
+      },
+      "section": "AUDIT",
+      "classification": "FINAL_LIGHT",
+      "phase": "P6",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R068",
+      "figma": {
+        "nodeId": "1737-14036",
+        "label": "Selection filter 3"
+      },
+      "section": "AUDIT",
+      "classification": "FINAL_LIGHT",
+      "phase": "P6",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R069",
+      "figma": {
+        "nodeId": "1737-14051",
+        "label": "Result filter 1"
+      },
+      "section": "AUDIT",
+      "classification": "FINAL_LIGHT",
+      "phase": "P6",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R070",
+      "figma": {
+        "nodeId": "1737-14070",
+        "label": "Result filter 2"
+      },
+      "section": "AUDIT",
+      "classification": "FINAL_LIGHT",
+      "phase": "P6",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R071",
+      "figma": {
+        "nodeId": "1807-13205",
+        "label": "Streaming preview 1"
+      },
+      "section": "AUDIT",
+      "classification": "FINAL_LIGHT",
+      "phase": "P6",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R072",
+      "figma": {
+        "nodeId": "1807-13294",
+        "label": "Streaming preview 2"
+      },
+      "section": "AUDIT",
+      "classification": "FINAL_LIGHT",
+      "phase": "P6",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R073",
+      "figma": {
+        "nodeId": "1807-13390",
+        "label": "Streaming preview 3"
+      },
+      "section": "AUDIT",
+      "classification": "FINAL_LIGHT",
+      "phase": "P6",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R074",
+      "figma": {
+        "nodeId": "1952-60641",
+        "label": "Paused preview 1"
+      },
+      "section": "AUDIT",
+      "classification": "FINAL_LIGHT",
+      "phase": "P6",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R075",
+      "figma": {
+        "nodeId": "1952-60689",
+        "label": "Paused preview 2"
+      },
+      "section": "AUDIT",
+      "classification": "FINAL_LIGHT",
+      "phase": "P6",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R076",
+      "figma": {
+        "nodeId": "1952-60752",
+        "label": "Paused preview 3"
+      },
+      "section": "AUDIT",
+      "classification": "FINAL_LIGHT",
+      "phase": "P6",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R077",
+      "figma": {
+        "nodeId": "1662-7790",
+        "label": "82 Findings Detail & Supporting Evidence"
+      },
+      "section": "FINDINGS",
+      "classification": "FINAL_LIGHT",
+      "phase": "P7",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R078",
+      "figma": {
+        "nodeId": "1748-49493",
+        "label": "Evidence overlay 1"
+      },
+      "section": "FINDINGS",
+      "classification": "FINAL_LIGHT",
+      "phase": "P7",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R079",
+      "figma": {
+        "nodeId": "1748-49505",
+        "label": "Evidence overlay 2"
+      },
+      "section": "FINDINGS",
+      "classification": "FINAL_LIGHT",
+      "phase": "P7",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R080",
+      "figma": {
+        "nodeId": "1733-10417",
+        "label": "Account verification finding"
+      },
+      "section": "FINDINGS",
+      "classification": "FINAL_LIGHT",
+      "phase": "P7",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R081",
+      "figma": {
+        "nodeId": "1733-10424",
+        "label": "Privacy notice finding"
+      },
+      "section": "FINDINGS",
+      "classification": "FINAL_LIGHT",
+      "phase": "P7",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R082",
+      "figma": {
+        "nodeId": "1733-10431",
+        "label": "Access control finding"
+      },
+      "section": "FINDINGS",
+      "classification": "FINAL_LIGHT",
+      "phase": "P7",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R083",
+      "figma": {
+        "nodeId": "1733-10438",
+        "label": "Removal requests finding"
+      },
+      "section": "FINDINGS",
+      "classification": "FINAL_LIGHT",
+      "phase": "P7",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R084",
+      "figma": {
+        "nodeId": "1733-10445",
+        "label": "Consent finding"
+      },
+      "section": "FINDINGS",
+      "classification": "FINAL_LIGHT",
+      "phase": "P7",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R085",
+      "figma": {
+        "nodeId": "1662-2270",
+        "label": "26 Linked legal document"
+      },
+      "section": "FINDINGS",
+      "classification": "FINAL_LIGHT",
+      "phase": "P7",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R086",
+      "figma": {
+        "nodeId": "1662-2019",
+        "label": "23 Assessment report"
+      },
+      "section": "FINDINGS",
+      "classification": "FINAL_LIGHT",
+      "phase": "P7",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R087",
+      "figma": {
+        "nodeId": "1662-8360",
+        "label": "87 Export / Download"
+      },
+      "section": "FINDINGS",
+      "classification": "FINAL_LIGHT",
+      "phase": "P7",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R088",
+      "figma": {
+        "nodeId": "1728-9816",
+        "label": "Audit trail export"
+      },
+      "section": "FINDINGS",
+      "classification": "FINAL_LIGHT",
+      "phase": "P7",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R089",
+      "figma": {
+        "nodeId": "1728-9925",
+        "label": "PDF export"
+      },
+      "section": "FINDINGS",
+      "classification": "FINAL_LIGHT",
+      "phase": "P7",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R090",
+      "figma": {
+        "nodeId": "1728-9933",
+        "label": "CSV export"
+      },
+      "section": "FINDINGS",
+      "classification": "FINAL_LIGHT",
+      "phase": "P7",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R091",
+      "figma": {
+        "nodeId": "1662-2301",
+        "label": "27 Reports entry"
+      },
+      "section": "FINDINGS",
+      "classification": "FINAL_LIGHT",
+      "phase": "P7",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R092",
+      "figma": {
+        "nodeId": "1728-11481",
+        "label": "All reports overlay"
+      },
+      "section": "FINDINGS",
+      "classification": "FINAL_LIGHT",
+      "phase": "P7",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R093",
+      "figma": {
+        "nodeId": "1662-4951",
+        "label": "58 Rename entry"
+      },
+      "section": "ACTIONS",
+      "classification": "FINAL_LIGHT",
+      "phase": "P3",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R094",
+      "figma": {
+        "nodeId": "1662-5067",
+        "label": "59 Rename dialog"
+      },
+      "section": "ACTIONS",
+      "classification": "FINAL_LIGHT",
+      "phase": "P3",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R095",
+      "figma": {
+        "nodeId": "1662-5185",
+        "label": "60 Validation error"
+      },
+      "section": "ACTIONS",
+      "classification": "FINAL_LIGHT",
+      "phase": "P3",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R096",
+      "figma": {
+        "nodeId": "1662-5305",
+        "label": "61 Updated name"
+      },
+      "section": "ACTIONS",
+      "classification": "FINAL_LIGHT",
+      "phase": "P3",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R097",
+      "figma": {
+        "nodeId": "1662-5418",
+        "label": "62 Delete menu"
+      },
+      "section": "ACTIONS",
+      "classification": "FINAL_LIGHT",
+      "phase": "P3",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R098",
+      "figma": {
+        "nodeId": "1662-5534",
+        "label": "63 Delete confirmation"
+      },
+      "section": "ACTIONS",
+      "classification": "FINAL_LIGHT",
+      "phase": "P3",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R099",
+      "figma": {
+        "nodeId": "1662-5653",
+        "label": "64 Confirmation ready"
+      },
+      "section": "ACTIONS",
+      "classification": "FINAL_LIGHT",
+      "phase": "P3",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R100",
+      "figma": {
+        "nodeId": "1662-5772",
+        "label": "65 Delete failed"
+      },
+      "section": "ACTIONS",
+      "classification": "FINAL_LIGHT",
+      "phase": "P3",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R101",
+      "figma": {
+        "nodeId": "1662-5894",
+        "label": "66 Removed from list"
+      },
+      "section": "ACTIONS",
+      "classification": "FINAL_LIGHT",
+      "phase": "P3",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R102",
+      "figma": {
+        "nodeId": "1733-10452",
+        "label": "Actions sample"
+      },
+      "section": "ACTIONS",
+      "classification": "FINAL_LIGHT",
+      "phase": "P3",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R103",
+      "figma": {
+        "nodeId": "1733-16886",
+        "label": "Rename overlay"
+      },
+      "section": "ACTIONS",
+      "classification": "FINAL_LIGHT",
+      "phase": "P3",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R104",
+      "figma": {
+        "nodeId": "1733-16898",
+        "label": "Delete confirmation overlay"
+      },
+      "section": "ACTIONS",
+      "classification": "FINAL_LIGHT",
+      "phase": "P3",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R105",
+      "figma": {
+        "nodeId": "1733-16910",
+        "label": "Delete confirmed overlay"
+      },
+      "section": "ACTIONS",
+      "classification": "FINAL_LIGHT",
+      "phase": "P3",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R106",
+      "figma": {
+        "nodeId": "1733-11476",
+        "label": "Renamed state"
+      },
+      "section": "ACTIONS",
+      "classification": "FINAL_LIGHT",
+      "phase": "P3",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R107",
+      "figma": {
+        "nodeId": "1733-11662",
+        "label": "Deleted state"
+      },
+      "section": "ACTIONS",
+      "classification": "FINAL_LIGHT",
+      "phase": "P3",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R108",
+      "figma": {
+        "nodeId": "1428-3",
+        "label": "P01 Create"
+      },
+      "section": "POST_MIGRATION",
+      "classification": "BEHAVIOR_REFERENCE",
+      "phase": "P3",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R109",
+      "figma": {
+        "nodeId": "1428-4",
+        "label": "P02 Provider"
+      },
+      "section": "POST_MIGRATION",
+      "classification": "BEHAVIOR_REFERENCE",
+      "phase": "P4",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R110",
+      "figma": {
+        "nodeId": "1428-5",
+        "label": "P03 URL"
+      },
+      "section": "POST_MIGRATION",
+      "classification": "BEHAVIOR_REFERENCE",
+      "phase": "P4",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R111",
+      "figma": {
+        "nodeId": "1428-6",
+        "label": "P04 Scan working"
+      },
+      "section": "POST_MIGRATION",
+      "classification": "BEHAVIOR_REFERENCE",
+      "phase": "P5",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R112",
+      "figma": {
+        "nodeId": "1428-7",
+        "label": "P05 Interview"
+      },
+      "section": "POST_MIGRATION",
+      "classification": "BEHAVIOR_REFERENCE",
+      "phase": "P5",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R113",
+      "figma": {
+        "nodeId": "1428-8",
+        "label": "P06 Complete"
+      },
+      "section": "POST_MIGRATION",
+      "classification": "BEHAVIOR_REFERENCE",
+      "phase": "P6",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R114",
+      "figma": {
+        "nodeId": "1440-2",
+        "label": "P07 Report"
+      },
+      "section": "POST_MIGRATION",
+      "classification": "BEHAVIOR_REFERENCE",
+      "phase": "P7",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R115",
+      "figma": {
+        "nodeId": "1442-2",
+        "label": "P03E Setup error"
+      },
+      "section": "POST_MIGRATION",
+      "classification": "BEHAVIOR_REFERENCE",
+      "phase": "P4",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R116",
+      "figma": {
+        "nodeId": "1442-71",
+        "label": "P03C PAT"
+      },
+      "section": "POST_MIGRATION",
+      "classification": "BEHAVIOR_REFERENCE",
+      "phase": "P4",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R117",
+      "figma": {
+        "nodeId": "1447-2",
+        "label": "P04P Paused"
+      },
+      "section": "POST_MIGRATION",
+      "classification": "BEHAVIOR_REFERENCE",
+      "phase": "P6",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R118",
+      "figma": {
+        "nodeId": "1447-64",
+        "label": "P04F Finalizing"
+      },
+      "section": "POST_MIGRATION",
+      "classification": "BEHAVIOR_REFERENCE",
+      "phase": "P6",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R119",
+      "figma": {
+        "nodeId": "1447-126",
+        "label": "P04B Blocked"
+      },
+      "section": "POST_MIGRATION",
+      "classification": "BEHAVIOR_REFERENCE",
+      "phase": "P6",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R120",
+      "figma": {
+        "nodeId": "1447-188",
+        "label": "P04X Failed"
+      },
+      "section": "POST_MIGRATION",
+      "classification": "BEHAVIOR_REFERENCE",
+      "phase": "P6",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R121",
+      "figma": {
+        "nodeId": "1447-250",
+        "label": "P04C Cancelled"
+      },
+      "section": "POST_MIGRATION",
+      "classification": "BEHAVIOR_REFERENCE",
+      "phase": "P6",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R122",
+      "figma": {
+        "nodeId": "1450-8",
+        "label": "A01 Direct single choice"
+      },
+      "section": "POST_MIGRATION",
+      "classification": "BEHAVIOR_REFERENCE",
+      "phase": "P5",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R123",
+      "figma": {
+        "nodeId": "1450-18",
+        "label": "A02 Long single choice"
+      },
+      "section": "POST_MIGRATION",
+      "classification": "BEHAVIOR_REFERENCE",
+      "phase": "P5",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R124",
+      "figma": {
+        "nodeId": "1450-28",
+        "label": "A03 Multi choice"
+      },
+      "section": "POST_MIGRATION",
+      "classification": "BEHAVIOR_REFERENCE",
+      "phase": "P5",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R125",
+      "figma": {
+        "nodeId": "1450-41",
+        "label": "A04 Text answer"
+      },
+      "section": "POST_MIGRATION",
+      "classification": "BEHAVIOR_REFERENCE",
+      "phase": "P5",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R126",
+      "figma": {
+        "nodeId": "1450-50",
+        "label": "A05 Pending / disabled"
+      },
+      "section": "POST_MIGRATION",
+      "classification": "BEHAVIOR_REFERENCE",
+      "phase": "P5",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R127",
+      "figma": {
+        "nodeId": "1450-56",
+        "label": "R01 Working"
+      },
+      "section": "POST_MIGRATION",
+      "classification": "BEHAVIOR_REFERENCE",
+      "phase": "P6",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R128",
+      "figma": {
+        "nodeId": "1450-63",
+        "label": "R02 Stopping"
+      },
+      "section": "POST_MIGRATION",
+      "classification": "BEHAVIOR_REFERENCE",
+      "phase": "P6",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R129",
+      "figma": {
+        "nodeId": "1450-70",
+        "label": "R03 Paused"
+      },
+      "section": "POST_MIGRATION",
+      "classification": "BEHAVIOR_REFERENCE",
+      "phase": "P6",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R130",
+      "figma": {
+        "nodeId": "1450-77",
+        "label": "R04 Continuing"
+      },
+      "section": "POST_MIGRATION",
+      "classification": "BEHAVIOR_REFERENCE",
+      "phase": "P6",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R131",
+      "figma": {
+        "nodeId": "1450-84",
+        "label": "R05 Waiting"
+      },
+      "section": "POST_MIGRATION",
+      "classification": "BEHAVIOR_REFERENCE",
+      "phase": "P6",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R132",
+      "figma": {
+        "nodeId": "1450-89",
+        "label": "R06 Complete"
+      },
+      "section": "POST_MIGRATION",
+      "classification": "BEHAVIOR_REFERENCE",
+      "phase": "P6",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R133",
+      "figma": {
+        "nodeId": "1450-96",
+        "label": "R07 Blocked"
+      },
+      "section": "POST_MIGRATION",
+      "classification": "BEHAVIOR_REFERENCE",
+      "phase": "P6",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R134",
+      "figma": {
+        "nodeId": "1450-103",
+        "label": "R08 Failed"
+      },
+      "section": "POST_MIGRATION",
+      "classification": "BEHAVIOR_REFERENCE",
+      "phase": "P6",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R135",
+      "figma": {
+        "nodeId": "1450-110",
+        "label": "R09 Cancelled"
+      },
+      "section": "POST_MIGRATION",
+      "classification": "BEHAVIOR_REFERENCE",
+      "phase": "P6",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R136",
+      "figma": {
+        "nodeId": "1925-43015",
+        "label": "M05 Setup"
+      },
+      "section": "WIREFRAME_GAP",
+      "classification": "WIREFRAME_ONLY",
+      "phase": "P4",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R137",
+      "figma": {
+        "nodeId": "1925-43016",
+        "label": "M06 Workspace & Findings"
+      },
+      "section": "WIREFRAME_GAP",
+      "classification": "WIREFRAME_ONLY",
+      "phase": "P2",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R138",
+      "figma": {
+        "nodeId": "1925-43017",
+        "label": "M07 Audit"
+      },
+      "section": "WIREFRAME_GAP",
+      "classification": "WIREFRAME_ONLY",
+      "phase": "P6",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R139",
+      "figma": {
+        "nodeId": "1952-61528",
+        "label": "M07 Pause / Resume"
+      },
+      "section": "WIREFRAME_GAP",
+      "classification": "WIREFRAME_ONLY",
+      "phase": "P6",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R140",
+      "figma": {
+        "nodeId": "2004-14280",
+        "label": "131 Partial JSON Export"
+      },
+      "section": "WIREFRAME_GAP",
+      "classification": "WIREFRAME_ONLY",
+      "phase": "P7",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R141",
+      "figma": {
+        "nodeId": "2004-15940",
+        "label": "135 Pending Context Proposal"
+      },
+      "section": "WIREFRAME_GAP",
+      "classification": "WIREFRAME_ONLY",
+      "phase": "P5",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R142",
+      "figma": {
+        "nodeId": "1665-1516",
+        "label": "Light visual foundation"
+      },
+      "section": "DS",
+      "classification": "COMPONENT_SPEC",
+      "phase": "P1",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R143",
+      "figma": {
+        "nodeId": "1697-4930",
+        "label": "Assessment shell"
+      },
+      "section": "DS",
+      "classification": "COMPONENT_SPEC",
+      "phase": "P1",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R144",
+      "figma": {
+        "nodeId": "1697-5404",
+        "label": "Tall shell"
+      },
+      "section": "DS",
+      "classification": "COMPONENT_SPEC",
+      "phase": "P1",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R145",
+      "figma": {
+        "nodeId": "1697-5441",
+        "label": "Header 1220"
+      },
+      "section": "DS",
+      "classification": "COMPONENT_SPEC",
+      "phase": "P1",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R146",
+      "figma": {
+        "nodeId": "1697-5445",
+        "label": "Header 1380"
+      },
+      "section": "DS",
+      "classification": "COMPONENT_SPEC",
+      "phase": "P1",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R147",
+      "figma": {
+        "nodeId": "1709-7794",
+        "label": "Assessment tabs"
+      },
+      "section": "DS",
+      "classification": "COMPONENT_SPEC",
+      "phase": "P1",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R148",
+      "figma": {
+        "nodeId": "1691-4079",
+        "label": "Finding row"
+      },
+      "section": "DS",
+      "classification": "COMPONENT_SPEC",
+      "phase": "P1",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R149",
+      "figma": {
+        "nodeId": "1692-4268",
+        "label": "Setup status row"
+      },
+      "section": "DS",
+      "classification": "COMPONENT_SPEC",
+      "phase": "P1",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R150",
+      "figma": {
+        "nodeId": "1692-4819",
+        "label": "Selectable rule row"
+      },
+      "section": "DS",
+      "classification": "COMPONENT_SPEC",
+      "phase": "P1",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R151",
+      "figma": {
+        "nodeId": "1685-2906",
+        "label": "Assessment table"
+      },
+      "section": "DS",
+      "classification": "COMPONENT_SPEC",
+      "phase": "P1",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R152",
+      "figma": {
+        "nodeId": "1688-3357",
+        "label": "Assessment list row"
+      },
+      "section": "DS",
+      "classification": "COMPONENT_SPEC",
+      "phase": "P1",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R153",
+      "figma": {
+        "nodeId": "1682-1274",
+        "label": "Report row"
+      },
+      "section": "DS",
+      "classification": "COMPONENT_SPEC",
+      "phase": "P1",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R154",
+      "figma": {
+        "nodeId": "1682-1286",
+        "label": "Request row"
+      },
+      "section": "DS",
+      "classification": "COMPONENT_SPEC",
+      "phase": "P1",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R155",
+      "figma": {
+        "nodeId": "1709-7687",
+        "label": "Input control"
+      },
+      "section": "DS",
+      "classification": "COMPONENT_SPEC",
+      "phase": "P1",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R156",
+      "figma": {
+        "nodeId": "1709-7745",
+        "label": "Button variants"
+      },
+      "section": "DS",
+      "classification": "COMPONENT_SPEC",
+      "phase": "P1",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R157",
+      "figma": {
+        "nodeId": "1711-8157",
+        "label": "Popover"
+      },
+      "section": "DS",
+      "classification": "COMPONENT_SPEC",
+      "phase": "P1",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R158",
+      "figma": {
+        "nodeId": "1685-3275",
+        "label": "State matrix"
+      },
+      "section": "DS",
+      "classification": "COMPONENT_SPEC",
+      "phase": "P1",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R159",
+      "figma": {
+        "nodeId": "1681-1307",
+        "label": "State: Populated"
+      },
+      "section": "DS",
+      "classification": "COMPONENT_SPEC",
+      "phase": "P1",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R160",
+      "figma": {
+        "nodeId": "1681-1312",
+        "label": "State: Sparse"
+      },
+      "section": "DS",
+      "classification": "COMPONENT_SPEC",
+      "phase": "P1",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R161",
+      "figma": {
+        "nodeId": "1681-1317",
+        "label": "State: Empty"
+      },
+      "section": "DS",
+      "classification": "COMPONENT_SPEC",
+      "phase": "P1",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R162",
+      "figma": {
+        "nodeId": "1681-1322",
+        "label": "State: Filtered"
+      },
+      "section": "DS",
+      "classification": "COMPONENT_SPEC",
+      "phase": "P1",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R163",
+      "figma": {
+        "nodeId": "1681-1327",
+        "label": "State: Loading"
+      },
+      "section": "DS",
+      "classification": "COMPONENT_SPEC",
+      "phase": "P1",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R164",
+      "figma": {
+        "nodeId": "1681-1333",
+        "label": "State: Error"
+      },
+      "section": "DS",
+      "classification": "COMPONENT_SPEC",
+      "phase": "P1",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R165",
+      "figma": {
+        "nodeId": "1681-1338",
+        "label": "State: Stale"
+      },
+      "section": "DS",
+      "classification": "COMPONENT_SPEC",
+      "phase": "P1",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R166",
+      "figma": {
+        "nodeId": "1681-1295",
+        "label": "Tone: Neutral"
+      },
+      "section": "DS",
+      "classification": "COMPONENT_SPEC",
+      "phase": "P1",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R167",
+      "figma": {
+        "nodeId": "1681-1297",
+        "label": "Tone: Success"
+      },
+      "section": "DS",
+      "classification": "COMPONENT_SPEC",
+      "phase": "P1",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R168",
+      "figma": {
+        "nodeId": "1681-1299",
+        "label": "Tone: Warning"
+      },
+      "section": "DS",
+      "classification": "COMPONENT_SPEC",
+      "phase": "P1",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R169",
+      "figma": {
+        "nodeId": "1681-1301",
+        "label": "Tone: Danger"
+      },
+      "section": "DS",
+      "classification": "COMPONENT_SPEC",
+      "phase": "P1",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R170",
+      "figma": {
+        "nodeId": "1681-1303",
+        "label": "Tone: Info"
+      },
+      "section": "DS",
+      "classification": "COMPONENT_SPEC",
+      "phase": "P1",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    },
+    {
+      "id": "R171",
+      "figma": {
+        "nodeId": "1681-1305",
+        "label": "Tone: Muted"
+      },
+      "section": "DS",
+      "classification": "COMPONENT_SPEC",
+      "phase": "P1",
+      "transitions": [],
+      "route": null,
+      "components": [],
+      "backend": {
+        "state": "NONE",
+        "permission": "NONE"
+      },
+      "expectedBehavior": "",
+      "tests": [],
+      "viewports": [],
+      "evidence": {
+        "figma": [],
+        "before": [],
+        "after": []
+      },
+      "status": "NOT_STARTED",
+      "disposition": null
+    }
+  ]
+}
