@@ -50,9 +50,11 @@ def main():
                         "legalRequirementId": req_id,
                         "title": claim_input.get("title", "Selected rule"),
                         "proposition": "System must satisfy the cited requirement.",
-                        "modality": "DUTY",
                         "applicabilityMode": "UNCONDITIONAL",
                         "applicabilityConditions": [],
+                        "qualifiers": [],
+                        "exceptions": [],
+                        "nonRepositoryDuty": False,
                         "operativePropositions": [
                             {
                                 "actor": "System provider",
@@ -77,6 +79,7 @@ def main():
                             {
                                 "criterionId": f"{ar_id}:c-1",
                                 "legalRequirementIds": [req_id],
+                                "statement": "Verify control is implemented.",
                             }
                         ],
                         "investigationGoals": ["Verify implementation"],
