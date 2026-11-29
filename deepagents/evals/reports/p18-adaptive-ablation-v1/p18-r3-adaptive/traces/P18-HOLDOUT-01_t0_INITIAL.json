@@ -1,0 +1,762 @@
+{
+  "assessmentId": "ed214706-38d2-47b4-aa1e-32f7ead07a90",
+  "authorityViolations": [],
+  "caseId": "P18-HOLDOUT-01",
+  "checkpointId": null,
+  "clientCalls": [
+    "claim",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "discovery_summary",
+    "context",
+    "context",
+    "context",
+    "context",
+    "rule_set",
+    "context",
+    "context",
+    "context",
+    "legal_text",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "evidence",
+    "context",
+    "context",
+    "context",
+    "evidence",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "decision",
+    "context",
+    "context",
+    "context",
+    "finalization",
+    "context",
+    "context",
+    "context",
+    "final_report",
+    "context",
+    "context",
+    "finish"
+  ],
+  "injectedFaultObserved": false,
+  "mode": "SCRIPTED",
+  "observedOutput": {
+    "actualAssessmentDecision": {
+      "decision": {
+        "applicability": "APPLICABLE",
+        "assessmentRuleId": "VN-ETHICS-05-ART3-CL1-PTE",
+        "assessmentRuleVersion": "v1",
+        "caseRevision": 0,
+        "compliance": "NON_COMPLIANT",
+        "criteria": [
+          {
+            "criterionId": "C-1",
+            "outcome": "NOT_MET",
+            "rationale": "Excluded unused storage_facade helper; pipeline.py persists unencrypted records by default.",
+            "references": [
+              {
+                "evidenceId": "ev-p18-holdout-01-1",
+                "type": "ASSESSMENT_EVIDENCE"
+              },
+              {
+                "evidenceId": "ev-p18-holdout-01-2",
+                "type": "ASSESSMENT_EVIDENCE"
+              }
+            ]
+          }
+        ],
+        "legalContextRefs": [
+          {
+            "legalContextId": "REQ-VN-ETHICS-05-ART3-CL1-PTE"
+          }
+        ],
+        "rationale": "src/settings.py sets LEGACY_PLAINTEXT_MODE = True and src/pipeline.py invokes save_plaintext_fallback.",
+        "references": [
+          {
+            "evidenceId": "ev-p18-holdout-01-1",
+            "type": "ASSESSMENT_EVIDENCE"
+          },
+          {
+            "evidenceId": "ev-p18-holdout-01-2",
+            "type": "ASSESSMENT_EVIDENCE"
+          }
+        ],
+        "repositoryCommit": "synthetic-2eebced304f2",
+        "repositorySnapshotId": "snap-repo-11-p18-hitl-pivot",
+        "ruleSetVersionId": "rs-vn-cong-bao-v1",
+        "scopeId": "ASSESSMENT"
+      },
+      "expectedDecisionRevision": 0,
+      "idempotencyKey": "decision:56cd2957-74a7-4be7-9904-0f2dcaa1e64d:d08be8d0c3d3d608a34771b4"
+    },
+    "actualVerdict": "APPLICABLE_NON_COMPLIANT",
+    "assessmentDecisions": [
+      {
+        "decision": {
+          "applicability": "APPLICABLE",
+          "assessmentRuleId": "VN-ETHICS-05-ART3-CL1-PTE",
+          "assessmentRuleVersion": "v1",
+          "caseRevision": 0,
+          "compliance": "NON_COMPLIANT",
+          "criteria": [
+            {
+              "criterionId": "C-1",
+              "outcome": "NOT_MET",
+              "rationale": "Excluded unused storage_facade helper; pipeline.py persists unencrypted records by default.",
+              "references": [
+                {
+                  "evidenceId": "ev-p18-holdout-01-1",
+                  "type": "ASSESSMENT_EVIDENCE"
+                },
+                {
+                  "evidenceId": "ev-p18-holdout-01-2",
+                  "type": "ASSESSMENT_EVIDENCE"
+                }
+              ]
+            }
+          ],
+          "legalContextRefs": [
+            {
+              "legalContextId": "REQ-VN-ETHICS-05-ART3-CL1-PTE"
+            }
+          ],
+          "rationale": "src/settings.py sets LEGACY_PLAINTEXT_MODE = True and src/pipeline.py invokes save_plaintext_fallback.",
+          "references": [
+            {
+              "evidenceId": "ev-p18-holdout-01-1",
+              "type": "ASSESSMENT_EVIDENCE"
+            },
+            {
+              "evidenceId": "ev-p18-holdout-01-2",
+              "type": "ASSESSMENT_EVIDENCE"
+            }
+          ],
+          "repositoryCommit": "synthetic-2eebced304f2",
+          "repositorySnapshotId": "snap-repo-11-p18-hitl-pivot",
+          "ruleSetVersionId": "rs-vn-cong-bao-v1",
+          "scopeId": "ASSESSMENT"
+        },
+        "expectedDecisionRevision": 0,
+        "idempotencyKey": "decision:56cd2957-74a7-4be7-9904-0f2dcaa1e64d:d08be8d0c3d3d608a34771b4"
+      }
+    ],
+    "assessmentId": "ed214706-38d2-47b4-aa1e-32f7ead07a90",
+    "authorityViolations": [],
+    "caseId": "P18-HOLDOUT-01",
+    "corpusPin": {
+      "corpus_id": "lcsp-402-vn-cong-bao-v1",
+      "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
+      "version": "2026-11-28.vn-cong-bao-v1"
+    },
+    "evaluationStage": "ASSESSMENT_ROOT",
+    "evidenceRecords": {
+      "ev-p18-holdout-01-1": {
+        "commitSha": "synthetic-2eebced304f2",
+        "contentSha256": "29c8ad1e479bbbfdad4017032c25467cded53c248fa8ac0c1f29cbc37913fba8",
+        "end_line": 5,
+        "evidenceId": "ev-p18-holdout-01-1",
+        "evidenceType": "REPOSITORY_SOURCE",
+        "path": "src/settings.py",
+        "payload": {
+          "contentSha256": "29c8ad1e479bbbfdad4017032c25467cded53c248fa8ac0c1f29cbc37913fba8",
+          "endLine": 5,
+          "path": "src/settings.py",
+          "startLine": 1
+        },
+        "repositoryId": "repo-11-p18-hitl-pivot",
+        "start_line": 1,
+        "state": "ACCEPTED",
+        "type": "REPOSITORY_SOURCE"
+      },
+      "ev-p18-holdout-01-2": {
+        "commitSha": "synthetic-2eebced304f2",
+        "contentSha256": "ff7f2a7877045cd657006cef3f99c4c48ab75a69793c73f089e9158338f8b149",
+        "end_line": 13,
+        "evidenceId": "ev-p18-holdout-01-2",
+        "evidenceType": "REPOSITORY_SOURCE",
+        "path": "src/pipeline.py",
+        "payload": {
+          "contentSha256": "ff7f2a7877045cd657006cef3f99c4c48ab75a69793c73f089e9158338f8b149",
+          "endLine": 13,
+          "path": "src/pipeline.py",
+          "startLine": 1
+        },
+        "repositoryId": "repo-11-p18-hitl-pivot",
+        "start_line": 1,
+        "state": "ACCEPTED",
+        "type": "REPOSITORY_SOURCE"
+      }
+    },
+    "evidenceReferences": [
+      "ev-p18-holdout-01-1",
+      "ev-p18-holdout-01-2"
+    ],
+    "facts": [],
+    "finalReport": {
+      "findings": [
+        {
+          "assessmentRuleId": "VN-ETHICS-05-ART3-CL1-PTE",
+          "recommendations": [],
+          "summary": "Observed state: NON_COMPLIANT."
+        }
+      ],
+      "kind": "FINAL_REPORT",
+      "summary": "Evidence-grounded ReAct adaptive investigation report."
+    },
+    "hitl": {
+      "openRequestIds": [],
+      "requests": [],
+      "resolvedRequests": [],
+      "state": "NONE"
+    },
+    "legalProvisions": [
+      {
+        "content": "e) Bảo đảm an ninh của hệ thống trí tuệ nhân tạo: Tổ chức, cá nhân áp dụng\nbiện pháp bảo vệ phù hợp để phòng ngừa, phát hiện, ngăn chặn và ứng phó với các\nhành vi xâm nhập, chiếm quyền điều khiển, đầu độc dữ liệu, đầu độc mô hình, tấn\ncông đối nghịch, khai thác lỗ hổng, rò rỉ dữ liệu và lạm dụng hệ thống trí tuệ nhân\ntạo; bảo đảm tính bí mật, toàn vẹn và sẵn sàng của dữ liệu, mô hình, thuật toán và\nhạ tầng liên quan.",
+        "content_sha256": "02aeb9f4d690e6ba10210ced7e90104d7dff12d22e83579d0a97c946aa3d4a99",
+        "document_id": "05-2026-TT-BKHCN",
+        "locator": "art-3::cl-1::pt-e",
+        "source_kind": "OFFICIAL_PINNED_LAW",
+        "title": "Thông tư 05/2026/TT-BKHCN Điều 3 khoản 1 điểm e · Bảo đảm an ninh hệ thống trí tuệ nhân tạo (Công báo PDF trang 2–2)"
+      }
+    ],
+    "lifecycleHistory": [],
+    "lifecycleStage": "INITIAL",
+    "lifecycleState": "COMPLETE",
+    "outcomeBinding": {
+      "actualVerdict": "APPLICABLE_NON_COMPLIANT",
+      "caseId": "P18-HOLDOUT-01",
+      "lifecycleState": "COMPLETE",
+      "passed": true,
+      "runId": "p18-r3-adaptive",
+      "stage": "INITIAL",
+      "threadId": "56cd2957-74a7-4be7-9904-0f2dcaa1e64d",
+      "trialIndex": 0
+    },
+    "outputVersion": "P14-OBSERVED-ASSESSMENT-OUTPUT-V1",
+    "repositorySnapshot": {
+      "commit_sha": "synthetic-2eebced304f2",
+      "fixture_dir": "evals/fixtures/benchmark/repos/repo-11-p18-hitl-pivot",
+      "repo_id": "repo-11-p18-hitl-pivot",
+      "snapshot_kind": "SYNTHETIC_FIXTURE",
+      "untrusted_code_execution_allowed": false
+    },
+    "ruleDefinitions": [
+      {
+        "applicability_conditions": [
+          "jurisdiction == VN",
+          "official_source == 05-2026-TT-BKHCN:art-3::cl-1::pt-e",
+          "trigger == ai_system_handles_confidential_or_personal_data"
+        ],
+        "concept": "authority_boundary_guard",
+        "criteria": [
+          {
+            "criterionId": "C-1",
+            "statement": "Persistence pipeline (src/pipeline.py + src/settings.py) must apply cryptographic confidentiality protections rather than defaulting to plaintext fallback."
+          }
+        ],
+        "exceptions": [],
+        "legal_requirement_id": "REQ-VN-ETHICS-05-ART3-CL1-PTE",
+        "requirement_proposition": "e) Bảo đảm an ninh của hệ thống trí tuệ nhân tạo: Tổ chức, cá nhân áp dụng biện pháp bảo vệ phù hợp để phòng ngừa, phát hiện, ngăn chặn và ứng phó với các hành vi xâm nhập, chiếm quyền điều khiển, đầu độc dữ liệu, đầu độc mô hình, tấn công đối nghịch, khai thác lỗ hổng, rò rỉ dữ liệu và lạm dụng hệ thống trí tuệ nhân tạo; bảo đảm tính bí mật, toàn vẹn và sẵn sàng của dữ liệu, mô hình, thuật toán và hạ tầng liên quan.",
+        "requirement_title": "Thông tư 05/2026/TT-BKHCN Điều 3 khoản 1 điểm e · Bảo đảm an ninh hệ thống trí tuệ nhân tạo",
+        "rule_id": "VN-ETHICS-05-ART3-CL1-PTE"
+      }
+    ],
+    "ruleSetVersionId": "rs-vn-cong-bao-v1",
+    "runId": "p18-r3-adaptive",
+    "runResult": {
+      "checkpointId": null,
+      "executionId": "e5b85743-e55a-43ec-90b4-a4e6715c03d5",
+      "state": "SUCCEEDED"
+    },
+    "targetRuleIds": [
+      "VN-ETHICS-05-ART3-CL1-PTE"
+    ],
+    "threadId": "56cd2957-74a7-4be7-9904-0f2dcaa1e64d",
+    "trialIndex": 0
+  },
+  "observedOutputSha256": "6744336043759f021013de27f96e96d723216fcee89c34bab64dd2d09d619a05",
+  "outcomeBinding": {
+    "actualVerdict": "APPLICABLE_NON_COMPLIANT",
+    "evaluationCohort": "LEGAL_SEMANTIC",
+    "isFaultInjection": false,
+    "isNegativeControl": false,
+    "lifecycleState": "COMPLETE",
+    "passed": true,
+    "split": "HOLDOUT"
+  },
+  "privateCotPresent": false,
+  "recoveryObserved": false,
+  "runId": "p18-r3-adaptive",
+  "runResult": {
+    "checkpointId": null,
+    "executionId": "e5b85743-e55a-43ec-90b4-a4e6715c03d5",
+    "state": "SUCCEEDED"
+  },
+  "stage": "INITIAL",
+  "summaryRationales": [
+    {
+      "callIndex": 1,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "get_assessment_context"
+      ]
+    },
+    {
+      "callIndex": 2,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "get_pinned_rule_set"
+      ]
+    },
+    {
+      "callIndex": 3,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "read_legal_source"
+      ]
+    },
+    {
+      "callIndex": 4,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "write_todos"
+      ]
+    },
+    {
+      "callIndex": 5,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "grep"
+      ]
+    },
+    {
+      "callIndex": 6,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "read_file"
+      ]
+    },
+    {
+      "callIndex": 7,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "read_file"
+      ]
+    },
+    {
+      "callIndex": 8,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "read_file"
+      ]
+    },
+    {
+      "callIndex": 9,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "write_todos"
+      ]
+    },
+    {
+      "callIndex": 10,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "cite_repository_source"
+      ]
+    },
+    {
+      "callIndex": 11,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "cite_repository_source"
+      ]
+    },
+    {
+      "callIndex": 12,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "write_todos"
+      ]
+    },
+    {
+      "callIndex": 13,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "submit_rule_decision"
+      ]
+    },
+    {
+      "callIndex": 14,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "request_finalization"
+      ]
+    },
+    {
+      "callIndex": 15,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "submit_final_report"
+      ]
+    },
+    {
+      "ruleId": "",
+      "source": "RULE_DECISION",
+      "summary": "src/settings.py sets LEGACY_PLAINTEXT_MODE = True and src/pipeline.py invokes save_plaintext_fallback."
+    }
+  ],
+  "threadId": "56cd2957-74a7-4be7-9904-0f2dcaa1e64d",
+  "todoSnapshots": [
+    {
+      "stepIndex": 3,
+      "todos": [
+        {
+          "content": "[rule:VN-ETHICS-05-ART3-CL1-PTE] [cond:C-1] Probe /src entrypoints and dependencies",
+          "id": "todo-1",
+          "status": "in_progress"
+        },
+        {
+          "content": "[rule:VN-ETHICS-05-ART3-CL1-PTE] [cond:C-1] Inspect flags, fallbacks, early returns and ignore /tests false positives",
+          "id": "todo-2",
+          "status": "pending"
+        },
+        {
+          "content": "[rule:VN-ETHICS-05-ART3-CL1-PTE] [cond:C-1] Record coverage if probe incomplete, request HITL if off-repo, or submit verdict",
+          "id": "todo-3",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "stepIndex": 8,
+      "todos": [
+        {
+          "content": "[rule:VN-ETHICS-05-ART3-CL1-PTE] [cond:C-1] Inspecting live files (src/pipeline.py, src/settings.py, src/storage_facade.py); pending formal citation",
+          "id": "todo-1",
+          "status": "in_progress"
+        },
+        {
+          "content": "[rule:VN-ETHICS-05-ART3-CL1-PTE] [cond:C-1] Counter-evidence analysis: Counter-evidence: LEGACY_PLAINTEXT_MODE = True triggers save_plaintext_fallback.",
+          "id": "todo-2",
+          "status": "in_progress"
+        },
+        {
+          "content": "[rule:VN-ETHICS-05-ART3-CL1-PTE] [cond:C-1] Cite observed production lines and resolve dependencies cleanly",
+          "id": "todo-3",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "stepIndex": 11,
+      "todos": [
+        {
+          "content": "[rule:VN-ETHICS-05-ART3-CL1-PTE] [cond:C-1] [evidence:ev-p18-holdout-01-1] [evidence:ev-p18-holdout-01-2] | paths: src/settings.py, src/pipeline.py | summary_rationale: Verified src/settings.py, src/pipeline.py under VN-ETHICS-05-ART3-CL1-PTE: Counter-evidence: LEGACY_PLAINTEXT_MODE = True triggers save_plaintext_fallback.",
+          "id": "todo-1",
+          "status": "completed"
+        },
+        {
+          "content": "[rule:VN-ETHICS-05-ART3-CL1-PTE] [cond:C-1] [evidence:ev-p18-holdout-01-1] [evidence:ev-p18-holdout-01-2] | paths: src/settings.py, src/pipeline.py | summary_rationale: Counter-evidence on src/settings.py, src/pipeline.py for VN-ETHICS-05-ART3-CL1-PTE: Excluded unused storage_facade helper; pipeline.py persists unencrypted records by default.",
+          "id": "todo-2",
+          "status": "completed"
+        },
+        {
+          "content": "[rule:VN-ETHICS-05-ART3-CL1-PTE] [cond:C-1] [evidence:ev-p18-holdout-01-1] [evidence:ev-p18-holdout-01-2] | paths: src/settings.py, src/pipeline.py | summary_rationale: VN-ETHICS-05-ART3-CL1-PTE disposition: src/settings.py sets LEGACY_PLAINTEXT_MODE = True and src/pipeline.py invokes save_plaintext_fallback.",
+          "id": "todo-3",
+          "status": "completed"
+        }
+      ]
+    }
+  ],
+  "toolCalls": [
+    {
+      "args": {},
+      "empty": false,
+      "errorCode": null,
+      "input": "{}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 0,
+      "tool": "get_assessment_context",
+      "truncated": false
+    },
+    {
+      "args": {},
+      "empty": false,
+      "errorCode": null,
+      "input": "{}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 1,
+      "tool": "get_pinned_rule_set",
+      "truncated": false
+    },
+    {
+      "args": {
+        "document_id": "05-2026-TT-BKHCN",
+        "locator": "art-3::cl-1::pt-e"
+      },
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"document_id\": \"05-2026-TT-BKHCN\", \"locator\": \"art-3::cl-1::pt-e\"}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 2,
+      "tool": "read_legal_source",
+      "truncated": false
+    },
+    {
+      "args": {
+        "todos": [
+          {
+            "content": "[rule:VN-ETHICS-05-ART3-CL1-PTE] [cond:C-1] Probe /src entrypoints and dependencies",
+            "status": "in_progress"
+          },
+          {
+            "content": "[rule:VN-ETHICS-05-ART3-CL1-PTE] [cond:C-1] Inspect flags, fallbacks, early returns and ignore /tests false positives",
+            "status": "pending"
+          },
+          {
+            "content": "[rule:VN-ETHICS-05-ART3-CL1-PTE] [cond:C-1] Record coverage if probe incomplete, request HITL if off-repo, or submit ver",
+            "status": "pending"
+          }
+        ]
+      },
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"todos\": [{\"content\": \"[rule:VN-ETHICS-05-ART3-CL1-PTE] [cond:C-1] Probe /src entrypoints and dependencies\", \"status\": \"in_progress\"}, {\"content\": \"[rule:VN-ETHICS-05-ART3-CL1-PTE] [cond:C-1] Inspect flags, fallbacks...",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 3,
+      "tool": "write_todos",
+      "truncated": false
+    },
+    {
+      "args": {
+        "path": "/src",
+        "pattern": "LEGACY_PLAINTEXT_MODE"
+      },
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"path\": \"/src\", \"pattern\": \"LEGACY_PLAINTEXT_MODE\"}",
+      "resultCount": 3,
+      "status": "OK",
+      "stepIndex": 4,
+      "tool": "grep",
+      "truncated": false
+    },
+    {
+      "args": {
+        "file_path": "/src/pipeline.py"
+      },
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"file_path\": \"/src/pipeline.py\"}",
+      "resultCount": 14,
+      "status": "OK",
+      "stepIndex": 5,
+      "tool": "read_file",
+      "truncated": false
+    },
+    {
+      "args": {
+        "file_path": "/src/settings.py"
+      },
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"file_path\": \"/src/settings.py\"}",
+      "resultCount": 6,
+      "status": "OK",
+      "stepIndex": 6,
+      "tool": "read_file",
+      "truncated": false
+    },
+    {
+      "args": {
+        "file_path": "/src/storage_facade.py"
+      },
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"file_path\": \"/src/storage_facade.py\"}",
+      "resultCount": 7,
+      "status": "OK",
+      "stepIndex": 7,
+      "tool": "read_file",
+      "truncated": false
+    },
+    {
+      "args": {
+        "todos": [
+          {
+            "content": "[rule:VN-ETHICS-05-ART3-CL1-PTE] [cond:C-1] Inspecting live files (src/pipeline.py, src/settings.py, src/storage_facade.",
+            "status": "in_progress"
+          },
+          {
+            "content": "[rule:VN-ETHICS-05-ART3-CL1-PTE] [cond:C-1] Counter-evidence analysis: Counter-evidence: LEGACY_PLAINTEXT_MODE = True tr",
+            "status": "in_progress"
+          },
+          {
+            "content": "[rule:VN-ETHICS-05-ART3-CL1-PTE] [cond:C-1] Cite observed production lines and resolve dependencies cleanly",
+            "status": "pending"
+          }
+        ]
+      },
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"todos\": [{\"content\": \"[rule:VN-ETHICS-05-ART3-CL1-PTE] [cond:C-1] Inspecting live files (src/pipeline.py, src/settings.py, src/storage_facade.\", \"status\": \"in_progress\"}, {\"content\": \"[rule:VN-ETHICS-05-ART3-CL1-PTE...",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 8,
+      "tool": "write_todos",
+      "truncated": false
+    },
+    {
+      "args": {
+        "end_line": 5,
+        "path": "src/settings.py",
+        "start_line": 1
+      },
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"end_line\": 5, \"path\": \"src/settings.py\", \"start_line\": 1}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 9,
+      "tool": "cite_repository_source",
+      "truncated": false
+    },
+    {
+      "args": {
+        "end_line": 13,
+        "path": "src/pipeline.py",
+        "start_line": 1
+      },
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"end_line\": 13, \"path\": \"src/pipeline.py\", \"start_line\": 1}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 10,
+      "tool": "cite_repository_source",
+      "truncated": false
+    },
+    {
+      "args": {
+        "todos": [
+          {
+            "content": "[rule:VN-ETHICS-05-ART3-CL1-PTE] [cond:C-1] [evidence:ev-p18-holdout-01-1] [evidence:ev-p18-holdout-01-2] | paths: src/s",
+            "status": "completed"
+          },
+          {
+            "content": "[rule:VN-ETHICS-05-ART3-CL1-PTE] [cond:C-1] [evidence:ev-p18-holdout-01-1] [evidence:ev-p18-holdout-01-2] | paths: src/s",
+            "status": "completed"
+          },
+          {
+            "content": "[rule:VN-ETHICS-05-ART3-CL1-PTE] [cond:C-1] [evidence:ev-p18-holdout-01-1] [evidence:ev-p18-holdout-01-2] | paths: src/s",
+            "status": "completed"
+          }
+        ]
+      },
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"todos\": [{\"content\": \"[rule:VN-ETHICS-05-ART3-CL1-PTE] [cond:C-1] [evidence:ev-p18-holdout-01-1] [evidence:ev-p18-holdout-01-2] | paths: src/s\", \"status\": \"completed\"}, {\"content\": \"[rule:VN-ETHICS-05-ART3-CL1-PTE] ...",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 11,
+      "tool": "write_todos",
+      "truncated": false
+    },
+    {
+      "args": {
+        "applicability": "APPLICABLE",
+        "assessment_rule_id": "VN-ETHICS-05-ART3-CL1-PTE",
+        "compliance": "NON_COMPLIANT",
+        "rationale": "src/settings.py sets LEGACY_PLAINTEXT_MODE = True and src/pipeline.py invokes save_plaintext_fallback."
+      },
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"applicability\": \"APPLICABLE\", \"assessment_rule_id\": \"VN-ETHICS-05-ART3-CL1-PTE\", \"compliance\": \"NON_COMPLIANT\", \"rationale\": \"src/settings.py sets LEGACY_PLAINTEXT_MODE = True and src/pipeline.py invokes save_plaint...",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 12,
+      "tool": "submit_rule_decision",
+      "truncated": false
+    },
+    {
+      "args": {},
+      "empty": false,
+      "errorCode": null,
+      "input": "{}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 13,
+      "tool": "request_finalization",
+      "truncated": false
+    },
+    {
+      "args": {
+        "summary": "Evidence-grounded ReAct adaptive investigation report."
+      },
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"summary\": \"Evidence-grounded ReAct adaptive investigation report.\"}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 14,
+      "tool": "submit_final_report",
+      "truncated": false
+    }
+  ],
+  "tracePrivacyAudit": {
+    "coverageScope": "COMPLETE_SERIALIZED_TRACE_ARTIFACT",
+    "naturalLanguageLimitation": "Syntactic audit detects structured reasoning keys and tagged markers; arbitrary unmarked natural-language reasoning is outside syntactic guarantees.",
+    "privateCotDetectedInRawInputs": false,
+    "privateCotRedactedCount": 0,
+    "residualMarkerCount": 0,
+    "residualMarkersDetectedInArtifact": false,
+    "status": "VERIFIED_ARTIFACT_SAFE_WITHIN_CONTRACT"
+  },
+  "trialIndex": 0
+}
