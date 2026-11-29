@@ -13,6 +13,10 @@ from evals.legal_reasoning.validation import PACKAGE_ROOT, load_dataset
 from evals.policy_baseline import _load_legal_context
 from evals.run_manifest import stable_hash
 from rule_set_preparation.reviewed_eval_gate import reviewed_eval_preflight
+from tools.legal.sources.scripts.build_reviewed_legal_source import POINT, parse_chunks
+
+
+_CONG_BAO_PAGE_FOOTER_RE = re.compile(r"^CÔNG BÁO/Số\s+\d+/.*$")
 
 
 # Deterministic persisted-to-normalized ruleCode map for the 7-record production export.
@@ -48,6 +52,216 @@ PRODUCTION_RULE_CODE_NORMALIZATION_MAP: dict[tuple[str, str], str] = {
         "a0f2b381-1928-4e12-b210-dd7810aa8123:check-marking-capability-lifecycle",
     ): "ec066633-fa20-4ae8-ac0b-d7f945a4bf33:check-marking-persistence",
 }
+
+
+def _strip_cong_bao_footers(text: str) -> str:
+    """Business purpose: Normalize away Công báo running page headers before canonical segmentation.
+
+    Business rules:
+    - Running page-number footers inserted across PDF pages are non-normative layout artifacts.
+    - Normative legal lines must be preserved verbatim in original document order.
+
+    Execution flow:
+    1. Split input text into lines and drop lines matching the Công báo page footer pattern.
+    2. Rejoin remaining lines with newline delimiters.
+
+    Failure cases:
+    - Non-string inputs are coerced safely to strings; returns empty string when blank.
+
+    Side effects:
+    - None: pure in-memory string normalization.
+    """
+    return "\n".join(
+        line
+        for line in str(text).splitlines()
+        if not _CONG_BAO_PAGE_FOOTER_RE.match(line.strip())
+    )
+
+
+def _extract_canonical_article_segments(
+    article_content: str, article_label: str
+) -> tuple[dict[str, tuple[str, str]], dict[tuple[str, str], str]]:
+    """Business purpose: Resolve an official Vietnamese article into exact canonical Clause and Point spans.
+
+    Business rules:
+    - Reuses the repository's deterministic legal source parser (`parse_chunks` and `POINT`).
+    - Each Clause supports both canonical representations: lead-in text before its first point and full clause text including descendants.
+    - Each Point must match its single exact canonical segment under its parent Clause.
+
+    Execution flow:
+    1. Strip non-normative Công báo running page footers and parse canonical chunks.
+    2. Extract lead-in vs full whitespace-normalized strings for each Clause.
+    3. Extract whitespace-normalized strings for each Point keyed by (clause_label, point_label).
+
+    Failure cases:
+    - Unparseable or missing segments omit keys so callers fail closed on lookup.
+
+    Side effects:
+    - None: pure in-memory parsing of pinned official legal text.
+    """
+    cleaned = _strip_cong_bao_footers(article_content)
+    chunks = parse_chunks("OFFICIAL", cleaned)
+    clause_segments: dict[str, tuple[str, str]] = {}
+    point_segments: dict[tuple[str, str], str] = {}
+    art_prefix = f"art-{article_label}::cl-"
+    for chunk in chunks:
+        locator = chunk.get("locator", "")
+        if not locator.startswith(art_prefix):
+            continue
+        remainder = locator[len(art_prefix):]
+        if "::pt-" in remainder:
+            cl_lbl, pt_lbl = remainder.split("::pt-", 1)
+            point_segments[(cl_lbl, pt_lbl.lower())] = " ".join(
+                str(chunk.get("content", "")).split()
+            )
+        else:
+            full_text = str(chunk.get("content", ""))
+            lead_lines = []
+            for raw_line in full_text.splitlines():
+                if POINT.match(raw_line.strip()):
+                    break
+                lead_lines.append(raw_line)
+            lead_norm = " ".join("\n".join(lead_lines).split())
+            full_norm = " ".join(full_text.split())
+            clause_segments[remainder] = (lead_norm, full_norm)
+    return clause_segments, point_segments
+
+
+def _parse_vietnamese_locator_components(
+    expected_locator: str, expected_article_label: str
+) -> set[tuple[str | None, str | None]] | None:
+    """Business purpose: Parse a Vietnamese legal locator into exact allowed (clause, point) pairs.
+
+    Business rules:
+    - Every declared Điều number must match the resolved root Article label.
+    - Supports both clause-first (Điều A khoản B điểm c, d) and point-first (điểm c khoản B Điều A) compound citations.
+    - Article-only citations with no khoản or điểm return None to allow any valid canonical descendant in that Article.
+
+    Execution flow:
+    1. Verify all Điều references match expected_article_label.
+    2. Scan khoản and điểm tokens in order to build exact (clause, point) tuples.
+    3. Return None for article-only locators or non-empty component set otherwise.
+
+    Failure cases:
+    - Missing or conflicting Điều numbers, orphaned points without a clause, or unresolvable clause/point grammar raise ValueError.
+
+    Side effects:
+    - None: pure deterministic string parsing.
+    """
+    articles = re.findall(r"Điều\s+(\d+)", expected_locator)
+    if not articles or any(art != expected_article_label for art in articles):
+        raise ValueError("PREPARATION_P15_CLAIM_PROVISION_MISMATCH")
+
+    if not re.search(r"(?:khoản\s+\d+|điểm\s+[a-zđ])", expected_locator):
+        return None
+
+    components: set[tuple[str | None, str | None]] = set()
+    # Check point-before-clause pattern such as "điểm a, b khoản 2 Điều 12"
+    first_clause = re.search(r"khoản\s+(\d+)", expected_locator)
+    first_point = re.search(r"điểm\s+([a-zđ])", expected_locator)
+    if first_point is not None and (first_clause is None or first_point.start() < first_clause.start()):
+        prefix = expected_locator[: first_clause.start()] if first_clause else expected_locator
+        suffix = expected_locator[first_clause.start() :] if first_clause else ""
+        if first_clause is None:
+            raise ValueError("PREPARATION_P15_CLAIM_PROVISION_MISMATCH")
+        leading_pts = re.findall(r"(?:điểm|[,;]|và)\s*([a-zđ])\b", prefix)
+        target_clause = first_clause.group(1)
+        for pt in leading_pts:
+            components.add((target_clause, pt.lower()))
+        scan_text = suffix
+    else:
+        scan_text = expected_locator
+
+    token_re = re.compile(r"khoản\s+(\d+)|điểm\s+([a-zđ])|([,;]|và)\s*([a-zđ])\b")
+    current_clause: str | None = None
+    clause_bound_to_point = False
+    for match in token_re.finditer(scan_text):
+        if match.group(1) is not None:
+            if current_clause is not None and not clause_bound_to_point:
+                components.add((current_clause, None))
+            current_clause = match.group(1)
+            clause_bound_to_point = False
+        elif match.group(2) is not None:
+            if current_clause is None:
+                raise ValueError("PREPARATION_P15_CLAIM_PROVISION_MISMATCH")
+            components.add((current_clause, match.group(2).lower()))
+            clause_bound_to_point = True
+        elif match.group(4) is not None and clause_bound_to_point and current_clause is not None:
+            components.add((current_clause, match.group(4).lower()))
+
+    if current_clause is not None and not clause_bound_to_point:
+        components.add((current_clause, None))
+    if not components:
+        raise ValueError("PREPARATION_P15_CLAIM_PROVISION_MISMATCH")
+    return components
+
+
+def _classify_and_validate_derived_requirements(
+    candidate: dict | None, report: dict
+) -> None:
+    """Business purpose: Enforce schema safety on derived legalRequirements while explicitly marking them unverified.
+
+    Business rules:
+    - Historical production raw exports do not persist standalone legalRequirements rows.
+    - Derived requirements must still satisfy structural identity constraints (non-empty unique requirementId, rule UUID prefix, non-empty description/severity, targetObligation match).
+    - Even when schema-valid, derived requirement inventory and content must be classified as UNVERIFIED_DERIVED_DATA and excluded from verified persisted evidence or approved gold.
+
+    Execution flow:
+    1. Inspect candidate.get("rules") for legalRequirements entries.
+    2. Validate requirement ID uniqueness, rule UUID prefix, targetObligation, and non-empty fields.
+    3. Record UNVERIFIED_DERIVED_REQUIREMENTS status and non-verified metadata flags on the report.
+
+    Failure cases:
+    - Empty requirement lists, duplicate requirement IDs, UUID prefix mismatches, or targetObligation drift append PREPARATION_NORMALIZATION_REQUIREMENT_MISMATCH and raise ValueError.
+
+    Side effects:
+    - Mutates derived requirement provenance fields and warnings on the supplied report dictionary.
+    """
+    if not isinstance(candidate, dict) or not isinstance(candidate.get("rules"), list) or not candidate["rules"]:
+        return
+    total_reqs = 0
+    seen_req_ids: set[str] = set()
+    for rule in candidate["rules"]:
+        if not isinstance(rule, dict):
+            continue
+        reqs = rule.get("legalRequirements")
+        if reqs is None:
+            continue
+        if not isinstance(reqs, list) or not reqs:
+            report["artifactBlockingReasons"].append("PREPARATION_NORMALIZATION_REQUIREMENT_MISMATCH")
+            raise ValueError("PREPARATION_NORMALIZATION_REQUIREMENT_MISMATCH")
+        rule_uuid = str(rule.get("ruleCode", "")).split(":", 1)[0]
+        for req in reqs:
+            req_id = req.get("requirementId") if isinstance(req, dict) else None
+            if (
+                not isinstance(req_id, str)
+                or not req_id.strip()
+                or req_id in seen_req_ids
+                or not str(req.get("description", "")).strip()
+                or not str(req.get("severity", "")).strip()
+                or req.get("targetObligation") != rule.get("ruleName")
+                or req_id.split(":", 1)[0] != rule_uuid
+            ):
+                report["artifactBlockingReasons"].append("PREPARATION_NORMALIZATION_REQUIREMENT_MISMATCH")
+                raise ValueError("PREPARATION_NORMALIZATION_REQUIREMENT_MISMATCH")
+            seen_req_ids.add(req_id)
+            total_reqs += 1
+    if total_reqs > 0:
+        report["derivedRequirementProvenanceStatus"] = "UNVERIFIED_DERIVED_REQUIREMENTS"
+        report["derivedRequirementClassification"] = {
+            "status": "UNVERIFIED_DERIVED_DATA",
+            "persistedHistoricalRequirementsPresent": False,
+            "inventoryVerified": False,
+            "contentVerified": False,
+            "schemaSafetyChecked": True,
+            "usableAsVerifiedLegalEvidence": False,
+            "usableAsReviewedGold": False,
+            "derivedRequirementCount": total_reqs,
+            "reason": "HISTORICAL_RAW_EXPORT_LACKS_STANDALONE_REQUIREMENTS",
+        }
+        report.setdefault("artifactWarnings", [])
+        if "DERIVED_REQUIREMENTS_UNVERIFIED_NOT_PERSISTED_IN_RAW_EXPORT" not in report["artifactWarnings"]:
+            report["artifactWarnings"].append("DERIVED_REQUIREMENTS_UNVERIFIED_NOT_PERSISTED_IN_RAW_EXPORT")
 
 
 def _resolve_and_verify_source_node_lineage(
@@ -114,18 +328,8 @@ def _resolve_and_verify_source_node_lineage(
         raise ValueError("PREPARATION_P15_CLAIM_PROVISION_MISMATCH")
 
     article = lineage[-1]
-    article_norm = " ".join(str(article.get("content", "")).split())
-    for item in lineage:
-        item_norm = " ".join(str(item.get("content", "")).split())
-        if not item_norm or item_norm not in article_norm:
-            raise ValueError("PREPARATION_P15_CLAIM_PROVISION_MISMATCH")
     clause_node = next((item for item in lineage if item.get("nodeType") == "CLAUSE"), None)
     point_node = next((item for item in lineage if item.get("nodeType") == "POINT"), None)
-    if clause_node is not None and point_node is not None:
-        c_norm = " ".join(str(clause_node.get("content", "")).split())
-        p_norm = " ".join(str(point_node.get("content", "")).split())
-        if article_norm.find(c_norm) > article_norm.find(p_norm):
-            raise ValueError("PREPARATION_P15_CLAIM_PROVISION_MISMATCH")
 
     ref = f"article-{article['label']}"
     if ref not in source["provisions"]:
@@ -142,25 +346,50 @@ def _resolve_and_verify_source_node_lineage(
         original is None
         or not leaf_content
         or article.get("content") != original.content
-        or leaf_content not in " ".join(original.content.split())
         or original.content_sha256 != source["provisions"][ref]["contentSha256"]
     ):
         raise ValueError("PREPARATION_P15_CLAIM_PROVISION_MISMATCH")
 
+    clause_segments, point_segments = _extract_canonical_article_segments(
+        original.content, str(article["label"])
+    )
+    if clause_node is not None:
+        c_lbl = str(clause_node.get("label", ""))
+        allowed_clauses = clause_segments.get(c_lbl)
+        if not allowed_clauses:
+            raise ValueError("PREPARATION_P15_CLAIM_PROVISION_MISMATCH")
+        supplied_clause = " ".join(
+            _strip_cong_bao_footers(clause_node.get("content", "")).split()
+        )
+        if not supplied_clause or supplied_clause not in allowed_clauses:
+            raise ValueError(
+                "PREPARATION_P15_CLAIM_PROVISION_MISMATCH:CANONICAL_SEGMENT_MISMATCH"
+            )
+    if point_node is not None:
+        c_lbl = str(clause_node.get("label", "")) if clause_node is not None else ""
+        p_lbl = str(point_node.get("label", ""))
+        expected_point = point_segments.get((c_lbl, p_lbl.lower()))
+        if not expected_point or p_lbl != p_lbl.lower():
+            raise ValueError("PREPARATION_P15_CLAIM_PROVISION_MISMATCH")
+        supplied_point = " ".join(
+            _strip_cong_bao_footers(point_node.get("content", "")).split()
+        )
+        if not supplied_point or supplied_point != expected_point:
+            raise ValueError(
+                "PREPARATION_P15_CLAIM_PROVISION_MISMATCH:CANONICAL_SEGMENT_MISMATCH"
+            )
+
     if expected_locator:
-        art_match = re.search(r"Điều\s+(\d+)", expected_locator)
-        if not art_match or art_match.group(1) != str(article.get("label")):
-            raise ValueError("PREPARATION_P15_CLAIM_PROVISION_MISMATCH")
-        clause_matches = re.findall(r"khoản\s+(\d+)", expected_locator)
-        if clause_matches and (
-            clause_node is None or str(clause_node.get("label")) not in clause_matches
-        ):
-            raise ValueError("PREPARATION_P15_CLAIM_PROVISION_MISMATCH")
-        point_matches = re.findall(r"điểm\s+([a-zđ])", expected_locator)
-        if point_matches and (
-            point_node is None or str(point_node.get("label")) not in point_matches
-        ):
-            raise ValueError("PREPARATION_P15_CLAIM_PROVISION_MISMATCH")
+        components = _parse_vietnamese_locator_components(
+            expected_locator, str(article.get("label"))
+        )
+        if components is not None:
+            actual_pair = (
+                str(clause_node.get("label")) if clause_node is not None else None,
+                str(point_node.get("label")) if point_node is not None else None,
+            )
+            if actual_pair not in components:
+                raise ValueError("PREPARATION_P15_CLAIM_PROVISION_MISMATCH")
 
     if expected_clause_label is not None and (
         clause_node is None or str(clause_node.get("label")) != str(expected_clause_label)
@@ -233,6 +462,20 @@ def integrate_preparation_artifacts(
         "inputProvenance": {},
         "targetCaseCount": 0,
         "goldApprovalStatus": "UNREVIEWED_CANDIDATE",
+        "persistedLineageVerificationStatus": "NOT_VERIFIED",
+        "derivedRequirementProvenanceStatus": "NOT_PRESENT",
+        "derivedRequirementClassification": {
+            "status": "NOT_PRESENT",
+            "persistedHistoricalRequirementsPresent": False,
+            "inventoryVerified": False,
+            "contentVerified": False,
+            "schemaSafetyChecked": False,
+            "usableAsVerifiedLegalEvidence": False,
+            "usableAsReviewedGold": False,
+            "derivedRequirementCount": 0,
+            "reason": "NO_DERIVED_REQUIREMENTS_IN_ARTIFACT",
+        },
+        "artifactWarnings": [],
     }
 
     # 1. Gate A preflight: Check required artifact files and mandatory output digest pin
@@ -501,7 +744,6 @@ def integrate_preparation_artifacts(
                 report["artifactBlockingReasons"].append("PREPARATION_NORMALIZATION_MAPPING_MISMATCH")
                 raise ValueError("PREPARATION_NORMALIZATION_MAPPING_MISMATCH")
 
-            seen_req_ids: set[str] = set()
             for m in mappings:
                 rec_id = m.get("productionRecordId")
                 raw_rec = raw_by_id.get(rec_id)
@@ -544,39 +786,25 @@ def integrate_preparation_artifacts(
                     report["artifactBlockingReasons"].append("PREPARATION_NORMALIZED_CONTENT_MISMATCH")
                     raise ValueError("PREPARATION_NORMALIZED_CONTENT_MISMATCH")
 
-                reqs = rule.get("legalRequirements")
-                if not isinstance(reqs, list) or not reqs:
-                    report["artifactBlockingReasons"].append("PREPARATION_NORMALIZATION_REQUIREMENT_MISMATCH")
-                    raise ValueError("PREPARATION_NORMALIZATION_REQUIREMENT_MISMATCH")
-                rule_uuid = str(rule.get("ruleCode", "")).split(":", 1)[0]
-                for req in reqs:
-                    req_id = req.get("requirementId") if isinstance(req, dict) else None
-                    if (
-                        not isinstance(req_id, str)
-                        or not req_id.strip()
-                        or req_id in seen_req_ids
-                        or not str(req.get("description", "")).strip()
-                        or not str(req.get("severity", "")).strip()
-                        or req.get("targetObligation") != rule.get("ruleName")
-                        or req_id.split(":", 1)[0] != rule_uuid
-                    ):
-                        report["artifactBlockingReasons"].append("PREPARATION_NORMALIZATION_REQUIREMENT_MISMATCH")
-                        raise ValueError("PREPARATION_NORMALIZATION_REQUIREMENT_MISMATCH")
-                    seen_req_ids.add(req_id)
+            _classify_and_validate_derived_requirements(candidate, report)
 
-                if pinned_official_source is None:
-                    raise ValueError("FROZEN_PREPARATION_OFFICIAL_VN_SOURCE_BINDING_REQUIRED")
+            if pinned_official_source is None:
+                raise ValueError("FROZEN_PREPARATION_OFFICIAL_VN_SOURCE_BINDING_REQUIRED")
+            for m in mappings:
                 try:
                     _resolve_and_verify_source_node_lineage(
-                        node_id,
+                        m.get("sourceNodeId"),
                         nodes,
                         pinned_official_source,
                         original_context,
                         expected_locator=m.get("locator"),
                     )
-                except ValueError:
+                except ValueError as exc:
                     report["artifactBlockingReasons"].append("PREPARATION_NORMALIZATION_LOCATOR_MISMATCH")
-                    raise ValueError("PREPARATION_NORMALIZATION_LOCATOR_MISMATCH")
+                    if "CANONICAL_SEGMENT_MISMATCH" in str(exc):
+                        report["artifactBlockingReasons"].append("PREPARATION_CANONICAL_SEGMENT_MISMATCH")
+                        raise ValueError("PREPARATION_NORMALIZATION_LOCATOR_MISMATCH:CANONICAL_SEGMENT_MISMATCH") from exc
+                    raise ValueError("PREPARATION_NORMALIZATION_LOCATOR_MISMATCH") from exc
 
         # Enforce non-empty unique sourceNodeIds on every claim
         for claim in raw_claims:
@@ -728,6 +956,9 @@ def integrate_preparation_artifacts(
                 report["artifactBlockingReasons"].append("PREPARATION_TARGET_INVENTORY_MISMATCH")
                 raise ValueError("PREPARATION_TARGET_INVENTORY_MISMATCH")
 
+    if report["derivedRequirementClassification"]["status"] == "NOT_PRESENT":
+        _classify_and_validate_derived_requirements(candidate, report)
+
     report["targetCaseCount"] = validated_target_count
 
     # Evaluate Gate A status positively
@@ -740,6 +971,11 @@ def integrate_preparation_artifacts(
     )
     if artifact_gate_passed:
         report["artifactValidationStatus"] = "VALIDATED"
+        report["persistedLineageVerificationStatus"] = (
+            "VERIFIED_CLAIMS_AND_RULES_ONLY"
+            if normalization_receipt_path is not None
+            else "VERIFIED_CLAIMS_ONLY"
+        )
         provenance = manifest.get("provenanceClassification") if manifest else None
         if provenance == "PRODUCTION_DERIVED_NORMALIZED_EXPORT":
             report["artifactClassification"] = "VALIDATED_PRODUCTION_DERIVED_EXPORT"
@@ -749,6 +985,7 @@ def integrate_preparation_artifacts(
             report["artifactClassification"] = "VALIDATED_UNCLASSIFIED_ARTIFACT"
     else:
         report["artifactValidationStatus"] = "INVALID" if report["artifactBlockingReasons"] else "UNVALIDATED"
+        report["persistedLineageVerificationStatus"] = "NOT_VERIFIED"
 
     # Evaluate Gate B status positively
     gold_gate_passed = (
@@ -771,6 +1008,9 @@ def integrate_preparation_artifacts(
     if artifact_gate_passed and gold_gate_passed and inputs_complete:
         rubric = json.loads(rubric_path.read_text(encoding="utf-8"))
         report["rubricReport"] = score_dataset(annotations, predictions, rubric, official)
+        report["rubricReport"]["persistedLineageVerificationStatus"] = report["persistedLineageVerificationStatus"]
+        report["rubricReport"]["derivedRequirementProvenanceStatus"] = report["derivedRequirementProvenanceStatus"]
+        report["rubricReport"]["derivedRequirementClassification"] = dict(report["derivedRequirementClassification"])
         report["scoringStatus"] = report["rubricReport"]["scoringStatus"]
         report["scoringReason"] = None
         report["artifactClassification"] = "FROZEN_PREPARATION_BYTES_REVIEW_AUTHENTICITY_UNVERIFIED"
@@ -786,6 +1026,9 @@ def integrate_preparation_artifacts(
             "evaluationTarget": "RULE_SET_PREPARATION_OUTPUT",
             "coverage": {"targetCaseCount": validated_target_count},
             "scoringStatus": "NOT_SCORED",
+            "persistedLineageVerificationStatus": report["persistedLineageVerificationStatus"],
+            "derivedRequirementProvenanceStatus": report["derivedRequirementProvenanceStatus"],
+            "derivedRequirementClassification": dict(report["derivedRequirementClassification"]),
         }
 
     return report

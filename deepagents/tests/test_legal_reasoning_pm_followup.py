@@ -516,6 +516,8 @@ def test_preparation_structural_fixture_reaches_shared_scorer_without_authentica
     claim = output["semanticGraph"]["claims"][0]
     claim["sourceNodeIds"] = ["a" * 64]
     output["semanticGraph"]["claims"] = [claim]
+    from evals.legal_reasoning.preparation_adapter import _extract_canonical_article_segments
+    clause_segs, _ = _extract_canonical_article_segments(original.content, article_number)
     source_graph = {
         "legalSourceVersionId": source["sourceVersion"],
         "nodes": [
@@ -533,7 +535,7 @@ def test_preparation_structural_fixture_reaches_shared_scorer_without_authentica
                 "documentId": source["documentNumber"],
                 "nodeType": "CLAUSE",
                 "label": "1",
-                "content": original.content[:80],
+                "content": clause_segs["1"][1],
             },
         ],
     }
@@ -1185,6 +1187,8 @@ def _build_complete_synthetic_prep_fixture(tmp_path: Path, *, provenance: str = 
     pins = json.loads((PACKAGE_ROOT / "source-pins.vn-ai.v1.json").read_text(encoding="utf-8"))
     source = next(item for item in pins["sources"] if item["sourceId"] == "VN_DECREE_142_2026_ND_CP")
 
+    from evals.legal_reasoning.preparation_adapter import _extract_canonical_article_segments
+    decree_12_clauses, _ = _extract_canonical_article_segments(context["decree-12"].content, "12")
     source_graph = {
         "legalSourceVersionId": f"{source['documentNumber']}@pdf-sha256:{source['pdfSha256']}",
         "nodes": [
@@ -1202,7 +1206,7 @@ def _build_complete_synthetic_prep_fixture(tmp_path: Path, *, provenance: str = 
                 "documentId": source["documentNumber"],
                 "nodeType": "CLAUSE",
                 "label": "1",
-                "content": context["decree-12"].content.splitlines()[0],
+                "content": decree_12_clauses["1"][1],
             },
         ],
     }
@@ -1644,11 +1648,15 @@ def test_r12_p1_02_manifest_identity_and_exact_locator_regressions(tmp_path):
     assert "PREPARATION_OUTPUT_MANIFEST_BINDING_MISMATCH" in rep_bad_bind["artifactBlockingReasons"]
 
     # 3. Same Article, wrong Clause; same Clause, wrong Point; wrong parent lineage; multi-component locator
+    from evals.legal_reasoning.preparation_adapter import _extract_canonical_article_segments
+
     context, _ = _load_legal_context()
     decree_12_text = context["decree-12"].content
-    c2_text = next(line for line in decree_12_text.splitlines() if line.startswith("2."))
-    p2a_text = next(line for line in decree_12_text.splitlines() if line.startswith("a)"))
-    p2d_text = next(line for line in decree_12_text.splitlines() if line.startswith("d)"))
+    c_segs_12, p_segs_12 = _extract_canonical_article_segments(decree_12_text, "12")
+    c1_text = c_segs_12["1"][0]
+    c2_text = c_segs_12["2"][0]
+    p2a_text = p_segs_12[("2", "a")]
+    p2d_text = p_segs_12[("2", "d")]
 
     def _build_sg_case(name: str, locator: str, node_id: str, custom_nodes: list[dict] | None = None):
         args = _build_complete_synthetic_prep_fixture(tmp_path / name, provenance="SYNTHETIC_TEST_ARTIFACT")
@@ -1658,7 +1666,7 @@ def test_r12_p1_02_manifest_identity_and_exact_locator_regressions(tmp_path):
             "legalSourceVersionId": json.loads(args["source_graph_path"].read_text(encoding="utf-8"))["legalSourceVersionId"],
             "nodes": custom_nodes or [
                 {"nodeId": "art-12", "parentNodeId": None, "documentId": "142-2026-ND-CP", "nodeType": "ARTICLE", "label": "12", "content": decree_12_text},
-                {"nodeId": "c1-12", "parentNodeId": "art-12", "documentId": "142-2026-ND-CP", "nodeType": "CLAUSE", "label": "1", "content": decree_12_text.splitlines()[2]},
+                {"nodeId": "c1-12", "parentNodeId": "art-12", "documentId": "142-2026-ND-CP", "nodeType": "CLAUSE", "label": "1", "content": c1_text},
                 {"nodeId": "c2-12", "parentNodeId": "art-12", "documentId": "142-2026-ND-CP", "nodeType": "CLAUSE", "label": "2", "content": c2_text},
                 {"nodeId": "p2a-12", "parentNodeId": "c2-12", "documentId": "142-2026-ND-CP", "nodeType": "POINT", "label": "a", "content": p2a_text},
                 {"nodeId": "p2d-12", "parentNodeId": "c2-12", "documentId": "142-2026-ND-CP", "nodeType": "POINT", "label": "d", "content": p2d_text},
@@ -1700,3 +1708,305 @@ def test_r12_p1_02_manifest_identity_and_exact_locator_regressions(tmp_path):
     # Positive multi-component locator (Điều 12 khoản 1, khoản 2 điểm a with p2a-12)
     rep_multi = integrate_preparation_artifacts(**_build_sg_case("multi_ok", "Điều 12 khoản 1, khoản 2 điểm a", "p2a-12"))
     assert rep_multi["artifactValidationStatus"] == "VALIDATED"
+
+
+def _prepare_r13_rehashed_actual_copy(tmp_path: Path, name: str, sg_mutator=None, out_mutator=None, sg_selector=None):
+    """Copy actual-preparation bundle to tmp_path and consistently recompute dependent pins after a single mutation."""
+    from evals.run_manifest import stable_hash
+
+    prep_dir = PACKAGE_ROOT / "actual-preparation"
+    dest = tmp_path / name
+    dest.mkdir(parents=True, exist_ok=True)
+    for fname in [
+        "actual_preparation_output.json",
+        "actual_preparation_manifest.json",
+        "actual_preparation_gold.json",
+        "actual_preparation_normalization_receipt.json",
+        "actual_preparation_raw_sanitized_export.json",
+        "actual_source_graph.json",
+    ]:
+        (dest / fname).write_bytes((prep_dir / fname).read_bytes())
+
+    sg_path = dest / "actual_source_graph.json"
+    out_path = dest / "actual_preparation_output.json"
+    man_path = dest / "actual_preparation_manifest.json"
+    rec_path = dest / "actual_preparation_normalization_receipt.json"
+
+    sg = json.loads(sg_path.read_text(encoding="utf-8"))
+    out = json.loads(out_path.read_text(encoding="utf-8"))
+    man = json.loads(man_path.read_text(encoding="utf-8"))
+    rec = json.loads(rec_path.read_text(encoding="utf-8"))
+
+    if sg_mutator is not None:
+        sg_mutator(sg)
+        sg_path.write_text(json.dumps(sg, ensure_ascii=False), encoding="utf-8")
+    sg_sha = sha256(sg_path.read_bytes()).hexdigest()
+
+    if out_mutator is not None:
+        out_mutator(out)
+
+    if sg_mutator is not None:
+        man["sourcePins"]["sourceGraphSha256"] = sg_sha
+        man["manifestSha256"] = stable_hash({k: v for k, v in man.items() if k != "manifestSha256"})
+        man_path.write_text(json.dumps(man, ensure_ascii=False), encoding="utf-8")
+        out["promptManifestSha256"] = man["manifestSha256"]
+    man_sha = sha256(man_path.read_bytes()).hexdigest()
+
+    if sg_mutator is not None or out_mutator is not None:
+        out_path.write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
+        out_sha = sha256(out_path.read_bytes()).hexdigest()
+        rec["integrity"]["sourceGraphSha256"] = sg_sha
+        rec["integrity"]["manifestSha256"] = man["manifestSha256"]
+        rec["integrity"]["outputSha256"] = out_sha
+        rec_path.write_text(json.dumps(rec, ensure_ascii=False), encoding="utf-8")
+    else:
+        out_sha = sha256(out_path.read_bytes()).hexdigest()
+
+    return {
+        "output_path": out_path,
+        "manifest_path": man_path,
+        "gold_path": dest / "actual_preparation_gold.json",
+        "approved_gold_sha256": None,
+        "expected_output_sha256": out_sha,
+        "expected_manifest_sha256": man_sha,
+        "expected_source_graph_sha256": sg_sha,
+        "source_graph_path": sg_path,
+        "normalization_receipt_path": rec_path,
+    }
+
+
+def test_r13_p1_01_canonical_clause_point_segment_validation(tmp_path):
+    """Verify exact canonical Clause/Point content binding (Controls A-E), including the Art 12 cl 2 pt-a vs pt-d counterexample."""
+    from evals.legal_reasoning.preparation_adapter import (
+        _extract_canonical_article_segments,
+        integrate_preparation_artifacts,
+    )
+    from evals.policy_baseline import _load_legal_context
+    from evals.run_manifest import stable_hash
+
+    context, _ = _load_legal_context()
+    decree_12_text = context["decree-12"].content
+    c_segs_12, p_segs_12 = _extract_canonical_article_segments(decree_12_text, "12")
+    canonical_p2a = p_segs_12[("2", "a")]
+    canonical_p2d = p_segs_12[("2", "d")]
+    canonical_c1 = c_segs_12["1"][0]
+
+    # Control A: Valid official source (genuine Art 12 Clause 2 Point a & 7-record export)
+    args_a = _prepare_r13_rehashed_actual_copy(tmp_path, "ctrl_a_valid")
+    rep_a = integrate_preparation_artifacts(**args_a)
+    assert rep_a["artifactValidationStatus"] == "VALIDATED"
+    assert rep_a["artifactBlockingReasons"] == []
+
+    # Control B: Reviewer counterexample - keep p2a-12 nodeId, label 'a', parent c2-12, locator 'Điều 12 khoản 2 điểm a',
+    # replace ONLY its content with official Point d content (risk management), and recompute all pins.
+    def _swap_p2a_with_p2d(sg):
+        p2a_node = next(n for n in sg["nodes"] if n["nodeId"].startswith("p2a-12"))
+        p2d_node = next(n for n in sg["nodes"] if n["nodeId"].startswith("p2d-12"))
+        assert p2a_node["label"] == "a"
+        assert "d)" in p2d_node["content"]
+        p2a_node["content"] = p2d_node["content"]
+
+    args_b_norm = _prepare_r13_rehashed_actual_copy(tmp_path, "ctrl_b_reviewer_norm", sg_mutator=_swap_p2a_with_p2d)
+    with pytest.raises(ValueError, match="CANONICAL_SEGMENT_MISMATCH"):
+        integrate_preparation_artifacts(**args_b_norm)
+
+    # Also prove Control B fails identically in standard non-receipt Preparation integration path
+    args_b_std = _build_complete_synthetic_prep_fixture(tmp_path / "ctrl_b_std", provenance="SYNTHETIC_TEST_ARTIFACT")
+    args_b_std["annotations_path"] = None
+    args_b_std["judgments_path"] = None
+    sg_std = {
+        "legalSourceVersionId": json.loads(args_b_std["source_graph_path"].read_text(encoding="utf-8"))["legalSourceVersionId"],
+        "nodes": [
+            {"nodeId": "art-12", "parentNodeId": None, "documentId": "142-2026-ND-CP", "nodeType": "ARTICLE", "label": "12", "content": decree_12_text},
+            {"nodeId": "c2-12", "parentNodeId": "art-12", "documentId": "142-2026-ND-CP", "nodeType": "CLAUSE", "label": "2", "content": c_segs_12["2"][0]},
+            {"nodeId": "p2a-12", "parentNodeId": "c2-12", "documentId": "142-2026-ND-CP", "nodeType": "POINT", "label": "a", "content": canonical_p2d},
+        ],
+    }
+    args_b_std["source_graph_path"].write_text(json.dumps(sg_std, ensure_ascii=False), encoding="utf-8")
+    sg_sha = sha256(args_b_std["source_graph_path"].read_bytes()).hexdigest()
+    man_std = json.loads(args_b_std["manifest_path"].read_text(encoding="utf-8"))
+    man_std["sourcePins"]["sourceGraphSha256"] = sg_sha
+    man_std["manifestSha256"] = stable_hash({k: v for k, v in man_std.items() if k != "manifestSha256"})
+    args_b_std["manifest_path"].write_text(json.dumps(man_std, ensure_ascii=False), encoding="utf-8")
+    args_b_std["expected_manifest_sha256"] = sha256(args_b_std["manifest_path"].read_bytes()).hexdigest()
+    args_b_std["expected_source_graph_sha256"] = sg_sha
+    out_std = json.loads(args_b_std["output_path"].read_text(encoding="utf-8"))
+    out_std["promptManifestSha256"] = man_std["manifestSha256"]
+    out_std["semanticGraph"]["claims"][0]["sourceNodeIds"] = ["p2a-12"]
+    out_std["semanticGraph"]["claims"][0]["locator"] = "Điều 12 khoản 2 điểm a"
+    args_b_std["output_path"].write_text(json.dumps(out_std, ensure_ascii=False), encoding="utf-8")
+    args_b_std["expected_output_sha256"] = sha256(args_b_std["output_path"].read_bytes()).hexdigest()
+    with pytest.raises(ValueError, match="CANONICAL_SEGMENT_MISMATCH"):
+        integrate_preparation_artifacts(**args_b_std)
+
+    # Control C: Mislabeled Clause content (keep Clause 2 label/ID/parent/locator, swap content with official Clause 1)
+    def _swap_c2_with_c1(sg):
+        c2_node = next(n for n in sg["nodes"] if n["nodeId"].startswith("c2-12"))
+        c1_node = next(n for n in sg["nodes"] if n["nodeId"].startswith("c1-12"))
+        assert c2_node["label"] == "2"
+        c2_node["content"] = c1_node["content"]
+
+    args_c_norm = _prepare_r13_rehashed_actual_copy(tmp_path, "ctrl_c_mislabeled_clause", sg_mutator=_swap_c2_with_c1)
+    with pytest.raises(ValueError, match="CANONICAL_SEGMENT_MISMATCH"):
+        integrate_preparation_artifacts(**args_c_norm)
+
+    # Control D: Valid compound locators (Điều 16 khoản 1, khoản 2 điểm a in ctrl_a + multi-node compound Điều 12 khoản 1, khoản 2 điểm a)
+    args_d = _build_complete_synthetic_prep_fixture(tmp_path / "ctrl_d_compound", provenance="SYNTHETIC_TEST_ARTIFACT")
+    args_d["annotations_path"] = None
+    args_d["judgments_path"] = None
+    sg_d = {
+        "legalSourceVersionId": json.loads(args_d["source_graph_path"].read_text(encoding="utf-8"))["legalSourceVersionId"],
+        "nodes": [
+            {"nodeId": "art-12", "parentNodeId": None, "documentId": "142-2026-ND-CP", "nodeType": "ARTICLE", "label": "12", "content": decree_12_text},
+            {"nodeId": "c1-12", "parentNodeId": "art-12", "documentId": "142-2026-ND-CP", "nodeType": "CLAUSE", "label": "1", "content": canonical_c1},
+            {"nodeId": "c2-12", "parentNodeId": "art-12", "documentId": "142-2026-ND-CP", "nodeType": "CLAUSE", "label": "2", "content": c_segs_12["2"][0]},
+            {"nodeId": "p2a-12", "parentNodeId": "c2-12", "documentId": "142-2026-ND-CP", "nodeType": "POINT", "label": "a", "content": canonical_p2a},
+        ],
+    }
+    args_d["source_graph_path"].write_text(json.dumps(sg_d, ensure_ascii=False), encoding="utf-8")
+    sg_d_sha = sha256(args_d["source_graph_path"].read_bytes()).hexdigest()
+    man_d = json.loads(args_d["manifest_path"].read_text(encoding="utf-8"))
+    man_d["sourcePins"]["sourceGraphSha256"] = sg_d_sha
+    man_d["manifestSha256"] = stable_hash({k: v for k, v in man_d.items() if k != "manifestSha256"})
+    args_d["manifest_path"].write_text(json.dumps(man_d, ensure_ascii=False), encoding="utf-8")
+    args_d["expected_manifest_sha256"] = sha256(args_d["manifest_path"].read_bytes()).hexdigest()
+    args_d["expected_source_graph_sha256"] = sg_d_sha
+    out_d = json.loads(args_d["output_path"].read_text(encoding="utf-8"))
+    out_d["promptManifestSha256"] = man_d["manifestSha256"]
+    out_d["semanticGraph"]["claims"][0]["sourceNodeIds"] = ["c1-12", "p2a-12"]
+    out_d["semanticGraph"]["claims"][0]["locator"] = "Điều 12 khoản 1, khoản 2 điểm a"
+    args_d["output_path"].write_text(json.dumps(out_d, ensure_ascii=False), encoding="utf-8")
+    args_d["expected_output_sha256"] = sha256(args_d["output_path"].read_bytes()).hexdigest()
+    rep_d = integrate_preparation_artifacts(**args_d)
+    assert rep_d["artifactValidationStatus"] == "VALIDATED"
+
+    # Control E: Wrong Article mismatch continues failing with PREPARATION_P15_CLAIM_PROVISION_MISMATCH
+    args_e = _prepare_r13_rehashed_actual_copy(
+        tmp_path,
+        "ctrl_e_wrong_article_locator",
+        out_mutator=lambda o: o["semanticGraph"]["claims"][0].__setitem__("locator", "Điều 17 khoản 1"),
+    )
+    with pytest.raises(ValueError, match="PREPARATION_P15_CLAIM_PROVISION_MISMATCH"):
+        integrate_preparation_artifacts(**args_e)
+
+
+def test_r13_p1_02_derived_requirement_unverified_classification_and_controls(tmp_path):
+    """Verify Approach B: historical claim/rule lineage is validated while derived legalRequirements are explicitly classified UNVERIFIED_DERIVED_DATA."""
+    from evals.legal_reasoning.preparation_adapter import integrate_preparation_artifacts
+
+    # Baseline 7-record export: persisted claims/rules validated, derived requirements explicitly unverified
+    args_base = _prepare_r13_rehashed_actual_copy(tmp_path, "base_unverified_req")
+    rep_base = integrate_preparation_artifacts(**args_base)
+    assert rep_base["artifactValidationStatus"] == "VALIDATED"
+    assert rep_base["artifactClassification"] == "VALIDATED_PRODUCTION_DERIVED_EXPORT"
+    assert rep_base["persistedLineageVerificationStatus"] == "VERIFIED_CLAIMS_AND_RULES_ONLY"
+    assert rep_base["derivedRequirementProvenanceStatus"] == "UNVERIFIED_DERIVED_REQUIREMENTS"
+    assert rep_base["derivedRequirementClassification"] == {
+        "status": "UNVERIFIED_DERIVED_DATA",
+        "persistedHistoricalRequirementsPresent": False,
+        "inventoryVerified": False,
+        "contentVerified": False,
+        "schemaSafetyChecked": True,
+        "usableAsVerifiedLegalEvidence": False,
+        "usableAsReviewedGold": False,
+        "derivedRequirementCount": 7,
+        "reason": "HISTORICAL_RAW_EXPORT_LACKS_STANDALONE_REQUIREMENTS",
+    }
+    assert "DERIVED_REQUIREMENTS_UNVERIFIED_NOT_PERSISTED_IN_RAW_EXPORT" in rep_base["artifactWarnings"]
+    assert rep_base["rubricReport"]["derivedRequirementProvenanceStatus"] == "UNVERIFIED_DERIVED_REQUIREMENTS"
+    assert rep_base["scoringStatus"] == "NOT_SCORED"
+
+    # 1. Mutate first requirement description to unrelated nonempty text with recomputed hashes:
+    #    must remain explicitly unverified (never classified as verified historical or normalized evidence)
+    args_desc = _prepare_r13_rehashed_actual_copy(
+        tmp_path,
+        "mut_unrelated_desc",
+        out_mutator=lambda o: o["rules"][0]["legalRequirements"][0].__setitem__("description", "Unrelated nonempty description text"),
+    )
+    rep_desc = integrate_preparation_artifacts(**args_desc)
+    assert rep_desc["persistedLineageVerificationStatus"] == "VERIFIED_CLAIMS_AND_RULES_ONLY"
+    assert rep_desc["derivedRequirementProvenanceStatus"] == "UNVERIFIED_DERIVED_REQUIREMENTS"
+    assert rep_desc["derivedRequirementClassification"]["status"] == "UNVERIFIED_DERIVED_DATA"
+    assert rep_desc["derivedRequirementClassification"]["contentVerified"] is False
+    assert rep_desc["derivedRequirementClassification"]["inventoryVerified"] is False
+    assert rep_desc["derivedRequirementClassification"]["usableAsVerifiedLegalEvidence"] is False
+    assert rep_desc["derivedRequirementClassification"]["usableAsReviewedGold"] is False
+    assert rep_desc["scoringStatus"] == "NOT_SCORED"
+
+    # 2. Mutate severity to arbitrary nonempty value with recomputed hashes: remains unverified
+    args_sev = _prepare_r13_rehashed_actual_copy(
+        tmp_path,
+        "mut_arbitrary_severity",
+        out_mutator=lambda o: o["rules"][0]["legalRequirements"][0].__setitem__("severity", "ARBITRARY_CUSTOM_LEVEL"),
+    )
+    rep_sev = integrate_preparation_artifacts(**args_sev)
+    assert rep_sev["derivedRequirementProvenanceStatus"] == "UNVERIFIED_DERIVED_REQUIREMENTS"
+    assert rep_sev["derivedRequirementClassification"]["contentVerified"] is False
+    assert rep_sev["derivedRequirementClassification"]["inventoryVerified"] is False
+    assert rep_sev["derivedRequirementClassification"]["usableAsVerifiedLegalEvidence"] is False
+    assert rep_sev["scoringStatus"] == "NOT_SCORED"
+
+    # 3. Append extra unique UUID-prefixed requirement with unchanged targetObligation: remains unverified inventory & content
+    def _append_extra_req(o):
+        rule_uuid = o["rules"][0]["ruleCode"].split(":", 1)[0]
+        o["rules"][0]["legalRequirements"].append(
+            {
+                "requirementId": f"{rule_uuid}:extra-appended-requirement",
+                "description": "Extra appended requirement",
+                "severity": "LOW",
+                "targetObligation": o["rules"][0]["ruleName"],
+            }
+        )
+
+    args_extra = _prepare_r13_rehashed_actual_copy(tmp_path, "mut_extra_req", out_mutator=_append_extra_req)
+    rep_extra = integrate_preparation_artifacts(**args_extra)
+    assert rep_extra["derivedRequirementClassification"]["derivedRequirementCount"] == 8
+    assert rep_extra["derivedRequirementClassification"]["inventoryVerified"] is False
+    assert rep_extra["derivedRequirementClassification"]["contentVerified"] is False
+    assert rep_extra["derivedRequirementClassification"]["usableAsVerifiedLegalEvidence"] is False
+    assert rep_extra["derivedRequirementProvenanceStatus"] == "UNVERIFIED_DERIVED_REQUIREMENTS"
+    assert rep_extra["scoringStatus"] == "NOT_SCORED"
+
+    # 4. Missing requirement list fails structural validation
+    args_missing = _prepare_r13_rehashed_actual_copy(
+        tmp_path,
+        "mut_missing_req",
+        out_mutator=lambda o: o["rules"][0].__setitem__("legalRequirements", []),
+    )
+    with pytest.raises(ValueError, match="PREPARATION_NORMALIZATION_REQUIREMENT_MISMATCH"):
+        integrate_preparation_artifacts(**args_missing)
+
+    # 5. Duplicate requirementId fails identity validation
+    def _dup_req_id(o):
+        first_id = o["rules"][0]["legalRequirements"][0]["requirementId"]
+        rule_uuid = o["rules"][0]["ruleCode"].split(":", 1)[0]
+        assert first_id.startswith(rule_uuid)
+        o["rules"][0]["legalRequirements"].append(
+            {
+                "requirementId": first_id,
+                "description": "Duplicate requirementId",
+                "severity": "HIGH",
+                "targetObligation": o["rules"][0]["ruleName"],
+            }
+        )
+
+    args_dup = _prepare_r13_rehashed_actual_copy(tmp_path, "mut_dup_req_id", out_mutator=_dup_req_id)
+    with pytest.raises(ValueError, match="PREPARATION_NORMALIZATION_REQUIREMENT_MISMATCH"):
+        integrate_preparation_artifacts(**args_dup)
+
+    # 6. Invalid rule-to-requirement association (wrong UUID prefix & wrong targetObligation) fails closed
+    args_bad_uuid = _prepare_r13_rehashed_actual_copy(
+        tmp_path,
+        "mut_wrong_uuid_prefix",
+        out_mutator=lambda o: o["rules"][0]["legalRequirements"][0].__setitem__("requirementId", "00000000-0000-0000-0000-000000000000:wrong-rule"),
+    )
+    with pytest.raises(ValueError, match="PREPARATION_NORMALIZATION_REQUIREMENT_MISMATCH"):
+        integrate_preparation_artifacts(**args_bad_uuid)
+
+    args_bad_obl = _prepare_r13_rehashed_actual_copy(
+        tmp_path,
+        "mut_wrong_target_obl",
+        out_mutator=lambda o: o["rules"][0]["legalRequirements"][0].__setitem__("targetObligation", "Mismatched target obligation"),
+    )
+    with pytest.raises(ValueError, match="PREPARATION_NORMALIZATION_REQUIREMENT_MISMATCH"):
+        integrate_preparation_artifacts(**args_bad_obl)

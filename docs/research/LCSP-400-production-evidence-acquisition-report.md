@@ -107,3 +107,31 @@ All seven production `PreparationRuleResult` rows map 1-to-1 through `actual_pre
 
 - **Deterministic Normalization Contract**: Targets 001–003 preserve their persisted `ruleCode` verbatim; targets 004–007 apply the explicit `PRODUCTION_RULE_CODE_NORMALIZATION_MAP` documented in `preparation_adapter.py`. Any unexplained `ruleCode` drift fails closed with `PREPARATION_NORMALIZED_CONTENT_MISMATCH`.
 - **Persisted Requirement Limitation Disclosure**: The production `PreparationRuleResult` export (`actual_preparation_raw_sanitized_export.json`) does not persist standalone `legalRequirements` rows. Accordingly, `rules[].legalRequirements[]` in `actual_preparation_output.json` are normalized derivations bound to each rule's UUID prefix and `targetObligation`, not byte-identical historical database rows.
+
+---
+
+## 7. R13 Exact Source Segmentation & Derived Requirement Classification
+
+### 7.1 Canonical Official Clause & Point Segmentation (`P1-01`)
+- **Strategy**: `_resolve_and_verify_source_node_lineage` now delegates canonical segmentation of pinned Công báo Article text (`original.content`) to the shared deterministic legal source parser (`parse_chunks` and `POINT` in `deepagents/tools/legal/sources/scripts/build_reviewed_legal_source.py`), after stripping non-normative running page headers (`^CÔNG BÁO/Số\s+\d+/.*$`).
+- **Counterexample Prevention (Article 12, Clause 2, Point `a` vs Point `d`)**: Every `POINT` node must strictly match (`==`, whitespace-normalized) the canonical segment keyed by `(article_label, clause_label, point_label)` (`art-12::cl-2::pt-a`). Every `CLAUSE` node must strictly equal either its exact canonical Clause lead-in text (lines preceding child points) or its exact full canonical Clause chunk (`art-12::cl-2`). Article-wide substring containment is no longer sufficient, so keeping `p2a-12`'s `nodeId`, `label: "a"`, `parentNodeId: "c2-12"`, and locator `"Điều 12 khoản 2 điểm a"` while substituting official Point `d)` text is rejected with `CANONICAL_SEGMENT_MISMATCH` even after recomputing all graph, manifest, output, and receipt SHA-256 digests.
+- **Compound Locator Support**: `_parse_vietnamese_locator_components` supports compound citations (`Điều 16 khoản 1, khoản 2 điểm a`, `Điều 12 khoản 1, khoản 2 điểm a`, `điểm a, d khoản 2 Điều 12`) without broadening cross-clause or cross-point matching.
+
+### 7.2 Derived Requirement Provenance Separation — Approach B (`P1-02`)
+- **Selected Approach**: **Approach B — Explicitly unverified derived requirements**.
+- **Evidence Basis**: Inspecting `actual_preparation_raw_sanitized_export.json` alongside `actual_preparation_output.json` confirms that the historical raw export contains `persistedClaim` and `persistedRule` only and stores no standalone `legalRequirements` records, normalized requirement IDs, or requirement prose descriptions (and even records `severity: "MEDIUM"` on `persistedRule` 004/005 vs `"HIGH"` in normalized output). Because an independent deterministic derivation rule does not exist for normalized `legalRequirements`, Approach B avoids circular validation or fabricated historical rows.
+- **Provenance Separation**:
+  - `persistedLineageVerificationStatus`: `VERIFIED_CLAIMS_AND_RULES_ONLY` (historical 7-row claims and rules verified 1-to-1 against `actual_preparation_raw_sanitized_export.json` and `actual_preparation_normalization_receipt.json`).
+  - `derivedRequirementProvenanceStatus`: `UNVERIFIED_DERIVED_REQUIREMENTS`.
+  - `derivedRequirementClassification`: `{ "status": "UNVERIFIED_DERIVED_DATA", "persistedHistoricalRequirementsPresent": false, "inventoryVerified": false, "contentVerified": false, "schemaSafetyChecked": true, "usableAsVerifiedLegalEvidence": false, "usableAsReviewedGold": false }` (surfaced on both top-level integration report and `rubricReport`).
+  - Structural/identity checks (empty requirement list, duplicate `requirementId`, UUID prefix mismatch, or `targetObligation` drift) continue failing closed (`PREPARATION_NORMALIZATION_REQUIREMENT_MISMATCH`), while schema-valid derived mutations (`description`, `severity`, extra UUID-prefixed requirement) remain explicitly `UNVERIFIED_DERIVED_DATA` (`NOT_SCORED`, `usableAsVerifiedLegalEvidence: false`).
+
+### 7.3 Remaining Research Limitations
+- `GENUINE_REVIEWED_GOLD_COUNT`: `0` (`UNREVIEWED_CANDIDATE`).
+- `SEMANTIC_SCORING_STATUS`: `NOT_SCORED`.
+- `LIVE_BASELINE_STATUS`: `NOT_RUN` (`$0.00` new provider expenditure; deferred by PM decision to consolidated final research validation).
+
+### 7.4 R13 Verification Results
+- `deepagents\.venv\Scripts\python.exe -m pytest deepagents/tests/test_legal_reasoning_pm_followup.py deepagents/tests/test_legal_reasoning_p14_integration.py deepagents/tests/test_legal_reasoning_vietnam_p14_integration.py deepagents/tests/test_reviewed_eval_gate.py deepagents/tests/test_vn_source_admission.py deepagents/tests/test_legal_traceability_p06.py deepagents/tests/test_build_reviewed_legal_source.py -v`: **112 passed, 0 failed** (exit `0`).
+- **Regression sensitivity check**: Bypassing the canonical Clause/Point checks in `_resolve_and_verify_source_node_lineage` caused `test_r13_p1_01_canonical_clause_point_segment_validation` Control B (`p2a-12` carrying official `p2d-12` content) to fail with `Failed: DID NOT RAISE ValueError` (exit `1`); restoring enforcement returned to pass.
+- `deepagents\.venv\Scripts\python.exe -m evals.cli --help`, `pnpm run check:business-logic-docs` (`4401` functions, `0` missing/invalid), `pnpm run test:business-logic-docs` (`5/5` passed), and `pnpm run typecheck`: all exit `0`.
