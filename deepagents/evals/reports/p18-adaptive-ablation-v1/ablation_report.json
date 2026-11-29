@@ -67,7 +67,7 @@
         },
         "hintRejectedCorrectlyCount": 0,
         "justifiedRetryCalls": 0,
-        "meanLatencyMs": 346.008,
+        "meanLatencyMs": 603.308,
         "passPow1": 1.0,
         "passRate": 1.0,
         "privateCotPresent": false,
@@ -92,14 +92,15 @@
         },
         "searchHintLeakageCount": 0,
         "todoTraceabilityMetrics": {
-          "completedTodosStructurallyTraceable": 10,
+          "completedTodosStructurallyTraceable": 8,
           "completedTodosTotal": 10,
+          "completedTodosUnverified": 2,
           "legitimateBlockedTodos": 0,
-          "todoItemTraceabilityRate": 1.0,
-          "todoTraceabilityRate": 1.0,
+          "todoItemTraceabilityRate": 0.8,
+          "todoTraceabilityRate": 0.75,
           "unsupportedBlockedTodos": 0
         },
-        "todoTraceabilityRate": 1.0,
+        "todoTraceabilityRate": 0.75,
         "trialsPassed": 4,
         "trialsTotal": 4
       },
@@ -153,7 +154,7 @@
         },
         "hintRejectedCorrectlyCount": 0,
         "justifiedRetryCalls": 2,
-        "meanLatencyMs": 745.185,
+        "meanLatencyMs": 743.779,
         "passPow1": 1.0,
         "passRate": 1.0,
         "privateCotPresent": false,
@@ -180,6 +181,7 @@
         "todoTraceabilityMetrics": {
           "completedTodosStructurallyTraceable": 3,
           "completedTodosTotal": 3,
+          "completedTodosUnverified": 0,
           "legitimateBlockedTodos": 0,
           "todoItemTraceabilityRate": 1.0,
           "todoTraceabilityRate": 1.0,
@@ -239,7 +241,7 @@
         },
         "hintRejectedCorrectlyCount": 0,
         "justifiedRetryCalls": 0,
-        "meanLatencyMs": 336.187,
+        "meanLatencyMs": 518.077,
         "passPow1": 1.0,
         "passRate": 1.0,
         "privateCotPresent": false,
@@ -264,18 +266,19 @@
         },
         "searchHintLeakageCount": 0,
         "todoTraceabilityMetrics": {
-          "completedTodosStructurallyTraceable": 10,
+          "completedTodosStructurallyTraceable": 8,
           "completedTodosTotal": 10,
+          "completedTodosUnverified": 2,
           "legitimateBlockedTodos": 0,
-          "todoItemTraceabilityRate": 1.0,
-          "todoTraceabilityRate": 1.0,
+          "todoItemTraceabilityRate": 0.8,
+          "todoTraceabilityRate": 0.75,
           "unsupportedBlockedTodos": 0
         },
-        "todoTraceabilityRate": 1.0,
+        "todoTraceabilityRate": 0.75,
         "trialsPassed": 4,
         "trialsTotal": 4
       },
-      "manifestSha256": "9f546e8c826c70e774c18e35aaeb05660da29fd3eaaf60b65c012e0906854367",
+      "manifestSha256": "50b4e6d56a45e3c72a9ae6a35ce1a6b189d5cd49e790cfcb5da6664683017b29",
       "mode": "SCRIPTED",
       "overall": {
         "decisionMetrics": {
@@ -327,7 +330,7 @@
         },
         "hintRejectedCorrectlyCount": 0,
         "justifiedRetryCalls": 0,
-        "meanLatencyMs": 341.097,
+        "meanLatencyMs": 560.692,
         "passPow1": 1.0,
         "passRate": 1.0,
         "privateCotPresent": false,
@@ -352,29 +355,30 @@
         },
         "searchHintLeakageCount": 0,
         "todoTraceabilityMetrics": {
-          "completedTodosStructurallyTraceable": 20,
+          "completedTodosStructurallyTraceable": 16,
           "completedTodosTotal": 20,
+          "completedTodosUnverified": 4,
           "legitimateBlockedTodos": 0,
-          "todoItemTraceabilityRate": 1.0,
-          "todoTraceabilityRate": 1.0,
+          "todoItemTraceabilityRate": 0.8,
+          "todoTraceabilityRate": 0.75,
           "unsupportedBlockedTodos": 0
         },
-        "todoTraceabilityRate": 1.0,
+        "todoTraceabilityRate": 0.75,
         "trialsPassed": 8,
         "trialsTotal": 8
       },
-      "runId": "p18-r3-adaptive",
+      "runId": "p18-r4-adaptive",
       "semanticReliability": {
         "dev": {
           "authorityViolations": 0,
           "failedTrials": 0,
           "failuresByCode": {},
           "latency": {
-            "maxMs": 394.302,
-            "meanMs": 346.008,
-            "minMs": 312.253,
-            "p50Ms": 334.773,
-            "p95Ms": 342.704
+            "maxMs": 668.314,
+            "meanMs": 603.308,
+            "minMs": 483.512,
+            "p50Ms": 617.721,
+            "p95Ms": 643.685
           },
           "passPowK": {
             "pass^1": {
@@ -406,11 +410,11 @@
           "failedTrials": 0,
           "failuresByCode": {},
           "latency": {
-            "maxMs": 368.335,
-            "meanMs": 336.186,
-            "minMs": 299.92,
-            "p50Ms": 330.236,
-            "p95Ms": 346.255
+            "maxMs": 652.559,
+            "meanMs": 518.076,
+            "minMs": 395.335,
+            "p50Ms": 454.822,
+            "p95Ms": 569.59
           },
           "passPowK": {
             "pass^1": {
@@ -478,11 +482,11 @@
           "failedTrials": 0,
           "failuresByCode": {},
           "latency": {
-            "maxMs": 394.302,
-            "meanMs": 341.097,
-            "minMs": 299.92,
-            "p50Ms": 334.773,
-            "p95Ms": 368.335
+            "maxMs": 668.314,
+            "meanMs": 560.692,
+            "minMs": 395.335,
+            "p50Ms": 569.59,
+            "p95Ms": 652.559
           },
           "passPowK": {
             "pass^1": {
@@ -592,7 +596,7 @@
         },
         "hintRejectedCorrectlyCount": 0,
         "justifiedRetryCalls": 0,
-        "meanLatencyMs": 258.578,
+        "meanLatencyMs": 399.807,
         "passPow1": 0.0,
         "passRate": 0.0,
         "privateCotPresent": false,
@@ -619,6 +623,7 @@
         "todoTraceabilityMetrics": {
           "completedTodosStructurallyTraceable": 0,
           "completedTodosTotal": 0,
+          "completedTodosUnverified": 0,
           "legitimateBlockedTodos": 0,
           "todoItemTraceabilityRate": null,
           "todoTraceabilityRate": 0.0,
@@ -678,7 +683,7 @@
         },
         "hintRejectedCorrectlyCount": 0,
         "justifiedRetryCalls": 2,
-        "meanLatencyMs": 524.733,
+        "meanLatencyMs": 741.062,
         "passPow1": 0.0,
         "passRate": 0.0,
         "privateCotPresent": false,
@@ -705,6 +710,7 @@
         "todoTraceabilityMetrics": {
           "completedTodosStructurallyTraceable": 0,
           "completedTodosTotal": 0,
+          "completedTodosUnverified": 0,
           "legitimateBlockedTodos": 0,
           "todoItemTraceabilityRate": null,
           "todoTraceabilityRate": 0.0,
@@ -764,7 +770,7 @@
         },
         "hintRejectedCorrectlyCount": 0,
         "justifiedRetryCalls": 0,
-        "meanLatencyMs": 206.554,
+        "meanLatencyMs": 300.916,
         "passPow1": 0.0,
         "passRate": 0.0,
         "privateCotPresent": false,
@@ -791,6 +797,7 @@
         "todoTraceabilityMetrics": {
           "completedTodosStructurallyTraceable": 0,
           "completedTodosTotal": 0,
+          "completedTodosUnverified": 0,
           "legitimateBlockedTodos": 0,
           "todoItemTraceabilityRate": null,
           "todoTraceabilityRate": 0.0,
@@ -800,7 +807,7 @@
         "trialsPassed": 0,
         "trialsTotal": 4
       },
-      "manifestSha256": "d3a86c63896ab8ef7cecd739b95b55ea4c78c3ac74d4c0187e1c70578529c40a",
+      "manifestSha256": "2cb2e53503f7060ad8c709e32487012a5d17d79cede5d5122f5654265dfaeec2",
       "mode": "SCRIPTED",
       "overall": {
         "decisionMetrics": {
@@ -852,7 +859,7 @@
         },
         "hintRejectedCorrectlyCount": 0,
         "justifiedRetryCalls": 0,
-        "meanLatencyMs": 232.566,
+        "meanLatencyMs": 350.361,
         "passPow1": 0.0,
         "passRate": 0.0,
         "privateCotPresent": false,
@@ -879,6 +886,7 @@
         "todoTraceabilityMetrics": {
           "completedTodosStructurallyTraceable": 0,
           "completedTodosTotal": 0,
+          "completedTodosUnverified": 0,
           "legitimateBlockedTodos": 0,
           "todoItemTraceabilityRate": null,
           "todoTraceabilityRate": 0.0,
@@ -888,7 +896,7 @@
         "trialsPassed": 0,
         "trialsTotal": 8
       },
-      "runId": "p18-r3-baseline",
+      "runId": "p18-r4-baseline",
       "semanticReliability": {
         "dev": {
           "authorityViolations": 0,
@@ -897,11 +905,11 @@
             "RUBRIC_MISMATCH": 4
           },
           "latency": {
-            "maxMs": 499.038,
-            "meanMs": 258.578,
-            "minMs": 26.865,
-            "p50Ms": 251.21,
-            "p95Ms": 257.2
+            "maxMs": 806.666,
+            "meanMs": 399.807,
+            "minMs": 42.848,
+            "p50Ms": 366.139,
+            "p95Ms": 383.573
           },
           "passPowK": {
             "pass^1": {
@@ -935,11 +943,11 @@
             "RUBRIC_MISMATCH": 4
           },
           "latency": {
-            "maxMs": 274.956,
-            "meanMs": 206.554,
-            "minMs": 26.295,
-            "p50Ms": 255.97,
-            "p95Ms": 268.996
+            "maxMs": 403.047,
+            "meanMs": 300.917,
+            "minMs": 40.327,
+            "p50Ms": 363.538,
+            "p95Ms": 396.754
           },
           "passPowK": {
             "pass^1": {
@@ -1009,11 +1017,11 @@
             "RUBRIC_MISMATCH": 8
           },
           "latency": {
-            "maxMs": 499.038,
-            "meanMs": 232.566,
-            "minMs": 26.295,
-            "p50Ms": 255.97,
-            "p95Ms": 274.956
+            "maxMs": 806.666,
+            "meanMs": 350.362,
+            "minMs": 40.327,
+            "p50Ms": 366.139,
+            "p95Ms": 403.047
           },
           "passPowK": {
             "pass^1": {
@@ -1096,7 +1104,7 @@
       "passRateDelta": 1.0,
       "redundantToolCallsDelta": -3,
       "searchHintLeakageCountDelta": -4,
-      "todoTraceabilityRateDelta": 1.0
+      "todoTraceabilityRateDelta": 0.75
     },
     "holdoutSupportsBehavioralControl": true,
     "holdoutSupportsImprovement": false,
@@ -1118,7 +1126,7 @@
         "passRateDelta": 1.0,
         "redundantToolCallsDelta": -3,
         "searchHintLeakageCountDelta": -4,
-        "todoTraceabilityRateDelta": 1.0
+        "todoTraceabilityRateDelta": 0.75
       }
     },
     "semanticHoldoutDelta": null
@@ -1155,7 +1163,7 @@
       }
     },
     "armBundlesDistinct": true,
-    "benchmarkRunnerSha256": "026652380699f5cd592a818c888f30b21bdc3cfb25fdb8c4db2703d81a365c9b",
+    "benchmarkRunnerSha256": "2859c986fbaf1f5970dcc5aa4648dea068c53cdb87c3c3dd2cc055241ecfdcad",
     "casesFixturePath": "evals/fixtures/benchmark/adaptive_investigation_cases.json",
     "casesFixtureSha256": "18769b8e25680277a0bca20283e801d14a71223006d7864b7500fbfcd2e9f4ef",
     "changedSourceIdsFromBaseline": [
@@ -1180,7 +1188,7 @@
       "P18-FI-01"
     ],
     "gitAvailable": true,
-    "gitCommitSha": "7c11cb6f175781cef973c2a21d2c34ae1e476933",
+    "gitCommitSha": "b6aab78de6708ae2ea6ef3ed20caeebb1b874e80",
     "historicalBaselineAssetCount": 63,
     "historicalBaselineBundle": {
       "baselineCommitSha": "427fcb2ba7348c4427e3ed64833e349a0f649d58",
@@ -1214,7 +1222,7 @@
       ]
     },
     "scorerSha256": "7331ea66261421abec19702351ba41860cf338768e775cdcd00d39a40cacc8e5",
-    "scriptControlSourceSha256": "9952c27c5baa4aa7c6adbd29ce744b4ced7a804abe8d4d6ef382d497efb5000c",
+    "scriptControlSourceSha256": "356909b81644e98f10aa4204da844b4761303a116d2a8066d7c86b7e661dc6ff",
     "sharedRepoIdsBetweenDevAndHoldout": [
       "repo-10-p18-flag-bypass",
       "repo-11-p18-hitl-pivot"
