@@ -94,7 +94,11 @@ describe("Legal Rule Catalog - Bug Reproductions (RED Tests)", () => {
       // Current code throws INELIGIBLE because sha256Hex(windowsChunkText) !== canonicalHash!
       // This assertion asserts that the hydrate call should SUCCEED.
       // Therefore, this test will FAIL (RED) on current production code!
-      const hydrated = await service.hydrate(mockPrisma as any, inputs, "test-cid");
+      const hydrated = await service.hydrate(
+        mockPrisma as any,
+        inputs,
+        "test-cid",
+      );
       expect(hydrated[0].citations[0].content).toBeDefined();
     });
   });
@@ -177,32 +181,41 @@ describe("Legal Rule Catalog - Bug Reproductions (RED Tests)", () => {
           }),
         },
         // Capture the order in which locks are executed!
-        $queryRaw: jest.fn<any>().mockImplementation(async (query: any, ...values: any[]) => {
-          let sqlText = "";
-          if (query && typeof query === "object" && "strings" in query && "values" in query) {
-            // Prisma.Sql object
-            sqlText = `${query.strings.join(" ")} ${JSON.stringify(query.values)}`;
-          } else {
-            const sql = Array.isArray(query) ? query.join("?") : String(query);
-            sqlText = `${sql} ${values.join(",")}`;
-          }
-          if (sqlText.includes("FOR UPDATE")) {
-            // Check if it's the batch query with IN clause
-            const matchArtifactA = sqlText.indexOf("artifact-a");
-            const matchArtifactZ = sqlText.indexOf("artifact-z");
-            if (matchArtifactA !== -1 && matchArtifactZ !== -1) {
-              if (matchArtifactA < matchArtifactZ) {
-                lockQueryOrder.push("artifact-a", "artifact-z");
-              } else {
-                lockQueryOrder.push("artifact-z", "artifact-a");
-              }
+        $queryRaw: jest
+          .fn<any>()
+          .mockImplementation(async (query: any, ...values: any[]) => {
+            let sqlText = "";
+            if (
+              query &&
+              typeof query === "object" &&
+              "strings" in query &&
+              "values" in query
+            ) {
+              // Prisma.Sql object
+              sqlText = `${query.strings.join(" ")} ${JSON.stringify(query.values)}`;
             } else {
-              if (matchArtifactZ !== -1) lockQueryOrder.push("artifact-z");
-              if (matchArtifactA !== -1) lockQueryOrder.push("artifact-a");
+              const sql = Array.isArray(query)
+                ? query.join("?")
+                : String(query);
+              sqlText = `${sql} ${values.join(",")}`;
             }
-          }
-          return [];
-        }),
+            if (sqlText.includes("FOR UPDATE")) {
+              // Check if it's the batch query with IN clause
+              const matchArtifactA = sqlText.indexOf("artifact-a");
+              const matchArtifactZ = sqlText.indexOf("artifact-z");
+              if (matchArtifactA !== -1 && matchArtifactZ !== -1) {
+                if (matchArtifactA < matchArtifactZ) {
+                  lockQueryOrder.push("artifact-a", "artifact-z");
+                } else {
+                  lockQueryOrder.push("artifact-z", "artifact-a");
+                }
+              } else {
+                if (matchArtifactZ !== -1) lockQueryOrder.push("artifact-z");
+                if (matchArtifactA !== -1) lockQueryOrder.push("artifact-a");
+              }
+            }
+            return [];
+          }),
         preparationRuleResult: {
           findFirst: resolves(null),
           create: resolves({ id: "res-1" }),
@@ -214,7 +227,9 @@ describe("Legal Rule Catalog - Bug Reproductions (RED Tests)", () => {
       };
 
       const mockPrisma = {
-        $transaction: jest.fn<any>().mockImplementation(async (cb: any) => cb(tx)),
+        $transaction: jest
+          .fn<any>()
+          .mockImplementation(async (cb: any) => cb(tx)),
       } as unknown as PrismaService;
 
       const mockCatalogs = {
@@ -262,10 +277,14 @@ describe("Legal Rule Catalog - Bug Reproductions (RED Tests)", () => {
       // await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`${actor}:${request.idempotencyKey}`}, 0))`
       let capturedSql = "";
       const tx = {
-        $executeRaw: jest.fn<any>().mockImplementation(async (strings: any, ...values: any[]) => {
-          capturedSql = Array.isArray(strings) ? strings.join("?") : String(strings);
-          return 1;
-        }),
+        $executeRaw: jest
+          .fn<any>()
+          .mockImplementation(async (strings: any, ...values: any[]) => {
+            capturedSql = Array.isArray(strings)
+              ? strings.join("?")
+              : String(strings);
+            return 1;
+          }),
         preparationRuleBatch: {
           findUnique: resolves(null),
         },
@@ -275,7 +294,9 @@ describe("Legal Rule Catalog - Bug Reproductions (RED Tests)", () => {
       };
 
       const mockPrisma = {
-        $transaction: jest.fn<any>().mockImplementation(async (cb: any) => cb(tx)),
+        $transaction: jest
+          .fn<any>()
+          .mockImplementation(async (cb: any) => cb(tx)),
       } as unknown as PrismaService;
 
       const service = new PreparationRuleService(
@@ -299,7 +320,9 @@ describe("Legal Rule Catalog - Bug Reproductions (RED Tests)", () => {
 
       // Safe pattern requires 2-argument advisory lock with an explicit 32-bit namespace ID, e.g.
       // SELECT pg_advisory_xact_lock(?, hashtext(?))
-      expect(capturedSql).toMatch(/pg_advisory_xact_lock\s*\(\s*(?:\?|0x[0-9a-fA-F]+|\d+)\s*,\s*hashtext/u);
+      expect(capturedSql).toMatch(
+        /pg_advisory_xact_lock\s*\(\s*(?:\?|0x[0-9a-fA-F]+|\d+)\s*,\s*hashtext/u,
+      );
     });
   });
 });

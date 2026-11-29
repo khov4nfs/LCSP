@@ -577,7 +577,9 @@ export async function hasValidSelectedActivationManifest(
     });
     const byId = new Map(rows.map((r) => [r.id, r]));
     // Publication orders selections by rule ID; reproduce that exact packet order.
-    for (const entry of [...parsed.data].sort((a, b) => a.ruleId.localeCompare(b.ruleId))) {
+    for (const entry of [...parsed.data].sort((a, b) =>
+      a.ruleId.localeCompare(b.ruleId),
+    )) {
       const row = byId.get(entry.resultId);
       if (
         !row ||
@@ -593,13 +595,17 @@ export async function hasValidSelectedActivationManifest(
       ) {
         return false;
       }
-      const parsedInput = preparationRuleInputSchema.safeParse(row.inputSnapshot);
+      const parsedInput = preparationRuleInputSchema.safeParse(
+        row.inputSnapshot,
+      );
       const parsedOutput = preparationRuleOutputSchema.safeParse(row.output);
       if (
         !parsedInput.success ||
         parsedInput.data.ruleId !== entry.ruleId ||
-        parsedInput.data.legalSourceVersionId !== row.preparationRun.legalSourceVersionId ||
-        preparationInputFingerprint(parsedInput.data) !== entry.inputFingerprint ||
+        parsedInput.data.legalSourceVersionId !==
+          row.preparationRun.legalSourceVersionId ||
+        preparationInputFingerprint(parsedInput.data) !==
+          entry.inputFingerprint ||
         !parsedOutput.success ||
         sha256Hex(canonicalJson(parsedOutput.data)) !== entry.outputDigest
       ) {
@@ -611,9 +617,11 @@ export async function hasValidSelectedActivationManifest(
       const materialKey = selectedScopeKey(parsedInput.data, parsedOutput.data);
       if (entry.scopeAuthorizationKey !== materialKey) {
         if (
-          entry.scopeAuthorizationKey !== selectedScopeKey(parsedInput.data, parsedOutput.data, 1) ||
+          entry.scopeAuthorizationKey !==
+            selectedScopeKey(parsedInput.data, parsedOutput.data, 1) ||
           !tx.selectedRuleScopeAuthorization?.findUnique
-        ) return false;
+        )
+          return false;
         const review = await tx.selectedRuleScopeAuthorization.findUnique({
           where: { scopeKey: entry.scopeAuthorizationKey },
         });
@@ -623,11 +631,15 @@ export async function hasValidSelectedActivationManifest(
           review.state !== PreparationScopeReviewState.APPROVED ||
           review.ruleId !== entry.ruleId ||
           review.catalogId !== parsedInput.data.catalogVersionId ||
-          review.legalSourceVersionId !== parsedInput.data.legalSourceVersionId ||
-          !review.approvedBy || review.approvedBy === review.submittedBy ||
-          !review.approvedAt || !reviewed.success ||
+          review.legalSourceVersionId !==
+            parsedInput.data.legalSourceVersionId ||
+          !review.approvedBy ||
+          review.approvedBy === review.submittedBy ||
+          !review.approvedAt ||
+          !reviewed.success ||
           selectedScopeKey(parsedInput.data, reviewed.data) !== materialKey
-        ) return false;
+        )
+          return false;
       }
     }
   }
@@ -642,7 +654,8 @@ export async function hasValidSelectedActivationManifest(
     if (
       !packet.success ||
       sha256Hex(canonicalJson(packet.data)) !== context.expectedRuleSetDigest
-    ) return false;
+    )
+      return false;
   }
   if (!tx.selectedRuleScopeAuthorization?.count) return false;
   {

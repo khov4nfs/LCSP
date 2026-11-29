@@ -17,7 +17,10 @@ import {
   type Prisma,
 } from "@prisma/client";
 import { fixtureSourceAuthority } from "../../../../../test/support/fixture-source-authority.js";
-import { canonicalJson, sha256Hex } from "../../../assessment/domain/domain-ids.js";
+import {
+  canonicalJson,
+  sha256Hex,
+} from "../../../assessment/domain/domain-ids.js";
 import { preparationInputFingerprint } from "../../../legal-rule-catalog/application/services/legal-rule-catalog-shared.js";
 import {
   hasValidSelectedActivationManifest,
@@ -397,10 +400,14 @@ describe("Reusable selected semantic scope evidence", () => {
       selectedRuleScopeAuthorization: { count },
     } as unknown as Prisma.TransactionClient;
     // Correct immutable results remain admissible; a new hash-shaped key is not authority.
-    await expect(hasValidSelectedActivationManifest(tx, [entry])).resolves.toBe(true);
-    await expect(hasValidSelectedActivationManifest(tx, [
-      { ...entry, scopeAuthorizationKey: "f".repeat(64) },
-    ])).resolves.toBe(false);
+    await expect(hasValidSelectedActivationManifest(tx, [entry])).resolves.toBe(
+      true,
+    );
+    await expect(
+      hasValidSelectedActivationManifest(tx, [
+        { ...entry, scopeAuthorizationKey: "f".repeat(64) },
+      ]),
+    ).resolves.toBe(false);
     const packet = complianceRuleSetPacketSchema.parse({
       legalRequirements: output.legalRequirements,
       assessmentRules: output.assessmentRules,
@@ -409,7 +416,9 @@ describe("Reusable selected semantic scope evidence", () => {
     const expectedRuleSetDigest = sha256Hex(canonicalJson(packet));
     // Correct results cannot authorize a different published packet digest.
     await expect(
-      hasValidSelectedActivationManifest(tx, [entry], { expectedRuleSetDigest }),
+      hasValidSelectedActivationManifest(tx, [entry], {
+        expectedRuleSetDigest,
+      }),
     ).resolves.toBe(true);
     await expect(
       hasValidSelectedActivationManifest(tx, [entry], {
@@ -419,7 +428,9 @@ describe("Reusable selected semantic scope evidence", () => {
     findMany.mockResolvedValueOnce([
       { ...row, inputSnapshot: { ...input, catalogRevision: 2 } },
     ]);
-    await expect(hasValidSelectedActivationManifest(tx, [entry])).resolves.toBe(false);
+    await expect(hasValidSelectedActivationManifest(tx, [entry])).resolves.toBe(
+      false,
+    );
   });
 
   it("rejects unsupported, forged, omitted, ambiguous, and mixed normative evidence", () => {
