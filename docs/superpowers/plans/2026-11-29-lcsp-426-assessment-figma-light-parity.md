@@ -29,6 +29,10 @@
 
 ---
 
+## Scope decision (2026-11-29, user)
+
+After Phase 1, deliver ONLY Phase 6 (selected-rule audit and streaming, matrix rows with `phase: "P6"`) and Phase 7 (findings, evidence, reports, export, rows with `phase: "P7"`). Phases P2 (workspace), P3 (list/create/actions), P4 (repository setup) and P5 (discovery/requests) are OUT of scope for this delivery; their matrix rows stay `BASELINED` and must be covered by a follow-up ticket before the Jira item can be closed. Consequences: (1) the final gate runs per phase (`node scripts/check-lcsp-426-coverage.mjs --final --phase P1`, `--phase P6`, `--phase P7`), not over the whole matrix; (2) Phase 8 (cross-cutting checks + PR package) is limited to P1, P6 and P7 screens and the PR must list P2–P5 rows as explicit gaps; (3) rows owned by P3 (R151–R154 narrow-width table behavior) remain `IN_PROGRESS` with that reason.
+
 ## Deviations from the Jira description (decisions to confirm at kickoff)
 
 1. **Phased, stacked delivery instead of one big-bang PR.** 171 nodes / 13 SP cannot be reviewed as one diff. Each phase is its own commit series on the current branch `fix/LCSP-426-...`; one PR is still opened at the end containing the final matrix, but reviewers can review phase-by-phase. Rationale: the description demands per-state evidence and reviewer-approved dispositions, which are only reviewable in slices.
