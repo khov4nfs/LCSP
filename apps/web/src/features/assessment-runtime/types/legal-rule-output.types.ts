@@ -83,6 +83,7 @@ export type LegalRuleCitationItem = {
   hasOriginal: boolean;
   rawContent: string | null;
   contentSha256: string | null;
+  provenanceVerified: boolean;
   legalRequirementTitle: string | null;
 };
 

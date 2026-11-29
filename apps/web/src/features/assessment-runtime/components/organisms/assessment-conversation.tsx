@@ -1,22 +1,23 @@
-import type { ReactNode } from "react";
 import { AssessmentTranscript } from "@/features/workspace/components/organisms/assessment-transcript";
+import type { AssessmentHumanRequestView } from "@lcsp/contracts/assessment-domain";
+import type { ReactNode } from "react";
 import {
   CONVERSATION_TURN_KINDS,
   type ConversationProjection,
   type ConversationTurn,
 } from "../../types/conversation.types";
 import type { StructuredAnswer } from "../../types/structured-answer.types";
+import { copy } from "../../utils/conversation-copy";
 import { ConversationAnswerTurn } from "../molecules/conversation-answer-turn";
 import { ConversationCompletionTurn } from "../molecules/conversation-completion-turn";
 import { ConversationDecisionTurn } from "../molecules/conversation-decision-turn";
 import { ConversationNoticeTurn } from "../molecules/conversation-notice-turn";
 import { ConversationOpeningTurn } from "../molecules/conversation-opening-turn";
 import { ConversationQuestionTurn } from "../molecules/conversation-question-turn";
-import type { AssessmentHumanRequestView } from "@lcsp/contracts/assessment-domain";
 import { ConversationWorkTurn } from "../molecules/conversation-work-turn";
-import { copy } from "../../utils/conversation-copy";
 
 type AssessmentConversationProps = {
+  assessmentId?: string | null;
   projection: ConversationProjection;
   answerPending: boolean;
   answerFailed: boolean;
@@ -40,6 +41,7 @@ type AssessmentConversationProps = {
  * projection; no other surface renders the timeline.
  */
 export function AssessmentConversation({
+  assessmentId,
   projection,
   answerPending,
   answerFailed,
@@ -62,6 +64,7 @@ export function AssessmentConversation({
       {projection.turns.map((turn) => (
         <div key={turn.id} data-turn-kind={turn.kind}>
           {renderTurn(turn, {
+            assessmentId,
             answerPending,
             answerFailed,
             answerStaleConflict,
@@ -80,6 +83,7 @@ export function AssessmentConversation({
 function renderTurn(
   turn: ConversationTurn,
   context: {
+    assessmentId?: string | null;
     answerPending: boolean;
     answerFailed: boolean;
     answerStaleConflict?: boolean;
@@ -101,6 +105,7 @@ function renderTurn(
       return (
         <ConversationQuestionTurn
           turn={turn}
+          assessmentId={context.assessmentId}
           pending={
             context.submittingRequestId
               ? context.submittingRequestId === turn.request.requestId

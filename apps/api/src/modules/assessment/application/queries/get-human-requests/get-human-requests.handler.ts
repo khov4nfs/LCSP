@@ -1,4 +1,7 @@
-import type { HumanRequestLegalCitation } from "@lcsp/contracts/assessment-domain";
+import {
+  CITATION_ROLES,
+  type HumanRequestLegalCitation,
+} from "@lcsp/contracts/assessment-domain";
 import { QueryHandler, type IQueryHandler } from "@nestjs/cqrs";
 import { PrismaService } from "../../../../../infrastructure/prisma/prisma.service.js";
 import { humanRequestDependenciesOf } from "../../../infrastructure/persistence/assessment-human-request-dependencies.js";
@@ -48,10 +51,42 @@ export class GetHumanRequestsHandler implements IQueryHandler<GetHumanRequestsQu
         requests: await Promise.all(
           rows.map((row) => {
             const deps = humanRequestDependenciesOf(row);
+            const primaryCriteria = new Set(
+              Array.isArray(row.criterionIds)
+                ? row.criterionIds.filter(
+                    (c): c is string => typeof c === "string",
+                  )
+                : [],
+            );
             const byKey = new Map<string, HumanRequestLegalCitation>();
             for (const dep of deps) {
-              for (const cit of citationsByRule.get(dep.assessmentRuleId) ?? []) {
+              // Distinguish fact-specific primary basis from secondary rule-level context.
+              const isPrimaryBasis =
+                dep.assessmentRuleId === row.assessmentRuleId ||
+                dep.criterionIds.some((c) => primaryCriteria.has(c));
+              const depRole = isPrimaryBasis
+                ? CITATION_ROLES.PRIMARY_FACT_BASIS
+                : CITATION_ROLES.RULE_CONTEXT;
+              for (const cit of citationsByRule.get(dep.assessmentRuleId) ??
+                []) {
                 const key = `${cit.legalSourceVersionId ?? ""}::${cit.documentId}::${cit.locator}::${cit.contentSha256 ?? ""}`;
+                const depBindings = (
+                  cit.bindings.length > 0
+                    ? cit.bindings
+                    : [
+                        {
+                          assessmentRuleId: dep.assessmentRuleId,
+                          legalRequirementId: cit.legalRequirementId,
+                          legalRequirementTitle: cit.legalRequirementTitle,
+                          criterionIds: [],
+                          citationRole: depRole,
+                        },
+                      ]
+                ).map((b) => ({
+                  ...b,
+                  criterionIds: [...dep.criterionIds],
+                  citationRole: depRole,
+                }));
                 const existing = byKey.get(key);
                 if (existing) {
                   existing.criterionIds = [
@@ -62,11 +97,17 @@ export class GetHumanRequestsHandler implements IQueryHandler<GetHumanRequestsQu
                       existing.legalRequirementTitles.push(t);
                     }
                   }
+                  if (depRole === CITATION_ROLES.PRIMARY_FACT_BASIS) {
+                    existing.citationRole = CITATION_ROLES.PRIMARY_FACT_BASIS;
+                  }
+                  existing.bindings.push(...depBindings);
                 } else {
                   byKey.set(key, {
                     ...cit,
+                    citationRole: depRole,
                     criterionIds: [...dep.criterionIds],
                     legalRequirementTitles: [...cit.legalRequirementTitles],
+                    bindings: depBindings,
                   });
                 }
               }

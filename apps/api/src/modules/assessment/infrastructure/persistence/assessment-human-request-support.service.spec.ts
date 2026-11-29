@@ -1,5 +1,3 @@
-import { createHash } from "node:crypto";
-import { authoredLocalizationFixture } from "../../../../../test/support/authored-localization.fixture.js";
 import { describe, expect, it } from "@jest/globals";
 import {
   AssessmentFactNeedEnvironment,
@@ -10,6 +8,8 @@ import {
   type AssessmentFactNeed,
   type AssessmentHumanRequest,
 } from "@prisma/client";
+import { createHash } from "node:crypto";
+import { authoredLocalizationFixture } from "../../../../../test/support/authored-localization.fixture.js";
 import { AssessmentHumanRequestSupport } from "./assessment-human-request-support.service.js";
 
 describe("AssessmentHumanRequestSupport read projection", () => {
@@ -228,16 +228,17 @@ describe("AssessmentHumanRequestSupport read projection", () => {
     const findManyCalls: unknown[] = [];
     const mockTx = {
       assessmentRule: {
-        findMany: async (args: unknown) => {
+        findMany: (args: unknown) => {
           findManyCalls.push(args);
-          return [
+          return Promise.resolve([
             {
               assessmentRuleId: "RULE-PRIMARY",
               legalRequirementLinks: [
                 {
                   legalRequirement: {
                     legalRequirementId: "LR-91-20-2",
-                    title: "Đánh giá tác động chuyển dữ liệu cá nhân xuyên biên giới",
+                    title:
+                      "Đánh giá tác động chuyển dữ liệu cá nhân xuyên biên giới",
                     provenance: [
                       {
                         legalSourceVersionId: versionId,
@@ -252,7 +253,10 @@ describe("AssessmentHumanRequestSupport read projection", () => {
                           content: chunkContent,
                           sourceDocument: {
                             id: docRowId,
-                            title: "Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15",
+                            legalSourceVersionId: versionId,
+                            documentId: "91-2025-QH15",
+                            title:
+                              "Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15",
                             sourceUrl:
                               "https://congbao.chinhphu.vn/van-ban/luat-so-91-2025-qh15-45578.htm",
                             sourceEffectStatus: "EFFECTIVE",
@@ -267,7 +271,7 @@ describe("AssessmentHumanRequestSupport read projection", () => {
                 },
               ],
             },
-          ];
+          ]);
         },
       },
     } as never;

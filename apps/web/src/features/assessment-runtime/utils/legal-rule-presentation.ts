@@ -16,14 +16,65 @@ import type {
 } from "../types/legal-rule-output.types";
 import { copy } from "./conversation-copy";
 
+const VN_VOWEL_CHAR =
+  /[aàáảãạăằắẳẵặâầấẩẫậeèéẻẽẹêềếểễệiìíỉĩịoòóỏõọôồốổỗộơờớởỡợuùúủũụưừứửữựyỳýỷỹỵ]/iu;
+
 /**
- * Business purpose: Normalize PDF extraction artifacts (gazette running headers and excess blank lines) for customer-readable display without altering immutable original text or hashes.
+ * Business purpose:
+ * Rejoin single-letter PDF-kerned Vietnamese tokens into readable syllables for display without mutating immutable provenance text.
+ *
  * Business rules:
- * - Strips only Công báo running page headers (e.g. `CÔNG BÁO/Số 971 + 972/Ngày 24-7-2025 25`) and collapses 3+ newlines.
+ * - Only operates on runs of 3+ single Unicode letters separated by single spaces.
+ * - Splits syllables at vowel-to-consonant-vowel boundaries rather than blindly concatenating multiple words.
+ *
+ * Execution flow:
+ * 1. Split run on single spaces and verify every token is a single character.
+ * 2. Group characters into syllables containing at most one vowel nucleus.
+ * 3. Join syllables with single spaces.
+ *
+ * Failure cases:
+ * - Runs shorter than 3 tokens or containing multi-character tokens are returned unchanged.
+ *
+ * Side effects:
+ * - Pure string helper; no state mutation or I/O.
+ */
+function joinLetterSpacedRun(run: string): string {
+  const letters = run.split(" ");
+  if (letters.length < 3 || letters.some((l) => l.length !== 1)) return run;
+  // Build syllables: start a new syllable when we already saw a vowel and encounter a consonant
+  // followed by a vowel (or when a consonant starts after a vowel-ending syllable).
+  const syllables: string[] = [];
+  let current = "";
+  let seenVowel = false;
+  for (let i = 0; i < letters.length; i++) {
+    const ch = letters[i]!;
+    const isVowel = VN_VOWEL_CHAR.test(ch);
+    if (!isVowel && seenVowel) {
+      const next = letters[i + 1];
+      if (next && VN_VOWEL_CHAR.test(next)) {
+        syllables.push(current);
+        current = ch;
+        seenVowel = false;
+        continue;
+      }
+    }
+    current += ch;
+    if (isVowel) seenVowel = true;
+  }
+  if (current) syllables.push(current);
+  return syllables.join(" ");
+}
+
+/**
+ * Business purpose: Normalize PDF extraction artifacts (gazette running headers, excess blank lines, and safe letter-spaced runs) for customer-readable display without altering immutable original text or hashes.
+ * Business rules:
+ * - Strips Công báo running page headers (e.g. `CÔNG BÁO/Số 971 + 972/Ngày 24-7-2025 25`) and collapses 3+ newlines.
+ * - Normalizes runs of 3+ single-letter spaced tokens into syllables without touching numbers, punctuation, or normal words.
  * - Never alters statutory numbers, actors, modalities, or legal meaning.
  * Execution flow:
  * 1. Remove gazette running headers.
- * 2. Collapse excessive blank lines and trim.
+ * 2. Safely normalize letter-spaced runs of >= 3 single Unicode letters.
+ * 3. Collapse excessive blank lines and trim.
  * Failure cases:
  * - Empty input returns empty string.
  * Side effects:
@@ -32,17 +83,25 @@ import { copy } from "./conversation-copy";
 export function normalizeLegalExcerptForDisplay(rawText: string): string {
   return rawText
     .replace(/\r\n/g, "\n")
-    .replace(/\n?CÔNG BÁO\/Số\s+\d+\s*\+\s*\d+\/Ngày\s+\d{1,2}-\d{1,2}-\d{4}(?:\s+\d+)?\n?/gu, "\n")
+    .replace(
+      /\n?CÔNG BÁO\/Số\s+\d+\s*\+\s*\d+\/Ngày\s+\d{1,2}-\d{1,2}-\d{4}(?:\s+\d+)?\n?/gu,
+      "\n",
+    )
+    .replace(
+      /(?<![\p{L}\p{N}])(\p{L}(?: \p{L}){2,})(?![\p{L}\p{N}])/gu,
+      (match) => joinLetterSpacedRun(match),
+    )
     .replace(/\n{3,}/g, "\n\n")
     .trim();
 }
 
 /**
- * Business purpose: Format canonical locators (`art-20::cl-6::pt-a`) into human-readable Vietnamese legal addresses (`Điều 20, Khoản 6, Điểm a`).
+ * Business purpose: Format canonical locators (`art-20::cl-6::pt-a`) into localized human-readable legal addresses (`Điều 20, Khoản 6, Điểm a` / `Article 20, Clause 6, Point a`).
  * Business rules:
+ * - Uses `@lcsp/i18n` keys so both Vietnamese and English locales render in the user's language.
  * - Preserves raw locator unchanged if segments do not match `art-` / `cl-` / `pt-`.
  * Execution flow:
- * 1. Split on `::` and map `art-N`, `cl-N`, `pt-X` segments.
+ * 1. Split on `::` and map `art-N`, `cl-N`, `pt-X` segments via i18n.
  * 2. Join with `, `.
  * Failure cases:
  * - Unrecognized locator returns input unchanged.
@@ -53,9 +112,12 @@ export function formatHumanReadableLocator(locator: string): string {
   const parts = locator.split("::");
   const formatted: string[] = [];
   for (const part of parts) {
-    if (part.startsWith("art-")) formatted.push(`Điều ${part.slice(4)}`);
-    else if (part.startsWith("cl-")) formatted.push(`Khoản ${part.slice(3)}`);
-    else if (part.startsWith("pt-")) formatted.push(`Điểm ${part.slice(3)}`);
+    if (part.startsWith("art-"))
+      formatted.push(copy("decision.locatorArticle", { value: part.slice(4) }));
+    else if (part.startsWith("cl-"))
+      formatted.push(copy("decision.locatorClause", { value: part.slice(3) }));
+    else if (part.startsWith("pt-"))
+      formatted.push(copy("decision.locatorPoint", { value: part.slice(3) }));
     else if (part.startsWith("part-")) continue;
     else return locator;
   }
@@ -82,7 +144,9 @@ export function formatHumanReadableLocator(locator: string): string {
  * Side effects:
  * - Pure formatting function with no external state access.
  */
-export function extractLegalDocumentNumber(documentIdOrTitle: string): string | null {
+export function extractLegalDocumentNumber(
+  documentIdOrTitle: string,
+): string | null {
   if (!documentIdOrTitle) return null;
 
   // Match slash-separated statutory numbers: e.g. 147/2024/NĐ-CP, 86/2015/QH13, 05/2023/TT-BTTTT
@@ -90,9 +154,7 @@ export function extractLegalDocumentNumber(documentIdOrTitle: string): string | 
     /\b(\d+)\/(\d+)\/([A-ZĐa-zđ0-9-]+)\b/u,
   );
   if (slashMatch) {
-    const org = slashMatch[3]
-      .toUpperCase()
-      .replace("ND-CP", "NĐ-CP");
+    const org = slashMatch[3].toUpperCase().replace("ND-CP", "NĐ-CP");
     return `${slashMatch[1]}/${slashMatch[2]}/${org}`;
   }
 
@@ -109,7 +171,9 @@ export function extractLegalDocumentNumber(documentIdOrTitle: string): string | 
   }
 
   // Match circular slug: thong-tu-so-05-2023-tt-btttt
-  const circular = documentIdOrTitle.match(/^thong-tu-so-(\d+)-(\d+)-([a-z0-9-]+)\b/u);
+  const circular = documentIdOrTitle.match(
+    /^thong-tu-so-(\d+)-(\d+)-([a-z0-9-]+)\b/u,
+  );
   if (circular) {
     return `${circular[1]}/${circular[2]}/${circular[3].toUpperCase()}`;
   }
@@ -167,15 +231,32 @@ export function buildLegalRulePresentationModel(params: {
   const primarySource = primaryRequirement?.sources?.[0] ?? null;
   const documentId = primarySource?.documentId ?? "";
   const locator =
-    primarySource?.locator ??
-    copy("decision.ruleFallback", { id: ruleId });
+    primarySource?.locator ?? copy("decision.ruleFallback", { id: ruleId });
 
-  const matchedDoc = library?.documents?.find(
-    (doc) => doc.documentId === documentId,
-  );
+  // Only bind active-library documentRowId/links when the library's version matches the assessment's
+  // pinned legalSourceVersion; otherwise historical assessments must not link to active v2 documents.
+  const pinnedLegalVersionId =
+    provenance?.pins?.ruleSet?.legalSourceVersion ?? null;
+  const libraryVersionId =
+    (
+      library as
+        | { legalSourceVersionId?: string | null; versionId?: string | null }
+        | null
+        | undefined
+    )?.legalSourceVersionId ??
+    (library as { versionId?: string | null } | null | undefined)?.versionId ??
+    null;
+  const libraryMatchesPinnedVersion =
+    Boolean(pinnedLegalVersionId) &&
+    Boolean(libraryVersionId) &&
+    pinnedLegalVersionId === libraryVersionId;
+
+  const matchedDoc = libraryMatchesPinnedVersion
+    ? library?.documents?.find((doc) => doc.documentId === documentId)
+    : undefined;
   const documentTitle = documentId
     ? legalDocumentDisplayName(documentId, matchedDoc?.title)
-    : matchedDoc?.title ?? copy("decision.ruleFallback", { id: ruleId });
+    : (matchedDoc?.title ?? copy("decision.ruleFallback", { id: ruleId }));
   const documentNumber =
     (documentId ? extractLegalDocumentNumber(documentId) : null) ??
     (matchedDoc?.title ? extractLegalDocumentNumber(matchedDoc.title) : null);
@@ -201,8 +282,7 @@ export function buildLegalRulePresentationModel(params: {
   const targetActivity =
     basisFindings.length > 0
       ? basisFindings.map((b) => b.rationale).join("; ")
-      : catalogRule?.summary ??
-        copy("decision.applicabilityExplanation");
+      : (catalogRule?.summary ?? copy("decision.applicabilityExplanation"));
 
   // Obligation information
   const criteria = decision.criteria.map((criterion) => ({
@@ -250,7 +330,9 @@ export function buildLegalRulePresentationModel(params: {
           endLine: payload.endLine ?? null,
           excerpt: payload.excerpt ?? null,
           role: supportedCriterionId
-            ? copy("decision.evidenceRoleSupported", { criterion: supportedCriterionId })
+            ? copy("decision.evidenceRoleSupported", {
+                criterion: supportedCriterionId,
+              })
             : copy("decision.evidenceRoleGeneral"),
           supportedCriterionId,
           queries: payload.queries ?? null,
@@ -266,7 +348,9 @@ export function buildLegalRulePresentationModel(params: {
           endLine: null,
           excerpt: null,
           role: supportedCriterionId
-            ? copy("decision.evidenceRoleSupported", { criterion: supportedCriterionId })
+            ? copy("decision.evidenceRoleSupported", {
+                criterion: supportedCriterionId,
+              })
             : copy("decision.evidenceRoleGeneral"),
           supportedCriterionId,
           queries: null,
@@ -278,7 +362,9 @@ export function buildLegalRulePresentationModel(params: {
 
   const hasEvidenceGap =
     evidenceList.length === 0 ||
-    evidenceList.every((e) => e.path === null && (e.queries?.length ?? 0) === 0);
+    evidenceList.every(
+      (e) => e.path === null && (e.queries?.length ?? 0) === 0,
+    );
 
   // 5-step Structured Synthesis
   const step1Obligation =
@@ -299,18 +385,6 @@ export function buildLegalRulePresentationModel(params: {
   const step4Fulfillment = decision.rationale;
   const step5Conclusion = `${copy(`decision.outcomes.${outcome}`)} — ${decision.rationale}`;
 
-  // Only bind active-library documentRowId/links when the library's version matches the assessment's
-  // pinned legalSourceVersion; otherwise historical assessments must not link to active v2 documents.
-  const pinnedLegalVersionId =
-    provenance?.pins?.ruleSet?.legalSourceVersion ?? null;
-  const libraryVersionId =
-    (library as { legalSourceVersionId?: string | null } | null | undefined)
-      ?.legalSourceVersionId ?? null;
-  const libraryMatchesPinnedVersion =
-    Boolean(pinnedLegalVersionId) &&
-    Boolean(libraryVersionId) &&
-    pinnedLegalVersionId === libraryVersionId;
-
   const citations: LegalRuleCitationItem[] = [];
   const seenCitationKeys = new Set<string>();
   for (const req of catalogRule?.legalRequirements ?? []) {
@@ -321,25 +395,30 @@ export function buildLegalRulePresentationModel(params: {
       const docMatch = libraryMatchesPinnedVersion
         ? library?.documents?.find((doc) => doc.documentId === src.documentId)
         : undefined;
-      const docTitle = src.documentId
-        ? legalDocumentDisplayName(src.documentId, docMatch?.title)
-        : docMatch?.title ?? src.documentId;
+      const docTitle =
+        src.documentTitle ??
+        (src.documentId
+          ? legalDocumentDisplayName(src.documentId, docMatch?.title)
+          : (docMatch?.title ?? src.documentId));
       const docNumber =
+        src.documentNumber ??
         (src.documentId ? extractLegalDocumentNumber(src.documentId) : null) ??
         (docMatch?.title ? extractLegalDocumentNumber(docMatch.title) : null);
       citations.push({
         documentId: src.documentId,
         documentTitle: docTitle,
         documentNumber: docNumber,
-        documentRowId: docMatch?.id ?? null,
-        legalSourceVersionId: pinnedLegalVersionId,
+        documentRowId: src.documentRowId ?? docMatch?.id ?? null,
+        legalSourceVersionId: src.legalSourceVersionId ?? pinnedLegalVersionId,
         locator: src.locator,
-        sourceUrl: docMatch?.sourceUrl ?? null,
-        effectiveStatus: docMatch?.sourceEffectStatus ?? null,
-        effectiveDate: docMatch?.effectiveDate ?? null,
-        hasOriginal: docMatch?.hasOriginal ?? false,
-        rawContent: null,
-        contentSha256: null,
+        sourceUrl: src.sourceUrl ?? docMatch?.sourceUrl ?? null,
+        effectiveStatus:
+          src.effectiveStatus ?? docMatch?.sourceEffectStatus ?? null,
+        effectiveDate: src.effectiveDate ?? docMatch?.effectiveDate ?? null,
+        hasOriginal: src.hasOriginal ?? docMatch?.hasOriginal ?? false,
+        rawContent: src.rawContent ?? null,
+        contentSha256: src.contentSha256 ?? null,
+        provenanceVerified: src.provenanceVerified ?? false,
         legalRequirementTitle: req.title ?? null,
       });
     }

@@ -1,20 +1,24 @@
 "use client";
 
-import { useId, useState } from "react";
-import Link from "next/link";
-import {
-  BookOpenIcon,
-  ExternalLinkIcon,
-  FileTextIcon,
-  ChevronDownIcon,
-  ChevronUpIcon,
-  ShieldCheckIcon,
-} from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { cn } from "@/lib/utils";
 import { useLegalLibraryChunkPageQuery } from "@/lib/api/legal-source-queries";
+import { cn } from "@/lib/utils";
+import {
+  CITATION_ROLES,
+  type CitationRole,
+} from "@lcsp/contracts/assessment-domain";
+import {
+  BookOpenIcon,
+  ChevronDownIcon,
+  ChevronUpIcon,
+  ExternalLinkIcon,
+  FileTextIcon,
+  ShieldCheckIcon,
+} from "lucide-react";
+import Link from "next/link";
+import { useId, useState } from "react";
 import { copy } from "../../utils/conversation-copy";
 import {
   formatHumanReadableLocator,
@@ -26,6 +30,7 @@ export type RawLegalRuleViewerProps = {
   documentNumber: string | null;
   locator: string;
   documentRowId: string | null;
+  assessmentId?: string | null;
   sourceUrl: string | null;
   effectiveStatus: string | null;
   effectiveDate: string | null;
@@ -35,6 +40,7 @@ export type RawLegalRuleViewerProps = {
   sourceSha256?: string | null;
   legalSourceVersionId?: string | null;
   provenanceVerified?: boolean;
+  citationRole?: CitationRole;
   legalRequirementTitle?: string | null;
   legalRequirementTitles?: readonly string[];
   allowLibraryFallback?: boolean;
@@ -43,6 +49,7 @@ export type RawLegalRuleViewerProps = {
 export const CITATION_VIEW_STATES = {
   LOADING: "LOADING",
   UNAVAILABLE: "UNAVAILABLE",
+  UNVERIFIED: "UNVERIFIED",
   PINNED: "PINNED",
   PARTIAL: "PARTIAL",
   MISSING: "MISSING",
@@ -72,6 +79,7 @@ export function RawLegalRuleViewer({
   documentNumber,
   locator,
   documentRowId,
+  assessmentId,
   sourceUrl,
   effectiveStatus,
   effectiveDate,
@@ -81,6 +89,7 @@ export function RawLegalRuleViewer({
   sourceSha256,
   legalSourceVersionId,
   provenanceVerified,
+  citationRole,
   legalRequirementTitle,
   legalRequirementTitles = [],
   allowLibraryFallback = false,
@@ -106,16 +115,17 @@ export function RawLegalRuleViewer({
 
   const chunkDigest =
     matchedChunk && "contentSha256" in matchedChunk
-      ? (matchedChunk as { contentSha256?: string | null }).contentSha256 ?? null
+      ? ((matchedChunk as { contentSha256?: string | null }).contentSha256 ??
+        null)
       : null;
   const hasHashMismatch =
     provenanceVerified === false ||
     Boolean(
       !rawContent &&
-        matchedChunk &&
-        contentSha256 &&
-        chunkDigest &&
-        chunkDigest !== contentSha256,
+      matchedChunk &&
+      contentSha256 &&
+      chunkDigest &&
+      chunkDigest !== contentSha256,
     );
 
   const hasVerifiedApiExcerpt =
@@ -131,20 +141,21 @@ export function RawLegalRuleViewer({
     Boolean(contentSha256 && chunkDigest && chunkDigest === contentSha256);
 
   const isLoading = shouldQueryChunks && chunksQuery.isLoading;
-  const isErrorOrMismatch =
-    (shouldQueryChunks && chunksQuery.isError) || hasHashMismatch;
+  const isQueryError = shouldQueryChunks && chunksQuery.isError;
 
   const citationState: CitationViewState = isLoading
     ? CITATION_VIEW_STATES.LOADING
-    : isErrorOrMismatch
-      ? CITATION_VIEW_STATES.UNAVAILABLE
-      : hasVerifiedApiExcerpt || hasVerifiedChunkExcerpt
-        ? CITATION_VIEW_STATES.PINNED
-        : documentRowId || rawContent
-          ? CITATION_VIEW_STATES.PARTIAL
-          : CITATION_VIEW_STATES.MISSING;
+    : hasHashMismatch
+      ? CITATION_VIEW_STATES.UNVERIFIED
+      : isQueryError
+        ? CITATION_VIEW_STATES.UNAVAILABLE
+        : hasVerifiedApiExcerpt || hasVerifiedChunkExcerpt
+          ? CITATION_VIEW_STATES.PINNED
+          : documentRowId || rawContent
+            ? CITATION_VIEW_STATES.PARTIAL
+            : CITATION_VIEW_STATES.MISSING;
 
-  // Never render cached content when UNAVAILABLE.
+  // Never render cached content when UNAVAILABLE or UNVERIFIED.
   const displayContent =
     citationState === CITATION_VIEW_STATES.PINNED
       ? normalizeLegalExcerptForDisplay(
@@ -162,13 +173,17 @@ export function RawLegalRuleViewer({
         ? [legalRequirementTitle]
         : [];
   const hasTechnicalDetails = Boolean(
-    contentSha256 || sourceSha256 || legalSourceVersionId || requirementLabels.length > 0,
+    contentSha256 ||
+    sourceSha256 ||
+    legalSourceVersionId ||
+    requirementLabels.length > 0,
   );
 
   const statusBadgeClass =
     citationState === CITATION_VIEW_STATES.PINNED
       ? "border-status-success-border bg-status-success-bg text-status-success"
-      : citationState === CITATION_VIEW_STATES.UNAVAILABLE
+      : citationState === CITATION_VIEW_STATES.UNAVAILABLE ||
+          citationState === CITATION_VIEW_STATES.UNVERIFIED
         ? "border-status-danger-border bg-status-danger-bg text-status-danger"
         : citationState === CITATION_VIEW_STATES.LOADING
           ? "border-status-info-border bg-status-info-bg text-status-info"
@@ -181,17 +196,34 @@ export function RawLegalRuleViewer({
         ? "decision.citationPartialStatus"
         : citationState === CITATION_VIEW_STATES.LOADING
           ? "decision.citationLoadingStatus"
-          : citationState === CITATION_VIEW_STATES.UNAVAILABLE
-            ? "decision.citationUnavailableStatus"
-            : "decision.citationMissingStatus";
+          : citationState === CITATION_VIEW_STATES.UNVERIFIED
+            ? "decision.citationUnverifiedStatus"
+            : citationState === CITATION_VIEW_STATES.UNAVAILABLE
+              ? "decision.citationUnavailableStatus"
+              : "decision.citationMissingStatus";
 
   const humanLocator = formatHumanReadableLocator(locator);
   const localizedEffect =
     effectiveStatus === "EFFECTIVE"
       ? copy("decision.effectiveStatusActive")
-      : effectiveStatus;
+      : effectiveStatus === "AMENDED"
+        ? copy("decision.effectiveStatusAmended")
+        : effectiveStatus === "REPEALED"
+          ? copy("decision.effectiveStatusRepealed")
+          : effectiveStatus === "EXPIRED"
+            ? copy("decision.effectiveStatusExpired")
+            : effectiveStatus === "NOT_YET_EFFECTIVE"
+              ? copy("decision.effectiveStatusNotYetEffective")
+              : effectiveStatus
+                ? copy("decision.effectiveStatusUnknown")
+                : null;
   const deepLinkHref = documentRowId
-    ? `/laws/${encodeURIComponent(documentRowId)}?locator=${encodeURIComponent(locator)}`
+    ? `/laws/${encodeURIComponent(documentRowId)}?locator=${encodeURIComponent(locator)}${assessmentId ? `&assessmentId=${encodeURIComponent(assessmentId)}` : ""}`
+    : null;
+  const originalFileHref = documentRowId
+    ? assessmentId
+      ? `/api/assessments/${encodeURIComponent(assessmentId)}/legal-sources/${encodeURIComponent(documentRowId)}/original`
+      : `/laws/${encodeURIComponent(documentRowId)}/file`
     : null;
 
   return (
@@ -208,8 +240,11 @@ export function RawLegalRuleViewer({
             variant="outline"
             className="flex h-auto max-w-full items-center gap-1.5 py-1 whitespace-normal text-left font-medium"
           >
-            <BookOpenIcon className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
-            <span className="break-words">{documentTitle}</span>
+            <BookOpenIcon
+              className="size-3.5 shrink-0 text-primary"
+              aria-hidden="true"
+            />
+            <span className="wrap-break-word">{documentTitle}</span>
           </Badge>
           {documentNumber && (
             <Badge variant="secondary" className="font-mono text-xs">
@@ -222,6 +257,15 @@ export function RawLegalRuleViewer({
           <Badge variant="outline" className={cn("text-xs", statusBadgeClass)}>
             {copy(statusLabelKey)}
           </Badge>
+          {citationRole && (
+            <Badge variant="outline" className="text-xs text-muted-foreground">
+              {copy(
+                citationRole === CITATION_ROLES.RULE_CONTEXT
+                  ? "question.citationRoleContext"
+                  : "question.citationRolePrimary",
+              )}
+            </Badge>
+          )}
         </div>
 
         {/* Legal Effect Status */}
@@ -243,7 +287,11 @@ export function RawLegalRuleViewer({
         </h4>
 
         {citationState === CITATION_VIEW_STATES.LOADING ? (
-          <div className="space-y-2" role="status" aria-label={copy("decision.citationLoadingBody")}>
+          <div
+            className="space-y-2"
+            role="status"
+            aria-label={copy("decision.citationLoadingBody")}
+          >
             <Skeleton className="h-4 w-full" />
             <Skeleton className="h-4 w-5/6" />
             <Skeleton className="h-4 w-4/6" />
@@ -263,9 +311,11 @@ export function RawLegalRuleViewer({
             {copy(
               citationState === CITATION_VIEW_STATES.PARTIAL
                 ? "decision.partialLegalCitationBody"
-                : citationState === CITATION_VIEW_STATES.UNAVAILABLE
-                  ? "decision.citationUnavailableStatus"
-                  : "decision.missingLegalCitationBody",
+                : citationState === CITATION_VIEW_STATES.UNVERIFIED
+                  ? "decision.unverifiedLegalCitationBody"
+                  : citationState === CITATION_VIEW_STATES.UNAVAILABLE
+                    ? "decision.citationUnavailableStatus"
+                    : "decision.missingLegalCitationBody",
             )}
           </p>
         )}
@@ -288,7 +338,10 @@ export function RawLegalRuleViewer({
                 </>
               ) : (
                 <>
-                  <ChevronDownIcon className="mr-1 size-3.5" aria-hidden="true" />
+                  <ChevronDownIcon
+                    className="mr-1 size-3.5"
+                    aria-hidden="true"
+                  />
                   {copy("decision.rawLegalRuleExpand")}
                 </>
               )}
@@ -312,7 +365,9 @@ export function RawLegalRuleViewer({
               ))}
               <div className="font-mono">locator: {locator}</div>
               {legalSourceVersionId ? (
-                <div className="font-mono">versionId: {legalSourceVersionId}</div>
+                <div className="font-mono">
+                  versionId: {legalSourceVersionId}
+                </div>
               ) : null}
               {contentSha256 ? (
                 <div className="font-mono">contentSha256: {contentSha256}</div>
@@ -325,30 +380,37 @@ export function RawLegalRuleViewer({
         ) : null}
 
         <div className="flex flex-wrap items-center gap-2">
-          {deepLinkHref && citationState !== CITATION_VIEW_STATES.UNAVAILABLE && (
-            <Link
-              href={deepLinkHref}
-              className={cn(
-                buttonVariants({ variant: "outline", size: "sm" }),
-                "h-8 gap-1.5 text-xs",
-              )}
-            >
-              <BookOpenIcon className="size-3.5" aria-hidden="true" />
-              <span>{copy("decision.viewOriginalDocument")}</span>
-            </Link>
-          )}
-          {documentRowId && hasOriginal && citationState !== CITATION_VIEW_STATES.UNAVAILABLE && (
-            <Link
-              href={`/laws/${encodeURIComponent(documentRowId)}/file`}
-              className={cn(
-                buttonVariants({ variant: "ghost", size: "sm" }),
-                "h-8 gap-1.5 text-xs text-muted-foreground hover:text-foreground",
-              )}
-            >
-              <FileTextIcon className="size-3.5" aria-hidden="true" />
-              <span>{copy("decision.viewOriginalFile")}</span>
-            </Link>
-          )}
+          {deepLinkHref &&
+            citationState !== CITATION_VIEW_STATES.UNAVAILABLE &&
+            citationState !== CITATION_VIEW_STATES.UNVERIFIED && (
+              <Link
+                href={deepLinkHref}
+                className={cn(
+                  buttonVariants({ variant: "outline", size: "sm" }),
+                  "h-8 gap-1.5 text-xs",
+                )}
+              >
+                <BookOpenIcon className="size-3.5" aria-hidden="true" />
+                <span>{copy("decision.viewOriginalDocument")}</span>
+              </Link>
+            )}
+          {originalFileHref &&
+            hasOriginal &&
+            citationState !== CITATION_VIEW_STATES.UNAVAILABLE &&
+            citationState !== CITATION_VIEW_STATES.UNVERIFIED && (
+              <a
+                href={originalFileHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={cn(
+                  buttonVariants({ variant: "ghost", size: "sm" }),
+                  "h-8 gap-1.5 text-xs text-muted-foreground hover:text-foreground",
+                )}
+              >
+                <FileTextIcon className="size-3.5" aria-hidden="true" />
+                <span>{copy("decision.viewOriginalFile")}</span>
+              </a>
+            )}
           {sourceUrl && (
             <a
               href={sourceUrl}

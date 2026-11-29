@@ -1,31 +1,32 @@
-import { randomUUID } from "node:crypto";
 import {
   AGENT_EXECUTION_STATES,
   ASSESSMENT_LIFECYCLE_STATES,
   DECISION_RESOLUTION_STATES,
+  decisionDependencyGraphIsComplete,
   HUMAN_RESOLUTION_REQUEST_STATUSES,
   RULE_DECISION_REFERENCE_TYPES,
   ruleDecisionSchema,
 } from "@lcsp/contracts/assessment";
 import {
+  ASSESSMENT_AUDIT_MODES,
   ASSESSMENT_DECISION_RECORD_STATES,
   ASSESSMENT_DOMAIN_AUDIT_EVENT_TYPES,
-  ASSESSMENT_AUDIT_MODES,
   ASSESSMENT_DOMAIN_ERROR_CODES,
+  ASSESSMENT_ROOT_COMMAND_TYPES,
+  AUTHORED_LOCALIZATION_ENTITIES,
+  AUTHORED_LOCALIZATION_READINESS_STATES,
   RULE_AUDIT_EXPORT_KINDS,
   RULE_AUDIT_EXPORT_SCHEMA_VERSION,
   RULE_AUDIT_PROGRESS_STATES,
   RULE_AUDIT_SCOPE_MODES,
   RULE_AUDIT_STATUSES,
+  RULE_CATALOG_REVIEW_STATES,
   ruleAuditCatalogSchema,
   ruleAuditExportMetadataSchema,
   ruleAuditExportSchema,
   ruleAuditRequestViewSchema,
-  type SubmitRuleAudit,
   type RuleAuditExport,
-  RULE_CATALOG_REVIEW_STATES,
-  AUTHORED_LOCALIZATION_ENTITIES,
-  AUTHORED_LOCALIZATION_READINESS_STATES,
+  type SubmitRuleAudit,
 } from "@lcsp/contracts/assessment-domain";
 import {
   AUDIT_ACTOR_IDS,
@@ -34,28 +35,31 @@ import {
   AUDIT_REDACTION_STATUSES,
   AUDIT_RESOURCE_TYPES,
 } from "@lcsp/contracts/audit";
-import { SHARED_ERROR_CODES } from "@lcsp/contracts/shared";
 import {
   buildOutboxMessageInput,
   OUTBOX_AGGREGATE_TYPES,
 } from "@lcsp/contracts/outbox";
+import { SHARED_ERROR_CODES } from "@lcsp/contracts/shared";
 import { HttpStatus, Injectable, Logger } from "@nestjs/common";
 import {
   AssessmentAuditMode,
   AssessmentRuleAuditStatus,
   Prisma,
 } from "@prisma/client";
+import { randomUUID } from "node:crypto";
 import { PrismaService } from "../../../../infrastructure/prisma/prisma.service.js";
-import { problemException } from "../../../../platform/http/filters/error.factory.js";
-import { OutboxRepository } from "../../../../platform/outbox/outbox.repository.js";
-import { ASSESSMENT_ROOT_COMMAND_TYPES } from "@lcsp/contracts/assessment-domain";
-import { canonicalJson, sha256Hex } from "../../domain/domain-ids.js";
-import { AssessmentCaseSupport } from "../../infrastructure/persistence/assessment-case-support.service.js";
-import { validateRuleDecision } from "../../domain/decision-validator.js";
-import { decisionDependencyGraphIsComplete } from "@lcsp/contracts/assessment";
-import { pinnedRepositorySetMatches } from "../../domain/repository-set-pin.js";
-import { AuthoredLocalizationService } from "../../../../platform/localization/authored-localization.service.js";
 import { AuditWriterService } from "../../../../platform/audit/audit-writer.service.js";
+import { problemException } from "../../../../platform/http/filters/error.factory.js";
+import { AuthoredLocalizationService } from "../../../../platform/localization/authored-localization.service.js";
+import { OutboxRepository } from "../../../../platform/outbox/outbox.repository.js";
+import { validateRuleDecision } from "../../domain/decision-validator.js";
+import { canonicalJson, sha256Hex } from "../../domain/domain-ids.js";
+import { pinnedRepositorySetMatches } from "../../domain/repository-set-pin.js";
+import { AssessmentCaseSupport } from "../../infrastructure/persistence/assessment-case-support.service.js";
+import {
+  verifyAndProjectPinnedChunk,
+  type PinnedProvenanceChunkInput,
+} from "../../infrastructure/persistence/pinned-legal-citation.helper.js";
 
 const ORCHESTRATOR = {
   id: AUDIT_ACTOR_IDS.assessmentOrchestrator,
@@ -240,7 +244,38 @@ export class AssessmentRuleAuditService {
             include: {
               legalRequirementLinks: {
                 include: {
-                  legalRequirement: { include: { provenance: true } },
+                  legalRequirement: {
+                    include: {
+                      provenance: {
+                        orderBy: { ordinal: "asc" },
+                        include: {
+                          chunk: {
+                            select: {
+                              legalSourceVersionId: true,
+                              documentId: true,
+                              locator: true,
+                              content: true,
+                              contentSha256: true,
+                              sourceDocument: {
+                                select: {
+                                  id: true,
+                                  legalSourceVersionId: true,
+                                  documentId: true,
+                                  title: true,
+                                  sourceUrl: true,
+                                  sourceSha256: true,
+                                  sourceEffectStatus: true,
+                                  effectiveDate: true,
+                                  originalFileName: true,
+                                  blobSha256: true,
+                                },
+                              },
+                            },
+                          },
+                        },
+                      },
+                    },
+                  },
                 },
               },
             },
@@ -414,10 +449,23 @@ export class AssessmentRuleAuditService {
             legalRequirements: rule.legalRequirementLinks.map((link) => ({
               legalRequirementId: link.legalRequirement.legalRequirementId,
               title: link.legalRequirement.title,
-              sources: link.legalRequirement.provenance.map((source) => ({
-                documentId: source.documentId,
-                locator: source.locator,
-              })),
+              sources: link.legalRequirement.provenance.map((source) => {
+                const candidate =
+                  source as unknown as Partial<PinnedProvenanceChunkInput>;
+                if (
+                  candidate.chunk?.sourceDocument &&
+                  candidate.legalSourceVersionId &&
+                  candidate.contentSha256
+                ) {
+                  return verifyAndProjectPinnedChunk(
+                    candidate as PinnedProvenanceChunkInput,
+                  );
+                }
+                return {
+                  documentId: source.documentId,
+                  locator: source.locator,
+                };
+              }),
             })),
             progress: progressOf({
               selected:

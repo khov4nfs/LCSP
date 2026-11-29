@@ -2,9 +2,7 @@ import { ChatMessage } from "@/components/molecules/chat-message";
 import { RequestDetail } from "@/components/molecules/request-detail";
 import { ResponseForm } from "@/components/molecules/response-form";
 import { CHAT_MESSAGE_ROLES } from "@/components/types/chat.types";
-import type {
-  QuestionTurn,
-} from "../../types/conversation.types";
+import type { QuestionTurn } from "../../types/conversation.types";
 import type { StructuredAnswer } from "../../types/structured-answer.types";
 import { STRUCTURED_ANSWER_MODES } from "../../types/structured-answer.types";
 import { copy } from "../../utils/conversation-copy";
@@ -14,6 +12,7 @@ import { StructuredAnswerControl } from "./structured-answer-control";
 
 type QuestionTurnProps = {
   turn: QuestionTurn;
+  assessmentId?: string | null;
   pending: boolean;
   failed: boolean;
   staleConflict?: boolean;
@@ -26,6 +25,7 @@ type QuestionTurnProps = {
  */
 export function ConversationQuestionTurn({
   turn,
+  assessmentId,
   pending,
   failed,
   staleConflict,
@@ -94,6 +94,7 @@ export function ConversationQuestionTurn({
                   documentNumber={citation.documentNumber}
                   locator={citation.locator}
                   documentRowId={citation.documentRowId}
+                  assessmentId={assessmentId}
                   sourceUrl={citation.sourceUrl}
                   effectiveStatus={citation.effectiveStatus}
                   effectiveDate={citation.effectiveDate}
@@ -103,6 +104,7 @@ export function ConversationQuestionTurn({
                   sourceSha256={citation.sourceSha256}
                   legalSourceVersionId={citation.legalSourceVersionId}
                   provenanceVerified={citation.provenanceVerified}
+                  citationRole={citation.citationRole}
                   legalRequirementTitle={citation.legalRequirementTitle}
                   legalRequirementTitles={citation.legalRequirementTitles}
                   allowLibraryFallback={false}

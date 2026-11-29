@@ -1,31 +1,44 @@
 import { z } from "zod";
+import { repositorySourcePathPrefixSchema } from "../github-integration/source-scope.ts";
+import {
+  LEGAL_SOURCE_CHUNK_STATUSES,
+  legalSourceChunkPageSchema,
+  type LegalSourceChunkStatus,
+} from "../legal-source/management.ts";
 import {
   ASSESSMENT_AUDIT_MODES,
   RULE_AUDIT_SCOPE_MODES,
   RULE_AUDIT_STATUSES,
 } from "./rule-audits.ts";
-import { repositorySourcePathPrefixSchema } from "../github-integration/source-scope.ts";
-import {
-  LEGAL_SOURCE_CHUNK_STATUSES,
-  type LegalSourceChunkStatus,
-} from "../legal-source/management.ts";
 
 import {
+  AGENT_EXECUTION_STATES,
   ASSESSMENT_ACTIVITY_KINDS,
   ASSESSMENT_EVENT_ACTOR_TYPES,
-  AGENT_EXECUTION_STATES,
   ASSESSMENT_LIFECYCLE_STATES,
   agentExecutionStateSchema,
-  assessmentLifecycleStateSchema,
-  assessmentLifecycleSchema,
+  answerHumanResolutionRequestSchema,
   artifactLifecycleStateSchema,
+  assessmentEventSchema,
+  assessmentLifecycleSchema,
+  assessmentLifecycleStateSchema,
   decisionResolutionStateSchema,
   humanResolutionRequestStatusSchema,
   openHumanResolutionRequestSchema,
-  answerHumanResolutionRequestSchema,
-  assessmentEventSchema,
   ruleDecisionSchema,
 } from "../assessment/agentic-runtime.ts";
+import {
+  ASSESSMENT_DESCRIPTION_MAX_LENGTH,
+  ASSESSMENT_NAME_MAX_LENGTH,
+} from "../assessment/constants.ts";
+import { assessmentRuntimeSchema } from "../evidence/assessment-runtime.ts";
+import {
+  CREDENTIAL_PROVIDERS,
+  REPOSITORY_CONNECTION_STATUSES,
+  REPOSITORY_SCAN_JOB_STATUSES,
+} from "../github-integration/statuses.ts";
+import { DEFAULT_RESPONSE_LANGUAGE, LOCALES } from "../shared/locale.ts";
+import { assessmentBudgetStateSchema } from "./budget.ts";
 import {
   ASSESSMENT_ARTIFACT_KINDS,
   ASSESSMENT_COMPLETION_BLOCKER_CODES,
@@ -38,6 +51,7 @@ import {
   ASSESSMENT_FINAL_REPORT_SCHEMA_VERSION,
   ASSESSMENT_PROVENANCE_SCHEMA_VERSION,
   ASSESSMENT_RECORD_STATES,
+  CITATION_ROLES,
   HUMAN_FACT_GUARD_FAILURES,
   HUMAN_FACT_PROPOSAL_STATUSES,
   SEARCH_COVERAGE_SCOPE_KINDS,
@@ -46,33 +60,21 @@ import {
   TRACKING_CHANGE_TYPES,
   TRACKING_FRESHNESS_STATUSES,
   TRACKING_IMPACT_REASONS,
-  TRACKING_TRUST_STATUSES,
   TRACKING_RULE_OUTCOMES,
+  TRACKING_TRUST_STATUSES,
   TRACKING_UNTRUSTED_REASONS,
 } from "./constants.ts";
-import { assessmentRuntimeSchema } from "../evidence/assessment-runtime.ts";
-import { assessmentBudgetStateSchema } from "./budget.ts";
-import {
-  ASSESSMENT_REPOSITORY_LIMITS,
-  repositoryKeySchema,
-  repositoryPinSchema,
-  repositorySetDigestSchema,
-} from "./repository-set.ts";
 import {
   factNeedInputSchema,
   factNeedViewSchema,
   normalizedFactNeedAnswerSchema,
 } from "./fact-needs.ts";
 import {
-  ASSESSMENT_DESCRIPTION_MAX_LENGTH,
-  ASSESSMENT_NAME_MAX_LENGTH,
-} from "../assessment/constants.ts";
-import { DEFAULT_RESPONSE_LANGUAGE, LOCALES } from "../shared/locale.ts";
-import {
-  CREDENTIAL_PROVIDERS,
-  REPOSITORY_CONNECTION_STATUSES,
-  REPOSITORY_SCAN_JOB_STATUSES,
-} from "../github-integration/statuses.ts";
+  ASSESSMENT_REPOSITORY_LIMITS,
+  repositoryKeySchema,
+  repositoryPinSchema,
+  repositorySetDigestSchema,
+} from "./repository-set.ts";
 
 const uuidSchema = z.uuid();
 const revisionSchema = z
@@ -406,6 +408,17 @@ export const humanAnswerAuditSchema = z
   });
 export type HumanAnswerAudit = z.infer<typeof humanAnswerAuditSchema>;
 
+export const humanRequestCitationBindingSchema = z.strictObject({
+  assessmentRuleId: z.string().min(1),
+  legalRequirementId: z.string().min(1).nullable().default(null),
+  legalRequirementTitle: z.string().nullable().default(null),
+  criterionIds: z.array(z.string().min(1)).default([]),
+  citationRole: z.enum(CITATION_ROLES),
+});
+export type HumanRequestCitationBinding = z.infer<
+  typeof humanRequestCitationBindingSchema
+>;
+
 export const humanRequestLegalCitationSchema = z.strictObject({
   documentId: z.string().min(1),
   documentTitle: z.string().min(1),
@@ -421,14 +434,41 @@ export const humanRequestLegalCitationSchema = z.strictObject({
   contentSha256: z.string().min(1).nullable().default(null),
   sourceSha256: z.string().min(1).nullable().default(null),
   provenanceVerified: z.boolean().default(false),
+  citationRole: z
+    .enum(CITATION_ROLES)
+    .default(CITATION_ROLES.PRIMARY_FACT_BASIS),
   assessmentRuleId: z.string().min(1).nullable().default(null),
   criterionIds: z.array(z.string().min(1)).default([]),
   legalRequirementId: z.string().min(1).nullable().default(null),
   legalRequirementTitle: z.string().nullable().default(null),
   legalRequirementTitles: z.array(z.string().min(1)).default([]),
+  bindings: z.array(humanRequestCitationBindingSchema).default([]),
 });
 export type HumanRequestLegalCitation = z.infer<
   typeof humanRequestLegalCitationSchema
+>;
+
+/** Assessment-authorized pinned legal document & chunk page for historical/active deep-link viewing. */
+export const assessmentPinnedLegalSourceChunksResponseSchema = z.strictObject({
+  assessmentId: z.string().min(1),
+  legalSourceVersionId: uuidSchema,
+  sourceName: z.string().min(1),
+  version: z.string().min(1),
+  document: z.strictObject({
+    id: uuidSchema,
+    documentId: z.string().min(1),
+    title: z.string().min(1),
+    sourceUrl: z.string().nullable(),
+    sourceEffectStatus: z.string().nullable(),
+    effectiveDate: z.string().nullable(),
+    chunkCount: z.number().int().nonnegative(),
+    hasOriginal: z.boolean(),
+  }),
+  chunks: legalSourceChunkPageSchema,
+  matchedLocator: z.string().nullable(),
+});
+export type AssessmentPinnedLegalSourceChunksResponse = z.infer<
+  typeof assessmentPinnedLegalSourceChunksResponseSchema
 >;
 
 export const assessmentHumanRequestViewSchema = z.strictObject({
@@ -1147,7 +1187,9 @@ export const assessmentProvenanceArtifactSchema = z.strictObject({
       repositoryCommit: commitSchema.nullable(),
       /** The whole pinned set in pin order; empty for a case written before repository sets existed. */
       repositorySetDigest: repositorySetDigestSchema.nullable().default(null),
-      repositories: z.array(assessmentProvenanceRepositoryPinSchema).default([]),
+      repositories: z
+        .array(assessmentProvenanceRepositoryPinSchema)
+        .default([]),
       pinnedAt: z.iso.datetime().nullable(),
     })
     .nullable(),
@@ -1184,7 +1226,9 @@ export const assessmentProvenanceExportSchema = z.strictObject({
       repositoryCommit: commitSchema.nullable(),
       /** The whole pinned set in pin order; empty for a case written before repository sets existed. */
       repositorySetDigest: repositorySetDigestSchema.nullable().default(null),
-      repositories: z.array(assessmentProvenanceRepositoryPinSchema).default([]),
+      repositories: z
+        .array(assessmentProvenanceRepositoryPinSchema)
+        .default([]),
       pinnedAt: z.iso.datetime().nullable(),
     })
     .nullable(),

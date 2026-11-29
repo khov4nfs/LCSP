@@ -1,20 +1,20 @@
 "use client";
-import { useEffect, useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { RepositorySetupStep } from "@/features/assessment-flow/components/organisms/repository-setup-step";
+import { useWorkspaceRuntime } from "@/features/workspace/components/organisms/workspace-runtime-provider";
+import { useRepositorySetupQuery } from "@/lib/api/assessment-domain-queries";
+import { resolveAppMessage } from "@/lib/i18n";
 import {
   ASSESSMENT_LIFECYCLE_STATES,
   RULE_DECISION_APPLICABILITIES,
   RULE_DECISION_COMPLIANCE_OUTCOMES,
 } from "@lcsp/contracts/assessment";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
-import { resolveAppMessage } from "@/lib/i18n";
-import { useRepositorySetupQuery } from "@/lib/api/assessment-domain-queries";
-import { RepositorySetupStep } from "@/features/assessment-flow/components/organisms/repository-setup-step";
-import { useWorkspaceRuntime } from "@/features/workspace/components/organisms/workspace-runtime-provider";
+import { useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { CUSTOMER_ASSESSMENT_STATES } from "../../config/customer-assessment-states";
 import { useAssessmentConversation } from "../../hooks/use-assessment-conversation";
 import { useStructuredAnswerSubmit } from "../../hooks/use-structured-answer-submit";
-import { CUSTOMER_ASSESSMENT_STATES } from "../../config/customer-assessment-states";
 import {
   CONVERSATION_TURN_KINDS,
   type DecisionTurn,
@@ -286,6 +286,7 @@ export function AssessmentChatView({
           </div>
         ) : (
           <AssessmentConversation
+            assessmentId={assessmentId}
             projection={projection}
             intro={
               <RuleAuditPicker

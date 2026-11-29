@@ -1,10 +1,10 @@
-import { createHash } from "node:crypto";
+import { ASSESSMENT_ERROR_CODES } from "@lcsp/contracts/assessment";
 import {
   AUTHORED_LOCALIZATION_ENTITIES,
+  CITATION_ROLES,
   assessmentHumanRequestViewSchema,
   type HumanRequestLegalCitation,
 } from "@lcsp/contracts/assessment-domain";
-import { ASSESSMENT_ERROR_CODES } from "@lcsp/contracts/assessment";
 import { AUTH_USER_ROLES } from "@lcsp/contracts/auth";
 import { resolveResponseLanguage } from "@lcsp/contracts/shared/locale";
 import { HttpStatus, Injectable } from "@nestjs/common";
@@ -14,42 +14,13 @@ import {
   type AssessmentHumanRequest,
   type AssessmentHumanRequestDependency,
 } from "@prisma/client";
-import { humanRequestDependenciesOf } from "./assessment-human-request-dependencies.js";
-import { factNeedViewOf } from "./assessment-fact-need.js";
-import type { RbacRequestContext } from "../../../../platform/rbac/interfaces/rbac-request.interface.js";
 import { problemException } from "../../../../platform/http/filters/error.factory.js";
+import type { RbacRequestContext } from "../../../../platform/rbac/interfaces/rbac-request.interface.js";
+import { factNeedViewOf } from "./assessment-fact-need.js";
+import { humanRequestDependenciesOf } from "./assessment-human-request-dependencies.js";
 
 import { LocalePresentationProjectionService } from "../presentation/locale-presentation-projection.service.js";
-
-/**
- * Business purpose: Extract a canonical Vietnamese statutory document number from a document identifier or title.
- * Business rules:
- * - Recognizes slash-separated (`91/2025/QH15`) and slug (`91-2025-QH15`, `142-2026-ND-CP`) formats.
- * - Returns null when unrecognized without fabricating statutory identifiers.
- * Execution flow:
- * 1. Check `documentId` and `title` against slash-separated statutory pattern.
- * 2. Fall back to hyphenated slug pattern and normalize `ND-CP`/`QD-TTG`.
- * Failure cases:
- * - Unrecognized or empty input returns null.
- * Side effects:
- * - None: pure string formatting.
- */
-function formatStatutoryDocumentNumber(
-  documentId: string,
-  title: string | null | undefined,
-): string | null {
-  for (const candidate of [documentId, title ?? ""]) {
-    const slash = candidate.match(/\b(\d+)\/(\d+)\/([A-ZĐa-zđ0-9-]+)\b/u);
-    if (slash) {
-      return `${slash[1]}/${slash[2]}/${slash[3].toUpperCase().replace("ND-CP", "NĐ-CP")}`;
-    }
-    const dash = candidate.match(/^(\d+)-(\d{4})-(QH\d+|ND-CP|QD-TTg|TT-[A-Z0-9-]+)$/iu);
-    if (dash) {
-      return `${dash[1]}/${dash[2]}/${dash[3].toUpperCase().replace("ND-CP", "NĐ-CP").replace("QD-TTG", "QĐ-TTg")}`;
-    }
-  }
-  return null;
-}
+import { verifyAndProjectPinnedChunk } from "./pinned-legal-citation.helper.js";
 
 /** Owner-scoped persistence projection shared by human request reads and answers. */
 @Injectable()
@@ -170,6 +141,8 @@ export class AssessmentHumanRequestSupport {
                         sourceDocument: {
                           select: {
                             id: true,
+                            legalSourceVersionId: true,
+                            documentId: true,
                             title: true,
                             sourceUrl: true,
                             sourceSha256: true,
@@ -198,51 +171,39 @@ export class AssessmentHumanRequestSupport {
           const dedupKey = `${prov.legalSourceVersionId}::${prov.documentId}::${prov.locator}::${prov.contentSha256}`;
           const existing = byKey.get(dedupKey);
           if (existing) {
-            if (req.title && !existing.legalRequirementTitles.includes(req.title)) {
+            if (
+              req.title &&
+              !existing.legalRequirementTitles.includes(req.title)
+            ) {
               existing.legalRequirementTitles.push(req.title);
             }
+            existing.bindings.push({
+              assessmentRuleId: rule.assessmentRuleId,
+              legalRequirementId: req.legalRequirementId,
+              legalRequirementTitle: req.title ?? null,
+              criterionIds: [],
+              citationRole: CITATION_ROLES.PRIMARY_FACT_BASIS,
+            });
             continue;
           }
-          const chunk = prov.chunk;
-          const computedSha = createHash("sha256")
-            .update(chunk.content, "utf8")
-            .digest("hex");
-          // Fail closed: provenance is verified only when chunk content, stored chunk digest,
-          // provenance digest, version ID, documentId, and locator all match.
-          const provenanceVerified =
-            computedSha === prov.contentSha256 &&
-            (!chunk.contentSha256 || chunk.contentSha256 === prov.contentSha256) &&
-            (!chunk.legalSourceVersionId ||
-              chunk.legalSourceVersionId === prov.legalSourceVersionId) &&
-            (!chunk.documentId || chunk.documentId === prov.documentId) &&
-            (!chunk.locator || chunk.locator === prov.locator);
-
-          const srcDoc = chunk.sourceDocument;
+          const verified = verifyAndProjectPinnedChunk(prov);
           byKey.set(dedupKey, {
-            documentId: prov.documentId,
-            documentTitle: srcDoc.title || prov.documentId,
-            documentNumber: formatStatutoryDocumentNumber(
-              prov.documentId,
-              srcDoc.title,
-            ),
-            documentRowId: srcDoc.id,
-            legalSourceVersionId: prov.legalSourceVersionId,
-            locator: prov.locator,
-            sourceUrl: srcDoc.sourceUrl ?? null,
-            effectiveStatus: srcDoc.sourceEffectStatus ?? null,
-            effectiveDate: srcDoc.effectiveDate
-              ? srcDoc.effectiveDate.toISOString().slice(0, 10)
-              : null,
-            hasOriginal: Boolean(srcDoc.blobSha256 || srcDoc.originalFileName),
-            rawContent: provenanceVerified ? chunk.content : null,
-            contentSha256: prov.contentSha256,
-            sourceSha256: srcDoc.sourceSha256 ?? null,
-            provenanceVerified,
+            ...verified,
+            citationRole: CITATION_ROLES.PRIMARY_FACT_BASIS,
             assessmentRuleId: rule.assessmentRuleId,
             criterionIds: [],
             legalRequirementId: req.legalRequirementId,
             legalRequirementTitle: req.title,
             legalRequirementTitles: req.title ? [req.title] : [],
+            bindings: [
+              {
+                assessmentRuleId: rule.assessmentRuleId,
+                legalRequirementId: req.legalRequirementId,
+                legalRequirementTitle: req.title ?? null,
+                criterionIds: [],
+                citationRole: CITATION_ROLES.PRIMARY_FACT_BASIS,
+              },
+            ],
           });
         }
       }

@@ -60,6 +60,13 @@ export const ASSESSMENT_SESSION_REPORT_STATES = {
 export type AssessmentSessionReportState =
   (typeof ASSESSMENT_SESSION_REPORT_STATES)[keyof typeof ASSESSMENT_SESSION_REPORT_STATES];
 
+/** Semantic role of a legal citation in a HITL question: primary fact basis vs rule-level context. */
+export const CITATION_ROLES = {
+  PRIMARY_FACT_BASIS: "PRIMARY_FACT_BASIS",
+  RULE_CONTEXT: "RULE_CONTEXT",
+} as const;
+export type CitationRole = (typeof CITATION_ROLES)[keyof typeof CITATION_ROLES];
+
 /** Availability of session duration measurements; turn timestamps do not prove active execution time. */
 export const ASSESSMENT_SESSION_DURATION_MEASUREMENTS = {
   OBSERVED_TURN_SPANS: "OBSERVED_TURN_SPANS",

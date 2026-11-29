@@ -1,9 +1,9 @@
+import { assessmentHumanRequestViewSchema } from "@lcsp/contracts/assessment-domain";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { assessmentHumanRequestViewSchema } from "@lcsp/contracts/assessment-domain";
 import { ConversationQuestionTurn } from "../src/features/assessment-runtime/components/molecules/conversation-question-turn";
 import { RawLegalRuleViewer } from "../src/features/assessment-runtime/components/molecules/raw-legal-rule-viewer";
 import { CONVERSATION_TURN_KINDS } from "../src/features/assessment-runtime/types/conversation.types";
@@ -52,7 +52,8 @@ test("P10 AC1/AC2: buildLegalRulePresentationModel preserves multi-citation orde
         {
           assessmentRuleId: "INTERNAL_RULE_CROSS_BORDER_01",
           concept: "Cross-border personal data transfer impact assessment",
-          summary: "Requires transfer impact assessment under Law 91/2025/QH15.",
+          summary:
+            "Requires transfer impact assessment under Law 91/2025/QH15.",
           legalRequirements: [
             {
               legalRequirementId: "LR-1",
@@ -72,7 +73,8 @@ test("P10 AC1/AC2: buildLegalRulePresentationModel preserves multi-citation orde
           id: "22222222-2222-4222-8222-222222222222",
           documentId: "91-2025-QH15",
           title: "Luật Bảo vệ dữ liệu cá nhân",
-          sourceUrl: "https://congbao.chinhphu.vn/van-ban/luat-so-91-2025-qh15-45578.htm",
+          sourceUrl:
+            "https://congbao.chinhphu.vn/van-ban/luat-so-91-2025-qh15-45578.htm",
           sourceEffectStatus: "EFFECTIVE",
           effectiveDate: "2026-01-01",
           hasOriginal: true,
@@ -103,7 +105,8 @@ test("P10 AC1/AC2: buildLegalRulePresentationModel preserves multi-citation orde
         {
           assessmentRuleId: "INTERNAL_RULE_CROSS_BORDER_01",
           concept: "Cross-border personal data transfer impact assessment",
-          summary: "Requires transfer impact assessment under Law 91/2025/QH15.",
+          summary:
+            "Requires transfer impact assessment under Law 91/2025/QH15.",
           legalRequirements: [
             {
               legalRequirementId: "LR-1",
@@ -127,7 +130,8 @@ test("P10 AC1/AC2: buildLegalRulePresentationModel preserves multi-citation orde
           documentId: "91-2025-QH15",
           legalSourceVersionId: "version-v2-active",
           title: "Luật Bảo vệ dữ liệu cá nhân",
-          sourceUrl: "https://congbao.chinhphu.vn/van-ban/luat-so-91-2025-qh15-45578.htm",
+          sourceUrl:
+            "https://congbao.chinhphu.vn/van-ban/luat-so-91-2025-qh15-45578.htm",
           sourceEffectStatus: "EFFECTIVE",
           effectiveDate: "2026-01-01",
           hasOriginal: true,
@@ -141,10 +145,11 @@ test("P10 AC1/AC2: buildLegalRulePresentationModel preserves multi-citation orde
 
 test("P10 P1-02: normalizeLegalExcerptForDisplay strips Cong Bao headers and formatHumanReadableLocator formats locators", () => {
   const dirty =
-    "CÔNG BÁO/Số 1234 + 1235/Ngày 29-7-2025 11\n2. Cơ quan, tổ chức, cá nhân chuyển dữ liệu cá nhân xuyên biên giới phải lập hồ sơ đánh giá tác động.";
+    "CÔNG BÁO/Số 1234 + 1235/Ngày 29-7-2025 11\n2. Cơ quan, tổ chức, cá nhân chuyển dữ liệu cá nhân xuyên biên giới phải lập hồ sơ đánh g i á t á c đ ộ n g.";
   const cleaned = normalizeLegalExcerptForDisplay(dirty);
   assert.doesNotMatch(cleaned, /CÔNG BÁO\/Số/);
   assert.match(cleaned, /^2\. Cơ quan, tổ chức, cá nhân/);
+  assert.match(cleaned, /đánh giá tác động\./);
 
   assert.equal(formatHumanReadableLocator("art-20::cl-2"), "Điều 20, Khoản 2");
   assert.equal(
@@ -160,12 +165,15 @@ test("P10 P0-02/P1-01: RawLegalRuleViewer renders distinct PINNED, PARTIAL, and 
       documentNumber: "91/2025/QH15",
       locator: "art-20::cl-2",
       documentRowId: "22222222-2222-4222-8222-222222222222",
+      assessmentId: "99999999-9999-4999-8999-999999999999",
       legalSourceVersionId: "55555555-5555-4555-8555-555555555555",
-      sourceUrl: "https://congbao.chinhphu.vn/van-ban/luat-so-91-2025-qh15-45578.htm",
+      sourceUrl:
+        "https://congbao.chinhphu.vn/van-ban/luat-so-91-2025-qh15-45578.htm",
       effectiveStatus: "EFFECTIVE",
       effectiveDate: "2026-01-01",
       hasOriginal: true,
       provenanceVerified: true,
+      citationRole: "RULE_CONTEXT",
       rawContent:
         "2. Cơ quan, tổ chức, cá nhân chuyển dữ liệu cá nhân xuyên biên giới phải lập hồ sơ đánh giá tác động chuyển dữ liệu cá nhân xuyên biên giới.",
       contentSha256: "a".repeat(64),
@@ -175,10 +183,14 @@ test("P10 P0-02/P1-01: RawLegalRuleViewer renders distinct PINNED, PARTIAL, and 
   assert.match(pinnedHtml, /data-citation-status="PINNED"/);
   assert.match(pinnedHtml, /91\/2025\/QH15/);
   assert.match(pinnedHtml, /Điều 20, Khoản 2/);
-  assert.match(pinnedHtml, /\?locator=art-20%3A%3Acl-2/);
+  assert.match(
+    pinnedHtml,
+    /\?locator=art-20%3A%3Acl-2&amp;assessmentId=99999999-9999-4999-8999-999999999999/,
+  );
+  assert.match(pinnedHtml, /Ngữ cảnh quy định liên quan/);
   assert.doesNotMatch(pinnedHtml, />EFFECTIVE</);
 
-  // Unverified rawContent (provenanceVerified=false) must fail closed and never display PINNED
+  // Unverified rawContent (provenanceVerified=false) must fail closed to UNVERIFIED (distinct from MISSING)
   const unverifiedHtml = renderWithQuery(
     React.createElement(RawLegalRuleViewer, {
       documentTitle: "Luật Bảo vệ dữ liệu cá nhân",
@@ -196,8 +208,12 @@ test("P10 P0-02/P1-01: RawLegalRuleViewer renders distinct PINNED, PARTIAL, and 
       allowLibraryFallback: false,
     }),
   );
+  assert.match(unverifiedHtml, /data-citation-status="UNVERIFIED"/);
   assert.doesNotMatch(unverifiedHtml, /data-citation-status="PINNED"/);
-  assert.doesNotMatch(unverifiedHtml, /Unverified body must not be treated as pinned/);
+  assert.doesNotMatch(
+    unverifiedHtml,
+    /Unverified body must not be treated as pinned/,
+  );
 
   // Partial citation: documentRowId exists without verbatim rawContent and allowLibraryFallback=false -> PARTIAL, never PINNED
   const partialHtml = renderWithQuery(
@@ -263,7 +279,9 @@ test("P10 P0-02/P1-01: RawLegalRuleViewer renders distinct PINNED, PARTIAL, and 
       }),
     ),
   );
-  const ids = [...twoHtml.matchAll(/aria-labelledby="([^"]+)"/g)].map((m) => m[1]);
+  const ids = [...twoHtml.matchAll(/aria-labelledby="([^"]+)"/g)].map(
+    (m) => m[1],
+  );
   assert.equal(ids.length, 2);
   assert.notEqual(ids[0], ids[1]);
 });
@@ -278,7 +296,9 @@ test("P10 AC1/AC2: ConversationQuestionTurn renders pinned Vietnamese citations 
     criterionIds: ["CRIT-TIA-1"],
     question: "Hệ thống có chuyển dữ liệu cá nhân ra nước ngoài không?",
     unresolvedFact: "Chưa xác định luồng chuyển dữ liệu xuyên biên giới.",
-    decisionImpact: ["Xác định nghĩa vụ lập hồ sơ đánh giá tác động theo Điều 20 Khoản 2."],
+    decisionImpact: [
+      "Xác định nghĩa vụ lập hồ sơ đánh giá tác động theo Điều 20 Khoản 2.",
+    ],
     resolutionAttempts: ["Đã kiểm tra cấu hình dịch vụ API."],
     controlType: "BOOLEAN",
     choices: [],
@@ -293,7 +313,8 @@ test("P10 AC1/AC2: ConversationQuestionTurn renders pinned Vietnamese citations 
         documentRowId: "44444444-4444-4444-8444-444444444444",
         legalSourceVersionId: "55555555-5555-4555-8555-555555555555",
         locator: "art-20::cl-2",
-        sourceUrl: "https://congbao.chinhphu.vn/van-ban/luat-so-91-2025-qh15-45578.htm",
+        sourceUrl:
+          "https://congbao.chinhphu.vn/van-ban/luat-so-91-2025-qh15-45578.htm",
         effectiveStatus: "EFFECTIVE",
         effectiveDate: "2026-01-01",
         hasOriginal: true,
@@ -305,7 +326,8 @@ test("P10 AC1/AC2: ConversationQuestionTurn renders pinned Vietnamese citations 
         assessmentRuleId: "RULE-CROSS-BORDER",
         criterionIds: ["CRIT-TIA-1"],
         legalRequirementId: "LR-91-20-2",
-        legalRequirementTitle: "Đánh giá tác động chuyển dữ liệu cá nhân xuyên biên giới",
+        legalRequirementTitle:
+          "Đánh giá tác động chuyển dữ liệu cá nhân xuyên biên giới",
         legalRequirementTitles: [
           "Đánh giá tác động chuyển dữ liệu cá nhân xuyên biên giới",
         ],

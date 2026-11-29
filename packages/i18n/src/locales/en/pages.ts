@@ -1,6 +1,6 @@
 import type { PagesMessages } from "../../types.ts";
-import { enLegalRuleCatalog } from "./legal-rule-catalog.ts";
 import { enLegalLifecycle } from "./legal-lifecycle.ts";
+import { enLegalRuleCatalog } from "./legal-rule-catalog.ts";
 export const enPages = {
   legalLifecycle: enLegalLifecycle,
   legalRuleCatalog: enLegalRuleCatalog,
@@ -944,7 +944,9 @@ export const enPages = {
       resolutionAttemptsLabel: "Already checked:",
       legalBasisTitle: "Related legal basis",
       missingLegalBasis:
-        "No pinned legal citation is available from the API for this question.",
+        "No pinned legal source excerpt is available for this question yet.",
+      citationRolePrimary: "Direct fact basis",
+      citationRoleContext: "Related rule context",
     },
     answer: {
       unknown: "I don't know",
@@ -1021,14 +1023,25 @@ export const enPages = {
       citationPartialStatus: "Partial citation",
       citationLoadingStatus: "Loading source",
       citationUnavailableStatus: "Source unavailable",
+      citationUnverifiedStatus: "Verification failed",
       citationMissingStatus: "Missing legal source",
       citationLoadingBody: "Loading pinned legal passage…",
       partialLegalCitationBody:
         "Pinned locator is attached, but verbatim excerpt text is not loaded here. Open the pinned source document to inspect.",
+      unverifiedLegalCitationBody:
+        "Integrity verification failed for this pinned passage, so its body is hidden.",
       missingLegalCitationBody:
         "No verbatim legal passage or pinned source document is available for this item.",
       technicalProvenanceLabel: "Technical provenance",
       effectiveStatusActive: "Effective",
+      effectiveStatusAmended: "Amended",
+      effectiveStatusRepealed: "Repealed",
+      effectiveStatusExpired: "Expired",
+      effectiveStatusNotYetEffective: "Not yet effective",
+      effectiveStatusUnknown: "Status unknown",
+      locatorArticle: "Article {value}",
+      locatorClause: "Clause {value}",
+      locatorPoint: "Point {value}",
       viewOriginalDocument: "Open original document",
       viewOriginalFile: "View original file",
       viewInLegalLibrary: "View in Legal Library",

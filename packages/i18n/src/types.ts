@@ -868,6 +868,8 @@ export type PagesMessages = {
       resolutionAttemptsLabel: string;
       legalBasisTitle: string;
       missingLegalBasis: string;
+      citationRolePrimary: string;
+      citationRoleContext: string;
     };
     answer: {
       unknown: string;
@@ -940,12 +942,22 @@ export type PagesMessages = {
       citationPartialStatus: string;
       citationLoadingStatus: string;
       citationUnavailableStatus: string;
+      citationUnverifiedStatus: string;
       citationMissingStatus: string;
       citationLoadingBody: string;
       partialLegalCitationBody: string;
+      unverifiedLegalCitationBody: string;
       missingLegalCitationBody: string;
       technicalProvenanceLabel: string;
       effectiveStatusActive: string;
+      effectiveStatusAmended: string;
+      effectiveStatusRepealed: string;
+      effectiveStatusExpired: string;
+      effectiveStatusNotYetEffective: string;
+      effectiveStatusUnknown: string;
+      locatorArticle: string;
+      locatorClause: string;
+      locatorPoint: string;
       viewOriginalDocument: string;
       viewOriginalFile: string;
       viewInLegalLibrary: string;
