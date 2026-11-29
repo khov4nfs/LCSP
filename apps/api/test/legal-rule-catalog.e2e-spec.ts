@@ -572,8 +572,7 @@ database(
           status: 422,
           correlationId,
           meta: {
-            issues:
-              "output.legalRequirements.0.operativePropositions.sourceRefs",
+            issueCode: C.LEGAL_RULE_VALIDATION_ISSUES.SOURCE_REFERENCE_INVALID,
           },
         },
       });

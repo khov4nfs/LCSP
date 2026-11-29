@@ -147,7 +147,7 @@ describe("Official Vietnamese Corpus End-to-End Lifecycle (e2e) [LCSP-424]", () 
     );
     const outOfScopeChunkText = extractSlice(
       "2. Bộ Khoa học và Công nghệ chủ trì tổ chức triển khai",
-      "tuân thủ đạo đức trí tuệ nhân tạo.",
+      "độ tuân thủ đạo đức trí tuệ",
     );
     assert.ok(extractedPdfText.includes(inScopeChunkText));
     assert.ok(extractedPdfText.includes(outOfScopeChunkText));

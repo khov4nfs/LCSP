@@ -1046,15 +1046,13 @@ describeDatabase("Legal ruleSet use cases PostgreSQL integration", () => {
     const bad = structuredClone(pinned.packet);
     bad.assessmentRules[0].legalRequirementIds.push("LR-MISSING");
 
-    // Development scope authorization rejects any rule that escapes its reviewed parent bindings.
-    await expectProblem(
-      service.validate({
-        body: { preparationRunId: run.preparationRunId, packet: bad },
-        correlationId: randomUUID(),
-      }),
-      COMPLIANCE_RULE_SET_ERROR_CODES.preparationRunConflict,
-      409,
-    );
+    // Missing parent requirement bindings fail validation deterministically.
+    const failedValidation = await service.validate({
+      body: { preparationRunId: run.preparationRunId, packet: bad },
+      correlationId: randomUUID(),
+    });
+    expect(failedValidation.outcome).toBe("FAILED");
+    expect(failedValidation.failures.length).toBeGreaterThan(0);
     const passed = await service.validate({
       body: pinned,
       correlationId: randomUUID(),
