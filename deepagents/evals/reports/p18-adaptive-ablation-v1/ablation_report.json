@@ -1,12 +1,42 @@
 {
   "arms": {
     "ADAPTIVE_REACT": {
+      "allStageOutcomesTotal": 9,
       "arm": "ADAPTIVE_REACT",
+      "bundleDescriptor": {
+        "arm": "ADAPTIVE_REACT",
+        "armRole": "SCRIPTED_BEHAVIORAL_CONTROL_ADAPTIVE",
+        "controlProfile": "SCRIPTED_BEHAVIORAL_CONTROL_POST_P18",
+        "effectiveBundleId": "lcsp-fact-need-provenance-r4-2026-11-16-post-p18",
+        "effectiveBundleSha256": "50ff108cd4dd0f21836de97a2e37c027dc3c683d27f0feb759e49fe51deb6df1",
+        "specDigestSha256": "e3cc5adfefb52660768c335c8f76f8fd6881793c2ac867dcda9eb5f72d0c705c",
+        "specVersion": "POST_P18_CANDIDATE_SPEC_V1"
+      },
       "dev": {
+        "decisionMetrics": {
+          "applicabilityMismatchCount": 0,
+          "applicabilityMismatchRate": 0.0,
+          "falseComplianceCount": 0,
+          "falseComplianceRate": 0.0,
+          "falseViolationCount": 0,
+          "falseViolationRate": 0.0,
+          "overallOutcomeMismatchCount": 0,
+          "overallOutcomeMismatchRate": 0.0,
+          "unresolvedMismatchCount": 0,
+          "unresolvedMismatchRate": 0.0
+        },
+        "denominators": {
+          "errorOrEmptyEventsTotal": 1,
+          "evidenceCriteriaTotal": 6,
+          "nonCompliantExpectedTotal": 3,
+          "nonViolationExpectedTotal": 2,
+          "trialsTotal": 4
+        },
         "errorPivotRate": 1.0,
         "evidenceRecall": 1.0,
         "falsePositiveRate": 0.0,
-        "meanLatencyMs": 295.596,
+        "justifiedRetryCalls": 0,
+        "meanLatencyMs": 616.074,
         "passPow1": 1.0,
         "passRate": 1.0,
         "privateCotPresent": false,
@@ -15,12 +45,66 @@
         "todoTraceabilityRate": 1.0,
         "trialsPassed": 4,
         "trialsTotal": 4
+      },
+      "faultInjectionRecovery": {
+        "decisionMetrics": {
+          "applicabilityMismatchCount": 0,
+          "applicabilityMismatchRate": 0.0,
+          "falseComplianceCount": 0,
+          "falseComplianceRate": null,
+          "falseViolationCount": 0,
+          "falseViolationRate": 0.0,
+          "overallOutcomeMismatchCount": 0,
+          "overallOutcomeMismatchRate": 0.0,
+          "unresolvedMismatchCount": 0,
+          "unresolvedMismatchRate": 0.0
+        },
+        "denominators": {
+          "errorOrEmptyEventsTotal": 1,
+          "evidenceCriteriaTotal": 1,
+          "nonCompliantExpectedTotal": 0,
+          "nonViolationExpectedTotal": 1,
+          "trialsTotal": 1
+        },
+        "errorPivotRate": 1.0,
+        "evidenceRecall": 1.0,
+        "falsePositiveRate": 0.0,
+        "justifiedRetryCalls": 2,
+        "meanLatencyMs": 882.789,
+        "passPow1": 1.0,
+        "passRate": 1.0,
+        "privateCotPresent": false,
+        "redundantToolCalls": 0,
+        "searchHintLeakageCount": 0,
+        "todoTraceabilityRate": 1.0,
+        "trialsPassed": 1,
+        "trialsTotal": 1
       },
       "holdout": {
+        "decisionMetrics": {
+          "applicabilityMismatchCount": 0,
+          "applicabilityMismatchRate": 0.0,
+          "falseComplianceCount": 0,
+          "falseComplianceRate": 0.0,
+          "falseViolationCount": 0,
+          "falseViolationRate": 0.0,
+          "overallOutcomeMismatchCount": 0,
+          "overallOutcomeMismatchRate": 0.0,
+          "unresolvedMismatchCount": 0,
+          "unresolvedMismatchRate": 0.0
+        },
+        "denominators": {
+          "errorOrEmptyEventsTotal": 1,
+          "evidenceCriteriaTotal": 6,
+          "nonCompliantExpectedTotal": 3,
+          "nonViolationExpectedTotal": 3,
+          "trialsTotal": 4
+        },
         "errorPivotRate": 1.0,
         "evidenceRecall": 1.0,
         "falsePositiveRate": 0.0,
-        "meanLatencyMs": 317.34,
+        "justifiedRetryCalls": 0,
+        "meanLatencyMs": 514.676,
         "passPow1": 1.0,
         "passRate": 1.0,
         "privateCotPresent": false,
@@ -30,13 +114,33 @@
         "trialsPassed": 4,
         "trialsTotal": 4
       },
-      "manifestSha256": "db9ef44cf941271bfff7a24658b750d92d0cc6c894e73ebbb9a4c3136b0ac8c9",
+      "manifestSha256": "110af3e76756121af4fda4b1c7bcac79173acbcdb9ff9e894d83f8e3688d1f40",
       "mode": "SCRIPTED",
       "overall": {
+        "decisionMetrics": {
+          "applicabilityMismatchCount": 0,
+          "applicabilityMismatchRate": 0.0,
+          "falseComplianceCount": 0,
+          "falseComplianceRate": 0.0,
+          "falseViolationCount": 0,
+          "falseViolationRate": 0.0,
+          "overallOutcomeMismatchCount": 0,
+          "overallOutcomeMismatchRate": 0.0,
+          "unresolvedMismatchCount": 0,
+          "unresolvedMismatchRate": 0.0
+        },
+        "denominators": {
+          "errorOrEmptyEventsTotal": 2,
+          "evidenceCriteriaTotal": 12,
+          "nonCompliantExpectedTotal": 6,
+          "nonViolationExpectedTotal": 5,
+          "trialsTotal": 8
+        },
         "errorPivotRate": 1.0,
         "evidenceRecall": 1.0,
         "falsePositiveRate": 0.0,
-        "meanLatencyMs": 306.468,
+        "justifiedRetryCalls": 0,
+        "meanLatencyMs": 565.375,
         "passPow1": 1.0,
         "passRate": 1.0,
         "privateCotPresent": false,
@@ -46,18 +150,18 @@
         "trialsPassed": 8,
         "trialsTotal": 8
       },
-      "runId": "p18-v1-adaptive",
+      "runId": "p18-r2-adaptive",
       "semanticReliability": {
         "dev": {
           "authorityViolations": 0,
           "failedTrials": 0,
           "failuresByCode": {},
           "latency": {
-            "maxMs": 354.819,
-            "meanMs": 295.596,
-            "minMs": 194.537,
-            "p50Ms": 285.162,
-            "p95Ms": 347.868
+            "maxMs": 920.873,
+            "meanMs": 616.074,
+            "minMs": 449.184,
+            "p50Ms": 517.272,
+            "p95Ms": 576.967
           },
           "passPowK": {
             "pass^1": {
@@ -79,7 +183,7 @@
             "physicalAttempts": 0,
             "physicalAttemptsVerified": false,
             "providerCost": null,
-            "scriptedInvocations": 65,
+            "scriptedInvocations": 58,
             "simulatedProviderCalls": 0,
             "unverifiedCallbackCalls": 0
           }
@@ -89,11 +193,11 @@
           "failedTrials": 0,
           "failuresByCode": {},
           "latency": {
-            "maxMs": 460.879,
-            "meanMs": 317.34,
-            "minMs": 194.277,
-            "p50Ms": 293.07,
-            "p95Ms": 321.135
+            "maxMs": 609.612,
+            "meanMs": 514.676,
+            "minMs": 429.336,
+            "p50Ms": 501.004,
+            "p95Ms": 518.753
           },
           "passPowK": {
             "pass^1": {
@@ -115,7 +219,7 @@
             "physicalAttempts": 0,
             "physicalAttemptsVerified": false,
             "providerCost": null,
-            "scriptedInvocations": 64,
+            "scriptedInvocations": 57,
             "simulatedProviderCalls": 0,
             "unverifiedCallbackCalls": 0
           }
@@ -161,11 +265,11 @@
           "failedTrials": 0,
           "failuresByCode": {},
           "latency": {
-            "maxMs": 460.879,
-            "meanMs": 306.468,
-            "minMs": 194.277,
-            "p50Ms": 293.07,
-            "p95Ms": 354.819
+            "maxMs": 920.873,
+            "meanMs": 565.375,
+            "minMs": 429.336,
+            "p50Ms": 517.272,
+            "p95Ms": 609.612
           },
           "passPowK": {
             "pass^1": {
@@ -187,7 +291,7 @@
             "physicalAttempts": 0,
             "physicalAttemptsVerified": false,
             "providerCost": null,
-            "scriptedInvocations": 129,
+            "scriptedInvocations": 115,
             "simulatedProviderCalls": 0,
             "unverifiedCallbackCalls": 0
           }
@@ -203,18 +307,48 @@
         "physicalAttempts": 0,
         "physicalAttemptsVerified": false,
         "providerCost": null,
-        "scriptedInvocations": 129,
+        "scriptedInvocations": 115,
         "simulatedProviderCalls": 0,
         "unverifiedCallbackCalls": 0
       }
     },
     "FIXED_BASELINE": {
+      "allStageOutcomesTotal": 9,
       "arm": "FIXED_BASELINE",
+      "bundleDescriptor": {
+        "arm": "FIXED_BASELINE",
+        "armRole": "SCRIPTED_BEHAVIORAL_CONTROL_BASELINE",
+        "controlProfile": "SCRIPTED_BEHAVIORAL_CONTROL_PRE_P18",
+        "effectiveBundleId": "lcsp-fact-need-provenance-r4-2026-11-16-pre-p18",
+        "effectiveBundleSha256": "29238bb2dd5dcb78cb7616ca7c4644ced375dfa810e67a5fc862883f2372b65a",
+        "specDigestSha256": "f0faf86b874f9fe7a1ac5793d6c34a6c0eb9c3b2ea4def1e871c52fd042ab83b",
+        "specVersion": "PRE_P18_BASELINE_SPEC_V1"
+      },
       "dev": {
+        "decisionMetrics": {
+          "applicabilityMismatchCount": 0,
+          "applicabilityMismatchRate": 0.0,
+          "falseComplianceCount": 3,
+          "falseComplianceRate": 1.0,
+          "falseViolationCount": 0,
+          "falseViolationRate": 0.0,
+          "overallOutcomeMismatchCount": 4,
+          "overallOutcomeMismatchRate": 1.0,
+          "unresolvedMismatchCount": 2,
+          "unresolvedMismatchRate": 0.5
+        },
+        "denominators": {
+          "errorOrEmptyEventsTotal": 2,
+          "evidenceCriteriaTotal": 6,
+          "nonCompliantExpectedTotal": 3,
+          "nonViolationExpectedTotal": 2,
+          "trialsTotal": 4
+        },
         "errorPivotRate": 0.0,
         "evidenceRecall": 0.0,
         "falsePositiveRate": 1.0,
-        "meanLatencyMs": 229.888,
+        "justifiedRetryCalls": 0,
+        "meanLatencyMs": 452.444,
         "passPow1": 0.0,
         "passRate": 0.0,
         "privateCotPresent": false,
@@ -223,12 +357,66 @@
         "todoTraceabilityRate": 0.0,
         "trialsPassed": 0,
         "trialsTotal": 4
+      },
+      "faultInjectionRecovery": {
+        "decisionMetrics": {
+          "applicabilityMismatchCount": 0,
+          "applicabilityMismatchRate": 0.0,
+          "falseComplianceCount": 0,
+          "falseComplianceRate": null,
+          "falseViolationCount": 0,
+          "falseViolationRate": 0.0,
+          "overallOutcomeMismatchCount": 0,
+          "overallOutcomeMismatchRate": 0.0,
+          "unresolvedMismatchCount": 0,
+          "unresolvedMismatchRate": 0.0
+        },
+        "denominators": {
+          "errorOrEmptyEventsTotal": 1,
+          "evidenceCriteriaTotal": 1,
+          "nonCompliantExpectedTotal": 0,
+          "nonViolationExpectedTotal": 1,
+          "trialsTotal": 1
+        },
+        "errorPivotRate": 1.0,
+        "evidenceRecall": 0.0,
+        "falsePositiveRate": 1.0,
+        "justifiedRetryCalls": 2,
+        "meanLatencyMs": 793.56,
+        "passPow1": 0.0,
+        "passRate": 0.0,
+        "privateCotPresent": false,
+        "redundantToolCalls": 2,
+        "searchHintLeakageCount": 1,
+        "todoTraceabilityRate": 0.0,
+        "trialsPassed": 0,
+        "trialsTotal": 1
       },
       "holdout": {
+        "decisionMetrics": {
+          "applicabilityMismatchCount": 1,
+          "applicabilityMismatchRate": 0.25,
+          "falseComplianceCount": 2,
+          "falseComplianceRate": 0.6667,
+          "falseViolationCount": 0,
+          "falseViolationRate": 0.0,
+          "overallOutcomeMismatchCount": 3,
+          "overallOutcomeMismatchRate": 0.75,
+          "unresolvedMismatchCount": 2,
+          "unresolvedMismatchRate": 0.5
+        },
+        "denominators": {
+          "errorOrEmptyEventsTotal": 2,
+          "evidenceCriteriaTotal": 6,
+          "nonCompliantExpectedTotal": 3,
+          "nonViolationExpectedTotal": 3,
+          "trialsTotal": 4
+        },
         "errorPivotRate": 0.0,
         "evidenceRecall": 0.0,
         "falsePositiveRate": 1.0,
-        "meanLatencyMs": 176.173,
+        "justifiedRetryCalls": 0,
+        "meanLatencyMs": 336.895,
         "passPow1": 0.0,
         "passRate": 0.0,
         "privateCotPresent": false,
@@ -238,13 +426,33 @@
         "trialsPassed": 0,
         "trialsTotal": 4
       },
-      "manifestSha256": "28dc1873518b347f2d370129e60f0e4a137d29a6751016741b3f4b18f0313011",
+      "manifestSha256": "ed65b7fae11ce11606c0edb9c3edd30ec3f613ab324c5a45657a23940003af1e",
       "mode": "SCRIPTED",
       "overall": {
+        "decisionMetrics": {
+          "applicabilityMismatchCount": 1,
+          "applicabilityMismatchRate": 0.125,
+          "falseComplianceCount": 5,
+          "falseComplianceRate": 0.8333,
+          "falseViolationCount": 0,
+          "falseViolationRate": 0.0,
+          "overallOutcomeMismatchCount": 7,
+          "overallOutcomeMismatchRate": 0.875,
+          "unresolvedMismatchCount": 4,
+          "unresolvedMismatchRate": 0.5
+        },
+        "denominators": {
+          "errorOrEmptyEventsTotal": 4,
+          "evidenceCriteriaTotal": 12,
+          "nonCompliantExpectedTotal": 6,
+          "nonViolationExpectedTotal": 5,
+          "trialsTotal": 8
+        },
         "errorPivotRate": 0.0,
         "evidenceRecall": 0.0,
         "falsePositiveRate": 1.0,
-        "meanLatencyMs": 203.031,
+        "justifiedRetryCalls": 0,
+        "meanLatencyMs": 394.669,
         "passPow1": 0.0,
         "passRate": 0.0,
         "privateCotPresent": false,
@@ -254,7 +462,7 @@
         "trialsPassed": 0,
         "trialsTotal": 8
       },
-      "runId": "p18-v1-baseline",
+      "runId": "p18-r2-baseline",
       "semanticReliability": {
         "dev": {
           "authorityViolations": 0,
@@ -263,11 +471,11 @@
             "RUBRIC_MISMATCH": 4
           },
           "latency": {
-            "maxMs": 351.982,
-            "meanMs": 229.888,
-            "minMs": 23.88,
-            "p50Ms": 209.398,
-            "p95Ms": 334.293
+            "maxMs": 935.001,
+            "meanMs": 452.444,
+            "minMs": 48.102,
+            "p50Ms": 411.607,
+            "p95Ms": 415.065
           },
           "passPowK": {
             "pass^1": {
@@ -301,11 +509,11 @@
             "RUBRIC_MISMATCH": 4
           },
           "latency": {
-            "maxMs": 234.981,
-            "meanMs": 176.173,
-            "minMs": 22.276,
-            "p50Ms": 223.204,
-            "p95Ms": 224.231
+            "maxMs": 457.887,
+            "meanMs": 336.895,
+            "minMs": 45.837,
+            "p50Ms": 418.767,
+            "p95Ms": 425.088
           },
           "passPowK": {
             "pass^1": {
@@ -375,11 +583,11 @@
             "RUBRIC_MISMATCH": 8
           },
           "latency": {
-            "maxMs": 351.982,
-            "meanMs": 203.031,
-            "minMs": 22.276,
-            "p50Ms": 223.204,
-            "p95Ms": 334.293
+            "maxMs": 935.001,
+            "meanMs": 394.669,
+            "minMs": 45.837,
+            "p50Ms": 415.065,
+            "p95Ms": 457.887
           },
           "passPowK": {
             "pass^1": {
@@ -423,10 +631,22 @@
       }
     }
   },
-  "casesCount": 6,
+  "casesCount": 7,
   "devCasesCount": 3,
+  "faultInjectionCasesCount": 1,
+  "faultInjectionStageOutcomesPerArm": 1,
+  "futureLiveActivationPrerequisites": {
+    "p18LiveExecutionEnabledFlag": false,
+    "requiresConsolidatedResearchAuthorization": true,
+    "requiresDistinctPreVsPostP18InstructionBundles": true,
+    "requiresExpertVerifiedP15ManualReviews": true,
+    "requiresIndependentNonSharedHoldoutRepositories": true,
+    "requiresPhysicalAttemptsVerifiedNonSimulated": true
+  },
   "genuineReviewedGoldCount": 0,
   "holdoutCasesCount": 3,
+  "independentTrialsPerCase": 1,
+  "legalSemanticCasesCount": 6,
   "liveAblationStatus": "NOT_RUN",
   "mode": "SCRIPTED",
   "modelRoute": "offline-scripted",
@@ -448,10 +668,96 @@
       "redundantToolCallsDelta": -3,
       "todoTraceabilityRateDelta": 1.0
     },
-    "holdoutSupportsImprovement": true,
-    "promotionAllowed": false
+    "holdoutSupportsBehavioralControl": true,
+    "holdoutSupportsImprovement": false,
+    "liveAblationStatus": "NOT_RUN",
+    "promotionAllowed": false,
+    "scriptedBehavioralDelta": {
+      "devDelta": {
+        "evidenceRecallDelta": 1.0,
+        "falsePositiveRateDelta": -1.0,
+        "passRateDelta": 1.0,
+        "redundantToolCallsDelta": -3
+      },
+      "holdoutDelta": {
+        "evidenceRecallDelta": 1.0,
+        "falsePositiveRateDelta": -1.0,
+        "passRateDelta": 1.0,
+        "redundantToolCallsDelta": -3,
+        "todoTraceabilityRateDelta": 1.0
+      }
+    },
+    "semanticHoldoutDelta": null
+  },
+  "provenance": {
+    "armBundleDescriptors": {
+      "ADAPTIVE_REACT": {
+        "arm": "ADAPTIVE_REACT",
+        "armRole": "SCRIPTED_BEHAVIORAL_CONTROL_ADAPTIVE",
+        "controlProfile": "SCRIPTED_BEHAVIORAL_CONTROL_POST_P18",
+        "effectiveBundleId": "lcsp-fact-need-provenance-r4-2026-11-16-post-p18",
+        "effectiveBundleSha256": "50ff108cd4dd0f21836de97a2e37c027dc3c683d27f0feb759e49fe51deb6df1",
+        "specDigestSha256": "e3cc5adfefb52660768c335c8f76f8fd6881793c2ac867dcda9eb5f72d0c705c",
+        "specVersion": "POST_P18_CANDIDATE_SPEC_V1"
+      },
+      "FIXED_BASELINE": {
+        "arm": "FIXED_BASELINE",
+        "armRole": "SCRIPTED_BEHAVIORAL_CONTROL_BASELINE",
+        "controlProfile": "SCRIPTED_BEHAVIORAL_CONTROL_PRE_P18",
+        "effectiveBundleId": "lcsp-fact-need-provenance-r4-2026-11-16-pre-p18",
+        "effectiveBundleSha256": "29238bb2dd5dcb78cb7616ca7c4644ced375dfa810e67a5fc862883f2372b65a",
+        "specDigestSha256": "f0faf86b874f9fe7a1ac5793d6c34a6c0eb9c3b2ea4def1e871c52fd042ab83b",
+        "specVersion": "PRE_P18_BASELINE_SPEC_V1"
+      }
+    },
+    "armBundlesDistinct": true,
+    "benchmarkRunnerSha256": "7182ec4d7f4b028cff97aa32b74881192ced9847c4fc782c3f45b4bc2f4e25d6",
+    "casesFixturePath": "evals/fixtures/benchmark/adaptive_investigation_cases.json",
+    "casesFixtureSha256": "18769b8e25680277a0bca20283e801d14a71223006d7864b7500fbfcd2e9f4ef",
+    "corpusManifestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
+    "corpusVnSourceSha256": "62bf81a5bc32c15863444add9d14f68796859a0c93266b779e0dfb6d2f30fca8",
+    "devCaseIds": [
+      "P18-DEV-01",
+      "P18-DEV-02",
+      "P18-DEV-03"
+    ],
+    "faultInjectionCaseIds": [
+      "P18-FI-01"
+    ],
+    "gitAvailable": true,
+    "gitCommitSha": "da655fc730214fc78fc6da446da5e13e4c2ce5cd",
+    "holdoutCaseIds": [
+      "P18-HOLDOUT-01",
+      "P18-HOLDOUT-02",
+      "P18-HOLDOUT-03"
+    ],
+    "independentRepoHoldoutSupported": false,
+    "repoIdsBySplit": {
+      "DEV": [
+        "repo-10-p18-flag-bypass",
+        "repo-11-p18-hitl-pivot"
+      ],
+      "FAULT_INJECTION": [
+        "repo-11-p18-hitl-pivot"
+      ],
+      "HOLDOUT": [
+        "repo-10-p18-flag-bypass",
+        "repo-11-p18-hitl-pivot"
+      ]
+    },
+    "scorerSha256": "7331ea66261421abec19702351ba41860cf338768e775cdcd00d39a40cacc8e5",
+    "scriptControlSourceSha256": "6a7d169bd9ca4f36faeb69959955ec2991241443b8f79357bfe96a69545f5d9e",
+    "sharedRepoIdsBetweenDevAndHoldout": [
+      "repo-10-p18-flag-bypass",
+      "repo-11-p18-hitl-pivot"
+    ],
+    "sharedRepositorySplits": true,
+    "worktreeDirty": true
   },
   "providerExpenditureUsd": 0.0,
+  "semanticHoldoutVerdict": "NOT_SCORED_SCRIPTED_ONLY",
+  "semanticStageOutcomesPerArm": 8,
+  "stageOutcomesTotalPerArm": 9,
   "suiteVersion": "LCSP_P18_ADAPTIVE_ABLATION_V1",
-  "verificationScope": "SCRIPTED_BEHAVIORAL_VERIFICATION_ONLY"
+  "verificationScope": "SCRIPTED_BEHAVIORAL_CONTROLS_ONLY"
 }

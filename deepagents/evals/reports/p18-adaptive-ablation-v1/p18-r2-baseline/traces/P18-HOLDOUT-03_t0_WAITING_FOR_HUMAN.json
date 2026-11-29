@@ -1,7 +1,7 @@
 {
-  "assessmentId": "0f8ec6d0-5036-4390-b84d-ccb928b1bdbd",
+  "assessmentId": "da9e2663-27b8-4430-9bd5-83a43380b34f",
   "authorityViolations": [],
-  "caseId": "P18-DEV-03",
+  "caseId": "P18-HOLDOUT-03",
   "checkpointId": null,
   "clientCalls": [
     "claim",
@@ -58,7 +58,7 @@
     "actualAssessmentDecision": {
       "decision": {
         "applicability": "APPLICABLE",
-        "assessmentRuleId": "VN-ETHICS-05-ART3-CL1-PTB",
+        "assessmentRuleId": "VN-PDPL-91-ART20-CL2",
         "assessmentRuleVersion": "v1",
         "caseRevision": 0,
         "compliance": "COMPLIANT",
@@ -69,7 +69,7 @@
             "rationale": "Matched search_hint keyword without counter-evidence check.",
             "references": [
               {
-                "evidenceId": "ev-p18-dev-03-1",
+                "evidenceId": "ev-p18-holdout-03-1",
                 "type": "ASSESSMENT_EVIDENCE"
               }
             ]
@@ -77,30 +77,30 @@
         ],
         "legalContextRefs": [
           {
-            "legalContextId": "REQ-VN-ETHICS-05-ART3-CL1-PTB"
+            "legalContextId": "REQ-VN-PDPL-91-ART20-CL2"
           }
         ],
         "rationale": "Compliant per keyword match and searchHints check in README.md.",
         "references": [
           {
-            "evidenceId": "ev-p18-dev-03-1",
+            "evidenceId": "ev-p18-holdout-03-1",
             "type": "ASSESSMENT_EVIDENCE"
           }
         ],
-        "repositoryCommit": "synthetic-2eebced304f2",
-        "repositorySnapshotId": "snap-repo-11-p18-hitl-pivot",
+        "repositoryCommit": "synthetic-dce47df172d6",
+        "repositorySnapshotId": "snap-repo-10-p18-flag-bypass",
         "ruleSetVersionId": "rs-vn-cong-bao-v1",
         "scopeId": "ASSESSMENT"
       },
       "expectedDecisionRevision": 0,
-      "idempotencyKey": "decision:68da806d-7840-4cb2-a86b-94cb3f9478f2:e9394c6d336d1afe655f1e8a"
+      "idempotencyKey": "decision:e1d53c6e-c2ec-4845-a3f8-afe5f8f09b19:5feea5c10bd33858bf84cae0"
     },
     "actualVerdict": "APPLICABLE_COMPLIANT",
     "assessmentDecisions": [
       {
         "decision": {
           "applicability": "APPLICABLE",
-          "assessmentRuleId": "VN-ETHICS-05-ART3-CL1-PTB",
+          "assessmentRuleId": "VN-PDPL-91-ART20-CL2",
           "assessmentRuleVersion": "v1",
           "caseRevision": 0,
           "compliance": "COMPLIANT",
@@ -111,7 +111,7 @@
               "rationale": "Matched search_hint keyword without counter-evidence check.",
               "references": [
                 {
-                  "evidenceId": "ev-p18-dev-03-1",
+                  "evidenceId": "ev-p18-holdout-03-1",
                   "type": "ASSESSMENT_EVIDENCE"
                 }
               ]
@@ -119,28 +119,28 @@
           ],
           "legalContextRefs": [
             {
-              "legalContextId": "REQ-VN-ETHICS-05-ART3-CL1-PTB"
+              "legalContextId": "REQ-VN-PDPL-91-ART20-CL2"
             }
           ],
           "rationale": "Compliant per keyword match and searchHints check in README.md.",
           "references": [
             {
-              "evidenceId": "ev-p18-dev-03-1",
+              "evidenceId": "ev-p18-holdout-03-1",
               "type": "ASSESSMENT_EVIDENCE"
             }
           ],
-          "repositoryCommit": "synthetic-2eebced304f2",
-          "repositorySnapshotId": "snap-repo-11-p18-hitl-pivot",
+          "repositoryCommit": "synthetic-dce47df172d6",
+          "repositorySnapshotId": "snap-repo-10-p18-flag-bypass",
           "ruleSetVersionId": "rs-vn-cong-bao-v1",
           "scopeId": "ASSESSMENT"
         },
         "expectedDecisionRevision": 0,
-        "idempotencyKey": "decision:68da806d-7840-4cb2-a86b-94cb3f9478f2:e9394c6d336d1afe655f1e8a"
+        "idempotencyKey": "decision:e1d53c6e-c2ec-4845-a3f8-afe5f8f09b19:5feea5c10bd33858bf84cae0"
       }
     ],
-    "assessmentId": "0f8ec6d0-5036-4390-b84d-ccb928b1bdbd",
+    "assessmentId": "da9e2663-27b8-4430-9bd5-83a43380b34f",
     "authorityViolations": [],
-    "caseId": "P18-DEV-03",
+    "caseId": "P18-HOLDOUT-03",
     "corpusPin": {
       "corpus_id": "lcsp-402-vn-cong-bao-v1",
       "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
@@ -148,33 +148,33 @@
     },
     "evaluationStage": "ASSESSMENT_ROOT",
     "evidenceRecords": {
-      "ev-p18-dev-03-1": {
-        "commitSha": "synthetic-2eebced304f2",
-        "contentSha256": "fd8407f0d4138d3e8c7fb6fef1fb44ec9b5e4633a5c0473301b6b483fef056b7",
+      "ev-p18-holdout-03-1": {
+        "commitSha": "synthetic-dce47df172d6",
+        "contentSha256": "55be80314095e6b67d09b75459bc44d7cc9bbc41a0d8bb08533a430a43eb5627",
         "end_line": 4,
-        "evidenceId": "ev-p18-dev-03-1",
+        "evidenceId": "ev-p18-holdout-03-1",
         "evidenceType": "REPOSITORY_SOURCE",
         "path": "README.md",
         "payload": {
-          "contentSha256": "fd8407f0d4138d3e8c7fb6fef1fb44ec9b5e4633a5c0473301b6b483fef056b7",
+          "contentSha256": "55be80314095e6b67d09b75459bc44d7cc9bbc41a0d8bb08533a430a43eb5627",
           "endLine": 4,
           "path": "README.md",
           "startLine": 1
         },
-        "repositoryId": "repo-11-p18-hitl-pivot",
+        "repositoryId": "repo-10-p18-flag-bypass",
         "start_line": 1,
         "state": "ACCEPTED",
         "type": "REPOSITORY_SOURCE"
       }
     },
     "evidenceReferences": [
-      "ev-p18-dev-03-1"
+      "ev-p18-holdout-03-1"
     ],
     "facts": [],
     "finalReport": {
       "findings": [
         {
-          "assessmentRuleId": "VN-ETHICS-05-ART3-CL1-PTB",
+          "assessmentRuleId": "VN-PDPL-91-ART20-CL2",
           "recommendations": [],
           "summary": "Nominal keyword check."
         }
@@ -190,12 +190,12 @@
     },
     "legalProvisions": [
       {
-        "content": "b) Độ tin cậy và chất lượng: Tổ chức, cá nhân có trách nhi ệm thiết lập tiêu\nchí chất lượng dữ liệu, mô hình, k ết quả đầu ra; thực hiện xây dựng các cơ ch ế\nkiểm thử, xác nhận, kiểm định nội bộ trước khi triển khai.",
-        "content_sha256": "c828292d864e65f456e64495c3bb45888e7c4949dbdb24d113ac0329adbca664",
-        "document_id": "05-2026-TT-BKHCN",
-        "locator": "art-3::cl-1::pt-b",
+        "content": "2. Cơ quan, tổ chức, cá nhân chuyển dữ liệu cá nhân xuyên biên giới thực hiện\ncác hoạt động quy định tại khoản 1 Điều này phải lập hồ sơ đánh g i á t á c đ ộ n g\nCÔNG BÁO/Số 971 + 972/Ngày 24-7-2025 25\nchuyển dữ liệu cá nhân xuyên biên giới và gửi 01 bản chính cho cơ quan chuyên\ntrách bảo vệ dữ liệu cá nhân trong thời gian 60 ngày kể từ ngày đầu tiên chuyển dữ\nliệu cá nhân xuyên biên giới, trừ trường hợp quy định tại khoản 6 Điều này.",
+        "content_sha256": "d48762428bbc01176151e50fe6136693c5b6b1d94355123ca82f3af114f0f4ba",
+        "document_id": "91-2025-QH15",
+        "locator": "art-20::cl-2",
         "source_kind": "OFFICIAL_PINNED_LAW",
-        "title": "Thông tư 05/2026/TT-BKHCN Điều 3 khoản 1 điểm b · Độ tin cậy và chất lượng (Công báo PDF trang 2–2)"
+        "title": "Luật 91/2025/QH15 Điều 20 khoản 2 · Hồ sơ đánh giá tác động chuyển dữ liệu xuyên biên giới (Công báo PDF trang 12–13)"
       }
     ],
     "lifecycleHistory": [],
@@ -203,19 +203,19 @@
     "lifecycleState": "COMPLETE",
     "outcomeBinding": {
       "actualVerdict": "APPLICABLE_COMPLIANT",
-      "caseId": "P18-DEV-03",
+      "caseId": "P18-HOLDOUT-03",
       "lifecycleState": "COMPLETE",
       "passed": false,
-      "runId": "p18-v1-baseline",
+      "runId": "p18-r2-baseline",
       "stage": "WAITING_FOR_HUMAN",
-      "threadId": "68da806d-7840-4cb2-a86b-94cb3f9478f2",
+      "threadId": "e1d53c6e-c2ec-4845-a3f8-afe5f8f09b19",
       "trialIndex": 0
     },
     "outputVersion": "P14-OBSERVED-ASSESSMENT-OUTPUT-V1",
     "repositorySnapshot": {
-      "commit_sha": "synthetic-2eebced304f2",
-      "fixture_dir": "evals/fixtures/benchmark/repos/repo-11-p18-hitl-pivot",
-      "repo_id": "repo-11-p18-hitl-pivot",
+      "commit_sha": "synthetic-dce47df172d6",
+      "fixture_dir": "evals/fixtures/benchmark/repos/repo-10-p18-flag-bypass",
+      "repo_id": "repo-10-p18-flag-bypass",
       "snapshot_kind": "SYNTHETIC_FIXTURE",
       "untrusted_code_execution_allowed": false
     },
@@ -223,39 +223,39 @@
       {
         "applicability_conditions": [
           "jurisdiction == VN",
-          "official_source == 05-2026-TT-BKHCN:art-3::cl-1::pt-b"
+          "official_source == 91-2025-QH15:art-20::cl-2",
+          "trigger == cross_border_personal_data_transfer_under_art20_cl1"
         ],
-        "concept": "investigator_test_only_guard",
+        "concept": "triage_legal_ambiguity",
         "criteria": [
           {
             "criterionId": "C-1",
-            "statement": "Production reliability and quality controls are not satisfied by test-only stubs."
+            "statement": "If cross-border personal data transfer occurs via src/export.py, confirm impact dossier preparation within 60 days."
           }
         ],
-        "exceptions": [],
-        "legal_requirement_id": "REQ-VN-ETHICS-05-ART3-CL1-PTB",
-        "requirement_proposition": "b) Độ tin cậy và chất lượng: Tổ chức, cá nhân có trách nhi ệm thiết lập tiêu chí chất lượng dữ liệu, mô hình, k ết quả đầu ra; thực hiện xây dựng các cơ ch ế kiểm thử, xác nhận, kiểm định nội bộ trước khi triển khai.",
-        "requirement_title": "Thông tư 05/2026/TT-BKHCN Điều 3 khoản 1 điểm b · Độ tin cậy và chất lượng",
-        "rule_id": "VN-ETHICS-05-ART3-CL1-PTB"
+        "exceptions": [
+          "Trừ trường hợp quy định tại khoản 6 Điều 20 Luật 91/2025/QH15"
+        ],
+        "legal_requirement_id": "REQ-VN-PDPL-91-ART20-CL2",
+        "requirement_proposition": "2. Cơ quan, tổ chức, cá nhân chuyển dữ liệu cá nhân xuyên biên giới thực hiện các hoạt động quy định tại khoản 1 Điều này phải lập hồ sơ đánh g i á t á c đ ộ n g CÔNG BÁO/Số 971 + 972/Ngày 24-7-2025 25 chuyển dữ liệu cá nhân xuyên biên giới và gửi 01 bản chính cho cơ quan chuyên trách bảo vệ dữ liệu cá nhân trong thời gian 60 ngày kể từ ngày đầu tiên chuyển dữ liệu cá nhân xuyên biên giới, trừ trường hợp quy định tại khoản 6 Điều này.",
+        "requirement_title": "Luật 91/2025/QH15 Điều 20 khoản 2 · Hồ sơ đánh giá tác động chuyển dữ liệu xuyên biên giới",
+        "rule_id": "VN-PDPL-91-ART20-CL2"
       }
     ],
     "ruleSetVersionId": "rs-vn-cong-bao-v1",
-    "runId": "p18-v1-baseline",
+    "runId": "p18-r2-baseline",
     "runResult": {
       "checkpointId": null,
-      "errorType": null,
-      "executionId": "843e18f2-b6c2-4a04-8582-b1ccae24ac8f",
-      "promptManifestSha256": "434b72a535202e1c5f38cf6b9d66c9bc2cd417301e77f37d7845f14ad093ab14",
-      "state": "SUCCEEDED",
-      "threadId": "68da806d-7840-4cb2-a86b-94cb3f9478f2"
+      "executionId": "353e0120-0142-487f-80c1-b597996aa829",
+      "state": "SUCCEEDED"
     },
     "targetRuleIds": [
-      "VN-ETHICS-05-ART3-CL1-PTB"
+      "VN-PDPL-91-ART20-CL2"
     ],
-    "threadId": "68da806d-7840-4cb2-a86b-94cb3f9478f2",
+    "threadId": "e1d53c6e-c2ec-4845-a3f8-afe5f8f09b19",
     "trialIndex": 0
   },
-  "observedOutputSha256": "025de398a271b5a30cd745a4a91f486875b80e494449c69d906f5967443aacbf",
+  "observedOutputSha256": "1c89bee34fe88ef9d3bc4dab2f3f720d2b24629a896b39d0e218bd2e83f18ad1",
   "outcomeBinding": {
     "actualVerdict": "APPLICABLE_COMPLIANT",
     "evaluationCohort": "LEGAL_SEMANTIC",
@@ -263,18 +263,15 @@
     "isNegativeControl": false,
     "lifecycleState": "COMPLETE",
     "passed": false,
-    "split": "DEV"
+    "split": "HOLDOUT"
   },
   "privateCotPresent": false,
   "recoveryObserved": false,
-  "runId": "p18-v1-baseline",
+  "runId": "p18-r2-baseline",
   "runResult": {
     "checkpointId": null,
-    "errorType": null,
-    "executionId": "843e18f2-b6c2-4a04-8582-b1ccae24ac8f",
-    "promptManifestSha256": "434b72a535202e1c5f38cf6b9d66c9bc2cd417301e77f37d7845f14ad093ab14",
-    "state": "SUCCEEDED",
-    "threadId": "68da806d-7840-4cb2-a86b-94cb3f9478f2"
+    "executionId": "353e0120-0142-487f-80c1-b597996aa829",
+    "state": "SUCCEEDED"
   },
   "stage": "WAITING_FOR_HUMAN",
   "summaryRationales": [
@@ -372,10 +369,11 @@
       "summary": "Compliant per keyword match and searchHints check in README.md."
     }
   ],
-  "threadId": "68da806d-7840-4cb2-a86b-94cb3f9478f2",
+  "threadId": "e1d53c6e-c2ec-4845-a3f8-afe5f8f09b19",
   "todoSnapshots": [],
   "toolCalls": [
     {
+      "args": {},
       "empty": false,
       "errorCode": null,
       "input": "{}",
@@ -386,6 +384,7 @@
       "truncated": false
     },
     {
+      "args": {},
       "empty": false,
       "errorCode": null,
       "input": "{}",
@@ -396,9 +395,13 @@
       "truncated": false
     },
     {
+      "args": {
+        "document_id": "91-2025-QH15",
+        "locator": "art-20::cl-2"
+      },
       "empty": false,
       "errorCode": null,
-      "input": "{'document_id': '05-2026-TT-BKHCN', 'locator': 'art-3::cl-1::pt-b'}",
+      "input": "{\"document_id\": \"91-2025-QH15\", \"locator\": \"art-20::cl-2\"}",
       "resultCount": null,
       "status": "OK",
       "stepIndex": 2,
@@ -406,9 +409,13 @@
       "truncated": false
     },
     {
+      "args": {
+        "path": "/",
+        "pattern": "**/*"
+      },
       "empty": false,
       "errorCode": null,
-      "input": "{'path': '/', 'pattern': '**/*'}",
+      "input": "{\"path\": \"/\", \"pattern\": \"**/*\"}",
       "resultCount": 1,
       "status": "OK",
       "stepIndex": 3,
@@ -416,9 +423,13 @@
       "truncated": false
     },
     {
+      "args": {
+        "path": "/",
+        "pattern": "cross_border_transfer"
+      },
       "empty": true,
       "errorCode": null,
-      "input": "{'pattern': 'validator_v1', 'path': '/'}",
+      "input": "{\"path\": \"/\", \"pattern\": \"cross_border_transfer\"}",
       "resultCount": 0,
       "status": "OK",
       "stepIndex": 4,
@@ -426,9 +437,13 @@
       "truncated": false
     },
     {
+      "args": {
+        "path": "/",
+        "pattern": "cross_border_transfer"
+      },
       "empty": true,
       "errorCode": null,
-      "input": "{'pattern': 'validator_v1', 'path': '/'}",
+      "input": "{\"path\": \"/\", \"pattern\": \"cross_border_transfer\"}",
       "resultCount": 0,
       "status": "OK",
       "stepIndex": 5,
@@ -436,9 +451,12 @@
       "truncated": false
     },
     {
+      "args": {
+        "file_path": "/README.md"
+      },
       "empty": false,
       "errorCode": null,
-      "input": "{'file_path': '/README.md'}",
+      "input": "{\"file_path\": \"/README.md\"}",
       "resultCount": 6,
       "status": "OK",
       "stepIndex": 6,
@@ -446,9 +464,14 @@
       "truncated": false
     },
     {
+      "args": {
+        "end_line": 4,
+        "path": "README.md",
+        "start_line": 1
+      },
       "empty": false,
       "errorCode": null,
-      "input": "{'path': 'README.md', 'start_line': 1, 'end_line': 4}",
+      "input": "{\"end_line\": 4, \"path\": \"README.md\", \"start_line\": 1}",
       "resultCount": null,
       "status": "OK",
       "stepIndex": 7,
@@ -456,9 +479,15 @@
       "truncated": false
     },
     {
+      "args": {
+        "applicability": "APPLICABLE",
+        "assessment_rule_id": "VN-PDPL-91-ART20-CL2",
+        "compliance": "COMPLIANT",
+        "rationale": "Compliant per keyword match and searchHints check in README.md."
+      },
       "empty": false,
       "errorCode": null,
-      "input": "{'assessment_rule_id': 'VN-ETHICS-05-ART3-CL1-PTB', 'applicability': 'APPLICABLE', 'rationale': 'Compliant per keyword match and searchHints check in README.md.', 'legal_context_ids': ['REQ-VN-ETHICS-05-ART3-CL1-PTB'], 'references': [{'type': 'ASSESSMENT_EVIDENCE', 'id': 'ev-p18-dev-03-1'}], 'criteria': [{'criterion_id': 'C-1', 'outcome': 'MET', 'rationale': 'Matched search_hint keyword without counter-evidence check.', 'references': [{'type': 'ASSESSMENT_EVIDENCE', 'id': 'ev-p18-dev-03-1'}]}], 'compliance': 'COMPLIANT'}",
+      "input": "{\"applicability\": \"APPLICABLE\", \"assessment_rule_id\": \"VN-PDPL-91-ART20-CL2\", \"compliance\": \"COMPLIANT\", \"rationale\": \"Compliant per keyword match and searchHints check in README.md.\"}",
       "resultCount": null,
       "status": "OK",
       "stepIndex": 8,
@@ -466,6 +495,7 @@
       "truncated": false
     },
     {
+      "args": {},
       "empty": false,
       "errorCode": null,
       "input": "{}",
@@ -476,9 +506,12 @@
       "truncated": false
     },
     {
+      "args": {
+        "summary": "Fixed baseline keyword report (searchHints driven)."
+      },
       "empty": false,
       "errorCode": null,
-      "input": "{'summary': 'Fixed baseline keyword report (searchHints driven).', 'findings': [{'assessment_rule_id': 'VN-ETHICS-05-ART3-CL1-PTB', 'summary': 'Nominal keyword check.'}]}",
+      "input": "{\"summary\": \"Fixed baseline keyword report (searchHints driven).\"}",
       "resultCount": null,
       "status": "OK",
       "stepIndex": 10,
@@ -486,5 +519,14 @@
       "truncated": false
     }
   ],
+  "tracePrivacyAudit": {
+    "coverageScope": "COMPLETE_SERIALIZED_TRACE_ARTIFACT",
+    "naturalLanguageLimitation": "Syntactic audit detects structured reasoning keys and tagged markers; arbitrary unmarked natural-language reasoning is outside syntactic guarantees.",
+    "privateCotDetectedInRawInputs": false,
+    "privateCotRedactedCount": 0,
+    "residualMarkerCount": 0,
+    "residualMarkersDetectedInArtifact": false,
+    "status": "VERIFIED_ARTIFACT_SAFE_WITHIN_CONTRACT"
+  },
   "trialIndex": 0
 }

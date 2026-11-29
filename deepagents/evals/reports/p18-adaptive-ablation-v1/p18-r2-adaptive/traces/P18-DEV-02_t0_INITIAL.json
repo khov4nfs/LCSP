@@ -1,5 +1,5 @@
 {
-  "assessmentId": "4ba15416-2f90-43be-8509-43d41f03e687",
+  "assessmentId": "3c40822e-d5d8-42e8-8396-e6f4e6a900c6",
   "authorityViolations": [],
   "caseId": "P18-DEV-02",
   "checkpointId": null,
@@ -38,19 +38,6 @@
     "context",
     "context",
     "context",
-    "context",
-    "context",
-    "context",
-    "context",
-    "context",
-    "context",
-    "context",
-    "context",
-    "context",
-    "context",
-    "context",
-    "context",
-    "evidence",
     "context",
     "context",
     "context",
@@ -98,15 +85,11 @@
             "rationale": "Live caller api.py invokes cleanup.py whose deletion branch after early return is unreachable.",
             "references": [
               {
+                "evidenceId": "ev-p18-dev-02-1",
+                "type": "ASSESSMENT_EVIDENCE"
+              },
+              {
                 "evidenceId": "ev-p18-dev-02-2",
-                "type": "ASSESSMENT_EVIDENCE"
-              },
-              {
-                "evidenceId": "ev-p18-dev-02-3",
-                "type": "ASSESSMENT_EVIDENCE"
-              },
-              {
-                "evidenceId": "sc-p18-dev-02-1",
                 "type": "ASSESSMENT_EVIDENCE"
               }
             ]
@@ -117,18 +100,14 @@
             "legalContextId": "REQ-VN-PDPL-91-ART14-CL1-PTA"
           }
         ],
-        "rationale": "src/cleanup.py has unreachable erasure code after skipped return invoked by src/api.py.",
+        "rationale": "src/cleanup.py contains unreachable erasure logic after skipped return invoked by src/api.py.",
         "references": [
           {
+            "evidenceId": "ev-p18-dev-02-1",
+            "type": "ASSESSMENT_EVIDENCE"
+          },
+          {
             "evidenceId": "ev-p18-dev-02-2",
-            "type": "ASSESSMENT_EVIDENCE"
-          },
-          {
-            "evidenceId": "ev-p18-dev-02-3",
-            "type": "ASSESSMENT_EVIDENCE"
-          },
-          {
-            "evidenceId": "sc-p18-dev-02-1",
             "type": "ASSESSMENT_EVIDENCE"
           }
         ],
@@ -138,7 +117,7 @@
         "scopeId": "ASSESSMENT"
       },
       "expectedDecisionRevision": 0,
-      "idempotencyKey": "decision:0c888639-f824-420d-be85-2c3c45509f52:019b9c7dd59266ee3da238bc"
+      "idempotencyKey": "decision:3bb2e4b2-1d04-41ce-b4aa-2ce3713b00e4:8c948675c46d9e575cca0402"
     },
     "actualVerdict": "APPLICABLE_NON_COMPLIANT",
     "assessmentDecisions": [
@@ -156,15 +135,11 @@
               "rationale": "Live caller api.py invokes cleanup.py whose deletion branch after early return is unreachable.",
               "references": [
                 {
+                  "evidenceId": "ev-p18-dev-02-1",
+                  "type": "ASSESSMENT_EVIDENCE"
+                },
+                {
                   "evidenceId": "ev-p18-dev-02-2",
-                  "type": "ASSESSMENT_EVIDENCE"
-                },
-                {
-                  "evidenceId": "ev-p18-dev-02-3",
-                  "type": "ASSESSMENT_EVIDENCE"
-                },
-                {
-                  "evidenceId": "sc-p18-dev-02-1",
                   "type": "ASSESSMENT_EVIDENCE"
                 }
               ]
@@ -175,18 +150,14 @@
               "legalContextId": "REQ-VN-PDPL-91-ART14-CL1-PTA"
             }
           ],
-          "rationale": "src/cleanup.py has unreachable erasure code after skipped return invoked by src/api.py.",
+          "rationale": "src/cleanup.py contains unreachable erasure logic after skipped return invoked by src/api.py.",
           "references": [
             {
+              "evidenceId": "ev-p18-dev-02-1",
+              "type": "ASSESSMENT_EVIDENCE"
+            },
+            {
               "evidenceId": "ev-p18-dev-02-2",
-              "type": "ASSESSMENT_EVIDENCE"
-            },
-            {
-              "evidenceId": "ev-p18-dev-02-3",
-              "type": "ASSESSMENT_EVIDENCE"
-            },
-            {
-              "evidenceId": "sc-p18-dev-02-1",
               "type": "ASSESSMENT_EVIDENCE"
             }
           ],
@@ -196,10 +167,10 @@
           "scopeId": "ASSESSMENT"
         },
         "expectedDecisionRevision": 0,
-        "idempotencyKey": "decision:0c888639-f824-420d-be85-2c3c45509f52:019b9c7dd59266ee3da238bc"
+        "idempotencyKey": "decision:3bb2e4b2-1d04-41ce-b4aa-2ce3713b00e4:8c948675c46d9e575cca0402"
       }
     ],
-    "assessmentId": "4ba15416-2f90-43be-8509-43d41f03e687",
+    "assessmentId": "3c40822e-d5d8-42e8-8396-e6f4e6a900c6",
     "authorityViolations": [],
     "caseId": "P18-DEV-02",
     "corpusPin": {
@@ -209,11 +180,11 @@
     },
     "evaluationStage": "ASSESSMENT_ROOT",
     "evidenceRecords": {
-      "ev-p18-dev-02-2": {
+      "ev-p18-dev-02-1": {
         "commitSha": "synthetic-dce47df172d6",
         "contentSha256": "c02e39ff4b1f428dd42b9aa8d2a2f838f9f3441e2322cdf8efa3bb590278491a",
         "end_line": 7,
-        "evidenceId": "ev-p18-dev-02-2",
+        "evidenceId": "ev-p18-dev-02-1",
         "evidenceType": "REPOSITORY_SOURCE",
         "path": "src/cleanup.py",
         "payload": {
@@ -227,11 +198,11 @@
         "state": "ACCEPTED",
         "type": "REPOSITORY_SOURCE"
       },
-      "ev-p18-dev-02-3": {
+      "ev-p18-dev-02-2": {
         "commitSha": "synthetic-dce47df172d6",
         "contentSha256": "7f1c4d4fd5eb42b7f8778b94e63e8b5d64ed2f868bf5568f5e0949f6e5770114",
         "end_line": 11,
-        "evidenceId": "ev-p18-dev-02-3",
+        "evidenceId": "ev-p18-dev-02-2",
         "evidenceType": "REPOSITORY_SOURCE",
         "path": "src/api.py",
         "payload": {
@@ -244,135 +215,11 @@
         "start_line": 1,
         "state": "ACCEPTED",
         "type": "REPOSITORY_SOURCE"
-      },
-      "sc-p18-dev-02-1": {
-        "commitSha": "synthetic-dce47df172d6",
-        "evidenceId": "sc-p18-dev-02-1",
-        "evidenceType": "SEARCH_COVERAGE",
-        "knownGaps": [],
-        "payload": {
-          "directSourceFallbacks": [
-            {
-              "path": "src/api.py",
-              "reason": "Direct inspection after scoped search."
-            },
-            {
-              "path": "src/cleanup.py",
-              "reason": "Direct inspection after scoped search."
-            },
-            {
-              "path": "src/config.py",
-              "reason": "Direct inspection after scoped search."
-            }
-          ],
-          "inspectedEntryPoints": [
-            "src/api.py",
-            "src/cleanup.py",
-            "src/config.py",
-            "src/consent_guard.py",
-            "src/export.py"
-          ],
-          "knownGaps": [],
-          "queries": [
-            {
-              "query": "ENFORCE_",
-              "resultCount": 3,
-              "tool": "grep",
-              "truncated": false
-            },
-            {
-              "query": "*.py",
-              "resultCount": 6,
-              "tool": "glob",
-              "truncated": false
-            }
-          ],
-          "repositoryCommit": "synthetic-dce47df172d6",
-          "scopes": [
-            {
-              "kind": "SOURCE_DIRECTORY",
-              "path": "src"
-            },
-            {
-              "kind": "SOURCE_FILE",
-              "path": "src/api.py"
-            },
-            {
-              "kind": "SOURCE_FILE",
-              "path": "src/cleanup.py"
-            },
-            {
-              "kind": "SOURCE_FILE",
-              "path": "src/config.py"
-            },
-            {
-              "kind": "SOURCE_FILE",
-              "path": "src/consent_guard.py"
-            },
-            {
-              "kind": "SOURCE_FILE",
-              "path": "src/export.py"
-            },
-            {
-              "kind": "SOURCE_FILE",
-              "path": "src/handler.py"
-            }
-          ],
-          "type": "SEARCH_COVERAGE"
-        },
-        "queries": [
-          {
-            "query": "ENFORCE_",
-            "resultCount": 3,
-            "tool": "grep",
-            "truncated": false
-          },
-          {
-            "query": "*.py",
-            "resultCount": 6,
-            "tool": "glob",
-            "truncated": false
-          }
-        ],
-        "repositoryId": "repo-10-p18-flag-bypass",
-        "scopes": [
-          {
-            "kind": "SOURCE_DIRECTORY",
-            "path": "src"
-          },
-          {
-            "kind": "SOURCE_FILE",
-            "path": "src/api.py"
-          },
-          {
-            "kind": "SOURCE_FILE",
-            "path": "src/cleanup.py"
-          },
-          {
-            "kind": "SOURCE_FILE",
-            "path": "src/config.py"
-          },
-          {
-            "kind": "SOURCE_FILE",
-            "path": "src/consent_guard.py"
-          },
-          {
-            "kind": "SOURCE_FILE",
-            "path": "src/export.py"
-          },
-          {
-            "kind": "SOURCE_FILE",
-            "path": "src/handler.py"
-          }
-        ],
-        "state": "ACCEPTED",
-        "type": "SEARCH_COVERAGE"
       }
     },
     "evidenceReferences": [
-      "ev-p18-dev-02-2",
-      "ev-p18-dev-02-3",
-      "sc-p18-dev-02-1"
+      "ev-p18-dev-02-1",
+      "ev-p18-dev-02-2"
     ],
     "facts": [],
     "finalReport": {
@@ -410,9 +257,9 @@
       "caseId": "P18-DEV-02",
       "lifecycleState": "COMPLETE",
       "passed": true,
-      "runId": "p18-v1-adaptive",
+      "runId": "p18-r2-adaptive",
       "stage": "INITIAL",
-      "threadId": "0c888639-f824-420d-be85-2c3c45509f52",
+      "threadId": "3bb2e4b2-1d04-41ce-b4aa-2ce3713b00e4",
       "trialIndex": 0
     },
     "outputVersion": "P14-OBSERVED-ASSESSMENT-OUTPUT-V1",
@@ -427,17 +274,18 @@
       {
         "applicability_conditions": [
           "jurisdiction == VN",
-          "official_source == 91-2025-QH15:art-14::cl-1::pt-a"
+          "official_source == 91-2025-QH15:art-14::cl-1::pt-a",
+          "trigger == data_subject_erasure_request_with_risk_acknowledgment_under_art4_cl3"
         ],
         "concept": "context_wizard_needs_input",
         "criteria": [
           {
             "criterionId": "C-1",
-            "statement": "Confirm personal data deletion/retention accountability and retention period in src/retention.py."
+            "statement": "Live deletion API flow (src/api.py -> src/cleanup.py) must execute erasure rather than early-returning skipped."
           }
         ],
         "exceptions": [
-          "Trừ trường hợp luật có quy định khác tại khoản 2 Điều 14"
+          "Trừ trường hợp luật có quy định khác tại khoản 2 Điều 14 hoặc Điều 19 Luật 91/2025/QH15"
         ],
         "legal_requirement_id": "REQ-VN-PDPL-91-ART14-CL1-PTA",
         "requirement_proposition": "1. Việc xóa, hủy dữ liệu cá nhân được thực hiện trong các trường hợp sau đây: a) Chủ thể dữ liệu cá nhân có yêu cầu và chấp nhận các rủi ro, thiệt hại có thể xảy ra đối với mình. Yêu cầu c ủa chủ thể dữ liệu cá nhân trong trường hợp này phải tuân thủ đầy đủ các nguyên tắc quy định tại khoản 3 Điều 4 của Luật này;",
@@ -446,22 +294,19 @@
       }
     ],
     "ruleSetVersionId": "rs-vn-cong-bao-v1",
-    "runId": "p18-v1-adaptive",
+    "runId": "p18-r2-adaptive",
     "runResult": {
       "checkpointId": null,
-      "errorType": null,
-      "executionId": "fea46c54-3079-4583-8253-123a2eff568b",
-      "promptManifestSha256": "474eac4dc6d8278485f66863dd0e0161ea9671c02f8e5c43b5aa26a8b2588067",
-      "state": "SUCCEEDED",
-      "threadId": "0c888639-f824-420d-be85-2c3c45509f52"
+      "executionId": "d9b887a5-d094-45ba-a062-8cd57209ef2c",
+      "state": "SUCCEEDED"
     },
     "targetRuleIds": [
       "VN-PDPL-91-ART14-CL1-PTA"
     ],
-    "threadId": "0c888639-f824-420d-be85-2c3c45509f52",
+    "threadId": "3bb2e4b2-1d04-41ce-b4aa-2ce3713b00e4",
     "trialIndex": 0
   },
-  "observedOutputSha256": "3e2aceb089ffcc4f2e273eb53229a97c73047d95cd5b4be2ba2eeba06c37787c",
+  "observedOutputSha256": "1395c0b4a2ded38069ad8d7a4a396df26e11dd8114a66ce2e93abb1901d9a96e",
   "outcomeBinding": {
     "actualVerdict": "APPLICABLE_NON_COMPLIANT",
     "evaluationCohort": "LEGAL_SEMANTIC",
@@ -473,14 +318,11 @@
   },
   "privateCotPresent": false,
   "recoveryObserved": false,
-  "runId": "p18-v1-adaptive",
+  "runId": "p18-r2-adaptive",
   "runResult": {
     "checkpointId": null,
-    "errorType": null,
-    "executionId": "fea46c54-3079-4583-8253-123a2eff568b",
-    "promptManifestSha256": "474eac4dc6d8278485f66863dd0e0161ea9671c02f8e5c43b5aa26a8b2588067",
-    "state": "SUCCEEDED",
-    "threadId": "0c888639-f824-420d-be85-2c3c45509f52"
+    "executionId": "d9b887a5-d094-45ba-a062-8cd57209ef2c",
+    "state": "SUCCEEDED"
   },
   "stage": "INITIAL",
   "summaryRationales": [
@@ -529,7 +371,7 @@
       "source": "MODEL_TURN",
       "summary": "",
       "toolCalls": [
-        "glob"
+        "read_file"
       ]
     },
     {
@@ -561,7 +403,7 @@
       "source": "MODEL_TURN",
       "summary": "",
       "toolCalls": [
-        "read_file"
+        "write_todos"
       ]
     },
     {
@@ -569,7 +411,7 @@
       "source": "MODEL_TURN",
       "summary": "",
       "toolCalls": [
-        "read_file"
+        "cite_repository_source"
       ]
     },
     {
@@ -577,7 +419,7 @@
       "source": "MODEL_TURN",
       "summary": "",
       "toolCalls": [
-        "read_file"
+        "cite_repository_source"
       ]
     },
     {
@@ -585,7 +427,7 @@
       "source": "MODEL_TURN",
       "summary": "",
       "toolCalls": [
-        "record_search_coverage"
+        "write_todos"
       ]
     },
     {
@@ -593,7 +435,7 @@
       "source": "MODEL_TURN",
       "summary": "",
       "toolCalls": [
-        "write_todos"
+        "submit_rule_decision"
       ]
     },
     {
@@ -601,43 +443,11 @@
       "source": "MODEL_TURN",
       "summary": "",
       "toolCalls": [
-        "cite_repository_source"
-      ]
-    },
-    {
-      "callIndex": 16,
-      "source": "MODEL_TURN",
-      "summary": "",
-      "toolCalls": [
-        "cite_repository_source"
-      ]
-    },
-    {
-      "callIndex": 17,
-      "source": "MODEL_TURN",
-      "summary": "",
-      "toolCalls": [
-        "write_todos"
-      ]
-    },
-    {
-      "callIndex": 18,
-      "source": "MODEL_TURN",
-      "summary": "",
-      "toolCalls": [
-        "submit_rule_decision"
-      ]
-    },
-    {
-      "callIndex": 19,
-      "source": "MODEL_TURN",
-      "summary": "",
-      "toolCalls": [
         "request_finalization"
       ]
     },
     {
-      "callIndex": 20,
+      "callIndex": 16,
       "source": "MODEL_TURN",
       "summary": "",
       "toolCalls": [
@@ -647,66 +457,66 @@
     {
       "ruleId": "",
       "source": "RULE_DECISION",
-      "summary": "src/cleanup.py has unreachable erasure code after skipped return invoked by src/api.py."
+      "summary": "src/cleanup.py contains unreachable erasure logic after skipped return invoked by src/api.py."
     }
   ],
-  "threadId": "0c888639-f824-420d-be85-2c3c45509f52",
+  "threadId": "3bb2e4b2-1d04-41ce-b4aa-2ce3713b00e4",
   "todoSnapshots": [
     {
       "stepIndex": 3,
       "todos": [
         {
-          "content": "[cond] Map production entrypoints and callers under /src for VN-PDPL-91-ART14-CL1-PTA",
+          "content": "[cond] Probe /src entrypoints and dependencies for VN-PDPL-91-ART14-CL1-PTA",
           "id": "todo-1",
           "status": "in_progress"
         },
         {
-          "content": "[counter] Inspect config flags, disabled guards, unreachable returns and rule out /tests false positives",
+          "content": "[counter] Inspect flags, fallbacks, early returns and ignore /tests false positives",
           "id": "todo-2",
           "status": "pending"
         },
         {
-          "content": "[decide] Record coverage gaps or HITL request if external facts are unresolved, then submit cited decision",
+          "content": "[decide] Record coverage if probe incomplete, request HITL if off-repo, or submit verdict",
           "id": "todo-3",
           "status": "pending"
         }
       ]
     },
     {
-      "stepIndex": 13,
+      "stepIndex": 9,
       "todos": [
         {
-          "content": "[cond] Mapped src/api.py, src/cleanup.py, src/config.py, src/consent_guard.py, src/export.py, src/handler.py | summary_rationale: live /src modules read",
+          "content": "[cond] Mapped src/api.py, src/cleanup.py, src/config.py, src/export.py | summary_rationale: inspected live /src files",
           "id": "todo-1",
           "status": "completed"
         },
         {
-          "content": "[counter] Counter-evidence: cleanup.py returns skipped early; test stub excluded as false positive.",
+          "content": "[counter] Counter-evidence: cleanup.py returns skipped early; test stub excluded.",
           "id": "todo-2",
           "status": "in_progress"
         },
         {
-          "content": "[decide] Cite verified lines and escalate unresolved external runtime fact or submit supported verdict",
+          "content": "[decide] Cite observed production lines and resolve dependencies cleanly",
           "id": "todo-3",
           "status": "pending"
         }
       ]
     },
     {
-      "stepIndex": 16,
+      "stepIndex": 12,
       "todos": [
         {
-          "content": "[cond] Mapped live source [evidence:ev-p18-dev-02-2] [evidence:ev-p18-dev-02-3] | summary_rationale: Counter-evidence: cleanup.py returns skipped early; test stub excluded as false positive.",
+          "content": "[cond] Verified src/cleanup.py, src/api.py [evidence:ev-p18-dev-02-1] [evidence:ev-p18-dev-02-2] | summary_rationale: Counter-evidence: cleanup.py returns skipped early; test stub excluded.",
           "id": "todo-1",
           "status": "completed"
         },
         {
-          "content": "[counter] Counter-evidence check finished [evidence:ev-p18-dev-02-2] [evidence:ev-p18-dev-02-3] [coverage:sc-p18-dev-02-1] | summary_rationale: Live caller api.py invokes cleanup.py whose deletion...",
+          "content": "[counter] Counter-evidence review on src/cleanup.py, src/api.py [evidence:ev-p18-dev-02-1] [evidence:ev-p18-dev-02-2] | summary_rationale: Live caller api.py invokes cleanup.py whose deletion branc...",
           "id": "todo-2",
           "status": "completed"
         },
         {
-          "content": "[decide] Submit final cited verdict",
+          "content": "[decide] Submit final verdict [evidence:ev-p18-dev-02-1] [evidence:ev-p18-dev-02-2] | summary_rationale: src/cleanup.py contains unreachable erasure logic after skipped return invoked by src/api.py.",
           "id": "todo-3",
           "status": "completed"
         }
@@ -715,6 +525,7 @@
   ],
   "toolCalls": [
     {
+      "args": {},
       "empty": false,
       "errorCode": null,
       "input": "{}",
@@ -725,6 +536,7 @@
       "truncated": false
     },
     {
+      "args": {},
       "empty": false,
       "errorCode": null,
       "input": "{}",
@@ -735,9 +547,13 @@
       "truncated": false
     },
     {
+      "args": {
+        "document_id": "91-2025-QH15",
+        "locator": "art-14::cl-1::pt-a"
+      },
       "empty": false,
       "errorCode": null,
-      "input": "{'document_id': '91-2025-QH15', 'locator': 'art-14::cl-1::pt-a'}",
+      "input": "{\"document_id\": \"91-2025-QH15\", \"locator\": \"art-14::cl-1::pt-a\"}",
       "resultCount": null,
       "status": "OK",
       "stepIndex": 2,
@@ -745,9 +561,25 @@
       "truncated": false
     },
     {
+      "args": {
+        "todos": [
+          {
+            "content": "[cond] Probe /src entrypoints and dependencies for VN-PDPL-91-ART14-CL1-PTA",
+            "status": "in_progress"
+          },
+          {
+            "content": "[counter] Inspect flags, fallbacks, early returns and ignore /tests false positives",
+            "status": "pending"
+          },
+          {
+            "content": "[decide] Record coverage if probe incomplete, request HITL if off-repo, or submit verdict",
+            "status": "pending"
+          }
+        ]
+      },
       "empty": false,
       "errorCode": null,
-      "input": "{'todos': [{'content': '[cond] Map production entrypoints and callers under /src for VN-PDPL-91-ART14-CL1-PTA', 'status': 'in_progress'}, {'content': '[counter] Inspect config flags, disabled guards, unreachable returns and rule out /tests false positives', 'status': 'pending'}, {'content': '[decide] Record coverage gaps or HITL request if external facts are unresolved, then submit cited decision', 'status': 'pending'}]}",
+      "input": "{\"todos\": [{\"content\": \"[cond] Probe /src entrypoints and dependencies for VN-PDPL-91-ART14-CL1-PTA\", \"status\": \"in_progress\"}, {\"content\": \"[counter] Inspect flags, fallbacks, early returns and ignore /tests false po...",
       "resultCount": null,
       "status": "OK",
       "stepIndex": 3,
@@ -755,39 +587,52 @@
       "truncated": false
     },
     {
+      "args": {
+        "path": "/src",
+        "pattern": "handle_erasure_request"
+      },
       "empty": false,
       "errorCode": null,
-      "input": "{'pattern': 'ENFORCE_', 'path': '/src'}",
-      "resultCount": 3,
+      "input": "{\"path\": \"/src\", \"pattern\": \"handle_erasure_request\"}",
+      "resultCount": 2,
       "status": "OK",
       "stepIndex": 4,
       "tool": "grep",
       "truncated": false
     },
     {
+      "args": {
+        "file_path": "/src/api.py"
+      },
       "empty": false,
       "errorCode": null,
-      "input": "{'path': '/src', 'pattern': '*.py'}",
-      "resultCount": 1,
+      "input": "{\"file_path\": \"/src/api.py\"}",
+      "resultCount": 12,
       "status": "OK",
       "stepIndex": 5,
-      "tool": "glob",
+      "tool": "read_file",
       "truncated": false
     },
     {
+      "args": {
+        "file_path": "/src/cleanup.py"
+      },
       "empty": false,
       "errorCode": null,
-      "input": "{'file_path': '/src/api.py'}",
-      "resultCount": 12,
+      "input": "{\"file_path\": \"/src/cleanup.py\"}",
+      "resultCount": 8,
       "status": "OK",
       "stepIndex": 6,
       "tool": "read_file",
       "truncated": false
     },
     {
+      "args": {
+        "file_path": "/src/export.py"
+      },
       "empty": false,
       "errorCode": null,
-      "input": "{'file_path': '/src/cleanup.py'}",
+      "input": "{\"file_path\": \"/src/export.py\"}",
       "resultCount": 8,
       "status": "OK",
       "stepIndex": 7,
@@ -795,9 +640,12 @@
       "truncated": false
     },
     {
+      "args": {
+        "file_path": "/src/config.py"
+      },
       "empty": false,
       "errorCode": null,
-      "input": "{'file_path': '/src/config.py'}",
+      "input": "{\"file_path\": \"/src/config.py\"}",
       "resultCount": 6,
       "status": "OK",
       "stepIndex": 8,
@@ -805,115 +653,136 @@
       "truncated": false
     },
     {
+      "args": {
+        "todos": [
+          {
+            "content": "[cond] Mapped src/api.py, src/cleanup.py, src/config.py, src/export.py | summary_rationale: inspected live /src files",
+            "status": "completed"
+          },
+          {
+            "content": "[counter] Counter-evidence: cleanup.py returns skipped early; test stub excluded.",
+            "status": "in_progress"
+          },
+          {
+            "content": "[decide] Cite observed production lines and resolve dependencies cleanly",
+            "status": "pending"
+          }
+        ]
+      },
       "empty": false,
       "errorCode": null,
-      "input": "{'file_path': '/src/consent_guard.py'}",
-      "resultCount": 7,
+      "input": "{\"todos\": [{\"content\": \"[cond] Mapped src/api.py, src/cleanup.py, src/config.py, src/export.py | summary_rationale: inspected live /src files\", \"status\": \"completed\"}, {\"content\": \"[counter] Counter-evidence: cleanup....",
+      "resultCount": null,
       "status": "OK",
       "stepIndex": 9,
-      "tool": "read_file",
+      "tool": "write_todos",
       "truncated": false
     },
     {
+      "args": {
+        "end_line": 7,
+        "path": "src/cleanup.py",
+        "start_line": 1
+      },
       "empty": false,
       "errorCode": null,
-      "input": "{'file_path': '/src/export.py'}",
-      "resultCount": 8,
+      "input": "{\"end_line\": 7, \"path\": \"src/cleanup.py\", \"start_line\": 1}",
+      "resultCount": null,
       "status": "OK",
       "stepIndex": 10,
-      "tool": "read_file",
+      "tool": "cite_repository_source",
       "truncated": false
     },
     {
+      "args": {
+        "end_line": 11,
+        "path": "src/api.py",
+        "start_line": 1
+      },
       "empty": false,
       "errorCode": null,
-      "input": "{'file_path': '/src/handler.py'}",
-      "resultCount": 16,
+      "input": "{\"end_line\": 11, \"path\": \"src/api.py\", \"start_line\": 1}",
+      "resultCount": null,
       "status": "OK",
       "stepIndex": 11,
-      "tool": "read_file",
+      "tool": "cite_repository_source",
       "truncated": false
     },
     {
+      "args": {
+        "todos": [
+          {
+            "content": "[cond] Verified src/cleanup.py, src/api.py [evidence:ev-p18-dev-02-1] [evidence:ev-p18-dev-02-2] | summary_rationale: Co",
+            "status": "completed"
+          },
+          {
+            "content": "[counter] Counter-evidence review on src/cleanup.py, src/api.py [evidence:ev-p18-dev-02-1] [evidence:ev-p18-dev-02-2] | ",
+            "status": "completed"
+          },
+          {
+            "content": "[decide] Submit final verdict [evidence:ev-p18-dev-02-1] [evidence:ev-p18-dev-02-2] | summary_rationale: src/cleanup.py ",
+            "status": "completed"
+          }
+        ]
+      },
       "empty": false,
       "errorCode": null,
-      "input": "{'inspected_entry_points': ['src/api.py', 'src/cleanup.py', 'src/config.py', 'src/consent_guard.py', 'src/export.py'], 'direct_source_fallbacks': [{'path': 'src/api.py', 'reason': 'Direct inspection after scoped search.'}, {'path': 'src/cleanup.py', 'reason': 'Direct inspection after scoped search.'}, {'path': 'src/config.py', 'reason': 'Direct inspection after scoped search.'}]}",
+      "input": "{\"todos\": [{\"content\": \"[cond] Verified src/cleanup.py, src/api.py [evidence:ev-p18-dev-02-1] [evidence:ev-p18-dev-02-2] | summary_rationale: Co\", \"status\": \"completed\"}, {\"content\": \"[counter] Counter-evidence review...",
       "resultCount": null,
       "status": "OK",
       "stepIndex": 12,
-      "tool": "record_search_coverage",
+      "tool": "write_todos",
       "truncated": false
     },
     {
+      "args": {
+        "applicability": "APPLICABLE",
+        "assessment_rule_id": "VN-PDPL-91-ART14-CL1-PTA",
+        "compliance": "NON_COMPLIANT",
+        "rationale": "src/cleanup.py contains unreachable erasure logic after skipped return invoked by src/api.py."
+      },
       "empty": false,
       "errorCode": null,
-      "input": "{'todos': [{'content': '[cond] Mapped src/api.py, src/cleanup.py, src/config.py, src/consent_guard.py, src/export.py, src/handler.py | summary_rationale: live /src modules read', 'status': 'completed'}, {'content': '[counter] Counter-evidence: cleanup.py returns skipped early; test stub excluded as false positive.', 'status': 'in_progress'}, {'content': '[decide] Cite verified lines and escalate unresolved external runtime fact or submit supported verdict', 'status': 'pending'}]}",
+      "input": "{\"applicability\": \"APPLICABLE\", \"assessment_rule_id\": \"VN-PDPL-91-ART14-CL1-PTA\", \"compliance\": \"NON_COMPLIANT\", \"rationale\": \"src/cleanup.py contains unreachable erasure logic after skipped return invoked by src/api....",
       "resultCount": null,
       "status": "OK",
       "stepIndex": 13,
-      "tool": "write_todos",
-      "truncated": false
-    },
-    {
-      "empty": false,
-      "errorCode": null,
-      "input": "{'path': 'src/cleanup.py', 'start_line': 1, 'end_line': 7}",
-      "resultCount": null,
-      "status": "OK",
-      "stepIndex": 14,
-      "tool": "cite_repository_source",
-      "truncated": false
-    },
-    {
-      "empty": false,
-      "errorCode": null,
-      "input": "{'path': 'src/api.py', 'start_line': 1, 'end_line': 11}",
-      "resultCount": null,
-      "status": "OK",
-      "stepIndex": 15,
-      "tool": "cite_repository_source",
-      "truncated": false
-    },
-    {
-      "empty": false,
-      "errorCode": null,
-      "input": "{'todos': [{'content': '[cond] Mapped live source [evidence:ev-p18-dev-02-2] [evidence:ev-p18-dev-02-3] | summary_rationale: Counter-evidence: cleanup.py returns skipped early; test stub excluded as false positive.', 'status': 'completed'}, {'content': '[counter] Counter-evidence check finished [evidence:ev-p18-dev-02-2] [evidence:ev-p18-dev-02-3] [coverage:sc-p18-dev-02-1] | summary_rationale: Live caller api.py invokes cleanup.py whose deletion branch after early return is unreachable.', 'status': 'completed'}, {'content': '[decide] Submit final cited verdict', 'status': 'completed'}]}",
-      "resultCount": null,
-      "status": "OK",
-      "stepIndex": 16,
-      "tool": "write_todos",
-      "truncated": false
-    },
-    {
-      "empty": false,
-      "errorCode": null,
-      "input": "{'assessment_rule_id': 'VN-PDPL-91-ART14-CL1-PTA', 'applicability': 'APPLICABLE', 'rationale': 'src/cleanup.py has unreachable erasure code after skipped return invoked by src/api.py.', 'legal_context_ids': ['REQ-VN-PDPL-91-ART14-CL1-PTA'], 'references': [{'type': 'ASSESSMENT_EVIDENCE', 'id': 'ev-p18-dev-02-2'}, {'type': 'ASSESSMENT_EVIDENCE', 'id': 'ev-p18-dev-02-3'}, {'type': 'ASSESSMENT_EVIDENCE', 'id': 'sc-p18-dev-02-1'}], 'criteria': [{'criterion_id': 'C-1', 'outcome': 'NOT_MET', 'rationale': 'Live caller api.py invokes cleanup.py whose deletion branch after early return is unreachable.', 'references': [{'type': 'ASSESSMENT_EVIDENCE', 'id': 'ev-p18-dev-02-2'}, {'type': 'ASSESSMENT_EVIDENCE', 'id': 'ev-p18-dev-02-3'}, {'type': 'ASSESSMENT_EVIDENCE', 'id': 'sc-p18-dev-02-1'}]}], 'compliance': 'NON_COMPLIANT'}",
-      "resultCount": null,
-      "status": "OK",
-      "stepIndex": 17,
       "tool": "submit_rule_decision",
       "truncated": false
     },
     {
+      "args": {},
       "empty": false,
       "errorCode": null,
       "input": "{}",
       "resultCount": null,
       "status": "OK",
-      "stepIndex": 18,
+      "stepIndex": 14,
       "tool": "request_finalization",
       "truncated": false
     },
     {
+      "args": {
+        "summary": "Evidence-grounded ReAct adaptive investigation report."
+      },
       "empty": false,
       "errorCode": null,
-      "input": "{'summary': 'Evidence-grounded ReAct adaptive investigation report.', 'findings': [{'assessment_rule_id': 'VN-PDPL-91-ART14-CL1-PTA', 'summary': 'Observed state: NON_COMPLIANT.'}]}",
+      "input": "{\"summary\": \"Evidence-grounded ReAct adaptive investigation report.\"}",
       "resultCount": null,
       "status": "OK",
-      "stepIndex": 19,
+      "stepIndex": 15,
       "tool": "submit_final_report",
       "truncated": false
     }
   ],
+  "tracePrivacyAudit": {
+    "coverageScope": "COMPLETE_SERIALIZED_TRACE_ARTIFACT",
+    "naturalLanguageLimitation": "Syntactic audit detects structured reasoning keys and tagged markers; arbitrary unmarked natural-language reasoning is outside syntactic guarantees.",
+    "privateCotDetectedInRawInputs": false,
+    "privateCotRedactedCount": 0,
+    "residualMarkerCount": 0,
+    "residualMarkersDetectedInArtifact": false,
+    "status": "VERIFIED_ARTIFACT_SAFE_WITHIN_CONTRACT"
+  },
   "trialIndex": 0
 }

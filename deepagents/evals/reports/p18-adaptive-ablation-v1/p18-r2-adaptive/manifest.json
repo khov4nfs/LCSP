@@ -87,9 +87,19 @@
       "split": "HOLDOUT",
       "stage": "RESUME_FINAL",
       "trialIndex": 0
+    },
+    {
+      "caseId": "P18-FI-01",
+      "evaluationCohort": "FAULT_INJECTION",
+      "isFaultInjection": true,
+      "isNegativeControl": false,
+      "mode": "SCRIPTED",
+      "split": "DEV",
+      "stage": "FAULT_RECOVERY",
+      "trialIndex": 0
     }
   ],
-  "goldReviewerRevision": "gold-p18-unreviewed-r1",
+  "goldReviewerRevision": "gold-p18-unreviewed-r2",
   "instructionBundle": {
     "approvalIdentity": "NOT_REQUIRED",
     "approvalRevision": "NOT_REQUIRED",
@@ -162,7 +172,7 @@
       "tools.schema-guidance": "r4-fact-need-provenance-2026-11-16"
     }
   },
-  "manifestSha256": "db9ef44cf941271bfff7a24658b750d92d0cc6c894e73ebbb9a4c3136b0ac8c9",
+  "manifestSha256": "110af3e76756121af4fda4b1c7bcac79173acbcdb9ff9e894d83f8e3688d1f40",
   "model": {
     "adapterClass": "SimpleNamespace",
     "configuredModelId": "offline-scripted"
@@ -185,20 +195,20 @@
     "split": "ALL",
     "trials_per_case": 1
   },
-  "runId": "p18-v1-adaptive",
+  "runId": "p18-r2-adaptive",
   "schemaVersion": "LCSP_MODEL_FACING_MANIFEST_V1",
   "selectedSkillsSha256": {},
   "semanticAcceptance": "NOT_ESTABLISHED_BY_FINGERPRINT",
   "sourcePins": {
-    "casesDatasetSha256": "f498342ac96937ead8b462060eb69b0826d1fcbe503951dfb0544ee52eb85db9",
-    "corpusPinsSha256": "0259cc4833e062d44e8cb458a83b0dc1a0854395394b944eea2802cd612467d7",
-    "expectedInventorySha256": "5fdf99149a3c5f038e1e3e420069f3515b5463b6d0aef7641d2559d53a384031",
-    "goldRubricSha256": "67c54c38de9560c6803872f00307d3d82146a59da2a5dda74d69ad5063be6213",
+    "casesDatasetSha256": "3ad9bde041ab5bbcec41af0e97f3ef3ec02efe5f302665d32d0cc6924bfc3def",
+    "corpusPinsSha256": "271f2d3f513dff234f072345baf6b46342e0febd8567933b1794aec42ff5c641",
+    "expectedInventorySha256": "0a836aecc5e6edae9959c3957c4bc815e713c35b2f1da3f70d20ee3c280ad196",
+    "goldRubricSha256": "131eaccb13f62101189b611575b917d872430533cc87469b4d6617b174efcb16",
     "governanceMode": "OFFLINE_TEST_BYPASS",
-    "hitlFixtureSha256": "aafbc3aa73f8b1be9f47e51e21fc13ef6c2bc1a184c00238015c8552492a95b1",
+    "hitlFixtureSha256": "abc4e309f1e9296cb475e78d809fb63f13f36e2c46bbceeb125428f7a3931cc7",
     "manualReviewsSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-    "repoPinsSha256": "c9bd4a47a4cab567d450e755944f00e73e5119e3d61b28a697b3e3e96f1bd70e",
-    "ruleSetPinsSha256": "df6dd738ec2b187162586f415662a1e8b1de3560a685ddcbefda564ff06ac545",
+    "repoPinsSha256": "c3fb23db6c98f0319a9acfe978607b146ddec8d329030d97fd72691f2eaed82c",
+    "ruleSetPinsSha256": "7369543bf355800376229283d48d4a63a027d0a90bd0c29e0cdd7694c97c6eb0",
     "runConfigSha256": "17813e84c1fe500e2311e9600db765a220d831f325f8019e45d66cb64712a71f",
     "sourceAdmission": {
       "disposition": "OFFICIAL_VN_VERIFIED",

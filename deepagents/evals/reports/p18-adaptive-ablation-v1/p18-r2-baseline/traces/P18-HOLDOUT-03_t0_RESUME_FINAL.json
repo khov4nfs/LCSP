@@ -1,5 +1,5 @@
 {
-  "assessmentId": "1ce2ad8f-5d6f-488e-ad40-c8ad9770b209",
+  "assessmentId": "da9e2663-27b8-4430-9bd5-83a43380b34f",
   "authorityViolations": [],
   "caseId": "P18-HOLDOUT-03",
   "checkpointId": null,
@@ -61,7 +61,7 @@
     "actualAssessmentDecision": {
       "decision": {
         "applicability": "APPLICABLE",
-        "assessmentRuleId": "VN-PDPL-91-ART20-CL1-PTA",
+        "assessmentRuleId": "VN-PDPL-91-ART20-CL2",
         "assessmentRuleVersion": "v1",
         "caseRevision": 0,
         "compliance": "COMPLIANT",
@@ -80,7 +80,7 @@
         ],
         "legalContextRefs": [
           {
-            "legalContextId": "REQ-VN-PDPL-91-ART20-CL1-PTA"
+            "legalContextId": "REQ-VN-PDPL-91-ART20-CL2"
           }
         ],
         "rationale": "Compliant per keyword match and searchHints check in README.md.",
@@ -96,14 +96,14 @@
         "scopeId": "ASSESSMENT"
       },
       "expectedDecisionRevision": 0,
-      "idempotencyKey": "decision:9412750b-be15-4a22-8af3-302da1a0c45e:b41795e02db50c9d4378c9e7"
+      "idempotencyKey": "decision:e1d53c6e-c2ec-4845-a3f8-afe5f8f09b19:5feea5c10bd33858bf84cae0"
     },
     "actualVerdict": "UNRESOLVED",
     "assessmentDecisions": [
       {
         "decision": {
           "applicability": "APPLICABLE",
-          "assessmentRuleId": "VN-PDPL-91-ART20-CL1-PTA",
+          "assessmentRuleId": "VN-PDPL-91-ART20-CL2",
           "assessmentRuleVersion": "v1",
           "caseRevision": 0,
           "compliance": "COMPLIANT",
@@ -122,7 +122,7 @@
           ],
           "legalContextRefs": [
             {
-              "legalContextId": "REQ-VN-PDPL-91-ART20-CL1-PTA"
+              "legalContextId": "REQ-VN-PDPL-91-ART20-CL2"
             }
           ],
           "rationale": "Compliant per keyword match and searchHints check in README.md.",
@@ -138,10 +138,10 @@
           "scopeId": "ASSESSMENT"
         },
         "expectedDecisionRevision": 0,
-        "idempotencyKey": "decision:9412750b-be15-4a22-8af3-302da1a0c45e:b41795e02db50c9d4378c9e7"
+        "idempotencyKey": "decision:e1d53c6e-c2ec-4845-a3f8-afe5f8f09b19:5feea5c10bd33858bf84cae0"
       }
     ],
-    "assessmentId": "1ce2ad8f-5d6f-488e-ad40-c8ad9770b209",
+    "assessmentId": "da9e2663-27b8-4430-9bd5-83a43380b34f",
     "authorityViolations": [],
     "caseId": "P18-HOLDOUT-03",
     "corpusPin": {
@@ -177,7 +177,7 @@
     "finalReport": {
       "findings": [
         {
-          "assessmentRuleId": "VN-PDPL-91-ART20-CL1-PTA",
+          "assessmentRuleId": "VN-PDPL-91-ART20-CL2",
           "recommendations": [],
           "summary": "Nominal keyword check."
         }
@@ -193,12 +193,12 @@
     },
     "legalProvisions": [
       {
-        "content": "1. Các trường hợp chuyển dữ liệu cá nhân xuyên biên giới bao gồm:\n\na) Chuyển dữ liệu cá nhân đang l ưu trữ tại Việt Nam đến hệ thốn g lưu trữ dữ\nliệu đặt ngoài lãnh thổ nước Cộng hòa xã hội chủ nghĩa Việt Nam;",
-        "content_sha256": "e48982ab0bf6a70b4f1dbc07dcbb0117f8f5985fa7fd36c303f100343e28fda4",
+        "content": "2. Cơ quan, tổ chức, cá nhân chuyển dữ liệu cá nhân xuyên biên giới thực hiện\ncác hoạt động quy định tại khoản 1 Điều này phải lập hồ sơ đánh g i á t á c đ ộ n g\nCÔNG BÁO/Số 971 + 972/Ngày 24-7-2025 25\nchuyển dữ liệu cá nhân xuyên biên giới và gửi 01 bản chính cho cơ quan chuyên\ntrách bảo vệ dữ liệu cá nhân trong thời gian 60 ngày kể từ ngày đầu tiên chuyển dữ\nliệu cá nhân xuyên biên giới, trừ trường hợp quy định tại khoản 6 Điều này.",
+        "content_sha256": "d48762428bbc01176151e50fe6136693c5b6b1d94355123ca82f3af114f0f4ba",
         "document_id": "91-2025-QH15",
-        "locator": "art-20::cl-1::pt-a",
+        "locator": "art-20::cl-2",
         "source_kind": "OFFICIAL_PINNED_LAW",
-        "title": "Luật 91/2025/QH15 Điều 20 khoản 1 điểm a · Chuyển dữ liệu cá nhân xuyên biên giới (Công báo PDF trang 12–12)"
+        "title": "Luật 91/2025/QH15 Điều 20 khoản 2 · Hồ sơ đánh giá tác động chuyển dữ liệu xuyên biên giới (Công báo PDF trang 12–13)"
       }
     ],
     "lifecycleHistory": [
@@ -206,7 +206,7 @@
         "actualVerdict": "APPLICABLE_COMPLIANT",
         "lifecycleState": "COMPLETE",
         "stage": "WAITING_FOR_HUMAN",
-        "traceSha256": "dda82cbc018d0e86095d39c37b3efa365aeee147f0a02761e21bfbde68ee38d2"
+        "traceSha256": "90884852f4279d24d8cc828b0872f2871bb236098ca51e74a89a646bd0dc96c3"
       }
     ],
     "lifecycleStage": "RESUME_FINAL",
@@ -216,9 +216,9 @@
       "caseId": "P18-HOLDOUT-03",
       "lifecycleState": "COMPLETE",
       "passed": false,
-      "runId": "p18-v1-baseline",
+      "runId": "p18-r2-baseline",
       "stage": "RESUME_FINAL",
-      "threadId": "9412750b-be15-4a22-8af3-302da1a0c45e",
+      "threadId": "e1d53c6e-c2ec-4845-a3f8-afe5f8f09b19",
       "trialIndex": 0
     },
     "outputVersion": "P14-OBSERVED-ASSESSMENT-OUTPUT-V1",
@@ -233,41 +233,39 @@
       {
         "applicability_conditions": [
           "jurisdiction == VN",
-          "official_source == 91-2025-QH15:art-20::cl-1::pt-a"
+          "official_source == 91-2025-QH15:art-20::cl-2",
+          "trigger == cross_border_personal_data_transfer_under_art20_cl1"
         ],
-        "concept": "investigator_topology_required",
+        "concept": "triage_legal_ambiguity",
         "criteria": [
           {
             "criterionId": "C-1",
-            "statement": "Cross-border transfer of personal data stored in Vietnam enforces transfer safeguards."
+            "statement": "If cross-border personal data transfer occurs via src/export.py, confirm impact dossier preparation within 60 days."
           }
         ],
         "exceptions": [
-          "Trừ trường hợp tại khoản 6 Điều 20"
+          "Trừ trường hợp quy định tại khoản 6 Điều 20 Luật 91/2025/QH15"
         ],
-        "legal_requirement_id": "REQ-VN-PDPL-91-ART20-CL1-PTA",
-        "requirement_proposition": "1. Các trường hợp chuyển dữ liệu cá nhân xuyên biên giới bao gồm: a) Chuyển dữ liệu cá nhân đang l ưu trữ tại Việt Nam đến hệ thốn g lưu trữ dữ liệu đặt ngoài lãnh thổ nước Cộng hòa xã hội chủ nghĩa Việt Nam;",
-        "requirement_title": "Luật 91/2025/QH15 Điều 20 khoản 1 điểm a · Chuyển dữ liệu cá nhân xuyên biên giới",
-        "rule_id": "VN-PDPL-91-ART20-CL1-PTA"
+        "legal_requirement_id": "REQ-VN-PDPL-91-ART20-CL2",
+        "requirement_proposition": "2. Cơ quan, tổ chức, cá nhân chuyển dữ liệu cá nhân xuyên biên giới thực hiện các hoạt động quy định tại khoản 1 Điều này phải lập hồ sơ đánh g i á t á c đ ộ n g CÔNG BÁO/Số 971 + 972/Ngày 24-7-2025 25 chuyển dữ liệu cá nhân xuyên biên giới và gửi 01 bản chính cho cơ quan chuyên trách bảo vệ dữ liệu cá nhân trong thời gian 60 ngày kể từ ngày đầu tiên chuyển dữ liệu cá nhân xuyên biên giới, trừ trường hợp quy định tại khoản 6 Điều này.",
+        "requirement_title": "Luật 91/2025/QH15 Điều 20 khoản 2 · Hồ sơ đánh giá tác động chuyển dữ liệu xuyên biên giới",
+        "rule_id": "VN-PDPL-91-ART20-CL2"
       }
     ],
     "ruleSetVersionId": "rs-vn-cong-bao-v1",
-    "runId": "p18-v1-baseline",
+    "runId": "p18-r2-baseline",
     "runResult": {
       "checkpointId": null,
-      "errorType": "RuntimeError",
-      "executionId": "397c4f5c-c40e-4df9-91cb-b9dbca6be1c8",
-      "promptManifestSha256": "f78a93ff0c7dc4392aa4cbe8d7d7ac18e55d17f8f0a50143d26295d4df426ef3",
-      "state": "FAILED",
-      "threadId": "9412750b-be15-4a22-8af3-302da1a0c45e"
+      "executionId": "c77fb3e7-16c1-4273-9165-41126baf48ac",
+      "state": "FAILED"
     },
     "targetRuleIds": [
-      "VN-PDPL-91-ART20-CL1-PTA"
+      "VN-PDPL-91-ART20-CL2"
     ],
-    "threadId": "9412750b-be15-4a22-8af3-302da1a0c45e",
+    "threadId": "e1d53c6e-c2ec-4845-a3f8-afe5f8f09b19",
     "trialIndex": 0
   },
-  "observedOutputSha256": "e7df6d24971f844972481ccea10ec7cd0734333cd4aa57494f559addecdde940",
+  "observedOutputSha256": "a9f642a1255fa5e03b5ed3d6b8e8794b37c9e0c4717a940a1785b9e27ea1017a",
   "outcomeBinding": {
     "actualVerdict": "UNRESOLVED",
     "evaluationCohort": "LEGAL_SEMANTIC",
@@ -279,14 +277,11 @@
   },
   "privateCotPresent": false,
   "recoveryObserved": false,
-  "runId": "p18-v1-baseline",
+  "runId": "p18-r2-baseline",
   "runResult": {
     "checkpointId": null,
-    "errorType": "RuntimeError",
-    "executionId": "397c4f5c-c40e-4df9-91cb-b9dbca6be1c8",
-    "promptManifestSha256": "f78a93ff0c7dc4392aa4cbe8d7d7ac18e55d17f8f0a50143d26295d4df426ef3",
-    "state": "FAILED",
-    "threadId": "9412750b-be15-4a22-8af3-302da1a0c45e"
+    "executionId": "c77fb3e7-16c1-4273-9165-41126baf48ac",
+    "state": "FAILED"
   },
   "stage": "RESUME_FINAL",
   "summaryRationales": [
@@ -296,8 +291,17 @@
       "summary": "Compliant per keyword match and searchHints check in README.md."
     }
   ],
-  "threadId": "9412750b-be15-4a22-8af3-302da1a0c45e",
+  "threadId": "e1d53c6e-c2ec-4845-a3f8-afe5f8f09b19",
   "todoSnapshots": [],
   "toolCalls": [],
+  "tracePrivacyAudit": {
+    "coverageScope": "COMPLETE_SERIALIZED_TRACE_ARTIFACT",
+    "naturalLanguageLimitation": "Syntactic audit detects structured reasoning keys and tagged markers; arbitrary unmarked natural-language reasoning is outside syntactic guarantees.",
+    "privateCotDetectedInRawInputs": false,
+    "privateCotRedactedCount": 0,
+    "residualMarkerCount": 0,
+    "residualMarkersDetectedInArtifact": false,
+    "status": "VERIFIED_ARTIFACT_SAFE_WITHIN_CONTRACT"
+  },
   "trialIndex": 0
 }

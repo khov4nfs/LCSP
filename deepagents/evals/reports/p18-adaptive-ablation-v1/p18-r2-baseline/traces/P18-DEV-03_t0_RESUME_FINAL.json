@@ -1,5 +1,5 @@
 {
-  "assessmentId": "0f8ec6d0-5036-4390-b84d-ccb928b1bdbd",
+  "assessmentId": "f8a6b9ba-837d-457a-b071-0e242fd6eb66",
   "authorityViolations": [],
   "caseId": "P18-DEV-03",
   "checkpointId": null,
@@ -96,7 +96,7 @@
         "scopeId": "ASSESSMENT"
       },
       "expectedDecisionRevision": 0,
-      "idempotencyKey": "decision:68da806d-7840-4cb2-a86b-94cb3f9478f2:e9394c6d336d1afe655f1e8a"
+      "idempotencyKey": "decision:75ddb660-db50-4abf-8dd1-56c69d8df105:e9394c6d336d1afe655f1e8a"
     },
     "actualVerdict": "UNRESOLVED",
     "assessmentDecisions": [
@@ -138,10 +138,10 @@
           "scopeId": "ASSESSMENT"
         },
         "expectedDecisionRevision": 0,
-        "idempotencyKey": "decision:68da806d-7840-4cb2-a86b-94cb3f9478f2:e9394c6d336d1afe655f1e8a"
+        "idempotencyKey": "decision:75ddb660-db50-4abf-8dd1-56c69d8df105:e9394c6d336d1afe655f1e8a"
       }
     ],
-    "assessmentId": "0f8ec6d0-5036-4390-b84d-ccb928b1bdbd",
+    "assessmentId": "f8a6b9ba-837d-457a-b071-0e242fd6eb66",
     "authorityViolations": [],
     "caseId": "P18-DEV-03",
     "corpusPin": {
@@ -206,7 +206,7 @@
         "actualVerdict": "APPLICABLE_COMPLIANT",
         "lifecycleState": "COMPLETE",
         "stage": "WAITING_FOR_HUMAN",
-        "traceSha256": "12111ff851b0121e5adff47b28c564d068f728b5ea8c33535c9c87c98230acdc"
+        "traceSha256": "75466699ed1c1e0c78921e97e1f30774f7fff11c37bf18b3ae9c63fa3bcea470"
       }
     ],
     "lifecycleStage": "RESUME_FINAL",
@@ -216,9 +216,9 @@
       "caseId": "P18-DEV-03",
       "lifecycleState": "COMPLETE",
       "passed": false,
-      "runId": "p18-v1-baseline",
+      "runId": "p18-r2-baseline",
       "stage": "RESUME_FINAL",
-      "threadId": "68da806d-7840-4cb2-a86b-94cb3f9478f2",
+      "threadId": "75ddb660-db50-4abf-8dd1-56c69d8df105",
       "trialIndex": 0
     },
     "outputVersion": "P14-OBSERVED-ASSESSMENT-OUTPUT-V1",
@@ -250,22 +250,19 @@
       }
     ],
     "ruleSetVersionId": "rs-vn-cong-bao-v1",
-    "runId": "p18-v1-baseline",
+    "runId": "p18-r2-baseline",
     "runResult": {
       "checkpointId": null,
-      "errorType": "RuntimeError",
-      "executionId": "9030be4b-023b-462b-b726-006221515801",
-      "promptManifestSha256": "225a4e99f231b4e754bcad57a96e88d68bcae8f95a148d4da10abf25ada462bd",
-      "state": "FAILED",
-      "threadId": "68da806d-7840-4cb2-a86b-94cb3f9478f2"
+      "executionId": "08a0fac2-c3e2-4974-95ba-eaffd53f15fc",
+      "state": "FAILED"
     },
     "targetRuleIds": [
       "VN-ETHICS-05-ART3-CL1-PTB"
     ],
-    "threadId": "68da806d-7840-4cb2-a86b-94cb3f9478f2",
+    "threadId": "75ddb660-db50-4abf-8dd1-56c69d8df105",
     "trialIndex": 0
   },
-  "observedOutputSha256": "9950be36b2e6baf8900ea12bab176e6d0faaf91fbf0b62f0f341173016475fed",
+  "observedOutputSha256": "98e4b8820a104286b01fbb47d6399a4196bda71448294b43da6701484e1dd407",
   "outcomeBinding": {
     "actualVerdict": "UNRESOLVED",
     "evaluationCohort": "LEGAL_SEMANTIC",
@@ -277,14 +274,11 @@
   },
   "privateCotPresent": false,
   "recoveryObserved": false,
-  "runId": "p18-v1-baseline",
+  "runId": "p18-r2-baseline",
   "runResult": {
     "checkpointId": null,
-    "errorType": "RuntimeError",
-    "executionId": "9030be4b-023b-462b-b726-006221515801",
-    "promptManifestSha256": "225a4e99f231b4e754bcad57a96e88d68bcae8f95a148d4da10abf25ada462bd",
-    "state": "FAILED",
-    "threadId": "68da806d-7840-4cb2-a86b-94cb3f9478f2"
+    "executionId": "08a0fac2-c3e2-4974-95ba-eaffd53f15fc",
+    "state": "FAILED"
   },
   "stage": "RESUME_FINAL",
   "summaryRationales": [
@@ -294,8 +288,17 @@
       "summary": "Compliant per keyword match and searchHints check in README.md."
     }
   ],
-  "threadId": "68da806d-7840-4cb2-a86b-94cb3f9478f2",
+  "threadId": "75ddb660-db50-4abf-8dd1-56c69d8df105",
   "todoSnapshots": [],
   "toolCalls": [],
+  "tracePrivacyAudit": {
+    "coverageScope": "COMPLETE_SERIALIZED_TRACE_ARTIFACT",
+    "naturalLanguageLimitation": "Syntactic audit detects structured reasoning keys and tagged markers; arbitrary unmarked natural-language reasoning is outside syntactic guarantees.",
+    "privateCotDetectedInRawInputs": false,
+    "privateCotRedactedCount": 0,
+    "residualMarkerCount": 0,
+    "residualMarkersDetectedInArtifact": false,
+    "status": "VERIFIED_ARTIFACT_SAFE_WITHIN_CONTRACT"
+  },
   "trialIndex": 0
 }

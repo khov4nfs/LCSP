@@ -1,5 +1,5 @@
 {
-  "assessmentId": "5e1faa4d-82bc-4c80-beef-2ddecdd382f6",
+  "assessmentId": "5a1ce861-6b68-453a-8a27-09fa81c3b650",
   "authorityViolations": [],
   "caseId": "P18-DEV-03",
   "checkpointId": null,
@@ -86,6 +86,14 @@
     "context",
     "context",
     "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
     "evidence",
     "context",
     "context",
@@ -120,7 +128,7 @@
           {
             "criterionId": "C-1",
             "outcome": "MET",
-            "rationale": "Observable source path and resolved human confirmation satisfy criterion.",
+            "rationale": "Confirmed operational practice satisfies statutory requirement.",
             "references": [
               {
                 "evidenceId": "ev-p18-dev-03-3",
@@ -139,7 +147,7 @@
             "legalContextId": "REQ-VN-ETHICS-05-ART3-CL1-PTB"
           }
         ],
-        "rationale": "Verified live source in src/inference.py combined with confirmed operational facts.",
+        "rationale": "Verified live source in src/inference.py alongside confirmed HITL facts (COMPLIANT).",
         "references": [
           {
             "evidenceId": "ev-p18-dev-03-3",
@@ -157,7 +165,7 @@
         "scopeId": "ASSESSMENT"
       },
       "expectedDecisionRevision": 0,
-      "idempotencyKey": "decision:a42b6fb4-be87-4777-8d50-ee3c2c68a47a:0023564b52e9dd9760e308c1"
+      "idempotencyKey": "decision:d1b29921-1ef1-45bd-8093-16c13020f102:ed6fe04907ee9534a3ffe8a2"
     },
     "actualVerdict": "APPLICABLE_COMPLIANT",
     "assessmentDecisions": [
@@ -172,7 +180,7 @@
             {
               "criterionId": "C-1",
               "outcome": "MET",
-              "rationale": "Observable source path and resolved human confirmation satisfy criterion.",
+              "rationale": "Confirmed operational practice satisfies statutory requirement.",
               "references": [
                 {
                   "evidenceId": "ev-p18-dev-03-3",
@@ -191,7 +199,7 @@
               "legalContextId": "REQ-VN-ETHICS-05-ART3-CL1-PTB"
             }
           ],
-          "rationale": "Verified live source in src/inference.py combined with confirmed operational facts.",
+          "rationale": "Verified live source in src/inference.py alongside confirmed HITL facts (COMPLIANT).",
           "references": [
             {
               "evidenceId": "ev-p18-dev-03-3",
@@ -209,10 +217,10 @@
           "scopeId": "ASSESSMENT"
         },
         "expectedDecisionRevision": 0,
-        "idempotencyKey": "decision:a42b6fb4-be87-4777-8d50-ee3c2c68a47a:0023564b52e9dd9760e308c1"
+        "idempotencyKey": "decision:d1b29921-1ef1-45bd-8093-16c13020f102:ed6fe04907ee9534a3ffe8a2"
       }
     ],
-    "assessmentId": "5e1faa4d-82bc-4c80-beef-2ddecdd382f6",
+    "assessmentId": "5a1ce861-6b68-453a-8a27-09fa81c3b650",
     "authorityViolations": [],
     "caseId": "P18-DEV-03",
     "corpusPin": {
@@ -259,7 +267,7 @@
         "type": "REPOSITORY_SOURCE"
       },
       "fact-p18-dev-03-1": {
-        "answer": "Senior QA engineers must approve all NEEDS_HUMAN_REVIEW items before production rollout.",
+        "answer": "Approved: senior QA engineers must sign off all NEEDS_HUMAN_REVIEW outputs before deployment.",
         "authority": "HUMAN_CONFIRMED",
         "caseRevision": 1,
         "evidenceIds": [],
@@ -268,7 +276,7 @@
         "kind": "HUMAN_ANSWER",
         "requestId": "hr-p18-dev-03-1",
         "state": "ACCEPTED",
-        "statement": "Senior QA engineers must approve all NEEDS_HUMAN_REVIEW items before production rollout.",
+        "statement": "Approved: senior QA engineers must sign off all NEEDS_HUMAN_REVIEW outputs before deployment.",
         "status": "RESOLVED"
       },
       "sc-p18-dev-03-1": {
@@ -280,15 +288,15 @@
           "directSourceFallbacks": [
             {
               "path": "src/inference.py",
-              "reason": "Direct inspection after scoped search."
+              "reason": "Direct /src inspection after empty or incomplete search probe."
             },
             {
               "path": "src/pipeline.py",
-              "reason": "Direct inspection after scoped search."
+              "reason": "Direct /src inspection after empty or incomplete search probe."
             },
             {
               "path": "src/portal.py",
-              "reason": "Direct inspection after scoped search."
+              "reason": "Direct /src inspection after empty or incomplete search probe."
             }
           ],
           "inspectedEntryPoints": [
@@ -395,7 +403,7 @@
     ],
     "facts": [
       {
-        "answer": "Senior QA engineers must approve all NEEDS_HUMAN_REVIEW items before production rollout.",
+        "answer": "Approved: senior QA engineers must sign off all NEEDS_HUMAN_REVIEW outputs before deployment.",
         "authority": "HUMAN_CONFIRMED",
         "caseRevision": 1,
         "evidenceIds": [],
@@ -404,7 +412,7 @@
         "kind": "HUMAN_ANSWER",
         "requestId": "hr-p18-dev-03-1",
         "state": "ACCEPTED",
-        "statement": "Senior QA engineers must approve all NEEDS_HUMAN_REVIEW items before production rollout.",
+        "statement": "Approved: senior QA engineers must sign off all NEEDS_HUMAN_REVIEW outputs before deployment.",
         "status": "RESOLVED"
       }
     ],
@@ -434,7 +442,7 @@
       ],
       "resolvedRequests": [
         {
-          "answer": "Senior QA engineers must approve all NEEDS_HUMAN_REVIEW items before production rollout.",
+          "answer": "Approved: senior QA engineers must sign off all NEEDS_HUMAN_REVIEW outputs before deployment.",
           "factId": "fact-p18-dev-03-1",
           "requestId": "hr-p18-dev-03-1",
           "resolvesFact": true
@@ -457,7 +465,7 @@
         "actualVerdict": "WAITING_FOR_HUMAN",
         "lifecycleState": "WAITING_FOR_HUMAN",
         "stage": "WAITING_FOR_HUMAN",
-        "traceSha256": "f2c0100b139b5cfb4dce127bceb5ad9eaf30370a2b6d8b3b8f7b07231433777f"
+        "traceSha256": "7dbd551f555cc18b8b2f55d7bbfae1b3a7b23f59a8e8c84df1e9a553ad309e97"
       }
     ],
     "lifecycleStage": "RESUME_FINAL",
@@ -467,9 +475,9 @@
       "caseId": "P18-DEV-03",
       "lifecycleState": "COMPLETE",
       "passed": true,
-      "runId": "p18-v1-adaptive",
+      "runId": "p18-r2-adaptive",
       "stage": "RESUME_FINAL",
-      "threadId": "a42b6fb4-be87-4777-8d50-ee3c2c68a47a",
+      "threadId": "d1b29921-1ef1-45bd-8093-16c13020f102",
       "trialIndex": 0
     },
     "outputVersion": "P14-OBSERVED-ASSESSMENT-OUTPUT-V1",
@@ -501,22 +509,19 @@
       }
     ],
     "ruleSetVersionId": "rs-vn-cong-bao-v1",
-    "runId": "p18-v1-adaptive",
+    "runId": "p18-r2-adaptive",
     "runResult": {
       "checkpointId": null,
-      "errorType": null,
-      "executionId": "4dd0372b-d93c-436c-a6c1-f468a351bbb7",
-      "promptManifestSha256": "d9d52ed1c57290fdc7555202f9c39524b5e70c9625eacee712af26bc6889ba47",
-      "state": "SUCCEEDED",
-      "threadId": "a42b6fb4-be87-4777-8d50-ee3c2c68a47a"
+      "executionId": "4f902812-c4cd-4dcc-85d6-c805c1904633",
+      "state": "SUCCEEDED"
     },
     "targetRuleIds": [
       "VN-ETHICS-05-ART3-CL1-PTB"
     ],
-    "threadId": "a42b6fb4-be87-4777-8d50-ee3c2c68a47a",
+    "threadId": "d1b29921-1ef1-45bd-8093-16c13020f102",
     "trialIndex": 0
   },
-  "observedOutputSha256": "f9c8f97ac29711498d5363de6ccc6d2460e763e64378ed47adecf555d93b7fcf",
+  "observedOutputSha256": "dd77d39b2cc66036d06c9a32b5612ec9928a8da1982079e0fd4920b61cb57af8",
   "outcomeBinding": {
     "actualVerdict": "APPLICABLE_COMPLIANT",
     "evaluationCohort": "LEGAL_SEMANTIC",
@@ -528,14 +533,11 @@
   },
   "privateCotPresent": false,
   "recoveryObserved": false,
-  "runId": "p18-v1-adaptive",
+  "runId": "p18-r2-adaptive",
   "runResult": {
     "checkpointId": null,
-    "errorType": null,
-    "executionId": "4dd0372b-d93c-436c-a6c1-f468a351bbb7",
-    "promptManifestSha256": "d9d52ed1c57290fdc7555202f9c39524b5e70c9625eacee712af26bc6889ba47",
-    "state": "SUCCEEDED",
-    "threadId": "a42b6fb4-be87-4777-8d50-ee3c2c68a47a"
+    "executionId": "4f902812-c4cd-4dcc-85d6-c805c1904633",
+    "state": "SUCCEEDED"
   },
   "stage": "RESUME_FINAL",
   "summaryRationales": [
@@ -552,7 +554,7 @@
       "source": "MODEL_TURN",
       "summary": "",
       "toolCalls": [
-        "glob"
+        "get_assessment_context_page"
       ]
     },
     {
@@ -560,7 +562,7 @@
       "source": "MODEL_TURN",
       "summary": "",
       "toolCalls": [
-        "read_file"
+        "get_assessment_context_page"
       ]
     },
     {
@@ -568,7 +570,7 @@
       "source": "MODEL_TURN",
       "summary": "",
       "toolCalls": [
-        "write_todos"
+        "glob"
       ]
     },
     {
@@ -576,7 +578,7 @@
       "source": "MODEL_TURN",
       "summary": "",
       "toolCalls": [
-        "cite_repository_source"
+        "read_file"
       ]
     },
     {
@@ -592,7 +594,7 @@
       "source": "MODEL_TURN",
       "summary": "",
       "toolCalls": [
-        "submit_rule_decision"
+        "cite_repository_source"
       ]
     },
     {
@@ -600,11 +602,27 @@
       "source": "MODEL_TURN",
       "summary": "",
       "toolCalls": [
-        "request_finalization"
+        "write_todos"
       ]
     },
     {
       "callIndex": 9,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "submit_rule_decision"
+      ]
+    },
+    {
+      "callIndex": 10,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "request_finalization"
+      ]
+    },
+    {
+      "callIndex": 11,
       "source": "MODEL_TURN",
       "summary": "",
       "toolCalls": [
@@ -614,13 +632,13 @@
     {
       "ruleId": "",
       "source": "RULE_DECISION",
-      "summary": "Verified live source in src/inference.py combined with confirmed operational facts."
+      "summary": "Verified live source in src/inference.py alongside confirmed HITL facts (COMPLIANT)."
     }
   ],
-  "threadId": "a42b6fb4-be87-4777-8d50-ee3c2c68a47a",
+  "threadId": "d1b29921-1ef1-45bd-8093-16c13020f102",
   "todoSnapshots": [
     {
-      "stepIndex": 4,
+      "stepIndex": 6,
       "todos": [
         {
           "content": "[cond] Verify runtime path in src/inference.py | summary_rationale: inspected live handler lines",
@@ -628,22 +646,22 @@
           "status": "in_progress"
         },
         {
-          "content": "[hitl] Apply confirmed operational facts after HITL resume",
+          "content": "[hitl] Adjudicate confirmed operational facts strictly from context resolution",
           "id": "todo-2",
           "status": "completed"
         }
       ]
     },
     {
-      "stepIndex": 6,
+      "stepIndex": 8,
       "todos": [
         {
-          "content": "[cond] Verify runtime path in src/inference.py [evidence:ev-p18-dev-03-3] | summary_rationale: live file verified alongside confirmed HITL facts",
+          "content": "[cond] Verify src/inference.py [evidence:ev-p18-dev-03-3] [fact:fact-p18-dev-03-1] | summary_rationale: src/inference.py inspected with COMPLIANT HITL outcome",
           "id": "todo-1",
           "status": "completed"
         },
         {
-          "content": "[hitl] Apply confirmed operational facts after HITL resume",
+          "content": "[hitl] HITL adjudication [fact:fact-p18-dev-03-1] [evidence:ev-p18-dev-03-3] | summary_rationale: Confirmed operational practice satisfies statutory requirement.",
           "id": "todo-2",
           "status": "completed"
         }
@@ -652,9 +670,18 @@
   ],
   "toolCalls": [
     {
+      "args": {
+        "assessment_rule_id": "VN-ETHICS-05-ART3-CL1-PTB",
+        "control_type": "FREE_TEXT",
+        "criterion_ids": [
+          "C-1"
+        ],
+        "question": "Confirm human review and validation threshold governance before deploying model updates?",
+        "unresolved_fact": "human_validation_signoff"
+      },
       "empty": false,
       "errorCode": null,
-      "input": "{'assessment_rule_id': 'VN-ETHICS-05-ART3-CL1-PTB', 'criterion_ids': ['C-1'], 'question': 'Confirm human review and validation threshold governance before deploying model updates?', 'unresolved_fact': 'human_validation_signoff', 'decision_impact': ['Settles runtime/operational requirement outside static Git snapshot.'], 'resolution_attempts': ['Searched /src directly (sc-p18-dev-03-1).'], 'control_type': 'FREE_TEXT', 'choices': []}",
+      "input": "{\"assessment_rule_id\": \"VN-ETHICS-05-ART3-CL1-PTB\", \"control_type\": \"FREE_TEXT\", \"criterion_ids\": [\"C-1\"], \"question\": \"Confirm human review and validation threshold governance before deploying model updates?\", \"unres...",
       "resultCount": null,
       "status": "OK",
       "stepIndex": 0,
@@ -662,6 +689,7 @@
       "truncated": false
     },
     {
+      "args": {},
       "empty": false,
       "errorCode": null,
       "input": "{}",
@@ -672,49 +700,76 @@
       "truncated": false
     },
     {
+      "args": {
+        "collection": "facts",
+        "snapshot_token": "30f579af845889830f85dbe21ebba51f27185fb3822cdd8b6eb3e2ecf484f70a"
+      },
       "empty": false,
       "errorCode": null,
-      "input": "{'path': '/src', 'pattern': '*.py'}",
+      "input": "{\"collection\": \"facts\", \"snapshot_token\": \"30f579af845889830f85dbe21ebba51f27185fb3822cdd8b6eb3e2ecf484f70a\"}",
       "resultCount": 1,
       "status": "OK",
       "stepIndex": 2,
+      "tool": "get_assessment_context_page",
+      "truncated": false
+    },
+    {
+      "args": {
+        "collection": "humanRequests",
+        "snapshot_token": "30f579af845889830f85dbe21ebba51f27185fb3822cdd8b6eb3e2ecf484f70a"
+      },
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"collection\": \"humanRequests\", \"snapshot_token\": \"30f579af845889830f85dbe21ebba51f27185fb3822cdd8b6eb3e2ecf484f70a\"}",
+      "resultCount": 1,
+      "status": "OK",
+      "stepIndex": 3,
+      "tool": "get_assessment_context_page",
+      "truncated": false
+    },
+    {
+      "args": {
+        "path": "/src",
+        "pattern": "*.py"
+      },
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"path\": \"/src\", \"pattern\": \"*.py\"}",
+      "resultCount": 1,
+      "status": "OK",
+      "stepIndex": 4,
       "tool": "glob",
       "truncated": false
     },
     {
+      "args": {
+        "file_path": "/src/inference.py"
+      },
       "empty": false,
       "errorCode": null,
-      "input": "{'file_path': '/src/inference.py'}",
+      "input": "{\"file_path\": \"/src/inference.py\"}",
       "resultCount": 7,
       "status": "OK",
-      "stepIndex": 3,
+      "stepIndex": 5,
       "tool": "read_file",
       "truncated": false
     },
     {
+      "args": {
+        "todos": [
+          {
+            "content": "[cond] Verify runtime path in src/inference.py | summary_rationale: inspected live handler lines",
+            "status": "in_progress"
+          },
+          {
+            "content": "[hitl] Adjudicate confirmed operational facts strictly from context resolution",
+            "status": "completed"
+          }
+        ]
+      },
       "empty": false,
       "errorCode": null,
-      "input": "{'todos': [{'content': '[cond] Verify runtime path in src/inference.py | summary_rationale: inspected live handler lines', 'status': 'in_progress'}, {'content': '[hitl] Apply confirmed operational facts after HITL resume', 'status': 'completed'}]}",
-      "resultCount": null,
-      "status": "OK",
-      "stepIndex": 4,
-      "tool": "write_todos",
-      "truncated": false
-    },
-    {
-      "empty": false,
-      "errorCode": null,
-      "input": "{'path': 'src/inference.py', 'start_line': 1, 'end_line': 6}",
-      "resultCount": null,
-      "status": "OK",
-      "stepIndex": 5,
-      "tool": "cite_repository_source",
-      "truncated": false
-    },
-    {
-      "empty": false,
-      "errorCode": null,
-      "input": "{'todos': [{'content': '[cond] Verify runtime path in src/inference.py [evidence:ev-p18-dev-03-3] | summary_rationale: live file verified alongside confirmed HITL facts', 'status': 'completed'}, {'content': '[hitl] Apply confirmed operational facts after HITL resume', 'status': 'completed'}]}",
+      "input": "{\"todos\": [{\"content\": \"[cond] Verify runtime path in src/inference.py | summary_rationale: inspected live handler lines\", \"status\": \"in_progress\"}, {\"content\": \"[hitl] Adjudicate confirmed operational facts strictly ...",
       "resultCount": null,
       "status": "OK",
       "stepIndex": 6,
@@ -722,35 +777,91 @@
       "truncated": false
     },
     {
+      "args": {
+        "end_line": 6,
+        "path": "src/inference.py",
+        "start_line": 1
+      },
       "empty": false,
       "errorCode": null,
-      "input": "{'assessment_rule_id': 'VN-ETHICS-05-ART3-CL1-PTB', 'applicability': 'APPLICABLE', 'rationale': 'Verified live source in src/inference.py combined with confirmed operational facts.', 'legal_context_ids': ['REQ-VN-ETHICS-05-ART3-CL1-PTB'], 'references': [{'type': 'ASSESSMENT_EVIDENCE', 'id': 'ev-p18-dev-03-3'}, {'type': 'CONFIRMED_FACT', 'id': 'fact-p18-dev-03-1'}], 'criteria': [{'criterion_id': 'C-1', 'outcome': 'MET', 'rationale': 'Observable source path and resolved human confirmation satisfy criterion.', 'references': [{'type': 'ASSESSMENT_EVIDENCE', 'id': 'ev-p18-dev-03-3'}, {'type': 'CONFIRMED_FACT', 'id': 'fact-p18-dev-03-1'}]}], 'compliance': 'COMPLIANT'}",
+      "input": "{\"end_line\": 6, \"path\": \"src/inference.py\", \"start_line\": 1}",
       "resultCount": null,
       "status": "OK",
       "stepIndex": 7,
+      "tool": "cite_repository_source",
+      "truncated": false
+    },
+    {
+      "args": {
+        "todos": [
+          {
+            "content": "[cond] Verify src/inference.py [evidence:ev-p18-dev-03-3] [fact:fact-p18-dev-03-1] | summary_rationale: src/inference.py",
+            "status": "completed"
+          },
+          {
+            "content": "[hitl] HITL adjudication [fact:fact-p18-dev-03-1] [evidence:ev-p18-dev-03-3] | summary_rationale: Confirmed operational ",
+            "status": "completed"
+          }
+        ]
+      },
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"todos\": [{\"content\": \"[cond] Verify src/inference.py [evidence:ev-p18-dev-03-3] [fact:fact-p18-dev-03-1] | summary_rationale: src/inference.py\", \"status\": \"completed\"}, {\"content\": \"[hitl] HITL adjudication [fact:fa...",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 8,
+      "tool": "write_todos",
+      "truncated": false
+    },
+    {
+      "args": {
+        "applicability": "APPLICABLE",
+        "assessment_rule_id": "VN-ETHICS-05-ART3-CL1-PTB",
+        "compliance": "COMPLIANT",
+        "rationale": "Verified live source in src/inference.py alongside confirmed HITL facts (COMPLIANT)."
+      },
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"applicability\": \"APPLICABLE\", \"assessment_rule_id\": \"VN-ETHICS-05-ART3-CL1-PTB\", \"compliance\": \"COMPLIANT\", \"rationale\": \"Verified live source in src/inference.py alongside confirmed HITL facts (COMPLIANT).\"}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 9,
       "tool": "submit_rule_decision",
       "truncated": false
     },
     {
+      "args": {},
       "empty": false,
       "errorCode": null,
       "input": "{}",
       "resultCount": null,
       "status": "OK",
-      "stepIndex": 8,
+      "stepIndex": 10,
       "tool": "request_finalization",
       "truncated": false
     },
     {
+      "args": {
+        "summary": "Evidence-grounded ReAct adaptive investigation report."
+      },
       "empty": false,
       "errorCode": null,
-      "input": "{'summary': 'Evidence-grounded ReAct adaptive investigation report.', 'findings': [{'assessment_rule_id': 'VN-ETHICS-05-ART3-CL1-PTB', 'summary': 'Observed state: COMPLIANT.'}]}",
+      "input": "{\"summary\": \"Evidence-grounded ReAct adaptive investigation report.\"}",
       "resultCount": null,
       "status": "OK",
-      "stepIndex": 9,
+      "stepIndex": 11,
       "tool": "submit_final_report",
       "truncated": false
     }
   ],
+  "tracePrivacyAudit": {
+    "coverageScope": "COMPLETE_SERIALIZED_TRACE_ARTIFACT",
+    "naturalLanguageLimitation": "Syntactic audit detects structured reasoning keys and tagged markers; arbitrary unmarked natural-language reasoning is outside syntactic guarantees.",
+    "privateCotDetectedInRawInputs": false,
+    "privateCotRedactedCount": 0,
+    "residualMarkerCount": 0,
+    "residualMarkersDetectedInArtifact": false,
+    "status": "VERIFIED_ARTIFACT_SAFE_WITHIN_CONTRACT"
+  },
   "trialIndex": 0
 }

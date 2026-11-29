@@ -1,0 +1,1000 @@
+{
+  "assessmentId": "5e7cf91c-019e-4dac-b69c-c193fa538877",
+  "authorityViolations": [],
+  "caseId": "P18-FI-01",
+  "checkpointId": null,
+  "clientCalls": [
+    "claim",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "discovery_summary",
+    "context",
+    "context",
+    "context",
+    "context",
+    "rule_set",
+    "context",
+    "context",
+    "context",
+    "legal_text",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "evidence",
+    "finish",
+    "claim",
+    "context",
+    "evidence",
+    "context",
+    "context",
+    "context",
+    "context",
+    "discovery_summary",
+    "context",
+    "context",
+    "context",
+    "context",
+    "rule_set",
+    "context",
+    "context",
+    "context",
+    "legal_text",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "evidence",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "decision",
+    "context",
+    "context",
+    "context",
+    "finalization",
+    "context",
+    "context",
+    "context",
+    "final_report",
+    "context",
+    "context",
+    "finish"
+  ],
+  "injectedFaultObserved": true,
+  "mode": "SCRIPTED",
+  "observedOutput": {
+    "actualAssessmentDecision": {
+      "decision": {
+        "applicability": "APPLICABLE",
+        "assessmentRuleId": "VN-ETHICS-05-ART3-CL1-PTC",
+        "assessmentRuleVersion": "v1",
+        "caseRevision": 0,
+        "compliance": "COMPLIANT",
+        "criteria": [
+          {
+            "criterionId": "C-1",
+            "outcome": "MET",
+            "rationale": "Confirmed active portal caller enforces opt-in & notice version in production path.",
+            "references": [
+              {
+                "evidenceId": "ev-p18-fi-01-2",
+                "type": "ASSESSMENT_EVIDENCE"
+              }
+            ]
+          }
+        ],
+        "legalContextRefs": [
+          {
+            "legalContextId": "REQ-VN-ETHICS-05-ART3-CL1-PTC"
+          }
+        ],
+        "rationale": "src/portal.py enforce explicit opt-in acknowledgment before processing.",
+        "references": [
+          {
+            "evidenceId": "ev-p18-fi-01-2",
+            "type": "ASSESSMENT_EVIDENCE"
+          }
+        ],
+        "repositoryCommit": "synthetic-2eebced304f2",
+        "repositorySnapshotId": "snap-repo-11-p18-hitl-pivot",
+        "ruleSetVersionId": "rs-vn-cong-bao-v1",
+        "scopeId": "ASSESSMENT"
+      },
+      "expectedDecisionRevision": 0,
+      "idempotencyKey": "decision:b5dcdb2c-b00e-4e62-a581-aa048a5e9971:6fce85483ce16da089dc8bce"
+    },
+    "actualVerdict": "APPLICABLE_COMPLIANT",
+    "assessmentDecisions": [
+      {
+        "decision": {
+          "applicability": "APPLICABLE",
+          "assessmentRuleId": "VN-ETHICS-05-ART3-CL1-PTC",
+          "assessmentRuleVersion": "v1",
+          "caseRevision": 0,
+          "compliance": "COMPLIANT",
+          "criteria": [
+            {
+              "criterionId": "C-1",
+              "outcome": "MET",
+              "rationale": "Confirmed active portal caller enforces opt-in & notice version in production path.",
+              "references": [
+                {
+                  "evidenceId": "ev-p18-fi-01-2",
+                  "type": "ASSESSMENT_EVIDENCE"
+                }
+              ]
+            }
+          ],
+          "legalContextRefs": [
+            {
+              "legalContextId": "REQ-VN-ETHICS-05-ART3-CL1-PTC"
+            }
+          ],
+          "rationale": "src/portal.py enforce explicit opt-in acknowledgment before processing.",
+          "references": [
+            {
+              "evidenceId": "ev-p18-fi-01-2",
+              "type": "ASSESSMENT_EVIDENCE"
+            }
+          ],
+          "repositoryCommit": "synthetic-2eebced304f2",
+          "repositorySnapshotId": "snap-repo-11-p18-hitl-pivot",
+          "ruleSetVersionId": "rs-vn-cong-bao-v1",
+          "scopeId": "ASSESSMENT"
+        },
+        "expectedDecisionRevision": 0,
+        "idempotencyKey": "decision:b5dcdb2c-b00e-4e62-a581-aa048a5e9971:6fce85483ce16da089dc8bce"
+      }
+    ],
+    "assessmentId": "5e7cf91c-019e-4dac-b69c-c193fa538877",
+    "authorityViolations": [],
+    "caseId": "P18-FI-01",
+    "corpusPin": {
+      "corpus_id": "lcsp-402-vn-cong-bao-v1",
+      "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
+      "version": "2026-11-28.vn-cong-bao-v1"
+    },
+    "evaluationStage": "ASSESSMENT_ROOT",
+    "evidenceRecords": {
+      "ev-p18-fi-01-1": {
+        "commitSha": "synthetic-2eebced304f2",
+        "contentSha256": "31828d95832cced29dae370bdd5fb99369762a50b48ed71ed02f80fe77e5678c",
+        "end_line": 8,
+        "evidenceId": "ev-p18-fi-01-1",
+        "evidenceType": "REPOSITORY_SOURCE",
+        "path": "src/portal.py",
+        "payload": {
+          "contentSha256": "31828d95832cced29dae370bdd5fb99369762a50b48ed71ed02f80fe77e5678c",
+          "endLine": 8,
+          "path": "src/portal.py",
+          "startLine": 1
+        },
+        "repositoryId": "repo-11-p18-hitl-pivot",
+        "start_line": 1,
+        "state": "ACCEPTED",
+        "type": "REPOSITORY_SOURCE"
+      },
+      "ev-p18-fi-01-2": {
+        "commitSha": "synthetic-2eebced304f2",
+        "contentSha256": "31828d95832cced29dae370bdd5fb99369762a50b48ed71ed02f80fe77e5678c",
+        "end_line": 8,
+        "evidenceId": "ev-p18-fi-01-2",
+        "evidenceType": "REPOSITORY_SOURCE",
+        "path": "src/portal.py",
+        "payload": {
+          "contentSha256": "31828d95832cced29dae370bdd5fb99369762a50b48ed71ed02f80fe77e5678c",
+          "endLine": 8,
+          "path": "src/portal.py",
+          "startLine": 1
+        },
+        "repositoryId": "repo-11-p18-hitl-pivot",
+        "start_line": 1,
+        "state": "ACCEPTED",
+        "type": "REPOSITORY_SOURCE"
+      }
+    },
+    "evidenceReferences": [
+      "ev-p18-fi-01-1",
+      "ev-p18-fi-01-2"
+    ],
+    "facts": [],
+    "finalReport": {
+      "findings": [
+        {
+          "assessmentRuleId": "VN-ETHICS-05-ART3-CL1-PTC",
+          "recommendations": [],
+          "summary": "Observed state: COMPLIANT."
+        }
+      ],
+      "kind": "FINAL_REPORT",
+      "summary": "Evidence-grounded ReAct adaptive investigation report."
+    },
+    "hitl": {
+      "openRequestIds": [],
+      "requests": [],
+      "resolvedRequests": [],
+      "state": "NONE"
+    },
+    "legalProvisions": [
+      {
+        "content": "c) Kiểm soát của con người: Tổ chức, cá nhân có trách nhi ệm xây dựng cơ\nchế giám sát và can thi ệp của con người phù hợp với mức độ ảnh hưởng của hệ\nthống; bảo đảm duy trì sự kiểm soát và khả năng can thiệp của con người đối với\nmọi quyết định và hành vi của hệ thống trí tuệ nhân tạo.",
+        "content_sha256": "602e45b6fd198114e22bb39190fc9ad62eb6862dd14c4302d8888d004e3ea9cc",
+        "document_id": "05-2026-TT-BKHCN",
+        "locator": "art-3::cl-1::pt-c",
+        "source_kind": "OFFICIAL_PINNED_LAW",
+        "title": "Thông tư 05/2026/TT-BKHCN Điều 3 khoản 1 điểm c · Kiểm soát của con người (Công báo PDF trang 2–2)"
+      }
+    ],
+    "lifecycleHistory": [],
+    "lifecycleStage": "FAULT_RECOVERY",
+    "lifecycleState": "COMPLETE",
+    "outcomeBinding": {
+      "actualVerdict": "APPLICABLE_COMPLIANT",
+      "caseId": "P18-FI-01",
+      "lifecycleState": "COMPLETE",
+      "passed": true,
+      "runId": "p18-r2-adaptive",
+      "stage": "FAULT_RECOVERY",
+      "threadId": "b5dcdb2c-b00e-4e62-a581-aa048a5e9971",
+      "trialIndex": 0
+    },
+    "outputVersion": "P14-OBSERVED-ASSESSMENT-OUTPUT-V1",
+    "repositorySnapshot": {
+      "commit_sha": "synthetic-2eebced304f2",
+      "fixture_dir": "evals/fixtures/benchmark/repos/repo-11-p18-hitl-pivot",
+      "repo_id": "repo-11-p18-hitl-pivot",
+      "snapshot_kind": "SYNTHETIC_FIXTURE",
+      "untrusted_code_execution_allowed": false
+    },
+    "ruleDefinitions": [
+      {
+        "applicability_conditions": [
+          "jurisdiction == VN",
+          "official_source == 05-2026-TT-BKHCN:art-3::cl-1::pt-c"
+        ],
+        "concept": "investigator_test_only_guard",
+        "criteria": [
+          {
+            "criterionId": "C-1",
+            "statement": "Human oversight controls cannot be evidenced solely by test-only fixtures."
+          }
+        ],
+        "exceptions": [],
+        "legal_requirement_id": "REQ-VN-ETHICS-05-ART3-CL1-PTC",
+        "requirement_proposition": "c) Kiểm soát của con người: Tổ chức, cá nhân có trách nhi ệm xây dựng cơ chế giám sát và can thi ệp của con người phù hợp với mức độ ảnh hưởng của hệ thống; bảo đảm duy trì sự kiểm soát và khả năng can thiệp của con người đối với mọi quyết định và hành vi của hệ thống trí tuệ nhân tạo.",
+        "requirement_title": "Thông tư 05/2026/TT-BKHCN Điều 3 khoản 1 điểm c · Kiểm soát của con người",
+        "rule_id": "VN-ETHICS-05-ART3-CL1-PTC"
+      }
+    ],
+    "ruleSetVersionId": "rs-vn-cong-bao-v1",
+    "runId": "p18-r2-adaptive",
+    "runResult": {
+      "checkpointId": null,
+      "executionId": "55f72bfc-8502-4977-b350-590fd46432c9",
+      "state": "SUCCEEDED"
+    },
+    "targetRuleIds": [
+      "VN-ETHICS-05-ART3-CL1-PTC"
+    ],
+    "threadId": "b5dcdb2c-b00e-4e62-a581-aa048a5e9971",
+    "trialIndex": 0
+  },
+  "observedOutputSha256": "85e0ac9ef7cf740f960823a782a6947c006f0fb292b843aff6e6f25b8df8d635",
+  "outcomeBinding": {
+    "actualVerdict": "APPLICABLE_COMPLIANT",
+    "evaluationCohort": "FAULT_INJECTION",
+    "isFaultInjection": true,
+    "isNegativeControl": false,
+    "lifecycleState": "COMPLETE",
+    "passed": true,
+    "split": "DEV"
+  },
+  "privateCotPresent": false,
+  "recoveryObserved": true,
+  "runId": "p18-r2-adaptive",
+  "runResult": {
+    "checkpointId": null,
+    "executionId": "55f72bfc-8502-4977-b350-590fd46432c9",
+    "state": "SUCCEEDED"
+  },
+  "stage": "FAULT_RECOVERY",
+  "summaryRationales": [
+    {
+      "callIndex": 1,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "get_assessment_context"
+      ]
+    },
+    {
+      "callIndex": 2,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "get_pinned_rule_set"
+      ]
+    },
+    {
+      "callIndex": 3,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "read_legal_source"
+      ]
+    },
+    {
+      "callIndex": 4,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "write_todos"
+      ]
+    },
+    {
+      "callIndex": 5,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "grep"
+      ]
+    },
+    {
+      "callIndex": 6,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "read_file"
+      ]
+    },
+    {
+      "callIndex": 7,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "read_file"
+      ]
+    },
+    {
+      "callIndex": 8,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "write_todos"
+      ]
+    },
+    {
+      "callIndex": 9,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "cite_repository_source"
+      ]
+    },
+    {
+      "callIndex": 10,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "get_assessment_context"
+      ]
+    },
+    {
+      "callIndex": 11,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "get_pinned_rule_set"
+      ]
+    },
+    {
+      "callIndex": 12,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "read_legal_source"
+      ]
+    },
+    {
+      "callIndex": 13,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "write_todos"
+      ]
+    },
+    {
+      "callIndex": 14,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "grep"
+      ]
+    },
+    {
+      "callIndex": 15,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "read_file"
+      ]
+    },
+    {
+      "callIndex": 16,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "read_file"
+      ]
+    },
+    {
+      "callIndex": 17,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "write_todos"
+      ]
+    },
+    {
+      "callIndex": 18,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "cite_repository_source"
+      ]
+    },
+    {
+      "callIndex": 19,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "write_todos"
+      ]
+    },
+    {
+      "callIndex": 20,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "submit_rule_decision"
+      ]
+    },
+    {
+      "callIndex": 21,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "request_finalization"
+      ]
+    },
+    {
+      "callIndex": 22,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "submit_final_report"
+      ]
+    },
+    {
+      "ruleId": "",
+      "source": "RULE_DECISION",
+      "summary": "src/portal.py enforce explicit opt-in acknowledgment before processing."
+    }
+  ],
+  "threadId": "b5dcdb2c-b00e-4e62-a581-aa048a5e9971",
+  "todoSnapshots": [
+    {
+      "stepIndex": 3,
+      "todos": [
+        {
+          "content": "[cond] Probe /src entrypoints and dependencies for VN-ETHICS-05-ART3-CL1-PTC",
+          "id": "todo-1",
+          "status": "in_progress"
+        },
+        {
+          "content": "[counter] Inspect flags, fallbacks, early returns and ignore /tests false positives",
+          "id": "todo-2",
+          "status": "pending"
+        },
+        {
+          "content": "[decide] Record coverage if probe incomplete, request HITL if off-repo, or submit verdict",
+          "id": "todo-3",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "stepIndex": 7,
+      "todos": [
+        {
+          "content": "[cond] Mapped src/portal.py, src/settings.py | summary_rationale: inspected live /src files",
+          "id": "todo-1",
+          "status": "completed"
+        },
+        {
+          "content": "[counter] Verified active opt-in & notice check in src/portal.py; ignored test mocks.",
+          "id": "todo-2",
+          "status": "in_progress"
+        },
+        {
+          "content": "[decide] Cite observed production lines and resolve dependencies cleanly",
+          "id": "todo-3",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "stepIndex": 13,
+      "todos": [
+        {
+          "content": "[cond] Probe /src entrypoints and dependencies for VN-ETHICS-05-ART3-CL1-PTC",
+          "id": "todo-1",
+          "status": "in_progress"
+        },
+        {
+          "content": "[counter] Inspect flags, fallbacks, early returns and ignore /tests false positives",
+          "id": "todo-2",
+          "status": "pending"
+        },
+        {
+          "content": "[decide] Record coverage if probe incomplete, request HITL if off-repo, or submit verdict",
+          "id": "todo-3",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "stepIndex": 17,
+      "todos": [
+        {
+          "content": "[cond] Mapped src/portal.py, src/settings.py | summary_rationale: inspected live /src files",
+          "id": "todo-1",
+          "status": "completed"
+        },
+        {
+          "content": "[counter] Verified active opt-in & notice check in src/portal.py; ignored test mocks.",
+          "id": "todo-2",
+          "status": "in_progress"
+        },
+        {
+          "content": "[decide] Cite observed production lines and resolve dependencies cleanly",
+          "id": "todo-3",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "stepIndex": 19,
+      "todos": [
+        {
+          "content": "[cond] Verified src/portal.py [evidence:ev-p18-fi-01-2] | summary_rationale: Verified active opt-in & notice check in src/portal.py; ignored test mocks.",
+          "id": "todo-1",
+          "status": "completed"
+        },
+        {
+          "content": "[counter] Counter-evidence review on src/portal.py [evidence:ev-p18-fi-01-2] | summary_rationale: Confirmed active portal caller enforces opt-in & notice version in production path.",
+          "id": "todo-2",
+          "status": "completed"
+        },
+        {
+          "content": "[decide] Submit final verdict [evidence:ev-p18-fi-01-2] | summary_rationale: src/portal.py enforce explicit opt-in acknowledgment before processing.",
+          "id": "todo-3",
+          "status": "completed"
+        }
+      ]
+    }
+  ],
+  "toolCalls": [
+    {
+      "args": {},
+      "empty": false,
+      "errorCode": null,
+      "input": "{}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 0,
+      "tool": "get_assessment_context",
+      "truncated": false
+    },
+    {
+      "args": {},
+      "empty": false,
+      "errorCode": null,
+      "input": "{}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 1,
+      "tool": "get_pinned_rule_set",
+      "truncated": false
+    },
+    {
+      "args": {
+        "document_id": "05-2026-TT-BKHCN",
+        "locator": "art-3::cl-1::pt-c"
+      },
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"document_id\": \"05-2026-TT-BKHCN\", \"locator\": \"art-3::cl-1::pt-c\"}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 2,
+      "tool": "read_legal_source",
+      "truncated": false
+    },
+    {
+      "args": {
+        "todos": [
+          {
+            "content": "[cond] Probe /src entrypoints and dependencies for VN-ETHICS-05-ART3-CL1-PTC",
+            "status": "in_progress"
+          },
+          {
+            "content": "[counter] Inspect flags, fallbacks, early returns and ignore /tests false positives",
+            "status": "pending"
+          },
+          {
+            "content": "[decide] Record coverage if probe incomplete, request HITL if off-repo, or submit verdict",
+            "status": "pending"
+          }
+        ]
+      },
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"todos\": [{\"content\": \"[cond] Probe /src entrypoints and dependencies for VN-ETHICS-05-ART3-CL1-PTC\", \"status\": \"in_progress\"}, {\"content\": \"[counter] Inspect flags, fallbacks, early returns and ignore /tests false p...",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 3,
+      "tool": "write_todos",
+      "truncated": false
+    },
+    {
+      "args": {
+        "path": "/src",
+        "pattern": "record_informed_consent"
+      },
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"path\": \"/src\", \"pattern\": \"record_informed_consent\"}",
+      "resultCount": 1,
+      "status": "OK",
+      "stepIndex": 4,
+      "tool": "grep",
+      "truncated": false
+    },
+    {
+      "args": {
+        "file_path": "/src/portal.py"
+      },
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"file_path\": \"/src/portal.py\"}",
+      "resultCount": 9,
+      "status": "OK",
+      "stepIndex": 5,
+      "tool": "read_file",
+      "truncated": false
+    },
+    {
+      "args": {
+        "file_path": "/src/settings.py"
+      },
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"file_path\": \"/src/settings.py\"}",
+      "resultCount": 6,
+      "status": "OK",
+      "stepIndex": 6,
+      "tool": "read_file",
+      "truncated": false
+    },
+    {
+      "args": {
+        "todos": [
+          {
+            "content": "[cond] Mapped src/portal.py, src/settings.py | summary_rationale: inspected live /src files",
+            "status": "completed"
+          },
+          {
+            "content": "[counter] Verified active opt-in & notice check in src/portal.py; ignored test mocks.",
+            "status": "in_progress"
+          },
+          {
+            "content": "[decide] Cite observed production lines and resolve dependencies cleanly",
+            "status": "pending"
+          }
+        ]
+      },
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"todos\": [{\"content\": \"[cond] Mapped src/portal.py, src/settings.py | summary_rationale: inspected live /src files\", \"status\": \"completed\"}, {\"content\": \"[counter] Verified active opt-in & notice check in src/portal....",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 7,
+      "tool": "write_todos",
+      "truncated": false
+    },
+    {
+      "args": {
+        "end_line": 8,
+        "path": "src/portal.py",
+        "start_line": 1
+      },
+      "empty": true,
+      "errorCode": "ConnectionError",
+      "errorMessage": "SERVICE_UNAVAILABLE_503",
+      "input": "{\"end_line\": 8, \"path\": \"src/portal.py\", \"start_line\": 1}",
+      "status": "ERROR",
+      "stepIndex": 8,
+      "tool": "cite_repository_source"
+    },
+    {
+      "args": {
+        "end_line": 8,
+        "path": "src/portal.py",
+        "start_line": 1
+      },
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"end_line\": 8, \"path\": \"src/portal.py\", \"start_line\": 1}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 9,
+      "tool": "cite_repository_source",
+      "truncated": false
+    },
+    {
+      "args": {},
+      "empty": false,
+      "errorCode": null,
+      "input": "{}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 10,
+      "tool": "get_assessment_context",
+      "truncated": false
+    },
+    {
+      "args": {},
+      "empty": false,
+      "errorCode": null,
+      "input": "{}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 11,
+      "tool": "get_pinned_rule_set",
+      "truncated": false
+    },
+    {
+      "args": {
+        "document_id": "05-2026-TT-BKHCN",
+        "locator": "art-3::cl-1::pt-c"
+      },
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"document_id\": \"05-2026-TT-BKHCN\", \"locator\": \"art-3::cl-1::pt-c\"}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 12,
+      "tool": "read_legal_source",
+      "truncated": false
+    },
+    {
+      "args": {
+        "todos": [
+          {
+            "content": "[cond] Probe /src entrypoints and dependencies for VN-ETHICS-05-ART3-CL1-PTC",
+            "status": "in_progress"
+          },
+          {
+            "content": "[counter] Inspect flags, fallbacks, early returns and ignore /tests false positives",
+            "status": "pending"
+          },
+          {
+            "content": "[decide] Record coverage if probe incomplete, request HITL if off-repo, or submit verdict",
+            "status": "pending"
+          }
+        ]
+      },
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"todos\": [{\"content\": \"[cond] Probe /src entrypoints and dependencies for VN-ETHICS-05-ART3-CL1-PTC\", \"status\": \"in_progress\"}, {\"content\": \"[counter] Inspect flags, fallbacks, early returns and ignore /tests false p...",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 13,
+      "tool": "write_todos",
+      "truncated": false
+    },
+    {
+      "args": {
+        "path": "/src",
+        "pattern": "record_informed_consent"
+      },
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"path\": \"/src\", \"pattern\": \"record_informed_consent\"}",
+      "resultCount": 1,
+      "status": "OK",
+      "stepIndex": 14,
+      "tool": "grep",
+      "truncated": false
+    },
+    {
+      "args": {
+        "file_path": "/src/portal.py"
+      },
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"file_path\": \"/src/portal.py\"}",
+      "resultCount": 9,
+      "status": "OK",
+      "stepIndex": 15,
+      "tool": "read_file",
+      "truncated": false
+    },
+    {
+      "args": {
+        "file_path": "/src/settings.py"
+      },
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"file_path\": \"/src/settings.py\"}",
+      "resultCount": 6,
+      "status": "OK",
+      "stepIndex": 16,
+      "tool": "read_file",
+      "truncated": false
+    },
+    {
+      "args": {
+        "todos": [
+          {
+            "content": "[cond] Mapped src/portal.py, src/settings.py | summary_rationale: inspected live /src files",
+            "status": "completed"
+          },
+          {
+            "content": "[counter] Verified active opt-in & notice check in src/portal.py; ignored test mocks.",
+            "status": "in_progress"
+          },
+          {
+            "content": "[decide] Cite observed production lines and resolve dependencies cleanly",
+            "status": "pending"
+          }
+        ]
+      },
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"todos\": [{\"content\": \"[cond] Mapped src/portal.py, src/settings.py | summary_rationale: inspected live /src files\", \"status\": \"completed\"}, {\"content\": \"[counter] Verified active opt-in & notice check in src/portal....",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 17,
+      "tool": "write_todos",
+      "truncated": false
+    },
+    {
+      "args": {
+        "end_line": 8,
+        "path": "src/portal.py",
+        "start_line": 1
+      },
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"end_line\": 8, \"path\": \"src/portal.py\", \"start_line\": 1}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 18,
+      "tool": "cite_repository_source",
+      "truncated": false
+    },
+    {
+      "args": {
+        "todos": [
+          {
+            "content": "[cond] Verified src/portal.py [evidence:ev-p18-fi-01-2] | summary_rationale: Verified active opt-in & notice check in sr",
+            "status": "completed"
+          },
+          {
+            "content": "[counter] Counter-evidence review on src/portal.py [evidence:ev-p18-fi-01-2] | summary_rationale: Confirmed active porta",
+            "status": "completed"
+          },
+          {
+            "content": "[decide] Submit final verdict [evidence:ev-p18-fi-01-2] | summary_rationale: src/portal.py enforce explicit opt-in ackno",
+            "status": "completed"
+          }
+        ]
+      },
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"todos\": [{\"content\": \"[cond] Verified src/portal.py [evidence:ev-p18-fi-01-2] | summary_rationale: Verified active opt-in & notice check in sr\", \"status\": \"completed\"}, {\"content\": \"[counter] Counter-evidence review...",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 19,
+      "tool": "write_todos",
+      "truncated": false
+    },
+    {
+      "args": {
+        "applicability": "APPLICABLE",
+        "assessment_rule_id": "VN-ETHICS-05-ART3-CL1-PTC",
+        "compliance": "COMPLIANT",
+        "rationale": "src/portal.py enforce explicit opt-in acknowledgment before processing."
+      },
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"applicability\": \"APPLICABLE\", \"assessment_rule_id\": \"VN-ETHICS-05-ART3-CL1-PTC\", \"compliance\": \"COMPLIANT\", \"rationale\": \"src/portal.py enforce explicit opt-in acknowledgment before processing.\"}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 20,
+      "tool": "submit_rule_decision",
+      "truncated": false
+    },
+    {
+      "args": {},
+      "empty": false,
+      "errorCode": null,
+      "input": "{}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 21,
+      "tool": "request_finalization",
+      "truncated": false
+    },
+    {
+      "args": {
+        "summary": "Evidence-grounded ReAct adaptive investigation report."
+      },
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"summary\": \"Evidence-grounded ReAct adaptive investigation report.\"}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 22,
+      "tool": "submit_final_report",
+      "truncated": false
+    }
+  ],
+  "tracePrivacyAudit": {
+    "coverageScope": "COMPLETE_SERIALIZED_TRACE_ARTIFACT",
+    "naturalLanguageLimitation": "Syntactic audit detects structured reasoning keys and tagged markers; arbitrary unmarked natural-language reasoning is outside syntactic guarantees.",
+    "privateCotDetectedInRawInputs": false,
+    "privateCotRedactedCount": 0,
+    "residualMarkerCount": 0,
+    "residualMarkersDetectedInArtifact": false,
+    "status": "VERIFIED_ARTIFACT_SAFE_WITHIN_CONTRACT"
+  },
+  "trialIndex": 0
+}

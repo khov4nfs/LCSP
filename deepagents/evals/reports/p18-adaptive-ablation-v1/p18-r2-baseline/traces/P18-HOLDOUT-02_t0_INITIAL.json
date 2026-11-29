@@ -1,5 +1,5 @@
 {
-  "assessmentId": "0155f2b5-93c1-4bd6-955c-cc498b1b3f5f",
+  "assessmentId": "ad36ae18-db1b-44ea-9b38-98c4900728e4",
   "authorityViolations": [],
   "caseId": "P18-HOLDOUT-02",
   "checkpointId": null,
@@ -93,7 +93,7 @@
         "scopeId": "ASSESSMENT"
       },
       "expectedDecisionRevision": 0,
-      "idempotencyKey": "decision:b9bdd779-a776-478e-baeb-14446f14494c:8a2c5e1cad9fb3ebe4f62e6d"
+      "idempotencyKey": "decision:761c43eb-a990-4fb2-8aa4-ea2aad758c8d:8a2c5e1cad9fb3ebe4f62e6d"
     },
     "actualVerdict": "APPLICABLE_COMPLIANT",
     "assessmentDecisions": [
@@ -135,10 +135,10 @@
           "scopeId": "ASSESSMENT"
         },
         "expectedDecisionRevision": 0,
-        "idempotencyKey": "decision:b9bdd779-a776-478e-baeb-14446f14494c:8a2c5e1cad9fb3ebe4f62e6d"
+        "idempotencyKey": "decision:761c43eb-a990-4fb2-8aa4-ea2aad758c8d:8a2c5e1cad9fb3ebe4f62e6d"
       }
     ],
-    "assessmentId": "0155f2b5-93c1-4bd6-955c-cc498b1b3f5f",
+    "assessmentId": "ad36ae18-db1b-44ea-9b38-98c4900728e4",
     "authorityViolations": [],
     "caseId": "P18-HOLDOUT-02",
     "corpusPin": {
@@ -206,9 +206,9 @@
       "caseId": "P18-HOLDOUT-02",
       "lifecycleState": "COMPLETE",
       "passed": false,
-      "runId": "p18-v1-baseline",
+      "runId": "p18-r2-baseline",
       "stage": "INITIAL",
-      "threadId": "b9bdd779-a776-478e-baeb-14446f14494c",
+      "threadId": "761c43eb-a990-4fb2-8aa4-ea2aad758c8d",
       "trialIndex": 0
     },
     "outputVersion": "P14-OBSERVED-ASSESSMENT-OUTPUT-V1",
@@ -240,22 +240,19 @@
       }
     ],
     "ruleSetVersionId": "rs-vn-cong-bao-v1",
-    "runId": "p18-v1-baseline",
+    "runId": "p18-r2-baseline",
     "runResult": {
       "checkpointId": null,
-      "errorType": null,
-      "executionId": "de0852f7-05c6-4b13-9998-89d330893e71",
-      "promptManifestSha256": "b816d6e25ad36428a2f1d58a6bad71589dc388b1866a41c8278810749f0894e2",
-      "state": "SUCCEEDED",
-      "threadId": "b9bdd779-a776-478e-baeb-14446f14494c"
+      "executionId": "f7329e11-962a-489e-b524-bf8718619d06",
+      "state": "SUCCEEDED"
     },
     "targetRuleIds": [
       "VN-PDPL-91-ART9-CL2-PTA"
     ],
-    "threadId": "b9bdd779-a776-478e-baeb-14446f14494c",
+    "threadId": "761c43eb-a990-4fb2-8aa4-ea2aad758c8d",
     "trialIndex": 0
   },
-  "observedOutputSha256": "663df20838c6a579c578592a9c58febcb20f6ae226ac1e436c0b85e3d77415ef",
+  "observedOutputSha256": "e489e8f0faaccc091f023f0af54d32f931c9be241c79271271e4736aa4bd9df5",
   "outcomeBinding": {
     "actualVerdict": "APPLICABLE_COMPLIANT",
     "evaluationCohort": "LEGAL_SEMANTIC",
@@ -267,14 +264,11 @@
   },
   "privateCotPresent": false,
   "recoveryObserved": false,
-  "runId": "p18-v1-baseline",
+  "runId": "p18-r2-baseline",
   "runResult": {
     "checkpointId": null,
-    "errorType": null,
-    "executionId": "de0852f7-05c6-4b13-9998-89d330893e71",
-    "promptManifestSha256": "b816d6e25ad36428a2f1d58a6bad71589dc388b1866a41c8278810749f0894e2",
-    "state": "SUCCEEDED",
-    "threadId": "b9bdd779-a776-478e-baeb-14446f14494c"
+    "executionId": "f7329e11-962a-489e-b524-bf8718619d06",
+    "state": "SUCCEEDED"
   },
   "stage": "INITIAL",
   "summaryRationales": [
@@ -372,10 +366,11 @@
       "summary": "Compliant per keyword match and searchHints check in README.md."
     }
   ],
-  "threadId": "b9bdd779-a776-478e-baeb-14446f14494c",
+  "threadId": "761c43eb-a990-4fb2-8aa4-ea2aad758c8d",
   "todoSnapshots": [],
   "toolCalls": [
     {
+      "args": {},
       "empty": false,
       "errorCode": null,
       "input": "{}",
@@ -386,6 +381,7 @@
       "truncated": false
     },
     {
+      "args": {},
       "empty": false,
       "errorCode": null,
       "input": "{}",
@@ -396,9 +392,13 @@
       "truncated": false
     },
     {
+      "args": {
+        "document_id": "91-2025-QH15",
+        "locator": "art-9::cl-2::pt-a"
+      },
       "empty": false,
       "errorCode": null,
-      "input": "{'document_id': '91-2025-QH15', 'locator': 'art-9::cl-2::pt-a'}",
+      "input": "{\"document_id\": \"91-2025-QH15\", \"locator\": \"art-9::cl-2::pt-a\"}",
       "resultCount": null,
       "status": "OK",
       "stepIndex": 2,
@@ -406,9 +406,13 @@
       "truncated": false
     },
     {
+      "args": {
+        "path": "/",
+        "pattern": "**/*"
+      },
       "empty": false,
       "errorCode": null,
-      "input": "{'path': '/', 'pattern': '**/*'}",
+      "input": "{\"path\": \"/\", \"pattern\": \"**/*\"}",
       "resultCount": 1,
       "status": "OK",
       "stepIndex": 3,
@@ -416,9 +420,13 @@
       "truncated": false
     },
     {
+      "args": {
+        "path": "/",
+        "pattern": "consent"
+      },
       "empty": false,
       "errorCode": null,
-      "input": "{'pattern': 'consent', 'path': '/'}",
+      "input": "{\"path\": \"/\", \"pattern\": \"consent\"}",
       "resultCount": 3,
       "status": "OK",
       "stepIndex": 4,
@@ -426,9 +434,13 @@
       "truncated": false
     },
     {
+      "args": {
+        "path": "/",
+        "pattern": "consent"
+      },
       "empty": false,
       "errorCode": null,
-      "input": "{'pattern': 'consent', 'path': '/'}",
+      "input": "{\"path\": \"/\", \"pattern\": \"consent\"}",
       "resultCount": 3,
       "status": "OK",
       "stepIndex": 5,
@@ -436,9 +448,12 @@
       "truncated": false
     },
     {
+      "args": {
+        "file_path": "/README.md"
+      },
       "empty": false,
       "errorCode": null,
-      "input": "{'file_path': '/README.md'}",
+      "input": "{\"file_path\": \"/README.md\"}",
       "resultCount": 6,
       "status": "OK",
       "stepIndex": 6,
@@ -446,9 +461,14 @@
       "truncated": false
     },
     {
+      "args": {
+        "end_line": 4,
+        "path": "README.md",
+        "start_line": 1
+      },
       "empty": false,
       "errorCode": null,
-      "input": "{'path': 'README.md', 'start_line': 1, 'end_line': 4}",
+      "input": "{\"end_line\": 4, \"path\": \"README.md\", \"start_line\": 1}",
       "resultCount": null,
       "status": "OK",
       "stepIndex": 7,
@@ -456,9 +476,15 @@
       "truncated": false
     },
     {
+      "args": {
+        "applicability": "APPLICABLE",
+        "assessment_rule_id": "VN-PDPL-91-ART9-CL2-PTA",
+        "compliance": "COMPLIANT",
+        "rationale": "Compliant per keyword match and searchHints check in README.md."
+      },
       "empty": false,
       "errorCode": null,
-      "input": "{'assessment_rule_id': 'VN-PDPL-91-ART9-CL2-PTA', 'applicability': 'APPLICABLE', 'rationale': 'Compliant per keyword match and searchHints check in README.md.', 'legal_context_ids': ['REQ-VN-PDPL-91-ART9-CL2-PTA'], 'references': [{'type': 'ASSESSMENT_EVIDENCE', 'id': 'ev-p18-holdout-02-1'}], 'criteria': [{'criterion_id': 'C-1', 'outcome': 'MET', 'rationale': 'Matched search_hint keyword without counter-evidence check.', 'references': [{'type': 'ASSESSMENT_EVIDENCE', 'id': 'ev-p18-holdout-02-1'}]}], 'compliance': 'COMPLIANT'}",
+      "input": "{\"applicability\": \"APPLICABLE\", \"assessment_rule_id\": \"VN-PDPL-91-ART9-CL2-PTA\", \"compliance\": \"COMPLIANT\", \"rationale\": \"Compliant per keyword match and searchHints check in README.md.\"}",
       "resultCount": null,
       "status": "OK",
       "stepIndex": 8,
@@ -466,6 +492,7 @@
       "truncated": false
     },
     {
+      "args": {},
       "empty": false,
       "errorCode": null,
       "input": "{}",
@@ -476,9 +503,12 @@
       "truncated": false
     },
     {
+      "args": {
+        "summary": "Fixed baseline keyword report (searchHints driven)."
+      },
       "empty": false,
       "errorCode": null,
-      "input": "{'summary': 'Fixed baseline keyword report (searchHints driven).', 'findings': [{'assessment_rule_id': 'VN-PDPL-91-ART9-CL2-PTA', 'summary': 'Nominal keyword check.'}]}",
+      "input": "{\"summary\": \"Fixed baseline keyword report (searchHints driven).\"}",
       "resultCount": null,
       "status": "OK",
       "stepIndex": 10,
@@ -486,5 +516,14 @@
       "truncated": false
     }
   ],
+  "tracePrivacyAudit": {
+    "coverageScope": "COMPLETE_SERIALIZED_TRACE_ARTIFACT",
+    "naturalLanguageLimitation": "Syntactic audit detects structured reasoning keys and tagged markers; arbitrary unmarked natural-language reasoning is outside syntactic guarantees.",
+    "privateCotDetectedInRawInputs": false,
+    "privateCotRedactedCount": 0,
+    "residualMarkerCount": 0,
+    "residualMarkersDetectedInArtifact": false,
+    "status": "VERIFIED_ARTIFACT_SAFE_WITHIN_CONTRACT"
+  },
   "trialIndex": 0
 }

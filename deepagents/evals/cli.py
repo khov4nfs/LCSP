@@ -497,6 +497,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.command == "adaptive-investigation":
         from evals.adaptive_investigation import (
             P18_DEFAULT_CASES_PATH,
+            enforce_p18_live_policy,
             run_p18_adaptive_ablation,
         )
 
@@ -509,10 +510,11 @@ def main(argv: Sequence[str] | None = None) -> int:
             model_route=args.model_route,
             allow_live=args.allow_live,
         )
+        enforce_p18_live_policy(config)
         cases = load_benchmark_cases(
             args.cases or P18_DEFAULT_CASES_PATH,
             split=args.split,
-            include_fault_injection=False,
+            include_fault_injection=True,
             require_official_vn=True,
         )
         summary = run_p18_adaptive_ablation(
@@ -521,6 +523,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             output_dir=args.output_dir,
             run_id_prefix=args.run_id_prefix,
             require_official_vn=True,
+            cases_path=args.cases or P18_DEFAULT_CASES_PATH,
         )
         print(
             json.dumps(

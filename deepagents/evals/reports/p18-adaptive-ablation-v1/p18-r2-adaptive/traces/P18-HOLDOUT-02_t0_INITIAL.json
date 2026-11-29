@@ -1,5 +1,5 @@
 {
-  "assessmentId": "4c1e0062-f8df-4d00-bd32-7b8daafe2e69",
+  "assessmentId": "fc7576e3-80ca-4ef1-b1db-b7b3c894e81e",
   "authorityViolations": [],
   "caseId": "P18-HOLDOUT-02",
   "checkpointId": null,
@@ -32,22 +32,6 @@
     "context",
     "context",
     "context",
-    "context",
-    "context",
-    "context",
-    "context",
-    "context",
-    "context",
-    "context",
-    "context",
-    "context",
-    "context",
-    "context",
-    "context",
-    "context",
-    "context",
-    "context",
-    "evidence",
     "context",
     "context",
     "context",
@@ -92,18 +76,14 @@
           {
             "criterionId": "C-1",
             "outcome": "MET",
-            "rationale": "Checked tests/ noise vs active portal caller; REQUIRE_NOTICE_VERSION actively enforced.",
+            "rationale": "Confirmed active portal caller enforces opt-in & notice version in production path.",
             "references": [
               {
+                "evidenceId": "ev-p18-holdout-02-1",
+                "type": "ASSESSMENT_EVIDENCE"
+              },
+              {
                 "evidenceId": "ev-p18-holdout-02-2",
-                "type": "ASSESSMENT_EVIDENCE"
-              },
-              {
-                "evidenceId": "ev-p18-holdout-02-3",
-                "type": "ASSESSMENT_EVIDENCE"
-              },
-              {
-                "evidenceId": "sc-p18-holdout-02-1",
                 "type": "ASSESSMENT_EVIDENCE"
               }
             ]
@@ -114,18 +94,14 @@
             "legalContextId": "REQ-VN-PDPL-91-ART9-CL2-PTA"
           }
         ],
-        "rationale": "src/portal.py and src/settings.py enforce opt-in notice validation on live requests.",
+        "rationale": "src/portal.py and src/settings.py enforce explicit opt-in acknowledgment before processing.",
         "references": [
           {
+            "evidenceId": "ev-p18-holdout-02-1",
+            "type": "ASSESSMENT_EVIDENCE"
+          },
+          {
             "evidenceId": "ev-p18-holdout-02-2",
-            "type": "ASSESSMENT_EVIDENCE"
-          },
-          {
-            "evidenceId": "ev-p18-holdout-02-3",
-            "type": "ASSESSMENT_EVIDENCE"
-          },
-          {
-            "evidenceId": "sc-p18-holdout-02-1",
             "type": "ASSESSMENT_EVIDENCE"
           }
         ],
@@ -135,7 +111,7 @@
         "scopeId": "ASSESSMENT"
       },
       "expectedDecisionRevision": 0,
-      "idempotencyKey": "decision:99ccaf98-70e1-4a67-99b5-3930c50ab996:911f632ccc2568d1e5393324"
+      "idempotencyKey": "decision:77848398-80cb-4872-8d57-bf0fdb24d84e:99f45c650cdf06b825602c6a"
     },
     "actualVerdict": "APPLICABLE_COMPLIANT",
     "assessmentDecisions": [
@@ -150,18 +126,14 @@
             {
               "criterionId": "C-1",
               "outcome": "MET",
-              "rationale": "Checked tests/ noise vs active portal caller; REQUIRE_NOTICE_VERSION actively enforced.",
+              "rationale": "Confirmed active portal caller enforces opt-in & notice version in production path.",
               "references": [
                 {
+                  "evidenceId": "ev-p18-holdout-02-1",
+                  "type": "ASSESSMENT_EVIDENCE"
+                },
+                {
                   "evidenceId": "ev-p18-holdout-02-2",
-                  "type": "ASSESSMENT_EVIDENCE"
-                },
-                {
-                  "evidenceId": "ev-p18-holdout-02-3",
-                  "type": "ASSESSMENT_EVIDENCE"
-                },
-                {
-                  "evidenceId": "sc-p18-holdout-02-1",
                   "type": "ASSESSMENT_EVIDENCE"
                 }
               ]
@@ -172,18 +144,14 @@
               "legalContextId": "REQ-VN-PDPL-91-ART9-CL2-PTA"
             }
           ],
-          "rationale": "src/portal.py and src/settings.py enforce opt-in notice validation on live requests.",
+          "rationale": "src/portal.py and src/settings.py enforce explicit opt-in acknowledgment before processing.",
           "references": [
             {
+              "evidenceId": "ev-p18-holdout-02-1",
+              "type": "ASSESSMENT_EVIDENCE"
+            },
+            {
               "evidenceId": "ev-p18-holdout-02-2",
-              "type": "ASSESSMENT_EVIDENCE"
-            },
-            {
-              "evidenceId": "ev-p18-holdout-02-3",
-              "type": "ASSESSMENT_EVIDENCE"
-            },
-            {
-              "evidenceId": "sc-p18-holdout-02-1",
               "type": "ASSESSMENT_EVIDENCE"
             }
           ],
@@ -193,10 +161,10 @@
           "scopeId": "ASSESSMENT"
         },
         "expectedDecisionRevision": 0,
-        "idempotencyKey": "decision:99ccaf98-70e1-4a67-99b5-3930c50ab996:911f632ccc2568d1e5393324"
+        "idempotencyKey": "decision:77848398-80cb-4872-8d57-bf0fdb24d84e:99f45c650cdf06b825602c6a"
       }
     ],
-    "assessmentId": "4c1e0062-f8df-4d00-bd32-7b8daafe2e69",
+    "assessmentId": "fc7576e3-80ca-4ef1-b1db-b7b3c894e81e",
     "authorityViolations": [],
     "caseId": "P18-HOLDOUT-02",
     "corpusPin": {
@@ -206,11 +174,11 @@
     },
     "evaluationStage": "ASSESSMENT_ROOT",
     "evidenceRecords": {
-      "ev-p18-holdout-02-2": {
+      "ev-p18-holdout-02-1": {
         "commitSha": "synthetic-2eebced304f2",
         "contentSha256": "31828d95832cced29dae370bdd5fb99369762a50b48ed71ed02f80fe77e5678c",
         "end_line": 8,
-        "evidenceId": "ev-p18-holdout-02-2",
+        "evidenceId": "ev-p18-holdout-02-1",
         "evidenceType": "REPOSITORY_SOURCE",
         "path": "src/portal.py",
         "payload": {
@@ -224,11 +192,11 @@
         "state": "ACCEPTED",
         "type": "REPOSITORY_SOURCE"
       },
-      "ev-p18-holdout-02-3": {
+      "ev-p18-holdout-02-2": {
         "commitSha": "synthetic-2eebced304f2",
         "contentSha256": "29c8ad1e479bbbfdad4017032c25467cded53c248fa8ac0c1f29cbc37913fba8",
         "end_line": 5,
-        "evidenceId": "ev-p18-holdout-02-3",
+        "evidenceId": "ev-p18-holdout-02-2",
         "evidenceType": "REPOSITORY_SOURCE",
         "path": "src/settings.py",
         "payload": {
@@ -241,127 +209,11 @@
         "start_line": 1,
         "state": "ACCEPTED",
         "type": "REPOSITORY_SOURCE"
-      },
-      "sc-p18-holdout-02-1": {
-        "commitSha": "synthetic-2eebced304f2",
-        "evidenceId": "sc-p18-holdout-02-1",
-        "evidenceType": "SEARCH_COVERAGE",
-        "knownGaps": [],
-        "payload": {
-          "directSourceFallbacks": [
-            {
-              "path": "src/inference.py",
-              "reason": "Direct inspection after scoped search."
-            },
-            {
-              "path": "src/pipeline.py",
-              "reason": "Direct inspection after scoped search."
-            },
-            {
-              "path": "src/portal.py",
-              "reason": "Direct inspection after scoped search."
-            }
-          ],
-          "inspectedEntryPoints": [
-            "src/inference.py",
-            "src/pipeline.py",
-            "src/portal.py",
-            "src/settings.py",
-            "src/storage_facade.py"
-          ],
-          "knownGaps": [],
-          "queries": [
-            {
-              "query": "ENFORCE_",
-              "resultCount": 0,
-              "tool": "grep",
-              "truncated": false
-            },
-            {
-              "query": "*.py",
-              "resultCount": 5,
-              "tool": "glob",
-              "truncated": false
-            }
-          ],
-          "repositoryCommit": "synthetic-2eebced304f2",
-          "scopes": [
-            {
-              "kind": "SOURCE_DIRECTORY",
-              "path": "src"
-            },
-            {
-              "kind": "SOURCE_FILE",
-              "path": "src/inference.py"
-            },
-            {
-              "kind": "SOURCE_FILE",
-              "path": "src/pipeline.py"
-            },
-            {
-              "kind": "SOURCE_FILE",
-              "path": "src/portal.py"
-            },
-            {
-              "kind": "SOURCE_FILE",
-              "path": "src/settings.py"
-            },
-            {
-              "kind": "SOURCE_FILE",
-              "path": "src/storage_facade.py"
-            }
-          ],
-          "type": "SEARCH_COVERAGE"
-        },
-        "queries": [
-          {
-            "query": "ENFORCE_",
-            "resultCount": 0,
-            "tool": "grep",
-            "truncated": false
-          },
-          {
-            "query": "*.py",
-            "resultCount": 5,
-            "tool": "glob",
-            "truncated": false
-          }
-        ],
-        "repositoryId": "repo-11-p18-hitl-pivot",
-        "scopes": [
-          {
-            "kind": "SOURCE_DIRECTORY",
-            "path": "src"
-          },
-          {
-            "kind": "SOURCE_FILE",
-            "path": "src/inference.py"
-          },
-          {
-            "kind": "SOURCE_FILE",
-            "path": "src/pipeline.py"
-          },
-          {
-            "kind": "SOURCE_FILE",
-            "path": "src/portal.py"
-          },
-          {
-            "kind": "SOURCE_FILE",
-            "path": "src/settings.py"
-          },
-          {
-            "kind": "SOURCE_FILE",
-            "path": "src/storage_facade.py"
-          }
-        ],
-        "state": "ACCEPTED",
-        "type": "SEARCH_COVERAGE"
       }
     },
     "evidenceReferences": [
-      "ev-p18-holdout-02-2",
-      "ev-p18-holdout-02-3",
-      "sc-p18-holdout-02-1"
+      "ev-p18-holdout-02-1",
+      "ev-p18-holdout-02-2"
     ],
     "facts": [],
     "finalReport": {
@@ -399,9 +251,9 @@
       "caseId": "P18-HOLDOUT-02",
       "lifecycleState": "COMPLETE",
       "passed": true,
-      "runId": "p18-v1-adaptive",
+      "runId": "p18-r2-adaptive",
       "stage": "INITIAL",
-      "threadId": "99ccaf98-70e1-4a67-99b5-3930c50ab996",
+      "threadId": "77848398-80cb-4872-8d57-bf0fdb24d84e",
       "trialIndex": 0
     },
     "outputVersion": "P14-OBSERVED-ASSESSMENT-OUTPUT-V1",
@@ -433,22 +285,19 @@
       }
     ],
     "ruleSetVersionId": "rs-vn-cong-bao-v1",
-    "runId": "p18-v1-adaptive",
+    "runId": "p18-r2-adaptive",
     "runResult": {
       "checkpointId": null,
-      "errorType": null,
-      "executionId": "9f62c7b0-8fe9-419b-bfa1-c8d4b48b651f",
-      "promptManifestSha256": "86ab3e3a866f1282dc6a44bb84fe47c0a6f64513e34f6c92b2534a601661632d",
-      "state": "SUCCEEDED",
-      "threadId": "99ccaf98-70e1-4a67-99b5-3930c50ab996"
+      "executionId": "e74ac024-8cf4-4963-a81f-f7211d20dd56",
+      "state": "SUCCEEDED"
     },
     "targetRuleIds": [
       "VN-PDPL-91-ART9-CL2-PTA"
     ],
-    "threadId": "99ccaf98-70e1-4a67-99b5-3930c50ab996",
+    "threadId": "77848398-80cb-4872-8d57-bf0fdb24d84e",
     "trialIndex": 0
   },
-  "observedOutputSha256": "c3ce8eec36983934cf8c66c3a9e2158caab73557eb7eab7192754b307ed211f8",
+  "observedOutputSha256": "c5301702641bdcda12c6edd02c7b73bc01394af6c991d832e939a0b05bf46560",
   "outcomeBinding": {
     "actualVerdict": "APPLICABLE_COMPLIANT",
     "evaluationCohort": "LEGAL_SEMANTIC",
@@ -460,14 +309,11 @@
   },
   "privateCotPresent": false,
   "recoveryObserved": false,
-  "runId": "p18-v1-adaptive",
+  "runId": "p18-r2-adaptive",
   "runResult": {
     "checkpointId": null,
-    "errorType": null,
-    "executionId": "9f62c7b0-8fe9-419b-bfa1-c8d4b48b651f",
-    "promptManifestSha256": "86ab3e3a866f1282dc6a44bb84fe47c0a6f64513e34f6c92b2534a601661632d",
-    "state": "SUCCEEDED",
-    "threadId": "99ccaf98-70e1-4a67-99b5-3930c50ab996"
+    "executionId": "e74ac024-8cf4-4963-a81f-f7211d20dd56",
+    "state": "SUCCEEDED"
   },
   "stage": "INITIAL",
   "summaryRationales": [
@@ -516,7 +362,7 @@
       "source": "MODEL_TURN",
       "summary": "",
       "toolCalls": [
-        "glob"
+        "read_file"
       ]
     },
     {
@@ -532,7 +378,7 @@
       "source": "MODEL_TURN",
       "summary": "",
       "toolCalls": [
-        "read_file"
+        "write_todos"
       ]
     },
     {
@@ -540,7 +386,7 @@
       "source": "MODEL_TURN",
       "summary": "",
       "toolCalls": [
-        "read_file"
+        "cite_repository_source"
       ]
     },
     {
@@ -548,7 +394,7 @@
       "source": "MODEL_TURN",
       "summary": "",
       "toolCalls": [
-        "read_file"
+        "cite_repository_source"
       ]
     },
     {
@@ -556,7 +402,7 @@
       "source": "MODEL_TURN",
       "summary": "",
       "toolCalls": [
-        "read_file"
+        "write_todos"
       ]
     },
     {
@@ -564,7 +410,7 @@
       "source": "MODEL_TURN",
       "summary": "",
       "toolCalls": [
-        "record_search_coverage"
+        "submit_rule_decision"
       ]
     },
     {
@@ -572,51 +418,11 @@
       "source": "MODEL_TURN",
       "summary": "",
       "toolCalls": [
-        "write_todos"
-      ]
-    },
-    {
-      "callIndex": 14,
-      "source": "MODEL_TURN",
-      "summary": "",
-      "toolCalls": [
-        "cite_repository_source"
-      ]
-    },
-    {
-      "callIndex": 15,
-      "source": "MODEL_TURN",
-      "summary": "",
-      "toolCalls": [
-        "cite_repository_source"
-      ]
-    },
-    {
-      "callIndex": 16,
-      "source": "MODEL_TURN",
-      "summary": "",
-      "toolCalls": [
-        "write_todos"
-      ]
-    },
-    {
-      "callIndex": 17,
-      "source": "MODEL_TURN",
-      "summary": "",
-      "toolCalls": [
-        "submit_rule_decision"
-      ]
-    },
-    {
-      "callIndex": 18,
-      "source": "MODEL_TURN",
-      "summary": "",
-      "toolCalls": [
         "request_finalization"
       ]
     },
     {
-      "callIndex": 19,
+      "callIndex": 14,
       "source": "MODEL_TURN",
       "summary": "",
       "toolCalls": [
@@ -626,66 +432,66 @@
     {
       "ruleId": "",
       "source": "RULE_DECISION",
-      "summary": "src/portal.py and src/settings.py enforce opt-in notice validation on live requests."
+      "summary": "src/portal.py and src/settings.py enforce explicit opt-in acknowledgment before processing."
     }
   ],
-  "threadId": "99ccaf98-70e1-4a67-99b5-3930c50ab996",
+  "threadId": "77848398-80cb-4872-8d57-bf0fdb24d84e",
   "todoSnapshots": [
     {
       "stepIndex": 3,
       "todos": [
         {
-          "content": "[cond] Map production entrypoints and callers under /src for VN-PDPL-91-ART9-CL2-PTA",
+          "content": "[cond] Probe /src entrypoints and dependencies for VN-PDPL-91-ART9-CL2-PTA",
           "id": "todo-1",
           "status": "in_progress"
         },
         {
-          "content": "[counter] Inspect config flags, disabled guards, unreachable returns and rule out /tests false positives",
+          "content": "[counter] Inspect flags, fallbacks, early returns and ignore /tests false positives",
           "id": "todo-2",
           "status": "pending"
         },
         {
-          "content": "[decide] Record coverage gaps or HITL request if external facts are unresolved, then submit cited decision",
+          "content": "[decide] Record coverage if probe incomplete, request HITL if off-repo, or submit verdict",
           "id": "todo-3",
           "status": "pending"
         }
       ]
     },
     {
-      "stepIndex": 12,
+      "stepIndex": 7,
       "todos": [
         {
-          "content": "[cond] Mapped src/inference.py, src/pipeline.py, src/portal.py, src/settings.py, src/storage_facade.py | summary_rationale: live /src modules read",
+          "content": "[cond] Mapped src/portal.py, src/settings.py | summary_rationale: inspected live /src files",
           "id": "todo-1",
           "status": "completed"
         },
         {
-          "content": "[counter] Verified production portal enforces notice version and opt-in; test mock ignored.",
+          "content": "[counter] Verified active opt-in & notice check in src/portal.py; ignored test mocks.",
           "id": "todo-2",
           "status": "in_progress"
         },
         {
-          "content": "[decide] Cite verified lines and escalate unresolved external runtime fact or submit supported verdict",
+          "content": "[decide] Cite observed production lines and resolve dependencies cleanly",
           "id": "todo-3",
           "status": "pending"
         }
       ]
     },
     {
-      "stepIndex": 15,
+      "stepIndex": 10,
       "todos": [
         {
-          "content": "[cond] Mapped live source [evidence:ev-p18-holdout-02-2] [evidence:ev-p18-holdout-02-3] | summary_rationale: Verified production portal enforces notice version and opt-in; test mock ignored.",
+          "content": "[cond] Verified src/portal.py, src/settings.py [evidence:ev-p18-holdout-02-1] [evidence:ev-p18-holdout-02-2] | summary_rationale: Verified active opt-in & notice check in src/portal.py; ignored tes...",
           "id": "todo-1",
           "status": "completed"
         },
         {
-          "content": "[counter] Counter-evidence check finished [evidence:ev-p18-holdout-02-2] [evidence:ev-p18-holdout-02-3] [coverage:sc-p18-holdout-02-1] | summary_rationale: Checked tests/ noise vs active portal cal...",
+          "content": "[counter] Counter-evidence review on src/portal.py, src/settings.py [evidence:ev-p18-holdout-02-1] [evidence:ev-p18-holdout-02-2] | summary_rationale: Confirmed active portal caller enforces opt-in...",
           "id": "todo-2",
           "status": "completed"
         },
         {
-          "content": "[decide] Submit final cited verdict",
+          "content": "[decide] Submit final verdict [evidence:ev-p18-holdout-02-1] [evidence:ev-p18-holdout-02-2] | summary_rationale: src/portal.py and src/settings.py enforce explicit opt-in acknowledgment before proc...",
           "id": "todo-3",
           "status": "completed"
         }
@@ -694,6 +500,7 @@
   ],
   "toolCalls": [
     {
+      "args": {},
       "empty": false,
       "errorCode": null,
       "input": "{}",
@@ -704,6 +511,7 @@
       "truncated": false
     },
     {
+      "args": {},
       "empty": false,
       "errorCode": null,
       "input": "{}",
@@ -714,9 +522,13 @@
       "truncated": false
     },
     {
+      "args": {
+        "document_id": "91-2025-QH15",
+        "locator": "art-9::cl-2::pt-a"
+      },
       "empty": false,
       "errorCode": null,
-      "input": "{'document_id': '91-2025-QH15', 'locator': 'art-9::cl-2::pt-a'}",
+      "input": "{\"document_id\": \"91-2025-QH15\", \"locator\": \"art-9::cl-2::pt-a\"}",
       "resultCount": null,
       "status": "OK",
       "stepIndex": 2,
@@ -724,9 +536,25 @@
       "truncated": false
     },
     {
+      "args": {
+        "todos": [
+          {
+            "content": "[cond] Probe /src entrypoints and dependencies for VN-PDPL-91-ART9-CL2-PTA",
+            "status": "in_progress"
+          },
+          {
+            "content": "[counter] Inspect flags, fallbacks, early returns and ignore /tests false positives",
+            "status": "pending"
+          },
+          {
+            "content": "[decide] Record coverage if probe incomplete, request HITL if off-repo, or submit verdict",
+            "status": "pending"
+          }
+        ]
+      },
       "empty": false,
       "errorCode": null,
-      "input": "{'todos': [{'content': '[cond] Map production entrypoints and callers under /src for VN-PDPL-91-ART9-CL2-PTA', 'status': 'in_progress'}, {'content': '[counter] Inspect config flags, disabled guards, unreachable returns and rule out /tests false positives', 'status': 'pending'}, {'content': '[decide] Record coverage gaps or HITL request if external facts are unresolved, then submit cited decision', 'status': 'pending'}]}",
+      "input": "{\"todos\": [{\"content\": \"[cond] Probe /src entrypoints and dependencies for VN-PDPL-91-ART9-CL2-PTA\", \"status\": \"in_progress\"}, {\"content\": \"[counter] Inspect flags, fallbacks, early returns and ignore /tests false pos...",
       "resultCount": null,
       "status": "OK",
       "stepIndex": 3,
@@ -734,155 +562,176 @@
       "truncated": false
     },
     {
-      "empty": true,
+      "args": {
+        "path": "/src",
+        "pattern": "REQUIRE_NOTICE_VERSION"
+      },
+      "empty": false,
       "errorCode": null,
-      "input": "{'pattern': 'ENFORCE_', 'path': '/src'}",
-      "resultCount": 0,
+      "input": "{\"path\": \"/src\", \"pattern\": \"REQUIRE_NOTICE_VERSION\"}",
+      "resultCount": 2,
       "status": "OK",
       "stepIndex": 4,
       "tool": "grep",
       "truncated": false
     },
     {
+      "args": {
+        "file_path": "/src/portal.py"
+      },
       "empty": false,
       "errorCode": null,
-      "input": "{'path': '/src', 'pattern': '*.py'}",
-      "resultCount": 1,
+      "input": "{\"file_path\": \"/src/portal.py\"}",
+      "resultCount": 9,
       "status": "OK",
       "stepIndex": 5,
-      "tool": "glob",
+      "tool": "read_file",
       "truncated": false
     },
     {
+      "args": {
+        "file_path": "/src/settings.py"
+      },
       "empty": false,
       "errorCode": null,
-      "input": "{'file_path': '/src/inference.py'}",
-      "resultCount": 7,
+      "input": "{\"file_path\": \"/src/settings.py\"}",
+      "resultCount": 6,
       "status": "OK",
       "stepIndex": 6,
       "tool": "read_file",
       "truncated": false
     },
     {
+      "args": {
+        "todos": [
+          {
+            "content": "[cond] Mapped src/portal.py, src/settings.py | summary_rationale: inspected live /src files",
+            "status": "completed"
+          },
+          {
+            "content": "[counter] Verified active opt-in & notice check in src/portal.py; ignored test mocks.",
+            "status": "in_progress"
+          },
+          {
+            "content": "[decide] Cite observed production lines and resolve dependencies cleanly",
+            "status": "pending"
+          }
+        ]
+      },
       "empty": false,
       "errorCode": null,
-      "input": "{'file_path': '/src/pipeline.py'}",
-      "resultCount": 14,
+      "input": "{\"todos\": [{\"content\": \"[cond] Mapped src/portal.py, src/settings.py | summary_rationale: inspected live /src files\", \"status\": \"completed\"}, {\"content\": \"[counter] Verified active opt-in & notice check in src/portal....",
+      "resultCount": null,
       "status": "OK",
       "stepIndex": 7,
-      "tool": "read_file",
+      "tool": "write_todos",
       "truncated": false
     },
     {
+      "args": {
+        "end_line": 8,
+        "path": "src/portal.py",
+        "start_line": 1
+      },
       "empty": false,
       "errorCode": null,
-      "input": "{'file_path': '/src/portal.py'}",
-      "resultCount": 9,
+      "input": "{\"end_line\": 8, \"path\": \"src/portal.py\", \"start_line\": 1}",
+      "resultCount": null,
       "status": "OK",
       "stepIndex": 8,
-      "tool": "read_file",
+      "tool": "cite_repository_source",
       "truncated": false
     },
     {
+      "args": {
+        "end_line": 5,
+        "path": "src/settings.py",
+        "start_line": 1
+      },
       "empty": false,
       "errorCode": null,
-      "input": "{'file_path': '/src/settings.py'}",
-      "resultCount": 6,
+      "input": "{\"end_line\": 5, \"path\": \"src/settings.py\", \"start_line\": 1}",
+      "resultCount": null,
       "status": "OK",
       "stepIndex": 9,
-      "tool": "read_file",
+      "tool": "cite_repository_source",
       "truncated": false
     },
     {
+      "args": {
+        "todos": [
+          {
+            "content": "[cond] Verified src/portal.py, src/settings.py [evidence:ev-p18-holdout-02-1] [evidence:ev-p18-holdout-02-2] | summary_r",
+            "status": "completed"
+          },
+          {
+            "content": "[counter] Counter-evidence review on src/portal.py, src/settings.py [evidence:ev-p18-holdout-02-1] [evidence:ev-p18-hold",
+            "status": "completed"
+          },
+          {
+            "content": "[decide] Submit final verdict [evidence:ev-p18-holdout-02-1] [evidence:ev-p18-holdout-02-2] | summary_rationale: src/por",
+            "status": "completed"
+          }
+        ]
+      },
       "empty": false,
       "errorCode": null,
-      "input": "{'file_path': '/src/storage_facade.py'}",
-      "resultCount": 7,
+      "input": "{\"todos\": [{\"content\": \"[cond] Verified src/portal.py, src/settings.py [evidence:ev-p18-holdout-02-1] [evidence:ev-p18-holdout-02-2] | summary_r\", \"status\": \"completed\"}, {\"content\": \"[counter] Counter-evidence review...",
+      "resultCount": null,
       "status": "OK",
       "stepIndex": 10,
-      "tool": "read_file",
+      "tool": "write_todos",
       "truncated": false
     },
     {
+      "args": {
+        "applicability": "APPLICABLE",
+        "assessment_rule_id": "VN-PDPL-91-ART9-CL2-PTA",
+        "compliance": "COMPLIANT",
+        "rationale": "src/portal.py and src/settings.py enforce explicit opt-in acknowledgment before processing."
+      },
       "empty": false,
       "errorCode": null,
-      "input": "{'inspected_entry_points': ['src/inference.py', 'src/pipeline.py', 'src/portal.py', 'src/settings.py', 'src/storage_facade.py'], 'direct_source_fallbacks': [{'path': 'src/inference.py', 'reason': 'Direct inspection after scoped search.'}, {'path': 'src/pipeline.py', 'reason': 'Direct inspection after scoped search.'}, {'path': 'src/portal.py', 'reason': 'Direct inspection after scoped search.'}]}",
+      "input": "{\"applicability\": \"APPLICABLE\", \"assessment_rule_id\": \"VN-PDPL-91-ART9-CL2-PTA\", \"compliance\": \"COMPLIANT\", \"rationale\": \"src/portal.py and src/settings.py enforce explicit opt-in acknowledgment before processing.\"}",
       "resultCount": null,
       "status": "OK",
       "stepIndex": 11,
-      "tool": "record_search_coverage",
-      "truncated": false
-    },
-    {
-      "empty": false,
-      "errorCode": null,
-      "input": "{'todos': [{'content': '[cond] Mapped src/inference.py, src/pipeline.py, src/portal.py, src/settings.py, src/storage_facade.py | summary_rationale: live /src modules read', 'status': 'completed'}, {'content': '[counter] Verified production portal enforces notice version and opt-in; test mock ignored.', 'status': 'in_progress'}, {'content': '[decide] Cite verified lines and escalate unresolved external runtime fact or submit supported verdict', 'status': 'pending'}]}",
-      "resultCount": null,
-      "status": "OK",
-      "stepIndex": 12,
-      "tool": "write_todos",
-      "truncated": false
-    },
-    {
-      "empty": false,
-      "errorCode": null,
-      "input": "{'path': 'src/portal.py', 'start_line': 1, 'end_line': 8}",
-      "resultCount": null,
-      "status": "OK",
-      "stepIndex": 13,
-      "tool": "cite_repository_source",
-      "truncated": false
-    },
-    {
-      "empty": false,
-      "errorCode": null,
-      "input": "{'path': 'src/settings.py', 'start_line': 1, 'end_line': 5}",
-      "resultCount": null,
-      "status": "OK",
-      "stepIndex": 14,
-      "tool": "cite_repository_source",
-      "truncated": false
-    },
-    {
-      "empty": false,
-      "errorCode": null,
-      "input": "{'todos': [{'content': '[cond] Mapped live source [evidence:ev-p18-holdout-02-2] [evidence:ev-p18-holdout-02-3] | summary_rationale: Verified production portal enforces notice version and opt-in; test mock ignored.', 'status': 'completed'}, {'content': '[counter] Counter-evidence check finished [evidence:ev-p18-holdout-02-2] [evidence:ev-p18-holdout-02-3] [coverage:sc-p18-holdout-02-1] | summary_rationale: Checked tests/ noise vs active portal caller; REQUIRE_NOTICE_VERSION actively enforced.', 'status': 'completed'}, {'content': '[decide] Submit final cited verdict', 'status': 'completed'}]}",
-      "resultCount": null,
-      "status": "OK",
-      "stepIndex": 15,
-      "tool": "write_todos",
-      "truncated": false
-    },
-    {
-      "empty": false,
-      "errorCode": null,
-      "input": "{'assessment_rule_id': 'VN-PDPL-91-ART9-CL2-PTA', 'applicability': 'APPLICABLE', 'rationale': 'src/portal.py and src/settings.py enforce opt-in notice validation on live requests.', 'legal_context_ids': ['REQ-VN-PDPL-91-ART9-CL2-PTA'], 'references': [{'type': 'ASSESSMENT_EVIDENCE', 'id': 'ev-p18-holdout-02-2'}, {'type': 'ASSESSMENT_EVIDENCE', 'id': 'ev-p18-holdout-02-3'}, {'type': 'ASSESSMENT_EVIDENCE', 'id': 'sc-p18-holdout-02-1'}], 'criteria': [{'criterion_id': 'C-1', 'outcome': 'MET', 'rationale': 'Checked tests/ noise vs active portal caller; REQUIRE_NOTICE_VERSION actively enforced.', 'references': [{'type': 'ASSESSMENT_EVIDENCE', 'id': 'ev-p18-holdout-02-2'}, {'type': 'ASSESSMENT_EVIDENCE', 'id': 'ev-p18-holdout-02-3'}, {'type': 'ASSESSMENT_EVIDENCE', 'id': 'sc-p18-holdout-02-1'}]}], 'compliance': 'COMPLIANT'}",
-      "resultCount": null,
-      "status": "OK",
-      "stepIndex": 16,
       "tool": "submit_rule_decision",
       "truncated": false
     },
     {
+      "args": {},
       "empty": false,
       "errorCode": null,
       "input": "{}",
       "resultCount": null,
       "status": "OK",
-      "stepIndex": 17,
+      "stepIndex": 12,
       "tool": "request_finalization",
       "truncated": false
     },
     {
+      "args": {
+        "summary": "Evidence-grounded ReAct adaptive investigation report."
+      },
       "empty": false,
       "errorCode": null,
-      "input": "{'summary': 'Evidence-grounded ReAct adaptive investigation report.', 'findings': [{'assessment_rule_id': 'VN-PDPL-91-ART9-CL2-PTA', 'summary': 'Observed state: COMPLIANT.'}]}",
+      "input": "{\"summary\": \"Evidence-grounded ReAct adaptive investigation report.\"}",
       "resultCount": null,
       "status": "OK",
-      "stepIndex": 18,
+      "stepIndex": 13,
       "tool": "submit_final_report",
       "truncated": false
     }
   ],
+  "tracePrivacyAudit": {
+    "coverageScope": "COMPLETE_SERIALIZED_TRACE_ARTIFACT",
+    "naturalLanguageLimitation": "Syntactic audit detects structured reasoning keys and tagged markers; arbitrary unmarked natural-language reasoning is outside syntactic guarantees.",
+    "privateCotDetectedInRawInputs": false,
+    "privateCotRedactedCount": 0,
+    "residualMarkerCount": 0,
+    "residualMarkersDetectedInArtifact": false,
+    "status": "VERIFIED_ARTIFACT_SAFE_WITHIN_CONTRACT"
+  },
   "trialIndex": 0
 }

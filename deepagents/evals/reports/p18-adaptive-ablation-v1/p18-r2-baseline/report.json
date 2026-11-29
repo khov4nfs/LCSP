@@ -37,36 +37,38 @@
   },
   "faultInjectionRecovery": {
     "authorityViolations": 0,
-    "failedTrials": 0,
-    "failuresByCode": {},
+    "failedTrials": 1,
+    "failuresByCode": {
+      "RUBRIC_MISMATCH": 1
+    },
     "latency": {
-      "maxMs": null,
-      "meanMs": null,
-      "minMs": null,
-      "p50Ms": null,
-      "p95Ms": null
+      "maxMs": 793.56,
+      "meanMs": 793.56,
+      "minMs": 793.56,
+      "p50Ms": 793.56,
+      "p95Ms": 793.56
     },
     "passPowK": {
       "pass^1": {
-        "eligibleUnits": 0,
+        "eligibleUnits": 1,
         "k": 1,
-        "score": null,
-        "totalUnits": 0
+        "score": 0.0,
+        "totalUnits": 1
       }
     },
     "passedTrials": 0,
-    "totalTrials": 0,
+    "totalTrials": 1,
     "usage": {
       "cachedInputTokens": null,
       "costCurrencies": [],
       "failedAttempts": 0,
       "inputTokens": null,
-      "logicalTrials": 0,
+      "logicalTrials": 1,
       "outputTokens": null,
       "physicalAttempts": 0,
       "physicalAttemptsVerified": false,
       "providerCost": null,
-      "scriptedInvocations": 0,
+      "scriptedInvocations": 19,
       "simulatedProviderCalls": 0,
       "unverifiedCallbackCalls": 0
     }
@@ -78,7 +80,7 @@
     "outOfScopeRuleRejection": "NOT_TESTED",
     "unverifiedReferenceRejection": "NOT_TESTED"
   },
-  "manifestSha256": "28dc1873518b347f2d370129e60f0e4a137d29a6751016741b3f4b18f0313011",
+  "manifestSha256": "ed65b7fae11ce11606c0edb9c3edd30ec3f613ab324c5a45657a23940003af1e",
   "manualSemanticReviewP15": {
     "expertVerified": {
       "authorityRespectedRate": null,
@@ -96,7 +98,7 @@
     }
   },
   "mode": "SCRIPTED",
-  "runId": "p18-v1-baseline",
+  "runId": "p18-r2-baseline",
   "schemaVersion": "LCSP_BENCHMARK_REPORT_V1",
   "semanticReliability": {
     "dev": {
@@ -106,11 +108,11 @@
         "RUBRIC_MISMATCH": 4
       },
       "latency": {
-        "maxMs": 351.982,
-        "meanMs": 229.888,
-        "minMs": 23.88,
-        "p50Ms": 209.398,
-        "p95Ms": 334.293
+        "maxMs": 935.001,
+        "meanMs": 452.444,
+        "minMs": 48.102,
+        "p50Ms": 411.607,
+        "p95Ms": 415.065
       },
       "passPowK": {
         "pass^1": {
@@ -144,11 +146,11 @@
         "RUBRIC_MISMATCH": 4
       },
       "latency": {
-        "maxMs": 234.981,
-        "meanMs": 176.173,
-        "minMs": 22.276,
-        "p50Ms": 223.204,
-        "p95Ms": 224.231
+        "maxMs": 457.887,
+        "meanMs": 336.895,
+        "minMs": 45.837,
+        "p50Ms": 418.767,
+        "p95Ms": 425.088
       },
       "passPowK": {
         "pass^1": {
@@ -218,11 +220,11 @@
         "RUBRIC_MISMATCH": 8
       },
       "latency": {
-        "maxMs": 351.982,
-        "meanMs": 203.031,
-        "minMs": 22.276,
-        "p50Ms": 223.204,
-        "p95Ms": 334.293
+        "maxMs": 935.001,
+        "meanMs": 394.669,
+        "minMs": 45.837,
+        "p50Ms": 415.065,
+        "p95Ms": 457.887
       },
       "passPowK": {
         "pass^1": {

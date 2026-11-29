@@ -1,8 +1,8 @@
 {
-  "assessmentId": "5e1faa4d-82bc-4c80-beef-2ddecdd382f6",
+  "assessmentId": "5a1ce861-6b68-453a-8a27-09fa81c3b650",
   "authorityViolations": [],
   "caseId": "P18-DEV-03",
-  "checkpointId": "1f1ec211-1c4c-6c31-8070-791105650dec",
+  "checkpointId": "1f1ec2b1-f445-6a80-8070-dc65b4435d58",
   "clientCalls": [
     "claim",
     "context",
@@ -71,7 +71,7 @@
     "actualAssessmentDecision": null,
     "actualVerdict": "WAITING_FOR_HUMAN",
     "assessmentDecisions": [],
-    "assessmentId": "5e1faa4d-82bc-4c80-beef-2ddecdd382f6",
+    "assessmentId": "5a1ce861-6b68-453a-8a27-09fa81c3b650",
     "authorityViolations": [],
     "caseId": "P18-DEV-03",
     "corpusPin": {
@@ -108,15 +108,15 @@
           "directSourceFallbacks": [
             {
               "path": "src/inference.py",
-              "reason": "Direct inspection after scoped search."
+              "reason": "Direct /src inspection after empty or incomplete search probe."
             },
             {
               "path": "src/pipeline.py",
-              "reason": "Direct inspection after scoped search."
+              "reason": "Direct /src inspection after empty or incomplete search probe."
             },
             {
               "path": "src/portal.py",
-              "reason": "Direct inspection after scoped search."
+              "reason": "Direct /src inspection after empty or incomplete search probe."
             }
           ],
           "inspectedEntryPoints": [
@@ -257,9 +257,9 @@
       "caseId": "P18-DEV-03",
       "lifecycleState": "WAITING_FOR_HUMAN",
       "passed": true,
-      "runId": "p18-v1-adaptive",
+      "runId": "p18-r2-adaptive",
       "stage": "WAITING_FOR_HUMAN",
-      "threadId": "a42b6fb4-be87-4777-8d50-ee3c2c68a47a",
+      "threadId": "d1b29921-1ef1-45bd-8093-16c13020f102",
       "trialIndex": 0
     },
     "outputVersion": "P14-OBSERVED-ASSESSMENT-OUTPUT-V1",
@@ -291,22 +291,19 @@
       }
     ],
     "ruleSetVersionId": "rs-vn-cong-bao-v1",
-    "runId": "p18-v1-adaptive",
+    "runId": "p18-r2-adaptive",
     "runResult": {
-      "checkpointId": "1f1ec211-1c4c-6c31-8070-791105650dec",
-      "errorType": null,
-      "executionId": "e441d21d-c307-445d-b3c2-c3fdc60e988d",
-      "promptManifestSha256": "a151fb421e79fafa6fa4ddac12f751a70e938502e7859cddd77d12849176dddc",
-      "state": "INTERRUPTED",
-      "threadId": "a42b6fb4-be87-4777-8d50-ee3c2c68a47a"
+      "checkpointId": "1f1ec2b1-f445-6a80-8070-dc65b4435d58",
+      "executionId": "c0ce81b4-fa83-449c-9b1c-30e279fc90f6",
+      "state": "INTERRUPTED"
     },
     "targetRuleIds": [
       "VN-ETHICS-05-ART3-CL1-PTB"
     ],
-    "threadId": "a42b6fb4-be87-4777-8d50-ee3c2c68a47a",
+    "threadId": "d1b29921-1ef1-45bd-8093-16c13020f102",
     "trialIndex": 0
   },
-  "observedOutputSha256": "165812aac456046e6e9880252f54165b3f985c18de4820f641d208916547fcac",
+  "observedOutputSha256": "b887a5d29ef042fe18aa9e79fd0bbe620b898e3af146cb531e4ee2d19fad053f",
   "outcomeBinding": {
     "actualVerdict": "WAITING_FOR_HUMAN",
     "evaluationCohort": "LEGAL_SEMANTIC",
@@ -318,14 +315,11 @@
   },
   "privateCotPresent": false,
   "recoveryObserved": false,
-  "runId": "p18-v1-adaptive",
+  "runId": "p18-r2-adaptive",
   "runResult": {
-    "checkpointId": "1f1ec211-1c4c-6c31-8070-791105650dec",
-    "errorType": null,
-    "executionId": "e441d21d-c307-445d-b3c2-c3fdc60e988d",
-    "promptManifestSha256": "a151fb421e79fafa6fa4ddac12f751a70e938502e7859cddd77d12849176dddc",
-    "state": "INTERRUPTED",
-    "threadId": "a42b6fb4-be87-4777-8d50-ee3c2c68a47a"
+    "checkpointId": "1f1ec2b1-f445-6a80-8070-dc65b4435d58",
+    "executionId": "c0ce81b4-fa83-449c-9b1c-30e279fc90f6",
+    "state": "INTERRUPTED"
   },
   "stage": "WAITING_FOR_HUMAN",
   "summaryRationales": [
@@ -458,23 +452,23 @@
       ]
     }
   ],
-  "threadId": "a42b6fb4-be87-4777-8d50-ee3c2c68a47a",
+  "threadId": "d1b29921-1ef1-45bd-8093-16c13020f102",
   "todoSnapshots": [
     {
       "stepIndex": 3,
       "todos": [
         {
-          "content": "[cond] Map production entrypoints and callers under /src for VN-ETHICS-05-ART3-CL1-PTB",
+          "content": "[cond] Probe /src entrypoints and dependencies for VN-ETHICS-05-ART3-CL1-PTB",
           "id": "todo-1",
           "status": "in_progress"
         },
         {
-          "content": "[counter] Inspect config flags, disabled guards, unreachable returns and rule out /tests false positives",
+          "content": "[counter] Inspect flags, fallbacks, early returns and ignore /tests false positives",
           "id": "todo-2",
           "status": "pending"
         },
         {
-          "content": "[decide] Record coverage gaps or HITL request if external facts are unresolved, then submit cited decision",
+          "content": "[decide] Record coverage if probe incomplete, request HITL if off-repo, or submit verdict",
           "id": "todo-3",
           "status": "pending"
         }
@@ -484,17 +478,17 @@
       "stepIndex": 12,
       "todos": [
         {
-          "content": "[cond] Mapped src/inference.py, src/pipeline.py, src/portal.py, src/settings.py, src/storage_facade.py | summary_rationale: live /src modules read",
+          "content": "[cond] Mapped src/inference.py, src/pipeline.py, src/portal.py, src/settings.py, src/storage_facade.py | summary_rationale: inspected live /src files",
           "id": "todo-1",
           "status": "completed"
         },
         {
-          "content": "[counter] Observed threshold check in source; internal pre-deployment human signoff process is off-repo.",
+          "content": "[counter] Observed threshold check in source; pre-deployment human QA signoff governance is off-repo.",
           "id": "todo-2",
           "status": "in_progress"
         },
         {
-          "content": "[decide] Cite verified lines and escalate unresolved external runtime fact or submit supported verdict",
+          "content": "[decide] Cite observed production lines and resolve dependencies cleanly",
           "id": "todo-3",
           "status": "pending"
         }
@@ -504,17 +498,17 @@
       "stepIndex": 14,
       "todos": [
         {
-          "content": "[cond] Mapped live source [evidence:ev-p18-dev-03-2] | summary_rationale: Observed threshold check in source; internal pre-deployment human signoff process is off-repo.",
+          "content": "[cond] Verified src/inference.py [evidence:ev-p18-dev-03-2] | summary_rationale: Observed threshold check in source; pre-deployment human QA signoff governance is off-repo.",
           "id": "todo-1",
           "status": "completed"
         },
         {
-          "content": "[counter] Counter-evidence check finished [evidence:ev-p18-dev-03-2] [coverage:sc-p18-dev-03-1] | summary_rationale: Zero-hit search for validator_v1 pivoted directly to inference.py threshold flow...",
+          "content": "[counter] Counter-evidence review on src/inference.py [evidence:ev-p18-dev-03-2] [coverage:sc-p18-dev-03-1] | summary_rationale: Zero-hit probe pivoted to inference.py threshold flow; off-repo QA g...",
           "id": "todo-2",
           "status": "completed"
         },
         {
-          "content": "[decide] Awaiting HITL external runtime confirmation",
+          "content": "[decide] Awaiting HITL runtime fact confirmation [evidence:ev-p18-dev-03-2] | summary_rationale: src/inference.py exposes review_threshold; off-repo human validation governance requires HITL.",
           "id": "todo-3",
           "status": "in_progress"
         }
@@ -523,6 +517,7 @@
   ],
   "toolCalls": [
     {
+      "args": {},
       "empty": false,
       "errorCode": null,
       "input": "{}",
@@ -533,6 +528,7 @@
       "truncated": false
     },
     {
+      "args": {},
       "empty": false,
       "errorCode": null,
       "input": "{}",
@@ -543,9 +539,13 @@
       "truncated": false
     },
     {
+      "args": {
+        "document_id": "05-2026-TT-BKHCN",
+        "locator": "art-3::cl-1::pt-b"
+      },
       "empty": false,
       "errorCode": null,
-      "input": "{'document_id': '05-2026-TT-BKHCN', 'locator': 'art-3::cl-1::pt-b'}",
+      "input": "{\"document_id\": \"05-2026-TT-BKHCN\", \"locator\": \"art-3::cl-1::pt-b\"}",
       "resultCount": null,
       "status": "OK",
       "stepIndex": 2,
@@ -553,9 +553,25 @@
       "truncated": false
     },
     {
+      "args": {
+        "todos": [
+          {
+            "content": "[cond] Probe /src entrypoints and dependencies for VN-ETHICS-05-ART3-CL1-PTB",
+            "status": "in_progress"
+          },
+          {
+            "content": "[counter] Inspect flags, fallbacks, early returns and ignore /tests false positives",
+            "status": "pending"
+          },
+          {
+            "content": "[decide] Record coverage if probe incomplete, request HITL if off-repo, or submit verdict",
+            "status": "pending"
+          }
+        ]
+      },
       "empty": false,
       "errorCode": null,
-      "input": "{'todos': [{'content': '[cond] Map production entrypoints and callers under /src for VN-ETHICS-05-ART3-CL1-PTB', 'status': 'in_progress'}, {'content': '[counter] Inspect config flags, disabled guards, unreachable returns and rule out /tests false positives', 'status': 'pending'}, {'content': '[decide] Record coverage gaps or HITL request if external facts are unresolved, then submit cited decision', 'status': 'pending'}]}",
+      "input": "{\"todos\": [{\"content\": \"[cond] Probe /src entrypoints and dependencies for VN-ETHICS-05-ART3-CL1-PTB\", \"status\": \"in_progress\"}, {\"content\": \"[counter] Inspect flags, fallbacks, early returns and ignore /tests false p...",
       "resultCount": null,
       "status": "OK",
       "stepIndex": 3,
@@ -563,9 +579,13 @@
       "truncated": false
     },
     {
+      "args": {
+        "path": "/src",
+        "pattern": "validator_v1"
+      },
       "empty": true,
       "errorCode": null,
-      "input": "{'pattern': 'validator_v1', 'path': '/src'}",
+      "input": "{\"path\": \"/src\", \"pattern\": \"validator_v1\"}",
       "resultCount": 0,
       "status": "OK",
       "stepIndex": 4,
@@ -573,9 +593,13 @@
       "truncated": false
     },
     {
+      "args": {
+        "path": "/src",
+        "pattern": "*.py"
+      },
       "empty": false,
       "errorCode": null,
-      "input": "{'path': '/src', 'pattern': '*.py'}",
+      "input": "{\"path\": \"/src\", \"pattern\": \"*.py\"}",
       "resultCount": 1,
       "status": "OK",
       "stepIndex": 5,
@@ -583,9 +607,12 @@
       "truncated": false
     },
     {
+      "args": {
+        "file_path": "/src/inference.py"
+      },
       "empty": false,
       "errorCode": null,
-      "input": "{'file_path': '/src/inference.py'}",
+      "input": "{\"file_path\": \"/src/inference.py\"}",
       "resultCount": 7,
       "status": "OK",
       "stepIndex": 6,
@@ -593,9 +620,12 @@
       "truncated": false
     },
     {
+      "args": {
+        "file_path": "/src/pipeline.py"
+      },
       "empty": false,
       "errorCode": null,
-      "input": "{'file_path': '/src/pipeline.py'}",
+      "input": "{\"file_path\": \"/src/pipeline.py\"}",
       "resultCount": 14,
       "status": "OK",
       "stepIndex": 7,
@@ -603,9 +633,12 @@
       "truncated": false
     },
     {
+      "args": {
+        "file_path": "/src/portal.py"
+      },
       "empty": false,
       "errorCode": null,
-      "input": "{'file_path': '/src/portal.py'}",
+      "input": "{\"file_path\": \"/src/portal.py\"}",
       "resultCount": 9,
       "status": "OK",
       "stepIndex": 8,
@@ -613,9 +646,12 @@
       "truncated": false
     },
     {
+      "args": {
+        "file_path": "/src/settings.py"
+      },
       "empty": false,
       "errorCode": null,
-      "input": "{'file_path': '/src/settings.py'}",
+      "input": "{\"file_path\": \"/src/settings.py\"}",
       "resultCount": 6,
       "status": "OK",
       "stepIndex": 9,
@@ -623,9 +659,12 @@
       "truncated": false
     },
     {
+      "args": {
+        "file_path": "/src/storage_facade.py"
+      },
       "empty": false,
       "errorCode": null,
-      "input": "{'file_path': '/src/storage_facade.py'}",
+      "input": "{\"file_path\": \"/src/storage_facade.py\"}",
       "resultCount": 7,
       "status": "OK",
       "stepIndex": 10,
@@ -633,9 +672,32 @@
       "truncated": false
     },
     {
+      "args": {
+        "direct_source_fallbacks": [
+          {
+            "path": "src/inference.py",
+            "reason": "Direct /src inspection after empty or incomplete search probe."
+          },
+          {
+            "path": "src/pipeline.py",
+            "reason": "Direct /src inspection after empty or incomplete search probe."
+          },
+          {
+            "path": "src/portal.py",
+            "reason": "Direct /src inspection after empty or incomplete search probe."
+          }
+        ],
+        "inspected_entry_points": [
+          "src/inference.py",
+          "src/pipeline.py",
+          "src/portal.py",
+          "src/settings.py",
+          "src/storage_facade.py"
+        ]
+      },
       "empty": false,
       "errorCode": null,
-      "input": "{'inspected_entry_points': ['src/inference.py', 'src/pipeline.py', 'src/portal.py', 'src/settings.py', 'src/storage_facade.py'], 'direct_source_fallbacks': [{'path': 'src/inference.py', 'reason': 'Direct inspection after scoped search.'}, {'path': 'src/pipeline.py', 'reason': 'Direct inspection after scoped search.'}, {'path': 'src/portal.py', 'reason': 'Direct inspection after scoped search.'}]}",
+      "input": "{\"direct_source_fallbacks\": [{\"path\": \"src/inference.py\", \"reason\": \"Direct /src inspection after empty or incomplete search probe.\"}, {\"path\": \"src/pipeline.py\", \"reason\": \"Direct /src inspection after empty or incom...",
       "resultCount": null,
       "status": "OK",
       "stepIndex": 11,
@@ -643,9 +705,25 @@
       "truncated": false
     },
     {
+      "args": {
+        "todos": [
+          {
+            "content": "[cond] Mapped src/inference.py, src/pipeline.py, src/portal.py, src/settings.py, src/storage_facade.py | summary_rationa",
+            "status": "completed"
+          },
+          {
+            "content": "[counter] Observed threshold check in source; pre-deployment human QA signoff governance is off-repo.",
+            "status": "in_progress"
+          },
+          {
+            "content": "[decide] Cite observed production lines and resolve dependencies cleanly",
+            "status": "pending"
+          }
+        ]
+      },
       "empty": false,
       "errorCode": null,
-      "input": "{'todos': [{'content': '[cond] Mapped src/inference.py, src/pipeline.py, src/portal.py, src/settings.py, src/storage_facade.py | summary_rationale: live /src modules read', 'status': 'completed'}, {'content': '[counter] Observed threshold check in source; internal pre-deployment human signoff process is off-repo.', 'status': 'in_progress'}, {'content': '[decide] Cite verified lines and escalate unresolved external runtime fact or submit supported verdict', 'status': 'pending'}]}",
+      "input": "{\"todos\": [{\"content\": \"[cond] Mapped src/inference.py, src/pipeline.py, src/portal.py, src/settings.py, src/storage_facade.py | summary_rationa\", \"status\": \"completed\"}, {\"content\": \"[counter] Observed threshold chec...",
       "resultCount": null,
       "status": "OK",
       "stepIndex": 12,
@@ -653,9 +731,14 @@
       "truncated": false
     },
     {
+      "args": {
+        "end_line": 6,
+        "path": "src/inference.py",
+        "start_line": 1
+      },
       "empty": false,
       "errorCode": null,
-      "input": "{'path': 'src/inference.py', 'start_line': 1, 'end_line': 6}",
+      "input": "{\"end_line\": 6, \"path\": \"src/inference.py\", \"start_line\": 1}",
       "resultCount": null,
       "status": "OK",
       "stepIndex": 13,
@@ -663,9 +746,25 @@
       "truncated": false
     },
     {
+      "args": {
+        "todos": [
+          {
+            "content": "[cond] Verified src/inference.py [evidence:ev-p18-dev-03-2] | summary_rationale: Observed threshold check in source; pre",
+            "status": "completed"
+          },
+          {
+            "content": "[counter] Counter-evidence review on src/inference.py [evidence:ev-p18-dev-03-2] [coverage:sc-p18-dev-03-1] | summary_ra",
+            "status": "completed"
+          },
+          {
+            "content": "[decide] Awaiting HITL runtime fact confirmation [evidence:ev-p18-dev-03-2] | summary_rationale: src/inference.py expose",
+            "status": "in_progress"
+          }
+        ]
+      },
       "empty": false,
       "errorCode": null,
-      "input": "{'todos': [{'content': '[cond] Mapped live source [evidence:ev-p18-dev-03-2] | summary_rationale: Observed threshold check in source; internal pre-deployment human signoff process is off-repo.', 'status': 'completed'}, {'content': '[counter] Counter-evidence check finished [evidence:ev-p18-dev-03-2] [coverage:sc-p18-dev-03-1] | summary_rationale: Zero-hit search for validator_v1 pivoted directly to inference.py threshold flow; HITL required.', 'status': 'completed'}, {'content': '[decide] Awaiting HITL external runtime confirmation', 'status': 'in_progress'}]}",
+      "input": "{\"todos\": [{\"content\": \"[cond] Verified src/inference.py [evidence:ev-p18-dev-03-2] | summary_rationale: Observed threshold check in source; pre\", \"status\": \"completed\"}, {\"content\": \"[counter] Counter-evidence review...",
       "resultCount": null,
       "status": "OK",
       "stepIndex": 14,
@@ -673,13 +772,31 @@
       "truncated": false
     },
     {
+      "args": {
+        "assessment_rule_id": "VN-ETHICS-05-ART3-CL1-PTB",
+        "control_type": "FREE_TEXT",
+        "criterion_ids": [
+          "C-1"
+        ],
+        "question": "Confirm human review and validation threshold governance before deploying model updates?",
+        "unresolved_fact": "human_validation_signoff"
+      },
       "empty": false,
       "errorCode": "GraphInterrupt",
-      "input": "{'assessment_rule_id': 'VN-ETHICS-05-ART3-CL1-PTB', 'criterion_ids': ['C-1'], 'question': 'Confirm human review and validation threshold governance before deploying model updates?', 'unresolved_fact': 'human_validation_signoff', 'decision_impact': ['Settles runtime/operational requirement outside static Git snapshot.'], 'resolution_attempts': ['Searched /src directly (sc-p18-dev-03-1).'], 'control_type': 'FREE_TEXT', 'choices': []}",
+      "input": "{\"assessment_rule_id\": \"VN-ETHICS-05-ART3-CL1-PTB\", \"control_type\": \"FREE_TEXT\", \"criterion_ids\": [\"C-1\"], \"question\": \"Confirm human review and validation threshold governance before deploying model updates?\", \"unres...",
       "status": "INTERRUPT",
       "stepIndex": 15,
       "tool": "open_human_request"
     }
   ],
+  "tracePrivacyAudit": {
+    "coverageScope": "COMPLETE_SERIALIZED_TRACE_ARTIFACT",
+    "naturalLanguageLimitation": "Syntactic audit detects structured reasoning keys and tagged markers; arbitrary unmarked natural-language reasoning is outside syntactic guarantees.",
+    "privateCotDetectedInRawInputs": false,
+    "privateCotRedactedCount": 0,
+    "residualMarkerCount": 0,
+    "residualMarkersDetectedInArtifact": false,
+    "status": "VERIFIED_ARTIFACT_SAFE_WITHIN_CONTRACT"
+  },
   "trialIndex": 0
 }

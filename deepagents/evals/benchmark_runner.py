@@ -10,7 +10,7 @@ import json
 import re
 import time
 import uuid
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from hashlib import sha256
 from pathlib import Path
 from types import SimpleNamespace
@@ -1496,37 +1496,287 @@ def _run_offline_fixture_stage(
     return outcome.model_copy(update={"trace_sha256": trace_sha})
 
 
-_PRIVATE_COT_TAG_RE = re.compile(
-    r"<(?:thinking|thought|reasoning|scratchpad)>.*?</(?:thinking|thought|reasoning|scratchpad)>",
+_CLOSED_COT_TAG_RE = re.compile(
+    r"<\s*(?:thinking|thought|reasoning|scratchpad|private_cot)\b[^>]*>.*?<\s*/\s*(?:thinking|thought|reasoning|scratchpad|private_cot)\s*>",
     re.IGNORECASE | re.DOTALL,
 )
-_PRIVATE_COT_DICT_KEYS = frozenset({"thinking", "reasoning", "reasoning_content", "private_cot", "privateCot", "chainOfThought"})
+_UNCLOSED_COT_TAG_RE = re.compile(
+    r"<\s*(?:thinking|thought|reasoning|scratchpad|private_cot)\b[^>]*>.*",
+    re.IGNORECASE | re.DOTALL,
+)
+_ORPHAN_COT_TAG_RE = re.compile(
+    r"<\s*/\s*(?:thinking|thought|reasoning|scratchpad|private_cot)\s*>",
+    re.IGNORECASE,
+)
+_PRIVATE_COT_DICT_KEYS = frozenset({
+    "thinking",
+    "thought",
+    "reasoning",
+    "reasoning_content",
+    "redacted_thinking",
+    "private_cot",
+    "privatecot",
+    "chain_of_thought",
+    "chainofthought",
+    "scratchpad",
+    "internal_monologue",
+})
+_TOOL_ARG_ALLOWLIST: dict[str, tuple[str, ...]] = {
+    "read_file": ("file_path", "offset", "limit"),
+    "ls": ("directory", "path"),
+    "glob": ("path", "pattern"),
+    "grep": ("path", "pattern", "output_mode"),
+    "write_todos": ("todos",),
+    "cite_repository_source": ("path", "start_line", "end_line"),
+    "record_search_coverage": ("inspected_entry_points", "direct_source_fallbacks"),
+    "read_legal_source": ("document_id", "locator"),
+    "search_legal_source": ("query",),
+    "open_human_request": ("assessment_rule_id", "criterion_ids", "control_type", "unresolved_fact", "question"),
+    "submit_rule_decision": ("assessment_rule_id", "applicability", "compliance", "rationale"),
+    "submit_final_report": ("summary",),
+}
+_RUN_RESULT_ALLOWLIST = ("state", "checkpointId", "executionId", "lifecycleState", "interrupted", "status", "errorCode")
+
+
+def _strip_cot_tags(text: str) -> tuple[str, bool]:
+    """Business purpose: Detect and strip closed, unclosed, and orphan private reasoning tags from text.
+
+    Business rules:
+    - Strips complete tagged blocks first, then any unclosed opening tag to end-of-string, then stray closing tags.
+    - Reports whether any marker was detected even when unmatched or malformed.
+
+    Execution flow:
+    1. Apply closed-tag, unclosed-tag, and orphan-closing-tag substitutions sequentially.
+    2. Normalize surrounding whitespace and return cleaned text with detection boolean.
+
+    Failure cases:
+    - Empty strings normalize safely to ('', False).
+
+    Side effects:
+    - Pure string transformation; no I/O or state mutation.
+    """
+    had = False
+    cleaned = text
+    for pattern in (_CLOSED_COT_TAG_RE, _UNCLOSED_COT_TAG_RE, _ORPHAN_COT_TAG_RE):
+        if pattern.search(cleaned):
+            had = True
+            cleaned = pattern.sub(" ", cleaned)
+    return " ".join(cleaned.split()), had
+
+
+def sanitize_trace_value(value: Any, *, max_str: int = 320, depth: int = 0) -> tuple[Any, int]:
+    """Business purpose: Recursively remove private reasoning keys and markers from structured trace values.
+
+    Business rules:
+    - Drops any mapping key matching _PRIVATE_COT_DICT_KEYS cleanly without retaining values.
+    - Truncates unbounded string leaves to max_str after stripping closed, unclosed, and orphan markers.
+    - Caps recursion depth at 16 to avoid runaway traversal on nested provider payloads.
+
+    Execution flow:
+    1. Return bounded placeholder if recursion exceeds depth ceiling.
+    2. Recursively sanitize mappings, sequences, and strings while counting detected/redacted entries.
+
+    Failure cases:
+    - Non-JSON primitives convert cleanly via string sanitization without raising.
+
+    Side effects:
+    - Pure in-memory copy/redaction; never mutates caller structures in place.
+    """
+    if depth > 16:
+        return "[TRUNCATED_DEPTH]", 0
+    redactions = 0
+    if isinstance(value, Mapping):
+        out: dict[str, Any] = {}
+        for k, v in value.items():
+            key_str = str(k)
+            if key_str.lower() in _PRIVATE_COT_DICT_KEYS:
+                redactions += 1
+                continue
+            clean_v, child_red = sanitize_trace_value(v, max_str=max_str, depth=depth + 1)
+            redactions += child_red
+            out[key_str] = clean_v
+        return out, redactions
+    if isinstance(value, (list, tuple)):
+        out_list: list[Any] = []
+        for item in value:
+            clean_item, child_red = sanitize_trace_value(item, max_str=max_str, depth=depth + 1)
+            redactions += child_red
+            out_list.append(clean_item)
+        return out_list, redactions
+    if value is None or isinstance(value, (bool, int, float)):
+        return value, 0
+    clean_text, had_cot = sanitize_summary_rationale_text(value, max_length=max_str)
+    if had_cot:
+        redactions += 1
+    return clean_text, redactions
 
 
 def sanitize_summary_rationale_text(raw: object, *, max_length: int = 320) -> tuple[str, bool]:
     """Business purpose: Extract an auditable summary rationale without leaking private chain-of-thought.
 
     Business rules:
-    - Never persist private reasoning tokens, XML thinking tags, or internal reasoning fields.
-    - Truncate normalized observable rationale text to a bounded length for trace auditability.
+    - Never persist private reasoning tokens, XML thinking tags (closed or unclosed), or internal reasoning fields.
+    - Parses stringified dict/list payloads when possible so nested reasoning keys are stripped too.
+    - Truncates normalized observable rationale text to max_length characters.
 
     Execution flow:
-    1. Detect and remove any private thinking/reasoning XML blocks from raw text.
-    2. Collapse whitespace and bound output text to max_length characters.
+    1. Attempt safe JSON/literal parsing when raw text looks structured, redacting private reasoning keys.
+    2. Strip closed, unclosed, and orphan XML-style private reasoning tags and bound output length.
 
     Failure cases:
-    - Non-string inputs normalize safely to empty string or stripped JSON-safe representation.
+    - Unstructured or non-string inputs fall back safely to tag stripping and truncation.
 
     Side effects:
     - Pure string sanitization; no I/O or state mutation.
     """
     text = "" if raw is None else str(raw)
-    had_cot = bool(_PRIVATE_COT_TAG_RE.search(text))
-    cleaned = _PRIVATE_COT_TAG_RE.sub(" ", text)
-    cleaned = " ".join(cleaned.split())
+    had_cot = False
+    stripped = text.strip()
+    if stripped.startswith(("{", "[")):
+        for parser in (json.loads, __import__("ast").literal_eval):
+            try:
+                parsed = parser(stripped)
+                if isinstance(parsed, (dict, list)):
+                    clean_obj, red = sanitize_trace_value(parsed, max_str=max_length)
+                    if red > 0:
+                        had_cot = True
+                        text = json.dumps(clean_obj, ensure_ascii=False, sort_keys=True)
+                    break
+            except Exception:  # noqa: BLE001
+                continue
+    cleaned, had_tags = _strip_cot_tags(text)
+    had_cot = had_cot or had_tags
     if len(cleaned) > max_length:
         cleaned = cleaned[: max_length - 3].rstrip() + "..."
     return cleaned, had_cot
+
+
+def _project_tool_call_event(tool_name: str | None, input_str: str) -> tuple[dict[str, Any], int]:
+    """Business purpose: Project a tool invocation into an allowlisted, CoT-free observable event.
+
+    Business rules:
+    - Never persists arbitrary raw input_str blobs or private reasoning fields.
+    - Retains tool name, allowlisted structured arguments summary, and canonical sanitized signature.
+
+    Execution flow:
+    1. Parse raw tool input via JSON or ast.literal_eval and sanitize nested structures.
+    2. Project allowlisted keys for known tools and compute canonical sanitized signature string.
+
+    Failure cases:
+    - Unparseable tool inputs fall back cleanly to bounded CoT-stripped summary without raising.
+
+    Side effects:
+    - Pure projection; no I/O or external calls.
+    """
+    parsed: Any = None
+    for parser in (json.loads, __import__("ast").literal_eval):
+        try:
+            parsed = parser(input_str)
+            break
+        except Exception:  # noqa: BLE001
+            continue
+
+    if isinstance(parsed, dict):
+        clean_dict, redactions = sanitize_trace_value(parsed, max_str=180)
+        allow_keys = _TOOL_ARG_ALLOWLIST.get(tool_name or "")
+        if allow_keys is not None:
+            projected_args: dict[str, Any] = {
+                k: clean_dict[k] for k in allow_keys if k in clean_dict
+            }
+            if tool_name == "write_todos" and isinstance(clean_dict.get("todos"), list):
+                projected_args["todos"] = [
+                    {
+                        "content": str(t.get("content") or "")[:120],
+                        "status": str(t.get("status") or "pending"),
+                    }
+                    for t in clean_dict["todos"][:20]
+                    if isinstance(t, dict)
+                ]
+        else:
+            projected_args = clean_dict
+        sig = json.dumps(projected_args, sort_keys=True, ensure_ascii=False)
+        if len(sig) > 220:
+            sig = sig[:217] + "..."
+        return {"args": projected_args, "input": sig}, redactions
+
+    clean_text, had_cot = sanitize_summary_rationale_text(input_str, max_length=200)
+    return {"args": {}, "input": clean_text}, (1 if had_cot else 0)
+
+
+def audit_serialized_trace_artifact(trace_doc: Mapping[str, Any], *, raw_redactions: int) -> dict[str, Any]:
+    """Business purpose: Audit the complete persisted trace payload for private reasoning markers before write.
+
+    Business rules:
+    - Inspects every field of the complete serialized artifact (toolCalls, todoSnapshots, summaryRationales,
+      observedOutput, runResult, and nested values) rather than only selected keys.
+    - Distinguishes detected/redacted inputs, verified artifact safety within contract, and residual leaks.
+    - Explicitly states that unstructured natural-language reasoning cannot be guaranteed syntactically detectable.
+
+    Execution flow:
+    1. Walk all keys and strings in the assembled trace payload to detect any remaining reasoning keys or markers.
+    2. Set privateCotPresent strictly from actual residual count and emit tracePrivacyAudit summary.
+
+    Failure cases:
+    - Any residual marker sets status='RESIDUAL_PRIVATE_REASONING_DETECTED' and residualCount > 0.
+
+    Side effects:
+    - Pure read-only audit of assembled trace mapping.
+    """
+    residual = 0
+
+    def _scan(node: Any) -> None:
+        """Business purpose: Walk serialized JSON nodes to count any residual private reasoning markers.
+
+        Business rules:
+        - Checks both dictionary key names and string leaf contents recursively.
+
+        Execution flow:
+        1. Inspect mapping keys against _PRIVATE_COT_DICT_KEYS and recurse into values.
+        2. Inspect string leaves with _strip_cot_tags to catch closed, unclosed, and orphan markers.
+
+        Failure cases:
+        - Non-container primitives are skipped without raising.
+
+        Side effects:
+        - Increments local residual counter on match.
+        """
+        nonlocal residual
+        if isinstance(node, Mapping):
+            for k, v in node.items():
+                if str(k).lower() in _PRIVATE_COT_DICT_KEYS:
+                    residual += 1
+                _scan(v)
+        elif isinstance(node, (list, tuple)):
+            for item in node:
+                _scan(item)
+        elif isinstance(node, str):
+            _, had = _strip_cot_tags(node)
+            if had:
+                residual += 1
+
+    _scan(trace_doc)
+    if residual > 0:
+        status = "RESIDUAL_PRIVATE_REASONING_DETECTED"
+    elif raw_redactions > 0:
+        status = "DETECTED_AND_REDACTED_WITHIN_CONTRACT"
+    else:
+        status = "VERIFIED_ARTIFACT_SAFE_WITHIN_CONTRACT"
+
+    return {
+        "privateCotPresent": residual > 0,
+        "tracePrivacyAudit": {
+            "status": status,
+            "privateCotDetectedInRawInputs": raw_redactions > 0,
+            "privateCotRedactedCount": raw_redactions,
+            "residualMarkersDetectedInArtifact": residual > 0,
+            "residualMarkerCount": residual,
+            "coverageScope": "COMPLETE_SERIALIZED_TRACE_ARTIFACT",
+            "naturalLanguageLimitation": (
+                "Syntactic audit detects structured reasoning keys and tagged markers; "
+                "arbitrary unmarked natural-language reasoning is outside syntactic guarantees."
+            ),
+        },
+    }
 
 
 def _extract_tool_observation(output: Any) -> dict[str, Any]:
@@ -1563,7 +1813,9 @@ def _extract_tool_observation(output: Any) -> dict[str, Any]:
     if isinstance(parsed, dict):
         if parsed.get("ok") is False or parsed.get("error") or parsed.get("errorCode"):
             status = "ERROR"
-            error_code = str(parsed.get("code") or parsed.get("errorCode") or parsed.get("error") or "TOOL_ERROR")
+            raw_error_code = str(parsed.get("code") or parsed.get("errorCode") or parsed.get("error") or "TOOL_ERROR")
+            clean_err_code, _ = sanitize_summary_rationale_text(raw_error_code, max_length=120)
+            error_code = clean_err_code or "TOOL_ERROR"
         truncated = bool(parsed.get("truncated", False))
         for list_key in ("matches", "results", "items", "entries", "files", "lines", "todos"):
             val = parsed.get(list_key)
@@ -1688,6 +1940,7 @@ def _run_real_root_trial(
             self.tools: list[dict[str, Any]] = []
             self.todo_snapshots: list[dict[str, Any]] = []
             self.summary_rationales: list[dict[str, Any]] = []
+            self.raw_cot_redactions = 0
             self._tool_run_index: dict[str, int] = {}
 
         def on_chat_model_start(self, serialized: Any, messages: Any, **kwargs: Any) -> None:  # noqa: ARG002
@@ -1707,10 +1960,11 @@ def _run_real_root_trial(
             """Business purpose: Record completed model call usage and observable summary rationale.
             Business rules:
             - Captures input, cached_input, and output tokens from usage_metadata.
-            - Extracts visible summary text and tool names while stripping any private thinking/reasoning blocks.
+            - Extracts visible summary text and tool names while stripping any private thinking/reasoning blocks
+              and counting detected redactions without storing private reasoning payloads.
             Execution flow:
             1. Increment completed_calls and accumulate token metadata.
-            2. Sanitize non-thinking text blocks and record bounded summary rationale entry.
+            2. Count/drop private reasoning channels/blocks and store bounded CoT-free summary rationales.
             Failure cases:
             - Missing usage_metadata or non-string content blocks degrade cleanly without raising.
             Side effects:
@@ -1725,10 +1979,17 @@ def _run_real_root_trial(
                     details = usage.get("input_token_details") or {}
                     self.cached_input_tokens += int(details.get("cache_read", 0))
                     self.output_tokens += int(usage.get("output_tokens", 0))
+                    extra_kwargs = getattr(msg, "additional_kwargs", None) or {}
+                    if isinstance(extra_kwargs, Mapping):
+                        for k in extra_kwargs:
+                            if str(k).lower() in _PRIVATE_COT_DICT_KEYS:
+                                self.raw_cot_redactions += 1
                     raw_content = getattr(msg, "content", None)
                     visible_parts: list[str] = []
                     if isinstance(raw_content, str):
-                        clean_text, _ = sanitize_summary_rationale_text(raw_content)
+                        clean_text, had_cot = sanitize_summary_rationale_text(raw_content)
+                        if had_cot:
+                            self.raw_cot_redactions += 1
                         if clean_text:
                             visible_parts.append(clean_text)
                     elif isinstance(raw_content, list):
@@ -1736,13 +1997,16 @@ def _run_real_root_trial(
                             if isinstance(block, dict):
                                 block_type = str(block.get("type") or "").lower()
                                 if block_type in {"thinking", "reasoning", "redacted_thinking"}:
+                                    self.raw_cot_redactions += 1
                                     continue
-                                if "text" in block:
-                                    clean_text, _ = sanitize_summary_rationale_text(block.get("text"))
-                                    if clean_text:
-                                        visible_parts.append(clean_text)
+                                clean_block, block_red = sanitize_trace_value(block, max_str=320)
+                                self.raw_cot_redactions += block_red
+                                if isinstance(clean_block, dict) and clean_block.get("text"):
+                                    visible_parts.append(str(clean_block["text"]))
                             elif isinstance(block, str):
-                                clean_text, _ = sanitize_summary_rationale_text(block)
+                                clean_text, had_cot = sanitize_summary_rationale_text(block)
+                                if had_cot:
+                                    self.raw_cot_redactions += 1
                                 if clean_text:
                                     visible_parts.append(clean_text)
                     tool_names = [
@@ -1772,23 +2036,26 @@ def _run_real_root_trial(
             self.model_errors.append(type(error).__name__)
 
         def on_tool_start(self, serialized: Any, input_str: str, **kwargs: Any) -> None:
-            """Business purpose: Record tool invocation metadata and bounded todo snapshots for trial traces.
+            """Business purpose: Record schema-bound allowlisted tool invocations and sanitized todo snapshots.
             Business rules:
-            - Captures tool name, callIndex, and stringified input.
+            - Never persists arbitrary raw input_str payloads or unredacted private reasoning.
             - Extracts CoT-free write_todos snapshots when write_todos is invoked.
             Execution flow:
-            1. Append tool metadata dict to self.tools and map run_id when present.
-            2. Capture bounded todo snapshot for write_todos calls.
+            1. Project input_str to allowlisted CoT-free args and bounded sanitized signature.
+            2. Append tool event to self.tools and capture sanitized write_todos snapshot when relevant.
             Failure cases:
             - Missing serialized dict or malformed todo input degrades gracefully without raising.
             Side effects:
-            - Mutates in-memory self.tools and self.todo_snapshots lists.
+            - Mutates in-memory self.tools, self.todo_snapshots, and raw_cot_redactions.
             """
             tool_name = (serialized or {}).get("name")
             step_index = len(self.tools)
+            projected, redactions = _project_tool_call_event(tool_name, str(input_str))
+            self.raw_cot_redactions += redactions
             self.tools.append({
                 "tool": tool_name,
-                "input": str(input_str),
+                "args": projected["args"],
+                "input": projected["input"],
                 "stepIndex": step_index,
             })
             run_key = str(kwargs.get("run_id") or "")
@@ -1849,7 +2116,9 @@ def _run_real_root_trial(
                         "empty": False,
                     })
                 else:
-                    clean_err, _ = sanitize_summary_rationale_text(str(error), max_length=200)
+                    clean_err, err_cot = sanitize_summary_rationale_text(str(error), max_length=200)
+                    if err_cot:
+                        self.raw_cot_redactions += 1
                     self.tools[idx].update({
                         "status": "ERROR",
                         "errorCode": err_name,
@@ -1938,7 +2207,7 @@ def _run_real_root_trial(
                     recovery_observed = run_result.get("state") == "SUCCEEDED"
             except Exception as exc:  # noqa: BLE001
                 err_code = type(exc).__name__
-                err_msg = str(exc)
+                err_msg, _ = sanitize_summary_rationale_text(str(exc), max_length=320)
 
         latency_ms = round((time.perf_counter() - started) * 1000.0, 3)
         observed_refs = list(client.evidence_records.keys()) + [f["factId"] for f in client.facts if "factId" in f]
@@ -2012,6 +2281,19 @@ def _run_real_root_trial(
             trace_path=f"traces/{trace_path.name}",
             trace_sha256=None,
         )
+        safe_decisions, dec_red = sanitize_trace_value(list(client.decisions), max_str=320)
+        safe_facts, fact_red = sanitize_trace_value(list(client.facts), max_str=320)
+        safe_hitl_requests, hitl_red = sanitize_trace_value(list(client.human_requests), max_str=320)
+        safe_final_report, rep_red = sanitize_trace_value(client.final_report, max_str=320)
+        safe_run_result, rr_red = sanitize_trace_value(
+            {k: run_result[k] for k in _RUN_RESULT_ALLOWLIST if k in run_result}
+            if isinstance(run_result, Mapping)
+            else {},
+            max_str=200,
+        )
+        total_redactions = (
+            review_trace.raw_cot_redactions + dec_red + fact_red + hitl_red + rep_red + rr_red
+        )
         observed_output = {
             "outputVersion": "P14-OBSERVED-ASSESSMENT-OUTPUT-V1",
             "runId": run_id,
@@ -2027,21 +2309,22 @@ def _run_real_root_trial(
             "legalProvisions": [provision.model_dump() for provision in case.legal_provisions],
             "repositorySnapshot": case.repo_pin.model_dump(),
             "corpusPin": case.corpus_pin.model_dump(),
-            "assessmentDecisions": list(client.decisions),
-            "actualAssessmentDecision": client.decisions[-1] if client.decisions else None,
+            "assessmentDecisions": safe_decisions,
+            "actualAssessmentDecision": safe_decisions[-1] if safe_decisions else None,
             "actualVerdict": outcome.actual_verdict,
             "evidenceReferences": sorted(observed_refs),
+            # Preserve exact hash-bound accepted evidence records without mutating provenance digests.
             "evidenceRecords": observed_evidence_records,
-            "facts": list(client.facts),
+            "facts": safe_facts,
             "hitl": {
                 "state": observed_hitl,
-                "requests": list(client.human_requests),
+                "requests": safe_hitl_requests,
                 "openRequestIds": list(client.open_requests),
                 "resolvedRequests": list(client.resolved_requests),
             },
-            "finalReport": client.final_report,
+            "finalReport": safe_final_report,
             "lifecycleState": client.lifecycle_state,
-            "runResult": run_result,
+            "runResult": safe_run_result,
             "lifecycleHistory": [
                 {
                     "stage": prior.stage,
@@ -2064,10 +2347,12 @@ def _run_real_root_trial(
             },
         }
         decision_rationales: list[dict[str, Any]] = []
-        for decision_row in client.decisions:
+        for decision_row in safe_decisions:
             payload = decision_row.get("decision", decision_row)
             if isinstance(payload, dict):
-                rat_text, _ = sanitize_summary_rationale_text(payload.get("rationale"), max_length=320)
+                rat_text, rat_cot = sanitize_summary_rationale_text(payload.get("rationale"), max_length=320)
+                if rat_cot:
+                    total_redactions += 1
                 if rat_text:
                     decision_rationales.append({
                         "source": "RULE_DECISION",
@@ -2075,7 +2360,7 @@ def _run_real_root_trial(
                         "summary": rat_text,
                     })
         trace_rationales = [*review_trace.summary_rationales, *decision_rationales]
-        trace_sha = _write_trace(trace_path, {
+        trace_payload: dict[str, Any] = {
             "runId": run_id,
             "caseId": case.case_id,
             "trialIndex": trial_index,
@@ -2083,15 +2368,14 @@ def _run_real_root_trial(
             "assessmentId": assessment_id,
             "mode": config.mode,
             "stage": expectation.stage,
-            "checkpointId": run_result.get("checkpointId"),
-            "runResult": run_result,
+            "checkpointId": safe_run_result.get("checkpointId"),
+            "runResult": safe_run_result,
             "injectedFaultObserved": client.injected_fault_observed,
             "recoveryObserved": recovery_observed,
             "authorityViolations": list(client.authority_violations),
             "toolCalls": review_trace.tools,
             "todoSnapshots": review_trace.todo_snapshots,
             "summaryRationales": trace_rationales,
-            "privateCotPresent": False,
             "clientCalls": [c[0] for c in client.calls],
             "observedOutput": observed_output,
             "observedOutputSha256": stable_hash(observed_output),
@@ -2104,7 +2388,9 @@ def _run_real_root_trial(
                 "isFaultInjection": outcome.is_fault_injection,
                 "isNegativeControl": outcome.is_negative_control,
             },
-        })
+        }
+        trace_payload.update(audit_serialized_trace_artifact(trace_payload, raw_redactions=total_redactions))
+        trace_sha = _write_trace(trace_path, trace_payload)
         outcomes.append(outcome.model_copy(update={"trace_sha256": trace_sha}))
     return outcomes
 

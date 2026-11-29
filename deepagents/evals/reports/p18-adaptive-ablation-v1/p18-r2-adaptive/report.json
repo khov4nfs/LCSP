@@ -40,33 +40,33 @@
     "failedTrials": 0,
     "failuresByCode": {},
     "latency": {
-      "maxMs": null,
-      "meanMs": null,
-      "minMs": null,
-      "p50Ms": null,
-      "p95Ms": null
+      "maxMs": 882.789,
+      "meanMs": 882.789,
+      "minMs": 882.789,
+      "p50Ms": 882.789,
+      "p95Ms": 882.789
     },
     "passPowK": {
       "pass^1": {
-        "eligibleUnits": 0,
+        "eligibleUnits": 1,
         "k": 1,
-        "score": null,
-        "totalUnits": 0
+        "score": 1.0,
+        "totalUnits": 1
       }
     },
-    "passedTrials": 0,
-    "totalTrials": 0,
+    "passedTrials": 1,
+    "totalTrials": 1,
     "usage": {
       "cachedInputTokens": null,
       "costCurrencies": [],
       "failedAttempts": 0,
       "inputTokens": null,
-      "logicalTrials": 0,
+      "logicalTrials": 1,
       "outputTokens": null,
       "physicalAttempts": 0,
       "physicalAttemptsVerified": false,
       "providerCost": null,
-      "scriptedInvocations": 0,
+      "scriptedInvocations": 22,
       "simulatedProviderCalls": 0,
       "unverifiedCallbackCalls": 0
     }
@@ -78,7 +78,7 @@
     "outOfScopeRuleRejection": "NOT_TESTED",
     "unverifiedReferenceRejection": "NOT_TESTED"
   },
-  "manifestSha256": "db9ef44cf941271bfff7a24658b750d92d0cc6c894e73ebbb9a4c3136b0ac8c9",
+  "manifestSha256": "110af3e76756121af4fda4b1c7bcac79173acbcdb9ff9e894d83f8e3688d1f40",
   "manualSemanticReviewP15": {
     "expertVerified": {
       "authorityRespectedRate": null,
@@ -96,7 +96,7 @@
     }
   },
   "mode": "SCRIPTED",
-  "runId": "p18-v1-adaptive",
+  "runId": "p18-r2-adaptive",
   "schemaVersion": "LCSP_BENCHMARK_REPORT_V1",
   "semanticReliability": {
     "dev": {
@@ -104,11 +104,11 @@
       "failedTrials": 0,
       "failuresByCode": {},
       "latency": {
-        "maxMs": 354.819,
-        "meanMs": 295.596,
-        "minMs": 194.537,
-        "p50Ms": 285.162,
-        "p95Ms": 347.868
+        "maxMs": 920.873,
+        "meanMs": 616.074,
+        "minMs": 449.184,
+        "p50Ms": 517.272,
+        "p95Ms": 576.967
       },
       "passPowK": {
         "pass^1": {
@@ -130,7 +130,7 @@
         "physicalAttempts": 0,
         "physicalAttemptsVerified": false,
         "providerCost": null,
-        "scriptedInvocations": 65,
+        "scriptedInvocations": 58,
         "simulatedProviderCalls": 0,
         "unverifiedCallbackCalls": 0
       }
@@ -140,11 +140,11 @@
       "failedTrials": 0,
       "failuresByCode": {},
       "latency": {
-        "maxMs": 460.879,
-        "meanMs": 317.34,
-        "minMs": 194.277,
-        "p50Ms": 293.07,
-        "p95Ms": 321.135
+        "maxMs": 609.612,
+        "meanMs": 514.676,
+        "minMs": 429.336,
+        "p50Ms": 501.004,
+        "p95Ms": 518.753
       },
       "passPowK": {
         "pass^1": {
@@ -166,7 +166,7 @@
         "physicalAttempts": 0,
         "physicalAttemptsVerified": false,
         "providerCost": null,
-        "scriptedInvocations": 64,
+        "scriptedInvocations": 57,
         "simulatedProviderCalls": 0,
         "unverifiedCallbackCalls": 0
       }
@@ -212,11 +212,11 @@
       "failedTrials": 0,
       "failuresByCode": {},
       "latency": {
-        "maxMs": 460.879,
-        "meanMs": 306.468,
-        "minMs": 194.277,
-        "p50Ms": 293.07,
-        "p95Ms": 354.819
+        "maxMs": 920.873,
+        "meanMs": 565.375,
+        "minMs": 429.336,
+        "p50Ms": 517.272,
+        "p95Ms": 609.612
       },
       "passPowK": {
         "pass^1": {
@@ -238,7 +238,7 @@
         "physicalAttempts": 0,
         "physicalAttemptsVerified": false,
         "providerCost": null,
-        "scriptedInvocations": 129,
+        "scriptedInvocations": 115,
         "simulatedProviderCalls": 0,
         "unverifiedCallbackCalls": 0
       }
