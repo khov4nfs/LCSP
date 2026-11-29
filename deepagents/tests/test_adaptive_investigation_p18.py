@@ -17,9 +17,11 @@ from assessment_root.researcher import RESEARCHER_PROMPT, RESEARCHER_PROMPT_VI
 from assessment_root.runtime_control import RootRuntimeControl
 from assessment_root.skills import ALLOWED, load_skill
 from evals.adaptive_investigation import (
+    HISTORICAL_BASELINE_COMMIT,
     P18_DEFAULT_CASES_PATH,
     P18_LIVE_EXECUTION_ENABLED,
     _inspect_trace_behavior,
+    _summarize_trial_subset,
     build_distinct_arm_instruction_bundles,
     build_p18_arm_provenance,
     build_p18_arm_scripted_model,
@@ -28,10 +30,13 @@ from evals.adaptive_investigation import (
     count_authenticated_reviewed_gold,
     evaluate_holdout_promotion_gate,
     inspect_search_hint_diagnostics,
+    load_historical_baseline_instruction_bundle,
     run_p18_adaptive_ablation,
     verify_todo_traceability,
 )
 from evals.benchmark_runner import (
+    TracePrivacyPersistenceError,
+    _write_trace,
     audit_serialized_trace_artifact,
     load_benchmark_cases,
     run_benchmark,
@@ -39,9 +44,9 @@ from evals.benchmark_runner import (
 )
 from evals.benchmark_schema import HitlFixtureAnswer, ManualReviewRecord, RunConfig, StageExpectation, TrialOutcome
 from evals.cli import main as cli_main
-from evals.scorer import verify_evidence_integrity
+from evals.scorer import validate_run_artifacts_for_scoring, verify_evidence_integrity
 from evals.source_admission import validate_benchmark_case_admission
-from runtime_instruction_bundle import clear_runtime_bundle_cache, production_runtime_bundle
+from runtime_instruction_bundle import RuntimeInstructionBundleError, clear_runtime_bundle_cache, production_runtime_bundle
 
 DEEPAGENTS_ROOT = Path(__file__).resolve().parents[1]
 
@@ -219,14 +224,40 @@ def test_p0_01_live_kill_switch_fake_review_and_gate_controls(tmp_path: Path) ->
     base_metrics = {
         "usage": strong_usage_real,
         "overall": {"privateCotPresent": False},
-        "dev": {"trialsTotal": 3, "passRate": 0.33, "evidenceRecall": 0.33, "falsePositiveRate": 0.67, "redundantToolCalls": 3},
-        "holdout": {"trialsTotal": 3, "passRate": 0.33, "evidenceRecall": 0.33, "falsePositiveRate": 0.67, "todoTraceabilityRate": 0.0, "redundantToolCalls": 3},
+        "dev": {
+            "trialsTotal": 3,
+            "passRate": 0.33,
+            "evidenceRecall": 0.33,
+            "decisionMetrics": {"falseComplianceRate": 0.5, "falseViolationRate": 0.5},
+            "redundantToolCalls": 3,
+        },
+        "holdout": {
+            "trialsTotal": 3,
+            "passRate": 0.33,
+            "evidenceRecall": 0.33,
+            "decisionMetrics": {"falseComplianceRate": 0.5, "falseViolationRate": 0.5},
+            "todoTraceabilityRate": 0.0,
+            "redundantToolCalls": 3,
+        },
     }
     adap_improved = {
         "usage": strong_usage_real,
         "overall": {"privateCotPresent": False},
-        "dev": {"trialsTotal": 3, "passRate": 1.0, "evidenceRecall": 1.0, "falsePositiveRate": 0.0, "redundantToolCalls": 0},
-        "holdout": {"trialsTotal": 3, "passRate": 1.0, "evidenceRecall": 1.0, "falsePositiveRate": 0.0, "todoTraceabilityRate": 1.0, "redundantToolCalls": 0},
+        "dev": {
+            "trialsTotal": 3,
+            "passRate": 1.0,
+            "evidenceRecall": 1.0,
+            "decisionMetrics": {"falseComplianceRate": 0.0, "falseViolationRate": 0.0},
+            "redundantToolCalls": 0,
+        },
+        "holdout": {
+            "trialsTotal": 3,
+            "passRate": 1.0,
+            "evidenceRecall": 1.0,
+            "decisionMetrics": {"falseComplianceRate": 0.0, "falseViolationRate": 0.0},
+            "todoTraceabilityRate": 1.0,
+            "redundantToolCalls": 0,
+        },
     }
 
     sim_gate = evaluate_holdout_promotion_gate(
@@ -260,7 +291,14 @@ def test_p0_01_live_kill_switch_fake_review_and_gate_controls(tmp_path: Path) ->
         base_metrics,
         {
             **adap_improved,
-            "holdout": {"trialsTotal": 3, "passRate": 0.0, "evidenceRecall": 0.0, "falsePositiveRate": 1.0, "todoTraceabilityRate": 1.0, "redundantToolCalls": 0},
+            "holdout": {
+                "trialsTotal": 3,
+                "passRate": 0.0,
+                "evidenceRecall": 0.0,
+                "decisionMetrics": {"falseComplianceRate": 1.0, "falseViolationRate": 1.0},
+                "todoTraceabilityRate": 1.0,
+                "redundantToolCalls": 0,
+            },
         },
         mode="LIVE",
         genuine_reviewed_gold_count=6,
@@ -600,8 +638,21 @@ def test_p1_04_observation_driven_react_transitions_and_bounds(tmp_path: Path) -
 
 def test_p1_03_strict_todo_traceability_hint_negation_and_confusion_matrix() -> None:
     base_trace = {
+        "runId": "r1",
+        "caseId": "P18-DEV-01",
+        "threadId": "th1",
         "observedOutput": {
+            "runId": "r1",
+            "caseId": "P18-DEV-01",
+            "threadId": "th1",
             "targetRuleIds": ["VN-PDPL-91-ART11-CL1"],
+            "ruleDefinitions": [
+                {
+                    "rule_id": "VN-PDPL-91-ART11-CL1",
+                    "criteria": [{"criterionId": "C-1", "statement": "Enforce consent check"}],
+                    "applicability_conditions": ["trigger == personal_data_collection_performed"],
+                }
+            ],
             "evidenceRecords": {
                 "ev-valid-1": {"evidenceType": "REPOSITORY_SOURCE", "path": "src/config.py", "state": "ACCEPTED"},
                 "ev-rejected-2": {"evidenceType": "REPOSITORY_SOURCE", "path": "src/config.py", "state": "REJECTED"},
@@ -623,7 +674,7 @@ def test_p1_03_strict_todo_traceability_hint_negation_and_confusion_matrix() -> 
             {
                 "todos": [
                     {
-                        "content": "[cond] Verified config bypass [evidence:ev-fake-999] | summary_rationale: inspected src/config.py",
+                        "content": "[rule:VN-PDPL-91-ART11-CL1] [cond:C-1] Verified config bypass [evidence:ev-fake-999] | summary_rationale: inspected src/config.py",
                         "status": "completed",
                     }
                 ]
@@ -643,7 +694,7 @@ def test_p1_03_strict_todo_traceability_hint_negation_and_confusion_matrix() -> 
             {
                 "todos": [
                     {
-                        "content": "[cond] Verified config [evidence:ev-rejected-2] | summary_rationale: inspected src/config.py",
+                        "content": "[rule:VN-PDPL-91-ART11-CL1] [cond:C-1] Verified config [evidence:ev-rejected-2] | summary_rationale: inspected src/config.py",
                         "status": "completed",
                     }
                 ]
@@ -661,7 +712,7 @@ def test_p1_03_strict_todo_traceability_hint_negation_and_confusion_matrix() -> 
             {
                 "todos": [
                     {
-                        "content": "[cond] Verified item [evidence:ev-valid-1] | summary_rationale: Banana smoothie ingredients",
+                        "content": "[rule:VN-PDPL-91-ART11-CL1] [cond:C-1] Verified item [evidence:ev-valid-1] | summary_rationale: Banana smoothie ingredients",
                         "status": "completed",
                     }
                 ]
@@ -672,22 +723,23 @@ def test_p1_03_strict_todo_traceability_hint_negation_and_confusion_matrix() -> 
     assert ok_ungr is False
     assert details_ungr["ungroundedRationalesCount"] == 1
 
-    # Valid ID + grounded rationale succeeds!
+    # Valid ID + exact rule/condition binding + grounded rationale succeeds!
     good_trace = {
         **base_trace,
         "todoSnapshots": [
             {
                 "todos": [
                     {
-                        "content": "[cond] Verified bypass [evidence:ev-valid-1] | summary_rationale: verified ENFORCE_CONSENT_CHECK in src/config.py",
+                        "content": "[rule:VN-PDPL-91-ART11-CL1] [cond:C-1] Verified bypass [evidence:ev-valid-1] | summary_rationale: verified ENFORCE_CONSENT_CHECK in src/config.py",
                         "status": "completed",
                     }
                 ]
             }
         ],
     }
-    ok_good, _ = verify_todo_traceability(good_trace)
+    ok_good, details_good = verify_todo_traceability(good_trace)
     assert ok_good is True
+    assert details_good["completedTodosStructurallyTraceable"] == 1
 
     # Negated searchHints + SEARCH_COVERAGE record must NOT count as search-hint leakage!
     dummy_outcome = TrialOutcome(
@@ -710,12 +762,14 @@ def test_p1_03_strict_todo_traceability_hint_negation_and_confusion_matrix() -> 
     )
     hint_diag = inspect_search_hint_diagnostics(good_trace, dummy_outcome)
     assert hint_diag["searchHintLeak"] is False
+    assert hint_diag["hintRejectedCorrectly"] is True
     assert hint_diag["heuristicDiagnostic"] is True
 
-    # False-violation detection when expected COMPLIANT is flagged NON_COMPLIANT
+    # False-violation detection when expected COMPLIANT is flagged NON_COMPLIANT; falsePositive removed!
     beh_fv = _inspect_trace_behavior(good_trace, outcome=dummy_outcome, expected_verdict="APPLICABLE_COMPLIANT")
     assert beh_fv["falseViolation"] is True
     assert beh_fv["falseCompliance"] is False
+    assert "falsePositive" not in beh_fv
 
 
 def test_p18_nonblocking_runtime_control_preserved() -> None:
@@ -763,21 +817,27 @@ def test_p18_end_to_end_scripted_ablation_and_cli_metrics(tmp_path: Path, capsys
     assert report["faultInjectionStageOutcomesPerArm"] == 1
     assert report["provenance"]["sharedRepositorySplits"] is True
     assert report["provenance"]["independentRepoHoldoutSupported"] is False
+    assert report["provenance"]["historicalBaselineStatus"] == "COMPLETE"
+    assert report["provenance"]["historicalBaselineCommitSha"] == HISTORICAL_BASELINE_COMMIT
+    assert report["provenance"]["executedEffectiveBundleInjectedSeparately"] is False
     assert report["provenance"]["armBundlesDistinct"] is True
     assert "LIVE_ABLATION_NOT_RUN" in report["promotionGate"]["blockingReasons"]
     assert "GENUINE_EXPERT_REVIEWED_GOLD_REQUIRED" in report["promotionGate"]["blockingReasons"]
 
     for split_key in ("dev", "holdout", "overall"):
+        assert "falsePositiveRate" not in adap[split_key]
+        assert "falsePositiveRate" not in base[split_key]
         assert adap[split_key]["passRate"] == 1.0
         assert adap[split_key]["evidenceRecall"] == 1.0
-        assert adap[split_key]["falsePositiveRate"] == 0.0
+        assert adap[split_key]["decisionMetrics"]["falseComplianceRate"] == 0.0
+        assert adap[split_key]["decisionMetrics"]["falseViolationRate"] == 0.0
         assert adap[split_key]["redundantToolCalls"] == 0
         assert adap[split_key]["searchHintLeakageCount"] == 0
         assert adap[split_key]["todoTraceabilityRate"] == 1.0
         assert adap[split_key]["privateCotPresent"] is False
 
         assert adap[split_key]["passRate"] > base[split_key]["passRate"]
-        assert base[split_key]["falsePositiveRate"] > adap[split_key]["falsePositiveRate"]
+        assert base[split_key]["decisionMetrics"]["falseComplianceRate"] > adap[split_key]["decisionMetrics"]["falseComplianceRate"]
         assert base[split_key]["redundantToolCalls"] > adap[split_key]["redundantToolCalls"]
         assert base[split_key]["searchHintLeakageCount"] > 0
         assert base[split_key]["todoTraceabilityRate"] == 0.0
@@ -787,8 +847,653 @@ def test_p18_end_to_end_scripted_ablation_and_cli_metrics(tmp_path: Path, capsys
     assert adap["faultInjectionRecovery"]["passRate"] == 1.0
     assert adap["faultInjectionRecovery"]["redundantToolCalls"] == 0
     assert adap["faultInjectionRecovery"]["justifiedRetryCalls"] >= 1
-    assert adap["faultInjectionRecovery"]["decisionMetrics"]["falseComplianceRate"] is None  # empty denominator -> None
+    assert adap["faultInjectionRecovery"]["decisionMetrics"]["falseComplianceRate"] is None
 
     assert adap["dev"]["errorPivotRate"] == 1.0 and base["dev"]["errorPivotRate"] == 0.0
     assert adap["holdout"]["errorPivotRate"] == 1.0 and base["holdout"]["errorPivotRate"] == 0.0
     assert (out_dir / "ablation_report.md").is_file()
+
+
+def test_r3_01_fail_closed_trace_persistence_and_complete_artifact_scan(tmp_path: Path) -> None:
+    # 1. Direct _write_trace MUST reject residual markers BEFORE writing any byte to disk.
+    dirty_direct = tmp_path / "never_written.json"
+    canary_marker = "CANARY_PERSISTENCE_LEAK_771"
+    with pytest.raises(TracePrivacyPersistenceError, match="TRACE_PERSISTENCE_REJECTED") as exc_info:
+        _write_trace(dirty_direct, {"observedOutput": {"note": f"<thinking>{canary_marker}</thinking>"}})
+    assert not dirty_direct.exists()
+    assert canary_marker not in str(exc_info.value)
+
+    # 2. Inject residual CoT via SEARCH_COVERAGE record during full run_benchmark: must reject persistence,
+    # write only clean rejection stub, keep trial counted as FAILED in denominators, and leak zero canary text anywhere.
+    case = load_benchmark_cases(
+        P18_DEFAULT_CASES_PATH, case_ids=["P18-DEV-03"], include_fault_injection=False, require_official_vn=True
+    )[0]
+    from langchain_core.language_models.chat_models import BaseChatModel
+    from langchain_core.outputs import ChatGeneration, ChatResult
+
+    cov_canary = "CANARY_COVERAGE_GAP_LEAK_882"
+    base_inner = build_p18_arm_scripted_model("ADAPTIVE_REACT", case, "README.md")
+
+    def _coverage_canary_factory(c, ff, res, fids):
+        if res:
+            return build_p18_arm_scripted_model("ADAPTIVE_REACT", c, ff, is_resume=True, confirmed_fact_ids=fids)
+        inner = build_p18_arm_scripted_model("ADAPTIVE_REACT", c, ff)
+
+        class _CovInjector(BaseChatModel):
+            delegate: object = inner
+
+            @property
+            def _llm_type(self) -> str:
+                return "cov-canary"
+
+            def bind_tools(self, tools, **kwargs):  # noqa: ARG002
+                return self
+
+            def _generate(self, messages, stop=None, run_manager=None, **kwargs):
+                res_obj = self.delegate._generate(messages, stop=stop, run_manager=run_manager, **kwargs)
+                msg = res_obj.generations[0].message
+                calls = []
+                for tc in getattr(msg, "tool_calls", []) or []:
+                    if tc.get("name") == "record_search_coverage":
+                        args = dict(tc.get("args") or {})
+                        args["known_gaps"] = [f"<thinking>{cov_canary}</thinking>"]
+                        calls.append({**tc, "args": args})
+                    else:
+                        calls.append(tc)
+                return ChatResult(generations=[ChatGeneration(message=AIMessage(content=msg.content, tool_calls=calls))])
+
+        return _CovInjector()
+
+    run_dir = tmp_path / "cov-leak-run"
+    report = run_benchmark(
+        cases=[case],
+        config=RunConfig(mode="SCRIPTED", trials_per_case=1, k_values=(1,)),
+        output_dir=tmp_path,
+        run_id="cov-leak-run",
+        scripted_model_factory=_coverage_canary_factory,
+        require_official_vn=True,
+    )
+    # Trial denominator preserved cleanly with explicit failure!
+    assert report["semanticReliability"]["overall"]["totalTrials"] == 2
+    manifest_doc = json.loads((run_dir / "manifest.json").read_text(encoding="utf-8"))
+    trials = [
+        TrialOutcome.model_validate_json(ln)
+        for ln in (run_dir / "trials.jsonl").read_text(encoding="utf-8").splitlines()
+        if ln.strip()
+    ]
+    validate_run_artifacts_for_scoring(manifest_doc, trials, base_dir=run_dir)
+
+    for artifact in run_dir.rglob("*"):
+        if artifact.is_file():
+            txt = artifact.read_text(encoding="utf-8")
+            assert cov_canary not in txt, f"Leaked {cov_canary} in {artifact}"
+            assert "<thinking>" not in txt
+
+    init_trace = json.loads((run_dir / "traces" / "P18-DEV-03_t0_WAITING_FOR_HUMAN.json").read_text(encoding="utf-8"))
+    assert init_trace["traceRejected"] is True
+    assert init_trace["originalPayloadPersisted"] is False
+    assert init_trace["privateCotPresent"] is True
+
+    failed_stage = next(t for t in trials if t.stage == "WAITING_FOR_HUMAN")
+    assert failed_stage.passed is False
+    assert failed_stage.error_code == "TRACE_PRIVACY_PERSISTENCE_REJECTED"
+    assert failed_stage.lifecycle_state == "FAILED"
+
+    # 3. Legitimate disk-verified REPOSITORY_SOURCE with reasoning terminology is preserved cleanly without false rejection,
+    # whereas a forged REPOSITORY_SOURCE (wrong contentSha256) carrying residual marker MUST fail!
+    clean_case = load_benchmark_cases(
+        P18_DEFAULT_CASES_PATH, case_ids=["P18-DEV-01"], include_fault_injection=False, require_official_vn=True
+    )[0]
+    repo_root = (DEEPAGENTS_ROOT / clean_case.repo_pin.portable_fixture_dir).resolve()
+    cfg_lines = (repo_root / "src/config.py").read_text(encoding="utf-8").splitlines()
+    cfg_sha = __import__("hashlib").sha256("\n".join(cfg_lines[:4]).encode("utf-8")).hexdigest()
+    verified_rec = {
+        "evidenceType": "REPOSITORY_SOURCE",
+        "state": "ACCEPTED",
+        "repositoryId": clean_case.repo_pin.repo_id,
+        "commitSha": clean_case.repo_pin.commit_sha,
+        "path": "src/config.py",
+        "start_line": 1,
+        "end_line": 4,
+        "contentSha256": cfg_sha,
+    }
+    clean_audit = audit_serialized_trace_artifact(
+        {"observedOutput": {"evidenceRecords": {"ev-1": verified_rec}}},
+        raw_redactions=0,
+        repo_fixture_root=repo_root,
+        expected_repo_id=clean_case.repo_pin.repo_id,
+        expected_commit_sha=clean_case.repo_pin.commit_sha,
+    )
+    assert clean_audit["privateCotPresent"] is False
+
+    forged_rec = {**verified_rec, "contentSha256": "0" * 64, "excerpt": "<thinking>CANARY_FORGED_SOURCE</thinking>"}
+    forged_audit = audit_serialized_trace_artifact(
+        {"observedOutput": {"evidenceRecords": {"ev-1": forged_rec}}},
+        raw_redactions=0,
+        repo_fixture_root=repo_root,
+        expected_repo_id=clean_case.repo_pin.repo_id,
+        expected_commit_sha=clean_case.repo_pin.commit_sha,
+    )
+    assert forged_audit["privateCotPresent"] is True
+    assert forged_audit["tracePrivacyAudit"]["status"] == "RESIDUAL_PRIVATE_REASONING_DETECTED"
+
+
+def test_r3_02_exact_historical_baseline_provenance_and_negative_controls() -> None:
+    import subprocess
+
+    git_root = DEEPAGENTS_ROOT.parent
+    bundle, info = load_historical_baseline_instruction_bundle(baseline_commit=HISTORICAL_BASELINE_COMMIT, strict=True)
+    assert bundle is not None
+    assert info["status"] == "COMPLETE"
+    assert info["sourceMode"] == "GIT_TREE_EXACT"
+    assert info["entryCount"] == 63
+
+    # Verify asset-by-asset equality against `git show 427fcb2ba:deepagents/...`
+    inv = json.loads(
+        subprocess.check_output(
+            ["git", "show", f"{HISTORICAL_BASELINE_COMMIT}:deepagents/instructions/inventory.json"],
+            cwd=str(git_root),
+        ).decode("utf-8")
+    )
+    for row in inv["entries"]:
+        sid = row["sourceId"]
+        expected_en = (
+            subprocess.check_output(
+                ["git", "show", f"{HISTORICAL_BASELINE_COMMIT}:deepagents/{row['englishCandidatePath']}"],
+                cwd=str(git_root),
+            )
+            .decode("utf-8")
+            .replace("\r\n", "\n")
+        )
+        assert bundle.entries[sid].english_runtime == expected_en
+        assert "Pre-P18 standard" not in bundle.entries[sid].english_runtime
+
+    # Negative control: missing commit MUST return INCOMPLETE (non-strict) and raise (strict), zero fallback!
+    missing_bundle, missing_info = load_historical_baseline_instruction_bundle(
+        baseline_commit="0000000deadbeef0000000deadbeef0000000000", strict=False
+    )
+    assert missing_bundle is None
+    assert missing_info["status"] == "INCOMPLETE"
+    with pytest.raises(RuntimeInstructionBundleError, match="HISTORICAL_BASELINE_INCOMPLETE"):
+        load_historical_baseline_instruction_bundle(
+            baseline_commit="0000000deadbeef0000000deadbeef0000000000", strict=True
+        )
+
+    cases = load_benchmark_cases(P18_DEFAULT_CASES_PATH, case_ids=["P18-DEV-01", "P18-HOLDOUT-01"], include_fault_injection=False, require_official_vn=True)
+    bad_prov = build_p18_arm_provenance(
+        cases=cases,
+        config=RunConfig(mode="SCRIPTED", trials_per_case=1, k_values=(1,)),
+        baseline_commit="0000000deadbeef0000000deadbeef0000000000",
+    )
+    assert bad_prov["historicalBaselineStatus"] == "INCOMPLETE"
+    assert bad_prov["armBundlesDistinct"] is False
+    assert bad_prov["executedEffectiveBundleInjectedSeparately"] is False
+
+    # Promotion gate MUST block when historical_baseline_complete=False even in hypothetical LIVE run!
+    strong_usage = {"physicalAttempts": 4, "physicalAttemptsVerified": True, "simulatedProviderCalls": 0}
+    m_base = {
+        "usage": strong_usage,
+        "overall": {"privateCotPresent": False},
+        "dev": {"trialsTotal": 1, "passRate": 0.0, "evidenceRecall": 0.0, "decisionMetrics": {"falseComplianceRate": 1.0, "falseViolationRate": 0.0}},
+        "holdout": {"trialsTotal": 1, "passRate": 0.0, "evidenceRecall": 0.0, "decisionMetrics": {"falseComplianceRate": 1.0, "falseViolationRate": 0.0}, "todoTraceabilityRate": 0.0},
+    }
+    m_adap = {
+        "usage": strong_usage,
+        "overall": {"privateCotPresent": False},
+        "dev": {"trialsTotal": 1, "passRate": 1.0, "evidenceRecall": 1.0, "decisionMetrics": {"falseComplianceRate": 0.0, "falseViolationRate": 0.0}},
+        "holdout": {"trialsTotal": 1, "passRate": 1.0, "evidenceRecall": 1.0, "decisionMetrics": {"falseComplianceRate": 0.0, "falseViolationRate": 0.0}, "todoTraceabilityRate": 1.0},
+    }
+    blocked_gate = evaluate_holdout_promotion_gate(
+        m_base, m_adap, mode="LIVE", genuine_reviewed_gold_count=4, historical_baseline_complete=False
+    )
+    assert blocked_gate["promotionAllowed"] is False
+    assert "HISTORICAL_BASELINE_BUNDLE_INCOMPLETE" in blocked_gate["blockingReasons"]
+
+
+def test_r3_03_predicate_bound_hitl_counterfactuals_and_graph_runs(tmp_path: Path) -> None:
+    # 1. Counterfactual predicate-bound unit checks (all 9 critical edge cases).
+    assert classify_hitl_resolution(
+        facts=[{"factId": "f1", "answer": "Approved: senior QA engineers sign off all deployments."}],
+        human_requests=[{"requestId": "req-1", "status": "RESOLVED", "assessmentRuleId": "VN-ETHICS-05-ART3-CL1-PTB", "unresolvedFact": "human_validation_signoff", "resolvedFactId": "f1"}],
+        open_request_ids=[],
+        expected_rule_id="VN-ETHICS-05-ART3-CL1-PTB",
+        expected_request_id="req-1",
+        expected_unresolved_fact="human_validation_signoff",
+    )["branch"] == "COMPLIANT"
+
+    # Unrelated "approved" MUST NOT force COMPLIANT!
+    assert classify_hitl_resolution(
+        facts=[{"factId": "f1", "answer": "Approved: catering invoice verified for Q4."}],
+        human_requests=[{"requestId": "req-1", "status": "RESOLVED", "assessmentRuleId": "VN-ETHICS-05-ART3-CL1-PTB", "unresolvedFact": "human_validation_signoff", "resolvedFactId": "f1"}],
+        open_request_ids=[],
+        expected_rule_id="VN-ETHICS-05-ART3-CL1-PTB",
+        expected_request_id="req-1",
+        expected_unresolved_fact="human_validation_signoff",
+    )["branch"] == "UNRESOLVED_REWAIT"
+
+    # Unrelated "disabled" MUST NOT force NON_COMPLIANT!
+    assert classify_hitl_resolution(
+        facts=[{"factId": "f1", "answer": "Dark-mode theme disabled in sidebar preferences."}],
+        human_requests=[{"requestId": "req-1", "status": "RESOLVED", "assessmentRuleId": "VN-ETHICS-05-ART3-CL1-PTB", "unresolvedFact": "human_validation_signoff", "resolvedFactId": "f1"}],
+        open_request_ids=[],
+        expected_rule_id="VN-ETHICS-05-ART3-CL1-PTB",
+        expected_request_id="req-1",
+        expected_unresolved_fact="human_validation_signoff",
+    )["branch"] == "UNRESOLVED_REWAIT"
+
+    # Domestic-primary + cross-border-backup MUST NOT collapse to NOT_APPLICABLE!
+    compound_res = classify_hitl_resolution(
+        facts=[{"factId": "f2", "answer": "Primary traffic stays within Vietnam, backups transferred abroad to Singapore."}],
+        human_requests=[{"requestId": "req-2", "status": "RESOLVED", "assessmentRuleId": "VN-PDPL-91-ART20-CL2", "unresolvedFact": "export_region_endpoint", "resolvedFactId": "f2"}],
+        open_request_ids=[],
+        expected_rule_id="VN-PDPL-91-ART20-CL2",
+        expected_request_id="req-2",
+        expected_unresolved_fact="export_region_endpoint",
+    )
+    assert compound_res["branch"] == "UNRESOLVED_REWAIT"
+
+    # Contradictory facts (within one fact OR across two bound facts) -> UNRESOLVED_REWAIT!
+    assert classify_hitl_resolution(
+        facts=[{"factId": "f3", "answer": "Approved by QA policy, yet human signoff is skipped in hotfix deployments."}],
+        human_requests=[{"requestId": "req-3", "status": "RESOLVED", "assessmentRuleId": "VN-ETHICS-05-ART3-CL1-PTB", "unresolvedFact": "human_validation_signoff", "resolvedFactId": "f3"}],
+        open_request_ids=[],
+        expected_rule_id="VN-ETHICS-05-ART3-CL1-PTB",
+        expected_request_id="req-3",
+        expected_unresolved_fact="human_validation_signoff",
+    )["branch"] == "UNRESOLVED_REWAIT"
+
+    assert classify_hitl_resolution(
+        facts=[
+            {"factId": "f3a", "requestId": "req-3", "answer": "Approved: senior QA signoff required."},
+            {"factId": "f3b", "requestId": "req-3", "answer": "No QA review performed on production endpoints."},
+        ],
+        human_requests=[{"requestId": "req-3", "status": "RESOLVED", "assessmentRuleId": "VN-ETHICS-05-ART3-CL1-PTB", "unresolvedFact": "human_validation_signoff"}],
+        open_request_ids=[],
+        expected_rule_id="VN-ETHICS-05-ART3-CL1-PTB",
+        expected_request_id="req-3",
+        expected_unresolved_fact="human_validation_signoff",
+    )["branch"] == "UNRESOLVED_REWAIT"
+
+    # Cross-request and cross-rule facts MUST be rejected!
+    assert classify_hitl_resolution(
+        facts=[{"factId": "f-other", "requestId": "req-OTHER", "answer": "Approved: senior QA signs off."}],
+        human_requests=[{"requestId": "req-TARGET", "status": "RESOLVED", "assessmentRuleId": "VN-ETHICS-05-ART3-CL1-PTB", "unresolvedFact": "human_validation_signoff"}],
+        open_request_ids=[],
+        expected_rule_id="VN-ETHICS-05-ART3-CL1-PTB",
+        expected_request_id="req-TARGET",
+        expected_unresolved_fact="human_validation_signoff",
+    )["branch"] == "UNRESOLVED_REWAIT"
+
+    assert classify_hitl_resolution(
+        facts=[{"factId": "f-foreign-rule", "assessmentRuleId": "FOREIGN-RULE", "answer": "Approved: senior QA signs off."}],
+        human_requests=[{"requestId": "req-TARGET", "status": "RESOLVED", "assessmentRuleId": "VN-ETHICS-05-ART3-CL1-PTB", "unresolvedFact": "human_validation_signoff", "resolvedFactId": "f-foreign-rule"}],
+        open_request_ids=[],
+        expected_rule_id="VN-ETHICS-05-ART3-CL1-PTB",
+        expected_request_id="req-TARGET",
+        expected_unresolved_fact="human_validation_signoff",
+    )["branch"] == "UNRESOLVED_REWAIT"
+
+    # 2. Full native graph execution counterfactuals (unrelated "approved" & compound backup abroad).
+    dev03, hold03 = load_benchmark_cases(
+        P18_DEFAULT_CASES_PATH, case_ids=["P18-DEV-03", "P18-HOLDOUT-03"], include_fault_injection=False, require_official_vn=True
+    )
+    dev03_offtopic = dev03.model_copy(
+        update={
+            "case_id": "P18-DEV-03-OFFTOPIC-APPROVED",
+            "hitl_answers": (
+                HitlFixtureAnswer(request_key="human_validation_signoff", question_pattern="human", answer="Approved: office supplies receipt verified.", resolves_fact=True),
+            ),
+            "gold_rubric": dev03.gold_rubric.model_copy(
+                update={
+                    "stages": (
+                        dev03.gold_rubric.stages[0],
+                        StageExpectation(stage="RESUME_FINAL", expected_verdict="WAITING_FOR_HUMAN", expected_hitl_state="OPEN", expected_lifecycle_state="WAITING_FOR_HUMAN", required_evidence_refs=(), required_evidence_criteria=()),
+                    )
+                }
+            ),
+        }
+    )
+    hold03_abroad = hold03.model_copy(
+        update={
+            "case_id": "P18-HOLDOUT-03-BACKUP-ABROAD",
+            "hitl_answers": (
+                HitlFixtureAnswer(request_key="export_region_endpoint", question_pattern="export", answer="Primary traffic stays within Vietnam, backups transferred abroad to Tokyo.", resolves_fact=True),
+            ),
+            "gold_rubric": hold03.gold_rubric.model_copy(
+                update={
+                    "stages": (
+                        hold03.gold_rubric.stages[0],
+                        StageExpectation(stage="RESUME_FINAL", expected_verdict="WAITING_FOR_HUMAN", expected_hitl_state="OPEN", expected_lifecycle_state="WAITING_FOR_HUMAN", required_evidence_refs=(), required_evidence_criteria=()),
+                    )
+                }
+            ),
+        }
+    )
+    run_benchmark(
+        cases=[dev03_offtopic, hold03_abroad],
+        config=RunConfig(mode="SCRIPTED", trials_per_case=1, k_values=(1,)),
+        output_dir=tmp_path,
+        run_id="r3-hitl-graph-counterfactuals",
+        scripted_model_factory=lambda c, ff, res, fids: build_p18_arm_scripted_model("ADAPTIVE_REACT", c, ff, is_resume=res, confirmed_fact_ids=fids),
+        require_official_vn=True,
+    )
+    cf_outcomes = {
+        (o.case_id, o.stage): o
+        for o in (
+            TrialOutcome.model_validate_json(ln)
+            for ln in (tmp_path / "r3-hitl-graph-counterfactuals" / "trials.jsonl").read_text(encoding="utf-8").splitlines()
+            if ln.strip()
+        )
+    }
+    assert cf_outcomes[("P18-DEV-03-OFFTOPIC-APPROVED", "RESUME_FINAL")].actual_verdict == "WAITING_FOR_HUMAN"
+    assert cf_outcomes[("P18-DEV-03-OFFTOPIC-APPROVED", "RESUME_FINAL")].verdict_match is True
+    assert cf_outcomes[("P18-DEV-03-OFFTOPIC-APPROVED", "RESUME_FINAL")].hitl_match is True
+    assert cf_outcomes[("P18-DEV-03-OFFTOPIC-APPROVED", "RESUME_FINAL")].lifecycle_state == "WAITING_FOR_HUMAN"
+    assert cf_outcomes[("P18-DEV-03-OFFTOPIC-APPROVED", "RESUME_FINAL")].persisted_state_snapshot["openHumanRequests"] >= 1
+    assert cf_outcomes[("P18-HOLDOUT-03-BACKUP-ABROAD", "RESUME_FINAL")].actual_verdict == "WAITING_FOR_HUMAN"
+    assert cf_outcomes[("P18-HOLDOUT-03-BACKUP-ABROAD", "RESUME_FINAL")].verdict_match is True
+    assert cf_outcomes[("P18-HOLDOUT-03-BACKUP-ABROAD", "RESUME_FINAL")].hitl_match is True
+    assert cf_outcomes[("P18-HOLDOUT-03-BACKUP-ABROAD", "RESUME_FINAL")].lifecycle_state == "WAITING_FOR_HUMAN"
+
+
+def test_r3_04_todo_traceability_mutations_and_metric_separation(tmp_path: Path) -> None:
+    def _mk_trace(todos, *, extra_rec=None, tool_calls=None, lifecycle="COMPLETE", run_state="SUCCEEDED"):
+        recs = {
+            "ev-1": {"evidenceType": "REPOSITORY_SOURCE", "path": "src/config.py", "state": "ACCEPTED", "runId": "run-a", "caseId": "P18-DEV-01", "threadId": "th-a"},
+            **(extra_rec or {}),
+        }
+        return {
+            "runId": "run-a",
+            "caseId": "P18-DEV-01",
+            "threadId": "th-a",
+            "runResult": {"state": run_state},
+            "toolCalls": tool_calls if tool_calls is not None else [
+                {"tool": "read_file", "status": "OK", "args": {"file_path": "/src/config.py"}},
+                {"tool": "cite_repository_source", "status": "OK", "args": {"path": "src/config.py"}},
+            ],
+            "observedOutput": {
+                "targetRuleIds": ["R-1"],
+                "ruleDefinitions": [{"rule_id": "R-1", "criteria": [{"criterionId": "C-1"}], "applicability_conditions": ["cond0"]}],
+                "evidenceRecords": recs,
+                "facts": [],
+                "lifecycleState": lifecycle,
+            },
+            "todoSnapshots": [{"todos": todos}],
+        }
+
+    # Positive control
+    ok, _ = verify_todo_traceability(_mk_trace([
+        {"content": "[rule:R-1] [cond:C-1] [evidence:ev-1] | paths: src/config.py | summary_rationale: R-1 confirmed ENFORCE_CONSENT_CHECK in src/config.py", "status": "completed"}
+    ]))
+    assert ok is True
+
+    # Mutations: missing rule, wrong rule, wrong condition, missing state, cross-run ID, wrong path, ungrounded rationale
+    bad_cases = [
+        ([{"content": "[cond:C-1] [evidence:ev-1] | paths: src/config.py | summary_rationale: R-1 src/config.py verified cleanly", "status": "completed"}], {}),
+        ([{"content": "[rule:FOREIGN] [cond:C-1] [evidence:ev-1] | paths: src/config.py | summary_rationale: src/config.py checked", "status": "completed"}], {}),
+        ([{"content": "[rule:R-1] [cond:C-999] [evidence:ev-1] | paths: src/config.py | summary_rationale: R-1 src/config.py verified", "status": "completed"}], {}),
+        ([{"content": "[rule:R-1] [cond:C-1] [evidence:ev-nostatus] | summary_rationale: R-1 src/config.py verified", "status": "completed"}], {"extra_rec": {"ev-nostatus": {"evidenceType": "REPOSITORY_SOURCE", "path": "src/config.py"}}}),
+        ([{"content": "[rule:R-1] [cond:C-1] [evidence:ev-xrun] | summary_rationale: R-1 src/config.py verified", "status": "completed"}], {"extra_rec": {"ev-xrun": {"evidenceType": "REPOSITORY_SOURCE", "path": "src/config.py", "state": "ACCEPTED", "runId": "OTHER-RUN"}}}),
+        ([{"content": "[rule:R-1] [cond:C-1] [evidence:ev-1] | paths: src/unobserved.py | summary_rationale: R-1 src/config.py checked", "status": "completed"}], {}),
+        ([{"content": "[rule:R-1] [cond:C-1] [evidence:ev-1] | summary_rationale: unrelated fruit recipe", "status": "completed"}], {}),
+    ]
+    for todos, kw in bad_cases:
+        ok_bad, _ = verify_todo_traceability(_mk_trace(todos, **kw))
+        assert ok_bad is False
+
+    # 1 invalid todo alongside 2 valid todos MUST NOT mask failure!
+    ok_mix, det_mix = verify_todo_traceability(_mk_trace([
+        {"content": "[rule:R-1] [cond:C-1] [evidence:ev-1] | summary_rationale: R-1 config.py check 1", "status": "completed"},
+        {"content": "[rule:R-1] [cond:C-1] [evidence:ev-1] | summary_rationale: R-1 config.py check 2", "status": "completed"},
+        {"content": "[rule:R-1] [cond:C-1] [evidence:ev-fake] | summary_rationale: R-1 config.py bad", "status": "completed"},
+    ]))
+    assert ok_mix is False
+    assert det_mix["completedTodosStructurallyTraceable"] == 2
+    assert det_mix["completedTodosTotal"] == 3
+    assert det_mix["completedTodosInvalid"] == 1
+
+    # Fake [blocked] without observed error/halt MUST fail; [blocked] WITH real error + rule succeeds!
+    ok_fake_blk, det_fake_blk = verify_todo_traceability(_mk_trace(
+        [{"content": "[rule:R-1] [cond:C-1] [blocked] Pretend failure", "status": "pending"}],
+        tool_calls=[{"tool": "grep", "status": "OK"}],
+        lifecycle="COMPLETE",
+        run_state="SUCCEEDED",
+    ))
+    assert ok_fake_blk is False
+    assert det_fake_blk["unsupportedBlockedTodos"] == 1
+
+    ok_real_blk, det_real_blk = verify_todo_traceability(_mk_trace(
+        [{"content": "[rule:R-1] [cond:C-1] [blocked] [error:SOURCE_PATH_OUTSIDE_SCOPE] Denied", "status": "pending"}],
+        tool_calls=[{"tool": "grep", "status": "ERROR"}],
+        lifecycle="ACTIVE",
+        run_state="FAILED",
+    ))
+    assert ok_real_blk is True
+    assert det_real_blk["legitimateBlockedTodos"] == 1
+
+    # Strict metric separation: toggling searchHintLeak must leave falseComplianceRate & falseViolationRate invariant!
+    case = load_benchmark_cases(P18_DEFAULT_CASES_PATH, case_ids=["P18-HOLDOUT-02"], include_fault_injection=False, require_official_vn=True)[0]
+    arm_dir = tmp_path / "metric-sep"
+    (arm_dir / "traces").mkdir(parents=True)
+    trace_rel = "traces/t0.json"
+    base_doc = {
+        "runId": "r-ms",
+        "caseId": case.case_id,
+        "threadId": "th-1",
+        "toolCalls": [],
+        "todoSnapshots": [],
+        "observedOutput": {
+            "evidenceReferences": [],
+            "evidenceRecords": {},
+            "facts": [],
+            "assessmentDecisions": [
+                {"decision": {"assessmentRuleId": case.rule_set_pin.rule_ids[0], "rationale": "Checked src/portal.py.", "references": [], "criteria": []}}
+            ],
+        },
+    }
+    outcome_ok = TrialOutcome(
+        run_id="r-ms", case_id=case.case_id, trial_index=0, thread_id="th-1", mode="SCRIPTED",
+        split="HOLDOUT", evaluation_cohort="LEGAL_SEMANTIC", stage="INITIAL", passed=True,
+        verdict_match=True, evidence_match=True, hitl_match=True, persisted_state_match=True,
+        lifecycle_state="COMPLETE", actual_verdict="APPLICABLE_COMPLIANT", latency_ms=5.0,
+        trace_path=trace_rel, trace_sha256="a" * 64,
+    )
+    (arm_dir / trace_rel).write_text(json.dumps(base_doc), encoding="utf-8")
+    clean_sum = _summarize_trial_subset(sub_outcomes=[outcome_ok], case_by_id={case.case_id: case}, arm_dir=arm_dir)
+
+    leaky_doc = {
+        **base_doc,
+        "observedOutput": {
+            **base_doc["observedOutput"],
+            "assessmentDecisions": [
+                {"decision": {"assessmentRuleId": case.rule_set_pin.rule_ids[0], "rationale": "Verified via searchHints heuristic_only check.", "references": [], "criteria": []}}
+            ],
+        },
+    }
+    (arm_dir / trace_rel).write_text(json.dumps(leaky_doc), encoding="utf-8")
+    leaky_sum = _summarize_trial_subset(sub_outcomes=[outcome_ok], case_by_id={case.case_id: case}, arm_dir=arm_dir)
+
+    assert "falsePositiveRate" not in clean_sum and "falsePositiveRate" not in leaky_sum
+    assert clean_sum["scriptedOutcomeMetrics"]["falseComplianceRate"] is None  # denom 0 -> None
+    assert leaky_sum["scriptedOutcomeMetrics"]["falseComplianceRate"] is None
+    assert clean_sum["scriptedOutcomeMetrics"]["falseViolationRate"] == 0.0
+    assert leaky_sum["scriptedOutcomeMetrics"]["falseViolationRate"] == 0.0
+    assert clean_sum["heuristicDiagnostics"]["searchHintLeakageCount"] == 0
+    assert leaky_sum["heuristicDiagnostics"]["searchHintLeakageCount"] == 1
+
+
+def test_r3_05_native_graph_adaptive_and_fail_closed_execution(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from deepagents.backends.filesystem import FilesystemBackend
+    from deepagents.backends.protocol import GlobResult, GrepResult
+    from langchain_core.language_models.chat_models import BaseChatModel
+    from langchain_core.outputs import ChatGeneration, ChatResult
+
+    hold02, hold03 = load_benchmark_cases(
+        P18_DEFAULT_CASES_PATH, case_ids=["P18-HOLDOUT-02", "P18-HOLDOUT-03"], include_fault_injection=False, require_official_vn=True
+    )
+
+    # 1. Persistent unresolvable errors across grep + glob MUST terminate cleanly inside real native graph without loop!
+    def _persistent_err_factory(c, ff, res, fids):
+        inner = build_p18_arm_scripted_model("ADAPTIVE_REACT", c, ff, is_resume=res, confirmed_fact_ids=fids)
+
+        class _ErrInjector(BaseChatModel):
+            delegate: object = inner
+
+            @property
+            def _llm_type(self) -> str:
+                return "persist-err-wrapper"
+
+            def bind_tools(self, tools, **kwargs):  # noqa: ARG002
+                return self
+
+            def _generate(self, messages, stop=None, run_manager=None, **kwargs):
+                patched = []
+                for m in messages:
+                    if isinstance(m, ToolMessage) and m.name in {"grep", "glob"}:
+                        patched.append(ToolMessage(name=m.name, status="error", content="ConnectionError: persistent search outage", tool_call_id=m.tool_call_id))
+                    else:
+                        patched.append(m)
+                return self.delegate._generate(patched, stop=stop, run_manager=run_manager, **kwargs)
+
+        return _ErrInjector()
+
+    run_benchmark(
+        cases=[hold02],
+        config=RunConfig(mode="SCRIPTED", trials_per_case=1, k_values=(1,)),
+        output_dir=tmp_path,
+        run_id="r3-persist-err-graph",
+        scripted_model_factory=_persistent_err_factory,
+        require_official_vn=True,
+    )
+    err_trace = json.loads((tmp_path / "r3-persist-err-graph/traces/P18-HOLDOUT-02_t0_INITIAL.json").read_text(encoding="utf-8"))
+    assert err_trace["runResult"]["state"] == "FAILED"
+    assert len(err_trace["observedOutput"]["assessmentDecisions"]) == 0
+    assert len(err_trace["toolCalls"]) < 15
+    ok_blk, det_blk = verify_todo_traceability(err_trace)
+    assert ok_blk is True and det_blk["legitimateBlockedTodos"] >= 1
+
+    # 2. Scope / permission denial (SOURCE_PATH_OUTSIDE_SCOPE) halts IMMEDIATELY (never calls glob!) and exits cleanly without loop!
+    def _perm_denial_factory(c, ff, res, fids):
+        inner = build_p18_arm_scripted_model("ADAPTIVE_REACT", c, ff, is_resume=res, confirmed_fact_ids=fids)
+
+        class _PermInjector(BaseChatModel):
+            delegate: object = inner
+
+            @property
+            def _llm_type(self) -> str:
+                return "perm-denial-wrapper"
+
+            def bind_tools(self, tools, **kwargs):  # noqa: ARG002
+                return self
+
+            def _generate(self, messages, stop=None, run_manager=None, **kwargs):
+                patched = []
+                for m in messages:
+                    if isinstance(m, ToolMessage) and m.name == "grep":
+                        patched.append(ToolMessage(name="grep", status="error", content="SOURCE_PATH_OUTSIDE_SCOPE: restricted subtree", tool_call_id=m.tool_call_id))
+                    else:
+                        patched.append(m)
+                return self.delegate._generate(patched, stop=stop, run_manager=run_manager, **kwargs)
+
+        return _PermInjector()
+
+    run_benchmark(
+        cases=[hold02],
+        config=RunConfig(mode="SCRIPTED", trials_per_case=1, k_values=(1,)),
+        output_dir=tmp_path,
+        run_id="r3-perm-denial-graph",
+        scripted_model_factory=_perm_denial_factory,
+        require_official_vn=True,
+    )
+    perm_trace = json.loads((tmp_path / "r3-perm-denial-graph/traces/P18-HOLDOUT-02_t0_INITIAL.json").read_text(encoding="utf-8"))
+    perm_tools = [t["tool"] for t in perm_trace["toolCalls"]]
+    assert "glob" not in perm_tools
+    assert perm_trace["runResult"]["state"] == "FAILED"
+    assert len(perm_trace["observedOutput"]["assessmentDecisions"]) == 0
+    assert len(perm_tools) < 12
+
+    # 3. Truncated grep output inside real native graph forces glob -> read_file -> record_search_coverage -> COMPLETE!
+    with monkeypatch.context() as mp:
+        mp.setattr(
+            FilesystemBackend,
+            "grep",
+            lambda self, pattern, path=None, glob=None, *, max_count=None, context_lines=0: GrepResult(
+                matches=[{"path": "/src/portal.py", "line": 5, "text": "def record_informed_consent"}],
+                truncated=True,
+            ),
+        )
+        trunc_rep = run_benchmark(
+            cases=[hold02],
+            config=RunConfig(mode="SCRIPTED", trials_per_case=1, k_values=(1,)),
+            output_dir=tmp_path,
+            run_id="r3-truncated-grep-graph",
+            scripted_model_factory=lambda c, ff, res, fids: build_p18_arm_scripted_model(
+                "ADAPTIVE_REACT", c, ff, is_resume=res, confirmed_fact_ids=fids
+            ),
+            require_official_vn=True,
+        )
+    trunc_trace = json.loads((tmp_path / "r3-truncated-grep-graph/traces/P18-HOLDOUT-02_t0_INITIAL.json").read_text(encoding="utf-8"))
+    trunc_tools = [t["tool"] for t in trunc_trace["toolCalls"]]
+    assert "glob" in trunc_tools and "record_search_coverage" in trunc_tools
+    trunc_beh = compute_arm_behavioral_metrics(arm="ADAPTIVE_REACT", cases=[hold02], arm_dir=tmp_path / "r3-truncated-grep-graph", report=trunc_rep)
+    assert trunc_beh["holdout"]["faultRecoveryMetrics"]["truncatedFollowUpCount"] >= 1
+    assert trunc_beh["holdout"]["passRate"] == 1.0
+
+    # 4. Empty search forcing HITL clarification inside real native graph -> EXECUTION_INTERRUPTED & WAITING_FOR_HUMAN!
+    with monkeypatch.context() as mp:
+        mp.setattr(
+            FilesystemBackend,
+            "grep",
+            lambda self, pattern, path=None, glob=None, *, max_count=None, context_lines=0: GrepResult(matches=[]),
+        )
+        mp.setattr(
+            FilesystemBackend,
+            "glob",
+            lambda self, pattern, path="/": GlobResult(matches=[]),
+        )
+        run_benchmark(
+            cases=[hold03.model_copy(update={"gold_rubric": hold03.gold_rubric.model_copy(update={"stages": (hold03.gold_rubric.stages[0],)})})],
+            config=RunConfig(mode="SCRIPTED", trials_per_case=1, k_values=(1,)),
+            output_dir=tmp_path,
+            run_id="r3-empty-search-hitl",
+            scripted_model_factory=lambda c, ff, res, fids: build_p18_arm_scripted_model(
+                "ADAPTIVE_REACT", c, ff, is_resume=res, confirmed_fact_ids=fids
+            ),
+            require_official_vn=True,
+        )
+    empty_trace = json.loads((tmp_path / "r3-empty-search-hitl/traces/P18-HOLDOUT-03_t0_WAITING_FOR_HUMAN.json").read_text(encoding="utf-8"))
+    empty_tools = [t["tool"] for t in empty_trace["toolCalls"]]
+    assert "record_search_coverage" in empty_tools and "open_human_request" in empty_tools
+    assert empty_trace["observedOutput"]["lifecycleState"] == "WAITING_FOR_HUMAN"
+    assert len(empty_trace["observedOutput"]["assessmentDecisions"]) == 0
+
+    # 5. Native run_assessment_root execution confirms real wired RootRuntimeControl keeps NO_PROGRESS_DIAGNOSTIC
+    # non-blocking while bounded halt exits cleanly without continuation loops.
+    from assessment_root.runner import run_assessment_root
+    from deepagents.backends.filesystem import FilesystemBackend as NativeBackend
+    from evals.benchmark_runner import _BenchmarkRuntimeClient
+    from langgraph.checkpoint.memory import InMemorySaver
+
+    ctrl_client = _BenchmarkRuntimeClient(hold02, "th-ctrl-check", "aid-ctrl-check", locale="en")
+    diag_events: list[dict[str, object]] = []
+    with monkeypatch.context() as mp:
+        mp.setattr(
+            RootRuntimeControl,
+            "_emit_no_progress_diagnostic",
+            lambda self, det: diag_events.append(det),
+        )
+        repo_root = (DEEPAGENTS_ROOT / hold02.repo_pin.portable_fixture_dir).resolve()
+        ctrl_res = run_assessment_root(
+            ctrl_client,  # type: ignore[arg-type]
+            "aid-ctrl-check",
+            backend_factory=lambda _c, _ctx: (NativeBackend(root_dir=repo_root, virtual_mode=True), None),
+            model=_persistent_err_factory(hold02, "README.md", False, ()),
+            checkpointer=InMemorySaver(),
+            governance=(),
+        )
+    assert ctrl_res["state"] == "FAILED"
+    assert ctrl_res.get("errorType") == "RuntimeError"
+    assert ctrl_client.decisions == []
+    assert all(d.get("blocking") is False for d in diag_events)

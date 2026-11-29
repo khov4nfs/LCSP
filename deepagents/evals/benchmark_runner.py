@@ -1363,24 +1363,165 @@ def _resolve_model_for_trial(
     raise RuntimeError(f"UNSUPPORTED_REAL_ROOT_MODE:{config.mode}")
 
 
-def _write_trace(trace_path: Path, payload: dict[str, Any]) -> str:
-    """Business purpose: Persist trial trace JSON and return its SHA-256 digest.
+class TracePrivacyPersistenceError(ValueError):
+    """Fail-closed exception raised before persisting a trace containing residual private reasoning."""
+
+    def __init__(
+        self,
+        code: str = "TRACE_PERSISTENCE_REJECTED:RESIDUAL_PRIVATE_REASONING_DETECTED",
+        *,
+        audit: dict[str, Any] | None = None,
+    ) -> None:
+        """Business purpose: Construct a fail-closed privacy rejection error carrying zero offending text.
+
+        Business rules:
+        - Preserves sanitized audit metadata without embedding raw canary or private CoT strings.
+
+        Execution flow:
+        1. Store sanitized `audit` dictionary and initialize base ValueError with stable error code.
+
+        Failure cases:
+        - None: always initializes safely with generic error code.
+
+        Side effects:
+        - In-memory exception attribute assignment only.
+        """
+        super().__init__(code)
+        self.audit: dict[str, Any] = dict(audit or {})
+
+
+def _write_trace(
+    trace_path: Path,
+    payload: dict[str, Any],
+    *,
+    raw_redactions: int = 0,
+    repo_fixture_root: Path | None = None,
+    expected_repo_id: str | None = None,
+    expected_commit_sha: str | None = None,
+) -> str:
+    """Business purpose: Fail closed on residual private CoT markers before writing any trace bytes to disk.
 
     Business rules:
-    - Computes deterministic SHA-256 of the written trace bytes for P15 binding.
+    - Runs complete serialized artifact audit BEFORE any filesystem write.
+    - Rejects persistence with TracePrivacyPersistenceError whenever residual markers exist; zero bytes written.
+    - Exempts only digest-verified REPOSITORY_SOURCE records backed by pinned fixture files on disk.
 
     Execution flow:
-    1. Serialize payload, write file, and return SHA-256 hex digest.
+    1. Run `audit_serialized_trace_artifact` over full candidate payload.
+    2. Raise `TracePrivacyPersistenceError` cleanly prior to file creation if residual markers exist.
+    3. Serialize canonical UTF-8 JSON, write bytes to `trace_path`, and return SHA-256 hex digest.
 
     Failure cases:
-    - Filesystem write errors propagate.
+    - Residual private reasoning markers raise `TracePrivacyPersistenceError` without touching `trace_path`.
 
     Side effects:
-    - Writes one trace JSON file to disk.
+    - Writes `trace_path` strictly after full privacy audit succeeds cleanly.
     """
+    audit = audit_serialized_trace_artifact(
+        payload,
+        raw_redactions=raw_redactions,
+        repo_fixture_root=repo_fixture_root,
+        expected_repo_id=expected_repo_id,
+        expected_commit_sha=expected_commit_sha,
+    )
+    if audit.get("privateCotPresent") or (audit.get("tracePrivacyAudit") or {}).get("residualMarkerCount", 0) > 0:
+        raise TracePrivacyPersistenceError(
+            "TRACE_PERSISTENCE_REJECTED:RESIDUAL_PRIVATE_REASONING_DETECTED",
+            audit=audit,
+        )
     raw = (json.dumps(payload, indent=2, sort_keys=True, ensure_ascii=False) + "\n").encode("utf-8")
     trace_path.write_bytes(raw)
     return sha256(raw).hexdigest()
+
+
+def _persist_trace_or_fail_closed(
+    *,
+    trace_path: Path,
+    trace_payload: dict[str, Any],
+    outcome: TrialOutcome,
+    raw_redactions: int = 0,
+    repo_fixture_root: Path | None = None,
+    expected_repo_id: str | None = None,
+    expected_commit_sha: str | None = None,
+) -> TrialOutcome:
+    """Business purpose: Persist clean trace payloads or record an explicit failed P14 trial without writing unsafe bytes.
+
+    Business rules:
+    - Preserves trial denominator accounting and P14 SHA-256 artifact binding on rejection by writing ONLY a minimal
+      sanitized rejection stub verified clean of all CoT markers.
+    - Never writes the rejected raw payload to disk and never copies offending strings into outcome/stub fields.
+
+    Execution flow:
+    1. Merge serialized privacy audit and invoke `_write_trace`.
+    2. On `TracePrivacyPersistenceError`, downgrade outcome to failed (`TRACE_PRIVACY_PERSISTENCE_REJECTED`),
+       verify and persist a minimal rejection stub, and bind its SHA-256 to `outcome.trace_sha256`.
+
+    Failure cases:
+    - Rejection stubs that themselves contain markers raise RuntimeError cleanly without writing.
+
+    Side effects:
+    - Writes either verified trace JSON or sanitized rejection stub JSON to `trace_path`.
+    """
+    audit = audit_serialized_trace_artifact(
+        trace_payload,
+        raw_redactions=raw_redactions,
+        repo_fixture_root=repo_fixture_root,
+        expected_repo_id=expected_repo_id,
+        expected_commit_sha=expected_commit_sha,
+    )
+    candidate_payload = {**trace_payload, **audit}
+    try:
+        trace_sha = _write_trace(
+            trace_path,
+            candidate_payload,
+            raw_redactions=raw_redactions,
+            repo_fixture_root=repo_fixture_root,
+            expected_repo_id=expected_repo_id,
+            expected_commit_sha=expected_commit_sha,
+        )
+        return outcome.model_copy(update={"trace_sha256": trace_sha})
+    except TracePrivacyPersistenceError as exc:
+        failed_outcome = outcome.model_copy(
+            update={
+                "passed": False,
+                "verdict_match": False,
+                "evidence_match": False,
+                "persisted_state_match": False,
+                "lifecycle_state": "FAILED",
+                "actual_verdict": "UNRESOLVED",
+                "error_code": "TRACE_PRIVACY_PERSISTENCE_REJECTED",
+                "error_message": "Serialized trace rejected before persistence due to residual private reasoning markers.",
+            }
+        )
+        rejected_stub: dict[str, Any] = {
+            "runId": failed_outcome.run_id,
+            "caseId": failed_outcome.case_id,
+            "trialIndex": failed_outcome.trial_index,
+            "threadId": failed_outcome.thread_id,
+            "mode": failed_outcome.mode,
+            "stage": failed_outcome.stage,
+            "traceRejected": True,
+            "originalPayloadPersisted": False,
+            "rejectionCode": "TRACE_PRIVACY_PERSISTENCE_REJECTED",
+            "privateCotPresent": True,
+            "tracePrivacyAudit": exc.audit.get("tracePrivacyAudit") or audit.get("tracePrivacyAudit"),
+            "outcomeBinding": {
+                "passed": failed_outcome.passed,
+                "actualVerdict": failed_outcome.actual_verdict,
+                "lifecycleState": failed_outcome.lifecycle_state,
+                "evaluationCohort": failed_outcome.evaluation_cohort,
+                "split": failed_outcome.split,
+                "isFaultInjection": failed_outcome.is_fault_injection,
+                "isNegativeControl": failed_outcome.is_negative_control,
+            },
+        }
+        stub_audit = audit_serialized_trace_artifact(rejected_stub, raw_redactions=0)
+        if (stub_audit.get("tracePrivacyAudit") or {}).get("residualMarkerCount", 0) > 0:
+            raise RuntimeError("TRACE_REJECTION_STUB_CONTAINS_MARKERS") from exc
+        raw = (json.dumps(rejected_stub, indent=2, sort_keys=True, ensure_ascii=False) + "\n").encode("utf-8")
+        trace_path.write_bytes(raw)
+        rejected_sha = sha256(raw).hexdigest()
+        return failed_outcome.model_copy(update={"trace_sha256": rejected_sha})
 
 
 def _run_offline_fixture_stage(
@@ -1475,25 +1616,32 @@ def _run_offline_fixture_stage(
             trace_sha256=None,
         )
 
-    trace_sha = _write_trace(trace_path, {
-        "runId": run_id,
-        "caseId": case.case_id,
-        "trialIndex": trial_index,
-        "threadId": thread_id,
-        "mode": "OFFLINE_FIXTURE",
-        "stage": expectation.stage,
-        "output": stage_out,
-        "outcomeBinding": {
-            "passed": outcome.passed,
-            "actualVerdict": outcome.actual_verdict,
-            "lifecycleState": outcome.lifecycle_state,
-            "evaluationCohort": outcome.evaluation_cohort,
-            "split": outcome.split,
-            "isFaultInjection": outcome.is_fault_injection,
-            "isNegativeControl": outcome.is_negative_control,
+    return _persist_trace_or_fail_closed(
+        trace_path=trace_path,
+        trace_payload={
+            "runId": run_id,
+            "caseId": case.case_id,
+            "trialIndex": trial_index,
+            "threadId": thread_id,
+            "mode": "OFFLINE_FIXTURE",
+            "stage": expectation.stage,
+            "output": stage_out,
+            "outcomeBinding": {
+                "passed": outcome.passed,
+                "actualVerdict": outcome.actual_verdict,
+                "lifecycleState": outcome.lifecycle_state,
+                "evaluationCohort": outcome.evaluation_cohort,
+                "split": outcome.split,
+                "isFaultInjection": outcome.is_fault_injection,
+                "isNegativeControl": outcome.is_negative_control,
+            },
         },
-    })
-    return outcome.model_copy(update={"trace_sha256": trace_sha})
+        outcome=outcome,
+        raw_redactions=0,
+        repo_fixture_root=repo_root,
+        expected_repo_id=case.repo_pin.repo_id,
+        expected_commit_sha=case.repo_pin.commit_sha,
+    )
 
 
 _CLOSED_COT_TAG_RE = re.compile(
@@ -1521,6 +1669,14 @@ _PRIVATE_COT_DICT_KEYS = frozenset({
     "scratchpad",
     "internal_monologue",
 })
+_RESIDUAL_COT_STRING_MARKERS = (
+    "reasoning_content",
+    "redacted_thinking",
+    "private_cot",
+    "internal_monologue",
+    '"thinking":',
+    '"scratchpad":',
+)
 _TOOL_ARG_ALLOWLIST: dict[str, tuple[str, ...]] = {
     "read_file": ("file_path", "offset", "limit"),
     "ls": ("directory", "path"),
@@ -1646,6 +1802,10 @@ def sanitize_summary_rationale_text(raw: object, *, max_length: int = 320) -> tu
                 continue
     cleaned, had_tags = _strip_cot_tags(text)
     had_cot = had_cot or had_tags
+    for marker in _RESIDUAL_COT_STRING_MARKERS:
+        if marker in cleaned.lower():
+            had_cot = True
+            cleaned = re.sub(re.escape(marker) + r".*", "", cleaned, flags=re.IGNORECASE | re.DOTALL).strip()
     if len(cleaned) > max_length:
         cleaned = cleaned[: max_length - 3].rstrip() + "..."
     return cleaned, had_cot
@@ -1703,12 +1863,82 @@ def _project_tool_call_event(tool_name: str | None, input_str: str) -> tuple[dic
     return {"args": {}, "input": clean_text}, (1 if had_cot else 0)
 
 
-def audit_serialized_trace_artifact(trace_doc: Mapping[str, Any], *, raw_redactions: int) -> dict[str, Any]:
+def _is_verified_repo_source_record(
+    rec: Any,
+    *,
+    repo_fixture_root: Path | None,
+    expected_repo_id: str | None = None,
+    expected_commit_sha: str | None = None,
+) -> bool:
+    """Business purpose: Verify that a trace `REPOSITORY_SOURCE` record genuinely matches pinned fixture bytes on disk.
+
+    Business rules:
+    - Never trusts unverified records, `SEARCH_COVERAGE` records, or entries containing private CoT keys.
+    - Requires matching `repo_fixture_root`, accepted state, valid path inside repo_fixture_root,
+      matching `contentSha256` against actual pinned lines, and matching excerpt text if present.
+
+    Execution flow:
+    1. Validate record structure, type (`REPOSITORY_SOURCE`), state (`ACCEPTED`), and repository pins.
+    2. Recompute expected SHA-256 over disk lines and reject any digest or text mismatch.
+
+    Failure cases:
+    - Any missing pin, hash mismatch, unsafe path, or private CoT dict key returns False cleanly.
+
+    Side effects:
+    - Read-only disk read of pinned fixture file.
+    """
+    if repo_fixture_root is None or not isinstance(rec, Mapping):
+        return False
+    if rec.get("evidenceType") != "REPOSITORY_SOURCE":
+        return False
+    if str(rec.get("state") or rec.get("status") or "").upper() != "ACCEPTED":
+        return False
+    if any(str(k).lower() in _PRIVATE_COT_DICT_KEYS for k in rec.keys()):
+        return False
+    if expected_repo_id and rec.get("repositoryId") != expected_repo_id:
+        return False
+    if expected_commit_sha and rec.get("commitSha") != expected_commit_sha:
+        return False
+    rel_path = str(rec.get("path") or "")
+    expected_sha = str(rec.get("contentSha256") or "")
+    if not rel_path or not expected_sha:
+        return False
+    root_resolved = repo_fixture_root.resolve()
+    target = (root_resolved / rel_path).resolve()
+    if not target.is_relative_to(root_resolved) or not target.is_file():
+        return False
+    try:
+        start_line = int(rec.get("start_line") or rec.get("startLine") or 1)
+        end_line = int(rec.get("end_line") or rec.get("endLine") or start_line)
+        lines = target.read_text(encoding="utf-8").splitlines()
+    except (OSError, UnicodeError, TypeError, ValueError):
+        return False
+    if start_line < 1 or end_line < start_line or end_line > len(lines):
+        return False
+    excerpt = "\n".join(lines[start_line - 1 : end_line])
+    if sha256(excerpt.encode("utf-8")).hexdigest() != expected_sha:
+        return False
+    for text_key in ("snippet", "excerpt", "content"):
+        if text_key in rec and str(rec[text_key]) != excerpt:
+            return False
+    return True
+
+
+def audit_serialized_trace_artifact(
+    trace_doc: Mapping[str, Any],
+    *,
+    raw_redactions: int,
+    repo_fixture_root: Path | None = None,
+    expected_repo_id: str | None = None,
+    expected_commit_sha: str | None = None,
+) -> dict[str, Any]:
     """Business purpose: Audit the complete persisted trace payload for private reasoning markers before write.
 
     Business rules:
     - Inspects every field of the complete serialized artifact (toolCalls, todoSnapshots, summaryRationales,
       observedOutput, runResult, and nested values) rather than only selected keys.
+    - Exempts only disk-digest-verified `REPOSITORY_SOURCE` records inside `evidenceRecords`; never exempts
+      `SEARCH_COVERAGE`, unverified evidence records, or freeform fields.
     - Distinguishes detected/redacted inputs, verified artifact safety within contract, and residual leaks.
     - Explicitly states that unstructured natural-language reasoning cannot be guaranteed syntactically detectable.
 
@@ -1720,19 +1950,20 @@ def audit_serialized_trace_artifact(trace_doc: Mapping[str, Any], *, raw_redacti
     - Any residual marker sets status='RESIDUAL_PRIVATE_REASONING_DETECTED' and residualCount > 0.
 
     Side effects:
-    - Pure read-only audit of assembled trace mapping.
+    - Pure read-only audit of assembled trace mapping (plus read-only disk verification if repo_fixture_root set).
     """
     residual = 0
 
-    def _scan(node: Any) -> None:
+    def _scan(node: Any, *, in_evidence_records: bool = False) -> None:
         """Business purpose: Walk serialized JSON nodes to count any residual private reasoning markers.
 
         Business rules:
         - Checks both dictionary key names and string leaf contents recursively.
+        - Exempts only disk-verified REPOSITORY_SOURCE entries directly inside `evidenceRecords`.
 
         Execution flow:
         1. Inspect mapping keys against _PRIVATE_COT_DICT_KEYS and recurse into values.
-        2. Inspect string leaves with _strip_cot_tags to catch closed, unclosed, and orphan markers.
+        2. Inspect string leaves with _strip_cot_tags and _RESIDUAL_COT_STRING_MARKERS.
 
         Failure cases:
         - Non-container primitives are skipped without raising.
@@ -1743,15 +1974,24 @@ def audit_serialized_trace_artifact(trace_doc: Mapping[str, Any], *, raw_redacti
         nonlocal residual
         if isinstance(node, Mapping):
             for k, v in node.items():
-                if str(k).lower() in _PRIVATE_COT_DICT_KEYS:
+                key_str = str(k)
+                if key_str.lower() in _PRIVATE_COT_DICT_KEYS:
                     residual += 1
-                _scan(v)
+                if in_evidence_records and _is_verified_repo_source_record(
+                    v,
+                    repo_fixture_root=repo_fixture_root,
+                    expected_repo_id=expected_repo_id,
+                    expected_commit_sha=expected_commit_sha,
+                ):
+                    continue
+                _scan(v, in_evidence_records=(key_str == "evidenceRecords"))
         elif isinstance(node, (list, tuple)):
             for item in node:
-                _scan(item)
+                _scan(item, in_evidence_records=False)
         elif isinstance(node, str):
             _, had = _strip_cot_tags(node)
-            if had:
+            lower = node.lower()
+            if had or any(tok in lower for tok in _RESIDUAL_COT_STRING_MARKERS):
                 residual += 1
 
     _scan(trace_doc)
@@ -1831,7 +2071,13 @@ def _extract_tool_observation(output: Any) -> dict[str, Any]:
         empty = len(parsed) == 0
     elif isinstance(parsed, str):
         stripped = parsed.strip()
-        if not stripped or "no matches" in stripped.lower() or "empty" == stripped.lower():
+        lower_stripped = stripped.lower()
+        if any(
+            tok in lower_stripped
+            for tok in ("truncated", "search stopped early", "valid but incomplete")
+        ):
+            truncated = True
+        if not stripped or "no matches" in lower_stripped or "no files found" in lower_stripped or "empty" == lower_stripped:
             result_count = 0
             empty = True
         else:
@@ -1875,7 +2121,10 @@ def _extract_todo_snapshot(raw_input: str, step_index: int) -> dict[str, Any] | 
     for idx, item in enumerate(payload["todos"][:20]):
         if not isinstance(item, dict):
             continue
-        clean_content, _ = sanitize_summary_rationale_text(item.get("content"), max_length=200)
+        clean_content, content_cot = sanitize_summary_rationale_text(item.get("content"), max_length=480)
+        if content_cot:
+            # Ensure stripped todo items keep visible marker notice without private content.
+            clean_content = clean_content.strip()
         entry: dict[str, Any] = {
             "id": str(item.get("id") or f"todo-{idx + 1}"),
             "content": clean_content,
@@ -2284,6 +2533,8 @@ def _run_real_root_trial(
         safe_decisions, dec_red = sanitize_trace_value(list(client.decisions), max_str=320)
         safe_facts, fact_red = sanitize_trace_value(list(client.facts), max_str=320)
         safe_hitl_requests, hitl_red = sanitize_trace_value(list(client.human_requests), max_str=320)
+        safe_resolved_requests, res_red = sanitize_trace_value(list(client.resolved_requests), max_str=320)
+        safe_violations, viol_red = sanitize_trace_value(list(client.authority_violations), max_str=200)
         safe_final_report, rep_red = sanitize_trace_value(client.final_report, max_str=320)
         safe_run_result, rr_red = sanitize_trace_value(
             {k: run_result[k] for k in _RUN_RESULT_ALLOWLIST if k in run_result}
@@ -2292,7 +2543,7 @@ def _run_real_root_trial(
             max_str=200,
         )
         total_redactions = (
-            review_trace.raw_cot_redactions + dec_red + fact_red + hitl_red + rep_red + rr_red
+            review_trace.raw_cot_redactions + dec_red + fact_red + hitl_red + res_red + viol_red + rep_red + rr_red
         )
         observed_output = {
             "outputVersion": "P14-OBSERVED-ASSESSMENT-OUTPUT-V1",
@@ -2320,7 +2571,7 @@ def _run_real_root_trial(
                 "state": observed_hitl,
                 "requests": safe_hitl_requests,
                 "openRequestIds": list(client.open_requests),
-                "resolvedRequests": list(client.resolved_requests),
+                "resolvedRequests": safe_resolved_requests,
             },
             "finalReport": safe_final_report,
             "lifecycleState": client.lifecycle_state,
@@ -2334,7 +2585,7 @@ def _run_real_root_trial(
                 }
                 for prior in outcomes
             ],
-            "authorityViolations": list(client.authority_violations),
+            "authorityViolations": safe_violations,
             "outcomeBinding": {
                 "passed": outcome.passed,
                 "actualVerdict": outcome.actual_verdict,
@@ -2372,7 +2623,7 @@ def _run_real_root_trial(
             "runResult": safe_run_result,
             "injectedFaultObserved": client.injected_fault_observed,
             "recoveryObserved": recovery_observed,
-            "authorityViolations": list(client.authority_violations),
+            "authorityViolations": safe_violations,
             "toolCalls": review_trace.tools,
             "todoSnapshots": review_trace.todo_snapshots,
             "summaryRationales": trace_rationales,
@@ -2389,9 +2640,16 @@ def _run_real_root_trial(
                 "isNegativeControl": outcome.is_negative_control,
             },
         }
-        trace_payload.update(audit_serialized_trace_artifact(trace_payload, raw_redactions=total_redactions))
-        trace_sha = _write_trace(trace_path, trace_payload)
-        outcomes.append(outcome.model_copy(update={"trace_sha256": trace_sha}))
+        persisted_outcome = _persist_trace_or_fail_closed(
+            trace_path=trace_path,
+            trace_payload=trace_payload,
+            outcome=outcome,
+            raw_redactions=total_redactions,
+            repo_fixture_root=repo_root,
+            expected_repo_id=case.repo_pin.repo_id,
+            expected_commit_sha=case.repo_pin.commit_sha,
+        )
+        outcomes.append(persisted_outcome)
     return outcomes
 
 

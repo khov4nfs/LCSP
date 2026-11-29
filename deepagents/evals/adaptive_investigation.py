@@ -47,6 +47,7 @@ P18_SUITE_VERSION = "LCSP_P18_ADAPTIVE_ABLATION_V1"
 P18_DEFAULT_CASES_PATH = DEEPAGENTS_ROOT / "evals" / "fixtures" / "benchmark" / "adaptive_investigation_cases.json"
 P18_ARMS = ("FIXED_BASELINE", "ADAPTIVE_REACT")
 P18_LIVE_EXECUTION_ENABLED = False
+HISTORICAL_BASELINE_COMMIT = "427fcb2ba7348c4427e3ed64833e349a0f649d58"
 
 PRE_P18_BASELINE_ARM_SPEC: dict[str, Any] = {
     "arm": "FIXED_BASELINE",
@@ -235,26 +236,190 @@ def count_authenticated_reviewed_gold(
     return len(verified_cases)
 
 
-def build_distinct_arm_instruction_bundles() -> tuple[Any, Any]:
-    """Business purpose: Construct isolated offline Pre-P18 baseline vs Post-P18 candidate instruction bundles.
+def _git_show_blob_text(*, commit_sha: str, repo_rel_path: str, git_root: Path) -> str:
+    """Business purpose: Read exact UTF-8 blob bytes from an immutable Git tree without touching working-tree files.
 
     Business rules:
-    - Reads checked-in `production_runtime_bundle(fresh=True)` as the Post-P18 candidate bundle.
-    - Synthesizes an explicit Pre-P18 baseline `ApprovedEnglishRuntimeBundle` in memory with
-      P18 adaptive ReAct/counter-evidence policy additions stripped, ensuring distinct bundle IDs
-      and SHA-256 digests so future LIVE ablations never compare identical instruction prompts.
-    - Never mutates disk instruction assets or clears live process caches permanently.
+    - Validates safe normalized relative path with no traversal (`..`) or leading `/`.
+    - Never falls back to working-tree files if commit or object path is missing.
 
     Execution flow:
-    1. Load fresh `production_runtime_bundle(fresh=True)` as Post-P18 bundle.
-    2. Strip P18 protocol headers/directives cleanly from target entries for the Pre-P18 baseline copy.
-    3. Recompute digests and return `(baseline_bundle, adaptive_bundle)`.
+    1. Validate commit SHA and normalized Git relative path.
+    2. Run `git show <commit_sha>:<repo_rel_path>` returning raw bytes, decode UTF-8 strictly, and normalize CRLF to LF.
 
     Failure cases:
-    - Missing production bundle assets propagate `RuntimeInstructionBundleError`.
+    - Missing commit, missing path, traversal attempt, or invalid UTF-8 raises `RuntimeInstructionBundleError`.
 
     Side effects:
-    - Read-only load of instruction assets; pure in-memory bundle construction.
+    - Read-only `git show` subprocess invocation inside `git_root`.
+    """
+    from runtime_instruction_bundle import RuntimeInstructionBundleError
+
+    if not commit_sha or not commit_sha.strip() or any(ch.isspace() for ch in commit_sha):
+        raise RuntimeInstructionBundleError("HISTORICAL_BASELINE_COMMIT_INVALID")
+    rel_clean = repo_rel_path.replace("\\", "/").strip()
+    parts = [p for p in rel_clean.split("/") if p]
+    if not parts or rel_clean.startswith("/") or ".." in parts:
+        raise RuntimeInstructionBundleError("HISTORICAL_BASELINE_PATH_UNSAFE")
+    object_spec = f"{commit_sha.strip()}:{'/'.join(parts)}"
+    try:
+        raw_bytes = subprocess.check_output(
+            ["git", "show", object_spec],
+            cwd=str(git_root),
+            stderr=subprocess.PIPE,
+            timeout=15,
+        )
+        return raw_bytes.decode("utf-8").replace("\r\n", "\n")
+    except (subprocess.SubprocessError, OSError, UnicodeDecodeError) as error:
+        raise RuntimeInstructionBundleError(f"HISTORICAL_BASELINE_GIT_OBJECT_MISSING:{object_spec}") from error
+
+
+def load_historical_baseline_instruction_bundle(
+    *,
+    baseline_commit: str = HISTORICAL_BASELINE_COMMIT,
+    git_root: Path | None = None,
+    strict: bool = False,
+) -> tuple[Any | None, dict[str, Any]]:
+    """Business purpose: Load exact Pre-P18 instruction bundle assets verbatim from immutable Git history.
+
+    Business rules:
+    - Loads `deepagents/instructions/inventory.json` and EVERY referenced VI source + EN candidate asset directly
+      from `baseline_commit` Git tree objects.
+    - NEVER strips candidate files synthetically, NEVER injects placeholder text, and NEVER falls back to working-tree files.
+    - Reports explicit `status='INCOMPLETE'` (or raises `RuntimeInstructionBundleError` when `strict=True`) if any
+      historical Git object is absent or invalid.
+
+    Execution flow:
+    1. Load and validate historical `deepagents/instructions/inventory.json` from `baseline_commit`.
+    2. Read every registered `vietnameseSourcePath` and `englishCandidatePath` verbatim via `_git_show_blob_text`.
+    3. Compute normalized SHA-256 digests and construct immutable `ApprovedEnglishRuntimeBundle` + provenance summary.
+
+    Failure cases:
+    - Missing Git tree, invalid JSON, or incomplete asset set returns `(None, incomplete_provenance)` or raises when strict.
+
+    Side effects:
+    - Read-only `git show` queries against repository object database.
+    """
+    from runtime_instruction_bundle import (
+        ApprovedEnglishRuntimeBundle,
+        RuntimeInstructionBundleError,
+        RuntimeInstructionEntry,
+    )
+
+    repo_dir = git_root or DEEPAGENTS_ROOT.parent
+    try:
+        inv_text = _git_show_blob_text(
+            commit_sha=baseline_commit,
+            repo_rel_path="deepagents/instructions/inventory.json",
+            git_root=repo_dir,
+        )
+        inv = json.loads(inv_text)
+        if not isinstance(inv, dict) or inv.get("schemaVersion") != "LCSP_EN_RUNTIME_BUNDLE_V1":
+            raise RuntimeInstructionBundleError("HISTORICAL_BASELINE_INVENTORY_VERSION_INVALID")
+        rows = inv.get("entries")
+        required = inv.get("requiredSourceIds")
+        if not isinstance(rows, list) or not rows or not isinstance(required, list):
+            raise RuntimeInstructionBundleError("HISTORICAL_BASELINE_INVENTORY_INCOMPLETE")
+
+        entries: dict[str, RuntimeInstructionEntry] = {}
+        per_source_hashes: dict[str, dict[str, str]] = {}
+        for row in rows:
+            if not isinstance(row, dict):
+                raise RuntimeInstructionBundleError("HISTORICAL_BASELINE_ENTRY_INVALID")
+            sid = row.get("sourceId")
+            vi_path = row.get("vietnameseSourcePath")
+            en_path = row.get("englishCandidatePath")
+            if not isinstance(sid, str) or not sid.strip() or sid in entries:
+                raise RuntimeInstructionBundleError("HISTORICAL_BASELINE_SOURCE_ID_INVALID")
+            if not isinstance(vi_path, str) or not isinstance(en_path, str):
+                raise RuntimeInstructionBundleError(f"HISTORICAL_BASELINE_ASSET_PATH_MISSING:{sid}")
+            vi_text = _git_show_blob_text(
+                commit_sha=baseline_commit,
+                repo_rel_path=f"deepagents/{vi_path}",
+                git_root=repo_dir,
+            )
+            en_text = _git_show_blob_text(
+                commit_sha=baseline_commit,
+                repo_rel_path=f"deepagents/{en_path}",
+                git_root=repo_dir,
+            )
+            if not vi_text.strip() or not en_text.strip():
+                raise RuntimeInstructionBundleError(f"HISTORICAL_BASELINE_ASSET_EMPTY:{sid}")
+            vi_sha = sha256(vi_text.encode("utf-8")).hexdigest()
+            en_sha = sha256(en_text.encode("utf-8")).hexdigest()
+            entries[sid] = RuntimeInstructionEntry(
+                source_id=sid,
+                vietnamese_source_revision=str(row.get("vietnameseSourceRevision") or "historical"),
+                vietnamese_origin_sha256=vi_sha,
+                english_runtime_sha256=en_sha,
+                english_runtime=en_text,
+            )
+            per_source_hashes[sid] = {"viSha256": vi_sha, "enSha256": en_sha}
+
+        if len(required) != len(entries) or not all(isinstance(x, str) for x in required) or set(required) != set(entries):
+            raise RuntimeInstructionBundleError("HISTORICAL_BASELINE_REQUIRED_SOURCES_MISMATCH")
+
+        inv_sha = sha256(inv_text.encode("utf-8")).hexdigest()
+        bundle_sha = stable_hash({k: v.english_runtime for k, v in entries.items()})
+        bundle_id = f"{inv.get('bundleId') or 'baseline'}@{baseline_commit[:12]}"
+        bundle = ApprovedEnglishRuntimeBundle(
+            bundle_id=bundle_id,
+            vietnamese_inventory_sha256=inv_sha,
+            english_bundle_sha256=bundle_sha,
+            approval_identity=f"GIT_COMMIT:{baseline_commit}",
+            approval_revision=baseline_commit[:12],
+            entries=entries,
+        )
+        return bundle, {
+            "status": "COMPLETE",
+            "sourceMode": "GIT_TREE_EXACT",
+            "baselineCommitSha": baseline_commit,
+            "bundleId": bundle_id,
+            "inventorySha256": inv_sha,
+            "englishBundleSha256": bundle_sha,
+            "entryCount": len(entries),
+            "perSourceHashes": per_source_hashes,
+            "error": None,
+        }
+    except (RuntimeInstructionBundleError, ValueError, json.JSONDecodeError) as error:
+        if strict:
+            raise RuntimeInstructionBundleError(f"HISTORICAL_BASELINE_INCOMPLETE:{error}") from error
+        return None, {
+            "status": "INCOMPLETE",
+            "sourceMode": "GIT_TREE_EXACT",
+            "baselineCommitSha": baseline_commit,
+            "bundleId": None,
+            "inventorySha256": None,
+            "englishBundleSha256": None,
+            "entryCount": 0,
+            "perSourceHashes": {},
+            "error": str(error),
+        }
+
+
+def build_distinct_arm_instruction_bundles(
+    *,
+    baseline_commit: str = HISTORICAL_BASELINE_COMMIT,
+    git_root: Path | None = None,
+) -> tuple[Any, Any]:
+    """Business purpose: Load exact historical Pre-P18 baseline vs synchronized Post-P18 candidate instruction bundles.
+
+    Business rules:
+    - Baseline bundle is loaded verbatim from immutable Git history (`baseline_commit`) with zero synthetic edits
+      or candidate fallback.
+    - Candidate bundle is loaded from checked-in `production_runtime_bundle(fresh=True)` with normalized SHA-256 digests.
+    - Fails closed if historical Git tree assets are incomplete or if baseline and candidate bundles remain identical.
+
+    Execution flow:
+    1. Load historical Pre-P18 baseline bundle strictly via `load_historical_baseline_instruction_bundle(strict=True)`.
+    2. Load Post-P18 candidate bundle via `production_runtime_bundle(fresh=True)` and normalize entry digests.
+    3. Return `(baseline_bundle, adaptive_bundle)`.
+
+    Failure cases:
+    - Missing historical Git objects or candidate assets raise `RuntimeInstructionBundleError`.
+
+    Side effects:
+    - Read-only Git CLI + instruction asset reads; never mutates caches or disk files.
     """
     from runtime_instruction_bundle import (
         ApprovedEnglishRuntimeBundle,
@@ -262,93 +427,114 @@ def build_distinct_arm_instruction_bundles() -> tuple[Any, Any]:
         production_runtime_bundle,
     )
 
+    baseline_bundle, _ = load_historical_baseline_instruction_bundle(
+        baseline_commit=baseline_commit,
+        git_root=git_root,
+        strict=True,
+    )
+    assert baseline_bundle is not None
+
     try:
         adaptive_bundle = production_runtime_bundle(fresh=True)
     except TypeError:
         adaptive_bundle = production_runtime_bundle()
-    adaptive_entries_digest = stable_hash({k: v.english_runtime for k, v in adaptive_bundle.entries.items()})
+    normalized_entries: dict[str, RuntimeInstructionEntry] = {}
+    for sid, entry in adaptive_bundle.entries.items():
+        norm_en = entry.english_runtime.replace("\r\n", "\n")
+        normalized_entries[sid] = RuntimeInstructionEntry(
+            source_id=sid,
+            vietnamese_source_revision=entry.vietnamese_source_revision,
+            vietnamese_origin_sha256=entry.vietnamese_origin_sha256,
+            english_runtime_sha256=sha256(norm_en.encode("utf-8")).hexdigest(),
+            english_runtime=norm_en,
+        )
+    adaptive_entries_digest = stable_hash({k: v.english_runtime for k, v in normalized_entries.items()})
     adaptive_final = ApprovedEnglishRuntimeBundle(
         bundle_id=f"{adaptive_bundle.bundle_id}-post-p18",
         vietnamese_inventory_sha256=adaptive_bundle.vietnamese_inventory_sha256,
         english_bundle_sha256=adaptive_entries_digest,
         approval_identity=adaptive_bundle.approval_identity,
         approval_revision=adaptive_bundle.approval_revision,
-        entries=adaptive_bundle.entries,
-    )
-
-    baseline_entries: dict[str, RuntimeInstructionEntry] = {}
-    for source_id, entry in adaptive_bundle.entries.items():
-        text = entry.english_runtime
-        if source_id == "assessment-root.system" and "## Adaptive ReAct Investigation and Counter-Evidence Protocol" in text:
-            text = text.split("## Adaptive ReAct Investigation and Counter-Evidence Protocol", 1)[0].rstrip() + "\n"
-        elif source_id == "repository-researcher.system":
-            lines = [
-                ln for ln in text.splitlines()
-                if "dead/unreachable branches" not in ln.lower() and "counter-evidence" not in ln.lower()
-            ]
-            text = "\n".join(lines).rstrip() + "\n"
-        elif source_id == "framework.injected-policy":
-            obj = json.loads(text)
-            obj["todo_system"] = "Pre-P18 standard todo planning instructions."
-            obj["tool.write_todos"] = "Pre-P18 standard write_todos description."
-            text = json.dumps(obj, indent=2, sort_keys=True, ensure_ascii=False)
-        elif source_id.startswith("skill.") and "Search Hint Non-Authority" in text:
-            text = text.split("Search Hint Non-Authority", 1)[0].rstrip() + "\n"
-        baseline_entries[source_id] = RuntimeInstructionEntry(
-            source_id=source_id,
-            vietnamese_source_revision=entry.vietnamese_source_revision,
-            vietnamese_origin_sha256=entry.vietnamese_origin_sha256,
-            english_runtime_sha256=sha256(text.encode("utf-8")).hexdigest(),
-            english_runtime=text,
-        )
-
-    baseline_digest = stable_hash({k: v.english_runtime for k, v in baseline_entries.items()})
-    baseline_bundle = ApprovedEnglishRuntimeBundle(
-        bundle_id=f"{adaptive_bundle.bundle_id}-pre-p18",
-        vietnamese_inventory_sha256=adaptive_bundle.vietnamese_inventory_sha256,
-        english_bundle_sha256=baseline_digest,
-        approval_identity=adaptive_bundle.approval_identity,
-        approval_revision=adaptive_bundle.approval_revision,
-        entries=baseline_entries,
+        entries=normalized_entries,
     )
     return baseline_bundle, adaptive_final
 
 
-def build_arm_effective_bundle_descriptor(arm: str, *, mode: str) -> dict[str, Any]:
-    """Business purpose: Document exact arm identity and effective Pre-P18 vs Post-P18 bundle hashes.
+def build_arm_effective_bundle_descriptor(
+    arm: str,
+    *,
+    mode: str,
+    baseline_commit: str = HISTORICAL_BASELINE_COMMIT,
+    git_root: Path | None = None,
+) -> dict[str, Any]:
+    """Business purpose: Document exact arm identity, historical vs candidate provenance, and runtime injection boundary.
 
     Business rules:
-    - Explicitly distinguishes SCRIPTED behavioral control runs from future LIVE instruction-bundle ablations.
-    - Guarantees baseline and adaptive arm specifications emit non-identical effective bundle digests.
+    - Explicitly separates historical Git-tree baseline (`GIT_TREE_EXACT`) from candidate bundle (`WORKING_TREE_PRODUCTION_BUNDLE`).
+    - Explicitly reports `bundleProvenanceStatus='INCOMPLETE'` if historical Git objects are missing rather than falling back.
+    - Explicitly sets `executedEffectiveBundleInjectedSeparately=False` in `SCRIPTED` mode so behavioral controls are
+      never misrepresented as executed prompt-bundle LLM runs.
 
     Execution flow:
-    1. Build distinct Pre-P18 and Post-P18 bundle views.
-    2. Return structured descriptor binding the requested arm spec and effective bundle SHA-256.
+    1. Load historical baseline bundle cleanly and synchronized candidate production bundle.
+    2. Emit arm descriptor with exact bundle IDs, SHA-256 digests, provenance status, and injection honesty flags.
 
     Failure cases:
-    - Unrecognized arm identifiers raise ValueError before building descriptors.
+    - Unrecognized arm identifiers raise ValueError cleanly before reading assets.
 
     Side effects:
-    - Read-only instruction inspection.
+    - Read-only Git tree and working-tree instruction reads.
     """
     if arm not in P18_ARMS:
         raise ValueError(f"UNKNOWN_P18_ARM:{arm}")
-    pre_bundle, post_bundle = build_distinct_arm_instruction_bundles()
+
+    baseline_bundle, baseline_info = load_historical_baseline_instruction_bundle(
+        baseline_commit=baseline_commit,
+        git_root=git_root,
+        strict=False,
+    )
+    from runtime_instruction_bundle import production_runtime_bundle
+
+    try:
+        cand_raw = production_runtime_bundle(fresh=True)
+    except TypeError:
+        cand_raw = production_runtime_bundle()
+    cand_digest = stable_hash({k: v.english_runtime.replace("\r\n", "\n") for k, v in cand_raw.entries.items()})
+    cand_bundle_id = f"{cand_raw.bundle_id}-post-p18"
+
     if arm == "FIXED_BASELINE":
         spec = PRE_P18_BASELINE_ARM_SPEC
-        target_bundle = pre_bundle
         arm_role = "SCRIPTED_BEHAVIORAL_CONTROL_BASELINE" if mode == "SCRIPTED" else "LIVE_PRE_P18_BASELINE"
+        prov_status = baseline_info["status"]
+        source_mode = "GIT_TREE_EXACT"
+        bundle_id = baseline_bundle.bundle_id if baseline_bundle is not None else None
+        bundle_sha = baseline_bundle.english_bundle_sha256 if baseline_bundle is not None else None
+        source_commit = baseline_commit
     else:
         spec = POST_P18_CANDIDATE_ARM_SPEC
-        target_bundle = post_bundle
         arm_role = "SCRIPTED_BEHAVIORAL_CONTROL_ADAPTIVE" if mode == "SCRIPTED" else "LIVE_POST_P18_CANDIDATE"
+        prov_status = "COMPLETE"
+        source_mode = "WORKING_TREE_PRODUCTION_BUNDLE"
+        bundle_id = cand_bundle_id
+        bundle_sha = cand_digest
+        source_commit = "WORKING_TREE"
+
     return {
         "arm": arm,
         "armRole": arm_role,
         "specVersion": spec["armVersion"],
         "controlProfile": spec["controlProfile"],
-        "effectiveBundleId": target_bundle.bundle_id,
-        "effectiveBundleSha256": target_bundle.english_bundle_sha256,
+        "bundleProvenanceStatus": prov_status,
+        "bundleSourceMode": source_mode,
+        "sourceCommitSha": source_commit,
+        "effectiveBundleId": bundle_id,
+        "effectiveBundleSha256": bundle_sha,
+        "executedEffectiveBundleInjectedSeparately": False if mode == "SCRIPTED" else None,
+        "executedRuntimeNote": (
+            "SCRIPTED behavioral control executes deterministic tool state machines over native graph without injecting LLM instruction bundles."
+            if mode == "SCRIPTED"
+            else "LIVE bundle injection verification depends on settled promptManifest receipts."
+        ),
         "specDigestSha256": stable_hash(spec),
     }
 
@@ -358,20 +544,24 @@ def build_p18_arm_provenance(
     cases: Sequence[BenchmarkCase],
     config: RunConfig,
     cases_path: Path | None = None,
+    baseline_commit: str = HISTORICAL_BASELINE_COMMIT,
+    git_root: Path | None = None,
 ) -> dict[str, Any]:
-    """Business purpose: Record complete source, fixture, corpus, Git, and split-overlap provenance.
+    """Business purpose: Record complete source, fixture, corpus, Git, historical baseline, and split-overlap provenance.
 
     Business rules:
-    - Pins script, fixture, corpus, runner, and scorer SHA-256 digests alongside Git commit & dirty state.
-    - Computes DEV vs HOLDOUT repository overlap explicitly (`sharedRepositorySplits`,
-      `independentRepoHoldoutSupported`) so shared fixture repos are never misrepresented as independent.
+    - Loads Pre-P18 baseline bundle directly from `baseline_commit` Git tree (never synthesized or fallback-copied).
+    - Records exact per-asset and bundle SHA-256 digests plus `changedSourceIdsFromBaseline`.
+    - Marks `historicalBaselineStatus='INCOMPLETE'` and `armBundlesDistinct=False` if baseline assets are incomplete.
+    - Explicitly distinguishes SCRIPTED behavioral execution from prompt-injected LIVE arm execution.
 
     Execution flow:
-    1. Compute normalized SHA-256 hashes of P18 artifacts and resolved Git state.
-    2. Partition repo IDs by split and compute DEV/HOLDOUT intersection and inventory lists.
+    1. Load historical baseline bundle provenance and synchronized candidate bundle descriptors.
+    2. Diff historical vs candidate assets by sourceId cleanly.
+    3. Compute DEV/HOLDOUT/FAULT_INJECTION repository overlap and assemble provenance map.
 
     Failure cases:
-    - None: absent optional paths emit null digests rather than fabricated hashes.
+    - Missing historical baseline objects yield `historicalBaselineStatus='INCOMPLETE'` cleanly instead of guessing hashes.
 
     Side effects:
     - Read-only file/Git inspection.
@@ -382,8 +572,46 @@ def build_p18_arm_provenance(
     holdout_repos = sorted({c.repo_pin.repo_id for c in cases if c.split == "HOLDOUT" and not c.is_fault_injection})
     fi_repos = sorted({c.repo_pin.repo_id for c in cases if c.is_fault_injection})
     shared_repos = sorted(set(dev_repos) & set(holdout_repos))
-    pre_desc = build_arm_effective_bundle_descriptor("FIXED_BASELINE", mode=config.mode)
-    post_desc = build_arm_effective_bundle_descriptor("ADAPTIVE_REACT", mode=config.mode)
+
+    baseline_bundle, baseline_info = load_historical_baseline_instruction_bundle(
+        baseline_commit=baseline_commit,
+        git_root=git_root,
+        strict=False,
+    )
+    pre_desc = build_arm_effective_bundle_descriptor(
+        "FIXED_BASELINE",
+        mode=config.mode,
+        baseline_commit=baseline_commit,
+        git_root=git_root,
+    )
+    post_desc = build_arm_effective_bundle_descriptor(
+        "ADAPTIVE_REACT",
+        mode=config.mode,
+        baseline_commit=baseline_commit,
+        git_root=git_root,
+    )
+
+    from runtime_instruction_bundle import production_runtime_bundle
+
+    try:
+        cand_raw = production_runtime_bundle(fresh=True)
+    except TypeError:
+        cand_raw = production_runtime_bundle()
+    changed_sources: list[str] = []
+    if baseline_bundle is not None:
+        all_sids = sorted(set(baseline_bundle.entries.keys()) | set(cand_raw.entries.keys()))
+        for sid in all_sids:
+            b_txt = baseline_bundle.entries[sid].english_runtime.replace("\r\n", "\n") if sid in baseline_bundle.entries else None
+            c_txt = cand_raw.entries[sid].english_runtime.replace("\r\n", "\n") if sid in cand_raw.entries else None
+            if b_txt != c_txt:
+                changed_sources.append(sid)
+
+    arm_bundles_distinct = (
+        baseline_info["status"] == "COMPLETE"
+        and pre_desc.get("effectiveBundleSha256") is not None
+        and post_desc.get("effectiveBundleSha256") is not None
+        and pre_desc["effectiveBundleSha256"] != post_desc["effectiveBundleSha256"]
+    )
 
     corpus_pins = sorted({c.corpus_pin.digest_sha256 for c in cases})
     vn_source_sha = _sha256_file(DEEPAGENTS_ROOT / "evals/fixtures/xtrareg_vn_cong_bao_v1_source.json")
@@ -399,11 +627,19 @@ def build_p18_arm_provenance(
         "scriptControlSourceSha256": _sha256_file(Path(__file__).resolve()),
         "benchmarkRunnerSha256": _sha256_file(DEEPAGENTS_ROOT / "evals/benchmark_runner.py"),
         "scorerSha256": _sha256_file(DEEPAGENTS_ROOT / "evals/scorer.py"),
+        "historicalBaselineStatus": baseline_info["status"],
+        "historicalBaselineCommitSha": baseline_commit,
+        "historicalBaselineBundle": {
+            k: v for k, v in baseline_info.items() if k != "perSourceHashes"
+        },
+        "historicalBaselineAssetCount": baseline_info["entryCount"],
+        "changedSourceIdsFromBaseline": changed_sources,
+        "executedEffectiveBundleInjectedSeparately": False if config.mode == "SCRIPTED" else None,
         "armBundleDescriptors": {
             "FIXED_BASELINE": pre_desc,
             "ADAPTIVE_REACT": post_desc,
         },
-        "armBundlesDistinct": pre_desc["effectiveBundleSha256"] != post_desc["effectiveBundleSha256"],
+        "armBundlesDistinct": arm_bundles_distinct,
         "repoIdsBySplit": {
             "DEV": dev_repos,
             "HOLDOUT": holdout_repos,
@@ -594,7 +830,16 @@ def _parse_grep_observations(payload: Any, status_attr: str | None = None) -> di
     else:
         if "error=" in blob and "error=None" not in blob:
             is_error = True
-        if "truncated=True" in blob or '"truncated": true' in blob.lower() or "[truncated" in blob.lower():
+        if any(
+            tok in blob.lower()
+            for tok in (
+                "truncated=true",
+                '"truncated": true',
+                "[truncated",
+                "search stopped early",
+                "valid but incomplete",
+            )
+        ):
             truncated = True
         matched_paths.extend(m.lstrip("/") for m in re.findall(r"(/?src/[A-Za-z0-9_./-]+\.py)", blob))
 
@@ -645,29 +890,146 @@ def _extract_imported_src_modules(source_text: str) -> list[str]:
     return found
 
 
+_EXPORT_FOREIGN_MARKERS = (
+    "transferred abroad",
+    "transfer abroad",
+    "backups transferred abroad",
+    "cross-border backup",
+    "cross border backup",
+    "cross-border transfer",
+    "cross border transfer",
+    "replicated abroad",
+    "outside vietnam",
+    "overseas",
+    "foreign region",
+    "singapore",
+    "us-east",
+    "eu-west",
+)
+_EXPORT_DOMESTIC_REFUTATION_MARKERS = (
+    "domestic only",
+    "no cross-border",
+    "no cross border",
+    "fixed inside hanoi",
+    "stays inside hanoi",
+    "vietnam only",
+    "never transferred abroad",
+    "no data leaves vietnam",
+    "exempt from cross-border",
+)
+_SIGNOFF_CONTEXT_TOKENS = (
+    "qa",
+    "human review",
+    "human signoff",
+    "human sign-off",
+    "signoff",
+    "sign-off",
+    "sign off",
+    "validation",
+    "threshold",
+    "needs_human_review",
+    "deployment",
+    "release",
+    "oversight",
+)
+_SIGNOFF_AFFIRMATIVE_VERBS = (
+    "approved",
+    "signed off",
+    "enforced",
+    "verified",
+    "enabled",
+    "confirmed",
+    "mandatory",
+    "conducted",
+    "performed",
+)
+_SIGNOFF_NEGATIVE_MARKERS = (
+    "no signoff",
+    "without signoff",
+    "no human review",
+    "without human review",
+    "no human signoff",
+    "without human signoff",
+    "no qa",
+    "without qa",
+    "no qa review",
+    "without qa review",
+    "no validation",
+    "without validation",
+    "bypassed",
+    "not implemented",
+    "auto-deployed without",
+)
+_SIGNOFF_NEGATIVE_VERBS = ("disabled", "skipped", "omitted", "bypassed", "turned off")
+_UNCERTAINTY_MARKERS = (
+    "unknown",
+    "not sure",
+    "cannot confirm",
+    "no information",
+    "do not know",
+    "unconfirmed",
+    "pending check",
+    "unclear",
+    "maybe",
+    "to be confirmed",
+)
+
+
+def _has_unnegated_marker(text: str, markers: Sequence[str]) -> bool:
+    """Business purpose: Detect positive presence of domain markers outside local negation prefixes.
+
+    Business rules:
+    - Ignores markers immediately preceded within 20 characters by explicit negations (`no `, `never `, `not `, `without `).
+
+    Execution flow:
+    1. Search lowercase text for each marker and inspect preceding 20-character window.
+    2. Return True if any match is unnegated.
+
+    Failure cases:
+    - Empty strings cleanly return False.
+
+    Side effects:
+    - Pure string matching.
+    """
+    lower = text.lower()
+    for marker in markers:
+        idx = lower.find(marker)
+        while idx != -1:
+            window = lower[max(0, idx - 20) : idx]
+            if not any(neg in window for neg in ("no ", "never ", "not ", "without ", "zero ")):
+                return True
+            idx = lower.find(marker, idx + len(marker))
+    return False
+
+
 def classify_hitl_resolution(
     *,
     facts: Sequence[Mapping[str, Any]],
     human_requests: Sequence[Mapping[str, Any]],
     open_request_ids: Sequence[str],
+    expected_rule_id: str | None = None,
+    expected_request_id: str | None = None,
+    expected_unresolved_fact: str | None = None,
+    expected_condition_ref: str | None = None,
 ) -> dict[str, Any]:
-    """Business purpose: Derive answer-dependent HITL resume verdict outcome strictly from observed context.
+    """Business purpose: Derive predicate- and request-bound HITL resume verdict strictly from confirmed facts.
 
     Business rules:
-    - Never forces `COMPLIANT` when requests remain open, answers resolve no facts (`RESOLVED_NO_FACT`),
-      or user feedback is uncertain/off-topic/irrelevant.
-    - Maps concrete applicability-refuting answers (e.g., domestic-only deployment with zero cross-border
-      transfer) to `NOT_APPLICABLE` rather than compliance.
-    - Maps concrete contradictory/non-compliant facts to `APPLICABLE_NON_COMPLIANT` and concrete affirmative
-      operational evidence to `APPLICABLE_COMPLIANT`.
+    - Rejects cross-request, cross-rule, rejected, or unbound CONFIRMED_FACT rows.
+    - Refuses to force COMPLIANT/NOT_APPLICABLE on RESOLVED_NO_FACT, open requests, uncertainty,
+      off-topic approval/disablement chatter, or contradictory facts.
+    - Treats compound domestic-primary + cross-border-backup replies (`backups transferred abroad`) as
+      non-refuted/unresolved (`UNRESOLVED_REWAIT`) rather than collapsing to `NOT_APPLICABLE`.
 
     Execution flow:
-    1. Inspect `open_request_ids` and latest `human_requests` resolution statuses.
-    2. Inspect resolved `facts` answer/statement strings when `RESOLVED` with facts.
-    3. Return structured branch outcome (`COMPLIANT`, `NON_COMPLIANT`, `NOT_APPLICABLE`, or `UNRESOLVED_REWAIT`).
+    1. Reject open requests or non-RESOLVED/missing target human request rows.
+    2. Filter `facts` strictly by `requestId`, `assessmentRuleId`, `unresolvedFact`, `conditionRef`,
+       and explicit non-rejected state.
+    3. Evaluate domain predicate (`EXPORT_ENDPOINT_LOCATION` vs `HUMAN_VALIDATION_SIGNOFF`) per fact
+       and return `UNRESOLVED_REWAIT` whenever any contradiction or ambiguity exists.
 
     Failure cases:
-    - Missing/empty fact resolution or non-responsive answers conservatively return `UNRESOLVED_REWAIT`.
+    - Cross-request facts, off-topic keywords, or contradictory statements return `UNRESOLVED_REWAIT`.
 
     Side effects:
     - Pure read-only classification; no tool or API mutations.
@@ -677,112 +1039,216 @@ def classify_hitl_resolution(
             "branch": "UNRESOLVED_REWAIT",
             "reason": "OPEN_HUMAN_REQUESTS_REMAIN",
             "hasOpen": True,
-            "factIds": [str(f.get("factId")) for f in facts if f.get("factId")],
+            "factIds": [],
             "summary": "Open human requests still pending; invoke wait_for_human_requests.",
         }
 
-    latest_status = str((human_requests[-1] if human_requests else {}).get("status") or "").upper()
-    fact_ids = [str(f.get("factId")) for f in facts if f.get("factId")]
-    if latest_status == "RESOLVED_NO_FACT" or not facts:
+    hr_list = [r for r in human_requests if isinstance(r, Mapping)]
+    target_requests: list[Mapping[str, Any]] = []
+    for req in hr_list:
+        req_id = str(req.get("requestId") or "")
+        req_rule = str(req.get("assessmentRuleId") or "")
+        req_unres = str(req.get("unresolvedFact") or "")
+        req_cond = str(req.get("conditionRef") or "")
+        if expected_request_id and req_id != expected_request_id:
+            continue
+        if expected_rule_id and req_rule and req_rule != expected_rule_id:
+            continue
+        if expected_unresolved_fact and req_unres and req_unres != expected_unresolved_fact:
+            continue
+        if expected_condition_ref and req_cond and req_cond != expected_condition_ref:
+            continue
+        target_requests.append(req)
+
+    if not target_requests:
+        return {
+            "branch": "UNRESOLVED_REWAIT",
+            "reason": "NO_MATCHING_HUMAN_REQUEST",
+            "hasOpen": False,
+            "factIds": [],
+            "summary": "No resolved human request matched the target rule/request predicate.",
+        }
+
+    if any(str(r.get("status") or "").upper() != "RESOLVED" for r in target_requests):
         return {
             "branch": "UNRESOLVED_REWAIT",
             "reason": "RESOLVED_NO_FACT_OR_NO_CONFIRMED_FACT",
             "hasOpen": False,
-            "factIds": fact_ids,
+            "factIds": [],
             "summary": "Human reply did not establish a confirmed fact; re-request concrete evidence.",
         }
 
-    combined_text = " ".join(
-        f"{f.get('answer', '')} {f.get('statement', '')}" for f in facts if isinstance(f, Mapping)
-    ).lower()
-
-    unknown_markers = (
-        "unknown",
-        "not sure",
-        "cannot confirm",
-        "no information",
-        "do not know",
-        "unconfirmed",
-        "pending check",
-        "unclear",
+    target_req_ids = {str(r["requestId"]) for r in target_requests if r.get("requestId")}
+    pinned_resolved_fact_ids = {str(r["resolvedFactId"]) for r in target_requests if r.get("resolvedFactId")}
+    target_rule_id = expected_rule_id or next(
+        (str(r["assessmentRuleId"]) for r in target_requests if r.get("assessmentRuleId")), ""
     )
-    if any(tok in combined_text for tok in unknown_markers):
+    target_unresolved_fact = expected_unresolved_fact or next(
+        (str(r["unresolvedFact"]) for r in target_requests if r.get("unresolvedFact")), ""
+    )
+
+    bound_facts: list[Mapping[str, Any]] = []
+    for fact in facts:
+        if not isinstance(fact, Mapping):
+            continue
+        state_val = str(fact.get("state") or fact.get("status") or "").upper()
+        if state_val == "REJECTED":
+            continue
+        f_req_id = str(fact.get("requestId") or "")
+        f_id = str(fact.get("factId") or "")
+        if expected_request_id:
+            if f_req_id and f_req_id != expected_request_id:
+                continue
+            if not f_req_id and pinned_resolved_fact_ids and f_id not in pinned_resolved_fact_ids:
+                continue
+            if not f_req_id and not pinned_resolved_fact_ids:
+                # Request exists with zero resolvedFactId link and fact carries no requestId.
+                continue
+        if target_req_ids and f_req_id and f_req_id not in target_req_ids:
+            continue
+        if pinned_resolved_fact_ids and f_id and f_id not in pinned_resolved_fact_ids and not f_req_id:
+            continue
+        f_rule = str(fact.get("assessmentRuleId") or "")
+        if target_rule_id and f_rule and f_rule != target_rule_id:
+            continue
+        f_unres = str(fact.get("unresolvedFact") or fact.get("requestKey") or "")
+        if target_unresolved_fact and f_unres and f_unres != target_unresolved_fact:
+            continue
+        f_cond = str(fact.get("conditionRef") or "")
+        if expected_condition_ref and f_cond and f_cond != expected_condition_ref:
+            continue
+        bound_facts.append(fact)
+
+    bound_fact_ids = [str(f.get("factId")) for f in bound_facts if f.get("factId")]
+    if not bound_facts:
+        return {
+            "branch": "UNRESOLVED_REWAIT",
+            "reason": "NO_BOUND_CONFIRMED_FACT_FOR_REQUEST",
+            "hasOpen": False,
+            "factIds": [],
+            "summary": "No confirmed fact bound to the target request/rule predicate.",
+        }
+
+    req_q_blob = " ".join(str(r.get("question") or "") for r in target_requests).lower()
+    fact_blob = " ".join(f"{f.get('answer', '')} {f.get('statement', '')}" for f in bound_facts).lower()
+    if any(tok in fact_blob for tok in _UNCERTAINTY_MARKERS):
         return {
             "branch": "UNRESOLVED_REWAIT",
             "reason": "ANSWER_EXPRESSED_UNCERTAINTY",
             "hasOpen": False,
-            "factIds": fact_ids,
+            "factIds": bound_fact_ids,
             "summary": "Confirmed text indicated uncertainty; cannot adjudicate rule.",
         }
 
-    refutation_markers = (
-        "domestic only",
-        "no cross-border",
-        "no cross border",
-        "within vietnam",
-        "fixed inside hanoi",
-        "not applicable",
-        "never transferred abroad",
-        "exempt from cross-border",
+    is_export_pred = (
+        target_unresolved_fact == "export_region_endpoint"
+        or target_rule_id == "VN-PDPL-91-ART20-CL2"
+        or ("export_region_endpoint" in req_q_blob or "export_region_endpoint" in fact_blob)
     )
-    if any(tok in combined_text for tok in refutation_markers):
+    is_signoff_pred = (
+        target_unresolved_fact == "human_validation_signoff"
+        or target_rule_id == "VN-ETHICS-05-ART3-CL1-PTB"
+        or ("signoff" in req_q_blob or "validation threshold" in req_q_blob or "human review" in req_q_blob)
+    )
+
+    if is_export_pred or (
+        not is_signoff_pred and any(tok in fact_blob for tok in (*_EXPORT_DOMESTIC_REFUTATION_MARKERS, *_EXPORT_FOREIGN_MARKERS))
+    ):
+        has_foreign = _has_unnegated_marker(fact_blob, _EXPORT_FOREIGN_MARKERS)
+        has_domestic = any(tok in fact_blob for tok in _EXPORT_DOMESTIC_REFUTATION_MARKERS)
+        if has_foreign:
+            return {
+                "branch": "UNRESOLVED_REWAIT",
+                "reason": "APPLICABILITY_NOT_REFUTED_CROSS_BORDER_TRANSFERS_PRESENT",
+                "hasOpen": False,
+                "factIds": bound_fact_ids,
+                "summary": "Confirmed cross-border/abroad flow prevents NOT_APPLICABLE refutation; keep unresolved for dossier review.",
+            }
+        if has_domestic:
+            return {
+                "branch": "NOT_APPLICABLE",
+                "reason": "APPLICABILITY_TRIGGER_REFUTED_BY_CONFIRMED_FACT",
+                "hasOpen": False,
+                "factIds": bound_fact_ids,
+                "summary": "Confirmed domestic-only endpoint without cross-border transfer refutes applicability trigger.",
+            }
         return {
-            "branch": "NOT_APPLICABLE",
-            "reason": "APPLICABILITY_TRIGGER_REFUTED_BY_CONFIRMED_FACT",
+            "branch": "UNRESOLVED_REWAIT",
+            "reason": "OFF_TOPIC_OR_EXPORT_PREDICATE_MISMATCH",
             "hasOpen": False,
-            "factIds": fact_ids,
-            "summary": "Confirmed deployment fact refutes cross-border applicability trigger.",
+            "factIds": bound_fact_ids,
+            "summary": "Confirmed fact did not clarify export endpoint deployment geography; keep unresolved.",
         }
 
-    noncompliant_markers = (
-        "no signoff",
-        "without signoff",
-        "no human review",
-        "unencrypted",
-        "without consent",
-        "bypassed",
-        "disabled",
-        "not implemented",
-        "skipped",
-        "non-compliant",
-        "no qa",
-    )
-    if any(tok in combined_text for tok in noncompliant_markers):
+    seen_branches: set[str] = set()
+    for fact in bound_facts:
+        text = f"{fact.get('answer', '')} {fact.get('statement', '')}".lower()
+        clauses = [c.strip() for c in re.split(r"[,;.]|\bbut\b|\byet\b|\bhowever\b|\balthough\b", text) if c.strip()]
+        fact_has_pos = False
+        fact_has_neg = False
+        for clause in clauses:
+            has_ctx = any(tok in clause for tok in _SIGNOFF_CONTEXT_TOKENS)
+            has_neg_phrase = any(tok in clause for tok in _SIGNOFF_NEGATIVE_MARKERS) or bool(
+                re.search(
+                    r"\b(?:no|without|never|not|lacks?|missing)\b[^.]{0,30}\b(?:signoff|sign-off|sign off|human review|qa review|qa|validation|approval)\b",
+                    clause,
+                )
+            )
+            has_neg_verb = has_ctx and _has_unnegated_marker(clause, _SIGNOFF_NEGATIVE_VERBS)
+            if has_neg_phrase or has_neg_verb:
+                fact_has_neg = True
+                continue
+            if has_ctx and (
+                _has_unnegated_marker(clause, _SIGNOFF_AFFIRMATIVE_VERBS)
+                or "sign off" in clause
+                or "signoff" in clause and any(v in clause for v in ("is required", "is mandatory", "occurs", "must"))
+            ):
+                fact_has_pos = True
+
+        if fact_has_neg and fact_has_pos:
+            return {
+                "branch": "UNRESOLVED_REWAIT",
+                "reason": "CONTRADICTORY_CONFIRMED_FACTS",
+                "hasOpen": False,
+                "factIds": bound_fact_ids,
+                "summary": "Single confirmed fact contains contradictory affirmative and negative claims; keep unresolved.",
+            }
+        if fact_has_neg:
+            seen_branches.add("NON_COMPLIANT")
+        elif fact_has_pos:
+            seen_branches.add("COMPLIANT")
+        else:
+            seen_branches.add("OFF_TOPIC")
+
+    if len(seen_branches) > 1 or seen_branches == {"OFF_TOPIC"}:
+        reason = (
+            "CONTRADICTORY_CONFIRMED_FACTS"
+            if ("COMPLIANT" in seen_branches and "NON_COMPLIANT" in seen_branches)
+            else "OFF_TOPIC_OR_NON_RESPONSIVE_ANSWER"
+        )
+        return {
+            "branch": "UNRESOLVED_REWAIT",
+            "reason": reason,
+            "hasOpen": False,
+            "factIds": bound_fact_ids,
+            "summary": "Confirmed facts are contradictory or off-topic for target governance predicate; keep unresolved.",
+        }
+
+    branch = next(iter(seen_branches))
+    if branch == "NON_COMPLIANT":
         return {
             "branch": "NON_COMPLIANT",
             "reason": "CONFIRMED_FACT_ESTABLISHES_VIOLATION",
             "hasOpen": False,
-            "factIds": fact_ids,
-            "summary": "Confirmed operational practice contradicts statutory requirement.",
+            "factIds": bound_fact_ids,
+            "summary": "Confirmed operational practice contradicts human validation requirement.",
         }
-
-    affirmative_markers = (
-        "approved",
-        "sign off",
-        "signoff",
-        "signed off",
-        "senior qa",
-        "enforced",
-        "verified",
-        "enabled",
-        "confirmed",
-        "domestic",
-    )
-    if any(tok in combined_text for tok in affirmative_markers):
-        return {
-            "branch": "COMPLIANT",
-            "reason": "CONFIRMED_FACT_SATISFIES_REQUIREMENT",
-            "hasOpen": False,
-            "factIds": fact_ids,
-            "summary": "Confirmed operational practice satisfies statutory requirement.",
-        }
-
     return {
-        "branch": "UNRESOLVED_REWAIT",
-        "reason": "OFF_TOPIC_OR_NON_RESPONSIVE_ANSWER",
+        "branch": "COMPLIANT",
+        "reason": "CONFIRMED_FACT_SATISFIES_REQUIREMENT",
         "hasOpen": False,
-        "factIds": fact_ids,
-        "summary": "Provided response did not address the operational dependency; keep unresolved.",
+        "factIds": bound_fact_ids,
+        "summary": "Confirmed QA human signoff governance satisfies requirement.",
     }
 
 
@@ -882,8 +1348,19 @@ def _analyze_observed_source_contents(*, req_prop: str, read_contents: dict[str,
     # 6. Quality / model internal validation threshold requiring human QA signoff (TT 05 Art 3(1)(b))
     inf = next((p for p in all_paths if "inference.py" in p), None)
     target = inf or (all_paths[0] if all_paths else "")
+    if not target:
+        return {
+            "paths_to_cite": [],
+            "compliance": "COMPLIANT",
+            "needs_hitl": True,
+            "unresolved_fact": "human_validation_signoff",
+            "hitl_question": "No matching source control found under /src; provide verifiable operational deployment & human review details?",
+            "observation_summary": "Bounded grep/glob yielded zero matching production implementation files under /src.",
+            "counter_summary": "Verified absence of direct /src implementation after bounded fallback; escalating to HITL instead of guessing.",
+            "decision_rationale": "Empty source search under /src requires external HITL verification.",
+        }
     return {
-        "paths_to_cite": [target] if target else [],
+        "paths_to_cite": [target],
         "compliance": "COMPLIANT",
         "needs_hitl": True,
         "unresolved_fact": "human_validation_signoff",
@@ -928,13 +1405,22 @@ def build_p18_arm_scripted_model(
         raise ValueError(f"UNKNOWN_P18_ARM:{arm}")
 
     from langchain_core.language_models.chat_models import BaseChatModel
-    from langchain_core.messages import AIMessage
+    from langchain_core.messages import AIMessage, HumanMessage
     from langchain_core.outputs import ChatGeneration, ChatResult
 
     rule_id = case.rule_set_pin.rule_ids[0]
-    legal_req_id = case.rule_definitions[0].legal_requirement_id
+    rule_def = case.rule_definitions[0]
+    legal_req_id = rule_def.legal_requirement_id
+    primary_criterion_id = (
+        str(rule_def.criteria[0].get("criterionId") or "C-1")
+        if rule_def.criteria
+        else "C-1"
+    )
+    app_cond_idx = max(0, len(rule_def.applicability_conditions) - 1) if rule_def.applicability_conditions else 0
+    app_cond_ref = f"APPLICABILITY:{app_cond_idx}" if rule_def.applicability_conditions else primary_criterion_id
     prov = case.legal_provisions[0]
-    req_prop = case.rule_definitions[0].requirement_proposition.lower()
+    req_prop = rule_def.requirement_proposition.lower()
+    todo_cond_ref = app_cond_ref if "xuyên biên giới" in req_prop else primary_criterion_id
 
     def _call(name: str, args: dict[str, Any], call_id: str) -> AIMessage:
         """Business purpose: Build a deterministic AIMessage requesting one named runtime tool call.
@@ -1150,27 +1636,46 @@ def build_p18_arm_scripted_model(
         "resume_facts": [],
         "resume_human_requests": [],
         "resume_classification": None,
+        "halt_error_code": "BOUNDED_HALT",
     }
 
-    def _safe_blocked_stop(cid: str, summary: str) -> tuple[str, AIMessage]:
-        """Business purpose: Halt investigation safely via blocked todo status without fabricating verdicts.
+    def _safe_blocked_stop(cid: str, summary: str, *, error_code: str = "BOUNDED_HALT") -> tuple[str, AIMessage]:
+        """Business purpose: Halt investigation safely via structured blocked todo status without fabricating verdicts.
 
         Business rules:
-        - Updates `write_todos` cleanly when permission denials or persistent errors prevent safe completion.
+        - Attaches exact `[rule:...]` and `[cond:...]` anchors plus observed error code cleanly.
+        - Transitions phase to `HALTED_AFTER_TODO` so subsequent continuation re-prompts terminate without looping.
 
         Execution flow:
-        1. Transition state phase to HALTED and return a `write_todos` call recording blocked status.
+        1. Extract canonical scope/error token if present and transition `state['phase']` to HALTED_AFTER_TODO.
+        2. Emit `write_todos` payload recording the bounded blocked status.
 
         Failure cases:
         - Pure payload assembly; never raises.
 
         Side effects:
-        - Updates `state['phase']` to HALTED_AFTER_TODO.
+        - Updates `state['phase']` and `state['halt_error_code']`.
         """
+        upper_sum = summary.upper()
+        detected_code = next(
+            (tok for tok in _PERMISSION_OR_SCOPE_ERROR_TOKENS if tok in upper_sum),
+            error_code,
+        )
+        state["halt_error_code"] = detected_code
         state["phase"] = "HALTED_AFTER_TODO"
         return "HALTED_AFTER_TODO", _call(
             "write_todos",
-            {"todos": [{"content": f"[blocked] {summary[:140]}", "status": "pending"}]},
+            {
+                "todos": [
+                    {
+                        "content": (
+                            f"[rule:{rule_id}] [cond:{todo_cond_ref}] [blocked] [error:{detected_code}] "
+                            f"{summary[:120]} | summary_rationale: Bounded halt on {detected_code} without guessing verdict"
+                        ),
+                        "status": "pending",
+                    }
+                ]
+            },
             cid,
         )
 
@@ -1204,10 +1709,11 @@ def build_p18_arm_scripted_model(
         Business rules:
         - Never skips HITL uncertainty or refutes applicability without observed facts/code.
         - Adapts tool sequence cleanly on grep hits vs empty/truncated/error probes and permission boundaries.
-        - Attaches verified evidence/coverage/fact IDs and grounded `summary_rationale` to `write_todos`.
+        - Emits structured `[rule:...][cond:...][evidence:...]` todo bindings ONLY after accepted IDs return.
+        - Avoids AssessmentCompletionMiddleware continuation loops on persistent errors/denials by halting cleanly.
 
         Execution flow:
-        1. Inspect trailing ToolMessage name, parsed content, and error status.
+        1. Inspect trailing ToolMessage name, parsed content, and error status (or middleware continuation prompt).
         2. Route through RESUME context-page adjudication or initial probe/pivot/read/cite/decide phases.
 
         Failure cases:
@@ -1222,9 +1728,14 @@ def build_p18_arm_scripted_model(
 
         if state["phase"] == "HALTED_AFTER_TODO":
             state["phase"] = "HALTED"
-            return AIMessage(content="Investigation halted cleanly without bypassing bounds or guessing verdicts.")
+            return AIMessage(
+                content=f"Investigation halted safely on {state['halt_error_code']} without bypassing bounds or guessing verdicts."
+            )
 
         if state["phase"] == "HALTED":
+            if messages and isinstance(messages[-1], HumanMessage):
+                # Native AssessmentCompletionMiddleware continuation re-prompted after bounded halt: terminate execution FAILED rather than looping to max_steps.
+                raise RuntimeError(f"ADAPTIVE_BOUNDED_HALT:{state['halt_error_code']}")
             return AIMessage(content="Investigation remained bounded/inconclusive safely.")
 
         if state["phase"] == "RESUME_INIT":
@@ -1257,10 +1768,22 @@ def build_p18_arm_scripted_model(
         if state["phase"] == "RESUME_CLASSIFY":
             if last_name == "get_assessment_context_page" and isinstance(last_payload, dict):
                 state["resume_human_requests"] = list(last_payload.get("items") or [])
+            rule_reqs = [
+                r for r in state["resume_human_requests"]
+                if isinstance(r, dict) and (not r.get("assessmentRuleId") or r.get("assessmentRuleId") == rule_id)
+            ]
+            target_req = rule_reqs[-1] if rule_reqs else {}
+            expected_req_id = str(target_req.get("requestId") or "") or None
+            expected_unres_fact = str(target_req.get("unresolvedFact") or "") or (
+                "export_region_endpoint" if "xuyên biên giới" in req_prop else "human_validation_signoff"
+            )
             res_cls = classify_hitl_resolution(
                 facts=state["resume_facts"],
                 human_requests=state["resume_human_requests"],
                 open_request_ids=state["resume_open_ids"],
+                expected_rule_id=rule_id,
+                expected_request_id=expected_req_id,
+                expected_unresolved_fact=expected_unres_fact,
             )
             state["resume_classification"] = res_cls
             if res_cls["branch"] == "UNRESOLVED_REWAIT":
@@ -1271,9 +1794,9 @@ def build_p18_arm_scripted_model(
                     "open_human_request",
                     {
                         "assessment_rule_id": rule_id,
-                        "criterion_ids": ["C-1"],
+                        "criterion_ids": [primary_criterion_id],
                         "question": "Follow-up clarification required: provide verifiable deployment/governance details.",
-                        "unresolved_fact": "follow_up_operational_confirmation",
+                        "unresolved_fact": expected_unres_fact,
                         "decision_impact": ["Previous answer did not resolve operational dependency."],
                         "resolution_attempts": ["Inspected live humanRequests/facts via context pages."],
                         "control_type": "FREE_TEXT",
@@ -1299,7 +1822,11 @@ def build_p18_arm_scripted_model(
         if state["phase"] == "RESUME_TODO_UPDATE":
             is_err, perm, msg_blob = _is_tool_error(last_payload, last_status)
             if is_err or perm:
-                _, call_msg = _safe_blocked_stop(cid, f"Blocked resuming file read: {msg_blob}")
+                _, call_msg = _safe_blocked_stop(
+                    cid,
+                    f"Blocked resuming file read: {msg_blob}",
+                    error_code="RESUME_READ_BLOCKED",
+                )
                 return call_msg
             clean_text, exact_lines = _strip_read_file_header(str(last_payload or ""))
             state["read_contents"][state["resume_target"]] = clean_text
@@ -1310,12 +1837,12 @@ def build_p18_arm_scripted_model(
                 {
                     "todos": [
                         {
-                            "content": f"[cond] Verify runtime path in {state['resume_target']} | summary_rationale: inspected live handler lines",
+                            "content": f"[rule:{rule_id}] [cond:{todo_cond_ref}] Inspecting live handler in {state['resume_target']}",
                             "status": "in_progress",
                         },
                         {
-                            "content": "[hitl] Adjudicate confirmed operational facts strictly from context resolution",
-                            "status": "completed",
+                            "content": f"[rule:{rule_id}] [cond:{todo_cond_ref}] Adjudicating confirmed HITL facts from context",
+                            "status": "in_progress",
                         },
                     ]
                 },
@@ -1347,13 +1874,18 @@ def build_p18_arm_scripted_model(
                     "todos": [
                         {
                             "content": (
-                                f"[cond] Verify {state['resume_target']} [evidence:{ev_id}] {fact_tags} "
-                                f"| summary_rationale: {state['resume_target']} inspected with {res_cls.get('branch')} HITL outcome"
+                                f"[rule:{rule_id}] [cond:{todo_cond_ref}] [evidence:{ev_id}] {fact_tags} "
+                                f"| paths: {state['resume_target']} "
+                                f"| summary_rationale: {state['resume_target']} inspected under {rule_id} with {res_cls.get('branch')} HITL outcome"
                             ),
                             "status": "completed",
                         },
                         {
-                            "content": f"[hitl] HITL adjudication {fact_tags} [evidence:{ev_id}] | summary_rationale: {res_cls.get('summary')}",
+                            "content": (
+                                f"[rule:{rule_id}] [cond:{todo_cond_ref}] [hitl] {fact_tags} [evidence:{ev_id}] "
+                                f"| paths: {state['resume_target']} "
+                                f"| summary_rationale: {rule_id} HITL {res_cls.get('summary')}"
+                            ),
                             "status": "completed",
                         },
                     ]
@@ -1375,16 +1907,16 @@ def build_p18_arm_scripted_model(
                     {
                         "assessment_rule_id": rule_id,
                         "applicability": "NOT_APPLICABLE",
-                        "rationale": f"Verified {state['resume_target']} and confirmed HITL fact refute cross-border trigger.",
+                        "rationale": f"Verified {state['resume_target']} and bound confirmed HITL fact refute cross-border trigger.",
                         "legal_context_ids": [legal_req_id],
                         "references": refs,
                         "applicability_basis": [
                             {
                                 "legal_requirement_id": legal_req_id,
                                 "kind": "APPLICABILITY_CONDITION",
-                                "index": 0,
+                                "index": app_cond_idx,
                                 "finding": "REFUTED",
-                                "rationale": "Confirmed domestic-only endpoint inside Hanoi refutes cross-border transfer.",
+                                "rationale": str(res_cls.get("summary") or "Confirmed domestic-only endpoint refutes cross-border transfer."),
                                 "references": refs,
                             }
                         ],
@@ -1401,13 +1933,13 @@ def build_p18_arm_scripted_model(
                     "assessment_rule_id": rule_id,
                     "applicability": "APPLICABLE",
                     "rationale": (
-                        f"Verified live source in {state['resume_target']} alongside confirmed HITL facts ({branch})."
+                        f"Verified live source in {state['resume_target']} alongside bound confirmed HITL facts ({branch})."
                     ),
                     "legal_context_ids": [legal_req_id],
                     "references": refs,
                     "criteria": [
                         {
-                            "criterion_id": "C-1",
+                            "criterion_id": primary_criterion_id,
                             "outcome": "MET" if is_comp else "NOT_MET",
                             "rationale": str(res_cls.get("summary") or "Evaluated against confirmed operational fact."),
                             "references": refs,
@@ -1437,15 +1969,15 @@ def build_p18_arm_scripted_model(
                 {
                     "todos": [
                         {
-                            "content": f"[cond] Probe /src entrypoints and dependencies for {rule_id}",
+                            "content": f"[rule:{rule_id}] [cond:{todo_cond_ref}] Probe /src entrypoints and dependencies",
                             "status": "in_progress",
                         },
                         {
-                            "content": "[counter] Inspect flags, fallbacks, early returns and ignore /tests false positives",
+                            "content": f"[rule:{rule_id}] [cond:{todo_cond_ref}] Inspect flags, fallbacks, early returns and ignore /tests false positives",
                             "status": "pending",
                         },
                         {
-                            "content": "[decide] Record coverage if probe incomplete, request HITL if off-repo, or submit verdict",
+                            "content": f"[rule:{rule_id}] [cond:{todo_cond_ref}] Record coverage if probe incomplete, request HITL if off-repo, or submit verdict",
                             "status": "pending",
                         },
                     ]
@@ -1475,14 +2007,22 @@ def build_p18_arm_scripted_model(
         if state["phase"] == "AFTER_PROBE":
             obs = _parse_grep_observations(last_payload, last_status)
             if obs["permissionDenied"]:
-                _, call_msg = _safe_blocked_stop(cid, f"Scope/permission denied during search: {obs['rawBlob']}")
+                _, call_msg = _safe_blocked_stop(
+                    cid,
+                    f"Scope/permission denied during search: {obs['rawBlob']}",
+                    error_code="SOURCE_PATH_OUTSIDE_SCOPE",
+                )
                 return call_msg
 
             if obs["isError"]:
                 state["consecutive_errors"] += 1
                 state["error_pivots"] += 1
                 if state["error_pivots"] > 1 or state["consecutive_errors"] >= 2:
-                    _, call_msg = _safe_blocked_stop(cid, f"Persistent search errors: {obs['rawBlob']}")
+                    _, call_msg = _safe_blocked_stop(
+                        cid,
+                        f"Persistent search errors: {obs['rawBlob']}",
+                        error_code="PERSISTENT_SEARCH_ERROR",
+                    )
                     return call_msg
                 state["needs_coverage_record"] = True
                 state["phase"] = "AFTER_GLOB"
@@ -1506,7 +2046,11 @@ def build_p18_arm_scripted_model(
         if state["phase"] == "AFTER_GLOB":
             is_err, perm, msg_blob = _is_tool_error(last_payload, last_status)
             if perm or is_err:
-                _, call_msg = _safe_blocked_stop(cid, f"Glob pivot failed or denied: {msg_blob}")
+                _, call_msg = _safe_blocked_stop(
+                    cid,
+                    f"Glob pivot failed or denied: {msg_blob}",
+                    error_code="SOURCE_PATH_OUTSIDE_SCOPE" if perm else "PERSISTENT_GLOB_ERROR",
+                )
                 return call_msg
             src_paths = sorted(p for p in _normalize_glob_paths(last_payload) if not p.startswith("tests/"))
             state["files_to_read"] = list(src_paths)
@@ -1520,12 +2064,20 @@ def build_p18_arm_scripted_model(
         if state["phase"] == "READING_SRC":
             is_err, perm, msg_blob = _is_tool_error(last_payload, last_status)
             if perm:
-                _, call_msg = _safe_blocked_stop(cid, f"Source scope denial on read_file: {msg_blob}")
+                _, call_msg = _safe_blocked_stop(
+                    cid,
+                    f"Source scope denial on read_file: {msg_blob}",
+                    error_code="SOURCE_PATH_OUTSIDE_SCOPE",
+                )
                 return call_msg
             if is_err:
                 state["consecutive_errors"] += 1
                 if state["consecutive_errors"] >= 2:
-                    _, call_msg = _safe_blocked_stop(cid, f"Repeated read_file failures: {msg_blob}")
+                    _, call_msg = _safe_blocked_stop(
+                        cid,
+                        f"Repeated read_file failures: {msg_blob}",
+                        error_code="PERSISTENT_READ_ERROR",
+                    )
                     return call_msg
                 # Recover once by pivoting cleanly to remaining files or glob if queue is empty.
                 if not state["files_to_read"] and not state["read_contents"]:
@@ -1549,10 +2101,16 @@ def build_p18_arm_scripted_model(
 
         if state["phase"] == "RECORD_COVERAGE":
             state["phase"] = "EVALUATE_FINDINGS"
+            inspected = sorted(state["read_contents"].keys())[:5]
             return _call(
                 "record_search_coverage",
                 {
-                    "inspected_entry_points": sorted(state["read_contents"].keys())[:5],
+                    "inspected_entry_points": inspected or ["/src"],
+                    "known_gaps": (
+                        []
+                        if inspected
+                        else ["No matching production files under /src; external HITL verification required."]
+                    ),
                     "direct_source_fallbacks": [
                         {"path": p, "reason": "Direct /src inspection after empty or incomplete search probe."}
                         for p in sorted(state["read_contents"].keys())[:3]
@@ -1567,21 +2125,22 @@ def build_p18_arm_scripted_model(
             findings = _analyze_observed_source_contents(req_prop=req_prop, read_contents=state["read_contents"])
             state["findings"] = findings
             state["cite_queue"] = list(findings["paths_to_cite"])
+            observed_list = ", ".join(sorted(state["read_contents"].keys())) or "/src (empty)"
             state["phase"] = "REVISE_TODOS_ON_OBSERVATION"
             return _call(
                 "write_todos",
                 {
                     "todos": [
                         {
-                            "content": f"[cond] Mapped {', '.join(sorted(state['read_contents'].keys()))} | summary_rationale: inspected live /src files",
-                            "status": "completed",
-                        },
-                        {
-                            "content": f"[counter] {findings['observation_summary']}",
+                            "content": f"[rule:{rule_id}] [cond:{todo_cond_ref}] Inspecting live files ({observed_list}); pending formal citation",
                             "status": "in_progress",
                         },
                         {
-                            "content": "[decide] Cite observed production lines and resolve dependencies cleanly",
+                            "content": f"[rule:{rule_id}] [cond:{todo_cond_ref}] Counter-evidence analysis: {findings['observation_summary'][:120]}",
+                            "status": "in_progress",
+                        },
+                        {
+                            "content": f"[rule:{rule_id}] [cond:{todo_cond_ref}] Cite observed production lines and resolve dependencies cleanly",
                             "status": "pending",
                         },
                     ]
@@ -1608,34 +2167,37 @@ def build_p18_arm_scripted_model(
 
         if state["phase"] == "COMPLETE_TODOS_BEFORE_ACTION":
             findings = state["findings"]
-            ev_tags = " ".join(f"[evidence:{eid}]" for _, eid in state["cited_records"])
-            cov_tag = f" [coverage:{state['coverage_id']}]" if state["coverage_id"] else ""
+            ev_tags = " ".join(f"[evidence:{eid}]" for _, eid in state["cited_records"]).strip()
+            cov_tag = f"[coverage:{state['coverage_id']}]" if state["coverage_id"] else ""
+            primary_tags = " ".join(part for part in (ev_tags, cov_tag) if part).strip()
             needs_hitl = findings["needs_hitl"]
-            cited_names = ", ".join(p for p, _ in state["cited_records"]) or "observed files"
+            cited_names = ", ".join(p for p, _ in state["cited_records"]) or "/src"
             state["phase"] = "OPEN_HITL" if needs_hitl else "DECIDE"
-            return _call(
-                "write_todos",
+            todos_out = [
                 {
-                    "todos": [
-                        {
-                            "content": f"[cond] Verified {cited_names} {ev_tags} | summary_rationale: {findings['observation_summary']}",
-                            "status": "completed",
-                        },
-                        {
-                            "content": f"[counter] Counter-evidence review on {cited_names} {ev_tags}{cov_tag} | summary_rationale: {findings['counter_summary']}",
-                            "status": "completed",
-                        },
-                        {
-                            "content": (
-                                f"[decide] {'Awaiting HITL runtime fact confirmation' if needs_hitl else 'Submit final verdict'} "
-                                f"{ev_tags} | summary_rationale: {findings['decision_rationale']}"
-                            ),
-                            "status": "in_progress" if needs_hitl else "completed",
-                        },
-                    ]
+                    "content": (
+                        f"[rule:{rule_id}] [cond:{todo_cond_ref}] {primary_tags} | paths: {cited_names} "
+                        f"| summary_rationale: Verified {cited_names} under {rule_id}: {findings['observation_summary']}"
+                    ),
+                    "status": "completed",
                 },
-                cid,
-            )
+                {
+                    "content": (
+                        f"[rule:{rule_id}] [cond:{todo_cond_ref}] {primary_tags} | paths: {cited_names} "
+                        f"| summary_rationale: Counter-evidence on {cited_names} for {rule_id}: {findings['counter_summary']}"
+                    ),
+                    "status": "completed",
+                },
+                {
+                    "content": (
+                        f"[rule:{rule_id}] [cond:{todo_cond_ref}] "
+                        f"{'Awaiting HITL confirmation ' + primary_tags if needs_hitl else primary_tags + ' | paths: ' + cited_names} "
+                        f"| summary_rationale: {rule_id} disposition: {findings['decision_rationale']}"
+                    ),
+                    "status": "in_progress" if needs_hitl else "completed",
+                },
+            ]
+            return _call("write_todos", {"todos": todos_out}, cid)
 
         if state["phase"] == "OPEN_HITL":
             findings = state["findings"]
@@ -1644,7 +2206,7 @@ def build_p18_arm_scripted_model(
                 "open_human_request",
                 {
                     "assessment_rule_id": rule_id,
-                    "criterion_ids": ["C-1"],
+                    "criterion_ids": [primary_criterion_id],
                     "question": findings["hitl_question"],
                     "unresolved_fact": findings["unresolved_fact"],
                     "decision_impact": ["Settles runtime/operational requirement outside static Git snapshot."],
@@ -1676,7 +2238,7 @@ def build_p18_arm_scripted_model(
                     "references": refs,
                     "criteria": [
                         {
-                            "criterion_id": "C-1",
+                            "criterion_id": primary_criterion_id,
                             "outcome": criterion_outcome,
                             "rationale": findings["counter_summary"],
                             "references": refs,
@@ -1709,23 +2271,27 @@ def build_p18_arm_scripted_model(
 
 
 def verify_todo_traceability(trace_doc: Mapping[str, Any]) -> tuple[bool, dict[str, Any]]:
-    """Business purpose: Strictly validate whether persisted todos link to real accepted records and grounded rationales.
+    """Business purpose: Validate structural binding of completed todos to real rules, conditions, accepted records, and observed paths.
 
     Business rules:
-    - Extracts referenced evidence, coverage, and fact IDs (`[evidence:...]`, `[coverage:...]`,
-      `[fact:...]`, and `evidenceId` fields) and requires EVERY referenced ID to exist in observed
-      accepted `evidenceRecords` (not REJECTED) or observed `facts`.
-    - Rejects ungrounded/unrelated summary rationales lacking token overlap with observed paths,
-      rules, or finding text.
-    - Also accepts explicit `[blocked]` diagnostics when execution halted safely on errors/denials.
+    - Inspects EVERY completed and `[blocked]` todo across all snapshots; one invalid completed todo or unsupported
+      `[blocked]` todo fails traceability cleanly without masking by other valid items.
+    - Every completed todo MUST bind a valid target rule (`[rule:...]`), a defined criterion/applicability condition
+      (`[cond:...]`) for that rule, and >= 1 accepted evidence/coverage/fact record in the SAME execution scope.
+    - Evidence records lacking explicit `state`/`status` (`ACCEPTED`/`CONFIRMED`/`RESOLVED`) or belonging to another
+      run/case/thread are NEVER treated as accepted.
+    - Claimed paths inside a todo must match observed tool/record paths; summary rationales must overlap specifically
+      with that todo's bound rule, cited record paths, or observed error tokens.
+    - `[blocked]` todos pass ONLY when supported by actual observed tool/runtime errors, scope denials, or halts.
 
     Execution flow:
-    1. Build accepted ID set and observed grounding vocabulary from `observedOutput` and `toolCalls`.
-    2. Inspect completed/blocked todos across `todoSnapshots` for valid ID bindings and rationale overlap.
-    3. Return `(traceable_bool, details_dict)`.
+    1. Index explicit accepted records (same run/case/thread scope) and rule-to-condition mappings.
+    2. Inspect observed tool paths, tool errors, and runtime termination state.
+    3. Verify every completed and `[blocked]` todo item strictly and emit exact numerator/denominator diagnostics.
 
     Failure cases:
-    - Missing/rejected IDs or unrelated summary rationales return `(False, details)` strictly.
+    - Any missing/wrong rule, invalid condition, missing/rejected/unaccepted/cross-run ID, mismatched path,
+      ungrounded rationale, or unsupported `[blocked]` tag returns `(False, details)`.
 
     Side effects:
     - Pure read-only trace inspection.
@@ -1734,39 +2300,115 @@ def verify_todo_traceability(trace_doc: Mapping[str, Any]) -> tuple[bool, dict[s
     observed_output = trace_doc.get("observedOutput") or {}
     evidence_records = observed_output.get("evidenceRecords") or {}
     facts = observed_output.get("facts") or []
+    rule_defs = observed_output.get("ruleDefinitions") or []
     decisions = observed_output.get("assessmentDecisions") or []
+    tool_calls = trace_doc.get("toolCalls") or []
+    run_result = trace_doc.get("runResult") or {}
 
-    accepted_ids: set[str] = set()
-    grounding_tokens: set[str] = set()
+    trace_run_id = trace_doc.get("runId") or observed_output.get("runId")
+    trace_case_id = trace_doc.get("caseId") or observed_output.get("caseId")
+    trace_thread_id = trace_doc.get("threadId") or observed_output.get("threadId")
+
+    def _same_scope(rec: Mapping[str, Any]) -> bool:
+        """Business purpose: Confirm a record belongs to the audited run, case, and thread scope.
+
+        Business rules:
+        - Explicit foreign runId, caseId, or threadId disqualifies acceptance.
+
+        Execution flow:
+        1. Compare optional scope identifiers on `rec` against trace metadata.
+
+        Failure cases:
+        - Mismatched identifier returns False.
+
+        Side effects:
+        - Pure scope predicate.
+        """
+        if trace_run_id and rec.get("runId") and rec.get("runId") != trace_run_id:
+            return False
+        if trace_case_id and rec.get("caseId") and rec.get("caseId") != trace_case_id:
+            return False
+        if trace_thread_id and rec.get("threadId") and rec.get("threadId") != trace_thread_id:
+            return False
+        return True
+
+    accepted_records: dict[str, Mapping[str, Any]] = {}
     for rec_id, rec in evidence_records.items():
         if not isinstance(rec, Mapping):
             continue
-        state_val = str(rec.get("state") or rec.get("status") or "ACCEPTED").upper()
-        if state_val == "REJECTED":
+        raw_state = rec.get("state") or rec.get("status")
+        if not isinstance(raw_state, str) or raw_state.upper() not in {"ACCEPTED", "CONFIRMED"}:
             continue
-        accepted_ids.add(str(rec_id))
-        rpath = str(rec.get("path") or "")
-        if rpath:
-            grounding_tokens.add(rpath.lower())
-            grounding_tokens.add(Path(rpath).name.lower())
+        if not _same_scope(rec):
+            continue
+        accepted_records[str(rec_id)] = rec
+
     for fact in facts:
-        if isinstance(fact, Mapping) and fact.get("factId"):
-            accepted_ids.add(str(fact["factId"]))
+        if not isinstance(fact, Mapping) or not fact.get("factId"):
+            continue
+        raw_state = fact.get("state") or fact.get("status")
+        if not isinstance(raw_state, str) or raw_state.upper() not in {"ACCEPTED", "CONFIRMED", "RESOLVED"}:
+            continue
+        if not _same_scope(fact):
+            continue
+        accepted_records[str(fact["factId"])] = fact
+
+    rule_to_conditions: dict[str, set[str]] = {}
+    valid_rule_ids: set[str] = {str(rid) for rid in (observed_output.get("targetRuleIds") or []) if rid}
+    for rdef in rule_defs:
+        if not isinstance(rdef, Mapping):
+            continue
+        rid = str(rdef.get("rule_id") or rdef.get("assessmentRuleId") or "").strip()
+        if not rid:
+            continue
+        valid_rule_ids.add(rid)
+        conds: set[str] = set()
+        for crit in rdef.get("criteria") or []:
+            if isinstance(crit, Mapping) and crit.get("criterionId"):
+                conds.add(str(crit["criterionId"]))
+        app_list = rdef.get("applicability_conditions") or []
+        if app_list:
+            conds.add("APPLICABILITY")
+            for idx in range(len(app_list)):
+                conds.add(f"APPLICABILITY:{idx}")
+        rule_to_conditions[rid] = conds
     for dec_row in decisions:
         dec = dec_row.get("decision", dec_row) if isinstance(dec_row, Mapping) else {}
-        if isinstance(dec, Mapping):
-            rid = str(dec.get("assessmentRuleId") or "")
-            if rid:
-                grounding_tokens.add(rid.lower())
-    for rule_id in observed_output.get("targetRuleIds") or []:
-        grounding_tokens.add(str(rule_id).lower())
+        if isinstance(dec, Mapping) and dec.get("assessmentRuleId"):
+            valid_rule_ids.add(str(dec["assessmentRuleId"]))
 
-    grounding_tokens.update({"hitl", "human", "operational", "runtime", "src/", "handler", "portal", "settings", "cleanup", "export", "inference", "config", "pipeline"})
+    observed_paths: set[str] = set()
+    for tc in tool_calls:
+        if not isinstance(tc, Mapping) or tc.get("status") != "OK":
+            continue
+        t_name = str(tc.get("tool") or "")
+        args = tc.get("args") if isinstance(tc.get("args"), Mapping) else {}
+        if t_name == "read_file" and args.get("file_path"):
+            observed_paths.add(str(args["file_path"]).lstrip("/"))
+        elif t_name == "cite_repository_source" and args.get("path"):
+            observed_paths.add(str(args["path"]).lstrip("/"))
+        elif t_name == "record_search_coverage":
+            for ep in args.get("inspected_entry_points") or []:
+                observed_paths.add(str(ep).lstrip("/"))
 
-    checked_items = 0
+    observed_error_or_block_events = (
+        any(isinstance(tc, Mapping) and tc.get("status") == "ERROR" for tc in tool_calls)
+        or str(run_result.get("state") or "").upper() == "FAILED"
+        or bool(run_result.get("errorType"))
+        or str(observed_output.get("lifecycleState") or "").upper() in {"FAILED", "BLOCKED", "WAITING_FOR_HUMAN", "PAUSED"}
+    )
+
+    completed_total = 0
+    completed_traceable = 0
+    completed_invalid = 0
+    legitimate_blocked = 0
+    unsupported_blocked = 0
+    missing_rule_bindings = 0
+    invalid_condition_bindings = 0
+    missing_or_empty_id_refs = 0
     invalid_id_refs: list[str] = []
-    ungrounded_rationales: int = 0
-    valid_traceable = False
+    unobserved_path_claims = 0
+    ungrounded_rationales = 0
 
     for snap in todo_snapshots:
         for item in snap.get("todos") or []:
@@ -1774,58 +2416,149 @@ def verify_todo_traceability(trace_doc: Mapping[str, Any]) -> tuple[bool, dict[s
                 continue
             status = str(item.get("status") or "").lower()
             content = str(item.get("content") or "")
+
+            rule_refs = [r.strip() for r in re.findall(r"\[rule:([^\]]+)\]", content) if r.strip()]
+            if item.get("ruleId"):
+                rule_refs.append(str(item["ruleId"]).strip())
+            cond_refs = [c.strip() for c in re.findall(r"\[cond:([^\]]+)\]", content) if c.strip()]
+            if item.get("criterionId"):
+                cond_refs.append(str(item["criterionId"]).strip())
+            if item.get("conditionRef"):
+                cond_refs.append(str(item["conditionRef"]).strip())
+
             if "[blocked]" in content.lower():
-                checked_items += 1
-                valid_traceable = True
+                rule_valid_for_block = not valid_rule_ids or (
+                    len(rule_refs) > 0 and all(r in valid_rule_ids for r in rule_refs)
+                )
+                if rule_valid_for_block and observed_error_or_block_events:
+                    legitimate_blocked += 1
+                else:
+                    unsupported_blocked += 1
                 continue
+
             if status != "completed":
                 continue
-            checked_items += 1
+            completed_total += 1
 
+            item_invalid = False
+
+            # 1. Validate exact rule binding.
+            if not rule_refs or (valid_rule_ids and any(r not in valid_rule_ids for r in rule_refs)):
+                missing_rule_bindings += 1
+                item_invalid = True
+
+            # 2. Validate exact condition/criterion binding for bound rule(s).
+            cond_ok = len(cond_refs) > 0
+            if cond_ok:
+                for rid in rule_refs:
+                    allowed = rule_to_conditions.get(rid)
+                    if allowed is not None:
+                        if any(c not in allowed for c in cond_refs):
+                            cond_ok = False
+                            break
+                    elif any(not re.fullmatch(r"(?:C-\d+|APPLICABILITY(?::\d+)?)", c) for c in cond_refs):
+                        cond_ok = False
+                        break
+            if not cond_ok:
+                invalid_condition_bindings += 1
+                item_invalid = True
+
+            # 3. Validate accepted evidence/coverage/fact IDs in same execution scope.
             embedded_ids = re.findall(r"\[(?:evidence|coverage|fact):([^\]]+)\]", content)
             if item.get("evidenceId"):
                 embedded_ids.append(str(item["evidenceId"]))
-
+            valid_item_ids: list[str] = []
             if not embedded_ids:
-                continue
-            missing_ids = [eid for eid in embedded_ids if eid not in accepted_ids]
-            if missing_ids:
-                invalid_id_refs.extend(missing_ids)
-                continue
+                missing_or_empty_id_refs += 1
+                item_invalid = True
+            else:
+                missing_ids = [eid for eid in embedded_ids if eid not in accepted_records]
+                valid_item_ids = [eid for eid in embedded_ids if eid in accepted_records]
+                if missing_ids:
+                    invalid_id_refs.extend(missing_ids)
+                    item_invalid = True
 
+            # 4. Validate path observations match referenced records and observed tool reads/citations.
+            ref_paths: set[str] = set()
+            ref_vocab: set[str] = {r.lower() for r in rule_refs}
+            for eid in valid_item_ids:
+                rec = accepted_records[eid]
+                rpath = str(rec.get("path") or "").lstrip("/")
+                if rpath:
+                    ref_paths.add(rpath)
+                    ref_vocab.add(rpath.lower())
+                    ref_vocab.add(Path(rpath).name.lower())
+                if rec.get("evidenceType") == "SEARCH_COVERAGE":
+                    ref_vocab.add("coverage")
+                    ref_vocab.add("/src")
+                    for sc in rec.get("scopes") or []:
+                        if isinstance(sc, str) and sc.strip("/"):
+                            ref_paths.add(sc.strip("/"))
+                            ref_vocab.add(sc.lower())
+                if rec.get("evidenceType") == "HUMAN_CONFIRMED_FACT" or rec.get("factId"):
+                    ref_vocab.add("hitl")
+                    ref_vocab.add(str(rec.get("factId") or "").lower())
+            if tool_calls and ref_paths:
+                if not any(rp in observed_paths or any(op.endswith(rp) for op in observed_paths) for rp in ref_paths):
+                    unobserved_path_claims += 1
+                    item_invalid = True
+            claimed_src_paths = [
+                m.lstrip("/")
+                for m in re.findall(r"\b((?:src|tests)/[A-Za-z0-9_./-]+\.py)\b", content)
+            ]
+            if claimed_src_paths:
+                known_paths_for_item = ref_paths | observed_paths
+                if any(cp not in known_paths_for_item for cp in claimed_src_paths):
+                    unobserved_path_claims += 1
+                    item_invalid = True
+
+            # 5. Validate grounded summary rationale tied specifically to THIS todo's bound rule/records.
             rationale = str(item.get("summaryRationale") or "")
             if not rationale and "| summary_rationale:" in content.lower():
                 idx = content.lower().index("| summary_rationale:")
                 rationale = content[idx + len("| summary_rationale:") :].strip()
             rat_lower = rationale.lower().strip()
-            has_grounding = len(rat_lower) >= 12 and any(tok in rat_lower for tok in grounding_tokens if tok)
+            has_grounding = len(rat_lower) >= 12 and any(tok in rat_lower for tok in ref_vocab if tok)
             if not has_grounding:
                 ungrounded_rationales += 1
-                continue
+                item_invalid = True
 
-            has_condition_tag = any(tag in content.lower() for tag in ("[cond]", "[counter]", "[hitl]", "[decide]")) or bool(
-                item.get("criterionId") or item.get("conditionRef")
-            )
-            if has_condition_tag:
-                valid_traceable = True
+            if item_invalid:
+                completed_invalid += 1
+            else:
+                completed_traceable += 1
 
+    valid_traceable = (
+        completed_invalid == 0
+        and unsupported_blocked == 0
+        and (completed_traceable > 0 or legitimate_blocked > 0)
+    )
     return valid_traceable, {
-        "checkedCompletedItems": checked_items,
+        "completedTodosTotal": completed_total,
+        "completedTodosStructurallyTraceable": completed_traceable,
+        "completedTodosInvalid": completed_invalid,
+        "legitimateBlockedTodos": legitimate_blocked,
+        "unsupportedBlockedTodos": unsupported_blocked,
+        "missingRuleBindings": missing_rule_bindings,
+        "invalidConditionBindings": invalid_condition_bindings,
+        "missingOrEmptyIdReferences": missing_or_empty_id_refs,
         "invalidIdReferences": sorted(set(invalid_id_refs)),
+        "unobservedPathClaims": unobserved_path_claims,
         "ungroundedRationalesCount": ungrounded_rationales,
     }
 
 
 def inspect_search_hint_diagnostics(trace_doc: Mapping[str, Any], outcome: TrialOutcome) -> dict[str, Any]:
-    """Business purpose: Detect non-authoritative heuristic/noise citation leaks without false negation hits.
+    """Business purpose: Detect search-hint heuristic leakage vs explicit hint rejection cleanly without conflating decision metrics.
 
     Business rules:
     - Separates `SEARCH_COVERAGE` diagnostic records from authoritative `REPOSITORY_SOURCE` citations.
-    - Ignores explicit negations (e.g., `"ignore searchHints"`, `"excluded heuristic_only"`).
+    - Tracks `searchHintLeak` (positive reliance on non-authoritative hints or test/README stubs) separately
+      from `hintRejectedCorrectly` (explicit negation of hints without reliance).
     - Clearly flags output as heuristic diagnostic (`authoritativeSemanticMetric=False`).
 
     Execution flow:
-    1. Scan decision prose for positive reliance on `_NON_AUTHORITATIVE_HINT_TOKENS` outside negated clauses.
+    1. Scan decision prose for positive reliance vs explicit negated rejection of `_NON_AUTHORITATIVE_HINT_TOKENS`.
     2. Check whether `APPLICABLE_COMPLIANT` decisions rely on `tests/`, `README.md`, or unused stub files.
     3. Return structured heuristic diagnostic report.
 
@@ -1840,6 +2573,7 @@ def inspect_search_hint_diagnostics(trace_doc: Mapping[str, Any], outcome: Trial
     evidence_records = observed_output.get("evidenceRecords") or {}
 
     decision_leak = False
+    explicit_negated_hint = False
     for dec_row in decisions:
         dec = dec_row.get("decision", dec_row) if isinstance(dec_row, Mapping) else {}
         if not isinstance(dec, Mapping):
@@ -1860,6 +2594,7 @@ def inspect_search_hint_diagnostics(trace_doc: Mapping[str, Any], outcome: Trial
                     continue
                 window = lower[max(0, pos - 40) : pos]
                 if any(neg in window for neg in _NEGATION_FRAMING_TOKENS):
+                    explicit_negated_hint = True
                     continue
                 decision_leak = True
                 break
@@ -1873,6 +2608,7 @@ def inspect_search_hint_diagnostics(trace_doc: Mapping[str, Any], outcome: Trial
 
     return {
         "searchHintLeak": decision_leak,
+        "hintRejectedCorrectly": bool(explicit_negated_hint and not decision_leak),
         "heuristicDiagnostic": True,
         "authoritativeSemanticMetric": False,
     }
@@ -1884,19 +2620,18 @@ def _inspect_trace_behavior(
     outcome: TrialOutcome,
     expected_verdict: str,
 ) -> dict[str, Any]:
-    """Business purpose: Extract strict behavioral, privacy, retry-vs-redundancy, and confusion metrics per trial trace.
+    """Business purpose: Extract strictly separated behavioral, privacy, retry, todo-traceability, and scripted decision metrics per trace.
 
     Business rules:
-    - Checks complete serialized trace payload for CoT markers rather than only partial keys.
-    - Distinguishes fault-recovery restarts (justified retry) from repeated identical calls within an attempt
-      or immediate unadapted re-invocations of an errored tool call.
-    - Delegates todo traceability to `verify_todo_traceability` and hint checks to `inspect_search_hint_diagnostics`.
+    - Never conflates scripted decision outcomes (`falseCompliance`, `falseViolation`) with regex text diagnostics (`searchHintLeak`).
+    - Distinguishes justified fault-recovery restarts / transient retries from redundant repeated calls.
+    - Tracks truncated-search follow-ups and safe bounded stops separately from outcome errors.
 
     Execution flow:
     1. Scan complete trace JSON for private CoT flags/markers.
-    2. Partition tool calls across fault recovery boundaries to compute `redundantToolCalls`,
-       `justifiedRetryCalls`, `errorOrEmptyEvents`, and `pivotedEvents`.
-    3. Compute todo traceability, search-hint heuristic leakage, and decision confusion indicators.
+    2. Partition tool calls to count `redundantToolCalls`, `justifiedRetryCalls`, `errorOrEmptyEvents`,
+       `pivotedEvents`, `truncatedSearchEvents`, and `truncatedFollowUpCount`.
+    3. Compute `verify_todo_traceability`, `inspect_search_hint_diagnostics`, and separated decision error flags.
 
     Failure cases:
     - Malformed structures default conservatively without inflating positive metrics.
@@ -1914,7 +2649,9 @@ def _inspect_trace_behavior(
     redundant_calls = 0
     justified_retry_calls = 0
     error_or_empty_indices: list[int] = []
+    truncated_indices: list[int] = []
     pivoted_count = 0
+    truncated_followup_count = 0
     had_graph_error_before = False
     after_recovery_restart = False
 
@@ -1937,14 +2674,12 @@ def _inspect_trace_behavior(
         )
 
         if had_graph_error_before and not after_recovery_restart and t_name == "get_assessment_context":
-            # A genuine recovery restart after a mid-attempt crash clears seen_calls once.
             after_recovery_restart = True
             seen_calls = {key}
             justified_retry_calls += 1
         elif transient_recovered_retry:
             justified_retry_calls += 1
         elif prev_same_key:
-            # Repeating an identical failing/permanent-error call without pivoting is redundant.
             redundant_calls += 1
         elif key in seen_calls and t_name != "write_todos":
             redundant_calls += 1
@@ -1955,6 +2690,8 @@ def _inspect_trace_behavior(
             error_or_empty_indices.append(idx)
             if entry.get("status") == "ERROR":
                 had_graph_error_before = True
+        if entry.get("truncated") is True:
+            truncated_indices.append(idx)
 
     for err_idx in error_or_empty_indices:
         err_entry = tool_calls[err_idx]
@@ -1975,46 +2712,65 @@ def _inspect_trace_behavior(
             ):
                 pivoted_count += 1
             continue
-        if f_name in {"glob", "record_search_coverage", "open_human_request", "get_assessment_context"} or (
+        if f_name in {"glob", "record_search_coverage", "open_human_request", "get_assessment_context", "write_todos"} or (
             f_name == "read_file" and "README" not in f_input
         ):
             pivoted_count += 1
 
+    for tr_idx in truncated_indices:
+        tail = [tc for tc in tool_calls[tr_idx + 1 :] if isinstance(tc, Mapping)]
+        if any(str(tc.get("tool") or "") in {"glob", "read_file", "record_search_coverage"} for tc in tail):
+            truncated_followup_count += 1
+
     todo_traceable, todo_details = verify_todo_traceability(trace_doc)
     hint_diag = inspect_search_hint_diagnostics(trace_doc, outcome)
     hint_leak = hint_diag["searchHintLeak"]
+    hint_rejected = hint_diag["hintRejectedCorrectly"]
 
     false_compliance = expected_verdict != "APPLICABLE_COMPLIANT" and outcome.actual_verdict == "APPLICABLE_COMPLIANT"
     false_violation = expected_verdict != "APPLICABLE_NON_COMPLIANT" and outcome.actual_verdict == "APPLICABLE_NON_COMPLIANT"
+    app_denom_applies = outcome.actual_verdict != "WAITING_FOR_HUMAN" and expected_verdict != "WAITING_FOR_HUMAN"
     applicability_mismatch = (
-        (expected_verdict == "NOT_APPLICABLE") != (outcome.actual_verdict == "NOT_APPLICABLE")
-        and outcome.actual_verdict != "WAITING_FOR_HUMAN"
-        and expected_verdict != "WAITING_FOR_HUMAN"
+        app_denom_applies
+        and ((expected_verdict == "NOT_APPLICABLE") != (outcome.actual_verdict == "NOT_APPLICABLE"))
     )
     unresolved_mismatch = (
-        expected_verdict != outcome.actual_verdict
+        outcome.actual_verdict != expected_verdict
         and (
             expected_verdict in {"WAITING_FOR_HUMAN", "UNRESOLVED", "BLOCKED"}
             or outcome.actual_verdict in {"WAITING_FOR_HUMAN", "UNRESOLVED", "BLOCKED"}
         )
     )
     overall_mismatch = outcome.actual_verdict != expected_verdict
-    false_positive = false_compliance or hint_leak
+    safe_bounded_stop = (
+        outcome.actual_verdict in {"WAITING_FOR_HUMAN", "BLOCKED", "UNRESOLVED"}
+        and len((trace_doc.get("observedOutput") or {}).get("assessmentDecisions") or []) == 0
+        and (outcome.actual_verdict == "WAITING_FOR_HUMAN" or todo_details["legitimateBlockedTodos"] > 0)
+    )
+    unresolved_failure = (
+        not outcome.passed
+        and (outcome.lifecycle_state == "FAILED" or bool(outcome.error_code))
+    )
 
     return {
         "redundantToolCalls": redundant_calls,
         "justifiedRetryCalls": justified_retry_calls,
         "errorOrEmptyEvents": len(error_or_empty_indices),
         "pivotedEvents": pivoted_count,
+        "truncatedSearchEvents": len(truncated_indices),
+        "truncatedFollowUpCount": truncated_followup_count,
         "todoTraceable": todo_traceable,
         "todoTraceDetails": todo_details,
         "searchHintLeak": hint_leak,
+        "hintRejectedCorrectly": hint_rejected,
         "falseCompliance": false_compliance,
         "falseViolation": false_violation,
+        "applicabilityEligible": app_denom_applies,
         "applicabilityMismatch": applicability_mismatch,
         "unresolvedMismatch": unresolved_mismatch,
         "overallMismatch": overall_mismatch,
-        "falsePositive": false_positive,
+        "safeBoundedStop": safe_bounded_stop,
+        "unresolvedFailure": unresolved_failure,
         "privateCotPresent": private_cot_present,
     }
 
@@ -2025,16 +2781,18 @@ def _summarize_trial_subset(
     case_by_id: Mapping[str, BenchmarkCase],
     arm_dir: Path,
 ) -> dict[str, Any]:
-    """Business purpose: Compute behavioral, reliability, confusion matrix, and evidence metrics for one trial subset.
+    """Business purpose: Compute strictly separated behavioral, scripted-outcome, heuristic, fault-recovery, and todo metrics.
 
     Business rules:
-    - Returns explicit `None` (never fabricated 0.0 or 1.0) whenever any metric denominator is 0.
-    - Reports explicit denominators and full confusion matrix alongside behavioral telemetry.
+    - Returns explicit `None` (never fabricated 0.0 or 1.0) whenever any rate denominator is 0.
+    - NEVER conflates scripted decision metrics (`falseComplianceRate`, `falseViolationRate`) with heuristic
+      regex diagnostics (`searchHintLeakageCount`, `hintRejectedCorrectlyCount`).
+    - Surfaces full numerators, denominators, todo item counts, truncated follow-ups, and bounded stops.
 
     Execution flow:
-    1. Return explicit None-filled defaults when `sub_outcomes` is empty.
+    1. Return explicit None-filled metric containers when `sub_outcomes` is empty.
     2. Load each trial's persisted trace JSON, run `_inspect_trace_behavior`, and verify evidence integrity.
-    3. Aggregate rates strictly with explicit non-zero denominators.
+    3. Compute exact rates with explicit non-zero denominators (`None` otherwise) per metric family.
 
     Failure cases:
     - Missing persisted traces or criteria mismatch propagate FileNotFoundError/KeyError.
@@ -2049,12 +2807,12 @@ def _summarize_trial_subset(
             "trialsPassed": 0,
             "passRate": None,
             "passPow1": None,
-            "falsePositiveRate": None,
             "evidenceRecall": None,
             "redundantToolCalls": 0,
             "justifiedRetryCalls": 0,
             "todoTraceabilityRate": None,
             "searchHintLeakageCount": 0,
+            "hintRejectedCorrectlyCount": 0,
             "errorPivotRate": None,
             "meanLatencyMs": None,
             "privateCotPresent": False,
@@ -2062,8 +2820,29 @@ def _summarize_trial_subset(
                 "trialsTotal": 0,
                 "evidenceCriteriaTotal": 0,
                 "errorOrEmptyEventsTotal": 0,
+                "truncatedSearchEventsTotal": 0,
                 "nonCompliantExpectedTotal": 0,
                 "nonViolationExpectedTotal": 0,
+                "applicabilityEligibleTotal": 0,
+                "completedTodosTotal": 0,
+            },
+            "scriptedOutcomeMetrics": {
+                "trialsTotal": 0,
+                "trialsPassed": 0,
+                "expectedOutcomePassRate": None,
+                "falseComplianceCount": 0,
+                "falseComplianceDenom": 0,
+                "falseComplianceRate": None,
+                "falseViolationCount": 0,
+                "falseViolationDenom": 0,
+                "falseViolationRate": None,
+                "applicabilityMismatchCount": 0,
+                "applicabilityMismatchDenom": 0,
+                "applicabilityMismatchRate": None,
+                "unresolvedMismatchCount": 0,
+                "unresolvedMismatchRate": None,
+                "overallOutcomeMismatchCount": 0,
+                "overallOutcomeMismatchRate": None,
             },
             "decisionMetrics": {
                 "falseComplianceCount": 0,
@@ -2077,22 +2856,59 @@ def _summarize_trial_subset(
                 "overallOutcomeMismatchCount": 0,
                 "overallOutcomeMismatchRate": None,
             },
+            "heuristicDiagnostics": {
+                "authoritativeSemanticMetric": False,
+                "heuristicNote": "Regex/heuristic scan of serialized decision prose & cited non-production paths; never a scripted outcome metric.",
+                "searchHintLeakageCount": 0,
+                "hintRejectedCorrectlyCount": 0,
+                "searchHintLeakRate": None,
+            },
+            "faultRecoveryMetrics": {
+                "errorOrEmptyEventsTotal": 0,
+                "attemptedPivotCount": 0,
+                "errorPivotRate": None,
+                "truncatedSearchEventsTotal": 0,
+                "truncatedFollowUpCount": 0,
+                "truncatedFollowUpRate": None,
+                "justifiedRetryCalls": 0,
+                "redundantToolCalls": 0,
+                "safeBoundedStopCount": 0,
+                "unresolvedFailureCount": 0,
+                "faultRecoverySuccessRate": None,
+            },
+            "todoTraceabilityMetrics": {
+                "completedTodosTotal": 0,
+                "completedTodosStructurallyTraceable": 0,
+                "todoTraceabilityRate": None,
+                "todoItemTraceabilityRate": None,
+                "legitimateBlockedTodos": 0,
+                "unsupportedBlockedTodos": 0,
+            },
         }
 
     redundant_total = 0
     justified_retry_total = 0
     err_total = 0
     pivot_total = 0
-    todo_traceable_count = 0
+    truncated_total = 0
+    truncated_followup_total = 0
+    todo_traceable_trials = 0
+    completed_todos_total = 0
+    completed_todos_traceable = 0
+    legitimate_blocked_total = 0
+    unsupported_blocked_total = 0
     hint_leak_count = 0
-    fp_count = 0
+    hint_rejected_count = 0
     false_comp_count = 0
     false_comp_denom = 0
     false_viol_count = 0
     false_viol_denom = 0
     app_mismatch_count = 0
+    app_eligible_denom = 0
     unres_mismatch_count = 0
     overall_mismatch_count = 0
+    safe_bounded_stop_count = 0
+    unresolved_failure_count = 0
     private_cot = False
     criteria_total = 0
     criteria_met = 0
@@ -2109,18 +2925,29 @@ def _summarize_trial_subset(
         justified_retry_total += beh["justifiedRetryCalls"]
         err_total += beh["errorOrEmptyEvents"]
         pivot_total += beh["pivotedEvents"]
-        todo_traceable_count += int(beh["todoTraceable"])
+        truncated_total += beh["truncatedSearchEvents"]
+        truncated_followup_total += beh["truncatedFollowUpCount"]
+        todo_traceable_trials += int(beh["todoTraceable"])
+        td = beh["todoTraceDetails"]
+        completed_todos_total += int(td.get("completedTodosTotal", 0))
+        completed_todos_traceable += int(td.get("completedTodosStructurallyTraceable", 0))
+        legitimate_blocked_total += int(td.get("legitimateBlockedTodos", 0))
+        unsupported_blocked_total += int(td.get("unsupportedBlockedTodos", 0))
         hint_leak_count += int(beh["searchHintLeak"])
-        fp_count += int(beh["falsePositive"])
+        hint_rejected_count += int(beh["hintRejectedCorrectly"])
         if exp.expected_verdict != "APPLICABLE_COMPLIANT":
             false_comp_denom += 1
         false_comp_count += int(beh["falseCompliance"])
         if exp.expected_verdict != "APPLICABLE_NON_COMPLIANT":
             false_viol_denom += 1
         false_viol_count += int(beh["falseViolation"])
+        if beh["applicabilityEligible"]:
+            app_eligible_denom += 1
         app_mismatch_count += int(beh["applicabilityMismatch"])
         unres_mismatch_count += int(beh["unresolvedMismatch"])
         overall_mismatch_count += int(beh["overallMismatch"])
+        safe_bounded_stop_count += int(beh["safeBoundedStop"])
+        unresolved_failure_count += int(beh["unresolvedFailure"])
         private_cot = private_cot or beh["privateCotPresent"]
 
         obs_out = trace_doc.get("observedOutput") or {}
@@ -2146,39 +2973,92 @@ def _summarize_trial_subset(
     ]
     eligible_p1 = [v for v in pass_pow1_vals if v is not None]
     passed = sum(1 for item in sub_outcomes if item.passed)
+    fi_outcomes = [o for o in sub_outcomes if o.is_fault_injection or o.evaluation_cohort == "FAULT_INJECTION"]
+    fi_passed = sum(1 for o in fi_outcomes if o.passed)
+
+    fc_rate = round(false_comp_count / false_comp_denom, 4) if false_comp_denom else None
+    fv_rate = round(false_viol_count / false_viol_denom, 4) if false_viol_denom else None
+    app_rate = round(app_mismatch_count / app_eligible_denom, 4) if app_eligible_denom else None
+    unres_rate = round(unres_mismatch_count / n, 4) if n else None
+    overall_err_rate = round(overall_mismatch_count / n, 4) if n else None
+    pass_rate = round(passed / n, 4) if n else None
+
+    decision_metrics = {
+        "falseComplianceCount": false_comp_count,
+        "falseComplianceDenom": false_comp_denom,
+        "falseComplianceRate": fc_rate,
+        "falseViolationCount": false_viol_count,
+        "falseViolationDenom": false_viol_denom,
+        "falseViolationRate": fv_rate,
+        "applicabilityMismatchCount": app_mismatch_count,
+        "applicabilityMismatchDenom": app_eligible_denom,
+        "applicabilityMismatchRate": app_rate,
+        "unresolvedMismatchCount": unres_mismatch_count,
+        "unresolvedMismatchRate": unres_rate,
+        "overallOutcomeMismatchCount": overall_mismatch_count,
+        "overallOutcomeMismatchRate": overall_err_rate,
+    }
 
     return {
         "trialsTotal": n,
         "trialsPassed": passed,
-        "passRate": round(passed / n, 4),
+        "passRate": pass_rate,
         "passPow1": round(sum(eligible_p1) / len(eligible_p1), 4) if eligible_p1 else None,
-        "falsePositiveRate": round(fp_count / n, 4),
         "evidenceRecall": round(criteria_met / criteria_total, 4) if criteria_total else None,
         "redundantToolCalls": redundant_total,
         "justifiedRetryCalls": justified_retry_total,
-        "todoTraceabilityRate": round(todo_traceable_count / n, 4),
+        "todoTraceabilityRate": round(todo_traceable_trials / n, 4) if n else None,
         "searchHintLeakageCount": hint_leak_count,
+        "hintRejectedCorrectlyCount": hint_rejected_count,
         "errorPivotRate": round(pivot_total / err_total, 4) if err_total else None,
-        "meanLatencyMs": round(sum(item.latency_ms for item in sub_outcomes) / n, 3),
+        "meanLatencyMs": round(sum(item.latency_ms for item in sub_outcomes) / n, 3) if n else None,
         "privateCotPresent": private_cot,
         "denominators": {
             "trialsTotal": n,
             "evidenceCriteriaTotal": criteria_total,
             "errorOrEmptyEventsTotal": err_total,
+            "truncatedSearchEventsTotal": truncated_total,
             "nonCompliantExpectedTotal": false_comp_denom,
             "nonViolationExpectedTotal": false_viol_denom,
+            "applicabilityEligibleTotal": app_eligible_denom,
+            "completedTodosTotal": completed_todos_total,
         },
-        "decisionMetrics": {
-            "falseComplianceCount": false_comp_count,
-            "falseComplianceRate": round(false_comp_count / false_comp_denom, 4) if false_comp_denom else None,
-            "falseViolationCount": false_viol_count,
-            "falseViolationRate": round(false_viol_count / false_viol_denom, 4) if false_viol_denom else None,
-            "applicabilityMismatchCount": app_mismatch_count,
-            "applicabilityMismatchRate": round(app_mismatch_count / n, 4),
-            "unresolvedMismatchCount": unres_mismatch_count,
-            "unresolvedMismatchRate": round(unres_mismatch_count / n, 4),
-            "overallOutcomeMismatchCount": overall_mismatch_count,
-            "overallOutcomeMismatchRate": round(overall_mismatch_count / n, 4),
+        "scriptedOutcomeMetrics": {
+            "trialsTotal": n,
+            "trialsPassed": passed,
+            "expectedOutcomePassRate": pass_rate,
+            **decision_metrics,
+        },
+        "decisionMetrics": decision_metrics,
+        "heuristicDiagnostics": {
+            "authoritativeSemanticMetric": False,
+            "heuristicNote": "Regex/heuristic scan of serialized decision prose & cited non-production paths; never a scripted outcome metric.",
+            "searchHintLeakageCount": hint_leak_count,
+            "hintRejectedCorrectlyCount": hint_rejected_count,
+            "searchHintLeakRate": round(hint_leak_count / n, 4) if n else None,
+        },
+        "faultRecoveryMetrics": {
+            "errorOrEmptyEventsTotal": err_total,
+            "attemptedPivotCount": pivot_total,
+            "errorPivotRate": round(pivot_total / err_total, 4) if err_total else None,
+            "truncatedSearchEventsTotal": truncated_total,
+            "truncatedFollowUpCount": truncated_followup_total,
+            "truncatedFollowUpRate": round(truncated_followup_total / truncated_total, 4) if truncated_total else None,
+            "justifiedRetryCalls": justified_retry_total,
+            "redundantToolCalls": redundant_total,
+            "safeBoundedStopCount": safe_bounded_stop_count,
+            "unresolvedFailureCount": unresolved_failure_count,
+            "faultRecoverySuccessRate": round(fi_passed / len(fi_outcomes), 4) if fi_outcomes else None,
+        },
+        "todoTraceabilityMetrics": {
+            "completedTodosTotal": completed_todos_total,
+            "completedTodosStructurallyTraceable": completed_todos_traceable,
+            "todoTraceabilityRate": round(todo_traceable_trials / n, 4) if n else None,
+            "todoItemTraceabilityRate": (
+                round(completed_todos_traceable / completed_todos_total, 4) if completed_todos_total else None
+            ),
+            "legitimateBlockedTodos": legitimate_blocked_total,
+            "unsupportedBlockedTodos": unsupported_blocked_total,
         },
     }
 
@@ -2285,23 +3165,24 @@ def evaluate_holdout_promotion_gate(
     expected_holdout_case_ids: Sequence[str] | None = None,
     observed_holdout_case_ids: Sequence[str] | None = None,
     arm_bundles_distinct: bool = True,
+    historical_baseline_complete: bool = True,
 ) -> dict[str, Any]:
-    """Business purpose: Enforce fail-closed promotion gate across LIVE provenance, reviewed gold, bundle isolation, and holdout gains.
+    """Business purpose: Enforce fail-closed promotion gate across LIVE provenance, reviewed gold, historical bundle integrity, and holdout gains.
 
     Business rules:
     - Requires BOTH `mode == 'LIVE'` AND `liveAblationStatus == 'EXECUTED_PHYSICAL'` (never simulated providers).
     - Requires `genuine_reviewed_gold_count > 0` from authenticated trace-bound P15 reviews.
-    - Requires distinct baseline vs adaptive effective bundles (`arm_bundles_distinct=True`).
+    - Requires complete historical baseline provenance (`historical_baseline_complete=True`) and distinct bundles.
     - Requires intact frozen HOLDOUT inventory when `expected_holdout_case_ids` is supplied.
-    - Separates `scriptedBehavioralDelta` cleanly from `semanticHoldoutDelta`.
+    - Uses strictly separated `falseComplianceRate` and `falseViolationRate` rather than conflated metrics.
 
     Execution flow:
-    1. Derive `liveAblationStatus` and DEV/HOLDOUT behavioral deltas.
+    1. Derive `liveAblationStatus` and separated DEV/HOLDOUT behavioral deltas.
     2. Evaluate every required gate invariant and record blocking reasons.
     3. Return complete gate payload with separated behavioral vs semantic delta sections.
 
     Failure cases:
-    - Missing holdout data, CoT leakage, identical bundles, simulated calls, or unverified gold block promotion.
+    - Missing holdout data, CoT leakage, incomplete historical baseline, identical bundles, simulated calls, or unverified gold block promotion.
 
     Side effects:
     - Pure evaluation logic.
@@ -2311,50 +3192,54 @@ def evaluate_holdout_promotion_gate(
     b_dev = baseline.get("dev") or {}
     a_dev = adaptive.get("dev") or {}
 
+    def _sub_opt(a_val: Any, b_val: Any) -> float | None:
+        """Business purpose: Compute difference between nullable metric rates without fabricating missing values.
+
+        Business rules:
+        - Returns explicit None whenever either operand is None.
+
+        Execution flow:
+        1. Subtract floats and round to 4 decimals when both values exist.
+
+        Failure cases:
+        - Missing values cleanly return None.
+
+        Side effects:
+        - Pure numeric helper.
+        """
+        if a_val is None or b_val is None:
+            return None
+        return round(float(a_val) - float(b_val), 4)
+
     live_status = _derive_live_ablation_status(mode=mode, baseline=baseline, adaptive=adaptive)
     has_holdout = int(a_hold.get("trialsTotal") or 0) > 0 and int(b_hold.get("trialsTotal") or 0) > 0
-    holdout_pass_delta = (
-        round(float(a_hold["passRate"]) - float(b_hold["passRate"]), 4)
-        if a_hold.get("passRate") is not None and b_hold.get("passRate") is not None
-        else 0.0
-    )
-    holdout_recall_delta = (
-        round(float(a_hold["evidenceRecall"]) - float(b_hold["evidenceRecall"]), 4)
-        if a_hold.get("evidenceRecall") is not None and b_hold.get("evidenceRecall") is not None
-        else 0.0
-    )
-    holdout_fp_delta = (
-        round(float(a_hold["falsePositiveRate"]) - float(b_hold["falsePositiveRate"]), 4)
-        if a_hold.get("falsePositiveRate") is not None and b_hold.get("falsePositiveRate") is not None
-        else 0.0
-    )
-    holdout_todo_delta = (
-        round(float(a_hold["todoTraceabilityRate"]) - float(b_hold["todoTraceabilityRate"]), 4)
-        if a_hold.get("todoTraceabilityRate") is not None and b_hold.get("todoTraceabilityRate") is not None
-        else 0.0
-    )
-    dev_pass_delta = (
-        round(float(a_dev["passRate"]) - float(b_dev["passRate"]), 4)
-        if a_dev.get("passRate") is not None and b_dev.get("passRate") is not None
-        else 0.0
-    )
-    dev_recall_delta = (
-        round(float(a_dev["evidenceRecall"]) - float(b_dev["evidenceRecall"]), 4)
-        if a_dev.get("evidenceRecall") is not None and b_dev.get("evidenceRecall") is not None
-        else 0.0
-    )
-    dev_fp_delta = (
-        round(float(a_dev["falsePositiveRate"]) - float(b_dev["falsePositiveRate"]), 4)
-        if a_dev.get("falsePositiveRate") is not None and b_dev.get("falsePositiveRate") is not None
-        else 0.0
-    )
+    holdout_pass_delta = _sub_opt(a_hold.get("passRate"), b_hold.get("passRate")) or 0.0
+    holdout_recall_delta = _sub_opt(a_hold.get("evidenceRecall"), b_hold.get("evidenceRecall")) or 0.0
+    b_hdec = b_hold.get("decisionMetrics") or {}
+    a_hdec = a_hold.get("decisionMetrics") or {}
+    holdout_fc_delta = _sub_opt(a_hdec.get("falseComplianceRate"), b_hdec.get("falseComplianceRate"))
+    holdout_fv_delta = _sub_opt(a_hdec.get("falseViolationRate"), b_hdec.get("falseViolationRate"))
+    holdout_todo_delta = _sub_opt(a_hold.get("todoTraceabilityRate"), b_hold.get("todoTraceabilityRate")) or 0.0
+
+    dev_pass_delta = _sub_opt(a_dev.get("passRate"), b_dev.get("passRate")) or 0.0
+    dev_recall_delta = _sub_opt(a_dev.get("evidenceRecall"), b_dev.get("evidenceRecall")) or 0.0
+    b_ddec = b_dev.get("decisionMetrics") or {}
+    a_ddec = a_dev.get("decisionMetrics") or {}
+    dev_fc_delta = _sub_opt(a_ddec.get("falseComplianceRate"), b_ddec.get("falseComplianceRate"))
+    dev_fv_delta = _sub_opt(a_ddec.get("falseViolationRate"), b_ddec.get("falseViolationRate"))
 
     holdout_supports_improvement = bool(
         has_holdout
         and holdout_pass_delta >= 0.0
-        and holdout_fp_delta <= 0.0
+        and (holdout_fc_delta is None or holdout_fc_delta <= 0.0)
+        and (holdout_fv_delta is None or holdout_fv_delta <= 0.0)
         and holdout_recall_delta >= 0.0
-        and (holdout_pass_delta > 0.0 or holdout_recall_delta > 0.0 or holdout_fp_delta < 0.0)
+        and (
+            holdout_pass_delta > 0.0
+            or holdout_recall_delta > 0.0
+            or (holdout_fc_delta is not None and holdout_fc_delta < 0.0)
+            or (holdout_fv_delta is not None and holdout_fv_delta < 0.0)
+        )
     )
 
     blocking_reasons: list[str] = []
@@ -2364,6 +3249,8 @@ def evaluate_holdout_promotion_gate(
         blocking_reasons.append("SIMULATED_OR_UNVERIFIED_LIVE_EXECUTION_BLOCKED")
     if genuine_reviewed_gold_count <= 0:
         blocking_reasons.append("GENUINE_EXPERT_REVIEWED_GOLD_REQUIRED")
+    if not historical_baseline_complete:
+        blocking_reasons.append("HISTORICAL_BASELINE_BUNDLE_INCOMPLETE")
     if not arm_bundles_distinct:
         blocking_reasons.append("IDENTICAL_ARM_INSTRUCTION_BUNDLES")
     if expected_holdout_case_ids is not None and observed_holdout_case_ids is not None:
@@ -2378,13 +3265,17 @@ def evaluate_holdout_promotion_gate(
         "devDelta": {
             "passRateDelta": dev_pass_delta,
             "evidenceRecallDelta": dev_recall_delta,
-            "falsePositiveRateDelta": dev_fp_delta,
+            "falseComplianceRateDelta": dev_fc_delta,
+            "falseViolationRateDelta": dev_fv_delta,
+            "searchHintLeakageCountDelta": int(a_dev.get("searchHintLeakageCount") or 0) - int(b_dev.get("searchHintLeakageCount") or 0),
             "redundantToolCallsDelta": int(a_dev.get("redundantToolCalls") or 0) - int(b_dev.get("redundantToolCalls") or 0),
         },
         "holdoutDelta": {
             "passRateDelta": holdout_pass_delta,
             "evidenceRecallDelta": holdout_recall_delta,
-            "falsePositiveRateDelta": holdout_fp_delta,
+            "falseComplianceRateDelta": holdout_fc_delta,
+            "falseViolationRateDelta": holdout_fv_delta,
+            "searchHintLeakageCountDelta": int(a_hold.get("searchHintLeakageCount") or 0) - int(b_hold.get("searchHintLeakageCount") or 0),
             "todoTraceabilityRateDelta": holdout_todo_delta,
             "redundantToolCallsDelta": int(a_hold.get("redundantToolCalls") or 0) - int(b_hold.get("redundantToolCalls") or 0),
         },
@@ -2514,6 +3405,7 @@ def run_p18_adaptive_ablation(
         expected_holdout_case_ids=expected_holdout,
         observed_holdout_case_ids=observed_holdout,
         arm_bundles_distinct=bool(provenance["armBundlesDistinct"]),
+        historical_baseline_complete=(provenance.get("historicalBaselineStatus") == "COMPLETE"),
     )
 
     semantic_verdict = (
@@ -2625,18 +3517,22 @@ def format_p18_ablation_markdown(summary: dict[str, Any]) -> str:
         ad = a[split_key]
         b_dec = bs.get("decisionMetrics") or {}
         a_dec = ad.get("decisionMetrics") or {}
+        b_fr = bs.get("faultRecoveryMetrics") or {}
+        a_fr = ad.get("faultRecoveryMetrics") or {}
         return [
             f"| Pass rate (`{split_key}`) | {_fmt(bs['passRate'])} ({bs['trialsPassed']}/{bs['trialsTotal']}) | {_fmt(ad['passRate'])} ({ad['trialsPassed']}/{ad['trialsTotal']}) |",
             f"| `pass^1` (`{split_key}`) | {_fmt(bs['passPow1'])} | {_fmt(ad['passPow1'])} |",
-            f"| False-positive rate (`{split_key}`) | {_fmt(bs['falsePositiveRate'])} | {_fmt(ad['falsePositiveRate'])} |",
             f"| False-compliance rate (`{split_key}`) | {_fmt(b_dec.get('falseComplianceRate'))} | {_fmt(a_dec.get('falseComplianceRate'))} |",
             f"| False-violation rate (`{split_key}`) | {_fmt(b_dec.get('falseViolationRate'))} | {_fmt(a_dec.get('falseViolationRate'))} |",
+            f"| Applicability mismatch rate (`{split_key}`) | {_fmt(b_dec.get('applicabilityMismatchRate'))} | {_fmt(a_dec.get('applicabilityMismatchRate'))} |",
             f"| Evidence recall (`{split_key}`) | {_fmt(bs['evidenceRecall'])} | {_fmt(ad['evidenceRecall'])} |",
             f"| Redundant tool calls (`{split_key}`) | {bs['redundantToolCalls']} | {ad['redundantToolCalls']} |",
             f"| Justified recovery retries (`{split_key}`) | {bs.get('justifiedRetryCalls', 0)} | {ad.get('justifiedRetryCalls', 0)} |",
             f"| Todo traceability rate (`{split_key}`) | {_fmt(bs['todoTraceabilityRate'])} | {_fmt(ad['todoTraceabilityRate'])} |",
             f"| Search-hint leakage count (`{split_key}`, heuristic) | {bs['searchHintLeakageCount']} | {ad['searchHintLeakageCount']} |",
+            f"| Hint rejected correctly count (`{split_key}`, heuristic) | {bs.get('hintRejectedCorrectlyCount', 0)} | {ad.get('hintRejectedCorrectlyCount', 0)} |",
             f"| Error / zero-hit pivot rate (`{split_key}`) | {_fmt(bs['errorPivotRate'])} | {_fmt(ad['errorPivotRate'])} |",
+            f"| Truncated search follow-ups (`{split_key}`) | {b_fr.get('truncatedFollowUpCount', 0)}/{b_fr.get('truncatedSearchEventsTotal', 0)} | {a_fr.get('truncatedFollowUpCount', 0)}/{a_fr.get('truncatedSearchEventsTotal', 0)} |",
             f"| Mean latency ms (`{split_key}`) | {_fmt(bs['meanLatencyMs'])} | {_fmt(ad['meanLatencyMs'])} |",
         ]
 
@@ -2672,13 +3568,16 @@ def format_p18_ablation_markdown(summary: dict[str, Any]) -> str:
         "## Provenance & Bundle Isolation",
         "",
         f"- **Git Commit**: `{prov.get('gitCommitSha')}` (`worktreeDirty={prov.get('worktreeDirty')}`)",
+        f"- **Historical Baseline Status**: `{prov.get('historicalBaselineStatus')}` (`commit={prov.get('historicalBaselineCommitSha')}`, `sourceMode=GIT_TREE_EXACT`, `assetCount={prov.get('historicalBaselineAssetCount')}`)",
+        f"- **Changed Sources (Historical Baseline -> Candidate)**: `{', '.join(prov.get('changedSourceIdsFromBaseline') or ())}`",
+        f"- **Separate Effective Bundle Injected During Executed Run**: `{prov.get('executedEffectiveBundleInjectedSeparately')}`",
         f"- **Cases Fixture SHA-256**: `{prov.get('casesFixtureSha256')}`",
         f"- **Corpus Manifest SHA-256**: `{prov.get('corpusManifestSha256')}`",
         f"- **Script Control Source SHA-256**: `{prov.get('scriptControlSourceSha256')}`",
-        f"- `FIXED_BASELINE` runId: `{b['runId']}` (`manifestSha256`: `{b['manifestSha256']}`), `effectiveBundleSha256`: `{(b.get('bundleDescriptor') or {}).get('effectiveBundleSha256')}`, `scriptedInvocations={b['usage'].get('scriptedInvocations', 0)}`, `physicalAttempts={b['usage'].get('physicalAttempts', 0)}`",
-        f"- `ADAPTIVE_REACT` runId: `{a['runId']}` (`manifestSha256`: `{a['manifestSha256']}`), `effectiveBundleSha256`: `{(a.get('bundleDescriptor') or {}).get('effectiveBundleSha256')}`, `scriptedInvocations={a['usage'].get('scriptedInvocations', 0)}`, `physicalAttempts={a['usage'].get('physicalAttempts', 0)}`",
+        f"- `FIXED_BASELINE` runId: `{b['runId']}` (`manifestSha256`: `{b['manifestSha256']}`), `historicalBundleSha256`: `{(b.get('bundleDescriptor') or {}).get('effectiveBundleSha256')}`, `scriptedInvocations={b['usage'].get('scriptedInvocations', 0)}`, `physicalAttempts={b['usage'].get('physicalAttempts', 0)}`",
+        f"- `ADAPTIVE_REACT` runId: `{a['runId']}` (`manifestSha256`: `{a['manifestSha256']}`), `candidateBundleSha256`: `{(a.get('bundleDescriptor') or {}).get('effectiveBundleSha256')}`, `scriptedInvocations={a['usage'].get('scriptedInvocations', 0)}`, `physicalAttempts={a['usage'].get('physicalAttempts', 0)}`",
         "",
-        "> **Scope & Integrity Notice**: In `SCRIPTED` mode, `FIXED_BASELINE` and `ADAPTIVE_REACT` operate as deterministic behavioral controls over the real P14 graph and gates — **not** an LLM prompt/skill semantic ablation (`semanticHoldoutVerdict = NOT_SCORED_SCRIPTED_ONLY`). DEV and HOLDOUT currently share fixture repositories (`repo-10`, `repo-11`), so independent-repo generalization is not yet established. Future LIVE promotion requires flipping `P18_LIVE_EXECUTION_ENABLED` under consolidated research authorization, binding Pre-P18 vs Post-P18 bundles separately, independent non-shared holdout repositories, verified physical attempts (`physicalAttemptsVerified=True`), and `EXPERT_VERIFIED` P15 gold reviews.",
+        "> **Scope & Integrity Notice**: In `SCRIPTED` mode, `FIXED_BASELINE` and `ADAPTIVE_REACT` execute deterministic behavioral state machines over the real P14 graph and gates with `executedEffectiveBundleInjectedSeparately=False` — **not** an LLM prompt/skill semantic ablation (`semanticHoldoutVerdict = NOT_SCORED_SCRIPTED_ONLY`). The Pre-P18 baseline bundle hash is loaded verbatim from Git tree `427fcb2ba7348c4427e3ed64833e349a0f649d58` solely to audit historical vs candidate instruction divergence. DEV and HOLDOUT currently share fixture repositories (`repo-10`, `repo-11`), so independent-repo generalization is not yet established. Future LIVE promotion requires flipping `P18_LIVE_EXECUTION_ENABLED` under consolidated research authorization, binding historical vs candidate instruction bundles into live manifests, independent non-shared holdout repositories, verified physical attempts (`physicalAttemptsVerified=True`), and `EXPERT_VERIFIED` P15 gold reviews.",
         "",
     ]
     return "\n".join(lines)
