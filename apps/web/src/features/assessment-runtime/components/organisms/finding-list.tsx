@@ -2,16 +2,17 @@
 
 import { useState } from "react";
 import { RULE_DECISION_APPLICABILITIES } from "@lcsp/contracts/assessment";
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyTitle,
-} from "@/components/ui/empty";
+import { StatusBadge } from "@/components/atoms/status-badge";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { resolveAppMessage } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
+import {
+  COMPLIANCE_OUTCOME_TONES,
+  UNDETERMINED_OUTCOME_TONE,
+} from "../../config/finding-outcome.config";
 import type { DecisionTurn } from "../../types/conversation.types";
+import { copy } from "../../utils/conversation-copy";
 import { EvidenceCountText } from "../molecules/evidence-count-text";
 import { LegalRuleOutput } from "./legal-rule-output";
 
@@ -34,9 +35,7 @@ export function RuleOutputMessage({
   if (!turn) {
     return (
       <div className="flex h-full min-h-48 items-center justify-center rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
-        {resolveAppMessage(
-          "pages.assessmentWorkspace.findings.selectFindingHint",
-        )}
+        {resolveAppMessage("pages.assessmentWorkspace.findings.selectFindingHint")}
       </div>
     );
   }
@@ -61,7 +60,11 @@ export function RuleOutputMessage({
  * Side effects:
  * - Local selection state only.
  */
-export function FindingList({ turns }: { turns: readonly DecisionTurn[] }) {
+export function FindingList({
+  turns,
+}: {
+  turns: readonly DecisionTurn[];
+}) {
   const applicableTurns = turns.filter(
     (turn) =>
       turn.record.decision.applicability ===
@@ -90,56 +93,65 @@ export function FindingList({ turns }: { turns: readonly DecisionTurn[] }) {
     ) ?? applicableTurns[0];
 
   return (
-    <div className="@container min-w-0">
-      <div className="grid grid-cols-1 gap-4 pb-16 @[900px]:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
-        <section
-          aria-label={resolveAppMessage(
-            "pages.assessmentWorkspace.findings.listTitle",
-          )}
-          className="min-w-0 overflow-hidden rounded-xl border border-border bg-card shadow-xs"
-        >
-          <div className="border-b border-border px-4 py-3">
-            <h2 className="text-sm font-semibold text-foreground">
-              {resolveAppMessage(
-                "pages.assessmentWorkspace.findings.listTitle",
-              )}{" "}
-              ({applicableTurns.length})
-            </h2>
-          </div>
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
+      <section
+        aria-label={resolveAppMessage(
+          "pages.assessmentWorkspace.findings.listTitle",
+        )}
+        className="overflow-hidden rounded-xl border border-border bg-card shadow-xs"
+      >
+        <div className="border-b border-border px-4 py-3">
+          <h2 className="text-lg font-semibold text-foreground">
+            {resolveAppMessage(
+              "pages.assessmentWorkspace.findings.applicableRulesTitle",
+            )}
+          </h2>
+        </div>
 
-          <ul className="divide-y divide-border">
-            {applicableTurns.map((turn) => {
-              const isSelected =
-                turn.record.assessmentRuleId ===
-                activeTurn.record.assessmentRuleId;
-              const evidenceCount = turn.record.decision.references.filter(
-                (ref) => ref.type.toLowerCase().includes("evidence"),
-              ).length;
-              // Rationale ("Why"): Customer-facing findings list must display business rule titles, never internal IDs.
-              // Invariant: Preserve data-rule-id for deterministic test/DOM targeting without exposing it visually.
-              const label =
-                turn.concept?.trim() ||
-                turn.record.decision.rationale ||
-                resolveAppMessage(
-                  "pages.assessmentConversation.decision.missingRuleTitle",
-                );
-              const reference = turn.record.decision.rationale;
+        <ul className="divide-y divide-border">
+          {applicableTurns.map((turn) => {
+            const isSelected =
+              turn.record.assessmentRuleId ===
+              activeTurn.record.assessmentRuleId;
+            const evidenceCount = turn.record.decision.references.filter(
+              (ref) => ref.type.toLowerCase().includes("evidence"),
+            ).length;
+            // Customer-facing findings list must display business rule titles, never internal ids (develop #644 invariant).
+            const label =
+              turn.concept?.trim() ||
+              turn.record.decision.rationale ||
+              resolveAppMessage(
+                "pages.assessmentConversation.decision.missingRuleTitle",
+              );
+            const reference = turn.record.decision.rationale;
+            // Only a recorded outcome is shown as one; anything else is reported as undetermined.
+            const outcome =
+              turn.record.decision.compliance &&
+              COMPLIANCE_OUTCOME_TONES[turn.record.decision.compliance]
+                ? turn.record.decision.compliance
+                : null;
+            const outcomeTone = outcome
+              ? COMPLIANCE_OUTCOME_TONES[outcome]
+              : UNDETERMINED_OUTCOME_TONE;
 
-              return (
-                <li key={turn.record.assessmentRuleId}>
-                  <button
-                    type="button"
-                    data-rule-id={turn.record.assessmentRuleId}
-                    aria-current={isSelected ? "true" : undefined}
-                    onClick={() =>
-                      setSelectedRuleId(turn.record.assessmentRuleId)
-                    }
-                    className={cn(
-                      "flex w-full flex-col gap-0.5 px-3.5 py-2 text-left transition-colors focus-visible:outline-2 focus-visible:outline-ring",
-                      isSelected ? "bg-brand-mint/45" : "hover:bg-muted/40",
-                    )}
-                  >
-                    {/* Figma row: name, legal reference, then evidence as plain text lines. */}
+            return (
+              <li key={turn.record.assessmentRuleId}>
+                <button
+                  type="button"
+                  data-rule-id={turn.record.assessmentRuleId}
+                  aria-current={isSelected ? "true" : undefined}
+                  onClick={() =>
+                    setSelectedRuleId(turn.record.assessmentRuleId)
+                  }
+                  className={cn(
+                    "flex w-full items-center justify-between gap-3 px-3.5 py-2 text-left transition-colors focus-visible:outline-2 focus-visible:outline-ring",
+                    isSelected
+                      ? "bg-brand-mint/45"
+                      : "hover:bg-muted/40",
+                  )}
+                >
+                  {/* Figma row: name, legal reference, then evidence as plain text lines, with the outcome badge beside them. */}
+                  <span className="flex min-w-0 flex-col gap-0.5">
                     <span className="line-clamp-1 text-sm font-semibold text-foreground">
                       {label}
                     </span>
@@ -152,17 +164,23 @@ export function FindingList({ turns }: { turns: readonly DecisionTurn[] }) {
                       evidenceCount={evidenceCount}
                       className="text-[11px]"
                     />
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
+                  </span>
+                  <StatusBadge tone={outcomeTone} className="shrink-0">
+                    {copy(`decision.outcomes.${outcome ?? "UNDETERMINED"}`)}
+                  </StatusBadge>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+        <p className="border-t border-border px-4 py-3 text-xs text-muted-foreground">
+          {resolveAppMessage("pages.assessmentWorkspace.findings.shownOfTotal")
+            .replace("{shown}", String(applicableTurns.length))
+            .replace("{total}", String(applicableTurns.length))}
+        </p>
+      </section>
 
-        <div className="min-w-0">
-          <RuleOutputMessage turn={activeTurn} />
-        </div>
-      </div>
+      <RuleOutputMessage turn={activeTurn} />
     </div>
   );
 }

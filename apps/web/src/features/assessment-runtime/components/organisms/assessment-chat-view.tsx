@@ -293,6 +293,9 @@ export function AssessmentChatView({
                 assessmentId={assessmentId}
                 paused={state === CUSTOMER_ASSESSMENT_STATES.PAUSED}
                 runtimeControls={runtimeControls}
+                onViewFindings={() =>
+                  setActiveTab(ASSESSMENT_WORKSPACE_TABS.findings)
+                }
               />
             }
             targetRequestId={targetRequestId}

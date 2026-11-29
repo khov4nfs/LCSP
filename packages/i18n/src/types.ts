@@ -1003,6 +1003,9 @@ export type PagesMessages = {
       evidenceTypeRepo: string;
       evidenceTypeInspection: string;
       applicableRuleBadge: string;
+      applicableEvidenceSummary: string;
+      applicableEvidenceSummaryOne: string;
+      applicableEvidenceSummaryNone: string;
       stepFlow: {
         rule: string;
         applicability: string;
@@ -4369,6 +4372,8 @@ export type PagesMessages = {
       selectFindingHint: string;
       evidenceCount: string;
       missingEvidence: string;
+      applicableRulesTitle: string;
+      shownOfTotal: string;
     };
     source: {
       title: string;
@@ -4416,6 +4421,27 @@ export type PagesMessages = {
       stageDone: string;
       priorResult: string;
       currentResult: string;
+      resultsReadyLabel: string;
+      runStateRunning: string;
+      runStatePaused: string;
+      runStateComplete: string;
+      runStateAttention: string;
+      runStateWaiting: string;
+      runDetailRunning: string;
+      runDetailPaused: string;
+      runDetailComplete: string;
+      runDetailAttention: string;
+      runDetailWaiting: string;
+      currentRunTitle: string;
+      currentRunLabel: string;
+      otherRulesRetained: string;
+      nextTitleRunning: string;
+      nextBodyRunning: string;
+      nextTitlePaused: string;
+      nextBodyPaused: string;
+      nextTitleDone: string;
+      nextBodyDone: string;
+      backToFindings: string;
     };
   };
 };

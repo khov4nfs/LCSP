@@ -1,6 +1,7 @@
 "use client";
 
 import { Badge } from "@/components/ui/badge";
+import { StatusBadge, STATUS_BADGE_TONES } from "@/components/atoms/status-badge";
 import { Button } from "@/components/ui/button";
 import {
   useAssessmentDetailQuery,
@@ -176,10 +177,10 @@ export function LegalRuleOutput({ turn }: LegalRuleOutputProps) {
       className={cn(
         "flex w-full flex-col gap-4 rounded-xl border bg-card p-4 sm:p-5 shadow-xs transition-all",
         isCompliant
-          ? "border-emerald-500/30 hover:border-emerald-500/50"
+          ? "border-status-success-border"
           : isNonCompliant
-            ? "border-rose-500/30 hover:border-rose-500/50"
-            : "border-border/80 hover:border-border",
+            ? "border-status-danger-border"
+            : "border-border",
       )}
     >
       {/* 1. EXECUTIVE VERDICT HEADER (Nhìn phát biết kết quả liền trong 2 giây) */}
@@ -199,6 +200,20 @@ export function LegalRuleOutput({ turn }: LegalRuleOutputProps) {
               </Badge>
             </div>
 
+            <p
+              data-slot="applicability-summary"
+              className="text-xs text-muted-foreground"
+            >
+              {copy(
+                model.evidenceList.length === 0
+                  ? "decision.applicableEvidenceSummaryNone"
+                  : model.evidenceList.length === 1
+                    ? "decision.applicableEvidenceSummaryOne"
+                    : "decision.applicableEvidenceSummary",
+                { count: model.evidenceList.length },
+              )}
+            </p>
+
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
               <BookOpenIcon
                 className="size-3.5 text-primary shrink-0"
@@ -212,39 +227,32 @@ export function LegalRuleOutput({ turn }: LegalRuleOutputProps) {
 
           {/* Compliance Outcome Badge - High Visual Contrast */}
           <div className="flex items-center gap-2 shrink-0">
-            <Badge
+            <span
               data-slot="compliance-outcome-badge"
-              variant={
+              data-tone={
                 isCompliant
-                  ? "default"
+                  ? STATUS_BADGE_TONES.success
                   : isNonCompliant
-                    ? "destructive"
-                    : "secondary"
+                    ? STATUS_BADGE_TONES.danger
+                    : STATUS_BADGE_TONES.warning
               }
-              className={cn(
-                "flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold tracking-wide shadow-xs",
-                isCompliant &&
-                  "bg-emerald-600 text-white hover:bg-emerald-600/90",
-                isNonCompliant && "bg-rose-600 text-white hover:bg-rose-600/90",
-              )}
             >
-              {isCompliant ? (
-                <>
-                  <CheckCircle2Icon className="size-4" aria-hidden="true" />
-                  <span>{copy("decision.outcomes.COMPLIANT")}</span>
-                </>
-              ) : isNonCompliant ? (
-                <>
-                  <AlertTriangleIcon className="size-4" aria-hidden="true" />
-                  <span>{copy("decision.outcomes.NON_COMPLIANT")}</span>
-                </>
-              ) : (
-                <>
-                  <AlertTriangleIcon className="size-4" aria-hidden="true" />
-                  <span>{copy("decision.outcomes.UNDETERMINED")}</span>
-                </>
-              )}
-            </Badge>
+              <StatusBadge
+                tone={
+                  isCompliant
+                    ? STATUS_BADGE_TONES.success
+                    : isNonCompliant
+                      ? STATUS_BADGE_TONES.danger
+                      : STATUS_BADGE_TONES.warning
+                }
+              >
+                {isCompliant
+                  ? copy("decision.outcomes.COMPLIANT")
+                  : isNonCompliant
+                    ? copy("decision.outcomes.NON_COMPLIANT")
+                    : copy("decision.outcomes.UNDETERMINED")}
+              </StatusBadge>
+            </span>
           </div>
         </div>
 
@@ -253,28 +261,19 @@ export function LegalRuleOutput({ turn }: LegalRuleOutputProps) {
           className={cn(
             "rounded-lg border p-3.5 transition-colors",
             isCompliant
-              ? "border-emerald-500/30 bg-emerald-50/40 dark:border-emerald-500/20 dark:bg-emerald-950/20"
+              ? "border-status-success-border bg-status-success-bg"
               : isNonCompliant
-                ? "border-rose-500/30 bg-rose-50/40 dark:border-rose-500/20 dark:bg-rose-950/20"
-                : "border-amber-500/30 bg-amber-50/40 dark:border-amber-500/20 dark:bg-amber-950/20",
+                ? "border-status-danger-border bg-status-danger-bg"
+                : "border-status-warning-border bg-status-warning-bg",
           )}
         >
           <div className="flex items-start gap-3">
             {isCompliant ? (
-              <CheckCircle2Icon
-                className="size-5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5"
-                aria-hidden="true"
-              />
+              <CheckCircle2Icon className="size-5 text-status-success shrink-0 mt-0.5" aria-hidden="true" />
             ) : isNonCompliant ? (
-              <AlertTriangleIcon
-                className="size-5 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5"
-                aria-hidden="true"
-              />
+              <AlertTriangleIcon className="size-5 text-status-danger shrink-0 mt-0.5" aria-hidden="true" />
             ) : (
-              <InfoIcon
-                className="size-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5"
-                aria-hidden="true"
-              />
+              <InfoIcon className="size-5 text-status-warning shrink-0 mt-0.5" aria-hidden="true" />
             )}
             <div className="flex-1 space-y-1">
               <div className="font-semibold text-sm text-foreground">

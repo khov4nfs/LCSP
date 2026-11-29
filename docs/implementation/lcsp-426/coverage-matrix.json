@@ -5497,24 +5497,45 @@
       "components": [
         "apps/web/src/features/assessment-runtime/components/organisms/rule-audit-picker.tsx",
         "apps/web/src/features/assessment-runtime/components/molecules/audit-progress-panel.tsx",
-        "apps/web/src/features/assessment-runtime/components/organisms/streaming-output-message.tsx"
+        "apps/web/src/features/assessment-runtime/components/molecules/assessment-runtime-controls.tsx",
+        "apps/web/src/features/assessment-runtime/utils/audit-run-state.ts",
+        "apps/web/src/components/atoms/status-badge.tsx"
       ],
       "backend": {
         "state": "RULE_AUDIT_STATUSES.RUNNING",
         "permission": "NONE"
       },
-      "expectedBehavior": "After starting an audit the picker shows durable per-rule progress and a run activity rail until results are ready.",
+      "expectedBehavior": "Selected-rule audit Request & Progress (Figma frame 77 compared at 1440x900, content area): after Run selected rules the picker shows a dark count banner (ready / total results ready, Running headline and detail, a working indicator only while a rule is queued or investigating, a progressbar), a Current run card with one card per requested rule (status badge, View result for ready rules, Retry for failed or interrupted rules and disabled while a retry is pending), 'Other rules retain their existing results.' and a 'Results appear as each evaluation finishes' panel with Back to findings. Progress comes only from persisted per-rule state (no simulated progress); the headline is derived by deriveAuditRunState (complete, paused, needs attention, waiting for your input, running). Recorded deviations (compared against the content area of the Figma frame at 1440x900; the sidebar, header, page title and tabs belong to the shell rows): (1) Production keeps the assessment title, state chip, tabs, selection step and context panel around the progress surface, so it renders in a column of about 768px at 1440 instead of the 1160px Figma page, and the Figma page title and subtitle (Selected-rule audit / Track the two selected requirements...) is the existing 'Select rules to evaluate' step heading above it. (2) The Figma Previous result column (Non-compliant) is omitted: the audit request carries only durable per-rule progress and no prior compliance outcome, and applicability is never presented as compliance. (3) Figma 'Review result' is the existing 'View result' action; the Figma 'View progress' button on a running card is omitted (a running rule has no result to open, the card badge carries its state). (4) Figma 'Preview live output' is not offered: it opens a simulated scripted preview ('No live model or repository call') which production does not implement (no fake or simulated progress or results). (5) The Pause/Resume control is hosted in the progress banner (and still in the page header and the sticky interaction bar) instead of beside the Figma page title. (6) The Figma banner uses sample gradient hexes; production uses the bento tokens and a token progress bar. (7) Back to findings is offered only when the page can open the Findings tab. (8) The Figma example is a two-rule run; production renders one card per requested rule (two columns from md, one column below) and, for failed or interrupted rules, a Retry action and a Needs attention headline that Figma does not show. Verified visually at 1440, 1280, 768 and 390: no clipped text or horizontal scroll; cards stack to one column at 390.",
       "tests": [
+        "apps/web/tests/audit-progress-light.test.tsx",
         "apps/web/tests/selected-rule-audit-streaming.test.tsx",
+        "apps/web/tests/assessment-runtime-controls-and-questions.test.tsx",
         "apps/web/tests/rule-audit-picker.test.tsx"
       ],
-      "viewports": [],
+      "viewports": [
+        1440,
+        1280,
+        768,
+        390
+      ],
       "evidence": {
-        "figma": [],
-        "before": [],
-        "after": []
+        "figma": [
+          "docs/implementation/lcsp-426/evidence/R060/figma-1440.png"
+        ],
+        "before": [
+          "docs/implementation/lcsp-426/evidence/R060/before-1440.png",
+          "docs/implementation/lcsp-426/evidence/R060/before-1280.png",
+          "docs/implementation/lcsp-426/evidence/R060/before-768.png",
+          "docs/implementation/lcsp-426/evidence/R060/before-390.png"
+        ],
+        "after": [
+          "docs/implementation/lcsp-426/evidence/R060/after-1440.png",
+          "docs/implementation/lcsp-426/evidence/R060/after-1280.png",
+          "docs/implementation/lcsp-426/evidence/R060/after-768.png",
+          "docs/implementation/lcsp-426/evidence/R060/after-390.png"
+        ]
       },
-      "status": "BASELINED",
+      "status": "VERIFIED",
       "disposition": null
     },
     {
@@ -5680,27 +5701,46 @@
       ],
       "route": "/assessments/[id]",
       "components": [
-        "apps/web/src/features/assessment-runtime/components/organisms/assessment-conversation.tsx",
-        "apps/web/src/features/assessment-runtime/components/molecules/conversation-decision-turn.tsx",
+        "apps/web/src/features/assessment-runtime/components/organisms/finding-list.tsx",
         "apps/web/src/features/assessment-runtime/components/organisms/legal-rule-output.tsx",
-        "apps/web/src/features/assessment-runtime/components/molecules/rule-result-card.tsx"
+        "apps/web/src/features/assessment-runtime/config/finding-outcome.config.ts",
+        "apps/web/src/components/atoms/status-badge.tsx"
       ],
       "backend": {
         "state": "RULE_AUDIT_STATUSES.COMPLETED",
         "permission": "NONE"
       },
-      "expectedBehavior": "A completed rule audit shows the rule result with outcome, rationale, citation and evidence.",
+      "expectedBehavior": "Result Detail (Figma frame 78, compared at 1440x900, content area, on the Findings tab): the navigator is titled Applicable rules, rows are named by the rule concept (rule id only as fallback) with the legal-reference/rationale line, the evidence count as plain text and the compliance outcome as a Light status badge (Compliant success, Non-compliant danger, undetermined warning), with a 'Showing N of N findings' footer; the detail shows the rule, its outcome badge, 'Applicable · N linked evidence items' (applicability stated separately from compliance), the conclusion banner in the status tokens, and keeps the raw legal text, evidence and reasoning reachable. Status IN_PROGRESS because deviations from Figma remain open: (1) the dark 'Assessment scope' summary banner (6 / 8 rules with a compliance result, per-outcome counts, coverage bar) above the tabs is not rendered on the Findings tab; (2) the navigator has no search or outcome filter (Figma 'Search findings...' / 'All outcomes'; see R069/R070); (3) the detail keeps progressive disclosure (View evidence, Original legal text, How we reached this conclusion and Applicability Analysis buttons plus the six-step flow) instead of Figma's always-open three-step trace rail with the inline legal excerpt, the why-it-applies text and the E1/E2 evidence cards, and there is no 'Open legal source' button beside View evidence; (4) the redundant 'Applicable' pill beside the title is kept (existing behavior and tests); (5) the six-step flow is horizontally scrollable and clipped at the right edge at every width (pre-existing); (6) the row evidence text is not singularized ('1 items', pre-existing copy). Verified at 1440, 1280, 768 and 390: no overflow or clipped text except (5).",
       "tests": [
+        "apps/web/tests/finding-result-detail-light.test.tsx",
+        "apps/web/tests/data-rows-light.test.tsx",
         "apps/web/tests/legal-rule-output.test.tsx",
         "apps/web/tests/selected-rule-audit-streaming.test.tsx"
       ],
-      "viewports": [],
+      "viewports": [
+        1440,
+        1280,
+        768,
+        390
+      ],
       "evidence": {
-        "figma": [],
-        "before": [],
-        "after": []
+        "figma": [
+          "docs/implementation/lcsp-426/evidence/R061/figma-1440.png"
+        ],
+        "before": [
+          "docs/implementation/lcsp-426/evidence/R061/before-1440.png",
+          "docs/implementation/lcsp-426/evidence/R061/before-1280.png",
+          "docs/implementation/lcsp-426/evidence/R061/before-768.png",
+          "docs/implementation/lcsp-426/evidence/R061/before-390.png"
+        ],
+        "after": [
+          "docs/implementation/lcsp-426/evidence/R061/after-1440.png",
+          "docs/implementation/lcsp-426/evidence/R061/after-1280.png",
+          "docs/implementation/lcsp-426/evidence/R061/after-768.png",
+          "docs/implementation/lcsp-426/evidence/R061/after-390.png"
+        ]
       },
-      "status": "BASELINED",
+      "status": "IN_PROGRESS",
       "disposition": null
     },
     {
@@ -5722,25 +5762,47 @@
       ],
       "route": "/assessments/[id]",
       "components": [
-        "apps/web/src/features/assessment-runtime/components/molecules/assessment-runtime-controls.tsx",
         "apps/web/src/features/assessment-runtime/components/organisms/rule-audit-picker.tsx",
-        "apps/web/src/features/assessment-runtime/components/molecules/audit-progress-panel.tsx"
+        "apps/web/src/features/assessment-runtime/components/molecules/audit-progress-panel.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/assessment-runtime-controls.tsx",
+        "apps/web/src/features/assessment-runtime/utils/audit-run-state.ts",
+        "apps/web/src/components/atoms/status-badge.tsx"
       ],
       "backend": {
         "state": "ASSESSMENT_LIFECYCLE_STATES.PAUSED + ASSESSMENT_RUNTIME_CONTROL_ACTIONS.resume",
         "permission": "NONE"
       },
-      "expectedBehavior": "Pause stops the running audit and shows a Resume action; resume continues the audit from its saved progress.",
+      "expectedBehavior": "Pause / Resume (Figma frame 77A, the 1440x900 screenshot was compared; get_design_context was not pulled for this frame, the frame 77 code was used for measurements): while paused the banner says Paused with 'Progress saved. Resume to continue the remaining rules.', the working indicator disappears, the in-flight rule card shows Paused (amber) instead of Investigating, finished results stay openable, the Resume control from AssessmentRuntimeControls stays reachable (banner, page header and sticky bar; duplicate clicks are blocked by the shared runtime-control projection) and the guidance reads 'Resume from the last saved checkpoint / Completed results remain available. Resuming continues the same assessment.' Resume continues the same assessment from its saved checkpoint (genuine runtime control, no restart). The audit request itself stays RUNNING while the assessment is PAUSED, so the capture mocks that combination. Recorded deviations (compared against the content area of the Figma frame at 1440x900; the sidebar, header, page title and tabs belong to the shell rows): (1) Production keeps the assessment title, state chip, tabs, selection step and context panel around the progress surface, so it renders in a column of about 768px at 1440 instead of the 1160px Figma page, and the Figma page title and subtitle (Selected-rule audit / Track the two selected requirements...) is the existing 'Select rules to evaluate' step heading above it. (2) The Figma Previous result column (Non-compliant) is omitted: the audit request carries only durable per-rule progress and no prior compliance outcome, and applicability is never presented as compliance. (3) Figma 'Review result' is the existing 'View result' action; the Figma 'View progress' button on a running card is omitted (a running rule has no result to open, the card badge carries its state). (4) Figma 'Preview live output' is not offered: it opens a simulated scripted preview ('No live model or repository call') which production does not implement (no fake or simulated progress or results). (5) The Pause/Resume control is hosted in the progress banner (and still in the page header and the sticky interaction bar) instead of beside the Figma page title. (6) The Figma banner uses sample gradient hexes; production uses the bento tokens and a token progress bar. (7) Back to findings is offered only when the page can open the Findings tab. (8) The Figma example is a two-rule run; production renders one card per requested rule (two columns from md, one column below) and, for failed or interrupted rules, a Retry action and a Needs attention headline that Figma does not show. Verified visually at 1440, 1280, 768 and 390: no clipped text or horizontal scroll; cards stack to one column at 390.",
       "tests": [
-        "apps/web/tests/assessment-runtime-controls-and-questions.test.tsx"
+        "apps/web/tests/audit-progress-light.test.tsx",
+        "apps/web/tests/selected-rule-audit-streaming.test.tsx",
+        "apps/web/tests/assessment-runtime-controls-and-questions.test.tsx",
+        "apps/web/tests/rule-audit-picker.test.tsx"
       ],
-      "viewports": [],
+      "viewports": [
+        1440,
+        1280,
+        768,
+        390
+      ],
       "evidence": {
-        "figma": [],
-        "before": [],
-        "after": []
+        "figma": [
+          "docs/implementation/lcsp-426/evidence/R062/figma-1440.png"
+        ],
+        "before": [
+          "docs/implementation/lcsp-426/evidence/R062/before-1440.png",
+          "docs/implementation/lcsp-426/evidence/R062/before-1280.png",
+          "docs/implementation/lcsp-426/evidence/R062/before-768.png",
+          "docs/implementation/lcsp-426/evidence/R062/before-390.png"
+        ],
+        "after": [
+          "docs/implementation/lcsp-426/evidence/R062/after-1440.png",
+          "docs/implementation/lcsp-426/evidence/R062/after-1280.png",
+          "docs/implementation/lcsp-426/evidence/R062/after-768.png",
+          "docs/implementation/lcsp-426/evidence/R062/after-390.png"
+        ]
       },
-      "status": "BASELINED",
+      "status": "VERIFIED",
       "disposition": null
     },
     {
@@ -5767,20 +5829,26 @@
         }
       ],
       "route": "/assessments/[id]?overlay=progress",
-      "components": [],
+      "components": [
+        "apps/web/src/features/assessment-runtime/components/molecules/audit-progress-panel.tsx"
+      ],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "A progress overlay shows per-rule audit progress above the assessment page.",
-      "tests": [],
+      "expectedBehavior": "Progress overlay (Figma 1728:9804, a 520x350 modal: 'Selected-rule progress', 1 of 2 results ready, a bar, per-rule 'Result ready' / 'Running' lines, 'Existing results remain visible while the remaining rule runs', Cancel and Review result). Production has no progress modal: the same information (count, bar, per-rule state, View result) is the inline AuditProgressPanel of R060, so there is no separate capture. Status IN_PROGRESS; candidate disposition, not set here: PROTOTYPE_ONLY (production equivalent is the panel of R060).",
+      "tests": [
+        "apps/web/tests/audit-progress-light.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
-        "figma": [],
+        "figma": [
+          "docs/implementation/lcsp-426/evidence/R063/figma-520.png"
+        ],
         "before": [],
         "after": []
       },
-      "status": "BASELINED",
+      "status": "IN_PROGRESS",
       "disposition": null
     },
     {
@@ -6246,20 +6314,24 @@
         }
       ],
       "route": "/assessments/[id]",
-      "components": [],
+      "components": [
+        "apps/web/src/features/assessment-runtime/components/organisms/finding-list.tsx"
+      ],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "A result filter narrows the audit results to the chosen compliance outcome.",
-      "tests": [],
+      "expectedBehavior": "Result filter 1 (Figma 1737:14051): prototype overlay listing sample finding names (Account-log retention, Account verification, ...) under the 'Search findings...' control of the Result Detail navigator, with Cancel. The production Findings navigator (R061) has no search or outcome filter yet, so no equivalent exists and nothing was captured. Status IN_PROGRESS; candidate disposition, not set here: PROTOTYPE_ONLY as an overlay; the underlying control (client-side search of the loaded findings) is an unimplemented part of R061, not a separate screen.",
+      "tests": [
+        "apps/web/tests/finding-result-detail-light.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "BASELINED",
+      "status": "IN_PROGRESS",
       "disposition": null
     },
     {
@@ -6298,20 +6370,24 @@
         }
       ],
       "route": "/assessments/[id]",
-      "components": [],
+      "components": [
+        "apps/web/src/features/assessment-runtime/components/organisms/finding-list.tsx"
+      ],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "A second result filter state narrows the audit results by a combined outcome selection.",
-      "tests": [],
+      "expectedBehavior": "Result filter 2 (Figma 1737:14070): prototype overlay listing All outcomes / Non-compliant / Compliant for the 'All outcomes' select of the Result Detail navigator, with Cancel. Same missing control as R069 (the production navigator has no outcome filter; the outcome appears only as each row's badge). Status IN_PROGRESS; candidate disposition, not set here: PROTOTYPE_ONLY (same control and component as R069 with different options).",
+      "tests": [
+        "apps/web/tests/finding-result-detail-light.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "BASELINED",
+      "status": "IN_PROGRESS",
       "disposition": null
     },
     {
@@ -6339,17 +6415,19 @@
         "state": "RULE_AUDIT_STATUSES.RUNNING",
         "permission": "NONE"
       },
-      "expectedBehavior": "The AI output preview shows run activity stages and the verbatim legal excerpt streaming in as the audit progresses.",
+      "expectedBehavior": "Streaming preview 1 (Figma 1807:13205, inspected, first stage 'Reading legal context'): a page titled 'Assessment · Live output preview' with the subtitle 'Simulated output · No live model or repository call', a Run activity rail (stage cards Read original legal requirement / Assess applicability and evidence / Publish rule result, Skip or Replay preview) and a scripted output card. This is a simulated prototype walk-through; the business rules require genuine streaming and forbid simulated progress or results, so no production route mounts it (StreamingOutputMessage and ActivityTimeline exist and are unit-tested with an explicit simulated disclaimer, but nothing mounts them). Genuine progress is shown by R060 (per-rule progress and results as each rule finishes). Not restyled or captured. Status IN_PROGRESS; candidate disposition, not set here: PROTOTYPE_ONLY.",
       "tests": [
         "apps/web/tests/selected-rule-audit-streaming.test.tsx"
       ],
       "viewports": [],
       "evidence": {
-        "figma": [],
+        "figma": [
+          "docs/implementation/lcsp-426/evidence/R071/figma-1440.png"
+        ],
         "before": [],
         "after": []
       },
-      "status": "BASELINED",
+      "status": "IN_PROGRESS",
       "disposition": null
     },
     {
@@ -6377,7 +6455,7 @@
         "state": "RULE_AUDIT_STATUSES.RUNNING",
         "permission": "NONE"
       },
-      "expectedBehavior": "The AI output preview shows run activity stages and the verbatim legal excerpt streaming in as the audit progresses.",
+      "expectedBehavior": "Streaming preview 2 (Figma 1807:13294, not individually inspected; assumed the middle stage of the same scripted preview as R071 and R073): a page titled 'Assessment · Live output preview' with the subtitle 'Simulated output · No live model or repository call', a Run activity rail (stage cards Read original legal requirement / Assess applicability and evidence / Publish rule result, Skip or Replay preview) and a scripted output card. This is a simulated prototype walk-through; the business rules require genuine streaming and forbid simulated progress or results, so no production route mounts it (StreamingOutputMessage and ActivityTimeline exist and are unit-tested with an explicit simulated disclaimer, but nothing mounts them). Genuine progress is shown by R060 (per-rule progress and results as each rule finishes). Not restyled or captured. Status IN_PROGRESS; candidate disposition, not set here: PROTOTYPE_ONLY.",
       "tests": [
         "apps/web/tests/selected-rule-audit-streaming.test.tsx"
       ],
@@ -6387,7 +6465,7 @@
         "before": [],
         "after": []
       },
-      "status": "BASELINED",
+      "status": "IN_PROGRESS",
       "disposition": null
     },
     {
@@ -6415,17 +6493,19 @@
         "state": "RULE_AUDIT_STATUSES.RUNNING",
         "permission": "NONE"
       },
-      "expectedBehavior": "The AI output preview shows run activity stages and the verbatim legal excerpt streaming in as the audit progresses.",
+      "expectedBehavior": "Streaming preview 3 (Figma 1807:13390, inspected: 'First result ready', all three stages Complete, scripted evidence cards and a Review result / View evidence row, 'Replay preview'): a page titled 'Assessment · Live output preview' with the subtitle 'Simulated output · No live model or repository call', a Run activity rail (stage cards Read original legal requirement / Assess applicability and evidence / Publish rule result, Skip or Replay preview) and a scripted output card. This is a simulated prototype walk-through; the business rules require genuine streaming and forbid simulated progress or results, so no production route mounts it (StreamingOutputMessage and ActivityTimeline exist and are unit-tested with an explicit simulated disclaimer, but nothing mounts them). Genuine progress is shown by R060 (per-rule progress and results as each rule finishes). Not restyled or captured. Status IN_PROGRESS; candidate disposition, not set here: PROTOTYPE_ONLY.",
       "tests": [
         "apps/web/tests/selected-rule-audit-streaming.test.tsx"
       ],
       "viewports": [],
       "evidence": {
-        "figma": [],
+        "figma": [
+          "docs/implementation/lcsp-426/evidence/R073/figma-1440.png"
+        ],
         "before": [],
         "after": []
       },
-      "status": "BASELINED",
+      "status": "IN_PROGRESS",
       "disposition": null
     },
     {
@@ -6446,20 +6526,26 @@
         }
       ],
       "route": "/assessments/[id]",
-      "components": [],
+      "components": [
+        "apps/web/src/features/assessment-runtime/components/organisms/streaming-output-message.tsx"
+      ],
       "backend": {
         "state": "ASSESSMENT_LIFECYCLE_STATES.PAUSED",
         "permission": "NONE"
       },
-      "expectedBehavior": "While the audit is paused the output preview stops streaming and keeps the work done so far visible.",
-      "tests": [],
+      "expectedBehavior": "Paused preview 1 (Figma 1952:60641, inspected: the same simulated preview with the stage 'Paused', 'Run paused. Resume from the saved checkpoint; no new output is generated.', Resume and Back to audit). It is the paused state of the simulated Live output preview (see R071-R073) and nothing mounts it in production. Genuine paused behavior (saved progress retained, no new output, Resume continues from the checkpoint, finished results stay openable) is shown by R062. Status IN_PROGRESS; candidate disposition, not set here: PROTOTYPE_ONLY (DUPLICATE of R062 by behavior).",
+      "tests": [
+        "apps/web/tests/audit-progress-light.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
-        "figma": [],
+        "figma": [
+          "docs/implementation/lcsp-426/evidence/R074/figma-1440.png"
+        ],
         "before": [],
         "after": []
       },
-      "status": "BASELINED",
+      "status": "IN_PROGRESS",
       "disposition": null
     },
     {
@@ -6480,20 +6566,24 @@
         }
       ],
       "route": "/assessments/[id]",
-      "components": [],
+      "components": [
+        "apps/web/src/features/assessment-runtime/components/organisms/streaming-output-message.tsx"
+      ],
       "backend": {
         "state": "ASSESSMENT_LIFECYCLE_STATES.PAUSED",
         "permission": "NONE"
       },
-      "expectedBehavior": "While the audit is paused the output preview stops streaming and keeps the work done so far visible.",
-      "tests": [],
+      "expectedBehavior": "Paused preview 2 (Figma 1952:60689, not individually inspected; assumed a further stage of the same scripted preview). It is the paused state of the simulated Live output preview (see R071-R073) and nothing mounts it in production. Genuine paused behavior (saved progress retained, no new output, Resume continues from the checkpoint, finished results stay openable) is shown by R062. Status IN_PROGRESS; candidate disposition, not set here: PROTOTYPE_ONLY (DUPLICATE of R062 by behavior).",
+      "tests": [
+        "apps/web/tests/audit-progress-light.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "BASELINED",
+      "status": "IN_PROGRESS",
       "disposition": null
     },
     {
@@ -6514,20 +6604,24 @@
         }
       ],
       "route": "/assessments/[id]",
-      "components": [],
+      "components": [
+        "apps/web/src/features/assessment-runtime/components/organisms/streaming-output-message.tsx"
+      ],
       "backend": {
         "state": "ASSESSMENT_LIFECYCLE_STATES.PAUSED",
         "permission": "NONE"
       },
-      "expectedBehavior": "While the audit is paused the output preview stops streaming and keeps the work done so far visible.",
-      "tests": [],
+      "expectedBehavior": "Paused preview 3 (Figma 1952:60752, not individually inspected; assumed a further stage of the same scripted preview). It is the paused state of the simulated Live output preview (see R071-R073) and nothing mounts it in production. Genuine paused behavior (saved progress retained, no new output, Resume continues from the checkpoint, finished results stay openable) is shown by R062. Status IN_PROGRESS; candidate disposition, not set here: PROTOTYPE_ONLY (DUPLICATE of R062 by behavior).",
+      "tests": [
+        "apps/web/tests/audit-progress-light.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "BASELINED",
+      "status": "IN_PROGRESS",
       "disposition": null
     },
     {
@@ -9805,17 +9899,20 @@
         "state": "ASSESSMENT_LIFECYCLE_STATES.COMPLETE",
         "permission": "NONE"
       },
-      "expectedBehavior": "Behavior reference: a completed assessment shows its outcomes and a link to the report.",
+      "expectedBehavior": "Behavior reference only (Figma 1428:8 is a legacy dark, Vietnamese chat frame, not a Light target, so there is no visual capture): a completed assessment shows ONE completion message ('Assessment complete.') with the evaluation summary and the report actions (Open report), the interaction bar reads 'Assessment complete' and no spinner remains. Verified by the COMPLETE test of assessment-conversation-ui.test.tsx and the AssessmentOutcomeSummary test of assessment-decision-workspace.test.tsx. The legacy dark styling, the sidebar and the sample copy are intentionally not reproduced. Status IN_PROGRESS only because the coverage gate requires four-width before/after captures for VERIFIED and none was taken for this legacy behavior-only frame; the behavior itself is verified by jsdom tests. Candidate disposition, not set here: leave as behavior reference (no Light visual target).",
       "tests": [
+        "apps/web/tests/assessment-conversation-ui.test.tsx",
         "apps/web/tests/assessment-decision-workspace.test.tsx"
       ],
       "viewports": [],
       "evidence": {
-        "figma": [],
+        "figma": [
+          "docs/implementation/lcsp-426/evidence/R113/figma-1440.png"
+        ],
         "before": [],
         "after": []
       },
-      "status": "BASELINED",
+      "status": "IN_PROGRESS",
       "disposition": null
     },
     {
@@ -11961,9 +12058,11 @@
         "state": "ASSESSMENT_AUDIT_MODES.CUSTOMER_SELECTED",
         "permission": "NONE"
       },
-      "expectedBehavior": "Wireframe gap M07: the audit selection and progress are shown in the final light visual language.",
+      "expectedBehavior": "Wireframe gap (Figma 1925-43017, WIREFRAME_ONLY; backend support was verified SUPPORTED in contract-verification.md and no feature was invented): the wireframe states are expressed in the final Light language by the production surface covered by R060 (progress) and R058 (selection); the wireframe frame itself was not pulled (childless metadata) and is not captured separately. Status IN_PROGRESS; candidate disposition, not set here: DUPLICATE of R060 (progress) and R058 (selection).",
       "tests": [
-        "apps/web/tests/rule-audit-picker.test.tsx"
+        "apps/web/tests/rule-audit-picker.test.tsx",
+        "apps/web/tests/audit-progress-light.test.tsx",
+        "apps/web/tests/rule-audit-selection-light.test.tsx"
       ],
       "viewports": [],
       "evidence": {
@@ -11971,7 +12070,7 @@
         "before": [],
         "after": []
       },
-      "status": "BASELINED",
+      "status": "IN_PROGRESS",
       "disposition": null
     },
     {
@@ -11993,15 +12092,17 @@
       ],
       "route": "/assessments/[id]",
       "components": [
-        "apps/web/src/features/assessment-runtime/components/molecules/assessment-runtime-controls.tsx"
+        "apps/web/src/features/assessment-runtime/components/molecules/assessment-runtime-controls.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/audit-progress-panel.tsx"
       ],
       "backend": {
         "state": "ASSESSMENT_LIFECYCLE_STATES.PAUSED",
         "permission": "NONE"
       },
-      "expectedBehavior": "Wireframe gap M07: Pause and Resume controls are shown in the final light visual language.",
+      "expectedBehavior": "Wireframe gap (Figma 1952-61528, WIREFRAME_ONLY; backend support was verified SUPPORTED in contract-verification.md and no feature was invented): the wireframe states are expressed in the final Light language by the production surface covered by R062; the wireframe frame itself was not pulled (childless metadata) and is not captured separately. Status IN_PROGRESS; candidate disposition, not set here: DUPLICATE of R062.",
       "tests": [
-        "apps/web/tests/assessment-runtime-controls-and-questions.test.tsx"
+        "apps/web/tests/assessment-runtime-controls-and-questions.test.tsx",
+        "apps/web/tests/audit-progress-light.test.tsx"
       ],
       "viewports": [],
       "evidence": {
@@ -12009,7 +12110,7 @@
         "before": [],
         "after": []
       },
-      "status": "BASELINED",
+      "status": "IN_PROGRESS",
       "disposition": null
     },
     {
