@@ -154,6 +154,51 @@ const SETUP_STATUS_CAPTURE: CaptureSpec = (() => {
   };
 })();
 
+/** Assessment detail with the Figma-sized eight-rule catalog (rule selection step, nothing selected yet). */
+function selectionCapture(afterLoad?: CaptureSpec["afterLoad"]): CaptureSpec {
+  const fixture = mock("lcsp-426-rule-selection");
+  const detail = mock("selected-rule-audit-detail");
+  const id = fixture.assessmentId as string;
+  return {
+    path: `/assessments/${id}`,
+    setup: async (page) => {
+      await page.route(`**/api/assessments/${id}**`, (route) => {
+        const url = new URL(route.request().url());
+        const suffix = url.pathname.slice(`/api/assessments/${id}`.length);
+        let data: unknown;
+        if (suffix === "" || suffix === "/") data = detail;
+        else if (suffix === "/rules") data = fixture;
+        else if (suffix === "/events")
+          data = { assessmentId: id, events: [], hasMore: false, nextAfterSequence: null };
+        else if (suffix === "/provenance") data = mock("selected-rule-audit-provenance");
+        else if (suffix === "/human-requests") data = { caseRevision: 1, requests: [] };
+        else if (suffix === "/repository-setup")
+          data = { assessmentId: id, lifecycle: detail.lifecycle, connection: null, snapshot: null, scanJob: null };
+        else return route.continue();
+        return route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({ ok: true, data }),
+        });
+      });
+    },
+    afterLoad,
+  };
+}
+
+/** Tick the two selectable rows (Figma frame 76 shows two selected). */
+async function openSelectionTab(page: Page) {
+  await page.getByRole("tab", { name: /information requests/i }).first().click();
+  await page.getByRole("checkbox").first().waitFor();
+}
+
+async function selectTwoRules(page: Page) {
+  await openSelectionTab(page);
+  await page.getByRole("checkbox", { name: /Account-log retention/ }).click();
+  await page.getByRole("checkbox", { name: /Removal requests/ }).click();
+  await page.waitForTimeout(300);
+}
+
 /** Reports library switched to its list view (report table rows). */
 const REPORTS_LIST_CAPTURE: CaptureSpec = {
   path: "/workspace/reports",
@@ -173,6 +218,15 @@ const REQUESTS_CAPTURE: CaptureSpec = {
     await mockEnvelope(page, "**/api/assessments/tracking/overview**", mock("customer-tracking").overview);
   },
 };
+
+/** Open the selection step, then run `step` (filter overlays 1737:13992 / 1737:14015 / 1737:14036). */
+function filterCapture(step: (page: Page) => Promise<void>): CaptureSpec {
+  return selectionCapture(async (page) => {
+    await openSelectionTab(page);
+    await step(page);
+    await page.waitForTimeout(400);
+  });
+}
 
 // Filled per phase: one entry per matrix row that renders in the app.
 export const CAPTURES: Record<string, CaptureSpec> = {
@@ -205,6 +259,22 @@ export const CAPTURES: Record<string, CaptureSpec> = {
   R148: FINDINGS_CAPTURE,
   // R149 "LCSP Data / Setup status row"
   R149: SETUP_STATUS_CAPTURE,
+  // R058 "76 Selection" (two selectable rows ticked), R059 "95 Empty selection" (nothing ticked)
+  R058: selectionCapture(selectTwoRules),
+  R059: selectionCapture(openSelectionTab),
+  // R066 "Selection filter 1" (search): the production search is free text, typed here.
+  R066: filterCapture(async (page) => {
+    await page.getByRole("searchbox", { name: /search assessment rules/i }).fill("consent");
+  }),
+  // R067 "Selection filter 2" (legal source) and R068 "Selection filter 3" (outcome): the select popups opened.
+  R067: filterCapture(async (page) => {
+    await page.getByRole("combobox", { name: /filter by legal source/i }).click();
+    await page.getByRole("option").first().waitFor();
+  }),
+  R068: filterCapture(async (page) => {
+    await page.getByRole("combobox", { name: /filter by result/i }).click();
+    await page.getByRole("option").first().waitFor();
+  }),
   // R150 "LCSP Data / Selectable rule row" (SelectableRuleList is not mounted by any production page; see isolated-render)
   // R151 "LCSP Data / Assessment table"
   R151: ASSESSMENTS_LIST_CAPTURE,

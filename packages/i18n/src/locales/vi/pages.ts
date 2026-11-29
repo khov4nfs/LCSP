@@ -4947,8 +4947,17 @@ export const viPages = {
       subtitle:
         "Chọn các yêu cầu pháp lý để đánh giá độc lập. Kết quả hiện có vẫn được giữ cho đến khi có kết quả mới.",
       selectionOverview: "Đã chọn {selected} trên {total}",
-      noneSelected:
-        "Chưa chọn quy tắc nào. Chọn một hoặc nhiều yêu cầu bên dưới để bắt đầu.",
+      noneSelected: "Chọn các yêu cầu để bắt đầu một lần đánh giá mới.",
+      selectedHint:
+        "Các quy tắc đã chọn được đánh giá độc lập. Kết quả hiện có vẫn được giữ cho đến khi có kết quả mới.",
+      searchPlaceholder: "Tìm quy tắc…",
+      legalRequirementsTitle: "Yêu cầu pháp lý",
+      filterAllSources: "Tất cả nguồn pháp lý",
+      filterAllOutcomes: "Tất cả kết quả",
+      filterSourceLabel: "Lọc theo nguồn pháp lý",
+      filterOutcomeLabel: "Lọc theo kết quả",
+      scopeSummary:
+        "{total} quy tắc trong phạm vi · {ready} đã có kết quả · {pending} chưa có kết quả",
       runSelected: "Chạy các quy tắc đã chọn",
       clearSelection: "Bỏ chọn",
       selectAllMatching: "Chọn tất cả khớp bộ lọc",

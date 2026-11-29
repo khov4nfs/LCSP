@@ -25,54 +25,47 @@ describe("Selected-rule audit and streaming output components (Frames 76-78, 95)
     setAppLocale("en");
   });
 
-  it("renders RuleSelectionToolbar for empty selection, populated selection, and EN/VI", () => {
+  it("renders the RuleSelectionToolbar overview for empty selection, populated selection, and EN/VI", () => {
     const emptyHtml = renderToStaticMarkup(
       <RuleSelectionToolbar
         selectedCount={0}
         totalCount={8}
-        search=""
-        allMatchingSelected={false}
-        onSearchChange={() => {}}
-        onToggleSelectAll={() => {}}
-        onRunSelected={() => {}}
         onClearSelection={() => {}}
+        onReviewDiscovery={() => {}}
       />,
     );
     assert.match(emptyHtml, /0 of 8 selected/);
-    assert.match(emptyHtml, /No rules selected yet/);
-    assert.match(emptyHtml, /disabled=""/);
+    assert.match(emptyHtml, /Select requirements to start a new evaluation./);
+    assert.match(emptyHtml, /Review discovery/);
+    // Nothing selected: Clear selection is disabled.
+    assert.match(emptyHtml, /<button[^>]*disabled=""[^>]*>Clear selection/);
 
     const activeHtml = renderToStaticMarkup(
       <RuleSelectionToolbar
         selectedCount={2}
         totalCount={8}
-        search="retention"
-        allMatchingSelected
-        onSearchChange={() => {}}
-        onToggleSelectAll={() => {}}
-        onRunSelected={() => {}}
+        groupSummary="Groups selected: 1/2"
         onClearSelection={() => {}}
       />,
     );
     assert.match(activeHtml, /2 of 8 selected/);
-    assert.match(activeHtml, /Run selected rules/);
-    assert.match(activeHtml, /Clear selection/);
+    assert.match(activeHtml, /evaluated independently/);
+    assert.ok(activeHtml.includes("Groups selected: 1/2"));
+    assert.doesNotMatch(activeHtml, /<button[^>]*disabled=""[^>]*>Clear selection/);
+    // Starting the audit belongs to the page header, not the overview banner.
+    assert.doesNotMatch(activeHtml, /Run selected rules/);
+    assert.doesNotMatch(activeHtml, /Review discovery/);
 
     setAppLocale("vi");
     const viHtml = renderToStaticMarkup(
       <RuleSelectionToolbar
         selectedCount={2}
         totalCount={8}
-        search=""
-        allMatchingSelected={false}
-        onSearchChange={() => {}}
-        onToggleSelectAll={() => {}}
-        onRunSelected={() => {}}
         onClearSelection={() => {}}
       />,
     );
     assert.match(viHtml, /Đã chọn 2 trên 8/);
-    assert.match(viHtml, /Chạy các quy tắc đã chọn/);
+    assert.match(viHtml, /Bỏ chọn/);
   });
 
   it("renders SelectableRuleList rows, selection state, and missing evidence badge", () => {

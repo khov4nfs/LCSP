@@ -4929,8 +4929,17 @@ export const enPages = {
       subtitle:
         "Choose legal requirements to assess independently. Existing findings stay until a new result is ready.",
       selectionOverview: "{selected} of {total} selected",
-      noneSelected:
-        "No rules selected yet. Select one or more requirements below to start.",
+      noneSelected: "Select requirements to start a new evaluation.",
+      selectedHint:
+        "Selected rules are evaluated independently. Existing findings stay until a new result is ready.",
+      searchPlaceholder: "Search rules…",
+      legalRequirementsTitle: "Legal requirements",
+      filterAllSources: "All legal sources",
+      filterAllOutcomes: "All outcomes",
+      filterSourceLabel: "Filter by legal source",
+      filterOutcomeLabel: "Filter by result",
+      scopeSummary:
+        "{total} rules in scope · {ready} with a result · {pending} without a result yet",
       runSelected: "Run selected rules",
       clearSelection: "Clear selection",
       selectAllMatching: "Select all matching",

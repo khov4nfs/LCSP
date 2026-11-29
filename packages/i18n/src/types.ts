@@ -4390,6 +4390,14 @@ export type PagesMessages = {
       runSelected: string;
       clearSelection: string;
       selectAllMatching: string;
+      selectedHint: string;
+      searchPlaceholder: string;
+      legalRequirementsTitle: string;
+      filterAllSources: string;
+      filterAllOutcomes: string;
+      filterSourceLabel: string;
+      filterOutcomeLabel: string;
+      scopeSummary: string;
       colRule: string;
       colReference: string;
       colPreviousResult: string;
