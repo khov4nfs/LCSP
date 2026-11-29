@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { sha256Ref } from "../../../legal-source/application/services/legal-source-structure.js";
 
 export interface PinnedProvenanceChunkInput {
   legalSourceVersionId: string;
@@ -30,7 +30,7 @@ export interface VerifiedPinnedCitationProjection {
   documentId: string;
   documentTitle: string;
   documentNumber: string | null;
-  documentRowId: string;
+  documentRowId: string | null;
   legalSourceVersionId: string;
   locator: string;
   sourceUrl: string | null;
@@ -108,9 +108,14 @@ export function verifyAndProjectPinnedChunk(
 ): VerifiedPinnedCitationProjection {
   const chunk = prov.chunk;
   const srcDoc = chunk.sourceDocument;
-  const computedSha = createHash("sha256")
-    .update(chunk.content, "utf8")
-    .digest("hex");
+  // Use the canonical sha256Ref (`sha256:${hex}`) contract from legal-source ingestion.
+  const computedSha = sha256Ref(chunk.content);
+
+  const sourceDocMatches =
+    Boolean(srcDoc.documentId) &&
+    Boolean(srcDoc.legalSourceVersionId) &&
+    srcDoc.documentId === prov.documentId &&
+    srcDoc.legalSourceVersionId === prov.legalSourceVersionId;
 
   // Strict fail-closed verification: require all chunk and sourceDocument identity fields
   // without optional bypasses so a mismatched document or version can never appear verified.
@@ -120,35 +125,43 @@ export function verifyAndProjectPinnedChunk(
     Boolean(chunk.legalSourceVersionId) &&
     Boolean(chunk.documentId) &&
     Boolean(chunk.locator) &&
-    Boolean(srcDoc.documentId) &&
-    Boolean(srcDoc.legalSourceVersionId) &&
+    sourceDocMatches &&
     computedSha === prov.contentSha256 &&
     chunk.contentSha256 === prov.contentSha256 &&
     chunk.legalSourceVersionId === prov.legalSourceVersionId &&
     chunk.documentId === prov.documentId &&
-    chunk.locator === prov.locator &&
-    srcDoc.documentId === prov.documentId &&
-    srcDoc.legalSourceVersionId === prov.legalSourceVersionId;
+    chunk.locator === prov.locator;
 
+  // Withhold sourceDocument links/metadata when sourceDoc identity does not match provenance
+  // so another document is never presented as the original legal authority.
   return {
     documentId: prov.documentId,
-    documentTitle: srcDoc.title || prov.documentId,
+    documentTitle: sourceDocMatches
+      ? srcDoc.title || prov.documentId
+      : prov.documentId,
     documentNumber: formatStatutoryDocumentNumber(
       prov.documentId,
-      srcDoc.title,
+      sourceDocMatches ? srcDoc.title : "",
     ),
-    documentRowId: srcDoc.id,
+    documentRowId: sourceDocMatches ? srcDoc.id : null,
     legalSourceVersionId: prov.legalSourceVersionId,
     locator: prov.locator,
-    sourceUrl: srcDoc.sourceUrl ?? null,
-    effectiveStatus: srcDoc.sourceEffectStatus ?? null,
-    effectiveDate: srcDoc.effectiveDate
-      ? srcDoc.effectiveDate.toISOString().slice(0, 10)
+    sourceUrl:
+      provenanceVerified && sourceDocMatches
+        ? (srcDoc.sourceUrl ?? null)
+        : null,
+    effectiveStatus: sourceDocMatches
+      ? (srcDoc.sourceEffectStatus ?? null)
       : null,
-    hasOriginal: Boolean(srcDoc.blobSha256 || srcDoc.originalFileName),
+    effectiveDate:
+      sourceDocMatches && srcDoc.effectiveDate
+        ? srcDoc.effectiveDate.toISOString().slice(0, 10)
+        : null,
+    hasOriginal:
+      sourceDocMatches && Boolean(srcDoc.blobSha256 || srcDoc.originalFileName),
     rawContent: provenanceVerified ? chunk.content : null,
     contentSha256: prov.contentSha256,
-    sourceSha256: srcDoc.sourceSha256 ?? null,
+    sourceSha256: sourceDocMatches ? (srcDoc.sourceSha256 ?? null) : null,
     provenanceVerified,
   };
 }

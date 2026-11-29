@@ -51,22 +51,12 @@ export class GetHumanRequestsHandler implements IQueryHandler<GetHumanRequestsQu
         requests: await Promise.all(
           rows.map((row) => {
             const deps = humanRequestDependenciesOf(row);
-            const primaryCriteria = new Set(
-              Array.isArray(row.criterionIds)
-                ? row.criterionIds.filter(
-                    (c): c is string => typeof c === "string",
-                  )
-                : [],
-            );
             const byKey = new Map<string, HumanRequestLegalCitation>();
             for (const dep of deps) {
-              // Distinguish fact-specific primary basis from secondary rule-level context.
-              const isPrimaryBasis =
-                dep.assessmentRuleId === row.assessmentRuleId ||
-                dep.criterionIds.some((c) => primaryCriteria.has(c));
-              const depRole = isPrimaryBasis
-                ? CITATION_ROLES.PRIMARY_FACT_BASIS
-                : CITATION_ROLES.RULE_CONTEXT;
+              // Conservatively label citations as rule-level context unless an explicit
+              // fact-to-requirement/chunk relation exists in the schema; never infer semantic
+              // role from primary rule identity, ordinal, or keywords.
+              const depRole = CITATION_ROLES.RULE_CONTEXT;
               for (const cit of citationsByRule.get(dep.assessmentRuleId) ??
                 []) {
                 const key = `${cit.legalSourceVersionId ?? ""}::${cit.documentId}::${cit.locator}::${cit.contentSha256 ?? ""}`;
@@ -96,9 +86,6 @@ export class GetHumanRequestsHandler implements IQueryHandler<GetHumanRequestsQu
                     if (!existing.legalRequirementTitles.includes(t)) {
                       existing.legalRequirementTitles.push(t);
                     }
-                  }
-                  if (depRole === CITATION_ROLES.PRIMARY_FACT_BASIS) {
-                    existing.citationRole = CITATION_ROLES.PRIMARY_FACT_BASIS;
                   }
                   existing.bindings.push(...depBindings);
                 } else {

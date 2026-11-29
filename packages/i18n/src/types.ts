@@ -958,6 +958,8 @@ export type PagesMessages = {
       locatorArticle: string;
       locatorClause: string;
       locatorPoint: string;
+      locatorTargetMissing: string;
+      browseDocumentAnyway: string;
       viewOriginalDocument: string;
       viewOriginalFile: string;
       viewInLegalLibrary: string;

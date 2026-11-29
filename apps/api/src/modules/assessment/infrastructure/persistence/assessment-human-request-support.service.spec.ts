@@ -8,8 +8,8 @@ import {
   type AssessmentFactNeed,
   type AssessmentHumanRequest,
 } from "@prisma/client";
-import { createHash } from "node:crypto";
 import { authoredLocalizationFixture } from "../../../../../test/support/authored-localization.fixture.js";
+import { sha256Ref } from "../../../legal-source/application/services/legal-source-structure.js";
 import { AssessmentHumanRequestSupport } from "./assessment-human-request-support.service.js";
 
 describe("AssessmentHumanRequestSupport read projection", () => {
@@ -222,9 +222,7 @@ describe("AssessmentHumanRequestSupport read projection", () => {
     const versionId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
     const chunkContent =
       "2. Cơ quan, tổ chức, cá nhân chuyển dữ liệu cá nhân xuyên biên giới phải lập hồ sơ đánh giá tác động.";
-    const chunkSha = createHash("sha256")
-      .update(chunkContent, "utf8")
-      .digest("hex");
+    const chunkSha = sha256Ref(chunkContent);
     const findManyCalls: unknown[] = [];
     const mockTx = {
       assessmentRule: {
@@ -312,5 +310,64 @@ describe("AssessmentHumanRequestSupport read projection", () => {
     expect(viewWithCitations.legalCitations).toHaveLength(1);
     const viewWithoutCitations = await service.view(canonicalRow, null, []);
     expect(viewWithoutCitations.legalCitations).toEqual([]);
+
+    // Mismatched sourceDocument.documentId fails closed and withholds documentRowId/sourceUrl/rawContent
+    const mismatchTx = {
+      assessmentRule: {
+        findMany: () =>
+          Promise.resolve([
+            {
+              assessmentRuleId: "RULE-MISMATCH",
+              legalRequirementLinks: [
+                {
+                  legalRequirement: {
+                    legalRequirementId: "LR-MISMATCH",
+                    title: "Mismatched Doc",
+                    provenance: [
+                      {
+                        legalSourceVersionId: versionId,
+                        documentId: "91-2025-QH15",
+                        locator: "art-20::cl-2",
+                        contentSha256: chunkSha,
+                        chunk: {
+                          legalSourceVersionId: versionId,
+                          documentId: "91-2025-QH15",
+                          locator: "art-20::cl-2",
+                          contentSha256: chunkSha,
+                          content: chunkContent,
+                          sourceDocument: {
+                            id: docRowId,
+                            legalSourceVersionId: versionId,
+                            documentId: "DIFFERENT-DOC-ID",
+                            title: "Wrong Document",
+                            sourceUrl: "https://wrong.example.com/doc",
+                            sourceSha256: "c".repeat(64),
+                            sourceEffectStatus: "EFFECTIVE",
+                            effectiveDate: new Date("2026-01-01T00:00:00Z"),
+                            originalFileName: "wrong.pdf",
+                            blobSha256: "b".repeat(64),
+                          },
+                        },
+                      },
+                    ],
+                  },
+                },
+              ],
+            },
+          ]),
+      },
+    } as never;
+    const mismatchMap = await service.loadLegalCitationsByRuleId(
+      mismatchTx,
+      "rsv-tenant-1",
+      ["RULE-MISMATCH"],
+    );
+    expect(mismatchMap.get("RULE-MISMATCH")?.[0]).toMatchObject({
+      provenanceVerified: false,
+      rawContent: null,
+      documentRowId: null,
+      sourceUrl: null,
+      hasOriginal: false,
+    });
   });
 });

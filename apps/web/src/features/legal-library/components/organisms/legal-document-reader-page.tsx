@@ -35,6 +35,7 @@ export function LegalDocumentReaderPage({
   const [pageOverride, setPageOverride] = useState<number | null>(null);
   const [pageSize, setPageSize] = useState<number>(25);
   const [provisionQuery, setProvisionQuery] = useState("");
+  const [browseAnyway, setBrowseAnyway] = useState(false);
 
   const isPinnedAssessmentMode = Boolean(assessmentId);
   const requestedPage = pageOverride ?? 1;
@@ -127,6 +128,12 @@ export function LegalDocumentReaderPage({
     1,
     Math.ceil(chunksData.total / chunksData.pageSize),
   );
+  const requestedLocatorMissing =
+    Boolean(initialLocator) &&
+    !browseAnyway &&
+    (isPinnedAssessmentMode
+      ? pinnedQuery.data!.matchedLocator === null
+      : !chunksData.items.some((chunk) => chunk.locator === initialLocator));
   const originalPath = isPinnedAssessmentMode
     ? `/api/assessments/${encodeURIComponent(assessmentId!)}/legal-sources/${encodeURIComponent(document.id)}/original`
     : `/laws/${encodeURIComponent(document.id)}/file`;
@@ -216,7 +223,26 @@ export function LegalDocumentReaderPage({
             </select>
           </div>
         </div>
-        {chunksData.items.length > 0 ? (
+        {requestedLocatorMissing ? (
+          <Alert data-locator-status="MISSING" variant="destructive">
+            <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+              <span>
+                {formatAppMessage(
+                  "pages.decisions.locatorTargetMissing" as MessageKey,
+                  { locator: initialLocator! },
+                )}
+              </span>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setBrowseAnyway(true)}
+              >
+                {t("pages.decisions.browseDocumentAnyway")}
+              </Button>
+            </AlertDescription>
+          </Alert>
+        ) : chunksData.items.length > 0 ? (
           <div className="grid gap-5 lg:grid-cols-[280px_minmax(0,1fr)]">
             <ProvisionSearch
               query={provisionQuery}

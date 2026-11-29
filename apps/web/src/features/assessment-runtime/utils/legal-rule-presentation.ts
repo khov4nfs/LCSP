@@ -16,65 +16,15 @@ import type {
 } from "../types/legal-rule-output.types";
 import { copy } from "./conversation-copy";
 
-const VN_VOWEL_CHAR =
-  /[aàáảãạăằắẳẵặâầấẩẫậeèéẻẽẹêềếểễệiìíỉĩịoòóỏõọôồốổỗộơờớởỡợuùúủũụưừứửữựyỳýỷỹỵ]/iu;
-
 /**
- * Business purpose:
- * Rejoin single-letter PDF-kerned Vietnamese tokens into readable syllables for display without mutating immutable provenance text.
- *
+ * Business purpose: Normalize known safe PDF extraction artifacts (gazette running headers and excess blank lines) for customer-readable display without altering immutable original text, hashes, or ambiguous token spacing.
  * Business rules:
- * - Only operates on runs of 3+ single Unicode letters separated by single spaces.
- * - Splits syllables at vowel-to-consonant-vowel boundaries rather than blindly concatenating multiple words.
- *
- * Execution flow:
- * 1. Split run on single spaces and verify every token is a single character.
- * 2. Group characters into syllables containing at most one vowel nucleus.
- * 3. Join syllables with single spaces.
- *
- * Failure cases:
- * - Runs shorter than 3 tokens or containing multi-character tokens are returned unchanged.
- *
- * Side effects:
- * - Pure string helper; no state mutation or I/O.
- */
-function joinLetterSpacedRun(run: string): string {
-  const letters = run.split(" ");
-  if (letters.length < 3 || letters.some((l) => l.length !== 1)) return run;
-  // Build syllables: start a new syllable when we already saw a vowel and encounter a consonant
-  // followed by a vowel (or when a consonant starts after a vowel-ending syllable).
-  const syllables: string[] = [];
-  let current = "";
-  let seenVowel = false;
-  for (let i = 0; i < letters.length; i++) {
-    const ch = letters[i]!;
-    const isVowel = VN_VOWEL_CHAR.test(ch);
-    if (!isVowel && seenVowel) {
-      const next = letters[i + 1];
-      if (next && VN_VOWEL_CHAR.test(next)) {
-        syllables.push(current);
-        current = ch;
-        seenVowel = false;
-        continue;
-      }
-    }
-    current += ch;
-    if (isVowel) seenVowel = true;
-  }
-  if (current) syllables.push(current);
-  return syllables.join(" ");
-}
-
-/**
- * Business purpose: Normalize PDF extraction artifacts (gazette running headers, excess blank lines, and safe letter-spaced runs) for customer-readable display without altering immutable original text or hashes.
- * Business rules:
- * - Strips Công báo running page headers (e.g. `CÔNG BÁO/Số 971 + 972/Ngày 24-7-2025 25`) and collapses 3+ newlines.
- * - Normalizes runs of 3+ single-letter spaced tokens into syllables without touching numbers, punctuation, or normal words.
+ * - Strips only known Công báo running page headers (e.g. `CÔNG BÁO/Số 971 + 972/Ngày 24-7-2025 25`) and collapses 3+ newlines.
+ * - Preserves separated enumerations/abbreviations (`A B C`) and ambiguous letter-spaced text verbatim without heuristic word-joining.
  * - Never alters statutory numbers, actors, modalities, or legal meaning.
  * Execution flow:
- * 1. Remove gazette running headers.
- * 2. Safely normalize letter-spaced runs of >= 3 single Unicode letters.
- * 3. Collapse excessive blank lines and trim.
+ * 1. Normalize CRLF line endings and remove gazette running headers.
+ * 2. Collapse excessive blank lines and trim.
  * Failure cases:
  * - Empty input returns empty string.
  * Side effects:
@@ -86,10 +36,6 @@ export function normalizeLegalExcerptForDisplay(rawText: string): string {
     .replace(
       /\n?CÔNG BÁO\/Số\s+\d+\s*\+\s*\d+\/Ngày\s+\d{1,2}-\d{1,2}-\d{4}(?:\s+\d+)?\n?/gu,
       "\n",
-    )
-    .replace(
-      /(?<![\p{L}\p{N}])(\p{L}(?: \p{L}){2,})(?![\p{L}\p{N}])/gu,
-      (match) => joinLetterSpacedRun(match),
     )
     .replace(/\n{3,}/g, "\n\n")
     .trim();

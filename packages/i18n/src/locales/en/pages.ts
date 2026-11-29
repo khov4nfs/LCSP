@@ -1042,6 +1042,9 @@ export const enPages = {
       locatorArticle: "Article {value}",
       locatorClause: "Clause {value}",
       locatorPoint: "Point {value}",
+      locatorTargetMissing:
+        "The cited provision ({locator}) could not be found in this pinned document.",
+      browseDocumentAnyway: "Browse full document",
       viewOriginalDocument: "Open original document",
       viewOriginalFile: "View original file",
       viewInLegalLibrary: "View in Legal Library",

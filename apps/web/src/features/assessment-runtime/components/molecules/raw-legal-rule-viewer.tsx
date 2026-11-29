@@ -411,20 +411,22 @@ export function RawLegalRuleViewer({
                 <span>{copy("decision.viewOriginalFile")}</span>
               </a>
             )}
-          {sourceUrl && (
-            <a
-              href={sourceUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={cn(
-                buttonVariants({ variant: "ghost", size: "sm" }),
-                "h-8 gap-1.5 text-xs text-muted-foreground hover:text-foreground",
-              )}
-            >
-              <ExternalLinkIcon className="size-3.5" aria-hidden="true" />
-              <span>{copy("decision.viewInLegalLibrary")}</span>
-            </a>
-          )}
+          {sourceUrl &&
+            citationState !== CITATION_VIEW_STATES.UNAVAILABLE &&
+            citationState !== CITATION_VIEW_STATES.UNVERIFIED && (
+              <a
+                href={sourceUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={cn(
+                  buttonVariants({ variant: "ghost", size: "sm" }),
+                  "h-8 gap-1.5 text-xs text-muted-foreground hover:text-foreground",
+                )}
+              >
+                <ExternalLinkIcon className="size-3.5" aria-hidden="true" />
+                <span>{copy("decision.viewInLegalLibrary")}</span>
+              </a>
+            )}
         </div>
       </div>
     </section>

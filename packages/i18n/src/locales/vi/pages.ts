@@ -1049,6 +1049,9 @@ export const viPages = {
       locatorArticle: "Điều {value}",
       locatorClause: "Khoản {value}",
       locatorPoint: "Điểm {value}",
+      locatorTargetMissing:
+        "Không tìm thấy điều khoản được dẫn chiếu ({locator}) trong văn bản đã ghim.",
+      browseDocumentAnyway: "Duyệt toàn bộ văn bản",
       viewOriginalDocument: "Mở văn bản gốc",
       viewOriginalFile: "Xem tệp gốc",
       viewInLegalLibrary: "Xem trong Thư viện pháp luật",

@@ -143,18 +143,92 @@ test("P10 AC1/AC2: buildLegalRulePresentationModel preserves multi-citation orde
   assert.equal(historicalMismatchModel.citations[0]?.sourceUrl, null);
 });
 
-test("P10 P1-02: normalizeLegalExcerptForDisplay strips Cong Bao headers and formatHumanReadableLocator formats locators", () => {
+test("P10 P1-02: normalizeLegalExcerptForDisplay strips Cong Bao headers, preserves ambiguous spacing, and formatHumanReadableLocator formats locators", () => {
   const dirty =
-    "CÔNG BÁO/Số 1234 + 1235/Ngày 29-7-2025 11\n2. Cơ quan, tổ chức, cá nhân chuyển dữ liệu cá nhân xuyên biên giới phải lập hồ sơ đánh g i á t á c đ ộ n g.";
+    "CÔNG BÁO/Số 1234 + 1235/Ngày 29-7-2025 11\n2. Cơ quan, tổ chức, cá nhân chuyển dữ liệu cá nhân xuyên biên giới (A B C) và a n h a i.";
   const cleaned = normalizeLegalExcerptForDisplay(dirty);
   assert.doesNotMatch(cleaned, /CÔNG BÁO\/Số/);
   assert.match(cleaned, /^2\. Cơ quan, tổ chức, cá nhân/);
-  assert.match(cleaned, /đánh giá tác động\./);
+  // Negative controls: separated enumeration/abbreviations and ambiguous word boundaries are preserved verbatim
+  assert.match(cleaned, /\(A B C\)/);
+  assert.match(cleaned, /a n h a i/);
 
   assert.equal(formatHumanReadableLocator("art-20::cl-2"), "Điều 20, Khoản 2");
   assert.equal(
     formatHumanReadableLocator("art-20::cl-6::pt-a"),
     "Điều 20, Khoản 6, Điểm a",
+  );
+});
+
+test("P10 P1-01/P1-04: buildLegalRulePresentationModel surfaces verified Findings citations from catalog", () => {
+  const baseTurn = {
+    kind: "DECISION" as const,
+    id: "dec-2",
+    decisionId: "11111111-1111-4111-8111-111111111111",
+    assessmentRuleId: "INTERNAL_RULE_CROSS_BORDER_01",
+    concept: "Cross-border personal data transfer impact assessment",
+    record: {
+      decisionId: "11111111-1111-4111-8111-111111111111",
+      assessmentRuleId: "INTERNAL_RULE_CROSS_BORDER_01",
+      decision: {
+        assessmentRuleId: "INTERNAL_RULE_CROSS_BORDER_01",
+        applicability: "APPLICABLE" as const,
+        compliance: "NON_COMPLIANT" as const,
+        rationale: "Transfer impact assessment dossier is missing.",
+        references: [],
+        criteria: [],
+        applicabilityBasis: [],
+      },
+    },
+  };
+  const verifiedFindingsModel = buildLegalRulePresentationModel({
+    turn: baseTurn as never,
+    catalog: {
+      ruleSetVersionId: "rsv-vn-1",
+      rules: [
+        {
+          assessmentRuleId: "INTERNAL_RULE_CROSS_BORDER_01",
+          concept: "Cross-border personal data transfer impact assessment",
+          summary:
+            "Requires transfer impact assessment under Law 91/2025/QH15.",
+          legalRequirements: [
+            {
+              legalRequirementId: "LR-1",
+              title: "Article 20(2) Transfer Impact Assessment",
+              sources: [
+                {
+                  documentId: "91-2025-QH15",
+                  locator: "art-20::cl-2",
+                  documentRowId: "22222222-2222-4222-8222-222222222222",
+                  documentTitle: "Luật Bảo vệ dữ liệu cá nhân",
+                  documentNumber: "91/2025/QH15",
+                  legalSourceVersionId: "55555555-5555-4555-8555-555555555555",
+                  sourceUrl:
+                    "https://congbao.chinhphu.vn/van-ban/luat-so-91-2025-qh15-45578.htm",
+                  effectiveStatus: "EFFECTIVE",
+                  effectiveDate: "2026-01-01",
+                  hasOriginal: true,
+                  rawContent:
+                    "2. Cơ quan, tổ chức, cá nhân chuyển dữ liệu cá nhân xuyên biên giới...",
+                  contentSha256: `sha256:${"a".repeat(64)}`,
+                  provenanceVerified: true,
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    } as never,
+    library: null,
+  });
+  assert.equal(verifiedFindingsModel.citations[0]?.provenanceVerified, true);
+  assert.match(
+    verifiedFindingsModel.citations[0]?.rawContent ?? "",
+    /^2\. Cơ quan/,
+  );
+  assert.equal(
+    verifiedFindingsModel.citations[0]?.contentSha256,
+    `sha256:${"a".repeat(64)}`,
   );
 });
 
@@ -190,7 +264,7 @@ test("P10 P0-02/P1-01: RawLegalRuleViewer renders distinct PINNED, PARTIAL, and 
   assert.match(pinnedHtml, /Ngữ cảnh quy định liên quan/);
   assert.doesNotMatch(pinnedHtml, />EFFECTIVE</);
 
-  // Unverified rawContent (provenanceVerified=false) must fail closed to UNVERIFIED (distinct from MISSING)
+  // Unverified rawContent (provenanceVerified=false) must fail closed to UNVERIFIED and withhold sourceUrl/deepLinkHref
   const unverifiedHtml = renderWithQuery(
     React.createElement(RawLegalRuleViewer, {
       documentTitle: "Luật Bảo vệ dữ liệu cá nhân",
@@ -198,13 +272,13 @@ test("P10 P0-02/P1-01: RawLegalRuleViewer renders distinct PINNED, PARTIAL, and 
       locator: "art-20::cl-2",
       documentRowId: "22222222-2222-4222-8222-222222222222",
       legalSourceVersionId: "55555555-5555-4555-8555-555555555555",
-      sourceUrl: null,
+      sourceUrl: "https://evil-mismatched.example.com/doc",
       effectiveStatus: "EFFECTIVE",
       effectiveDate: "2026-01-01",
-      hasOriginal: false,
+      hasOriginal: true,
       provenanceVerified: false,
       rawContent: "Unverified body must not be treated as pinned",
-      contentSha256: "a".repeat(64),
+      contentSha256: `sha256:${"a".repeat(64)}`,
       allowLibraryFallback: false,
     }),
   );
@@ -214,6 +288,8 @@ test("P10 P0-02/P1-01: RawLegalRuleViewer renders distinct PINNED, PARTIAL, and 
     unverifiedHtml,
     /Unverified body must not be treated as pinned/,
   );
+  assert.doesNotMatch(unverifiedHtml, /evil-mismatched\.example\.com/);
+  assert.doesNotMatch(unverifiedHtml, /\/laws\/22222222/);
 
   // Partial citation: documentRowId exists without verbatim rawContent and allowLibraryFallback=false -> PARTIAL, never PINNED
   const partialHtml = renderWithQuery(

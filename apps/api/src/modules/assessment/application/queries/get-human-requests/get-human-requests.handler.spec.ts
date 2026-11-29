@@ -1,6 +1,6 @@
 import { AUTH_USER_ROLES } from "@lcsp/contracts/auth";
 import { HttpException, HttpStatus } from "@nestjs/common";
-import { createHash } from "node:crypto";
+import { sha256Ref } from "../../../../legal-source/application/services/legal-source-structure.js";
 import { AssessmentHumanRequestSupport } from "../../../infrastructure/persistence/assessment-human-request-support.service.js";
 import { GetHumanRequestsHandler } from "./get-human-requests.handler.js";
 import { GetHumanRequestsQuery } from "./get-human-requests.query.js";
@@ -12,9 +12,7 @@ describe("GetHumanRequestsHandler (P10 read model + BOLA)", () => {
     const ruleSetVersionId = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
     const chunkContent =
       "2. Cơ quan, tổ chức, cá nhân chuyển dữ liệu cá nhân xuyên biên giới phải lập hồ sơ đánh giá tác động.";
-    const chunkSha = createHash("sha256")
-      .update(chunkContent, "utf8")
-      .digest("hex");
+    const chunkSha = sha256Ref(chunkContent);
     const capturedWhere: unknown[] = [];
 
     const mockTx = {
@@ -163,9 +161,7 @@ describe("GetHumanRequestsHandler (P10 read model + BOLA)", () => {
     const ruleSetVersionId = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
     const validContent =
       "2. Cơ quan, tổ chức, cá nhân chuyển dữ liệu cá nhân xuyên biên giới phải lập hồ sơ đánh giá tác động.";
-    const validSha = createHash("sha256")
-      .update(validContent, "utf8")
-      .digest("hex");
+    const validSha = sha256Ref(validContent);
 
     const mockTx = {
       assessment: {
@@ -353,7 +349,7 @@ describe("GetHumanRequestsHandler (P10 read model + BOLA)", () => {
     expect(mergedValid).toMatchObject({
       provenanceVerified: true,
       rawContent: validContent,
-      citationRole: "PRIMARY_FACT_BASIS",
+      citationRole: "RULE_CONTEXT",
     });
     expect(mergedValid?.bindings).toEqual(
       expect.arrayContaining([
@@ -361,7 +357,7 @@ describe("GetHumanRequestsHandler (P10 read model + BOLA)", () => {
           assessmentRuleId: "RULE-PRIMARY",
           legalRequirementId: "LR-1",
           criterionIds: ["CRIT-1"],
-          citationRole: "PRIMARY_FACT_BASIS",
+          citationRole: "RULE_CONTEXT",
         }),
         expect.objectContaining({
           assessmentRuleId: "RULE-DEP-2",
