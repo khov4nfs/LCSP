@@ -1,0 +1,16 @@
+[
+  {
+    "tag": "p",
+    "className": "truncate text-xs text-muted-foreground",
+    "overflowX": "hidden",
+    "scrollWidth": 484,
+    "clientWidth": 198
+  },
+  {
+    "tag": "span",
+    "className": "min-w-0 truncate font-medium",
+    "overflowX": "hidden",
+    "scrollWidth": 191,
+    "clientWidth": 117
+  }
+]

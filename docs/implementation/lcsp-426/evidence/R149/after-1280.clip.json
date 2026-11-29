@@ -1,0 +1,37 @@
+[
+  {
+    "tag": "p",
+    "className": "truncate text-sm font-medium text-foreground",
+    "overflowX": "hidden",
+    "scrollWidth": 122,
+    "clientWidth": 90
+  },
+  {
+    "tag": "p",
+    "className": "truncate text-sm font-medium text-foreground",
+    "overflowX": "hidden",
+    "scrollWidth": 119,
+    "clientWidth": 90
+  },
+  {
+    "tag": "p",
+    "className": "truncate text-sm font-medium text-brand-deep",
+    "overflowX": "hidden",
+    "scrollWidth": 114,
+    "clientWidth": 90
+  },
+  {
+    "tag": "p",
+    "className": "truncate text-xs text-muted-foreground",
+    "overflowX": "hidden",
+    "scrollWidth": 178,
+    "clientWidth": 87
+  },
+  {
+    "tag": "p",
+    "className": "truncate text-xs text-muted-foreground",
+    "overflowX": "hidden",
+    "scrollWidth": 484,
+    "clientWidth": 53
+  }
+]

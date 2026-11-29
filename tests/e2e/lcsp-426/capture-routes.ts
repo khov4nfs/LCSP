@@ -93,6 +93,87 @@ const ASSESSMENT_DETAIL_CAPTURE: CaptureSpec = (() => {
   };
 })();
 
+/** Assessment detail with one accepted decision, opened on the Findings tab (finding list rows). */
+const FINDINGS_CAPTURE: CaptureSpec = (() => {
+  const detail = mock("selected-rule-audit-ready-detail");
+  const catalog = mock("selected-rule-audit-catalog");
+  const id = catalog.assessmentId as string;
+  return {
+    path: `/assessments/${id}`,
+    setup: async (page) => {
+      await page.route(`**/api/assessments/${id}**`, (route) => {
+        const url = new URL(route.request().url());
+        const suffix = url.pathname.slice(`/api/assessments/${id}`.length);
+        let data: unknown;
+        if (suffix === "" || suffix === "/") data = detail;
+        else if (suffix === "/rules")
+          data = { ...catalog, latestRequestId: null, latestRequestStatus: null, auditRevision: 0, rules: catalog.rules };
+        else if (suffix === "/events")
+          data = mock("selected-rule-audit-ready-events");
+        else if (suffix === "/provenance") data = mock("selected-rule-audit-provenance");
+        else if (suffix === "/human-requests") data = { caseRevision: 1, requests: [] };
+        else if (suffix === "/repository-setup")
+          data = { assessmentId: id, lifecycle: detail.lifecycle, connection: null, snapshot: null, scanJob: null };
+        else return route.continue();
+        return route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({ ok: true, data }),
+        });
+      });
+    },
+    afterLoad: async (page) => {
+      await page.getByRole("tab", { name: /findings/i }).first().click();
+      await page.waitForTimeout(400);
+    },
+  };
+})();
+
+/** Assessment detail in repository setup (PREPARING) with a saved repository, so the setup status rows render. */
+const SETUP_STATUS_CAPTURE: CaptureSpec = (() => {
+  const fixture = mock("lcsp-426-setup-status");
+  const id = fixture.setup.assessmentId as string;
+  return {
+    path: `/assessments/${id}`,
+    setup: async (page) => {
+      await page.route(`**/api/assessments/${id}**`, (route) => {
+        const url = new URL(route.request().url());
+        const suffix = url.pathname.slice(`/api/assessments/${id}`.length);
+        let data: unknown;
+        if (suffix === "" || suffix === "/") data = fixture.detail;
+        else if (suffix === "/repository-setup") data = fixture.setup;
+        else if (suffix === "/human-requests") data = { caseRevision: 1, requests: [] };
+        else return route.continue();
+        return route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({ ok: true, data }),
+        });
+      });
+    },
+  };
+})();
+
+/** Reports library switched to its list view (report table rows). */
+const REPORTS_LIST_CAPTURE: CaptureSpec = {
+  path: "/workspace/reports",
+  setup: async (page) => {
+    await mockEnvelope(page, "**/api/assessments/tracking/reports**", mock("customer-tracking").reports);
+  },
+  afterLoad: async (page) => {
+    await page.getByRole("button", { name: /^list$/i }).click();
+    await page.waitForTimeout(300);
+  },
+};
+
+/** Information requests dashboard (request history rows) fed by the tracking overview. */
+const REQUESTS_CAPTURE: CaptureSpec = {
+  path: "/workspace/compliance",
+  setup: async (page) => {
+    await mockEnvelope(page, "**/api/assessments/tracking/overview**", mock("customer-tracking").overview);
+  },
+};
+
 // Filled per phase: one entry per matrix row that renders in the app.
 export const CAPTURES: Record<string, CaptureSpec> = {
   // R019 "18 Assessments list"
@@ -120,4 +201,17 @@ export const CAPTURES: Record<string, CaptureSpec> = {
   R146: ASSESSMENT_DETAIL_CAPTURE,
   // R147 "LCSP shadcn / Assessment tabs"
   R147: ASSESSMENT_DETAIL_CAPTURE,
+  // R148 "LCSP Data / Finding list row"
+  R148: FINDINGS_CAPTURE,
+  // R149 "LCSP Data / Setup status row"
+  R149: SETUP_STATUS_CAPTURE,
+  // R150 "LCSP Data / Selectable rule row" (SelectableRuleList is not mounted by any production page; see isolated-render)
+  // R151 "LCSP Data / Assessment table"
+  R151: ASSESSMENTS_LIST_CAPTURE,
+  // R152 "LCSP Data / Assessment list row"
+  R152: ASSESSMENTS_LIST_CAPTURE,
+  // R153 "LCSP Data / Table row / reports"
+  R153: REPORTS_LIST_CAPTURE,
+  // R154 "LCSP Data / Table row / requests"
+  R154: REQUESTS_CAPTURE,
 };
