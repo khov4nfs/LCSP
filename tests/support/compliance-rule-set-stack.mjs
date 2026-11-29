@@ -562,9 +562,10 @@ export async function startStack({
            ordinal, state, "submittedBy", "approvedBy", "approvedAt"
          ) VALUES (
            $1, $2, $3, $4,
-           'USER_FACING_TRANSPARENCY', '2026-v1', 'Transparency', 'Minh bạch',
+           'USER_FACING_TRANSPARENCY', 'LCSP_RULE_THEMES_V1', 'Transparency', 'Minh bạch',
            'Transparency description', 'Mô tả minh bạch',
-           'Rationale', 'Lý do', 'DEPLOYER', 'DEPLOYMENT', '[]'::jsonb,
+           'Rationale', 'Lý do', 'DEPLOYER', 'DEPLOYMENT',
+           '[{"documentId":"SYNTHETIC-NOTICE-INSTRUMENT","locator":"art-1"}]'::jsonb,
            $5, 'APPROVED', 'test-user', 'test-admin', now()
          ) ON CONFLICT DO NOTHING`,
         [
