@@ -74,14 +74,13 @@ export class GetHumanRequestsHandler implements IQueryHandler<GetHumanRequestsQu
                       ]
                 ).map((b) => ({
                   ...b,
-                  criterionIds: [...dep.criterionIds],
+                  // Preserve exact fact/criterion binding as empty when no schema-level
+                  // criterion-to-requirement link exists; rule-level criteria stay on dependencies.
+                  criterionIds: [],
                   citationRole: depRole,
                 }));
                 const existing = byKey.get(key);
                 if (existing) {
-                  existing.criterionIds = [
-                    ...new Set([...existing.criterionIds, ...dep.criterionIds]),
-                  ];
                   for (const t of cit.legalRequirementTitles) {
                     if (!existing.legalRequirementTitles.includes(t)) {
                       existing.legalRequirementTitles.push(t);
@@ -92,7 +91,7 @@ export class GetHumanRequestsHandler implements IQueryHandler<GetHumanRequestsQu
                   byKey.set(key, {
                     ...cit,
                     citationRole: depRole,
-                    criterionIds: [...dep.criterionIds],
+                    criterionIds: [],
                     legalRequirementTitles: [...cit.legalRequirementTitles],
                     bindings: depBindings,
                   });

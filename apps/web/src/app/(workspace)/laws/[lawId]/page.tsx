@@ -11,6 +11,7 @@ export default async function LegalDocumentPage({
   const resolvedSearch = searchParams ? await searchParams : {};
   return (
     <LegalDocumentReaderPage
+      key={`${lawId}::${resolvedSearch.locator ?? ""}::${resolvedSearch.assessmentId ?? ""}`}
       documentRowId={lawId}
       initialLocator={resolvedSearch.locator}
       assessmentId={resolvedSearch.assessmentId}

@@ -230,6 +230,63 @@ test("P10 P1-01/P1-04: buildLegalRulePresentationModel surfaces verified Finding
     verifiedFindingsModel.citations[0]?.contentSha256,
     `sha256:${"a".repeat(64)}`,
   );
+
+  // Rejected canonical projection (provenanceVerified=false) must not coalesce active-library metadata
+  const rejectedFindingsModel = buildLegalRulePresentationModel({
+    turn: baseTurn as never,
+    catalog: {
+      ruleSetVersionId: "rsv-vn-1",
+      rules: [
+        {
+          assessmentRuleId: "INTERNAL_RULE_CROSS_BORDER_01",
+          concept: "Cross-border personal data transfer impact assessment",
+          summary:
+            "Requires transfer impact assessment under Law 91/2025/QH15.",
+          legalRequirements: [
+            {
+              legalRequirementId: "LR-1",
+              title: "Article 20(2) Transfer Impact Assessment",
+              sources: [
+                {
+                  documentId: "91-2025-QH15",
+                  locator: "art-20::cl-2",
+                  provenanceVerified: false,
+                  rawContent: null,
+                  contentSha256: `sha256:${"0".repeat(64)}`,
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    } as never,
+    library: {
+      versionId: "55555555-5555-4555-8555-555555555555",
+      documents: [
+        {
+          id: "22222222-2222-4222-8222-222222222222",
+          documentId: "91-2025-QH15",
+          title: "Luật Bảo vệ dữ liệu cá nhân",
+          sourceUrl:
+            "https://congbao.chinhphu.vn/van-ban/luat-so-91-2025-qh15-45578.htm",
+          sourceEffectStatus: "EFFECTIVE",
+          effectiveDate: "2026-01-01",
+          hasOriginal: true,
+        },
+      ],
+    } as never,
+    provenance: {
+      pins: {
+        ruleSet: {
+          legalSourceVersion: "55555555-5555-4555-8555-555555555555",
+        },
+      },
+    } as never,
+  });
+  assert.equal(rejectedFindingsModel.citations[0]?.provenanceVerified, false);
+  assert.equal(rejectedFindingsModel.citations[0]?.documentRowId, null);
+  assert.equal(rejectedFindingsModel.citations[0]?.sourceUrl, null);
+  assert.equal(rejectedFindingsModel.citations[0]?.hasOriginal, false);
 });
 
 test("P10 P0-02/P1-01: RawLegalRuleViewer renders distinct PINNED, PARTIAL, and MISSING states with unique heading IDs and aria-controls", () => {

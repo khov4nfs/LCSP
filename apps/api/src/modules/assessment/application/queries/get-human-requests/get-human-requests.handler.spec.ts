@@ -138,12 +138,16 @@ describe("GetHumanRequestsHandler (P10 read model + BOLA)", () => {
     expect(res.caseRevision).toBe(3);
     expect(res.requests).toHaveLength(1);
     expect(res.requests[0]?.legalCitations).toHaveLength(1);
+    expect(res.requests[0]?.dependencies[0]?.criterionIds).toEqual([
+      "CRIT-TIA-1",
+    ]);
     expect(res.requests[0]?.legalCitations?.[0]).toMatchObject({
       documentId: "91-2025-QH15",
       documentNumber: "91/2025/QH15",
       legalSourceVersionId: versionId,
       locator: "art-20::cl-2",
-      criterionIds: ["CRIT-TIA-1"],
+      criterionIds: [],
+      citationRole: "RULE_CONTEXT",
       legalRequirementId: "LR-91-20-2",
       legalRequirementTitles: [
         "Đánh giá tác động chuyển dữ liệu cá nhân xuyên biên giới",
@@ -356,20 +360,18 @@ describe("GetHumanRequestsHandler (P10 read model + BOLA)", () => {
         expect.objectContaining({
           assessmentRuleId: "RULE-PRIMARY",
           legalRequirementId: "LR-1",
-          criterionIds: ["CRIT-1"],
+          criterionIds: [],
           citationRole: "RULE_CONTEXT",
         }),
         expect.objectContaining({
           assessmentRuleId: "RULE-DEP-2",
           legalRequirementId: "LR-2",
-          criterionIds: ["CRIT-2"],
+          criterionIds: [],
           citationRole: "RULE_CONTEXT",
         }),
       ]),
     );
-    expect(mergedValid?.criterionIds).toEqual(
-      expect.arrayContaining(["CRIT-1", "CRIT-2"]),
-    );
+    expect(mergedValid?.criterionIds).toEqual([]);
     expect(mergedValid?.legalRequirementTitles).toEqual(
       expect.arrayContaining([
         "Yêu cầu lập hồ sơ đánh giá tác động",

@@ -338,14 +338,17 @@ export function buildLegalRulePresentationModel(params: {
       const key = `${src.documentId}::${src.locator}`;
       if (seenCitationKeys.has(key)) continue;
       seenCitationKeys.add(key);
-      const docMatch = libraryMatchesPinnedVersion
-        ? library?.documents?.find((doc) => doc.documentId === src.documentId)
-        : undefined;
-      const docTitle =
-        src.documentTitle ??
-        (src.documentId
-          ? legalDocumentDisplayName(src.documentId, docMatch?.title)
-          : (docMatch?.title ?? src.documentId));
+      const isRejectedProjection = src.provenanceVerified === false;
+      const docMatch =
+        !isRejectedProjection && libraryMatchesPinnedVersion
+          ? library?.documents?.find((doc) => doc.documentId === src.documentId)
+          : undefined;
+      const docTitle = isRejectedProjection
+        ? (src.documentTitle ?? src.documentId)
+        : (src.documentTitle ??
+          (src.documentId
+            ? legalDocumentDisplayName(src.documentId, docMatch?.title)
+            : (docMatch?.title ?? src.documentId)));
       const docNumber =
         src.documentNumber ??
         (src.documentId ? extractLegalDocumentNumber(src.documentId) : null) ??
@@ -354,15 +357,24 @@ export function buildLegalRulePresentationModel(params: {
         documentId: src.documentId,
         documentTitle: docTitle,
         documentNumber: docNumber,
-        documentRowId: src.documentRowId ?? docMatch?.id ?? null,
+        documentRowId: isRejectedProjection
+          ? null
+          : (src.documentRowId ?? docMatch?.id ?? null),
         legalSourceVersionId: src.legalSourceVersionId ?? pinnedLegalVersionId,
         locator: src.locator,
-        sourceUrl: src.sourceUrl ?? docMatch?.sourceUrl ?? null,
-        effectiveStatus:
-          src.effectiveStatus ?? docMatch?.sourceEffectStatus ?? null,
-        effectiveDate: src.effectiveDate ?? docMatch?.effectiveDate ?? null,
-        hasOriginal: src.hasOriginal ?? docMatch?.hasOriginal ?? false,
-        rawContent: src.rawContent ?? null,
+        sourceUrl: isRejectedProjection
+          ? null
+          : (src.sourceUrl ?? docMatch?.sourceUrl ?? null),
+        effectiveStatus: isRejectedProjection
+          ? null
+          : (src.effectiveStatus ?? docMatch?.sourceEffectStatus ?? null),
+        effectiveDate: isRejectedProjection
+          ? null
+          : (src.effectiveDate ?? docMatch?.effectiveDate ?? null),
+        hasOriginal: isRejectedProjection
+          ? false
+          : (src.hasOriginal ?? docMatch?.hasOriginal ?? false),
+        rawContent: isRejectedProjection ? null : (src.rawContent ?? null),
         contentSha256: src.contentSha256 ?? null,
         provenanceVerified: src.provenanceVerified ?? false,
         legalRequirementTitle: req.title ?? null,

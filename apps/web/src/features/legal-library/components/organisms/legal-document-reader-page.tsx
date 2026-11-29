@@ -130,6 +130,7 @@ export function LegalDocumentReaderPage({
   );
   const requestedLocatorMissing =
     Boolean(initialLocator) &&
+    pageOverride === null &&
     !browseAnyway &&
     (isPinnedAssessmentMode
       ? pinnedQuery.data!.matchedLocator === null

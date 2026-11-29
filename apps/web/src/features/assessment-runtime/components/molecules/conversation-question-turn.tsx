@@ -73,8 +73,28 @@ export function ConversationQuestionTurn({
           resolutionAttemptsLabel={copy("question.resolutionAttemptsLabel")}
           defaultExpanded={turn.open}
         />
+        {turn.open ? (
+          <div aria-labelledby={titleId} role="group" className="pt-1">
+            <ResponseForm failed={failed} staleConflict={staleConflict}>
+              <StructuredAnswerControl
+                mode={mode}
+                choices={request.choices}
+                idBase={`answer-${request.requestId}`}
+                pending={pending}
+                failed={failed}
+                staleConflict={staleConflict}
+                onSubmit={onAnswer}
+              />
+            </ResponseForm>
+          </div>
+        ) : null}
+        {unknownRecorded ? (
+          <p className="text-xs text-muted-foreground">
+            {copy("question.unknownRecorded")}
+          </p>
+        ) : null}
         {/* P10: Render pinned Vietnamese legal basis citations directly inside the HITL question,
-            or explicitly state that no pinned legal citation is available from the API. */}
+            or explicitly state that no pinned legal citation is available. */}
         <section
           aria-labelledby={`${titleId}-legal-basis`}
           className="flex flex-col gap-2"
@@ -120,26 +140,6 @@ export function ConversationQuestionTurn({
             </p>
           )}
         </section>
-        {turn.open ? (
-          <div aria-labelledby={titleId} role="group" className="pt-1">
-            <ResponseForm failed={failed} staleConflict={staleConflict}>
-              <StructuredAnswerControl
-                mode={mode}
-                choices={request.choices}
-                idBase={`answer-${request.requestId}`}
-                pending={pending}
-                failed={failed}
-                staleConflict={staleConflict}
-                onSubmit={onAnswer}
-              />
-            </ResponseForm>
-          </div>
-        ) : null}
-        {unknownRecorded ? (
-          <p className="text-xs text-muted-foreground">
-            {copy("question.unknownRecorded")}
-          </p>
-        ) : null}
       </div>
     </ChatMessage>
   );
