@@ -13,3 +13,8 @@
 - `validate_xtrareg_source_admission(...)` passed with 0 errors.
 - `validate_xtrareg_gold_dataset(...)` passed all structural, citation, split-isolation, and `DEVELOPMENT_ONLY` exclusion checks, returning only `["XTRAREG_GOLD_NOT_INDEPENDENTLY_REVIEWED"]` until independent legal expert review is completed.
 - Historical GDPR diagnostic (`deepagents/evals/reports/xtrareg-gdpr-v1/report.md`) is preserved immutably as `SUPERSEDED_NON_ACCEPTANCE` and excluded from active legal scoring.
+
+## Snapshot Boundary & Cross-Task Compatibility
+
+- **Fixed Snapshot Boundary (`asOfDate = 2026-11-28`)**: Corpus admission pins documents against `2026-11-28` (`OFFICIAL_DOCUMENT_PROVENANCE` effective dates `<= 2026-11-28`). P14 benchmark cases do not yet enforce per-case temporal/transition applicability; provision-specific temporal review and material cross-references are carried into the consolidated final research validation phase.
+- **P13 Compatibility (`cross_file_cases.json`)**: Code-only retrieval cases (`direct`..`hard_negative`) remain pure repository diagnostics without invented legal rules; the 8 `pilotCaseId`-linked controls (`CASE-21`..`CASE-28`) resolve to the rebound official Vietnamese P14 cases in `evals/fixtures/benchmark/cases.json` without duplicating the harness.

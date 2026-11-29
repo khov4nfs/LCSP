@@ -147,6 +147,7 @@ def build_benchmark_manifest(
     cases: Sequence[BenchmarkCase],
     config: RunConfig,
     manual_reviews: Sequence[ManualReviewRecord] = (),
+    require_official_vn: bool = True,
 ) -> dict[str, Any]:
     """Business purpose: Build an immutable, content-hashed run manifest with expected trial inventory (AC1).
 
@@ -217,7 +218,7 @@ def build_benchmark_manifest(
             "stage": exp.stage,
             "trialIndex": t_idx,
             "mode": config.mode,
-            "evaluationCohort": c.evaluation_cohort or "ARCHIVED_DIAGNOSTIC",
+            "evaluationCohort": (c.evaluation_cohort or "ARCHIVED_DIAGNOSTIC") if require_official_vn else "ARCHIVED_DIAGNOSTIC",
             "split": c.split,
             "isFaultInjection": c.is_fault_injection,
             "isNegativeControl": c.is_negative_control,
@@ -238,6 +239,10 @@ def build_benchmark_manifest(
         "runConfigSha256": config_sha,
         "expectedInventorySha256": stable_hash(expected_inventory),
         "governanceMode": "PRODUCTION_DEFAULT" if config.mode == "LIVE" else "OFFLINE_TEST_BYPASS",
+        "sourceAdmission": {
+            "requiredOfficialVn": require_official_vn,
+            "disposition": "OFFICIAL_VN_VERIFIED" if require_official_vn else "ARCHIVED_DIAGNOSTIC_BYPASS",
+        },
     }
     gold_revisions = sorted({c.gold_rubric.gold_revision for c in cases})
     base_manifest = build_runtime_manifest(
@@ -1355,6 +1360,7 @@ def _run_offline_fixture_stage(
     thread_id: str,
     expectation: StageExpectation,
     trace_dir: Path,
+    require_official_vn: bool = True,
 ) -> TrialOutcome:
     """Business purpose: Grade one stage in OFFLINE_FIXTURE mode without invoking any LLM or network.
 
@@ -1387,7 +1393,7 @@ def _run_offline_fixture_stage(
             thread_id=thread_id,
             mode="OFFLINE_FIXTURE",
             split=case.split,
-            evaluation_cohort=case.evaluation_cohort or "ARCHIVED_DIAGNOSTIC",
+            evaluation_cohort=(case.evaluation_cohort or "ARCHIVED_DIAGNOSTIC") if require_official_vn else "ARCHIVED_DIAGNOSTIC",
             expectation=expectation,
             is_negative_control=case.is_negative_control,
             is_fault_injection=case.is_fault_injection,
@@ -1413,7 +1419,7 @@ def _run_offline_fixture_stage(
             thread_id=thread_id,
             mode="OFFLINE_FIXTURE",
             split=case.split,
-            evaluation_cohort=case.evaluation_cohort or "ARCHIVED_DIAGNOSTIC",
+            evaluation_cohort=(case.evaluation_cohort or "ARCHIVED_DIAGNOSTIC") if require_official_vn else "ARCHIVED_DIAGNOSTIC",
             expectation=expectation,
             is_negative_control=case.is_negative_control,
             is_fault_injection=case.is_fault_injection,
@@ -1467,6 +1473,7 @@ def _run_real_root_trial(
     config: RunConfig,
     trace_dir: Path,
     live_model_factory: Callable[[BenchmarkCase, RunConfig], Any] | None = None,
+    require_official_vn: bool = True,
 ) -> list[TrialOutcome]:
     """Business purpose: Execute one full trial through real assessment_root.runner.run_assessment_root().
 
@@ -1675,7 +1682,7 @@ def _run_real_root_trial(
             thread_id=thread_id,
             mode=config.mode,
             split=case.split,
-            evaluation_cohort=case.evaluation_cohort or "ARCHIVED_DIAGNOSTIC",
+            evaluation_cohort=(case.evaluation_cohort or "ARCHIVED_DIAGNOSTIC") if require_official_vn else "ARCHIVED_DIAGNOSTIC",
             expectation=expectation,
             is_negative_control=case.is_negative_control,
             is_fault_injection=case.is_fault_injection,
@@ -1797,6 +1804,7 @@ def run_benchmark(
         cases=cases,
         config=config,
         manual_reviews=manual_reviews,
+        require_official_vn=require_official_vn,
     )
     save_runtime_manifest(run_dir / "manifest.json", manifest)
 
@@ -1818,6 +1826,7 @@ def run_benchmark(
                             thread_id=thread_id,
                             expectation=exp,
                             trace_dir=trace_dir,
+                            require_official_vn=require_official_vn,
                         )
                         for exp in case.gold_rubric.stages
                     ]
@@ -1829,6 +1838,7 @@ def run_benchmark(
                         config=config,
                         trace_dir=trace_dir,
                         live_model_factory=live_model_factory,
+                        require_official_vn=require_official_vn,
                     )
                 for outcome in trial_outcomes:
                     outcomes.append(outcome)

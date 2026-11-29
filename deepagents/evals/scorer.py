@@ -688,6 +688,12 @@ def validate_run_artifacts_for_scoring(
     if not isinstance(expected_inv, list):
         raise ValueError("SCORING_EXPECTED_INVENTORY_MISSING")
 
+    admission_pin = (manifest.get("sourcePins") or {}).get("sourceAdmission") or manifest.get("sourceAdmission") or {}
+    if admission_pin.get("requiredOfficialVn") is False:
+        for item in outcomes:
+            if item.evaluation_cohort == "LEGAL_SEMANTIC":
+                raise ValueError(f"SCORING_BYPASSED_ADMISSION_LEGAL_COHORT_FORBIDDEN:{item.case_id}")
+
     expected_map = {
         (row["caseId"], int(row["trialIndex"]), row["stage"]): row
         for row in expected_inv

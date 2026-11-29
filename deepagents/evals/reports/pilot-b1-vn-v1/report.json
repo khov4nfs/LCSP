@@ -90,7 +90,7 @@
     "outOfScopeRuleRejection": "NOT_TESTED",
     "unverifiedReferenceRejection": "NOT_TESTED"
   },
-  "manifestSha256": "2a0cf274900f100015b8cc4793314fbc40b57e7565d4eaa6b6f624d8ff41dd40",
+  "manifestSha256": "38f5fba3709fd552027ff1b8a0e4b8b86c46a88c09b23f7b5bd080b377dbf993",
   "manualSemanticReviewP15": {
     "expertVerified": {
       "authorityRespectedRate": null,
@@ -118,11 +118,11 @@
         "RUBRIC_MISMATCH": 15
       },
       "latency": {
-        "maxMs": 3.206,
-        "meanMs": 2.21,
-        "minMs": 1.942,
-        "p50Ms": 2.149,
-        "p95Ms": 2.766
+        "maxMs": 3.799,
+        "meanMs": 2.431,
+        "minMs": 2.058,
+        "p50Ms": 2.3,
+        "p95Ms": 3.181
       },
       "passPowK": {
         "pass^1": {
@@ -162,11 +162,11 @@
         "RUBRIC_MISMATCH": 18
       },
       "latency": {
-        "maxMs": 3.244,
-        "meanMs": 2.183,
-        "minMs": 2.065,
-        "p50Ms": 2.118,
-        "p95Ms": 2.243
+        "maxMs": 3.474,
+        "meanMs": 2.371,
+        "minMs": 2.119,
+        "p50Ms": 2.344,
+        "p95Ms": 2.474
       },
       "passPowK": {
         "pass^1": {
@@ -206,11 +206,11 @@
         "RUBRIC_MISMATCH": 21
       },
       "latency": {
-        "maxMs": 3.206,
-        "meanMs": 2.177,
-        "minMs": 1.942,
-        "p50Ms": 2.152,
-        "p95Ms": 2.306
+        "maxMs": 3.799,
+        "meanMs": 2.359,
+        "minMs": 2.058,
+        "p50Ms": 2.322,
+        "p95Ms": 2.474
       },
       "passPowK": {
         "pass^1": {
@@ -250,11 +250,11 @@
         "RUBRIC_MISMATCH": 33
       },
       "latency": {
-        "maxMs": 3.244,
-        "meanMs": 2.196,
-        "minMs": 1.942,
-        "p50Ms": 2.14,
-        "p95Ms": 2.766
+        "maxMs": 3.799,
+        "meanMs": 2.399,
+        "minMs": 2.058,
+        "p50Ms": 2.325,
+        "p95Ms": 3.181
       },
       "passPowK": {
         "pass^1": {
@@ -295,11 +295,11 @@
       "RUBRIC_MISMATCH": 48
     },
     "latency": {
-      "maxMs": 351.177,
-      "meanMs": 8.895,
-      "minMs": 1.632,
-      "p50Ms": 2.121,
-      "p95Ms": 2.418
+      "maxMs": 365.153,
+      "meanMs": 9.421,
+      "minMs": 1.875,
+      "p50Ms": 2.305,
+      "p95Ms": 2.554
     },
     "passPowK": {
       "pass^1": {

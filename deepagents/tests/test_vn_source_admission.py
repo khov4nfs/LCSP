@@ -392,8 +392,9 @@ def test_denominator_flag_mutation_missing_inventory_and_archived_diagnostic(tmp
     with pytest.raises(ValueError, match="SCORING_INVENTORY_PROVENANCE_MISSING"):
         validate_run_artifacts_for_scoring(bad_manifest, [trial], base_dir=run_dir)
 
-    # 3. Historical/non-acceptance diagnostic with evaluation_cohort=None runs safely under
-    #    require_official_vn=False as ARCHIVED_DIAGNOSTIC without entering semanticReliability
+    # 3. Historical/non-acceptance diagnostic with evaluation_cohort=None OR explicit
+    #    LEGAL_SEMANTIC + foreign/synthetic provision under require_official_vn=False
+    #    must be forced to ARCHIVED_DIAGNOSTIC and never produce semanticReliability metrics.
     archived_case = c_legal.model_copy(update={"evaluation_cohort": None})
     arch_report = run_benchmark(
         cases=[archived_case],
@@ -404,6 +405,54 @@ def test_denominator_flag_mutation_missing_inventory_and_archived_diagnostic(tmp
     )
     assert arch_report["semanticReliability"]["overall"]["totalTrials"] == 0
     assert arch_report["archivedDiagnostic"]["totalTrials"] == 1
+
+    foreign_content = "GDPR Article 5(1)(a) Regulation (EU) 2016/679"
+    foreign_legal_case = c_legal.model_copy(
+        update={
+            "evaluation_cohort": "LEGAL_SEMANTIC",
+            "legal_provisions": (
+                c_legal.legal_provisions[0].model_copy(
+                    update={
+                        "document_id": "gdpr-pinned-v1.0.0",
+                        "content": foreign_content,
+                        "content_sha256": sha256(foreign_content.encode("utf-8")).hexdigest(),
+                        "source_kind": "SYNTHETIC_PINNED_LAW",
+                    }
+                ),
+            ),
+        }
+    )
+    bypass_p14 = run_benchmark(
+        cases=[foreign_legal_case],
+        config=RunConfig(mode="OFFLINE_FIXTURE", split="DEV", trials_per_case=1, k_values=(1,)),
+        output_dir=tmp_path,
+        run_id="bypass-p14",
+        require_official_vn=False,
+    )
+    assert bypass_p14["semanticReliability"]["overall"]["totalTrials"] == 0
+    assert bypass_p14["archivedDiagnostic"]["totalTrials"] == 1
+    bypass_manifest = json.loads((tmp_path / "bypass-p14" / "manifest.json").read_text(encoding="utf-8"))
+    assert bypass_manifest["sourcePins"]["sourceAdmission"] == {
+        "requiredOfficialVn": False,
+        "disposition": "ARCHIVED_DIAGNOSTIC_BYPASS",
+    }
+    bypass_trial = TrialOutcome.model_validate_json((tmp_path / "bypass-p14" / "trials.jsonl").read_text(encoding="utf-8").splitlines()[0])
+    with pytest.raises(ValueError, match="SCORING_BYPASSED_ADMISSION_LEGAL_COHORT_FORBIDDEN"):
+        validate_run_artifacts_for_scoring(
+            bypass_manifest,
+            [bypass_trial.model_copy(update={"evaluation_cohort": "LEGAL_SEMANTIC"})],
+            base_dir=tmp_path / "bypass-p14",
+        )
+
+    bypass_b1 = run_b1_baseline(
+        cases=[foreign_legal_case],
+        config=RunConfig(mode="OFFLINE_FIXTURE", split="DEV", trials_per_case=1, k_values=(1,)),
+        output_dir=tmp_path,
+        run_id="bypass-b1",
+        require_official_vn=False,
+    )
+    assert bypass_b1["semanticReliability"]["overall"]["totalTrials"] == 0
+    assert bypass_b1["archivedDiagnostic"]["totalTrials"] == 1
 
     # 4. XTRAREG source with mismatched asOfDate is rejected
     vn_source = json.loads(VN_XTRAREG_SOURCE.read_text(encoding="utf-8"))

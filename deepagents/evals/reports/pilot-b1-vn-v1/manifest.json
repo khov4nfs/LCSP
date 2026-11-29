@@ -1041,7 +1041,7 @@
       "tools.schema-guidance": "r4-fact-need-provenance-2026-11-16"
     }
   },
-  "manifestSha256": "2a0cf274900f100015b8cc4793314fbc40b57e7565d4eaa6b6f624d8ff41dd40",
+  "manifestSha256": "38f5fba3709fd552027ff1b8a0e4b8b86c46a88c09b23f7b5bd080b377dbf993",
   "model": {
     "adapterClass": "SimpleNamespace",
     "configuredModelId": "offline-scripted"
@@ -1061,7 +1061,11 @@
     "expectedInventorySha256": "73286e0582b21f405df96c67da01abe9beb30b938dbb63c085bc35aa5c3fd868",
     "repoPinsSha256": "38450cde2d2230d38d5362361e81a1010ca963fe2bde4bc74f84fc62e82e0913",
     "ruleSetPinsSha256": "0d7d23c69f48acc27a8d9f0fa817599b97a4f3b4f2ad2fb03427b543b36c8104",
-    "runConfigSha256": "d95d8721687d38edb009a7d1df392b27556485a178ba5a9ee7a846dd5a578ce0"
+    "runConfigSha256": "d95d8721687d38edb009a7d1df392b27556485a178ba5a9ee7a846dd5a578ce0",
+    "sourceAdmission": {
+      "disposition": "OFFICIAL_VN_VERIFIED",
+      "requiredOfficialVn": true
+    }
   },
   "toolDescriptionsSha256": {},
   "usage": {

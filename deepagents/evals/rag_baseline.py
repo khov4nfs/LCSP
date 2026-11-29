@@ -512,6 +512,7 @@ def build_b1_manifest(
     cases: Sequence[BenchmarkCase],
     config: RunConfig,
     retrieval_config: B1RetrievalConfig,
+    require_official_vn: bool = True,
 ) -> dict[str, Any]:
     """Business purpose: Build a B1-specific immutable manifest with exact single-stage inventory (P1).
 
@@ -549,7 +550,7 @@ def build_b1_manifest(
             "stage": c.gold_rubric.stages[0].stage,
             "trialIndex": t_idx,
             "mode": config.mode,
-            "evaluationCohort": c.evaluation_cohort or "ARCHIVED_DIAGNOSTIC",
+            "evaluationCohort": (c.evaluation_cohort or "ARCHIVED_DIAGNOSTIC") if require_official_vn else "ARCHIVED_DIAGNOSTIC",
             "split": c.split,
             "isFaultInjection": c.is_fault_injection,
             "isNegativeControl": c.is_negative_control,
@@ -573,6 +574,10 @@ def build_b1_manifest(
         "ruleSetPinsSha256": stable_hash({c.case_id: [r.model_dump() for r in c.rule_definitions] for c in cases}),
         "expectedInventorySha256": stable_hash(expected_inventory),
         "runConfigSha256": stable_hash(config.model_dump()),
+        "sourceAdmission": {
+            "requiredOfficialVn": require_official_vn,
+            "disposition": "OFFICIAL_VN_VERIFIED" if require_official_vn else "ARCHIVED_DIAGNOSTIC_BYPASS",
+        },
     }
     base = build_runtime_manifest(
         run_id=run_id,
@@ -712,7 +717,13 @@ def run_b1_baseline(
     trace_dir = run_dir / "traces"
     trace_dir.mkdir(parents=True, exist_ok=True)
 
-    manifest = build_b1_manifest(run_id=resolved_run_id, cases=cases, config=config, retrieval_config=r_cfg)
+    manifest = build_b1_manifest(
+        run_id=resolved_run_id,
+        cases=cases,
+        config=config,
+        retrieval_config=r_cfg,
+        require_official_vn=require_official_vn,
+    )
     save_runtime_manifest(run_dir / "manifest.json", manifest)
 
     outcomes: list[TrialOutcome] = []
@@ -833,7 +844,7 @@ def run_b1_baseline(
                     thread_id=thread_id,
                     mode=config.mode,
                     split=case.split,
-                    evaluation_cohort=case.evaluation_cohort or "ARCHIVED_DIAGNOSTIC",
+                    evaluation_cohort=(case.evaluation_cohort or "ARCHIVED_DIAGNOSTIC") if require_official_vn else "ARCHIVED_DIAGNOSTIC",
                     expectation=expectation,
                     is_negative_control=case.is_negative_control,
                     is_fault_injection=case.is_fault_injection,

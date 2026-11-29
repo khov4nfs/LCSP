@@ -22,7 +22,7 @@
   "retrievalArtifact": {
     "caseId": "CASE-10",
     "path": "retrieved_evidence.jsonl",
-    "threadId": "05401d89-7871-4870-8ec2-60d50eb16781",
+    "threadId": "8effa26f-bee1-43a2-89ea-8b0ecdfa53dc",
     "trialIndex": 2
   },
   "retrievalStatus": "RETRIEVED",
@@ -32,6 +32,6 @@
   ],
   "runId": "pilot-b1-vn-v1",
   "stage": "INITIAL",
-  "threadId": "05401d89-7871-4870-8ec2-60d50eb16781",
+  "threadId": "8effa26f-bee1-43a2-89ea-8b0ecdfa53dc",
   "trialIndex": 2
 }
