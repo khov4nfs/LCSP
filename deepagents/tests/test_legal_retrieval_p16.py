@@ -15,6 +15,7 @@ from evals.legal_retrieval import (
     ReviewReceipt,
     _bm25_retrieve,
     _build_corpus_units,
+    _required_lead_in_texts,
     evaluate_retrieval_hits,
     product_search_pinned_legal_source,
     run_legal_retrieval_benchmark,
@@ -424,7 +425,31 @@ def test_p16_rejects_sibling_component_substitution_missing_component_narrowed_g
     m_full, _ = evaluate_retrieval_hits(queries=[lr10], hits_by_query={lr10.queryId: [full_ctx_hit]}, corpus=corpus)
     assert m_raw["citationValidHitRecallAtK"]["recall@5"] == 1.0
     assert m_raw["citationValidBodySpanUnionCoverageAt5"] == 1.0
+    assert m_raw["materialContextEligibleSpanCount"] == 1
+    assert m_raw["materialContextPreservedSpanCount"] == 0
     assert m_raw["materialContextPreservedRateAt5"] == 0.0
     assert m_raw["citationValidFullSpanRecallAtK"]["fullRecall@5"] == 0.0
     assert m_full["citationValidFullSpanRecallAtK"]["fullRecall@5"] == 1.0
+    assert m_full["materialContextEligibleSpanCount"] == 1
+    assert m_full["materialContextPreservedSpanCount"] == 1
     assert m_full["materialContextPreservedRateAt5"] == 1.0
+
+    # 5. Material-context metric excludes spans without required lead-ins (N/A when none eligible)
+    # and scores missing retrieval on eligible spans as 0.0 (never vacuous 1.0).
+    no_req_q = next(
+        q for q in dataset.queries
+        if all(not _required_lead_in_texts(corpus.documents[g.documentNumber], g.locator) for g in q.goldSpans)
+    )
+    m_nohit_noreq, pq_noreq = evaluate_retrieval_hits(queries=[no_req_q], hits_by_query={}, corpus=corpus)
+    assert m_nohit_noreq["materialContextEligibleSpanCount"] == 0
+    assert m_nohit_noreq["materialContextPreservedSpanCount"] == 0
+    assert m_nohit_noreq["materialContextPreservedRateAt5"] is None
+    assert pq_noreq[0]["materialContextEligibleSpanCount"] == 0
+    assert pq_noreq[0]["materialContextPreservedAt5"] is None
+
+    m_nohit_req, pq_req = evaluate_retrieval_hits(queries=[lr10], hits_by_query={}, corpus=corpus)
+    assert m_nohit_req["materialContextEligibleSpanCount"] == 1
+    assert m_nohit_req["materialContextPreservedSpanCount"] == 0
+    assert m_nohit_req["materialContextPreservedRateAt5"] == 0.0
+    assert pq_req[0]["materialContextEligibleSpanCount"] == 1
+    assert pq_req[0]["materialContextPreservedAt5"] == 0.0

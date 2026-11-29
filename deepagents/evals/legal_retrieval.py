@@ -967,7 +967,8 @@ def evaluate_retrieval_hits(
     empty_query_counts = {k: 0 for k in k_values}
     raw_union_sum = 0.0
     valid_union_sum = 0.0
-    material_ctx_sum = 0.0
+    eligible_lead_in_spans = 0
+    preserved_lead_in_spans = 0
     context_chars_sum = 0
     per_query: list[dict[str, Any]] = []
 
@@ -1006,10 +1007,24 @@ def evaluate_retrieval_hits(
         context_chars_sum += sum(len(h.text) for h in top5_hits)
         q_raw_union = sum(_gold_component_coverage(top5_hits, g) for g in q.goldSpans) / len(q.goldSpans)
         q_val_union = sum(_gold_component_coverage(top5_valid, g) for g in q.goldSpans) / len(q.goldSpans)
-        q_mat_ctx = sum(1.0 for g in q.goldSpans if _hits_preserve_material_lead_in(top5_valid, g, corpus)) / len(q.goldSpans)
+
+        # Measure required-lead-in preservation strictly over eligible gold spans (spans whose
+        # canonical assembly prepends a parent clauseLeadIn/articleLeadIn). Spans without required
+        # lead-ins are excluded from this denominator so absent retrieval never scores as preserved.
+        q_eligible = 0
+        q_preserved = 0
+        for g in q.goldSpans:
+            g_doc = corpus.documents.get(g.documentNumber)
+            if g_doc is not None and _required_lead_in_texts(g_doc, g.locator):
+                q_eligible += 1
+                if _hits_preserve_material_lead_in(top5_valid, g, corpus):
+                    q_preserved += 1
+        eligible_lead_in_spans += q_eligible
+        preserved_lead_in_spans += q_preserved
+        q_mat_ctx = round(q_preserved / q_eligible, 6) if q_eligible > 0 else None
+
         raw_union_sum += q_raw_union
         valid_union_sum += q_val_union
-        material_ctx_sum += q_mat_ctx
 
         per_query.append({
             "queryId": q.queryId,
@@ -1017,7 +1032,8 @@ def evaluate_retrieval_hits(
             "category": q.category,
             "rawSpanUnionCoverageAt5": round(q_raw_union, 6),
             "citationValidSpanUnionCoverageAt5": round(q_val_union, 6),
-            "materialContextPreservedAt5": round(q_mat_ctx, 6),
+            "materialContextEligibleSpanCount": q_eligible,
+            "materialContextPreservedAt5": q_mat_ctx,
             "hits": [
                 {
                     "documentNumber": h.documentNumber,
@@ -1051,7 +1067,13 @@ def evaluate_retrieval_hits(
         "rawSpanUnionCoverageAt5": round(raw_union_sum / n, 4),
         "citationValidSpanUnionCoverageAt5": round(valid_union_sum / n, 4),
         "citationValidBodySpanUnionCoverageAt5": round(valid_union_sum / n, 4),
-        "materialContextPreservedRateAt5": round(material_ctx_sum / n, 4),
+        "materialContextEligibleSpanCount": eligible_lead_in_spans,
+        "materialContextPreservedSpanCount": preserved_lead_in_spans,
+        "materialContextPreservedRateAt5": (
+            round(preserved_lead_in_spans / eligible_lead_in_spans, 4)
+            if eligible_lead_in_spans > 0
+            else None
+        ),
         "meanContextCharsAt5": round(context_chars_sum / n, 1),
     }
     return metrics, per_query

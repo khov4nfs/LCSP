@@ -36,7 +36,9 @@
           "validity@3": 1.0,
           "validity@5": 1.0
         },
-        "materialContextPreservedRateAt5": 0.9583,
+        "materialContextEligibleSpanCount": 6,
+        "materialContextPreservedRateAt5": 0.6667,
+        "materialContextPreservedSpanCount": 4,
         "meanContextCharsAt5": 13036.1,
         "noResultRateAtK": {
           "noResult@1": 0.0,
@@ -98,7 +100,9 @@
           "validity@3": 1.0,
           "validity@5": 1.0
         },
+        "materialContextEligibleSpanCount": 4,
         "materialContextPreservedRateAt5": 1.0,
+        "materialContextPreservedSpanCount": 4,
         "meanContextCharsAt5": 23953.4,
         "noResultRateAtK": {
           "noResult@1": 0.0,
@@ -164,7 +168,9 @@
           "validity@3": 1.0,
           "validity@5": 1.0
         },
-        "materialContextPreservedRateAt5": 0.9583,
+        "materialContextEligibleSpanCount": 6,
+        "materialContextPreservedRateAt5": 0.6667,
+        "materialContextPreservedSpanCount": 4,
         "meanContextCharsAt5": 1319.3,
         "noResultRateAtK": {
           "noResult@1": 0.0,
@@ -226,7 +232,9 @@
           "validity@3": 1.0,
           "validity@5": 1.0
         },
+        "materialContextEligibleSpanCount": 4,
         "materialContextPreservedRateAt5": 1.0,
+        "materialContextPreservedSpanCount": 4,
         "meanContextCharsAt5": 2020.4,
         "noResultRateAtK": {
           "noResult@1": 0.0,
@@ -292,7 +300,9 @@
           "validity@3": 1.0,
           "validity@5": 1.0
         },
-        "materialContextPreservedRateAt5": 0.7396,
+        "materialContextEligibleSpanCount": 6,
+        "materialContextPreservedRateAt5": 0.0,
+        "materialContextPreservedSpanCount": 0,
         "meanContextCharsAt5": 694.4,
         "noResultRateAtK": {
           "noResult@1": 0.375,
@@ -354,7 +364,9 @@
           "validity@3": 1.0,
           "validity@5": 1.0
         },
-        "materialContextPreservedRateAt5": 0.8333,
+        "materialContextEligibleSpanCount": 4,
+        "materialContextPreservedRateAt5": 0.0,
+        "materialContextPreservedSpanCount": 0,
         "meanContextCharsAt5": 455.2,
         "noResultRateAtK": {
           "noResult@1": 0.2778,
