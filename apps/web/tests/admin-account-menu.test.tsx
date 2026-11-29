@@ -77,7 +77,8 @@ test("one account trigger and popover share the same authenticated identity and 
   assert.equal(header?.textContent, trigger?.textContent);
   const popup = document.querySelector('[data-slot="dropdown-menu-content"]');
   assert.match(popup?.textContent ?? "", /Language/);
-  assert.match(popup?.textContent ?? "", /Theme/);
+  // Theme is pinned to Light, so the menu must not offer a theme switch.
+  assert.doesNotMatch(popup?.textContent ?? "", /Theme/);
   assert.match(popup?.textContent ?? "", /Sign out/);
   assert.equal(popup?.getAttribute("data-side"), "top");
 });
