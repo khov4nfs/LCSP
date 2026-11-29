@@ -5,6 +5,7 @@ import {
   LEGAL_RULE_CATALOG_EVENTS as EVENTS,
   LEGAL_RULE_SELECTION_MODES,
   type AssessmentRuleImportResult,
+  type PreparationRuleOutput,
 } from "@lcsp/contracts/legal-rule-catalog";
 import { Injectable } from "@nestjs/common";
 import { CommandHandler, type ICommandHandler } from "@nestjs/cqrs";
@@ -20,8 +21,8 @@ import {
   sha256Hex,
 } from "../../../../assessment/domain/domain-ids.js";
 import {
-  requireSelectedExclusionAuthorization,
   requireSelectedScopeAuthorization,
+  resolveSelectedExclusionAuthorization,
 } from "../../../../compliance-rule-set/infrastructure/persistence/selected-scope-authority.js";
 import { LegalSourceAuthorityService } from "../../../../legal-source/application/services/legal-source-authority.service.js";
 import {
@@ -59,7 +60,8 @@ export class ImportAssessmentRulesHandler implements ICommandHandler<ImportAsses
    * - Every item must target an eligible catalog Legal Rule and pass the same selected-output validation as agent output: identities carry the rule prefix, and every citation exactly matches the pinned source (document, locator, content hash).
    * - An imported result is only a prepared revision; it becomes ACTIVE solely through the explicit activation step, and declared exclusions receive a source-pinned audit receipt.
    * - Exact semantic approval is required for every import item, including dry runs. Unresolved or contradictory exclusions reject.
-   * - A rule with a queued or running Preparation run cannot be replaced; an identical prepared result is acknowledged as a replay without a new revision.
+   * - A rule with a queued or running Preparation run cannot be replaced; a result with the same legal material is acknowledged as a replay without a new revision, whichever path produced it.
+   * - A declared exclusion is stored as the same reviewed, zero-Assessment-Rule result a Preparation run stores, so the catalog shows the rule in the same state after an import or a run.
    *
    * Execution flow:
    * 1. Lock the catalog at the expected revision and verify the pinned source.
@@ -74,7 +76,7 @@ export class ImportAssessmentRulesHandler implements ICommandHandler<ImportAsses
    * - Any failure rolls back the whole import, leaving previous results and the ACTIVE Rule Set unchanged.
    *
    * Side effects:
-   * - A dry run writes nothing. Otherwise creates one selection, one batch and per-rule SUCCEEDED run/result revisions plus audit events in one transaction; enqueues no outbox work and starts no model run.
+   * - A dry run writes nothing. Otherwise creates one selection, one batch and per-rule (item or exclusion) SUCCEEDED run/result revisions plus audit events in one transaction; enqueues no outbox work and starts no model run.
    */
   async execute(
     command: ImportAssessmentRulesCommand,
@@ -136,15 +138,20 @@ export class ImportAssessmentRulesHandler implements ICommandHandler<ImportAsses
         // Every excluded rule must also have positive semantic approval (e.g. NON_DEVELOPMENT)
         // in SelectedRuleScopeAuthorization before dry-run or persistence.
         const exclusionScopeKeys: string[] = [];
+        // The reviewed exclusion output is what a Preparation run would store for a non-assessable rule.
+        const exclusionOutputs: PreparationRuleOutput[] = [];
         for (const [index, excluded] of request.excludedItems.entries()) {
-          const scopeKey = await requireSelectedExclusionAuthorization(
-            tx,
-            hydratedExclusions[index],
-            excluded.reasonCode,
-            cid,
-            this.authority,
-          );
+          const { scopeKey, output } =
+            await resolveSelectedExclusionAuthorization(
+              tx,
+              hydratedExclusions[index],
+              excluded.reasonCode,
+              cid,
+              this.authority,
+            );
+          validateSelectedOutput(hydratedExclusions[index], output, cid);
           exclusionScopeKeys.push(scopeKey);
+          exclusionOutputs.push(output);
         }
         const selected = request.items.map((item) => {
           const entry = entries.get(item.ruleId);
@@ -177,10 +184,19 @@ export class ImportAssessmentRulesHandler implements ICommandHandler<ImportAsses
             this.authority,
             { requireReviewedAuthorization: true },
           );
+        // Items and approved exclusions are recorded identically, so a rule's catalog state
+        // depends on its stored result and not on whether a Preparation run or an import made it.
+        const recorded = [
+          ...prepared,
+          ...hydratedExclusions.map((input, index) => ({
+            input,
+            output: exclusionOutputs[index],
+          })),
+        ];
         if (request.dryRun) {
           // Preview only: report what an import would record, using reads alone.
           const preview: AssessmentRuleImportResult["imported"] = [];
-          for (const { input, output } of prepared) {
+          for (const { input, output } of recorded) {
             const artifact = await tx.preparationRule.findUnique({
               where: { legalRuleId: input.ruleId },
             });
@@ -203,6 +219,7 @@ export class ImportAssessmentRulesHandler implements ICommandHandler<ImportAsses
               isIdenticalCurrentResult(
                 last,
                 preparationInputFingerprint(input),
+                input,
                 output,
               );
             preview.push({
@@ -228,7 +245,7 @@ export class ImportAssessmentRulesHandler implements ICommandHandler<ImportAsses
         // How: Upsert preparation rule artifacts, sort their IDs alphabetically, and lock via a single ordered SELECT ... FOR UPDATE.
         // Invariant: Row lock ordering is strictly deterministic regardless of the order of items in the import payload.
         const importArtifactMap = new Map<string, { id: string }>();
-        for (const { input } of prepared) {
+        for (const { input } of recorded) {
           const artifact = await tx.preparationRule.upsert({
             where: { legalRuleId: input.ruleId },
             create: { legalRuleId: input.ruleId },
@@ -247,7 +264,7 @@ export class ImportAssessmentRulesHandler implements ICommandHandler<ImportAsses
 
         const imported: AssessmentRuleImportResult["imported"] = [];
         let batchId: string | null = null;
-        for (const { input, output } of prepared) {
+        for (const { input, output } of recorded) {
           const artifact = importArtifactMap.get(input.ruleId)!;
           const last = await tx.preparationRuleResult.findFirst({
             where: { preparationRuleId: artifact.id },
@@ -262,7 +279,10 @@ export class ImportAssessmentRulesHandler implements ICommandHandler<ImportAsses
             )
           )
             catalogFailure(E.CONFLICT, cid);
-          if (last && isIdenticalCurrentResult(last, fingerprint, output)) {
+          if (
+            last &&
+            isIdenticalCurrentResult(last, fingerprint, input, output)
+          ) {
             imported.push({
               ruleId: input.ruleId,
               resultId: last.id,
@@ -273,7 +293,7 @@ export class ImportAssessmentRulesHandler implements ICommandHandler<ImportAsses
             continue;
           }
           if (!batchId) {
-            const pending = prepared.map((entry) => entry.input);
+            const pending = recorded.map((entry) => entry.input);
             const selection = await tx.preparationRuleSelection.create({
               data: {
                 catalogVersionId: catalog.id,
@@ -362,7 +382,8 @@ export class ImportAssessmentRulesHandler implements ICommandHandler<ImportAsses
             },
           });
         // Keep an idempotent receipt even for exclusion-only or replay-only
-        // imports. Do not manufacture a prepared revision or dispatch a model.
+        // imports. Never dispatch a model; exclusion results are the reviewed,
+        // zero-assessment-rule output, exactly as a Preparation run stores it.
         if (hydratedExclusions.length) {
           const exclusions = request.excludedItems.map((item, index) => {
             const input = hydratedExclusions[index];
