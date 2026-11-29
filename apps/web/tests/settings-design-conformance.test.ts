@@ -51,8 +51,7 @@ test("General settings composes the profile form with responsive preferences", a
   assert.match(settings, /data-component="GeneralSettingsPanel"/);
   assert.match(settings, /ProfileSettingsSection onReauthenticate/);
   assert.match(settings, /overflow-y-auto px-4 py-8 md:px-8/);
-  // Theme is pinned to Light, so the General panel has no appearance switch.
-  assert.doesNotMatch(settings, /ThemePreferenceControl/);
+  assert.match(settings, /ThemePreferenceControl variant="compact"/);
   assert.match(theme, /data-component="CompactThemePreferenceControl"/);
   assert.match(theme, /h-9\.5 w-30/);
   assert.doesNotMatch(settings, /<Card[\s\S]*GeneralSettingsPanel/);

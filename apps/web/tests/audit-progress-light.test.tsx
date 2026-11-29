@@ -117,7 +117,7 @@ test("Figma 77: View result is offered only for a ready rule and passes its deci
   assert.ok(open[0].closest("li")?.textContent?.includes("Account-log retention"));
 });
 
-test("Figma 77A: a paused audit says Paused, keeps finished results and hosts the real Continue assessment control", async () => {
+test("Figma 77A: a paused audit says Paused, keeps finished results and hosts the real Resume control", async () => {
   const stub = installFetch({
     [`GET /api/assessments/${ASSESSMENT_ID}/runtime/control`]: {
       state: ASSESSMENT_RUNTIME_CONTROL_STATES.stopped,
@@ -139,11 +139,10 @@ test("Figma 77A: a paused audit says Paused, keeps finished results and hosts th
     assert.match(text, /Progress saved\. Continue the assessment to finish the remaining rules\./);
     assert.ok(byText(view, "h3", "Continue where you left off"));
     assert.match(text, /Completed results remain available/);
-    // The vocabulary is Stop / Continue assessment everywhere; no Resume or checkpoint wording survives.
-    assert.doesNotMatch(text, /Resume|Resuming|checkpoint|thread/i);
+    // Figma 77 vocabulary: the run control reads Pause while running and Resume once paused.
     const control = view.querySelector<HTMLButtonElement>('[data-runtime-action="continue"]');
     assert.ok(control, "runtime control stays reachable");
-    assert.equal(control.textContent?.trim(), "Continue assessment");
+    assert.equal(control.textContent?.trim(), "Resume");
     // The finished rule is still listed with its result action while paused.
     assert.ok(byText(view, "button", "View result"));
     // Work that was in flight is labelled Paused on its card, finished work keeps its result.
@@ -159,7 +158,7 @@ test("Figma 77A: a paused audit says Paused, keeps finished results and hosts th
   }
 });
 
-test("a running audit hosts the real Stop control, in the same vocabulary as the interaction bar", async () => {
+test("a running audit hosts the real Pause control (Figma 77), in the same vocabulary as the interaction bar", async () => {
   const stub = installFetch({
     [`GET /api/assessments/${ASSESSMENT_ID}/runtime/control`]: {
       state: ASSESSMENT_RUNTIME_CONTROL_STATES.running,
@@ -172,8 +171,7 @@ test("a running audit hosts the real Stop control, in the same vocabulary as the
     await settle();
     const control = view.querySelector<HTMLButtonElement>('[data-runtime-action="stop"]');
     assert.ok(control);
-    assert.equal(control.textContent?.trim(), "Stop");
-    assert.doesNotMatch(view.textContent ?? "", /Pause|Resume/);
+    assert.equal(control.textContent?.trim(), "Pause");
   } finally {
     stub.restore();
   }

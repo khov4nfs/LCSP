@@ -135,7 +135,7 @@ test("AssessmentRuntimeControls handles Pause -> Pausing… disabled", async () 
     await settle();
     const pauseBtn = view.querySelector<HTMLButtonElement>('[data-runtime-action="stop"]');
     assert.ok(pauseBtn);
-    assert.match(pauseBtn.textContent ?? "", /Stop/);
+    assert.match(pauseBtn.textContent ?? "", /Pause/);
     assert.equal(pauseBtn.disabled, false);
 
     click(pauseBtn);
@@ -172,7 +172,7 @@ test("AssessmentRuntimeControls handles Pause -> Pausing… disabled", async () 
     await settle();
     const pausingBtn = view.querySelector<HTMLButtonElement>('[data-runtime-action="stop"]');
     assert.ok(pausingBtn);
-    assert.match(pausingBtn.textContent ?? "", /Stopping…/);
+    assert.match(pausingBtn.textContent ?? "", /Pausing…/);
     assert.equal(pausingBtn.disabled, true);
   } finally {
     stubPausing.restore();

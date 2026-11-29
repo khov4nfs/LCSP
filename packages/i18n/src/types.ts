@@ -995,29 +995,6 @@ export type PagesMessages = {
       failed: string;
       finalizing: string;
       blocked: string;
-      cancelled: string;
-      titles: {
-        PAUSED: string;
-        RESUMED: string;
-        FINALIZING: string;
-        BLOCKED: string;
-        FAILED: string;
-        CANCELLED: string;
-      };
-      hints: {
-        PAUSED: string;
-        FINALIZING: string;
-        BLOCKED: string;
-        FAILED: string;
-        CANCELLED: string;
-      };
-      pills: {
-        PAUSED: string;
-        FINALIZING: string;
-        BLOCKED: string;
-        FAILED: string;
-        CANCELLED: string;
-      };
       blockedReasons: {
         HUMAN_FACT_UNRESOLVABLE: string;
         REQUIRED_DOCUMENT_UNAVAILABLE: string;
@@ -4380,6 +4357,8 @@ export type PagesMessages = {
     selectedAudit: {
       title: string;
       subtitle: string;
+      trackingTitle: string;
+      trackingSubtitle: string;
       selectionOverview: string;
       noneSelected: string;
       runSelected: string;

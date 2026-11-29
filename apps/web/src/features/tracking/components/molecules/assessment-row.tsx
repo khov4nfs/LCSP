@@ -13,14 +13,7 @@ import {
 
 import { CoverageProgress } from "@/components/molecules/coverage-progress";
 import { Badge } from "@/components/ui/badge";
-import {
-  DataTableCell,
-  DataTableRow,
-} from "@/components/molecules/data-table";
-import {
-  DATA_TABLE_CELL_TONES,
-  DATA_TABLE_ROW_DENSITIES,
-} from "@/components/types/data-table.types";
+import { TableCell, TableRow } from "@/components/ui/table";
 import { appLocale } from "@/lib/locale";
 import {
   ASSESSMENT_LIST_STATUS_FILTERS,
@@ -131,27 +124,24 @@ export function AssessmentRow({ item }: AssessmentRowProps) {
       : item.repository.name ?? trackingMessage("notAvailable");
 
   return (
-    <DataTableRow
-      density={DATA_TABLE_ROW_DENSITIES.tall}
-      data-component="AssessmentRow"
-    >
-      <DataTableCell className="max-w-80">
+    <TableRow className="h-20" data-component="AssessmentRow">
+      <TableCell className="max-w-80 pl-4">
         <Link
           href={presentation.href}
-          className="block truncate text-base font-semibold text-foreground hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="block truncate text-sm font-semibold text-foreground hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           {item.name}
         </Link>
-        <p className="mt-1 truncate text-[13px] text-muted-foreground">
+        <p className="mt-0.5 truncate text-xs text-muted-foreground">
           {repoLabel}
         </p>
-      </DataTableCell>
+      </TableCell>
 
-      <DataTableCell tone={DATA_TABLE_CELL_TONES.muted}>
+      <TableCell className="whitespace-nowrap text-sm text-muted-foreground">
         {formatTrackingDate(item.updatedAt)}
-      </DataTableCell>
+      </TableCell>
 
-      <DataTableCell>
+      <TableCell>
         <CoverageProgress
           concluded={concluded}
           total={total}
@@ -159,15 +149,15 @@ export function AssessmentRow({ item }: AssessmentRowProps) {
           barColor={presentation.progressColor}
           stacked
         />
-      </DataTableCell>
+      </TableCell>
 
-      <DataTableCell>
+      <TableCell>
         <Badge variant="outline" className={presentation.badgeClassName}>
           {presentation.statusLabel}
         </Badge>
-      </DataTableCell>
+      </TableCell>
 
-      <DataTableCell className="text-right">
+      <TableCell className="text-right">
         <div className="inline-flex items-center justify-end gap-3">
           <Link
             href={presentation.href}
@@ -181,7 +171,7 @@ export function AssessmentRow({ item }: AssessmentRowProps) {
             assessmentName={item.name}
           />
         </div>
-      </DataTableCell>
-    </DataTableRow>
+      </TableCell>
+    </TableRow>
   );
 }

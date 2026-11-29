@@ -177,20 +177,16 @@ test("Rule 3 result stays available while Rule 9 is investigating after reload",
   state.showResult();
   await page.reload();
 
-  await expect(page.getByText("Results ready: 1/2 selected")).toBeVisible();
+  // Figma 77: a run in flight is tracked on its own (heading, progress banner, current run);
+  // the rule table returns once the request completes.
   await expect(
-    page.getByText("18 rules not requested", { exact: true }),
+    page.getByRole("heading", { name: "Selected-rule audit" }),
   ).toBeVisible();
-  await expect(page.locator('[data-rule-id="Rule-3"]')).toContainText(
-    "Result ready",
-  );
-  await expect(page.locator('[data-rule-id="Rule-9"]')).toContainText(
-    "Investigating",
-  );
-  await page
-    .locator('[data-rule-id="Rule-3"]')
-    .getByRole("button", { name: "View result" })
-    .click();
+  await expect(page.getByText("results ready", { exact: true })).toBeVisible();
+  await expect(page.locator('[data-rule-id^="Rule-"]')).toHaveCount(0);
+  await expect(page.getByText("Result ready")).toBeVisible();
+  await expect(page.getByText("Investigating")).toBeVisible();
+  await page.getByRole("button", { name: "View result" }).click();
   await expect(
     page.locator('[data-decision-id="66666666-6666-4666-8666-666666666666"]'),
   ).toBeVisible();

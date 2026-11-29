@@ -29,6 +29,12 @@ export const metadata: Metadata = {
       {
         url: "/brand/lcsp-mark-light.svg",
         type: "image/svg+xml",
+        media: "(prefers-color-scheme: light)",
+      },
+      {
+        url: "/brand/lcsp-mark-dark.svg",
+        type: "image/svg+xml",
+        media: "(prefers-color-scheme: dark)",
       },
     ],
     apple: [
@@ -58,10 +64,9 @@ export default async function RootLayout({
       <body className="font-sans">
         <ThemeProvider
           attribute="class"
-          defaultTheme="light"
-          forcedTheme="light"
+          defaultTheme="system"
           disableTransitionOnChange
-          enableSystem={false}
+          enableSystem
         >
           <LocaleProvider initialLocale={initialLocale}>
             <QueryProvider>

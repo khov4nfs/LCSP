@@ -11,10 +11,12 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import {
-  DataTableHead,
-  DataTableHeaderRow,
-} from "@/components/molecules/data-table";
-import { Table, TableBody, TableHeader } from "@/components/ui/table";
+  Table,
+  TableBody,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { appLocale } from "@/lib/locale";
 import {
   ASSESSMENT_LIST_DATE_FILTERS,
@@ -64,7 +66,6 @@ function getCoverageRatio(item: CustomerTrackingAssessmentItem): number {
   return total > 0 ? concluded / total : 0;
 }
 
-// LCSP-426 (R151-R154, owned by P3 which is out of scope): below 768px the table scrolls inside its card, so Coverage/Status/Next action are off-screen. Needs a narrow-width design decision. See HANDOFF.md.
 /**
  * Business purpose:
  * Present the filterable, sortable, and paginated Assessments table (Frame 18)
@@ -188,7 +189,7 @@ export function AssessmentList({
         onSortByChange={onSortByChange}
       />
 
-      <Card className="overflow-hidden rounded-lg border-border bg-card shadow-xs">
+      <Card className="overflow-hidden rounded-xl border-border bg-card shadow-xs">
         <CardHeader className="flex flex-row items-center justify-between gap-4 border-b border-border/70 pb-4">
           <CardTitle className="text-lg font-semibold tracking-tight">
             {trackingMessage("allAssessments")}
@@ -206,23 +207,23 @@ export function AssessmentList({
               <div className="overflow-x-auto">
                 <Table>
                   <TableHeader>
-                    <DataTableHeaderRow>
-                      <DataTableHead>
+                    <TableRow className="bg-muted/50 hover:bg-muted/50">
+                      <TableHead className="pl-4 font-semibold">
                         {trackingMessage("colAssessmentRepo")}
-                      </DataTableHead>
-                      <DataTableHead>
+                      </TableHead>
+                      <TableHead className="font-semibold">
                         {trackingMessage("updatedAt")}
-                      </DataTableHead>
-                      <DataTableHead>
+                      </TableHead>
+                      <TableHead className="font-semibold">
                         {trackingMessage("colCoverage")}
-                      </DataTableHead>
-                      <DataTableHead>
+                      </TableHead>
+                      <TableHead className="font-semibold">
                         {trackingMessage("colStatus")}
-                      </DataTableHead>
-                      <DataTableHead className="text-right">
+                      </TableHead>
+                      <TableHead className="pr-4 text-right font-semibold">
                         {trackingMessage("colNextAction")}
-                      </DataTableHead>
-                    </DataTableHeaderRow>
+                      </TableHead>
+                    </TableRow>
                   </TableHeader>
                   <TableBody>
                     {pageItems.map((item) => (

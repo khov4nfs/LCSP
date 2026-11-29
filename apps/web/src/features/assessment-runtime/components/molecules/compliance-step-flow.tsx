@@ -35,7 +35,7 @@ export function ComplianceStepFlow({
     <nav
       data-slot="compliance-step-flow"
       aria-label={copy("decision.complianceAssessmentTitle")}
-      className="flex w-full flex-wrap items-center justify-between gap-x-1 gap-y-1 rounded-lg border border-border/60 bg-muted/30 px-3 py-2 text-xs"
+      className="flex w-full items-center justify-between gap-1 overflow-x-auto rounded-lg border border-border/60 bg-muted/30 px-3 py-2 text-xs"
     >
       {STEPS.map((step, index) => {
         const isActive = activeStep === step.id;
@@ -57,7 +57,7 @@ export function ComplianceStepFlow({
         }
 
         return (
-          <div key={step.id} className="flex items-center gap-1">
+          <div key={step.id} className="flex items-center gap-1 shrink-0">
             <button
               type="button"
               onClick={() => onSelectStep?.(step.id)}

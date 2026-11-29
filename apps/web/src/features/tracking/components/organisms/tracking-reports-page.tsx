@@ -12,19 +12,7 @@ import {
   DOCUMENT_VIEW_MODES,
   type DocumentViewMode,
 } from "@/components/molecules/gallery-list-toggle";
-import {
-  DataTable,
-  DataTableCell,
-  DataTableHead,
-  DataTableHeaderRow,
-  DataTableRow,
-} from "@/components/molecules/data-table";
 import { NextMetricCard } from "@/components/molecules/next-metric-card";
-import {
-  DATA_TABLE_CELL_TONES,
-  DATA_TABLE_ROW_DENSITIES,
-} from "@/components/types/data-table.types";
-import { TableBody, TableHeader } from "@/components/ui/table";
 import { DocumentCollection } from "@/components/organisms/document-collection";
 import { NEXT_METRIC_VARIANTS } from "@/components/types/dashboard-primitives.types";
 import { AssessmentReportActions } from "@/features/assessment-runtime/components/molecules/assessment-report-actions";
@@ -196,69 +184,74 @@ export function TrackingReportsPage() {
           </div>
         }
         listView={
-          <DataTable tableClassName="min-w-160">
-            <TableHeader>
-              <DataTableHeaderRow>
-                <DataTableHead>{trackingMessage("colAssessment")}</DataTableHead>
-                <DataTableHead>{trackingMessage("repository")}</DataTableHead>
-                <DataTableHead>{trackingMessage("colStatus")}</DataTableHead>
-                <DataTableHead>{trackingMessage("colLastUpdated")}</DataTableHead>
-                <DataTableHead className="text-right">
-                  {trackingMessage("colNextAction")}
-                </DataTableHead>
-              </DataTableHeaderRow>
-            </TableHeader>
-            <TableBody>
-              {filteredItems.map((item) => {
-                const repo =
-                  item.repositoryOwner && item.repositoryName
-                    ? `${item.repositoryOwner}/${item.repositoryName}`
-                    : trackingMessage("repository");
-                return (
-                  <DataTableRow
-                    key={item.artifactId}
-                    density={DATA_TABLE_ROW_DENSITIES.compact}
-                  >
-                    <DataTableCell
-                      tone={DATA_TABLE_CELL_TONES.primary}
-                      className="min-w-56 whitespace-normal"
-                    >
-                      <Link
-                        href={`/assessments/${encodeURIComponent(item.assessmentId)}/report`}
-                        className="hover:underline"
+          <div className="overflow-hidden rounded-xl border border-border bg-card shadow-xs">
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-160 border-collapse text-left text-sm">
+                <thead>
+                  <tr className="border-b border-border bg-accent/60 text-xs font-semibold text-muted-foreground">
+                    <th className="px-4 py-2.5">
+                      {trackingMessage("colAssessment")}
+                    </th>
+                    <th className="px-4 py-2.5">
+                      {trackingMessage("repository")}
+                    </th>
+                    <th className="px-4 py-2.5">
+                      {trackingMessage("colStatus")}
+                    </th>
+                    <th className="px-4 py-2.5">
+                      {trackingMessage("colLastUpdated")}
+                    </th>
+                    <th className="px-4 py-2.5 text-right">
+                      {trackingMessage("colNextAction")}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {filteredItems.map((item) => {
+                    const repo =
+                      item.repositoryOwner && item.repositoryName
+                        ? `${item.repositoryOwner}/${item.repositoryName}`
+                        : trackingMessage("repository");
+                    return (
+                      <tr
+                        key={item.artifactId}
+                        className="transition-colors hover:bg-muted/35"
                       >
-                        {item.assessmentName}
-                      </Link>
-                    </DataTableCell>
-                    <DataTableCell
-                      tone={DATA_TABLE_CELL_TONES.muted}
-                      className="min-w-44 whitespace-normal"
-                    >
-                      {repo}
-                    </DataTableCell>
-                    <DataTableCell>
-                      <div className="flex flex-wrap gap-1.5">
-                        <TrackingFreshnessBadge status={item.freshnessStatus} />
-                        <TrackingTrustBadge status={item.trustStatus} />
-                      </div>
-                    </DataTableCell>
-                    <DataTableCell tone={DATA_TABLE_CELL_TONES.muted}>
-                      {formatTrackingDate(item.createdAt)}
-                    </DataTableCell>
-                    <DataTableCell
-                      tone={DATA_TABLE_CELL_TONES.action}
-                      className="text-right"
-                    >
-                      <AssessmentReportActions
-                        assessmentId={item.assessmentId}
-                        artifactId={item.artifactId}
-                      />
-                    </DataTableCell>
-                  </DataTableRow>
-                );
-              })}
-            </TableBody>
-          </DataTable>
+                        <td className="px-4 py-3 font-semibold text-foreground">
+                          <Link
+                            href={`/assessments/${encodeURIComponent(item.assessmentId)}/report`}
+                            className="hover:underline"
+                          >
+                            {item.assessmentName}
+                          </Link>
+                        </td>
+                        <td className="px-4 py-3 text-muted-foreground">
+                          {repo}
+                        </td>
+                        <td className="px-4 py-3">
+                          <div className="flex flex-wrap gap-1.5">
+                            <TrackingFreshnessBadge
+                              status={item.freshnessStatus}
+                            />
+                            <TrackingTrustBadge status={item.trustStatus} />
+                          </div>
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">
+                          {formatTrackingDate(item.createdAt)}
+                        </td>
+                        <td className="px-4 py-3 text-right">
+                          <AssessmentReportActions
+                            assessmentId={item.assessmentId}
+                            artifactId={item.artifactId}
+                          />
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
         }
         paginationSlot={
           data ? (

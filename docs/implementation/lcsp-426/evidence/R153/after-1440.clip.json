@@ -1,9 +1,0 @@
-[
-  {
-    "tag": "span",
-    "className": "min-w-0 flex-1 truncate text-bento-foreground text-xs",
-    "overflowX": "hidden",
-    "scrollWidth": 535,
-    "clientWidth": 321
-  }
-]

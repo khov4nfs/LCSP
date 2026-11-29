@@ -125,7 +125,7 @@ test("a settled turn collapses to 'Worked for …' with no spinner anywhere", ()
   assert.match(disclosure.textContent ?? "", /Worked for 10s/);
   assert.equal(view.querySelectorAll(".animate-spin").length, 0);
   assert.equal(view.querySelectorAll('[data-slot="work-spinner"]').length, 0);
-  assert.match(view.textContent ?? "", /The assessment stopped at its current progress\./);
+  assert.match(view.textContent ?? "", /Paused\. Continue when you're ready\./);
 });
 
 test("the right sidebar is context only: state, rule set, progress, usage and report, never the activity", async () => {
@@ -396,7 +396,7 @@ test("PAUSED shows Continue next to the thread, and no spinner", async () => {
     assert.equal(view.querySelectorAll(".animate-spin").length, 0);
     const resume = view.querySelector('[data-runtime-action="continue"]');
     assert.ok(resume);
-    assert.match(resume.textContent ?? "", /Continue assessment/);
+    assert.match(resume.textContent ?? "", /Resume/);
     click(resume);
     await settle();
     assert.match(stub.calls.find((call) => call.method === "POST")?.url ?? "", /\/runtime\/continue$/);

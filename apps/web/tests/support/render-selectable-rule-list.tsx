@@ -1,5 +1,5 @@
 /**
- * Prints the static HTML of `SelectableRuleList` for the LCSP-426 isolated capture (matrix row R150).
+ * Prints the static HTML of `SelectableRuleList` for the selection-step tests.
  * The component is not mounted by any production page, so the Playwright spec injects this markup into a
  * page that already loads the app stylesheets. Run: node --import tsx tests/support/render-selectable-rule-list.tsx
  */

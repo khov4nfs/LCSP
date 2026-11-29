@@ -1066,38 +1066,11 @@ export const enPages = {
       },
     },
     notice: {
-      paused: "The assessment stopped at its current progress.",
+      paused: "Paused. Continue when you're ready.",
       resumed: "Continuing the assessment.",
-      failed: "The assessment could not complete the current step.",
-      finalizing: "Putting together the decisions, evidence and report.",
-      blocked:
-        "The assessment cannot continue until a required condition is resolved.",
-      cancelled: "This run is no longer being processed.",
-      titles: {
-        PAUSED: "Paused",
-        RESUMED: "Continuing",
-        FINALIZING: "Finalizing…",
-        BLOCKED: "Needs attention",
-        FAILED: "Run failed",
-        CANCELLED: "Assessment cancelled",
-      },
-      hints: {
-        PAUSED: "Continuing picks up from the progress already saved.",
-        FINALIZING:
-          "The repository, rule set and provenance stay fixed for this run.",
-        BLOCKED: "Your progress is kept so you can try again.",
-        FAILED:
-          "Review the run details, then refresh to load the latest state.",
-        CANCELLED:
-          "The repository and provenance of the cancelled run are kept for the audit trail.",
-      },
-      pills: {
-        PAUSED: "PAUSED",
-        FINALIZING: "PREPARING REPORT",
-        BLOCKED: "NEEDS ATTENTION",
-        FAILED: "FAILED",
-        CANCELLED: "CANCELLED",
-      },
+      failed: "The assessment run failed.",
+      finalizing: "Preparing the report…",
+      blocked: "I can't continue right now.",
       blockedReasons: {
         HUMAN_FACT_UNRESOLVABLE: "A required fact cannot be established.",
         REQUIRED_DOCUMENT_UNAVAILABLE: "A required document is unavailable.",
@@ -1131,7 +1104,7 @@ export const enPages = {
       continuing: "Continuing…",
       resume: "Resume",
       resuming: "Resuming…",
-      pausedSummary: "Progress saved. Continue to pick up where you left off.",
+      pausedSummary: "Progress saved. Resume to continue the remaining rule.",
       waiting: "Answer the question above to continue",
       complete: "Assessment complete",
       needsAttention: "This assessment needs attention.",
@@ -4922,6 +4895,9 @@ export const enPages = {
       title: "Select rules to evaluate",
       subtitle:
         "Choose legal requirements to assess independently. Existing findings stay until a new result is ready.",
+      trackingTitle: "Selected-rule audit",
+      trackingSubtitle:
+        "Track the {count} selected requirements without changing unrelated results.",
       selectionOverview: "{selected} of {total} selected",
       noneSelected: "Select requirements to start a new evaluation.",
       selectedHint:

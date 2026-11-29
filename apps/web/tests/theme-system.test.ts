@@ -57,11 +57,8 @@ test("root layout mounts one next-themes provider for the full app tree", async 
   assert.match(layoutSource, /suppressHydrationWarning/);
   assert.match(layoutSource, /<ThemeProvider/);
   assert.match(layoutSource, /attribute="class"/);
-  // The app is hard-pinned to Light: no system/dark switching (user decision 2026-11-30).
-  assert.match(layoutSource, /defaultTheme="light"/);
-  assert.match(layoutSource, /forcedTheme="light"/);
-  assert.match(layoutSource, /enableSystem={false}/);
-  assert.doesNotMatch(layoutSource, /defaultTheme="system"/);
+  assert.match(layoutSource, /defaultTheme="system"/);
+  assert.match(layoutSource, /enableSystem/);
   assert.match(layoutSource, /disableTransitionOnChange/);
   assert.ok(
     layoutSource.indexOf("<ThemeProvider") <
@@ -88,17 +85,11 @@ test("theme preferences support light dark and system without a parallel store",
   assert.doesNotMatch(controlSource, /localStorage|sessionStorage/);
 });
 
-test("settings and the admin account menu no longer expose a theme switch", async () => {
-  const [settingsSource, adminMenuSource] = await Promise.all([
-    readFile(settingsPagePath, "utf8"),
-    readFile(
-      new URL("../src/features/admin/components/organisms/admin-account-menu.tsx", import.meta.url),
-      "utf8",
-    ),
-  ]);
+test("settings owns the reusable theme preference control", async () => {
+  const settingsSource = await readFile(settingsPagePath, "utf8");
 
-  assert.doesNotMatch(settingsSource, /ThemePreferenceControl/);
-  assert.doesNotMatch(adminMenuSource, /useTheme|setTheme|next-themes/);
+  assert.match(settingsSource, /ThemePreferenceControl/);
+  assert.match(settingsSource, /pages\.workspace\.settingsHub\.general\.appearance/);
 });
 
 test("semantic tokens define light and dark palettes plus brand role", async () => {

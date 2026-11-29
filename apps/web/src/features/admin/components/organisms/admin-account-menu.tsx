@@ -7,8 +7,12 @@ import {
   ChevronsUpDownIcon,
   LanguagesIcon,
   LogOutIcon,
+  MoonIcon,
+  SunIcon,
 } from "lucide-react";
+import { useTheme } from "next-themes";
 import { useSyncExternalStore } from "react";
+import { THEME_PREFERENCES } from "@/components/types/theme-preference.types";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -31,8 +35,11 @@ import {
   subscribeToAppLocale,
 } from "@/lib/locale";
 import { cn } from "@/lib/utils";
+import { ADMIN_ACCOUNT_THEME_OPTIONS } from "../../config/admin-account-menu.config";
 import { getAdminAccountIdentity } from "../../lib/admin-account-identity";
 import { AdminAccountIdentity } from "../molecules/admin-account-identity";
+
+const emptySubscribe = () => () => {};
 
 export function AdminAccountMenu() {
   const { data: profile } = useAuthSettingsProfileQuery();
@@ -42,6 +49,13 @@ export function AdminAccountMenu() {
     getAppLocaleSnapshot,
     getAppLocaleSnapshot,
   );
+  const { theme, resolvedTheme, setTheme } = useTheme();
+  const mounted = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
+  );
+  const isDark = mounted && resolvedTheme === "dark";
   const signOutMutation = useSignOutMutation();
   async function handleSignOut() {
     await signOutMutation.mutateAsync();
@@ -124,6 +138,72 @@ export function AdminAccountMenu() {
                               "pages.workspace.settingsHub.general.languageEnglish" as MessageKey,
                             )}
                       </span>
+                    </div>
+                    {isSelected ? (
+                      <CheckIcon className="size-3.5 text-primary" />
+                    ) : null}
+                  </DropdownMenuItem>
+                );
+              })}
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
+        </DropdownMenuGroup>
+
+        {/* Theme Submenu (System / Light / Dark) */}
+        <DropdownMenuGroup>
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger className="flex h-8 items-center gap-2.5 rounded-md px-2.5 text-[12.5px] font-medium transition-colors cursor-pointer">
+              {isDark ? (
+                <MoonIcon
+                  aria-hidden="true"
+                  className="size-3.5 text-muted-foreground"
+                />
+              ) : (
+                <SunIcon
+                  aria-hidden="true"
+                  className="size-3.5 text-muted-foreground"
+                />
+              )}
+              <span className="min-w-0 flex-1 truncate">
+                {resolveAppMessage(
+                  "pages.workspace.settingsHub.appearance.shellTitle" as MessageKey,
+                )}
+              </span>
+              <span className="text-[11px] text-muted-foreground">
+                {theme === THEME_PREFERENCES.system || !theme
+                  ? resolveAppMessage(
+                      "pages.workspace.settingsHub.appearance.themeOptions.system" as MessageKey,
+                    )
+                  : isDark
+                    ? resolveAppMessage(
+                        "pages.workspace.settingsHub.appearance.themeOptions.dark" as MessageKey,
+                      )
+                    : resolveAppMessage(
+                        "pages.workspace.settingsHub.appearance.themeOptions.light" as MessageKey,
+                      )}
+              </span>
+            </DropdownMenuSubTrigger>
+            <DropdownMenuSubContent className="w-40 rounded-xl border border-border/80 bg-popover/95 p-1.5 shadow-xl backdrop-blur-md">
+              {ADMIN_ACCOUNT_THEME_OPTIONS.map((opt) => {
+                const Icon = opt.icon;
+                const isSelected =
+                  theme === opt.value ||
+                  (!theme && opt.value === THEME_PREFERENCES.system);
+                return (
+                  <DropdownMenuItem
+                    key={opt.value}
+                    closeOnClick={false}
+                    onClick={() => setTheme(opt.value)}
+                    className={cn(
+                      "flex h-8 items-center justify-between rounded-md px-2.5 text-[12.5px] font-medium transition-colors cursor-pointer",
+                      isSelected
+                        ? "bg-accent/80 text-accent-foreground font-semibold"
+                        : "text-muted-foreground hover:bg-accent/40 hover:text-foreground",
+                    )}
+                  >
+                    <div className="flex items-center gap-2">
+                      <Icon className="size-3.5" />
+                      <span>{resolveAppMessage(opt.labelKey)}</span>
                     </div>
                     {isSelected ? (
                       <CheckIcon className="size-3.5 text-primary" />

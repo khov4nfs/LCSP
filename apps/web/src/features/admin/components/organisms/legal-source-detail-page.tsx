@@ -11,11 +11,7 @@ import {
   COLLECTION_METRIC_VARIANTS,
   CollectionMetricCard,
 } from "@/components/molecules/collection-metric-card";
-import {
-  PANEL_LOADING_LAYOUTS,
-  PANEL_STATES,
-  PanelState,
-} from "@/components/molecules/panel-state";
+import { PANEL_STATES, PanelState } from "@/components/molecules/panel-state";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useLegalSourceQuery } from "@/lib/api/legal-source-queries";
@@ -51,7 +47,6 @@ export function LegalSourceDetailPage({ sourceId }: { sourceId: string }) {
     return (
       <PanelState
         state={PANEL_STATES.loading}
-        loadingLayout={PANEL_LOADING_LAYOUTS.blocks}
         title={t("pages.legalSources.sourceLabel")}
       />
     );

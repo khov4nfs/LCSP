@@ -1,5 +1,5 @@
 "use client";
-import { LoaderCircleIcon } from "lucide-react";
+import { LoaderCircleIcon, RefreshCwIcon } from "lucide-react";
 import {
   AGENT_EXECUTION_STATES,
   ASSESSMENT_LIFECYCLE_STATES,
@@ -21,11 +21,6 @@ import {
   RUNTIME_CONTROL_PHASES,
 } from "../../utils/assessment-runtime-control-projection";
 import { copy } from "../../utils/conversation-copy";
-import {
-  ATTENTION_TONES,
-  BAR_STATUS_TONES,
-} from "../../config/runtime-bar-status";
-import { BarStatus } from "./assessment-bar-status";
 import { AssessmentReportActions } from "./assessment-report-actions";
 import { AssessmentRuntimeControls } from "./assessment-runtime-controls";
 
@@ -95,7 +90,9 @@ export function AssessmentInteractionBar({
       >
         {state === CUSTOMER_ASSESSMENT_STATES.WORKING && isOrphanedQueued ? (
           <>
-            <BarStatus>{copy("bar.orphaned")}</BarStatus>
+            <p className="flex-1 text-sm text-muted-foreground">
+              {copy("bar.orphaned")}
+            </p>
             <Button
               type="button"
               variant="outline"
@@ -110,16 +107,13 @@ export function AssessmentInteractionBar({
         ) : state === CUSTOMER_ASSESSMENT_STATES.WORKING ||
         state === CUSTOMER_ASSESSMENT_STATES.FINALIZING ? (
           <>
-            <BarStatus
-              indicator={
-                <LoaderCircleIcon
-                  aria-hidden="true"
-                  className="size-4 shrink-0 animate-spin motion-reduce:animate-none"
-                />
-              }
-            >
-              {copy(stopping ? "bar.stopping" : "bar.working")}
-            </BarStatus>
+            <p className="flex min-w-0 flex-1 items-center gap-2 text-sm text-muted-foreground">
+              <LoaderCircleIcon
+                aria-hidden="true"
+                className="size-4 shrink-0 animate-spin motion-reduce:animate-none"
+              />
+              {copy(stopping ? "bar.pausing" : "bar.working")}
+            </p>
             <AssessmentRuntimeControls
               assessmentId={assessment.assessment_id}
               lifecycleState={assessment.lifecycle?.state}
@@ -133,9 +127,9 @@ export function AssessmentInteractionBar({
           </>
         ) : state === CUSTOMER_ASSESSMENT_STATES.PAUSED ? (
           <>
-            <BarStatus tone={BAR_STATUS_TONES.neutral}>
+            <p className="flex-1 text-sm text-muted-foreground">
               {copy("bar.pausedSummary")}
-            </BarStatus>
+            </p>
             <AssessmentRuntimeControls
               assessmentId={assessment.assessment_id}
               lifecycleState={assessment.lifecycle?.state}
@@ -148,14 +142,12 @@ export function AssessmentInteractionBar({
             />
           </>
         ) : state === CUSTOMER_ASSESSMENT_STATES.WAITING ? (
-          <BarStatus tone={BAR_STATUS_TONES.warning}>
-            {copy("bar.waiting")}
-          </BarStatus>
+          <p className="text-sm text-muted-foreground">{copy("bar.waiting")}</p>
         ) : state === CUSTOMER_ASSESSMENT_STATES.COMPLETE ? (
           <>
-            <BarStatus tone={BAR_STATUS_TONES.success}>
+            <p className="flex-1 text-sm text-muted-foreground">
               {copy("bar.complete")}
-            </BarStatus>
+            </p>
             {report ? (
               <AssessmentReportActions
                 assessmentId={assessment.assessment_id}
@@ -165,19 +157,20 @@ export function AssessmentInteractionBar({
           </>
         ) : (
           <>
-            <BarStatus tone={ATTENTION_TONES[state as keyof typeof ATTENTION_TONES] ?? BAR_STATUS_TONES.warning}>
+            <p className="flex-1 text-sm text-muted-foreground">
               {copy(
                 state === CUSTOMER_ASSESSMENT_STATES.FAILED
                   ? "bar.failed"
                   : "bar.needsAttention",
               )}
-            </BarStatus>
+            </p>
             <Button
               type="button"
               variant="outline"
               size="sm"
               onClick={onRefresh}
             >
+              <RefreshCwIcon aria-hidden="true" />
               {copy("bar.refresh")}
             </Button>
           </>

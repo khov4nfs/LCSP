@@ -155,9 +155,9 @@ export function AssessmentRuntimeControls({
             isPaused
               ? "state.PAUSED"
               : isPausing
-                ? "bar.stopping"
+                ? "bar.pausing"
                 : isResuming
-                  ? "bar.continuing"
+                  ? "bar.resuming"
                   : "state.WORKING",
           )}
         </Badge>
@@ -181,7 +181,7 @@ export function AssessmentRuntimeControls({
           ) : (
             <PauseIcon className="size-3.5" aria-hidden="true" />
           )}
-          {copy(isPausing ? "bar.stopping" : "bar.stop")}
+          {copy(isPausing ? "bar.pausing" : "bar.pause")}
         </Button>
       ) : projection.action === RUNTIME_CONTROL_BUTTON_ACTIONS.RESUME ? (
         <Button
@@ -201,7 +201,7 @@ export function AssessmentRuntimeControls({
           ) : (
             <PlayIcon className="size-3.5" aria-hidden="true" />
           )}
-          {copy(isResuming ? "bar.continuing" : "bar.continue")}
+          {copy(isResuming ? "bar.resuming" : "bar.resume")}
         </Button>
       ) : null}
 

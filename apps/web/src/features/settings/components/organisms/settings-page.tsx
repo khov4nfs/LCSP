@@ -11,6 +11,7 @@ import { toast } from "sonner";
 
 import { ConfirmAccessDialog } from "@/components/organisms/confirm-access-dialog";
 import { CONFIRM_ACCESS_METHODS } from "@/components/types/confirm-access-dialog.types";
+import { ThemePreferenceControl } from "@/components/molecules/theme-preference-control";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -491,6 +492,16 @@ function GeneralSettingsPanel({
             "pages.workspace.settingsHub.general.preferencesTitle",
           )}
         </h2>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <span className="text-sm">
+            {resolveMessage(
+              appLocale,
+              "pages.workspace.settingsHub.general.appearance",
+            )}
+          </span>
+          <ThemePreferenceControl variant="compact" />
+        </div>
+        <Separator />
         <div className="flex flex-wrap items-center justify-between gap-3">
           <label className="text-sm" htmlFor="settings-language">
             {resolveMessage(
