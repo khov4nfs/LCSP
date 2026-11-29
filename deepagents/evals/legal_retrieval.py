@@ -1,24 +1,26 @@
-"""P16 LegalBench-RAG evaluation: Vietnamese legal retrieval, interval-union span coverage, and product baseline comparison.
+"""P16 LegalBench-RAG evaluation: component-based interval coverage, citation validity, and product proxy replay.
 
 Why:
     Evaluates chunking granularity, citation span accuracy, and retrieval
     ranking on the official Vietnamese Công báo corpus (lcsp-402-vn-cong-bao-v1),
-    comparing the current product search contract (PRODUCT_SEARCH_PINNED_LEGAL_SOURCE,
-    replaying SearchPinnedLegalSourceHandler) against experimental BM25
-    comparators (BASELINE_ARTICLE_BM25 and CLAUSE_LEADIN_BM25_V2).
+    comparing an offline keyword-search proxy of SearchPinnedLegalSourceHandler
+    (PRODUCT_SEARCH_PINNED_LEGAL_SOURCE) against experimental BM25 comparators
+    (BASELINE_ARTICLE_BM25 and CLAUSE_LEADIN_BM25_V2).
 
 How:
     Loads and validates legal_retrieval_vn_v1.json against VerifiedOfficialCorpus,
-    computes both raw retrieval relevance and citation-verified metrics using
-    true character-interval union coverage, validates citations across every k,
-    persists per-query ranked results for independent rescoring, and enforces
-    overwrite protection and review-receipt gating.
+    verifies exact SourceChunkComponent inventories and raw chunk coordinates,
+    scores raw vs citation-valid hit recall, full-span recall, precision, and
+    component-level interval union coverage without string-find fallbacks,
+    reports valid/returned citation rate separately from no-result rate,
+    pins strategy implementation digests and per-query JSONL hashes in the
+    manifest, and requires out-of-band authority approval for READY status.
 
 Invariants:
     - Never modifies original Vietnamese legal text.
     - Separates raw relevance from citation-verified grounded coverage.
-    - Reports DEV and HOLDOUT separately and requires a bound reviewReceipt
-      before any READY acceptance status.
+    - Reports DEV and HOLDOUT separately and never marks unreviewed or
+      self-signed gold as READY.
 """
 
 from __future__ import annotations
@@ -61,7 +63,7 @@ PRODUCT_SEARCH_MAX_TERMS = 6
 PRODUCT_SEARCH_MAX_RESULTS = 15
 PRODUCT_SEARCH_SNIPPET_RADIUS = 160
 STRATEGY_VERSIONS = {
-    "PRODUCT_SEARCH_PINNED_LEGAL_SOURCE": "search-pinned-legal-source.handler.ts@L13-L148",
+    "PRODUCT_SEARCH_PINNED_LEGAL_SOURCE": "offline-keyword-proxy:search-pinned-legal-source.handler.ts@L13-L148",
     "BASELINE_ARTICLE_BM25": "experimental-article-bm25-v1",
     "CLAUSE_LEADIN_BM25_V2": "experimental-clause-leadin-bm25-v2",
 }
@@ -136,15 +138,15 @@ class LegalRetrievalDataset(BaseModel):
 
 
 class RetrievedLegalSpan(BaseModel):
-    """Retrieved legal chunk/span with exact source coordinates and cryptographic provenance."""
+    """Retrieved legal chunk/span with explicit coordinate space and component provenance."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     documentNumber: str
     locator: str
-    chunkIds: tuple[str, ...] = ()
-    sourceStart: int = Field(ge=0)
-    sourceEnd: int = Field(ge=1)
+    coordinateSpace: Literal["RAW_CHUNK", "ASSEMBLED_LOCATOR"]
+    chunkIds: tuple[str, ...] = Field(min_length=1)
+    componentSpans: tuple[SourceChunkComponent, ...] = Field(min_length=1)
     pageStart: int
     pageEnd: int
     sourcePage: str
@@ -153,6 +155,9 @@ class RetrievedLegalSpan(BaseModel):
     text: str
     textSha256: str
     score: float
+    truncated: bool = False
+    snippetWithEllipsis: str | None = None
+    fullChunkSha256: str | None = None
 
 
 def _tokenize(text: str) -> list[str]:
@@ -202,6 +207,24 @@ def search_terms_of(text: str) -> list[str]:
     return terms
 
 
+def _expected_chunk_id(doc_number: str, chunk: dict[str, Any]) -> str:
+    """Business purpose: Resolve the canonical deterministic chunkId for a verified PDF chunk.
+
+    Business rules:
+    - Uses chunk["id"] when present or "{doc_number}::{chunk['locator']}" deterministically.
+
+    Execution flow:
+    1. Read chunk["id"] or construct canonical "{doc_number}::{locator}".
+
+    Failure cases:
+    - Missing locator raises KeyError.
+
+    Side effects:
+    - None: pure identifier helper.
+    """
+    return str(chunk.get("id") or f"{doc_number}::{chunk['locator']}")
+
+
 def validate_legal_retrieval_dataset(
     dataset: LegalRetrievalDataset,
     *,
@@ -213,12 +236,12 @@ def validate_legal_retrieval_dataset(
     - Enforces VN jurisdiction, official corpusId/version/manifestSha256/asOfDate.
     - Requires >= 30 queries split across DEV and HOLDOUT with zero clause-level leakage
       on isolated definition/exception/long-clause cohorts.
-    - Rejects foreign/synthetic markers, unverified ::dup-N locators, and raw chunk mismatches.
+    - Verifies exact SourceChunkComponent inventory, uniqueness, chunkId, membership under
+      span.locator, and raw chunk SHA-256 digests.
 
     Execution flow:
     1. Validate dataset-level corpus pins and minimum query/split counts.
-    2. Validate every GoldLegalSpan's assembledContext and sourceChunkComponents against
-       VerifiedOfficialCorpus.
+    2. Validate every GoldLegalSpan's assembledContext and complete sourceChunkComponents inventory.
     3. Verify DEV and HOLDOUT clause isolation.
 
     Failure cases:
@@ -273,12 +296,31 @@ def validate_legal_retrieval_dataset(
             if sha256(span.assembledContext.encode("utf-8")).hexdigest() != span.assembledContextSha256:
                 errors.append(f"P16_ASSEMBLED_SHA256_MISMATCH:{q.queryId}:{span.locator}")
 
-            chunks_by_loc = {c["locator"]: c for c in doc.chunks}
+            expected_chunks = [
+                c for c in doc.chunks
+                if "::dup-" not in c["locator"]
+                and (c["locator"] == span.locator or c["locator"].startswith(f"{span.locator}::"))
+            ]
+            expected_by_loc = {c["locator"]: c for c in expected_chunks}
+            seen_comp_ids: set[str] = set()
+            seen_comp_locs: set[str] = set()
             for comp in span.sourceChunkComponents:
-                raw_chunk = chunks_by_loc.get(comp.locator)
+                if comp.chunkId in seen_comp_ids or comp.locator in seen_comp_locs:
+                    errors.append(f"P16_DUPLICATE_COMPONENT:{q.queryId}:{comp.chunkId}")
+                    continue
+                seen_comp_ids.add(comp.chunkId)
+                seen_comp_locs.add(comp.locator)
+
+                if not (comp.locator == span.locator or comp.locator.startswith(f"{span.locator}::")):
+                    errors.append(f"P16_COMPONENT_OUTSIDE_LOCATOR:{q.queryId}:{comp.locator}:{span.locator}")
+                    continue
+                raw_chunk = expected_by_loc.get(comp.locator)
                 if raw_chunk is None:
                     errors.append(f"P16_CHUNK_LOCATOR_MISSING:{q.queryId}:{comp.locator}")
                     continue
+                expected_cid = _expected_chunk_id(span.documentNumber, raw_chunk)
+                if comp.chunkId != expected_cid:
+                    errors.append(f"P16_FORGED_CHUNK_ID:{q.queryId}:{comp.chunkId}!={expected_cid}")
                 if raw_chunk["pageStart"] != comp.pageStart or raw_chunk["pageEnd"] != comp.pageEnd:
                     errors.append(f"P16_CHUNK_PAGE_MISMATCH:{q.queryId}:{comp.locator}")
                 if comp.rawCharEnd > len(raw_chunk["content"]):
@@ -287,6 +329,9 @@ def validate_legal_retrieval_dataset(
                     sub = raw_chunk["content"][comp.rawCharStart : comp.rawCharEnd]
                     if sha256(sub.encode("utf-8")).hexdigest() != comp.rawTextSha256:
                         errors.append(f"P16_CHUNK_SHA256_MISMATCH:{q.queryId}:{comp.locator}")
+
+            if seen_comp_locs != set(expected_by_loc.keys()):
+                errors.append(f"P16_COMPONENT_INVENTORY_MISMATCH:{q.queryId}:{span.locator}")
 
             if q.category in {"DEFINITION", "EXCEPTION_CONDITION", "LONG_CLAUSE"}:
                 parent_clause = "::".join(span.locator.split("::")[:2])
@@ -308,14 +353,16 @@ def validate_retrieved_citation(
 
     Business rules:
     - Separates citation integrity from semantic relevance.
-    - Rejects wrong manifest/PDF hashes, tampered text, out-of-bounds offsets, or ungrounded locators.
+    - Validates manifestSha256, pdfSha256, sourcePage, textSha256, unique chunkIds,
+      and every SourceChunkComponent's chunkId, offsets, pages, and rawTextSha256.
 
     Execution flow:
     1. Check manifestSha256, documentNumber, pdfSha256, sourcePage, and textSha256.
-    2. Re-assemble verified locator text (or raw chunk for snippet hits) and verify exact grounding.
+    2. Validate every SourceChunkComponent against the verified document's chunks.
+    3. Verify span.text matches the declared coordinateSpace (RAW_CHUNK slice or ASSEMBLED_LOCATOR).
 
     Failure cases:
-    - Any hash, URL, locator, offset, or text mismatch returns False.
+    - Any hash, URL, chunkId, offset, page, or text mismatch returns False.
 
     Side effects:
     - None: pure verification against in-memory corpus.
@@ -329,23 +376,43 @@ def validate_retrieved_citation(
         return False
     if sha256(span.text.encode("utf-8")).hexdigest() != span.textSha256:
         return False
+    if len(set(span.chunkIds)) != len(span.chunkIds):
+        return False
+    if tuple(c.chunkId for c in span.componentSpans) != span.chunkIds:
+        return False
 
-    # Check if this span is a raw chunk snippet (e.g. from PRODUCT_SEARCH_PINNED_LEGAL_SOURCE)
-    chunks_by_loc = {c["locator"]: c for c in doc.chunks}
-    raw_chunk = chunks_by_loc.get(span.locator)
-    if raw_chunk is not None and span.sourceEnd <= len(raw_chunk["content"]):
-        if raw_chunk["content"][span.sourceStart : span.sourceEnd] == span.text:
-            return span.pageStart == raw_chunk["pageStart"] and span.pageEnd == raw_chunk["pageEnd"]
+    chunks_by_loc = {c["locator"]: c for c in doc.chunks if "::dup-" not in c["locator"]}
+    for comp in span.componentSpans:
+        raw_chunk = chunks_by_loc.get(comp.locator)
+        if raw_chunk is None:
+            return False
+        if comp.chunkId != _expected_chunk_id(span.documentNumber, raw_chunk):
+            return False
+        if comp.pageStart != raw_chunk["pageStart"] or comp.pageEnd != raw_chunk["pageEnd"]:
+            return False
+        if comp.rawCharEnd > len(raw_chunk["content"]):
+            return False
+        sub = raw_chunk["content"][comp.rawCharStart : comp.rawCharEnd]
+        if sha256(sub.encode("utf-8")).hexdigest() != comp.rawTextSha256:
+            return False
+
+    if span.coordinateSpace == "RAW_CHUNK":
+        if len(span.componentSpans) != 1:
+            return False
+        comp = span.componentSpans[0]
+        raw_chunk = chunks_by_loc[comp.locator]
+        return (
+            span.locator == comp.locator
+            and span.pageStart == comp.pageStart
+            and span.pageEnd == comp.pageEnd
+            and raw_chunk["content"][comp.rawCharStart : comp.rawCharEnd] == span.text
+        )
 
     try:
         verified_text, ps, pe = _assemble_locator_chunks(doc, span.locator)
     except ValueError:
         return False
-    if span.pageStart != ps or span.pageEnd != pe:
-        return False
-    if span.sourceEnd > len(verified_text):
-        return False
-    return verified_text[span.sourceStart : span.sourceEnd] == span.text
+    return span.pageStart == ps and span.pageEnd == pe and verified_text == span.text
 
 
 def _build_corpus_units(
@@ -353,7 +420,7 @@ def _build_corpus_units(
     *,
     granularity: Literal["RAW_CHUNK", "ARTICLE", "CLAUSE"],
 ) -> list[dict[str, Any]]:
-    """Business purpose: Build deterministic retrieval units from verified official Vietnamese chunks.
+    """Business purpose: Build deterministic retrieval units with exact SourceChunkComponents.
 
     Business rules:
     - RAW_CHUNK mirrors LegalDocumentChunk rows searched by SearchPinnedLegalSourceHandler.
@@ -362,7 +429,7 @@ def _build_corpus_units(
 
     Execution flow:
     1. Collect clean locators/chunks per document at the requested granularity.
-    2. Compute SHA-256 digests and token frequencies without altering source text.
+    2. Attach exact SourceChunkComponent records, digests, and token frequencies.
 
     Failure cases:
     - Skips locators that fail _assemble_locator_chunks (e.g. unverified duplicates).
@@ -378,18 +445,31 @@ def _build_corpus_units(
                 if "::dup-" in loc:
                     continue
                 text = chunk["content"]
+                cid = _expected_chunk_id(doc_num, chunk)
+                comp = SourceChunkComponent(
+                    chunkId=cid,
+                    locator=loc,
+                    pageStart=chunk["pageStart"],
+                    pageEnd=chunk["pageEnd"],
+                    rawCharStart=0,
+                    rawCharEnd=len(text),
+                    rawTextSha256=sha256(text.encode("utf-8")).hexdigest(),
+                )
                 tokens = _tokenize(text)
                 units.append({
+                    "documentId": doc_num,
                     "documentNumber": doc_num,
                     "locator": loc,
-                    "chunkIds": (chunk.get("id") or f"{doc_num}::{loc}",),
+                    "coordinateSpace": "RAW_CHUNK",
+                    "chunkIds": (cid,),
+                    "componentSpans": (comp,),
                     "pageStart": chunk["pageStart"],
                     "pageEnd": chunk["pageEnd"],
                     "sourcePage": doc.source_page,
                     "pdfSha256": doc.pdf_sha256,
                     "manifestSha256": corpus.manifest_sha256,
                     "text": text,
-                    "textSha256": sha256(text.encode("utf-8")).hexdigest(),
+                    "textSha256": comp.rawTextSha256,
                     "tokens": tokens,
                     "tf": Counter(tokens),
                     "len": len(tokens),
@@ -409,17 +489,31 @@ def _build_corpus_units(
                 text, ps, pe = _assemble_locator_chunks(doc, loc)
             except ValueError:
                 continue
-            child_ids = tuple(
-                c.get("id") or f"{doc_num}::{c['locator']}"
-                for c in doc.chunks
+            child_chunks = [
+                c for c in doc.chunks
                 if "::dup-" not in c["locator"]
                 and (c["locator"] == loc or c["locator"].startswith(f"{loc}::"))
+            ]
+            comps = tuple(
+                SourceChunkComponent(
+                    chunkId=_expected_chunk_id(doc_num, c),
+                    locator=c["locator"],
+                    pageStart=c["pageStart"],
+                    pageEnd=c["pageEnd"],
+                    rawCharStart=0,
+                    rawCharEnd=len(c["content"]),
+                    rawTextSha256=sha256(c["content"].encode("utf-8")).hexdigest(),
+                )
+                for c in child_chunks
             )
             tokens = _tokenize(text)
             units.append({
+                "documentId": doc_num,
                 "documentNumber": doc_num,
                 "locator": loc,
-                "chunkIds": child_ids,
+                "coordinateSpace": "ASSEMBLED_LOCATOR",
+                "chunkIds": tuple(c.chunkId for c in comps),
+                "componentSpans": comps,
                 "pageStart": ps,
                 "pageEnd": pe,
                 "sourcePage": doc.source_page,
@@ -440,24 +534,25 @@ def product_search_pinned_legal_source(
     *,
     top_k: int = PRODUCT_SEARCH_MAX_RESULTS,
 ) -> list[RetrievedLegalSpan]:
-    """Business purpose: Replay SearchPinnedLegalSourceHandler semantics as the true product baseline.
+    """Business purpose: Offline keyword-search proxy replaying SearchPinnedLegalSourceHandler contract.
 
     Business rules:
     - Normalizes query with search_terms_of (NFKC, len >= 2, max 6 terms).
-    - Requires case-insensitive AND containment of every term in the raw chunk content.
-    - Orders matches by (documentNumber ASC, locator ASC), bounded by min(top_k, MAX_RESULTS).
-    - Slices [max(0, at - 160) : min(len, at + 160)] with exact sourceStart/sourceEnd offsets.
+    - Requires case-insensitive AND containment of every term in raw chunk content.
+    - Orders matches by (documentId ASC, locator ASC), bounded by min(top_k, MAX_RESULTS=15).
+    - Slices [max(0, at - 160) : min(len, at + 160)], preserves ellipsis display and fullChunkSha256,
+      and records truncated=True when matches exceed limit.
 
     Execution flow:
     1. Extract canonical search terms.
-    2. Filter matching raw chunks and sort by (documentNumber, locator).
-    3. Slice bounded snippet and record exact source offsets and SHA-256.
+    2. Filter matching raw chunks and sort by (documentId, locator).
+    3. Slice bounded snippet and emit RetrievedLegalSpan with RAW_CHUNK component coordinates.
 
     Failure cases:
     - Empty query terms or no AND match returns an empty list.
 
     Side effects:
-    - None: pure in-memory replay.
+    - None: pure in-memory offline proxy.
     """
     terms = search_terms_of(query)
     if not terms:
@@ -467,9 +562,10 @@ def product_search_pinned_legal_source(
         lowered = u["text"].lower()
         if all(t in lowered for t in terms):
             matches.append(u)
-    matches.sort(key=lambda u: (u["documentNumber"], u["locator"]))
+    matches.sort(key=lambda u: (u.get("documentId", u["documentNumber"]), u["locator"]))
 
     limit = min(top_k, PRODUCT_SEARCH_MAX_RESULTS)
+    is_truncated = len(matches) > limit
     results: list[RetrievedLegalSpan] = []
     for u in matches[:limit]:
         content = u["text"]
@@ -479,21 +575,35 @@ def product_search_pinned_legal_source(
         start = max(0, at - PRODUCT_SEARCH_SNIPPET_RADIUS)
         end = min(len(content), at + PRODUCT_SEARCH_SNIPPET_RADIUS)
         snippet = content[start:end]
+        snippet_sha = sha256(snippet.encode("utf-8")).hexdigest()
+        ellipsis = f"{'…' if start > 0 else ''}{snippet}{'…' if end < len(content) else ''}"
+        comp = SourceChunkComponent(
+            chunkId=u["chunkIds"][0],
+            locator=u["locator"],
+            pageStart=u["pageStart"],
+            pageEnd=u["pageEnd"],
+            rawCharStart=start,
+            rawCharEnd=end,
+            rawTextSha256=snippet_sha,
+        )
         results.append(
             RetrievedLegalSpan(
                 documentNumber=u["documentNumber"],
                 locator=u["locator"],
+                coordinateSpace="RAW_CHUNK",
                 chunkIds=u["chunkIds"],
-                sourceStart=start,
-                sourceEnd=end,
+                componentSpans=(comp,),
                 pageStart=u["pageStart"],
                 pageEnd=u["pageEnd"],
                 sourcePage=u["sourcePage"],
                 pdfSha256=u["pdfSha256"],
                 manifestSha256=u["manifestSha256"],
                 text=snippet,
-                textSha256=sha256(snippet.encode("utf-8")).hexdigest(),
+                textSha256=snippet_sha,
                 score=1.0,
+                truncated=is_truncated,
+                snippetWithEllipsis=ellipsis,
+                fullChunkSha256=u["textSha256"],
             )
         )
     return results
@@ -516,7 +626,7 @@ def _bm25_retrieve(
     Execution flow:
     1. Compute corpus document frequencies and average unit length.
     2. Score each unit and sort deterministically by (-score, documentNumber, locator).
-    3. Return top_k RetrievedLegalSpan objects with exact sourceStart=0, sourceEnd=len(text).
+    3. Return top_k RetrievedLegalSpan objects with full componentSpans provenance.
 
     Failure cases:
     - Empty unit list returns empty results.
@@ -572,9 +682,9 @@ def _bm25_retrieve(
         RetrievedLegalSpan(
             documentNumber=u["documentNumber"],
             locator=u["locator"],
+            coordinateSpace=u["coordinateSpace"],
             chunkIds=u["chunkIds"],
-            sourceStart=0,
-            sourceEnd=len(u["text"]),
+            componentSpans=u["componentSpans"],
             pageStart=u["pageStart"],
             pageEnd=u["pageEnd"],
             sourcePage=u["sourcePage"],
@@ -617,63 +727,63 @@ def _merge_intervals(intervals: Sequence[tuple[int, int]]) -> list[tuple[int, in
     return merged
 
 
-def _gold_interval_coverage(
+def _gold_component_coverage(
     hits: Sequence[RetrievedLegalSpan],
     gold: GoldLegalSpan,
 ) -> float:
-    """Business purpose: Compute deduplicated character-interval union coverage for one gold span.
+    """Business purpose: Compute deduplicated component-level interval union coverage for one gold span.
 
     Business rules:
-    - Maps each hit matching gold's document and compatible locator onto gold's coordinate space.
-    - Merges overlapping intervals so repeated hits cannot inflate coverage above 1.0,
-      while complementary fragments sum cleanly.
+    - Intersects hit.componentSpans with gold.sourceChunkComponents strictly by matching chunkId.
+    - Never falls back to string.find() or text containment, preventing repeated-text misassignment.
+    - Merges overlapping intervals per chunkId so repeated hits cannot exceed 1.0 while
+      complementary fragments and ancestor-straddling hits accumulate accurately.
 
     Execution flow:
-    1. Determine gold coordinate length from assembledContext.
-    2. Project each matching hit's [sourceStart, sourceEnd) interval into gold coordinates.
-    3. Merge intervals and return covered_chars / len(gold.assembledContext).
+    1. Index gold.sourceChunkComponents by chunkId and sum total gold raw characters.
+    2. For each hit on the same document, intersect matching chunkId intervals.
+    3. Merge intervals per chunkId and return covered_chars / total_gold_chars.
 
     Failure cases:
-    - Unmatched document or locator contributes 0 coverage.
+    - Unmatched document or chunkIds return 0.0.
 
     Side effects:
     - None: pure interval computation.
     """
-    gold_len = len(gold.assembledContext)
-    if gold_len <= 0:
+    gold_by_cid = {c.chunkId: c for c in gold.sourceChunkComponents}
+    total_chars = sum(max(0, c.rawCharEnd - c.rawCharStart) for c in gold.sourceChunkComponents)
+    if total_chars <= 0:
         return 0.0
-    intervals: list[tuple[int, int]] = []
+
+    intervals_by_cid: dict[str, list[tuple[int, int]]] = {}
     for h in hits:
         if h.documentNumber != gold.documentNumber:
             continue
-        if not (
-            h.locator == gold.locator
-            or h.locator.startswith(f"{gold.locator}::")
-            or gold.locator.startswith(f"{h.locator}::")
-        ):
-            continue
-        if h.locator == gold.locator and h.sourceEnd <= gold_len and gold.assembledContext[h.sourceStart : h.sourceEnd] == h.text:
-            intervals.append((h.sourceStart, h.sourceEnd))
-        else:
-            # Map chunk or broader article hit onto gold.assembledContext via exact substring locate
-            idx = gold.assembledContext.find(h.text)
-            if idx >= 0:
-                intervals.append((idx, idx + len(h.text)))
-            elif gold.assembledContext in h.text:
-                intervals.append((0, gold_len))
-    merged = _merge_intervals(intervals)
-    covered = sum(e - s for s, e in merged)
-    return round(min(1.0, covered / gold_len), 6)
+        for h_comp in h.componentSpans:
+            g_comp = gold_by_cid.get(h_comp.chunkId)
+            if g_comp is None:
+                continue
+            s = max(g_comp.rawCharStart, h_comp.rawCharStart)
+            e = min(g_comp.rawCharEnd, h_comp.rawCharEnd)
+            if e > s:
+                intervals_by_cid.setdefault(h_comp.chunkId, []).append((s, e))
+
+    covered = sum(
+        e - s
+        for intervals in intervals_by_cid.values()
+        for s, e in _merge_intervals(intervals)
+    )
+    return round(min(1.0, covered / total_chars), 6)
 
 
 def _hit_matches_gold(hit: RetrievedLegalSpan, gold: GoldLegalSpan) -> bool:
-    """Business purpose: Determine whether a single retrieved hit intersects a gold span.
+    """Business purpose: Determine whether a single retrieved hit intersects a gold span by component ID.
 
     Business rules:
-    - Requires positive interval coverage on the same document and compatible locator.
+    - Requires positive component-level interval coverage.
 
     Execution flow:
-    1. Evaluate _gold_interval_coverage([hit], gold) > 0.0.
+    1. Evaluate _gold_component_coverage([hit], gold) > 0.0.
 
     Failure cases:
     - Non-intersecting hits return False.
@@ -681,7 +791,7 @@ def _hit_matches_gold(hit: RetrievedLegalSpan, gold: GoldLegalSpan) -> bool:
     Side effects:
     - None: pure predicate.
     """
-    return _gold_interval_coverage([hit], gold) > 0.0
+    return _gold_component_coverage([hit], gold) > 0.0
 
 
 def evaluate_retrieval_hits(
@@ -691,17 +801,19 @@ def evaluate_retrieval_hits(
     corpus: VerifiedOfficialCorpus,
     k_values: Sequence[int] = _K_VALUES,
 ) -> tuple[dict[str, Any], list[dict[str, Any]]]:
-    """Business purpose: Score raw vs citation-valid retrieval metrics and per-query records.
+    """Business purpose: Score raw vs citation-valid hit/full-span recall, precision, and validity rates.
 
     Business rules:
-    - Separates raw relevance (ignoring citation validity) from citation-valid grounded metrics.
-    - Invalid citations (failed validate_retrieved_citation) earn 0.0 in all citationValid* metrics.
-    - Computes citationValidityRateAtK across every k in k_values.
+    - Separates raw relevance from citation-valid grounded metrics.
+    - citationValidityRateAtK divides valid returned citations by total returned citations
+      (returns None if zero citations were returned), never penalizing empty queries as invalid.
+    - Separately reports noResultRateAtK and nonEmptyQueryRateAtK.
 
     Execution flow:
     1. Validate every retrieved hit once via validate_retrieved_citation.
-    2. Compute raw and citation-valid Recall@k, Precision@k, union span coverage, and citationValidityRate@k.
-    3. Emit aggregate metrics and per-query records for independent rescoring.
+    2. Compute hit recall, full-span (100% component coverage) recall, precision, union coverage,
+       valid/total citation rate, and no-result rate across every k.
+    3. Emit aggregate metrics and full per-query records for independent rescoring.
 
     Failure cases:
     - Empty query list raises ValueError.
@@ -711,11 +823,14 @@ def evaluate_retrieval_hits(
     """
     if not queries:
         raise ValueError("P16_QUERIES_EMPTY")
-    raw_recall = {k: 0.0 for k in k_values}
+    raw_hit_recall = {k: 0.0 for k in k_values}
     raw_prec = {k: 0.0 for k in k_values}
-    valid_recall = {k: 0.0 for k in k_values}
+    valid_hit_recall = {k: 0.0 for k in k_values}
+    valid_full_recall = {k: 0.0 for k in k_values}
     valid_prec = {k: 0.0 for k in k_values}
-    valid_rate = {k: 0.0 for k in k_values}
+    valid_cite_counts = {k: 0 for k in k_values}
+    total_cite_counts = {k: 0 for k in k_values}
+    empty_query_counts = {k: 0 for k in k_values}
     raw_union_sum = 0.0
     valid_union_sum = 0.0
     context_chars_sum = 0
@@ -727,23 +842,28 @@ def evaluate_retrieval_hits(
         for k in k_values:
             top_k_hits = hits[:k]
             top_k_valid = [h for h, ok in zip(top_k_hits, validity[:k]) if ok]
-            valid_rate[k] += len(top_k_valid) / max(1, len(top_k_hits)) if top_k_hits else 0.0
+            if not top_k_hits:
+                empty_query_counts[k] += 1
+            total_cite_counts[k] += len(top_k_hits)
+            valid_cite_counts[k] += len(top_k_valid)
 
             raw_matched_g = sum(1 for g in q.goldSpans if any(_hit_matches_gold(h, g) for h in top_k_hits))
             raw_matched_h = sum(1 for h in top_k_hits if any(_hit_matches_gold(h, g) for g in q.goldSpans))
-            raw_recall[k] += raw_matched_g / len(q.goldSpans)
+            raw_hit_recall[k] += raw_matched_g / len(q.goldSpans)
             raw_prec[k] += raw_matched_h / max(1, len(top_k_hits)) if top_k_hits else 0.0
 
             val_matched_g = sum(1 for g in q.goldSpans if any(_hit_matches_gold(h, g) for h in top_k_valid))
+            val_full_g = sum(1 for g in q.goldSpans if _gold_component_coverage(top_k_valid, g) == 1.0)
             val_matched_h = sum(1 for h in top_k_valid if any(_hit_matches_gold(h, g) for g in q.goldSpans))
-            valid_recall[k] += val_matched_g / len(q.goldSpans)
+            valid_hit_recall[k] += val_matched_g / len(q.goldSpans)
+            valid_full_recall[k] += val_full_g / len(q.goldSpans)
             valid_prec[k] += val_matched_h / max(1, len(top_k_hits)) if top_k_hits else 0.0
 
         top5_hits = hits[:5]
         top5_valid = [h for h, ok in zip(top5_hits, validity[:5]) if ok]
         context_chars_sum += sum(len(h.text) for h in top5_hits)
-        q_raw_union = sum(_gold_interval_coverage(top5_hits, g) for g in q.goldSpans) / len(q.goldSpans)
-        q_val_union = sum(_gold_interval_coverage(top5_valid, g) for g in q.goldSpans) / len(q.goldSpans)
+        q_raw_union = sum(_gold_component_coverage(top5_hits, g) for g in q.goldSpans) / len(q.goldSpans)
+        q_val_union = sum(_gold_component_coverage(top5_valid, g) for g in q.goldSpans) / len(q.goldSpans)
         raw_union_sum += q_raw_union
         valid_union_sum += q_val_union
 
@@ -757,9 +877,10 @@ def evaluate_retrieval_hits(
                 {
                     "documentNumber": h.documentNumber,
                     "locator": h.locator,
+                    "coordinateSpace": h.coordinateSpace,
                     "chunkIds": list(h.chunkIds),
-                    "sourceStart": h.sourceStart,
-                    "sourceEnd": h.sourceEnd,
+                    "componentSpans": [c.model_dump() for c in h.componentSpans],
+                    "textSha256": h.textSha256,
                     "score": h.score,
                     "citationValid": ok,
                 }
@@ -770,11 +891,18 @@ def evaluate_retrieval_hits(
     n = len(queries)
     metrics = {
         "queryCount": n,
-        "rawRecallAtK": {f"recall@{k}": round(raw_recall[k] / n, 4) for k in k_values},
+        "rawHitRecallAtK": {f"recall@{k}": round(raw_hit_recall[k] / n, 4) for k in k_values},
         "rawPrecisionAtK": {f"precision@{k}": round(raw_prec[k] / n, 4) for k in k_values},
-        "citationValidRecallAtK": {f"recall@{k}": round(valid_recall[k] / n, 4) for k in k_values},
+        "citationValidHitRecallAtK": {f"recall@{k}": round(valid_hit_recall[k] / n, 4) for k in k_values},
+        "citationValidFullSpanRecallAtK": {f"fullRecall@{k}": round(valid_full_recall[k] / n, 4) for k in k_values},
         "citationValidPrecisionAtK": {f"precision@{k}": round(valid_prec[k] / n, 4) for k in k_values},
-        "citationValidityRateAtK": {f"validity@{k}": round(valid_rate[k] / n, 4) for k in k_values},
+        "citationValidityRateAtK": {
+            f"validity@{k}": (round(valid_cite_counts[k] / total_cite_counts[k], 4) if total_cite_counts[k] > 0 else None)
+            for k in k_values
+        },
+        "returnedCitationsAtK": {f"returned@{k}": total_cite_counts[k] for k in k_values},
+        "noResultRateAtK": {f"noResult@{k}": round(empty_query_counts[k] / n, 4) for k in k_values},
+        "nonEmptyQueryRateAtK": {f"nonEmpty@{k}": round((n - empty_query_counts[k]) / n, 4) for k in k_values},
         "rawSpanUnionCoverageAt5": round(raw_union_sum / n, 4),
         "citationValidSpanUnionCoverageAt5": round(valid_union_sum / n, 4),
         "meanContextCharsAt5": round(context_chars_sum / n, 1),
@@ -787,20 +915,22 @@ def run_legal_retrieval_benchmark(
     *,
     dataset_path: Path = FIXTURE_PATH,
     overwrite: bool = False,
+    trusted_approved_dataset_sha256: str | None = None,
 ) -> dict[str, Any]:
-    """Business purpose: Execute P16 LegalBench-RAG comparing product baseline vs experimental BM25 arms.
+    """Business purpose: Execute P16 LegalBench-RAG comparing product keyword proxy vs experimental BM25 arms.
 
     Business rules:
     - Enforces official Vietnamese corpus admission before scoring.
-    - Measures PRODUCT_SEARCH_PINNED_LEGAL_SOURCE (actual product baseline) alongside
+    - Measures PRODUCT_SEARCH_PINNED_LEGAL_SOURCE (offline keyword-search proxy) alongside
       experimental comparators BASELINE_ARTICLE_BM25 and CLAUSE_LEADIN_BM25_V2.
-    - Requires both INDEPENDENTLY_REVIEWED status and a valid bound reviewReceipt for READY.
-    - Refuses silent overwrite of output_dir unless overwrite=True.
+    - Requires BOTH INDEPENDENTLY_REVIEWED status, a bound reviewReceipt, AND an out-of-band
+      trusted_approved_dataset_sha256 for READY acceptance (never self-signed JSON).
+    - Pins strategyImplementationSha256 and perQueryResultsSha256 in manifest.json.
 
     Execution flow:
-    1. Check overwrite guard, verify corpus and dataset, and compute reviewReceipt acceptance gate.
+    1. Check overwrite guard, verify corpus and dataset, and compute out-of-band approval gate.
     2. Build RAW_CHUNK, ARTICLE, and CLAUSE indices and run all three strategies on DEV and HOLDOUT.
-    3. Persist manifest.json, per_query_results.jsonl, report.json, and report.md.
+    3. Persist per_query_results.jsonl, report.json, report.md, and manifest.json.
 
     Failure cases:
     - Existing output_dir without overwrite=True raises FileExistsError.
@@ -819,16 +949,19 @@ def run_legal_retrieval_benchmark(
     if errors:
         raise ValueError(f"P16_DATASET_ADMISSION_FAILED:{';'.join(errors)}")
 
-    # Independent review requires explicit receipt bound to the dataset content without receipt.
     dataset_no_receipt = {k: v for k, v in json.loads(raw_bytes).items() if k != "reviewReceipt"}
     dataset_content_sha = stable_hash(dataset_no_receipt)
     receipt_valid = (
         dataset.goldApprovalStatus == "INDEPENDENTLY_REVIEWED"
         and dataset.reviewReceipt is not None
         and dataset.reviewReceipt.datasetSha256 == dataset_content_sha
+        and trusted_approved_dataset_sha256 is not None
+        and trusted_approved_dataset_sha256 == dataset_content_sha
     )
     acceptance_status = "READY" if receipt_valid else (
-        "BLOCKED_REVIEW_RECEIPT_INVALID" if dataset.goldApprovalStatus == "INDEPENDENTLY_REVIEWED" else "BLOCKED_UNREVIEWED_GOLD"
+        "BLOCKED_UNTRUSTED_OR_MISSING_REVIEW_RECEIPT"
+        if dataset.goldApprovalStatus == "INDEPENDENTLY_REVIEWED"
+        else "BLOCKED_UNREVIEWED_GOLD"
     )
 
     raw_units = _build_corpus_units(corpus, granularity="RAW_CHUNK")
@@ -841,7 +974,7 @@ def run_legal_retrieval_benchmark(
 
     strategies = {
         "PRODUCT_SEARCH_PINNED_LEGAL_SOURCE": {
-            "role": "PRODUCT_BASELINE",
+            "role": "OFFLINE_KEYWORD_SEARCH_PROXY",
             "fn": lambda q: product_search_pinned_legal_source(q.query, raw_units, top_k=max_k),
         },
         "BASELINE_ARTICLE_BM25": {
@@ -879,7 +1012,7 @@ def run_legal_retrieval_benchmark(
         "datasetContentSha256": dataset_content_sha,
         "goldApprovalStatus": dataset.goldApprovalStatus,
         "acceptanceStatus": acceptance_status,
-        "productBaselinePath": "apps/api/src/modules/assessment/application/queries/search-pinned-legal-source/search-pinned-legal-source.handler.ts",
+        "productBaselineProxyPath": "apps/api/src/modules/assessment/application/queries/search-pinned-legal-source/search-pinned-legal-source.handler.ts",
         "unitCounts": {
             "rawChunkUnits": len(raw_units),
             "articleUnits": len(article_units),
@@ -889,17 +1022,28 @@ def run_legal_retrieval_benchmark(
     }
 
     output_dir.mkdir(parents=True, exist_ok=True)
+    per_query_bytes = (
+        "\n".join(json.dumps(row, sort_keys=True, ensure_ascii=False) for row in all_per_query) + "\n"
+    ).encode("utf-8")
+    (output_dir / "per_query_results.jsonl").write_bytes(per_query_bytes)
+    (output_dir / "report.json").write_text(
+        json.dumps(report, indent=2, sort_keys=True, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
+
     index_inventory_sha = stable_hash({
         "raw": [(u["documentNumber"], u["locator"], u["textSha256"]) for u in raw_units],
         "article": [(u["documentNumber"], u["locator"], u["textSha256"]) for u in article_units],
         "clause": [(u["documentNumber"], u["locator"], u["textSha256"]) for u in clause_units],
     })
+    impl_sha = sha256(Path(__file__).read_bytes()).hexdigest()
     manifest_payload = {
         "schemaVersion": "LCSP_P16_MANIFEST_V1",
         "corpusId": OFFICIAL_CORPUS_ID,
         "corpusManifestSha256": corpus.manifest_sha256,
         "datasetSha256": report["datasetSha256"],
         "indexInventorySha256": index_inventory_sha,
+        "perQueryResultsSha256": sha256(per_query_bytes).hexdigest(),
+        "strategyImplementationSha256": impl_sha,
         "strategyVersions": STRATEGY_VERSIONS,
         "rankingConfig": {
             "kValues": list(_K_VALUES),
@@ -913,14 +1057,9 @@ def run_legal_retrieval_benchmark(
         "reportSha256": stable_hash(report),
     }
     manifest = {**manifest_payload, "manifestSha256": stable_hash(manifest_payload)}
+    if overwrite and (output_dir / "manifest.json").exists():
+        (output_dir / "manifest.json").unlink()
     save_runtime_manifest(output_dir / "manifest.json", manifest)
-    (output_dir / "per_query_results.jsonl").write_text(
-        "\n".join(json.dumps(row, sort_keys=True, ensure_ascii=False) for row in all_per_query) + "\n",
-        encoding="utf-8",
-    )
-    (output_dir / "report.json").write_text(
-        json.dumps(report, indent=2, sort_keys=True, ensure_ascii=False) + "\n", encoding="utf-8"
-    )
 
     lines = [
         "# LCSP P16 · LegalBench-RAG Vietnamese Legal Retrieval Report",
@@ -928,19 +1067,20 @@ def run_legal_retrieval_benchmark(
         f"- **Corpus:** `{OFFICIAL_CORPUS_ID}` (`{OFFICIAL_CORPUS_VERSION}`, manifest `{corpus.manifest_sha256}`)",
         f"- **Gold Status:** `{dataset.goldApprovalStatus}` (`{acceptance_status}`)",
         f"- **Queries:** {len(dataset.queries)} (`DEV={len(dev_q)}`, `HOLDOUT={len(holdout_q)}`)",
-        f"- **Product Baseline Measured:** `PRODUCT_SEARCH_PINNED_LEGAL_SOURCE` (replaying `{report['productBaselinePath']}`)",
+        f"- **Product Proxy Measured:** `PRODUCT_SEARCH_PINNED_LEGAL_SOURCE` (offline keyword proxy of `{report['productBaselineProxyPath']}`, not full Preparation/Audit retrieval)",
         "",
         "## HOLDOUT Comparison (@5, Citation-Valid Grounded Metrics)",
         "",
-        "| Strategy | Role | Recall@5 | Precision@5 | Span Union@5 | Validity@5 | Mean Context Chars@5 |",
-        "|---|---|---:|---:|---:|---:|---:|",
+        "| Strategy | Role | Hit Recall@5 | Full-Span Recall@5 | Precision@5 | Span Union@5 | Valid/Returned@5 | No-Result@5 | Mean Chars@5 |",
+        "|---|---|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for s_name in ("PRODUCT_SEARCH_PINNED_LEGAL_SOURCE", "BASELINE_ARTICLE_BM25", "CLAUSE_LEADIN_BM25_V2"):
         h = results[s_name]["HOLDOUT"]
         lines.append(
-            f"| `{s_name}` | {results[s_name]['role']} | {h['citationValidRecallAtK']['recall@5']} | "
-            f"{h['citationValidPrecisionAtK']['precision@5']} | {h['citationValidSpanUnionCoverageAt5']} | "
-            f"{h['citationValidityRateAtK']['validity@5']} | {h['meanContextCharsAt5']} |"
+            f"| `{s_name}` | {results[s_name]['role']} | {h['citationValidHitRecallAtK']['recall@5']} | "
+            f"{h['citationValidFullSpanRecallAtK']['fullRecall@5']} | {h['citationValidPrecisionAtK']['precision@5']} | "
+            f"{h['citationValidSpanUnionCoverageAt5']} | {h['citationValidityRateAtK']['validity@5']} | "
+            f"{h['noResultRateAtK']['noResult@5']} | {h['meanContextCharsAt5']} |"
         )
     (output_dir / "report.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     return report

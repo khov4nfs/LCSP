@@ -3,7 +3,8 @@
   "corpusManifestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
   "datasetSha256": "327c00022c4c5395cb64ef3973dcaab420d229eca8a86240619549f92a9e438e",
   "indexInventorySha256": "443ba649bec256bb020e6ae43e10456217571b092318d5cc504012358fc8367f",
-  "manifestSha256": "5b230399b625f8b421df84a6bc77436dd3d89f925408e3091e3936fd7e16ad93",
+  "manifestSha256": "7c813e8412315058160700df4e5f2d79ca9bad950a62d35116c5607abf596968",
+  "perQueryResultsSha256": "e0e7e447822737b9df03a8dba713c437e914bb16f68f77af2a2a7676d55fbdba",
   "rankingConfig": {
     "bm25": {
       "b": 0.75,
@@ -21,11 +22,12 @@
       "snippetRadius": 160
     }
   },
-  "reportSha256": "3b2e62ca401db2f7787ea0be5dd2ca56d7804fb412d244005e53a90acda4fc84",
+  "reportSha256": "d7900da70791e2d237f63b6d207f2f699c88ac280f3bafbe91358fbe0d1ac28f",
   "schemaVersion": "LCSP_P16_MANIFEST_V1",
+  "strategyImplementationSha256": "347bfe62e29622c2efd75918c72eb13921698f57c75d37bec9a01ed7f0836607",
   "strategyVersions": {
     "BASELINE_ARTICLE_BM25": "experimental-article-bm25-v1",
     "CLAUSE_LEADIN_BM25_V2": "experimental-clause-leadin-bm25-v2",
-    "PRODUCT_SEARCH_PINNED_LEGAL_SOURCE": "search-pinned-legal-source.handler.ts@L13-L148"
+    "PRODUCT_SEARCH_PINNED_LEGAL_SOURCE": "offline-keyword-proxy:search-pinned-legal-source.handler.ts@L13-L148"
   }
 }
