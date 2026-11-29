@@ -295,7 +295,7 @@ for (const locale of ["en", "vi"] as const) {
       assert.ok(
         view.textContent?.includes("export async function writeAccessLog"),
       );
-      assert.match(view.textContent ?? "", /Selected 0\/20|Đã chọn 0\/20/);
+      assert.match(view.textContent ?? "", /0 of 20 selected|Đã chọn 0 trên 20/);
 
       const continueButton = byText<HTMLButtonElement>(
         view,
@@ -332,7 +332,7 @@ for (const locale of ["en", "vi"] as const) {
         false,
       );
       // Suggested rule must never be auto-selected or auto-audited.
-      assert.match(view.textContent ?? "", /Selected 0\/20|Đã chọn 0\/20/);
+      assert.match(view.textContent ?? "", /0 of 20 selected|Đã chọn 0 trên 20/);
     } finally {
       globalThis.fetch = originalFetch;
       client.clear();
@@ -508,7 +508,6 @@ test("no-AI, interrupted coverage, and missing evidence render explicit states w
       </QueryClientProvider>,
     );
     await settle();
-
     assert.ok(view.textContent?.includes(copy("ruleAudit.discovery.noAiTitle")));
     assert.ok(
       view.textContent?.includes(

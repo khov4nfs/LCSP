@@ -5277,27 +5277,52 @@
       "route": "/assessments/[id]",
       "components": [
         "apps/web/src/features/assessment-runtime/components/organisms/rule-audit-picker.tsx",
-        "apps/web/src/features/assessment-runtime/components/molecules/rule-audit-option.tsx",
-        "apps/web/src/features/assessment-runtime/components/molecules/rule-audit-group.tsx",
+        "apps/web/src/features/assessment-runtime/components/organisms/selectable-rule-list.tsx",
         "apps/web/src/features/assessment-runtime/components/molecules/rule-selection-toolbar.tsx",
-        "apps/web/src/features/assessment-runtime/components/organisms/selectable-rule-list.tsx"
+        "apps/web/src/features/assessment-runtime/components/molecules/rule-selection-header.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/rule-filter-bar.tsx",
+        "apps/web/src/features/assessment-runtime/utils/rule-selection.ts",
+        "apps/web/src/features/assessment-runtime/config/rule-selection.config.ts",
+        "apps/web/src/features/assessment-runtime/types/selectable-rule-list.types.ts",
+        "apps/web/src/components/molecules/data-table.tsx",
+        "apps/web/src/components/molecules/panel-state.tsx",
+        "apps/web/src/components/atoms/status-badge.tsx"
       ],
       "backend": {
         "state": "ASSESSMENT_AUDIT_MODES.CUSTOMER_SELECTED + RULE_AUDIT_PROGRESS_STATES.NOT_SELECTED",
         "permission": "NONE"
       },
-      "expectedBehavior": "The audit selection lists the pinned rules with none preselected, a search field and a Select all matching action before the customer starts an audit.",
+      "expectedBehavior": "Selected-rule audit selection (Figma frame 76, compared at 1440x900 against the page content area): a titled page (Select rules to evaluate) with Run selected rules beside it, a dark Selection overview banner (N of M selected, Review discovery, Clear selection) and a Legal requirements card with search, legal-source and outcome selects, Select all matching and a table of backend-pinned rules (Select, Legal obligation, Legal reference, Previous result) with a scope summary footer. No rule is preselected; ticking rows updates the banner and enables Run/Clear; Run starts exactly the ticked rules once. Verified visually at 1440, 1280, 768 and 390 (no clipped columns and no horizontal scroll; at 390 the folded legal reference is ellipsis-truncated and carries its full text as a tooltip). Recorded deviations from the Figma frame (compared against the content area of frame 1662:7135 / 1726:12602 only; the sidebar, header, page title and tabs belong to the shell rows): (1) Shell context differs: the production page keeps the assessment title, state chip, tabs and context panel around the step, so the step renders in a ~768px column at 1440 instead of the 1160px Figma page; at that width the filter bar fits one row and below the container breakpoint Select all matching wraps to a second row. (2) The Previous result column shows the durable rule progress state (Not requested, Result ready, Waiting for your input, ...) because the backend catalog carries no prior compliance outcome and applicability is never presented as compliance; Figma shows Non-compliant/Compliant/Needs information. (3) The Evidence column is omitted because the catalog has no evidence count; it appears only if a row supplies one. (4) Rules that already have a result (RESULT_READY) are locked with a View result link, so Figma's re-evaluation of previously evaluated rows is not offered (preserved selection business rule). (5) The legal reference is the pinned source document and locator (or the requirement title); rule intent and actor/stage are exposed as a tooltip and screen-reader text instead of a second visible line. (6) Footer copy reads 'N rules in scope, X with a result, Y without a result yet' and makes no applicability claim. (7) Extra production content kept below the table: Audit all rules (explicit full-scope action), repository discovery, grouped bands, audit progress panel and error alerts. (8) Below sm the reference column folds under the rule title so the status badge stays on screen (rows grow to ~54px and the folded reference is ellipsis-truncated with a tooltip); at 390 the filter controls stack. (9) The banner clear button is disabled at zero selection and the selected-state hint is generic production copy instead of Figma's sample text.",
       "tests": [
+        "apps/web/tests/rule-audit-selection-light.test.tsx",
         "apps/web/tests/rule-audit-picker.test.tsx",
-        "apps/web/tests/selected-rule-audit-streaming.test.tsx"
+        "apps/web/tests/selected-rule-audit-streaming.test.tsx",
+        "apps/web/tests/assessment-locale-cache.test.tsx"
       ],
-      "viewports": [],
+      "viewports": [
+        1440,
+        1280,
+        768,
+        390
+      ],
       "evidence": {
-        "figma": [],
-        "before": [],
-        "after": []
+        "figma": [
+          "docs/implementation/lcsp-426/evidence/R058/figma-1440.png"
+        ],
+        "before": [
+          "docs/implementation/lcsp-426/evidence/R058/before-1440.png",
+          "docs/implementation/lcsp-426/evidence/R058/before-1280.png",
+          "docs/implementation/lcsp-426/evidence/R058/before-768.png",
+          "docs/implementation/lcsp-426/evidence/R058/before-390.png"
+        ],
+        "after": [
+          "docs/implementation/lcsp-426/evidence/R058/after-1440.png",
+          "docs/implementation/lcsp-426/evidence/R058/after-1280.png",
+          "docs/implementation/lcsp-426/evidence/R058/after-768.png",
+          "docs/implementation/lcsp-426/evidence/R058/after-390.png"
+        ]
       },
-      "status": "BASELINED",
+      "status": "VERIFIED",
       "disposition": null
     },
     {
@@ -5409,23 +5434,46 @@
       ],
       "route": "/assessments/[id]",
       "components": [
-        "apps/web/src/features/assessment-runtime/components/organisms/rule-audit-picker.tsx"
+        "apps/web/src/features/assessment-runtime/components/organisms/rule-audit-picker.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/rule-selection-toolbar.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/rule-selection-header.tsx",
+        "apps/web/src/features/assessment-runtime/components/organisms/selectable-rule-list.tsx"
       ],
       "backend": {
         "state": "ASSESSMENT_AUDIT_MODES.CUSTOMER_SELECTED + RULE_AUDIT_PROGRESS_STATES.NOT_SELECTED",
         "permission": "NONE"
       },
-      "expectedBehavior": "With no rule selected the start action stays disabled and explains that a rule must be chosen.",
+      "expectedBehavior": "Empty selection (Figma frame 95, same frame as R058 differing only by selection state, so it shares the component and tests): 0 of M selected, the banner guidance 'Select requirements to start a new evaluation.', Run selected rules disabled (Figma shows it at 50% opacity) and Clear selection disabled, nothing preselected and zero selection can never start an audit. Verified visually at 1440, 1280, 768 and 390. Recorded deviations from the Figma frame (compared against the content area of frame 1662:7135 / 1726:12602 only; the sidebar, header, page title and tabs belong to the shell rows): (1) Shell context differs: the production page keeps the assessment title, state chip, tabs and context panel around the step, so the step renders in a ~768px column at 1440 instead of the 1160px Figma page; at that width the filter bar fits one row and below the container breakpoint Select all matching wraps to a second row. (2) The Previous result column shows the durable rule progress state (Not requested, Result ready, Waiting for your input, ...) because the backend catalog carries no prior compliance outcome and applicability is never presented as compliance; Figma shows Non-compliant/Compliant/Needs information. (3) The Evidence column is omitted because the catalog has no evidence count; it appears only if a row supplies one. (4) Rules that already have a result (RESULT_READY) are locked with a View result link, so Figma's re-evaluation of previously evaluated rows is not offered (preserved selection business rule). (5) The legal reference is the pinned source document and locator (or the requirement title); rule intent and actor/stage are exposed as a tooltip and screen-reader text instead of a second visible line. (6) Footer copy reads 'N rules in scope, X with a result, Y without a result yet' and makes no applicability claim. (7) Extra production content kept below the table: Audit all rules (explicit full-scope action), repository discovery, grouped bands, audit progress panel and error alerts. (8) Below sm the reference column folds under the rule title so the status badge stays on screen (rows grow to ~54px and the folded reference is ellipsis-truncated with a tooltip); at 390 the filter controls stack. (9) The banner clear button is disabled at zero selection and the selected-state hint is generic production copy instead of Figma's sample text.",
       "tests": [
-        "apps/web/tests/rule-audit-picker.test.tsx"
+        "apps/web/tests/rule-audit-selection-light.test.tsx",
+        "apps/web/tests/rule-audit-picker.test.tsx",
+        "apps/web/tests/selected-rule-audit-streaming.test.tsx",
+        "apps/web/tests/assessment-locale-cache.test.tsx"
       ],
-      "viewports": [],
+      "viewports": [
+        1440,
+        1280,
+        768,
+        390
+      ],
       "evidence": {
-        "figma": [],
-        "before": [],
-        "after": []
+        "figma": [
+          "docs/implementation/lcsp-426/evidence/R059/figma-1440.png"
+        ],
+        "before": [
+          "docs/implementation/lcsp-426/evidence/R059/before-1440.png",
+          "docs/implementation/lcsp-426/evidence/R059/before-1280.png",
+          "docs/implementation/lcsp-426/evidence/R059/before-768.png",
+          "docs/implementation/lcsp-426/evidence/R059/before-390.png"
+        ],
+        "after": [
+          "docs/implementation/lcsp-426/evidence/R059/after-1440.png",
+          "docs/implementation/lcsp-426/evidence/R059/after-1280.png",
+          "docs/implementation/lcsp-426/evidence/R059/after-768.png",
+          "docs/implementation/lcsp-426/evidence/R059/after-390.png"
+        ]
       },
-      "status": "BASELINED",
+      "status": "VERIFIED",
       "disposition": null
     },
     {
@@ -5760,23 +5808,26 @@
       ],
       "route": "/assessments/[id]",
       "components": [
-        "apps/web/src/features/assessment-runtime/components/organisms/rule-audit-picker.tsx"
+        "apps/web/src/features/assessment-runtime/components/organisms/rule-audit-picker.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/rule-selection-toolbar.tsx"
       ],
       "backend": {
         "state": "RULE_AUDIT_PROGRESS_STATES.NOT_SELECTED",
         "permission": "NONE"
       },
-      "expectedBehavior": "The selection screen is populated dynamically from the pinned rule catalog of the request.",
+      "expectedBehavior": "Frame 'Dynamic request 76' is a prototype confirmation overlay (Selected-rule audit request, 2 of 8 selected, the two chosen rule names, the sample-only note 'This design previews the request; results outside the existing sample are not generated', Close and Back to findings). Production has no confirmation step: Run selected rules submits the ticked rules once with an idempotency key (Run starts exactly the ticked rules, covered by tests) and the request then appears in the audit progress panel; the count and chosen rules are shown by the Selection overview banner (R058). The sample-only note is design-time copy and is deliberately not shipped. Status IN_PROGRESS: no production surface reproduces the modal, so no capture exists; candidate disposition for the controller, not set here: PROTOTYPE_ONLY (no production equivalent).",
       "tests": [
-        "apps/web/tests/rule-audit-picker.test.tsx"
+        "apps/web/tests/rule-audit-selection-light.test.tsx"
       ],
       "viewports": [],
       "evidence": {
-        "figma": [],
+        "figma": [
+          "docs/implementation/lcsp-426/evidence/R064/figma-530.png"
+        ],
         "before": [],
         "after": []
       },
-      "status": "BASELINED",
+      "status": "IN_PROGRESS",
       "disposition": null
     },
     {
@@ -5804,23 +5855,26 @@
       ],
       "route": "/assessments/[id]",
       "components": [
-        "apps/web/src/features/assessment-runtime/components/organisms/rule-audit-picker.tsx"
+        "apps/web/src/features/assessment-runtime/components/organisms/rule-audit-picker.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/rule-selection-toolbar.tsx"
       ],
       "backend": {
         "state": "RULE_AUDIT_PROGRESS_STATES.NOT_SELECTED",
         "permission": "NONE"
       },
-      "expectedBehavior": "The empty selection state is produced dynamically from the pinned rule catalog of the request.",
+      "expectedBehavior": "Frame 'Dynamic request 95' is the same prototype overlay as R064 with nothing selected (0 of 8 selected, no rule list, same note and buttons); it differs from R064 only by data, so it shares R064's disposition and tests. In production an empty selection never reaches a request: Run selected rules is disabled and the banner says 'Select requirements to start a new evaluation.' (R059, covered by tests). Status IN_PROGRESS: no production modal exists; candidate disposition for the controller, not set here: PROTOTYPE_ONLY, or DUPLICATE of R064.",
       "tests": [
-        "apps/web/tests/rule-audit-picker.test.tsx"
+        "apps/web/tests/rule-audit-selection-light.test.tsx"
       ],
       "viewports": [],
       "evidence": {
-        "figma": [],
+        "figma": [
+          "docs/implementation/lcsp-426/evidence/R065/figma-530.png"
+        ],
         "before": [],
         "after": []
       },
-      "status": "BASELINED",
+      "status": "IN_PROGRESS",
       "disposition": null
     },
     {
@@ -5896,24 +5950,44 @@
       ],
       "route": "/assessments/[id]",
       "components": [
+        "apps/web/src/features/assessment-runtime/components/molecules/rule-filter-bar.tsx",
         "apps/web/src/features/assessment-runtime/components/organisms/rule-audit-picker.tsx",
-        "apps/web/src/features/assessment-runtime/components/molecules/rule-audit-group.tsx"
+        "apps/web/src/features/assessment-runtime/components/organisms/selectable-rule-list.tsx",
+        "apps/web/src/features/assessment-runtime/utils/rule-selection.ts"
       ],
       "backend": {
         "state": "ASSESSMENT_AUDIT_MODES.CUSTOMER_SELECTED",
         "permission": "NONE"
       },
-      "expectedBehavior": "Searching or grouping in the audit selection narrows the listed rules without clearing the current selection.",
+      "expectedBehavior": "Figma frame is a prototype overlay (a centered modal listing sample values with a Cancel button). Production has no equivalent modal: the interaction is an inline control on the Legal requirements card, implemented once in RuleFilterBar and shared by all three filter rows. Search rules: production uses a labelled free-text search box (Search rules...) instead of a list of sample terms; typing narrows the table, the native clear control resets it, rows hidden by the search stay selected, and a search with no match shows the shared filtered panel (No matching records, Clear filters). The after capture types 'consent'. The before capture is the unchanged pre-change picker, which had a search box but no filter bar. Status IN_PROGRESS: the Figma overlay is not reproduced; candidate disposition for the controller, not set here: PROTOTYPE_ONLY (production equivalent is the search box of R058).",
       "tests": [
+        "apps/web/tests/rule-audit-selection-light.test.tsx",
         "apps/web/tests/rule-audit-picker.test.tsx"
       ],
-      "viewports": [],
+      "viewports": [
+        1440,
+        1280,
+        768,
+        390
+      ],
       "evidence": {
-        "figma": [],
-        "before": [],
-        "after": []
+        "figma": [
+          "docs/implementation/lcsp-426/evidence/R066/figma-460.png"
+        ],
+        "before": [
+          "docs/implementation/lcsp-426/evidence/R066/before-1440.png",
+          "docs/implementation/lcsp-426/evidence/R066/before-1280.png",
+          "docs/implementation/lcsp-426/evidence/R066/before-768.png",
+          "docs/implementation/lcsp-426/evidence/R066/before-390.png"
+        ],
+        "after": [
+          "docs/implementation/lcsp-426/evidence/R066/after-1440.png",
+          "docs/implementation/lcsp-426/evidence/R066/after-1280.png",
+          "docs/implementation/lcsp-426/evidence/R066/after-768.png",
+          "docs/implementation/lcsp-426/evidence/R066/after-390.png"
+        ]
       },
-      "status": "BASELINED",
+      "status": "IN_PROGRESS",
       "disposition": null
     },
     {
@@ -5983,24 +6057,44 @@
       ],
       "route": "/assessments/[id]",
       "components": [
+        "apps/web/src/features/assessment-runtime/components/molecules/rule-filter-bar.tsx",
         "apps/web/src/features/assessment-runtime/components/organisms/rule-audit-picker.tsx",
-        "apps/web/src/features/assessment-runtime/components/molecules/rule-audit-group.tsx"
+        "apps/web/src/features/assessment-runtime/components/organisms/selectable-rule-list.tsx",
+        "apps/web/src/features/assessment-runtime/utils/rule-selection.ts"
       ],
       "backend": {
         "state": "ASSESSMENT_AUDIT_MODES.CUSTOMER_SELECTED",
         "permission": "NONE"
       },
-      "expectedBehavior": "Searching or grouping in the audit selection narrows the listed rules without clearing the current selection.",
+      "expectedBehavior": "Figma frame is a prototype overlay (a centered modal listing sample values with a Cancel button). Production has no equivalent modal: the interaction is an inline control on the Legal requirements card, implemented once in RuleFilterBar and shared by all three filter rows. All legal sources: a labelled select (Filter by legal source) whose options are All legal sources plus the distinct legal references (document and locator, or requirement title) found in the backend catalog; choosing one lists only its rules and keeps the existing selection. The after capture shows the popup open (popover list with a check on the active option, not a centered modal with Cancel). Same component and tests as R066/R068; differs only by option data. Status IN_PROGRESS: overlay form not reproduced; candidate disposition for the controller, not set here: PROTOTYPE_ONLY, or DUPLICATE of R068 (same control, different options).",
       "tests": [
+        "apps/web/tests/rule-audit-selection-light.test.tsx",
         "apps/web/tests/rule-audit-picker.test.tsx"
       ],
-      "viewports": [],
+      "viewports": [
+        1440,
+        1280,
+        768,
+        390
+      ],
       "evidence": {
-        "figma": [],
-        "before": [],
-        "after": []
+        "figma": [
+          "docs/implementation/lcsp-426/evidence/R067/figma-460.png"
+        ],
+        "before": [
+          "docs/implementation/lcsp-426/evidence/R067/before-1440.png",
+          "docs/implementation/lcsp-426/evidence/R067/before-1280.png",
+          "docs/implementation/lcsp-426/evidence/R067/before-768.png",
+          "docs/implementation/lcsp-426/evidence/R067/before-390.png"
+        ],
+        "after": [
+          "docs/implementation/lcsp-426/evidence/R067/after-1440.png",
+          "docs/implementation/lcsp-426/evidence/R067/after-1280.png",
+          "docs/implementation/lcsp-426/evidence/R067/after-768.png",
+          "docs/implementation/lcsp-426/evidence/R067/after-390.png"
+        ]
       },
-      "status": "BASELINED",
+      "status": "IN_PROGRESS",
       "disposition": null
     },
     {
@@ -6052,24 +6146,44 @@
       ],
       "route": "/assessments/[id]",
       "components": [
+        "apps/web/src/features/assessment-runtime/components/molecules/rule-filter-bar.tsx",
         "apps/web/src/features/assessment-runtime/components/organisms/rule-audit-picker.tsx",
-        "apps/web/src/features/assessment-runtime/components/molecules/rule-audit-group.tsx"
+        "apps/web/src/features/assessment-runtime/components/organisms/selectable-rule-list.tsx",
+        "apps/web/src/features/assessment-runtime/utils/rule-selection.ts"
       ],
       "backend": {
         "state": "ASSESSMENT_AUDIT_MODES.CUSTOMER_SELECTED",
         "permission": "NONE"
       },
-      "expectedBehavior": "Searching or grouping in the audit selection narrows the listed rules without clearing the current selection.",
+      "expectedBehavior": "Figma frame is a prototype overlay (a centered modal listing sample values with a Cancel button). Production has no equivalent modal: the interaction is an inline control on the Legal requirements card, implemented once in RuleFilterBar and shared by all three filter rows. All outcomes: a labelled select (Filter by result) with All outcomes plus the durable progress states present in the catalog (Not requested, Result ready, Waiting for your input, ...), not Figma's compliance outcomes (Non-compliant, Compliant, Needs information), because the catalog carries no prior compliance outcome and applicability is never shown as compliance. The after capture shows the popup open at each width. Same component and tests as R066/R067. Status IN_PROGRESS: overlay form not reproduced; candidate disposition for the controller, not set here: PROTOTYPE_ONLY, or DUPLICATE of R067.",
       "tests": [
+        "apps/web/tests/rule-audit-selection-light.test.tsx",
         "apps/web/tests/rule-audit-picker.test.tsx"
       ],
-      "viewports": [],
+      "viewports": [
+        1440,
+        1280,
+        768,
+        390
+      ],
       "evidence": {
-        "figma": [],
-        "before": [],
-        "after": []
+        "figma": [
+          "docs/implementation/lcsp-426/evidence/R068/figma-460.png"
+        ],
+        "before": [
+          "docs/implementation/lcsp-426/evidence/R068/before-1440.png",
+          "docs/implementation/lcsp-426/evidence/R068/before-1280.png",
+          "docs/implementation/lcsp-426/evidence/R068/before-768.png",
+          "docs/implementation/lcsp-426/evidence/R068/before-390.png"
+        ],
+        "after": [
+          "docs/implementation/lcsp-426/evidence/R068/after-1440.png",
+          "docs/implementation/lcsp-426/evidence/R068/after-1280.png",
+          "docs/implementation/lcsp-426/evidence/R068/after-768.png",
+          "docs/implementation/lcsp-426/evidence/R068/after-390.png"
+        ]
       },
-      "status": "BASELINED",
+      "status": "IN_PROGRESS",
       "disposition": null
     },
     {
@@ -12729,16 +12843,16 @@
       "route": null,
       "components": [
         "apps/web/src/features/assessment-runtime/components/organisms/selectable-rule-list.tsx",
-        "apps/web/src/features/assessment-runtime/components/molecules/rule-audit-option.tsx",
         "apps/web/src/features/assessment-runtime/components/molecules/evidence-count-text.tsx",
         "apps/web/src/components/molecules/data-table.tsx",
-        "apps/web/src/components/types/data-table.types.ts"
+        "apps/web/src/components/types/data-table.types.ts",
+        "apps/web/src/features/assessment-runtime/components/organisms/rule-audit-picker.tsx"
       ],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "Compared against the Figma row `LCSP Data / Selectable rule row` (1160x48, row only). A selectable rule row is a 48px divider-separated row with the checkbox and rule name (14px medium), legal reference (muted), the prior-result badge with View result, and the evidence count as plain text (Missing evidence in warning tone); each row toggles independently, ready rules are locked, selected rows tint mint. Deviation: Figma has no Previous result column; it is kept because the row must show prior result state. Status IN_PROGRESS: SelectableRuleList is not mounted by any production page (baseline-routes.md; production selection is RuleAuditPicker/RuleAuditOption, unchanged), so verification is jsdom behaviour tests plus an isolated static render injected into a real app page (tests/e2e/lcsp-426/isolated-capture.spec.ts), not a real route capture. At 390 the table scrolls horizontally inside its card.",
+      "expectedBehavior": "Compared against the Figma row `LCSP Data / Selectable rule row` (1160x48, row only). A selectable rule row is a 48px divider-separated row with the checkbox and rule name (14px medium), legal reference (muted), the prior-result badge with View result, and the evidence count as plain text (Missing evidence in warning tone); each row toggles independently, ready rules are locked, selected rows tint mint. Deviation: Figma has no Previous result column; it is kept because the row must show prior result state. Status IN_PROGRESS: since LCSP-426 P6.A SelectableRuleList is mounted by RuleAuditPicker (rule selection step, rows R058/R059) and RuleAuditOption is removed; this row's verification is jsdom behaviour tests plus an isolated static render injected into a real app page (tests/e2e/lcsp-426/isolated-capture.spec.ts), not a real route capture. At 390 the table scrolls horizontally inside its card.",
       "tests": [
         "apps/web/tests/data-rows-light.test.tsx",
         "apps/web/tests/selected-rule-audit-streaming.test.tsx",

@@ -1,0 +1,9 @@
+[
+  {
+    "tag": "span",
+    "className": "block max-w-36 truncate text-xs font-normal text-muted-foreground sm:hidden",
+    "overflowX": "hidden",
+    "scrollWidth": 171,
+    "clientWidth": 144
+  }
+]

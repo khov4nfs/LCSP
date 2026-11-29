@@ -7,6 +7,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, settle, click, byText, installFetch } from "./support/dom.ts";
 import { setAppLocale } from "../src/lib/locale.ts";
 import { RuleAuditPicker } from "../src/features/assessment-runtime/components/organisms/rule-audit-picker.tsx";
+import { resolveAppMessage } from "../src/lib/i18n.ts";
 import { copy } from "../src/features/assessment-runtime/utils/conversation-copy.ts";
 import { ruleAuditKeys } from "../src/lib/api/rule-audit-queries.ts";
 import {
@@ -88,8 +89,10 @@ for (const locale of ["en", "vi"] as const) {
       );
       assert.ok(view.textContent?.includes(copy("localizationFallback")));
       assert.equal(
-        byText<HTMLButtonElement>(view, "button", copy("ruleAudit.selectAll"))
-          ?.disabled,
+        view.querySelector<HTMLElement>(
+          `[role="checkbox"][aria-label="${resolveAppMessage("pages.assessmentWorkspace.selectedAudit.selectAllMatching")}"]`,
+        )
+          ?.hasAttribute("data-disabled"),
         true,
       );
     } finally {
@@ -122,18 +125,20 @@ test("explicit selection starts only Rule 3 from twenty pinned rules", async () 
     const start = byText<HTMLButtonElement>(
       view,
       "button",
-      "Audit selected rules",
+      "Run selected rules",
     );
     assert.ok(start?.disabled, "zero selection must never launch Root");
-    assert.equal(view.querySelectorAll('[role="checkbox"]').length, 20);
-    assert.match(view.textContent ?? "", /Selected 0\/20/);
+    assert.equal(view.querySelectorAll('[data-rule-id] [role="checkbox"]').length, 20);
+    assert.match(view.textContent ?? "", /0 of 20 selected/);
 
-    click(byText(view, "button", "Select all"));
+    act(() => view.querySelector<HTMLElement>(
+          `[role="checkbox"][aria-label="${resolveAppMessage("pages.assessmentWorkspace.selectedAudit.selectAllMatching")}"]`,
+        )!.click());
     await settle();
-    assert.match(view.textContent ?? "", /Selected 20\/20/);
-    click(byText(view, "button", "Clear all"));
+    assert.match(view.textContent ?? "", /20 of 20 selected/);
+    click(byText(view, "button", "Clear selection"));
     await settle();
-    assert.match(view.textContent ?? "", /Selected 0\/20/);
+    assert.match(view.textContent ?? "", /0 of 20 selected/);
 
     const ruleThree = view.querySelector<HTMLElement>(
       '[data-rule-id="Rule-3"] [role="checkbox"]',
