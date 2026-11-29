@@ -381,7 +381,7 @@ def test_bound_review_fixture_reaches_score_dataset_without_claiming_human_quali
     assert scored["qualityClaimStatus"] == "SCRIPTED_DIAGNOSTIC_ONLY"
 
 
-@pytest.mark.parametrize("split_name,expected_count", [("DEV", 22), ("HOLDOUT", 8)])
+@pytest.mark.parametrize("split_name,expected_count", [("DEV", 17), ("HOLDOUT", 13)])
 def test_real_scripted_split_subset_and_negative_membership(
     tmp_path, split_name, expected_count
 ):

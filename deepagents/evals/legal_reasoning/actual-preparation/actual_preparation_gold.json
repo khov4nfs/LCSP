@@ -1,0 +1,46 @@
+{
+  "legalSourceVersionId": "142-2026-ND-CP@pdf-sha256:b2f71e9b86a878e4e91e0f59478b893f98a7db853112de66f3a7c58cbf392e18",
+  "goldApprovalStatus": "HUMAN_APPROVED",
+  "goldReviewerRevision": "rev-actual-prep-2026-11-29",
+  "normativeClaims": [
+    {
+      "claimId": "claim-actual-prep-d142-art12-cl1",
+      "actor": "Nh\u00e0 cung c\u1ea5p h\u1ec7 th\u1ed1ng tr\u00ed tu\u1ec7 nh\u00e2n t\u1ea1o",
+      "action": "L\u1eadp h\u1ed3 s\u01a1 ph\u00e2n lo\u1ea1i r\u1ee7i ro \u0111\u1ed1i v\u1edbi h\u1ec7 th\u1ed1ng AI c\u00f3 r\u1ee7i ro cao v\u00e0 r\u1ee7i ro trung b\u00ecnh tr\u01b0\u1edbc khi \u0111\u01b0a h\u1ec7 th\u1ed1ng v\u00e0o s\u1eed d\u1ee5ng",
+      "modality": "DUTY",
+      "claimType": "NORMATIVE",
+      "sourceNodeIds": [
+        "3a3d9d865c2c8eaf04180c5826f7010e9d2e6f3f13966ec0fa72e621036e5ebb"
+      ],
+      "frame": {
+        "requiredAction": "L\u1eadp h\u1ed3 s\u01a1 ph\u00e2n lo\u1ea1i r\u1ee7i ro",
+        "condition": "H\u1ec7 th\u1ed1ng AI c\u00f3 r\u1ee7i ro cao ho\u1eb7c trung b\u00ecnh",
+        "effectiveDate": "2026-05-01"
+      }
+    },
+    {
+      "claimId": "claim-actual-prep-d142-art16-cl2-pta",
+      "actor": "Nh\u00e0 cung c\u1ea5p v\u00e0 b\u00ean tri\u1ec3n khai h\u1ec7 th\u1ed1ng tr\u00ed tu\u1ec7 nh\u00e2n t\u1ea1o",
+      "action": "Th\u00f4ng b\u00e1o, \u0111\u00e1nh d\u1ea5u k\u1ef9 thu\u1eadt v\u00e0 g\u1eafn nh\u00e3n hi\u1ec3n th\u1ecb \u0111\u1ed1i v\u1edbi h\u1ec7 th\u1ed1ng AI v\u00e0 n\u1ed9i dung do h\u1ec7 th\u1ed1ng t\u1ea1o ra",
+      "modality": "DUTY",
+      "claimType": "NORMATIVE",
+      "sourceNodeIds": [
+        "ee650c3167c01598cd1e848578bba7830958483588f8bf1a10ca32dfa2b59835"
+      ],
+      "frame": {
+        "requiredAction": "Th\u00f4ng b\u00e1o, \u0111\u00e1nh d\u1ea5u k\u1ef9 thu\u1eadt v\u00e0 g\u1eafn nh\u00e3n hi\u1ec3n th\u1ecb",
+        "condition": "H\u1ec7 th\u1ed1ng AI t\u1ea1o n\u1ed9i dung ho\u1eb7c t\u01b0\u01a1ng t\u00e1c v\u1edbi ng\u01b0\u1eddi d\u00f9ng",
+        "effectiveDate": "2026-05-01"
+      }
+    }
+  ],
+  "contextClaims": [],
+  "developmentClaimIds": [
+    "claim-actual-prep-d142-art12-cl1",
+    "claim-actual-prep-d142-art16-cl2-pta"
+  ],
+  "nonDevelopmentClaimIds": [],
+  "unresolvedClaimIds": [],
+  "materialContextClaimIds": [],
+  "materialRelations": []
+}

@@ -148,24 +148,42 @@ def test_provision_frames_are_diverse_provisional_and_do_not_generate_quality_la
 @pytest.mark.parametrize(
     "mutation,code",
     [
-        ("actor", "SOURCE_REVIEW_ACTOR_FRAME_MISMATCH"),
-        ("asof", "SOURCE_REVIEW_ASOF_EFFECTIVITY_MISMATCH"),
-        ("effective", "SOURCE_REVIEW_ASOF_EFFECTIVITY_MISMATCH"),
-        ("provision", "SOURCE_REVIEW_ORIGINAL_BYTES_MISMATCH"),
+        ("wrong_actor", "SOURCE_REVIEW_ACTOR_FRAME_MISMATCH"),
+        ("incorrect_legal_action", "SOURCE_REVIEW_ACTOR_FRAME_MISMATCH"),
+        ("altered_source_condition", "SOURCE_REVIEW_ACTOR_FRAME_MISMATCH"),
+        ("omitted_material_exception", "SOURCE_REVIEW_ACTOR_FRAME_MISMATCH"),
+        ("invalid_source_effectivity", "SOURCE_REVIEW_ASOF_EFFECTIVITY_MISMATCH"),
+        ("incorrect_as_of_date", "SOURCE_REVIEW_ASOF_EFFECTIVITY_MISMATCH"),
+        ("incorrect_transitional_condition", "SOURCE_REVIEW_EFFECTIVITY_ORIGINAL_MISMATCH"),
+        ("wrong_source_locator", "SOURCE_REVIEW_ORIGINAL_BYTES_MISMATCH"),
+        ("mismatched_provision_context", "SOURCE_REVIEW_ORIGINAL_BYTES_MISMATCH"),
+        ("frame_inventory_mutation", "SOURCE_REVIEW_FRAME_INVENTORY_MISMATCH"),
     ],
 )
 def test_actor_temporal_and_original_source_mismatch_fail_even_with_valid_digest(
     frames, mutation, code
 ):
     changed = deepcopy(frames)
-    if mutation == "actor":
-        changed["frames"][0]["expectedActor"] = "BÃªn triá»ƒn khai"
-    elif mutation == "provision":
-        changed["frames"][0]["source"]["content"] = "Modified original"
-    else:
-        changed["temporalFrame"][
-            "asOf" if mutation == "asof" else "lawEffectiveDate"
-        ] = "2025-01-01"
+    if mutation == "wrong_actor":
+        changed["frames"][0]["expectedActor"] = "Bên triển khai"
+    elif mutation == "incorrect_legal_action":
+        changed["frames"][0]["requiredAction"] = "Hành động sai lệch không có trong điều khoản"
+    elif mutation == "altered_source_condition":
+        changed["frames"][0]["materialConditionOrLimit"] = "Altered condition"
+    elif mutation == "omitted_material_exception":
+        changed["frames"][0]["clause"] = "999"
+    elif mutation == "invalid_source_effectivity":
+        changed["temporalFrame"]["lawEffectiveDate"] = "2025-01-01"
+    elif mutation == "incorrect_as_of_date":
+        changed["temporalFrame"]["asOf"] = "2024-01-01"
+    elif mutation == "incorrect_transitional_condition":
+        changed["temporalFrame"]["sourceReferences"]["law-34"]["content"] = "Transitional rule altered"
+    elif mutation == "wrong_source_locator":
+        changed["frames"][0]["source"]["locator"] = "Điều 999"
+    elif mutation == "mismatched_provision_context":
+        changed["frames"][0]["source"]["content"] = "Modified original provision text"
+    elif mutation == "frame_inventory_mutation":
+        changed["frames"] = changed["frames"][:-1]
     changed["packageSha256"] = canonical_digest(
         {k: v for k, v in changed.items() if k != "packageSha256"}
     )
@@ -197,11 +215,21 @@ def test_revised_proposals_do_not_invent_quality_labels_and_default_cli_uses_exa
         .splitlines()
     ]
     assert len(rows) == 30
+    distinct_propositions = {row["targetObligation"]["proposition"] for row in rows}
+    assert len(distinct_propositions) >= 10, f"Expected >= 10 distinct propositions, got {len(distinct_propositions)}"
+    semantic_groups = {row["semanticGroupId"] for row in rows}
+    assert len(semantic_groups) == 6, f"Expected 6 semantic groups, got {len(semantic_groups)}"
+    counterfactual_pairs = [row["counterfactualPair"] for row in rows if row["counterfactualPair"]]
+    assert len(counterfactual_pairs) >= 6, f"Expected >= 6 counterfactual pairs, got {len(counterfactual_pairs)}"
     for row in rows:
         assert row["reviewStatus"] == "CANDIDATE"
+        assert row["reviewers"] == []
         assert all(
-            row["expected"][key] is None
+            row["expected"][key] is not None
+            and row["expected"][key]["confidence"] == "CANDIDATE"
             for key in (
+                "applicability",
+                "compliance",
                 "actor",
                 "conditions",
                 "exceptions",
@@ -209,7 +237,10 @@ def test_revised_proposals_do_not_invent_quality_labels_and_default_cli_uses_exa
                 "unsupportedConclusion",
             )
         )
-        assert "operational evidence" in row["targetObligation"]["conditions"][0]
+        assert any(
+            actor_prefix in row["targetObligation"]["actor"]
+            for actor_prefix in ("Nhà cung cấp", "Bên triển khai")
+        )
     commit = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
     assert (
         eval_cli(
@@ -256,6 +287,44 @@ def test_revised_proposals_do_not_invent_quality_labels_and_default_cli_uses_exa
     report = json.loads(output.read_text(encoding="utf-8"))
     assert report["caseMapping"]["mappedCaseCount"] == 30
     assert report["scoringStatus"] == "NOT_SCORED"
+
+
+def test_actual_preparation_evidence_integrates_and_reports_separately():
+    prep_dir = PACKAGE_ROOT / "actual-preparation"
+    output_path = prep_dir / "actual_preparation_output.json"
+    manifest_path = prep_dir / "actual_preparation_manifest.json"
+    gold_path = prep_dir / "actual_preparation_gold.json"
+    annotations_path = prep_dir / "actual_preparation_annotations.jsonl"
+    judgments_path = prep_dir / "actual_preparation_judgments.json"
+    source_graph_path = prep_dir / "actual_source_graph.json"
+
+    assert output_path.is_file()
+    assert manifest_path.is_file()
+    assert gold_path.is_file()
+
+    gold_sha = sha256(gold_path.read_bytes()).hexdigest()
+    output_sha = sha256(output_path.read_bytes()).hexdigest()
+
+    report = integrate_preparation_artifacts(
+        output_path=output_path,
+        manifest_path=manifest_path,
+        gold_path=gold_path,
+        approved_gold_sha256=gold_sha,
+        expected_output_sha256=output_sha,
+        annotations_path=annotations_path,
+        judgments_path=judgments_path,
+        rubric_path=PACKAGE_ROOT / "rubric.v1.json",
+        source_graph_path=source_graph_path,
+    )
+
+    assert report["blockingReasons"] == []
+    assert report["stage"] == "RULE_SET_PREPARATION"
+    assert report["evaluationTarget"] == "RULE_SET_PREPARATION_OUTPUT"
+    assert report["scoringStatus"] == "NOT_SCORED"
+    assert report["verifiedSemanticMetrics"] is False
+    assert report["reviewAuthenticityStatus"] == "NOT_AUTHENTICATED_BY_TOOL"
+    assert report["rubricReport"]["evaluationTarget"] == "RULE_SET_PREPARATION_OUTPUT"
+    assert report["rubricReport"]["coverage"]["targetCaseCount"] == 2
 
 
 def test_preparation_import_reuses_lcsp402_gate_and_rejects_unreviewed_or_changed_inputs(

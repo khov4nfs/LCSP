@@ -1,97 +1,115 @@
 {
-  "assignmentRule": "SHA256(groupId)[0:8] mod 5 == 0 => HOLDOUT; otherwise DEV; mapped P14 execution cases inherit their candidate group",
+  "assignmentRule": "Explicit semantic groups preserve predeclared DEV/HOLDOUT assignment; otherwise SHA256(groupId)[0:8] mod 5 == 0 => HOLDOUT; mapped P14 execution cases inherit their candidate group",
   "candidateCaseCount": 30,
-  "candidateDatasetSha256": "aa35124bb96c169ce237d9194c6a9f9bc8e22e86f9b3e303e214841ed2074a5d",
+  "candidateDatasetSha256": "df7bcef14331ae97823c4547260f223692f956edb64e6202e71718c83a75a5b1",
   "groups": [
     {
       "caseIds": [
-        "p14-vn-ai-archive-vn-ai-interaction-disclosure",
+        "p14-vn-ai-archive-vn-ai-risk-version",
+        "p14-vn-ai-prototype-vn-ai-risk-version",
+        "vn-ai-archive-vn-ai-risk-version",
+        "vn-ai-prototype-vn-ai-risk-version"
+      ],
+      "groupId": "EXPLICIT_SEMANTIC_GROUP:VN_AI_DEPLOYER_GOVERNANCE",
+      "split": "DEV"
+    },
+    {
+      "caseIds": [
         "p14-vn-ai-assist-vn-ai-interaction-disclosure",
         "p14-vn-ai-bulletin-vn-ai-interaction-disclosure",
         "p14-vn-ai-capture-vn-ai-interaction-disclosure",
         "p14-vn-ai-lattice-vn-ai-interaction-disclosure",
-        "p14-vn-ai-prototype-vn-ai-interaction-disclosure",
-        "p14-vn-ai-studio-vn-ai-interaction-disclosure",
-        "p14-vn-ai-workbench-vn-ai-interaction-disclosure",
-        "vn-ai-archive-vn-ai-interaction-disclosure",
         "vn-ai-assist-vn-ai-interaction-disclosure",
         "vn-ai-bulletin-vn-ai-interaction-disclosure",
         "vn-ai-capture-vn-ai-interaction-disclosure",
-        "vn-ai-lattice-vn-ai-interaction-disclosure",
-        "vn-ai-prototype-vn-ai-interaction-disclosure",
-        "vn-ai-studio-vn-ai-interaction-disclosure",
-        "vn-ai-workbench-vn-ai-interaction-disclosure"
+        "vn-ai-lattice-vn-ai-interaction-disclosure"
       ],
       "groupId": "EXPLICIT_SEMANTIC_GROUP:VN_AI_INTERACTION_DISCLOSURE",
+      "split": "DEV"
+    },
+    {
+      "caseIds": [
+        "p14-vn-ai-archive-vn-ai-interaction-disclosure",
+        "p14-vn-ai-assist-vn-ai-open-mark-enablement",
+        "p14-vn-ai-bulletin-vn-ai-open-mark-enablement",
+        "p14-vn-ai-capture-vn-ai-open-mark-enablement",
+        "p14-vn-ai-lattice-vn-ai-open-mark-enablement",
+        "p14-vn-ai-prototype-vn-ai-interaction-disclosure",
+        "p14-vn-ai-studio-vn-ai-interaction-disclosure",
+        "p14-vn-ai-studio-vn-ai-open-mark-enablement",
+        "p14-vn-ai-workbench-vn-ai-interaction-disclosure",
+        "p14-vn-ai-workbench-vn-ai-open-mark-enablement",
+        "vn-ai-archive-vn-ai-interaction-disclosure",
+        "vn-ai-assist-vn-ai-open-mark-enablement",
+        "vn-ai-bulletin-vn-ai-open-mark-enablement",
+        "vn-ai-capture-vn-ai-open-mark-enablement",
+        "vn-ai-lattice-vn-ai-open-mark-enablement",
+        "vn-ai-prototype-vn-ai-interaction-disclosure",
+        "vn-ai-studio-vn-ai-interaction-disclosure",
+        "vn-ai-studio-vn-ai-open-mark-enablement",
+        "vn-ai-workbench-vn-ai-interaction-disclosure",
+        "vn-ai-workbench-vn-ai-open-mark-enablement"
+      ],
+      "groupId": "EXPLICIT_SEMANTIC_GROUP:VN_AI_PUBLIC_CONTENT_TRANSPARENCY",
       "split": "HOLDOUT"
     },
     {
       "caseIds": [
-        "p14-vn-ai-archive-vn-ai-risk-version",
         "p14-vn-ai-assist-vn-ai-risk-version",
         "p14-vn-ai-bulletin-vn-ai-risk-version",
-        "p14-vn-ai-capture-vn-ai-risk-version",
         "p14-vn-ai-lattice-vn-ai-risk-version",
-        "p14-vn-ai-prototype-vn-ai-risk-version",
-        "p14-vn-ai-studio-vn-ai-risk-version",
-        "p14-vn-ai-workbench-vn-ai-risk-version",
-        "vn-ai-archive-vn-ai-risk-version",
         "vn-ai-assist-vn-ai-risk-version",
         "vn-ai-bulletin-vn-ai-risk-version",
+        "vn-ai-lattice-vn-ai-risk-version"
+      ],
+      "groupId": "EXPLICIT_SEMANTIC_GROUP:VN_AI_RISK_CLASSIFICATION",
+      "split": "DEV"
+    },
+    {
+      "caseIds": [
+        "p14-vn-ai-capture-vn-ai-risk-version",
+        "p14-vn-ai-studio-vn-ai-risk-version",
+        "p14-vn-ai-workbench-vn-ai-risk-version",
         "vn-ai-capture-vn-ai-risk-version",
-        "vn-ai-lattice-vn-ai-risk-version",
-        "vn-ai-prototype-vn-ai-risk-version",
         "vn-ai-studio-vn-ai-risk-version",
         "vn-ai-workbench-vn-ai-risk-version"
       ],
       "groupId": "EXPLICIT_SEMANTIC_GROUP:VN_AI_RISK_DOSSIER",
-      "split": "DEV"
+      "split": "HOLDOUT"
     },
     {
       "caseIds": [
         "p14-vn-ai-archive-vn-ai-media-mark",
         "p14-vn-ai-assist-vn-ai-media-mark",
-        "p14-vn-ai-assist-vn-ai-open-mark-enablement",
         "p14-vn-ai-bulletin-vn-ai-media-mark",
-        "p14-vn-ai-bulletin-vn-ai-open-mark-enablement",
         "p14-vn-ai-capture-vn-ai-media-mark",
-        "p14-vn-ai-capture-vn-ai-open-mark-enablement",
         "p14-vn-ai-lattice-vn-ai-media-mark",
-        "p14-vn-ai-lattice-vn-ai-open-mark-enablement",
         "p14-vn-ai-prototype-vn-ai-media-mark",
         "p14-vn-ai-studio-vn-ai-media-mark",
-        "p14-vn-ai-studio-vn-ai-open-mark-enablement",
         "p14-vn-ai-workbench-vn-ai-media-mark",
-        "p14-vn-ai-workbench-vn-ai-open-mark-enablement",
         "vn-ai-archive-vn-ai-media-mark",
         "vn-ai-assist-vn-ai-media-mark",
-        "vn-ai-assist-vn-ai-open-mark-enablement",
         "vn-ai-bulletin-vn-ai-media-mark",
-        "vn-ai-bulletin-vn-ai-open-mark-enablement",
         "vn-ai-capture-vn-ai-media-mark",
-        "vn-ai-capture-vn-ai-open-mark-enablement",
         "vn-ai-lattice-vn-ai-media-mark",
-        "vn-ai-lattice-vn-ai-open-mark-enablement",
         "vn-ai-prototype-vn-ai-media-mark",
         "vn-ai-studio-vn-ai-media-mark",
-        "vn-ai-studio-vn-ai-open-mark-enablement",
-        "vn-ai-workbench-vn-ai-media-mark",
-        "vn-ai-workbench-vn-ai-open-mark-enablement"
+        "vn-ai-workbench-vn-ai-media-mark"
       ],
       "groupId": "EXPLICIT_SEMANTIC_GROUP:VN_AI_TECHNICAL_MARKING",
       "split": "DEV"
     }
   ],
   "sharedCohortCaseCount": 30,
-  "sharedCohortSha256": "8b8e1c53428ec282b8bb2275b4b22c86da9a8a65536662ce20ac6240aa5675a5",
+  "sharedCohortSha256": "b56b751fb4094fbba54b9b908d0a9d326f04e223cdf7a4342160fed491f72df2",
   "splitCaseCounts": {
-    "DEV": 44,
-    "HOLDOUT": 16
+    "DEV": 34,
+    "HOLDOUT": 26
   },
-  "splitDigest": "b00e10fda753bd92b563625b05552af13ea18eb779939107b48d8755f15eb851",
+  "splitDigest": "b6edeacc59dc40d58c1475230232c66da043fd6fa21df80234e6340b9cdcb182",
   "splitGroupCounts": {
-    "DEV": 2,
-    "HOLDOUT": 1
+    "DEV": 4,
+    "HOLDOUT": 2
   },
   "splitId": "lcsp400-legal-reasoning-v2-frozen",
   "splitVersion": "LCSP-400-DEV-HOLDOUT-SPLIT-V2"

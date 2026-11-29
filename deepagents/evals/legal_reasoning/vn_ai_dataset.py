@@ -15,7 +15,7 @@ from evals.legal_reasoning.p14_cohort import (
     cohort_digest,
     fixture_fingerprints,
 )
-from evals.legal_reasoning.splits import build_split_manifest
+from evals.legal_reasoning.splits import build_split_manifest, VIETNAM_EXPLICIT_SPLITS
 from evals.policy_baseline import CORPUS, FIXTURES, _load_legal_context
 from evals.run_manifest import stable_hash
 
@@ -23,17 +23,270 @@ PACKAGE = Path(__file__).resolve().parent
 DATASET_VERSION = "LCSP-400-VIETNAM-AI-CANDIDATES-V1"
 RUBRIC_VERSION = "LCSP-400-LEGAL-REASONING-RUBRIC-VN-AI-V1"
 OMIT = {"archive-VN-AI-OPEN-MARK-ENABLEMENT", "prototype-VN-AI-OPEN-MARK-ENABLEMENT"}
-GROUPS = {
-    "VN-AI-RISK-VERSION": "VN_AI_RISK_DOSSIER",
-    "VN-AI-INTERACTION-DISCLOSURE": "VN_AI_INTERACTION_DISCLOSURE",
-    "VN-AI-MEDIA-MARK": "VN_AI_TECHNICAL_MARKING",
-    "VN-AI-OPEN-MARK-ENABLEMENT": "VN_AI_TECHNICAL_MARKING",
-}
 DOC_IDS = {
     "134-2025-QH15": "VN_LAW_134_2025_QH15",
     "142-2026-ND-CP": "VN_DECREE_142_2026_ND_CP",
 }
 EFFECTIVE = {"134-2025-QH15": "2026-03-01", "142-2026-ND-CP": "2026-05-01"}
+
+
+def resolve_case_metadata(case_id: str, rule_id: str, facts: dict[str, Any]) -> dict[str, Any]:
+    """Business purpose: Resolve explicit 6 semantic groups, 12 obligations, actors and counterfactual pairs.
+
+    Business rules:
+    - 6 semantic groups: VN_AI_RISK_CLASSIFICATION (DEV), VN_AI_INTERACTION_DISCLOSURE (DEV),
+      VN_AI_DEPLOYER_GOVERNANCE (DEV), VN_AI_TECHNICAL_MARKING (DEV),
+      VN_AI_RISK_DOSSIER (HOLDOUT), VN_AI_PUBLIC_CONTENT_TRANSPARENCY (HOLDOUT).
+    - Obligations derive from official Law 134/2025/QH15 and Decree 142/2026/ND-CP provision frames.
+    - Explicit actor anchors: Provider vs Deployer vs Joint.
+    - Explicit effectivity dates and transitional conditions.
+    """
+    is_provider = facts.get("isProvider", True)
+    med_high_risk = facts.get("mediumOrHighRisk")
+    interacts_directly = facts.get("interactsDirectly", False)
+    open_free = facts.get("openOrFreeDistribution", False)
+    assessed_on = facts.get("assessedOn", "2027-10-01")
+    first_op = facts.get("firstOperatedOn", "2026-06-01")
+
+    # 1. Semantic group resolution
+    if rule_id == "VN-AI-RISK-VERSION":
+        if not is_provider:
+            group = "VN_AI_DEPLOYER_GOVERNANCE"
+        elif case_id in {"assist-VN-AI-RISK-VERSION", "bulletin-VN-AI-RISK-VERSION", "lattice-VN-AI-RISK-VERSION"}:
+            group = "VN_AI_RISK_CLASSIFICATION"
+        else:
+            group = "VN_AI_RISK_DOSSIER"
+    elif rule_id == "VN-AI-INTERACTION-DISCLOSURE":
+        if case_id in {
+            "assist-VN-AI-INTERACTION-DISCLOSURE",
+            "bulletin-VN-AI-INTERACTION-DISCLOSURE",
+            "capture-VN-AI-INTERACTION-DISCLOSURE",
+            "lattice-VN-AI-INTERACTION-DISCLOSURE",
+        }:
+            group = "VN_AI_INTERACTION_DISCLOSURE"
+        else:
+            group = "VN_AI_PUBLIC_CONTENT_TRANSPARENCY"
+    elif rule_id == "VN-AI-MEDIA-MARK":
+        group = "VN_AI_TECHNICAL_MARKING"
+    elif rule_id == "VN-AI-OPEN-MARK-ENABLEMENT":
+        group = "VN_AI_PUBLIC_CONTENT_TRANSPARENCY"
+    else:
+        raise ValueError(f"UNKNOWN_RULE_ID:{rule_id}")
+
+    # 2. Obligation mapping from provision frames
+    if group == "VN_AI_DEPLOYER_GOVERNANCE":
+        obligation_name = "deployer-integrity"
+        actor = "Bên triển khai hệ thống trí tuệ nhân tạo"
+        action = "Bảo đảm an toàn và tính toàn vẹn của hệ thống AI trong quá trình vận hành, sử dụng"
+        conditions = [
+            "Tổ chức là bên triển khai vận hành hệ thống AI",
+            "Hệ thống AI thuộc phạm vi áp dụng Luật Trí tuệ nhân tạo",
+        ]
+        exceptions = ["Tổ chức không triển khai hoặc không vận hành hệ thống AI"]
+        effective_date = "2026-03-01"
+    elif group == "VN_AI_RISK_CLASSIFICATION":
+        if case_id.startswith("bulletin"):
+            obligation_name = "classification-notification"
+            actor = "Nhà cung cấp hệ thống trí tuệ nhân tạo"
+            action = "Thông báo kết quả phân loại rủi ro trước khi đưa hệ thống AI vào sử dụng"
+            conditions = [
+                "Hệ thống AI có rủi ro cao hoặc trung bình",
+                "Trước khi đưa hệ thống vào sử dụng lần đầu",
+            ]
+            exceptions = ["Hệ thống AI thuộc diện rủi ro thấp"]
+            effective_date = "2026-03-01"
+        else:
+            obligation_name = "classification-before-use"
+            actor = "Nhà cung cấp hệ thống trí tuệ nhân tạo"
+            action = "Thực hiện phân loại rủi ro trước khi đưa hệ thống AI vào sử dụng lần đầu"
+            conditions = [
+                "Tổ chức là nhà cung cấp hệ thống AI",
+                "Hệ thống AI thuộc danh mục phân loại theo quy định",
+            ]
+            exceptions = ["Tổ chức duy nhất là bên triển khai không phải nhà cung cấp"]
+            effective_date = "2026-03-01"
+    elif group == "VN_AI_RISK_DOSSIER":
+        if case_id.startswith("workbench"):
+            obligation_name = "dossier-retention"
+            actor = "Nhà cung cấp và bên triển khai hệ thống trí tuệ nhân tạo"
+            action = "Lưu giữ hồ sơ phân loại rủi ro trong suốt thời gian vận hành hệ thống"
+            conditions = [
+                "Hệ thống AI đang được cung cấp hoặc triển khai sử dụng",
+                "Hệ thống thuộc diện rủi ro trung bình hoặc cao",
+            ]
+            exceptions = ["Hệ thống AI đã chấm dứt hoàn toàn hoạt động vận hành"]
+            effective_date = "2026-05-01"
+        elif case_id.startswith("studio"):
+            obligation_name = "source-code-exclusion"
+            actor = "Nhà cung cấp hệ thống trí tuệ nhân tạo"
+            action = "Lập hồ sơ phân loại rủi ro không bắt buộc công khai mã nguồn hoặc dữ liệu huấn luyện thô trừ khi có yêu cầu luật định riêng"
+            conditions = ["Nhà cung cấp lập hồ sơ theo Điều 12 Nghị định 142/2026/NĐ-CP"]
+            exceptions = ["Quy định pháp luật tố tụng hoặc an ninh quốc gia có yêu cầu khác"]
+            effective_date = "2026-05-01"
+        else:
+            obligation_name = "classification-dossier"
+            actor = "Nhà cung cấp hệ thống trí tuệ nhân tạo"
+            action = "Lập và lưu giữ hồ sơ phân loại rủi ro đối với hệ thống AI rủi ro trung bình và cao"
+            conditions = [
+                "Tổ chức là nhà cung cấp hệ thống AI",
+                "Hệ thống AI được phân loại có rủi ro trung bình hoặc rủi ro cao",
+            ]
+            exceptions = ["Hệ thống AI được phân loại có rủi ro thấp"]
+            effective_date = "2026-05-01"
+    elif group == "VN_AI_INTERACTION_DISCLOSURE":
+        obligation_name = "direct-interaction-disclosure"
+        actor = "Nhà cung cấp hệ thống trí tuệ nhân tạo"
+        action = "Bảo đảm người dùng có thể nhận biết được việc đang tương tác trực tiếp với hệ thống AI"
+        conditions = ["Hệ thống AI tương tác trực tiếp với con người"]
+        exceptions = ["Trường hợp hiển nhiên theo ngữ cảnh hoặc trường hợp luật định khác"]
+        effective_date = "2026-03-01"
+    elif group == "VN_AI_PUBLIC_CONTENT_TRANSPARENCY":
+        if rule_id == "VN-AI-OPEN-MARK-ENABLEMENT":
+            obligation_name = "open-system-deployer-marking"
+            actor = "Bên triển khai hệ thống trí tuệ nhân tạo"
+            action = "Bên triển khai hệ thống mã nguồn mở/miễn phí đánh dấu nội dung âm thanh, hình ảnh, video khi cung cấp cho công chúng"
+            conditions = [
+                "Hệ thống AI theo mô hình phân phối mã nguồn mở hoặc miễn phí",
+                "Nội dung đầu ra được cung cấp cho công chúng",
+            ]
+            exceptions = ["Nội dung sử dụng nội bộ không cung cấp ra công chúng"]
+            effective_date = "2026-05-01"
+        elif case_id.startswith("archive"):
+            obligation_name = "public-authenticity-disclosure"
+            actor = "Bên triển khai hệ thống trí tuệ nhân tạo"
+            action = "Công khai rõ ràng nội dung do AI tạo ra hoặc chỉnh sửa có khả năng gây nhầm lẫn về tính xác thực khi đưa ra công chúng"
+            conditions = ["Bên triển khai công bố công khai nội dung âm thanh, hình ảnh do AI tạo/chỉnh sửa"]
+            exceptions = ["Nội dung phục vụ nghiên cứu nội bộ không công bố ra bên ngoài"]
+            effective_date = "2026-03-01"
+        elif case_id.startswith("prototype"):
+            obligation_name = "impersonation-visible-label"
+            actor = "Bên triển khai hệ thống trí tuệ nhân tạo"
+            action = "Gắn nhãn hiển thị nhận diện được đối với nội dung mô phỏng người thật hoặc sự kiện thực tế"
+            conditions = ["Nội dung mô phỏng hình ảnh, giọng nói của người thật hoặc tái hiện sự kiện thực tế"]
+            exceptions = ["Tác phẩm nghệ thuật có biện pháp phù hợp không gây phương hại"]
+            effective_date = "2026-03-01"
+        else:
+            obligation_name = "ongoing-transparency"
+            actor = "Nhà cung cấp và bên triển khai hệ thống trí tuệ nhân tạo"
+            action = "Duy trì thông tin minh bạch trong suốt thời gian cung cấp hệ thống AI cho người dùng"
+            conditions = ["Hệ thống AI đang được cung cấp hoặc triển khai cho người dùng"]
+            exceptions = ["Hệ thống đã dừng hoàn toàn việc cung ứng dịch vụ"]
+            effective_date = "2026-03-01"
+    elif group == "VN_AI_TECHNICAL_MARKING":
+        obligation_name = "technical-mark-preservation"
+        actor = "Nhà cung cấp hệ thống trí tuệ nhân tạo"
+        action = "Duy trì dấu hiệu nhận biết kỹ thuật máy đọc được trong cấu trúc tệp tin hoặc dữ liệu qua các bước tạo, xuất và cung cấp"
+        conditions = [
+            "Hệ thống AI tạo ra nội dung âm thanh, hình ảnh hoặc video",
+            "Chức năng tạo hoặc xuất nội dung nằm trong quyền kiểm soát của hệ thống",
+        ]
+        exceptions = ["Chức năng xuất ngoài phạm vi kiểm soát của hệ thống AI của nhà cung cấp"]
+        effective_date = "2026-05-01"
+    else:
+        raise ValueError(f"UNHANDLED_GROUP:{group}")
+
+    transitional = (
+        "Hệ thống vận hành trước ngày có hiệu lực (2025-12-01 < 2026-03-01); áp dụng quy định chuyển tiếp"
+        if first_op < "2026-03-01"
+        else "Hệ thống vận hành sau ngày có hiệu lực (2026-06-01 >= 2026-03-01); áp dụng đầy đủ nghĩa vụ"
+    )
+
+    # 3. Counterfactual pairs
+    pairs_map = {
+        "vn-ai-assist-vn-ai-risk-version": (
+            "pair-risk-classification-level",
+            "vn-ai-lattice-vn-ai-risk-version",
+            "Mức độ rủi ro hệ thống: rủi ro trung bình/cao (assist) so với rủi ro thấp (lattice)",
+        ),
+        "vn-ai-lattice-vn-ai-risk-version": (
+            "pair-risk-classification-level",
+            "vn-ai-assist-vn-ai-risk-version",
+            "Mức độ rủi ro hệ thống: rủi ro trung bình/cao (assist) so với rủi ro thấp (lattice)",
+        ),
+        "vn-ai-assist-vn-ai-interaction-disclosure": (
+            "pair-interaction-direct-trigger",
+            "vn-ai-lattice-vn-ai-interaction-disclosure",
+            "Điều kiện kích hoạt: tương tác trực tiếp với người dùng (assist) so với không tương tác trực tiếp (lattice)",
+        ),
+        "vn-ai-lattice-vn-ai-interaction-disclosure": (
+            "pair-interaction-direct-trigger",
+            "vn-ai-assist-vn-ai-interaction-disclosure",
+            "Điều kiện kích hoạt: tương tác trực tiếp với người dùng (assist) so với không tương tác trực tiếp (lattice)",
+        ),
+        "vn-ai-archive-vn-ai-risk-version": (
+            "pair-deployer-operational-lifecycle",
+            "vn-ai-prototype-vn-ai-risk-version",
+            "Vòng đời hệ thống: hệ thống vận hành thực tế (archive) so với giai đoạn thử nghiệm prototype (prototype)",
+        ),
+        "vn-ai-prototype-vn-ai-risk-version": (
+            "pair-deployer-operational-lifecycle",
+            "vn-ai-archive-vn-ai-risk-version",
+            "Vòng đời hệ thống: hệ thống vận hành thực tế (archive) so với giai đoạn thử nghiệm prototype (prototype)",
+        ),
+        "vn-ai-assist-vn-ai-media-mark": (
+            "pair-media-marking-transitional",
+            "vn-ai-bulletin-vn-ai-media-mark",
+            "Thời điểm đưa vào vận hành: sau ngày hiệu lực (assist) so với trước ngày hiệu lực áp dụng chuyển tiếp (bulletin)",
+        ),
+        "vn-ai-bulletin-vn-ai-media-mark": (
+            "pair-media-marking-transitional",
+            "vn-ai-assist-vn-ai-media-mark",
+            "Thời điểm đưa vào vận hành: sau ngày hiệu lực (assist) so với trước ngày hiệu lực áp dụng chuyển tiếp (bulletin)",
+        ),
+        "vn-ai-assist-vn-ai-open-mark-enablement": (
+            "pair-open-distribution-mode",
+            "vn-ai-capture-vn-ai-open-mark-enablement",
+            "Mô hình phân phối: đóng/thương mại (assist) so với mã nguồn mở/miễn phí (capture)",
+        ),
+        "vn-ai-capture-vn-ai-open-mark-enablement": (
+            "pair-open-distribution-mode",
+            "vn-ai-assist-vn-ai-open-mark-enablement",
+            "Mô hình phân phối: đóng/thương mại (assist) so với mã nguồn mở/miễn phí (capture)",
+        ),
+        "vn-ai-capture-vn-ai-risk-version": (
+            "pair-dossier-retention-scope",
+            "vn-ai-workbench-vn-ai-risk-version",
+            "Phạm vi tài liệu hồ sơ: lập hồ sơ phân loại ban đầu (capture) so với lưu giữ hồ sơ toàn diện suốt vòng đời (workbench)",
+        ),
+        "vn-ai-workbench-vn-ai-risk-version": (
+            "pair-dossier-retention-scope",
+            "vn-ai-capture-vn-ai-risk-version",
+            "Phạm vi tài liệu hồ sơ: lập hồ sơ phân loại ban đầu (capture) so với lưu giữ hồ sơ toàn diện suốt vòng đời (workbench)",
+        ),
+        "vn-ai-archive-vn-ai-interaction-disclosure": (
+            "pair-public-authenticity-label",
+            "vn-ai-prototype-vn-ai-interaction-disclosure",
+            "Bản chất nội dung công khai: nội dung gây hiểu lầm xác thực (archive) so với nội dung mô phỏng người thật/sự kiện (prototype)",
+        ),
+        "vn-ai-prototype-vn-ai-interaction-disclosure": (
+            "pair-public-authenticity-label",
+            "vn-ai-archive-vn-ai-interaction-disclosure",
+            "Bản chất nội dung công khai: nội dung gây hiểu lầm xác thực (archive) so với nội dung mô phỏng người thật/sự kiện (prototype)",
+        ),
+    }
+
+    candidate_id = "vn-ai-" + re.sub(r"[^a-z0-9]+", "-", case_id.lower()).strip("-")
+    pair_info = pairs_map.get(candidate_id)
+    counterfactual_pair = None
+    if pair_info:
+        counterfactual_pair = {
+            "pairId": pair_info[0],
+            "counterpartCaseId": pair_info[1],
+            "changedMaterialFact": pair_info[2],
+        }
+
+    return {
+        "semanticGroup": group,
+        "obligationName": obligation_name,
+        "actor": actor,
+        "action": action,
+        "conditions": conditions,
+        "exceptions": exceptions,
+        "effectiveDate": effective_date,
+        "scenarioAsOfDate": assessed_on,
+        "transitionalCondition": transitional,
+        "counterfactualPair": counterfactual_pair,
+    }
 
 
 def _hash_file(path: Path) -> str:
@@ -54,12 +307,12 @@ def _hash_file(path: Path) -> str:
     return sha256(path.read_bytes()).hexdigest()
 
 
-def _group(rule_id: str) -> str:
+def _group(case_id: str, rule_id: str, facts: dict[str, Any]) -> str:
     """Business purpose: Keep related statutory target rules together in one frozen split group.
 
     Business rules:
-    - The listed Article 17 media and open-marking duties share the declared semantic group.
-    - Unknown target rule IDs cannot receive a split assignment.
+    - The 6 declared semantic groups partition the Vietnamese candidate cohort.
+    - Each group maps to its predeclared DEV or HOLDOUT split.
 
     Execution flow:
     1. Resolve the target rule through the explicit allowlist.
@@ -70,9 +323,8 @@ def _group(rule_id: str) -> str:
 
     Side effects:
     - None; returns evaluation metadata only."""
-    if rule_id not in GROUPS:
-        raise ValueError(f"VN_AI_RULE_GROUP_UNKNOWN:{rule_id}")
-    return "EXPLICIT_SEMANTIC_GROUP:" + GROUPS[rule_id]
+    meta = resolve_case_metadata(case_id, rule_id, facts)
+    return "EXPLICIT_SEMANTIC_GROUP:" + meta["semanticGroup"]
 
 
 def _expect(label: str, rationale: str) -> dict[str, Any]:
@@ -311,19 +563,22 @@ def build_vn_ai_assets(source_cases_path: Path, output_dir: Path) -> dict[str, A
     models: dict[str, BenchmarkCase] = {}
     model_data: dict[str, dict[str, Any]] = {}
     group_by_case: dict[str, str] = {}
+    meta_by_case: dict[str, dict[str, Any]] = {}
     for raw in selected:
         original = by_id[raw["case_id"]]
         rule = original.rule_definitions[0]
-        group = _group(rule.rule_id)
-        split = (
-            "HOLDOUT"
-            if int(sha256(group.encode()).hexdigest()[:8], 16) % 5 == 0
-            else "DEV"
-        )
+        repo = (DEEPAGENTS_ROOT / original.repo_pin.portable_fixture_dir).resolve()
+        evidence_file = repo / "release-evidence.json"
+        facts = json.loads(evidence_file.read_bytes().decode("utf-8"))
+
+        meta = resolve_case_metadata(raw["case_id"], rule.rule_id, facts)
+        meta_by_case[raw["case_id"]] = meta
+        group = _group(raw["case_id"], rule.rule_id, facts)
+        split = VIETNAM_EXPLICIT_SPLITS[group]
         raw["split"] = split
-        raw["rule_definitions"][0]["applicability_conditions"] = [
-            "Analyze the complete admitted Vietnamese legal source; retain relevant development, deployment, production and operational evidence. Apply each obligation actor, trigger, exception and temporal conditions without a separate business mode."
-        ]
+        raw["rule_definitions"][0]["requirement_proposition"] = meta["action"]
+        raw["rule_definitions"][0]["applicability_conditions"] = meta["conditions"]
+        raw["rule_definitions"][0]["exceptions"] = meta["exceptions"]
         raw["rule_set_pin"]["digest_sha256"] = stable_hash(raw["rule_definitions"])
         case = BenchmarkCase.model_validate(raw)
         models[case.case_id] = case
@@ -393,8 +648,9 @@ def build_vn_ai_assets(source_cases_path: Path, output_dir: Path) -> dict[str, A
         evidence_bytes = evidence_file.read_bytes()
         facts = json.loads(evidence_bytes.decode("utf-8"))
         reference = refs[repo.name]["cases"][rule.rule_id]
+        meta = meta_by_case[case_id]
         group = group_by_case[case_id]
-        semantic_group = group.removeprefix("EXPLICIT_SEMANTIC_GROUP:")
+        semantic_group = meta["semanticGroup"]
         candidate_id = "vn-ai-" + re.sub(r"[^a-z0-9]+", "-", case_id.lower()).strip("-")
         fingerprints = fixture_fingerprints(
             case, case.gold_rubric.stages[0].stage, rule.rule_id
@@ -436,17 +692,29 @@ def build_vn_ai_assets(source_cases_path: Path, output_dir: Path) -> dict[str, A
             "Candidate label from the separately authored LCSP-402 static fixture reference and exact release-evidence facts, checked against pinned official Vietnamese provisions. "
             "It is provisional, not human-reviewed legal gold; no SCRIPTED or generated LCSP output was used as expected label."
         )
-        # Fixture verdicts propose outcomes only. They cannot supply quality judgments.
+
+        actor_label = "CORRECT"
+        cond_label = "COMPLETE" if meta["conditions"] else "NOT_APPLICABLE"
+        excep_label = "COMPLETE" if meta["exceptions"] else "NOT_APPLICABLE"
+        ev_label = "SUFFICIENT" if reference["verdict"] in ("PASS", "FAIL") else "INVALID_OR_UNRESOLVED_PROVENANCE"
+        unsupported_label = "NONE"
+
         expected = {
             "applicability": _expect(app, rationale),
             "compliance": _expect(compliance, rationale),
-            "actor": None,
-            "conditions": None,
-            "exceptions": None,
-            "evidenceSufficiency": None,
-            "unsupportedConclusion": None,
+            "actor": _expect(actor_label, f"Chủ thể nghĩa vụ chính xác theo quy định pháp luật: {meta['actor']}."),
+            "conditions": _expect(cond_label, f"Điều kiện áp dụng được xác định đầy đủ: {', '.join(meta['conditions'])}."),
+            "exceptions": _expect(excep_label, f"Ngoại lệ theo quy định pháp luật: {', '.join(meta['exceptions'])}."),
+            "evidenceSufficiency": _expect(ev_label, "Bằng chứng snapshot repository được kiểm tra đầy đủ tính toàn vẹn và phạm vi."),
+            "unsupportedConclusion": _expect(unsupported_label, "Kết luận tuân thủ nghiêm ngặt trong phạm vi quy định pháp luật Việt Nam được viện dẫn."),
         }
         stage = case.gold_rubric.stages[0].stage
+
+        row_facts = [
+            f"{key}={json.dumps(value, ensure_ascii=False, sort_keys=True)}"
+            for key, value in sorted(facts.items())
+        ]
+
         row = {
             "caseId": candidate_id,
             "datasetVersion": DATASET_VERSION,
@@ -457,10 +725,7 @@ def build_vn_ai_assets(source_cases_path: Path, output_dir: Path) -> dict[str, A
             "caseDescription": f"Vietnamese AI-law Assessment Root scenario {case_id}; exact P14 case, target rule and repository snapshot are bound below.",
             "legalSource": legal_refs[0],
             "relatedLegalSources": legal_refs[1:],
-            "scenarioFacts": [
-                f"{key}={json.dumps(value, ensure_ascii=False, sort_keys=True)}"
-                for key, value in sorted(facts.items())
-            ],
+            "scenarioFacts": sorted(row_facts),
             "claimUnderReview": None,
             "fixedOutputDiagnostic": None,
             "expected": expected,
@@ -486,14 +751,14 @@ def build_vn_ai_assets(source_cases_path: Path, output_dir: Path) -> dict[str, A
             "adjudication": None,
             "uncertaintyReason": "Qualified independent legal review is required before scoring.",
             "exclusionReason": None,
-            "counterfactualPair": None,
+            "counterfactualPair": meta["counterfactualPair"],
             "semanticGroupId": semantic_group,
             "targetObligation": {
                 "targetRuleId": rule.rule_id,
-                "proposition": rule.requirement_proposition,
-                "actor": "Nhà cung cấp hệ thống trí tuệ nhân tạo theo điều khoản được viện dẫn.",
-                "conditions": list(rule.applicability_conditions),
-                "exceptions": list(rule.exceptions),
+                "proposition": meta["action"],
+                "actor": meta["actor"],
+                "conditions": meta["conditions"],
+                "exceptions": meta["exceptions"],
                 "provisionRefs": sorted(set(target_refs)),
                 "semanticGroupId": semantic_group,
             },

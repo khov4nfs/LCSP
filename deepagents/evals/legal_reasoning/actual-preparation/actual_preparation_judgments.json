@@ -1,0 +1,54 @@
+{
+  "predictionVersion": "LCSP-400-NORMALIZED-PREDICTIONS-V1",
+  "evaluationTarget": "RULE_SET_PREPARATION_OUTPUT",
+  "casePredictions": [
+    {
+      "caseId": "actual-prep-d142-art12-cl1",
+      "stage": "RULE_SET_PREPARATION",
+      "evaluationTarget": "RULE_SET_PREPARATION_OUTPUT",
+      "observationKind": "GENERATED_LCSP_OUTPUT",
+      "targetBinding": {
+        "bindingKind": "RULE_SET_PREPARATION_OUTPUT",
+        "candidateCaseId": "actual-prep-d142-art12-cl1",
+        "runId": "7b8e4f90-e8cb-4135-9454-f1d8bad129b1",
+        "manifestSha256": "608822dccbd4cdfefeee4e10289c4909c3aaa5a2d22247f40c44795dd7401f2c",
+        "sourceId": "VN_DECREE_142_2026_ND_CP",
+        "sourceVersion": "142-2026-ND-CP@pdf-sha256:b2f71e9b86a878e4e91e0f59478b893f98a7db853112de66f3a7c58cbf392e18",
+        "provisionRefs": [
+          "article-12"
+        ],
+        "claimId": "claim-actual-prep-d142-art12-cl1",
+        "claimSha256": "8214e955ad37859801e07539ff60c27f1a27952394946f0f6228fb5c395ab846",
+        "outputSha256": "6ef1114bd5230649899123c79f9f3921d03c02813e0643789a97d5c4c1c998b5",
+        "instructionBundleDigest": "6de9116ad29bbc80d598f0fd0f2398c9496896a975daff17194158b9751efdb7",
+        "skillVersionDigest": "398539306bf8f1f7a152db37061035a5af128823f20213a30a509ea6a248a5ad"
+      },
+      "humanJudgments": {},
+      "dimensionPredictions": {}
+    },
+    {
+      "caseId": "actual-prep-d142-art16-cl2-pta",
+      "stage": "RULE_SET_PREPARATION",
+      "evaluationTarget": "RULE_SET_PREPARATION_OUTPUT",
+      "observationKind": "GENERATED_LCSP_OUTPUT",
+      "targetBinding": {
+        "bindingKind": "RULE_SET_PREPARATION_OUTPUT",
+        "candidateCaseId": "actual-prep-d142-art16-cl2-pta",
+        "runId": "7b8e4f90-e8cb-4135-9454-f1d8bad129b1",
+        "manifestSha256": "608822dccbd4cdfefeee4e10289c4909c3aaa5a2d22247f40c44795dd7401f2c",
+        "sourceId": "VN_DECREE_142_2026_ND_CP",
+        "sourceVersion": "142-2026-ND-CP@pdf-sha256:b2f71e9b86a878e4e91e0f59478b893f98a7db853112de66f3a7c58cbf392e18",
+        "provisionRefs": [
+          "article-16"
+        ],
+        "claimId": "claim-actual-prep-d142-art16-cl2-pta",
+        "claimSha256": "6f9e2c62672f6c53c9d5fbc823fd509fb21715e46cb53cf934fb5af8e1cb0c45",
+        "outputSha256": "6ef1114bd5230649899123c79f9f3921d03c02813e0643789a97d5c4c1c998b5",
+        "instructionBundleDigest": "6de9116ad29bbc80d598f0fd0f2398c9496896a975daff17194158b9751efdb7",
+        "skillVersionDigest": "398539306bf8f1f7a152db37061035a5af128823f20213a30a509ea6a248a5ad"
+      },
+      "humanJudgments": {},
+      "dimensionPredictions": {}
+    }
+  ]
+}

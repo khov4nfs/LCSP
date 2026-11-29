@@ -19,6 +19,16 @@ RELATED_PROVISION_GROUPS = {
 }
 
 
+VIETNAM_EXPLICIT_SPLITS = {
+    "EXPLICIT_SEMANTIC_GROUP:VN_AI_RISK_CLASSIFICATION": "DEV",
+    "EXPLICIT_SEMANTIC_GROUP:VN_AI_INTERACTION_DISCLOSURE": "DEV",
+    "EXPLICIT_SEMANTIC_GROUP:VN_AI_DEPLOYER_GOVERNANCE": "DEV",
+    "EXPLICIT_SEMANTIC_GROUP:VN_AI_TECHNICAL_MARKING": "DEV",
+    "EXPLICIT_SEMANTIC_GROUP:VN_AI_RISK_DOSSIER": "HOLDOUT",
+    "EXPLICIT_SEMANTIC_GROUP:VN_AI_PUBLIC_CONTENT_TRANSPARENCY": "HOLDOUT",
+}
+
+
 def _semantic_grouping_keys(record: dict[str, Any]) -> set[str]:
     """Business purpose: Identify every grouping constraint that must prevent split leakage.
 
@@ -185,7 +195,9 @@ def build_split_manifest(
     grouped_rows = []
     for group_id, case_ids in sorted(groups.items()):
         is_cohort = all(case_id in cohort_ids for case_id in case_ids)
-        if is_cohort:
+        if group_id in VIETNAM_EXPLICIT_SPLITS:
+            split = VIETNAM_EXPLICIT_SPLITS[group_id]
+        elif is_cohort:
             split = "DEV"
         else:
             bucket = int(sha256(group_id.encode("utf-8")).hexdigest()[:8], 16) % 5
@@ -203,7 +215,7 @@ def build_split_manifest(
         if is_vietnam
         else "lcsp400-legal-reasoning-v1-frozen",
         "assignmentRule": (
-            "SHA256(groupId)[0:8] mod 5 == 0 => HOLDOUT; otherwise DEV; mapped P14 execution cases inherit their candidate group"
+            "Explicit semantic groups preserve predeclared DEV/HOLDOUT assignment; otherwise SHA256(groupId)[0:8] mod 5 == 0 => HOLDOUT; mapped P14 execution cases inherit their candidate group"
             if is_vietnam
             else "SHA256(groupId)[0:8] mod 5 == 0 => HOLDOUT; otherwise DEV; shared SCRIPTED engineering cohort => DEV"
         ),

@@ -1,0 +1,827 @@
+{
+  "runId": "7b8e4f90-e8cb-4135-9454-f1d8bad129b1",
+  "responseLanguage": "vi",
+  "promptManifestSha256": "608822dccbd4cdfefeee4e10289c4909c3aaa5a2d22247f40c44795dd7401f2c",
+  "semanticGraph": {
+    "legalSourceVersionId": "142-2026-ND-CP@pdf-sha256:b2f71e9b86a878e4e91e0f59478b893f98a7db853112de66f3a7c58cbf392e18",
+    "claims": [
+      {
+        "claimId": "claim-actual-prep-d142-art12-cl1",
+        "actor": "Nh\u00e0 cung c\u1ea5p h\u1ec7 th\u1ed1ng tr\u00ed tu\u1ec7 nh\u00e2n t\u1ea1o",
+        "action": "L\u1eadp h\u1ed3 s\u01a1 ph\u00e2n lo\u1ea1i r\u1ee7i ro \u0111\u1ed1i v\u1edbi h\u1ec7 th\u1ed1ng AI c\u00f3 r\u1ee7i ro cao v\u00e0 r\u1ee7i ro trung b\u00ecnh tr\u01b0\u1edbc khi \u0111\u01b0a h\u1ec7 th\u1ed1ng v\u00e0o s\u1eed d\u1ee5ng",
+        "modality": "DUTY",
+        "claimType": "NORMATIVE",
+        "sourceNodeIds": [
+          "3a3d9d865c2c8eaf04180c5826f7010e9d2e6f3f13966ec0fa72e621036e5ebb"
+        ],
+        "frame": {
+          "requiredAction": "L\u1eadp h\u1ed3 s\u01a1 ph\u00e2n lo\u1ea1i r\u1ee7i ro",
+          "condition": "H\u1ec7 th\u1ed1ng AI c\u00f3 r\u1ee7i ro cao ho\u1eb7c trung b\u00ecnh",
+          "effectiveDate": "2026-05-01"
+        }
+      },
+      {
+        "claimId": "claim-actual-prep-d142-art16-cl2-pta",
+        "actor": "Nh\u00e0 cung c\u1ea5p v\u00e0 b\u00ean tri\u1ec3n khai h\u1ec7 th\u1ed1ng tr\u00ed tu\u1ec7 nh\u00e2n t\u1ea1o",
+        "action": "Th\u00f4ng b\u00e1o, \u0111\u00e1nh d\u1ea5u k\u1ef9 thu\u1eadt v\u00e0 g\u1eafn nh\u00e3n hi\u1ec3n th\u1ecb \u0111\u1ed1i v\u1edbi h\u1ec7 th\u1ed1ng AI v\u00e0 n\u1ed9i dung do h\u1ec7 th\u1ed1ng t\u1ea1o ra",
+        "modality": "DUTY",
+        "claimType": "NORMATIVE",
+        "sourceNodeIds": [
+          "ee650c3167c01598cd1e848578bba7830958483588f8bf1a10ca32dfa2b59835"
+        ],
+        "frame": {
+          "requiredAction": "Th\u00f4ng b\u00e1o, \u0111\u00e1nh d\u1ea5u k\u1ef9 thu\u1eadt v\u00e0 g\u1eafn nh\u00e3n hi\u1ec3n th\u1ecb",
+          "condition": "H\u1ec7 th\u1ed1ng AI t\u1ea1o n\u1ed9i dung ho\u1eb7c t\u01b0\u01a1ng t\u00e1c v\u1edbi ng\u01b0\u1eddi d\u00f9ng",
+          "effectiveDate": "2026-05-01"
+        }
+      }
+    ],
+    "rules": [
+      {
+        "concept": "H\u1ed3 s\u01a1 ph\u00e2n lo\u1ea1i r\u1ee7i ro \u0111\u01b0\u1ee3c l\u1eadp tr\u01b0\u1edbc khi \u0111\u01b0a h\u1ec7 th\u1ed1ng v\u00e0o s\u1eed d\u1ee5ng",
+        "criteria": [
+          {
+            "statement": "LegalRequirement: 39d40cf4-03f6-4455-8ff9-90ff04a2c3b6:prepare-classification-dossier\nProposition: Nh\u00e0 cung c\u1ea5p ph\u1ea3i l\u1eadp h\u1ed3 s\u01a1 ph\u00e2n lo\u1ea1i r\u1ee7i ro \u0111\u1ed1i v\u1edbi h\u1ec7 th\u1ed1ng AI c\u00f3 r\u1ee7i ro cao v\u00e0 r\u1ee7i ro trung b\u00ecnh tr\u01b0\u1edbc khi \u0111\u01b0a h\u1ec7 th\u1ed1ng v\u00e0o s\u1eed d\u1ee5ng.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0,1]}\nOperative proposition 1:\nActor: Nh\u00e0 cung c\u1ea5p h\u1ec7 th\u1ed1ng tr\u00ed tu\u1ec7 nh\u00e2n t\u1ea1o\nModality: DUTY\nAction: L\u1eadp h\u1ed3 s\u01a1 ph\u00e2n lo\u1ea1i r\u1ee7i ro \u0111\u1ed1i v\u1edbi h\u1ec7 th\u1ed1ng AI c\u00f3 r\u1ee7i ro cao v\u00e0 r\u1ee7i ro trung b\u00ecnh tr\u01b0\u1edbc khi \u0111\u01b0a h\u1ec7 th\u1ed1ng v\u00e0o s\u1eed d\u1ee5ng\nOperative source: [\"2026-278-142-2026-nd-cp\",\"art-12::cl-1\",\"sha256:01a25527cf77f068199b8d4f9a93c2dc7b4e9da8537398549c11ba9832b7c11c\"]\nApplicability condition 1: H\u1ec7 th\u1ed1ng AI \u0111\u01b0\u1ee3c ph\u00e2n lo\u1ea1i c\u00f3 r\u1ee7i ro cao ho\u1eb7c r\u1ee7i ro trung b\u00ecnh\nApplicability condition 2: D\u1ef1 \u00e1n l\u00e0 nh\u00e0 cung c\u1ea5p h\u1ec7 th\u1ed1ng AI\nSource binding: [\"2026-278-142-2026-nd-cp\",\"art-12::cl-1\",\"sha256:01a25527cf77f068199b8d4f9a93c2dc7b4e9da8537398549c11ba9832b7c11c\"]",
+            "criterionId": "dossier-exists",
+            "investigationFocus": "Theo t\u00e0i li\u1ec7u d\u1ef1 \u00e1n v\u00e0 h\u1ed3 s\u01a1 ph\u00e1t h\u00e0nh c\u1ee7a h\u1ec7 th\u1ed1ng",
+            "legalRequirementIds": [
+              "39d40cf4-03f6-4455-8ff9-90ff04a2c3b6:prepare-classification-dossier"
+            ]
+          },
+          {
+            "statement": "LegalRequirement: 39d40cf4-03f6-4455-8ff9-90ff04a2c3b6:prepare-classification-dossier\nProposition: Nh\u00e0 cung c\u1ea5p ph\u1ea3i l\u1eadp h\u1ed3 s\u01a1 ph\u00e2n lo\u1ea1i r\u1ee7i ro \u0111\u1ed1i v\u1edbi h\u1ec7 th\u1ed1ng AI c\u00f3 r\u1ee7i ro cao v\u00e0 r\u1ee7i ro trung b\u00ecnh tr\u01b0\u1edbc khi \u0111\u01b0a h\u1ec7 th\u1ed1ng v\u00e0o s\u1eed d\u1ee5ng.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0,1]}\nOperative proposition 1:\nActor: Nh\u00e0 cung c\u1ea5p h\u1ec7 th\u1ed1ng tr\u00ed tu\u1ec7 nh\u00e2n t\u1ea1o\nModality: DUTY\nAction: L\u1eadp h\u1ed3 s\u01a1 ph\u00e2n lo\u1ea1i r\u1ee7i ro \u0111\u1ed1i v\u1edbi h\u1ec7 th\u1ed1ng AI c\u00f3 r\u1ee7i ro cao v\u00e0 r\u1ee7i ro trung b\u00ecnh tr\u01b0\u1edbc khi \u0111\u01b0a h\u1ec7 th\u1ed1ng v\u00e0o s\u1eed d\u1ee5ng\nOperative source: [\"2026-278-142-2026-nd-cp\",\"art-12::cl-1\",\"sha256:01a25527cf77f068199b8d4f9a93c2dc7b4e9da8537398549c11ba9832b7c11c\"]\nApplicability condition 1: H\u1ec7 th\u1ed1ng AI \u0111\u01b0\u1ee3c ph\u00e2n lo\u1ea1i c\u00f3 r\u1ee7i ro cao ho\u1eb7c r\u1ee7i ro trung b\u00ecnh\nApplicability condition 2: D\u1ef1 \u00e1n l\u00e0 nh\u00e0 cung c\u1ea5p h\u1ec7 th\u1ed1ng AI\nSource binding: [\"2026-278-142-2026-nd-cp\",\"art-12::cl-1\",\"sha256:01a25527cf77f068199b8d4f9a93c2dc7b4e9da8537398549c11ba9832b7c11c\"]",
+            "criterionId": "dossier-before-release",
+            "investigationFocus": "Theo m\u1ed1c th\u1eddi gian l\u1eadp h\u1ed3 s\u01a1 so v\u1edbi m\u1ed1c \u0111\u01b0a h\u1ec7 th\u1ed1ng v\u00e0o s\u1eed d\u1ee5ng",
+            "legalRequirementIds": [
+              "39d40cf4-03f6-4455-8ff9-90ff04a2c3b6:prepare-classification-dossier"
+            ]
+          }
+        ],
+        "keywords": [],
+        "patterns": [],
+        "commonApis": [],
+        "sourceRefs": [
+          {
+            "locator": "art-12::cl-1",
+            "documentId": "2026-278-142-2026-nd-cp",
+            "contentSha256": "sha256:01a25527cf77f068199b8d4f9a93c2dc7b4e9da8537398549c11ba9832b7c11c"
+          }
+        ],
+        "legalIntent": "39d40cf4-03f6-4455-8ff9-90ff04a2c3b6:prepare-classification-dossier: Nh\u00e0 cung c\u1ea5p ph\u1ea3i l\u1eadp h\u1ed3 s\u01a1 ph\u00e2n lo\u1ea1i r\u1ee7i ro \u0111\u1ed1i v\u1edbi h\u1ec7 th\u1ed1ng AI c\u00f3 r\u1ee7i ro cao v\u00e0 r\u1ee7i ro trung b\u00ecnh tr\u01b0\u1edbc khi \u0111\u01b0a h\u1ec7 th\u1ed1ng v\u00e0o s\u1eed d\u1ee5ng.",
+        "graphQueries": [],
+        "edgeStrategies": [],
+        "commonLibraries": [],
+        "targetNodeTypes": [],
+        "assessmentRuleId": "39d40cf4-03f6-4455-8ff9-90ff04a2c3b6:check-classification-dossier",
+        "evidenceBindings": [
+          {
+            "kind": "REQUIRED",
+            "criterionId": "dossier-exists"
+          },
+          {
+            "kind": "REQUIRED",
+            "criterionId": "dossier-before-release"
+          }
+        ],
+        "negativeEvidence": [],
+        "requiredEvidence": [
+          "H\u1ed3 s\u01a1 ph\u00e2n lo\u1ea1i r\u1ee7i ro c\u1ee7a h\u1ec7 th\u1ed1ng t\u1ed3n t\u1ea1i trong repository ho\u1eb7c t\u00e0i li\u1ec7u d\u1ef1 \u00e1n, n\u00eau m\u1ee9c \u0111\u1ed9 r\u1ee7i ro \u0111\u00e3 ph\u00e2n lo\u1ea1i.",
+          "H\u1ed3 s\u01a1 ph\u00e1t h\u00e0nh, l\u1ecbch s\u1eed phi\u00ean b\u1ea3n ho\u1eb7c danh m\u1ee5c ki\u1ec3m tra ph\u00e1t h\u00e0nh cho th\u1ea5y h\u1ed3 s\u01a1 ph\u00e2n lo\u1ea1i r\u1ee7i ro \u0111\u00e3 \u0111\u01b0\u1ee3c l\u1eadp tr\u01b0\u1edbc th\u1eddi \u0111i\u1ec3m h\u1ec7 th\u1ed1ng \u0111\u01b0\u1ee3c \u0111\u01b0a v\u00e0o s\u1eed d\u1ee5ng."
+        ],
+        "startingNodeTypes": [],
+        "contextRelationIds": [],
+        "investigationGoals": [],
+        "supportingEvidence": [],
+        "legalRequirementIds": [
+          "39d40cf4-03f6-4455-8ff9-90ff04a2c3b6:prepare-classification-dossier"
+        ],
+        "unresolvedConditions": [
+          "39d40cf4-03f6-4455-8ff9-90ff04a2c3b6:prepare-classification-dossier APPLICABILITY_CONDITION 1: H\u1ec7 th\u1ed1ng AI \u0111\u01b0\u1ee3c ph\u00e2n lo\u1ea1i c\u00f3 r\u1ee7i ro cao ho\u1eb7c r\u1ee7i ro trung b\u00ecnh",
+          "39d40cf4-03f6-4455-8ff9-90ff04a2c3b6:prepare-classification-dossier APPLICABILITY_CONDITION 2: D\u1ef1 \u00e1n l\u00e0 nh\u00e0 cung c\u1ea5p h\u1ec7 th\u1ed1ng AI"
+        ],
+        "applicabilityGuidance": "LegalRequirement: 39d40cf4-03f6-4455-8ff9-90ff04a2c3b6:prepare-classification-dossier\nProposition: Nh\u00e0 cung c\u1ea5p ph\u1ea3i l\u1eadp h\u1ed3 s\u01a1 ph\u00e2n lo\u1ea1i r\u1ee7i ro \u0111\u1ed1i v\u1edbi h\u1ec7 th\u1ed1ng AI c\u00f3 r\u1ee7i ro cao v\u00e0 r\u1ee7i ro trung b\u00ecnh tr\u01b0\u1edbc khi \u0111\u01b0a h\u1ec7 th\u1ed1ng v\u00e0o s\u1eed d\u1ee5ng.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0,1]}\nOperative proposition 1:\nActor: Nh\u00e0 cung c\u1ea5p h\u1ec7 th\u1ed1ng tr\u00ed tu\u1ec7 nh\u00e2n t\u1ea1o\nModality: DUTY\nAction: L\u1eadp h\u1ed3 s\u01a1 ph\u00e2n lo\u1ea1i r\u1ee7i ro \u0111\u1ed1i v\u1edbi h\u1ec7 th\u1ed1ng AI c\u00f3 r\u1ee7i ro cao v\u00e0 r\u1ee7i ro trung b\u00ecnh tr\u01b0\u1edbc khi \u0111\u01b0a h\u1ec7 th\u1ed1ng v\u00e0o s\u1eed d\u1ee5ng\nOperative source: [\"2026-278-142-2026-nd-cp\",\"art-12::cl-1\",\"sha256:01a25527cf77f068199b8d4f9a93c2dc7b4e9da8537398549c11ba9832b7c11c\"]\nApplicability condition 1: H\u1ec7 th\u1ed1ng AI \u0111\u01b0\u1ee3c ph\u00e2n lo\u1ea1i c\u00f3 r\u1ee7i ro cao ho\u1eb7c r\u1ee7i ro trung b\u00ecnh\nApplicability condition 2: D\u1ef1 \u00e1n l\u00e0 nh\u00e0 cung c\u1ea5p h\u1ec7 th\u1ed1ng AI\nSource binding: [\"2026-278-142-2026-nd-cp\",\"art-12::cl-1\",\"sha256:01a25527cf77f068199b8d4f9a93c2dc7b4e9da8537398549c11ba9832b7c11c\"]",
+        "unresolvedConditionBindings": [
+          {
+            "field": "APPLICABILITY_CONDITION",
+            "index": 0,
+            "legalRequirementId": "39d40cf4-03f6-4455-8ff9-90ff04a2c3b6:prepare-classification-dossier"
+          },
+          {
+            "field": "APPLICABILITY_CONDITION",
+            "index": 1,
+            "legalRequirementId": "39d40cf4-03f6-4455-8ff9-90ff04a2c3b6:prepare-classification-dossier"
+          }
+        ]
+      },
+      {
+        "concept": "H\u1ed3 s\u01a1 ph\u00e2n lo\u1ea1i c\u00f3 th\u00f4ng tin nh\u1eadn di\u1ec7n h\u1ec7 th\u1ed1ng",
+        "criteria": [
+          {
+            "statement": "LegalRequirement: 84539e58-67f5-4278-ae01-bee143ad0cb2:dossier-identification-info\nProposition: H\u1ed3 s\u01a1 ph\u00e2n lo\u1ea1i r\u1ee7i ro ph\u1ea3i c\u00f3 th\u00f4ng tin nh\u1eadn di\u1ec7n h\u1ec7 th\u1ed1ng g\u1ed3m t\u00ean h\u1ec7 th\u1ed1ng, phi\u00ean b\u1ea3n, m\u00e3 \u0111\u1ecbnh danh n\u1ed9i b\u1ed9 ho\u1eb7c do c\u01a1 quan c\u00f3 th\u1ea9m quy\u1ec1n c\u1ea5p, v\u00e0 t\u00ean, \u0111\u1ecba ch\u1ec9, th\u00f4ng tin li\u00ean h\u1ec7 c\u1ee7a nh\u00e0 cung c\u1ea5p.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Nh\u00e0 cung c\u1ea5p h\u1ec7 th\u1ed1ng tr\u00ed tu\u1ec7 nh\u00e2n t\u1ea1o\nModality: DUTY\nAction: B\u1ea3o \u0111\u1ea3m h\u1ed3 s\u01a1 ph\u00e2n lo\u1ea1i r\u1ee7i ro c\u00f3 th\u00f4ng tin nh\u1eadn di\u1ec7n h\u1ec7 th\u1ed1ng: t\u00ean, phi\u00ean b\u1ea3n, m\u00e3 \u0111\u1ecbnh danh, t\u00ean, \u0111\u1ecba ch\u1ec9 v\u00e0 th\u00f4ng tin li\u00ean h\u1ec7 c\u1ee7a nh\u00e0 cung c\u1ea5p\nOperative source: [\"2026-278-142-2026-nd-cp\",\"art-12::cl-2::pt-a\",\"sha256:0420b6df4051b44e32c3ffec0d37224afde7c877ad61a8aafe9b9ce0a7e7d45f\"]\nApplicability condition 1: H\u1ec7 th\u1ed1ng tr\u00ed tu\u1ec7 nh\u00e2n t\u1ea1o c\u00f3 r\u1ee7i ro cao ho\u1eb7c r\u1ee7i ro trung b\u00ecnh\nSource binding: [\"2026-278-142-2026-nd-cp\",\"art-12::cl-2::pt-a\",\"sha256:0420b6df4051b44e32c3ffec0d37224afde7c877ad61a8aafe9b9ce0a7e7d45f\"]",
+            "criterionId": "identification-fields",
+            "investigationFocus": "Theo h\u1ed3 s\u01a1 ph\u00e2n lo\u1ea1i r\u1ee7i ro c\u1ee7a h\u1ec7 th\u1ed1ng",
+            "legalRequirementIds": [
+              "84539e58-67f5-4278-ae01-bee143ad0cb2:dossier-identification-info"
+            ]
+          }
+        ],
+        "keywords": [],
+        "patterns": [],
+        "commonApis": [],
+        "sourceRefs": [
+          {
+            "locator": "art-12::cl-2::pt-a",
+            "documentId": "2026-278-142-2026-nd-cp",
+            "contentSha256": "sha256:0420b6df4051b44e32c3ffec0d37224afde7c877ad61a8aafe9b9ce0a7e7d45f"
+          }
+        ],
+        "legalIntent": "84539e58-67f5-4278-ae01-bee143ad0cb2:dossier-identification-info: H\u1ed3 s\u01a1 ph\u00e2n lo\u1ea1i r\u1ee7i ro ph\u1ea3i c\u00f3 th\u00f4ng tin nh\u1eadn di\u1ec7n h\u1ec7 th\u1ed1ng g\u1ed3m t\u00ean h\u1ec7 th\u1ed1ng, phi\u00ean b\u1ea3n, m\u00e3 \u0111\u1ecbnh danh n\u1ed9i b\u1ed9 ho\u1eb7c do c\u01a1 quan c\u00f3 th\u1ea9m quy\u1ec1n c\u1ea5p, v\u00e0 t\u00ean, \u0111\u1ecba ch\u1ec9, th\u00f4ng tin li\u00ean h\u1ec7 c\u1ee7a nh\u00e0 cung c\u1ea5p.",
+        "graphQueries": [],
+        "edgeStrategies": [],
+        "commonLibraries": [],
+        "targetNodeTypes": [],
+        "assessmentRuleId": "84539e58-67f5-4278-ae01-bee143ad0cb2:check-dossier-identification",
+        "evidenceBindings": [
+          {
+            "kind": "REQUIRED",
+            "criterionId": "identification-fields"
+          }
+        ],
+        "negativeEvidence": [],
+        "requiredEvidence": [
+          "H\u1ed3 s\u01a1 ph\u00e2n lo\u1ea1i r\u1ee7i ro trong repository ho\u1eb7c t\u00e0i li\u1ec7u d\u1ef1 \u00e1n c\u00f3 \u0111\u1ee7 c\u00e1c tr\u01b0\u1eddng: t\u00ean h\u1ec7 th\u1ed1ng, phi\u00ean b\u1ea3n (kh\u1edbp v\u1edbi phi\u00ean b\u1ea3n ph\u00e1t h\u00e0nh), m\u00e3 \u0111\u1ecbnh danh n\u1ed9i b\u1ed9 ho\u1eb7c m\u00e3 do c\u01a1 quan c\u1ea5p, v\u00e0 t\u00ean, \u0111\u1ecba ch\u1ec9, th\u00f4ng tin li\u00ean h\u1ec7 c\u1ee7a nh\u00e0 cung c\u1ea5p."
+        ],
+        "startingNodeTypes": [],
+        "contextRelationIds": [],
+        "investigationGoals": [],
+        "supportingEvidence": [],
+        "legalRequirementIds": [
+          "84539e58-67f5-4278-ae01-bee143ad0cb2:dossier-identification-info"
+        ],
+        "unresolvedConditions": [
+          "84539e58-67f5-4278-ae01-bee143ad0cb2:dossier-identification-info APPLICABILITY_CONDITION 1: H\u1ec7 th\u1ed1ng tr\u00ed tu\u1ec7 nh\u00e2n t\u1ea1o c\u00f3 r\u1ee7i ro cao ho\u1eb7c r\u1ee7i ro trung b\u00ecnh"
+        ],
+        "applicabilityGuidance": "LegalRequirement: 84539e58-67f5-4278-ae01-bee143ad0cb2:dossier-identification-info\nProposition: H\u1ed3 s\u01a1 ph\u00e2n lo\u1ea1i r\u1ee7i ro ph\u1ea3i c\u00f3 th\u00f4ng tin nh\u1eadn di\u1ec7n h\u1ec7 th\u1ed1ng g\u1ed3m t\u00ean h\u1ec7 th\u1ed1ng, phi\u00ean b\u1ea3n, m\u00e3 \u0111\u1ecbnh danh n\u1ed9i b\u1ed9 ho\u1eb7c do c\u01a1 quan c\u00f3 th\u1ea9m quy\u1ec1n c\u1ea5p, v\u00e0 t\u00ean, \u0111\u1ecba ch\u1ec9, th\u00f4ng tin li\u00ean h\u1ec7 c\u1ee7a nh\u00e0 cung c\u1ea5p.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Nh\u00e0 cung c\u1ea5p h\u1ec7 th\u1ed1ng tr\u00ed tu\u1ec7 nh\u00e2n t\u1ea1o\nModality: DUTY\nAction: B\u1ea3o \u0111\u1ea3m h\u1ed3 s\u01a1 ph\u00e2n lo\u1ea1i r\u1ee7i ro c\u00f3 th\u00f4ng tin nh\u1eadn di\u1ec7n h\u1ec7 th\u1ed1ng: t\u00ean, phi\u00ean b\u1ea3n, m\u00e3 \u0111\u1ecbnh danh, t\u00ean, \u0111\u1ecba ch\u1ec9 v\u00e0 th\u00f4ng tin li\u00ean h\u1ec7 c\u1ee7a nh\u00e0 cung c\u1ea5p\nOperative source: [\"2026-278-142-2026-nd-cp\",\"art-12::cl-2::pt-a\",\"sha256:0420b6df4051b44e32c3ffec0d37224afde7c877ad61a8aafe9b9ce0a7e7d45f\"]\nApplicability condition 1: H\u1ec7 th\u1ed1ng tr\u00ed tu\u1ec7 nh\u00e2n t\u1ea1o c\u00f3 r\u1ee7i ro cao ho\u1eb7c r\u1ee7i ro trung b\u00ecnh\nSource binding: [\"2026-278-142-2026-nd-cp\",\"art-12::cl-2::pt-a\",\"sha256:0420b6df4051b44e32c3ffec0d37224afde7c877ad61a8aafe9b9ce0a7e7d45f\"]",
+        "unresolvedConditionBindings": [
+          {
+            "field": "APPLICABILITY_CONDITION",
+            "index": 0,
+            "legalRequirementId": "84539e58-67f5-4278-ae01-bee143ad0cb2:dossier-identification-info"
+          }
+        ]
+      },
+      {
+        "concept": "N\u1ed9i dung qu\u1ea3n l\u00fd r\u1ee7i ro trong h\u1ed3 s\u01a1 ph\u00e2n lo\u1ea1i r\u1ee7i ro",
+        "criteria": [
+          {
+            "statement": "LegalRequirement: ed497d38-c043-4278-bcbf-dd7797998e0d:dossier-risk-management\nProposition: Nh\u00e0 cung c\u1ea5p h\u1ec7 th\u1ed1ng AI c\u00f3 r\u1ee7i ro cao ho\u1eb7c trung b\u00ecnh ph\u1ea3i b\u1ea3o \u0111\u1ea3m h\u1ed3 s\u01a1 ph\u00e2n lo\u1ea1i r\u1ee7i ro c\u00f3 ph\u1ea7n qu\u1ea3n l\u00fd r\u1ee7i ro, t\u00f3m t\u1eaft c\u00e1c bi\u1ec7n ph\u00e1p qu\u1ea3n l\u00fd r\u1ee7i ro, b\u1ea3o \u0111\u1ea3m an to\u00e0n v\u00e0 t\u00ednh minh b\u1ea1ch c\u1ee7a h\u1ec7 th\u1ed1ng.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0,1]}\nOperative proposition 1:\nActor: Nh\u00e0 cung c\u1ea5p h\u1ec7 th\u1ed1ng tr\u00ed tu\u1ec7 nh\u00e2n t\u1ea1o\nModality: DUTY\nAction: B\u1ea3o \u0111\u1ea3m h\u1ed3 s\u01a1 ph\u00e2n lo\u1ea1i r\u1ee7i ro c\u00f3 n\u1ed9i dung qu\u1ea3n l\u00fd r\u1ee7i ro, t\u00f3m t\u1eaft bi\u1ec7n ph\u00e1p qu\u1ea3n l\u00fd r\u1ee7i ro, b\u1ea3o \u0111\u1ea3m an to\u00e0n v\u00e0 t\u00ednh minh b\u1ea1ch c\u1ee7a h\u1ec7 th\u1ed1ng\nOperative source: [\"2026-278-142-2026-nd-cp\",\"art-12::cl-2::pt-d\",\"sha256:f3dc9a50c5facefa010b68ecbf43e211a06f47b2146c8b8738bf38497b9c5fbf\"]\nApplicability condition 1: H\u1ec7 th\u1ed1ng AI \u0111\u01b0\u1ee3c ph\u00e2n lo\u1ea1i c\u00f3 r\u1ee7i ro cao ho\u1eb7c r\u1ee7i ro trung b\u00ecnh\nApplicability condition 2: D\u1ef1 \u00e1n l\u00e0 nh\u00e0 cung c\u1ea5p h\u1ec7 th\u1ed1ng AI\nSource binding: [\"2026-278-142-2026-nd-cp\",\"art-12::cl-2::pt-d\",\"sha256:f3dc9a50c5facefa010b68ecbf43e211a06f47b2146c8b8738bf38497b9c5fbf\"]",
+            "criterionId": "dossier-risk-measures-summary",
+            "investigationFocus": "Theo h\u1ed3 s\u01a1 ph\u00e2n lo\u1ea1i r\u1ee7i ro c\u1ee7a h\u1ec7 th\u1ed1ng",
+            "legalRequirementIds": [
+              "ed497d38-c043-4278-bcbf-dd7797998e0d:dossier-risk-management"
+            ]
+          }
+        ],
+        "keywords": [],
+        "patterns": [],
+        "commonApis": [],
+        "sourceRefs": [
+          {
+            "locator": "art-12::cl-2::pt-d",
+            "documentId": "2026-278-142-2026-nd-cp",
+            "contentSha256": "sha256:f3dc9a50c5facefa010b68ecbf43e211a06f47b2146c8b8738bf38497b9c5fbf"
+          }
+        ],
+        "legalIntent": "ed497d38-c043-4278-bcbf-dd7797998e0d:dossier-risk-management: Nh\u00e0 cung c\u1ea5p h\u1ec7 th\u1ed1ng AI c\u00f3 r\u1ee7i ro cao ho\u1eb7c trung b\u00ecnh ph\u1ea3i b\u1ea3o \u0111\u1ea3m h\u1ed3 s\u01a1 ph\u00e2n lo\u1ea1i r\u1ee7i ro c\u00f3 ph\u1ea7n qu\u1ea3n l\u00fd r\u1ee7i ro, t\u00f3m t\u1eaft c\u00e1c bi\u1ec7n ph\u00e1p qu\u1ea3n l\u00fd r\u1ee7i ro, b\u1ea3o \u0111\u1ea3m an to\u00e0n v\u00e0 t\u00ednh minh b\u1ea1ch c\u1ee7a h\u1ec7 th\u1ed1ng.",
+        "graphQueries": [],
+        "edgeStrategies": [],
+        "commonLibraries": [],
+        "targetNodeTypes": [],
+        "assessmentRuleId": "ed497d38-c043-4278-bcbf-dd7797998e0d:check-dossier-risk-management",
+        "evidenceBindings": [
+          {
+            "kind": "REQUIRED",
+            "criterionId": "dossier-risk-measures-summary"
+          }
+        ],
+        "negativeEvidence": [],
+        "requiredEvidence": [
+          "H\u1ed3 s\u01a1 ph\u00e2n lo\u1ea1i r\u1ee7i ro trong repository ho\u1eb7c t\u00e0i li\u1ec7u d\u1ef1 \u00e1n c\u00f3 ph\u1ea7n t\u00f3m t\u1eaft c\u00e1c bi\u1ec7n ph\u00e1p qu\u1ea3n l\u00fd r\u1ee7i ro, b\u1ea3o \u0111\u1ea3m an to\u00e0n v\u00e0 t\u00ednh minh b\u1ea1ch c\u1ee7a h\u1ec7 th\u1ed1ng, kh\u1edbp v\u1edbi c\u00e1c bi\u1ec7n ph\u00e1p th\u1ef1c t\u1ebf th\u1ec3 hi\u1ec7n trong m\u00e3 ngu\u1ed3n ho\u1eb7c c\u1ea5u h\u00ecnh."
+        ],
+        "startingNodeTypes": [],
+        "contextRelationIds": [],
+        "investigationGoals": [],
+        "supportingEvidence": [],
+        "legalRequirementIds": [
+          "ed497d38-c043-4278-bcbf-dd7797998e0d:dossier-risk-management"
+        ],
+        "unresolvedConditions": [
+          "ed497d38-c043-4278-bcbf-dd7797998e0d:dossier-risk-management APPLICABILITY_CONDITION 1: H\u1ec7 th\u1ed1ng AI \u0111\u01b0\u1ee3c ph\u00e2n lo\u1ea1i c\u00f3 r\u1ee7i ro cao ho\u1eb7c r\u1ee7i ro trung b\u00ecnh",
+          "ed497d38-c043-4278-bcbf-dd7797998e0d:dossier-risk-management APPLICABILITY_CONDITION 2: D\u1ef1 \u00e1n l\u00e0 nh\u00e0 cung c\u1ea5p h\u1ec7 th\u1ed1ng AI"
+        ],
+        "applicabilityGuidance": "LegalRequirement: ed497d38-c043-4278-bcbf-dd7797998e0d:dossier-risk-management\nProposition: Nh\u00e0 cung c\u1ea5p h\u1ec7 th\u1ed1ng AI c\u00f3 r\u1ee7i ro cao ho\u1eb7c trung b\u00ecnh ph\u1ea3i b\u1ea3o \u0111\u1ea3m h\u1ed3 s\u01a1 ph\u00e2n lo\u1ea1i r\u1ee7i ro c\u00f3 ph\u1ea7n qu\u1ea3n l\u00fd r\u1ee7i ro, t\u00f3m t\u1eaft c\u00e1c bi\u1ec7n ph\u00e1p qu\u1ea3n l\u00fd r\u1ee7i ro, b\u1ea3o \u0111\u1ea3m an to\u00e0n v\u00e0 t\u00ednh minh b\u1ea1ch c\u1ee7a h\u1ec7 th\u1ed1ng.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0,1]}\nOperative proposition 1:\nActor: Nh\u00e0 cung c\u1ea5p h\u1ec7 th\u1ed1ng tr\u00ed tu\u1ec7 nh\u00e2n t\u1ea1o\nModality: DUTY\nAction: B\u1ea3o \u0111\u1ea3m h\u1ed3 s\u01a1 ph\u00e2n lo\u1ea1i r\u1ee7i ro c\u00f3 n\u1ed9i dung qu\u1ea3n l\u00fd r\u1ee7i ro, t\u00f3m t\u1eaft bi\u1ec7n ph\u00e1p qu\u1ea3n l\u00fd r\u1ee7i ro, b\u1ea3o \u0111\u1ea3m an to\u00e0n v\u00e0 t\u00ednh minh b\u1ea1ch c\u1ee7a h\u1ec7 th\u1ed1ng\nOperative source: [\"2026-278-142-2026-nd-cp\",\"art-12::cl-2::pt-d\",\"sha256:f3dc9a50c5facefa010b68ecbf43e211a06f47b2146c8b8738bf38497b9c5fbf\"]\nApplicability condition 1: H\u1ec7 th\u1ed1ng AI \u0111\u01b0\u1ee3c ph\u00e2n lo\u1ea1i c\u00f3 r\u1ee7i ro cao ho\u1eb7c r\u1ee7i ro trung b\u00ecnh\nApplicability condition 2: D\u1ef1 \u00e1n l\u00e0 nh\u00e0 cung c\u1ea5p h\u1ec7 th\u1ed1ng AI\nSource binding: [\"2026-278-142-2026-nd-cp\",\"art-12::cl-2::pt-d\",\"sha256:f3dc9a50c5facefa010b68ecbf43e211a06f47b2146c8b8738bf38497b9c5fbf\"]",
+        "unresolvedConditionBindings": [
+          {
+            "field": "APPLICABILITY_CONDITION",
+            "index": 0,
+            "legalRequirementId": "ed497d38-c043-4278-bcbf-dd7797998e0d:dossier-risk-management"
+          },
+          {
+            "field": "APPLICABILITY_CONDITION",
+            "index": 1,
+            "legalRequirementId": "ed497d38-c043-4278-bcbf-dd7797998e0d:dossier-risk-management"
+          }
+        ]
+      },
+      {
+        "concept": "C\u00f3 c\u01a1 ch\u1ebf th\u00f4ng b\u00e1o, \u0111\u00e1nh d\u1ea5u k\u1ef9 thu\u1eadt v\u00e0 g\u1eafn nh\u00e3n \u0111\u1ed1i v\u1edbi h\u1ec7 th\u1ed1ng AI v\u00e0 n\u1ed9i dung do AI t\u1ea1o ra",
+        "criteria": [
+          {
+            "statement": "LegalRequirement: 8b723a35-bb85-4362-b5d4-49fef5fa6b6f:notice-marking-labeling\nProposition: Nh\u00e0 cung c\u1ea5p v\u00e0 b\u00ean tri\u1ec3n khai ph\u1ea3i th\u00f4ng b\u00e1o, \u0111\u00e1nh d\u1ea5u k\u1ef9 thu\u1eadt v\u00e0 g\u1eafn nh\u00e3n hi\u1ec3n th\u1ecb \u0111\u1ed1i v\u1edbi h\u1ec7 th\u1ed1ng AI v\u00e0 n\u1ed9i dung do h\u1ec7 th\u1ed1ng t\u1ea1o ra theo quy \u0111\u1ecbnh c\u1ee7a ph\u00e1p lu\u1eadt.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Nh\u00e0 cung c\u1ea5p v\u00e0 b\u00ean tri\u1ec3n khai h\u1ec7 th\u1ed1ng tr\u00ed tu\u1ec7 nh\u00e2n t\u1ea1o\nModality: DUTY\nAction: Th\u00f4ng b\u00e1o, \u0111\u00e1nh d\u1ea5u k\u1ef9 thu\u1eadt v\u00e0 g\u1eafn nh\u00e3n hi\u1ec3n th\u1ecb \u0111\u1ed1i v\u1edbi h\u1ec7 th\u1ed1ng AI v\u00e0 n\u1ed9i dung do h\u1ec7 th\u1ed1ng t\u1ea1o ra\nOperative source: [\"2026-278-142-2026-nd-cp\",\"art-16::cl-2::pt-a\",\"sha256:fad8479e4c9517d950905bc8b8992433b33324ba23398ea018ac4e97f9a16e5e\"]\nApplicability condition 1: H\u1ec7 th\u1ed1ng AI t\u1ea1o ra n\u1ed9i dung ho\u1eb7c t\u01b0\u01a1ng t\u00e1c v\u1edbi ng\u01b0\u1eddi d\u00f9ng thu\u1ed9c di\u1ec7n ph\u1ea3i th\u00f4ng b\u00e1o, \u0111\u00e1nh d\u1ea5u k\u1ef9 thu\u1eadt ho\u1eb7c g\u1eafn nh\u00e3n theo quy \u0111\u1ecbnh c\u1ee7a ph\u00e1p lu\u1eadt\nQualifier 1: Ph\u1ea1m vi, h\u00ecnh th\u1ee9c v\u00e0 \u0111i\u1ec1u ki\u1ec7n c\u1ee5 th\u1ec3 th\u1ef1c hi\u1ec7n theo quy \u0111\u1ecbnh c\u1ee7a ph\u00e1p lu\u1eadt v\u1ec1 th\u00f4ng b\u00e1o, \u0111\u00e1nh d\u1ea5u k\u1ef9 thu\u1eadt v\u00e0 g\u1eafn nh\u00e3n\nSource binding: [\"2026-278-142-2026-nd-cp\",\"art-16::cl-2::pt-a\",\"sha256:fad8479e4c9517d950905bc8b8992433b33324ba23398ea018ac4e97f9a16e5e\"]",
+            "criterionId": "ai-disclosure-notice",
+            "investigationFocus": "Theo c\u00e1c \u0111i\u1ec3m ti\u1ebfp x\u00fac ng\u01b0\u1eddi d\u00f9ng v\u1edbi h\u1ec7 th\u1ed1ng AI",
+            "legalRequirementIds": [
+              "8b723a35-bb85-4362-b5d4-49fef5fa6b6f:notice-marking-labeling"
+            ]
+          },
+          {
+            "statement": "LegalRequirement: 8b723a35-bb85-4362-b5d4-49fef5fa6b6f:notice-marking-labeling\nProposition: Nh\u00e0 cung c\u1ea5p v\u00e0 b\u00ean tri\u1ec3n khai ph\u1ea3i th\u00f4ng b\u00e1o, \u0111\u00e1nh d\u1ea5u k\u1ef9 thu\u1eadt v\u00e0 g\u1eafn nh\u00e3n hi\u1ec3n th\u1ecb \u0111\u1ed1i v\u1edbi h\u1ec7 th\u1ed1ng AI v\u00e0 n\u1ed9i dung do h\u1ec7 th\u1ed1ng t\u1ea1o ra theo quy \u0111\u1ecbnh c\u1ee7a ph\u00e1p lu\u1eadt.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Nh\u00e0 cung c\u1ea5p v\u00e0 b\u00ean tri\u1ec3n khai h\u1ec7 th\u1ed1ng tr\u00ed tu\u1ec7 nh\u00e2n t\u1ea1o\nModality: DUTY\nAction: Th\u00f4ng b\u00e1o, \u0111\u00e1nh d\u1ea5u k\u1ef9 thu\u1eadt v\u00e0 g\u1eafn nh\u00e3n hi\u1ec3n th\u1ecb \u0111\u1ed1i v\u1edbi h\u1ec7 th\u1ed1ng AI v\u00e0 n\u1ed9i dung do h\u1ec7 th\u1ed1ng t\u1ea1o ra\nOperative source: [\"2026-278-142-2026-nd-cp\",\"art-16::cl-2::pt-a\",\"sha256:fad8479e4c9517d950905bc8b8992433b33324ba23398ea018ac4e97f9a16e5e\"]\nApplicability condition 1: H\u1ec7 th\u1ed1ng AI t\u1ea1o ra n\u1ed9i dung ho\u1eb7c t\u01b0\u01a1ng t\u00e1c v\u1edbi ng\u01b0\u1eddi d\u00f9ng thu\u1ed9c di\u1ec7n ph\u1ea3i th\u00f4ng b\u00e1o, \u0111\u00e1nh d\u1ea5u k\u1ef9 thu\u1eadt ho\u1eb7c g\u1eafn nh\u00e3n theo quy \u0111\u1ecbnh c\u1ee7a ph\u00e1p lu\u1eadt\nQualifier 1: Ph\u1ea1m vi, h\u00ecnh th\u1ee9c v\u00e0 \u0111i\u1ec1u ki\u1ec7n c\u1ee5 th\u1ec3 th\u1ef1c hi\u1ec7n theo quy \u0111\u1ecbnh c\u1ee7a ph\u00e1p lu\u1eadt v\u1ec1 th\u00f4ng b\u00e1o, \u0111\u00e1nh d\u1ea5u k\u1ef9 thu\u1eadt v\u00e0 g\u1eafn nh\u00e3n\nSource binding: [\"2026-278-142-2026-nd-cp\",\"art-16::cl-2::pt-a\",\"sha256:fad8479e4c9517d950905bc8b8992433b33324ba23398ea018ac4e97f9a16e5e\"]",
+            "criterionId": "technical-marking",
+            "investigationFocus": "Theo c\u00e1c lu\u1ed3ng t\u1ea1o n\u1ed9i dung \u0111\u1ea7u ra b\u1eb1ng AI",
+            "legalRequirementIds": [
+              "8b723a35-bb85-4362-b5d4-49fef5fa6b6f:notice-marking-labeling"
+            ]
+          },
+          {
+            "statement": "LegalRequirement: 8b723a35-bb85-4362-b5d4-49fef5fa6b6f:notice-marking-labeling\nProposition: Nh\u00e0 cung c\u1ea5p v\u00e0 b\u00ean tri\u1ec3n khai ph\u1ea3i th\u00f4ng b\u00e1o, \u0111\u00e1nh d\u1ea5u k\u1ef9 thu\u1eadt v\u00e0 g\u1eafn nh\u00e3n hi\u1ec3n th\u1ecb \u0111\u1ed1i v\u1edbi h\u1ec7 th\u1ed1ng AI v\u00e0 n\u1ed9i dung do h\u1ec7 th\u1ed1ng t\u1ea1o ra theo quy \u0111\u1ecbnh c\u1ee7a ph\u00e1p lu\u1eadt.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Nh\u00e0 cung c\u1ea5p v\u00e0 b\u00ean tri\u1ec3n khai h\u1ec7 th\u1ed1ng tr\u00ed tu\u1ec7 nh\u00e2n t\u1ea1o\nModality: DUTY\nAction: Th\u00f4ng b\u00e1o, \u0111\u00e1nh d\u1ea5u k\u1ef9 thu\u1eadt v\u00e0 g\u1eafn nh\u00e3n hi\u1ec3n th\u1ecb \u0111\u1ed1i v\u1edbi h\u1ec7 th\u1ed1ng AI v\u00e0 n\u1ed9i dung do h\u1ec7 th\u1ed1ng t\u1ea1o ra\nOperative source: [\"2026-278-142-2026-nd-cp\",\"art-16::cl-2::pt-a\",\"sha256:fad8479e4c9517d950905bc8b8992433b33324ba23398ea018ac4e97f9a16e5e\"]\nApplicability condition 1: H\u1ec7 th\u1ed1ng AI t\u1ea1o ra n\u1ed9i dung ho\u1eb7c t\u01b0\u01a1ng t\u00e1c v\u1edbi ng\u01b0\u1eddi d\u00f9ng thu\u1ed9c di\u1ec7n ph\u1ea3i th\u00f4ng b\u00e1o, \u0111\u00e1nh d\u1ea5u k\u1ef9 thu\u1eadt ho\u1eb7c g\u1eafn nh\u00e3n theo quy \u0111\u1ecbnh c\u1ee7a ph\u00e1p lu\u1eadt\nQualifier 1: Ph\u1ea1m vi, h\u00ecnh th\u1ee9c v\u00e0 \u0111i\u1ec1u ki\u1ec7n c\u1ee5 th\u1ec3 th\u1ef1c hi\u1ec7n theo quy \u0111\u1ecbnh c\u1ee7a ph\u00e1p lu\u1eadt v\u1ec1 th\u00f4ng b\u00e1o, \u0111\u00e1nh d\u1ea5u k\u1ef9 thu\u1eadt v\u00e0 g\u1eafn nh\u00e3n\nSource binding: [\"2026-278-142-2026-nd-cp\",\"art-16::cl-2::pt-a\",\"sha256:fad8479e4c9517d950905bc8b8992433b33324ba23398ea018ac4e97f9a16e5e\"]",
+            "criterionId": "visible-labeling",
+            "investigationFocus": "Theo c\u00e1c giao di\u1ec7n hi\u1ec3n th\u1ecb n\u1ed9i dung do AI t\u1ea1o ra",
+            "legalRequirementIds": [
+              "8b723a35-bb85-4362-b5d4-49fef5fa6b6f:notice-marking-labeling"
+            ]
+          }
+        ],
+        "keywords": [],
+        "patterns": [],
+        "commonApis": [],
+        "sourceRefs": [
+          {
+            "locator": "art-16::cl-2::pt-a",
+            "documentId": "2026-278-142-2026-nd-cp",
+            "contentSha256": "sha256:fad8479e4c9517d950905bc8b8992433b33324ba23398ea018ac4e97f9a16e5e"
+          }
+        ],
+        "legalIntent": "8b723a35-bb85-4362-b5d4-49fef5fa6b6f:notice-marking-labeling: Nh\u00e0 cung c\u1ea5p v\u00e0 b\u00ean tri\u1ec3n khai ph\u1ea3i th\u00f4ng b\u00e1o, \u0111\u00e1nh d\u1ea5u k\u1ef9 thu\u1eadt v\u00e0 g\u1eafn nh\u00e3n hi\u1ec3n th\u1ecb \u0111\u1ed1i v\u1edbi h\u1ec7 th\u1ed1ng AI v\u00e0 n\u1ed9i dung do h\u1ec7 th\u1ed1ng t\u1ea1o ra theo quy \u0111\u1ecbnh c\u1ee7a ph\u00e1p lu\u1eadt.",
+        "graphQueries": [],
+        "edgeStrategies": [],
+        "commonLibraries": [],
+        "targetNodeTypes": [],
+        "assessmentRuleId": "8b723a35-bb85-4362-b5d4-49fef5fa6b6f:check-notice-marking-labeling",
+        "evidenceBindings": [
+          {
+            "kind": "REQUIRED",
+            "criterionId": "ai-disclosure-notice"
+          },
+          {
+            "kind": "REQUIRED",
+            "criterionId": "technical-marking"
+          },
+          {
+            "kind": "REQUIRED",
+            "criterionId": "visible-labeling"
+          }
+        ],
+        "negativeEvidence": [],
+        "requiredEvidence": [
+          "M\u00e3 ngu\u1ed3n, giao di\u1ec7n ho\u1eb7c t\u00e0i li\u1ec7u cho th\u1ea5y ng\u01b0\u1eddi d\u00f9ng \u0111\u01b0\u1ee3c th\u00f4ng b\u00e1o khi t\u01b0\u01a1ng t\u00e1c v\u1edbi h\u1ec7 th\u1ed1ng AI ho\u1eb7c ti\u1ebfp nh\u1eadn n\u1ed9i dung do AI t\u1ea1o ra.",
+          "M\u00e3 ngu\u1ed3n ho\u1eb7c c\u1ea5u h\u00ecnh cho th\u1ea5y n\u1ed9i dung \u0111\u1ea7u ra thu\u1ed9c ph\u1ea1m vi \u0111\u01b0\u1ee3c \u0111\u00e1nh d\u1ea5u k\u1ef9 thu\u1eadt (si\u00eau d\u1eef li\u1ec7u, d\u1ea5u hi\u1ec7u nh\u00fang ho\u1eb7c t\u01b0\u01a1ng \u0111\u01b0\u01a1ng).",
+          "M\u00e3 ngu\u1ed3n giao di\u1ec7n cho th\u1ea5y nh\u00e3n hi\u1ec3n th\u1ecb \u0111\u01b0\u1ee3c g\u1eafn v\u1edbi n\u1ed9i dung do AI t\u1ea1o ra thu\u1ed9c ph\u1ea1m vi."
+        ],
+        "startingNodeTypes": [],
+        "contextRelationIds": [],
+        "investigationGoals": [],
+        "supportingEvidence": [],
+        "legalRequirementIds": [
+          "8b723a35-bb85-4362-b5d4-49fef5fa6b6f:notice-marking-labeling"
+        ],
+        "unresolvedConditions": [
+          "8b723a35-bb85-4362-b5d4-49fef5fa6b6f:notice-marking-labeling APPLICABILITY_CONDITION 1: H\u1ec7 th\u1ed1ng AI t\u1ea1o ra n\u1ed9i dung ho\u1eb7c t\u01b0\u01a1ng t\u00e1c v\u1edbi ng\u01b0\u1eddi d\u00f9ng thu\u1ed9c di\u1ec7n ph\u1ea3i th\u00f4ng b\u00e1o, \u0111\u00e1nh d\u1ea5u k\u1ef9 thu\u1eadt ho\u1eb7c g\u1eafn nh\u00e3n theo quy \u0111\u1ecbnh c\u1ee7a ph\u00e1p lu\u1eadt"
+        ],
+        "applicabilityGuidance": "LegalRequirement: 8b723a35-bb85-4362-b5d4-49fef5fa6b6f:notice-marking-labeling\nProposition: Nh\u00e0 cung c\u1ea5p v\u00e0 b\u00ean tri\u1ec3n khai ph\u1ea3i th\u00f4ng b\u00e1o, \u0111\u00e1nh d\u1ea5u k\u1ef9 thu\u1eadt v\u00e0 g\u1eafn nh\u00e3n hi\u1ec3n th\u1ecb \u0111\u1ed1i v\u1edbi h\u1ec7 th\u1ed1ng AI v\u00e0 n\u1ed9i dung do h\u1ec7 th\u1ed1ng t\u1ea1o ra theo quy \u0111\u1ecbnh c\u1ee7a ph\u00e1p lu\u1eadt.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Nh\u00e0 cung c\u1ea5p v\u00e0 b\u00ean tri\u1ec3n khai h\u1ec7 th\u1ed1ng tr\u00ed tu\u1ec7 nh\u00e2n t\u1ea1o\nModality: DUTY\nAction: Th\u00f4ng b\u00e1o, \u0111\u00e1nh d\u1ea5u k\u1ef9 thu\u1eadt v\u00e0 g\u1eafn nh\u00e3n hi\u1ec3n th\u1ecb \u0111\u1ed1i v\u1edbi h\u1ec7 th\u1ed1ng AI v\u00e0 n\u1ed9i dung do h\u1ec7 th\u1ed1ng t\u1ea1o ra\nOperative source: [\"2026-278-142-2026-nd-cp\",\"art-16::cl-2::pt-a\",\"sha256:fad8479e4c9517d950905bc8b8992433b33324ba23398ea018ac4e97f9a16e5e\"]\nApplicability condition 1: H\u1ec7 th\u1ed1ng AI t\u1ea1o ra n\u1ed9i dung ho\u1eb7c t\u01b0\u01a1ng t\u00e1c v\u1edbi ng\u01b0\u1eddi d\u00f9ng thu\u1ed9c di\u1ec7n ph\u1ea3i th\u00f4ng b\u00e1o, \u0111\u00e1nh d\u1ea5u k\u1ef9 thu\u1eadt ho\u1eb7c g\u1eafn nh\u00e3n theo quy \u0111\u1ecbnh c\u1ee7a ph\u00e1p lu\u1eadt\nQualifier 1: Ph\u1ea1m vi, h\u00ecnh th\u1ee9c v\u00e0 \u0111i\u1ec1u ki\u1ec7n c\u1ee5 th\u1ec3 th\u1ef1c hi\u1ec7n theo quy \u0111\u1ecbnh c\u1ee7a ph\u00e1p lu\u1eadt v\u1ec1 th\u00f4ng b\u00e1o, \u0111\u00e1nh d\u1ea5u k\u1ef9 thu\u1eadt v\u00e0 g\u1eafn nh\u00e3n\nSource binding: [\"2026-278-142-2026-nd-cp\",\"art-16::cl-2::pt-a\",\"sha256:fad8479e4c9517d950905bc8b8992433b33324ba23398ea018ac4e97f9a16e5e\"]",
+        "unresolvedConditionBindings": [
+          {
+            "field": "APPLICABILITY_CONDITION",
+            "index": 0,
+            "legalRequirementId": "8b723a35-bb85-4362-b5d4-49fef5fa6b6f:notice-marking-labeling"
+          }
+        ]
+      },
+      {
+        "concept": "Th\u00f4ng tin v\u1ec1 m\u1ee5c \u0111\u00edch, ph\u1ea1m vi, \u0111i\u1ec1u ki\u1ec7n s\u1eed d\u1ee5ng v\u00e0 h\u1ea1n ch\u1ebf c\u1ee7a h\u1ec7 th\u1ed1ng AI",
+        "criteria": [
+          {
+            "statement": "LegalRequirement: babca887-8a91-4b10-a42f-dd29de945ea4:usage-information\nProposition: Nh\u00e0 cung c\u1ea5p v\u00e0 b\u00ean tri\u1ec3n khai ph\u1ea3i cung c\u1ea5p th\u00f4ng tin v\u1ec1 m\u1ee5c \u0111\u00edch s\u1eed d\u1ee5ng, ph\u1ea1m vi \u00e1p d\u1ee5ng, \u0111i\u1ec1u ki\u1ec7n s\u1eed d\u1ee5ng v\u00e0 c\u00e1c h\u1ea1n ch\u1ebf c\u1ee7a h\u1ec7 th\u1ed1ng AI.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Nh\u00e0 cung c\u1ea5p v\u00e0 b\u00ean tri\u1ec3n khai h\u1ec7 th\u1ed1ng tr\u00ed tu\u1ec7 nh\u00e2n t\u1ea1o\nModality: DUTY\nAction: Cung c\u1ea5p th\u00f4ng tin v\u1ec1 m\u1ee5c \u0111\u00edch s\u1eed d\u1ee5ng, ph\u1ea1m vi \u00e1p d\u1ee5ng, \u0111i\u1ec1u ki\u1ec7n s\u1eed d\u1ee5ng v\u00e0 c\u00e1c h\u1ea1n ch\u1ebf c\u1ee7a h\u1ec7 th\u1ed1ng AI\nOperative source: [\"2026-278-142-2026-nd-cp\",\"art-16::cl-2::pt-b\",\"sha256:d5b9f006a24399fb4014920a15735cf0c2e4d14e6e2409603c83f342ca134d2b\"]\nApplicability condition 1: D\u1ef1 \u00e1n l\u00e0 h\u1ec7 th\u1ed1ng AI do nh\u00e0 cung c\u1ea5p ho\u1eb7c b\u00ean tri\u1ec3n khai \u0111\u01b0a v\u00e0o s\u1eed d\u1ee5ng\nSource binding: [\"2026-278-142-2026-nd-cp\",\"art-16::cl-2::pt-b\",\"sha256:d5b9f006a24399fb4014920a15735cf0c2e4d14e6e2409603c83f342ca134d2b\"]",
+            "criterionId": "usage-info-provided",
+            "investigationFocus": "Theo t\u00e0i li\u1ec7u ho\u1eb7c giao di\u1ec7n cung c\u1ea5p cho ng\u01b0\u1eddi d\u00f9ng, b\u00ean tri\u1ec3n khai ho\u1eb7c \u0111\u1ed1i t\u00e1c s\u1eed d\u1ee5ng h\u1ec7 th\u1ed1ng",
+            "legalRequirementIds": [
+              "babca887-8a91-4b10-a42f-dd29de945ea4:usage-information"
+            ]
+          }
+        ],
+        "keywords": [],
+        "patterns": [],
+        "commonApis": [],
+        "sourceRefs": [
+          {
+            "locator": "art-16::cl-2::pt-b",
+            "documentId": "2026-278-142-2026-nd-cp",
+            "contentSha256": "sha256:d5b9f006a24399fb4014920a15735cf0c2e4d14e6e2409603c83f342ca134d2b"
+          }
+        ],
+        "legalIntent": "babca887-8a91-4b10-a42f-dd29de945ea4:usage-information: Nh\u00e0 cung c\u1ea5p v\u00e0 b\u00ean tri\u1ec3n khai ph\u1ea3i cung c\u1ea5p th\u00f4ng tin v\u1ec1 m\u1ee5c \u0111\u00edch s\u1eed d\u1ee5ng, ph\u1ea1m vi \u00e1p d\u1ee5ng, \u0111i\u1ec1u ki\u1ec7n s\u1eed d\u1ee5ng v\u00e0 c\u00e1c h\u1ea1n ch\u1ebf c\u1ee7a h\u1ec7 th\u1ed1ng AI.",
+        "graphQueries": [],
+        "edgeStrategies": [],
+        "commonLibraries": [],
+        "targetNodeTypes": [],
+        "assessmentRuleId": "babca887-8a91-4b10-a42f-dd29de945ea4:check-usage-information",
+        "evidenceBindings": [
+          {
+            "kind": "REQUIRED",
+            "criterionId": "usage-info-provided"
+          }
+        ],
+        "negativeEvidence": [],
+        "requiredEvidence": [
+          "T\u00e0i li\u1ec7u trong repository (README, t\u00e0i li\u1ec7u ng\u01b0\u1eddi d\u00f9ng, th\u1ebb h\u1ec7 th\u1ed1ng) ho\u1eb7c giao di\u1ec7n n\u00eau r\u00f5 m\u1ee5c \u0111\u00edch s\u1eed d\u1ee5ng, ph\u1ea1m vi \u00e1p d\u1ee5ng, \u0111i\u1ec1u ki\u1ec7n s\u1eed d\u1ee5ng v\u00e0 c\u00e1c h\u1ea1n ch\u1ebf c\u1ee7a h\u1ec7 th\u1ed1ng AI, v\u00e0 ng\u01b0\u1eddi d\u00f9ng thu\u1ed9c ph\u1ea1m vi c\u00f3 th\u1ec3 ti\u1ebfp c\u1eadn th\u00f4ng tin \u0111\u00f3."
+        ],
+        "startingNodeTypes": [],
+        "contextRelationIds": [],
+        "investigationGoals": [],
+        "supportingEvidence": [],
+        "legalRequirementIds": [
+          "babca887-8a91-4b10-a42f-dd29de945ea4:usage-information"
+        ],
+        "unresolvedConditions": [
+          "babca887-8a91-4b10-a42f-dd29de945ea4:usage-information APPLICABILITY_CONDITION 1: D\u1ef1 \u00e1n l\u00e0 h\u1ec7 th\u1ed1ng AI do nh\u00e0 cung c\u1ea5p ho\u1eb7c b\u00ean tri\u1ec3n khai \u0111\u01b0a v\u00e0o s\u1eed d\u1ee5ng"
+        ],
+        "applicabilityGuidance": "LegalRequirement: babca887-8a91-4b10-a42f-dd29de945ea4:usage-information\nProposition: Nh\u00e0 cung c\u1ea5p v\u00e0 b\u00ean tri\u1ec3n khai ph\u1ea3i cung c\u1ea5p th\u00f4ng tin v\u1ec1 m\u1ee5c \u0111\u00edch s\u1eed d\u1ee5ng, ph\u1ea1m vi \u00e1p d\u1ee5ng, \u0111i\u1ec1u ki\u1ec7n s\u1eed d\u1ee5ng v\u00e0 c\u00e1c h\u1ea1n ch\u1ebf c\u1ee7a h\u1ec7 th\u1ed1ng AI.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Nh\u00e0 cung c\u1ea5p v\u00e0 b\u00ean tri\u1ec3n khai h\u1ec7 th\u1ed1ng tr\u00ed tu\u1ec7 nh\u00e2n t\u1ea1o\nModality: DUTY\nAction: Cung c\u1ea5p th\u00f4ng tin v\u1ec1 m\u1ee5c \u0111\u00edch s\u1eed d\u1ee5ng, ph\u1ea1m vi \u00e1p d\u1ee5ng, \u0111i\u1ec1u ki\u1ec7n s\u1eed d\u1ee5ng v\u00e0 c\u00e1c h\u1ea1n ch\u1ebf c\u1ee7a h\u1ec7 th\u1ed1ng AI\nOperative source: [\"2026-278-142-2026-nd-cp\",\"art-16::cl-2::pt-b\",\"sha256:d5b9f006a24399fb4014920a15735cf0c2e4d14e6e2409603c83f342ca134d2b\"]\nApplicability condition 1: D\u1ef1 \u00e1n l\u00e0 h\u1ec7 th\u1ed1ng AI do nh\u00e0 cung c\u1ea5p ho\u1eb7c b\u00ean tri\u1ec3n khai \u0111\u01b0a v\u00e0o s\u1eed d\u1ee5ng\nSource binding: [\"2026-278-142-2026-nd-cp\",\"art-16::cl-2::pt-b\",\"sha256:d5b9f006a24399fb4014920a15735cf0c2e4d14e6e2409603c83f342ca134d2b\"]",
+        "unresolvedConditionBindings": [
+          {
+            "field": "APPLICABILITY_CONDITION",
+            "index": 0,
+            "legalRequirementId": "babca887-8a91-4b10-a42f-dd29de945ea4:usage-information"
+          }
+        ]
+      },
+      {
+        "concept": "D\u1ea5u hi\u1ec7u AI t\u00edch h\u1ee3p trong c\u1ea5u tr\u00fac t\u1ec7p tin ho\u1eb7c d\u1eef li\u1ec7u n\u1ed9i dung",
+        "criteria": [
+          {
+            "statement": "LegalRequirement: b61f8877-5752-4b25-a547-507290564eda:mark-in-file-structure\nProposition: Vi\u1ec7c \u0111\u00e1nh d\u1ea5u k\u1ef9 thu\u1eadt ph\u1ea3i b\u1ea3o \u0111\u1ea3m kh\u1ea3 n\u0103ng nh\u1eadn di\u1ec7n b\u1eb1ng m\u00e1y \u0111\u1ecdc; m\u1ed9t bi\u1ec7n ph\u00e1p \u0111\u01b0\u1ee3c ph\u00e9p l\u00e0 t\u00edch h\u1ee3p d\u1ea5u hi\u1ec7u nh\u1eadn bi\u1ebft v\u00e0o c\u1ea5u tr\u00fac t\u1ec7p tin ho\u1eb7c d\u1eef li\u1ec7u n\u1ed9i dung.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0,1]}\nOperative proposition 1:\nActor: Nh\u00e0 cung c\u1ea5p h\u1ec7 th\u1ed1ng tr\u00ed tu\u1ec7 nh\u00e2n t\u1ea1o\nModality: DUTY\nAction: B\u1ea3o \u0111\u1ea3m d\u1ea5u hi\u1ec7u nh\u1eadn di\u1ec7n \u0111\u01b0\u1ee3c b\u1eb1ng m\u00e1y \u0111\u1ecdc khi \u0111\u00e1nh d\u1ea5u b\u1eb1ng c\u00e1ch t\u00edch h\u1ee3p d\u1ea5u hi\u1ec7u nh\u1eadn bi\u1ebft v\u00e0o c\u1ea5u tr\u00fac t\u1ec7p tin ho\u1eb7c d\u1eef li\u1ec7u n\u1ed9i dung\nOperative source: [\"2026-278-142-2026-nd-cp\",\"art-17::cl-2::pt-a\",\"sha256:47ad290dc5d3a04c998e875cf22945df1b990a4ec64b5f0721f42bf70c001e4f\"]\nApplicability condition 1: N\u1ed9i dung \u0111\u1ea7u ra thu\u1ed9c di\u1ec7n ph\u1ea3i \u0111\u00e1nh d\u1ea5u k\u1ef9 thu\u1eadt \u1edf \u0111\u1ecbnh d\u1ea1ng m\u00e1y \u0111\u1ecdc theo kho\u1ea3n 1 \u0110i\u1ec1u 17\nApplicability condition 2: Nh\u00e0 cung c\u1ea5p ch\u1ecdn bi\u1ec7n ph\u00e1p t\u00edch h\u1ee3p d\u1ea5u hi\u1ec7u nh\u1eadn bi\u1ebft v\u00e0o c\u1ea5u tr\u00fac t\u1ec7p tin ho\u1eb7c d\u1eef li\u1ec7u n\u1ed9i dung\nQualifier 1: \u0110\u00e2y l\u00e0 m\u1ed9t trong c\u00e1c bi\u1ec7n ph\u00e1p \u0111\u01b0\u1ee3c ph\u00e9p theo kho\u1ea3n 2 \u0110i\u1ec1u 17; nh\u00e0 cung c\u1ea5p d\u00f9ng bi\u1ec7n ph\u00e1p kh\u00e1c trong kho\u1ea3n n\u00e0y th\u00ec ti\u00eau ch\u00ed kh\u00f4ng \u00e1p d\u1ee5ng\nSource binding: [\"2026-278-142-2026-nd-cp\",\"art-17::cl-2::pt-a\",\"sha256:47ad290dc5d3a04c998e875cf22945df1b990a4ec64b5f0721f42bf70c001e4f\"]",
+            "criterionId": "marker-machine-detectable",
+            "investigationFocus": "Theo c\u00e1c \u0111\u01b0\u1eddng xu\u1ea5t n\u1ed9i dung m\u00e0 nh\u00e0 cung c\u1ea5p ch\u1ecdn \u0111\u00e1nh d\u1ea5u trong c\u1ea5u tr\u00fac t\u1ec7p tin ho\u1eb7c d\u1eef li\u1ec7u n\u1ed9i dung",
+            "legalRequirementIds": [
+              "b61f8877-5752-4b25-a547-507290564eda:mark-in-file-structure"
+            ]
+          }
+        ],
+        "keywords": [],
+        "patterns": [],
+        "commonApis": [],
+        "sourceRefs": [
+          {
+            "locator": "art-17::cl-2::pt-a",
+            "documentId": "2026-278-142-2026-nd-cp",
+            "contentSha256": "sha256:47ad290dc5d3a04c998e875cf22945df1b990a4ec64b5f0721f42bf70c001e4f"
+          }
+        ],
+        "legalIntent": "b61f8877-5752-4b25-a547-507290564eda:mark-in-file-structure: Vi\u1ec7c \u0111\u00e1nh d\u1ea5u k\u1ef9 thu\u1eadt ph\u1ea3i b\u1ea3o \u0111\u1ea3m kh\u1ea3 n\u0103ng nh\u1eadn di\u1ec7n b\u1eb1ng m\u00e1y \u0111\u1ecdc; m\u1ed9t bi\u1ec7n ph\u00e1p \u0111\u01b0\u1ee3c ph\u00e9p l\u00e0 t\u00edch h\u1ee3p d\u1ea5u hi\u1ec7u nh\u1eadn bi\u1ebft v\u00e0o c\u1ea5u tr\u00fac t\u1ec7p tin ho\u1eb7c d\u1eef li\u1ec7u n\u1ed9i dung.",
+        "graphQueries": [],
+        "edgeStrategies": [],
+        "commonLibraries": [],
+        "targetNodeTypes": [],
+        "assessmentRuleId": "b61f8877-5752-4b25-a547-507290564eda:check-mark-in-file-structure",
+        "evidenceBindings": [
+          {
+            "kind": "REQUIRED",
+            "criterionId": "marker-machine-detectable"
+          }
+        ],
+        "negativeEvidence": [],
+        "requiredEvidence": [
+          "M\u00e3 ngu\u1ed3n, c\u1ea5u h\u00ecnh ho\u1eb7c test cho th\u1ea5y d\u1ea5u hi\u1ec7u nh\u1eadn bi\u1ebft \u0111\u01b0\u1ee3c ghi v\u00e0o c\u1ea5u tr\u00fac t\u1ec7p tin ho\u1eb7c d\u1eef li\u1ec7u n\u1ed9i dung c\u1ee7a n\u1ed9i dung \u0111\u1ea7u ra v\u00e0 c\u00f3 th\u1ec3 \u0111\u1ecdc l\u1ea1i b\u1eb1ng c\u00f4ng c\u1ee5 ho\u1eb7c th\u01b0 vi\u1ec7n, tr\u00ean c\u00e1c \u0111\u01b0\u1eddng xu\u1ea5t n\u1ed9i dung thu\u1ed9c ph\u1ea1m vi \u0111\u00e1nh d\u1ea5u."
+        ],
+        "startingNodeTypes": [],
+        "contextRelationIds": [],
+        "investigationGoals": [],
+        "supportingEvidence": [],
+        "legalRequirementIds": [
+          "b61f8877-5752-4b25-a547-507290564eda:mark-in-file-structure"
+        ],
+        "unresolvedConditions": [
+          "b61f8877-5752-4b25-a547-507290564eda:mark-in-file-structure APPLICABILITY_CONDITION 2: Nh\u00e0 cung c\u1ea5p ch\u1ecdn bi\u1ec7n ph\u00e1p t\u00edch h\u1ee3p d\u1ea5u hi\u1ec7u nh\u1eadn bi\u1ebft v\u00e0o c\u1ea5u tr\u00fac t\u1ec7p tin ho\u1eb7c d\u1eef li\u1ec7u n\u1ed9i dung"
+        ],
+        "applicabilityGuidance": "LegalRequirement: b61f8877-5752-4b25-a547-507290564eda:mark-in-file-structure\nProposition: Vi\u1ec7c \u0111\u00e1nh d\u1ea5u k\u1ef9 thu\u1eadt ph\u1ea3i b\u1ea3o \u0111\u1ea3m kh\u1ea3 n\u0103ng nh\u1eadn di\u1ec7n b\u1eb1ng m\u00e1y \u0111\u1ecdc; m\u1ed9t bi\u1ec7n ph\u00e1p \u0111\u01b0\u1ee3c ph\u00e9p l\u00e0 t\u00edch h\u1ee3p d\u1ea5u hi\u1ec7u nh\u1eadn bi\u1ebft v\u00e0o c\u1ea5u tr\u00fac t\u1ec7p tin ho\u1eb7c d\u1eef li\u1ec7u n\u1ed9i dung.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0,1]}\nOperative proposition 1:\nActor: Nh\u00e0 cung c\u1ea5p h\u1ec7 th\u1ed1ng tr\u00ed tu\u1ec7 nh\u00e2n t\u1ea1o\nModality: DUTY\nAction: B\u1ea3o \u0111\u1ea3m d\u1ea5u hi\u1ec7u nh\u1eadn di\u1ec7n \u0111\u01b0\u1ee3c b\u1eb1ng m\u00e1y \u0111\u1ecdc khi \u0111\u00e1nh d\u1ea5u b\u1eb1ng c\u00e1ch t\u00edch h\u1ee3p d\u1ea5u hi\u1ec7u nh\u1eadn bi\u1ebft v\u00e0o c\u1ea5u tr\u00fac t\u1ec7p tin ho\u1eb7c d\u1eef li\u1ec7u n\u1ed9i dung\nOperative source: [\"2026-278-142-2026-nd-cp\",\"art-17::cl-2::pt-a\",\"sha256:47ad290dc5d3a04c998e875cf22945df1b990a4ec64b5f0721f42bf70c001e4f\"]\nApplicability condition 1: N\u1ed9i dung \u0111\u1ea7u ra thu\u1ed9c di\u1ec7n ph\u1ea3i \u0111\u00e1nh d\u1ea5u k\u1ef9 thu\u1eadt \u1edf \u0111\u1ecbnh d\u1ea1ng m\u00e1y \u0111\u1ecdc theo kho\u1ea3n 1 \u0110i\u1ec1u 17\nApplicability condition 2: Nh\u00e0 cung c\u1ea5p ch\u1ecdn bi\u1ec7n ph\u00e1p t\u00edch h\u1ee3p d\u1ea5u hi\u1ec7u nh\u1eadn bi\u1ebft v\u00e0o c\u1ea5u tr\u00fac t\u1ec7p tin ho\u1eb7c d\u1eef li\u1ec7u n\u1ed9i dung\nQualifier 1: \u0110\u00e2y l\u00e0 m\u1ed9t trong c\u00e1c bi\u1ec7n ph\u00e1p \u0111\u01b0\u1ee3c ph\u00e9p theo kho\u1ea3n 2 \u0110i\u1ec1u 17; nh\u00e0 cung c\u1ea5p d\u00f9ng bi\u1ec7n ph\u00e1p kh\u00e1c trong kho\u1ea3n n\u00e0y th\u00ec ti\u00eau ch\u00ed kh\u00f4ng \u00e1p d\u1ee5ng\nSource binding: [\"2026-278-142-2026-nd-cp\",\"art-17::cl-2::pt-a\",\"sha256:47ad290dc5d3a04c998e875cf22945df1b990a4ec64b5f0721f42bf70c001e4f\"]",
+        "unresolvedConditionBindings": [
+          {
+            "field": "APPLICABILITY_CONDITION",
+            "index": 1,
+            "legalRequirementId": "b61f8877-5752-4b25-a547-507290564eda:mark-in-file-structure"
+          }
+        ]
+      },
+      {
+        "concept": "D\u1ea5u k\u1ef9 thu\u1eadt \u0111\u01b0\u1ee3c gi\u1eef qua c\u00e1c b\u01b0\u1edbc t\u1ea1o, xu\u1ea5t v\u00e0 cung c\u1ea5p n\u1ed9i dung",
+        "criteria": [
+          {
+            "statement": "LegalRequirement: ec066633-fa20-4ae8-ac0b-d7f945a4bf33:technical-marking-persistence\nProposition: Nh\u00e0 cung c\u1ea5p ph\u1ea3i b\u1ea3o \u0111\u1ea3m ch\u1ee9c n\u0103ng \u0111\u00e1nh d\u1ea5u k\u1ef9 thu\u1eadt \u0111\u01b0\u1ee3c duy tr\u00ec trong qu\u00e1 tr\u00ecnh t\u1ea1o, xu\u1ea5t v\u00e0 cung c\u1ea5p n\u1ed9i dung trong ph\u1ea1m vi c\u00e1c ch\u1ee9c n\u0103ng do h\u1ec7 th\u1ed1ng ki\u1ec3m so\u00e1t.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Nh\u00e0 cung c\u1ea5p h\u1ec7 th\u1ed1ng tr\u00ed tu\u1ec7 nh\u00e2n t\u1ea1o t\u1ea1o ra n\u1ed9i dung\nModality: DUTY\nAction: B\u1ea3o \u0111\u1ea3m ch\u1ee9c n\u0103ng \u0111\u00e1nh d\u1ea5u k\u1ef9 thu\u1eadt \u0111\u01b0\u1ee3c duy tr\u00ec trong qu\u00e1 tr\u00ecnh t\u1ea1o, xu\u1ea5t v\u00e0 cung c\u1ea5p n\u1ed9i dung\nOperative source: [\"2026-278-142-2026-nd-cp\",\"art-17::cl-4\",\"sha256:467dac8a87b0a6b7932beab115412128c1328f2657510a5b5ac31b95afcdae14\"]\nApplicability condition 1: H\u1ec7 th\u1ed1ng tr\u00ed tu\u1ec7 nh\u00e2n t\u1ea1o t\u1ea1o ra n\u1ed9i dung thu\u1ed9c di\u1ec7n ph\u1ea3i \u0111\u00e1nh d\u1ea5u k\u1ef9 thu\u1eadt theo \u0110i\u1ec1u 17 Ngh\u1ecb \u0111\u1ecbnh 142/2026/N\u0110-CP\nQualifier 1: Trong ph\u1ea1m vi c\u00e1c ch\u1ee9c n\u0103ng do h\u1ec7 th\u1ed1ng ki\u1ec3m so\u00e1t\nSource binding: [\"2026-278-142-2026-nd-cp\",\"art-17::cl-4\",\"sha256:467dac8a87b0a6b7932beab115412128c1328f2657510a5b5ac31b95afcdae14\"]",
+            "criterionId": "marking-on-generate",
+            "investigationFocus": "Theo c\u00e1c \u0111\u01b0\u1eddng x\u1eed l\u00fd t\u1ea1o n\u1ed9i dung do h\u1ec7 th\u1ed1ng AI sinh ra",
+            "legalRequirementIds": [
+              "ec066633-fa20-4ae8-ac0b-d7f945a4bf33:technical-marking-persistence"
+            ]
+          },
+          {
+            "statement": "LegalRequirement: ec066633-fa20-4ae8-ac0b-d7f945a4bf33:technical-marking-persistence\nProposition: Nh\u00e0 cung c\u1ea5p ph\u1ea3i b\u1ea3o \u0111\u1ea3m ch\u1ee9c n\u0103ng \u0111\u00e1nh d\u1ea5u k\u1ef9 thu\u1eadt \u0111\u01b0\u1ee3c duy tr\u00ec trong qu\u00e1 tr\u00ecnh t\u1ea1o, xu\u1ea5t v\u00e0 cung c\u1ea5p n\u1ed9i dung trong ph\u1ea1m vi c\u00e1c ch\u1ee9c n\u0103ng do h\u1ec7 th\u1ed1ng ki\u1ec3m so\u00e1t.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Nh\u00e0 cung c\u1ea5p h\u1ec7 th\u1ed1ng tr\u00ed tu\u1ec7 nh\u00e2n t\u1ea1o t\u1ea1o ra n\u1ed9i dung\nModality: DUTY\nAction: B\u1ea3o \u0111\u1ea3m ch\u1ee9c n\u0103ng \u0111\u00e1nh d\u1ea5u k\u1ef9 thu\u1eadt \u0111\u01b0\u1ee3c duy tr\u00ec trong qu\u00e1 tr\u00ecnh t\u1ea1o, xu\u1ea5t v\u00e0 cung c\u1ea5p n\u1ed9i dung\nOperative source: [\"2026-278-142-2026-nd-cp\",\"art-17::cl-4\",\"sha256:467dac8a87b0a6b7932beab115412128c1328f2657510a5b5ac31b95afcdae14\"]\nApplicability condition 1: H\u1ec7 th\u1ed1ng tr\u00ed tu\u1ec7 nh\u00e2n t\u1ea1o t\u1ea1o ra n\u1ed9i dung thu\u1ed9c di\u1ec7n ph\u1ea3i \u0111\u00e1nh d\u1ea5u k\u1ef9 thu\u1eadt theo \u0110i\u1ec1u 17 Ngh\u1ecb \u0111\u1ecbnh 142/2026/N\u0110-CP\nQualifier 1: Trong ph\u1ea1m vi c\u00e1c ch\u1ee9c n\u0103ng do h\u1ec7 th\u1ed1ng ki\u1ec3m so\u00e1t\nSource binding: [\"2026-278-142-2026-nd-cp\",\"art-17::cl-4\",\"sha256:467dac8a87b0a6b7932beab115412128c1328f2657510a5b5ac31b95afcdae14\"]",
+            "criterionId": "marking-on-export-delivery",
+            "investigationFocus": "Theo c\u00e1c ch\u1ee9c n\u0103ng xu\u1ea5t, t\u1ea3i xu\u1ed1ng, chia s\u1ebb ho\u1eb7c cung c\u1ea5p n\u1ed9i dung m\u00e0 h\u1ec7 th\u1ed1ng ki\u1ec3m so\u00e1t",
+            "legalRequirementIds": [
+              "ec066633-fa20-4ae8-ac0b-d7f945a4bf33:technical-marking-persistence"
+            ]
+          }
+        ],
+        "keywords": [],
+        "patterns": [],
+        "commonApis": [],
+        "sourceRefs": [
+          {
+            "locator": "art-17::cl-4",
+            "documentId": "2026-278-142-2026-nd-cp",
+            "contentSha256": "sha256:467dac8a87b0a6b7932beab115412128c1328f2657510a5b5ac31b95afcdae14"
+          }
+        ],
+        "legalIntent": "ec066633-fa20-4ae8-ac0b-d7f945a4bf33:technical-marking-persistence: Nh\u00e0 cung c\u1ea5p ph\u1ea3i b\u1ea3o \u0111\u1ea3m ch\u1ee9c n\u0103ng \u0111\u00e1nh d\u1ea5u k\u1ef9 thu\u1eadt \u0111\u01b0\u1ee3c duy tr\u00ec trong qu\u00e1 tr\u00ecnh t\u1ea1o, xu\u1ea5t v\u00e0 cung c\u1ea5p n\u1ed9i dung trong ph\u1ea1m vi c\u00e1c ch\u1ee9c n\u0103ng do h\u1ec7 th\u1ed1ng ki\u1ec3m so\u00e1t.",
+        "graphQueries": [],
+        "edgeStrategies": [],
+        "commonLibraries": [],
+        "targetNodeTypes": [],
+        "assessmentRuleId": "ec066633-fa20-4ae8-ac0b-d7f945a4bf33:check-marking-persistence",
+        "evidenceBindings": [
+          {
+            "kind": "REQUIRED",
+            "criterionId": "marking-on-generate"
+          },
+          {
+            "kind": "REQUIRED",
+            "criterionId": "marking-on-export-delivery"
+          }
+        ],
+        "negativeEvidence": [],
+        "requiredEvidence": [
+          "M\u00e3 ngu\u1ed3n ho\u1eb7c c\u1ea5u h\u00ecnh cho th\u1ea5y d\u1ea5u k\u1ef9 thu\u1eadt \u0111\u01b0\u1ee3c g\u1eafn v\u00e0o n\u1ed9i dung ngay khi h\u1ec7 th\u1ed1ng t\u1ea1o ra n\u1ed9i dung.",
+          "M\u00e3 ngu\u1ed3n ho\u1eb7c test cho th\u1ea5y d\u1ea5u k\u1ef9 thu\u1eadt kh\u00f4ng b\u1ecb lo\u1ea1i b\u1ecf ho\u1eb7c l\u00e0m m\u1ea5t \u1edf c\u00e1c ch\u1ee9c n\u0103ng xu\u1ea5t, chuy\u1ec3n \u0111\u1ed5i \u0111\u1ecbnh d\u1ea1ng v\u00e0 cung c\u1ea5p n\u1ed9i dung do h\u1ec7 th\u1ed1ng ki\u1ec3m so\u00e1t."
+        ],
+        "startingNodeTypes": [],
+        "contextRelationIds": [],
+        "investigationGoals": [],
+        "supportingEvidence": [],
+        "legalRequirementIds": [
+          "ec066633-fa20-4ae8-ac0b-d7f945a4bf33:technical-marking-persistence"
+        ],
+        "unresolvedConditions": [
+          "ec066633-fa20-4ae8-ac0b-d7f945a4bf33:technical-marking-persistence APPLICABILITY_CONDITION 1: H\u1ec7 th\u1ed1ng tr\u00ed tu\u1ec7 nh\u00e2n t\u1ea1o t\u1ea1o ra n\u1ed9i dung thu\u1ed9c di\u1ec7n ph\u1ea3i \u0111\u00e1nh d\u1ea5u k\u1ef9 thu\u1eadt theo \u0110i\u1ec1u 17 Ngh\u1ecb \u0111\u1ecbnh 142/2026/N\u0110-CP"
+        ],
+        "applicabilityGuidance": "LegalRequirement: ec066633-fa20-4ae8-ac0b-d7f945a4bf33:technical-marking-persistence\nProposition: Nh\u00e0 cung c\u1ea5p ph\u1ea3i b\u1ea3o \u0111\u1ea3m ch\u1ee9c n\u0103ng \u0111\u00e1nh d\u1ea5u k\u1ef9 thu\u1eadt \u0111\u01b0\u1ee3c duy tr\u00ec trong qu\u00e1 tr\u00ecnh t\u1ea1o, xu\u1ea5t v\u00e0 cung c\u1ea5p n\u1ed9i dung trong ph\u1ea1m vi c\u00e1c ch\u1ee9c n\u0103ng do h\u1ec7 th\u1ed1ng ki\u1ec3m so\u00e1t.\nApplicability mode: CONDITIONAL\nApplicability logic: {\"version\":1,\"conditionLogic\":\"ALL\",\"materialConditionIndices\":[0]}\nOperative proposition 1:\nActor: Nh\u00e0 cung c\u1ea5p h\u1ec7 th\u1ed1ng tr\u00ed tu\u1ec7 nh\u00e2n t\u1ea1o t\u1ea1o ra n\u1ed9i dung\nModality: DUTY\nAction: B\u1ea3o \u0111\u1ea3m ch\u1ee9c n\u0103ng \u0111\u00e1nh d\u1ea5u k\u1ef9 thu\u1eadt \u0111\u01b0\u1ee3c duy tr\u00ec trong qu\u00e1 tr\u00ecnh t\u1ea1o, xu\u1ea5t v\u00e0 cung c\u1ea5p n\u1ed9i dung\nOperative source: [\"2026-278-142-2026-nd-cp\",\"art-17::cl-4\",\"sha256:467dac8a87b0a6b7932beab115412128c1328f2657510a5b5ac31b95afcdae14\"]\nApplicability condition 1: H\u1ec7 th\u1ed1ng tr\u00ed tu\u1ec7 nh\u00e2n t\u1ea1o t\u1ea1o ra n\u1ed9i dung thu\u1ed9c di\u1ec7n ph\u1ea3i \u0111\u00e1nh d\u1ea5u k\u1ef9 thu\u1eadt theo \u0110i\u1ec1u 17 Ngh\u1ecb \u0111\u1ecbnh 142/2026/N\u0110-CP\nQualifier 1: Trong ph\u1ea1m vi c\u00e1c ch\u1ee9c n\u0103ng do h\u1ec7 th\u1ed1ng ki\u1ec3m so\u00e1t\nSource binding: [\"2026-278-142-2026-nd-cp\",\"art-17::cl-4\",\"sha256:467dac8a87b0a6b7932beab115412128c1328f2657510a5b5ac31b95afcdae14\"]",
+        "unresolvedConditionBindings": [
+          {
+            "field": "APPLICABILITY_CONDITION",
+            "index": 0,
+            "legalRequirementId": "ec066633-fa20-4ae8-ac0b-d7f945a4bf33:technical-marking-persistence"
+          }
+        ]
+      }
+    ],
+    "legalRequirements": [
+      {
+        "title": "L\u1eadp h\u1ed3 s\u01a1 ph\u00e2n lo\u1ea1i r\u1ee7i ro tr\u01b0\u1edbc khi \u0111\u01b0a h\u1ec7 th\u1ed1ng v\u00e0o s\u1eed d\u1ee5ng",
+        "coverage": {
+          "state": "COVERED_BY_ASSESSMENT_RULES",
+          "nonAssessableReason": null
+        },
+        "exceptions": [],
+        "qualifiers": [],
+        "sourceRefs": [
+          {
+            "locator": "art-12::cl-1",
+            "documentId": "2026-278-142-2026-nd-cp",
+            "contentSha256": "sha256:01a25527cf77f068199b8d4f9a93c2dc7b4e9da8537398549c11ba9832b7c11c"
+          }
+        ],
+        "proposition": "Nh\u00e0 cung c\u1ea5p ph\u1ea3i l\u1eadp h\u1ed3 s\u01a1 ph\u00e2n lo\u1ea1i r\u1ee7i ro \u0111\u1ed1i v\u1edbi h\u1ec7 th\u1ed1ng AI c\u00f3 r\u1ee7i ro cao v\u00e0 r\u1ee7i ro trung b\u00ecnh tr\u01b0\u1edbc khi \u0111\u01b0a h\u1ec7 th\u1ed1ng v\u00e0o s\u1eed d\u1ee5ng.",
+        "applicabilityMode": "CONDITIONAL",
+        "nonRepositoryDuty": false,
+        "applicabilityLogic": {
+          "version": 1,
+          "conditionLogic": "ALL",
+          "materialConditionIndices": [
+            0,
+            1
+          ]
+        },
+        "legalRequirementId": "39d40cf4-03f6-4455-8ff9-90ff04a2c3b6:prepare-classification-dossier",
+        "operativePropositions": [
+          {
+            "actor": "Nh\u00e0 cung c\u1ea5p h\u1ec7 th\u1ed1ng tr\u00ed tu\u1ec7 nh\u00e2n t\u1ea1o",
+            "action": "L\u1eadp h\u1ed3 s\u01a1 ph\u00e2n lo\u1ea1i r\u1ee7i ro \u0111\u1ed1i v\u1edbi h\u1ec7 th\u1ed1ng AI c\u00f3 r\u1ee7i ro cao v\u00e0 r\u1ee7i ro trung b\u00ecnh tr\u01b0\u1edbc khi \u0111\u01b0a h\u1ec7 th\u1ed1ng v\u00e0o s\u1eed d\u1ee5ng",
+            "modality": "DUTY",
+            "sourceRefs": [
+              {
+                "locator": "art-12::cl-1",
+                "documentId": "2026-278-142-2026-nd-cp",
+                "contentSha256": "sha256:01a25527cf77f068199b8d4f9a93c2dc7b4e9da8537398549c11ba9832b7c11c"
+              }
+            ]
+          }
+        ],
+        "applicabilityConditions": [
+          "H\u1ec7 th\u1ed1ng AI \u0111\u01b0\u1ee3c ph\u00e2n lo\u1ea1i c\u00f3 r\u1ee7i ro cao ho\u1eb7c r\u1ee7i ro trung b\u00ecnh",
+          "D\u1ef1 \u00e1n l\u00e0 nh\u00e0 cung c\u1ea5p h\u1ec7 th\u1ed1ng AI"
+        ]
+      },
+      {
+        "title": "Th\u00f4ng tin nh\u1eadn di\u1ec7n h\u1ec7 th\u1ed1ng trong h\u1ed3 s\u01a1 ph\u00e2n lo\u1ea1i",
+        "coverage": {
+          "state": "COVERED_BY_ASSESSMENT_RULES",
+          "nonAssessableReason": null
+        },
+        "exceptions": [],
+        "qualifiers": [],
+        "sourceRefs": [
+          {
+            "locator": "art-12::cl-2::pt-a",
+            "documentId": "2026-278-142-2026-nd-cp",
+            "contentSha256": "sha256:0420b6df4051b44e32c3ffec0d37224afde7c877ad61a8aafe9b9ce0a7e7d45f"
+          }
+        ],
+        "proposition": "H\u1ed3 s\u01a1 ph\u00e2n lo\u1ea1i r\u1ee7i ro ph\u1ea3i c\u00f3 th\u00f4ng tin nh\u1eadn di\u1ec7n h\u1ec7 th\u1ed1ng g\u1ed3m t\u00ean h\u1ec7 th\u1ed1ng, phi\u00ean b\u1ea3n, m\u00e3 \u0111\u1ecbnh danh n\u1ed9i b\u1ed9 ho\u1eb7c do c\u01a1 quan c\u00f3 th\u1ea9m quy\u1ec1n c\u1ea5p, v\u00e0 t\u00ean, \u0111\u1ecba ch\u1ec9, th\u00f4ng tin li\u00ean h\u1ec7 c\u1ee7a nh\u00e0 cung c\u1ea5p.",
+        "applicabilityMode": "CONDITIONAL",
+        "nonRepositoryDuty": false,
+        "applicabilityLogic": {
+          "version": 1,
+          "conditionLogic": "ALL",
+          "materialConditionIndices": [
+            0
+          ]
+        },
+        "legalRequirementId": "84539e58-67f5-4278-ae01-bee143ad0cb2:dossier-identification-info",
+        "operativePropositions": [
+          {
+            "actor": "Nh\u00e0 cung c\u1ea5p h\u1ec7 th\u1ed1ng tr\u00ed tu\u1ec7 nh\u00e2n t\u1ea1o",
+            "action": "B\u1ea3o \u0111\u1ea3m h\u1ed3 s\u01a1 ph\u00e2n lo\u1ea1i r\u1ee7i ro c\u00f3 th\u00f4ng tin nh\u1eadn di\u1ec7n h\u1ec7 th\u1ed1ng: t\u00ean, phi\u00ean b\u1ea3n, m\u00e3 \u0111\u1ecbnh danh, t\u00ean, \u0111\u1ecba ch\u1ec9 v\u00e0 th\u00f4ng tin li\u00ean h\u1ec7 c\u1ee7a nh\u00e0 cung c\u1ea5p",
+            "modality": "DUTY",
+            "sourceRefs": [
+              {
+                "locator": "art-12::cl-2::pt-a",
+                "documentId": "2026-278-142-2026-nd-cp",
+                "contentSha256": "sha256:0420b6df4051b44e32c3ffec0d37224afde7c877ad61a8aafe9b9ce0a7e7d45f"
+              }
+            ]
+          }
+        ],
+        "applicabilityConditions": [
+          "H\u1ec7 th\u1ed1ng tr\u00ed tu\u1ec7 nh\u00e2n t\u1ea1o c\u00f3 r\u1ee7i ro cao ho\u1eb7c r\u1ee7i ro trung b\u00ecnh"
+        ]
+      },
+      {
+        "title": "H\u1ed3 s\u01a1 ph\u00e2n lo\u1ea1i r\u1ee7i ro c\u00f3 n\u1ed9i dung qu\u1ea3n l\u00fd r\u1ee7i ro",
+        "coverage": {
+          "state": "COVERED_BY_ASSESSMENT_RULES",
+          "nonAssessableReason": null
+        },
+        "exceptions": [],
+        "qualifiers": [],
+        "sourceRefs": [
+          {
+            "locator": "art-12::cl-2::pt-d",
+            "documentId": "2026-278-142-2026-nd-cp",
+            "contentSha256": "sha256:f3dc9a50c5facefa010b68ecbf43e211a06f47b2146c8b8738bf38497b9c5fbf"
+          }
+        ],
+        "proposition": "Nh\u00e0 cung c\u1ea5p h\u1ec7 th\u1ed1ng AI c\u00f3 r\u1ee7i ro cao ho\u1eb7c trung b\u00ecnh ph\u1ea3i b\u1ea3o \u0111\u1ea3m h\u1ed3 s\u01a1 ph\u00e2n lo\u1ea1i r\u1ee7i ro c\u00f3 ph\u1ea7n qu\u1ea3n l\u00fd r\u1ee7i ro, t\u00f3m t\u1eaft c\u00e1c bi\u1ec7n ph\u00e1p qu\u1ea3n l\u00fd r\u1ee7i ro, b\u1ea3o \u0111\u1ea3m an to\u00e0n v\u00e0 t\u00ednh minh b\u1ea1ch c\u1ee7a h\u1ec7 th\u1ed1ng.",
+        "applicabilityMode": "CONDITIONAL",
+        "nonRepositoryDuty": false,
+        "applicabilityLogic": {
+          "version": 1,
+          "conditionLogic": "ALL",
+          "materialConditionIndices": [
+            0,
+            1
+          ]
+        },
+        "legalRequirementId": "ed497d38-c043-4278-bcbf-dd7797998e0d:dossier-risk-management",
+        "operativePropositions": [
+          {
+            "actor": "Nh\u00e0 cung c\u1ea5p h\u1ec7 th\u1ed1ng tr\u00ed tu\u1ec7 nh\u00e2n t\u1ea1o",
+            "action": "B\u1ea3o \u0111\u1ea3m h\u1ed3 s\u01a1 ph\u00e2n lo\u1ea1i r\u1ee7i ro c\u00f3 n\u1ed9i dung qu\u1ea3n l\u00fd r\u1ee7i ro, t\u00f3m t\u1eaft bi\u1ec7n ph\u00e1p qu\u1ea3n l\u00fd r\u1ee7i ro, b\u1ea3o \u0111\u1ea3m an to\u00e0n v\u00e0 t\u00ednh minh b\u1ea1ch c\u1ee7a h\u1ec7 th\u1ed1ng",
+            "modality": "DUTY",
+            "sourceRefs": [
+              {
+                "locator": "art-12::cl-2::pt-d",
+                "documentId": "2026-278-142-2026-nd-cp",
+                "contentSha256": "sha256:f3dc9a50c5facefa010b68ecbf43e211a06f47b2146c8b8738bf38497b9c5fbf"
+              }
+            ]
+          }
+        ],
+        "applicabilityConditions": [
+          "H\u1ec7 th\u1ed1ng AI \u0111\u01b0\u1ee3c ph\u00e2n lo\u1ea1i c\u00f3 r\u1ee7i ro cao ho\u1eb7c r\u1ee7i ro trung b\u00ecnh",
+          "D\u1ef1 \u00e1n l\u00e0 nh\u00e0 cung c\u1ea5p h\u1ec7 th\u1ed1ng AI"
+        ]
+      },
+      {
+        "title": "Th\u00f4ng b\u00e1o, \u0111\u00e1nh d\u1ea5u k\u1ef9 thu\u1eadt v\u00e0 g\u1eafn nh\u00e3n hi\u1ec3n th\u1ecb",
+        "coverage": {
+          "state": "COVERED_BY_ASSESSMENT_RULES",
+          "nonAssessableReason": null
+        },
+        "exceptions": [],
+        "qualifiers": [
+          "Ph\u1ea1m vi, h\u00ecnh th\u1ee9c v\u00e0 \u0111i\u1ec1u ki\u1ec7n c\u1ee5 th\u1ec3 th\u1ef1c hi\u1ec7n theo quy \u0111\u1ecbnh c\u1ee7a ph\u00e1p lu\u1eadt v\u1ec1 th\u00f4ng b\u00e1o, \u0111\u00e1nh d\u1ea5u k\u1ef9 thu\u1eadt v\u00e0 g\u1eafn nh\u00e3n"
+        ],
+        "sourceRefs": [
+          {
+            "locator": "art-16::cl-2::pt-a",
+            "documentId": "2026-278-142-2026-nd-cp",
+            "contentSha256": "sha256:fad8479e4c9517d950905bc8b8992433b33324ba23398ea018ac4e97f9a16e5e"
+          }
+        ],
+        "proposition": "Nh\u00e0 cung c\u1ea5p v\u00e0 b\u00ean tri\u1ec3n khai ph\u1ea3i th\u00f4ng b\u00e1o, \u0111\u00e1nh d\u1ea5u k\u1ef9 thu\u1eadt v\u00e0 g\u1eafn nh\u00e3n hi\u1ec3n th\u1ecb \u0111\u1ed1i v\u1edbi h\u1ec7 th\u1ed1ng AI v\u00e0 n\u1ed9i dung do h\u1ec7 th\u1ed1ng t\u1ea1o ra theo quy \u0111\u1ecbnh c\u1ee7a ph\u00e1p lu\u1eadt.",
+        "applicabilityMode": "CONDITIONAL",
+        "nonRepositoryDuty": false,
+        "applicabilityLogic": {
+          "version": 1,
+          "conditionLogic": "ALL",
+          "materialConditionIndices": [
+            0
+          ]
+        },
+        "legalRequirementId": "8b723a35-bb85-4362-b5d4-49fef5fa6b6f:notice-marking-labeling",
+        "operativePropositions": [
+          {
+            "actor": "Nh\u00e0 cung c\u1ea5p v\u00e0 b\u00ean tri\u1ec3n khai h\u1ec7 th\u1ed1ng tr\u00ed tu\u1ec7 nh\u00e2n t\u1ea1o",
+            "action": "Th\u00f4ng b\u00e1o, \u0111\u00e1nh d\u1ea5u k\u1ef9 thu\u1eadt v\u00e0 g\u1eafn nh\u00e3n hi\u1ec3n th\u1ecb \u0111\u1ed1i v\u1edbi h\u1ec7 th\u1ed1ng AI v\u00e0 n\u1ed9i dung do h\u1ec7 th\u1ed1ng t\u1ea1o ra",
+            "modality": "DUTY",
+            "sourceRefs": [
+              {
+                "locator": "art-16::cl-2::pt-a",
+                "documentId": "2026-278-142-2026-nd-cp",
+                "contentSha256": "sha256:fad8479e4c9517d950905bc8b8992433b33324ba23398ea018ac4e97f9a16e5e"
+              }
+            ]
+          }
+        ],
+        "applicabilityConditions": [
+          "H\u1ec7 th\u1ed1ng AI t\u1ea1o ra n\u1ed9i dung ho\u1eb7c t\u01b0\u01a1ng t\u00e1c v\u1edbi ng\u01b0\u1eddi d\u00f9ng thu\u1ed9c di\u1ec7n ph\u1ea3i th\u00f4ng b\u00e1o, \u0111\u00e1nh d\u1ea5u k\u1ef9 thu\u1eadt ho\u1eb7c g\u1eafn nh\u00e3n theo quy \u0111\u1ecbnh c\u1ee7a ph\u00e1p lu\u1eadt"
+        ]
+      },
+      {
+        "title": "Cung c\u1ea5p th\u00f4ng tin v\u1ec1 m\u1ee5c \u0111\u00edch, ph\u1ea1m vi, \u0111i\u1ec1u ki\u1ec7n v\u00e0 h\u1ea1n ch\u1ebf c\u1ee7a h\u1ec7 th\u1ed1ng",
+        "coverage": {
+          "state": "COVERED_BY_ASSESSMENT_RULES",
+          "nonAssessableReason": null
+        },
+        "exceptions": [],
+        "qualifiers": [],
+        "sourceRefs": [
+          {
+            "locator": "art-16::cl-2::pt-b",
+            "documentId": "2026-278-142-2026-nd-cp",
+            "contentSha256": "sha256:d5b9f006a24399fb4014920a15735cf0c2e4d14e6e2409603c83f342ca134d2b"
+          }
+        ],
+        "proposition": "Nh\u00e0 cung c\u1ea5p v\u00e0 b\u00ean tri\u1ec3n khai ph\u1ea3i cung c\u1ea5p th\u00f4ng tin v\u1ec1 m\u1ee5c \u0111\u00edch s\u1eed d\u1ee5ng, ph\u1ea1m vi \u00e1p d\u1ee5ng, \u0111i\u1ec1u ki\u1ec7n s\u1eed d\u1ee5ng v\u00e0 c\u00e1c h\u1ea1n ch\u1ebf c\u1ee7a h\u1ec7 th\u1ed1ng AI.",
+        "applicabilityMode": "CONDITIONAL",
+        "nonRepositoryDuty": false,
+        "applicabilityLogic": {
+          "version": 1,
+          "conditionLogic": "ALL",
+          "materialConditionIndices": [
+            0
+          ]
+        },
+        "legalRequirementId": "babca887-8a91-4b10-a42f-dd29de945ea4:usage-information",
+        "operativePropositions": [
+          {
+            "actor": "Nh\u00e0 cung c\u1ea5p v\u00e0 b\u00ean tri\u1ec3n khai h\u1ec7 th\u1ed1ng tr\u00ed tu\u1ec7 nh\u00e2n t\u1ea1o",
+            "action": "Cung c\u1ea5p th\u00f4ng tin v\u1ec1 m\u1ee5c \u0111\u00edch s\u1eed d\u1ee5ng, ph\u1ea1m vi \u00e1p d\u1ee5ng, \u0111i\u1ec1u ki\u1ec7n s\u1eed d\u1ee5ng v\u00e0 c\u00e1c h\u1ea1n ch\u1ebf c\u1ee7a h\u1ec7 th\u1ed1ng AI",
+            "modality": "DUTY",
+            "sourceRefs": [
+              {
+                "locator": "art-16::cl-2::pt-b",
+                "documentId": "2026-278-142-2026-nd-cp",
+                "contentSha256": "sha256:d5b9f006a24399fb4014920a15735cf0c2e4d14e6e2409603c83f342ca134d2b"
+              }
+            ]
+          }
+        ],
+        "applicabilityConditions": [
+          "D\u1ef1 \u00e1n l\u00e0 h\u1ec7 th\u1ed1ng AI do nh\u00e0 cung c\u1ea5p ho\u1eb7c b\u00ean tri\u1ec3n khai \u0111\u01b0a v\u00e0o s\u1eed d\u1ee5ng"
+        ]
+      },
+      {
+        "title": "\u0110\u00e1nh d\u1ea5u b\u1eb1ng c\u00e1ch t\u00edch h\u1ee3p v\u00e0o c\u1ea5u tr\u00fac t\u1ec7p tin ho\u1eb7c d\u1eef li\u1ec7u n\u1ed9i dung",
+        "coverage": {
+          "state": "COVERED_BY_ASSESSMENT_RULES",
+          "nonAssessableReason": null
+        },
+        "exceptions": [],
+        "qualifiers": [
+          "\u0110\u00e2y l\u00e0 m\u1ed9t trong c\u00e1c bi\u1ec7n ph\u00e1p \u0111\u01b0\u1ee3c ph\u00e9p theo kho\u1ea3n 2 \u0110i\u1ec1u 17; nh\u00e0 cung c\u1ea5p d\u00f9ng bi\u1ec7n ph\u00e1p kh\u00e1c trong kho\u1ea3n n\u00e0y th\u00ec ti\u00eau ch\u00ed kh\u00f4ng \u00e1p d\u1ee5ng"
+        ],
+        "sourceRefs": [
+          {
+            "locator": "art-17::cl-2::pt-a",
+            "documentId": "2026-278-142-2026-nd-cp",
+            "contentSha256": "sha256:47ad290dc5d3a04c998e875cf22945df1b990a4ec64b5f0721f42bf70c001e4f"
+          }
+        ],
+        "proposition": "Vi\u1ec7c \u0111\u00e1nh d\u1ea5u k\u1ef9 thu\u1eadt ph\u1ea3i b\u1ea3o \u0111\u1ea3m kh\u1ea3 n\u0103ng nh\u1eadn di\u1ec7n b\u1eb1ng m\u00e1y \u0111\u1ecdc; m\u1ed9t bi\u1ec7n ph\u00e1p \u0111\u01b0\u1ee3c ph\u00e9p l\u00e0 t\u00edch h\u1ee3p d\u1ea5u hi\u1ec7u nh\u1eadn bi\u1ebft v\u00e0o c\u1ea5u tr\u00fac t\u1ec7p tin ho\u1eb7c d\u1eef li\u1ec7u n\u1ed9i dung.",
+        "applicabilityMode": "CONDITIONAL",
+        "nonRepositoryDuty": false,
+        "applicabilityLogic": {
+          "version": 1,
+          "conditionLogic": "ALL",
+          "materialConditionIndices": [
+            0,
+            1
+          ]
+        },
+        "legalRequirementId": "b61f8877-5752-4b25-a547-507290564eda:mark-in-file-structure",
+        "operativePropositions": [
+          {
+            "actor": "Nh\u00e0 cung c\u1ea5p h\u1ec7 th\u1ed1ng tr\u00ed tu\u1ec7 nh\u00e2n t\u1ea1o",
+            "action": "B\u1ea3o \u0111\u1ea3m d\u1ea5u hi\u1ec7u nh\u1eadn di\u1ec7n \u0111\u01b0\u1ee3c b\u1eb1ng m\u00e1y \u0111\u1ecdc khi \u0111\u00e1nh d\u1ea5u b\u1eb1ng c\u00e1ch t\u00edch h\u1ee3p d\u1ea5u hi\u1ec7u nh\u1eadn bi\u1ebft v\u00e0o c\u1ea5u tr\u00fac t\u1ec7p tin ho\u1eb7c d\u1eef li\u1ec7u n\u1ed9i dung",
+            "modality": "DUTY",
+            "sourceRefs": [
+              {
+                "locator": "art-17::cl-2::pt-a",
+                "documentId": "2026-278-142-2026-nd-cp",
+                "contentSha256": "sha256:47ad290dc5d3a04c998e875cf22945df1b990a4ec64b5f0721f42bf70c001e4f"
+              }
+            ]
+          }
+        ],
+        "applicabilityConditions": [
+          "N\u1ed9i dung \u0111\u1ea7u ra thu\u1ed9c di\u1ec7n ph\u1ea3i \u0111\u00e1nh d\u1ea5u k\u1ef9 thu\u1eadt \u1edf \u0111\u1ecbnh d\u1ea1ng m\u00e1y \u0111\u1ecdc theo kho\u1ea3n 1 \u0110i\u1ec1u 17",
+          "Nh\u00e0 cung c\u1ea5p ch\u1ecdn bi\u1ec7n ph\u00e1p t\u00edch h\u1ee3p d\u1ea5u hi\u1ec7u nh\u1eadn bi\u1ebft v\u00e0o c\u1ea5u tr\u00fac t\u1ec7p tin ho\u1eb7c d\u1eef li\u1ec7u n\u1ed9i dung"
+        ]
+      },
+      {
+        "title": "Duy tr\u00ec ch\u1ee9c n\u0103ng \u0111\u00e1nh d\u1ea5u k\u1ef9 thu\u1eadt cho n\u1ed9i dung do AI t\u1ea1o ra",
+        "coverage": {
+          "state": "COVERED_BY_ASSESSMENT_RULES",
+          "nonAssessableReason": null
+        },
+        "exceptions": [],
+        "qualifiers": [
+          "Trong ph\u1ea1m vi c\u00e1c ch\u1ee9c n\u0103ng do h\u1ec7 th\u1ed1ng ki\u1ec3m so\u00e1t"
+        ],
+        "sourceRefs": [
+          {
+            "locator": "art-17::cl-4",
+            "documentId": "2026-278-142-2026-nd-cp",
+            "contentSha256": "sha256:467dac8a87b0a6b7932beab115412128c1328f2657510a5b5ac31b95afcdae14"
+          }
+        ],
+        "proposition": "Nh\u00e0 cung c\u1ea5p ph\u1ea3i b\u1ea3o \u0111\u1ea3m ch\u1ee9c n\u0103ng \u0111\u00e1nh d\u1ea5u k\u1ef9 thu\u1eadt \u0111\u01b0\u1ee3c duy tr\u00ec trong qu\u00e1 tr\u00ecnh t\u1ea1o, xu\u1ea5t v\u00e0 cung c\u1ea5p n\u1ed9i dung trong ph\u1ea1m vi c\u00e1c ch\u1ee9c n\u0103ng do h\u1ec7 th\u1ed1ng ki\u1ec3m so\u00e1t.",
+        "applicabilityMode": "CONDITIONAL",
+        "nonRepositoryDuty": false,
+        "applicabilityLogic": {
+          "version": 1,
+          "conditionLogic": "ALL",
+          "materialConditionIndices": [
+            0
+          ]
+        },
+        "legalRequirementId": "ec066633-fa20-4ae8-ac0b-d7f945a4bf33:technical-marking-persistence",
+        "operativePropositions": [
+          {
+            "actor": "Nh\u00e0 cung c\u1ea5p h\u1ec7 th\u1ed1ng tr\u00ed tu\u1ec7 nh\u00e2n t\u1ea1o t\u1ea1o ra n\u1ed9i dung",
+            "action": "B\u1ea3o \u0111\u1ea3m ch\u1ee9c n\u0103ng \u0111\u00e1nh d\u1ea5u k\u1ef9 thu\u1eadt \u0111\u01b0\u1ee3c duy tr\u00ec trong qu\u00e1 tr\u00ecnh t\u1ea1o, xu\u1ea5t v\u00e0 cung c\u1ea5p n\u1ed9i dung",
+            "modality": "DUTY",
+            "sourceRefs": [
+              {
+                "locator": "art-17::cl-4",
+                "documentId": "2026-278-142-2026-nd-cp",
+                "contentSha256": "sha256:467dac8a87b0a6b7932beab115412128c1328f2657510a5b5ac31b95afcdae14"
+              }
+            ]
+          }
+        ],
+        "applicabilityConditions": [
+          "H\u1ec7 th\u1ed1ng tr\u00ed tu\u1ec7 nh\u00e2n t\u1ea1o t\u1ea1o ra n\u1ed9i dung thu\u1ed9c di\u1ec7n ph\u1ea3i \u0111\u00e1nh d\u1ea5u k\u1ef9 thu\u1eadt theo \u0110i\u1ec1u 17 Ngh\u1ecb \u0111\u1ecbnh 142/2026/N\u0110-CP"
+        ]
+      }
+    ]
+  }
+}

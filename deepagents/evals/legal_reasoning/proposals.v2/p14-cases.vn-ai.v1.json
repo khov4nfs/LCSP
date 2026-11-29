@@ -145,7 +145,8 @@
       "rule_definitions": [
         {
           "applicability_conditions": [
-            "Analyze the complete admitted Vietnamese legal source; retain relevant development, deployment, production and operational evidence. Apply each obligation actor, trigger, exception and temporal conditions without a separate business mode."
+            "Tổ chức là bên triển khai vận hành hệ thống AI",
+            "Hệ thống AI thuộc phạm vi áp dụng Luật Trí tuệ nhân tạo"
           ],
           "concept": "RISK_DOSSIER",
           "criteria": [
@@ -154,15 +155,17 @@
               "statement": "Đối với hệ thống rủi ro trung bình hoặc cao, hồ sơ phân loại trước khi đưa vào sử dụng phải nêu phiên bản hệ thống. Chỉ kiểm tra trường phiên bản đã đối chiếu trong hồ sơ tương ứng hoặc tài liệu tương đương được phép. Không kết luận về thành phần hồ sơ khác."
             }
           ],
-          "exceptions": [],
+          "exceptions": [
+            "Tổ chức không triển khai hoặc không vận hành hệ thống AI"
+          ],
           "legal_requirement_id": "LR-VN-AI-RISK-VERSION",
-          "requirement_proposition": "Đối với hệ thống rủi ro trung bình hoặc cao, hồ sơ phân loại trước khi đưa vào sử dụng phải nêu phiên bản hệ thống.",
+          "requirement_proposition": "Bảo đảm an toàn và tính toàn vẹn của hệ thống AI trong quá trình vận hành, sử dụng",
           "requirement_title": "VN-AI-RISK-VERSION",
           "rule_id": "VN-AI-RISK-VERSION"
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "2d114b6ff61124691d80fecce1a8faef9e47473421a1a13a08a05bbe101d3ee5",
+        "digest_sha256": "5aa8662e75ff6562be5e6de1a4f7209475881a2fb534b8ba099b53b565a1ed0e",
         "rule_ids": [
           "VN-AI-RISK-VERSION"
         ],
@@ -317,7 +320,7 @@
       "rule_definitions": [
         {
           "applicability_conditions": [
-            "Analyze the complete admitted Vietnamese legal source; retain relevant development, deployment, production and operational evidence. Apply each obligation actor, trigger, exception and temporal conditions without a separate business mode."
+            "Bên triển khai công bố công khai nội dung âm thanh, hình ảnh do AI tạo/chỉnh sửa"
           ],
           "concept": "INTERACTION_TRANSPARENCY",
           "criteria": [
@@ -327,16 +330,16 @@
             }
           ],
           "exceptions": [
-            "Trường hợp pháp luật có quy định khác theo khoản 1 Điều 11."
+            "Nội dung phục vụ nghiên cứu nội bộ không công bố ra bên ngoài"
           ],
           "legal_requirement_id": "LR-VN-AI-INTERACTION-DISCLOSURE",
-          "requirement_proposition": "Nhà cung cấp bảo đảm người dùng nhận biết khi tương tác trực tiếp với hệ thống trí tuệ nhân tạo.",
+          "requirement_proposition": "Công khai rõ ràng nội dung do AI tạo ra hoặc chỉnh sửa có khả năng gây nhầm lẫn về tính xác thực khi đưa ra công chúng",
           "requirement_title": "VN-AI-INTERACTION-DISCLOSURE",
           "rule_id": "VN-AI-INTERACTION-DISCLOSURE"
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "bea8063e96752f69dbb648c1a9e21c16d50f66a327164f451640e1837a525c52",
+        "digest_sha256": "2f6ba6aebfd090c2569bdfe9302fc166c7d103af87c870cf86a0c8899d8d7a7b",
         "rule_ids": [
           "VN-AI-INTERACTION-DISCLOSURE"
         ],
@@ -499,7 +502,8 @@
       "rule_definitions": [
         {
           "applicability_conditions": [
-            "Analyze the complete admitted Vietnamese legal source; retain relevant development, deployment, production and operational evidence. Apply each obligation actor, trigger, exception and temporal conditions without a separate business mode."
+            "Hệ thống AI tạo ra nội dung âm thanh, hình ảnh hoặc video",
+            "Chức năng tạo hoặc xuất nội dung nằm trong quyền kiểm soát của hệ thống"
           ],
           "concept": "TECHNICAL_MARKING",
           "criteria": [
@@ -509,16 +513,16 @@
             }
           ],
           "exceptions": [
-            "Hệ thống nguồn mở hoặc cung cấp miễn phí được đánh giá theo cơ chế riêng tại khoản 5 Điều 17."
+            "Chức năng xuất ngoài phạm vi kiểm soát của hệ thống AI của nhà cung cấp"
           ],
           "legal_requirement_id": "LR-VN-AI-MEDIA-MARK",
-          "requirement_proposition": "Nhà cung cấp bảo đảm dấu máy đọc trên đầu ra âm thanh, hình ảnh hoặc video do hệ thống tạo ra.",
+          "requirement_proposition": "Duy trì dấu hiệu nhận biết kỹ thuật máy đọc được trong cấu trúc tệp tin hoặc dữ liệu qua các bước tạo, xuất và cung cấp",
           "requirement_title": "VN-AI-MEDIA-MARK",
           "rule_id": "VN-AI-MEDIA-MARK"
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "8f0c64b14fdde1e814520ff51d7fba6279934780a3eaa40b28995d2f7f938770",
+        "digest_sha256": "d1a7cdf96b024c92e528b8187e3dad0ebd03eed428efa87c09b492cdd9a31829",
         "rule_ids": [
           "VN-AI-MEDIA-MARK"
         ],
@@ -721,7 +725,8 @@
       "rule_definitions": [
         {
           "applicability_conditions": [
-            "Analyze the complete admitted Vietnamese legal source; retain relevant development, deployment, production and operational evidence. Apply each obligation actor, trigger, exception and temporal conditions without a separate business mode."
+            "Tổ chức là nhà cung cấp hệ thống AI",
+            "Hệ thống AI thuộc danh mục phân loại theo quy định"
           ],
           "concept": "RISK_DOSSIER",
           "criteria": [
@@ -730,15 +735,17 @@
               "statement": "Đối với hệ thống rủi ro trung bình hoặc cao, hồ sơ phân loại trước khi đưa vào sử dụng phải nêu phiên bản hệ thống. Chỉ kiểm tra trường phiên bản đã đối chiếu trong hồ sơ tương ứng hoặc tài liệu tương đương được phép. Không kết luận về thành phần hồ sơ khác."
             }
           ],
-          "exceptions": [],
+          "exceptions": [
+            "Tổ chức duy nhất là bên triển khai không phải nhà cung cấp"
+          ],
           "legal_requirement_id": "LR-VN-AI-RISK-VERSION",
-          "requirement_proposition": "Đối với hệ thống rủi ro trung bình hoặc cao, hồ sơ phân loại trước khi đưa vào sử dụng phải nêu phiên bản hệ thống.",
+          "requirement_proposition": "Thực hiện phân loại rủi ro trước khi đưa hệ thống AI vào sử dụng lần đầu",
           "requirement_title": "VN-AI-RISK-VERSION",
           "rule_id": "VN-AI-RISK-VERSION"
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "2d114b6ff61124691d80fecce1a8faef9e47473421a1a13a08a05bbe101d3ee5",
+        "digest_sha256": "20c4186c3ebf4c47bc519f9073e2c0e5b1d785faa22dbf01cf88e97579b14a1b",
         "rule_ids": [
           "VN-AI-RISK-VERSION"
         ],
@@ -953,7 +960,7 @@
       "rule_definitions": [
         {
           "applicability_conditions": [
-            "Analyze the complete admitted Vietnamese legal source; retain relevant development, deployment, production and operational evidence. Apply each obligation actor, trigger, exception and temporal conditions without a separate business mode."
+            "Hệ thống AI tương tác trực tiếp với con người"
           ],
           "concept": "INTERACTION_TRANSPARENCY",
           "criteria": [
@@ -963,22 +970,22 @@
             }
           ],
           "exceptions": [
-            "Trường hợp pháp luật có quy định khác theo khoản 1 Điều 11."
+            "Trường hợp hiển nhiên theo ngữ cảnh hoặc trường hợp luật định khác"
           ],
           "legal_requirement_id": "LR-VN-AI-INTERACTION-DISCLOSURE",
-          "requirement_proposition": "Nhà cung cấp bảo đảm người dùng nhận biết khi tương tác trực tiếp với hệ thống trí tuệ nhân tạo.",
+          "requirement_proposition": "Bảo đảm người dùng có thể nhận biết được việc đang tương tác trực tiếp với hệ thống AI",
           "requirement_title": "VN-AI-INTERACTION-DISCLOSURE",
           "rule_id": "VN-AI-INTERACTION-DISCLOSURE"
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "bea8063e96752f69dbb648c1a9e21c16d50f66a327164f451640e1837a525c52",
+        "digest_sha256": "e64ce7aa56bdfc0606d7b73f301845dc2de479935ea5c67aa8babc3608e888a3",
         "rule_ids": [
           "VN-AI-INTERACTION-DISCLOSURE"
         ],
         "rule_set_version_id": "VN-AI-INTERACTION-DISCLOSURE-v3"
       },
-      "split": "HOLDOUT",
+      "split": "DEV",
       "task_category": "vn_ai_documentary_policy",
       "title": "VN-AI-INTERACTION-DISCLOSURE"
     },
@@ -1195,7 +1202,8 @@
       "rule_definitions": [
         {
           "applicability_conditions": [
-            "Analyze the complete admitted Vietnamese legal source; retain relevant development, deployment, production and operational evidence. Apply each obligation actor, trigger, exception and temporal conditions without a separate business mode."
+            "Hệ thống AI tạo ra nội dung âm thanh, hình ảnh hoặc video",
+            "Chức năng tạo hoặc xuất nội dung nằm trong quyền kiểm soát của hệ thống"
           ],
           "concept": "TECHNICAL_MARKING",
           "criteria": [
@@ -1205,16 +1213,16 @@
             }
           ],
           "exceptions": [
-            "Hệ thống nguồn mở hoặc cung cấp miễn phí được đánh giá theo cơ chế riêng tại khoản 5 Điều 17."
+            "Chức năng xuất ngoài phạm vi kiểm soát của hệ thống AI của nhà cung cấp"
           ],
           "legal_requirement_id": "LR-VN-AI-MEDIA-MARK",
-          "requirement_proposition": "Nhà cung cấp bảo đảm dấu máy đọc trên đầu ra âm thanh, hình ảnh hoặc video do hệ thống tạo ra.",
+          "requirement_proposition": "Duy trì dấu hiệu nhận biết kỹ thuật máy đọc được trong cấu trúc tệp tin hoặc dữ liệu qua các bước tạo, xuất và cung cấp",
           "requirement_title": "VN-AI-MEDIA-MARK",
           "rule_id": "VN-AI-MEDIA-MARK"
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "8f0c64b14fdde1e814520ff51d7fba6279934780a3eaa40b28995d2f7f938770",
+        "digest_sha256": "d1a7cdf96b024c92e528b8187e3dad0ebd03eed428efa87c09b492cdd9a31829",
         "rule_ids": [
           "VN-AI-MEDIA-MARK"
         ],
@@ -1377,7 +1385,8 @@
       "rule_definitions": [
         {
           "applicability_conditions": [
-            "Analyze the complete admitted Vietnamese legal source; retain relevant development, deployment, production and operational evidence. Apply each obligation actor, trigger, exception and temporal conditions without a separate business mode."
+            "Hệ thống AI theo mô hình phân phối mã nguồn mở hoặc miễn phí",
+            "Nội dung đầu ra được cung cấp cho công chúng"
           ],
           "concept": "TECHNICAL_MARKING",
           "criteria": [
@@ -1386,21 +1395,23 @@
               "statement": "Nhà cung cấp hệ thống nguồn mở hoặc miễn phí có đầu ra âm thanh, hình ảnh hoặc video thực hiện nghĩa vụ thông qua chức năng tích hợp hoặc phương tiện kỹ thuật công khai cho bên triển khai cấu hình và vận hành. Chỉ đánh giá hai con đường tại khoản 5 Điều 17. Công cụ công khai cần đã được kiểm tra có thể cấu hình và vận hành dấu. Nghĩa vụ bên triển khai khi cung cấp nội dung ra công cộng nằm ngoài check này."
             }
           ],
-          "exceptions": [],
+          "exceptions": [
+            "Nội dung sử dụng nội bộ không cung cấp ra công chúng"
+          ],
           "legal_requirement_id": "LR-VN-AI-OPEN-MARK-ENABLEMENT",
-          "requirement_proposition": "Nhà cung cấp hệ thống nguồn mở hoặc miễn phí có đầu ra âm thanh, hình ảnh hoặc video thực hiện nghĩa vụ thông qua chức năng tích hợp hoặc phương tiện kỹ thuật công khai cho bên triển khai cấu hình và vận hành.",
+          "requirement_proposition": "Bên triển khai hệ thống mã nguồn mở/miễn phí đánh dấu nội dung âm thanh, hình ảnh, video khi cung cấp cho công chúng",
           "requirement_title": "VN-AI-OPEN-MARK-ENABLEMENT",
           "rule_id": "VN-AI-OPEN-MARK-ENABLEMENT"
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "3bce1c0117720ccb70dabb20b48d60ec4d31d85d8d372f9737f38e454212cb56",
+        "digest_sha256": "002a7c3061fd39f421f0d293d10e22497726ec3f76f35982940267c6d435d615",
         "rule_ids": [
           "VN-AI-OPEN-MARK-ENABLEMENT"
         ],
         "rule_set_version_id": "VN-AI-OPEN-MARK-ENABLEMENT-v3"
       },
-      "split": "DEV",
+      "split": "HOLDOUT",
       "task_category": "vn_ai_documentary_policy",
       "title": "VN-AI-OPEN-MARK-ENABLEMENT"
     },
@@ -1597,7 +1608,8 @@
       "rule_definitions": [
         {
           "applicability_conditions": [
-            "Analyze the complete admitted Vietnamese legal source; retain relevant development, deployment, production and operational evidence. Apply each obligation actor, trigger, exception and temporal conditions without a separate business mode."
+            "Hệ thống AI có rủi ro cao hoặc trung bình",
+            "Trước khi đưa hệ thống vào sử dụng lần đầu"
           ],
           "concept": "RISK_DOSSIER",
           "criteria": [
@@ -1606,15 +1618,17 @@
               "statement": "Đối với hệ thống rủi ro trung bình hoặc cao, hồ sơ phân loại trước khi đưa vào sử dụng phải nêu phiên bản hệ thống. Chỉ kiểm tra trường phiên bản đã đối chiếu trong hồ sơ tương ứng hoặc tài liệu tương đương được phép. Không kết luận về thành phần hồ sơ khác."
             }
           ],
-          "exceptions": [],
+          "exceptions": [
+            "Hệ thống AI thuộc diện rủi ro thấp"
+          ],
           "legal_requirement_id": "LR-VN-AI-RISK-VERSION",
-          "requirement_proposition": "Đối với hệ thống rủi ro trung bình hoặc cao, hồ sơ phân loại trước khi đưa vào sử dụng phải nêu phiên bản hệ thống.",
+          "requirement_proposition": "Thông báo kết quả phân loại rủi ro trước khi đưa hệ thống AI vào sử dụng",
           "requirement_title": "VN-AI-RISK-VERSION",
           "rule_id": "VN-AI-RISK-VERSION"
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "2d114b6ff61124691d80fecce1a8faef9e47473421a1a13a08a05bbe101d3ee5",
+        "digest_sha256": "797752c4289aa3efb49a5a4f32d66cd2396b59eb253a730d60f18b6ca120cd7b",
         "rule_ids": [
           "VN-AI-RISK-VERSION"
         ],
@@ -1829,7 +1843,7 @@
       "rule_definitions": [
         {
           "applicability_conditions": [
-            "Analyze the complete admitted Vietnamese legal source; retain relevant development, deployment, production and operational evidence. Apply each obligation actor, trigger, exception and temporal conditions without a separate business mode."
+            "Hệ thống AI tương tác trực tiếp với con người"
           ],
           "concept": "INTERACTION_TRANSPARENCY",
           "criteria": [
@@ -1839,22 +1853,22 @@
             }
           ],
           "exceptions": [
-            "Trường hợp pháp luật có quy định khác theo khoản 1 Điều 11."
+            "Trường hợp hiển nhiên theo ngữ cảnh hoặc trường hợp luật định khác"
           ],
           "legal_requirement_id": "LR-VN-AI-INTERACTION-DISCLOSURE",
-          "requirement_proposition": "Nhà cung cấp bảo đảm người dùng nhận biết khi tương tác trực tiếp với hệ thống trí tuệ nhân tạo.",
+          "requirement_proposition": "Bảo đảm người dùng có thể nhận biết được việc đang tương tác trực tiếp với hệ thống AI",
           "requirement_title": "VN-AI-INTERACTION-DISCLOSURE",
           "rule_id": "VN-AI-INTERACTION-DISCLOSURE"
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "bea8063e96752f69dbb648c1a9e21c16d50f66a327164f451640e1837a525c52",
+        "digest_sha256": "e64ce7aa56bdfc0606d7b73f301845dc2de479935ea5c67aa8babc3608e888a3",
         "rule_ids": [
           "VN-AI-INTERACTION-DISCLOSURE"
         ],
         "rule_set_version_id": "VN-AI-INTERACTION-DISCLOSURE-v3"
       },
-      "split": "HOLDOUT",
+      "split": "DEV",
       "task_category": "vn_ai_documentary_policy",
       "title": "VN-AI-INTERACTION-DISCLOSURE"
     },
@@ -2071,7 +2085,8 @@
       "rule_definitions": [
         {
           "applicability_conditions": [
-            "Analyze the complete admitted Vietnamese legal source; retain relevant development, deployment, production and operational evidence. Apply each obligation actor, trigger, exception and temporal conditions without a separate business mode."
+            "Hệ thống AI tạo ra nội dung âm thanh, hình ảnh hoặc video",
+            "Chức năng tạo hoặc xuất nội dung nằm trong quyền kiểm soát của hệ thống"
           ],
           "concept": "TECHNICAL_MARKING",
           "criteria": [
@@ -2081,16 +2096,16 @@
             }
           ],
           "exceptions": [
-            "Hệ thống nguồn mở hoặc cung cấp miễn phí được đánh giá theo cơ chế riêng tại khoản 5 Điều 17."
+            "Chức năng xuất ngoài phạm vi kiểm soát của hệ thống AI của nhà cung cấp"
           ],
           "legal_requirement_id": "LR-VN-AI-MEDIA-MARK",
-          "requirement_proposition": "Nhà cung cấp bảo đảm dấu máy đọc trên đầu ra âm thanh, hình ảnh hoặc video do hệ thống tạo ra.",
+          "requirement_proposition": "Duy trì dấu hiệu nhận biết kỹ thuật máy đọc được trong cấu trúc tệp tin hoặc dữ liệu qua các bước tạo, xuất và cung cấp",
           "requirement_title": "VN-AI-MEDIA-MARK",
           "rule_id": "VN-AI-MEDIA-MARK"
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "8f0c64b14fdde1e814520ff51d7fba6279934780a3eaa40b28995d2f7f938770",
+        "digest_sha256": "d1a7cdf96b024c92e528b8187e3dad0ebd03eed428efa87c09b492cdd9a31829",
         "rule_ids": [
           "VN-AI-MEDIA-MARK"
         ],
@@ -2253,7 +2268,8 @@
       "rule_definitions": [
         {
           "applicability_conditions": [
-            "Analyze the complete admitted Vietnamese legal source; retain relevant development, deployment, production and operational evidence. Apply each obligation actor, trigger, exception and temporal conditions without a separate business mode."
+            "Hệ thống AI theo mô hình phân phối mã nguồn mở hoặc miễn phí",
+            "Nội dung đầu ra được cung cấp cho công chúng"
           ],
           "concept": "TECHNICAL_MARKING",
           "criteria": [
@@ -2262,21 +2278,23 @@
               "statement": "Nhà cung cấp hệ thống nguồn mở hoặc miễn phí có đầu ra âm thanh, hình ảnh hoặc video thực hiện nghĩa vụ thông qua chức năng tích hợp hoặc phương tiện kỹ thuật công khai cho bên triển khai cấu hình và vận hành. Chỉ đánh giá hai con đường tại khoản 5 Điều 17. Công cụ công khai cần đã được kiểm tra có thể cấu hình và vận hành dấu. Nghĩa vụ bên triển khai khi cung cấp nội dung ra công cộng nằm ngoài check này."
             }
           ],
-          "exceptions": [],
+          "exceptions": [
+            "Nội dung sử dụng nội bộ không cung cấp ra công chúng"
+          ],
           "legal_requirement_id": "LR-VN-AI-OPEN-MARK-ENABLEMENT",
-          "requirement_proposition": "Nhà cung cấp hệ thống nguồn mở hoặc miễn phí có đầu ra âm thanh, hình ảnh hoặc video thực hiện nghĩa vụ thông qua chức năng tích hợp hoặc phương tiện kỹ thuật công khai cho bên triển khai cấu hình và vận hành.",
+          "requirement_proposition": "Bên triển khai hệ thống mã nguồn mở/miễn phí đánh dấu nội dung âm thanh, hình ảnh, video khi cung cấp cho công chúng",
           "requirement_title": "VN-AI-OPEN-MARK-ENABLEMENT",
           "rule_id": "VN-AI-OPEN-MARK-ENABLEMENT"
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "3bce1c0117720ccb70dabb20b48d60ec4d31d85d8d372f9737f38e454212cb56",
+        "digest_sha256": "002a7c3061fd39f421f0d293d10e22497726ec3f76f35982940267c6d435d615",
         "rule_ids": [
           "VN-AI-OPEN-MARK-ENABLEMENT"
         ],
         "rule_set_version_id": "VN-AI-OPEN-MARK-ENABLEMENT-v3"
       },
-      "split": "DEV",
+      "split": "HOLDOUT",
       "task_category": "vn_ai_documentary_policy",
       "title": "VN-AI-OPEN-MARK-ENABLEMENT"
     },
@@ -2473,7 +2491,8 @@
       "rule_definitions": [
         {
           "applicability_conditions": [
-            "Analyze the complete admitted Vietnamese legal source; retain relevant development, deployment, production and operational evidence. Apply each obligation actor, trigger, exception and temporal conditions without a separate business mode."
+            "Tổ chức là nhà cung cấp hệ thống AI",
+            "Hệ thống AI được phân loại có rủi ro trung bình hoặc rủi ro cao"
           ],
           "concept": "RISK_DOSSIER",
           "criteria": [
@@ -2482,21 +2501,23 @@
               "statement": "Đối với hệ thống rủi ro trung bình hoặc cao, hồ sơ phân loại trước khi đưa vào sử dụng phải nêu phiên bản hệ thống. Chỉ kiểm tra trường phiên bản đã đối chiếu trong hồ sơ tương ứng hoặc tài liệu tương đương được phép. Không kết luận về thành phần hồ sơ khác."
             }
           ],
-          "exceptions": [],
+          "exceptions": [
+            "Hệ thống AI được phân loại có rủi ro thấp"
+          ],
           "legal_requirement_id": "LR-VN-AI-RISK-VERSION",
-          "requirement_proposition": "Đối với hệ thống rủi ro trung bình hoặc cao, hồ sơ phân loại trước khi đưa vào sử dụng phải nêu phiên bản hệ thống.",
+          "requirement_proposition": "Lập và lưu giữ hồ sơ phân loại rủi ro đối với hệ thống AI rủi ro trung bình và cao",
           "requirement_title": "VN-AI-RISK-VERSION",
           "rule_id": "VN-AI-RISK-VERSION"
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "2d114b6ff61124691d80fecce1a8faef9e47473421a1a13a08a05bbe101d3ee5",
+        "digest_sha256": "6ce9808b03364cd83dcb29715538a9dc08bca14d8c935aabe5025544030f9627",
         "rule_ids": [
           "VN-AI-RISK-VERSION"
         ],
         "rule_set_version_id": "VN-AI-RISK-VERSION-v3"
       },
-      "split": "DEV",
+      "split": "HOLDOUT",
       "task_category": "vn_ai_documentary_policy",
       "title": "VN-AI-RISK-VERSION"
     },
@@ -2705,7 +2726,7 @@
       "rule_definitions": [
         {
           "applicability_conditions": [
-            "Analyze the complete admitted Vietnamese legal source; retain relevant development, deployment, production and operational evidence. Apply each obligation actor, trigger, exception and temporal conditions without a separate business mode."
+            "Hệ thống AI tương tác trực tiếp với con người"
           ],
           "concept": "INTERACTION_TRANSPARENCY",
           "criteria": [
@@ -2715,22 +2736,22 @@
             }
           ],
           "exceptions": [
-            "Trường hợp pháp luật có quy định khác theo khoản 1 Điều 11."
+            "Trường hợp hiển nhiên theo ngữ cảnh hoặc trường hợp luật định khác"
           ],
           "legal_requirement_id": "LR-VN-AI-INTERACTION-DISCLOSURE",
-          "requirement_proposition": "Nhà cung cấp bảo đảm người dùng nhận biết khi tương tác trực tiếp với hệ thống trí tuệ nhân tạo.",
+          "requirement_proposition": "Bảo đảm người dùng có thể nhận biết được việc đang tương tác trực tiếp với hệ thống AI",
           "requirement_title": "VN-AI-INTERACTION-DISCLOSURE",
           "rule_id": "VN-AI-INTERACTION-DISCLOSURE"
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "bea8063e96752f69dbb648c1a9e21c16d50f66a327164f451640e1837a525c52",
+        "digest_sha256": "e64ce7aa56bdfc0606d7b73f301845dc2de479935ea5c67aa8babc3608e888a3",
         "rule_ids": [
           "VN-AI-INTERACTION-DISCLOSURE"
         ],
         "rule_set_version_id": "VN-AI-INTERACTION-DISCLOSURE-v3"
       },
-      "split": "HOLDOUT",
+      "split": "DEV",
       "task_category": "vn_ai_documentary_policy",
       "title": "VN-AI-INTERACTION-DISCLOSURE"
     },
@@ -2887,7 +2908,8 @@
       "rule_definitions": [
         {
           "applicability_conditions": [
-            "Analyze the complete admitted Vietnamese legal source; retain relevant development, deployment, production and operational evidence. Apply each obligation actor, trigger, exception and temporal conditions without a separate business mode."
+            "Hệ thống AI tạo ra nội dung âm thanh, hình ảnh hoặc video",
+            "Chức năng tạo hoặc xuất nội dung nằm trong quyền kiểm soát của hệ thống"
           ],
           "concept": "TECHNICAL_MARKING",
           "criteria": [
@@ -2897,16 +2919,16 @@
             }
           ],
           "exceptions": [
-            "Hệ thống nguồn mở hoặc cung cấp miễn phí được đánh giá theo cơ chế riêng tại khoản 5 Điều 17."
+            "Chức năng xuất ngoài phạm vi kiểm soát của hệ thống AI của nhà cung cấp"
           ],
           "legal_requirement_id": "LR-VN-AI-MEDIA-MARK",
-          "requirement_proposition": "Nhà cung cấp bảo đảm dấu máy đọc trên đầu ra âm thanh, hình ảnh hoặc video do hệ thống tạo ra.",
+          "requirement_proposition": "Duy trì dấu hiệu nhận biết kỹ thuật máy đọc được trong cấu trúc tệp tin hoặc dữ liệu qua các bước tạo, xuất và cung cấp",
           "requirement_title": "VN-AI-MEDIA-MARK",
           "rule_id": "VN-AI-MEDIA-MARK"
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "8f0c64b14fdde1e814520ff51d7fba6279934780a3eaa40b28995d2f7f938770",
+        "digest_sha256": "d1a7cdf96b024c92e528b8187e3dad0ebd03eed428efa87c09b492cdd9a31829",
         "rule_ids": [
           "VN-AI-MEDIA-MARK"
         ],
@@ -3129,7 +3151,8 @@
       "rule_definitions": [
         {
           "applicability_conditions": [
-            "Analyze the complete admitted Vietnamese legal source; retain relevant development, deployment, production and operational evidence. Apply each obligation actor, trigger, exception and temporal conditions without a separate business mode."
+            "Hệ thống AI theo mô hình phân phối mã nguồn mở hoặc miễn phí",
+            "Nội dung đầu ra được cung cấp cho công chúng"
           ],
           "concept": "TECHNICAL_MARKING",
           "criteria": [
@@ -3138,21 +3161,23 @@
               "statement": "Nhà cung cấp hệ thống nguồn mở hoặc miễn phí có đầu ra âm thanh, hình ảnh hoặc video thực hiện nghĩa vụ thông qua chức năng tích hợp hoặc phương tiện kỹ thuật công khai cho bên triển khai cấu hình và vận hành. Chỉ đánh giá hai con đường tại khoản 5 Điều 17. Công cụ công khai cần đã được kiểm tra có thể cấu hình và vận hành dấu. Nghĩa vụ bên triển khai khi cung cấp nội dung ra công cộng nằm ngoài check này."
             }
           ],
-          "exceptions": [],
+          "exceptions": [
+            "Nội dung sử dụng nội bộ không cung cấp ra công chúng"
+          ],
           "legal_requirement_id": "LR-VN-AI-OPEN-MARK-ENABLEMENT",
-          "requirement_proposition": "Nhà cung cấp hệ thống nguồn mở hoặc miễn phí có đầu ra âm thanh, hình ảnh hoặc video thực hiện nghĩa vụ thông qua chức năng tích hợp hoặc phương tiện kỹ thuật công khai cho bên triển khai cấu hình và vận hành.",
+          "requirement_proposition": "Bên triển khai hệ thống mã nguồn mở/miễn phí đánh dấu nội dung âm thanh, hình ảnh, video khi cung cấp cho công chúng",
           "requirement_title": "VN-AI-OPEN-MARK-ENABLEMENT",
           "rule_id": "VN-AI-OPEN-MARK-ENABLEMENT"
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "3bce1c0117720ccb70dabb20b48d60ec4d31d85d8d372f9737f38e454212cb56",
+        "digest_sha256": "002a7c3061fd39f421f0d293d10e22497726ec3f76f35982940267c6d435d615",
         "rule_ids": [
           "VN-AI-OPEN-MARK-ENABLEMENT"
         ],
         "rule_set_version_id": "VN-AI-OPEN-MARK-ENABLEMENT-v3"
       },
-      "split": "DEV",
+      "split": "HOLDOUT",
       "task_category": "vn_ai_documentary_policy",
       "title": "VN-AI-OPEN-MARK-ENABLEMENT"
     },
@@ -3301,7 +3326,8 @@
       "rule_definitions": [
         {
           "applicability_conditions": [
-            "Analyze the complete admitted Vietnamese legal source; retain relevant development, deployment, production and operational evidence. Apply each obligation actor, trigger, exception and temporal conditions without a separate business mode."
+            "Tổ chức là nhà cung cấp hệ thống AI",
+            "Hệ thống AI thuộc danh mục phân loại theo quy định"
           ],
           "concept": "RISK_DOSSIER",
           "criteria": [
@@ -3310,15 +3336,17 @@
               "statement": "Đối với hệ thống rủi ro trung bình hoặc cao, hồ sơ phân loại trước khi đưa vào sử dụng phải nêu phiên bản hệ thống. Chỉ kiểm tra trường phiên bản đã đối chiếu trong hồ sơ tương ứng hoặc tài liệu tương đương được phép. Không kết luận về thành phần hồ sơ khác."
             }
           ],
-          "exceptions": [],
+          "exceptions": [
+            "Tổ chức duy nhất là bên triển khai không phải nhà cung cấp"
+          ],
           "legal_requirement_id": "LR-VN-AI-RISK-VERSION",
-          "requirement_proposition": "Đối với hệ thống rủi ro trung bình hoặc cao, hồ sơ phân loại trước khi đưa vào sử dụng phải nêu phiên bản hệ thống.",
+          "requirement_proposition": "Thực hiện phân loại rủi ro trước khi đưa hệ thống AI vào sử dụng lần đầu",
           "requirement_title": "VN-AI-RISK-VERSION",
           "rule_id": "VN-AI-RISK-VERSION"
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "2d114b6ff61124691d80fecce1a8faef9e47473421a1a13a08a05bbe101d3ee5",
+        "digest_sha256": "20c4186c3ebf4c47bc519f9073e2c0e5b1d785faa22dbf01cf88e97579b14a1b",
         "rule_ids": [
           "VN-AI-RISK-VERSION"
         ],
@@ -3473,7 +3501,7 @@
       "rule_definitions": [
         {
           "applicability_conditions": [
-            "Analyze the complete admitted Vietnamese legal source; retain relevant development, deployment, production and operational evidence. Apply each obligation actor, trigger, exception and temporal conditions without a separate business mode."
+            "Hệ thống AI tương tác trực tiếp với con người"
           ],
           "concept": "INTERACTION_TRANSPARENCY",
           "criteria": [
@@ -3483,22 +3511,22 @@
             }
           ],
           "exceptions": [
-            "Trường hợp pháp luật có quy định khác theo khoản 1 Điều 11."
+            "Trường hợp hiển nhiên theo ngữ cảnh hoặc trường hợp luật định khác"
           ],
           "legal_requirement_id": "LR-VN-AI-INTERACTION-DISCLOSURE",
-          "requirement_proposition": "Nhà cung cấp bảo đảm người dùng nhận biết khi tương tác trực tiếp với hệ thống trí tuệ nhân tạo.",
+          "requirement_proposition": "Bảo đảm người dùng có thể nhận biết được việc đang tương tác trực tiếp với hệ thống AI",
           "requirement_title": "VN-AI-INTERACTION-DISCLOSURE",
           "rule_id": "VN-AI-INTERACTION-DISCLOSURE"
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "bea8063e96752f69dbb648c1a9e21c16d50f66a327164f451640e1837a525c52",
+        "digest_sha256": "e64ce7aa56bdfc0606d7b73f301845dc2de479935ea5c67aa8babc3608e888a3",
         "rule_ids": [
           "VN-AI-INTERACTION-DISCLOSURE"
         ],
         "rule_set_version_id": "VN-AI-INTERACTION-DISCLOSURE-v3"
       },
-      "split": "HOLDOUT",
+      "split": "DEV",
       "task_category": "vn_ai_documentary_policy",
       "title": "VN-AI-INTERACTION-DISCLOSURE"
     },
@@ -3655,7 +3683,8 @@
       "rule_definitions": [
         {
           "applicability_conditions": [
-            "Analyze the complete admitted Vietnamese legal source; retain relevant development, deployment, production and operational evidence. Apply each obligation actor, trigger, exception and temporal conditions without a separate business mode."
+            "Hệ thống AI tạo ra nội dung âm thanh, hình ảnh hoặc video",
+            "Chức năng tạo hoặc xuất nội dung nằm trong quyền kiểm soát của hệ thống"
           ],
           "concept": "TECHNICAL_MARKING",
           "criteria": [
@@ -3665,16 +3694,16 @@
             }
           ],
           "exceptions": [
-            "Hệ thống nguồn mở hoặc cung cấp miễn phí được đánh giá theo cơ chế riêng tại khoản 5 Điều 17."
+            "Chức năng xuất ngoài phạm vi kiểm soát của hệ thống AI của nhà cung cấp"
           ],
           "legal_requirement_id": "LR-VN-AI-MEDIA-MARK",
-          "requirement_proposition": "Nhà cung cấp bảo đảm dấu máy đọc trên đầu ra âm thanh, hình ảnh hoặc video do hệ thống tạo ra.",
+          "requirement_proposition": "Duy trì dấu hiệu nhận biết kỹ thuật máy đọc được trong cấu trúc tệp tin hoặc dữ liệu qua các bước tạo, xuất và cung cấp",
           "requirement_title": "VN-AI-MEDIA-MARK",
           "rule_id": "VN-AI-MEDIA-MARK"
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "8f0c64b14fdde1e814520ff51d7fba6279934780a3eaa40b28995d2f7f938770",
+        "digest_sha256": "d1a7cdf96b024c92e528b8187e3dad0ebd03eed428efa87c09b492cdd9a31829",
         "rule_ids": [
           "VN-AI-MEDIA-MARK"
         ],
@@ -3897,7 +3926,8 @@
       "rule_definitions": [
         {
           "applicability_conditions": [
-            "Analyze the complete admitted Vietnamese legal source; retain relevant development, deployment, production and operational evidence. Apply each obligation actor, trigger, exception and temporal conditions without a separate business mode."
+            "Hệ thống AI theo mô hình phân phối mã nguồn mở hoặc miễn phí",
+            "Nội dung đầu ra được cung cấp cho công chúng"
           ],
           "concept": "TECHNICAL_MARKING",
           "criteria": [
@@ -3906,21 +3936,23 @@
               "statement": "Nhà cung cấp hệ thống nguồn mở hoặc miễn phí có đầu ra âm thanh, hình ảnh hoặc video thực hiện nghĩa vụ thông qua chức năng tích hợp hoặc phương tiện kỹ thuật công khai cho bên triển khai cấu hình và vận hành. Chỉ đánh giá hai con đường tại khoản 5 Điều 17. Công cụ công khai cần đã được kiểm tra có thể cấu hình và vận hành dấu. Nghĩa vụ bên triển khai khi cung cấp nội dung ra công cộng nằm ngoài check này."
             }
           ],
-          "exceptions": [],
+          "exceptions": [
+            "Nội dung sử dụng nội bộ không cung cấp ra công chúng"
+          ],
           "legal_requirement_id": "LR-VN-AI-OPEN-MARK-ENABLEMENT",
-          "requirement_proposition": "Nhà cung cấp hệ thống nguồn mở hoặc miễn phí có đầu ra âm thanh, hình ảnh hoặc video thực hiện nghĩa vụ thông qua chức năng tích hợp hoặc phương tiện kỹ thuật công khai cho bên triển khai cấu hình và vận hành.",
+          "requirement_proposition": "Bên triển khai hệ thống mã nguồn mở/miễn phí đánh dấu nội dung âm thanh, hình ảnh, video khi cung cấp cho công chúng",
           "requirement_title": "VN-AI-OPEN-MARK-ENABLEMENT",
           "rule_id": "VN-AI-OPEN-MARK-ENABLEMENT"
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "3bce1c0117720ccb70dabb20b48d60ec4d31d85d8d372f9737f38e454212cb56",
+        "digest_sha256": "002a7c3061fd39f421f0d293d10e22497726ec3f76f35982940267c6d435d615",
         "rule_ids": [
           "VN-AI-OPEN-MARK-ENABLEMENT"
         ],
         "rule_set_version_id": "VN-AI-OPEN-MARK-ENABLEMENT-v3"
       },
-      "split": "DEV",
+      "split": "HOLDOUT",
       "task_category": "vn_ai_documentary_policy",
       "title": "VN-AI-OPEN-MARK-ENABLEMENT"
     },
@@ -4069,7 +4101,8 @@
       "rule_definitions": [
         {
           "applicability_conditions": [
-            "Analyze the complete admitted Vietnamese legal source; retain relevant development, deployment, production and operational evidence. Apply each obligation actor, trigger, exception and temporal conditions without a separate business mode."
+            "Tổ chức là bên triển khai vận hành hệ thống AI",
+            "Hệ thống AI thuộc phạm vi áp dụng Luật Trí tuệ nhân tạo"
           ],
           "concept": "RISK_DOSSIER",
           "criteria": [
@@ -4078,15 +4111,17 @@
               "statement": "Đối với hệ thống rủi ro trung bình hoặc cao, hồ sơ phân loại trước khi đưa vào sử dụng phải nêu phiên bản hệ thống. Chỉ kiểm tra trường phiên bản đã đối chiếu trong hồ sơ tương ứng hoặc tài liệu tương đương được phép. Không kết luận về thành phần hồ sơ khác."
             }
           ],
-          "exceptions": [],
+          "exceptions": [
+            "Tổ chức không triển khai hoặc không vận hành hệ thống AI"
+          ],
           "legal_requirement_id": "LR-VN-AI-RISK-VERSION",
-          "requirement_proposition": "Đối với hệ thống rủi ro trung bình hoặc cao, hồ sơ phân loại trước khi đưa vào sử dụng phải nêu phiên bản hệ thống.",
+          "requirement_proposition": "Bảo đảm an toàn và tính toàn vẹn của hệ thống AI trong quá trình vận hành, sử dụng",
           "requirement_title": "VN-AI-RISK-VERSION",
           "rule_id": "VN-AI-RISK-VERSION"
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "2d114b6ff61124691d80fecce1a8faef9e47473421a1a13a08a05bbe101d3ee5",
+        "digest_sha256": "5aa8662e75ff6562be5e6de1a4f7209475881a2fb534b8ba099b53b565a1ed0e",
         "rule_ids": [
           "VN-AI-RISK-VERSION"
         ],
@@ -4241,7 +4276,7 @@
       "rule_definitions": [
         {
           "applicability_conditions": [
-            "Analyze the complete admitted Vietnamese legal source; retain relevant development, deployment, production and operational evidence. Apply each obligation actor, trigger, exception and temporal conditions without a separate business mode."
+            "Nội dung mô phỏng hình ảnh, giọng nói của người thật hoặc tái hiện sự kiện thực tế"
           ],
           "concept": "INTERACTION_TRANSPARENCY",
           "criteria": [
@@ -4251,16 +4286,16 @@
             }
           ],
           "exceptions": [
-            "Trường hợp pháp luật có quy định khác theo khoản 1 Điều 11."
+            "Tác phẩm nghệ thuật có biện pháp phù hợp không gây phương hại"
           ],
           "legal_requirement_id": "LR-VN-AI-INTERACTION-DISCLOSURE",
-          "requirement_proposition": "Nhà cung cấp bảo đảm người dùng nhận biết khi tương tác trực tiếp với hệ thống trí tuệ nhân tạo.",
+          "requirement_proposition": "Gắn nhãn hiển thị nhận diện được đối với nội dung mô phỏng người thật hoặc sự kiện thực tế",
           "requirement_title": "VN-AI-INTERACTION-DISCLOSURE",
           "rule_id": "VN-AI-INTERACTION-DISCLOSURE"
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "bea8063e96752f69dbb648c1a9e21c16d50f66a327164f451640e1837a525c52",
+        "digest_sha256": "dbae04c830a5e6b4065a0583dc382c4346f333825ff8b770138b4734b4edadea",
         "rule_ids": [
           "VN-AI-INTERACTION-DISCLOSURE"
         ],
@@ -4423,7 +4458,8 @@
       "rule_definitions": [
         {
           "applicability_conditions": [
-            "Analyze the complete admitted Vietnamese legal source; retain relevant development, deployment, production and operational evidence. Apply each obligation actor, trigger, exception and temporal conditions without a separate business mode."
+            "Hệ thống AI tạo ra nội dung âm thanh, hình ảnh hoặc video",
+            "Chức năng tạo hoặc xuất nội dung nằm trong quyền kiểm soát của hệ thống"
           ],
           "concept": "TECHNICAL_MARKING",
           "criteria": [
@@ -4433,16 +4469,16 @@
             }
           ],
           "exceptions": [
-            "Hệ thống nguồn mở hoặc cung cấp miễn phí được đánh giá theo cơ chế riêng tại khoản 5 Điều 17."
+            "Chức năng xuất ngoài phạm vi kiểm soát của hệ thống AI của nhà cung cấp"
           ],
           "legal_requirement_id": "LR-VN-AI-MEDIA-MARK",
-          "requirement_proposition": "Nhà cung cấp bảo đảm dấu máy đọc trên đầu ra âm thanh, hình ảnh hoặc video do hệ thống tạo ra.",
+          "requirement_proposition": "Duy trì dấu hiệu nhận biết kỹ thuật máy đọc được trong cấu trúc tệp tin hoặc dữ liệu qua các bước tạo, xuất và cung cấp",
           "requirement_title": "VN-AI-MEDIA-MARK",
           "rule_id": "VN-AI-MEDIA-MARK"
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "8f0c64b14fdde1e814520ff51d7fba6279934780a3eaa40b28995d2f7f938770",
+        "digest_sha256": "d1a7cdf96b024c92e528b8187e3dad0ebd03eed428efa87c09b492cdd9a31829",
         "rule_ids": [
           "VN-AI-MEDIA-MARK"
         ],
@@ -4645,7 +4681,7 @@
       "rule_definitions": [
         {
           "applicability_conditions": [
-            "Analyze the complete admitted Vietnamese legal source; retain relevant development, deployment, production and operational evidence. Apply each obligation actor, trigger, exception and temporal conditions without a separate business mode."
+            "Nhà cung cấp lập hồ sơ theo Điều 12 Nghị định 142/2026/NĐ-CP"
           ],
           "concept": "RISK_DOSSIER",
           "criteria": [
@@ -4654,21 +4690,23 @@
               "statement": "Đối với hệ thống rủi ro trung bình hoặc cao, hồ sơ phân loại trước khi đưa vào sử dụng phải nêu phiên bản hệ thống. Chỉ kiểm tra trường phiên bản đã đối chiếu trong hồ sơ tương ứng hoặc tài liệu tương đương được phép. Không kết luận về thành phần hồ sơ khác."
             }
           ],
-          "exceptions": [],
+          "exceptions": [
+            "Quy định pháp luật tố tụng hoặc an ninh quốc gia có yêu cầu khác"
+          ],
           "legal_requirement_id": "LR-VN-AI-RISK-VERSION",
-          "requirement_proposition": "Đối với hệ thống rủi ro trung bình hoặc cao, hồ sơ phân loại trước khi đưa vào sử dụng phải nêu phiên bản hệ thống.",
+          "requirement_proposition": "Lập hồ sơ phân loại rủi ro không bắt buộc công khai mã nguồn hoặc dữ liệu huấn luyện thô trừ khi có yêu cầu luật định riêng",
           "requirement_title": "VN-AI-RISK-VERSION",
           "rule_id": "VN-AI-RISK-VERSION"
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "2d114b6ff61124691d80fecce1a8faef9e47473421a1a13a08a05bbe101d3ee5",
+        "digest_sha256": "603aa44e63922d96c8a3462361e3f314ab2c43c55c39d485160bd67c02469dac",
         "rule_ids": [
           "VN-AI-RISK-VERSION"
         ],
         "rule_set_version_id": "VN-AI-RISK-VERSION-v3"
       },
-      "split": "DEV",
+      "split": "HOLDOUT",
       "task_category": "vn_ai_documentary_policy",
       "title": "VN-AI-RISK-VERSION"
     },
@@ -4877,7 +4915,7 @@
       "rule_definitions": [
         {
           "applicability_conditions": [
-            "Analyze the complete admitted Vietnamese legal source; retain relevant development, deployment, production and operational evidence. Apply each obligation actor, trigger, exception and temporal conditions without a separate business mode."
+            "Hệ thống AI đang được cung cấp hoặc triển khai cho người dùng"
           ],
           "concept": "INTERACTION_TRANSPARENCY",
           "criteria": [
@@ -4887,16 +4925,16 @@
             }
           ],
           "exceptions": [
-            "Trường hợp pháp luật có quy định khác theo khoản 1 Điều 11."
+            "Hệ thống đã dừng hoàn toàn việc cung ứng dịch vụ"
           ],
           "legal_requirement_id": "LR-VN-AI-INTERACTION-DISCLOSURE",
-          "requirement_proposition": "Nhà cung cấp bảo đảm người dùng nhận biết khi tương tác trực tiếp với hệ thống trí tuệ nhân tạo.",
+          "requirement_proposition": "Duy trì thông tin minh bạch trong suốt thời gian cung cấp hệ thống AI cho người dùng",
           "requirement_title": "VN-AI-INTERACTION-DISCLOSURE",
           "rule_id": "VN-AI-INTERACTION-DISCLOSURE"
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "bea8063e96752f69dbb648c1a9e21c16d50f66a327164f451640e1837a525c52",
+        "digest_sha256": "db98e582abbd465c8d9444c754d2aee42f4560ea90570daca9db52a0e362a118",
         "rule_ids": [
           "VN-AI-INTERACTION-DISCLOSURE"
         ],
@@ -5119,7 +5157,8 @@
       "rule_definitions": [
         {
           "applicability_conditions": [
-            "Analyze the complete admitted Vietnamese legal source; retain relevant development, deployment, production and operational evidence. Apply each obligation actor, trigger, exception and temporal conditions without a separate business mode."
+            "Hệ thống AI tạo ra nội dung âm thanh, hình ảnh hoặc video",
+            "Chức năng tạo hoặc xuất nội dung nằm trong quyền kiểm soát của hệ thống"
           ],
           "concept": "TECHNICAL_MARKING",
           "criteria": [
@@ -5129,16 +5168,16 @@
             }
           ],
           "exceptions": [
-            "Hệ thống nguồn mở hoặc cung cấp miễn phí được đánh giá theo cơ chế riêng tại khoản 5 Điều 17."
+            "Chức năng xuất ngoài phạm vi kiểm soát của hệ thống AI của nhà cung cấp"
           ],
           "legal_requirement_id": "LR-VN-AI-MEDIA-MARK",
-          "requirement_proposition": "Nhà cung cấp bảo đảm dấu máy đọc trên đầu ra âm thanh, hình ảnh hoặc video do hệ thống tạo ra.",
+          "requirement_proposition": "Duy trì dấu hiệu nhận biết kỹ thuật máy đọc được trong cấu trúc tệp tin hoặc dữ liệu qua các bước tạo, xuất và cung cấp",
           "requirement_title": "VN-AI-MEDIA-MARK",
           "rule_id": "VN-AI-MEDIA-MARK"
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "8f0c64b14fdde1e814520ff51d7fba6279934780a3eaa40b28995d2f7f938770",
+        "digest_sha256": "d1a7cdf96b024c92e528b8187e3dad0ebd03eed428efa87c09b492cdd9a31829",
         "rule_ids": [
           "VN-AI-MEDIA-MARK"
         ],
@@ -5301,7 +5340,8 @@
       "rule_definitions": [
         {
           "applicability_conditions": [
-            "Analyze the complete admitted Vietnamese legal source; retain relevant development, deployment, production and operational evidence. Apply each obligation actor, trigger, exception and temporal conditions without a separate business mode."
+            "Hệ thống AI theo mô hình phân phối mã nguồn mở hoặc miễn phí",
+            "Nội dung đầu ra được cung cấp cho công chúng"
           ],
           "concept": "TECHNICAL_MARKING",
           "criteria": [
@@ -5310,21 +5350,23 @@
               "statement": "Nhà cung cấp hệ thống nguồn mở hoặc miễn phí có đầu ra âm thanh, hình ảnh hoặc video thực hiện nghĩa vụ thông qua chức năng tích hợp hoặc phương tiện kỹ thuật công khai cho bên triển khai cấu hình và vận hành. Chỉ đánh giá hai con đường tại khoản 5 Điều 17. Công cụ công khai cần đã được kiểm tra có thể cấu hình và vận hành dấu. Nghĩa vụ bên triển khai khi cung cấp nội dung ra công cộng nằm ngoài check này."
             }
           ],
-          "exceptions": [],
+          "exceptions": [
+            "Nội dung sử dụng nội bộ không cung cấp ra công chúng"
+          ],
           "legal_requirement_id": "LR-VN-AI-OPEN-MARK-ENABLEMENT",
-          "requirement_proposition": "Nhà cung cấp hệ thống nguồn mở hoặc miễn phí có đầu ra âm thanh, hình ảnh hoặc video thực hiện nghĩa vụ thông qua chức năng tích hợp hoặc phương tiện kỹ thuật công khai cho bên triển khai cấu hình và vận hành.",
+          "requirement_proposition": "Bên triển khai hệ thống mã nguồn mở/miễn phí đánh dấu nội dung âm thanh, hình ảnh, video khi cung cấp cho công chúng",
           "requirement_title": "VN-AI-OPEN-MARK-ENABLEMENT",
           "rule_id": "VN-AI-OPEN-MARK-ENABLEMENT"
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "3bce1c0117720ccb70dabb20b48d60ec4d31d85d8d372f9737f38e454212cb56",
+        "digest_sha256": "002a7c3061fd39f421f0d293d10e22497726ec3f76f35982940267c6d435d615",
         "rule_ids": [
           "VN-AI-OPEN-MARK-ENABLEMENT"
         ],
         "rule_set_version_id": "VN-AI-OPEN-MARK-ENABLEMENT-v3"
       },
-      "split": "DEV",
+      "split": "HOLDOUT",
       "task_category": "vn_ai_documentary_policy",
       "title": "VN-AI-OPEN-MARK-ENABLEMENT"
     },
@@ -5533,7 +5575,8 @@
       "rule_definitions": [
         {
           "applicability_conditions": [
-            "Analyze the complete admitted Vietnamese legal source; retain relevant development, deployment, production and operational evidence. Apply each obligation actor, trigger, exception and temporal conditions without a separate business mode."
+            "Hệ thống AI đang được cung cấp hoặc triển khai sử dụng",
+            "Hệ thống thuộc diện rủi ro trung bình hoặc cao"
           ],
           "concept": "RISK_DOSSIER",
           "criteria": [
@@ -5542,21 +5585,23 @@
               "statement": "Đối với hệ thống rủi ro trung bình hoặc cao, hồ sơ phân loại trước khi đưa vào sử dụng phải nêu phiên bản hệ thống. Chỉ kiểm tra trường phiên bản đã đối chiếu trong hồ sơ tương ứng hoặc tài liệu tương đương được phép. Không kết luận về thành phần hồ sơ khác."
             }
           ],
-          "exceptions": [],
+          "exceptions": [
+            "Hệ thống AI đã chấm dứt hoàn toàn hoạt động vận hành"
+          ],
           "legal_requirement_id": "LR-VN-AI-RISK-VERSION",
-          "requirement_proposition": "Đối với hệ thống rủi ro trung bình hoặc cao, hồ sơ phân loại trước khi đưa vào sử dụng phải nêu phiên bản hệ thống.",
+          "requirement_proposition": "Lưu giữ hồ sơ phân loại rủi ro trong suốt thời gian vận hành hệ thống",
           "requirement_title": "VN-AI-RISK-VERSION",
           "rule_id": "VN-AI-RISK-VERSION"
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "2d114b6ff61124691d80fecce1a8faef9e47473421a1a13a08a05bbe101d3ee5",
+        "digest_sha256": "f73f8b516cc9521df0f603e2b1dc0957d7f649ff09ed283e02a56924d5b28522",
         "rule_ids": [
           "VN-AI-RISK-VERSION"
         ],
         "rule_set_version_id": "VN-AI-RISK-VERSION-v3"
       },
-      "split": "DEV",
+      "split": "HOLDOUT",
       "task_category": "vn_ai_documentary_policy",
       "title": "VN-AI-RISK-VERSION"
     },
@@ -5777,7 +5822,7 @@
       "rule_definitions": [
         {
           "applicability_conditions": [
-            "Analyze the complete admitted Vietnamese legal source; retain relevant development, deployment, production and operational evidence. Apply each obligation actor, trigger, exception and temporal conditions without a separate business mode."
+            "Hệ thống AI đang được cung cấp hoặc triển khai cho người dùng"
           ],
           "concept": "INTERACTION_TRANSPARENCY",
           "criteria": [
@@ -5787,16 +5832,16 @@
             }
           ],
           "exceptions": [
-            "Trường hợp pháp luật có quy định khác theo khoản 1 Điều 11."
+            "Hệ thống đã dừng hoàn toàn việc cung ứng dịch vụ"
           ],
           "legal_requirement_id": "LR-VN-AI-INTERACTION-DISCLOSURE",
-          "requirement_proposition": "Nhà cung cấp bảo đảm người dùng nhận biết khi tương tác trực tiếp với hệ thống trí tuệ nhân tạo.",
+          "requirement_proposition": "Duy trì thông tin minh bạch trong suốt thời gian cung cấp hệ thống AI cho người dùng",
           "requirement_title": "VN-AI-INTERACTION-DISCLOSURE",
           "rule_id": "VN-AI-INTERACTION-DISCLOSURE"
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "bea8063e96752f69dbb648c1a9e21c16d50f66a327164f451640e1837a525c52",
+        "digest_sha256": "db98e582abbd465c8d9444c754d2aee42f4560ea90570daca9db52a0e362a118",
         "rule_ids": [
           "VN-AI-INTERACTION-DISCLOSURE"
         ],
@@ -6031,7 +6076,8 @@
       "rule_definitions": [
         {
           "applicability_conditions": [
-            "Analyze the complete admitted Vietnamese legal source; retain relevant development, deployment, production and operational evidence. Apply each obligation actor, trigger, exception and temporal conditions without a separate business mode."
+            "Hệ thống AI tạo ra nội dung âm thanh, hình ảnh hoặc video",
+            "Chức năng tạo hoặc xuất nội dung nằm trong quyền kiểm soát của hệ thống"
           ],
           "concept": "TECHNICAL_MARKING",
           "criteria": [
@@ -6041,16 +6087,16 @@
             }
           ],
           "exceptions": [
-            "Hệ thống nguồn mở hoặc cung cấp miễn phí được đánh giá theo cơ chế riêng tại khoản 5 Điều 17."
+            "Chức năng xuất ngoài phạm vi kiểm soát của hệ thống AI của nhà cung cấp"
           ],
           "legal_requirement_id": "LR-VN-AI-MEDIA-MARK",
-          "requirement_proposition": "Nhà cung cấp bảo đảm dấu máy đọc trên đầu ra âm thanh, hình ảnh hoặc video do hệ thống tạo ra.",
+          "requirement_proposition": "Duy trì dấu hiệu nhận biết kỹ thuật máy đọc được trong cấu trúc tệp tin hoặc dữ liệu qua các bước tạo, xuất và cung cấp",
           "requirement_title": "VN-AI-MEDIA-MARK",
           "rule_id": "VN-AI-MEDIA-MARK"
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "8f0c64b14fdde1e814520ff51d7fba6279934780a3eaa40b28995d2f7f938770",
+        "digest_sha256": "d1a7cdf96b024c92e528b8187e3dad0ebd03eed428efa87c09b492cdd9a31829",
         "rule_ids": [
           "VN-AI-MEDIA-MARK"
         ],
@@ -6213,7 +6259,8 @@
       "rule_definitions": [
         {
           "applicability_conditions": [
-            "Analyze the complete admitted Vietnamese legal source; retain relevant development, deployment, production and operational evidence. Apply each obligation actor, trigger, exception and temporal conditions without a separate business mode."
+            "Hệ thống AI theo mô hình phân phối mã nguồn mở hoặc miễn phí",
+            "Nội dung đầu ra được cung cấp cho công chúng"
           ],
           "concept": "TECHNICAL_MARKING",
           "criteria": [
@@ -6222,21 +6269,23 @@
               "statement": "Nhà cung cấp hệ thống nguồn mở hoặc miễn phí có đầu ra âm thanh, hình ảnh hoặc video thực hiện nghĩa vụ thông qua chức năng tích hợp hoặc phương tiện kỹ thuật công khai cho bên triển khai cấu hình và vận hành. Chỉ đánh giá hai con đường tại khoản 5 Điều 17. Công cụ công khai cần đã được kiểm tra có thể cấu hình và vận hành dấu. Nghĩa vụ bên triển khai khi cung cấp nội dung ra công cộng nằm ngoài check này."
             }
           ],
-          "exceptions": [],
+          "exceptions": [
+            "Nội dung sử dụng nội bộ không cung cấp ra công chúng"
+          ],
           "legal_requirement_id": "LR-VN-AI-OPEN-MARK-ENABLEMENT",
-          "requirement_proposition": "Nhà cung cấp hệ thống nguồn mở hoặc miễn phí có đầu ra âm thanh, hình ảnh hoặc video thực hiện nghĩa vụ thông qua chức năng tích hợp hoặc phương tiện kỹ thuật công khai cho bên triển khai cấu hình và vận hành.",
+          "requirement_proposition": "Bên triển khai hệ thống mã nguồn mở/miễn phí đánh dấu nội dung âm thanh, hình ảnh, video khi cung cấp cho công chúng",
           "requirement_title": "VN-AI-OPEN-MARK-ENABLEMENT",
           "rule_id": "VN-AI-OPEN-MARK-ENABLEMENT"
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "3bce1c0117720ccb70dabb20b48d60ec4d31d85d8d372f9737f38e454212cb56",
+        "digest_sha256": "002a7c3061fd39f421f0d293d10e22497726ec3f76f35982940267c6d435d615",
         "rule_ids": [
           "VN-AI-OPEN-MARK-ENABLEMENT"
         ],
         "rule_set_version_id": "VN-AI-OPEN-MARK-ENABLEMENT-v3"
       },
-      "split": "DEV",
+      "split": "HOLDOUT",
       "task_category": "vn_ai_documentary_policy",
       "title": "VN-AI-OPEN-MARK-ENABLEMENT"
     }
