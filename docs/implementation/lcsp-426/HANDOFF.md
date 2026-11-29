@@ -43,5 +43,17 @@ Per cluster (rows sharing a component): pull Figma → capture before at 1440/12
 ## Known pre-existing failures (not caused by this work)
 `assessment-discovery-interaction.test.tsx` (mock lacks `runs`), `legal-rule-output.test.tsx` UI-15 (IntersectionObserver in jsdom), `assessment-preview-locale.test.tsx`, `compliance-rule-sets-page.test.tsx` and the admin cancellation/replace tests (identical failures on baseline 6753d926e), `admin-billing-ui` AdminShell (cwd path), `admin-pricing-bff` (Windows `D:\D:` path), `live-evaluation-controls.web.test.ts` (no Python), `check:imports` (EPERM on `apps/api/.pytest_cache`), `tests/e2e/selected-rule-audit.spec.ts` (stale: opens the Overview tab).
 
-## Not yet done
-- End-of-delivery gates and the whole-branch review (see process above) — run them and record results here.
+## Status when work stopped (2026-11-29)
+- Commits on branch: tokens 5971a6d36, shell b868c3923 + 18b4ce52e, rows/table fc5677aa9, states/tones c7932346f, P6.A e0df0bf0e, P6.BC cb334f9c2, P6.D 981016249, review/gate fix wave 7aa1ca595 (plus docs/matrix commits). Nothing is pushed; no PR opened.
+- Matrix (P0: 5 BASELINED; P1: 15 VERIFIED, 4 BASELINED, 13 IN_PROGRESS; P2: 12 BASELINED; P3: 18 BASELINED; P4: 28 BASELINED, 1 IN_PROGRESS; P5: 21 BASELINED; P6: 17 VERIFIED, 19 IN_PROGRESS; P7: 16 BASELINED, 2 IN_PROGRESS).
+- Gates after the fix wave: tsc OK, check:contracts OK, check:business-logic-docs OK, coverage validator OK (171 rows). Web tests: .test.ts 589/590, .test.tsx 299/319; every remaining failure is pre-existing or environment (checked against baseline 6753d926e for preview-locale, compliance-rule-sets, UI-15): admin-pricing-bff, admin-billing AdminShell, assessment-discovery-interaction, compliance-rule-sets/admin cancel-replace, preview-locale, legal-rule-output UI-15. check:imports could not run here (EPERM). `--final --phase P1` / `--phase P6` still fail on the IN_PROGRESS rows listed in Open items.
+- Reviews done: P1.1+P1.2 cluster (fixed), P1.3 cluster (Important deferred: RED claim wording / hook-driven tests), one consolidated P1.4+P6 review (fixed in 7aa1ca595, scoped re-review: all addressed).
+- Small nits left: R163 expectedBehavior still mentions the removed key common.states.loading.description; JSDoc in audit-run-state.ts:22 says "resuming"; only R060/R062 1280 captures were not viewed individually; the PauseIcon next to the "Stop" label.
+
+## Next steps when resuming
+1. Decide the open design questions above; open follow-up Jira tickets for P2–P5, P7 and the prototype-only rows (and get Jira keys for R044/R088/R090).
+2. Finish R061 (Result Detail), R113/R132/R138/R139 evidence or dispositions, R161/R162/R165/R171 production wiring or dispositions.
+3. Run check:imports in an environment without the .pytest_cache permission problem, then the whole-branch review before opening the PR.
+
+## Not yet done (superseded by the sections above)
+- Only the items in Next steps remain.
