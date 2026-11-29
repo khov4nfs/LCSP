@@ -79,7 +79,6 @@ def main():
                             {
                                 "criterionId": f"{ar_id}:c-1",
                                 "legalRequirementIds": [req_id],
-                                "statement": "Verify control is implemented.",
                             }
                         ],
                         "investigationGoals": ["Verify implementation"],
