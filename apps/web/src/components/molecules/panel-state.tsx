@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PANEL_STATE_COPY_KEYS } from "@/components/config/panel-state.config";
 import {
+  PANEL_LOADING_LAYOUTS,
   PANEL_STATES,
   type PanelStateKind,
   type PanelStateProps,
@@ -13,7 +14,7 @@ import {
 import { appLocale } from "@/lib/locale";
 import { cn } from "@/lib/utils";
 
-export { PANEL_STATES };
+export { PANEL_LOADING_LAYOUTS, PANEL_STATES };
 export type { PanelStateKind };
 
 type ResolvedPanelCopy = {
@@ -25,12 +26,12 @@ type ResolvedPanelCopy = {
 /**
  * Business purpose: Decide which title, description and action label a panel state shows, so every data surface speaks with the same standard wording unless the feature has a more specific message.
  * Business rules:
- * - Caller-provided copy always wins; only missing fields fall back to the shared `common.states.*` keys of that state.
+ * - Caller-provided copy always wins. Standard title and description are used only when the caller supplied neither, so a caller that words only one of them never gets a default that may contradict it; the default action label may still fill in when an action is wired.
  * - An action label is only meaningful when the caller wired an action, so no default label is produced without `hasAction`.
  * - Populated has no standard copy: it shows a summary header only when the caller supplies one.
  * Execution flow:
  * 1. Look up the default copy keys registered for the state.
- * 2. Resolve each missing field in the active app locale.
+ * 2. Resolve the standard title and description in the active app locale only when the caller supplied no copy; resolve a missing action label.
  * 3. Drop the action label when no action callback exists.
  * Failure cases:
  * - States without registered defaults return only the caller copy; nothing is fabricated.
@@ -43,11 +44,17 @@ function resolvePanelCopy(
   hasAction: boolean,
 ): ResolvedPanelCopy {
   const keys = PANEL_STATE_COPY_KEYS[state];
+  const useStandardCopy = !copy.title && !copy.description;
   const title =
-    copy.title ?? (keys?.title ? resolveMessage(appLocale, keys.title) : undefined);
+    copy.title ??
+    (useStandardCopy && keys?.title
+      ? resolveMessage(appLocale, keys.title)
+      : undefined);
   const description =
     copy.description ??
-    (keys?.description ? resolveMessage(appLocale, keys.description) : undefined);
+    (useStandardCopy && keys?.description
+      ? resolveMessage(appLocale, keys.description)
+      : undefined);
   const actionLabel = hasAction
     ? (copy.actionLabel ??
       (keys?.action ? resolveMessage(appLocale, keys.action) : undefined))
@@ -150,7 +157,7 @@ function PanelCard({
 /**
  * Business purpose: Render standardized Populated, Empty, Filtered, Loading, Error, and Stale panel states aligned to Figma 1681:1307..1338 (Data UI State Matrix 1685:3275), so every data surface communicates availability, absence, failure and staleness the same way.
  * Business rules:
- * - Loading is a busy status with title, description and placeholder lines that keep the panel geometry; Error is an alert whose title is danger-toned and whose action retries; Empty and Filtered are statuses (Empty offers the primary create action, Filtered an outline reset action).
+ * - Loading is a busy status; by default it is the Figma card (optional caller title and description plus placeholder lines), and pages that must not shift layout opt into `loadingLayout="blocks"` for two full-width skeletons. No default loading description is invented; Error is an alert whose title is danger-toned and whose action retries; Empty and Filtered are statuses (Empty offers the primary create action, Filtered an outline reset action).
  * - Stale keeps existing data visible beneath the notice card with an optional refresh action, never hiding real records.
  * - Populated renders its content unchanged unless the caller asks for a summary header (title, description or action).
  * Execution flow:
@@ -169,6 +176,7 @@ export function PanelState({
   actionLabel,
   onAction,
   staleNotice,
+  loadingLayout = PANEL_LOADING_LAYOUTS.card,
   children,
   className,
 }: PanelStateProps) {
@@ -179,6 +187,21 @@ export function PanelState({
   );
 
   if (state === PANEL_STATES.loading) {
+    if (loadingLayout === PANEL_LOADING_LAYOUTS.blocks) {
+      return (
+        <div
+          role="status"
+          aria-label={title}
+          aria-busy={true}
+          className={cn("space-y-3", className)}
+          data-component="PanelState"
+          data-state="loading"
+        >
+          <Skeleton aria-hidden="true" className="h-24 w-full rounded-xl" />
+          <Skeleton aria-hidden="true" className="h-48 w-full rounded-xl" />
+        </div>
+      );
+    }
     return (
       <PanelCard
         {...copy}

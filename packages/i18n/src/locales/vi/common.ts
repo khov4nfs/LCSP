@@ -13,7 +13,6 @@ export const viCommon = {
     none: "Không cần hành động"
   },
   states: {
-    loading: { description: "Giữ nguyên bố cục trong khi đang tải bản ghi." },
     empty: {
       title: "Chưa có dữ liệu",
       description: "Các bản ghi sẽ xuất hiện tại đây khi có sẵn."
@@ -25,7 +24,7 @@ export const viCommon = {
     },
     error: {
       title: "Không thể tải kết quả",
-      description: "Kết quả đã lưu gần nhất không bị thay đổi. Hãy thử tải lại.",
+      description: "Hãy thử tải lại.",
       action: "Thử lại"
     },
     stale: {

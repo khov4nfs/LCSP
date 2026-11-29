@@ -12,9 +12,6 @@ type PanelStateCopyKeys = {
 export const PANEL_STATE_COPY_KEYS: Partial<
   Record<PanelStateKind, PanelStateCopyKeys>
 > = {
-  [PANEL_STATES.loading]: {
-    description: "common.states.loading.description",
-  },
   [PANEL_STATES.empty]: {
     title: "common.states.empty.title",
     description: "common.states.empty.description",
