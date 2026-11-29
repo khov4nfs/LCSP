@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { authoredLocalizationFixture } from "../../../../../test/support/authored-localization.fixture.js";
 import { describe, expect, it } from "@jest/globals";
 import {
@@ -218,6 +219,12 @@ describe("AssessmentHumanRequestSupport read projection", () => {
 
   it("loads pinned Vietnamese legal citations scoped to the assessment ruleSetVersionId without fabricating missing sources", async () => {
     const docRowId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+    const versionId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+    const chunkContent =
+      "2. Cơ quan, tổ chức, cá nhân chuyển dữ liệu cá nhân xuyên biên giới phải lập hồ sơ đánh giá tác động.";
+    const chunkSha = createHash("sha256")
+      .update(chunkContent, "utf8")
+      .digest("hex");
     const findManyCalls: unknown[] = [];
     const mockTx = {
       assessmentRule: {
@@ -229,14 +236,20 @@ describe("AssessmentHumanRequestSupport read projection", () => {
               legalRequirementLinks: [
                 {
                   legalRequirement: {
+                    legalRequirementId: "LR-91-20-2",
+                    title: "Đánh giá tác động chuyển dữ liệu cá nhân xuyên biên giới",
                     provenance: [
                       {
+                        legalSourceVersionId: versionId,
                         documentId: "91-2025-QH15",
                         locator: "art-20::cl-2",
-                        contentSha256: "a".repeat(64),
+                        contentSha256: chunkSha,
                         chunk: {
-                          content:
-                            "2. Cơ quan, tổ chức, cá nhân chuyển dữ liệu cá nhân xuyên biên giới phải lập hồ sơ đánh giá tác động.",
+                          legalSourceVersionId: versionId,
+                          documentId: "91-2025-QH15",
+                          locator: "art-20::cl-2",
+                          contentSha256: chunkSha,
+                          content: chunkContent,
                           sourceDocument: {
                             id: docRowId,
                             title: "Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15",
@@ -269,11 +282,14 @@ describe("AssessmentHumanRequestSupport read projection", () => {
     expect(citationsByRule.get("RULE-PRIMARY")?.[0]).toMatchObject({
       documentId: "91-2025-QH15",
       documentRowId: docRowId,
+      legalSourceVersionId: versionId,
       locator: "art-20::cl-2",
       effectiveStatus: "EFFECTIVE",
       effectiveDate: "2026-01-01",
       hasOriginal: true,
-      contentSha256: "a".repeat(64),
+      contentSha256: chunkSha,
+      provenanceVerified: true,
+      rawContent: chunkContent,
     });
     expect(citationsByRule.get("RULE-NO-PROVENANCE")).toBeUndefined();
 

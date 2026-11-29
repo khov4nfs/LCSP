@@ -1019,6 +1019,7 @@ export const enPages = {
       rawLegalRuleCollapse: "Collapse text",
       citationPinnedStatus: "Pinned source",
       citationPartialStatus: "Partial citation",
+      citationLoadingStatus: "Loading source",
       citationUnavailableStatus: "Source unavailable",
       citationMissingStatus: "Missing legal source",
       citationLoadingBody: "Loading pinned legal passage…",
@@ -1027,6 +1028,7 @@ export const enPages = {
       missingLegalCitationBody:
         "No verbatim legal passage or pinned source document is available for this item.",
       technicalProvenanceLabel: "Technical provenance",
+      effectiveStatusActive: "Effective",
       viewOriginalDocument: "Open original document",
       viewOriginalFile: "View original file",
       viewInLegalLibrary: "View in Legal Library",

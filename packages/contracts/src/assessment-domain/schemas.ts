@@ -420,10 +420,12 @@ export const humanRequestLegalCitationSchema = z.strictObject({
   rawContent: z.string().nullable().default(null),
   contentSha256: z.string().min(1).nullable().default(null),
   sourceSha256: z.string().min(1).nullable().default(null),
+  provenanceVerified: z.boolean().default(false),
   assessmentRuleId: z.string().min(1).nullable().default(null),
   criterionIds: z.array(z.string().min(1)).default([]),
   legalRequirementId: z.string().min(1).nullable().default(null),
   legalRequirementTitle: z.string().nullable().default(null),
+  legalRequirementTitles: z.array(z.string().min(1)).default([]),
 });
 export type HumanRequestLegalCitation = z.infer<
   typeof humanRequestLegalCitationSchema

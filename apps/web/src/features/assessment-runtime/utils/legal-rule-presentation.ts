@@ -17,6 +17,52 @@ import type {
 import { copy } from "./conversation-copy";
 
 /**
+ * Business purpose: Normalize PDF extraction artifacts (gazette running headers and excess blank lines) for customer-readable display without altering immutable original text or hashes.
+ * Business rules:
+ * - Strips only Công báo running page headers (e.g. `CÔNG BÁO/Số 971 + 972/Ngày 24-7-2025 25`) and collapses 3+ newlines.
+ * - Never alters statutory numbers, actors, modalities, or legal meaning.
+ * Execution flow:
+ * 1. Remove gazette running headers.
+ * 2. Collapse excessive blank lines and trim.
+ * Failure cases:
+ * - Empty input returns empty string.
+ * Side effects:
+ * - None: pure display helper.
+ */
+export function normalizeLegalExcerptForDisplay(rawText: string): string {
+  return rawText
+    .replace(/\r\n/g, "\n")
+    .replace(/\n?CÔNG BÁO\/Số\s+\d+\s*\+\s*\d+\/Ngày\s+\d{1,2}-\d{1,2}-\d{4}(?:\s+\d+)?\n?/gu, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+/**
+ * Business purpose: Format canonical locators (`art-20::cl-6::pt-a`) into human-readable Vietnamese legal addresses (`Điều 20, Khoản 6, Điểm a`).
+ * Business rules:
+ * - Preserves raw locator unchanged if segments do not match `art-` / `cl-` / `pt-`.
+ * Execution flow:
+ * 1. Split on `::` and map `art-N`, `cl-N`, `pt-X` segments.
+ * 2. Join with `, `.
+ * Failure cases:
+ * - Unrecognized locator returns input unchanged.
+ * Side effects:
+ * - None: pure string formatter.
+ */
+export function formatHumanReadableLocator(locator: string): string {
+  const parts = locator.split("::");
+  const formatted: string[] = [];
+  for (const part of parts) {
+    if (part.startsWith("art-")) formatted.push(`Điều ${part.slice(4)}`);
+    else if (part.startsWith("cl-")) formatted.push(`Khoản ${part.slice(3)}`);
+    else if (part.startsWith("pt-")) formatted.push(`Điểm ${part.slice(3)}`);
+    else if (part.startsWith("part-")) continue;
+    else return locator;
+  }
+  return formatted.length > 0 ? formatted.join(", ") : locator;
+}
+
+/**
  * Business purpose:
  * Extract human-readable document number from legal document identifier or text.
  *
@@ -253,6 +299,18 @@ export function buildLegalRulePresentationModel(params: {
   const step4Fulfillment = decision.rationale;
   const step5Conclusion = `${copy(`decision.outcomes.${outcome}`)} — ${decision.rationale}`;
 
+  // Only bind active-library documentRowId/links when the library's version matches the assessment's
+  // pinned legalSourceVersion; otherwise historical assessments must not link to active v2 documents.
+  const pinnedLegalVersionId =
+    provenance?.pins?.ruleSet?.legalSourceVersion ?? null;
+  const libraryVersionId =
+    (library as { legalSourceVersionId?: string | null } | null | undefined)
+      ?.legalSourceVersionId ?? null;
+  const libraryMatchesPinnedVersion =
+    Boolean(pinnedLegalVersionId) &&
+    Boolean(libraryVersionId) &&
+    pinnedLegalVersionId === libraryVersionId;
+
   const citations: LegalRuleCitationItem[] = [];
   const seenCitationKeys = new Set<string>();
   for (const req of catalogRule?.legalRequirements ?? []) {
@@ -260,9 +318,9 @@ export function buildLegalRulePresentationModel(params: {
       const key = `${src.documentId}::${src.locator}`;
       if (seenCitationKeys.has(key)) continue;
       seenCitationKeys.add(key);
-      const docMatch = library?.documents?.find(
-        (doc) => doc.documentId === src.documentId,
-      );
+      const docMatch = libraryMatchesPinnedVersion
+        ? library?.documents?.find((doc) => doc.documentId === src.documentId)
+        : undefined;
       const docTitle = src.documentId
         ? legalDocumentDisplayName(src.documentId, docMatch?.title)
         : docMatch?.title ?? src.documentId;
@@ -274,7 +332,7 @@ export function buildLegalRulePresentationModel(params: {
         documentTitle: docTitle,
         documentNumber: docNumber,
         documentRowId: docMatch?.id ?? null,
-        legalSourceVersionId: null,
+        legalSourceVersionId: pinnedLegalVersionId,
         locator: src.locator,
         sourceUrl: docMatch?.sourceUrl ?? null,
         effectiveStatus: docMatch?.sourceEffectStatus ?? null,

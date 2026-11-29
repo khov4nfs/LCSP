@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { HttpException, HttpStatus } from "@nestjs/common";
 import { AUTH_USER_ROLES } from "@lcsp/contracts/auth";
 import { AssessmentHumanRequestSupport } from "../../../infrastructure/persistence/assessment-human-request-support.service.js";
@@ -9,6 +10,11 @@ describe("GetHumanRequestsHandler (P10 read model + BOLA)", () => {
     const docRowId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
     const versionId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
     const ruleSetVersionId = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+    const chunkContent =
+      "2. Cơ quan, tổ chức, cá nhân chuyển dữ liệu cá nhân xuyên biên giới phải lập hồ sơ đánh giá tác động.";
+    const chunkSha = createHash("sha256")
+      .update(chunkContent, "utf8")
+      .digest("hex");
     const capturedWhere: unknown[] = [];
 
     const mockTx = {
@@ -66,10 +72,13 @@ describe("GetHumanRequestsHandler (P10 read model + BOLA)", () => {
                         legalSourceVersionId: versionId,
                         documentId: "91-2025-QH15",
                         locator: "art-20::cl-2",
-                        contentSha256: "d".repeat(64),
+                        contentSha256: chunkSha,
                         chunk: {
-                          content:
-                            "2. Cơ quan, tổ chức, cá nhân chuyển dữ liệu cá nhân xuyên biên giới phải lập hồ sơ đánh giá tác động.",
+                          legalSourceVersionId: versionId,
+                          documentId: "91-2025-QH15",
+                          locator: "art-20::cl-2",
+                          contentSha256: chunkSha,
+                          content: chunkContent,
                           sourceDocument: {
                             id: docRowId,
                             title: "Luật Bảo vệ dữ liệu cá nhân",
@@ -121,8 +130,206 @@ describe("GetHumanRequestsHandler (P10 read model + BOLA)", () => {
       locator: "art-20::cl-2",
       criterionIds: ["CRIT-TIA-1"],
       legalRequirementId: "LR-91-20-2",
+      legalRequirementTitles: [
+        "Đánh giá tác động chuyển dữ liệu cá nhân xuyên biên giới",
+      ],
       sourceSha256: "e".repeat(64),
-      contentSha256: "d".repeat(64),
+      contentSha256: chunkSha,
+      provenanceVerified: true,
+      rawContent: chunkContent,
+    });
+  });
+
+  it("fails closed when chunk SHA-256 mismatches provenance and merges many-to-many dependencies + requirements", async () => {
+    const docRowId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+    const versionId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+    const ruleSetVersionId = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+    const validContent =
+      "2. Cơ quan, tổ chức, cá nhân chuyển dữ liệu cá nhân xuyên biên giới phải lập hồ sơ đánh giá tác động.";
+    const validSha = createHash("sha256")
+      .update(validContent, "utf8")
+      .digest("hex");
+
+    const mockTx = {
+      assessment: {
+        findUnique: async () => ({
+          id: "assess-1",
+          ownerId: "owner-1",
+          runtime: null,
+        }),
+      },
+      assessmentCase: {
+        findUniqueOrThrow: async () => ({
+          assessmentId: "assess-1",
+          caseRevision: 4,
+          ruleSetVersionId,
+        }),
+      },
+      assessmentHumanRequest: {
+        findMany: async () => [
+          {
+            requestId: "22222222-2222-4222-8222-222222222222",
+            assessmentId: "assess-1",
+            requestRevision: 1,
+            caseRevision: 4,
+            status: "OPEN",
+            assessmentRuleId: "RULE-PRIMARY",
+            criterionIds: ["CRIT-1"],
+            question: "Doanh nghiệp có chuyển dữ liệu cá nhân ra nước ngoài không?",
+            unresolvedFact: "Chưa xác định luồng chuyển dữ liệu.",
+            decisionImpact: ["Xác định nghĩa vụ đánh giá tác động chuyển dữ liệu."],
+            resolutionAttempts: ["Đã kiểm tra cấu hình triển khai."],
+            controlType: "BOOLEAN",
+            choices: [],
+            checkpointId: null,
+            resolvedFactId: null,
+            answers: [],
+            dependencies: [
+              {
+                assessmentRuleId: "RULE-DEP-2",
+                criterionIds: ["CRIT-2"],
+                dependencyRole: "SECONDARY",
+              },
+            ],
+            factNeed: null,
+          },
+        ],
+      },
+      assessmentRule: {
+        findMany: async () => [
+          {
+            assessmentRuleId: "RULE-PRIMARY",
+            legalRequirementLinks: [
+              {
+                legalRequirement: {
+                  legalRequirementId: "LR-1",
+                  title: "Yêu cầu lập hồ sơ đánh giá tác động",
+                  provenance: [
+                    {
+                      legalSourceVersionId: versionId,
+                      documentId: "91-2025-QH15",
+                      locator: "art-20::cl-2",
+                      contentSha256: validSha,
+                      chunk: {
+                        legalSourceVersionId: versionId,
+                        documentId: "91-2025-QH15",
+                        locator: "art-20::cl-2",
+                        contentSha256: validSha,
+                        content: validContent,
+                        sourceDocument: {
+                          id: docRowId,
+                          title: "Luật Bảo vệ dữ liệu cá nhân",
+                          sourceUrl: null,
+                          sourceSha256: "e".repeat(64),
+                          sourceEffectStatus: "EFFECTIVE",
+                          effectiveDate: new Date("2026-01-01T00:00:00Z"),
+                          originalFileName: "91-2025-QH15.pdf",
+                          blobSha256: "f".repeat(64),
+                        },
+                      },
+                    },
+                  ],
+                },
+              },
+            ],
+          },
+          {
+            assessmentRuleId: "RULE-DEP-2",
+            legalRequirementLinks: [
+              {
+                legalRequirement: {
+                  legalRequirementId: "LR-2",
+                  title: "Yêu cầu lưu trữ và cập nhật hồ sơ chuyển dữ liệu",
+                  provenance: [
+                    {
+                      legalSourceVersionId: versionId,
+                      documentId: "91-2025-QH15",
+                      locator: "art-20::cl-2",
+                      contentSha256: validSha,
+                      chunk: {
+                        legalSourceVersionId: versionId,
+                        documentId: "91-2025-QH15",
+                        locator: "art-20::cl-2",
+                        contentSha256: validSha,
+                        content: validContent,
+                        sourceDocument: {
+                          id: docRowId,
+                          title: "Luật Bảo vệ dữ liệu cá nhân",
+                          sourceUrl: null,
+                          sourceSha256: "e".repeat(64),
+                          sourceEffectStatus: "EFFECTIVE",
+                          effectiveDate: new Date("2026-01-01T00:00:00Z"),
+                          originalFileName: "91-2025-QH15.pdf",
+                          blobSha256: "f".repeat(64),
+                        },
+                      },
+                    },
+                    {
+                      legalSourceVersionId: versionId,
+                      documentId: "91-2025-QH15",
+                      locator: "art-20::cl-6::pt-a",
+                      contentSha256: "0".repeat(64),
+                      chunk: {
+                        legalSourceVersionId: versionId,
+                        documentId: "91-2025-QH15",
+                        locator: "art-20::cl-6::pt-a",
+                        contentSha256: "0".repeat(64),
+                        content: "Nội dung bị sửa đổi không khớp SHA-256.",
+                        sourceDocument: {
+                          id: docRowId,
+                          title: "Luật Bảo vệ dữ liệu cá nhân",
+                          sourceUrl: null,
+                          sourceSha256: "e".repeat(64),
+                          sourceEffectStatus: "EFFECTIVE",
+                          effectiveDate: new Date("2026-01-01T00:00:00Z"),
+                          originalFileName: "91-2025-QH15.pdf",
+                          blobSha256: "f".repeat(64),
+                        },
+                      },
+                    },
+                  ],
+                },
+              },
+            ],
+          },
+        ],
+      },
+    };
+
+    const prisma = {
+      $transaction: async <T>(fn: (tx: typeof mockTx) => Promise<T>) => fn(mockTx),
+    } as never;
+    const projectionService = { projectDocument: async (d: unknown) => d } as never;
+    const support = new AssessmentHumanRequestSupport(projectionService);
+    const handler = new GetHumanRequestsHandler(prisma, support);
+
+    const res = await handler.execute(
+      new GetHumanRequestsQuery("assess-1", {
+        userId: "owner-1",
+        role: AUTH_USER_ROLES.customer,
+      } as never, "corr-merge"),
+    );
+
+    const citations = res.requests[0]?.legalCitations ?? [];
+    expect(citations).toHaveLength(2);
+    const mergedValid = citations.find((c) => c.locator === "art-20::cl-2");
+    expect(mergedValid).toMatchObject({
+      provenanceVerified: true,
+      rawContent: validContent,
+    });
+    expect(mergedValid?.criterionIds).toEqual(
+      expect.arrayContaining(["CRIT-1", "CRIT-2"]),
+    );
+    expect(mergedValid?.legalRequirementTitles).toEqual(
+      expect.arrayContaining([
+        "Yêu cầu lập hồ sơ đánh giá tác động",
+        "Yêu cầu lưu trữ và cập nhật hồ sơ chuyển dữ liệu",
+      ]),
+    );
+    const tampered = citations.find((c) => c.locator === "art-20::cl-6::pt-a");
+    expect(tampered).toMatchObject({
+      provenanceVerified: false,
+      rawContent: null,
     });
   });
 

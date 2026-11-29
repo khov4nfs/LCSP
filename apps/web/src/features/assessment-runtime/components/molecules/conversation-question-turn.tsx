@@ -102,8 +102,9 @@ export function ConversationQuestionTurn({
                   contentSha256={citation.contentSha256}
                   sourceSha256={citation.sourceSha256}
                   legalSourceVersionId={citation.legalSourceVersionId}
+                  provenanceVerified={citation.provenanceVerified}
                   legalRequirementTitle={citation.legalRequirementTitle}
-                  criterionIds={citation.criterionIds}
+                  legalRequirementTitles={citation.legalRequirementTitles}
                   allowLibraryFallback={false}
                 />
               ))}

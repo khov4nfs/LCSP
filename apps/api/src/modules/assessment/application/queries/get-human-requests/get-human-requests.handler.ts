@@ -48,21 +48,30 @@ export class GetHumanRequestsHandler implements IQueryHandler<GetHumanRequestsQu
         requests: await Promise.all(
           rows.map((row) => {
             const deps = humanRequestDependenciesOf(row);
-            const seen = new Set<string>();
-            const citations: HumanRequestLegalCitation[] = [];
+            const byKey = new Map<string, HumanRequestLegalCitation>();
             for (const dep of deps) {
               for (const cit of citationsByRule.get(dep.assessmentRuleId) ?? []) {
                 const key = `${cit.legalSourceVersionId ?? ""}::${cit.documentId}::${cit.locator}::${cit.contentSha256 ?? ""}`;
-                if (!seen.has(key)) {
-                  seen.add(key);
-                  citations.push({
+                const existing = byKey.get(key);
+                if (existing) {
+                  existing.criterionIds = [
+                    ...new Set([...existing.criterionIds, ...dep.criterionIds]),
+                  ];
+                  for (const t of cit.legalRequirementTitles) {
+                    if (!existing.legalRequirementTitles.includes(t)) {
+                      existing.legalRequirementTitles.push(t);
+                    }
+                  }
+                } else {
+                  byKey.set(key, {
                     ...cit,
-                    criterionIds: dep.criterionIds,
+                    criterionIds: [...dep.criterionIds],
+                    legalRequirementTitles: [...cit.legalRequirementTitles],
                   });
                 }
               }
             }
-            return this.support.view(row, input.locale, citations);
+            return this.support.view(row, input.locale, [...byKey.values()]);
           }),
         ),
       };

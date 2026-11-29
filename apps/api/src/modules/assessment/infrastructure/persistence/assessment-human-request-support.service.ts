@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import {
   AUTHORED_LOCALIZATION_ENTITIES,
   assessmentHumanRequestViewSchema,
@@ -161,7 +162,11 @@ export class AssessmentHumanRequestSupport {
                     contentSha256: true,
                     chunk: {
                       select: {
+                        legalSourceVersionId: true,
+                        documentId: true,
+                        locator: true,
                         content: true,
+                        contentSha256: true,
                         sourceDocument: {
                           select: {
                             id: true,
@@ -186,16 +191,34 @@ export class AssessmentHumanRequestSupport {
     });
 
     for (const rule of rules) {
-      const seen = new Set<string>();
-      const citations: HumanRequestLegalCitation[] = [];
+      const byKey = new Map<string, HumanRequestLegalCitation>();
       for (const link of rule.legalRequirementLinks) {
         const req = link.legalRequirement;
         for (const prov of req.provenance) {
           const dedupKey = `${prov.legalSourceVersionId}::${prov.documentId}::${prov.locator}::${prov.contentSha256}`;
-          if (seen.has(dedupKey)) continue;
-          seen.add(dedupKey);
-          const srcDoc = prov.chunk.sourceDocument;
-          citations.push({
+          const existing = byKey.get(dedupKey);
+          if (existing) {
+            if (req.title && !existing.legalRequirementTitles.includes(req.title)) {
+              existing.legalRequirementTitles.push(req.title);
+            }
+            continue;
+          }
+          const chunk = prov.chunk;
+          const computedSha = createHash("sha256")
+            .update(chunk.content, "utf8")
+            .digest("hex");
+          // Fail closed: provenance is verified only when chunk content, stored chunk digest,
+          // provenance digest, version ID, documentId, and locator all match.
+          const provenanceVerified =
+            computedSha === prov.contentSha256 &&
+            (!chunk.contentSha256 || chunk.contentSha256 === prov.contentSha256) &&
+            (!chunk.legalSourceVersionId ||
+              chunk.legalSourceVersionId === prov.legalSourceVersionId) &&
+            (!chunk.documentId || chunk.documentId === prov.documentId) &&
+            (!chunk.locator || chunk.locator === prov.locator);
+
+          const srcDoc = chunk.sourceDocument;
+          byKey.set(dedupKey, {
             documentId: prov.documentId,
             documentTitle: srcDoc.title || prov.documentId,
             documentNumber: formatStatutoryDocumentNumber(
@@ -211,17 +234,19 @@ export class AssessmentHumanRequestSupport {
               ? srcDoc.effectiveDate.toISOString().slice(0, 10)
               : null,
             hasOriginal: Boolean(srcDoc.blobSha256 || srcDoc.originalFileName),
-            rawContent: prov.chunk.content,
+            rawContent: provenanceVerified ? chunk.content : null,
             contentSha256: prov.contentSha256,
             sourceSha256: srcDoc.sourceSha256 ?? null,
+            provenanceVerified,
             assessmentRuleId: rule.assessmentRuleId,
             criterionIds: [],
             legalRequirementId: req.legalRequirementId,
             legalRequirementTitle: req.title,
+            legalRequirementTitles: req.title ? [req.title] : [],
           });
         }
       }
-      byRule.set(rule.assessmentRuleId, citations);
+      byRule.set(rule.assessmentRuleId, [...byKey.values()]);
     }
     return byRule;
   }

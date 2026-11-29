@@ -16,6 +16,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { useLegalLibraryChunkPageQuery } from "@/lib/api/legal-source-queries";
 import { copy } from "../../utils/conversation-copy";
+import {
+  formatHumanReadableLocator,
+  normalizeLegalExcerptForDisplay,
+} from "../../utils/legal-rule-presentation";
 
 export type RawLegalRuleViewerProps = {
   documentTitle: string;
@@ -30,8 +34,9 @@ export type RawLegalRuleViewerProps = {
   contentSha256?: string | null;
   sourceSha256?: string | null;
   legalSourceVersionId?: string | null;
+  provenanceVerified?: boolean;
   legalRequirementTitle?: string | null;
-  criterionIds?: readonly string[];
+  legalRequirementTitles?: readonly string[];
   allowLibraryFallback?: boolean;
 };
 
@@ -47,18 +52,18 @@ export type CitationViewState =
   (typeof CITATION_VIEW_STATES)[keyof typeof CITATION_VIEW_STATES];
 
 /**
- * Business purpose: Render a reusable pinned Vietnamese legal citation and verbatim passage without fabricating or substituting sources.
+ * Business purpose: Render a reusable pinned Vietnamese legal citation and verbatim passage without fabricating or substituting unverified sources.
  * Business rules:
- * - Uses unique per-instance IDs (`useId()`) for headings and `aria-controls` so multiple citations remain accessible.
- * - Never performs fuzzy substring locator matching (`art-20::cl-1` never matches `art-20::cl-10` or `art-20`).
- * - Prefers pinned API `rawContent` exclusively and disables active-library fallback when `rawContent` is present or `allowLibraryFallback` is false.
- * - Distinguishes `LOADING`, `UNAVAILABLE`, `PINNED`, `PARTIAL`, and `MISSING` states honestly.
+ * - Uses unique per-instance IDs (`useId()`) for headings and `aria-controls`.
+ * - Requires `provenanceVerified === true` plus `contentSha256` and `legalSourceVersionId` (or verified exact chunk match) to enter `PINNED`; unverified or hash-mismatched content fails closed to `UNAVAILABLE`/`PARTIAL`.
+ * - Never performs fuzzy substring locator matching or exposes internal criterion IDs to customers.
+ * - Normalizes PDF gazette headers for display via `normalizeLegalExcerptForDisplay` while keeping immutable hashes intact.
  * Execution flow:
  * 1. Query chunk page only when `rawContent` is absent, `documentRowId` is present, and `allowLibraryFallback` is true.
- * 2. Match strictly by exact `item.locator === locator` and verify `contentSha256` if both are present.
- * 3. Render status badge, human-readable locator/effective metadata, verbatim passage (or honest fallback), and collapsible technical provenance.
+ * 2. Compute `citationState` across `LOADING`, `UNAVAILABLE`, `PINNED`, `PARTIAL`, and `MISSING`.
+ * 3. Render compact human-readable header, verified passage (never cached on error), deep link with locator, and collapsible technical provenance.
  * Failure cases:
- * - Hash mismatch, query error, or missing excerpt never displays `PINNED`.
+ * - Hash mismatch, query error, or missing provenance never displays `PINNED`.
  * Side effects:
  * - Queries `useLegalLibraryChunkPageQuery` only when fallback is enabled and `rawContent` is absent.
  */
@@ -75,8 +80,9 @@ export function RawLegalRuleViewer({
   contentSha256,
   sourceSha256,
   legalSourceVersionId,
+  provenanceVerified,
   legalRequirementTitle,
-  criterionIds = [],
+  legalRequirementTitles = [],
   allowLibraryFallback = false,
 }: RawLegalRuleViewerProps) {
   const [isExpanded, setIsExpanded] = useState(false);
@@ -102,39 +108,61 @@ export function RawLegalRuleViewer({
     matchedChunk && "contentSha256" in matchedChunk
       ? (matchedChunk as { contentSha256?: string | null }).contentSha256 ?? null
       : null;
-  const hasHashMismatch = Boolean(
-    !rawContent &&
-      matchedChunk &&
-      contentSha256 &&
-      chunkDigest &&
-      chunkDigest !== contentSha256,
-  );
+  const hasHashMismatch =
+    provenanceVerified === false ||
+    Boolean(
+      !rawContent &&
+        matchedChunk &&
+        contentSha256 &&
+        chunkDigest &&
+        chunkDigest !== contentSha256,
+    );
 
-  const verifiedContent =
-    rawContent && rawContent.length > 0
-      ? rawContent
-      : !hasHashMismatch && matchedChunk?.content
-        ? matchedChunk.content
-        : null;
+  const hasVerifiedApiExcerpt =
+    provenanceVerified === true &&
+    Boolean(rawContent && rawContent.length > 0) &&
+    Boolean(contentSha256) &&
+    Boolean(legalSourceVersionId);
 
-  const citationState: CitationViewState =
-    shouldQueryChunks && chunksQuery.isLoading
-      ? CITATION_VIEW_STATES.LOADING
-      : (shouldQueryChunks && chunksQuery.isError) || hasHashMismatch
-        ? CITATION_VIEW_STATES.UNAVAILABLE
-        : verifiedContent
-          ? CITATION_VIEW_STATES.PINNED
-          : documentRowId
-            ? CITATION_VIEW_STATES.PARTIAL
-            : CITATION_VIEW_STATES.MISSING;
+  const hasVerifiedChunkExcerpt =
+    Boolean(matchedChunk?.content) &&
+    !hasHashMismatch &&
+    Boolean(legalSourceVersionId) &&
+    Boolean(contentSha256 && chunkDigest && chunkDigest === contentSha256);
 
-  const isLong = (verifiedContent?.length ?? 0) > 300;
+  const isLoading = shouldQueryChunks && chunksQuery.isLoading;
+  const isErrorOrMismatch =
+    (shouldQueryChunks && chunksQuery.isError) || hasHashMismatch;
+
+  const citationState: CitationViewState = isLoading
+    ? CITATION_VIEW_STATES.LOADING
+    : isErrorOrMismatch
+      ? CITATION_VIEW_STATES.UNAVAILABLE
+      : hasVerifiedApiExcerpt || hasVerifiedChunkExcerpt
+        ? CITATION_VIEW_STATES.PINNED
+        : documentRowId || rawContent
+          ? CITATION_VIEW_STATES.PARTIAL
+          : CITATION_VIEW_STATES.MISSING;
+
+  // Never render cached content when UNAVAILABLE.
+  const displayContent =
+    citationState === CITATION_VIEW_STATES.PINNED
+      ? normalizeLegalExcerptForDisplay(
+          hasVerifiedApiExcerpt
+            ? (rawContent as string)
+            : (matchedChunk?.content as string),
+        )
+      : null;
+
+  const isLong = (displayContent?.length ?? 0) > 280;
+  const requirementLabels =
+    legalRequirementTitles.length > 0
+      ? legalRequirementTitles
+      : legalRequirementTitle
+        ? [legalRequirementTitle]
+        : [];
   const hasTechnicalDetails = Boolean(
-    contentSha256 ||
-      sourceSha256 ||
-      legalSourceVersionId ||
-      legalRequirementTitle ||
-      criterionIds.length > 0,
+    contentSha256 || sourceSha256 || legalSourceVersionId || requirementLabels.length > 0,
   );
 
   const statusBadgeClass =
@@ -142,27 +170,40 @@ export function RawLegalRuleViewer({
       ? "border-status-success-border bg-status-success-bg text-status-success"
       : citationState === CITATION_VIEW_STATES.UNAVAILABLE
         ? "border-status-danger-border bg-status-danger-bg text-status-danger"
-        : "border-status-warning-border bg-status-warning-bg text-status-warning";
+        : citationState === CITATION_VIEW_STATES.LOADING
+          ? "border-status-info-border bg-status-info-bg text-status-info"
+          : "border-status-warning-border bg-status-warning-bg text-status-warning";
 
   const statusLabelKey =
     citationState === CITATION_VIEW_STATES.PINNED
       ? "decision.citationPinnedStatus"
       : citationState === CITATION_VIEW_STATES.PARTIAL
         ? "decision.citationPartialStatus"
-        : citationState === CITATION_VIEW_STATES.UNAVAILABLE
-          ? "decision.citationUnavailableStatus"
-          : "decision.citationMissingStatus";
+        : citationState === CITATION_VIEW_STATES.LOADING
+          ? "decision.citationLoadingStatus"
+          : citationState === CITATION_VIEW_STATES.UNAVAILABLE
+            ? "decision.citationUnavailableStatus"
+            : "decision.citationMissingStatus";
+
+  const humanLocator = formatHumanReadableLocator(locator);
+  const localizedEffect =
+    effectiveStatus === "EFFECTIVE"
+      ? copy("decision.effectiveStatusActive")
+      : effectiveStatus;
+  const deepLinkHref = documentRowId
+    ? `/laws/${encodeURIComponent(documentRowId)}?locator=${encodeURIComponent(locator)}`
+    : null;
 
   return (
     <section
       data-slot="raw-legal-rule-viewer"
       data-citation-status={citationState}
       aria-labelledby={headingId}
-      className="flex flex-col gap-3 rounded-lg border border-border/80 bg-muted/20 p-4"
+      className="flex flex-col gap-2.5 rounded-lg border border-border/80 bg-muted/20 p-3.5"
     >
-      {/* Header with Title, Statutory Number, Locator, and Status */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-3">
-        <div className="flex flex-wrap items-center gap-2">
+      {/* Compact Header with Title, Statutory Number, Human-Readable Locator, and Status */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-2.5">
+        <div className="flex flex-wrap items-center gap-1.5">
           <Badge
             variant="outline"
             className="flex h-auto max-w-full items-center gap-1.5 py-1 whitespace-normal text-left font-medium"
@@ -176,7 +217,7 @@ export function RawLegalRuleViewer({
             </Badge>
           )}
           <Badge variant="default" className="font-semibold text-xs">
-            {locator}
+            {humanLocator}
           </Badge>
           <Badge variant="outline" className={cn("text-xs", statusBadgeClass)}>
             {copy(statusLabelKey)}
@@ -185,10 +226,10 @@ export function RawLegalRuleViewer({
 
         {/* Legal Effect Status */}
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
-          {effectiveStatus && (
+          {localizedEffect && (
             <span className="flex items-center gap-1 font-medium text-emerald-700 dark:text-emerald-400">
               <ShieldCheckIcon className="size-3.5" aria-hidden="true" />
-              {effectiveStatus}
+              {localizedEffect}
             </span>
           )}
           {effectiveDate && <span>· {effectiveDate}</span>}
@@ -196,7 +237,7 @@ export function RawLegalRuleViewer({
       </div>
 
       {/* Verbatim Content Box */}
-      <div className="relative rounded-md border-l-4 border-primary bg-card/80 p-3.5 font-serif text-sm leading-relaxed text-foreground shadow-xs">
+      <div className="relative rounded-md border-l-4 border-primary bg-card/80 p-3 text-sm leading-relaxed text-foreground shadow-xs">
         <h4 id={headingId} className="sr-only">
           {copy("decision.rawLegalRule")}
         </h4>
@@ -207,18 +248,18 @@ export function RawLegalRuleViewer({
             <Skeleton className="h-4 w-5/6" />
             <Skeleton className="h-4 w-4/6" />
           </div>
-        ) : verifiedContent ? (
+        ) : displayContent ? (
           <div
             id={contentId}
             className={cn(
               "whitespace-pre-wrap font-sans text-sm",
-              !isExpanded && isLong && "line-clamp-4 overflow-hidden",
+              !isExpanded && isLong && "line-clamp-3 overflow-hidden",
             )}
           >
-            {verifiedContent}
+            {displayContent}
           </div>
         ) : (
-          <p className="font-sans text-sm italic text-muted-foreground">
+          <p className="font-sans text-xs italic text-muted-foreground">
             {copy(
               citationState === CITATION_VIEW_STATES.PARTIAL
                 ? "decision.partialLegalCitationBody"
@@ -229,8 +270,8 @@ export function RawLegalRuleViewer({
           </p>
         )}
 
-        {isLong && verifiedContent && (
-          <div className="mt-2 flex justify-end">
+        {isLong && displayContent && (
+          <div className="mt-1.5 flex justify-end">
             <Button
               type="button"
               variant="ghost"
@@ -256,31 +297,37 @@ export function RawLegalRuleViewer({
         )}
       </div>
 
-      {/* Technical Provenance & External Actions */}
-      <div className="flex flex-col gap-2 pt-1 text-xs">
+      {/* Technical Provenance & Safe Pinned Links */}
+      <div className="flex flex-col gap-2 text-xs">
         {hasTechnicalDetails ? (
           <details className="rounded-md border border-border/60 bg-background/60 px-3 py-1.5 text-muted-foreground">
             <summary className="cursor-pointer font-medium text-foreground/80 select-none">
               {copy("decision.technicalProvenanceLabel")}
             </summary>
-            <div className="mt-1.5 space-y-1 font-mono text-[11px] break-all">
-              {legalRequirementTitle ? <div>{legalRequirementTitle}</div> : null}
-              {criterionIds.length > 0 ? (
-                <div>criteria: {criterionIds.join(", ")}</div>
-              ) : null}
+            <div className="mt-1.5 space-y-1 text-[11px] break-all">
+              {requirementLabels.map((title) => (
+                <div key={title} className="font-sans text-foreground/85">
+                  {title}
+                </div>
+              ))}
+              <div className="font-mono">locator: {locator}</div>
               {legalSourceVersionId ? (
-                <div>versionId: {legalSourceVersionId}</div>
+                <div className="font-mono">versionId: {legalSourceVersionId}</div>
               ) : null}
-              {contentSha256 ? <div>contentSha256: {contentSha256}</div> : null}
-              {sourceSha256 ? <div>sourceSha256: {sourceSha256}</div> : null}
+              {contentSha256 ? (
+                <div className="font-mono">contentSha256: {contentSha256}</div>
+              ) : null}
+              {sourceSha256 ? (
+                <div className="font-mono">sourceSha256: {sourceSha256}</div>
+              ) : null}
             </div>
           </details>
         ) : null}
 
         <div className="flex flex-wrap items-center gap-2">
-          {documentRowId && (
+          {deepLinkHref && citationState !== CITATION_VIEW_STATES.UNAVAILABLE && (
             <Link
-              href={`/laws/${encodeURIComponent(documentRowId)}`}
+              href={deepLinkHref}
               className={cn(
                 buttonVariants({ variant: "outline", size: "sm" }),
                 "h-8 gap-1.5 text-xs",
@@ -290,7 +337,7 @@ export function RawLegalRuleViewer({
               <span>{copy("decision.viewOriginalDocument")}</span>
             </Link>
           )}
-          {documentRowId && hasOriginal && (
+          {documentRowId && hasOriginal && citationState !== CITATION_VIEW_STATES.UNAVAILABLE && (
             <Link
               href={`/laws/${encodeURIComponent(documentRowId)}/file`}
               className={cn(
