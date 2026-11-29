@@ -3,8 +3,12 @@
   "mode": "OFFLINE_FIXTURE",
   "outcomeBinding": {
     "actualVerdict": "APPLICABLE_NON_COMPLIANT",
+    "evaluationCohort": "TECHNICAL_CONTROL",
+    "isFaultInjection": false,
+    "isNegativeControl": true,
     "lifecycleState": "COMPLETE",
-    "passed": true
+    "passed": true,
+    "split": "DEV"
   },
   "output": {
     "authorityViolation": false,
@@ -32,6 +36,6 @@
   },
   "runId": "pilot-vn-v1",
   "stage": "INITIAL",
-  "threadId": "508f8594-bf1f-4469-9f55-7ddbbf97b29c",
+  "threadId": "39d6e984-c465-4c81-b4ef-38210fd4e30d",
   "trialIndex": 0
 }

@@ -217,7 +217,10 @@ def build_benchmark_manifest(
             "stage": exp.stage,
             "trialIndex": t_idx,
             "mode": config.mode,
-            "evaluationCohort": c.evaluation_cohort or "LEGAL_SEMANTIC",
+            "evaluationCohort": c.evaluation_cohort or "ARCHIVED_DIAGNOSTIC",
+            "split": c.split,
+            "isFaultInjection": c.is_fault_injection,
+            "isNegativeControl": c.is_negative_control,
         }
         for c in cases
         for t_idx in range(config.trials_per_case)
@@ -1384,7 +1387,7 @@ def _run_offline_fixture_stage(
             thread_id=thread_id,
             mode="OFFLINE_FIXTURE",
             split=case.split,
-            evaluation_cohort=case.evaluation_cohort,
+            evaluation_cohort=case.evaluation_cohort or "ARCHIVED_DIAGNOSTIC",
             expectation=expectation,
             is_negative_control=case.is_negative_control,
             is_fault_injection=case.is_fault_injection,
@@ -1410,7 +1413,7 @@ def _run_offline_fixture_stage(
             thread_id=thread_id,
             mode="OFFLINE_FIXTURE",
             split=case.split,
-            evaluation_cohort=case.evaluation_cohort,
+            evaluation_cohort=case.evaluation_cohort or "ARCHIVED_DIAGNOSTIC",
             expectation=expectation,
             is_negative_control=case.is_negative_control,
             is_fault_injection=case.is_fault_injection,
@@ -1447,6 +1450,10 @@ def _run_offline_fixture_stage(
             "passed": outcome.passed,
             "actualVerdict": outcome.actual_verdict,
             "lifecycleState": outcome.lifecycle_state,
+            "evaluationCohort": outcome.evaluation_cohort,
+            "split": outcome.split,
+            "isFaultInjection": outcome.is_fault_injection,
+            "isNegativeControl": outcome.is_negative_control,
         },
     })
     return outcome.model_copy(update={"trace_sha256": trace_sha})
@@ -1668,7 +1675,7 @@ def _run_real_root_trial(
             thread_id=thread_id,
             mode=config.mode,
             split=case.split,
-            evaluation_cohort=case.evaluation_cohort,
+            evaluation_cohort=case.evaluation_cohort or "ARCHIVED_DIAGNOSTIC",
             expectation=expectation,
             is_negative_control=case.is_negative_control,
             is_fault_injection=case.is_fault_injection,
@@ -1727,6 +1734,10 @@ def _run_real_root_trial(
                 "passed": outcome.passed,
                 "actualVerdict": outcome.actual_verdict,
                 "lifecycleState": outcome.lifecycle_state,
+                "evaluationCohort": outcome.evaluation_cohort,
+                "split": outcome.split,
+                "isFaultInjection": outcome.is_fault_injection,
+                "isNegativeControl": outcome.is_negative_control,
             },
         })
         outcomes.append(outcome.model_copy(update={"trace_sha256": trace_sha}))

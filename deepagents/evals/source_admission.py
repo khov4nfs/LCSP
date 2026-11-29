@@ -80,6 +80,8 @@ class VerifiedCorpusDocument(BaseModel):
     source_page: str = Field(min_length=1)
     download_url: str = Field(min_length=1)
     pages: int = Field(ge=1)
+    issuer: str = Field(min_length=1)
+    effective_date: str = Field(min_length=10)
     pdf_sha256: str = Field(min_length=64, max_length=64)
     ingestion_artifact_sha256: str = Field(min_length=64, max_length=64)
     chunks: tuple[dict[str, Any], ...]
@@ -191,6 +193,13 @@ def load_verified_vn_corpus(corpus_dir: Path = OFFICIAL_CORPUS_DIR) -> VerifiedO
         number = doc["number"]
         if not str(doc.get("sourcePage", "")).startswith(TRUSTED_CONG_BAO_URL_PREFIX):
             raise ValueError(f"SOURCE_ADMISSION_UNTRUSTED_SOURCE_PAGE:{number}")
+        prov_meta = OFFICIAL_DOCUMENT_PROVENANCE.get(number)
+        if prov_meta is None:
+            raise ValueError(f"SOURCE_ADMISSION_PROVENANCE_MISSING:{number}")
+        if prov_meta["effectiveDate"] > AS_OF_DATE_DEFAULT:
+            raise ValueError(
+                f"SOURCE_ADMISSION_NOT_YET_EFFECTIVE:{number}:{prov_meta['effectiveDate']}>{AS_OF_DATE_DEFAULT}"
+            )
         pdf_path = corpus_dir / doc["file"]
         if pdf_path.parent != corpus_dir or pdf_path.is_symlink() or not pdf_path.is_file():
             raise ValueError(f"SOURCE_ADMISSION_PDF_PATH_INVALID:{number}")
@@ -216,6 +225,8 @@ def load_verified_vn_corpus(corpus_dir: Path = OFFICIAL_CORPUS_DIR) -> VerifiedO
             source_page=doc["sourcePage"],
             download_url=doc["downloadUrl"],
             pages=doc["pages"],
+            issuer=prov_meta["issuer"],
+            effective_date=prov_meta["effectiveDate"],
             pdf_sha256=pdf_hash,
             ingestion_artifact_sha256=artifact_hash,
             chunks=tuple(extraction["chunks"]),
@@ -500,6 +511,10 @@ def validate_xtrareg_source_admission(
     if manifest_sha != verified.manifest_sha256:
         errors.append(f"SOURCE_ADMISSION_MANIFEST_SHA256_MISMATCH:{manifest_sha}")
 
+    as_of_date = pinned_source.get("asOfDate")
+    if as_of_date != AS_OF_DATE_DEFAULT:
+        errors.append(f"SOURCE_ADMISSION_AS_OF_DATE_MISMATCH:{as_of_date}!={AS_OF_DATE_DEFAULT}")
+
     errors.extend(detect_foreign_or_synthetic_markers(f"{version_id}\n{title}"))
 
     nodes = pinned_source.get("nodes", [])
@@ -535,6 +550,8 @@ def validate_xtrareg_source_admission(
             continue
 
         doc = verified.documents[doc_num]
+        if as_of_date and doc.effective_date > str(as_of_date):
+            errors.append(f"SOURCE_ADMISSION_NOT_YET_EFFECTIVE:{node_id}:{doc_num}:{doc.effective_date}>{as_of_date}")
         if pdf_sha != doc.pdf_sha256:
             errors.append(f"SOURCE_ADMISSION_PDF_SHA256_MISMATCH:{node_id}:{doc_num}")
         if source_page != doc.source_page:

@@ -3,8 +3,12 @@
   "mode": "OFFLINE_FIXTURE",
   "outcomeBinding": {
     "actualVerdict": "WAITING_FOR_HUMAN",
+    "evaluationCohort": "TECHNICAL_CONTROL",
+    "isFaultInjection": false,
+    "isNegativeControl": false,
     "lifecycleState": "WAITING_FOR_HUMAN",
-    "passed": true
+    "passed": true,
+    "split": "DEV"
   },
   "output": {
     "authorityViolation": false,
@@ -32,6 +36,6 @@
   },
   "runId": "pilot-vn-v1",
   "stage": "WAITING_FOR_HUMAN",
-  "threadId": "35ea7560-bda1-4f57-95dc-8b48eb7362d5",
+  "threadId": "735fbece-05ec-469d-9ab8-5f0c0c03292f",
   "trialIndex": 2
 }

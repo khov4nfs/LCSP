@@ -14,7 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 # Canonical execution modes; offline CI only permits OFFLINE_FIXTURE and SCRIPTED.
 ExecutionMode = Literal["OFFLINE_FIXTURE", "SCRIPTED", "LIVE"]
 BenchmarkSplit = Literal["DEV", "HOLDOUT"]
-EvaluationCohort = Literal["LEGAL_SEMANTIC", "TECHNICAL_CONTROL", "FAULT_INJECTION"]
+EvaluationCohort = Literal["LEGAL_SEMANTIC", "TECHNICAL_CONTROL", "FAULT_INJECTION", "ARCHIVED_DIAGNOSTIC"]
 StageType = Literal["INITIAL", "WAITING_FOR_HUMAN", "RESUME_FINAL", "FAULT_RECOVERY"]
 CaseVerdict = Literal[
     "APPLICABLE_COMPLIANT",

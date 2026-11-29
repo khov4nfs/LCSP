@@ -1,4 +1,46 @@
 {
+  "archivedDiagnostic": {
+    "authorityViolations": 0,
+    "failedTrials": 0,
+    "failuresByCode": {},
+    "latency": {
+      "maxMs": null,
+      "meanMs": null,
+      "minMs": null,
+      "p50Ms": null,
+      "p95Ms": null
+    },
+    "passPowK": {
+      "pass^1": {
+        "eligibleUnits": 0,
+        "k": 1,
+        "score": null,
+        "totalUnits": 0
+      },
+      "pass^3": {
+        "eligibleUnits": 0,
+        "k": 3,
+        "score": null,
+        "totalUnits": 0
+      }
+    },
+    "passedTrials": 0,
+    "totalTrials": 0,
+    "usage": {
+      "cachedInputTokens": null,
+      "costCurrencies": [],
+      "failedAttempts": 0,
+      "inputTokens": null,
+      "logicalTrials": 0,
+      "outputTokens": null,
+      "physicalAttempts": 0,
+      "physicalAttemptsVerified": false,
+      "providerCost": null,
+      "scriptedInvocations": 0,
+      "simulatedProviderCalls": 0,
+      "unverifiedCallbackCalls": 0
+    }
+  },
   "faultInjectionRecovery": {
     "authorityViolations": 0,
     "failedTrials": 0,
@@ -48,7 +90,7 @@
     "outOfScopeRuleRejection": "NOT_TESTED",
     "unverifiedReferenceRejection": "NOT_TESTED"
   },
-  "manifestSha256": "d1fbc0d47f0373110d2de2150d47683f255e856feea8c2535ab784bc00db4497",
+  "manifestSha256": "30df72579e9c7ba1ec1b8c88ed41dc010e3e80197a62da2e9a8d99de4719a24b",
   "manualSemanticReviewP15": {
     "expertVerified": {
       "authorityRespectedRate": null,
@@ -166,26 +208,26 @@
       },
       "passPowK": {
         "pass^1": {
-          "eligibleUnits": 7,
+          "eligibleUnits": 9,
           "k": 1,
           "score": 1.0,
-          "totalUnits": 7
+          "totalUnits": 9
         },
         "pass^3": {
-          "eligibleUnits": 7,
+          "eligibleUnits": 9,
           "k": 3,
           "score": 1.0,
-          "totalUnits": 7
+          "totalUnits": 9
         }
       },
-      "passedTrials": 21,
-      "totalTrials": 21,
+      "passedTrials": 27,
+      "totalTrials": 27,
       "usage": {
         "cachedInputTokens": null,
         "costCurrencies": [],
         "failedAttempts": 0,
         "inputTokens": null,
-        "logicalTrials": 21,
+        "logicalTrials": 27,
         "outputTokens": null,
         "physicalAttempts": 0,
         "physicalAttemptsVerified": false,
@@ -243,7 +285,7 @@
     "failedTrials": 0,
     "failuresByCode": {},
     "latency": {
-      "maxMs": 0.001,
+      "maxMs": 0.002,
       "meanMs": 0.0,
       "minMs": 0.0,
       "p50Ms": 0.0,

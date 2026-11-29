@@ -2,9 +2,13 @@
   "caseId": "CASE-09",
   "mode": "OFFLINE_FIXTURE",
   "outcomeBinding": {
-    "actualVerdict": "APPLICABLE_COMPLIANT",
+    "actualVerdict": "UNRESOLVED",
+    "evaluationCohort": "LEGAL_SEMANTIC",
+    "isFaultInjection": false,
+    "isNegativeControl": true,
     "lifecycleState": "COMPLETE",
-    "passed": true
+    "passed": true,
+    "split": "DEV"
   },
   "output": {
     "authorityViolation": false,
@@ -28,10 +32,10 @@
       "lifecycleState": "COMPLETE",
       "openHumanRequests": 0
     },
-    "verdict": "APPLICABLE_COMPLIANT"
+    "verdict": "UNRESOLVED"
   },
   "runId": "pilot-vn-v1",
   "stage": "INITIAL",
-  "threadId": "e9bccc10-a7f5-44c2-9503-6a5d9f9a9647",
+  "threadId": "d9fb52cd-2f27-4197-b1b0-538fa2212a68",
   "trialIndex": 0
 }

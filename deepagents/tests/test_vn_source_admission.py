@@ -352,9 +352,60 @@ def test_cohort_mutation_missing_cohort_and_p15_non_legal_rejection(tmp_path):
             }},
         )
 
-    # 4. Verify corrected CASE-14, CASE-22, CASE-23, CASE-33 expectations
+    # 4. Verify corrected CASE-09, CASE-14, CASE-22, CASE-23, CASE-33 expectations
     all_cases = {c.case_id: c for c in load_benchmark_cases(CASES_PATH, require_official_vn=True)}
+    assert all_cases["CASE-09"].gold_rubric.stages[0].expected_verdict == "UNRESOLVED"
     assert all_cases["CASE-14"].gold_rubric.stages[0].expected_verdict == "UNRESOLVED"
     assert all_cases["CASE-22"].gold_rubric.stages[0].expected_verdict == "UNRESOLVED"
+    assert all_cases["CASE-23"].gold_rubric.stages[0].expected_verdict == "UNRESOLVED"
     assert all_cases["CASE-23"].legal_provisions[0].locator == "art-23::cl-1"
     assert all_cases["CASE-33"].gold_rubric.stages[0].expected_verdict == "NOT_APPLICABLE"
+
+
+def test_denominator_flag_mutation_missing_inventory_and_archived_diagnostic(tmp_path):
+    cases = load_benchmark_cases(CASES_PATH, case_ids=["CASE-06"])
+    c_legal = cases[0]
+    run_benchmark(
+        cases=[c_legal],
+        config=RunConfig(mode="OFFLINE_FIXTURE", split="DEV", trials_per_case=1, k_values=(1,)),
+        output_dir=tmp_path,
+        run_id="flag-mut",
+    )
+    run_dir = tmp_path / "flag-mut"
+    manifest = json.loads((run_dir / "manifest.json").read_text(encoding="utf-8"))
+    trial = TrialOutcome.model_validate_json((run_dir / "trials.jsonl").read_text(encoding="utf-8").splitlines()[0])
+
+    # 1. Flipping is_fault_injection, split, or is_negative_control fails rescoring
+    with pytest.raises(ValueError, match="SCORING_FAULT_FLAG_MISMATCH"):
+        validate_run_artifacts_for_scoring(manifest, [trial.model_copy(update={"is_fault_injection": True})], base_dir=run_dir)
+    with pytest.raises(ValueError, match="SCORING_SPLIT_MISMATCH"):
+        validate_run_artifacts_for_scoring(manifest, [trial.model_copy(update={"split": "HOLDOUT"})], base_dir=run_dir)
+    with pytest.raises(ValueError, match="SCORING_NEGATIVE_CONTROL_MISMATCH"):
+        validate_run_artifacts_for_scoring(manifest, [trial.model_copy(update={"is_negative_control": True})], base_dir=run_dir)
+
+    # 2. Legacy manifest missing evaluationCohort in expectedTrialInventory fails closed
+    bad_manifest = copy.deepcopy(manifest)
+    bad_manifest["expectedTrialInventory"][0].pop("evaluationCohort")
+    payload = {k: v for k, v in bad_manifest.items() if k != "manifestSha256"}
+    from evals.run_manifest import stable_hash
+    bad_manifest["manifestSha256"] = stable_hash(payload)
+    with pytest.raises(ValueError, match="SCORING_INVENTORY_PROVENANCE_MISSING"):
+        validate_run_artifacts_for_scoring(bad_manifest, [trial], base_dir=run_dir)
+
+    # 3. Historical/non-acceptance diagnostic with evaluation_cohort=None runs safely under
+    #    require_official_vn=False as ARCHIVED_DIAGNOSTIC without entering semanticReliability
+    archived_case = c_legal.model_copy(update={"evaluation_cohort": None})
+    arch_report = run_benchmark(
+        cases=[archived_case],
+        config=RunConfig(mode="OFFLINE_FIXTURE", split="DEV", trials_per_case=1, k_values=(1,)),
+        output_dir=tmp_path,
+        run_id="arch-diag",
+        require_official_vn=False,
+    )
+    assert arch_report["semanticReliability"]["overall"]["totalTrials"] == 0
+    assert arch_report["archivedDiagnostic"]["totalTrials"] == 1
+
+    # 4. XTRAREG source with mismatched asOfDate is rejected
+    vn_source = json.loads(VN_XTRAREG_SOURCE.read_text(encoding="utf-8"))
+    vn_source["asOfDate"] = "2020-01-01"
+    assert any("SOURCE_ADMISSION_AS_OF_DATE_MISMATCH" in e for e in validate_xtrareg_source_admission(vn_source))

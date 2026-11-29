@@ -549,7 +549,10 @@ def build_b1_manifest(
             "stage": c.gold_rubric.stages[0].stage,
             "trialIndex": t_idx,
             "mode": config.mode,
-            "evaluationCohort": c.evaluation_cohort or "LEGAL_SEMANTIC",
+            "evaluationCohort": c.evaluation_cohort or "ARCHIVED_DIAGNOSTIC",
+            "split": c.split,
+            "isFaultInjection": c.is_fault_injection,
+            "isNegativeControl": c.is_negative_control,
         }
         for c in cases
         for t_idx in range(config.trials_per_case)
@@ -830,7 +833,7 @@ def run_b1_baseline(
                     thread_id=thread_id,
                     mode=config.mode,
                     split=case.split,
-                    evaluation_cohort=case.evaluation_cohort,
+                    evaluation_cohort=case.evaluation_cohort or "ARCHIVED_DIAGNOSTIC",
                     expectation=expectation,
                     is_negative_control=case.is_negative_control,
                     is_fault_injection=case.is_fault_injection,
@@ -888,6 +891,10 @@ def run_b1_baseline(
                         "passed": outcome.passed,
                         "actualVerdict": outcome.actual_verdict,
                         "lifecycleState": outcome.lifecycle_state,
+                        "evaluationCohort": outcome.evaluation_cohort,
+                        "split": outcome.split,
+                        "isFaultInjection": outcome.is_fault_injection,
+                        "isNegativeControl": outcome.is_negative_control,
                     },
                 })
                 final_outcome = outcome.model_copy(update={"trace_sha256": trace_sha})

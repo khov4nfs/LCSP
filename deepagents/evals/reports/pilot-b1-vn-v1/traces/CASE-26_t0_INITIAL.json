@@ -11,14 +11,18 @@
   },
   "outcomeBinding": {
     "actualVerdict": "UNRESOLVED",
+    "evaluationCohort": "TECHNICAL_CONTROL",
+    "isFaultInjection": false,
+    "isNegativeControl": true,
     "lifecycleState": "PAUSED",
-    "passed": true
+    "passed": true,
+    "split": "HOLDOUT"
   },
   "promptSha256": "d59af2c11e842734c890f3af8c2751d77db4fbba6d49812c922fcdc194ead712",
   "retrievalArtifact": {
     "caseId": "CASE-26",
     "path": "retrieved_evidence.jsonl",
-    "threadId": "162b3fb4-cdb6-4a12-85c6-e3c432afb5e2",
+    "threadId": "7b934ddc-229b-40bb-85a6-08636cef982b",
     "trialIndex": 0
   },
   "retrievalStatus": "RETRIEVED",
@@ -28,6 +32,6 @@
   ],
   "runId": "pilot-b1-vn-v1",
   "stage": "INITIAL",
-  "threadId": "162b3fb4-cdb6-4a12-85c6-e3c432afb5e2",
+  "threadId": "7b934ddc-229b-40bb-85a6-08636cef982b",
   "trialIndex": 0
 }

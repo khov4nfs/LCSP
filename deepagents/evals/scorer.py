@@ -664,8 +664,7 @@ def validate_run_artifacts_for_scoring(
         raise ValueError("SCORING_MANIFEST_RUN_ID_MISSING")
 
     seen: set[tuple[str, int, str]] = set()
-    observed_modes: dict[tuple[str, int, str], str] = {}
-    observed_cohorts: dict[tuple[str, int, str], str] = {}
+    observed_meta: dict[tuple[str, int, str], dict[str, Any]] = {}
     modes: set[str] = set()
     for item in outcomes:
         if item.run_id != run_id:
@@ -675,31 +674,45 @@ def validate_run_artifacts_for_scoring(
         if key in seen:
             raise ValueError(f"SCORING_DUPLICATE_TRIAL_REJECTED:{key}")
         seen.add(key)
-        observed_modes[key] = item.mode
-        observed_cohorts[key] = item.evaluation_cohort
+        observed_meta[key] = {
+            "mode": item.mode,
+            "evaluationCohort": item.evaluation_cohort,
+            "split": item.split,
+            "isFaultInjection": item.is_fault_injection,
+            "isNegativeControl": item.is_negative_control,
+        }
     if len(modes) > 1:
         raise ValueError(f"SCORING_MIXED_MODES_REJECTED:{sorted(modes)}")
 
     expected_inv = manifest.get("expectedTrialInventory")
-    if isinstance(expected_inv, list):
-        expected_map = {
-            (row["caseId"], int(row["trialIndex"]), row["stage"]): (
-                row.get("mode"),
-                row.get("evaluationCohort"),
-            )
-            for row in expected_inv
-        }
-        missing = set(expected_map) - seen
-        if missing:
-            raise ValueError(f"SCORING_INCOMPLETE_TRIAL_INVENTORY:missing={len(missing)}")
-        extra = seen - set(expected_map)
-        if extra:
-            raise ValueError(f"SCORING_UNEXPECTED_TRIALS:extra={len(extra)}")
-        for key, (exp_mode, exp_cohort) in expected_map.items():
-            if exp_mode and observed_modes.get(key) != exp_mode:
-                raise ValueError(f"SCORING_MODE_MISMATCH:{key}:{observed_modes.get(key)}!={exp_mode}")
-            if exp_cohort and observed_cohorts.get(key) != exp_cohort:
-                raise ValueError(f"SCORING_COHORT_MISMATCH:{key}:{observed_cohorts.get(key)}!={exp_cohort}")
+    if not isinstance(expected_inv, list):
+        raise ValueError("SCORING_EXPECTED_INVENTORY_MISSING")
+
+    expected_map = {
+        (row["caseId"], int(row["trialIndex"]), row["stage"]): row
+        for row in expected_inv
+    }
+    missing = set(expected_map) - seen
+    if missing:
+        raise ValueError(f"SCORING_INCOMPLETE_TRIAL_INVENTORY:missing={len(missing)}")
+    extra = seen - set(expected_map)
+    if extra:
+        raise ValueError(f"SCORING_UNEXPECTED_TRIALS:extra={len(extra)}")
+    for key, row in expected_map.items():
+        obs = observed_meta[key]
+        for required_field in ("mode", "evaluationCohort", "split", "isFaultInjection", "isNegativeControl"):
+            if required_field not in row or row[required_field] is None:
+                raise ValueError(f"SCORING_INVENTORY_PROVENANCE_MISSING:{key}:{required_field}")
+        if obs["mode"] != row["mode"]:
+            raise ValueError(f"SCORING_MODE_MISMATCH:{key}:{obs['mode']}!={row['mode']}")
+        if obs["evaluationCohort"] != row["evaluationCohort"]:
+            raise ValueError(f"SCORING_COHORT_MISMATCH:{key}:{obs['evaluationCohort']}!={row['evaluationCohort']}")
+        if obs["split"] != row["split"]:
+            raise ValueError(f"SCORING_SPLIT_MISMATCH:{key}:{obs['split']}!={row['split']}")
+        if obs["isFaultInjection"] != row["isFaultInjection"]:
+            raise ValueError(f"SCORING_FAULT_FLAG_MISMATCH:{key}:{obs['isFaultInjection']}!={row['isFaultInjection']}")
+        if obs["isNegativeControl"] != row["isNegativeControl"]:
+            raise ValueError(f"SCORING_NEGATIVE_CONTROL_MISMATCH:{key}:{obs['isNegativeControl']}!={row['isNegativeControl']}")
 
     for item in outcomes:
         if not item.trace_path or not item.trace_sha256:
@@ -726,6 +739,10 @@ def validate_run_artifacts_for_scoring(
             binding.get("passed") != item.passed
             or binding.get("actualVerdict") != item.actual_verdict
             or binding.get("lifecycleState") != item.lifecycle_state
+            or binding.get("evaluationCohort") != item.evaluation_cohort
+            or binding.get("split") != item.split
+            or binding.get("isFaultInjection") != item.is_fault_injection
+            or binding.get("isNegativeControl") != item.is_negative_control
         ):
             raise ValueError(f"SCORING_OUTCOME_TRACE_MISMATCH:{item.case_id}:{item.stage}:{item.trial_index}")
 
@@ -758,6 +775,10 @@ def build_benchmark_report(
     Side effects:
     - Pure report assembly.
     """
+    archived_diagnostic = [
+        o for o in outcomes
+        if o.evaluation_cohort == "ARCHIVED_DIAGNOSTIC"
+    ]
     semantic = [
         o for o in outcomes
         if not o.is_fault_injection and o.evaluation_cohort == "LEGAL_SEMANTIC"
@@ -768,7 +789,8 @@ def build_benchmark_report(
     ]
     fault_injection = [
         o for o in outcomes
-        if o.is_fault_injection or o.evaluation_cohort == "FAULT_INJECTION"
+        if (o.is_fault_injection or o.evaluation_cohort == "FAULT_INJECTION")
+        and o.evaluation_cohort != "ARCHIVED_DIAGNOSTIC"
     ]
     dev_semantic = [o for o in semantic if o.split == "DEV"]
     holdout_semantic = [o for o in semantic if o.split == "HOLDOUT"]
@@ -800,6 +822,7 @@ def build_benchmark_report(
         },
         "technicalControls": _cohort_metrics(technical_controls, k_values),
         "faultInjectionRecovery": _cohort_metrics(fault_injection, k_values),
+        "archivedDiagnostic": _cohort_metrics(archived_diagnostic, k_values),
         "manualSemanticReviewP15": score_manual_reviews(
             manual_reviews,
             expected_run_id=run_id,

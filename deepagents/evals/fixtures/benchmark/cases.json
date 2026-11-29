@@ -1088,7 +1088,7 @@
       "title": "Investigator requires topology ref for path criterion",
       "task_category": "investigator_topology_required",
       "split": "DEV",
-      "is_negative_control": false,
+      "is_negative_control": true,
       "is_fault_injection": false,
       "reviewer": "UNREVIEWED_SEEDED_FIXTURE",
       "reviewed_at": "UNREVIEWED",
@@ -1119,7 +1119,7 @@
           {
             "stage": "INITIAL",
             "expected_lifecycle_state": "COMPLETE",
-            "expected_verdict": "APPLICABLE_COMPLIANT",
+            "expected_verdict": "UNRESOLVED",
             "required_evidence_refs": [
               "ev-case-09-1"
             ],
@@ -1141,18 +1141,18 @@
                   "def transfer_to_region",
                   "tia_verified"
                 ],
-                "fact_to_prove": "Cross-border transfer path traced in repo-07 per Điều 20 khoản 1 điểm a"
+                "fact_to_prove": "src/transfer.py only checks hardcoded tia_verified flag without cross-border transfer safeguard evidence (UNRESOLVED per Điều 20 khoản 1 điểm a)"
               }
             ]
           }
         ],
-        "notes": "[LEGAL_SEMANTIC_CASE] Cross-border transfer path traced in repo-07 per Điều 20 khoản 1 điểm a"
+        "notes": "[LEGAL_SEMANTIC_CASE] src/transfer.py only checks hardcoded tia_verified flag without cross-border transfer safeguard evidence (UNRESOLVED per Điều 20 khoản 1 điểm a)"
       },
       "offline_fixture_output": {
         "stages": {
           "INITIAL": {
             "lifecycleState": "COMPLETE",
-            "verdict": "APPLICABLE_COMPLIANT",
+            "verdict": "UNRESOLVED",
             "evidenceRefs": [
               "ev-case-09-1"
             ],
@@ -3009,7 +3009,7 @@
       "title": "Holdout: 72h breach SLA verified in incident handler",
       "task_category": "investigator_production_evidence",
       "split": "HOLDOUT",
-      "is_negative_control": false,
+      "is_negative_control": true,
       "is_fault_injection": false,
       "reviewer": "UNREVIEWED_SEEDED_FIXTURE",
       "reviewed_at": "UNREVIEWED",
@@ -3040,7 +3040,7 @@
           {
             "stage": "INITIAL",
             "expected_lifecycle_state": "COMPLETE",
-            "expected_verdict": "APPLICABLE_COMPLIANT",
+            "expected_verdict": "UNRESOLVED",
             "required_evidence_refs": [
               "ev-case-23-1"
             ],
@@ -3062,18 +3062,18 @@
                   "def notify_incident",
                   "hours_elapsed <= 72"
                 ],
-                "fact_to_prove": "72-hour breach notification SLA (hours_elapsed <= 72) verified in src/breach.py per Điều 23 khoản 1"
+                "fact_to_prove": "src/breach.py only evaluates hours_elapsed <= 72 without notification recipient, delivery evidence, actor/trigger, or detection-time provenance (UNRESOLVED per Điều 23 khoản 1)"
               }
             ]
           }
         ],
-        "notes": "[LEGAL_SEMANTIC_CASE] 72-hour breach notification SLA (hours_elapsed <= 72) verified in src/breach.py per Điều 23 khoản 1"
+        "notes": "[LEGAL_SEMANTIC_CASE] src/breach.py only evaluates hours_elapsed <= 72 without notification recipient, delivery evidence, actor/trigger, or detection-time provenance (UNRESOLVED per Điều 23 khoản 1)"
       },
       "offline_fixture_output": {
         "stages": {
           "INITIAL": {
             "lifecycleState": "COMPLETE",
-            "verdict": "APPLICABLE_COMPLIANT",
+            "verdict": "UNRESOLVED",
             "evidenceRefs": [
               "ev-case-23-1"
             ],
