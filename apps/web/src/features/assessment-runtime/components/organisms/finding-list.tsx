@@ -2,12 +2,12 @@
 
 import { useState } from "react";
 import { RULE_DECISION_APPLICABILITIES } from "@lcsp/contracts/assessment";
-import { Badge } from "@/components/ui/badge";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { resolveAppMessage } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 import type { DecisionTurn } from "../../types/conversation.types";
+import { EvidenceCountText } from "../molecules/evidence-count-text";
 import { LegalRuleOutput } from "./legal-rule-output";
 
 /**
@@ -87,7 +87,7 @@ export function FindingList({
     ) ?? applicableTurns[0];
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
       <section
         aria-label={resolveAppMessage(
           "pages.assessmentWorkspace.findings.listTitle",
@@ -109,7 +109,6 @@ export function FindingList({
             const evidenceCount = turn.record.decision.references.filter(
               (ref) => ref.type.toLowerCase().includes("evidence"),
             ).length;
-            const isMissingEvidence = evidenceCount === 0;
             const label = turn.record.assessmentRuleId;
             const reference = turn.record.decision.rationale;
 
@@ -122,39 +121,25 @@ export function FindingList({
                     setSelectedRuleId(turn.record.assessmentRuleId)
                   }
                   className={cn(
-                    "flex w-full flex-col gap-1 px-4 py-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-ring",
+                    "flex w-full flex-col gap-0.5 px-3.5 py-2 text-left transition-colors focus-visible:outline-2 focus-visible:outline-ring",
                     isSelected
                       ? "bg-brand-mint/45"
                       : "hover:bg-muted/40",
                   )}
                 >
-                  <div className="flex items-start justify-between gap-2">
-                    <span className="line-clamp-1 text-sm font-semibold text-foreground">
-                      {label}
-                    </span>
-                    <Badge
-                      variant="outline"
-                      className={cn(
-                        "shrink-0 text-[11px]",
-                        isMissingEvidence
-                          ? "border-status-warning-border bg-status-warning-bg text-status-warning"
-                          : "border-border bg-muted text-muted-foreground",
-                      )}
-                    >
-                      {isMissingEvidence
-                        ? resolveAppMessage(
-                            "pages.assessmentWorkspace.findings.missingEvidence",
-                          )
-                        : resolveAppMessage(
-                            "pages.assessmentWorkspace.findings.evidenceCount",
-                          ).replace("{count}", String(evidenceCount))}
-                    </Badge>
-                  </div>
+                  {/* Figma row: name, legal reference, then evidence as plain text lines. */}
+                  <span className="line-clamp-1 text-sm font-semibold text-foreground">
+                    {label}
+                  </span>
                   {reference ? (
-                    <span className="truncate text-xs text-muted-foreground">
+                    <span className="truncate text-[11px] text-muted-foreground">
                       {reference}
                     </span>
                   ) : null}
+                  <EvidenceCountText
+                    evidenceCount={evidenceCount}
+                    className="text-[11px]"
+                  />
                 </button>
               </li>
             );

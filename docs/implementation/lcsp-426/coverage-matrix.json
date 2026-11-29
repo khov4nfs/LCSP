@@ -12627,23 +12627,43 @@
       "transitions": [],
       "route": null,
       "components": [
-        "apps/web/src/features/assessment-runtime/components/organisms/finding-list.tsx"
+        "apps/web/src/features/assessment-runtime/components/organisms/finding-list.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/evidence-count-text.tsx"
       ],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "A finding row shows rule, outcome badge and evidence count and highlights when selected.",
+      "expectedBehavior": "Compared against the Figma sub-frame `LCSP Data / Finding list row` (394x62, the left-list row only, not the Rule detail pane). A finding row stacks the rule name (14px semibold), the legal reference or rationale (11px muted, one line) and the evidence line as plain muted text (11px), with a divider between rows; it highlights (mint) and sets aria-current when selected, and missing evidence is shown as the warning-toned Missing evidence text instead of a count. Deviations: the evidence count copy is the existing i18n string `{count} items` (so a single item reads `1 items`); the reference line shows the decision rationale because the contract has no separate legal-reference field; the selected highlight is a product state not drawn in the Figma row. At 390 the single-column grid now fits the viewport (grid-cols-1), removing the previous right-edge clipping of the list; the rule output pane next to it is a separate row (R010/R077) and was not changed.",
       "tests": [
-        "apps/web/tests/assessment-decision-workspace.test.tsx"
+        "apps/web/tests/data-rows-light.test.tsx",
+        "apps/web/tests/assessment-decision-workspace.test.tsx",
+        "tests/e2e/lcsp-426/capture.spec.ts"
       ],
-      "viewports": [],
+      "viewports": [
+        1440,
+        1280,
+        768,
+        390
+      ],
       "evidence": {
-        "figma": [],
-        "before": [],
-        "after": []
+        "figma": [
+          "docs/implementation/lcsp-426/evidence/R148/figma-394.png"
+        ],
+        "before": [
+          "docs/implementation/lcsp-426/evidence/R148/before-1440.png",
+          "docs/implementation/lcsp-426/evidence/R148/before-1280.png",
+          "docs/implementation/lcsp-426/evidence/R148/before-768.png",
+          "docs/implementation/lcsp-426/evidence/R148/before-390.png"
+        ],
+        "after": [
+          "docs/implementation/lcsp-426/evidence/R148/after-1440.png",
+          "docs/implementation/lcsp-426/evidence/R148/after-1280.png",
+          "docs/implementation/lcsp-426/evidence/R148/after-768.png",
+          "docs/implementation/lcsp-426/evidence/R148/after-390.png"
+        ]
       },
-      "status": "BASELINED",
+      "status": "VERIFIED",
       "disposition": null
     },
     {
@@ -12664,17 +12684,36 @@
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "A setup status row shows label, context and a tone-coded badge.",
+      "expectedBehavior": "Compared against the Figma sub-frame `LCSP Data / Setup status row` (692x64): a canvas-tinted rounded row, minimum height 64px, label 15px medium and context 12px muted. The previous left accent rail is removed (not in Figma). Deviations kept on purpose: the tone-coded status badge on the right (Figma draws only label and context; the badge carries the SRS state wording and is the colour-independent status cue); the row radius uses the project md token (9.6px) where Figma draws 8px; the context line truncates on one line. Captured on the real repository-setup status view at all four widths.",
       "tests": [
-        "apps/web/tests/repository-setup-flow.test.tsx"
+        "apps/web/tests/data-rows-light.test.tsx",
+        "apps/web/tests/repository-setup-flow.test.tsx",
+        "tests/e2e/lcsp-426/capture.spec.ts"
       ],
-      "viewports": [],
+      "viewports": [
+        1440,
+        1280,
+        768,
+        390
+      ],
       "evidence": {
-        "figma": [],
-        "before": [],
-        "after": []
+        "figma": [
+          "docs/implementation/lcsp-426/evidence/R149/figma-692.png"
+        ],
+        "before": [
+          "docs/implementation/lcsp-426/evidence/R149/before-1440.png",
+          "docs/implementation/lcsp-426/evidence/R149/before-1280.png",
+          "docs/implementation/lcsp-426/evidence/R149/before-768.png",
+          "docs/implementation/lcsp-426/evidence/R149/before-390.png"
+        ],
+        "after": [
+          "docs/implementation/lcsp-426/evidence/R149/after-1440.png",
+          "docs/implementation/lcsp-426/evidence/R149/after-1280.png",
+          "docs/implementation/lcsp-426/evidence/R149/after-768.png",
+          "docs/implementation/lcsp-426/evidence/R149/after-390.png"
+        ]
       },
-      "status": "BASELINED",
+      "status": "VERIFIED",
       "disposition": null
     },
     {
@@ -12690,24 +12729,46 @@
       "route": null,
       "components": [
         "apps/web/src/features/assessment-runtime/components/organisms/selectable-rule-list.tsx",
-        "apps/web/src/features/assessment-runtime/components/molecules/rule-audit-option.tsx"
+        "apps/web/src/features/assessment-runtime/components/molecules/rule-audit-option.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/evidence-count-text.tsx",
+        "apps/web/src/components/molecules/data-table.tsx",
+        "apps/web/src/components/types/data-table.types.ts"
       ],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "A selectable rule row toggles independently and shows its prior result state.",
+      "expectedBehavior": "Compared against the Figma row `LCSP Data / Selectable rule row` (1160x48, row only). A selectable rule row is a 48px divider-separated row with the checkbox and rule name (14px medium), legal reference (muted), the prior-result badge with View result, and the evidence count as plain text (Missing evidence in warning tone); each row toggles independently, ready rules are locked, selected rows tint mint. Deviation: Figma has no Previous result column; it is kept because the row must show prior result state. Status IN_PROGRESS: SelectableRuleList is not mounted by any production page (baseline-routes.md; production selection is RuleAuditPicker/RuleAuditOption, unchanged), so verification is jsdom behaviour tests plus an isolated static render injected into a real app page (tests/e2e/lcsp-426/isolated-capture.spec.ts), not a real route capture. At 390 the table scrolls horizontally inside its card.",
       "tests": [
+        "apps/web/tests/data-rows-light.test.tsx",
         "apps/web/tests/selected-rule-audit-streaming.test.tsx",
-        "apps/web/tests/rule-audit-picker.test.tsx"
+        "apps/web/tests/rule-audit-picker.test.tsx",
+        "tests/e2e/lcsp-426/isolated-capture.spec.ts"
       ],
-      "viewports": [],
+      "viewports": [
+        1440,
+        1280,
+        768,
+        390
+      ],
       "evidence": {
-        "figma": [],
-        "before": [],
-        "after": []
+        "figma": [
+          "docs/implementation/lcsp-426/evidence/R150/figma-1160.png"
+        ],
+        "before": [
+          "docs/implementation/lcsp-426/evidence/R150/before-1440.png",
+          "docs/implementation/lcsp-426/evidence/R150/before-1280.png",
+          "docs/implementation/lcsp-426/evidence/R150/before-768.png",
+          "docs/implementation/lcsp-426/evidence/R150/before-390.png"
+        ],
+        "after": [
+          "docs/implementation/lcsp-426/evidence/R150/after-1440.png",
+          "docs/implementation/lcsp-426/evidence/R150/after-1280.png",
+          "docs/implementation/lcsp-426/evidence/R150/after-768.png",
+          "docs/implementation/lcsp-426/evidence/R150/after-390.png"
+        ]
       },
-      "status": "BASELINED",
+      "status": "IN_PROGRESS",
       "disposition": null
     },
     {
@@ -12723,23 +12784,44 @@
       "route": null,
       "components": [
         "apps/web/src/features/tracking/components/organisms/assessment-list.tsx",
-        "apps/web/src/components/ui/table.tsx"
+        "apps/web/src/components/ui/table.tsx",
+        "apps/web/src/components/molecules/data-table.tsx",
+        "apps/web/src/components/types/data-table.types.ts"
       ],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "The assessment table shows sortable columns with consistent header and row styling.",
+      "expectedBehavior": "Compared against the Populated variant of the Figma component set `LCSP Data / Assessment table` (560px card; the other six state variants belong to the state rows, P1.4). The table is a white card with 12px radius and a border, a canvas-tinted header band with 12px medium muted column titles, divider-separated rows and a footer record count; columns are Assessment/repository, Updated, Coverage, Status, Next action (the product adds Updated and the pagination footer). Deviations: the in-card search and status filter of the Figma frame live in the page filter toolbar above the card; status badges keep the existing pill shape and palette (tone rows R16x, P1.4); sorting is a toolbar control, not column headers. IN_PROGRESS: desktop (1440/1280) parity is confirmed, but at 768 and 390 the table still scrolls horizontally inside the card and Coverage/Status/Next action are off-screen (pre-existing, known list defect left to P3, which owns the list page behaviour).",
       "tests": [
-        "apps/web/tests/assessment-list-and-dialogs.test.tsx"
+        "apps/web/tests/data-rows-light.test.tsx",
+        "apps/web/tests/assessment-list-and-dialogs.test.tsx",
+        "tests/e2e/lcsp-426/capture.spec.ts"
       ],
-      "viewports": [],
+      "viewports": [
+        1440,
+        1280,
+        768,
+        390
+      ],
       "evidence": {
-        "figma": [],
-        "before": [],
-        "after": []
+        "figma": [
+          "docs/implementation/lcsp-426/evidence/R151/figma-560.png"
+        ],
+        "before": [
+          "docs/implementation/lcsp-426/evidence/R151/before-1440.png",
+          "docs/implementation/lcsp-426/evidence/R151/before-1280.png",
+          "docs/implementation/lcsp-426/evidence/R151/before-768.png",
+          "docs/implementation/lcsp-426/evidence/R151/before-390.png"
+        ],
+        "after": [
+          "docs/implementation/lcsp-426/evidence/R151/after-1440.png",
+          "docs/implementation/lcsp-426/evidence/R151/after-1280.png",
+          "docs/implementation/lcsp-426/evidence/R151/after-768.png",
+          "docs/implementation/lcsp-426/evidence/R151/after-390.png"
+        ]
       },
-      "status": "BASELINED",
+      "status": "IN_PROGRESS",
       "disposition": null
     },
     {
@@ -12754,23 +12836,44 @@
       "transitions": [],
       "route": null,
       "components": [
-        "apps/web/src/features/tracking/components/molecules/assessment-row.tsx"
+        "apps/web/src/features/tracking/components/molecules/assessment-row.tsx",
+        "apps/web/src/components/molecules/data-table.tsx",
+        "apps/web/src/components/types/data-table.types.ts"
       ],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "An assessment list row shows name, repository, status, coverage and row actions.",
+      "expectedBehavior": "Compared against the Figma row `LCSP Data / Assessment list row` (1160x90, row only). A list row is 90px tall with the assessment name (16px semibold link) over the repository (13px muted), the updated date (muted), coverage, status, the next-action link (12px medium deep teal with chevron) and a 30px bordered row-actions trigger, separated by a divider. Deviations: the date uses the full localized date-time (Figma shows a short date); coverage keeps the shared CoverageProgress bar (Figma shows plain 6 / 8 text) because the same molecule serves Recent assessments; the status badge column is retained. IN_PROGRESS for the same reason as R151: at 768 and 390 the row actions and later columns are only reachable by in-card horizontal scroll (P3 owns the list behaviour).",
       "tests": [
-        "apps/web/tests/assessment-list-and-dialogs.test.tsx"
+        "apps/web/tests/data-rows-light.test.tsx",
+        "apps/web/tests/assessment-list-and-dialogs.test.tsx",
+        "tests/e2e/lcsp-426/capture.spec.ts"
       ],
-      "viewports": [],
+      "viewports": [
+        1440,
+        1280,
+        768,
+        390
+      ],
       "evidence": {
-        "figma": [],
-        "before": [],
-        "after": []
+        "figma": [
+          "docs/implementation/lcsp-426/evidence/R152/figma-1160.png"
+        ],
+        "before": [
+          "docs/implementation/lcsp-426/evidence/R152/before-1440.png",
+          "docs/implementation/lcsp-426/evidence/R152/before-1280.png",
+          "docs/implementation/lcsp-426/evidence/R152/before-768.png",
+          "docs/implementation/lcsp-426/evidence/R152/before-390.png"
+        ],
+        "after": [
+          "docs/implementation/lcsp-426/evidence/R152/after-1440.png",
+          "docs/implementation/lcsp-426/evidence/R152/after-1280.png",
+          "docs/implementation/lcsp-426/evidence/R152/after-768.png",
+          "docs/implementation/lcsp-426/evidence/R152/after-390.png"
+        ]
       },
-      "status": "BASELINED",
+      "status": "IN_PROGRESS",
       "disposition": null
     },
     {
@@ -12787,23 +12890,44 @@
       "components": [
         "apps/web/src/features/tracking/components/organisms/tracking-reports-page.tsx",
         "apps/web/src/components/organisms/document-collection.tsx",
-        "apps/web/src/components/molecules/document-gallery-card.tsx"
+        "apps/web/src/components/molecules/document-gallery-card.tsx",
+        "apps/web/src/components/molecules/data-table.tsx",
+        "apps/web/src/components/types/data-table.types.ts"
       ],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "A report row shows the report title, assessment and actions in list or gallery form.",
+      "expectedBehavior": "Compared against the Figma row `LCSP Data / Table row / reports` (1160x36, row only) using the List view of /workspace/reports. A report row has the Light table header band, a compact divider-separated row with the report title (semibold link to the report), repository (muted), freshness/trust badges, last-updated date (muted) and the existing report actions (view report, provenance, downloads) in the action column. Deviations: the row is taller than 36px because the title wraps and the action buttons stack when width is limited; the status column shows two badges instead of one text value; actions are buttons, not a single text link. Gallery form (DocumentGalleryCard) is unchanged. IN_PROGRESS: at 768 and 390 the Next action column is reachable only by in-card horizontal scroll (table min width 640px); a stacked responsive layout is not defined by Figma and was not designed here.",
       "tests": [
-        "apps/web/tests/reports-collection-ui.test.tsx"
+        "apps/web/tests/data-rows-light.test.tsx",
+        "apps/web/tests/reports-collection-ui.test.tsx",
+        "tests/e2e/lcsp-426/capture.spec.ts"
       ],
-      "viewports": [],
+      "viewports": [
+        1440,
+        1280,
+        768,
+        390
+      ],
       "evidence": {
-        "figma": [],
-        "before": [],
-        "after": []
+        "figma": [
+          "docs/implementation/lcsp-426/evidence/R153/figma-1160.png"
+        ],
+        "before": [
+          "docs/implementation/lcsp-426/evidence/R153/before-1440.png",
+          "docs/implementation/lcsp-426/evidence/R153/before-1280.png",
+          "docs/implementation/lcsp-426/evidence/R153/before-768.png",
+          "docs/implementation/lcsp-426/evidence/R153/before-390.png"
+        ],
+        "after": [
+          "docs/implementation/lcsp-426/evidence/R153/after-1440.png",
+          "docs/implementation/lcsp-426/evidence/R153/after-1280.png",
+          "docs/implementation/lcsp-426/evidence/R153/after-768.png",
+          "docs/implementation/lcsp-426/evidence/R153/after-390.png"
+        ]
       },
-      "status": "BASELINED",
+      "status": "IN_PROGRESS",
       "disposition": null
     },
     {
@@ -12818,23 +12942,44 @@
       "transitions": [],
       "route": null,
       "components": [
-        "apps/web/src/features/tracking/components/organisms/information-request-list.tsx"
+        "apps/web/src/features/tracking/components/organisms/information-request-list.tsx",
+        "apps/web/src/components/molecules/data-table.tsx",
+        "apps/web/src/components/types/data-table.types.ts"
       ],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "A request row shows the question, status badge and an Answer or View answer action.",
+      "expectedBehavior": "Compared against the Figma row `LCSP Data / Table row / requests` (1160x36, row only) on /workspace/compliance (Request history). A request row is a compact divider-separated row under the Light header band with the unresolved fact or question (semibold), assessment name (muted), updated date (muted), the Needs information / Completed badge and an Answer or View answer action rendered as a 14px medium deep-teal text action with a chevron. Deviation: Figma has four columns (value, value, value, action); the product shows five (adds the status badge column). IN_PROGRESS: at 768 and 390 only the first columns are visible and the status and action columns need in-card horizontal scroll (table min width 640px, unchanged behaviour); a stacked responsive layout is not defined by Figma and was not designed here.",
       "tests": [
-        "apps/web/tests/information-requests-dashboard.test.tsx"
+        "apps/web/tests/data-rows-light.test.tsx",
+        "apps/web/tests/information-requests-dashboard.test.tsx",
+        "tests/e2e/lcsp-426/capture.spec.ts"
       ],
-      "viewports": [],
+      "viewports": [
+        1440,
+        1280,
+        768,
+        390
+      ],
       "evidence": {
-        "figma": [],
-        "before": [],
-        "after": []
+        "figma": [
+          "docs/implementation/lcsp-426/evidence/R154/figma-1160.png"
+        ],
+        "before": [
+          "docs/implementation/lcsp-426/evidence/R154/before-1440.png",
+          "docs/implementation/lcsp-426/evidence/R154/before-1280.png",
+          "docs/implementation/lcsp-426/evidence/R154/before-768.png",
+          "docs/implementation/lcsp-426/evidence/R154/before-390.png"
+        ],
+        "after": [
+          "docs/implementation/lcsp-426/evidence/R154/after-1440.png",
+          "docs/implementation/lcsp-426/evidence/R154/after-1280.png",
+          "docs/implementation/lcsp-426/evidence/R154/after-768.png",
+          "docs/implementation/lcsp-426/evidence/R154/after-390.png"
+        ]
       },
-      "status": "BASELINED",
+      "status": "IN_PROGRESS",
       "disposition": null
     },
     {

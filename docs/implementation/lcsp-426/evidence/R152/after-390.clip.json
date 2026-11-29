@@ -1,0 +1,23 @@
+[
+  {
+    "tag": "p",
+    "className": "truncate text-sm font-medium text-foreground",
+    "overflowX": "hidden",
+    "scrollWidth": 148,
+    "clientWidth": 135
+  },
+  {
+    "tag": "div",
+    "className": "relative w-full overflow-x-auto",
+    "overflowX": "auto",
+    "scrollWidth": 949,
+    "clientWidth": 358
+  },
+  {
+    "tag": "a",
+    "className": "block truncate text-base font-semibold text-foreground hover:text-primary focus-visible:outline-none focus-visible:ring-",
+    "overflowX": "hidden",
+    "scrollWidth": 307,
+    "clientWidth": 288
+  }
+]
