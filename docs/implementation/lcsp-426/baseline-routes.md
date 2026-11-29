@@ -103,8 +103,11 @@ No exported constant exists in `packages/contracts/src` for the items below. Mat
 
 ## Baseline visual defects
 
-Captured by `tests/e2e/lcsp-426/capture.spec.ts` (`CAPTURE_KIND=before`, row R019 `/assessments`, widths 1440/1280/768/390). Evidence: `docs/implementation/lcsp-426/evidence/R019/before-<width>.png`.
+Captured by `tests/e2e/lcsp-426/capture.spec.ts` (`CAPTURE_KIND=before`, row R019 `/assessments`, widths 1440/1280/768/390; viewport height grows for capture only so inner scroll containers show fully). Evidence: `docs/implementation/lcsp-426/evidence/R019/before-<width>.png` plus `before-<width>.clip.json`.
 
-- Document-level horizontal overflow check (`scrollWidth - innerWidth <= 0`): passed at all four widths; no overflow widths to record.
-- R019 @390 and @768: the assessments table is clipped inside its card (columns after "Updated" are cut off and only reachable by in-card horizontal scroll) instead of reflowing; candidate P3 defect against the Figma responsive frame.
+- Local capture runs need `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` (installed `chromium-1243/chrome-win64/chrome.exe`) or `pnpm exec playwright install`, because Playwright wants chromium 1255 while 1243 is installed.
+- The document-level overflow check (`scrollWidth - innerWidth <= 0`) is weak evidence: it passed at all four widths even though the table is clipped inside shell containers. The `.clip.json` files (elements with overflow-x hidden/clip/auto/scroll whose `scrollWidth > clientWidth`) are the stronger signal; they are recorded but not asserted yet.
+- R019 @768: the Updated, Coverage and Status columns are visible; the "Next action" column and row action menus (columns after Status) are cut off ("View...", "Answ...") inside the table card, reachable only by in-card horizontal scroll.
+- R019 @390: the table is clipped even earlier: the "Updated" column is cut mid-value ("Nov 18, 2") and Coverage, Status and Next action are not visible. Inner clip: `div.relative.w-full.overflow-x-auto`, scrollWidth 858 vs clientWidth 358 at 390 (736 at 768).
+- R019 @1440 and @1280: no inner clipping recorded.
 - Sidebar "Recents" shows "Unable to load recent assessments" in the capture because the fixture API on :3102 does not serve the workspace assessment list; this is a capture-data gap, not an app defect. Only `/api/assessments/tracking/overview` is mocked for R019.
