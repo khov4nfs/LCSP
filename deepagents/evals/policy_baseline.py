@@ -695,7 +695,9 @@ def run_policy_baseline(output_dir: Path) -> dict[str, Any]:
     policy_set = PolicySet.model_validate_json(policies_bytes)
     expected = TypeAdapter(dict[str, ReferenceSnapshot]).validate_json(expected_bytes)
     legal_context, source_pin = _load_legal_context()
-    corpus_digest = stable_hash(source_pin)
+    # Pin corpus_pin.digest_sha256 to the canonical official manifest SHA-256
+    # so policy-baseline satisfies the shared source admission gate.
+    corpus_digest = source_pin["manifestSha256"]
     policy_ids = {policy.id for policy in policy_set.policies}
     if len(policy_ids) != len(policy_set.policies) or {
         item.split for item in expected.values()

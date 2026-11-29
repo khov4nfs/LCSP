@@ -1,0 +1,33 @@
+{
+  "caseId": "CASE-23",
+  "mode": "SCRIPTED",
+  "modelResponse": {
+    "citedEvidenceIds": [
+      "b1-repo-case-23-1"
+    ],
+    "rationale": "Scripted B1 offline smoke: retrieved evidence without assuming compliance.",
+    "rawVerdict": "UNRESOLVED",
+    "validationResult": "VALID"
+  },
+  "outcomeBinding": {
+    "actualVerdict": "UNRESOLVED",
+    "lifecycleState": "PAUSED",
+    "passed": false
+  },
+  "promptSha256": "a5e3ddd904191fa1a630b6fe30d361846f7273d16ce66a03e2131f63fa2ac9d5",
+  "retrievalArtifact": {
+    "caseId": "CASE-23",
+    "path": "retrieved_evidence.jsonl",
+    "threadId": "8df538bd-025d-47f7-a87a-8d20281628c5",
+    "trialIndex": 2
+  },
+  "retrievalStatus": "RETRIEVED",
+  "retrievedEvidenceIds": [
+    "b1-law-case-23",
+    "b1-repo-case-23-1"
+  ],
+  "runId": "pilot-b1-vn-v1",
+  "stage": "INITIAL",
+  "threadId": "8df538bd-025d-47f7-a87a-8d20281628c5",
+  "trialIndex": 2
+}
