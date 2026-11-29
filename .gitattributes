@@ -15,3 +15,5 @@ deepagents/tests/fixtures/compliance_rule_set_context/*.txt -text
 /deepagents/evals/fixtures/policy-baseline/legal-context.json -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
 /deepagents/evals/corpora/lcsp-402-vn-cong-bao-v1/manifest.json -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
 /deepagents/evals/corpora/lcsp-402-vn-cong-bao-v1/ingestion-receipt.json -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+/deepagents/evals/fixtures/benchmark/repos/** text eol=lf
+/deepagents/evals/legal_reasoning/actual-preparation/** text eol=lf

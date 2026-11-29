@@ -155,6 +155,22 @@ def integrate_preparation_artifacts(
             for row in predictions.get("casePredictions", []):
                 binding = row.get("targetBinding", {})
                 claim = claims.get(binding.get("claimId"))
+                manifest_bundle = manifest.get("instructionBundle")
+                expected_bundle_digest = (
+                    manifest_bundle.get("enRuntimeBundleDigest")
+                    if isinstance(manifest_bundle, dict)
+                    else None
+                )
+                expected_skill_digest = (
+                    stable_hash(
+                        {
+                            "available": manifest.get("availableSkillsSha256", {}),
+                            "selected": manifest.get("selectedSkillsSha256", {}),
+                        }
+                    )
+                    if manifest.get("availableSkillsSha256") is not None
+                    else None
+                )
                 if (
                     claim is None
                     or binding.get("bindingKind") != "RULE_SET_PREPARATION_OUTPUT"
@@ -163,15 +179,8 @@ def integrate_preparation_artifacts(
                     or binding.get("claimSha256") != stable_hash(claim)
                     or binding.get("runId") != manifest.get("runId")
                     or binding.get("sourceVersion") != pins.get("legalSourceVersionId")
-                    or binding.get("instructionBundleDigest")
-                    != manifest.get("instructionBundle", {}).get("enRuntimeBundleDigest")
-                    or binding.get("skillVersionDigest")
-                    != stable_hash(
-                        {
-                            "available": manifest.get("availableSkillsSha256", {}),
-                            "selected": manifest.get("selectedSkillsSha256", {}),
-                        }
-                    )
+                    or binding.get("instructionBundleDigest") != expected_bundle_digest
+                    or binding.get("skillVersionDigest") != expected_skill_digest
                 ):
                     raise ValueError("PREPARATION_P15_OUTPUT_CLAIM_BINDING_MISMATCH")
                 annotation = next(

@@ -3,6 +3,8 @@
   "sourceDeployment": "production-vps",
   "sourceDatabase": "lcsp_prod",
   "sourceTable": "PreparationRuleResult",
+  "historicalDeploymentCommit": "5aa44d4992d2ea60394c0c642dac7080acbde2f7",
+  "normalizationCommit": "7f05cbfea99bd41194295cf41a91c998387b7e07",
   "retrievedRecordsCount": 7,
   "productionRecordIds": [
     "5320857b-3541-46b1-97bf-0070ff9a1b86",
@@ -26,14 +28,15 @@
   "normalizationMethod": "Verified normalized export of persisted production PreparationRuleResult records into LCSP-400 evaluation target schema.",
   "telemetryAvailability": {
     "instructionReceipt": null,
-    "inputTokens": "UNRECORDED_IN_HISTORICAL_DATABASE",
-    "outputTokens": "UNRECORDED_IN_HISTORICAL_DATABASE",
-    "providerCost": "UNRECORDED_IN_HISTORICAL_DATABASE",
-    "statement": "Production PreparationRuleResult schema stores NULL for instructionReceipt in historical Decree 142 records; telemetry values are honestly recorded as 0 and unrecorded rather than synthesized."
+    "inputTokens": null,
+    "outputTokens": null,
+    "cachedTokens": null,
+    "providerCost": null,
+    "statement": "Production PreparationRuleResult schema stores NULL for instructionReceipt in historical Decree 142 records; telemetry values are honestly classified as null (unrecorded) rather than synthesized."
   },
   "integrity": {
-    "sourceGraphSha256": "63925b39e85aad78addae8dda9d4f89b13a042be1ea2a0dbce4b1e90ebdcf33a",
-    "manifestSha256": "b9ac2a1a29d97efc5f53cb1562d5a6c02bececee31a0e0fda7e715a0ad10b450",
-    "outputSha256": "5dd690205af2c145d7f1fbfdd32b93a7442951ba86022005097ba285a6ce49dc"
+    "sourceGraphSha256": "876679cdac3947144b618faf00f3ec6f28a38822acb3e60e00e5167ac7a905dd",
+    "manifestSha256": "17e212ddb1557d6de946ee6826767d63f9df0697248cf2b10eee0c343cff9c87",
+    "outputSha256": "1e63f89ad422dd12db1dc0e0b28652245954f886eab18d845b3aaee20b5e46fb"
   }
 }

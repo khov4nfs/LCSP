@@ -61,7 +61,9 @@ def _hash_repo_fixture_tree(repo_dir: Path) -> str:
     if not repo_dir.is_dir():
         raise ValueError(f"REPO_FIXTURE_DIR_MISSING:{repo_dir}")
     entries = {
-        str(path.relative_to(repo_dir)): sha256(path.read_bytes()).hexdigest()
+        path.relative_to(repo_dir).as_posix(): sha256(
+            path.read_bytes().replace(b"\r\n", b"\n")
+        ).hexdigest()
         for path in sorted(repo_dir.rglob("*"))
         if path.is_file()
     }
