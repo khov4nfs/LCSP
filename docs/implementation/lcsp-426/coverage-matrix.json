@@ -1376,7 +1376,7 @@
         "state": "ASSESSMENT_LIFECYCLE_STATES.PREPARING",
         "permission": "NONE"
       },
-      "expectedBehavior": "The source version control shows the pinned commit or the default HEAD pinning behavior during setup.",
+      "expectedBehavior": "The source version control shows the pinned commit or the default HEAD pinning behavior during setup. Proposed disposition: DESIGN_GAP (PARTIAL); follow-up Jira key required.",
       "tests": [
         "apps/web/tests/repository-setup-flow.test.tsx"
       ],
@@ -1386,7 +1386,7 @@
         "before": [],
         "after": []
       },
-      "status": "BASELINED",
+      "status": "IN_PROGRESS",
       "disposition": null
     },
     {
@@ -2719,7 +2719,7 @@
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "An audit trail export overlay lets the customer export the audit trail of the assessment.",
+      "expectedBehavior": "An audit trail export overlay lets the customer export the audit trail of the assessment. Proposed disposition: DESIGN_GAP (PARTIAL); follow-up Jira key required.",
       "tests": [],
       "viewports": [],
       "evidence": {
@@ -2727,7 +2727,7 @@
         "before": [],
         "after": []
       },
-      "status": "BASELINED",
+      "status": "IN_PROGRESS",
       "disposition": null
     },
     {
@@ -2777,7 +2777,7 @@
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "The CSV export action downloads the report findings as a CSV file.",
+      "expectedBehavior": "The CSV export action downloads the report findings as a CSV file. Proposed disposition: UNSUPPORTED (UNSUPPORTED); follow-up Jira key required.",
       "tests": [],
       "viewports": [],
       "evidence": {
@@ -2785,7 +2785,7 @@
         "before": [],
         "after": []
       },
-      "status": "BASELINED",
+      "status": "IN_PROGRESS",
       "disposition": null
     },
     {
