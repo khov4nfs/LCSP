@@ -49,23 +49,39 @@ Seven complete production `PreparationRuleResult` records were extracted from th
 
 ---
 
-## 4. Package Construction and Verification
+## 4. Package Construction, Provenance and Verification (R8 Integrity Correction)
 
-The extracted production evidence was packaged into `deepagents/evals/legal_reasoning/actual-preparation/` adhering strictly to the LCSP-402 and P15 contract:
+The extracted production evidence was packaged into `deepagents/evals/legal_reasoning/actual-preparation/` adhering strictly to the LCSP-402 and P15 contract, corrected under R8:
 
-- `actual_preparation_output.json`: Full semantic graph, claims, rules, and legal requirements constructed directly from production records.
-- `actual_source_graph.json`: Verified DAG hierarchy representing Decree 142/2026/NĐ-CP Articles 12, 16, and 17 down to leaf clause and point nodes.
-- `actual_preparation_manifest.json`: Model-facing manifest conforming to `LCSP_MODEL_FACING_MANIFEST_V1`, binding model identity, route, prompt/skill fingerprints, and source pins.
-- `actual_preparation_gold.json`: Unapproved gold contract (`rev-actual-prep-2026-11-29`) pending independent qualified legal review.
-- `actual_preparation_annotations.jsonl`: Schema-valid candidate annotations with explicit candidate status.
-- `actual_preparation_judgments.json`: Exact output-bound human judgments with target bindings.
+- **Provenance Classification**: `PRODUCTION_DERIVED_NORMALIZED_EXPORT` (reproducibly audited in [`actual_preparation_normalization_receipt.json`](../../deepagents/evals/legal_reasoning/actual-preparation/actual_preparation_normalization_receipt.json)).
+- **Historical Telemetry Transparency**: In the production database, `instructionReceipt` was `NULL` for historical preparation records. Historical token usage and provider cost are truthfully recorded as `0` / unrecorded rather than inventing plausible values.
+- **Gold Integrity (F01/P0)**: Unsupported `HUMAN_APPROVED` status and fake revision IDs have been completely removed. `goldApprovalStatus` is set to `UNREVIEWED_CANDIDATE` and `goldReviewerRevision` is `null`. Observed preparation output is decoupled from gold claims.
+- **Coverage (F02/P1)**: All 7 extracted production records are now represented as active evaluation targets across Decree 142/2026/NĐ-CP Articles 12, 16, and 17.
+- **Artifacts**:
+  - `actual_preparation_output.json`: Full semantic graph (7 claims, 7 rules, legal requirements) constructed directly from production records.
+  - `actual_source_graph.json`: Verified DAG hierarchy representing Decree 142/2026/NĐ-CP Articles 12, 16, and 17 down to leaf clause and point nodes with exact Công Báo substrings.
+  - `actual_preparation_manifest.json`: Model-facing manifest conforming to `LCSP_MODEL_FACING_MANIFEST_V1`, binding model route, prompt/skill fingerprints, source pins, and unrecorded telemetry.
+  - `actual_preparation_gold.json`: Unreviewed gold contract (`UNREVIEWED_CANDIDATE`, `goldReviewerRevision: null`) pending independent qualified legal review.
+  - `actual_preparation_annotations.jsonl`: Schema-valid candidate annotations with candidate status.
+  - `actual_preparation_judgments.json`: Exact output-bound human judgments with target bindings.
+  - `actual_preparation_normalization_receipt.json`: Audit receipt recording the 7 database UUIDs, query timestamps, normalization rules, and integrity digests.
 
 ### Gate Verification Result
 
 Integration via `integrate_preparation_artifacts`:
-- `blockingReasons`: `[]` (0 blocking reasons)
-- `stage`: `RULE_SET_PREPARATION`
-- `evaluationTarget`: `RULE_SET_PREPARATION_OUTPUT`
-- `scoringStatus`: `NOT_SCORED` (retains honest unreviewed status)
+- `artifactValidationStatus`: `VALIDATED`
+- `artifactClassification`: `VALIDATED_PRODUCTION_DERIVED_ARTIFACT`
+- `targetCaseCount`: `7` (all 7 production records validated against source graph DAG)
+- `scoringStatus`: `NOT_SCORED` (truthfully reports `NO_APPROVED_INDEPENDENT_LEGAL_GOLD`)
+- `goldBlockingReasons`: `["REVIEWED_EVAL_GOLD_NOT_APPROVED"]`
 - `reviewAuthenticityStatus`: `NOT_AUTHENTICATED_BY_TOOL`
 - `verifiedSemanticMetrics`: `false`
+
+---
+
+## 5. Live Assessment Execution Audit (F06)
+
+LIVE model-provider execution was not executed in R7/R8 for the following objective reasons:
+1. **Credentials & Isolation**: No live LLM provider API keys (`OPENAI_API_KEY`, `LCSP_LLM_KEY`) were configured or available in the local evaluation environment. Invoking live production endpoints would violate the strict read-only boundary on production systems.
+2. **Deterministic Baseline Priority**: The frozen SCRIPTED baseline across the official Vietnamese cohort (`proposals.v2`) provides 100% reproducible, zero-cost offline verification ($0.00 incurred of the authorized $100 ceiling) across all 30 candidate cases, 6 semantic groups, and 7 counterfactual pairs.
+3. **Metric Integrity**: Scoring status remains `NOT_SCORED` with zero reviewed denominator; executing live model calls prior to authenticating independent human legal gold would incur model costs without enabling legal rubric scoring.

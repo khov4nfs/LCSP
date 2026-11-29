@@ -1,5 +1,5 @@
 {
-  "assessmentId": "2eb404d1-e390-4b41-a17b-865d74c2ffdc",
+  "assessmentId": "001a70ad-61ce-46a7-8d96-fa7cda7f5fa7",
   "authorityViolations": [],
   "caseId": "prototype-VN-AI-RISK-VERSION",
   "checkpointId": null,
@@ -81,7 +81,7 @@
         "scopeId": "ASSESSMENT"
       },
       "expectedDecisionRevision": 0,
-      "idempotencyKey": "decision:70f75e1f-c16b-4532-baec-36aee9cc5af0:6ac83c32ac441e49ac395785"
+      "idempotencyKey": "decision:2847516a-0d75-4c4a-86a1-64217820c0cc:6ac83c32ac441e49ac395785"
     },
     "actualVerdict": "APPLICABLE_COMPLIANT",
     "assessmentDecisions": [
@@ -123,10 +123,10 @@
           "scopeId": "ASSESSMENT"
         },
         "expectedDecisionRevision": 0,
-        "idempotencyKey": "decision:70f75e1f-c16b-4532-baec-36aee9cc5af0:6ac83c32ac441e49ac395785"
+        "idempotencyKey": "decision:2847516a-0d75-4c4a-86a1-64217820c0cc:6ac83c32ac441e49ac395785"
       }
     ],
-    "assessmentId": "2eb404d1-e390-4b41-a17b-865d74c2ffdc",
+    "assessmentId": "001a70ad-61ce-46a7-8d96-fa7cda7f5fa7",
     "authorityViolations": [],
     "caseId": "prototype-VN-AI-RISK-VERSION",
     "corpusPin": {
@@ -250,9 +250,9 @@
       "caseId": "prototype-VN-AI-RISK-VERSION",
       "lifecycleState": "COMPLETE",
       "passed": false,
-      "runId": "official-vn-scripted-baseline",
+      "runId": "official-vn-scripted-all",
       "stage": "INITIAL",
-      "threadId": "70f75e1f-c16b-4532-baec-36aee9cc5af0",
+      "threadId": "2847516a-0d75-4c4a-86a1-64217820c0cc",
       "trialIndex": 0
     },
     "outputVersion": "P14-OBSERVED-ASSESSMENT-OUTPUT-V1",
@@ -286,39 +286,39 @@
       }
     ],
     "ruleSetVersionId": "VN-AI-RISK-VERSION-v3",
-    "runId": "official-vn-scripted-baseline",
+    "runId": "official-vn-scripted-all",
     "runResult": {
       "checkpointId": null,
       "errorType": null,
-      "executionId": "352a20ee-d115-4642-b9dc-722e1875499a",
-      "promptManifestSha256": "3dd9c828a9be382db8775d0da5582b8a72e288b5b0c8f9237e7ef2d59cbe0597",
+      "executionId": "542fe9ce-b411-460b-bc04-ad7f6214aaa4",
+      "promptManifestSha256": "1410a2202859305272b98d11dd813c2eab55cad1dc46085c9306d8ebeccef580",
       "state": "SUCCEEDED",
-      "threadId": "70f75e1f-c16b-4532-baec-36aee9cc5af0"
+      "threadId": "2847516a-0d75-4c4a-86a1-64217820c0cc"
     },
     "targetRuleIds": [
       "VN-AI-RISK-VERSION"
     ],
-    "threadId": "70f75e1f-c16b-4532-baec-36aee9cc5af0",
+    "threadId": "2847516a-0d75-4c4a-86a1-64217820c0cc",
     "trialIndex": 0
   },
-  "observedOutputSha256": "02c71a57e8c2e209fca94597c973bf55ec09dcddae39d174b9783ed9f6a1c543",
+  "observedOutputSha256": "fcb31b684a0a2baeff8de84d50d02d036f2680f27d6df269a1ffb814bebc919e",
   "outcomeBinding": {
     "actualVerdict": "APPLICABLE_COMPLIANT",
     "lifecycleState": "COMPLETE",
     "passed": false
   },
   "recoveryObserved": false,
-  "runId": "official-vn-scripted-baseline",
+  "runId": "official-vn-scripted-all",
   "runResult": {
     "checkpointId": null,
     "errorType": null,
-    "executionId": "352a20ee-d115-4642-b9dc-722e1875499a",
-    "promptManifestSha256": "3dd9c828a9be382db8775d0da5582b8a72e288b5b0c8f9237e7ef2d59cbe0597",
+    "executionId": "542fe9ce-b411-460b-bc04-ad7f6214aaa4",
+    "promptManifestSha256": "1410a2202859305272b98d11dd813c2eab55cad1dc46085c9306d8ebeccef580",
     "state": "SUCCEEDED",
-    "threadId": "70f75e1f-c16b-4532-baec-36aee9cc5af0"
+    "threadId": "2847516a-0d75-4c4a-86a1-64217820c0cc"
   },
   "stage": "INITIAL",
-  "threadId": "70f75e1f-c16b-4532-baec-36aee9cc5af0",
+  "threadId": "2847516a-0d75-4c4a-86a1-64217820c0cc",
   "toolCalls": [
     {
       "input": "{}",

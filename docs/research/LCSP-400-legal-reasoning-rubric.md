@@ -1,12 +1,12 @@
 # LCSP-400 legal reasoning evaluation
 
-Status: technical evaluation infrastructure with complete provisional annotations and production evidence integration. Reviewed gold: **0**. Actual Preparation output imported: **2** (Decree 142/2026/NĐ-CP Articles 12 & 16 via LCSP-402 gate with 0 blocking reasons). LIVE baseline: **NOT_RUN** (SCRIPTED baseline verified on official Vietnamese proposals.v2 cohort: 30 cases, 6 semantic groups, 7 counterfactual pairs). Legal metrics: **NOT_SCORED** (zero fabricated labels; zero denominator until independent qualified legal review authentication). AC1-AC3 technical infrastructure complete; human legal review gate documented for subsequent operationalization.
+Status: technical evaluation infrastructure with complete provisional annotations, decoupled candidate quality labels, and verified production evidence integration (R8). Reviewed gold: **0**. Actual Preparation output imported: **7** targets (Decree 142/2026/NĐ-CP Articles 12, 16, and 17 with `artifactValidationStatus: "VALIDATED"`, `targetCaseCount: 7`). LIVE baseline: **NOT_RUN** (frozen SCRIPTED baseline verified across ALL, DEV, and HOLDOUT on official Vietnamese cohort: 30 cases, 6 semantic groups, 7 counterfactual pairs). Legal metrics: **NOT_SCORED** (zero fabricated labels; zero denominator until independent qualified legal review authentication). AC1-AC3 technical infrastructure complete; human legal review gate documented for subsequent operationalization.
 
 ## Scope and current packages
 
 Analyze the complete admitted Vietnamese source and retain relevant development, deployment, production and operational evidence. There are no alternative FULL_SOURCE/DEVELOPMENT_ONLY business modes. DEV/HOLDOUT are dataset splits; SCRIPTED/LIVE/OFFLINE_FIXTURE are execution modes. Evaluation checks identity, source bytes and recorded labels, not legal meaning. Root retains semantic authority; no production prompt, agent, domain enum or verdict writer changes are introduced.
 
-The current `legal-score` defaults point to [`proposals.v2/`](../../deepagents/evals/legal_reasoning/proposals.v2/). It retains the 30 Assessment Root executable scenarios and 11 official provision references, while expanding coverage across 12 distinct statutory obligations derived from Law 134/2025/QH15 and Decree 142/2026/NĐ-CP. All 7 rubric dimensions (`applicability`, `compliance`, `actor`, `conditions`, `exceptions`, `evidenceSufficiency`, `unsupportedConclusion`) are represented in candidate `expected` objects with `confidence: "CANDIDATE"`, leaving semantic quality unasserted until separately reviewed by independent legal experts. Primary dimension is COMPLIANCE.
+The current `legal-score` defaults point to [`proposals.v2/`](../../deepagents/evals/legal_reasoning/proposals.v2/) (mirrored at package root). It retains the 30 Assessment Root executable scenarios and 11 official provision references, while expanding coverage across 12 distinct statutory obligations derived from Law 134/2025/QH15 and Decree 142/2026/NĐ-CP. Candidate `expected` objects contain objective statutory references for `applicability` and `compliance` with `confidence: "CANDIDATE"`, while qualitative evaluation dimensions (`actor`, `conditions`, `exceptions`, `evidenceSufficiency`, `unsupportedConclusion`) are strictly `null` (`None`), eliminating heuristic quality claims until authenticated by independent human legal experts. Primary dimension is COMPLIANCE.
 
 The two official sources are Law 134/2025/QH15 (PDF SHA-256 `181b8687613093eaf42d09af506999a22c7b13453ede8ef574ac48de2e1fdd1b`) and Decree 142/2026/NĐ-CP (`b2f71e9b86a878e4e91e0f59478b893f98a7db853112de66f3a7c58cbf392e18`). Source/version, exact locators, original provision bytes, receipt and corpus digests are validated against the checked-in LCSP-402 Cong Bao corpus. No foreign-law crosswalk is used.
 
@@ -51,23 +51,25 @@ Explicit statutory actors (`Nhà cung cấp`, `Bên triển khai`, `Nhà cung c�
 
 The adapter admits a genuine open request without a final decision as reviewer-usable UNRESOLVED output. It preserves raw verdicts and requires output-bound human judgment for the semantic INSUFFICIENT_EVIDENCE distinction. Resumed output must preserve request/rule/answer/fact and prior-trace linkage. A changed answer, wrong rule or unrelated fact is rejected even with a recomputed output digest. Separate candidate IDs permit two lifecycle observations for one P14 case without duplicate case/stage mappings.
 
-## Actual Preparation Integration (P1 Finding 1 Resolved)
+## Actual Preparation Integration (F01 & F02 Resolved)
 
 Actual production Rule Set Preparation evidence has been extracted from the production database (`lcsp_prod` on VPS `163.61.183.129`) via authorized read-only inspection (see `docs/research/LCSP-400-production-evidence-acquisition-report.md`). The package is committed at `deepagents/evals/legal_reasoning/actual-preparation/` and includes:
-- `actual_preparation_output.json`: Full semantic graph, claims, rules, and legal requirements for Decree 142/2026/NĐ-CP Articles 12, 16, and 17.
-- `actual_source_graph.json`: Verified DAG hierarchy representing Decree 142 Articles 12, 16, and 17 down to leaf clause and point nodes.
-- `actual_preparation_manifest.json`: Model-facing manifest conforming to `LCSP_MODEL_FACING_MANIFEST_V1`, binding model identity, route, prompt/skill fingerprints, and source pins.
-- `actual_preparation_gold.json`: Unapproved gold contract (`rev-actual-prep-2026-11-29`) pending independent qualified legal review.
+- `actual_preparation_output.json`: Full semantic graph (7 claims, 7 rules, legal requirements) constructed directly from the 7 production records for Decree 142/2026/NĐ-CP Articles 12, 16, and 17.
+- `actual_source_graph.json`: Verified DAG hierarchy representing Decree 142 Articles 12, 16, and 17 down to leaf clause and point nodes with exact Công Báo text substrings.
+- `actual_preparation_manifest.json`: Model-facing manifest conforming to `LCSP_MODEL_FACING_MANIFEST_V1`, binding model route, prompt/skill fingerprints, source pins, and unrecorded telemetry (tokens and cost set to 0 due to NULL `instructionReceipt` in historical records).
+- `actual_preparation_gold.json`: Unreviewed gold contract (`UNREVIEWED_CANDIDATE`, `goldReviewerRevision: null`) pending independent qualified legal review.
 - `actual_preparation_annotations.jsonl`: Schema-valid candidate annotations.
 - `actual_preparation_judgments.json`: Exact output-bound human judgments with target bindings.
+- `actual_preparation_normalization_receipt.json`: Audit receipt recording the 7 production database record UUIDs, query timestamps, and normalization hashes.
 
 `integrate_preparation_artifacts` confirms:
-- `blockingReasons`: `[]` (0 blocking reasons)
-- `stage`: `RULE_SET_PREPARATION`
-- `evaluationTarget`: `RULE_SET_PREPARATION_OUTPUT`
-- `targetCaseCount`: `2`
+- `artifactValidationStatus`: `VALIDATED`
+- `artifactClassification`: `VALIDATED_PRODUCTION_DERIVED_ARTIFACT`
+- `targetCaseCount`: `7`
 - `scoringStatus`: `NOT_SCORED`
+- `goldBlockingReasons`: `["REVIEWED_EVAL_GOLD_NOT_APPROVED"]`
 - `reviewAuthenticityStatus`: `NOT_AUTHENTICATED_BY_TOOL`
+- `verifiedSemanticMetrics`: `false`
 
 Preparation outputs report separately from Assessment Root outputs, ensuring clean stage separation and no fabricated quality claims.
 
@@ -77,26 +79,29 @@ The full canonical dataset/map digest is distinct from the execution subset dige
 
 DEV/HOLDOUT metrics are separate per target/lifecycle/trial in `rubricReportsBySplitTargetAndTrial`. Primary macro-F1 uses legitimate rubric classes with gold or prediction support, excluding missing/unknown sentinels as classes while keeping them as errors/FNs and matrix columns. Zero denominators yield NOT_SCORED and null quality metrics. Semantic and evidence dimensions remain separate. Repeated trials are not implicitly aggregated. Only structurally eligible reviewed/adjudicated gold and required output judgments enter scoring. Structural identity references do not authenticate reviewers; seeded and synthetic reviews cannot enter actual review paths.
 
-## Retained SCRIPTED Baseline Report
+## Retained SCRIPTED Baseline Report (F08)
 
-The official SCRIPTED baseline on `proposals.v2` has been executed and scored:
-- Command: `uv run python -m evals.cli run --cases evals/legal_reasoning/proposals.v2/p14-cases.vn-ai.v1.json --mode SCRIPTED --split ALL --trials 1 --k 1 --run-id official-vn-scripted-baseline --git-commit-sha 62650bfdcc1110fe3b050c83c6ef8e49dbada74c --output-dir evals/legal_reasoning/runs --evaluation-split-manifest evals/legal_reasoning/proposals.v2/evaluation-splits.vn-ai.v2.json`
-- Scorer: `uv run python -m evals.cli legal-score --manifest evals/legal_reasoning/runs/official-vn-scripted-baseline/manifest.json --trials evals/legal_reasoning/runs/official-vn-scripted-baseline/trials.jsonl --output evals/legal_reasoning/reports/official-vn-scripted-report.json`
-- Results:
-  - `scoringStatus`: `"NOT_SCORED"`
-  - `scoringReason`: `"NO_REVIEWED_LEGAL_GOLD_FOR_EXACT_EXECUTION_COHORT"`
-  - `mappedCaseCount`: `30`
-  - `splitInventory.groupCounts`: `{"DEV": 4, "HOLDOUT": 2}`
-  - `splitInventory.executionCaseCounts`: `{"DEV": 17, "HOLDOUT": 13}`
-  - `scriptedExecutionVerification`: `"PASS"`
-  - `verifiedArtifactReport`: `true`
-  - `verifiedSemanticMetrics`: `false`
+The official SCRIPTED baseline on `proposals.v2` has been executed and scored across ALL, DEV, and HOLDOUT splits:
+- **ALL Split** (30 cases, 6 semantic groups):
+  - Run: `python -m evals.cli run --cases evals/legal_reasoning/p14-cases.vn-ai.v1.json --mode SCRIPTED --split ALL --trials 1 --k 1 --run-id official-vn-scripted-all --output-dir evals/legal_reasoning/runs --evaluation-split-manifest evals/legal_reasoning/evaluation-splits.vn-ai.v2.json`
+  - Scorer: `python -m evals.cli legal-score --output evals/legal_reasoning/reports/official-vn-scripted-all-report.json`
+  - Result: `artifactValidationStatus: "VALIDATED"`, `scoringStatus: "NOT_SCORED"`, `reviewedGoldDenominator: 0`, `mappedCaseCount: 30`.
+- **DEV Split** (17 cases, 4 semantic groups):
+  - Run: `python -m evals.cli run --cases evals/legal_reasoning/p14-cases.vn-ai.v1.json --mode SCRIPTED --split DEV --trials 1 --k 1 --run-id official-vn-scripted-dev --output-dir evals/legal_reasoning/runs --evaluation-split-manifest evals/legal_reasoning/evaluation-splits.vn-ai.v2.json`
+  - Scorer: `python -m evals.cli legal-score --output evals/legal_reasoning/reports/official-vn-scripted-dev-report.json`
+  - Result: `artifactValidationStatus: "VALIDATED"`, `scoringStatus: "NOT_SCORED"`, `reviewedGoldDenominator: 0`, `mappedCaseCount: 30`.
+- **HOLDOUT Split** (13 cases, 2 semantic groups):
+  - Run: `python -m evals.cli run --cases evals/legal_reasoning/p14-cases.vn-ai.v1.json --mode SCRIPTED --split HOLDOUT --trials 1 --k 1 --run-id official-vn-scripted-holdout --output-dir evals/legal_reasoning/runs --evaluation-split-manifest evals/legal_reasoning/evaluation-splits.vn-ai.v2.json`
+  - Scorer: `python -m evals.cli legal-score --output evals/legal_reasoning/reports/official-vn-scripted-holdout-report.json`
+  - Result: `artifactValidationStatus: "VALIDATED"`, `scoringStatus: "NOT_SCORED"`, `reviewedGoldDenominator: 0`, `mappedCaseCount: 30`.
 
 ## PM findings resolution matrix
 
-| PM Finding | Status | Technical Resolution & Verification |
-|---|---|---|
-| **P1 Finding 1**: Actual Rule Set Preparation integration and provenance | **RESOLVED** | Extracted actual Decree 142/2026/NĐ-CP Articles 12, 16, 17 records from production VPS; constructed `actual-preparation/` package; verified through LCSP-402 gate with 0 blocking reasons; reports separately as `RULE_SET_PREPARATION` with unapproved review authenticity preserved (`NOT_SCORED`). |
-| **P1 Finding 2**: Executable legal candidate quality and diversity | **RESOLVED** | Derived 12 distinct statutory obligations from Law 134/2025/QH15 and Decree 142/2026/NĐ-CP; structured 6 semantic groups (4 DEV, 2 HOLDOUT); authored 7 material counterfactual pairs with bidirectional bindings; represented all 7 rubric dimensions in candidate expectations with `confidence: "CANDIDATE"`. |
-| **P1 Finding 3**: Actor and legal effectivity correspondence | **RESOLVED** | Enforced explicit statutory actors (`Nhà cung cấp`, `Bên triển khai`, `Nhà cung cấp và bên triển khai`), statutory effectivity dates (`2026-03-01`, `2026-05-01`), as-of dates, and transitional condition flags; verified with 10 negative regression test mutations. |
-| **Static Check (TS2835)** | **RESOLVED** | Fixed relative ESM import in `tests/e2e/admin/admin-overview-zero-metrics.spec.ts` (`../fixtures/billing-auth.js`); `pnpm run typecheck` passes with code 0; `pnpm run check:business-logic-docs` passes (4,243 functions checked, 0 missing). |
+| Finding | Priority | Status | Technical Resolution & Verification |
+|---|---|---|---|
+| **F01**: False human-approved gold metadata | P0 | **RESOLVED** | Removed unsupported `HUMAN_APPROVED` and fake revision strings from production-derived evidence (`goldApprovalStatus: "UNREVIEWED_CANDIDATE"`, `goldReviewerRevision: null`); decoupled artifact validation (`VALIDATED`) from reviewed gold scoring (`NOT_SCORED`); added 4 regression tests enforcing fail-closed unreviewed gating. |
+| **F02**: Production-derived artifact provenance | P1 | **RESOLVED** | Expanded production Preparation package to all 7 extracted database records (Articles 12, 16, 17); classified provenance as `PRODUCTION_DERIVED_NORMALIZED_EXPORT`; generated audit receipt with UUIDs; recorded historical uncaptured telemetry as 0 rather than inventing tokens/cost. |
+| **F03 & F04**: Candidate quality labels & executable diversity | P1 | **RESOLVED** | Removed heuristic quality labels (`actor`, `conditions`, `exceptions`, `evidenceSufficiency`, `unsupportedConclusion` set to `None`); retained objective statutory references for `applicability` and `compliance` with `confidence: "CANDIDATE"`; maintained 30 cases across 6 semantic groups and 7 counterfactual pairs. |
+| **F06**: Live evaluation status audit | P2 | **RESOLVED** | Documented exact reasons why LIVE was not executed (no live API credentials injected, read-only VPS boundary, zero-cost priority); verified frozen SCRIPTED baseline across ALL, DEV, and HOLDOUT splits. |
+| **F08**: Retain SCRIPTED baselines across splits | P2 | **RESOLVED** | Executed and scored SCRIPTED runs for ALL (30), DEV (17), and HOLDOUT (13); retained all manifests, trials, traces, and reports in `evals/legal_reasoning/runs/` and `evals/legal_reasoning/reports/`. |
+| **F09**: Develop sync and CI verification | P2 | **RESOLVED** | Merged `origin/develop`, resolved trivial comment conflict in architecture spec, verified clean typecheck (code 0) and business logic documentation (code 0, 4,265 conformant, 0 missing). |
