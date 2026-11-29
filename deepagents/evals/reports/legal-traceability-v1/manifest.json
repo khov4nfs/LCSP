@@ -1,0 +1,22 @@
+{
+  "acceptanceStatus": "BLOCKED_UNREVIEWED_GOLD",
+  "corpusId": "lcsp-402-vn-cong-bao-v1",
+  "corpusManifestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
+  "corpusVersion": "2026-11-28.vn-cong-bao-v1",
+  "datasetSha256": "57ccef3d0d20bb211541e9aa37497ea6994b7c7892aef59f616fd17597d324d7",
+  "goldApprovalStatus": "SEEDED_UNREVIEWED",
+  "manifestSha256": "cd601a1637f8a41bc65a1616cb5533b624a64c957a59399640669b5fb390ffa8",
+  "mode": "OFFLINE_FIXTURE",
+  "perPairResultsSha256": "2870d46c7a01dafa00e8464ae058a21a4e46ed32c4a6078e1ab24add16661e6c",
+  "promptVersions": {
+    "PROMPT_BASELINE_V1": "8901a3d6bcc4c465bbf8591968c33990f979f4af13cdd21423b777f0becc6f71",
+    "PROMPT_TRACEABILITY_V2": "ac6eeb5dc47b67f56e8e0c8a190dce041a4d179f87178c9839c68bfcd2cfd53f"
+  },
+  "runId": "p06-legal-traceability-v1",
+  "schemaVersion": "LCSP_P06_MANIFEST_V1",
+  "sourceAdmission": {
+    "manifestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
+    "officialVnVerified": true
+  },
+  "strategyImplementationSha256": "835c4c5980f3a159053802c1503f1bbc3562b47f53267daf74836e2039ec72cc"
+}

@@ -107,7 +107,29 @@ def main(argv: Sequence[str] | None = None) -> int:
     p_legal_ret.add_argument("--output-dir", type=Path, required=True)
     p_legal_ret.add_argument("--overwrite", action="store_true")
 
+    p_legal_trace = sub.add_parser("legal-traceability", help="Evaluate P06 Vietnamese legal requirements traceability")
+    p_legal_trace.add_argument("--dataset", type=Path, default=None)
+    p_legal_trace.add_argument("--output-dir", type=Path, required=True)
+    p_legal_trace.add_argument("--overwrite", action="store_true")
+
     args = parser.parse_args(argv)
+
+    if args.command == "legal-traceability":
+        from evals.legal_traceability import FIXTURE_PATH as TRACE_FIXTURE_PATH
+        from evals.legal_traceability import run_legal_traceability_benchmark
+
+        report = run_legal_traceability_benchmark(
+            args.output_dir,
+            dataset_path=args.dataset or TRACE_FIXTURE_PATH,
+            overwrite=args.overwrite,
+        )
+        print(json.dumps({
+            "schemaVersion": report["schemaVersion"],
+            "manifestSha256": report["manifestSha256"],
+            "acceptanceStatus": report["acceptanceStatus"],
+            "results": report["results"],
+        }, ensure_ascii=False))
+        return 0
 
     if args.command == "legal-retrieval":
         from evals.legal_retrieval import FIXTURE_PATH, run_legal_retrieval_benchmark
