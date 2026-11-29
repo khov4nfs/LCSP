@@ -6,9 +6,9 @@ Selected obligations concern data collection, access, transfer, retention or del
 ## Investigation
 - Trace intake, processing, persistence/cache/logging, network transfers and deletion.
 - Verify related access controls and effective source checks if material.
-- Inspect alternative sinks and failure routes; compare local versus external state.
-- Distinguish repository source claims from authenticated operational facts.
-- Record bounded coverage, contradictions and facts requiring a customer answer.
+- Inspect alternative sinks, disabled encryption/retention toggles, keyword false positives and failure routes; compare local versus external state.
+- Distinguish repository source claims, test fixtures and search hints from live code paths and authenticated operational facts.
+- Pivot on empty or truncated searches before recording bounded coverage, contradictions and facts requiring a customer answer.
 
 ## Non-authority
-Missing corporate documents in Git cannot prove their nonexistence outside Git.
+Missing corporate documents in Git or zero-hit keyword searches cannot prove their nonexistence outside Git.

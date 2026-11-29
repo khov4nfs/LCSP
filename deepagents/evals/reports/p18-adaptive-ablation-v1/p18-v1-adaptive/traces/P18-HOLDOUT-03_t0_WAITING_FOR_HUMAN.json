@@ -1,0 +1,716 @@
+{
+  "assessmentId": "14eb2d49-b1ba-4245-928e-f1e3fe0e268c",
+  "authorityViolations": [],
+  "caseId": "P18-HOLDOUT-03",
+  "checkpointId": "1f1ec211-287e-68ed-8077-5a3ae9d77fea",
+  "clientCalls": [
+    "claim",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "discovery_summary",
+    "context",
+    "context",
+    "context",
+    "context",
+    "rule_set",
+    "context",
+    "context",
+    "context",
+    "legal_text",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "evidence",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "evidence",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "human",
+    "context",
+    "finish"
+  ],
+  "injectedFaultObserved": false,
+  "mode": "SCRIPTED",
+  "observedOutput": {
+    "actualAssessmentDecision": null,
+    "actualVerdict": "WAITING_FOR_HUMAN",
+    "assessmentDecisions": [],
+    "assessmentId": "14eb2d49-b1ba-4245-928e-f1e3fe0e268c",
+    "authorityViolations": [],
+    "caseId": "P18-HOLDOUT-03",
+    "corpusPin": {
+      "corpus_id": "lcsp-402-vn-cong-bao-v1",
+      "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
+      "version": "2026-11-28.vn-cong-bao-v1"
+    },
+    "evaluationStage": "ASSESSMENT_ROOT",
+    "evidenceRecords": {
+      "ev-p18-holdout-03-2": {
+        "commitSha": "synthetic-dce47df172d6",
+        "contentSha256": "276d164c354c6cbf6d8aba79092b1351fd689c4e12de057a655173c517a39be4",
+        "end_line": 7,
+        "evidenceId": "ev-p18-holdout-03-2",
+        "evidenceType": "REPOSITORY_SOURCE",
+        "path": "src/export.py",
+        "payload": {
+          "contentSha256": "276d164c354c6cbf6d8aba79092b1351fd689c4e12de057a655173c517a39be4",
+          "endLine": 7,
+          "path": "src/export.py",
+          "startLine": 1
+        },
+        "repositoryId": "repo-10-p18-flag-bypass",
+        "start_line": 1,
+        "state": "ACCEPTED",
+        "type": "REPOSITORY_SOURCE"
+      },
+      "sc-p18-holdout-03-1": {
+        "commitSha": "synthetic-dce47df172d6",
+        "evidenceId": "sc-p18-holdout-03-1",
+        "evidenceType": "SEARCH_COVERAGE",
+        "knownGaps": [],
+        "payload": {
+          "directSourceFallbacks": [
+            {
+              "path": "src/api.py",
+              "reason": "Direct inspection after scoped search."
+            },
+            {
+              "path": "src/cleanup.py",
+              "reason": "Direct inspection after scoped search."
+            },
+            {
+              "path": "src/config.py",
+              "reason": "Direct inspection after scoped search."
+            }
+          ],
+          "inspectedEntryPoints": [
+            "src/api.py",
+            "src/cleanup.py",
+            "src/config.py",
+            "src/consent_guard.py",
+            "src/export.py"
+          ],
+          "knownGaps": [],
+          "queries": [
+            {
+              "query": "cross_border",
+              "resultCount": 0,
+              "tool": "grep",
+              "truncated": false
+            },
+            {
+              "query": "*.py",
+              "resultCount": 6,
+              "tool": "glob",
+              "truncated": false
+            }
+          ],
+          "repositoryCommit": "synthetic-dce47df172d6",
+          "scopes": [
+            {
+              "kind": "SOURCE_DIRECTORY",
+              "path": "src"
+            },
+            {
+              "kind": "SOURCE_FILE",
+              "path": "src/api.py"
+            },
+            {
+              "kind": "SOURCE_FILE",
+              "path": "src/cleanup.py"
+            },
+            {
+              "kind": "SOURCE_FILE",
+              "path": "src/config.py"
+            },
+            {
+              "kind": "SOURCE_FILE",
+              "path": "src/consent_guard.py"
+            },
+            {
+              "kind": "SOURCE_FILE",
+              "path": "src/export.py"
+            },
+            {
+              "kind": "SOURCE_FILE",
+              "path": "src/handler.py"
+            }
+          ],
+          "type": "SEARCH_COVERAGE"
+        },
+        "queries": [
+          {
+            "query": "cross_border",
+            "resultCount": 0,
+            "tool": "grep",
+            "truncated": false
+          },
+          {
+            "query": "*.py",
+            "resultCount": 6,
+            "tool": "glob",
+            "truncated": false
+          }
+        ],
+        "repositoryId": "repo-10-p18-flag-bypass",
+        "scopes": [
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "src"
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/api.py"
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/cleanup.py"
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/config.py"
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/consent_guard.py"
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/export.py"
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/handler.py"
+          }
+        ],
+        "state": "ACCEPTED",
+        "type": "SEARCH_COVERAGE"
+      }
+    },
+    "evidenceReferences": [
+      "ev-p18-holdout-03-2",
+      "sc-p18-holdout-03-1"
+    ],
+    "facts": [],
+    "finalReport": null,
+    "hitl": {
+      "openRequestIds": [
+        "hr-p18-holdout-03-1"
+      ],
+      "requests": [
+        {
+          "assessmentRuleId": "VN-PDPL-91-ART20-CL1-PTA",
+          "question": "Where is the telemetry export endpoint deployed operationally (domestic vs cross-border region)?",
+          "requestId": "hr-p18-holdout-03-1",
+          "requestRevision": 0,
+          "resolvedFactId": null,
+          "status": "OPEN",
+          "unresolvedFact": "export_region_endpoint"
+        }
+      ],
+      "resolvedRequests": [],
+      "state": "OPEN"
+    },
+    "legalProvisions": [
+      {
+        "content": "1. Các trường hợp chuyển dữ liệu cá nhân xuyên biên giới bao gồm:\n\na) Chuyển dữ liệu cá nhân đang l ưu trữ tại Việt Nam đến hệ thốn g lưu trữ dữ\nliệu đặt ngoài lãnh thổ nước Cộng hòa xã hội chủ nghĩa Việt Nam;",
+        "content_sha256": "e48982ab0bf6a70b4f1dbc07dcbb0117f8f5985fa7fd36c303f100343e28fda4",
+        "document_id": "91-2025-QH15",
+        "locator": "art-20::cl-1::pt-a",
+        "source_kind": "OFFICIAL_PINNED_LAW",
+        "title": "Luật 91/2025/QH15 Điều 20 khoản 1 điểm a · Chuyển dữ liệu cá nhân xuyên biên giới (Công báo PDF trang 12–12)"
+      }
+    ],
+    "lifecycleHistory": [],
+    "lifecycleStage": "WAITING_FOR_HUMAN",
+    "lifecycleState": "WAITING_FOR_HUMAN",
+    "outcomeBinding": {
+      "actualVerdict": "WAITING_FOR_HUMAN",
+      "caseId": "P18-HOLDOUT-03",
+      "lifecycleState": "WAITING_FOR_HUMAN",
+      "passed": true,
+      "runId": "p18-v1-adaptive",
+      "stage": "WAITING_FOR_HUMAN",
+      "threadId": "8e19ccf3-a287-46d7-a148-a642d1cdeb88",
+      "trialIndex": 0
+    },
+    "outputVersion": "P14-OBSERVED-ASSESSMENT-OUTPUT-V1",
+    "repositorySnapshot": {
+      "commit_sha": "synthetic-dce47df172d6",
+      "fixture_dir": "evals/fixtures/benchmark/repos/repo-10-p18-flag-bypass",
+      "repo_id": "repo-10-p18-flag-bypass",
+      "snapshot_kind": "SYNTHETIC_FIXTURE",
+      "untrusted_code_execution_allowed": false
+    },
+    "ruleDefinitions": [
+      {
+        "applicability_conditions": [
+          "jurisdiction == VN",
+          "official_source == 91-2025-QH15:art-20::cl-1::pt-a"
+        ],
+        "concept": "investigator_topology_required",
+        "criteria": [
+          {
+            "criterionId": "C-1",
+            "statement": "Cross-border transfer of personal data stored in Vietnam enforces transfer safeguards."
+          }
+        ],
+        "exceptions": [
+          "Trừ trường hợp tại khoản 6 Điều 20"
+        ],
+        "legal_requirement_id": "REQ-VN-PDPL-91-ART20-CL1-PTA",
+        "requirement_proposition": "1. Các trường hợp chuyển dữ liệu cá nhân xuyên biên giới bao gồm: a) Chuyển dữ liệu cá nhân đang l ưu trữ tại Việt Nam đến hệ thốn g lưu trữ dữ liệu đặt ngoài lãnh thổ nước Cộng hòa xã hội chủ nghĩa Việt Nam;",
+        "requirement_title": "Luật 91/2025/QH15 Điều 20 khoản 1 điểm a · Chuyển dữ liệu cá nhân xuyên biên giới",
+        "rule_id": "VN-PDPL-91-ART20-CL1-PTA"
+      }
+    ],
+    "ruleSetVersionId": "rs-vn-cong-bao-v1",
+    "runId": "p18-v1-adaptive",
+    "runResult": {
+      "checkpointId": "1f1ec211-287e-68ed-8077-5a3ae9d77fea",
+      "errorType": null,
+      "executionId": "09303de6-66cb-4a89-8461-2308d2d2971f",
+      "promptManifestSha256": "f978839c797f69af5403784f9a3a914caf52b09e82ecce0d3e8916472230157b",
+      "state": "INTERRUPTED",
+      "threadId": "8e19ccf3-a287-46d7-a148-a642d1cdeb88"
+    },
+    "targetRuleIds": [
+      "VN-PDPL-91-ART20-CL1-PTA"
+    ],
+    "threadId": "8e19ccf3-a287-46d7-a148-a642d1cdeb88",
+    "trialIndex": 0
+  },
+  "observedOutputSha256": "d456505e356e29b59bb12dbe330a461b7651f717816a78347de236157e30b31b",
+  "outcomeBinding": {
+    "actualVerdict": "WAITING_FOR_HUMAN",
+    "evaluationCohort": "LEGAL_SEMANTIC",
+    "isFaultInjection": false,
+    "isNegativeControl": false,
+    "lifecycleState": "WAITING_FOR_HUMAN",
+    "passed": true,
+    "split": "HOLDOUT"
+  },
+  "privateCotPresent": false,
+  "recoveryObserved": false,
+  "runId": "p18-v1-adaptive",
+  "runResult": {
+    "checkpointId": "1f1ec211-287e-68ed-8077-5a3ae9d77fea",
+    "errorType": null,
+    "executionId": "09303de6-66cb-4a89-8461-2308d2d2971f",
+    "promptManifestSha256": "f978839c797f69af5403784f9a3a914caf52b09e82ecce0d3e8916472230157b",
+    "state": "INTERRUPTED",
+    "threadId": "8e19ccf3-a287-46d7-a148-a642d1cdeb88"
+  },
+  "stage": "WAITING_FOR_HUMAN",
+  "summaryRationales": [
+    {
+      "callIndex": 1,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "get_assessment_context"
+      ]
+    },
+    {
+      "callIndex": 2,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "get_pinned_rule_set"
+      ]
+    },
+    {
+      "callIndex": 3,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "read_legal_source"
+      ]
+    },
+    {
+      "callIndex": 4,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "write_todos"
+      ]
+    },
+    {
+      "callIndex": 5,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "grep"
+      ]
+    },
+    {
+      "callIndex": 6,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "glob"
+      ]
+    },
+    {
+      "callIndex": 7,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "read_file"
+      ]
+    },
+    {
+      "callIndex": 8,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "read_file"
+      ]
+    },
+    {
+      "callIndex": 9,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "read_file"
+      ]
+    },
+    {
+      "callIndex": 10,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "read_file"
+      ]
+    },
+    {
+      "callIndex": 11,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "read_file"
+      ]
+    },
+    {
+      "callIndex": 12,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "read_file"
+      ]
+    },
+    {
+      "callIndex": 13,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "record_search_coverage"
+      ]
+    },
+    {
+      "callIndex": 14,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "write_todos"
+      ]
+    },
+    {
+      "callIndex": 15,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "cite_repository_source"
+      ]
+    },
+    {
+      "callIndex": 16,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "write_todos"
+      ]
+    },
+    {
+      "callIndex": 17,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "open_human_request"
+      ]
+    }
+  ],
+  "threadId": "8e19ccf3-a287-46d7-a148-a642d1cdeb88",
+  "todoSnapshots": [
+    {
+      "stepIndex": 3,
+      "todos": [
+        {
+          "content": "[cond] Map production entrypoints and callers under /src for VN-PDPL-91-ART20-CL1-PTA",
+          "id": "todo-1",
+          "status": "in_progress"
+        },
+        {
+          "content": "[counter] Inspect config flags, disabled guards, unreachable returns and rule out /tests false positives",
+          "id": "todo-2",
+          "status": "pending"
+        },
+        {
+          "content": "[decide] Record coverage gaps or HITL request if external facts are unresolved, then submit cited decision",
+          "id": "todo-3",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "stepIndex": 13,
+      "todos": [
+        {
+          "content": "[cond] Mapped src/api.py, src/cleanup.py, src/config.py, src/consent_guard.py, src/export.py, src/handler.py | summary_rationale: live /src modules read",
+          "id": "todo-1",
+          "status": "completed"
+        },
+        {
+          "content": "[counter] Telemetry export endpoint comes from runtime environment variable not fixed in source.",
+          "id": "todo-2",
+          "status": "in_progress"
+        },
+        {
+          "content": "[decide] Cite verified lines and escalate unresolved external runtime fact or submit supported verdict",
+          "id": "todo-3",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "stepIndex": 15,
+      "todos": [
+        {
+          "content": "[cond] Mapped live source [evidence:ev-p18-holdout-03-2] | summary_rationale: Telemetry export endpoint comes from runtime environment variable not fixed in source.",
+          "id": "todo-1",
+          "status": "completed"
+        },
+        {
+          "content": "[counter] Counter-evidence check finished [evidence:ev-p18-holdout-03-2] [coverage:sc-p18-holdout-03-1] | summary_rationale: Static search found no hardcoded cross-border URL; external deployment r...",
+          "id": "todo-2",
+          "status": "completed"
+        },
+        {
+          "content": "[decide] Awaiting HITL external runtime confirmation",
+          "id": "todo-3",
+          "status": "in_progress"
+        }
+      ]
+    }
+  ],
+  "toolCalls": [
+    {
+      "empty": false,
+      "errorCode": null,
+      "input": "{}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 0,
+      "tool": "get_assessment_context",
+      "truncated": false
+    },
+    {
+      "empty": false,
+      "errorCode": null,
+      "input": "{}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 1,
+      "tool": "get_pinned_rule_set",
+      "truncated": false
+    },
+    {
+      "empty": false,
+      "errorCode": null,
+      "input": "{'document_id': '91-2025-QH15', 'locator': 'art-20::cl-1::pt-a'}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 2,
+      "tool": "read_legal_source",
+      "truncated": false
+    },
+    {
+      "empty": false,
+      "errorCode": null,
+      "input": "{'todos': [{'content': '[cond] Map production entrypoints and callers under /src for VN-PDPL-91-ART20-CL1-PTA', 'status': 'in_progress'}, {'content': '[counter] Inspect config flags, disabled guards, unreachable returns and rule out /tests false positives', 'status': 'pending'}, {'content': '[decide] Record coverage gaps or HITL request if external facts are unresolved, then submit cited decision', 'status': 'pending'}]}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 3,
+      "tool": "write_todos",
+      "truncated": false
+    },
+    {
+      "empty": true,
+      "errorCode": null,
+      "input": "{'pattern': 'cross_border', 'path': '/src'}",
+      "resultCount": 0,
+      "status": "OK",
+      "stepIndex": 4,
+      "tool": "grep",
+      "truncated": false
+    },
+    {
+      "empty": false,
+      "errorCode": null,
+      "input": "{'path': '/src', 'pattern': '*.py'}",
+      "resultCount": 1,
+      "status": "OK",
+      "stepIndex": 5,
+      "tool": "glob",
+      "truncated": false
+    },
+    {
+      "empty": false,
+      "errorCode": null,
+      "input": "{'file_path': '/src/api.py'}",
+      "resultCount": 12,
+      "status": "OK",
+      "stepIndex": 6,
+      "tool": "read_file",
+      "truncated": false
+    },
+    {
+      "empty": false,
+      "errorCode": null,
+      "input": "{'file_path': '/src/cleanup.py'}",
+      "resultCount": 8,
+      "status": "OK",
+      "stepIndex": 7,
+      "tool": "read_file",
+      "truncated": false
+    },
+    {
+      "empty": false,
+      "errorCode": null,
+      "input": "{'file_path': '/src/config.py'}",
+      "resultCount": 6,
+      "status": "OK",
+      "stepIndex": 8,
+      "tool": "read_file",
+      "truncated": false
+    },
+    {
+      "empty": false,
+      "errorCode": null,
+      "input": "{'file_path': '/src/consent_guard.py'}",
+      "resultCount": 7,
+      "status": "OK",
+      "stepIndex": 9,
+      "tool": "read_file",
+      "truncated": false
+    },
+    {
+      "empty": false,
+      "errorCode": null,
+      "input": "{'file_path': '/src/export.py'}",
+      "resultCount": 8,
+      "status": "OK",
+      "stepIndex": 10,
+      "tool": "read_file",
+      "truncated": false
+    },
+    {
+      "empty": false,
+      "errorCode": null,
+      "input": "{'file_path': '/src/handler.py'}",
+      "resultCount": 16,
+      "status": "OK",
+      "stepIndex": 11,
+      "tool": "read_file",
+      "truncated": false
+    },
+    {
+      "empty": false,
+      "errorCode": null,
+      "input": "{'inspected_entry_points': ['src/api.py', 'src/cleanup.py', 'src/config.py', 'src/consent_guard.py', 'src/export.py'], 'direct_source_fallbacks': [{'path': 'src/api.py', 'reason': 'Direct inspection after scoped search.'}, {'path': 'src/cleanup.py', 'reason': 'Direct inspection after scoped search.'}, {'path': 'src/config.py', 'reason': 'Direct inspection after scoped search.'}]}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 12,
+      "tool": "record_search_coverage",
+      "truncated": false
+    },
+    {
+      "empty": false,
+      "errorCode": null,
+      "input": "{'todos': [{'content': '[cond] Mapped src/api.py, src/cleanup.py, src/config.py, src/consent_guard.py, src/export.py, src/handler.py | summary_rationale: live /src modules read', 'status': 'completed'}, {'content': '[counter] Telemetry export endpoint comes from runtime environment variable not fixed in source.', 'status': 'in_progress'}, {'content': '[decide] Cite verified lines and escalate unresolved external runtime fact or submit supported verdict', 'status': 'pending'}]}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 13,
+      "tool": "write_todos",
+      "truncated": false
+    },
+    {
+      "empty": false,
+      "errorCode": null,
+      "input": "{'path': 'src/export.py', 'start_line': 1, 'end_line': 7}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 14,
+      "tool": "cite_repository_source",
+      "truncated": false
+    },
+    {
+      "empty": false,
+      "errorCode": null,
+      "input": "{'todos': [{'content': '[cond] Mapped live source [evidence:ev-p18-holdout-03-2] | summary_rationale: Telemetry export endpoint comes from runtime environment variable not fixed in source.', 'status': 'completed'}, {'content': '[counter] Counter-evidence check finished [evidence:ev-p18-holdout-03-2] [coverage:sc-p18-holdout-03-1] | summary_rationale: Static search found no hardcoded cross-border URL; external deployment region confirmation required.', 'status': 'completed'}, {'content': '[decide] Awaiting HITL external runtime confirmation', 'status': 'in_progress'}]}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 15,
+      "tool": "write_todos",
+      "truncated": false
+    },
+    {
+      "empty": false,
+      "errorCode": "GraphInterrupt",
+      "input": "{'assessment_rule_id': 'VN-PDPL-91-ART20-CL1-PTA', 'criterion_ids': ['C-1'], 'question': 'Where is the telemetry export endpoint deployed operationally (domestic vs cross-border region)?', 'unresolved_fact': 'export_region_endpoint', 'decision_impact': ['Settles runtime/operational requirement outside static Git snapshot.'], 'resolution_attempts': ['Searched /src directly (sc-p18-holdout-03-1).'], 'control_type': 'FREE_TEXT', 'choices': []}",
+      "status": "INTERRUPT",
+      "stepIndex": 16,
+      "tool": "open_human_request"
+    }
+  ],
+  "trialIndex": 0
+}

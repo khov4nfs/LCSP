@@ -200,6 +200,18 @@ def verify_evidence_integrity(
             ):
                 return False
             excerpts[ref_id] = str(record.get("answer") or record.get("statement") or "")
+        elif ev_type == "SEARCH_COVERAGE":
+            if (
+                (expected_repo_id is not None and record.get("repositoryId") != expected_repo_id)
+                or (expected_commit_sha is not None and record.get("commitSha") != expected_commit_sha)
+                or not isinstance(record.get("scopes"), list)
+                or not record.get("scopes")
+            ):
+                return False
+            excerpts[ref_id] = json.dumps(
+                {"scopes": record.get("scopes"), "knownGaps": record.get("knownGaps", [])},
+                ensure_ascii=False,
+            )
         else:
             return False
 

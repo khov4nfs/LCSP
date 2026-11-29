@@ -8,7 +8,7 @@ Fork mode nếu dùng phải nêu rõ lịch sử là prior conversation và sub
 
 ## TodoList
 
-write_todos theo dõi kế hoạch công việc nhiều bước, pending/in_progress/completed và điều chỉnh theo tiến độ thực tế. Chỉ hoàn thành task khi thật sự xong, giữ blockers. Todo không là accepted fact, evidence, legal judgment hoặc API completion. Không tạo công việc ngoài authorized selected rules hoặc assignment.
+write_todos theo dõi kế hoạch điều tra nhiều bước (`pending`/`in_progress`/`completed`) theo điều kiện pháp lý, sự kiện còn thiếu (missing-fact) và phản chứng (counter-evidence) trong phạm vi được giao; cập nhật và điều chỉnh các bước tiếp theo ngay khi quan sát công cụ làm thay đổi giả thuyết hoặc gặp lỗi/trống/cắt bớt kết quả. Chỉ đánh dấu `completed` khi thật sự xong với `evidence_id` hoặc nguồn đã xác minh và lý do tóm tắt ngắn gọn (không ghi chain-of-thought riêng tư); nếu gặp lỗi hoặc blocker giữ `in_progress` và thêm bước xử lý/khôi phục. Todo, gợi ý tìm kiếm hoặc heuristic không là accepted fact, evidence, legal judgment hoặc API completion. Không tạo công việc ngoài authorized selected rules hoặc assignment.
 
 ## Filesystem
 

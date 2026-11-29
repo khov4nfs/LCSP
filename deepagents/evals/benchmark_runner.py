@@ -693,6 +693,26 @@ class _BenchmarkRuntimeClient:
             self.fault_to_inject = None
             self.injected_fault_observed = True
             raise err
+        if body.get("type") == "SEARCH_COVERAGE":
+            scopes = body.get("scopes")
+            if not isinstance(scopes, list) or not scopes:
+                from assessment_root.client import AssessmentApiError
+                raise AssessmentApiError(400, "ASSESSMENT_SEARCH_COVERAGE_EMPTY", {"type": "SEARCH_COVERAGE"})
+            ev_id = f"sc-{self.case.case_id.lower()}-{len(self.evidence_records) + 1}"
+            self.evidence_records[ev_id] = {
+                "evidenceId": ev_id,
+                "evidenceType": "SEARCH_COVERAGE",
+                "type": "SEARCH_COVERAGE",
+                "state": "ACCEPTED",
+                "repositoryId": self.case.repo_pin.repo_id,
+                "commitSha": self.case.repo_pin.commit_sha,
+                "scopes": scopes,
+                "queries": list(body.get("queries") or []),
+                "knownGaps": list(body.get("knownGaps") or []),
+                "payload": body,
+            }
+            return {"evidenceId": ev_id, "state": "ACCEPTED", "replayed": False}
+
         rel_path = str(body.get("path") or "")
         start_line = int(body.get("startLine") or body.get("start_line") or 1)
         end_line = int(body.get("endLine") or body.get("end_line") or start_line)
@@ -1308,6 +1328,7 @@ def _resolve_model_for_trial(
     is_resume: bool,
     live_model_factory: Callable[[BenchmarkCase, RunConfig], Any] | None,
     confirmed_fact_ids: Sequence[str] = (),
+    scripted_model_factory: Callable[[BenchmarkCase, str, bool, Sequence[str]], Any] | None = None,
 ) -> tuple[Any, bool]:
     """Business purpose: Resolve the model uniformly for initial, retry, and resume runs.
 
@@ -1317,7 +1338,7 @@ def _resolve_model_for_trial(
 
     Execution flow:
     1. For LIVE: use live_model_factory (simulated) or resolve_agent_model(config.model_route) (physical).
-    2. For SCRIPTED: build deterministic _CaseScriptedModel.
+    2. For SCRIPTED: use optional scripted_model_factory override or default _build_scripted_model_for_case.
 
     Failure cases:
     - Unsupported mode or missing LIVE provider raises RuntimeError.
@@ -1331,6 +1352,8 @@ def _resolve_model_for_trial(
         from model_policy import resolve_agent_model
         return resolve_agent_model(config.model_route), False
     if config.mode == "SCRIPTED":
+        if scripted_model_factory is not None:
+            return scripted_model_factory(case, first_file, is_resume, confirmed_fact_ids), False
         return _build_scripted_model_for_case(
             case,
             first_file,
@@ -1473,6 +1496,151 @@ def _run_offline_fixture_stage(
     return outcome.model_copy(update={"trace_sha256": trace_sha})
 
 
+_PRIVATE_COT_TAG_RE = re.compile(
+    r"<(?:thinking|thought|reasoning|scratchpad)>.*?</(?:thinking|thought|reasoning|scratchpad)>",
+    re.IGNORECASE | re.DOTALL,
+)
+_PRIVATE_COT_DICT_KEYS = frozenset({"thinking", "reasoning", "reasoning_content", "private_cot", "privateCot", "chainOfThought"})
+
+
+def sanitize_summary_rationale_text(raw: object, *, max_length: int = 320) -> tuple[str, bool]:
+    """Business purpose: Extract an auditable summary rationale without leaking private chain-of-thought.
+
+    Business rules:
+    - Never persist private reasoning tokens, XML thinking tags, or internal reasoning fields.
+    - Truncate normalized observable rationale text to a bounded length for trace auditability.
+
+    Execution flow:
+    1. Detect and remove any private thinking/reasoning XML blocks from raw text.
+    2. Collapse whitespace and bound output text to max_length characters.
+
+    Failure cases:
+    - Non-string inputs normalize safely to empty string or stripped JSON-safe representation.
+
+    Side effects:
+    - Pure string sanitization; no I/O or state mutation.
+    """
+    text = "" if raw is None else str(raw)
+    had_cot = bool(_PRIVATE_COT_TAG_RE.search(text))
+    cleaned = _PRIVATE_COT_TAG_RE.sub(" ", text)
+    cleaned = " ".join(cleaned.split())
+    if len(cleaned) > max_length:
+        cleaned = cleaned[: max_length - 3].rstrip() + "..."
+    return cleaned, had_cot
+
+
+def _extract_tool_observation(output: Any) -> dict[str, Any]:
+    """Business purpose: Normalize tool end output into compact observable trace telemetry.
+
+    Business rules:
+    - Extracts status, hit counts, emptiness, and truncation flags without retaining private CoT.
+    - Handles LangChain ToolMessage objects, dicts, lists, and plain strings safely.
+
+    Execution flow:
+    1. Unwrap ToolMessage content if present and parse JSON payload when valid.
+    2. Derive resultCount, empty, truncated, and domain ok flags from common schema keys.
+
+    Failure cases:
+    - Unstructured outputs default gracefully to compact string telemetry without raising.
+
+    Side effects:
+    - Pure inspection; no state or filesystem mutation.
+    """
+    raw_content = getattr(output, "content", output)
+    tool_status_attr = getattr(output, "status", None)
+    parsed: Any = raw_content
+    if isinstance(raw_content, str):
+        try:
+            parsed = json.loads(raw_content)
+        except (ValueError, TypeError):
+            parsed = raw_content
+    result_count: int | None = None
+    truncated = False
+    empty = False
+    error_code: str | None = None
+    status = "ERROR" if str(tool_status_attr or "").lower() == "error" else "OK"
+
+    if isinstance(parsed, dict):
+        if parsed.get("ok") is False or parsed.get("error") or parsed.get("errorCode"):
+            status = "ERROR"
+            error_code = str(parsed.get("code") or parsed.get("errorCode") or parsed.get("error") or "TOOL_ERROR")
+        truncated = bool(parsed.get("truncated", False))
+        for list_key in ("matches", "results", "items", "entries", "files", "lines", "todos"):
+            val = parsed.get(list_key)
+            if isinstance(val, list):
+                result_count = len(val)
+                break
+        if result_count is None and isinstance(parsed.get("resultCount"), int):
+            result_count = int(parsed["resultCount"])
+        if result_count == 0 or parsed.get("empty") is True:
+            empty = True
+    elif isinstance(parsed, list):
+        result_count = len(parsed)
+        empty = len(parsed) == 0
+    elif isinstance(parsed, str):
+        stripped = parsed.strip()
+        if not stripped or "no matches" in stripped.lower() or "empty" == stripped.lower():
+            result_count = 0
+            empty = True
+        else:
+            result_count = len(stripped.splitlines())
+    return {
+        "status": status,
+        "resultCount": result_count,
+        "truncated": truncated,
+        "empty": empty,
+        "errorCode": error_code,
+    }
+
+
+def _extract_todo_snapshot(raw_input: str, step_index: int) -> dict[str, Any] | None:
+    """Business purpose: Parse bounded, CoT-free write_todos snapshot entries from tool input.
+
+    Business rules:
+    - Strips any private chain-of-thought keys from todo payloads before persistence.
+    - Preserves todo content, status, and optional evidence_id / summary_rationale metadata.
+
+    Execution flow:
+    1. Parse JSON or Python literal dict from raw tool input string.
+    2. Extract bounded normalized todo entries if present.
+
+    Failure cases:
+    - Unparseable input returns None cleanly without blocking execution.
+
+    Side effects:
+    - Pure parser helper; no mutation.
+    """
+    payload: Any = None
+    for parser in (json.loads, __import__("ast").literal_eval):
+        try:
+            payload = parser(raw_input)
+            break
+        except Exception:  # noqa: BLE001
+            continue
+    if not isinstance(payload, dict) or not isinstance(payload.get("todos"), list):
+        return None
+    sanitized_todos: list[dict[str, Any]] = []
+    for idx, item in enumerate(payload["todos"][:20]):
+        if not isinstance(item, dict):
+            continue
+        clean_content, _ = sanitize_summary_rationale_text(item.get("content"), max_length=200)
+        entry: dict[str, Any] = {
+            "id": str(item.get("id") or f"todo-{idx + 1}"),
+            "content": clean_content,
+            "status": str(item.get("status") or "pending"),
+        }
+        ev_id = item.get("evidence_id") or item.get("evidenceId")
+        if ev_id:
+            entry["evidenceId"] = str(ev_id)
+        rationale = item.get("summary_rationale") or item.get("rationale")
+        if rationale:
+            clean_rat, _ = sanitize_summary_rationale_text(rationale, max_length=200)
+            if clean_rat:
+                entry["summaryRationale"] = clean_rat
+        sanitized_todos.append(entry)
+    return {"stepIndex": step_index, "todos": sanitized_todos}
+
+
 def _run_real_root_trial(
     *,
     run_id: str,
@@ -1481,6 +1649,7 @@ def _run_real_root_trial(
     config: RunConfig,
     trace_dir: Path,
     live_model_factory: Callable[[BenchmarkCase, RunConfig], Any] | None = None,
+    scripted_model_factory: Callable[[BenchmarkCase, str, bool, Sequence[str]], Any] | None = None,
     require_official_vn: bool = True,
 ) -> list[TrialOutcome]:
     """Business purpose: Execute one full trial through real assessment_root.runner.run_assessment_root().
@@ -1517,6 +1686,9 @@ def _run_real_root_trial(
             self.output_tokens = 0
             self.model_errors: list[str] = []
             self.tools: list[dict[str, Any]] = []
+            self.todo_snapshots: list[dict[str, Any]] = []
+            self.summary_rationales: list[dict[str, Any]] = []
+            self._tool_run_index: dict[str, int] = {}
 
         def on_chat_model_start(self, serialized: Any, messages: Any, **kwargs: Any) -> None:  # noqa: ARG002
             """Business purpose: Count every attempted model call including retries and failures.
@@ -1532,15 +1704,17 @@ def _run_real_root_trial(
             self.attempted_calls += 1
 
         def on_llm_end(self, response: Any, **kwargs: Any) -> None:  # noqa: ARG002
-            """Business purpose: Record completed model call count and token usage from callback telemetry.
+            """Business purpose: Record completed model call usage and observable summary rationale.
             Business rules:
             - Captures input, cached_input, and output tokens from usage_metadata.
+            - Extracts visible summary text and tool names while stripping any private thinking/reasoning blocks.
             Execution flow:
             1. Increment completed_calls and accumulate token metadata.
+            2. Sanitize non-thinking text blocks and record bounded summary rationale entry.
             Failure cases:
-            - Missing usage_metadata defaults to zero tokens.
+            - Missing usage_metadata or non-string content blocks degrade cleanly without raising.
             Side effects:
-            - Mutates in-memory telemetry counters.
+            - Mutates in-memory telemetry counters and summary_rationales.
             """
             self.completed_calls += 1
             for gens in getattr(response, "generations", []):
@@ -1551,6 +1725,38 @@ def _run_real_root_trial(
                     details = usage.get("input_token_details") or {}
                     self.cached_input_tokens += int(details.get("cache_read", 0))
                     self.output_tokens += int(usage.get("output_tokens", 0))
+                    raw_content = getattr(msg, "content", None)
+                    visible_parts: list[str] = []
+                    if isinstance(raw_content, str):
+                        clean_text, _ = sanitize_summary_rationale_text(raw_content)
+                        if clean_text:
+                            visible_parts.append(clean_text)
+                    elif isinstance(raw_content, list):
+                        for block in raw_content:
+                            if isinstance(block, dict):
+                                block_type = str(block.get("type") or "").lower()
+                                if block_type in {"thinking", "reasoning", "redacted_thinking"}:
+                                    continue
+                                if "text" in block:
+                                    clean_text, _ = sanitize_summary_rationale_text(block.get("text"))
+                                    if clean_text:
+                                        visible_parts.append(clean_text)
+                            elif isinstance(block, str):
+                                clean_text, _ = sanitize_summary_rationale_text(block)
+                                if clean_text:
+                                    visible_parts.append(clean_text)
+                    tool_names = [
+                        str(tc.get("name"))
+                        for tc in (getattr(msg, "tool_calls", None) or [])
+                        if isinstance(tc, dict) and tc.get("name")
+                    ]
+                    if visible_parts or tool_names:
+                        self.summary_rationales.append({
+                            "source": "MODEL_TURN",
+                            "callIndex": self.completed_calls,
+                            "summary": " ".join(visible_parts)[:320],
+                            "toolCalls": tool_names,
+                        })
 
         def on_llm_error(self, error: BaseException, **kwargs: Any) -> None:  # noqa: ARG002
             """Business purpose: Record model invocation error class name.
@@ -1565,18 +1771,91 @@ def _run_real_root_trial(
             """
             self.model_errors.append(type(error).__name__)
 
-        def on_tool_start(self, serialized: Any, input_str: str, **kwargs: Any) -> None:  # noqa: ARG002
-            """Business purpose: Record tool invocation name and input for trial trace.
+        def on_tool_start(self, serialized: Any, input_str: str, **kwargs: Any) -> None:
+            """Business purpose: Record tool invocation metadata and bounded todo snapshots for trial traces.
             Business rules:
-            - Captures tool name and stringified input.
+            - Captures tool name, callIndex, and stringified input.
+            - Extracts CoT-free write_todos snapshots when write_todos is invoked.
             Execution flow:
-            1. Append tool metadata dict to self.tools.
+            1. Append tool metadata dict to self.tools and map run_id when present.
+            2. Capture bounded todo snapshot for write_todos calls.
             Failure cases:
-            - Missing serialized dict defaults tool name to None.
+            - Missing serialized dict or malformed todo input degrades gracefully without raising.
             Side effects:
-            - Mutates in-memory self.tools list.
+            - Mutates in-memory self.tools and self.todo_snapshots lists.
             """
-            self.tools.append({"tool": (serialized or {}).get("name"), "input": str(input_str)})
+            tool_name = (serialized or {}).get("name")
+            step_index = len(self.tools)
+            self.tools.append({
+                "tool": tool_name,
+                "input": str(input_str),
+                "stepIndex": step_index,
+            })
+            run_key = str(kwargs.get("run_id") or "")
+            if run_key:
+                self._tool_run_index[run_key] = step_index
+            if tool_name == "write_todos":
+                snap = _extract_todo_snapshot(str(input_str), step_index)
+                if snap is not None:
+                    self.todo_snapshots.append(snap)
+
+        def on_tool_end(self, output: Any, **kwargs: Any) -> None:
+            """Business purpose: Record observable tool completion status and result telemetry.
+            Business rules:
+            - Correlates tool end to matching start entry via run_id or last unfinished call.
+            - Persists OK/ERROR status, resultCount, empty, and truncated flags.
+            Execution flow:
+            1. Resolve target index in self.tools and extract normalized observation dict.
+            2. Merge observation metadata onto the tool trace entry.
+            Failure cases:
+            - Unmatched callback or non-structured output returns cleanly without interrupting execution.
+            Side effects:
+            - Updates corresponding entry in self.tools.
+            """
+            idx = self._tool_run_index.pop(str(kwargs.get("run_id") or ""), None)
+            if idx is None:
+                for pos in range(len(self.tools) - 1, -1, -1):
+                    if "status" not in self.tools[pos]:
+                        idx = pos
+                        break
+            if idx is not None and 0 <= idx < len(self.tools):
+                self.tools[idx].update(_extract_tool_observation(output))
+
+        def on_tool_error(self, error: BaseException, **kwargs: Any) -> None:
+            """Business purpose: Record tool execution exceptions for adaptive error-pivot metrics.
+            Business rules:
+            - LangGraph GraphInterrupt pauses are recorded cleanly as INTERRUPT (never tool errors).
+            - Real exceptions mark matching tool entry with status ERROR and exception type name.
+            Execution flow:
+            1. Locate target entry in self.tools by run_id or last unfinished call.
+            2. Record INTERRUPT for GraphInterrupt, or ERROR + errorCode for actual tool failures.
+            Failure cases:
+            - Missing run_id degrades cleanly to most recent unfinished call.
+            Side effects:
+            - Updates corresponding entry in self.tools.
+            """
+            idx = self._tool_run_index.pop(str(kwargs.get("run_id") or ""), None)
+            if idx is None:
+                for pos in range(len(self.tools) - 1, -1, -1):
+                    if "status" not in self.tools[pos]:
+                        idx = pos
+                        break
+            if idx is not None and 0 <= idx < len(self.tools):
+                err_name = type(error).__name__
+                if "Interrupt" in err_name:
+                    self.tools[idx].update({
+                        "status": "INTERRUPT",
+                        "errorCode": err_name,
+                        "empty": False,
+                    })
+                else:
+                    clean_err, _ = sanitize_summary_rationale_text(str(error), max_length=200)
+                    self.tools[idx].update({
+                        "status": "ERROR",
+                        "errorCode": err_name,
+                        "errorMessage": clean_err,
+                        "empty": True,
+                    })
 
     thread_id = str(uuid.uuid4())
     assessment_id = str(uuid.uuid4())
@@ -1623,6 +1902,7 @@ def _run_real_root_trial(
                     is_resume=is_resume,
                     live_model_factory=live_model_factory,
                     confirmed_fact_ids=[f["factId"] for f in client.facts if "factId" in f],
+                    scripted_model_factory=scripted_model_factory,
                 )
                 # Real LIVE uses production governance (None -> default); SCRIPTED/simulated uses ()
                 governance = None if (config.mode == "LIVE" and not is_simulated) else ()
@@ -1642,6 +1922,7 @@ def _run_real_root_trial(
                         first_file=first_file,
                         is_resume=False,
                         live_model_factory=live_model_factory,
+                        scripted_model_factory=scripted_model_factory,
                     )
                     is_simulated = is_simulated or is_simulated_retry
                     retry_gov = None if (config.mode == "LIVE" and not is_simulated) else ()
@@ -1782,6 +2063,18 @@ def _run_real_root_trial(
                 "caseId": outcome.case_id,
             },
         }
+        decision_rationales: list[dict[str, Any]] = []
+        for decision_row in client.decisions:
+            payload = decision_row.get("decision", decision_row)
+            if isinstance(payload, dict):
+                rat_text, _ = sanitize_summary_rationale_text(payload.get("rationale"), max_length=320)
+                if rat_text:
+                    decision_rationales.append({
+                        "source": "RULE_DECISION",
+                        "ruleId": str(payload.get("assessment_rule_id") or payload.get("ruleId") or ""),
+                        "summary": rat_text,
+                    })
+        trace_rationales = [*review_trace.summary_rationales, *decision_rationales]
         trace_sha = _write_trace(trace_path, {
             "runId": run_id,
             "caseId": case.case_id,
@@ -1796,6 +2089,9 @@ def _run_real_root_trial(
             "recoveryObserved": recovery_observed,
             "authorityViolations": list(client.authority_violations),
             "toolCalls": review_trace.tools,
+            "todoSnapshots": review_trace.todo_snapshots,
+            "summaryRationales": trace_rationales,
+            "privateCotPresent": False,
             "clientCalls": [c[0] for c in client.calls],
             "observedOutput": observed_output,
             "observedOutputSha256": stable_hash(observed_output),
@@ -1821,6 +2117,7 @@ def run_benchmark(
     run_id: str | None = None,
     manual_reviews: Sequence[ManualReviewRecord] = (),
     live_model_factory: Callable[[BenchmarkCase, RunConfig], Any] | None = None,
+    scripted_model_factory: Callable[[BenchmarkCase, str, bool, Sequence[str]], Any] | None = None,
     require_official_vn: bool = True,
 ) -> dict[str, Any]:
     """Business purpose: Execute a full reproducible benchmark run across repeated trials (AC1-AC3).
@@ -1900,6 +2197,7 @@ def run_benchmark(
                         config=config,
                         trace_dir=trace_dir,
                         live_model_factory=live_model_factory,
+                        scripted_model_factory=scripted_model_factory,
                         require_official_vn=require_official_vn,
                     )
                 for outcome in trial_outcomes:

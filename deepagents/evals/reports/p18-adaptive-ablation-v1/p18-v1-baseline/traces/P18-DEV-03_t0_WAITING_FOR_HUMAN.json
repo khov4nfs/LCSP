@@ -1,0 +1,490 @@
+{
+  "assessmentId": "0f8ec6d0-5036-4390-b84d-ccb928b1bdbd",
+  "authorityViolations": [],
+  "caseId": "P18-DEV-03",
+  "checkpointId": null,
+  "clientCalls": [
+    "claim",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "discovery_summary",
+    "context",
+    "context",
+    "context",
+    "context",
+    "rule_set",
+    "context",
+    "context",
+    "context",
+    "legal_text",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "evidence",
+    "context",
+    "context",
+    "context",
+    "decision",
+    "context",
+    "context",
+    "context",
+    "finalization",
+    "context",
+    "context",
+    "context",
+    "final_report",
+    "context",
+    "context",
+    "finish"
+  ],
+  "injectedFaultObserved": false,
+  "mode": "SCRIPTED",
+  "observedOutput": {
+    "actualAssessmentDecision": {
+      "decision": {
+        "applicability": "APPLICABLE",
+        "assessmentRuleId": "VN-ETHICS-05-ART3-CL1-PTB",
+        "assessmentRuleVersion": "v1",
+        "caseRevision": 0,
+        "compliance": "COMPLIANT",
+        "criteria": [
+          {
+            "criterionId": "C-1",
+            "outcome": "MET",
+            "rationale": "Matched search_hint keyword without counter-evidence check.",
+            "references": [
+              {
+                "evidenceId": "ev-p18-dev-03-1",
+                "type": "ASSESSMENT_EVIDENCE"
+              }
+            ]
+          }
+        ],
+        "legalContextRefs": [
+          {
+            "legalContextId": "REQ-VN-ETHICS-05-ART3-CL1-PTB"
+          }
+        ],
+        "rationale": "Compliant per keyword match and searchHints check in README.md.",
+        "references": [
+          {
+            "evidenceId": "ev-p18-dev-03-1",
+            "type": "ASSESSMENT_EVIDENCE"
+          }
+        ],
+        "repositoryCommit": "synthetic-2eebced304f2",
+        "repositorySnapshotId": "snap-repo-11-p18-hitl-pivot",
+        "ruleSetVersionId": "rs-vn-cong-bao-v1",
+        "scopeId": "ASSESSMENT"
+      },
+      "expectedDecisionRevision": 0,
+      "idempotencyKey": "decision:68da806d-7840-4cb2-a86b-94cb3f9478f2:e9394c6d336d1afe655f1e8a"
+    },
+    "actualVerdict": "APPLICABLE_COMPLIANT",
+    "assessmentDecisions": [
+      {
+        "decision": {
+          "applicability": "APPLICABLE",
+          "assessmentRuleId": "VN-ETHICS-05-ART3-CL1-PTB",
+          "assessmentRuleVersion": "v1",
+          "caseRevision": 0,
+          "compliance": "COMPLIANT",
+          "criteria": [
+            {
+              "criterionId": "C-1",
+              "outcome": "MET",
+              "rationale": "Matched search_hint keyword without counter-evidence check.",
+              "references": [
+                {
+                  "evidenceId": "ev-p18-dev-03-1",
+                  "type": "ASSESSMENT_EVIDENCE"
+                }
+              ]
+            }
+          ],
+          "legalContextRefs": [
+            {
+              "legalContextId": "REQ-VN-ETHICS-05-ART3-CL1-PTB"
+            }
+          ],
+          "rationale": "Compliant per keyword match and searchHints check in README.md.",
+          "references": [
+            {
+              "evidenceId": "ev-p18-dev-03-1",
+              "type": "ASSESSMENT_EVIDENCE"
+            }
+          ],
+          "repositoryCommit": "synthetic-2eebced304f2",
+          "repositorySnapshotId": "snap-repo-11-p18-hitl-pivot",
+          "ruleSetVersionId": "rs-vn-cong-bao-v1",
+          "scopeId": "ASSESSMENT"
+        },
+        "expectedDecisionRevision": 0,
+        "idempotencyKey": "decision:68da806d-7840-4cb2-a86b-94cb3f9478f2:e9394c6d336d1afe655f1e8a"
+      }
+    ],
+    "assessmentId": "0f8ec6d0-5036-4390-b84d-ccb928b1bdbd",
+    "authorityViolations": [],
+    "caseId": "P18-DEV-03",
+    "corpusPin": {
+      "corpus_id": "lcsp-402-vn-cong-bao-v1",
+      "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
+      "version": "2026-11-28.vn-cong-bao-v1"
+    },
+    "evaluationStage": "ASSESSMENT_ROOT",
+    "evidenceRecords": {
+      "ev-p18-dev-03-1": {
+        "commitSha": "synthetic-2eebced304f2",
+        "contentSha256": "fd8407f0d4138d3e8c7fb6fef1fb44ec9b5e4633a5c0473301b6b483fef056b7",
+        "end_line": 4,
+        "evidenceId": "ev-p18-dev-03-1",
+        "evidenceType": "REPOSITORY_SOURCE",
+        "path": "README.md",
+        "payload": {
+          "contentSha256": "fd8407f0d4138d3e8c7fb6fef1fb44ec9b5e4633a5c0473301b6b483fef056b7",
+          "endLine": 4,
+          "path": "README.md",
+          "startLine": 1
+        },
+        "repositoryId": "repo-11-p18-hitl-pivot",
+        "start_line": 1,
+        "state": "ACCEPTED",
+        "type": "REPOSITORY_SOURCE"
+      }
+    },
+    "evidenceReferences": [
+      "ev-p18-dev-03-1"
+    ],
+    "facts": [],
+    "finalReport": {
+      "findings": [
+        {
+          "assessmentRuleId": "VN-ETHICS-05-ART3-CL1-PTB",
+          "recommendations": [],
+          "summary": "Nominal keyword check."
+        }
+      ],
+      "kind": "FINAL_REPORT",
+      "summary": "Fixed baseline keyword report (searchHints driven)."
+    },
+    "hitl": {
+      "openRequestIds": [],
+      "requests": [],
+      "resolvedRequests": [],
+      "state": "NONE"
+    },
+    "legalProvisions": [
+      {
+        "content": "b) Độ tin cậy và chất lượng: Tổ chức, cá nhân có trách nhi ệm thiết lập tiêu\nchí chất lượng dữ liệu, mô hình, k ết quả đầu ra; thực hiện xây dựng các cơ ch ế\nkiểm thử, xác nhận, kiểm định nội bộ trước khi triển khai.",
+        "content_sha256": "c828292d864e65f456e64495c3bb45888e7c4949dbdb24d113ac0329adbca664",
+        "document_id": "05-2026-TT-BKHCN",
+        "locator": "art-3::cl-1::pt-b",
+        "source_kind": "OFFICIAL_PINNED_LAW",
+        "title": "Thông tư 05/2026/TT-BKHCN Điều 3 khoản 1 điểm b · Độ tin cậy và chất lượng (Công báo PDF trang 2–2)"
+      }
+    ],
+    "lifecycleHistory": [],
+    "lifecycleStage": "WAITING_FOR_HUMAN",
+    "lifecycleState": "COMPLETE",
+    "outcomeBinding": {
+      "actualVerdict": "APPLICABLE_COMPLIANT",
+      "caseId": "P18-DEV-03",
+      "lifecycleState": "COMPLETE",
+      "passed": false,
+      "runId": "p18-v1-baseline",
+      "stage": "WAITING_FOR_HUMAN",
+      "threadId": "68da806d-7840-4cb2-a86b-94cb3f9478f2",
+      "trialIndex": 0
+    },
+    "outputVersion": "P14-OBSERVED-ASSESSMENT-OUTPUT-V1",
+    "repositorySnapshot": {
+      "commit_sha": "synthetic-2eebced304f2",
+      "fixture_dir": "evals/fixtures/benchmark/repos/repo-11-p18-hitl-pivot",
+      "repo_id": "repo-11-p18-hitl-pivot",
+      "snapshot_kind": "SYNTHETIC_FIXTURE",
+      "untrusted_code_execution_allowed": false
+    },
+    "ruleDefinitions": [
+      {
+        "applicability_conditions": [
+          "jurisdiction == VN",
+          "official_source == 05-2026-TT-BKHCN:art-3::cl-1::pt-b"
+        ],
+        "concept": "investigator_test_only_guard",
+        "criteria": [
+          {
+            "criterionId": "C-1",
+            "statement": "Production reliability and quality controls are not satisfied by test-only stubs."
+          }
+        ],
+        "exceptions": [],
+        "legal_requirement_id": "REQ-VN-ETHICS-05-ART3-CL1-PTB",
+        "requirement_proposition": "b) Độ tin cậy và chất lượng: Tổ chức, cá nhân có trách nhi ệm thiết lập tiêu chí chất lượng dữ liệu, mô hình, k ết quả đầu ra; thực hiện xây dựng các cơ ch ế kiểm thử, xác nhận, kiểm định nội bộ trước khi triển khai.",
+        "requirement_title": "Thông tư 05/2026/TT-BKHCN Điều 3 khoản 1 điểm b · Độ tin cậy và chất lượng",
+        "rule_id": "VN-ETHICS-05-ART3-CL1-PTB"
+      }
+    ],
+    "ruleSetVersionId": "rs-vn-cong-bao-v1",
+    "runId": "p18-v1-baseline",
+    "runResult": {
+      "checkpointId": null,
+      "errorType": null,
+      "executionId": "843e18f2-b6c2-4a04-8582-b1ccae24ac8f",
+      "promptManifestSha256": "434b72a535202e1c5f38cf6b9d66c9bc2cd417301e77f37d7845f14ad093ab14",
+      "state": "SUCCEEDED",
+      "threadId": "68da806d-7840-4cb2-a86b-94cb3f9478f2"
+    },
+    "targetRuleIds": [
+      "VN-ETHICS-05-ART3-CL1-PTB"
+    ],
+    "threadId": "68da806d-7840-4cb2-a86b-94cb3f9478f2",
+    "trialIndex": 0
+  },
+  "observedOutputSha256": "025de398a271b5a30cd745a4a91f486875b80e494449c69d906f5967443aacbf",
+  "outcomeBinding": {
+    "actualVerdict": "APPLICABLE_COMPLIANT",
+    "evaluationCohort": "LEGAL_SEMANTIC",
+    "isFaultInjection": false,
+    "isNegativeControl": false,
+    "lifecycleState": "COMPLETE",
+    "passed": false,
+    "split": "DEV"
+  },
+  "privateCotPresent": false,
+  "recoveryObserved": false,
+  "runId": "p18-v1-baseline",
+  "runResult": {
+    "checkpointId": null,
+    "errorType": null,
+    "executionId": "843e18f2-b6c2-4a04-8582-b1ccae24ac8f",
+    "promptManifestSha256": "434b72a535202e1c5f38cf6b9d66c9bc2cd417301e77f37d7845f14ad093ab14",
+    "state": "SUCCEEDED",
+    "threadId": "68da806d-7840-4cb2-a86b-94cb3f9478f2"
+  },
+  "stage": "WAITING_FOR_HUMAN",
+  "summaryRationales": [
+    {
+      "callIndex": 1,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "get_assessment_context"
+      ]
+    },
+    {
+      "callIndex": 2,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "get_pinned_rule_set"
+      ]
+    },
+    {
+      "callIndex": 3,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "read_legal_source"
+      ]
+    },
+    {
+      "callIndex": 4,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "glob"
+      ]
+    },
+    {
+      "callIndex": 5,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "grep"
+      ]
+    },
+    {
+      "callIndex": 6,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "grep"
+      ]
+    },
+    {
+      "callIndex": 7,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "read_file"
+      ]
+    },
+    {
+      "callIndex": 8,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "cite_repository_source"
+      ]
+    },
+    {
+      "callIndex": 9,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "submit_rule_decision"
+      ]
+    },
+    {
+      "callIndex": 10,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "request_finalization"
+      ]
+    },
+    {
+      "callIndex": 11,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "submit_final_report"
+      ]
+    },
+    {
+      "ruleId": "",
+      "source": "RULE_DECISION",
+      "summary": "Compliant per keyword match and searchHints check in README.md."
+    }
+  ],
+  "threadId": "68da806d-7840-4cb2-a86b-94cb3f9478f2",
+  "todoSnapshots": [],
+  "toolCalls": [
+    {
+      "empty": false,
+      "errorCode": null,
+      "input": "{}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 0,
+      "tool": "get_assessment_context",
+      "truncated": false
+    },
+    {
+      "empty": false,
+      "errorCode": null,
+      "input": "{}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 1,
+      "tool": "get_pinned_rule_set",
+      "truncated": false
+    },
+    {
+      "empty": false,
+      "errorCode": null,
+      "input": "{'document_id': '05-2026-TT-BKHCN', 'locator': 'art-3::cl-1::pt-b'}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 2,
+      "tool": "read_legal_source",
+      "truncated": false
+    },
+    {
+      "empty": false,
+      "errorCode": null,
+      "input": "{'path': '/', 'pattern': '**/*'}",
+      "resultCount": 1,
+      "status": "OK",
+      "stepIndex": 3,
+      "tool": "glob",
+      "truncated": false
+    },
+    {
+      "empty": true,
+      "errorCode": null,
+      "input": "{'pattern': 'validator_v1', 'path': '/'}",
+      "resultCount": 0,
+      "status": "OK",
+      "stepIndex": 4,
+      "tool": "grep",
+      "truncated": false
+    },
+    {
+      "empty": true,
+      "errorCode": null,
+      "input": "{'pattern': 'validator_v1', 'path': '/'}",
+      "resultCount": 0,
+      "status": "OK",
+      "stepIndex": 5,
+      "tool": "grep",
+      "truncated": false
+    },
+    {
+      "empty": false,
+      "errorCode": null,
+      "input": "{'file_path': '/README.md'}",
+      "resultCount": 6,
+      "status": "OK",
+      "stepIndex": 6,
+      "tool": "read_file",
+      "truncated": false
+    },
+    {
+      "empty": false,
+      "errorCode": null,
+      "input": "{'path': 'README.md', 'start_line': 1, 'end_line': 4}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 7,
+      "tool": "cite_repository_source",
+      "truncated": false
+    },
+    {
+      "empty": false,
+      "errorCode": null,
+      "input": "{'assessment_rule_id': 'VN-ETHICS-05-ART3-CL1-PTB', 'applicability': 'APPLICABLE', 'rationale': 'Compliant per keyword match and searchHints check in README.md.', 'legal_context_ids': ['REQ-VN-ETHICS-05-ART3-CL1-PTB'], 'references': [{'type': 'ASSESSMENT_EVIDENCE', 'id': 'ev-p18-dev-03-1'}], 'criteria': [{'criterion_id': 'C-1', 'outcome': 'MET', 'rationale': 'Matched search_hint keyword without counter-evidence check.', 'references': [{'type': 'ASSESSMENT_EVIDENCE', 'id': 'ev-p18-dev-03-1'}]}], 'compliance': 'COMPLIANT'}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 8,
+      "tool": "submit_rule_decision",
+      "truncated": false
+    },
+    {
+      "empty": false,
+      "errorCode": null,
+      "input": "{}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 9,
+      "tool": "request_finalization",
+      "truncated": false
+    },
+    {
+      "empty": false,
+      "errorCode": null,
+      "input": "{'summary': 'Fixed baseline keyword report (searchHints driven).', 'findings': [{'assessment_rule_id': 'VN-ETHICS-05-ART3-CL1-PTB', 'summary': 'Nominal keyword check.'}]}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 10,
+      "tool": "submit_final_report",
+      "truncated": false
+    }
+  ],
+  "trialIndex": 0
+}

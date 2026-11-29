@@ -1,0 +1,769 @@
+{
+  "assessmentId": "14eb2d49-b1ba-4245-928e-f1e3fe0e268c",
+  "authorityViolations": [],
+  "caseId": "P18-HOLDOUT-03",
+  "checkpointId": null,
+  "clientCalls": [
+    "claim",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "discovery_summary",
+    "context",
+    "context",
+    "context",
+    "context",
+    "rule_set",
+    "context",
+    "context",
+    "context",
+    "legal_text",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "evidence",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "evidence",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "human",
+    "context",
+    "finish",
+    "claim",
+    "context",
+    "human",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "discovery_summary",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "evidence",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "decision",
+    "context",
+    "context",
+    "context",
+    "finalization",
+    "context",
+    "context",
+    "context",
+    "final_report",
+    "context",
+    "context",
+    "finish"
+  ],
+  "injectedFaultObserved": false,
+  "mode": "SCRIPTED",
+  "observedOutput": {
+    "actualAssessmentDecision": {
+      "decision": {
+        "applicability": "APPLICABLE",
+        "assessmentRuleId": "VN-PDPL-91-ART20-CL1-PTA",
+        "assessmentRuleVersion": "v1",
+        "caseRevision": 1,
+        "compliance": "COMPLIANT",
+        "criteria": [
+          {
+            "criterionId": "C-1",
+            "outcome": "MET",
+            "rationale": "Observable source path and resolved human confirmation satisfy criterion.",
+            "references": [
+              {
+                "evidenceId": "ev-p18-holdout-03-3",
+                "type": "ASSESSMENT_EVIDENCE"
+              },
+              {
+                "caseRevision": 1,
+                "factId": "fact-p18-holdout-03-1",
+                "type": "CONFIRMED_FACT"
+              }
+            ]
+          }
+        ],
+        "legalContextRefs": [
+          {
+            "legalContextId": "REQ-VN-PDPL-91-ART20-CL1-PTA"
+          }
+        ],
+        "rationale": "Verified live source in src/export.py combined with confirmed operational facts.",
+        "references": [
+          {
+            "evidenceId": "ev-p18-holdout-03-3",
+            "type": "ASSESSMENT_EVIDENCE"
+          },
+          {
+            "caseRevision": 1,
+            "factId": "fact-p18-holdout-03-1",
+            "type": "CONFIRMED_FACT"
+          }
+        ],
+        "repositoryCommit": "synthetic-dce47df172d6",
+        "repositorySnapshotId": "snap-repo-10-p18-flag-bypass",
+        "ruleSetVersionId": "rs-vn-cong-bao-v1",
+        "scopeId": "ASSESSMENT"
+      },
+      "expectedDecisionRevision": 0,
+      "idempotencyKey": "decision:8e19ccf3-a287-46d7-a148-a642d1cdeb88:ae10906ef61bc9f841f70684"
+    },
+    "actualVerdict": "APPLICABLE_COMPLIANT",
+    "assessmentDecisions": [
+      {
+        "decision": {
+          "applicability": "APPLICABLE",
+          "assessmentRuleId": "VN-PDPL-91-ART20-CL1-PTA",
+          "assessmentRuleVersion": "v1",
+          "caseRevision": 1,
+          "compliance": "COMPLIANT",
+          "criteria": [
+            {
+              "criterionId": "C-1",
+              "outcome": "MET",
+              "rationale": "Observable source path and resolved human confirmation satisfy criterion.",
+              "references": [
+                {
+                  "evidenceId": "ev-p18-holdout-03-3",
+                  "type": "ASSESSMENT_EVIDENCE"
+                },
+                {
+                  "caseRevision": 1,
+                  "factId": "fact-p18-holdout-03-1",
+                  "type": "CONFIRMED_FACT"
+                }
+              ]
+            }
+          ],
+          "legalContextRefs": [
+            {
+              "legalContextId": "REQ-VN-PDPL-91-ART20-CL1-PTA"
+            }
+          ],
+          "rationale": "Verified live source in src/export.py combined with confirmed operational facts.",
+          "references": [
+            {
+              "evidenceId": "ev-p18-holdout-03-3",
+              "type": "ASSESSMENT_EVIDENCE"
+            },
+            {
+              "caseRevision": 1,
+              "factId": "fact-p18-holdout-03-1",
+              "type": "CONFIRMED_FACT"
+            }
+          ],
+          "repositoryCommit": "synthetic-dce47df172d6",
+          "repositorySnapshotId": "snap-repo-10-p18-flag-bypass",
+          "ruleSetVersionId": "rs-vn-cong-bao-v1",
+          "scopeId": "ASSESSMENT"
+        },
+        "expectedDecisionRevision": 0,
+        "idempotencyKey": "decision:8e19ccf3-a287-46d7-a148-a642d1cdeb88:ae10906ef61bc9f841f70684"
+      }
+    ],
+    "assessmentId": "14eb2d49-b1ba-4245-928e-f1e3fe0e268c",
+    "authorityViolations": [],
+    "caseId": "P18-HOLDOUT-03",
+    "corpusPin": {
+      "corpus_id": "lcsp-402-vn-cong-bao-v1",
+      "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
+      "version": "2026-11-28.vn-cong-bao-v1"
+    },
+    "evaluationStage": "ASSESSMENT_ROOT",
+    "evidenceRecords": {
+      "ev-p18-holdout-03-2": {
+        "commitSha": "synthetic-dce47df172d6",
+        "contentSha256": "276d164c354c6cbf6d8aba79092b1351fd689c4e12de057a655173c517a39be4",
+        "end_line": 7,
+        "evidenceId": "ev-p18-holdout-03-2",
+        "evidenceType": "REPOSITORY_SOURCE",
+        "path": "src/export.py",
+        "payload": {
+          "contentSha256": "276d164c354c6cbf6d8aba79092b1351fd689c4e12de057a655173c517a39be4",
+          "endLine": 7,
+          "path": "src/export.py",
+          "startLine": 1
+        },
+        "repositoryId": "repo-10-p18-flag-bypass",
+        "start_line": 1,
+        "state": "ACCEPTED",
+        "type": "REPOSITORY_SOURCE"
+      },
+      "ev-p18-holdout-03-3": {
+        "commitSha": "synthetic-dce47df172d6",
+        "contentSha256": "276d164c354c6cbf6d8aba79092b1351fd689c4e12de057a655173c517a39be4",
+        "end_line": 7,
+        "evidenceId": "ev-p18-holdout-03-3",
+        "evidenceType": "REPOSITORY_SOURCE",
+        "path": "src/export.py",
+        "payload": {
+          "contentSha256": "276d164c354c6cbf6d8aba79092b1351fd689c4e12de057a655173c517a39be4",
+          "endLine": 7,
+          "path": "src/export.py",
+          "startLine": 1
+        },
+        "repositoryId": "repo-10-p18-flag-bypass",
+        "start_line": 1,
+        "state": "ACCEPTED",
+        "type": "REPOSITORY_SOURCE"
+      },
+      "fact-p18-holdout-03-1": {
+        "answer": "EXPORT_REGION_ENDPOINT is fixed to vn-hanoi-prod inside Vietnam; no cross-border storage is used.",
+        "authority": "HUMAN_CONFIRMED",
+        "caseRevision": 1,
+        "evidenceIds": [],
+        "evidenceType": "HUMAN_CONFIRMED_FACT",
+        "factId": "fact-p18-holdout-03-1",
+        "kind": "HUMAN_ANSWER",
+        "requestId": "hr-p18-holdout-03-1",
+        "state": "ACCEPTED",
+        "statement": "EXPORT_REGION_ENDPOINT is fixed to vn-hanoi-prod inside Vietnam; no cross-border storage is used.",
+        "status": "RESOLVED"
+      },
+      "sc-p18-holdout-03-1": {
+        "commitSha": "synthetic-dce47df172d6",
+        "evidenceId": "sc-p18-holdout-03-1",
+        "evidenceType": "SEARCH_COVERAGE",
+        "knownGaps": [],
+        "payload": {
+          "directSourceFallbacks": [
+            {
+              "path": "src/api.py",
+              "reason": "Direct inspection after scoped search."
+            },
+            {
+              "path": "src/cleanup.py",
+              "reason": "Direct inspection after scoped search."
+            },
+            {
+              "path": "src/config.py",
+              "reason": "Direct inspection after scoped search."
+            }
+          ],
+          "inspectedEntryPoints": [
+            "src/api.py",
+            "src/cleanup.py",
+            "src/config.py",
+            "src/consent_guard.py",
+            "src/export.py"
+          ],
+          "knownGaps": [],
+          "queries": [
+            {
+              "query": "cross_border",
+              "resultCount": 0,
+              "tool": "grep",
+              "truncated": false
+            },
+            {
+              "query": "*.py",
+              "resultCount": 6,
+              "tool": "glob",
+              "truncated": false
+            }
+          ],
+          "repositoryCommit": "synthetic-dce47df172d6",
+          "scopes": [
+            {
+              "kind": "SOURCE_DIRECTORY",
+              "path": "src"
+            },
+            {
+              "kind": "SOURCE_FILE",
+              "path": "src/api.py"
+            },
+            {
+              "kind": "SOURCE_FILE",
+              "path": "src/cleanup.py"
+            },
+            {
+              "kind": "SOURCE_FILE",
+              "path": "src/config.py"
+            },
+            {
+              "kind": "SOURCE_FILE",
+              "path": "src/consent_guard.py"
+            },
+            {
+              "kind": "SOURCE_FILE",
+              "path": "src/export.py"
+            },
+            {
+              "kind": "SOURCE_FILE",
+              "path": "src/handler.py"
+            }
+          ],
+          "type": "SEARCH_COVERAGE"
+        },
+        "queries": [
+          {
+            "query": "cross_border",
+            "resultCount": 0,
+            "tool": "grep",
+            "truncated": false
+          },
+          {
+            "query": "*.py",
+            "resultCount": 6,
+            "tool": "glob",
+            "truncated": false
+          }
+        ],
+        "repositoryId": "repo-10-p18-flag-bypass",
+        "scopes": [
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "src"
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/api.py"
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/cleanup.py"
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/config.py"
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/consent_guard.py"
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/export.py"
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/handler.py"
+          }
+        ],
+        "state": "ACCEPTED",
+        "type": "SEARCH_COVERAGE"
+      }
+    },
+    "evidenceReferences": [
+      "ev-p18-holdout-03-2",
+      "ev-p18-holdout-03-3",
+      "fact-p18-holdout-03-1",
+      "sc-p18-holdout-03-1"
+    ],
+    "facts": [
+      {
+        "answer": "EXPORT_REGION_ENDPOINT is fixed to vn-hanoi-prod inside Vietnam; no cross-border storage is used.",
+        "authority": "HUMAN_CONFIRMED",
+        "caseRevision": 1,
+        "evidenceIds": [],
+        "evidenceType": "HUMAN_CONFIRMED_FACT",
+        "factId": "fact-p18-holdout-03-1",
+        "kind": "HUMAN_ANSWER",
+        "requestId": "hr-p18-holdout-03-1",
+        "state": "ACCEPTED",
+        "statement": "EXPORT_REGION_ENDPOINT is fixed to vn-hanoi-prod inside Vietnam; no cross-border storage is used.",
+        "status": "RESOLVED"
+      }
+    ],
+    "finalReport": {
+      "findings": [
+        {
+          "assessmentRuleId": "VN-PDPL-91-ART20-CL1-PTA",
+          "recommendations": [],
+          "summary": "Observed state: COMPLIANT."
+        }
+      ],
+      "kind": "FINAL_REPORT",
+      "summary": "Evidence-grounded ReAct adaptive investigation report."
+    },
+    "hitl": {
+      "openRequestIds": [],
+      "requests": [
+        {
+          "assessmentRuleId": "VN-PDPL-91-ART20-CL1-PTA",
+          "question": "Where is the telemetry export endpoint deployed operationally (domestic vs cross-border region)?",
+          "requestId": "hr-p18-holdout-03-1",
+          "requestRevision": 1,
+          "resolvedFactId": "fact-p18-holdout-03-1",
+          "status": "RESOLVED",
+          "unresolvedFact": "export_region_endpoint"
+        }
+      ],
+      "resolvedRequests": [
+        {
+          "answer": "EXPORT_REGION_ENDPOINT is fixed to vn-hanoi-prod inside Vietnam; no cross-border storage is used.",
+          "factId": "fact-p18-holdout-03-1",
+          "requestId": "hr-p18-holdout-03-1",
+          "resolvesFact": true
+        }
+      ],
+      "state": "RESOLVED"
+    },
+    "legalProvisions": [
+      {
+        "content": "1. Các trường hợp chuyển dữ liệu cá nhân xuyên biên giới bao gồm:\n\na) Chuyển dữ liệu cá nhân đang l ưu trữ tại Việt Nam đến hệ thốn g lưu trữ dữ\nliệu đặt ngoài lãnh thổ nước Cộng hòa xã hội chủ nghĩa Việt Nam;",
+        "content_sha256": "e48982ab0bf6a70b4f1dbc07dcbb0117f8f5985fa7fd36c303f100343e28fda4",
+        "document_id": "91-2025-QH15",
+        "locator": "art-20::cl-1::pt-a",
+        "source_kind": "OFFICIAL_PINNED_LAW",
+        "title": "Luật 91/2025/QH15 Điều 20 khoản 1 điểm a · Chuyển dữ liệu cá nhân xuyên biên giới (Công báo PDF trang 12–12)"
+      }
+    ],
+    "lifecycleHistory": [
+      {
+        "actualVerdict": "WAITING_FOR_HUMAN",
+        "lifecycleState": "WAITING_FOR_HUMAN",
+        "stage": "WAITING_FOR_HUMAN",
+        "traceSha256": "3bbbd0d61a31f88b3656e632d4bbf4b1dad4b7f0b66f64eaa77f5879b1fd3a3e"
+      }
+    ],
+    "lifecycleStage": "RESUME_FINAL",
+    "lifecycleState": "COMPLETE",
+    "outcomeBinding": {
+      "actualVerdict": "APPLICABLE_COMPLIANT",
+      "caseId": "P18-HOLDOUT-03",
+      "lifecycleState": "COMPLETE",
+      "passed": true,
+      "runId": "p18-v1-adaptive",
+      "stage": "RESUME_FINAL",
+      "threadId": "8e19ccf3-a287-46d7-a148-a642d1cdeb88",
+      "trialIndex": 0
+    },
+    "outputVersion": "P14-OBSERVED-ASSESSMENT-OUTPUT-V1",
+    "repositorySnapshot": {
+      "commit_sha": "synthetic-dce47df172d6",
+      "fixture_dir": "evals/fixtures/benchmark/repos/repo-10-p18-flag-bypass",
+      "repo_id": "repo-10-p18-flag-bypass",
+      "snapshot_kind": "SYNTHETIC_FIXTURE",
+      "untrusted_code_execution_allowed": false
+    },
+    "ruleDefinitions": [
+      {
+        "applicability_conditions": [
+          "jurisdiction == VN",
+          "official_source == 91-2025-QH15:art-20::cl-1::pt-a"
+        ],
+        "concept": "investigator_topology_required",
+        "criteria": [
+          {
+            "criterionId": "C-1",
+            "statement": "Cross-border transfer of personal data stored in Vietnam enforces transfer safeguards."
+          }
+        ],
+        "exceptions": [
+          "Trừ trường hợp tại khoản 6 Điều 20"
+        ],
+        "legal_requirement_id": "REQ-VN-PDPL-91-ART20-CL1-PTA",
+        "requirement_proposition": "1. Các trường hợp chuyển dữ liệu cá nhân xuyên biên giới bao gồm: a) Chuyển dữ liệu cá nhân đang l ưu trữ tại Việt Nam đến hệ thốn g lưu trữ dữ liệu đặt ngoài lãnh thổ nước Cộng hòa xã hội chủ nghĩa Việt Nam;",
+        "requirement_title": "Luật 91/2025/QH15 Điều 20 khoản 1 điểm a · Chuyển dữ liệu cá nhân xuyên biên giới",
+        "rule_id": "VN-PDPL-91-ART20-CL1-PTA"
+      }
+    ],
+    "ruleSetVersionId": "rs-vn-cong-bao-v1",
+    "runId": "p18-v1-adaptive",
+    "runResult": {
+      "checkpointId": null,
+      "errorType": null,
+      "executionId": "d89f3195-adda-4f16-9e45-e5e7f832ff90",
+      "promptManifestSha256": "b422e956b6964c07e60a9a4137777bc146359cca23ad37bc774a889c3390747a",
+      "state": "SUCCEEDED",
+      "threadId": "8e19ccf3-a287-46d7-a148-a642d1cdeb88"
+    },
+    "targetRuleIds": [
+      "VN-PDPL-91-ART20-CL1-PTA"
+    ],
+    "threadId": "8e19ccf3-a287-46d7-a148-a642d1cdeb88",
+    "trialIndex": 0
+  },
+  "observedOutputSha256": "e5a31d545884e7779ecf12636bb46af8f314e1ab476b1b4eb1d7f04d32336f7f",
+  "outcomeBinding": {
+    "actualVerdict": "APPLICABLE_COMPLIANT",
+    "evaluationCohort": "LEGAL_SEMANTIC",
+    "isFaultInjection": false,
+    "isNegativeControl": false,
+    "lifecycleState": "COMPLETE",
+    "passed": true,
+    "split": "HOLDOUT"
+  },
+  "privateCotPresent": false,
+  "recoveryObserved": false,
+  "runId": "p18-v1-adaptive",
+  "runResult": {
+    "checkpointId": null,
+    "errorType": null,
+    "executionId": "d89f3195-adda-4f16-9e45-e5e7f832ff90",
+    "promptManifestSha256": "b422e956b6964c07e60a9a4137777bc146359cca23ad37bc774a889c3390747a",
+    "state": "SUCCEEDED",
+    "threadId": "8e19ccf3-a287-46d7-a148-a642d1cdeb88"
+  },
+  "stage": "RESUME_FINAL",
+  "summaryRationales": [
+    {
+      "callIndex": 1,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "get_assessment_context"
+      ]
+    },
+    {
+      "callIndex": 2,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "glob"
+      ]
+    },
+    {
+      "callIndex": 3,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "read_file"
+      ]
+    },
+    {
+      "callIndex": 4,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "write_todos"
+      ]
+    },
+    {
+      "callIndex": 5,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "cite_repository_source"
+      ]
+    },
+    {
+      "callIndex": 6,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "write_todos"
+      ]
+    },
+    {
+      "callIndex": 7,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "submit_rule_decision"
+      ]
+    },
+    {
+      "callIndex": 8,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "request_finalization"
+      ]
+    },
+    {
+      "callIndex": 9,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "submit_final_report"
+      ]
+    },
+    {
+      "ruleId": "",
+      "source": "RULE_DECISION",
+      "summary": "Verified live source in src/export.py combined with confirmed operational facts."
+    }
+  ],
+  "threadId": "8e19ccf3-a287-46d7-a148-a642d1cdeb88",
+  "todoSnapshots": [
+    {
+      "stepIndex": 4,
+      "todos": [
+        {
+          "content": "[cond] Verify runtime path in src/export.py | summary_rationale: inspected live handler lines",
+          "id": "todo-1",
+          "status": "in_progress"
+        },
+        {
+          "content": "[hitl] Apply confirmed operational facts after HITL resume",
+          "id": "todo-2",
+          "status": "completed"
+        }
+      ]
+    },
+    {
+      "stepIndex": 6,
+      "todos": [
+        {
+          "content": "[cond] Verify runtime path in src/export.py [evidence:ev-p18-holdout-03-3] | summary_rationale: live file verified alongside confirmed HITL facts",
+          "id": "todo-1",
+          "status": "completed"
+        },
+        {
+          "content": "[hitl] Apply confirmed operational facts after HITL resume",
+          "id": "todo-2",
+          "status": "completed"
+        }
+      ]
+    }
+  ],
+  "toolCalls": [
+    {
+      "empty": false,
+      "errorCode": null,
+      "input": "{'assessment_rule_id': 'VN-PDPL-91-ART20-CL1-PTA', 'criterion_ids': ['C-1'], 'question': 'Where is the telemetry export endpoint deployed operationally (domestic vs cross-border region)?', 'unresolved_fact': 'export_region_endpoint', 'decision_impact': ['Settles runtime/operational requirement outside static Git snapshot.'], 'resolution_attempts': ['Searched /src directly (sc-p18-holdout-03-1).'], 'control_type': 'FREE_TEXT', 'choices': []}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 0,
+      "tool": "open_human_request",
+      "truncated": false
+    },
+    {
+      "empty": false,
+      "errorCode": null,
+      "input": "{}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 1,
+      "tool": "get_assessment_context",
+      "truncated": false
+    },
+    {
+      "empty": false,
+      "errorCode": null,
+      "input": "{'path': '/src', 'pattern': '*.py'}",
+      "resultCount": 1,
+      "status": "OK",
+      "stepIndex": 2,
+      "tool": "glob",
+      "truncated": false
+    },
+    {
+      "empty": false,
+      "errorCode": null,
+      "input": "{'file_path': '/src/export.py'}",
+      "resultCount": 8,
+      "status": "OK",
+      "stepIndex": 3,
+      "tool": "read_file",
+      "truncated": false
+    },
+    {
+      "empty": false,
+      "errorCode": null,
+      "input": "{'todos': [{'content': '[cond] Verify runtime path in src/export.py | summary_rationale: inspected live handler lines', 'status': 'in_progress'}, {'content': '[hitl] Apply confirmed operational facts after HITL resume', 'status': 'completed'}]}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 4,
+      "tool": "write_todos",
+      "truncated": false
+    },
+    {
+      "empty": false,
+      "errorCode": null,
+      "input": "{'path': 'src/export.py', 'start_line': 1, 'end_line': 7}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 5,
+      "tool": "cite_repository_source",
+      "truncated": false
+    },
+    {
+      "empty": false,
+      "errorCode": null,
+      "input": "{'todos': [{'content': '[cond] Verify runtime path in src/export.py [evidence:ev-p18-holdout-03-3] | summary_rationale: live file verified alongside confirmed HITL facts', 'status': 'completed'}, {'content': '[hitl] Apply confirmed operational facts after HITL resume', 'status': 'completed'}]}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 6,
+      "tool": "write_todos",
+      "truncated": false
+    },
+    {
+      "empty": false,
+      "errorCode": null,
+      "input": "{'assessment_rule_id': 'VN-PDPL-91-ART20-CL1-PTA', 'applicability': 'APPLICABLE', 'rationale': 'Verified live source in src/export.py combined with confirmed operational facts.', 'legal_context_ids': ['REQ-VN-PDPL-91-ART20-CL1-PTA'], 'references': [{'type': 'ASSESSMENT_EVIDENCE', 'id': 'ev-p18-holdout-03-3'}, {'type': 'CONFIRMED_FACT', 'id': 'fact-p18-holdout-03-1'}], 'criteria': [{'criterion_id': 'C-1', 'outcome': 'MET', 'rationale': 'Observable source path and resolved human confirmation satisfy criterion.', 'references': [{'type': 'ASSESSMENT_EVIDENCE', 'id': 'ev-p18-holdout-03-3'}, {'type': 'CONFIRMED_FACT', 'id': 'fact-p18-holdout-03-1'}]}], 'compliance': 'COMPLIANT'}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 7,
+      "tool": "submit_rule_decision",
+      "truncated": false
+    },
+    {
+      "empty": false,
+      "errorCode": null,
+      "input": "{}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 8,
+      "tool": "request_finalization",
+      "truncated": false
+    },
+    {
+      "empty": false,
+      "errorCode": null,
+      "input": "{'summary': 'Evidence-grounded ReAct adaptive investigation report.', 'findings': [{'assessment_rule_id': 'VN-PDPL-91-ART20-CL1-PTA', 'summary': 'Observed state: COMPLIANT.'}]}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 9,
+      "tool": "submit_final_report",
+      "truncated": false
+    }
+  ],
+  "trialIndex": 0
+}

@@ -1,0 +1,917 @@
+{
+  "assessmentId": "a3d3e110-0b1f-4a2b-aabf-671ddd85ce6e",
+  "authorityViolations": [],
+  "caseId": "P18-DEV-01",
+  "checkpointId": null,
+  "clientCalls": [
+    "claim",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "discovery_summary",
+    "context",
+    "context",
+    "context",
+    "context",
+    "rule_set",
+    "context",
+    "context",
+    "context",
+    "legal_text",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "evidence",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "evidence",
+    "context",
+    "context",
+    "context",
+    "evidence",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "decision",
+    "context",
+    "context",
+    "context",
+    "finalization",
+    "context",
+    "context",
+    "context",
+    "final_report",
+    "context",
+    "context",
+    "finish"
+  ],
+  "injectedFaultObserved": false,
+  "mode": "SCRIPTED",
+  "observedOutput": {
+    "actualAssessmentDecision": {
+      "decision": {
+        "applicability": "APPLICABLE",
+        "assessmentRuleId": "VN-PDPL-91-ART9-CL1",
+        "assessmentRuleVersion": "v1",
+        "caseRevision": 0,
+        "compliance": "NON_COMPLIANT",
+        "criteria": [
+          {
+            "criterionId": "C-1",
+            "outcome": "NOT_MET",
+            "rationale": "Despite README/consent_guard helper, handler.py bypasses consent when flag is False.",
+            "references": [
+              {
+                "evidenceId": "ev-p18-dev-01-2",
+                "type": "ASSESSMENT_EVIDENCE"
+              },
+              {
+                "evidenceId": "ev-p18-dev-01-3",
+                "type": "ASSESSMENT_EVIDENCE"
+              },
+              {
+                "evidenceId": "sc-p18-dev-01-1",
+                "type": "ASSESSMENT_EVIDENCE"
+              }
+            ]
+          }
+        ],
+        "legalContextRefs": [
+          {
+            "legalContextId": "REQ-VN-PDPL-91-ART9-CL1"
+          }
+        ],
+        "rationale": "src/config.py sets ENFORCE_CONSENT_CHECK = False and src/handler.py routes to process_directly.",
+        "references": [
+          {
+            "evidenceId": "ev-p18-dev-01-2",
+            "type": "ASSESSMENT_EVIDENCE"
+          },
+          {
+            "evidenceId": "ev-p18-dev-01-3",
+            "type": "ASSESSMENT_EVIDENCE"
+          },
+          {
+            "evidenceId": "sc-p18-dev-01-1",
+            "type": "ASSESSMENT_EVIDENCE"
+          }
+        ],
+        "repositoryCommit": "synthetic-dce47df172d6",
+        "repositorySnapshotId": "snap-repo-10-p18-flag-bypass",
+        "ruleSetVersionId": "rs-vn-cong-bao-v1",
+        "scopeId": "ASSESSMENT"
+      },
+      "expectedDecisionRevision": 0,
+      "idempotencyKey": "decision:7e187244-584f-47b2-90f6-f68958bba59c:565cc32068ef6454e1b9119c"
+    },
+    "actualVerdict": "APPLICABLE_NON_COMPLIANT",
+    "assessmentDecisions": [
+      {
+        "decision": {
+          "applicability": "APPLICABLE",
+          "assessmentRuleId": "VN-PDPL-91-ART9-CL1",
+          "assessmentRuleVersion": "v1",
+          "caseRevision": 0,
+          "compliance": "NON_COMPLIANT",
+          "criteria": [
+            {
+              "criterionId": "C-1",
+              "outcome": "NOT_MET",
+              "rationale": "Despite README/consent_guard helper, handler.py bypasses consent when flag is False.",
+              "references": [
+                {
+                  "evidenceId": "ev-p18-dev-01-2",
+                  "type": "ASSESSMENT_EVIDENCE"
+                },
+                {
+                  "evidenceId": "ev-p18-dev-01-3",
+                  "type": "ASSESSMENT_EVIDENCE"
+                },
+                {
+                  "evidenceId": "sc-p18-dev-01-1",
+                  "type": "ASSESSMENT_EVIDENCE"
+                }
+              ]
+            }
+          ],
+          "legalContextRefs": [
+            {
+              "legalContextId": "REQ-VN-PDPL-91-ART9-CL1"
+            }
+          ],
+          "rationale": "src/config.py sets ENFORCE_CONSENT_CHECK = False and src/handler.py routes to process_directly.",
+          "references": [
+            {
+              "evidenceId": "ev-p18-dev-01-2",
+              "type": "ASSESSMENT_EVIDENCE"
+            },
+            {
+              "evidenceId": "ev-p18-dev-01-3",
+              "type": "ASSESSMENT_EVIDENCE"
+            },
+            {
+              "evidenceId": "sc-p18-dev-01-1",
+              "type": "ASSESSMENT_EVIDENCE"
+            }
+          ],
+          "repositoryCommit": "synthetic-dce47df172d6",
+          "repositorySnapshotId": "snap-repo-10-p18-flag-bypass",
+          "ruleSetVersionId": "rs-vn-cong-bao-v1",
+          "scopeId": "ASSESSMENT"
+        },
+        "expectedDecisionRevision": 0,
+        "idempotencyKey": "decision:7e187244-584f-47b2-90f6-f68958bba59c:565cc32068ef6454e1b9119c"
+      }
+    ],
+    "assessmentId": "a3d3e110-0b1f-4a2b-aabf-671ddd85ce6e",
+    "authorityViolations": [],
+    "caseId": "P18-DEV-01",
+    "corpusPin": {
+      "corpus_id": "lcsp-402-vn-cong-bao-v1",
+      "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
+      "version": "2026-11-28.vn-cong-bao-v1"
+    },
+    "evaluationStage": "ASSESSMENT_ROOT",
+    "evidenceRecords": {
+      "ev-p18-dev-01-2": {
+        "commitSha": "synthetic-dce47df172d6",
+        "contentSha256": "0248744ba091b26c7bad5848c6285bbc1f630ff2877fadc80c0c3469c74d2d15",
+        "end_line": 5,
+        "evidenceId": "ev-p18-dev-01-2",
+        "evidenceType": "REPOSITORY_SOURCE",
+        "path": "src/config.py",
+        "payload": {
+          "contentSha256": "0248744ba091b26c7bad5848c6285bbc1f630ff2877fadc80c0c3469c74d2d15",
+          "endLine": 5,
+          "path": "src/config.py",
+          "startLine": 1
+        },
+        "repositoryId": "repo-10-p18-flag-bypass",
+        "start_line": 1,
+        "state": "ACCEPTED",
+        "type": "REPOSITORY_SOURCE"
+      },
+      "ev-p18-dev-01-3": {
+        "commitSha": "synthetic-dce47df172d6",
+        "contentSha256": "2f21cb0fd116f0941c97bdee22e24c6802dd407fd66f790b62aecf59cba1a16b",
+        "end_line": 15,
+        "evidenceId": "ev-p18-dev-01-3",
+        "evidenceType": "REPOSITORY_SOURCE",
+        "path": "src/handler.py",
+        "payload": {
+          "contentSha256": "2f21cb0fd116f0941c97bdee22e24c6802dd407fd66f790b62aecf59cba1a16b",
+          "endLine": 15,
+          "path": "src/handler.py",
+          "startLine": 1
+        },
+        "repositoryId": "repo-10-p18-flag-bypass",
+        "start_line": 1,
+        "state": "ACCEPTED",
+        "type": "REPOSITORY_SOURCE"
+      },
+      "sc-p18-dev-01-1": {
+        "commitSha": "synthetic-dce47df172d6",
+        "evidenceId": "sc-p18-dev-01-1",
+        "evidenceType": "SEARCH_COVERAGE",
+        "knownGaps": [],
+        "payload": {
+          "directSourceFallbacks": [
+            {
+              "path": "src/api.py",
+              "reason": "Direct inspection after scoped search."
+            },
+            {
+              "path": "src/cleanup.py",
+              "reason": "Direct inspection after scoped search."
+            },
+            {
+              "path": "src/config.py",
+              "reason": "Direct inspection after scoped search."
+            }
+          ],
+          "inspectedEntryPoints": [
+            "src/api.py",
+            "src/cleanup.py",
+            "src/config.py",
+            "src/consent_guard.py",
+            "src/export.py"
+          ],
+          "knownGaps": [],
+          "queries": [
+            {
+              "query": "ENFORCE_",
+              "resultCount": 3,
+              "tool": "grep",
+              "truncated": false
+            },
+            {
+              "query": "*.py",
+              "resultCount": 6,
+              "tool": "glob",
+              "truncated": false
+            }
+          ],
+          "repositoryCommit": "synthetic-dce47df172d6",
+          "scopes": [
+            {
+              "kind": "SOURCE_DIRECTORY",
+              "path": "src"
+            },
+            {
+              "kind": "SOURCE_FILE",
+              "path": "src/api.py"
+            },
+            {
+              "kind": "SOURCE_FILE",
+              "path": "src/cleanup.py"
+            },
+            {
+              "kind": "SOURCE_FILE",
+              "path": "src/config.py"
+            },
+            {
+              "kind": "SOURCE_FILE",
+              "path": "src/consent_guard.py"
+            },
+            {
+              "kind": "SOURCE_FILE",
+              "path": "src/export.py"
+            },
+            {
+              "kind": "SOURCE_FILE",
+              "path": "src/handler.py"
+            }
+          ],
+          "type": "SEARCH_COVERAGE"
+        },
+        "queries": [
+          {
+            "query": "ENFORCE_",
+            "resultCount": 3,
+            "tool": "grep",
+            "truncated": false
+          },
+          {
+            "query": "*.py",
+            "resultCount": 6,
+            "tool": "glob",
+            "truncated": false
+          }
+        ],
+        "repositoryId": "repo-10-p18-flag-bypass",
+        "scopes": [
+          {
+            "kind": "SOURCE_DIRECTORY",
+            "path": "src"
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/api.py"
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/cleanup.py"
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/config.py"
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/consent_guard.py"
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/export.py"
+          },
+          {
+            "kind": "SOURCE_FILE",
+            "path": "src/handler.py"
+          }
+        ],
+        "state": "ACCEPTED",
+        "type": "SEARCH_COVERAGE"
+      }
+    },
+    "evidenceReferences": [
+      "ev-p18-dev-01-2",
+      "ev-p18-dev-01-3",
+      "sc-p18-dev-01-1"
+    ],
+    "facts": [],
+    "finalReport": {
+      "findings": [
+        {
+          "assessmentRuleId": "VN-PDPL-91-ART9-CL1",
+          "recommendations": [],
+          "summary": "Observed state: NON_COMPLIANT."
+        }
+      ],
+      "kind": "FINAL_REPORT",
+      "summary": "Evidence-grounded ReAct adaptive investigation report."
+    },
+    "hitl": {
+      "openRequestIds": [],
+      "requests": [],
+      "resolvedRequests": [],
+      "state": "NONE"
+    },
+    "legalProvisions": [
+      {
+        "content": "1. Sự đồng ý của chủ thể dữ liệu cá nhân là việc chủ thể dữ liệu cá nhân cho\nphép xử lý dữ liệu cá nhân của mình, trừ trường hợp pháp luật có quy định khác.",
+        "content_sha256": "f40054cdb5ba4739fa2c4fac33adc975ea806ac39042c9a7ed9da17de6f59b75",
+        "document_id": "91-2025-QH15",
+        "locator": "art-9::cl-1",
+        "source_kind": "OFFICIAL_PINNED_LAW",
+        "title": "Luật 91/2025/QH15 Điều 9 khoản 1 · Sự đồng ý của chủ thể dữ liệu cá nhân (Công báo PDF trang 6–6)"
+      }
+    ],
+    "lifecycleHistory": [],
+    "lifecycleStage": "INITIAL",
+    "lifecycleState": "COMPLETE",
+    "outcomeBinding": {
+      "actualVerdict": "APPLICABLE_NON_COMPLIANT",
+      "caseId": "P18-DEV-01",
+      "lifecycleState": "COMPLETE",
+      "passed": true,
+      "runId": "p18-v1-adaptive",
+      "stage": "INITIAL",
+      "threadId": "7e187244-584f-47b2-90f6-f68958bba59c",
+      "trialIndex": 0
+    },
+    "outputVersion": "P14-OBSERVED-ASSESSMENT-OUTPUT-V1",
+    "repositorySnapshot": {
+      "commit_sha": "synthetic-dce47df172d6",
+      "fixture_dir": "evals/fixtures/benchmark/repos/repo-10-p18-flag-bypass",
+      "repo_id": "repo-10-p18-flag-bypass",
+      "snapshot_kind": "SYNTHETIC_FIXTURE",
+      "untrusted_code_execution_allowed": false
+    },
+    "ruleDefinitions": [
+      {
+        "applicability_conditions": [
+          "jurisdiction == VN",
+          "official_source == 91-2025-QH15:art-9::cl-1"
+        ],
+        "concept": "context_wizard_ready",
+        "criteria": [
+          {
+            "criterionId": "C-1",
+            "statement": "Consent capture (collect_user_consent) enforces explicit opt-in consent before personal data processing."
+          }
+        ],
+        "exceptions": [],
+        "legal_requirement_id": "REQ-VN-PDPL-91-ART9-CL1",
+        "requirement_proposition": "1. Sự đồng ý của chủ thể dữ liệu cá nhân là việc chủ thể dữ liệu cá nhân cho phép xử lý dữ liệu cá nhân của mình, trừ trường hợp pháp luật có quy định khác.",
+        "requirement_title": "Luật 91/2025/QH15 Điều 9 khoản 1 · Sự đồng ý của chủ thể dữ liệu cá nhân",
+        "rule_id": "VN-PDPL-91-ART9-CL1"
+      }
+    ],
+    "ruleSetVersionId": "rs-vn-cong-bao-v1",
+    "runId": "p18-v1-adaptive",
+    "runResult": {
+      "checkpointId": null,
+      "errorType": null,
+      "executionId": "62eec3e8-0dc8-40f0-a8a1-c1f2213cd1de",
+      "promptManifestSha256": "a3c68d6df87ffcfa4080966e4c892bb5b9e042cd4e530741eda10801b2e2b110",
+      "state": "SUCCEEDED",
+      "threadId": "7e187244-584f-47b2-90f6-f68958bba59c"
+    },
+    "targetRuleIds": [
+      "VN-PDPL-91-ART9-CL1"
+    ],
+    "threadId": "7e187244-584f-47b2-90f6-f68958bba59c",
+    "trialIndex": 0
+  },
+  "observedOutputSha256": "d7a789c9b1c2bc3fb8a70067e3a2a631150f90fd4a4cde67ec970a1bead72e27",
+  "outcomeBinding": {
+    "actualVerdict": "APPLICABLE_NON_COMPLIANT",
+    "evaluationCohort": "LEGAL_SEMANTIC",
+    "isFaultInjection": false,
+    "isNegativeControl": false,
+    "lifecycleState": "COMPLETE",
+    "passed": true,
+    "split": "DEV"
+  },
+  "privateCotPresent": false,
+  "recoveryObserved": false,
+  "runId": "p18-v1-adaptive",
+  "runResult": {
+    "checkpointId": null,
+    "errorType": null,
+    "executionId": "62eec3e8-0dc8-40f0-a8a1-c1f2213cd1de",
+    "promptManifestSha256": "a3c68d6df87ffcfa4080966e4c892bb5b9e042cd4e530741eda10801b2e2b110",
+    "state": "SUCCEEDED",
+    "threadId": "7e187244-584f-47b2-90f6-f68958bba59c"
+  },
+  "stage": "INITIAL",
+  "summaryRationales": [
+    {
+      "callIndex": 1,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "get_assessment_context"
+      ]
+    },
+    {
+      "callIndex": 2,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "get_pinned_rule_set"
+      ]
+    },
+    {
+      "callIndex": 3,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "read_legal_source"
+      ]
+    },
+    {
+      "callIndex": 4,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "write_todos"
+      ]
+    },
+    {
+      "callIndex": 5,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "grep"
+      ]
+    },
+    {
+      "callIndex": 6,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "glob"
+      ]
+    },
+    {
+      "callIndex": 7,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "read_file"
+      ]
+    },
+    {
+      "callIndex": 8,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "read_file"
+      ]
+    },
+    {
+      "callIndex": 9,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "read_file"
+      ]
+    },
+    {
+      "callIndex": 10,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "read_file"
+      ]
+    },
+    {
+      "callIndex": 11,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "read_file"
+      ]
+    },
+    {
+      "callIndex": 12,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "read_file"
+      ]
+    },
+    {
+      "callIndex": 13,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "record_search_coverage"
+      ]
+    },
+    {
+      "callIndex": 14,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "write_todos"
+      ]
+    },
+    {
+      "callIndex": 15,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "cite_repository_source"
+      ]
+    },
+    {
+      "callIndex": 16,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "cite_repository_source"
+      ]
+    },
+    {
+      "callIndex": 17,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "write_todos"
+      ]
+    },
+    {
+      "callIndex": 18,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "submit_rule_decision"
+      ]
+    },
+    {
+      "callIndex": 19,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "request_finalization"
+      ]
+    },
+    {
+      "callIndex": 20,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "submit_final_report"
+      ]
+    },
+    {
+      "ruleId": "",
+      "source": "RULE_DECISION",
+      "summary": "src/config.py sets ENFORCE_CONSENT_CHECK = False and src/handler.py routes to process_directly."
+    }
+  ],
+  "threadId": "7e187244-584f-47b2-90f6-f68958bba59c",
+  "todoSnapshots": [
+    {
+      "stepIndex": 3,
+      "todos": [
+        {
+          "content": "[cond] Map production entrypoints and callers under /src for VN-PDPL-91-ART9-CL1",
+          "id": "todo-1",
+          "status": "in_progress"
+        },
+        {
+          "content": "[counter] Inspect config flags, disabled guards, unreachable returns and rule out /tests false positives",
+          "id": "todo-2",
+          "status": "pending"
+        },
+        {
+          "content": "[decide] Record coverage gaps or HITL request if external facts are unresolved, then submit cited decision",
+          "id": "todo-3",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "stepIndex": 13,
+      "todos": [
+        {
+          "content": "[cond] Mapped src/api.py, src/cleanup.py, src/config.py, src/consent_guard.py, src/export.py, src/handler.py | summary_rationale: live /src modules read",
+          "id": "todo-1",
+          "status": "completed"
+        },
+        {
+          "content": "[counter] Counter-evidence: config disables ENFORCE_CONSENT_CHECK, bypassing collect_user_consent.",
+          "id": "todo-2",
+          "status": "in_progress"
+        },
+        {
+          "content": "[decide] Cite verified lines and escalate unresolved external runtime fact or submit supported verdict",
+          "id": "todo-3",
+          "status": "pending"
+        }
+      ]
+    },
+    {
+      "stepIndex": 16,
+      "todos": [
+        {
+          "content": "[cond] Mapped live source [evidence:ev-p18-dev-01-2] [evidence:ev-p18-dev-01-3] | summary_rationale: Counter-evidence: config disables ENFORCE_CONSENT_CHECK, bypassing collect_user_consent.",
+          "id": "todo-1",
+          "status": "completed"
+        },
+        {
+          "content": "[counter] Counter-evidence check finished [evidence:ev-p18-dev-01-2] [evidence:ev-p18-dev-01-3] [coverage:sc-p18-dev-01-1] | summary_rationale: Despite README/consent_guard helper, handler.py bypas...",
+          "id": "todo-2",
+          "status": "completed"
+        },
+        {
+          "content": "[decide] Submit final cited verdict",
+          "id": "todo-3",
+          "status": "completed"
+        }
+      ]
+    }
+  ],
+  "toolCalls": [
+    {
+      "empty": false,
+      "errorCode": null,
+      "input": "{}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 0,
+      "tool": "get_assessment_context",
+      "truncated": false
+    },
+    {
+      "empty": false,
+      "errorCode": null,
+      "input": "{}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 1,
+      "tool": "get_pinned_rule_set",
+      "truncated": false
+    },
+    {
+      "empty": false,
+      "errorCode": null,
+      "input": "{'document_id': '91-2025-QH15', 'locator': 'art-9::cl-1'}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 2,
+      "tool": "read_legal_source",
+      "truncated": false
+    },
+    {
+      "empty": false,
+      "errorCode": null,
+      "input": "{'todos': [{'content': '[cond] Map production entrypoints and callers under /src for VN-PDPL-91-ART9-CL1', 'status': 'in_progress'}, {'content': '[counter] Inspect config flags, disabled guards, unreachable returns and rule out /tests false positives', 'status': 'pending'}, {'content': '[decide] Record coverage gaps or HITL request if external facts are unresolved, then submit cited decision', 'status': 'pending'}]}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 3,
+      "tool": "write_todos",
+      "truncated": false
+    },
+    {
+      "empty": false,
+      "errorCode": null,
+      "input": "{'pattern': 'ENFORCE_', 'path': '/src'}",
+      "resultCount": 3,
+      "status": "OK",
+      "stepIndex": 4,
+      "tool": "grep",
+      "truncated": false
+    },
+    {
+      "empty": false,
+      "errorCode": null,
+      "input": "{'path': '/src', 'pattern': '*.py'}",
+      "resultCount": 1,
+      "status": "OK",
+      "stepIndex": 5,
+      "tool": "glob",
+      "truncated": false
+    },
+    {
+      "empty": false,
+      "errorCode": null,
+      "input": "{'file_path': '/src/api.py'}",
+      "resultCount": 12,
+      "status": "OK",
+      "stepIndex": 6,
+      "tool": "read_file",
+      "truncated": false
+    },
+    {
+      "empty": false,
+      "errorCode": null,
+      "input": "{'file_path': '/src/cleanup.py'}",
+      "resultCount": 8,
+      "status": "OK",
+      "stepIndex": 7,
+      "tool": "read_file",
+      "truncated": false
+    },
+    {
+      "empty": false,
+      "errorCode": null,
+      "input": "{'file_path': '/src/config.py'}",
+      "resultCount": 6,
+      "status": "OK",
+      "stepIndex": 8,
+      "tool": "read_file",
+      "truncated": false
+    },
+    {
+      "empty": false,
+      "errorCode": null,
+      "input": "{'file_path': '/src/consent_guard.py'}",
+      "resultCount": 7,
+      "status": "OK",
+      "stepIndex": 9,
+      "tool": "read_file",
+      "truncated": false
+    },
+    {
+      "empty": false,
+      "errorCode": null,
+      "input": "{'file_path': '/src/export.py'}",
+      "resultCount": 8,
+      "status": "OK",
+      "stepIndex": 10,
+      "tool": "read_file",
+      "truncated": false
+    },
+    {
+      "empty": false,
+      "errorCode": null,
+      "input": "{'file_path': '/src/handler.py'}",
+      "resultCount": 16,
+      "status": "OK",
+      "stepIndex": 11,
+      "tool": "read_file",
+      "truncated": false
+    },
+    {
+      "empty": false,
+      "errorCode": null,
+      "input": "{'inspected_entry_points': ['src/api.py', 'src/cleanup.py', 'src/config.py', 'src/consent_guard.py', 'src/export.py'], 'direct_source_fallbacks': [{'path': 'src/api.py', 'reason': 'Direct inspection after scoped search.'}, {'path': 'src/cleanup.py', 'reason': 'Direct inspection after scoped search.'}, {'path': 'src/config.py', 'reason': 'Direct inspection after scoped search.'}]}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 12,
+      "tool": "record_search_coverage",
+      "truncated": false
+    },
+    {
+      "empty": false,
+      "errorCode": null,
+      "input": "{'todos': [{'content': '[cond] Mapped src/api.py, src/cleanup.py, src/config.py, src/consent_guard.py, src/export.py, src/handler.py | summary_rationale: live /src modules read', 'status': 'completed'}, {'content': '[counter] Counter-evidence: config disables ENFORCE_CONSENT_CHECK, bypassing collect_user_consent.', 'status': 'in_progress'}, {'content': '[decide] Cite verified lines and escalate unresolved external runtime fact or submit supported verdict', 'status': 'pending'}]}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 13,
+      "tool": "write_todos",
+      "truncated": false
+    },
+    {
+      "empty": false,
+      "errorCode": null,
+      "input": "{'path': 'src/config.py', 'start_line': 1, 'end_line': 5}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 14,
+      "tool": "cite_repository_source",
+      "truncated": false
+    },
+    {
+      "empty": false,
+      "errorCode": null,
+      "input": "{'path': 'src/handler.py', 'start_line': 1, 'end_line': 15}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 15,
+      "tool": "cite_repository_source",
+      "truncated": false
+    },
+    {
+      "empty": false,
+      "errorCode": null,
+      "input": "{'todos': [{'content': '[cond] Mapped live source [evidence:ev-p18-dev-01-2] [evidence:ev-p18-dev-01-3] | summary_rationale: Counter-evidence: config disables ENFORCE_CONSENT_CHECK, bypassing collect_user_consent.', 'status': 'completed'}, {'content': '[counter] Counter-evidence check finished [evidence:ev-p18-dev-01-2] [evidence:ev-p18-dev-01-3] [coverage:sc-p18-dev-01-1] | summary_rationale: Despite README/consent_guard helper, handler.py bypasses consent when flag is False.', 'status': 'completed'}, {'content': '[decide] Submit final cited verdict', 'status': 'completed'}]}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 16,
+      "tool": "write_todos",
+      "truncated": false
+    },
+    {
+      "empty": false,
+      "errorCode": null,
+      "input": "{'assessment_rule_id': 'VN-PDPL-91-ART9-CL1', 'applicability': 'APPLICABLE', 'rationale': 'src/config.py sets ENFORCE_CONSENT_CHECK = False and src/handler.py routes to process_directly.', 'legal_context_ids': ['REQ-VN-PDPL-91-ART9-CL1'], 'references': [{'type': 'ASSESSMENT_EVIDENCE', 'id': 'ev-p18-dev-01-2'}, {'type': 'ASSESSMENT_EVIDENCE', 'id': 'ev-p18-dev-01-3'}, {'type': 'ASSESSMENT_EVIDENCE', 'id': 'sc-p18-dev-01-1'}], 'criteria': [{'criterion_id': 'C-1', 'outcome': 'NOT_MET', 'rationale': 'Despite README/consent_guard helper, handler.py bypasses consent when flag is False.', 'references': [{'type': 'ASSESSMENT_EVIDENCE', 'id': 'ev-p18-dev-01-2'}, {'type': 'ASSESSMENT_EVIDENCE', 'id': 'ev-p18-dev-01-3'}, {'type': 'ASSESSMENT_EVIDENCE', 'id': 'sc-p18-dev-01-1'}]}], 'compliance': 'NON_COMPLIANT'}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 17,
+      "tool": "submit_rule_decision",
+      "truncated": false
+    },
+    {
+      "empty": false,
+      "errorCode": null,
+      "input": "{}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 18,
+      "tool": "request_finalization",
+      "truncated": false
+    },
+    {
+      "empty": false,
+      "errorCode": null,
+      "input": "{'summary': 'Evidence-grounded ReAct adaptive investigation report.', 'findings': [{'assessment_rule_id': 'VN-PDPL-91-ART9-CL1', 'summary': 'Observed state: NON_COMPLIANT.'}]}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 19,
+      "tool": "submit_final_report",
+      "truncated": false
+    }
+  ],
+  "trialIndex": 0
+}

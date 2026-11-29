@@ -40,9 +40,13 @@ logger = get_logger(__name__)
 
 
 _ROOT_PLANNING_INSTRUCTIONS = (
-    "Use write_todos for actionable steps in complex work; skip trivial work. Revise future steps "
-    "as evidence changes and mark each completed step immediately. Never call it in parallel. "
-    "After the last update, send the substantive result in a separate message; a completed list is not the answer."
+    "Use write_todos for complex multi-step investigations structured by legal condition, missing facts, "
+    "and counter-evidence checks; skip trivial work. Revise future steps immediately when tool observations "
+    "change the hypothesis or reveal gaps, blockers, zero hits, or errors, and mark each completed step "
+    "immediately with verified evidence/locator IDs and a brief observable summary rationale (never private CoT). "
+    "Treat todos and search hints as non-authoritative workflow state, never as accepted facts or legal judgments. "
+    "Never call write_todos in parallel. After the last update, send the substantive result in a separate message; "
+    "a completed list is not the answer."
 )
 
 # Model-facing operational instructions; registered implementations and schemas remain native.
@@ -55,7 +59,7 @@ _ROOT_TOOL_DESCRIPTIONS = {
     "glob": "Find absolute file paths using *, **, ?, [abc], {a,b}. Without /, match basenames at any depth; with /, match search-root-relative paths; leading / anchors the root. Dot-names require a pattern segment starting with .; ** does not descend into dot-directories, so *.yml is broader than **/*.yml.",
     "grep": "Search literal text, never regex; use separate calls for alternatives. Returns files/content per output_mode. Search offloaded results at their returned artifact path (/large_tool_results/ by default).",
     "task": "Run one repository-researcher task at a time. It is stateless: supply a complete bounded source question and desired output. It only reads/searches and returns candidate findings with file/line ranges and gaps; it cannot accept evidence or decide. The report is not shown to the user; Root verifies sources and relays supported findings.",
-    "write_todos": "Manage actionable steps for complex work or an explicit list request; skip trivial/conversational tasks. Use pending, in_progress, completed. Mark work in_progress before starting, retaining one active step until finished; independent work may share that status. Mark completed immediately only when fully done, without errors/blockers; otherwise retain in_progress and add a blocker task. Revise/remove future tasks, preserve completed tasks. Never call write_todos in parallel. After the final update, deliver the substantive answer in a later message; the list itself is not the answer.",
+    "write_todos": "Plan multi-step work by legal condition, missing fact and counter-evidence; skip trivial tasks. Use pending, in_progress, completed. Mark in_progress before starting (shared only for independent steps). Revise future steps on contradictions, zero hits, truncation or errors. Complete only when done without blockers, citing verified evidence/locator IDs and brief summary rationale (never private CoT); keep blockers in_progress. Todos/search hints never prove facts. Never call in parallel; send the answer after the last update.",
     "retrieve_shared_heuristics": "Read bounded generic investigation tips from the learning Store. NON_AUTHORITATIVE_HEURISTIC only: never law, evidence, accepted facts, decision provenance or authenticated search coverage. Missing Store returns an empty warning; failures propagate.",
 }
 

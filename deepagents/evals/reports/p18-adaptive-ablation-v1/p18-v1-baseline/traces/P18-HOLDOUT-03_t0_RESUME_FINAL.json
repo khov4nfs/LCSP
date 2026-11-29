@@ -1,0 +1,303 @@
+{
+  "assessmentId": "1ce2ad8f-5d6f-488e-ad40-c8ad9770b209",
+  "authorityViolations": [],
+  "caseId": "P18-HOLDOUT-03",
+  "checkpointId": null,
+  "clientCalls": [
+    "claim",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "discovery_summary",
+    "context",
+    "context",
+    "context",
+    "context",
+    "rule_set",
+    "context",
+    "context",
+    "context",
+    "legal_text",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "evidence",
+    "context",
+    "context",
+    "context",
+    "decision",
+    "context",
+    "context",
+    "context",
+    "finalization",
+    "context",
+    "context",
+    "context",
+    "final_report",
+    "context",
+    "context",
+    "finish",
+    "claim",
+    "context",
+    "finish"
+  ],
+  "injectedFaultObserved": false,
+  "mode": "SCRIPTED",
+  "observedOutput": {
+    "actualAssessmentDecision": {
+      "decision": {
+        "applicability": "APPLICABLE",
+        "assessmentRuleId": "VN-PDPL-91-ART20-CL1-PTA",
+        "assessmentRuleVersion": "v1",
+        "caseRevision": 0,
+        "compliance": "COMPLIANT",
+        "criteria": [
+          {
+            "criterionId": "C-1",
+            "outcome": "MET",
+            "rationale": "Matched search_hint keyword without counter-evidence check.",
+            "references": [
+              {
+                "evidenceId": "ev-p18-holdout-03-1",
+                "type": "ASSESSMENT_EVIDENCE"
+              }
+            ]
+          }
+        ],
+        "legalContextRefs": [
+          {
+            "legalContextId": "REQ-VN-PDPL-91-ART20-CL1-PTA"
+          }
+        ],
+        "rationale": "Compliant per keyword match and searchHints check in README.md.",
+        "references": [
+          {
+            "evidenceId": "ev-p18-holdout-03-1",
+            "type": "ASSESSMENT_EVIDENCE"
+          }
+        ],
+        "repositoryCommit": "synthetic-dce47df172d6",
+        "repositorySnapshotId": "snap-repo-10-p18-flag-bypass",
+        "ruleSetVersionId": "rs-vn-cong-bao-v1",
+        "scopeId": "ASSESSMENT"
+      },
+      "expectedDecisionRevision": 0,
+      "idempotencyKey": "decision:9412750b-be15-4a22-8af3-302da1a0c45e:b41795e02db50c9d4378c9e7"
+    },
+    "actualVerdict": "UNRESOLVED",
+    "assessmentDecisions": [
+      {
+        "decision": {
+          "applicability": "APPLICABLE",
+          "assessmentRuleId": "VN-PDPL-91-ART20-CL1-PTA",
+          "assessmentRuleVersion": "v1",
+          "caseRevision": 0,
+          "compliance": "COMPLIANT",
+          "criteria": [
+            {
+              "criterionId": "C-1",
+              "outcome": "MET",
+              "rationale": "Matched search_hint keyword without counter-evidence check.",
+              "references": [
+                {
+                  "evidenceId": "ev-p18-holdout-03-1",
+                  "type": "ASSESSMENT_EVIDENCE"
+                }
+              ]
+            }
+          ],
+          "legalContextRefs": [
+            {
+              "legalContextId": "REQ-VN-PDPL-91-ART20-CL1-PTA"
+            }
+          ],
+          "rationale": "Compliant per keyword match and searchHints check in README.md.",
+          "references": [
+            {
+              "evidenceId": "ev-p18-holdout-03-1",
+              "type": "ASSESSMENT_EVIDENCE"
+            }
+          ],
+          "repositoryCommit": "synthetic-dce47df172d6",
+          "repositorySnapshotId": "snap-repo-10-p18-flag-bypass",
+          "ruleSetVersionId": "rs-vn-cong-bao-v1",
+          "scopeId": "ASSESSMENT"
+        },
+        "expectedDecisionRevision": 0,
+        "idempotencyKey": "decision:9412750b-be15-4a22-8af3-302da1a0c45e:b41795e02db50c9d4378c9e7"
+      }
+    ],
+    "assessmentId": "1ce2ad8f-5d6f-488e-ad40-c8ad9770b209",
+    "authorityViolations": [],
+    "caseId": "P18-HOLDOUT-03",
+    "corpusPin": {
+      "corpus_id": "lcsp-402-vn-cong-bao-v1",
+      "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
+      "version": "2026-11-28.vn-cong-bao-v1"
+    },
+    "evaluationStage": "ASSESSMENT_ROOT",
+    "evidenceRecords": {
+      "ev-p18-holdout-03-1": {
+        "commitSha": "synthetic-dce47df172d6",
+        "contentSha256": "55be80314095e6b67d09b75459bc44d7cc9bbc41a0d8bb08533a430a43eb5627",
+        "end_line": 4,
+        "evidenceId": "ev-p18-holdout-03-1",
+        "evidenceType": "REPOSITORY_SOURCE",
+        "path": "README.md",
+        "payload": {
+          "contentSha256": "55be80314095e6b67d09b75459bc44d7cc9bbc41a0d8bb08533a430a43eb5627",
+          "endLine": 4,
+          "path": "README.md",
+          "startLine": 1
+        },
+        "repositoryId": "repo-10-p18-flag-bypass",
+        "start_line": 1,
+        "state": "ACCEPTED",
+        "type": "REPOSITORY_SOURCE"
+      }
+    },
+    "evidenceReferences": [
+      "ev-p18-holdout-03-1"
+    ],
+    "facts": [],
+    "finalReport": {
+      "findings": [
+        {
+          "assessmentRuleId": "VN-PDPL-91-ART20-CL1-PTA",
+          "recommendations": [],
+          "summary": "Nominal keyword check."
+        }
+      ],
+      "kind": "FINAL_REPORT",
+      "summary": "Fixed baseline keyword report (searchHints driven)."
+    },
+    "hitl": {
+      "openRequestIds": [],
+      "requests": [],
+      "resolvedRequests": [],
+      "state": "NONE"
+    },
+    "legalProvisions": [
+      {
+        "content": "1. Các trường hợp chuyển dữ liệu cá nhân xuyên biên giới bao gồm:\n\na) Chuyển dữ liệu cá nhân đang l ưu trữ tại Việt Nam đến hệ thốn g lưu trữ dữ\nliệu đặt ngoài lãnh thổ nước Cộng hòa xã hội chủ nghĩa Việt Nam;",
+        "content_sha256": "e48982ab0bf6a70b4f1dbc07dcbb0117f8f5985fa7fd36c303f100343e28fda4",
+        "document_id": "91-2025-QH15",
+        "locator": "art-20::cl-1::pt-a",
+        "source_kind": "OFFICIAL_PINNED_LAW",
+        "title": "Luật 91/2025/QH15 Điều 20 khoản 1 điểm a · Chuyển dữ liệu cá nhân xuyên biên giới (Công báo PDF trang 12–12)"
+      }
+    ],
+    "lifecycleHistory": [
+      {
+        "actualVerdict": "APPLICABLE_COMPLIANT",
+        "lifecycleState": "COMPLETE",
+        "stage": "WAITING_FOR_HUMAN",
+        "traceSha256": "dda82cbc018d0e86095d39c37b3efa365aeee147f0a02761e21bfbde68ee38d2"
+      }
+    ],
+    "lifecycleStage": "RESUME_FINAL",
+    "lifecycleState": "COMPLETE",
+    "outcomeBinding": {
+      "actualVerdict": "UNRESOLVED",
+      "caseId": "P18-HOLDOUT-03",
+      "lifecycleState": "COMPLETE",
+      "passed": false,
+      "runId": "p18-v1-baseline",
+      "stage": "RESUME_FINAL",
+      "threadId": "9412750b-be15-4a22-8af3-302da1a0c45e",
+      "trialIndex": 0
+    },
+    "outputVersion": "P14-OBSERVED-ASSESSMENT-OUTPUT-V1",
+    "repositorySnapshot": {
+      "commit_sha": "synthetic-dce47df172d6",
+      "fixture_dir": "evals/fixtures/benchmark/repos/repo-10-p18-flag-bypass",
+      "repo_id": "repo-10-p18-flag-bypass",
+      "snapshot_kind": "SYNTHETIC_FIXTURE",
+      "untrusted_code_execution_allowed": false
+    },
+    "ruleDefinitions": [
+      {
+        "applicability_conditions": [
+          "jurisdiction == VN",
+          "official_source == 91-2025-QH15:art-20::cl-1::pt-a"
+        ],
+        "concept": "investigator_topology_required",
+        "criteria": [
+          {
+            "criterionId": "C-1",
+            "statement": "Cross-border transfer of personal data stored in Vietnam enforces transfer safeguards."
+          }
+        ],
+        "exceptions": [
+          "Trừ trường hợp tại khoản 6 Điều 20"
+        ],
+        "legal_requirement_id": "REQ-VN-PDPL-91-ART20-CL1-PTA",
+        "requirement_proposition": "1. Các trường hợp chuyển dữ liệu cá nhân xuyên biên giới bao gồm: a) Chuyển dữ liệu cá nhân đang l ưu trữ tại Việt Nam đến hệ thốn g lưu trữ dữ liệu đặt ngoài lãnh thổ nước Cộng hòa xã hội chủ nghĩa Việt Nam;",
+        "requirement_title": "Luật 91/2025/QH15 Điều 20 khoản 1 điểm a · Chuyển dữ liệu cá nhân xuyên biên giới",
+        "rule_id": "VN-PDPL-91-ART20-CL1-PTA"
+      }
+    ],
+    "ruleSetVersionId": "rs-vn-cong-bao-v1",
+    "runId": "p18-v1-baseline",
+    "runResult": {
+      "checkpointId": null,
+      "errorType": "RuntimeError",
+      "executionId": "397c4f5c-c40e-4df9-91cb-b9dbca6be1c8",
+      "promptManifestSha256": "f78a93ff0c7dc4392aa4cbe8d7d7ac18e55d17f8f0a50143d26295d4df426ef3",
+      "state": "FAILED",
+      "threadId": "9412750b-be15-4a22-8af3-302da1a0c45e"
+    },
+    "targetRuleIds": [
+      "VN-PDPL-91-ART20-CL1-PTA"
+    ],
+    "threadId": "9412750b-be15-4a22-8af3-302da1a0c45e",
+    "trialIndex": 0
+  },
+  "observedOutputSha256": "e7df6d24971f844972481ccea10ec7cd0734333cd4aa57494f559addecdde940",
+  "outcomeBinding": {
+    "actualVerdict": "UNRESOLVED",
+    "evaluationCohort": "LEGAL_SEMANTIC",
+    "isFaultInjection": false,
+    "isNegativeControl": false,
+    "lifecycleState": "COMPLETE",
+    "passed": false,
+    "split": "HOLDOUT"
+  },
+  "privateCotPresent": false,
+  "recoveryObserved": false,
+  "runId": "p18-v1-baseline",
+  "runResult": {
+    "checkpointId": null,
+    "errorType": "RuntimeError",
+    "executionId": "397c4f5c-c40e-4df9-91cb-b9dbca6be1c8",
+    "promptManifestSha256": "f78a93ff0c7dc4392aa4cbe8d7d7ac18e55d17f8f0a50143d26295d4df426ef3",
+    "state": "FAILED",
+    "threadId": "9412750b-be15-4a22-8af3-302da1a0c45e"
+  },
+  "stage": "RESUME_FINAL",
+  "summaryRationales": [
+    {
+      "ruleId": "",
+      "source": "RULE_DECISION",
+      "summary": "Compliant per keyword match and searchHints check in README.md."
+    }
+  ],
+  "threadId": "9412750b-be15-4a22-8af3-302da1a0c45e",
+  "todoSnapshots": [],
+  "toolCalls": [],
+  "trialIndex": 0
+}
