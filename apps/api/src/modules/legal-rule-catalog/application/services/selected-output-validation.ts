@@ -18,6 +18,7 @@ import {
 import { problemException } from "../../../../platform/http/filters/error.factory.js";
 import { canonicalJson } from "../../../assessment/domain/domain-ids.js";
 import { validateAssessmentRuleBindings } from "../../../compliance-rule-set/domain/compliance-rule-set-integrity.validator.js";
+import { selectedScopeKey } from "../../../compliance-rule-set/infrastructure/persistence/selected-scope-authority.js";
 
 // Why: Activation and import must validate the same persisted selected-output contract.
 // How: Keep normalization, replay comparison, and structural checks in one pure module.
@@ -114,12 +115,13 @@ export function normalizeImportItem(
 /**
  * Business purpose: Recognize an import that would only repeat the rule's current prepared result, so re-running an import never creates noise revisions.
  * Business rules:
- * - Only a SUCCEEDED current result built from the same pinned input and carrying exactly the same output counts as identical.
+ * - Only a SUCCEEDED current result built from the same pinned input counts as identical.
+ * - Identity is the legal material of the result (source, obligations, context, criteria and evidence), the same projection reviewers approve. Search hints and non-normative analysis never make a result different, so a Preparation run and an import of the same rule replace each other without noise revisions.
  * Execution flow:
  * 1. Compare the current result's input fingerprint and run state.
- * 2. Compare the canonical form of its stored output with the incoming output.
+ * 2. Parse the stored output and compare its material key with the incoming output's.
  * Failure cases:
- * - No current result, a different input, a non-succeeded run or different output is not identical.
+ * - No current result, a different input, a non-succeeded run, an unreadable stored output or different legal material is not identical.
  * Side effects:
  * - Pure comparison; nothing is persisted.
  */
@@ -130,13 +132,19 @@ export function isIdenticalCurrentResult(
     preparationRun: { executionState: A };
   },
   fingerprint: string,
+  input: PreparationRuleInput,
   output: PreparationRuleOutput,
 ): boolean {
-  return Boolean(
-    last.inputFingerprint === fingerprint &&
-    last.preparationRun.executionState === A.SUCCEEDED &&
-    last.output &&
-    canonicalJson(last.output) === canonicalJson(output),
+  if (
+    last.inputFingerprint !== fingerprint ||
+    last.preparationRun.executionState !== A.SUCCEEDED ||
+    !last.output
+  )
+    return false;
+  const stored = preparationRuleOutputSchema.safeParse(last.output);
+  return (
+    stored.success &&
+    selectedScopeKey(input, stored.data) === selectedScopeKey(input, output)
   );
 }
 

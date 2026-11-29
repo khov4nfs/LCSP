@@ -681,17 +681,18 @@ export async function hasValidSelectedActivationManifest(
  * - Reuses SelectedRuleScopeAuthorization rather than introducing a separate approval table.
  * - An exclusion is only valid when approved by a separate reviewer with zero assessment rules and every requirement classified NON_DEVELOPMENT.
  * - OUT_OF_SCOPE exclusions must carry the OUT_OF_SCOPE_TARGET: prefix on every requirement's nonAssessableReason.
+ * - The approved, reviewed output is returned with its key so an import can store the same zero-assessment-rule result a Preparation run would store.
  * Execution flow: 1. Query approved authorizations for the rule. 2. Validate key, digest, non-development decisions, and source support. 3. Reject if none match.
  * Failure cases: Unreviewed, revoked, self-approved, or mismatched exclusions fail with SCOPE_REVIEW_REQUIRED.
  * Side effects: Read-only database access.
  */
-export async function requireSelectedExclusionAuthorization(
+export async function resolveSelectedExclusionAuthorization(
   tx: Prisma.TransactionClient,
   input: PreparationRuleInput,
   reasonCode: string,
   cid: string,
   authority = new LegalSourceAuthorityService(),
-): Promise<string> {
+): Promise<{ scopeKey: string; output: PreparationRuleOutput }> {
   if (reasonCode === ASSESSMENT_RULE_IMPORT_EXCLUSION_REASONS.NEEDS_REVIEW) {
     reject(cid, "excludedItems.reasonCode");
   }
@@ -791,7 +792,33 @@ export async function requireSelectedExclusionAuthorization(
       continue;
     }
     await requireSelectedScopeSource(tx, input, output, cid, authority);
-    return row.scopeKey;
+    return { scopeKey: row.scopeKey, output };
   }
   reject(cid, "excludedItems.scopeAuthorization");
+}
+
+/**
+ * Business purpose: Return only the approved authority key for an excluded rule, for callers that do not persist the reviewed result.
+ * Business rules:
+ * - Applies exactly the approval, reviewer-independence, reason-code and source rules of the resolving function; it adds no policy of its own.
+ * Execution flow: 1. Resolve the approved exclusion authority. 2. Return its scope key.
+ * Failure cases: Unreviewed, revoked, self-approved or mismatched exclusions fail with SCOPE_REVIEW_REQUIRED.
+ * Side effects: Read-only database access.
+ */
+export async function requireSelectedExclusionAuthorization(
+  tx: Prisma.TransactionClient,
+  input: PreparationRuleInput,
+  reasonCode: string,
+  cid: string,
+  authority = new LegalSourceAuthorityService(),
+): Promise<string> {
+  return (
+    await resolveSelectedExclusionAuthorization(
+      tx,
+      input,
+      reasonCode,
+      cid,
+      authority,
+    )
+  ).scopeKey;
 }

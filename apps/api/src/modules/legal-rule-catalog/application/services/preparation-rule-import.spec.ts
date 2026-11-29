@@ -605,6 +605,95 @@ describe("PreparationRuleService.importAssessmentRules", () => {
     expect(tx.preparationRuleBatch.create).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["its own analysis", { analysis: "Agent analysis, not the import note." }],
+    ["search keywords", { hints: { keywords: ["dấu máy đọc", "watermark"] } }],
+  ])(
+    "treats a result with the same legal material as a replay even when %s differ",
+    async (_label, variation) => {
+      const first = setup();
+      await first.subject.importAssessmentRules(
+        catalogId,
+        request(),
+        "admin-1",
+        "cid",
+      );
+      const stored = preparationRuleOutputSchema.parse(
+        (
+          first.tx.preparationRuleResult.create.mock.calls[0][0] as {
+            data: { output: unknown };
+          }
+        ).data.output,
+      );
+      // A Preparation run records its own analysis and search hints; neither is legal material.
+      const fromPreparationRun = {
+        ...stored,
+        ...("analysis" in variation ? { analysis: variation.analysis } : {}),
+        assessmentRules: stored.assessmentRules.map((rule) => ({
+          ...rule,
+          ...("hints" in variation ? variation.hints : {}),
+        })),
+      };
+      expect(
+        preparationRuleOutputSchema.safeParse(fromPreparationRun).success,
+      ).toBe(true);
+      const { subject, tx } = setup({
+        id: uuid(7),
+        revision: 1,
+        inputFingerprint: preparationInputFingerprint(input),
+        output: JSON.parse(canonicalJson(fromPreparationRun)) as unknown,
+        preparationRun: { executionState: AgentExecutionState.SUCCEEDED },
+      });
+      const result = await subject.importAssessmentRules(
+        catalogId,
+        request(),
+        "admin-1",
+        "cid",
+      );
+      expect(result.imported[0]).toMatchObject({ revision: 1, replayed: true });
+      expect(tx.preparationRuleResult.create).not.toHaveBeenCalled();
+    },
+  );
+
+  it("records a new revision when the legal material changes", async () => {
+    const first = setup();
+    await first.subject.importAssessmentRules(
+      catalogId,
+      request(),
+      "admin-1",
+      "cid",
+    );
+    const stored = preparationRuleOutputSchema.parse(
+      (
+        first.tx.preparationRuleResult.create.mock.calls[0][0] as {
+          data: { output: unknown };
+        }
+      ).data.output,
+    );
+    const changed = {
+      ...stored,
+      assessmentRules: stored.assessmentRules.map((rule) => ({
+        ...rule,
+        requiredEvidence: ["Một tiêu chuẩn bằng chứng khác."],
+      })),
+    };
+    const { subject, tx } = setup({
+      id: uuid(7),
+      revision: 1,
+      inputFingerprint: preparationInputFingerprint(input),
+      output: JSON.parse(canonicalJson(changed)) as unknown,
+      preparationRun: { executionState: AgentExecutionState.SUCCEEDED },
+    });
+    const result = await subject.importAssessmentRules(
+      catalogId,
+      request(),
+      "admin-1",
+      "cid",
+    );
+    expect(result.imported[0]).toMatchObject({ revision: 2, replayed: false });
+    expect(tx.preparationRuleResult.create).toHaveBeenCalledTimes(1);
+  });
+
   it("previews a dry run from reads alone and records nothing", async () => {
     const { subject, tx, catalogs, enqueue } = setup();
     const result = await subject.importAssessmentRules(
@@ -779,7 +868,7 @@ describe("PreparationRuleService.importAssessmentRules", () => {
     },
   );
 
-  it("records pinned exclusion evidence even without an imported result", async () => {
+  it("stores an approved exclusion as the same zero-rule result a Preparation run stores, with pinned exclusion evidence", async () => {
     const { subject, tx, catalogs, enqueue } = setup();
     const exclusion = {
       ruleId: excludedRuleId,
@@ -787,9 +876,41 @@ describe("PreparationRuleService.importAssessmentRules", () => {
       reason: "Operator-only activity",
     };
     const document = request({ items: [], excludedItems: [exclusion] });
-    await subject.importAssessmentRules(catalogId, document, "admin-1", "cid");
-    const args = catalogs.record.mock.calls[0];
-    expect(args).toEqual([
+    const result = await subject.importAssessmentRules(
+      catalogId,
+      document,
+      "admin-1",
+      "cid",
+    );
+    const approved = approvedExclusionScope();
+    // The stored result is the reviewed output with no Assessment Rules, so the catalog
+    // reports the rule as PREPARED with 0 rules exactly as after a Preparation run.
+    expect(tx.preparationRuleResult.create).toHaveBeenCalledTimes(1);
+    expect(tx.preparationRuleResult.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        revision: 1,
+        output: approved.output,
+      }),
+    });
+    expect(approved.output.assessmentRules).toEqual([]);
+    expect(tx.ruleSetPreparationRun.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        executionState: AgentExecutionState.SUCCEEDED,
+      }),
+    });
+    expect(result.imported).toEqual([
+      expect.objectContaining({
+        ruleId: excludedRuleId,
+        revision: 1,
+        assessmentRuleCount: 0,
+        replayed: false,
+      }),
+    ]);
+    const receipt = catalogs.record.mock.calls.find(
+      (call) =>
+        call[1] === LEGAL_RULE_CATALOG_EVENTS.IMPORT_EXCLUSIONS_RECORDED,
+    );
+    expect(receipt).toEqual([
       tx,
       LEGAL_RULE_CATALOG_EVENTS.IMPORT_EXCLUSIONS_RECORDED,
       catalogId,
@@ -804,20 +925,40 @@ describe("PreparationRuleService.importAssessmentRules", () => {
             citations: [{ ...ref, chunkId: "chunk-1" }],
           }),
         ],
-        imported: [],
+        imported: [
+          expect.objectContaining({ ruleId: excludedRuleId, revision: 1 }),
+        ],
       }),
       expect.any(String),
     ]);
-    await subject.importAssessmentRules(
+    expect(enqueue).not.toHaveBeenCalled();
+
+    // Re-importing the same exclusion is a replay: no new revision and the same receipt.
+    const retry = setup({
+      id: uuid(7),
+      revision: 1,
+      inputFingerprint: preparationInputFingerprint({
+        ...input,
+        ruleId: excludedRuleId,
+        legalRuleId: "excluded-rule",
+      }),
+      output: JSON.parse(canonicalJson(approved.output)) as unknown,
+      preparationRun: { executionState: AgentExecutionState.SUCCEEDED },
+    });
+    const replay = await retry.subject.importAssessmentRules(
       catalogId,
       document,
       "admin-1",
       "retry",
     );
-    expect(catalogs.record.mock.calls[1][6]).toBe(args[6]);
-    expect(tx.preparationRuleResult.create).not.toHaveBeenCalled();
-    expect(tx.ruleSetPreparationRun.create).not.toHaveBeenCalled();
-    expect(enqueue).not.toHaveBeenCalled();
+    expect(replay.imported[0]).toMatchObject({ revision: 1, replayed: true });
+    expect(retry.tx.preparationRuleResult.create).not.toHaveBeenCalled();
+    expect(retry.tx.ruleSetPreparationRun.create).not.toHaveBeenCalled();
+    const retryReceipt = retry.catalogs.record.mock.calls.find(
+      (call) =>
+        call[1] === LEGAL_RULE_CATALOG_EVENTS.IMPORT_EXCLUSIONS_RECORDED,
+    );
+    expect(retryReceipt?.[6]).toBe(receipt?.[6]);
   });
 
   it("previews exclusions without recording audit evidence", async () => {
