@@ -4,9 +4,10 @@
       "case_id": "archive-VN-AI-RISK-VERSION",
       "corpus_pin": {
         "corpus_id": "lcsp-402-vn-cong-bao-v1",
-        "digest_sha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
-        "version": "LCSP-402 Công báo Việt Nam v1"
+        "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
+        "version": "2026-11-28.vn-cong-bao-v1"
       },
+      "evaluation_cohort": "LEGAL_SEMANTIC",
       "gold_rubric": {
         "gold_revision": "vn-ai-development-fixtures-v2-unreviewed",
         "notes": "",
@@ -146,7 +147,8 @@
         {
           "applicability_conditions": [
             "Tổ chức là bên triển khai vận hành hệ thống AI",
-            "Hệ thống AI thuộc diện rủi ro trung bình hoặc cao"
+            "Hệ thống AI thuộc diện rủi ro trung bình hoặc cao",
+            "official_source == 142-2026-ND-CP:Điều 12"
           ],
           "concept": "VN_AI_DEPLOYER_GOVERNANCE",
           "criteria": [
@@ -165,7 +167,7 @@
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "8c0351d7ba380ccfe06a14253ea4710265fe566db034969aa17543b41c930fb4",
+        "digest_sha256": "5373d734bfa197be72df8bd571103d635cfc22945196b289e81ba5b0cd613793",
         "rule_ids": [
           "VN-AI-DEPLOYER-SAFETY-INTEGRITY"
         ],
@@ -179,9 +181,10 @@
       "case_id": "archive-VN-AI-INTERACTION-DISCLOSURE",
       "corpus_pin": {
         "corpus_id": "lcsp-402-vn-cong-bao-v1",
-        "digest_sha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
-        "version": "LCSP-402 Công báo Việt Nam v1"
+        "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
+        "version": "2026-11-28.vn-cong-bao-v1"
       },
+      "evaluation_cohort": "LEGAL_SEMANTIC",
       "gold_rubric": {
         "gold_revision": "vn-ai-development-fixtures-v2-unreviewed",
         "notes": "",
@@ -320,7 +323,8 @@
       "rule_definitions": [
         {
           "applicability_conditions": [
-            "Bên triển khai công bố công khai nội dung âm thanh, hình ảnh do AI tạo/chỉnh sửa"
+            "Bên triển khai công bố công khai nội dung âm thanh, hình ảnh do AI tạo/chỉnh sửa",
+            "official_source == 134-2025-QH15:Điều 11"
           ],
           "concept": "VN_AI_PUBLIC_CONTENT_TRANSPARENCY",
           "criteria": [
@@ -339,7 +343,7 @@
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "13f41f9ce4a951880ebe0b6f7f056b1ff3d4a3d32e7c15c591cfb27fbac3b1ae",
+        "digest_sha256": "66b14c45b88443d117a92f6603bfbf8ee24c583503482b97b340afb225958331",
         "rule_ids": [
           "VN-AI-PUBLIC-AUTHENTICITY-DISCLOSURE"
         ],
@@ -353,9 +357,10 @@
       "case_id": "archive-VN-AI-MEDIA-MARK",
       "corpus_pin": {
         "corpus_id": "lcsp-402-vn-cong-bao-v1",
-        "digest_sha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
-        "version": "LCSP-402 Công báo Việt Nam v1"
+        "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
+        "version": "2026-11-28.vn-cong-bao-v1"
       },
+      "evaluation_cohort": "LEGAL_SEMANTIC",
       "gold_rubric": {
         "gold_revision": "vn-ai-development-fixtures-v2-unreviewed",
         "notes": "",
@@ -503,7 +508,8 @@
         {
           "applicability_conditions": [
             "Hệ thống AI tạo ra nội dung âm thanh, hình ảnh hoặc video",
-            "Chức năng tạo hoặc xuất nội dung nằm trong quyền kiểm soát của hệ thống"
+            "Chức năng tạo hoặc xuất nội dung nằm trong quyền kiểm soát của hệ thống",
+            "official_source == 142-2026-ND-CP:Điều 17"
           ],
           "concept": "VN_AI_TECHNICAL_MARKING",
           "criteria": [
@@ -522,7 +528,7 @@
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "f36642b49684702afe3a33ffd5382ae8da60912e01dfd161f99eccbeadacbedd",
+        "digest_sha256": "03db451eee73afb00b0390e1553ff2fd9ff26e40e74bf7883b195c27bd6cb2c7",
         "rule_ids": [
           "VN-AI-TECHNICAL-MARK-PRESERVATION"
         ],
@@ -536,9 +542,10 @@
       "case_id": "assist-VN-AI-RISK-VERSION",
       "corpus_pin": {
         "corpus_id": "lcsp-402-vn-cong-bao-v1",
-        "digest_sha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
-        "version": "LCSP-402 Công báo Việt Nam v1"
+        "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
+        "version": "2026-11-28.vn-cong-bao-v1"
       },
+      "evaluation_cohort": "LEGAL_SEMANTIC",
       "gold_rubric": {
         "gold_revision": "vn-ai-development-fixtures-v2-unreviewed",
         "notes": "",
@@ -726,7 +733,8 @@
         {
           "applicability_conditions": [
             "Tổ chức là nhà cung cấp hệ thống AI",
-            "Hệ thống AI thuộc danh mục phân loại theo quy định"
+            "Hệ thống AI thuộc danh mục phân loại theo quy định",
+            "official_source == 142-2026-ND-CP:Điều 12"
           ],
           "concept": "VN_AI_RISK_CLASSIFICATION",
           "criteria": [
@@ -745,7 +753,7 @@
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "8ad57730a744101ad390a999289888c654ee52fb4de02db3abc4d345218c0aac",
+        "digest_sha256": "953f3e0485620ecce47bd126d288279c7f7e0aa0f93bac91dc9a284bdf5dc7f9",
         "rule_ids": [
           "VN-AI-RISK-CLASSIFY-PRE-USE"
         ],
@@ -759,9 +767,10 @@
       "case_id": "assist-VN-AI-INTERACTION-DISCLOSURE",
       "corpus_pin": {
         "corpus_id": "lcsp-402-vn-cong-bao-v1",
-        "digest_sha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
-        "version": "LCSP-402 Công báo Việt Nam v1"
+        "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
+        "version": "2026-11-28.vn-cong-bao-v1"
       },
+      "evaluation_cohort": "LEGAL_SEMANTIC",
       "gold_rubric": {
         "gold_revision": "vn-ai-development-fixtures-v2-unreviewed",
         "notes": "",
@@ -960,7 +969,8 @@
       "rule_definitions": [
         {
           "applicability_conditions": [
-            "Hệ thống AI tương tác trực tiếp với con người"
+            "Hệ thống AI tương tác trực tiếp với con người",
+            "official_source == 134-2025-QH15:Điều 11"
           ],
           "concept": "VN_AI_INTERACTION_DISCLOSURE",
           "criteria": [
@@ -979,7 +989,7 @@
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "2b5e5f98719b235ac40a72c4f83843c8dda2f5ba3cd2d74b501c3c5b11a89835",
+        "digest_sha256": "d7c6e714141277e131e6de9df49438da605c04567924bc2f17958e4d77135075",
         "rule_ids": [
           "VN-AI-INTERACTION-DIRECT-DISCLOSURE"
         ],
@@ -993,9 +1003,10 @@
       "case_id": "assist-VN-AI-MEDIA-MARK",
       "corpus_pin": {
         "corpus_id": "lcsp-402-vn-cong-bao-v1",
-        "digest_sha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
-        "version": "LCSP-402 Công báo Việt Nam v1"
+        "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
+        "version": "2026-11-28.vn-cong-bao-v1"
       },
+      "evaluation_cohort": "LEGAL_SEMANTIC",
       "gold_rubric": {
         "gold_revision": "vn-ai-development-fixtures-v2-unreviewed",
         "notes": "",
@@ -1203,7 +1214,8 @@
         {
           "applicability_conditions": [
             "Hệ thống AI tạo ra nội dung âm thanh, hình ảnh hoặc video",
-            "Chức năng tạo hoặc xuất nội dung nằm trong quyền kiểm soát của hệ thống"
+            "Chức năng tạo hoặc xuất nội dung nằm trong quyền kiểm soát của hệ thống",
+            "official_source == 142-2026-ND-CP:Điều 17"
           ],
           "concept": "VN_AI_TECHNICAL_MARKING",
           "criteria": [
@@ -1222,7 +1234,7 @@
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "f36642b49684702afe3a33ffd5382ae8da60912e01dfd161f99eccbeadacbedd",
+        "digest_sha256": "03db451eee73afb00b0390e1553ff2fd9ff26e40e74bf7883b195c27bd6cb2c7",
         "rule_ids": [
           "VN-AI-TECHNICAL-MARK-PRESERVATION"
         ],
@@ -1236,9 +1248,10 @@
       "case_id": "assist-VN-AI-OPEN-MARK-ENABLEMENT",
       "corpus_pin": {
         "corpus_id": "lcsp-402-vn-cong-bao-v1",
-        "digest_sha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
-        "version": "LCSP-402 Công báo Việt Nam v1"
+        "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
+        "version": "2026-11-28.vn-cong-bao-v1"
       },
+      "evaluation_cohort": "LEGAL_SEMANTIC",
       "gold_rubric": {
         "gold_revision": "vn-ai-development-fixtures-v2-unreviewed",
         "notes": "",
@@ -1386,7 +1399,8 @@
         {
           "applicability_conditions": [
             "Hệ thống AI theo mô hình phân phối mã nguồn mở hoặc miễn phí",
-            "Hệ thống tạo ra nội dung âm thanh, hình ảnh hoặc video"
+            "Hệ thống tạo ra nội dung âm thanh, hình ảnh hoặc video",
+            "official_source == 142-2026-ND-CP:Điều 17"
           ],
           "concept": "VN_AI_PUBLIC_CONTENT_TRANSPARENCY",
           "criteria": [
@@ -1405,7 +1419,7 @@
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "343c694de883c7c7ce1adc0ac05f2d130524f09157f7c3fbd259825b4e52649e",
+        "digest_sha256": "2cb7a64775f3cdd79916c45c92136e4d5307bcabf8c4f53d20c6a953a180efe2",
         "rule_ids": [
           "VN-AI-OPEN-MARK-PROVIDER-ENABLEMENT"
         ],
@@ -1419,9 +1433,10 @@
       "case_id": "bulletin-VN-AI-RISK-VERSION",
       "corpus_pin": {
         "corpus_id": "lcsp-402-vn-cong-bao-v1",
-        "digest_sha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
-        "version": "LCSP-402 Công báo Việt Nam v1"
+        "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
+        "version": "2026-11-28.vn-cong-bao-v1"
       },
+      "evaluation_cohort": "LEGAL_SEMANTIC",
       "gold_rubric": {
         "gold_revision": "vn-ai-development-fixtures-v2-unreviewed",
         "notes": "",
@@ -1609,7 +1624,8 @@
         {
           "applicability_conditions": [
             "Hệ thống AI có rủi ro cao hoặc trung bình",
-            "Trước khi đưa hệ thống vào sử dụng lần đầu"
+            "Trước khi đưa hệ thống vào sử dụng lần đầu",
+            "official_source == 142-2026-ND-CP:Điều 12"
           ],
           "concept": "VN_AI_RISK_CLASSIFICATION",
           "criteria": [
@@ -1628,7 +1644,7 @@
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "09e47c57f80286cc8a6533e7b4ff2d4a0573bb861d496738b6c48cbc1e660b29",
+        "digest_sha256": "62092e5c09b1a001f9d2674d47857035c33da8482b030672bb5fd2f8eaa04637",
         "rule_ids": [
           "VN-AI-RISK-CLASSIFICATION-NOTIFICATION"
         ],
@@ -1642,9 +1658,10 @@
       "case_id": "bulletin-VN-AI-INTERACTION-DISCLOSURE",
       "corpus_pin": {
         "corpus_id": "lcsp-402-vn-cong-bao-v1",
-        "digest_sha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
-        "version": "LCSP-402 Công báo Việt Nam v1"
+        "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
+        "version": "2026-11-28.vn-cong-bao-v1"
       },
+      "evaluation_cohort": "LEGAL_SEMANTIC",
       "gold_rubric": {
         "gold_revision": "vn-ai-development-fixtures-v2-unreviewed",
         "notes": "",
@@ -1843,7 +1860,8 @@
       "rule_definitions": [
         {
           "applicability_conditions": [
-            "Hệ thống AI tương tác trực tiếp với con người"
+            "Hệ thống AI tương tác trực tiếp với con người",
+            "official_source == 134-2025-QH15:Điều 11"
           ],
           "concept": "VN_AI_INTERACTION_DISCLOSURE",
           "criteria": [
@@ -1862,7 +1880,7 @@
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "2b5e5f98719b235ac40a72c4f83843c8dda2f5ba3cd2d74b501c3c5b11a89835",
+        "digest_sha256": "d7c6e714141277e131e6de9df49438da605c04567924bc2f17958e4d77135075",
         "rule_ids": [
           "VN-AI-INTERACTION-DIRECT-DISCLOSURE"
         ],
@@ -1876,9 +1894,10 @@
       "case_id": "bulletin-VN-AI-MEDIA-MARK",
       "corpus_pin": {
         "corpus_id": "lcsp-402-vn-cong-bao-v1",
-        "digest_sha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
-        "version": "LCSP-402 Công báo Việt Nam v1"
+        "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
+        "version": "2026-11-28.vn-cong-bao-v1"
       },
+      "evaluation_cohort": "LEGAL_SEMANTIC",
       "gold_rubric": {
         "gold_revision": "vn-ai-development-fixtures-v2-unreviewed",
         "notes": "",
@@ -2086,7 +2105,8 @@
         {
           "applicability_conditions": [
             "Hệ thống AI tạo ra nội dung âm thanh, hình ảnh hoặc video",
-            "Chức năng tạo hoặc xuất nội dung nằm trong quyền kiểm soát của hệ thống"
+            "Chức năng tạo hoặc xuất nội dung nằm trong quyền kiểm soát của hệ thống",
+            "official_source == 142-2026-ND-CP:Điều 17"
           ],
           "concept": "VN_AI_TECHNICAL_MARKING",
           "criteria": [
@@ -2105,7 +2125,7 @@
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "f36642b49684702afe3a33ffd5382ae8da60912e01dfd161f99eccbeadacbedd",
+        "digest_sha256": "03db451eee73afb00b0390e1553ff2fd9ff26e40e74bf7883b195c27bd6cb2c7",
         "rule_ids": [
           "VN-AI-TECHNICAL-MARK-PRESERVATION"
         ],
@@ -2119,9 +2139,10 @@
       "case_id": "bulletin-VN-AI-OPEN-MARK-ENABLEMENT",
       "corpus_pin": {
         "corpus_id": "lcsp-402-vn-cong-bao-v1",
-        "digest_sha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
-        "version": "LCSP-402 Công báo Việt Nam v1"
+        "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
+        "version": "2026-11-28.vn-cong-bao-v1"
       },
+      "evaluation_cohort": "LEGAL_SEMANTIC",
       "gold_rubric": {
         "gold_revision": "vn-ai-development-fixtures-v2-unreviewed",
         "notes": "",
@@ -2269,7 +2290,8 @@
         {
           "applicability_conditions": [
             "Hệ thống AI theo mô hình phân phối mã nguồn mở hoặc miễn phí",
-            "Hệ thống tạo ra nội dung âm thanh, hình ảnh hoặc video"
+            "Hệ thống tạo ra nội dung âm thanh, hình ảnh hoặc video",
+            "official_source == 142-2026-ND-CP:Điều 17"
           ],
           "concept": "VN_AI_PUBLIC_CONTENT_TRANSPARENCY",
           "criteria": [
@@ -2288,7 +2310,7 @@
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "343c694de883c7c7ce1adc0ac05f2d130524f09157f7c3fbd259825b4e52649e",
+        "digest_sha256": "2cb7a64775f3cdd79916c45c92136e4d5307bcabf8c4f53d20c6a953a180efe2",
         "rule_ids": [
           "VN-AI-OPEN-MARK-PROVIDER-ENABLEMENT"
         ],
@@ -2302,9 +2324,10 @@
       "case_id": "capture-VN-AI-RISK-VERSION",
       "corpus_pin": {
         "corpus_id": "lcsp-402-vn-cong-bao-v1",
-        "digest_sha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
-        "version": "LCSP-402 Công báo Việt Nam v1"
+        "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
+        "version": "2026-11-28.vn-cong-bao-v1"
       },
+      "evaluation_cohort": "LEGAL_SEMANTIC",
       "gold_rubric": {
         "gold_revision": "vn-ai-development-fixtures-v2-unreviewed",
         "notes": "",
@@ -2480,7 +2503,8 @@
         {
           "applicability_conditions": [
             "Hệ thống AI đang được cung cấp hoặc triển khai sử dụng",
-            "Hệ thống thuộc diện rủi ro trung bình hoặc cao"
+            "Hệ thống thuộc diện rủi ro trung bình hoặc cao",
+            "official_source == 142-2026-ND-CP:Điều 12"
           ],
           "concept": "VN_AI_RISK_DOSSIER",
           "criteria": [
@@ -2499,7 +2523,7 @@
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "9a0e517cc6a1f193d944df88fd457a2c3571e0109ec032c981d1139ff0fe6af2",
+        "digest_sha256": "ba0c01f8618ce21d15a950fd39a0e29cb92932bd88d99a7289995b5adf17ff45",
         "rule_ids": [
           "VN-AI-RISK-DOSSIER-RETENTION"
         ],
@@ -2513,9 +2537,10 @@
       "case_id": "capture-VN-AI-INTERACTION-DISCLOSURE",
       "corpus_pin": {
         "corpus_id": "lcsp-402-vn-cong-bao-v1",
-        "digest_sha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
-        "version": "LCSP-402 Công báo Việt Nam v1"
+        "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
+        "version": "2026-11-28.vn-cong-bao-v1"
       },
+      "evaluation_cohort": "LEGAL_SEMANTIC",
       "gold_rubric": {
         "gold_revision": "vn-ai-development-fixtures-v2-unreviewed",
         "notes": "",
@@ -2714,7 +2739,8 @@
       "rule_definitions": [
         {
           "applicability_conditions": [
-            "Hệ thống AI tương tác trực tiếp với con người"
+            "Hệ thống AI tương tác trực tiếp với con người",
+            "official_source == 134-2025-QH15:Điều 11"
           ],
           "concept": "VN_AI_INTERACTION_DISCLOSURE",
           "criteria": [
@@ -2733,7 +2759,7 @@
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "2b5e5f98719b235ac40a72c4f83843c8dda2f5ba3cd2d74b501c3c5b11a89835",
+        "digest_sha256": "d7c6e714141277e131e6de9df49438da605c04567924bc2f17958e4d77135075",
         "rule_ids": [
           "VN-AI-INTERACTION-DIRECT-DISCLOSURE"
         ],
@@ -2747,9 +2773,10 @@
       "case_id": "capture-VN-AI-MEDIA-MARK",
       "corpus_pin": {
         "corpus_id": "lcsp-402-vn-cong-bao-v1",
-        "digest_sha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
-        "version": "LCSP-402 Công báo Việt Nam v1"
+        "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
+        "version": "2026-11-28.vn-cong-bao-v1"
       },
+      "evaluation_cohort": "LEGAL_SEMANTIC",
       "gold_rubric": {
         "gold_revision": "vn-ai-development-fixtures-v2-unreviewed",
         "notes": "",
@@ -2897,7 +2924,8 @@
         {
           "applicability_conditions": [
             "Hệ thống AI tạo ra nội dung âm thanh, hình ảnh hoặc video",
-            "Chức năng tạo hoặc xuất nội dung nằm trong quyền kiểm soát của hệ thống"
+            "Chức năng tạo hoặc xuất nội dung nằm trong quyền kiểm soát của hệ thống",
+            "official_source == 142-2026-ND-CP:Điều 17"
           ],
           "concept": "VN_AI_TECHNICAL_MARKING",
           "criteria": [
@@ -2916,7 +2944,7 @@
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "f36642b49684702afe3a33ffd5382ae8da60912e01dfd161f99eccbeadacbedd",
+        "digest_sha256": "03db451eee73afb00b0390e1553ff2fd9ff26e40e74bf7883b195c27bd6cb2c7",
         "rule_ids": [
           "VN-AI-TECHNICAL-MARK-PRESERVATION"
         ],
@@ -2930,9 +2958,10 @@
       "case_id": "capture-VN-AI-OPEN-MARK-ENABLEMENT",
       "corpus_pin": {
         "corpus_id": "lcsp-402-vn-cong-bao-v1",
-        "digest_sha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
-        "version": "LCSP-402 Công báo Việt Nam v1"
+        "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
+        "version": "2026-11-28.vn-cong-bao-v1"
       },
+      "evaluation_cohort": "LEGAL_SEMANTIC",
       "gold_rubric": {
         "gold_revision": "vn-ai-development-fixtures-v2-unreviewed",
         "notes": "",
@@ -3140,7 +3169,8 @@
         {
           "applicability_conditions": [
             "Hệ thống AI theo mô hình phân phối mã nguồn mở hoặc miễn phí",
-            "Hệ thống tạo ra nội dung âm thanh, hình ảnh hoặc video"
+            "Hệ thống tạo ra nội dung âm thanh, hình ảnh hoặc video",
+            "official_source == 142-2026-ND-CP:Điều 17"
           ],
           "concept": "VN_AI_PUBLIC_CONTENT_TRANSPARENCY",
           "criteria": [
@@ -3159,7 +3189,7 @@
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "343c694de883c7c7ce1adc0ac05f2d130524f09157f7c3fbd259825b4e52649e",
+        "digest_sha256": "2cb7a64775f3cdd79916c45c92136e4d5307bcabf8c4f53d20c6a953a180efe2",
         "rule_ids": [
           "VN-AI-OPEN-MARK-PROVIDER-ENABLEMENT"
         ],
@@ -3173,9 +3203,10 @@
       "case_id": "lattice-VN-AI-RISK-VERSION",
       "corpus_pin": {
         "corpus_id": "lcsp-402-vn-cong-bao-v1",
-        "digest_sha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
-        "version": "LCSP-402 Công báo Việt Nam v1"
+        "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
+        "version": "2026-11-28.vn-cong-bao-v1"
       },
+      "evaluation_cohort": "LEGAL_SEMANTIC",
       "gold_rubric": {
         "gold_revision": "vn-ai-development-fixtures-v2-unreviewed",
         "notes": "",
@@ -3315,7 +3346,8 @@
         {
           "applicability_conditions": [
             "Tổ chức là nhà cung cấp hệ thống AI",
-            "Hệ thống AI thuộc danh mục phân loại theo quy định"
+            "Hệ thống AI thuộc danh mục phân loại theo quy định",
+            "official_source == 142-2026-ND-CP:Điều 12"
           ],
           "concept": "VN_AI_RISK_CLASSIFICATION",
           "criteria": [
@@ -3334,7 +3366,7 @@
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "8ad57730a744101ad390a999289888c654ee52fb4de02db3abc4d345218c0aac",
+        "digest_sha256": "953f3e0485620ecce47bd126d288279c7f7e0aa0f93bac91dc9a284bdf5dc7f9",
         "rule_ids": [
           "VN-AI-RISK-CLASSIFY-PRE-USE"
         ],
@@ -3348,9 +3380,10 @@
       "case_id": "lattice-VN-AI-INTERACTION-DISCLOSURE",
       "corpus_pin": {
         "corpus_id": "lcsp-402-vn-cong-bao-v1",
-        "digest_sha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
-        "version": "LCSP-402 Công báo Việt Nam v1"
+        "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
+        "version": "2026-11-28.vn-cong-bao-v1"
       },
+      "evaluation_cohort": "LEGAL_SEMANTIC",
       "gold_rubric": {
         "gold_revision": "vn-ai-development-fixtures-v2-unreviewed",
         "notes": "",
@@ -3489,7 +3522,8 @@
       "rule_definitions": [
         {
           "applicability_conditions": [
-            "Hệ thống AI tương tác trực tiếp với con người"
+            "Hệ thống AI tương tác trực tiếp với con người",
+            "official_source == 134-2025-QH15:Điều 11"
           ],
           "concept": "VN_AI_INTERACTION_DISCLOSURE",
           "criteria": [
@@ -3508,7 +3542,7 @@
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "2b5e5f98719b235ac40a72c4f83843c8dda2f5ba3cd2d74b501c3c5b11a89835",
+        "digest_sha256": "d7c6e714141277e131e6de9df49438da605c04567924bc2f17958e4d77135075",
         "rule_ids": [
           "VN-AI-INTERACTION-DIRECT-DISCLOSURE"
         ],
@@ -3522,9 +3556,10 @@
       "case_id": "lattice-VN-AI-MEDIA-MARK",
       "corpus_pin": {
         "corpus_id": "lcsp-402-vn-cong-bao-v1",
-        "digest_sha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
-        "version": "LCSP-402 Công báo Việt Nam v1"
+        "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
+        "version": "2026-11-28.vn-cong-bao-v1"
       },
+      "evaluation_cohort": "LEGAL_SEMANTIC",
       "gold_rubric": {
         "gold_revision": "vn-ai-development-fixtures-v2-unreviewed",
         "notes": "",
@@ -3672,7 +3707,8 @@
         {
           "applicability_conditions": [
             "Hệ thống AI tạo ra nội dung âm thanh, hình ảnh hoặc video",
-            "Chức năng tạo hoặc xuất nội dung nằm trong quyền kiểm soát của hệ thống"
+            "Chức năng tạo hoặc xuất nội dung nằm trong quyền kiểm soát của hệ thống",
+            "official_source == 142-2026-ND-CP:Điều 17"
           ],
           "concept": "VN_AI_TECHNICAL_MARKING",
           "criteria": [
@@ -3691,7 +3727,7 @@
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "f36642b49684702afe3a33ffd5382ae8da60912e01dfd161f99eccbeadacbedd",
+        "digest_sha256": "03db451eee73afb00b0390e1553ff2fd9ff26e40e74bf7883b195c27bd6cb2c7",
         "rule_ids": [
           "VN-AI-TECHNICAL-MARK-PRESERVATION"
         ],
@@ -3705,9 +3741,10 @@
       "case_id": "lattice-VN-AI-OPEN-MARK-ENABLEMENT",
       "corpus_pin": {
         "corpus_id": "lcsp-402-vn-cong-bao-v1",
-        "digest_sha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
-        "version": "LCSP-402 Công báo Việt Nam v1"
+        "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
+        "version": "2026-11-28.vn-cong-bao-v1"
       },
+      "evaluation_cohort": "LEGAL_SEMANTIC",
       "gold_rubric": {
         "gold_revision": "vn-ai-development-fixtures-v2-unreviewed",
         "notes": "",
@@ -3915,7 +3952,8 @@
         {
           "applicability_conditions": [
             "Hệ thống AI theo mô hình phân phối mã nguồn mở hoặc miễn phí",
-            "Hệ thống tạo ra nội dung âm thanh, hình ảnh hoặc video"
+            "Hệ thống tạo ra nội dung âm thanh, hình ảnh hoặc video",
+            "official_source == 142-2026-ND-CP:Điều 17"
           ],
           "concept": "VN_AI_PUBLIC_CONTENT_TRANSPARENCY",
           "criteria": [
@@ -3934,7 +3972,7 @@
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "343c694de883c7c7ce1adc0ac05f2d130524f09157f7c3fbd259825b4e52649e",
+        "digest_sha256": "2cb7a64775f3cdd79916c45c92136e4d5307bcabf8c4f53d20c6a953a180efe2",
         "rule_ids": [
           "VN-AI-OPEN-MARK-PROVIDER-ENABLEMENT"
         ],
@@ -3948,9 +3986,10 @@
       "case_id": "prototype-VN-AI-RISK-VERSION",
       "corpus_pin": {
         "corpus_id": "lcsp-402-vn-cong-bao-v1",
-        "digest_sha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
-        "version": "LCSP-402 Công báo Việt Nam v1"
+        "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
+        "version": "2026-11-28.vn-cong-bao-v1"
       },
+      "evaluation_cohort": "LEGAL_SEMANTIC",
       "gold_rubric": {
         "gold_revision": "vn-ai-development-fixtures-v2-unreviewed",
         "notes": "",
@@ -4090,7 +4129,8 @@
         {
           "applicability_conditions": [
             "Tổ chức là bên triển khai vận hành hệ thống AI",
-            "Hệ thống AI thuộc diện rủi ro trung bình hoặc cao"
+            "Hệ thống AI thuộc diện rủi ro trung bình hoặc cao",
+            "official_source == 142-2026-ND-CP:Điều 12"
           ],
           "concept": "VN_AI_DEPLOYER_GOVERNANCE",
           "criteria": [
@@ -4109,7 +4149,7 @@
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "8c0351d7ba380ccfe06a14253ea4710265fe566db034969aa17543b41c930fb4",
+        "digest_sha256": "5373d734bfa197be72df8bd571103d635cfc22945196b289e81ba5b0cd613793",
         "rule_ids": [
           "VN-AI-DEPLOYER-SAFETY-INTEGRITY"
         ],
@@ -4123,9 +4163,10 @@
       "case_id": "prototype-VN-AI-INTERACTION-DISCLOSURE",
       "corpus_pin": {
         "corpus_id": "lcsp-402-vn-cong-bao-v1",
-        "digest_sha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
-        "version": "LCSP-402 Công báo Việt Nam v1"
+        "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
+        "version": "2026-11-28.vn-cong-bao-v1"
       },
+      "evaluation_cohort": "LEGAL_SEMANTIC",
       "gold_rubric": {
         "gold_revision": "vn-ai-development-fixtures-v2-unreviewed",
         "notes": "",
@@ -4264,7 +4305,8 @@
       "rule_definitions": [
         {
           "applicability_conditions": [
-            "Bên triển khai công bố công khai nội dung âm thanh, hình ảnh do AI tạo/chỉnh sửa"
+            "Bên triển khai công bố công khai nội dung âm thanh, hình ảnh do AI tạo/chỉnh sửa",
+            "official_source == 134-2025-QH15:Điều 11"
           ],
           "concept": "VN_AI_PUBLIC_CONTENT_TRANSPARENCY",
           "criteria": [
@@ -4283,7 +4325,7 @@
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "13f41f9ce4a951880ebe0b6f7f056b1ff3d4a3d32e7c15c591cfb27fbac3b1ae",
+        "digest_sha256": "66b14c45b88443d117a92f6603bfbf8ee24c583503482b97b340afb225958331",
         "rule_ids": [
           "VN-AI-PUBLIC-AUTHENTICITY-DISCLOSURE"
         ],
@@ -4297,9 +4339,10 @@
       "case_id": "prototype-VN-AI-MEDIA-MARK",
       "corpus_pin": {
         "corpus_id": "lcsp-402-vn-cong-bao-v1",
-        "digest_sha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
-        "version": "LCSP-402 Công báo Việt Nam v1"
+        "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
+        "version": "2026-11-28.vn-cong-bao-v1"
       },
+      "evaluation_cohort": "LEGAL_SEMANTIC",
       "gold_rubric": {
         "gold_revision": "vn-ai-development-fixtures-v2-unreviewed",
         "notes": "",
@@ -4447,7 +4490,8 @@
         {
           "applicability_conditions": [
             "Hệ thống AI tạo ra nội dung âm thanh, hình ảnh hoặc video",
-            "Chức năng tạo hoặc xuất nội dung nằm trong quyền kiểm soát của hệ thống"
+            "Chức năng tạo hoặc xuất nội dung nằm trong quyền kiểm soát của hệ thống",
+            "official_source == 142-2026-ND-CP:Điều 17"
           ],
           "concept": "VN_AI_TECHNICAL_MARKING",
           "criteria": [
@@ -4466,7 +4510,7 @@
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "f36642b49684702afe3a33ffd5382ae8da60912e01dfd161f99eccbeadacbedd",
+        "digest_sha256": "03db451eee73afb00b0390e1553ff2fd9ff26e40e74bf7883b195c27bd6cb2c7",
         "rule_ids": [
           "VN-AI-TECHNICAL-MARK-PRESERVATION"
         ],
@@ -4480,9 +4524,10 @@
       "case_id": "studio-VN-AI-RISK-VERSION",
       "corpus_pin": {
         "corpus_id": "lcsp-402-vn-cong-bao-v1",
-        "digest_sha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
-        "version": "LCSP-402 Công báo Việt Nam v1"
+        "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
+        "version": "2026-11-28.vn-cong-bao-v1"
       },
+      "evaluation_cohort": "LEGAL_SEMANTIC",
       "gold_rubric": {
         "gold_revision": "vn-ai-development-fixtures-v2-unreviewed",
         "notes": "",
@@ -4669,7 +4714,8 @@
       "rule_definitions": [
         {
           "applicability_conditions": [
-            "Nhà cung cấp lập hồ sơ theo Điều 12 Nghị định 142/2026/NĐ-CP"
+            "Nhà cung cấp lập hồ sơ theo Điều 12 Nghị định 142/2026/NĐ-CP",
+            "official_source == 142-2026-ND-CP:Điều 12"
           ],
           "concept": "VN_AI_RISK_DOSSIER",
           "criteria": [
@@ -4688,7 +4734,7 @@
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "0a0e9585de85028491a0d65997cdac3ecd0861abd5db62ef0c10e4361c02dbbd",
+        "digest_sha256": "ee1d672a0e47070d56797dfb557cf5ea654a56d52e088d6e8be5c59dd293906e",
         "rule_ids": [
           "VN-AI-SOURCE-CODE-EXCLUSION"
         ],
@@ -4702,9 +4748,10 @@
       "case_id": "studio-VN-AI-INTERACTION-DISCLOSURE",
       "corpus_pin": {
         "corpus_id": "lcsp-402-vn-cong-bao-v1",
-        "digest_sha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
-        "version": "LCSP-402 Công báo Việt Nam v1"
+        "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
+        "version": "2026-11-28.vn-cong-bao-v1"
       },
+      "evaluation_cohort": "LEGAL_SEMANTIC",
       "gold_rubric": {
         "gold_revision": "vn-ai-development-fixtures-v2-unreviewed",
         "notes": "",
@@ -4903,7 +4950,8 @@
       "rule_definitions": [
         {
           "applicability_conditions": [
-            "Hệ thống AI đang được cung cấp hoặc triển khai cho người dùng"
+            "Hệ thống AI đang được cung cấp hoặc triển khai cho người dùng",
+            "official_source == 134-2025-QH15:Điều 11"
           ],
           "concept": "VN_AI_PUBLIC_CONTENT_TRANSPARENCY",
           "criteria": [
@@ -4922,7 +4970,7 @@
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "26c59059d210d9d3c249efa4b45b22bafb5c306797f071ca6a0516cf05d4b3e8",
+        "digest_sha256": "0d83b09a5e4f9bcd25a99402cb934b6c252eb41b6a5e9c5c1c2828e973777e08",
         "rule_ids": [
           "VN-AI-ONGOING-TRANSPARENCY"
         ],
@@ -4936,9 +4984,10 @@
       "case_id": "studio-VN-AI-MEDIA-MARK",
       "corpus_pin": {
         "corpus_id": "lcsp-402-vn-cong-bao-v1",
-        "digest_sha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
-        "version": "LCSP-402 Công báo Việt Nam v1"
+        "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
+        "version": "2026-11-28.vn-cong-bao-v1"
       },
+      "evaluation_cohort": "LEGAL_SEMANTIC",
       "gold_rubric": {
         "gold_revision": "vn-ai-development-fixtures-v2-unreviewed",
         "notes": "",
@@ -5146,7 +5195,8 @@
         {
           "applicability_conditions": [
             "Hệ thống AI tạo ra nội dung âm thanh, hình ảnh hoặc video",
-            "Chức năng tạo hoặc xuất nội dung nằm trong quyền kiểm soát của hệ thống"
+            "Chức năng tạo hoặc xuất nội dung nằm trong quyền kiểm soát của hệ thống",
+            "official_source == 142-2026-ND-CP:Điều 17"
           ],
           "concept": "VN_AI_TECHNICAL_MARKING",
           "criteria": [
@@ -5165,7 +5215,7 @@
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "f36642b49684702afe3a33ffd5382ae8da60912e01dfd161f99eccbeadacbedd",
+        "digest_sha256": "03db451eee73afb00b0390e1553ff2fd9ff26e40e74bf7883b195c27bd6cb2c7",
         "rule_ids": [
           "VN-AI-TECHNICAL-MARK-PRESERVATION"
         ],
@@ -5179,9 +5229,10 @@
       "case_id": "studio-VN-AI-OPEN-MARK-ENABLEMENT",
       "corpus_pin": {
         "corpus_id": "lcsp-402-vn-cong-bao-v1",
-        "digest_sha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
-        "version": "LCSP-402 Công báo Việt Nam v1"
+        "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
+        "version": "2026-11-28.vn-cong-bao-v1"
       },
+      "evaluation_cohort": "LEGAL_SEMANTIC",
       "gold_rubric": {
         "gold_revision": "vn-ai-development-fixtures-v2-unreviewed",
         "notes": "",
@@ -5329,7 +5380,8 @@
         {
           "applicability_conditions": [
             "Hệ thống AI theo mô hình phân phối mã nguồn mở hoặc miễn phí",
-            "Nội dung đầu ra được cung cấp cho công chúng"
+            "Nội dung đầu ra được cung cấp cho công chúng",
+            "official_source == 142-2026-ND-CP:Điều 17"
           ],
           "concept": "VN_AI_PUBLIC_CONTENT_TRANSPARENCY",
           "criteria": [
@@ -5348,7 +5400,7 @@
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "e6311a197e1ca3ebb5546ca955ba86b42918a5ce2324b8d2135fc6bd6f46f6ab",
+        "digest_sha256": "87b3c0f94e040f5a6bfdb9209b7557b3cd4a861dc3e6c0690370300c62f81a24",
         "rule_ids": [
           "VN-AI-OPEN-MARK-DEPLOYER-DUTY"
         ],
@@ -5362,9 +5414,10 @@
       "case_id": "workbench-VN-AI-RISK-VERSION",
       "corpus_pin": {
         "corpus_id": "lcsp-402-vn-cong-bao-v1",
-        "digest_sha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
-        "version": "LCSP-402 Công báo Việt Nam v1"
+        "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
+        "version": "2026-11-28.vn-cong-bao-v1"
       },
+      "evaluation_cohort": "LEGAL_SEMANTIC",
       "gold_rubric": {
         "gold_revision": "vn-ai-development-fixtures-v2-unreviewed",
         "notes": "",
@@ -5564,7 +5617,8 @@
         {
           "applicability_conditions": [
             "Hệ thống AI đang được cung cấp hoặc triển khai sử dụng",
-            "Hệ thống thuộc diện rủi ro trung bình hoặc cao"
+            "Hệ thống thuộc diện rủi ro trung bình hoặc cao",
+            "official_source == 142-2026-ND-CP:Điều 12"
           ],
           "concept": "VN_AI_RISK_DOSSIER",
           "criteria": [
@@ -5583,7 +5637,7 @@
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "9a0e517cc6a1f193d944df88fd457a2c3571e0109ec032c981d1139ff0fe6af2",
+        "digest_sha256": "ba0c01f8618ce21d15a950fd39a0e29cb92932bd88d99a7289995b5adf17ff45",
         "rule_ids": [
           "VN-AI-RISK-DOSSIER-RETENTION"
         ],
@@ -5597,9 +5651,10 @@
       "case_id": "workbench-VN-AI-INTERACTION-DISCLOSURE",
       "corpus_pin": {
         "corpus_id": "lcsp-402-vn-cong-bao-v1",
-        "digest_sha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
-        "version": "LCSP-402 Công báo Việt Nam v1"
+        "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
+        "version": "2026-11-28.vn-cong-bao-v1"
       },
+      "evaluation_cohort": "LEGAL_SEMANTIC",
       "gold_rubric": {
         "gold_revision": "vn-ai-development-fixtures-v2-unreviewed",
         "notes": "",
@@ -5810,7 +5865,8 @@
       "rule_definitions": [
         {
           "applicability_conditions": [
-            "Hệ thống AI đang được cung cấp hoặc triển khai cho người dùng"
+            "Hệ thống AI đang được cung cấp hoặc triển khai cho người dùng",
+            "official_source == 134-2025-QH15:Điều 11"
           ],
           "concept": "VN_AI_PUBLIC_CONTENT_TRANSPARENCY",
           "criteria": [
@@ -5829,7 +5885,7 @@
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "26c59059d210d9d3c249efa4b45b22bafb5c306797f071ca6a0516cf05d4b3e8",
+        "digest_sha256": "0d83b09a5e4f9bcd25a99402cb934b6c252eb41b6a5e9c5c1c2828e973777e08",
         "rule_ids": [
           "VN-AI-ONGOING-TRANSPARENCY"
         ],
@@ -5843,9 +5899,10 @@
       "case_id": "workbench-VN-AI-MEDIA-MARK",
       "corpus_pin": {
         "corpus_id": "lcsp-402-vn-cong-bao-v1",
-        "digest_sha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
-        "version": "LCSP-402 Công báo Việt Nam v1"
+        "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
+        "version": "2026-11-28.vn-cong-bao-v1"
       },
+      "evaluation_cohort": "LEGAL_SEMANTIC",
       "gold_rubric": {
         "gold_revision": "vn-ai-development-fixtures-v2-unreviewed",
         "notes": "",
@@ -6065,7 +6122,8 @@
         {
           "applicability_conditions": [
             "Hệ thống AI tạo ra nội dung âm thanh, hình ảnh hoặc video",
-            "Chức năng tạo hoặc xuất nội dung nằm trong quyền kiểm soát của hệ thống"
+            "Chức năng tạo hoặc xuất nội dung nằm trong quyền kiểm soát của hệ thống",
+            "official_source == 142-2026-ND-CP:Điều 17"
           ],
           "concept": "VN_AI_TECHNICAL_MARKING",
           "criteria": [
@@ -6084,7 +6142,7 @@
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "f36642b49684702afe3a33ffd5382ae8da60912e01dfd161f99eccbeadacbedd",
+        "digest_sha256": "03db451eee73afb00b0390e1553ff2fd9ff26e40e74bf7883b195c27bd6cb2c7",
         "rule_ids": [
           "VN-AI-TECHNICAL-MARK-PRESERVATION"
         ],
@@ -6098,9 +6156,10 @@
       "case_id": "workbench-VN-AI-OPEN-MARK-ENABLEMENT",
       "corpus_pin": {
         "corpus_id": "lcsp-402-vn-cong-bao-v1",
-        "digest_sha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
-        "version": "LCSP-402 Công báo Việt Nam v1"
+        "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
+        "version": "2026-11-28.vn-cong-bao-v1"
       },
+      "evaluation_cohort": "LEGAL_SEMANTIC",
       "gold_rubric": {
         "gold_revision": "vn-ai-development-fixtures-v2-unreviewed",
         "notes": "",
@@ -6248,7 +6307,8 @@
         {
           "applicability_conditions": [
             "Hệ thống AI theo mô hình phân phối mã nguồn mở hoặc miễn phí",
-            "Nội dung đầu ra được cung cấp cho công chúng"
+            "Nội dung đầu ra được cung cấp cho công chúng",
+            "official_source == 142-2026-ND-CP:Điều 17"
           ],
           "concept": "VN_AI_PUBLIC_CONTENT_TRANSPARENCY",
           "criteria": [
@@ -6267,7 +6327,7 @@
         }
       ],
       "rule_set_pin": {
-        "digest_sha256": "e6311a197e1ca3ebb5546ca955ba86b42918a5ce2324b8d2135fc6bd6f46f6ab",
+        "digest_sha256": "87b3c0f94e040f5a6bfdb9209b7557b3cd4a861dc3e6c0690370300c62f81a24",
         "rule_ids": [
           "VN-AI-OPEN-MARK-DEPLOYER-DUTY"
         ],

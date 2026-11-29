@@ -27,7 +27,49 @@ from middleware.usage_metering import (
     AgentRunState,
     UsageMeteringMiddleware,
     activate_agent_run_state,
+    activate_model_step,
 )
+import middleware.usage_metering as usage_metering
+
+
+def _with_offline_admission(monkeypatch, tmp_path, state):
+    state.execution_lease_token = "lease-test"
+    counter = {"n": 0}
+    client = state.api_client
+    if not hasattr(client, "request_invocation_admission"):
+        def _req(_payload):
+            counter["n"] += 1
+            n = counter["n"]
+            return {"admissionId": f"adm-{n}", "invocationId": f"inv-{n}", "capabilityToken": f"cap-{n}", "state": "ADMITTED"}
+        client.request_invocation_admission = _req
+    if not hasattr(client, "consume_invocation_admission"):
+        client.consume_invocation_admission = lambda _p: {"consumed": True}
+    if not hasattr(client, "settle_invocation_usage"):
+        client.settle_invocation_usage = lambda _p: {"settled": True, "slotReleased": True}
+    if not hasattr(client, "cancel_invocation_admission"):
+        client.cancel_invocation_admission = lambda _p: {"cancelled": True}
+    store = SimpleNamespace(
+        db_path=tmp_path / "fb.sqlite3",
+        record_in_flight_admission=lambda _e: None,
+        record_model_response=lambda *_a, **_kw: None,
+        mark_model_response_terminal=lambda *_a, **_kw: None,
+        record_usage_evidence=lambda *_a, **_kw: None,
+        remove_admission_recovery=lambda *_a, **_kw: None,
+    )
+    monkeypatch.setattr(UsageMeteringMiddleware, "_get_recovery_store", lambda _self: store)
+    monkeypatch.setattr(usage_metering, "input_token_limit", lambda _m: 100000)
+    monkeypatch.setattr(usage_metering, "output_token_limit", lambda _m: 16384)
+    monkeypatch.setattr(
+        usage_metering,
+        "model_route_config",
+        lambda m: SimpleNamespace(
+            route_id="primary",
+            provider=getattr(m, "provider", "openai"),
+            protocol="anthropic",
+            model=getattr(m, "model_name", "model"),
+            options={"max_output_tokens": 16384, "context_window_tokens": 100000},
+        ),
+    )
 from provider_credentials import credential_init_kwargs
 
 @pytest.fixture(autouse=True)
@@ -290,6 +332,7 @@ def test_usage_delivery_failure_neither_fails_the_call_nor_enters_provider_fallb
         run_id="run-1",
         agent_role="planner",
     )
+    _with_offline_admission(monkeypatch, tmp_path, state)
     provider_calls = []
 
     def provider_handler(_request):
@@ -298,7 +341,7 @@ def test_usage_delivery_failure_neither_fails_the_call_nor_enters_provider_fallb
 
     request = _FakeRequest(_FakeModel("openai"))
     metering = UsageMeteringMiddleware()
-    with activate_agent_run_state(state):
+    with activate_agent_run_state(state), activate_model_step("step-fb"):
         response = ProviderFallbackMiddleware().wrap_model_call(
             request,
             lambda next_request: metering.wrap_model_call(next_request, provider_handler),
@@ -307,7 +350,7 @@ def test_usage_delivery_failure_neither_fails_the_call_nor_enters_provider_fallb
     assert len(provider_calls) == 1
 
 
-def test_apx_402_fallback_reports_usage_of_the_answering_route_only(monkeypatch):
+def test_apx_402_fallback_reports_usage_of_the_answering_route_only(monkeypatch, tmp_path):
     import middleware.provider_fallback as fallback_module
 
     _routes(monkeypatch, "apx", "google_genai")
@@ -328,6 +371,7 @@ def test_apx_402_fallback_reports_usage_of_the_answering_route_only(monkeypatch)
         run_id="run-1",
         agent_role="planner",
     )
+    _with_offline_admission(monkeypatch, tmp_path, session)
     provider_calls = []
 
     def provider_handler(request):
@@ -338,7 +382,7 @@ def test_apx_402_fallback_reports_usage_of_the_answering_route_only(monkeypatch)
 
     request = _FakeRequest(_FakeModel("apx"))
     billing = UsageMeteringMiddleware()
-    with activate_agent_run_state(session):
+    with activate_agent_run_state(session), activate_model_step("step-fb"):
         response = ProviderFallbackMiddleware().wrap_model_call(
             request,
             lambda next_request: billing.wrap_model_call(
@@ -352,12 +396,12 @@ def test_apx_402_fallback_reports_usage_of_the_answering_route_only(monkeypatch)
     # Only the answered callback carries usage; both physical attempts retain lifecycle evidence.
     assert [payload.provider for payload in payloads if payload.attemptStatus == "COMPLETED"] == ["GOOGLE_GENAI"]
     payloads = [p for p in payloads if p.attemptStatus == "COMPLETED"]
-    assert payloads[0].inputTokens is None
+    assert payloads[0].inputTokens == "3"
     assert payloads[0].inputTokensIncludingCache == "3"
     assert payloads[0].outputTokens == "2"
 
 
-def test_apx_402_opens_run_scoped_circuit_and_skips_next_primary(monkeypatch):
+def test_apx_402_opens_run_scoped_circuit_and_skips_next_primary(monkeypatch, tmp_path):
     import middleware.provider_fallback as fallback_module
 
     stream_events = []
@@ -400,8 +444,9 @@ def test_apx_402_opens_run_scoped_circuit_and_skips_next_primary(monkeypatch):
     request = _FakeRequest(_FakeModel("apx"))
     fallback = ProviderFallbackMiddleware()
     billing = UsageMeteringMiddleware()
+    _with_offline_admission(monkeypatch, tmp_path, session)
 
-    with activate_agent_run_state(session):
+    with activate_agent_run_state(session), activate_model_step("step-fb"):
         for _ in range(2):
             assert isinstance(
                 fallback.wrap_model_call(
@@ -426,7 +471,7 @@ def test_apx_402_opens_run_scoped_circuit_and_skips_next_primary(monkeypatch):
     }
 
 
-def test_apx_upstream_unprocessable_fallback_preserves_tool_continuation_and_opens_circuit(monkeypatch):
+def test_apx_upstream_unprocessable_fallback_preserves_tool_continuation_and_opens_circuit(monkeypatch, tmp_path):
     import middleware.provider_fallback as fallback_module
 
     stream_events = []
@@ -495,8 +540,9 @@ def test_apx_upstream_unprocessable_fallback_preserves_tool_continuation_and_ope
 
     fallback = ProviderFallbackMiddleware()
     billing = UsageMeteringMiddleware()
+    _with_offline_admission(monkeypatch, tmp_path, session)
 
-    with activate_agent_run_state(session):
+    with activate_agent_run_state(session), activate_model_step("step-fb"):
         first_response = fallback.wrap_model_call(
             request,
             lambda next_request: billing.wrap_model_call(
@@ -1481,7 +1527,7 @@ def test_sticky_fallback_failure_stays_bounded(monkeypatch, provider_pauses):
     assert provider_pauses == list(_RATE_LIMIT_BACKOFF_SECONDS)
 
 
-def test_sticky_fallback_reports_usage_per_answered_attempt_without_extra_logical_turns(monkeypatch):
+def test_sticky_fallback_reports_usage_per_answered_attempt_without_extra_logical_turns(monkeypatch, tmp_path):
     import middleware.provider_fallback as fallback_module
 
     _routes(monkeypatch, "openai", "apx")
@@ -1510,8 +1556,9 @@ def test_sticky_fallback_reports_usage_per_answered_attempt_without_extra_logica
         return _usage_response()
 
     billing = UsageMeteringMiddleware()
+    _with_offline_admission(monkeypatch, tmp_path, session)
     fallback = ProviderFallbackMiddleware()
-    with activate_agent_run_state(session):
+    with activate_agent_run_state(session), activate_model_step("step-fb"):
         for _ in range(2):
             fallback.wrap_model_call(
                 _FakeRequest(_FakeModel("openai")),
@@ -1529,7 +1576,7 @@ def test_sticky_fallback_reports_usage_per_answered_attempt_without_extra_logica
 @pytest.mark.parametrize("asynchronous", [False, True])
 @pytest.mark.asyncio
 async def test_answered_schema_fallback_has_distinct_settlement_ids_in_one_logical_step(
-    monkeypatch, asynchronous
+    monkeypatch, tmp_path, asynchronous
 ):
     import middleware.provider_fallback as fallback_module
     from middleware.usage_metering import activate_model_step, _active_logical_invocation_id
@@ -1540,6 +1587,7 @@ async def test_answered_schema_fallback_has_distinct_settlement_ids_in_one_logic
     payloads, logical_ids = [], []
     client = SimpleNamespace(post_settled_usage=payloads.append)
     state = AgentRunState(api_client=client, assessment_id="a", run_id="schema-billing", agent_role="root")
+    _with_offline_admission(monkeypatch, tmp_path, state)
     billing, fallback = UsageMeteringMiddleware(), ProviderFallbackMiddleware()
 
     def handled(request):

@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from evals.benchmark_runner import load_benchmark_cases, load_manual_reviews
+from evals.benchmark_runner import load_benchmark_cases, load_manual_reviews, run_benchmark
 from evals.benchmark_schema import RunConfig, TrialOutcome
 from evals.cli import main as p14_cli_main
 from evals.legal_reasoning.p14_adapter import (
@@ -29,7 +29,7 @@ from evals.legal_reasoning.validation import PACKAGE_ROOT, load_dataset
 from evals.scorer import validate_run_artifacts_for_scoring
 
 DEEPAGENTS = Path(__file__).resolve().parents[1]
-P14_CASES_SOURCE = DEEPAGENTS / "evals" / "fixtures" / "benchmark" / "cases.json"
+P14_CASES_SOURCE = DEEPAGENTS / "tests" / "fixtures" / "p14_legacy_v1_cases.json"
 P14_REVIEWS = (
     DEEPAGENTS / "evals" / "fixtures" / "benchmark" / "manual_reviews_p15.json"
 )
@@ -52,37 +52,27 @@ def saved_p14_run(tmp_path_factory):
     """Generate genuine P14 SCRIPTED traces from the exact shared cohort through the real runner."""
     tmp_path = tmp_path_factory.mktemp("lcsp400-p14-scripted")
     cases_path = tmp_path / "p14-cases.json"
-    prepare_case_subset(P14_CASES_SOURCE, COHORT, cases_path)
+    prepare_case_subset(P14_CASES_SOURCE, COHORT, cases_path, require_official_vn=False)
     run_id = "lcsp400-p14-scripted-test"
     output_dir = tmp_path / "p14-runs"
     git_commit_sha = subprocess.check_output(
         ["git", "rev-parse", "HEAD"], cwd=DEEPAGENTS, text=True
     ).strip()
-    assert (
-        p14_cli_main(
-            [
-                "run",
-                "--cases",
-                str(cases_path),
-                "--mode",
-                "SCRIPTED",
-                "--split",
-                "ALL",
-                "--trials",
-                "2",
-                "--k",
-                "1",
-                "--run-id",
-                run_id,
-                "--git-commit-sha",
-                git_commit_sha,
-                "--output-dir",
-                str(output_dir),
-                "--evaluation-split-manifest",
-                str(SPLITS),
-            ]
-        )
-        == 0
+    cases = load_benchmark_cases(cases_path, split="ALL", require_official_vn=False)
+    config = RunConfig(
+        mode="SCRIPTED",
+        split="ALL",
+        trials_per_case=2,
+        k_values=(1,),
+        git_commit_sha=git_commit_sha,
+        case_split_manifest_sha256=load_split_manifest(SPLITS)["splitDigest"],
+    )
+    run_benchmark(
+        cases=cases,
+        config=config,
+        output_dir=output_dir,
+        run_id=run_id,
+        require_official_vn=False,
     )
     return output_dir / run_id
 
@@ -92,7 +82,7 @@ def _inputs(saved_p14_run):
     return (
         json.loads((saved_p14_run / "manifest.json").read_text(encoding="utf-8")),
         load_dataset(PACKAGE_ROOT / "candidate-cases.v1.jsonl"),
-        load_benchmark_cases(p14_cases_path),
+        load_benchmark_cases(p14_cases_path, require_official_vn=False),
         json.loads(CASE_MAP.read_text(encoding="utf-8")),
         json.loads((PACKAGE_ROOT / "source-pins.v1.json").read_text(encoding="utf-8")),
     )

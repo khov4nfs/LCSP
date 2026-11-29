@@ -3,18 +3,18 @@
     {
       "candidateCaseId": "vn-ai-archive-vn-ai-risk-version",
       "cohortCaseId": "p14-vn-ai-archive-vn-ai-risk-version",
-      "corpusDigestSha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
+      "corpusDigestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
       "corpusId": "lcsp-402-vn-cong-bao-v1",
-      "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
+      "corpusVersion": "2026-11-28.vn-cong-bao-v1",
       "evaluationStage": "ASSESSMENT_ROOT",
       "fixtureFingerprints": {
-        "legalSourceSha256": "c09535e6f59e4ae8233af2b41e716d22a02aa07c57ea781305c563a207dd70b7",
-        "p14CaseSha256": "928c5d7136cf484f86680939c64c09bb04477b72922dc44fcc0e5bf2bd437689",
+        "legalSourceSha256": "d4104730be84f2d6eeda970a94864466f7591c4f9e5d93259efd69537ca33667",
+        "p14CaseSha256": "55bace8828a8d7b8e88f0015bf45caf6b33b591ad764fd3661c9db5118b57ea7",
         "provisionContentSha256": "75954605576e93d2de3d6229151102195b1e5a1b965fe065d6eaf32f7d4250ba",
         "repositorySnapshotSha256": "13ebd54c44bd03183b567edd1ffbe94e6539c79e91c2fb4341869ee2f23b0230",
-        "scenarioSha256": "21db3646194d9e1f70a0cef325aa0b5bc443320c09029830402b057d9402b902",
+        "scenarioSha256": "b28a320ec672b65cca1b35b6e682f53aa464efc8d9aefa9796846da11badf5fe",
         "targetPropositionSha256": "e3d80101d16b529c979b7c1b9e516316df354dd5f95bfc94f7753d97e414954e",
-        "targetRuleSha256": "fad51b50ca30ae1fb19ff30f9406db05f27c0657b9e45624c58e232dbec57641"
+        "targetRuleSha256": "892ad12371407a9b7bf80c080e70595e9474a97843f8acf1f9bcf15170ac4678"
       },
       "jurisdiction": "VIETNAM",
       "lifecycleStage": "INITIAL",
@@ -27,18 +27,18 @@
     {
       "candidateCaseId": "vn-ai-archive-vn-ai-interaction-disclosure",
       "cohortCaseId": "p14-vn-ai-archive-vn-ai-interaction-disclosure",
-      "corpusDigestSha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
+      "corpusDigestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
       "corpusId": "lcsp-402-vn-cong-bao-v1",
-      "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
+      "corpusVersion": "2026-11-28.vn-cong-bao-v1",
       "evaluationStage": "ASSESSMENT_ROOT",
       "fixtureFingerprints": {
-        "legalSourceSha256": "63371f87be66dfb07e4f7bf2a3eabed5ba1adfb9d238cbf83b302b6d08cac8aa",
-        "p14CaseSha256": "f732c8e06d019af00acd2334a039de3c3bf71dd43dcd12406a8b70a8d2ffee14",
+        "legalSourceSha256": "2b0814407f65608e3e4d41c60177dd62dae6cee8cff6e699edd2ff0eda1a4f78",
+        "p14CaseSha256": "6f27d0a6f8f5dc2adf6b0f9151d9cb24279c6d8ae772f326a2774539b1c510b3",
         "provisionContentSha256": "6c1373fbf2f55db41c6b9904009f93c06beae23930f773ae4051bcb5c0067e9d",
         "repositorySnapshotSha256": "13ebd54c44bd03183b567edd1ffbe94e6539c79e91c2fb4341869ee2f23b0230",
-        "scenarioSha256": "abbe240cd993cb012823b9c41b2d7cfff032b234d43ffb8e95a90fccc68e097b",
+        "scenarioSha256": "5cd30d0448e135282d2b74bdbe46dafaf3400cedde684c6356e1e2f4db7d95ed",
         "targetPropositionSha256": "bba09a9434e5b8028c299386826401510381f8f6cc7777043673ad7464fb9289",
-        "targetRuleSha256": "769b247e5fb0410dcddd06d838173cf8bd2a6767ef204500fbe50e732074803b"
+        "targetRuleSha256": "4e1d042052539e4e8f0a7a1aeab735bbb8b98751d4909e57a608c46e68192040"
       },
       "jurisdiction": "VIETNAM",
       "lifecycleStage": "INITIAL",
@@ -51,18 +51,18 @@
     {
       "candidateCaseId": "vn-ai-archive-vn-ai-media-mark",
       "cohortCaseId": "p14-vn-ai-archive-vn-ai-media-mark",
-      "corpusDigestSha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
+      "corpusDigestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
       "corpusId": "lcsp-402-vn-cong-bao-v1",
-      "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
+      "corpusVersion": "2026-11-28.vn-cong-bao-v1",
       "evaluationStage": "ASSESSMENT_ROOT",
       "fixtureFingerprints": {
-        "legalSourceSha256": "5e654e4c4333fac9c598247877a7cddf1e7fe2c74c3d0c1b5d7ca04c8d7ef687",
-        "p14CaseSha256": "e235d383385afddfe93c17b4ba4ef4c00b27771e6c6830f275f6389fff780e33",
+        "legalSourceSha256": "52092450c652fbd01989398aba14544d796ad67b1fa838dd1f74c4dc9a725db2",
+        "p14CaseSha256": "bcc48198b29109fdce64d84903786374c231f76f83544039424e219000b9cc3b",
         "provisionContentSha256": "7b2770bf3cf58bc5b243f6fc496805caeb187f6ca0565ab97567039008695888",
         "repositorySnapshotSha256": "13ebd54c44bd03183b567edd1ffbe94e6539c79e91c2fb4341869ee2f23b0230",
-        "scenarioSha256": "393054d25df128750d7aae18ff7c7305b59628de5379f945e165d3311e29c8f0",
+        "scenarioSha256": "0328f9664e21b8066ceb40d9f288807a177556ec3fc13bf0d3caef855ac34ade",
         "targetPropositionSha256": "23d4111aa6bae016290478eeafcec488731515979e31d8589ef315358f07da44",
-        "targetRuleSha256": "2c7e4b815de8141e11747afaaf518da7b7737c05855547d3b0ef54c56cf63262"
+        "targetRuleSha256": "1769974289958dadc7fef1df151651192e94c446d862cd8cf6d095b9a0a01304"
       },
       "jurisdiction": "VIETNAM",
       "lifecycleStage": "INITIAL",
@@ -75,18 +75,18 @@
     {
       "candidateCaseId": "vn-ai-assist-vn-ai-risk-version",
       "cohortCaseId": "p14-vn-ai-assist-vn-ai-risk-version",
-      "corpusDigestSha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
+      "corpusDigestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
       "corpusId": "lcsp-402-vn-cong-bao-v1",
-      "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
+      "corpusVersion": "2026-11-28.vn-cong-bao-v1",
       "evaluationStage": "ASSESSMENT_ROOT",
       "fixtureFingerprints": {
-        "legalSourceSha256": "c09535e6f59e4ae8233af2b41e716d22a02aa07c57ea781305c563a207dd70b7",
-        "p14CaseSha256": "229b3e13eb5c6c0621c0012227672583bd125489da6420c52f23434fd9cb6315",
+        "legalSourceSha256": "d4104730be84f2d6eeda970a94864466f7591c4f9e5d93259efd69537ca33667",
+        "p14CaseSha256": "35d9960eacb7f4e6762b26167393258e8cff28cd04326640b34bd88f4f265a40",
         "provisionContentSha256": "75954605576e93d2de3d6229151102195b1e5a1b965fe065d6eaf32f7d4250ba",
         "repositorySnapshotSha256": "01c5de661172c7a33016c6b914bbe4f5ec2adbfd98ae688bc2d1d8610aed477f",
-        "scenarioSha256": "fc86ec18c639cee110dee88c5c151787290d272c61cbce2676b83e1ed7a3af29",
+        "scenarioSha256": "34318f1f840774c8d0b3832183772984650d0278a20f453b7bf5af1ae1579e61",
         "targetPropositionSha256": "777498d820dc8f63dbec893bcf367dcd7f1102422696f577fafb3319f8713c67",
-        "targetRuleSha256": "2c1e35c02fd87d4980f50c9f70ce57cf7d35049156081315fb59c5d181fc4ec7"
+        "targetRuleSha256": "c95a5b9cb0854b8d8e5effd4c26f85399d6a0d2211db2bc103e8a22125da4d76"
       },
       "jurisdiction": "VIETNAM",
       "lifecycleStage": "INITIAL",
@@ -99,18 +99,18 @@
     {
       "candidateCaseId": "vn-ai-assist-vn-ai-interaction-disclosure",
       "cohortCaseId": "p14-vn-ai-assist-vn-ai-interaction-disclosure",
-      "corpusDigestSha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
+      "corpusDigestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
       "corpusId": "lcsp-402-vn-cong-bao-v1",
-      "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
+      "corpusVersion": "2026-11-28.vn-cong-bao-v1",
       "evaluationStage": "ASSESSMENT_ROOT",
       "fixtureFingerprints": {
-        "legalSourceSha256": "63371f87be66dfb07e4f7bf2a3eabed5ba1adfb9d238cbf83b302b6d08cac8aa",
-        "p14CaseSha256": "88abcdafff751af68446791cc2922bacfe43cfca31c27255edd8da21b7cb495b",
+        "legalSourceSha256": "2b0814407f65608e3e4d41c60177dd62dae6cee8cff6e699edd2ff0eda1a4f78",
+        "p14CaseSha256": "176db970a54f9da603625d52724a09964dfa1a605c63d2af47195d89141a711e",
         "provisionContentSha256": "6c1373fbf2f55db41c6b9904009f93c06beae23930f773ae4051bcb5c0067e9d",
         "repositorySnapshotSha256": "01c5de661172c7a33016c6b914bbe4f5ec2adbfd98ae688bc2d1d8610aed477f",
-        "scenarioSha256": "f6ae07099091beba62aef862dadab8ec96278561728d713bc06e085b00db0b2b",
+        "scenarioSha256": "604a929419c684d05ee562a21c6b5fdbcfee29cf2486a6b0740e70935c7a707b",
         "targetPropositionSha256": "facc1c62c5a6b970d87b48b024f0c56f13e6ca492d6dd4d6d1f6bc879cd1d0a2",
-        "targetRuleSha256": "d66322a1ceed090233e801ff510df51140c2d8e1cd125760dc6545120bdd1ce0"
+        "targetRuleSha256": "2b5ac5bcf8fcd55a464d55e061f843f171820cbae9e425889d016f1bdc73edc6"
       },
       "jurisdiction": "VIETNAM",
       "lifecycleStage": "INITIAL",
@@ -123,18 +123,18 @@
     {
       "candidateCaseId": "vn-ai-assist-vn-ai-media-mark",
       "cohortCaseId": "p14-vn-ai-assist-vn-ai-media-mark",
-      "corpusDigestSha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
+      "corpusDigestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
       "corpusId": "lcsp-402-vn-cong-bao-v1",
-      "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
+      "corpusVersion": "2026-11-28.vn-cong-bao-v1",
       "evaluationStage": "ASSESSMENT_ROOT",
       "fixtureFingerprints": {
-        "legalSourceSha256": "5e654e4c4333fac9c598247877a7cddf1e7fe2c74c3d0c1b5d7ca04c8d7ef687",
-        "p14CaseSha256": "fa6e123b9eac9affe6720f08f38ec65bcde246dd1cb5f2dd5932e94841260bac",
+        "legalSourceSha256": "52092450c652fbd01989398aba14544d796ad67b1fa838dd1f74c4dc9a725db2",
+        "p14CaseSha256": "694d2a7ed51e4ee151cdab33e871f9e496dba9e0c7f13209be61aa35e1d2a951",
         "provisionContentSha256": "7b2770bf3cf58bc5b243f6fc496805caeb187f6ca0565ab97567039008695888",
         "repositorySnapshotSha256": "01c5de661172c7a33016c6b914bbe4f5ec2adbfd98ae688bc2d1d8610aed477f",
-        "scenarioSha256": "878a5284fb8a0c1c44f6a299e373893d7f4677115afd575a6005cfe7544a2e54",
+        "scenarioSha256": "f62845932cd71f05bee682b857752e7c279555836287b4b0c51505795f507380",
         "targetPropositionSha256": "23d4111aa6bae016290478eeafcec488731515979e31d8589ef315358f07da44",
-        "targetRuleSha256": "2c7e4b815de8141e11747afaaf518da7b7737c05855547d3b0ef54c56cf63262"
+        "targetRuleSha256": "1769974289958dadc7fef1df151651192e94c446d862cd8cf6d095b9a0a01304"
       },
       "jurisdiction": "VIETNAM",
       "lifecycleStage": "INITIAL",
@@ -147,18 +147,18 @@
     {
       "candidateCaseId": "vn-ai-assist-vn-ai-open-mark-enablement",
       "cohortCaseId": "p14-vn-ai-assist-vn-ai-open-mark-enablement",
-      "corpusDigestSha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
+      "corpusDigestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
       "corpusId": "lcsp-402-vn-cong-bao-v1",
-      "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
+      "corpusVersion": "2026-11-28.vn-cong-bao-v1",
       "evaluationStage": "ASSESSMENT_ROOT",
       "fixtureFingerprints": {
-        "legalSourceSha256": "5e654e4c4333fac9c598247877a7cddf1e7fe2c74c3d0c1b5d7ca04c8d7ef687",
-        "p14CaseSha256": "374437df78a5e9d83abaf7d2db5fd33599fa0bd9452844502e4868670e528bd5",
+        "legalSourceSha256": "52092450c652fbd01989398aba14544d796ad67b1fa838dd1f74c4dc9a725db2",
+        "p14CaseSha256": "bd31c1c8172ab6f8c053fe18c212cdfb2048d1314b3ba297e68911701361f9e1",
         "provisionContentSha256": "7b2770bf3cf58bc5b243f6fc496805caeb187f6ca0565ab97567039008695888",
         "repositorySnapshotSha256": "01c5de661172c7a33016c6b914bbe4f5ec2adbfd98ae688bc2d1d8610aed477f",
-        "scenarioSha256": "7d0df22f59738cb18d26c876984e5cd6cb3e2460c31e51fbb6a09ca04c85a919",
+        "scenarioSha256": "f43dda27b20a7693d1374e7f258320815e02057e212c3d5080bfa1d28d7ad2fa",
         "targetPropositionSha256": "72f45545711e3e40819966936117374a5863d334a299c0f8c5f66e68343157f8",
-        "targetRuleSha256": "fd61d2ee33e44a18e48ff82024d9a41638d94de4574b30d0bd65f8c256f2fbd2"
+        "targetRuleSha256": "8a569bae52e3699735fefabf7500def1e5b59277cce3bfc7bd61382b997e796d"
       },
       "jurisdiction": "VIETNAM",
       "lifecycleStage": "INITIAL",
@@ -171,18 +171,18 @@
     {
       "candidateCaseId": "vn-ai-bulletin-vn-ai-risk-version",
       "cohortCaseId": "p14-vn-ai-bulletin-vn-ai-risk-version",
-      "corpusDigestSha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
+      "corpusDigestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
       "corpusId": "lcsp-402-vn-cong-bao-v1",
-      "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
+      "corpusVersion": "2026-11-28.vn-cong-bao-v1",
       "evaluationStage": "ASSESSMENT_ROOT",
       "fixtureFingerprints": {
-        "legalSourceSha256": "c09535e6f59e4ae8233af2b41e716d22a02aa07c57ea781305c563a207dd70b7",
-        "p14CaseSha256": "84158be7867f26d725fd3d6bc211f174d3bd5d1aac10c79d49cebd23b08a590a",
+        "legalSourceSha256": "d4104730be84f2d6eeda970a94864466f7591c4f9e5d93259efd69537ca33667",
+        "p14CaseSha256": "81fd6867c26cfb211ed4adfa1e19934a5e40d762a7eab67ffbbc69ef965d9785",
         "provisionContentSha256": "75954605576e93d2de3d6229151102195b1e5a1b965fe065d6eaf32f7d4250ba",
         "repositorySnapshotSha256": "567dd78b8735d23273a59820bc2e9d52649382593ed8306be2ee866ab199c388",
-        "scenarioSha256": "a298e59ce342aeb47d10c36b4213d0d7a2fc96acc1ea04528aba303b7e2a0c47",
+        "scenarioSha256": "e9e67287f79745b7741b680763b7f690a944f5dc6b5944ee99568c9ef422a992",
         "targetPropositionSha256": "29c6aeec013aba9dae8da0a37672dbf120808174514edb0d8aea00c2bca469e4",
-        "targetRuleSha256": "32f4af54f82bc045ce2dbc6c780b19ed912204ae3080451dce0635aa468c883d"
+        "targetRuleSha256": "48eaca008cb4e7ab6410f1c1807e3a0ea797a329b9194aec3039a8be251259d6"
       },
       "jurisdiction": "VIETNAM",
       "lifecycleStage": "INITIAL",
@@ -195,18 +195,18 @@
     {
       "candidateCaseId": "vn-ai-bulletin-vn-ai-interaction-disclosure",
       "cohortCaseId": "p14-vn-ai-bulletin-vn-ai-interaction-disclosure",
-      "corpusDigestSha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
+      "corpusDigestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
       "corpusId": "lcsp-402-vn-cong-bao-v1",
-      "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
+      "corpusVersion": "2026-11-28.vn-cong-bao-v1",
       "evaluationStage": "ASSESSMENT_ROOT",
       "fixtureFingerprints": {
-        "legalSourceSha256": "63371f87be66dfb07e4f7bf2a3eabed5ba1adfb9d238cbf83b302b6d08cac8aa",
-        "p14CaseSha256": "8e822075c874485b4e193f37f3a0dda9ad8c110d6d0e3440f9cac9d37712c9a7",
+        "legalSourceSha256": "2b0814407f65608e3e4d41c60177dd62dae6cee8cff6e699edd2ff0eda1a4f78",
+        "p14CaseSha256": "64542ca445bc8a756429b3a8b768a79ba4283a04561600fddd461b6f12ca106f",
         "provisionContentSha256": "6c1373fbf2f55db41c6b9904009f93c06beae23930f773ae4051bcb5c0067e9d",
         "repositorySnapshotSha256": "567dd78b8735d23273a59820bc2e9d52649382593ed8306be2ee866ab199c388",
-        "scenarioSha256": "99003721a1219309f6e963c6c821f7de60d8930fb6029f6777e9c671966757eb",
+        "scenarioSha256": "8b34c3182112d9cd68e2508ad1d022ad42ad885a61b0d681ad0fa1c9e95f2ffc",
         "targetPropositionSha256": "facc1c62c5a6b970d87b48b024f0c56f13e6ca492d6dd4d6d1f6bc879cd1d0a2",
-        "targetRuleSha256": "d66322a1ceed090233e801ff510df51140c2d8e1cd125760dc6545120bdd1ce0"
+        "targetRuleSha256": "2b5ac5bcf8fcd55a464d55e061f843f171820cbae9e425889d016f1bdc73edc6"
       },
       "jurisdiction": "VIETNAM",
       "lifecycleStage": "INITIAL",
@@ -219,18 +219,18 @@
     {
       "candidateCaseId": "vn-ai-bulletin-vn-ai-media-mark",
       "cohortCaseId": "p14-vn-ai-bulletin-vn-ai-media-mark",
-      "corpusDigestSha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
+      "corpusDigestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
       "corpusId": "lcsp-402-vn-cong-bao-v1",
-      "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
+      "corpusVersion": "2026-11-28.vn-cong-bao-v1",
       "evaluationStage": "ASSESSMENT_ROOT",
       "fixtureFingerprints": {
-        "legalSourceSha256": "5e654e4c4333fac9c598247877a7cddf1e7fe2c74c3d0c1b5d7ca04c8d7ef687",
-        "p14CaseSha256": "0652b0efc6a7b944a311efcb9aa28c0c0cfd55ef570e351f19350773de24a06d",
+        "legalSourceSha256": "52092450c652fbd01989398aba14544d796ad67b1fa838dd1f74c4dc9a725db2",
+        "p14CaseSha256": "16e7f0423b9e5f0f8d1ea59416d675aac81e099f02d2f7185d30409bcf360418",
         "provisionContentSha256": "7b2770bf3cf58bc5b243f6fc496805caeb187f6ca0565ab97567039008695888",
         "repositorySnapshotSha256": "567dd78b8735d23273a59820bc2e9d52649382593ed8306be2ee866ab199c388",
-        "scenarioSha256": "6e940114b94f6f77c4f9e91651b782b6c118b6bc8654df5555bc4e7098e0d067",
+        "scenarioSha256": "ca079ef3a95ba44e61811637122492e35a573ccecb617c47340e497a4adeeaff",
         "targetPropositionSha256": "23d4111aa6bae016290478eeafcec488731515979e31d8589ef315358f07da44",
-        "targetRuleSha256": "2c7e4b815de8141e11747afaaf518da7b7737c05855547d3b0ef54c56cf63262"
+        "targetRuleSha256": "1769974289958dadc7fef1df151651192e94c446d862cd8cf6d095b9a0a01304"
       },
       "jurisdiction": "VIETNAM",
       "lifecycleStage": "INITIAL",
@@ -243,18 +243,18 @@
     {
       "candidateCaseId": "vn-ai-bulletin-vn-ai-open-mark-enablement",
       "cohortCaseId": "p14-vn-ai-bulletin-vn-ai-open-mark-enablement",
-      "corpusDigestSha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
+      "corpusDigestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
       "corpusId": "lcsp-402-vn-cong-bao-v1",
-      "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
+      "corpusVersion": "2026-11-28.vn-cong-bao-v1",
       "evaluationStage": "ASSESSMENT_ROOT",
       "fixtureFingerprints": {
-        "legalSourceSha256": "5e654e4c4333fac9c598247877a7cddf1e7fe2c74c3d0c1b5d7ca04c8d7ef687",
-        "p14CaseSha256": "678d9318e605e913cd75584cea4f78002c6a298caf149a886a4260bce11cd922",
+        "legalSourceSha256": "52092450c652fbd01989398aba14544d796ad67b1fa838dd1f74c4dc9a725db2",
+        "p14CaseSha256": "6ce8de9a73a535ce88a8268921f4e5e305b70f06a3f03d0508b29a29e1702e35",
         "provisionContentSha256": "7b2770bf3cf58bc5b243f6fc496805caeb187f6ca0565ab97567039008695888",
         "repositorySnapshotSha256": "567dd78b8735d23273a59820bc2e9d52649382593ed8306be2ee866ab199c388",
-        "scenarioSha256": "b7a9a0fb19529d830aa04c98be9911d1b99b7e670561d820e6056b0f0c4add51",
+        "scenarioSha256": "ae14055e3ffe0a8b8e467bb3fb7df7d4baba06317fcbd01d847ad576678ec685",
         "targetPropositionSha256": "72f45545711e3e40819966936117374a5863d334a299c0f8c5f66e68343157f8",
-        "targetRuleSha256": "fd61d2ee33e44a18e48ff82024d9a41638d94de4574b30d0bd65f8c256f2fbd2"
+        "targetRuleSha256": "8a569bae52e3699735fefabf7500def1e5b59277cce3bfc7bd61382b997e796d"
       },
       "jurisdiction": "VIETNAM",
       "lifecycleStage": "INITIAL",
@@ -267,18 +267,18 @@
     {
       "candidateCaseId": "vn-ai-capture-vn-ai-risk-version",
       "cohortCaseId": "p14-vn-ai-capture-vn-ai-risk-version",
-      "corpusDigestSha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
+      "corpusDigestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
       "corpusId": "lcsp-402-vn-cong-bao-v1",
-      "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
+      "corpusVersion": "2026-11-28.vn-cong-bao-v1",
       "evaluationStage": "ASSESSMENT_ROOT",
       "fixtureFingerprints": {
-        "legalSourceSha256": "c09535e6f59e4ae8233af2b41e716d22a02aa07c57ea781305c563a207dd70b7",
-        "p14CaseSha256": "917eddbf8190a546fb75dce34b6cc79846f22021dac648ebd0f34c52930ea8f6",
+        "legalSourceSha256": "d4104730be84f2d6eeda970a94864466f7591c4f9e5d93259efd69537ca33667",
+        "p14CaseSha256": "b3125aea89e671d7b53644733b2a88a828c3b31ec72609d4d863b55ae565f5ec",
         "provisionContentSha256": "75954605576e93d2de3d6229151102195b1e5a1b965fe065d6eaf32f7d4250ba",
         "repositorySnapshotSha256": "ddf05fe88fb97fbd93ccfbb448735dffd9e755bdd1d5668df75d28cdf7089ce9",
-        "scenarioSha256": "b4668944ef33645133946cf52b290d669947657965089e7b757d937796d01350",
+        "scenarioSha256": "48cacef9d6537215573d8f44402c51d0df00676489fe943ef75d1ed1d7d2e050",
         "targetPropositionSha256": "26e954691e5564af6958e7e17e4011bd959648a64dec1bf1ff5c89c45616ced8",
-        "targetRuleSha256": "2d0a94c97fd6f1267eb03deb6de48aeba22413ba5d5d47c6927378235ff80af6"
+        "targetRuleSha256": "dc84eb77ca991d01e0a72eeeabcb81624a3885f880b48ac2688d88ad62a05a07"
       },
       "jurisdiction": "VIETNAM",
       "lifecycleStage": "INITIAL",
@@ -291,18 +291,18 @@
     {
       "candidateCaseId": "vn-ai-capture-vn-ai-interaction-disclosure",
       "cohortCaseId": "p14-vn-ai-capture-vn-ai-interaction-disclosure",
-      "corpusDigestSha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
+      "corpusDigestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
       "corpusId": "lcsp-402-vn-cong-bao-v1",
-      "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
+      "corpusVersion": "2026-11-28.vn-cong-bao-v1",
       "evaluationStage": "ASSESSMENT_ROOT",
       "fixtureFingerprints": {
-        "legalSourceSha256": "63371f87be66dfb07e4f7bf2a3eabed5ba1adfb9d238cbf83b302b6d08cac8aa",
-        "p14CaseSha256": "38ba62380bb92fee06ae6e8f9ead4c8016141443dd0420c75838fa4eeba9c565",
+        "legalSourceSha256": "2b0814407f65608e3e4d41c60177dd62dae6cee8cff6e699edd2ff0eda1a4f78",
+        "p14CaseSha256": "96a54450d02e5b6084b50dc44024ba644b2e627b2e7643524add78ec28b9d94f",
         "provisionContentSha256": "6c1373fbf2f55db41c6b9904009f93c06beae23930f773ae4051bcb5c0067e9d",
         "repositorySnapshotSha256": "ddf05fe88fb97fbd93ccfbb448735dffd9e755bdd1d5668df75d28cdf7089ce9",
-        "scenarioSha256": "a3d9a277eb65564a5d1f79c099e936cef59cb10c6fe792242d76477ede3280e2",
+        "scenarioSha256": "ec274de6a73a1efadbe9b1711456d1ae1360d84e06198674043dd2d437c55c26",
         "targetPropositionSha256": "facc1c62c5a6b970d87b48b024f0c56f13e6ca492d6dd4d6d1f6bc879cd1d0a2",
-        "targetRuleSha256": "d66322a1ceed090233e801ff510df51140c2d8e1cd125760dc6545120bdd1ce0"
+        "targetRuleSha256": "2b5ac5bcf8fcd55a464d55e061f843f171820cbae9e425889d016f1bdc73edc6"
       },
       "jurisdiction": "VIETNAM",
       "lifecycleStage": "INITIAL",
@@ -315,18 +315,18 @@
     {
       "candidateCaseId": "vn-ai-capture-vn-ai-media-mark",
       "cohortCaseId": "p14-vn-ai-capture-vn-ai-media-mark",
-      "corpusDigestSha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
+      "corpusDigestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
       "corpusId": "lcsp-402-vn-cong-bao-v1",
-      "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
+      "corpusVersion": "2026-11-28.vn-cong-bao-v1",
       "evaluationStage": "ASSESSMENT_ROOT",
       "fixtureFingerprints": {
-        "legalSourceSha256": "5e654e4c4333fac9c598247877a7cddf1e7fe2c74c3d0c1b5d7ca04c8d7ef687",
-        "p14CaseSha256": "248ef9b322f747956f09b36bc7d69a98c186f033dd9784d64a28c01a0b57dbb7",
+        "legalSourceSha256": "52092450c652fbd01989398aba14544d796ad67b1fa838dd1f74c4dc9a725db2",
+        "p14CaseSha256": "c7b84552427d1a0a9fcc478903142950404e9d46020d2c2dab73ca003f359f77",
         "provisionContentSha256": "7b2770bf3cf58bc5b243f6fc496805caeb187f6ca0565ab97567039008695888",
         "repositorySnapshotSha256": "ddf05fe88fb97fbd93ccfbb448735dffd9e755bdd1d5668df75d28cdf7089ce9",
-        "scenarioSha256": "5c7dc723f1ef0488fa0ad63d4d0fe7082a6f4441930b77f1af4ed0bf771d2210",
+        "scenarioSha256": "826e32b6e0fc02938dcaaf36261e04228217bdd1e08231594658d90d409f0d70",
         "targetPropositionSha256": "23d4111aa6bae016290478eeafcec488731515979e31d8589ef315358f07da44",
-        "targetRuleSha256": "2c7e4b815de8141e11747afaaf518da7b7737c05855547d3b0ef54c56cf63262"
+        "targetRuleSha256": "1769974289958dadc7fef1df151651192e94c446d862cd8cf6d095b9a0a01304"
       },
       "jurisdiction": "VIETNAM",
       "lifecycleStage": "INITIAL",
@@ -339,18 +339,18 @@
     {
       "candidateCaseId": "vn-ai-capture-vn-ai-open-mark-enablement",
       "cohortCaseId": "p14-vn-ai-capture-vn-ai-open-mark-enablement",
-      "corpusDigestSha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
+      "corpusDigestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
       "corpusId": "lcsp-402-vn-cong-bao-v1",
-      "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
+      "corpusVersion": "2026-11-28.vn-cong-bao-v1",
       "evaluationStage": "ASSESSMENT_ROOT",
       "fixtureFingerprints": {
-        "legalSourceSha256": "5e654e4c4333fac9c598247877a7cddf1e7fe2c74c3d0c1b5d7ca04c8d7ef687",
-        "p14CaseSha256": "b5eeaf617c19c926fa41e4b084f75385dd883431c2ffd926f7966de8e408df43",
+        "legalSourceSha256": "52092450c652fbd01989398aba14544d796ad67b1fa838dd1f74c4dc9a725db2",
+        "p14CaseSha256": "035ac83b5d46fd868866fd4d9659e06d55651dd859c0979cea7670f0ee29f6cf",
         "provisionContentSha256": "7b2770bf3cf58bc5b243f6fc496805caeb187f6ca0565ab97567039008695888",
         "repositorySnapshotSha256": "ddf05fe88fb97fbd93ccfbb448735dffd9e755bdd1d5668df75d28cdf7089ce9",
-        "scenarioSha256": "619a2d10f1e2a152340b5666ab087ffcc201f9f802ca0b1d6ef8ddf430288046",
+        "scenarioSha256": "863ae7aeee7940dca651e19d927436a9235d01fa2e3ed64cda4b164ad0e83330",
         "targetPropositionSha256": "72f45545711e3e40819966936117374a5863d334a299c0f8c5f66e68343157f8",
-        "targetRuleSha256": "fd61d2ee33e44a18e48ff82024d9a41638d94de4574b30d0bd65f8c256f2fbd2"
+        "targetRuleSha256": "8a569bae52e3699735fefabf7500def1e5b59277cce3bfc7bd61382b997e796d"
       },
       "jurisdiction": "VIETNAM",
       "lifecycleStage": "INITIAL",
@@ -363,18 +363,18 @@
     {
       "candidateCaseId": "vn-ai-lattice-vn-ai-risk-version",
       "cohortCaseId": "p14-vn-ai-lattice-vn-ai-risk-version",
-      "corpusDigestSha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
+      "corpusDigestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
       "corpusId": "lcsp-402-vn-cong-bao-v1",
-      "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
+      "corpusVersion": "2026-11-28.vn-cong-bao-v1",
       "evaluationStage": "ASSESSMENT_ROOT",
       "fixtureFingerprints": {
-        "legalSourceSha256": "c09535e6f59e4ae8233af2b41e716d22a02aa07c57ea781305c563a207dd70b7",
-        "p14CaseSha256": "00dfc3aa9db6eac08d67adc2cea3c635f7d84ecb216e20612849636aeaa623a9",
+        "legalSourceSha256": "d4104730be84f2d6eeda970a94864466f7591c4f9e5d93259efd69537ca33667",
+        "p14CaseSha256": "5112ce0cf295bf2d7f1a7e64c1f50867aab94beaa76ef87fa19675d43c31e93a",
         "provisionContentSha256": "75954605576e93d2de3d6229151102195b1e5a1b965fe065d6eaf32f7d4250ba",
         "repositorySnapshotSha256": "c0bb1c90478ab6b2b4986274dfe3380615ac7dc6de7648bd3226ac4acd46486a",
-        "scenarioSha256": "f269c5393817405d0914d61ac0c285e41e7622cb86d59c054f6fedfde2b3f9b4",
+        "scenarioSha256": "d4cbf7d5c1d774757021b08e987cae0d0c6c8cf757f3e28c591afa9ea2bdc33a",
         "targetPropositionSha256": "777498d820dc8f63dbec893bcf367dcd7f1102422696f577fafb3319f8713c67",
-        "targetRuleSha256": "2c1e35c02fd87d4980f50c9f70ce57cf7d35049156081315fb59c5d181fc4ec7"
+        "targetRuleSha256": "c95a5b9cb0854b8d8e5effd4c26f85399d6a0d2211db2bc103e8a22125da4d76"
       },
       "jurisdiction": "VIETNAM",
       "lifecycleStage": "INITIAL",
@@ -387,18 +387,18 @@
     {
       "candidateCaseId": "vn-ai-lattice-vn-ai-interaction-disclosure",
       "cohortCaseId": "p14-vn-ai-lattice-vn-ai-interaction-disclosure",
-      "corpusDigestSha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
+      "corpusDigestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
       "corpusId": "lcsp-402-vn-cong-bao-v1",
-      "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
+      "corpusVersion": "2026-11-28.vn-cong-bao-v1",
       "evaluationStage": "ASSESSMENT_ROOT",
       "fixtureFingerprints": {
-        "legalSourceSha256": "63371f87be66dfb07e4f7bf2a3eabed5ba1adfb9d238cbf83b302b6d08cac8aa",
-        "p14CaseSha256": "932283fbd20a79f7b606432d7544608883c98099ba1e32743fc52720a4663d02",
+        "legalSourceSha256": "2b0814407f65608e3e4d41c60177dd62dae6cee8cff6e699edd2ff0eda1a4f78",
+        "p14CaseSha256": "50144baf5077b2c1d255233982a3d6c7ccf8a6bc15ad4166df0578446f2390b1",
         "provisionContentSha256": "6c1373fbf2f55db41c6b9904009f93c06beae23930f773ae4051bcb5c0067e9d",
         "repositorySnapshotSha256": "c0bb1c90478ab6b2b4986274dfe3380615ac7dc6de7648bd3226ac4acd46486a",
-        "scenarioSha256": "991ecc9df9886cccfc67bad2dee8c00d7dc64030e8d18f1841039a320dc358e2",
+        "scenarioSha256": "0c9c0509ae6842a4151da844bb389295be93524be4b501e8762639a585de12ca",
         "targetPropositionSha256": "facc1c62c5a6b970d87b48b024f0c56f13e6ca492d6dd4d6d1f6bc879cd1d0a2",
-        "targetRuleSha256": "d66322a1ceed090233e801ff510df51140c2d8e1cd125760dc6545120bdd1ce0"
+        "targetRuleSha256": "2b5ac5bcf8fcd55a464d55e061f843f171820cbae9e425889d016f1bdc73edc6"
       },
       "jurisdiction": "VIETNAM",
       "lifecycleStage": "INITIAL",
@@ -411,18 +411,18 @@
     {
       "candidateCaseId": "vn-ai-lattice-vn-ai-media-mark",
       "cohortCaseId": "p14-vn-ai-lattice-vn-ai-media-mark",
-      "corpusDigestSha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
+      "corpusDigestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
       "corpusId": "lcsp-402-vn-cong-bao-v1",
-      "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
+      "corpusVersion": "2026-11-28.vn-cong-bao-v1",
       "evaluationStage": "ASSESSMENT_ROOT",
       "fixtureFingerprints": {
-        "legalSourceSha256": "5e654e4c4333fac9c598247877a7cddf1e7fe2c74c3d0c1b5d7ca04c8d7ef687",
-        "p14CaseSha256": "022471ef03de7e84f12d927a799e7d5133423062288bde58fe470e08cf6da377",
+        "legalSourceSha256": "52092450c652fbd01989398aba14544d796ad67b1fa838dd1f74c4dc9a725db2",
+        "p14CaseSha256": "b49da9bf79237377b6e6896b712b14b4d65284eb77c85c98a14aebc746caae59",
         "provisionContentSha256": "7b2770bf3cf58bc5b243f6fc496805caeb187f6ca0565ab97567039008695888",
         "repositorySnapshotSha256": "c0bb1c90478ab6b2b4986274dfe3380615ac7dc6de7648bd3226ac4acd46486a",
-        "scenarioSha256": "a177b782c42443675b0497a1948cbf70544a2751d74c0d24d75996b1f478df4b",
+        "scenarioSha256": "d071b57b788617b4be58efbe292d5f27a9377198cc9ec8ba0a8defa3a85d3db2",
         "targetPropositionSha256": "23d4111aa6bae016290478eeafcec488731515979e31d8589ef315358f07da44",
-        "targetRuleSha256": "2c7e4b815de8141e11747afaaf518da7b7737c05855547d3b0ef54c56cf63262"
+        "targetRuleSha256": "1769974289958dadc7fef1df151651192e94c446d862cd8cf6d095b9a0a01304"
       },
       "jurisdiction": "VIETNAM",
       "lifecycleStage": "INITIAL",
@@ -435,18 +435,18 @@
     {
       "candidateCaseId": "vn-ai-lattice-vn-ai-open-mark-enablement",
       "cohortCaseId": "p14-vn-ai-lattice-vn-ai-open-mark-enablement",
-      "corpusDigestSha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
+      "corpusDigestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
       "corpusId": "lcsp-402-vn-cong-bao-v1",
-      "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
+      "corpusVersion": "2026-11-28.vn-cong-bao-v1",
       "evaluationStage": "ASSESSMENT_ROOT",
       "fixtureFingerprints": {
-        "legalSourceSha256": "5e654e4c4333fac9c598247877a7cddf1e7fe2c74c3d0c1b5d7ca04c8d7ef687",
-        "p14CaseSha256": "c6fe747e6c208cf9cd3d191ccf99aa6738ba2cf6ab1b7510708dc1025a0318bf",
+        "legalSourceSha256": "52092450c652fbd01989398aba14544d796ad67b1fa838dd1f74c4dc9a725db2",
+        "p14CaseSha256": "2382702b1a99712d6fbe8acfd4f83963030a573fe85fc133176e6e9e8b5e93e0",
         "provisionContentSha256": "7b2770bf3cf58bc5b243f6fc496805caeb187f6ca0565ab97567039008695888",
         "repositorySnapshotSha256": "c0bb1c90478ab6b2b4986274dfe3380615ac7dc6de7648bd3226ac4acd46486a",
-        "scenarioSha256": "cf30b90f8a45b74496ea8d4d9b124da1e8a3703a9648adfd97f91e9f1e415894",
+        "scenarioSha256": "c7e3b836e49c121a1b4fff294cdf97ddb5a3b4cba4f01a2c54c000492c9ebd00",
         "targetPropositionSha256": "72f45545711e3e40819966936117374a5863d334a299c0f8c5f66e68343157f8",
-        "targetRuleSha256": "fd61d2ee33e44a18e48ff82024d9a41638d94de4574b30d0bd65f8c256f2fbd2"
+        "targetRuleSha256": "8a569bae52e3699735fefabf7500def1e5b59277cce3bfc7bd61382b997e796d"
       },
       "jurisdiction": "VIETNAM",
       "lifecycleStage": "INITIAL",
@@ -459,18 +459,18 @@
     {
       "candidateCaseId": "vn-ai-prototype-vn-ai-risk-version",
       "cohortCaseId": "p14-vn-ai-prototype-vn-ai-risk-version",
-      "corpusDigestSha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
+      "corpusDigestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
       "corpusId": "lcsp-402-vn-cong-bao-v1",
-      "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
+      "corpusVersion": "2026-11-28.vn-cong-bao-v1",
       "evaluationStage": "ASSESSMENT_ROOT",
       "fixtureFingerprints": {
-        "legalSourceSha256": "c09535e6f59e4ae8233af2b41e716d22a02aa07c57ea781305c563a207dd70b7",
-        "p14CaseSha256": "e9c1a4cb4c16e166dd26856d7970009325993eefcf55b793a3de8d2575b1ac61",
+        "legalSourceSha256": "d4104730be84f2d6eeda970a94864466f7591c4f9e5d93259efd69537ca33667",
+        "p14CaseSha256": "efd1663093f37b2cfd10570dacfda8d37228cb2420db93559df2291bbf9972bd",
         "provisionContentSha256": "75954605576e93d2de3d6229151102195b1e5a1b965fe065d6eaf32f7d4250ba",
         "repositorySnapshotSha256": "1951890fa813115bdd9eb378608b3b18a196d49276b4aecec0fe395a50f18eb2",
-        "scenarioSha256": "fa57ccd9994050ebfb8e484b37afcfe8923efe71bb8b9707fd5466bf5d4385b8",
+        "scenarioSha256": "2318d643824f12e11c846887c8f8394f3667b6a789873f3f32f54544860227ac",
         "targetPropositionSha256": "e3d80101d16b529c979b7c1b9e516316df354dd5f95bfc94f7753d97e414954e",
-        "targetRuleSha256": "fad51b50ca30ae1fb19ff30f9406db05f27c0657b9e45624c58e232dbec57641"
+        "targetRuleSha256": "892ad12371407a9b7bf80c080e70595e9474a97843f8acf1f9bcf15170ac4678"
       },
       "jurisdiction": "VIETNAM",
       "lifecycleStage": "INITIAL",
@@ -483,18 +483,18 @@
     {
       "candidateCaseId": "vn-ai-prototype-vn-ai-interaction-disclosure",
       "cohortCaseId": "p14-vn-ai-prototype-vn-ai-interaction-disclosure",
-      "corpusDigestSha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
+      "corpusDigestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
       "corpusId": "lcsp-402-vn-cong-bao-v1",
-      "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
+      "corpusVersion": "2026-11-28.vn-cong-bao-v1",
       "evaluationStage": "ASSESSMENT_ROOT",
       "fixtureFingerprints": {
-        "legalSourceSha256": "63371f87be66dfb07e4f7bf2a3eabed5ba1adfb9d238cbf83b302b6d08cac8aa",
-        "p14CaseSha256": "38be9008f73ffdd5e2a0fd5a0f847d5a0718d6620cd1a47cd71cc16c4c2c256a",
+        "legalSourceSha256": "2b0814407f65608e3e4d41c60177dd62dae6cee8cff6e699edd2ff0eda1a4f78",
+        "p14CaseSha256": "110d660b56f70fad76d7880198826926468a394cae8ac3f40f143ea7ac0893af",
         "provisionContentSha256": "6c1373fbf2f55db41c6b9904009f93c06beae23930f773ae4051bcb5c0067e9d",
         "repositorySnapshotSha256": "1951890fa813115bdd9eb378608b3b18a196d49276b4aecec0fe395a50f18eb2",
-        "scenarioSha256": "2080325b91dfaca64f52f9baf504b20e0fe57eb90b11f8cb64c47e7b27735866",
+        "scenarioSha256": "4f51ae7201bb437669ad9104e7307c2282366be02d07d875a016ae49b8c73822",
         "targetPropositionSha256": "bba09a9434e5b8028c299386826401510381f8f6cc7777043673ad7464fb9289",
-        "targetRuleSha256": "769b247e5fb0410dcddd06d838173cf8bd2a6767ef204500fbe50e732074803b"
+        "targetRuleSha256": "4e1d042052539e4e8f0a7a1aeab735bbb8b98751d4909e57a608c46e68192040"
       },
       "jurisdiction": "VIETNAM",
       "lifecycleStage": "INITIAL",
@@ -507,18 +507,18 @@
     {
       "candidateCaseId": "vn-ai-prototype-vn-ai-media-mark",
       "cohortCaseId": "p14-vn-ai-prototype-vn-ai-media-mark",
-      "corpusDigestSha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
+      "corpusDigestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
       "corpusId": "lcsp-402-vn-cong-bao-v1",
-      "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
+      "corpusVersion": "2026-11-28.vn-cong-bao-v1",
       "evaluationStage": "ASSESSMENT_ROOT",
       "fixtureFingerprints": {
-        "legalSourceSha256": "5e654e4c4333fac9c598247877a7cddf1e7fe2c74c3d0c1b5d7ca04c8d7ef687",
-        "p14CaseSha256": "a8824fdd8eca4d49a3d91c648b076d81e00d7e0037b6b5f7a7a1880d824d5098",
+        "legalSourceSha256": "52092450c652fbd01989398aba14544d796ad67b1fa838dd1f74c4dc9a725db2",
+        "p14CaseSha256": "a38c22598500f9f47640dc7b2e37f32d0b37fc8a439f404632f97ae301120e96",
         "provisionContentSha256": "7b2770bf3cf58bc5b243f6fc496805caeb187f6ca0565ab97567039008695888",
         "repositorySnapshotSha256": "1951890fa813115bdd9eb378608b3b18a196d49276b4aecec0fe395a50f18eb2",
-        "scenarioSha256": "a6e44e263fa52b6934718a76c2382765bd6721622d925f11c07eb72bdc091952",
+        "scenarioSha256": "560d7dd204e31fe5cf89b02d67b00d77127201b791635629cdabd0dd9cb92ac6",
         "targetPropositionSha256": "23d4111aa6bae016290478eeafcec488731515979e31d8589ef315358f07da44",
-        "targetRuleSha256": "2c7e4b815de8141e11747afaaf518da7b7737c05855547d3b0ef54c56cf63262"
+        "targetRuleSha256": "1769974289958dadc7fef1df151651192e94c446d862cd8cf6d095b9a0a01304"
       },
       "jurisdiction": "VIETNAM",
       "lifecycleStage": "INITIAL",
@@ -531,18 +531,18 @@
     {
       "candidateCaseId": "vn-ai-studio-vn-ai-risk-version",
       "cohortCaseId": "p14-vn-ai-studio-vn-ai-risk-version",
-      "corpusDigestSha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
+      "corpusDigestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
       "corpusId": "lcsp-402-vn-cong-bao-v1",
-      "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
+      "corpusVersion": "2026-11-28.vn-cong-bao-v1",
       "evaluationStage": "ASSESSMENT_ROOT",
       "fixtureFingerprints": {
-        "legalSourceSha256": "c09535e6f59e4ae8233af2b41e716d22a02aa07c57ea781305c563a207dd70b7",
-        "p14CaseSha256": "9176337d9c0677c30cc057b1a16055747cfc66ddc7ed3d5124b7dd77e9a042ee",
+        "legalSourceSha256": "d4104730be84f2d6eeda970a94864466f7591c4f9e5d93259efd69537ca33667",
+        "p14CaseSha256": "7bdebee1a0e717d57461b727283802725ed49fa506309419fba3756d27f92583",
         "provisionContentSha256": "75954605576e93d2de3d6229151102195b1e5a1b965fe065d6eaf32f7d4250ba",
         "repositorySnapshotSha256": "db6b9211d582663940665f165979f41b6def21ed6bf74ca3c2afcb4fe55bdd86",
-        "scenarioSha256": "b4779a47dcbe60f7e97ede3dfdc4c839bd259ed97d865d80241d96a23ee09d76",
+        "scenarioSha256": "d13120d841f287f985105807e686f37d2b29de05f7c7dd5fbdb00629b4953dc7",
         "targetPropositionSha256": "2a34b69df4bbf29f390cb26c9d07fda66886b123ec2c71a4e21b808c9cce9920",
-        "targetRuleSha256": "aa17500a5e5261c26518dd91f4fb900ef772e54070d8c99622c6b5ee0d444dad"
+        "targetRuleSha256": "8850d575068e5513c921356bbace8e2fce60a604c168d2923b5131437d62ffbb"
       },
       "jurisdiction": "VIETNAM",
       "lifecycleStage": "INITIAL",
@@ -555,18 +555,18 @@
     {
       "candidateCaseId": "vn-ai-studio-vn-ai-interaction-disclosure",
       "cohortCaseId": "p14-vn-ai-studio-vn-ai-interaction-disclosure",
-      "corpusDigestSha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
+      "corpusDigestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
       "corpusId": "lcsp-402-vn-cong-bao-v1",
-      "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
+      "corpusVersion": "2026-11-28.vn-cong-bao-v1",
       "evaluationStage": "ASSESSMENT_ROOT",
       "fixtureFingerprints": {
-        "legalSourceSha256": "63371f87be66dfb07e4f7bf2a3eabed5ba1adfb9d238cbf83b302b6d08cac8aa",
-        "p14CaseSha256": "444dbf35710871734b68471b7de873be45c36a3cdc5abc9c7c8a701e5ed1f443",
+        "legalSourceSha256": "2b0814407f65608e3e4d41c60177dd62dae6cee8cff6e699edd2ff0eda1a4f78",
+        "p14CaseSha256": "6bcfd7be7a99649597cde5cfbcd5beb589c56f5ef1322a677e63bbc1faf03cef",
         "provisionContentSha256": "6c1373fbf2f55db41c6b9904009f93c06beae23930f773ae4051bcb5c0067e9d",
         "repositorySnapshotSha256": "db6b9211d582663940665f165979f41b6def21ed6bf74ca3c2afcb4fe55bdd86",
-        "scenarioSha256": "001eab0ee02aea61862f7e2d8ef87bfc1ba81d67da1540bb2c2411f95b59fac9",
+        "scenarioSha256": "b254a267019bf51b76ef3a3facb678cfe6266e9c75a5a8329a9b0787efc9f91c",
         "targetPropositionSha256": "c812dad59e4ba7cbcef36c7e978292e849fd62691e108d0bfe8a97b5ad98dfbd",
-        "targetRuleSha256": "22cc943dbb19df75810d688362cb0ecd25fff84f08cc8eeb93a465f591e2c689"
+        "targetRuleSha256": "975a7d8395e50bdd72e20e42c4e7ec09bc94d7f143d47a19a28ed28f645e6933"
       },
       "jurisdiction": "VIETNAM",
       "lifecycleStage": "INITIAL",
@@ -579,18 +579,18 @@
     {
       "candidateCaseId": "vn-ai-studio-vn-ai-media-mark",
       "cohortCaseId": "p14-vn-ai-studio-vn-ai-media-mark",
-      "corpusDigestSha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
+      "corpusDigestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
       "corpusId": "lcsp-402-vn-cong-bao-v1",
-      "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
+      "corpusVersion": "2026-11-28.vn-cong-bao-v1",
       "evaluationStage": "ASSESSMENT_ROOT",
       "fixtureFingerprints": {
-        "legalSourceSha256": "5e654e4c4333fac9c598247877a7cddf1e7fe2c74c3d0c1b5d7ca04c8d7ef687",
-        "p14CaseSha256": "4a4c7a6e7795cfa5c84dd78059918c9cd41f4799cd8afc585f0e62b184784c6d",
+        "legalSourceSha256": "52092450c652fbd01989398aba14544d796ad67b1fa838dd1f74c4dc9a725db2",
+        "p14CaseSha256": "fb69cbe388aa56704a0f417141f07f517ffe06594561abd502f8cbd753c1da06",
         "provisionContentSha256": "7b2770bf3cf58bc5b243f6fc496805caeb187f6ca0565ab97567039008695888",
         "repositorySnapshotSha256": "db6b9211d582663940665f165979f41b6def21ed6bf74ca3c2afcb4fe55bdd86",
-        "scenarioSha256": "bdc6635242a385a5de957db6961775ec58a4d4cc3ba02ae29728b72649dafc95",
+        "scenarioSha256": "653541b8b85ac98474ce54cea806652d247603c27c97e5d30a4411a7ba702ab6",
         "targetPropositionSha256": "23d4111aa6bae016290478eeafcec488731515979e31d8589ef315358f07da44",
-        "targetRuleSha256": "2c7e4b815de8141e11747afaaf518da7b7737c05855547d3b0ef54c56cf63262"
+        "targetRuleSha256": "1769974289958dadc7fef1df151651192e94c446d862cd8cf6d095b9a0a01304"
       },
       "jurisdiction": "VIETNAM",
       "lifecycleStage": "INITIAL",
@@ -603,18 +603,18 @@
     {
       "candidateCaseId": "vn-ai-studio-vn-ai-open-mark-enablement",
       "cohortCaseId": "p14-vn-ai-studio-vn-ai-open-mark-enablement",
-      "corpusDigestSha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
+      "corpusDigestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
       "corpusId": "lcsp-402-vn-cong-bao-v1",
-      "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
+      "corpusVersion": "2026-11-28.vn-cong-bao-v1",
       "evaluationStage": "ASSESSMENT_ROOT",
       "fixtureFingerprints": {
-        "legalSourceSha256": "5e654e4c4333fac9c598247877a7cddf1e7fe2c74c3d0c1b5d7ca04c8d7ef687",
-        "p14CaseSha256": "66108c415c545972256515b3dfb2da4d20f679fe700e4fe1352ae50eb005cd85",
+        "legalSourceSha256": "52092450c652fbd01989398aba14544d796ad67b1fa838dd1f74c4dc9a725db2",
+        "p14CaseSha256": "bd6c37aa22107f69c055097df91cdf48ee056495293135a2486e348e3c02eea5",
         "provisionContentSha256": "7b2770bf3cf58bc5b243f6fc496805caeb187f6ca0565ab97567039008695888",
         "repositorySnapshotSha256": "db6b9211d582663940665f165979f41b6def21ed6bf74ca3c2afcb4fe55bdd86",
-        "scenarioSha256": "6d71c9e6be009cb286cb3ab8068032de7f5ac5a11998750dc9049ec9524a545a",
+        "scenarioSha256": "4c07d5dcd2146ced148af97ed01c4966b4b84f0cc5b4197f557fd323f4949553",
         "targetPropositionSha256": "c29a580907919d26e23b959633001aed2917e577999ffdd5a16f85e39ac2b58d",
-        "targetRuleSha256": "59fd644070d9ebe8d6be222705aab1e28ef040cdd02deed4e850636fa9c72aa2"
+        "targetRuleSha256": "d5c9813d15cfd18b14b842a664b4741bc26b3acf369ce1daa714fec02d7b35ed"
       },
       "jurisdiction": "VIETNAM",
       "lifecycleStage": "INITIAL",
@@ -627,18 +627,18 @@
     {
       "candidateCaseId": "vn-ai-workbench-vn-ai-risk-version",
       "cohortCaseId": "p14-vn-ai-workbench-vn-ai-risk-version",
-      "corpusDigestSha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
+      "corpusDigestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
       "corpusId": "lcsp-402-vn-cong-bao-v1",
-      "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
+      "corpusVersion": "2026-11-28.vn-cong-bao-v1",
       "evaluationStage": "ASSESSMENT_ROOT",
       "fixtureFingerprints": {
-        "legalSourceSha256": "c09535e6f59e4ae8233af2b41e716d22a02aa07c57ea781305c563a207dd70b7",
-        "p14CaseSha256": "8dab8205e059b1cfad89bd4281a87acce5a1f3364e21dd66956aefaa77f31f26",
+        "legalSourceSha256": "d4104730be84f2d6eeda970a94864466f7591c4f9e5d93259efd69537ca33667",
+        "p14CaseSha256": "ed0ca6a178ceadc0ffd297ebdc3d7a5f87e128c7b96b8e7bd8aa1bccabca6287",
         "provisionContentSha256": "75954605576e93d2de3d6229151102195b1e5a1b965fe065d6eaf32f7d4250ba",
         "repositorySnapshotSha256": "eae2cfdd5841e262d5c69edc92e2a52fa9a78589239bcc2a6408d87f806960fc",
-        "scenarioSha256": "2d550544c98faf1d22a79e6f1742b9341a14890b7703f890545f5bfd880e3eb7",
+        "scenarioSha256": "3716f6d4f825620076ddb97a76b8f06084269933b2654fe325534cc6e6b452da",
         "targetPropositionSha256": "26e954691e5564af6958e7e17e4011bd959648a64dec1bf1ff5c89c45616ced8",
-        "targetRuleSha256": "2d0a94c97fd6f1267eb03deb6de48aeba22413ba5d5d47c6927378235ff80af6"
+        "targetRuleSha256": "dc84eb77ca991d01e0a72eeeabcb81624a3885f880b48ac2688d88ad62a05a07"
       },
       "jurisdiction": "VIETNAM",
       "lifecycleStage": "INITIAL",
@@ -651,18 +651,18 @@
     {
       "candidateCaseId": "vn-ai-workbench-vn-ai-interaction-disclosure",
       "cohortCaseId": "p14-vn-ai-workbench-vn-ai-interaction-disclosure",
-      "corpusDigestSha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
+      "corpusDigestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
       "corpusId": "lcsp-402-vn-cong-bao-v1",
-      "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
+      "corpusVersion": "2026-11-28.vn-cong-bao-v1",
       "evaluationStage": "ASSESSMENT_ROOT",
       "fixtureFingerprints": {
-        "legalSourceSha256": "63371f87be66dfb07e4f7bf2a3eabed5ba1adfb9d238cbf83b302b6d08cac8aa",
-        "p14CaseSha256": "b90f637b5411e1da66fc6f839a38e5b529b16321c167ee2647697dd6724169c3",
+        "legalSourceSha256": "2b0814407f65608e3e4d41c60177dd62dae6cee8cff6e699edd2ff0eda1a4f78",
+        "p14CaseSha256": "2838d17d7105d626924a7d70e7c41192758827980d088d27aff52b60534c8db1",
         "provisionContentSha256": "6c1373fbf2f55db41c6b9904009f93c06beae23930f773ae4051bcb5c0067e9d",
         "repositorySnapshotSha256": "eae2cfdd5841e262d5c69edc92e2a52fa9a78589239bcc2a6408d87f806960fc",
-        "scenarioSha256": "18e458baef0be803bed0017f3fab54e8fee6274ba6b13bdc2b7e9e1806a0492b",
+        "scenarioSha256": "efa54a34a4ce06bc1924c48943472b9ade9031d397c372d363966b05ebbae106",
         "targetPropositionSha256": "c812dad59e4ba7cbcef36c7e978292e849fd62691e108d0bfe8a97b5ad98dfbd",
-        "targetRuleSha256": "22cc943dbb19df75810d688362cb0ecd25fff84f08cc8eeb93a465f591e2c689"
+        "targetRuleSha256": "975a7d8395e50bdd72e20e42c4e7ec09bc94d7f143d47a19a28ed28f645e6933"
       },
       "jurisdiction": "VIETNAM",
       "lifecycleStage": "INITIAL",
@@ -675,18 +675,18 @@
     {
       "candidateCaseId": "vn-ai-workbench-vn-ai-media-mark",
       "cohortCaseId": "p14-vn-ai-workbench-vn-ai-media-mark",
-      "corpusDigestSha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
+      "corpusDigestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
       "corpusId": "lcsp-402-vn-cong-bao-v1",
-      "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
+      "corpusVersion": "2026-11-28.vn-cong-bao-v1",
       "evaluationStage": "ASSESSMENT_ROOT",
       "fixtureFingerprints": {
-        "legalSourceSha256": "5e654e4c4333fac9c598247877a7cddf1e7fe2c74c3d0c1b5d7ca04c8d7ef687",
-        "p14CaseSha256": "f1e6389c771af2fb00e9d3b0596b5b400a4673a49bd2bc0de946b07e93647884",
+        "legalSourceSha256": "52092450c652fbd01989398aba14544d796ad67b1fa838dd1f74c4dc9a725db2",
+        "p14CaseSha256": "1f9ef2ab5482dcaf41b7162e68f0f13a15d57fbda205a65313a69660c140feed",
         "provisionContentSha256": "7b2770bf3cf58bc5b243f6fc496805caeb187f6ca0565ab97567039008695888",
         "repositorySnapshotSha256": "eae2cfdd5841e262d5c69edc92e2a52fa9a78589239bcc2a6408d87f806960fc",
-        "scenarioSha256": "efc3cb557a97400a474c347eae0002ec31673b8217fad1fce1478fa6d66b17d1",
+        "scenarioSha256": "916e67a4f03ca6dc35a32a22c972f6c23306f394d162f12120fd9528bcb809d3",
         "targetPropositionSha256": "23d4111aa6bae016290478eeafcec488731515979e31d8589ef315358f07da44",
-        "targetRuleSha256": "2c7e4b815de8141e11747afaaf518da7b7737c05855547d3b0ef54c56cf63262"
+        "targetRuleSha256": "1769974289958dadc7fef1df151651192e94c446d862cd8cf6d095b9a0a01304"
       },
       "jurisdiction": "VIETNAM",
       "lifecycleStage": "WAITING_FOR_HUMAN",
@@ -699,18 +699,18 @@
     {
       "candidateCaseId": "vn-ai-workbench-vn-ai-open-mark-enablement",
       "cohortCaseId": "p14-vn-ai-workbench-vn-ai-open-mark-enablement",
-      "corpusDigestSha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
+      "corpusDigestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
       "corpusId": "lcsp-402-vn-cong-bao-v1",
-      "corpusVersion": "LCSP-402 Công báo Việt Nam v1",
+      "corpusVersion": "2026-11-28.vn-cong-bao-v1",
       "evaluationStage": "ASSESSMENT_ROOT",
       "fixtureFingerprints": {
-        "legalSourceSha256": "5e654e4c4333fac9c598247877a7cddf1e7fe2c74c3d0c1b5d7ca04c8d7ef687",
-        "p14CaseSha256": "2f0d3804c2495d700c90b1e5d4a6e0449b904dea4db39c74c67109693392be7b",
+        "legalSourceSha256": "52092450c652fbd01989398aba14544d796ad67b1fa838dd1f74c4dc9a725db2",
+        "p14CaseSha256": "a4c18410e86820ce47efd480e1727833757658dd272fcf7298aee7f6ffc70a7e",
         "provisionContentSha256": "7b2770bf3cf58bc5b243f6fc496805caeb187f6ca0565ab97567039008695888",
         "repositorySnapshotSha256": "eae2cfdd5841e262d5c69edc92e2a52fa9a78589239bcc2a6408d87f806960fc",
-        "scenarioSha256": "2afbf050025a9178650f16fd18e24203931410966529b41f2f909ebe0eaec168",
+        "scenarioSha256": "50030fcd8b7ac5b1e1031c6bf1a539be6bee18d2bcb7c278e4af305710572618",
         "targetPropositionSha256": "c29a580907919d26e23b959633001aed2917e577999ffdd5a16f85e39ac2b58d",
-        "targetRuleSha256": "59fd644070d9ebe8d6be222705aab1e28ef040cdd02deed4e850636fa9c72aa2"
+        "targetRuleSha256": "d5c9813d15cfd18b14b842a664b4741bc26b3acf369ce1daa714fec02d7b35ed"
       },
       "jurisdiction": "VIETNAM",
       "lifecycleStage": "INITIAL",
@@ -723,9 +723,9 @@
   ],
   "cohortKind": "OFFICIAL_VN_SOURCE_PINNED_P14_CASES",
   "cohortPurpose": "ASSESSMENT_ROOT_EXECUTABLE_CANDIDATES_NOT_REVIEWED_GOLD",
-  "cohortSha256": "7615f50bba35b2e4a0cbe588586db2782eb2646f3473e40adc9f4c8ad442c8d0",
+  "cohortSha256": "ca368d063e7381a59ba145cddbe0d3d8c3ed8b42966f4913702155bbcd7f43e2",
   "cohortVersion": "LCSP-400-P14-SHARED-COHORT-V2",
-  "corpusDigestSha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
+  "corpusDigestSha256": "26f099b9a45d0719bf0f2566089d72dfdd1ef19ffd16f23cdf5029ddf9cb2704",
   "corpusId": "lcsp-402-vn-cong-bao-v1",
-  "corpusVersion": "LCSP-402 Công báo Việt Nam v1"
+  "corpusVersion": "2026-11-28.vn-cong-bao-v1"
 }

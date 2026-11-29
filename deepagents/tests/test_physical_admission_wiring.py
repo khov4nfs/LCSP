@@ -116,9 +116,18 @@ def _make_test_api() -> FakeApi:
 
 @pytest.fixture(autouse=True)
 def _reset_model_routes_cache():
+    from middleware.model_governance import MODEL_GOVERNANCE_MIDDLEWARE
+    from middleware.usage_metering import UsageMeteringMiddleware
+
     load_model_routes.cache_clear()
+    for mw in MODEL_GOVERNANCE_MIDDLEWARE:
+        if isinstance(mw, UsageMeteringMiddleware):
+            mw._recovery_store = None
     yield
     load_model_routes.cache_clear()
+    for mw in MODEL_GOVERNANCE_MIDDLEWARE:
+        if isinstance(mw, UsageMeteringMiddleware):
+            mw._recovery_store = None
 
 
 # ==============================================================================
@@ -684,13 +693,15 @@ def test_10_no_configured_cumulative_ceiling_monitoring_only(
     api = GovernedRunnerApi()
     run_id = "10101010-1010-4010-8010-101010101010"
 
-    with offline_instruction_bundle():
-        result = run_rule_set_preparation(api, run_id, model=model, work_dir=tmp_path)
-        assert result["state"] == "SUCCEEDED"
-        assert result.get("submission") is not None
-        assert result["failureReason"] is None
-        assert len(api.admissions) == len(api.consumes) == len(model.calls)
-        assert len(model.calls) > 0
+    with isolated_test_scripted_models():
+        register_test_scripted_model(model, "primary", credential_salt=SALT)
+        with offline_instruction_bundle():
+            result = run_rule_set_preparation(api, run_id, model=model, work_dir=tmp_path)
+            assert result["state"] == "SUCCEEDED"
+            assert result.get("submission") is not None
+            assert result["failureReason"] is None
+            assert len(api.admissions) == len(api.consumes) == len(model.calls)
+            assert len(model.calls) > 0
 
 
 # ==============================================================================

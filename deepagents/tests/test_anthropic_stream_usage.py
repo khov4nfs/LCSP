@@ -124,3 +124,43 @@ def test_normalized_anthropic_usage_inside_a_model_response_is_disjoint():
     })])
     client = SimpleNamespace(provider="apx", protocol="anthropic", model_name="fixture")
     assert extract_provider_usage(response, client)["inputTokens"] == "123"
+
+
+def _gateway_events(start_usage, delta_usage):
+    """Events as an Anthropic-compatible gateway can emit them: `usage` omitted/null on either event."""
+    return [
+        RawMessageStartEvent.model_construct(type="message_start", message=Message.model_construct(
+            id="msg_fixture", content=[], model="fixture", role="assistant", type="message",
+            stop_reason=None, stop_sequence=None, usage=start_usage,
+        )),
+        RawMessageDeltaEvent.model_construct(
+            type="message_delta", delta=Delta(stop_reason="end_turn", stop_sequence=None), usage=delta_usage,
+        ),
+    ]
+
+
+@pytest.mark.parametrize("start_usage,delta_usage", [
+    (None, MessageDeltaUsage(output_tokens=41)),
+    (Usage(input_tokens=123, output_tokens=0), None),
+    (None, None),
+])
+def test_stream_without_usage_on_an_event_does_not_crash(monkeypatch, start_usage, delta_usage):
+    stream = _gateway_events(start_usage, delta_usage)
+    monkeypatch.setattr(UsagePreservingChatAnthropic, "_create", lambda *_: SimpleNamespace(parse=lambda: iter(stream)))
+    response = model().invoke("fixture")
+    # Whatever the gateway reported is kept; nothing is invented for what it omitted.
+    if start_usage is not None:
+        assert response.usage_metadata["input_tokens"] == 123
+    if delta_usage is not None:
+        assert response.usage_metadata["output_tokens"] == 41
+    assert _stream_usage.get() is None
+
+
+def test_gateway_context_management_mapping_does_not_crash_the_stream(monkeypatch):
+    # A gateway can send message_delta.context_management as a raw mapping instead of a typed model.
+    stream = events()
+    stream[-1] = stream[-1].model_copy(update={"context_management": {"applied_edits": [{"type": "x"}]}})
+    monkeypatch.setattr(UsagePreservingChatAnthropic, "_create", lambda *_: SimpleNamespace(parse=lambda: iter(stream)))
+    response = model().invoke("fixture")
+    assert response.response_metadata["context_management"] == {"applied_edits": [{"type": "x"}]}
+    assert response.usage_metadata["output_tokens"] == 41

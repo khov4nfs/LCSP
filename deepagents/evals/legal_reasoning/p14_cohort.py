@@ -102,6 +102,9 @@ def fixture_fingerprints(
         )
     repo_root = (DEEPAGENTS_ROOT / case.repo_pin.portable_fixture_dir).resolve()
     tree_digest = _hash_repo_fixture_tree(repo_root)
+    case_dump = case.model_dump()
+    if case_dump.get("evaluation_cohort") is None:
+        case_dump.pop("evaluation_cohort", None)
     return {
         "legalSourceSha256": legal_source_digest,
         "provisionContentSha256": content_digest,
@@ -122,7 +125,7 @@ def fixture_fingerprints(
         "repositorySnapshotSha256": stable_hash(
             {"repoPin": case.repo_pin.model_dump(), "fixtureTreeSha256": tree_digest}
         ),
-        "p14CaseSha256": stable_hash(case.model_dump()),
+        "p14CaseSha256": stable_hash(case_dump),
     }
 
 
@@ -213,7 +216,11 @@ def load_cohort(path: str | Path) -> dict[str, Any]:
 
 
 def prepare_case_subset(
-    source_cases: str | Path, cohort_path: str | Path, output: str | Path
+    source_cases: str | Path,
+    cohort_path: str | Path,
+    output: str | Path,
+    *,
+    require_official_vn: bool = True,
 ) -> None:
     """Business purpose: Generate a runner input subset from exact checked-in P14 case records.
 
@@ -239,7 +246,10 @@ def prepare_case_subset(
     source_raw = json.loads(source_path.read_text(encoding="utf-8"))
     source_rows = source_raw["cases"] if isinstance(source_raw, dict) else source_raw
     source_by_id = {
-        case.case_id: case for case in load_benchmark_cases(source_path, split="ALL")
+        case.case_id: case
+        for case in load_benchmark_cases(
+            source_path, split="ALL", require_official_vn=require_official_vn
+        )
     }
     selected = []
     for row in cohort["cases"]:

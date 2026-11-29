@@ -41,6 +41,7 @@ from evals.scorer import (
     grade_trial,
     verify_evidence_integrity,
 )
+from evals.source_admission import validate_benchmark_case_admission
 
 
 RetrievalStatus = Literal["RETRIEVED", "NO_EVIDENCE", "IRRELEVANT_EVIDENCE", "STALE_SOURCE"]
@@ -332,7 +333,11 @@ def retrieve_b1_evidence(
 
     cfg = retrieval_config or B1RetrievalConfig()
     rule = case.rule_definitions[0]
-    query = query_override or f"{rule.concept} {rule.requirement_title} {rule.requirement_proposition}"
+    criteria_terms = " ".join(
+        f"{c.get('criterionId', '')} {c.get('statement', '')} {c.get('description', '')}"
+        for c in rule.criteria
+    )
+    query = query_override or f"{rule.concept} {rule.requirement_title} {rule.requirement_proposition} {criteria_terms}"
     query_terms = {
         w.lower().strip(".,:;()[]")
         for w in query.replace("_", " ").split()
@@ -507,6 +512,7 @@ def build_b1_manifest(
     cases: Sequence[BenchmarkCase],
     config: RunConfig,
     retrieval_config: B1RetrievalConfig,
+    require_official_vn: bool = True,
 ) -> dict[str, Any]:
     """Business purpose: Build a B1-specific immutable manifest with exact single-stage inventory (P1).
 
@@ -544,6 +550,10 @@ def build_b1_manifest(
             "stage": c.gold_rubric.stages[0].stage,
             "trialIndex": t_idx,
             "mode": config.mode,
+            "evaluationCohort": (c.evaluation_cohort or "ARCHIVED_DIAGNOSTIC") if require_official_vn else "ARCHIVED_DIAGNOSTIC",
+            "split": c.split,
+            "isFaultInjection": c.is_fault_injection,
+            "isNegativeControl": c.is_negative_control,
         }
         for c in cases
         for t_idx in range(config.trials_per_case)
@@ -564,6 +574,10 @@ def build_b1_manifest(
         "ruleSetPinsSha256": stable_hash({c.case_id: [r.model_dump() for r in c.rule_definitions] for c in cases}),
         "expectedInventorySha256": stable_hash(expected_inventory),
         "runConfigSha256": stable_hash(config.model_dump()),
+        "sourceAdmission": {
+            "requiredOfficialVn": require_official_vn,
+            "disposition": "OFFICIAL_VN_VERIFIED" if require_official_vn else "ARCHIVED_DIAGNOSTIC_BYPASS",
+        },
     }
     base = build_runtime_manifest(
         run_id=run_id,
@@ -659,6 +673,7 @@ def run_b1_baseline(
     retrieval_config: B1RetrievalConfig | None = None,
     override_bundles: dict[str, RagRetrievalBundle] | None = None,
     model_factory: Callable[[BenchmarkCase, str, RagRetrievalBundle], Any] | None = None,
+    require_official_vn: bool = True,
 ) -> dict[str, Any]:
     """Business purpose: Execute the single-pass B1 RAG baseline integrated with P14 harness (AC1-AC3).
 
@@ -681,6 +696,12 @@ def run_b1_baseline(
     Side effects:
     - Writes manifest.json, retrieved_evidence.jsonl, trials.jsonl, traces/*, report.json, report.csv.
     """
+    if require_official_vn:
+        for case in cases:
+            admission_errors = validate_benchmark_case_admission(case, require_official_vn=True)
+            if admission_errors:
+                raise ValueError(f"SOURCE_ADMISSION_FAILED:{';'.join(admission_errors)}")
+
     if config.mode == "LIVE":
         if not config.allow_live:
             raise PermissionError("LIVE_MODE_REQUIRES_EXPLICIT_ALLOW_LIVE")
@@ -696,7 +717,13 @@ def run_b1_baseline(
     trace_dir = run_dir / "traces"
     trace_dir.mkdir(parents=True, exist_ok=True)
 
-    manifest = build_b1_manifest(run_id=resolved_run_id, cases=cases, config=config, retrieval_config=r_cfg)
+    manifest = build_b1_manifest(
+        run_id=resolved_run_id,
+        cases=cases,
+        config=config,
+        retrieval_config=r_cfg,
+        require_official_vn=require_official_vn,
+    )
     save_runtime_manifest(run_dir / "manifest.json", manifest)
 
     outcomes: list[TrialOutcome] = []
@@ -817,6 +844,7 @@ def run_b1_baseline(
                     thread_id=thread_id,
                     mode=config.mode,
                     split=case.split,
+                    evaluation_cohort=(case.evaluation_cohort or "ARCHIVED_DIAGNOSTIC") if require_official_vn else "ARCHIVED_DIAGNOSTIC",
                     expectation=expectation,
                     is_negative_control=case.is_negative_control,
                     is_fault_injection=case.is_fault_injection,
@@ -874,6 +902,10 @@ def run_b1_baseline(
                         "passed": outcome.passed,
                         "actualVerdict": outcome.actual_verdict,
                         "lifecycleState": outcome.lifecycle_state,
+                        "evaluationCohort": outcome.evaluation_cohort,
+                        "split": outcome.split,
+                        "isFaultInjection": outcome.is_fault_injection,
+                        "isNegativeControl": outcome.is_negative_control,
                     },
                 })
                 final_outcome = outcome.model_copy(update={"trace_sha256": trace_sha})

@@ -195,6 +195,9 @@ export async function startStack({
     WORKER_API_KEY: workerKey,
     MFA_SECRET_ENCRYPTION_KEY:
       "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    // API startup requires a strong audit export key; this isolated test stack uses
+    // a deterministic non-production value and issues no external download links.
+    AUDIT_EXPORT_DOWNLOAD_SIGNING_SECRET: Buffer.alloc(32, 0x41).toString("hex"),
     GITHUB_CLI_CREDENTIAL_KEK_ACTIVE_VERSION: "test-kek-v1",
     GITHUB_CLI_CREDENTIAL_KEK_KEYRING: JSON.stringify({
       "test-kek-v1": Buffer.alloc(32, 7).toString("base64"),
@@ -615,7 +618,7 @@ export async function runPython(
     executable = python,
   } = {},
 ) {
-  const admission = ["scripted_root.py", "hitl_root.py", "root_control.py"].includes(path.basename(script))
+  const admission = ["scripted_root.py", "scripted_root_multi_repository.py", "hitl_root.py", "root_control.py"].includes(path.basename(script))
     ? directRootFixtures.get(args[0]) : null;
   const prepared = admission ? await admission.prepare(args[2]) : null;
   try {

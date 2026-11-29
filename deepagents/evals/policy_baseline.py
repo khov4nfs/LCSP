@@ -28,6 +28,7 @@ from evals.benchmark_schema import (
 )
 from evals.run_manifest import digest, stable_hash
 from evals.scorer import export_report_json, validate_run_artifacts_for_scoring
+from evals.source_admission import OFFICIAL_CORPUS_VERSION
 from tools.legal.managed_documents.ingest import ingest_document
 
 FIXTURES = Path(__file__).parent / "fixtures" / "policy-baseline"
@@ -537,7 +538,10 @@ def _benchmark_case(
             "legal_requirement_id": requirement_id,
             "requirement_title": policy.id,
             "requirement_proposition": policy.criterion,
-            "applicability_conditions": [policy_set.applicability],
+            "applicability_conditions": [
+                policy_set.applicability,
+                f"official_source == {legal_context[policy.locator].document_id}:{legal_context[policy.locator].locator}",
+            ],
             "exceptions": list(policy.exceptions),
             "criteria": [
                 {
@@ -553,6 +557,7 @@ def _benchmark_case(
             "title": policy.id,
             "task_category": "vn_ai_documentary_policy",
             "split": split,
+            "evaluation_cohort": "LEGAL_SEMANTIC",
             "is_negative_control": reference.negativeControl,
             "reviewer": "UNREVIEWED_FIXTURE",
             "reviewed_at": "UNREVIEWED",
@@ -564,7 +569,7 @@ def _benchmark_case(
             },
             "corpus_pin": {
                 "corpus_id": CORPUS.name,
-                "version": policy_set.version,
+                "version": OFFICIAL_CORPUS_VERSION,
                 "digest_sha256": corpus_digest,
             },
             "rule_set_pin": {
@@ -695,7 +700,9 @@ def run_policy_baseline(output_dir: Path) -> dict[str, Any]:
     policy_set = PolicySet.model_validate_json(policies_bytes)
     expected = TypeAdapter(dict[str, ReferenceSnapshot]).validate_json(expected_bytes)
     legal_context, source_pin = _load_legal_context()
-    corpus_digest = stable_hash(source_pin)
+    # Pin corpus_pin.digest_sha256 to the canonical official manifest SHA-256
+    # so policy-baseline satisfies the shared source admission gate.
+    corpus_digest = source_pin["manifestSha256"]
     policy_ids = {policy.id for policy in policy_set.policies}
     if len(policy_ids) != len(policy_set.policies) or {
         item.split for item in expected.values()

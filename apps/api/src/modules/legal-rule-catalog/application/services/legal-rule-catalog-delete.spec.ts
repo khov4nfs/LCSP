@@ -20,6 +20,8 @@ describe("LegalRuleCatalogService.deleteCatalog", () => {
   function createService(overrides: {
     catalog?: { id: string; version: string } | null;
     activeRuns?: { id: string } | null;
+    resultHistory?: { id: string } | null;
+    selectionHistory?: { id: string } | null;
   }) {
     const catalogFindUnique =
       jest.fn<
@@ -30,32 +32,27 @@ describe("LegalRuleCatalogService.deleteCatalog", () => {
         ? overrides.catalog
         : { id: catalogId, version: "v1-catalog" },
     );
-
     const catalogDelete = jest.fn<(args: unknown) => Promise<{ id: string }>>();
     catalogDelete.mockResolvedValue({ id: catalogId });
+    const catalogUpdate = jest.fn<(args: unknown) => Promise<{ id: string }>>();
+    catalogUpdate.mockResolvedValue({ id: catalogId });
 
-    const preparationResultFindFirst =
-      jest.fn<(args: unknown) => Promise<{ id: string } | null>>();
-    preparationResultFindFirst.mockResolvedValue(
-      overrides.activeRuns !== undefined ? overrides.activeRuns : null,
+    // First lookup (filtered by run state) detects in-flight work; the second detects history.
+    const preparationResultFindFirst = jest.fn(
+      (args: { where: { preparationRun?: unknown } }) =>
+        Promise.resolve(
+          args.where.preparationRun
+            ? (overrides.activeRuns ?? null)
+            : (overrides.resultHistory ?? null),
+        ),
     );
-
-    const preparationResultDeleteMany =
-      jest.fn<(args: unknown) => Promise<{ count: number }>>();
-    preparationResultDeleteMany.mockResolvedValue({ count: 2 });
-
+    const preparationSelectionFindFirst = jest.fn((_args: unknown) => {
+      void _args;
+      return Promise.resolve(overrides.selectionHistory ?? null);
+    });
     const preparationRuleDeleteMany =
       jest.fn<(args: unknown) => Promise<{ count: number }>>();
     preparationRuleDeleteMany.mockResolvedValue({ count: 2 });
-
-    const preparationBatchDeleteMany =
-      jest.fn<(args: unknown) => Promise<{ count: number }>>();
-    preparationBatchDeleteMany.mockResolvedValue({ count: 1 });
-
-    const preparationSelectionDeleteMany =
-      jest.fn<(args: unknown) => Promise<{ count: number }>>();
-    preparationSelectionDeleteMany.mockResolvedValue({ count: 1 });
-
     const legalRuleDeleteMany =
       jest.fn<(args: unknown) => Promise<{ count: number }>>();
     legalRuleDeleteMany.mockResolvedValue({ count: 5 });
@@ -72,23 +69,12 @@ describe("LegalRuleCatalogService.deleteCatalog", () => {
       legalRuleCatalogVersion: {
         findUnique: catalogFindUnique,
         delete: catalogDelete,
+        update: catalogUpdate,
       },
-      preparationRuleResult: {
-        findFirst: preparationResultFindFirst,
-        deleteMany: preparationResultDeleteMany,
-      },
-      preparationRule: {
-        deleteMany: preparationRuleDeleteMany,
-      },
-      preparationRuleBatch: {
-        deleteMany: preparationBatchDeleteMany,
-      },
-      preparationRuleSelection: {
-        deleteMany: preparationSelectionDeleteMany,
-      },
-      legalRule: {
-        deleteMany: legalRuleDeleteMany,
-      },
+      preparationRuleResult: { findFirst: preparationResultFindFirst },
+      preparationRule: { deleteMany: preparationRuleDeleteMany },
+      preparationRuleSelection: { findFirst: preparationSelectionFindFirst },
+      legalRule: { deleteMany: legalRuleDeleteMany },
     };
 
     const mockPrisma = {
@@ -100,10 +86,7 @@ describe("LegalRuleCatalogService.deleteCatalog", () => {
     const writeInTx =
       jest.fn<(event: unknown, tx?: unknown) => Promise<void>>();
     writeInTx.mockResolvedValue(undefined);
-
-    const mockAudit = {
-      writeInTx,
-    } as unknown as AuditWriterService;
+    const mockAudit = { writeInTx } as unknown as AuditWriterService;
 
     // Catalog deletion does not read the graph.
     const service = new LegalRuleCatalogService(
@@ -116,16 +99,15 @@ describe("LegalRuleCatalogService.deleteCatalog", () => {
       mockTx,
       writeInTx,
       catalogDelete,
-      preparationResultDeleteMany,
+      catalogUpdate,
+      catalogFindUnique,
       preparationRuleDeleteMany,
-      preparationBatchDeleteMany,
-      preparationSelectionDeleteMany,
       legalRuleDeleteMany,
     };
   }
 
-  it("throws 404 when catalog is not found", async () => {
-    const { service } = createService({ catalog: null });
+  it("throws 404 when catalog is not found or already archived", async () => {
+    const { service, catalogFindUnique } = createService({ catalog: null });
     await expect(
       service.deleteCatalog(catalogId, actor, cid),
     ).rejects.toMatchObject({
@@ -137,10 +119,12 @@ describe("LegalRuleCatalogService.deleteCatalog", () => {
         }),
       },
     });
+    // The row lock finds nothing, so the missing catalog is rejected before the archived-state lookup.
+    expect(catalogFindUnique).not.toHaveBeenCalled();
   });
 
   it("throws 409 conflict when active or queued preparation runs exist", async () => {
-    const { service, catalogDelete } = createService({
+    const { service, catalogDelete, catalogUpdate } = createService({
       activeRuns: { id: "result-1" },
     });
     await expect(
@@ -155,59 +139,30 @@ describe("LegalRuleCatalogService.deleteCatalog", () => {
       },
     });
     expect(catalogDelete).not.toHaveBeenCalled();
+    expect(catalogUpdate).not.toHaveBeenCalled();
   });
 
-  it("cascades deletion and writes audit trail when idle", async () => {
+  it("hard-deletes an idle catalog without history and writes audit trail", async () => {
     const {
       service,
       mockTx,
       writeInTx,
       catalogDelete,
-      preparationResultDeleteMany,
+      catalogUpdate,
       preparationRuleDeleteMany,
-      preparationBatchDeleteMany,
-      preparationSelectionDeleteMany,
       legalRuleDeleteMany,
     } = createService({});
     const result = await service.deleteCatalog(catalogId, actor, cid);
 
     expect(result).toEqual({ id: catalogId, deleted: true });
-    expect(preparationResultDeleteMany).toHaveBeenCalledWith({
-      where: {
-        preparationRule: {
-          legalRule: {
-            catalogVersionId: catalogId,
-          },
-        },
-      },
-    });
     expect(preparationRuleDeleteMany).toHaveBeenCalledWith({
-      where: {
-        legalRule: {
-          catalogVersionId: catalogId,
-        },
-      },
-    });
-    expect(preparationBatchDeleteMany).toHaveBeenCalledWith({
-      where: {
-        selection: {
-          catalogVersionId: catalogId,
-        },
-      },
-    });
-    expect(preparationSelectionDeleteMany).toHaveBeenCalledWith({
-      where: {
-        catalogVersionId: catalogId,
-      },
+      where: { legalRule: { catalogVersionId: catalogId } },
     });
     expect(legalRuleDeleteMany).toHaveBeenCalledWith({
-      where: {
-        catalogVersionId: catalogId,
-      },
+      where: { catalogVersionId: catalogId },
     });
-    expect(catalogDelete).toHaveBeenCalledWith({
-      where: { id: catalogId },
-    });
+    expect(catalogDelete).toHaveBeenCalledWith({ where: { id: catalogId } });
+    expect(catalogUpdate).not.toHaveBeenCalled();
     expect(writeInTx).toHaveBeenCalledWith(
       expect.objectContaining({
         eventType: LEGAL_RULE_CATALOG_EVENTS.DELETED,
@@ -217,6 +172,41 @@ describe("LegalRuleCatalogService.deleteCatalog", () => {
       mockTx,
     );
   });
+
+  it.each([
+    ["a failed or settled preparation result", { resultHistory: { id: "r" } }],
+    ["a confirmed selection snapshot", { selectionHistory: { id: "s" } }],
+  ])(
+    "archives instead of deleting when the catalog owns %s",
+    async (_label, history) => {
+      const {
+        service,
+        catalogDelete,
+        catalogUpdate,
+        preparationRuleDeleteMany,
+        legalRuleDeleteMany,
+        writeInTx,
+      } = createService(history);
+      const result = await service.deleteCatalog(catalogId, actor, cid);
+
+      expect(result).toEqual({ id: catalogId, deleted: true });
+      // Immutable history (DB triggers) must never be touched; the name is released via deletedAt.
+      expect(catalogUpdate).toHaveBeenCalledWith({
+        where: { id: catalogId },
+        data: { deletedAt: expect.any(Date), updatedBy: actor },
+      });
+      expect(catalogDelete).not.toHaveBeenCalled();
+      expect(preparationRuleDeleteMany).not.toHaveBeenCalled();
+      expect(legalRuleDeleteMany).not.toHaveBeenCalled();
+      expect(writeInTx).toHaveBeenCalledWith(
+        expect.objectContaining({
+          eventType: LEGAL_RULE_CATALOG_EVENTS.DELETED,
+          resourceId: catalogId,
+        }),
+        expect.anything(),
+      );
+    },
+  );
 });
 
 describe("isEligibleLegalChunkStatus", () => {

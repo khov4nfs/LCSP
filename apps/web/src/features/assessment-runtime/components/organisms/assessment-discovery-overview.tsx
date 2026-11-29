@@ -1,11 +1,7 @@
 "use client";
 
 import { useCallback, useMemo, useRef, useState } from "react";
-import {
-  ASSESSMENT_DISCOVERY_RUN_STATUSES,
-  DISCOVERY_RULE_CANDIDATE_STATES,
-  type DiscoveryInterviewProposal,
-} from "@lcsp/contracts/assessment-domain";
+import { DISCOVERY_RULE_CANDIDATE_STATES, type DiscoveryInterviewProposal } from "@lcsp/contracts/assessment-domain";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -22,7 +18,9 @@ import {
   useStartAssessmentDiscovery,
 } from "@/lib/api/assessment-discovery-queries";
 import { computeDiscoveryProgress } from "../../utils/discovery-interaction";
+import { discoveryBatchHasFailure, discoveryBatchIsActive, selectDiscoveryRun } from "../../utils/discovery-runs";
 import { copy } from "../../utils/conversation-copy";
+import { DiscoveryRepositoryProgress } from "../molecules/discovery-repository-progress";
 import { DiscoveryProgress } from "../molecules/discovery-progress";
 import { SuggestedAnswerDecision } from "../molecules/suggested-answer-decision";
 import { SuggestedRuleList } from "../molecules/suggested-rule-list";
@@ -62,13 +60,14 @@ export function AssessmentDiscoveryOverview({
   rules: RuleLabel[];
   canDiscover: boolean;
   canChooseCandidates: boolean;
-  onChooseCandidates: (assessmentRuleIds: string[]) => void;
+  onChooseCandidates: (assessmentRuleIds: string[], options: { merge: boolean }) => void;
   onContinueToRuleSelection?: () => void;
 }) {
   const latest = useAssessmentDiscoveryLatestQuery(assessmentId);
   const start = useStartAssessmentDiscovery(assessmentId);
   const retryKey = useRef<string | null>(null);
   const [visibleQuestionCount, setVisibleQuestionCount] = useState(10);
+  const [viewedKey, setViewedKey] = useState<string | null>(null);
   const [interviewState, setInterviewState] = useState<{
     latestByQuestion: Map<string, DiscoveryInterviewProposal>;
     reviewComplete: boolean;
@@ -91,7 +90,10 @@ export function AssessmentDiscoveryOverview({
     () => new Map(rules.map((rule) => [rule.assessmentRuleId, rule.concept])),
     [rules],
   );
-  const run = latest.data?.available ? latest.data.run : null;
+  // The batch may contain several independent repository scans; the viewed pin controls evidence and questions.
+  const runs = latest.data?.available ? latest.data.runs : [];
+  const run = selectDiscoveryRun(runs, viewedKey);
+  const multiRepository = runs.length > 1;
   const candidatePages = useAssessmentDiscoveryCandidatesQuery(
     assessmentId,
     run?.runId ?? null,
@@ -102,10 +104,8 @@ export function AssessmentDiscoveryOverview({
     run?.runId ?? null,
     run?.discovery.available === true,
   );
-  const running =
-    run?.status === ASSESSMENT_DISCOVERY_RUN_STATUSES.queued ||
-    run?.status === ASSESSMENT_DISCOVERY_RUN_STATUSES.running;
-  const failed = run?.status === ASSESSMENT_DISCOVERY_RUN_STATUSES.failed;
+  const running = discoveryBatchIsActive(runs);
+  const failed = discoveryBatchHasFailure(runs);
   const available = run?.discovery.available ? run.discovery.discovery : null;
   const visibleCandidates =
     candidatePages.data?.pages.flatMap((page) => page.items) ??
@@ -226,6 +226,7 @@ export function AssessmentDiscoveryOverview({
             {copy("ruleAudit.discovery.running")}
           </p>
         ) : null}
+        <DiscoveryRepositoryProgress runs={runs} viewedKey={run?.repositoryKey ?? null} onView={setViewedKey} />
         {failed ? (
           <Alert role="status">
             <AlertDescription>
@@ -236,6 +237,7 @@ export function AssessmentDiscoveryOverview({
 
         {available ? (
           <div className="space-y-4 text-sm">
+            {multiRepository ? <p className="text-muted-foreground">{copy("ruleAudit.discovery.viewingRepository", { repository: run?.repositoryKey ?? "" })}</p> : null}
             <DiscoveryProgress
               progress={progress}
               candidateCount={available.ruleCandidateCount}
@@ -334,7 +336,7 @@ export function AssessmentDiscoveryOverview({
               hasRejectedContext={progress.rejectedCount > 0}
               canChooseCandidates={canChooseCandidates}
               selectableCandidateIds={selectableCandidateIds}
-              onChooseCandidates={onChooseCandidates}
+              onChooseCandidates={(ids) => onChooseCandidates(ids, { merge: multiRepository })}
               onLoadMore={() => void candidatePages.fetchNextPage()}
             />
 

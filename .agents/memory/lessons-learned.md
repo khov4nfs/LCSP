@@ -11,6 +11,16 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Resolution & Invariant**: Durable rule and regression evidence.
 ```
 
+### [2026-11-29] [ASSESSMENT/DISCOVERY-BATCH-TESTS] Test fixtures must return the batch contract
+- **Context / Symptom**: Discovery interaction tests stalled after the latest and start endpoints changed to one run per pinned repository.
+- **Root Cause**: The browser mocks still returned a single run, so client schema parsing rejected both responses and the test waited for UI that could never render.
+- **Resolution & Invariant**: Keep latest responses with `run` and `runs`, and start responses with `batchId`, `run`, and `runs`; verify a failed-run retry and a repository picker in scoped web tests.
+
+### [2026-11-29] [MIGRATION/ADDITIVE-PROOF] Compare historical canonical fields across additive migrations
+- **Context / Symptom**: The Assessment Root vertical migration proof reported changed canonical data after the repository-set migration.
+- **Root Cause**: Its JSON snapshot compared every AssessmentCase column, including newly backfilled repository-set proof fields that did not exist in the pre-deploy schema.
+- **Resolution & Invariant**: Exclude only the named additive fields from both sides of the historical-data comparison; retain migration-specific guards for the new repository set and continue comparing all older case fields.
+
 ## Process, architecture, and tooling
 
 - Before creating a command/query, compare a neighboring module such as Auth: use a use-case folder, typed command, handler, registration index, and CQRS dispatch. Put shared validation outside service-to-handler callbacks. Keep a tested facade only if callers need it. [API/COMMAND-ARCHITECTURE-PARITY]

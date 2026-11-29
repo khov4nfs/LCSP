@@ -461,3 +461,56 @@ def test_agent_server_result_metadata_cannot_authorize_retry_without_canonical_b
     }
     with pytest.raises(agent_server_client.AgentServerRunError):
         agent_server_client._raise_for_agent_server_error(result)
+
+
+def test_discovery_of_a_sibling_repository_does_not_reattach_to_the_active_run(monkeypatch):
+    fake_runs = _FakeRuns(
+        listed_runs=[
+            {
+                "run_id": "repo-a-run",
+                "status": "running",
+                "metadata": {
+                    "lcsp_boundary_name": "assessment_discovery_requested",
+                    "lcsp_work_item_id": "discovery-run-a",
+                },
+            }
+        ]
+    )
+    fake_client = _FakeClient(fake_runs)
+    _install_client(monkeypatch, fake_client)
+
+    agent_server_client.dispatch_agent_runtime_event(
+        "assessment_discovery_requested",
+        {"assessmentId": "assessment-1", "runId": "discovery-run-b"},
+        "correlation-1",
+        timeout_seconds=30,
+    )
+
+    assert fake_runs.create_calls == 1
+    assert fake_runs.created_kwargs["metadata"]["lcsp_work_item_id"] == "discovery-run-b"
+
+
+def test_redelivered_discovery_reattaches_to_its_own_active_run(monkeypatch):
+    fake_runs = _FakeRuns(
+        listed_runs=[
+            {
+                "run_id": "repo-a-run",
+                "status": "running",
+                "metadata": {
+                    "lcsp_boundary_name": "assessment_discovery_requested",
+                    "lcsp_work_item_id": "discovery-run-a",
+                },
+            }
+        ]
+    )
+    fake_client = _FakeClient(fake_runs)
+    _install_client(monkeypatch, fake_client)
+
+    agent_server_client.dispatch_agent_runtime_event(
+        "assessment_discovery_requested",
+        {"assessmentId": "assessment-1", "runId": "discovery-run-a"},
+        "correlation-1",
+        timeout_seconds=30,
+    )
+
+    assert fake_runs.create_calls == 0

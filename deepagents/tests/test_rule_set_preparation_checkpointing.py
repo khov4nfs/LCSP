@@ -38,6 +38,20 @@ def _allow_provider_free_model(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(usage_metering, "assert_model_identity",
                         lambda model, response=None: None if isinstance(model, _ParallelPreparationModel)
                         else original(model, response))
+    orig_wrap = usage_metering.UsageMeteringMiddleware.wrap_model_call
+    orig_awrap = usage_metering.UsageMeteringMiddleware.awrap_model_call
+    monkeypatch.setattr(
+        usage_metering.UsageMeteringMiddleware,
+        "wrap_model_call",
+        lambda self, request, handler: handler(request)
+        if isinstance(request.model, _ParallelPreparationModel)
+        else orig_wrap(self, request, handler),
+    )
+    async def _awrap(self, request, handler):
+        if isinstance(request.model, _ParallelPreparationModel):
+            return await handler(request)
+        return await orig_awrap(self, request, handler)
+    monkeypatch.setattr(usage_metering.UsageMeteringMiddleware, "awrap_model_call", _awrap)
 
 
 def test_preparation_inside_an_agent_server_run_writes_no_nested_checkpoints(tmp_path: Path) -> None:

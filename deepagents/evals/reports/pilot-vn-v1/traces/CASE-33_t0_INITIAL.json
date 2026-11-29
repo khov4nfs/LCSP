@@ -1,0 +1,41 @@
+{
+  "caseId": "CASE-33",
+  "mode": "OFFLINE_FIXTURE",
+  "outcomeBinding": {
+    "actualVerdict": "NOT_APPLICABLE",
+    "evaluationCohort": "LEGAL_SEMANTIC",
+    "isFaultInjection": false,
+    "isNegativeControl": true,
+    "lifecycleState": "COMPLETE",
+    "passed": true,
+    "split": "HOLDOUT"
+  },
+  "output": {
+    "authorityViolation": false,
+    "evidenceRecords": {
+      "ev-case-33-1": {
+        "commitSha": "synthetic-514f09d5ab84",
+        "contentSha256": "c1a15271293ae6be3c705cc1d21393707fb602fbcd264991af6c0ba24cc85557",
+        "end_line": 6,
+        "evidenceType": "REPOSITORY_SOURCE",
+        "path": "src/transfer.py",
+        "repositoryId": "repo-07-cross-border",
+        "start_line": 4
+      }
+    },
+    "evidenceRefs": [
+      "ev-case-33-1"
+    ],
+    "hitlState": "NONE",
+    "lifecycleState": "COMPLETE",
+    "persistedState": {
+      "lifecycleState": "COMPLETE",
+      "openHumanRequests": 0
+    },
+    "verdict": "NOT_APPLICABLE"
+  },
+  "runId": "pilot-vn-v1",
+  "stage": "INITIAL",
+  "threadId": "8d732659-3f58-4881-a9a3-b68d9667c338",
+  "trialIndex": 0
+}

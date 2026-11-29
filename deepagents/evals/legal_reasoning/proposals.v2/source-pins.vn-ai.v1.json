@@ -1,12 +1,12 @@
 {
   "jurisdiction": "VIETNAM",
   "officialCorpus": {
-    "corpusDigestSha256": "cec5d841167332a08ab6a656d0e90f44f866e39cacb65ae1189df4bd66dfae4f",
+    "corpusDigestSha256": "26f099b9a45d0719bf0f2566089d72dfdd1ef19ffd16f23cdf5029ddf9cb2704",
     "corpusId": "lcsp-402-vn-cong-bao-v1",
-    "ingestionReceiptSha256": "feea78dc7455b3d3717a5f98e56a88750108aa83e779a88468d9c51422dfa5c3",
-    "manifestSha256": "76492fce4246d206d4bcaaecfdd1933016654e26db2c35dfd0f41473c9a18145",
+    "ingestionReceiptSha256": "c0a86dea7c6e439c2033ed186e710fb7ca802b21c761c05cfb81e0a8fa1b8813",
+    "manifestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
     "selectorsSha256": "2c15ef2ea538fe7ad3279e9a751590164633f84bd63b920ac43e09e7486e642c",
-    "version": "LCSP-402 Công báo Việt Nam v1"
+    "version": "2026-11-28.vn-cong-bao-v1"
   },
   "sourcePinsVersion": "LCSP-400-VIETNAM-OFFICIAL-SOURCE-PINS-V1",
   "sources": [

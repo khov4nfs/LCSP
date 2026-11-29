@@ -102,14 +102,16 @@ def integrate_p14_artifacts(
         for line in Path(trials_path).read_text(encoding="utf-8").splitlines()
         if line.strip()
     ]
-    p14_cases = load_benchmark_cases(Path(p14_cases_path))
-    p14_case_by_id = {case.case_id: case for case in p14_cases}
     candidate_cases = load_dataset(candidate_cases_path)
     vietnam_cases = (
         bool(candidate_cases)
         and candidate_cases[0].get("datasetVersion")
         == "LCSP-400-VIETNAM-AI-CANDIDATES-V1"
     )
+    p14_cases = load_benchmark_cases(
+        Path(p14_cases_path), require_official_vn=vietnam_cases
+    )
+    p14_case_by_id = {case.case_id: case for case in p14_cases}
     rubric = _read_json(
         Path(rubric_path)
         if rubric_path
@@ -793,7 +795,16 @@ def validate_case_mapping(
         raise TypeError("P14_CASE_MAPPING_STRUCTURE_INVALID")
     p14_case_list = list(p14_cases)
     candidate_digest = _canonical_sha256(candidate_cases)
-    p14_digest = stable_hash([case.model_dump() for case in p14_case_list])
+    p14_digest = stable_hash(
+        [
+            {
+                k: v
+                for k, v in case.model_dump().items()
+                if not (k == "evaluation_cohort" and v is None)
+            }
+            for case in p14_case_list
+        ]
+    )
     source_digest = _canonical_sha256(source_pins)
     expected_pins = pinned_inputs
     if expected_pins.get("candidateDatasetSha256") != candidate_digest:
@@ -1146,7 +1157,7 @@ def _validate_official_vn_mapping(
         if (
             case.corpus_pin.corpus_id != official["corpusId"]
             or case.corpus_pin.version != official["version"]
-            or case.corpus_pin.digest_sha256 != official["corpusDigestSha256"]
+            or case.corpus_pin.digest_sha256 != official["manifestSha256"]
             or cohort_row.get("sourceKind") != "OFFICIAL_PINNED_LAW"
             or cohort_row.get("jurisdiction") != "VIETNAM"
             or cohort_row.get("corpusId") != case.corpus_pin.corpus_id
@@ -1983,12 +1994,21 @@ def _execution_subset(
     for key, value in expected_pins.items():
         if pins.get(key) != stable_hash(value):
             raise ValueError(f"P14_EXECUTION_SUBSET_PIN_MISMATCH:{key}")
+    require_official_vn = bool(
+        (pins.get("sourceAdmission") or {}).get("requiredOfficialVn", True)
+    )
     expected = [
         {
             "caseId": c.case_id,
             "stage": stage.stage,
             "trialIndex": trial,
             "mode": config.get("mode"),
+            "evaluationCohort": (c.evaluation_cohort or "ARCHIVED_DIAGNOSTIC")
+            if require_official_vn
+            else "ARCHIVED_DIAGNOSTIC",
+            "split": c.split,
+            "isFaultInjection": c.is_fault_injection,
+            "isNegativeControl": c.is_negative_control,
         }
         for c in selected
         for trial in range(config.get("trials_per_case", 3))

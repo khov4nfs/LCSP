@@ -10,6 +10,8 @@ import subprocess
 import sys
 import threading
 import time
+import urllib.error
+import urllib.request
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -43,6 +45,7 @@ def main() -> int:
     processes: list[subprocess.Popen[bytes]] = []
     if role in {"combined", "server"}:
         agent_server_command = _agent_server_command()
+        _wait_for_api_before_server(agent_server_command)
         processes.append(
             _start(
                 agent_server_command,
@@ -195,6 +198,42 @@ def _agent_runtime_role() -> str:
             "LCSP_AGENT_RUNTIME_ROLE must be one of: combined, server, bridge"
         )
     return configured
+
+
+def _wait_for_api_before_server(command: Sequence[str]) -> None:
+    """Business purpose: Let the LCSP local agent server register Root capacity only once the API can answer.
+
+    Business rules:
+    - The local server registers its incarnation with the API during startup and exits if it cannot, so
+      it must not start before the API is reachable (in development the API compiles in parallel).
+    - Other server commands keep their existing startup behavior.
+    Execution flow:
+    1. Poll the API health endpoint until it answers 200 or the configured readiness timeout elapses.
+    Failure cases:
+    - A timeout raises, so the supervisor reports a clear dependency failure instead of a half-started server.
+    Side effects:
+    - Read-only HTTP polling of the API health endpoint.
+    """
+    base = os.environ.get("NESTJS_API_BASE_URL", "").strip()
+    if not base or not _uses_lcsp_local_server(command):
+        return
+    timeout = float(os.environ.get("LCSP_AGENT_RUNTIME_API_READY_TIMEOUT_SECONDS", "60"))
+    health_url = f"{base.rstrip('/')}/health"
+    deadline = time.monotonic() + max(timeout, 0)
+    last_error = "unknown"
+    while True:
+        try:
+            with urllib.request.urlopen(health_url, timeout=2.0) as response:
+                if response.status == 200:
+                    return
+                last_error = f"HTTP {response.status}"
+        except (urllib.error.URLError, OSError) as error:
+            last_error = error.__class__.__name__
+        if time.monotonic() >= deadline:
+            raise RuntimeError(
+                f"Nest API was not ready before starting the LCSP local agent server: {health_url} ({last_error})"
+            )
+        time.sleep(0.5)
 
 
 def _uses_langgraph_dev(command: Sequence[str]) -> bool:

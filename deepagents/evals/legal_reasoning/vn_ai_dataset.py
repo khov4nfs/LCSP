@@ -18,6 +18,10 @@ from evals.legal_reasoning.p14_cohort import (
 from evals.legal_reasoning.splits import build_split_manifest, VIETNAM_EXPLICIT_SPLITS
 from evals.policy_baseline import CORPUS, FIXTURES, _load_legal_context
 from evals.run_manifest import stable_hash
+from evals.source_admission import (
+    OFFICIAL_CORPUS_VERSION,
+    TRUSTED_OFFICIAL_MANIFEST_SHA256,
+)
 
 PACKAGE = Path(__file__).resolve().parent
 DATASET_VERSION = "LCSP-400-VIETNAM-AI-CANDIDATES-V1"
@@ -666,11 +670,10 @@ def build_vn_ai_assets(source_cases_path: Path, output_dir: Path) -> dict[str, A
     - Reads checked-in legal/evaluation assets and writes only to the caller-selected evaluation directory."""
     source_raw = json.loads(source_cases_path.read_text(encoding="utf-8"))
     source_rows = source_raw["cases"] if isinstance(source_raw, dict) else source_raw
-    parsed = load_benchmark_cases(source_cases_path, split="ALL")
+    parsed = load_benchmark_cases(source_cases_path, split="ALL", require_official_vn=False)
     by_id = {row.case_id: row for row in parsed}
     refs = json.loads((FIXTURES / "expected.json").read_text(encoding="utf-8"))
     legal_context, corpus_sources = _load_legal_context()
-    corpus_pin = parsed[0].corpus_pin
     manifest = json.loads((CORPUS / "manifest.json").read_text(encoding="utf-8"))
     docs = {row["number"]: row for row in manifest["documents"]}
     selected = [copy.deepcopy(row) for row in source_rows if row["case_id"] not in OMIT]
@@ -693,13 +696,21 @@ def build_vn_ai_assets(source_cases_path: Path, output_dir: Path) -> dict[str, A
         group = _group(raw["case_id"], rule.rule_id, facts)
         split = VIETNAM_EXPLICIT_SPLITS[group]
         raw["split"] = split
+        raw["evaluation_cohort"] = "LEGAL_SEMANTIC"
+        raw["corpus_pin"]["version"] = OFFICIAL_CORPUS_VERSION
+        raw["corpus_pin"]["digest_sha256"] = TRUSTED_OFFICIAL_MANIFEST_SHA256
+        prov_ref = raw["legal_provisions"][0]
+        source_cond = f"official_source == {prov_ref['document_id']}:{prov_ref['locator']}"
+        conditions = list(meta["conditions"])
+        if source_cond not in conditions:
+            conditions.append(source_cond)
         raw["rule_definitions"][0]["rule_id"] = meta["targetRuleId"]
         raw["rule_definitions"][0]["requirement_title"] = meta["targetRuleId"]
         raw["rule_definitions"][0]["legal_requirement_id"] = f"LR-{meta['targetRuleId']}"
         raw["rule_definitions"][0]["concept"] = meta["semanticGroup"]
         raw["rule_definitions"][0]["requirement_proposition"] = meta["action"]
         raw["rule_definitions"][0]["criteria"] = meta["criteria"]
-        raw["rule_definitions"][0]["applicability_conditions"] = meta["conditions"]
+        raw["rule_definitions"][0]["applicability_conditions"] = conditions
         raw["rule_definitions"][0]["exceptions"] = meta["exceptions"]
         raw["rule_set_pin"]["rule_ids"] = [meta["targetRuleId"]]
         raw["rule_set_pin"]["digest_sha256"] = stable_hash(raw["rule_definitions"])
@@ -811,6 +822,7 @@ def build_vn_ai_assets(source_cases_path: Path, output_dir: Path) -> dict[str, A
         model_data[case.case_id] = raw
         group_by_case[case.case_id] = group
 
+    corpus_pin = next(iter(models.values())).corpus_pin
     provision_index: dict[str, dict[str, Any]] = {}
     for case in models.values():
         for provision in case.legal_provisions:
@@ -988,7 +1000,7 @@ def build_vn_ai_assets(source_cases_path: Path, output_dir: Path) -> dict[str, A
                 "targetRuleId": rule.rule_id,
                 "proposition": meta["action"],
                 "actor": meta["actor"],
-                "conditions": meta["conditions"],
+                "conditions": list(rule.applicability_conditions),
                 "exceptions": meta["exceptions"],
                 "provisionRefs": sorted(set(target_refs)),
                 "semanticGroupId": semantic_group,
@@ -1033,13 +1045,14 @@ def build_vn_ai_assets(source_cases_path: Path, output_dir: Path) -> dict[str, A
             }
         )
 
+    official_corpus_digest = stable_hash(corpus_sources)
     source_pins = {
         "sourcePinsVersion": "LCSP-400-VIETNAM-OFFICIAL-SOURCE-PINS-V1",
         "jurisdiction": "VIETNAM",
         "officialCorpus": {
             "corpusId": corpus_pin.corpus_id,
             "version": corpus_pin.version,
-            "corpusDigestSha256": corpus_pin.digest_sha256,
+            "corpusDigestSha256": official_corpus_digest,
             "manifestSha256": corpus_sources["manifestSha256"],
             "selectorsSha256": corpus_sources["selectorsSha256"],
             "ingestionReceiptSha256": corpus_sources["ingestionReceiptSha256"],
@@ -1052,7 +1065,7 @@ def build_vn_ai_assets(source_cases_path: Path, output_dir: Path) -> dict[str, A
         "cohortPurpose": "ASSESSMENT_ROOT_EXECUTABLE_CANDIDATES_NOT_REVIEWED_GOLD",
         "corpusId": corpus_pin.corpus_id,
         "corpusVersion": corpus_pin.version,
-        "corpusDigestSha256": corpus_pin.digest_sha256,
+        "corpusDigestSha256": official_corpus_digest,
         "cases": cohort_rows,
     }
     cohort["cohortSha256"] = cohort_digest(cohort)
@@ -1143,6 +1156,7 @@ def build_vn_ai_assets(source_cases_path: Path, output_dir: Path) -> dict[str, A
         (output_dir / name).write_text(content, encoding="utf-8", newline="\n")
         if output_dir.resolve() != PACKAGE.resolve():
             (PACKAGE / name).write_text(content, encoding="utf-8", newline="\n")
+    load_benchmark_cases(output_dir / "p14-cases.vn-ai.v1.json", split="ALL", require_official_vn=True)
     return {
         "candidateCaseCount": len(candidates),
         "mappedCaseCount": len(mapping_rows),
