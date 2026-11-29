@@ -47,6 +47,19 @@ class GovernedRunnerApi(FakeApi):
             "nextOffset": None,
         }
 
+    def fail_rule_set_preparation(self, run_id: str, reason: str) -> dict:
+        self.calls.append(("fail", (run_id, reason)))
+        is_budget = reason in {
+            "AGENT_BUDGET_REACHED",
+            "CALL_LIMIT_EXCEEDED",
+            "TOKEN_LIMIT_EXCEEDED",
+            "BUDGET_EXHAUSTED",
+        }
+        return {
+            "preparationRunId": run_id,
+            "executionState": "PAUSED" if is_budget else "FAILED",
+        }
+
     def request_invocation_admission(self, payload: dict) -> dict:
         idx = len(self.admissions)
         self.timeline.append(f"ADMIT:{idx}")

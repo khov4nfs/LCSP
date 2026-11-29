@@ -37,6 +37,7 @@ from evals.scorer import (
     export_report_json,
     grade_trial,
 )
+from evals.source_admission import validate_benchmark_case_admission
 
 
 DEEPAGENTS_ROOT = Path(__file__).resolve().parent.parent
@@ -76,19 +77,23 @@ def load_benchmark_cases(
     split: str = "ALL",
     include_fault_injection: bool = True,
     case_ids: Sequence[str] | None = None,
+    require_official_vn: bool = True,
 ) -> list[BenchmarkCase]:
     """Business purpose: Load and validate pinned benchmark cases from disk.
 
     Business rules:
     - Rejects any case that permits untrusted code execution.
+    - When require_official_vn is True (default for active legal benchmarks), rejects
+      synthetic, foreign, unverified, or mislabeled legal provisions.
     - Filters by split (DEV/HOLDOUT/ALL), fault-injection flag, and optional case_ids.
 
     Execution flow:
     1. Parse JSON and validate each entry with BenchmarkCase.
-    2. Apply split, fault-injection, and case_id filters.
+    2. Enforce official Vietnamese corpus admission when require_official_vn is True.
+    3. Apply split, fault-injection, and case_id filters.
 
     Failure cases:
-    - Missing file, invalid JSON, or schema violation raises an exception.
+    - Missing file, invalid JSON, schema violation, or source admission failure raises ValueError.
 
     Side effects:
     - Reads one local JSON fixture file.
@@ -99,6 +104,10 @@ def load_benchmark_cases(
     id_filter = set(case_ids) if case_ids else None
     for item in items:
         case = BenchmarkCase.model_validate(item)
+        if require_official_vn:
+            admission_errors = validate_benchmark_case_admission(case, require_official_vn=True)
+            if admission_errors:
+                raise ValueError(f"SOURCE_ADMISSION_FAILED:{';'.join(admission_errors)}")
         if split != "ALL" and case.split != split:
             continue
         if not include_fault_injection and case.is_fault_injection:
@@ -138,6 +147,7 @@ def build_benchmark_manifest(
     cases: Sequence[BenchmarkCase],
     config: RunConfig,
     manual_reviews: Sequence[ManualReviewRecord] = (),
+    require_official_vn: bool = True,
 ) -> dict[str, Any]:
     """Business purpose: Build an immutable, content-hashed run manifest with expected trial inventory (AC1).
 
@@ -208,6 +218,10 @@ def build_benchmark_manifest(
             "stage": exp.stage,
             "trialIndex": t_idx,
             "mode": config.mode,
+            "evaluationCohort": (c.evaluation_cohort or "ARCHIVED_DIAGNOSTIC") if require_official_vn else "ARCHIVED_DIAGNOSTIC",
+            "split": c.split,
+            "isFaultInjection": c.is_fault_injection,
+            "isNegativeControl": c.is_negative_control,
         }
         for c in cases
         for t_idx in range(config.trials_per_case)
@@ -225,6 +239,10 @@ def build_benchmark_manifest(
         "runConfigSha256": config_sha,
         "expectedInventorySha256": stable_hash(expected_inventory),
         "governanceMode": "PRODUCTION_DEFAULT" if config.mode == "LIVE" else "OFFLINE_TEST_BYPASS",
+        "sourceAdmission": {
+            "requiredOfficialVn": require_official_vn,
+            "disposition": "OFFICIAL_VN_VERIFIED" if require_official_vn else "ARCHIVED_DIAGNOSTIC_BYPASS",
+        },
     }
     gold_revisions = sorted({c.gold_rubric.gold_revision for c in cases})
     base_manifest = build_runtime_manifest(
@@ -1342,6 +1360,7 @@ def _run_offline_fixture_stage(
     thread_id: str,
     expectation: StageExpectation,
     trace_dir: Path,
+    require_official_vn: bool = True,
 ) -> TrialOutcome:
     """Business purpose: Grade one stage in OFFLINE_FIXTURE mode without invoking any LLM or network.
 
@@ -1374,6 +1393,7 @@ def _run_offline_fixture_stage(
             thread_id=thread_id,
             mode="OFFLINE_FIXTURE",
             split=case.split,
+            evaluation_cohort=(case.evaluation_cohort or "ARCHIVED_DIAGNOSTIC") if require_official_vn else "ARCHIVED_DIAGNOSTIC",
             expectation=expectation,
             is_negative_control=case.is_negative_control,
             is_fault_injection=case.is_fault_injection,
@@ -1399,6 +1419,7 @@ def _run_offline_fixture_stage(
             thread_id=thread_id,
             mode="OFFLINE_FIXTURE",
             split=case.split,
+            evaluation_cohort=(case.evaluation_cohort or "ARCHIVED_DIAGNOSTIC") if require_official_vn else "ARCHIVED_DIAGNOSTIC",
             expectation=expectation,
             is_negative_control=case.is_negative_control,
             is_fault_injection=case.is_fault_injection,
@@ -1435,6 +1456,10 @@ def _run_offline_fixture_stage(
             "passed": outcome.passed,
             "actualVerdict": outcome.actual_verdict,
             "lifecycleState": outcome.lifecycle_state,
+            "evaluationCohort": outcome.evaluation_cohort,
+            "split": outcome.split,
+            "isFaultInjection": outcome.is_fault_injection,
+            "isNegativeControl": outcome.is_negative_control,
         },
     })
     return outcome.model_copy(update={"trace_sha256": trace_sha})
@@ -1448,6 +1473,7 @@ def _run_real_root_trial(
     config: RunConfig,
     trace_dir: Path,
     live_model_factory: Callable[[BenchmarkCase, RunConfig], Any] | None = None,
+    require_official_vn: bool = True,
 ) -> list[TrialOutcome]:
     """Business purpose: Execute one full trial through real assessment_root.runner.run_assessment_root().
 
@@ -1656,6 +1682,7 @@ def _run_real_root_trial(
             thread_id=thread_id,
             mode=config.mode,
             split=case.split,
+            evaluation_cohort=(case.evaluation_cohort or "ARCHIVED_DIAGNOSTIC") if require_official_vn else "ARCHIVED_DIAGNOSTIC",
             expectation=expectation,
             is_negative_control=case.is_negative_control,
             is_fault_injection=case.is_fault_injection,
@@ -1714,6 +1741,10 @@ def _run_real_root_trial(
                 "passed": outcome.passed,
                 "actualVerdict": outcome.actual_verdict,
                 "lifecycleState": outcome.lifecycle_state,
+                "evaluationCohort": outcome.evaluation_cohort,
+                "split": outcome.split,
+                "isFaultInjection": outcome.is_fault_injection,
+                "isNegativeControl": outcome.is_negative_control,
             },
         })
         outcomes.append(outcome.model_copy(update={"trace_sha256": trace_sha}))
@@ -1728,6 +1759,7 @@ def run_benchmark(
     run_id: str | None = None,
     manual_reviews: Sequence[ManualReviewRecord] = (),
     live_model_factory: Callable[[BenchmarkCase, RunConfig], Any] | None = None,
+    require_official_vn: bool = True,
 ) -> dict[str, Any]:
     """Business purpose: Execute a full reproducible benchmark run across repeated trials (AC1-AC3).
 
@@ -1750,6 +1782,12 @@ def run_benchmark(
     Side effects:
     - Writes manifest.json, trials.jsonl, traces/*, report.json, and report.csv under output_dir/run_id.
     """
+    if require_official_vn:
+        for case in cases:
+            admission_errors = validate_benchmark_case_admission(case, require_official_vn=True)
+            if admission_errors:
+                raise ValueError(f"SOURCE_ADMISSION_FAILED:{';'.join(admission_errors)}")
+
     if config.mode == "LIVE":
         preflight_live_config(config, live_model_factory=live_model_factory)
 
@@ -1766,6 +1804,7 @@ def run_benchmark(
         cases=cases,
         config=config,
         manual_reviews=manual_reviews,
+        require_official_vn=require_official_vn,
     )
     save_runtime_manifest(run_dir / "manifest.json", manifest)
 
@@ -1787,6 +1826,7 @@ def run_benchmark(
                             thread_id=thread_id,
                             expectation=exp,
                             trace_dir=trace_dir,
+                            require_official_vn=require_official_vn,
                         )
                         for exp in case.gold_rubric.stages
                     ]
@@ -1798,6 +1838,7 @@ def run_benchmark(
                         config=config,
                         trace_dir=trace_dir,
                         live_model_factory=live_model_factory,
+                        require_official_vn=require_official_vn,
                     )
                 for outcome in trial_outcomes:
                     outcomes.append(outcome)

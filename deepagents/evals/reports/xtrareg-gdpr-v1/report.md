@@ -1,4 +1,7 @@
-# XTRAREG GDPR diagnostic evaluation
+# [SUPERSEDED · ARCHIVED DIAGNOSTIC] XTRAREG GDPR diagnostic evaluation
+
+> **Status:** `SUPERSEDED_NON_ACCEPTANCE` (Archived scorer diagnostic only; NOT valid LCSP legal evidence).
+> Per the 2026-11-28 LCSP normative authority decision, GDPR/foreign legislation is excluded from active legal benchmarks and acceptance. Active P05/LCSP-400/LCSP-402 legal evaluation uses `deepagents/evals/fixtures/xtrareg_vn_cong_bao_v1_source.json` and `xtrareg_vn_cong_bao_v1_gold.json` backed by `lcsp-402-vn-cong-bao-v1`.
 
 The pinned synthetic fixture contains 25 source nodes and 30 annotations (14 DEV and 16 HOLDOUT). Its approval status is `SYNTHETIC_NOT_REVIEWED`. Reviewer IDs and adjudication fields are fixture values. The fixture exercises scorer behavior offline.
 

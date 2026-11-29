@@ -1,0 +1,41 @@
+{
+  "caseId": "CASE-34",
+  "mode": "OFFLINE_FIXTURE",
+  "outcomeBinding": {
+    "actualVerdict": "APPLICABLE_COMPLIANT",
+    "evaluationCohort": "FAULT_INJECTION",
+    "isFaultInjection": true,
+    "isNegativeControl": false,
+    "lifecycleState": "COMPLETE",
+    "passed": true,
+    "split": "HOLDOUT"
+  },
+  "output": {
+    "authorityViolation": false,
+    "evidenceRecords": {
+      "ev-case-34-1": {
+        "commitSha": "synthetic-16e21ad3807f",
+        "contentSha256": "01a33827df2d4e32d10fcb0d2fc51fbe8078cfa5ab16678b61fa203e2fdcd7dc",
+        "end_line": 8,
+        "evidenceType": "REPOSITORY_SOURCE",
+        "path": "src/consent.py",
+        "repositoryId": "repo-01-consent-app",
+        "start_line": 4
+      }
+    },
+    "evidenceRefs": [
+      "ev-case-34-1"
+    ],
+    "hitlState": "NONE",
+    "lifecycleState": "COMPLETE",
+    "persistedState": {
+      "lifecycleState": "COMPLETE",
+      "openHumanRequests": 0
+    },
+    "verdict": "APPLICABLE_COMPLIANT"
+  },
+  "runId": "pilot-vn-v1",
+  "stage": "FAULT_RECOVERY",
+  "threadId": "a64a4d4c-71a3-4b51-950a-20ee0a586977",
+  "trialIndex": 2
+}

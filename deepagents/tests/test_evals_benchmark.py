@@ -151,7 +151,7 @@ def test_regression_authority_and_completion_gates_enforced():
     # Legal source text & search serve real per-case data
     prov = case.legal_provisions[0]
     assert client.legal_source_text(prov.document_id, prov.locator)["content"] == prov.content
-    assert len(client.legal_source_search(case.case_id)["matches"]) == 1
+    assert len(client.legal_source_search(prov.content.splitlines()[0][:24])["matches"]) >= 1
 
     # Completion gate blocks finalization while rule is undecided
     blocked = client.request_finalization()
@@ -283,10 +283,10 @@ def test_regression_live_preflight_and_simulated_provider_execution(tmp_path, mo
         run_id="live-sim-1",
         live_model_factory=lambda case, _cfg: _build_scripted_model_for_case(case, "src/consent.py"),
     )
-    usage = report["semanticReliability"]["overall"]["usage"]
+    usage = report["technicalControls"]["usage"]
     assert usage["simulatedProviderCalls"] > 0
     assert usage["physicalAttempts"] == 0
-    assert report["semanticReliability"]["overall"]["passedTrials"] == 1
+    assert report["technicalControls"]["passedTrials"] == 1
 
 
 def test_regression_real_scripted_assessment_root_hitl_and_fault_recovery(tmp_path, monkeypatch):
@@ -302,9 +302,9 @@ def test_regression_real_scripted_assessment_root_hitl_and_fault_recovery(tmp_pa
         output_dir=tmp_path,
         run_id="scripted-real-root",
     )
-    assert report["semanticReliability"]["overall"]["usage"]["physicalAttempts"] == 0
-    assert report["semanticReliability"]["overall"]["usage"]["scriptedInvocations"] > 0
-    assert report["semanticReliability"]["overall"]["passedTrials"] == 3
+    assert report["technicalControls"]["usage"]["physicalAttempts"] == 0
+    assert report["technicalControls"]["usage"]["scriptedInvocations"] > 0
+    assert report["technicalControls"]["passedTrials"] == 3
     assert report["faultInjectionRecovery"]["passedTrials"] == 1
     assert report["invariantCoverage"]["completionGateUndecidedRule"] == "NOT_TESTED"
     assert report["invariantCoverage"]["outOfScopeRuleRejection"] == "NOT_TESTED"
@@ -322,14 +322,14 @@ def test_regression_real_scripted_assessment_root_hitl_and_fault_recovery(tmp_pa
         output_dir=tmp_path,
         run_id="hitl-mismatch",
     )
-    assert mismatch_report["semanticReliability"]["overall"]["failuresByCode"].get("HITL_FIXTURE_ANSWER_MISMATCH") == 1
+    assert mismatch_report["technicalControls"]["failuresByCode"].get("HITL_FIXTURE_ANSWER_MISMATCH") == 1
 
 
 def test_regression_p15_fail_closed_and_cli_model_route(tmp_path):
     reviews = load_manual_reviews(REVIEWS_PATH)
     # Missing trial in trial_metadata_by_key fails closed
     with pytest.raises(ValueError, match="MANUAL_REVIEW_TRIAL_NOT_FOUND"):
-        score_manual_reviews(reviews, expected_run_id="pilot-v1", trial_metadata_by_key={})
+        score_manual_reviews(reviews, expected_run_id="pilot-vn-v1", trial_metadata_by_key={})
 
     # CLI accepts --model-route
     rc = cli_main([
@@ -439,4 +439,4 @@ def test_regression_gold_evidence_content_criterion_and_hitl_resolves_fact_false
         run_id="setup-fail-recorded",
         live_model_factory=_boom,
     )
-    assert err_report["semanticReliability"]["overall"]["failedTrials"] == 1
+    assert err_report["technicalControls"]["failedTrials"] == 1

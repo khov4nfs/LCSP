@@ -24,6 +24,7 @@ from rule_set_preparation.xtrareg_eval import (
     compare_direct_draft_vs_preparation,
     evaluate_xtrareg_chain,
 )
+from evals.source_admission import validate_xtrareg_source_admission
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -61,6 +62,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--xtrareg-source", type=Path, help="XTRAREG pinned legal source JSON")
     parser.add_argument("--xtrareg-candidate", type=Path, help="Frozen Preparation output for XTRAREG chain scoring")
     parser.add_argument("--xtrareg-direct-draft", type=Path, help="Optional Direct Draft output for paired comparison")
+    parser.add_argument("--allow-archived-diagnostic", action="store_true", help="Explicitly allow archived non-acceptance diagnostic fixtures (e.g. historical GDPR scorer tests)")
     args = parser.parse_args(argv)
     if any(path is not None for path in (args.xtrareg_gold, args.xtrareg_source, args.xtrareg_candidate, args.xtrareg_direct_draft)):
         if args.xtrareg_gold is None or args.xtrareg_source is None or args.xtrareg_candidate is None:
@@ -75,6 +77,20 @@ def main(argv: list[str] | None = None) -> int:
         if args.xtrareg_direct_draft is not None:
             inputs["directDraft"] = args.xtrareg_direct_draft.read_bytes()
         artifacts = {name: json.loads(raw) for name, raw in inputs.items()}
+        admission_errors = validate_xtrareg_source_admission(artifacts["source"])
+        # Fail closed by default for active legal evaluation; only allow archived
+        # non-acceptance diagnostics when --allow-archived-diagnostic is explicitly set.
+        if admission_errors and not args.allow_archived_diagnostic:
+            print(json.dumps({
+                "sourceAdmission": {"passed": False, "errors": admission_errors},
+                "reviewedEvidenceGate": {
+                    "status": "BLOCKED",
+                    "blockingReasons": admission_errors,
+                    "legalMeaningVerified": False,
+                    "liveModelReliabilityProven": False,
+                },
+            }, indent=2, ensure_ascii=False))
+            return 3
         if "directDraft" in artifacts:
             x_report = compare_direct_draft_vs_preparation(
                 artifacts["gold"], artifacts["source"], artifacts["directDraft"], artifacts["candidate"],
@@ -83,9 +99,16 @@ def main(argv: list[str] | None = None) -> int:
             x_report = evaluate_xtrareg_chain(artifacts["gold"], artifacts["source"], artifacts["candidate"])
 
         x_report["inputProvenance"] = {name + "Sha256": sha256(raw).hexdigest() for name, raw in inputs.items()}
+        x_report["sourceAdmission"] = {
+            "passed": len(admission_errors) == 0,
+            "errors": admission_errors,
+        }
+        blocking_reasons = ["XTRAREG_REVIEWED_EVIDENCE_REQUIRED"]
+        if admission_errors:
+            blocking_reasons.extend(admission_errors)
         x_report["reviewedEvidenceGate"] = {
             "status": "BLOCKED",
-            "blockingReasons": ["XTRAREG_REVIEWED_EVIDENCE_REQUIRED"],
+            "blockingReasons": blocking_reasons,
             "legalMeaningVerified": False,
             "liveModelReliabilityProven": False,
         }
