@@ -390,6 +390,21 @@ export async function startStack({
     { times = 1, concurrent = false } = {},
     startHistoricalPreparation = false,
   ) {
+    if (startHistoricalPreparation) {
+      await q(
+        `INSERT INTO "LegalSourceDocumentBlob"(sha256, bytes, "byteLength")
+         VALUES ('181b8687613093eaf42d09af506999a22c7b13453ede8ef574ac48de2e1fdd1b', 'sample'::bytea, 6)
+         ON CONFLICT (sha256) DO NOTHING`,
+      );
+      await q(
+        `UPDATE "LegalSourceDocument"
+         SET "sourceUrl" = 'https://congbaocdn.chinhphu.vn/180507251028987904/2026/1/26/l134signed-176941401701024378539.pdf',
+             "sourceSha256" = 'sha256:181b8687613093eaf42d09af506999a22c7b13453ede8ef574ac48de2e1fdd1b',
+             "blobSha256" = '181b8687613093eaf42d09af506999a22c7b13453ede8ef574ac48de2e1fdd1b'
+         WHERE "legalSourceVersionId" = $1 AND "blobSha256" IS NULL`,
+        [legalSourceId],
+      );
+    }
     const events = Array.from({ length: times }, () => ({
       legalSourceVersionId: legalSourceId,
       correlationId: randomUUID(),
