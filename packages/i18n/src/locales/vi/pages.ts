@@ -1072,11 +1072,38 @@ export const viPages = {
       },
     },
     notice: {
-      paused: "Đã tạm dừng. Hãy tiếp tục khi bạn sẵn sàng.",
+      paused: "Lượt đánh giá đã dừng tại tiến độ hiện tại.",
       resumed: "Đang tiếp tục đánh giá.",
-      failed: "Lượt chạy đánh giá đã thất bại.",
-      finalizing: "Đang chuẩn bị báo cáo…",
-      blocked: "Hiện tôi không thể tiếp tục.",
+      failed: "Lượt đánh giá không hoàn tất được bước hiện tại.",
+      finalizing: "Đang tổng hợp quyết định, bằng chứng và báo cáo.",
+      blocked:
+        "Đánh giá không thể tiếp tục cho đến khi điều kiện bắt buộc được xử lý.",
+      cancelled: "Lượt chạy này không còn được xử lý.",
+      titles: {
+        PAUSED: "Đã tạm dừng",
+        RESUMED: "Đang tiếp tục",
+        FINALIZING: "Đang hoàn thiện…",
+        BLOCKED: "Cần chú ý",
+        FAILED: "Lượt chạy đã thất bại",
+        CANCELLED: "Lượt đánh giá đã bị hủy",
+      },
+      hints: {
+        PAUSED: "Tiếp tục sẽ dùng lại tiến độ đã lưu.",
+        FINALIZING:
+          "Kho mã, bộ quy tắc và nguồn gốc vẫn được cố định cho lượt chạy này.",
+        BLOCKED: "Tiến độ của bạn được giữ nguyên để có thể thử lại.",
+        FAILED:
+          "Kiểm tra chi tiết lượt chạy, sau đó làm mới để tải trạng thái mới nhất.",
+        CANCELLED:
+          "Kho mã và nguồn gốc của lượt đã hủy vẫn được giữ cho audit trail.",
+      },
+      pills: {
+        PAUSED: "ĐÃ TẠM DỪNG",
+        FINALIZING: "ĐANG CHUẨN BỊ BÁO CÁO",
+        BLOCKED: "CẦN CHÚ Ý",
+        FAILED: "THẤT BẠI",
+        CANCELLED: "ĐÃ HỦY",
+      },
       blockedReasons: {
         HUMAN_FACT_UNRESOLVABLE: "Không thể xác lập một thông tin bắt buộc.",
         REQUIRED_DOCUMENT_UNAVAILABLE: "Thiếu một tài liệu bắt buộc.",
@@ -1108,7 +1135,7 @@ export const viPages = {
       continuing: "Đang tiếp tục…",
       resume: "Tiếp tục",
       resuming: "Đang tiếp tục…",
-      pausedSummary: "Đã lưu tiến độ. Tiếp tục để chạy phần còn lại.",
+      pausedSummary: "Đã lưu tiến độ. Tiếp tục để làm tiếp từ chỗ đã dừng.",
       waiting: "Hãy trả lời câu hỏi phía trên để tiếp tục",
       complete: "Đánh giá đã hoàn tất",
       needsAttention: "Đánh giá này cần được chú ý.",

@@ -10266,23 +10266,47 @@
       "components": [
         "apps/web/src/features/assessment-runtime/components/molecules/assessment-runtime-controls.tsx",
         "apps/web/src/features/assessment-runtime/components/molecules/conversation-notice-turn.tsx",
-        "apps/web/src/features/assessment-runtime/components/organisms/assessment-chat-view.tsx"
+        "apps/web/src/features/assessment-runtime/components/organisms/assessment-chat-view.tsx",
+        "apps/web/src/features/assessment-runtime/config/runtime-notice-presentation.ts",
+        "apps/web/src/features/assessment-runtime/utils/conversation-projection.ts",
+        "apps/web/src/features/assessment-runtime/components/molecules/assessment-interaction-bar.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/assessment-bar-status.tsx",
+        "apps/web/src/features/assessment-runtime/config/runtime-bar-status.ts",
+        "apps/web/src/features/assessment-runtime/utils/assessment-runtime-control-projection.ts"
       ],
       "backend": {
         "state": "ASSESSMENT_LIFECYCLE_STATES.PAUSED",
         "permission": "NONE"
       },
-      "expectedBehavior": "Behavior reference: a paused assessment shows a paused notice with a Resume action.",
+      "expectedBehavior": "Compared against the post-migration (dark) behavior reference and adapted to Light tokens; the Figma frame is a dark behavior reference, so its colours, typography and sidebar are intentionally not copied. Verified at 1440/1280/768/390 with the mocked selected-rule assessment on the Information requests tab (tests/e2e/lcsp-426/capture-routes.ts runtimeStateCapture, mock apps/web/src/public/assets/mocks/lcsp-426-runtime-states.json). Sub-frame compared: the transcript agent turn (P04P Paused: title, stopped-at-progress explanation, saved-progress hint, PAUSED pill). Production renders title, explanation, next-step hint and a status pill as an assistant turn (ConversationNoticeTurn; a CANCELLED notice is now projected from the lifecycle CANCELLED event). Deviations: copy is customer-facing (no thread/checkpoint wording) and the recents sidebar, right context panel and full-width action button of the frame are not reproduced; the Continue/Stop/Refresh action lives in the shared interaction bar and the header runtime controls. The bar shows a Continue assessment action beside the saved-progress message instead of the frame's full-width button. Candidate disposition: DUPLICATE of R129 for the bar state (shared tests and screenshots).",
       "tests": [
-        "apps/web/tests/assessment-runtime-controls-and-questions.test.tsx"
+        "apps/web/tests/runtime-states-light.test.tsx",
+        "apps/web/tests/assessment-conversation-ui.test.tsx"
       ],
-      "viewports": [],
+      "viewports": [
+        1440,
+        1280,
+        768,
+        390
+      ],
       "evidence": {
-        "figma": [],
-        "before": [],
-        "after": []
+        "figma": [
+          "docs/implementation/lcsp-426/evidence/R117/figma-1440.png"
+        ],
+        "before": [
+          "docs/implementation/lcsp-426/evidence/R117/before-1440.png",
+          "docs/implementation/lcsp-426/evidence/R117/before-1280.png",
+          "docs/implementation/lcsp-426/evidence/R117/before-768.png",
+          "docs/implementation/lcsp-426/evidence/R117/before-390.png"
+        ],
+        "after": [
+          "docs/implementation/lcsp-426/evidence/R117/after-1440.png",
+          "docs/implementation/lcsp-426/evidence/R117/after-1280.png",
+          "docs/implementation/lcsp-426/evidence/R117/after-768.png",
+          "docs/implementation/lcsp-426/evidence/R117/after-390.png"
+        ]
       },
-      "status": "BASELINED",
+      "status": "VERIFIED",
       "disposition": null
     },
     {
@@ -10342,23 +10366,46 @@
       "components": [
         "apps/web/src/features/assessment-runtime/components/organisms/assessment-chat-view.tsx",
         "apps/web/src/features/assessment-runtime/components/molecules/assessment-interaction-bar.tsx",
-        "apps/web/src/features/assessment-runtime/components/molecules/conversation-work-turn.tsx"
+        "apps/web/src/features/assessment-runtime/components/molecules/conversation-work-turn.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/conversation-notice-turn.tsx",
+        "apps/web/src/features/assessment-runtime/config/runtime-notice-presentation.ts",
+        "apps/web/src/features/assessment-runtime/utils/conversation-projection.ts",
+        "apps/web/src/features/assessment-runtime/components/molecules/assessment-bar-status.tsx",
+        "apps/web/src/features/assessment-runtime/config/runtime-bar-status.ts"
       ],
       "backend": {
         "state": "ASSESSMENT_LIFECYCLE_STATES.FINALIZING",
         "permission": "NONE"
       },
-      "expectedBehavior": "Behavior reference: a finalizing assessment shows working status while the report is produced.",
+      "expectedBehavior": "Compared against the post-migration (dark) behavior reference and adapted to Light tokens; the Figma frame is a dark behavior reference, so its colours, typography and sidebar are intentionally not copied. Verified at 1440/1280/768/390 with the mocked selected-rule assessment on the Information requests tab (tests/e2e/lcsp-426/capture-routes.ts runtimeStateCapture, mock apps/web/src/public/assets/mocks/lcsp-426-runtime-states.json). Sub-frame compared: the transcript agent turn (P04F Finalizing). Production renders title, explanation, next-step hint and a status pill as an assistant turn (ConversationNoticeTurn; a CANCELLED notice is now projected from the lifecycle CANCELLED event). Deviations: copy is customer-facing (no thread/checkpoint wording) and the recents sidebar, right context panel and full-width action button of the frame are not reproduced; the Continue/Stop/Refresh action lives in the shared interaction bar and the header runtime controls. The bar shows the working message but NO Stop: the runtime-control projection (backend contract) only offers Stop for an ACTIVE+RUNNING run, so Stop is not shown during FINALIZING (the frame shows Stop).",
       "tests": [
+        "apps/web/tests/runtime-states-light.test.tsx",
         "apps/web/tests/assessment-conversation-ui.test.tsx"
       ],
-      "viewports": [],
+      "viewports": [
+        1440,
+        1280,
+        768,
+        390
+      ],
       "evidence": {
-        "figma": [],
-        "before": [],
-        "after": []
+        "figma": [
+          "docs/implementation/lcsp-426/evidence/R118/figma-1440.png"
+        ],
+        "before": [
+          "docs/implementation/lcsp-426/evidence/R118/before-1440.png",
+          "docs/implementation/lcsp-426/evidence/R118/before-1280.png",
+          "docs/implementation/lcsp-426/evidence/R118/before-768.png",
+          "docs/implementation/lcsp-426/evidence/R118/before-390.png"
+        ],
+        "after": [
+          "docs/implementation/lcsp-426/evidence/R118/after-1440.png",
+          "docs/implementation/lcsp-426/evidence/R118/after-1280.png",
+          "docs/implementation/lcsp-426/evidence/R118/after-768.png",
+          "docs/implementation/lcsp-426/evidence/R118/after-390.png"
+        ]
       },
-      "status": "BASELINED",
+      "status": "VERIFIED",
       "disposition": null
     },
     {
@@ -10418,23 +10465,45 @@
       "components": [
         "apps/web/src/features/assessment-runtime/components/molecules/conversation-notice-turn.tsx",
         "apps/web/src/features/assessment-runtime/components/molecules/assessment-interaction-bar.tsx",
-        "apps/web/src/features/assessment-runtime/components/organisms/assessment-chat-view.tsx"
+        "apps/web/src/features/assessment-runtime/components/organisms/assessment-chat-view.tsx",
+        "apps/web/src/features/assessment-runtime/config/runtime-notice-presentation.ts",
+        "apps/web/src/features/assessment-runtime/utils/conversation-projection.ts",
+        "apps/web/src/features/assessment-runtime/components/molecules/assessment-bar-status.tsx",
+        "apps/web/src/features/assessment-runtime/config/runtime-bar-status.ts"
       ],
       "backend": {
         "state": "ASSESSMENT_LIFECYCLE_STATES.BLOCKED",
         "permission": "NONE"
       },
-      "expectedBehavior": "Behavior reference: a blocked assessment shows the blocker reason notice.",
+      "expectedBehavior": "Compared against the post-migration (dark) behavior reference and adapted to Light tokens; the Figma frame is a dark behavior reference, so its colours, typography and sidebar are intentionally not copied. Verified at 1440/1280/768/390 with the mocked selected-rule assessment on the Information requests tab (tests/e2e/lcsp-426/capture-routes.ts runtimeStateCapture, mock apps/web/src/public/assets/mocks/lcsp-426-runtime-states.json). Sub-frame compared: the transcript agent turn (P04B Blocked). Production renders title, explanation, next-step hint and a status pill as an assistant turn (ConversationNoticeTurn; a CANCELLED notice is now projected from the lifecycle CANCELLED event). Deviations: copy is customer-facing (no thread/checkpoint wording) and the recents sidebar, right context panel and full-width action button of the frame are not reproduced; the Continue/Stop/Refresh action lives in the shared interaction bar and the header runtime controls. The blocker reason is appended from the contract blocker reason keys. The action is Refresh (reload); nothing is retried automatically. Candidate disposition: DUPLICATE of R133.",
       "tests": [
+        "apps/web/tests/runtime-states-light.test.tsx",
         "apps/web/tests/assessment-conversation-ui.test.tsx"
       ],
-      "viewports": [],
+      "viewports": [
+        1440,
+        1280,
+        768,
+        390
+      ],
       "evidence": {
-        "figma": [],
-        "before": [],
-        "after": []
+        "figma": [
+          "docs/implementation/lcsp-426/evidence/R119/figma-1440.png"
+        ],
+        "before": [
+          "docs/implementation/lcsp-426/evidence/R119/before-1440.png",
+          "docs/implementation/lcsp-426/evidence/R119/before-1280.png",
+          "docs/implementation/lcsp-426/evidence/R119/before-768.png",
+          "docs/implementation/lcsp-426/evidence/R119/before-390.png"
+        ],
+        "after": [
+          "docs/implementation/lcsp-426/evidence/R119/after-1440.png",
+          "docs/implementation/lcsp-426/evidence/R119/after-1280.png",
+          "docs/implementation/lcsp-426/evidence/R119/after-768.png",
+          "docs/implementation/lcsp-426/evidence/R119/after-390.png"
+        ]
       },
-      "status": "BASELINED",
+      "status": "VERIFIED",
       "disposition": null
     },
     {
@@ -10494,24 +10563,48 @@
       "components": [
         "apps/web/src/features/assessment-runtime/components/molecules/assessment-interaction-bar.tsx",
         "apps/web/src/features/assessment-runtime/components/molecules/assessment-runtime-controls.tsx",
-        "apps/web/src/features/assessment-runtime/components/organisms/assessment-chat-view.tsx"
+        "apps/web/src/features/assessment-runtime/components/organisms/assessment-chat-view.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/conversation-notice-turn.tsx",
+        "apps/web/src/features/assessment-runtime/config/runtime-notice-presentation.ts",
+        "apps/web/src/features/assessment-runtime/utils/conversation-projection.ts",
+        "apps/web/src/features/assessment-runtime/components/molecules/assessment-bar-status.tsx",
+        "apps/web/src/features/assessment-runtime/config/runtime-bar-status.ts",
+        "apps/web/src/features/assessment-runtime/utils/assessment-runtime-control-projection.ts"
       ],
       "backend": {
         "state": "AGENT_EXECUTION_STATES.FAILED",
         "permission": "NONE"
       },
-      "expectedBehavior": "Behavior reference: a failed run shows the failure state with recovery controls.",
+      "expectedBehavior": "Compared against the post-migration (dark) behavior reference and adapted to Light tokens; the Figma frame is a dark behavior reference, so its colours, typography and sidebar are intentionally not copied. Verified at 1440/1280/768/390 with the mocked selected-rule assessment on the Information requests tab (tests/e2e/lcsp-426/capture-routes.ts runtimeStateCapture, mock apps/web/src/public/assets/mocks/lcsp-426-runtime-states.json). Sub-frame compared: the transcript agent turn (P04X Failed). Production renders title, explanation, next-step hint and a status pill as an assistant turn (ConversationNoticeTurn; a CANCELLED notice is now projected from the lifecycle CANCELLED event). Deviations: copy is customer-facing (no thread/checkpoint wording) and the recents sidebar, right context panel and full-width action button of the frame are not reproduced; the Continue/Stop/Refresh action lives in the shared interaction bar and the header runtime controls. Refresh reloads the state; there is no automatic retry. Candidate disposition: DUPLICATE of R134.",
       "tests": [
-        "apps/web/tests/assessment-conversation-ui.test.tsx",
-        "apps/web/tests/assessment-runtime-controls-and-questions.test.tsx"
+        "apps/web/tests/runtime-states-light.test.tsx",
+        "apps/web/tests/assessment-runtime-controls-and-questions.test.tsx",
+        "apps/web/tests/assessment-conversation-ui.test.tsx"
       ],
-      "viewports": [],
+      "viewports": [
+        1440,
+        1280,
+        768,
+        390
+      ],
       "evidence": {
-        "figma": [],
-        "before": [],
-        "after": []
+        "figma": [
+          "docs/implementation/lcsp-426/evidence/R120/figma-1440.png"
+        ],
+        "before": [
+          "docs/implementation/lcsp-426/evidence/R120/before-1440.png",
+          "docs/implementation/lcsp-426/evidence/R120/before-1280.png",
+          "docs/implementation/lcsp-426/evidence/R120/before-768.png",
+          "docs/implementation/lcsp-426/evidence/R120/before-390.png"
+        ],
+        "after": [
+          "docs/implementation/lcsp-426/evidence/R120/after-1440.png",
+          "docs/implementation/lcsp-426/evidence/R120/after-1280.png",
+          "docs/implementation/lcsp-426/evidence/R120/after-768.png",
+          "docs/implementation/lcsp-426/evidence/R120/after-390.png"
+        ]
       },
-      "status": "BASELINED",
+      "status": "VERIFIED",
       "disposition": null
     },
     {
@@ -10570,23 +10663,46 @@
       "route": "/assessments/[id]",
       "components": [
         "apps/web/src/features/assessment-runtime/components/molecules/assessment-interaction-bar.tsx",
-        "apps/web/src/features/assessment-runtime/components/organisms/assessment-chat-view.tsx"
+        "apps/web/src/features/assessment-runtime/components/organisms/assessment-chat-view.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/conversation-notice-turn.tsx",
+        "apps/web/src/features/assessment-runtime/config/runtime-notice-presentation.ts",
+        "apps/web/src/features/assessment-runtime/utils/conversation-projection.ts",
+        "apps/web/src/features/assessment-runtime/components/molecules/assessment-bar-status.tsx",
+        "apps/web/src/features/assessment-runtime/config/runtime-bar-status.ts"
       ],
       "backend": {
         "state": "ASSESSMENT_LIFECYCLE_STATES.CANCELLED",
         "permission": "NONE"
       },
-      "expectedBehavior": "Behavior reference: a cancelled assessment shows the cancelled state without active controls.",
+      "expectedBehavior": "Compared against the post-migration (dark) behavior reference and adapted to Light tokens; the Figma frame is a dark behavior reference, so its colours, typography and sidebar are intentionally not copied. Verified at 1440/1280/768/390 with the mocked selected-rule assessment on the Information requests tab (tests/e2e/lcsp-426/capture-routes.ts runtimeStateCapture, mock apps/web/src/public/assets/mocks/lcsp-426-runtime-states.json). Sub-frame compared: the transcript agent turn (P04C Cancelled). Production renders title, explanation, next-step hint and a status pill as an assistant turn (ConversationNoticeTurn; a CANCELLED notice is now projected from the lifecycle CANCELLED event). Deviations: copy is customer-facing (no thread/checkpoint wording) and the recents sidebar, right context panel and full-width action button of the frame are not reproduced; the Continue/Stop/Refresh action lives in the shared interaction bar and the header runtime controls. The bar reuses the needs-attention message with Refresh, as the frame does. Candidate disposition: DUPLICATE of R135.",
       "tests": [
+        "apps/web/tests/runtime-states-light.test.tsx",
         "apps/web/tests/assessment-conversation-ui.test.tsx"
       ],
-      "viewports": [],
+      "viewports": [
+        1440,
+        1280,
+        768,
+        390
+      ],
       "evidence": {
-        "figma": [],
-        "before": [],
-        "after": []
+        "figma": [
+          "docs/implementation/lcsp-426/evidence/R121/figma-1440.png"
+        ],
+        "before": [
+          "docs/implementation/lcsp-426/evidence/R121/before-1440.png",
+          "docs/implementation/lcsp-426/evidence/R121/before-1280.png",
+          "docs/implementation/lcsp-426/evidence/R121/before-768.png",
+          "docs/implementation/lcsp-426/evidence/R121/before-390.png"
+        ],
+        "after": [
+          "docs/implementation/lcsp-426/evidence/R121/after-1440.png",
+          "docs/implementation/lcsp-426/evidence/R121/after-1280.png",
+          "docs/implementation/lcsp-426/evidence/R121/after-768.png",
+          "docs/implementation/lcsp-426/evidence/R121/after-390.png"
+        ]
       },
-      "status": "BASELINED",
+      "status": "VERIFIED",
       "disposition": null
     },
     {
@@ -10870,24 +10986,45 @@
       "components": [
         "apps/web/src/features/assessment-runtime/components/molecules/assessment-interaction-bar.tsx",
         "apps/web/src/features/assessment-runtime/components/molecules/assessment-runtime-controls.tsx",
-        "apps/web/src/features/assessment-runtime/components/molecules/conversation-work-turn.tsx"
+        "apps/web/src/features/assessment-runtime/components/molecules/conversation-work-turn.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/assessment-bar-status.tsx",
+        "apps/web/src/features/assessment-runtime/config/runtime-bar-status.ts",
+        "apps/web/src/features/assessment-runtime/utils/assessment-runtime-control-projection.ts"
       ],
       "backend": {
         "state": "ASSESSMENT_LIFECYCLE_STATES.ACTIVE + AGENT_EXECUTION_STATES.RUNNING",
         "permission": "NONE"
       },
-      "expectedBehavior": "Behavior reference: a working run shows an active interaction bar and a Pause control.",
+      "expectedBehavior": "Compared against the post-migration (dark) behavior reference and adapted to Light tokens; the Figma frame is a dark behavior reference, so its colours, typography and sidebar are intentionally not copied. Verified at 1440/1280/768/390 with the mocked selected-rule assessment on the Information requests tab (tests/e2e/lcsp-426/capture-routes.ts runtimeStateCapture, mock apps/web/src/public/assets/mocks/lcsp-426-runtime-states.json). Sub-frame compared: spec card R01 Working (message + action). Deviations: the spec-card annotations (e.g. 'spinner + working message') are design notes, not copy; the interaction bar keeps its rounded pill shape and the header runtime controls keep their stop/play icons. Stop is the outline action (label Stop / Dung); the contract action is unchanged.",
       "tests": [
+        "apps/web/tests/runtime-states-light.test.tsx",
         "apps/web/tests/assessment-conversation-ui.test.tsx",
         "apps/web/tests/assessment-runtime-controls-and-questions.test.tsx"
       ],
-      "viewports": [],
+      "viewports": [
+        1440,
+        1280,
+        768,
+        390
+      ],
       "evidence": {
-        "figma": [],
-        "before": [],
-        "after": []
+        "figma": [
+          "docs/implementation/lcsp-426/evidence/R127/figma-470.png"
+        ],
+        "before": [
+          "docs/implementation/lcsp-426/evidence/R127/before-1440.png",
+          "docs/implementation/lcsp-426/evidence/R127/before-1280.png",
+          "docs/implementation/lcsp-426/evidence/R127/before-768.png",
+          "docs/implementation/lcsp-426/evidence/R127/before-390.png"
+        ],
+        "after": [
+          "docs/implementation/lcsp-426/evidence/R127/after-1440.png",
+          "docs/implementation/lcsp-426/evidence/R127/after-1280.png",
+          "docs/implementation/lcsp-426/evidence/R127/after-768.png",
+          "docs/implementation/lcsp-426/evidence/R127/after-390.png"
+        ]
       },
-      "status": "BASELINED",
+      "status": "VERIFIED",
       "disposition": null
     },
     {
@@ -10910,23 +11047,44 @@
       "route": "/assessments/[id]",
       "components": [
         "apps/web/src/features/assessment-runtime/components/molecules/assessment-runtime-controls.tsx",
-        "apps/web/src/features/assessment-runtime/components/molecules/assessment-interaction-bar.tsx"
+        "apps/web/src/features/assessment-runtime/components/molecules/assessment-interaction-bar.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/assessment-bar-status.tsx",
+        "apps/web/src/features/assessment-runtime/config/runtime-bar-status.ts",
+        "apps/web/src/features/assessment-runtime/utils/assessment-runtime-control-projection.ts"
       ],
       "backend": {
         "state": "ASSESSMENT_RUNTIME_CONTROL_STATES.stopRequested",
         "permission": "NONE"
       },
-      "expectedBehavior": "Behavior reference: after Pause is requested the controls show stopping until the runtime acknowledges.",
+      "expectedBehavior": "Compared against the post-migration (dark) behavior reference and adapted to Light tokens; the Figma frame is a dark behavior reference, so its colours, typography and sidebar are intentionally not copied. Verified at 1440/1280/768/390 with the mocked selected-rule assessment on the Information requests tab (tests/e2e/lcsp-426/capture-routes.ts runtimeStateCapture, mock apps/web/src/public/assets/mocks/lcsp-426-runtime-states.json). Sub-frame compared: spec card R02 Stopping (message + action). Deviations: the spec-card annotations (e.g. 'spinner + working message') are design notes, not copy; the interaction bar keeps its rounded pill shape and the header runtime controls keep their stop/play icons. After Stop the status line and the disabled button both read Stopping...; a second click posts nothing (duplicate-submit protection tested).",
       "tests": [
+        "apps/web/tests/runtime-states-light.test.tsx",
         "apps/web/tests/assessment-runtime-controls-and-questions.test.tsx"
       ],
-      "viewports": [],
+      "viewports": [
+        1440,
+        1280,
+        768,
+        390
+      ],
       "evidence": {
-        "figma": [],
-        "before": [],
-        "after": []
+        "figma": [
+          "docs/implementation/lcsp-426/evidence/R128/figma-470.png"
+        ],
+        "before": [
+          "docs/implementation/lcsp-426/evidence/R128/before-1440.png",
+          "docs/implementation/lcsp-426/evidence/R128/before-1280.png",
+          "docs/implementation/lcsp-426/evidence/R128/before-768.png",
+          "docs/implementation/lcsp-426/evidence/R128/before-390.png"
+        ],
+        "after": [
+          "docs/implementation/lcsp-426/evidence/R128/after-1440.png",
+          "docs/implementation/lcsp-426/evidence/R128/after-1280.png",
+          "docs/implementation/lcsp-426/evidence/R128/after-768.png",
+          "docs/implementation/lcsp-426/evidence/R128/after-390.png"
+        ]
       },
-      "status": "BASELINED",
+      "status": "VERIFIED",
       "disposition": null
     },
     {
@@ -10949,23 +11107,44 @@
       "route": "/assessments/[id]",
       "components": [
         "apps/web/src/features/assessment-runtime/components/molecules/assessment-runtime-controls.tsx",
-        "apps/web/src/features/assessment-runtime/components/molecules/assessment-interaction-bar.tsx"
+        "apps/web/src/features/assessment-runtime/components/molecules/assessment-interaction-bar.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/assessment-bar-status.tsx",
+        "apps/web/src/features/assessment-runtime/config/runtime-bar-status.ts",
+        "apps/web/src/features/assessment-runtime/utils/assessment-runtime-control-projection.ts"
       ],
       "backend": {
         "state": "ASSESSMENT_RUNTIME_CONTROL_STATES.stopped",
         "permission": "NONE"
       },
-      "expectedBehavior": "Behavior reference: a stopped run shows Paused with a Resume action.",
+      "expectedBehavior": "Compared against the post-migration (dark) behavior reference and adapted to Light tokens; the Figma frame is a dark behavior reference, so its colours, typography and sidebar are intentionally not copied. Verified at 1440/1280/768/390 with the mocked selected-rule assessment on the Information requests tab (tests/e2e/lcsp-426/capture-routes.ts runtimeStateCapture, mock apps/web/src/public/assets/mocks/lcsp-426-runtime-states.json). Sub-frame compared: spec card R03 Paused (message + action). Deviations: the spec-card annotations (e.g. 'spinner + working message') are design notes, not copy; the interaction bar keeps its rounded pill shape and the header runtime controls keep their stop/play icons. Continue assessment is the primary action beside the saved-progress message. Candidate disposition: DUPLICATE of R117 (bar state).",
       "tests": [
+        "apps/web/tests/runtime-states-light.test.tsx",
         "apps/web/tests/assessment-runtime-controls-and-questions.test.tsx"
       ],
-      "viewports": [],
+      "viewports": [
+        1440,
+        1280,
+        768,
+        390
+      ],
       "evidence": {
-        "figma": [],
-        "before": [],
-        "after": []
+        "figma": [
+          "docs/implementation/lcsp-426/evidence/R129/figma-470.png"
+        ],
+        "before": [
+          "docs/implementation/lcsp-426/evidence/R129/before-1440.png",
+          "docs/implementation/lcsp-426/evidence/R129/before-1280.png",
+          "docs/implementation/lcsp-426/evidence/R129/before-768.png",
+          "docs/implementation/lcsp-426/evidence/R129/before-390.png"
+        ],
+        "after": [
+          "docs/implementation/lcsp-426/evidence/R129/after-1440.png",
+          "docs/implementation/lcsp-426/evidence/R129/after-1280.png",
+          "docs/implementation/lcsp-426/evidence/R129/after-768.png",
+          "docs/implementation/lcsp-426/evidence/R129/after-390.png"
+        ]
       },
-      "status": "BASELINED",
+      "status": "VERIFIED",
       "disposition": null
     },
     {
@@ -10988,23 +11167,44 @@
       "route": "/assessments/[id]",
       "components": [
         "apps/web/src/features/assessment-runtime/components/molecules/assessment-runtime-controls.tsx",
-        "apps/web/src/features/assessment-runtime/components/molecules/assessment-interaction-bar.tsx"
+        "apps/web/src/features/assessment-runtime/components/molecules/assessment-interaction-bar.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/assessment-bar-status.tsx",
+        "apps/web/src/features/assessment-runtime/config/runtime-bar-status.ts",
+        "apps/web/src/features/assessment-runtime/utils/assessment-runtime-control-projection.ts"
       ],
       "backend": {
         "state": "ASSESSMENT_RUNTIME_CONTROL_STATES.resumeRequested",
         "permission": "NONE"
       },
-      "expectedBehavior": "Behavior reference: after Resume is requested the controls show continuing.",
+      "expectedBehavior": "Compared against the post-migration (dark) behavior reference and adapted to Light tokens; the Figma frame is a dark behavior reference, so its colours, typography and sidebar are intentionally not copied. Verified at 1440/1280/768/390 with the mocked selected-rule assessment on the Information requests tab (tests/e2e/lcsp-426/capture-routes.ts runtimeStateCapture, mock apps/web/src/public/assets/mocks/lcsp-426-runtime-states.json). Sub-frame compared: spec card R04 Continuing (message + action). Deviations: the spec-card annotations (e.g. 'spinner + working message') are design notes, not copy; the interaction bar keeps its rounded pill shape and the header runtime controls keep their stop/play icons. After Continue the button is disabled and reads Continuing...; a second click posts nothing.",
       "tests": [
+        "apps/web/tests/runtime-states-light.test.tsx",
         "apps/web/tests/assessment-runtime-controls-and-questions.test.tsx"
       ],
-      "viewports": [],
+      "viewports": [
+        1440,
+        1280,
+        768,
+        390
+      ],
       "evidence": {
-        "figma": [],
-        "before": [],
-        "after": []
+        "figma": [
+          "docs/implementation/lcsp-426/evidence/R130/figma-470.png"
+        ],
+        "before": [
+          "docs/implementation/lcsp-426/evidence/R130/before-1440.png",
+          "docs/implementation/lcsp-426/evidence/R130/before-1280.png",
+          "docs/implementation/lcsp-426/evidence/R130/before-768.png",
+          "docs/implementation/lcsp-426/evidence/R130/before-390.png"
+        ],
+        "after": [
+          "docs/implementation/lcsp-426/evidence/R130/after-1440.png",
+          "docs/implementation/lcsp-426/evidence/R130/after-1280.png",
+          "docs/implementation/lcsp-426/evidence/R130/after-768.png",
+          "docs/implementation/lcsp-426/evidence/R130/after-390.png"
+        ]
       },
-      "status": "BASELINED",
+      "status": "VERIFIED",
       "disposition": null
     },
     {
@@ -11027,23 +11227,43 @@
       "route": "/assessments/[id]",
       "components": [
         "apps/web/src/features/assessment-runtime/components/molecules/assessment-interaction-bar.tsx",
-        "apps/web/src/features/assessment-runtime/components/molecules/assessment-runtime-controls.tsx"
+        "apps/web/src/features/assessment-runtime/components/molecules/assessment-runtime-controls.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/assessment-bar-status.tsx",
+        "apps/web/src/features/assessment-runtime/config/runtime-bar-status.ts"
       ],
       "backend": {
         "state": "ASSESSMENT_LIFECYCLE_STATES.WAITING_FOR_HUMAN",
         "permission": "NONE"
       },
-      "expectedBehavior": "Behavior reference: the interaction bar shows waiting for the customer's answer.",
+      "expectedBehavior": "Compared against the post-migration (dark) behavior reference and adapted to Light tokens; the Figma frame is a dark behavior reference, so its colours, typography and sidebar are intentionally not copied. Verified at 1440/1280/768/390 with the mocked selected-rule assessment on the Information requests tab (tests/e2e/lcsp-426/capture-routes.ts runtimeStateCapture, mock apps/web/src/public/assets/mocks/lcsp-426-runtime-states.json). Sub-frame compared: spec card R05 Waiting (message + action). Deviations: the spec-card annotations (e.g. 'spinner + working message') are design notes, not copy; the interaction bar keeps its rounded pill shape and the header runtime controls keep their stop/play icons. Waiting shows the answer-the-question message with a warning dot and no Stop/Continue. The capture has no open human request (none is fabricated), so the question card itself is not shown.",
       "tests": [
+        "apps/web/tests/runtime-states-light.test.tsx",
         "apps/web/tests/assessment-conversation-ui.test.tsx"
       ],
-      "viewports": [],
+      "viewports": [
+        1440,
+        1280,
+        768,
+        390
+      ],
       "evidence": {
-        "figma": [],
-        "before": [],
-        "after": []
+        "figma": [
+          "docs/implementation/lcsp-426/evidence/R131/figma-470.png"
+        ],
+        "before": [
+          "docs/implementation/lcsp-426/evidence/R131/before-1440.png",
+          "docs/implementation/lcsp-426/evidence/R131/before-1280.png",
+          "docs/implementation/lcsp-426/evidence/R131/before-768.png",
+          "docs/implementation/lcsp-426/evidence/R131/before-390.png"
+        ],
+        "after": [
+          "docs/implementation/lcsp-426/evidence/R131/after-1440.png",
+          "docs/implementation/lcsp-426/evidence/R131/after-1280.png",
+          "docs/implementation/lcsp-426/evidence/R131/after-768.png",
+          "docs/implementation/lcsp-426/evidence/R131/after-390.png"
+        ]
       },
-      "status": "BASELINED",
+      "status": "VERIFIED",
       "disposition": null
     },
     {
@@ -11066,23 +11286,43 @@
       "route": "/assessments/[id]",
       "components": [
         "apps/web/src/features/assessment-runtime/components/molecules/assessment-interaction-bar.tsx",
-        "apps/web/src/features/assessment-runtime/components/molecules/conversation-completion-turn.tsx"
+        "apps/web/src/features/assessment-runtime/components/molecules/conversation-completion-turn.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/assessment-bar-status.tsx",
+        "apps/web/src/features/assessment-runtime/config/runtime-bar-status.ts"
       ],
       "backend": {
         "state": "ASSESSMENT_LIFECYCLE_STATES.COMPLETE",
         "permission": "NONE"
       },
-      "expectedBehavior": "Behavior reference: a complete run shows the completion state and report link.",
+      "expectedBehavior": "Compared against the post-migration (dark) behavior reference and adapted to Light tokens; the Figma frame is a dark behavior reference, so its colours, typography and sidebar are intentionally not copied. Verified at 1440/1280/768/390 with the mocked selected-rule assessment on the Information requests tab (tests/e2e/lcsp-426/capture-routes.ts runtimeStateCapture, mock apps/web/src/public/assets/mocks/lcsp-426-runtime-states.json). Sub-frame compared: spec card R06 Complete (message + action). Deviations: the spec-card annotations (e.g. 'spinner + working message') are design notes, not copy; the interaction bar keeps its rounded pill shape and the header runtime controls keep their stop/play icons. The completion message and the report actions (only with an ACTIVE report artifact) are verified in jsdom. IN_PROGRESS: the capture mock has no real report artifact (none is fabricated), so the View report button is not visible in the screenshots and parity of that action is not visually confirmed.",
       "tests": [
+        "apps/web/tests/runtime-states-light.test.tsx",
         "apps/web/tests/assessment-conversation-ui.test.tsx"
       ],
-      "viewports": [],
+      "viewports": [
+        1440,
+        1280,
+        768,
+        390
+      ],
       "evidence": {
-        "figma": [],
-        "before": [],
-        "after": []
+        "figma": [
+          "docs/implementation/lcsp-426/evidence/R132/figma-470.png"
+        ],
+        "before": [
+          "docs/implementation/lcsp-426/evidence/R132/before-1440.png",
+          "docs/implementation/lcsp-426/evidence/R132/before-1280.png",
+          "docs/implementation/lcsp-426/evidence/R132/before-768.png",
+          "docs/implementation/lcsp-426/evidence/R132/before-390.png"
+        ],
+        "after": [
+          "docs/implementation/lcsp-426/evidence/R132/after-1440.png",
+          "docs/implementation/lcsp-426/evidence/R132/after-1280.png",
+          "docs/implementation/lcsp-426/evidence/R132/after-768.png",
+          "docs/implementation/lcsp-426/evidence/R132/after-390.png"
+        ]
       },
-      "status": "BASELINED",
+      "status": "IN_PROGRESS",
       "disposition": null
     },
     {
@@ -11105,23 +11345,43 @@
       "route": "/assessments/[id]",
       "components": [
         "apps/web/src/features/assessment-runtime/components/molecules/assessment-interaction-bar.tsx",
-        "apps/web/src/features/assessment-runtime/components/molecules/conversation-notice-turn.tsx"
+        "apps/web/src/features/assessment-runtime/components/molecules/conversation-notice-turn.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/assessment-bar-status.tsx",
+        "apps/web/src/features/assessment-runtime/config/runtime-bar-status.ts"
       ],
       "backend": {
         "state": "ASSESSMENT_LIFECYCLE_STATES.BLOCKED",
         "permission": "NONE"
       },
-      "expectedBehavior": "Behavior reference: a blocked run shows the blocker notice.",
+      "expectedBehavior": "Compared against the post-migration (dark) behavior reference and adapted to Light tokens; the Figma frame is a dark behavior reference, so its colours, typography and sidebar are intentionally not copied. Verified at 1440/1280/768/390 with the mocked selected-rule assessment on the Information requests tab (tests/e2e/lcsp-426/capture-routes.ts runtimeStateCapture, mock apps/web/src/public/assets/mocks/lcsp-426-runtime-states.json). Sub-frame compared: spec card R07 Blocked (message + action). Deviations: the spec-card annotations (e.g. 'spinner + working message') are design notes, not copy; the interaction bar keeps its rounded pill shape and the header runtime controls keep their stop/play icons. Warning dot, needs-attention message and Refresh. Candidate disposition: DUPLICATE of R119 (bar state).",
       "tests": [
+        "apps/web/tests/runtime-states-light.test.tsx",
         "apps/web/tests/assessment-conversation-ui.test.tsx"
       ],
-      "viewports": [],
+      "viewports": [
+        1440,
+        1280,
+        768,
+        390
+      ],
       "evidence": {
-        "figma": [],
-        "before": [],
-        "after": []
+        "figma": [
+          "docs/implementation/lcsp-426/evidence/R133/figma-470.png"
+        ],
+        "before": [
+          "docs/implementation/lcsp-426/evidence/R133/before-1440.png",
+          "docs/implementation/lcsp-426/evidence/R133/before-1280.png",
+          "docs/implementation/lcsp-426/evidence/R133/before-768.png",
+          "docs/implementation/lcsp-426/evidence/R133/before-390.png"
+        ],
+        "after": [
+          "docs/implementation/lcsp-426/evidence/R133/after-1440.png",
+          "docs/implementation/lcsp-426/evidence/R133/after-1280.png",
+          "docs/implementation/lcsp-426/evidence/R133/after-768.png",
+          "docs/implementation/lcsp-426/evidence/R133/after-390.png"
+        ]
       },
-      "status": "BASELINED",
+      "status": "VERIFIED",
       "disposition": null
     },
     {
@@ -11144,24 +11404,44 @@
       "route": "/assessments/[id]",
       "components": [
         "apps/web/src/features/assessment-runtime/components/molecules/assessment-interaction-bar.tsx",
-        "apps/web/src/features/assessment-runtime/components/molecules/assessment-runtime-controls.tsx"
+        "apps/web/src/features/assessment-runtime/components/molecules/assessment-runtime-controls.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/assessment-bar-status.tsx",
+        "apps/web/src/features/assessment-runtime/config/runtime-bar-status.ts",
+        "apps/web/src/features/assessment-runtime/utils/assessment-runtime-control-projection.ts"
       ],
       "backend": {
         "state": "AGENT_EXECUTION_STATES.FAILED",
         "permission": "NONE"
       },
-      "expectedBehavior": "Behavior reference: a failed run shows the failure state with recovery controls.",
+      "expectedBehavior": "Compared against the post-migration (dark) behavior reference and adapted to Light tokens; the Figma frame is a dark behavior reference, so its colours, typography and sidebar are intentionally not copied. Verified at 1440/1280/768/390 with the mocked selected-rule assessment on the Information requests tab (tests/e2e/lcsp-426/capture-routes.ts runtimeStateCapture, mock apps/web/src/public/assets/mocks/lcsp-426-runtime-states.json). Sub-frame compared: spec card R08 Failed (message + action). Deviations: the spec-card annotations (e.g. 'spinner + working message') are design notes, not copy; the interaction bar keeps its rounded pill shape and the header runtime controls keep their stop/play icons. Danger dot, failed message and Refresh; no Stop/Continue and no automatic retry. Candidate disposition: DUPLICATE of R120 (bar state).",
       "tests": [
-        "apps/web/tests/assessment-conversation-ui.test.tsx",
+        "apps/web/tests/runtime-states-light.test.tsx",
         "apps/web/tests/assessment-runtime-controls-and-questions.test.tsx"
       ],
-      "viewports": [],
+      "viewports": [
+        1440,
+        1280,
+        768,
+        390
+      ],
       "evidence": {
-        "figma": [],
-        "before": [],
-        "after": []
+        "figma": [
+          "docs/implementation/lcsp-426/evidence/R134/figma-470.png"
+        ],
+        "before": [
+          "docs/implementation/lcsp-426/evidence/R134/before-1440.png",
+          "docs/implementation/lcsp-426/evidence/R134/before-1280.png",
+          "docs/implementation/lcsp-426/evidence/R134/before-768.png",
+          "docs/implementation/lcsp-426/evidence/R134/before-390.png"
+        ],
+        "after": [
+          "docs/implementation/lcsp-426/evidence/R134/after-1440.png",
+          "docs/implementation/lcsp-426/evidence/R134/after-1280.png",
+          "docs/implementation/lcsp-426/evidence/R134/after-768.png",
+          "docs/implementation/lcsp-426/evidence/R134/after-390.png"
+        ]
       },
-      "status": "BASELINED",
+      "status": "VERIFIED",
       "disposition": null
     },
     {
@@ -11183,23 +11463,43 @@
       ],
       "route": "/assessments/[id]",
       "components": [
-        "apps/web/src/features/assessment-runtime/components/molecules/assessment-interaction-bar.tsx"
+        "apps/web/src/features/assessment-runtime/components/molecules/assessment-interaction-bar.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/assessment-bar-status.tsx",
+        "apps/web/src/features/assessment-runtime/config/runtime-bar-status.ts"
       ],
       "backend": {
         "state": "ASSESSMENT_LIFECYCLE_STATES.CANCELLED",
         "permission": "NONE"
       },
-      "expectedBehavior": "Behavior reference: a cancelled run shows the cancelled state.",
+      "expectedBehavior": "Compared against the post-migration (dark) behavior reference and adapted to Light tokens; the Figma frame is a dark behavior reference, so its colours, typography and sidebar are intentionally not copied. Verified at 1440/1280/768/390 with the mocked selected-rule assessment on the Information requests tab (tests/e2e/lcsp-426/capture-routes.ts runtimeStateCapture, mock apps/web/src/public/assets/mocks/lcsp-426-runtime-states.json). Sub-frame compared: spec card R09 Cancelled (message + action). Deviations: the spec-card annotations (e.g. 'spinner + working message') are design notes, not copy; the interaction bar keeps its rounded pill shape and the header runtime controls keep their stop/play icons. Neutral dot, needs-attention message (as in the frame) and Refresh. Candidate disposition: DUPLICATE of R121 (bar state).",
       "tests": [
+        "apps/web/tests/runtime-states-light.test.tsx",
         "apps/web/tests/assessment-conversation-ui.test.tsx"
       ],
-      "viewports": [],
+      "viewports": [
+        1440,
+        1280,
+        768,
+        390
+      ],
       "evidence": {
-        "figma": [],
-        "before": [],
-        "after": []
+        "figma": [
+          "docs/implementation/lcsp-426/evidence/R135/figma-470.png"
+        ],
+        "before": [
+          "docs/implementation/lcsp-426/evidence/R135/before-1440.png",
+          "docs/implementation/lcsp-426/evidence/R135/before-1280.png",
+          "docs/implementation/lcsp-426/evidence/R135/before-768.png",
+          "docs/implementation/lcsp-426/evidence/R135/before-390.png"
+        ],
+        "after": [
+          "docs/implementation/lcsp-426/evidence/R135/after-1440.png",
+          "docs/implementation/lcsp-426/evidence/R135/after-1280.png",
+          "docs/implementation/lcsp-426/evidence/R135/after-768.png",
+          "docs/implementation/lcsp-426/evidence/R135/after-390.png"
+        ]
       },
-      "status": "BASELINED",
+      "status": "VERIFIED",
       "disposition": null
     },
     {

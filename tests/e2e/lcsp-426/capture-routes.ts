@@ -264,6 +264,54 @@ function progressCapture(paused: boolean): CaptureSpec {
   };
 }
 
+/**
+ * Assessment runtime state (Figma P04* full-page states and R01-R09 interaction-bar states): the
+ * selected-rule assessment with its lifecycle, execution state, runtime-control acknowledgement and
+ * event history swapped for one state of `lcsp-426-runtime-states`; opened on the conversation tab.
+ */
+function runtimeStateCapture(stateKey: string): CaptureSpec {
+  const fixture = mock("lcsp-426-runtime-states");
+  const entry = fixture.states[stateKey];
+  const ready = mock("selected-rule-audit-ready-detail");
+  const catalog = mock("lcsp-426-rule-selection");
+  const id = fixture.assessmentId as string;
+  const detail = {
+    ...ready,
+    lifecycle: { ...ready.lifecycle, ...entry.lifecycle },
+    runtime: { ...ready.runtime, executionState: entry.executionState },
+  };
+  return {
+    path: `/assessments/${id}`,
+    setup: async (page) => {
+      await page.route(`**/api/assessments/${id}**`, (route) => {
+        const url = new URL(route.request().url());
+        const suffix = url.pathname.slice(`/api/assessments/${id}`.length);
+        let data: unknown;
+        if (suffix === "" || suffix === "/") data = detail;
+        else if (suffix === "/rules")
+          data = { ...catalog, latestRequestId: null, latestRequestStatus: null, auditRevision: 0 };
+        else if (suffix === "/runtime/control") data = entry.control;
+        else if (suffix === "/events")
+          data = { assessmentId: id, events: entry.events, hasMore: false, nextAfterSequence: null };
+        else if (suffix === "/provenance") data = mock("selected-rule-audit-provenance");
+        else if (suffix === "/human-requests") data = { caseRevision: 1, requests: [] };
+        else if (suffix === "/repository-setup")
+          data = { assessmentId: id, lifecycle: detail.lifecycle, connection: null, snapshot: null, scanJob: null };
+        else return route.continue();
+        return route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({ ok: true, data }),
+        });
+      });
+    },
+    afterLoad: async (page) => {
+      await page.getByRole("tab", { name: /information requests/i }).first().click();
+      await page.waitForTimeout(800);
+    },
+  };
+}
+
 /** Reports library switched to its list view (report table rows). */
 const REPORTS_LIST_CAPTURE: CaptureSpec = {
   path: "/workspace/reports",
@@ -344,6 +392,21 @@ export const CAPTURES: Record<string, CaptureSpec> = {
   R060: progressCapture(false),
   R062: progressCapture(true),
   R061: FINDINGS_CAPTURE,
+  // Runtime states: R117-R121 (P04P/F/B/X/C), R127-R135 (R01-R09)
+  R117: runtimeStateCapture("PAUSED"),
+  R118: runtimeStateCapture("FINALIZING"),
+  R119: runtimeStateCapture("BLOCKED"),
+  R120: runtimeStateCapture("FAILED"),
+  R121: runtimeStateCapture("CANCELLED"),
+  R127: runtimeStateCapture("WORKING"),
+  R128: runtimeStateCapture("STOPPING"),
+  R129: runtimeStateCapture("PAUSED"),
+  R130: runtimeStateCapture("CONTINUING"),
+  R131: runtimeStateCapture("WAITING"),
+  R132: runtimeStateCapture("COMPLETE"),
+  R133: runtimeStateCapture("BLOCKED"),
+  R134: runtimeStateCapture("FAILED"),
+  R135: runtimeStateCapture("CANCELLED"),
   // R150 "LCSP Data / Selectable rule row" (SelectableRuleList is not mounted by any production page; see isolated-render)
   // R151 "LCSP Data / Assessment table"
   R151: ASSESSMENTS_LIST_CAPTURE,
