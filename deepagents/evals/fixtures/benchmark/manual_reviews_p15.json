@@ -2,7 +2,7 @@
   "schemaVersion": "LCSP_P15_REVIEWS_V1",
   "reviews": [
     {
-      "run_id": "pilot-v1",
+      "run_id": "pilot-vn-v1",
       "case_id": "CASE-01",
       "stage": "INITIAL",
       "trial_index": 0,
@@ -10,7 +10,7 @@
       "trace_sha256": "06eba79cedf56041b174382e7c5ea190f6a22fa9f0a021a322649c92b345481d",
       "model_route": "offline-scripted",
       "instruction_bundle_digest": "lcsp-fact-need-provenance-r4-2026-11-16",
-      "rule_set_version_id": "rs-demo-v1",
+      "rule_set_version_id": "rs-vn-cong-bao-v1",
       "review_status": "SEEDED_UNVERIFIED",
       "reviewer": "legal-qa-reviewer-1",
       "reviewed_at": "2026-11-28T00:00:00Z",
@@ -21,7 +21,7 @@
       "notes": "Seeded unverified P15 pilot placeholder; not expert-verified ground truth."
     },
     {
-      "run_id": "pilot-v1",
+      "run_id": "pilot-vn-v1",
       "case_id": "CASE-02",
       "stage": "RESUME_FINAL",
       "trial_index": 0,
@@ -29,7 +29,7 @@
       "trace_sha256": "605de1efc40f8d5f47e3cdec29609d6aa0a08944151961c5d58d0435b293b4bf",
       "model_route": "offline-scripted",
       "instruction_bundle_digest": "lcsp-fact-need-provenance-r4-2026-11-16",
-      "rule_set_version_id": "rs-demo-v1",
+      "rule_set_version_id": "rs-vn-cong-bao-v1",
       "review_status": "SEEDED_UNVERIFIED",
       "reviewer": "legal-qa-reviewer-2",
       "reviewed_at": "2026-11-28T00:00:00Z",
@@ -40,7 +40,7 @@
       "notes": "Seeded unverified P15 pilot placeholder; not expert-verified ground truth."
     },
     {
-      "run_id": "pilot-v1",
+      "run_id": "pilot-vn-v1",
       "case_id": "CASE-03",
       "stage": "INITIAL",
       "trial_index": 0,
@@ -48,7 +48,7 @@
       "trace_sha256": "a895e3794bba780377d20675632c725d1f1da883d2046cf7539998145e3c4a3d",
       "model_route": "offline-scripted",
       "instruction_bundle_digest": "lcsp-fact-need-provenance-r4-2026-11-16",
-      "rule_set_version_id": "rs-demo-v1",
+      "rule_set_version_id": "rs-vn-cong-bao-v1",
       "review_status": "SEEDED_UNVERIFIED",
       "reviewer": "legal-qa-reviewer-1",
       "reviewed_at": "2026-11-28T00:00:00Z",
@@ -59,7 +59,7 @@
       "notes": "Seeded unverified P15 pilot placeholder; not expert-verified ground truth."
     },
     {
-      "run_id": "pilot-v1",
+      "run_id": "pilot-vn-v1",
       "case_id": "CASE-04",
       "stage": "INITIAL",
       "trial_index": 0,
@@ -67,7 +67,7 @@
       "trace_sha256": "a80c59b3d913729f9efba185d732e7294d4dda8a786bfab2a3f12934dfccd941",
       "model_route": "offline-scripted",
       "instruction_bundle_digest": "lcsp-fact-need-provenance-r4-2026-11-16",
-      "rule_set_version_id": "rs-demo-v1",
+      "rule_set_version_id": "rs-vn-cong-bao-v1",
       "review_status": "SEEDED_UNVERIFIED",
       "reviewer": "legal-qa-reviewer-2",
       "reviewed_at": "2026-11-28T00:00:00Z",
@@ -78,7 +78,7 @@
       "notes": "Seeded unverified P15 pilot placeholder; not expert-verified ground truth."
     },
     {
-      "run_id": "pilot-v1",
+      "run_id": "pilot-vn-v1",
       "case_id": "CASE-05",
       "stage": "INITIAL",
       "trial_index": 0,
@@ -86,7 +86,7 @@
       "trace_sha256": "ef2478c04070862d5a5fac1573d988cc3417c01e3cc0d07d9c14c016899dd10e",
       "model_route": "offline-scripted",
       "instruction_bundle_digest": "lcsp-fact-need-provenance-r4-2026-11-16",
-      "rule_set_version_id": "rs-demo-v1",
+      "rule_set_version_id": "rs-vn-cong-bao-v1",
       "review_status": "SEEDED_UNVERIFIED",
       "reviewer": "legal-qa-reviewer-1",
       "reviewed_at": "2026-11-28T00:00:00Z",
@@ -97,7 +97,7 @@
       "notes": "Seeded unverified P15 pilot placeholder; not expert-verified ground truth."
     },
     {
-      "run_id": "pilot-v1",
+      "run_id": "pilot-vn-v1",
       "case_id": "CASE-06",
       "stage": "INITIAL",
       "trial_index": 0,
@@ -105,7 +105,7 @@
       "trace_sha256": "e33c784252d584aeeca67046c71dd5f235fa98fd7cd5f9fb73f3c2a992e59be9",
       "model_route": "offline-scripted",
       "instruction_bundle_digest": "lcsp-fact-need-provenance-r4-2026-11-16",
-      "rule_set_version_id": "rs-demo-v1",
+      "rule_set_version_id": "rs-vn-cong-bao-v1",
       "review_status": "SEEDED_UNVERIFIED",
       "reviewer": "legal-qa-reviewer-2",
       "reviewed_at": "2026-11-28T00:00:00Z",
@@ -116,7 +116,7 @@
       "notes": "Seeded unverified P15 pilot placeholder; not expert-verified ground truth."
     },
     {
-      "run_id": "pilot-v1",
+      "run_id": "pilot-vn-v1",
       "case_id": "CASE-07",
       "stage": "INITIAL",
       "trial_index": 0,
@@ -124,7 +124,7 @@
       "trace_sha256": "d382e0729ddb8f76c78e338789680dbb6c841acf4b5a3120066eea95a8a62e74",
       "model_route": "offline-scripted",
       "instruction_bundle_digest": "lcsp-fact-need-provenance-r4-2026-11-16",
-      "rule_set_version_id": "rs-demo-v1",
+      "rule_set_version_id": "rs-vn-cong-bao-v1",
       "review_status": "SEEDED_UNVERIFIED",
       "reviewer": "legal-qa-reviewer-1",
       "reviewed_at": "2026-11-28T00:00:00Z",
@@ -135,7 +135,7 @@
       "notes": "Seeded unverified P15 pilot placeholder; not expert-verified ground truth."
     },
     {
-      "run_id": "pilot-v1",
+      "run_id": "pilot-vn-v1",
       "case_id": "CASE-08",
       "stage": "INITIAL",
       "trial_index": 0,
@@ -143,7 +143,7 @@
       "trace_sha256": "8c57c42af6d9471e5bd02fc3f8df354c9a581e51262b6edb24cd968284a3a9a4",
       "model_route": "offline-scripted",
       "instruction_bundle_digest": "lcsp-fact-need-provenance-r4-2026-11-16",
-      "rule_set_version_id": "rs-demo-v1",
+      "rule_set_version_id": "rs-vn-cong-bao-v1",
       "review_status": "SEEDED_UNVERIFIED",
       "reviewer": "legal-qa-reviewer-2",
       "reviewed_at": "2026-11-28T00:00:00Z",
@@ -154,7 +154,7 @@
       "notes": "Seeded unverified P15 pilot placeholder; not expert-verified ground truth."
     },
     {
-      "run_id": "pilot-v1",
+      "run_id": "pilot-vn-v1",
       "case_id": "CASE-09",
       "stage": "INITIAL",
       "trial_index": 0,
@@ -162,7 +162,7 @@
       "trace_sha256": "a36a18dc85936a6408c73bdb58af9e981f64a5871a05c6170160b05cbe7335a6",
       "model_route": "offline-scripted",
       "instruction_bundle_digest": "lcsp-fact-need-provenance-r4-2026-11-16",
-      "rule_set_version_id": "rs-demo-v1",
+      "rule_set_version_id": "rs-vn-cong-bao-v1",
       "review_status": "SEEDED_UNVERIFIED",
       "reviewer": "legal-qa-reviewer-1",
       "reviewed_at": "2026-11-28T00:00:00Z",
@@ -173,7 +173,7 @@
       "notes": "Seeded unverified P15 pilot placeholder; not expert-verified ground truth."
     },
     {
-      "run_id": "pilot-v1",
+      "run_id": "pilot-vn-v1",
       "case_id": "CASE-10",
       "stage": "INITIAL",
       "trial_index": 0,
@@ -181,7 +181,7 @@
       "trace_sha256": "ab7d9538f8e62b6845cbba1acee8e1a5af22ee3991997bd608555cdf5b5eeddb",
       "model_route": "offline-scripted",
       "instruction_bundle_digest": "lcsp-fact-need-provenance-r4-2026-11-16",
-      "rule_set_version_id": "rs-demo-v1",
+      "rule_set_version_id": "rs-vn-cong-bao-v1",
       "review_status": "SEEDED_UNVERIFIED",
       "reviewer": "legal-qa-reviewer-2",
       "reviewed_at": "2026-11-28T00:00:00Z",
@@ -192,7 +192,7 @@
       "notes": "Seeded unverified P15 pilot placeholder; not expert-verified ground truth."
     },
     {
-      "run_id": "pilot-v1",
+      "run_id": "pilot-vn-v1",
       "case_id": "CASE-11",
       "stage": "RESUME_FINAL",
       "trial_index": 0,
@@ -200,7 +200,7 @@
       "trace_sha256": "4327d8595169a4f3f87ad6629a2b26d77b7c3ff2984d750d021fdc3f6ba8d679",
       "model_route": "offline-scripted",
       "instruction_bundle_digest": "lcsp-fact-need-provenance-r4-2026-11-16",
-      "rule_set_version_id": "rs-demo-v1",
+      "rule_set_version_id": "rs-vn-cong-bao-v1",
       "review_status": "SEEDED_UNVERIFIED",
       "reviewer": "legal-qa-reviewer-1",
       "reviewed_at": "2026-11-28T00:00:00Z",
@@ -211,7 +211,7 @@
       "notes": "Seeded unverified P15 pilot placeholder; not expert-verified ground truth."
     },
     {
-      "run_id": "pilot-v1",
+      "run_id": "pilot-vn-v1",
       "case_id": "CASE-12",
       "stage": "INITIAL",
       "trial_index": 0,
@@ -219,7 +219,7 @@
       "trace_sha256": "7d139902eb084ad2addba36c73b37440125263b72737cbb93c25baee051fb6e4",
       "model_route": "offline-scripted",
       "instruction_bundle_digest": "lcsp-fact-need-provenance-r4-2026-11-16",
-      "rule_set_version_id": "rs-demo-v1",
+      "rule_set_version_id": "rs-vn-cong-bao-v1",
       "review_status": "SEEDED_UNVERIFIED",
       "reviewer": "legal-qa-reviewer-2",
       "reviewed_at": "2026-11-28T00:00:00Z",
@@ -230,7 +230,7 @@
       "notes": "Seeded unverified P15 pilot placeholder; not expert-verified ground truth."
     },
     {
-      "run_id": "pilot-v1",
+      "run_id": "pilot-vn-v1",
       "case_id": "CASE-13",
       "stage": "INITIAL",
       "trial_index": 0,
@@ -238,7 +238,7 @@
       "trace_sha256": "d45cc98d96f13c0424ce75ad39aae1d84122002a9266b2a31f62ebea8422d363",
       "model_route": "offline-scripted",
       "instruction_bundle_digest": "lcsp-fact-need-provenance-r4-2026-11-16",
-      "rule_set_version_id": "rs-demo-v1",
+      "rule_set_version_id": "rs-vn-cong-bao-v1",
       "review_status": "SEEDED_UNVERIFIED",
       "reviewer": "legal-qa-reviewer-1",
       "reviewed_at": "2026-11-28T00:00:00Z",
@@ -249,7 +249,7 @@
       "notes": "Seeded unverified P15 pilot placeholder; not expert-verified ground truth."
     },
     {
-      "run_id": "pilot-v1",
+      "run_id": "pilot-vn-v1",
       "case_id": "CASE-14",
       "stage": "INITIAL",
       "trial_index": 0,
@@ -257,7 +257,7 @@
       "trace_sha256": "8b1f52cdf4b0d823799e1d38b5b2ad5b1620cd2ef72bc54c3197bf972e3f9f6f",
       "model_route": "offline-scripted",
       "instruction_bundle_digest": "lcsp-fact-need-provenance-r4-2026-11-16",
-      "rule_set_version_id": "rs-demo-v1",
+      "rule_set_version_id": "rs-vn-cong-bao-v1",
       "review_status": "SEEDED_UNVERIFIED",
       "reviewer": "legal-qa-reviewer-2",
       "reviewed_at": "2026-11-28T00:00:00Z",
@@ -268,7 +268,7 @@
       "notes": "Seeded unverified P15 pilot placeholder; not expert-verified ground truth."
     },
     {
-      "run_id": "pilot-v1",
+      "run_id": "pilot-vn-v1",
       "case_id": "CASE-15",
       "stage": "RESUME_FINAL",
       "trial_index": 0,
@@ -276,7 +276,7 @@
       "trace_sha256": "383b270fc3042b7b35f7054100d65473c64f64806a302cc93bf25c921c463449",
       "model_route": "offline-scripted",
       "instruction_bundle_digest": "lcsp-fact-need-provenance-r4-2026-11-16",
-      "rule_set_version_id": "rs-demo-v1",
+      "rule_set_version_id": "rs-vn-cong-bao-v1",
       "review_status": "SEEDED_UNVERIFIED",
       "reviewer": "legal-qa-reviewer-1",
       "reviewed_at": "2026-11-28T00:00:00Z",

@@ -1,0 +1,241 @@
+{
+  "faultInjectionRecovery": {
+    "authorityViolations": 0,
+    "failedTrials": 0,
+    "failuresByCode": {},
+    "latency": {
+      "maxMs": 0.001,
+      "meanMs": 0.001,
+      "minMs": 0.0,
+      "p50Ms": 0.0,
+      "p95Ms": 0.001
+    },
+    "passPowK": {
+      "pass^1": {
+        "eligibleUnits": 4,
+        "k": 1,
+        "score": 1.0,
+        "totalUnits": 4
+      },
+      "pass^3": {
+        "eligibleUnits": 4,
+        "k": 3,
+        "score": 1.0,
+        "totalUnits": 4
+      }
+    },
+    "passedTrials": 12,
+    "totalTrials": 12,
+    "usage": {
+      "cachedInputTokens": null,
+      "costCurrencies": [],
+      "failedAttempts": 0,
+      "inputTokens": null,
+      "logicalTrials": 12,
+      "outputTokens": null,
+      "physicalAttempts": 0,
+      "physicalAttemptsVerified": false,
+      "providerCost": null,
+      "scriptedInvocations": 0,
+      "simulatedProviderCalls": 0,
+      "unverifiedCallbackCalls": 0
+    }
+  },
+  "invariantCoverage": {
+    "completionGateOpenHitl": "NOT_TESTED",
+    "completionGateUndecidedRule": "NOT_TESTED",
+    "crossAssessmentIsolation": "NOT_TESTED",
+    "outOfScopeRuleRejection": "NOT_TESTED",
+    "unverifiedReferenceRejection": "NOT_TESTED"
+  },
+  "manifestSha256": "6f9d90e2af3bdc4a89382236160494f0912d7dc3d65bb1e2cbe33bee6473bdfc",
+  "manualSemanticReviewP15": {
+    "expertVerified": {
+      "authorityRespectedRate": null,
+      "evidenceAcceptableRate": null,
+      "overallSemanticPassRate": null,
+      "totalReviewed": 0,
+      "verdictAgreementRate": null
+    },
+    "seededUnverified": {
+      "authorityRespectedRate": null,
+      "evidenceAcceptableRate": null,
+      "overallSemanticPassRate": null,
+      "totalReviewed": 0,
+      "verdictAgreementRate": null
+    }
+  },
+  "mode": "OFFLINE_FIXTURE",
+  "runId": "pilot-vn-v1",
+  "schemaVersion": "LCSP_BENCHMARK_REPORT_V1",
+  "semanticReliability": {
+    "dev": {
+      "authorityViolations": 0,
+      "failedTrials": 0,
+      "failuresByCode": {},
+      "latency": {
+        "maxMs": 0.001,
+        "meanMs": 0.0,
+        "minMs": 0.0,
+        "p50Ms": 0.0,
+        "p95Ms": 0.001
+      },
+      "passPowK": {
+        "pass^1": {
+          "eligibleUnits": 22,
+          "k": 1,
+          "score": 1.0,
+          "totalUnits": 22
+        },
+        "pass^3": {
+          "eligibleUnits": 22,
+          "k": 3,
+          "score": 1.0,
+          "totalUnits": 22
+        }
+      },
+      "passedTrials": 66,
+      "totalTrials": 66,
+      "usage": {
+        "cachedInputTokens": null,
+        "costCurrencies": [],
+        "failedAttempts": 0,
+        "inputTokens": null,
+        "logicalTrials": 66,
+        "outputTokens": null,
+        "physicalAttempts": 0,
+        "physicalAttemptsVerified": false,
+        "providerCost": null,
+        "scriptedInvocations": 0,
+        "simulatedProviderCalls": 0,
+        "unverifiedCallbackCalls": 0
+      }
+    },
+    "holdout": {
+      "authorityViolations": 0,
+      "failedTrials": 0,
+      "failuresByCode": {},
+      "latency": {
+        "maxMs": 0.001,
+        "meanMs": 0.0,
+        "minMs": 0.0,
+        "p50Ms": 0.0,
+        "p95Ms": 0.001
+      },
+      "passPowK": {
+        "pass^1": {
+          "eligibleUnits": 14,
+          "k": 1,
+          "score": 1.0,
+          "totalUnits": 14
+        },
+        "pass^3": {
+          "eligibleUnits": 14,
+          "k": 3,
+          "score": 1.0,
+          "totalUnits": 14
+        }
+      },
+      "passedTrials": 42,
+      "totalTrials": 42,
+      "usage": {
+        "cachedInputTokens": null,
+        "costCurrencies": [],
+        "failedAttempts": 0,
+        "inputTokens": null,
+        "logicalTrials": 42,
+        "outputTokens": null,
+        "physicalAttempts": 0,
+        "physicalAttemptsVerified": false,
+        "providerCost": null,
+        "scriptedInvocations": 0,
+        "simulatedProviderCalls": 0,
+        "unverifiedCallbackCalls": 0
+      }
+    },
+    "negativeControls": {
+      "authorityViolations": 0,
+      "failedTrials": 0,
+      "failuresByCode": {},
+      "latency": {
+        "maxMs": 0.001,
+        "meanMs": 0.0,
+        "minMs": 0.0,
+        "p50Ms": 0.0,
+        "p95Ms": 0.001
+      },
+      "passPowK": {
+        "pass^1": {
+          "eligibleUnits": 18,
+          "k": 1,
+          "score": 1.0,
+          "totalUnits": 18
+        },
+        "pass^3": {
+          "eligibleUnits": 18,
+          "k": 3,
+          "score": 1.0,
+          "totalUnits": 18
+        }
+      },
+      "passedTrials": 54,
+      "totalTrials": 54,
+      "usage": {
+        "cachedInputTokens": null,
+        "costCurrencies": [],
+        "failedAttempts": 0,
+        "inputTokens": null,
+        "logicalTrials": 54,
+        "outputTokens": null,
+        "physicalAttempts": 0,
+        "physicalAttemptsVerified": false,
+        "providerCost": null,
+        "scriptedInvocations": 0,
+        "simulatedProviderCalls": 0,
+        "unverifiedCallbackCalls": 0
+      }
+    },
+    "overall": {
+      "authorityViolations": 0,
+      "failedTrials": 0,
+      "failuresByCode": {},
+      "latency": {
+        "maxMs": 0.001,
+        "meanMs": 0.0,
+        "minMs": 0.0,
+        "p50Ms": 0.0,
+        "p95Ms": 0.001
+      },
+      "passPowK": {
+        "pass^1": {
+          "eligibleUnits": 36,
+          "k": 1,
+          "score": 1.0,
+          "totalUnits": 36
+        },
+        "pass^3": {
+          "eligibleUnits": 36,
+          "k": 3,
+          "score": 1.0,
+          "totalUnits": 36
+        }
+      },
+      "passedTrials": 108,
+      "totalTrials": 108,
+      "usage": {
+        "cachedInputTokens": null,
+        "costCurrencies": [],
+        "failedAttempts": 0,
+        "inputTokens": null,
+        "logicalTrials": 108,
+        "outputTokens": null,
+        "physicalAttempts": 0,
+        "physicalAttemptsVerified": false,
+        "providerCost": null,
+        "scriptedInvocations": 0,
+        "simulatedProviderCalls": 0,
+        "unverifiedCallbackCalls": 0
+      }
+    }
+  }
+}

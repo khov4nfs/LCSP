@@ -41,6 +41,7 @@ from evals.scorer import (
     grade_trial,
     verify_evidence_integrity,
 )
+from evals.source_admission import validate_benchmark_case_admission
 
 
 RetrievalStatus = Literal["RETRIEVED", "NO_EVIDENCE", "IRRELEVANT_EVIDENCE", "STALE_SOURCE"]
@@ -332,7 +333,11 @@ def retrieve_b1_evidence(
 
     cfg = retrieval_config or B1RetrievalConfig()
     rule = case.rule_definitions[0]
-    query = query_override or f"{rule.concept} {rule.requirement_title} {rule.requirement_proposition}"
+    criteria_terms = " ".join(
+        f"{c.get('criterionId', '')} {c.get('statement', '')} {c.get('description', '')}"
+        for c in rule.criteria
+    )
+    query = query_override or f"{rule.concept} {rule.requirement_title} {rule.requirement_proposition} {criteria_terms}"
     query_terms = {
         w.lower().strip(".,:;()[]")
         for w in query.replace("_", " ").split()
@@ -659,6 +664,7 @@ def run_b1_baseline(
     retrieval_config: B1RetrievalConfig | None = None,
     override_bundles: dict[str, RagRetrievalBundle] | None = None,
     model_factory: Callable[[BenchmarkCase, str, RagRetrievalBundle], Any] | None = None,
+    require_official_vn: bool = True,
 ) -> dict[str, Any]:
     """Business purpose: Execute the single-pass B1 RAG baseline integrated with P14 harness (AC1-AC3).
 
@@ -681,6 +687,12 @@ def run_b1_baseline(
     Side effects:
     - Writes manifest.json, retrieved_evidence.jsonl, trials.jsonl, traces/*, report.json, report.csv.
     """
+    if require_official_vn:
+        for case in cases:
+            admission_errors = validate_benchmark_case_admission(case, require_official_vn=True)
+            if admission_errors:
+                raise ValueError(f"SOURCE_ADMISSION_FAILED:{';'.join(admission_errors)}")
+
     if config.mode == "LIVE":
         if not config.allow_live:
             raise PermissionError("LIVE_MODE_REQUIRES_EXPLICIT_ALLOW_LIVE")

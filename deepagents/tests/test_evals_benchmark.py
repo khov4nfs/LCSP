@@ -151,7 +151,7 @@ def test_regression_authority_and_completion_gates_enforced():
     # Legal source text & search serve real per-case data
     prov = case.legal_provisions[0]
     assert client.legal_source_text(prov.document_id, prov.locator)["content"] == prov.content
-    assert len(client.legal_source_search(case.case_id)["matches"]) == 1
+    assert len(client.legal_source_search(prov.content.splitlines()[0][:24])["matches"]) >= 1
 
     # Completion gate blocks finalization while rule is undecided
     blocked = client.request_finalization()
@@ -329,7 +329,7 @@ def test_regression_p15_fail_closed_and_cli_model_route(tmp_path):
     reviews = load_manual_reviews(REVIEWS_PATH)
     # Missing trial in trial_metadata_by_key fails closed
     with pytest.raises(ValueError, match="MANUAL_REVIEW_TRIAL_NOT_FOUND"):
-        score_manual_reviews(reviews, expected_run_id="pilot-v1", trial_metadata_by_key={})
+        score_manual_reviews(reviews, expected_run_id="pilot-vn-v1", trial_metadata_by_key={})
 
     # CLI accepts --model-route
     rc = cli_main([

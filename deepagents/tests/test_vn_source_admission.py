@@ -1,0 +1,179 @@
+"""Negative and positive admission tests enforcing official Vietnamese law only.
+
+Verifies that active LCSP legal benchmarks reject foreign legislation (GDPR,
+EU AI Act, CRA, EUR-Lex), synthetic legal stubs (SYNTHETIC_PINNED_LAW,
+vn-pdpl-2025), forged jurisdiction labels, wrong-version pins, wrong locators,
+and ungrounded/invented provisions disguised with Vietnamese IDs.
+"""
+
+from __future__ import annotations
+
+import copy
+from hashlib import sha256
+import json
+from pathlib import Path
+
+import pytest
+
+from evals.benchmark_runner import load_benchmark_cases
+from evals.benchmark_schema import LegalProvisionFixture, RunConfig
+from evals.rag_baseline import run_b1_baseline
+from evals.source_admission import (
+    load_verified_vn_corpus,
+    validate_benchmark_case_admission,
+    validate_legal_provision_admission,
+    validate_xtrareg_source_admission,
+)
+from rule_set_preparation.eval_cli import main as eval_cli_main
+from rule_set_preparation.xtrareg_eval import validate_xtrareg_gold_dataset
+
+
+FIXTURES = Path(__file__).resolve().parents[1] / "evals" / "fixtures"
+CASES_PATH = FIXTURES / "benchmark" / "cases.json"
+VN_XTRAREG_SOURCE = FIXTURES / "xtrareg_vn_cong_bao_v1_source.json"
+VN_XTRAREG_GOLD = FIXTURES / "xtrareg_vn_cong_bao_v1_gold.json"
+GDPR_SOURCE = FIXTURES / "xtrareg_gdpr_source_v1.json"
+GDPR_GOLD = FIXTURES / "xtrareg_gdpr_gold_v1.json"
+
+
+def test_active_benchmark_cases_and_xtrareg_pass_official_vn_admission():
+    corpus = load_verified_vn_corpus()
+    cases = load_benchmark_cases(CASES_PATH, require_official_vn=True)
+    assert len(cases) == 36
+    for case in cases:
+        assert not validate_benchmark_case_admission(case, corpus=corpus, require_official_vn=True)
+        assert all(p.source_kind == "OFFICIAL_PINNED_LAW" for p in case.legal_provisions)
+
+    vn_source = json.loads(VN_XTRAREG_SOURCE.read_text(encoding="utf-8"))
+    vn_gold = json.loads(VN_XTRAREG_GOLD.read_text(encoding="utf-8"))
+    assert validate_xtrareg_source_admission(vn_source, corpus=corpus) == []
+    # Structural/citation checks pass; only independent human review blocks acceptance.
+    assert validate_xtrareg_gold_dataset(vn_gold, vn_source) == [
+        "XTRAREG_GOLD_NOT_INDEPENDENTLY_REVIEWED"
+    ]
+
+
+@pytest.mark.parametrize(
+    "doc_id,title,content,source_kind,expected_code",
+    [
+        (
+            "vn-pdpl-2025",
+            "Synthetic stub",
+            "Controllers must obtain opt-in consent.",
+            "SYNTHETIC_PINNED_LAW",
+            "SOURCE_ADMISSION_SYNTHETIC_REJECTED",
+        ),
+        (
+            "gdpr-pinned-v1.0.0",
+            "GDPR Art 5",
+            "GDPR Article 5(1)(a) Regulation (EU) 2016/679",
+            "OFFICIAL_PINNED_LAW",
+            "SOURCE_ADMISSION_FORBIDDEN_MARKER:FOREIGN_GDPR",
+        ),
+        (
+            "eu-ai-act-2024",
+            "EU AI Act",
+            "Regulation (EU) 2024/1689 EU AI Act high-risk obligations",
+            "OFFICIAL_PINNED_LAW",
+            "SOURCE_ADMISSION_FORBIDDEN_MARKER:FOREIGN_EU_AI_ACT",
+        ),
+        (
+            "cra-2024",
+            "Cyber Resilience Act",
+            "Regulation (EU) 2024/2847 Cyber Resilience Act (CRA)",
+            "OFFICIAL_PINNED_LAW",
+            "SOURCE_ADMISSION_FORBIDDEN_MARKER:FOREIGN_CRA",
+        ),
+        (
+            "91-2025-QH15",
+            "Mislabeled VN ID with EUR-Lex text",
+            "Official Journal of the European Union EUR-Lex CELEX:32016R0679",
+            "OFFICIAL_PINNED_LAW",
+            "SOURCE_ADMISSION_FORBIDDEN_MARKER:FOREIGN_EUR_LEX",
+        ),
+        (
+            "91-2025-QH15",
+            "Invented provision under real VN ID",
+            "Điều 9 khoản 1 giả mạo không có trong văn bản Công báo gốc.",
+            "OFFICIAL_PINNED_LAW",
+            "SOURCE_ADMISSION_UNGROUNDED_CONTENT",
+        ),
+    ],
+)
+def test_provision_admission_rejects_foreign_synthetic_invented_and_mislabeled(
+    doc_id: str,
+    title: str,
+    content: str,
+    source_kind: str,
+    expected_code: str,
+):
+    prov = LegalProvisionFixture(
+        document_id=doc_id,
+        locator="art-9::cl-1",
+        title=title,
+        content=content,
+        content_sha256=sha256(content.encode("utf-8")).hexdigest(),
+        source_kind=source_kind,  # type: ignore[arg-type]
+    )
+    errors = validate_legal_provision_admission(prov)
+    assert any(expected_code in err for err in errors), f"Expected {expected_code} in {errors}"
+
+
+def test_case_admission_rejects_wrong_version_and_wrong_locator(tmp_path):
+    case = load_benchmark_cases(CASES_PATH, case_ids=["CASE-01"])[0]
+
+    # Wrong corpus version digest
+    bad_version = case.model_copy(
+        update={
+            "corpus_pin": case.corpus_pin.model_copy(update={"digest_sha256": "0" * 64}),
+        }
+    )
+    errs = validate_benchmark_case_admission(bad_version, require_official_vn=True)
+    assert any("SOURCE_ADMISSION_CORPUS_VERSION_MISMATCH" in e for e in errs)
+
+    # Wrong locator
+    bad_locator = case.model_copy(
+        update={
+            "legal_provisions": (
+                case.legal_provisions[0].model_copy(update={"locator": "art-999::cl-1"}),
+            )
+        }
+    )
+    errs_loc = validate_benchmark_case_admission(bad_locator, require_official_vn=True)
+    assert any("SOURCE_ADMISSION_LOCATOR_NOT_FOUND" in e for e in errs_loc)
+
+    # B1 runner rejects non-official case before execution
+    with pytest.raises(ValueError, match="SOURCE_ADMISSION_FAILED"):
+        run_b1_baseline(
+            cases=[bad_locator],
+            config=RunConfig(mode="OFFLINE_FIXTURE", split="DEV", trials_per_case=1, k_values=(1,)),
+            output_dir=tmp_path,
+            run_id="b1-reject",
+        )
+
+
+def test_xtrareg_admission_rejects_gdpr_and_forged_vn_jurisdiction(tmp_path, capsys):
+    gdpr_source = json.loads(GDPR_SOURCE.read_text(encoding="utf-8"))
+    errs = validate_xtrareg_source_admission(gdpr_source)
+    assert any("SOURCE_ADMISSION_JURISDICTION_REJECTED:EU" in e for e in errs)
+
+    # Forged VN jurisdiction label on GDPR source
+    forged = copy.deepcopy(gdpr_source)
+    forged["jurisdiction"] = "VN"
+    forged["corpusKind"] = "OFFICIAL_VIETNAMESE_LAW"
+    forged_errs = validate_xtrareg_source_admission(forged)
+    assert any("SOURCE_ADMISSION_CORPUS_ID_REJECTED" in e for e in forged_errs)
+    assert any("SOURCE_ADMISSION_UNKNOWN_DOCUMENT" in e for e in forged_errs)
+
+    # CLI --require-official-vn rejects GDPR with exit code 3
+    cand_path = tmp_path / "cand.json"
+    cand_path.write_text(json.dumps({"semanticGraph": {"claims": []}, "legalRequirements": [], "assessmentRules": []}), encoding="utf-8")
+    rc = eval_cli_main([
+        "--xtrareg-gold", str(GDPR_GOLD),
+        "--xtrareg-source", str(GDPR_SOURCE),
+        "--xtrareg-candidate", str(cand_path),
+        "--require-official-vn",
+    ])
+    assert rc == 3
+    out = json.loads(capsys.readouterr().out)
+    assert out["sourceAdmission"]["passed"] is False

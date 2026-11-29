@@ -37,6 +37,7 @@ from evals.scorer import (
     export_report_json,
     grade_trial,
 )
+from evals.source_admission import validate_benchmark_case_admission
 
 
 DEEPAGENTS_ROOT = Path(__file__).resolve().parent.parent
@@ -76,19 +77,23 @@ def load_benchmark_cases(
     split: str = "ALL",
     include_fault_injection: bool = True,
     case_ids: Sequence[str] | None = None,
+    require_official_vn: bool = True,
 ) -> list[BenchmarkCase]:
     """Business purpose: Load and validate pinned benchmark cases from disk.
 
     Business rules:
     - Rejects any case that permits untrusted code execution.
+    - When require_official_vn is True (default for active legal benchmarks), rejects
+      synthetic, foreign, unverified, or mislabeled legal provisions.
     - Filters by split (DEV/HOLDOUT/ALL), fault-injection flag, and optional case_ids.
 
     Execution flow:
     1. Parse JSON and validate each entry with BenchmarkCase.
-    2. Apply split, fault-injection, and case_id filters.
+    2. Enforce official Vietnamese corpus admission when require_official_vn is True.
+    3. Apply split, fault-injection, and case_id filters.
 
     Failure cases:
-    - Missing file, invalid JSON, or schema violation raises an exception.
+    - Missing file, invalid JSON, schema violation, or source admission failure raises ValueError.
 
     Side effects:
     - Reads one local JSON fixture file.
@@ -99,6 +104,10 @@ def load_benchmark_cases(
     id_filter = set(case_ids) if case_ids else None
     for item in items:
         case = BenchmarkCase.model_validate(item)
+        if require_official_vn:
+            admission_errors = validate_benchmark_case_admission(case, require_official_vn=True)
+            if admission_errors:
+                raise ValueError(f"SOURCE_ADMISSION_FAILED:{';'.join(admission_errors)}")
         if split != "ALL" and case.split != split:
             continue
         if not include_fault_injection and case.is_fault_injection:
@@ -1728,6 +1737,7 @@ def run_benchmark(
     run_id: str | None = None,
     manual_reviews: Sequence[ManualReviewRecord] = (),
     live_model_factory: Callable[[BenchmarkCase, RunConfig], Any] | None = None,
+    require_official_vn: bool = True,
 ) -> dict[str, Any]:
     """Business purpose: Execute a full reproducible benchmark run across repeated trials (AC1-AC3).
 
@@ -1750,6 +1760,12 @@ def run_benchmark(
     Side effects:
     - Writes manifest.json, trials.jsonl, traces/*, report.json, and report.csv under output_dir/run_id.
     """
+    if require_official_vn:
+        for case in cases:
+            admission_errors = validate_benchmark_case_admission(case, require_official_vn=True)
+            if admission_errors:
+                raise ValueError(f"SOURCE_ADMISSION_FAILED:{';'.join(admission_errors)}")
+
     if config.mode == "LIVE":
         preflight_live_config(config, live_model_factory=live_model_factory)
 
