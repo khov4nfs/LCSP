@@ -12277,15 +12277,35 @@
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "The light visual foundation applies the semantic color, type and spacing tokens across the app.",
-      "tests": [],
-      "viewports": [],
+      "expectedBehavior": "Light :root tokens render the Figma foundation: canvas #f3f7f9 (--background), text #172b3a (--foreground and card/popover/secondary/accent foregrounds), secondary text #506579 (--muted-foreground), border #dce5ea (--border), and status text success #166534, warning #925400, danger #b42318, info #2158b5, all >= 4.5:1 on their surfaces, with .dark unchanged.",
+      "tests": [
+        "apps/web/tests/design-tokens-light.test.ts",
+        "apps/web/tests/theme-system.test.ts"
+      ],
+      "viewports": [
+        1440,
+        1280,
+        768,
+        390
+      ],
       "evidence": {
-        "figma": [],
-        "before": [],
-        "after": []
+        "figma": [
+          "docs/implementation/lcsp-426/evidence/R142/figma-1440.png"
+        ],
+        "before": [
+          "docs/implementation/lcsp-426/evidence/R142/before-1440.png",
+          "docs/implementation/lcsp-426/evidence/R142/before-1280.png",
+          "docs/implementation/lcsp-426/evidence/R142/before-768.png",
+          "docs/implementation/lcsp-426/evidence/R142/before-390.png"
+        ],
+        "after": [
+          "docs/implementation/lcsp-426/evidence/R142/after-1440.png",
+          "docs/implementation/lcsp-426/evidence/R142/after-1280.png",
+          "docs/implementation/lcsp-426/evidence/R142/after-768.png",
+          "docs/implementation/lcsp-426/evidence/R142/after-390.png"
+        ]
       },
-      "status": "BASELINED",
+      "status": "VERIFIED",
       "disposition": null
     },
     {
