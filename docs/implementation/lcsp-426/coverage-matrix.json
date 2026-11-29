@@ -16,7 +16,7 @@
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
+      "expectedBehavior": "Reference only; primary visual authority whose child frames are implemented and tracked by their own rows.",
       "tests": [],
       "viewports": [],
       "evidence": {
@@ -24,7 +24,7 @@
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -43,7 +43,7 @@
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
+      "expectedBehavior": "Reference only; behavior authority for the assessment lifecycle whose child frames are tracked by their own rows.",
       "tests": [],
       "viewports": [],
       "evidence": {
@@ -51,7 +51,7 @@
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -70,7 +70,7 @@
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
+      "expectedBehavior": "Reference only; behavior authority for assessment interaction states whose child frames are tracked by their own rows.",
       "tests": [],
       "viewports": [],
       "evidence": {
@@ -78,7 +78,7 @@
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -97,7 +97,7 @@
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
+      "expectedBehavior": "Reference only; not implemented.",
       "tests": [],
       "viewports": [],
       "evidence": {
@@ -105,7 +105,7 @@
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -124,7 +124,7 @@
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
+      "expectedBehavior": "Reference only; flow map consulted when filling transitions, not implemented as a screen.",
       "tests": [],
       "viewports": [],
       "evidence": {
@@ -132,7 +132,7 @@
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -145,21 +145,27 @@
       "classification": "FINAL_LIGHT",
       "phase": "P2",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments/[id]",
+      "components": [
+        "apps/web/src/features/assessment-runtime/components/organisms/assessment-outcome-summary.tsx",
+        "apps/web/src/features/assessment-runtime/components/organisms/assessment-workspace-layout.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/source-version-summary.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "ASSESSMENT_LIFECYCLE_STATES.ACTIVE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "The Overview tab of an assessment shows outcome counts, the next open information request and the pinned repository, commit and legal source version, with actions to review findings, answer a request or view source evidence.",
+      "tests": [
+        "apps/web/tests/assessment-decision-workspace.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -172,21 +178,31 @@
       "classification": "FINAL_LIGHT",
       "phase": "P2",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments/[id]",
+      "components": [
+        "apps/web/src/features/assessment-runtime/components/organisms/assessment-chat-view.tsx",
+        "apps/web/src/features/assessment-runtime/components/organisms/assessment-workspace-layout.tsx",
+        "apps/web/src/features/assessment-runtime/components/organisms/assessment-outcome-summary.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/assessment-interaction-bar.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/assessment-runtime-controls.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "ASSESSMENT_LIFECYCLE_STATES.ACTIVE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "The assessment detail page renders the workspace header with status badge, the Overview, Findings, Information requests and Source and evidence tabs, runtime controls and a sticky interaction bar.",
+      "tests": [
+        "apps/web/tests/assessment-decision-workspace.test.tsx",
+        "apps/web/tests/assessment-runtime-controls-and-questions.test.tsx",
+        "apps/web/tests/assessment-conversation-ui.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -199,21 +215,30 @@
       "classification": "FINAL_LIGHT",
       "phase": "P2",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments/[id]",
+      "components": [
+        "apps/web/src/features/assessment-runtime/components/organisms/assessment-conversation.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/conversation-question-turn.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/structured-answer-control.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/conversation-answer-turn.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/assessment-interaction-bar.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "ASSESSMENT_LIFECYCLE_STATES.WAITING_FOR_HUMAN + HUMAN_RESOLUTION_REQUEST_STATUSES.OPEN",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "When an information request is open, the Information requests tab shows the question with answer controls and the interaction bar reports that the assessment is waiting.",
+      "tests": [
+        "apps/web/tests/assessment-conversation-ui.test.tsx",
+        "apps/web/tests/assessment-runtime-controls-and-questions.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -226,21 +251,26 @@
       "classification": "FINAL_LIGHT",
       "phase": "P2",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments/[id]/provenance",
+      "components": [
+        "apps/web/src/features/assessment-runtime/components/organisms/assessment-provenance-view.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "ARTIFACT_LIFECYCLE_STATES (per artifact)",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "The provenance page lists the pinned sources and artifacts behind the assessment with a download of the provenance JSON and a link back to the assessment.",
+      "tests": [
+        "apps/web/tests/assessment-provenance-ui.test.tsx",
+        "apps/web/tests/assessment-provenance-bff-download.test.ts"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -253,21 +283,30 @@
       "classification": "FINAL_LIGHT",
       "phase": "P2",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments/[id]",
+      "components": [
+        "apps/web/src/features/assessment-runtime/components/organisms/finding-list.tsx",
+        "apps/web/src/features/assessment-runtime/components/organisms/legal-rule-output.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/compliance-step-flow.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/compliance-reasoning-summary.tsx",
+        "apps/web/src/features/assessment-runtime/components/organisms/assessment-workspace-layout.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "ASSESSMENT_LIFECYCLE_STATES.ACTIVE + RULE_DECISION_APPLICABILITIES.APPLICABLE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "The Findings tab lists applicable rules and shows the selected finding's outcome, rationale and legal citation.",
+      "tests": [
+        "apps/web/tests/assessment-decision-workspace.test.tsx",
+        "apps/web/tests/legal-rule-output.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -280,21 +319,32 @@
       "classification": "FINAL_LIGHT",
       "phase": "P2",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments/[id]",
+      "components": [
+        "apps/web/src/features/assessment-runtime/components/organisms/finding-list.tsx",
+        "apps/web/src/features/assessment-runtime/components/organisms/legal-rule-output.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/evidence-inspector.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/evidence-relationship-viewer.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/original-legal-excerpt.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/raw-legal-rule-viewer.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "ASSESSMENT_LIFECYCLE_STATES.ACTIVE + RULE_DECISION_APPLICABILITIES.APPLICABLE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "An expanded finding shows the verbatim legal excerpt and the supporting evidence with links to the pinned repository snapshot.",
+      "tests": [
+        "apps/web/tests/assessment-decision-workspace.test.tsx",
+        "apps/web/tests/legal-rule-output.test.tsx",
+        "apps/web/tests/repository-runtime-views.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -307,13 +357,13 @@
       "classification": "FINAL_LIGHT",
       "phase": "P2",
       "transitions": [],
-      "route": null,
+      "route": "/assessments/[id]?overlay=activity",
       "components": [],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
+      "expectedBehavior": "An Assessment activity overlay lists the chronological runtime activity of the assessment.",
       "tests": [],
       "viewports": [],
       "evidence": {
@@ -321,7 +371,7 @@
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -334,13 +384,13 @@
       "classification": "FINAL_LIGHT",
       "phase": "P2",
       "transitions": [],
-      "route": null,
+      "route": "/assessments/[id]",
       "components": [],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
+      "expectedBehavior": "Typing in the Findings search field narrows the finding list to rules matching the query.",
       "tests": [],
       "viewports": [],
       "evidence": {
@@ -348,7 +398,7 @@
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -361,13 +411,13 @@
       "classification": "FINAL_LIGHT",
       "phase": "P2",
       "transitions": [],
-      "route": null,
+      "route": "/assessments/[id]",
       "components": [],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
+      "expectedBehavior": "Choosing an outcome in the Findings filter narrows the finding list to the selected compliance outcome.",
       "tests": [],
       "viewports": [],
       "evidence": {
@@ -375,7 +425,7 @@
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -388,13 +438,13 @@
       "classification": "FINAL_LIGHT",
       "phase": "P2",
       "transitions": [],
-      "route": null,
+      "route": "/assessments/[id]/provenance",
       "components": [],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
+      "expectedBehavior": "Typing in the provenance search field narrows the listed sources and artifacts to those matching the query.",
       "tests": [],
       "viewports": [],
       "evidence": {
@@ -402,7 +452,7 @@
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -415,13 +465,13 @@
       "classification": "FINAL_LIGHT",
       "phase": "P2",
       "transitions": [],
-      "route": null,
+      "route": "/assessments/[id]/provenance",
       "components": [],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
+      "expectedBehavior": "Choosing a provenance filter narrows the listed sources and artifacts to the selected kind.",
       "tests": [],
       "viewports": [],
       "evidence": {
@@ -429,7 +479,7 @@
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -442,21 +492,29 @@
       "classification": "FINAL_LIGHT",
       "phase": "P1",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/workspace",
+      "components": [
+        "apps/web/src/features/workspace/components/organisms/app-shell.tsx",
+        "apps/web/src/features/workspace/components/organisms/assessment-app-shell.tsx",
+        "apps/web/src/features/workspace/components/organisms/app-sidebar.tsx",
+        "apps/web/src/features/workspace/components/molecules/sidebar-nav-item.tsx",
+        "apps/web/src/features/workspace/components/molecules/account-popover.tsx"
+      ],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "The customer sidebar shows workspace and assessment navigation, recent assessments and the account menu, highlighting the current destination.",
+      "tests": [
+        "apps/web/tests/assessment-app-shell.test.ts"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -469,21 +527,27 @@
       "classification": "FINAL_LIGHT",
       "phase": "P1",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/workspace?overlay=quick-actions",
+      "components": [
+        "apps/web/src/features/workspace/components/molecules/quick-actions-dialog.tsx",
+        "apps/web/src/components/molecules/quick-action-row.tsx"
+      ],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "Opening Quick actions shows a dialog of shortcut rows such as creating an assessment, each navigating to its destination.",
+      "tests": [
+        "apps/web/tests/shared-navigation-overlays-ui.test.tsx",
+        "apps/web/tests/dashboard-bento.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -496,21 +560,31 @@
       "classification": "FINAL_LIGHT",
       "phase": "P3",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments",
+      "components": [
+        "apps/web/src/features/tracking/components/organisms/tracking-assessments-page.tsx",
+        "apps/web/src/features/tracking/components/organisms/assessment-list.tsx",
+        "apps/web/src/features/tracking/components/molecules/assessment-row.tsx",
+        "apps/web/src/features/tracking/components/molecules/assessment-filter-toolbar.tsx",
+        "apps/web/src/features/tracking/components/molecules/tracking-empty-state.tsx",
+        "apps/web/src/features/tracking/components/molecules/tracking-pagination.tsx",
+        "apps/web/src/features/tracking/components/molecules/tracking-error.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "ASSESSMENT_LIFECYCLE_STATES (per row, lifecycle counts)",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "The Assessments page lists assessments in a searchable, filterable, sortable and paginated table with lifecycle counts and an empty state.",
+      "tests": [
+        "apps/web/tests/assessment-list-and-dialogs.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -523,13 +597,15 @@
       "classification": "FINAL_LIGHT",
       "phase": "P3",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments/new",
+      "components": [
+        "apps/web/src/features/workspace/components/organisms/create-assessment-form.tsx"
+      ],
       "backend": {
-        "state": "NONE",
-        "permission": "NONE"
+        "state": "ASSESSMENT_LIFECYCLE_STATES.CREATED",
+        "permission": "ASSESSMENT_ACTIONS.create"
       },
-      "expectedBehavior": "",
+      "expectedBehavior": "The Create assessment form validates the name and description, creates the assessment and navigates to its setup.",
       "tests": [],
       "viewports": [],
       "evidence": {
@@ -537,7 +613,7 @@
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -550,21 +626,31 @@
       "classification": "FINAL_LIGHT",
       "phase": "P4",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments/[id]",
+      "components": [
+        "apps/web/src/features/assessment-flow/components/organisms/repository-setup-step.tsx",
+        "apps/web/src/features/assessment-flow/components/organisms/repository-setup-layout.tsx",
+        "apps/web/src/features/assessment-flow/components/molecules/setup-stepper.tsx",
+        "apps/web/src/features/assessment-flow/components/molecules/git-provider-card.tsx",
+        "apps/web/src/features/assessment-flow/components/molecules/git-provider-question.tsx",
+        "apps/web/src/features/assessment-flow/components/organisms/repository-setup-conversation.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "ASSESSMENT_LIFECYCLE_STATES.PREPARING",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "Setup step one lets the customer choose a Git provider from the supported provider cards.",
+      "tests": [
+        "apps/web/tests/repository-setup-flow.test.tsx",
+        "apps/web/tests/repository-setup-step.test.ts"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -577,21 +663,29 @@
       "classification": "FINAL_LIGHT",
       "phase": "P4",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments/[id]",
+      "components": [
+        "apps/web/src/features/assessment-flow/components/organisms/repository-setup-step.tsx",
+        "apps/web/src/features/assessment-flow/components/organisms/repository-setup-layout.tsx",
+        "apps/web/src/features/assessment-flow/components/molecules/setup-stepper.tsx",
+        "apps/web/src/features/assessment-flow/components/molecules/secure-connection-form.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "ASSESSMENT_LIFECYCLE_STATES.PREPARING",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "Setup step two lets the customer verify or update the secure provider connection before entering a repository.",
+      "tests": [
+        "apps/web/tests/repository-setup-flow.test.tsx",
+        "apps/web/tests/repository-setup-step.test.ts"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -604,21 +698,29 @@
       "classification": "FINAL_LIGHT",
       "phase": "P4",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments/[id]",
+      "components": [
+        "apps/web/src/features/assessment-flow/components/organisms/repository-setup-step.tsx",
+        "apps/web/src/features/assessment-flow/components/organisms/repository-setup-layout.tsx",
+        "apps/web/src/features/assessment-flow/components/molecules/repository-picker.tsx",
+        "apps/web/src/features/assessment-flow/components/molecules/source-version-picker.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "ASSESSMENT_LIFECYCLE_STATES.PREPARING",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "Setup step three accepts a valid repository URL, previews the pinned revision and enables continuing.",
+      "tests": [
+        "apps/web/tests/repository-setup-flow.test.tsx",
+        "apps/web/tests/repository-setup-step.test.ts"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -631,21 +733,27 @@
       "classification": "FINAL_LIGHT",
       "phase": "P4",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments/[id]",
+      "components": [
+        "apps/web/src/features/assessment-flow/components/organisms/repository-setup-step.tsx",
+        "apps/web/src/features/assessment-flow/components/molecules/repository-picker.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "ASSESSMENT_LIFECYCLE_STATES.PREPARING",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "An invalid repository URL shows an inline error under the field and blocks continuing.",
+      "tests": [
+        "apps/web/tests/repository-setup-flow.test.tsx",
+        "apps/web/tests/repository-setup-step.test.ts"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -658,21 +766,29 @@
       "classification": "FINAL_LIGHT",
       "phase": "P4",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments/[id]",
+      "components": [
+        "apps/web/src/features/assessment-flow/components/organisms/repository-setup-step.tsx",
+        "apps/web/src/features/assessment-flow/components/organisms/repository-setup-layout.tsx",
+        "apps/web/src/features/assessment-flow/components/molecules/setup-status-panel.tsx",
+        "apps/web/src/features/assessment-flow/components/molecules/setup-stepper.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "ASSESSMENT_LIFECYCLE_STATES.PREPARING + REPOSITORY_SCAN_JOB_STATUSES.running",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "While connecting, the setup status rows show the saved connection, the source being pinned and an in-progress access check.",
+      "tests": [
+        "apps/web/tests/repository-setup-flow.test.tsx",
+        "apps/web/tests/repository-setup-step.test.ts"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -685,21 +801,28 @@
       "classification": "FINAL_LIGHT",
       "phase": "P4",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments/[id]",
+      "components": [
+        "apps/web/src/features/assessment-flow/components/organisms/repository-setup-step.tsx",
+        "apps/web/src/features/assessment-flow/components/organisms/repository-setup-layout.tsx",
+        "apps/web/src/features/assessment-flow/components/molecules/setup-status-panel.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "ASSESSMENT_LIFECYCLE_STATES.PREPARING + REPOSITORY_SCAN_JOB_STATUSES.waitingForContext",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "While rules are still being prepared, the setup status shows a waiting notice that the assessment will continue automatically.",
+      "tests": [
+        "apps/web/tests/repository-setup-flow.test.tsx",
+        "apps/web/tests/repository-setup-step.test.ts"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -712,21 +835,29 @@
       "classification": "FINAL_LIGHT",
       "phase": "P4",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments/[id]",
+      "components": [
+        "apps/web/src/features/assessment-flow/components/organisms/repository-setup-step.tsx",
+        "apps/web/src/features/assessment-flow/components/organisms/repository-setup-layout.tsx",
+        "apps/web/src/features/assessment-flow/components/molecules/setup-status-panel.tsx",
+        "apps/web/src/features/assessment-flow/components/organisms/repository-setup-list.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "ASSESSMENT_LIFECYCLE_STATES.PREPARING",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "Reopening an unfinished assessment resumes the saved setup with its saved connection and repository selection.",
+      "tests": [
+        "apps/web/tests/repository-setup-flow.test.tsx",
+        "apps/web/tests/repository-setup-step.test.ts"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -739,21 +870,28 @@
       "classification": "FINAL_LIGHT",
       "phase": "P4",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments/[id]",
+      "components": [
+        "apps/web/src/features/assessment-flow/components/organisms/repository-setup-step.tsx",
+        "apps/web/src/features/assessment-flow/components/organisms/repository-setup-layout.tsx",
+        "apps/web/src/features/assessment-flow/components/molecules/setup-status-panel.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "ASSESSMENT_LIFECYCLE_STATES.PREPARING + REPOSITORY_SCAN_JOB_STATUSES.failed",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "A failed setup shows the mapped error with a safe retry action that keeps the saved inputs.",
+      "tests": [
+        "apps/web/tests/repository-setup-flow.test.tsx",
+        "apps/web/tests/repository-setup-step.test.ts"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -766,21 +904,28 @@
       "classification": "FINAL_LIGHT",
       "phase": "P4",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments/[id]",
+      "components": [
+        "apps/web/src/features/assessment-flow/components/organisms/repository-setup-step.tsx",
+        "apps/web/src/features/assessment-flow/components/organisms/repository-setup-layout.tsx",
+        "apps/web/src/features/assessment-flow/components/molecules/setup-stepper.tsx",
+        "apps/web/src/features/assessment-runtime/components/organisms/assessment-chat-view.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "ASSESSMENT_LIFECYCLE_STATES.ACTIVE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "When setup completes the setup view is replaced by the assessment workspace.",
+      "tests": [
+        "apps/web/tests/repository-setup-step.test.ts"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -793,21 +938,27 @@
       "classification": "FINAL_LIGHT",
       "phase": "P4",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments/[id]",
+      "components": [
+        "apps/web/src/features/assessment-flow/components/organisms/repository-setup-step.tsx",
+        "apps/web/src/features/assessment-flow/components/molecules/git-provider-card.tsx",
+        "apps/web/src/features/assessment-flow/components/molecules/git-provider-question.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "ASSESSMENT_LIFECYCLE_STATES.PREPARING + ASSESSMENT_REPOSITORY_PROVIDERS.gitlab",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "The GitLab provider card can be selected in the provider step.",
+      "tests": [
+        "apps/web/tests/repository-setup-flow.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -820,21 +971,27 @@
       "classification": "FINAL_LIGHT",
       "phase": "P4",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments/[id]",
+      "components": [
+        "apps/web/src/features/assessment-flow/components/organisms/repository-setup-step.tsx",
+        "apps/web/src/features/assessment-flow/components/molecules/secure-connection-form.tsx",
+        "apps/web/src/features/assessment-flow/components/molecules/setup-stepper.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "ASSESSMENT_LIFECYCLE_STATES.PREPARING + ASSESSMENT_REPOSITORY_PROVIDERS.gitlab",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "For GitLab the secure connection step verifies the stored GitLab credential before the repository URL.",
+      "tests": [
+        "apps/web/tests/repository-setup-flow.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -847,21 +1004,27 @@
       "classification": "FINAL_LIGHT",
       "phase": "P4",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments/[id]",
+      "components": [
+        "apps/web/src/features/assessment-flow/components/organisms/repository-setup-step.tsx",
+        "apps/web/src/features/assessment-flow/components/molecules/repository-picker.tsx",
+        "apps/web/src/features/assessment-flow/components/molecules/source-version-picker.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "ASSESSMENT_LIFECYCLE_STATES.PREPARING + ASSESSMENT_REPOSITORY_PROVIDERS.gitlab",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "For GitLab the repository step accepts a gitlab.com project URL and previews the pinned revision.",
+      "tests": [
+        "apps/web/tests/repository-setup-flow.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -874,21 +1037,26 @@
       "classification": "FINAL_LIGHT",
       "phase": "P4",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments/[id]",
+      "components": [
+        "apps/web/src/features/assessment-flow/components/organisms/repository-setup-step.tsx",
+        "apps/web/src/features/assessment-flow/components/molecules/setup-status-panel.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "ASSESSMENT_LIFECYCLE_STATES.PREPARING + ASSESSMENT_REPOSITORY_PROVIDERS.gitlab + REPOSITORY_SCAN_JOB_STATUSES.running",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "For GitLab the connecting state shows in-progress setup status rows.",
+      "tests": [
+        "apps/web/tests/repository-setup-flow.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -901,21 +1069,26 @@
       "classification": "FINAL_LIGHT",
       "phase": "P4",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments/[id]",
+      "components": [
+        "apps/web/src/features/assessment-flow/components/organisms/repository-setup-step.tsx",
+        "apps/web/src/features/assessment-flow/components/molecules/setup-status-panel.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "ASSESSMENT_LIFECYCLE_STATES.PREPARING + ASSESSMENT_REPOSITORY_PROVIDERS.gitlab + REPOSITORY_SCAN_JOB_STATUSES.waitingForContext",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "For GitLab the waiting state shows the rules-waiting notice.",
+      "tests": [
+        "apps/web/tests/repository-setup-flow.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -928,21 +1101,27 @@
       "classification": "FINAL_LIGHT",
       "phase": "P4",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments/[id]",
+      "components": [
+        "apps/web/src/features/assessment-flow/components/organisms/repository-setup-step.tsx",
+        "apps/web/src/features/assessment-flow/components/molecules/setup-status-panel.tsx",
+        "apps/web/src/features/assessment-runtime/components/organisms/assessment-chat-view.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "ASSESSMENT_LIFECYCLE_STATES.ACTIVE + ASSESSMENT_REPOSITORY_PROVIDERS.gitlab",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "For GitLab, completed setup hands over to the assessment workspace.",
+      "tests": [
+        "apps/web/tests/repository-setup-step.test.ts"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -955,21 +1134,27 @@
       "classification": "FINAL_LIGHT",
       "phase": "P4",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments/[id]",
+      "components": [
+        "apps/web/src/features/assessment-flow/components/organisms/repository-setup-layout.tsx",
+        "apps/web/src/features/assessment-flow/components/organisms/repository-setup-step.tsx",
+        "apps/web/src/features/assessment-flow/components/molecules/repository-connection-result.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "ASSESSMENT_LIFECYCLE_STATES.PREPARING",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "The setup summary card shows the connected provider and connection state.",
+      "tests": [
+        "apps/web/tests/repository-setup-flow.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -982,21 +1167,27 @@
       "classification": "FINAL_LIGHT",
       "phase": "P4",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments/[id]",
+      "components": [
+        "apps/web/src/features/assessment-flow/components/organisms/repository-setup-layout.tsx",
+        "apps/web/src/features/assessment-flow/components/organisms/repository-setup-list.tsx",
+        "apps/web/src/features/assessment-flow/components/organisms/repository-setup-step.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "ASSESSMENT_LIFECYCLE_STATES.PREPARING",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "The setup summary lists the selected repositories with their pinned revisions.",
+      "tests": [
+        "apps/web/tests/repository-setup-flow.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -1009,21 +1200,27 @@
       "classification": "FINAL_LIGHT",
       "phase": "P4",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments/[id]",
+      "components": [
+        "apps/web/src/features/assessment-flow/components/organisms/repository-setup-layout.tsx",
+        "apps/web/src/features/assessment-flow/components/organisms/repository-setup-list.tsx",
+        "apps/web/src/features/assessment-flow/components/organisms/repository-setup-step.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "ASSESSMENT_LIFECYCLE_STATES.PREPARING",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "The multi-repository variant of the source overview lists every selected repository within the repository limit.",
+      "tests": [
+        "apps/web/tests/repository-setup-flow.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -1036,13 +1233,13 @@
       "classification": "FINAL_LIGHT",
       "phase": "P4",
       "transitions": [],
-      "route": null,
+      "route": "/assessments/[id]?overlay=source-preview",
       "components": [],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
+      "expectedBehavior": "A source preview overlay shows the pinned repository source details without leaving setup.",
       "tests": [],
       "viewports": [],
       "evidence": {
@@ -1050,7 +1247,7 @@
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -1063,13 +1260,13 @@
       "classification": "FINAL_LIGHT",
       "phase": "P4",
       "transitions": [],
-      "route": null,
+      "route": "/assessments/[id]?overlay=setup-request",
       "components": [],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
+      "expectedBehavior": "A setup request overlay lets the customer review the setup request before submitting it.",
       "tests": [],
       "viewports": [],
       "evidence": {
@@ -1077,7 +1274,7 @@
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -1090,13 +1287,13 @@
       "classification": "FINAL_LIGHT",
       "phase": "P4",
       "transitions": [],
-      "route": null,
+      "route": "/assessments/[id]?overlay=setup",
       "components": [],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
+      "expectedBehavior": "A setup overlay presents the guided setup steps over the assessment page.",
       "tests": [],
       "viewports": [],
       "evidence": {
@@ -1104,7 +1301,7 @@
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -1117,13 +1314,13 @@
       "classification": "FINAL_LIGHT",
       "phase": "P4",
       "transitions": [],
-      "route": null,
+      "route": "/assessments/[id]?overlay=scan-failed",
       "components": [],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
+      "expectedBehavior": "A scan failed overlay explains the failure and offers a retry of the repository scan.",
       "tests": [],
       "viewports": [],
       "evidence": {
@@ -1131,7 +1328,7 @@
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -1150,7 +1347,7 @@
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
+      "expectedBehavior": "Reference only; not implemented.",
       "tests": [],
       "viewports": [],
       "evidence": {
@@ -1158,7 +1355,7 @@
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -1171,21 +1368,25 @@
       "classification": "CONDITIONAL_ADMIN",
       "phase": "P4",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments/[id]",
+      "components": [
+        "apps/web/src/features/assessment-flow/components/molecules/source-version-picker.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "ASSESSMENT_LIFECYCLE_STATES.PREPARING",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "The source version control shows the pinned commit or the default HEAD pinning behavior during setup.",
+      "tests": [
+        "apps/web/tests/repository-setup-flow.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -1198,21 +1399,29 @@
       "classification": "FINAL_LIGHT",
       "phase": "P5",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments/[id]",
+      "components": [
+        "apps/web/src/features/assessment-runtime/components/molecules/structured-answer-control.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/conversation-question-turn.tsx",
+        "apps/web/src/features/assessment-runtime/components/organisms/assessment-conversation.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/assessment-interaction-bar.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "ASSESSMENT_LIFECYCLE_STATES.WAITING_FOR_HUMAN + HUMAN_RESOLUTION_REQUEST_STATUSES.OPEN",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "Single-choice and multi-choice questions render their options with an exclusive None option and submit the selection.",
+      "tests": [
+        "apps/web/tests/assessment-runtime-controls-and-questions.test.tsx",
+        "apps/web/tests/assessment-conversation-ui.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -1225,21 +1434,27 @@
       "classification": "FINAL_LIGHT",
       "phase": "P5",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments/[id]",
+      "components": [
+        "apps/web/src/features/assessment-runtime/components/molecules/structured-answer-control.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/conversation-question-turn.tsx",
+        "apps/web/src/features/assessment-runtime/components/organisms/assessment-conversation.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "ASSESSMENT_LIFECYCLE_STATES.WAITING_FOR_HUMAN + HUMAN_RESOLUTION_REQUEST_STATUSES.OPEN",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "Boolean questions offer Yes and No, treating No as a valid explicit answer.",
+      "tests": [
+        "apps/web/tests/assessment-runtime-controls-and-questions.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -1252,21 +1467,27 @@
       "classification": "FINAL_LIGHT",
       "phase": "P5",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/workspace/compliance",
+      "components": [
+        "apps/web/src/components/molecules/request-detail.tsx",
+        "apps/web/src/components/molecules/response-form.tsx",
+        "apps/web/src/features/tracking/components/organisms/information-requests-dashboard.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "HUMAN_RESOLUTION_REQUEST_STATUSES.OPEN",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "An additional information request opens with its detail and a response form, and a submitted response marks the request answered.",
+      "tests": [
+        "apps/web/tests/information-requests-dashboard.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -1279,21 +1500,33 @@
       "classification": "FINAL_LIGHT",
       "phase": "P5",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments/[id]",
+      "components": [
+        "apps/web/src/features/assessment-runtime/components/organisms/assessment-discovery-overview.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/discovery-progress.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/suggested-answer-decision.tsx",
+        "apps/web/src/features/assessment-runtime/components/organisms/assessment-discovery-interview.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/context-question-card.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/suggested-rule-list.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/discovery-repository-progress.tsx",
+        "apps/web/src/features/assessment-runtime/components/organisms/rule-audit-picker.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "ASSESSMENT_DISCOVERY_RUN_STATUSES.running",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "Discovery shows scan progress per repository, suggested rules and context questions before the customer picks the audit scope.",
+      "tests": [
+        "apps/web/tests/assessment-discovery-interaction.test.tsx",
+        "apps/web/tests/discovery-repository-progress.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -1306,21 +1539,27 @@
       "classification": "FINAL_LIGHT",
       "phase": "P5",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments/[id]",
+      "components": [
+        "apps/web/src/features/assessment-runtime/components/molecules/suggested-answer-decision.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/context-question-card.tsx",
+        "apps/web/src/features/assessment-runtime/components/organisms/assessment-discovery-interview.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "DISCOVERY_INTERVIEW_PROPOSAL_STATUSES.accepted",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "Confirming a discovery proposal records it as an accepted operational fact.",
+      "tests": [
+        "apps/web/tests/assessment-discovery-interaction.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -1333,21 +1572,27 @@
       "classification": "FINAL_LIGHT",
       "phase": "P5",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments/[id]",
+      "components": [
+        "apps/web/src/features/assessment-runtime/components/molecules/suggested-answer-decision.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/context-question-card.tsx",
+        "apps/web/src/features/assessment-runtime/components/organisms/assessment-discovery-interview.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "DISCOVERY_INTERVIEW_PROPOSAL_STATUSES.rejected",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "Rejecting a discovery proposal records it as rejected and keeps it out of the facts.",
+      "tests": [
+        "apps/web/tests/assessment-discovery-interaction.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -1360,21 +1605,30 @@
       "classification": "FINAL_LIGHT",
       "phase": "P5",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/workspace/compliance",
+      "components": [
+        "apps/web/src/features/tracking/components/organisms/information-requests-dashboard.tsx",
+        "apps/web/src/features/tracking/components/organisms/information-request-list.tsx",
+        "apps/web/src/features/tracking/components/molecules/request-card.tsx",
+        "apps/web/src/components/molecules/request-detail.tsx",
+        "apps/web/src/components/molecules/response-form.tsx",
+        "apps/web/src/features/tracking/components/organisms/tracking-compliance-page.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "HUMAN_RESOLUTION_REQUEST_STATUSES.OPEN",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "The Information requests page shows an action-first next request, KPI strip and a filterable request history table.",
+      "tests": [
+        "apps/web/tests/information-requests-dashboard.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -1387,13 +1641,13 @@
       "classification": "FINAL_LIGHT",
       "phase": "P5",
       "transitions": [],
-      "route": null,
+      "route": "/workspace/compliance?overlay=all-requests",
       "components": [],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
+      "expectedBehavior": "An all requests overlay lists every information request across assessments.",
       "tests": [],
       "viewports": [],
       "evidence": {
@@ -1401,7 +1655,7 @@
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -1414,13 +1668,13 @@
       "classification": "FINAL_LIGHT",
       "phase": "P5",
       "transitions": [],
-      "route": null,
+      "route": "/assessments/[id]",
       "components": [],
       "backend": {
-        "state": "NONE",
+        "state": "ASSESSMENT_LIFECYCLE_STATES.WAITING_FOR_HUMAN + HUMAN_RESOLUTION_REQUEST_STATUSES.OPEN",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
+      "expectedBehavior": "The Retention policy question shows its prompt with answer options in the Information requests tab.",
       "tests": [],
       "viewports": [],
       "evidence": {
@@ -1428,7 +1682,7 @@
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -1441,13 +1695,13 @@
       "classification": "FINAL_LIGHT",
       "phase": "P5",
       "transitions": [],
-      "route": null,
+      "route": "/assessments/[id]",
       "components": [],
       "backend": {
-        "state": "NONE",
+        "state": "ASSESSMENT_LIFECYCLE_STATES.WAITING_FOR_HUMAN + HUMAN_RESOLUTION_REQUEST_STATUSES.OPEN",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
+      "expectedBehavior": "The Identity verification question shows its prompt with answer options in the Information requests tab.",
       "tests": [],
       "viewports": [],
       "evidence": {
@@ -1455,7 +1709,7 @@
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -1468,13 +1722,13 @@
       "classification": "FINAL_LIGHT",
       "phase": "P5",
       "transitions": [],
-      "route": null,
+      "route": "/assessments/[id]",
       "components": [],
       "backend": {
-        "state": "NONE",
+        "state": "ASSESSMENT_LIFECYCLE_STATES.WAITING_FOR_HUMAN + HUMAN_RESOLUTION_REQUEST_STATUSES.OPEN",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
+      "expectedBehavior": "The Access permissions question shows its prompt with answer options in the Information requests tab.",
       "tests": [],
       "viewports": [],
       "evidence": {
@@ -1482,7 +1736,7 @@
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -1495,13 +1749,13 @@
       "classification": "FINAL_LIGHT",
       "phase": "P5",
       "transitions": [],
-      "route": null,
+      "route": "/assessments/[id]",
       "components": [],
       "backend": {
-        "state": "NONE",
+        "state": "ASSESSMENT_LIFECYCLE_STATES.WAITING_FOR_HUMAN + HUMAN_RESOLUTION_REQUEST_STATUSES.OPEN",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
+      "expectedBehavior": "The Data export scope question shows its prompt with answer options in the Information requests tab.",
       "tests": [],
       "viewports": [],
       "evidence": {
@@ -1509,7 +1763,7 @@
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -1522,13 +1776,13 @@
       "classification": "FINAL_LIGHT",
       "phase": "P5",
       "transitions": [],
-      "route": null,
+      "route": "/assessments/[id]",
       "components": [],
       "backend": {
-        "state": "NONE",
+        "state": "ASSESSMENT_LIFECYCLE_STATES.WAITING_FOR_HUMAN + HUMAN_RESOLUTION_REQUEST_STATUSES.OPEN",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
+      "expectedBehavior": "The Consent flow question shows its prompt with answer options in the Information requests tab.",
       "tests": [],
       "viewports": [],
       "evidence": {
@@ -1536,7 +1790,7 @@
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -1549,21 +1803,30 @@
       "classification": "FINAL_LIGHT",
       "phase": "P6",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments/[id]",
+      "components": [
+        "apps/web/src/features/assessment-runtime/components/organisms/rule-audit-picker.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/rule-audit-option.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/rule-audit-group.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/rule-selection-toolbar.tsx",
+        "apps/web/src/features/assessment-runtime/components/organisms/selectable-rule-list.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "ASSESSMENT_AUDIT_MODES.CUSTOMER_SELECTED + RULE_AUDIT_PROGRESS_STATES.NOT_SELECTED",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "The audit selection lists the pinned rules with none preselected, a search field and a Select all matching action before the customer starts an audit.",
+      "tests": [
+        "apps/web/tests/rule-audit-picker.test.tsx",
+        "apps/web/tests/selected-rule-audit-streaming.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -1576,21 +1839,25 @@
       "classification": "FINAL_LIGHT",
       "phase": "P6",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments/[id]",
+      "components": [
+        "apps/web/src/features/assessment-runtime/components/organisms/rule-audit-picker.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "ASSESSMENT_AUDIT_MODES.CUSTOMER_SELECTED + RULE_AUDIT_PROGRESS_STATES.NOT_SELECTED",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "With no rule selected the start action stays disabled and explains that a rule must be chosen.",
+      "tests": [
+        "apps/web/tests/rule-audit-picker.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -1603,21 +1870,28 @@
       "classification": "FINAL_LIGHT",
       "phase": "P6",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments/[id]",
+      "components": [
+        "apps/web/src/features/assessment-runtime/components/organisms/rule-audit-picker.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/audit-progress-panel.tsx",
+        "apps/web/src/features/assessment-runtime/components/organisms/streaming-output-message.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "RULE_AUDIT_STATUSES.RUNNING",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "After starting an audit the picker shows durable per-rule progress and a run activity rail until results are ready.",
+      "tests": [
+        "apps/web/tests/selected-rule-audit-streaming.test.tsx",
+        "apps/web/tests/rule-audit-picker.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -1630,21 +1904,29 @@
       "classification": "FINAL_LIGHT",
       "phase": "P6",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments/[id]",
+      "components": [
+        "apps/web/src/features/assessment-runtime/components/organisms/assessment-conversation.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/conversation-decision-turn.tsx",
+        "apps/web/src/features/assessment-runtime/components/organisms/legal-rule-output.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/rule-result-card.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "RULE_AUDIT_STATUSES.COMPLETED",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "A completed rule audit shows the rule result with outcome, rationale, citation and evidence.",
+      "tests": [
+        "apps/web/tests/legal-rule-output.test.tsx",
+        "apps/web/tests/selected-rule-audit-streaming.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -1657,21 +1939,27 @@
       "classification": "FINAL_LIGHT",
       "phase": "P6",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments/[id]",
+      "components": [
+        "apps/web/src/features/assessment-runtime/components/molecules/assessment-runtime-controls.tsx",
+        "apps/web/src/features/assessment-runtime/components/organisms/rule-audit-picker.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/audit-progress-panel.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "ASSESSMENT_LIFECYCLE_STATES.PAUSED + ASSESSMENT_RUNTIME_CONTROL_ACTIONS.resume",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "Pause stops the running audit and shows a Resume action; resume continues the audit from its saved progress.",
+      "tests": [
+        "apps/web/tests/assessment-runtime-controls-and-questions.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -1684,13 +1972,13 @@
       "classification": "FINAL_LIGHT",
       "phase": "P6",
       "transitions": [],
-      "route": null,
+      "route": "/assessments/[id]?overlay=progress",
       "components": [],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
+      "expectedBehavior": "A progress overlay shows per-rule audit progress above the assessment page.",
       "tests": [],
       "viewports": [],
       "evidence": {
@@ -1698,7 +1986,7 @@
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -1711,21 +1999,25 @@
       "classification": "FINAL_LIGHT",
       "phase": "P6",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments/[id]",
+      "components": [
+        "apps/web/src/features/assessment-runtime/components/organisms/rule-audit-picker.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "RULE_AUDIT_PROGRESS_STATES.NOT_SELECTED",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "The selection screen is populated dynamically from the pinned rule catalog of the request.",
+      "tests": [
+        "apps/web/tests/rule-audit-picker.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -1738,21 +2030,25 @@
       "classification": "FINAL_LIGHT",
       "phase": "P6",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments/[id]",
+      "components": [
+        "apps/web/src/features/assessment-runtime/components/organisms/rule-audit-picker.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "RULE_AUDIT_PROGRESS_STATES.NOT_SELECTED",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "The empty selection state is produced dynamically from the pinned rule catalog of the request.",
+      "tests": [
+        "apps/web/tests/rule-audit-picker.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -1765,21 +2061,26 @@
       "classification": "FINAL_LIGHT",
       "phase": "P6",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments/[id]",
+      "components": [
+        "apps/web/src/features/assessment-runtime/components/organisms/rule-audit-picker.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/rule-audit-group.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "ASSESSMENT_AUDIT_MODES.CUSTOMER_SELECTED",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "Searching or grouping in the audit selection narrows the listed rules without clearing the current selection.",
+      "tests": [
+        "apps/web/tests/rule-audit-picker.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -1792,21 +2093,26 @@
       "classification": "FINAL_LIGHT",
       "phase": "P6",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments/[id]",
+      "components": [
+        "apps/web/src/features/assessment-runtime/components/organisms/rule-audit-picker.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/rule-audit-group.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "ASSESSMENT_AUDIT_MODES.CUSTOMER_SELECTED",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "Searching or grouping in the audit selection narrows the listed rules without clearing the current selection.",
+      "tests": [
+        "apps/web/tests/rule-audit-picker.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -1819,21 +2125,26 @@
       "classification": "FINAL_LIGHT",
       "phase": "P6",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments/[id]",
+      "components": [
+        "apps/web/src/features/assessment-runtime/components/organisms/rule-audit-picker.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/rule-audit-group.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "ASSESSMENT_AUDIT_MODES.CUSTOMER_SELECTED",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "Searching or grouping in the audit selection narrows the listed rules without clearing the current selection.",
+      "tests": [
+        "apps/web/tests/rule-audit-picker.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -1846,13 +2157,13 @@
       "classification": "FINAL_LIGHT",
       "phase": "P6",
       "transitions": [],
-      "route": null,
+      "route": "/assessments/[id]",
       "components": [],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
+      "expectedBehavior": "A result filter narrows the audit results to the chosen compliance outcome.",
       "tests": [],
       "viewports": [],
       "evidence": {
@@ -1860,7 +2171,7 @@
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -1873,13 +2184,13 @@
       "classification": "FINAL_LIGHT",
       "phase": "P6",
       "transitions": [],
-      "route": null,
+      "route": "/assessments/[id]",
       "components": [],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
+      "expectedBehavior": "A second result filter state narrows the audit results by a combined outcome selection.",
       "tests": [],
       "viewports": [],
       "evidence": {
@@ -1887,7 +2198,7 @@
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -1900,21 +2211,25 @@
       "classification": "FINAL_LIGHT",
       "phase": "P6",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments/[id]",
+      "components": [
+        "apps/web/src/features/assessment-runtime/components/organisms/streaming-output-message.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "RULE_AUDIT_STATUSES.RUNNING",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "The AI output preview shows run activity stages and the verbatim legal excerpt streaming in as the audit progresses.",
+      "tests": [
+        "apps/web/tests/selected-rule-audit-streaming.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -1927,21 +2242,25 @@
       "classification": "FINAL_LIGHT",
       "phase": "P6",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments/[id]",
+      "components": [
+        "apps/web/src/features/assessment-runtime/components/organisms/streaming-output-message.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "RULE_AUDIT_STATUSES.RUNNING",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "The AI output preview shows run activity stages and the verbatim legal excerpt streaming in as the audit progresses.",
+      "tests": [
+        "apps/web/tests/selected-rule-audit-streaming.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -1954,21 +2273,25 @@
       "classification": "FINAL_LIGHT",
       "phase": "P6",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments/[id]",
+      "components": [
+        "apps/web/src/features/assessment-runtime/components/organisms/streaming-output-message.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "RULE_AUDIT_STATUSES.RUNNING",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "The AI output preview shows run activity stages and the verbatim legal excerpt streaming in as the audit progresses.",
+      "tests": [
+        "apps/web/tests/selected-rule-audit-streaming.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -1981,13 +2304,13 @@
       "classification": "FINAL_LIGHT",
       "phase": "P6",
       "transitions": [],
-      "route": null,
+      "route": "/assessments/[id]",
       "components": [],
       "backend": {
-        "state": "NONE",
+        "state": "ASSESSMENT_LIFECYCLE_STATES.PAUSED",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
+      "expectedBehavior": "While the audit is paused the output preview stops streaming and keeps the work done so far visible.",
       "tests": [],
       "viewports": [],
       "evidence": {
@@ -1995,7 +2318,7 @@
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -2008,13 +2331,13 @@
       "classification": "FINAL_LIGHT",
       "phase": "P6",
       "transitions": [],
-      "route": null,
+      "route": "/assessments/[id]",
       "components": [],
       "backend": {
-        "state": "NONE",
+        "state": "ASSESSMENT_LIFECYCLE_STATES.PAUSED",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
+      "expectedBehavior": "While the audit is paused the output preview stops streaming and keeps the work done so far visible.",
       "tests": [],
       "viewports": [],
       "evidence": {
@@ -2022,7 +2345,7 @@
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -2035,13 +2358,13 @@
       "classification": "FINAL_LIGHT",
       "phase": "P6",
       "transitions": [],
-      "route": null,
+      "route": "/assessments/[id]",
       "components": [],
       "backend": {
-        "state": "NONE",
+        "state": "ASSESSMENT_LIFECYCLE_STATES.PAUSED",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
+      "expectedBehavior": "While the audit is paused the output preview stops streaming and keeps the work done so far visible.",
       "tests": [],
       "viewports": [],
       "evidence": {
@@ -2049,7 +2372,7 @@
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -2062,21 +2385,34 @@
       "classification": "FINAL_LIGHT",
       "phase": "P7",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments/[id]",
+      "components": [
+        "apps/web/src/features/assessment-runtime/components/organisms/finding-list.tsx",
+        "apps/web/src/features/assessment-runtime/components/organisms/legal-rule-output.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/evidence-inspector.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/evidence-relationship-viewer.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/original-legal-excerpt.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/raw-legal-rule-viewer.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/compliance-step-flow.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/compliance-reasoning-summary.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "ASSESSMENT_LIFECYCLE_STATES.ACTIVE + RULE_DECISION_APPLICABILITIES.APPLICABLE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "The finding detail shows the outcome, rationale, legal citation and supporting evidence linked to the pinned snapshot.",
+      "tests": [
+        "apps/web/tests/assessment-decision-workspace.test.tsx",
+        "apps/web/tests/legal-rule-output.test.tsx",
+        "apps/web/tests/repository-runtime-views.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -2089,13 +2425,13 @@
       "classification": "FINAL_LIGHT",
       "phase": "P7",
       "transitions": [],
-      "route": null,
+      "route": "/assessments/[id]?overlay=evidence",
       "components": [],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
+      "expectedBehavior": "An evidence overlay opens the full evidence item for a finding.",
       "tests": [],
       "viewports": [],
       "evidence": {
@@ -2103,7 +2439,7 @@
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -2116,13 +2452,13 @@
       "classification": "FINAL_LIGHT",
       "phase": "P7",
       "transitions": [],
-      "route": null,
+      "route": "/assessments/[id]?overlay=evidence",
       "components": [],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
+      "expectedBehavior": "A second evidence overlay state shows an alternate evidence item for a finding.",
       "tests": [],
       "viewports": [],
       "evidence": {
@@ -2130,7 +2466,7 @@
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -2143,13 +2479,13 @@
       "classification": "FINAL_LIGHT",
       "phase": "P7",
       "transitions": [],
-      "route": null,
+      "route": "/assessments/[id]",
       "components": [],
       "backend": {
-        "state": "NONE",
+        "state": "ASSESSMENT_LIFECYCLE_STATES.ACTIVE + RULE_DECISION_APPLICABILITIES.APPLICABLE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
+      "expectedBehavior": "The Account verification finding shows its outcome, rationale and evidence in the Findings tab.",
       "tests": [],
       "viewports": [],
       "evidence": {
@@ -2157,7 +2493,7 @@
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -2170,13 +2506,13 @@
       "classification": "FINAL_LIGHT",
       "phase": "P7",
       "transitions": [],
-      "route": null,
+      "route": "/assessments/[id]",
       "components": [],
       "backend": {
-        "state": "NONE",
+        "state": "ASSESSMENT_LIFECYCLE_STATES.ACTIVE + RULE_DECISION_APPLICABILITIES.APPLICABLE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
+      "expectedBehavior": "The Privacy notice finding shows its outcome, rationale and evidence in the Findings tab.",
       "tests": [],
       "viewports": [],
       "evidence": {
@@ -2184,7 +2520,7 @@
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -2197,13 +2533,13 @@
       "classification": "FINAL_LIGHT",
       "phase": "P7",
       "transitions": [],
-      "route": null,
+      "route": "/assessments/[id]",
       "components": [],
       "backend": {
-        "state": "NONE",
+        "state": "ASSESSMENT_LIFECYCLE_STATES.ACTIVE + RULE_DECISION_APPLICABILITIES.APPLICABLE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
+      "expectedBehavior": "The Access control finding shows its outcome, rationale and evidence in the Findings tab.",
       "tests": [],
       "viewports": [],
       "evidence": {
@@ -2211,7 +2547,7 @@
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -2224,13 +2560,13 @@
       "classification": "FINAL_LIGHT",
       "phase": "P7",
       "transitions": [],
-      "route": null,
+      "route": "/assessments/[id]",
       "components": [],
       "backend": {
-        "state": "NONE",
+        "state": "ASSESSMENT_LIFECYCLE_STATES.ACTIVE + RULE_DECISION_APPLICABILITIES.APPLICABLE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
+      "expectedBehavior": "The Removal requests finding shows its outcome, rationale and evidence in the Findings tab.",
       "tests": [],
       "viewports": [],
       "evidence": {
@@ -2238,7 +2574,7 @@
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -2251,13 +2587,13 @@
       "classification": "FINAL_LIGHT",
       "phase": "P7",
       "transitions": [],
-      "route": null,
+      "route": "/assessments/[id]",
       "components": [],
       "backend": {
-        "state": "NONE",
+        "state": "ASSESSMENT_LIFECYCLE_STATES.ACTIVE + RULE_DECISION_APPLICABILITIES.APPLICABLE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
+      "expectedBehavior": "The Consent finding shows its outcome, rationale and evidence in the Findings tab.",
       "tests": [],
       "viewports": [],
       "evidence": {
@@ -2265,7 +2601,7 @@
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -2278,13 +2614,15 @@
       "classification": "FINAL_LIGHT",
       "phase": "P7",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/laws/[lawId]",
+      "components": [
+        "apps/web/src/features/legal-library/components/organisms/legal-document-reader-page.tsx"
+      ],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
+      "expectedBehavior": "A linked legal document opens in the reader with its provisions and provision search.",
       "tests": [],
       "viewports": [],
       "evidence": {
@@ -2292,7 +2630,7 @@
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -2305,21 +2643,30 @@
       "classification": "FINAL_LIGHT",
       "phase": "P7",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments/[id]/report",
+      "components": [
+        "apps/web/src/features/assessment-runtime/components/organisms/assessment-report-view.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/assessment-report-actions.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/report-repository-set.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/source-version-summary.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "ASSESSMENT_REPORT_PUBLICATION_STATES.published",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "The assessment report shows the validated final report with its repository set, outcomes and download actions.",
+      "tests": [
+        "apps/web/tests/report-repository-set.test.tsx",
+        "apps/web/tests/assessment-report-link.test.ts",
+        "apps/web/tests/assessment-report-pdf-binary.test.ts"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -2332,21 +2679,28 @@
       "classification": "FINAL_LIGHT",
       "phase": "P7",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments/[id]/report",
+      "components": [
+        "apps/web/src/features/assessment-runtime/components/molecules/assessment-report-actions.tsx",
+        "apps/web/src/features/assessment-runtime/components/organisms/assessment-report-view.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "ASSESSMENT_ARTIFACT_KINDS.FINAL_REPORT",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "Report actions offer opening the report, the provenance, a JSON download and a PDF download.",
+      "tests": [
+        "apps/web/tests/assessment-report-link.test.ts",
+        "apps/web/tests/assessment-report-pdf-binary.test.ts",
+        "apps/web/tests/assessment-session-bff-download.test.ts"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -2359,13 +2713,13 @@
       "classification": "FINAL_LIGHT",
       "phase": "P7",
       "transitions": [],
-      "route": null,
+      "route": "/assessments/[id]/report?overlay=audit-trail-export",
       "components": [],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
+      "expectedBehavior": "An audit trail export overlay lets the customer export the audit trail of the assessment.",
       "tests": [],
       "viewports": [],
       "evidence": {
@@ -2373,7 +2727,7 @@
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -2386,21 +2740,25 @@
       "classification": "FINAL_LIGHT",
       "phase": "P7",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments/[id]/report?overlay=pdf-export",
+      "components": [
+        "apps/web/src/features/assessment-runtime/components/molecules/assessment-report-actions.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "ASSESSMENT_ARTIFACT_KINDS.FINAL_REPORT",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "The PDF export action downloads the final report as a PDF.",
+      "tests": [
+        "apps/web/tests/assessment-report-pdf-binary.test.ts"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -2413,13 +2771,13 @@
       "classification": "FINAL_LIGHT",
       "phase": "P7",
       "transitions": [],
-      "route": null,
+      "route": "/assessments/[id]/report?overlay=csv-export",
       "components": [],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
+      "expectedBehavior": "The CSV export action downloads the report findings as a CSV file.",
       "tests": [],
       "viewports": [],
       "evidence": {
@@ -2427,7 +2785,7 @@
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -2440,21 +2798,29 @@
       "classification": "FINAL_LIGHT",
       "phase": "P7",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/workspace/reports",
+      "components": [
+        "apps/web/src/features/tracking/components/organisms/tracking-reports-page.tsx",
+        "apps/web/src/components/organisms/document-collection.tsx",
+        "apps/web/src/components/molecules/document-gallery-card.tsx",
+        "apps/web/src/components/molecules/gallery-list-toggle.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/assessment-report-actions.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "ASSESSMENT_REPORT_PUBLICATION_STATES.published",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "The Reports page lists published reports in a gallery or list with report actions.",
+      "tests": [
+        "apps/web/tests/reports-collection-ui.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -2467,13 +2833,13 @@
       "classification": "FINAL_LIGHT",
       "phase": "P7",
       "transitions": [],
-      "route": null,
+      "route": "/workspace/reports?overlay=all-reports",
       "components": [],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
+      "expectedBehavior": "An all reports overlay lists every report across assessments.",
       "tests": [],
       "viewports": [],
       "evidence": {
@@ -2481,7 +2847,7 @@
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -2494,21 +2860,26 @@
       "classification": "FINAL_LIGHT",
       "phase": "P3",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments?overlay=row-actions",
+      "components": [
+        "apps/web/src/features/tracking/components/molecules/assessment-row-actions.tsx",
+        "apps/web/src/features/tracking/components/molecules/assessment-row.tsx"
+      ],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "Each assessment row exposes a menu with Rename and Delete actions.",
+      "tests": [
+        "apps/web/tests/assessment-list-and-dialogs.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -2521,21 +2892,25 @@
       "classification": "FINAL_LIGHT",
       "phase": "P3",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments?overlay=rename",
+      "components": [
+        "apps/web/src/features/workspace/components/molecules/rename-assessment-dialog.tsx"
+      ],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "Choosing Rename opens a dialog prefilled with the current assessment name.",
+      "tests": [
+        "apps/web/tests/assessment-list-and-dialogs.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -2548,21 +2923,25 @@
       "classification": "FINAL_LIGHT",
       "phase": "P3",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments?overlay=rename",
+      "components": [
+        "apps/web/src/features/workspace/components/molecules/rename-assessment-dialog.tsx"
+      ],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "Submitting an empty or whitespace-only name shows an inline validation error and does not rename.",
+      "tests": [
+        "apps/web/tests/assessment-list-and-dialogs.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -2575,21 +2954,26 @@
       "classification": "FINAL_LIGHT",
       "phase": "P3",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments",
+      "components": [
+        "apps/web/src/features/workspace/components/molecules/rename-assessment-dialog.tsx",
+        "apps/web/src/features/tracking/components/organisms/assessment-list.tsx"
+      ],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "A successful rename closes the dialog and the list shows the updated name.",
+      "tests": [
+        "apps/web/tests/assessment-list-and-dialogs.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -2602,21 +2986,26 @@
       "classification": "FINAL_LIGHT",
       "phase": "P3",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments?overlay=row-actions",
+      "components": [
+        "apps/web/src/features/tracking/components/molecules/assessment-row-actions.tsx",
+        "apps/web/src/features/tracking/components/molecules/assessment-row.tsx"
+      ],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "The row menu shows a Delete action that opens the delete confirmation.",
+      "tests": [
+        "apps/web/tests/assessment-list-and-dialogs.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -2629,21 +3018,25 @@
       "classification": "FINAL_LIGHT",
       "phase": "P3",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments?overlay=delete",
+      "components": [
+        "apps/web/src/features/workspace/components/molecules/delete-assessment-dialog.tsx"
+      ],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "Choosing Delete opens a confirmation dialog naming the assessment.",
+      "tests": [
+        "apps/web/tests/assessment-list-and-dialogs.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -2656,21 +3049,25 @@
       "classification": "FINAL_LIGHT",
       "phase": "P3",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments?overlay=delete",
+      "components": [
+        "apps/web/src/features/workspace/components/molecules/delete-assessment-dialog.tsx"
+      ],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "The confirmation dialog enables the Delete action so the customer can confirm the removal.",
+      "tests": [
+        "apps/web/tests/assessment-list-and-dialogs.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -2683,21 +3080,25 @@
       "classification": "FINAL_LIGHT",
       "phase": "P3",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments?overlay=delete",
+      "components": [
+        "apps/web/src/features/workspace/components/molecules/delete-assessment-dialog.tsx"
+      ],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "A backend failure keeps the dialog open and shows the delete error without removing the assessment.",
+      "tests": [
+        "apps/web/tests/assessment-list-and-dialogs.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -2710,21 +3111,26 @@
       "classification": "FINAL_LIGHT",
       "phase": "P3",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments",
+      "components": [
+        "apps/web/src/features/workspace/components/molecules/delete-assessment-dialog.tsx",
+        "apps/web/src/features/tracking/components/organisms/assessment-list.tsx"
+      ],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "A confirmed delete closes the dialog and removes the assessment from the list.",
+      "tests": [
+        "apps/web/tests/assessment-list-and-dialogs.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -2737,21 +3143,27 @@
       "classification": "FINAL_LIGHT",
       "phase": "P3",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments?overlay=row-actions",
+      "components": [
+        "apps/web/src/features/tracking/components/molecules/assessment-row-actions.tsx",
+        "apps/web/src/features/workspace/components/molecules/rename-assessment-dialog.tsx",
+        "apps/web/src/features/workspace/components/molecules/delete-assessment-dialog.tsx"
+      ],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "The row actions sample shows the Rename and Delete menu items.",
+      "tests": [
+        "apps/web/tests/assessment-list-and-dialogs.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -2764,21 +3176,25 @@
       "classification": "FINAL_LIGHT",
       "phase": "P3",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments?overlay=rename",
+      "components": [
+        "apps/web/src/features/workspace/components/molecules/rename-assessment-dialog.tsx"
+      ],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "The rename overlay shows the rename dialog above the Assessments list.",
+      "tests": [
+        "apps/web/tests/assessment-list-and-dialogs.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -2791,21 +3207,25 @@
       "classification": "FINAL_LIGHT",
       "phase": "P3",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments?overlay=delete",
+      "components": [
+        "apps/web/src/features/workspace/components/molecules/delete-assessment-dialog.tsx"
+      ],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "The delete confirmation overlay shows the confirmation dialog above the Assessments list.",
+      "tests": [
+        "apps/web/tests/assessment-list-and-dialogs.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -2818,21 +3238,25 @@
       "classification": "FINAL_LIGHT",
       "phase": "P3",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments?overlay=delete",
+      "components": [
+        "apps/web/src/features/workspace/components/molecules/delete-assessment-dialog.tsx"
+      ],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "After confirming, the delete overlay closes and the assessment is gone from the list.",
+      "tests": [
+        "apps/web/tests/assessment-list-and-dialogs.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -2845,21 +3269,26 @@
       "classification": "FINAL_LIGHT",
       "phase": "P3",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments",
+      "components": [
+        "apps/web/src/features/tracking/components/organisms/assessment-list.tsx",
+        "apps/web/src/features/workspace/components/molecules/rename-assessment-dialog.tsx"
+      ],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "The list reflects the renamed assessment without a reload.",
+      "tests": [
+        "apps/web/tests/assessment-list-and-dialogs.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -2872,21 +3301,26 @@
       "classification": "FINAL_LIGHT",
       "phase": "P3",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments",
+      "components": [
+        "apps/web/src/features/tracking/components/organisms/assessment-list.tsx",
+        "apps/web/src/features/workspace/components/molecules/delete-assessment-dialog.tsx"
+      ],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "The list no longer shows the deleted assessment.",
+      "tests": [
+        "apps/web/tests/assessment-list-and-dialogs.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -2899,13 +3333,15 @@
       "classification": "BEHAVIOR_REFERENCE",
       "phase": "P3",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments/new",
+      "components": [
+        "apps/web/src/features/workspace/components/organisms/create-assessment-form.tsx"
+      ],
       "backend": {
-        "state": "NONE",
-        "permission": "NONE"
+        "state": "ASSESSMENT_LIFECYCLE_STATES.CREATED",
+        "permission": "ASSESSMENT_ACTIONS.create"
       },
-      "expectedBehavior": "",
+      "expectedBehavior": "Behavior reference: the customer creates an assessment by entering a name and description.",
       "tests": [],
       "viewports": [],
       "evidence": {
@@ -2913,7 +3349,7 @@
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -2926,21 +3362,28 @@
       "classification": "BEHAVIOR_REFERENCE",
       "phase": "P4",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments/[id]",
+      "components": [
+        "apps/web/src/features/assessment-flow/components/organisms/repository-setup-step.tsx",
+        "apps/web/src/features/assessment-flow/components/molecules/git-provider-card.tsx",
+        "apps/web/src/features/assessment-flow/components/molecules/git-provider-question.tsx",
+        "apps/web/src/features/assessment-flow/components/organisms/repository-setup-conversation.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "ASSESSMENT_LIFECYCLE_STATES.PREPARING",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "Behavior reference: the customer chooses a repository provider during setup.",
+      "tests": [
+        "apps/web/tests/repository-setup-flow.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -2953,21 +3396,27 @@
       "classification": "BEHAVIOR_REFERENCE",
       "phase": "P4",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments/[id]",
+      "components": [
+        "apps/web/src/features/assessment-flow/components/organisms/repository-setup-step.tsx",
+        "apps/web/src/features/assessment-flow/components/molecules/repository-picker.tsx",
+        "apps/web/src/features/assessment-flow/components/molecules/source-version-picker.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "ASSESSMENT_LIFECYCLE_STATES.PREPARING",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "Behavior reference: the customer enters the repository URL during setup.",
+      "tests": [
+        "apps/web/tests/repository-setup-flow.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -2980,21 +3429,28 @@
       "classification": "BEHAVIOR_REFERENCE",
       "phase": "P5",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments/[id]",
+      "components": [
+        "apps/web/src/features/assessment-runtime/components/organisms/assessment-discovery-overview.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/discovery-progress.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/discovery-repository-progress.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "ASSESSMENT_DISCOVERY_RUN_STATUSES.running",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "Behavior reference: scanning shows working progress per repository.",
+      "tests": [
+        "apps/web/tests/discovery-repository-progress.test.tsx",
+        "apps/web/tests/assessment-discovery-interaction.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -3007,21 +3463,29 @@
       "classification": "BEHAVIOR_REFERENCE",
       "phase": "P5",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments/[id]",
+      "components": [
+        "apps/web/src/features/assessment-runtime/components/organisms/assessment-discovery-interview.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/context-question-card.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/discovery-context-question.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/conversation-question-turn.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "ASSESSMENT_LIFECYCLE_STATES.WAITING_FOR_HUMAN",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "Behavior reference: the interview asks the customer context questions with explicit answer controls.",
+      "tests": [
+        "apps/web/tests/assessment-discovery-interaction.test.tsx",
+        "apps/web/tests/assessment-runtime-controls-and-questions.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -3034,21 +3498,26 @@
       "classification": "BEHAVIOR_REFERENCE",
       "phase": "P6",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments/[id]",
+      "components": [
+        "apps/web/src/features/assessment-runtime/components/organisms/assessment-outcome-summary.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/conversation-completion-turn.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "ASSESSMENT_LIFECYCLE_STATES.COMPLETE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "Behavior reference: a completed assessment shows its outcomes and a link to the report.",
+      "tests": [
+        "apps/web/tests/assessment-decision-workspace.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -3061,21 +3530,28 @@
       "classification": "BEHAVIOR_REFERENCE",
       "phase": "P7",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments/[id]/report",
+      "components": [
+        "apps/web/src/features/assessment-runtime/components/organisms/assessment-report-view.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/assessment-report-actions.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/report-repository-set.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "ASSESSMENT_REPORT_PUBLICATION_STATES.published",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "Behavior reference: the report page shows the published final report with downloads.",
+      "tests": [
+        "apps/web/tests/report-repository-set.test.tsx",
+        "apps/web/tests/assessment-report-link.test.ts"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -3088,21 +3564,27 @@
       "classification": "BEHAVIOR_REFERENCE",
       "phase": "P4",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments/[id]",
+      "components": [
+        "apps/web/src/features/assessment-flow/components/organisms/repository-setup-step.tsx",
+        "apps/web/src/features/assessment-flow/components/molecules/setup-status-panel.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "ASSESSMENT_LIFECYCLE_STATES.PREPARING + REPOSITORY_SCAN_JOB_STATUSES.failed",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "Behavior reference: a setup error shows the mapped error with a retry.",
+      "tests": [
+        "apps/web/tests/repository-setup-flow.test.tsx",
+        "apps/web/tests/repository-setup-step.test.ts"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -3115,21 +3597,26 @@
       "classification": "BEHAVIOR_REFERENCE",
       "phase": "P4",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments/[id]",
+      "components": [
+        "apps/web/src/features/assessment-flow/components/molecules/secure-connection-form.tsx",
+        "apps/web/src/features/assessment-flow/components/organisms/repository-setup-step.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "ASSESSMENT_LIFECYCLE_STATES.PREPARING",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "Behavior reference: the secure connection step collects a personal access token credential.",
+      "tests": [
+        "apps/web/tests/repository-setup-flow.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -3142,21 +3629,27 @@
       "classification": "BEHAVIOR_REFERENCE",
       "phase": "P6",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments/[id]",
+      "components": [
+        "apps/web/src/features/assessment-runtime/components/molecules/assessment-runtime-controls.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/conversation-notice-turn.tsx",
+        "apps/web/src/features/assessment-runtime/components/organisms/assessment-chat-view.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "ASSESSMENT_LIFECYCLE_STATES.PAUSED",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "Behavior reference: a paused assessment shows a paused notice with a Resume action.",
+      "tests": [
+        "apps/web/tests/assessment-runtime-controls-and-questions.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -3169,21 +3662,27 @@
       "classification": "BEHAVIOR_REFERENCE",
       "phase": "P6",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments/[id]",
+      "components": [
+        "apps/web/src/features/assessment-runtime/components/organisms/assessment-chat-view.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/assessment-interaction-bar.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/conversation-work-turn.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "ASSESSMENT_LIFECYCLE_STATES.FINALIZING",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "Behavior reference: a finalizing assessment shows working status while the report is produced.",
+      "tests": [
+        "apps/web/tests/assessment-conversation-ui.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -3196,21 +3695,27 @@
       "classification": "BEHAVIOR_REFERENCE",
       "phase": "P6",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments/[id]",
+      "components": [
+        "apps/web/src/features/assessment-runtime/components/molecules/conversation-notice-turn.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/assessment-interaction-bar.tsx",
+        "apps/web/src/features/assessment-runtime/components/organisms/assessment-chat-view.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "ASSESSMENT_LIFECYCLE_STATES.BLOCKED",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "Behavior reference: a blocked assessment shows the blocker reason notice.",
+      "tests": [
+        "apps/web/tests/assessment-conversation-ui.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -3223,21 +3728,28 @@
       "classification": "BEHAVIOR_REFERENCE",
       "phase": "P6",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments/[id]",
+      "components": [
+        "apps/web/src/features/assessment-runtime/components/molecules/assessment-interaction-bar.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/assessment-runtime-controls.tsx",
+        "apps/web/src/features/assessment-runtime/components/organisms/assessment-chat-view.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "AGENT_EXECUTION_STATES.FAILED",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "Behavior reference: a failed run shows the failure state with recovery controls.",
+      "tests": [
+        "apps/web/tests/assessment-conversation-ui.test.tsx",
+        "apps/web/tests/assessment-runtime-controls-and-questions.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -3250,21 +3762,26 @@
       "classification": "BEHAVIOR_REFERENCE",
       "phase": "P6",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments/[id]",
+      "components": [
+        "apps/web/src/features/assessment-runtime/components/molecules/assessment-interaction-bar.tsx",
+        "apps/web/src/features/assessment-runtime/components/organisms/assessment-chat-view.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "ASSESSMENT_LIFECYCLE_STATES.CANCELLED",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "Behavior reference: a cancelled assessment shows the cancelled state without active controls.",
+      "tests": [
+        "apps/web/tests/assessment-conversation-ui.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -3277,21 +3794,27 @@
       "classification": "BEHAVIOR_REFERENCE",
       "phase": "P5",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments/[id]",
+      "components": [
+        "apps/web/src/features/assessment-runtime/components/molecules/conversation-question-turn.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/structured-answer-control.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "ASSESSMENT_LIFECYCLE_STATES.WAITING_FOR_HUMAN + HUMAN_RESOLUTION_REQUEST_STATUSES.OPEN",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "Behavior reference: a direct single choice shows its options and submits one.",
+      "tests": [
+        "apps/web/tests/assessment-runtime-controls-and-questions.test.tsx",
+        "apps/web/tests/assessment-conversation-ui.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -3304,21 +3827,27 @@
       "classification": "BEHAVIOR_REFERENCE",
       "phase": "P5",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments/[id]",
+      "components": [
+        "apps/web/src/features/assessment-runtime/components/molecules/conversation-question-turn.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/structured-answer-control.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "ASSESSMENT_LIFECYCLE_STATES.WAITING_FOR_HUMAN + HUMAN_RESOLUTION_REQUEST_STATUSES.OPEN",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "Behavior reference: a long single choice list shows all options and submits one.",
+      "tests": [
+        "apps/web/tests/assessment-runtime-controls-and-questions.test.tsx",
+        "apps/web/tests/assessment-conversation-ui.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -3331,21 +3860,27 @@
       "classification": "BEHAVIOR_REFERENCE",
       "phase": "P5",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments/[id]",
+      "components": [
+        "apps/web/src/features/assessment-runtime/components/molecules/conversation-question-turn.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/structured-answer-control.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "ASSESSMENT_LIFECYCLE_STATES.WAITING_FOR_HUMAN + HUMAN_RESOLUTION_REQUEST_STATUSES.OPEN",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "Behavior reference: a multi choice question lets several options be selected with an exclusive None option.",
+      "tests": [
+        "apps/web/tests/assessment-runtime-controls-and-questions.test.tsx",
+        "apps/web/tests/assessment-conversation-ui.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -3358,21 +3893,27 @@
       "classification": "BEHAVIOR_REFERENCE",
       "phase": "P5",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments/[id]",
+      "components": [
+        "apps/web/src/features/assessment-runtime/components/molecules/conversation-question-turn.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/structured-answer-control.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "ASSESSMENT_LIFECYCLE_STATES.WAITING_FOR_HUMAN + HUMAN_RESOLUTION_REQUEST_STATUSES.OPEN",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "Behavior reference: a text answer collects free text.",
+      "tests": [
+        "apps/web/tests/assessment-runtime-controls-and-questions.test.tsx",
+        "apps/web/tests/assessment-conversation-ui.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -3385,21 +3926,27 @@
       "classification": "BEHAVIOR_REFERENCE",
       "phase": "P5",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments/[id]",
+      "components": [
+        "apps/web/src/features/assessment-runtime/components/molecules/conversation-question-turn.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/structured-answer-control.tsx",
+        "apps/web/src/features/assessment-runtime/components/organisms/assessment-conversation.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "ASSESSMENT_LIFECYCLE_STATES.WAITING_FOR_HUMAN + HUMAN_RESOLUTION_REQUEST_STATUSES.OPEN",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "Behavior reference: while an answer is submitting the controls are disabled and show pending.",
+      "tests": [
+        "apps/web/tests/assessment-conversation-ui.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -3412,21 +3959,28 @@
       "classification": "BEHAVIOR_REFERENCE",
       "phase": "P6",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments/[id]",
+      "components": [
+        "apps/web/src/features/assessment-runtime/components/molecules/assessment-interaction-bar.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/assessment-runtime-controls.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/conversation-work-turn.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "ASSESSMENT_LIFECYCLE_STATES.ACTIVE + AGENT_EXECUTION_STATES.RUNNING",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "Behavior reference: a working run shows an active interaction bar and a Pause control.",
+      "tests": [
+        "apps/web/tests/assessment-conversation-ui.test.tsx",
+        "apps/web/tests/assessment-runtime-controls-and-questions.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -3439,21 +3993,26 @@
       "classification": "BEHAVIOR_REFERENCE",
       "phase": "P6",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments/[id]",
+      "components": [
+        "apps/web/src/features/assessment-runtime/components/molecules/assessment-runtime-controls.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/assessment-interaction-bar.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "ASSESSMENT_RUNTIME_CONTROL_STATES.stopRequested",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "Behavior reference: after Pause is requested the controls show stopping until the runtime acknowledges.",
+      "tests": [
+        "apps/web/tests/assessment-runtime-controls-and-questions.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -3466,21 +4025,26 @@
       "classification": "BEHAVIOR_REFERENCE",
       "phase": "P6",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments/[id]",
+      "components": [
+        "apps/web/src/features/assessment-runtime/components/molecules/assessment-runtime-controls.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/assessment-interaction-bar.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "ASSESSMENT_RUNTIME_CONTROL_STATES.stopped",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "Behavior reference: a stopped run shows Paused with a Resume action.",
+      "tests": [
+        "apps/web/tests/assessment-runtime-controls-and-questions.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -3493,21 +4057,26 @@
       "classification": "BEHAVIOR_REFERENCE",
       "phase": "P6",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments/[id]",
+      "components": [
+        "apps/web/src/features/assessment-runtime/components/molecules/assessment-runtime-controls.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/assessment-interaction-bar.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "ASSESSMENT_RUNTIME_CONTROL_STATES.resumeRequested",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "Behavior reference: after Resume is requested the controls show continuing.",
+      "tests": [
+        "apps/web/tests/assessment-runtime-controls-and-questions.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -3520,21 +4089,26 @@
       "classification": "BEHAVIOR_REFERENCE",
       "phase": "P6",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments/[id]",
+      "components": [
+        "apps/web/src/features/assessment-runtime/components/molecules/assessment-interaction-bar.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/assessment-runtime-controls.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "ASSESSMENT_LIFECYCLE_STATES.WAITING_FOR_HUMAN",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "Behavior reference: the interaction bar shows waiting for the customer's answer.",
+      "tests": [
+        "apps/web/tests/assessment-conversation-ui.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -3547,21 +4121,26 @@
       "classification": "BEHAVIOR_REFERENCE",
       "phase": "P6",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments/[id]",
+      "components": [
+        "apps/web/src/features/assessment-runtime/components/molecules/assessment-interaction-bar.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/conversation-completion-turn.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "ASSESSMENT_LIFECYCLE_STATES.COMPLETE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "Behavior reference: a complete run shows the completion state and report link.",
+      "tests": [
+        "apps/web/tests/assessment-conversation-ui.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -3574,21 +4153,26 @@
       "classification": "BEHAVIOR_REFERENCE",
       "phase": "P6",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments/[id]",
+      "components": [
+        "apps/web/src/features/assessment-runtime/components/molecules/assessment-interaction-bar.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/conversation-notice-turn.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "ASSESSMENT_LIFECYCLE_STATES.BLOCKED",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "Behavior reference: a blocked run shows the blocker notice.",
+      "tests": [
+        "apps/web/tests/assessment-conversation-ui.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -3601,21 +4185,27 @@
       "classification": "BEHAVIOR_REFERENCE",
       "phase": "P6",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments/[id]",
+      "components": [
+        "apps/web/src/features/assessment-runtime/components/molecules/assessment-interaction-bar.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/assessment-runtime-controls.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "AGENT_EXECUTION_STATES.FAILED",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "Behavior reference: a failed run shows the failure state with recovery controls.",
+      "tests": [
+        "apps/web/tests/assessment-conversation-ui.test.tsx",
+        "apps/web/tests/assessment-runtime-controls-and-questions.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -3628,21 +4218,25 @@
       "classification": "BEHAVIOR_REFERENCE",
       "phase": "P6",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments/[id]",
+      "components": [
+        "apps/web/src/features/assessment-runtime/components/molecules/assessment-interaction-bar.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "ASSESSMENT_LIFECYCLE_STATES.CANCELLED",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "Behavior reference: a cancelled run shows the cancelled state.",
+      "tests": [
+        "apps/web/tests/assessment-conversation-ui.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -3655,21 +4249,27 @@
       "classification": "WIREFRAME_ONLY",
       "phase": "P4",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments/[id]",
+      "components": [
+        "apps/web/src/features/assessment-flow/components/organisms/repository-setup-step.tsx",
+        "apps/web/src/features/assessment-flow/components/organisms/repository-setup-layout.tsx",
+        "apps/web/src/features/assessment-flow/components/molecules/setup-stepper.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "ASSESSMENT_LIFECYCLE_STATES.PREPARING",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "Wireframe gap M05: the setup flow is shown in the final light visual language.",
+      "tests": [
+        "apps/web/tests/repository-setup-flow.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -3682,21 +4282,27 @@
       "classification": "WIREFRAME_ONLY",
       "phase": "P2",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments/[id]",
+      "components": [
+        "apps/web/src/features/assessment-runtime/components/organisms/assessment-workspace-layout.tsx",
+        "apps/web/src/features/assessment-runtime/components/organisms/finding-list.tsx",
+        "apps/web/src/features/assessment-runtime/components/organisms/assessment-outcome-summary.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "ASSESSMENT_LIFECYCLE_STATES.ACTIVE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "Wireframe gap M06: the workspace and findings views are shown in the final light visual language.",
+      "tests": [
+        "apps/web/tests/assessment-decision-workspace.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -3709,21 +4315,26 @@
       "classification": "WIREFRAME_ONLY",
       "phase": "P6",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments/[id]",
+      "components": [
+        "apps/web/src/features/assessment-runtime/components/organisms/rule-audit-picker.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/audit-progress-panel.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "ASSESSMENT_AUDIT_MODES.CUSTOMER_SELECTED",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "Wireframe gap M07: the audit selection and progress are shown in the final light visual language.",
+      "tests": [
+        "apps/web/tests/rule-audit-picker.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -3736,21 +4347,25 @@
       "classification": "WIREFRAME_ONLY",
       "phase": "P6",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments/[id]",
+      "components": [
+        "apps/web/src/features/assessment-runtime/components/molecules/assessment-runtime-controls.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "ASSESSMENT_LIFECYCLE_STATES.PAUSED",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "Wireframe gap M07: Pause and Resume controls are shown in the final light visual language.",
+      "tests": [
+        "apps/web/tests/assessment-runtime-controls-and-questions.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -3763,13 +4378,15 @@
       "classification": "WIREFRAME_ONLY",
       "phase": "P7",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments/[id]",
+      "components": [
+        "apps/web/src/features/assessment-runtime/components/organisms/rule-audit-picker.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "RULE_AUDIT_EXPORT_KINDS.PARTIAL_SELECTED_RULE_AUDIT",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
+      "expectedBehavior": "A partial JSON export downloads the accepted rule results available so far.",
       "tests": [],
       "viewports": [],
       "evidence": {
@@ -3777,7 +4394,7 @@
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -3790,21 +4407,27 @@
       "classification": "WIREFRAME_ONLY",
       "phase": "P5",
       "transitions": [],
-      "route": null,
-      "components": [],
+      "route": "/assessments/[id]",
+      "components": [
+        "apps/web/src/features/assessment-runtime/components/organisms/assessment-discovery-interview.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/context-question-card.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/suggested-answer-decision.tsx"
+      ],
       "backend": {
-        "state": "NONE",
+        "state": "DISCOVERY_INTERVIEW_PROPOSAL_STATUSES.pendingReview",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "A pending context proposal waits for the customer to confirm or reject it before use.",
+      "tests": [
+        "apps/web/tests/assessment-discovery-interaction.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -3818,12 +4441,16 @@
       "phase": "P1",
       "transitions": [],
       "route": null,
-      "components": [],
+      "components": [
+        "apps/web/src/app/globals.css",
+        "apps/web/src/components/providers/theme-provider.tsx",
+        "apps/web/src/components/molecules/theme-preference-control.tsx"
+      ],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
+      "expectedBehavior": "The light visual foundation applies the semantic color, type and spacing tokens across the app.",
       "tests": [],
       "viewports": [],
       "evidence": {
@@ -3831,7 +4458,7 @@
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -3845,20 +4472,26 @@
       "phase": "P1",
       "transitions": [],
       "route": null,
-      "components": [],
+      "components": [
+        "apps/web/src/features/workspace/components/organisms/assessment-app-shell.tsx",
+        "apps/web/src/features/workspace/components/organisms/assessment-shell-slots.tsx",
+        "apps/web/src/features/workspace/components/organisms/app-sidebar.tsx"
+      ],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "The assessment shell renders the left sidebar, header, centered content and optional right context panel.",
+      "tests": [
+        "apps/web/tests/assessment-app-shell.test.ts"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -3872,20 +4505,25 @@
       "phase": "P1",
       "transitions": [],
       "route": null,
-      "components": [],
+      "components": [
+        "apps/web/src/features/workspace/components/organisms/assessment-app-shell.tsx",
+        "apps/web/src/features/workspace/components/organisms/assessment-shell-slots.tsx"
+      ],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "The tall shell keeps the sidebar and content scrolling independently on tall viewports.",
+      "tests": [
+        "apps/web/tests/assessment-app-shell.test.ts"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -3899,20 +4537,24 @@
       "phase": "P1",
       "transitions": [],
       "route": null,
-      "components": [],
+      "components": [
+        "apps/web/src/features/workspace/components/organisms/assessment-app-shell.tsx"
+      ],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "The 1220 header variant keeps title, eyebrow and controls on one row at that width.",
+      "tests": [
+        "apps/web/tests/assessment-app-shell.test.ts"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -3926,20 +4568,24 @@
       "phase": "P1",
       "transitions": [],
       "route": null,
-      "components": [],
+      "components": [
+        "apps/web/src/features/workspace/components/organisms/assessment-app-shell.tsx"
+      ],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "The 1380 header variant keeps title, eyebrow and controls on one row at that width.",
+      "tests": [
+        "apps/web/tests/assessment-app-shell.test.ts"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -3953,20 +4599,24 @@
       "phase": "P1",
       "transitions": [],
       "route": null,
-      "components": [],
+      "components": [
+        "apps/web/src/features/assessment-runtime/components/organisms/assessment-workspace-layout.tsx"
+      ],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "Assessment tabs show the active indicator and the open request count and are keyboard accessible.",
+      "tests": [
+        "apps/web/tests/assessment-decision-workspace.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -3980,20 +4630,24 @@
       "phase": "P1",
       "transitions": [],
       "route": null,
-      "components": [],
+      "components": [
+        "apps/web/src/features/assessment-runtime/components/organisms/finding-list.tsx"
+      ],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "A finding row shows rule, outcome badge and evidence count and highlights when selected.",
+      "tests": [
+        "apps/web/tests/assessment-decision-workspace.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -4007,20 +4661,24 @@
       "phase": "P1",
       "transitions": [],
       "route": null,
-      "components": [],
+      "components": [
+        "apps/web/src/features/assessment-flow/components/molecules/setup-status-panel.tsx"
+      ],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "A setup status row shows label, context and a tone-coded badge.",
+      "tests": [
+        "apps/web/tests/repository-setup-flow.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -4034,20 +4692,26 @@
       "phase": "P1",
       "transitions": [],
       "route": null,
-      "components": [],
+      "components": [
+        "apps/web/src/features/assessment-runtime/components/organisms/selectable-rule-list.tsx",
+        "apps/web/src/features/assessment-runtime/components/molecules/rule-audit-option.tsx"
+      ],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "A selectable rule row toggles independently and shows its prior result state.",
+      "tests": [
+        "apps/web/tests/selected-rule-audit-streaming.test.tsx",
+        "apps/web/tests/rule-audit-picker.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -4061,20 +4725,25 @@
       "phase": "P1",
       "transitions": [],
       "route": null,
-      "components": [],
+      "components": [
+        "apps/web/src/features/tracking/components/organisms/assessment-list.tsx",
+        "apps/web/src/components/ui/table.tsx"
+      ],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "The assessment table shows sortable columns with consistent header and row styling.",
+      "tests": [
+        "apps/web/tests/assessment-list-and-dialogs.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -4088,20 +4757,24 @@
       "phase": "P1",
       "transitions": [],
       "route": null,
-      "components": [],
+      "components": [
+        "apps/web/src/features/tracking/components/molecules/assessment-row.tsx"
+      ],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "An assessment list row shows name, repository, status, coverage and row actions.",
+      "tests": [
+        "apps/web/tests/assessment-list-and-dialogs.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -4115,20 +4788,26 @@
       "phase": "P1",
       "transitions": [],
       "route": null,
-      "components": [],
+      "components": [
+        "apps/web/src/features/tracking/components/organisms/tracking-reports-page.tsx",
+        "apps/web/src/components/organisms/document-collection.tsx",
+        "apps/web/src/components/molecules/document-gallery-card.tsx"
+      ],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "A report row shows the report title, assessment and actions in list or gallery form.",
+      "tests": [
+        "apps/web/tests/reports-collection-ui.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -4142,20 +4821,24 @@
       "phase": "P1",
       "transitions": [],
       "route": null,
-      "components": [],
+      "components": [
+        "apps/web/src/features/tracking/components/organisms/information-request-list.tsx"
+      ],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "A request row shows the question, status badge and an Answer or View answer action.",
+      "tests": [
+        "apps/web/tests/information-requests-dashboard.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -4169,12 +4852,15 @@
       "phase": "P1",
       "transitions": [],
       "route": null,
-      "components": [],
+      "components": [
+        "apps/web/src/components/ui/input.tsx",
+        "apps/web/src/components/molecules/form-text-field.tsx"
+      ],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
+      "expectedBehavior": "The input control shows default, focus, error and disabled styling.",
       "tests": [],
       "viewports": [],
       "evidence": {
@@ -4182,7 +4868,7 @@
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -4196,12 +4882,14 @@
       "phase": "P1",
       "transitions": [],
       "route": null,
-      "components": [],
+      "components": [
+        "apps/web/src/components/ui/button.tsx"
+      ],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
+      "expectedBehavior": "Button variants render default, secondary, outline, ghost and destructive styles with focus and disabled states.",
       "tests": [],
       "viewports": [],
       "evidence": {
@@ -4209,7 +4897,7 @@
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -4223,20 +4911,26 @@
       "phase": "P1",
       "transitions": [],
       "route": null,
-      "components": [],
+      "components": [
+        "apps/web/src/features/workspace/components/molecules/recent-filter-popover.tsx",
+        "apps/web/src/features/workspace/components/molecules/account-popover.tsx",
+        "apps/web/src/components/ui/dropdown-menu.tsx"
+      ],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "Popovers open anchored to their trigger with menu items and close on selection or escape.",
+      "tests": [
+        "apps/web/tests/assessment-app-shell.test.ts"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -4250,20 +4944,24 @@
       "phase": "P1",
       "transitions": [],
       "route": null,
-      "components": [],
+      "components": [
+        "apps/web/src/components/molecules/panel-state.tsx"
+      ],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "The state matrix renders populated, empty, loading, error and stale panel states from one shared component.",
+      "tests": [
+        "apps/web/tests/design-system-primitives-ui.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -4277,20 +4975,24 @@
       "phase": "P1",
       "transitions": [],
       "route": null,
-      "components": [],
+      "components": [
+        "apps/web/src/components/molecules/panel-state.tsx"
+      ],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "The populated panel state renders its content unchanged.",
+      "tests": [
+        "apps/web/tests/design-system-primitives-ui.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -4309,7 +5011,7 @@
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
+      "expectedBehavior": "The sparse panel state renders a partially filled content panel with a muted hint.",
       "tests": [],
       "viewports": [],
       "evidence": {
@@ -4317,7 +5019,7 @@
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -4331,20 +5033,25 @@
       "phase": "P1",
       "transitions": [],
       "route": null,
-      "components": [],
+      "components": [
+        "apps/web/src/components/molecules/panel-state.tsx",
+        "apps/web/src/components/ui/empty.tsx"
+      ],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "The empty panel state renders an empty message with an optional action.",
+      "tests": [
+        "apps/web/tests/design-system-primitives-ui.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -4363,7 +5070,7 @@
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
+      "expectedBehavior": "The filtered panel state shows a no-match message with a Reset filters action.",
       "tests": [],
       "viewports": [],
       "evidence": {
@@ -4371,7 +5078,7 @@
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -4385,20 +5092,25 @@
       "phase": "P1",
       "transitions": [],
       "route": null,
-      "components": [],
+      "components": [
+        "apps/web/src/components/molecules/panel-state.tsx",
+        "apps/web/src/components/ui/skeleton.tsx"
+      ],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "The loading panel state renders skeleton placeholders with a status role.",
+      "tests": [
+        "apps/web/tests/design-system-primitives-ui.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -4412,20 +5124,25 @@
       "phase": "P1",
       "transitions": [],
       "route": null,
-      "components": [],
+      "components": [
+        "apps/web/src/components/molecules/panel-state.tsx",
+        "apps/web/src/components/ui/alert.tsx"
+      ],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "The error panel state renders a destructive alert with a retry action.",
+      "tests": [
+        "apps/web/tests/design-system-primitives-ui.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -4439,20 +5156,24 @@
       "phase": "P1",
       "transitions": [],
       "route": null,
-      "components": [],
+      "components": [
+        "apps/web/src/components/molecules/panel-state.tsx"
+      ],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "The stale panel state renders content with a notice that the data may be out of date.",
+      "tests": [
+        "apps/web/tests/design-system-primitives-ui.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -4466,20 +5187,24 @@
       "phase": "P1",
       "transitions": [],
       "route": null,
-      "components": [],
+      "components": [
+        "apps/web/src/components/atoms/status-badge.tsx"
+      ],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "The neutral tone renders the matching status badge colors from the shared status tokens.",
+      "tests": [
+        "apps/web/tests/design-system-primitives-ui.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -4493,20 +5218,24 @@
       "phase": "P1",
       "transitions": [],
       "route": null,
-      "components": [],
+      "components": [
+        "apps/web/src/components/atoms/status-badge.tsx"
+      ],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "The success tone renders the matching status badge colors from the shared status tokens.",
+      "tests": [
+        "apps/web/tests/design-system-primitives-ui.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -4520,20 +5249,24 @@
       "phase": "P1",
       "transitions": [],
       "route": null,
-      "components": [],
+      "components": [
+        "apps/web/src/components/atoms/status-badge.tsx"
+      ],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "The warning tone renders the matching status badge colors from the shared status tokens.",
+      "tests": [
+        "apps/web/tests/design-system-primitives-ui.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -4547,20 +5280,24 @@
       "phase": "P1",
       "transitions": [],
       "route": null,
-      "components": [],
+      "components": [
+        "apps/web/src/components/atoms/status-badge.tsx"
+      ],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "The danger tone renders the matching status badge colors from the shared status tokens.",
+      "tests": [
+        "apps/web/tests/design-system-primitives-ui.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -4574,20 +5311,24 @@
       "phase": "P1",
       "transitions": [],
       "route": null,
-      "components": [],
+      "components": [
+        "apps/web/src/components/atoms/status-badge.tsx"
+      ],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
-      "tests": [],
+      "expectedBehavior": "The info tone renders the matching status badge colors from the shared status tokens.",
+      "tests": [
+        "apps/web/tests/design-system-primitives-ui.test.tsx"
+      ],
       "viewports": [],
       "evidence": {
         "figma": [],
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     },
     {
@@ -4606,7 +5347,7 @@
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "",
+      "expectedBehavior": "The muted tone renders a de-emphasized badge or text style.",
       "tests": [],
       "viewports": [],
       "evidence": {
@@ -4614,7 +5355,7 @@
         "before": [],
         "after": []
       },
-      "status": "NOT_STARTED",
+      "status": "BASELINED",
       "disposition": null
     }
   ]
