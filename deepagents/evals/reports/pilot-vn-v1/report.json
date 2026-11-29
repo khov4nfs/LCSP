@@ -7,7 +7,7 @@
       "maxMs": 0.001,
       "meanMs": 0.001,
       "minMs": 0.0,
-      "p50Ms": 0.0,
+      "p50Ms": 0.001,
       "p95Ms": 0.001
     },
     "passPowK": {
@@ -48,7 +48,7 @@
     "outOfScopeRuleRejection": "NOT_TESTED",
     "unverifiedReferenceRejection": "NOT_TESTED"
   },
-  "manifestSha256": "6f9d90e2af3bdc4a89382236160494f0912d7dc3d65bb1e2cbe33bee6473bdfc",
+  "manifestSha256": "b50989a6fc36d5bd5ecc62cb5b902afaad8756d2b1373c2978cd39f8400fb6dc",
   "manualSemanticReviewP15": {
     "expertVerified": {
       "authorityRespectedRate": null,
@@ -74,8 +74,8 @@
       "failedTrials": 0,
       "failuresByCode": {},
       "latency": {
-        "maxMs": 0.001,
-        "meanMs": 0.0,
+        "maxMs": 0.002,
+        "meanMs": 0.001,
         "minMs": 0.0,
         "p50Ms": 0.0,
         "p95Ms": 0.001
@@ -200,7 +200,7 @@
       "failedTrials": 0,
       "failuresByCode": {},
       "latency": {
-        "maxMs": 0.001,
+        "maxMs": 0.002,
         "meanMs": 0.0,
         "minMs": 0.0,
         "p50Ms": 0.0,

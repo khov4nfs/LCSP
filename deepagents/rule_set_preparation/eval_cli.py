@@ -62,7 +62,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--xtrareg-source", type=Path, help="XTRAREG pinned legal source JSON")
     parser.add_argument("--xtrareg-candidate", type=Path, help="Frozen Preparation output for XTRAREG chain scoring")
     parser.add_argument("--xtrareg-direct-draft", type=Path, help="Optional Direct Draft output for paired comparison")
-    parser.add_argument("--require-official-vn", action="store_true", help="Fail closed immediately if XTRAREG source is not verified official Vietnamese law")
+    parser.add_argument("--allow-archived-diagnostic", action="store_true", help="Explicitly allow archived non-acceptance diagnostic fixtures (e.g. historical GDPR scorer tests)")
     args = parser.parse_args(argv)
     if any(path is not None for path in (args.xtrareg_gold, args.xtrareg_source, args.xtrareg_candidate, args.xtrareg_direct_draft)):
         if args.xtrareg_gold is None or args.xtrareg_source is None or args.xtrareg_candidate is None:
@@ -78,7 +78,9 @@ def main(argv: list[str] | None = None) -> int:
             inputs["directDraft"] = args.xtrareg_direct_draft.read_bytes()
         artifacts = {name: json.loads(raw) for name, raw in inputs.items()}
         admission_errors = validate_xtrareg_source_admission(artifacts["source"])
-        if args.require_official_vn and admission_errors:
+        # Fail closed by default for active legal evaluation; only allow archived
+        # non-acceptance diagnostics when --allow-archived-diagnostic is explicitly set.
+        if admission_errors and not args.allow_archived_diagnostic:
             print(json.dumps({
                 "sourceAdmission": {"passed": False, "errors": admission_errors},
                 "reviewedEvidenceGate": {

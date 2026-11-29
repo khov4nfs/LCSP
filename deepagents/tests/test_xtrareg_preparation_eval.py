@@ -47,7 +47,7 @@ def test_self_declared_review_cannot_unlock_paired_acceptance(tmp_path, capsys):
         path.write_text(json.dumps(data), encoding="utf-8")
         args.extend([f"--xtrareg-{name}", str(path)])
 
-    assert eval_cli_main(args) == 2
+    assert eval_cli_main([*args, "--allow-archived-diagnostic"]) == 2
     report = json.loads(capsys.readouterr().out)
     assert report["fullPreparation"]["passedCriticalGate"] is False
     assert report["semanticGainClaimed"] is False
@@ -362,6 +362,7 @@ def test_xtrareg_smoke_test_fixtures_scorer_arithmetic_and_no_gain_claim(tmp_pat
         "--xtrareg-source", str(SOURCE_PATH),
         "--xtrareg-candidate", str(cand_path),
         "--xtrareg-direct-draft", str(direct_path),
+        "--allow-archived-diagnostic",
     ])
     # Exit 2: passedCriticalGate=False (synthetic corpus blocks acceptance).
     assert rc in {0, 2}, f"eval_cli must exit 0 or 2 for XTRAREG mode, got {rc}"

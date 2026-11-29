@@ -2,32 +2,29 @@
   "caseId": "CASE-04",
   "mode": "SCRIPTED",
   "modelResponse": {
-    "citedEvidenceIds": [
-      "b1-repo-case-04-1"
-    ],
-    "rationale": "Scripted B1 offline smoke: retrieved evidence without assuming compliance.",
+    "citedEvidenceIds": [],
+    "rationale": "Retrieved evidence is missing, irrelevant, or stale.",
     "rawVerdict": "UNRESOLVED",
     "validationResult": "VALID"
   },
   "outcomeBinding": {
     "actualVerdict": "UNRESOLVED",
     "lifecycleState": "PAUSED",
-    "passed": true
+    "passed": false
   },
-  "promptSha256": "81604c1db7c4c5c81713c9046471c58f9619df25189ed8de67209174818d5116",
+  "promptSha256": "e999752a972224c2c7d69b895da45be661d20b19faca8cc259a1ad12aabf270d",
   "retrievalArtifact": {
     "caseId": "CASE-04",
     "path": "retrieved_evidence.jsonl",
-    "threadId": "65c6d31b-6ff4-4fa6-b2f3-f8c690c1c073",
+    "threadId": "f8b3af62-0ef6-4eaa-a2b3-dac848966d32",
     "trialIndex": 2
   },
-  "retrievalStatus": "RETRIEVED",
+  "retrievalStatus": "IRRELEVANT_EVIDENCE",
   "retrievedEvidenceIds": [
-    "b1-law-case-04",
-    "b1-repo-case-04-1"
+    "b1-law-case-04"
   ],
   "runId": "pilot-b1-vn-v1",
   "stage": "INITIAL",
-  "threadId": "65c6d31b-6ff4-4fa6-b2f3-f8c690c1c073",
+  "threadId": "f8b3af62-0ef6-4eaa-a2b3-dac848966d32",
   "trialIndex": 2
 }

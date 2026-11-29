@@ -165,15 +165,81 @@ def test_xtrareg_admission_rejects_gdpr_and_forged_vn_jurisdiction(tmp_path, cap
     assert any("SOURCE_ADMISSION_CORPUS_ID_REJECTED" in e for e in forged_errs)
     assert any("SOURCE_ADMISSION_UNKNOWN_DOCUMENT" in e for e in forged_errs)
 
-    # CLI --require-official-vn rejects GDPR with exit code 3
+    # CLI fails closed by default (exit code 3) on GDPR without --allow-archived-diagnostic
     cand_path = tmp_path / "cand.json"
     cand_path.write_text(json.dumps({"semanticGraph": {"claims": []}, "legalRequirements": [], "assessmentRules": []}), encoding="utf-8")
     rc = eval_cli_main([
         "--xtrareg-gold", str(GDPR_GOLD),
         "--xtrareg-source", str(GDPR_SOURCE),
         "--xtrareg-candidate", str(cand_path),
-        "--require-official-vn",
     ])
     assert rc == 3
     out = json.loads(capsys.readouterr().out)
     assert out["sourceAdmission"]["passed"] is False
+
+
+def test_admission_rejects_version_field_legacy_scope_rule_mismatch_and_xtrareg_provenance():
+    case = load_benchmark_cases(CASES_PATH, case_ids=["CASE-01"])[0]
+
+    # 1. Wrong corpus_pin.version field
+    bad_ver_field = case.model_copy(
+        update={"corpus_pin": case.corpus_pin.model_copy(update={"version": "1999.0"})}
+    )
+    errs = validate_benchmark_case_admission(bad_ver_field, require_official_vn=True)
+    assert any("SOURCE_ADMISSION_CORPUS_VERSION_FIELD_REJECTED" in e for e in errs)
+
+    # 2. Legacy DEVELOPMENT_ONLY scope condition rejected per LCSP-424
+    bad_scope = case.model_copy(
+        update={
+            "rule_definitions": (
+                case.rule_definitions[0].model_copy(
+                    update={"applicability_conditions": ("activity_scope == DEVELOPMENT_ONLY",)}
+                ),
+            )
+        }
+    )
+    errs_scope = validate_benchmark_case_admission(bad_scope, require_official_vn=True)
+    assert any("SOURCE_ADMISSION_LEGACY_SCOPE_MODE_FORBIDDEN" in e for e in errs_scope)
+
+    # 3. Rule-to-source binding mismatch
+    bad_binding = case.model_copy(
+        update={
+            "rule_definitions": (
+                case.rule_definitions[0].model_copy(
+                    update={"applicability_conditions": ("official_source == 134-2025-QH15:art-99",)}
+                ),
+            )
+        }
+    )
+    errs_bind = validate_benchmark_case_admission(bad_binding, require_official_vn=True)
+    assert any("SOURCE_ADMISSION_RULE_SOURCE_BINDING_MISMATCH" in e for e in errs_bind)
+
+    # 4. XTRAREG empty text, duplicate nodeId, wrong pageSpan, wrong sourcePage
+    vn_source = json.loads(VN_XTRAREG_SOURCE.read_text(encoding="utf-8"))
+    empty_src = copy.deepcopy(vn_source)
+    empty_src["nodes"][0]["text"] = "   "
+    assert any("SOURCE_ADMISSION_EMPTY_NODE_TEXT" in e for e in validate_xtrareg_source_admission(empty_src))
+
+    dup_src = copy.deepcopy(vn_source)
+    dup_src["nodes"].append(copy.deepcopy(dup_src["nodes"][0]))
+    assert any("SOURCE_ADMISSION_DUPLICATE_NODE_ID" in e for e in validate_xtrareg_source_admission(dup_src))
+
+    bad_page_src = copy.deepcopy(vn_source)
+    bad_page_src["nodes"][0]["pageStart"] = 999
+    assert any("SOURCE_ADMISSION_PAGE_SPAN_MISMATCH" in e for e in validate_xtrareg_source_admission(bad_page_src))
+
+    bad_url_src = copy.deepcopy(vn_source)
+    bad_url_src["nodes"][0]["sourcePage"] = "https://example.invalid/fake"
+    assert any("SOURCE_ADMISSION_SOURCE_PAGE_MISMATCH" in e for e in validate_xtrareg_source_admission(bad_url_src))
+
+
+def test_cases_and_xtrareg_gold_preserve_full_propositions_and_unreviewed_status():
+    cases = load_benchmark_cases(CASES_PATH, require_official_vn=True)
+    for case in cases:
+        norm_content = " ".join(case.legal_provisions[0].content.split())
+        assert case.rule_definitions[0].requirement_proposition == norm_content
+
+    vn_gold = json.loads(VN_XTRAREG_GOLD.read_text(encoding="utf-8"))
+    assert vn_gold["goldApprovalStatus"] == "SEEDED_UNREVIEWED"
+    assert vn_gold["reviewers"] == []
+    assert all(o["adjudicationStatus"] == "UNREVIEWED" for o in vn_gold["obligations"])

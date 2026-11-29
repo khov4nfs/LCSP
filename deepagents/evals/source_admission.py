@@ -39,8 +39,10 @@ OFFICIAL_CORPUS_ID = "lcsp-402-vn-cong-bao-v1"
 OFFICIAL_CORPUS_VERSION = "2026-11-28.vn-cong-bao-v1"
 OFFICIAL_CORPUS_DIR = Path(__file__).resolve().parent / "corpora" / OFFICIAL_CORPUS_ID
 ALLOWED_JURISDICTION = "VN"
-ALLOWED_ACTIVITY_SCOPE = "DEVELOPMENT_ONLY"
 AS_OF_DATE_DEFAULT = "2026-11-28"
+# LCSP-424 removed DEVELOPMENT_ONLY as a separate runtime activity scope mode;
+# active benchmarks must align with unified system-relevant obligations.
+FORBIDDEN_LEGACY_SCOPE_MODES = ("DEVELOPMENT_ONLY",)
 
 # Foreign or synthetic legal authority markers that must never appear in active
 # LCSP legal benchmarks, even if disguised with a Vietnamese document ID.
@@ -396,14 +398,36 @@ def validate_benchmark_case_admission(
 
     if corpus_pin.corpus_id != OFFICIAL_CORPUS_ID:
         errors.append(f"SOURCE_ADMISSION_CORPUS_ID_REJECTED:{case_id}:{corpus_pin.corpus_id}")
+    if corpus_pin.version != OFFICIAL_CORPUS_VERSION:
+        errors.append(f"SOURCE_ADMISSION_CORPUS_VERSION_FIELD_REJECTED:{case_id}:{corpus_pin.version}")
     if corpus_pin.digest_sha256 != verified.manifest_sha256:
         errors.append(f"SOURCE_ADMISSION_CORPUS_VERSION_MISMATCH:{case_id}:{corpus_pin.digest_sha256}")
 
     provisions = getattr(case, "legal_provisions", ())
     if not provisions:
         errors.append(f"SOURCE_ADMISSION_NO_LEGAL_PROVISIONS:{case_id}")
+    provision_refs = {
+        f"{getattr(p, 'document_id', '')}:{getattr(p, 'locator', '')}"
+        for p in provisions
+    }
     for prov in provisions:
         errors.extend(validate_legal_provision_admission(prov, corpus=verified))
+
+    # Verify rule-to-source bindings and LCSP-424 unified scope alignment.
+    for rule in getattr(case, "rule_definitions", ()):
+        prop = getattr(rule, "requirement_proposition", "")
+        if not prop or not prop.strip():
+            errors.append(f"SOURCE_ADMISSION_EMPTY_RULE_PROPOSITION:{case_id}:{rule.rule_id}")
+        errors.extend(detect_foreign_or_synthetic_markers(
+            f"{rule.requirement_title}\n{prop}\n{' '.join(rule.exceptions)}"
+        ))
+        for cond in getattr(rule, "applicability_conditions", ()):
+            if any(legacy in cond for legacy in FORBIDDEN_LEGACY_SCOPE_MODES):
+                errors.append(f"SOURCE_ADMISSION_LEGACY_SCOPE_MODE_FORBIDDEN:{case_id}:{cond}")
+            if cond.startswith("official_source =="):
+                bound_ref = cond.split("==", 1)[1].strip()
+                if bound_ref not in provision_refs:
+                    errors.append(f"SOURCE_ADMISSION_RULE_SOURCE_BINDING_MISMATCH:{case_id}:{bound_ref}")
 
     return errors
 
@@ -456,13 +480,27 @@ def validate_xtrareg_source_admission(
         errors.append("SOURCE_ADMISSION_NO_SOURCE_NODES")
         return errors
 
+    seen_node_ids: set[str] = set()
     for idx, node in enumerate(nodes):
         node_id = node.get("nodeId", f"node-{idx}")
+        if node_id in seen_node_ids:
+            errors.append(f"SOURCE_ADMISSION_DUPLICATE_NODE_ID:{node_id}")
+            continue
+        seen_node_ids.add(node_id)
+
         doc_num = node.get("documentNumber", "")
         locator = node.get("locator", "")
         text = node.get("text", "")
         pdf_sha = node.get("pdfSha256", "")
         content_sha = node.get("contentSha256", "")
+        page_start = node.get("pageStart")
+        page_end = node.get("pageEnd")
+        source_page = node.get("sourcePage")
+        article = node.get("article")
+
+        if not isinstance(text, str) or not text.strip():
+            errors.append(f"SOURCE_ADMISSION_EMPTY_NODE_TEXT:{node_id}")
+            continue
 
         errors.extend(detect_foreign_or_synthetic_markers(f"{node_id}\n{doc_num}\n{text}"))
         if doc_num not in verified.documents:
@@ -472,16 +510,24 @@ def validate_xtrareg_source_admission(
         doc = verified.documents[doc_num]
         if pdf_sha != doc.pdf_sha256:
             errors.append(f"SOURCE_ADMISSION_PDF_SHA256_MISMATCH:{node_id}:{doc_num}")
+        if source_page != doc.source_page:
+            errors.append(f"SOURCE_ADMISSION_SOURCE_PAGE_MISMATCH:{node_id}:{source_page}")
+        if article != locator.split("::")[0]:
+            errors.append(f"SOURCE_ADMISSION_ARTICLE_LOCATOR_MISMATCH:{node_id}:{article}:{locator}")
         if _sha256_text(text) != content_sha:
             errors.append(f"SOURCE_ADMISSION_NODE_SHA256_MISMATCH:{node_id}")
 
         try:
-            verified_text, _, _ = _assemble_locator_chunks(doc, locator)
+            verified_text, expected_ps, expected_pe = _assemble_locator_chunks(doc, locator)
         except ValueError as exc:
             errors.append(f"{exc}:{node_id}")
             continue
 
-        if _normalize_whitespace(text) not in _normalize_whitespace(verified_text):
+        if page_start != expected_ps or page_end != expected_pe:
+            errors.append(f"SOURCE_ADMISSION_PAGE_SPAN_MISMATCH:{node_id}:{page_start}-{page_end}")
+
+        norm_node = _normalize_whitespace(text)
+        if not norm_node or norm_node not in _normalize_whitespace(verified_text):
             errors.append(f"SOURCE_ADMISSION_UNGROUNDED_NODE_TEXT:{node_id}:{doc_num}:{locator}")
 
     return errors

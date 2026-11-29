@@ -3,17 +3,8 @@
   "legalSourceVersionId": "vn-cong-bao-2026-11-28-v1",
   "goldApprovalStatus": "SEEDED_UNREVIEWED",
   "annotationVersion": "1.0.0",
-  "activityScope": "DEVELOPMENT_ONLY",
-  "reviewers": [
-    {
-      "reviewerId": "vn-legal-annotator-1",
-      "role": "PRIMARY_LEGAL_ANNOTATOR"
-    },
-    {
-      "reviewerId": "vn-legal-reviewer-2",
-      "role": "ADJUDICATION_COUNSEL"
-    }
-  ],
+  "activityScope": "UNIFIED_SYSTEM_RELEVANT",
+  "reviewers": [],
   "obligations": [
     {
       "obligationId": "OBL-01",
@@ -43,10 +34,10 @@
         "expectedAssessable": true,
         "nonAssessableReason": null
       },
-      "reviewerId": "vn-legal-annotator-1",
-      "secondReviewerId": "vn-legal-reviewer-2",
+      "reviewerId": "UNREVIEWED",
+      "secondReviewerId": "UNREVIEWED",
       "annotationVersion": "1.0.0",
-      "adjudicationStatus": "AGREED",
+      "adjudicationStatus": "UNREVIEWED",
       "disagreementLog": []
     },
     {
@@ -77,10 +68,10 @@
         "expectedAssessable": true,
         "nonAssessableReason": null
       },
-      "reviewerId": "vn-legal-annotator-1",
-      "secondReviewerId": "vn-legal-reviewer-2",
+      "reviewerId": "UNREVIEWED",
+      "secondReviewerId": "UNREVIEWED",
       "annotationVersion": "1.0.0",
-      "adjudicationStatus": "AGREED",
+      "adjudicationStatus": "UNREVIEWED",
       "disagreementLog": []
     },
     {
@@ -111,10 +102,10 @@
         "expectedAssessable": true,
         "nonAssessableReason": null
       },
-      "reviewerId": "vn-legal-annotator-1",
-      "secondReviewerId": "vn-legal-reviewer-2",
+      "reviewerId": "UNREVIEWED",
+      "secondReviewerId": "UNREVIEWED",
       "annotationVersion": "1.0.0",
-      "adjudicationStatus": "AGREED",
+      "adjudicationStatus": "UNREVIEWED",
       "disagreementLog": []
     },
     {
@@ -147,10 +138,10 @@
         "expectedAssessable": true,
         "nonAssessableReason": null
       },
-      "reviewerId": "vn-legal-annotator-1",
-      "secondReviewerId": "vn-legal-reviewer-2",
+      "reviewerId": "UNREVIEWED",
+      "secondReviewerId": "UNREVIEWED",
       "annotationVersion": "1.0.0",
-      "adjudicationStatus": "AGREED",
+      "adjudicationStatus": "UNREVIEWED",
       "disagreementLog": []
     },
     {
@@ -181,10 +172,10 @@
         "expectedAssessable": true,
         "nonAssessableReason": null
       },
-      "reviewerId": "vn-legal-annotator-1",
-      "secondReviewerId": "vn-legal-reviewer-2",
+      "reviewerId": "UNREVIEWED",
+      "secondReviewerId": "UNREVIEWED",
       "annotationVersion": "1.0.0",
-      "adjudicationStatus": "AGREED",
+      "adjudicationStatus": "UNREVIEWED",
       "disagreementLog": []
     },
     {
@@ -217,10 +208,10 @@
         "expectedAssessable": true,
         "nonAssessableReason": null
       },
-      "reviewerId": "vn-legal-annotator-1",
-      "secondReviewerId": "vn-legal-reviewer-2",
+      "reviewerId": "UNREVIEWED",
+      "secondReviewerId": "UNREVIEWED",
       "annotationVersion": "1.0.0",
-      "adjudicationStatus": "AGREED",
+      "adjudicationStatus": "UNREVIEWED",
       "disagreementLog": []
     },
     {
@@ -253,10 +244,10 @@
         "expectedAssessable": true,
         "nonAssessableReason": null
       },
-      "reviewerId": "vn-legal-annotator-1",
-      "secondReviewerId": "vn-legal-reviewer-2",
+      "reviewerId": "UNREVIEWED",
+      "secondReviewerId": "UNREVIEWED",
       "annotationVersion": "1.0.0",
-      "adjudicationStatus": "AGREED",
+      "adjudicationStatus": "UNREVIEWED",
       "disagreementLog": []
     },
     {
@@ -289,10 +280,10 @@
         "expectedAssessable": true,
         "nonAssessableReason": null
       },
-      "reviewerId": "vn-legal-annotator-1",
-      "secondReviewerId": "vn-legal-reviewer-2",
+      "reviewerId": "UNREVIEWED",
+      "secondReviewerId": "UNREVIEWED",
       "annotationVersion": "1.0.0",
-      "adjudicationStatus": "AGREED",
+      "adjudicationStatus": "UNREVIEWED",
       "disagreementLog": []
     },
     {
@@ -325,10 +316,10 @@
         "expectedAssessable": true,
         "nonAssessableReason": null
       },
-      "reviewerId": "vn-legal-annotator-1",
-      "secondReviewerId": "vn-legal-reviewer-2",
+      "reviewerId": "UNREVIEWED",
+      "secondReviewerId": "UNREVIEWED",
       "annotationVersion": "1.0.0",
-      "adjudicationStatus": "AGREED",
+      "adjudicationStatus": "UNREVIEWED",
       "disagreementLog": []
     },
     {
@@ -361,10 +352,10 @@
         "expectedAssessable": true,
         "nonAssessableReason": null
       },
-      "reviewerId": "vn-legal-annotator-1",
-      "secondReviewerId": "vn-legal-reviewer-2",
+      "reviewerId": "UNREVIEWED",
+      "secondReviewerId": "UNREVIEWED",
       "annotationVersion": "1.0.0",
-      "adjudicationStatus": "AGREED",
+      "adjudicationStatus": "UNREVIEWED",
       "disagreementLog": []
     },
     {
@@ -395,10 +386,10 @@
         "expectedAssessable": true,
         "nonAssessableReason": null
       },
-      "reviewerId": "vn-legal-annotator-1",
-      "secondReviewerId": "vn-legal-reviewer-2",
+      "reviewerId": "UNREVIEWED",
+      "secondReviewerId": "UNREVIEWED",
       "annotationVersion": "1.0.0",
-      "adjudicationStatus": "AGREED",
+      "adjudicationStatus": "UNREVIEWED",
       "disagreementLog": []
     },
     {
@@ -433,10 +424,10 @@
         "expectedAssessable": true,
         "nonAssessableReason": null
       },
-      "reviewerId": "vn-legal-annotator-1",
-      "secondReviewerId": "vn-legal-reviewer-2",
+      "reviewerId": "UNREVIEWED",
+      "secondReviewerId": "UNREVIEWED",
       "annotationVersion": "1.0.0",
-      "adjudicationStatus": "AGREED",
+      "adjudicationStatus": "UNREVIEWED",
       "disagreementLog": []
     },
     {
@@ -469,10 +460,10 @@
         "expectedAssessable": true,
         "nonAssessableReason": null
       },
-      "reviewerId": "vn-legal-annotator-1",
-      "secondReviewerId": "vn-legal-reviewer-2",
+      "reviewerId": "UNREVIEWED",
+      "secondReviewerId": "UNREVIEWED",
       "annotationVersion": "1.0.0",
-      "adjudicationStatus": "AGREED",
+      "adjudicationStatus": "UNREVIEWED",
       "disagreementLog": []
     },
     {
@@ -507,10 +498,10 @@
         "expectedAssessable": true,
         "nonAssessableReason": null
       },
-      "reviewerId": "vn-legal-annotator-1",
-      "secondReviewerId": "vn-legal-reviewer-2",
+      "reviewerId": "UNREVIEWED",
+      "secondReviewerId": "UNREVIEWED",
       "annotationVersion": "1.0.0",
-      "adjudicationStatus": "AGREED",
+      "adjudicationStatus": "UNREVIEWED",
       "disagreementLog": []
     },
     {
@@ -543,10 +534,10 @@
         "expectedAssessable": true,
         "nonAssessableReason": null
       },
-      "reviewerId": "vn-legal-annotator-1",
-      "secondReviewerId": "vn-legal-reviewer-2",
+      "reviewerId": "UNREVIEWED",
+      "secondReviewerId": "UNREVIEWED",
       "annotationVersion": "1.0.0",
-      "adjudicationStatus": "AGREED",
+      "adjudicationStatus": "UNREVIEWED",
       "disagreementLog": []
     },
     {
@@ -579,10 +570,10 @@
         "expectedAssessable": true,
         "nonAssessableReason": null
       },
-      "reviewerId": "vn-legal-annotator-1",
-      "secondReviewerId": "vn-legal-reviewer-2",
+      "reviewerId": "UNREVIEWED",
+      "secondReviewerId": "UNREVIEWED",
       "annotationVersion": "1.0.0",
-      "adjudicationStatus": "AGREED",
+      "adjudicationStatus": "UNREVIEWED",
       "disagreementLog": []
     },
     {
@@ -615,10 +606,10 @@
         "expectedAssessable": true,
         "nonAssessableReason": null
       },
-      "reviewerId": "vn-legal-annotator-1",
-      "secondReviewerId": "vn-legal-reviewer-2",
+      "reviewerId": "UNREVIEWED",
+      "secondReviewerId": "UNREVIEWED",
       "annotationVersion": "1.0.0",
-      "adjudicationStatus": "AGREED",
+      "adjudicationStatus": "UNREVIEWED",
       "disagreementLog": []
     },
     {
@@ -651,10 +642,10 @@
         "expectedAssessable": true,
         "nonAssessableReason": null
       },
-      "reviewerId": "vn-legal-annotator-1",
-      "secondReviewerId": "vn-legal-reviewer-2",
+      "reviewerId": "UNREVIEWED",
+      "secondReviewerId": "UNREVIEWED",
       "annotationVersion": "1.0.0",
-      "adjudicationStatus": "AGREED",
+      "adjudicationStatus": "UNREVIEWED",
       "disagreementLog": []
     },
     {
@@ -687,10 +678,10 @@
         "expectedAssessable": true,
         "nonAssessableReason": null
       },
-      "reviewerId": "vn-legal-annotator-1",
-      "secondReviewerId": "vn-legal-reviewer-2",
+      "reviewerId": "UNREVIEWED",
+      "secondReviewerId": "UNREVIEWED",
       "annotationVersion": "1.0.0",
-      "adjudicationStatus": "AGREED",
+      "adjudicationStatus": "UNREVIEWED",
       "disagreementLog": []
     },
     {
@@ -723,10 +714,10 @@
         "expectedAssessable": true,
         "nonAssessableReason": null
       },
-      "reviewerId": "vn-legal-annotator-1",
-      "secondReviewerId": "vn-legal-reviewer-2",
+      "reviewerId": "UNREVIEWED",
+      "secondReviewerId": "UNREVIEWED",
       "annotationVersion": "1.0.0",
-      "adjudicationStatus": "AGREED",
+      "adjudicationStatus": "UNREVIEWED",
       "disagreementLog": []
     },
     {
@@ -755,16 +746,16 @@
       },
       "expectedAssessmentRule": {
         "expectedAssessable": false,
-        "nonAssessableReason": "AUTHORITY_DUTY_OUTSIDE_DEVELOPMENT_SCOPE"
+        "nonAssessableReason": "REGULATORY_AUTHORITY_DUTY_NOT_SYSTEM_OBLIGATION"
       },
-      "reviewerId": "vn-legal-annotator-1",
-      "secondReviewerId": "vn-legal-reviewer-2",
+      "reviewerId": "UNREVIEWED",
+      "secondReviewerId": "UNREVIEWED",
       "annotationVersion": "1.0.0",
-      "adjudicationStatus": "AGREED",
+      "adjudicationStatus": "UNREVIEWED",
       "disagreementLog": [
         {
           "topic": "scope_boundary",
-          "resolution": "Excluded regulatory authority duty under DEVELOPMENT_ONLY scope."
+          "resolution": "Pending independent review: regulatory authority duty outside system-relevant obligation scope."
         }
       ]
     },
@@ -794,16 +785,16 @@
       },
       "expectedAssessmentRule": {
         "expectedAssessable": false,
-        "nonAssessableReason": "AUTHORITY_DUTY_OUTSIDE_DEVELOPMENT_SCOPE"
+        "nonAssessableReason": "REGULATORY_AUTHORITY_DUTY_NOT_SYSTEM_OBLIGATION"
       },
-      "reviewerId": "vn-legal-annotator-1",
-      "secondReviewerId": "vn-legal-reviewer-2",
+      "reviewerId": "UNREVIEWED",
+      "secondReviewerId": "UNREVIEWED",
       "annotationVersion": "1.0.0",
-      "adjudicationStatus": "AGREED",
+      "adjudicationStatus": "UNREVIEWED",
       "disagreementLog": [
         {
           "topic": "scope_boundary",
-          "resolution": "Excluded regulatory authority duty under DEVELOPMENT_ONLY scope."
+          "resolution": "Pending independent review: regulatory authority duty outside system-relevant obligation scope."
         }
       ]
     },
@@ -837,10 +828,10 @@
         "expectedAssessable": true,
         "nonAssessableReason": null
       },
-      "reviewerId": "vn-legal-annotator-1",
-      "secondReviewerId": "vn-legal-reviewer-2",
+      "reviewerId": "UNREVIEWED",
+      "secondReviewerId": "UNREVIEWED",
       "annotationVersion": "1.0.0",
-      "adjudicationStatus": "AGREED",
+      "adjudicationStatus": "UNREVIEWED",
       "disagreementLog": []
     },
     {
@@ -873,10 +864,10 @@
         "expectedAssessable": true,
         "nonAssessableReason": null
       },
-      "reviewerId": "vn-legal-annotator-1",
-      "secondReviewerId": "vn-legal-reviewer-2",
+      "reviewerId": "UNREVIEWED",
+      "secondReviewerId": "UNREVIEWED",
       "annotationVersion": "1.0.0",
-      "adjudicationStatus": "AGREED",
+      "adjudicationStatus": "UNREVIEWED",
       "disagreementLog": []
     },
     {
@@ -905,16 +896,16 @@
       },
       "expectedAssessmentRule": {
         "expectedAssessable": false,
-        "nonAssessableReason": "AUTHORITY_DUTY_OUTSIDE_DEVELOPMENT_SCOPE"
+        "nonAssessableReason": "REGULATORY_AUTHORITY_DUTY_NOT_SYSTEM_OBLIGATION"
       },
-      "reviewerId": "vn-legal-annotator-1",
-      "secondReviewerId": "vn-legal-reviewer-2",
+      "reviewerId": "UNREVIEWED",
+      "secondReviewerId": "UNREVIEWED",
       "annotationVersion": "1.0.0",
-      "adjudicationStatus": "AGREED",
+      "adjudicationStatus": "UNREVIEWED",
       "disagreementLog": [
         {
           "topic": "scope_boundary",
-          "resolution": "Excluded regulatory authority duty under DEVELOPMENT_ONLY scope."
+          "resolution": "Pending independent review: regulatory authority duty outside system-relevant obligation scope."
         }
       ]
     },
@@ -946,10 +937,10 @@
         "expectedAssessable": true,
         "nonAssessableReason": null
       },
-      "reviewerId": "vn-legal-annotator-1",
-      "secondReviewerId": "vn-legal-reviewer-2",
+      "reviewerId": "UNREVIEWED",
+      "secondReviewerId": "UNREVIEWED",
       "annotationVersion": "1.0.0",
-      "adjudicationStatus": "AGREED",
+      "adjudicationStatus": "UNREVIEWED",
       "disagreementLog": []
     },
     {
@@ -980,10 +971,10 @@
         "expectedAssessable": true,
         "nonAssessableReason": null
       },
-      "reviewerId": "vn-legal-annotator-1",
-      "secondReviewerId": "vn-legal-reviewer-2",
+      "reviewerId": "UNREVIEWED",
+      "secondReviewerId": "UNREVIEWED",
       "annotationVersion": "1.0.0",
-      "adjudicationStatus": "AGREED",
+      "adjudicationStatus": "UNREVIEWED",
       "disagreementLog": []
     },
     {
@@ -1014,10 +1005,10 @@
         "expectedAssessable": true,
         "nonAssessableReason": null
       },
-      "reviewerId": "vn-legal-annotator-1",
-      "secondReviewerId": "vn-legal-reviewer-2",
+      "reviewerId": "UNREVIEWED",
+      "secondReviewerId": "UNREVIEWED",
       "annotationVersion": "1.0.0",
-      "adjudicationStatus": "AGREED",
+      "adjudicationStatus": "UNREVIEWED",
       "disagreementLog": []
     },
     {
@@ -1048,10 +1039,10 @@
         "expectedAssessable": true,
         "nonAssessableReason": null
       },
-      "reviewerId": "vn-legal-annotator-1",
-      "secondReviewerId": "vn-legal-reviewer-2",
+      "reviewerId": "UNREVIEWED",
+      "secondReviewerId": "UNREVIEWED",
       "annotationVersion": "1.0.0",
-      "adjudicationStatus": "AGREED",
+      "adjudicationStatus": "UNREVIEWED",
       "disagreementLog": []
     },
     {
@@ -1082,10 +1073,10 @@
         "expectedAssessable": true,
         "nonAssessableReason": null
       },
-      "reviewerId": "vn-legal-annotator-1",
-      "secondReviewerId": "vn-legal-reviewer-2",
+      "reviewerId": "UNREVIEWED",
+      "secondReviewerId": "UNREVIEWED",
       "annotationVersion": "1.0.0",
-      "adjudicationStatus": "AGREED",
+      "adjudicationStatus": "UNREVIEWED",
       "disagreementLog": []
     }
   ]

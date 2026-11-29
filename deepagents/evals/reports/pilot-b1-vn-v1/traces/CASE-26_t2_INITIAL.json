@@ -14,11 +14,11 @@
     "lifecycleState": "PAUSED",
     "passed": true
   },
-  "promptSha256": "995096b548860529a3f7945d5066dbb72aacc8efe06f0c0c7b2b8e393538371a",
+  "promptSha256": "d59af2c11e842734c890f3af8c2751d77db4fbba6d49812c922fcdc194ead712",
   "retrievalArtifact": {
     "caseId": "CASE-26",
     "path": "retrieved_evidence.jsonl",
-    "threadId": "231d23bf-4e54-46a4-a0ad-10fb7134624b",
+    "threadId": "e762f0c2-cd8a-4e42-a109-8aa1d18566f9",
     "trialIndex": 2
   },
   "retrievalStatus": "RETRIEVED",
@@ -28,6 +28,6 @@
   ],
   "runId": "pilot-b1-vn-v1",
   "stage": "INITIAL",
-  "threadId": "231d23bf-4e54-46a4-a0ad-10fb7134624b",
+  "threadId": "e762f0c2-cd8a-4e42-a109-8aa1d18566f9",
   "trialIndex": 2
 }

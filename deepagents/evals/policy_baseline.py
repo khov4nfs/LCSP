@@ -28,6 +28,7 @@ from evals.benchmark_schema import (
 )
 from evals.run_manifest import digest, stable_hash
 from evals.scorer import export_report_json, validate_run_artifacts_for_scoring
+from evals.source_admission import OFFICIAL_CORPUS_VERSION
 from tools.legal.managed_documents.ingest import ingest_document
 
 FIXTURES = Path(__file__).parent / "fixtures" / "policy-baseline"
@@ -564,7 +565,7 @@ def _benchmark_case(
             },
             "corpus_pin": {
                 "corpus_id": CORPUS.name,
-                "version": policy_set.version,
+                "version": OFFICIAL_CORPUS_VERSION,
                 "digest_sha256": corpus_digest,
             },
             "rule_set_pin": {

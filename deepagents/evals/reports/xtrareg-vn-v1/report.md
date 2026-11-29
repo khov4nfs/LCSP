@@ -1,12 +1,12 @@
 # LCSP-400 / LCSP-402 · Official Vietnamese Công báo XTRAREG Benchmark Report
 
 - **Corpus:** `lcsp-402-vn-cong-bao-v1` (`manifest.json` SHA-256 `a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6`)
-- **Jurisdiction / Activity Scope:** `VN` / `DEVELOPMENT_ONLY` (LCSP-424)
+- **Jurisdiction / Scope:** `VN` / `UNIFIED_SYSTEM_RELEVANT` (aligned with LCSP-424 unified system-relevant obligations across development, deployment, and operation)
 - **As-of Date:** `2026-11-28`
 - **Source Fixture:** `deepagents/evals/fixtures/xtrareg_vn_cong_bao_v1_source.json` (30 verified nodes across `91-2025-QH15`, `134-2025-QH15`, `142-2026-ND-CP`, `05-2026-TT-BKHCN`)
-- **Gold Fixture:** `deepagents/evals/fixtures/xtrareg_vn_cong_bao_v1_gold.json` (30 atomic obligations: 14 `DEV`, 16 `HOLDOUT`, including 3 `EXCLUDED` regulatory-authority duties under `DEVELOPMENT_ONLY`)
+- **Gold Fixture:** `deepagents/evals/fixtures/xtrareg_vn_cong_bao_v1_gold.json` (30 atomic obligations: 14 `DEV`, 16 `HOLDOUT`, including 3 `EXCLUDED` regulatory-authority duties; `adjudicationStatus: UNREVIEWED`, `reviewers: []`)
 - **Independent Review Status:** `SEEDED_UNREVIEWED` (`reviewedEvidenceGate.status = BLOCKED`)
-- **Live Paired Preparation vs Direct Draft:** `NOT_EXECUTED` (no paid model calls without explicit authorization)
+- **Live Paired Preparation vs Direct Draft:** `DEFERRED / NOT_EXECUTED` (consolidated into final research validation phase; no paid model calls without explicit authorization)
 
 ## Verification Summary
 

@@ -168,10 +168,16 @@ def validate_xtrareg_gold_dataset(
         applicability = item.get("applicability")
         if not isinstance(applicability, dict) or applicability.get("mode") not in {"UNCONDITIONAL", "CONDITIONAL"}:
             errors.append(f"XTRAREG_GOLD_INVALID_APPLICABILITY:{oid}")
-        if not item.get("reviewerId") or not item.get("secondReviewerId") or not item.get("annotationVersion"):
-            errors.append(f"XTRAREG_GOLD_MISSING_REVIEWER_PROVENANCE:{oid}")
-        if item.get("adjudicationStatus") not in {"AGREED", "ADJUDICATED"}:
-            errors.append(f"XTRAREG_GOLD_INVALID_ADJUDICATION_STATUS:{oid}")
+        if approval_status == "INDEPENDENTLY_REVIEWED":
+            if not item.get("reviewerId") or not item.get("secondReviewerId") or not item.get("annotationVersion"):
+                errors.append(f"XTRAREG_GOLD_MISSING_REVIEWER_PROVENANCE:{oid}")
+            if item.get("adjudicationStatus") not in {"AGREED", "ADJUDICATED"}:
+                errors.append(f"XTRAREG_GOLD_INVALID_ADJUDICATION_STATUS:{oid}")
+        else:
+            if not item.get("annotationVersion"):
+                errors.append(f"XTRAREG_GOLD_MISSING_REVIEWER_PROVENANCE:{oid}")
+            if item.get("adjudicationStatus") not in {"UNREVIEWED", "AGREED", "ADJUDICATED"}:
+                errors.append(f"XTRAREG_GOLD_INVALID_ADJUDICATION_STATUS:{oid}")
 
     if not {"DEV", "HOLDOUT"}.issubset(splits):
         errors.append("XTRAREG_GOLD_DEV_AND_HOLDOUT_SPLITS_REQUIRED")

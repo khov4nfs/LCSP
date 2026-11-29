@@ -802,7 +802,7 @@
       "tools.schema-guidance": "r4-fact-need-provenance-2026-11-16"
     }
   },
-  "manifestSha256": "6f9d90e2af3bdc4a89382236160494f0912d7dc3d65bb1e2cbe33bee6473bdfc",
+  "manifestSha256": "b50989a6fc36d5bd5ecc62cb5b902afaad8756d2b1373c2978cd39f8400fb6dc",
   "model": {
     "adapterClass": "SimpleNamespace",
     "configuredModelId": "offline-scripted"
@@ -816,15 +816,15 @@
   "selectedSkillsSha256": {},
   "semanticAcceptance": "NOT_ESTABLISHED_BY_FINGERPRINT",
   "sourcePins": {
-    "casesDatasetSha256": "9e9944c632e53ab80bfa8f34ab37a56330358c248d48c7abe832eb24a3db95c3",
-    "corpusPinsSha256": "ecc90f4e2654e9490064c4b387d76e789091d82a6421c0e1c46930bc4218d628",
+    "casesDatasetSha256": "a33a2ca21926d0de4e14899d78b5409e0493b759b214b0d0621e221bfa867b4b",
+    "corpusPinsSha256": "d0e98aecfeac20d208eda4b2a18fcebc9322a5a8499c505ee829ba70b694e67e",
     "expectedInventorySha256": "36cf3ef060a9679a02fb8eea1201f3fc5af81f75cb128806dbd8cfda7340137c",
-    "goldRubricSha256": "3861137fee53a432ed9e87d757e51c3c59d874a1e92a983d191d4fccf278b04f",
+    "goldRubricSha256": "dc5d4e6b6b18dffe67ff172a2ea92eb3381ff758a4f8106f166e8a75178839b7",
     "governanceMode": "OFFLINE_TEST_BYPASS",
     "hitlFixtureSha256": "80be0fbafbb044787f64c6b04f70542dca8a7b968f9cb28f3fd00795a56ccc61",
     "manualReviewsSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "repoPinsSha256": "38450cde2d2230d38d5362361e81a1010ca963fe2bde4bc74f84fc62e82e0913",
-    "ruleSetPinsSha256": "1ec21a5c9867f905232d4e7a6eb019879de2e6318f777d6c28dad8b6b67dc822",
+    "ruleSetPinsSha256": "4e86d05187f4f4c51e92cb4eef16e6c28930bc54f2a5f57fc71055c3f54511d0",
     "runConfigSha256": "f4fe70cc3a193963654900263cb9cc1d4e8e56a64ce083dc74f00c7bff8bd29f"
   },
   "toolDescriptionsSha256": {
