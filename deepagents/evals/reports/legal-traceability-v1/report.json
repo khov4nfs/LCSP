@@ -9,14 +9,17 @@
   "corpusVersion": "2026-11-28.vn-cong-bao-v1",
   "manifestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
   "datasetSha256": "fd16822ab82e833332cd063d37f1ac9a96d04ab353f2b8eea84fad16244504f6",
-  "perPairResultsSha256": "fbca6993dd2d353176fdbf5302f6d23fe2ac31ef5c14777adda78f733b17c854",
-  "strategyImplementationSha256": "d85156148510f768c084d6e6c0e07eba5463aba8d33c5757b543f00e80845baa",
-  "productionInstructionsSha256": "c6187b5e1978f9008425784cd050c4d09fb7a132d64be6767d4e749dd06a88fa",
+  "perPairResultsSha256": "c9315031ee1bbd2fc07621aca08bc10f287b6d969990473e6d4cb8163c9074f0",
+  "strategyImplementationSha256": "6efcdcc0a3a6337e324f4bf9f079400ec3d4117eb18f953785e916899a800510",
+  "productionInstructionsSha256": "ee3d98b6e6a9d710ea1aa1c856c787df91a48f77bcf638101adc26e78a6a0d99",
+  "promptEvidenceKind": "PLANNED_PROMPT_FINGERPRINT",
   "effectivePromptHashes": {
     "SIMPLE_LEXICAL_MATCHER": null,
-    "PROMPT_BASELINE_V1": "57611f3effc5cbe24952af186a6dcb8c37470b8208d2f427f524d0314000e888",
-    "PROMPT_TRACEABILITY_V2": "b0e30df437c577959c2f62199a0224830933e32af2f1ba494e7f8a7b21d10380"
+    "PROMPT_BASELINE_V1": "0b740a2f8baddf4fbef0b5a81e8f272c5d9c67e4ea8256a369f523b8f9860a98",
+    "PROMPT_TRACEABILITY_V2": "f4a4b6829e356778eea092bee3fb31e0afabf5589895260d2bf13145947fe72b"
   },
+  "baselineScopeNote": "Controlled reduced-guidance ablation (planned prompt fingerprints in offline mode); actual production-baseline vs candidate LIVE comparison remains deferred.",
+  "approvalAuthorityLimitation": "Caller-supplied --trusted-approved-dataset-sha256 verifies digest match only; independent human legal reviewer authentication remains out-of-band.",
   "goldApprovalStatus": "SEEDED_UNREVIEWED",
   "goldReviewPassed": false,
   "holdoutPolicyPassed": false,
@@ -121,9 +124,9 @@
       }
     },
     "PROMPT_BASELINE_V1": {
-      "role": "BASELINE_PROMPT_DIAGNOSTIC",
+      "role": "REDUCED_GUIDANCE_ABLATION_BASELINE",
       "promptVersion": "PROMPT_BASELINE_V1",
-      "effectivePromptSha256": "57611f3effc5cbe24952af186a6dcb8c37470b8208d2f427f524d0314000e888",
+      "effectivePromptSha256": "0b740a2f8baddf4fbef0b5a81e8f272c5d9c67e4ea8256a369f523b8f9860a98",
       "DEV": {
         "pairCount": 18,
         "citationValidCount": 18,
@@ -210,9 +213,9 @@
       }
     },
     "PROMPT_TRACEABILITY_V2": {
-      "role": "CANDIDATE_PROMPT_DIAGNOSTIC",
+      "role": "REDUCED_GUIDANCE_ABLATION_CANDIDATE",
       "promptVersion": "PROMPT_TRACEABILITY_V2",
-      "effectivePromptSha256": "b0e30df437c577959c2f62199a0224830933e32af2f1ba494e7f8a7b21d10380",
+      "effectivePromptSha256": "f4a4b6829e356778eea092bee3fb31e0afabf5589895260d2bf13145947fe72b",
       "DEV": {
         "pairCount": 18,
         "citationValidCount": 18,

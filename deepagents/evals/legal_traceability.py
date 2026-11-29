@@ -164,12 +164,12 @@ class TraceabilityMappingPrediction(BaseModel):
     rationale: str = ""
     confirmedAsLegalBasis: bool = False
     requiresLegalReview: bool = False
-    modelSuppliedProvenanceValid: bool = False
+    modelSuppliedProvenanceValid: bool | None = None
     rawOutput: str | None = None
     promptVersion: str | None = None
     modelRoute: str | None = None
     latencyMs: float | None = None
-    attemptCount: int = 1
+    attemptCount: int = 0
     failedAttemptCount: int = 0
     inputTokens: int | None = None
     outputTokens: int | None = None
@@ -215,30 +215,28 @@ def _load_production_instructions_sections() -> tuple[str, str, str]:
     """Business purpose: Load base and P06-enhanced sections from production instructions-common.md.
 
     Business rules:
-    - Separates the pre-P06 base instructions from the P06 traceability section so PROMPT_BASELINE_V1
-      and PROMPT_TRACEABILITY_V2 compare the exact pre-P06 vs P06 production guidance without
-      importing unrelated multi-phase tool-calling instructions blindly.
+    - Fails closed with ValueError("P06_INSTRUCTIONS_SECTION_MISSING") if _P06_SECTION_HEADER
+      is absent, preventing silent fallback where V2 would equal the baseline ablation.
 
     Execution flow:
     1. Read PRODUCTION_INSTRUCTIONS_PATH as UTF-8.
-    2. Split at _P06_SECTION_HEADER into base_section and p06_section.
-    3. Return (base_summary_or_section, p06_section, full_file_sha256).
+    2. Require _P06_SECTION_HEADER and extract the P06 section.
+    3. Return (base_ablation_contract, p06_section, full_file_sha256).
 
     Failure cases:
-    - Missing file raises FileNotFoundError.
+    - Missing file raises FileNotFoundError; missing P06 header raises ValueError("P06_INSTRUCTIONS_SECTION_MISSING").
 
     Side effects:
     - None: read-only file read.
     """
     text = PRODUCTION_INSTRUCTIONS_PATH.read_text(encoding="utf-8")
     full_sha = sha256(text.encode("utf-8")).hexdigest()
-    if _P06_SECTION_HEADER in text:
-        _, p06_part = text.split(_P06_SECTION_HEADER, 1)
-        p06_section = f"{_P06_SECTION_HEADER}{p06_part}".strip()
-    else:
-        p06_section = ""
+    if _P06_SECTION_HEADER not in text:
+        raise ValueError("P06_INSTRUCTIONS_SECTION_MISSING")
+    _, p06_part = text.split(_P06_SECTION_HEADER, 1)
+    p06_section = f"{_P06_SECTION_HEADER}{p06_part}".strip()
     base_contract = (
-        "## Base Rule Set Preparation Authority Contract\n"
+        "## Reduced-Guidance Base Authority Contract\n"
         "Interpret one immutable pinned Legal Source Version. Preserve actor direction, modality, "
         "scope, conditions, and exceptions. Flag genuine legal uncertainty with LEGAL_REVIEW_REQUIRED:."
     )
@@ -523,7 +521,8 @@ def _predict_pair_offline_diagnostic(
             rationale=f"OFFLINE_DIAGNOSTIC lexical overlap={overlap:.2f} for {citation.documentNumber} {citation.locator}.",
             confirmedAsLegalBasis=(label == "LINKED"),
             requiresLegalReview=False,
-            modelSuppliedProvenanceValid=True,
+            modelSuppliedProvenanceValid=None,
+            attemptCount=0,
             promptVersion=None,
             modelRoute="offline-diagnostic",
         )
@@ -540,7 +539,8 @@ def _predict_pair_offline_diagnostic(
             rationale=f"OFFLINE_DIAGNOSTIC PROMPT_BASELINE_V1 {citation.documentNumber} {citation.locator} (overlap={overlap:.2f}).",
             confirmedAsLegalBasis=(label == "LINKED"),
             requiresLegalReview=False,
-            modelSuppliedProvenanceValid=True,
+            modelSuppliedProvenanceValid=None,
+            attemptCount=0,
             promptVersion="PROMPT_BASELINE_V1",
             modelRoute="offline-diagnostic",
         )
@@ -558,7 +558,8 @@ def _predict_pair_offline_diagnostic(
                 ),
                 confirmedAsLegalBasis=False,
                 requiresLegalReview=False,
-                modelSuppliedProvenanceValid=True,
+                modelSuppliedProvenanceValid=None,
+                attemptCount=0,
                 promptVersion="PROMPT_TRACEABILITY_V2",
                 modelRoute="offline-diagnostic",
             )
@@ -576,7 +577,8 @@ def _predict_pair_offline_diagnostic(
                 ),
                 confirmedAsLegalBasis=False,
                 requiresLegalReview=False,
-                modelSuppliedProvenanceValid=True,
+                modelSuppliedProvenanceValid=None,
+                attemptCount=0,
                 promptVersion="PROMPT_TRACEABILITY_V2",
                 modelRoute="offline-diagnostic",
             )
@@ -591,7 +593,8 @@ def _predict_pair_offline_diagnostic(
             ),
             confirmedAsLegalBasis=True,
             requiresLegalReview=False,
-            modelSuppliedProvenanceValid=True,
+            modelSuppliedProvenanceValid=None,
+            attemptCount=0,
             promptVersion="PROMPT_TRACEABILITY_V2",
             modelRoute="offline-diagnostic",
         )
@@ -719,6 +722,8 @@ def _predict_pair_live_or_simulated(
     ]
     started = time.perf_counter()
     raw_text: str | None = None
+    in_tok: int | None = None
+    out_tok: int | None = None
     try:
         response = model_obj.invoke(messages)
         latency_ms = round((time.perf_counter() - started) * 1000.0, 3)
@@ -737,9 +742,8 @@ def _predict_pair_live_or_simulated(
             input_tokens=in_tok,
             output_tokens=out_tok,
         )
-    except (ValidationError, ValueError, Exception) as exc:  # noqa: BLE001
+    except (ValidationError, ValueError) as exc:
         latency_ms = round((time.perf_counter() - started) * 1000.0, 3)
-        err_code = "P06_MODEL_OUTPUT_INVALID" if isinstance(exc, (ValidationError, ValueError)) else type(exc).__name__
         return TraceabilityMappingPrediction(
             pairId=prompt_input.pairId,
             requirementId=prompt_input.requirementId,
@@ -755,7 +759,31 @@ def _predict_pair_live_or_simulated(
             latencyMs=latency_ms,
             attemptCount=1,
             failedAttemptCount=1,
-            errorCode=err_code,
+            inputTokens=in_tok,
+            outputTokens=out_tok,
+            errorCode="P06_MODEL_OUTPUT_PARSE_ERROR",
+            errorMessage=str(exc)[:500],
+        )
+    except Exception as exc:  # noqa: BLE001
+        latency_ms = round((time.perf_counter() - started) * 1000.0, 3)
+        return TraceabilityMappingPrediction(
+            pairId=prompt_input.pairId,
+            requirementId=prompt_input.requirementId,
+            citation=None,
+            predictedLabel=None,
+            rationale="",
+            confirmedAsLegalBasis=False,
+            requiresLegalReview=False,
+            modelSuppliedProvenanceValid=False,
+            rawOutput=raw_text,
+            promptVersion=prompt_version,
+            modelRoute=model_route,
+            latencyMs=latency_ms,
+            attemptCount=1,
+            failedAttemptCount=1,
+            inputTokens=in_tok,
+            outputTokens=out_tok,
+            errorCode=f"P06_TRANSPORT_ERROR:{type(exc).__name__}",
             errorMessage=str(exc)[:500],
         )
 
@@ -827,13 +855,18 @@ def evaluate_traceability_predictions(
 
         failed_attempt_total += pred.failedAttemptCount
         identity_ok = pred.pairId == pair.pairId and pred.requirementId == pair.requirementId
-        cite_ok = (
+        harness_cite_ok = (
             pred.citation is not None
-            and pred.modelSuppliedProvenanceValid
             and validate_retrieved_citation(pred.citation, corpus=corpus)
             and pred.citation.documentNumber == pair.candidateSpan.documentNumber
             and pred.citation.locator == pair.candidateSpan.locator
             and pred.citation.manifestSha256 == corpus.manifest_sha256
+        )
+        # In offline diagnostic mode, modelSuppliedProvenanceValid is None (no model call occurred),
+        # so citation validity reflects harness citation integrity only. In model-executed modes,
+        # modelSuppliedProvenanceValid must be explicitly True.
+        cite_ok = harness_cite_ok and (
+            pred.modelSuppliedProvenanceValid is None or pred.modelSuppliedProvenanceValid is True
         )
         rationale_ok = bool(pred.rationale.strip())
         if not identity_ok:
@@ -1029,8 +1062,8 @@ def run_legal_traceability_benchmark(
     if execution_kind == "OFFLINE_DIAGNOSTIC":
         strategies = (
             ("SIMPLE_LEXICAL_MATCHER", "EXPERIMENTAL_COMPARATOR", None),
-            ("PROMPT_BASELINE_V1", "BASELINE_PROMPT_DIAGNOSTIC", "PROMPT_BASELINE_V1"),
-            ("PROMPT_TRACEABILITY_V2", "CANDIDATE_PROMPT_DIAGNOSTIC", "PROMPT_TRACEABILITY_V2"),
+            ("PROMPT_BASELINE_V1", "REDUCED_GUIDANCE_ABLATION_BASELINE", "PROMPT_BASELINE_V1"),
+            ("PROMPT_TRACEABILITY_V2", "REDUCED_GUIDANCE_ABLATION_CANDIDATE", "PROMPT_TRACEABILITY_V2"),
         )
         for strat_name, role, prompt_ver in strategies:
             preds = {
@@ -1146,12 +1179,26 @@ def run_legal_traceability_benchmark(
         ).encode("utf-8")
     ).hexdigest()
 
+    prompt_evidence_kind = (
+        "PLANNED_PROMPT_FINGERPRINT"
+        if execution_kind == "OFFLINE_DIAGNOSTIC"
+        else "EXECUTED_SIMULATED_PROMPT"
+    )
+    baseline_scope_note = (
+        "Controlled reduced-guidance ablation (planned prompt fingerprints in offline mode); "
+        "actual production-baseline vs candidate LIVE comparison remains deferred."
+    )
+    approval_limitation = (
+        "Caller-supplied --trusted-approved-dataset-sha256 verifies digest match only; "
+        "independent human legal reviewer authentication remains out-of-band."
+    )
+
     manifest_payload = {
         "schemaVersion": "LCSP_P06_MANIFEST_V1",
         "runId": "p06-legal-traceability-v1",
-        "executionMode": mode,
+        "executionMode": execution_kind,
         "executionKind": execution_kind,
-        "isDiagnosticOnly": execution_kind == "OFFLINE_DIAGNOSTIC",
+        "isDiagnosticOnly": execution_kind != "PHYSICAL_LIVE",
         "isSimulated": is_simulated,
         "modelRoute": model_route,
         "corpusId": dataset.corpusId,
@@ -1161,7 +1208,10 @@ def run_legal_traceability_benchmark(
         "perPairResultsSha256": per_pair_sha,
         "strategyImplementationSha256": strategy_impl_sha,
         "productionInstructionsSha256": prod_instructions_sha,
+        "promptEvidenceKind": prompt_evidence_kind,
         "effectivePromptHashes": effective_prompt_hashes,
+        "baselineScopeNote": baseline_scope_note,
+        "approvalAuthorityLimitation": approval_limitation,
         "sourceAdmission": {"officialVnVerified": True, "manifestSha256": corpus.manifest_sha256},
         "goldApprovalStatus": dataset.goldApprovalStatus,
         "goldReviewPassed": gold_review_passed,
@@ -1175,9 +1225,9 @@ def run_legal_traceability_benchmark(
 
     report = {
         "schemaVersion": "LCSP_P06_TRACEABILITY_REPORT_V1",
-        "executionMode": mode,
+        "executionMode": execution_kind,
         "executionKind": execution_kind,
-        "isDiagnosticOnly": execution_kind == "OFFLINE_DIAGNOSTIC",
+        "isDiagnosticOnly": execution_kind != "PHYSICAL_LIVE",
         "isSimulated": is_simulated,
         "modelRoute": model_route,
         "corpusId": dataset.corpusId,
@@ -1187,7 +1237,10 @@ def run_legal_traceability_benchmark(
         "perPairResultsSha256": per_pair_sha,
         "strategyImplementationSha256": strategy_impl_sha,
         "productionInstructionsSha256": prod_instructions_sha,
+        "promptEvidenceKind": prompt_evidence_kind,
         "effectivePromptHashes": effective_prompt_hashes,
+        "baselineScopeNote": baseline_scope_note,
+        "approvalAuthorityLimitation": approval_limitation,
         "goldApprovalStatus": dataset.goldApprovalStatus,
         "goldReviewPassed": gold_review_passed,
         "holdoutPolicyPassed": holdout_policy_passed,

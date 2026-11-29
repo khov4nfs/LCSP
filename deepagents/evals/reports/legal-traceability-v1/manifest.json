@@ -1,12 +1,14 @@
 {
   "acceptanceStatus": "BLOCKED_OFFLINE_DIAGNOSTIC_ONLY",
+  "approvalAuthorityLimitation": "Caller-supplied --trusted-approved-dataset-sha256 verifies digest match only; independent human legal reviewer authentication remains out-of-band.",
+  "baselineScopeNote": "Controlled reduced-guidance ablation (planned prompt fingerprints in offline mode); actual production-baseline vs candidate LIVE comparison remains deferred.",
   "corpusId": "lcsp-402-vn-cong-bao-v1",
   "corpusManifestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
   "corpusVersion": "2026-11-28.vn-cong-bao-v1",
   "datasetSha256": "fd16822ab82e833332cd063d37f1ac9a96d04ab353f2b8eea84fad16244504f6",
   "effectivePromptHashes": {
-    "PROMPT_BASELINE_V1": "57611f3effc5cbe24952af186a6dcb8c37470b8208d2f427f524d0314000e888",
-    "PROMPT_TRACEABILITY_V2": "b0e30df437c577959c2f62199a0224830933e32af2f1ba494e7f8a7b21d10380",
+    "PROMPT_BASELINE_V1": "0b740a2f8baddf4fbef0b5a81e8f272c5d9c67e4ea8256a369f523b8f9860a98",
+    "PROMPT_TRACEABILITY_V2": "f4a4b6829e356778eea092bee3fb31e0afabf5589895260d2bf13145947fe72b",
     "SIMPLE_LEXICAL_MATCHER": null
   },
   "executionKind": "OFFLINE_DIAGNOSTIC",
@@ -15,11 +17,12 @@
   "goldReviewPassed": false,
   "isDiagnosticOnly": true,
   "isSimulated": false,
-  "manifestSha256": "bc600ef0d17c9dfa37a339d2ef2aad3769939c5250a15edd366a42215b62a5ba",
+  "manifestSha256": "dc7af410e3b3285356bc58d4ba2ee752b0fe70083d752621923f802c5ca089d9",
   "modelRoute": "offline-diagnostic",
-  "perPairResultsSha256": "fbca6993dd2d353176fdbf5302f6d23fe2ac31ef5c14777adda78f733b17c854",
-  "productionInstructionsSha256": "c6187b5e1978f9008425784cd050c4d09fb7a132d64be6767d4e749dd06a88fa",
+  "perPairResultsSha256": "c9315031ee1bbd2fc07621aca08bc10f287b6d969990473e6d4cb8163c9074f0",
+  "productionInstructionsSha256": "ee3d98b6e6a9d710ea1aa1c856c787df91a48f77bcf638101adc26e78a6a0d99",
   "promotionAllowed": false,
+  "promptEvidenceKind": "PLANNED_PROMPT_FINGERPRINT",
   "runId": "p06-legal-traceability-v1",
   "schemaVersion": "LCSP_P06_MANIFEST_V1",
   "semanticAcceptancePassed": false,
@@ -28,5 +31,5 @@
     "manifestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
     "officialVnVerified": true
   },
-  "strategyImplementationSha256": "d85156148510f768c084d6e6c0e07eba5463aba8d33c5757b543f00e80845baa"
+  "strategyImplementationSha256": "6efcdcc0a3a6337e324f4bf9f079400ec3d4117eb18f953785e916899a800510"
 }

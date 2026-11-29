@@ -170,6 +170,56 @@ def test_p06_strict_parser_rejects_string_booleans_missing_ids_and_wrong_hashes(
             latency_ms=1.0,
         )
 
+    # Missing pairId and missing requirementId must fail strict schema (never auto-filled from input)
+    for missing_key in ("pairId", "requirementId"):
+        missing_id_payload = {
+            "pairId": p0.pairId,
+            "requirementId": p0.requirementId,
+            "predictedLabel": "LINKED",
+            "documentNumber": p0.candidateSpan.documentNumber,
+            "locator": p0.candidateSpan.locator,
+            "manifestSha256": corpus.manifest_sha256,
+            "pdfSha256": p0.candidateSpan.pdfSha256,
+            "rationale": "Grounded.",
+            "confirmedAsLegalBasis": True,
+            "requiresLegalReview": False,
+        }
+        del missing_id_payload[missing_key]
+        with pytest.raises(Exception):
+            _parse_live_model_response(
+                json.dumps(missing_id_payload),
+                prompt_input=prompt_input,
+                prompt_version="PROMPT_TRACEABILITY_V2",
+                model_route="test-route",
+                corpus=corpus,
+                latency_ms=1.0,
+            )
+
+    # Valid V2 payload without sourceChunkComponents parses cleanly and gets harness-owned components
+    valid_v2_json = json.dumps({
+        "pairId": p0.pairId,
+        "requirementId": p0.requirementId,
+        "predictedLabel": "LINKED",
+        "documentNumber": p0.candidateSpan.documentNumber,
+        "locator": p0.candidateSpan.locator,
+        "manifestSha256": corpus.manifest_sha256,
+        "pdfSha256": p0.candidateSpan.pdfSha256,
+        "rationale": "Grounded in exact pinned span.",
+        "confirmedAsLegalBasis": True,
+        "requiresLegalReview": False,
+    })
+    parsed_valid = _parse_live_model_response(
+        valid_v2_json,
+        prompt_input=prompt_input,
+        prompt_version="PROMPT_TRACEABILITY_V2",
+        model_route="test-route",
+        corpus=corpus,
+        latency_ms=1.0,
+    )
+    assert parsed_valid.modelSuppliedProvenanceValid is True
+    assert parsed_valid.citation is not None
+    assert parsed_valid.citation.componentSpans == p0.candidateSpan.sourceChunkComponents
+
     # Wrong model-supplied manifestSha256 is preserved as invalid provenance (not repaired from corpus)
     wrong_hash_json = json.dumps({
         "pairId": p0.pairId,
@@ -275,6 +325,19 @@ def test_p06_offline_mode_is_diagnostic_only_and_pins_effective_prompt_hashes(tm
     assert manifest["perPairResultsSha256"] == sha256(pq_bytes).hexdigest()
     assert manifest["effectivePromptHashes"]["PROMPT_BASELINE_V1"] == p_v1["promptSha256"]
     assert manifest["effectivePromptHashes"]["PROMPT_TRACEABILITY_V2"] == p_v2["promptSha256"]
+    assert manifest["promptEvidenceKind"] == "PLANNED_PROMPT_FINGERPRINT"
+
+    # P1-02: Offline per-pair records must not claim modelSuppliedProvenanceValid=True or attemptCount=1
+    first_row = json.loads(pq_bytes.decode("utf-8").splitlines()[0])
+    assert first_row["modelSuppliedProvenanceValid"] is None
+    assert first_row["attemptCount"] == 0
+
+    # P1-01: Production instructions-common.md must NOT ask production agents for benchmark-only fields
+    from evals.legal_traceability import PRODUCTION_INSTRUCTIONS_PATH
+
+    prod_instr = PRODUCTION_INSTRUCTIONS_PATH.read_text(encoding="utf-8")
+    for benchmark_only in ("sourceChunkComponents", "confirmedAsLegalBasis", "requiresLegalReview", "NOT_LINKED"):
+        assert benchmark_only not in prod_instr
 
 
 def test_p06_simulated_live_never_authorizes_promotion_and_isolates_malformed_outputs(tmp_path):
@@ -349,7 +412,9 @@ def test_p06_simulated_live_never_authorizes_promotion_and_isolates_malformed_ou
         model_route="simulated-live-test",
         live_model_factory=lambda _route: _SimulatedLiveModel(),
     )
+    assert sim_report["executionMode"] == "SIMULATED_LIVE"
     assert sim_report["executionKind"] == "SIMULATED_LIVE"
+    assert sim_report["isDiagnosticOnly"] is True
     assert sim_report["isSimulated"] is True
     assert sim_report["goldReviewPassed"] is True
     assert sim_report["simulatedAcceptanceGatePassed"] is True
@@ -357,9 +422,19 @@ def test_p06_simulated_live_never_authorizes_promotion_and_isolates_malformed_ou
     assert sim_report["promotionAllowed"] is False
     assert sim_report["acceptanceStatus"] == "BLOCKED_SIMULATED_EXECUTION_NOT_PROMOTABLE"
 
-    # Malformed LT-01 in PROMPT_BASELINE_V1 was isolated as a failed attempt and counted against full support
+    # Malformed LT-01 in PROMPT_BASELINE_V1 was isolated, retained token usage, and counted against full support
     v1_dev = sim_report["results"]["PROMPT_BASELINE_V1"]["DEV"]
     assert v1_dev["failedAttemptCount"] == 1
     assert v1_dev["invalidCitationCount"] == 1
     assert v1_dev["perClass"]["LINKED"]["support"] == 6
     assert v1_dev["citationValidityRate"] < 1.0
+    sim_rows = [
+        json.loads(line)
+        for line in (sim_dir / "per_pair_results.jsonl").read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+    lt01_row = next(r for r in sim_rows if r["strategy"] == "PROMPT_BASELINE_V1" and r["pairId"] == "LT-01")
+    assert lt01_row["errorCode"] == "P06_MODEL_OUTPUT_PARSE_ERROR"
+    assert lt01_row["inputTokens"] == 10
+    assert lt01_row["outputTokens"] == 2
+    assert lt01_row["rawOutput"] == "{not-valid-json"
