@@ -437,12 +437,30 @@ def test_denominator_flag_mutation_missing_inventory_and_archived_diagnostic(tmp
         "disposition": "ARCHIVED_DIAGNOSTIC_BYPASS",
     }
     bypass_trial = TrialOutcome.model_validate_json((tmp_path / "bypass-p14" / "trials.jsonl").read_text(encoding="utf-8").splitlines()[0])
-    with pytest.raises(ValueError, match="SCORING_BYPASSED_ADMISSION_LEGAL_COHORT_FORBIDDEN"):
+    with pytest.raises(ValueError, match="SCORING_UNVERIFIED_ADMISSION_LEGAL_COHORT_FORBIDDEN"):
         validate_run_artifacts_for_scoring(
             bypass_manifest,
             [bypass_trial.model_copy(update={"evaluation_cohort": "LEGAL_SEMANTIC"})],
             base_dir=tmp_path / "bypass-p14",
         )
+
+    # Missing sourceAdmission pin (with recomputed manifest hash) rejects LEGAL_SEMANTIC rescoring
+    flag_dir = tmp_path / "flag-mut"
+    missing_adm_manifest = copy.deepcopy(manifest)
+    missing_adm_manifest["sourcePins"].pop("sourceAdmission", None)
+    missing_adm_manifest["manifestSha256"] = stable_hash({k: v for k, v in missing_adm_manifest.items() if k != "manifestSha256"})
+    with pytest.raises(ValueError, match="SCORING_UNVERIFIED_ADMISSION_LEGAL_COHORT_FORBIDDEN"):
+        validate_run_artifacts_for_scoring(missing_adm_manifest, [trial], base_dir=flag_dir)
+
+    # Inconsistent sourceAdmission disposition (with recomputed manifest hash) rejects LEGAL_SEMANTIC rescoring
+    inconsistent_manifest = copy.deepcopy(manifest)
+    inconsistent_manifest["sourcePins"]["sourceAdmission"] = {
+        "requiredOfficialVn": True,
+        "disposition": "ARCHIVED_DIAGNOSTIC_BYPASS",
+    }
+    inconsistent_manifest["manifestSha256"] = stable_hash({k: v for k, v in inconsistent_manifest.items() if k != "manifestSha256"})
+    with pytest.raises(ValueError, match="SCORING_UNVERIFIED_ADMISSION_LEGAL_COHORT_FORBIDDEN"):
+        validate_run_artifacts_for_scoring(inconsistent_manifest, [trial], base_dir=flag_dir)
 
     bypass_b1 = run_b1_baseline(
         cases=[foreign_legal_case],
