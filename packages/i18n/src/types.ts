@@ -1366,6 +1366,8 @@ export type PagesMessages = {
     recents: string;
     connectors: string;
     accountMenu: string;
+    accountLabel: string;
+    accountDescription: string;
     chatTranscriptLabel: string;
     chatNewActivity: string;
     chatJumpToLatest: string;

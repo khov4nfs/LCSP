@@ -115,7 +115,7 @@ export function AssessmentWorkspaceLayout({
           <div
             role="tablist"
             aria-label={title}
-            className="inline-flex w-fit flex-wrap items-center gap-1 rounded-lg bg-muted p-1"
+            className="inline-flex min-h-9 w-fit max-w-full flex-wrap items-center rounded-md bg-muted p-0.75"
           >
             {tabs.map((tab) => {
               const selected = activeTab === tab.id;
@@ -127,7 +127,7 @@ export function AssessmentWorkspaceLayout({
                   aria-selected={selected}
                   onClick={() => onTabChange(tab.id)}
                   className={cn(
-                    "rounded-md px-3.5 py-1.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ring",
+                    "h-7.5 rounded-sm px-6 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ring",
                     selected
                       ? "border border-border bg-card text-foreground shadow-xs"
                       : "text-muted-foreground hover:text-foreground",

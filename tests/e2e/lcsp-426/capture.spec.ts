@@ -91,6 +91,7 @@ for (const rowId of rows) {
       await spec.setup?.(page);
       await page.goto(spec.path);
       await page.waitForLoadState("networkidle");
+      await spec.afterLoad?.(page);
       // Hide the Next.js dev indicator so it never appears in evidence.
       await page.addStyleTag({ content: "nextjs-portal{display:none!important}" });
 

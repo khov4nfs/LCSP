@@ -1480,6 +1480,8 @@ export const viPages = {
     recents: "Gần đây",
     connectors: "Connectors",
     accountMenu: "Menu tài khoản",
+    accountLabel: "Không gian của tôi",
+    accountDescription: "Tài khoản & tùy chọn",
     chatTranscriptLabel: "Hội thoại assessment",
     chatNewActivity: "Hoạt động mới · Đến mới nhất",
     chatJumpToLatest: "Đến hoạt động mới nhất",

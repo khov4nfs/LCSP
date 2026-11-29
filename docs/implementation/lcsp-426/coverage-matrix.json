@@ -1403,24 +1403,44 @@
         "apps/web/src/features/workspace/components/organisms/app-shell.tsx",
         "apps/web/src/features/workspace/components/organisms/assessment-app-shell.tsx",
         "apps/web/src/features/workspace/components/organisms/app-sidebar.tsx",
-        "apps/web/src/features/workspace/components/molecules/sidebar-nav-item.tsx",
-        "apps/web/src/features/workspace/components/molecules/account-popover.tsx"
+        "apps/web/src/features/workspace/components/molecules/sidebar-nav-item.tsx"
       ],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "The customer sidebar shows workspace and assessment navigation, recent assessments and the account menu, highlighting the current destination.",
+      "expectedBehavior": "Below the lg breakpoint the header sidebar trigger opens the Customer navigation sheet listing Overview, Assessments, Follow-up requests, Legal library, Reports, Artifacts and Settings with a close control; at lg and above the same navigation is the persistent sidebar. The sheet keeps the extra New/Recents/search controls. Wireframe destinations are not encoded in Figma, so routes come from app-shell-navigation.",
       "tests": [
-        "apps/web/tests/assessment-app-shell.test.ts"
+        "apps/web/tests/assessment-shell-light.test.ts",
+        "apps/web/tests/assessment-app-shell.test.ts",
+        "apps/web/tests/assessment-runtime-sidebar.test.ts",
+        "apps/web/tests/workspace-overview.test.tsx",
+        "tests/e2e/lcsp-426/capture.spec.ts"
       ],
-      "viewports": [],
+      "viewports": [
+        1440,
+        1280,
+        768,
+        390
+      ],
       "evidence": {
-        "figma": [],
-        "before": [],
-        "after": []
+        "figma": [
+          "docs/implementation/lcsp-426/evidence/R017/figma-330.png"
+        ],
+        "before": [
+          "docs/implementation/lcsp-426/evidence/R017/before-1440.png",
+          "docs/implementation/lcsp-426/evidence/R017/before-1280.png",
+          "docs/implementation/lcsp-426/evidence/R017/before-768.png",
+          "docs/implementation/lcsp-426/evidence/R017/before-390.png"
+        ],
+        "after": [
+          "docs/implementation/lcsp-426/evidence/R017/after-1440.png",
+          "docs/implementation/lcsp-426/evidence/R017/after-1280.png",
+          "docs/implementation/lcsp-426/evidence/R017/after-768.png",
+          "docs/implementation/lcsp-426/evidence/R017/after-390.png"
+        ]
       },
-      "status": "BASELINED",
+      "status": "VERIFIED",
       "disposition": null
     },
     {
@@ -12320,25 +12340,50 @@
       "transitions": [],
       "route": null,
       "components": [
+        "apps/web/src/features/workspace/components/organisms/app-shell.tsx",
         "apps/web/src/features/workspace/components/organisms/assessment-app-shell.tsx",
         "apps/web/src/features/workspace/components/organisms/assessment-shell-slots.tsx",
-        "apps/web/src/features/workspace/components/organisms/app-sidebar.tsx"
+        "apps/web/src/features/workspace/components/organisms/app-sidebar.tsx",
+        "apps/web/src/features/workspace/components/molecules/sidebar-nav-item.tsx",
+        "apps/web/src/features/workspace/components/molecules/sidebar-account-trigger.tsx",
+        "apps/web/src/components/atoms/lcsp-logo.tsx"
       ],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "The assessment shell renders the left sidebar, header, centered content and optional right context panel.",
+      "expectedBehavior": "The shell shows a 220px sidebar with the LCSPLogo lockup, Platform nav at 32px blocks on a 36px pitch with a mint active block and 3px brand rail, and a My workspace / Account & preferences account block, beside a 48px header and the page content. Deviations kept on purpose: sidebar keeps the search/back/forward row, New action and Recents list (product functionality absent from the wireframe); avatar shows the real user initial instead of the static EU; account chevron keeps the open/closed up/down state.",
       "tests": [
-        "apps/web/tests/assessment-app-shell.test.ts"
+        "apps/web/tests/assessment-shell-light.test.ts",
+        "apps/web/tests/assessment-app-shell.test.ts",
+        "apps/web/tests/assessment-runtime-sidebar.test.ts",
+        "apps/web/tests/workspace-overview.test.tsx",
+        "tests/e2e/lcsp-426/capture.spec.ts"
       ],
-      "viewports": [],
+      "viewports": [
+        1440,
+        1280,
+        768,
+        390
+      ],
       "evidence": {
-        "figma": [],
-        "before": [],
-        "after": []
+        "figma": [
+          "docs/implementation/lcsp-426/evidence/R143/figma-220.png"
+        ],
+        "before": [
+          "docs/implementation/lcsp-426/evidence/R143/before-1440.png",
+          "docs/implementation/lcsp-426/evidence/R143/before-1280.png",
+          "docs/implementation/lcsp-426/evidence/R143/before-768.png",
+          "docs/implementation/lcsp-426/evidence/R143/before-390.png"
+        ],
+        "after": [
+          "docs/implementation/lcsp-426/evidence/R143/after-1440.png",
+          "docs/implementation/lcsp-426/evidence/R143/after-1280.png",
+          "docs/implementation/lcsp-426/evidence/R143/after-768.png",
+          "docs/implementation/lcsp-426/evidence/R143/after-390.png"
+        ]
       },
-      "status": "BASELINED",
+      "status": "VERIFIED",
       "disposition": null
     },
     {
@@ -12351,26 +12396,52 @@
       "classification": "COMPONENT_SPEC",
       "phase": "P1",
       "transitions": [],
-      "route": null,
+      "route": "/assessments/[id]",
       "components": [
+        "apps/web/src/features/workspace/components/organisms/app-shell.tsx",
         "apps/web/src/features/workspace/components/organisms/assessment-app-shell.tsx",
-        "apps/web/src/features/workspace/components/organisms/assessment-shell-slots.tsx"
+        "apps/web/src/features/workspace/components/organisms/assessment-shell-slots.tsx",
+        "apps/web/src/features/workspace/components/organisms/app-sidebar.tsx",
+        "apps/web/src/features/workspace/components/molecules/sidebar-nav-item.tsx",
+        "apps/web/src/features/workspace/components/molecules/sidebar-account-trigger.tsx",
+        "apps/web/src/components/atoms/lcsp-logo.tsx"
       ],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "The tall shell keeps the sidebar and content scrolling independently on tall viewports.",
+      "expectedBehavior": "On the assessment detail route the same sidebar stretches to the viewport height with the account block pinned to the bottom (Figma 1000px tall variant is the same component, not a copy). Deviations kept on purpose: sidebar keeps the search/back/forward row, New action and Recents list (product functionality absent from the wireframe); avatar shows the real user initial instead of the static EU; account chevron keeps the open/closed up/down state.",
       "tests": [
-        "apps/web/tests/assessment-app-shell.test.ts"
+        "apps/web/tests/assessment-shell-light.test.ts",
+        "apps/web/tests/assessment-app-shell.test.ts",
+        "apps/web/tests/assessment-runtime-sidebar.test.ts",
+        "apps/web/tests/workspace-overview.test.tsx",
+        "tests/e2e/lcsp-426/capture.spec.ts"
       ],
-      "viewports": [],
+      "viewports": [
+        1440,
+        1280,
+        768,
+        390
+      ],
       "evidence": {
-        "figma": [],
-        "before": [],
-        "after": []
+        "figma": [
+          "docs/implementation/lcsp-426/evidence/R144/figma-220.png"
+        ],
+        "before": [
+          "docs/implementation/lcsp-426/evidence/R144/before-1440.png",
+          "docs/implementation/lcsp-426/evidence/R144/before-1280.png",
+          "docs/implementation/lcsp-426/evidence/R144/before-768.png",
+          "docs/implementation/lcsp-426/evidence/R144/before-390.png"
+        ],
+        "after": [
+          "docs/implementation/lcsp-426/evidence/R144/after-1440.png",
+          "docs/implementation/lcsp-426/evidence/R144/after-1280.png",
+          "docs/implementation/lcsp-426/evidence/R144/after-768.png",
+          "docs/implementation/lcsp-426/evidence/R144/after-390.png"
+        ]
       },
-      "status": "BASELINED",
+      "status": "VERIFIED",
       "disposition": null
     },
     {
@@ -12385,23 +12456,46 @@
       "transitions": [],
       "route": null,
       "components": [
-        "apps/web/src/features/workspace/components/organisms/assessment-app-shell.tsx"
+        "apps/web/src/features/workspace/components/organisms/assessment-app-shell.tsx",
+        "apps/web/src/features/workspace/components/molecules/sidebar-header-controls.tsx",
+        "apps/web/src/features/workspace/utils/shell-breadcrumb.ts"
       ],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "The 1220 header variant keeps title, eyebrow and controls on one row at that width.",
+      "expectedBehavior": "The shared header is 48px high on a white card surface with a bottom border, a sidebar trigger, a 1px separator, a one-line Workspace / <page> breadcrumb, Quick actions and an EN locale switcher with a chevron. The wireframe Demo data prefix is not shipped (production has no demo-data state).",
       "tests": [
-        "apps/web/tests/assessment-app-shell.test.ts"
+        "apps/web/tests/assessment-shell-light.test.ts",
+        "apps/web/tests/assessment-app-shell.test.ts",
+        "apps/web/tests/assessment-runtime-sidebar.test.ts",
+        "apps/web/tests/workspace-overview.test.tsx",
+        "tests/e2e/lcsp-426/capture.spec.ts"
       ],
-      "viewports": [],
+      "viewports": [
+        1440,
+        1280,
+        768,
+        390
+      ],
       "evidence": {
-        "figma": [],
-        "before": [],
-        "after": []
+        "figma": [
+          "docs/implementation/lcsp-426/evidence/R145/figma-1204.png"
+        ],
+        "before": [
+          "docs/implementation/lcsp-426/evidence/R145/before-1440.png",
+          "docs/implementation/lcsp-426/evidence/R145/before-1280.png",
+          "docs/implementation/lcsp-426/evidence/R145/before-768.png",
+          "docs/implementation/lcsp-426/evidence/R145/before-390.png"
+        ],
+        "after": [
+          "docs/implementation/lcsp-426/evidence/R145/after-1440.png",
+          "docs/implementation/lcsp-426/evidence/R145/after-1280.png",
+          "docs/implementation/lcsp-426/evidence/R145/after-768.png",
+          "docs/implementation/lcsp-426/evidence/R145/after-390.png"
+        ]
       },
-      "status": "BASELINED",
+      "status": "VERIFIED",
       "disposition": null
     },
     {
@@ -12416,23 +12510,46 @@
       "transitions": [],
       "route": null,
       "components": [
-        "apps/web/src/features/workspace/components/organisms/assessment-app-shell.tsx"
+        "apps/web/src/features/workspace/components/organisms/assessment-app-shell.tsx",
+        "apps/web/src/features/workspace/components/molecules/sidebar-header-controls.tsx",
+        "apps/web/src/features/workspace/utils/shell-breadcrumb.ts"
       ],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "The 1380 header variant keeps title, eyebrow and controls on one row at that width.",
+      "expectedBehavior": "Header 1380 is the same header as R145 at a wider content width (1364px vs 1204px, i.e. a ~1600px viewport); the breadcrumb and locale switcher are positioned by flex, so no separate variant exists. Captured at 1440/1280/768/390; the 1600px width is not a harness viewport (DUPLICATE disposition candidate of R145, not dispositioned).",
       "tests": [
-        "apps/web/tests/assessment-app-shell.test.ts"
+        "apps/web/tests/assessment-shell-light.test.ts",
+        "apps/web/tests/assessment-app-shell.test.ts",
+        "apps/web/tests/assessment-runtime-sidebar.test.ts",
+        "apps/web/tests/workspace-overview.test.tsx",
+        "tests/e2e/lcsp-426/capture.spec.ts"
       ],
-      "viewports": [],
+      "viewports": [
+        1440,
+        1280,
+        768,
+        390
+      ],
       "evidence": {
-        "figma": [],
-        "before": [],
-        "after": []
+        "figma": [
+          "docs/implementation/lcsp-426/evidence/R146/figma-1364.png"
+        ],
+        "before": [
+          "docs/implementation/lcsp-426/evidence/R146/before-1440.png",
+          "docs/implementation/lcsp-426/evidence/R146/before-1280.png",
+          "docs/implementation/lcsp-426/evidence/R146/before-768.png",
+          "docs/implementation/lcsp-426/evidence/R146/before-390.png"
+        ],
+        "after": [
+          "docs/implementation/lcsp-426/evidence/R146/after-1440.png",
+          "docs/implementation/lcsp-426/evidence/R146/after-1280.png",
+          "docs/implementation/lcsp-426/evidence/R146/after-768.png",
+          "docs/implementation/lcsp-426/evidence/R146/after-390.png"
+        ]
       },
-      "status": "BASELINED",
+      "status": "IN_PROGRESS",
       "disposition": null
     },
     {
@@ -12453,17 +12570,38 @@
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "Assessment tabs show the active indicator and the open request count and are keyboard accessible.",
+      "expectedBehavior": "Assessment tabs render as the Figma segmented control: 36px muted track with 3px padding, 30px triggers with 24px side padding, white bordered shadow-xs active trigger, muted inactive labels, and the (n) open-request count on Information requests; below ~600px the tabs wrap instead of scrolling.",
       "tests": [
-        "apps/web/tests/assessment-decision-workspace.test.tsx"
+        "apps/web/tests/assessment-shell-light.test.ts",
+        "apps/web/tests/assessment-app-shell.test.ts",
+        "apps/web/tests/assessment-runtime-sidebar.test.ts",
+        "apps/web/tests/workspace-overview.test.tsx",
+        "tests/e2e/lcsp-426/capture.spec.ts"
       ],
-      "viewports": [],
+      "viewports": [
+        1440,
+        1280,
+        768,
+        390
+      ],
       "evidence": {
-        "figma": [],
-        "before": [],
-        "after": []
+        "figma": [
+          "docs/implementation/lcsp-426/evidence/R147/figma-579.png"
+        ],
+        "before": [
+          "docs/implementation/lcsp-426/evidence/R147/before-1440.png",
+          "docs/implementation/lcsp-426/evidence/R147/before-1280.png",
+          "docs/implementation/lcsp-426/evidence/R147/before-768.png",
+          "docs/implementation/lcsp-426/evidence/R147/before-390.png"
+        ],
+        "after": [
+          "docs/implementation/lcsp-426/evidence/R147/after-1440.png",
+          "docs/implementation/lcsp-426/evidence/R147/after-1280.png",
+          "docs/implementation/lcsp-426/evidence/R147/after-768.png",
+          "docs/implementation/lcsp-426/evidence/R147/after-390.png"
+        ]
       },
-      "status": "BASELINED",
+      "status": "VERIFIED",
       "disposition": null
     },
     {
