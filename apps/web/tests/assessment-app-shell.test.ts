@@ -418,7 +418,8 @@ test("app shell renders top controls through shell-owned sidebar state", async (
   assert.match(shellSource, /leftCollapsed \? \(/);
   assert.match(shellSource, /showDivider=\{false\}/);
   assert.match(shellSource, /className="hidden px-0 lg:-ml-2 lg:flex"/);
-  assert.match(shellSource, /leftCollapsed \? "ml-8" : "ml-2"/);
+  // Breadcrumb spacing now lives in the ShellHeaderMain molecule (same offset collapsed or open).
+  assert.match(shellSource, /<ShellHeaderMain/);
   assert.doesNotMatch(shellSource, /aria-pressed=\{!leftCollapsed\}/);
   assert.match(headerControlsSource, /export function SidebarHeaderControls/);
   assert.match(headerControlsSource, /PanelLeftIcon/);

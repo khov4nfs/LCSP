@@ -1403,19 +1403,22 @@
         "apps/web/src/features/workspace/components/organisms/app-shell.tsx",
         "apps/web/src/features/workspace/components/organisms/assessment-app-shell.tsx",
         "apps/web/src/features/workspace/components/organisms/app-sidebar.tsx",
-        "apps/web/src/features/workspace/components/molecules/sidebar-nav-item.tsx"
+        "apps/web/src/features/workspace/components/molecules/sidebar-nav-item.tsx",
+        "apps/web/src/features/workspace/components/molecules/account-popover.tsx",
+        "apps/web/src/features/workspace/components/molecules/shell-navigation-sheet.tsx"
       ],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "Below the lg breakpoint the header sidebar trigger opens the Customer navigation sheet listing Overview, Assessments, Follow-up requests, Legal library, Reports, Artifacts and Settings with a close control; at lg and above the same navigation is the persistent sidebar. The sheet keeps the extra New/Recents/search controls. Wireframe destinations are not encoded in Figma, so routes come from app-shell-navigation.",
+      "expectedBehavior": "Below the lg breakpoint the header sidebar trigger opens the Customer navigation sheet listing Overview, Assessments, Follow-up requests, Legal library, Reports, Artifacts and Settings with a close control; at lg and above the same navigation is the persistent sidebar. The sheet keeps the extra New/Recents/search controls. Wireframe destinations are not encoded in Figma, so routes come from app-shell-navigation. Visual language intentionally differs from the wireframe overlay: production shows the full branded navigation sheet (lockup, active rail, account block) instead of the wireframe bordered outline buttons stacked in a card; Close is the sheet X control.",
       "tests": [
         "apps/web/tests/assessment-shell-light.test.ts",
         "apps/web/tests/assessment-app-shell.test.ts",
         "apps/web/tests/assessment-runtime-sidebar.test.ts",
         "apps/web/tests/workspace-overview.test.tsx",
-        "tests/e2e/lcsp-426/capture.spec.ts"
+        "tests/e2e/lcsp-426/capture.spec.ts",
+        "apps/web/tests/assessment-shell-navigation.test.tsx"
       ],
       "viewports": [
         1440,
@@ -12358,7 +12361,8 @@
         "apps/web/tests/assessment-app-shell.test.ts",
         "apps/web/tests/assessment-runtime-sidebar.test.ts",
         "apps/web/tests/workspace-overview.test.tsx",
-        "tests/e2e/lcsp-426/capture.spec.ts"
+        "tests/e2e/lcsp-426/capture.spec.ts",
+        "apps/web/tests/assessment-shell-navigation.test.tsx"
       ],
       "viewports": [
         1440,
@@ -12404,19 +12408,21 @@
         "apps/web/src/features/workspace/components/organisms/app-sidebar.tsx",
         "apps/web/src/features/workspace/components/molecules/sidebar-nav-item.tsx",
         "apps/web/src/features/workspace/components/molecules/sidebar-account-trigger.tsx",
-        "apps/web/src/components/atoms/lcsp-logo.tsx"
+        "apps/web/src/components/atoms/lcsp-logo.tsx",
+        "apps/web/src/features/workspace/components/molecules/shell-header-main.tsx"
       ],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "On the assessment detail route the same sidebar stretches to the viewport height with the account block pinned to the bottom (Figma 1000px tall variant is the same component, not a copy). Deviations kept on purpose: sidebar keeps the search/back/forward row, New action and Recents list (product functionality absent from the wireframe); avatar shows the real user initial instead of the static EU; account chevron keeps the open/closed up/down state.",
+      "expectedBehavior": "On the assessment detail route the same sidebar stretches to the viewport height with the account block pinned to the bottom (Figma 1000px tall variant is the same component, not a copy). Deviations kept on purpose: sidebar keeps the search/back/forward row, New action and Recents list (product functionality absent from the wireframe); avatar shows the real user initial instead of the static EU; account chevron keeps the open/closed up/down state. Also: sidebar identity is inline (lockup + Workspace caption) versus the Figma stacked LCSP / Workspace; the Quick actions button is retained although the Figma header strip omits it; on the assessment detail page the breadcrumb falls back to the nav label Overview when the assessment name is unavailable.",
       "tests": [
         "apps/web/tests/assessment-shell-light.test.ts",
         "apps/web/tests/assessment-app-shell.test.ts",
         "apps/web/tests/assessment-runtime-sidebar.test.ts",
         "apps/web/tests/workspace-overview.test.tsx",
-        "tests/e2e/lcsp-426/capture.spec.ts"
+        "tests/e2e/lcsp-426/capture.spec.ts",
+        "apps/web/tests/assessment-shell-navigation.test.tsx"
       ],
       "viewports": [
         1440,
@@ -12458,19 +12464,21 @@
       "components": [
         "apps/web/src/features/workspace/components/organisms/assessment-app-shell.tsx",
         "apps/web/src/features/workspace/components/molecules/sidebar-header-controls.tsx",
-        "apps/web/src/features/workspace/utils/shell-breadcrumb.ts"
+        "apps/web/src/features/workspace/utils/shell-breadcrumb.ts",
+        "apps/web/src/features/workspace/components/molecules/shell-header-main.tsx"
       ],
       "backend": {
         "state": "NONE",
         "permission": "NONE"
       },
-      "expectedBehavior": "The shared header is 48px high on a white card surface with a bottom border, a sidebar trigger, a 1px separator, a one-line Workspace / <page> breadcrumb, Quick actions and an EN locale switcher with a chevron. The wireframe Demo data prefix is not shipped (production has no demo-data state).",
+      "expectedBehavior": "The shared header is 48px high on a white card surface with a bottom border, a sidebar trigger, a 1px separator, a one-line Workspace / <page> breadcrumb, Quick actions and an EN locale switcher with a chevron. The wireframe Demo data prefix is not shipped (production has no demo-data state). Also: sidebar identity is inline (lockup + Workspace caption) versus the Figma stacked LCSP / Workspace; the Quick actions button is retained although the Figma header strip omits it; on the assessment detail page the breadcrumb falls back to the nav label Overview when the assessment name is unavailable. At 390 the breadcrumb ellipsizes (Workspace / Overv...) with a gap before the Quick actions button instead of butting against it.",
       "tests": [
         "apps/web/tests/assessment-shell-light.test.ts",
         "apps/web/tests/assessment-app-shell.test.ts",
         "apps/web/tests/assessment-runtime-sidebar.test.ts",
         "apps/web/tests/workspace-overview.test.tsx",
-        "tests/e2e/lcsp-426/capture.spec.ts"
+        "tests/e2e/lcsp-426/capture.spec.ts",
+        "apps/web/tests/assessment-shell-navigation.test.tsx"
       ],
       "viewports": [
         1440,
@@ -12512,7 +12520,8 @@
       "components": [
         "apps/web/src/features/workspace/components/organisms/assessment-app-shell.tsx",
         "apps/web/src/features/workspace/components/molecules/sidebar-header-controls.tsx",
-        "apps/web/src/features/workspace/utils/shell-breadcrumb.ts"
+        "apps/web/src/features/workspace/utils/shell-breadcrumb.ts",
+        "apps/web/src/features/workspace/components/molecules/shell-header-main.tsx"
       ],
       "backend": {
         "state": "NONE",
@@ -12524,7 +12533,8 @@
         "apps/web/tests/assessment-app-shell.test.ts",
         "apps/web/tests/assessment-runtime-sidebar.test.ts",
         "apps/web/tests/workspace-overview.test.tsx",
-        "tests/e2e/lcsp-426/capture.spec.ts"
+        "tests/e2e/lcsp-426/capture.spec.ts",
+        "apps/web/tests/assessment-shell-navigation.test.tsx"
       ],
       "viewports": [
         1440,
@@ -12576,7 +12586,8 @@
         "apps/web/tests/assessment-app-shell.test.ts",
         "apps/web/tests/assessment-runtime-sidebar.test.ts",
         "apps/web/tests/workspace-overview.test.tsx",
-        "tests/e2e/lcsp-426/capture.spec.ts"
+        "tests/e2e/lcsp-426/capture.spec.ts",
+        "apps/web/tests/assessment-decision-workspace.test.tsx"
       ],
       "viewports": [
         1440,

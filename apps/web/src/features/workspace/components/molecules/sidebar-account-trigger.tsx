@@ -28,7 +28,7 @@ export const SidebarAccountTrigger = forwardRef<
       {...props}
       aria-expanded={open}
       aria-haspopup="menu"
-      aria-label={resolveAppMessage("pages.appShell.accountMenu")}
+      // No aria-label: the accessible name is the visible label + description (+ sr-only user name) so it contains the visible text.
       className={cn(
         "flex h-12 w-full items-center gap-2.5 rounded-sm px-1 text-left outline-none transition-colors",
         "hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
@@ -45,7 +45,6 @@ export const SidebarAccountTrigger = forwardRef<
           {userInitial}
         </AvatarFallback>
       </Avatar>
-      <span className="sr-only">{userName}</span>
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate text-[13px] leading-tight font-medium text-sidebar-foreground">
           {resolveAppMessage("pages.appShell.accountLabel")}
@@ -53,6 +52,7 @@ export const SidebarAccountTrigger = forwardRef<
         <span className="truncate text-[11px] leading-tight text-muted-foreground">
           {resolveAppMessage("pages.appShell.accountDescription")}
         </span>
+        <span className="sr-only">{userName}</span>
       </span>
       <ChevronIcon
         aria-hidden="true"
