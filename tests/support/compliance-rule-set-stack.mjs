@@ -298,6 +298,7 @@ export async function startStack({
     chunks,
     sourceBytes,
     sourceSha256,
+    officialDocument,
   }) {
     assert.ok(
       Buffer.isBuffer(sourceBytes),
@@ -323,11 +324,31 @@ export async function startStack({
       [legalSourceId, name, status],
     );
     const documentRow = randomUUID();
-    await q(
-      `INSERT INTO "LegalSourceDocument"(id,"legalSourceVersionId","documentId",title,"sourceUrl","sourceSha256","sourceEffectStatus")
-       VALUES ($1,$2,$3,'Synthetic notice','https://example.invalid/n',$4,'IN_FORCE')`,
-      [documentRow, legalSourceId, documentId, canonicalSourceDigest],
-    );
+    if (officialDocument) {
+      await q(
+        `INSERT INTO "LegalSourceDocumentBlob"(sha256, bytes, "byteLength")
+         VALUES ($1,$2,$3) ON CONFLICT (sha256) DO NOTHING`,
+        [officialDocument.sha256, sourceBytes, sourceBytes.length],
+      );
+      await q(
+        `INSERT INTO "LegalSourceDocument"(id,"legalSourceVersionId","documentId",title,"sourceUrl","sourceSha256","blobSha256","sourceEffectStatus")
+         VALUES ($1,$2,$3,'Official notice',$4,$5,$6,'IN_FORCE')`,
+        [
+          documentRow,
+          legalSourceId,
+          documentId,
+          officialDocument.downloadUrl,
+          `sha256:${officialDocument.sha256}`,
+          officialDocument.sha256,
+        ],
+      );
+    } else {
+      await q(
+        `INSERT INTO "LegalSourceDocument"(id,"legalSourceVersionId","documentId",title,"sourceUrl","sourceSha256","sourceEffectStatus")
+         VALUES ($1,$2,$3,'Synthetic notice','https://example.invalid/n',$4,'IN_FORCE')`,
+        [documentRow, legalSourceId, documentId, canonicalSourceDigest],
+      );
+    }
     for (const chunk of chunks) {
       await q(
         `INSERT INTO "LegalDocumentChunk"(id,"legalSourceVersionId","legalSourceDocumentId","documentId",locator,content,"contentSha256",hierarchy,"legalStatus","legalEffectStatus","legalStatusSourceRef")

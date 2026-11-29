@@ -207,6 +207,12 @@ def run_agent(ctx: Any, probe: Probe, tmp_path: Path, monkeypatch: Any, prompt: 
     model = ViewDrivenModel(policy=probe)
     original = usage_metering.assert_model_identity
     monkeypatch.setattr(usage_metering, "assert_model_identity", lambda m, response=None: None if isinstance(m, ViewDrivenModel) else original(m, response))
+    orig_wrap = usage_metering.UsageMeteringMiddleware.wrap_model_call
+    monkeypatch.setattr(
+        usage_metering.UsageMeteringMiddleware,
+        "wrap_model_call",
+        lambda self, req, handler: handler(req) if isinstance(getattr(req, "model", None), ViewDrivenModel) else orig_wrap(self, req, handler),
+    )
     graph = create_rule_set_preparation_agent(context=ctx, legal_source_root=tmp_path, model=model)
     try:
         graph.invoke({"messages": [{"role": "user", "content": prompt}]})
