@@ -1018,9 +1018,15 @@ export const enPages = {
       rawLegalRuleExpand: "View full text",
       rawLegalRuleCollapse: "Collapse text",
       citationPinnedStatus: "Pinned source",
+      citationPartialStatus: "Partial citation",
+      citationUnavailableStatus: "Source unavailable",
       citationMissingStatus: "Missing legal source",
+      citationLoadingBody: "Loading pinned legal passage…",
+      partialLegalCitationBody:
+        "Pinned locator is attached, but verbatim excerpt text is not loaded here. Open the pinned source document to inspect.",
       missingLegalCitationBody:
         "No verbatim legal passage or pinned source document is available for this item.",
+      technicalProvenanceLabel: "Technical provenance",
       viewOriginalDocument: "Open original document",
       viewOriginalFile: "View original file",
       viewInLegalLibrary: "View in Legal Library",

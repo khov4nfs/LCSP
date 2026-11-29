@@ -20,6 +20,36 @@ import { problemException } from "../../../../platform/http/filters/error.factor
 
 import { LocalePresentationProjectionService } from "../presentation/locale-presentation-projection.service.js";
 
+/**
+ * Business purpose: Extract a canonical Vietnamese statutory document number from a document identifier or title.
+ * Business rules:
+ * - Recognizes slash-separated (`91/2025/QH15`) and slug (`91-2025-QH15`, `142-2026-ND-CP`) formats.
+ * - Returns null when unrecognized without fabricating statutory identifiers.
+ * Execution flow:
+ * 1. Check `documentId` and `title` against slash-separated statutory pattern.
+ * 2. Fall back to hyphenated slug pattern and normalize `ND-CP`/`QD-TTG`.
+ * Failure cases:
+ * - Unrecognized or empty input returns null.
+ * Side effects:
+ * - None: pure string formatting.
+ */
+function formatStatutoryDocumentNumber(
+  documentId: string,
+  title: string | null | undefined,
+): string | null {
+  for (const candidate of [documentId, title ?? ""]) {
+    const slash = candidate.match(/\b(\d+)\/(\d+)\/([A-ZĐa-zđ0-9-]+)\b/u);
+    if (slash) {
+      return `${slash[1]}/${slash[2]}/${slash[3].toUpperCase().replace("ND-CP", "NĐ-CP")}`;
+    }
+    const dash = candidate.match(/^(\d+)-(\d{4})-(QH\d+|ND-CP|QD-TTg|TT-[A-Z0-9-]+)$/iu);
+    if (dash) {
+      return `${dash[1]}/${dash[2]}/${dash[3].toUpperCase().replace("ND-CP", "NĐ-CP").replace("QD-TTG", "QĐ-TTg")}`;
+    }
+  }
+  return null;
+}
+
 /** Owner-scoped persistence projection shared by human request reads and answers. */
 @Injectable()
 export class AssessmentHumanRequestSupport {
@@ -120,9 +150,12 @@ export class AssessmentHumanRequestSupport {
           select: {
             legalRequirement: {
               select: {
+                legalRequirementId: true,
+                title: true,
                 provenance: {
                   orderBy: { ordinal: "asc" },
                   select: {
+                    legalSourceVersionId: true,
                     documentId: true,
                     locator: true,
                     contentSha256: true,
@@ -134,6 +167,7 @@ export class AssessmentHumanRequestSupport {
                             id: true,
                             title: true,
                             sourceUrl: true,
+                            sourceSha256: true,
                             sourceEffectStatus: true,
                             effectiveDate: true,
                             originalFileName: true,
@@ -155,16 +189,21 @@ export class AssessmentHumanRequestSupport {
       const seen = new Set<string>();
       const citations: HumanRequestLegalCitation[] = [];
       for (const link of rule.legalRequirementLinks) {
-        for (const prov of link.legalRequirement.provenance) {
-          const dedupKey = `${prov.documentId}::${prov.locator}`;
+        const req = link.legalRequirement;
+        for (const prov of req.provenance) {
+          const dedupKey = `${prov.legalSourceVersionId}::${prov.documentId}::${prov.locator}::${prov.contentSha256}`;
           if (seen.has(dedupKey)) continue;
           seen.add(dedupKey);
           const srcDoc = prov.chunk.sourceDocument;
           citations.push({
             documentId: prov.documentId,
             documentTitle: srcDoc.title || prov.documentId,
-            documentNumber: null,
+            documentNumber: formatStatutoryDocumentNumber(
+              prov.documentId,
+              srcDoc.title,
+            ),
             documentRowId: srcDoc.id,
+            legalSourceVersionId: prov.legalSourceVersionId,
             locator: prov.locator,
             sourceUrl: srcDoc.sourceUrl ?? null,
             effectiveStatus: srcDoc.sourceEffectStatus ?? null,
@@ -174,6 +213,11 @@ export class AssessmentHumanRequestSupport {
             hasOriginal: Boolean(srcDoc.blobSha256 || srcDoc.originalFileName),
             rawContent: prov.chunk.content,
             contentSha256: prov.contentSha256,
+            sourceSha256: srcDoc.sourceSha256 ?? null,
+            assessmentRuleId: rule.assessmentRuleId,
+            criterionIds: [],
+            legalRequirementId: req.legalRequirementId,
+            legalRequirementTitle: req.title,
           });
         }
       }

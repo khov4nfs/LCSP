@@ -75,6 +75,7 @@ export type LegalRuleCitationItem = {
   documentTitle: string;
   documentNumber: string | null;
   documentRowId: string | null;
+  legalSourceVersionId: string | null;
   locator: string;
   sourceUrl: string | null;
   effectiveStatus: string | null;
@@ -82,6 +83,7 @@ export type LegalRuleCitationItem = {
   hasOriginal: boolean;
   rawContent: string | null;
   contentSha256: string | null;
+  legalRequirementTitle: string | null;
 };
 
 export type LegalRulePresentationModel = {

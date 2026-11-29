@@ -89,7 +89,7 @@ export function ConversationQuestionTurn({
             <div className="flex flex-col gap-2.5">
               {request.legalCitations.map((citation) => (
                 <OriginalLegalExcerpt
-                  key={`${citation.documentId}::${citation.locator}`}
+                  key={`${citation.legalSourceVersionId ?? ""}::${citation.documentId}::${citation.locator}::${citation.contentSha256 ?? ""}`}
                   documentTitle={citation.documentTitle}
                   documentNumber={citation.documentNumber}
                   locator={citation.locator}
@@ -100,6 +100,11 @@ export function ConversationQuestionTurn({
                   hasOriginal={citation.hasOriginal}
                   rawContent={citation.rawContent}
                   contentSha256={citation.contentSha256}
+                  sourceSha256={citation.sourceSha256}
+                  legalSourceVersionId={citation.legalSourceVersionId}
+                  legalRequirementTitle={citation.legalRequirementTitle}
+                  criterionIds={citation.criterionIds}
+                  allowLibraryFallback={false}
                 />
               ))}
             </div>

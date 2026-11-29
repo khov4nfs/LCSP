@@ -937,8 +937,13 @@ export type PagesMessages = {
       rawLegalRuleExpand: string;
       rawLegalRuleCollapse: string;
       citationPinnedStatus: string;
+      citationPartialStatus: string;
+      citationUnavailableStatus: string;
       citationMissingStatus: string;
+      citationLoadingBody: string;
+      partialLegalCitationBody: string;
       missingLegalCitationBody: string;
+      technicalProvenanceLabel: string;
       viewOriginalDocument: string;
       viewOriginalFile: string;
       viewInLegalLibrary: string;

@@ -1024,9 +1024,15 @@ export const viPages = {
       rawLegalRuleExpand: "Xem toàn văn điều khoản",
       rawLegalRuleCollapse: "Thu gọn văn bản",
       citationPinnedStatus: "Nguồn đã ghim",
+      citationPartialStatus: "Tham chiếu một phần",
+      citationUnavailableStatus: "Không thể tải nguồn",
       citationMissingStatus: "Thiếu căn cứ pháp lý",
+      citationLoadingBody: "Đang tải nội dung điều khoản đã ghim…",
+      partialLegalCitationBody:
+        "Đã ghim vị trí điều khoản nhưng chưa có trích đoạn nguyên văn tại đây. Mở tài liệu gốc để đối chiếu.",
       missingLegalCitationBody:
         "Chưa có đoạn luật gốc hoặc tài liệu nguồn được ghim cho mục này.",
+      technicalProvenanceLabel: "Thông tin xác thực nguồn",
       viewOriginalDocument: "Mở văn bản gốc",
       viewOriginalFile: "Xem tệp gốc",
       viewInLegalLibrary: "Xem trong Thư viện pháp luật",

@@ -1,6 +1,7 @@
 import type { HumanRequestLegalCitation } from "@lcsp/contracts/assessment-domain";
 import { QueryHandler, type IQueryHandler } from "@nestjs/cqrs";
 import { PrismaService } from "../../../../../infrastructure/prisma/prisma.service.js";
+import { humanRequestDependenciesOf } from "../../../infrastructure/persistence/assessment-human-request-dependencies.js";
 import { AssessmentHumanRequestSupport } from "../../../infrastructure/persistence/assessment-human-request-support.service.js";
 import { GetHumanRequestsQuery } from "./get-human-requests.query.js";
 
@@ -24,7 +25,7 @@ export class GetHumanRequestsHandler implements IQueryHandler<GetHumanRequestsQu
    */
   execute(input: GetHumanRequestsQuery) {
     return this.prisma.$transaction(async (tx) => {
-      const assessment = await this.support.requireOwner(tx, input);
+      await this.support.requireOwner(tx, input);
       const current = await tx.assessmentCase.findUniqueOrThrow({
         where: { assessmentId: input.assessmentId },
       });
@@ -39,25 +40,25 @@ export class GetHumanRequestsHandler implements IQueryHandler<GetHumanRequestsQu
       ]);
       const citationsByRule = await this.support.loadLegalCitationsByRuleId(
         tx,
-        assessment.ruleSetVersionId,
+        current.ruleSetVersionId,
         dependentRuleIds,
       );
       return {
         caseRevision: current.caseRevision,
         requests: await Promise.all(
           rows.map((row) => {
-            const ruleIdsForRow = [
-              ...(row.assessmentRuleId ? [row.assessmentRuleId] : []),
-              ...row.dependencies.map((dep) => dep.assessmentRuleId),
-            ];
+            const deps = humanRequestDependenciesOf(row);
             const seen = new Set<string>();
             const citations: HumanRequestLegalCitation[] = [];
-            for (const ruleId of ruleIdsForRow) {
-              for (const cit of citationsByRule.get(ruleId) ?? []) {
-                const key = `${cit.documentId}::${cit.locator}`;
+            for (const dep of deps) {
+              for (const cit of citationsByRule.get(dep.assessmentRuleId) ?? []) {
+                const key = `${cit.legalSourceVersionId ?? ""}::${cit.documentId}::${cit.locator}::${cit.contentSha256 ?? ""}`;
                 if (!seen.has(key)) {
                   seen.add(key);
-                  citations.push(cit);
+                  citations.push({
+                    ...cit,
+                    criterionIds: dep.criterionIds,
+                  });
                 }
               }
             }

@@ -1,17 +1,6 @@
-import { RawLegalRuleViewer } from "./raw-legal-rule-viewer";
+import { RawLegalRuleViewer, type RawLegalRuleViewerProps } from "./raw-legal-rule-viewer";
 
-export interface OriginalLegalExcerptProps {
-  documentTitle: string;
-  documentNumber: string | null;
-  locator: string;
-  documentRowId: string | null;
-  sourceUrl: string | null;
-  effectiveStatus: string | null;
-  effectiveDate: string | null;
-  hasOriginal: boolean;
-  rawContent?: string | null;
-  contentSha256?: string | null;
-}
+export type OriginalLegalExcerptProps = RawLegalRuleViewerProps;
 
 /**
  * Business purpose: Render an authentic verbatim legal excerpt and citation backed by M09's `RawLegalRuleViewer`.

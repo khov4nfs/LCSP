@@ -440,6 +440,9 @@ export function LegalRuleOutput({ turn }: LegalRuleOutputProps) {
                 hasOriginal={cit.hasOriginal}
                 rawContent={cit.rawContent}
                 contentSha256={cit.contentSha256}
+                legalSourceVersionId={cit.legalSourceVersionId}
+                legalRequirementTitle={cit.legalRequirementTitle}
+                allowLibraryFallback={false}
               />
             ))
           ) : (

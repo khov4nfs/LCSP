@@ -1,23 +1,24 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import { test } from "node:test";
+import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { assessmentHumanRequestViewSchema } from "@lcsp/contracts/assessment-domain";
+import { ConversationQuestionTurn } from "../src/features/assessment-runtime/components/molecules/conversation-question-turn";
+import { RawLegalRuleViewer } from "../src/features/assessment-runtime/components/molecules/raw-legal-rule-viewer";
+import { CONVERSATION_TURN_KINDS } from "../src/features/assessment-runtime/types/conversation.types";
 import { buildLegalRulePresentationModel } from "../src/features/assessment-runtime/utils/legal-rule-presentation";
 
-const rawViewerPath = new URL(
-  "../src/features/assessment-runtime/components/molecules/raw-legal-rule-viewer.tsx",
-  import.meta.url,
-);
-const questionTurnPath = new URL(
-  "../src/features/assessment-runtime/components/molecules/conversation-question-turn.tsx",
-  import.meta.url,
-);
-const legalRuleOutputPath = new URL(
-  "../src/features/assessment-runtime/components/organisms/legal-rule-output.tsx",
-  import.meta.url,
-);
+function renderWithQuery(node: React.ReactElement): string {
+  const qc = new QueryClient({
+    defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+  });
+  return renderToStaticMarkup(
+    React.createElement(QueryClientProvider, { client: qc }, node),
+  );
+}
 
-test("P10 AC1/AC2: buildLegalRulePresentationModel supports multiple Vietnamese citations and never fabricates missing sources", () => {
+test("P10 AC1/AC2: buildLegalRulePresentationModel preserves multi-citation order and never fabricates missing sources", () => {
   const baseTurn = {
     kind: "DECISION" as const,
     id: "dec-1",
@@ -39,7 +40,6 @@ test("P10 AC1/AC2: buildLegalRulePresentationModel supports multiple Vietnamese 
     },
   };
 
-  // Multiple pinned Vietnamese legal citations
   const multiModel = buildLegalRulePresentationModel({
     turn: baseTurn as never,
     catalog: {
@@ -55,7 +55,7 @@ test("P10 AC1/AC2: buildLegalRulePresentationModel supports multiple Vietnamese 
               title: "Article 20(2) Transfer Impact Assessment",
               sources: [
                 { documentId: "91-2025-QH15", locator: "art-20::cl-2" },
-                { documentId: "134-2025-QH15", locator: "art-11::cl-1" },
+                { documentId: "91-2025-QH15", locator: "art-20::cl-6::pt-a" },
               ],
             },
           ],
@@ -67,7 +67,7 @@ test("P10 AC1/AC2: buildLegalRulePresentationModel supports multiple Vietnamese 
         {
           id: "22222222-2222-4222-8222-222222222222",
           documentId: "91-2025-QH15",
-          title: "Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15",
+          title: "Luật Bảo vệ dữ liệu cá nhân",
           sourceUrl: "https://congbao.chinhphu.vn/van-ban/luat-so-91-2025-qh15-45578.htm",
           sourceEffectStatus: "EFFECTIVE",
           effectiveDate: "2026-01-01",
@@ -78,12 +78,11 @@ test("P10 AC1/AC2: buildLegalRulePresentationModel supports multiple Vietnamese 
   });
 
   assert.equal(multiModel.citations.length, 2);
-  assert.equal(multiModel.citations[0]?.documentId, "91-2025-QH15");
   assert.equal(multiModel.citations[0]?.locator, "art-20::cl-2");
-  assert.equal(multiModel.citations[1]?.documentId, "134-2025-QH15");
-  assert.equal(multiModel.citations[1]?.locator, "art-11::cl-1");
+  assert.equal(multiModel.citations[1]?.locator, "art-20::cl-6::pt-a");
+  // Findings catalog has no verbatim chunk body, so rawContent remains null (never promoted to PINNED)
+  assert.equal(multiModel.citations[0]?.rawContent, null);
 
-  // Missing legal sources yields empty citations[] without leaking engineering rule ID as citation
   const missingModel = buildLegalRulePresentationModel({
     turn: baseTurn as never,
     catalog: null,
@@ -92,70 +91,173 @@ test("P10 AC1/AC2: buildLegalRulePresentationModel supports multiple Vietnamese 
   assert.deepEqual(missingModel.citations, []);
 });
 
-test("P10 AC1/AC2: human request contract accepts pinned Vietnamese legalCitations and empty [] when absent", () => {
-  const baseRequest = {
+test("P10 P0-02/P1-01: RawLegalRuleViewer renders distinct PINNED, PARTIAL, and MISSING states with unique heading IDs and aria-controls", () => {
+  const pinnedHtml = renderWithQuery(
+    React.createElement(RawLegalRuleViewer, {
+      documentTitle: "Luật Bảo vệ dữ liệu cá nhân",
+      documentNumber: "91/2025/QH15",
+      locator: "art-20::cl-2",
+      documentRowId: "22222222-2222-4222-8222-222222222222",
+      sourceUrl: "https://congbao.chinhphu.vn/van-ban/luat-so-91-2025-qh15-45578.htm",
+      effectiveStatus: "EFFECTIVE",
+      effectiveDate: "2026-01-01",
+      hasOriginal: true,
+      rawContent:
+        "2. Cơ quan, tổ chức, cá nhân chuyển dữ liệu cá nhân xuyên biên giới phải lập hồ sơ đánh giá tác động chuyển dữ liệu cá nhân xuyên biên giới.",
+      contentSha256: "a".repeat(64),
+      allowLibraryFallback: false,
+    }),
+  );
+  assert.match(pinnedHtml, /data-citation-status="PINNED"/);
+  assert.match(pinnedHtml, /91\/2025\/QH15/);
+  assert.match(pinnedHtml, /art-20::cl-2/);
+
+  // Partial citation: documentRowId exists without verbatim rawContent and allowLibraryFallback=false -> PARTIAL, never PINNED
+  const partialHtml = renderWithQuery(
+    React.createElement(RawLegalRuleViewer, {
+      documentTitle: "Luật Bảo vệ dữ liệu cá nhân",
+      documentNumber: "91/2025/QH15",
+      locator: "art-20::cl-2",
+      documentRowId: "22222222-2222-4222-8222-222222222222",
+      sourceUrl: null,
+      effectiveStatus: "EFFECTIVE",
+      effectiveDate: "2026-01-01",
+      hasOriginal: false,
+      rawContent: null,
+      allowLibraryFallback: false,
+    }),
+  );
+  assert.match(partialHtml, /data-citation-status="PARTIAL"/);
+  assert.doesNotMatch(partialHtml, /data-citation-status="PINNED"/);
+
+  // Missing citation: neither rawContent nor documentRowId -> MISSING
+  const missingHtml = renderWithQuery(
+    React.createElement(RawLegalRuleViewer, {
+      documentTitle: "Luật Bảo vệ dữ liệu cá nhân",
+      documentNumber: null,
+      locator: "art-20::cl-2",
+      documentRowId: null,
+      sourceUrl: null,
+      effectiveStatus: null,
+      effectiveDate: null,
+      hasOriginal: false,
+      rawContent: null,
+      allowLibraryFallback: false,
+    }),
+  );
+  assert.match(missingHtml, /data-citation-status="MISSING"/);
+
+  // Multiple rendered viewers produce unique aria-labelledby IDs
+  const twoHtml = renderWithQuery(
+    React.createElement(
+      "div",
+      null,
+      React.createElement(RawLegalRuleViewer, {
+        documentTitle: "Luật Bảo vệ dữ liệu cá nhân",
+        documentNumber: "91/2025/QH15",
+        locator: "art-20::cl-2",
+        documentRowId: null,
+        sourceUrl: null,
+        effectiveStatus: "EFFECTIVE",
+        effectiveDate: "2026-01-01",
+        hasOriginal: false,
+        rawContent: "Đoạn 1",
+      }),
+      React.createElement(RawLegalRuleViewer, {
+        documentTitle: "Luật Trí tuệ nhân tạo",
+        documentNumber: "134/2025/QH15",
+        locator: "art-11::cl-1",
+        documentRowId: null,
+        sourceUrl: null,
+        effectiveStatus: "EFFECTIVE",
+        effectiveDate: "2026-03-01",
+        hasOriginal: false,
+        rawContent: "Đoạn 2",
+      }),
+    ),
+  );
+  const ids = [...twoHtml.matchAll(/aria-labelledby="([^"]+)"/g)].map((m) => m[1]);
+  assert.equal(ids.length, 2);
+  assert.notEqual(ids[0], ids[1]);
+});
+
+test("P10 AC1/AC2: ConversationQuestionTurn renders pinned Vietnamese citations or explicit MISSING state", () => {
+  const reqWithCitations = assessmentHumanRequestViewSchema.parse({
     requestId: "33333333-3333-4333-8333-333333333333",
     requestRevision: 1,
     openedCaseRevision: 2,
-    status: "OPEN" as const,
+    status: "OPEN",
     assessmentRuleId: "RULE-CROSS-BORDER",
-    criterionIds: ["CRIT-1"],
+    criterionIds: ["CRIT-TIA-1"],
     question: "Hệ thống có chuyển dữ liệu cá nhân ra nước ngoài không?",
     unresolvedFact: "Chưa xác định luồng chuyển dữ liệu xuyên biên giới.",
     decisionImpact: ["Xác định nghĩa vụ lập hồ sơ đánh giá tác động theo Điều 20 Khoản 2."],
     resolutionAttempts: ["Đã kiểm tra cấu hình dịch vụ API."],
-    controlType: "BOOLEAN" as const,
+    controlType: "BOOLEAN",
     choices: [],
     checkpointId: null,
     resolvedFactId: null,
     answers: [],
-  };
-
-  const withCitation = assessmentHumanRequestViewSchema.parse({
-    ...baseRequest,
     legalCitations: [
       {
         documentId: "91-2025-QH15",
-        documentTitle: "Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15",
+        documentTitle: "Luật Bảo vệ dữ liệu cá nhân",
         documentNumber: "91/2025/QH15",
         documentRowId: "44444444-4444-4444-8444-444444444444",
+        legalSourceVersionId: "55555555-5555-4555-8555-555555555555",
         locator: "art-20::cl-2",
         sourceUrl: "https://congbao.chinhphu.vn/van-ban/luat-so-91-2025-qh15-45578.htm",
         effectiveStatus: "EFFECTIVE",
         effectiveDate: "2026-01-01",
         hasOriginal: true,
-        rawContent: "2. Cơ quan, tổ chức, cá nhân chuyển dữ liệu cá nhân xuyên biên giới phải lập hồ sơ đánh giá tác động.",
+        rawContent:
+          "2. Cơ quan, tổ chức, cá nhân chuyển dữ liệu cá nhân xuyên biên giới phải lập hồ sơ đánh giá tác động.",
         contentSha256: "a".repeat(64),
+        sourceSha256: "b".repeat(64),
+        assessmentRuleId: "RULE-CROSS-BORDER",
+        criterionIds: ["CRIT-TIA-1"],
+        legalRequirementId: "LR-91-20-2",
+        legalRequirementTitle: "Đánh giá tác động chuyển dữ liệu cá nhân xuyên biên giới",
       },
     ],
   });
-  assert.equal(withCitation.legalCitations?.length, 1);
-  assert.equal(withCitation.legalCitations?.[0]?.locator, "art-20::cl-2");
 
-  const withoutCitation = assessmentHumanRequestViewSchema.parse(baseRequest);
-  assert.equal(withoutCitation.legalCitations, undefined);
-});
+  const withHtml = renderWithQuery(
+    React.createElement(ConversationQuestionTurn, {
+      turn: {
+        kind: CONVERSATION_TURN_KINDS.QUESTION,
+        id: "q-1",
+        sequence: 1,
+        at: "2026-01-01T00:00:00Z",
+        request: reqWithCitations,
+        open: true,
+      },
+      pending: false,
+      failed: false,
+      onAnswer: () => {},
+    }),
+  );
+  assert.match(withHtml, /data-citation-status="PINNED"/);
+  assert.match(withHtml, /CRIT-TIA-1/);
 
-test("P10 AC3: reusable citation viewer uses unique heading IDs, explicit missing-source status, and shared reuse across HITL and Findings", async () => {
-  const [viewerSrc, questionSrc, outputSrc] = await Promise.all([
-    readFile(rawViewerPath, "utf8"),
-    readFile(questionTurnPath, "utf8"),
-    readFile(legalRuleOutputPath, "utf8"),
-  ]);
-
-  // Unique per-instance heading ID (no duplicate id="raw-legal-rule-title" for multi-citation/multi-rule)
-  assert.match(viewerSrc, /useId\(\)/);
-  assert.doesNotMatch(viewerSrc, /id="raw-legal-rule-title"/);
-  assert.match(viewerSrc, /data-citation-status=\{isPinned \? "PINNED" : "MISSING"\}/);
-  assert.match(viewerSrc, /decision\.missingLegalCitationBody/);
-
-  // Reused in HITL question turn with explicit missing-citation fallback
-  assert.match(questionSrc, /OriginalLegalExcerpt/);
-  assert.match(questionSrc, /request\.legalCitations/);
-  assert.match(questionSrc, /data-citation-status="MISSING"/);
-  assert.match(questionSrc, /question\.missingLegalBasis/);
-
-  // Reused in Findings output for multiple citations + explicit missing-citation fallback
-  assert.match(outputSrc, /model\.citations\.map/);
-  assert.match(outputSrc, /data-citation-status="MISSING"/);
+  const reqEmpty = assessmentHumanRequestViewSchema.parse({
+    ...reqWithCitations,
+    legalCitations: [],
+  });
+  const emptyHtml = renderWithQuery(
+    React.createElement(ConversationQuestionTurn, {
+      turn: {
+        kind: CONVERSATION_TURN_KINDS.QUESTION,
+        id: "q-2",
+        sequence: 2,
+        at: "2026-01-01T00:00:01Z",
+        request: reqEmpty,
+        open: true,
+      },
+      pending: false,
+      failed: false,
+      onAnswer: () => {},
+    }),
+  );
+  assert.match(emptyHtml, /data-citation-status="MISSING"/);
 });

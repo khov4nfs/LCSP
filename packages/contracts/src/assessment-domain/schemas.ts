@@ -411,6 +411,7 @@ export const humanRequestLegalCitationSchema = z.strictObject({
   documentTitle: z.string().min(1),
   documentNumber: z.string().nullable().default(null),
   documentRowId: uuidSchema.nullable().default(null),
+  legalSourceVersionId: uuidSchema.nullable().default(null),
   locator: z.string().min(1),
   sourceUrl: z.string().nullable().default(null),
   effectiveStatus: z.string().nullable().default(null),
@@ -418,6 +419,11 @@ export const humanRequestLegalCitationSchema = z.strictObject({
   hasOriginal: z.boolean().default(false),
   rawContent: z.string().nullable().default(null),
   contentSha256: z.string().min(1).nullable().default(null),
+  sourceSha256: z.string().min(1).nullable().default(null),
+  assessmentRuleId: z.string().min(1).nullable().default(null),
+  criterionIds: z.array(z.string().min(1)).default([]),
+  legalRequirementId: z.string().min(1).nullable().default(null),
+  legalRequirementTitle: z.string().nullable().default(null),
 });
 export type HumanRequestLegalCitation = z.infer<
   typeof humanRequestLegalCitationSchema

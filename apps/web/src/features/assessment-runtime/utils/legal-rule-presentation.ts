@@ -274,6 +274,7 @@ export function buildLegalRulePresentationModel(params: {
         documentTitle: docTitle,
         documentNumber: docNumber,
         documentRowId: docMatch?.id ?? null,
+        legalSourceVersionId: null,
         locator: src.locator,
         sourceUrl: docMatch?.sourceUrl ?? null,
         effectiveStatus: docMatch?.sourceEffectStatus ?? null,
@@ -281,6 +282,7 @@ export function buildLegalRulePresentationModel(params: {
         hasOriginal: docMatch?.hasOriginal ?? false,
         rawContent: null,
         contentSha256: null,
+        legalRequirementTitle: req.title ?? null,
       });
     }
   }
