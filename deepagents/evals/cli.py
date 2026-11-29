@@ -102,7 +102,26 @@ def main(argv: Sequence[str] | None = None) -> int:
     p_policy = sub.add_parser("policy-baseline", help="Evaluate Vietnamese documentary policies and smoke-test P14 offline")
     p_policy.add_argument("--output-dir", type=Path, required=True)
 
+    p_legal_ret = sub.add_parser("legal-retrieval", help="Evaluate P16 LegalBench-RAG Vietnamese legal retrieval")
+    p_legal_ret.add_argument("--dataset", type=Path, default=None)
+    p_legal_ret.add_argument("--output-dir", type=Path, required=True)
+
     args = parser.parse_args(argv)
+
+    if args.command == "legal-retrieval":
+        from evals.legal_retrieval import FIXTURE_PATH, run_legal_retrieval_benchmark
+
+        report = run_legal_retrieval_benchmark(
+            args.output_dir,
+            dataset_path=args.dataset or FIXTURE_PATH,
+        )
+        print(json.dumps({
+            "schemaVersion": report["schemaVersion"],
+            "manifestSha256": report["manifestSha256"],
+            "acceptanceStatus": report["acceptanceStatus"],
+            "results": report["results"],
+        }, ensure_ascii=False))
+        return 0
 
     if args.command == "policy-baseline":
         from evals.policy_baseline import run_policy_baseline

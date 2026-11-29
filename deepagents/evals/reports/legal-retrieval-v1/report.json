@@ -1,0 +1,91 @@
+{
+  "acceptanceStatus": "BLOCKED_UNREVIEWED_GOLD",
+  "corpusId": "lcsp-402-vn-cong-bao-v1",
+  "corpusVersion": "2026-11-28.vn-cong-bao-v1",
+  "datasetSha256": "8f467ac085d01949e82eca0455b99e192d19c6d41fb38a6ff46a05916b3413eb",
+  "goldApprovalStatus": "SEEDED_UNREVIEWED",
+  "manifestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
+  "results": {
+    "BASELINE_ARTICLE_BM25": {
+      "DEV": {
+        "citationValidityRateAt5": 1.0,
+        "meanContextCharsAt5": 13132.9,
+        "meanSpanOverlapAt5": 0.0978,
+        "precisionAtK": {
+          "precision@1": 0.3125,
+          "precision@10": 0.0875,
+          "precision@3": 0.25,
+          "precision@5": 0.175
+        },
+        "queryCount": 16,
+        "recallAtK": {
+          "recall@1": 0.2812,
+          "recall@10": 0.75,
+          "recall@3": 0.625,
+          "recall@5": 0.75
+        }
+      },
+      "HOLDOUT": {
+        "citationValidityRateAt5": 1.0,
+        "meanContextCharsAt5": 22881.9,
+        "meanSpanOverlapAt5": 0.0704,
+        "precisionAtK": {
+          "precision@1": 0.3889,
+          "precision@10": 0.0722,
+          "precision@3": 0.1667,
+          "precision@5": 0.1
+        },
+        "queryCount": 18,
+        "recallAtK": {
+          "recall@1": 0.3333,
+          "recall@10": 0.6389,
+          "recall@3": 0.4444,
+          "recall@5": 0.4444
+        }
+      }
+    },
+    "CLAUSE_LEADIN_BM25_V2": {
+      "DEV": {
+        "citationValidityRateAt5": 1.0,
+        "meanContextCharsAt5": 1306.1,
+        "meanSpanOverlapAt5": 0.6562,
+        "precisionAtK": {
+          "precision@1": 0.5,
+          "precision@10": 0.0938,
+          "precision@3": 0.2083,
+          "precision@5": 0.15
+        },
+        "queryCount": 16,
+        "recallAtK": {
+          "recall@1": 0.5,
+          "recall@10": 0.7812,
+          "recall@3": 0.5938,
+          "recall@5": 0.6562
+        }
+      },
+      "HOLDOUT": {
+        "citationValidityRateAt5": 1.0,
+        "meanContextCharsAt5": 2221.4,
+        "meanSpanOverlapAt5": 0.7148,
+        "precisionAtK": {
+          "precision@1": 0.6111,
+          "precision@10": 0.1,
+          "precision@3": 0.3148,
+          "precision@5": 0.2
+        },
+        "queryCount": 18,
+        "recallAtK": {
+          "recall@1": 0.5833,
+          "recall@10": 0.75,
+          "recall@3": 0.6944,
+          "recall@5": 0.75
+        }
+      }
+    }
+  },
+  "schemaVersion": "LCSP_P16_LEGAL_RETRIEVAL_REPORT_V1",
+  "unitCounts": {
+    "articleUnits": 257,
+    "clauseUnits": 2308
+  }
+}

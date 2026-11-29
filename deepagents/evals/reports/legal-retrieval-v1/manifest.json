@@ -1,0 +1,8 @@
+{
+  "corpusId": "lcsp-402-vn-cong-bao-v1",
+  "corpusManifestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
+  "datasetSha256": "8f467ac085d01949e82eca0455b99e192d19c6d41fb38a6ff46a05916b3413eb",
+  "manifestSha256": "0a688b56561833507916dea5782b55ad48d9c94052e987feae57a512d59322e6",
+  "reportSha256": "1fe2dfd86c97def163f3c3c3382d2406cac80d0fa0a86b4b189d57661a70eb05",
+  "schemaVersion": "LCSP_P16_MANIFEST_V1"
+}
