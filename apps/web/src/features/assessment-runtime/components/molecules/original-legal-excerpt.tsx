@@ -10,6 +10,7 @@ export interface OriginalLegalExcerptProps {
   effectiveDate: string | null;
   hasOriginal: boolean;
   rawContent?: string | null;
+  contentSha256?: string | null;
 }
 
 /**

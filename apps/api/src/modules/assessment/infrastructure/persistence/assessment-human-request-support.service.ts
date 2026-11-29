@@ -1,7 +1,10 @@
-import { AUTHORED_LOCALIZATION_ENTITIES } from "@lcsp/contracts/assessment-domain";
+import {
+  AUTHORED_LOCALIZATION_ENTITIES,
+  assessmentHumanRequestViewSchema,
+  type HumanRequestLegalCitation,
+} from "@lcsp/contracts/assessment-domain";
 import { ASSESSMENT_ERROR_CODES } from "@lcsp/contracts/assessment";
 import { AUTH_USER_ROLES } from "@lcsp/contracts/auth";
-import { assessmentHumanRequestViewSchema } from "@lcsp/contracts/assessment-domain";
 import { resolveResponseLanguage } from "@lcsp/contracts/shared/locale";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import {
@@ -84,12 +87,108 @@ export class AssessmentHumanRequestSupport {
   }
 
   /**
+   * Business purpose: Load pinned verbatim legal citations for an assessment's own rule-set version.
+   * Business rules:
+   * - Scoped strictly to `ruleSetVersionId` from the owner's authorized `Assessment` record (BOLA-safe).
+   * - Returns only official legal provenance (`LegalDocumentChunk` + `LegalSourceDocument`), never
+   *   engineering rule prompts or internal assessment criteria.
+   * Execution flow:
+   * 1. Return an empty map immediately if `ruleSetVersionId` or `ruleIds` is empty.
+   * 2. Query `AssessmentRule` -> `LegalRequirement` -> `LegalRequirementProvenance` -> `LegalDocumentChunk` / `LegalSourceDocument`.
+   * 3. Deduplicate citations per rule by `(documentId, locator)`.
+   * Failure cases:
+   * - Missing provenance rows produce an empty array for that rule without fabricating citations.
+   * Side effects:
+   * - Read-only database query inside the caller's transaction.
+   */
+  async loadLegalCitationsByRuleId(
+    tx: Prisma.TransactionClient,
+    ruleSetVersionId: string | null | undefined,
+    ruleIds: readonly string[],
+  ): Promise<Map<string, HumanRequestLegalCitation[]>> {
+    const byRule = new Map<string, HumanRequestLegalCitation[]>();
+    if (!ruleSetVersionId || ruleIds.length === 0) return byRule;
+
+    const rules = await tx.assessmentRule.findMany({
+      where: {
+        ruleSetVersionId,
+        assessmentRuleId: { in: [...new Set(ruleIds)] },
+      },
+      select: {
+        assessmentRuleId: true,
+        legalRequirementLinks: {
+          select: {
+            legalRequirement: {
+              select: {
+                provenance: {
+                  orderBy: { ordinal: "asc" },
+                  select: {
+                    documentId: true,
+                    locator: true,
+                    contentSha256: true,
+                    chunk: {
+                      select: {
+                        content: true,
+                        sourceDocument: {
+                          select: {
+                            id: true,
+                            title: true,
+                            sourceUrl: true,
+                            sourceEffectStatus: true,
+                            effectiveDate: true,
+                            originalFileName: true,
+                            blobSha256: true,
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+
+    for (const rule of rules) {
+      const seen = new Set<string>();
+      const citations: HumanRequestLegalCitation[] = [];
+      for (const link of rule.legalRequirementLinks) {
+        for (const prov of link.legalRequirement.provenance) {
+          const dedupKey = `${prov.documentId}::${prov.locator}`;
+          if (seen.has(dedupKey)) continue;
+          seen.add(dedupKey);
+          const srcDoc = prov.chunk.sourceDocument;
+          citations.push({
+            documentId: prov.documentId,
+            documentTitle: srcDoc.title || prov.documentId,
+            documentNumber: null,
+            documentRowId: srcDoc.id,
+            locator: prov.locator,
+            sourceUrl: srcDoc.sourceUrl ?? null,
+            effectiveStatus: srcDoc.sourceEffectStatus ?? null,
+            effectiveDate: srcDoc.effectiveDate
+              ? srcDoc.effectiveDate.toISOString().slice(0, 10)
+              : null,
+            hasOriginal: Boolean(srcDoc.blobSha256 || srcDoc.originalFileName),
+            rawContent: prov.chunk.content,
+            contentSha256: prov.contentSha256,
+          });
+        }
+      }
+      byRule.set(rule.assessmentRuleId, citations);
+    }
+    return byRule;
+  }
+
+  /**
    * Business purpose: Present one factual question and all its rule dependencies in the reader's locale.
    * Business rules:
    * - Localized text never changes canonical request, answer, rule or choice identities.
    * Execution flow:
    * 1. Resolve presentation projections for customer-facing text.
-   * 2. Validate the projected view including normalized dependency identities.
+   * 2. Validate the projected view including normalized dependency identities and pinned legal citations.
    * Failure cases:
    * - Invalid persisted request values fail contract parsing; unavailable translations retain canonical text.
    * Side effects:
@@ -101,6 +200,7 @@ export class AssessmentHumanRequestSupport {
       factNeed?: AssessmentFactNeed | null;
     },
     targetLocale?: string | null,
+    legalCitations: HumanRequestLegalCitation[] = [],
   ) {
     const locale = targetLocale ? resolveResponseLanguage(targetLocale) : null;
     let question = row.question;
@@ -177,6 +277,7 @@ export class AssessmentHumanRequestSupport {
       resolvedFactId: row.resolvedFactId,
       answers: row.answers,
       ...(row.factNeed ? { factNeed: factNeedViewOf(row.factNeed) } : {}),
+      legalCitations,
     });
   }
 }

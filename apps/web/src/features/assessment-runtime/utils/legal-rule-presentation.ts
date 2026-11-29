@@ -10,6 +10,7 @@ import {
 } from "@lcsp/contracts/legal-source";
 import type { DecisionTurn } from "../types/conversation.types";
 import type {
+  LegalRuleCitationItem,
   LegalRuleEvidenceItem,
   LegalRulePresentationModel,
 } from "../types/legal-rule-output.types";
@@ -252,6 +253,38 @@ export function buildLegalRulePresentationModel(params: {
   const step4Fulfillment = decision.rationale;
   const step5Conclusion = `${copy(`decision.outcomes.${outcome}`)} — ${decision.rationale}`;
 
+  const citations: LegalRuleCitationItem[] = [];
+  const seenCitationKeys = new Set<string>();
+  for (const req of catalogRule?.legalRequirements ?? []) {
+    for (const src of req.sources ?? []) {
+      const key = `${src.documentId}::${src.locator}`;
+      if (seenCitationKeys.has(key)) continue;
+      seenCitationKeys.add(key);
+      const docMatch = library?.documents?.find(
+        (doc) => doc.documentId === src.documentId,
+      );
+      const docTitle = src.documentId
+        ? legalDocumentDisplayName(src.documentId, docMatch?.title)
+        : docMatch?.title ?? src.documentId;
+      const docNumber =
+        (src.documentId ? extractLegalDocumentNumber(src.documentId) : null) ??
+        (docMatch?.title ? extractLegalDocumentNumber(docMatch.title) : null);
+      citations.push({
+        documentId: src.documentId,
+        documentTitle: docTitle,
+        documentNumber: docNumber,
+        documentRowId: docMatch?.id ?? null,
+        locator: src.locator,
+        sourceUrl: docMatch?.sourceUrl ?? null,
+        effectiveStatus: docMatch?.sourceEffectStatus ?? null,
+        effectiveDate: docMatch?.effectiveDate ?? null,
+        hasOriginal: docMatch?.hasOriginal ?? false,
+        rawContent: null,
+        contentSha256: null,
+      });
+    }
+  }
+
   return {
     decisionId: turn.decisionId,
     identity: {
@@ -267,6 +300,7 @@ export function buildLegalRulePresentationModel(params: {
       hasOriginal: matchedDoc?.hasOriginal ?? false,
       sourceVersion: catalog?.ruleSetVersionId ?? null,
     },
+    citations,
     applicability: {
       isApplicable: true,
       targetActivity,

@@ -421,21 +421,35 @@ export function LegalRuleOutput({ turn }: LegalRuleOutputProps) {
           </section>
         </div>
 
-        {/* Detail B: Raw Legal Rule Viewer */}
+        {/* Detail B: Raw Legal Rule Viewer (supports multiple pinned citations or explicit missing state) */}
         <div
           ref={rawRuleRef}
-          className={cn(activeSection === "rawRule" ? "block" : "hidden")}
+          className={cn(activeSection === "rawRule" ? "flex flex-col gap-3" : "hidden")}
         >
-          <RawLegalRuleViewer
-            documentTitle={model.identity.documentTitle}
-            documentNumber={model.identity.documentNumber}
-            locator={model.identity.locator}
-            sourceUrl={model.identity.sourceUrl}
-            effectiveStatus={model.identity.effectiveStatus}
-            effectiveDate={model.identity.effectiveDate}
-            documentRowId={model.identity.documentRowId}
-            hasOriginal={model.identity.hasOriginal}
-          />
+          {model.citations.length > 0 ? (
+            model.citations.map((cit) => (
+              <RawLegalRuleViewer
+                key={`${cit.documentId}::${cit.locator}`}
+                documentTitle={cit.documentTitle}
+                documentNumber={cit.documentNumber}
+                locator={cit.locator}
+                sourceUrl={cit.sourceUrl}
+                effectiveStatus={cit.effectiveStatus}
+                effectiveDate={cit.effectiveDate}
+                documentRowId={cit.documentRowId}
+                hasOriginal={cit.hasOriginal}
+                rawContent={cit.rawContent}
+                contentSha256={cit.contentSha256}
+              />
+            ))
+          ) : (
+            <p
+              data-citation-status="MISSING"
+              className="rounded-lg border border-dashed border-border bg-muted/20 p-4 text-xs text-muted-foreground"
+            >
+              {copy("decision.missingLegalCitationBody")}
+            </p>
+          )}
         </div>
 
         {/* Detail C: 5-Step Reasoning Synthesis */}

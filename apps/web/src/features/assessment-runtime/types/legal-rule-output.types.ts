@@ -70,9 +70,24 @@ export type LegalRuleSynthesis = {
   step5Conclusion: string;
 };
 
+export type LegalRuleCitationItem = {
+  documentId: string;
+  documentTitle: string;
+  documentNumber: string | null;
+  documentRowId: string | null;
+  locator: string;
+  sourceUrl: string | null;
+  effectiveStatus: string | null;
+  effectiveDate: string | null;
+  hasOriginal: boolean;
+  rawContent: string | null;
+  contentSha256: string | null;
+};
+
 export type LegalRulePresentationModel = {
   decisionId: string;
   identity: LegalRuleIdentity;
+  citations: LegalRuleCitationItem[];
   applicability: LegalRuleApplicability;
   obligation: LegalRuleObligation;
   compliance: LegalRuleCompliance;

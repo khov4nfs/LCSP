@@ -942,6 +942,9 @@ export const enPages = {
       unresolvedFactLabel: "What we need to know:",
       decisionImpactLabel: "Why this matters:",
       resolutionAttemptsLabel: "Already checked:",
+      legalBasisTitle: "Related legal basis",
+      missingLegalBasis:
+        "No pinned legal citation is available from the API for this question.",
     },
     answer: {
       unknown: "I don't know",
@@ -1014,6 +1017,10 @@ export const enPages = {
       searchResults: "{count} results",
       rawLegalRuleExpand: "View full text",
       rawLegalRuleCollapse: "Collapse text",
+      citationPinnedStatus: "Pinned source",
+      citationMissingStatus: "Missing legal source",
+      missingLegalCitationBody:
+        "No verbatim legal passage or pinned source document is available for this item.",
       viewOriginalDocument: "Open original document",
       viewOriginalFile: "View original file",
       viewInLegalLibrary: "View in Legal Library",

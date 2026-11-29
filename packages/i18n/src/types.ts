@@ -866,6 +866,8 @@ export type PagesMessages = {
       unresolvedFactLabel: string;
       decisionImpactLabel: string;
       resolutionAttemptsLabel: string;
+      legalBasisTitle: string;
+      missingLegalBasis: string;
     };
     answer: {
       unknown: string;
@@ -934,6 +936,9 @@ export type PagesMessages = {
       searchResults: string;
       rawLegalRuleExpand: string;
       rawLegalRuleCollapse: string;
+      citationPinnedStatus: string;
+      citationMissingStatus: string;
+      missingLegalCitationBody: string;
       viewOriginalDocument: string;
       viewOriginalFile: string;
       viewInLegalLibrary: string;

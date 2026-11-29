@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import Link from "next/link";
 import {
   BookOpenIcon,
@@ -27,8 +27,22 @@ type RawLegalRuleViewerProps = {
   effectiveDate: string | null;
   hasOriginal: boolean;
   rawContent?: string | null;
+  contentSha256?: string | null;
 };
 
+/**
+ * Business purpose: Render a reusable pinned Vietnamese legal citation and verbatim passage without fabricating missing sources.
+ * Business rules:
+ * - Uses unique per-instance heading IDs (`useId()`) so multiple rules and multiple citations remain accessible.
+ * - Explicitly marks `PINNED` vs `MISSING` citation state when verbatim content or source document IDs are absent.
+ * Execution flow:
+ * 1. Query chunk page when `documentRowId` is present; otherwise use `rawContent` if provided.
+ * 2. Render document title, statutory number, locator, citation status badge, and collapsible verbatim text.
+ * Failure cases:
+ * - Missing `displayContent` renders `decision.missingLegalCitationBody` without inventing legal text.
+ * Side effects:
+ * - Queries `useLegalLibraryChunkPageQuery` when `documentRowId` is non-empty.
+ */
 export function RawLegalRuleViewer({
   documentTitle,
   documentNumber,
@@ -39,8 +53,10 @@ export function RawLegalRuleViewer({
   effectiveDate,
   hasOriginal,
   rawContent,
+  contentSha256,
 }: RawLegalRuleViewerProps) {
   const [isExpanded, setIsExpanded] = useState(false);
+  const headingId = useId();
 
   // If documentRowId exists, query chunk page to load authentic verbatim chunk
   const chunksQuery = useLegalLibraryChunkPageQuery({
@@ -60,19 +76,21 @@ export function RawLegalRuleViewer({
   const displayContent =
     matchedChunk?.content ?? rawContent ?? null;
   const isLong = (displayContent?.length ?? 0) > 300;
+  const isPinned = Boolean(displayContent || documentRowId);
 
   return (
     <section
       data-slot="raw-legal-rule-viewer"
-      aria-labelledby="raw-legal-rule-title"
+      data-citation-status={isPinned ? "PINNED" : "MISSING"}
+      aria-labelledby={headingId}
       className="flex flex-col gap-3 rounded-lg border border-border/80 bg-muted/20 p-4"
     >
       {/* Header with Title and Locator */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-3">
         <div className="flex flex-wrap items-center gap-2">
-          <Badge variant="outline" className="flex items-center gap-1.5 font-medium">
-            <BookOpenIcon className="size-3.5 text-primary" aria-hidden="true" />
-            <span>{documentTitle}</span>
+          <Badge variant="outline" className="flex h-auto max-w-full items-center gap-1.5 py-1 whitespace-normal text-left font-medium">
+            <BookOpenIcon className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
+            <span className="break-words">{documentTitle}</span>
           </Badge>
           {documentNumber && (
             <Badge variant="secondary" className="font-mono text-xs">
@@ -82,6 +100,22 @@ export function RawLegalRuleViewer({
           <Badge variant="default" className="font-semibold text-xs">
             {locator}
           </Badge>
+          <Badge
+            variant="outline"
+            className={cn(
+              "text-xs",
+              isPinned
+                ? "border-status-success-border bg-status-success-bg text-status-success"
+                : "border-status-warning-border bg-status-warning-bg text-status-warning",
+            )}
+          >
+            {copy(isPinned ? "decision.citationPinnedStatus" : "decision.citationMissingStatus")}
+          </Badge>
+          {contentSha256 ? (
+            <Badge variant="outline" className="font-mono text-xs text-muted-foreground">
+              {contentSha256.slice(0, 12)}
+            </Badge>
+          ) : null}
         </div>
 
         {/* Legal Effect Status */}
@@ -98,7 +132,7 @@ export function RawLegalRuleViewer({
 
       {/* Verbatim Content Box */}
       <div className="relative rounded-md border-l-4 border-primary bg-card/80 p-3.5 font-serif text-sm leading-relaxed text-foreground shadow-xs">
-        <h4 id="raw-legal-rule-title" className="sr-only">
+        <h4 id={headingId} className="sr-only">
           {copy("decision.rawLegalRule")}
         </h4>
 
@@ -119,7 +153,7 @@ export function RawLegalRuleViewer({
           </div>
         ) : (
           <p className="font-sans text-sm italic text-muted-foreground">
-            {copy("decision.ruleFallback", { id: locator })} — {documentTitle}
+            {copy("decision.missingLegalCitationBody")}
           </p>
         )}
 

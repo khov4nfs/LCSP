@@ -1,3 +1,4 @@
+import type { HumanRequestLegalCitation } from "@lcsp/contracts/assessment-domain";
 import { QueryHandler, type IQueryHandler } from "@nestjs/cqrs";
 import { PrismaService } from "../../../../../infrastructure/prisma/prisma.service.js";
 import { AssessmentHumanRequestSupport } from "../../../infrastructure/persistence/assessment-human-request-support.service.js";
@@ -23,7 +24,7 @@ export class GetHumanRequestsHandler implements IQueryHandler<GetHumanRequestsQu
    */
   execute(input: GetHumanRequestsQuery) {
     return this.prisma.$transaction(async (tx) => {
-      await this.support.requireOwner(tx, input);
+      const assessment = await this.support.requireOwner(tx, input);
       const current = await tx.assessmentCase.findUniqueOrThrow({
         where: { assessmentId: input.assessmentId },
       });
@@ -32,10 +33,36 @@ export class GetHumanRequestsHandler implements IQueryHandler<GetHumanRequestsQu
         orderBy: { createdAt: "asc" },
         include: { dependencies: true, factNeed: true },
       });
+      const dependentRuleIds = rows.flatMap((row) => [
+        ...(row.assessmentRuleId ? [row.assessmentRuleId] : []),
+        ...row.dependencies.map((dep) => dep.assessmentRuleId),
+      ]);
+      const citationsByRule = await this.support.loadLegalCitationsByRuleId(
+        tx,
+        assessment.ruleSetVersionId,
+        dependentRuleIds,
+      );
       return {
         caseRevision: current.caseRevision,
         requests: await Promise.all(
-          rows.map((row) => this.support.view(row, input.locale)),
+          rows.map((row) => {
+            const ruleIdsForRow = [
+              ...(row.assessmentRuleId ? [row.assessmentRuleId] : []),
+              ...row.dependencies.map((dep) => dep.assessmentRuleId),
+            ];
+            const seen = new Set<string>();
+            const citations: HumanRequestLegalCitation[] = [];
+            for (const ruleId of ruleIdsForRow) {
+              for (const cit of citationsByRule.get(ruleId) ?? []) {
+                const key = `${cit.documentId}::${cit.locator}`;
+                if (!seen.has(key)) {
+                  seen.add(key);
+                  citations.push(cit);
+                }
+              }
+            }
+            return this.support.view(row, input.locale, citations);
+          }),
         ),
       };
     });

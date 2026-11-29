@@ -948,6 +948,9 @@ export const viPages = {
       unresolvedFactLabel: "Thông tin cần biết:",
       decisionImpactLabel: "Tại sao điều này quan trọng:",
       resolutionAttemptsLabel: "Đã kiểm tra:",
+      legalBasisTitle: "Căn cứ pháp lý liên quan",
+      missingLegalBasis:
+        "Chưa có căn cứ pháp lý được ghim từ API cho câu hỏi này.",
     },
     answer: {
       unknown: "Tôi không biết",
@@ -1020,6 +1023,10 @@ export const viPages = {
       searchResults: "{count} kết quả",
       rawLegalRuleExpand: "Xem toàn văn điều khoản",
       rawLegalRuleCollapse: "Thu gọn văn bản",
+      citationPinnedStatus: "Nguồn đã ghim",
+      citationMissingStatus: "Thiếu căn cứ pháp lý",
+      missingLegalCitationBody:
+        "Chưa có đoạn luật gốc hoặc tài liệu nguồn được ghim cho mục này.",
       viewOriginalDocument: "Mở văn bản gốc",
       viewOriginalFile: "Xem tệp gốc",
       viewInLegalLibrary: "Xem trong Thư viện pháp luật",
