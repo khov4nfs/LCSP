@@ -43,6 +43,18 @@ TRUSTED_CONG_BAO_URL_PREFIX = "https://congbao.chinhphu.vn/"
 OFFICIAL_CORPUS_DIR = Path(__file__).resolve().parent / "corpora" / OFFICIAL_CORPUS_ID
 ALLOWED_JURISDICTION = "VN"
 AS_OF_DATE_DEFAULT = "2026-11-28"
+# Official issuing authority and effective-date pins for active Vietnamese corpus documents.
+OFFICIAL_DOCUMENT_PROVENANCE: dict[str, dict[str, str]] = {
+    "91-2025-QH15": {"issuer": "Quốc hội", "effectiveDate": "2026-01-01"},
+    "134-2025-QH15": {"issuer": "Quốc hội", "effectiveDate": "2026-03-01"},
+    "142-2026-ND-CP": {"issuer": "Chính phủ", "effectiveDate": "2026-05-01"},
+    "05-2026-TT-BKHCN": {"issuer": "Bộ Khoa học và Công nghệ", "effectiveDate": "2026-05-01"},
+    "116-2025-QH15": {"issuer": "Quốc hội", "effectiveDate": "2026-07-01"},
+    "71-2025-QH15": {"issuer": "Quốc hội", "effectiveDate": "2026-01-01"},
+    "356-2025-ND-CP": {"issuer": "Chính phủ", "effectiveDate": "2026-01-01"},
+    "33-2026-QD-TTg": {"issuer": "Thủ tướng Chính phủ", "effectiveDate": "2026-07-14"},
+    "1671-QD-TTg": {"issuer": "Thủ tướng Chính phủ", "effectiveDate": "2021-10-06"},
+}
 # LCSP-424 removed DEVELOPMENT_ONLY as a separate runtime activity scope mode;
 # active benchmarks must align with unified system-relevant obligations.
 FORBIDDEN_LEGACY_SCOPE_MODES = ("DEVELOPMENT_ONLY",)
@@ -400,6 +412,9 @@ def validate_benchmark_case_admission(
     verified = corpus or load_verified_vn_corpus()
     errors: list[str] = []
     case_id = getattr(case, "case_id", "<unknown>")
+    cohort = getattr(case, "evaluation_cohort", None)
+    if cohort not in {"LEGAL_SEMANTIC", "TECHNICAL_CONTROL", "FAULT_INJECTION"}:
+        errors.append(f"SOURCE_ADMISSION_COHORT_MISSING:{case_id}:{cohort}")
     corpus_pin = getattr(case, "corpus_pin", None)
     if corpus_pin is None:
         return [f"SOURCE_ADMISSION_CORPUS_PIN_MISSING:{case_id}"]

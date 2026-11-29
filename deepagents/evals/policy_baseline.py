@@ -557,6 +557,7 @@ def _benchmark_case(
             "title": policy.id,
             "task_category": "vn_ai_documentary_policy",
             "split": split,
+            "evaluation_cohort": "LEGAL_SEMANTIC",
             "is_negative_control": reference.negativeControl,
             "reviewer": "UNREVIEWED_FIXTURE",
             "reviewed_at": "UNREVIEWED",

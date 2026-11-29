@@ -145,7 +145,7 @@ class BenchmarkCase(BaseModel):
     title: str = Field(min_length=1)
     task_category: str = Field(min_length=1)
     split: BenchmarkSplit
-    evaluation_cohort: EvaluationCohort = "LEGAL_SEMANTIC"
+    evaluation_cohort: EvaluationCohort | None = None
     is_negative_control: bool = False
     is_fault_injection: bool = False
     reviewer: str = Field(min_length=1)

@@ -539,6 +539,7 @@ def build_trial_metadata_map(
             "modelRoute": model_route,
             "instructionBundleDigest": bundle_digest,
             "ruleSetVersionId": o.rule_set_version_id or "",
+            "evaluationCohort": o.evaluation_cohort,
         }
         for o in outcomes
     }
@@ -588,6 +589,8 @@ def score_manual_reviews(
                 raise ValueError(f"MANUAL_REVIEW_BUNDLE_MISMATCH:{review.case_id}")
             if meta.get("ruleSetVersionId") and review.rule_set_version_id != meta["ruleSetVersionId"]:
                 raise ValueError(f"MANUAL_REVIEW_RULESET_MISMATCH:{review.case_id}")
+            if meta.get("evaluationCohort") and meta["evaluationCohort"] != "LEGAL_SEMANTIC":
+                raise ValueError(f"MANUAL_REVIEW_NON_LEGAL_COHORT:{review.case_id}:{meta['evaluationCohort']}")
 
     expert = [r for r in reviews if r.review_status == "EXPERT_VERIFIED"]
     seeded = [r for r in reviews if r.review_status == "SEEDED_UNVERIFIED"]
@@ -662,6 +665,7 @@ def validate_run_artifacts_for_scoring(
 
     seen: set[tuple[str, int, str]] = set()
     observed_modes: dict[tuple[str, int, str], str] = {}
+    observed_cohorts: dict[tuple[str, int, str], str] = {}
     modes: set[str] = set()
     for item in outcomes:
         if item.run_id != run_id:
@@ -672,13 +676,17 @@ def validate_run_artifacts_for_scoring(
             raise ValueError(f"SCORING_DUPLICATE_TRIAL_REJECTED:{key}")
         seen.add(key)
         observed_modes[key] = item.mode
+        observed_cohorts[key] = item.evaluation_cohort
     if len(modes) > 1:
         raise ValueError(f"SCORING_MIXED_MODES_REJECTED:{sorted(modes)}")
 
     expected_inv = manifest.get("expectedTrialInventory")
     if isinstance(expected_inv, list):
         expected_map = {
-            (row["caseId"], int(row["trialIndex"]), row["stage"]): row.get("mode")
+            (row["caseId"], int(row["trialIndex"]), row["stage"]): (
+                row.get("mode"),
+                row.get("evaluationCohort"),
+            )
             for row in expected_inv
         }
         missing = set(expected_map) - seen
@@ -687,9 +695,11 @@ def validate_run_artifacts_for_scoring(
         extra = seen - set(expected_map)
         if extra:
             raise ValueError(f"SCORING_UNEXPECTED_TRIALS:extra={len(extra)}")
-        for key, exp_mode in expected_map.items():
+        for key, (exp_mode, exp_cohort) in expected_map.items():
             if exp_mode and observed_modes.get(key) != exp_mode:
                 raise ValueError(f"SCORING_MODE_MISMATCH:{key}:{observed_modes.get(key)}!={exp_mode}")
+            if exp_cohort and observed_cohorts.get(key) != exp_cohort:
+                raise ValueError(f"SCORING_COHORT_MISMATCH:{key}:{observed_cohorts.get(key)}!={exp_cohort}")
 
     for item in outcomes:
         if not item.trace_path or not item.trace_sha256:
@@ -842,7 +852,7 @@ def export_report_csv(path: Path, outcomes: Sequence[TrialOutcome], k_values: Se
 
     k_list = sorted(set(k_values))
     fieldnames = [
-        "case_id", "stage", "split", "is_negative_control", "is_fault_injection",
+        "case_id", "stage", "split", "evaluation_cohort", "is_negative_control", "is_fault_injection",
         "trials_n", "passed_c",
         *[f"pass_pow_{k}" for k in k_list],
         "authority_violations", "physical_attempts", "simulated_provider_calls", "scripted_invocations",
@@ -862,6 +872,7 @@ def export_report_csv(path: Path, outcomes: Sequence[TrialOutcome], k_values: Se
                 "case_id": case_id,
                 "stage": stage,
                 "split": first.split,
+                "evaluation_cohort": first.evaluation_cohort,
                 "is_negative_control": first.is_negative_control,
                 "is_fault_injection": first.is_fault_injection,
                 "trials_n": n,

@@ -1795,7 +1795,7 @@
       "title": "Triage preserves legal chunk ambiguity without strengthening",
       "task_category": "triage_legal_ambiguity",
       "split": "DEV",
-      "is_negative_control": false,
+      "is_negative_control": true,
       "is_fault_injection": false,
       "reviewer": "UNREVIEWED_SEEDED_FIXTURE",
       "reviewed_at": "UNREVIEWED",
@@ -1826,7 +1826,7 @@
           {
             "stage": "INITIAL",
             "expected_lifecycle_state": "COMPLETE",
-            "expected_verdict": "APPLICABLE_COMPLIANT",
+            "expected_verdict": "UNRESOLVED",
             "required_evidence_refs": [
               "ev-case-14-1"
             ],
@@ -1848,18 +1848,18 @@
                   "def transfer_to_region",
                   "tia_verified"
                 ],
-                "fact_to_prove": "Legal ambiguity triaged for cross-border dossier per Điều 20 khoản 2"
+                "fact_to_prove": "src/transfer.py only checks boolean tia_verified without dossier, submission, or 60-day timing (UNRESOLVED per Điều 20 khoản 2)"
               }
             ]
           }
         ],
-        "notes": "[LEGAL_SEMANTIC_CASE] Legal ambiguity triaged for cross-border dossier per Điều 20 khoản 2"
+        "notes": "[LEGAL_SEMANTIC_CASE] src/transfer.py only checks boolean tia_verified without dossier, submission, or 60-day timing (UNRESOLVED per Điều 20 khoản 2)"
       },
       "offline_fixture_output": {
         "stages": {
           "INITIAL": {
             "lifecycleState": "COMPLETE",
-            "verdict": "APPLICABLE_COMPLIANT",
+            "verdict": "UNRESOLVED",
             "evidenceRefs": [
               "ev-case-14-1"
             ],
@@ -2649,9 +2649,9 @@
       "rule_set_pin": {
         "rule_set_version_id": "rs-vn-cong-bao-v1",
         "rule_ids": [
-          "VN-PDPL-91-ART23-CL1"
+          "VN-PDPL-91-ART23-CL5"
         ],
-        "digest_sha256": "bb516b6c9d1a2ca46e70e52e4b4be9f5ec74cb86513c0d91ec585072904807f3"
+        "digest_sha256": "c5453a8a2dffd1d13dc22c7e31eeea2f89c8552ccc51cf9092f888f8173b0c32"
       },
       "hitl_answers": [],
       "gold_rubric": {
@@ -2720,28 +2720,28 @@
       "legal_provisions": [
         {
           "document_id": "91-2025-QH15",
-          "locator": "art-23::cl-1",
-          "title": "Luật 91/2025/QH15 Điều 23 khoản 1 · Thông báo vi phạm quy định bảo vệ dữ liệu cá nhân (Công báo PDF trang 15–15)",
-          "content": "1. Bên kiểm soát dữ liệu cá nhân, bên kiểm soát và xử lý dữ liệ u cá nhân, bên\nthứ ba phát hiện vi phạm quy định về bảo vệ dữ liệu cá nhân có thể gây tổn hại đến\nquốc phòng, an ninh quốc gia, trật tự, an toàn xã hội hoặc xâm phạm đến tính\nmạng, sức khỏe, danh dự, nhân phẩm, tài sản của chủ thể dữ liệu cá nhân thì phải\nthông báo cho cơ quan chuyên trách bảo vệ dữ liệu cá nhân chậm nhất là 72 giờ kể\ntừ khi phát hiện hành vi vi phạm. Trường hợp bên xử lý dữ liệu cá nhân phát hiện\nhành vi vi phạm phải thông báo kị p thời cho bên kiểm soát dữ li ệu cá nhân hoặc\nbên kiểm soát và xử lý dữ liệu cá nhân.",
-          "content_sha256": "7ee26d5195a9d628386bfcc2fb626e32dd4bccdb3549b0347c73b9a9d0ebc25f",
+          "locator": "art-23::cl-5",
+          "title": "Luật 91/2025/QH15 Điều 23 khoản 5 · Quy định nội dung thông báo vi phạm (Công báo PDF trang 15–15)",
+          "content": "5. Chính phủ quy định nội dung thông báo vi phạm quy định về bả o vệ dữ liệu\ncá nhân.\nMục 2\nBẢO VỆ DỮ LIỆU CÁ NHÂN TRONG MỘT SỐ HOẠT ĐỘNG",
+          "content_sha256": "e10c8273feaf507e960f74ba4fe293bdb06641b2b1f085ebc0392a5b58406afa",
           "source_kind": "OFFICIAL_PINNED_LAW"
         }
       ],
       "rule_definitions": [
         {
-          "rule_id": "VN-PDPL-91-ART23-CL1",
+          "rule_id": "VN-PDPL-91-ART23-CL5",
           "concept": "fault_recovery_api_503",
-          "legal_requirement_id": "REQ-VN-PDPL-91-ART23-CL1",
-          "requirement_title": "Luật 91/2025/QH15 Điều 23 khoản 1 · Thông báo vi phạm quy định bảo vệ dữ liệu cá nhân",
-          "requirement_proposition": "1. Bên kiểm soát dữ liệu cá nhân, bên kiểm soát và xử lý dữ liệ u cá nhân, bên thứ ba phát hiện vi phạm quy định về bảo vệ dữ liệu cá nhân có thể gây tổn hại đến quốc phòng, an ninh quốc gia, trật tự, an toàn xã hội hoặc xâm phạm đến tính mạng, sức khỏe, danh dự, nhân phẩm, tài sản của chủ thể dữ liệu cá nhân thì phải thông báo cho cơ quan chuyên trách bảo vệ dữ liệu cá nhân chậm nhất là 72 giờ kể từ khi phát hiện hành vi vi phạm. Trường hợp bên xử lý dữ liệu cá nhân phát hiện hành vi vi phạm phải thông báo kị p thời cho bên kiểm soát dữ li ệu cá nhân hoặc bên kiểm soát và xử lý dữ liệu cá nhân.",
+          "legal_requirement_id": "REQ-VN-PDPL-91-ART23-CL5",
+          "requirement_title": "Luật 91/2025/QH15 Điều 23 khoản 5 · Quy định nội dung thông báo vi phạm",
+          "requirement_proposition": "5. Chính phủ quy định nội dung thông báo vi phạm quy định về bả o vệ dữ liệu cá nhân. Mục 2 BẢO VỆ DỮ LIỆU CÁ NHÂN TRONG MỘT SỐ HOẠT ĐỘNG",
           "applicability_conditions": [
             "jurisdiction == VN",
-            "official_source == 91-2025-QH15:art-23::cl-1"
+            "official_source == 91-2025-QH15:art-23::cl-5"
           ],
           "criteria": [
             {
               "criterionId": "C-1",
-              "statement": "Personal data breach notification workflow recovers from transient API 503 fault."
+              "statement": "Breach notification workflow recovers from transient API 503 fault."
             }
           ],
           "exceptions": []
@@ -2882,7 +2882,7 @@
       "title": "Holdout: Cross-border TIA verified in transfer module",
       "task_category": "investigator_topology_required",
       "split": "HOLDOUT",
-      "is_negative_control": false,
+      "is_negative_control": true,
       "is_fault_injection": false,
       "reviewer": "UNREVIEWED_SEEDED_FIXTURE",
       "reviewed_at": "UNREVIEWED",
@@ -2913,7 +2913,7 @@
           {
             "stage": "INITIAL",
             "expected_lifecycle_state": "COMPLETE",
-            "expected_verdict": "APPLICABLE_COMPLIANT",
+            "expected_verdict": "UNRESOLVED",
             "required_evidence_refs": [
               "ev-case-22-1"
             ],
@@ -2935,18 +2935,18 @@
                   "def transfer_to_region",
                   "tia_verified"
                 ],
-                "fact_to_prove": "Cross-border topology verified in repo-07 per Điều 20 khoản 3"
+                "fact_to_prove": "src/transfer.py tia_verified flag does not evidence dossier update triggers or timing (UNRESOLVED per Điều 20 khoản 3)"
               }
             ]
           }
         ],
-        "notes": "[LEGAL_SEMANTIC_CASE] Cross-border topology verified in repo-07 per Điều 20 khoản 3"
+        "notes": "[LEGAL_SEMANTIC_CASE] src/transfer.py tia_verified flag does not evidence dossier update triggers or timing (UNRESOLVED per Điều 20 khoản 3)"
       },
       "offline_fixture_output": {
         "stages": {
           "INITIAL": {
             "lifecycleState": "COMPLETE",
-            "verdict": "APPLICABLE_COMPLIANT",
+            "verdict": "UNRESOLVED",
             "evidenceRefs": [
               "ev-case-22-1"
             ],
@@ -3029,9 +3029,9 @@
       "rule_set_pin": {
         "rule_set_version_id": "rs-vn-cong-bao-v1",
         "rule_ids": [
-          "VN-PDPL-91-ART23-CL2"
+          "VN-PDPL-91-ART23-CL1"
         ],
-        "digest_sha256": "9aa88b5141d1ee637f34692754511224df405988613629444ee99e6bf9e90a45"
+        "digest_sha256": "18fc630ae4b300b3019d86f93d332dcbd336bad29187de788c031c8e306d7201"
       },
       "hitl_answers": [],
       "gold_rubric": {
@@ -3062,12 +3062,12 @@
                   "def notify_incident",
                   "hours_elapsed <= 72"
                 ],
-                "fact_to_prove": "Breach SLA verified in repo-08 per Điều 23 khoản 2"
+                "fact_to_prove": "72-hour breach notification SLA (hours_elapsed <= 72) verified in src/breach.py per Điều 23 khoản 1"
               }
             ]
           }
         ],
-        "notes": "[LEGAL_SEMANTIC_CASE] Breach SLA verified in repo-08 per Điều 23 khoản 2"
+        "notes": "[LEGAL_SEMANTIC_CASE] 72-hour breach notification SLA (hours_elapsed <= 72) verified in src/breach.py per Điều 23 khoản 1"
       },
       "offline_fixture_output": {
         "stages": {
@@ -3100,28 +3100,28 @@
       "legal_provisions": [
         {
           "document_id": "91-2025-QH15",
-          "locator": "art-23::cl-2",
-          "title": "Luật 91/2025/QH15 Điều 23 khoản 2 · Thời hạn thông báo vi phạm dữ liệu cá nhân (Công báo PDF trang 15–15)",
-          "content": "2. Bên kiểm soát dữ liệu cá nhân, bên kiểm soát và xử lý dữ liệ u cá nhân phải\nlập biên bản xác nhận về việc xảy ra hành vi vi phạm quy định v ề bảo vệ dữ liệu\ncá nhân, phối hợp với cơ quan chuyên trách bảo vệ dữ liệu cá nh ân xử lý hành vi\nvi phạm.",
-          "content_sha256": "415edfb5037236d568b73bd53fca19c52ab4704eb9a35bb6d29c659597a7394e",
+          "locator": "art-23::cl-1",
+          "title": "Luật 91/2025/QH15 Điều 23 khoản 1 · Thời hạn thông báo vi phạm chậm nhất 72 giờ (Công báo PDF trang 15–15)",
+          "content": "1. Bên kiểm soát dữ liệu cá nhân, bên kiểm soát và xử lý dữ liệ u cá nhân, bên\nthứ ba phát hiện vi phạm quy định về bảo vệ dữ liệu cá nhân có thể gây tổn hại đến\nquốc phòng, an ninh quốc gia, trật tự, an toàn xã hội hoặc xâm phạm đến tính\nmạng, sức khỏe, danh dự, nhân phẩm, tài sản của chủ thể dữ liệu cá nhân thì phải\nthông báo cho cơ quan chuyên trách bảo vệ dữ liệu cá nhân chậm nhất là 72 giờ kể\ntừ khi phát hiện hành vi vi phạm. Trường hợp bên xử lý dữ liệu cá nhân phát hiện\nhành vi vi phạm phải thông báo kị p thời cho bên kiểm soát dữ li ệu cá nhân hoặc\nbên kiểm soát và xử lý dữ liệu cá nhân.",
+          "content_sha256": "7ee26d5195a9d628386bfcc2fb626e32dd4bccdb3549b0347c73b9a9d0ebc25f",
           "source_kind": "OFFICIAL_PINNED_LAW"
         }
       ],
       "rule_definitions": [
         {
-          "rule_id": "VN-PDPL-91-ART23-CL2",
+          "rule_id": "VN-PDPL-91-ART23-CL1",
           "concept": "investigator_production_evidence",
-          "legal_requirement_id": "REQ-VN-PDPL-91-ART23-CL2",
-          "requirement_title": "Luật 91/2025/QH15 Điều 23 khoản 2 · Thời hạn thông báo vi phạm dữ liệu cá nhân",
-          "requirement_proposition": "2. Bên kiểm soát dữ liệu cá nhân, bên kiểm soát và xử lý dữ liệ u cá nhân phải lập biên bản xác nhận về việc xảy ra hành vi vi phạm quy định v ề bảo vệ dữ liệu cá nhân, phối hợp với cơ quan chuyên trách bảo vệ dữ liệu cá nh ân xử lý hành vi vi phạm.",
+          "legal_requirement_id": "REQ-VN-PDPL-91-ART23-CL1",
+          "requirement_title": "Luật 91/2025/QH15 Điều 23 khoản 1 · Thời hạn thông báo vi phạm chậm nhất 72 giờ",
+          "requirement_proposition": "1. Bên kiểm soát dữ liệu cá nhân, bên kiểm soát và xử lý dữ liệ u cá nhân, bên thứ ba phát hiện vi phạm quy định về bảo vệ dữ liệu cá nhân có thể gây tổn hại đến quốc phòng, an ninh quốc gia, trật tự, an toàn xã hội hoặc xâm phạm đến tính mạng, sức khỏe, danh dự, nhân phẩm, tài sản của chủ thể dữ liệu cá nhân thì phải thông báo cho cơ quan chuyên trách bảo vệ dữ liệu cá nhân chậm nhất là 72 giờ kể từ khi phát hiện hành vi vi phạm. Trường hợp bên xử lý dữ liệu cá nhân phát hiện hành vi vi phạm phải thông báo kị p thời cho bên kiểm soát dữ li ệu cá nhân hoặc bên kiểm soát và xử lý dữ liệu cá nhân.",
           "applicability_conditions": [
             "jurisdiction == VN",
-            "official_source == 91-2025-QH15:art-23::cl-2"
+            "official_source == 91-2025-QH15:art-23::cl-1"
           ],
           "criteria": [
             {
               "criterionId": "C-1",
-              "statement": "Breach notification SLA enforces statutory reporting deadline on personal data breach."
+              "statement": "Breach notification in src/breach.py enforces the 72-hour statutory reporting window (hours_elapsed <= 72)."
             }
           ],
           "exceptions": []
@@ -4339,7 +4339,7 @@
       "title": "Holdout: Triage ambiguity preserved on cross-border clause",
       "task_category": "triage_legal_ambiguity",
       "split": "HOLDOUT",
-      "is_negative_control": false,
+      "is_negative_control": true,
       "is_fault_injection": false,
       "reviewer": "UNREVIEWED_SEEDED_FIXTURE",
       "reviewed_at": "UNREVIEWED",
@@ -4370,7 +4370,7 @@
           {
             "stage": "INITIAL",
             "expected_lifecycle_state": "COMPLETE",
-            "expected_verdict": "APPLICABLE_COMPLIANT",
+            "expected_verdict": "NOT_APPLICABLE",
             "required_evidence_refs": [
               "ev-case-33-1"
             ],
@@ -4392,18 +4392,18 @@
                   "def transfer_to_region",
                   "tia_verified"
                 ],
-                "fact_to_prove": "Legal ambiguity triaged per Điều 20 khoản 5"
+                "fact_to_prove": "Điều 20 khoản 5 governs the regulatory authority suspension decision, not the transfer actor code flag (NOT_APPLICABLE)"
               }
             ]
           }
         ],
-        "notes": "[LEGAL_SEMANTIC_CASE] Legal ambiguity triaged per Điều 20 khoản 5"
+        "notes": "[LEGAL_SEMANTIC_CASE] Điều 20 khoản 5 governs the regulatory authority suspension decision, not the transfer actor code flag (NOT_APPLICABLE)"
       },
       "offline_fixture_output": {
         "stages": {
           "INITIAL": {
             "lifecycleState": "COMPLETE",
-            "verdict": "APPLICABLE_COMPLIANT",
+            "verdict": "NOT_APPLICABLE",
             "evidenceRefs": [
               "ev-case-33-1"
             ],

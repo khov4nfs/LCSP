@@ -549,6 +549,7 @@ def build_b1_manifest(
             "stage": c.gold_rubric.stages[0].stage,
             "trialIndex": t_idx,
             "mode": config.mode,
+            "evaluationCohort": c.evaluation_cohort or "LEGAL_SEMANTIC",
         }
         for c in cases
         for t_idx in range(config.trials_per_case)

@@ -2,7 +2,7 @@
   "caseId": "CASE-33",
   "mode": "OFFLINE_FIXTURE",
   "outcomeBinding": {
-    "actualVerdict": "APPLICABLE_COMPLIANT",
+    "actualVerdict": "NOT_APPLICABLE",
     "lifecycleState": "COMPLETE",
     "passed": true
   },
@@ -28,10 +28,10 @@
       "lifecycleState": "COMPLETE",
       "openHumanRequests": 0
     },
-    "verdict": "APPLICABLE_COMPLIANT"
+    "verdict": "NOT_APPLICABLE"
   },
   "runId": "pilot-vn-v1",
   "stage": "INITIAL",
-  "threadId": "3f5056ec-211e-46a3-823c-3bd5aff573eb",
+  "threadId": "279ab35c-ac0d-4b57-9b81-079c7336a6d3",
   "trialIndex": 2
 }

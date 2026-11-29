@@ -16,8 +16,9 @@ from pathlib import Path
 import pytest
 
 from evals.benchmark_runner import load_benchmark_cases, run_benchmark
-from evals.benchmark_schema import LegalProvisionFixture, RunConfig
+from evals.benchmark_schema import LegalProvisionFixture, ManualReviewRecord, RunConfig, TrialOutcome
 from evals.rag_baseline import run_b1_baseline
+from evals.scorer import score_manual_reviews, validate_run_artifacts_for_scoring
 from evals.source_admission import (
     load_verified_vn_corpus,
     validate_benchmark_case_admission,
@@ -288,3 +289,72 @@ def test_benchmark_report_separates_legal_semantic_technical_and_fault_cohorts(t
     assert report["semanticReliability"]["holdout"]["totalTrials"] == 7
     assert report["technicalControls"]["totalTrials"] == 23
     assert report["faultInjectionRecovery"]["totalTrials"] == 4
+
+    # CSV export includes evaluation_cohort column
+    csv_header = (tmp_path / "cohort-check" / "report.csv").read_text(encoding="utf-8").splitlines()[0]
+    assert "evaluation_cohort" in csv_header.split(",")
+
+
+def test_cohort_mutation_missing_cohort_and_p15_non_legal_rejection(tmp_path):
+    cases = load_benchmark_cases(CASES_PATH, case_ids=["CASE-06", "CASE-01"])
+    c_legal = next(c for c in cases if c.case_id == "CASE-06")
+    c_tech = next(c for c in cases if c.case_id == "CASE-01")
+
+    # 1. Missing explicit evaluation_cohort fails closed
+    no_cohort = c_legal.model_copy(update={"evaluation_cohort": None})
+    assert any("SOURCE_ADMISSION_COHORT_MISSING" in e for e in validate_benchmark_case_admission(no_cohort))
+
+    # 2. Mutating evaluation_cohort in trials.jsonl fails rescoring provenance check
+    run_benchmark(
+        cases=[c_legal],
+        config=RunConfig(mode="OFFLINE_FIXTURE", split="DEV", trials_per_case=1, k_values=(1,)),
+        output_dir=tmp_path,
+        run_id="cohort-mut",
+    )
+    run_dir = tmp_path / "cohort-mut"
+    manifest = json.loads((run_dir / "manifest.json").read_text(encoding="utf-8"))
+    trial = TrialOutcome.model_validate_json((run_dir / "trials.jsonl").read_text(encoding="utf-8").splitlines()[0])
+    mutated = trial.model_copy(update={"evaluation_cohort": "TECHNICAL_CONTROL"})
+    with pytest.raises(ValueError, match="SCORING_COHORT_MISMATCH"):
+        validate_run_artifacts_for_scoring(manifest, [mutated], base_dir=run_dir)
+
+    # 3. P15 manual review cannot count a TECHNICAL_CONTROL trial as a legal observation
+    review = ManualReviewRecord(
+        run_id="cohort-mut",
+        case_id="CASE-01",
+        stage="INITIAL",
+        trial_index=0,
+        thread_id="t1",
+        trace_sha256="a" * 64,
+        model_route="offline",
+        instruction_bundle_digest="b",
+        rule_set_version_id="rs",
+        review_status="SEEDED_UNVERIFIED",
+        reviewer="UNREVIEWED_SEEDED_FIXTURE",
+        reviewed_at="UNREVIEWED",
+        human_verdict="APPLICABLE_COMPLIANT",
+        agent_verdict="APPLICABLE_COMPLIANT",
+        evidence_acceptable=True,
+        authority_respected=True,
+    )
+    with pytest.raises(ValueError, match="MANUAL_REVIEW_NON_LEGAL_COHORT"):
+        score_manual_reviews(
+            [review],
+            expected_run_id="cohort-mut",
+            trial_metadata_by_key={("CASE-01", "INITIAL", 0): {
+                "threadId": "t1",
+                "traceSha256": "a" * 64,
+                "actualVerdict": "APPLICABLE_COMPLIANT",
+                "modelRoute": "offline",
+                "instructionBundleDigest": "b",
+                "ruleSetVersionId": "rs",
+                "evaluationCohort": c_tech.evaluation_cohort,
+            }},
+        )
+
+    # 4. Verify corrected CASE-14, CASE-22, CASE-23, CASE-33 expectations
+    all_cases = {c.case_id: c for c in load_benchmark_cases(CASES_PATH, require_official_vn=True)}
+    assert all_cases["CASE-14"].gold_rubric.stages[0].expected_verdict == "UNRESOLVED"
+    assert all_cases["CASE-22"].gold_rubric.stages[0].expected_verdict == "UNRESOLVED"
+    assert all_cases["CASE-23"].legal_provisions[0].locator == "art-23::cl-1"
+    assert all_cases["CASE-33"].gold_rubric.stages[0].expected_verdict == "NOT_APPLICABLE"

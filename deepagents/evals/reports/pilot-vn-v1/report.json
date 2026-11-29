@@ -48,7 +48,7 @@
     "outOfScopeRuleRejection": "NOT_TESTED",
     "unverifiedReferenceRejection": "NOT_TESTED"
   },
-  "manifestSha256": "0ff39ed6e86bd4231917acfadc63ca71a584e34b86ed2dfa34d6b6bfd5731972",
+  "manifestSha256": "d1fbc0d47f0373110d2de2150d47683f255e856feea8c2535ab784bc00db4497",
   "manualSemanticReviewP15": {
     "expertVerified": {
       "authorityRespectedRate": null,
@@ -74,10 +74,10 @@
       "failedTrials": 0,
       "failuresByCode": {},
       "latency": {
-        "maxMs": 0.007,
-        "meanMs": 0.001,
+        "maxMs": 0.001,
+        "meanMs": 0.0,
         "minMs": 0.0,
-        "p50Ms": 0.001,
+        "p50Ms": 0.0,
         "p95Ms": 0.001
       },
       "passPowK": {
@@ -159,33 +159,33 @@
       "failuresByCode": {},
       "latency": {
         "maxMs": 0.001,
-        "meanMs": 0.001,
+        "meanMs": 0.0,
         "minMs": 0.0,
-        "p50Ms": 0.001,
+        "p50Ms": 0.0,
         "p95Ms": 0.001
       },
       "passPowK": {
         "pass^1": {
-          "eligibleUnits": 4,
+          "eligibleUnits": 7,
           "k": 1,
           "score": 1.0,
-          "totalUnits": 4
+          "totalUnits": 7
         },
         "pass^3": {
-          "eligibleUnits": 4,
+          "eligibleUnits": 7,
           "k": 3,
           "score": 1.0,
-          "totalUnits": 4
+          "totalUnits": 7
         }
       },
-      "passedTrials": 12,
-      "totalTrials": 12,
+      "passedTrials": 21,
+      "totalTrials": 21,
       "usage": {
         "cachedInputTokens": null,
         "costCurrencies": [],
         "failedAttempts": 0,
         "inputTokens": null,
-        "logicalTrials": 12,
+        "logicalTrials": 21,
         "outputTokens": null,
         "physicalAttempts": 0,
         "physicalAttemptsVerified": false,
@@ -200,10 +200,10 @@
       "failedTrials": 0,
       "failuresByCode": {},
       "latency": {
-        "maxMs": 0.007,
-        "meanMs": 0.001,
+        "maxMs": 0.001,
+        "meanMs": 0.0,
         "minMs": 0.0,
-        "p50Ms": 0.001,
+        "p50Ms": 0.0,
         "p95Ms": 0.001
       },
       "passPowK": {
@@ -243,10 +243,10 @@
     "failedTrials": 0,
     "failuresByCode": {},
     "latency": {
-      "maxMs": 0.003,
-      "meanMs": 0.001,
+      "maxMs": 0.001,
+      "meanMs": 0.0,
       "minMs": 0.0,
-      "p50Ms": 0.001,
+      "p50Ms": 0.0,
       "p95Ms": 0.001
     },
     "passPowK": {

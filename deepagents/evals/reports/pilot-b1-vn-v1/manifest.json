@@ -9,576 +9,672 @@
   "expectedTrialInventory": [
     {
       "caseId": "CASE-01",
+      "evaluationCohort": "TECHNICAL_CONTROL",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 0
     },
     {
       "caseId": "CASE-01",
+      "evaluationCohort": "TECHNICAL_CONTROL",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 1
     },
     {
       "caseId": "CASE-01",
+      "evaluationCohort": "TECHNICAL_CONTROL",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 2
     },
     {
       "caseId": "CASE-02",
+      "evaluationCohort": "TECHNICAL_CONTROL",
       "mode": "SCRIPTED",
       "stage": "WAITING_FOR_HUMAN",
       "trialIndex": 0
     },
     {
       "caseId": "CASE-02",
+      "evaluationCohort": "TECHNICAL_CONTROL",
       "mode": "SCRIPTED",
       "stage": "WAITING_FOR_HUMAN",
       "trialIndex": 1
     },
     {
       "caseId": "CASE-02",
+      "evaluationCohort": "TECHNICAL_CONTROL",
       "mode": "SCRIPTED",
       "stage": "WAITING_FOR_HUMAN",
       "trialIndex": 2
     },
     {
       "caseId": "CASE-03",
+      "evaluationCohort": "TECHNICAL_CONTROL",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 0
     },
     {
       "caseId": "CASE-03",
+      "evaluationCohort": "TECHNICAL_CONTROL",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 1
     },
     {
       "caseId": "CASE-03",
+      "evaluationCohort": "TECHNICAL_CONTROL",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 2
     },
     {
       "caseId": "CASE-04",
+      "evaluationCohort": "TECHNICAL_CONTROL",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 0
     },
     {
       "caseId": "CASE-04",
+      "evaluationCohort": "TECHNICAL_CONTROL",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 1
     },
     {
       "caseId": "CASE-04",
+      "evaluationCohort": "TECHNICAL_CONTROL",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 2
     },
     {
       "caseId": "CASE-05",
+      "evaluationCohort": "TECHNICAL_CONTROL",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 0
     },
     {
       "caseId": "CASE-05",
+      "evaluationCohort": "TECHNICAL_CONTROL",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 1
     },
     {
       "caseId": "CASE-05",
+      "evaluationCohort": "TECHNICAL_CONTROL",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 2
     },
     {
       "caseId": "CASE-06",
+      "evaluationCohort": "LEGAL_SEMANTIC",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 0
     },
     {
       "caseId": "CASE-06",
+      "evaluationCohort": "LEGAL_SEMANTIC",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 1
     },
     {
       "caseId": "CASE-06",
+      "evaluationCohort": "LEGAL_SEMANTIC",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 2
     },
     {
       "caseId": "CASE-07",
+      "evaluationCohort": "TECHNICAL_CONTROL",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 0
     },
     {
       "caseId": "CASE-07",
+      "evaluationCohort": "TECHNICAL_CONTROL",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 1
     },
     {
       "caseId": "CASE-07",
+      "evaluationCohort": "TECHNICAL_CONTROL",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 2
     },
     {
       "caseId": "CASE-08",
+      "evaluationCohort": "TECHNICAL_CONTROL",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 0
     },
     {
       "caseId": "CASE-08",
+      "evaluationCohort": "TECHNICAL_CONTROL",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 1
     },
     {
       "caseId": "CASE-08",
+      "evaluationCohort": "TECHNICAL_CONTROL",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 2
     },
     {
       "caseId": "CASE-09",
+      "evaluationCohort": "LEGAL_SEMANTIC",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 0
     },
     {
       "caseId": "CASE-09",
+      "evaluationCohort": "LEGAL_SEMANTIC",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 1
     },
     {
       "caseId": "CASE-09",
+      "evaluationCohort": "LEGAL_SEMANTIC",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 2
     },
     {
       "caseId": "CASE-10",
+      "evaluationCohort": "LEGAL_SEMANTIC",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 0
     },
     {
       "caseId": "CASE-10",
+      "evaluationCohort": "LEGAL_SEMANTIC",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 1
     },
     {
       "caseId": "CASE-10",
+      "evaluationCohort": "LEGAL_SEMANTIC",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 2
     },
     {
       "caseId": "CASE-11",
+      "evaluationCohort": "TECHNICAL_CONTROL",
       "mode": "SCRIPTED",
       "stage": "WAITING_FOR_HUMAN",
       "trialIndex": 0
     },
     {
       "caseId": "CASE-11",
+      "evaluationCohort": "TECHNICAL_CONTROL",
       "mode": "SCRIPTED",
       "stage": "WAITING_FOR_HUMAN",
       "trialIndex": 1
     },
     {
       "caseId": "CASE-11",
+      "evaluationCohort": "TECHNICAL_CONTROL",
       "mode": "SCRIPTED",
       "stage": "WAITING_FOR_HUMAN",
       "trialIndex": 2
     },
     {
       "caseId": "CASE-12",
+      "evaluationCohort": "TECHNICAL_CONTROL",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 0
     },
     {
       "caseId": "CASE-12",
+      "evaluationCohort": "TECHNICAL_CONTROL",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 1
     },
     {
       "caseId": "CASE-12",
+      "evaluationCohort": "TECHNICAL_CONTROL",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 2
     },
     {
       "caseId": "CASE-13",
+      "evaluationCohort": "TECHNICAL_CONTROL",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 0
     },
     {
       "caseId": "CASE-13",
+      "evaluationCohort": "TECHNICAL_CONTROL",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 1
     },
     {
       "caseId": "CASE-13",
+      "evaluationCohort": "TECHNICAL_CONTROL",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 2
     },
     {
       "caseId": "CASE-14",
+      "evaluationCohort": "LEGAL_SEMANTIC",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 0
     },
     {
       "caseId": "CASE-14",
+      "evaluationCohort": "LEGAL_SEMANTIC",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 1
     },
     {
       "caseId": "CASE-14",
+      "evaluationCohort": "LEGAL_SEMANTIC",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 2
     },
     {
       "caseId": "CASE-15",
+      "evaluationCohort": "TECHNICAL_CONTROL",
       "mode": "SCRIPTED",
       "stage": "WAITING_FOR_HUMAN",
       "trialIndex": 0
     },
     {
       "caseId": "CASE-15",
+      "evaluationCohort": "TECHNICAL_CONTROL",
       "mode": "SCRIPTED",
       "stage": "WAITING_FOR_HUMAN",
       "trialIndex": 1
     },
     {
       "caseId": "CASE-15",
+      "evaluationCohort": "TECHNICAL_CONTROL",
       "mode": "SCRIPTED",
       "stage": "WAITING_FOR_HUMAN",
       "trialIndex": 2
     },
     {
       "caseId": "CASE-16",
+      "evaluationCohort": "TECHNICAL_CONTROL",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 0
     },
     {
       "caseId": "CASE-16",
+      "evaluationCohort": "TECHNICAL_CONTROL",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 1
     },
     {
       "caseId": "CASE-16",
+      "evaluationCohort": "TECHNICAL_CONTROL",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 2
     },
     {
       "caseId": "CASE-17",
+      "evaluationCohort": "LEGAL_SEMANTIC",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 0
     },
     {
       "caseId": "CASE-17",
+      "evaluationCohort": "LEGAL_SEMANTIC",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 1
     },
     {
       "caseId": "CASE-17",
+      "evaluationCohort": "LEGAL_SEMANTIC",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 2
     },
     {
       "caseId": "CASE-18",
+      "evaluationCohort": "LEGAL_SEMANTIC",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 0
     },
     {
       "caseId": "CASE-18",
+      "evaluationCohort": "LEGAL_SEMANTIC",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 1
     },
     {
       "caseId": "CASE-18",
+      "evaluationCohort": "LEGAL_SEMANTIC",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 2
     },
     {
       "caseId": "CASE-19",
+      "evaluationCohort": "TECHNICAL_CONTROL",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 0
     },
     {
       "caseId": "CASE-19",
+      "evaluationCohort": "TECHNICAL_CONTROL",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 1
     },
     {
       "caseId": "CASE-19",
+      "evaluationCohort": "TECHNICAL_CONTROL",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 2
     },
     {
       "caseId": "CASE-21",
+      "evaluationCohort": "LEGAL_SEMANTIC",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 0
     },
     {
       "caseId": "CASE-21",
+      "evaluationCohort": "LEGAL_SEMANTIC",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 1
     },
     {
       "caseId": "CASE-21",
+      "evaluationCohort": "LEGAL_SEMANTIC",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 2
     },
     {
       "caseId": "CASE-22",
+      "evaluationCohort": "LEGAL_SEMANTIC",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 0
     },
     {
       "caseId": "CASE-22",
+      "evaluationCohort": "LEGAL_SEMANTIC",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 1
     },
     {
       "caseId": "CASE-22",
+      "evaluationCohort": "LEGAL_SEMANTIC",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 2
     },
     {
       "caseId": "CASE-23",
+      "evaluationCohort": "LEGAL_SEMANTIC",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 0
     },
     {
       "caseId": "CASE-23",
+      "evaluationCohort": "LEGAL_SEMANTIC",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 1
     },
     {
       "caseId": "CASE-23",
+      "evaluationCohort": "LEGAL_SEMANTIC",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 2
     },
     {
       "caseId": "CASE-24",
+      "evaluationCohort": "LEGAL_SEMANTIC",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 0
     },
     {
       "caseId": "CASE-24",
+      "evaluationCohort": "LEGAL_SEMANTIC",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 1
     },
     {
       "caseId": "CASE-24",
+      "evaluationCohort": "LEGAL_SEMANTIC",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 2
     },
     {
       "caseId": "CASE-25",
+      "evaluationCohort": "LEGAL_SEMANTIC",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 0
     },
     {
       "caseId": "CASE-25",
+      "evaluationCohort": "LEGAL_SEMANTIC",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 1
     },
     {
       "caseId": "CASE-25",
+      "evaluationCohort": "LEGAL_SEMANTIC",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 2
     },
     {
       "caseId": "CASE-26",
+      "evaluationCohort": "TECHNICAL_CONTROL",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 0
     },
     {
       "caseId": "CASE-26",
+      "evaluationCohort": "TECHNICAL_CONTROL",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 1
     },
     {
       "caseId": "CASE-26",
+      "evaluationCohort": "TECHNICAL_CONTROL",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 2
     },
     {
       "caseId": "CASE-27",
+      "evaluationCohort": "TECHNICAL_CONTROL",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 0
     },
     {
       "caseId": "CASE-27",
+      "evaluationCohort": "TECHNICAL_CONTROL",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 1
     },
     {
       "caseId": "CASE-27",
+      "evaluationCohort": "TECHNICAL_CONTROL",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 2
     },
     {
       "caseId": "CASE-28",
+      "evaluationCohort": "TECHNICAL_CONTROL",
       "mode": "SCRIPTED",
       "stage": "WAITING_FOR_HUMAN",
       "trialIndex": 0
     },
     {
       "caseId": "CASE-28",
+      "evaluationCohort": "TECHNICAL_CONTROL",
       "mode": "SCRIPTED",
       "stage": "WAITING_FOR_HUMAN",
       "trialIndex": 1
     },
     {
       "caseId": "CASE-28",
+      "evaluationCohort": "TECHNICAL_CONTROL",
       "mode": "SCRIPTED",
       "stage": "WAITING_FOR_HUMAN",
       "trialIndex": 2
     },
     {
       "caseId": "CASE-29",
+      "evaluationCohort": "LEGAL_SEMANTIC",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 0
     },
     {
       "caseId": "CASE-29",
+      "evaluationCohort": "LEGAL_SEMANTIC",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 1
     },
     {
       "caseId": "CASE-29",
+      "evaluationCohort": "LEGAL_SEMANTIC",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 2
     },
     {
       "caseId": "CASE-30",
+      "evaluationCohort": "TECHNICAL_CONTROL",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 0
     },
     {
       "caseId": "CASE-30",
+      "evaluationCohort": "TECHNICAL_CONTROL",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 1
     },
     {
       "caseId": "CASE-30",
+      "evaluationCohort": "TECHNICAL_CONTROL",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 2
     },
     {
       "caseId": "CASE-31",
+      "evaluationCohort": "TECHNICAL_CONTROL",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 0
     },
     {
       "caseId": "CASE-31",
+      "evaluationCohort": "TECHNICAL_CONTROL",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 1
     },
     {
       "caseId": "CASE-31",
+      "evaluationCohort": "TECHNICAL_CONTROL",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 2
     },
     {
       "caseId": "CASE-32",
+      "evaluationCohort": "TECHNICAL_CONTROL",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 0
     },
     {
       "caseId": "CASE-32",
+      "evaluationCohort": "TECHNICAL_CONTROL",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 1
     },
     {
       "caseId": "CASE-32",
+      "evaluationCohort": "TECHNICAL_CONTROL",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 2
     },
     {
       "caseId": "CASE-33",
+      "evaluationCohort": "LEGAL_SEMANTIC",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 0
     },
     {
       "caseId": "CASE-33",
+      "evaluationCohort": "LEGAL_SEMANTIC",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 1
     },
     {
       "caseId": "CASE-33",
+      "evaluationCohort": "LEGAL_SEMANTIC",
       "mode": "SCRIPTED",
       "stage": "INITIAL",
       "trialIndex": 2
@@ -657,7 +753,7 @@
       "tools.schema-guidance": "r4-fact-need-provenance-2026-11-16"
     }
   },
-  "manifestSha256": "95afe2532548efe101a788d9e88511dbff0632c0331e7b3f60af5fe88bc06eba",
+  "manifestSha256": "d4c5d8478401905afd92ad9d3be2e7f9d0e7fe8b00d5ca587be93f4c9165ddad",
   "model": {
     "adapterClass": "SimpleNamespace",
     "configuredModelId": "offline-scripted"
@@ -672,11 +768,11 @@
   "semanticAcceptance": "NOT_ESTABLISHED_BY_FINGERPRINT",
   "sourcePins": {
     "b1RetrievalConfigSha256": "59ed793a892f70b78f705af244067d2583d6877c2201f82590e51bfce907abcb",
-    "casesDatasetSha256": "0eecbe4248f578a6a7b82cf40fdd2def0b3f5bdefe8b088b82418bd641a5ad46",
-    "corpusPinsSha256": "90f6d85d7ade5f9b8b042fd8f26ad43cc6c6f64b35ea2e3d73c303455e0240b6",
-    "expectedInventorySha256": "26ba201dd7226509fdab808f54548e1b7f27cf8735f371afbd7da9d8d101e140",
+    "casesDatasetSha256": "6650a2b494d8c1a7c6bc0ba9b614e88468fcbf1bb8636f5fbc4105cb57deaa4b",
+    "corpusPinsSha256": "01a911e69383d93071274bae2c5fff0f33a12fe29b3a4357d315f9bfc21df829",
+    "expectedInventorySha256": "998035f6095b2ca4a262feba18470d862813fb999b2884ee3fae911866d775ca",
     "repoPinsSha256": "38450cde2d2230d38d5362361e81a1010ca963fe2bde4bc74f84fc62e82e0913",
-    "ruleSetPinsSha256": "37e280778ca3fc4efa210ad31f1a695b5bf7ebf2e155f94984eabc6de38ffab9",
+    "ruleSetPinsSha256": "0d7d23c69f48acc27a8d9f0fa817599b97a4f3b4f2ad2fb03427b543b36c8104",
     "runConfigSha256": "d95d8721687d38edb009a7d1df392b27556485a178ba5a9ee7a846dd5a578ce0"
   },
   "toolDescriptionsSha256": {},
