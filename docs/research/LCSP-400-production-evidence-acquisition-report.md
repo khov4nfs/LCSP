@@ -87,3 +87,23 @@ LIVE model-provider execution was not executed in R7/R8 for the following object
 1. **Credentials & Isolation**: No live LLM provider API keys (`OPENAI_API_KEY`, `LCSP_LLM_KEY`) were configured or available in the local evaluation environment. Invoking live production endpoints would violate the strict read-only boundary on production systems.
 2. **Deterministic Baseline Priority**: The frozen SCRIPTED baseline across the official Vietnamese cohort (`proposals.v2`) provides 100% reproducible, zero-cost offline verification ($0.00 incurred of the authorized $100 ceiling) across all 30 candidate cases, 6 semantic groups, and 7 counterfactual pairs.
 3. **Metric Integrity**: Scoring status remains `NOT_SCORED` with zero reviewed denominator; executing live model calls prior to authenticating independent human legal gold would incur model costs without enabling legal rubric scoring.
+
+
+---
+
+## 6. Seven-Row Production Rule & Requirement Lineage Matrix
+
+All seven production `PreparationRuleResult` rows map 1-to-1 through `actual_preparation_normalization_receipt.json` to `actual_preparation_output.json` (`semanticGraph.claims[]` and `rules[]`) and `actual_source_graph.json` (`142-2026-ND-CP`).
+
+| # | `productionRecordId` (prefix) | `preparationRunId` (prefix) | `normalizedClaimId` | `normalizedRuleId` | Persisted `ruleCode` -> Normalized `ruleCode` | `sourceNodeId` (prefix) & Locator |
+|---|---|---|---|---|---|---|
+| 1 | `5320857b` | `1e6ea211` | `prep-actual-claim-001` | `prep-actual-rule-001` | `39d40cf4...:check-classification-dossier` -> **exact match** | `c1-12` (`Điều 12 khoản 1`) |
+| 2 | `68603287` | `595c70af` | `prep-actual-claim-002` | `prep-actual-rule-002` | `84539e58...:check-dossier-identification` -> **exact match** | `p2a-12` (`Điều 12 khoản 2 điểm a`) |
+| 3 | `9912a814` | `77a3c651` | `prep-actual-claim-003` | `prep-actual-rule-003` | `ed497d38...:check-dossier-risk-management` -> **exact match** | `p2d-12` (`Điều 12 khoản 2 điểm d`) |
+| 4 | `a1ab1a0a` | `7b8e4f90` | `prep-actual-claim-004` | `prep-actual-rule-004` | `18f9ef94...:check-ai-transparency-marking` -> `8b723a35...:check-notice-marking-labeling` | `p2a-16` (`Điều 16 khoản 1, khoản 2 điểm a`) |
+| 5 | `fbe10d38` | `eed35f59` | `prep-actual-claim-005` | `prep-actual-rule-005` | `8e4d3a21...:check-usage-instructions-limits` -> `babca887...:check-usage-information` | `p2b-16` (`Điều 16 khoản 2 điểm b`) |
+| 6 | `fb1fcac6` | `a34323b0` | `prep-actual-claim-006` | `prep-actual-rule-006` | `5170d192...:check-machine-readable-metadata-structure` -> `b61f8877...:check-mark-in-file-structure` | `p2a-17` (`Điều 17 khoản 2 điểm a`) |
+| 7 | `b10fc556` | `48d62c38` | `prep-actual-claim-007` | `prep-actual-rule-007` | `a0f2b381...:check-marking-capability-lifecycle` -> `ec066633...:check-marking-persistence` | `c4-17` (`Điều 17 khoản 4`) |
+
+- **Deterministic Normalization Contract**: Targets 001–003 preserve their persisted `ruleCode` verbatim; targets 004–007 apply the explicit `PRODUCTION_RULE_CODE_NORMALIZATION_MAP` documented in `preparation_adapter.py`. Any unexplained `ruleCode` drift fails closed with `PREPARATION_NORMALIZED_CONTENT_MISMATCH`.
+- **Persisted Requirement Limitation Disclosure**: The production `PreparationRuleResult` export (`actual_preparation_raw_sanitized_export.json`) does not persist standalone `legalRequirements` rows. Accordingly, `rules[].legalRequirements[]` in `actual_preparation_output.json` are normalized derivations bound to each rule's UUID prefix and `targetObligation`, not byte-identical historical database rows.

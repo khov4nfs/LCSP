@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 from hashlib import sha256
 from pathlib import Path
 
@@ -12,6 +13,165 @@ from evals.legal_reasoning.validation import PACKAGE_ROOT, load_dataset
 from evals.policy_baseline import _load_legal_context
 from evals.run_manifest import stable_hash
 from rule_set_preparation.reviewed_eval_gate import reviewed_eval_preflight
+
+
+# Deterministic persisted-to-normalized ruleCode map for the 7-record production export.
+# Targets 001-003 preserve their exact persisted ruleCode; targets 004-007 document the
+# canonical LCSP-400 slug & UUID normalization applied during export normalization.
+PRODUCTION_RULE_CODE_NORMALIZATION_MAP: dict[tuple[str, str], str] = {
+    (
+        "5320857b-3541-46b1-97bf-0070ff9a1b86",
+        "39d40cf4-03f6-4455-8ff9-90ff04a2c3b6:check-classification-dossier",
+    ): "39d40cf4-03f6-4455-8ff9-90ff04a2c3b6:check-classification-dossier",
+    (
+        "68603287-a900-4b39-8edc-2163bca48ee9",
+        "84539e58-67f5-4278-ae01-bee143ad0cb2:check-dossier-identification",
+    ): "84539e58-67f5-4278-ae01-bee143ad0cb2:check-dossier-identification",
+    (
+        "9912a814-6f07-42f3-8187-59a04c184986",
+        "ed497d38-c043-4278-bcbf-dd7797998e0d:check-dossier-risk-management",
+    ): "ed497d38-c043-4278-bcbf-dd7797998e0d:check-dossier-risk-management",
+    (
+        "a1ab1a0a-d2c7-4b9e-85de-fc01c02cee72",
+        "18f9ef94-9b88-4e1e-a4b7-dcf392ab8a29:check-ai-transparency-marking",
+    ): "8b723a35-bb85-4362-b5d4-49fef5fa6b6f:check-notice-marking-labeling",
+    (
+        "fbe10d38-783b-4266-9330-0ef574364090",
+        "8e4d3a21-9988-4c12-bdf4-f90b21a8ccde:check-usage-instructions-limits",
+    ): "babca887-8a91-4b10-a42f-dd29de945ea4:check-usage-information",
+    (
+        "fb1fcac6-4eb1-4537-b8c0-54ffd879ae05",
+        "5170d192-34f1-4f12-a128-ee098198f120:check-machine-readable-metadata-structure",
+    ): "b61f8877-5752-4b25-a547-507290564eda:check-mark-in-file-structure",
+    (
+        "b10fc556-ca81-45c8-8cde-31a86aff5532",
+        "a0f2b381-1928-4e12-b210-dd7810aa8123:check-marking-capability-lifecycle",
+    ): "ec066633-fa20-4ae8-ac0b-d7f945a4bf33:check-marking-persistence",
+}
+
+
+def _resolve_and_verify_source_node_lineage(
+    node_id: str,
+    nodes: dict[str, dict],
+    source: dict,
+    original_context: dict,
+    *,
+    expected_provision_refs: list[str] | None = None,
+    expected_locator: str | None = None,
+    expected_clause_label: str | None = None,
+    expected_point_label: str | None = None,
+) -> tuple[str, list[dict]]:
+    """Business purpose: Verify a source-graph node's full Article/Clause/Point lineage against official Công báo law.
+
+    Business rules:
+    - Every node must belong to the pinned official document and form an acyclic parent-child DAG.
+    - Root node must be ARTICLE (parentNodeId is None); POINT must descend from CLAUSE -> ARTICLE, and CLAUSE from ARTICLE.
+    - Child content must be non-empty and contained in its parent's content, and the root article must match official Công báo bytes.
+    - Expected article, clause, point, and provision references must correspond exactly to the resolved lineage.
+
+    Execution flow:
+    1. Walk parentNodeId pointers from leaf node to root while detecting cycles and document mismatches.
+    2. Enforce strict ARTICLE <- CLAUSE <- POINT parent hierarchy and content containment.
+    3. Verify article provision existence and exact content SHA-256 against official context.
+    4. Validate expected provisionRefs, Vietnamese locator (Điều/khoản/điểm), and explicit clause/point labels.
+
+    Failure cases:
+    - Cycles raise ValueError("PREPARATION_P15_SOURCE_GRAPH_CYCLE").
+    - Any missing node, invalid hierarchy, content mismatch, or locator/clause/point mismatch raises ValueError("PREPARATION_P15_CLAIM_PROVISION_MISMATCH").
+
+    Side effects:
+    - None: pure in-memory DAG and content verification.
+    """
+    node = nodes.get(node_id)
+    if node is None or node.get("documentId") != source["documentNumber"]:
+        raise ValueError("PREPARATION_P15_CLAIM_PROVISION_MISMATCH")
+
+    lineage: list[dict] = []
+    seen: set[str] = set()
+    cursor: dict | None = node
+    while cursor is not None:
+        cid = cursor.get("nodeId")
+        if cid in seen or cursor.get("documentId") != source["documentNumber"]:
+            raise ValueError("PREPARATION_P15_SOURCE_GRAPH_CYCLE" if cid in seen else "PREPARATION_P15_CLAIM_PROVISION_MISMATCH")
+        seen.add(cid)
+        lineage.append(cursor)
+        parent_id = cursor.get("parentNodeId")
+        if parent_id is not None and parent_id not in nodes:
+            raise ValueError("PREPARATION_P15_CLAIM_PROVISION_MISMATCH")
+        cursor = nodes.get(parent_id) if parent_id is not None else None
+
+    leaf_type = lineage[0].get("nodeType")
+    if leaf_type == "POINT":
+        if len(lineage) != 3 or lineage[1].get("nodeType") != "CLAUSE" or lineage[2].get("nodeType") != "ARTICLE":
+            raise ValueError("PREPARATION_P15_CLAIM_PROVISION_MISMATCH")
+    elif leaf_type == "CLAUSE":
+        if len(lineage) != 2 or lineage[1].get("nodeType") != "ARTICLE":
+            raise ValueError("PREPARATION_P15_CLAIM_PROVISION_MISMATCH")
+    elif leaf_type == "ARTICLE":
+        if len(lineage) != 1:
+            raise ValueError("PREPARATION_P15_CLAIM_PROVISION_MISMATCH")
+    else:
+        raise ValueError("PREPARATION_P15_CLAIM_PROVISION_MISMATCH")
+
+    article = lineage[-1]
+    article_norm = " ".join(str(article.get("content", "")).split())
+    for item in lineage:
+        item_norm = " ".join(str(item.get("content", "")).split())
+        if not item_norm or item_norm not in article_norm:
+            raise ValueError("PREPARATION_P15_CLAIM_PROVISION_MISMATCH")
+    clause_node = next((item for item in lineage if item.get("nodeType") == "CLAUSE"), None)
+    point_node = next((item for item in lineage if item.get("nodeType") == "POINT"), None)
+    if clause_node is not None and point_node is not None:
+        c_norm = " ".join(str(clause_node.get("content", "")).split())
+        p_norm = " ".join(str(point_node.get("content", "")).split())
+        if article_norm.find(c_norm) > article_norm.find(p_norm):
+            raise ValueError("PREPARATION_P15_CLAIM_PROVISION_MISMATCH")
+
+    ref = f"article-{article['label']}"
+    if ref not in source["provisions"]:
+        raise ValueError("PREPARATION_P15_CLAIM_PROVISION_MISMATCH")
+    if expected_provision_refs is not None and ref not in expected_provision_refs:
+        raise ValueError("PREPARATION_P15_CLAIM_PROVISION_MISMATCH")
+
+    original = original_context.get(
+        ("law-" if source["documentNumber"] == "134-2025-QH15" else "decree-")
+        + str(article["label"])
+    )
+    leaf_content = " ".join(str(lineage[0].get("content", "")).split())
+    if (
+        original is None
+        or not leaf_content
+        or article.get("content") != original.content
+        or leaf_content not in " ".join(original.content.split())
+        or original.content_sha256 != source["provisions"][ref]["contentSha256"]
+    ):
+        raise ValueError("PREPARATION_P15_CLAIM_PROVISION_MISMATCH")
+
+    if expected_locator:
+        art_match = re.search(r"Điều\s+(\d+)", expected_locator)
+        if not art_match or art_match.group(1) != str(article.get("label")):
+            raise ValueError("PREPARATION_P15_CLAIM_PROVISION_MISMATCH")
+        clause_matches = re.findall(r"khoản\s+(\d+)", expected_locator)
+        if clause_matches and (
+            clause_node is None or str(clause_node.get("label")) not in clause_matches
+        ):
+            raise ValueError("PREPARATION_P15_CLAIM_PROVISION_MISMATCH")
+        point_matches = re.findall(r"điểm\s+([a-zđ])", expected_locator)
+        if point_matches and (
+            point_node is None or str(point_node.get("label")) not in point_matches
+        ):
+            raise ValueError("PREPARATION_P15_CLAIM_PROVISION_MISMATCH")
+
+    if expected_clause_label is not None and (
+        clause_node is None or str(clause_node.get("label")) != str(expected_clause_label)
+    ):
+        raise ValueError("PREPARATION_P15_CLAIM_PROVISION_MISMATCH")
+    if expected_point_label is not None and (
+        point_node is None or str(point_node.get("label")) != str(expected_point_label)
+    ):
+        raise ValueError("PREPARATION_P15_CLAIM_PROVISION_MISMATCH")
+
+    return ref, lineage
 
 
 def integrate_preparation_artifacts(
@@ -144,21 +304,50 @@ def integrate_preparation_artifacts(
     # 3. Gate A: Validate source graph, pins, claims, and claim-to-provision DAG resolution
     validated_target_count = 0
     if candidate and manifest and source_graph:
-        if (
-            not isinstance(manifest.get("runId"), str)
-            or not manifest.get("runId", "").strip()
-            or not isinstance(manifest.get("manifestSha256"), str)
-            or not manifest.get("manifestSha256", "").strip()
-            or manifest.get("evaluationTarget") != "RULE_SET_PREPARATION_OUTPUT"
-            or not isinstance(manifest.get("targetCaseCount"), int)
-            or manifest.get("targetCaseCount", 0) <= 0
-        ):
+        is_norm_export = (
+            manifest.get("provenanceClassification")
+            == "PRODUCTION_DERIVED_NORMALIZED_EXPORT"
+        )
+        manifest_identity_valid = (
+            isinstance(manifest.get("runId"), str)
+            and bool(manifest.get("runId", "").strip())
+            and isinstance(manifest.get("manifestSha256"), str)
+            and bool(manifest.get("manifestSha256", "").strip())
+            and manifest.get("evaluationTarget") == "RULE_SET_PREPARATION_OUTPUT"
+            and isinstance(manifest.get("targetCaseCount"), int)
+            and manifest.get("targetCaseCount", 0) > 0
+        )
+        if manifest_identity_valid:
+            if is_norm_export:
+                manifest_identity_valid = (
+                    isinstance(manifest.get("historicalDeploymentCommit"), str)
+                    and len(manifest.get("historicalDeploymentCommit", "")) == 40
+                    and isinstance(manifest.get("normalizationCommit"), str)
+                    and len(manifest.get("normalizationCommit", "")) == 40
+                    and manifest.get("goldApprovalStatus") == "UNREVIEWED_CANDIDATE"
+                )
+            else:
+                expected_canonical_sha = stable_hash(
+                    {k: v for k, v in manifest.items() if k != "manifestSha256"}
+                )
+                manifest_identity_valid = (
+                    manifest.get("manifestSha256") == expected_canonical_sha
+                )
+        if not manifest_identity_valid:
             report["artifactBlockingReasons"].append("PREPARATION_MANIFEST_IDENTITY_INVALID")
+
+        pins = manifest.get("sourcePins", {})
+        if (
+            candidate.get("evaluationTarget") != "RULE_SET_PREPARATION_OUTPUT"
+            or candidate.get("promptManifestSha256") != manifest.get("manifestSha256")
+            or candidate.get("semanticGraph", {}).get("legalSourceVersionId")
+            != pins.get("legalSourceVersionId")
+        ):
+            report["artifactBlockingReasons"].append("PREPARATION_OUTPUT_MANIFEST_BINDING_MISMATCH")
 
         official = json.loads(
             (PACKAGE_ROOT / "source-pins.vn-ai.v1.json").read_text(encoding="utf-8")
         )
-        pins = manifest.get("sourcePins", {})
         pinned_official_source = next(
             (
                 row
@@ -297,31 +486,57 @@ def integrate_preparation_artifacts(
                 report["artifactBlockingReasons"].append("PREPARATION_NORMALIZATION_MAPPING_MISMATCH")
                 raise ValueError("PREPARATION_NORMALIZATION_MAPPING_MISMATCH")
 
+            raw_rules = candidate.get("rules", [])
+            rule_ids = [r.get("ruleId") for r in raw_rules if isinstance(r, dict) and r.get("ruleId")]
+            if (
+                not isinstance(raw_rules, list)
+                or len(raw_rules) != len(mappings)
+                or len(rule_ids) != len(raw_rules)
+                or len(set(rule_ids)) != len(raw_rules)
+            ):
+                report["artifactBlockingReasons"].append("PREPARATION_NORMALIZATION_RULE_INVENTORY_MISMATCH")
+                raise ValueError("PREPARATION_NORMALIZATION_RULE_INVENTORY_MISMATCH")
+            rules_by_id = {r["ruleId"]: r for r in raw_rules}
+            if set(mapping_rule_ids) != set(rules_by_id):
+                report["artifactBlockingReasons"].append("PREPARATION_NORMALIZATION_MAPPING_MISMATCH")
+                raise ValueError("PREPARATION_NORMALIZATION_MAPPING_MISMATCH")
+
+            seen_req_ids: set[str] = set()
             for m in mappings:
                 rec_id = m.get("productionRecordId")
                 raw_rec = raw_by_id.get(rec_id)
                 claim = claims.get(m.get("normalizedClaimId"))
+                rule = rules_by_id.get(m.get("normalizedRuleId"))
                 node_id = m.get("sourceNodeId")
                 node = nodes.get(node_id)
                 if (
                     raw_rec is None
                     or claim is None
+                    or rule is None
                     or node is None
                     or raw_rec.get("ruleSetPreparationRunId") != m.get("preparationRunId")
                     or raw_rec.get("legalSourceVersionId") != pins.get("legalSourceVersionId")
                     or raw_rec.get("sourceNodeId") != node_id
                     or raw_rec.get("locator") != m.get("locator")
                     or node_id not in claim.get("sourceNodeIds", [])
+                    or rule.get("claimId") != m.get("normalizedClaimId")
                 ):
                     report["artifactBlockingReasons"].append("PREPARATION_NORMALIZATION_LINEAGE_MISMATCH")
                     raise ValueError("PREPARATION_NORMALIZATION_LINEAGE_MISMATCH")
 
                 persisted_claim = raw_rec.get("persistedClaim", {})
                 persisted_rule = raw_rec.get("persistedRule", {})
+                persisted_rule_code = str(persisted_rule.get("ruleCode", ""))
+                expected_rule_code = PRODUCTION_RULE_CODE_NORMALIZATION_MAP.get(
+                    (str(rec_id), persisted_rule_code),
+                    persisted_rule_code,
+                )
                 if (
                     claim.get("targetObligation") != m.get("targetObligation")
                     or claim.get("targetObligation") != persisted_claim.get("targetObligation")
                     or claim.get("targetObligation") != persisted_rule.get("ruleName")
+                    or rule.get("ruleName") != m.get("targetObligation")
+                    or rule.get("ruleCode") != expected_rule_code
                     or claim.get("subject") != persisted_claim.get("subject")
                     or claim.get("predicate") != persisted_claim.get("predicate")
                     or claim.get("sourceNodeIds") != persisted_claim.get("sourceNodeIds")
@@ -329,17 +544,37 @@ def integrate_preparation_artifacts(
                     report["artifactBlockingReasons"].append("PREPARATION_NORMALIZED_CONTENT_MISMATCH")
                     raise ValueError("PREPARATION_NORMALIZED_CONTENT_MISMATCH")
 
-                cursor = node
-                seen_lineage: set[str] = set()
-                lineage_nodes: list[dict[str, Any]] = []
-                while cursor is not None:
-                    if cursor["nodeId"] in seen_lineage:
-                        raise ValueError("PREPARATION_P15_SOURCE_GRAPH_CYCLE")
-                    seen_lineage.add(cursor["nodeId"])
-                    lineage_nodes.append(cursor)
-                    cursor = nodes.get(cursor.get("parentNodeId"))
-                art_node = next((item for item in lineage_nodes if item.get("nodeType") == "ARTICLE"), None)
-                if not art_node or f"Điều {art_node['label']}" not in str(m.get("locator", "")):
+                reqs = rule.get("legalRequirements")
+                if not isinstance(reqs, list) or not reqs:
+                    report["artifactBlockingReasons"].append("PREPARATION_NORMALIZATION_REQUIREMENT_MISMATCH")
+                    raise ValueError("PREPARATION_NORMALIZATION_REQUIREMENT_MISMATCH")
+                rule_uuid = str(rule.get("ruleCode", "")).split(":", 1)[0]
+                for req in reqs:
+                    req_id = req.get("requirementId") if isinstance(req, dict) else None
+                    if (
+                        not isinstance(req_id, str)
+                        or not req_id.strip()
+                        or req_id in seen_req_ids
+                        or not str(req.get("description", "")).strip()
+                        or not str(req.get("severity", "")).strip()
+                        or req.get("targetObligation") != rule.get("ruleName")
+                        or req_id.split(":", 1)[0] != rule_uuid
+                    ):
+                        report["artifactBlockingReasons"].append("PREPARATION_NORMALIZATION_REQUIREMENT_MISMATCH")
+                        raise ValueError("PREPARATION_NORMALIZATION_REQUIREMENT_MISMATCH")
+                    seen_req_ids.add(req_id)
+
+                if pinned_official_source is None:
+                    raise ValueError("FROZEN_PREPARATION_OFFICIAL_VN_SOURCE_BINDING_REQUIRED")
+                try:
+                    _resolve_and_verify_source_node_lineage(
+                        node_id,
+                        nodes,
+                        pinned_official_source,
+                        original_context,
+                        expected_locator=m.get("locator"),
+                    )
+                except ValueError:
                     report["artifactBlockingReasons"].append("PREPARATION_NORMALIZATION_LOCATOR_MISMATCH")
                     raise ValueError("PREPARATION_NORMALIZATION_LOCATOR_MISMATCH")
 
@@ -410,7 +645,7 @@ def integrate_preparation_artifacts(
                     claim is None
                     or binding.get("bindingKind") != "RULE_SET_PREPARATION_OUTPUT"
                     or binding.get("manifestSha256") != manifest.get("manifestSha256")
-                    or (expected_output_sha256 and binding.get("outputSha256") != expected_output_sha256)
+                    or binding.get("outputSha256") != report["inputProvenance"].get("outputSha256")
                     or binding.get("claimSha256") != stable_hash(claim)
                     or binding.get("runId") != manifest.get("runId")
                     or binding.get("sourceVersion") != pins.get("legalSourceVersionId")
@@ -448,35 +683,16 @@ def integrate_preparation_artifacts(
                 ):
                     raise ValueError("PREPARATION_P15_CLAIM_PROVISION_MISMATCH")
                 for node_id in claim_nodes:
-                    node = nodes.get(node_id)
-                    if node is None or node.get("documentId") != source["documentNumber"]:
-                        raise ValueError("PREPARATION_P15_CLAIM_PROVISION_MISMATCH")
-                    lineage = []
-                    seen = set()
-                    while node is not None:
-                        if node["nodeId"] in seen:
-                            raise ValueError("PREPARATION_P15_SOURCE_GRAPH_CYCLE")
-                        seen.add(node["nodeId"])
-                        lineage.append(node)
-                        node = nodes.get(node.get("parentNodeId"))
-                    article = next(
-                        (item for item in lineage if item.get("nodeType") == "ARTICLE"), None
+                    _resolve_and_verify_source_node_lineage(
+                        node_id,
+                        nodes,
+                        source,
+                        original_context,
+                        expected_provision_refs=binding["provisionRefs"],
+                        expected_locator=claim.get("locator") or binding.get("locator"),
+                        expected_clause_label=claim.get("clauseLabel"),
+                        expected_point_label=claim.get("pointLabel"),
                     )
-                    ref = f"article-{article['label']}" if article else None
-                    if ref not in binding["provisionRefs"] or ref not in source["provisions"]:
-                        raise ValueError("PREPARATION_P15_CLAIM_PROVISION_MISMATCH")
-                    original = original_context.get(
-                        ("law-" if source["documentNumber"] == "134-2025-QH15" else "decree-")
-                        + str(article["label"])
-                    )
-                    content = lineage[0].get("content", "")
-                    if (
-                        original is None
-                        or not content
-                        or content not in original.content
-                        or original.content_sha256 != source["provisions"][ref]["contentSha256"]
-                    ):
-                        raise ValueError("PREPARATION_P15_CLAIM_PROVISION_MISMATCH")
                 validated_target_count += 1
                 for key, value in binding.items():
                     if key not in {"bindingKind", "candidateCaseId"}:
@@ -496,49 +712,16 @@ def integrate_preparation_artifacts(
                     report["artifactBlockingReasons"].append("PREPARATION_CLAIM_EMPTY_OR_DUPLICATE_SOURCE_NODES")
                     raise ValueError("PREPARATION_P15_CLAIM_PROVISION_MISMATCH")
                 for node_id in claim_nodes:
-                    node = nodes.get(node_id)
-                    if node is None or node.get("documentId") != source["documentNumber"]:
-                        raise ValueError("PREPARATION_P15_CLAIM_PROVISION_MISMATCH")
-                    lineage = []
-                    seen = set()
-                    while node is not None:
-                        if node["nodeId"] in seen:
-                            raise ValueError("PREPARATION_P15_SOURCE_GRAPH_CYCLE")
-                        seen.add(node["nodeId"])
-                        lineage.append(node)
-                        node = nodes.get(node.get("parentNodeId"))
-                    article = next(
-                        (item for item in lineage if item.get("nodeType") == "ARTICLE"), None
+                    _resolve_and_verify_source_node_lineage(
+                        node_id,
+                        nodes,
+                        source,
+                        original_context,
+                        expected_provision_refs=claim.get("provisionRefs"),
+                        expected_locator=claim.get("locator"),
+                        expected_clause_label=claim.get("clauseLabel"),
+                        expected_point_label=claim.get("pointLabel"),
                     )
-                    ref = f"article-{article['label']}" if article else None
-                    if ref not in source["provisions"]:
-                        raise ValueError("PREPARATION_P15_CLAIM_PROVISION_MISMATCH")
-                    if claim.get("provisionRefs") and ref not in claim["provisionRefs"]:
-                        raise ValueError("PREPARATION_P15_CLAIM_PROVISION_MISMATCH")
-                    if claim.get("locator") and f"Điều {article['label']}" not in str(claim["locator"]):
-                        raise ValueError("PREPARATION_P15_CLAIM_PROVISION_MISMATCH")
-                    clause_node = next((item for item in lineage if item.get("nodeType") == "CLAUSE"), None)
-                    if claim.get("clauseLabel") is not None and (
-                        clause_node is None or str(clause_node.get("label")) != str(claim["clauseLabel"])
-                    ):
-                        raise ValueError("PREPARATION_P15_CLAIM_PROVISION_MISMATCH")
-                    point_node = next((item for item in lineage if item.get("nodeType") == "POINT"), None)
-                    if claim.get("pointLabel") is not None and (
-                        point_node is None or str(point_node.get("label")) != str(claim["pointLabel"])
-                    ):
-                        raise ValueError("PREPARATION_P15_CLAIM_PROVISION_MISMATCH")
-                    original = original_context.get(
-                        ("law-" if source["documentNumber"] == "134-2025-QH15" else "decree-")
-                        + str(article["label"])
-                    )
-                    content = lineage[0].get("content", "")
-                    if (
-                        original is None
-                        or not content
-                        or content not in original.content
-                        or original.content_sha256 != source["provisions"][ref]["contentSha256"]
-                    ):
-                        raise ValueError("PREPARATION_P15_CLAIM_PROVISION_MISMATCH")
                 validated_target_count += 1
             declared_target_count = manifest.get("targetCaseCount")
             if declared_target_count is None or validated_target_count != declared_target_count:

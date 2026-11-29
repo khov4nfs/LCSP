@@ -553,6 +553,7 @@ def test_preparation_structural_fixture_reaches_shared_scorer_without_authentica
     manifest["manifestSha256"] = stable_hash(
         {k: v for k, v in manifest.items() if k != "manifestSha256"}
     )
+    output["evaluationTarget"] = "RULE_SET_PREPARATION_OUTPUT"
     output["promptManifestSha256"] = manifest["manifestSha256"]
     row = next(
         r
@@ -650,6 +651,7 @@ def test_preparation_structural_fixture_reaches_shared_scorer_without_authentica
     manifest["manifestSha256"] = stable_hash(
         {k: v for k, v in manifest.items() if k != "manifestSha256"}
     )
+    output["evaluationTarget"] = "RULE_SET_PREPARATION_OUTPUT"
     output["promptManifestSha256"] = manifest["manifestSha256"]
     paths["manifest"].write_text(json.dumps(manifest), encoding="utf-8")
     paths["output"].write_text(json.dumps(output), encoding="utf-8")
@@ -1230,6 +1232,7 @@ def _build_complete_synthetic_prep_fixture(tmp_path: Path, *, provenance: str = 
         "targetObligation": "Classify risk",
         "sourceNodeIds": ["syn-c1-12"],
     }
+    output["evaluationTarget"] = "RULE_SET_PREPARATION_OUTPUT"
     output["promptManifestSha256"] = manifest["manifestSha256"]
     output["semanticGraph"] = {
         "legalSourceVersionId": source_graph["legalSourceVersionId"],
@@ -1354,11 +1357,9 @@ def test_r11_p1_01_gate_a_positive_and_negative_controls(tmp_path, monkeypatch):
     assert report_a["scoringStatus"] == "SCORED"
     assert len(calls_a) == 1
 
-    # Control B: Invalid artifact (output hash mismatch) + valid synthetic approved gold -> Gate B passes, Gate A fails, scorer never called
+    # Control B: Invalid artifact (output hash mismatch) with COMPLETE valid scoring inputs -> Gate B passes, Gate A fails, scorer never called
     args_b = _build_complete_synthetic_prep_fixture(tmp_path / "ctrl_b", provenance="SYNTHETIC_TEST_ARTIFACT")
     args_b["expected_output_sha256"] = "0" * 64
-    args_b["annotations_path"] = None
-    args_b["judgments_path"] = None
     calls_b = []
     monkeypatch.setattr(
         prep_module,
@@ -1370,6 +1371,7 @@ def test_r11_p1_01_gate_a_positive_and_negative_controls(tmp_path, monkeypatch):
     assert report_b["artifactValidationStatus"] != "VALIDATED"
     assert "FROZEN_PREPARATION_OUTPUT_DIGEST_MISMATCH" in report_b["artifactBlockingReasons"]
     assert report_b["scoringStatus"] == "NOT_SCORED"
+    assert report_b["scoringReason"] == "ARTIFACT_VALIDATION_FAILED"
     assert len(calls_b) == 0
 
     # Control C: Valid artifact + unapproved gold -> Gate A passes, Gate B fails, scorer never called
@@ -1521,3 +1523,180 @@ def test_r11_p1_02_production_normalization_lineage_and_negative_controls(tmp_pa
     args_8["normalization_receipt_path"].write_text(json.dumps(rec_8), encoding="utf-8")
     with pytest.raises(ValueError, match="PREPARATION_NORMALIZED_CONTENT_MISMATCH"):
         integrate_preparation_artifacts(**args_8)
+
+
+def test_r12_p1_01_rule_and_requirement_lineage_regressions(tmp_path):
+    """Verify 7-record ruleCode, ruleName, claim binding, and legalRequirement lineage with fail-closed regressions."""
+    from evals.legal_reasoning.preparation_adapter import integrate_preparation_artifacts
+
+    prep_dir = PACKAGE_ROOT / "actual-preparation"
+
+    def _copy_prep(name: str) -> dict[str, Any]:
+        dest = tmp_path / name
+        dest.mkdir(parents=True, exist_ok=True)
+        for fname in [
+            "actual_preparation_output.json",
+            "actual_preparation_manifest.json",
+            "actual_preparation_gold.json",
+            "actual_preparation_normalization_receipt.json",
+            "actual_preparation_raw_sanitized_export.json",
+            "actual_source_graph.json",
+        ]:
+            (dest / fname).write_bytes((prep_dir / fname).read_bytes())
+        return {
+            "output_path": dest / "actual_preparation_output.json",
+            "manifest_path": dest / "actual_preparation_manifest.json",
+            "gold_path": dest / "actual_preparation_gold.json",
+            "approved_gold_sha256": None,
+            "expected_output_sha256": sha256((dest / "actual_preparation_output.json").read_bytes()).hexdigest(),
+            "expected_manifest_sha256": sha256((dest / "actual_preparation_manifest.json").read_bytes()).hexdigest(),
+            "expected_source_graph_sha256": sha256((dest / "actual_source_graph.json").read_bytes()).hexdigest(),
+            "source_graph_path": dest / "actual_source_graph.json",
+            "normalization_receipt_path": dest / "actual_preparation_normalization_receipt.json",
+        }
+
+    # 1. Valid 7-record normalization
+    ok = integrate_preparation_artifacts(**_copy_prep("ok"))
+    assert ok["artifactValidationStatus"] == "VALIDATED"
+    assert ok["artifactClassification"] == "VALIDATED_PRODUCTION_DERIVED_EXPORT"
+
+    # Helper to mutate output and recompute caller-controlled hashes
+    def _mutate_output(name: str, mutator) -> dict[str, Any]:
+        args = _copy_prep(name)
+        out = json.loads(args["output_path"].read_text(encoding="utf-8"))
+        mutator(out)
+        args["output_path"].write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
+        new_sha = sha256(args["output_path"].read_bytes()).hexdigest()
+        args["expected_output_sha256"] = new_sha
+        rec = json.loads(args["normalization_receipt_path"].read_text(encoding="utf-8"))
+        rec["integrity"]["outputSha256"] = new_sha
+        args["normalization_receipt_path"].write_text(json.dumps(rec, ensure_ascii=False), encoding="utf-8")
+        return args
+
+    # 2. Nonexistent normalizedRuleId
+    args_nonexist = _copy_prep("nonexist_rule")
+    rec_ne = json.loads(args_nonexist["normalization_receipt_path"].read_text(encoding="utf-8"))
+    rec_ne["recordToClaimMappings"][0]["normalizedRuleId"] = "prep-actual-rule-999"
+    args_nonexist["normalization_receipt_path"].write_text(json.dumps(rec_ne), encoding="utf-8")
+    with pytest.raises(ValueError, match="PREPARATION_NORMALIZATION_MAPPING_MISMATCH"):
+        integrate_preparation_artifacts(**args_nonexist)
+
+    # 3. Duplicate rule identity
+    args_dup = _mutate_output("dup_rule", lambda o: o["rules"][1].__setitem__("ruleId", o["rules"][0]["ruleId"]))
+    with pytest.raises(ValueError, match="PREPARATION_NORMALIZATION_RULE_INVENTORY_MISMATCH"):
+        integrate_preparation_artifacts(**args_dup)
+
+    # 4. Swapped rule-to-claim association
+    def _swap_claim(o):
+        o["rules"][0]["claimId"], o["rules"][1]["claimId"] = o["rules"][1]["claimId"], o["rules"][0]["claimId"]
+
+    args_swap = _mutate_output("swap_rule_claim", _swap_claim)
+    with pytest.raises(ValueError, match="PREPARATION_NORMALIZATION_LINEAGE_MISMATCH"):
+        integrate_preparation_artifacts(**args_swap)
+
+    # 5. Changed ruleCode with recomputed hashes
+    args_code = _mutate_output("bad_rule_code", lambda o: o["rules"][3].__setitem__("ruleCode", "00000000-0000-0000-0000-000000000000:wrong-slug"))
+    with pytest.raises(ValueError, match="PREPARATION_NORMALIZED_CONTENT_MISMATCH"):
+        integrate_preparation_artifacts(**args_code)
+
+    # 6. Changed requirement identity or content with recomputed hashes
+    args_req_id = _mutate_output("bad_req_id", lambda o: o["rules"][0]["legalRequirements"][0].__setitem__("requirementId", "wrong-uuid:req"))
+    with pytest.raises(ValueError, match="PREPARATION_NORMALIZATION_REQUIREMENT_MISMATCH"):
+        integrate_preparation_artifacts(**args_req_id)
+
+    args_req_obl = _mutate_output("bad_req_obl", lambda o: o["rules"][0]["legalRequirements"][0].__setitem__("targetObligation", "Different obligation"))
+    with pytest.raises(ValueError, match="PREPARATION_NORMALIZATION_REQUIREMENT_MISMATCH"):
+        integrate_preparation_artifacts(**args_req_obl)
+
+    # 7. Missing or extra rule
+    args_missing = _mutate_output("missing_rule", lambda o: o["rules"].pop())
+    with pytest.raises(ValueError, match="PREPARATION_NORMALIZATION_RULE_INVENTORY_MISMATCH"):
+        integrate_preparation_artifacts(**args_missing)
+
+
+def test_r12_p1_02_manifest_identity_and_exact_locator_regressions(tmp_path):
+    """Verify canonical manifest identity, output-to-manifest binding, and exact Article/Clause/Point locator checks."""
+    from evals.legal_reasoning.preparation_adapter import integrate_preparation_artifacts
+    from evals.policy_baseline import _load_legal_context
+
+    # 1. Incorrect canonical manifest identity with valid external byte digest
+    args_bad_man = _build_complete_synthetic_prep_fixture(tmp_path / "bad_man", provenance="SYNTHETIC_TEST_ARTIFACT")
+    man = json.loads(args_bad_man["manifest_path"].read_text(encoding="utf-8"))
+    man["manifestSha256"] = "f" * 64  # does not match stable_hash(payload)
+    args_bad_man["manifest_path"].write_text(json.dumps(man), encoding="utf-8")
+    args_bad_man["expected_manifest_sha256"] = sha256(args_bad_man["manifest_path"].read_bytes()).hexdigest()
+    args_bad_man["annotations_path"] = None
+    args_bad_man["judgments_path"] = None
+    rep_bad_man = integrate_preparation_artifacts(**args_bad_man)
+    assert rep_bad_man["artifactValidationStatus"] == "INVALID"
+    assert "PREPARATION_MANIFEST_IDENTITY_INVALID" in rep_bad_man["artifactBlockingReasons"]
+
+    # 2. Incorrect output-to-manifest binding with recomputed external pins
+    args_bad_bind = _build_complete_synthetic_prep_fixture(tmp_path / "bad_bind", provenance="SYNTHETIC_TEST_ARTIFACT")
+    out_bb = json.loads(args_bad_bind["output_path"].read_text(encoding="utf-8"))
+    out_bb["promptManifestSha256"] = "e" * 64
+    args_bad_bind["output_path"].write_text(json.dumps(out_bb), encoding="utf-8")
+    args_bad_bind["expected_output_sha256"] = sha256(args_bad_bind["output_path"].read_bytes()).hexdigest()
+    args_bad_bind["annotations_path"] = None
+    args_bad_bind["judgments_path"] = None
+    rep_bad_bind = integrate_preparation_artifacts(**args_bad_bind)
+    assert rep_bad_bind["artifactValidationStatus"] == "INVALID"
+    assert "PREPARATION_OUTPUT_MANIFEST_BINDING_MISMATCH" in rep_bad_bind["artifactBlockingReasons"]
+
+    # 3. Same Article, wrong Clause; same Clause, wrong Point; wrong parent lineage; multi-component locator
+    context, _ = _load_legal_context()
+    decree_12_text = context["decree-12"].content
+    c2_text = next(line for line in decree_12_text.splitlines() if line.startswith("2."))
+    p2a_text = next(line for line in decree_12_text.splitlines() if line.startswith("a)"))
+    p2d_text = next(line for line in decree_12_text.splitlines() if line.startswith("d)"))
+
+    def _build_sg_case(name: str, locator: str, node_id: str, custom_nodes: list[dict] | None = None):
+        args = _build_complete_synthetic_prep_fixture(tmp_path / name, provenance="SYNTHETIC_TEST_ARTIFACT")
+        args["annotations_path"] = None
+        args["judgments_path"] = None
+        sg = {
+            "legalSourceVersionId": json.loads(args["source_graph_path"].read_text(encoding="utf-8"))["legalSourceVersionId"],
+            "nodes": custom_nodes or [
+                {"nodeId": "art-12", "parentNodeId": None, "documentId": "142-2026-ND-CP", "nodeType": "ARTICLE", "label": "12", "content": decree_12_text},
+                {"nodeId": "c1-12", "parentNodeId": "art-12", "documentId": "142-2026-ND-CP", "nodeType": "CLAUSE", "label": "1", "content": decree_12_text.splitlines()[2]},
+                {"nodeId": "c2-12", "parentNodeId": "art-12", "documentId": "142-2026-ND-CP", "nodeType": "CLAUSE", "label": "2", "content": c2_text},
+                {"nodeId": "p2a-12", "parentNodeId": "c2-12", "documentId": "142-2026-ND-CP", "nodeType": "POINT", "label": "a", "content": p2a_text},
+                {"nodeId": "p2d-12", "parentNodeId": "c2-12", "documentId": "142-2026-ND-CP", "nodeType": "POINT", "label": "d", "content": p2d_text},
+            ],
+        }
+        args["source_graph_path"].write_text(json.dumps(sg, ensure_ascii=False), encoding="utf-8")
+        sg_sha = sha256(args["source_graph_path"].read_bytes()).hexdigest()
+        man_sg = json.loads(args["manifest_path"].read_text(encoding="utf-8"))
+        man_sg["sourcePins"]["sourceGraphSha256"] = sg_sha
+        from evals.run_manifest import stable_hash
+        man_sg["manifestSha256"] = stable_hash({k: v for k, v in man_sg.items() if k != "manifestSha256"})
+        args["manifest_path"].write_text(json.dumps(man_sg, ensure_ascii=False), encoding="utf-8")
+        args["expected_manifest_sha256"] = sha256(args["manifest_path"].read_bytes()).hexdigest()
+        args["expected_source_graph_sha256"] = sg_sha
+        out_sg = json.loads(args["output_path"].read_text(encoding="utf-8"))
+        out_sg["promptManifestSha256"] = man_sg["manifestSha256"]
+        out_sg["semanticGraph"]["claims"][0]["sourceNodeIds"] = [node_id]
+        out_sg["semanticGraph"]["claims"][0]["locator"] = locator
+        args["output_path"].write_text(json.dumps(out_sg, ensure_ascii=False), encoding="utf-8")
+        args["expected_output_sha256"] = sha256(args["output_path"].read_bytes()).hexdigest()
+        return args
+
+    # Same Article (12), wrong Clause (c1-12 for khoản 2 điểm a)
+    with pytest.raises(ValueError, match="PREPARATION_P15_CLAIM_PROVISION_MISMATCH"):
+        integrate_preparation_artifacts(**_build_sg_case("wrong_clause", "Điều 12 khoản 2 điểm a", "c1-12"))
+
+    # Same Clause (2), wrong Point (p2d-12 for khoản 2 điểm a)
+    with pytest.raises(ValueError, match="PREPARATION_P15_CLAIM_PROVISION_MISMATCH"):
+        integrate_preparation_artifacts(**_build_sg_case("wrong_point", "Điều 12 khoản 2 điểm a", "p2d-12"))
+
+    # Wrong parent lineage (POINT parented directly to ARTICLE instead of CLAUSE)
+    bad_parent_nodes = [
+        {"nodeId": "art-12", "parentNodeId": None, "documentId": "142-2026-ND-CP", "nodeType": "ARTICLE", "label": "12", "content": decree_12_text},
+        {"nodeId": "p2a-bad", "parentNodeId": "art-12", "documentId": "142-2026-ND-CP", "nodeType": "POINT", "label": "a", "content": p2a_text},
+    ]
+    with pytest.raises(ValueError, match="PREPARATION_P15_CLAIM_PROVISION_MISMATCH"):
+        integrate_preparation_artifacts(**_build_sg_case("wrong_parent", "Điều 12 khoản 2 điểm a", "p2a-bad", bad_parent_nodes))
+
+    # Positive multi-component locator (Điều 12 khoản 1, khoản 2 điểm a with p2a-12)
+    rep_multi = integrate_preparation_artifacts(**_build_sg_case("multi_ok", "Điều 12 khoản 1, khoản 2 điểm a", "p2a-12"))
+    assert rep_multi["artifactValidationStatus"] == "VALIDATED"
