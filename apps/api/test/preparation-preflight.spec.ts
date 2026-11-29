@@ -3,8 +3,7 @@ import { LegalRetrievalIndexStatus, type Prisma } from "@prisma/client";
 import { collectPreparationPreflight } from "../scripts/lib/preparation-preflight.js";
 
 const required = [
-  ["ComplianceRuleSetVersion", "targetActivityScope"],
-  ["RuleSetPreparationRun", "targetActivityScope"],
+  ["ComplianceRuleSetVersion", "ruleSetDigest"],
   ["RuleSetPreparationRun", "executionContract"],
   ["RuleSetPreparationRun", "claimPhase"],
   ["RuleSetPreparationRun", "claimInventoryRevision"],
@@ -66,7 +65,7 @@ describe("Read-only Preparation readiness evidence", () => {
     f.tx.$queryRaw.mockResolvedValue(required.slice(2));
     const result = await f.inspect();
     expect(result.schemaGaps).toContain(
-      "RuleSetPreparationRun.targetActivityScope",
+      "RuleSetPreparationRun.executionContract",
     );
     expect(result.preflightState).toBe("BLOCKED_RUNTIME_CONFIGURATION");
     expect(result.availability).toBeNull();

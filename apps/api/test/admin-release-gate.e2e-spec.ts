@@ -124,7 +124,10 @@ describe("Admin Release Gate & Security Integrity (e2e)", () => {
       // 2. Audit export endpoint
       const resAuditExport = await httpRequest(app)
         .post("/audit-events/export")
-        .send({ from_date: "2026-01-01", to_date: "2026-09-08" })
+        .send({
+          from_date: "2026-07-01T00:00:00.000Z",
+          to_date: "2026-07-31T23:59:59.999Z",
+        })
         .set("Accept", "application/json");
 
       assert.equal(resAuditExport.status, 401);
@@ -161,7 +164,10 @@ describe("Admin Release Gate & Security Integrity (e2e)", () => {
       const resAuditExport = await httpRequest(app)
         .post("/audit-events/export")
         .set("Authorization", `Bearer ${customerSessionToken}`)
-        .send({ from_date: "2026-01-01", to_date: "2026-09-08" })
+        .send({
+          from_date: "2026-07-01T00:00:00.000Z",
+          to_date: "2026-07-31T23:59:59.999Z",
+        })
         .set("Accept", "application/json");
 
       assert.equal(resAuditExport.status, 403);
@@ -299,7 +305,10 @@ describe("Admin Release Gate & Security Integrity (e2e)", () => {
       const exportRes = await httpRequest(app)
         .post("/audit-events/export")
         .set("Authorization", `Bearer ${adminSessionToken}`)
-        .send({ from_date: "2026-01-01", to_date: "2026-09-08" })
+        .send({
+          from_date: "2026-07-01T00:00:00.000Z",
+          to_date: "2026-07-31T23:59:59.999Z",
+        })
         .set("Accept", "application/json");
 
       assert.equal(exportRes.status, 202);

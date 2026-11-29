@@ -426,6 +426,10 @@ jobs:
           python -m venv deepagents/.venv
           deepagents/.venv/bin/python -m pip install -e "./deepagents[dev]"
 
+      # Extract the pinned official Vietnamese PDF independently in the corpus regression.
+      - name: Install PDF text extraction for official corpus regression
+        run: sudo apt-get update && sudo apt-get install -y poppler-utils
+
       - name: Test API e2e
         run: pnpm --filter @lcsp/api test:e2e
 
@@ -651,6 +655,7 @@ jobs:
       LCSP_TEST_PG_PORT: 55437
       DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:55437/postgres?schema=public
       NODE_ENV: test
+      AUDIT_EXPORT_DOWNLOAD_SIGNING_SECRET: test-audit-export-signing-secret-32-bytes-minimum
     steps:
       - uses: actions/checkout@v4
 
