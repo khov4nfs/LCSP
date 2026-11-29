@@ -8,7 +8,7 @@
   "datasetSha256": "fd16822ab82e833332cd063d37f1ac9a96d04ab353f2b8eea84fad16244504f6",
   "effectivePromptHashes": {
     "PROMPT_BASELINE_V1": "0b740a2f8baddf4fbef0b5a81e8f272c5d9c67e4ea8256a369f523b8f9860a98",
-    "PROMPT_TRACEABILITY_V2": "f4a4b6829e356778eea092bee3fb31e0afabf5589895260d2bf13145947fe72b",
+    "PROMPT_TRACEABILITY_V2": "ed7eb5b36d8af12b4844ce5f011d7912aff95375179e3b0e8a778317828ddabe",
     "SIMPLE_LEXICAL_MATCHER": null
   },
   "executionKind": "OFFLINE_DIAGNOSTIC",
@@ -17,10 +17,10 @@
   "goldReviewPassed": false,
   "isDiagnosticOnly": true,
   "isSimulated": false,
-  "manifestSha256": "dc7af410e3b3285356bc58d4ba2ee752b0fe70083d752621923f802c5ca089d9",
+  "manifestSha256": "4969b1fb71da463e096e773fb5e3a397492db10263b999df8c9a57d9f9591fcc",
   "modelRoute": "offline-diagnostic",
   "perPairResultsSha256": "c9315031ee1bbd2fc07621aca08bc10f287b6d969990473e6d4cb8163c9074f0",
-  "productionInstructionsSha256": "ee3d98b6e6a9d710ea1aa1c856c787df91a48f77bcf638101adc26e78a6a0d99",
+  "productionInstructionsSha256": "628cca08ccbdfd9b3f5e79783a833bcd16a13e7d77a1352194389191eebd27ae",
   "promotionAllowed": false,
   "promptEvidenceKind": "PLANNED_PROMPT_FINGERPRINT",
   "runId": "p06-legal-traceability-v1",
@@ -31,5 +31,5 @@
     "manifestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
     "officialVnVerified": true
   },
-  "strategyImplementationSha256": "6efcdcc0a3a6337e324f4bf9f079400ec3d4117eb18f953785e916899a800510"
+  "strategyImplementationSha256": "290f277379b8bc907ed221da4fa1ddcd15fae78cca337e2c5ec1198778fd82f2"
 }

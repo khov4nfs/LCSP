@@ -1,8 +1,10 @@
 # P06 Legal Requirements Traceability Report
 
-- **Execution:** `OFFLINE_DIAGNOSTIC` (`mode=OFFLINE_DIAGNOSTIC`, `isSimulated=False`, `modelRoute=offline-diagnostic`)
+- **Execution:** `OFFLINE_DIAGNOSTIC` (`mode=OFFLINE_DIAGNOSTIC`, `isSimulated=False`, `modelRoute=offline-diagnostic`, `promptEvidenceKind=PLANNED_PROMPT_FINGERPRINT`)
 - **Corpus:** `lcsp-402-vn-cong-bao-v1` (`2026-11-28.vn-cong-bao-v1`, `manifestSha256=a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6`)
 - **Gates:** `acceptanceStatus=BLOCKED_OFFLINE_DIAGNOSTIC_ONLY` | `goldReviewPassed=False` | `simulatedGate=False` | `semanticAcceptancePassed=False` | `promotionAllowed=False`
+- **Scope Note:** Controlled reduced-guidance ablation (planned prompt fingerprints in offline mode); actual production-baseline vs candidate LIVE comparison remains deferred.
+- **Approval Limitation:** Caller-supplied --trusted-approved-dataset-sha256 verifies digest match only; independent human legal reviewer authentication remains out-of-band.
 - **Pairs:** 36 total (18 DEV / 18 HOLDOUT)
 
 | Strategy | Split | Macro-F1 | Accuracy | Citation Validity | Confirmed Hard Neg | Tech Leakage | Ambig Confirmed | AC3 Passed |

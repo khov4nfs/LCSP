@@ -366,8 +366,15 @@ def build_traceability_prompt(
     """
     template = PROMPT_VERSIONS[prompt_version]
     base_contract, p06_section, prod_sha = _load_production_instructions_sections()
-    if prompt_version == "PROMPT_TRACEABILITY_V2" and p06_section:
-        system_prompt = f"{template}\n\n{base_contract}\n\n{p06_section}"
+    if prompt_version == "PROMPT_TRACEABILITY_V2":
+        override_note = (
+            "## Benchmark JSON Output Mapping (overrides phase-native support keys)\n"
+            "Map the production authority, exception, and ambiguity rules above onto the exact JSON keys "
+            "of StrictModelTraceabilityResponse (pairId, requirementId, predictedLabel, documentNumber, "
+            "locator, manifestSha256, pdfSha256, rationale, confirmedAsLegalBasis, requiresLegalReview). "
+            "Do not emit phase-native or harness-owned keys (nodeId, quote, sourceRefs, sourceChunkComponents)."
+        )
+        system_prompt = f"{template}\n\n{base_contract}\n\n{p06_section}\n\n{override_note}"
     else:
         system_prompt = f"{template}\n\n{base_contract}"
 
@@ -793,6 +800,7 @@ def evaluate_traceability_predictions(
     pairs: Sequence[LegalTraceabilityPair] | tuple[LegalTraceabilityPair, ...],
     predictions_by_pair: dict[str, TraceabilityMappingPrediction],
     corpus: VerifiedOfficialCorpus,
+    execution_kind: TraceabilityExecutionKind = "OFFLINE_DIAGNOSTIC",
 ) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     """Business purpose: Score traceability predictions on AC1 provenance, AC2 P/R/F1, and AC3 safety.
 
@@ -862,11 +870,11 @@ def evaluate_traceability_predictions(
             and pred.citation.locator == pair.candidateSpan.locator
             and pred.citation.manifestSha256 == corpus.manifest_sha256
         )
-        # In offline diagnostic mode, modelSuppliedProvenanceValid is None (no model call occurred),
-        # so citation validity reflects harness citation integrity only. In model-executed modes,
-        # modelSuppliedProvenanceValid must be explicitly True.
+        # Only OFFLINE_DIAGNOSTIC permits modelSuppliedProvenanceValid is None (no model call occurred).
+        # Model-executed modes (SIMULATED_LIVE / PHYSICAL_LIVE) require modelSuppliedProvenanceValid is True.
         cite_ok = harness_cite_ok and (
-            pred.modelSuppliedProvenanceValid is None or pred.modelSuppliedProvenanceValid is True
+            (execution_kind == "OFFLINE_DIAGNOSTIC" and pred.modelSuppliedProvenanceValid is None)
+            or pred.modelSuppliedProvenanceValid is True
         )
         rationale_ok = bool(pred.rationale.strip())
         if not identity_ok:
@@ -1073,10 +1081,10 @@ def run_legal_traceability_benchmark(
                 for p in dataset.pairs
             }
             dev_metrics, dev_pp = evaluate_traceability_predictions(
-                pairs=dev_pairs, predictions_by_pair=preds, corpus=corpus
+                pairs=dev_pairs, predictions_by_pair=preds, corpus=corpus, execution_kind=execution_kind
             )
             hold_metrics, hold_pp = evaluate_traceability_predictions(
-                pairs=holdout_pairs, predictions_by_pair=preds, corpus=corpus
+                pairs=holdout_pairs, predictions_by_pair=preds, corpus=corpus, execution_kind=execution_kind
             )
             for row in dev_pp + hold_pp:
                 all_per_pair.append({"strategy": strat_name, **row})
@@ -1114,10 +1122,10 @@ def run_legal_traceability_benchmark(
                 for p in dataset.pairs
             }
             dev_metrics, dev_pp = evaluate_traceability_predictions(
-                pairs=dev_pairs, predictions_by_pair=preds, corpus=corpus
+                pairs=dev_pairs, predictions_by_pair=preds, corpus=corpus, execution_kind=execution_kind
             )
             hold_metrics, hold_pp = evaluate_traceability_predictions(
-                pairs=holdout_pairs, predictions_by_pair=preds, corpus=corpus
+                pairs=holdout_pairs, predictions_by_pair=preds, corpus=corpus, execution_kind=execution_kind
             )
             for row in dev_pp + hold_pp:
                 all_per_pair.append({"strategy": strat_name, **row})
@@ -1257,9 +1265,11 @@ def run_legal_traceability_benchmark(
     md_lines = [
         "# P06 Legal Requirements Traceability Report",
         "",
-        f"- **Execution:** `{execution_kind}` (`mode={mode}`, `isSimulated={is_simulated}`, `modelRoute={model_route}`)",
+        f"- **Execution:** `{execution_kind}` (`mode={mode}`, `isSimulated={is_simulated}`, `modelRoute={model_route}`, `promptEvidenceKind={prompt_evidence_kind}`)",
         f"- **Corpus:** `{dataset.corpusId}` (`{dataset.corpusVersion}`, `manifestSha256={corpus.manifest_sha256}`)",
         f"- **Gates:** `acceptanceStatus={acceptance_status}` | `goldReviewPassed={gold_review_passed}` | `simulatedGate={simulated_gate_passed}` | `semanticAcceptancePassed={semantic_acceptance_passed}` | `promotionAllowed={promotion_allowed}`",
+        f"- **Scope Note:** {baseline_scope_note}",
+        f"- **Approval Limitation:** {approval_limitation}",
         f"- **Pairs:** {len(dataset.pairs)} total ({len(dev_pairs)} DEV / {len(holdout_pairs)} HOLDOUT)",
         "",
         "| Strategy | Split | Macro-F1 | Accuracy | Citation Validity | Confirmed Hard Neg | Tech Leakage | Ambig Confirmed | AC3 Passed |",

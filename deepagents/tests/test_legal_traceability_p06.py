@@ -332,12 +332,26 @@ def test_p06_offline_mode_is_diagnostic_only_and_pins_effective_prompt_hashes(tm
     assert first_row["modelSuppliedProvenanceValid"] is None
     assert first_row["attemptCount"] == 0
 
-    # P1-01: Production instructions-common.md must NOT ask production agents for benchmark-only fields
-    from evals.legal_traceability import PRODUCTION_INSTRUCTIONS_PATH
+    # P1-01: Production instructions-common.md uses phase-native support (no benchmark-only fields,
+    # no universal sourceQuote/sourceNodeIds requirement in P06 section), and V2 explicitly overrides
+    # phase-native keys to StrictModelTraceabilityResponse fields.
+    from evals.legal_traceability import PRODUCTION_INSTRUCTIONS_PATH, StrictModelTraceabilityResponse
 
     prod_instr = PRODUCTION_INSTRUCTIONS_PATH.read_text(encoding="utf-8")
     for benchmark_only in ("sourceChunkComponents", "confirmedAsLegalBasis", "requiresLegalReview", "NOT_LINKED"):
         assert benchmark_only not in prod_instr
+    p06_section = prod_instr.split("## Requirement-to-source traceability and authority separation (P06)", 1)[1]
+    assert "sourceQuote" not in p06_section
+    assert "sourceNodeIds" not in p06_section
+    assert "Benchmark JSON Output Mapping (overrides phase-native support keys)" in p_v2["systemPrompt"]
+    for field_name in StrictModelTraceabilityResponse.model_fields:
+        assert field_name in p_v2["systemPrompt"]
+    assert "Do not emit phase-native or harness-owned keys" in p_v2["systemPrompt"]
+
+    # report.md discloses planned prompt fingerprints and reduced-guidance ablation scope
+    report_md = (out_dir / "report.md").read_text(encoding="utf-8")
+    assert "PLANNED_PROMPT_FINGERPRINT" in report_md
+    assert "reduced-guidance ablation" in report_md
 
 
 def test_p06_simulated_live_never_authorizes_promotion_and_isolates_malformed_outputs(tmp_path):
