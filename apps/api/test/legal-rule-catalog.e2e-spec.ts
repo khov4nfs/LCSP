@@ -147,6 +147,19 @@ database(
         legalRequirements: [parent],
         assessmentRules: [rule],
         contextRelations: [],
+        semanticValidation: {
+          status: "PASSED",
+          verifier: "DEEP_AGENT_SEMANTIC_VALIDATOR",
+          checks: [
+            {
+              assessmentRuleId: rule.assessmentRuleId,
+              legalRequirementId: parentId,
+              verdict: "GROUNDED",
+              rationale: "Verified against pinned E2E legal source citation.",
+              sourceRefs: [sourceRef],
+            },
+          ],
+        },
       });
     };
     const select = (ids: string[], expectedRevision = revision) =>

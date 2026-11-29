@@ -109,11 +109,11 @@ describe("Pin Commit Snapshot Endpoint (e2e) [MW-gh-003]", () => {
     await prisma.repositoryConnection.deleteMany();
     await prisma.assessment.deleteMany();
     await resetAuthWorkspaceDatabase(prisma);
-    await seedAuthWorkspaceFixture(prisma);
+    const { approvedUser } = await seedAuthWorkspaceFixture(prisma);
     await prisma.assessment.create({
       data: {
         id: "assessment-1",
-        ownerId: "user-1",
+        ownerId: approvedUser.id,
         name: "Snapshot assessment",
       },
     });
@@ -122,7 +122,7 @@ describe("Pin Commit Snapshot Endpoint (e2e) [MW-gh-003]", () => {
       data: {
         id: "credential-1",
         provider: CredentialProvider.GITHUB,
-        ownerUserId: "user-1",
+        ownerUserId: approvedUser.id,
         providerAccountId: 1n,
         providerLogin: "acme-bot",
         status: ProviderCredentialStatus.ACTIVE,
@@ -133,7 +133,7 @@ describe("Pin Commit Snapshot Endpoint (e2e) [MW-gh-003]", () => {
       data: {
         id: "connection-1",
         assessmentId: "assessment-1",
-        userId: "user-1",
+        userId: approvedUser.id,
         authenticationMode: RepositoryAuthenticationMode.GITHUB_CLI_CREDENTIAL,
         providerCredentialId: "credential-1",
         credentialVersion: 1,

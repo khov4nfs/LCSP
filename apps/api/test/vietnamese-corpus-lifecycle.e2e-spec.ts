@@ -228,8 +228,8 @@ describe("Official Vietnamese Corpus End-to-End Lifecycle (e2e) [LCSP-424]", () 
       .set("x-worker-api-key", WORKER_KEY)
       .send({
         version: `vn-05-2026-idx-${randomUUID().slice(0, 8)}`,
-        configHash: sha256("vn-05-2026-config"),
-        contentHash: sha256(`${inScopeChunkText}\n${outOfScopeChunkText}`),
+        configHash: `sha256:${sha256("vn-05-2026-config")}`,
+        contentHash: `sha256:${sha256(`${inScopeChunkText}\n${outOfScopeChunkText}`)}`,
         validationManifestRef: "retrieval-validation:vn-05-2026",
         validatedAt: new Date().toISOString(),
       });
@@ -844,8 +844,8 @@ describe("Official Vietnamese Corpus End-to-End Lifecycle (e2e) [LCSP-424]", () 
       .set("x-worker-api-key", WORKER_KEY)
       .send({
         version: `vn-05-2026-fabricated-idx-${randomUUID().slice(0, 8)}`,
-        configHash: sha256("vn-05-2026-config"),
-        contentHash: sha256(extractedPdfText),
+        configHash: `sha256:${sha256("vn-05-2026-config")}`,
+        contentHash: `sha256:${sha256(extractedPdfText)}`,
         validationManifestRef: "retrieval-validation:fabricated-mismatch",
         validatedAt: new Date().toISOString(),
       });
