@@ -37,6 +37,13 @@ export type CommonMessages = {
     retryRecovery: string;
     none: string;
   };
+  states: {
+    loading: { description: string };
+    empty: { title: string; description: string };
+    filtered: { title: string; description: string; action: string };
+    error: { title: string; description: string; action: string };
+    stale: { description: string; action: string };
+  };
 };
 
 export type PagesMessages = {
