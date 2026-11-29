@@ -546,6 +546,38 @@ export async function startStack({
     requestTimeoutMs: operationTimeoutMs,
   });
   directRootFixtures.set(base, admission);
+  async function approveRuleCatalogGroupMemberships(ruleSetVersionId) {
+    const rules = (
+      await q(
+        `SELECT "assessmentRuleId", "assessmentRuleVersion", ordinal FROM "AssessmentRule" WHERE "ruleSetVersionId"=$1 ORDER BY ordinal`,
+        [ruleSetVersionId],
+      )
+    ).rows;
+    for (const rule of rules) {
+      await q(
+        `INSERT INTO "RuleCatalogGroupMembership"(
+           id, "ruleSetVersionId", "assessmentRuleId", "assessmentRuleVersion",
+           "groupId", "taxonomyVersion", "nameEn", "nameVi", "descriptionEn", "descriptionVi",
+           "rationaleEn", "rationaleVi", "actor", "lifecycleStage", "sourceReferences",
+           ordinal, state, "submittedBy", "approvedBy", "approvedAt"
+         ) VALUES (
+           $1, $2, $3, $4,
+           'USER_FACING_TRANSPARENCY', '2026-v1', 'Transparency', 'Minh bạch',
+           'Transparency description', 'Mô tả minh bạch',
+           'Rationale', 'Lý do', 'DEPLOYER', 'DEPLOYMENT', '[]'::jsonb,
+           $5, 'APPROVED', 'test-user', 'test-admin', now()
+         ) ON CONFLICT DO NOTHING`,
+        [
+          randomUUID(),
+          ruleSetVersionId,
+          rule.assessmentRuleId,
+          rule.assessmentRuleVersion,
+          rule.ordinal,
+        ],
+      );
+    }
+  }
+
   return {
     admission,
     server,
@@ -561,6 +593,7 @@ export async function startStack({
     activateLegalSource,
     startPreparationFixture,
     materializeLegalSource,
+    approveRuleCatalogGroupMemberships,
     databaseUrl,
     checkpointDatabaseUrl,
     logs: log,

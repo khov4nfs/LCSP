@@ -239,6 +239,7 @@ const {
   seedLegalSource,
   activateLegalSource,
   startPreparationFixture,
+  approveRuleCatalogGroupMemberships,
   databaseUrl,
   checkpointDatabaseUrl,
   admission,
@@ -366,7 +367,9 @@ try {
       [base, workerKey, started.preparationRunId, seedFile, "valid"],
     );
     eq(result.state, "SUCCEEDED", JSON.stringify(result));
-    return result.submission.ruleSetVersionId;
+    const ruleSetVersionId = result.submission.ruleSetVersionId;
+    await approveRuleCatalogGroupMemberships(ruleSetVersionId);
+    return ruleSetVersionId;
   };
   const ruleSet1 = await prepareRuleSet(legalSourceA);
   const ruleCount = (

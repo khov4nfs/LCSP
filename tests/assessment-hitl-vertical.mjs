@@ -46,6 +46,7 @@ const {
   stop,
   seedLegalSource,
   startPreparationFixture,
+  approveRuleCatalogGroupMemberships,
   checkpointDatabaseUrl,
 } = stack;
 let checks = 0;
@@ -153,6 +154,7 @@ try {
     [base, workerKey, prep.preparationRunId, seed, "valid"],
   );
   eq(prepared.state, "SUCCEEDED", JSON.stringify(prepared));
+  await approveRuleCatalogGroupMemberships(prepared.submission.ruleSetVersionId);
   const { hashSecret: rawHashSecret, hashSecretSync } = await import(
     pathToFileURL(
       path.join(root, "apps/api/dist/src/platform/security/crypto.utils.js"),
