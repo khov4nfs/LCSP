@@ -13,7 +13,6 @@ export const enCommon = {
     none: "No action required"
   },
   states: {
-    loading: { description: "Keep existing layout while retrieving records." },
     empty: {
       title: "Nothing here yet",
       description: "Records will appear here once they are available."
@@ -25,7 +24,7 @@ export const enCommon = {
     },
     error: {
       title: "Could not load results",
-      description: "Your last saved results are not changed. Try loading again.",
+      description: "Try loading again.",
       action: "Retry"
     },
     stale: {

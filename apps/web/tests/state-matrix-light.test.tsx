@@ -35,7 +35,7 @@ Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {
 
 const { STATUS_BADGE_TONES, StatusBadge } =
   await import("../src/components/atoms/status-badge.tsx");
-const { PANEL_STATES, PanelState } =
+const { PANEL_LOADING_LAYOUTS, PANEL_STATES, PanelState } =
   await import("../src/components/molecules/panel-state.tsx");
 const { setAppLocale } = await import("../src/lib/locale.ts");
 
@@ -174,7 +174,7 @@ describe("LCSP-426 state matrix: PanelState (Figma 1681:1307..1338)", () => {
     assert.equal(created, 1);
   });
 
-  it("renders loading as a busy status that keeps the title, description and three placeholder lines", () => {
+  it("renders loading as a busy status with the caller title, no invented description and three placeholder lines", () => {
     const el = renderNode(
       createElement(PanelState, {
         state: PANEL_STATES.loading,
@@ -188,11 +188,56 @@ describe("LCSP-426 state matrix: PanelState (Figma 1681:1307..1338)", () => {
     assert.equal(panel.getAttribute("aria-label"), "Loading results");
     assert.equal(slot(panel, "panel-state-title")?.textContent, "Loading results");
     assert.equal(
-      slot(panel, "panel-state-description")?.textContent,
-      resolveMessage("en", "common.states.loading.description"),
+      slot(panel, "panel-state-description"),
+      null,
+      "loading must not show a design annotation as customer copy",
     );
     assert.equal(panel.querySelectorAll('[data-slot="skeleton"]').length, 3);
     assert.equal(panel.querySelector("button"), null);
+  });
+
+  it("lets a page keep its own layout by opting into full-width loading blocks", () => {
+    const el = renderNode(
+      createElement(PanelState, {
+        state: PANEL_STATES.loading,
+        loadingLayout: PANEL_LOADING_LAYOUTS.blocks,
+        title: "Legal source",
+      }),
+    );
+    const panel = el.querySelector('[data-state="loading"]');
+    assert.ok(panel);
+    assert.equal(panel.getAttribute("role"), "status");
+    assert.equal(panel.getAttribute("aria-busy"), "true");
+    assert.equal(panel.getAttribute("aria-label"), "Legal source");
+    assert.equal(panel.textContent, "", "blocks layout shows skeletons only, like the pre-card pages");
+    const skeletons = [...panel.querySelectorAll('[data-slot="skeleton"]')];
+    assert.equal(skeletons.length, 2);
+    assert.ok(skeletons.every((node) => node.className.includes("w-full")));
+  });
+
+  it("does not claim saved results are unchanged on a generic error, and never mixes defaults into caller copy", () => {
+    const generic = renderNode(createElement(PanelState, { state: PANEL_STATES.error }));
+    assert.doesNotMatch(generic.textContent ?? "", /saved results|last saved/i);
+    const partial = renderNode(
+      createElement(PanelState, {
+        state: PANEL_STATES.error,
+        description: "The legal source could not be loaded.",
+        actionLabel: "Try again",
+        onAction: () => {},
+      }),
+    );
+    const alert = partial.querySelector('[role="alert"]');
+    assert.ok(alert);
+    assert.equal(
+      slot(alert, "panel-state-description")?.textContent,
+      "The legal source could not be loaded.",
+    );
+    assert.equal(
+      slot(alert, "panel-state-title"),
+      null,
+      "a caller that words only the description does not get a generic default title",
+    );
+    assert.equal(alert.querySelector("button")?.textContent, "Try again");
   });
 
   it("keeps stale data visible beneath the stale notice and exposes refresh", () => {
@@ -272,7 +317,6 @@ describe("LCSP-426 state matrix: PanelState (Figma 1681:1307..1338)", () => {
 
   it("resolves every default state copy key in both locales", () => {
     const keys = [
-      "common.states.loading.description",
       "common.states.empty.title",
       "common.states.empty.description",
       "common.states.filtered.title",

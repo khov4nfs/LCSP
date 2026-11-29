@@ -1,8 +1,11 @@
-import { RULE_AUDIT_PROGRESS_STATES } from "@lcsp/contracts/assessment-domain";
+import {
+  RULE_AUDIT_PROGRESS_STATES,
+  RULE_AUDIT_STATUSES,
+} from "@lcsp/contracts/assessment-domain";
 
 /** Customer-facing state of one selected-rule audit run (Figma `77` Running, `77A` Paused). */
 export const AUDIT_RUN_STATES = {
-  RUNNING: "RUNNING",
+  RUNNING: RULE_AUDIT_STATUSES.RUNNING,
   PAUSED: "PAUSED",
   WAITING: "WAITING",
   ATTENTION: "ATTENTION",

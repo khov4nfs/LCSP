@@ -4,7 +4,8 @@ import { useState } from "react";
 import { RULE_DECISION_APPLICABILITIES } from "@lcsp/contracts/assessment";
 import { StatusBadge } from "@/components/atoms/status-badge";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
-import { resolveAppMessage } from "@/lib/i18n";
+import { formatAppMessage, resolveAppMessage } from "@/lib/i18n";
+import { appLocale } from "@/lib/locale";
 import { cn } from "@/lib/utils";
 
 import {
@@ -52,6 +53,7 @@ export function RuleOutputMessage({
  * Business rules:
  * - Filters to `APPLICABLE` decision turns so non-applicable internal decisions are excluded from customer findings.
  * - Shows missing evidence distinctly on each row when `evidenceItems.length === 0`.
+ * - Shows a "shown of total" count only when some decisions are hidden because they are not applicable.
  * Execution flow:
  * 1. Filter `turns` to `APPLICABLE` rules.
  * 2. Track active finding selection and render the left list + right `RuleOutputMessage`.
@@ -173,11 +175,18 @@ export function FindingList({
             );
           })}
         </ul>
-        <p className="border-t border-border px-4 py-3 text-xs text-muted-foreground">
-          {resolveAppMessage("pages.assessmentWorkspace.findings.shownOfTotal")
-            .replace("{shown}", String(applicableTurns.length))
-            .replace("{total}", String(applicableTurns.length))}
-        </p>
+        {/* The count is shown only when non-applicable decisions are hidden from the list; otherwise it would just repeat the list length. */}
+        {applicableTurns.length < turns.length ? (
+          <p
+            data-slot="finding-list-count"
+            className="border-t border-border px-4 py-3 text-xs text-muted-foreground"
+          >
+            {formatAppMessage("pages.assessmentWorkspace.findings.shownOfTotal", {
+              shown: applicableTurns.length.toLocaleString(appLocale),
+              total: turns.length.toLocaleString(appLocale),
+            })}
+          </p>
+        ) : null}
       </section>
 
       <RuleOutputMessage turn={activeTurn} />

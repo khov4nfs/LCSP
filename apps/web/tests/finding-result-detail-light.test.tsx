@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, it } from "node:test";
 import React from "react";
+import { RULE_DECISION_APPLICABILITIES } from "@lcsp/contracts/assessment";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 import { FindingList } from "../src/features/assessment-runtime/components/organisms/finding-list.tsx";
@@ -91,13 +92,33 @@ describe("Figma 78 findings navigator", () => {
     );
   });
 
-  it("lists the applicable rules under a titled, described navigator with a shown-of-total footer", () => {
+  it("lists the applicable rules under a titled navigator and states no count when nothing is hidden", () => {
     const root = mount([
       turn("Rule-1", "Account-log retention", "NON_COMPLIANT", 2),
       turn("Rule-2", "Privacy notice", "COMPLIANT", 1),
     ]);
     assert.ok(byText(root, "h2", /Applicable rules/));
-    assert.match(root.textContent ?? "", /Showing 2 of 2 findings/);
+    assert.doesNotMatch(root.textContent ?? "", /Showing \d+ of \d+ findings/);
+  });
+
+  it("states how many findings are shown out of all decisions when non-applicable ones are hidden", () => {
+    const hidden = turn("Rule-3", "Not relevant", "COMPLIANT", 0) as {
+      record: { decision: { applicability: string } };
+    };
+    hidden.record.decision.applicability = RULE_DECISION_APPLICABILITIES.NOT_APPLICABLE;
+    const root = mount([
+      turn("Rule-1", "Account-log retention", "NON_COMPLIANT", 2),
+      turn("Rule-2", "Privacy notice", "COMPLIANT", 1),
+      hidden as never,
+    ]);
+    assert.equal(rows(root).length, 2);
+    assert.match(root.textContent ?? "", /Showing 2 of 3 findings/);
+    setAppLocale("vi");
+    const vi = mount([
+      turn("Rule-1", "Account-log retention", "NON_COMPLIANT", 2),
+      hidden as never,
+    ]);
+    assert.match(vi.textContent ?? "", /Hiển thị 1 trên 2 kết luận/);
   });
 
   it("selecting another row moves the detail to that rule and keeps one selected row", () => {

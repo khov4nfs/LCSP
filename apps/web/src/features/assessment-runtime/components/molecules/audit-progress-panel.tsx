@@ -41,14 +41,14 @@ const RUN_STATE_COPY: Record<
   [AUDIT_RUN_STATES.WAITING]: {
     title: "runStateWaiting",
     detail: "runDetailWaiting",
-    nextTitle: "nextTitleRunning",
-    nextBody: "nextBodyRunning",
+    nextTitle: "nextTitleWaiting",
+    nextBody: "nextBodyWaiting",
   },
   [AUDIT_RUN_STATES.ATTENTION]: {
     title: "runStateAttention",
     detail: "runDetailAttention",
-    nextTitle: "nextTitleRunning",
-    nextBody: "nextBodyRunning",
+    nextTitle: "nextTitleAttention",
+    nextBody: "nextBodyAttention",
   },
   [AUDIT_RUN_STATES.PAUSED]: {
     title: "runStatePaused",
@@ -80,12 +80,12 @@ function accentClass(progress: string): string {
 }
 
 /**
- * Business purpose: Display the durable progress of an active, paused or finished selected-rule audit as the Figma `77 Request & Progress` / `77A Pause / Resume` surface: a count banner, one card per requested rule and the next-step guidance.
+ * Business purpose: Display the durable progress of an active, paused or finished selected-rule audit as the Figma `77 Request & Progress` / `77A` paused surface: a count banner, one card per requested rule and the next-step guidance.
  * Business rules:
  * - Progress is shown only from persisted per-rule state; no simulated or estimated progress is ever drawn.
  * - Completed rules (`RESULT_READY`) expose `View result` immediately without waiting for remaining rules to finish.
  * - Failed or interrupted rules expose `Retry` without auto-retrying or discarding completed findings; retry is disabled while a retry is pending so it cannot be submitted twice.
- * - Pausing keeps completed results visible; the Pause/Resume control is supplied by the runtime-control owner and is only hosted here.
+ * - Pausing keeps completed results visible; the Stop / Continue assessment control is supplied by the runtime-control owner and is only hosted here.
  * - Other rules outside this run keep their existing results.
  * Execution flow:
  * 1. Count ready rules and derive the run state (running, paused, waiting, attention, complete) from the per-rule progress.
