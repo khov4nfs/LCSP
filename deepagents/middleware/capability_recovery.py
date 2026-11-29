@@ -28,6 +28,7 @@ Side effects:
 from __future__ import annotations
 
 import json
+import os
 import re
 import sqlite3
 from datetime import datetime, timezone
@@ -38,8 +39,28 @@ from middleware.envelope_encryption import (
     WorkerEnvelopeKeyring,
     compute_recovery_aad,
     CorruptedEnvelopeError,
+    EnvelopeCryptoStartupError,
 )
 
+
+
+def dev_resample_replaces_recovery_row() -> bool:
+    """Business purpose: Let a local development run store the answer of a re-sampled graph step despite the one-answer-per-step rule.
+
+    Business rules:
+    - Production keeps exactly one paid answer per (run, step); only the explicit development flag LCSP_DEV_ALLOW_RESAMPLE_AFTER_SETTLE=1 allows replacement.
+    - NODE_ENV=production never honors the flag.
+    Execution flow:
+    1. Read the flag and the deployment environment.
+    Failure cases:
+    - Any other flag value, or production, keeps the strict uniqueness failure.
+    Side effects:
+    - Pure environment read; no persistence.
+    """
+    return (
+        os.environ.get("LCSP_DEV_ALLOW_RESAMPLE_AFTER_SETTLE", "").strip() == "1"
+        and os.environ.get("NODE_ENV", "").strip().lower() != "production"
+    )
 
 class CapabilityRecoveryStore:
     """Encrypted SQLite persistence store for in-flight capability recovery."""
@@ -156,6 +177,9 @@ class CapabilityRecoveryStore:
         encrypted = self.keyring.encrypt_payload(json.dumps(response, sort_keys=True).encode("utf-8"), aad)
         with sqlite3.connect(self.db_path, timeout=10) as conn:
             conn.execute("PRAGMA synchronous=FULL")
+            if dev_resample_replaces_recovery_row():
+                # Local development re-samples a step whose earlier answer was discarded; the newest answer replaces it.
+                conn.execute("DELETE FROM model_response_recovery WHERE run_id = ? AND step_id = ?", (run_id, step_id))
             conn.execute(
                 """INSERT INTO model_response_recovery
                 (admission_id, invocation_id, run_id, step_id, encrypted_response, expires_at)

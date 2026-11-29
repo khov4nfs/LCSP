@@ -54,6 +54,18 @@ function harness(pinnedId: string | null = null) {
       update: jest.fn(),
     },
     repositorySnapshot: {
+      findMany: jest.fn(() =>
+        Promise.resolve([
+          {
+            id: "snapshot",
+            commitSha: "a".repeat(40),
+            connectionId: "connection",
+            repositoryId: "repository",
+            repositoryFullName: "owner/repository",
+            sourcePathPrefix: null,
+          },
+        ]),
+      ),
       findFirst: jest.fn(() =>
         Promise.resolve({
           id: "snapshot",
@@ -63,6 +75,12 @@ function harness(pinnedId: string | null = null) {
     },
     repositoryScanJob: {
       upsert: jest.fn(() => Promise.resolve({ id: "ticket" })),
+    },
+    // A case that already carries a legal pin also carries its recorded one-repository set.
+    assessmentCaseRepository: {
+      findMany: jest.fn(() =>
+        Promise.resolve(pinnedId ? [{ repositorySnapshotId: "snapshot" }] : []),
+      ),
     },
     assessmentRule: {
       findMany: jest.fn((_args: Prisma.AssessmentRuleFindManyArgs) => {
@@ -96,7 +114,7 @@ describe("New assessment legal admission", () => {
     await expect(
       service.pinRuntimeInputsInTx(tx, {
         assessmentId: "assessment",
-        snapshotId: "snapshot",
+        snapshotIds: ["snapshot"],
         correlationId: "cid",
       }),
     ).resolves.toEqual({ result: PIN_RESULTS.WAITING_FOR_COMPLIANCE_RULE_SET });
@@ -142,7 +160,7 @@ describe("New assessment legal admission", () => {
     await expect(
       service.pinRuntimeInputsInTx(tx, {
         assessmentId: "assessment",
-        snapshotId: "snapshot",
+        snapshotIds: ["snapshot"],
         correlationId: "cid",
       }),
     ).resolves.toEqual({ result: PIN_RESULTS.PINNED });

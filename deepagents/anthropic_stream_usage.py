@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from anthropic import AsyncAnthropic, DefaultAsyncHttpxClient
+from anthropic.types import MessageDeltaUsage
 from langchain.chat_models import init_chat_model as native_init_chat_model
 from langchain_anthropic import ChatAnthropic
 from langchain_core.messages.ai import UsageMetadata, subtract_usage
@@ -179,19 +180,78 @@ class UsagePreservingChatAnthropic(ChatAnthropic):
         """
         usage = _stream_usage.get()
         if usage is not None and kwargs.get("stream_usage", True):
+            # An Anthropic-compatible gateway can omit or null `usage` on either event. Absent usage is
+            # "not reported" (billing then settles the attempt as unverified), never a crash mid-stream
+            # that would also discard an otherwise complete answer.
             if event.type == "message_start":
-                usage.reported.update(event.message.usage.model_dump(exclude_none=True))
+                start_usage = getattr(event.message, "usage", None)
+                if start_usage is not None:
+                    usage.reported.update(start_usage.model_dump(exclude_none=True))
             elif event.type == "message_delta":
-                usage.reported.update(event.usage.model_dump(exclude_none=True))
+                delta_usage = getattr(event, "usage", None)
+                if delta_usage is not None:
+                    usage.reported.update(delta_usage.model_dump(exclude_none=True))
                 event = event.model_copy(update={
-                    "usage": type(event.usage).model_validate(usage.reported),
+                    "usage": MessageDeltaUsage.model_validate(usage.reported or {"output_tokens": 0}),
                 })
+        event = _with_model_context_management(event)
         chunk, block = super()._make_message_chunk_from_anthropic_event(event, **kwargs)
         if usage is not None and chunk is not None and chunk.usage_metadata is not None:
             cumulative = chunk.usage_metadata
             chunk.usage_metadata = subtract_usage(cumulative, usage.emitted)
             usage.emitted = cumulative
         return chunk, block
+
+
+class _DumpableMapping:
+    """Business purpose: Present a gateway-supplied plain mapping through the model_dump interface the native converter expects."""
+
+    def __init__(self, data):
+        self._data = data
+
+    def model_dump(self, *args, **kwargs):
+        """Business purpose: Return the gateway's context-management metadata unchanged.
+
+        Business rules:
+        - The mapping content is passed through as reported; nothing is added or dropped.
+
+        Execution flow:
+        1. Return a shallow copy of the stored mapping.
+
+        Failure cases:
+        - None; the copy cannot fail for a mapping.
+
+        Side effects:
+        - Pure; no persistence or external calls.
+        """
+        return dict(self._data)
+
+
+def _with_model_context_management(event):
+    """Business purpose: Keep a stream alive when an Anthropic-compatible gateway reports message_delta context_management as a plain object.
+
+    Business rules:
+    - The native converter calls model_dump() on context_management, which a raw gateway mapping lacks; the metadata is preserved, never discarded or invented.
+    - Only message_delta events with a mapping-typed context_management are rewritten; every other event is returned unchanged.
+
+    Execution flow:
+    1. Ignore events that are not message_delta or have no context_management.
+    2. Wrap a mapping in an object exposing model_dump and return a copy of the event carrying it.
+
+    Failure cases:
+    - A copy failure propagates; an already-typed context_management is left untouched.
+
+    Side effects:
+    - Pure; returns a copied event and does not touch billing or model content.
+    """
+    if getattr(event, "type", None) != "message_delta":
+        return event
+    context = getattr(event, "context_management", None)
+    if isinstance(context, dict) and context:
+        return event.model_copy(update={"context_management": _DumpableMapping(context)})
+    if isinstance(context, dict):
+        return event.model_copy(update={"context_management": None})
+    return event
 
 
 def init_chat_model(spec: str, **kwargs):

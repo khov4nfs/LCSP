@@ -77,6 +77,8 @@ export const viLegalRuleCatalog: LegalRuleCatalogMessages = {
   cancel: "Hủy",
   error:
     "Yêu cầu thất bại. Tải lại catalog và thử lại; lựa chọn đã cũ cần được bỏ chọn và chọn lại.",
+  versionExists:
+    "Đã có catalog dùng tên phiên bản này. Hãy chọn tên khác hoặc xóa catalog hiện có trước.",
   loading: "Đang tải…",
   noSelection: "Chọn ít nhất một rule đủ điều kiện để tiếp tục.",
   batch: "Preparation Rule Set",

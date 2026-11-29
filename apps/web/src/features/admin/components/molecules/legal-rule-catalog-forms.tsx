@@ -3,6 +3,7 @@ import { useEffect, useMemo } from "react";
 import { FormProvider, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
+  LEGAL_RULE_CATALOG_ERRORS,
   legalRuleCatalogSchema,
   legalRuleSavedSchema,
   type LegalRuleListItem,
@@ -17,6 +18,7 @@ import {
   SelectContent,
   SelectItem,
 } from "@/components/ui/select";
+import { ApiRequestError } from "@/lib/api/api-request";
 import { useLegalRuleCommand } from "@/lib/api/legal-rule-catalog-queries";
 import { useLegalSourceListQuery } from "@/lib/api/legal-source-queries";
 import {
@@ -97,6 +99,12 @@ export function LegalRuleCatalogCreateForm({
     name: "legalSourceVersionId",
   });
   const save = useLegalRuleCommand("", legalRuleCatalogSchema);
+  // A taken version name is actionable (rename or delete the old catalog), unlike a generic failure.
+  const saveErrorKey =
+    save.error instanceof ApiRequestError &&
+    save.error.problemCode === LEGAL_RULE_CATALOG_ERRORS.VERSION_EXISTS
+      ? "versionExists"
+      : "error";
   return (
     <FormProvider {...form}>
       <form
@@ -143,7 +151,7 @@ export function LegalRuleCatalogCreateForm({
         <LegalRuleCatalogField name="legalSourceVersionId" label="sourceId" />
         {save.isError ? (
           <Alert variant="destructive">
-            <AlertDescription>{t("error")}</AlertDescription>
+            <AlertDescription>{t(saveErrorKey)}</AlertDescription>
           </Alert>
         ) : null}
         <Button disabled={save.isPending} type="submit">

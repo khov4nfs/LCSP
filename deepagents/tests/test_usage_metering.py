@@ -13,6 +13,7 @@ from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 import model_policy as mp
 from middleware import usage_metering, usage_recovery
 from middleware.failure_policy import PaidAdmissionError
+from tools.common.capabilities.platform.api_client import WorkerCallbackError
 from middleware.usage_metering import (
     OUTPUT_EVALUATION_STATES,
     PROVIDER_COMPLETION_STATES,
@@ -329,6 +330,39 @@ def test_partial_response_is_recorded_without_inventing_missing_tokens():
     assert client.payloads[0].outputTokens is None
     # Partial usage lacking outputTokens cannot settle as COMPLETED; server receives OUTCOME_UNKNOWN.
     assert client.settlements[0]["providerCompletionState"] == "OUTCOME_UNKNOWN"
+
+
+def _settle_with_unreported_usage(op_id: str):
+    client = AdmittedFakeClient()
+    with activate_agent_run_state(_state(client)):
+        UsageMeteringMiddleware().wrap_model_call(
+            _request(logical_operation_id=op_id),
+            lambda _: SimpleNamespace(
+                content="answer",
+                usage_metadata={"input_tokens": 0, "output_tokens": 0},
+                response_metadata={"id": op_id},
+            ),
+        )
+    return client.settlements[0]
+
+
+def test_zero_usage_stays_unverified_without_the_development_flag(monkeypatch):
+    monkeypatch.delenv("LCSP_DEV_ESTIMATE_MISSING_USAGE", raising=False)
+    assert _settle_with_unreported_usage("op-zero-off")["providerCompletionState"] == "OUTCOME_UNKNOWN"
+
+
+def test_development_flag_settles_an_estimate_when_the_gateway_reports_no_usage(monkeypatch):
+    monkeypatch.setenv("LCSP_DEV_ESTIMATE_MISSING_USAGE", "1")
+    monkeypatch.setenv("NODE_ENV", "development")
+    settlement = _settle_with_unreported_usage("op-zero-dev")
+    assert settlement["providerCompletionState"] == "COMPLETED"
+    assert int(settlement["inputTokens"]) > 0 and int(settlement["outputTokens"]) > 0
+
+
+def test_development_flag_is_ignored_in_production(monkeypatch):
+    monkeypatch.setenv("LCSP_DEV_ESTIMATE_MISSING_USAGE", "1")
+    monkeypatch.setenv("NODE_ENV", "production")
+    assert _settle_with_unreported_usage("op-zero-prod")["providerCompletionState"] == "OUTCOME_UNKNOWN"
 
 
 def test_failed_provider_attempt_posts_no_usage():
@@ -1265,3 +1299,71 @@ def test_usage_keeps_attached_route_options_when_provider_model_protocol_are_sha
     expected = mp.config_snapshot(route, "planner")
     expected.pop("role")
     assert client.payloads[0].effectiveRuntimeModel == expected
+
+
+# --- development resume: skip ordinals the server already holds ---------------------------
+
+
+def _conflicting_admission_client(taken_ordinals):
+    class ConflictClient(FakeClient):
+        def __init__(self):
+            super().__init__()
+            self.tried = []
+            self.consumes = []
+            self.settlements = []
+
+        def request_invocation_admission(self, payload):
+            self.tried.append(payload["attemptOrdinal"])
+            if payload["attemptOrdinal"] in taken_ordinals:
+                raise WorkerCallbackError(
+                    "BILLING_IDEMPOTENCY_CONFLICT: Callback failed with client error 409.",
+                    status_code=409,
+                    error_code="BILLING_IDEMPOTENCY_CONFLICT",
+                )
+            return {
+                "admissionId": "adm-skip",
+                "invocationId": "inv-skip",
+                "capabilityToken": "cap-skip-" + "a" * 32,
+                "state": "ADMITTED",
+                "maximumExposureMicrocredits": "1000",
+            }
+
+        def consume_invocation_admission(self, payload):
+            self.consumes.append(payload)
+            return {"state": "IN_FLIGHT"}
+
+        def settle_invocation_usage(self, payload):
+            self.settlements.append(payload)
+            return {"settled": True, "slotReleased": True, "debitMode": "OFF"}
+
+    return ConflictClient()
+
+
+def _admit_with_taken_ordinals(monkeypatch, taken):
+    client = _conflicting_admission_client(taken)
+    from unittest.mock import MagicMock
+
+    store = MagicMock()
+    _set_routes(monkeypatch, alpha_options={"context_window_tokens": 1000, "max_output_tokens": 100})
+    monkeypatch.setattr(UsageMeteringMiddleware, "_get_recovery_store", lambda _self: store)
+    state = _state(client)
+    state.execution_lease_token = "lease-skip-1"
+    request = _request(logical_operation_id="op-skip-1")
+    request.model.options = {"context_window_tokens": 1000, "max_output_tokens": 100}
+    with activate_agent_run_state(state):
+        UsageMeteringMiddleware().wrap_model_call(request, lambda _: response())
+    return client
+
+
+def test_dev_resume_skips_ordinals_the_server_already_holds(monkeypatch):
+    monkeypatch.delenv("NODE_ENV", raising=False)
+    monkeypatch.setenv("LCSP_DEV_ALLOW_RESAMPLE_AFTER_SETTLE", "1")
+    client = _admit_with_taken_ordinals(monkeypatch, {1, 2})
+    assert client.tried == [1, 2, 3]
+    assert client.consumes, "the run proceeded to dispatch after skipping"
+
+
+def test_resume_ordinal_conflict_stays_fatal_without_the_dev_flag(monkeypatch):
+    monkeypatch.delenv("LCSP_DEV_ALLOW_RESAMPLE_AFTER_SETTLE", raising=False)
+    with pytest.raises(WorkerCallbackError):
+        _admit_with_taken_ordinals(monkeypatch, {1})

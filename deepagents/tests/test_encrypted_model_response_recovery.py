@@ -83,7 +83,8 @@ def test_terminal_response_is_deleted_after_checkpoint_and_expired_rows_are_purg
         assert connection.execute("SELECT COUNT(*) FROM model_response_recovery").fetchone()[0] == 0
 
 
-def test_second_admission_cannot_replace_first_paid_step(tmp_path):
+def test_second_admission_cannot_replace_first_paid_step(tmp_path, monkeypatch):
+    monkeypatch.delenv("LCSP_DEV_ALLOW_RESAMPLE_AFTER_SETTLE", raising=False)
     # Why: A crash replay can accidentally issue a second admission for one logical step.
     # How: Preserve the first encrypted response and reject a conflicting insert.
     # Invariant: A later invocation cannot overwrite an already paid answer.
@@ -212,3 +213,13 @@ def test_crash_sweeper_does_not_complete_with_corrupt_tool_call_ids(tmp_path, in
     recover_in_flight_capabilities(database, keyring, client)
     assert client.payload["providerCompletionState"] == "OUTCOME_UNKNOWN"
     assert store.get_in_flight_admission("admission-1") is not None
+
+
+def test_dev_resample_flag_replaces_the_answer_for_the_same_step(tmp_path, monkeypatch):
+    monkeypatch.delenv("NODE_ENV", raising=False)
+    monkeypatch.setenv("LCSP_DEV_ALLOW_RESAMPLE_AFTER_SETTLE", "1")
+    store = CapabilityRecoveryStore(tmp_path / "recovery.db", WorkerEnvelopeKeyring("v1", b"a" * 32))
+    expiry = datetime.now(timezone.utc) + timedelta(minutes=5)
+    store.record_model_response("admission-1", "invocation-1", "run-1", "step-1", {"content": "first"}, expiry)
+    store.record_model_response("admission-2", "invocation-2", "run-1", "step-1", {"content": "second"}, expiry)
+    assert store.get_model_response("admission-2", "invocation-2", "run-1", "step-1") == {"content": "second"}
