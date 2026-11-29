@@ -31,7 +31,8 @@ EFFECTIVE = {"134-2025-QH15": "2026-03-01", "142-2026-ND-CP": "2026-05-01"}
 
 
 def resolve_case_metadata(case_id: str, rule_id: str, facts: dict[str, Any]) -> dict[str, Any]:
-    """Business purpose: Resolve explicit 6 semantic groups, 12 obligations, actors and counterfactual pairs.
+    """Business purpose:
+    Resolve explicit 6 semantic groups, 12 obligations, actors and counterfactual pairs for Vietnamese AI candidate evaluation cases.
 
     Business rules:
     - 6 semantic groups: VN_AI_RISK_CLASSIFICATION (DEV), VN_AI_INTERACTION_DISCLOSURE (DEV),
@@ -40,6 +41,21 @@ def resolve_case_metadata(case_id: str, rule_id: str, facts: dict[str, Any]) -> 
     - Obligations derive from official Law 134/2025/QH15 and Decree 142/2026/ND-CP provision frames.
     - Explicit actor anchors: Provider vs Deployer vs Joint.
     - Explicit effectivity dates and transitional conditions.
+
+    Execution flow:
+    1. Extract core factual parameters (actor role, risk level, interaction mode, distribution, dates) from facts payload.
+    2. Determine semantic group based on rule identifier, actor role, and case identifier.
+    3. Resolve legal obligation name, actor definition, statutory action, conditions, exceptions, and effectivity date for the resolved group.
+    4. Compute transitional rule status comparing first operated date against the statutory effective date.
+    5. Map counterfactual case pairing metadata when defined for the case.
+    6. Return resolved dictionary containing semantic group, obligation details, actor, dates, and counterfactual pair.
+
+    Failure cases:
+    - Raises ValueError with UNKNOWN_RULE_ID if rule_id is unrecognized.
+    - Raises ValueError with UNHANDLED_GROUP if the resolved group does not map to a recognized obligation handler.
+
+    Side effects:
+    - Read-only pure transformation function with no side effects or external mutations.
     """
     is_provider = facts.get("isProvider", True)
     med_high_risk = facts.get("mediumOrHighRisk")
