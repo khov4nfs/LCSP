@@ -1,0 +1,41 @@
+# LCSP-426 handoff (Assessment Figma Light parity)
+
+Written 2026-11-29 so work can resume in a new session. Source of truth for status is `coverage-matrix.json` (per-row `status`, `expectedBehavior`, evidence). Plan: `docs/superpowers/plans/2026-11-29-lcsp-426-assessment-figma-light-parity.md`.
+
+## Scope (user decisions)
+- Delivered: Phase 0 (matrix/tooling), the parts of Phase 1 that Phase 6 needs, and Phase 6 (selected-rule audit, streaming, pause/resume, runtime states).
+- NOT delivered (explicit gaps, rows stay `BASELINED`): P2 workspace, P3 list/create/rename/delete, P4 repository setup, P5 discovery/requests, P7 findings/evidence/reports/export; Phase 1 leftovers R018, R155-R157 (quick actions, input, button, popover).
+- Final gates must run per phase: `node scripts/check-lcsp-426-coverage.mjs --final --phase P1` and `--phase P6` (the whole-matrix `--final` is expected to fail).
+- Jira still needs follow-up tickets for every gap above before it can be closed; product/design sign-off cannot be done by Claude.
+
+## Where things are
+- Matrix, README (field rules R1–R7, traversal log), baseline routes, contract verification, tokens delta: `docs/implementation/lcsp-426/`.
+- Raw Figma prototype traversal (layer-name based, reactions UNVERIFIED): `docs/implementation/lcsp-426/traversal/`.
+- Evidence PNG + `*.clip.json` per row: `docs/implementation/lcsp-426/evidence/<rowId>/` (`figma-*`, `before-*`, `after-*`).
+- Capture harness: `tests/e2e/lcsp-426/` (`capture.spec.ts`, `capture-routes.ts`, `isolated-capture.spec.ts`).
+- Source trace markers: grep `LCSP-426 (` in `apps/web/src` — each marks code whose parity is incomplete or whose Figma frame is prototype-only.
+
+## How to resume
+1. `node scripts/check-lcsp-426-coverage.mjs` then list rows that are not done: rows with `status` `IN_PROGRESS`/`BASELINED` in your target phase.
+2. Capture: `set PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=%LOCALAPPDATA%\ms-playwright\chromium-1243\chrome-win64\chrome.exe` (Playwright wants 1255, 1243 installed), then `CAPTURE_KIND=before|after CAPTURE_ROWS=R060 pnpm exec playwright test tests/e2e/lcsp-426/capture.spec.ts`.
+3. Unit tests: `TSX_TSCONFIG_PATH=tsconfig.test.json pnpm --dir apps/web exec node --experimental-test-module-mocks --import tsx --test tests/<file>`. After adding i18n keys run `pnpm --dir packages/i18n build` (dist is gitignored).
+4. Commit messages must match `type: LCSP-426 <text>` (repo hook). Stage explicit paths only; never `git stash`/reset while another agent works.
+5. Figma MCP: file key `eQOlQ9FcIGOOjlCqDZEQWd`. Call strictly one request at a time (parallel calls hit the Education-plan limit; wait ~60 s and retry). Use `get_design_context` (load the `figma-design-to-code` guidance first) and `get_screenshot`; `get_variable_defs` returns nothing for this file. Real prototype reactions were never verified — only hidden `Prototype / … → N` layer names were read.
+
+## Delivery process used (lean, user-approved)
+Per cluster (rows sharing a component): pull Figma → capture before at 1440/1280/768/390 → write behavior-level failing tests (jsdom; not class-string regex) → minimal change to shared components → capture after and compare → update matrix rows (`VERIFIED` only if parity confirmed at all widths and every deviation is in `expectedBehavior`; otherwise `IN_PROGRESS` with the reason) → targeted tests → one commit. Heavy gates (full `pnpm run test:web`, typecheck, `check:imports`, `check:contracts`, `check:business-logic-docs`) once at the end. One review per cluster/phase; one whole-branch review at the end.
+
+## Open items / decisions needed
+- R061 Result Detail: missing dark scope summary banner, search/outcome filter, always-open reasoning trace rail, "Open legal source".
+- Prototype-only candidates (need reviewer-approved disposition + Jira key): R063, R064–R068, R069–R070, R071–R076 (simulated output conflicts with the no-fabricated-output rule), R138/R139/R140 duplicates. R044, R088, R090 need follow-up Jira keys (see `contract-verification.md`).
+- R113 (P06 Complete) needs 4-width captures; R146 is a duplicate candidate of R145; R160 of R159.
+- P3-owned narrow-width table behavior (R151–R154) is an open design question.
+- Design decisions: Figma uses Inter, app uses Geist; Figma Primary `#087F75` vs `--primary` `#123e46`; `--destructive` vs Figma Non-compliant (see `tokens-delta.md`).
+- Marketing/auth/admin components still hardcode the old hex values.
+- 15 matrix rows need a manual prototype check (childless frames) — see README "Traversal log".
+
+## Known pre-existing failures (not caused by this work)
+`assessment-discovery-interaction.test.tsx` (mock lacks `runs`), `legal-rule-output.test.tsx` UI-15 (IntersectionObserver in jsdom), `admin-billing-ui` AdminShell (cwd path), `admin-pricing-bff` (Windows `D:\D:` path), `live-evaluation-controls.web.test.ts` (no Python), `check:imports` (EPERM on `apps/api/.pytest_cache`), `tests/e2e/selected-rule-audit.spec.ts` (stale: opens the Overview tab).
+
+## Not yet done
+- End-of-delivery gates and the whole-branch review (see process above) — run them and record results here.

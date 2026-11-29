@@ -57,6 +57,7 @@ import { RuleSelectionToolbar } from "../molecules/rule-selection-toolbar";
 import { SelectableRuleList } from "./selectable-rule-list";
 import { AssessmentDiscoveryOverview } from "./assessment-discovery-overview";
 
+// LCSP-426 (R064-R068, R138, R140): Figma confirm overlays / value-list modals are prototype-only (no confirm step in production; filters are the inline RuleFilterBar). Candidate disposition PROTOTYPE_ONLY/DUPLICATE, pending reviewer approval. See HANDOFF.md.
 /**
  * Business purpose: Let the customer explicitly choose a frozen rule scope in the assessment conversation.
  * Business rules: No rule is preselected; zero cannot start; Audit all is a separate deliberate action.

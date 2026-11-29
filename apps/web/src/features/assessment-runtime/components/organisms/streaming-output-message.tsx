@@ -125,6 +125,7 @@ export function ActivityTimeline({
   );
 }
 
+// LCSP-426 (R071-R076): Figma "Live output preview" frames are simulated output and conflict with the no-fabricated-output rule; keep genuine streaming only. Candidate disposition PROTOTYPE_ONLY, pending approval. See HANDOFF.md.
 /**
  * Business purpose: Render the streaming AI output panel matching Figma preview states (`1807:13205`, `1807:13294`, `1807:13390`).
  * Business rules:
