@@ -107,7 +107,45 @@ def main(argv: Sequence[str] | None = None) -> int:
     p_legal_ret.add_argument("--output-dir", type=Path, required=True)
     p_legal_ret.add_argument("--overwrite", action="store_true")
 
+    p_legal_trace = sub.add_parser("legal-traceability", help="Evaluate P06 Vietnamese legal requirements traceability")
+    p_legal_trace.add_argument("--dataset", type=Path, default=None)
+    p_legal_trace.add_argument("--output-dir", type=Path, required=True)
+    p_legal_trace.add_argument("--overwrite", action="store_true")
+    p_legal_trace.add_argument("--trusted-approved-dataset-sha256", default=None)
+    p_legal_trace.add_argument("--mode", choices=["OFFLINE_DIAGNOSTIC", "LIVE"], default="OFFLINE_DIAGNOSTIC")
+    p_legal_trace.add_argument("--allow-live", action="store_true")
+    p_legal_trace.add_argument("--model-route", default="offline-diagnostic")
+
     args = parser.parse_args(argv)
+
+    if args.command == "legal-traceability":
+        from evals.legal_traceability import FIXTURE_PATH as TRACE_FIXTURE_PATH
+        from evals.legal_traceability import run_legal_traceability_benchmark
+
+        report = run_legal_traceability_benchmark(
+            args.output_dir,
+            dataset_path=args.dataset or TRACE_FIXTURE_PATH,
+            overwrite=args.overwrite,
+            trusted_approved_dataset_sha256=args.trusted_approved_dataset_sha256,
+            mode=args.mode,
+            allow_live=args.allow_live,
+            model_route=args.model_route,
+        )
+        print(json.dumps({
+            "schemaVersion": report["schemaVersion"],
+            "executionMode": report["executionMode"],
+            "executionKind": report["executionKind"],
+            "isDiagnosticOnly": report["isDiagnosticOnly"],
+            "isSimulated": report["isSimulated"],
+            "manifestSha256": report["manifestSha256"],
+            "goldReviewPassed": report["goldReviewPassed"],
+            "simulatedAcceptanceGatePassed": report["simulatedAcceptanceGatePassed"],
+            "semanticAcceptancePassed": report["semanticAcceptancePassed"],
+            "promotionAllowed": report["promotionAllowed"],
+            "acceptanceStatus": report["acceptanceStatus"],
+            "results": report["results"],
+        }, ensure_ascii=False))
+        return 0
 
     if args.command == "legal-retrieval":
         from evals.legal_retrieval import FIXTURE_PATH, run_legal_retrieval_benchmark
