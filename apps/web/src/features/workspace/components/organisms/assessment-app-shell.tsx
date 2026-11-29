@@ -30,7 +30,6 @@ import {
   setAppLocale,
   subscribeToAppLocale,
 } from "@/lib/locale";
-import { cn } from "@/lib/utils";
 
 import { buildShellBreadcrumb } from "../../utils/shell-breadcrumb";
 
@@ -45,6 +44,8 @@ import {
   type AssessmentShellState,
 } from "../../types/assessment-shell-state.types";
 import { QuickActionsDialog } from "../molecules/quick-actions-dialog";
+import { ShellHeaderMain } from "../molecules/shell-header-main";
+import { ShellNavigationSheet } from "../molecules/shell-navigation-sheet";
 import { SidebarHeaderControls } from "../molecules/sidebar-header-controls";
 import { AppSidebar, SIDEBAR_RECENT_LOAD_STATES } from "./app-sidebar";
 import {
@@ -144,7 +145,8 @@ export function AssessmentAppShell({
     getFallbackHeaderTitle(pathname, locale);
   // Figma header shows one line: "<workspace> / <current page or assessment>".
   const headerBreadcrumb = buildShellBreadcrumb({
-    rootLabel: workspaceSection?.label ?? t("pages.appShell.workspaceNavigation"),
+    rootLabel:
+      workspaceSection?.label ?? t("pages.appShell.workspaceNavigation"),
     currentLabel: assessment?.name ?? headerTitle,
   });
   const effectiveShellState: AssessmentShellState = {
@@ -280,66 +282,65 @@ export function AssessmentAppShell({
             />
           ) : null}
 
-          <div
-            className={cn("min-w-0 flex-1", leftCollapsed ? "ml-8" : "ml-2")}
-          >
-            <p className="truncate text-sm font-medium text-foreground">
-              {headerBreadcrumb}
-            </p>
-          </div>
+          <ShellHeaderMain
+            breadcrumb={headerBreadcrumb}
+            actions={
+              <>
+                {!assessmentId ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setQuickActionsOpen(true)}
+                  >
+                    {t("pages.appShell.quickActions")}
+                  </Button>
+                ) : null}
 
-          <div className="flex shrink-0 items-center gap-2">
-            {!assessmentId ? (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setQuickActionsOpen(true)}
-              >
-                {t("pages.appShell.quickActions")}
-              </Button>
-            ) : null}
-
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              aria-label={t("pages.appShell.localeSwitchLabel")}
-              onClick={() =>
-                setAppLocale(locale === LOCALES[0] ? LOCALES[1] : LOCALES[0])
-              }
-              className="gap-1 text-xs font-normal text-muted-foreground"
-            >
-              {locale.toUpperCase()}
-              <ChevronDownIcon aria-hidden="true" className="size-3" />
-            </Button>
-
-            {assessmentId ? (
-              <div className="flex items-center gap-1">
                 <Button
                   type="button"
                   variant="ghost"
-                  size="icon-sm"
-                  onClick={() => setMobileRuntimeOpen(true)}
-                  aria-label={t("pages.appShell.runtimePanelTitle")}
-                  className="xl:hidden"
+                  size="sm"
+                  aria-label={t("pages.appShell.localeSwitchLabel")}
+                  onClick={() =>
+                    setAppLocale(
+                      locale === LOCALES[0] ? LOCALES[1] : LOCALES[0],
+                    )
+                  }
+                  className="gap-1 text-xs font-normal text-muted-foreground"
                 >
-                  <PanelRightIcon />
+                  {locale.toUpperCase()}
+                  <ChevronDownIcon aria-hidden="true" className="size-3" />
                 </Button>
-                <Button
-                  type="button"
-                  variant={rightPanelOpen ? "secondary" : "ghost"}
-                  size="icon-sm"
-                  onClick={toggleRightPanel}
-                  aria-label={t("pages.appShell.runtimePanelTitle")}
-                  aria-pressed={rightPanelOpen}
-                  className="hidden xl:inline-flex"
-                >
-                  <PanelRightIcon />
-                </Button>
-              </div>
-            ) : null}
-          </div>
+
+                {assessmentId ? (
+                  <div className="flex items-center gap-1">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      onClick={() => setMobileRuntimeOpen(true)}
+                      aria-label={t("pages.appShell.runtimePanelTitle")}
+                      className="xl:hidden"
+                    >
+                      <PanelRightIcon />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant={rightPanelOpen ? "secondary" : "ghost"}
+                      size="icon-sm"
+                      onClick={toggleRightPanel}
+                      aria-label={t("pages.appShell.runtimePanelTitle")}
+                      aria-pressed={rightPanelOpen}
+                      className="hidden xl:inline-flex"
+                    >
+                      <PanelRightIcon />
+                    </Button>
+                  </div>
+                ) : null}
+              </>
+            }
+          />
         </header>
 
         <div className="flex h-full min-h-0 flex-1 overflow-hidden bg-muted/10">
@@ -358,17 +359,14 @@ export function AssessmentAppShell({
         </div>
       </div>
 
-      <Sheet open={mobileNavigationOpen} onOpenChange={setMobileNavigationOpen}>
-        <SheetContent side="left" className="w-[min(88vw,320px)] p-0 lg:hidden">
-          <SheetHeader className="sr-only">
-            <SheetTitle>{t("pages.appShell.mobileTitle")}</SheetTitle>
-            <SheetDescription>
-              {t("pages.appShell.mobileDescription")}
-            </SheetDescription>
-          </SheetHeader>
-          {navigation}
-        </SheetContent>
-      </Sheet>
+      <ShellNavigationSheet
+        open={mobileNavigationOpen}
+        onOpenChange={setMobileNavigationOpen}
+        title={t("pages.appShell.mobileTitle")}
+        description={t("pages.appShell.mobileDescription")}
+      >
+        {navigation}
+      </ShellNavigationSheet>
 
       {assessmentId ? (
         <Sheet open={mobileRuntimeOpen} onOpenChange={setMobileRuntimeOpen}>

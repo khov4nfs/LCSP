@@ -92,24 +92,7 @@ test("R147 assessment tabs use the Figma segmented control metrics", async () =>
   assert.doesNotMatch(tabs, /rounded-lg bg-muted p-1/);
 });
 
-test("R017 mobile customer navigation lists all seven destinations and can be closed", async () => {
-  const [shell, nav] = await Promise.all([
-    read(SHELL),
-    read("features/workspace/config/app-shell-navigation.ts"),
-  ]);
-  for (const key of [
-    "overview",
-    "assessments",
-    "followUpRequests",
-    "legalLibrary",
-    "reports",
-    "artifacts",
-  ]) {
-    assert.match(nav, new RegExp(`pages\\.appShell\\.${key}`));
-  }
-  assert.match(shell, /<SheetContent side="left"/);
-  assert.match(shell, /pages\.appShell\.mobileTitle/);
-});
+// R017 (mobile Customer navigation sheet) is covered by tests/assessment-shell-navigation.test.tsx (jsdom render).
 
 test("shell copy resolves in en and vi with Figma wording", () => {
   const [en, vi] = [LOCALES[0], LOCALES[1]];

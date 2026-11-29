@@ -47,7 +47,8 @@ function extractBlock(css: string, selector: RegExp): string {
 }
 
 function readToken(block: string, name: string): string {
-  const match = new RegExp(`${name}:\s*([^;]+);`).exec(block);
+  // Template literal: backslashes must be doubled so RegExp receives \s; anchor so "--card" never matches "--card-foreground".
+  const match = new RegExp(`(?:^|[\\s;{])${name}\\s*:\\s*([^;]+);`).exec(block);
   assert.ok(match, `token ${name} not found`);
   return match[1].trim().toLowerCase();
 }
