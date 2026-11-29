@@ -29,7 +29,11 @@ def main():
 
         def succeed(messages, stop=None, run_manager=None, **kwargs):
             model.calls.append(messages)
-            claim_input = json.loads(messages[-1].content)
+            claim_input = next(
+                json.loads(m.content)
+                for m in messages
+                if isinstance(getattr(m, "content", None), str) and '"ruleId"' in m.content
+            )
             rule_id = claim_input["ruleId"]
             citation = claim_input["citations"][0]
             ref = {

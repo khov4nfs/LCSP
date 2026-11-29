@@ -321,6 +321,11 @@ def test_rule_set_preparation_pauses_on_call_limit_exhaustion(tmp_path, monkeypa
     monkeypatch.setenv("USAGE_RECOVERY_STORE_PATH", str(tmp_path / "recovery.sqlite3"))
     from middleware import usage_metering
     monkeypatch.setattr(usage_metering, "assert_model_identity", lambda model, response=None: None)
+    monkeypatch.setattr(
+        usage_metering.UsageMeteringMiddleware,
+        "wrap_model_call",
+        lambda self, req, handler: handler(req),
+    )
     monkeypatch.setenv("LCSP_RSP_MAX_MODEL_CALLS", "1")
     monkeypatch.delenv("LCSP_RSP_MAX_INPUT_TOKENS", raising=False)
     from rule_set_preparation.runner import run_rule_set_preparation

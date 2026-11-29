@@ -17,7 +17,8 @@ from langchain_core.messages import AIMessage, HumanMessage
 
 from middleware import usage_metering, usage_recovery
 from middleware.model_governance import MODEL_GOVERNANCE_MIDDLEWARE
-from middleware.usage_metering import AgentRoleMiddleware, activate_agent_run_state
+from middleware.usage_metering import AgentRoleMiddleware, activate_agent_run_state, activate_model_step
+from test_paid_admission import offline_server_state
 from vertical.live_preparation import LiveUsage, recover_usage, recover_cumulative_usage
 
 
@@ -125,9 +126,13 @@ def test_rejected_answer_is_committed_before_fallback_or_terminal_failure(tmp_pa
     _routes(monkeypatch, "apx", "google_genai")
     monkeypatch.setenv("GOOGLE_API_KEY", "offline-fixture-key")
     _install_fallback_models(monkeypatch)
+    monkeypatch.setattr(usage_metering, "input_token_limit", lambda _model: 100000)
+    monkeypatch.setattr(usage_metering, "output_token_limit", lambda _model: 16384)
     monkeypatch.setattr(usage_metering.UsageMeteringMiddleware, "_prepare", lambda self, request: (request, request.model))
-    meter = usage_metering.UsageMeteringMiddleware()
     out = str(tmp_path / "usage.json")
+    state = LiveUsage("run", out)
+    recovery_store = offline_server_state(state)
+    meter = usage_metering.UsageMeteringMiddleware(recovery_store=recovery_store)
     attempts = []
     def raw(request):
         attempts.append(request.model.provider)
@@ -139,7 +144,7 @@ def test_rejected_answer_is_committed_before_fallback_or_terminal_failure(tmp_pa
         if request.model.provider == "apx":
             raise StructuredOutputRejected("fixture rejected primary answer")
         return answer
-    with activate_agent_run_state(LiveUsage("run", out)):
+    with activate_agent_run_state(state), activate_model_step("step-rejected"):
         if fallback_succeeds:
             ProviderFallbackMiddleware().wrap_model_call(_FakeRequest(_FakeModel("apx")), checked)
         else:
@@ -148,7 +153,7 @@ def test_rejected_answer_is_committed_before_fallback_or_terminal_failure(tmp_pa
     summary = recover_usage(out, "run")
     assert attempts == ["apx", "google_genai"]
     assert summary["modelCalls"] == (2 if fallback_succeeds else 1)
-    assert summary["inputTokens"] is None
+    assert summary["inputTokens"] == (10 if fallback_succeeds else None)
     assert summary["inputTokensIncludingCache"] == (10 if fallback_succeeds else None)
     assert summary["knownInputTokensIncludingCache"] == (10 if fallback_succeeds else 5)
     assert summary["unresolvedAttempts"] == (0 if fallback_succeeds else 1)
@@ -183,12 +188,17 @@ def test_same_provider_resampling_keeps_usage_for_rejected_answer(tmp_path, monk
     accepted = AIMessage(content="done", usage_metadata={"input_tokens": 6, "output_tokens": 3, "total_tokens": 9})
     model = RuleSetPreparationScriptedModel(responses=[rejected, accepted])
     monkeypatch.setattr(usage_metering, "assert_model_identity", lambda *_: None)
+    monkeypatch.setattr(usage_metering, "input_token_limit", lambda _model: 100000)
+    monkeypatch.setattr(usage_metering, "output_token_limit", lambda _model: 16384)
+    monkeypatch.setattr(usage_metering, "model_route_config", lambda _m: SimpleNamespace(route_id="primary", provider="apx", protocol="anthropic", model="claude-sonnet-5-5", options={"max_output_tokens": 16384, "context_window_tokens": 100000}))
     out = str(tmp_path / "usage.json")
-    with activate_agent_run_state(LiveUsage("run", out)):
+    state = LiveUsage("run", out)
+    recovery_store = offline_server_state(state)
+    with activate_agent_run_state(state), activate_model_step("step-resampling"):
         create_agent(model, tools=[fixture_tool], middleware=[
             AgentRoleMiddleware("rule-set-preparation"),
             ModelRetryMiddleware(max_retries=1, initial_delay=0, retry_on=retry_model_error),
-            StopSchemaRepairMiddleware(), usage_metering.UsageMeteringMiddleware(),
+            StopSchemaRepairMiddleware(), usage_metering.UsageMeteringMiddleware(recovery_store=recovery_store),
         ]).invoke({"messages": [HumanMessage("fixture")]})
     summary = recover_usage(out, "run")
     assert summary["modelCalls"] == 2 and summary["inputTokens"] == 10 and summary["outputTokens"] == 5
@@ -229,7 +239,7 @@ time.sleep(30)
         cli = Path(__file__).parent / "vertical/live_preparation.py"
         recovered = subprocess.check_output([sys.executable, str(cli), "--recover-usage", out, "interrupted"], env=env, text=True)
         summary = json.loads(recovered.strip().splitlines()[-1])
-        assert summary["modelCalls"] == 2 and summary["inputTokens"] is None and summary["inputTokensIncludingCache"] == 14 and summary["outputTokens"] == 6
+        assert summary["modelCalls"] == 2 and summary["inputTokens"] == 14 and summary["inputTokensIncludingCache"] == 14 and summary["outputTokens"] == 6
         assert {r["agentRole"] for r in summary["invocations"]} == {"rule-set-preparation", "claim-author"}
     finally:
         if child.poll() is None:
