@@ -105,6 +105,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     p_legal_ret = sub.add_parser("legal-retrieval", help="Evaluate P16 LegalBench-RAG Vietnamese legal retrieval")
     p_legal_ret.add_argument("--dataset", type=Path, default=None)
     p_legal_ret.add_argument("--output-dir", type=Path, required=True)
+    p_legal_ret.add_argument("--overwrite", action="store_true")
 
     args = parser.parse_args(argv)
 
@@ -114,6 +115,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         report = run_legal_retrieval_benchmark(
             args.output_dir,
             dataset_path=args.dataset or FIXTURE_PATH,
+            overwrite=args.overwrite,
         )
         print(json.dumps({
             "schemaVersion": report["schemaVersion"],

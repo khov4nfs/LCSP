@@ -2,90 +2,245 @@
   "acceptanceStatus": "BLOCKED_UNREVIEWED_GOLD",
   "corpusId": "lcsp-402-vn-cong-bao-v1",
   "corpusVersion": "2026-11-28.vn-cong-bao-v1",
-  "datasetSha256": "8f467ac085d01949e82eca0455b99e192d19c6d41fb38a6ff46a05916b3413eb",
+  "datasetContentSha256": "78370c3ea2b8d88b5d8268f7e1076c8c204158c5fe2367e406b6224d59e7abda",
+  "datasetSha256": "327c00022c4c5395cb64ef3973dcaab420d229eca8a86240619549f92a9e438e",
   "goldApprovalStatus": "SEEDED_UNREVIEWED",
   "manifestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
+  "productBaselinePath": "apps/api/src/modules/assessment/application/queries/search-pinned-legal-source/search-pinned-legal-source.handler.ts",
   "results": {
     "BASELINE_ARTICLE_BM25": {
       "DEV": {
-        "citationValidityRateAt5": 1.0,
-        "meanContextCharsAt5": 13132.9,
-        "meanSpanOverlapAt5": 0.0978,
-        "precisionAtK": {
+        "citationValidPrecisionAtK": {
           "precision@1": 0.3125,
-          "precision@10": 0.0875,
-          "precision@3": 0.25,
-          "precision@5": 0.175
+          "precision@10": 0.0938,
+          "precision@3": 0.2708,
+          "precision@5": 0.1875
         },
+        "citationValidRecallAtK": {
+          "recall@1": 0.2396,
+          "recall@10": 0.7396,
+          "recall@3": 0.6146,
+          "recall@5": 0.7396
+        },
+        "citationValidSpanUnionCoverageAt5": 0.7396,
+        "citationValidityRateAtK": {
+          "validity@1": 1.0,
+          "validity@10": 1.0,
+          "validity@3": 1.0,
+          "validity@5": 1.0
+        },
+        "meanContextCharsAt5": 13036.1,
         "queryCount": 16,
-        "recallAtK": {
-          "recall@1": 0.2812,
-          "recall@10": 0.75,
-          "recall@3": 0.625,
-          "recall@5": 0.75
-        }
+        "rawPrecisionAtK": {
+          "precision@1": 0.3125,
+          "precision@10": 0.0938,
+          "precision@3": 0.2708,
+          "precision@5": 0.1875
+        },
+        "rawRecallAtK": {
+          "recall@1": 0.2396,
+          "recall@10": 0.7396,
+          "recall@3": 0.6146,
+          "recall@5": 0.7396
+        },
+        "rawSpanUnionCoverageAt5": 0.7396
       },
       "HOLDOUT": {
-        "citationValidityRateAt5": 1.0,
-        "meanContextCharsAt5": 22881.9,
-        "meanSpanOverlapAt5": 0.0704,
-        "precisionAtK": {
-          "precision@1": 0.3889,
-          "precision@10": 0.0722,
-          "precision@3": 0.1667,
-          "precision@5": 0.1
+        "citationValidPrecisionAtK": {
+          "precision@1": 0.4444,
+          "precision@10": 0.0778,
+          "precision@3": 0.1852,
+          "precision@5": 0.1111
         },
+        "citationValidRecallAtK": {
+          "recall@1": 0.3889,
+          "recall@10": 0.6944,
+          "recall@3": 0.5,
+          "recall@5": 0.5
+        },
+        "citationValidSpanUnionCoverageAt5": 0.5,
+        "citationValidityRateAtK": {
+          "validity@1": 1.0,
+          "validity@10": 1.0,
+          "validity@3": 1.0,
+          "validity@5": 1.0
+        },
+        "meanContextCharsAt5": 23953.4,
         "queryCount": 18,
-        "recallAtK": {
-          "recall@1": 0.3333,
-          "recall@10": 0.6389,
-          "recall@3": 0.4444,
-          "recall@5": 0.4444
-        }
-      }
+        "rawPrecisionAtK": {
+          "precision@1": 0.4444,
+          "precision@10": 0.0778,
+          "precision@3": 0.1852,
+          "precision@5": 0.1111
+        },
+        "rawRecallAtK": {
+          "recall@1": 0.3889,
+          "recall@10": 0.6944,
+          "recall@3": 0.5,
+          "recall@5": 0.5
+        },
+        "rawSpanUnionCoverageAt5": 0.5
+      },
+      "role": "EXPERIMENTAL_COMPARATOR",
+      "strategyVersion": "experimental-article-bm25-v1"
     },
     "CLAUSE_LEADIN_BM25_V2": {
       "DEV": {
-        "citationValidityRateAt5": 1.0,
-        "meanContextCharsAt5": 1306.1,
-        "meanSpanOverlapAt5": 0.6562,
-        "precisionAtK": {
+        "citationValidPrecisionAtK": {
           "precision@1": 0.5,
           "precision@10": 0.0938,
           "precision@3": 0.2083,
           "precision@5": 0.15
         },
+        "citationValidRecallAtK": {
+          "recall@1": 0.4271,
+          "recall@10": 0.7083,
+          "recall@3": 0.5208,
+          "recall@5": 0.5833
+        },
+        "citationValidSpanUnionCoverageAt5": 0.5833,
+        "citationValidityRateAtK": {
+          "validity@1": 1.0,
+          "validity@10": 1.0,
+          "validity@3": 1.0,
+          "validity@5": 1.0
+        },
+        "meanContextCharsAt5": 1319.3,
         "queryCount": 16,
-        "recallAtK": {
-          "recall@1": 0.5,
-          "recall@10": 0.7812,
-          "recall@3": 0.5938,
-          "recall@5": 0.6562
-        }
+        "rawPrecisionAtK": {
+          "precision@1": 0.5,
+          "precision@10": 0.0938,
+          "precision@3": 0.2083,
+          "precision@5": 0.15
+        },
+        "rawRecallAtK": {
+          "recall@1": 0.4271,
+          "recall@10": 0.7083,
+          "recall@3": 0.5208,
+          "recall@5": 0.5833
+        },
+        "rawSpanUnionCoverageAt5": 0.5833
       },
       "HOLDOUT": {
-        "citationValidityRateAt5": 1.0,
-        "meanContextCharsAt5": 2221.4,
-        "meanSpanOverlapAt5": 0.7148,
-        "precisionAtK": {
+        "citationValidPrecisionAtK": {
           "precision@1": 0.6111,
           "precision@10": 0.1,
           "precision@3": 0.3148,
           "precision@5": 0.2
         },
+        "citationValidRecallAtK": {
+          "recall@1": 0.5556,
+          "recall@10": 0.7222,
+          "recall@3": 0.6667,
+          "recall@5": 0.7222
+        },
+        "citationValidSpanUnionCoverageAt5": 0.6871,
+        "citationValidityRateAtK": {
+          "validity@1": 1.0,
+          "validity@10": 1.0,
+          "validity@3": 1.0,
+          "validity@5": 1.0
+        },
+        "meanContextCharsAt5": 2020.4,
         "queryCount": 18,
-        "recallAtK": {
-          "recall@1": 0.5833,
-          "recall@10": 0.75,
-          "recall@3": 0.6944,
-          "recall@5": 0.75
-        }
-      }
+        "rawPrecisionAtK": {
+          "precision@1": 0.6111,
+          "precision@10": 0.1,
+          "precision@3": 0.3148,
+          "precision@5": 0.2
+        },
+        "rawRecallAtK": {
+          "recall@1": 0.5556,
+          "recall@10": 0.7222,
+          "recall@3": 0.6667,
+          "recall@5": 0.7222
+        },
+        "rawSpanUnionCoverageAt5": 0.6871
+      },
+      "role": "EXPERIMENTAL_CANDIDATE",
+      "strategyVersion": "experimental-clause-leadin-bm25-v2"
+    },
+    "PRODUCT_SEARCH_PINNED_LEGAL_SOURCE": {
+      "DEV": {
+        "citationValidPrecisionAtK": {
+          "precision@1": 0.0,
+          "precision@10": 0.0063,
+          "precision@3": 0.0,
+          "precision@5": 0.0
+        },
+        "citationValidRecallAtK": {
+          "recall@1": 0.0,
+          "recall@10": 0.0625,
+          "recall@3": 0.0,
+          "recall@5": 0.0
+        },
+        "citationValidSpanUnionCoverageAt5": 0.0,
+        "citationValidityRateAtK": {
+          "validity@1": 0.625,
+          "validity@10": 0.625,
+          "validity@3": 0.625,
+          "validity@5": 0.625
+        },
+        "meanContextCharsAt5": 694.4,
+        "queryCount": 16,
+        "rawPrecisionAtK": {
+          "precision@1": 0.0,
+          "precision@10": 0.0063,
+          "precision@3": 0.0,
+          "precision@5": 0.0
+        },
+        "rawRecallAtK": {
+          "recall@1": 0.0,
+          "recall@10": 0.0625,
+          "recall@3": 0.0,
+          "recall@5": 0.0
+        },
+        "rawSpanUnionCoverageAt5": 0.0
+      },
+      "HOLDOUT": {
+        "citationValidPrecisionAtK": {
+          "precision@1": 0.1667,
+          "precision@10": 0.2056,
+          "precision@3": 0.1944,
+          "precision@5": 0.1944
+        },
+        "citationValidRecallAtK": {
+          "recall@1": 0.1111,
+          "recall@10": 0.3056,
+          "recall@3": 0.2222,
+          "recall@5": 0.2222
+        },
+        "citationValidSpanUnionCoverageAt5": 0.1444,
+        "citationValidityRateAtK": {
+          "validity@1": 0.7222,
+          "validity@10": 0.7222,
+          "validity@3": 0.7222,
+          "validity@5": 0.7222
+        },
+        "meanContextCharsAt5": 455.2,
+        "queryCount": 18,
+        "rawPrecisionAtK": {
+          "precision@1": 0.1667,
+          "precision@10": 0.2056,
+          "precision@3": 0.1944,
+          "precision@5": 0.1944
+        },
+        "rawRecallAtK": {
+          "recall@1": 0.1111,
+          "recall@10": 0.3056,
+          "recall@3": 0.2222,
+          "recall@5": 0.2222
+        },
+        "rawSpanUnionCoverageAt5": 0.1444
+      },
+      "role": "PRODUCT_BASELINE",
+      "strategyVersion": "search-pinned-legal-source.handler.ts@L13-L148"
     }
   },
   "schemaVersion": "LCSP_P16_LEGAL_RETRIEVAL_REPORT_V1",
   "unitCounts": {
     "articleUnits": 257,
-    "clauseUnits": 2308
+    "clauseUnits": 2308,
+    "rawChunkUnits": 2427
   }
 }

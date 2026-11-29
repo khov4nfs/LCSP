@@ -1,8 +1,31 @@
 {
   "corpusId": "lcsp-402-vn-cong-bao-v1",
   "corpusManifestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
-  "datasetSha256": "8f467ac085d01949e82eca0455b99e192d19c6d41fb38a6ff46a05916b3413eb",
-  "manifestSha256": "0a688b56561833507916dea5782b55ad48d9c94052e987feae57a512d59322e6",
-  "reportSha256": "1fe2dfd86c97def163f3c3c3382d2406cac80d0fa0a86b4b189d57661a70eb05",
-  "schemaVersion": "LCSP_P16_MANIFEST_V1"
+  "datasetSha256": "327c00022c4c5395cb64ef3973dcaab420d229eca8a86240619549f92a9e438e",
+  "indexInventorySha256": "443ba649bec256bb020e6ae43e10456217571b092318d5cc504012358fc8367f",
+  "manifestSha256": "5b230399b625f8b421df84a6bc77436dd3d89f925408e3091e3936fd7e16ad93",
+  "rankingConfig": {
+    "bm25": {
+      "b": 0.75,
+      "k1": 1.5
+    },
+    "kValues": [
+      1,
+      3,
+      5,
+      10
+    ],
+    "productSearchLimits": {
+      "maxResults": 15,
+      "maxTerms": 6,
+      "snippetRadius": 160
+    }
+  },
+  "reportSha256": "3b2e62ca401db2f7787ea0be5dd2ca56d7804fb412d244005e53a90acda4fc84",
+  "schemaVersion": "LCSP_P16_MANIFEST_V1",
+  "strategyVersions": {
+    "BASELINE_ARTICLE_BM25": "experimental-article-bm25-v1",
+    "CLAUSE_LEADIN_BM25_V2": "experimental-clause-leadin-bm25-v2",
+    "PRODUCT_SEARCH_PINNED_LEGAL_SOURCE": "search-pinned-legal-source.handler.ts@L13-L148"
+  }
 }
