@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+// NodeNext resolves the shared Playwright fixture through its emitted .js path.
 import {
   authenticateBillingE2e,
   BILLING_E2E_TOKENS,

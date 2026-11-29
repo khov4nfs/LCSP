@@ -34,6 +34,7 @@ export const LEGAL_RULE_CATALOG_ERRORS = {
   SOURCE_CONTEXT_TOO_LARGE: "LEGAL_RULE_SOURCE_CONTEXT_TOO_LARGE",
   RESULT_INVALID: "LEGAL_RULE_RESULT_INVALID",
   SCOPE_REVIEW_REQUIRED: "LEGAL_RULE_SCOPE_REVIEW_REQUIRED",
+  VERSION_EXISTS: "LEGAL_RULE_CATALOG_VERSION_EXISTS",
 } as const;
 // Why: Public validation diagnostics must not expose the nested authoring schema or item indexes.
 // How: API responses use this bounded category set while keeping exact paths server-side.

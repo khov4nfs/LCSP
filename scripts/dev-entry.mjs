@@ -36,6 +36,9 @@ async function main() {
     );
   }
 
+  // Migrations need PostgreSQL up; start/wait for local dev containers (and Docker Desktop) first.
+  await run(process.execPath, ["scripts/ensure-dev-infra.mjs"]);
+
   if (mode === "docker") {
     await requireDockerDaemon();
   }

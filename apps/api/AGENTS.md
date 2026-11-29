@@ -113,6 +113,7 @@ const doc = await prisma.document.findFirst({
 ---
 
 ## 4. Verification Checklist (Before declaring complete)
+- [ ] When an additive migration backfills an existing canonical table, update historical migration proofs to compare pre-existing fields across deploy and verify the new fields through dedicated constraints or integration tests.
 
 - [ ] For GitHub Integration writes after provider I/O, lock and revalidate assessment, credential, and connection authority in the write transaction; commit snapshot/revocation audit with the mutation and verify PostgreSQL rollback/race behavior, not only mocked call order.
 - [ ] Run fast scoped test for changed file: `pnpm --filter @lcsp/api exec jest --config ./jest.config.ts <path-to-spec>` (~2s)

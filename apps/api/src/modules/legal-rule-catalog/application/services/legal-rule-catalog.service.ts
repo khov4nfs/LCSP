@@ -87,6 +87,7 @@ export class LegalRuleCatalogService {
    */
   async catalogs() {
     return this.prisma.legalRuleCatalogVersion.findMany({
+      where: { deletedAt: null },
       orderBy: { createdAt: "desc" },
       take: 100,
     });
@@ -249,7 +250,7 @@ export class LegalRuleCatalogService {
     cid: string,
   ) {
     const catalog = await this.prisma.legalRuleCatalogVersion.findUnique({
-      where: { id: catalogId },
+      where: { id: catalogId, deletedAt: null },
       select: { id: true, legalSourceVersionId: true },
     });
     if (!catalog) catalogFailure(E.NOT_FOUND, cid, 404);
@@ -291,11 +292,15 @@ export class LegalRuleCatalogService {
    * Business purpose: Create an editable canonical catalog bound to a real source version.
    * Business rules:
    * - Chunking never calls this writer; only explicit Admin input names the catalog.
+   * - A version name is unique among live catalogs only; archived catalogs release their name,
+   *   so an Admin can start over after deleting a catalog whose preparation failed.
    * Execution flow:
-   * 1. Validate the source identity
-   * 2. Insert the catalog and audit atomically.
+   * 1. Validate the source identity.
+   * 2. Reject a name already used by a live catalog.
+   * 3. Insert the catalog and audit atomically.
    * Failure cases:
-   * - Missing sources or duplicate version names reject without partial writes.
+   * - Missing sources return INELIGIBLE; a live duplicate version name (including a concurrent
+   *   create that wins the unique index) returns 409 VERSION_EXISTS. Nothing is partially written.
    * Side effects:
    * - Creates one catalog and an audit event; no rule or model call is created.
    */
@@ -304,36 +309,58 @@ export class LegalRuleCatalogService {
     actor: string,
     cid: string,
   ) {
-    return this.prisma.$transaction(async (tx) => {
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        if (
+          !(await tx.legalSourceVersion.findUnique({
+            where: { id: input.legalSourceVersionId },
+          }))
+        )
+          catalogFailure(E.INELIGIBLE, cid);
+        if (
+          await tx.legalRuleCatalogVersion.findFirst({
+            where: { version: input.version, deletedAt: null },
+            select: { id: true },
+          })
+        )
+          catalogFailure(E.VERSION_EXISTS, cid, 409);
+        const catalog = await tx.legalRuleCatalogVersion.create({
+          data: { ...input, createdBy: actor, updatedBy: actor },
+        });
+        await this.record(tx, EVENTS.SAVED, catalog.id, actor, cid, {
+          revision: catalog.revision,
+        });
+        return catalog;
+      });
+    } catch (error) {
+      // A concurrent create can pass the pre-check and lose at the partial unique index.
       if (
-        !(await tx.legalSourceVersion.findUnique({
-          where: { id: input.legalSourceVersionId },
-        }))
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === "P2002"
       )
-        catalogFailure(E.INELIGIBLE, cid);
-      const catalog = await tx.legalRuleCatalogVersion.create({
-        data: { ...input, createdBy: actor, updatedBy: actor },
-      });
-      await this.record(tx, EVENTS.SAVED, catalog.id, actor, cid, {
-        revision: catalog.revision,
-      });
-      return catalog;
-    });
+        catalogFailure(E.VERSION_EXISTS, cid, 409);
+      throw error;
+    }
   }
 
   /**
-   * Business purpose: Permanently delete an idle LegalRule catalog and its owned descendants.
+   * Business purpose: Delete an idle LegalRule catalog so an Admin can start over, including after
+   * a preparation attempt failed.
    * Business rules:
    * - Cannot delete a catalog while associated rule preparation runs are queued or active.
+   * - Preparation results and confirmed selections are immutable history (database triggers reject
+   *   their deletion), so a catalog that owns any is archived (hidden, name released), never purged.
+   * - A catalog with no history is removed permanently together with its rules.
    * Execution flow:
-   * 1. Lock the catalog row and verify existence
-   * 2. Ensure no active preparation runs are in flight
-   * 3. Cascade delete preparation results, rules, batches, selections, and catalog
-   * 4. Record audit trail evidence
+   * 1. Load the live catalog row and verify existence.
+   * 2. Ensure no active preparation runs are in flight.
+   * 3. Archive when immutable history exists, otherwise delete rules and the catalog.
+   * 4. Record audit trail evidence.
    * Failure cases:
-   * - Missing catalog returns 404; active runs return 409 conflict.
+   * - Missing or already archived catalogs return 404; active runs return 409 conflict.
    * Side effects:
-   * - Removes the catalog and child records atomically and writes an audit event.
+   * - Sets deletedAt (history kept) or removes the catalog and child records atomically, and writes
+   *   an audit event.
    */
   async deleteCatalog(catalogId: string, actor: string, cid: string) {
     return this.prisma.$transaction(async (tx) => {
@@ -345,7 +372,7 @@ export class LegalRuleCatalogService {
       `;
       if (!locked.length) catalogFailure(E.NOT_FOUND, cid, 404);
       const catalog = await tx.legalRuleCatalogVersion.findUnique({
-        where: { id: catalogId },
+        where: { id: catalogId, deletedAt: null },
       });
       if (!catalog) catalogFailure(E.NOT_FOUND, cid, 404);
 
@@ -370,50 +397,38 @@ export class LegalRuleCatalogService {
       });
       if (activeRuns) catalogFailure(E.CONFLICT, cid, 409);
 
-      await tx.preparationRuleResult.deleteMany({
-        where: {
-          preparationRule: {
-            legalRule: {
-              catalogVersionId: catalogId,
-            },
+      const hasHistory =
+        (await tx.preparationRuleResult.findFirst({
+          where: {
+            preparationRule: { legalRule: { catalogVersionId: catalogId } },
           },
-        },
-      });
+          select: { id: true },
+        })) !== null ||
+        (await tx.preparationRuleSelection.findFirst({
+          where: { catalogVersionId: catalogId },
+          select: { id: true },
+        })) !== null;
 
-      await tx.preparationRule.deleteMany({
-        where: {
-          legalRule: {
-            catalogVersionId: catalogId,
-          },
-        },
-      });
-
-      await tx.preparationRuleBatch.deleteMany({
-        where: {
-          selection: {
-            catalogVersionId: catalogId,
-          },
-        },
-      });
-
-      await tx.preparationRuleSelection.deleteMany({
-        where: {
-          catalogVersionId: catalogId,
-        },
-      });
-
-      await tx.legalRule.deleteMany({
-        where: {
-          catalogVersionId: catalogId,
-        },
-      });
-
-      await tx.legalRuleCatalogVersion.delete({
-        where: { id: catalogId },
-      });
+      if (hasHistory) {
+        await tx.legalRuleCatalogVersion.update({
+          where: { id: catalogId },
+          data: { deletedAt: new Date(), updatedBy: actor },
+        });
+      } else {
+        await tx.preparationRule.deleteMany({
+          where: { legalRule: { catalogVersionId: catalogId } },
+        });
+        await tx.legalRule.deleteMany({
+          where: { catalogVersionId: catalogId },
+        });
+        await tx.legalRuleCatalogVersion.delete({
+          where: { id: catalogId },
+        });
+      }
 
       await this.record(tx, EVENTS.DELETED, catalogId, actor, cid, {
         version: catalog.version,
+        disposition: hasHistory ? "ARCHIVED" : "DELETED",
       });
 
       return { id: catalogId, deleted: true as const };
@@ -435,7 +450,7 @@ export class LegalRuleCatalogService {
   async lock(tx: CatalogClient, id: string, revision: number, cid: string) {
     const rows = await tx.$queryRaw<
       Array<{ revision: number }>
-    >`SELECT "revision" FROM "LegalRuleCatalogVersion" WHERE "id" = ${id} FOR UPDATE`;
+    >`SELECT "revision" FROM "LegalRuleCatalogVersion" WHERE "id" = ${id} AND "deletedAt" IS NULL FOR UPDATE`;
     if (!rows.length) catalogFailure(E.NOT_FOUND, cid, 404);
     if (rows[0].revision !== revision) catalogFailure(E.STALE, cid);
   }
@@ -571,7 +586,7 @@ export class LegalRuleCatalogService {
     window?: LegalRuleProjectionWindow,
   ) {
     const catalog = await tx.legalRuleCatalogVersion.findUnique({
-      where: { id: catalogId },
+      where: { id: catalogId, deletedAt: null },
       include: {
         legalSourceVersion: {
           include: {

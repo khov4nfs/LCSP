@@ -310,6 +310,31 @@ def _cgroup_limits(group: Path, root: Path) -> dict[str, Any]:
     return result
 
 
+def _host_capacity_fallback_enabled() -> bool:
+    """Business purpose: Decide whether Root admission may substitute host-level capacity figures where cgroup-v2 pressure data is unavailable.
+
+    Business rules:
+    - macOS always uses the host fallback (it has no cgroups); any other host needs the explicit development flag LCSP_HOST_CAPACITY_FALLBACK=1.
+    - NODE_ENV=production never honors the flag, so production admission only trusts measured cgroup data.
+
+    Execution flow:
+    1. Return true on macOS.
+    2. Otherwise require the flag value "1" and a non-production environment.
+
+    Failure cases:
+    - Any other flag value, or production, keeps measurements strict and admission may be deferred for missing data.
+
+    Side effects:
+    - Pure environment read; no persistence or external calls.
+    """
+    if sys.platform == "darwin":
+        return True
+    return (
+        os.environ.get("LCSP_HOST_CAPACITY_FALLBACK") == "1"
+        and os.environ.get("NODE_ENV", "").strip().lower() != "production"
+    )
+
+
 def resource_measurements() -> dict[str, Any]:
     """Business purpose: Capture real host, cgroup and sandbox headroom for Root admission.
 
@@ -370,14 +395,17 @@ def resource_measurements() -> dict[str, Any]:
         result["diskAvailableBytes"] = disk.f_bavail * disk.f_frsize
     except (OSError, ValueError):
         pass
-    if result["cpuPressure"] is None and sys.platform == "darwin":
+    # Hosts without cgroup-v2 PSI (macOS, Docker Desktop on cgroup v1) can only be admitted through the
+    # explicit development fallback; production measurements are never substituted.
+    host_fallback = _host_capacity_fallback_enabled()
+    if result["cpuPressure"] is None and host_fallback:
         try:
             load = os.getloadavg()[0]
             cores = os.cpu_count() or 1
             result["cpuPressure"] = round(min(1.0, max(0.0, (load / cores) * 0.05)), 4)
         except Exception:
             result["cpuPressure"] = 0.01
-    if result["diskPressure"] is None and sys.platform == "darwin":
+    if result["diskPressure"] is None and host_fallback:
         result["diskPressure"] = 0.0
     result["cgroupObserved"] = False
     try:
@@ -391,7 +419,7 @@ def resource_measurements() -> dict[str, Any]:
                 result[key] = max(result[key], limits[key])
     except (OSError, ValueError, StopIteration, TypeError):
         pass
-    if not result["cgroupObserved"] and (sys.platform == "darwin" or os.environ.get("LCSP_HOST_CAPACITY_FALLBACK") == "1"):
+    if not result["cgroupObserved"] and host_fallback:
         try:
             total_ram = os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES")
         except (ValueError, OSError):

@@ -106,6 +106,8 @@ export const enLegalRuleCatalog = {
   cancel: "Cancel",
   error:
     "The request failed. Refresh the catalog and retry; stale selections must be cleared and selected again.",
+  versionExists:
+    "A catalog with this version name already exists. Choose a different name, or delete the existing catalog first.",
   loading: "Loading…",
   noSelection: "Choose at least one eligible rule to continue.",
   batch: "Prepared Rule Set",

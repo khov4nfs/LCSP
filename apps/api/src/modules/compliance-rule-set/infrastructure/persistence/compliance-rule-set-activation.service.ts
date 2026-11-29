@@ -764,6 +764,7 @@ export class ComplianceRuleSetActivation {
    * Business rules:
    * - Every source reference must resolve through the server-validated chunk map; missing resolution aborts the surrounding activation transaction.
    * - Requirement and claim bindings, source provenance, AssessmentRule parents, and context relations preserve the submitted packet's validated structure and source digest.
+   * - Claim bindings are persisted only together with the semantic claim graph they reference; a selected-result packet without a graph stores Requirements with chunk provenance and no bindings.
    * - Child records are written only for a passing version; this method does not interpret legal meaning or change submitted statements.
    *
    * Execution flow:
@@ -828,16 +829,21 @@ export class ComplianceRuleSetActivation {
       })),
     });
 
-    await tx.legalRequirementClaimBinding.createMany({
-      data: packet.legalRequirements.flatMap((rule) =>
-        (rule.claimBindings ?? []).map((binding, ordinal) => ({
-          ...binding,
-          ordinal,
-          ruleSetVersionId,
-          legalRequirementRowId: ruleRowId.get(rule.legalRequirementId)!,
-        })),
-      ),
-    });
+    // Claim bindings are foreign keys to LegalSemanticClaim rows, which exist only when the packet
+    // carries a semantic graph. Selected-result publication has none (its legal sources are stored
+    // as chunk provenance), so persisting the bindings would violate the FK and abort activation.
+    if (packet.semanticGraph) {
+      await tx.legalRequirementClaimBinding.createMany({
+        data: packet.legalRequirements.flatMap((rule) =>
+          (rule.claimBindings ?? []).map((binding, ordinal) => ({
+            ...binding,
+            ordinal,
+            ruleSetVersionId,
+            legalRequirementRowId: ruleRowId.get(rule.legalRequirementId)!,
+          })),
+        ),
+      });
+    }
 
     await tx.legalRequirementProvenance.createMany({
       data: packet.legalRequirements.flatMap((rule) => {

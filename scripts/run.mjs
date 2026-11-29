@@ -1,6 +1,14 @@
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, readlinkSync } from "node:fs";
+import { createHash } from "node:crypto";
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readlinkSync,
+  statSync,
+} from "node:fs";
 import net from "node:net";
+import { hostname } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse } from "dotenv";
@@ -47,6 +55,15 @@ const agentRuntimeJobsPerWorker = resolvePositiveInteger(
     "1",
   "LCSP_AGENT_RUNTIME_JOBS_PER_WORKER",
 );
+// Docker worker capacity. A wallet admits one in-flight billable call (ADR-028), so a single
+// developer account should set LCSP_AGENT_RUNTIME_JOBS_PER_WORKER=1 to queue runs instead of
+// failing the extra ones with BILLING_WALLET_CONCURRENCY_LIMIT_EXCEEDED. Default stays 8.
+const dockerJobsPerWorker = resolvePositiveInteger(
+  process.env.LCSP_AGENT_RUNTIME_JOBS_PER_WORKER ??
+    rootEnv.LCSP_AGENT_RUNTIME_JOBS_PER_WORKER ??
+    "8",
+  "LCSP_AGENT_RUNTIME_JOBS_PER_WORKER",
+);
 const isDarwin = process.platform === "darwin";
 const devMemoryLimits = {
   dev: "2400M",
@@ -54,7 +71,16 @@ const devMemoryLimits = {
   dev_docker: "1500M",
   agent_runtime: "2400M",
 };
-const devSandboxMemory = "512m";
+// Codebase Memory sizes its indexing budget at a quarter of the sandbox's RAM limit, so 512m (a 128 MB
+// budget) cannot index a multi-repository set; 1g gives it 256 MB.
+const devSandboxMemory = "1g";
+
+// Declared before `targets`: dockerAgentRuntimeTarget() reads it while `targets` is built.
+// Model routes ship in the worker image (deepagents/config/model_routes.yaml). Only an
+// operator override file (LCSP_MODEL_ROUTES_FILE) is bind-mounted, read-only; the worker
+// validates it fail-closed.
+const dockerModelRoutesTarget =
+  "/app/deepagents/config/model_routes.override.yaml";
 
 const targets = {
   proxy: {
@@ -144,14 +170,14 @@ const targets = {
     cwd: repoRoot,
     cmd: "pnpm",
     args: ["--dir", "apps/api", "start:dev"],
-    env: rootEnv,
+    env: devApiEnv(rootEnv),
     description: "Start NestJS API in watch mode",
   },
   api_docker_workers: {
     cwd: repoRoot,
     cmd: "pnpm",
     args: ["--dir", "apps/api", "start:dev"],
-    env: rootEnv,
+    env: devApiEnv(rootEnv),
     description: "Start NestJS API in watch mode for Docker-hosted agent tools",
   },
   web: {
@@ -797,12 +823,6 @@ function cleanupDockerWorkerContainer(target) {
   }
 }
 
-// Model routes ship in the worker image (deepagents/config/model_routes.yaml). Only an
-// operator override file (LCSP_MODEL_ROUTES_FILE) is bind-mounted, read-only; the worker
-// validates it fail-closed.
-const dockerModelRoutesTarget =
-  "/app/deepagents/config/model_routes.override.yaml";
-
 function dockerModelRoutesFile() {
   const file =
     process.env.LCSP_MODEL_ROUTES_FILE ?? rootEnv.LCSP_MODEL_ROUTES_FILE;
@@ -812,6 +832,13 @@ function dockerModelRoutesFile() {
 function dockerAgentRuntimeTarget() {
   const containerName = "lcsp-agent-runtime";
   mkdirSync(dockerGraphStorageRoot, { recursive: true });
+  // Match the host owner for the graph-storage bind mount without granting root in the image.
+  // Docker access still needs the mounted socket's actual group, which varies by host.
+  const hostUid = process.getuid?.();
+  const hostGid = process.getgid?.();
+  const socketGid = existsSync("/var/run/docker.sock")
+    ? statSync("/var/run/docker.sock").gid
+    : null;
   return {
     cwd: repoRoot,
     cmd: "docker",
@@ -820,6 +847,10 @@ function dockerAgentRuntimeTarget() {
       "--rm",
       "--name",
       containerName,
+      ...(hostUid && hostGid !== undefined
+        ? ["--user", `${hostUid}:${hostGid}`]
+        : []),
+      ...(socketGid !== null ? ["--group-add", String(socketGid)] : []),
       "--memory",
       "768m",
       "-p",
@@ -828,6 +859,10 @@ function dockerAgentRuntimeTarget() {
       "host.docker.internal:host-gateway",
       "--mount",
       `type=bind,source=${dockerGraphStorageRoot},target=/app/deepagents/tmp`,
+      // Repository scans run in sibling sandbox containers (docker_sandbox.py), so the
+      // worker needs the host Docker daemon. Local development only.
+      "--mount",
+      "type=bind,source=/var/run/docker.sock,target=/var/run/docker.sock",
       ...(dockerModelRoutesFile()
         ? [
             "--mount",
@@ -865,6 +900,9 @@ function dockerWorkerEnv() {
     "ORCHESTRATION_DEBUG",
     "LCSP_DEV_UNSAFE_TRACE",
     "RBAC_PREFLIGHT_TIMEOUT_SECONDS",
+    // Startup capability recovery decrypts in-flight state and refuses to start without the keyring.
+    "WORKER_ENVELOPE_ENCRYPTION_KEY",
+    "WORKER_ENVELOPE_RETIRED_KEYS",
     "OPENAI_API_KEY",
     "ANTHROPIC_API_KEY",
     "ANTHROPIC_BASE_URL",
@@ -932,8 +970,30 @@ function dockerWorkerEnv() {
       rootEnv.LCSP_LANGSMITH_TRACING ??
       "false",
     LCSP_GRAPH_STORAGE_PATH: "/app/deepagents/tmp",
-    LCSP_AGENT_RUNTIME_SERVER_COMMAND:
-      "langgraph dev --host 0.0.0.0 --port 2024 --no-browser --no-reload --allow-blocking --n-jobs-per-worker 8",
+    // Root executions are admitted only for a server that registered capacity with the API, which is the
+    // LCSP local agent server (production mode), not `langgraph dev`. The entrypoint defaults to it when
+    // no server command is configured. Docker Desktop on cgroup v1 has no PSI, so the explicit development
+    // host-capacity fallback supplies the missing pressure metrics.
+    LCSP_AGENT_RUNTIME_MODE: "production",
+    PORT: "2024",
+    LCSP_AGENT_RUNTIME_JOBS_PER_WORKER: String(dockerJobsPerWorker),
+    LCSP_HOST_CAPACITY_FALLBACK: "1",
+    // Some Anthropic-compatible gateways report no usage on a cold-cache call. Billing then keeps the wallet's
+    // single slot as unverified and the next model call fails. Local development settles a logged estimate
+    // instead; set LCSP_DEV_ESTIMATE_MISSING_USAGE=0 to restore strict behavior. Ignored in production.
+    LCSP_DEV_ESTIMATE_MISSING_USAGE:
+      process.env.LCSP_DEV_ESTIMATE_MISSING_USAGE ??
+      rootEnv.LCSP_DEV_ESTIMATE_MISSING_USAGE ??
+      "1",
+    // A malformed tool-call sample is re-sampled for the same graph step; the local recovery store keeps the
+    // newest answer instead of failing on its one-answer-per-step rule (the API honors the same flag).
+    LCSP_DEV_ALLOW_RESAMPLE_AFTER_SETTLE:
+      process.env.LCSP_DEV_ALLOW_RESAMPLE_AFTER_SETTLE ??
+      rootEnv.LCSP_DEV_ALLOW_RESAMPLE_AFTER_SETTLE ??
+      "1",
+    // The API compiles in watch mode alongside the worker; allow for its cold start.
+    LCSP_AGENT_RUNTIME_API_READY_TIMEOUT_SECONDS: "300",
+    LCSP_MACHINE_ID: dockerDevMachineId(),
     LCSP_AGENT_SERVER_GENERATION_URL: "http://127.0.0.1:2024",
     LCSP_AGENT_SERVER_GENERATION_STARTED_AT: new Date().toISOString(),
     ...(dockerModelRoutesFile()
@@ -944,6 +1004,29 @@ function dockerWorkerEnv() {
       rootEnv.LCSP_REPOSITORY_SANDBOX_MEMORY ??
       devSandboxMemory,
   };
+}
+
+/**
+ * Development API environment: a malformed tool-call sample is discarded and re-sampled by the Agent
+ * Runtime, which production billing refuses once the first (paid) attempt is SETTLED. Local development
+ * allows that re-sample; set LCSP_DEV_ALLOW_RESAMPLE_AFTER_SETTLE=0 for strict billing. Ignored in production.
+ */
+function devApiEnv(base) {
+  return {
+    ...base,
+    LCSP_DEV_ALLOW_RESAMPLE_AFTER_SETTLE:
+      process.env.LCSP_DEV_ALLOW_RESAMPLE_AFTER_SETTLE ??
+      base.LCSP_DEV_ALLOW_RESAMPLE_AFTER_SETTLE ??
+      "1",
+  };
+}
+
+/** Stable 32-hex host identity for the Root capacity registry (the container has no /etc/machine-id). */
+function dockerDevMachineId() {
+  return createHash("sha256")
+    .update(`lcsp-dev-${hostname()}`)
+    .digest("hex")
+    .slice(0, 32);
 }
 
 function dockerEnvArgs(env) {

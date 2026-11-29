@@ -306,13 +306,24 @@ export class RuntimeHydrationTicketLifecycle {
           select: { repositoryScanJobId: true, repositorySnapshotId: true },
         }),
       ]);
+      // A multi-repository assessment may pin this ticket outside its primary case columns.
+      // Keep the pin check inside the runtime lock so reconciliation cannot use stale authority.
+      const ticketIsPinned =
+        !!pinnedCase &&
+        ((pinnedCase.repositoryScanJobId === ticket.id &&
+          pinnedCase.repositorySnapshotId === ticket.snapshotId) ||
+          (await tx.assessmentCaseRepository.count({
+            where: {
+              assessmentId: ticket.assessmentId,
+              repositorySnapshotId: ticket.snapshotId,
+              repositoryScanJobId: ticket.id,
+            },
+          })) > 0);
       if (
         !runtime?.currentExecutionId ||
         runtime.leaseToken !== null ||
         runtime.leaseExpiresAt !== null ||
-        !pinnedCase ||
-        pinnedCase.repositoryScanJobId !== ticket.id ||
-        pinnedCase.repositorySnapshotId !== ticket.snapshotId
+        !ticketIsPinned
       ) {
         throw new ConflictException(
           "Runtime hydration outcome is not safely reconcilable",
