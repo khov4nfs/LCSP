@@ -29,6 +29,6 @@ def test_registered_scope_guidance_preserves_historical_and_evidence_authority()
     assert "without asking customers or deciding applicability or compliance" in researcher
     assert "observation time of its evidence" in english("skill.assessment-system-boundaries")
     selected = english("preparation.selected")
-    assert "Code-search feasibility alone does not make an operational-only duty" in selected
+    assert "LCSP evaluates software and AI systems across development, deployment, and operation" in selected
     assert "NO_REQUIREMENT" in selected
-    assert "does not grant server scope approval" in selected
+    assert "semanticValidation" in selected

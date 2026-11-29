@@ -9,6 +9,9 @@ from __future__ import annotations
 
 from typing import Any
 
+from pathlib import Path
+from types import SimpleNamespace
+
 import pytest
 from langchain.agents import create_agent
 from langchain_core.language_models.chat_models import BaseChatModel
@@ -16,13 +19,14 @@ from langchain_core.messages import AIMessage, HumanMessage
 from langchain_core.outputs import ChatGeneration, ChatResult
 from langchain_core.tools import tool
 from middleware import usage_metering
-from middleware.usage_metering import UsageMeteringMiddleware, output_cap_settings
+from middleware.usage_metering import AgentRunState, UsageMeteringMiddleware, activate_agent_run_state, activate_model_step, output_cap_settings
+from test_paid_admission import offline_server_state
 
 CAP = 12345
 
 
 class _RecordingModel(BaseChatModel):
-    profile: dict[str, Any] | None = {"max_output_tokens": CAP}
+    profile: dict[str, Any] | None = {"max_output_tokens": CAP, "max_input_tokens": 100000}
     seen: list[dict[str, Any]] = []
 
     @property
@@ -43,11 +47,16 @@ def read_thing(name: str) -> str:
     return name
 
 
-def test_agent_with_tools_sends_the_route_output_cap_to_the_model(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_agent_with_tools_sends_the_route_output_cap_to_the_model(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     monkeypatch.setattr(usage_metering, "assert_model_identity", lambda model, response=None: None)
+    monkeypatch.setattr(usage_metering, "model_route_config", lambda _m: SimpleNamespace(route_id="primary", provider="apx", protocol="anthropic", model="claude-sonnet-5-5", options={"max_output_tokens": CAP, "context_window_tokens": 100000}))
     model = _RecordingModel(seen=[])
-    agent = create_agent(model=model, tools=[read_thing], middleware=[UsageMeteringMiddleware()])
-    agent.invoke({"messages": [{"role": "user", "content": "go"}]})
+    state = AgentRunState(run_id="cap-run", agent_role="rule-set-preparation")
+    state.store = tmp_path / "cap.sqlite3"
+    recovery_store = offline_server_state(state)
+    agent = create_agent(model=model, tools=[read_thing], middleware=[UsageMeteringMiddleware(recovery_store=recovery_store)])
+    with activate_agent_run_state(state), activate_model_step("cap-step"):
+        agent.invoke({"messages": [{"role": "user", "content": "go"}]})
     assert model.seen[0].get("max_tokens") == CAP
 
 

@@ -182,7 +182,10 @@ def offline_server_state(state):
         state.execution_lease_token = "verified-lease-from-server"
     elif not getattr(state, "preparation_run_id", None):
         state.preparation_run_id = f"preparation-{state.run_id}"
-    return SimpleNamespace(record_in_flight_admission=lambda _envelope: None,
+    return SimpleNamespace(db_path=state.store,
+                           record_in_flight_admission=lambda _envelope: None,
+                           record_model_response=lambda *_args, **_kwargs: None,
+                           mark_model_response_terminal=lambda *_args, **_kwargs: None,
                            record_usage_evidence=lambda _invocation_id, _usage: None,
                            remove_admission_recovery=lambda _admission_id: None)
 
@@ -258,7 +261,9 @@ def test_local_ceiling_rejects_before_server_consume_and_provider(tmp_path, monk
     client = RecordedServerAdmission()
     state.api_client = client
     state.preparation_run_id = "preparation-local-ceiling"
-    store = SimpleNamespace(record_in_flight_admission=lambda _envelope: None,
+    store = SimpleNamespace(db_path=state.store,
+                            record_in_flight_admission=lambda _envelope: None,
+                            record_model_response=lambda *_args, **_kwargs: None,
                             record_usage_evidence=lambda _invocation_id, _usage: None,
                             remove_admission_recovery=lambda _admission_id: None)
     monkeypatch.setattr(UsageMeteringMiddleware, "_get_recovery_store", lambda _self: store)
@@ -748,7 +753,9 @@ def test_every_configured_route_uses_single_attempt_and_native_output_cap(tmp_pa
     client = RecordedServerAdmission()
     state = AgentRunState(run_id=f"route-run-{route}", agent_role="rule-set-preparation",
                           preparation_run_id=f"preparation-{route}", api_client=client)
-    store = SimpleNamespace(record_in_flight_admission=lambda _envelope: None,
+    store = SimpleNamespace(db_path=tmp_path / f"route-{route}.sqlite3",
+                            record_in_flight_admission=lambda _envelope: None,
+                            record_model_response=lambda *_args, **_kwargs: None,
                             record_usage_evidence=lambda _invocation_id, _usage: None,
                             remove_admission_recovery=lambda _admission_id: None)
     monkeypatch.setattr(UsageMeteringMiddleware, "_get_recovery_store", lambda _self: store)
@@ -820,7 +827,9 @@ def test_native_sdk_error_sends_exactly_one_mock_http_request(tmp_path, monkeypa
     client = RecordedServerAdmission()
     state = AgentRunState(run_id=f"sdk-run-{route}", agent_role="rule-set-preparation",
                           preparation_run_id=f"preparation-{route}", api_client=client)
-    store = SimpleNamespace(record_in_flight_admission=lambda _envelope: None,
+    store = SimpleNamespace(db_path=tmp_path / f"sdk-{route}.sqlite3",
+                            record_in_flight_admission=lambda _envelope: None,
+                            record_model_response=lambda *_args, **_kwargs: None,
                             record_usage_evidence=lambda _invocation_id, _usage: None,
                             remove_admission_recovery=lambda _admission_id: None)
     monkeypatch.setattr(UsageMeteringMiddleware, "_get_recovery_store", lambda _self: store)
@@ -914,7 +923,9 @@ def test_bounded_offline_rehearsal(tmp_path, monkeypatch):
         route["options"]["context_window_tokens"] = 1000000
     monkeypatch.setattr(rehearsal, "REHEARSAL_MODEL_ROUTES", routes)
     monkeypatch.setattr(rehearsal, "LiveUsage", ServerBackedLiveUsage)
-    recovery_store = SimpleNamespace(record_in_flight_admission=lambda _envelope: None,
+    recovery_store = SimpleNamespace(db_path=tmp_path / "rehearsal.sqlite3",
+                                     record_in_flight_admission=lambda _envelope: None,
+                                     record_model_response=lambda *_args, **_kwargs: None,
                                      record_usage_evidence=lambda _invocation_id, _usage: None,
                                      remove_admission_recovery=lambda _admission_id: None)
     monkeypatch.setattr(UsageMeteringMiddleware, "_get_recovery_store", lambda _self: recovery_store)

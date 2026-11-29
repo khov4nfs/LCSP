@@ -3,6 +3,7 @@ import {
   AUDIT_REDACTION_STATUSES,
 } from "@lcsp/contracts/audit";
 import {
+  CREDENTIAL_AUTHORIZATION_STATUSES,
   GITHUB_CREDENTIAL_ERROR_CODES,
   GITHUB_INTEGRATION_ERROR_CODES,
   GITHUB_INTEGRATION_EVENT_TYPES,
@@ -137,6 +138,8 @@ describe("Pin Commit Snapshot Endpoint (e2e) [MW-gh-003]", () => {
         authenticationMode: RepositoryAuthenticationMode.GITHUB_CLI_CREDENTIAL,
         providerCredentialId: "credential-1",
         credentialVersion: 1,
+        credentialAuthorizedByUserId: approvedUser.id,
+        credentialAuthorizationStatus: CREDENTIAL_AUTHORIZATION_STATUSES.active,
         repositoryId: "repo-1",
         repositoryName: "example-repo",
         repositoryFullName: "acme/example-repo",

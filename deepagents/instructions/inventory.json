@@ -1354,7 +1354,7 @@
       "consumers": [
         {
           "filePath": "rule_set_preparation/preparation_skills.py",
-          "symbolName": "development_scope_overlay",
+          "symbolName": "preparation_locale_overlay",
           "integrationStatus": "PENDING_RUNTIME_CUTOVER"
         }
       ],
@@ -1560,6 +1560,37 @@
       "translationProvenance": {
         "translator": "LCSP-347 implementation candidate; legacy migration references; INDEPENDENT REVIEW PENDING",
         "translationRevision": "r1"
+      }
+    },
+    {
+      "sourceId": "preparation.selected",
+      "runtimeRole": "rule-set-preparation",
+      "instructionKind": "PHASE",
+      "vietnameseSourcePath": "instructions/vi/preparation-selected.md",
+      "vietnameseSourceRevision": "lcsp-540-oversight-scope-draft-r2",
+      "runtimeEntryId": "preparation.selected",
+      "required": true,
+      "reviewStatus": "PENDING_INDEPENDENT_REVIEW",
+      "englishCandidatePath": "instructions/candidates/r1/preparation.selected.txt",
+      "migrationReferences": [
+        "rule_set_preparation/selected_rule.py"
+      ],
+      "placeholderSchema": {},
+      "consumers": [
+        {
+          "filePath": "rule_set_preparation/selected_rule.py",
+          "symbolName": "run_selected_rule_preparation",
+          "integrationStatus": "DEVELOPMENT_RUNTIME"
+        },
+        {
+          "filePath": "rule_set_preparation/selected_rule.py",
+          "symbolName": "run_selected_rule_preparation",
+          "integrationStatus": "PENDING_RUNTIME_CUTOVER"
+        }
+      ],
+      "translationProvenance": {
+        "translator": "LCSP-540 agent-generated English candidate from Vietnamese maintained source; INDEPENDENT REVIEW PENDING",
+        "translationRevision": "r2"
       }
     },
     {
@@ -2276,32 +2307,6 @@
         "translator": "Codex session-authored schema translation; independent bundle review remains pending",
         "translationRevision": "r4"
       }
-    },
-    {
-      "sourceId": "preparation.selected",
-      "runtimeRole": "rule-set-preparation",
-      "instructionKind": "PHASE",
-      "vietnameseSourcePath": "instructions/vi/preparation-selected.md",
-      "vietnameseSourceRevision": "lcsp-540-oversight-scope-draft-r2",
-      "runtimeEntryId": "preparation.selected",
-      "required": true,
-      "reviewStatus": "PENDING_INDEPENDENT_REVIEW",
-      "englishCandidatePath": "instructions/candidates/r1/preparation.selected.txt",
-      "migrationReferences": [
-        "rule_set_preparation/selected_rule.py"
-      ],
-      "placeholderSchema": {},
-      "consumers": [
-        {
-          "filePath": "rule_set_preparation/selected_rule.py",
-          "symbolName": "run_selected_rule_preparation",
-          "integrationStatus": "DEVELOPMENT_RUNTIME"
-        }
-      ],
-      "translationProvenance": {
-        "translator": "LCSP-540 agent-generated English candidate from Vietnamese maintained source; INDEPENDENT REVIEW PENDING",
-        "translationRevision": "r2"
-      }
     }
   ],
   "constructionSites": [
@@ -2346,7 +2351,7 @@
     {
       "siteId": "assessment_root/agent.py::<module>::85d271e033366ceb::1",
       "filePath": "assessment_root/agent.py",
-      "lineNumber": 41,
+      "lineNumber": 42,
       "symbolName": "<module>",
       "constructionSha256": "85d271e033366ceb21bc8529632df41653f0690a2bcec6ebd0b50ff7c79c3216",
       "evidence": "_ROOT_PLANNING_INSTRUCTIONS = (",
@@ -2365,7 +2370,7 @@
     {
       "siteId": "assessment_root/agent.py::<module>::e0c94b8cda942156::1",
       "filePath": "assessment_root/agent.py",
-      "lineNumber": 33,
+      "lineNumber": 34,
       "symbolName": "<module>",
       "constructionSha256": "e0c94b8cda942156d153b3a5540941ae156ab3fbcdc12633b1913e08d3dce3d2",
       "evidence": "ROOT_INSTRUCTIONS = (Path(__file__).with_name(\"instructions.md\")).read_text(encoding=\"utf-8\")",
@@ -2384,7 +2389,7 @@
     {
       "siteId": "assessment_root/agent.py::<module>::f5b6e95dbdf9e3e0::1",
       "filePath": "assessment_root/agent.py",
-      "lineNumber": 34,
+      "lineNumber": 35,
       "symbolName": "<module>",
       "constructionSha256": "f5b6e95dbdf9e3e0f55877140e9576b3bc92468887300bb95bae92286219bf3c",
       "evidence": "ROOT_INSTRUCTIONS_VI = (Path(__file__).with_name(\"instructions.vi.md\")).read_text(encoding=\"utf-8\")",
@@ -2403,7 +2408,7 @@
     {
       "siteId": "assessment_root/agent.py::after_model::cf8a7224da42d38b::1",
       "filePath": "assessment_root/agent.py",
-      "lineNumber": 184,
+      "lineNumber": 213,
       "symbolName": "after_model",
       "constructionSha256": "cf8a7224da42d38bbe7801dfbbc1794a42b90429f0202fc0ab3ace1f71828423",
       "evidence": "\"messages\": [HumanMessage(content=(",
@@ -2422,7 +2427,7 @@
     {
       "siteId": "assessment_root/agent.py::create_assessment_root_agent::5aa71414348fde5a::1",
       "filePath": "assessment_root/agent.py",
-      "lineNumber": 313,
+      "lineNumber": 342,
       "symbolName": "create_assessment_root_agent",
       "constructionSha256": "5aa71414348fde5aace634fba07372b47e2c23133e97a4b61027b69030370327",
       "evidence": "system_prompt=root_prompt,",
@@ -2441,7 +2446,7 @@
     {
       "siteId": "assessment_root/agent.py::create_assessment_root_agent::5aa71414348fde5a::2",
       "filePath": "assessment_root/agent.py",
-      "lineNumber": 319,
+      "lineNumber": 348,
       "symbolName": "create_assessment_root_agent",
       "constructionSha256": "5aa71414348fde5aace634fba07372b47e2c23133e97a4b61027b69030370327",
       "evidence": "system_prompt=root_prompt,",
@@ -2460,7 +2465,7 @@
     {
       "siteId": "assessment_root/agent.py::create_assessment_root_agent::ea7fee0e20f15be8::1",
       "filePath": "assessment_root/agent.py",
-      "lineNumber": 317,
+      "lineNumber": 346,
       "symbolName": "create_assessment_root_agent",
       "constructionSha256": "ea7fee0e20f15be8d816872cb42bae8ec1ba8a5c5198e152564f362f4de7c2e9",
       "evidence": "middleware=[TodoListMiddleware(system_prompt=__import__(\"json\").loads(bundle.instruction(\"framework.injected-policy\"))[\"todo_system\"], tool_description=__import__(\"json\").loads(bundle.instruction(\"framework.injected-policy\"))[\"tool.write_todos\"]), ResponseLocalizationMiddleware(), *governance,",
@@ -2479,7 +2484,7 @@
     {
       "siteId": "assessment_root/agent.py::create_assessment_root_agent::f80878d89926f79f::1",
       "filePath": "assessment_root/agent.py",
-      "lineNumber": 302,
+      "lineNumber": 331,
       "symbolName": "create_assessment_root_agent",
       "constructionSha256": "f80878d89926f79f6696a3d047a1e8e269b798d6f541424c5b8a419f38149b67",
       "evidence": "system_prompt=researcher_prompt,",
@@ -5720,9 +5725,49 @@
       "dispositionEvidence": "Governed internal runnable validates the approved summary template and caller system composition at its final model boundary; exact dependency and adapter fingerprints are enforced."
     },
     {
-      "siteId": "ast:middleware/model_governance.py::governed_summarization_middleware::KEYWORD_SYSTEM_PROMPT::469:9fce762c7c2dbc5c",
+      "siteId": "ast:middleware/model_governance.py::ainvoke::MESSAGE_HUMANMESSAGE::606:e1be86f66dbf0bc4",
       "filePath": "middleware/model_governance.py",
-      "lineNumber": 469,
+      "lineNumber": 606,
+      "symbolName": "ainvoke",
+      "constructionSha256": "e1be86f66dbf0bc415fba6d1e862fd251403de48f3d33fd7beaca1aa334d7634",
+      "evidence": "messages",
+      "astKind": "MESSAGE_HUMANMESSAGE",
+      "constructionType": "DUPLICATE_REFERENCE",
+      "modelFacingConsumer": "middleware/model_governance.py::ainvoke",
+      "runtimeRole": "shared-runtime",
+      "runtimePhase": "SHARED",
+      "contentAuthority": "LCSP_MAINTAINED",
+      "migrationDecision": "THIRD_PARTY_CONTROLLED",
+      "viSourceId": "framework.injected-policy",
+      "existingSourcePath": "middleware/model_governance.py",
+      "placeholderSchema": {},
+      "migrationStatus": "THIRD_PARTY_CONTROLLED",
+      "dispositionEvidence": "Governed internal runnable validates the approved summary template and caller system composition at its final model boundary; exact dependency and adapter fingerprints are enforced."
+    },
+    {
+      "siteId": "ast:middleware/model_governance.py::ainvoke::MESSAGE_HUMANMESSAGE::610:9756ee82bb64ee1c",
+      "filePath": "middleware/model_governance.py",
+      "lineNumber": 610,
+      "symbolName": "ainvoke",
+      "constructionSha256": "9756ee82bb64ee1c261708ac25423062989f1d1a22d5a17c4c9f8301b84a8d77",
+      "evidence": "str(messages)",
+      "astKind": "MESSAGE_HUMANMESSAGE",
+      "constructionType": "DUPLICATE_REFERENCE",
+      "modelFacingConsumer": "middleware/model_governance.py::ainvoke",
+      "runtimeRole": "shared-runtime",
+      "runtimePhase": "SHARED",
+      "contentAuthority": "LCSP_MAINTAINED",
+      "migrationDecision": "THIRD_PARTY_CONTROLLED",
+      "viSourceId": "framework.injected-policy",
+      "existingSourcePath": "middleware/model_governance.py",
+      "placeholderSchema": {},
+      "migrationStatus": "THIRD_PARTY_CONTROLLED",
+      "dispositionEvidence": "Governed internal runnable validates the approved summary template and caller system composition at its final model boundary; exact dependency and adapter fingerprints are enforced."
+    },
+    {
+      "siteId": "ast:middleware/model_governance.py::governed_summarization_middleware::KEYWORD_SYSTEM_PROMPT::654:9fce762c7c2dbc5c",
+      "filePath": "middleware/model_governance.py",
+      "lineNumber": 654,
       "symbolName": "governed_summarization_middleware",
       "constructionSha256": "9fce762c7c2dbc5c069034cac3a2a2ef982183cb75face121871406a3dfc0732",
       "evidence": "system_prompt",
@@ -5746,6 +5791,46 @@
       "symbolName": "invoke",
       "constructionSha256": "5787ebdce042225c03d9f78e7c025f0532fe83fb8eab9cf0110f28b8db5183de",
       "evidence": "prompt",
+      "astKind": "MESSAGE_HUMANMESSAGE",
+      "constructionType": "DUPLICATE_REFERENCE",
+      "modelFacingConsumer": "middleware/model_governance.py::invoke",
+      "runtimeRole": "shared-runtime",
+      "runtimePhase": "SHARED",
+      "contentAuthority": "LCSP_MAINTAINED",
+      "migrationDecision": "THIRD_PARTY_CONTROLLED",
+      "viSourceId": "framework.injected-policy",
+      "existingSourcePath": "middleware/model_governance.py",
+      "placeholderSchema": {},
+      "migrationStatus": "THIRD_PARTY_CONTROLLED",
+      "dispositionEvidence": "Governed internal runnable validates the approved summary template and caller system composition at its final model boundary; exact dependency and adapter fingerprints are enforced."
+    },
+    {
+      "siteId": "ast:middleware/model_governance.py::invoke::MESSAGE_HUMANMESSAGE::579:e1be86f66dbf0bc4",
+      "filePath": "middleware/model_governance.py",
+      "lineNumber": 579,
+      "symbolName": "invoke",
+      "constructionSha256": "e1be86f66dbf0bc415fba6d1e862fd251403de48f3d33fd7beaca1aa334d7634",
+      "evidence": "messages",
+      "astKind": "MESSAGE_HUMANMESSAGE",
+      "constructionType": "DUPLICATE_REFERENCE",
+      "modelFacingConsumer": "middleware/model_governance.py::invoke",
+      "runtimeRole": "shared-runtime",
+      "runtimePhase": "SHARED",
+      "contentAuthority": "LCSP_MAINTAINED",
+      "migrationDecision": "THIRD_PARTY_CONTROLLED",
+      "viSourceId": "framework.injected-policy",
+      "existingSourcePath": "middleware/model_governance.py",
+      "placeholderSchema": {},
+      "migrationStatus": "THIRD_PARTY_CONTROLLED",
+      "dispositionEvidence": "Governed internal runnable validates the approved summary template and caller system composition at its final model boundary; exact dependency and adapter fingerprints are enforced."
+    },
+    {
+      "siteId": "ast:middleware/model_governance.py::invoke::MESSAGE_HUMANMESSAGE::583:9756ee82bb64ee1c",
+      "filePath": "middleware/model_governance.py",
+      "lineNumber": 583,
+      "symbolName": "invoke",
+      "constructionSha256": "9756ee82bb64ee1c261708ac25423062989f1d1a22d5a17c4c9f8301b84a8d77",
+      "evidence": "str(messages)",
       "astKind": "MESSAGE_HUMANMESSAGE",
       "constructionType": "DUPLICATE_REFERENCE",
       "modelFacingConsumer": "middleware/model_governance.py::invoke",
@@ -5820,9 +5905,9 @@
       "dispositionEvidence": "Registered VI draft describes this consumer; runtime cutover and equivalence review remain pending."
     },
     {
-      "siteId": "ast:middleware/usage_metering.py::_tool_estimation_payload::SCHEMA_DESCRIPTION::554:afdcabcece5a57ec",
+      "siteId": "ast:middleware/usage_metering.py::_tool_estimation_payload::SCHEMA_DESCRIPTION::662:afdcabcece5a57ec",
       "filePath": "middleware/usage_metering.py",
-      "lineNumber": 554,
+      "lineNumber": 662,
       "symbolName": "_tool_estimation_payload",
       "constructionSha256": "afdcabcece5a57ec75e1181aa1900f3d8f80ee34124c3cc2025db65233030e31",
       "evidence": "getattr(tool, \"description\", None)",
@@ -5920,9 +6005,9 @@
       "dispositionEvidence": "Registered VI draft describes this consumer; runtime cutover and equivalence review remain pending."
     },
     {
-      "siteId": "ast:orchestration/localization.py::atransform_response_text::MESSAGE_HUMANMESSAGE::503:c652f047f079add1",
+      "siteId": "ast:orchestration/localization.py::atransform_response_text::MESSAGE_HUMANMESSAGE::617:c652f047f079add1",
       "filePath": "orchestration/localization.py",
-      "lineNumber": 503,
+      "lineNumber": 617,
       "symbolName": "atransform_response_text",
       "constructionSha256": "c652f047f079add13d7093f2869938fcf35d4ae1f14cb52cd8f24ba8ae45ce34",
       "evidence": "json.dumps({\"responseLanguage\": definition.code}, sort_keys=True)",
@@ -5940,9 +6025,9 @@
       "dispositionEvidence": "Registered VI draft describes this consumer; runtime cutover and equivalence review remain pending."
     },
     {
-      "siteId": "ast:orchestration/localization.py::atransform_response_text::MESSAGE_HUMANMESSAGE::504:1ca91208c6f47e14",
+      "siteId": "ast:orchestration/localization.py::atransform_response_text::MESSAGE_HUMANMESSAGE::618:1ca91208c6f47e14",
       "filePath": "orchestration/localization.py",
-      "lineNumber": 504,
+      "lineNumber": 618,
       "symbolName": "atransform_response_text",
       "constructionSha256": "1ca91208c6f47e1427ae6427ce950339c335770eac5b325d5784ea565b97868e",
       "evidence": "text",
@@ -5960,9 +6045,9 @@
       "dispositionEvidence": "Final authored response/JSON payload supplied as human-message data to the transform, preserving original provenance."
     },
     {
-      "siteId": "ast:orchestration/localization.py::atransform_response_text::MESSAGE_SYSTEMMESSAGE::502:9fce762c7c2dbc5c",
+      "siteId": "ast:orchestration/localization.py::atransform_response_text::MESSAGE_SYSTEMMESSAGE::616:9fce762c7c2dbc5c",
       "filePath": "orchestration/localization.py",
-      "lineNumber": 502,
+      "lineNumber": 616,
       "symbolName": "atransform_response_text",
       "constructionSha256": "9fce762c7c2dbc5c069034cac3a2a2ef982183cb75face121871406a3dfc0732",
       "evidence": "system_prompt",
@@ -5980,9 +6065,9 @@
       "dispositionEvidence": "Registered VI draft describes this consumer; runtime cutover and equivalence review remain pending."
     },
     {
-      "siteId": "ast:orchestration/localization.py::atransform_structured_response::MESSAGE_HUMANMESSAGE::875:c652f047f079add1",
+      "siteId": "ast:orchestration/localization.py::atransform_structured_response::MESSAGE_HUMANMESSAGE::1005:c652f047f079add1",
       "filePath": "orchestration/localization.py",
-      "lineNumber": 875,
+      "lineNumber": 1005,
       "symbolName": "atransform_structured_response",
       "constructionSha256": "c652f047f079add13d7093f2869938fcf35d4ae1f14cb52cd8f24ba8ae45ce34",
       "evidence": "json.dumps({\"responseLanguage\": definition.code}, sort_keys=True)",
@@ -6000,9 +6085,9 @@
       "dispositionEvidence": "Registered VI draft describes this consumer; runtime cutover and equivalence review remain pending."
     },
     {
-      "siteId": "ast:orchestration/localization.py::atransform_structured_response::MESSAGE_HUMANMESSAGE::876:5c8c0b39469f0c0d",
+      "siteId": "ast:orchestration/localization.py::atransform_structured_response::MESSAGE_HUMANMESSAGE::1006:5c8c0b39469f0c0d",
       "filePath": "orchestration/localization.py",
-      "lineNumber": 876,
+      "lineNumber": 1006,
       "symbolName": "atransform_structured_response",
       "constructionSha256": "5c8c0b39469f0c0d1f4cd0a840603ab69d6e05a37e9a9b033fff8b376328c665",
       "evidence": "json_payload",
@@ -6020,9 +6105,9 @@
       "dispositionEvidence": "Final authored response/JSON payload supplied as human-message data to the transform, preserving original provenance."
     },
     {
-      "siteId": "ast:orchestration/localization.py::atransform_structured_response::MESSAGE_SYSTEMMESSAGE::874:9fce762c7c2dbc5c",
+      "siteId": "ast:orchestration/localization.py::atransform_structured_response::MESSAGE_SYSTEMMESSAGE::1004:9fce762c7c2dbc5c",
       "filePath": "orchestration/localization.py",
-      "lineNumber": 874,
+      "lineNumber": 1004,
       "symbolName": "atransform_structured_response",
       "constructionSha256": "9fce762c7c2dbc5c069034cac3a2a2ef982183cb75face121871406a3dfc0732",
       "evidence": "system_prompt",
@@ -6060,9 +6145,9 @@
       "dispositionEvidence": "Registered VI draft describes this consumer; runtime cutover and equivalence review remain pending."
     },
     {
-      "siteId": "ast:orchestration/localization.py::transform_response_text::MESSAGE_HUMANMESSAGE::363:c652f047f079add1",
+      "siteId": "ast:orchestration/localization.py::transform_response_text::MESSAGE_HUMANMESSAGE::469:c652f047f079add1",
       "filePath": "orchestration/localization.py",
-      "lineNumber": 363,
+      "lineNumber": 469,
       "symbolName": "transform_response_text",
       "constructionSha256": "c652f047f079add13d7093f2869938fcf35d4ae1f14cb52cd8f24ba8ae45ce34",
       "evidence": "json.dumps({\"responseLanguage\": definition.code}, sort_keys=True)",
@@ -6080,9 +6165,9 @@
       "dispositionEvidence": "Registered VI draft describes this consumer; runtime cutover and equivalence review remain pending."
     },
     {
-      "siteId": "ast:orchestration/localization.py::transform_response_text::MESSAGE_HUMANMESSAGE::364:1ca91208c6f47e14",
+      "siteId": "ast:orchestration/localization.py::transform_response_text::MESSAGE_HUMANMESSAGE::470:1ca91208c6f47e14",
       "filePath": "orchestration/localization.py",
-      "lineNumber": 364,
+      "lineNumber": 470,
       "symbolName": "transform_response_text",
       "constructionSha256": "1ca91208c6f47e1427ae6427ce950339c335770eac5b325d5784ea565b97868e",
       "evidence": "text",
@@ -6100,9 +6185,9 @@
       "dispositionEvidence": "Final authored response/JSON payload supplied as human-message data to the transform, preserving original provenance."
     },
     {
-      "siteId": "ast:orchestration/localization.py::transform_response_text::MESSAGE_SYSTEMMESSAGE::362:9fce762c7c2dbc5c",
+      "siteId": "ast:orchestration/localization.py::transform_response_text::MESSAGE_SYSTEMMESSAGE::468:9fce762c7c2dbc5c",
       "filePath": "orchestration/localization.py",
-      "lineNumber": 362,
+      "lineNumber": 468,
       "symbolName": "transform_response_text",
       "constructionSha256": "9fce762c7c2dbc5c069034cac3a2a2ef982183cb75face121871406a3dfc0732",
       "evidence": "system_prompt",
@@ -6120,9 +6205,9 @@
       "dispositionEvidence": "Registered VI draft describes this consumer; runtime cutover and equivalence review remain pending."
     },
     {
-      "siteId": "ast:orchestration/localization.py::transform_structured_response::MESSAGE_HUMANMESSAGE::734:c652f047f079add1",
+      "siteId": "ast:orchestration/localization.py::transform_structured_response::MESSAGE_HUMANMESSAGE::856:c652f047f079add1",
       "filePath": "orchestration/localization.py",
-      "lineNumber": 734,
+      "lineNumber": 856,
       "symbolName": "transform_structured_response",
       "constructionSha256": "c652f047f079add13d7093f2869938fcf35d4ae1f14cb52cd8f24ba8ae45ce34",
       "evidence": "json.dumps({\"responseLanguage\": definition.code}, sort_keys=True)",
@@ -6140,9 +6225,9 @@
       "dispositionEvidence": "Registered VI draft describes this consumer; runtime cutover and equivalence review remain pending."
     },
     {
-      "siteId": "ast:orchestration/localization.py::transform_structured_response::MESSAGE_HUMANMESSAGE::735:5c8c0b39469f0c0d",
+      "siteId": "ast:orchestration/localization.py::transform_structured_response::MESSAGE_HUMANMESSAGE::857:5c8c0b39469f0c0d",
       "filePath": "orchestration/localization.py",
-      "lineNumber": 735,
+      "lineNumber": 857,
       "symbolName": "transform_structured_response",
       "constructionSha256": "5c8c0b39469f0c0d1f4cd0a840603ab69d6e05a37e9a9b033fff8b376328c665",
       "evidence": "json_payload",
@@ -6160,9 +6245,9 @@
       "dispositionEvidence": "Final authored response/JSON payload supplied as human-message data to the transform, preserving original provenance."
     },
     {
-      "siteId": "ast:orchestration/localization.py::transform_structured_response::MESSAGE_SYSTEMMESSAGE::733:9fce762c7c2dbc5c",
+      "siteId": "ast:orchestration/localization.py::transform_structured_response::MESSAGE_SYSTEMMESSAGE::855:9fce762c7c2dbc5c",
       "filePath": "orchestration/localization.py",
-      "lineNumber": 733,
+      "lineNumber": 855,
       "symbolName": "transform_structured_response",
       "constructionSha256": "9fce762c7c2dbc5c069034cac3a2a2ef982183cb75face121871406a3dfc0732",
       "evidence": "system_prompt",
@@ -6220,9 +6305,9 @@
       "dispositionEvidence": "Registered VI draft describes this consumer; runtime cutover and equivalence review remain pending."
     },
     {
-      "siteId": "ast:rule_set_preparation/agent.py::_request::MESSAGE_SYSTEMMESSAGE::422:8d92fbe8d1451121",
+      "siteId": "ast:rule_set_preparation/agent.py::_request::MESSAGE_SYSTEMMESSAGE::414:8d92fbe8d1451121",
       "filePath": "rule_set_preparation/agent.py",
-      "lineNumber": 422,
+      "lineNumber": 414,
       "symbolName": "_request",
       "constructionSha256": "8d92fbe8d145112131cc2835852dfe669d9648bfcbcdca061cbbda4fbf801392",
       "evidence": "actual_prompt",
@@ -6320,9 +6405,9 @@
       "dispositionEvidence": "Registered VI draft describes this consumer; runtime cutover and equivalence review remain pending."
     },
     {
-      "siteId": "ast:rule_set_preparation/agent.py::claim_author_subagent::INSTRUCTION_COMPOSITION::538:19a84112b87a2067",
+      "siteId": "ast:rule_set_preparation/agent.py::claim_author_subagent::INSTRUCTION_COMPOSITION::530:19a84112b87a2067",
       "filePath": "rule_set_preparation/agent.py",
-      "lineNumber": 538,
+      "lineNumber": 530,
       "symbolName": "claim_author_subagent",
       "constructionSha256": "19a84112b87a2067f21960b5c44d79742c4ecd79b9dc22574b18331bae661ccf",
       "evidence": "phase_instructions(context) + \"\\n\" + runtime_instruction(\"claim-author.system\")",
@@ -6340,9 +6425,9 @@
       "dispositionEvidence": "Registered VI draft describes this consumer; runtime cutover and equivalence review remain pending."
     },
     {
-      "siteId": "ast:rule_set_preparation/agent.py::claim_author_subagent::INSTRUCTION_COMPOSITION::540:773412cc3dbeacb2",
+      "siteId": "ast:rule_set_preparation/agent.py::claim_author_subagent::INSTRUCTION_COMPOSITION::532:773412cc3dbeacb2",
       "filePath": "rule_set_preparation/agent.py",
-      "lineNumber": 540,
+      "lineNumber": 532,
       "symbolName": "claim_author_subagent",
       "constructionSha256": "773412cc3dbeacb25b2c0fd071c17c08962a2023cc5d2d64841d48b07313d3ac",
       "evidence": "\"\"",
@@ -6360,9 +6445,9 @@
       "dispositionEvidence": "Registered VI draft describes this consumer; runtime cutover and equivalence review remain pending."
     },
     {
-      "siteId": "ast:rule_set_preparation/agent.py::claim_author_subagent::KEYWORD_SYSTEM_PROMPT::548:d3004e8eae0555d2",
+      "siteId": "ast:rule_set_preparation/agent.py::claim_author_subagent::KEYWORD_SYSTEM_PROMPT::540:d3004e8eae0555d2",
       "filePath": "rule_set_preparation/agent.py",
-      "lineNumber": 548,
+      "lineNumber": 540,
       "symbolName": "claim_author_subagent",
       "constructionSha256": "d3004e8eae0555d2c9c95917628169d04c936c8a4c920a37b94a9cd77399a5bf",
       "evidence": "child_prompt + child_assignment",
@@ -6380,9 +6465,9 @@
       "dispositionEvidence": "Registered VI draft describes this consumer; runtime cutover and equivalence review remain pending."
     },
     {
-      "siteId": "ast:rule_set_preparation/agent.py::claim_author_subagent::SCHEMA_DESCRIPTION::542:37caabe4c8f39534",
+      "siteId": "ast:rule_set_preparation/agent.py::claim_author_subagent::SCHEMA_DESCRIPTION::534:37caabe4c8f39534",
       "filePath": "rule_set_preparation/agent.py",
-      "lineNumber": 542,
+      "lineNumber": 534,
       "symbolName": "claim_author_subagent",
       "constructionSha256": "37caabe4c8f39534f257f73e7898387ca7f322bc7e195b064d33e962e288c7c5",
       "evidence": "\"Read one whole assigned Article, write its claim file and commit it; return one summary line.\"",
@@ -6400,9 +6485,9 @@
       "dispositionEvidence": "Registered VI draft describes this consumer; runtime cutover and equivalence review remain pending."
     },
     {
-      "siteId": "ast:rule_set_preparation/agent.py::create_rule_set_preparation_agent::INSTRUCTION_COMPOSITION::659:e1022e9eeb844779",
+      "siteId": "ast:rule_set_preparation/agent.py::create_rule_set_preparation_agent::INSTRUCTION_COMPOSITION::648:e1022e9eeb844779",
       "filePath": "rule_set_preparation/agent.py",
-      "lineNumber": 659,
+      "lineNumber": 648,
       "symbolName": "create_rule_set_preparation_agent",
       "constructionSha256": "e1022e9eeb844779ceb0fa616624e60a548f7e4eaec2eadf4ff204969da17483",
       "evidence": "phase_instructions(context) + \"\\n<LCSP_PHASE_END>\"",
@@ -6420,9 +6505,9 @@
       "dispositionEvidence": "Registered VI draft describes this consumer; runtime cutover and equivalence review remain pending."
     },
     {
-      "siteId": "ast:rule_set_preparation/agent.py::create_rule_set_preparation_agent::KEYWORD_SYSTEM_PROMPT::688:bbbad78faba59c09",
+      "siteId": "ast:rule_set_preparation/agent.py::create_rule_set_preparation_agent::KEYWORD_SYSTEM_PROMPT::677:bbbad78faba59c09",
       "filePath": "rule_set_preparation/agent.py",
-      "lineNumber": 688,
+      "lineNumber": 677,
       "symbolName": "create_rule_set_preparation_agent",
       "constructionSha256": "bbbad78faba59c0928e3408eb97f5fecca393eacf1c331e0e323ffc7d9420400",
       "evidence": "instructions",
@@ -6440,9 +6525,9 @@
       "dispositionEvidence": "Registered VI draft describes this consumer; runtime cutover and equivalence review remain pending."
     },
     {
-      "siteId": "ast:rule_set_preparation/agent.py::create_rule_set_preparation_agent::KEYWORD_SYSTEM_PROMPT::692:da8c167e6be927c3",
+      "siteId": "ast:rule_set_preparation/agent.py::create_rule_set_preparation_agent::KEYWORD_SYSTEM_PROMPT::681:da8c167e6be927c3",
       "filePath": "rule_set_preparation/agent.py",
-      "lineNumber": 692,
+      "lineNumber": 681,
       "symbolName": "create_rule_set_preparation_agent",
       "constructionSha256": "da8c167e6be927c367a7491977e201da219d6d9375c07da18aff7fc1ea9e84bf",
       "evidence": "json.loads(bundle.instruction(\"framework.injected-policy\"))[\"todo_system\"]",
@@ -6460,9 +6545,9 @@
       "dispositionEvidence": "Registered VI draft describes this consumer; runtime cutover and equivalence review remain pending."
     },
     {
-      "siteId": "ast:rule_set_preparation/agent.py::create_rule_set_preparation_agent::KEYWORD_SYSTEM_PROMPT::702:bbbad78faba59c09",
+      "siteId": "ast:rule_set_preparation/agent.py::create_rule_set_preparation_agent::KEYWORD_SYSTEM_PROMPT::691:bbbad78faba59c09",
       "filePath": "rule_set_preparation/agent.py",
-      "lineNumber": 702,
+      "lineNumber": 691,
       "symbolName": "create_rule_set_preparation_agent",
       "constructionSha256": "bbbad78faba59c0928e3408eb97f5fecca393eacf1c331e0e323ffc7d9420400",
       "evidence": "instructions",
@@ -6520,9 +6605,9 @@
       "dispositionEvidence": "Registered VI draft describes this consumer; runtime cutover and equivalence review remain pending."
     },
     {
-      "siteId": "ast:rule_set_preparation/agent.py::preparation_filesystem::KEYWORD_SYSTEM_PROMPT::486:26eba0501db8cb0f",
+      "siteId": "ast:rule_set_preparation/agent.py::preparation_filesystem::KEYWORD_SYSTEM_PROMPT::478:26eba0501db8cb0f",
       "filePath": "rule_set_preparation/agent.py",
-      "lineNumber": 486,
+      "lineNumber": 478,
       "symbolName": "preparation_filesystem",
       "constructionSha256": "26eba0501db8cb0f6e7d9f34c629705368a5bcc60dd56ced75b3de9d735d69e6",
       "evidence": "native[\"filesystem_system\"]",
@@ -7520,9 +7605,9 @@
       "dispositionEvidence": "Registered VI draft describes this consumer; runtime cutover and equivalence review remain pending."
     },
     {
-      "siteId": "ast:rule_set_preparation/eval_cli.py::main::KEYWORD_DESCRIPTION::40:dc9feb63baadc35a",
+      "siteId": "ast:rule_set_preparation/eval_cli.py::main::KEYWORD_DESCRIPTION::49:dc9feb63baadc35a",
       "filePath": "rule_set_preparation/eval_cli.py",
-      "lineNumber": 40,
+      "lineNumber": 49,
       "symbolName": "main",
       "constructionSha256": "dc9feb63baadc35a3182cf36d38b0eed76d24d1c7bf09c0f124611ed0181d6ba",
       "evidence": "\"Offline LCSP Preparation semantic scorer\"",
@@ -7620,9 +7705,9 @@
       "dispositionEvidence": "Registered VI draft describes this consumer; runtime cutover and equivalence review remain pending."
     },
     {
-      "siteId": "ast:rule_set_preparation/preparation_skills.py::list_preparation_skills::PROMOTED_TOOL_DOCSTRING::244:cd87794cf4de1f59",
+      "siteId": "ast:rule_set_preparation/preparation_skills.py::list_preparation_skills::PROMOTED_TOOL_DOCSTRING::187:cd87794cf4de1f59",
       "filePath": "rule_set_preparation/preparation_skills.py",
-      "lineNumber": 244,
+      "lineNumber": 187,
       "symbolName": "list_preparation_skills",
       "constructionSha256": "cd87794cf4de1f59dfbf143504e2319d4b926a0d5a142786de062581427d92c6",
       "evidence": "\"\"\"Business purpose: Show the only methodology skills available to the Preparation agent.\n\n        Business rules:\n        - Only four checked-in skills are advertised; legal authority always belongs to pinned source.\n\n        Execution flow:\n        1. Read the immutable skill names and summaries from the local catalog.\n        2. Serialize the allowed entries and their methodology-only boundary to JSON.\n\n        Failure cases:\n        - Serialization failures surface as errors without granting any additional capability.\n\n        Side effects:\n        - Reads a module-level constant and returns JSON without changing source or draft state.\n        \"\"\"",
@@ -7640,9 +7725,9 @@
       "dispositionEvidence": "Registered VI draft describes this consumer; runtime cutover and equivalence review remain pending."
     },
     {
-      "siteId": "ast:rule_set_preparation/preparation_skills.py::load_preparation_skill::PROMOTED_TOOL_DOCSTRING::270:5fd3344d3c2bc892",
+      "siteId": "ast:rule_set_preparation/preparation_skills.py::load_preparation_skill::PROMOTED_TOOL_DOCSTRING::213:5fd3344d3c2bc892",
       "filePath": "rule_set_preparation/preparation_skills.py",
-      "lineNumber": 270,
+      "lineNumber": 213,
       "symbolName": "load_preparation_skill",
       "constructionSha256": "5fd3344d3c2bc8927814a05badb05f20fa8eab5fbece7c63459c75a630cdd684",
       "evidence": "\"\"\"Business purpose: Load one bounded methodology skill into the current Preparation context.\n\n        Business rules:\n        - Skill identity and language must match fixed allowlists and the server-bound run locale.\n        - Failure results must not expose file paths, internal errors or falsely record a used skill.\n\n        Execution flow:\n        1. Check the explicit locale override and allowlisted skill name.\n        2. Read the pinned skill package; map expected failures to fixed JSON error codes.\n        3. Only on success, record the selected hash and return the skill content as JSON.\n\n        Failure cases:\n        - Invalid input/locale, missing, unreadable, or malformed skill files return\n          ok=false, error=<stable code>, retryable=<boolean> and requiredAction.\n        - Unexpected programming failures still propagate to the caller.\n\n        Side effects:\n        - Reads one approved local skill file; only successful loads update used_skills.\n        \"\"\"",
@@ -7655,6 +7740,26 @@
       "migrationDecision": "SHARED_SOURCE_CONSUMER",
       "viSourceId": "preparation-tools.descriptions",
       "existingSourcePath": "rule_set_preparation/preparation_skills.py",
+      "placeholderSchema": {},
+      "migrationStatus": "SHARED_SOURCE_CONSUMER",
+      "dispositionEvidence": "Registered VI draft describes this consumer; runtime cutover and equivalence review remain pending."
+    },
+    {
+      "siteId": "ast:rule_set_preparation/selected_rule.py::run_selected_rule_preparation::KEYWORD_SYSTEM_PROMPT::245:d5c4a78da5ba5282",
+      "filePath": "rule_set_preparation/selected_rule.py",
+      "lineNumber": 245,
+      "symbolName": "run_selected_rule_preparation",
+      "constructionSha256": "d5c4a78da5ba52821d29d3ab2805594aec33e8367ed8fa4ffe09c9872ef46c75",
+      "evidence": "content",
+      "astKind": "KEYWORD_SYSTEM_PROMPT",
+      "constructionType": "DUPLICATE_REFERENCE",
+      "modelFacingConsumer": "rule_set_preparation/selected_rule.py::run_selected_rule_preparation",
+      "runtimeRole": "rule-set-preparation",
+      "runtimePhase": "PREPARATION",
+      "contentAuthority": "LCSP_MAINTAINED",
+      "migrationDecision": "SHARED_SOURCE_CONSUMER",
+      "viSourceId": "preparation.selected",
+      "existingSourcePath": "rule_set_preparation/selected_rule.py",
       "placeholderSchema": {},
       "migrationStatus": "SHARED_SOURCE_CONSUMER",
       "dispositionEvidence": "Registered VI draft describes this consumer; runtime cutover and equivalence review remain pending."
@@ -7880,9 +7985,9 @@
       "dispositionEvidence": "Registered VI draft describes this consumer; runtime cutover and equivalence review remain pending."
     },
     {
-      "siteId": "ast:rule_set_preparation/tools.py::add_to_packet_draft::PROMOTED_TOOL_DOCSTRING::985:6ed48ab08e3eac7d",
+      "siteId": "ast:rule_set_preparation/tools.py::add_to_packet_draft::PROMOTED_TOOL_DOCSTRING::981:6ed48ab08e3eac7d",
       "filePath": "rule_set_preparation/tools.py",
-      "lineNumber": 985,
+      "lineNumber": 981,
       "symbolName": "add_to_packet_draft",
       "constructionSha256": "6ed48ab08e3eac7d0f08e84d80e342ca255beaa6168b1e42503da7a83afda931",
       "evidence": "\"\"\"Add one PART of the rule set packet to the draft, so a large source is authored in\n        several small calls instead of one huge packet. Each item is identified by its label\n        (legalRequirementId, assessmentRuleId, relationId): an item with a label that is already\n        in the draft REPLACES it, which is how you correct an item. Nothing is checked here; call\n        validate_compliance_rule_set with no arguments to validate the whole draft.\n\n        Business purpose: Add or replace labeled parts of the legacy Rule Set packet draft before the whole packet is validated.\n\n        Business rules:\n        - Terminal runs reject mutation; frozen-inventory runs must use typed authoring tools; every submitted item needs its canonical identity label, and an existing label replaces that item.\n        - Any changed draft invalidates previous validation; the tool never interprets or validates legal meaning as part of the add.\n\n        Execution flow:\n        1. Reject terminal or frozen-inventory usage.\n        2. Verify labels for all supplied packet sections before changing anything.\n        3. Add/replace labeled items, advance progress when content changes and clear stale validation.\n        4. Return counts and automatically attach a dry-run validation after the configured number of add calls.\n\n        Failure cases:\n        - Missing labels reject the entire add; terminal/frozen phases return repair feedback; validation failures remain attached rather than accepting a pass.\n\n        Side effects:\n        - Mutates the run-local packet draft, trace and progress revision and may publish progress/validation events.\n        \"\"\"",
@@ -7900,9 +8005,9 @@
       "dispositionEvidence": "Registered VI draft describes this consumer; runtime cutover and equivalence review remain pending."
     },
     {
-      "siteId": "ast:rule_set_preparation/tools.py::build_rule_set_tools::DESCRIPTION_OVERRIDE::1456:1aaa82b576c8228a",
+      "siteId": "ast:rule_set_preparation/tools.py::build_rule_set_tools::DESCRIPTION_OVERRIDE::1452:1aaa82b576c8228a",
       "filePath": "rule_set_preparation/tools.py",
-      "lineNumber": 1456,
+      "lineNumber": 1452,
       "symbolName": "build_rule_set_tools",
       "constructionSha256": "1aaa82b576c8228ab951dd5b11b221526b6e4687539a7241c2fd2d0055733f57",
       "evidence": "\"Validate current Rule candidates against the frozen inventory revision, returning grouped claim/provenance/fidelity gaps. No arguments or replacement packet. A pass enters SUBMISSION_READY without publishing authority.\"",
@@ -7920,9 +8025,9 @@
       "dispositionEvidence": "Registered VI draft describes this consumer; runtime cutover and equivalence review remain pending."
     },
     {
-      "siteId": "ast:rule_set_preparation/tools.py::build_rule_set_tools::DESCRIPTION_OVERRIDE::1457:6a68eb9793ebb48b",
+      "siteId": "ast:rule_set_preparation/tools.py::build_rule_set_tools::DESCRIPTION_OVERRIDE::1453:6a68eb9793ebb48b",
       "filePath": "rule_set_preparation/tools.py",
-      "lineNumber": 1457,
+      "lineNumber": 1453,
       "symbolName": "build_rule_set_tools",
       "constructionSha256": "6a68eb9793ebb48be8d44daf5f073c5cb5403b21726a4a13dfc1e25075e27792",
       "evidence": "\"Explicitly submit the exact validated frozen-inventory draft once through the Completion Gate. No arguments or replacement packet.\"",
@@ -7940,9 +8045,9 @@
       "dispositionEvidence": "Registered VI draft describes this consumer; runtime cutover and equivalence review remain pending."
     },
     {
-      "siteId": "ast:rule_set_preparation/tools.py::build_rule_set_tools::DESCRIPTION_OVERRIDE::1494:80369ba4167fc5bf",
+      "siteId": "ast:rule_set_preparation/tools.py::build_rule_set_tools::DESCRIPTION_OVERRIDE::1490:80369ba4167fc5bf",
       "filePath": "rule_set_preparation/tools.py",
-      "lineNumber": 1494,
+      "lineNumber": 1490,
       "symbolName": "build_rule_set_tools",
       "constructionSha256": "80369ba4167fc5bfe0be68be096aa41f3945d28392ad25c1fae6c8fdd139e71c",
       "evidence": "\"Validate the persisted Rule Set Draft, exact source support, source coverage, references, legal effects and rule bindings. Returns specific errors. No arguments.\"",
@@ -7960,9 +8065,9 @@
       "dispositionEvidence": "Registered VI draft describes this consumer; runtime cutover and equivalence review remain pending."
     },
     {
-      "siteId": "ast:rule_set_preparation/tools.py::build_rule_set_tools::DESCRIPTION_OVERRIDE::1495:476821dc1348d828",
+      "siteId": "ast:rule_set_preparation/tools.py::build_rule_set_tools::DESCRIPTION_OVERRIDE::1491:476821dc1348d828",
       "filePath": "rule_set_preparation/tools.py",
-      "lineNumber": 1495,
+      "lineNumber": 1491,
       "symbolName": "build_rule_set_tools",
       "constructionSha256": "476821dc1348d828af9f47123ab7bf543885396f524ce2cc35794b997e513404",
       "evidence": "\"Activate the exact validated Rule Set Draft through the governed API. Validation must pass first. No arguments.\"",
@@ -7980,9 +8085,9 @@
       "dispositionEvidence": "Registered VI draft describes this consumer; runtime cutover and equivalence review remain pending."
     },
     {
-      "siteId": "ast:rule_set_preparation/tools.py::build_rule_set_tools::SCHEMA_DESCRIPTION::1388:34ef0b818a22e07a",
+      "siteId": "ast:rule_set_preparation/tools.py::build_rule_set_tools::SCHEMA_DESCRIPTION::1384:34ef0b818a22e07a",
       "filePath": "rule_set_preparation/tools.py",
-      "lineNumber": 1388,
+      "lineNumber": 1384,
       "symbolName": "build_rule_set_tools",
       "constructionSha256": "34ef0b818a22e07ab2a63a816aae392c059c043320fdd1270b7c1a6b66b0b607",
       "evidence": "\"Affected absolute path inside /legal-source.\"",
@@ -8000,9 +8105,9 @@
       "dispositionEvidence": "Registered VI draft describes this consumer; runtime cutover and equivalence review remain pending."
     },
     {
-      "siteId": "ast:rule_set_preparation/tools.py::record_preparation_progress::PROMOTED_TOOL_DOCSTRING::801:53e13cd45ddce285",
+      "siteId": "ast:rule_set_preparation/tools.py::record_preparation_progress::PROMOTED_TOOL_DOCSTRING::797:53e13cd45ddce285",
       "filePath": "rule_set_preparation/tools.py",
-      "lineNumber": 801,
+      "lineNumber": 797,
       "symbolName": "record_preparation_progress",
       "constructionSha256": "53e13cd45ddce285f6a3f45d8b12d29868913b08c385123f01e46c2d56991582",
       "evidence": "\"\"\"Record concise source-grounded findings, unresolved work and the next factual investigation action.\n\n        This is an execution-local working ledger, not legal output or chain-of-thought. Do not include\n        private reasoning; cite source identifiers/locators when useful.\n\n        Business purpose: Maintain a concise execution-local ledger of source-grounded findings, unresolved work and the next factual investigation action.\n\n        Business rules:\n        - Omitted fields preserve their current values; this ledger is not legal output or chain-of-thought and must not contain private reasoning.\n\n        Execution flow:\n        1. Merge supplied fields with current progress state.\n        2. Under the observation lock, increment progress revision when established findings or unresolved work change.\n        3. Save the new progress state and return it with its revision.\n\n        Failure cases:\n        - Schema-invalid values are rejected by the tool contract; internal state update errors propagate.\n\n        Side effects:\n        - Updates only run-local progress state and may advance progress revision.\n        \"\"\"",
@@ -8020,9 +8125,9 @@
       "dispositionEvidence": "Registered VI draft describes this consumer; runtime cutover and equivalence review remain pending."
     },
     {
-      "siteId": "ast:rule_set_preparation/tools.py::remove_from_packet_draft::PROMOTED_TOOL_DOCSTRING::1165:c93e39e1bec5dc90",
+      "siteId": "ast:rule_set_preparation/tools.py::remove_from_packet_draft::PROMOTED_TOOL_DOCSTRING::1161:c93e39e1bec5dc90",
       "filePath": "rule_set_preparation/tools.py",
-      "lineNumber": 1165,
+      "lineNumber": 1161,
       "symbolName": "remove_from_packet_draft",
       "constructionSha256": "c93e39e1bec5dc901f832fd4a7701662aba5362b5635b88fd01dc218fbbe55d1",
       "evidence": "\"\"\"Remove items from the packet draft by label. Only items named by the latest validation\n        failures can be removed; to change any other item send it again with the same label.\n\n        Business purpose: Remove only packet items that the most recent validation failure explicitly identifies as removable.\n\n        Business rules:\n        - Terminal runs cannot change; unknown labels and items not named by the latest validation failure are retained and reported.\n        - Every invocation requires a valid structured ToolInvocationExplanation claim justifying the repair action before mutation.\n        - The most restrictive decision wins: valid claim never overrides snapshot binding or removable allowlist.\n\n        Execution flow:\n        1. Reject terminal state and frozen-inventory runs.\n        2. Validate the structured ToolInvocationExplanation claim against latest validation failures and requested arguments.\n        3. Reject with fail-closed outcome if claim is missing, mismatched, forged or unacceptable risk.\n        4. Validate draft snapshot authority against context.draft_packet(); invalidate allowlist if snapshot is stale.\n        5. Process requested Requirement, AssessmentRule and relation labels against current draft and removable allowlist.\n        6. Record removal trace with claimMediation outcome and return repair guidance.\n\n        Failure cases:\n        - Missing or invalid claim is denied without mutating draft; labels absent from the draft or not named by latest validation failure are refused.\n\n        Side effects:\n        - Mutates local draft/removable state and records trace; it does not persist or activate the packet.\n        \"\"\"",
@@ -8040,9 +8145,9 @@
       "dispositionEvidence": "Registered VI draft describes this consumer; runtime cutover and equivalence review remain pending."
     },
     {
-      "siteId": "ast:rule_set_preparation/tools.py::report_rule_set_source_blocked::PROMOTED_TOOL_DOCSTRING::1394:ed1a381fce087133",
+      "siteId": "ast:rule_set_preparation/tools.py::report_rule_set_source_blocked::PROMOTED_TOOL_DOCSTRING::1390:ed1a381fce087133",
       "filePath": "rule_set_preparation/tools.py",
-      "lineNumber": 1394,
+      "lineNumber": 1390,
       "symbolName": "report_rule_set_source_blocked",
       "constructionSha256": "ed1a381fce087133e326d6b7eefe5366a3666b7d9f6478ae21317c8d6b824730",
       "evidence": "\"\"\"End WITHOUT submission only when the pinned source cannot be read or its pins\n        are inconsistent. Do not use for unfinished work, ambiguous provisions or validation\n        feedback that can be corrected. Name the affected pinned source path and reason.\n\n        Business purpose: End Preparation without submission only when the pinned source cannot be read or its recorded pins are inconsistent.\n\n        Business rules:\n        - Reasons and paths are constrained to declared source-blocking cases under `/legal-source`; an intact readable source refutes the claim and requires work to continue.\n\n        Execution flow:\n        1. Reject already submitted runs, unsupported reasons and paths outside the pinned source tree.\n        2. Verify readability or immutable index hashes when a local source root exists.\n        3. Return a refutation when evidence contradicts the block claim; otherwise retain the reported blocker as terminal context.\n\n        Failure cases:\n        - Invalid reason/path or a concrete refutation returns repair guidance; a missing/unreadable source index or mismatched hash does not count as a refutation and leaves the blocker report recorded.\n\n        Side effects:\n        - A retained blocker updates run-local terminal/progress/trace state and logging; it does not submit, validate or activate a Rule Set.\n        \"\"\"",
@@ -8060,9 +8165,9 @@
       "dispositionEvidence": "Registered VI draft describes this consumer; runtime cutover and equivalence review remain pending."
     },
     {
-      "siteId": "ast:rule_set_preparation/tools.py::submit_compliance_rule_set::PROMOTED_TOOL_DOCSTRING::1303:5935ea1913f7f2b5",
+      "siteId": "ast:rule_set_preparation/tools.py::submit_compliance_rule_set::PROMOTED_TOOL_DOCSTRING::1299:5935ea1913f7f2b5",
       "filePath": "rule_set_preparation/tools.py",
-      "lineNumber": 1303,
+      "lineNumber": 1299,
       "symbolName": "submit_compliance_rule_set",
       "constructionSha256": "5935ea1913f7f2b5cb17634532ebd21e3d33735154fb97e816d6d93167034cf3",
       "evidence": "\"\"\"Claim completion for a packet, run the deterministic integrity gate, then submit once.\n\n        A rejected gate returns its exact mechanical gaps to this same agent for repair. The gate\n        checks structure and provenance only; this agent owns legal interpretation and completeness.\n        A passing claim is submitted through the canonical atomic activation operation.\n\n        Business purpose: Submit the exact mechanically validated Rule Set candidate once through the canonical governed API.\n\n        Business rules:\n        - Frozen-inventory calls accept no replacement packet; only a passing exact candidate may be submitted, and existing submission/source-blocked/concluded states are terminal.\n        - The deterministic gate checks structure and provenance; legal interpretation and completeness remain agent responsibilities.\n\n        Execution flow:\n        1. Return the existing terminal result when already submitted or blocked/concluded.\n        2. Restore/flush the current draft, select the exact validated candidate and run or reuse its validation gate.\n        3. Return repair gaps for a failed gate, tracking repeated unchanged completion attempts.\n        4. Submit a passing packet with the run's idempotency key, transition inventory and record completion provenance.\n\n        Failure cases:\n        - Gate failures remain rejected; callback/value errors are returned as errors; repeated same candidate/gaps/progress raises NoProgressDetected.\n\n        Side effects:\n        - Calls the governed submission API and may transition inventory, update run trace/revision and publish durable completion events.\n        \"\"\"",
@@ -8080,9 +8185,9 @@
       "dispositionEvidence": "Registered VI draft describes this consumer; runtime cutover and equivalence review remain pending."
     },
     {
-      "siteId": "ast:rule_set_preparation/tools.py::validate_compliance_rule_set::PROMOTED_TOOL_DOCSTRING::1271:e121cb89777d870d",
+      "siteId": "ast:rule_set_preparation/tools.py::validate_compliance_rule_set::PROMOTED_TOOL_DOCSTRING::1267:e121cb89777d870d",
       "filePath": "rule_set_preparation/tools.py",
-      "lineNumber": 1271,
+      "lineNumber": 1267,
       "symbolName": "validate_compliance_rule_set",
       "constructionSha256": "e121cb89777d870dc8f61ed991ab36a06a09125a78ce3a78ba340eefd27fe343",
       "evidence": "\"\"\"Dry-run the mechanical integrity validation of a COMPLETE rule set packet.\n\n        Call it with no arguments to validate the draft built with add_to_packet_draft, or pass\n        a complete packet. Nothing is persisted. Returns {\"outcome\": \"PASSED\"|\"FAILED\",\n        \"failures\": [...]}; each failure has a code, the packet-local ref it concerns and a short\n        detail, and uncovered source provisions are listed under \"uncoveredProvisions\". Fix every\n        failure and validate again before the single submission.\n\n        Business purpose: Expose a dry-run validation of the current Rule Set draft or a complete packet in legacy mode.\n\n        Business rules:\n        - Frozen-inventory calls accept no packet replacement and validate the current persisted authoring draft; passing a gate does not submit or activate the Rule Set.\n\n        Execution flow:\n        1. Reject packet arguments when a frozen inventory owns the draft.\n        2. Flush the current authoring draft when applicable.\n        3. Run the shared validator and serialize its mechanical findings.\n\n        Failure cases:\n        - Wrong phase, malformed packet or failed validation returns explicit repair gaps; no passing result is fabricated.\n\n        Side effects:\n        - May flush the current authoring draft and update validation/phase telemetry; no submission or activation occurs.\n        \"\"\"",
@@ -8120,9 +8225,9 @@
       "dispositionEvidence": "Registered VI draft describes this consumer; runtime cutover and equivalence review remain pending."
     },
     {
-      "siteId": "ast:tools/common/capabilities/platform/repository_scanner.py::<module>::KEYWORD_DESCRIPTION::3242:1f44fa73cce7637e",
+      "siteId": "ast:tools/common/capabilities/platform/repository_scanner.py::<module>::KEYWORD_DESCRIPTION::3254:1f44fa73cce7637e",
       "filePath": "tools/common/capabilities/platform/repository_scanner.py",
-      "lineNumber": 3242,
+      "lineNumber": 3254,
       "symbolName": "<module>",
       "constructionSha256": "1f44fa73cce7637ebd70b5dc86cdeaa4c9cdbb93f81e9084b9c1d7db8da18d31",
       "evidence": "\"Deterministic offline repository pre-scan\"",
@@ -8593,12 +8698,50 @@
       "dispositionEvidence": "Governed internal runnable validates the approved summary template and caller system composition at its final model boundary; exact dependency and adapter fingerprints are enforced."
     },
     {
+      "siteId": "middleware/model_governance.py::ainvoke::05b565282894e3ba::1",
+      "filePath": "middleware/model_governance.py",
+      "lineNumber": 606,
+      "symbolName": "ainvoke",
+      "constructionSha256": "05b565282894e3ba7d2c2ea35f8d86d04ad9600aa38449366d130307cd36fb5b",
+      "evidence": "payload = [HumanMessage(content=messages)]",
+      "constructionType": "DUPLICATE_REFERENCE",
+      "modelFacingConsumer": "middleware/model_governance.py::ainvoke",
+      "runtimeRole": "shared-runtime",
+      "runtimePhase": "SHARED",
+      "contentAuthority": "LCSP_MAINTAINED",
+      "migrationDecision": "THIRD_PARTY_CONTROLLED",
+      "viSourceId": "framework.injected-policy",
+      "existingSourcePath": "middleware/model_governance.py",
+      "placeholderSchema": {},
+      "migrationStatus": "THIRD_PARTY_CONTROLLED",
+      "dispositionEvidence": "Governed internal runnable validates the approved summary template and caller system composition at its final model boundary; exact dependency and adapter fingerprints are enforced."
+    },
+    {
       "siteId": "middleware/model_governance.py::ainvoke::7ec182716732927f::1",
       "filePath": "middleware/model_governance.py",
       "lineNumber": 425,
       "symbolName": "ainvoke",
       "constructionSha256": "7ec182716732927f838944582b78edce035e1a8ac9605641726e352df2852fea",
       "evidence": "{\"messages\": [HumanMessage(content=prompt)]}, config=config",
+      "constructionType": "DUPLICATE_REFERENCE",
+      "modelFacingConsumer": "middleware/model_governance.py::ainvoke",
+      "runtimeRole": "shared-runtime",
+      "runtimePhase": "SHARED",
+      "contentAuthority": "LCSP_MAINTAINED",
+      "migrationDecision": "THIRD_PARTY_CONTROLLED",
+      "viSourceId": "framework.injected-policy",
+      "existingSourcePath": "middleware/model_governance.py",
+      "placeholderSchema": {},
+      "migrationStatus": "THIRD_PARTY_CONTROLLED",
+      "dispositionEvidence": "Governed internal runnable validates the approved summary template and caller system composition at its final model boundary; exact dependency and adapter fingerprints are enforced."
+    },
+    {
+      "siteId": "middleware/model_governance.py::ainvoke::96a3c2e15b7d9174::1",
+      "filePath": "middleware/model_governance.py",
+      "lineNumber": 610,
+      "symbolName": "ainvoke",
+      "constructionSha256": "96a3c2e15b7d91747fe71010b2d488aeadcbba2d3571ee036af12c25ea6a538d",
+      "evidence": "payload = [HumanMessage(content=str(messages))]",
       "constructionType": "DUPLICATE_REFERENCE",
       "modelFacingConsumer": "middleware/model_governance.py::ainvoke",
       "runtimeRole": "shared-runtime",
@@ -8633,12 +8776,31 @@
     {
       "siteId": "middleware/model_governance.py::governed_summarization_middleware::1b1aae41f69b1125::1",
       "filePath": "middleware/model_governance.py",
-      "lineNumber": 469,
+      "lineNumber": 654,
       "symbolName": "governed_summarization_middleware",
       "constructionSha256": "1b1aae41f69b1125e1cee919ab6363ac666587a9fa022c0bc0fec08df475e13a",
       "evidence": "system_prompt=system_prompt,",
       "constructionType": "DUPLICATE_REFERENCE",
       "modelFacingConsumer": "middleware/model_governance.py::governed_summarization_middleware",
+      "runtimeRole": "shared-runtime",
+      "runtimePhase": "SHARED",
+      "contentAuthority": "LCSP_MAINTAINED",
+      "migrationDecision": "THIRD_PARTY_CONTROLLED",
+      "viSourceId": "framework.injected-policy",
+      "existingSourcePath": "middleware/model_governance.py",
+      "placeholderSchema": {},
+      "migrationStatus": "THIRD_PARTY_CONTROLLED",
+      "dispositionEvidence": "Governed internal runnable validates the approved summary template and caller system composition at its final model boundary; exact dependency and adapter fingerprints are enforced."
+    },
+    {
+      "siteId": "middleware/model_governance.py::invoke::05b565282894e3ba::1",
+      "filePath": "middleware/model_governance.py",
+      "lineNumber": 579,
+      "symbolName": "invoke",
+      "constructionSha256": "05b565282894e3ba7d2c2ea35f8d86d04ad9600aa38449366d130307cd36fb5b",
+      "evidence": "payload = [HumanMessage(content=messages)]",
+      "constructionType": "DUPLICATE_REFERENCE",
+      "modelFacingConsumer": "middleware/model_governance.py::invoke",
       "runtimeRole": "shared-runtime",
       "runtimePhase": "SHARED",
       "contentAuthority": "LCSP_MAINTAINED",
@@ -8675,6 +8837,25 @@
       "symbolName": "invoke",
       "constructionSha256": "7ec182716732927f838944582b78edce035e1a8ac9605641726e352df2852fea",
       "evidence": "{\"messages\": [HumanMessage(content=prompt)]}, config=config",
+      "constructionType": "DUPLICATE_REFERENCE",
+      "modelFacingConsumer": "middleware/model_governance.py::invoke",
+      "runtimeRole": "shared-runtime",
+      "runtimePhase": "SHARED",
+      "contentAuthority": "LCSP_MAINTAINED",
+      "migrationDecision": "THIRD_PARTY_CONTROLLED",
+      "viSourceId": "framework.injected-policy",
+      "existingSourcePath": "middleware/model_governance.py",
+      "placeholderSchema": {},
+      "migrationStatus": "THIRD_PARTY_CONTROLLED",
+      "dispositionEvidence": "Governed internal runnable validates the approved summary template and caller system composition at its final model boundary; exact dependency and adapter fingerprints are enforced."
+    },
+    {
+      "siteId": "middleware/model_governance.py::invoke::96a3c2e15b7d9174::1",
+      "filePath": "middleware/model_governance.py",
+      "lineNumber": 583,
+      "symbolName": "invoke",
+      "constructionSha256": "96a3c2e15b7d91747fe71010b2d488aeadcbba2d3571ee036af12c25ea6a538d",
+      "evidence": "payload = [HumanMessage(content=str(messages))]",
       "constructionType": "DUPLICATE_REFERENCE",
       "modelFacingConsumer": "middleware/model_governance.py::invoke",
       "runtimeRole": "shared-runtime",
@@ -8728,7 +8909,7 @@
     {
       "siteId": "orchestration/localization.py::atransform_response_text::342a8c3f96dca2ee::1",
       "filePath": "orchestration/localization.py",
-      "lineNumber": 503,
+      "lineNumber": 617,
       "symbolName": "atransform_response_text",
       "constructionSha256": "342a8c3f96dca2eeb2072eecca583213d2f752c96f7588537a083c9c9e18932c",
       "evidence": "HumanMessage(content=json.dumps({\"responseLanguage\": definition.code}, sort_keys=True)),",
@@ -8747,7 +8928,7 @@
     {
       "siteId": "orchestration/localization.py::atransform_response_text::46f868889e7ffd78::1",
       "filePath": "orchestration/localization.py",
-      "lineNumber": 504,
+      "lineNumber": 618,
       "symbolName": "atransform_response_text",
       "constructionSha256": "46f868889e7ffd78665ea60fbbfff5a2dee0d4d5aaa3fb28129322b9fa7cfeac",
       "evidence": "HumanMessage(content=text),",
@@ -8766,7 +8947,7 @@
     {
       "siteId": "orchestration/localization.py::atransform_structured_response::0d853fbfa4ccc99f::1",
       "filePath": "orchestration/localization.py",
-      "lineNumber": 876,
+      "lineNumber": 1006,
       "symbolName": "atransform_structured_response",
       "constructionSha256": "0d853fbfa4ccc99f1f7ff497aea19eeea8ef918a06fd0577225d44e31dd07a7b",
       "evidence": "HumanMessage(content=json_payload),",
@@ -8785,7 +8966,7 @@
     {
       "siteId": "orchestration/localization.py::atransform_structured_response::342a8c3f96dca2ee::1",
       "filePath": "orchestration/localization.py",
-      "lineNumber": 875,
+      "lineNumber": 1005,
       "symbolName": "atransform_structured_response",
       "constructionSha256": "342a8c3f96dca2eeb2072eecca583213d2f752c96f7588537a083c9c9e18932c",
       "evidence": "HumanMessage(content=json.dumps({\"responseLanguage\": definition.code}, sort_keys=True)),",
@@ -8823,7 +9004,7 @@
     {
       "siteId": "orchestration/localization.py::transform_response_text::342a8c3f96dca2ee::1",
       "filePath": "orchestration/localization.py",
-      "lineNumber": 363,
+      "lineNumber": 469,
       "symbolName": "transform_response_text",
       "constructionSha256": "342a8c3f96dca2eeb2072eecca583213d2f752c96f7588537a083c9c9e18932c",
       "evidence": "HumanMessage(content=json.dumps({\"responseLanguage\": definition.code}, sort_keys=True)),",
@@ -8842,7 +9023,7 @@
     {
       "siteId": "orchestration/localization.py::transform_response_text::46f868889e7ffd78::1",
       "filePath": "orchestration/localization.py",
-      "lineNumber": 364,
+      "lineNumber": 470,
       "symbolName": "transform_response_text",
       "constructionSha256": "46f868889e7ffd78665ea60fbbfff5a2dee0d4d5aaa3fb28129322b9fa7cfeac",
       "evidence": "HumanMessage(content=text),",
@@ -8861,7 +9042,7 @@
     {
       "siteId": "orchestration/localization.py::transform_structured_response::0d853fbfa4ccc99f::1",
       "filePath": "orchestration/localization.py",
-      "lineNumber": 735,
+      "lineNumber": 857,
       "symbolName": "transform_structured_response",
       "constructionSha256": "0d853fbfa4ccc99f1f7ff497aea19eeea8ef918a06fd0577225d44e31dd07a7b",
       "evidence": "HumanMessage(content=json_payload),",
@@ -8880,7 +9061,7 @@
     {
       "siteId": "orchestration/localization.py::transform_structured_response::342a8c3f96dca2ee::1",
       "filePath": "orchestration/localization.py",
-      "lineNumber": 734,
+      "lineNumber": 856,
       "symbolName": "transform_structured_response",
       "constructionSha256": "342a8c3f96dca2eeb2072eecca583213d2f752c96f7588537a083c9c9e18932c",
       "evidence": "HumanMessage(content=json.dumps({\"responseLanguage\": definition.code}, sort_keys=True)),",
@@ -8956,7 +9137,7 @@
     {
       "siteId": "rule_set_preparation/agent.py::claim_author_subagent::1237b0fb4b01e6f2::1",
       "filePath": "rule_set_preparation/agent.py",
-      "lineNumber": 548,
+      "lineNumber": 540,
       "symbolName": "claim_author_subagent",
       "constructionSha256": "1237b0fb4b01e6f23588cb0ae2b85f9e39d3549dfc93a851dcacf37a5617269c",
       "evidence": "governed_summarization_middleware(model, backend=backend, role=RULE_SET_PREPARATION_ROLE, system_prompt=child_prompt + child_assignment,",
@@ -8975,7 +9156,7 @@
     {
       "siteId": "rule_set_preparation/agent.py::create_rule_set_preparation_agent::844e8679a414eb1c::1",
       "filePath": "rule_set_preparation/agent.py",
-      "lineNumber": 692,
+      "lineNumber": 681,
       "symbolName": "create_rule_set_preparation_agent",
       "constructionSha256": "844e8679a414eb1caacfa3a4e0fdcc8052cc3f56dd9912c262bbc1ab4c8ddb72",
       "evidence": "TodoListMiddleware(system_prompt=json.loads(bundle.instruction(\"framework.injected-policy\"))[\"todo_system\"], tool_description=json.loads(bundle.instruction(\"framework.injected-policy\"))[\"tool.write_todos\"]), PreparationPhaseMiddleware(context, model=model), budget,",
@@ -8994,7 +9175,7 @@
     {
       "siteId": "rule_set_preparation/agent.py::create_rule_set_preparation_agent::d3b2c0982714791d::1",
       "filePath": "rule_set_preparation/agent.py",
-      "lineNumber": 688,
+      "lineNumber": 677,
       "symbolName": "create_rule_set_preparation_agent",
       "constructionSha256": "d3b2c0982714791dd4d16a7d161beb410c813ec8ff6b7254d01c743aa76f38b9",
       "evidence": "system_prompt=instructions,",
@@ -9013,7 +9194,7 @@
     {
       "siteId": "rule_set_preparation/agent.py::create_rule_set_preparation_agent::d3b2c0982714791d::2",
       "filePath": "rule_set_preparation/agent.py",
-      "lineNumber": 702,
+      "lineNumber": 691,
       "symbolName": "create_rule_set_preparation_agent",
       "constructionSha256": "d3b2c0982714791dd4d16a7d161beb410c813ec8ff6b7254d01c743aa76f38b9",
       "evidence": "system_prompt=instructions,",
@@ -9032,7 +9213,7 @@
     {
       "siteId": "rule_set_preparation/agent.py::preparation_filesystem::774448795114beea::1",
       "filePath": "rule_set_preparation/agent.py",
-      "lineNumber": 486,
+      "lineNumber": 478,
       "symbolName": "preparation_filesystem",
       "constructionSha256": "774448795114beeade63becaafcd9849a7505e68d5f6841d6c17100ccb0ce2c1",
       "evidence": "system_prompt=native[\"filesystem_system\"], custom_tool_descriptions={name: text for key, text in native.items() if key.startswith(\"tool.\") for name in [key[5:]]})",
@@ -9051,7 +9232,7 @@
     {
       "siteId": "rule_set_preparation/agent.py::preparation_source_pins::68abb0b4dba13bc1::1",
       "filePath": "rule_set_preparation/agent.py",
-      "lineNumber": 512,
+      "lineNumber": 504,
       "symbolName": "preparation_source_pins",
       "constructionSha256": "68abb0b4dba13bc1a869d063be149d09342dc7478857da65cf6762742147af5a",
       "evidence": "raise ValueError(\"MANIFEST_MISSING_PIN_OR_PROMPT\")",
@@ -9222,7 +9403,7 @@
     {
       "siteId": "rule_set_preparation/eval_cli.py::main::19d1e197f9978257::1",
       "filePath": "rule_set_preparation/eval_cli.py",
-      "lineNumber": 40,
+      "lineNumber": 49,
       "symbolName": "main",
       "constructionSha256": "19d1e197f99782570040221dc63f099e77092c531294d9af5f963b331b521aaa",
       "evidence": "parser = argparse.ArgumentParser(description=\"Offline LCSP Preparation semantic scorer\")",
@@ -9237,6 +9418,25 @@
       "placeholderSchema": {},
       "migrationStatus": "NON_MODEL_FACING",
       "dispositionEvidence": "CLI help, accounting or implementation sentinel; this expression is not a message/template injection."
+    },
+    {
+      "siteId": "rule_set_preparation/selected_rule.py::run_selected_rule_preparation::34e87281b06ae047::1",
+      "filePath": "rule_set_preparation/selected_rule.py",
+      "lineNumber": 245,
+      "symbolName": "run_selected_rule_preparation",
+      "constructionSha256": "34e87281b06ae04756ccb127f7a7826bc2f9d98894dfa5f25a6e80978cb7edb8",
+      "evidence": "tools=[], system_prompt=content,",
+      "constructionType": "DUPLICATE_REFERENCE",
+      "modelFacingConsumer": "rule_set_preparation/selected_rule.py::run_selected_rule_preparation",
+      "runtimeRole": "rule-set-preparation",
+      "runtimePhase": "PREPARATION",
+      "contentAuthority": "LCSP_MAINTAINED",
+      "migrationDecision": "SHARED_SOURCE_CONSUMER",
+      "viSourceId": "preparation.selected",
+      "existingSourcePath": "rule_set_preparation/selected_rule.py",
+      "placeholderSchema": {},
+      "migrationStatus": "SHARED_SOURCE_CONSUMER",
+      "dispositionEvidence": "Registered VI draft describes this consumer; runtime cutover and equivalence review remain pending."
     },
     {
       "siteId": "rule_set_preparation/source_graph.py::ProvisionArgs::58953943f26dad1b::1",
@@ -9374,7 +9574,7 @@
     {
       "siteId": "tools/common/capabilities/platform/repository_scanner.py::<module>::685d9c993d7675b9::1",
       "filePath": "tools/common/capabilities/platform/repository_scanner.py",
-      "lineNumber": 3242,
+      "lineNumber": 3254,
       "symbolName": "<module>",
       "constructionSha256": "685d9c993d7675b9058d6aaf3e454ed4aeb4f6ecff20fbc0a7bf77208c8f3fc7",
       "evidence": "parser = argparse.ArgumentParser(description=\"Deterministic offline repository pre-scan\")",
@@ -9564,7 +9764,7 @@
     {
       "siteId": "tools/legal/sources/scripts/crawl_congbao_docx.py::parse_args::e4b3279e48dd96c0::1",
       "filePath": "tools/legal/sources/scripts/crawl_congbao_docx.py",
-      "lineNumber": 209,
+      "lineNumber": 226,
       "symbolName": "parse_args",
       "constructionSha256": "e4b3279e48dd96c0993e74f50b32f8886a0129b287a2deedda40a99ddcc18801",
       "evidence": "parser = argparse.ArgumentParser(description=__doc__)",
@@ -9617,45 +9817,6 @@
       "placeholderSchema": {},
       "migrationStatus": "NON_MODEL_FACING",
       "dispositionEvidence": "CLI help, accounting or implementation sentinel; this expression is not a message/template injection."
-    },
-    {
-      "siteId": "ast:rule_set_preparation/selected_rule.py::run_selected_rule_preparation::KEYWORD_SYSTEM_PROMPT::95:d5c4a78da5ba5282",
-      "filePath": "rule_set_preparation/selected_rule.py",
-      "lineNumber": 95,
-      "symbolName": "run_selected_rule_preparation",
-      "constructionSha256": "d5c4a78da5ba52821d29d3ab2805594aec33e8367ed8fa4ffe09c9872ef46c75",
-      "evidence": "content",
-      "astKind": "KEYWORD_SYSTEM_PROMPT",
-      "constructionType": "MAINTAINED_SYSTEM_INSTRUCTION",
-      "modelFacingConsumer": "rule_set_preparation/selected_rule.py::run_selected_rule_preparation",
-      "runtimeRole": "rule-set-preparation",
-      "runtimePhase": "PREPARATION",
-      "contentAuthority": "LCSP_MAINTAINED",
-      "migrationDecision": "SHARED_SOURCE_CONSUMER",
-      "viSourceId": "preparation.selected",
-      "existingSourcePath": "rule_set_preparation/selected_rule.py",
-      "placeholderSchema": {},
-      "migrationStatus": "SHARED_SOURCE_CONSUMER",
-      "dispositionEvidence": "LCSP-369 selected runtime loads a fresh, context-pinned development instruction and records exact content/hash; no approval status is asserted."
-    },
-    {
-      "siteId": "rule_set_preparation/selected_rule.py::run_selected_rule_preparation::34e87281b06ae047::1",
-      "filePath": "rule_set_preparation/selected_rule.py",
-      "lineNumber": 95,
-      "symbolName": "run_selected_rule_preparation",
-      "constructionSha256": "34e87281b06ae04756ccb127f7a7826bc2f9d98894dfa5f25a6e80978cb7edb8",
-      "evidence": "tools=[], system_prompt=content,",
-      "constructionType": "MAINTAINED_SYSTEM_INSTRUCTION",
-      "modelFacingConsumer": "rule_set_preparation/selected_rule.py::run_selected_rule_preparation",
-      "runtimeRole": "rule-set-preparation",
-      "runtimePhase": "PREPARATION",
-      "contentAuthority": "LCSP_MAINTAINED",
-      "migrationDecision": "SHARED_SOURCE_CONSUMER",
-      "viSourceId": "preparation.selected",
-      "existingSourcePath": "rule_set_preparation/selected_rule.py",
-      "placeholderSchema": {},
-      "migrationStatus": "SHARED_SOURCE_CONSUMER",
-      "dispositionEvidence": "LCSP-369 selected runtime loads a fresh, context-pinned development instruction and records exact content/hash; no approval status is asserted."
     }
   ],
   "requiredSourceIds": [
@@ -9704,6 +9865,7 @@
     "preparation.materialized-source-guidance",
     "preparation.observation-errors",
     "preparation.presentation",
+    "preparation.selected",
     "repository-researcher.system",
     "runtime.budget-finalization",
     "runtime.context-identifiers",
@@ -9720,8 +9882,7 @@
     "skill.rule-preparation-material-context",
     "skill.rule-preparation-mixed-claims",
     "skill.rule-preparation-scope-quality",
-    "tools.schema-guidance",
-    "preparation.selected"
+    "tools.schema-guidance"
   ],
   "frameworkInstructions": [
     {
@@ -9735,10 +9896,10 @@
       "controlStatus": "CONTROLLED",
       "reachesModel": true,
       "controlMode": "FINAL_REQUEST_PROJECTION",
-      "activationEvidence": "ApprovedInstructionMiddleware is the final instruction projection before the framework tail: system composition and tool/schema guidance resolve from the verified bundle; unexpected system messages and unknown tools reject inference. The post-guard compatibility filter is separately pinned to HumanMessage/ToolMessage content only, and refusal middleware is response-only. Profile middleware cannot exclude or follow the guard; schemas preserve validation constraints.",
       "adapterSourcePaths": [
         "middleware/approved_instructions.py"
-      ]
+      ],
+      "activationEvidence": "ApprovedInstructionMiddleware is the final instruction projection before the framework tail: system composition and tool/schema guidance resolve from the verified bundle; unexpected system messages and unknown tools reject inference. The post-guard compatibility filter is separately pinned to HumanMessage/ToolMessage content only, and refusal middleware is response-only. Profile middleware cannot exclude or follow the guard; schemas preserve validation constraints."
     },
     {
       "package": "deepagents",
@@ -9751,12 +9912,12 @@
       "controlStatus": "CONTROLLED",
       "reachesModel": false,
       "controlMode": "DISABLED_GUARDED",
-      "activationEvidence": "Explicit isolated mode and system_prompt on both delegates; general-purpose disabled under the shared profile lock. Unreviewed profile middleware or guard exclusion rejects graph construction.",
       "adapterSourcePaths": [
         "middleware/approved_instructions.py",
         "rule_set_preparation/agent.py",
         "assessment_root/researcher.py"
-      ]
+      ],
+      "activationEvidence": "Explicit isolated mode and system_prompt on both delegates; general-purpose disabled under the shared profile lock. Unreviewed profile middleware or guard exclusion rejects graph construction."
     },
     {
       "package": "deepagents",
@@ -9769,12 +9930,12 @@
       "controlStatus": "CONTROLLED",
       "reachesModel": false,
       "controlMode": "DISABLED_GUARDED",
-      "activationEvidence": "Explicit isolated mode and system_prompt on both delegates; general-purpose disabled under the shared profile lock. Unreviewed profile middleware or guard exclusion rejects graph construction.",
       "adapterSourcePaths": [
         "middleware/approved_instructions.py",
         "rule_set_preparation/agent.py",
         "assessment_root/researcher.py"
-      ]
+      ],
+      "activationEvidence": "Explicit isolated mode and system_prompt on both delegates; general-purpose disabled under the shared profile lock. Unreviewed profile middleware or guard exclusion rejects graph construction."
     },
     {
       "package": "deepagents",
@@ -9787,10 +9948,10 @@
       "controlStatus": "CONTROLLED",
       "reachesModel": true,
       "controlMode": "FINAL_REQUEST_PROJECTION",
-      "activationEvidence": "ApprovedInstructionMiddleware is the final instruction projection before the framework tail: system composition and tool/schema guidance resolve from the verified bundle; unexpected system messages and unknown tools reject inference. The post-guard compatibility filter is separately pinned to HumanMessage/ToolMessage content only, and refusal middleware is response-only. Profile middleware cannot exclude or follow the guard; schemas preserve validation constraints.",
       "adapterSourcePaths": [
         "middleware/approved_instructions.py"
-      ]
+      ],
+      "activationEvidence": "ApprovedInstructionMiddleware is the final instruction projection before the framework tail: system composition and tool/schema guidance resolve from the verified bundle; unexpected system messages and unknown tools reject inference. The post-guard compatibility filter is separately pinned to HumanMessage/ToolMessage content only, and refusal middleware is response-only. Profile middleware cannot exclude or follow the guard; schemas preserve validation constraints."
     },
     {
       "package": "deepagents",
@@ -9803,11 +9964,11 @@
       "controlStatus": "CONTROLLED",
       "reachesModel": true,
       "controlMode": "EXPLICIT_SUMMARY_TEMPLATE",
-      "activationEvidence": "Explicit bundle summary_prompt replaces both framework defaults, including media-reference semantics. ApprovedSummaryInstructions verifies the exact role system composition and history-template boundary before synchronous/asynchronous inference; operation receipts pin actual template bytes.",
       "adapterSourcePaths": [
         "middleware/approved_instructions.py",
         "middleware/model_governance.py"
-      ]
+      ],
+      "activationEvidence": "Explicit bundle summary_prompt replaces both framework defaults, including media-reference semantics. ApprovedSummaryInstructions verifies the exact role system composition and history-template boundary before synchronous/asynchronous inference; operation receipts pin actual template bytes."
     },
     {
       "package": "deepagents",
@@ -9820,11 +9981,11 @@
       "controlStatus": "CONTROLLED",
       "reachesModel": true,
       "controlMode": "EXPLICIT_SUMMARY_TEMPLATE",
-      "activationEvidence": "Explicit bundle summary_prompt replaces both framework defaults, including media-reference semantics. ApprovedSummaryInstructions verifies the exact role system composition and history-template boundary before synchronous/asynchronous inference; operation receipts pin actual template bytes.",
       "adapterSourcePaths": [
         "middleware/approved_instructions.py",
         "middleware/model_governance.py"
-      ]
+      ],
+      "activationEvidence": "Explicit bundle summary_prompt replaces both framework defaults, including media-reference semantics. ApprovedSummaryInstructions verifies the exact role system composition and history-template boundary before synchronous/asynchronous inference; operation receipts pin actual template bytes."
     },
     {
       "package": "deepagents",
@@ -9837,10 +9998,10 @@
       "controlStatus": "CONTROLLED",
       "reachesModel": true,
       "controlMode": "FINAL_REQUEST_PROJECTION",
-      "activationEvidence": "ApprovedInstructionMiddleware is the final instruction projection before the framework tail: system composition and tool/schema guidance resolve from the verified bundle; unexpected system messages and unknown tools reject inference. The post-guard compatibility filter is separately pinned to HumanMessage/ToolMessage content only, and refusal middleware is response-only. Profile middleware cannot exclude or follow the guard; schemas preserve validation constraints.",
       "adapterSourcePaths": [
         "middleware/approved_instructions.py"
-      ]
+      ],
+      "activationEvidence": "ApprovedInstructionMiddleware is the final instruction projection before the framework tail: system composition and tool/schema guidance resolve from the verified bundle; unexpected system messages and unknown tools reject inference. The post-guard compatibility filter is separately pinned to HumanMessage/ToolMessage content only, and refusal middleware is response-only. Profile middleware cannot exclude or follow the guard; schemas preserve validation constraints."
     },
     {
       "package": "deepagents",
@@ -9853,10 +10014,10 @@
       "controlStatus": "CONTROLLED",
       "reachesModel": true,
       "controlMode": "FINAL_REQUEST_PROJECTION",
-      "activationEvidence": "ApprovedInstructionMiddleware is the final instruction projection before the framework tail: system composition and tool/schema guidance resolve from the verified bundle; unexpected system messages and unknown tools reject inference. The post-guard compatibility filter is separately pinned to HumanMessage/ToolMessage content only, and refusal middleware is response-only. Profile middleware cannot exclude or follow the guard; schemas preserve validation constraints.",
       "adapterSourcePaths": [
         "middleware/approved_instructions.py"
-      ]
+      ],
+      "activationEvidence": "ApprovedInstructionMiddleware is the final instruction projection before the framework tail: system composition and tool/schema guidance resolve from the verified bundle; unexpected system messages and unknown tools reject inference. The post-guard compatibility filter is separately pinned to HumanMessage/ToolMessage content only, and refusal middleware is response-only. Profile middleware cannot exclude or follow the guard; schemas preserve validation constraints."
     },
     {
       "package": "deepagents",
@@ -9869,10 +10030,10 @@
       "controlStatus": "CONTROLLED",
       "reachesModel": true,
       "controlMode": "FINAL_REQUEST_PROJECTION",
-      "activationEvidence": "ApprovedInstructionMiddleware is the final instruction projection before the framework tail: system composition and tool/schema guidance resolve from the verified bundle; unexpected system messages and unknown tools reject inference. The post-guard compatibility filter is separately pinned to HumanMessage/ToolMessage content only, and refusal middleware is response-only. Profile middleware cannot exclude or follow the guard; schemas preserve validation constraints.",
       "adapterSourcePaths": [
         "middleware/approved_instructions.py"
-      ]
+      ],
+      "activationEvidence": "ApprovedInstructionMiddleware is the final instruction projection before the framework tail: system composition and tool/schema guidance resolve from the verified bundle; unexpected system messages and unknown tools reject inference. The post-guard compatibility filter is separately pinned to HumanMessage/ToolMessage content only, and refusal middleware is response-only. Profile middleware cannot exclude or follow the guard; schemas preserve validation constraints."
     },
     {
       "package": "deepagents",
@@ -9885,10 +10046,10 @@
       "controlStatus": "CONTROLLED",
       "reachesModel": true,
       "controlMode": "FINAL_REQUEST_PROJECTION",
-      "activationEvidence": "ApprovedInstructionMiddleware is the final instruction projection before the framework tail: system composition and tool/schema guidance resolve from the verified bundle; unexpected system messages and unknown tools reject inference. The post-guard compatibility filter is separately pinned to HumanMessage/ToolMessage content only, and refusal middleware is response-only. Profile middleware cannot exclude or follow the guard; schemas preserve validation constraints.",
       "adapterSourcePaths": [
         "middleware/approved_instructions.py"
-      ]
+      ],
+      "activationEvidence": "ApprovedInstructionMiddleware is the final instruction projection before the framework tail: system composition and tool/schema guidance resolve from the verified bundle; unexpected system messages and unknown tools reject inference. The post-guard compatibility filter is separately pinned to HumanMessage/ToolMessage content only, and refusal middleware is response-only. Profile middleware cannot exclude or follow the guard; schemas preserve validation constraints."
     },
     {
       "package": "deepagents",
@@ -9901,10 +10062,10 @@
       "controlStatus": "CONTROLLED",
       "reachesModel": true,
       "controlMode": "FINAL_REQUEST_PROJECTION",
-      "activationEvidence": "ApprovedInstructionMiddleware is the final instruction projection before the framework tail: system composition and tool/schema guidance resolve from the verified bundle; unexpected system messages and unknown tools reject inference. The post-guard compatibility filter is separately pinned to HumanMessage/ToolMessage content only, and refusal middleware is response-only. Profile middleware cannot exclude or follow the guard; schemas preserve validation constraints.",
       "adapterSourcePaths": [
         "middleware/approved_instructions.py"
-      ]
+      ],
+      "activationEvidence": "ApprovedInstructionMiddleware is the final instruction projection before the framework tail: system composition and tool/schema guidance resolve from the verified bundle; unexpected system messages and unknown tools reject inference. The post-guard compatibility filter is separately pinned to HumanMessage/ToolMessage content only, and refusal middleware is response-only. Profile middleware cannot exclude or follow the guard; schemas preserve validation constraints."
     },
     {
       "package": "deepagents",
@@ -9917,10 +10078,10 @@
       "controlStatus": "CONTROLLED",
       "reachesModel": true,
       "controlMode": "FINAL_REQUEST_PROJECTION",
-      "activationEvidence": "ApprovedInstructionMiddleware is the final instruction projection before the framework tail: system composition and tool/schema guidance resolve from the verified bundle; unexpected system messages and unknown tools reject inference. The post-guard compatibility filter is separately pinned to HumanMessage/ToolMessage content only, and refusal middleware is response-only. Profile middleware cannot exclude or follow the guard; schemas preserve validation constraints.",
       "adapterSourcePaths": [
         "middleware/approved_instructions.py"
-      ]
+      ],
+      "activationEvidence": "ApprovedInstructionMiddleware is the final instruction projection before the framework tail: system composition and tool/schema guidance resolve from the verified bundle; unexpected system messages and unknown tools reject inference. The post-guard compatibility filter is separately pinned to HumanMessage/ToolMessage content only, and refusal middleware is response-only. Profile middleware cannot exclude or follow the guard; schemas preserve validation constraints."
     },
     {
       "package": "deepagents",
@@ -9933,10 +10094,10 @@
       "controlStatus": "CONTROLLED",
       "reachesModel": true,
       "controlMode": "FINAL_REQUEST_PROJECTION",
-      "activationEvidence": "ApprovedInstructionMiddleware is the final instruction projection before the framework tail: system composition and tool/schema guidance resolve from the verified bundle; unexpected system messages and unknown tools reject inference. The post-guard compatibility filter is separately pinned to HumanMessage/ToolMessage content only, and refusal middleware is response-only. Profile middleware cannot exclude or follow the guard; schemas preserve validation constraints.",
       "adapterSourcePaths": [
         "middleware/approved_instructions.py"
-      ]
+      ],
+      "activationEvidence": "ApprovedInstructionMiddleware is the final instruction projection before the framework tail: system composition and tool/schema guidance resolve from the verified bundle; unexpected system messages and unknown tools reject inference. The post-guard compatibility filter is separately pinned to HumanMessage/ToolMessage content only, and refusal middleware is response-only. Profile middleware cannot exclude or follow the guard; schemas preserve validation constraints."
     },
     {
       "package": "deepagents",
@@ -9949,14 +10110,14 @@
       "controlStatus": "CONTROLLED",
       "reachesModel": true,
       "controlMode": "FINAL_REQUEST_PROJECTION",
-      "activationEvidence": "ApprovedInstructionMiddleware is the final instruction projection before the framework tail: system composition and tool/schema guidance resolve from the verified bundle; unexpected system messages and unknown tools reject inference. The post-guard compatibility filter is separately pinned to HumanMessage/ToolMessage content only, and refusal middleware is response-only. Profile middleware cannot exclude or follow the guard; schemas preserve validation constraints.",
       "adapterSourcePaths": [
         "middleware/approved_instructions.py",
         "rule_set_preparation/agent.py",
         "assessment_root/researcher.py",
         "agent.py",
         "middleware/system_event_dispatch.py"
-      ]
+      ],
+      "activationEvidence": "ApprovedInstructionMiddleware is the final instruction projection before the framework tail: system composition and tool/schema guidance resolve from the verified bundle; unexpected system messages and unknown tools reject inference. The post-guard compatibility filter is separately pinned to HumanMessage/ToolMessage content only, and refusal middleware is response-only. Profile middleware cannot exclude or follow the guard; schemas preserve validation constraints."
     },
     {
       "package": "deepagents",
@@ -9969,11 +10130,11 @@
       "controlStatus": "CONTROLLED",
       "reachesModel": true,
       "controlMode": "POST_GUARD_CONTENT_COMPATIBILITY",
-      "activationEvidence": "The post-guard compatibility filter only replaces unsupported HumanMessage/ToolMessage content blocks; SystemMessage and tool specifications are untouched, as asserted by the adapter regression test.",
       "adapterSourcePaths": [
         "middleware/approved_instructions.py",
         "tests/test_instruction_framework_controls.py"
-      ]
+      ],
+      "activationEvidence": "The post-guard compatibility filter only replaces unsupported HumanMessage/ToolMessage content blocks; SystemMessage and tool specifications are untouched, as asserted by the adapter regression test."
     },
     {
       "package": "langchain",
@@ -9986,11 +10147,11 @@
       "controlStatus": "CONTROLLED",
       "reachesModel": true,
       "controlMode": "RESPONSE_REFUSAL_CHECK",
-      "activationEvidence": "The refusal tail inspects the model response only and passes the original model request unchanged, as asserted by the adapter regression test.",
       "adapterSourcePaths": [
         "middleware/approved_instructions.py",
         "tests/test_instruction_framework_controls.py"
-      ]
+      ],
+      "activationEvidence": "The refusal tail inspects the model response only and passes the original model request unchanged, as asserted by the adapter regression test."
     },
     {
       "package": "langchain",
@@ -10003,10 +10164,10 @@
       "controlStatus": "CONTROLLED",
       "reachesModel": true,
       "controlMode": "FINAL_REQUEST_PROJECTION",
-      "activationEvidence": "ApprovedInstructionMiddleware is the final instruction projection before the framework tail: system composition and tool/schema guidance resolve from the verified bundle; unexpected system messages and unknown tools reject inference. The post-guard compatibility filter is separately pinned to HumanMessage/ToolMessage content only, and refusal middleware is response-only. Profile middleware cannot exclude or follow the guard; schemas preserve validation constraints.",
       "adapterSourcePaths": [
         "middleware/approved_instructions.py"
-      ]
+      ],
+      "activationEvidence": "ApprovedInstructionMiddleware is the final instruction projection before the framework tail: system composition and tool/schema guidance resolve from the verified bundle; unexpected system messages and unknown tools reject inference. The post-guard compatibility filter is separately pinned to HumanMessage/ToolMessage content only, and refusal middleware is response-only. Profile middleware cannot exclude or follow the guard; schemas preserve validation constraints."
     },
     {
       "package": "langchain",
@@ -10019,10 +10180,10 @@
       "controlStatus": "CONTROLLED",
       "reachesModel": true,
       "controlMode": "FINAL_REQUEST_PROJECTION",
-      "activationEvidence": "ApprovedInstructionMiddleware is the final instruction projection before the framework tail: system composition and tool/schema guidance resolve from the verified bundle; unexpected system messages and unknown tools reject inference. The post-guard compatibility filter is separately pinned to HumanMessage/ToolMessage content only, and refusal middleware is response-only. Profile middleware cannot exclude or follow the guard; schemas preserve validation constraints.",
       "adapterSourcePaths": [
         "middleware/approved_instructions.py"
-      ]
+      ],
+      "activationEvidence": "ApprovedInstructionMiddleware is the final instruction projection before the framework tail: system composition and tool/schema guidance resolve from the verified bundle; unexpected system messages and unknown tools reject inference. The post-guard compatibility filter is separately pinned to HumanMessage/ToolMessage content only, and refusal middleware is response-only. Profile middleware cannot exclude or follow the guard; schemas preserve validation constraints."
     },
     {
       "package": "langchain",
@@ -10035,10 +10196,10 @@
       "controlStatus": "CONTROLLED",
       "reachesModel": true,
       "controlMode": "FINAL_REQUEST_PROJECTION",
-      "activationEvidence": "ApprovedInstructionMiddleware is the final instruction projection before the framework tail: system composition and tool/schema guidance resolve from the verified bundle; unexpected system messages and unknown tools reject inference. The post-guard compatibility filter is separately pinned to HumanMessage/ToolMessage content only, and refusal middleware is response-only. Profile middleware cannot exclude or follow the guard; schemas preserve validation constraints.",
       "adapterSourcePaths": [
         "middleware/approved_instructions.py"
-      ]
+      ],
+      "activationEvidence": "ApprovedInstructionMiddleware is the final instruction projection before the framework tail: system composition and tool/schema guidance resolve from the verified bundle; unexpected system messages and unknown tools reject inference. The post-guard compatibility filter is separately pinned to HumanMessage/ToolMessage content only, and refusal middleware is response-only. Profile middleware cannot exclude or follow the guard; schemas preserve validation constraints."
     },
     {
       "package": "langchain",
@@ -10051,11 +10212,11 @@
       "controlStatus": "CONTROLLED",
       "reachesModel": true,
       "controlMode": "EXPLICIT_SUMMARY_TEMPLATE",
-      "activationEvidence": "Explicit bundle summary_prompt replaces both framework defaults, including media-reference semantics. ApprovedSummaryInstructions verifies the exact role system composition and history-template boundary before synchronous/asynchronous inference; operation receipts pin actual template bytes.",
       "adapterSourcePaths": [
         "middleware/approved_instructions.py",
         "middleware/model_governance.py"
-      ]
+      ],
+      "activationEvidence": "Explicit bundle summary_prompt replaces both framework defaults, including media-reference semantics. ApprovedSummaryInstructions verifies the exact role system composition and history-template boundary before synchronous/asynchronous inference; operation receipts pin actual template bytes."
     },
     {
       "package": "langchain",
@@ -10068,10 +10229,10 @@
       "controlStatus": "CONTROLLED",
       "reachesModel": true,
       "controlMode": "APPROVED_LIMIT_TERMINAL",
-      "activationEvidence": "ApprovedModelCallLimitMiddleware preserves native counters/routing and replaces generated terminal content with runtime.budget-finalization:HARD_STOP.",
       "adapterSourcePaths": [
         "middleware/approved_instructions.py"
-      ]
+      ],
+      "activationEvidence": "ApprovedModelCallLimitMiddleware preserves native counters/routing and replaces generated terminal content with runtime.budget-finalization:HARD_STOP."
     }
   ]
 }

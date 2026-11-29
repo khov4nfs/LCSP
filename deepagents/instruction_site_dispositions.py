@@ -76,6 +76,8 @@ def reconcile_site(site):
         identity = "preparation-tools.descriptions"
     elif path == "rule_set_preparation/preparation_skills.py" and not identity:
         identity = "preparation.presentation" if symbol == "preparation_locale_overlay" else "preparation.development-overlay" if symbol == "development_scope_overlay" else "preparation.observation-errors" if "_SKILL_TOOL_ERRORS" in text or symbol == "_skill_tool_error" else "runtime.skill-catalogs"
+    elif path == "rule_set_preparation/selected_rule.py":
+        identity = "preparation.selected"
     elif path == "assessment_root/skills.py" or path.endswith("agent_runtime/skill_loader.py"):
         identity = "runtime.skill-catalogs"
     if disposition not in {"NON_MODEL_FACING", "RUNTIME_DATA", "THIRD_PARTY_CONTROLLED"}:

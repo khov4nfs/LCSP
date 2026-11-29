@@ -88,7 +88,9 @@ def main(output: str, *, token_only: bool = False) -> dict:
         state = LiveUsage(budget.run_id, str(target / "usage.json"), budget=budget,
                           budget_fingerprint=fingerprint(budget.model_dump(mode="json")), bounded=True)
         offline_server_state(state)
-        recovery_store = SimpleNamespace(record_in_flight_admission=lambda _envelope: None,
+        recovery_store = SimpleNamespace(db_path=state.store,
+                                         record_in_flight_admission=lambda _envelope: None,
+                                         record_model_response=lambda *_args, **_kwargs: None,
                                          record_usage_evidence=lambda _invocation_id, _usage: None,
                                          remove_admission_recovery=lambda _admission_id: None)
         patch.setattr(UsageMeteringMiddleware, "_get_recovery_store", lambda _self: recovery_store)
