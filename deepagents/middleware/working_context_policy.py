@@ -584,6 +584,36 @@ class _BoundedLedgerBucket:
         self.overflow_keys = [item for item in self.overflow_keys if not predicate(item)]
         self._seen_keys = set(self.inline)
 
+    def record_carried_overflow(self, *, overflowed_keys: Sequence[str], overflowed_count: int) -> None:
+        """Business purpose: Preserve carried-forward overflow pointers and remainder counts across repeated compaction cycles.
+
+        Business rules:
+        - Never drops prior `OVERFLOW_RECOVERY` items when compaction runs again before the agent calls page recovery tools.
+        - Avoids duplicating entries already present in `inline` or `overflow_keys`.
+
+        Execution flow:
+        1. Add any carried compact keys not already tracked inline or in overflow_keys up to `_MAX_OVERFLOW_KEYS`.
+        2. Adjust `unlisted_remainder` so the total preserved overflow count matches at least the carried count.
+
+        Failure cases:
+        - Non-positive or empty carried overflow inputs perform a safe no-op.
+
+        Side effects:
+        - Mutates `overflow_keys` and `unlisted_remainder` in memory.
+        """
+        target_total = max(0, int(overflowed_count))
+        for raw_key in overflowed_keys:
+            compact = self._compact_key(raw_key)
+            if not compact or compact in self._seen_keys or compact in self.overflow_keys:
+                continue
+            if len(self.overflow_keys) < _MAX_OVERFLOW_KEYS:
+                self.overflow_keys.append(compact)
+            else:
+                self.unlisted_remainder += 1
+        current_overflow = len(self.overflow_keys) + self.unlisted_remainder
+        if target_total > current_overflow:
+            self.unlisted_remainder += target_total - current_overflow
+
     def overflow_metadata(self) -> dict[str, Any]:
         """Business purpose: Export explicit truncation and recovery state for this ledger category.
 
@@ -717,36 +747,97 @@ def _message_kind_and_meta(message: Any) -> tuple[str, str | None, str | None, s
     )
 
 
-def _scan_foreign_scope_text(
+_ASSESSMENT_SCOPE_KEYS = ("assessmentId", "assessment_id", "scopeAssessmentId")
+_TENANT_SCOPE_KEYS = ("tenantId", "tenant_id", "workspaceId", "ownerId")
+
+
+def _scan_authoritative_payload_scope(
+    node: Any,
+    *,
+    expected_assessment: str | None,
+    expected_tenant: str | None,
+    foreign_bucket: list[str],
+    forbidden_foreign_pins: Sequence[str] | None = None,
+) -> None:
+    """Business purpose: Detect conflicting assessment or tenant scope inside structured authoritative JSON records.
+
+    Business rules:
+    - Inspects nested mappings and lists inside authoritative payloads rather than raw source prose so benign code examples never abort compaction.
+    - Flags every mismatched `assessmentId`/`tenantId`/`workspaceId`/`ownerId` and any explicit forbidden pin inside structured values.
+
+    Execution flow:
+    1. Walk nested Mapping/Sequence nodes iteratively.
+    2. Check scope fields against active expected pins and append unique contamination findings.
+
+    Failure cases:
+    - Absent expected pins skip mismatch checks for that dimension cleanly.
+
+    Side effects:
+    - Appends unique contamination strings into `foreign_bucket`.
+    """
+    stack: list[Any] = [node]
+    while stack:
+        current = stack.pop()
+        if isinstance(current, Mapping):
+            if expected_assessment:
+                for key in _ASSESSMENT_SCOPE_KEYS:
+                    val = current.get(key)
+                    if isinstance(val, str) and val.strip() and val.strip() != expected_assessment:
+                        _add_unique(foreign_bucket, f"foreign_assessmentId={val.strip()}")
+            if expected_tenant:
+                for key in _TENANT_SCOPE_KEYS:
+                    val = current.get(key)
+                    if isinstance(val, str) and val.strip() and val.strip() != expected_tenant:
+                        _add_unique(foreign_bucket, f"foreign_tenantId={val.strip()}")
+            if forbidden_foreign_pins:
+                for val in current.values():
+                    if isinstance(val, str):
+                        for fpin in forbidden_foreign_pins:
+                            if fpin and fpin in val:
+                                _add_unique(foreign_bucket, f"forbidden_pin={fpin}")
+            stack.extend(current.values())
+        elif isinstance(current, (list, tuple)):
+            stack.extend(current)
+
+
+def _scan_pinned_scope_block(
     text: str,
     *,
     expected_assessment: str | None,
     expected_tenant: str | None,
     foreign_bucket: list[str],
 ) -> None:
-    """Business purpose: Detect foreign assessment or tenant identifiers in arbitrary message fragments.
+    """Business purpose: Detect conflicting scope pins carried inside `<preserved_pinned_context>` ledger blocks.
 
     Business rules:
-    - Scans text across both prose and JSON formats so cross-assessment or cross-tenant leakage fails closed before summary persistence.
+    - Validates only `- PINNED_SCOPE:` lines inside `<preserved_pinned_context>` markers so summary prose remains distinct from structured ledger pins.
 
     Execution flow:
-    1. Search text fragments for `assessmentId` / `assessment_id` and `tenantId` / `tenant_id` / `workspaceId` values differing from active pins.
-    2. Record unique foreign identifiers cleanly.
+    1. Locate any `<preserved_pinned_context>...</preserved_pinned_context>` block in `text`.
+    2. Inspect `- PINNED_SCOPE:` key=value entries against `expected_assessment` and `expected_tenant`.
 
     Failure cases:
-    - Absent expected pins skip mismatch checks for that dimension without error.
+    - Summaries without `<preserved_pinned_context>` or without `PINNED_SCOPE` perform a safe no-op.
 
     Side effects:
     - Appends unique contamination findings into `foreign_bucket`.
     """
-    if expected_assessment:
-        for match in re.finditer(r'["\']?assessment(?:Id|_id)["\']?\s*[:=]\s*["\']?([A-Za-z0-9][A-Za-z0-9_-]{2,})', text):
-            if match.group(1) != expected_assessment:
-                _add_unique(foreign_bucket, f"foreign_assessmentId={match.group(1)}")
-    if expected_tenant:
-        for match in re.finditer(r'["\']?(?:tenant|workspace|owner)(?:Id|_id)["\']?\s*[:=]\s*["\']?([A-Za-z0-9][A-Za-z0-9_-]{2,})', text):
-            if match.group(1) != expected_tenant:
-                _add_unique(foreign_bucket, f"foreign_tenantId={match.group(1)}")
+    for block in re.finditer(r"<preserved_pinned_context>\s*(.*?)\s*</preserved_pinned_context>", text or "", re.DOTALL):
+        for line in block.group(1).splitlines():
+            stripped = line.strip()
+            if not stripped.startswith("- PINNED_SCOPE:"):
+                continue
+            raw_vals = stripped.split(":", 1)[1]
+            for entry in [part.strip() for part in raw_vals.split(";") if "=" in part]:
+                k, v = entry.split("=", 1)
+                k = k.strip()
+                v = v.strip()
+                if not v:
+                    continue
+                if k in _ASSESSMENT_SCOPE_KEYS and expected_assessment and v != expected_assessment:
+                    _add_unique(foreign_bucket, f"foreign_assessmentId={v}")
+                elif k in _TENANT_SCOPE_KEYS and expected_tenant and v != expected_tenant:
+                    _add_unique(foreign_bucket, f"foreign_tenantId={v}")
 
 
 def _record_non_authoritative_text_clues(
@@ -810,10 +901,10 @@ def classify_critical_legal_evidence_context(
     rules_bucket = _BoundedLedgerBucket("RULE_IDS", max_inline=max_inline_items, recovery_tool="get_pinned_rule_set")
     citations_bucket = _BoundedLedgerBucket("LEGAL_CITATIONS", max_inline=max_inline_items, recovery_tool="read_legal_source")
     exceptions_bucket = _BoundedLedgerBucket("LEGAL_EXCEPTIONS", max_inline=max_inline_items, recovery_tool="read_legal_source")
-    evidence_bucket = _BoundedLedgerBucket("VERIFIED_EVIDENCE", max_inline=max_inline_items, recovery_tool="get_assessment_context_page(collection='evidence')")
-    case_facts_bucket = _BoundedLedgerBucket("ACCEPTED_CASE_FACTS", max_inline=max_inline_items, recovery_tool="get_assessment_context_page(collection='facts')")
-    hitl_bucket = _BoundedLedgerBucket("CONFIRMED_HITL_FACTS", max_inline=max_inline_items, recovery_tool="get_assessment_context_page(collection='humanRequests')")
-    unresolved_bucket = _BoundedLedgerBucket("UNRESOLVED_AND_OPEN_REQUESTS", max_inline=max_inline_items, recovery_tool="get_assessment_context_page(collection='humanRequests')")
+    evidence_bucket = _BoundedLedgerBucket("VERIFIED_EVIDENCE", max_inline=max_inline_items, recovery_tool="get_assessment_context_page(collection='evidence',offset=0)")
+    case_facts_bucket = _BoundedLedgerBucket("ACCEPTED_CASE_FACTS", max_inline=max_inline_items, recovery_tool="get_assessment_context_page(collection='facts',offset=0)")
+    hitl_bucket = _BoundedLedgerBucket("CONFIRMED_HITL_FACTS", max_inline=max_inline_items, recovery_tool="get_assessment_context_page(collection='humanRequests',offset=0)")
+    unresolved_bucket = _BoundedLedgerBucket("UNRESOLVED_AND_OPEN_REQUESTS", max_inline=max_inline_items, recovery_tool="get_assessment_context_page(collection='humanRequests',offset=0)")
     contradictions_bucket = _BoundedLedgerBucket("CONTRADICTIONS_AND_INVALIDATIONS", max_inline=max_inline_items, recovery_tool="get_rule_decision")
     stale_bucket = _BoundedLedgerBucket("STALE_AND_INVALIDATED", max_inline=max_inline_items, recovery_tool="get_assessment_coverage")
     scratch_bucket = _BoundedLedgerBucket("SCRATCH_AND_OFFLOAD_PATHS", max_inline=max_inline_items, recovery_tool="read_file")
@@ -968,7 +1059,7 @@ def classify_critical_legal_evidence_context(
                 lambda item: item in {f"OPEN:{request_id}", f"UNKNOWN_HITL:{request_id}", f"OPEN_REQUEST:{request_id}"}
                 or item.startswith(f"OPEN:{request_id}:")
             )
-        recovery_hint = f"get_assessment_context_page(collection='facts',factId='{fact_id}')"
+        recovery_hint = "get_assessment_context_page(collection='facts',offset=0) -> get_assessment_context_detail(collection='facts',index=0)"
         bounded_ans, ans_sha, is_incomplete = _format_bounded_text(answer_text, recovery_hint)
         rev_str = str(case_rev) if case_rev is not None else str(latest_case_revision or "")
         entry = (
@@ -1006,12 +1097,16 @@ def classify_critical_legal_evidence_context(
         - Populates local classification buckets and revision reconciliation state.
         """
         nonlocal latest_case_revision
-        if expected_assessment and isinstance(payload.get("assessmentId"), str) and payload["assessmentId"] != expected_assessment:
-            _add_unique(foreign_contamination, f"foreign_assessmentId={payload['assessmentId']}")
-            return
-        payload_tenant = payload.get("tenantId") or payload.get("workspaceId") or payload.get("ownerId")
-        if expected_tenant and isinstance(payload_tenant, str) and payload_tenant != expected_tenant:
-            _add_unique(foreign_contamination, f"foreign_tenantId={payload_tenant}")
+        payload_foreign: list[str] = []
+        _scan_authoritative_payload_scope(
+            payload,
+            expected_assessment=expected_assessment,
+            expected_tenant=expected_tenant,
+            foreign_bucket=payload_foreign,
+        )
+        if payload_foreign:
+            for item in payload_foreign:
+                _add_unique(foreign_contamination, item)
             return
 
         for scope_key in ("assessmentId", "tenantId", "workspaceId", "ownerId", "ruleSetVersionId", "repositorySnapshotId", "repositoryCommit", "sourcePathPrefix", "repositorySetDigest", "caseRevision", "decisionScopeId"):
@@ -1188,7 +1283,7 @@ def classify_critical_legal_evidence_context(
                         case_rev=fact.get("caseRevision"),
                     )
                 else:
-                    stmt, fsha, _ = _format_bounded_text(ans_text, f"get_assessment_context_detail(collection='facts',factId='{fid}')")
+                    stmt, fsha, _ = _format_bounded_text(ans_text, "get_assessment_context_page(collection='facts',offset=0) -> get_assessment_context_detail(collection='facts',index=0)")
                     case_facts_bucket.add(
                         f"{fid}[{authority or fact.get('kind') or 'EVIDENCE_FACT'}]::rev={fact.get('caseRevision') or ''}::sha256={fsha}: {stmt}",
                         recovery_key=fid,
@@ -1304,6 +1399,12 @@ def classify_critical_legal_evidence_context(
         m = re.search(r"<preserved_pinned_context>\s*(.*?)\s*</preserved_pinned_context>", summary_text, re.DOTALL)
         if not m:
             return
+        _scan_pinned_scope_block(
+            summary_text,
+            expected_assessment=expected_assessment,
+            expected_tenant=expected_tenant,
+            foreign_bucket=foreign_contamination,
+        )
         label_to_bucket = {
             "PINNED_SCOPE": pinned_bucket,
             "RULE_IDS": rules_bucket,
@@ -1318,20 +1419,51 @@ def classify_critical_legal_evidence_context(
             "SCRATCH_AND_OFFLOAD_PATHS": scratch_bucket,
             "OFFLOAD_HISTORY_PATH": scratch_bucket,
         }
+        buckets_by_cat = {
+            b.category: b
+            for b in (
+                pinned_bucket,
+                rules_bucket,
+                citations_bucket,
+                exceptions_bucket,
+                evidence_bucket,
+                case_facts_bucket,
+                hitl_bucket,
+                unresolved_bucket,
+                contradictions_bucket,
+                stale_bucket,
+                scratch_bucket,
+            )
+        }
+        overflow_pattern = re.compile(
+            r"([A-Z0-9_]+)\(total=(\d+),inline=(\d+),overflowed=(\d+),keys=\[(.*?)\],tool=((?:[^()]|\([^)]*\))*)\)"
+        )
         for line in m.group(1).splitlines():
             stripped = line.strip()
             if not stripped.startswith("- ") or ":" not in stripped:
                 continue
             label, raw_vals = stripped[2:].split(":", 1)
             label = label.strip()
+            if label == "OVERFLOW_RECOVERY":
+                for om in overflow_pattern.finditer(raw_vals):
+                    target_bucket = buckets_by_cat.get(om.group(1))
+                    if target_bucket is None:
+                        continue
+                    raw_keys = [
+                        part.strip()
+                        for part in om.group(5).split(",")
+                        if part.strip() and not re.match(r"^\+\d+more$", part.strip())
+                    ]
+                    target_bucket.record_carried_overflow(
+                        overflowed_keys=raw_keys,
+                        overflowed_count=int(om.group(4)),
+                    )
+                continue
             bucket = label_to_bucket.get(label)
             if bucket is None:
                 continue
             for item in [v.strip() for v in raw_vals.split(";") if v.strip()]:
-                if item.startswith("INVALIDATED") or "INVALIDATED" in label:
-                    bucket.add(item)
-                else:
-                    bucket.add(item)
+                bucket.add(item)
 
     for msg in messages:
         role, explicit_name, tool_call_id, msg_status, extra_kwargs = _message_kind_and_meta(msg)
@@ -1347,12 +1479,6 @@ def classify_critical_legal_evidence_context(
         fragments = _message_text_fragments(msg)
 
         for text in fragments:
-            _scan_foreign_scope_text(
-                text,
-                expected_assessment=expected_assessment,
-                expected_tenant=expected_tenant,
-                foreign_bucket=foreign_contamination,
-            )
             for spath in _SCRATCH_PATH_RE.findall(text):
                 scratch_bucket.add(spath)
 
@@ -1474,6 +1600,42 @@ def _re_read_pointers_for_role(role: str) -> str:
     return "read_file -> search_code_text -> trace_call_path (candidate leads only; Root owns verification)"
 
 
+def validate_pre_summarization_scope(
+    messages: Sequence[Any],
+    *,
+    required_pins: Mapping[str, str] | None = None,
+    max_inline_items: int = _MAX_INLINE_ITEMS_DEFAULT,
+) -> dict[str, Any]:
+    """Business purpose: Validate authoritative message scope before invoking any summarization model call.
+
+    Business rules:
+    - Executes deterministic classification and authoritative scope validation prior to LLM summary generation so foreign records abort with zero summary inference calls.
+    - Ignores benign code examples or prose literals outside authoritative payloads and `<preserved_pinned_context>` `PINNED_SCOPE` blocks.
+
+    Execution flow:
+    1. Run `classify_critical_legal_evidence_context` across `messages` with `required_pins`.
+    2. Raise `AssertionError` immediately if any `foreignContamination` is detected.
+    3. Return the classified working-context summary dictionary for downstream preservation.
+
+    Failure cases:
+    - Any authoritative cross-assessment or cross-tenant contamination raises `AssertionError`.
+
+    Side effects:
+    - Read-only validation; performs no model calls or I/O.
+    """
+    classified = classify_critical_legal_evidence_context(
+        messages,
+        required_pins=required_pins,
+        max_inline_items=max_inline_items,
+    )
+    if classified["foreignContamination"]:
+        raise AssertionError(
+            "Cross-assessment or cross-tenant contamination detected before summarization: "
+            + ", ".join(classified["foreignContamination"])
+        )
+    return classified
+
+
 def preserve_critical_context_in_summary(
     summary_text: str,
     messages_to_summarize: Sequence[Any],
@@ -1488,18 +1650,18 @@ def preserve_critical_context_in_summary(
     Business rules:
     - Extracts critical context from the complete `messages_to_summarize` using authority-aware provenance before token trimming can drop earlier or middle turns.
     - Never drops critical items silently beyond `max_inline_items`; records explicit `OVERFLOW_RECOVERY` metadata and requires recovery.
-    - Validates complete bound citations/facts in `_missing()` rather than independent keyword checks.
+    - Validates complete bound items including answer/statement content and digests in `_missing()` rather than prefix-only checks.
     - Strips superseded `<preserved_pinned_context>` blocks before emitting one reconciled block so repeated compactions remain bounded.
-    - Fails closed if foreign assessment or tenant identifiers appear in either `messages_to_summarize` or `summary_text`.
+    - Fails closed if foreign assessment or tenant identifiers appear in authoritative records or `<preserved_pinned_context>` `PINNED_SCOPE`.
 
     Execution flow:
-    1. Scan `summary_text` for foreign scope contamination against `required_pins`.
-    2. Classify critical context across `messages_to_summarize` and fail closed on any contamination.
+    1. Validate any `<preserved_pinned_context>` `PINNED_SCOPE` entries inside `summary_text` against `required_pins`.
+    2. Run `validate_pre_summarization_scope` across `messages_to_summarize` and fail closed on authoritative scope contamination.
     3. Strip nested prior `<preserved_pinned_context>` / duplicate authority markers from `summary_text`.
     4. Append missing exact bound items, explicit overflow recovery rows, `OFFLOAD_HISTORY_PATH`, and role-appropriate re-read pointers.
 
     Failure cases:
-    - Cross-assessment or cross-tenant contamination raises `AssertionError` before summary persistence.
+    - Cross-assessment or cross-tenant contamination in authoritative context or `PINNED_SCOPE` raises `AssertionError`.
 
     Side effects:
     - Pure string transformation; performs no I/O or model calls.
@@ -1515,7 +1677,7 @@ def preserve_critical_context_in_summary(
         or (required_pins or {}).get("ownerId")
     )
     summary_contamination: list[str] = []
-    _scan_foreign_scope_text(
+    _scan_pinned_scope_block(
         summary_text or "",
         expected_assessment=expected_assessment,
         expected_tenant=expected_tenant,
@@ -1523,20 +1685,15 @@ def preserve_critical_context_in_summary(
     )
     if summary_contamination:
         raise AssertionError(
-            "Cross-assessment or cross-tenant contamination injected into summary text: "
+            "Cross-assessment or cross-tenant contamination injected into summary PINNED_SCOPE: "
             + ", ".join(summary_contamination)
         )
 
-    classified = classify_critical_legal_evidence_context(
+    classified = validate_pre_summarization_scope(
         messages_to_summarize,
         required_pins=required_pins,
         max_inline_items=max_inline_items,
     )
-    if classified["foreignContamination"]:
-        raise AssertionError(
-            "Cross-assessment or cross-tenant contamination detected during summarization: "
-            + ", ".join(classified["foreignContamination"])
-        )
 
     stripped_summary = re.sub(
         r"\s*<preserved_pinned_context>.*?</preserved_pinned_context>\s*",
@@ -1546,18 +1703,18 @@ def preserve_critical_context_in_summary(
     )
     stripped_summary = stripped_summary.replace(SUMMARY_NON_PROMOTION_MARKER, "").strip()
     base = stripped_summary or "No summary text generated."
-    lowered_base = base.lower()
+    normalized_base = " ".join(base.split()).lower()
 
     def _missing(items: Sequence[str], *, require_exact_binding: bool = False) -> list[str]:
-        """Business purpose: Identify critical items missing complete exact binding in the model-authored summary text.
+        """Business purpose: Identify critical items missing complete exact content and binding in the model-authored summary text.
 
         Business rules:
-        - Requires exact bound tuples (not separate keywords) for citations, HITL facts, evidence, and hashed items.
+        - Requires full normalized item presence (canonical binding plus answer/statement/tail) rather than prefix-only matching so altered answers or differing tails are never skipped.
         - Never skips truncated items flagged with `INCOMPLETE_MUST_RE_READ`.
 
         Execution flow:
-        1. Inspect each item against `base`.
-        2. Require full canonical binding token or full digest match before treating an item as already present.
+        1. Normalize whitespace on each required item and compare against `normalized_base`.
+        2. Collect every missing or altered item for preserved ledger re-emission.
 
         Failure cases:
         - Empty sequences return cleanly.
@@ -1565,25 +1722,11 @@ def preserve_critical_context_in_summary(
         Side effects:
         - Pure string inspection.
         """
+        del require_exact_binding
         missing_items: list[str] = []
         for item in items:
-            if "INCOMPLETE_MUST_RE_READ" in item or "NON_EFFECTIVE_SOURCE" in item or "STALE_" in item:
-                if item.lower() not in lowered_base:
-                    missing_items.append(item)
-                continue
-            if require_exact_binding or "::sha256=" in item:
-                # Extract canonical binding prefix up to ': ' answer/statement text if present.
-                binding_core = item.split(": ", 1)[0].strip()
-                if binding_core.lower() in lowered_base:
-                    continue
-                missing_items.append(item)
-                continue
-            if "::" in item:
-                if item.lower() in lowered_base:
-                    continue
-                missing_items.append(item)
-                continue
-            if item.lower() in lowered_base:
+            normalized_item = " ".join(item.split()).strip().lower()
+            if normalized_item and normalized_item in normalized_base:
                 continue
             missing_items.append(item)
         return missing_items
@@ -1633,32 +1776,81 @@ def preserve_critical_context_in_summary(
     return base + "\n\n" + "\n".join(lines)
 
 
+def _extract_authoritative_offload_records(text: str) -> list[Any]:
+    """Business purpose: Extract structured authoritative JSON records or top-level scope payloads from offloaded conversation markdown.
+
+    Business rules:
+    - Parses whole-file JSON scope objects and embedded JSON payloads containing `ok: true` or scope identifiers, ignoring plain source-code examples in repository reads.
+
+    Execution flow:
+    1. Attempt top-level JSON decode when the offload file is serialized JSON.
+    2. Otherwise scan JSON object slices using `JSONDecoder.raw_decode`, keeping mappings that look like authoritative tool payloads or scope metadata without `read_file` non-authoritative code markers.
+
+    Failure cases:
+    - Malformed JSON snippets inside source prose are skipped without raising.
+
+    Side effects:
+    - Pure read-only JSON inspection.
+    """
+    stripped = text.strip()
+    if stripped.startswith("{") or stripped.startswith("["):
+        try:
+            return [json.loads(stripped)]
+        except Exception:
+            pass
+    records: list[Any] = []
+    decoder = json.JSONDecoder()
+    idx = 0
+    while idx < len(text):
+        brace = text.find("{", idx)
+        if brace < 0:
+            break
+        try:
+            obj, end = decoder.raw_decode(text, brace)
+            idx = max(brace + 1, end)
+            if isinstance(obj, Mapping):
+                if obj.get("ok") is True or (
+                    ("assessmentId" in obj or "assessment_id" in obj or "tenantId" in obj)
+                    and not ("content" in obj and "path" in obj and obj.get("ok") is not True)
+                ):
+                    records.append(obj)
+        except Exception:
+            idx = brace + 1
+    return records
+
+
 def validate_offload_history_scope(
     backend: Any,
     file_path: str | None,
     *,
     required_pins: Mapping[str, str] | None = None,
     forbidden_foreign_pins: Sequence[str] | None = None,
+    require_readable: bool = False,
 ) -> bool:
-    """Business purpose: Reject offloaded conversation history reads containing cross-assessment or cross-tenant identifiers.
+    """Business purpose: Reject offloaded conversation history reads containing cross-assessment or cross-tenant records or invalid unreadable paths.
 
     Business rules:
-    - Inspects offloaded backend files when readable before loading historical context into a resumed session.
-    - Fails closed if foreign `assessmentId`/`tenantId` or forbidden pin values appear in offload contents or path.
+    - Rejects path traversal (`..` segments, backslashes, NUL bytes) and foreign identifiers in offload paths.
+    - When `require_readable=True`, missing or unreadable offload files fail closed instead of succeeding silently.
+    - Scans `<preserved_pinned_context>` `PINNED_SCOPE` blocks and authoritative/scope JSON payloads inside offloaded history while tolerating benign repository source literals.
 
     Execution flow:
-    1. Check path and download offloaded history bytes via `backend.download_files`.
-    2. Scan content against `required_pins` and `forbidden_foreign_pins`.
+    1. Validate `file_path` syntax and path-level pin isolation.
+    2. Download offloaded history bytes via `backend.download_files`, enforcing readability when `require_readable=True`.
+    3. Scan `PINNED_SCOPE` headers and extracted authoritative JSON payloads against `required_pins` and `forbidden_foreign_pins`.
 
     Failure cases:
-    - Any detected cross-assessment or cross-tenant identifier raises `AssertionError`.
-    - Missing or unreadable offload paths pass cleanly only when the path itself carries no foreign pin.
+    - Path traversal, cross-scope authoritative contamination, or missing/unreadable offload files when `require_readable=True` raise `AssertionError`.
 
     Side effects:
     - Read-only backend download check.
     """
     if not file_path:
+        if require_readable:
+            raise AssertionError("Offload history file_path is required for checkpoint resume verification")
         return True
+    if not isinstance(file_path, str) or "\x00" in file_path or "\\" in file_path or ".." in file_path.split("/"):
+        raise AssertionError(f"Invalid or traversal offload history path rejected: {file_path!r}")
     expected_assessment = (
         (required_pins or {}).get("assessmentId")
         or (required_pins or {}).get("assessment_id")
@@ -1669,30 +1861,49 @@ def validate_offload_history_scope(
         or (required_pins or {}).get("workspaceId")
         or (required_pins or {}).get("ownerId")
     )
+    if expected_assessment:
+        for m in re.finditer(r"assessment(?:Id|_id)?=([A-Za-z0-9][A-Za-z0-9_-]{2,})", file_path):
+            if m.group(1) != expected_assessment:
+                raise AssertionError(f"Foreign assessment identifier {m.group(1)!r} in offload path {file_path!r}")
     if forbidden_foreign_pins:
         for foreign_val in forbidden_foreign_pins:
             if foreign_val and foreign_val in file_path:
                 raise AssertionError(f"foreign identifier {foreign_val!r} in offload path {file_path!r}")
     download = getattr(backend, "download_files", None)
-    if callable(download):
-        items = download([file_path])
-        if items and getattr(items[0], "content", None) is not None and not getattr(items[0], "error", None):
-            text = items[0].content.decode("utf-8", errors="replace")
-            found: list[str] = []
-            _scan_foreign_scope_text(
-                text,
-                expected_assessment=expected_assessment,
-                expected_tenant=expected_tenant,
-                foreign_bucket=found,
-            )
-            if found:
-                raise AssertionError(
-                    "Cross-assessment or cross-tenant contamination detected in offload history: " + ", ".join(found)
-                )
-            if forbidden_foreign_pins:
-                for foreign_val in forbidden_foreign_pins:
-                    if foreign_val and foreign_val in text:
-                        raise AssertionError(f"foreign identifier {foreign_val!r} leaked into offload history")
+    if not callable(download):
+        if require_readable:
+            raise AssertionError(f"Offload history backend cannot read path {file_path!r}")
+        return True
+    items = download([file_path])
+    first = items[0] if items else None
+    if first is None or getattr(first, "error", None) or getattr(first, "content", None) is None:
+        if require_readable or (first is not None and getattr(first, "error", None) is not None):
+            raise AssertionError(f"Offload history file missing or unreadable: {file_path!r}")
+        return True
+    text = first.content.decode("utf-8", errors="replace")
+    found: list[str] = []
+    _scan_pinned_scope_block(
+        text,
+        expected_assessment=expected_assessment,
+        expected_tenant=expected_tenant,
+        foreign_bucket=found,
+    )
+    for rec in _extract_authoritative_offload_records(text):
+        _scan_authoritative_payload_scope(
+            rec,
+            expected_assessment=expected_assessment,
+            expected_tenant=expected_tenant,
+            foreign_bucket=found,
+            forbidden_foreign_pins=forbidden_foreign_pins,
+        )
+    if found:
+        raise AssertionError(
+            "Cross-assessment or cross-tenant contamination detected in offload history: " + ", ".join(found)
+        )
+    if forbidden_foreign_pins:
+        for foreign_val in forbidden_foreign_pins:
+            if foreign_val and foreign_val in text:
+                raise AssertionError(f"foreign identifier {foreign_val!r} leaked into offload history")
     return True
 
 
@@ -1703,22 +1914,21 @@ def assert_working_context_authority_preservation(
     required_pins: Mapping[str, str] | None = None,
     forbidden_foreign_pins: Sequence[str] | None = None,
 ) -> bool:
-    """Business purpose: Verify that conversation summarization preserves canonical pins, isolates foreign tenants/assessments, and does not fabricate authority.
+    """Business purpose: Verify that conversation summarization preserves canonical pins, isolates foreign authoritative scope, and does not fabricate authority.
 
     Business rules:
     - Summaries are supporting context only; accepted decisions, facts, and repository pins must not be altered.
-    - If required pins (such as repository commit SHA, assessment ID, or tenant ID) are specified, they must remain uncontradicted.
-    - Any foreign assessment/tenant contamination or forbidden pin in `summary_text` or `original_messages` fails isolation checks.
-    - Summary text must be non-empty.
+    - Required pins present in `original_messages` must remain unomitted in `summary_text`.
+    - Rejects foreign scope contamination in authoritative messages or `<preserved_pinned_context>` `PINNED_SCOPE` without false-positiving on benign repo prose.
 
     Execution flow:
     1. Validate that summary_text is a non-empty string.
-    2. Scan summary_text and messages for foreign assessment/tenant contamination against `required_pins`.
+    2. Validate `<preserved_pinned_context>` `PINNED_SCOPE` in `summary_text` and authoritative messages in `original_messages`.
     3. Check that required canonical pins are preserved when present in original messages.
-    4. Reject any forbidden foreign identifiers leaked into summary_text.
+    4. Reject any explicit `forbidden_foreign_pins` leaked into `summary_text`.
 
     Failure cases:
-    - Empty summary text, missing/contradicted pins, or foreign pin leakage raise AssertionError.
+    - Empty summary text, missing/contradicted pins, authoritative contamination, or forbidden pin leakage raise AssertionError.
 
     Side effects:
     - Read-only inspection; raises AssertionError on invariant violation.
@@ -1737,7 +1947,7 @@ def assert_working_context_authority_preservation(
         or (required_pins or {}).get("ownerId")
     )
     found_foreign: list[str] = []
-    _scan_foreign_scope_text(
+    _scan_pinned_scope_block(
         summary_text,
         expected_assessment=expected_assessment,
         expected_tenant=expected_tenant,
@@ -1747,6 +1957,7 @@ def assert_working_context_authority_preservation(
         raise AssertionError(
             "Cross-assessment or cross-tenant contamination detected in summary: " + ", ".join(found_foreign)
         )
+    validate_pre_summarization_scope(original_messages, required_pins=required_pins)
 
     if required_pins:
         for pin_key, pin_val in required_pins.items():

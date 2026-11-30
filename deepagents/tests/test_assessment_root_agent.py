@@ -1547,6 +1547,14 @@ def test_human_request_crash_before_interrupt_replays_only_with_server_human_wai
         def get_state(self, _config):
             return SimpleNamespace(
                 config={"configurable": {"thread_id": THREAD, "checkpoint_id": checkpoint_id}},
+                metadata={
+                    "assessment_id": ASSESSMENT,
+                    "rule_set_version_id": PINS["ruleSetVersionId"],
+                    "repository_snapshot_id": PINS["repositorySnapshotId"],
+                    "repository_commit": PINS["repositoryCommit"],
+                    "source_path_prefix": None,
+                    "assessment_root_audit_request_id": None,
+                },
                 tasks=[], next=("tools",),
             )
 

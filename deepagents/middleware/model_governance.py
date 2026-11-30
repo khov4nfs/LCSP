@@ -663,6 +663,7 @@ def governed_summarization_middleware(model, *, backend, role: str,
         normalize_working_context_role,
         preserve_critical_context_in_summary,
         validate_offload_history_scope,
+        validate_pre_summarization_scope,
     )
 
     normalized_role = normalize_working_context_role(role)
@@ -712,25 +713,30 @@ def governed_summarization_middleware(model, *, backend, role: str,
         """Business purpose: Generate a governed synchronous summary that retains critical pinned context across all positions.
 
         Business rules:
-        - Runs the framework summary model through ApprovedSummaryInstructions first.
+        - Validates authoritative scope boundaries prior to invoking the summary model so foreign records fail with zero LLM calls.
+        - Runs the framework summary model through ApprovedSummaryInstructions only on scope-clean messages.
         - Appends only missing pinned identifiers, legal exceptions, verified evidence, HITL confirmations,
           unresolved predicates, and contradictions without promoting summary text into evidence.
 
         Execution flow:
-        1. Invoke the underlying summary helper synchronously.
-        2. Post-process the summary against the complete pre-trim message history.
+        1. Resolve active scope pins and run `validate_pre_summarization_scope` before model inference.
+        2. Invoke the underlying summary helper synchronously.
+        3. Post-process the summary against the complete pre-trim message history.
 
         Failure cases:
-        - Summary model failures or cross-assessment/tenant contamination raise before returning.
+        - Pre-summarization foreign authoritative contamination raises AssertionError with zero summary model calls.
+        - Summary model failures or PINNED_SCOPE tampering raise before returning.
 
         Side effects:
-        - Invokes the governed internal summarization model once.
+        - Invokes the governed internal summarization model once when pre-summarization scope is valid.
         """
+        pins = _resolve_pins()
+        validate_pre_summarization_scope(messages_to_summarize, required_pins=pins)
         raw_summary = orig_create_summary(messages_to_summarize)
         return preserve_critical_context_in_summary(
             raw_summary,
             messages_to_summarize,
-            required_pins=_resolve_pins(),
+            required_pins=pins,
             role=normalized_role,
         )
 
@@ -738,23 +744,28 @@ def governed_summarization_middleware(model, *, backend, role: str,
         """Business purpose: Generate a governed asynchronous summary that retains critical pinned context across all positions.
 
         Business rules:
+        - Validates authoritative scope boundaries before invoking the async summary model so foreign records fail with zero LLM calls.
         - Mirrors synchronous critical-context preservation and isolation enforcement for async runs.
 
         Execution flow:
-        1. Await the underlying summary helper.
-        2. Post-process the summary against the complete pre-trim message history.
+        1. Resolve active scope pins and run `validate_pre_summarization_scope` before async model inference.
+        2. Await the underlying summary helper.
+        3. Post-process the summary against the complete pre-trim message history.
 
         Failure cases:
-        - Async summary failures or cross-assessment/tenant contamination raise before returning.
+        - Pre-summarization foreign authoritative contamination raises AssertionError with zero async model calls.
+        - Async summary failures or PINNED_SCOPE tampering raise before returning.
 
         Side effects:
-        - Invokes the governed internal summarization model once asynchronously.
+        - Invokes the governed internal summarization model once asynchronously when scope is valid.
         """
+        pins = _resolve_pins()
+        validate_pre_summarization_scope(messages_to_summarize, required_pins=pins)
         raw_summary = await orig_acreate_summary(messages_to_summarize)
         return preserve_critical_context_in_summary(
             raw_summary,
             messages_to_summarize,
-            required_pins=_resolve_pins(),
+            required_pins=pins,
             role=normalized_role,
         )
 

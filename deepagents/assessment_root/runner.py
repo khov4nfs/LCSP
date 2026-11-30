@@ -331,82 +331,76 @@ def _validate_resumed_checkpoint_scope(
     actual = configurable.get("checkpoint_id")
     if not actual:
         return
-    if "thread_id" in configurable and configurable.get("thread_id") != expected_thread_id:
+    if configurable.get("thread_id") != expected_thread_id:
         raise RuntimeError("native Root checkpoint thread does not match the authorized audit request")
     if configurable.get("checkpoint_ns", "") != "":
         raise RuntimeError("native Root checkpoint namespace must remain root-empty")
+    if claim.get("assessmentId") != assessment_id:
+        raise RuntimeError("server claim assessmentId does not match active assessment")
+    if "checkpointNamespace" in claim and claim.get("checkpointNamespace") != assessment_id:
+        raise RuntimeError("server claim checkpointNamespace does not match active assessment")
 
-    if not hasattr(saved, "metadata"):
-        legacy_unwrapped_human_wait = (
-            human_wait_recovery
-            and expected_checkpoint_id is None
-            and audit_request_id is None
-            and run.source_path_prefix is None
-        )
-        if not legacy_unwrapped_human_wait:
-            raise RuntimeError("native Root checkpoint metadata is missing")
-        saved_metadata: Mapping[str, Any] | None = None
-    else:
-        raw_meta = saved.metadata
-        if raw_meta is None or not isinstance(raw_meta, Mapping):
-            raise RuntimeError("native Root checkpoint metadata is malformed")
-        saved_metadata = raw_meta
+    raw_meta = getattr(saved, "metadata", None)
+    if not isinstance(raw_meta, Mapping) or len(raw_meta) == 0:
+        raise RuntimeError("native Root checkpoint metadata is missing or empty")
+    saved_metadata = raw_meta
 
-    if saved_metadata is not None:
-        required_core = (
-            ("assessment_id", assessment_id),
-            ("rule_set_version_id", run.pins["ruleSetVersionId"]),
-            ("repository_snapshot_id", run.pins["repositorySnapshotId"]),
-            ("repository_commit", run.pins["repositoryCommit"]),
-        )
-        for key, expected_val in required_core:
-            val = saved_metadata.get(key)
-            if not isinstance(val, str) or not val or val != expected_val:
-                raise RuntimeError(f"native Root checkpoint {key} is missing or does not match the assessment")
+    required_core = (
+        ("assessment_id", assessment_id),
+        ("rule_set_version_id", run.pins["ruleSetVersionId"]),
+        ("repository_snapshot_id", run.pins["repositorySnapshotId"]),
+        ("repository_commit", run.pins["repositoryCommit"]),
+    )
+    for key, expected_val in required_core:
+        val = saved_metadata.get(key)
+        if not isinstance(val, str) or not val or val != expected_val:
+            raise RuntimeError(f"native Root checkpoint {key} is missing or does not match the assessment")
 
-        if "source_path_prefix" in saved_metadata:
-            if saved_metadata.get("source_path_prefix") != run.source_path_prefix:
-                raise RuntimeError("native Root checkpoint source scope does not match the assessment")
-        elif run.source_path_prefix is not None:
-            raise RuntimeError("native Root checkpoint source scope metadata is missing")
+    if "source_path_prefix" in saved_metadata:
+        if saved_metadata.get("source_path_prefix") != run.source_path_prefix:
+            raise RuntimeError("native Root checkpoint source scope does not match the assessment")
+    elif run.source_path_prefix is not None:
+        raise RuntimeError("native Root checkpoint source scope metadata is missing")
 
-        if "assessment_root_audit_request_id" in saved_metadata:
-            if saved_metadata.get("assessment_root_audit_request_id") != audit_request_id:
-                raise RuntimeError("native Root checkpoint audit scope does not match the assessment")
-        elif audit_request_id is not None:
-            raise RuntimeError("native Root checkpoint audit scope metadata is missing")
+    if "assessment_root_audit_request_id" in saved_metadata:
+        if saved_metadata.get("assessment_root_audit_request_id") != audit_request_id:
+            raise RuntimeError("native Root checkpoint audit scope does not match the assessment")
+    elif audit_request_id is not None:
+        raise RuntimeError("native Root checkpoint audit scope metadata is missing")
 
-        if run.repository_set_digest is not None:
-            if saved_metadata.get("repository_set_digest") != run.repository_set_digest:
-                raise RuntimeError("native Root checkpoint repository set digest does not match the assessment")
-        elif "repository_set_digest" in saved_metadata and saved_metadata.get("repository_set_digest") is not None:
-            raise RuntimeError("native Root checkpoint repository set digest is unexpected for single-repo run")
+    if run.repository_set_digest is not None:
+        if saved_metadata.get("repository_set_digest") != run.repository_set_digest:
+            raise RuntimeError("native Root checkpoint repository set digest does not match the assessment")
+    elif "repository_set_digest" in saved_metadata and saved_metadata.get("repository_set_digest") is not None:
+        raise RuntimeError("native Root checkpoint repository set digest is unexpected for single-repo run")
 
-        if "case_revision" in saved_metadata:
-            meta_case_rev = saved_metadata.get("case_revision")
-            if isinstance(meta_case_rev, bool) or not isinstance(meta_case_rev, int) or meta_case_rev < 0 or meta_case_rev > run.case_revision:
-                raise RuntimeError("native Root checkpoint case_revision is invalid or ahead of authoritative state")
+    if "case_revision" in saved_metadata:
+        meta_case_rev = saved_metadata.get("case_revision")
+        if isinstance(meta_case_rev, bool) or not isinstance(meta_case_rev, int) or meta_case_rev < 0 or meta_case_rev > run.case_revision:
+            raise RuntimeError("native Root checkpoint case_revision is invalid or ahead of authoritative state")
 
-        has_tenant_meta = "tenant_id" in saved_metadata
-        meta_tenant = saved_metadata.get("tenant_id")
-        meta_owner = saved_metadata.get("owner_id") or saved_metadata.get("workspace_id")
-        if run.tenant_id is not None:
-            if meta_owner is not None and meta_owner != run.tenant_id:
-                raise RuntimeError("native Root checkpoint ownership does not match the assessment tenant")
-            if has_tenant_meta:
-                if not isinstance(meta_tenant, str) or not meta_tenant or meta_tenant != run.tenant_id:
-                    raise RuntimeError("native Root checkpoint tenant identity does not match the assessment")
-            else:
-                # Legacy pre-P19 checkpoint without tenant_id metadata: require exact server-bound checkpoint ID.
-                verified_legacy_ownership = (
-                    expected_checkpoint_id is not None
-                    and actual == expected_checkpoint_id
-                    and claim.get("assessmentId", assessment_id) == assessment_id
-                )
-                if not verified_legacy_ownership:
-                    raise RuntimeError("native Root checkpoint lacks verifiable tenant ownership")
-        elif has_tenant_meta and meta_tenant is not None:
-            raise RuntimeError("native Root checkpoint contains unbound tenant identity")
+    has_tenant_meta = "tenant_id" in saved_metadata
+    meta_tenant = saved_metadata.get("tenant_id")
+    meta_owner = saved_metadata.get("owner_id") or saved_metadata.get("workspace_id")
+    if run.tenant_id is not None:
+        if meta_owner is not None and meta_owner != run.tenant_id:
+            raise RuntimeError("native Root checkpoint ownership does not match the assessment tenant")
+        if has_tenant_meta:
+            if not isinstance(meta_tenant, str) or not meta_tenant or meta_tenant != run.tenant_id:
+                raise RuntimeError("native Root checkpoint tenant identity does not match the assessment")
+        else:
+            # Legacy pre-P19 checkpoint without tenant_id metadata: require exact server-bound checkpoint ID.
+            verified_legacy_ownership = (
+                expected_checkpoint_id is not None
+                and actual == expected_checkpoint_id
+                and claim.get("assessmentId") == assessment_id
+            )
+            if not verified_legacy_ownership:
+                raise RuntimeError("native Root checkpoint lacks verifiable tenant ownership")
+    elif (has_tenant_meta and meta_tenant is not None) or meta_owner is not None:
+        raise RuntimeError("native Root checkpoint contains unbound tenant identity")
+
+    del human_wait_recovery
 
     values = getattr(saved, "values", None)
     if isinstance(values, Mapping):
@@ -444,7 +438,12 @@ def _validate_resumed_checkpoint_scope(
             offload_path = event.get("file_path")
             if offload_path:
                 try:
-                    validate_offload_history_scope(run.backend, offload_path, required_pins=expected_pins)
+                    validate_offload_history_scope(
+                        run.backend,
+                        offload_path,
+                        required_pins=expected_pins,
+                        require_readable=True,
+                    )
                 except AssertionError as exc:
                     raise RuntimeError(f"native Root checkpoint offload history failed scope isolation: {exc}") from exc
 
@@ -538,7 +537,13 @@ def run_assessment_root(
     control_request_id: str | None = None
     pause_reason: str | None = None
     try:
+        if claim.get("assessmentId") != assessment_id:
+            raise RuntimeError("server claim assessmentId does not match requested assessment")
+        if "checkpointNamespace" in claim and claim.get("checkpointNamespace") != assessment_id:
+            raise RuntimeError("server claim checkpointNamespace does not match requested assessment")
         context = client.context()
+        if "assessmentId" in context and context.get("assessmentId") != assessment_id:
+            raise RuntimeError("API context assessmentId does not match claimed assessment")
         audit_request_id = (context.get("auditRequest") or {}).get("requestId")
         expected_checkpoint_thread_id = audit_request_id or claim["threadId"]
         if claim.get("checkpointThreadId", claim["threadId"]) != expected_checkpoint_thread_id:
