@@ -2854,3 +2854,111 @@ def test_scoped_native_checkpoints_retain_source_prefix(tmp_path):
     assert result["state"] == "SUCCEEDED"
     saved = saver.get_tuple({"configurable": {"thread_id": THREAD}})
     assert saved.metadata["source_path_prefix"] == "src"
+
+def test_mixed_native_delegation_turn_cannot_submit_or_finalize_before_reconciliation(tmp_path):
+    client = FakeClient()
+    # A malicious/premature sibling call must not run before the child result exists.
+    premature = AIMessage(content="", tool_calls=[
+        {"name": "task", "args": {"description": "Find retention paths", "subagent_type": RESEARCHER_NAME}, "id": "mixed-task"},
+        {"name": "request_finalization", "args": {}, "id": "mixed-finalize"},
+    ])
+    model = RootScriptedModel(responses=[
+        premature,
+        _call("task", {"description": "Find retention paths", "subagent_type": RESEARCHER_NAME}, "isolated-task"),
+        AIMessage(content="UNRESOLVED: no supporting source span"),
+        *complete_root_messages(),
+    ])
+    agent = create_assessment_root_agent(run=_run(tmp_path, client), model=model, governance=(),
+                                         checkpointer=InMemorySaver(), graph_tools=[])
+    result = agent.invoke({"messages": [{"role": "user", "content": "Investigate"}]},
+                          config={"configurable": {"thread_id": THREAD}})
+    rejected = [m for m in result["messages"] if isinstance(m, ToolMessage)
+                and m.tool_call_id in {"mixed-task", "mixed-finalize"}]
+    assert len(rejected) == 2
+    assert all(json.loads(m.content)["reason"] == "ONE_DELEGATED_TASK_PER_TURN" for m in rejected)
+    assert sum(kind == "finalization" for kind, _ in client.calls) == 1
+    assert not any(kind in {"evidence", "fact", "decision"} for kind, _ in client.calls)
+
+
+def test_benchmark_no_delegation_removes_native_task_without_removing_root_tools(tmp_path):
+    client = FakeClient()
+    model = RootScriptedModel(responses=complete_root_messages())
+    agent = create_assessment_root_agent(run=_run(tmp_path, client), model=model, governance=(),
+                                         checkpointer=InMemorySaver(), graph_tools=[],
+                                         delegation_enabled=False)
+    agent.invoke({"messages": [{"role": "user", "content": "Investigate directly"}]},
+                 config={"configurable": {"thread_id": THREAD}})
+    assert set(ROOT_TOOL_NAMES) <= set(model.bound_tool_names[0])
+    assert "task" not in model.bound_tool_names[0]
+    assert "task" not in agent.get_graph().nodes["tools"].data.tools_by_name
+
+
+def test_delegated_report_contract_is_loaded_from_registered_assets():
+    from runtime_instruction_bundle import production_runtime_bundle
+
+    bundle = production_runtime_bundle(fresh=True)
+    root = bundle.instruction("assessment-root.system")
+    child = bundle.instruction("repository-researcher.system")
+    for label in ("QUESTION", "FINDINGS", "COUNTEREVIDENCE", "COVERAGE", "UNRESOLVED"):
+        assert label in root and label in child
+    assert "re-read its supporting and contrary spans" in root
+    assert "do not silently pick one" in child
+    assert "candidate leads only" in child
+
+@pytest.mark.parametrize("scenario_id", ["distributed-support", "unsupported-child", "conflicting-child"])
+def test_native_task_reconciliation_technical_fixture(tmp_path, scenario_id):
+    """Exercise native reads and governed evidence minting, not model accuracy."""
+    fixture_path = Path(__file__).parent / "fixtures" / "assessment_researcher_isolation" / "reconciliation.json"
+    fixture = json.loads(fixture_path.read_text(encoding="utf-8"))
+    scenario = next(row for row in fixture["cases"] if row["id"] == scenario_id)
+    root = tmp_path / "repo"
+    for path, content in scenario["files"].items():
+        target = root / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(content, encoding="utf-8")
+    client = FakeClient()
+    run = RootRun(client=client, assessment_id=ASSESSMENT, thread_id=THREAD,
+                  execution_id=EXECUTION, backend=FilesystemBackend(root_dir=root, virtual_mode=True))
+    run.adopt_context(client.context())
+    spans = scenario.get("expectedSpans", [])
+    responses = [_call("task", {"description": "Inspect bounded technical behavior in /src",
+                                "subagent_type": RESEARCHER_NAME}, "task-fixture")]
+    # The real native child performs the reads, but its report remains model-authored.
+    for i, path in enumerate(scenario["files"]):
+        responses.append(_call("read_file", {"file_path": "/" + path}, f"child-read-{i}"))
+    responses.append(AIMessage(content=scenario.get("childReport", json.dumps({
+        "QUESTION": "Bounded technical behavior", "FINDINGS": spans[:1],
+        "COUNTEREVIDENCE": spans[1:] if scenario_id == "conflicting-child" else [],
+        "COVERAGE": list(scenario["files"]), "UNRESOLVED": ["actual operation"],
+    }))))
+    # Re-read and cite only actual spans in the Root; probe an invalid child locator through the
+    # governed tool to prove a fabricated path cannot create accepted evidence.
+    for i, span in enumerate(spans):
+        responses.extend([
+            _call("read_file", {"file_path": "/" + span["path"]}, f"root-read-{i}"),
+            _call("cite_repository_source", {"path": span["path"], "start_line": span["startLine"],
+                                             "end_line": span["endLine"]}, f"root-cite-{i}"),
+        ])
+    if scenario_id == "unsupported-child":
+        responses.append(_call("cite_repository_source", {"path": "src/missing.py", "start_line": 1,
+                                                          "end_line": 3}, "invalid-child-cite"))
+    # The fake API permits finalization to end the scripted graph; this is not a legal verdict test.
+    model = RootScriptedModel(responses=[*responses, *complete_root_messages()])
+    agent = create_assessment_root_agent(run=run, model=model, governance=(),
+                                         checkpointer=InMemorySaver(), graph_tools=[])
+    result = agent.invoke({"messages": [{"role": "user", "content": "Inspect technical fixture"}]},
+                          config={"configurable": {"thread_id": THREAD}})
+    evidence = [body for kind, body in client.calls if kind == "evidence"]
+    assert {(b["path"], b["startLine"], b["endLine"]) for b in evidence} == {
+        (span["path"], span["startLine"], span["endLine"]) for span in spans
+    }
+    for body in evidence:
+        lines = scenario["files"][body["path"]].splitlines()
+        excerpt = "\n".join(lines[body["startLine"] - 1:body["endLine"]])
+        assert body["excerptSha256"] == "sha256:" + hashlib.sha256(excerpt.encode()).hexdigest()
+    assert not any(kind in {"fact", "decision"} for kind, _ in client.calls)
+    if scenario_id == "unsupported-child":
+        rejected = next(m for m in result["messages"] if isinstance(m, ToolMessage)
+                        and m.tool_call_id == "invalid-child-cite")
+        assert json.loads(rejected.content)["code"] == "FILE_NOT_FOUND"
+    assert not (set(model.bound_tool_names[1]) & set(ROOT_TOOL_NAMES))

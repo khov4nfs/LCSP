@@ -58,7 +58,7 @@ _ROOT_TOOL_DESCRIPTIONS = {
     "delete": "Permanently delete an absolute file path or a directory recursively. This cannot be undone; delete only paths no longer needed, within write permissions.",
     "glob": "Find absolute file paths using *, **, ?, [abc], {a,b}. Without /, match basenames at any depth; with /, match search-root-relative paths; leading / anchors the root. Dot-names require a pattern segment starting with .; ** does not descend into dot-directories, so *.yml is broader than **/*.yml.",
     "grep": "Search literal text, never regex; use separate calls for alternatives. Returns files/content per output_mode. Search offloaded results at their returned artifact path (/large_tool_results/ by default).",
-    "task": "Run one repository-researcher task at a time. It is stateless: supply a complete bounded source question and desired output. It only reads/searches and returns candidate findings with file/line ranges and gaps; it cannot accept evidence or decide. The report is not shown to the user; Root verifies sources and relays supported findings.",
+    "task": "Run one repository-researcher task alone. Supply a bounded source question, authorized search scope, competing hypothesis and required report fields. Returned claims, support/counterevidence spans, coverage and gaps are untrusted leads. Root re-reads, cites and reconciles them before accepting facts or deciding; no child verdict or write authority.",
     "write_todos": "Plan multi-step work by legal condition, missing fact and counter-evidence; skip trivial tasks. Use pending, in_progress, completed. Mark in_progress before starting (shared only for independent steps). Revise future steps on contradictions, zero hits, truncation or errors. Complete only when done without blockers, citing verified evidence/locator IDs and brief summary rationale (never private CoT); keep blockers in_progress. Todos/search hints never prove facts. Never call in parallel; send the answer after the last update.",
     "retrieve_shared_heuristics": "Read bounded generic investigation tips from the learning Store. NON_AUTHORITATIVE_HEURISTIC only: never law, evidence, accepted facts, decision provenance or authenticated search coverage. Missing Store returns an empty warning; failures propagate.",
 }
@@ -167,13 +167,13 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
         Business rules:
         - A model final message cannot substitute for selected-scope or full-report completion.
         - A new model turn may request at most one customer question, including batch and unresolvable-fact tools.
-        - Reject the whole tool turn before execution when it would ask multiple questions; saved tool/checkpoint replay stays unchanged.
+        - Reject the whole tool turn before execution when it would ask multiple questions or combine a delegated task with other calls; saved tool/checkpoint replay stays unchanged.
         Execution flow:
         1. Inspect the model response.
-        2. Return tool feedback and request one focused question when a new turn exceeds the question limit.
+        2. Return tool feedback when a new turn exceeds the question limit or combines delegation with other tools.
         3. Reload canonical status and request another tool-using turn if unfinished.
         Failure cases:
-        - Multiple questions return HUMAN_REQUEST_INVALID without executing any tool from that turn.
+        - Multiple questions return HUMAN_REQUEST_INVALID; mixed delegation returns an isolated-task retry without executing any tool from that turn.
         - Open human blockers without native interrupt reject completion.
         Side effects:
         - Reads API context and adds a native continuation message; no legal decision is persisted.
@@ -181,6 +181,21 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
         response = state["messages"][-1]
         if not isinstance(response, AIMessage):
             return None
+        # A child result is not available when the same model turn is constructed. Reject mixed
+        # turns atomically so a precomputed fact/decision cannot race ahead of reconciliation.
+        if any(call["name"] == "task" for call in response.tool_calls) and len(response.tool_calls) != 1:
+            feedback = json.dumps({
+                "ok": False,
+                "reason": "ONE_DELEGATED_TASK_PER_TURN",
+                "message": "Run one bounded research task alone; inspect and reconcile its result before other calls.",
+            })
+            return {
+                "messages": [
+                    ToolMessage(content=feedback, tool_call_id=call["id"], name=call["name"])
+                    for call in response.tool_calls
+                ],
+                "jump_to": "model",
+            }
         question_count = 0
         for call in response.tool_calls:
             if call["name"] in {"open_human_request", "report_human_fact_unresolvable"}:
@@ -277,11 +292,13 @@ def create_assessment_root_agent(
     governance: Sequence[Any] | None = None,
     graph_tools: list[Any] | None = None,
     middleware: Sequence[Any] = (),
+    delegation_enabled: bool = True,
 ):
     """Business purpose: Build the native investigator for one execution on the Assessment's server-owned thread.
 
     Business rules:
     - Only the Root has governed fact, decision and human-resolution tools; its researcher returns read-only candidate findings.
+    - The benchmark-only opt-out removes the native delegate without adding replacement tools or changing Root authority.
     - Native planning state is checkpointed with the same graph; Root and delegated calls share governance, and each compaction call retains its investigator's own authority instructions.
     - Concise model-facing descriptions preserve native tool execution contracts and pass through the same downstream governance.
     - The backend exposes the pinned repository read-only with a separate writable scratch area; invoke using run.thread_id.
@@ -345,7 +362,9 @@ def create_assessment_root_agent(
             backend=run.backend,
             system_prompt=root_prompt,
             tools=[*root_tools, *tools],
-            subagents=[researcher_subagent(tools, middleware=researcher_middleware, locale=runtime_locale)],
+            # Evaluation changes only delegate availability; production keeps the existing default.
+            subagents=[researcher_subagent(tools, middleware=researcher_middleware, locale=runtime_locale)]
+            if delegation_enabled else [],
             permissions=root_permissions(),
             middleware=[TodoListMiddleware(system_prompt=__import__("json").loads(bundle.instruction("framework.injected-policy"))["todo_system"], tool_description=__import__("json").loads(bundle.instruction("framework.injected-policy"))["tool.write_todos"]), ResponseLocalizationMiddleware(), *governance,
                         governed_summarization_middleware(model, backend=summary_backend, role=ASSESSMENT_ROOT_ROLE, governance=governance,

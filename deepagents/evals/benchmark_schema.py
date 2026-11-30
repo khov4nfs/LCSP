@@ -276,6 +276,8 @@ class RunConfig(BaseModel):
     model_route: str = "offline-scripted"
     allow_live: bool = False
     include_fault_injection: bool = True
+    # Ablation arm, recorded in the immutable run configuration; production remains enabled.
+    delegation_enabled: bool = True
     case_split_manifest_sha256: str | None = None
     git_commit_sha: str | None = None
 

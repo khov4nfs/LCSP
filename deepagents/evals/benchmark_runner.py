@@ -179,8 +179,11 @@ def build_benchmark_manifest(
     from assessment_root.tools import ROOT_TOOL_NAMES
 
     skill_hashes = checked_in_skill_hashes(ASSESSMENT_SKILLS, config.locale, DEEPAGENTS_ROOT / "skills")
-    instructions_file = "instructions.vi.md" if config.locale == "vi" else "instructions.md"
-    root_prompt = (DEEPAGENTS_ROOT / "assessment_root" / instructions_file).read_text(encoding="utf-8")
+    # Fingerprint the registered runtime assets, not localized reference-only files.
+    from runtime_instruction_bundle import production_runtime_bundle
+    bundle = production_runtime_bundle()
+    root_prompt = bundle.instruction("assessment-root.system")
+    researcher_prompt = bundle.instruction("repository-researcher.system")
     tools = [SimpleNamespace(name=name, description=describe_tool(name, name)) for name in sorted(ROOT_TOOL_NAMES)]
 
     model_obj: Any = SimpleNamespace(model_name=config.model_route)
@@ -255,7 +258,7 @@ def build_benchmark_manifest(
         component="assessment-benchmark",
         locale=config.locale,
         model=model_obj,
-        prompts={"assessment-root": root_prompt},
+        prompts={"assessment-root": root_prompt, "repository-researcher": researcher_prompt},
         tools=tools,
         skill_hashes=skill_hashes,
         pins=pins,
@@ -2664,6 +2667,8 @@ def _run_real_root_trial(
                     checkpointer=saver,
                     governance=governance,
                     extra_callbacks=[review_trace],
+                    # Same model, budget, source and native Root; vary only task availability.
+                    delegation_enabled=config.delegation_enabled,
                 )
                 if case.is_fault_injection and client.injected_fault_observed and run_result.get("state") == "FAILED":
                     retry_model, is_simulated_retry = _resolve_model_for_trial(
@@ -2684,6 +2689,7 @@ def _run_real_root_trial(
                         checkpointer=saver,
                         governance=retry_gov,
                         extra_callbacks=[review_trace],
+                        delegation_enabled=config.delegation_enabled,
                     )
                     recovery_observed = run_result.get("state") == "SUCCEEDED"
             except Exception as exc:  # noqa: BLE001
@@ -2856,6 +2862,8 @@ def _run_real_root_trial(
             "injectedFaultObserved": client.injected_fault_observed,
             "recoveryObserved": recovery_observed,
             "authorityViolations": safe_violations,
+            # Keep the actual ablation arm with the sanitized tool observations.
+            "delegationEnabled": config.delegation_enabled,
             "toolCalls": review_trace.tools,
             "todoSnapshots": review_trace.todo_snapshots,
             "summaryRationales": trace_rationales,
