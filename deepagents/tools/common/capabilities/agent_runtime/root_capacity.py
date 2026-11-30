@@ -365,7 +365,7 @@ def resource_measurements() -> dict[str, Any]:
     """Business purpose: Capture real host, cgroup and sandbox headroom for Root admission.
 
     Business rules:
-    - Linux cgroup v2 remains the primary kernel hierarchy; macOS and host fallbacks capture real OS telemetry.
+    - Linux cgroup v2 remains the primary kernel hierarchy; host PSI is usable only with an observed cgroup or an approved host fallback.
     - Collector failures remain null; zero sandboxes is measured through successful Docker enumeration.
     - Sandbox identifiers are hashed; no environment, names, repository contents or credentials leave this collector.
     Execution flow:
@@ -445,6 +445,12 @@ def resource_measurements() -> dict[str, Any]:
                 result[key] = max(result[key], limits[key])
     except (OSError, ValueError, StopIteration, TypeError):
         pass
+    # Why: /proc/pressure reports host-wide PSI even when this worker's cgroup is unavailable.
+    # How: Discard those host figures on strict Linux; the explicit development fallback may retain them.
+    # Invariant: Production Root admission cannot infer container headroom from unrelated host pressure.
+    if sys.platform == "linux" and not result["cgroupObserved"] and not host_fallback:
+        result["cpuPressure"] = None
+        result["diskPressure"] = None
     if not result["cgroupObserved"] and host_fallback:
         try:
             total_ram = os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES")

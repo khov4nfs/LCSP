@@ -48,7 +48,7 @@ export interface VerifiedPinnedCitationProjection {
  * Format canonical statutory document numbers from Vietnamese legal document slugs or titles.
  *
  * Business rules:
- * - Recognizes law (`luat-so-...`), decree (`nghi-dinh-so-...`), circular (`thong-tu-so-...`), and compact (`91-2025-QH15`) forms.
+ * - Recognizes law (`luat-so-...`), decree (`nghi-dinh-so-...`), circular (`thong-tu-so-...`), and compact statutory-number forms.
  * - Returns null when no recognized statutory pattern matches rather than fabricating a number.
  *
  * Execution flow:

@@ -5,6 +5,24 @@ import pytest
 from tools.common.capabilities.agent_runtime import root_capacity
 
 
+def test_linux_without_cgroup_does_not_treat_host_psi_as_authoritative(monkeypatch):
+    # Why: Linux procfs can report host PSI even when the worker's cgroup is unobservable.
+    # How: Simulate that combination and require the strict admission path to leave pressure unknown.
+    # Invariant: A host-level metric cannot silently replace the missing cgroup metric in production.
+    monkeypatch.setattr(root_capacity.sys, "platform", "linux")
+    monkeypatch.setattr(root_capacity, "_pressure", lambda *_: 0.1)
+    monkeypatch.setattr(root_capacity, "_cgroup_limits", lambda *_: dict(
+        cgroupObserved=False, cgroupMemoryLimitBytes=None, cgroupMemoryAvailableBytes=None,
+        cgroupCpuLimitCores=None, cpuPressure=None, diskPressure=None))
+    monkeypatch.delenv("LCSP_HOST_CAPACITY_FALLBACK", raising=False)
+    monkeypatch.setenv("NODE_ENV", "production")
+
+    measured = root_capacity.resource_measurements()
+    assert measured["cgroupObserved"] is False
+    assert measured["cpuPressure"] is None
+    assert measured["diskPressure"] is None
+
+
 @pytest.mark.skipif(sys.platform != "linux", reason="reads Linux procfs/cgroup state")
 def test_host_fallback_supplies_missing_pressure_metrics_only_when_enabled(monkeypatch):
     # Simulate a host without cgroup-v2 PSI (e.g. Docker Desktop on cgroup v1).

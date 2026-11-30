@@ -236,3 +236,8 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: PostgreSQL requires every referencing table in a bounded `TRUNCATE`; prior suites also left LLM usage rows referencing assessments. The race test chose `FLAG_INTEGRITY_REVIEW` and `CONFIRM_NO_USAGE`, which are valid sequential transitions in one order, so `[200, 200]` was allowed.
 - **Resolution & Invariant**: Reset the new child rows and usage telemetry before parent records, and race two independently keyed terminal resolutions when asserting one winner. Keep both billing E2E suites green on the same disposable database without broad cascading deletion.
 
+### [2026-11-30] [ASSESSMENT/ROOT-CAPACITY-HOST-PSI] Host Pressure Masqueraded as Cgroup Evidence
+- **Context / Symptom**: Linux CI reported CPU pressure although the worker cgroup observer returned no pressure data, allowing the strict Root capacity path to treat host telemetry as container evidence.
+- **Root Cause**: `resource_measurements()` read `/proc/pressure` before checking whether a cgroup was observable, and retained host values when the development fallback was disabled.
+- **Resolution & Invariant**: On Linux without an observed cgroup or explicitly enabled development fallback, leave CPU and disk pressure unknown so Root admission fails closed. Keep an unskipped fixture that simulates host PSI without a cgroup, because macOS skips the Linux-only integration tests.
+
