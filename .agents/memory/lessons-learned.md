@@ -531,3 +531,8 @@
 - **Root Cause**: The rehearsal injected a three-method recovery mock that could not persist a paid response; framework retries consumed the local call budget. Other legacy fixtures omitted execution context, bounded model route identity or expected an unknown prompt subtotal despite complete uncached usage.
 - **Resolution & Invariant**: Use a test-only server admission authority plus the full encrypted API recovery interface and explicit route/token bounds in offline model tests. Keep `MISSING_EXECUTION_CONTEXT` and positive token bounds in production; assert normalized token buckets that the fixture actually reports. Preserve the 87-test legacy regression suite.
 
+### [2026-11-30] [ASSESSMENT/HUMAN-REQUEST-OWNER-LOOKUP] Foreign Runtime Hydrated Before Ownership Check
+- **Context / Symptom**: Prompt 10 security review found that the shared human-request owner guard read an assessment and its runtime by ID before rejecting a foreign owner. The guard is used by customer request reads, answers and runtime-control reads.
+- **Root Cause**: The owner predicate lived only in an application-side comparison after `findUnique`, so the persistence query could materialize another customer's row even though the response was masked.
+- **Resolution & Invariant**: Put both assessment ID and actor owner ID into the database read predicate, retaining the existing masked 404. A regression test must assert the Prisma query shape and that an id-only lookup is never called. Owner/resource scoping applies before hydration, not merely before response serialization.
+

@@ -124,6 +124,7 @@ const doc = await prisma.document.findFirst({
 - [ ] Run import policy check: `pnpm run check:imports`
 - [ ] Verify explanatory comments are added on all changed code, especially core domain, RBAC, transactions, and security boundaries.
 - [ ] Verify no controller imports `prisma` or `*repository*` directly.
+- [ ] For shared assessment owner guards, require both resource ID and authenticated owner ID in the database lookup before hydrating related runtime or request rows; preserve masked 404 behavior and assert the query shape in a scoped test.
 - [ ] Verify HTTP lifecycle primitives (filters, interceptors, pipes, middlewares) strictly reside in `apps/api/src/platform/http/` without re-export facades.
 - [ ] For optimistic CAS writes, verify the next revision is strictly newer and a stateful frozen-clock concurrency test permits exactly one writer.
 - [ ] For destructive external cleanup, verify an owner-bound durable fence grants one renewable lease token until every side effect completes or the operation is safely rejected; concurrent requests must not share a cleanup claim, and interactive database transactions must not span external I/O.

@@ -14,10 +14,12 @@ Ngày bắt đầu: 28/11/2026. Nguồn yêu cầu: `assessment-module-audit-red
 | ASM-16, 17 | Behavioral | Prompt 3 | Scoped GREEN | Submit-report và report-loader suites trong biên lai 11 suite. |
 | ASM-19 | Behavioral | Prompt 7 | Scoped GREEN | Legal-search suite trong biên lai 11 suite. |
 | ASM-23 | Behavioral | Prompt 2 | Scoped GREEN | Admin RBAC và detail-loader suites trong biên lai 11 suite. |
-| ASM-24 | Kiến trúc và vận hành | Prompt 8 | Chưa đóng | A2–A4 và G-01..G-07; debit vẫn OFF. |
-| ASM-10, 20, 21, 22 | Report-only | Prompt 9 | Chưa làm | Characterization → refactor lát cắt → regression. |
+| ASM-24 | Kiến trúc và vận hành | Prompt 8 | Triển khai kỹ thuật đã có; nghiệm thu vận hành chưa đóng | Admission, pricing, settlement, recovery và reconciliation có test; G-01..G-07 chưa GREEN. Không suy ra quyền bật debit từ test xanh. |
+| ASM-10, 20, 21, 22 | Report-only | Prompt 9 | DONE trong phạm vi refactor đã chốt | Characterization trước/sau và regression được ghi trong `assessment-prompt-9-refactor-progress.md`; các literal lịch sử được giữ để tránh đổi contract. |
 
 ## Việc kế tiếp trong A1
+
+**Đối chiếu 30/11/2026:** Báo cáo [Prompt 10](assessment-prompt-10-integration-qa-handoff-2026-11-30.md) ghi Assessment/Billing/RBAC scoped Jest **119 suites, 968 tests PASS**, Assessment E2E shared DB **28 PASS**, canonical-read isolated DB **3 PASS**, Billing/Assessment E2E **117 PASS và 1 A3 skip**, Python focused **73 PASS**, contracts **207 PASS**. Các hàng behavioral/accepted/withdrawn ở trên được giữ ở trạng thái đúng phạm vi bằng chứng; không coi A3 skip là GREEN. Prompt 9 đã hoàn tất các lát cắt ASM-10/20/21/22 theo báo cáo riêng. ASM-24 vẫn mở ở mức vận hành vì bảy gate chưa được chủ gate phê duyệt. Những đoạn nhật ký dưới đây giữ nguyên mốc lịch sử của ngày 28–29/11; bảng và đối chiếu này là trạng thái mới nhất.
 
 Biên lai chạy lại 28/11/2026: 11 Jest suites liên quan Prompt 1–4, 6–7 đạt **127/127**; Python runtime-client suite Prompt 5 đạt **31/31**. Đây là scoped GREEN của test đã chọn, chưa thay thế E2E hay review Prompt 10.
 

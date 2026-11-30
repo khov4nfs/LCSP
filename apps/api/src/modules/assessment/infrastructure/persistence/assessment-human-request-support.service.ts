@@ -36,7 +36,7 @@ export class AssessmentHumanRequestSupport {
    *
    * Execution flow:
    * 1. If lock is true, acquire pessimistic lock on Assessment row scoped to actor userId.
-   * 2. Fetch assessment including runtime.
+   * 2. Fetch only the actor-owned assessment including runtime.
    * 3. Verify actor role is customer and userId matches assessment ownerId.
    * 4. If lock is true, acquire pessimistic lock on AssessmentRuntime row.
    * 5. Return loaded assessment entity.
@@ -61,8 +61,11 @@ export class AssessmentHumanRequestSupport {
       await tx.$queryRaw(
         Prisma.sql`SELECT 1 FROM "Assessment" WHERE "id" = ${input.assessmentId} AND "ownerId" = ${input.actor.userId} FOR UPDATE`,
       );
-    const assessment = await tx.assessment.findUnique({
-      where: { id: input.assessmentId },
+    // Why: An id-only lookup hydrates a foreign customer's runtime before the owner check.
+    // How: Push the owner predicate into the database lookup while keeping the same 404 masking.
+    // Invariant: No foreign assessment or runtime row is materialized for this request.
+    const assessment = await tx.assessment.findFirst({
+      where: { id: input.assessmentId, ownerId: input.actor.userId },
       include: { runtime: true },
     });
     if (

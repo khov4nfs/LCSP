@@ -41,6 +41,10 @@ import type { INestApplication } from "@nestjs/common";
 import { Test, TestingModule } from "@nestjs/testing";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient, CreditLedgerSource } from "@prisma/client";
+// Why: Platform-sponsored fixtures must use the same canonical actor as production admission.
+// How: Bind the preparation requester to the shared contract value instead of a legacy alias.
+// Invariant: These tests exercise platform sponsorship, not an unfunded customer wallet.
+import { RULE_SET_PREPARATION_SYSTEM_ACTOR } from "@lcsp/contracts/compliance-rule-set";
 import {
   ADMISSION_STATES,
   BILLING_AUDIT_EVENT_TYPES,
@@ -2409,7 +2413,7 @@ describe("WP8 Phase D: Production Debit, Atomic Commit, Recovery & Rollout Autho
     const prepRun = await prisma.ruleSetPreparationRun.create({
       data: {
         legalSourceVersionId: legalSource.id,
-        requestedBy: "SYSTEM",
+        requestedBy: RULE_SET_PREPARATION_SYSTEM_ACTOR,
         correlationId: "corr-d6f-platform-retry",
         idempotencyKey: `idemp-d6f-${Date.now()}`,
         targetActivityScope: "DEVELOPMENT_ONLY",
@@ -2652,7 +2656,7 @@ describe("WP8 Phase D: Production Debit, Atomic Commit, Recovery & Rollout Autho
     const prepRun = await prisma.ruleSetPreparationRun.create({
       data: {
         legalSourceVersionId: legalSource.id,
-        requestedBy: "SYSTEM",
+        requestedBy: RULE_SET_PREPARATION_SYSTEM_ACTOR,
         correlationId: "corr-d8-platform-sponsored",
         idempotencyKey: `idemp-d8-${Date.now()}`,
         targetActivityScope: "DEVELOPMENT_ONLY",
@@ -2758,7 +2762,7 @@ describe("WP8 Phase D: Production Debit, Atomic Commit, Recovery & Rollout Autho
     const prepRun = await prisma.ruleSetPreparationRun.create({
       data: {
         legalSourceVersionId: source.id,
-        requestedBy: "SYSTEM",
+        requestedBy: RULE_SET_PREPARATION_SYSTEM_ACTOR,
         correlationId: "corr-d8b-platform",
         idempotencyKey: `idemp-d8b-${Date.now()}`,
         targetActivityScope: "DEVELOPMENT_ONLY",
