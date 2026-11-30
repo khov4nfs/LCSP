@@ -256,6 +256,21 @@ def main(argv: Sequence[str] | None = None) -> int:
     p_p18.add_argument("--allow-live", action="store_true")
     p_p18.add_argument("--output-dir", type=Path, required=True)
 
+    p_p19 = sub.add_parser(
+        "context-retention",
+        help="Run P19 context retention and checkpoint/resume ablation",
+    )
+    p_p19.add_argument("--cases", type=Path, default=None)
+    p_p19.add_argument("--checkpoint-fixtures", type=Path, default=None)
+    p_p19.add_argument("--run-id-prefix", default="p19")
+    p_p19.add_argument("--mode", choices=["OFFLINE_FIXTURE", "SCRIPTED", "LIVE"], default="SCRIPTED")
+    p_p19.add_argument("--trials", type=int, default=1)
+    p_p19.add_argument("--k", type=int, nargs="+", default=[1])
+    p_p19.add_argument("--locale", choices=["en", "vi"], default="en")
+    p_p19.add_argument("--model-route", default="offline-scripted")
+    p_p19.add_argument("--allow-live", action="store_true")
+    p_p19.add_argument("--output-dir", type=Path, required=True)
+
     p_pair = sub.add_parser(
         "compare-ablation",
         help="Compare two completed P14 runs (delegation enabled vs disabled)",
@@ -577,6 +592,43 @@ def main(argv: Sequence[str] | None = None) -> int:
                     "mode": summary["mode"],
                     "liveAblationStatus": summary["liveAblationStatus"],
                     "genuineReviewedGoldCount": summary["genuineReviewedGoldCount"],
+                    "promotionGate": summary["promotionGate"],
+                },
+                ensure_ascii=False,
+            )
+        )
+        return 0
+
+    if args.command == "context-retention":
+        from evals.context_retention import (
+            P19_CHECKPOINT_FIXTURES_PATH,
+            P19_DEFAULT_CASES_PATH,
+            enforce_p19_live_policy,
+            run_p19_context_retention_ablation,
+        )
+
+        config = RunConfig(
+            mode=args.mode,
+            trials_per_case=args.trials,
+            k_values=tuple(args.k),
+            locale=args.locale,
+            model_route=args.model_route,
+            allow_live=args.allow_live,
+        )
+        enforce_p19_live_policy(config)
+        summary = run_p19_context_retention_ablation(
+            cases_path=args.cases or P19_DEFAULT_CASES_PATH,
+            checkpoint_fixtures_path=args.checkpoint_fixtures or P19_CHECKPOINT_FIXTURES_PATH,
+            config=config,
+            output_dir=args.output_dir,
+            run_id_prefix=args.run_id_prefix,
+        )
+        print(
+            json.dumps(
+                {
+                    "suiteVersion": summary["suiteVersion"],
+                    "mode": summary["mode"],
+                    "genuineExpertReviewedGoldCount": summary["genuineExpertReviewedGoldCount"],
                     "promotionGate": summary["promotionGate"],
                 },
                 ensure_ascii=False,

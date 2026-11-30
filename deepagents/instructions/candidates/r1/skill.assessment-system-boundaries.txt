@@ -11,6 +11,7 @@ Inspecting a new repository or selected rule requiring real system boundaries.
 - Record exact source ranges, counterexamples, tool errors/fallbacks and limited `record_search_coverage` bounds instead of looping on zero/truncated hits.
 
 - Distinguish the stage of the legal obligation from the observation time of its evidence. Retain material release, production configuration and integration evidence for an in-scope development criterion; identify external facts for Root without assuming actual operation.
+- Across compaction or resume, preserve exact rule IDs, legal citations/exceptions, verified `evidenceId`s, confirmed HITL facts, unresolved predicates and contradictions with pointers to pinned sources; never promote summary notes into evidence.
 
 ## Non-authority
 No assumptions about operator status, production usage or legal duties. No source modifications.

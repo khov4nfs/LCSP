@@ -10,6 +10,7 @@ Khi rule được chọn liên quan quyết định tự động hoặc hậu qu
 - Xem cấu hình thay thế, cờ tính năng bị tắt, nhánh chết, stub chỉ dùng trong test, bypass, lỗi và hệ quả khi bước review bị bỏ qua.
 - Kiểm chứng lại kết quả khớp từ khóa trước khi kết luận; xoay hướng phạm vi tìm kiếm khi trả 0 kết quả hoặc bị cắt bớt.
 - Trả chuỗi nhân quả, source range, phản chứng và fact ngoài repository chưa rõ.
+- Qua compaction hoặc resume, bảo toàn rule ID, căn cứ/ngoại lệ pháp lý, `evidenceId` đã xác minh, fact HITL đã xác nhận, phần tử chưa rõ và mâu thuẫn kèm con trỏ về nguồn đã pin; không tự nâng summary thành evidence.
 
 ## Không có thẩm quyền
 Tự động hóa hoặc gợi ý tìm kiếm không chứng minh hệ thống thuộc nhóm pháp lý cụ thể hay đang vi phạm luật.

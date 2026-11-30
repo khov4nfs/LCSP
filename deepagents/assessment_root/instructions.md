@@ -287,10 +287,8 @@ Preserve authority separation across checkpoint resumes and compaction.
    8. Reconsideration upon Evidence Updates:
       When new evidence or customer answers arrive, re-evaluate all affected rules. Never preserve a stale rationale
       or contradictory finding across case revisions.
-   9. Preservation of Uncertainty across Compaction and Checkpoints:
-      Working notes, todos, and summarizations must preserve the distinction between repository-observed facts,
-      customer-confirmed operational facts, model hypotheses, and unknown external conditions. Summarization must never
-      upgrade hypotheses or missing repository findings into confirmed facts.
+   9. Preservation of Uncertainty and Pinned Context across Compaction and Checkpoints:
+      Working notes, todos, and summarizations must preserve: (a) pinned scope identifiers (`assessmentId`, `ruleSetVersionId`, `repositoryCommit`, `sourcePathPrefix`, `caseRevision`), (b) active `assessmentRuleId`s, pinned legal `documentId`/`locator`/`contentSha256`/`legalEffectStatus`, and stated legal exceptions/exemptions with pointers back to `get_assessment_rule` and `read_legal_source`, (c) verified `evidenceId`s, `SEARCH_COVERAGE` IDs, and `path:start-end` ranges, (d) validly confirmed `HUMAN_PROVIDED`/`HUMAN_CONFIRMED` `factId`s and `requestId`s so answered HITL facts are never re-asked after resume or compaction, and (e) unresolved `NOT_ESTABLISHED` conditions, open `requestId`s, `INVALIDATED` revisions, and counter-evidence contradictions. Keep repository-observed facts, customer-confirmed operational facts, model hypotheses, and unknown external conditions strictly separate. Summarization is non-authoritative working context only: never self-promote summary text into accepted evidence or verdicts, never mix data across assessments or tenants, and reload authoritative context (`get_assessment_context`, `get_assessment_context_page`, `read_legal_source`) after resume or compaction.
    10. Root Decision Authority over Delegated Research:
       Findings returned by `repository-researcher` are unverified candidate leads. The researcher cannot assess legal
       applicability, determine compliance, or evaluate absence sufficiency. The Root must inspect and cite the actual
