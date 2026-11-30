@@ -1697,6 +1697,7 @@ def test_p19_r4_pm_p1_02_lifecycle_reconciliation_and_invalidation() -> None:
                     "request": {
                         "requestId": "hr-shared",
                         "assessmentRuleId": "ER-1",
+                        "requestRevision": 2,
                         "caseRevision": 2,
                         "resolvedFactId": "fact-er1",
                         "answer": "ER-1 confirmed answer",
@@ -1714,6 +1715,7 @@ def test_p19_r4_pm_p1_02_lifecycle_reconciliation_and_invalidation() -> None:
                     "request": {
                         "requestId": "hr-reopen",
                         "assessmentRuleId": "ER-3",
+                        "requestRevision": 2,
                         "caseRevision": 2,
                         "resolvedFactId": "fact-er3",
                         "answer": "Initial answer before reopen",
@@ -1729,8 +1731,8 @@ def test_p19_r4_pm_p1_02_lifecycle_reconciliation_and_invalidation() -> None:
                     "ok": True,
                     "collection": "humanRequests",
                     "items": [
-                        {"requestId": "hr-shared", "assessmentRuleId": "ER-2", "status": "UNKNOWN", "caseRevision": 3},
-                        {"requestId": "hr-reopen", "assessmentRuleId": "ER-3", "status": "OPEN", "caseRevision": 3, "resolvedFactId": "fact-er3"},
+                        {"requestId": "hr-shared", "assessmentRuleId": "ER-2", "status": "UNKNOWN", "requestRevision": 3, "caseRevision": 3},
+                        {"requestId": "hr-reopen", "assessmentRuleId": "ER-3", "status": "OPEN", "requestRevision": 3, "caseRevision": 3, "resolvedFactId": "fact-er3"},
                     ],
                 }
             ),
@@ -1839,11 +1841,22 @@ def test_p19_r4_pm_p1_03_canonical_paging_and_detail_contracts(tmp_path: Path) -
                 {"evidenceId": f"ev-pg-{i:02d}", "type": "REPOSITORY_SOURCE", "state": "ACTIVE", "payload": {"path": f"src/f{i:02d}.py", "startLine": 1, "endLine": 2, "excerptSha256": f"sha256:{str(i % 10) * 64}"}}
                 for i in range(38)
             ]
+            self.requests_data = [
+                {
+                    "requestId": "hr-large-2",
+                    "requestRevision": 2,
+                    "status": "RESOLVED",
+                    "assessmentRuleId": "ER-1",
+                    "resolvedFactId": "fact-idx-2-large",
+                    "answers": [{"answer": "Confirmed Điều 14 khoản 2 canonical clause holds.", "requestRevision": 2}],
+                }
+            ]
 
         def context(self) -> dict[str, Any]:
             base = super().context()
             base["facts"] = list(self.facts_data)
             base["evidence"] = list(self.evidence_data)
+            base["humanRequests"] = list(self.requests_data)
             return base
 
     client = _PagedClient()
@@ -1904,10 +1917,18 @@ def test_p19_r4_pm_p1_03_canonical_paging_and_detail_contracts(tmp_path: Path) -
         assert m_res["ok"] is True
         detail_msgs.append(ToolMessage(content=json.dumps(m_res, ensure_ascii=False), tool_call_id=f"det-{meta_ptr.strip('/')}", name="get_assessment_context_detail"))
 
-    # Full contiguous fragments + complete metadata satisfy SHA-256 and confirm exact binding cleanly.
+    # Full contiguous fragments + complete metadata verify standalone fact; joining canonical humanRequests completes exact HITL confirmation.
+    standalone_cls = classify_critical_legal_evidence_context(detail_msgs)
+    assert standalone_cls["confirmedHitlFacts"] == []
+    assert any("fact-idx-2-large" in f and "::rev=2::" in f and "FINAL_CANONICAL_CLAUSE_91_2025" in f for f in standalone_cls["acceptedCaseFacts"])
+
+    hr_pg = json.loads(tools["get_assessment_context_page"].invoke({"snapshot_token": snap1, "collection": "humanRequests", "offset": 0, "limit": 10}))
+    assert hr_pg["ok"] is True
+    detail_msgs.append(ToolMessage(content=json.dumps(hr_pg, ensure_ascii=False), tool_call_id="hr-pg-1", name="get_assessment_context_page"))
+
     full_cls = classify_critical_legal_evidence_context(detail_msgs)
     assert not any("INCOMPLETE_DETAIL_READ:fact-idx-2-large" in u or ":id=fact-idx-2-large:" in u for u in full_cls["unresolvedAndOpen"])
-    assert any(long_fact_sha in h and "::rev=2::" in h and "FINAL_CANONICAL_CLAUSE_91_2025" in h for h in full_cls["confirmedHitlFacts"])
+    assert any(long_fact_sha in h and "::rev=2::" in h and "hr-large-2" in h and "FINAL_CANONICAL_CLAUSE_91_2025" in h for h in full_cls["confirmedHitlFacts"])
 
     # T9: Recovered detail value survives 2 subsequent compactions cleanly.
     s1 = preserve_critical_context_in_summary("Cycle 1 raw", detail_msgs)
@@ -2291,11 +2312,22 @@ def test_p19_r5_p1_02_canonical_metadata_detail_recovery_and_safety(tmp_path: Pa
                 {"evidenceId": f"ev-ov-{i:02d}", "type": "REPOSITORY_SOURCE", "state": "ACTIVE", "payload": {"path": f"src/p{i:02d}.py", "startLine": 1, "endLine": 2, "excerptSha256": f"sha256:{str(i % 10) * 64}"}}
                 for i in range(40)
             ]
+            self.requests_data = [
+                {
+                    "requestId": "hr-target-big",
+                    "requestRevision": 5,
+                    "status": "RESOLVED",
+                    "assessmentRuleId": "ER-1",
+                    "resolvedFactId": "fact-target-big",
+                    "answers": [{"answer": "Confirmed target rule hold applies.", "requestRevision": 5}],
+                }
+            ]
 
         def context(self) -> dict[str, Any]:
             base = super().context()
             base["facts"] = list(self.facts_data)
             base["evidence"] = list(self.evidence_data)
+            base["humanRequests"] = list(self.requests_data)
             return base
 
     client = _DynamicClient()
@@ -2325,13 +2357,15 @@ def test_p19_r5_p1_02_canonical_metadata_detail_recovery_and_safety(tmp_path: Pa
     assert t2_cls["requiresRecovery"] is True
     assert any("missing_metadata=caseRevision,evidenceIds" in u for u in t2_cls["unresolvedAndOpen"])
 
-    # Complete metadata retrieval for T1:
+    # Complete metadata retrieval for T1 (joining canonical humanRequests for exact request->fact binding):
     full_t1_msgs = list(stmt_msgs)
     for mp in ("/caseRevision", "/evidenceIds"):
         mr = json.loads(tools["get_assessment_context_detail"].invoke({"snapshot_token": snap1, "collection": "facts", "index": 2, "pointer": mp}))
         full_t1_msgs.append(ToolMessage(content=json.dumps(mr, ensure_ascii=False), tool_call_id=f"t1-{mp.strip('/')}", name="get_assessment_context_detail"))
+    hr_pg1 = json.loads(tools["get_assessment_context_page"].invoke({"snapshot_token": snap1, "collection": "humanRequests", "offset": 0, "limit": 10}))
+    full_t1_msgs.append(ToolMessage(content=json.dumps(hr_pg1, ensure_ascii=False), tool_call_id="t1-hr", name="get_assessment_context_page"))
     t1_cls = classify_critical_legal_evidence_context(full_t1_msgs)
-    assert any("fact-target-big" in h and "::rev=5::" in h and f"sha256={large_sha}" in h and "EXACT_VN_91_ART14_TERMINUS" in h for h in t1_cls["confirmedHitlFacts"])
+    assert any("fact-target-big" in h and "::rev=5::" in h and "hr-target-big" in h and f"sha256={large_sha}" in h and "EXACT_VN_91_ART14_TERMINUS" in h for h in t1_cls["confirmedHitlFacts"])
 
     # T3: Reorder records + bump caseRevision -> snap1 fails with CONTEXT_SNAPSHOT_STALE -> purge obsolete fragments -> locate at NEW index 3 under snap2!
     client.facts_data.insert(0, {"factId": "fact-new-front", "kind": "CASE_FACT", "state": "ACTIVE", "authority": "CASE_FACT", "caseRevision": 6, "statement": "Prepended", "evidenceIds": []})
@@ -2362,6 +2396,8 @@ def test_p19_r5_p1_02_canonical_metadata_detail_recovery_and_safety(tmp_path: Pa
         fr2 = json.loads(tools["get_assessment_context_detail"].invoke({"snapshot_token": snap2, "collection": "facts", "index": 3, "pointer": "/statement", "offset": off2, "max_chars": 2000}))
         reordered_msgs.append(ToolMessage(content=json.dumps(fr2, ensure_ascii=False), tool_call_id=f"n-f-{off2}", name="get_assessment_context_detail"))
         off2 = fr2["detail"]["nextOffset"]
+    hr_pg2 = json.loads(tools["get_assessment_context_page"].invoke({"snapshot_token": snap2, "collection": "humanRequests", "offset": 0, "limit": 10}))
+    reordered_msgs.append(ToolMessage(content=json.dumps(hr_pg2, ensure_ascii=False), tool_call_id="n-hr", name="get_assessment_context_page"))
     t3_cls = classify_critical_legal_evidence_context(reordered_msgs)
     assert any("fact-target-big" in h and "::rev=5::" in h and "EXACT_VN_91_ART14_TERMINUS" in h for h in t3_cls["confirmedHitlFacts"])
     assert any(rv["index"] == 3 and rv["snapshotToken"] == snap2 for rv in t3_cls["resolvedDetailValues"])
@@ -2495,7 +2531,7 @@ def test_p19_r5_p1_03_bounded_reconciliation_state_and_stress() -> None:
     assert not any(omitted_fid in h for h in cls_replay["confirmedHitlFacts"])
     assert any(f"UNVERIFIED_POST_OVERFLOW_REPLAY:facts:{omitted_fid}" in u for u in cls_replay["unresolvedAndOpen"])
 
-    # 7: Authorized canonical recovery of a CURRENT omitted record via fresh post-summary get_assessment_context -> page succeeds cleanly!
+    # 7: Authorized canonical recovery of BOTH current omitted fact AND matching resolved humanRequest via fresh post-summary snapshot succeeds cleanly!
     fresh_ctx = ToolMessage(content=json.dumps({"ok": True, "assessmentId": ASSESSMENT, "contextCollections": {"snapshotToken": "snap-fresh-post-ov"}}), tool_call_id="fc", name="get_assessment_context")
     fresh_pg = ToolMessage(
         content=json.dumps({
@@ -2504,8 +2540,15 @@ def test_p19_r5_p1_03_bounded_reconciliation_state_and_stress() -> None:
         }),
         tool_call_id="fp", name="get_assessment_context_page",
     )
-    cls_auth_recov = classify_critical_legal_evidence_context([HumanMessage(content=bounded_sum3, additional_kwargs={"lc_source": "summarization"}), fresh_ctx, fresh_pg])
-    assert any("fact-current-omitted" in h and "Current authoritative answer" in h for h in cls_auth_recov["confirmedHitlFacts"])
+    fresh_hr_pg = ToolMessage(
+        content=json.dumps({
+            "ok": True, "collection": "humanRequests", "snapshotToken": "snap-fresh-post-ov",
+            "items": [{"requestId": "hr-current-omitted", "assessmentRuleId": "ER-1", "status": "RESOLVED", "requestRevision": 10, "resolvedFactId": "fact-current-omitted", "answers": [{"answer": "Current authoritative answer", "requestRevision": 10}]}],
+        }),
+        tool_call_id="fhp", name="get_assessment_context_page",
+    )
+    cls_auth_recov = classify_critical_legal_evidence_context([HumanMessage(content=bounded_sum3, additional_kwargs={"lc_source": "summarization"}), fresh_ctx, fresh_pg, fresh_hr_pg])
+    assert any("fact-current-omitted" in h and "hr-current-omitted" in h and "Current authoritative answer" in h for h in cls_auth_recov["confirmedHitlFacts"])
 
     # 8: Unavailable canonical state keeps explicit unresolved recovery condition.
     failed_ctx = ToolMessage(content=json.dumps({"ok": False, "code": "UPSTREAM_UNAVAILABLE"}), tool_call_id="fc-bad", name="get_assessment_context")
@@ -2543,14 +2586,16 @@ def test_p19_r5_p2_01_true_fault_injection_negative_controls(tmp_path: Path, mon
     with pytest.raises(AssertionError):
         assert "OPEN:hr-nc2:ER-1" in wcp.classify_critical_legal_evidence_context([conflict_same_rev[1]])["unresolvedAndOpen"]
 
-    # Control 3: Treating statement-only detail recovery as complete fact authority fails T2 missing-metadata invariant.
+    # Control 3: Treating statement-only detail recovery without caseRevision / evidenceIds as complete fact authority fails T2/T5 missing-metadata invariant.
     stmt_only_page = ToolMessage(content=json.dumps({"ok": True, "collection": "facts", "snapshotToken": "s-nc3", "items": [{"factId": "fact-nc3", "kind": "HUMAN_CONFIRMATION", "state": "ACTIVE", "authority": "HUMAN_CONFIRMED", "detailRequired": True, "detailIndex": 0}]}), tool_call_id="p3", name="get_assessment_context_page")
     stmt_only_det = ToolMessage(content=json.dumps({"ok": True, "collection": "facts", "index": 0, "snapshotToken": "s-nc3", "detail": {"kind": "VALUE", "pointer": "/statement", "value": "Complete statement without rev"}}), tool_call_id="d3", name="get_assessment_context_detail")
     assert wcp.classify_critical_legal_evidence_context([stmt_only_page, stmt_only_det])["confirmedHitlFacts"] == []
-    # Bypass: if page erroneously injected statement inline WITHOUT caseRevision -> accepted, failing incomplete gate if not guarded in _process_detail_payload.
+    # Full completion requires /caseRevision + /evidenceIds + joined humanRequests record:
     full_det_with_rev = ToolMessage(content=json.dumps({"ok": True, "collection": "facts", "index": 0, "snapshotToken": "s-nc3", "detail": {"kind": "VALUE", "pointer": "/caseRevision", "value": 7}}), tool_call_id="d3r", name="get_assessment_context_detail")
+    full_det_with_evs = ToolMessage(content=json.dumps({"ok": True, "collection": "facts", "index": 0, "snapshotToken": "s-nc3", "detail": {"kind": "VALUE", "pointer": "/evidenceIds", "value": []}}), tool_call_id="d3e", name="get_assessment_context_detail")
+    joined_hr_nc3 = ToolMessage(content=json.dumps({"ok": True, "collection": "humanRequests", "snapshotToken": "s-nc3", "items": [{"requestId": "hr-nc3", "assessmentRuleId": "ER-1", "status": "RESOLVED", "requestRevision": 7, "resolvedFactId": "fact-nc3", "answers": [{"answer": "Complete statement without rev", "requestRevision": 7}]}]}), tool_call_id="d3h", name="get_assessment_context_page")
     with pytest.raises(AssertionError):
-        assert wcp.classify_critical_legal_evidence_context([stmt_only_page, stmt_only_det, full_det_with_rev])["confirmedHitlFacts"] == []
+        assert wcp.classify_critical_legal_evidence_context([stmt_only_page, stmt_only_det, full_det_with_rev, full_det_with_evs, joined_hr_nc3])["confirmedHitlFacts"] == []
 
     # Control 4: Reusing old detail coordinates after CONTEXT_SNAPSHOT_STALE fails stale isolation when stale rejection is omitted.
     ai_det = AIMessage(content="", tool_calls=[{"name": "get_assessment_context_detail", "args": {"snapshot_token": "snap-stale", "collection": "facts", "index": 0}, "id": "sd"}])
@@ -2567,7 +2612,7 @@ def test_p19_r5_p2_01_true_fault_injection_negative_controls(tmp_path: Path, mon
     retained = set(ov_cls["invalidationState"]["factStateById"]) | set(ov_cls["invalidationState"]["invalidatedFactIds"])
     stale_blob = "\n".join(ov_cls["staleAndInvalidated"])
     dropped_id = next(f"fact-ov5-{i:02d}" for i in range(70) if f"fact-ov5-{i:02d}" not in retained and f"fact-ov5-{i:02d}:" not in stale_blob)
-    omitted_replay = ToolMessage(content=json.dumps({"ok": True, "factId": dropped_id, "caseRevision": 1, "authority": "HUMAN_CONFIRMED", "state": "ACTIVE", "statement": "Resurrected!"}), tool_call_id="rr", name="accept_case_fact")
+    omitted_replay = ToolMessage(content=json.dumps({"ok": True, "factId": dropped_id, "requestId": "hr-ov5", "assessmentRuleId": "ER-1", "caseRevision": 1, "authority": "HUMAN_CONFIRMED", "state": "ACTIVE", "statement": "Resurrected!"}), tool_call_id="rr", name="accept_case_fact")
     assert not any(dropped_id in h for h in wcp.classify_critical_legal_evidence_context([HumanMessage(content=ov_sum, additional_kwargs={"lc_source": "summarization"}), omitted_replay])["confirmedHitlFacts"])
     # Removing INVALIDATION_STATE_JSON causes dropped_id to resurrect!
     no_inv_sum = "\n".join(ln for ln in ov_sum.splitlines() if not ln.startswith("- INVALIDATION_STATE_JSON:"))
@@ -2584,3 +2629,296 @@ def test_p19_r5_p2_01_true_fault_injection_negative_controls(tmp_path: Path, mon
     # Control 7 (real build_root_tools check): invalid snapshot_token on real get_assessment_context_page fails ok=False cleanly.
     tools = {t.name: t for t in build_root_tools(_run(tmp_path, FakeClient()))}
     assert json.loads(tools["get_assessment_context_page"].invoke({"snapshot_token": "bogus", "collection": "facts", "offset": 0}))["ok"] is False
+
+
+def test_p19_r6_pm_p1_01_post_overflow_resolved_replay_quarantine_and_statuses(tmp_path: Path) -> None:
+    """R6 PM-P1-01 (r4741155765): Combined lifecycle proving post-overflow RESOLVED replay cannot bypass quarantine, plus actual canonical status transitions."""
+    # Build initial RESOLVED -> reopened OPEN (demotes linked fact) -> add >32 reconciliation records so BOTH request & fact are genuinely omitted!
+    target_req = "hr-r6-ov-target"
+    target_fact = "fact-r6-ov-target"
+    target_rule = "ER-R6-1"
+    pre_overflow_msgs: list[Any] = [
+        ToolMessage(
+            content=json.dumps({
+                "ok": True, "resolved": True,
+                "request": {"requestId": target_req, "assessmentRuleId": target_rule, "requestRevision": 1, "caseRevision": 1, "resolvedFactId": target_fact, "answer": "Stale initial confirmation rev 1"},
+            }),
+            tool_call_id="r6-init-res", name="open_human_request",
+        ),
+        ToolMessage(
+            content=json.dumps({
+                "ok": True, "collection": "humanRequests",
+                "items": [{"requestId": target_req, "assessmentRuleId": target_rule, "status": "OPEN", "requestRevision": 2}],
+            }),
+            tool_call_id="r6-reopen", name="get_assessment_context_page",
+        ),
+    ]
+    # Add >32 higher-revision reopened requests (each creates a DEMOTED fact + OPEN request at rev 100..144) so BOTH target_req and target_fact are genuinely evicted!
+    for i in range(45):
+        pre_overflow_msgs.append(
+            ToolMessage(
+                content=json.dumps({
+                    "ok": True, "resolved": True,
+                    "request": {"requestId": f"hr-pad-{i:03d}", "assessmentRuleId": "ER-PAD", "requestRevision": 100 + i, "caseRevision": 100 + i, "resolvedFactId": f"fact-pad-{i:03d}", "answer": f"Pad ans {i}"},
+                }),
+                tool_call_id=f"r6-pr-res-{i}", name="open_human_request",
+            )
+        )
+        pre_overflow_msgs.append(
+            ToolMessage(
+                content=json.dumps({"ok": True, "collection": "humanRequests", "items": [{"requestId": f"hr-pad-{i:03d}", "assessmentRuleId": "ER-PAD", "status": "OPEN", "requestRevision": 200 + i}]}),
+                tool_call_id=f"r6-pr-open-{i}", name="get_assessment_context_page",
+            )
+        )
+
+    # Trigger native governed_summarization_middleware compaction over pre_overflow_msgs.
+    bundle = production_runtime_bundle()
+    backend = CompositeBackend(default=FilesystemBackend(root_dir=tmp_path, virtual_mode=True), routes={}, artifacts_root="/.lcsp/agent")
+    with cr_mod._env_override({"LCSP_WORKING_CONTEXT_TRIGGER_FRACTION": None, "LCSP_WORKING_CONTEXT_TRIGGER_TOKENS": "200", "LCSP_WORKING_CONTEXT_KEEP_MESSAGES": "1"}):
+        mw = governed_summarization_middleware(cr_mod._PositionAwareCompactionModel(), backend=backend, role=ROLE_ASSESSMENT_ROOT, governance=(), system_prompt=bundle.instruction("assessment-root.system"))
+        from langchain.agents.middleware.types import ModelRequest, ModelResponse
+        captured_after: list[Any] = []
+
+        def _cap_handler(req: Any) -> Any:
+            captured_after.append(list(req.messages))
+            return ModelResponse(result=[AIMessage(content="ok")])
+
+        mw.wrap_model_call(
+            ModelRequest(
+                model=cr_mod._PositionAwareCompactionModel(),
+                messages=[*pre_overflow_msgs, HumanMessage(content="Pad tail " * 40)],
+                tools=[],
+                state={},
+                runtime=None,
+            ),
+            _cap_handler,
+        )
+    assert captured_after
+    summary_after_compaction = next(m for m in captured_after[-1] if getattr(m, "additional_kwargs", {}).get("lc_source") == "summarization")
+    ov_state = classify_critical_legal_evidence_context([summary_after_compaction])["invalidationState"]
+    assert ov_state["overflowed"] is True
+    assert ov_state["serializedBytes"] <= 4096
+    assert ov_state["retainedEntries"] <= 32
+    assert f"{target_req}::{target_rule}" not in ov_state["requestRevisions"]
+    assert target_fact not in ov_state["factStateById"]
+
+    # Replay stale RESOLVED via BOTH humanRequests page AND open_human_request/wait_for_human_requests resume response!
+    stale_hr_page_replay = ToolMessage(
+        content=json.dumps({
+            "ok": True, "collection": "humanRequests", "snapshotToken": "old-pre-compaction-tok",
+            "items": [{"requestId": target_req, "assessmentRuleId": target_rule, "status": "RESOLVED", "requestRevision": 1, "caseRevision": 1, "resolvedFactId": target_fact, "answers": [{"answer": "Stale initial confirmation rev 1", "requestRevision": 1, "caseRevision": 1}]}],
+        }),
+        tool_call_id="r6-stale-hr-pg", name="get_assessment_context_page",
+    )
+    stale_resume_replay = ToolMessage(
+        content=json.dumps({
+            "ok": True, "resolved": True, "contextSnapshotToken": "old-pre-compaction-tok",
+            "request": {"requestId": target_req, "assessmentRuleId": target_rule, "status": "RESOLVED", "requestRevision": 1, "caseRevision": 1, "resolvedFactId": target_fact, "answer": "Stale initial confirmation rev 1"},
+        }),
+        tool_call_id="r6-stale-res", name="wait_for_human_requests",
+    )
+    for replay_msg in (stale_hr_page_replay, stale_resume_replay):
+        cls_q = classify_critical_legal_evidence_context([summary_after_compaction, replay_msg])
+        assert not any(target_fact in h for h in cls_q["confirmedHitlFacts"])
+        assert any("UNVERIFIED_POST_OVERFLOW_REPLAY" in u and target_req in u for u in cls_q["unresolvedAndOpen"])
+        assert cls_q["requiresRecovery"] is True
+        assert f"{target_req}::{target_rule}" not in cls_q["invalidationState"]["requestRevisions"]
+
+    # Fresh fact page ALONE after request overflow MUST NOT confirm HITL when humanRequests state was omitted!
+    fresh_ctx = ToolMessage(content=json.dumps({"ok": True, "assessmentId": ASSESSMENT, "contextCollections": {"snapshotToken": "snap-r6-fresh-1"}}), tool_call_id="r6-fc", name="get_assessment_context")
+    fresh_fact_only = ToolMessage(
+        content=json.dumps({
+            "ok": True, "collection": "facts", "snapshotToken": "snap-r6-fresh-1",
+            "items": [{"factId": target_fact, "caseRevision": 3, "kind": "HUMAN_CONFIRMATION", "state": "ACTIVE", "authority": "HUMAN_CONFIRMED", "statement": "Fresh current fact statement rev 3", "evidenceIds": []}],
+        }),
+        tool_call_id="r6-ff-only", name="get_assessment_context_page",
+    )
+    cls_fact_only = classify_critical_legal_evidence_context([summary_after_compaction, fresh_ctx, fresh_fact_only])
+    assert cls_fact_only["confirmedHitlFacts"] == []
+    assert any("UNVERIFIED_REQUEST_BINDING" in u for u in cls_fact_only["unresolvedAndOpen"])
+
+    # Fresh humanRequests still OPEN keeps obligation unresolved cleanly!
+    fresh_hr_still_open = ToolMessage(
+        content=json.dumps({
+            "ok": True, "collection": "humanRequests", "snapshotToken": "snap-r6-fresh-1",
+            "items": [{"requestId": target_req, "assessmentRuleId": target_rule, "status": "OPEN", "requestRevision": 2}],
+        }),
+        tool_call_id="r6-hr-open", name="get_assessment_context_page",
+    )
+    cls_still_open = classify_critical_legal_evidence_context([summary_after_compaction, fresh_ctx, fresh_fact_only, fresh_hr_still_open])
+    assert cls_still_open["confirmedHitlFacts"] == []
+    assert f"OPEN:{target_req}:{target_rule}" in cls_still_open["unresolvedAndOpen"]
+
+    # Fresh current RESOLVED request rev 3 + fresh current fact rev 3 recover authorized HITL binding cleanly!
+    fresh_ctx2 = ToolMessage(content=json.dumps({"ok": True, "assessmentId": ASSESSMENT, "contextCollections": {"snapshotToken": "snap-r6-fresh-2"}}), tool_call_id="r6-fc2", name="get_assessment_context")
+    fresh_fact2 = ToolMessage(
+        content=json.dumps({
+            "ok": True, "collection": "facts", "snapshotToken": "snap-r6-fresh-2",
+            "items": [{"factId": target_fact, "caseRevision": 3, "kind": "HUMAN_CONFIRMATION", "state": "ACTIVE", "authority": "HUMAN_CONFIRMED", "statement": "Fresh current fact statement rev 3", "evidenceIds": []}],
+        }),
+        tool_call_id="r6-ff2", name="get_assessment_context_page",
+    )
+    fresh_hr_resolved = ToolMessage(
+        content=json.dumps({
+            "ok": True, "collection": "humanRequests", "snapshotToken": "snap-r6-fresh-2",
+            "items": [{"requestId": target_req, "assessmentRuleId": target_rule, "status": "RESOLVED", "requestRevision": 3, "resolvedFactId": target_fact, "answers": [{"answer": "Fresh current fact statement rev 3", "requestRevision": 3}]}],
+        }),
+        tool_call_id="r6-hr-res", name="get_assessment_context_page",
+    )
+    cls_recov = classify_critical_legal_evidence_context([summary_after_compaction, fresh_ctx2, fresh_fact2, fresh_hr_resolved])
+    assert any(target_fact in h and target_req in h and "::reqRev=3::rev=3::" in h and "Fresh current fact statement rev 3" in h for h in cls_recov["confirmedHitlFacts"])
+
+    # Canonical terminal non-resolved statuses (SUPERSEDED, CANCELLED from HUMAN_RESOLUTION_REQUEST_STATUSES) demote & never promote.
+    for term_stat in ("SUPERSEDED", "CANCELLED"):
+        term_msgs = [
+            ToolMessage(content=json.dumps({"ok": True, "resolved": True, "request": {"requestId": f"hr-{term_stat}", "assessmentRuleId": "ER-T", "requestRevision": 1, "caseRevision": 1, "resolvedFactId": f"fact-{term_stat}", "answer": "Old ans"}}), tool_call_id="ti", name="open_human_request"),
+            ToolMessage(content=json.dumps({"ok": True, "collection": "humanRequests", "items": [{"requestId": f"hr-{term_stat}", "assessmentRuleId": "ER-T", "status": term_stat, "requestRevision": 2}]}), tool_call_id="tt", name="get_assessment_context_page"),
+        ]
+        cls_term = classify_critical_legal_evidence_context(term_msgs)
+        assert cls_term["confirmedHitlFacts"] == []
+        assert any(f"STALE_REQUEST:hr-{term_stat}:{term_stat}" in s for s in cls_term["staleAndInvalidated"])
+
+
+def test_p19_r6_pm_p1_02_exact_canonical_hitl_binding_and_detail_metadata(tmp_path: Path) -> None:
+    """R6 PM-P1-02 (r4741155783): Covers T1-T8 exact fact caseRevision, canonical humanRequest join, wrong-fact rejection, evidenceIds without OBJECT_INDEX, answer provenance, and recompaction."""
+    from assessment_root.tools import build_root_tools
+
+    # T1: RESOLVED response missing explicit fact caseRevision -> NO rev=UNSPECIFIED confirmation, keeps recovery obligation!
+    t1_msgs = [
+        ToolMessage(content=json.dumps({"ok": True, "collection": "humanRequests", "items": [{"requestId": "hr-t1", "assessmentRuleId": "ER-T1", "status": "OPEN", "requestRevision": 1}]}), tool_call_id="t1o", name="get_assessment_context_page"),
+        ToolMessage(content=json.dumps({"ok": True, "resolved": True, "request": {"requestId": "hr-t1", "assessmentRuleId": "ER-T1", "requestRevision": 2, "resolvedFactId": "fact-t1", "answer": "Answer missing caseRevision"}}), tool_call_id="t1r", name="open_human_request"),
+    ]
+    cls_t1 = classify_critical_legal_evidence_context(t1_msgs)
+    assert cls_t1["confirmedHitlFacts"] == []
+    assert not any("UNSPECIFIED" in h for h in cls_t1["confirmedHitlFacts"])
+    assert "OPEN:hr-t1:ER-T1" in cls_t1["unresolvedAndOpen"]
+    assert any("MISSING_FACT_REVISION" in u and "fact-t1" in u for u in cls_t1["unresolvedAndOpen"])
+
+    # T2, T3, T4, T6, T7 via real build_root_tools() (projected facts WITHOUT requestId or assessmentRuleId!):
+    class _R6JoinClient(FakeClient):
+        def __init__(self) -> None:
+            super().__init__()
+            self.facts_data: list[dict[str, Any]] = [
+                # T4: Unrelated valid HUMAN_CONFIRMED fact placed FIRST (for different request/rule)!
+                {"factId": "fact-unrelated-first", "kind": "HUMAN_CONFIRMATION", "state": "ACTIVE", "authority": "HUMAN_CONFIRMED", "caseRevision": 4, "statement": "Wrong request answer ER-OTHER", "evidenceIds": []},
+                {"factId": "fact-target-right", "kind": "HUMAN_CONFIRMATION", "state": "ACTIVE", "authority": "HUMAN_CONFIRMED", "caseRevision": 5, "statement": "Target verified answer ER-TARGET", "evidenceIds": ["ev-src-1"]},
+                # Large fact for T5 (no OBJECT_INDEX test):
+                {"factId": "fact-t5-no-idx", "kind": "HUMAN_CONFIRMATION", "state": "ACTIVE", "authority": "HUMAN_CONFIRMED", "caseRevision": 6, "statement": ("LONG-CLAUSE-" * 350) + "END-T5", "evidenceIds": []},
+            ]
+            self.requests_data: list[dict[str, Any]] = [
+                {"requestId": "hr-other", "requestRevision": 4, "status": "RESOLVED", "assessmentRuleId": "ER-OTHER", "criterionIds": ["C-OTHER"], "resolvedFactId": "fact-unrelated-first", "question": "Wrong question text", "answers": [{"answer": "Wrong request answer ER-OTHER", "requestRevision": 4}]},
+                {"requestId": "hr-target", "requestRevision": 7, "status": "RESOLVED", "assessmentRuleId": "ER-TARGET", "criterionIds": ["C-2"], "resolvedFactId": "fact-target-right", "question": "SHOULD_NOT_PROMOTE_QUESTION", "unresolvedFact": "SHOULD_NOT_PROMOTE_UNRESOLVED", "answers": [{"answer": "Target verified answer ER-TARGET", "requestRevision": 7}]},
+                # T7: OPEN UNKNOWN request with question/rationale and doesNotKnow=True -> must NEVER promote question text!
+                {"requestId": "hr-t7-unknown", "requestRevision": 2, "status": "OPEN", "assessmentRuleId": "ER-T7", "resolvedFactId": None, "question": "Question string must never promote", "rationale": "Rationale must never promote", "answers": [{"doesNotKnow": True, "answer": None, "requestRevision": 2}]},
+            ]
+
+        def context(self) -> dict[str, Any]:
+            base = super().context()
+            base["facts"] = list(self.facts_data)
+            base["humanRequests"] = list(self.requests_data)
+            return base
+
+    tools = {t.name: t for t in build_root_tools(_run(tmp_path / "r6join", _R6JoinClient()))}
+    snap = json.loads(tools["get_assessment_context"].invoke({}))["contextCollections"]["snapshotToken"]
+    pg_facts = json.loads(tools["get_assessment_context_page"].invoke({"snapshot_token": snap, "collection": "facts", "offset": 0, "limit": 10}))
+    assert all("requestId" not in r and "assessmentRuleId" not in r for r in pg_facts["items"])
+
+    # T2: Projected facts BEFORE humanRequests -> NO confirmed HITL authority (standalone acceptedCaseFacts only)!
+    cls_t2 = classify_critical_legal_evidence_context([ToolMessage(content=json.dumps(pg_facts, ensure_ascii=False), tool_call_id="r6f", name="get_assessment_context_page")])
+    assert cls_t2["confirmedHitlFacts"] == []
+    assert any("fact-target-right" in f for f in cls_t2["acceptedCaseFacts"])
+
+    # T3 + T4 + T7: Joining real humanRequests binds fact-unrelated-first->ER-OTHER and fact-target-right->ER-TARGET; hr-t7-unknown stays UNKNOWN_HITL!
+    pg_hr = json.loads(tools["get_assessment_context_page"].invoke({"snapshot_token": snap, "collection": "humanRequests", "offset": 0, "limit": 10}))
+    joined_msgs = [
+        ToolMessage(content=json.dumps(pg_facts, ensure_ascii=False), tool_call_id="r6f", name="get_assessment_context_page"),
+        ToolMessage(content=json.dumps(pg_hr, ensure_ascii=False), tool_call_id="r6h", name="get_assessment_context_page"),
+    ]
+    cls_t3 = classify_critical_legal_evidence_context(joined_msgs)
+    assert any("fact-target-right::req=hr-target::reqRev=7::rev=5::rule=ER-TARGET::criteria=C-2" in h and "Target verified answer ER-TARGET" in h for h in cls_t3["confirmedHitlFacts"])
+    assert not any("fact-unrelated-first" in h and "ER-TARGET" in h for h in cls_t3["confirmedHitlFacts"])
+    assert "UNKNOWN_HITL:hr-t7-unknown:ER-T7" in cls_t3["unresolvedAndOpen"]
+    assert not any("Question string must never promote" in str(x) or "Rationale must never promote" in str(x) for x in [*cls_t3["confirmedHitlFacts"], *cls_t3["acceptedCaseFacts"]])
+
+    # T8: After canonical join completes, another native compaction keeps the complete association without losing request/rule/revision!
+    s_t8 = preserve_critical_context_in_summary("Cycle T8", joined_msgs)
+    cls_t8 = classify_critical_legal_evidence_context([HumanMessage(content=s_t8, additional_kwargs={"lc_source": "summarization"})])
+    assert any("fact-target-right::req=hr-target::reqRev=7::rev=5::rule=ER-TARGET::criteria=C-2" in h for h in cls_t8["confirmedHitlFacts"])
+
+    # T5: Detail recovery of statement + caseRevision WITHOUT calling OBJECT_INDEX and WITHOUT evidenceIds MUST remain incomplete!
+    t5_msgs = [ToolMessage(content=json.dumps(pg_facts, ensure_ascii=False), tool_call_id="t5pg", name="get_assessment_context_page")]
+    off = 0
+    while off is not None:
+        fr = json.loads(tools["get_assessment_context_detail"].invoke({"snapshot_token": snap, "collection": "facts", "index": 2, "pointer": "/statement", "offset": off, "max_chars": 2000}))
+        t5_msgs.append(ToolMessage(content=json.dumps(fr, ensure_ascii=False), tool_call_id=f"t5f-{off}", name="get_assessment_context_detail"))
+        off = fr["detail"]["nextOffset"]
+    rev_det = json.loads(tools["get_assessment_context_detail"].invoke({"snapshot_token": snap, "collection": "facts", "index": 2, "pointer": "/caseRevision"}))
+    t5_msgs.append(ToolMessage(content=json.dumps(rev_det, ensure_ascii=False), tool_call_id="t5r", name="get_assessment_context_detail"))
+    cls_t5_missing_evs = classify_critical_legal_evidence_context(t5_msgs)
+    assert any("INCOMPLETE_DETAIL_READ:facts:id=fact-t5-no-idx:" in u and "missing_metadata=evidenceIds" in u for u in cls_t5_missing_evs["unresolvedAndOpen"])
+    assert not any("fact-t5-no-idx" in f for f in cls_t5_missing_evs["acceptedCaseFacts"])
+    # Now recover /evidenceIds cleanly -> clears INCOMPLETE_DETAIL_READ!
+    evs_det = json.loads(tools["get_assessment_context_detail"].invoke({"snapshot_token": snap, "collection": "facts", "index": 2, "pointer": "/evidenceIds"}))
+    t5_msgs.append(ToolMessage(content=json.dumps(evs_det, ensure_ascii=False), tool_call_id="t5e", name="get_assessment_context_detail"))
+    cls_t5_done = classify_critical_legal_evidence_context(t5_msgs)
+    assert not any("INCOMPLETE_DETAIL_READ:facts:id=fact-t5-no-idx:" in u for u in cls_t5_done["unresolvedAndOpen"])
+    assert any("fact-t5-no-idx" in f and "::rev=6::" in f and "END-T5" in f for f in cls_t5_done["acceptedCaseFacts"])
+
+    # T6: Fresh fact while related request remains OPEN/unresolved cannot confirm!
+    cls_t6 = classify_critical_legal_evidence_context([
+        ToolMessage(content=json.dumps({"ok": True, "collection": "facts", "items": [{"factId": "fact-t6", "kind": "HUMAN_CONFIRMATION", "state": "ACTIVE", "authority": "HUMAN_CONFIRMED", "caseRevision": 9, "statement": "Fresh text", "evidenceIds": []}]}), tool_call_id="t6f", name="get_assessment_context_page"),
+        ToolMessage(content=json.dumps({"ok": True, "collection": "humanRequests", "items": [{"requestId": "hr-t6", "assessmentRuleId": "ER-T6", "status": "OPEN", "requestRevision": 9, "resolvedFactId": "fact-t6"}]}), tool_call_id="t6h", name="get_assessment_context_page"),
+    ])
+    assert cls_t6["confirmedHitlFacts"] == [] and "OPEN:hr-t6:ER-T6" in cls_t6["unresolvedAndOpen"]
+
+    # Scripted observer invariant check: _ObservingAgentModel does not use `not item_rule or item_rule == rule_id` shortcut!
+    import inspect
+
+    obs_src = inspect.getsource(cr_mod.run_p19_production_compaction_and_resume_trial)
+    assert "not item_rule or item_rule == rule_id" not in obs_src
+    assert "not target_hitl_fact_ids or fid in target_hitl_fact_ids" not in obs_src
+
+
+def test_p19_r6_executable_negative_controls(tmp_path: Path) -> None:
+    """R6 §6 Negative Controls: Controlled relaxations of each R6 guard prove the combined regressions catch all 4 failure modes."""
+    import middleware.working_context_policy as wcp
+
+    # NC1: Controlled weakening simulating omitted-request RESOLVED replay when prior overflow gate is stripped.
+    prior_sum = preserve_critical_context_in_summary("Cycle", [
+        ToolMessage(content=json.dumps({"ok": True, "collection": "facts", "items": [{"factId": f"fact-ov-{i}", "caseRevision": i + 10, "state": "INVALIDATED", "authority": "HUMAN_CONFIRMED", "statement": "bad"}]}), tool_call_id=f"nf-{i}", name="get_assessment_context_page")
+        for i in range(45)
+    ])
+    stale_res = ToolMessage(content=json.dumps({"ok": True, "resolved": True, "request": {"requestId": "hr-om", "assessmentRuleId": "ER-1", "requestRevision": 1, "caseRevision": 1, "resolvedFactId": "fact-om", "answer": "Old"}}), tool_call_id="nr", name="open_human_request")
+    assert wcp.classify_critical_legal_evidence_context([HumanMessage(content=prior_sum, additional_kwargs={"lc_source": "summarization"}), stale_res])["confirmedHitlFacts"] == []
+    stripped_prior = "\n".join(ln for ln in prior_sum.splitlines() if not ln.startswith("- INVALIDATION_STATE_JSON:"))
+    with pytest.raises(AssertionError):
+        assert wcp.classify_critical_legal_evidence_context([HumanMessage(content=stripped_prior, additional_kwargs={"lc_source": "summarization"}), stale_res])["confirmedHitlFacts"] == []
+
+    # NC2: Supplying explicit integer caseRevision clears MISSING_FACT_REVISION whereas omitting caseRevision blocks confirmation.
+    no_crev = ToolMessage(content=json.dumps({"ok": True, "resolved": True, "request": {"requestId": "hr-nc2r", "assessmentRuleId": "ER-1", "requestRevision": 2, "resolvedFactId": "fact-nc2r", "answer": "No rev"}}), tool_call_id="n2a", name="open_human_request")
+    with_crev = ToolMessage(content=json.dumps({"ok": True, "resolved": True, "request": {"requestId": "hr-nc2r", "assessmentRuleId": "ER-1", "requestRevision": 2, "caseRevision": 2, "resolvedFactId": "fact-nc2r", "answer": "With rev"}}), tool_call_id="n2b", name="open_human_request")
+    assert wcp.classify_critical_legal_evidence_context([no_crev])["confirmedHitlFacts"] == []
+    with pytest.raises(AssertionError):
+        assert wcp.classify_critical_legal_evidence_context([with_crev])["confirmedHitlFacts"] == []
+
+    # NC3: Adding explicit request linkage converts standalone fact into confirmed HITL; unrelated-first fact alone cannot bind ER-TARGET.
+    wrong_first = ToolMessage(content=json.dumps({"ok": True, "collection": "facts", "items": [
+        {"factId": "fact-sa-wrong", "caseRevision": 1, "kind": "HUMAN_CONFIRMATION", "state": "ACTIVE", "authority": "HUMAN_CONFIRMED", "statement": "Wrong rule ans", "evidenceIds": []},
+        {"factId": "fact-sa", "caseRevision": 2, "kind": "HUMAN_CONFIRMATION", "state": "ACTIVE", "authority": "HUMAN_CONFIRMED", "statement": "Standalone", "evidenceIds": []},
+    ]}), tool_call_id="n3a", name="get_assessment_context_page")
+    linked_req = ToolMessage(content=json.dumps({"ok": True, "collection": "humanRequests", "items": [{"requestId": "hr-sa", "assessmentRuleId": "ER-SA", "status": "RESOLVED", "requestRevision": 2, "resolvedFactId": "fact-sa", "answers": [{"answer": "Standalone", "requestRevision": 2}]}]}), tool_call_id="n3b", name="get_assessment_context_page")
+    assert wcp.classify_critical_legal_evidence_context([wrong_first])["confirmedHitlFacts"] == []
+    with pytest.raises(AssertionError):
+        assert wcp.classify_critical_legal_evidence_context([wrong_first, linked_req])["confirmedHitlFacts"] == []
+    cls_joined_sa = wcp.classify_critical_legal_evidence_context([wrong_first, linked_req])
+    assert any("fact-sa::" in h and "ER-SA" in h for h in cls_joined_sa["confirmedHitlFacts"])
+    assert not any("fact-sa-wrong" in h for h in cls_joined_sa["confirmedHitlFacts"])
+
+    # NC4: Omitting evidenceIds without OBJECT_INDEX keeps INCOMPLETE_DETAIL_READ; supplying evidenceIds clears it.
+    pg_inc = ToolMessage(content=json.dumps({"ok": True, "collection": "facts", "snapshotToken": "s4", "items": [{"factId": "fact-d4", "kind": "HUMAN_CONFIRMATION", "state": "ACTIVE", "authority": "HUMAN_CONFIRMED", "detailRequired": True, "detailIndex": 0}]}), tool_call_id="n4p", name="get_assessment_context_page")
+    det_s = ToolMessage(content=json.dumps({"ok": True, "collection": "facts", "index": 0, "snapshotToken": "s4", "detail": {"kind": "VALUE", "pointer": "/statement", "value": "Body"}}), tool_call_id="n4s", name="get_assessment_context_detail")
+    det_r = ToolMessage(content=json.dumps({"ok": True, "collection": "facts", "index": 0, "snapshotToken": "s4", "detail": {"kind": "VALUE", "pointer": "/caseRevision", "value": 3}}), tool_call_id="n4r", name="get_assessment_context_detail")
+    det_e = ToolMessage(content=json.dumps({"ok": True, "collection": "facts", "index": 0, "snapshotToken": "s4", "detail": {"kind": "VALUE", "pointer": "/evidenceIds", "value": []}}), tool_call_id="n4e", name="get_assessment_context_detail")
+    assert any("missing_metadata=evidenceIds" in u for u in wcp.classify_critical_legal_evidence_context([pg_inc, det_s, det_r])["unresolvedAndOpen"])
+    with pytest.raises(AssertionError):
+        assert any("missing_metadata=evidenceIds" in u for u in wcp.classify_critical_legal_evidence_context([pg_inc, det_s, det_r, det_e])["unresolvedAndOpen"])

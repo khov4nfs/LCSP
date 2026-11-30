@@ -108,6 +108,9 @@ _NON_AUTHORITATIVE_TOOLS = frozenset(
 
 _INVALIDATED_STATES = frozenset({"INVALIDATED", "SUPERSEDED", "RETRACTED", "REVOKED", "REJECTED", "STALE"})
 _NON_EFFECTIVE_LEGAL_STATUSES = frozenset({"REPEALED", "FUTURE", "UNKNOWN", "NOT_YET_EFFECTIVE", "SUPERSEDED"})
+_UNRESOLVED_HUMAN_REQUEST_STATUSES = frozenset({"OPEN", "UNKNOWN"})
+_NON_RESOLVED_TERMINAL_REQUEST_STATUSES = frozenset({"SUPERSEDED", "CANCELLED"})
+_BLOCKING_HUMAN_REQUEST_STATES = frozenset({"OPEN", "UNKNOWN", "AMBIGUOUS_ORDER", "SUPERSEDED", "CANCELLED"})
 
 _RULE_ID_RE = re.compile(r"\b(?:VN-[A-Z0-9-]+|ER-[A-Za-z0-9-]+|ar-[A-Za-z0-9-]+)\b")
 _EVIDENCE_ID_RE = re.compile(r"\b(?:ev-[A-Za-z0-9-]+|sc-[A-Za-z0-9-]+)\b")
@@ -938,6 +941,37 @@ class _BoundedLedgerBucket:
         else:
             self.unlisted_remainder += 1
 
+    def add_priority(self, value: str) -> None:
+        """Business purpose: Record a high-priority global watermark (such as overflow or replay quarantine) so it stays visible in `inline` even when earlier per-item entries reached `max_inline`.
+
+        Business rules:
+        - Preserves `len(self.inline) <= self.max_inline` without dropping the displaced per-item entry (moving it to `overflow_keys` or `unlisted_remainder`).
+
+        Execution flow:
+        1. Skip duplicates or insert directly if below `max_inline`.
+        2. When full, demote the last non-watermark inline item into overflow tracking and prepend the priority item.
+
+        Failure cases:
+        - Empty inputs are ignored cleanly.
+
+        Side effects:
+        - Mutates `inline`, `overflow_keys`, and `unlisted_remainder` in memory.
+        """
+        cleaned = str(value).replace("\r\n", "\n").strip()
+        if not cleaned or cleaned in self._seen_keys:
+            return
+        self._seen_keys.add(cleaned)
+        if len(self.inline) < self.max_inline:
+            self.inline.insert(0, cleaned)
+            return
+        displaced = self.inline.pop()
+        compact = self._compact_key(displaced)
+        if compact and compact not in self.overflow_keys and len(self.overflow_keys) < _MAX_OVERFLOW_KEYS:
+            self.overflow_keys.append(compact)
+        else:
+            self.unlisted_remainder += 1
+        self.inline.insert(0, cleaned)
+
     def remove_where(self, predicate: Any) -> None:
         """Business purpose: Remove superseded or resolved items during authoritative state reconciliation.
 
@@ -1301,6 +1335,8 @@ def classify_critical_legal_evidence_context(
     fact_state_by_id: dict[str, dict[str, Any]] = {}
     evidence_state_by_id: dict[str, dict[str, Any]] = {}
     request_revisions: dict[str, dict[str, Any]] = {}
+    projected_facts_by_id: dict[str, dict[str, Any]] = {}
+    resolved_requests_by_fact: dict[str, dict[str, dict[str, Any]]] = {}
     snapshot_identity_map: dict[tuple[str, str, int], dict[str, Any]] = {}
     partial_detail_objects: dict[tuple[str, str, int], dict[str, Any]] = {}
     expected_detail_keys: dict[tuple[str, str, int], set[str]] = {}
@@ -1487,6 +1523,11 @@ def classify_critical_legal_evidence_context(
                 "ruleId": rule_id or prev_f.get("ruleId") or "",
             }
             hitl_bucket.remove_where(lambda item, _fid=dfid: item.startswith(f"{_fid}::") or f"factId={_fid}" in item)
+            if dfid in resolved_requests_by_fact:
+                for rk in list(resolved_requests_by_fact[dfid].keys()):
+                    rk_req, _, rk_rule = rk.partition("::")
+                    if rk_req == request_id and (not rule_id or not rk_rule or rk_rule == rule_id):
+                        resolved_requests_by_fact[dfid].pop(rk, None)
         if len(hitl_bucket.inline) + len(hitl_bucket.overflow_keys) < prior_count or removed_keys:
             contradictions_bucket.add(f"HITL_{reason}:{request_id}" + (f":{rule_id}" if rule_id else ""))
 
@@ -1631,48 +1672,69 @@ def classify_critical_legal_evidence_context(
         allow_resolve_request: bool = False,
         source_req_rev: int | None = None,
         from_fresh_snapshot: bool = False,
+        criterion_ids: Sequence[str] = (),
     ) -> None:
         """Business purpose: Record an accepted, non-invalidated HITL fact only after request, revision, overflow-replay, and conflict guards succeed.
 
         Business rules:
-        - Refuses to promote invalidated facts, demoted facts, or facts linked to an OPEN/UNKNOWN request unless coming from a newer valid canonical request resolution.
-        - Rejects replayed pre-overflow facts when reconciliation overflow occurred until re-verified through a fresh post-summary canonical snapshot.
-        - Removes unresolved request markers strictly AFTER revision and conflict validation succeed.
+        - Refuses to promote invalidated facts, demoted facts, or facts linked to an OPEN/UNKNOWN/SUPERSEDED/CANCELLED request unless coming from a newer valid canonical request resolution.
+        - Rejects replayed pre-overflow facts and RESOLVED human-request replays when reconciliation overflow occurred until both request and fact are re-verified from a fresh post-summary canonical snapshot.
+        - Requires explicit integer `caseRevision` and verified request linkage (`request_id`) before promoting `CONFIRMED_HITL_FACTS_DO_NOT_REASK` or clearing unresolved markers.
         - Rejects same-revision conflicting values into contradictions and unresolved re-read obligations instead of last-message-wins.
 
         Execution flow:
         1. Abort if `fact_id` is invalidated or subject to an unresolved post-overflow replay hold.
-        2. Verify matching `request_revisions` and `fact_state_by_id` do not hold a current `OPEN`/`UNKNOWN`/`DEMOTED` blocker against this ingestion path.
-        3. Verify revision monotonicity and answer hash agreement against `fact_state_by_id`.
-        4. Record active binding (marking missing `caseRevision` explicitly as `UNSPECIFIED`) and clear resolved request markers last.
+        2. Verify matching `request_revisions` and `fact_state_by_id` do not hold a blocking or demoted state against this ingestion path.
+        3. Require explicit integer `caseRevision` and verified `request_id` (routing standalone facts without request association cleanly to `acceptedCaseFacts` instead of inventing `req=resolved`).
+        4. Record active HITL binding and clear matching unresolved request markers last.
 
         Failure cases:
-        - Stale, demoted, conflicting, or unverified post-overflow inputs leave active HITL state unchanged and retain unresolved obligations cleanly.
+        - Stale, demoted, conflicting, missing-revision, standalone, or unverified post-overflow inputs leave request-bound confirmation inactive and retain recovery obligations cleanly.
 
         Side effects:
-        - Updates local HITL, unresolved, contradiction, fact state, and structured-binding containers.
+        - Updates local HITL, case-fact, unresolved, contradiction, fact state, and structured-binding containers.
         """
         fid = fact_id.strip()
         if not fid or fid in invalidated_fact_ids:
             return
-        recovery_hint = _collection_recovery_hint("facts")
-        if (
-            seen_prior_summary
-            and (prior_reconciliation_omitted["facts"] > 0 or prior_reconciliation_omitted["requests"] > 0)
-            and not from_fresh_snapshot
-            and not allow_resolve_request
-            and fid not in fact_state_by_id
-        ):
-            unresolved_bucket.add(f"UNVERIFIED_POST_OVERFLOW_REPLAY:facts:{fid}:{recovery_hint}")
+        req_clean = (request_id or "").strip()
+        rule_clean = (rule_id or "").strip()
+        recovery_hint = _collection_recovery_hint("humanRequests" if allow_resolve_request else "facts")
+        overflow_active = seen_prior_summary and (
+            prior_reconciliation_omitted["facts"] > 0 or prior_reconciliation_omitted["requests"] > 0
+        )
+        matching_reqs = _matching_unresolved_request_states(req_clean or None, rule_clean or None, fid)
+        req_known = bool(
+            req_clean
+            and (
+                f"{req_clean}::{rule_clean}" in request_revisions
+                or any(skey.startswith(f"{req_clean}::") for skey in request_revisions)
+            )
+        )
+        fact_known = fid in fact_state_by_id
+        if overflow_active and not from_fresh_snapshot and (not fact_known or (allow_resolve_request and not req_known)):
+            src_kind = "humanRequests" if allow_resolve_request else "facts"
+            tid = f"{req_clean}:{fid}" if (allow_resolve_request and req_clean) else fid
+            unresolved_bucket.add_priority(f"UNVERIFIED_POST_OVERFLOW_REPLAY:{src_kind}:{tid}:{_collection_recovery_hint(src_kind)}")
             return
 
-        matching_reqs = _matching_unresolved_request_states(request_id, rule_id, fid)
         for _, req_info in matching_reqs:
-            if str(req_info.get("status") or "") in {"OPEN", "UNKNOWN", "AMBIGUOUS_ORDER"}:
+            req_st = str(req_info.get("status") or "")
+            if req_st in _NON_RESOLVED_TERMINAL_REQUEST_STATUSES:
+                return
+            if req_st in {"OPEN", "UNKNOWN", "AMBIGUOUS_ORDER"}:
                 if not allow_resolve_request:
                     return
 
         rev_int = case_rev if isinstance(case_rev, int) and not isinstance(case_rev, bool) else None
+        if rev_int is None:
+            unresolved_bucket.add_priority(
+                f"MISSING_FACT_REVISION:{'humanRequests' if req_clean else 'facts'}:fact={fid}"
+                + (f":req={req_clean}" if req_clean else "")
+                + f":{_collection_recovery_hint('facts')}"
+            )
+            return
+
         prev_info = fact_state_by_id.get(fid)
         if prev_info is not None:
             prev_state = str(prev_info.get("state") or "").upper()
@@ -1687,14 +1749,13 @@ def classify_critical_legal_evidence_context(
                     )
                 )
                 allowed_by_newer_fact_rev = (
-                    not any(str(ri.get("status") or "") in {"OPEN", "UNKNOWN", "AMBIGUOUS_ORDER"} for _, ri in matching_reqs)
-                    and rev_int is not None
+                    not any(str(ri.get("status") or "") in _BLOCKING_HUMAN_REQUEST_STATES for _, ri in matching_reqs)
                     and prev_rev is not None
                     and rev_int > prev_rev
                 )
                 if not (allowed_by_req_reresolve or allowed_by_newer_fact_rev):
                     return
-            if rev_int is not None and prev_rev is not None and rev_int < prev_rev:
+            if prev_rev is not None and rev_int < prev_rev:
                 return
 
         bounded_ans, ans_sha, is_incomplete = _format_bounded_text(answer_text, recovery_hint)
@@ -1709,12 +1770,13 @@ def classify_critical_legal_evidence_context(
                 and source_req_rev > int(prev_demoted_rev)
             )
             if prev_sha and prev_sha != ans_sha:
-                if (rev_int is not None and prev_rev is not None and rev_int > prev_rev) or strictly_newer_req:
+                if (prev_rev is not None and rev_int > prev_rev) or strictly_newer_req:
                     hitl_bucket.remove_where(lambda item: item.startswith(f"{fid}::"))
+                    case_facts_bucket.remove_where(lambda item: item.startswith(f"{fid}[") or item.startswith(f"{fid}::"))
                 else:
                     hitl_bucket.remove_where(lambda item: item.startswith(f"{fid}::"))
                     structured_hitl.pop(fid, None)
-                    contradictions_bucket.add(f"CONFLICTING_FACT_REVISION:{fid}:rev={rev_int if rev_int is not None else 'UNKNOWN'}")
+                    contradictions_bucket.add(f"CONFLICTING_FACT_REVISION:{fid}:rev={rev_int}")
                     unresolved_bucket.add(f"CONFLICT_RE_READ_FACT:{fid}:{recovery_hint}")
                     return
 
@@ -1722,47 +1784,132 @@ def classify_critical_legal_evidence_context(
             "state": "ACTIVE",
             "revision": rev_int,
             "answerSha256": ans_sha,
-            "ruleId": rule_id,
-            **({"demotedByRequestId": request_id} if request_id else {}),
+            "ruleId": rule_clean,
+            **({"demotedByRequestId": req_clean} if req_clean else {}),
         }
-        rev_str = str(rev_int) if rev_int is not None else "UNSPECIFIED"
-        entry = (
-            f"{fid}::req={request_id or 'resolved'}::rev={rev_str}"
-            + (f"::rule={rule_id}" if rule_id else "")
-            + f"::sha256={ans_sha}"
-            + (f": {bounded_ans}" if bounded_ans else "")
-        )
-        hitl_bucket.add(entry, recovery_key=f"{fid}::req={request_id or ''}::sha256={ans_sha}")
+
+        if not req_clean:
+            case_facts_bucket.add(
+                f"{fid}[HUMAN_CONFIRMED]::rev={rev_int}::sha256={ans_sha}: {bounded_ans}",
+                recovery_key=fid,
+            )
+            if from_fresh_snapshot:
+                unresolved_bucket.remove_where(lambda item: item.startswith(f"UNVERIFIED_POST_OVERFLOW_REPLAY:facts:{fid}:"))
+            return
+
+        crit_list = [str(c).strip() for c in criterion_ids if isinstance(c, str) and str(c).strip()]
+        req_rev_part = f"::reqRev={source_req_rev}" if source_req_rev is not None else ""
+        rule_part = f"::rule={rule_clean}" if rule_clean else ""
+        crit_part = f"::criteria={','.join(crit_list)}" if crit_list else ""
+        binding_tok = f"{fid}::req={req_clean}{req_rev_part}::rev={rev_int}{rule_part}{crit_part}::sha256={ans_sha}"
+        entry = f"{binding_tok}: {bounded_ans}" if bounded_ans else binding_tok
+        hitl_bucket.add(entry, recovery_key=f"{fid}::req={req_clean}::sha256={ans_sha}")
         structured_hitl[fid] = {
             "factId": fid,
-            "requestId": request_id,
-            "assessmentRuleId": rule_id,
-            "caseRevision": rev_str,
+            "requestId": req_clean,
+            "requestRevision": source_req_rev,
+            "assessmentRuleId": rule_clean,
+            "criterionIds": crit_list,
+            "caseRevision": rev_int,
             "answerSha256": ans_sha,
             "isComplete": not is_incomplete,
-            "bindingToken": f"{fid}::req={request_id or 'resolved'}::rev={rev_str}" + (f"::rule={rule_id}" if rule_id else "") + f"::sha256={ans_sha}",
+            "bindingToken": binding_tok,
         }
+        unresolved_bucket.remove_where(
+            lambda item: item.startswith(f"MISSING_FACT_REVISION:") and f"fact={fid}" in item
+        )
+        unresolved_bucket.remove_where(
+            lambda item: item.startswith(f"UNVERIFIED_REQUEST_BINDING:") and f"fact={fid}" in item
+        )
         if from_fresh_snapshot:
-            unresolved_bucket.remove_where(lambda item: item.startswith(f"UNVERIFIED_POST_OVERFLOW_REPLAY:facts:{fid}:"))
-        if request_id and (allow_resolve_request or not any(str(ri.get("status") or "") in {"OPEN", "UNKNOWN", "AMBIGUOUS_ORDER"} for _, ri in matching_reqs)):
-            _remove_unresolved_request(request_id, rule_id)
+            unresolved_bucket.remove_where(
+                lambda item: item.startswith(f"UNVERIFIED_POST_OVERFLOW_REPLAY:facts:{fid}:")
+                or item.startswith(f"UNVERIFIED_POST_OVERFLOW_REPLAY:humanRequests:{req_clean}:")
+            )
+        if allow_resolve_request or not any(str(ri.get("status") or "") in _BLOCKING_HUMAN_REQUEST_STATES for _, ri in matching_reqs):
+            _remove_unresolved_request(req_clean, rule_clean or None)
+
+    def _try_complete_request_fact_join(fact_id: str) -> bool:
+        """Business purpose: Promote confirmed HITL authority only when canonical human-request resolution joins cleanly with complete projected fact metadata.
+
+        Business rules:
+        - Production `facts` omit `requestId` and `assessmentRuleId`, while `humanRequests` may omit `fact.caseRevision`.
+        - Joins `fact.factId == humanRequest.resolvedFactId` and enforces explicit integer `caseRevision`, non-negative `requestRevision`, `RESOLVED` status, active rule/criterion binding, and post-overflow freshness on BOTH sides.
+
+        Execution flow:
+        1. Verify a complete active projected fact entry exists for `fact_id`.
+        2. Inspect resolved human-request candidates pointing to `fact_id`, validate current request state and post-overflow freshness, and call `_record_authoritative_hitl_fact`.
+
+        Failure cases:
+        - Missing request, blocked/unresolved request status, missing revisions, or unverified post-overflow replay returns `False` without promoting confirmation or clearing unresolved markers.
+
+        Side effects:
+        - Delegates validated HITL promotion to `_record_authoritative_hitl_fact`.
+        """
+        fid = fact_id.strip()
+        fact_info = projected_facts_by_id.get(fid)
+        req_map = resolved_requests_by_fact.get(fid)
+        if not fact_info or not req_map:
+            return False
+        crev = fact_info.get("caseRevision")
+        if isinstance(crev, bool) or not isinstance(crev, int):
+            return False
+        stmt = str(fact_info.get("statement") or "").strip()
+        if not stmt or str(fact_info.get("state") or "").upper() != "ACTIVE" or fid in invalidated_fact_ids:
+            return False
+        overflow_active = seen_prior_summary and (
+            prior_reconciliation_omitted["facts"] > 0 or prior_reconciliation_omitted["requests"] > 0
+        )
+        joined_any = False
+        for scope_key, req_info in list(req_map.items()):
+            req_st_row = request_revisions.get(scope_key)
+            if req_st_row is not None and str(req_st_row.get("status") or "") != "RESOLVED":
+                continue
+            r_id = str(req_info.get("requestId") or "").strip()
+            r_rule = str(req_info.get("ruleId") or "").strip()
+            r_rev = req_info.get("reqRevision")
+            if not r_id or str(req_info.get("resolvedFactId") or "").strip() != fid:
+                continue
+            if isinstance(r_rev, bool) or not isinstance(r_rev, int) or r_rev < 0:
+                continue
+            both_fresh = bool(fact_info.get("fromFreshSnapshot")) and bool(req_info.get("fromFreshSnapshot"))
+            retained_both = bool(req_info.get("retainedBaseline")) and bool(fact_info.get("retainedBaseline"))
+            if overflow_active and not (both_fresh or retained_both):
+                unresolved_bucket.add(
+                    f"UNVERIFIED_POST_OVERFLOW_REPLAY:humanRequests:{r_id}:{fid}:{_collection_recovery_hint('humanRequests')}"
+                )
+                continue
+            _record_authoritative_hitl_fact(
+                fact_id=fid,
+                request_id=r_id,
+                answer_text=stmt or str(req_info.get("answerText") or ""),
+                rule_id=r_rule or None,
+                case_rev=crev,
+                allow_resolve_request=True,
+                source_req_rev=r_rev,
+                from_fresh_snapshot=both_fresh or bool(req_info.get("fromFreshSnapshot") and fact_info.get("retainedBaseline")),
+                criterion_ids=tuple(req_info.get("criterionIds") or ()),
+            )
+            joined_any = fid in structured_hitl
+        return joined_any
 
     def _process_fact_record(fact: Mapping[str, Any], *, from_fresh_snapshot: bool = False) -> None:
-        """Business purpose: Reconcile one authoritative fact mapping into invalidated, HITL, or case-fact authority.
+        """Business purpose: Reconcile one authoritative fact mapping into invalidated, standalone fact, or joined HITL authority.
 
         Business rules:
         - Enforces assessment isolation, invalidation/demotion non-resurrection, overflow-replay quarantine, revision consistency, and detail-required incompleteness tracking.
-        - Never substitutes unrelated current case revision values when a fact omits `caseRevision`.
+        - Never substitutes unrelated current case revision values or invents request associations (`req=resolved`) for projected `facts` rows lacking `requestId`/`assessmentRuleId`.
 
         Execution flow:
         1. Validate assessment scope and extract fact ID and lifecycle status.
-        2. Demote invalidated facts, guard against demoted/post-overflow stale replays, mark `detailRequired` rows unresolved until complete metadata+content recovery, or record active HITL/case facts.
+        2. Demote invalidated facts, hold incomplete `detailRequired` rows, or store verified standalone projected facts in `projected_facts_by_id` and `case_facts_bucket`.
+        3. Invoke `_try_complete_request_fact_join` when a projected HUMAN fact lacks direct request scoping, or delegate direct explicit request-scoped fact mutations cleanly.
 
         Failure cases:
         - Foreign assessment IDs are quarantined into `foreign_contamination`; incomplete page rows or missing metadata keep explicit recovery obligations.
 
         Side effects:
-        - Mutates classification buckets and fact state tracking.
+        - Mutates classification buckets, `projected_facts_by_id`, and `fact_state_by_id`.
         """
         if expected_assessment and isinstance(fact.get("assessmentId"), str) and fact["assessmentId"] != expected_assessment:
             _add_unique(foreign_contamination, f"foreign_assessmentId={fact['assessmentId']}")
@@ -1782,29 +1929,78 @@ def classify_critical_legal_evidence_context(
             unresolved_bucket.add(f"INCOMPLETE_DETAIL_READ:facts:id={fid}:index={d_idx}")
             return
         authority = str(fact.get("authority") or "").upper()
-        ans_text = str(fact.get("answer") or fact.get("statement") or "")
-        req_id = fact.get("requestId")
-        if "HUMAN" in authority or fact.get("kind") == "HUMAN_CONFIRMATION":
-            _record_authoritative_hitl_fact(
-                fact_id=fid,
-                request_id=str(req_id) if req_id else None,
-                answer_text=ans_text,
-                rule_id=rule_val or None,
-                case_rev=fact.get("caseRevision"),
-                allow_resolve_request=False,
-                from_fresh_snapshot=from_fresh_snapshot,
-            )
-            return
+        ans_text = str(fact.get("answer") or fact.get("statement") or "").strip()
+        req_id = str(fact.get("requestId") or "").strip()
         recovery_hint = _collection_recovery_hint("facts")
+        overflow_active = seen_prior_summary and (
+            prior_reconciliation_omitted["facts"] > 0 or prior_reconciliation_omitted["requests"] > 0
+        )
+        if "HUMAN" in authority or fact.get("kind") == "HUMAN_CONFIRMATION":
+            if req_id and rule_val:
+                _record_authoritative_hitl_fact(
+                    fact_id=fid,
+                    request_id=req_id,
+                    answer_text=ans_text,
+                    rule_id=rule_val,
+                    case_rev=fact.get("caseRevision"),
+                    allow_resolve_request=False,
+                    from_fresh_snapshot=from_fresh_snapshot,
+                )
+                return
+            # Canonical projected facts omit requestId/assessmentRuleId: hold in standalone facts and join via resolvedFactId.
+            if overflow_active and not from_fresh_snapshot and fid not in fact_state_by_id:
+                unresolved_bucket.add_priority(f"UNVERIFIED_POST_OVERFLOW_REPLAY:facts:{fid}:{recovery_hint}")
+                return
+            crev = fact.get("caseRevision")
+            rev_int = crev if isinstance(crev, int) and not isinstance(crev, bool) else None
+            if rev_int is None or not ans_text:
+                unresolved_bucket.add(f"MISSING_FACT_REVISION:facts:fact={fid}:{recovery_hint}")
+                return
+            prev_info = fact_state_by_id.get(fid)
+            if prev_info is not None:
+                prev_state = str(prev_info.get("state") or "").upper()
+                prev_rev = prev_info.get("revision")
+                if prev_state == "DEMOTED" and not (prev_rev is not None and rev_int > prev_rev):
+                    return
+                if prev_rev is not None and rev_int < prev_rev:
+                    return
+            stmt, fsha, _ = _format_bounded_text(ans_text, recovery_hint)
+            retained_base = fid in fact_state_by_id
+            projected_facts_by_id[fid] = {
+                "factId": fid,
+                "caseRevision": rev_int,
+                "kind": str(fact.get("kind") or "HUMAN_CONFIRMATION"),
+                "state": fstate,
+                "authority": authority,
+                "statement": ans_text,
+                "evidenceIds": list(fact["evidenceIds"]) if isinstance(fact.get("evidenceIds"), list) else [],
+                "fromFreshSnapshot": from_fresh_snapshot,
+                "retainedBaseline": retained_base,
+            }
+            case_facts_bucket.add(
+                f"{fid}[{authority or fact.get('kind') or 'HUMAN_CONFIRMED'}]::rev={rev_int}::sha256={fsha}: {stmt}",
+                recovery_key=fid,
+            )
+            fact_state_by_id[fid] = {
+                "state": "ACTIVE",
+                "revision": rev_int,
+                "answerSha256": fsha,
+                "ruleId": "",
+            }
+            if from_fresh_snapshot:
+                unresolved_bucket.remove_where(lambda item: item.startswith(f"UNVERIFIED_POST_OVERFLOW_REPLAY:facts:{fid}:"))
+            if not _try_complete_request_fact_join(fid) and overflow_active:
+                unresolved_bucket.add_priority(f"UNVERIFIED_REQUEST_BINDING:humanRequests:fact={fid}:{_collection_recovery_hint('humanRequests')}")
+            return
         if (
             seen_prior_summary
             and prior_reconciliation_omitted["facts"] > 0
             and not from_fresh_snapshot
             and fid not in fact_state_by_id
         ):
-            unresolved_bucket.add(f"UNVERIFIED_POST_OVERFLOW_REPLAY:facts:{fid}:{recovery_hint}")
+            unresolved_bucket.add_priority(f"UNVERIFIED_POST_OVERFLOW_REPLAY:facts:{fid}:{recovery_hint}")
             return
-        if any(str(ri.get("status") or "") in {"OPEN", "UNKNOWN", "AMBIGUOUS_ORDER"} for _, ri in _matching_unresolved_request_states(str(req_id) if req_id else None, rule_val, fid)):
+        if any(str(ri.get("status") or "") in _BLOCKING_HUMAN_REQUEST_STATES for _, ri in _matching_unresolved_request_states(str(req_id) if req_id else None, rule_val, fid)):
             return
         stmt, fsha, _ = _format_bounded_text(ans_text, recovery_hint)
         rev_int = fact.get("caseRevision") if isinstance(fact.get("caseRevision"), int) and not isinstance(fact.get("caseRevision"), bool) else None
@@ -1906,24 +2102,27 @@ def classify_critical_legal_evidence_context(
         answer_text: str = "",
         case_rev: Any = None,
         from_fresh_snapshot: bool = False,
+        criterion_ids: Sequence[str] = (),
+        from_direct_resolution: bool = False,
     ) -> None:
-        """Business purpose: Reconcile HITL request OPEN, UNKNOWN, and RESOLVED transitions using revision and rule scope.
+        """Business purpose: Reconcile HITL request OPEN, UNKNOWN, SUPERSEDED, CANCELLED, and RESOLVED transitions using revision, rule, and canonical fact join checks.
 
         Business rules:
         - Tracks latest revision state per `(request_id, rule_id)` (retaining prior `factId` linkage across reopening payloads) so distinct rules sharing a request never clobber each other.
-        - Reopened or UNKNOWN requests demote earlier confirmed bindings out of active HITL state and mark linked facts DEMOTED.
-        - Stale lower-revision responses never overwrite newer canonical transitions; equal-revision conflicts and unversioned ambiguous conflicts remain unresolved.
+        - Reopened (`OPEN`), `UNKNOWN`, `SUPERSEDED`, or `CANCELLED` requests demote earlier confirmed bindings out of active HITL state and mark linked facts `DEMOTED`.
+        - Quarantines historical post-overflow `RESOLVED` payloads whenever request or fact baseline was evicted and not verified through a fresh canonical snapshot.
+        - Requires explicit `requestRevision`, explicit integer `caseRevision`, verified `resolvedFactId`, and material statement/answer before confirming HITL or clearing unresolved state.
 
         Execution flow:
-        1. Look up prior transition state for `(request_id, rule_id)`.
-        2. Reject stale lower-revision transitions and mark unversioned or equal-revision conflicting transitions unresolved.
-        3. Either demote confirmed bindings and add `OPEN:`/`UNKNOWN_HITL:`, or record the confirmed HITL fact cleanly.
+        1. Validate ordering and equal-revision conflicts against `request_revisions`.
+        2. Reconcile `OPEN`/`UNKNOWN`, `SUPERSEDED`/`CANCELLED`, or post-overflow quarantined `RESOLVED` transitions safely without clearing recovery obligations.
+        3. Record canonical `RESOLVED` request metadata for `resolved_fact_id`, run `_try_complete_request_fact_join`, or delegate complete direct resolutions cleanly.
 
         Failure cases:
-        - Equal-revision or unversioned conflicting transitions keep recovery obligation rather than promoting unconfirmed authority.
+        - Stale transitions, post-overflow omitted replays, missing revisions, or absent material content keep recovery obligations cleanly without promoting confirmation.
 
         Side effects:
-        - Updates `request_revisions`, `fact_state_by_id`, `hitl_bucket`, `unresolved_bucket`, and `contradictions_bucket`.
+        - Updates `request_revisions`, `resolved_requests_by_fact`, `fact_state_by_id`, `hitl_bucket`, `unresolved_bucket`, `stale_bucket`, and `contradictions_bucket`.
         """
         scope_key = f"{request_id}::{rule_id}"
         prev = request_revisions.get(scope_key)
@@ -1934,7 +2133,9 @@ def classify_critical_legal_evidence_context(
             prev_kind = str(prev.get("status") or "")
             if rev_int >= 0 and prev_rev >= 0 and rev_int < prev_rev:
                 return
-            if (rev_int < 0 or prev_rev < 0) and prev_kind in {"OPEN", "UNKNOWN"} and status_kind == "RESOLVED":
+            if prev_kind in _NON_RESOLVED_TERMINAL_REQUEST_STATUSES and rev_int == prev_rev and status_kind == "RESOLVED":
+                return
+            if (rev_int < 0 or prev_rev < 0) and prev_kind in _UNRESOLVED_HUMAN_REQUEST_STATUSES and status_kind == "RESOLVED":
                 _demote_hitl_request_binding(request_id, rule_id, reason="AMBIGUOUS_ORDER", fact_id_hint=carried_fact_id, req_rev=rev_int if rev_int >= 0 else prev_rev)
                 unresolved_bucket.add(f"UNKNOWN_HITL:{request_id}" + (f":{rule_id}" if rule_id else ""))
                 return
@@ -1945,8 +2146,8 @@ def classify_critical_legal_evidence_context(
                 unresolved_bucket.add(f"UNKNOWN_HITL:{request_id}" + (f":{rule_id}" if rule_id else ""))
                 return
 
-        request_revisions[scope_key] = {"status": status_kind, "revision": rev_int, "factId": carried_fact_id}
-        if status_kind in {"OPEN", "UNKNOWN"}:
+        if status_kind in _UNRESOLVED_HUMAN_REQUEST_STATUSES:
+            request_revisions[scope_key] = {"status": status_kind, "revision": rev_int, "factId": carried_fact_id}
             _demote_hitl_request_binding(
                 request_id,
                 rule_id,
@@ -1955,18 +2156,85 @@ def classify_critical_legal_evidence_context(
                 req_rev=rev_int if rev_int >= 0 else None,
             )
             prefix = "UNKNOWN_HITL" if status_kind == "UNKNOWN" else "OPEN"
-            unresolved_bucket.add(f"{prefix}:{request_id}" + (f":{rule_id}" if rule_id else ""))
+            open_tok = f"{prefix}:{request_id}" + (f":{rule_id}" if rule_id else "")
+            if seen_prior_summary:
+                unresolved_bucket.add_priority(open_tok)
+            else:
+                unresolved_bucket.add(open_tok)
             return
-        if status_kind == "RESOLVED" and resolved_fact_id:
+
+        if status_kind in _NON_RESOLVED_TERMINAL_REQUEST_STATUSES:
+            request_revisions[scope_key] = {"status": status_kind, "revision": rev_int, "factId": carried_fact_id}
+            _demote_hitl_request_binding(
+                request_id,
+                rule_id,
+                reason=status_kind,
+                fact_id_hint=carried_fact_id,
+                req_rev=rev_int if rev_int >= 0 else None,
+            )
+            _remove_unresolved_request(request_id, rule_id or None)
+            stale_bucket.add(f"STALE_REQUEST:{request_id}:{status_kind}" + (f":{rule_id}" if rule_id else ""))
+            contradictions_bucket.add(f"REVISION_{status_kind}:REQUEST:{request_id}" + (f":{rule_id}" if rule_id else ""))
+            return
+
+        if status_kind == "RESOLVED":
+            overflow_active = seen_prior_summary and (
+                prior_reconciliation_omitted["facts"] > 0 or prior_reconciliation_omitted["requests"] > 0
+            )
+            req_known_in_retained = prev is not None
+            fact_known_in_retained = bool(resolved_fact_id and resolved_fact_id in fact_state_by_id)
+            if overflow_active and not from_fresh_snapshot and (not req_known_in_retained or not fact_known_in_retained):
+                target_key = f"{request_id}:{resolved_fact_id}" if resolved_fact_id else request_id
+                unresolved_bucket.add_priority(
+                    f"UNVERIFIED_POST_OVERFLOW_REPLAY:humanRequests:{target_key}:{_collection_recovery_hint('humanRequests')}"
+                )
+                return
+
+            if not resolved_fact_id or rev_int < 0:
+                unresolved_bucket.add(
+                    f"MISSING_REQUEST_REVISION:humanRequests:{request_id}"
+                    + (f":{rule_id}" if rule_id else "")
+                    + f":{_collection_recovery_hint('humanRequests')}"
+                )
+                return
+
+            request_revisions[scope_key] = {"status": "RESOLVED", "revision": rev_int, "factId": carried_fact_id}
+            crit_list = [str(c).strip() for c in criterion_ids if isinstance(c, str) and str(c).strip()]
+            resolved_requests_by_fact.setdefault(resolved_fact_id, {})[scope_key] = {
+                "requestId": request_id,
+                "ruleId": rule_id,
+                "criterionIds": crit_list,
+                "reqRevision": rev_int,
+                "resolvedFactId": resolved_fact_id,
+                "answerText": answer_text,
+                "fromFreshSnapshot": from_fresh_snapshot,
+                "retainedBaseline": bool(req_known_in_retained and fact_known_in_retained),
+            }
+            if _try_complete_request_fact_join(resolved_fact_id):
+                return
+
+            case_rev_int = case_rev if isinstance(case_rev, int) and not isinstance(case_rev, bool) else None
+            if case_rev_int is None:
+                unresolved_bucket.add_priority(
+                    f"MISSING_FACT_REVISION:humanRequests:fact={resolved_fact_id}:req={request_id}:{_collection_recovery_hint('facts')}"
+                )
+                return
+            if not answer_text.strip() or not from_direct_resolution:
+                unresolved_bucket.add_priority(
+                    f"PENDING_FACT_VERIFICATION:humanRequests:fact={resolved_fact_id}:req={request_id}:{_collection_recovery_hint('facts')}"
+                )
+                return
+
             _record_authoritative_hitl_fact(
                 fact_id=resolved_fact_id,
                 request_id=request_id,
                 answer_text=answer_text,
                 rule_id=rule_id or None,
-                case_rev=case_rev if case_rev is not None else None,
+                case_rev=case_rev_int,
                 allow_resolve_request=True,
-                source_req_rev=rev_int if rev_int >= 0 else None,
+                source_req_rev=rev_int,
                 from_fresh_snapshot=from_fresh_snapshot,
+                criterion_ids=crit_list,
             )
 
     def _clear_incomplete_detail_marker(coll: str, idx: int, rec_id: str = "") -> None:
@@ -2043,6 +2311,8 @@ def classify_critical_legal_evidence_context(
             if target_coll == "facts":
                 if not str(buf.get("factId") or "").strip():
                     missing.append("factId")
+                if not str(buf.get("kind") or "").strip():
+                    missing.append("kind")
                 if not str(buf.get("state") or buf.get("status") or "").strip():
                     missing.append("state")
                 if not str(buf.get("authority") or "").strip():
@@ -2050,10 +2320,12 @@ def classify_critical_legal_evidence_context(
                 crev = buf.get("caseRevision")
                 if isinstance(crev, bool) or not isinstance(crev, int):
                     missing.append("caseRevision")
+                if "evidenceIds" not in buf or not isinstance(buf.get("evidenceIds"), list):
+                    missing.append("evidenceIds")
                 if not str(buf.get("statement") or buf.get("answer") or "").strip():
                     missing.append("statement")
                 if expected_keys:
-                    for req_k in sorted(expected_keys & {"factId", "caseRevision", "kind", "state", "authority", "statement", "evidenceIds", "requestId", "assessmentRuleId"}):
+                    for req_k in sorted(expected_keys & {"requestId", "assessmentRuleId"}):
                         if req_k not in buf and req_k not in missing:
                             missing.append(req_k)
                 return (len(missing) == 0, missing)
@@ -2392,17 +2664,18 @@ def classify_critical_legal_evidence_context(
                     continue
                 hstatus = str(hr.get("status") or "").upper()
                 hr_rule = str(hr.get("assessmentRuleId") or "")
+                hr_criteria = hr.get("criterionIds") if isinstance(hr.get("criterionIds"), Sequence) and not isinstance(hr.get("criterionIds"), (str, bytes)) else ()
                 if hr_rule:
                     rules_bucket.add(hr_rule)
                 answers = hr.get("answers") if isinstance(hr.get("answers"), Sequence) else []
                 latest_ans = answers[-1] if answers and isinstance(answers[-1], Mapping) else {}
-                req_rev_val = latest_ans.get("requestRevision") or hr.get("requestRevision") or hr.get("caseRevision")
+                req_rev_val = latest_ans.get("requestRevision") if latest_ans.get("requestRevision") is not None else hr.get("requestRevision")
                 req_rev_int = req_rev_val if isinstance(req_rev_val, int) and not isinstance(req_rev_val, bool) else None
                 if hr.get("detailRequired") is True and "answers" not in hr and "answer" not in hr and "resolvedFactId" not in hr:
                     d_idx = hr.get("detailIndex")
                     unresolved_bucket.add(f"INCOMPLETE_DETAIL_READ:humanRequests:id={rid}:index={d_idx}")
                     continue
-                if hstatus in {"OPEN", "UNKNOWN"} or latest_ans.get("doesNotKnow") is True:
+                if hstatus in _UNRESOLVED_HUMAN_REQUEST_STATUSES or latest_ans.get("doesNotKnow") is True:
                     status_kind = "UNKNOWN" if (hstatus == "UNKNOWN" or latest_ans.get("doesNotKnow") is True) else "OPEN"
                     _reconcile_human_request(
                         request_id=rid,
@@ -2411,16 +2684,34 @@ def classify_critical_legal_evidence_context(
                         req_rev=req_rev_int,
                         from_fresh_snapshot=from_fresh,
                     )
+                elif hstatus in _NON_RESOLVED_TERMINAL_REQUEST_STATUSES:
+                    _reconcile_human_request(
+                        request_id=rid,
+                        rule_id=hr_rule,
+                        status_kind=hstatus,
+                        req_rev=req_rev_int,
+                        resolved_fact_id=hr["resolvedFactId"].strip() if isinstance(hr.get("resolvedFactId"), str) and hr["resolvedFactId"].strip() else None,
+                        from_fresh_snapshot=from_fresh,
+                    )
                 elif hstatus == "RESOLVED" and isinstance(hr.get("resolvedFactId"), str) and hr["resolvedFactId"].strip():
+                    safe_answer = ""
+                    if latest_ans and latest_ans.get("doesNotKnow") is not True:
+                        raw_ans = latest_ans.get("answer")
+                        if isinstance(raw_ans, str):
+                            safe_answer = raw_ans
+                    elif isinstance(hr.get("answer"), str):
+                        safe_answer = hr["answer"]
                     _reconcile_human_request(
                         request_id=rid,
                         rule_id=hr_rule,
                         status_kind="RESOLVED",
                         req_rev=req_rev_int,
                         resolved_fact_id=hr["resolvedFactId"].strip(),
-                        answer_text=str(latest_ans.get("answer") or hr.get("answer") or ""),
+                        answer_text=safe_answer,
                         case_rev=hr.get("caseRevision") if "caseRevision" in hr else latest_ans.get("caseRevision"),
                         from_fresh_snapshot=from_fresh,
+                        criterion_ids=hr_criteria,
+                        from_direct_resolution=bool(safe_answer.strip() and ("caseRevision" in hr or "caseRevision" in latest_ans)),
                     )
             if payload.get("nextOffset") is not None:
                 unresolved_bucket.add(f"UNFINISHED_PAGINATION:{tool_name}:{collection}:nextOffset={payload['nextOffset']}")
@@ -2453,16 +2744,13 @@ def classify_critical_legal_evidence_context(
                 if not rid:
                     continue
                 hr_rule = str(inner_req.get("assessmentRuleId") or "")
+                hr_criteria = inner_req.get("criterionIds") if isinstance(inner_req.get("criterionIds"), Sequence) and not isinstance(inner_req.get("criterionIds"), (str, bytes)) else ()
                 if hr_rule:
                     rules_bucket.add(hr_rule)
                 raw_rev = (
                     inner_req.get("requestRevision")
                     if inner_req.get("requestRevision") is not None
-                    else (
-                        payload.get("requestRevision")
-                        if payload.get("requestRevision") is not None
-                        else (inner_req.get("caseRevision") if inner_req.get("caseRevision") is not None else payload.get("caseRevision"))
-                    )
+                    else payload.get("requestRevision")
                 )
                 req_rev_int = raw_rev if isinstance(raw_rev, int) and not isinstance(raw_rev, bool) else None
                 explicit_case_rev = (
@@ -2470,25 +2758,48 @@ def classify_critical_legal_evidence_context(
                     if "caseRevision" in inner_req
                     else (payload.get("caseRevision") if "caseRevision" in payload else None)
                 )
-                if entry.get("responseKind") == "UNKNOWN" or entry.get("resolved") is False or str(inner_req.get("status") or "").upper() in {"OPEN", "UNKNOWN"}:
-                    status_kind = "UNKNOWN" if (entry.get("responseKind") == "UNKNOWN" or str(inner_req.get("status") or "").upper() == "UNKNOWN") else "OPEN"
+                req_status_upper = str(inner_req.get("status") or "").upper()
+                resume_snap = str(entry.get("contextSnapshotToken") or payload.get("contextSnapshotToken") or "").strip()
+                resume_fresh = bool(resume_snap and resume_snap in post_summary_fresh_tokens and resume_snap not in invalidated_snapshots)
+                if entry.get("responseKind") == "UNKNOWN" or entry.get("resolved") is False or req_status_upper in _UNRESOLVED_HUMAN_REQUEST_STATUSES:
+                    status_kind = "UNKNOWN" if (entry.get("responseKind") == "UNKNOWN" or req_status_upper == "UNKNOWN") else "OPEN"
                     _reconcile_human_request(
                         request_id=rid,
                         rule_id=hr_rule,
                         status_kind=status_kind,
                         req_rev=req_rev_int,
+                        from_fresh_snapshot=resume_fresh,
+                    )
+                elif req_status_upper in _NON_RESOLVED_TERMINAL_REQUEST_STATUSES:
+                    _reconcile_human_request(
+                        request_id=rid,
+                        rule_id=hr_rule,
+                        status_kind=req_status_upper,
+                        req_rev=req_rev_int,
+                        resolved_fact_id=inner_req["resolvedFactId"].strip() if isinstance(inner_req.get("resolvedFactId"), str) and inner_req["resolvedFactId"].strip() else None,
+                        from_fresh_snapshot=resume_fresh,
                     )
                 elif entry.get("resolved") is True and isinstance(inner_req.get("resolvedFactId"), str) and inner_req["resolvedFactId"].strip():
                     answers = inner_req.get("answers") if isinstance(inner_req.get("answers"), Sequence) else []
                     latest_ans = answers[-1] if answers and isinstance(answers[-1], Mapping) else {}
+                    safe_resume_ans = ""
+                    if isinstance(entry.get("answer"), str):
+                        safe_resume_ans = entry["answer"]
+                    elif latest_ans and latest_ans.get("doesNotKnow") is not True and isinstance(latest_ans.get("answer"), str):
+                        safe_resume_ans = latest_ans["answer"]
+                    elif isinstance(inner_req.get("answer"), str):
+                        safe_resume_ans = inner_req["answer"]
                     _reconcile_human_request(
                         request_id=rid,
                         rule_id=hr_rule,
                         status_kind="RESOLVED",
                         req_rev=req_rev_int,
                         resolved_fact_id=inner_req["resolvedFactId"].strip(),
-                        answer_text=str(entry.get("answer") or latest_ans.get("answer") or inner_req.get("answer") or ""),
+                        answer_text=safe_resume_ans,
                         case_rev=explicit_case_rev,
+                        from_fresh_snapshot=resume_fresh,
+                        criterion_ids=hr_criteria,
+                        from_direct_resolution=True,
                     )
             if payload.get("nextOffset") is not None:
                 unresolved_bucket.add(f"UNFINISHED_PAGINATION:{tool_name}:nextOffset={payload['nextOffset']}")
@@ -2655,6 +2966,23 @@ def classify_critical_legal_evidence_context(
                     fid_m = _FACT_ID_RE.match(item)
                     if fid_m and fid_m.group(0) in invalidated_fact_ids:
                         continue
+                    if fid_m and "HUMAN_CONFIRMED" in item and "INCOMPLETE_MUST_RE_READ" not in item:
+                        hfid = fid_m.group(0)
+                        prev_st = str((fact_state_by_id.get(hfid) or {}).get("state") or "").upper()
+                        rev_m = re.search(r"::rev=(\d+)::", item)
+                        val_m = re.search(r"sha256=[0-9a-f]{64}:\s*(.+)$", item, flags=re.DOTALL)
+                        if rev_m and val_m and prev_st not in {"DEMOTED", *_INVALIDATED_STATES}:
+                            projected_facts_by_id[hfid] = {
+                                "factId": hfid,
+                                "caseRevision": int(rev_m.group(1)),
+                                "kind": "HUMAN_CONFIRMATION",
+                                "state": "ACTIVE",
+                                "authority": "HUMAN_CONFIRMED",
+                                "statement": val_m.group(1).strip(),
+                                "evidenceIds": [],
+                                "fromFreshSnapshot": False,
+                                "retainedBaseline": hfid in fact_state_by_id,
+                            }
                 bucket.add(item)
             if had_ambiguous:
                 unresolved_bucket.add(f"LEGACY_FRAGMENT_RE_READ_REQUIRED:{label}:{bucket.recovery_tool}")
@@ -2709,7 +3037,7 @@ def classify_critical_legal_evidence_context(
             if msg_status == "error":
                 for text in fragments:
                     _record_non_authoritative_text_clues(text, f"error:{resolved_name or 'tool'}", leads_bucket, rejected_bucket)
-                unresolved_bucket.add(f"TOOL_ERROR:{resolved_name or 'tool'}:ERROR_STATUS")
+                unresolved_bucket.add_priority(f"TOOL_ERROR:{resolved_name or 'tool'}:ERROR_STATUS")
                 continue
 
             if not resolved_name or resolved_name not in _AUTHORITATIVE_ROOT_API_TOOLS:
@@ -2741,7 +3069,7 @@ def classify_critical_legal_evidence_context(
                                 for k in [ek for ek in expected_detail_keys if ek[0] == stale_tok]:
                                     expected_detail_keys.pop(k, None)
                             unresolved_bucket.add(f"STALE_SNAPSHOT:{resolved_name}:{code}:{_collection_recovery_hint('facts')}")
-                        unresolved_bucket.add(f"TOOL_ERROR:{resolved_name}:{code}")
+                        unresolved_bucket.add_priority(f"TOOL_ERROR:{resolved_name}:{code}")
                         _record_non_authoritative_text_clues(text, f"rejected:{resolved_name}:{code}", leads_bucket, rejected_bucket)
                         continue
                     if payload.get("ok") is not True:
@@ -2782,7 +3110,7 @@ def classify_critical_legal_evidence_context(
     )
     if bounded_invalidation.get("overflowed"):
         om = bounded_invalidation["omittedCounts"]
-        unresolved_bucket.add(
+        unresolved_bucket.add_priority(
             f"RECONCILIATION_STATE_OVERFLOW:omitted={om['facts']}/{om['evidence']}/{om['requests']}:"
             + _collection_recovery_hint("facts")
         )
@@ -2803,6 +3131,10 @@ def classify_critical_legal_evidence_context(
                 "INCOMPLETE_DETAIL_READ",
                 "RECONCILIATION_STATE_OVERFLOW",
                 "UNVERIFIED_POST_OVERFLOW_REPLAY",
+                "MISSING_FACT_REVISION",
+                "MISSING_REQUEST_REVISION",
+                "PENDING_FACT_VERIFICATION",
+                "UNVERIFIED_REQUEST_BINDING",
             )
         )
     )

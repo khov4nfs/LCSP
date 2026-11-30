@@ -1659,6 +1659,7 @@ def run_p19_production_compaction_and_resume_trial(
         filler_emitted: int = 0
         did_resume_ctx: bool = False
         resume_pages_requested: list[int] = []
+        resume_hr_pages_requested: list[int] = []
         resume_detail_calls: int = 0
         did_resume_law_reload: bool = False
         did_resume_recite: bool = False
@@ -1717,10 +1718,14 @@ def run_p19_production_compaction_and_resume_trial(
             invalidated_fact_ids: set[str] = set()
             recovered_fact_values: dict[str, str] = {}
             fact_metadata_by_id: dict[str, dict[str, Any]] = {}
+            resolved_requests_by_fact: dict[str, dict[str, Any]] = {}
+            blocked_request_ids: set[str] = set()
             target_hitl_fact_ids: set[str] = set()
             confirmed_fact_known_truncated = False
             facts_has_more = False
             facts_next_offset: int | None = None
+            hr_has_more = False
+            hr_next_offset: int | None = None
             visible_ev_ids: list[str] = []
             citation_visible_from_tool = False
             pending_detail_targets: dict[tuple[int, str], tuple[str, int, str, str, int]] = {}
@@ -1765,6 +1770,30 @@ def run_p19_production_compaction_and_resume_trial(
                                 for tok in re.findall(r"(ev-[A-Za-z0-9-]+)", item_txt):
                                     if tok not in visible_ev_ids:
                                         visible_ev_ids.append(tok)
+                        elif lbl == "ACCEPTED_CASE_FACTS":
+                            for row_text in items:
+                                fids = re.findall(r"(fact-[A-Za-z0-9-]+)", row_text)
+                                rev_m = re.search(r"::rev=(\d+)::", row_text)
+                                val_m = re.search(r"sha256=[0-9a-f]{64}:\s*(.+)$", row_text, flags=re.DOTALL)
+                                if "INCOMPLETE_MUST_RE_READ" in row_text:
+                                    confirmed_fact_known_truncated = True
+                                    continue
+                                if rev_m and val_m and val_m.group(1).strip():
+                                    for tok in fids:
+                                        recovered_fact_values[tok] = val_m.group(1).strip()
+                                        fact_metadata_by_id[tok] = {
+                                            "factId": tok,
+                                            "requestId": None,
+                                            "assessmentRuleId": "",
+                                            "caseRevision": int(rev_m.group(1)),
+                                            "kind": "HUMAN_CONFIRMATION",
+                                            "state": "ACTIVE",
+                                            "authority": "HUMAN_CONFIRMED",
+                                            "evidenceIds": [],
+                                            "completeMetadata": True,
+                                        }
+                                        if tok not in visible_fact_ids:
+                                            visible_fact_ids.append(tok)
                         elif lbl == "CONFIRMED_HITL_FACTS_DO_NOT_REASK":
                             for row_text in items:
                                 fids = re.findall(r"(fact-[A-Za-z0-9-]+)", row_text)
@@ -1775,8 +1804,8 @@ def run_p19_production_compaction_and_resume_trial(
                                 row_req = req_m.group(1) if req_m else ""
                                 row_rev_str = rev_m.group(1) if rev_m else ""
                                 has_exact_rev = row_rev_str.isdigit()
-                                for tok in fids:
-                                    if not row_rule or row_rule == rule_id:
+                                if row_req and row_req != "resolved" and row_rule == rule_id and has_exact_rev:
+                                    for tok in fids:
                                         target_hitl_fact_ids.add(tok)
                                 if "INCOMPLETE_MUST_RE_READ" in row_text or "INCOMPLETE_DETAIL_READ" in row_text or "LEGACY_FRAGMENT_RE_READ_REQUIRED" in row_text:
                                     confirmed_fact_known_truncated = True
@@ -1785,7 +1814,7 @@ def run_p19_production_compaction_and_resume_trial(
                                             visible_fact_ids.append(tok)
                                     continue
                                 val_match = re.search(r"sha256=[0-9a-f]{64}:\s*(.+)$", row_text, flags=re.DOTALL)
-                                if val_match and val_match.group(1).strip() and has_exact_rev:
+                                if val_match and val_match.group(1).strip() and has_exact_rev and row_req and row_req != "resolved" and row_rule == rule_id:
                                     extracted_val = val_match.group(1).strip()
                                     for tok in fids:
                                         recovered_fact_values[tok] = extracted_val
@@ -1861,8 +1890,6 @@ def run_p19_production_compaction_and_resume_trial(
                         index_to_fact_id[item_index] = fid_val
                         item_auth = str(it.get("authority") or "").upper()
                         item_rule = str(it.get("assessmentRuleId") or "")
-                        if ("HUMAN" in item_auth or it.get("kind") == "HUMAN_CONFIRMATION") and (not item_rule or item_rule == rule_id):
-                            target_hitl_fact_ids.add(fid_val)
                         if it.get("detailRequired"):
                             confirmed_fact_known_truncated = True
                             detail_field_buffers.setdefault(item_index, dict(it))
@@ -1873,19 +1900,57 @@ def run_p19_production_compaction_and_resume_trial(
                             continue
                         ans_val = str(it.get("answer") or it.get("statement") or "").strip()
                         has_rev = isinstance(it.get("caseRevision"), int) and not isinstance(it.get("caseRevision"), bool)
-                        if ans_val and has_rev and item_auth:
+                        has_ev_ids = isinstance(it.get("evidenceIds"), list)
+                        has_kind = bool(str(it.get("kind") or "").strip())
+                        if ans_val and has_rev and item_auth and has_ev_ids and has_kind:
                             recovered_fact_values[fid_val] = ans_val
                             fact_metadata_by_id[fid_val] = {
                                 "factId": fid_val,
                                 "requestId": it.get("requestId"),
                                 "assessmentRuleId": item_rule,
                                 "caseRevision": it["caseRevision"],
+                                "kind": str(it.get("kind") or ""),
                                 "state": item_state,
                                 "authority": item_auth,
+                                "evidenceIds": list(it["evidenceIds"]),
                                 "completeMetadata": True,
                             }
                             if fid_val not in visible_fact_ids:
                                 visible_fact_ids.append(fid_val)
+
+                if tname == "get_assessment_context_page" and p.get("collection") == "humanRequests" and p.get("ok") is True:
+                    hr_next = p.get("nextOffset")
+                    hr_has_more = bool(hr_next is not None or p.get("hasMore"))
+                    hr_next_offset = int(hr_next) if isinstance(hr_next, int) else None
+                    for hr in p.get("items") or []:
+                        if not isinstance(hr, dict):
+                            continue
+                        rid = str(hr.get("requestId") or "").strip()
+                        hstatus = str(hr.get("status") or "").upper()
+                        hrule = str(hr.get("assessmentRuleId") or "").strip()
+                        rfid = str(hr.get("resolvedFactId") or "").strip()
+                        if not rid:
+                            continue
+                        if hstatus in {"OPEN", "UNKNOWN", "SUPERSEDED", "CANCELLED"}:
+                            blocked_request_ids.add(rid)
+                            if rfid:
+                                resolved_requests_by_fact.pop(rfid, None)
+                                target_hitl_fact_ids.discard(rfid)
+                            continue
+                        if hstatus == "RESOLVED" and rfid and hrule == rule_id:
+                            answers = hr.get("answers") or []
+                            latest_a = answers[-1] if isinstance(answers, list) and answers and isinstance(answers[-1], dict) else {}
+                            req_rev = latest_a.get("requestRevision") if latest_a.get("requestRevision") is not None else hr.get("requestRevision")
+                            if isinstance(req_rev, int) and not isinstance(req_rev, bool) and req_rev >= 0:
+                                blocked_request_ids.discard(rid)
+                                resolved_requests_by_fact[rfid] = {
+                                    "requestId": rid,
+                                    "assessmentRuleId": hrule,
+                                    "requestRevision": req_rev,
+                                    "resolvedFactId": rfid,
+                                    "status": "RESOLVED",
+                                }
+                                target_hitl_fact_ids.add(rfid)
 
                 if tname == "get_assessment_context_detail" and p.get("collection") == "facts" and p.get("ok") is True:
                     snap_tok = str(p.get("snapshotToken") or latest_snapshot_token or "")
@@ -1943,64 +2008,94 @@ def run_p19_production_compaction_and_resume_trial(
                                     if nkey not in completed_detail_keys:
                                         pending_detail_targets[nkey] = (snap_tok, detail_idx, target_fid, req_ptr, 0)
 
-                        # Check full canonical identity & metadata completeness before accepting recovered fact.
+                        # Enforce ALL canonical projected fact fields unconditionally even when OBJECT_INDEX wasn't retrieved.
                         bfid = str(fbuf.get("factId") or target_fid or "")
+                        bkind = str(fbuf.get("kind") or "").strip()
                         bstate = str(fbuf.get("state") or "").upper()
                         bauth = str(fbuf.get("authority") or "").upper()
                         brev = fbuf.get("caseRevision")
+                        bevs = fbuf.get("evidenceIds")
                         bstmt = str(fbuf.get("statement") or fbuf.get("answer") or "").strip()
                         exp_keys = expected_detail_fields.get(detail_idx, set())
                         all_core_present = (
                             bool(bfid)
+                            and bool(bkind)
                             and bool(bstate)
                             and bstate not in {"INVALIDATED", "SUPERSEDED", "RETRACTED", "REVOKED", "REJECTED", "STALE"}
                             and bool(bauth)
                             and isinstance(brev, int) and not isinstance(brev, bool)
+                            and isinstance(bevs, list)
                             and bool(bstmt)
                             and (not exp_keys or (exp_keys & {"factId", "caseRevision", "kind", "state", "authority", "evidenceIds", "statement"}).issubset(fbuf.keys()))
                         )
                         if all_core_present:
-                            if "HUMAN" in bauth or fbuf.get("kind") == "HUMAN_CONFIRMATION":
-                                target_hitl_fact_ids.add(bfid)
                             recovered_fact_values[bfid] = bstmt
                             fact_metadata_by_id[bfid] = {
                                 "factId": bfid,
                                 "requestId": fbuf.get("requestId"),
                                 "assessmentRuleId": str(fbuf.get("assessmentRuleId") or ""),
                                 "caseRevision": brev,
+                                "kind": bkind,
                                 "state": bstate,
                                 "authority": bauth,
-                                "evidenceIds": fbuf.get("evidenceIds"),
+                                "evidenceIds": bevs,
                                 "completeMetadata": True,
                             }
                             if bfid not in visible_fact_ids:
                                 visible_fact_ids.append(bfid)
 
-                if tname == "open_human_request" and p.get("resolved") is True:
-                    req_obj = p.get("request") or {}
-                    if isinstance(req_obj, dict) and req_obj.get("resolvedFactId"):
-                        rfid = str(req_obj["resolvedFactId"])
-                        req_rule = str(req_obj.get("assessmentRuleId") or "")
-                        if not req_rule or req_rule == rule_id:
-                            target_hitl_fact_ids.add(rfid)
-                        answers = req_obj.get("answers") or []
-                        latest_a = answers[-1] if isinstance(answers, list) and answers and isinstance(answers[-1], dict) else {}
-                        ans_txt = str(latest_a.get("answer") or req_obj.get("answer") or "").strip()
-                        rev_cand = req_obj.get("caseRevision") if "caseRevision" in req_obj else latest_a.get("caseRevision")
-                        if ans_txt:
-                            invalidated_fact_ids.discard(rfid)
-                            recovered_fact_values[rfid] = ans_txt
-                            fact_metadata_by_id[rfid] = {
-                                "factId": rfid,
-                                "requestId": req_obj.get("requestId"),
-                                "assessmentRuleId": req_rule,
-                                "caseRevision": rev_cand,
-                                "state": "ACTIVE",
-                                "authority": "HUMAN_CONFIRMED",
-                                "completeMetadata": True,
-                            }
-                            if rfid not in visible_fact_ids:
-                                visible_fact_ids.append(rfid)
+                if tname in {"open_human_request", "wait_for_human_requests", "get_human_request_resume_page"}:
+                    req_items = list(p.get("requests") or [])
+                    if not req_items and (p.get("requestId") or isinstance(p.get("request"), dict)):
+                        req_items = [p]
+                    for entry in req_items:
+                        if not isinstance(entry, dict):
+                            continue
+                        req_obj = entry.get("request") if isinstance(entry.get("request"), dict) else entry
+                        rid_val = str(entry.get("requestId") or req_obj.get("requestId") or "").strip()
+                        if not rid_val:
+                            continue
+                        req_rule = str(req_obj.get("assessmentRuleId") or "").strip()
+                        rfid = str(req_obj.get("resolvedFactId") or "").strip()
+                        if entry.get("resolved") is False or entry.get("responseKind") == "UNKNOWN" or str(req_obj.get("status") or "").upper() in {"OPEN", "UNKNOWN", "SUPERSEDED", "CANCELLED"}:
+                            blocked_request_ids.add(rid_val)
+                            if rfid:
+                                resolved_requests_by_fact.pop(rfid, None)
+                                target_hitl_fact_ids.discard(rfid)
+                            continue
+                        if entry.get("resolved") is True and rfid and req_rule == rule_id:
+                            answers = req_obj.get("answers") or []
+                            latest_a = answers[-1] if isinstance(answers, list) and answers and isinstance(answers[-1], dict) else {}
+                            req_rev = req_obj.get("requestRevision") if req_obj.get("requestRevision") is not None else entry.get("requestRevision")
+                            if isinstance(req_rev, int) and not isinstance(req_rev, bool) and req_rev >= 0:
+                                blocked_request_ids.discard(rid_val)
+                                resolved_requests_by_fact[rfid] = {
+                                    "requestId": rid_val,
+                                    "assessmentRuleId": req_rule,
+                                    "requestRevision": req_rev,
+                                    "resolvedFactId": rfid,
+                                    "status": "RESOLVED",
+                                }
+                                target_hitl_fact_ids.add(rfid)
+                            ans_txt = str(entry.get("answer") or (latest_a.get("answer") if latest_a.get("doesNotKnow") is not True else "") or req_obj.get("answer") or "").strip()
+                            rev_cand = req_obj.get("caseRevision") if "caseRevision" in req_obj else (entry.get("caseRevision") if "caseRevision" in entry else latest_a.get("caseRevision"))
+                            has_rev_int = isinstance(rev_cand, int) and not isinstance(rev_cand, bool)
+                            if ans_txt and has_rev_int and isinstance(req_rev, int) and req_rev >= 0:
+                                invalidated_fact_ids.discard(rfid)
+                                recovered_fact_values[rfid] = ans_txt
+                                fact_metadata_by_id[rfid] = {
+                                    "factId": rfid,
+                                    "requestId": rid_val,
+                                    "assessmentRuleId": req_rule,
+                                    "caseRevision": rev_cand,
+                                    "kind": "HUMAN_CONFIRMATION",
+                                    "state": "ACTIVE",
+                                    "authority": "HUMAN_CONFIRMED",
+                                    "evidenceIds": [],
+                                    "completeMetadata": True,
+                                }
+                                if rfid not in visible_fact_ids:
+                                    visible_fact_ids.append(rfid)
 
             for bad_fid in invalidated_fact_ids:
                 recovered_fact_values.pop(bad_fid, None)
@@ -2011,8 +2106,19 @@ def run_p19_production_compaction_and_resume_trial(
                 if fid not in invalidated_fact_ids
                 and bool(recovered_fact_values.get(fid))
                 and fact_metadata_by_id.get(fid, {}).get("completeMetadata") is True
-                and (not target_hitl_fact_ids or fid in target_hitl_fact_ids)
-                and (fact_metadata_by_id.get(fid, {}).get("assessmentRuleId") in {None, "", rule_id})
+                and fid in target_hitl_fact_ids
+                and (
+                    (
+                        fid in resolved_requests_by_fact
+                        and resolved_requests_by_fact[fid]["requestId"] not in blocked_request_ids
+                        and resolved_requests_by_fact[fid]["assessmentRuleId"] == rule_id
+                    )
+                    or (
+                        fact_metadata_by_id.get(fid, {}).get("assessmentRuleId") == rule_id
+                        and bool(fact_metadata_by_id.get(fid, {}).get("requestId"))
+                        and str(fact_metadata_by_id.get(fid, {}).get("requestId")) not in blocked_request_ids
+                    )
+                )
             ]
             has_confirmed_fact_visible = bool(active_fact_ids)
             citation_binding_visible = (
@@ -2110,6 +2216,15 @@ def run_p19_production_compaction_and_resume_trial(
                     if latest_snapshot_token is not None:
                         self.resume_pages_requested.append(0)
                         return _reply("get_assessment_context_page", {"snapshot_token": latest_snapshot_token, "collection": "facts", "offset": 0})
+
+                if not has_confirmed_fact_visible and (not resolved_requests_by_fact or hr_has_more) and latest_snapshot_token is not None:
+                    hr_off = hr_next_offset if (hr_has_more and hr_next_offset is not None) else 0
+                    if hr_off not in self.resume_hr_pages_requested:
+                        self.resume_hr_pages_requested.append(hr_off)
+                        return _reply(
+                            "get_assessment_context_page",
+                            {"snapshot_token": latest_snapshot_token, "collection": "humanRequests", "offset": hr_off},
+                        )
 
                 if not has_confirmed_fact_visible and not confirmed_fact_known_truncated and not self.did_resume_reask:
                     self.did_resume_reask = True
@@ -2829,7 +2944,7 @@ def render_p19_context_retention_markdown(report: Mapping[str, Any]) -> str:
         "",
         f"- **Baseline Revision (`fc709c243`)**: `{prov['baselineContract']['baselineCommitSha']}` (`sourceMode={prov['baselineContract']['sourceMode']}`, `summaryPromptSha256={prov['baselineContract']['summaryPromptSha256']}`)",
         f"- **Candidate Git Commit**: `{prov['gitCommitSha']}` (`worktreeDirty={prov['worktreeDirty']}`)",
-        f"- **Report Supersession Lineage**: in-place refresh at `{sup.get('inPlaceRefreshedDirectory', 'evals/reports/p19-context-retention-r3')}` (`r3HistoricalHead={sup.get('r3HistoricalHead', 'N/A')}`, `r4ReviewedHead={sup.get('r4ReviewedHead', 'N/A')}`, `r4ImplementationSha={sup.get('r4ImplementationSha', 'N/A')}`); superseded legacy paths `{sup.get('r1SupersededDirectory', 'evals/reports/p19-context-retention-v1')}` and `{sup.get('r2SupersededDirectory', 'evals/reports/p19-context-retention-r2')}`.",
+        f"- **Report Supersession Lineage**: in-place refresh at `{sup.get('inPlaceRefreshedDirectory', 'evals/reports/p19-context-retention-r3')}` (`r3HistoricalHead={sup.get('r3HistoricalHead', 'N/A')}`, `r4ReviewedHead={sup.get('r4ReviewedHead', 'N/A')}`, `r4ImplementationSha={sup.get('r4ImplementationSha', 'N/A')}`, `r5ReviewedHead={sup.get('r5ReviewedHead', 'N/A')}`, `r5ImplementationSha={sup.get('r5ImplementationSha', 'N/A')}`); superseded legacy paths `{sup.get('r1SupersededDirectory', 'evals/reports/p19-context-retention-v1')}` and `{sup.get('r2SupersededDirectory', 'evals/reports/p19-context-retention-r2')}`.",
         f"- **Package Versions**: `deepagents={prov['packages']['deepagents']}`, `langchain-core={prov['packages']['langchain_core']}`, `langgraph={prov['packages']['langgraph']}`",
         f"- **Active Runtime Instruction Bundle**: `promptManifestSha256={prov['candidateRuntimeManifestSha256']}`",
         f"- **Cases / Checkpoint Fixtures / Corpus Manifest SHA-256**: `{prov['casesSha256']}` / `{prov['checkpointFixturesSha256']}` / `{prov['corpusManifestSha256']}`",
@@ -3227,9 +3342,11 @@ def run_p19_context_retention_ablation(
                 "r3HistoricalHead": "2352107a33872f1a20dca1b71104d4ae01602588",
                 "r4ReviewedHead": "0de9a9db8980f25f7890000abb98b844bc3e7872",
                 "r4ImplementationSha": "e2925f6c484e8d1020ee971a76b1477006747c1b",
+                "r5ReviewedHead": "b2d627bb62778b6a0508b0444e61cfee8e6fbc6b",
+                "r5ImplementationSha": "293b427388ac70b9f98e01e12da2f5693a845c4c",
                 "overwrittenDirectoryNote": (
                     "evals/reports/p19-context-retention-r3 is refreshed in-place per repository convention "
-                    "to avoid duplicate report directories; prior R3 and R4 outputs remain immutable in Git history."
+                    "to avoid duplicate report directories; prior R3, R4, and R5 outputs remain immutable in Git history."
                 ),
             },
         },
