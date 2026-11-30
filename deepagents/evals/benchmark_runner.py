@@ -208,8 +208,13 @@ def build_benchmark_manifest(
         tools.append(SimpleNamespace(name="task", description=_ROOT_TOOL_DESCRIPTIONS["task"]))
 
     if simulated_model_factory is not None:
+        probe_arm: Any = (
+            "B5"
+            if any(c.hitl_answers or any(s.stage != "INITIAL" for s in c.gold_rubric.stages) for c in cases)
+            else "B4"
+        )
         probe_input = build_evaluation_model_input(
-            arm="B4",
+            arm=probe_arm,
             case=cases[0],
             config=config,
             trial_index=0,

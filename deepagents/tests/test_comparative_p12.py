@@ -111,7 +111,7 @@ def test_p12_shared_model_input_boundary_and_identity(tmp_path):
         c for c in frozen_cases(PILOT_CASES, PILOT_COHORT)
         if not c.is_fault_injection and not c.hitl_answers and c.gold_rubric.stages[0].stage == "INITIAL"
     ][:2]
-    cfg = RunConfig(mode="SCRIPTED", trials_per_case=3, max_input_tokens=16384, max_output_tokens=1024, max_model_calls_per_trial=6)
+    cfg = RunConfig(mode="SCRIPTED", trials_per_case=3, max_input_tokens=65536, max_output_tokens=1024, max_model_calls_per_trial=12)
     out_dir = tmp_path / "sim-parity"
     report = run_comparative_benchmark(
         output_dir=out_dir,
@@ -302,4 +302,174 @@ def test_p12_enforces_shared_resource_ceilings_with_fake_provider(tmp_path):
     assert report["metrics"]["B2"]["overall"]["failures"].get("EVAL_MAX_MODEL_CALLS_EXCEEDED", 0) == 6
     assert report["metrics"]["B1"]["overall"]["inputTokens"] == 300
     assert report["metrics"]["B1"]["overall"]["providerCost"] == pytest.approx(0.006)
+
+
+def test_p12_rejects_factory_identity_drift_and_tampered_or_missing_receipt(tmp_path):
+    import json
+
+    from langchain_core.messages import AIMessage
+    from evals.comparative_benchmark import compare_arms, run_comparative_benchmark
+    from evals.evaluation_boundary import EvaluationModelInput
+    from evals.rag_baseline import B1ModelResponse
+
+    class _ProbeModel:
+        model_name = "shared-sim-v1"
+
+        def invoke(self, _messages, **_kwargs):
+            return AIMessage(
+                content=B1ModelResponse(verdict="UNRESOLVED", cited_evidence_ids=(), rationale="ok").model_dump_json(),
+                usage_metadata={"input_tokens": 10, "output_tokens": 5, "total_tokens": 15},
+            )
+
+        def bind_tools(self, _tools, **_kwargs):
+            return self
+
+    class _DriftedModel(_ProbeModel):
+        model_name = "drifted-sim-v2"
+
+    def drifting_factory(inp: EvaluationModelInput):
+        # Return _ProbeModel on manifest probe (prompt is None for B1/B2), drift on real B2 calls.
+        if inp.arm == "B2" and inp.prompt is not None:
+            return _DriftedModel()
+        return _ProbeModel()
+
+    cases = [
+        c for c in frozen_cases(PILOT_CASES, PILOT_COHORT)
+        if not c.is_fault_injection and not c.hitl_answers and c.gold_rubric.stages[0].stage == "INITIAL"
+    ][:2]
+    cfg = RunConfig(mode="SCRIPTED", trials_per_case=3)
+    drift_dir = tmp_path / "drift"
+    drift_report = run_comparative_benchmark(
+        output_dir=drift_dir, config=cfg, pilot_subset=cases, simulated_model_factory=drifting_factory,
+    )
+    assert drift_report["status"] == "INCOMPLETE"
+    assert drift_report.get("comparatorStatus") == "FAILED_INTEGRITY"
+
+    # Also verify tampered governanceReceipt in a valid run fails compare_arms.
+    clean_dir = tmp_path / "clean-receipt"
+    run_comparative_benchmark(
+        output_dir=clean_dir, config=cfg, pilot_subset=cases, simulated_model_factory=lambda _i: _ProbeModel(),
+    )
+    b1_trials_path = clean_dir / "B1" / "trials.jsonl"
+    b1_trials = [TrialOutcome.model_validate_json(l) for l in b1_trials_path.read_text().splitlines()]
+    t_path = clean_dir / "B1" / b1_trials[0].trace_path
+    t_doc = json.loads(t_path.read_text())
+    t_doc["governanceReceipt"]["admitted_calls"] = 99
+    raw_tampered = json.dumps(t_doc).encode("utf-8")
+    t_path.write_bytes(raw_tampered)
+    from hashlib import sha256
+    b1_trials[0] = b1_trials[0].model_copy(update={"trace_sha256": sha256(raw_tampered).hexdigest()})
+    b1_trials_path.write_text("\n".join(r.model_dump_json() for r in b1_trials) + "\n")
+    with pytest.raises(ValueError, match="SCORING_GOVERNANCE_RECEIPT_MISMATCH"):
+        compare_arms(clean_dir, cases, cfg)
+
+
+def test_p12_retains_paired_retrieval_failures_and_b2_first_call_failure(tmp_path, monkeypatch):
+    from langchain_core.messages import AIMessage
+    from evals.comparative_benchmark import compare_arms, run_comparative_benchmark
+    import evals.rag_baseline as rb
+
+    cases = [
+        c for c in frozen_cases(PILOT_CASES, PILOT_COHORT)
+        if not c.is_fault_injection and not c.hitl_answers and c.gold_rubric.stages[0].stage == "INITIAL"
+    ][:2]
+    cfg = RunConfig(mode="SCRIPTED", trials_per_case=3)
+
+    # 1. Asymmetric retrieval failure in B1 only -> compare_arms retains pair as NOT_COMPARABLE_RETRIEVAL_FAILURE.
+    orig_retrieve = rb.retrieve_b1_evidence
+    calls = 0
+
+    def b1_only_flaky(case, *, retrieval_config=None):
+        nonlocal calls
+        calls += 1
+        if retrieval_config and retrieval_config.adapter_version == rb._B1_ADAPTER_VERSION and calls == 1:
+            raise RuntimeError("B1_ONLY_RETRIEVAL_FAIL")
+        return orig_retrieve(case, retrieval_config=retrieval_config)
+
+    monkeypatch.setattr(rb, "retrieve_b1_evidence", b1_only_flaky)
+    asym_dir = tmp_path / "asym-ret"
+    asym_report = run_comparative_benchmark(output_dir=asym_dir, config=cfg, pilot_subset=cases)
+    assert asym_report["status"] == "COMPLETE"
+    assert len(asym_report["pairedTrials"]) == 6
+    assert any(p.get("retrievalParity") == "NOT_COMPARABLE_RETRIEVAL_FAILURE" for p in asym_report["pairedTrials"])
+    monkeypatch.setattr(rb, "retrieve_b1_evidence", orig_retrieve)
+
+    # 2. B2 first-call (ANALYZE) parse failure -> retains failed trial with ANALYZE FAILED phase.
+    class _BadAnalyzeModel:
+        model_name = "bad-analyze-v1"
+
+        def invoke(self, _messages, **_kwargs):
+            return AIMessage(
+                content="NOT_VALID_JSON",
+                usage_metadata={"input_tokens": 10, "output_tokens": 5, "total_tokens": 15},
+            )
+
+        def bind_tools(self, _tools, **_kwargs):
+            return self
+
+    b2_fail_dir = tmp_path / "b2-first-fail"
+    b2_fail_report = run_comparative_benchmark(
+        output_dir=b2_fail_dir, config=cfg, pilot_subset=cases, simulated_model_factory=lambda _i: _BadAnalyzeModel(),
+    )
+    assert b2_fail_report["armStatus"]["B1"] == "EXECUTED"
+    assert b2_fail_report["armStatus"]["B2"] == "EXECUTED"
+    assert b2_fail_report["armStatus"]["B4"] == "EXECUTED"
+    assert b2_fail_report["metrics"]["B2"]["overall"]["failures"].get("B1_STRUCTURED_RESPONSE_INVALID", 0) == 6
+    re_cmp = compare_arms(b2_fail_dir, cases, cfg)
+    assert len(re_cmp["pairedTrials"]) == 6
+
+
+def test_p12_enforces_provider_options_input_schema_tokens_currency_and_subset_hash(tmp_path):
+    from langchain_core.messages import AIMessage, HumanMessage
+    from evals.comparative_benchmark import run_comparative_benchmark
+    from evals.evaluation_boundary import (
+        EvaluationBudgetExceededError,
+        GovernedEvaluationModelWrapper,
+        provider_settings_from_config,
+    )
+
+    seen_kwargs: list[dict] = []
+
+    class _CapturingModel:
+        model_name = "cap-v1"
+
+        def invoke(self, _messages, **kwargs):
+            seen_kwargs.append(kwargs)
+            return AIMessage(
+                content="ok",
+                usage_metadata={"input_tokens": 5, "output_tokens": 2, "total_tokens": 7},
+                response_metadata={"provider_cost": 0.01, "cost_currency": "EUR"},
+            )
+
+        def bind_tools(self, _tools, **_kwargs):
+            return self
+
+    cfg = RunConfig(
+        mode="SCRIPTED", trials_per_case=3, temperature=0.2,
+        max_input_tokens=80, max_output_tokens=256, max_trial_budget_usd=1.0,
+    )
+    settings = provider_settings_from_config(cfg)
+    wrapper = GovernedEvaluationModelWrapper(
+        _CapturingModel(), arm="B1", mode="SCRIPTED", settings=settings, input_sha256="a" * 64,
+    )
+    # Non-USD currency when max_trial_budget_usd is active must fail closed!
+    with pytest.raises(EvaluationBudgetExceededError, match="EVAL_CURRENCY_MISMATCH"):
+        wrapper.invoke([HumanMessage(content="short")])
+    assert seen_kwargs and seen_kwargs[0]["temperature"] == 0.2 and seen_kwargs[0]["max_output_tokens"] == 256
+
+    # Binding large tool schemas must count toward max_input_tokens and deny BEFORE dispatch!
+    dispatches_before = len(seen_kwargs)
+    bound = wrapper.bind_tools([{"name": "huge_tool", "description": "x" * 1000}])
+    with pytest.raises(EvaluationBudgetExceededError, match="EVAL_MAX_INPUT_TOKENS_EXCEEDED"):
+        bound.invoke([HumanMessage(content="hi")])
+    assert len(seen_kwargs) == dispatches_before
+
+    # Tampered pilot_subset content (same case_id, changed title) must be rejected.
+    cases = [
+        c for c in frozen_cases(PILOT_CASES, PILOT_COHORT)
+        if not c.is_fault_injection and not c.hitl_answers and c.gold_rubric.stages[0].stage == "INITIAL"
+    ][:2]
+    tampered_case = cases[0].model_copy(update={"title": "TAMPERED_TITLE"})
+    with pytest.raises(ValueError, match="P12_UNADMITTED_PILOT_SUBSET"):
+        run_comparative_benchmark(output_dir=tmp_path / "tampered-sub", config=cfg, pilot_subset=[tampered_case, cases[1]])
 

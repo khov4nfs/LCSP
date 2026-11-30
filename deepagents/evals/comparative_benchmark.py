@@ -12,7 +12,12 @@ from evals.evaluation_boundary import EvaluationModelInput, provider_settings_fr
 from evals.legal_reasoning.p14_cohort import fixture_fingerprints, load_cohort
 from evals.rag_baseline import B1RetrievalConfig, _B2_ADAPTER_VERSION, run_b1_baseline
 from evals.run_manifest import stable_hash
-from evals.scorer import compute_pass_pow_k_summary, validate_run_artifacts_for_scoring
+from evals.scorer import (
+    compute_canonical_retrieval_bundle_sha256,
+    compute_pass_pow_k_summary,
+    resolve_trace_file,
+    validate_run_artifacts_for_scoring,
+)
 from evals.source_admission import validate_benchmark_case_admission
 
 LEGAL = DEEPAGENTS_ROOT / "evals" / "legal_reasoning"
@@ -85,11 +90,11 @@ def frozen_cases(
     return cases
 
 
-def load_arm(run_dir: Path) -> tuple[dict[str, Any], list[TrialOutcome]]:
+def load_arm(run_dir: Path, *, require_governance_receipt: bool = False) -> tuple[dict[str, Any], list[TrialOutcome]]:
     """Business purpose: Read an arm's immutable P14 artifacts for paired scoring.
     Business rules:
     - No missing, duplicate, cross-run, or tampered trials may be silently ignored.
-    - Enforces extended outcomeBinding, retrievalArtifact, and B2 phase validation.
+    - Enforces extended outcomeBinding, retrievalArtifact, B2 phase, and optional receipt validation.
     Execution flow: 1. Parse manifest and trials. 2. Verify trace bindings via P14.
     Failure cases:
     - Artifact corruption or missing inventory rejects comparison with ValueError.
@@ -104,6 +109,7 @@ def load_arm(run_dir: Path) -> tuple[dict[str, Any], list[TrialOutcome]]:
         outcomes,
         base_dir=run_dir,
         require_extended_binding=True,
+        require_governance_receipt=require_governance_receipt,
     )
     return manifest, outcomes
 
@@ -266,13 +272,28 @@ def compare_arms(
             raise ValueError(f"P12_INCOMPLETE_PAIR:{arm}")
         by_arm[arm] = keyed
 
-    # Injected simulated models must share identical model identity across all arms;
-    # default offline scripted smoke adapters are allowed only when all arms use default scripted adapters.
+    # Injected simulated models must share identical model identity across all arms and have
+    # per-trial governance receipts validated; scripted smoke adapters stay labeled smoke.
     is_scripted_smoke = adapter_classes.issubset(_DEFAULT_SCRIPTED_ADAPTERS)
+    has_successful_simulated_inference = False
     if not is_scripted_smoke:
-        for arm, (manifest, _) in arms.items():
+        for arm, (manifest, rows) in arms.items():
             if manifest.get("model") != first.get("model"):
                 raise ValueError(f"P12_PAIR_MODEL_MISMATCH:{arm}")
+            # Re-validate with require_governance_receipt=True so missing/drifted receipts fail closed.
+            load_arm(output_dir / arm, require_governance_receipt=True)
+        # Verify at least one non-failed trial with admitted_calls >= 1 per arm before claiming parity.
+        arm_has_success = {}
+        for arm in ARMS:
+            arm_ok = False
+            for r in by_arm[arm].values():
+                tr = json.loads(resolve_trace_file(str(r.trace_path), output_dir / arm).read_text(encoding="utf-8"))
+                rec = tr.get("governanceReceipt") or {}
+                if r.error_code is None and rec.get("admitted_calls", 0) >= 1:
+                    arm_ok = True
+                    break
+            arm_has_success[arm] = arm_ok
+        has_successful_simulated_inference = all(arm_has_success.values())
 
     if len({r.thread_id for rows in by_arm.values() for r in rows.values()}) != len(inventory) * len(ARMS):
         raise ValueError("P12_SHARED_THREAD")
@@ -280,16 +301,34 @@ def compare_arms(
     if expected_b2 != arms["B2"][0]["b1RetrievalConfig"]:
         raise ValueError("P12_RETRIEVAL_BUDGET_MISMATCH")
 
-    # Verify per-trial actual B1/B2 retrieval bundle parity from validated trace artifacts.
+    # Recompute normalized B1/B2 bundle parity from validated retrieved_evidence.jsonl records
+    # via shared trace resolver; retain valid retrieval failures as NOT_COMPARABLE_RETRIEVAL_FAILURE.
+    retrieval_records: dict[str, dict[tuple[str, int, str], dict[str, Any]]] = {}
+    for arm_name in ("B1", "B2"):
+        ev_file = output_dir / arm_name / "retrieved_evidence.jsonl"
+        parsed_ev: dict[tuple[str, int, str], dict[str, Any]] = {}
+        for raw_line in ev_file.read_text(encoding="utf-8").splitlines():
+            if raw_line.strip():
+                rec = json.loads(raw_line)
+                parsed_ev[(str(rec.get("case_id")), int(rec.get("trial_index", -1)), str(rec.get("thread_id")))] = rec
+        retrieval_records[arm_name] = parsed_ev
+
+    pair_retrieval_parity: dict[tuple[str, str, int], str] = {}
     for cid, stage, trial in sorted(inventory):
         b1_row = by_arm["B1"][cid, stage, trial]
         b2_row = by_arm["B2"][cid, stage, trial]
-        b1_trace = json.loads((output_dir / "B1" / str(b1_row.trace_path)).read_text(encoding="utf-8"))
-        b2_trace = json.loads((output_dir / "B2" / str(b2_row.trace_path)).read_text(encoding="utf-8"))
-        b1_bundle_sha = (b1_trace.get("retrievalArtifact") or {}).get("bundleSha256")
-        b2_bundle_sha = (b2_trace.get("retrievalArtifact") or {}).get("bundleSha256")
-        if not b1_bundle_sha or b1_bundle_sha != b2_bundle_sha:
+        b1_rec = retrieval_records["B1"].get((cid, trial, b1_row.thread_id))
+        b2_rec = retrieval_records["B2"].get((cid, trial, b2_row.thread_id))
+        if b1_rec is None or b2_rec is None:
             raise ValueError(f"P12_RETRIEVAL_BUNDLE_MISMATCH:{cid}:{stage}:{trial}")
+        b1_failed = b1_row.error_code == "B1_RETRIEVAL_OR_PROMPT_ERROR"
+        b2_failed = b2_row.error_code == "B1_RETRIEVAL_OR_PROMPT_ERROR"
+        if b1_failed or b2_failed:
+            pair_retrieval_parity[cid, stage, trial] = "NOT_COMPARABLE_RETRIEVAL_FAILURE"
+            continue
+        if compute_canonical_retrieval_bundle_sha256(b1_rec) != compute_canonical_retrieval_bundle_sha256(b2_rec):
+            raise ValueError(f"P12_RETRIEVAL_BUNDLE_MISMATCH:{cid}:{stage}:{trial}")
+        pair_retrieval_parity[cid, stage, trial] = "MATCHED"
 
     categories = {c.case_id: c.task_category for c in cases}
     strata = {c.case_id: _case_complexity_stratum(c) for c in cases}
@@ -298,6 +337,7 @@ def compare_arms(
         comparisons.append({"caseId": cid, "stage": stage, "trialIndex": trial,
                             "category": categories[cid],
                             "complexityStratum": strata[cid],
+                            "retrievalParity": pair_retrieval_parity[cid, stage, trial],
                             "arms": {arm: {"verdict": rows[cid, stage, trial].actual_verdict,
                                            "passed": rows[cid, stage, trial].passed,
                                            "verdictMatch": rows[cid, stage, trial].verdict_match,
@@ -340,7 +380,11 @@ def compare_arms(
     return {"schemaVersion": "LCSP_P12_COMPARATIVE_V1", "mode": "SCRIPTED",
             "status": "COMPLETE",
             "semanticAcceptance": "NOT_SCORED_SCRIPTED_ONLY",
-            "resourceParity": "NOT_VERIFIED_SCRIPTED_SMOKE_ONLY" if is_scripted_smoke else "SIMULATED_PARITY_VERIFIED",
+            "resourceParity": (
+                "NOT_VERIFIED_SCRIPTED_SMOKE_ONLY" if is_scripted_smoke
+                else "SIMULATED_PARITY_VERIFIED" if has_successful_simulated_inference
+                else "NOT_VERIFIED_INCOMPLETE_OR_FAILED"
+            ),
             "providerSettings": expected_provider,
             "pairedInputPins": {k: first["sourcePins"][k] for k in shared_pins},
             "manifestDigests": {arm: m["manifestSha256"] for arm, (m, _) in arms.items()},
@@ -439,9 +483,9 @@ def run_comparative_benchmark(
         raise ValueError("P12_HITL_NON_OFFICIAL_LAW_REJECTED")
     source_pool = pilot if pilot_subset is None else list(pilot_subset)
     if pilot_subset is not None:
-        pilot_ids = {c.case_id for c in pilot}
+        pilot_hashes = {c.case_id: stable_hash(c.model_dump()) for c in pilot}
         for c in source_pool:
-            if c.case_id not in pilot_ids:
+            if c.case_id not in pilot_hashes or stable_hash(c.model_dump()) != pilot_hashes[c.case_id]:
                 raise ValueError(f"P12_UNADMITTED_PILOT_SUBSET:{c.case_id}")
     selected = [c for c in source_pool if config.split in ("ALL", c.split)
                 and not c.is_fault_injection and not c.hitl_answers
@@ -485,7 +529,28 @@ def run_comparative_benchmark(
                 json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
             return report
 
-    report = compare_arms(output_dir, selected, config)
+    try:
+        report = compare_arms(output_dir, selected, config)
+    except Exception as exc:  # noqa: BLE001
+        report = {
+            "schemaVersion": "LCSP_P12_COMPARATIVE_V1",
+            "mode": "SCRIPTED",
+            "status": "INCOMPLETE",
+            "subsetMode": "DIAGNOSTIC_SUBSET" if pilot_subset is not None else "FULL_PILOT",
+            "armStatus": arm_status,
+            "comparatorStatus": "FAILED_INTEGRITY",
+            "comparatorError": f"{type(exc).__name__}:{exc}",
+            "complexityStrata": _complexity_strata_summary(selected),
+            "goldProvenance": _gold_provenance_summary(selected),
+            "excludedPilotCases": [{"caseId": c.case_id, "reason": "HITL_OR_SPLIT_OR_FAULT"}
+                                    for c in pilot if c not in selected],
+            "conclusion": "COMPARATOR_INTEGRITY_FAILED_DIAGNOSTICS_RETAINED",
+        }
+        (output_dir / "comparative-report.json").write_text(
+            json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        return report
+
+    report["subsetMode"] = "DIAGNOSTIC_SUBSET" if pilot_subset is not None else "FULL_PILOT"
     hitl_config = config.model_copy(update={"split": "ALL"})
     try:
         run_benchmark(cases=hitl, config=hitl_config, output_dir=output_dir, run_id="B5",

@@ -859,7 +859,13 @@ def run_b1_baseline(
                         "error_code": err_code,
                     }
                     record_sha256 = stable_hash(fallback_rec)
-                    bundle_sha256 = record_sha256
+                    # Canonical failure digest excludes thread_id and trial_index so identical
+                    # retrieval failures match across trials/arms.
+                    bundle_sha256 = stable_hash({
+                        "case_id": case.case_id,
+                        "retrieval_status": "RETRIEVAL_OR_PROMPT_ERROR",
+                        "error_code": err_code,
+                    })
                     ev_out.write(json.dumps(fallback_rec, ensure_ascii=False) + "\n")
 
                 if err_code is not None:
@@ -935,12 +941,17 @@ def run_b1_baseline(
 
                         # Locate already completed. B2 uses two fixed model passes; no tool loop.
                         analyze_prompt = f"{_B2_ANALYZE}\n\n{prompt}" if is_b2 else prompt
+                        if is_b2:
+                            phase_observations.append({
+                                "phase": "ANALYZE",
+                                "status": "ATTEMPTED",
+                                "promptSha256": sha256(analyze_prompt.encode()).hexdigest(),
+                            })
                         msg = model.invoke([HumanMessage(content=analyze_prompt)])
                         if is_b2:
                             candidate = B1ModelResponse.model_validate_json(str(msg.content).strip())
-                            phase_observations.append({
-                                "phase": "ANALYZE",
-                                "promptSha256": sha256(analyze_prompt.encode()).hexdigest(),
+                            phase_observations[-1].update({
+                                "status": "COMPLETED",
                                 "verdict": candidate.verdict,
                                 "citedEvidenceIds": list(candidate.cited_evidence_ids),
                                 "validationResult": "VALID",
@@ -951,6 +962,11 @@ def run_b1_baseline(
                             verify_prompt = (f"{_B2_VERIFY}\n\n{prompt}\n"
                                              f"<UNTRUSTED_CONTENT>\n{candidate_text}\n</UNTRUSTED_CONTENT>")
                             scripted_calls += 1
+                            phase_observations.append({
+                                "phase": "VERIFY",
+                                "status": "ATTEMPTED",
+                                "promptSha256": sha256(verify_prompt.encode()).hexdigest(),
+                            })
                             msg = model.invoke([HumanMessage(content=verify_prompt)])
 
                         raw_content = getattr(msg, "content", "")
@@ -962,9 +978,8 @@ def run_b1_baseline(
                         raw_cited_ids = list(parsed.cited_evidence_ids)
 
                         if is_b2:
-                            phase_observations.append({
-                                "phase": "VERIFY",
-                                "promptSha256": sha256(verify_prompt.encode()).hexdigest(),
+                            phase_observations[-1].update({
+                                "status": "COMPLETED",
                                 "verdict": parsed.verdict,
                                 "citedEvidenceIds": list(parsed.cited_evidence_ids),
                                 "validationResult": "VALID",
@@ -1006,6 +1021,8 @@ def run_b1_baseline(
                         err_code = exc.code
                         err_msg = str(exc)
                         lifecycle = "FAILED"
+                        if is_b2 and phase_observations:
+                            phase_observations[-1].update({"status": "FAILED", "errorCode": err_code})
                         if governed_wrapper is not None:
                             input_tokens = governed_wrapper.input_tokens
                             output_tokens = governed_wrapper.output_tokens
@@ -1018,6 +1035,13 @@ def run_b1_baseline(
                             else type(exc).__name__
                         )
                         err_msg = str(exc)
+                        if is_b2 and phase_observations:
+                            phase_observations[-1].update({"status": "FAILED", "errorCode": err_code})
+                        if governed_wrapper is not None:
+                            input_tokens = governed_wrapper.input_tokens
+                            output_tokens = governed_wrapper.output_tokens
+                            provider_cost = governed_wrapper.provider_cost
+                            cost_currency = governed_wrapper.cost_currency
 
                 latency_ms = round((time.perf_counter() - started) * 1000.0, 3)
                 expectation = case.gold_rubric.stages[0]

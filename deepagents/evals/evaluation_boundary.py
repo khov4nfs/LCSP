@@ -11,6 +11,7 @@ Enforces three experimental-integrity invariants across B1, B2, B4, and B5:
 """
 from __future__ import annotations
 
+import inspect
 from typing import Any, Literal
 
 from langchain_core.language_models.chat_models import BaseChatModel
@@ -20,6 +21,12 @@ from pydantic import BaseModel, ConfigDict, Field, PrivateAttr
 
 from evals.benchmark_schema import BenchmarkCase, ExecutionMode, RunConfig
 from evals.run_manifest import model_identity, stable_hash
+from middleware.usage_metering import (
+    _estimate_input_tokens as _metering_estimate_input_tokens,
+    _message_estimation_payload,
+    _safe_json_bytes,
+    _tools_estimation_payload,
+)
 
 # Fields that must NEVER cross the model-input boundary into any arm's model or factory.
 FORBIDDEN_MODEL_INPUT_KEYS: frozenset[str] = frozenset({
@@ -111,6 +118,7 @@ class EvaluationGovernanceReceipt(BaseModel):
     output_tokens: int | None = Field(ge=0, default=None)
     provider_cost: float | None = Field(ge=0.0, default=None)
     cost_currency: str | None = None
+    dispatched_provider_options: dict[str, Any] = Field(default_factory=dict)
     receipt_sha256: str = Field(min_length=64, max_length=64)
 
 
@@ -277,83 +285,63 @@ class GovernedEvaluationModelWrapper(BaseChatModel):
             response = AIMessage(content=str(getattr(response, "content", response)))
         return ChatResult(generations=[ChatGeneration(message=response)])
 
-    def _estimate_input_tokens(self, messages: Any) -> int:
-        """Business purpose: Estimate input token count conservatively before model dispatch.
+    def _estimate_input_tokens(self, messages: Any, *, tools: Any = None) -> int:
+        """Business purpose: Estimate input tokens using the shared usage_metering payload estimator.
         Business rules:
-        - Uses 4-char-per-token lower bound with a minimum of 1 token.
+        - Includes message contents, tool calls, and any bound tool schemas in the token estimate.
         Execution flow:
-        1. Sum character lengths across message contents and divide by 4.
+        1. Normalize messages and optional tool schemas via middleware.usage_metering helpers.
+        2. Return _estimate_input_tokens over the canonical JSON bytes.
         Failure cases:
-        - Pure calculation; never raises.
+        - Falls back to serialized string length if non-standard objects are supplied.
         Side effects:
         - Pure read-only computation.
         """
-        if isinstance(messages, str):
-            return max(1, len(messages) // 4)
-        total_chars = 0
-        for msg in messages or ():
-            content = getattr(msg, "content", msg)
-            total_chars += len(str(content))
-        return max(1, total_chars // 4)
+        msg_list = [messages] if isinstance(messages, str) else list(messages or ())
+        payload = {
+            "messages": [_message_estimation_payload(m) for m in msg_list],
+            "tools": _tools_estimation_payload(tools) if tools else [],
+        }
+        return max(1, _metering_estimate_input_tokens(_safe_json_bytes(payload)))
 
-    def _record_and_check_post_usage(self, response: Any) -> None:
-        """Business purpose: Record response token/cost usage and enforce post-call ceilings.
+    def _provider_dispatch_kwargs(self, target_fn: Any, caller_kwargs: dict[str, Any]) -> dict[str, Any]:
+        """Business purpose: Forward governed provider options (temperature, max_output_tokens, timeout) to target_fn.
         Business rules:
-        - Enforces max_output_tokens and max_trial_budget_usd whenever usage metadata is present.
+        - Passes options when target_fn accepts them explicitly or via **kwargs.
         Execution flow:
-        1. Extract usage_metadata and response_metadata.
-        2. Accumulate input_tokens, output_tokens, and provider_cost.
-        3. Raise EvaluationBudgetExceededError if any ceiling is exceeded.
+        1. Inspect target_fn signature and merge governed options not overridden by caller.
         Failure cases:
-        - Raises EvaluationBudgetExceededError on output token or trial budget overflow.
+        - Uninspectable callables fall back to caller_kwargs.
         Side effects:
-        - Mutates wrapper usage counters and denial_reason.
+        - Pure kwargs construction.
         """
-        usage = getattr(response, "usage_metadata", None) or {}
-        resp_meta = getattr(response, "response_metadata", None) or {}
-        if isinstance(usage, dict) and usage:
-            in_tok = int(usage.get("input_tokens", 0) or 0)
-            out_tok = int(usage.get("output_tokens", 0) or 0)
-            self.input_tokens = (self.input_tokens or 0) + in_tok
-            self.output_tokens = (self.output_tokens or 0) + out_tok
-            if out_tok > self._settings.max_output_tokens:
-                self.denial_reason = "EVAL_MAX_OUTPUT_TOKENS_EXCEEDED"
-                raise EvaluationBudgetExceededError(
-                    "EVAL_MAX_OUTPUT_TOKENS_EXCEEDED",
-                    f"{out_tok}>{self._settings.max_output_tokens}",
-                )
-        cost = (usage.get("provider_cost") if isinstance(usage, dict) else None) or (
-            resp_meta.get("provider_cost") if isinstance(resp_meta, dict) else None
-        )
-        if cost is not None:
-            currency = (
-                (usage.get("cost_currency") if isinstance(usage, dict) else None)
-                or (resp_meta.get("cost_currency") if isinstance(resp_meta, dict) else None)
-                or "USD"
-            )
-            self.provider_cost = round((self.provider_cost or 0.0) + float(cost), 8)
-            self.cost_currency = str(currency)
-            if (
-                self._settings.max_trial_budget_usd is not None
-                and self.provider_cost > self._settings.max_trial_budget_usd
-            ):
-                self.denial_reason = "EVAL_MAX_TRIAL_BUDGET_EXCEEDED"
-                raise EvaluationBudgetExceededError(
-                    "EVAL_MAX_TRIAL_BUDGET_EXCEEDED",
-                    f"{self.provider_cost}>{self._settings.max_trial_budget_usd}",
-                )
+        governed = {
+            "temperature": self._settings.temperature,
+            "max_output_tokens": self._settings.max_output_tokens,
+            "timeout": self._settings.timeout_seconds,
+        }
+        merged = dict(caller_kwargs)
+        try:
+            sig = inspect.signature(target_fn)
+            has_var_kw = any(p.kind == inspect.Parameter.VAR_KEYWORD for p in sig.parameters.values())
+            for key, val in governed.items():
+                if key not in merged and (has_var_kw or key in sig.parameters):
+                    merged[key] = val
+        except (TypeError, ValueError):
+            pass
+        return merged
 
-    def invoke(self, messages: Any, *args: Any, **kwargs: Any) -> Any:
-        """Business purpose: Enforce pre-call and post-call evaluation ceilings around model.invoke.
+    def _pre_call_check(self, messages: Any, *, tools: Any = None) -> int:
+        """Business purpose: Enforce pre-dispatch call, input-token, and budget ceilings.
         Business rules:
-        - Rejects calls exceeding max_model_calls_per_trial or max_input_tokens before dispatch.
-        - Rejects responses exceeding max_output_tokens or max_trial_budget_usd after dispatch.
+        - Rejects calls exceeding max_model_calls_per_trial, max_input_tokens, or exhausted USD budget.
         Execution flow:
-        1. Check call count and input token bound. 2. Invoke wrapped model. 3. Record/check usage.
+        1. Check call count, remaining budget, and estimated input tokens (messages + tools).
+        2. Increment admitted_calls only after all pre-call checks pass.
         Failure cases:
-        - Raises EvaluationBudgetExceededError on any ceiling violation.
+        - Raises EvaluationBudgetExceededError with zero provider dispatch on denial.
         Side effects:
-        - Updates admitted/denied counters and token/cost totals.
+        - Increments denied_calls on failure or admitted_calls on admission.
         """
         if self.admitted_calls >= self._settings.max_model_calls_per_trial:
             self.denied_calls += 1
@@ -362,7 +350,18 @@ class GovernedEvaluationModelWrapper(BaseChatModel):
                 "EVAL_MAX_MODEL_CALLS_EXCEEDED",
                 f"{self.admitted_calls}>={self._settings.max_model_calls_per_trial}",
             )
-        est_in = self._estimate_input_tokens(messages)
+        if (
+            self._settings.max_trial_budget_usd is not None
+            and self.provider_cost is not None
+            and self.provider_cost >= self._settings.max_trial_budget_usd
+        ):
+            self.denied_calls += 1
+            self.denial_reason = "EVAL_MAX_TRIAL_BUDGET_EXCEEDED"
+            raise EvaluationBudgetExceededError(
+                "EVAL_MAX_TRIAL_BUDGET_EXCEEDED",
+                f"{self.provider_cost}>={self._settings.max_trial_budget_usd}",
+            )
+        est_in = self._estimate_input_tokens(messages, tools=tools)
         if est_in > self._settings.max_input_tokens:
             self.denied_calls += 1
             self.denial_reason = "EVAL_MAX_INPUT_TOKENS_EXCEEDED"
@@ -371,14 +370,146 @@ class GovernedEvaluationModelWrapper(BaseChatModel):
                 f"{est_in}>{self._settings.max_input_tokens}",
             )
         self.admitted_calls += 1
-        response = self._model.invoke(messages, *args, **kwargs)
+        return est_in
+
+    def _record_and_check_post_usage(self, response: Any) -> None:
+        """Business purpose: Record response token/cost usage and enforce post-call ceilings and currency integrity.
+        Business rules:
+        - Enforces max_input_tokens (actual), max_output_tokens, and max_trial_budget_usd.
+        - Rejects missing usage/cost when max_trial_budget_usd is active, and rejects non-USD or mixed currencies.
+        Execution flow:
+        1. Extract usage_metadata and response_metadata.
+        2. Validate token bounds, currency consistency, and trial budget.
+        Failure cases:
+        - Raises EvaluationBudgetExceededError on ceiling, currency, or missing cost/usage violation.
+        Side effects:
+        - Mutates wrapper usage counters and denial_reason.
+        """
+        usage = getattr(response, "usage_metadata", None) or {}
+        resp_meta = getattr(response, "response_metadata", None) or {}
+        if not (isinstance(usage, dict) and usage):
+            if self._settings.max_trial_budget_usd is not None:
+                self.denial_reason = "EVAL_USAGE_METADATA_UNAVAILABLE"
+                raise EvaluationBudgetExceededError("EVAL_USAGE_METADATA_UNAVAILABLE")
+        else:
+            in_tok = int(usage.get("input_tokens", 0) or 0)
+            out_tok = int(usage.get("output_tokens", 0) or 0)
+            self.input_tokens = (self.input_tokens or 0) + in_tok
+            self.output_tokens = (self.output_tokens or 0) + out_tok
+            if in_tok > self._settings.max_input_tokens:
+                self.denial_reason = "EVAL_MAX_INPUT_TOKENS_EXCEEDED"
+                raise EvaluationBudgetExceededError(
+                    "EVAL_MAX_INPUT_TOKENS_EXCEEDED",
+                    f"{in_tok}>{self._settings.max_input_tokens}",
+                )
+            if out_tok > self._settings.max_output_tokens:
+                self.denial_reason = "EVAL_MAX_OUTPUT_TOKENS_EXCEEDED"
+                raise EvaluationBudgetExceededError(
+                    "EVAL_MAX_OUTPUT_TOKENS_EXCEEDED",
+                    f"{out_tok}>{self._settings.max_output_tokens}",
+                )
+        cost = (usage.get("provider_cost") if isinstance(usage, dict) else None)
+        if cost is None and isinstance(resp_meta, dict):
+            cost = resp_meta.get("provider_cost")
+        if cost is None:
+            if self._settings.max_trial_budget_usd is not None:
+                self.denial_reason = "EVAL_COST_DATA_UNAVAILABLE"
+                raise EvaluationBudgetExceededError("EVAL_COST_DATA_UNAVAILABLE")
+            return
+        raw_currency = (
+            (usage.get("cost_currency") if isinstance(usage, dict) else None)
+            or (resp_meta.get("cost_currency") if isinstance(resp_meta, dict) else None)
+        )
+        currency = str(raw_currency).upper() if raw_currency else None
+        if self._settings.max_trial_budget_usd is not None and currency != "USD":
+            self.denial_reason = "EVAL_CURRENCY_MISMATCH"
+            raise EvaluationBudgetExceededError(
+                "EVAL_CURRENCY_MISMATCH",
+                f"expected=USD,got={currency}",
+            )
+        if self.cost_currency is not None and currency is not None and self.cost_currency != currency:
+            self.denial_reason = "EVAL_CURRENCY_MISMATCH"
+            raise EvaluationBudgetExceededError(
+                "EVAL_CURRENCY_MISMATCH",
+                f"mixed={self.cost_currency}!={currency}",
+            )
+        self.provider_cost = round((self.provider_cost or 0.0) + float(cost), 8)
+        self.cost_currency = currency or self.cost_currency or "USD"
+        if (
+            self._settings.max_trial_budget_usd is not None
+            and self.provider_cost > self._settings.max_trial_budget_usd
+        ):
+            self.denial_reason = "EVAL_MAX_TRIAL_BUDGET_EXCEEDED"
+            raise EvaluationBudgetExceededError(
+                "EVAL_MAX_TRIAL_BUDGET_EXCEEDED",
+                f"{self.provider_cost}>{self._settings.max_trial_budget_usd}",
+            )
+
+    def invoke(self, messages: Any, *args: Any, **kwargs: Any) -> Any:
+        """Business purpose: Enforce pre-call and post-call evaluation ceilings around model.invoke.
+        Business rules:
+        - Rejects calls exceeding max_model_calls_per_trial or max_input_tokens before dispatch.
+        - Forwards governed provider options and validates post-call usage/currency/budget.
+        Execution flow:
+        1. Run _pre_call_check. 2. Invoke wrapped model with governed options. 3. Record/check usage.
+        Failure cases:
+        - Raises EvaluationBudgetExceededError on any ceiling or currency violation.
+        Side effects:
+        - Updates admitted/denied counters and token/cost totals.
+        """
+        self._pre_call_check(messages)
+        dispatch_kwargs = self._provider_dispatch_kwargs(self._model.invoke, kwargs)
+        response = self._model.invoke(messages, *args, **dispatch_kwargs)
         self._record_and_check_post_usage(response)
         return response
+
+    async def ainvoke(self, messages: Any, *args: Any, **kwargs: Any) -> Any:
+        """Business purpose: Enforce identical evaluation ceilings around async model.ainvoke.
+        Business rules:
+        - Prevents async callers from bypassing pre-call and post-call governance.
+        Execution flow:
+        1. Run _pre_call_check. 2. Await wrapped model.ainvoke. 3. Record/check usage.
+        Failure cases:
+        - Raises EvaluationBudgetExceededError on any ceiling or currency violation.
+        Side effects:
+        - Updates admitted/denied counters and token/cost totals.
+        """
+        self._pre_call_check(messages)
+        dispatch_kwargs = self._provider_dispatch_kwargs(self._model.ainvoke, kwargs)
+        response = await self._model.ainvoke(messages, *args, **dispatch_kwargs)
+        self._record_and_check_post_usage(response)
+        return response
+
+    def batch(self, inputs: Any, *args: Any, **kwargs: Any) -> list[Any]:
+        """Business purpose: Enforce per-item evaluation ceilings for batch calls.
+        Business rules:
+        - Executes each batch item through governed invoke so limits cannot be bypassed via batching.
+        Execution flow:
+        1. Iterate inputs and invoke self.invoke for each item.
+        Failure cases:
+        - Propagates EvaluationBudgetExceededError on the first item exceeding limits.
+        Side effects:
+        - Updates admitted/denied counters and token/cost totals.
+        """
+        return [self.invoke(item, *args, **kwargs) for item in inputs]
+
+    async def abatch(self, inputs: Any, *args: Any, **kwargs: Any) -> list[Any]:
+        """Business purpose: Enforce per-item evaluation ceilings for async abatch calls.
+        Business rules:
+        - Executes each batch item sequentially through governed ainvoke.
+        Execution flow:
+        1. Iterate inputs and await self.ainvoke for each item.
+        Failure cases:
+        - Propagates EvaluationBudgetExceededError on the first item exceeding limits.
+        Side effects:
+        - Updates admitted/denied counters and token/cost totals.
+        """
+        return [await self.ainvoke(item, *args, **kwargs) for item in inputs]
 
     def bind_tools(self, tools: Any, **kwargs: Any) -> Any:
         """Business purpose: Bind tool schemas to the wrapped model while preserving governed ceilings.
         Business rules:
-        - Returns _BoundGovernedProxy so tool-bound invocations still increment and check ceilings.
+        - Returns _BoundGovernedProxy carrying tools so tool schemas count toward max_input_tokens.
         Execution flow:
         1. Call self._model.bind_tools(tools, **kwargs) and wrap in _BoundGovernedProxy.
         Failure cases:
@@ -387,12 +518,12 @@ class GovernedEvaluationModelWrapper(BaseChatModel):
         - Pure proxy construction.
         """
         bound = self._model.bind_tools(tools, **kwargs)
-        return _BoundGovernedProxy(self, bound)
+        return _BoundGovernedProxy(self, bound, tools=tools)
 
     def build_receipt(self) -> EvaluationGovernanceReceipt:
         """Business purpose: Produce an immutable governance receipt for this trial's model usage.
         Business rules:
-        - Binds actual wrapped model identity, provider settings, input_sha256, and usage.
+        - Binds actual wrapped model identity, provider settings, dispatched options, input_sha256, and usage.
         Execution flow:
         1. Assemble receipt fields and compute canonical receipt_sha256.
         Failure cases:
@@ -403,6 +534,11 @@ class GovernedEvaluationModelWrapper(BaseChatModel):
         ident = {
             "configuredModelId": self.model_name,
             "adapterClass": self._wrapped_adapter_class or type(self._model).__name__,
+        }
+        dispatched_opts = {
+            "temperature": self._settings.temperature,
+            "max_output_tokens": self._settings.max_output_tokens,
+            "timeout": self._settings.timeout_seconds,
         }
         body = {
             "arm": self._arm,
@@ -417,6 +553,7 @@ class GovernedEvaluationModelWrapper(BaseChatModel):
             "output_tokens": self.output_tokens,
             "provider_cost": self.provider_cost,
             "cost_currency": self.cost_currency,
+            "dispatched_provider_options": dispatched_opts,
         }
         return EvaluationGovernanceReceipt(
             **body,
@@ -425,53 +562,86 @@ class GovernedEvaluationModelWrapper(BaseChatModel):
 
 
 class _BoundGovernedProxy:
-    """Thin proxy returned by GovernedEvaluationModelWrapper.bind_tools so invoke stays governed."""
+    """Thin proxy returned by GovernedEvaluationModelWrapper.bind_tools so sync/async calls stay governed."""
 
-    def __init__(self, parent: GovernedEvaluationModelWrapper, bound_model: Any) -> None:
+    def __init__(self, parent: GovernedEvaluationModelWrapper, bound_model: Any, *, tools: Any = None) -> None:
         self._parent = parent
         self._bound = bound_model
+        self._tools = tools
 
     def invoke(self, messages: Any, *args: Any, **kwargs: Any) -> Any:
         """Business purpose: Enforce parent's call/token/budget ceilings around bound_model.invoke.
         Business rules:
-        - Shares call and token counters with the parent GovernedEvaluationModelWrapper.
+        - Includes bound tool schemas in pre-call input token estimation.
         Execution flow:
-        1. Check call count and input token limit.
-        2. Invoke wrapped bound model and record post-call usage.
+        1. Run _pre_call_check with bound tools.
+        2. Invoke wrapped bound model with governed options and record post-call usage.
         Failure cases:
-        - Raises EvaluationBudgetExceededError on any ceiling violation.
+        - Raises EvaluationBudgetExceededError on any ceiling or currency violation.
         Side effects:
         - Updates parent wrapper call/token/cost counters.
         """
-        if self._parent.admitted_calls >= self._parent._settings.max_model_calls_per_trial:
-            self._parent.denied_calls += 1
-            self._parent.denial_reason = "EVAL_MAX_MODEL_CALLS_EXCEEDED"
-            raise EvaluationBudgetExceededError(
-                "EVAL_MAX_MODEL_CALLS_EXCEEDED",
-                f"{self._parent.admitted_calls}>={self._parent._settings.max_model_calls_per_trial}",
-            )
-        est_in = self._parent._estimate_input_tokens(messages)
-        if est_in > self._parent._settings.max_input_tokens:
-            self._parent.denied_calls += 1
-            self._parent.denial_reason = "EVAL_MAX_INPUT_TOKENS_EXCEEDED"
-            raise EvaluationBudgetExceededError(
-                "EVAL_MAX_INPUT_TOKENS_EXCEEDED",
-                f"{est_in}>{self._parent._settings.max_input_tokens}",
-            )
-        self._parent.admitted_calls += 1
-        response = self._bound.invoke(messages, *args, **kwargs)
+        self._parent._pre_call_check(messages, tools=self._tools)
+        dispatch_kwargs = self._parent._provider_dispatch_kwargs(self._bound.invoke, kwargs)
+        response = self._bound.invoke(messages, *args, **dispatch_kwargs)
         self._parent._record_and_check_post_usage(response)
         return response
 
-    def __getattr__(self, name: str) -> Any:
-        """Business purpose: Forward attribute lookups to the underlying tool-bound model.
+    async def ainvoke(self, messages: Any, *args: Any, **kwargs: Any) -> Any:
+        """Business purpose: Enforce parent's call/token/budget ceilings around async bound_model.ainvoke.
         Business rules:
-        - Preserves compatibility with LangChain agent runners inspecting bound model metadata.
+        - Includes bound tool schemas in pre-call input token estimation.
         Execution flow:
-        1. Return getattr(self._bound, name).
+        1. Run _pre_call_check with bound tools.
+        2. Await wrapped bound model with governed options and record post-call usage.
         Failure cases:
-        - Raises AttributeError if attribute is absent on _bound.
+        - Raises EvaluationBudgetExceededError on any ceiling or currency violation.
+        Side effects:
+        - Updates parent wrapper call/token/cost counters.
+        """
+        self._parent._pre_call_check(messages, tools=self._tools)
+        dispatch_kwargs = self._parent._provider_dispatch_kwargs(self._bound.ainvoke, kwargs)
+        response = await self._bound.ainvoke(messages, *args, **dispatch_kwargs)
+        self._parent._record_and_check_post_usage(response)
+        return response
+
+    def batch(self, inputs: Any, *args: Any, **kwargs: Any) -> list[Any]:
+        """Business purpose: Enforce governed invoke per item for bound batch calls.
+        Business rules:
+        - Routes each batch item through governed invoke.
+        Execution flow:
+        1. Call self.invoke for each item.
+        Failure cases:
+        - Propagates EvaluationBudgetExceededError on denial.
+        Side effects:
+        - Updates parent wrapper counters.
+        """
+        return [self.invoke(item, *args, **kwargs) for item in inputs]
+
+    async def abatch(self, inputs: Any, *args: Any, **kwargs: Any) -> list[Any]:
+        """Business purpose: Enforce governed ainvoke per item for bound async abatch calls.
+        Business rules:
+        - Routes each batch item through governed ainvoke.
+        Execution flow:
+        1. Await self.ainvoke for each item.
+        Failure cases:
+        - Propagates EvaluationBudgetExceededError on denial.
+        Side effects:
+        - Updates parent wrapper counters.
+        """
+        return [await self.ainvoke(item, *args, **kwargs) for item in inputs]
+
+    def __getattr__(self, name: str) -> Any:
+        """Business purpose: Forward non-invocation metadata lookups to the underlying tool-bound model.
+        Business rules:
+        - Blocks unwrapped streaming/async bypasses by rejecting unmediated stream/astream access.
+        Execution flow:
+        1. Reject unmediated stream/astream or delegate attribute lookup to _bound.
+        Failure cases:
+        - Raises NotImplementedError on unmediated stream/astream; AttributeError if absent.
         Side effects:
         - Pure read-only attribute delegation.
         """
+        if name in {"stream", "astream"}:
+            raise NotImplementedError("GOVERNED_EVAL_STREAM_NOT_SUPPORTED")
         return getattr(self._bound, name)

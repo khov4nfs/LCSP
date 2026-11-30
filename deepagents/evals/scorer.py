@@ -672,6 +672,52 @@ def build_outcome_binding(outcome: TrialOutcome) -> dict[str, Any]:
     }
 
 
+def resolve_trace_file(trace_path: str, base_dir: Path | None) -> Path:
+    """Business purpose: Resolve a trial trace path portably across host workspaces.
+    Business rules:
+    - Delegates to _resolve_trace_file so all evaluators share one canonical trace path resolver.
+    Execution flow:
+    1. Return _resolve_trace_file(trace_path, base_dir).
+    Failure cases:
+    - Pure path resolution; missing files are checked by callers.
+    Side effects:
+    - Pure path resolution with no writes.
+    """
+    return _resolve_trace_file(trace_path, base_dir)
+
+
+def compute_canonical_retrieval_bundle_sha256(record: Mapping[str, Any]) -> str:
+    """Business purpose: Recompute canonical thread-independent retrieval bundle digest from a validated record.
+    Business rules:
+    - Failed retrieval records hash only case_id, retrieval_status, and error_code (never thread_id/trial_index).
+    - Successful retrieval records strip per-trial thread_id/trial_index/retrieval_config and normalize retrieval_budget.
+    Execution flow:
+    1. Check for B1_RETRIEVAL_OR_PROMPT_ERROR and hash canonical failure payload if present.
+    2. Otherwise strip per-trial keys, normalize retrieval_budget, and return stable_hash.
+    Failure cases:
+    - Non-JSON-serializable values propagate TypeError.
+    Side effects:
+    - Pure hash computation with no external I/O.
+    """
+    if record.get("error_code") == "B1_RETRIEVAL_OR_PROMPT_ERROR":
+        return stable_hash({
+            "case_id": record.get("case_id"),
+            "retrieval_status": "RETRIEVAL_OR_PROMPT_ERROR",
+            "error_code": record.get("error_code"),
+        })
+    r_cfg = record.get("retrieval_config") or {}
+    payload = {
+        k: v for k, v in record.items()
+        if k not in {"trial_index", "thread_id", "retrieval_config"}
+    }
+    if isinstance(r_cfg, Mapping) and ("top_k" in r_cfg or "max_context_chars" in r_cfg):
+        payload["retrieval_budget"] = {
+            "top_k": r_cfg.get("top_k"),
+            "max_context_chars": r_cfg.get("max_context_chars"),
+        }
+    return stable_hash(payload)
+
+
 def validate_run_artifacts_for_scoring(
     manifest: Mapping[str, Any],
     outcomes: Sequence[TrialOutcome],
@@ -679,6 +725,7 @@ def validate_run_artifacts_for_scoring(
     base_dir: Path | None = None,
     allow_incomplete: bool = False,
     require_extended_binding: bool = False,
+    require_governance_receipt: bool = False,
 ) -> None:
     """Business purpose: Verify manifest integrity, trial inventory, modes, and trace digests (P1).
 
@@ -872,6 +919,30 @@ def validate_run_artifacts_for_scoring(
                     or verify_phase.get("citedEvidenceIds") != model_resp.get("citedEvidenceIds")
                 ):
                     raise ValueError(f"SCORING_AGENTLESS_PHASE_MISMATCH:{item.case_id}:{item.stage}:{item.trial_index}")
+            else:
+                # Failed B2 trials must still record explicit ANALYZE (and optional VERIFY) phase status.
+                if phase_names not in (["ANALYZE"], ["ANALYZE", "VERIFY"]):
+                    raise ValueError(f"SCORING_AGENTLESS_PHASE_MISMATCH:{item.case_id}:{item.stage}:{item.trial_index}")
+
+        # Verify per-trial governanceReceipt digest, actual model identity, settings, and usage.
+        receipt = trace_doc.get("governanceReceipt")
+        if require_governance_receipt and not isinstance(receipt, Mapping) and item.error_code != "B1_RETRIEVAL_OR_PROMPT_ERROR":
+            raise ValueError(f"SCORING_GOVERNANCE_RECEIPT_MISMATCH:{item.case_id}:{item.stage}:{item.trial_index}:MISSING")
+        if isinstance(receipt, Mapping):
+            rec_sha = receipt.get("receipt_sha256")
+            rec_body = {k: v for k, v in receipt.items() if k != "receipt_sha256"}
+            if not isinstance(rec_sha, str) or rec_sha != stable_hash(rec_body):
+                raise ValueError(f"SCORING_GOVERNANCE_RECEIPT_MISMATCH:{item.case_id}:{item.stage}:{item.trial_index}:DIGEST")
+            if (
+                receipt.get("mode") != item.mode
+                or receipt.get("model_identity") != manifest.get("model")
+                or (manifest.get("providerSettings") is not None and receipt.get("provider_settings") != manifest.get("providerSettings"))
+                or receipt.get("input_tokens") != item.usage.input_tokens
+                or receipt.get("output_tokens") != item.usage.output_tokens
+                or receipt.get("provider_cost") != item.usage.provider_cost
+                or receipt.get("cost_currency") != item.usage.cost_currency
+            ):
+                raise ValueError(f"SCORING_GOVERNANCE_RECEIPT_MISMATCH:{item.case_id}:{item.stage}:{item.trial_index}:BINDING")
 
 
 def build_benchmark_report(
