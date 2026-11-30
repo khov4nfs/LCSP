@@ -188,6 +188,7 @@ def _repair_messages(claim_input: dict[str, Any], draft: dict[str, Any], rejecti
         "Return one corrected, complete result for the same selected rule. Change only what is needed to fix those fields and keep the legal analysis. "
         f"Invariants: every legalRequirementId, assessmentRuleId and relationId starts with \"{rule_id}:\"; every sourceRef is copied exactly from the supplied citations "
         "(documentId, locator, contentSha256) and operativeProposition sourceRefs are a subset of the requirement's sourceRefs; "
+        "every sourceRef of a requirement is used by one of its operativePropositions or by a contextRelation (kind SCOPE for a lead-in or parent provision, toSourceRef set, toLegalRequirementId null) from that requirement, otherwise remove the citation; "
         "an AssessmentRule references only requirements returned in this result and never a NON_ASSESSABLE one; "
         "a COVERED_BY_ASSESSMENT_RULES requirement needs applicabilityConditions unless its explicit applicabilityMode is UNCONDITIONAL, which requires an empty condition list and source support. "
         "If a requirement or rule cannot be supported by the pinned source, remove it instead of inventing content."

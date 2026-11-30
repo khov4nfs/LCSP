@@ -83,3 +83,40 @@ def test_selected_scope_includes_system_verifiable_operational_notification():
     assert "nghĩa vụ liên quan phát triển" not in vi
     assert "LegalRequirement ngoài phạm vi" not in vi
     assert "chứng cứ giao nhận hoặc vận hành" in vi
+
+
+def test_selected_prompt_keeps_authority_nationalsecurity_and_document_only_duties_out_of_assessment():
+    # Static wiring only: these scope rules were applied by hand to the imported rule set and must
+    # now be asked of the Agent, so a prepared result and an import of the same rule agree.
+    en = (ROOT / "instructions/candidates/r1/preparation.selected.txt").read_text(encoding="utf-8")
+    vi = (ROOT / "instructions/vi/preparation-selected.md").read_text(encoding="utf-8")
+    for phrase in (
+        "Duties outside repository assessment",
+        "Public-authority actor",
+        "National-security system owner",
+        "Document-only evidence",
+        "never the only evidence of an AssessmentRule",
+    ):
+        assert phrase in en, phrase
+    for phrase in (
+        "Nghĩa vụ nằm ngoài phạm vi đánh giá repository",
+        "Chủ thể là cơ quan công quyền",
+        "Chủ quản hệ thống an ninh quốc gia",
+        "Chỉ có bằng chứng là tài liệu",
+        "không bao giờ là bằng chứng duy nhất của một AssessmentRule",
+    ):
+        assert phrase in vi, phrase
+    assert "do not exclude an assessable duty solely because repository evidence is insufficient" not in en
+
+
+def test_selected_prompt_and_repair_require_every_cited_source_to_be_accounted_for():
+    # Publication rejects a requirement citation that no operative proposition or context relation uses.
+    en = (ROOT / "instructions/candidates/r1/preparation.selected.txt").read_text(encoding="utf-8")
+    vi = (ROOT / "instructions/vi/preparation-selected.md").read_text(encoding="utf-8")
+    assert "Every sourceRef of a requirement must be used by one of its operativePropositions or by such a relation" in en
+    assert "Mọi sourceRef của requirement phải được operativeProposition hoặc relation như vậy dùng đến" in vi
+    from rule_set_preparation.selected_rule import _repair_messages
+    from tools.common.capabilities.platform.api_client import WorkerCallbackError
+
+    feedback = _repair_messages({"ruleId": "r1"}, {}, WorkerCallbackError("rejected", status_code=422, error_code="X"))[-1]["content"]
+    assert "every sourceRef of a requirement is used by one of its operativePropositions or by a contextRelation" in feedback
