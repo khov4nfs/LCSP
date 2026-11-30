@@ -277,7 +277,15 @@ class GovernedSelectedFixtureApi(SelectedFixtureApi):
         super().__init__()
         self.admissions: list[dict] = []
         self.consumes: list[dict] = []
+        self.usage: list[object] = []
         self.admission_error = admission_error
+
+    def post_settled_usage(self, payload: object) -> dict:
+        # Why: STARTED telemetry must be acknowledged before a governed fixture dispatches its model.
+        # How: Record the synthetic event through the same API-client method used by the runtime.
+        # Invariant: The fixture has no external provider or wallet side effect.
+        self.usage.append(payload)
+        return {"accepted": True}
 
     def request_invocation_admission(self, payload: dict) -> dict:
         self.admissions.append(payload)
@@ -293,6 +301,12 @@ class GovernedSelectedFixtureApi(SelectedFixtureApi):
     def consume_invocation_admission(self, payload: dict) -> dict:
         self.consumes.append(payload)
         return {"consumed": True}
+
+    def settle_invocation_usage(self, payload: dict) -> dict:
+        # Why: governed model calls now close through the server settlement contract.
+        # How: Return a terminal fixture acknowledgement after the existing admission and consume spies.
+        # Invariant: this offline test never sends billable usage to a real wallet or provider.
+        return {"settled": True, "slotReleased": True, "debitMode": "OFF"}
 
 
 @pytest.fixture
@@ -327,7 +341,14 @@ def governed_runtime_assets(runtime_assets, tmp_path, monkeypatch):
     # ordinary fixture; changing ROOT to an empty directory fails before admission.
     # The metering middleware caches its recovery store, so a fresh instance must
     # accompany each test's own SQLite path while all governance layers stay active.
-    governed_middleware = (*MODEL_GOVERNANCE_MIDDLEWARE[:-1], UsageMeteringMiddleware())
+    from legacy_sqlite.capability_recovery import CapabilityRecoveryStore
+    from middleware.envelope_encryption import WorkerEnvelopeKeyring
+
+    # Why: this offline fixture has no NestJS recovery API, while production recovery is API-backed.
+    # How: inject the isolated legacy adapter explicitly for its synthetic physical call.
+    # Invariant: no production backend selection or fail-closed admission guard is changed.
+    test_store = CapabilityRecoveryStore(tmp_path / "worker_recovery.db", WorkerEnvelopeKeyring("test", b"a" * 32))
+    governed_middleware = (*MODEL_GOVERNANCE_MIDDLEWARE[:-1], UsageMeteringMiddleware(recovery_store=test_store))
     monkeypatch.setattr(selected_rule, "MODEL_GOVERNANCE_MIDDLEWARE", governed_middleware)
     # Each physical admission needs its own durable recovery database so reused
     # fixture IDs cannot collide across otherwise independent tests.
