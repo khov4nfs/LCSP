@@ -250,7 +250,11 @@ bridge.run_consumer()
     channel.exchange_declare(exchange=prefix, exchange_type="topic", durable=True)
     channel.queue_declare(queue=prefix, durable=True)
     channel.queue_bind(queue=prefix, exchange=prefix, routing_key=prefix)
-    env = {**os.environ, "PYTHONPATH": str(Path(bridge.__file__).parents[4]),
+    # Why: conftest.py sets WORKER_RECOVERY_BACKEND=SQLITE and USAGE_TELEMETRY_BACKEND=SQLITE for unit tests,
+    #      which causes run_consumer() to fail closed at startup with RuntimeError.
+    # How: Strip those legacy SQLite backend overrides from the spawned consumer subprocess environment.
+    env = {**{k: v for k, v in os.environ.items() if k not in ("WORKER_RECOVERY_BACKEND", "USAGE_TELEMETRY_BACKEND")},
+           "PYTHONPATH": str(Path(bridge.__file__).parents[4]),
            "RABBITMQ_URL": URL, "RABBITMQ_EXCHANGE": prefix,
            "LCSP_AGENT_RUNTIME_BOUNDARY_WORKERS": "1", "LCSP_AGENT_RUNTIME_RABBITMQ_PREFETCH": "1",
            "TEST_QUEUE": prefix, "TEST_STARTED": str(started), "TEST_RELEASE": str(release)}
