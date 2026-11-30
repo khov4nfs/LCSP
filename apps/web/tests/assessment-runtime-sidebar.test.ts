@@ -5,7 +5,7 @@ import { test } from "node:test";
 const root = new URL("../src/", import.meta.url);
 const read = (path: string) => readFile(new URL(path, root), "utf8");
 
-test("the context panel renders canonical context only and is mounted twice by the shell (panel + sheet)", async () => {
+test("the context panel renders canonical context only and the shell no longer mounts it", async () => {
   const [panel, shell, slots] = await Promise.all([
     read(
       "features/assessment-runtime/components/organisms/assessment-context-panel.tsx",
@@ -21,14 +21,9 @@ test("the context panel renders canonical context only and is mounted twice by t
     panel,
     /useAssessmentRuntimeViewModel|WorkflowStatusList|ArtifactEvidenceRail|CanonicalAssessmentActivity|canonicalEvents/,
   );
-  assert.match(
-    shell,
-    /<AssessmentRightPanelSlot open=\{rightPanelOpen\}>[\s\S]*<AssessmentContextPanel/,
-  );
-  assert.match(
-    shell,
-    /<SheetContent side="right"[\s\S]*<AssessmentContextPanel/,
-  );
+  // Figma assessment screens (76-106) have no right-hand panel, so the shell mounts neither the panel nor its sheet.
+  assert.doesNotMatch(shell, /<AssessmentContextPanel/);
+  assert.doesNotMatch(shell, /<SheetContent/);
   assert.match(panel, /h-full min-h-0 w-full flex-col[^"]*overflow-y-auto/);
   assert.match(slots, /h-full min-h-0 w-80 shrink-0 overflow-hidden/);
 });

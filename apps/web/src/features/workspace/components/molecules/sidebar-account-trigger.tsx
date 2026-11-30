@@ -28,9 +28,9 @@ export const SidebarAccountTrigger = forwardRef<
       {...props}
       aria-expanded={open}
       aria-haspopup="menu"
-      aria-label={resolveAppMessage("pages.appShell.accountMenu")}
+      // No aria-label: the accessible name is the visible label + description (+ sr-only user name) so it contains the visible text.
       className={cn(
-        "flex h-9 w-full max-w-50 items-center gap-2.5 rounded-lg px-2.5 text-left outline-none transition-colors",
+        "flex h-12 w-full items-center gap-2.5 rounded-sm px-1 text-left outline-none transition-colors",
         "hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
         "focus-visible:ring-2 focus-visible:ring-sidebar-ring",
         open ? "bg-sidebar-accent text-sidebar-accent-foreground" : null,
@@ -40,11 +40,19 @@ export const SidebarAccountTrigger = forwardRef<
       data-state={open ? "active" : "default"}
       type="button"
     >
-      <Avatar size="sm">
-        <AvatarFallback>{userInitial}</AvatarFallback>
+      <Avatar className="size-8 rounded-md after:rounded-md">
+        <AvatarFallback className="rounded-md bg-brand-mint text-[11px] font-medium text-sidebar-foreground">
+          {userInitial}
+        </AvatarFallback>
       </Avatar>
-      <span className="min-w-0 flex-1 truncate text-[13.5px] leading-5 font-normal text-sidebar-foreground/90">
-        {userName}
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="truncate text-[13px] leading-tight font-medium text-sidebar-foreground">
+          {resolveAppMessage("pages.appShell.accountLabel")}
+        </span>
+        <span className="truncate text-[11px] leading-tight text-muted-foreground">
+          {resolveAppMessage("pages.appShell.accountDescription")}
+        </span>
+        <span className="sr-only">{userName}</span>
       </span>
       <ChevronIcon
         aria-hidden="true"

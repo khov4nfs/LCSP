@@ -4,6 +4,7 @@ import type { ActiveLegalLibrary } from "@lcsp/contracts/legal-source";
 import type { MessageKey } from "@lcsp/i18n";
 
 import { resolveAppMessage } from "@/lib/i18n";
+import { appLocale } from "@/lib/locale";
 import { cn } from "@/lib/utils";
 
 type LegalLibraryDocument = ActiveLegalLibrary["documents"][number];
@@ -57,20 +58,11 @@ export function LegalDocumentCard({
           </div>
         </div>
 
-        <dl className="grid grid-cols-2 gap-2 text-xs text-muted-foreground">
-          <div>
-            <dt>{t("pages.legalLibrary.effectiveDateLabel")}</dt>
-            <dd className="font-medium text-foreground">
-              {document.effectiveDate ?? "—"}
-            </dd>
-          </div>
-          <div>
-            <dt>{t("pages.legalLibrary.chunkCountLabel")}</dt>
-            <dd className="font-medium text-foreground">
-              {document.chunkCount}
-            </dd>
-          </div>
-        </dl>
+        <p className="text-xs text-muted-foreground">
+          {t("pages.legalLibrary.documentMeta")
+            .replace("{date}", document.effectiveDate ?? "—")
+            .replace("{count}", document.chunkCount.toLocaleString(appLocale))}
+        </p>
       </div>
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3 text-sm font-medium">

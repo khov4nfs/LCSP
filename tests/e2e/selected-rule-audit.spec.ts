@@ -150,14 +150,14 @@ test("customer chooses Rule 3 from twenty without an implicit full audit", async
 }) => {
   const state = await openSelectedAudit(page);
   await expect(
-    page.getByRole("button", { name: "Audit selected rules" }),
+    page.getByRole("button", { name: "Run selected rules" }),
   ).toBeDisabled();
   await expect(page.locator('[data-rule-id^="Rule-"]')).toHaveCount(20);
-  await page.getByRole("button", { name: "Select all" }).click();
-  await expect(page.getByText("Selected 20/20")).toBeVisible();
-  await page.getByRole("button", { name: "Clear all" }).click();
+  await page.getByRole("checkbox", { name: "Select all matching" }).click();
+  await expect(page.getByText("20 of 20 selected")).toBeVisible();
+  await page.getByRole("button", { name: "Clear selection" }).click();
   await page.locator('[data-rule-id="Rule-3"] input[type="checkbox"]').check();
-  await page.getByRole("button", { name: "Audit selected rules" }).click();
+  await page.getByRole("button", { name: "Run selected rules" }).click();
   await expect.poll(() => state.sent.length).toBe(1);
   expect(
     (state.sent[0] as { rules: Array<{ assessmentRuleId: string }> }).rules.map(
@@ -172,7 +172,7 @@ test("Rule 3 result stays available while Rule 9 is investigating after reload",
   const state = await openSelectedAudit(page);
   await page.locator('[data-rule-id="Rule-3"] input[type="checkbox"]').check();
   await page.locator('[data-rule-id="Rule-9"] input[type="checkbox"]').check();
-  await page.getByRole("button", { name: "Audit selected rules" }).click();
+  await page.getByRole("button", { name: "Run selected rules" }).click();
   await expect.poll(() => state.sent.length).toBe(1);
   state.showResult();
   await page.reload();
@@ -202,7 +202,7 @@ test("partial download names only accepted Rule 3 and keeps Rule 9 pending", asy
   const state = await openSelectedAudit(page);
   await page.locator('[data-rule-id="Rule-3"] input[type="checkbox"]').check();
   await page.locator('[data-rule-id="Rule-9"] input[type="checkbox"]').check();
-  await page.getByRole("button", { name: "Audit selected rules" }).click();
+  await page.getByRole("button", { name: "Run selected rules" }).click();
   await expect.poll(() => state.sent.length).toBe(1);
   state.showResult();
   await page.reload();

@@ -191,30 +191,22 @@ test("assessment app shell releases the left sidebar space completely when colla
   assert.match(slotSource, /hidden .*xl:flex/);
 });
 
-test("right assessment sidebar keeps one shared 320px context slot and mobile sheet reuse", async () => {
+test("the shell mounts no runtime side panel on assessment pages and keeps Quick actions in the header (Figma 76-106)", async () => {
   const [shellSource, slotSource, sidebarSource] = await Promise.all([
     readFile(shellPath, "utf8"),
     readFile(slotPath, "utf8"),
     readFile(runtimeSidebarPath, "utf8"),
   ]);
 
+  // The assessment screens have no right-hand panel, no toggle for it and no mobile sheet.
+  assert.doesNotMatch(shellSource, /<AssessmentContextPanel/);
+  assert.doesNotMatch(shellSource, /<AssessmentRightPanelSlot/);
+  assert.doesNotMatch(shellSource, /<SheetContent/);
+  assert.doesNotMatch(shellSource, /PanelRightIcon|toggleRightPanel/);
+  // Quick actions is shown whether or not an assessment is open.
+  assert.match(shellSource, /setQuickActionsOpen\(true\)/);
+  assert.doesNotMatch(shellSource, /\{!assessmentId \? \(\s*<Button/);
   assert.match(slotSource, /export function AssessmentRightPanelSlot/);
-  assert.match(slotSource, /w-80/);
-  assert.doesNotMatch(slotSource, /AssessmentRightPanelSlotV2/);
-  assert.doesNotMatch(slotSource, /RuntimeSidebarSlot|FixedRightSidebar/);
-  assert.equal(
-    (shellSource.match(/<AssessmentContextPanel/g) ?? []).length,
-    2,
-  );
-  assert.match(shellSource, /<SheetContent[\s\S]*side="right"/);
-  assert.equal(
-    (
-      shellSource.match(
-        /<AssessmentContextPanel\s+assessmentId=\{assessmentId\}/g,
-      ) ?? []
-    ).length,
-    2,
-  );
   assert.match(sidebarSource, /export function AssessmentContextPanel/);
   assert.match(sidebarSource, /min-h-0/);
   assert.match(sidebarSource, /overflow-y-auto/);
@@ -418,7 +410,8 @@ test("app shell renders top controls through shell-owned sidebar state", async (
   assert.match(shellSource, /leftCollapsed \? \(/);
   assert.match(shellSource, /showDivider=\{false\}/);
   assert.match(shellSource, /className="hidden px-0 lg:-ml-2 lg:flex"/);
-  assert.match(shellSource, /leftCollapsed \? "ml-8" : "ml-2"/);
+  // Breadcrumb spacing now lives in the ShellHeaderMain molecule (same offset collapsed or open).
+  assert.match(shellSource, /<ShellHeaderMain/);
   assert.doesNotMatch(shellSource, /aria-pressed=\{!leftCollapsed\}/);
   assert.match(headerControlsSource, /export function SidebarHeaderControls/);
   assert.match(headerControlsSource, /PanelLeftIcon/);

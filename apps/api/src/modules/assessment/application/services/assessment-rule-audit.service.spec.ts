@@ -171,6 +171,20 @@ it("freezes only Rule 3 from a 20-rule catalog and dispatches Root once", async 
   expect(f.enqueued).toHaveBeenCalledTimes(1);
 });
 
+it("accepts a selection while the rule grouping is still awaiting review", async () => {
+  const f = submitFixture();
+  f.tx.ruleCatalogGroupMembership.findMany.mockResolvedValue([]);
+  const result = await f.service.submit(
+    ASSESSMENT,
+    OWNER,
+    randomUUID(),
+    submission(["Rule-3"]),
+  );
+
+  expect(result.requestId).toBeDefined();
+  expect(f.enqueued).toHaveBeenCalledTimes(1);
+});
+
 it("rejects duplicate, foreign and stale selections before any dispatch", async () => {
   for (const body of [
     { ...submission(["Rule-3"]), rules: [rules[2], rules[2]] },
@@ -804,14 +818,19 @@ it("shows Rule 3 ready while Rule 9 investigates or awaits a customer answer", a
       findMany: () => Promise.resolve(row.rules),
     },
     assessmentRuleDecision: {
-      findMany: () =>
-        Promise.resolve([
-          {
-            assessmentRuleId: "Rule-3",
-            decisionId: DECISION,
-            state: ASSESSMENT_DECISION_RECORD_STATES.ACCEPTED,
-          },
-        ]),
+      // The request's own decisions are looked up by auditRequestId; the verdict held before the request has none.
+      findMany: (args: { where: { auditRequestId?: string } }) =>
+        Promise.resolve(
+          args.where.auditRequestId
+            ? [
+                {
+                  assessmentRuleId: "Rule-3",
+                  decisionId: DECISION,
+                  state: ASSESSMENT_DECISION_RECORD_STATES.ACCEPTED,
+                },
+              ]
+            : [{ assessmentRuleId: "Rule-3", compliance: "NON_COMPLIANT" }],
+        ),
     },
   };
   const service = new AssessmentRuleAuditService(
@@ -829,6 +848,11 @@ it("shows Rule 3 ready while Rule 9 investigates or awaits a customer answer", a
   expect(first.rules.map((rule) => rule.progress)).toEqual([
     RULE_AUDIT_PROGRESS_STATES.RESULT_READY,
     RULE_AUDIT_PROGRESS_STATES.INVESTIGATING,
+  ]);
+  // Figma 77: each rule reports the verdict it held before this request (none for Rule-9).
+  expect(first.rules.map((rule) => rule.previousCompliance)).toEqual([
+    "NON_COMPLIANT",
+    null,
   ]);
   waiting = true;
   const second = await service.request(
