@@ -1,168 +1,220 @@
-import { RULE_AUDIT_PROGRESS_STATES } from "@lcsp/contracts/assessment-domain";
+"use client";
+import { Fragment } from "react";
 
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/atoms/status-badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import {
+  DataTable,
+  DataTableCell,
+  DataTableHead,
+  DataTableHeaderRow,
+  DataTableRow,
+} from "@/components/molecules/data-table";
+import {
+  DATA_TABLE_CELL_TONES,
+  DATA_TABLE_ROW_DENSITIES,
+} from "@/components/types/data-table.types";
+import {
+  TableBody,
+  TableCell,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import type { MessageKey } from "@lcsp/i18n";
 import { resolveAppMessage } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
-import { copy } from "../../utils/conversation-copy";
-import { EvidenceCard } from "../molecules/evidence-inspector";
+import {
+  PREVIOUS_RESULT_LABEL_KEYS,
+  PREVIOUS_RESULT_TONES,
+} from "../../config/rule-selection.config";
+import type {
+  SelectableRuleGroup,
+  SelectableRuleItem,
+} from "../../types/selectable-rule-list.types";
+import { EvidenceCountText } from "../molecules/evidence-count-text";
 
-export interface SelectableRuleItem {
-  assessmentRuleId: string;
-  concept: string;
-  legalReference: string;
-  progress: string;
-  evidenceCount: number;
-  decisionId?: string | null;
-}
+const SELECTED_AUDIT = "pages.assessmentWorkspace.selectedAudit.";
 
 /**
- * Business purpose: Render the `Rule selection table` using Figma `LCSP Data / Selectable rule row` (`1692:4819`) for independent rule selection and prior-result visibility.
+ * Business purpose: Render the `Rule selection table` using Figma `LCSP Data / Selectable rule row` (`1692:4819`) so the customer can independently pick rules and see each rule's previous result and evidence count on the production selection step.
  * Business rules:
- * - Already-ready rules display their current status and allow direct `View result` inspection.
- * - Selection never auto-selects rules; only explicit checkbox toggles mutate `selectedIds`.
+ * - Selection never auto-selects rules; only explicit checkbox or group toggles reach `selectedIds`.
+ * - Every row is selectable, including rules that already hold a result, so they can be re-evaluated.
+ * - The Evidence column always exists; a rule without a result shows an em dash, never an invented count.
+ * - When reviewed groups exist, only rules that belong to a visible group are listed, each under its group band.
  * Execution flow:
- * 1. Render table headers (`Select · Legal obligation`, `Legal reference`, `Previous result`, `Evidence`).
- * 2. Render each rule row with checkbox, title, legal reference, status badge, and `EvidenceCard` count.
+ * 1. Render the table header (`Select · Legal obligation`, `Legal reference`, `Previous result`, `Evidence`).
+ * 2. Render each group band (when groups are given) followed by its 48px rule rows with checkbox, title, legal reference, previous result badge and evidence count.
  * Failure cases:
- * - Empty `rules` renders a clean empty row message.
+ * - Empty `rules` renders nothing; the caller shows the filtered or empty panel state instead.
  * Side effects:
- * - Invokes `onToggleRule(assessmentRuleId)` or `onViewResult(decisionId)`.
+ * - Invokes `onToggleRule(assessmentRuleId)` and the group `onSelect` / `onClear` callbacks; no persistence.
  */
 export function SelectableRuleList({
   rules,
+  groups,
   selectedIds,
   onToggleRule,
-  onViewResult,
+  className,
 }: {
   rules: readonly SelectableRuleItem[];
+  groups?: readonly SelectableRuleGroup[];
   selectedIds: readonly string[];
   onToggleRule: (assessmentRuleId: string) => void;
-  onViewResult?: (decisionId: string) => void;
+  className?: string;
 }) {
+  if (rules.length === 0) return null;
+  const columnCount = 4;
+  const byId = new Map(rules.map((rule) => [rule.assessmentRuleId, rule]));
+  const sections = groups?.length
+    ? groups
+        .map((group) => ({
+          group,
+          members: group.ruleIds.flatMap((ruleId) => byId.get(ruleId) ?? []),
+        }))
+        .filter((section) => section.members.length > 0)
+    : [{ group: null, members: [...rules] }];
+
   return (
-    <div className="overflow-hidden rounded-xl border border-border bg-card shadow-xs">
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-160 border-collapse text-left text-sm">
-          <thead>
-            <tr className="border-b border-border bg-accent/60 text-xs font-semibold text-muted-foreground">
-              <th className="px-4 py-2.5">
-                {resolveAppMessage(
-                  "pages.assessmentWorkspace.selectedAudit.colRule",
-                )}
-              </th>
-              <th className="px-4 py-2.5">
-                {resolveAppMessage(
-                  "pages.assessmentWorkspace.selectedAudit.colReference",
-                )}
-              </th>
-              <th className="px-4 py-2.5">
-                {resolveAppMessage(
-                  "pages.assessmentWorkspace.selectedAudit.colPreviousResult",
-                )}
-              </th>
-              <th className="px-4 py-2.5">
-                {resolveAppMessage(
-                  "pages.assessmentWorkspace.selectedAudit.colEvidence",
-                )}
-              </th>
-            </tr>
-          </thead>
-
-          <tbody className="divide-y divide-border">
-            {rules.length === 0 ? (
-              <tr>
-                <td
-                  colSpan={4}
-                  className="px-4 py-6 text-center text-sm text-muted-foreground"
-                >
-                  {resolveAppMessage(
-                    "pages.assessmentWorkspace.findings.emptyBody",
-                  )}
-                </td>
-              </tr>
-            ) : (
-              rules.map((rule) => {
-                const selected = selectedIds.includes(rule.assessmentRuleId);
-                const isReady =
-                  rule.progress === RULE_AUDIT_PROGRESS_STATES.RESULT_READY;
-                const isFailed =
-                  rule.progress === RULE_AUDIT_PROGRESS_STATES.FAILED ||
-                  rule.progress === RULE_AUDIT_PROGRESS_STATES.INTERRUPTED;
-                const isWaiting =
-                  rule.progress ===
-                  RULE_AUDIT_PROGRESS_STATES.WAITING_FOR_CUSTOMER;
-
-                return (
-                  <tr
-                    key={rule.assessmentRuleId}
-                    data-selected={selected ? "true" : "false"}
-                    className={cn(
-                      "transition-colors hover:bg-muted/35",
-                      selected && "bg-brand-mint/35",
-                    )}
-                  >
-                    <td className="px-4 py-3">
-                      <label className="flex cursor-pointer items-center gap-3 font-medium text-foreground">
-                        <Checkbox
-                          aria-label={`${rule.concept} (${rule.assessmentRuleId})`}
-                          checked={selected}
-                          disabled={isReady}
-                          onCheckedChange={() =>
-                            onToggleRule(rule.assessmentRuleId)
-                          }
-                        />
-                        <span className="truncate">{rule.concept}</span>
-                      </label>
-                    </td>
-                    <td className="px-4 py-3 text-muted-foreground">
-                      <span className="truncate">{rule.legalReference}</span>
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3">
-                      <div className="flex items-center gap-2">
-                        <Badge
-                          variant="outline"
-                          className={cn(
-                            isReady
-                              ? "border-status-success-border bg-status-success-bg text-status-success"
-                              : isFailed
-                                ? "border-status-danger-border bg-status-danger-bg text-status-danger"
-                                : isWaiting
-                                  ? "border-status-warning-border bg-status-warning-bg text-status-warning"
-                                  : "border-border bg-muted text-muted-foreground",
-                          )}
-                        >
-                          {copy(`ruleAudit.progress.${rule.progress}`)}
-                        </Badge>
-                        {isReady && rule.decisionId && onViewResult ? (
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => onViewResult(rule.decisionId!)}
-                            className="h-auto px-2 py-0.5 text-xs text-brand-deep"
-                          >
-                            {copy("ruleAudit.viewResult")}
-                          </Button>
-                        ) : null}
-                      </div>
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3">
-                      <EvidenceCard
-                        evidenceCount={rule.evidenceCount}
-                        hasEvidenceGap={rule.evidenceCount === 0}
-                        className="w-fit py-1"
-                      />
-                    </td>
-                  </tr>
-                );
-              })
+    <DataTable className={className} tableClassName="min-w-0">
+      <TableHeader>
+        <DataTableHeaderRow>
+          <DataTableHead className="px-3 sm:px-4">
+            {resolveAppMessage(`${SELECTED_AUDIT}colRule` as MessageKey)}
+          </DataTableHead>
+          <DataTableHead className="hidden sm:table-cell">
+            {resolveAppMessage(`${SELECTED_AUDIT}colReference` as MessageKey)}
+          </DataTableHead>
+          <DataTableHead className="px-3 sm:px-4">
+            {resolveAppMessage(
+              `${SELECTED_AUDIT}colPreviousResult` as MessageKey,
             )}
-          </tbody>
-        </table>
-      </div>
-    </div>
+          </DataTableHead>
+          <DataTableHead className="px-3 sm:px-4">
+            {resolveAppMessage(`${SELECTED_AUDIT}colEvidence` as MessageKey)}
+          </DataTableHead>
+        </DataTableHeaderRow>
+      </TableHeader>
+
+      <TableBody>
+        {sections.map(({ group, members }) => (
+          <Fragment key={group?.groupId ?? "ungrouped"}>
+            {group ? (
+              <TableRow
+                data-group-id={group.groupId}
+                className="bg-muted/40 hover:bg-muted/40"
+              >
+                <TableCell colSpan={columnCount} className="px-4 py-2">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold text-foreground">
+                        {group.name} · {group.count}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {group.description}
+                      </p>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={!group.canSelect}
+                      onClick={group.onSelect}
+                    >
+                      {group.selectLabel}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      disabled={!group.canClear}
+                      onClick={group.onClear}
+                    >
+                      {group.clearLabel}
+                    </Button>
+                  </div>
+                </TableCell>
+              </TableRow>
+            ) : null}
+            {members.map((rule) => {
+              const selected = selectedIds.includes(rule.assessmentRuleId);
+              return (
+                <DataTableRow
+                  key={rule.assessmentRuleId}
+                  density={DATA_TABLE_ROW_DENSITIES.default}
+                  data-rule-id={rule.assessmentRuleId}
+                  data-selected={selected ? "true" : "false"}
+                  className={cn(selected && "bg-brand-mint/35")}
+                >
+                  <DataTableCell className="px-3 font-medium sm:px-4">
+                    <label
+                      title={rule.summary}
+                      className="flex cursor-pointer items-center gap-3 text-foreground"
+                    >
+                      <Checkbox
+                        aria-label={`${rule.concept} (${rule.assessmentRuleId})`}
+                        checked={selected}
+                        onCheckedChange={() =>
+                          onToggleRule(rule.assessmentRuleId)
+                        }
+                      />
+                      <span className="min-w-0">
+                        <span className="block max-w-36 truncate sm:max-w-none">
+                          {rule.concept}
+                        </span>
+                        {/* Below sm the reference column is folded under the title so the status stays on screen. */}
+                        <span
+                          title={rule.legalReference}
+                          className="block max-w-36 truncate text-xs font-normal text-muted-foreground sm:hidden"
+                        >
+                          {rule.legalReference}
+                        </span>
+                      </span>
+                      {rule.summary || rule.context ? (
+                        <span className="sr-only">
+                          {[rule.summary, rule.context]
+                            .filter(Boolean)
+                            .join(". ")}
+                        </span>
+                      ) : null}
+                    </label>
+                  </DataTableCell>
+                  <DataTableCell
+                    tone={DATA_TABLE_CELL_TONES.muted}
+                    className="hidden sm:table-cell"
+                  >
+                    <span
+                      title={rule.legalReference}
+                      className="block max-w-72 truncate"
+                    >
+                      {rule.legalReference}
+                    </span>
+                  </DataTableCell>
+                  <DataTableCell className="px-3 sm:px-4">
+                    <StatusBadge
+                      tone={PREVIOUS_RESULT_TONES[rule.previousResult]}
+                      className="h-auto min-h-5.5 py-0.5 whitespace-normal"
+                      label={resolveAppMessage(
+                        `${SELECTED_AUDIT}${PREVIOUS_RESULT_LABEL_KEYS[rule.previousResult]}` as MessageKey,
+                      )}
+                    />
+                  </DataTableCell>
+                  <DataTableCell className="px-3 sm:px-4">
+                    {rule.evidenceCount === undefined ||
+                    rule.evidenceCount === null ? (
+                      <span className="text-muted-foreground">—</span>
+                    ) : (
+                      <EvidenceCountText evidenceCount={rule.evidenceCount} />
+                    )}
+                  </DataTableCell>
+                </DataTableRow>
+              );
+            })}
+          </Fragment>
+        ))}
+      </TableBody>
+    </DataTable>
   );
 }

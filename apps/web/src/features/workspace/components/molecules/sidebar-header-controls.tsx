@@ -24,6 +24,8 @@ type SidebarHeaderControlsProps = {
   onSearch: () => void;
   onToggleCollapse: () => void;
   showDivider?: boolean;
+  /** The sidebar toggle lives in the shared shell header (Figma 'Sidebar trigger'); rows inside the sidebar opt out. */
+  showToggle?: boolean;
 };
 
 export function SidebarHeaderControls({
@@ -33,6 +35,7 @@ export function SidebarHeaderControls({
   onSearch,
   onToggleCollapse,
   showDivider = true,
+  showToggle = true,
 }: SidebarHeaderControlsProps) {
   return (
     <div
@@ -42,11 +45,13 @@ export function SidebarHeaderControls({
         className,
       )}
     >
-      <SidebarHeaderButton
-        Icon={PanelLeftIcon}
-        label={resolveAppMessage("pages.appShell.sidebarToggle")}
-        onClick={onToggleCollapse}
-      />
+      {showToggle ? (
+        <SidebarHeaderButton
+          Icon={PanelLeftIcon}
+          label={resolveAppMessage("pages.appShell.sidebarToggle")}
+          onClick={onToggleCollapse}
+        />
+      ) : null}
       <SidebarHeaderButton
         Icon={SearchIcon}
         label={resolveAppMessage("pages.appShell.searchAssessments")}

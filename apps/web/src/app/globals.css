@@ -309,6 +309,7 @@
   --color-status-info: var(--status-info);
   --color-status-info-bg: var(--status-info-bg);
   --color-status-info-border: var(--status-info-border);
+  --color-skeleton: var(--skeleton);
   --color-admin-status-active: var(--admin-status-active);
   --color-admin-status-active-foreground: var(--admin-status-active-foreground);
   --color-admin-status-active-border: var(--admin-status-active-border);
@@ -343,20 +344,20 @@
 :root {
   /* Aligned with Figma "08 LCSP · Final SaaS UI — Light" design tokens */
   --radius: 0.75rem;
-  --background: #f5f7fa;
-  --foreground: #101c29;
+  --background: #f3f7f9;
+  --foreground: #172b3a;
   --card: #ffffff;
-  --card-foreground: #101c29;
+  --card-foreground: #172b3a;
   --popover: #ffffff;
-  --popover-foreground: #101c29;
+  --popover-foreground: #172b3a;
   --primary: #123e46;
   --primary-foreground: #ffffff;
   --secondary: #edf2f6;
-  --secondary-foreground: #101c29;
+  --secondary-foreground: #172b3a;
   --muted: #edf2f6;
-  --muted-foreground: #48586a;
+  --muted-foreground: #506579;
   --accent: #e8eef3;
-  --accent-foreground: #101c29;
+  --accent-foreground: #172b3a;
   --brand: #087f75;
   --brand-foreground: #ffffff;
   --brand-deep: #11545b;
@@ -388,19 +389,20 @@
   --outcome-not-evaluated: #728898;
   --status-completed: #087f75;
   --status-running: #635bce;
-  --status-success: #15803d;
+  --status-success: #166534;
   --status-success-bg: #f0fdf4;
   --status-success-border: #bbf7d0;
-  --status-warning: #d97706;
+  --status-warning: #925400;
   --status-warning-bg: #fff5e3;
   --status-warning-border: #fde68a;
-  --status-danger: #dc2626;
+  --status-danger: #b42318;
   --status-danger-bg: #fef2f2;
   --status-danger-border: #fecaca;
-  --status-info: #4338ca;
+  --status-info: #2158b5;
   --status-info-bg: #eef2ff;
   --status-info-border: #c7d2fe;
   --status-draft: #94a3b8;
+  --skeleton: #dde5eb;
   --admin-status-active: #10b981;
   --admin-status-active-foreground: #059669;
   --admin-status-active-border: color-mix(in oklch, var(--admin-status-active) 30%, transparent);
@@ -418,7 +420,7 @@
   --admin-danger-surface: color-mix(in oklch, var(--admin-status-suspended) 10%, transparent);
   --admin-danger-surface-hover: color-mix(in oklch, var(--admin-status-suspended) 20%, transparent);
   --destructive: #b91c1c;
-  --border: #d6dfe7;
+  --border: #dce5ea;
   --input: #b9c8d4;
   --ring: #087f75;
   --chart-1: #087f75;
@@ -523,6 +525,7 @@
   --status-info-bg: color-mix(in oklch, #818cf8 18%, transparent);
   --status-info-border: color-mix(in oklch, #818cf8 35%, transparent);
   --status-draft: #94a3b8;
+  --skeleton: #233c4c;
   --admin-status-active: #10b981;
   --admin-status-active-foreground: #34d399;
   --admin-status-active-border: color-mix(in oklch, var(--admin-status-active) 30%, transparent);

@@ -8,6 +8,7 @@ import {
   DOCUMENT_VIEW_MODES,
   type DocumentViewMode,
 } from "@/components/molecules/gallery-list-toggle";
+import { WorkspacePageContainer } from "@/components/atoms/workspace-page-container";
 import { NextMetricCard } from "@/components/molecules/next-metric-card";
 import { DocumentCollection } from "@/components/organisms/document-collection";
 import { NEXT_METRIC_VARIANTS } from "@/components/types/dashboard-primitives.types";
@@ -69,7 +70,7 @@ export function ArtifactsPage({ groups = [] }: { groups?: ArtifactGroup[] }) {
   const pendingCount = flatArtifacts.length - availableCount;
 
   return (
-    <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 lg:px-6">
+    <WorkspacePageContainer>
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="text-sm text-muted-foreground">
@@ -151,6 +152,6 @@ export function ArtifactsPage({ groups = [] }: { groups?: ArtifactGroup[] }) {
           <ArtifactList groups={visibleGroups} mode={DOCUMENT_VIEW_MODES.list} />
         }
       />
-    </main>
+    </WorkspacePageContainer>
   );
 }

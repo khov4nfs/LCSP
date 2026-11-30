@@ -75,7 +75,7 @@ export function SidebarNavItem({
     </>
   );
   const itemClassName = cn(
-    "relative flex h-8 w-full items-center gap-2 rounded-lg px-2.5 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-sidebar-ring",
+    "relative flex h-8 w-full items-center gap-2 rounded-sm px-2 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-sidebar-ring",
     active
       ? "bg-sidebar-accent text-sidebar-accent-foreground hover:bg-sidebar-accent"
       : "hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",

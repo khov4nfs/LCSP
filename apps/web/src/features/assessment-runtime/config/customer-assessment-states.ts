@@ -14,3 +14,12 @@ export const CUSTOMER_ASSESSMENT_STATES = {
 export type CustomerAssessmentState =
   (typeof CUSTOMER_ASSESSMENT_STATES)[keyof typeof CUSTOMER_ASSESSMENT_STATES];
 import { ASSESSMENT_LIFECYCLE_STATES } from "@lcsp/contracts/assessment";
+
+/** States in which a run is under way or waiting on the customer, so its Stop / Continue bar must stay reachable from every tab. */
+export const RUN_IN_PROGRESS_STATES: ReadonlySet<CustomerAssessmentState> =
+  new Set<CustomerAssessmentState>([
+    CUSTOMER_ASSESSMENT_STATES.WORKING,
+    CUSTOMER_ASSESSMENT_STATES.WAITING,
+    CUSTOMER_ASSESSMENT_STATES.PAUSED,
+    CUSTOMER_ASSESSMENT_STATES.FINALIZING,
+  ]);

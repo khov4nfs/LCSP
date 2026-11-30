@@ -1048,6 +1048,7 @@ export function RepositorySetupStep({
                   <Button
                     type="button"
                     variant="outline"
+                    disabled={isSubmitting}
                     onClick={() => router.push("/assessments")}
                   >
                     {t("pages.assessmentFlow.actions.back")}
@@ -1063,14 +1064,6 @@ export function RepositorySetupStep({
                       {t("pages.assessmentFlow.retrySetupState")}
                     </Button>
                   ) : null}
-                  <Button
-                    type="button"
-                    variant="outline"
-                    disabled={isSubmitting}
-                    onClick={() => router.push("/assessments")}
-                  >
-                    {t("pages.assessmentFlow.actions.back")}
-                  </Button>
                 </div>
               </div>
             )}
