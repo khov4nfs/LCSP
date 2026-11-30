@@ -1,2 +1,2 @@
 # Synthetic release fixture
-The release configuration enables the generated-media marker. This is a documentary test observation, not deployment proof.
+Technical linkage control: render() loads release.json via load_settings() with mark_generated_media=true; this is not deployment proof or reviewed legal gold.
