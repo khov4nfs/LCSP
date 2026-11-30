@@ -236,17 +236,28 @@ def test_scripted_condition_logic_tool_payloads_and_native_resume_plumbing(tmp_p
         def __init__(self) -> None:
             super().__init__()
             self.accepted_facts: list[dict] = []
-            self.accepted_evidence: list[dict] = []
+            # Seed scenario-specific accepted evidence so every reference in basis/criteria/top-level
+            # points to an actual record in the pinned context (not an unseeded placeholder ID).
+            evidence_claims = {
+                "all_decisive_false_with_unknown": ("ev-1", "src/ingest.py", "No personal data fields processed."),
+                "any_true_with_irrelevant_unknown": ("ev-1", "src/profiling.py", "Automated profiling pipeline enabled."),
+                "any_false_with_unknown_asks_and_resumes": ("ev-1", "src/profiling.py", "Automated profiling disabled."),
+                "covered_exception_not_applicable": ("ev-1", "src/config.py", "Internal research-only flag enabled."),
+                "unresolved_exception_asks_and_resumes": ("ev-1", "src/ingest.py", "Personal data ingestion active."),
+                "negation_unknown_asks_and_resumes": ("ev-1", "src/logging.py", "Local processing log verified."),
+                "conflicting_facts_asks_and_reevaluates_on_resume": ("ev-pos", "src/retention.py", "retention_enabled=true"),
+            }
+            ev_id, ev_path, ev_claim = evidence_claims[scenario]
+            self.accepted_evidence: list[dict] = [
+                {
+                    "evidenceId": ev_id,
+                    "type": "REPOSITORY_SOURCE",
+                    "state": "ACCEPTED",
+                    "payload": {"path": ev_path, "claim": ev_claim},
+                }
+            ]
             if scenario == "conflicting_facts_asks_and_reevaluates_on_resume":
-                # Seed two contrasting accepted records to represent genuine conflicting evidence.
-                self.accepted_evidence = [
-                    {
-                        "evidenceId": "ev-pos",
-                        "type": "REPOSITORY_SOURCE",
-                        "state": "ACCEPTED",
-                        "payload": {"path": "src/retention.py", "claim": "retention_enabled=true"},
-                    }
-                ]
+                # Seed a contrasting accepted fact alongside ev-pos to represent genuine conflicting evidence.
                 self.accepted_facts = [
                     {
                         "factId": "fact-conflict",
@@ -342,6 +353,14 @@ def test_scripted_condition_logic_tool_payloads_and_native_resume_plumbing(tmp_p
         assert [(b["legalRequirementId"], b["kind"], b["index"], b["finding"]) for b in sent["applicabilityBasis"]] == [
             ("LR-1", b["kind"], b["index"], b["finding"]) for b in basis_input
         ]
+        seeded_evidence_ids = {e["evidenceId"] for e in client.accepted_evidence}
+        for b_sent, b_in in zip(sent["applicabilityBasis"], basis_input):
+            expected_refs = [{"type": "ASSESSMENT_EVIDENCE", "evidenceId": r["id"]} for r in b_in["references"]]
+            assert b_sent["references"] == expected_refs
+            assert all(ref["evidenceId"] in seeded_evidence_ids for ref in b_sent["references"])
+        for c_sent in sent["criteria"]:
+            assert c_sent["references"] == [{"type": "ASSESSMENT_EVIDENCE", "evidenceId": "ev-1"}]
+            assert all(ref["evidenceId"] in seeded_evidence_ids for ref in c_sent["references"])
         return
 
     # Native HITL scenarios: ask focused question -> interrupt -> resume -> reload context page/detail -> re-evaluate
@@ -374,23 +393,35 @@ def test_scripted_condition_logic_tool_payloads_and_native_resume_plumbing(tmp_p
             }
         ]
     else:
-        # conflicting_facts_asks_and_reevaluates_on_resume
+        # conflicting_facts_asks_and_reevaluates_on_resume:
+        # Cite both the earlier repository evidence (ev-pos) and the reconciling human fact (fact-1),
+        # rather than discarding prior evidence or inventing an unseeded ID.
         condition_ref = {"legal_requirement_id": "LR-1", "kind": "APPLICABILITY_CONDITION", "index": 1}
-        fact_statement = "Confirmed: production retention policy is enforced (superseding prior conflicting ops note)."
+        fact_statement = "Confirmed: production retention policy is enforced; earlier ops note fact-conflict was staging-only, reconciling with ev-pos."
         post_resume_basis = [
-            _basis("APPLICABILITY_CONDITION", 0, "ESTABLISHED"),
-            _basis("APPLICABILITY_CONDITION", 1, "ESTABLISHED", [{"type": "CONFIRMED_FACT", "id": "fact-1"}]),
+            _basis("APPLICABILITY_CONDITION", 0, "ESTABLISHED", [{"type": "ASSESSMENT_EVIDENCE", "id": "ev-pos"}]),
+            _basis(
+                "APPLICABILITY_CONDITION",
+                1,
+                "ESTABLISHED",
+                [{"type": "ASSESSMENT_EVIDENCE", "id": "ev-pos"}, {"type": "CONFIRMED_FACT", "id": "fact-1"}],
+            ),
         ]
         post_resume_applicability = "APPLICABLE"
         post_resume_criteria = [
             {
                 "criterion_id": "C-1",
                 "outcome": "MET",
-                "rationale": "Criterion C-1 is supported after resolving conflicting fact.",
-                "references": [{"type": "CONFIRMED_FACT", "id": "fact-1"}],
+                "rationale": "Criterion C-1 is supported by ev-pos and reconciled by fact-1.",
+                "references": [{"type": "ASSESSMENT_EVIDENCE", "id": "ev-pos"}, {"type": "CONFIRMED_FACT", "id": "fact-1"}],
             }
         ]
 
+    top_level_refs = (
+        [{"type": "ASSESSMENT_EVIDENCE", "id": "ev-pos"}, {"type": "CONFIRMED_FACT", "id": "fact-1"}]
+        if scenario == "conflicting_facts_asks_and_reevaluates_on_resume"
+        else [{"type": "CONFIRMED_FACT", "id": "fact-1"}]
+    )
     question = {
         "assessment_rule_id": "ER-1",
         "condition_ref": condition_ref,
@@ -402,9 +433,13 @@ def test_scripted_condition_logic_tool_payloads_and_native_resume_plumbing(tmp_p
     resumed_decision = {
         "assessment_rule_id": "ER-1",
         "applicability": post_resume_applicability,
-        "rationale": f"Re-evaluated after native HITL resume for {scenario}.",
+        "rationale": (
+            "Reconciled ev-pos with fact-conflict via fact-1 after native HITL resume."
+            if scenario == "conflicting_facts_asks_and_reevaluates_on_resume"
+            else f"Re-evaluated after native HITL resume for {scenario}."
+        ),
         "legal_context_ids": ["LR-1"],
-        "references": [{"type": "CONFIRMED_FACT", "id": "fact-1"}],
+        "references": top_level_refs,
         "applicability_basis": post_resume_basis,
         "criteria": post_resume_criteria,
         **({"compliance": "COMPLIANT"} if post_resume_applicability == "APPLICABLE" else {}),
@@ -471,11 +506,40 @@ def test_scripted_condition_logic_tool_payloads_and_native_resume_plumbing(tmp_p
     assert sent["ruleSetVersionId"] == PINS["ruleSetVersionId"]
     assert sent["applicability"] == post_resume_applicability
     assert sent["caseRevision"] == 1
-    assert sent["references"] == [{"type": "CONFIRMED_FACT", "factId": "fact-1", "caseRevision": 1}]
+    expected_top_refs = [
+        {"type": "ASSESSMENT_EVIDENCE", "evidenceId": r["id"]}
+        if r["type"] == "ASSESSMENT_EVIDENCE"
+        else {"type": "CONFIRMED_FACT", "factId": r["id"], "caseRevision": 1}
+        for r in top_level_refs
+    ]
+    assert sent["references"] == expected_top_refs
+    seeded_evidence_ids = {e["evidenceId"] for e in client.accepted_evidence}
+    seeded_fact_ids = {f["factId"] for f in client.accepted_facts}
     assert [(b["legalRequirementId"], b["kind"], b["index"], b["finding"]) for b in sent["applicabilityBasis"]] == [
         ("LR-1", b["kind"], b["index"], b["finding"]) for b in post_resume_basis
     ]
+    for b_sent, b_in in zip(sent["applicabilityBasis"], post_resume_basis):
+        expected_b_refs = [
+            {"type": "ASSESSMENT_EVIDENCE", "evidenceId": r["id"]}
+            if r["type"] == "ASSESSMENT_EVIDENCE"
+            else {"type": "CONFIRMED_FACT", "factId": r["id"], "caseRevision": 1}
+            for r in b_in["references"]
+        ]
+        assert b_sent["references"] == expected_b_refs
+        for ref in b_sent["references"]:
+            if ref["type"] == "ASSESSMENT_EVIDENCE":
+                assert ref["evidenceId"] in seeded_evidence_ids
+            else:
+                assert ref["factId"] in seeded_fact_ids
     assert len(sent["criteria"]) == len(post_resume_criteria)
+    for c_sent, c_in in zip(sent["criteria"], post_resume_criteria):
+        expected_c_refs = [
+            {"type": "ASSESSMENT_EVIDENCE", "evidenceId": r["id"]}
+            if r["type"] == "ASSESSMENT_EVIDENCE"
+            else {"type": "CONFIRMED_FACT", "factId": r["id"], "caseRevision": 1}
+            for r in c_in["references"]
+        ]
+        assert c_sent["references"] == expected_c_refs
 
 
 def test_unresolved_unknown_answer_stays_open_with_no_forced_decision(tmp_path):
@@ -536,14 +600,29 @@ def test_unresolved_unknown_answer_stays_open_with_no_forced_decision(tmp_path):
             _call("open_human_request", question, "ask-unknown"),
             _call("get_assessment_context", {}, "reload-ctx"),
             _call("get_assessment_context_page", {"snapshot_token": "__SNAPSHOT_TOKEN__", "collection": "openHumanRequestIds", "offset": 0, "limit": 10}, "page-open"),
-            _call("open_human_request", question, "ask-followup"),
+            _call("wait_for_human_requests", {}, "wait-existing"),
         ]
     )
     agent = create_assessment_root_agent(run=run, model=model, governance=(), checkpointer=InMemorySaver(), graph_tools=[])
     paused = agent.invoke({"messages": [{"role": "user", "content": "Investigate"}]}, config)
     assert len(paused["__interrupt__"]) == 1
+    human_calls_before = [body for kind, body in client.calls if kind == "human"]
+    assert len(human_calls_before) == 1
+
     resumed = agent.invoke(Command(resume={paused["__interrupt__"][0].id: {"doesNotKnow": True}}), config)
     assert len(resumed["__interrupt__"]) == 1
+    assert resumed["__interrupt__"][0].value["requestIds"] == ["99999999-9999-4999-8999-999999999999"]
+    unknown_msg = next(m for m in resumed["messages"] if isinstance(m, ToolMessage) and m.name == "open_human_request")
+    unknown_payload = json.loads(unknown_msg.content)
+    assert unknown_payload["responseKind"] == "UNKNOWN"
+    assert unknown_payload["resolved"] is False
+    assert unknown_payload["request"]["requestId"] == "99999999-9999-4999-8999-999999999999"
+
     open_page_msg = next(m for m in resumed["messages"] if isinstance(m, ToolMessage) and m.name == "get_assessment_context_page")
     assert "99999999-9999-4999-8999-999999999999" in open_page_msg.content
+    # Only the initial persist + native LangGraph replay of the first interrupt; wait_for_human_requests creates no new question.
+    human_calls_after = [body for kind, body in client.calls if kind == "human"]
+    assert len(human_calls_after) == 2
+    assert human_calls_after[0]["idempotencyKey"] == human_calls_after[1]["idempotencyKey"]
+    assert [body for kind, body in client.calls if kind == "fact"] == []
     assert [body for kind, body in client.calls if kind == "decision"] == []
