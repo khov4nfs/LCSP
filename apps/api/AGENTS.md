@@ -113,6 +113,7 @@ const doc = await prisma.document.findFirst({
 ---
 
 ## 4. Verification Checklist (Before declaring complete)
+- [ ] After adding a billing table with a foreign key, run the pricing and reconciliation E2E suites together on a migrated disposable database; keep bounded fixture reset lists in dependency order without `TRUNCATE CASCADE`.
 - [ ] When an additive migration backfills an existing canonical table, update historical migration proofs to compare pre-existing fields across deploy and verify the new fields through dedicated constraints or integration tests.
 
 - [ ] For GitHub Integration writes after provider I/O, lock and revalidate assessment, credential, and connection authority in the write transaction; commit snapshot/revocation audit with the mutation and verify PostgreSQL rollback/race behavior, not only mocked call order.

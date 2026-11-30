@@ -1240,14 +1240,17 @@ describe("WP8 BillingReconciliationCase Administration & Audited Resolution (Pos
         providerLogArtifactId: artifact.artifactId,
       });
 
-    // Request 2: Decision to FLAG_INTEGRITY_REVIEW (different decision!)
+    // Why: FLAG_INTEGRITY_REVIEW can legally precede CONFIRM_NO_USAGE, so two 200s are valid for that pair.
+    // How: Race two independently keyed terminal decisions; after either closes the case, the other must conflict.
+    // Invariant: Concurrent terminal resolution has one winner and never double-closes the same case.
     const req2 = httpRequest(app)
       .post(`/admin/billing/reconciliation/cases/${reconCase.caseId}/decide`)
       .set("Authorization", `Bearer ${adminToken}`)
       .send({
-        decision: RECONCILIATION_DECISION_ACTIONS.flagIntegrityReview,
+        decision: RECONCILIATION_DECISION_ACTIONS.confirmNoUsage,
         idempotencyKey: `race-key-02-${admission.invocationId}`,
-        auditRationale: "Concurrent request 2: flag integrity review",
+        auditRationale: "Concurrent request 2: confirm no usage",
+        providerLogArtifactId: artifact.artifactId,
       });
 
     const [res1, res2] = await Promise.all([req1, req2]);

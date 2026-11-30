@@ -231,3 +231,8 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: An automated single-package bump was merged without resolving the three coupled Python packages as one stack; local tests using an existing virtual environment did not exercise a fresh editable install.
 - **Resolution & Invariant**: Restore the last compatible `deepagents==0.7.38` pin, regenerate `uv.lock`, and verify the dev dependency resolver. Upgrade the triad together in a dedicated follow-up with fresh-environment tests.
 
+### [2026-11-30] [BILLING/E2E-FK-RESET-AND-RACE] New Recovery Tables Exposed Fixture Drift
+- **Context / Symptom**: Full API E2E failed when pricing tests truncated admissions without their new recovery and causation children. A reconciliation concurrency test intermittently received two successful responses.
+- **Root Cause**: PostgreSQL requires every referencing table in a bounded `TRUNCATE`; prior suites also left LLM usage rows referencing assessments. The race test chose `FLAG_INTEGRITY_REVIEW` and `CONFIRM_NO_USAGE`, which are valid sequential transitions in one order, so `[200, 200]` was allowed.
+- **Resolution & Invariant**: Reset the new child rows and usage telemetry before parent records, and race two independently keyed terminal resolutions when asserting one winner. Keep both billing E2E suites green on the same disposable database without broad cascading deletion.
+
