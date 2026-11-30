@@ -31,14 +31,18 @@ import { copy } from "./conversation-copy";
  * - None: pure display helper.
  */
 export function normalizeLegalExcerptForDisplay(rawText: string): string {
-  return rawText
-    .replace(/\r\n/g, "\n")
-    .replace(
-      /\n?CÔNG BÁO\/Số\s+\d+\s*\+\s*\d+\/Ngày\s+\d{1,2}-\d{1,2}-\d{4}(?:\s+\d+)?\n?/gu,
-      "\n",
-    )
-    .replace(/\n{3,}/g, "\n\n")
-    .trim();
+  return (
+    rawText
+      .replace(/\r\n/g, "\n")
+      // Strip PDF form-feed page breaks + Công báo running headers and surrounding blank lines cleanly
+      .replace(
+        /(?:[ \t]*\n)*\f?[ \t]*CÔNG BÁO\/Số\s+\d+\s*\+\s*\d+\/Ngày\s+\d{1,2}-\d{1,2}-\d{4}(?:\s+\d+)?[ \t]*(?:\n[ \t]*)*/gu,
+        "\n",
+      )
+      .replace(/\f/g, "\n")
+      .replace(/\n(?:[ \t]*\n){2,}/g, "\n\n")
+      .trim()
+  );
 }
 
 /**
@@ -58,16 +62,19 @@ export function formatHumanReadableLocator(locator: string): string {
   const parts = locator.split("::");
   const formatted: string[] = [];
   for (const part of parts) {
-    if (part.startsWith("art-"))
+    if (part.startsWith("part-"))
+      formatted.push(copy("decision.locatorPart", { value: part.slice(5) }));
+    else if (part.startsWith("art-"))
       formatted.push(copy("decision.locatorArticle", { value: part.slice(4) }));
     else if (part.startsWith("cl-"))
       formatted.push(copy("decision.locatorClause", { value: part.slice(3) }));
     else if (part.startsWith("pt-"))
       formatted.push(copy("decision.locatorPoint", { value: part.slice(3) }));
-    else if (part.startsWith("part-")) continue;
-    else return locator;
+    else return copy("decision.missingProvisionLabel");
   }
-  return formatted.length > 0 ? formatted.join(", ") : locator;
+  return formatted.length > 0
+    ? formatted.join(", ")
+    : copy("decision.missingProvisionLabel");
 }
 
 /**
@@ -201,20 +208,29 @@ export function buildLegalRulePresentationModel(params: {
     Boolean(libraryVersionId) &&
     pinnedLegalVersionId === libraryVersionId;
 
-  const matchedDoc = libraryMatchesPinnedVersion
-    ? library?.documents?.find((doc) => doc.documentId === documentId)
-    : undefined;
-  const documentTitle = documentId
-    ? legalDocumentDisplayName(documentId, matchedDoc?.title)
-    : (matchedDoc?.title ?? copy("decision.missingRuleTitle"));
+  const isPrimaryRejected = primarySource?.provenanceVerified === false;
+  const matchedDoc =
+    !isPrimaryRejected && libraryMatchesPinnedVersion
+      ? library?.documents?.find((doc) => doc.documentId === documentId)
+      : undefined;
+  // Rationale ("Why"): Prefer the verified pinned source's documentTitle/documentNumber over generic fallback labels.
+  const verifiedPrimaryTitle = !isPrimaryRejected
+    ? primarySource?.documentTitle
+    : null;
+  const documentTitle =
+    verifiedPrimaryTitle ??
+    matchedDoc?.title ??
+    (documentId
+      ? legalDocumentDisplayName(documentId, matchedDoc?.title)
+      : null) ??
+    copy("decision.missingLegalDocumentLabel");
   const documentNumber =
+    (!isPrimaryRejected ? primarySource?.documentNumber : null) ??
     (documentId ? extractLegalDocumentNumber(documentId) : null) ??
     (matchedDoc?.title ? extractLegalDocumentNumber(matchedDoc.title) : null);
 
   const concept =
-    catalogRule?.concept ??
-    turn.concept ??
-    copy("decision.missingRuleTitle");
+    catalogRule?.concept ?? turn.concept ?? copy("decision.missingRuleTitle");
 
   // Applicability information
   const basisFindings = (decision.applicabilityBasis ?? []).map((basis) => ({
@@ -347,12 +363,14 @@ export function buildLegalRulePresentationModel(params: {
         !isRejectedProjection && libraryMatchesPinnedVersion
           ? library?.documents?.find((doc) => doc.documentId === src.documentId)
           : undefined;
+      // Rationale ("Why"): Never fall back to raw internal documentId in customer UI when title is missing or rejected.
       const docTitle = isRejectedProjection
-        ? (src.documentTitle ?? src.documentId)
+        ? (src.documentTitle ?? copy("decision.missingLegalDocumentLabel"))
         : (src.documentTitle ??
+          docMatch?.title ??
           (src.documentId
             ? legalDocumentDisplayName(src.documentId, docMatch?.title)
-            : (docMatch?.title ?? src.documentId)));
+            : copy("decision.missingLegalDocumentLabel")));
       const docNumber =
         src.documentNumber ??
         (src.documentId ? extractLegalDocumentNumber(src.documentId) : null) ??

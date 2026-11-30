@@ -951,6 +951,7 @@ export type PagesMessages = {
       technicalProvenanceLabel: string;
       missingRuleTitle: string;
       missingProvisionLabel: string;
+      missingLegalDocumentLabel: string;
       officialDocumentNumberLabel: string;
       sourceVersionLabel: string;
       effectiveStatusActive: string;
@@ -959,6 +960,7 @@ export type PagesMessages = {
       effectiveStatusExpired: string;
       effectiveStatusNotYetEffective: string;
       effectiveStatusUnknown: string;
+      locatorPart: string;
       locatorArticle: string;
       locatorClause: string;
       locatorPoint: string;

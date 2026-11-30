@@ -7,6 +7,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { ConversationQuestionTurn } from "../src/features/assessment-runtime/components/molecules/conversation-question-turn";
 import { RawLegalRuleViewer } from "../src/features/assessment-runtime/components/molecules/raw-legal-rule-viewer";
 import { CONVERSATION_TURN_KINDS } from "../src/features/assessment-runtime/types/conversation.types";
+import { formatAppMessage } from "../src/lib/i18n";
+import { setAppLocale } from "../src/lib/locale";
 import {
   buildLegalRulePresentationModel,
   formatHumanReadableLocator,
@@ -536,16 +538,121 @@ test("P10 P1-01: Customer UI hides raw locators, SHA-256 digests, version UUIDs,
     }),
   );
 
-  // Human-readable legal labels must be present
-  assert.match(html, /91\/2025\/QH15/);
-  assert.match(html, /(Điều 20|Article 20).*(Khoản 2|Clause 2)/);
-  // Raw technical identifiers, hashes, and UUIDs must NOT be rendered in customer UI
-  assert.doesNotMatch(html, /sha256:/);
-  assert.doesNotMatch(html, /55555555-5555-4555-8555-555555555555/);
-  assert.doesNotMatch(html, />art-20::cl-2</);
-  assert.doesNotMatch(html, /contentSha256|sourceSha256|versionId:/);
+  // Human-readable legal labels must be present in both EN and VI locales
+  for (const locale of ["en", "vi"] as const) {
+    setAppLocale(locale);
+    const localizedHtml = renderWithQuery(
+      React.createElement(RawLegalRuleViewer, {
+        documentTitle: "Luật Bảo vệ dữ liệu cá nhân",
+        documentNumber: "91/2025/QH15",
+        locator: "art-20::cl-2",
+        documentRowId: "22222222-2222-4222-8222-222222222222",
+        assessmentId: "99999999-9999-4999-8999-999999999999",
+        legalSourceVersionId: "55555555-5555-4555-8555-555555555555",
+        sourceUrl:
+          "https://congbao.chinhphu.vn/van-ban/luat-so-91-2025-qh15-45578.htm",
+        effectiveStatus: "EFFECTIVE",
+        effectiveDate: "2026-01-01",
+        hasOriginal: true,
+        provenanceVerified: true,
+        citationRole: "RULE_CONTEXT",
+        rawContent:
+          "2. Cơ quan, tổ chức, cá nhân chuyển dữ liệu cá nhân xuyên biên giới phải lập hồ sơ đánh giá tác động.",
+        contentSha256: `sha256:${"a".repeat(64)}`,
+        sourceSha256: `sha256:${"b".repeat(64)}`,
+        legalRequirementTitles: [
+          "Lập hồ sơ đánh giá tác động chuyển dữ liệu xuyên biên giới",
+        ],
+      }),
+    );
+    assert.match(localizedHtml, /91\/2025\/QH15/);
+    assert.match(localizedHtml, /Điều 20, Khoản 2/);
+    assert.doesNotMatch(localizedHtml, /sha256:/);
+    assert.doesNotMatch(localizedHtml, /55555555-5555-4555-8555-555555555555/);
+    assert.doesNotMatch(localizedHtml, />art-20::cl-2</);
+    assert.doesNotMatch(localizedHtml, /contentSha256|sourceSha256|versionId:/);
+    assert.equal(formatHumanReadableLocator("part-2"), "Phần 2");
+    assert.doesNotMatch(
+      formatHumanReadableLocator("unknown-seg::xyz"),
+      /unknown-seg/,
+    );
+    const missingTargetMsg = formatAppMessage(
+      "pages.assessmentConversation.decision.locatorTargetMissing",
+      { locator: formatHumanReadableLocator("art-99::cl-9") },
+    );
+    assert.match(missingTargetMsg, /Điều 99, Khoản 9/);
+    assert.doesNotMatch(missingTargetMsg, /art-99::cl-9/);
+  }
+  setAppLocale("en");
 
-  // Missing-metadata fallback must never leak internal ruleId
+  // Verified pinned primarySource.documentTitle must be preferred over generic fallback even without library match
+  const pinnedTitleModel = buildLegalRulePresentationModel({
+    turn: {
+      kind: CONVERSATION_TURN_KINDS.DECISION,
+      id: "d-pinned-title",
+      sequence: 1,
+      at: "2026-01-01T00:00:00Z",
+      assessmentRuleId: "RULE-21",
+      record: {
+        decisionId: "44444444-4444-4444-8444-444444444445",
+        assessmentId: "99999999-9999-4999-8999-999999999999",
+        assessmentRuleId: "RULE-21",
+        scopeId: "ASSESSMENT",
+        decisionRevision: 1,
+        state: "ACCEPTED",
+        createdAt: "2026-01-01T00:00:00Z",
+        decision: {
+          assessmentRuleId: "RULE-21",
+          assessmentRuleVersion: "1.0.0",
+          scopeId: "ASSESSMENT",
+          ruleSetVersionId: "11111111-1111-4111-8111-111111111111",
+          repositorySnapshotId: "22222222-2222-4222-8222-222222222222",
+          repositoryCommit: "0".repeat(40),
+          caseRevision: 1,
+          legalContextRefs: [],
+          applicability: "APPLICABLE",
+          rationale: "Rule 21 rationale",
+          references: [],
+          criteria: [],
+          compliance: "NON_COMPLIANT",
+        },
+      },
+    } as never,
+    catalog: {
+      assessmentId: "99999999-9999-4999-8999-999999999999",
+      ruleSetVersionId: "11111111-1111-4111-8111-111111111111",
+      rules: [
+        {
+          assessmentRuleId: "RULE-21",
+          concept: "Đánh giá tác động",
+          legalRequirements: [
+            {
+              legalRequirementId: "REQ-21",
+              title: "Lập hồ sơ",
+              sources: [
+                {
+                  documentId: "internal-doc-id-999",
+                  documentTitle: "Luật Bảo vệ dữ liệu cá nhân",
+                  documentNumber: "91/2025/QH15",
+                  locator: "art-21::cl-1",
+                  provenanceVerified: true,
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    } as never,
+    library: null,
+    provenance: null,
+  });
+  assert.equal(
+    pinnedTitleModel.identity.documentTitle,
+    "Luật Bảo vệ dữ liệu cá nhân",
+  );
+  assert.equal(pinnedTitleModel.identity.documentNumber, "91/2025/QH15");
+
+  // Missing/rejected metadata fallback must never leak internal ruleId or documentId
   const missingModel = buildLegalRulePresentationModel({
     turn: {
       kind: CONVERSATION_TURN_KINDS.DECISION,
@@ -578,11 +685,42 @@ test("P10 P1-01: Customer UI hides raw locators, SHA-256 digests, version UUIDs,
         },
       },
     } as never,
-    catalog: null,
+    catalog: {
+      assessmentId: "99999999-9999-4999-8999-999999999999",
+      ruleSetVersionId: "11111111-1111-4111-8111-111111111111",
+      rules: [
+        {
+          assessmentRuleId: "INTERNAL-RULE-XYZ",
+          legalRequirements: [
+            {
+              legalRequirementId: "REQ-XYZ",
+              title: "Missing doc title",
+              sources: [
+                {
+                  documentId: "INTERNAL-DOC-ID-888",
+                  locator: "unknown-sec::1",
+                  provenanceVerified: false,
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    } as never,
     library: null,
     provenance: null,
   });
   assert.doesNotMatch(missingModel.identity.concept, /INTERNAL-RULE-XYZ/);
-  assert.doesNotMatch(missingModel.identity.documentTitle, /INTERNAL-RULE-XYZ/);
-  assert.doesNotMatch(missingModel.identity.locator, /INTERNAL-RULE-XYZ/);
+  assert.doesNotMatch(
+    missingModel.identity.documentTitle,
+    /INTERNAL-RULE-XYZ|INTERNAL-DOC-ID-888/,
+  );
+  assert.doesNotMatch(
+    missingModel.identity.locator,
+    /INTERNAL-RULE-XYZ|unknown-sec/,
+  );
+  assert.doesNotMatch(
+    missingModel.citations[0]?.documentTitle ?? "",
+    /INTERNAL-DOC-ID-888/,
+  );
 });

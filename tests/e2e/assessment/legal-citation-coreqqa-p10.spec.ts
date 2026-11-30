@@ -96,10 +96,10 @@ function loadOfficialCorpusFixture() {
     const content = pdfText.slice(start + 1, next).trim();
     structuredArticles.push({
       id: `55555555-5555-4555-8555-${String(555555555600 + articleNum).padStart(12, "0")}`,
-      locator: `art-${articleNum}::cl-1`,
+      locator: `art-${articleNum}`,
       content,
       contentSha256: sha256Ref(content),
-      hierarchy: { article: `Điều ${articleNum}`, clause: "Khoản 1" },
+      hierarchy: { article: `Điều ${articleNum}` },
       legalEffectStatus: "EFFECTIVE",
       legalStatusSourceRef: entry.sourcePage,
       pageStart: pageNumberAt(start),
@@ -271,6 +271,15 @@ test("P10 COREQQA E2E: Assessment HITL multiple citations + missing source + Fin
     }),
   );
 
+  const assessmentSummaryItem = {
+    assessment_id: ASSESSMENT_ID,
+    name: "VN Privacy 91/2025/QH15 Assessment",
+    lifecycle: null,
+    runtime: null,
+    created_at: "2026-10-11T09:55:00.000Z",
+    updated_at: "2026-10-11T10:02:00.000Z",
+  };
+
   await page.route("**/api/assessments?*", (route) =>
     route.fulfill({
       status: 200,
@@ -278,15 +287,11 @@ test("P10 COREQQA E2E: Assessment HITL multiple citations + missing source + Fin
       body: JSON.stringify({
         ok: true,
         data: {
-          items: [
-            {
-              assessment_id: ASSESSMENT_ID,
-              name: "VN Privacy 91/2025/QH15 Assessment",
-              lifecycle: { state: "ACTIVE", assessmentRevision: 3 },
-              updated_at: "2026-10-11T10:02:00.000Z",
-            },
-          ],
-          next_cursor: null,
+          assessments: [assessmentSummaryItem],
+          total: 1,
+          page: 1,
+          page_size: 20,
+          correlationId: "corr-p10-e2e",
         },
       }),
     }),
@@ -299,15 +304,11 @@ test("P10 COREQQA E2E: Assessment HITL multiple citations + missing source + Fin
       body: JSON.stringify({
         ok: true,
         data: {
-          items: [
-            {
-              assessment_id: ASSESSMENT_ID,
-              name: "VN Privacy 91/2025/QH15 Assessment",
-              lifecycle: { state: "ACTIVE", assessmentRevision: 3 },
-              updated_at: "2026-10-11T10:02:00.000Z",
-            },
-          ],
-          next_cursor: null,
+          assessments: [assessmentSummaryItem],
+          total: 1,
+          page: 1,
+          page_size: 20,
+          correlationId: "corr-p10-e2e",
         },
       }),
     }),

@@ -1219,6 +1219,7 @@ describePostgres(
       );
       expect(answeredValid?.status).toBe("RESOLVED");
       expect(answeredValid?.answers[0]?.doesNotKnow).toBe(false);
+      expect(answeredValid?.answers[0]?.answer).toBe("true");
       const persistedFact = await prisma.assessmentCaseFact.findFirst({
         where: {
           assessmentId,
@@ -1226,6 +1227,14 @@ describePostgres(
         },
       });
       expect(persistedFact).toBeTruthy();
+      expect(persistedFact?.state).toBe("ACCEPTED");
+      expect(persistedFact?.authority).toBe("HUMAN_PROVIDED");
+      expect(persistedFact?.statement.toLowerCase()).toContain("true");
+      const resolvedValidNeed = await prisma.assessmentFactNeed.findUnique({
+        where: { factNeedId: validFactNeedId },
+      });
+      expect(resolvedValidNeed?.status).toBe("RESOLVED");
+      expect(resolvedValidNeed?.resolvedFactId).toBe(persistedFact?.factId);
 
       const unknownRes = await httpRequest(app)
         .post(
@@ -1245,6 +1254,7 @@ describePostgres(
         .set("Authorization", `Bearer ${ownerToken}`);
       expect(afterUnknown.status).toBe(200);
       const afterUnknownBody = successBody<{
+        caseRevision: number;
         requests: Array<{
           requestId: string;
           status: string;
@@ -1254,7 +1264,26 @@ describePostgres(
       const answeredUnknown = afterUnknownBody.requests.find(
         (r) => r.requestId === tamperedRequestId,
       );
+      expect(answeredUnknown?.status).toBe("OPEN");
       expect(answeredUnknown?.answers[0]?.doesNotKnow).toBe(true);
+      const unresolvedUnknownNeed = await prisma.assessmentFactNeed.findUnique({
+        where: { factNeedId: tamperedFactNeedId },
+      });
+      expect(unresolvedUnknownNeed?.resolvedFactId).toBeNull();
+
+      // Verify case revision advance on fact answer + unchanged revision on doesNotKnow + outbox emission
+      expect(afterFirstBody.caseRevision).toBeGreaterThan(
+        hitlData.caseRevision,
+      );
+      expect(afterUnknownBody.caseRevision).toBe(afterFirstBody.caseRevision);
+      const updatedCase = await prisma.assessmentCase.findUnique({
+        where: { assessmentId },
+      });
+      expect(updatedCase?.caseRevision).toBe(afterUnknownBody.caseRevision);
+      const resumeOutbox = await prisma.outboxMessage.findMany({
+        where: { aggregateId: assessmentId },
+      });
+      expect(resumeOutbox.length).toBeGreaterThan(0);
     }, 60_000);
   },
 );

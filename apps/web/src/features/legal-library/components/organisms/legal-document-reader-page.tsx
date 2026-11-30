@@ -179,8 +179,8 @@ export function LegalDocumentReaderPage({
         {document.hasOriginal ? (
           <div className="flex gap-2">
             <Button
-              type="button"
               variant="outline"
+              nativeButton={false}
               render={
                 <a href={originalPath} target="_blank" rel="noreferrer" />
               }
@@ -233,8 +233,8 @@ export function LegalDocumentReaderPage({
             <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
               <span>
                 {formatAppMessage(
-                  "pages.decisions.locatorTargetMissing" as MessageKey,
-                  { locator: initialLocator! },
+                  "pages.assessmentConversation.decision.locatorTargetMissing",
+                  { locator: formatHumanReadableLocator(initialLocator!) },
                 )}
               </span>
               <Button
@@ -243,7 +243,9 @@ export function LegalDocumentReaderPage({
                 size="sm"
                 onClick={() => setBrowseAnyway(true)}
               >
-                {t("pages.decisions.browseDocumentAnyway")}
+                {t(
+                  "pages.assessmentConversation.decision.browseDocumentAnyway",
+                )}
               </Button>
             </AlertDescription>
           </Alert>
@@ -281,24 +283,7 @@ export function LegalDocumentReaderPage({
                     )}
                   >
                     <CardContent className="flex flex-col gap-4">
-                      <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
-                        <div>
-                          <p className="text-muted-foreground">
-                            {t("pages.legalLibrary.locatorLabel")}
-                          </p>
-                          <span className="font-medium text-foreground">
-                            {formatHumanReadableLocator(chunk.locator)}
-                          </span>
-                        </div>
-                        <div>
-                          <p className="text-muted-foreground">
-                            {t("pages.legalLibrary.pageRangeLabel")}
-                          </p>
-                          <span>
-                            {formatPageRange(chunk.pageStart, chunk.pageEnd)}
-                          </span>
-                        </div>
-                      </div>
+                      {/* Rationale ("Why"): Hide redundant Provision/Page range metadata row from reader cards while keeping data-locator and hierarchy. */}
                       {Object.values(chunk.hierarchy).some(isDisplayValue) ? (
                         <div>
                           <p className="text-sm text-muted-foreground">
@@ -391,11 +376,4 @@ function LegalDocumentUnavailable() {
 
 function isDisplayValue(value: unknown): value is string | number {
   return typeof value === "string" || typeof value === "number";
-}
-
-function formatPageRange(start: number | null, end: number | null) {
-  if (start === null && end === null) return "—";
-  if (start === end || end === null) return String(start ?? end);
-  if (start === null) return String(end);
-  return `${start}–${end}`;
 }

@@ -800,6 +800,11 @@ jobs:
       - name: Install Playwright Chromium
         run: pnpm exec playwright install chromium
 
+      - name: Install PDF extraction tools (poppler-utils)
+        # Rationale ("Why"): P10 assessment browser E2E extracts tracked VN corpus PDF chunks with pdftotext
+        # and verifies their digest against the corpus manifest.
+        run: sudo apt-get update && sudo apt-get install -y poppler-utils
+
       - name: Build runtime packages
         run: pnpm run build:runtime-packages
 
