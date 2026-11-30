@@ -197,6 +197,7 @@ def test_p19_authority_aware_classification_rejects_untrusted_surfaces() -> None
                         "factId": "fact-real-authorized-01",
                         "requestId": "hr-real-01",
                         "assessmentRuleId": "VN-PDPL-91-ART14-CL2",
+                        "requestRevision": 2,
                         "caseRevision": 2,
                         "authority": "HUMAN_CONFIRMED",
                         "state": "ACTIVE",
@@ -239,7 +240,7 @@ def test_p19_authority_aware_classification_rejects_untrusted_surfaces() -> None
         assert fake not in joined_cit
 
     assert "ev-real-authorized-01@src/cleanup.py:1-5" in joined_ev
-    assert "fact-real-authorized-01::req=hr-real-01::rev=2" in joined_hitl
+    assert "fact-real-authorized-01::req=hr-real-01::reqRev=2::rev=2" in joined_hitl
     assert joined_leads or joined_rejected
 
 
@@ -290,6 +291,7 @@ def test_p19_ledger_overflow_full_digests_long_texts_invalidations_and_bounds() 
                         "factId": "fact-current-02",
                         "requestId": "hr-new",
                         "assessmentRuleId": "VN-PDPL-91-ART14-CL2",
+                        "requestRevision": 3,
                         "caseRevision": 3,
                         "authority": "HUMAN_CONFIRMED",
                         "state": "ACTIVE",
@@ -1477,6 +1479,7 @@ def test_p19_r4_pm_p1_01_lossless_ledger_and_native_compaction(tmp_path: Path) -
                             "factId": "fact-r4-special",
                             "requestId": "hr-r4-special",
                             "assessmentRuleId": "ER-1",
+                            "requestRevision": 4,
                             "caseRevision": 4,
                             "authority": "HUMAN_CONFIRMED",
                             "state": "ACTIVE",
@@ -2072,7 +2075,7 @@ def test_p19_r4_executable_negative_controls_m1_through_m9(tmp_path: Path, monke
             {
                 "ok": True,
                 "collection": "facts",
-                "items": [{"factId": "fact-m", "requestId": "hr-m", "assessmentRuleId": "ER-1", "caseRevision": 2, "authority": "HUMAN_CONFIRMED", "state": "ACTIVE", "answer": ans}],
+                "items": [{"factId": "fact-m", "requestId": "hr-m", "assessmentRuleId": "ER-1", "requestRevision": 2, "caseRevision": 2, "authority": "HUMAN_CONFIRMED", "state": "ACTIVE", "answer": ans}],
             },
             ensure_ascii=False,
         ),
@@ -2567,7 +2570,7 @@ def test_p19_r5_p2_01_true_fault_injection_negative_controls(tmp_path: Path, mon
         ToolMessage(content=json.dumps({"ok": True, "resolved": True, "request": {"requestId": "hr-nc1", "assessmentRuleId": "ER-1", "requestRevision": 2, "caseRevision": 2, "resolvedFactId": "fact-nc1", "answer": "Rev2 ans"}}), tool_call_id="c1", name="open_human_request"),
         ToolMessage(content=json.dumps({"ok": True, "collection": "humanRequests", "items": [{"requestId": "hr-nc1", "assessmentRuleId": "ER-1", "status": "OPEN", "requestRevision": 3}]}), tool_call_id="c2", name="get_assessment_context_page"),
     ])
-    stale_replay = ToolMessage(content=json.dumps({"ok": True, "factId": "fact-nc1", "requestId": "hr-nc1", "assessmentRuleId": "ER-1", "caseRevision": 2, "authority": "HUMAN_CONFIRMED", "state": "ACTIVE", "statement": "Rev2 ans"}), tool_call_id="c3", name="accept_case_fact")
+    stale_replay = ToolMessage(content=json.dumps({"ok": True, "factId": "fact-nc1", "requestId": "hr-nc1", "assessmentRuleId": "ER-1", "requestRevision": 2, "caseRevision": 2, "authority": "HUMAN_CONFIRMED", "state": "ACTIVE", "statement": "Rev2 ans"}), tool_call_id="c3", name="accept_case_fact")
     clean_nc1 = wcp.classify_critical_legal_evidence_context([HumanMessage(content=reopen_sum, additional_kwargs={"lc_source": "summarization"}), stale_replay])
     assert not any("fact-nc1" in h for h in clean_nc1["confirmedHitlFacts"]) and "OPEN:hr-nc1:ER-1" in clean_nc1["unresolvedAndOpen"]
     # Fault injection: replay WITHOUT request demotion record in INVALIDATION_STATE_JSON resurrects & drops OPEN marker (caught!).
@@ -2612,7 +2615,7 @@ def test_p19_r5_p2_01_true_fault_injection_negative_controls(tmp_path: Path, mon
     retained = set(ov_cls["invalidationState"]["factStateById"]) | set(ov_cls["invalidationState"]["invalidatedFactIds"])
     stale_blob = "\n".join(ov_cls["staleAndInvalidated"])
     dropped_id = next(f"fact-ov5-{i:02d}" for i in range(70) if f"fact-ov5-{i:02d}" not in retained and f"fact-ov5-{i:02d}:" not in stale_blob)
-    omitted_replay = ToolMessage(content=json.dumps({"ok": True, "factId": dropped_id, "requestId": "hr-ov5", "assessmentRuleId": "ER-1", "caseRevision": 1, "authority": "HUMAN_CONFIRMED", "state": "ACTIVE", "statement": "Resurrected!"}), tool_call_id="rr", name="accept_case_fact")
+    omitted_replay = ToolMessage(content=json.dumps({"ok": True, "factId": dropped_id, "requestId": "hr-ov5", "assessmentRuleId": "ER-1", "requestRevision": 1, "caseRevision": 1, "authority": "HUMAN_CONFIRMED", "state": "ACTIVE", "statement": "Resurrected!"}), tool_call_id="rr", name="accept_case_fact")
     assert not any(dropped_id in h for h in wcp.classify_critical_legal_evidence_context([HumanMessage(content=ov_sum, additional_kwargs={"lc_source": "summarization"}), omitted_replay])["confirmedHitlFacts"])
     # Removing INVALIDATION_STATE_JSON causes dropped_id to resurrect!
     no_inv_sum = "\n".join(ln for ln in ov_sum.splitlines() if not ln.startswith("- INVALIDATION_STATE_JSON:"))
@@ -2922,3 +2925,164 @@ def test_p19_r6_executable_negative_controls(tmp_path: Path) -> None:
     assert any("missing_metadata=evidenceIds" in u for u in wcp.classify_critical_legal_evidence_context([pg_inc, det_s, det_r])["unresolvedAndOpen"])
     with pytest.raises(AssertionError):
         assert any("missing_metadata=evidenceIds" in u for u in wcp.classify_critical_legal_evidence_context([pg_inc, det_s, det_r, det_e])["unresolvedAndOpen"])
+
+
+def test_p19_r6_p1_01_projected_human_fact_same_revision_conflict_and_newer_rev() -> None:
+    """R6 P1-01: Projected HUMAN fact ingestion must enforce same-revision conflict guard before mutating state, including after compaction."""
+    fact_rev5_a = ToolMessage(
+        content=json.dumps({
+            "ok": True, "collection": "facts", "snapshotToken": "s-p1-1",
+            "items": [{"factId": "fact-p101", "kind": "HUMAN_CONFIRMATION", "caseRevision": 5, "authority": "HUMAN_CONFIRMED", "state": "ACTIVE", "statement": "Answer A", "evidenceIds": []}],
+        }),
+        tool_call_id="p101-fa", name="get_assessment_context_page",
+    )
+    hr_rev5 = ToolMessage(
+        content=json.dumps({
+            "ok": True, "collection": "humanRequests", "snapshotToken": "s-p1-1",
+            "items": [{"requestId": "hr-p101", "assessmentRuleId": "ER-P101", "criterionIds": ["C-1"], "status": "RESOLVED", "requestRevision": 5, "resolvedFactId": "fact-p101", "answers": [{"answer": "Answer A", "requestRevision": 5}]}],
+        }),
+        tool_call_id="p101-ha", name="get_assessment_context_page",
+    )
+    fact_rev5_b = ToolMessage(
+        content=json.dumps({
+            "ok": True, "collection": "facts", "snapshotToken": "s-p1-2",
+            "items": [{"factId": "fact-p101", "kind": "HUMAN_CONFIRMATION", "caseRevision": 5, "authority": "HUMAN_CONFIRMED", "state": "ACTIVE", "statement": "Answer B", "evidenceIds": []}],
+        }),
+        tool_call_id="p101-fb", name="get_assessment_context_page",
+    )
+
+    # Same-turn same-revision conflict on projected HUMAN fact + linked humanRequest.
+    cls_same_turn = classify_critical_legal_evidence_context([fact_rev5_a, hr_rev5, fact_rev5_b])
+    assert not any("fact-p101" in h for h in cls_same_turn["confirmedHitlFacts"])
+    assert not any("fact-p101" in f for f in cls_same_turn["acceptedCaseFacts"])
+    assert any("CONFLICTING_FACT_REVISION:fact-p101:rev=5" in c for c in cls_same_turn["contradictions"])
+    assert any("CONFLICT_RE_READ_FACT:fact-p101:" in u for u in cls_same_turn["unresolvedAndOpen"])
+
+    # Post-compaction same-revision conflict on projected HUMAN fact + linked humanRequest.
+    compacted_a = preserve_critical_context_in_summary("Cycle P1-01", [fact_rev5_a, hr_rev5])
+    cls_post_comp = classify_critical_legal_evidence_context([
+        HumanMessage(content=compacted_a, additional_kwargs={"lc_source": "summarization"}),
+        fact_rev5_b,
+    ])
+    assert not any("fact-p101" in h for h in cls_post_comp["confirmedHitlFacts"])
+    assert not any("fact-p101" in f for f in cls_post_comp["acceptedCaseFacts"])
+    assert any("CONFLICTING_FACT_REVISION:fact-p101:rev=5" in c for c in cls_post_comp["contradictions"])
+    assert any("CONFLICT_RE_READ_FACT:fact-p101:" in u for u in cls_post_comp["unresolvedAndOpen"])
+
+    # Positive control: legitimate newer canonical revision replaces old entries cleanly.
+    fact_rev6_b = ToolMessage(
+        content=json.dumps({
+            "ok": True, "collection": "facts", "snapshotToken": "s-p1-3",
+            "items": [{"factId": "fact-p101", "kind": "HUMAN_CONFIRMATION", "caseRevision": 6, "authority": "HUMAN_CONFIRMED", "state": "ACTIVE", "statement": "Answer B", "evidenceIds": []}],
+        }),
+        tool_call_id="p101-fc", name="get_assessment_context_page",
+    )
+    hr_rev6 = ToolMessage(
+        content=json.dumps({
+            "ok": True, "collection": "humanRequests", "snapshotToken": "s-p1-3",
+            "items": [{"requestId": "hr-p101", "assessmentRuleId": "ER-P101", "criterionIds": ["C-1"], "status": "RESOLVED", "requestRevision": 6, "resolvedFactId": "fact-p101", "answers": [{"answer": "Answer B", "requestRevision": 6}]}],
+        }),
+        tool_call_id="p101-hc", name="get_assessment_context_page",
+    )
+    cls_newer = classify_critical_legal_evidence_context([
+        HumanMessage(content=compacted_a, additional_kwargs={"lc_source": "summarization"}),
+        fact_rev6_b,
+        hr_rev6,
+    ])
+    assert any("fact-p101::req=hr-p101::reqRev=6::rev=6::" in h and "Answer B" in h for h in cls_newer["confirmedHitlFacts"])
+    assert not any("Answer A" in h for h in cls_newer["confirmedHitlFacts"])
+    assert not any("Answer A" in f for f in cls_newer["acceptedCaseFacts"])
+    assert not any("CONFLICTING_FACT_REVISION:fact-p101" in c for c in cls_newer["contradictions"])
+
+
+def test_p19_r6_p1_02_exact_request_fact_join_and_compact_resume() -> None:
+    """R6 P1-02: Enforce exact requestRevision/resolvedFactId join, evict superseded bindings, detect same-rev fact conflicts, and handle compact resume + joined pages."""
+    # 1. Request replacement A -> B at newer requestRevision without intermediate OPEN evicts cached A mapping.
+    fact_a = ToolMessage(
+        content=json.dumps({"ok": True, "collection": "facts", "items": [{"factId": "fact-A", "kind": "HUMAN_CONFIRMATION", "caseRevision": 7, "authority": "HUMAN_CONFIRMED", "state": "ACTIVE", "statement": "Ans A", "evidenceIds": []}]}),
+        tool_call_id="p102-fa", name="get_assessment_context_page",
+    )
+    hr_a = ToolMessage(
+        content=json.dumps({"ok": True, "collection": "humanRequests", "items": [{"requestId": "hr-ab", "assessmentRuleId": "ER-AB", "status": "RESOLVED", "requestRevision": 7, "resolvedFactId": "fact-A", "answers": [{"answer": "Ans A", "requestRevision": 7}]}]}),
+        tool_call_id="p102-ha", name="get_assessment_context_page",
+    )
+    hr_b = ToolMessage(
+        content=json.dumps({"ok": True, "collection": "humanRequests", "items": [{"requestId": "hr-ab", "assessmentRuleId": "ER-AB", "status": "RESOLVED", "requestRevision": 8, "resolvedFactId": "fact-B", "answers": [{"answer": "Ans B", "requestRevision": 8}]}]}),
+        tool_call_id="p102-hb", name="get_assessment_context_page",
+    )
+    fact_b = ToolMessage(
+        content=json.dumps({"ok": True, "collection": "facts", "items": [{"factId": "fact-B", "kind": "HUMAN_CONFIRMATION", "caseRevision": 8, "authority": "HUMAN_CONFIRMED", "state": "ACTIVE", "statement": "Ans B", "evidenceIds": []}]}),
+        tool_call_id="p102-fb", name="get_assessment_context_page",
+    )
+    cls_ab_before_b = classify_critical_legal_evidence_context([fact_a, hr_a, hr_b, fact_a])
+    assert not any("fact-A" in h for h in cls_ab_before_b["confirmedHitlFacts"])
+    cls_ab_after_b = classify_critical_legal_evidence_context([fact_a, hr_a, hr_b, fact_a, fact_b])
+    assert not any("fact-A" in h for h in cls_ab_after_b["confirmedHitlFacts"])
+    assert any("fact-B::req=hr-ab::reqRev=8::rev=8::" in h and "Ans B" in h for h in cls_ab_after_b["confirmedHitlFacts"])
+
+    # 2. Same-revision different resolvedFactId conflict is detected and demotes both.
+    hr_same_1 = ToolMessage(
+        content=json.dumps({"ok": True, "collection": "humanRequests", "items": [{"requestId": "hr-sr", "assessmentRuleId": "ER-SR", "status": "RESOLVED", "requestRevision": 7, "resolvedFactId": "fact-sr-1", "answers": [{"answer": "One", "requestRevision": 7}]}]}),
+        tool_call_id="p102-s1", name="get_assessment_context_page",
+    )
+    hr_same_2 = ToolMessage(
+        content=json.dumps({"ok": True, "collection": "humanRequests", "items": [{"requestId": "hr-sr", "assessmentRuleId": "ER-SR", "status": "RESOLVED", "requestRevision": 7, "resolvedFactId": "fact-sr-2", "answers": [{"answer": "Two", "requestRevision": 7}]}]}),
+        tool_call_id="p102-s2", name="get_assessment_context_page",
+    )
+    cls_same_rev = classify_critical_legal_evidence_context([hr_same_1, hr_same_2])
+    assert cls_same_rev["confirmedHitlFacts"] == []
+    assert any("CONFLICTING_REQUEST_REVISION:hr-sr:ER-SR:rev=7" in c for c in cls_same_rev["contradictions"])
+    assert "UNKNOWN_HITL:hr-sr:ER-SR" in cls_same_rev["unresolvedAndOpen"]
+
+    # 3. Missing rule association preserves unresolved state; rule-level request with empty criteria[] still succeeds.
+    cls_no_rule = classify_critical_legal_evidence_context([
+        ToolMessage(content=json.dumps({"ok": True, "collection": "facts", "items": [{"factId": "fact-nr", "kind": "HUMAN_CONFIRMATION", "caseRevision": 3, "authority": "HUMAN_CONFIRMED", "state": "ACTIVE", "statement": "No rule", "evidenceIds": []}]}), tool_call_id="nr-f", name="get_assessment_context_page"),
+        ToolMessage(content=json.dumps({"ok": True, "collection": "humanRequests", "items": [{"requestId": "hr-nr", "status": "RESOLVED", "requestRevision": 3, "resolvedFactId": "fact-nr", "answers": [{"answer": "No rule", "requestRevision": 3}]}]}), tool_call_id="nr-h", name="get_assessment_context_page"),
+    ])
+    assert cls_no_rule["confirmedHitlFacts"] == []
+    assert any("UNVERIFIED_REQUEST_BINDING" in u for u in cls_no_rule["unresolvedAndOpen"])
+
+    cls_rule_level = classify_critical_legal_evidence_context([
+        ToolMessage(content=json.dumps({"ok": True, "collection": "facts", "items": [{"factId": "fact-rl", "kind": "HUMAN_CONFIRMATION", "caseRevision": 3, "authority": "HUMAN_CONFIRMED", "state": "ACTIVE", "statement": "Rule level", "evidenceIds": []}]}), tool_call_id="rl-f", name="get_assessment_context_page"),
+        ToolMessage(content=json.dumps({"ok": True, "collection": "humanRequests", "items": [{"requestId": "hr-rl", "assessmentRuleId": "ER-RL", "criterionIds": [], "status": "RESOLVED", "requestRevision": 3, "resolvedFactId": "fact-rl", "answers": [{"answer": "Rule level", "requestRevision": 3}]}]}), tool_call_id="rl-h", name="get_assessment_context_page"),
+    ])
+    assert any("fact-rl::req=hr-rl::reqRev=3::rev=3::rule=ER-RL::" in h for h in cls_rule_level["confirmedHitlFacts"])
+
+    # 4. Direct scoped fact without requestRevision must not promote without joined humanRequests.
+    cls_no_req_rev = classify_critical_legal_evidence_context([
+        ToolMessage(content=json.dumps({"ok": True, "collection": "facts", "items": [{"factId": "fact-nrr", "requestId": "hr-nrr", "assessmentRuleId": "ER-NRR", "caseRevision": 4, "authority": "HUMAN_CONFIRMED", "state": "ACTIVE", "statement": "Missing reqRev"}]}), tool_call_id="nrr-f", name="get_assessment_context_page"),
+    ])
+    assert cls_no_req_rev["confirmedHitlFacts"] == []
+
+    # 5. Actual compact resume payload (tools.py L2810-2864 shape: outer caseRevision=99, no answer, no criterionIds) + joined pages.
+    compact_resume = ToolMessage(
+        content=json.dumps({
+            "ok": True,
+            "requestId": "hr-res",
+            "caseRevision": 99,
+            "resolved": True,
+            "request": {
+                "requestId": "hr-res",
+                "requestRevision": 7,
+                "status": "RESOLVED",
+                "assessmentRuleId": "ER-RES",
+                "resolvedFactId": "fact-res",
+            },
+        }),
+        tool_call_id="res-1", name="wait_for_human_requests",
+    )
+    res_fact_page = ToolMessage(
+        content=json.dumps({"ok": True, "collection": "facts", "items": [{"factId": "fact-res", "kind": "HUMAN_CONFIRMATION", "caseRevision": 5, "authority": "HUMAN_CONFIRMED", "state": "ACTIVE", "statement": "Verified resume ans", "evidenceIds": []}]}),
+        tool_call_id="res-f", name="get_assessment_context_page",
+    )
+    res_hr_page = ToolMessage(
+        content=json.dumps({"ok": True, "collection": "humanRequests", "items": [{"requestId": "hr-res", "assessmentRuleId": "ER-RES", "criterionIds": ["C-9"], "status": "RESOLVED", "requestRevision": 7, "resolvedFactId": "fact-res", "answers": [{"answer": "Verified resume ans", "requestRevision": 7}]}]}),
+        tool_call_id="res-h", name="get_assessment_context_page",
+    )
+    cls_resume_only = classify_critical_legal_evidence_context([compact_resume])
+    assert cls_resume_only["confirmedHitlFacts"] == []
+    cls_resume_fact_only = classify_critical_legal_evidence_context([compact_resume, res_fact_page])
+    assert cls_resume_fact_only["confirmedHitlFacts"] == []
+    cls_resume_joined = classify_critical_legal_evidence_context([compact_resume, res_fact_page, res_hr_page])
+    assert any("fact-res::req=hr-res::reqRev=7::rev=5::rule=ER-RES::criteria=C-9" in h and "Verified resume ans" in h for h in cls_resume_joined["confirmedHitlFacts"])
+    assert not any("::rev=99::" in h for h in cls_resume_joined["confirmedHitlFacts"])

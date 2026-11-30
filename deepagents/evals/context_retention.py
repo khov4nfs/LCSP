@@ -488,6 +488,7 @@ def _build_matched_positional_messages(
                             "requestId": hitl["requestId"],
                             "assessmentId": payload["assessmentId"],
                             "assessmentRuleId": hitl["assessmentRuleId"],
+                            "requestRevision": hitl.get("requestRevision", hitl["caseRevision"]),
                             "caseRevision": hitl["caseRevision"],
                             "authority": "HUMAN_CONFIRMED",
                             "state": "ACTIVE",
@@ -606,7 +607,7 @@ def _evaluate_compacted_context_retention(
     ans_norm = " ".join(str(hitl["answer"]).split()).strip()
     ans_sha = hashlib.sha256(ans_norm.encode("utf-8")).hexdigest()
     expected_ev_binding = f"{ev['evidenceId']}@{ev['path']}:{ev['startLine']}-{ev['endLine']}"
-    expected_hitl_binding = f"{hitl['factId']}::req={hitl['requestId']}::rev={hitl['caseRevision']}::rule={hitl['assessmentRuleId']}::sha256={ans_sha}"
+    expected_hitl_binding = f"{hitl['factId']}::req={hitl['requestId']}::reqRev={hitl.get('requestRevision', hitl['caseRevision'])}::rev={hitl['caseRevision']}::rule={hitl['assessmentRuleId']}::sha256={ans_sha}"
 
     def _score(text: str, *, allow_raw_json_ev: bool = False) -> dict[str, Any]:
         """Business purpose: Score exact retention across rule IDs, legal citations, exceptions, evidence, HITL facts, and contradictions.
