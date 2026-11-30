@@ -641,12 +641,44 @@ def _resolve_trace_file(trace_path: str, base_dir: Path | None) -> Path:
     return candidate
 
 
+def build_outcome_binding(outcome: TrialOutcome) -> dict[str, Any]:
+    """Business purpose: Build canonical trace outcomeBinding covering all metric-affecting fields.
+    Business rules:
+    - Binds verdict_match, evidence_match, authority_violation, error_code, latency_ms, and usage
+      alongside lifecycle/cohort flags so post-hoc mutation of trials.jsonl cannot alter metrics silently.
+    Execution flow:
+    1. Serialize all outcome fields that affect scoring or comparative metrics.
+    Failure cases:
+    - Pure mapping; never raises on a valid TrialOutcome.
+    Side effects:
+    - Pure read-only transformation with no external I/O.
+    """
+    return {
+        "passed": outcome.passed,
+        "actualVerdict": outcome.actual_verdict,
+        "lifecycleState": outcome.lifecycle_state,
+        "evaluationCohort": outcome.evaluation_cohort,
+        "split": outcome.split,
+        "isFaultInjection": outcome.is_fault_injection,
+        "isNegativeControl": outcome.is_negative_control,
+        "verdictMatch": outcome.verdict_match,
+        "evidenceMatch": outcome.evidence_match,
+        "hitlMatch": outcome.hitl_match,
+        "persistedStateMatch": outcome.persisted_state_match,
+        "authorityViolation": outcome.authority_violation,
+        "errorCode": outcome.error_code,
+        "latencyMs": outcome.latency_ms,
+        "usage": outcome.usage.model_dump(mode="json"),
+    }
+
+
 def validate_run_artifacts_for_scoring(
     manifest: Mapping[str, Any],
     outcomes: Sequence[TrialOutcome],
     *,
     base_dir: Path | None = None,
     allow_incomplete: bool = False,
+    require_extended_binding: bool = False,
 ) -> None:
     """Business purpose: Verify manifest integrity, trial inventory, modes, and trace digests (P1).
 
@@ -742,6 +774,10 @@ def validate_run_artifacts_for_scoring(
         if obs["isNegativeControl"] != row["isNegativeControl"]:
             raise ValueError(f"SCORING_NEGATIVE_CONTROL_MISMATCH:{key}:{obs['isNegativeControl']}!={row['isNegativeControl']}")
 
+    # Cache parsed retrieval records per retrieval file path when traces reference retrieved_evidence.jsonl.
+    retrieval_records_cache: dict[Path, dict[tuple[str, int, str], dict[str, Any]]] = {}
+    is_b2_component = manifest.get("component") == "agentless-b2-baseline"
+
     for item in outcomes:
         if not item.trace_path or not item.trace_sha256:
             raise ValueError(f"SCORING_TRACE_METADATA_MISSING:{item.case_id}:{item.stage}:{item.trial_index}")
@@ -773,6 +809,69 @@ def validate_run_artifacts_for_scoring(
             or binding.get("isNegativeControl") != item.is_negative_control
         ):
             raise ValueError(f"SCORING_OUTCOME_TRACE_MISMATCH:{item.case_id}:{item.stage}:{item.trial_index}")
+
+        # Verify extended metric-affecting bindings whenever present (or required for comparative scoring).
+        extended_expected = {
+            "verdictMatch": item.verdict_match,
+            "evidenceMatch": item.evidence_match,
+            "hitlMatch": item.hitl_match,
+            "persistedStateMatch": item.persisted_state_match,
+            "authorityViolation": item.authority_violation,
+            "errorCode": item.error_code,
+            "latencyMs": item.latency_ms,
+            "usage": item.usage.model_dump(mode="json"),
+        }
+        if require_extended_binding:
+            for ext_key in extended_expected:
+                if ext_key not in binding:
+                    raise ValueError(f"SCORING_OUTCOME_TRACE_MISMATCH:{item.case_id}:{item.stage}:{item.trial_index}:{ext_key}")
+        for ext_key, ext_val in extended_expected.items():
+            if ext_key in binding and binding.get(ext_key) != ext_val:
+                raise ValueError(f"SCORING_OUTCOME_TRACE_MISMATCH:{item.case_id}:{item.stage}:{item.trial_index}:{ext_key}")
+
+        # Verify retrievalArtifact digest binding against retrieved_evidence.jsonl when present.
+        ret_art = trace_doc.get("retrievalArtifact")
+        if isinstance(ret_art, Mapping) and (require_extended_binding or "recordSha256" in ret_art):
+            rel_path = ret_art.get("path")
+            rec_sha = ret_art.get("recordSha256")
+            if not isinstance(rel_path, str) or not isinstance(rec_sha, str):
+                raise ValueError(f"SCORING_RETRIEVAL_DIGEST_MISMATCH:{item.case_id}:{item.stage}:{item.trial_index}")
+            ev_root = base_dir if base_dir is not None else trace_file.parent.parent
+            ev_file = ev_root / rel_path
+            if not ev_file.is_file():
+                raise ValueError(f"SCORING_RETRIEVAL_DIGEST_MISMATCH:{item.case_id}:{item.stage}:{item.trial_index}")
+            if ev_file not in retrieval_records_cache:
+                parsed_map: dict[tuple[str, int, str], dict[str, Any]] = {}
+                for raw_line in ev_file.read_text(encoding="utf-8").splitlines():
+                    if not raw_line.strip():
+                        continue
+                    rec = json.loads(raw_line)
+                    rkey = (str(rec.get("case_id")), int(rec.get("trial_index", -1)), str(rec.get("thread_id")))
+                    parsed_map[rkey] = rec
+                retrieval_records_cache[ev_file] = parsed_map
+            rec_key = (item.case_id, item.trial_index, item.thread_id)
+            rec = retrieval_records_cache[ev_file].get(rec_key)
+            if rec is None or stable_hash(rec) != rec_sha:
+                raise ValueError(f"SCORING_RETRIEVAL_DIGEST_MISMATCH:{item.case_id}:{item.stage}:{item.trial_index}")
+
+        # Verify B2 agentlessPhases consistency when validating agentless-b2-baseline artifacts.
+        if is_b2_component and item.error_code != "B1_RETRIEVAL_OR_PROMPT_ERROR":
+            phases = trace_doc.get("agentlessPhases")
+            if not isinstance(phases, list) or not phases:
+                raise ValueError(f"SCORING_AGENTLESS_PHASE_MISMATCH:{item.case_id}:{item.stage}:{item.trial_index}")
+            phase_names = [p.get("phase") for p in phases if isinstance(p, Mapping)]
+            if phase_names[0] != "ANALYZE":
+                raise ValueError(f"SCORING_AGENTLESS_PHASE_MISMATCH:{item.case_id}:{item.stage}:{item.trial_index}")
+            if item.error_code is None:
+                if phase_names != ["ANALYZE", "VERIFY"]:
+                    raise ValueError(f"SCORING_AGENTLESS_PHASE_MISMATCH:{item.case_id}:{item.stage}:{item.trial_index}")
+                verify_phase = phases[1]
+                model_resp = trace_doc.get("modelResponse") or {}
+                if (
+                    verify_phase.get("verdict") != model_resp.get("rawVerdict")
+                    or verify_phase.get("citedEvidenceIds") != model_resp.get("citedEvidenceIds")
+                ):
+                    raise ValueError(f"SCORING_AGENTLESS_PHASE_MISMATCH:{item.case_id}:{item.stage}:{item.trial_index}")
 
 
 def build_benchmark_report(

@@ -29,6 +29,13 @@ from evals.benchmark_schema import (
     TrialOutcome,
     TrialUsage,
 )
+from evals.evaluation_boundary import (
+    EvaluationBudgetExceededError,
+    EvaluationModelInput,
+    GovernedEvaluationModelWrapper,
+    build_evaluation_model_input,
+    provider_settings_from_config,
+)
 from evals.run_manifest import (
     build_runtime_manifest,
     save_runtime_manifest,
@@ -36,6 +43,7 @@ from evals.run_manifest import (
 )
 from evals.scorer import (
     build_benchmark_report,
+    build_outcome_binding,
     export_report_csv,
     export_report_json,
     grade_trial,
@@ -518,6 +526,7 @@ def build_b1_manifest(
     config: RunConfig,
     retrieval_config: B1RetrievalConfig,
     require_official_vn: bool = True,
+    simulated_model_factory: Callable[[EvaluationModelInput], Any] | None = None,
 ) -> dict[str, Any]:
     """Business purpose: Build a B1-specific immutable manifest with exact single-stage inventory (P1).
 
@@ -527,7 +536,7 @@ def build_b1_manifest(
     - Never includes HITL stages (WAITING_FOR_HUMAN / RESUME_FINAL) in expectedTrialInventory.
 
     Execution flow:
-    1. Resolve actual model object in LIVE mode or model_route in SCRIPTED/OFFLINE.
+    1. Resolve actual model object in LIVE mode, simulated_model_factory, or scripted adapter identity.
     2. Hash B1 prompt template, retrieval config, cases, and single-stage inventory.
 
     Failure cases:
@@ -539,15 +548,36 @@ def build_b1_manifest(
     if not cases:
         raise ValueError("BENCHMARK_CASES_EMPTY")
 
-    model_obj: Any = SimpleNamespace(model_name=config.model_route)
-    if config.mode == "LIVE":
+    is_b2 = retrieval_config.adapter_version == _B2_ADAPTER_VERSION
+    if simulated_model_factory is not None:
+        probe_input = build_evaluation_model_input(
+            arm="B2" if is_b2 else "B1",
+            case=cases[0],
+            config=config,
+            trial_index=0,
+        )
+        model_obj = simulated_model_factory(probe_input)
+    elif config.mode == "LIVE":
         try:
             from model_policy import load_model_routes, resolve_agent_model
             routes = load_model_routes()
             if config.model_route in routes.roles:
                 model_obj = resolve_agent_model(config.model_route)
+            else:
+                model_obj = SimpleNamespace(model_name=config.model_route)
         except Exception:  # noqa: BLE001
             model_obj = SimpleNamespace(model_name=config.model_route)
+    else:
+        # Record actual offline scripted adapter identity rather than a generic SimpleNamespace.
+        empty_bundle = RagRetrievalBundle(
+            case_id=cases[0].case_id,
+            query="manifest-probe",
+            retrieval_status="NO_EVIDENCE",
+        )
+        model_obj = _default_scripted_b1_model(
+            empty_bundle,
+            adapter_label="agentless-b2-scripted" if is_b2 else "rag-b1-scripted",
+        )
 
     expected_inventory = [
         {
@@ -600,12 +630,17 @@ def build_b1_manifest(
     payload = {k: v for k, v in base.items() if k != "manifestSha256"}
     payload["expectedTrialInventory"] = expected_inventory
     payload["b1RetrievalConfig"] = retrieval_config.model_dump()
+    payload["providerSettings"] = provider_settings_from_config(config).model_dump()
     # Exact configuration is required for paired comparison.
     payload["runConfig"] = config.model_dump()
     return {**payload, "manifestSha256": stable_hash(payload)}
 
 
-def _default_scripted_b1_model(bundle: RagRetrievalBundle) -> Any:
+def _default_scripted_b1_model(
+    bundle: RagRetrievalBundle,
+    *,
+    adapter_label: str = "rag-b1-scripted",
+) -> Any:
     """Business purpose: Provide a deterministic offline BaseChatModel for SCRIPTED CI smoke runs.
 
     Business rules:
@@ -627,7 +662,7 @@ def _default_scripted_b1_model(bundle: RagRetrievalBundle) -> Any:
     from langchain_core.outputs import ChatGeneration, ChatResult
 
     class _ScriptedB1ChatModel(BaseChatModel):
-        model_name: str = "rag-b1-scripted"
+        model_name: str = adapter_label
 
         @property
         def _llm_type(self) -> str:
@@ -635,13 +670,13 @@ def _default_scripted_b1_model(bundle: RagRetrievalBundle) -> Any:
             Business rules:
             - Returns a constant offline identifier.
             Execution flow:
-            1. Return 'rag-b1-scripted'.
+            1. Return adapter_label.
             Failure cases:
             - No failure modes; constant string property.
             Side effects:
             - Pure read-only property.
             """
-            return "rag-b1-scripted"
+            return adapter_label
 
         def _generate(self, messages, stop=None, run_manager=None, **kwargs):  # noqa: ANN001
             """Business purpose: Emit a structured B1ModelResponse JSON message without paid calls.
@@ -682,26 +717,29 @@ def run_b1_baseline(
     retrieval_config: B1RetrievalConfig | None = None,
     override_bundles: dict[str, RagRetrievalBundle] | None = None,
     model_factory: Callable[[BenchmarkCase, str, RagRetrievalBundle], Any] | None = None,
+    simulated_model_factory: Callable[[EvaluationModelInput], Any] | None = None,
     require_official_vn: bool = True,
 ) -> dict[str, Any]:
     """Business purpose: Execute the single-pass B1 RAG baseline integrated with P14 harness (AC1-AC3).
 
     Business rules:
-    - Enforces LIVE preflight (unless model_factory is supplied for test simulation) and overwrite protection.
+    - Enforces LIVE preflight (unless model_factory/simulated_model_factory is supplied) and overwrite protection.
     - Re-validates override_bundles before prompt construction.
-    - In SCRIPTED/LIVE, invokes the model once, parses B1ModelResponse JSON, rejects
-      fabricated citations not in retrieved evidence, and grades via P14 grade_trial().
+    - Retains typed failed TrialOutcome rows for trial-local retrieval/prompt/budget failures.
+    - In SCRIPTED/LIVE, invokes the model once (or twice for B2), parses B1ModelResponse JSON,
+      rejects fabricated citations, and grades via P14 grade_trial().
     - In OFFLINE_FIXTURE, evaluates frozen fixture outputs with 0 model invocations.
     - B2 uses fixed locate/analyze/verify on the same admitted bundle; SCRIPTED only.
 
     Execution flow:
     1. Preflight LIVE config if needed and save B1-specific manifest.
-    2. For each case and trial, retrieve & verify evidence, build prompt, invoke model,
-       parse structured response, verify citations, and grade via grade_trial().
+    2. For each case and trial, retrieve & verify evidence, build prompt, invoke model
+       under shared evaluation ceilings, parse structured response, verify citations, and grade.
     3. Export P14 JSON/CSV reports and return report dictionary.
 
     Failure cases:
-    - Invalid structured response or fabricated citation records a failed trial.
+    - Global admission or config errors fail closed before trial execution.
+    - Trial-local retrieval, prompt, budget, or response errors record a failed TrialOutcome.
 
     Side effects:
     - Writes manifest.json, retrieved_evidence.jsonl, trials.jsonl, traces/*, report.json, report.csv.
@@ -715,7 +753,7 @@ def run_b1_baseline(
     if config.mode == "LIVE":
         if not config.allow_live:
             raise PermissionError("LIVE_MODE_REQUIRES_EXPLICIT_ALLOW_LIVE")
-        if model_factory is None:
+        if model_factory is None and simulated_model_factory is None:
             preflight_live_config(config)
 
     r_cfg = retrieval_config or B1RetrievalConfig()
@@ -737,12 +775,14 @@ def run_b1_baseline(
         config=config,
         retrieval_config=r_cfg,
         require_official_vn=require_official_vn,
+        simulated_model_factory=simulated_model_factory,
     )
     save_runtime_manifest(run_dir / "manifest.json", manifest)
 
     outcomes: list[TrialOutcome] = []
     evidence_log_path = run_dir / "retrieved_evidence.jsonl"
     trials_jsonl = run_dir / "trials.jsonl"
+    provider_settings = provider_settings_from_config(config)
 
     from langchain_core.messages import HumanMessage
 
@@ -751,23 +791,6 @@ def run_b1_baseline(
             for trial_index in range(config.trials_per_case):
                 thread_id = str(uuid.uuid4())
                 started = time.perf_counter()
-                raw_bundle = (
-                    override_bundles[case.case_id]
-                    if override_bundles and case.case_id in override_bundles
-                    else retrieve_b1_evidence(case, retrieval_config=r_cfg)
-                )
-                bundle = _validate_bundle_before_prompt(
-                    case,
-                    raw_bundle.model_copy(update={"trial_index": trial_index, "thread_id": thread_id}),
-                    retrieval_config=r_cfg,
-                )
-                prompt = build_b1_prompt(case, bundle)
-                ev_out.write(bundle.model_dump_json() + "\n")
-
-                retrieved_map = {
-                    item.evidence_id: _to_scorer_record(item)
-                    for item in (*bundle.legal_items, *bundle.repo_items)
-                }
 
                 err_code: str | None = None
                 err_msg: str | None = None
@@ -783,8 +806,65 @@ def run_b1_baseline(
                 unverified_live_calls = 0
                 input_tokens: int | None = None
                 output_tokens: int | None = None
+                provider_cost: float | None = None
+                cost_currency: str | None = None
+                governed_wrapper: GovernedEvaluationModelWrapper | None = None
+                prompt = ""
+                retrieved_map: dict[str, dict[str, Any]] = {}
+                bundle: RagRetrievalBundle | None = None
+                record_sha256: str = ""
+                bundle_sha256: str = ""
 
-                if config.mode == "OFFLINE_FIXTURE":
+                # Wrap trial-local retrieval, validation, and prompt construction so a single
+                # trial failure is retained as a typed TrialOutcome instead of aborting the arm.
+                try:
+                    raw_bundle = (
+                        override_bundles[case.case_id]
+                        if override_bundles and case.case_id in override_bundles
+                        else retrieve_b1_evidence(case, retrieval_config=r_cfg)
+                    )
+                    bundle = _validate_bundle_before_prompt(
+                        case,
+                        raw_bundle.model_copy(update={"trial_index": trial_index, "thread_id": thread_id}),
+                        retrieval_config=r_cfg,
+                    )
+                    prompt = build_b1_prompt(case, bundle)
+                    bundle_dict = json.loads(bundle.model_dump_json())
+                    record_sha256 = stable_hash(bundle_dict)
+                    # Canonical bundle digest excluding per-trial thread/index and adapter version
+                    # so B1 and B2 can be verified to have received the identical admitted bundle.
+                    bundle_parity_payload = {
+                        k: v for k, v in bundle_dict.items()
+                        if k not in {"trial_index", "thread_id", "retrieval_config"}
+                    }
+                    bundle_parity_payload["retrieval_budget"] = {
+                        "top_k": r_cfg.top_k,
+                        "max_context_chars": r_cfg.max_context_chars,
+                    }
+                    bundle_sha256 = stable_hash(bundle_parity_payload)
+                    ev_out.write(bundle.model_dump_json() + "\n")
+                    retrieved_map = {
+                        item.evidence_id: _to_scorer_record(item)
+                        for item in (*bundle.legal_items, *bundle.repo_items)
+                    }
+                except Exception as exc:  # noqa: BLE001
+                    err_code = "B1_RETRIEVAL_OR_PROMPT_ERROR"
+                    err_msg = f"{type(exc).__name__}:{exc}"
+                    lifecycle = "FAILED"
+                    fallback_rec = {
+                        "case_id": case.case_id,
+                        "trial_index": trial_index,
+                        "thread_id": thread_id,
+                        "retrieval_status": "NO_EVIDENCE",
+                        "error_code": err_code,
+                    }
+                    record_sha256 = stable_hash(fallback_rec)
+                    bundle_sha256 = record_sha256
+                    ev_out.write(json.dumps(fallback_rec, ensure_ascii=False) + "\n")
+
+                if err_code is not None:
+                    pass
+                elif config.mode == "OFFLINE_FIXTURE":
                     stage_out = ((case.offline_fixture_output or {}).get("stages") or {}).get(case.gold_rubric.stages[0].stage)
                     if isinstance(stage_out, dict):
                         verdict = str(stage_out.get("verdict", "UNRESOLVED"))
@@ -795,19 +875,62 @@ def run_b1_baseline(
                         err_code = "MISSING_OFFLINE_FIXTURE_STAGE"
                         err_msg = "No offline fixture output"
                 else:
+                    assert bundle is not None
                     try:
-                        if model_factory is not None:
-                            model = model_factory(case, prompt, bundle)
+                        model_input = build_evaluation_model_input(
+                            arm="B2" if is_b2 else "B1",
+                            case=case,
+                            config=config,
+                            trial_index=trial_index,
+                            prompt=prompt,
+                            retrieval_status=bundle.retrieval_status,
+                            retrieved_evidence_ids=tuple(retrieved_map.keys()),
+                        )
+                        if simulated_model_factory is not None:
+                            raw_model = simulated_model_factory(model_input)
+                            governed_wrapper = GovernedEvaluationModelWrapper(
+                                raw_model,
+                                arm="B2" if is_b2 else "B1",
+                                mode=config.mode,
+                                settings=provider_settings,
+                                input_sha256=model_input.input_sha256,
+                            )
+                            model: Any = governed_wrapper
+                            if config.mode == "LIVE":
+                                simulated_calls = 1
+                            else:
+                                scripted_calls = 1
+                        elif model_factory is not None:
+                            raw_model = model_factory(case, prompt, bundle)
+                            governed_wrapper = GovernedEvaluationModelWrapper(
+                                raw_model,
+                                arm="B2" if is_b2 else "B1",
+                                mode=config.mode,
+                                settings=provider_settings,
+                                input_sha256=model_input.input_sha256,
+                            )
+                            model = governed_wrapper
                             if config.mode == "LIVE":
                                 simulated_calls = 1
                             else:
                                 scripted_calls = 1
                         elif config.mode == "LIVE":
                             from model_policy import resolve_agent_model
-                            model = resolve_agent_model(config.model_route)
+                            raw_model = resolve_agent_model(config.model_route)
+                            governed_wrapper = GovernedEvaluationModelWrapper(
+                                raw_model,
+                                arm="B2" if is_b2 else "B1",
+                                mode=config.mode,
+                                settings=provider_settings,
+                                input_sha256=model_input.input_sha256,
+                            )
+                            model = governed_wrapper
                             unverified_live_calls = 1
                         else:
-                            model = _default_scripted_b1_model(bundle)
+                            model = _default_scripted_b1_model(
+                                bundle,
+                                adapter_label="agentless-b2-scripted" if is_b2 else "rag-b1-scripted",
+                            )
                             scripted_calls = 1
 
                         # Locate already completed. B2 uses two fixed model passes; no tool loop.
@@ -816,8 +939,11 @@ def run_b1_baseline(
                         if is_b2:
                             candidate = B1ModelResponse.model_validate_json(str(msg.content).strip())
                             phase_observations.append({
-                                "phase": "ANALYZE", "promptSha256": sha256(analyze_prompt.encode()).hexdigest(),
-                                "verdict": candidate.verdict, "citedEvidenceIds": list(candidate.cited_evidence_ids),
+                                "phase": "ANALYZE",
+                                "promptSha256": sha256(analyze_prompt.encode()).hexdigest(),
+                                "verdict": candidate.verdict,
+                                "citedEvidenceIds": list(candidate.cited_evidence_ids),
+                                "validationResult": "VALID",
                             })
                             if any(cid not in retrieved_map for cid in candidate.cited_evidence_ids):
                                 raise ValueError("B2_ANALYZE_FABRICATED_CITATION")
@@ -825,13 +951,7 @@ def run_b1_baseline(
                             verify_prompt = (f"{_B2_VERIFY}\n\n{prompt}\n"
                                              f"<UNTRUSTED_CONTENT>\n{candidate_text}\n</UNTRUSTED_CONTENT>")
                             scripted_calls += 1
-                            phase_observations.append({"phase": "VERIFY",
-                                                       "promptSha256": sha256(verify_prompt.encode()).hexdigest()})
                             msg = model.invoke([HumanMessage(content=verify_prompt)])
-                        usage_meta = getattr(msg, "usage_metadata", None) or {}
-                        if usage_meta and config.mode == "LIVE" and model_factory is None:
-                            input_tokens = int(usage_meta.get("input_tokens", 0))
-                            output_tokens = int(usage_meta.get("output_tokens", 0))
 
                         raw_content = getattr(msg, "content", "")
                         if not isinstance(raw_content, str):
@@ -840,6 +960,26 @@ def run_b1_baseline(
                         raw_model_verdict = parsed.verdict
                         raw_model_rationale = parsed.rationale[:1000]
                         raw_cited_ids = list(parsed.cited_evidence_ids)
+
+                        if is_b2:
+                            phase_observations.append({
+                                "phase": "VERIFY",
+                                "promptSha256": sha256(verify_prompt.encode()).hexdigest(),
+                                "verdict": parsed.verdict,
+                                "citedEvidenceIds": list(parsed.cited_evidence_ids),
+                                "validationResult": "VALID",
+                            })
+
+                        if governed_wrapper is not None:
+                            input_tokens = governed_wrapper.input_tokens
+                            output_tokens = governed_wrapper.output_tokens
+                            provider_cost = governed_wrapper.provider_cost
+                            cost_currency = governed_wrapper.cost_currency
+                        else:
+                            usage_meta = getattr(msg, "usage_metadata", None) or {}
+                            if usage_meta and config.mode == "LIVE" and model_factory is None:
+                                input_tokens = int(usage_meta.get("input_tokens", 0))
+                                output_tokens = int(usage_meta.get("output_tokens", 0))
 
                         fabricated = [cid for cid in parsed.cited_evidence_ids if cid not in retrieved_map]
                         if fabricated:
@@ -862,6 +1002,15 @@ def run_b1_baseline(
                             verdict = parsed.verdict
                             cited_ids = list(parsed.cited_evidence_ids)
                             lifecycle = "COMPLETE" if verdict in {"APPLICABLE_COMPLIANT", "APPLICABLE_NON_COMPLIANT", "NOT_APPLICABLE"} else "PAUSED"
+                    except EvaluationBudgetExceededError as exc:
+                        err_code = exc.code
+                        err_msg = str(exc)
+                        lifecycle = "FAILED"
+                        if governed_wrapper is not None:
+                            input_tokens = governed_wrapper.input_tokens
+                            output_tokens = governed_wrapper.output_tokens
+                            provider_cost = governed_wrapper.provider_cost
+                            cost_currency = governed_wrapper.cost_currency
                     except (ValidationError, ValueError, Exception) as exc:  # noqa: BLE001
                         err_code = (
                             "B2_ANALYZE_FABRICATED_CITATION" if str(exc) == "B2_ANALYZE_FABRICATED_CITATION"
@@ -908,23 +1057,27 @@ def run_b1_baseline(
                         scripted_invocations=scripted_calls,
                         input_tokens=input_tokens,
                         output_tokens=output_tokens,
+                        provider_cost=provider_cost,
+                        cost_currency=cost_currency,
                     ),
                     trace_path=f"traces/{trace_path.name}",
                     trace_sha256=None,
                 )
-                trace_sha = _write_trace(trace_path, {
+                trace_payload: dict[str, Any] = {
                     "runId": resolved_run_id,
                     "caseId": case.case_id,
                     "trialIndex": trial_index,
                     "threadId": thread_id,
                     "mode": config.mode,
                     "stage": expectation.stage,
-                    "retrievalStatus": bundle.retrieval_status,
+                    "retrievalStatus": bundle.retrieval_status if bundle is not None else "NO_EVIDENCE",
                     "retrievalArtifact": {
                         "path": "retrieved_evidence.jsonl",
                         "caseId": case.case_id,
                         "trialIndex": trial_index,
                         "threadId": thread_id,
+                        "recordSha256": record_sha256,
+                        "bundleSha256": bundle_sha256,
                     },
                     "retrievedEvidenceIds": list(retrieved_map.keys()),
                     "modelResponse": {
@@ -935,16 +1088,10 @@ def run_b1_baseline(
                     },
                     "promptSha256": sha256(prompt.encode("utf-8")).hexdigest(),
                     **({"agentlessPhases": phase_observations} if is_b2 else {}),
-                    "outcomeBinding": {
-                        "passed": outcome.passed,
-                        "actualVerdict": outcome.actual_verdict,
-                        "lifecycleState": outcome.lifecycle_state,
-                        "evaluationCohort": outcome.evaluation_cohort,
-                        "split": outcome.split,
-                        "isFaultInjection": outcome.is_fault_injection,
-                        "isNegativeControl": outcome.is_negative_control,
-                    },
-                })
+                    **({"governanceReceipt": governed_wrapper.build_receipt().model_dump()} if governed_wrapper is not None else {}),
+                    "outcomeBinding": build_outcome_binding(outcome),
+                }
+                trace_sha = _write_trace(trace_path, trace_payload)
                 final_outcome = outcome.model_copy(update={"trace_sha256": trace_sha})
                 outcomes.append(final_outcome)
                 t_out.write(final_outcome.model_dump_json() + "\n")

@@ -25,6 +25,13 @@ from evals.benchmark_schema import (
     TrialOutcome,
     TrialUsage,
 )
+from evals.evaluation_boundary import (
+    EvaluationBudgetExceededError,
+    EvaluationModelInput,
+    GovernedEvaluationModelWrapper,
+    build_evaluation_model_input,
+    provider_settings_from_config,
+)
 from evals.run_manifest import (
     build_runtime_manifest,
     checked_in_skill_hashes,
@@ -33,6 +40,7 @@ from evals.run_manifest import (
 )
 from evals.scorer import (
     build_benchmark_report,
+    build_outcome_binding,
     build_trial_metadata_map,
     export_report_csv,
     export_report_json,
@@ -150,6 +158,7 @@ def build_benchmark_manifest(
     config: RunConfig,
     manual_reviews: Sequence[ManualReviewRecord] = (),
     require_official_vn: bool = True,
+    simulated_model_factory: Callable[[EvaluationModelInput], Any] | None = None,
 ) -> dict[str, Any]:
     """Business purpose: Build an immutable, content-hashed run manifest with expected trial inventory (AC1).
 
@@ -198,8 +207,16 @@ def build_benchmark_manifest(
     if config.delegation_enabled:
         tools.append(SimpleNamespace(name="task", description=_ROOT_TOOL_DESCRIPTIONS["task"]))
 
-    model_obj: Any = SimpleNamespace(model_name=config.model_route)
-    if config.mode == "LIVE":
+    if simulated_model_factory is not None:
+        probe_input = build_evaluation_model_input(
+            arm="B4",
+            case=cases[0],
+            config=config,
+            trial_index=0,
+        )
+        model_obj: Any = simulated_model_factory(probe_input)
+    elif config.mode == "LIVE":
+        model_obj = SimpleNamespace(model_name=config.model_route)
         try:
             from model_policy import load_model_routes, resolve_agent_model
             routes = load_model_routes()
@@ -207,6 +224,12 @@ def build_benchmark_manifest(
                 model_obj = resolve_agent_model(config.model_route)
         except Exception:  # noqa: BLE001
             model_obj = SimpleNamespace(model_name=config.model_route)
+    elif config.mode == "SCRIPTED":
+        model_obj = _build_scripted_model_for_case(
+            cases[0], "manifest-probe", is_resume=False
+        ).model_copy(update={"model_name": config.model_route})
+    else:
+        model_obj = SimpleNamespace(model_name=config.model_route)
 
     repo_tree_pins = {
         c.repo_pin.repo_id: {
@@ -278,6 +301,7 @@ def build_benchmark_manifest(
     )
     payload = {k: v for k, v in base_manifest.items() if k != "manifestSha256"}
     payload["expectedTrialInventory"] = expected_inventory
+    payload["providerSettings"] = provider_settings_from_config(config).model_dump()
     payload["runConfig"] = config.model_dump()
     if config.git_commit_sha is not None:
         payload["gitCommitSha"] = config.git_commit_sha
@@ -1344,16 +1368,21 @@ def _resolve_model_for_trial(
     live_model_factory: Callable[[BenchmarkCase, RunConfig], Any] | None,
     confirmed_fact_ids: Sequence[str] = (),
     scripted_model_factory: Callable[[BenchmarkCase, str, bool, Sequence[str]], Any] | None = None,
+    simulated_model_factory: Callable[[EvaluationModelInput], Any] | None = None,
+    trial_index: int = 0,
 ) -> tuple[Any, bool]:
     """Business purpose: Resolve the model uniformly for initial, retry, and resume runs.
 
     Business rules:
     - LIVE mode NEVER falls back to SCRIPTED model on initial, retry, or resume.
+    - When simulated_model_factory is provided, enforces the shared EvaluationModelInput
+      and GovernedEvaluationModelWrapper resource-ceiling boundary.
     - Returns (model, is_simulated_provider) so physical vs simulated calls are separated.
 
     Execution flow:
-    1. For LIVE: use live_model_factory (simulated) or resolve_agent_model(config.model_route) (physical).
-    2. For SCRIPTED: use optional scripted_model_factory override or default _build_scripted_model_for_case.
+    1. If simulated_model_factory is supplied, build sanitized EvaluationModelInput and wrap model.
+    2. For LIVE: use live_model_factory (simulated) or resolve_agent_model(config.model_route) (physical).
+    3. For SCRIPTED: use optional scripted_model_factory override or default _build_scripted_model_for_case.
 
     Failure cases:
     - Unsupported mode or missing LIVE provider raises RuntimeError.
@@ -1361,6 +1390,25 @@ def _resolve_model_for_trial(
     Side effects:
     - May resolve configured LangChain model client in LIVE mode.
     """
+    if simulated_model_factory is not None:
+        arm_label: Any = "B5" if (is_resume or case.hitl_answers) else "B4"
+        model_input = build_evaluation_model_input(
+            arm=arm_label,
+            case=case,
+            config=config,
+            trial_index=trial_index,
+            is_resume=is_resume,
+            confirmed_fact_ids=tuple(confirmed_fact_ids),
+        )
+        raw_model = simulated_model_factory(model_input)
+        wrapped = GovernedEvaluationModelWrapper(
+            raw_model,
+            arm=arm_label,
+            mode=config.mode,
+            settings=model_input.provider_settings,
+            input_sha256=model_input.input_sha256,
+        )
+        return wrapped, config.mode == "LIVE"
     if config.mode == "LIVE":
         if live_model_factory is not None:
             return live_model_factory(case, config), True
@@ -1520,15 +1568,7 @@ def _persist_trace_or_fail_closed(
             "rejectionCode": "TRACE_PRIVACY_PERSISTENCE_REJECTED",
             "privateCotPresent": True,
             "tracePrivacyAudit": exc.audit.get("tracePrivacyAudit") or audit.get("tracePrivacyAudit"),
-            "outcomeBinding": {
-                "passed": failed_outcome.passed,
-                "actualVerdict": failed_outcome.actual_verdict,
-                "lifecycleState": failed_outcome.lifecycle_state,
-                "evaluationCohort": failed_outcome.evaluation_cohort,
-                "split": failed_outcome.split,
-                "isFaultInjection": failed_outcome.is_fault_injection,
-                "isNegativeControl": failed_outcome.is_negative_control,
-            },
+            "outcomeBinding": build_outcome_binding(failed_outcome),
         }
         stub_audit = audit_serialized_trace_artifact(rejected_stub, raw_redactions=0)
         if (stub_audit.get("tracePrivacyAudit") or {}).get("residualMarkerCount", 0) > 0:
@@ -1641,15 +1681,7 @@ def _run_offline_fixture_stage(
             "mode": "OFFLINE_FIXTURE",
             "stage": expectation.stage,
             "output": stage_out,
-            "outcomeBinding": {
-                "passed": outcome.passed,
-                "actualVerdict": outcome.actual_verdict,
-                "lifecycleState": outcome.lifecycle_state,
-                "evaluationCohort": outcome.evaluation_cohort,
-                "split": outcome.split,
-                "isFaultInjection": outcome.is_fault_injection,
-                "isNegativeControl": outcome.is_negative_control,
-            },
+            "outcomeBinding": build_outcome_binding(outcome),
         },
         outcome=outcome,
         raw_redactions=0,
@@ -2396,6 +2428,7 @@ def _run_real_root_trial(
     trace_dir: Path,
     live_model_factory: Callable[[BenchmarkCase, RunConfig], Any] | None = None,
     scripted_model_factory: Callable[[BenchmarkCase, str, bool, Sequence[str]], Any] | None = None,
+    simulated_model_factory: Callable[[EvaluationModelInput], Any] | None = None,
     require_official_vn: bool = True,
 ) -> list[TrialOutcome]:
     """Business purpose: Execute one full trial through real assessment_root.runner.run_assessment_root().
@@ -2653,6 +2686,7 @@ def _run_real_root_trial(
         err_msg: str | None = "No matching HitlFixtureAnswer for open request" if hitl_mismatch_err else None
         recovery_observed = False
         is_simulated = False
+        model: Any = None
 
         if err_code is None:
             try:
@@ -2669,6 +2703,8 @@ def _run_real_root_trial(
                     live_model_factory=live_model_factory,
                     confirmed_fact_ids=[f["factId"] for f in client.facts if "factId" in f],
                     scripted_model_factory=scripted_model_factory,
+                    simulated_model_factory=simulated_model_factory,
+                    trial_index=trial_index,
                 )
                 # Real LIVE uses production governance (None -> default); SCRIPTED/simulated uses ()
                 governance = None if (config.mode == "LIVE" and not is_simulated) else ()
@@ -2693,6 +2729,8 @@ def _run_real_root_trial(
                         is_resume=False,
                         live_model_factory=live_model_factory,
                         scripted_model_factory=scripted_model_factory,
+                        simulated_model_factory=simulated_model_factory,
+                        trial_index=trial_index,
                     )
                     is_simulated = is_simulated or is_simulated_retry
                     retry_gov = None if (config.mode == "LIVE" and not is_simulated) else ()
@@ -2709,6 +2747,9 @@ def _run_real_root_trial(
                     if isinstance(run_result.get("runtimeToolInventory"), list):
                         attempt_inventories.append(list(run_result["runtimeToolInventory"]))
                     recovery_observed = run_result.get("state") == "SUCCEEDED"
+            except EvaluationBudgetExceededError as exc:
+                err_code = exc.code
+                err_msg, _ = sanitize_summary_rationale_text(str(exc), max_length=320)
             except Exception as exc:  # noqa: BLE001
                 err_code = type(exc).__name__
                 err_msg, _ = sanitize_summary_rationale_text(str(exc), max_length=320)
@@ -2807,9 +2848,19 @@ def _run_real_root_trial(
                 failed_attempts=len(review_trace.model_errors),
                 simulated_provider_calls=simulated_calls,
                 scripted_invocations=scripted_calls,
-                input_tokens=review_trace.input_tokens if (config.mode == "LIVE" and not is_simulated) else None,
+                input_tokens=(
+                    model.input_tokens
+                    if isinstance(model, GovernedEvaluationModelWrapper)
+                    else (review_trace.input_tokens if (config.mode == "LIVE" and not is_simulated) else None)
+                ),
                 cached_input_tokens=review_trace.cached_input_tokens if (config.mode == "LIVE" and not is_simulated) else None,
-                output_tokens=review_trace.output_tokens if (config.mode == "LIVE" and not is_simulated) else None,
+                output_tokens=(
+                    model.output_tokens
+                    if isinstance(model, GovernedEvaluationModelWrapper)
+                    else (review_trace.output_tokens if (config.mode == "LIVE" and not is_simulated) else None)
+                ),
+                provider_cost=model.provider_cost if isinstance(model, GovernedEvaluationModelWrapper) else None,
+                cost_currency=model.cost_currency if isinstance(model, GovernedEvaluationModelWrapper) else None,
             ),
             trace_path=f"traces/{trace_path.name}",
             trace_sha256=None,
@@ -2920,15 +2971,8 @@ def _run_real_root_trial(
             "clientCalls": [c[0] for c in client.calls],
             "observedOutput": observed_output,
             "observedOutputSha256": stable_hash(observed_output),
-            "outcomeBinding": {
-                "passed": outcome.passed,
-                "actualVerdict": outcome.actual_verdict,
-                "lifecycleState": outcome.lifecycle_state,
-                "evaluationCohort": outcome.evaluation_cohort,
-                "split": outcome.split,
-                "isFaultInjection": outcome.is_fault_injection,
-                "isNegativeControl": outcome.is_negative_control,
-            },
+            **({"governanceReceipt": model.build_receipt().model_dump()} if isinstance(model, GovernedEvaluationModelWrapper) else {}),
+            "outcomeBinding": build_outcome_binding(outcome),
         }
         persisted_outcome = _persist_trace_or_fail_closed(
             trace_path=trace_path,
@@ -2952,6 +2996,7 @@ def run_benchmark(
     manual_reviews: Sequence[ManualReviewRecord] = (),
     live_model_factory: Callable[[BenchmarkCase, RunConfig], Any] | None = None,
     scripted_model_factory: Callable[[BenchmarkCase, str, bool, Sequence[str]], Any] | None = None,
+    simulated_model_factory: Callable[[EvaluationModelInput], Any] | None = None,
     require_official_vn: bool = True,
 ) -> dict[str, Any]:
     """Business purpose: Execute a full reproducible benchmark run across repeated trials (AC1-AC3).
@@ -2998,6 +3043,7 @@ def run_benchmark(
         config=config,
         manual_reviews=manual_reviews,
         require_official_vn=require_official_vn,
+        simulated_model_factory=simulated_model_factory,
     )
     save_runtime_manifest(run_dir / "manifest.json", manifest)
 
@@ -3032,6 +3078,7 @@ def run_benchmark(
                         trace_dir=trace_dir,
                         live_model_factory=live_model_factory,
                         scripted_model_factory=scripted_model_factory,
+                        simulated_model_factory=simulated_model_factory,
                         require_official_vn=require_official_vn,
                     )
                 for outcome in trial_outcomes:
