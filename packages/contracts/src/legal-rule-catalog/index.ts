@@ -562,10 +562,36 @@ export type AssessmentRuleImportRule = z.infer<
 // Why: A catalog row id changes whenever a Legal Rule is added again, which made authored files fragile.
 // How: A document may name a rule by its catalog row id or by its stable source-derived legalRuleId.
 // Invariant: Exactly one reference is given, and the server resolves it inside the target catalog only.
+// Why: A legalRuleId is derived from one Legal Source Version, so a document authored for one catalog cannot name the rules of another.
+// How: An entry may also carry the citations it was authored against; the server then finds the same provision in the target catalog by locator and normalized legal text.
+// Invariant: Only text that is identical after whitespace and Unicode normalization is re-bound; changed text is reported, never imported.
+const importSourceCitationSchema = z.strictObject({
+  documentId: z.string().trim().min(1).max(256),
+  locator: z.string().trim().min(1).max(512),
+  normalizedContentSha256: z.string().regex(/^[0-9a-f]{64}$/u),
+});
+export type AssessmentRuleImportSourceCitation = z.infer<
+  typeof importSourceCitationSchema
+>;
+const importSourceSchema = z.strictObject({
+  // The provision the rule stands for (for example art-7::cl-5); it separates rules that cite the same text.
+  provisionLocator: z.string().trim().min(1).max(512).optional(),
+  citations: z.array(importSourceCitationSchema).min(1).max(64),
+});
+export type AssessmentRuleImportSource = z.infer<typeof importSourceSchema>;
 const importRuleReference = {
   ruleId: id.optional(),
   legalRuleId: z.string().trim().min(1).max(128).optional(),
+  source: importSourceSchema.optional(),
 };
+/** Why a portable import entry could not be matched to a rule of the target catalog. */
+export const ASSESSMENT_RULE_IMPORT_UNMATCHED_REASONS = {
+  NOT_IN_CATALOG: "NOT_IN_CATALOG",
+  SOURCE_TEXT_CHANGED: "SOURCE_TEXT_CHANGED",
+  AMBIGUOUS: "AMBIGUOUS",
+} as const;
+export type AssessmentRuleImportUnmatchedReason =
+  (typeof ASSESSMENT_RULE_IMPORT_UNMATCHED_REASONS)[keyof typeof ASSESSMENT_RULE_IMPORT_UNMATCHED_REASONS];
 /**
  * Business purpose: Make every import entry name its rule unambiguously.
  * Business rules:
@@ -667,6 +693,16 @@ export const assessmentRuleImportResultSchema = z.strictObject({
     }),
   ),
   excludedItems: z.array(assessmentRuleImportExcludedItemSchema),
+  // Portable entries whose provision was not found with identical text in this catalog; they were skipped, not imported.
+  unmatched: z
+    .array(
+      z.strictObject({
+        legalRuleId: z.string().trim().min(1).max(128),
+        excluded: z.boolean(),
+        reason: z.enum(ASSESSMENT_RULE_IMPORT_UNMATCHED_REASONS),
+      }),
+    )
+    .default([]),
 });
 export type AssessmentRuleImportResult = z.infer<
   typeof assessmentRuleImportResultSchema

@@ -7,6 +7,7 @@ import {
 import {
   ASSESSMENT_RULE_IMPORT_EXCLUSION_REASONS,
   ASSESSMENT_RULE_IMPORT_SCHEMA_VERSION,
+  ASSESSMENT_RULE_IMPORT_UNMATCHED_REASONS,
   LEGAL_RULE_CATALOG_ERRORS,
   LEGAL_RULE_CATALOG_EVENTS,
   LEGAL_RULE_VALIDATION_ISSUES,
@@ -33,6 +34,7 @@ import {
 } from "../../../compliance-rule-set/infrastructure/persistence/selected-scope-authority.js";
 import { preparationInputFingerprint } from "./legal-rule-catalog.service.js";
 import { PreparationRuleService } from "./preparation-rule.service.js";
+import { normalizedLegalTextSha256 } from "./portable-import-resolution.js";
 import { normalizeImportItem } from "./selected-output-validation.js";
 
 const uuid = (n: number) =>
@@ -1611,5 +1613,148 @@ describe("assessmentRuleImportRequestSchema", () => {
     expect(assessmentRuleImportRequestSchema.safeParse(duplicate).success).toBe(
       false,
     );
+  });
+});
+
+describe("portable import across catalogs", () => {
+  const selfAttestation = {
+    confirmsSelfAttestation: true as const,
+    reason: "Admin đã tự rà soát nội dung file import này.",
+  };
+  // The same provision as authored for another Legal Source Version: other document id, rule id and content hash.
+  const foreignRef = {
+    documentId: "2026-40-134-2025-qh15",
+    locator: ref.locator,
+    contentSha256: `sha256:${sha256Hex(`${legalText}\r\n`)}`,
+  };
+  function portableDocument(text: string) {
+    const native = request().items[0];
+    const rebrand = (value: unknown): unknown =>
+      JSON.parse(
+        JSON.stringify(value)
+          .replaceAll(`${ruleId}:`, "src-old:")
+          .replaceAll(
+            JSON.stringify(ref.documentId),
+            JSON.stringify(foreignRef.documentId),
+          )
+          .replaceAll(ref.contentSha256, foreignRef.contentSha256),
+      );
+    return assessmentRuleImportRequestSchema.parse({
+      schemaVersion: ASSESSMENT_RULE_IMPORT_SCHEMA_VERSION,
+      selfAttestation,
+      items: [
+        {
+          legalRuleId: "src-old",
+          source: {
+            provisionLocator: ref.locator,
+            citations: [
+              {
+                documentId: foreignRef.documentId,
+                locator: foreignRef.locator,
+                normalizedContentSha256: normalizedLegalTextSha256(text),
+              },
+            ],
+          },
+          legalRequirements: rebrand(native.legalRequirements),
+          contextRelations: [],
+          assessmentRules: rebrand(native.assessmentRules),
+        },
+      ],
+    });
+  }
+  function unreviewed() {
+    const base = setup();
+    let stored: Record<string, unknown> | null = null;
+    base.tx.selectedRuleScopeAuthorization.findUnique.mockImplementation(
+      (args: { where: { scopeKey: string } }) =>
+        Promise.resolve(
+          stored?.scopeKey === args.where.scopeKey ? stored : null,
+        ),
+    );
+    base.tx.selectedRuleScopeAuthorization.create.mockImplementation(
+      (args: unknown) => {
+        stored = (args as { data: Record<string, unknown> }).data;
+        return Promise.resolve(stored);
+      },
+    );
+    base.tx.selectedRuleScopeAuthorization.findMany.mockResolvedValue([]);
+    // Both fixture rules cite the same chunk, so only the provision in the title tells them apart.
+    base.catalogs.entries.mockResolvedValue({
+      catalog: { id: catalogId, revision: 3, legalSourceVersionId: sourceId },
+      items: [
+        {
+          id: ruleId,
+          legalRuleId: input.legalRuleId,
+          title: `Law - ${ref.locator}`,
+          input,
+        },
+        {
+          id: excludedRuleId,
+          legalRuleId: "excluded-rule",
+          title: "Law - art-7",
+          input: {
+            ...input,
+            ruleId: excludedRuleId,
+            legalRuleId: "excluded-rule",
+          },
+        },
+      ],
+    } as never);
+    return base;
+  }
+
+  it("prepares this catalog's rule from a document authored for another catalog when the text is identical", async () => {
+    const { subject, tx } = unreviewed();
+    // Authored against text with a trailing line break; the target chunk has none.
+    const result = await subject.importAssessmentRules(
+      catalogId,
+      portableDocument(`${legalText}\r\n`),
+      "admin-1",
+      "cid",
+    );
+    expect(result.unmatched).toEqual([]);
+    expect(result.imported).toEqual([
+      expect.objectContaining({
+        ruleId,
+        replayed: false,
+        assessmentRuleCount: 1,
+      }),
+    ]);
+    const stored = (
+      tx.preparationRuleResult.create.mock.calls[0][0] as {
+        data: {
+          output: {
+            legalRequirements: Array<{
+              legalRequirementId: string;
+              sourceRefs: unknown[];
+            }>;
+          };
+        };
+      }
+    ).data.output;
+    // Identities and source references now belong to the target catalog's rule and chunk.
+    expect(stored.legalRequirements[0].legalRequirementId).toBe(
+      `${input.legalRuleId}:preserve-mark`,
+    );
+    expect(stored.legalRequirements[0].sourceRefs).toEqual([ref]);
+  });
+
+  it("skips and reports a portable entry whose legal text changed instead of importing it", async () => {
+    const { subject, tx } = unreviewed();
+    const result = await subject.importAssessmentRules(
+      catalogId,
+      portableDocument("A different legal text"),
+      "admin-1",
+      "cid",
+    );
+    expect(result.imported).toEqual([]);
+    expect(result.unmatched).toEqual([
+      {
+        legalRuleId: "src-old",
+        excluded: false,
+        reason: ASSESSMENT_RULE_IMPORT_UNMATCHED_REASONS.SOURCE_TEXT_CHANGED,
+      },
+    ]);
+    expect(tx.preparationRuleResult.create).not.toHaveBeenCalled();
   });
 });
