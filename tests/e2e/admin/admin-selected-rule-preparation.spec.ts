@@ -138,12 +138,12 @@ test("source picker shows original evidence for a missing reference and imports 
         },
       }),
   );
-  await page.route("**/source-provisions/import", (route) =>
+  await page.route("**/source-provisions/import-batch", (route) =>
     route.fulfill({
       json: {
         ok: true,
         data: {
-          rule: { id: fixture.rules[0].id },
+          importedCount: 1,
           catalogRevision: fixture.catalog.revision + 1,
         },
       },
@@ -183,15 +183,14 @@ test("source picker shows original evidence for a missing reference and imports 
   await checkbox.check();
   const request = page.waitForRequest(
     (req) =>
-      req.url().endsWith("/source-provisions/import") &&
+      req.url().endsWith("/source-provisions/import-batch") &&
       req.method() === "POST",
   );
   await dialog
     .getByRole("button", { name: `${en.addSelectedRulesToCatalog} (1)` })
     .click();
   expect((await request).postDataJSON()).toEqual({
-    documentId: doc.documentId,
-    locator: reference.locator,
+    items: [{ documentId: doc.documentId, locator: reference.locator }],
     expectedRevision: fixture.catalog.revision,
   });
   await expect(dialog).not.toBeVisible();

@@ -31,12 +31,15 @@ export function useLegalRuleSourceProvisions(
   sourceVersionId: string,
   documentId: string,
   page: number,
+  // When set, leaves this catalog already holds are hidden so repeat picks only offer new rules.
+  catalogId?: string,
 ) {
   const params = new URLSearchParams({
     sourceVersionId,
     documentId,
     page: String(page),
     pageSize: String(C.LEGAL_RULE_LIMITS.pageSize),
+    ...(catalogId ? { catalogId } : {}),
   });
   return useQuery({
     queryKey: [
@@ -45,6 +48,7 @@ export function useLegalRuleSourceProvisions(
       sourceVersionId,
       documentId,
       page,
+      catalogId ?? null,
     ],
     enabled: Boolean(sourceVersionId && documentId),
     /**
@@ -470,68 +474,91 @@ export function useLegalRuleActivation(catalogId: string) {
 }
 
 /**
- * Business purpose: Import one server-validated source leaf into the catalog pinned to its source version.
+ * Business purpose: Import a batch of server-validated source leaves into the catalog pinned to their source version in one request.
  * Business rules:
- * - The caller sends only catalog/document/leaf identity and expected revision; the API recomputes composition and citations.
+ * - The caller sends only catalog, document/leaf identities and the expected revision; the API recomputes composition and citations.
+ * - The caller decides when to refresh catalog reads, so a multi-batch import refetches once instead of after every batch.
  *
  * Execution flow:
- * 1. POST the bounded identity to the catalog-scoped import route.
- * 2. Validate the saved-rule acknowledgement.
+ * 1. POST the bounded identities to the catalog-scoped batch route.
+ * 2. Validate the imported-count and new-revision acknowledgement.
  *
  * Failure cases:
- * - Ineligible leaves, stale catalog revisions, and API/schema failures remain mutation errors.
+ * - Ineligible leaves, stale catalog revisions, and API/schema failures remain mutation errors and write nothing for that batch.
  *
  * Side effects:
- * - Saves one LegalRule through catalog authority and invalidates catalog reads after success.
+ * - Saves the LegalRules through catalog authority; performs no cache invalidation itself.
  */
-export function useImportLegalRuleSourceProvision() {
-  const client = useQueryClient();
+export function useImportLegalRuleSourceProvisions() {
   return useMutation({
     /**
-     * Business purpose: Send one source leaf identity for authoritative LegalRule import.
+     * Business purpose: Send one bounded batch of source leaf identities for authoritative LegalRule import.
      * Business rules:
      * - Caller-supplied prose and citation references are excluded; the API recomputes them against the pinned catalog source.
      *
      * Execution flow:
      * 1. Remove the catalog identity from the request body.
-     * 2. POST the leaf request and validate the saved-rule response.
+     * 2. POST the batch and validate the count/revision acknowledgement.
      *
      * Failure cases:
-     * - Eligibility, revision, authority, or response-contract failures reject the mutation.
+     * - Eligibility, revision, authority, or response-contract failures reject the mutation and the API writes nothing for the batch.
      *
      * Side effects:
-     * - Requests one LegalRule save through the shared authenticated API client.
+     * - Requests one all-or-nothing LegalRule batch save through the shared authenticated API client.
      */
-    mutationFn: (
-      input: C.LegalRuleSourceProvisionImport & { catalogId: string },
-    ) => {
-      const { catalogId, ...request } = input;
-      return apiValidated(
-        `${root}/${encodeURIComponent(catalogId)}/source-provisions/import`,
-        C.legalRuleSavedSchema,
+    mutationFn: ({
+      catalogId,
+      ...request
+    }: C.LegalRuleSourceProvisionBatchImport & { catalogId: string }) =>
+      apiValidated(
+        `${root}/${encodeURIComponent(catalogId)}/source-provisions/import-batch`,
+        C.legalRuleSourceProvisionBatchImportResultSchema,
         {
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify(request),
         },
-      );
-    },
+      ),
+  });
+}
+
+/**
+ * Business purpose: Load every eligible leaf identity of one source document so the picker can select the whole file at once.
+ * Business rules:
+ * - The API owns eligibility; the browser receives only stable rule ids and locators, never descriptions.
+ *
+ * Execution flow:
+ * 1. GET the source/document identity list through the shared API client.
+ * 2. Validate the response contract.
+ *
+ * Failure cases:
+ * - Missing documents, ineligible versions, and malformed responses remain mutation errors.
+ *
+ * Side effects:
+ * - Performs a read-only BFF request on demand; nothing is cached or changed.
+ */
+export function useLegalRuleSourceProvisionIdentities() {
+  return useMutation({
     /**
-     * Business purpose: Refresh catalog and preparation reads after a successful source import.
+     * Business purpose: Fetch the identities of every eligible leaf in the open source document.
      * Business rules:
-     * - Cache invalidation occurs only after the API returns a schema-valid acknowledgement.
+     * - The API owns eligibility; only stable rule ids and locators are returned.
      *
      * Execution flow:
-     * 1. Invalidate the shared LegalRule Catalog query prefix.
+     * 1. Encode the source/document query.
+     * 2. GET the identity list and validate the response contract.
      *
      * Failure cases:
-     * - Query-client invalidation failures propagate through mutation lifecycle handling.
+     * - Missing documents, ineligible versions, authorization and schema failures reject the mutation.
      *
      * Side effects:
-     * - Marks matching query entries stale and refetches active observers.
+     * - Read-only BFF request; no cache or domain state changes.
      */
-    onSuccess: () =>
-      client.invalidateQueries({ queryKey: legalRuleCatalogKey }),
+    mutationFn: (query: C.LegalRuleSourceProvisionIdentityQuery) =>
+      apiValidated(
+        `${root}/source-provisions/identities?${new URLSearchParams(query)}`,
+        C.legalRuleSourceProvisionIdentityListSchema,
+      ),
   });
 }
 

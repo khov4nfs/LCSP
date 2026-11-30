@@ -93,6 +93,30 @@ export class LegalRuleCatalogController {
   }
 
   /**
+   * Business purpose: Return every eligible leaf identity of one source document so the picker can select the whole open file.
+   * Business rules:
+   * - Admin authorization applies; the same lifecycle and retrieval-index eligibility as the paged picker is enforced.
+   * Execution flow:
+   * 1. Validate the source/document query.
+   * 2. Delegate projection to the catalog service.
+   * 3. Return the canonical success envelope.
+   * Failure cases:
+   * - Invalid query, missing document, or unavailable source is rejected through shared validation/problem handling.
+   * Side effects:
+   * - Reads source rows only; nothing is created or changed.
+   */
+  @Get("source-provisions/identities")
+  async sourceProvisionIdentities(
+    @Query(body(C.legalRuleSourceProvisionIdentityQuerySchema))
+    query: C.LegalRuleSourceProvisionIdentityQuery,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return resultEnvelope(
+      await this.catalog.sourceProvisionIdentities(query, correlation(req)),
+    );
+  }
+
+  /**
    * Business purpose: Permanently delete an idle LegalRule catalog and its associated data.
    * Business rules:
    * - Admin authorization required; cannot delete catalogs with active preparation runs.
@@ -354,6 +378,37 @@ export class LegalRuleCatalogController {
   ) {
     return resultEnvelope(
       await this.catalog.importSourceProvision(
+        catalogId,
+        request,
+        req.rbacContext.userId,
+        correlation(req),
+      ),
+    );
+  }
+
+  /**
+   * Business purpose: Import many eligible source leaves into a pinned catalog in one request.
+   * Business rules:
+   * - Admin authorization applies; the server recomputes identity, description and citations and rejects the entire batch if any leaf is ineligible.
+   * Execution flow:
+   * 1. Validate catalog UUID, bounded item list and expected revision.
+   * 2. Compose each document once and write all rules in one transaction.
+   * 3. Return the imported count and new catalog revision.
+   * Failure cases:
+   * - Ineligible leaves, stale revisions, catalog overflow and invalid citations use shared typed problem handling and write nothing.
+   * Side effects:
+   * - Saves the rules, advances the catalog revision once and writes one audit receipt.
+   */
+  @Post(":catalogId/source-provisions/import-batch")
+  @HttpCode(200)
+  async importSourceProvisions(
+    @Param("catalogId", uuid()) catalogId: string,
+    @Body(body(C.legalRuleSourceProvisionBatchImportSchema))
+    request: C.LegalRuleSourceProvisionBatchImport,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return resultEnvelope(
+      await this.catalog.importSourceProvisions(
         catalogId,
         request,
         req.rbacContext.userId,
