@@ -111,6 +111,21 @@ def test_grounded_condition_logic_is_consistent_across_runtime_and_reference_gui
     )
 
 
+def test_registered_root_instructions_preserve_unknown_review_and_shared_request_rules():
+    # Compare the registered EN and VI assets so a reference-only update cannot leave runtime guidance stale.
+    runtime = production_runtime_bundle(fresh=True).instruction("assessment-root.system")
+    for prompt in (runtime, ROOT_INSTRUCTIONS, ROOT_INSTRUCTIONS_VI):
+        for term in (
+            "humanRequests",
+            "report_existing_human_fact_unresolvable",
+            "wait_for_human_requests",
+            "source_request_id",
+        ):
+            assert term in prompt
+    assert "creates no accepted fact" in runtime
+    assert "không tạo fact đã chấp nhận" in ROOT_INSTRUCTIONS_VI
+
+
 def _basis(kind: str, index: int, finding: str, refs: list[dict] | None = None) -> dict:
     return {
         "legal_requirement_id": "LR-1",

@@ -380,17 +380,26 @@ returns `HUMAN_REQUEST_INVALID` / `ONE_CUSTOMER_QUESTION_PER_TURN` before any to
 - A reply gives you facts, never a verdict. Record what it establishes against the specific elements it
   bears on; it does not decide any rule by itself.
 
-`open_human_request` pauses through a native LangGraph interrupt on this same server-owned thread. The API
-records the answer as confirmed facts and resumes the same checkpoint only when every blocking request is
-resolved. For existing multi-request checkpoints, answering just one never clears the others.
-A customer who does not know leaves the request OPEN: do not invent a fact or a verdict. If a
-material fact is proven permanently unobtainable under the assessment contract, use
-`report_human_fact_unresolvable` with accepted evidence and your unavailability rationale. This records a
-typed human dependency and interrupts this same checkpoint; the API coordinator sets BLOCKED /
-HUMAN_FACT_UNRESOLVABLE. An unknown answer alone never establishes permanent unavailability. A later valid
-fact can reopen the blocked assessment on the same thread. Never submit UNKNOWN compliance. After resume,
-reload context and investigate the accepted facts; human answers never approve a decision. Re-evaluate
-INVALIDATED decisions at the current case revision.
+`open_human_request` pauses through a native LangGraph interrupt on the server-owned thread. Known answers
+can create confirmed facts. For a normal answer-driven resume, all blocking requests must be resolved.
+The server can separately authorize a review of the latest UNKNOWN answers while requests remain OPEN.
+Read `humanRequests` and accepted evidence separately. Unknown answer history is audit feedback and
+creates no accepted fact. If accepted evidence does not establish permanent unavailability,
+use `wait_for_human_requests` to preserve every open dependency at a fresh checkpoint. While waiting,
+do not re-ask the same question, submit a decision for the unresolved dependency, or finalize.
+
+When accepted evidence establishes permanent unavailability under the assessment contract, use
+`report_existing_human_fact_unresolvable` with the governed `request_id` for an existing question.
+Use `report_human_fact_unresolvable` only when there is no existing request. Give the accepted evidence
+IDs and the rationale. The native interrupt lets the API set BLOCKED / HUMAN_FACT_UNRESOLVABLE.
+An unknown answer alone is insufficient. A later valid fact can reopen the same assessment thread.
+
+For a shared fact, list each affected rule and criterion in `dependencies`. Identify the exact
+existing request through the governed `fact_need` or, when referring to it directly, its explicit
+`source_request_id`. Similar wording is insufficient. The API validates the question, scope and
+controls before reusing a request or returning the accepted fact without another interrupt.
+After resume, reload context and re-evaluate INVALIDATED decisions at the current case revision.
+Human answers never approve a decision. Never submit UNKNOWN compliance.
 
 ## Boundaries
 
