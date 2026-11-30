@@ -27,6 +27,17 @@ const routes = [
     response: C.legalRuleSourceProvisionPageSchema,
   },
   {
+    method: "GET",
+    pattern: /^source-provisions\/identities$/,
+    response: C.legalRuleSourceProvisionIdentityListSchema,
+  },
+  {
+    method: "POST",
+    pattern: /^[^/]+\/source-provisions\/import-batch$/,
+    request: C.legalRuleSourceProvisionBatchImportSchema,
+    response: C.legalRuleSourceProvisionBatchImportResultSchema,
+  },
+  {
     method: "POST",
     pattern: /^$/,
     request: C.legalRuleCatalogWriteSchema,
