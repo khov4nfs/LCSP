@@ -497,3 +497,49 @@ def test_regression_delegation_ablation_cli_manifests_runtime_inventories_and_pa
     assert paired["pairedParity"]["manifestDigestsDistinct"] is True
     assert paired["arms"]["delegationEnabled"]["allToolInventoriesVerified"] is True
     assert paired["arms"]["delegationDisabled"]["allToolInventoriesVerified"] is True
+    for arm_key in ("delegationEnabled", "delegationDisabled"):
+        arm_data = paired["arms"][arm_key]
+        # Canonical scorer report fields and null-preserving usage must be projected.
+        assert "negativeControls" in arm_data["semanticReliability"]
+        assert arm_data["semanticReliability"]["overall"]["passPowK"]["pass^1"]["totalUnits"] > 0
+        assert "usage" in arm_data["technicalControls"]
+        assert arm_data["faultInjectionRecovery"]["passPowK"]["pass^1"]["totalUnits"] > 0
+        assert "expertVerified" in arm_data["manualSemanticReviewP15"]
+        assert arm_data["usage"]["inputTokens"] is None
+        assert arm_data["usage"]["scriptedInvocations"] > 0
+
+    # 4. Negative controls: tampering, incomplete inventory, empty runtime inventory [[]], and parity mismatch fail closed.
+    tampered_dir = tmp_path / "arm-off-tampered"
+    import shutil
+    shutil.copytree(tmp_path / "arm-off", tampered_dir)
+    first_trace = sorted((tampered_dir / "traces").glob("*.json"))[0]
+    first_trace.write_text(first_trace.read_text(encoding="utf-8") + "\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="SCORING_TRACE_DIGEST_MISMATCH"):
+        cli_main(["compare-ablation", "--enabled-dir", str(tmp_path / "arm-on"), "--disabled-dir", str(tampered_dir)])
+
+    incomplete_dir = tmp_path / "arm-off-incomplete"
+    shutil.copytree(tmp_path / "arm-off", incomplete_dir)
+    trial_lines = (incomplete_dir / "trials.jsonl").read_text(encoding="utf-8").splitlines()
+    (incomplete_dir / "trials.jsonl").write_text("\n".join(trial_lines[:-1]) + "\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="SCORING_INCOMPLETE_TRIAL_INVENTORY"):
+        cli_main(["compare-ablation", "--enabled-dir", str(tmp_path / "arm-on"), "--disabled-dir", str(incomplete_dir)])
+
+    # Empty runtime inventory [[]] must never be accepted as verified DELEGATION_DISABLED.
+    empty_inv_dir = tmp_path / "arm-off-empty-inv"
+    shutil.copytree(tmp_path / "arm-off", empty_inv_dir)
+    t_file = sorted((empty_inv_dir / "traces").glob("*.json"))[0]
+    t_doc = json.loads(t_file.read_text(encoding="utf-8"))
+    t_doc["runtimeToolInventories"] = [[]]
+    new_bytes = (json.dumps(t_doc, indent=2, sort_keys=True) + "\n").encode("utf-8")
+    t_file.write_bytes(new_bytes)
+    from hashlib import sha256
+    new_sha = sha256(new_bytes).hexdigest()
+    updated_trials = []
+    for line in (empty_inv_dir / "trials.jsonl").read_text(encoding="utf-8").splitlines():
+        row = json.loads(line)
+        if row["trace_path"].endswith(t_file.name):
+            row["trace_sha256"] = new_sha
+        updated_trials.append(json.dumps(row))
+    (empty_inv_dir / "trials.jsonl").write_text("\n".join(updated_trials) + "\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="ABLATION_RUNTIME_INVENTORY_EMPTY"):
+        cli_main(["compare-ablation", "--enabled-dir", str(tmp_path / "arm-on"), "--disabled-dir", str(empty_inv_dir)])

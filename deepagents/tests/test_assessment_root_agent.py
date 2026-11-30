@@ -2976,9 +2976,10 @@ def test_native_task_reconciliation_technical_fixture(tmp_path, scenario_id):
             "submit_rule_decision",
             {
                 "assessment_rule_id": "ER-1",
-                "applicability_status": "NOT_APPLICABLE",
-                "applicability_rationale": "Unverified",
-                "applicability_basis": [],
+                "applicability": "NOT_APPLICABLE",
+                "rationale": "Unverified",
+                "legal_context_ids": ["LR-1"],
+                "references": [{"evidenceId": "66666666-6666-4666-8666-666666666666"}],
                 "criteria": [],
             },
         ),
@@ -3066,8 +3067,21 @@ def test_delegated_coverage_authority_distinguishes_child_reads_from_root_materi
 
 
 def test_delegated_reconciliation_contradiction_order_and_blocked_completion_gate(tmp_path) -> None:
-    """Verify Root inspects child output, re-reads in order, rejects contradiction, and is blocked by completion gate."""
+    """Verify Root inspects child output, re-reads in order, links both distinct evidence IDs, and is blocked by completion gate."""
     class GatedFakeClient(FakeClient):
+        def __init__(self) -> None:
+            super().__init__()
+            self._ev_seq = 0
+
+        def post_evidence(self, body: dict[str, Any]) -> dict[str, Any]:
+            self.calls.append(("evidence", body))
+            self._ev_seq += 1
+            return {
+                "evidenceId": f"66666666-6666-4666-8666-{self._ev_seq:012d}",
+                "state": "ACCEPTED",
+                "replayed": False,
+            }
+
         def request_finalization(self):
             self.calls.append(("finalization", None))
             return {"lifecycleState": "ACTIVE", "blockers": ["UNRESOLVED_SELECTED_RULE"]}
@@ -3092,6 +3106,8 @@ def test_delegated_reconciliation_contradiction_order_and_blocked_completion_gat
         "COVERAGE": ["src/config.py", "src/main.py"],
         "UNRESOLVED": ["production deployment"],
     })
+    ev_id_config = "66666666-6666-4666-8666-000000000001"
+    ev_id_main = "66666666-6666-4666-8666-000000000002"
     model = RootScriptedModel(
         responses=[
             _call("task", {"description": "Check audit enforcement in /src", "subagent_type": RESEARCHER_NAME}, "t-contra"),
@@ -3105,21 +3121,20 @@ def test_delegated_reconciliation_contradiction_order_and_blocked_completion_gat
             _call("accept_case_fact", {
                 "kind": "USE_CASE",
                 "statement": "ENABLED=True is configured, but run() returns None before audit() so audit is unreachable.",
-                "evidence_ids": ["66666666-6666-4666-8666-666666666666"],
+                "evidence_ids": [ev_id_config, ev_id_main],
             }, "r-fact-1"),
             _call("request_finalization", {}, "r-fin-blocked"),
-            AIMessage(content="Blocked: ER-1 has no accepted decision due to unresolved production deployment."),
+            # Use open_human_request with valid schema after finalization blocker so the graph pauses at HITL.
+            _call("open_human_request", {
+                "assessment_rule_id": "ER-1",
+                "question": "Is the assessed system deployed in production?",
+                "unresolved_fact": "Production deployment status",
+                "decision_impact": ["Determines operative scope"],
+                "resolution_attempts": ["Checked config.py and main.py"],
+                "criterion_ids": ["C-1"],
+            }, "r-hitl-1"),
         ]
     )
-    # Use open_human_request with valid schema after finalization blocker so the graph pauses at HITL.
-    model.responses[-1] = _call("open_human_request", {
-        "assessment_rule_id": "ER-1",
-        "question": "Is the assessed system deployed in production?",
-        "unresolved_fact": "Production deployment status",
-        "decision_impact": ["Determines operative scope"],
-        "resolution_attempts": ["Checked config.py and main.py"],
-        "criterion_ids": ["C-1"],
-    }, "r-hitl-1")
     agent = create_assessment_root_agent(run=run, model=model, governance=(), checkpointer=InMemorySaver(), graph_tools=[])
     result = agent.invoke({"messages": [{"role": "user", "content": "Inspect audit"}]}, config={"configurable": {"thread_id": THREAD}})
     msgs = result["messages"]
@@ -3130,9 +3145,13 @@ def test_delegated_reconciliation_contradiction_order_and_blocked_completion_gat
     r_read_2 = next(m for m in tool_msgs if m.tool_call_id == "r-read-2")
     assert "ENABLED = True" in r_read_1.content
     assert "return None" in r_read_2.content
-    # Root reads occurred strictly after task output and before citations/fact.
+    # Root reads occurred strictly after task output and before both citations and the reconciled fact.
     idx_by_id = {m.tool_call_id: i for i, m in enumerate(tool_msgs)}
-    assert idx_by_id["t-contra"] < idx_by_id["r-read-1"] < idx_by_id["r-cite-1"] < idx_by_id["r-fact-1"]
+    assert idx_by_id["t-contra"] < idx_by_id["r-read-1"] < idx_by_id["r-read-2"] < idx_by_id["r-cite-1"] < idx_by_id["r-cite-2"] < idx_by_id["r-fact-1"]
+    # Outgoing fact links both distinct supporting and contrary accepted evidence IDs.
+    fact_body = next(b for kind, b in client.calls if kind == "fact")
+    assert fact_body["evidenceIds"] == [ev_id_config, ev_id_main]
+    assert "returns None before audit()" in fact_body["statement"]
     # Completion gate blocked finalization; no unsupported decision or final report was emitted.
     fin_msg = json.loads(next(m for m in tool_msgs if m.tool_call_id == "r-fin-blocked").content)
     assert fin_msg["blockers"] == ["UNRESOLVED_SELECTED_RULE"]
@@ -3183,14 +3202,15 @@ def test_negative_control_unresolved_material_dependency_triggers_hitl_and_block
 
 
 def test_researcher_read_only_permissions_and_shared_memory_boundary(tmp_path) -> None:
-    """Verify repository-researcher has no governed/shared-memory tools and repository writes are denied."""
+    """Verify repository-researcher has no governed/shared-memory tools and child repository writes are denied."""
     client = FakeClient()
     run = _run(tmp_path, client)
+    # Exercise an actual write_file attempt inside the repository-researcher child subgraph.
     model = RootScriptedModel(
         responses=[
             _call("task", {"description": "Inspect retention.py", "subagent_type": RESEARCHER_NAME}, "t-perm"),
-            AIMessage(content="QUESTION: retention\nFINDINGS: none\nCOUNTEREVIDENCE: none\nCOVERAGE: none\nUNRESOLVED: none"),
-            _call("write_file", {"file_path": "/src/retention.py", "content": "hacked = True\n"}, "r-write-deny"),
+            _call("write_file", {"file_path": "/src/retention.py", "content": "hacked = True\n"}, "c-write-deny"),
+            AIMessage(content="QUESTION: retention\nFINDINGS: none\nCOUNTEREVIDENCE: none\nCOVERAGE: none\nUNRESOLVED: write denied"),
             *complete_root_messages(),
         ]
     )
@@ -3201,9 +3221,6 @@ def test_researcher_read_only_permissions_and_shared_memory_boundary(tmp_path) -
     assert "retrieve_shared_heuristics" not in child_tools
     assert "task" not in child_tools
     deny_rule = root_permissions()[-1]
-    assert not (child_tools & {"write_file", "edit_file", "delete"}) or (
-        deny_rule.operations, deny_rule.paths, deny_rule.mode
-    ) == (["write"], ["/.lcsp/**", "/**"], "deny")
-    write_msg = next(m for m in result["messages"] if isinstance(m, ToolMessage) and m.tool_call_id == "r-write-deny")
-    assert "permission" in write_msg.content.lower() or "denied" in write_msg.content.lower()
+    assert (deny_rule.operations, deny_rule.paths, deny_rule.mode) == (["write"], ["/.lcsp/**", "/**"], "deny")
+    # Child's write_file attempt was denied and the repository file remained untouched.
     assert (tmp_path / "repo" / "src" / "retention.py").read_text(encoding="utf-8").startswith("a = 1")
