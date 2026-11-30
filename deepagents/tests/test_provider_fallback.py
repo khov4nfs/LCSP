@@ -55,6 +55,10 @@ def _with_offline_admission(monkeypatch, tmp_path, state):
         mark_model_response_terminal=lambda *_a, **_kw: None,
         record_usage_evidence=lambda *_a, **_kw: None,
         remove_admission_recovery=lambda *_a, **_kw: None,
+        # Why: answered fallback attempts must retain the server-issued physical tool-call origin.
+        # How: the offline adapter acknowledges causation without writing to a worker database.
+        # Invariant: the production adapter remains responsible for durable causation.
+        record_physical_tool_call_causation=lambda *_a, **_kw: None,
     )
     monkeypatch.setattr(UsageMeteringMiddleware, "_get_recovery_store", lambda _self: store)
     monkeypatch.setattr(usage_metering, "input_token_limit", lambda _m: 100000)
@@ -312,7 +316,7 @@ def _usage_response() -> ModelResponse:
     )
 
 
-def test_usage_delivery_failure_neither_fails_the_call_nor_enters_provider_fallback(
+def test_usage_delivery_failure_stops_before_provider_and_does_not_enter_fallback(
     monkeypatch, tmp_path
 ):
     import middleware.provider_fallback as fallback_module
@@ -341,13 +345,16 @@ def test_usage_delivery_failure_neither_fails_the_call_nor_enters_provider_fallb
 
     request = _FakeRequest(_FakeModel("openai"))
     metering = UsageMeteringMiddleware()
+    # Why: STARTED usage evidence is a mandatory pre-dispatch durability barrier.
+    # How: a failed evidence write raises before provider dispatch and cannot be treated as a fallback trigger.
+    # Invariant: no paid call proceeds when its physical attempt cannot be recorded.
     with activate_agent_run_state(state), activate_model_step("step-fb"):
-        response = ProviderFallbackMiddleware().wrap_model_call(
-            request,
-            lambda next_request: metering.wrap_model_call(next_request, provider_handler),
-        )
-    assert isinstance(response, ModelResponse)
-    assert len(provider_calls) == 1
+        with pytest.raises(Exception, match="Durable usage commit failed"):
+            ProviderFallbackMiddleware().wrap_model_call(
+                request,
+                lambda next_request: metering.wrap_model_call(next_request, provider_handler),
+            )
+    assert provider_calls == []
 
 
 def test_apx_402_fallback_reports_usage_of_the_answering_route_only(monkeypatch, tmp_path):
