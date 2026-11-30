@@ -449,14 +449,34 @@ def test_p04_reference_accounting_reconciliation_and_non_operative_context():
     p10_ctx = next(p for p in _project_packet(ctx_packet, source=source_with_ctx) if p["predId"] == "claim-art10")
     assert "CHAIN_REFERENCE_DEPENDENCY_UNRESOLVED" not in p10_ctx["chainErrors"]
 
-    # 5. Unavailable source reference inventory -> unverified rather than claiming resolved
+    # 5. Unavailable source reference inventory -> unverified rather than claiming resolved;
+    #    candidate-supplied semanticGraph.references must NEVER be treated as source authority.
     no_inv_source = copy.deepcopy(source)
     no_inv_source.pop("references", None)
-    p10_unverified = next(p for p in _project_packet(packet, source=no_inv_source) if p["predId"] == "claim-art10")
+    forged_pkt = copy.deepcopy(packet)
+    forged_pkt["semanticGraph"]["references"] = copy.deepcopy(source["references"])
+    p10_unverified = next(p for p in _project_packet(forged_pkt, source=no_inv_source) if p["predId"] == "claim-art10")
     assert p10_unverified["referenceDependencies"][0]["resolved"] is False
     assert p10_unverified["referenceDependencies"][0]["unresolvedReason"] == "UNVERIFIED_SOURCE_REFERENCE_INVENTORY"
+    unverified_report = evaluate_xtrareg_chain(gold, no_inv_source, forged_pkt)
+    assert unverified_report["referenceInventoryStatus"] == "UNVERIFIED_SOURCE_REFERENCE_INVENTORY"
 
-    # 6. Symmetric optional referenceDependencies gold comparison catches extra observed refs
+    # 6. Simultaneous deletion of BOTH material relation edge AND referenceAccounting row
+    #    must still be caught against pinned source["references"].
+    both_deleted = copy.deepcopy(packet)
+    both_deleted["semanticGraph"]["relations"] = [
+        r for r in both_deleted["semanticGraph"]["relations"] if r["relationId"] != "rel-cross-10-19"
+    ]
+    both_deleted["semanticGraph"]["referenceAccounting"] = []
+    p10_both_del = next(p for p in _project_packet(both_deleted, source=source) if p["predId"] == "claim-art10")
+    assert "CHAIN_REFERENCE_DEPENDENCY_UNRESOLVED" in p10_both_del["chainErrors"]
+    assert any(d["unresolvedReason"] == "MISSING_SOURCE_REFERENCE_ACCOUNTING" for d in p10_both_del["referenceDependencies"])
+
+    # 7. Context closure unverified status is explicitly recorded, not silently omitted
+    p10_ctx_unverified = next(p for p in _project_packet(ctx_packet, source=no_inv_source) if p["predId"] == "claim-art10")
+    assert p10_ctx_unverified["contextReferenceVerification"] == "UNVERIFIED_SOURCE_REFERENCE_INVENTORY"
+
+    # 8. Symmetric optional referenceDependencies gold comparison catches extra observed refs
     ann = {
         "action": "xử lý dữ liệu cá nhân theo quy định",
         "applicability": {"mode": "UNCONDITIONAL", "conditions": []},
@@ -518,10 +538,53 @@ def test_p04_controlled_baseline_vs_candidate_same_workflow():
     assert paired["controlledComparisonReasons"] == []
     assert paired["interventionStatus"] == "PROMPT_OR_SKILL_CHANGED"
     assert paired["usageComparability"] == "COMPARABLE"
+    assert paired["costProvenanceStatus"] == "SUPPLIED_UNVERIFIED"
+    assert paired["executionVerificationStatus"] == "METADATA_BOUND_DIAGNOSTIC_NOT_VERIFIED_EXECUTION"
     assert paired["usageDelta"]["providerCost"] == pytest.approx(0.002)
     assert paired["diagnosticOnly"] is True
     assert paired["promotable"] is False
     assert paired["semanticGainClaimed"] is False
+
+    # 1b. Missing both model/modelConfig dicts (None == None) -> MUST downgrade to UNCONTROLLED_DIAGNOSTIC_ONLY
+    b_no_cfg = _valid_manifest(b_out_hash, "a" * 64)
+    c_no_cfg = _valid_manifest(c_out_hash, "c" * 64)
+    b_no_cfg.pop("model")
+    c_no_cfg.pop("model")
+    res_no_cfg = compare_xtrareg_baseline_vs_candidate(
+        gold, source, baseline, candidate,
+        baseline_manifest=b_no_cfg,
+        candidate_manifest=c_no_cfg,
+    )
+    assert res_no_cfg["controlledComparisonStatus"] == "UNCONTROLLED_DIAGNOSTIC_ONLY"
+    assert "CONTROLLED_MODEL_CONFIG_MISSING" in res_no_cfg["controlledComparisonReasons"]
+
+    # 1c. Incomplete usage -> INCOMPLETE_USAGE, suppresses providerCost delta, and downgrades
+    b_inc_u = _valid_manifest(b_out_hash, "a" * 64)
+    c_inc_u = _valid_manifest(c_out_hash, "c" * 64)
+    b_inc_u["usage"] = {"costCurrency": "USD", "inputTokens": 100}
+    res_inc_u = compare_xtrareg_baseline_vs_candidate(
+        gold, source, baseline, candidate,
+        baseline_manifest=b_inc_u,
+        candidate_manifest=c_inc_u,
+    )
+    assert res_inc_u["controlledComparisonStatus"] == "UNCONTROLLED_DIAGNOSTIC_ONLY"
+    assert res_inc_u["usageComparability"] == "INCOMPLETE_USAGE"
+    assert "CONTROLLED_USAGE_INCOMPLETE" in res_inc_u["controlledComparisonReasons"]
+    assert res_inc_u["usageDelta"]["providerCost"] is None
+
+    # 1d. Missing usage -> MISSING_USAGE (N/A) and costProvenanceStatus == NOT_SUPPLIED
+    b_no_u = _valid_manifest(b_out_hash, "a" * 64)
+    c_no_u = _valid_manifest(c_out_hash, "c" * 64)
+    b_no_u.pop("usage")
+    c_no_u.pop("usage")
+    res_no_u = compare_xtrareg_baseline_vs_candidate(
+        gold, source, baseline, candidate,
+        baseline_manifest=b_no_u,
+        candidate_manifest=c_no_u,
+    )
+    assert res_no_u["usageComparability"] == "MISSING_USAGE"
+    assert res_no_u["costProvenanceStatus"] == "NOT_SUPPLIED"
+    assert res_no_u["usageDelta"]["providerCost"] is None
 
     # 2. Wrong snapshot/source hash -> downgraded to UNCONTROLLED_DIAGNOSTIC_ONLY
     bad_src_m = _valid_manifest(c_out_hash, "c" * 64)

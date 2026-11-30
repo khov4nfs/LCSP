@@ -125,6 +125,13 @@ def main(argv: list[str] | None = None) -> int:
             "passed": len(admission_errors) == 0,
             "errors": admission_errors,
         }
+        x_report["referenceAdmission"] = {
+            "status": (
+                "PINNED_SOURCE_REFERENCES"
+                if isinstance(artifacts["source"].get("references"), list)
+                else "UNVERIFIED_SOURCE_REFERENCE_INVENTORY"
+            ),
+        }
         blocking_reasons = ["XTRAREG_REVIEWED_EVIDENCE_REQUIRED"]
         if artifacts["gold"].get("goldApprovalStatus") == "SEEDED_UNREVIEWED":
             blocking_reasons.append("XTRAREG_GOLD_SEEDED_UNREVIEWED_ACCEPTANCE_BLOCKED")

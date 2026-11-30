@@ -270,9 +270,9 @@ def _project_packet(
         for row in graph.get("referenceAccounting", [])
         if isinstance(row, dict) and isinstance(row.get("referenceId"), str)
     }
+    # Why: Candidate-supplied semanticGraph.references is untrusted self-declared data
+    # and must never serve as authoritative source reference inventory.
     raw_source_refs = (source or {}).get("references")
-    if raw_source_refs is None:
-        raw_source_refs = graph.get("references")
     has_source_ref_inventory = isinstance(raw_source_refs, list)
     source_refs = {
         row["referenceId"]: row
@@ -449,10 +449,15 @@ def _project_packet(
                 return "WRONG_TARGET_LOCATOR"
             return None
 
+        context_ref_statuses: list[str] = []
         for ctx_rel in context_ref_edges:
             ctx_reason = _validate_ref_binding(ctx_rel, allow_non_operative=True)
-            if ctx_reason is not None and ctx_reason != "UNVERIFIED_SOURCE_REFERENCE_INVENTORY":
-                chain_errors.append("CHAIN_REFERENCE_DEPENDENCY_UNRESOLVED")
+            if ctx_reason is None:
+                context_ref_statuses.append("VERIFIED")
+            else:
+                context_ref_statuses.append(ctx_reason)
+                if ctx_reason != "UNVERIFIED_SOURCE_REFERENCE_INVENTORY":
+                    chain_errors.append("CHAIN_REFERENCE_DEPENDENCY_UNRESOLVED")
 
         projected_deps: list[dict[str, Any]] = []
         covered_ref_ids: set[str] = set()
@@ -527,6 +532,36 @@ def _project_packet(
                     "unresolvedReason": "MISSING_MATERIAL_EDGE",
                 })
 
+        # Direction 3 (Pinned Source References -> Edges/Accounting): when independent
+        # source reference inventory is available, deleting BOTH the relation edge AND
+        # the referenceAccounting row must still be surfaced unless an explicit
+        # non-material accounting reason is present.
+        if has_source_ref_inventory:
+            for ref_id, s_ref in source_refs.items():
+                if ref_id in covered_ref_ids or s_ref.get("resolutionState") != "RESOLVED":
+                    continue
+                if not _node_matches_pin(claim.get("sourceNodeIds") or [], s_ref.get("fromNodeId"), source_nodes_map):
+                    continue
+                acct_row = ref_accounting.get(ref_id)
+                if acct_row and not acct_row.get("material") and acct_row.get("nonMaterialReason"):
+                    continue
+                chain_errors.append("CHAIN_REFERENCE_DEPENDENCY_UNRESOLVED")
+                projected_deps.append({
+                    "relationId": None,
+                    "kind": "SOURCE_REFERENCE",
+                    "fromClaimId": claim_id,
+                    "toClaimId": None,
+                    "referenceId": ref_id,
+                    "sourceReferenceVerification": "MISSING_SOURCE_REFERENCE_ACCOUNTING",
+                    "referringSupport": {
+                        "sourceNodeIds": claim["sourceNodeIds"],
+                        "sourceSupport": claim.get("sourceSupport"),
+                    },
+                    "targetSupport": None,
+                    "resolved": False,
+                    "unresolvedReason": "MISSING_SOURCE_REFERENCE_ACCOUNTING",
+                })
+
         all_relation_ids = sorted({
             *closure["relationIds"],
             *(dep["relationId"] for dep in projected_deps if dep.get("relationId")),
@@ -558,6 +593,11 @@ def _project_packet(
                 for context in context_claims
             ],
             "closureRelationIds": all_relation_ids,
+            "contextReferenceVerification": (
+                "UNVERIFIED_SOURCE_REFERENCE_INVENTORY"
+                if "UNVERIFIED_SOURCE_REFERENCE_INVENTORY" in context_ref_statuses
+                else ("VERIFIED" if context_ref_statuses and all(s == "VERIFIED" for s in context_ref_statuses) else (context_ref_statuses[0] if context_ref_statuses else None))
+            ),
             "referenceDependencies": projected_deps,
             "relationOrder": relation_order,
             "hasClaim": True,
@@ -1242,11 +1282,17 @@ def evaluate_xtrareg_chain(
     holdout_report = _score_subset(holdout_obligations, predictions, source_nodes, "HOLDOUT")
 
     approval_status = gold.get("goldApprovalStatus")
+    ref_inventory_status = (
+        "PINNED_SOURCE_REFERENCES"
+        if isinstance(pinned_source.get("references"), list)
+        else "UNVERIFIED_SOURCE_REFERENCE_INVENTORY"
+    )
     return {
         "schemaVersion": "XTRAREG_EVAL_REPORT_V1",
         "legalSourceVersionId": gold["legalSourceVersionId"],
         "annotationVersion": gold["annotationVersion"],
         "goldApprovalStatus": approval_status,
+        "referenceInventoryStatus": ref_inventory_status,
         "diagnosticOnly": approval_status != "INDEPENDENTLY_REVIEWED",
         "promotable": False,
         "mode": mode,
@@ -1470,8 +1516,12 @@ def compare_xtrareg_baseline_vs_candidate(
         if not isinstance(out_sha, str) or not _SHA256_RE.fullmatch(out_sha) or out_sha not in expected_outputs:
             controlled_reasons.append("CONTROLLED_OUTPUT_HASH_MISMATCH")
 
-    b_model = b_manifest.get("modelId") or baseline_candidate.get("modelId")
-    c_model = c_manifest.get("modelId") or candidate.get("modelId")
+    # Why: Require explicit, non-empty modelId and model/modelConfig dicts on BOTH
+    # manifests rather than falling back to artifact IDs or letting None == None pass.
+    b_model = b_manifest.get("modelId")
+    c_model = c_manifest.get("modelId")
+    b_cfg = b_manifest.get("model") or b_manifest.get("modelConfig")
+    c_cfg = c_manifest.get("model") or c_manifest.get("modelConfig")
     model_parity_warning = None
     if not b_model or not c_model:
         model_parity_warning = "MODEL_ID_MISSING"
@@ -1479,7 +1529,10 @@ def compare_xtrareg_baseline_vs_candidate(
     elif b_model != c_model:
         model_parity_warning = "MODEL_ID_MISMATCH"
         controlled_reasons.append("CONTROLLED_MODEL_OR_SETTINGS_MISMATCH")
-    elif b_manifest.get("model") != c_manifest.get("model") or b_manifest.get("modelConfig") != c_manifest.get("modelConfig"):
+    elif not isinstance(b_cfg, dict) or not b_cfg or not isinstance(c_cfg, dict) or not c_cfg:
+        model_parity_warning = "MODEL_CONFIG_MISSING"
+        controlled_reasons.append("CONTROLLED_MODEL_CONFIG_MISSING")
+    elif b_cfg != c_cfg:
         model_parity_warning = "MODEL_SETTINGS_MISMATCH"
         controlled_reasons.append("CONTROLLED_MODEL_OR_SETTINGS_MISMATCH")
 
@@ -1516,6 +1569,7 @@ def compare_xtrareg_baseline_vs_candidate(
 
     if not b_usage or not c_usage:
         usage_comparability = "MISSING_USAGE"
+        cost_provenance_status = "NOT_SUPPLIED"
     elif any(
         (key in u and not _valid_num(u[key]))
         for u in (b_usage, c_usage)
@@ -1523,6 +1577,15 @@ def compare_xtrareg_baseline_vs_candidate(
     ):
         usage_comparability = "INVALID_NONFINITE_OR_NEGATIVE_USAGE"
         controlled_reasons.append("CONTROLLED_USAGE_INVALID")
+        cost_provenance_status = "SUPPLIED_UNVERIFIED"
+    elif any(
+        key not in u
+        for u in (b_usage, c_usage)
+        for key in (*usage_keys, "costCurrency")
+    ):
+        usage_comparability = "INCOMPLETE_USAGE"
+        controlled_reasons.append("CONTROLLED_USAGE_INCOMPLETE")
+        cost_provenance_status = "SUPPLIED_UNVERIFIED"
     elif (
         not isinstance(b_usage.get("costCurrency"), str)
         or not b_usage.get("costCurrency")
@@ -1530,8 +1593,16 @@ def compare_xtrareg_baseline_vs_candidate(
     ):
         usage_comparability = "INCOMPARABLE_CURRENCY"
         controlled_reasons.append("CONTROLLED_CURRENCY_MISMATCH")
+        cost_provenance_status = "SUPPLIED_UNVERIFIED"
     else:
         usage_comparability = "COMPARABLE"
+        has_verified_receipts = all(
+            isinstance((m.get("billingReconciliation") or {}).get(k), str)
+            and _SHA256_RE.fullmatch((m.get("billingReconciliation") or {}).get(k, ""))
+            for m in (b_manifest, c_manifest)
+            for k in ("providerUsageReceiptSha256", "billingReceiptSha256")
+        )
+        cost_provenance_status = "VERIFIED_RECEIPT" if has_verified_receipts else "SUPPLIED_UNVERIFIED"
 
     usage_delta = {
         key: (
@@ -1557,6 +1628,8 @@ def compare_xtrareg_baseline_vs_candidate(
         "controlledComparisonReasons": unique_reasons,
         "interventionStatus": intervention_status,
         "usageComparability": usage_comparability,
+        "costProvenanceStatus": cost_provenance_status,
+        "executionVerificationStatus": "METADATA_BOUND_DIAGNOSTIC_NOT_VERIFIED_EXECUTION",
         "diagnosticOnly": True,
         "promotable": False,
         "passedCriticalGate": False,
