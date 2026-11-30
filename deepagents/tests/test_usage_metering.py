@@ -11,7 +11,8 @@ from conftest import use_model_routes
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 
 import model_policy as mp
-from middleware import usage_metering, usage_recovery
+from middleware import usage_metering
+from legacy_sqlite import usage_recovery
 from middleware.failure_policy import PaidAdmissionError
 from tools.common.capabilities.platform.api_client import WorkerCallbackError
 from middleware.usage_metering import (
@@ -30,7 +31,7 @@ from middleware.usage_metering import (
     check_request_context,
     extract_provider_usage,
 )
-from middleware.usage_recovery import (
+from legacy_sqlite.usage_recovery import (
     _normalize_usage_recovery_payload,
     drain,
     enqueue_usage,
@@ -78,6 +79,14 @@ def _model_routes(monkeypatch, tmp_path):
 class FakeClient:
     def __init__(self):
         self.attempts = []
+        # Why: Production middleware now persists encrypted recovery through the API in every backend mode.
+        # How: Give this scoped client an in-memory server artifact endpoint while queue tests inject their local journal.
+        # Invariant: Local usage queue assertions never substitute for the billable recovery authority.
+        from test_api_capability_recovery_store import MemoryRecoveryApi
+        self.recovery_api = MemoryRecoveryApi()
+
+    def recovery_operation(self, payload):
+        return self.recovery_api.recovery_operation(payload)
 
     @property
     def payloads(self):
@@ -172,6 +181,10 @@ def _state(
     state = AgentRunState(
         run_id=run_id, agent_role=role, assessment_id=assessment_id, api_client=client
     )
+    # Why: This legacy queue suite intentionally exercises the isolated SQLite adapter.
+    # How: Inject its path on the test state instead of selecting SQLite with a process-wide environment switch.
+    # Invariant: A production state without an injected adapter continues to require a NestJS acknowledgement.
+    state.store = resolve_usage_recovery_store_path()
     if execution_lease_token is not None:
         state.execution_lease_token = execution_lease_token
     return state
@@ -252,7 +265,7 @@ def test_extract_provider_usage_preserves_partial_dimensions():
 # --- usage reporting --------------------------------------------------------------------
 
 
-def test_one_response_posts_one_provider_reported_payload_without_money_fields(monkeypatch):
+def test_one_response_posts_one_provider_reported_payload_without_money_fields(monkeypatch, tmp_path):
     class AdmittedFakeClient(FakeClient):
         def __init__(self):
             super().__init__()
@@ -279,16 +292,14 @@ def test_one_response_posts_one_provider_reported_payload_without_money_fields(m
             return {"settled": True, "slotReleased": True, "debitMode": "OFF"}
 
     client = AdmittedFakeClient()
-    store = SimpleNamespace(
-        record_in_flight_admission=lambda _envelope: None,
-        record_usage_evidence=lambda _invocation_id, _usage: None,
-        remove_admission_recovery=lambda _admission_id: None,
-    )
     # Why: The usage assertion must execute behind the current server-issued admission boundary.
     # How: Supply an authorized run lease and a local API/store double that records request, consume, and settle.
     # Invariant: This fixture cannot bypass the production MISSING_EXECUTION_CONTEXT guard.
     _set_routes(monkeypatch, alpha_options={"context_window_tokens": 1000, "max_output_tokens": 100})
-    monkeypatch.setattr(UsageMeteringMiddleware, "_get_recovery_store", lambda _self: store)
+    # Why: This test must exercise the full paid-response recovery interface used before telemetry.
+    # How: Isolate the existing SQLite compatibility fixture rather than supplying a partial no-op store.
+    # Invariant: The assertion still checks the actual provider usage payload after a complete model call.
+    monkeypatch.setenv("WORKER_RECOVERY_DB_PATH", str(tmp_path / "recovery.db"))
     state = _state(client)
     state.execution_lease_token = "lease-usage-report-1"
     request = _request(logical_operation_id="op-usage-report-1")
@@ -389,7 +400,7 @@ async def test_async_failed_provider_attempt_posts_no_usage():
     assert client.payloads == []
 
 
-def test_scoped_state_archives_usage_locally_even_without_api_client(monkeypatch):
+def test_scoped_state_archives_usage_locally_only_with_explicit_test_store(monkeypatch):
     # Why: Non-assessment states without api_client still execute behind server-issued admission
     # via WorkerApiClient fallback, while local usage recovery archiving remains scoped strictly
     # to states carrying assessment_id or preparation_run_id.
@@ -401,10 +412,14 @@ def test_scoped_state_archives_usage_locally_even_without_api_client(monkeypatch
         lambda *_a, **_kw: AdmittedFakeClient(),
     )
     states = (
-        AgentRunState(run_id="r", agent_role="legal"),
-        AgentRunState(run_id="r", agent_role="legal", assessment_id="a"),
+        AgentRunState(run_id="r", agent_role="legal", api_client=AdmittedFakeClient()),
+        AgentRunState(run_id="r", agent_role="legal", assessment_id="a", api_client=AdmittedFakeClient()),
         AgentRunState(run_id="r", agent_role="legal", api_client=AdmittedFakeClient()),
     )
+    # Why: Local archiving is a test adapter now; env selection must not change a real worker.
+    # How: Attach the local path only to the one scoped state whose archive behavior is asserted.
+    # Invariant: The other states do not create a local usage journal.
+    states[1].store = resolve_usage_recovery_store_path()
     for idx, state in enumerate(states, start=1):
         state.execution_lease_token = "lease-local-archive"
         with activate_agent_run_state(state):
@@ -593,6 +608,10 @@ def test_long_runs_are_never_capped_by_run_state():
     )
     with activate_agent_run_state(_state(client)):
         for index in range(20):
+            # Why: Each call represents a distinct logical graph step with its own paid answer.
+            # How: Bind a unique stable step ID before invoking the middleware.
+            # Invariant: The recovery store never overwrites another step's answer.
+            request.logical_operation_id = f"op-long-{index}"
             assert (
                 UsageMeteringMiddleware().wrap_model_call(
                     request, lambda _r, index=index: response(response_id=f"resp-{index}")
@@ -890,11 +909,18 @@ def test_key_fallback_failed_attempt_reports_nothing_and_success_reports_once(mo
 # --- effective runtime model -----------------------------------------------------------------
 
 
+_SETTLE_STEP_IDS = itertools.count(1)
+
+
 def _settle(role, provider, model_name):
     client = AdmittedFakeClient()
+    # Why: Comparison tests call this helper repeatedly within one isolated run.
+    # How: Give each physical answer its own stable logical step identity.
+    # Invariant: A later call cannot overwrite or conflict with an earlier paid response.
+    step_id = f"op-settle-{next(_SETTLE_STEP_IDS)}"
     with activate_agent_run_state(_state(client, role=role)):
         UsageMeteringMiddleware().wrap_model_call(
-            _request(provider, model_name, logical_operation_id="op-settle"),
+            _request(provider, model_name, logical_operation_id=step_id),
             lambda _: response(),
         )
     return client.payloads[0]
@@ -1081,8 +1107,11 @@ def test_still_failing_api_keeps_usage_pending_for_the_next_drain():
 
 
 def test_recovery_store_failure_prevents_provider_dispatch(monkeypatch):
+    # Why: The SQLite adapter is loaded only for an explicitly injected legacy test store.
+    # How: Patch that adapter's enqueue operation at its owning module boundary.
+    # Invariant: A durable write failure still prevents provider dispatch.
     monkeypatch.setattr(
-        usage_metering,
+        usage_recovery,
         "enqueue_usage",
         lambda *_a: (_ for _ in ()).throw(OSError("recovery-store-failed")),
     )
@@ -1201,22 +1230,27 @@ def test_usage_recovery_store_path_override_and_default(monkeypatch, tmp_path):
     assert Path(resolve_usage_recovery_store_path()).is_absolute()
 
 
-def test_consumer_starts_the_usage_recovery_worker_at_startup(monkeypatch):
+def test_consumer_starts_api_recovery_without_local_usage_worker(monkeypatch):
     from tools.common.capabilities.agent_runtime import rabbitmq_consumer
+    from middleware import capability_recovery
+    from legacy_sqlite import usage_recovery
 
     started = []
     client = object()
+    monkeypatch.setenv("WORKER_RECOVERY_BACKEND", "API")
+    monkeypatch.setenv("USAGE_TELEMETRY_BACKEND", "API")
     monkeypatch.setattr(rabbitmq_consumer, "load_runtime_env", lambda: None)
     monkeypatch.setattr(rabbitmq_consumer, "_worker_client_or_none", lambda: client)
     monkeypatch.setattr(
-        rabbitmq_consumer, "start_background_worker", lambda path, api: started.append((path, api))
+        usage_recovery, "start_background_worker", lambda path, api: pytest.fail("local drainer started")
     )
+    monkeypatch.setattr(capability_recovery, "sweep_and_recover_capabilities_on_startup", lambda api: started.append(api))
     monkeypatch.delenv("RABBITMQ_URL", raising=False)
 
     with pytest.raises(RuntimeError, match="RABBITMQ_URL"):
         rabbitmq_consumer.run_consumer()
 
-    assert started == [(resolve_usage_recovery_store_path(), client)]
+    assert started == [client]
 
 
 # --- boundary run state ----------------------------------------------------------------------------

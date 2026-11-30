@@ -5,7 +5,7 @@ from langchain.agents import create_agent
 from langchain.agents.middleware import AgentMiddleware
 from langchain_core.messages import AIMessage, HumanMessage
 from langgraph.checkpoint.memory import InMemorySaver
-from middleware.capability_recovery import CapabilityRecoveryStore
+from legacy_sqlite.capability_recovery import CapabilityRecoveryStore
 from middleware.envelope_encryption import WorkerEnvelopeKeyring
 
 from middleware.usage_metering import (

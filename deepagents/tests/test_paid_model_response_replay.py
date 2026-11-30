@@ -5,7 +5,7 @@ from langchain_core.messages import AIMessage
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
-from middleware.capability_recovery import CapabilityRecoveryStore
+from legacy_sqlite.capability_recovery import CapabilityRecoveryStore
 from middleware.envelope_encryption import WorkerEnvelopeKeyring
 
 from middleware.usage_metering import UsageMeteringMiddleware, stamp_server_payment_decision_in_recovery_payload

@@ -41,11 +41,7 @@ from tools.common.capabilities.platform.api_client import (
     WorkerApiClient,
     WorkerCallbackError,
 )
-from tools.common.capabilities.platform.config import (
-    load_config,
-    resolve_usage_recovery_store_path,
-)
-from middleware.usage_recovery import start_background_worker
+from tools.common.capabilities.platform.config import load_config
 from tools.common.capabilities.agent_runtime.root_capacity import RootCapacityUnavailable, RootCommandObsolete, ROOT_BOUNDARY
 
 LOGGER = logging.getLogger("lcsp.agent_runtime.rabbitmq_consumer")
@@ -202,12 +198,17 @@ def run_consumer() -> None:
     Execution flow:
     1. Resolve capacity and dependencies, connect and consume, then reconnect or close on shutdown.
     Failure cases:
-    - Startup capability recovery failure, missing worker client, or invalid capacity aborts process before broker connection.
+    - Legacy SQLite backend selection, startup capability recovery failure, missing worker client, or invalid capacity aborts process before broker connection.
     - Connection loss or shutdown requeues unsettled deliveries.
     Side effects:
     - Starts background workers and broker consumers; recovers leaked in-flight capability envelopes on startup.
     """
     load_runtime_env()
+    # Why: A container-local journal cannot restore an unresolved paid call after worker replacement.
+    # How: Reject either legacy backend switch before constructing clients, recovery stores, or broker connections.
+    # Invariant: Isolated tests can still instantiate SQLite adapters directly; the worker runtime uses NestJS.
+    if os.environ.get("WORKER_RECOVERY_BACKEND") == "SQLITE" or os.environ.get("USAGE_TELEMETRY_BACKEND") == "SQLITE":
+        raise RuntimeError("SQLite backends are disabled in the worker runtime")
     logging.basicConfig(
         level=os.getenv("LOG_LEVEL", "INFO").upper(),
         format="%(asctime)s %(levelname)s %(name)s %(message)s",
@@ -215,12 +216,13 @@ def run_consumer() -> None:
     install_agent_stream_log_handler()
     suppress_langgraph_heartbeat_logs()
 
-    # Undelivered usage telemetry is retried independently of model traffic.
+    # Why: The API acknowledges attempt telemetry synchronously; there is no local queue to drain.
+    # How: Recover only server-held capability artifacts before accepting broker deliveries.
+    # Invariant: Startup does not create a worker-local usage journal.
     usage_client = _worker_client_or_none()
     if usage_client is None:
         raise RuntimeError("Worker API client unavailable: cannot run startup capability recovery")
 
-    start_background_worker(resolve_usage_recovery_store_path(), usage_client)
     # Why (ADR-028 & G-06/G-07): Recover in-flight capability envelopes leaked from crashes before consuming new jobs.
     # How: Sweeps local recovery store and settles with authoritative /internal/billing/usage/settle.
     # Invariants: If recovery fails, worker fails closed immediately; 0 tasks consumed until recovery succeeds.

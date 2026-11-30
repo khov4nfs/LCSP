@@ -16,6 +16,7 @@ import type { AppConfig } from "../../../../config/config.types.js";
 import {
   BillingDomainError,
   BillingIdempotencyConflictError,
+  OwnershipMismatchError,
 } from "../../domain/billing.errors.js";
 import type { BillingTransactionPort } from "../../domain/repositories/billing-transaction.port.js";
 import type { LlmUsageRecordInput } from "../commands/billing-usage.types.js";
@@ -128,6 +129,96 @@ function harness(ensure?: jest.Mock<(input: unknown) => Promise<unknown>>) {
 }
 
 describe("BillingUsageKernel provider token telemetry", () => {
+  it("rejects an attempt callback whose invocation belongs to another run", async () => {
+    // Why: A worker key alone must not attribute arbitrary invocation telemetry to an Assessment.
+    // How: Give the authority lookup an admission pinned to a different run.
+    // Invariant: No usage row may be written under a borrowed invocation identity.
+    const prisma = {
+      billableInvocationAdmission: {
+        findUnique: jest.fn<() => Promise<unknown>>().mockResolvedValue({
+          invocationId: "inv-1",
+          runId: "other-run",
+          assessmentId: "assessment-1",
+          preparationRunId: null,
+          agentRole: "ASSESSMENT_ROOT",
+          resolvedProvider: "anthropic",
+          resolvedModel: "claude-sonnet-4-6",
+          userId: "owner-1",
+        }),
+      },
+    };
+    const kernel = new BillingUsageKernel(
+      {} as BillingTransactionPort,
+      prisma as never,
+    );
+    await expect(
+      kernel.authorizeAttemptTelemetry({
+        assessmentId: "assessment-1",
+        runId: "run-1",
+        invocationId: "inv-1",
+        agentRole: "ASSESSMENT_ROOT",
+        provider: "ANTHROPIC",
+        model: "claude-sonnet-4-6",
+      }),
+    ).rejects.toThrow(OwnershipMismatchError);
+  });
+
+  it("accepts a late callback bound to the original admission without requiring the current lease", async () => {
+    // Why: A provider response can arrive after a replacement execution has acquired the lease.
+    // How: Match immutable admission identity instead of checking the runtime's current lease.
+    // Invariant: Late usage is attributed once without granting a new provider dispatch.
+    const prisma = {
+      billableInvocationAdmission: {
+        findUnique: jest.fn<() => Promise<unknown>>().mockResolvedValue({
+          assessmentId: "assessment-1",
+          preparationRunId: null,
+          runId: "old-run",
+          agentRole: "ASSESSMENT_ROOT",
+          resolvedProvider: "anthropic",
+          resolvedModel: "claude-sonnet-4-6",
+        }),
+      },
+    };
+    const kernel = new BillingUsageKernel(
+      {} as BillingTransactionPort,
+      prisma as never,
+    );
+    await expect(
+      kernel.authorizeAttemptTelemetry({
+        assessmentId: "assessment-1",
+        runId: "old-run",
+        invocationId: "inv-old",
+        agentRole: "ASSESSMENT_ROOT",
+        provider: "ANTHROPIC",
+        model: "claude-sonnet-4-6",
+      }),
+    ).resolves.toBeUndefined();
+  });
+
+  it("rejects attempt telemetry without a server-issued admission", async () => {
+    // Why: A guessed invocation ID must not create an attributed provider attempt.
+    // How: Make admission lookup return no row.
+    // Invariant: Worker authentication does not replace physical invocation authorization.
+    const prisma = {
+      billableInvocationAdmission: {
+        findUnique: jest.fn<() => Promise<null>>().mockResolvedValue(null),
+      },
+    };
+    const kernel = new BillingUsageKernel(
+      {} as BillingTransactionPort,
+      prisma as never,
+    );
+    await expect(
+      kernel.authorizeAttemptTelemetry({
+        assessmentId: "assessment-1",
+        runId: "run-1",
+        invocationId: "guessed",
+        agentRole: "ASSESSMENT_ROOT",
+        provider: "ANTHROPIC",
+        model: "claude-sonnet-4-6",
+      }),
+    ).rejects.toThrow(OwnershipMismatchError);
+  });
   it("records provider-reported tokens for an unknown future model with no pricing, reservation or wallet", async () => {
     const { record, create } = harness();
     await record({ effectiveRuntimeModel: REPORTED, reasoningTokens: 3n });

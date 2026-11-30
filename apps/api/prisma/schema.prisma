@@ -2011,6 +2011,11 @@ model BillableInvocationAdmission {
   usageReceipt                ModelUsageReceipt?
   outputEvaluation            ModelOutputEvaluation?
   reconciliationCase          BillingReconciliationCase?
+  // Why: A replacement worker must recover encrypted capability and model output through the API.
+  // How: PostgreSQL owns the short-lived ciphertext rows tied to this admission.
+  // Invariant: No worker-local recovery database is required for billable invocation recovery.
+  recoveryArtifacts           WorkerRecoveryArtifact[]
+  toolCallCausation            WorkerToolCallCausation[]
 
   @@unique([logicalOperationId, attemptOrdinal])
   @@index([walletId, state])
@@ -2019,6 +2024,83 @@ model BillableInvocationAdmission {
   @@index([state, admittedAt])
   @@index([state, inFlightLeaseExpiresAt])
   @@index([sponsorshipPolicySnapshotId])
+}
+
+// Why: Run token/call ceilings must survive worker replacement independently of wallet admission.
+// How: One lockable row owns the pinned envelope and its physical attempt reservations.
+// Invariant: This table does not authorize billing or provider dispatch by itself.
+model RunSafetyBudget {
+  runId       String             @id
+  fingerprint String
+  envelope    Json
+  stopped     String?
+  attempts    RunSafetyAttempt[]
+  createdAt   DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime           @updatedAt @db.Timestamptz(3)
+}
+
+enum RunSafetyAttemptState {
+  ADMITTED
+  IN_FLIGHT
+  SETTLED
+  OUTCOME_UNKNOWN
+  DENIED
+}
+
+model RunSafetyAttempt {
+  runId          String
+  attemptId      String
+  state          RunSafetyAttemptState
+  identity       Json
+  inputExposure  BigInt
+  outputExposure BigInt
+  usage          Json?
+  history        Json
+  budget         RunSafetyBudget @relation(fields: [runId], references: [runId], onDelete: Restrict)
+
+  @@id([runId, attemptId])
+  @@index([runId, state])
+}
+
+/// Short-lived worker-encrypted recovery material, never plaintext capability or model output.
+model WorkerRecoveryArtifact {
+  id            String                  @id @default(uuid())
+  admissionId   String
+  invocationId  String
+  runId         String
+  stepId        String?
+  kind          WorkerRecoveryArtifactKind
+  ciphertext    String                  @db.Text
+  expiresAt     DateTime                @db.Timestamptz(3)
+  terminalAck   Boolean                 @default(false)
+  version       Int                     @default(1)
+  createdAt     DateTime                @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime                @updatedAt @db.Timestamptz(3)
+  admission     BillableInvocationAdmission @relation(fields: [admissionId], references: [id], onDelete: Cascade)
+
+  @@unique([admissionId, kind])
+  @@index([runId, stepId, kind, terminalAck])
+  @@index([kind, expiresAt])
+}
+
+enum WorkerRecoveryArtifactKind {
+  CAPABILITY
+  USAGE
+  MODEL_RESPONSE
+}
+
+/// Minimal origin evidence for model-emitted tool calls; provider IDs may be reused across physical calls.
+model WorkerToolCallCausation {
+  id           String @id @default(uuid())
+  admissionId  String
+  invocationId String
+  runId        String
+  toolCallId   String
+  admission    BillableInvocationAdmission @relation(fields: [admissionId], references: [id], onDelete: Cascade)
+
+  @@unique([runId, toolCallId, invocationId])
+  @@index([runId, toolCallId])
+  @@index([admissionId])
 }
 
 /// Immutable authority for approved system-owned provider work such as ownerless Rule Set Preparation.

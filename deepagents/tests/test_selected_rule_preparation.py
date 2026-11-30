@@ -301,6 +301,14 @@ def governed_runtime_assets(runtime_assets, tmp_path, monkeypatch):
     from middleware.model_governance import MODEL_GOVERNANCE_MIDDLEWARE
     from middleware.usage_metering import UsageMeteringMiddleware
     from tests.conftest import use_model_routes
+    from middleware.usage_metering import UsageMeteringMiddleware
+
+    # Why: The production middleware tuple is a process singleton across pytest cases.
+    # How: Clear only its cached recovery-store handle so this case uses its fresh test SQLite path.
+    # Invariant: Distinct tests never reuse prior capability rows or physical invocation IDs.
+    for middleware in selected_rule.MODEL_GOVERNANCE_MIDDLEWARE:
+        if isinstance(middleware, UsageMeteringMiddleware):
+            monkeypatch.setattr(middleware, "_recovery_store", None)
     use_model_routes(
         monkeypatch,
         {

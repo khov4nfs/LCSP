@@ -23,9 +23,14 @@ from langchain_core.outputs import ChatGeneration, ChatResult
 
 from conftest import use_model_routes
 from middleware import paid_admission, usage_metering
+from legacy_sqlite import run_admission as legacy_run_admission
 from middleware.failure_policy import PaidAdmissionError, retry_model_error
 from middleware.model_governance import MODEL_GOVERNANCE_MIDDLEWARE, _GovernedInternalModelRunnable
-from middleware.paid_admission import ChargePolicy, RunAdmission, RunBudget, fingerprint, recover_admission, request_identity as native_request_identity
+from middleware.paid_admission import ChargePolicy, RunBudget, fingerprint, request_identity as native_request_identity
+from legacy_sqlite.run_admission import RunAdmission, recover_admission
+from middleware.api_capability_recovery import ApiCapabilityRecoveryStore
+from middleware.envelope_encryption import WorkerEnvelopeKeyring
+from test_api_capability_recovery_store import MemoryRecoveryApi
 from middleware.provider_fallback import ProviderFallbackMiddleware, provider_fallback_failure
 from middleware.token_fallback import TokenFallbackMiddleware
 from middleware.usage_metering import AgentRoleMiddleware, AgentRunState, UsageMeteringMiddleware, activate_agent_run_state, activate_model_step
@@ -66,7 +71,7 @@ def test_authorization_expiring_during_journal_lock_wait_rejects_before_dispatch
                       expires_at=expires if window == "budget" else 400,
                       policies=(policy.model_copy(update={"expires_at": expires if window == "policy" else 400}),))
     clock = [100]
-    monkeypatch.setattr(paid_admission.time, "time", lambda: clock[0])
+    monkeypatch.setattr(legacy_run_admission.time, "time", lambda: clock[0])
     original = state.admission._transaction
 
     @contextmanager
@@ -86,11 +91,11 @@ def test_authorization_expiring_during_journal_lock_wait_rejects_before_dispatch
 
 def test_expired_reservation_cannot_be_dispatched_or_reset_on_resume(tmp_path, monkeypatch):
     model = native()
-    monkeypatch.setattr(paid_admission.time, "time", lambda: 100)
+    monkeypatch.setattr(legacy_run_admission.time, "time", lambda: 100)
     state = state_for(tmp_path, model, expires_at=200)
     admission = state.admission
     admission.admit("reserved", request_identity(model))
-    monkeypatch.setattr(paid_admission.time, "time", lambda: 201)
+    monkeypatch.setattr(legacy_run_admission.time, "time", lambda: 201)
     with pytest.raises(PaidAdmissionError, match="BUDGET_EXPIRED"):
         admission.transition("reserved", "IN_FLIGHT")
     result = snapshot(state)
@@ -182,12 +187,14 @@ def offline_server_state(state):
         state.execution_lease_token = "verified-lease-from-server"
     elif not getattr(state, "preparation_run_id", None):
         state.preparation_run_id = f"preparation-{state.run_id}"
-    return SimpleNamespace(db_path=state.store,
-                           record_in_flight_admission=lambda _envelope: None,
-                           record_model_response=lambda *_args, **_kwargs: None,
-                           mark_model_response_terminal=lambda *_args, **_kwargs: None,
-                           record_usage_evidence=lambda _invocation_id, _usage: None,
-                           remove_admission_recovery=lambda _admission_id: None)
+    # Why: Paid-response persistence and causation now require the full recovery protocol.
+    # How: Reuse one in-memory API fake per offline run instead of bypassing durable methods.
+    # Invariant: The fixture cannot make production skip encryption, settlement, or server admission.
+    store = getattr(state, "_offline_recovery_store", None)
+    if store is None:
+        store = ApiCapabilityRecoveryStore(MemoryRecoveryApi(), WorkerEnvelopeKeyring("offline-v1", b"a" * 32))
+        state._offline_recovery_store = store
+    return store
 
 
 def invoke(state, model=None, handler=None):
@@ -402,7 +409,7 @@ def test_bad_changed_stale_policy_and_route_identity_reject(tmp_path, monkeypatc
     changed = budget_for(model, maximum_calls=21)
     with pytest.raises(PaidAdmissionError, match="BUDGET_CHANGED"):
         RunAdmission(state.store, changed, fingerprint(changed.model_dump(mode="json")))
-    monkeypatch.setattr(paid_admission.time, "time", lambda: 4102444801)
+    monkeypatch.setattr(legacy_run_admission.time, "time", lambda: 4102444801)
     with pytest.raises(PaidAdmissionError, match="BUDGET_EXPIRED"): invoke(state, model)
 
 
@@ -477,7 +484,8 @@ def test_killed_process_retains_unresolved_reservations(tmp_path, stage):
     model = native(); state = state_for(tmp_path, model)
     script = """
 import json,os,signal,sys
-from middleware.paid_admission import RunBudget,RunAdmission,fingerprint
+from middleware.paid_admission import RunBudget,fingerprint
+from legacy_sqlite.run_admission import RunAdmission
 b=RunBudget.model_validate_json(sys.argv[2])
 a=RunAdmission(sys.argv[1],b,fingerprint(b.model_dump(mode='json')))
 a.admit('killed',json.loads(sys.argv[3]))
@@ -558,7 +566,7 @@ def test_old_unsalted_policy_ledger_is_retained_without_repricing(tmp_path):
 
 def test_durability_commit_failure_prevents_handler(tmp_path, monkeypatch):
     state = state_for(tmp_path)
-    real_connect = paid_admission._connect
+    real_connect = legacy_run_admission._connect
     class FailingCommit:
         def __init__(self, connection): self.connection = connection
         def __getattr__(self, name): return getattr(self.connection, name)
@@ -566,7 +574,7 @@ def test_durability_commit_failure_prevents_handler(tmp_path, monkeypatch):
             if name == "connection": object.__setattr__(self, name, value)
             else: setattr(self.connection, name, value)
         def commit(self): raise sqlite3.OperationalError("offline forced fsync failure")
-    monkeypatch.setattr(paid_admission, "_connect", lambda path: FailingCommit(real_connect(path)))
+    monkeypatch.setattr(legacy_run_admission, "_connect", lambda path: FailingCommit(real_connect(path)))
     seen = []
     with pytest.raises(PaidAdmissionError, match="DURABILITY"):
         invoke(state, handler=lambda _: seen.append(1))
@@ -753,11 +761,10 @@ def test_every_configured_route_uses_single_attempt_and_native_output_cap(tmp_pa
     client = RecordedServerAdmission()
     state = AgentRunState(run_id=f"route-run-{route}", agent_role="rule-set-preparation",
                           preparation_run_id=f"preparation-{route}", api_client=client)
-    store = SimpleNamespace(db_path=tmp_path / f"route-{route}.sqlite3",
-                            record_in_flight_admission=lambda _envelope: None,
-                            record_model_response=lambda *_args, **_kwargs: None,
-                            record_usage_evidence=lambda _invocation_id, _usage: None,
-                            remove_admission_recovery=lambda _admission_id: None)
+    # Why: A completed physical call now persists an encrypted answer and causation before settlement.
+    # How: Use the same offline API recovery fixture as other admission tests.
+    # Invariant: The route assertion still exercises real middleware ordering without local SQLite recovery.
+    store = offline_server_state(state)
     monkeypatch.setattr(UsageMeteringMiddleware, "_get_recovery_store", lambda _self: store)
     seen = []
     # Why: Output-cap checks should exercise the server authority that actually gates provider dispatch.
@@ -923,12 +930,9 @@ def test_bounded_offline_rehearsal(tmp_path, monkeypatch):
         route["options"]["context_window_tokens"] = 1000000
     monkeypatch.setattr(rehearsal, "REHEARSAL_MODEL_ROUTES", routes)
     monkeypatch.setattr(rehearsal, "LiveUsage", ServerBackedLiveUsage)
-    recovery_store = SimpleNamespace(db_path=tmp_path / "rehearsal.sqlite3",
-                                     record_in_flight_admission=lambda _envelope: None,
-                                     record_model_response=lambda *_args, **_kwargs: None,
-                                     record_usage_evidence=lambda _invocation_id, _usage: None,
-                                     remove_admission_recovery=lambda _admission_id: None)
-    monkeypatch.setattr(UsageMeteringMiddleware, "_get_recovery_store", lambda _self: recovery_store)
+    # Why: The rehearsal itself now supplies the current encrypted recovery protocol.
+    # How: Let its fixture return the same store for admission, usage, and paid response recovery.
+    # Invariant: The test observes seven real offline dispatches, not retries caused by a broken mock.
     result = rehearsal.main(str(tmp_path / "rehearsal"))
     assert result["physicalOfflineHandlerCalls"] == 7 and result["noDispatchAfterDenial"]
     assert result["admission"]["unresolvedAttempts"] == 3

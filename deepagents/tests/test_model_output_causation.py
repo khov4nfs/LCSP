@@ -6,7 +6,7 @@ import pytest
 from langchain_core.messages import AIMessage
 from langchain.agents.middleware import ModelResponse
 
-from middleware.model_output_causation import (
+from legacy_sqlite.model_output_causation import (
     CausationConflictError,
     find_physical_invocation_for_tool_call,
     record_physical_tool_call_causation,
@@ -87,14 +87,27 @@ def test_legacy_single_origin_rows_migrate_without_becoming_verdict_authority_on
     assert find_physical_invocation_for_tool_call(database, "run-1", "call-a") is None
 
 
-def test_rejection_event_carries_physical_origin_only_when_unique(tmp_path):
+def test_rejection_event_carries_physical_origin_only_when_unique(monkeypatch):
     # Why: The server journal needs exact physical causation to distinguish reused provider call IDs.
     # How: Enrich one rejection from the durable mapping, then introduce an ambiguous second origin.
     # Invariant: Ambiguous or absent evidence never fabricates a physical invocation ID.
-    database = tmp_path / "worker.db"
-    record_physical_tool_call_causation(database, "run-1", "inv-1", _response("call-a"))
+    from tools.common.capabilities.platform import api_client as client_module
+
+    # Why: Production verdict attribution now reads the server index; local SQLite is tested above as an isolated adapter.
+    # How: Model the same unique/ambiguous mapping behind a minimal API client stub.
+    # Invariant: The source of physical authority is the API response, never the worker database path.
+    origins = [("run-1", "call-a", "inv-1")]
+    class CausationClient:
+        def recovery_operation(self, payload):
+            matches = [invocation for run, tool, invocation in origins
+                       if run == payload["runId"] and tool == payload["toolCallId"]]
+            return {"invocationId": matches[0] if len(matches) == 1 else None}
+
+    monkeypatch.setenv("LCSP_API_BASE_URL", "http://127.0.0.1:3000")
+    monkeypatch.setenv("LCSP_WORKER_API_KEY", "test-worker-key")
+    monkeypatch.setattr(client_module, "WorkerApiClient", lambda *_: CausationClient())
     envelope = {"toolCallId": "call-a", "rejectionCode": "RULE_AUTHORING_INVALID"}
-    assert attach_physical_invocation_to_rejection(database, "run-1", envelope)["physicalInvocationId"] == "inv-1"
-    record_physical_tool_call_causation(database, "run-1", "inv-2", _response("call-a"))
-    assert "physicalInvocationId" not in attach_physical_invocation_to_rejection(database, "run-1", envelope)
-    assert "physicalInvocationId" not in attach_physical_invocation_to_rejection(database, "run-2", envelope)
+    assert attach_physical_invocation_to_rejection("run-1", envelope)["physicalInvocationId"] == "inv-1"
+    origins.append(("run-1", "call-a", "inv-2"))
+    assert "physicalInvocationId" not in attach_physical_invocation_to_rejection("run-1", envelope)
+    assert "physicalInvocationId" not in attach_physical_invocation_to_rejection("run-2", envelope)

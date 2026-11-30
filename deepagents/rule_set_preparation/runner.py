@@ -564,58 +564,42 @@ def run_rule_set_preparation(
                     admission = current_state.admission
                 else:
                     from middleware.paid_admission import (
-                        RunAdmission,
                         TokenRunBudget,
-                        parse_run_budget,
                         fingerprint,
                     )
-                    from tools.common.capabilities.platform.config import resolve_usage_recovery_store_path
-                    from middleware.usage_recovery import _connect
+                    from middleware.api_run_admission import ApiRunAdmission
                     from model_policy import DEFAULT_ROUTES_FILE, ROUTES_FILE_ENV
                     import os, hashlib
 
-                    admission_path = resolve_usage_recovery_store_path()
-                    budget = None
-                    try:
-                        with _connect(admission_path) as chk_db:
-                            chk_db.execute(
-                                "CREATE TABLE IF NOT EXISTS inference_budgets (run_id TEXT PRIMARY KEY, fingerprint TEXT NOT NULL, envelope TEXT NOT NULL, stopped TEXT)"
-                            )
-                            existing_row = chk_db.execute(
-                                "SELECT envelope FROM inference_budgets WHERE run_id=?", (run_id,)
-                            ).fetchone()
-                            if existing_row:
-                                budget = parse_run_budget(json.loads(existing_row[0]))
-                    except Exception:
-                        budget = None
-
-                    if budget is None:
-                        routes_path = Path(os.environ.get(ROUTES_FILE_ENV) or DEFAULT_ROUTES_FILE)
-                        routes_sha = (
-                            hashlib.sha256(routes_path.read_bytes()).hexdigest()
-                            if routes_path.is_file()
-                            else "0" * 64
-                        )
-                        credential_salt = "0" * 64
-                        policies = _resolve_preparation_admission_policies(model, credential_salt, run_id)
-                        budget = TokenRunBudget(
-                            schema_version=3,
-                            run_id=run_id,
-                            candidate_sha="0" * 40,
-                            model_routes_sha256=routes_sha,
-                            credential_salt=credential_salt,
-                            valid_from=1,
-                            expires_at=None,
-                            maximum_calls=workload_limits.max_model_calls,
-                            maximum_input_tokens=workload_limits.max_input_tokens,
-                            maximum_output_tokens=workload_limits.max_output_tokens,
-                            maximum_total_tokens=workload_limits.max_total_tokens,
-                            policies=policies,
-                        )
-                    admission = RunAdmission(
-                        admission_path,
-                        budget,
-                        fingerprint(budget.model_dump(mode="json")),
+                    # Why: A replacement worker cannot rely on the previous container's SQLite journal.
+                    # How: Reconstruct the same immutable envelope and let NestJS pin or reject it by run ID.
+                    # Invariant: An unavailable budget API fails before the first physical provider call.
+                    if not callable(getattr(api, "operate_run_budget", None)):
+                        raise PaidAdmissionError("DURABILITY", run_id)
+                    routes_path = Path(os.environ.get(ROUTES_FILE_ENV) or DEFAULT_ROUTES_FILE)
+                    routes_sha = (
+                        hashlib.sha256(routes_path.read_bytes()).hexdigest()
+                        if routes_path.is_file()
+                        else "0" * 64
+                    )
+                    credential_salt = "0" * 64
+                    policies = _resolve_preparation_admission_policies(model, credential_salt, run_id)
+                    budget = TokenRunBudget(
+                        schema_version=3,
+                        run_id=run_id,
+                        candidate_sha="0" * 40,
+                        model_routes_sha256=routes_sha,
+                        credential_salt=credential_salt,
+                        valid_from=1,
+                        expires_at=None,
+                        maximum_calls=workload_limits.max_model_calls,
+                        maximum_input_tokens=workload_limits.max_input_tokens,
+                        maximum_output_tokens=workload_limits.max_output_tokens,
+                        maximum_total_tokens=workload_limits.max_total_tokens,
+                        policies=policies,
+                    )
+                    admission = ApiRunAdmission(
+                        api, budget, fingerprint(budget.model_dump(mode="json")),
                     )
 
             # Why: ADR-028 & G-06: Full-source runner must always activate AgentRunState.

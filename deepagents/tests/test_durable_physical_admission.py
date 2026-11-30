@@ -44,14 +44,8 @@ from middleware.failure_policy import (
     AgentRunBudgetExceeded,
     PaidAdmissionError,
 )
-from middleware.paid_admission import (
-    ChargePolicy,
-    RunAdmission,
-    TokenPolicy,
-    TokenRunBudget,
-    fingerprint,
-    recover_admission,
-)
+from middleware.paid_admission import ChargePolicy, TokenPolicy, TokenRunBudget, fingerprint
+from legacy_sqlite.run_admission import RunAdmission, recover_admission
 from middleware.usage_metering import (
     AgentRunState,
     UsageMeteringMiddleware,
@@ -147,7 +141,7 @@ def test_01_reservation_persistence_failure_before_dispatch_blocks_execution(tmp
     def failing_connect(*args: Any, **kwargs: Any) -> Any:
         raise sqlite3.OperationalError("database is locked (simulated failure)")
 
-    monkeypatch.setattr("middleware.paid_admission._connect", failing_connect)
+    monkeypatch.setattr("legacy_sqlite.run_admission._connect", failing_connect)
 
     dispatched = False
     def model_dispatch() -> None:
