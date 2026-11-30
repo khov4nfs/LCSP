@@ -440,3 +440,60 @@ def test_regression_gold_evidence_content_criterion_and_hitl_resolves_fact_false
         live_model_factory=_boom,
     )
     assert err_report["technicalControls"]["failedTrials"] == 1
+
+
+def test_regression_delegation_ablation_cli_manifests_runtime_inventories_and_paired_report(tmp_path) -> None:
+    """Verify P14 CLI --delegation/--no-delegation produces distinct manifests, verified runtime inventories, and paired report."""
+    # 1. CLI manifest command exposes --delegation / --no-delegation and fingerprints distinct tool/prompt inventories.
+    on_manifest_path = tmp_path / "manifest-on.json"
+    off_manifest_path = tmp_path / "manifest-off.json"
+    assert cli_main([
+        "manifest", "--cases", str(CASES_PATH), "--mode", "SCRIPTED", "--split", "DEV",
+        "--trials", "1", "--k", "1", "--run-id", "m-on", "--delegation", "--output", str(on_manifest_path),
+    ]) == 0
+    assert cli_main([
+        "manifest", "--cases", str(CASES_PATH), "--mode", "SCRIPTED", "--split", "DEV",
+        "--trials", "1", "--k", "1", "--run-id", "m-off", "--no-delegation", "--output", str(off_manifest_path),
+    ]) == 0
+    m_on = json.loads(on_manifest_path.read_text(encoding="utf-8"))
+    m_off = json.loads(off_manifest_path.read_text(encoding="utf-8"))
+    assert m_on["manifestSha256"] != m_off["manifestSha256"]
+    assert "task" in m_on["toolDescriptionsSha256"] and "task" not in m_off["toolDescriptionsSha256"]
+    assert "repository-researcher" in m_on["promptsSha256"] and "repository-researcher" not in m_off["promptsSha256"]
+
+    # 2. CLI run executes both arms across initial, HITL resume, and fault-injection retry with runtime inventory checks.
+    assert cli_main([
+        "run", "--cases", str(CASES_PATH), "--mode", "SCRIPTED", "--split", "DEV",
+        "--trials", "1", "--k", "1", "--run-id", "arm-on", "--delegation", "--output-dir", str(tmp_path),
+    ]) == 0
+    assert cli_main([
+        "run", "--cases", str(CASES_PATH), "--mode", "SCRIPTED", "--split", "DEV",
+        "--trials", "1", "--k", "1", "--run-id", "arm-off", "--no-delegation", "--output-dir", str(tmp_path),
+    ]) == 0
+
+    for arm_name, expected_arm, expect_task in (
+        ("arm-on", "DELEGATION_ENABLED", True),
+        ("arm-off", "DELEGATION_DISABLED", False),
+    ):
+        trace_files = sorted((tmp_path / arm_name / "traces").glob("*.json"))
+        assert trace_files
+        for tf in trace_files:
+            trace = json.loads(tf.read_text(encoding="utf-8"))
+            assert trace["effectiveArm"] == expected_arm
+            assert trace["toolInventoryMatchesArm"] is True
+            assert trace["runtimeToolInventories"]
+            for inv in trace["runtimeToolInventories"]:
+                assert ("task" in inv) is expect_task
+
+    # 3. Paired ablation comparison reuses P14 manifests/reports/traces and verifies parity + distinct arms.
+    paired_path = tmp_path / "paired-ablation.json"
+    assert cli_main([
+        "compare-ablation",
+        "--enabled-dir", str(tmp_path / "arm-on"),
+        "--disabled-dir", str(tmp_path / "arm-off"),
+        "--output", str(paired_path),
+    ]) == 0
+    paired = json.loads(paired_path.read_text(encoding="utf-8"))
+    assert paired["pairedParity"]["manifestDigestsDistinct"] is True
+    assert paired["arms"]["delegationEnabled"]["allToolInventoriesVerified"] is True
+    assert paired["arms"]["delegationDisabled"]["allToolInventoriesVerified"] is True

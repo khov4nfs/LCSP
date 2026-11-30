@@ -12,6 +12,7 @@ from runtime_instruction_bundle import runtime_instruction
 from pathlib import Path
 import json
 import os
+from types import SimpleNamespace
 from typing import Any, Sequence
 
 from deepagents import create_deep_agent
@@ -336,10 +337,25 @@ def create_assessment_root_agent(
     researcher_prompt = researcher_prompt_for_locale(runtime_locale)
     tools = graph_tools if graph_tools is not None else _graph_tools(runtime_locale)
     root_tools = build_root_tools(run)
+    # Fingerprint only the prompts and tools actually enabled for this arm so delegation-on vs
+    # delegation-off manifests differ in both toolDescriptionsSha256 and promptsSha256.
+    manifest_prompts = {
+        "assessment_root": root_prompt,
+        **({"repository_researcher": researcher_prompt} if delegation_enabled else {}),
+    }
+    manifest_tools = [
+        *root_tools,
+        *tools,
+        *(
+            [SimpleNamespace(name="task", description=_ROOT_TOOL_DESCRIPTIONS["task"])]
+            if delegation_enabled
+            else []
+        ),
+    ]
     run.prompt_manifest = build_runtime_manifest(
         run_id=run.execution_id, component=ASSESSMENT_ROOT_ROLE, locale=runtime_locale,
-        model=model, prompts={"assessment_root": root_prompt, "repository_researcher": researcher_prompt},
-        tools=[*root_tools, *tools],
+        model=model, prompts=manifest_prompts,
+        tools=manifest_tools,
         skill_hashes=checked_in_skill_hashes(
             ASSESSMENT_SKILLS, runtime_locale, Path(__file__).resolve().parents[1] / "skills"
         ),
@@ -356,7 +372,7 @@ def create_assessment_root_agent(
     # The default general-purpose subagent would inherit the governed tools; disable it so the
     # researcher is the only delegate and it holds none of them.
     with _without_general_purpose_subagent(_lookup_profile_key(model)):
-        return create_deep_agent(
+        compiled = create_deep_agent(
             name="lcsp-assessment-root",
             model=model,
             backend=run.backend,
@@ -381,3 +397,12 @@ def create_assessment_root_agent(
             checkpointer=checkpointer,
             store=store,
         ).with_config(agent_graph_config({"max_concurrency": 1}))
+    # Record the actual registered graph tools on the run so callers/evals can verify the active arm.
+    get_graph = getattr(compiled, "get_graph", None)
+    if callable(get_graph):
+        tools_node = get_graph().nodes.get("tools")
+        tools_data = getattr(tools_node, "data", None)
+        tools_by_name = getattr(tools_data, "tools_by_name", None)
+        if isinstance(tools_by_name, dict):
+            run.runtime_tool_inventory = sorted(tools_by_name.keys())
+    return compiled

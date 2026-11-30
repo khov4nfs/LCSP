@@ -710,6 +710,7 @@ def run_assessment_root(
             save_runtime_manifest(Path(receipt_dir) / f"{run.execution_id}.json", manifest)
     return {
         "promptManifestSha256": manifest["manifestSha256"] if manifest else None,
+        "runtimeToolInventory": list(run.runtime_tool_inventory) if run is not None else [],
         "state": final_state,
         "executionId": claim["executionId"],
         "threadId": claim["threadId"],

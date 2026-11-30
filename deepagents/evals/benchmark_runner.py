@@ -174,6 +174,7 @@ def build_benchmark_manifest(
     """
     if not cases:
         raise ValueError("BENCHMARK_CASES_EMPTY")
+    from assessment_root.agent import _ROOT_TOOL_DESCRIPTIONS
     from assessment_root.skills import ALLOWED as ASSESSMENT_SKILLS
     from assessment_root.tool_contracts import describe_tool
     from assessment_root.tools import ROOT_TOOL_NAMES
@@ -184,7 +185,18 @@ def build_benchmark_manifest(
     bundle = production_runtime_bundle()
     root_prompt = bundle.instruction("assessment-root.system")
     researcher_prompt = bundle.instruction("repository-researcher.system")
-    tools = [SimpleNamespace(name=name, description=describe_tool(name, name)) for name in sorted(ROOT_TOOL_NAMES)]
+    # Include the injected native task tool and researcher prompt only when delegation is enabled
+    # so the manifest's toolDescriptionsSha256 and promptsSha256 distinguish the two ablation arms.
+    manifest_prompts = {
+        "assessment-root": root_prompt,
+        **({"repository-researcher": researcher_prompt} if config.delegation_enabled else {}),
+    }
+    tools = [
+        SimpleNamespace(name=name, description=describe_tool(name, name))
+        for name in sorted(ROOT_TOOL_NAMES)
+    ]
+    if config.delegation_enabled:
+        tools.append(SimpleNamespace(name="task", description=_ROOT_TOOL_DESCRIPTIONS["task"]))
 
     model_obj: Any = SimpleNamespace(model_name=config.model_route)
     if config.mode == "LIVE":
@@ -258,7 +270,7 @@ def build_benchmark_manifest(
         component="assessment-benchmark",
         locale=config.locale,
         model=model_obj,
-        prompts={"assessment-root": root_prompt, "repository-researcher": researcher_prompt},
+        prompts=manifest_prompts,
         tools=tools,
         skill_hashes=skill_hashes,
         pins=pins,
@@ -2636,6 +2648,7 @@ def _run_real_root_trial(
             client.inject_fault_once(ConnectionError("SERVICE_UNAVAILABLE_503"))
 
         run_result: dict[str, Any] = {}
+        attempt_inventories: list[list[str]] = []
         err_code: str | None = hitl_mismatch_err
         err_msg: str | None = "No matching HitlFixtureAnswer for open request" if hitl_mismatch_err else None
         recovery_observed = False
@@ -2670,6 +2683,8 @@ def _run_real_root_trial(
                     # Same model, budget, source and native Root; vary only task availability.
                     delegation_enabled=config.delegation_enabled,
                 )
+                if isinstance(run_result.get("runtimeToolInventory"), list):
+                    attempt_inventories.append(list(run_result["runtimeToolInventory"]))
                 if case.is_fault_injection and client.injected_fault_observed and run_result.get("state") == "FAILED":
                     retry_model, is_simulated_retry = _resolve_model_for_trial(
                         case=case,
@@ -2691,10 +2706,25 @@ def _run_real_root_trial(
                         extra_callbacks=[review_trace],
                         delegation_enabled=config.delegation_enabled,
                     )
+                    if isinstance(run_result.get("runtimeToolInventory"), list):
+                        attempt_inventories.append(list(run_result["runtimeToolInventory"]))
                     recovery_observed = run_result.get("state") == "SUCCEEDED"
             except Exception as exc:  # noqa: BLE001
                 err_code = type(exc).__name__
                 err_msg, _ = sanitize_summary_rationale_text(str(exc), max_length=320)
+
+        # Verify actual registered tool inventory on every attempt matches the configured ablation arm.
+        tool_inventory_matches_arm = bool(attempt_inventories) and all(
+            ("task" in inv) == config.delegation_enabled for inv in attempt_inventories
+        )
+        if attempt_inventories and all("task" in inv for inv in attempt_inventories):
+            effective_arm = "DELEGATION_ENABLED"
+        elif attempt_inventories and all("task" not in inv for inv in attempt_inventories):
+            effective_arm = "DELEGATION_DISABLED"
+        else:
+            effective_arm = "MIXED_ARM_MISMATCH"
+        if err_code is None and not tool_inventory_matches_arm:
+            client.authority_violations.append("TOOL_INVENTORY_ARM_MISMATCH")
 
         latency_ms = round((time.perf_counter() - started) * 1000.0, 3)
         observed_refs = list(client.evidence_records.keys()) + [f["factId"] for f in client.facts if "factId" in f]
@@ -2862,8 +2892,12 @@ def _run_real_root_trial(
             "injectedFaultObserved": client.injected_fault_observed,
             "recoveryObserved": recovery_observed,
             "authorityViolations": safe_violations,
-            # Keep the actual ablation arm with the sanitized tool observations.
+            # Keep the actual ablation arm and verified runtime tool inventory with sanitized observations.
             "delegationEnabled": config.delegation_enabled,
+            "effectiveArm": effective_arm,
+            "runtimeToolInventories": attempt_inventories,
+            "toolInventoryMatchesArm": tool_inventory_matches_arm,
+            "taskCallCount": sum(1 for t in review_trace.tools if t.get("tool") == "task"),
             "toolCalls": review_trace.tools,
             "todoSnapshots": review_trace.todo_snapshots,
             "summaryRationales": trace_rationales,
@@ -3002,3 +3036,147 @@ def run_benchmark(
     export_report_json(run_dir / "report.json", report)
     export_report_csv(run_dir / "report.csv", outcomes, config.k_values)
     return report
+
+
+def _summarize_ablation_arm(run_dir: Path) -> dict[str, Any]:
+    """Business purpose: Load one completed P14 run directory and summarize its observed arm metrics.
+
+    Business rules:
+    - Reuses saved manifest.json, report.json, trials.jsonl, and traces/*.json without rescoring or mutating receipts.
+    - Separates runtime tool inventory verification from config intent and reports N/A when token/review data is absent.
+
+    Execution flow:
+    1. Load manifest, report, and trial records from run_dir.
+    2. Inspect every trace file for effectiveArm, toolInventoryMatchesArm, taskCallCount, and toolCalls.
+    3. Return paired summary metrics and inventory verification flags.
+
+    Failure cases:
+    - Missing manifest.json, report.json, trials.jsonl, or trace files raise FileNotFoundError/ValueError.
+
+    Side effects:
+    - Read-only filesystem inspection.
+    """
+    manifest = json.loads((run_dir / "manifest.json").read_text(encoding="utf-8"))
+    report = json.loads((run_dir / "report.json").read_text(encoding="utf-8"))
+    trials = [
+        json.loads(line)
+        for line in (run_dir / "trials.jsonl").read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+    traces: list[dict[str, Any]] = []
+    for trial in trials:
+        trace_rel = trial.get("trace_path") or trial.get("tracePath")
+        if not trace_rel:
+            raise ValueError(f"ABLATION_TRACE_PATH_MISSING:{trial.get('case_id') or trial.get('caseId')}")
+        traces.append(json.loads((run_dir / trace_rel).read_text(encoding="utf-8")))
+
+    total_tool_calls = sum(len(t.get("toolCalls") or []) for t in traces)
+    total_task_calls = sum(int(t.get("taskCallCount", 0)) for t in traces)
+    error_count = sum(1 for trial in trials if (trial.get("error_code") or trial.get("errorCode")) is not None)
+    all_inventories_verified = bool(traces) and all(bool(t.get("toolInventoryMatchesArm")) for t in traces)
+    effective_arms = sorted({str(t.get("effectiveArm") or "UNKNOWN") for t in traces})
+    usage = report.get("usage") or {}
+    return {
+        "runId": report.get("runId"),
+        "manifestSha256": manifest.get("manifestSha256"),
+        "promptsSha256": manifest.get("promptsSha256"),
+        "toolDescriptionsSha256": manifest.get("toolDescriptionsSha256"),
+        "runConfig": manifest.get("runConfig"),
+        "sourcePins": manifest.get("sourcePins"),
+        "trialCount": len(trials),
+        "effectiveArms": effective_arms,
+        "allToolInventoriesVerified": all_inventories_verified,
+        "toolCallCount": total_tool_calls,
+        "taskCallCount": total_task_calls,
+        "errorCount": error_count,
+        "semanticReliability": report.get("semanticReliability"),
+        "negativeControlMetrics": report.get("negativeControlMetrics"),
+        "faultRecovery": report.get("faultRecovery"),
+        "manualReviewMetrics": report.get("manualReviewMetrics"),
+        "usage": usage,
+    }
+
+
+def compare_ablation_runs(
+    *,
+    enabled_dir: Path,
+    disabled_dir: Path,
+    output_path: Path | None = None,
+) -> dict[str, Any]:
+    """Business purpose: Produce a reproducible paired ablation report from two P14 run directories.
+
+    Business rules:
+    - Both arms must share identical cases, repository pins, corpus pins, rule-set pins, gold rubric, locale, split, and model.
+    - Enabled arm must have task in manifest toolDescriptionsSha256 and every trace's runtimeToolInventories; disabled arm must omit task.
+    - Never fabricates recall, false-positive rates, or physical token/cost metrics when unreviewed or offline.
+
+    Execution flow:
+    1. Load and summarize both completed P14 run directories.
+    2. Assert paired parity across dataset, pins, model, locale, split, and trial count.
+    3. Verify distinct manifest tool/prompt hashes and runtime trace tool inventories for both arms.
+    4. Assemble paired comparison dictionary and optionally persist to output_path.
+
+    Failure cases:
+    - Raises ValueError on paired-pin mismatch, missing runtime inventory verification, or non-distinct arm inventories.
+
+    Side effects:
+    - Optionally writes paired comparison JSON to output_path.
+    """
+    enabled = _summarize_ablation_arm(enabled_dir)
+    disabled = _summarize_ablation_arm(disabled_dir)
+
+    shared_pin_keys = (
+        "casesDatasetSha256",
+        "repoPinsSha256",
+        "corpusPinsSha256",
+        "ruleSetPinsSha256",
+        "goldRubricSha256",
+    )
+    for key in shared_pin_keys:
+        if enabled["sourcePins"].get(key) != disabled["sourcePins"].get(key):
+            raise ValueError(f"ABLATION_PAIR_PIN_MISMATCH:{key}")
+    for cfg_key in ("mode", "split", "trials_per_case", "locale", "model_route"):
+        if (enabled["runConfig"] or {}).get(cfg_key) != (disabled["runConfig"] or {}).get(cfg_key):
+            raise ValueError(f"ABLATION_PAIR_CONFIG_MISMATCH:{cfg_key}")
+    if (enabled["runConfig"] or {}).get("delegation_enabled") is not True:
+        raise ValueError("ABLATION_ENABLED_ARM_NOT_TRUE")
+    if (disabled["runConfig"] or {}).get("delegation_enabled") is not False:
+        raise ValueError("ABLATION_DISABLED_ARM_NOT_FALSE")
+    if "task" not in (enabled["toolDescriptionsSha256"] or {}):
+        raise ValueError("ABLATION_ENABLED_MANIFEST_MISSING_TASK")
+    if "task" in (disabled["toolDescriptionsSha256"] or {}):
+        raise ValueError("ABLATION_DISABLED_MANIFEST_CONTAINS_TASK")
+    if not enabled["allToolInventoriesVerified"] or enabled["effectiveArms"] != ["DELEGATION_ENABLED"]:
+        raise ValueError("ABLATION_ENABLED_RUNTIME_INVENTORY_UNVERIFIED")
+    if not disabled["allToolInventoriesVerified"] or disabled["effectiveArms"] != ["DELEGATION_DISABLED"]:
+        raise ValueError("ABLATION_DISABLED_RUNTIME_INVENTORY_UNVERIFIED")
+
+    comparison = {
+        "schemaVersion": "LCSP_ABLATION_COMPARISON_V1",
+        "pairedParity": {
+            "casesDatasetSha256": enabled["sourcePins"].get("casesDatasetSha256"),
+            "repoPinsSha256": enabled["sourcePins"].get("repoPinsSha256"),
+            "corpusPinsSha256": enabled["sourcePins"].get("corpusPinsSha256"),
+            "ruleSetPinsSha256": enabled["sourcePins"].get("ruleSetPinsSha256"),
+            "goldRubricSha256": enabled["sourcePins"].get("goldRubricSha256"),
+            "mode": (enabled["runConfig"] or {}).get("mode"),
+            "split": (enabled["runConfig"] or {}).get("split"),
+            "locale": (enabled["runConfig"] or {}).get("locale"),
+            "modelRoute": (enabled["runConfig"] or {}).get("model_route"),
+            "trialsPerCase": (enabled["runConfig"] or {}).get("trials_per_case"),
+            "manifestDigestsDistinct": enabled["manifestSha256"] != disabled["manifestSha256"],
+        },
+        "arms": {
+            "delegationEnabled": enabled,
+            "delegationDisabled": disabled,
+        },
+        "deltas": {
+            "toolCallCountDelta": enabled["toolCallCount"] - disabled["toolCallCount"],
+            "taskCallCountDelta": enabled["taskCallCount"] - disabled["taskCallCount"],
+            "errorCountDelta": enabled["errorCount"] - disabled["errorCount"],
+        },
+    }
+    if output_path is not None:
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        output_path.write_text(json.dumps(comparison, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    return comparison
