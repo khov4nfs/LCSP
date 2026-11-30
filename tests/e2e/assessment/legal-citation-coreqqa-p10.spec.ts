@@ -1,4 +1,8 @@
 import { expect, test } from "@playwright/test";
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 
 const ASSESSMENT_ID = "11111111-1111-4111-8111-111111111111";
 const V1_DOC_ROW_ID = "22222222-2222-4222-8222-222222222222";
@@ -6,64 +10,133 @@ const V1_VERSION_ID = "33333333-3333-4333-8333-333333333333";
 const REQ_1_ID = "66666666-6666-4666-8666-666666666661";
 const REQ_2_ID = "66666666-6666-4666-8666-666666666662";
 
-const CHUNKS = [
-  {
-    id: "55555555-5555-4555-8555-555555555551",
-    locator: "art-1::cl-1",
-    content: "Điều 1. Phạm vi điều chỉnh về bảo vệ dữ liệu cá nhân.",
-    contentSha256: `sha256:${"b".repeat(64)}`,
-    hierarchy: { article: "Điều 1", clause: "Khoản 1" },
-    legalEffectStatus: "EFFECTIVE",
-    legalStatusSourceRef:
-      "https://congbao.chinhphu.vn/van-ban/luat-so-91-2025-qh15-45578.htm",
-    pageStart: 1,
-    pageEnd: 1,
-  },
-  ...Array.from({ length: 24 }, (_, idx) => ({
-    id: `55555555-5555-4555-8555-${String(555555555600 + idx).padStart(12, "0")}`,
-    locator: `art-${idx + 2}::cl-1`,
-    content: `Điều ${idx + 2}. Quy định chung về xử lý dữ liệu cá nhân (${idx + 2}).`,
-    contentSha256: `sha256:${"d".repeat(64)}`,
-    hierarchy: { article: `Điều ${idx + 2}`, clause: "Khoản 1" },
-    legalEffectStatus: "EFFECTIVE",
-    legalStatusSourceRef:
-      "https://congbao.chinhphu.vn/van-ban/luat-so-91-2025-qh15-45578.htm",
-    pageStart: idx + 2,
-    pageEnd: idx + 2,
-  })),
-  {
-    id: "55555555-5555-4555-8555-555555555552",
-    locator: "art-20::cl-2",
-    content:
-      "2. Cơ quan, tổ chức, cá nhân chuyển dữ liệu cá nhân xuyên biên giới phải lập hồ sơ đánh giá tác động, trừ trường hợp quy định tại khoản 6 Điều này.",
-    contentSha256: `sha256:${"a".repeat(64)}`,
-    hierarchy: { article: "Điều 20", clause: "Khoản 2" },
-    legalEffectStatus: "EFFECTIVE",
-    legalStatusSourceRef:
-      "https://congbao.chinhphu.vn/van-ban/luat-so-91-2025-qh15-45578.htm",
-    pageStart: 25,
-    pageEnd: 25,
-  },
-  {
-    id: "55555555-5555-4555-8555-555555555553",
-    locator: "art-20::cl-6",
-    content:
-      "6. Các trường hợp không phải thực hiện quy định về đánh giá tác động chuyển dữ liệu cá nhân xuyên biên giới bao gồm cơ quan nhà nước có thẩm quyền.",
-    contentSha256: `sha256:${"c".repeat(64)}`,
-    hierarchy: { article: "Điều 20", clause: "Khoản 6" },
-    legalEffectStatus: "EFFECTIVE",
-    legalStatusSourceRef:
-      "https://congbao.chinhphu.vn/van-ban/luat-so-91-2025-qh15-45578.htm",
-    pageStart: 25,
-    pageEnd: 25,
-  },
-];
+const sha256Ref = (value: string | Buffer) =>
+  `sha256:${createHash("sha256").update(value).digest("hex")}`;
 
-test("P10 COREQQA E2E: Assessment HITL multiple citations + missing source + keyboard + answer/resume + historical /laws pagination + mobile", async ({
+function loadOfficialCorpusFixture() {
+  const corpusDir = resolve(
+    process.cwd(),
+    "deepagents/evals/corpora/lcsp-402-vn-cong-bao-v1",
+  );
+  const manifest = JSON.parse(
+    readFileSync(resolve(corpusDir, "manifest.json"), "utf8"),
+  ) as {
+    documents: Array<{
+      number: string;
+      sourcePage: string;
+      downloadUrl: string;
+      file: string;
+      bytes: number;
+      sha256: string;
+    }>;
+  };
+  const entry = manifest.documents.find((d) => d.number === "91-2025-QH15");
+  if (!entry) throw new Error("91-2025-QH15 missing from manifest.json");
+
+  const pdfPath = resolve(corpusDir, entry.file);
+  const pdfBytes = readFileSync(pdfPath);
+  const pdfText = execFileSync("pdftotext", [pdfPath, "-"], {
+    encoding: "utf8",
+  });
+
+  const slice = (startMarker: string, endMarker: string) => {
+    const start = pdfText.indexOf(startMarker);
+    if (start < 0) throw new Error(`Missing marker: ${startMarker}`);
+    const end = pdfText.indexOf(endMarker, start);
+    if (end < start) throw new Error(`Missing end marker: ${endMarker}`);
+    return pdfText.slice(start, end + endMarker.length);
+  };
+
+  const art1Text = slice(
+    "Điều 1. Phạm vi điều chỉnh",
+    "cơ quan, tổ chức, cá nhân có liên quan.",
+  );
+  const art20Cl2Text = slice(
+    "2. Cơ quan, tổ chức, cá nhân chuyển dữ liệu cá nhân xuyên biên giới thực hiện",
+    "trừ trường hợp quy định tại khoản 6 Điều này.",
+  );
+  const art20Cl6Text = slice(
+    "6. Các trường hợp không phải thực hiện quy định về đánh giá tác động chuyển",
+    "d) Các trường hợp khác theo quy định của Chính phủ.",
+  );
+
+  // Split remaining real PDF articles into coherent pages before Điều 20 so pagination
+  // naturally places Điều 20 khoản 2 & khoản 6 on page 2 (total = 27, pageSize = 25).
+  const fillerArticles = Array.from({ length: 24 }, (_, idx) => {
+    const articleNum = idx + 2;
+    const marker = `Điều ${articleNum}.`;
+    const pos = pdfText.indexOf(marker);
+    const snippet =
+      pos >= 0
+        ? pdfText
+            .slice(pos, pos + 180)
+            .replace(/\s+/g, " ")
+            .trim()
+        : `${marker} (91/2025/QH15)`;
+    return {
+      id: `55555555-5555-4555-8555-${String(555555555600 + idx).padStart(12, "0")}`,
+      locator: `art-${articleNum}::cl-1`,
+      content: snippet,
+      contentSha256: sha256Ref(snippet),
+      hierarchy: { article: `Điều ${articleNum}`, clause: "Khoản 1" },
+      legalEffectStatus: "EFFECTIVE",
+      legalStatusSourceRef: entry.sourcePage,
+      pageStart: idx + 2,
+      pageEnd: idx + 2,
+    };
+  });
+
+  const chunks = [
+    {
+      id: "55555555-5555-4555-8555-555555555551",
+      locator: "art-1::cl-1",
+      content: art1Text,
+      contentSha256: sha256Ref(art1Text),
+      hierarchy: { article: "Điều 1", clause: "Khoản 1" },
+      legalEffectStatus: "EFFECTIVE",
+      legalStatusSourceRef: entry.sourcePage,
+      pageStart: 1,
+      pageEnd: 1,
+    },
+    ...fillerArticles,
+    {
+      id: "55555555-5555-4555-8555-555555555552",
+      locator: "art-20::cl-2",
+      content: art20Cl2Text,
+      contentSha256: sha256Ref(art20Cl2Text),
+      hierarchy: { article: "Điều 20", clause: "Khoản 2" },
+      legalEffectStatus: "EFFECTIVE",
+      legalStatusSourceRef: entry.sourcePage,
+      pageStart: 25,
+      pageEnd: 25,
+    },
+    {
+      id: "55555555-5555-4555-8555-555555555553",
+      locator: "art-20::cl-6",
+      content: art20Cl6Text,
+      contentSha256: sha256Ref(art20Cl6Text),
+      hierarchy: { article: "Điều 20", clause: "Khoản 6" },
+      legalEffectStatus: "EFFECTIVE",
+      legalStatusSourceRef: entry.sourcePage,
+      pageStart: 25,
+      pageEnd: 25,
+    },
+  ];
+
+  return { entry, pdfBytes, art1Text, art20Cl2Text, art20Cl6Text, chunks };
+}
+
+test("P10 COREQQA E2E: Assessment HITL multiple citations + missing source + Findings + keyboard + answer/unknown/resume + real corpus /laws reader + mobile", async ({
   page,
 }) => {
   const baseURL = test.info().project.use.baseURL;
   if (!baseURL) throw new Error("Playwright baseURL is required");
+
+  const { entry, pdfBytes, art1Text, art20Cl2Text, art20Cl6Text, chunks } =
+    loadOfficialCorpusFixture();
+
+  const pageErrors: string[] = [];
+  page.on("pageerror", (err) => pageErrors.push(err.message));
 
   await page.setViewportSize({ width: 1280, height: 800 });
 
@@ -78,7 +151,9 @@ test("P10 COREQQA E2E: Assessment HITL multiple citations + missing source + key
   ]);
 
   let answeredReq1 = false;
-  let answerPayload: unknown = null;
+  let answeredReq2 = false;
+  let answerPayload1: Record<string, unknown> | null = null;
+  let answerPayload2: Record<string, unknown> | null = null;
 
   await page.route("**/api/auth/me", (route) =>
     route.fulfill({
@@ -95,6 +170,48 @@ test("P10 COREQQA E2E: Assessment HITL multiple citations + missing source + key
     }),
   );
 
+  await page.route("**/api/assessments?*", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        ok: true,
+        data: {
+          items: [
+            {
+              assessment_id: ASSESSMENT_ID,
+              name: "VN Privacy 91/2025/QH15 Assessment",
+              lifecycle: { state: "ACTIVE", assessmentRevision: 3 },
+              updated_at: "2026-10-11T10:02:00.000Z",
+            },
+          ],
+          next_cursor: null,
+        },
+      }),
+    }),
+  );
+
+  await page.route("**/api/assessments", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        ok: true,
+        data: {
+          items: [
+            {
+              assessment_id: ASSESSMENT_ID,
+              name: "VN Privacy 91/2025/QH15 Assessment",
+              lifecycle: { state: "ACTIVE", assessmentRevision: 3 },
+              updated_at: "2026-10-11T10:02:00.000Z",
+            },
+          ],
+          next_cursor: null,
+        },
+      }),
+    }),
+  );
+
   await page.route(`**/api/assessments/${ASSESSMENT_ID}**`, async (route) => {
     const url = new URL(route.request().url());
     const suffix = url.pathname.slice(
@@ -105,7 +222,7 @@ test("P10 COREQQA E2E: Assessment HITL multiple citations + missing source + key
       return route.fulfill({
         status: 200,
         contentType: "application/pdf",
-        body: Buffer.from("%PDF-1.4\n%Official 91-2025-QH15\n"),
+        body: pdfBytes,
       });
     }
 
@@ -116,16 +233,13 @@ test("P10 COREQQA E2E: Assessment HITL multiple citations + missing source + key
 
       let resolvedPage = reqPage;
       let matchedLocator: string | null = null;
-      if (locator === "art-20::cl-2") {
+      if (locator === "art-20::cl-2" || locator === "art-20::cl-6") {
         resolvedPage = pageSize >= 27 ? 1 : 2;
-        matchedLocator = "art-20::cl-2";
-      } else if (locator === "art-20::cl-6") {
-        resolvedPage = pageSize >= 27 ? 1 : 2;
-        matchedLocator = "art-20::cl-6";
+        matchedLocator = locator;
       }
 
       const start = (resolvedPage - 1) * pageSize;
-      const items = CHUNKS.slice(start, start + pageSize);
+      const items = chunks.slice(start, start + pageSize);
 
       return route.fulfill({
         status: 200,
@@ -135,22 +249,21 @@ test("P10 COREQQA E2E: Assessment HITL multiple citations + missing source + key
           data: {
             assessmentId: ASSESSMENT_ID,
             legalSourceVersionId: V1_VERSION_ID,
-            sourceName: "Vietnamese Privacy Corpus",
+            sourceName: "Công báo điện tử CHXHCN Việt Nam",
             version: "v1-2025",
             document: {
               id: V1_DOC_ROW_ID,
               documentId: "91-2025-QH15",
               title: "Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15",
-              sourceUrl:
-                "https://congbao.chinhphu.vn/van-ban/luat-so-91-2025-qh15-45578.htm",
+              sourceUrl: entry.downloadUrl,
               sourceEffectStatus: "EFFECTIVE",
               effectiveDate: "2026-01-01",
-              chunkCount: CHUNKS.length,
+              chunkCount: chunks.length,
               hasOriginal: true,
             },
             chunks: {
               items,
-              total: CHUNKS.length,
+              total: chunks.length,
               page: resolvedPage,
               pageSize,
             },
@@ -164,7 +277,10 @@ test("P10 COREQQA E2E: Assessment HITL multiple citations + missing source + key
       suffix === `/human-requests/${REQ_1_ID}/answers` &&
       route.request().method() === "POST"
     ) {
-      answerPayload = route.request().postDataJSON();
+      answerPayload1 = route.request().postDataJSON() as Record<
+        string,
+        unknown
+      >;
       answeredReq1 = true;
       return route.fulfill({
         status: 200,
@@ -173,234 +289,509 @@ test("P10 COREQQA E2E: Assessment HITL multiple citations + missing source + key
           ok: true,
           data: {
             requestId: REQ_1_ID,
-            status: "ANSWERED",
-            resumed: true,
+            requestRevision: 1,
+            caseRevision: 2,
+            status: "RESOLVED",
+            factId: null,
+            resumed: false,
+            replayed: false,
           },
         }),
       });
     }
 
-    let data: unknown;
-    if (suffix === "" || suffix === "/") {
-      data = {
-        assessment_id: ASSESSMENT_ID,
-        name: "VN Privacy 91/2025/QH15 Assessment",
-        owner_id: "owner-1",
-        lifecycle: { state: "ACTIVE", assessmentRevision: 3 },
-        runtime: {
-          threadId: "22222222-2222-4222-8222-222222222222",
-          rootAgentVersion: "root-1",
-          checkpointNamespace: "88888888-8888-4888-8888-888888888889",
-          checkpointId: "ckpt-1",
-          currentExecutionId: "33333333-3333-4333-8333-333333333333",
-          executionState: answeredReq1 ? "RUNNING" : "INTERRUPTED",
-          eventSequence: 12,
-          startedAt: "2026-10-11T10:00:00.000Z",
-          lastResumedAt: answeredReq1 ? "2026-10-11T10:02:00.000Z" : null,
-          updatedAt: "2026-10-11T10:02:00.000Z",
-        },
-        case: {
-          caseRevision: 1,
-          auditRequestRevision: 0,
-          auditMode: "CUSTOMER_SELECTED",
-          ruleSetVersionId: "44444444-4444-4444-8444-444444444444",
-          ruleSet: {
-            ruleSetVersionId: "44444444-4444-4444-8444-444444444444",
-            version: "2026.10.p1",
-            legalSourceVersion: "v1-2025",
-            legalRequirementCount: 2,
-            assessmentRuleCount: 2,
+    if (
+      suffix === `/human-requests/${REQ_2_ID}/answers` &&
+      route.request().method() === "POST"
+    ) {
+      answerPayload2 = route.request().postDataJSON() as Record<
+        string,
+        unknown
+      >;
+      answeredReq2 = true;
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          ok: true,
+          data: {
+            requestId: REQ_2_ID,
+            requestRevision: 1,
+            caseRevision: 2,
+            status: "OPEN",
+            factId: null,
+            resumed: true,
+            replayed: false,
           },
-          repositorySnapshotId: "55555555-5555-4555-8555-555555555555",
-          repositoryScanJobId: "job-1",
-          repositoryCommit: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-          coverage: [],
-          decisions: [],
-          facts: [],
-          artifacts: [],
-        },
-        created_at: "2026-10-11T10:00:00.000Z",
-        updated_at: "2026-10-11T10:02:00.000Z",
-        correlationId: "corr-p10-e2e",
-      };
-    } else if (suffix === "/events") {
-      data = {
-        assessmentId: ASSESSMENT_ID,
-        events: [],
-        hasMore: false,
-        nextAfterSequence: null,
-      };
-    } else if (suffix === "/repository-setup") {
-      data = {
-        assessmentId: ASSESSMENT_ID,
-        lifecycle: { state: "ACTIVE", assessmentRevision: 3 },
-        connection: null,
-        snapshot: null,
-        scanJob: null,
-      };
-    } else if (suffix === "/human-requests") {
-      data = {
-        caseRevision: 1,
-        requests: [
-          {
-            requestId: REQ_1_ID,
-            requestRevision: 0,
-            openedCaseRevision: 1,
-            status: answeredReq1 ? "ANSWERED" : "OPEN",
-            checkpointId: null,
-            resolvedFactId: null,
-            answers: [],
-            dependencies: [
+        }),
+      });
+    }
+
+    if (suffix === "" || suffix === "/") {
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          ok: true,
+          data: {
+            assessment_id: ASSESSMENT_ID,
+            name: "VN Privacy 91/2025/QH15 Assessment",
+            owner_id: "owner-1",
+            lifecycle: { state: "ACTIVE", assessmentRevision: 3 },
+            runtime: {
+              threadId: "22222222-2222-4222-8222-222222222222",
+              rootAgentVersion: "root-1",
+              checkpointNamespace: "88888888-8888-4888-8888-888888888889",
+              checkpointId: "ckpt-1",
+              currentExecutionId: "33333333-3333-4333-8333-333333333333",
+              executionState: answeredReq1 ? "RUNNING" : "INTERRUPTED",
+              eventSequence: 12,
+              startedAt: "2026-10-11T10:00:00.000Z",
+              lastResumedAt: answeredReq1 ? "2026-10-11T10:02:00.000Z" : null,
+              updatedAt: "2026-10-11T10:02:00.000Z",
+            },
+            case: {
+              caseRevision: answeredReq1 ? 2 : 1,
+              auditRequestRevision: 1,
+              auditMode: "CUSTOMER_SELECTED",
+              ruleSetVersionId: "44444444-4444-4444-8444-444444444444",
+              ruleSet: {
+                ruleSetVersionId: "44444444-4444-4444-8444-444444444444",
+                version: "2026.10.p1",
+                legalSourceVersion: "v1-2025",
+                legalRequirementCount: 2,
+                assessmentRuleCount: 2,
+              },
+              repositorySnapshotId: "55555555-5555-4555-8555-555555555555",
+              repositoryScanJobId: "job-1",
+              repositoryCommit: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              coverage: [
+                {
+                  assessmentRuleId: "RULE-CROSS-BORDER",
+                  assessmentRuleVersion: "1.0.0",
+                  resolutionState: "RESOLVED",
+                  currentDecisionId: "99999999-9999-4999-8999-999999999991",
+                  decisionRevision: 1,
+                  concept: "Đánh giá tác động chuyển dữ liệu xuyên biên giới",
+                },
+              ],
+              decisions: [
+                {
+                  decisionId: "99999999-9999-4999-8999-999999999991",
+                  assessmentId: ASSESSMENT_ID,
+                  assessmentRuleId: "RULE-CROSS-BORDER",
+                  scopeId: "ASSESSMENT",
+                  decisionRevision: 1,
+                  state: "ACCEPTED",
+                  decision: {
+                    assessmentRuleId: "RULE-CROSS-BORDER",
+                    assessmentRuleVersion: "1.0.0",
+                    scopeId: "ASSESSMENT",
+                    ruleSetVersionId: "44444444-4444-4444-8444-444444444444",
+                    repositorySnapshotId:
+                      "55555555-5555-4555-8555-555555555555",
+                    repositoryCommit:
+                      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                    caseRevision: 1,
+                    legalContextRefs: [{ legalContextId: "LC-1" }],
+                    applicability: "APPLICABLE",
+                    rationale:
+                      "Hệ thống chuyển dữ liệu cá nhân xuyên biên giới nhưng chưa có hồ sơ đánh giá tác động theo Khoản 2 Điều 20.",
+                    references: [
+                      {
+                        type: "ASSESSMENT_EVIDENCE",
+                        evidenceId: "88888888-8888-4888-8888-888888888888",
+                      },
+                    ],
+                    criteria: [
+                      {
+                        criterionId: "CRIT-TIA-1",
+                        outcome: "NOT_MET",
+                        rationale:
+                          "Chưa lập hồ sơ đánh giá tác động chuyển dữ liệu xuyên biên giới.",
+                        references: [
+                          {
+                            type: "ASSESSMENT_EVIDENCE",
+                            evidenceId: "88888888-8888-4888-8888-888888888888",
+                          },
+                        ],
+                      },
+                    ],
+                    compliance: "NON_COMPLIANT",
+                  },
+                  createdAt: "2026-10-11T10:00:40.000Z",
+                },
+              ],
+              facts: [],
+              artifacts: [],
+            },
+            created_at: "2026-10-11T10:00:00.000Z",
+            updated_at: "2026-10-11T10:02:00.000Z",
+            correlationId: "corr-p10-e2e",
+          },
+        }),
+      });
+    }
+
+    if (suffix === "/events") {
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          ok: true,
+          data: {
+            assessmentId: ASSESSMENT_ID,
+            events: [
               {
+                eventId: "00000000-0000-4000-8000-000000000001",
+                assessmentId: ASSESSMENT_ID,
+                threadId: "22222222-2222-4222-8222-222222222222",
+                sequence: 1,
+                timestamp: "2026-10-11T10:00:14.000Z",
+                actorType: "API",
+                eventType: "DECISION_ACCEPTED",
+                payload: {
+                  decisionId: "99999999-9999-4999-8999-999999999991",
+                  assessmentRuleId: "RULE-CROSS-BORDER",
+                  decisionRevision: 1,
+                },
+              },
+            ],
+            hasMore: false,
+            nextAfterSequence: null,
+          },
+        }),
+      });
+    }
+
+    if (suffix === "/repository-setup") {
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          ok: true,
+          data: {
+            assessmentId: ASSESSMENT_ID,
+            lifecycle: { state: "ACTIVE", assessmentRevision: 3 },
+            connection: null,
+            snapshot: null,
+            scanJob: null,
+          },
+        }),
+      });
+    }
+
+    if (suffix === "/human-requests") {
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          ok: true,
+          data: {
+            caseRevision: answeredReq1 ? 2 : 1,
+            requests: [
+              {
+                requestId: REQ_1_ID,
+                requestRevision: 0,
+                openedCaseRevision: 1,
+                status: answeredReq1 ? "RESOLVED" : "OPEN",
+                checkpointId: null,
+                resolvedFactId: null,
+                answers: answeredReq1
+                  ? [
+                      {
+                        idempotencyKey: "ans-key-1",
+                        requestDigest: "a".repeat(64),
+                        actorId: "owner-1",
+                        answeredAt: "2026-10-11T10:02:00.000Z",
+                        caseRevision: 1,
+                        requestRevision: 0,
+                        doesNotKnow: false,
+                        answer: "true",
+                      },
+                    ]
+                  : [],
+                dependencies: [
+                  {
+                    assessmentRuleId: "RULE-CROSS-BORDER",
+                    criterionIds: ["CRIT-TIA-1"],
+                  },
+                ],
+                factNeed: null,
                 assessmentRuleId: "RULE-CROSS-BORDER",
                 criterionIds: ["CRIT-TIA-1"],
-              },
-            ],
-            factNeed: null,
-            assessmentRuleId: "RULE-CROSS-BORDER",
-            criterionIds: ["CRIT-TIA-1"],
-            question:
-              "Hệ thống có chuyển dữ liệu cá nhân xuyên biên giới hoặc thuộc trường hợp miễn trừ khoản 6 Điều 20 không?",
-            unresolvedFact:
-              "Chưa xác định luồng chuyển dữ liệu cá nhân xuyên biên giới.",
-            decisionImpact: [
-              "Xác định nghĩa vụ lập hồ sơ đánh giá tác động theo Khoản 2 Điều 20 Luật 91/2025/QH15.",
-            ],
-            resolutionAttempts: ["Đã kiểm tra cấu hình dịch vụ API."],
-            controlType: "BOOLEAN",
-            choices: [],
-            legalCitations: [
-              {
-                documentId: "91-2025-QH15",
-                documentRowId: V1_DOC_ROW_ID,
-                documentTitle: "Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15",
-                legalSourceVersionId: V1_VERSION_ID,
-                locator: "art-20::cl-2",
-                contentSha256: CHUNKS[25].contentSha256,
-                rawContent: CHUNKS[25].content,
-                sourceUrl:
-                  "https://congbao.chinhphu.vn/van-ban/luat-so-91-2025-qh15-45578.htm",
-                provenanceVerified: true,
-                citationRole: "RULE_CONTEXT",
-                criterionIds: [],
-                legalRequirementTitles: [
-                  "Lập hồ sơ đánh giá tác động chuyển dữ liệu xuyên biên giới",
+                question:
+                  "Hệ thống có thực hiện chuyển dữ liệu cá nhân xuyên biên giới không?",
+                unresolvedFact:
+                  "Chưa xác định luồng chuyển dữ liệu cá nhân xuyên biên giới.",
+                decisionImpact: [
+                  "Xác định nghĩa vụ lập hồ sơ đánh giá tác động theo Khoản 2 Điều 20 Luật 91/2025/QH15.",
+                ],
+                resolutionAttempts: ["Đã kiểm tra cấu hình dịch vụ API."],
+                controlType: "BOOLEAN",
+                choices: [],
+                legalCitations: [
+                  {
+                    documentId: "91-2025-QH15",
+                    documentRowId: V1_DOC_ROW_ID,
+                    documentTitle:
+                      "Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15",
+                    legalSourceVersionId: V1_VERSION_ID,
+                    locator: "art-20::cl-2",
+                    contentSha256: chunks[25].contentSha256,
+                    rawContent: art20Cl2Text,
+                    sourceUrl: entry.downloadUrl,
+                    provenanceVerified: true,
+                    citationRole: "RULE_CONTEXT",
+                    criterionIds: [],
+                    legalRequirementTitles: [
+                      "Lập hồ sơ đánh giá tác động chuyển dữ liệu xuyên biên giới",
+                    ],
+                  },
+                  {
+                    documentId: "91-2025-QH15",
+                    documentRowId: V1_DOC_ROW_ID,
+                    documentTitle:
+                      "Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15",
+                    legalSourceVersionId: V1_VERSION_ID,
+                    locator: "art-20::cl-6",
+                    contentSha256: chunks[26].contentSha256,
+                    rawContent: art20Cl6Text,
+                    sourceUrl: entry.downloadUrl,
+                    provenanceVerified: true,
+                    citationRole: "RULE_CONTEXT",
+                    criterionIds: [],
+                    legalRequirementTitles: [
+                      "Miễn trừ đánh giá tác động chuyển dữ liệu xuyên biên giới",
+                    ],
+                  },
                 ],
               },
               {
-                documentId: "91-2025-QH15",
-                documentRowId: V1_DOC_ROW_ID,
-                documentTitle: "Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15",
-                legalSourceVersionId: V1_VERSION_ID,
-                locator: "art-20::cl-6",
-                contentSha256: CHUNKS[26].contentSha256,
-                rawContent: CHUNKS[26].content,
-                sourceUrl:
-                  "https://congbao.chinhphu.vn/van-ban/luat-so-91-2025-qh15-45578.htm",
-                provenanceVerified: true,
-                citationRole: "RULE_CONTEXT",
-                criterionIds: [],
-                legalRequirementTitles: [
-                  "Miễn trừ đánh giá tác động chuyển dữ liệu xuyên biên giới",
+                requestId: REQ_2_ID,
+                requestRevision: 0,
+                openedCaseRevision: 1,
+                status: "OPEN",
+                checkpointId: null,
+                resolvedFactId: null,
+                answers: answeredReq2
+                  ? [
+                      {
+                        idempotencyKey: "ans-key-2",
+                        requestDigest: "b".repeat(64),
+                        actorId: "owner-1",
+                        answeredAt: "2026-10-11T10:02:10.000Z",
+                        caseRevision: 2,
+                        requestRevision: 0,
+                        doesNotKnow: true,
+                        answer: null,
+                      },
+                    ]
+                  : [],
+                dependencies: [
+                  {
+                    assessmentRuleId: "RULE-MISSING-SOURCE",
+                    criterionIds: [],
+                  },
                 ],
-              },
-            ],
-          },
-          {
-            requestId: REQ_2_ID,
-            requestRevision: 0,
-            openedCaseRevision: 1,
-            status: "OPEN",
-            checkpointId: null,
-            resolvedFactId: null,
-            answers: [],
-            dependencies: [
-              {
+                factNeed: null,
                 assessmentRuleId: "RULE-MISSING-SOURCE",
                 criterionIds: [],
-              },
-            ],
-            factNeed: null,
-            assessmentRuleId: "RULE-MISSING-SOURCE",
-            criterionIds: [],
-            question: "Hệ thống có lưu trữ nhật ký truy cập dữ liệu không?",
-            unresolvedFact: "Chưa có bằng chứng nhật ký truy cập.",
-            decisionImpact: ["Cập nhật trạng thái đánh giá."],
-            resolutionAttempts: ["Đã rà soát cấu hình logging."],
-            controlType: "BOOLEAN",
-            choices: [],
-            legalCitations: [
-              {
-                documentId: "91-2025-QH15",
-                documentRowId: null,
-                documentTitle: "Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15",
-                legalSourceVersionId: V1_VERSION_ID,
-                locator: "art-99::cl-1",
-                contentSha256: null,
-                rawContent: null,
-                sourceUrl: null,
-                provenanceVerified: false,
-                citationRole: "RULE_CONTEXT",
-                criterionIds: [],
-                legalRequirementTitles: ["Quy định chưa được xác minh"],
+                question: "Hệ thống có lưu trữ nhật ký truy cập dữ liệu không?",
+                unresolvedFact: "Chưa có bằng chứng nhật ký truy cập.",
+                decisionImpact: ["Cập nhật trạng thái đánh giá."],
+                resolutionAttempts: ["Đã rà soát cấu hình logging."],
+                controlType: "BOOLEAN",
+                choices: [],
+                legalCitations: [
+                  {
+                    documentId: "91-2025-QH15",
+                    documentRowId: null,
+                    documentTitle:
+                      "Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15",
+                    legalSourceVersionId: V1_VERSION_ID,
+                    locator: "art-99::cl-1",
+                    contentSha256: null,
+                    rawContent: null,
+                    sourceUrl: null,
+                    provenanceVerified: false,
+                    citationRole: "RULE_CONTEXT",
+                    criterionIds: [],
+                    legalRequirementTitles: ["Quy định chưa được xác minh"],
+                  },
+                ],
               },
             ],
           },
-        ],
-      };
-    } else if (suffix === "/rules") {
-      data = {
-        assessmentId: ASSESSMENT_ID,
-        auditMode: "CUSTOMER_SELECTED",
-        auditRevision: 1,
-        ruleSetVersionId: "44444444-4444-4444-8444-444444444444",
-        ruleSetDigest: `sha256:${"d".repeat(64)}`,
-        repositorySnapshotId: "55555555-5555-4555-8555-555555555555",
-        repositoryCommit: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-        latestRequestId: null,
-        latestRequestStatus: null,
-        total: 0,
-        offset: 0,
-        nextOffset: null,
-        groups: [],
-        groupingState: "APPROVED",
-        localizationState: "READY",
-        excludedRuleCount: 0,
-        rules: [],
-      };
-    } else {
-      data = {};
+        }),
+      });
+    }
+
+    if (suffix === "/rules") {
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          ok: true,
+          data: {
+            assessmentId: ASSESSMENT_ID,
+            auditMode: "CUSTOMER_SELECTED",
+            auditRevision: 1,
+            ruleSetVersionId: "44444444-4444-4444-8444-444444444444",
+            ruleSetDigest: sha256Ref("vn-91-2025-ruleset"),
+            repositorySnapshotId: "55555555-5555-4555-8555-555555555555",
+            repositoryCommit: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            latestRequestId: null,
+            latestRequestStatus: null,
+            total: 1,
+            offset: 0,
+            nextOffset: null,
+            groups: [],
+            groupingState: "APPROVED",
+            localizationState: "READY",
+            excludedRuleCount: 0,
+            rules: [
+              {
+                assessmentRuleId: "RULE-CROSS-BORDER",
+                assessmentRuleVersion: "1.0.0",
+                membership: null,
+                concept: "Đánh giá tác động chuyển dữ liệu xuyên biên giới",
+                summary:
+                  "Kiểm tra nghĩa vụ lập hồ sơ đánh giá tác động chuyển dữ liệu cá nhân xuyên biên giới.",
+                legalRequirements: [
+                  {
+                    legalRequirementId: "REQ-TIA-1",
+                    title:
+                      "Lập và gửi hồ sơ đánh giá tác động chuyển dữ liệu xuyên biên giới",
+                    sources: [
+                      {
+                        documentId: "91-2025-QH15",
+                        locator: "art-20::cl-2",
+                        documentRowId: V1_DOC_ROW_ID,
+                        documentTitle:
+                          "Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15",
+                        legalSourceVersionId: V1_VERSION_ID,
+                        sourceUrl: entry.downloadUrl,
+                        effectiveStatus: "EFFECTIVE",
+                        effectiveDate: "2026-01-01",
+                        hasOriginal: true,
+                        rawContent: art20Cl2Text,
+                        contentSha256: chunks[25].contentSha256,
+                        provenanceVerified: true,
+                      },
+                      {
+                        documentId: "91-2025-QH15",
+                        locator: "art-20::cl-6",
+                        documentRowId: V1_DOC_ROW_ID,
+                        documentTitle:
+                          "Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15",
+                        legalSourceVersionId: V1_VERSION_ID,
+                        sourceUrl: entry.downloadUrl,
+                        effectiveStatus: "EFFECTIVE",
+                        effectiveDate: "2026-01-01",
+                        hasOriginal: true,
+                        rawContent: art20Cl6Text,
+                        contentSha256: chunks[26].contentSha256,
+                        provenanceVerified: true,
+                      },
+                    ],
+                  },
+                ],
+                progress: "READY",
+                decisionId: "99999999-9999-4999-8999-999999999991",
+              },
+            ],
+          },
+        }),
+      });
+    }
+
+    if (suffix === "/discovery-runs/latest") {
+      return route.fulfill({
+        status: 404,
+        contentType: "application/json",
+        body: JSON.stringify({
+          ok: false,
+          problem: {
+            type: "problem/not-found",
+            status: 404,
+            code: "ASSESSMENT_DISCOVERY_RUN_NOT_FOUND",
+            titleKey: "auth.errors.notFound.title",
+            detailKey: "auth.errors.notFound.detail",
+            requiredAction: "none",
+            correlationId: "corr-p10-e2e",
+          },
+        }),
+      });
+    }
+
+    if (suffix === "/runtime/control") {
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          ok: true,
+          data: {
+            assessmentId: ASSESSMENT_ID,
+            executionState: answeredReq1 ? "RUNNING" : "INTERRUPTED",
+            canPause: false,
+            canResume: false,
+            canCancel: false,
+            activeStopIntent: null,
+          },
+        }),
+      });
     }
 
     return route.fulfill({
       status: 200,
       contentType: "application/json",
-      body: JSON.stringify({ ok: true, data }),
+      body: JSON.stringify({ ok: true, data: {} }),
     });
   });
 
-  // 1. Open real Assessment workspace -> click Information requests tab -> verify multiple verified citations + missing-source state
+  // 1. Open Assessment workspace -> Information requests tab -> scroll HITL question card into view
   await page.goto(`/assessments/${ASSESSMENT_ID}`);
   await page.getByRole("tab", { name: /Information requests/i }).click();
+
+  const questionHeading = page.getByText(
+    "Hệ thống có thực hiện chuyển dữ liệu cá nhân xuyên biên giới không?",
+  );
+  await expect(questionHeading).toBeVisible();
+  await questionHeading.scrollIntoViewIfNeeded();
+
+  // Verify BOTH verified pinned citations' verbatim text & PINNED badge + missing-source state
+  await expect(
+    page.getByText(/phải lập hồ sơ đánh giá tác động/i).first(),
+  ).toBeVisible();
   await expect(
     page
-      .getByText(
-        /Hệ thống có lưu trữ nhật ký truy cập dữ liệu không\?|chuyển dữ liệu cá nhân xuyên biên giới/i,
-      )
+      .getByText(/không phải thực hiện quy định về đánh giá tác động/i)
       .first(),
   ).toBeVisible();
-  await expect(page.getByText(/art-20::cl-2|Điều 20/i).first()).toBeVisible();
-  await expect(page.getByText(/art-20::cl-6|Khoản 6/i).first()).toBeVisible();
+  await expect(page.getByText(/PINNED|Đã ghim/i).first()).toBeVisible();
   await expect(
-    page.getByText(/Hệ thống có lưu trữ nhật ký truy cập dữ liệu không\?/i),
+    page.getByText("Hệ thống có lưu trữ nhật ký truy cập dữ liệu không?"),
+  ).toBeVisible();
+  await expect(
+    page.getByText(/Verification failed|Chưa xác minh/i).first(),
   ).toBeVisible();
 
   await page.screenshot({
     path: "test-results/p10-workspace-desktop.png",
-    fullPage: true,
   });
 
-  // 2. Keyboard-activate pinned citation link from Assessment HITL -> /laws/[lawId]?locator=art-20::cl-2&assessmentId=...
+  // 2. Findings tab verification
+  await page.getByRole("tab", { name: /Findings/i }).click();
+  await expect(
+    page.getByText(/Khoản 2 Điều 20|RULE-CROSS-BORDER/i).first(),
+  ).toBeVisible();
+  await page.screenshot({
+    path: "test-results/p10-findings-desktop.png",
+  });
+
+  // Return to Information requests and keyboard-activate pinned citation deep link
+  await page.getByRole("tab", { name: /Information requests/i }).click();
   const deepLink = page
     .locator(
       `a[href*="/laws/${V1_DOC_ROW_ID}"][href*="locator=art-20%3A%3Acl-2"], a[href*="/laws/${V1_DOC_ROW_ID}"][href*="locator=art-20::cl-2"]`,
@@ -414,41 +805,32 @@ test("P10 COREQQA E2E: Assessment HITL multiple citations + missing source + key
   const highlighted = page.locator('[data-highlighted-locator="true"]');
   await expect(highlighted).toBeVisible();
   await highlighted.scrollIntoViewIfNeeded();
+  await expect(highlighted).toContainText("art-20::cl-2");
   await expect(page.locator('[data-locator-status="MISSING"]')).toHaveCount(0);
   await page.screenshot({
     path: "test-results/p10-reader-desktop.png",
   });
 
-  // Coherent Previous -> page 1 (art-1::cl-1) without false missing-locator warning
   await page
     .getByRole("button", { name: /Previous page|Trang trước/i })
     .click();
-  await expect(
-    page.getByText("Điều 1. Phạm vi điều chỉnh về bảo vệ dữ liệu cá nhân."),
-  ).toBeVisible();
+  await expect(page.getByText(art1Text.slice(0, 40))).toBeVisible();
   await expect(page.locator('[data-locator-status="MISSING"]')).toHaveCount(0);
 
-  // Coherent Next -> page 2 (art-20::cl-2 & art-20::cl-6) without false missing-locator warning
   await page.getByRole("button", { name: /Next page|Trang sau/i }).click();
-  await expect(
-    page.getByText(/phải lập hồ sơ đánh giá tác động/i),
-  ).toBeVisible();
-  await expect(page.getByText(/không phải thực hiện quy định/i)).toBeVisible();
+  await expect(page.getByText(art20Cl2Text.slice(0, 40))).toBeVisible();
+  await expect(page.getByText(art20Cl6Text.slice(0, 40))).toBeVisible();
   await expect(page.locator('[data-locator-status="MISSING"]')).toHaveCount(0);
 
-  // Change pageSize -> 50 shows all chunks cleanly on page 1
   await page.locator("#library-page-size").selectOption("50");
-  await expect(
-    page.getByText("Điều 1. Phạm vi điều chỉnh về bảo vệ dữ liệu cá nhân."),
-  ).toBeVisible();
+  await expect(page.getByText(art1Text.slice(0, 40))).toBeVisible();
   await expect(page.locator('[data-locator-status="MISSING"]')).toHaveCount(0);
 
-  // Verify original PDF link points to assessment-scoped original route
-  await expect(
-    page.locator(
-      `a[href*="/api/assessments/${ASSESSMENT_ID}/legal-sources/${V1_DOC_ROW_ID}/original"]`,
-    ),
-  ).toBeVisible();
+  // Verify original PDF link and real PDF bytes
+  const originalLink = page.locator(
+    `a[href*="/api/assessments/${ASSESSMENT_ID}/legal-sources/${V1_DOC_ROW_ID}/original"]`,
+  );
+  await expect(originalLink).toBeVisible();
 
   // 4. Truly missing locator renders explicit MISSING state, and Browse anyway clears it
   await page.goto(
@@ -458,20 +840,19 @@ test("P10 COREQQA E2E: Assessment HITL multiple citations + missing source + key
   await expect(missingAlert).toBeVisible();
   await missingAlert.getByRole("button").click();
   await expect(page.locator('[data-locator-status="MISSING"]')).toHaveCount(0);
-  await expect(
-    page.getByText("Điều 1. Phạm vi điều chỉnh về bảo vệ dữ liệu cá nhân."),
-  ).toBeVisible();
+  await expect(page.getByText(art1Text.slice(0, 40))).toBeVisible();
 
-  // 5. Mobile viewport checks (390x844, zero horizontal overflow on BOTH HITL workspace and reader)
+  // 5. Mobile viewport checks (390x844, zero horizontal overflow on BOTH visible HITL card and reader)
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`/assessments/${ASSESSMENT_ID}`);
   await page.getByRole("tab", { name: /Information requests/i }).click();
-  await expect(
-    page.getByText(/chuyển dữ liệu cá nhân xuyên biên giới/i).first(),
-  ).toBeVisible();
+  const mobileQuestion = page.getByText(
+    "Hệ thống có thực hiện chuyển dữ liệu cá nhân xuyên biên giới không?",
+  );
+  await expect(mobileQuestion).toBeVisible();
+  await mobileQuestion.scrollIntoViewIfNeeded();
   await page.screenshot({
     path: "test-results/p10-workspace-mobile.png",
-    fullPage: true,
   });
   const workspaceOverflow = await page.evaluate(
     () =>
@@ -483,10 +864,11 @@ test("P10 COREQQA E2E: Assessment HITL multiple citations + missing source + key
   await page.goto(
     `/laws/${V1_DOC_ROW_ID}?locator=art-20::cl-2&assessmentId=${ASSESSMENT_ID}`,
   );
-  await expect(page.locator('[data-highlighted-locator="true"]')).toBeVisible();
+  const mobileHighlighted = page.locator('[data-highlighted-locator="true"]');
+  await expect(mobileHighlighted).toBeVisible();
+  await mobileHighlighted.scrollIntoViewIfNeeded();
   await page.screenshot({
     path: "test-results/p10-reader-mobile.png",
-    fullPage: true,
   });
   const readerOverflow = await page.evaluate(
     () =>
@@ -495,7 +877,7 @@ test("P10 COREQQA E2E: Assessment HITL multiple citations + missing source + key
   );
   expect(readerOverflow).toBe(false);
 
-  // 6. Return to Desktop Assessment workspace, submit answer via keyboard + click, verify POST & resume
+  // 6. Desktop: Submit concrete answer AND Unknown (doesNotKnow) path, verifying exact payloads & UI update
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(`/assessments/${ASSESSMENT_ID}`);
   await page.getByRole("tab", { name: /Information requests/i }).click();
@@ -509,5 +891,21 @@ test("P10 COREQQA E2E: Assessment HITL multiple citations + missing source + key
   await expect(submitAnswerBtn).toBeVisible();
   await submitAnswerBtn.click();
   await expect.poll(() => answeredReq1).toBe(true);
-  expect(answerPayload).toBeTruthy();
+  expect(answerPayload1).toMatchObject({
+    doesNotKnow: false,
+    answer: "true",
+  });
+  await expect(page.locator(`[data-answer-for="${REQ_1_ID}"]`)).toBeVisible();
+
+  // Unknown (doesNotKnow) path on remaining OPEN request (REQ_2_ID)
+  const req2Region = page.locator(`[aria-labelledby="question-${REQ_2_ID}"]`);
+  const unknownBtn = req2Region
+    .getByRole("button", { name: /Không rõ|Unknown|I don't know/i })
+    .first();
+  await expect(unknownBtn).toBeVisible();
+  await unknownBtn.click();
+  await expect.poll(() => answeredReq2).toBe(true);
+  expect(answerPayload2).toMatchObject({ doesNotKnow: true });
+
+  expect(pageErrors).toEqual([]);
 });

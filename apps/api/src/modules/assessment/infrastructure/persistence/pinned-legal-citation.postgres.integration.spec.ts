@@ -616,10 +616,22 @@ describePostgres(
           status: "READY" as never,
         },
       });
+      const scanJob = await prisma.repositoryScanJob.create({
+        data: {
+          id: randomUUID(),
+          assessmentId,
+          snapshotId: seededSnapshot.id,
+          idempotencyKey: `scan-p10-${randomUUID()}`,
+          triggerSource: "TRUSTED" as never,
+          status: "COMPLETED" as never,
+          correlationId: randomUUID(),
+        },
+      });
       await prisma.assessmentCase.update({
         where: { assessmentId },
         data: {
           repositorySnapshotId: seededSnapshot.id,
+          repositoryScanJobId: scanJob.id,
           repositoryCommit: seededSnapshot.commitSha,
         },
       });
@@ -639,16 +651,16 @@ describePostgres(
           documents: [
             {
               documentId: "91-2025-QH15",
-              title: "Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15 (Active v2)",
-              sourceUrl: `${officialDoc.downloadUrl}?version=v2`,
+              title: "Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15",
+              sourceUrl: officialDoc.downloadUrl,
               sourceSha256: sha256Ref(pdfBytes),
               sourceEffectStatus: "ACTIVE",
               chunks: [
                 {
                   id: "vn-91-2025-v2-art20-cl2",
                   locator: "art-20::cl-2",
-                  content: `${art20Cl2Text} [v2]`,
-                  contentSha256: sha256Ref(`${art20Cl2Text} [v2]`),
+                  content: art20Cl2Text,
+                  contentSha256: sha256Ref(art20Cl2Text),
                   hierarchy: { article: "Điều 20", clause: "Khoản 2" },
                   legalStatus: "ACTIVE",
                 },
@@ -830,15 +842,18 @@ describePostgres(
         },
       });
 
+      const checkpointId = randomUUID();
       const runtime = await prisma.assessmentRuntime.upsert({
         where: { assessmentId },
         update: {
           executionState: "INTERRUPTED" as never,
+          checkpointId,
         },
         create: {
           assessmentId,
           threadId: randomUUID(),
           executionState: "INTERRUPTED" as never,
+          checkpointId,
           rootAgentVersion: "1.0.0",
           checkpointNamespace: "assessment-root",
         },
@@ -888,11 +903,15 @@ describePostgres(
         },
       });
 
+      const validRequestId = randomUUID();
+      const tamperedRequestId = randomUUID();
+
       await prisma.assessmentHumanRequest.create({
         data: {
-          requestId: randomUUID(),
+          requestId: validRequestId,
           assessmentId,
           threadId,
+          checkpointId,
           requestRevision: 0,
           caseRevision: 1,
           status: "OPEN" as never,
@@ -900,11 +919,11 @@ describePostgres(
           criterionIds: ["crit-tia-1"],
           factNeedId: validFactNeedId,
           question:
-            "Hệ thống có chuyển dữ liệu cá nhân xuyên biên giới hoặc thuộc trường hợp miễn trừ khoản 6 Điều 20 không?",
+            "Hệ thống có thực hiện chuyển dữ liệu cá nhân xuyên biên giới không?",
           unresolvedFact:
-            "Chưa xác định luồng chuyển dữ liệu cá nhân xuyên biên giới và điều kiện miễn trừ.",
+            "Chưa xác định luồng chuyển dữ liệu cá nhân xuyên biên giới.",
           decisionImpact: [
-            "Xác định nghĩa vụ lập hồ sơ đánh giá tác động theo Khoản 2 Điều 20 hoặc miễn trừ theo Khoản 6 Điều 20.",
+            "Xác định nghĩa vụ lập hồ sơ đánh giá tác động theo Khoản 2 Điều 20 Luật 91/2025/QH15.",
           ],
           resolutionAttempts: ["Đã kiểm tra cấu hình dịch vụ API."],
           controlType: "BOOLEAN",
@@ -913,9 +932,10 @@ describePostgres(
       });
       await prisma.assessmentHumanRequest.create({
         data: {
-          requestId: randomUUID(),
+          requestId: tamperedRequestId,
           assessmentId,
           threadId,
+          checkpointId,
           requestRevision: 0,
           caseRevision: 1,
           status: "OPEN" as never,
@@ -938,6 +958,7 @@ describePostgres(
         .set("Authorization", `Bearer ${ownerToken}`);
       expect(hitlHttpRes.status).toBe(200);
       const hitlData = successBody<{
+        caseRevision: number;
         requests: Array<{
           assessmentRuleId: string;
           legalCitations: Array<{
@@ -1156,6 +1177,77 @@ describePostgres(
         .get(`/legal-library/documents/${v2Doc.id}/chunks`)
         .set("Authorization", `Bearer ${ownerToken}`);
       expect(publicV2Chunks.status).toBe(200);
+
+      // 12. HTTP E2E: Answer HITL request (concrete answer + doesNotKnow path) and verify persistence.
+      await prisma.assessment.update({
+        where: { id: assessmentId },
+        data: { lifecycleState: ASSESSMENT_LIFECYCLE_STATES.ACTIVE as never },
+      });
+
+      const answerRes = await httpRequest(app)
+        .post(
+          `/assessments/${assessmentId}/human-requests/${validRequestId}/answers`,
+        )
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .send({
+          expectedCaseRevision: hitlData.caseRevision,
+          expectedRequestRevision: 0,
+          idempotencyKey: randomUUID(),
+          doesNotKnow: false,
+          answer: "true",
+        });
+      if (answerRes.status !== 200) {
+        throw new Error(
+          `answerRes failed (${answerRes.status}): ${JSON.stringify(answerRes.body)}`,
+        );
+      }
+
+      const afterFirstAnswer = await httpRequest(app)
+        .get(`/assessments/${assessmentId}/human-requests`)
+        .set("Authorization", `Bearer ${ownerToken}`);
+      expect(afterFirstAnswer.status).toBe(200);
+      const afterFirstBody = successBody<{
+        caseRevision: number;
+        requests: Array<{
+          requestId: string;
+          status: string;
+          answers: Array<{ doesNotKnow: boolean; answer?: string | null }>;
+        }>;
+      }>(afterFirstAnswer);
+      const answeredValid = afterFirstBody.requests.find(
+        (r) => r.requestId === validRequestId,
+      );
+      expect(answeredValid?.status).toBe("RESOLVED");
+      expect(answeredValid?.answers[0]?.doesNotKnow).toBe(false);
+
+      const unknownRes = await httpRequest(app)
+        .post(
+          `/assessments/${assessmentId}/human-requests/${tamperedRequestId}/answers`,
+        )
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .send({
+          expectedCaseRevision: afterFirstBody.caseRevision,
+          expectedRequestRevision: 0,
+          idempotencyKey: randomUUID(),
+          doesNotKnow: true,
+        });
+      expect(unknownRes.status).toBe(200);
+
+      const afterUnknown = await httpRequest(app)
+        .get(`/assessments/${assessmentId}/human-requests`)
+        .set("Authorization", `Bearer ${ownerToken}`);
+      expect(afterUnknown.status).toBe(200);
+      const afterUnknownBody = successBody<{
+        requests: Array<{
+          requestId: string;
+          status: string;
+          answers: Array<{ doesNotKnow: boolean }>;
+        }>;
+      }>(afterUnknown);
+      const answeredUnknown = afterUnknownBody.requests.find(
+        (r) => r.requestId === tamperedRequestId,
+      );
+      expect(answeredUnknown?.answers[0]?.doesNotKnow).toBe(true);
     }, 60_000);
   },
 );

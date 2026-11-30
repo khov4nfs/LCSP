@@ -443,7 +443,8 @@ jobs:
           DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:55432/lcsp_p10_test?schema=public
           PGPASSWORD: postgres
         run: |
-          psql -h 127.0.0.1 -p 55432 -U postgres -d postgres -c 'DROP DATABASE IF EXISTS lcsp_p10_test; CREATE DATABASE lcsp_p10_test;'
+          psql -h 127.0.0.1 -p 55432 -U postgres -d postgres -v ON_ERROR_STOP=1 -c 'DROP DATABASE IF EXISTS lcsp_p10_test;'
+          psql -h 127.0.0.1 -p 55432 -U postgres -d postgres -v ON_ERROR_STOP=1 -c 'CREATE DATABASE lcsp_p10_test;'
           pnpm --filter @lcsp/api prisma:migrate:deploy
           pnpm --filter @lcsp/api exec cross-env NODE_OPTIONS=--experimental-vm-modules jest --config ./jest.config.ts --runInBand --runTestsByPath src/modules/assessment/infrastructure/persistence/pinned-legal-citation.postgres.integration.spec.ts
 
