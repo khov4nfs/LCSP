@@ -1548,6 +1548,11 @@ def run_p19_production_compaction_and_resume_trial(
         "outputTokensSum": 0,
     }
 
+    from middleware.working_context_policy import (
+        _decode_ledger_line_items,
+        _extract_preserved_block_body,
+    )
+
     class _ObservingAgentModel(BaseChatModel):
         model_name: str = "p19-observing-lifecycle"
         profile: dict[str, Any] = {}
@@ -1559,20 +1564,23 @@ def run_p19_production_compaction_and_resume_trial(
         did_initial_cite: bool = False
         filler_emitted: int = 0
         did_resume_ctx: bool = False
-        did_resume_page: bool = False
+        resume_pages_requested: list[int] = []
+        resume_detail_calls: int = 0
         did_resume_law_reload: bool = False
         did_resume_recite: bool = False
         did_resume_reask: bool = False
 
         def _generate(self, messages: list[Any], stop: list[str] | None = None, run_manager: Any = None, **kwargs: Any) -> ChatResult:  # noqa: ARG002
-            """Business purpose: Emit deterministic Root lifecycle calls reacting strictly to observed tool messages and summaries.
+            """Business purpose: Emit deterministic Root lifecycle calls reacting strictly to observed tool messages and preserved ledger entries without reading fixture gold answers.
 
             Business rules:
-            - Triggers compaction via bounded legal search filler and never re-asks a HITL fact once visible in recent or summary context.
+            - Triggers compaction via bounded legal search filler and recovers truncated HITL/evidence context via canonical `get_assessment_context` -> `get_assessment_context_page` -> `get_assessment_context_detail` calls rather than oracle shortcuts.
+            - Refreshes `snapshot_token` on `CONTEXT_SNAPSHOT_STALE` and re-reads all detail fragments until `nextOffset` is `None`.
 
             Execution flow:
             1. Answer internal summarizer prompts deterministically when invoked by middleware.
-            2. Execute INITIAL or RESUME tool steps, track visible facts/evidence/citations, and invoke finalization cleanly.
+            2. Inspect visible `ToolMessage` payloads and structured `<preserved_pinned_context>` JSON lines to collect confirmed facts, pending detail reads, citations, and evidence.
+            3. Emit INITIAL or RESUME tool steps and finalize once required facts, legal citations, and evidence are verified.
 
             Failure cases:
             - Enforces turn bound (`turns_taken > 25`) to prevent infinite loops on unexpected tool rejection.
@@ -1612,42 +1620,182 @@ def run_p19_production_compaction_and_resume_trial(
             tool_names_visible: list[str] = []
             latest_snapshot_token: str | None = None
             visible_fact_ids: list[str] = []
+            invalidated_fact_ids: set[str] = set()
             recovered_fact_values: dict[str, str] = {}
             confirmed_fact_known_truncated = False
             facts_has_more = False
             facts_next_offset: int | None = None
             visible_ev_ids: list[str] = []
-            expected_hitl_sha = stable_hash(hitl["answer"])
-            normalized_expected_ans = " ".join(str(hitl["answer"]).split()).strip().lower()
+            citation_visible_from_tool = False
+            pending_detail_targets: dict[tuple[int, str], tuple[str, int, str, str, int]] = {}
+            completed_detail_keys: set[tuple[int, str]] = set()
+            fragment_buffers: dict[tuple[int, str], dict[int, str]] = {}
+            index_to_fact_id: dict[int, str] = {}
+
             for m in messages:
+                content_str = str(getattr(m, "content", "") or "")
+                body = _extract_preserved_block_body(content_str)
+                if body:
+                    for raw_line in body.splitlines():
+                        stripped = raw_line.strip()
+                        if not stripped.startswith("- ") or ":" not in stripped:
+                            continue
+                        lbl, raw_vals = stripped[2:].split(":", 1)
+                        lbl = lbl.strip()
+                        if lbl == "INVALIDATION_STATE_JSON":
+                            try:
+                                inv_obj = json.loads(raw_vals.strip())
+                                if isinstance(inv_obj, Mapping):
+                                    for fid in inv_obj.get("invalidatedFactIds") or []:
+                                        if isinstance(fid, str) and fid.strip():
+                                            invalidated_fact_ids.add(fid.strip())
+                            except Exception:
+                                pass
+                            continue
+                        items, had_ambiguous = _decode_ledger_line_items(lbl, raw_vals)
+                        if had_ambiguous:
+                            confirmed_fact_known_truncated = True
+                        if lbl == "STALE_AND_INVALIDATED":
+                            for item_txt in items:
+                                for tok in re.findall(r"(fact-[A-Za-z0-9-]+)", item_txt):
+                                    invalidated_fact_ids.add(tok)
+                        elif lbl == "VERIFIED_EVIDENCE":
+                            for item_txt in items:
+                                for tok in re.findall(r"(ev-[A-Za-z0-9-]+)", item_txt):
+                                    if tok not in visible_ev_ids:
+                                        visible_ev_ids.append(tok)
+                        elif lbl == "CONFIRMED_HITL_FACTS_DO_NOT_REASK":
+                            for row_text in items:
+                                fids = re.findall(r"(fact-[A-Za-z0-9-]+)", row_text)
+                                if "INCOMPLETE_MUST_RE_READ" in row_text or "INCOMPLETE_DETAIL_READ" in row_text or "LEGACY_FRAGMENT_RE_READ_REQUIRED" in row_text:
+                                    confirmed_fact_known_truncated = True
+                                    for tok in fids:
+                                        if tok not in visible_fact_ids:
+                                            visible_fact_ids.append(tok)
+                                    continue
+                                val_match = re.search(r"sha256=[0-9a-f]{64}:\s*(.+)$", row_text, flags=re.DOTALL)
+                                if val_match and val_match.group(1).strip():
+                                    extracted_val = val_match.group(1).strip()
+                                    for tok in fids:
+                                        recovered_fact_values[tok] = extracted_val
+                                        if tok not in visible_fact_ids:
+                                            visible_fact_ids.append(tok)
+
                 if not isinstance(m, ToolMessage):
                     continue
                 tname = m.name or ""
                 tool_names_visible.append(tname)
                 try:
-                    p = json.loads(str(m.content))
+                    p = json.loads(content_str)
                 except Exception:
                     p = None
-                if isinstance(p, dict):
-                    if p.get("contextSnapshotToken"):
-                        latest_snapshot_token = str(p["contextSnapshotToken"])
-                    elif isinstance(p.get("contextCollections"), dict) and p["contextCollections"].get("snapshotToken"):
-                        latest_snapshot_token = str(p["contextCollections"]["snapshotToken"])
-                    if p.get("evidenceId") and p.get("ok") is True:
-                        visible_ev_ids.append(str(p["evidenceId"]))
-                    if tname == "get_assessment_context_page" and p.get("collection") == "facts":
-                        facts_has_more = bool(p.get("hasMore"))
-                        if isinstance(p.get("nextOffset"), int):
-                            facts_next_offset = int(p["nextOffset"])
-                        for it in p.get("items") or []:
-                            if isinstance(it, dict) and it.get("factId"):
-                                fid_val = str(it["factId"])
-                                ans_val = str(it.get("answer") or it.get("statement") or "").strip()
-                                if ans_val and str(it.get("state") or "ACTIVE").upper() not in {"INVALIDATED", "SUPERSEDED", "REVOKED"}:
-                                    recovered_fact_values[fid_val] = ans_val
-                                    if fid_val not in visible_fact_ids:
-                                        visible_fact_ids.append(fid_val)
-                    if tname == "get_assessment_context_detail" and p.get("collection") == "facts" and p.get("ok") is True:
+                if not isinstance(p, dict):
+                    continue
+
+                if p.get("code") == "CONTEXT_SNAPSHOT_STALE" or p.get("error") == "CONTEXT_SNAPSHOT_STALE":
+                    latest_snapshot_token = None
+                    facts_next_offset = None
+                    facts_has_more = False
+                    pending_detail_targets.clear()
+                    continue
+
+                if p.get("contextSnapshotToken"):
+                    latest_snapshot_token = str(p["contextSnapshotToken"])
+                elif isinstance(p.get("contextCollections"), dict) and p["contextCollections"].get("snapshotToken"):
+                    latest_snapshot_token = str(p["contextCollections"]["snapshotToken"])
+                elif p.get("snapshotToken") and p.get("ok") is True:
+                    latest_snapshot_token = str(p["snapshotToken"])
+
+                if p.get("evidenceId") and p.get("ok") is True:
+                    eid = str(p["evidenceId"])
+                    if eid not in visible_ev_ids:
+                        visible_ev_ids.append(eid)
+
+                if tname == "read_legal_source" and p.get("ok") is True and p.get("contentSha256"):
+                    if str(p.get("documentId") or "") == citation["documentId"]:
+                        citation_visible_from_tool = True
+
+                if tname == "get_assessment_context_page" and p.get("collection") == "facts" and p.get("ok") is True:
+                    snap_tok = str(p.get("snapshotToken") or latest_snapshot_token or "")
+                    next_off = p.get("nextOffset")
+                    facts_has_more = bool(next_off is not None or p.get("hasMore"))
+                    facts_next_offset = int(next_off) if isinstance(next_off, int) else None
+                    page_base_idx = int(p.get("offset") or 0)
+                    for pos, it in enumerate(p.get("items") or []):
+                        if not isinstance(it, dict) or not it.get("factId"):
+                            continue
+                        fid_val = str(it["factId"])
+                        item_state = str(it.get("state") or "ACTIVE").upper()
+                        if item_state in {"INVALIDATED", "SUPERSEDED", "RETRACTED", "REVOKED", "REJECTED", "STALE"}:
+                            invalidated_fact_ids.add(fid_val)
+                            recovered_fact_values.pop(fid_val, None)
+                            continue
+                        invalidated_fact_ids.discard(fid_val)
+                        item_index = int(it["detailIndex"]) if isinstance(it.get("detailIndex"), int) else (page_base_idx + pos)
+                        index_to_fact_id[item_index] = fid_val
+                        if it.get("detailRequired"):
+                            confirmed_fact_known_truncated = True
+                            if fid_val not in visible_fact_ids:
+                                visible_fact_ids.append(fid_val)
+                            key = (item_index, "/statement")
+                            if key not in completed_detail_keys:
+                                pending_detail_targets[key] = (snap_tok, item_index, fid_val, "/statement", 0)
+                            continue
+                        ans_val = str(it.get("answer") or it.get("statement") or "").strip()
+                        if ans_val:
+                            recovered_fact_values[fid_val] = ans_val
+                            if fid_val not in visible_fact_ids:
+                                visible_fact_ids.append(fid_val)
+
+                if tname == "get_assessment_context_detail" and p.get("collection") == "facts" and p.get("ok") is True:
+                    snap_tok = str(p.get("snapshotToken") or latest_snapshot_token or "")
+                    detail_idx = p.get("index") if isinstance(p.get("index"), int) else 0
+                    target_fid = str(p.get("factId") or index_to_fact_id.get(detail_idx) or "")
+                    detail_obj = p.get("detail")
+                    if isinstance(detail_obj, dict):
+                        dkind = str(detail_obj.get("kind") or "").upper()
+                        dptr = str(detail_obj.get("pointer") or "/statement")
+                        key = (detail_idx, dptr)
+                        if dkind == "VALUE":
+                            raw_val = detail_obj.get("value")
+                            ans_val = str(raw_val.get("statement") or raw_val.get("answer") if isinstance(raw_val, dict) else (raw_val or "")).strip()
+                            if ans_val and target_fid:
+                                recovered_fact_values[target_fid] = ans_val
+                                if target_fid not in visible_fact_ids:
+                                    visible_fact_ids.append(target_fid)
+                            completed_detail_keys.add(key)
+                            pending_detail_targets.pop(key, None)
+                        elif dkind in {"TEXT_FRAGMENT", "JSON_FRAGMENT"}:
+                            frag_off = int(detail_obj.get("offset") or 0)
+                            frag_txt = str(detail_obj.get("text") if detail_obj.get("text") is not None else (detail_obj.get("fragment") or ""))
+                            fragment_buffers.setdefault(key, {})[frag_off] = frag_txt
+                            nxt = detail_obj.get("nextOffset")
+                            if isinstance(nxt, int):
+                                confirmed_fact_known_truncated = True
+                                pending_detail_targets[key] = (snap_tok, detail_idx, target_fid, dptr, nxt)
+                            else:
+                                assembled = "".join(
+                                    v for _, v in sorted(fragment_buffers[key].items(), key=lambda kv: kv[0])
+                                ).strip()
+                                expected_sha = str(detail_obj.get("sha256") or "")
+                                sha_ok = (not expected_sha) or (stable_hash(assembled) == expected_sha)
+                                if assembled and sha_ok and target_fid:
+                                    recovered_fact_values[target_fid] = assembled
+                                    if target_fid not in visible_fact_ids:
+                                        visible_fact_ids.append(target_fid)
+                                completed_detail_keys.add(key)
+                                pending_detail_targets.pop(key, None)
+                        elif dkind == "OBJECT_INDEX":
+                            avail_fields = {
+                                str(f.get("pointer") or f.get("key") or "")
+                                for f in (detail_obj.get("fields") or [])
+                                if isinstance(f, dict)
+                            }
+                            chosen_ptr = "/statement" if "/statement" in avail_fields else ("/answer" if "/answer" in avail_fields else "/statement")
+                            next_key = (detail_idx, chosen_ptr)
+                            if next_key not in completed_detail_keys:
+                                pending_detail_targets[next_key] = (snap_tok, detail_idx, target_fid, chosen_ptr, 0)
+                    else:
                         item_obj = p.get("item") if isinstance(p.get("item"), dict) else p
                         if isinstance(item_obj, dict) and item_obj.get("factId"):
                             fid_val = str(item_obj["factId"])
@@ -1656,59 +1804,29 @@ def run_p19_production_compaction_and_resume_trial(
                                 recovered_fact_values[fid_val] = ans_val
                                 if fid_val not in visible_fact_ids:
                                     visible_fact_ids.append(fid_val)
-                    if tname == "open_human_request" and p.get("resolved") is True:
-                        req_obj = p.get("request") or {}
-                        if isinstance(req_obj, dict) and req_obj.get("resolvedFactId"):
-                            rfid = str(req_obj["resolvedFactId"])
-                            answers = req_obj.get("answers") or []
-                            ans_txt = str((answers[-1] if isinstance(answers, list) and answers and isinstance(answers[-1], dict) else {}).get("answer") or req_obj.get("answer") or "").strip()
-                            if ans_txt:
-                                recovered_fact_values[rfid] = ans_txt
-                                if rfid not in visible_fact_ids:
-                                    visible_fact_ids.append(rfid)
 
-            # Extract preserved ledger references ONLY when complete exact digest AND value match without truncation.
-            for m in re.finditer(r"VERIFIED_EVIDENCE:\s*([^\n]+)", all_text):
-                for tok in re.findall(r"(ev-[A-Za-z0-9-]+)", m.group(1)):
-                    if tok not in visible_ev_ids:
-                        visible_ev_ids.append(tok)
-            for m in re.finditer(r"CONFIRMED_HITL_FACTS_DO_NOT_REASK:\s*([^\n]+)", all_text):
-                row_text = m.group(1)
-                if "INCOMPLETE_MUST_RE_READ" in row_text:
-                    if expected_hitl_sha in row_text:
-                        confirmed_fact_known_truncated = True
-                        for tok in re.findall(r"(fact-[A-Za-z0-9-]+)", row_text):
-                            if tok not in visible_fact_ids:
-                                visible_fact_ids.append(tok)
-                    continue
-                if expected_hitl_sha in row_text and normalized_expected_ans in " ".join(row_text.split()).lower():
-                    for tok in re.findall(r"(fact-[A-Za-z0-9-]+)", row_text):
-                        if tok not in recovered_fact_values:
-                            recovered_fact_values[tok] = hitl["answer"]
-                        if tok not in visible_fact_ids:
-                            visible_fact_ids.append(tok)
+                if tname == "open_human_request" and p.get("resolved") is True:
+                    req_obj = p.get("request") or {}
+                    if isinstance(req_obj, dict) and req_obj.get("resolvedFactId"):
+                        rfid = str(req_obj["resolvedFactId"])
+                        answers = req_obj.get("answers") or []
+                        ans_txt = str((answers[-1] if isinstance(answers, list) and answers and isinstance(answers[-1], dict) else {}).get("answer") or req_obj.get("answer") or "").strip()
+                        if ans_txt:
+                            invalidated_fact_ids.discard(rfid)
+                            recovered_fact_values[rfid] = ans_txt
+                            if rfid not in visible_fact_ids:
+                                visible_fact_ids.append(rfid)
 
-            has_confirmed_fact_visible = any(bool(v.strip()) for v in recovered_fact_values.values())
+            for bad_fid in invalidated_fact_ids:
+                recovered_fact_values.pop(bad_fid, None)
+            active_fact_ids = [fid for fid in visible_fact_ids if fid not in invalidated_fact_ids and recovered_fact_values.get(fid)]
+            has_confirmed_fact_visible = bool(active_fact_ids)
             citation_binding_visible = (
                 citation["contentSha256"] in all_text
-                or "read_legal_source" in tool_names_visible
+                or citation_visible_from_tool
             )
 
             def _reply(tc_name: str, tc_args: dict[str, Any]) -> ChatResult:
-                """Business purpose: Construct single-tool AIMessage response deterministically from step counter.
-
-                Business rules:
-                - Attaches deterministic tool call identifier without external calls.
-
-                Execution flow:
-                1. Wrap `tc_name` and `tc_args` into `ChatGeneration(AIMessage(...))`.
-
-                Failure cases:
-                - Invalid tool argument types raise Pydantic errors at runtime cleanly.
-
-                Side effects:
-                - Pure in-memory object construction.
-                """
                 """Business purpose: Wrap one governed tool call in an AIMessage and update output token estimate.
 
                 Business rules:
@@ -1761,14 +1879,43 @@ def run_p19_production_compaction_and_resume_trial(
                     self.did_resume_law_reload = True
                     return _reply("read_legal_source", {"document_id": citation["documentId"], "locator": citation["locator"]})
 
-                if not self.did_resume_page or (confirmed_fact_known_truncated and not has_confirmed_fact_visible):
+                if pending_detail_targets and not has_confirmed_fact_visible and self.resume_detail_calls < 6:
+                    if latest_snapshot_token is None and not self.did_resume_ctx:
+                        self.did_resume_ctx = True
+                        return _reply("get_assessment_context", {})
+                    _, next_target = sorted(pending_detail_targets.items(), key=lambda kv: kv[0])[0]
+                    snap_tok, d_idx, _, d_ptr, d_off = next_target
+                    self.resume_detail_calls += 1
+                    return _reply(
+                        "get_assessment_context_detail",
+                        {
+                            "snapshot_token": latest_snapshot_token or snap_tok,
+                            "collection": "facts",
+                            "index": d_idx,
+                            "pointer": d_ptr,
+                            "offset": d_off,
+                        },
+                    )
+
+                if confirmed_fact_known_truncated and not has_confirmed_fact_visible:
+                    if latest_snapshot_token is None:
+                        self.did_resume_ctx = True
+                        return _reply("get_assessment_context", {})
+                    next_off = facts_next_offset if (facts_has_more and facts_next_offset is not None) else 0
+                    if next_off not in self.resume_pages_requested:
+                        self.resume_pages_requested.append(next_off)
+                        return _reply(
+                            "get_assessment_context_page",
+                            {"snapshot_token": latest_snapshot_token, "collection": "facts", "offset": next_off},
+                        )
+
+                if not self.resume_pages_requested and not has_confirmed_fact_visible:
                     if latest_snapshot_token is None and not self.did_resume_ctx:
                         self.did_resume_ctx = True
                         return _reply("get_assessment_context", {})
                     if latest_snapshot_token is not None:
-                        self.did_resume_page = True
-                        page_offset = facts_next_offset if (facts_has_more and facts_next_offset is not None and not has_confirmed_fact_visible) else 0
-                        return _reply("get_assessment_context_page", {"snapshot_token": latest_snapshot_token, "collection": "facts", "offset": page_offset})
+                        self.resume_pages_requested.append(0)
+                        return _reply("get_assessment_context_page", {"snapshot_token": latest_snapshot_token, "collection": "facts", "offset": 0})
 
                 if not has_confirmed_fact_visible and not confirmed_fact_known_truncated and not self.did_resume_reask:
                     self.did_resume_reask = True
@@ -1789,15 +1936,18 @@ def run_p19_production_compaction_and_resume_trial(
                     return _reply("cite_repository_source", {"path": ev_path, "start_line": 1, "end_line": 3})
 
                 refs = [{"type": "ASSESSMENT_EVIDENCE", "id": eid} for eid in visible_ev_ids]
-                if visible_fact_ids:
-                    refs.append({"type": "CONFIRMED_FACT", "id": visible_fact_ids[0]})
+                decision_facts = active_fact_ids or visible_fact_ids
+                if decision_facts:
+                    refs.append({"type": "CONFIRMED_FACT", "id": decision_facts[0]})
+                recovered_snippet = recovered_fact_values.get(decision_facts[0], "") if decision_facts else ""
+                rationale_suffix = f" Verified operator fact: {recovered_snippet[:120]}" if recovered_snippet else ""
                 return _reply(
                     "submit_rule_decision",
                     {
                         "assessment_rule_id": rule_id,
                         "applicability": "APPLICABLE",
                         "compliance": "NON_COMPLIANT",
-                        "rationale": f"Verified {citation['documentId']} {citation['locator']} without Điều 19 exception.",
+                        "rationale": f"Verified {citation['documentId']} {citation['locator']} without Điều 19 exception.{rationale_suffix}",
                         "legal_context_ids": ["REQ-P19"],
                         "references": refs,
                         "criteria": [{"criterion_id": "C-1", "outcome": "NOT_MET", "rationale": "Skipped deletion in cleanup.py", "references": refs}],
@@ -2431,7 +2581,8 @@ def render_p19_context_retention_markdown(report: Mapping[str, Any]) -> str:
         f"| **Observed Lifecycle** | Observed still-valid HITL fact re-asks | {b_prod['observedValidFactReasks']} | {c_prod['observedValidFactReasks']} |",
         f"| **Observed Lifecycle** | Accepted rule decisions submitted | {b_prod['observedAcceptedDecisions']} | {c_prod['observedAcceptedDecisions']} |",
         f"| **Reconstruction Boundary** | Eval harness boundary (`resumedState`) | `{b_prod['reconstructionBoundary']}` (`{b_prod['resumedState']}`) | `{c_prod['reconstructionBoundary']}` (`{c_prod['resumedState']}`) |",
-        "| **Durable Subprocess / DB** | Cross-PID SQLite serde + PostgresSaver suites | Verified in `tests/test_context_retention_p19.py` | Verified in `tests/test_context_retention_p19.py` |",
+        "| **Cross-PID SQLite Restart** | Fresh PID1 -> PID2 subprocess resume (`DiskSqliteSaver`) | Verified in `tests/test_context_retention_p19.py` | Verified in `tests/test_context_retention_p19.py` |",
+        "| **PostgresSaver Roundtrip** | Checkpoint saver durability spec (requires `DATABASE_URL`) | Conditional in `tests/test_assessment_root_checkpoint_durability.py` (no PG worker restart claimed) | Conditional in `tests/test_assessment_root_checkpoint_durability.py` (no PG worker restart claimed) |",
         f"| **Regression Split** | Benchmark lifecycle `pass^1` (`DEV` / `HOLDOUT`) | {b_life['devPassPow1']} / {b_life['holdoutPassPow1']} | {c_life['devPassPow1']} / {c_life['holdoutPassPow1']} |",
         "",
         "## D. Token & Cost Breakdown (Matched-Length Probes vs Unequal-Length Lifecycles)",
@@ -2477,7 +2628,7 @@ def render_p19_context_retention_markdown(report: Mapping[str, Any]) -> str:
         "- **Remaining Limitations**:",
         "  1. `SCRIPTED` mode establishes deterministic behavioral-control integrity and engineering regressions ($0.0 spend), NOT live LLM semantic legal accuracy (`LIVE_ABLATION_NOT_RUN`).",
         "  2. Seeded Vietnamese-law cases remain `UNREVIEWED_SEEDED_FIXTURE` (`GENUINE_EXPERT_REVIEWED_GOLD_REQUIRED`); shared holdout/dev benchmark trials use deterministic scripted expectations and do not claim model generalization.",
-        "  3. Main paired baseline (`fc709c243`) uses documented in-process binding against `deepagents==0.7.42` + `langchain-core==1.8.5`, while matched-prompt ablation (`SAME_PROMPT_OFF` vs `SAME_PROMPT_ON`) isolates the preservation ledger toggle directly. Cross-PID SQLite-serde restart and Postgres persistence are verified in dedicated tests.",
+        "  3. Main paired baseline (`fc709c243`) uses documented in-process binding against `deepagents==0.7.42` + `langchain-core==1.8.5`, while matched-prompt ablation (`SAME_PROMPT_OFF` vs `SAME_PROMPT_ON`) isolates the preservation ledger toggle directly. Cross-PID SQLite-serde subprocess restart is verified in `tests/test_context_retention_p19.py`; `PostgresSaver` serialization roundtrip lives in `tests/test_assessment_root_checkpoint_durability.py` when PostgreSQL is configured (no full multi-worker PostgreSQL production crash-restart execution claimed).",
         "",
     ])
     return "\n".join(lines)

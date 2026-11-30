@@ -659,6 +659,8 @@ def governed_summarization_middleware(model, *, backend, role: str,
     from middleware.working_context_policy import (
         ROLE_ASSESSMENT_ROOT,
         ROLE_REPOSITORY_RESEARCHER,
+        _encode_ledger_json,
+        _extract_preserved_block_body,
         apply_working_context_policy,
         normalize_working_context_role,
         preserve_critical_context_in_summary,
@@ -790,17 +792,25 @@ def governed_summarization_middleware(model, *, backend, role: str,
         pins = _resolve_pins()
         validate_offload_history_scope(backend, file_path, required_pins=pins)
         augmented = summary_text
-        if file_path and file_path not in (summary_text or ""):
+        block_body = _extract_preserved_block_body(summary_text or "")
+        already_in_ledger = bool(
+            file_path
+            and block_body
+            and "OFFLOAD_HISTORY_PATH:" in block_body
+            and file_path in block_body
+        )
+        if file_path and not already_in_ledger:
+            encoded_path = _encode_ledger_json([file_path])
             if "</preserved_pinned_context>" in augmented:
                 augmented = augmented.replace(
                     "</preserved_pinned_context>",
-                    f"- OFFLOAD_HISTORY_PATH: {file_path}\n</preserved_pinned_context>",
+                    f"- OFFLOAD_HISTORY_PATH: {encoded_path}\n</preserved_pinned_context>",
                     1,
                 )
             else:
                 augmented = (
                     f"{augmented}\n\n<preserved_pinned_context>\n"
-                    f"- OFFLOAD_HISTORY_PATH: {file_path}\n</preserved_pinned_context>"
+                    f"- OFFLOAD_HISTORY_PATH: {encoded_path}\n</preserved_pinned_context>"
                 )
         return orig_build_new_messages(augmented, file_path)
 

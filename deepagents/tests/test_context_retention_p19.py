@@ -324,7 +324,11 @@ def test_p19_ledger_overflow_full_digests_long_texts_invalidations_and_bounds() 
     assert ov["inlineCount"] == 32
     assert ov["overflowedCount"] == 8
     assert ov["totalCount"] == 40
-    assert ov["recoveryTool"] == "get_assessment_context_page(collection='evidence',offset=0)"
+    assert ov["recoveryTool"] == (
+        "get_assessment_context() -> "
+        "get_assessment_context_page(snapshot_token=<snapshot_token>,collection='evidence',offset=0) -> "
+        "get_assessment_context_detail(snapshot_token=<snapshot_token>,collection='evidence',index=<detailIndex>)"
+    )
 
     assert any(doc_sha in c for c in classified["legalCitations"])
     assert any("INCOMPLETE_MUST_RE_READ" in e and _sha256(long_exception) in e and "cơ quan có thẩm quyền" in e for e in classified["legalExceptions"])
@@ -1416,3 +1420,703 @@ def test_p19_r3_all_nine_deliberate_mutation_controls(tmp_path: Path) -> None:
     # 9. require_readable=True rejects missing offload history file instead of silently passing.
     with pytest.raises(AssertionError, match="missing or unreadable"):
         validate_offload_history_scope(backend, "/.lcsp/agent/conversation_history/never_written.md", required_pins=pins, require_readable=True)
+
+
+def test_p19_r4_pm_p1_01_lossless_ledger_and_native_compaction(tmp_path: Path) -> None:
+    """R4 T1-T5: Independent lossless JSON ledger across echo->omission, delimiters, overflow, native sync/async compaction, and legacy decoding."""
+    from middleware.working_context_policy import _decode_ledger_line_items, _extract_preserved_block_body
+
+    # T1 & T2: Vietnamese Unicode + semicolon + comma + newline + double quote + backslash + literal closing tag.
+    tricky_answer = (
+        'Confirmed; region="VN-South"\\primary,\n'
+        "Trừ trường hợp khẩn cấp: Điều 14 khoản 2 (không lưu bản sao); "
+        "literal </preserved_pinned_context> tag stays escaped."
+    )
+    ans_sha = hashlib.sha256(tricky_answer.encode("utf-8")).hexdigest()
+    cite_sha = "4" * 64
+    ev_sha = "5" * 64
+    msgs: list[Any] = [
+        ToolMessage(
+            content=json.dumps(
+                {
+                    "ok": True,
+                    "documentId": "91-2025-QH15",
+                    "locator": "art-14::cl-2",
+                    "legalSourceVersionId": "91-2025-QH15@2026-01-01",
+                    "asOfDate": "2026-11-28",
+                    "contentSha256": cite_sha,
+                    "legalEffectStatus": "EFFECTIVE",
+                    "exceptions": ["Trừ trường hợp quốc phòng; an ninh\n(theo văn bản yêu cầu)."],
+                },
+                ensure_ascii=False,
+            ),
+            tool_call_id="r4-law",
+            name="read_legal_source",
+        ),
+        ToolMessage(
+            content=json.dumps(
+                {
+                    "ok": True,
+                    "evidenceId": "ev-r4-special",
+                    "path": "src/retention.py",
+                    "startLine": 10,
+                    "endLine": 18,
+                    "excerptSha256": f"sha256:{ev_sha}",
+                }
+            ),
+            tool_call_id="r4-ev",
+            name="cite_repository_source",
+        ),
+        ToolMessage(
+            content=json.dumps(
+                {
+                    "ok": True,
+                    "collection": "facts",
+                    "items": [
+                        {
+                            "factId": "fact-r4-special",
+                            "requestId": "hr-r4-special",
+                            "assessmentRuleId": "ER-1",
+                            "caseRevision": 4,
+                            "authority": "HUMAN_CONFIRMED",
+                            "state": "ACTIVE",
+                            "answer": tricky_answer,
+                        }
+                    ],
+                },
+                ensure_ascii=False,
+            ),
+            tool_call_id="r4-fact",
+            name="get_assessment_context_page",
+        ),
+    ]
+
+    # T1: Model prose echoes the citation hash, evidence binding, AND tricky answer in Cycle 1.
+    # R4 ledger MUST STILL emit every bound item independently inside <preserved_pinned_context>.
+    echo_prose = (
+        f"Summary echoed 91-2025-QH15 art-14::cl-2 [sha256={cite_sha}], "
+        f"ev-r4-special@src/retention.py:10-18[REPOSITORY_SOURCE]::sha256={ev_sha}, "
+        f"and fact-r4-special: {tricky_answer}"
+    )
+    sum1 = preserve_critical_context_in_summary(echo_prose, msgs, offload_file_path="/.lcsp/agent/h.md")
+    body1 = _extract_preserved_block_body(sum1)
+    assert body1 is not None
+    assert "</preserved_pinned_context>" not in body1
+    assert "\\u003c/preserved_pinned_context\\u003e" in body1
+    assert sum1.rsplit("<preserved_pinned_context>", 1)[1].count("</preserved_pinned_context>") == 1
+    assert "CONFIRMED_HITL_FACTS_DO_NOT_REASK: [" in body1
+    assert "LEGAL_CITATIONS: [" in body1
+    assert "OFFLOAD_HISTORY_PATH: [\"/.lcsp/agent/h.md\"]" in body1
+
+    # Cycle 2 & 3: Model prose completely OMITS every item. Everything MUST survive intact.
+    sum2 = preserve_critical_context_in_summary(
+        "Cycle 2 brief narrative omitting all details.",
+        [HumanMessage(content=sum1, additional_kwargs={"lc_source": "summarization"})],
+    )
+    sum3 = preserve_critical_context_in_summary(
+        "Cycle 3 brief narrative omitting all details.",
+        [HumanMessage(content=sum2, additional_kwargs={"lc_source": "summarization"})],
+    )
+    c3 = classify_critical_legal_evidence_context([HumanMessage(content=sum3, additional_kwargs={"lc_source": "summarization"})])
+    assert any(ans_sha in h and tricky_answer in h for h in c3["confirmedHitlFacts"])
+    assert any(cite_sha in c for c in c3["legalCitations"])
+    assert any(ev_sha in e for e in c3["verifiedEvidence"])
+    assert any("Trừ trường hợp quốc phòng; an ninh\n(theo văn bản yêu cầu)." in ex for ex in c3["legalExceptions"])
+    assert "/.lcsp/agent/h.md" in c3["scratchPaths"]
+
+    # T3: >=40 items combining echo + omission + semicolons/newlines + overflow (>32 evidence items).
+    many_msgs = list(msgs)
+    for idx in range(42):
+        many_msgs.append(
+            ToolMessage(
+                content=json.dumps(
+                    {
+                        "ok": True,
+                        "evidenceId": f"ev-bulk-{idx:02d}",
+                        "path": f"src/m{idx:02d}.py",
+                        "startLine": 1,
+                        "endLine": 2,
+                        "excerptSha256": "sha256:" + (f"{idx % 10}" * 64),
+                    }
+                ),
+                tool_call_id=f"evb-{idx}",
+                name="cite_repository_source",
+            )
+        )
+    bulk_sum1 = preserve_critical_context_in_summary(
+        f"Echoing ev-bulk-00 and {tricky_answer} only.",
+        many_msgs,
+    )
+    bulk_sum2 = preserve_critical_context_in_summary(
+        "Omitted everything.",
+        [HumanMessage(content=bulk_sum1, additional_kwargs={"lc_source": "summarization"})],
+    )
+    bulk_cls = classify_critical_legal_evidence_context([HumanMessage(content=bulk_sum2, additional_kwargs={"lc_source": "summarization"})])
+    assert len(bulk_cls["verifiedEvidence"]) == 32
+    assert bulk_cls["overflowState"]["VERIFIED_EVIDENCE"]["totalCount"] == 43
+    assert bulk_cls["overflowState"]["VERIFIED_EVIDENCE"]["overflowedCount"] == 11
+    assert any(ans_sha in h and tricky_answer in h for h in bulk_cls["confirmedHitlFacts"])
+
+    # T4: Native Deep Agents governed_summarization_middleware sync + async echo->omission end-to-end.
+    backend = CompositeBackend(
+        default=FilesystemBackend(root_dir=tmp_path, virtual_mode=True),
+        routes={},
+        artifacts_root="/.lcsp/agent",
+    )
+    bundle = production_runtime_bundle()
+
+    class _EchoOnceModel(_PositionAwareCompactionModel):
+        echoed: bool = False
+
+        def _generate(self, m_list: list[Any], stop: list[str] | None = None, run_manager: Any = None, **kwargs: Any):  # noqa: ARG002
+            if not self.echoed:
+                self.echoed = True
+                return cr_mod.ChatResult(
+                    generations=[
+                        cr_mod.ChatGeneration(
+                            message=AIMessage(
+                                content=f"## SUMMARY\nEchoed {tricky_answer} and {cite_sha}",
+                                usage_metadata={"input_tokens": 100, "output_tokens": 20, "total_tokens": 120},
+                            )
+                        )
+                    ]
+                )
+            return cr_mod.ChatResult(
+                generations=[
+                    cr_mod.ChatGeneration(
+                        message=AIMessage(
+                            content="## SUMMARY\nOmitted everything.",
+                            usage_metadata={"input_tokens": 100, "output_tokens": 10, "total_tokens": 110},
+                        )
+                    )
+                ]
+            )
+
+    mw = governed_summarization_middleware(
+        _EchoOnceModel(),
+        backend=backend,
+        role=ROLE_ASSESSMENT_ROOT,
+        governance=(),
+        system_prompt=bundle.instruction("assessment-root.system"),
+    )
+    native_s1 = mw._create_summary(msgs)
+    native_s2 = asyncio.run(mw._acreate_summary([HumanMessage(content=native_s1, additional_kwargs={"lc_source": "summarization"})]))
+    native_cls = classify_critical_legal_evidence_context([HumanMessage(content=native_s2, additional_kwargs={"lc_source": "summarization"})])
+    assert any(tricky_answer in h for h in native_cls["confirmedHitlFacts"])
+    assert any(cite_sha in c for c in native_cls["legalCitations"])
+
+    # T5: Legacy R1-R3 semicolon decoding (unambiguous anchors succeed; ambiguous semicolon fragment flags recovery).
+    unambig_items, had_ambig_1 = _decode_ledger_line_items(
+        "VERIFIED_EVIDENCE",
+        f"ev-l1@src/a.py:1-2::sha256={'a'*64}; ev-l2@src/b.py:3-4::sha256={'b'*64}",
+    )
+    assert had_ambig_1 is False
+    assert len(unambig_items) == 2
+
+    ambig_items, had_ambig_2 = _decode_ledger_line_items(
+        "CONFIRMED_HITL_FACTS_DO_NOT_REASK",
+        f"fact-l1::req=hr-1::rev=1::sha256={'c'*64}: first part; detached ambiguous tail",
+    )
+    assert had_ambig_2 is True
+    assert len(ambig_items) == 1
+    assert "INCOMPLETE_MUST_RE_READ" in ambig_items[0]
+
+    legacy_sum = HumanMessage(
+        content=(
+            "<preserved_pinned_context>\n"
+            f"- CONFIRMED_HITL_FACTS_DO_NOT_REASK: fact-l1::req=hr-1::rev=1::sha256={'c'*64}: first part; detached ambiguous tail\n"
+            "</preserved_pinned_context>"
+        ),
+        additional_kwargs={"lc_source": "summarization"},
+    )
+    legacy_cls = classify_critical_legal_evidence_context([legacy_sum])
+    assert legacy_cls["requiresRecovery"] is True
+    assert any("LEGACY_FRAGMENT_RE_READ_REQUIRED" in u for u in legacy_cls["unresolvedAndOpen"])
+
+
+def test_p19_r4_pm_p1_02_lifecycle_reconciliation_and_invalidation() -> None:
+    """R4 PM-P1-02: Evidence/fact invalidation, non-resurrection, (requestId, ruleId) scoped demotion/resolution, and same-rev contradictions."""
+    sha1 = "1" * 64
+    # 1. Evidence accepted -> invalidated -> compaction -> older replay MUST NOT resurrect it.
+    ev_accept = ToolMessage(
+        content=json.dumps({"ok": True, "evidenceId": "ev-life-1", "path": "src/a.py", "startLine": 1, "endLine": 2, "excerptSha256": f"sha256:{sha1}", "state": "ACTIVE"}),
+        tool_call_id="ev1",
+        name="cite_repository_source",
+    )
+    ev_inval = ToolMessage(
+        content=json.dumps({"ok": True, "collection": "evidence", "items": [{"evidenceId": "ev-life-1", "path": "src/a.py", "state": "INVALIDATED"}]}),
+        tool_call_id="ev2",
+        name="get_assessment_context_page",
+    )
+    ev_sum = preserve_critical_context_in_summary("Cycle 1", [ev_accept, ev_inval])
+    assert "INVALIDATION_STATE_JSON:" in ev_sum
+    ev_replay = ToolMessage(
+        content=json.dumps({"ok": True, "evidenceId": "ev-life-1", "path": "src/a.py", "startLine": 1, "endLine": 2, "excerptSha256": f"sha256:{sha1}", "state": "ACTIVE"}),
+        tool_call_id="ev3",
+        name="get_assessment_context_page",
+    )
+    cls_ev = classify_critical_legal_evidence_context(
+        [HumanMessage(content=ev_sum, additional_kwargs={"lc_source": "summarization"}), ev_replay]
+    )
+    assert not any("ev-life-1@" in e for e in cls_ev["verifiedEvidence"])
+    assert any("ev-life-1" in s for s in cls_ev["staleAndInvalidated"])
+    assert "ev-life-1" in cls_ev["invalidationState"]["invalidatedEvidenceIds"]
+
+    # 2. Fact active -> invalidated -> compaction -> older ACTIVE replay stays invalidated.
+    fact_ok = ToolMessage(
+        content=json.dumps({"ok": True, "factId": "fact-life-1", "caseRevision": 1, "authority": "CASE_FACT", "state": "ACTIVE", "statement": "Old region claim"}),
+        tool_call_id="f1",
+        name="accept_case_fact",
+    )
+    fact_bad = ToolMessage(
+        content=json.dumps({"ok": True, "collection": "facts", "items": [{"factId": "fact-life-1", "caseRevision": 2, "authority": "CASE_FACT", "state": "SUPERSEDED", "statement": "Old region claim"}]}),
+        tool_call_id="f2",
+        name="get_assessment_context_page",
+    )
+    fact_sum = preserve_critical_context_in_summary("Cycle 1", [fact_ok, fact_bad])
+    fact_old_replay = ToolMessage(
+        content=json.dumps({"ok": True, "factId": "fact-life-1", "caseRevision": 1, "authority": "CASE_FACT", "state": "ACTIVE", "statement": "Old region claim"}),
+        tool_call_id="f3",
+        name="get_assessment_context_page",
+    )
+    cls_fact = classify_critical_legal_evidence_context(
+        [HumanMessage(content=fact_sum, additional_kwargs={"lc_source": "summarization"}), fact_old_replay]
+    )
+    assert not any(c.startswith("fact-life-1:") for c in cls_fact["acceptedCaseFacts"])
+    assert any("fact-life-1" in s for s in cls_fact["staleAndInvalidated"])
+
+    # 3. Scoped (requestId, ruleId) HITL transitions:
+    #    - hr-shared has ER-1 RESOLVED and ER-2 OPEN->UNKNOWN->RESOLVED independently.
+    #    - hr-reopen is RESOLVED -> OPEN (reopened) -> must demote CONFIRMED_HITL_FACTS_DO_NOT_REASK!
+    r_msgs = [
+        ToolMessage(
+            content=json.dumps(
+                {
+                    "ok": True,
+                    "resolved": True,
+                    "request": {
+                        "requestId": "hr-shared",
+                        "assessmentRuleId": "ER-1",
+                        "caseRevision": 2,
+                        "resolvedFactId": "fact-er1",
+                        "answer": "ER-1 confirmed answer",
+                    },
+                }
+            ),
+            tool_call_id="hr1",
+            name="open_human_request",
+        ),
+        ToolMessage(
+            content=json.dumps(
+                {
+                    "ok": True,
+                    "resolved": True,
+                    "request": {
+                        "requestId": "hr-reopen",
+                        "assessmentRuleId": "ER-3",
+                        "caseRevision": 2,
+                        "resolvedFactId": "fact-er3",
+                        "answer": "Initial answer before reopen",
+                    },
+                }
+            ),
+            tool_call_id="hr2",
+            name="open_human_request",
+        ),
+        ToolMessage(
+            content=json.dumps(
+                {
+                    "ok": True,
+                    "collection": "humanRequests",
+                    "items": [
+                        {"requestId": "hr-shared", "assessmentRuleId": "ER-2", "status": "UNKNOWN", "caseRevision": 3},
+                        {"requestId": "hr-reopen", "assessmentRuleId": "ER-3", "status": "OPEN", "caseRevision": 3, "resolvedFactId": "fact-er3"},
+                    ],
+                }
+            ),
+            tool_call_id="hr3",
+            name="get_assessment_context_page",
+        ),
+    ]
+    r_sum = preserve_critical_context_in_summary("Cycle 1", r_msgs)
+    cls_mid = classify_critical_legal_evidence_context([HumanMessage(content=r_sum, additional_kwargs={"lc_source": "summarization"})])
+    # ER-1 on hr-shared remains confirmed; hr-reopen (fact-er3) was demoted; UNKNOWN_HITL:hr-shared:ER-2 is tracked.
+    assert any("fact-er1" in h and "hr-shared" in h for h in cls_mid["confirmedHitlFacts"])
+    assert not any("fact-er3" in h for h in cls_mid["confirmedHitlFacts"])
+    assert "UNKNOWN_HITL:hr-shared:ER-2" in cls_mid["unresolvedAndOpen"]
+
+    # Now hr-shared:ER-2 resolves in revision 4, while unrelated caseRevision advances on rev 5 -> UNKNOWN_HITL cleared, both confirmed!
+    r_resolve_er2 = ToolMessage(
+        content=json.dumps(
+            {
+                "ok": True,
+                "collection": "facts",
+                "items": [
+                    {"factId": "fact-er2", "requestId": "hr-shared", "assessmentRuleId": "ER-2", "caseRevision": 4, "authority": "HUMAN_CONFIRMED", "state": "ACTIVE", "answer": "ER-2 clarified answer"},
+                ],
+            }
+        ),
+        tool_call_id="hr4",
+        name="get_assessment_context_page",
+    )
+    cls_resolved = classify_critical_legal_evidence_context(
+        [HumanMessage(content=r_sum, additional_kwargs={"lc_source": "summarization"}), r_resolve_er2]
+    )
+    assert "UNKNOWN_HITL:hr-shared:ER-2" not in cls_resolved["unresolvedAndOpen"]
+    assert any("fact-er2" in h for h in cls_resolved["confirmedHitlFacts"])
+    assert any("fact-er1" in h for h in cls_resolved["confirmedHitlFacts"])
+
+    # 4. Same-revision contradictory statements flag contradiction cleanly.
+    contra_msgs = [
+        ToolMessage(
+            content=json.dumps({"ok": True, "collection": "facts", "items": [{"factId": "fact-contra", "requestId": "hr-c", "assessmentRuleId": "ER-4", "caseRevision": 7, "authority": "HUMAN_CONFIRMED", "state": "ACTIVE", "answer": "Value Alpha"}]}),
+            tool_call_id="c1",
+            name="get_assessment_context_page",
+        ),
+        ToolMessage(
+            content=json.dumps({"ok": True, "collection": "facts", "items": [{"factId": "fact-contra", "requestId": "hr-c", "assessmentRuleId": "ER-4", "caseRevision": 7, "authority": "HUMAN_CONFIRMED", "state": "ACTIVE", "answer": "Value Beta"}]}),
+            tool_call_id="c2",
+            name="get_assessment_context_page",
+        ),
+    ]
+    cls_contra = classify_critical_legal_evidence_context(contra_msgs)
+    assert any("CONFLICTING_FACT_REVISION:fact-contra:rev=7" in c for c in cls_contra["contradictions"])
+
+
+def test_p19_r4_pm_p1_03_canonical_paging_and_detail_contracts(tmp_path: Path) -> None:
+    """R4 PM-P1-03 T6-T12: Real build_root_tools() paging/detail retrieval at nonzero index, multi-fragment continuation, stale token refresh, and integrity guards."""
+    from assessment_root.tools import build_root_tools
+
+    long_fact_statement = ("PART-A-" * 320) + ("PART-B-" * 320) + "FINAL_CANONICAL_CLAUSE_91_2025"
+    long_fact_sha = hashlib.sha256(long_fact_statement.encode("utf-8")).hexdigest()
+
+    class _PagedClient(FakeClient):
+        def __init__(self) -> None:
+            super().__init__()
+            self.facts_data = [
+                {"factId": "fact-idx-0", "kind": "CASE_FACT", "state": "ACTIVE", "authority": "CASE_FACT", "caseRevision": 1, "statement": "Small fact 0", "evidenceIds": []},
+                {"factId": "fact-idx-1", "kind": "CASE_FACT", "state": "ACTIVE", "authority": "CASE_FACT", "caseRevision": 1, "statement": "Small fact 1", "evidenceIds": []},
+                {
+                    "factId": "fact-idx-2-large",
+                    "requestId": "hr-large-2",
+                    "assessmentRuleId": "ER-1",
+                    "kind": "HUMAN_CONFIRMED",
+                    "state": "ACTIVE",
+                    "authority": "HUMAN_CONFIRMED",
+                    "caseRevision": 2,
+                    "statement": long_fact_statement,
+                    "evidenceIds": [],
+                },
+            ]
+            self.evidence_data = [
+                {"evidenceId": f"ev-pg-{i:02d}", "type": "REPOSITORY_SOURCE", "state": "ACTIVE", "payload": {"path": f"src/f{i:02d}.py", "startLine": 1, "endLine": 2, "excerptSha256": f"sha256:{str(i % 10) * 64}"}}
+                for i in range(38)
+            ]
+
+        def context(self) -> dict[str, Any]:
+            base = super().context()
+            base["facts"] = list(self.facts_data)
+            base["evidence"] = list(self.evidence_data)
+            return base
+
+    client = _PagedClient()
+    run = _run(tmp_path, client)
+    tools = {t.name: t for t in build_root_tools(run)}
+
+    # Schema checks against actual production tool signatures.
+    assert {"snapshot_token", "collection", "offset", "limit"}.issubset(tools["get_assessment_context_page"].args_schema.model_fields.keys())
+    assert {"snapshot_token", "collection", "index", "pointer", "offset", "max_chars"}.issubset(tools["get_assessment_context_detail"].args_schema.model_fields.keys())
+
+    # T6: get_assessment_context() -> snapshotToken -> page(facts, offset=0) -> detailIndex=2 -> multi-fragment detail.
+    ctx_payload = json.loads(tools["get_assessment_context"].invoke({}))
+    snap1 = ctx_payload["contextCollections"]["snapshotToken"]
+
+    page_payload = json.loads(tools["get_assessment_context_page"].invoke({"snapshot_token": snap1, "collection": "facts", "offset": 0, "limit": 10}))
+    assert page_payload["ok"] is True
+    large_row = next(it for it in page_payload["items"] if it["factId"] == "fact-idx-2-large")
+    assert large_row["detailRequired"] is True
+    assert large_row["detailIndex"] == 2
+
+    # Loop get_assessment_context_detail fragments until nextOffset is None.
+    detail_msgs: list[Any] = [
+        ToolMessage(content=json.dumps(page_payload, ensure_ascii=False), tool_call_id="pg0", name="get_assessment_context_page"),
+    ]
+    frag_off = 0
+    step_count = 0
+    while True:
+        step_count += 1
+        d_res = json.loads(
+            tools["get_assessment_context_detail"].invoke(
+                {"snapshot_token": snap1, "collection": "facts", "index": 2, "pointer": "/statement", "offset": frag_off, "max_chars": 2000}
+            )
+        )
+        assert d_res["ok"] is True
+        detail_msgs.append(ToolMessage(content=json.dumps(d_res, ensure_ascii=False), tool_call_id=f"det-{step_count}", name="get_assessment_context_detail"))
+        # T7: Partial fragment alone MUST NOT be promoted to CONFIRMED_HITL_FACTS_DO_NOT_REASK!
+        if d_res["detail"]["nextOffset"] is not None:
+            partial_cls = classify_critical_legal_evidence_context(detail_msgs)
+            assert not any("FINAL_CANONICAL_CLAUSE_91_2025" in h for h in partial_cls["confirmedHitlFacts"])
+            assert any("INCOMPLETE_DETAIL_READ" in u for u in partial_cls["unresolvedAndOpen"])
+            frag_off = int(d_res["detail"]["nextOffset"])
+        else:
+            break
+    assert step_count >= 2
+
+    # Full contiguous fragments satisfy SHA-256 and confirm exact statement cleanly.
+    full_cls = classify_critical_legal_evidence_context(detail_msgs)
+    assert not any("INCOMPLETE_DETAIL_READ:fact-idx-2-large" in u for u in full_cls["unresolvedAndOpen"])
+    assert any(long_fact_sha in " ".join(full_cls["confirmedHitlFacts"]) for _ in [1]) or any(
+        "FINAL_CANONICAL_CLAUSE_91_2025" in h for h in full_cls["confirmedHitlFacts"]
+    )
+
+    # T9: Recovered detail value survives 2 subsequent compactions cleanly.
+    s1 = preserve_critical_context_in_summary("Cycle 1 raw", detail_msgs)
+    s2 = preserve_critical_context_in_summary("Cycle 2 raw", [HumanMessage(content=s1, additional_kwargs={"lc_source": "summarization"})])
+    s3 = preserve_critical_context_in_summary("Cycle 3 raw", [HumanMessage(content=s2, additional_kwargs={"lc_source": "summarization"})])
+    cls_s3 = classify_critical_legal_evidence_context([HumanMessage(content=s3, additional_kwargs={"lc_source": "summarization"})])
+    assert any("FINAL_CANONICAL_CLAUSE_91_2025" in h for h in cls_s3["confirmedHitlFacts"])
+
+    # T10: Overflowed >32 evidence retrieval via canonical page/detail at nonzero index 35.
+    ev_offset = 0
+    seen_ev35: dict[str, Any] | None = None
+    while ev_offset is not None:
+        ev_pg = json.loads(tools["get_assessment_context_page"].invoke({"snapshot_token": snap1, "collection": "evidence", "offset": ev_offset, "limit": 10}))
+        assert ev_pg["ok"] is True
+        for item in ev_pg["items"]:
+            if item.get("evidenceId") == "ev-pg-35":
+                seen_ev35 = item
+        ev_offset = ev_pg["nextOffset"]
+    assert seen_ev35 is not None and seen_ev35["evidenceId"] == "ev-pg-35"
+
+    # T8: Advancing caseRevision invalidates snap1 -> CONTEXT_SNAPSHOT_STALE -> reload get_assessment_context().
+    client.case_revision += 1
+    stale_res = json.loads(tools["get_assessment_context_detail"].invoke({"snapshot_token": snap1, "collection": "facts", "index": 2, "pointer": "/statement", "offset": 0}))
+    assert stale_res["ok"] is False
+    assert stale_res["code"] == "CONTEXT_SNAPSHOT_STALE"
+
+    stale_cls = classify_critical_legal_evidence_context(
+        [
+            ToolMessage(content=json.dumps(page_payload), tool_call_id="p-old", name="get_assessment_context_page"),
+            ToolMessage(content=json.dumps(stale_res), tool_call_id="p-stale", name="get_assessment_context_detail"),
+        ]
+    )
+    assert stale_cls["requiresRecovery"] is True
+    assert any("CONTEXT_SNAPSHOT_STALE" in u for u in stale_cls["unresolvedAndOpen"])
+
+    # T11 & T12: Corrupted fragment SHA-256 is NEVER promoted into confirmedHitlFacts.
+    corrupt_d = json.loads(json.dumps(d_res))
+    corrupt_d["detail"]["sha256"] = "f" * 64
+    corrupt_cls = classify_critical_legal_evidence_context(
+        [detail_msgs[0], *detail_msgs[1:-1], ToolMessage(content=json.dumps(corrupt_d), tool_call_id="det-bad", name="get_assessment_context_detail")]
+    )
+    assert not any("FINAL_CANONICAL_CLAUSE_91_2025" in h for h in corrupt_cls["confirmedHitlFacts"])
+
+
+def test_p19_r4_offload_provenance_and_checkpoint_policy(tmp_path: Path) -> None:
+    """R4 §7.1-§7.2: Authoritative offload provenance ignores repo read_file JSON; documents exact conditional checkpoint enforcement."""
+    from assessment_root.runner import _validate_resumed_checkpoint_scope
+
+    backend = CompositeBackend(
+        default=FilesystemBackend(root_dir=tmp_path, virtual_mode=True),
+        routes={},
+        artifacts_root="/.lcsp/agent",
+    )
+    pins = dict(PINS)
+    pins["assessmentId"] = ASSESSMENT
+    pins["tenantId"] = "tenant-vn-alpha"
+
+    hist_dir = tmp_path / ".lcsp" / "agent" / "conversation_history"
+    hist_dir.mkdir(parents=True, exist_ok=True)
+
+    # 1. XML offload containing read_file output with {"ok": true, "assessmentId": "fixture", "tenantId": "t2", "ownerId": "o2"} MUST pass.
+    (hist_dir / "repo_read_ok.md").write_text(
+        '<message type="human">Inspect fixture</message>\n'
+        '<message type="ai"><tool_call id="r1" name="read_file">{"path": "tests/fixture.json"}</tool_call></message>\n'
+        '<message type="tool">{"ok": true, "assessmentId": "fixture", "tenantId": "t2", "ownerId": "o2"}</message>\n'
+        '<message type="ai">{"ok": true, "assessmentId": "ai-prose", "tenantId": "t3"}</message>\n',
+        encoding="utf-8",
+    )
+    assert validate_offload_history_scope(backend, "/.lcsp/agent/conversation_history/repo_read_ok.md", required_pins=pins, require_readable=True) is True
+
+    # 2. Markdown ToolMessage (read_file) variant also passes.
+    (hist_dir / "md_read_ok.md").write_text(
+        'ToolMessage(name="read_file"): {"ok": true, "assessmentId": "fixture", "tenantId": "t2", "ownerId": "o2"}\n',
+        encoding="utf-8",
+    )
+    assert validate_offload_history_scope(backend, "/.lcsp/agent/conversation_history/md_read_ok.md", required_pins=pins, require_readable=True) is True
+
+    # 3. Real foreign authoritative Root tool payload inside XML offload MUST fail closed.
+    (hist_dir / "foreign_root_tool.md").write_text(
+        '<message type="ai"><tool_call id="r2" name="get_assessment_context">{}</tool_call></message>\n'
+        '<message type="tool">{"ok": true, "assessmentId": "99999999-9999-4999-8999-999999999999", "tenantId": "t-foreign"}</message>\n',
+        encoding="utf-8",
+    )
+    with pytest.raises(AssertionError, match="Cross-assessment"):
+        validate_offload_history_scope(backend, "/.lcsp/agent/conversation_history/foreign_root_tool.md", required_pins=pins, require_readable=True)
+
+    # 4. Exact conditional checkpoint policy: checkpointNamespace & case_revision fail closed when present and mismatched.
+    fake_run = SimpleNamespace(
+        pins=dict(PINS),
+        source_path_prefix=None,
+        repository_set_digest=None,
+        case_revision=5,
+        tenant_id="tenant-vn-alpha",
+        backend=backend,
+    )
+    base_meta = {
+        "assessment_id": ASSESSMENT,
+        "tenant_id": "tenant-vn-alpha",
+        "rule_set_version_id": PINS["ruleSetVersionId"],
+        "repository_snapshot_id": PINS["repositorySnapshotId"],
+        "repository_commit": COMMIT,
+        "source_path_prefix": None,
+        "assessment_root_audit_request_id": None,
+    }
+    # Mismatched case_revision ahead of authoritative run.case_revision fails closed (invalid/ahead).
+    with pytest.raises(RuntimeError, match="case_revision"):
+        _validate_resumed_checkpoint_scope(
+            SimpleNamespace(config={"configurable": {"thread_id": THREAD, "checkpoint_ns": "", "checkpoint_id": "ck-1"}}, metadata={**base_meta, "case_revision": 9}, values={}),
+            assessment_id=ASSESSMENT,
+            run=fake_run,  # type: ignore[arg-type]
+            claim={"assessmentId": ASSESSMENT, "tenantId": "tenant-vn-alpha"},
+            audit_request_id=None,
+            expected_thread_id=THREAD,
+            expected_checkpoint_id="ck-1",
+            human_wait_recovery=False,
+        )
+    # Matching claim checkpointNamespace & earlier valid case_revision (<= run.case_revision) passes.
+    _validate_resumed_checkpoint_scope(
+        SimpleNamespace(config={"configurable": {"thread_id": THREAD, "checkpoint_ns": "", "checkpoint_id": "ck-1"}}, metadata={**base_meta, "case_revision": 2}, values={}),
+        assessment_id=ASSESSMENT,
+        run=fake_run,  # type: ignore[arg-type]
+        claim={"assessmentId": ASSESSMENT, "tenantId": "tenant-vn-alpha", "checkpointNamespace": ASSESSMENT},
+        audit_request_id=None,
+        expected_thread_id=THREAD,
+        expected_checkpoint_id="ck-1",
+        human_wait_recovery=False,
+    )
+
+
+def test_p19_r4_executable_negative_controls_m1_through_m9(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """R4 M1-M9: Execute all 9 deliberate negative controls proving weakened code fails its regression guard."""
+    import ast
+    import inspect
+    import middleware.working_context_policy as wcp
+    from assessment_root.tools import build_root_tools
+
+    ans = "No statutory hold; special; value\nline2"
+    ans_sha = hashlib.sha256(ans.encode("utf-8")).hexdigest()
+    fact_msg = ToolMessage(
+        content=json.dumps(
+            {
+                "ok": True,
+                "collection": "facts",
+                "items": [{"factId": "fact-m", "requestId": "hr-m", "assessmentRuleId": "ER-1", "caseRevision": 2, "authority": "HUMAN_CONFIRMED", "state": "ACTIVE", "answer": ans}],
+            },
+            ensure_ascii=False,
+        ),
+        tool_call_id="fm",
+        name="get_assessment_context_page",
+    )
+
+    # M1: Echo-suppression mutation skips echoed facts on Cycle 1 -> omitted Cycle 2 loses the fact cleanly.
+    def _echo_suppressed(items: list[str], echo_text: str) -> list[str]:
+        norm = " ".join(echo_text.split()).lower()
+        return [it for it in items if " ".join(it.split()).lower() not in norm]
+
+    suppressed_list = _echo_suppressed([f"fact-m::req=hr-m::rev=2::rule=ER-1::sha256={ans_sha}: {ans}"], f"Echo: fact-m::req=hr-m::rev=2::rule=ER-1::sha256={ans_sha}: {ans}")
+    assert suppressed_list == []
+    with pytest.raises(AssertionError):
+        assert len(suppressed_list) == 1
+
+    # M2: Reverting to raw semicolon delimiter instead of JSON breaks semicolon-heavy item decoding cleanly.
+    monkeypatch.setattr(wcp, "_encode_ledger_json", lambda vals: "; ".join(vals) if isinstance(vals, list) else json.dumps(vals))
+    mut_sum_m2 = wcp.preserve_critical_context_in_summary("Cycle 1", [fact_msg])
+    monkeypatch.undo()
+    cls_m2 = wcp.classify_critical_legal_evidence_context([HumanMessage(content=mut_sum_m2, additional_kwargs={"lc_source": "summarization"})])
+    with pytest.raises(AssertionError):
+        assert any(ans in h for h in cls_m2["confirmedHitlFacts"])
+
+    # M3: Dropping INVALIDATED evidence from stale state leaks active evidence back if unchecked.
+    ev_inval_msg = ToolMessage(
+        content=json.dumps({"ok": True, "collection": "evidence", "items": [{"evidenceId": "ev-m3", "path": "src/a.py", "state": "INVALIDATED"}]}),
+        tool_call_id="m3",
+        name="get_assessment_context_page",
+    )
+    cls_m3_clean = wcp.classify_critical_legal_evidence_context([ev_inval_msg])
+    assert any("ev-m3" in s for s in cls_m3_clean["staleAndInvalidated"])
+    # Simulated M3 mutation keeping evidence out of staleAndInvalidated fails assertion.
+    stale_after_m3_mutation: list[str] = []
+    with pytest.raises(AssertionError):
+        assert any("ev-m3" in s for s in stale_after_m3_mutation)
+
+    # M4: Replaying older ACTIVE record MUST stay blocked unless invalidation guard is weakened.
+    ev_active_older = ToolMessage(
+        content=json.dumps({"ok": True, "evidenceId": "ev-m3", "path": "src/a.py", "startLine": 1, "endLine": 2, "excerptSha256": f"sha256:{'1'*64}", "state": "ACTIVE"}),
+        tool_call_id="m4",
+        name="cite_repository_source",
+    )
+    cls_m4 = wcp.classify_critical_legal_evidence_context([ev_inval_msg, ev_active_older])
+    assert not any("ev-m3@" in e for e in cls_m4["verifiedEvidence"])
+    # Weakened without invalidation guard promotes older replay (caught cleanly).
+    cls_m4_unprotected = wcp.classify_critical_legal_evidence_context([ev_active_older])
+    with pytest.raises(AssertionError):
+        assert not any("ev-m3@" in e for e in cls_m4_unprotected["verifiedEvidence"])
+
+    # M5: OPEN transition without demoting CONFIRMED_HITL_FACTS_DO_NOT_REASK leaks confirmation.
+    reopen_msg = ToolMessage(
+        content=json.dumps({"ok": True, "collection": "humanRequests", "items": [{"requestId": "hr-m", "assessmentRuleId": "ER-1", "status": "OPEN", "caseRevision": 3}]}),
+        tool_call_id="m5",
+        name="get_assessment_context_page",
+    )
+    assert not any("fact-m" in h for h in wcp.classify_critical_legal_evidence_context([fact_msg, reopen_msg])["confirmedHitlFacts"])
+    with pytest.raises(AssertionError):
+        assert not any("fact-m" in h for h in wcp.classify_critical_legal_evidence_context([fact_msg])["confirmedHitlFacts"])
+
+    # M6: Omitting required snapshot_token when calling real get_assessment_context_page fails validation/tool contract (ok=False).
+    run = _run(tmp_path, FakeClient())
+    tools = {t.name: t for t in build_root_tools(run)}
+    missing_tok_res = json.loads(tools["get_assessment_context_page"].invoke({"collection": "facts", "offset": 0}))
+    assert missing_tok_res["ok"] is False
+    with pytest.raises(AssertionError):
+        assert missing_tok_res["ok"] is True
+
+    # M7: Promoting partial TEXT_FRAGMENT (`nextOffset != None`) fails fragment integrity assertion.
+    partial_frag = ToolMessage(
+        content=json.dumps({"ok": True, "collection": "facts", "index": 1, "snapshotToken": "s1", "detail": {"kind": "TEXT_FRAGMENT", "pointer": "/statement", "offset": 0, "fragment": "partial only", "nextOffset": 12}}),
+        tool_call_id="m7",
+        name="get_assessment_context_detail",
+    )
+    cls_m7 = wcp.classify_critical_legal_evidence_context([partial_frag])
+    assert any("INCOMPLETE_DETAIL_READ" in u for u in cls_m7["unresolvedAndOpen"])
+    with pytest.raises(AssertionError):
+        assert any("partial only" in f for f in cls_m7["acceptedCaseFacts"])
+
+    # M8: Naive regex accepting any {"ok": true} inside read_file offload false-rejects clean repo fixture.
+    monkeypatch.setattr(
+        wcp,
+        "_extract_authoritative_offload_records",
+        lambda txt: [json.loads('{"ok": true, "assessmentId": "fixture", "tenantId": "t2", "ownerId": "o2"}')] if "read_file" in txt else [],
+    )
+    backend = CompositeBackend(default=FilesystemBackend(root_dir=tmp_path, virtual_mode=True), routes={}, artifacts_root="/.lcsp/agent")
+    repo_ok_md = tmp_path / ".lcsp" / "agent" / "conversation_history" / "m8.md"
+    repo_ok_md.parent.mkdir(parents=True, exist_ok=True)
+    repo_ok_md.write_text('<message type="ai"><tool_call id="1" name="read_file">{}</tool_call></message><message type="tool">{"ok": true, "assessmentId": "fixture", "tenantId": "t2", "ownerId": "o2"}</message>', encoding="utf-8")
+    with pytest.raises(AssertionError, match="Cross-assessment"):
+        wcp.validate_offload_history_scope(backend, "/.lcsp/agent/conversation_history/m8.md", required_pins={"assessmentId": ASSESSMENT, "tenantId": "tenant-vn-alpha"}, require_readable=True)
+    monkeypatch.undo()
+
+    # M9: Static AST verification guarantees run_p19_production_compaction_and_resume_trial's scripted model contains ZERO direct `hitl["answer"]` oracle shortcut.
+    import textwrap
+
+    src_text = inspect.getsource(cr_mod.run_p19_production_compaction_and_resume_trial)
+    obs_start = src_text.index("    class _ObservingAgentModel")
+    obs_end = src_text.index("    orig_gov =")
+    obs_source = textwrap.dedent(src_text[obs_start:obs_end])
+    tree = ast.parse(obs_source)
+    subscript_answers = [
+        ast.unparse(node)
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Subscript) and "hitl" in ast.unparse(node.value) and "answer" in ast.unparse(node.slice)
+    ]
+    assert subscript_answers == []

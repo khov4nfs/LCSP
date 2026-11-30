@@ -435,10 +435,10 @@ def _text_sha256(text: str) -> str:
     """Business purpose: Compute a deterministic SHA-256 digest for normalized textual content.
 
     Business rules:
-    - Uses UTF-8 normalized whitespace so exception and answer hashes bind exact semantic strings across line-ending variations.
+    - Normalizes line endings (`\\r\\n` -> `\\n`) while preserving intentional internal newlines, semicolons, quotes, backslashes, and Vietnamese Unicode.
 
     Execution flow:
-    1. Collapse surrounding and repeated whitespace to single spaces.
+    1. Replace CRLF with LF and strip outer leading/trailing whitespace.
     2. Return full 64-character lowercase SHA-256 hex digest.
 
     Failure cases:
@@ -447,8 +447,139 @@ def _text_sha256(text: str) -> str:
     Side effects:
     - Pure digest computation with no I/O.
     """
-    normalized = " ".join(str(text).split()).strip()
+    normalized = str(text).replace("\r\n", "\n").strip()
     return hashlib.sha256(normalized.encode("utf-8")).hexdigest()
+
+
+def _collection_recovery_hint(collection: str) -> str:
+    """Business purpose: Return canonical snapshot-bound bounded retrieval instructions for a Root context collection.
+
+    Business rules:
+    - Always requires obtaining current `snapshot_token` via `get_assessment_context()`, paging via `get_assessment_context_page`, and selecting actual `<detailIndex>` before invoking `get_assessment_context_detail`.
+    - Never omits required `snapshot_token` or hardcodes `index=0`.
+
+    Execution flow:
+    1. Interpolate `collection` into the three-step canonical recovery sequence string.
+
+    Failure cases:
+    - Accepts any valid string collection name cleanly.
+
+    Side effects:
+    - Pure string formatting.
+    """
+    return (
+        "get_assessment_context() -> "
+        f"get_assessment_context_page(snapshot_token=<snapshot_token>,collection='{collection}',offset=0) -> "
+        f"get_assessment_context_detail(snapshot_token=<snapshot_token>,collection='{collection}',index=<detailIndex>)"
+    )
+
+
+def _encode_ledger_json(data: Any) -> str:
+    """Business purpose: Serialize preservation ledger entries losslessly on one delimiter-safe line.
+
+    Business rules:
+    - Encodes strings and dicts via UTF-8 JSON so semicolons, newlines, quotes, backslashes, and Vietnamese Unicode roundtrip identically.
+    - Escapes `<` and `>` as `\\u003c` and `\\u003e` so literal closing-tag text inside record values can never terminate `<preserved_pinned_context>` prematurely.
+
+    Execution flow:
+    1. Serialize `data` via `json.dumps(..., ensure_ascii=False)`.
+    2. Escape angle brackets cleanly.
+
+    Failure cases:
+    - Non-serializable fallback uses `default=str`.
+
+    Side effects:
+    - Pure string transformation.
+    """
+    raw = json.dumps(data, ensure_ascii=False, separators=(",", ":"), default=str)
+    return raw.replace("<", "\\u003c").replace(">", "\\u003e")
+
+
+def _extract_preserved_block_body(text: str) -> str | None:
+    """Business purpose: Extract the bounded preserved-context ledger block body safely without truncating on escaped tag payloads.
+
+    Business rules:
+    - Matches `<preserved_pinned_context>` up to its closing `</preserved_pinned_context>` line delimiter.
+
+    Execution flow:
+    1. Locate the opening tag and the closing tag on a standalone line (or final closing tag).
+    2. Return inner block body when found.
+
+    Failure cases:
+    - Missing or malformed tags return None cleanly.
+
+    Side effects:
+    - Pure read-only string search.
+    """
+    if not text:
+        return None
+    open_tag = "<preserved_pinned_context>"
+    close_tag = "</preserved_pinned_context>"
+    start_idx = text.rfind(open_tag)
+    if start_idx < 0:
+        return None
+    body_start = start_idx + len(open_tag)
+    end_idx = text.find(f"\n{close_tag}", body_start)
+    if end_idx < 0:
+        end_idx = text.find(close_tag, body_start)
+    if end_idx < 0:
+        return None
+    return text[body_start:end_idx].strip()
+
+
+def _decode_ledger_line_items(label: str, raw_vals: str) -> tuple[list[str], bool]:
+    """Business purpose: Decode either R4 lossless JSON ledger arrays or R1-R3 semicolon-delimited legacy rows safely.
+
+    Business rules:
+    - JSON array lines (`[...]`) decode losslessly with exact Unicode, newlines, quotes, backslashes, and semicolons intact.
+    - Legacy semicolon lines are split and checked for complete canonical anchors (`::`, ID prefix, or `[sha256=`); any fragmented/ambiguous legacy token sets `had_ambiguous=True` rather than silently promoting torn fragments.
+
+    Execution flow:
+    1. Parse JSON list cleanly when `raw_vals` starts with `[`.
+    2. Otherwise split legacy semicolon entries and validate structural prefixes per label.
+
+    Failure cases:
+    - Corrupted JSON or split legacy fragments signal ambiguity cleanly so callers emit a canonical re-read obligation.
+
+    Side effects:
+    - Pure read-only parsing.
+    """
+    stripped = raw_vals.strip()
+    if stripped.startswith("["):
+        try:
+            parsed = json.loads(stripped)
+            if isinstance(parsed, list):
+                return [str(v) for v in parsed if isinstance(v, str) and v], False
+        except Exception:
+            return [], True
+    parts = [v.strip() for v in stripped.split(";") if v.strip()]
+    structured_labels = {
+        "LEGAL_CITATIONS",
+        "LEGAL_EXCEPTIONS",
+        "VERIFIED_EVIDENCE",
+        "ACCEPTED_CASE_FACTS",
+        "CONFIRMED_HITL_FACTS_DO_NOT_REASK",
+    }
+    if label not in structured_labels:
+        return parts, False
+    verified: list[str] = []
+    had_ambiguous = False
+    for part in parts:
+        has_anchor = (
+            "::" in part
+            or "[sha256=" in part
+            or "INCOMPLETE_MUST_RE_READ" in part
+            or bool(_EVIDENCE_ID_RE.match(part))
+            or bool(_FACT_ID_RE.match(part))
+            or bool(_LEGAL_DOC_RE.match(part))
+        )
+        if has_anchor:
+            verified.append(part)
+        else:
+            had_ambiguous = True
+            if verified and "INCOMPLETE_MUST_RE_READ" not in verified[-1]:
+                verified[-1] = f"{verified[-1]} [INCOMPLETE_MUST_RE_READ:LEGACY_SEMICOLON_SPLIT]"
+    return verified, had_ambiguous
 
 
 def _format_bounded_text(
@@ -460,12 +591,12 @@ def _format_bounded_text(
     """Business purpose: Format bounded legal exception or HITL text without silently hiding late qualifiers or negations.
 
     Business rules:
-    - Preserves full text untouched whenever length fits within `max_chars`.
+    - Preserves full text untouched (including semicolons, quotes, backslashes, Vietnamese Unicode, and internal newlines) whenever length fits within `max_chars`.
     - When longer than `max_chars`, preserves both leading text and trailing text alongside full SHA-256 and an explicit incomplete-reread marker.
     - Never treats a clipped string as semantically complete.
 
     Execution flow:
-    1. Normalize whitespace and compute full SHA-256 digest.
+    1. Normalize CRLF line endings to LF and compute full SHA-256 digest.
     2. Return full string when within budget, or head+tail+digest+incomplete marker when clipped.
 
     Failure cases:
@@ -474,7 +605,7 @@ def _format_bounded_text(
     Side effects:
     - Pure string formatting with no I/O.
     """
-    cleaned = " ".join(str(value).split()).strip()
+    cleaned = str(value).replace("\r\n", "\n").strip()
     digest = _text_sha256(cleaned)
     if len(cleaned) <= max_chars:
         return cleaned, digest, False
@@ -551,7 +682,7 @@ class _BoundedLedgerBucket:
         Side effects:
         - Mutates bucket state in memory.
         """
-        cleaned = " ".join(str(value).split()).strip()
+        cleaned = str(value).replace("\r\n", "\n").strip()
         if not cleaned or cleaned in self._seen_keys:
             return
         self._seen_keys.add(cleaned)
@@ -810,11 +941,11 @@ def _scan_pinned_scope_block(
     """Business purpose: Detect conflicting scope pins carried inside `<preserved_pinned_context>` ledger blocks.
 
     Business rules:
-    - Validates only `- PINNED_SCOPE:` lines inside `<preserved_pinned_context>` markers so summary prose remains distinct from structured ledger pins.
+    - Validates `- PINNED_SCOPE:` lines (both R4 JSON arrays and legacy semicolon rows) inside `<preserved_pinned_context>` markers so summary prose remains distinct from structured ledger pins.
 
     Execution flow:
-    1. Locate any `<preserved_pinned_context>...</preserved_pinned_context>` block in `text`.
-    2. Inspect `- PINNED_SCOPE:` key=value entries against `expected_assessment` and `expected_tenant`.
+    1. Locate `<preserved_pinned_context>` block body in `text`.
+    2. Inspect decoded `- PINNED_SCOPE:` key=value entries against `expected_assessment` and `expected_tenant`.
 
     Failure cases:
     - Summaries without `<preserved_pinned_context>` or without `PINNED_SCOPE` perform a safe no-op.
@@ -822,22 +953,27 @@ def _scan_pinned_scope_block(
     Side effects:
     - Appends unique contamination findings into `foreign_bucket`.
     """
-    for block in re.finditer(r"<preserved_pinned_context>\s*(.*?)\s*</preserved_pinned_context>", text or "", re.DOTALL):
-        for line in block.group(1).splitlines():
-            stripped = line.strip()
-            if not stripped.startswith("- PINNED_SCOPE:"):
+    body = _extract_preserved_block_body(text or "")
+    if not body:
+        return
+    for line in body.splitlines():
+        stripped = line.strip()
+        if not stripped.startswith("- PINNED_SCOPE:"):
+            continue
+        raw_vals = stripped.split(":", 1)[1]
+        entries, _ = _decode_ledger_line_items("PINNED_SCOPE", raw_vals)
+        for entry in entries:
+            if "=" not in entry:
                 continue
-            raw_vals = stripped.split(":", 1)[1]
-            for entry in [part.strip() for part in raw_vals.split(";") if "=" in part]:
-                k, v = entry.split("=", 1)
-                k = k.strip()
-                v = v.strip()
-                if not v:
-                    continue
-                if k in _ASSESSMENT_SCOPE_KEYS and expected_assessment and v != expected_assessment:
-                    _add_unique(foreign_bucket, f"foreign_assessmentId={v}")
-                elif k in _TENANT_SCOPE_KEYS and expected_tenant and v != expected_tenant:
-                    _add_unique(foreign_bucket, f"foreign_tenantId={v}")
+            k, v = entry.split("=", 1)
+            k = k.strip()
+            v = v.strip()
+            if not v:
+                continue
+            if k in _ASSESSMENT_SCOPE_KEYS and expected_assessment and v != expected_assessment:
+                _add_unique(foreign_bucket, f"foreign_assessmentId={v}")
+            elif k in _TENANT_SCOPE_KEYS and expected_tenant and v != expected_tenant:
+                _add_unique(foreign_bucket, f"foreign_tenantId={v}")
 
 
 def _record_non_authoritative_text_clues(
@@ -901,10 +1037,10 @@ def classify_critical_legal_evidence_context(
     rules_bucket = _BoundedLedgerBucket("RULE_IDS", max_inline=max_inline_items, recovery_tool="get_pinned_rule_set")
     citations_bucket = _BoundedLedgerBucket("LEGAL_CITATIONS", max_inline=max_inline_items, recovery_tool="read_legal_source")
     exceptions_bucket = _BoundedLedgerBucket("LEGAL_EXCEPTIONS", max_inline=max_inline_items, recovery_tool="read_legal_source")
-    evidence_bucket = _BoundedLedgerBucket("VERIFIED_EVIDENCE", max_inline=max_inline_items, recovery_tool="get_assessment_context_page(collection='evidence',offset=0)")
-    case_facts_bucket = _BoundedLedgerBucket("ACCEPTED_CASE_FACTS", max_inline=max_inline_items, recovery_tool="get_assessment_context_page(collection='facts',offset=0)")
-    hitl_bucket = _BoundedLedgerBucket("CONFIRMED_HITL_FACTS", max_inline=max_inline_items, recovery_tool="get_assessment_context_page(collection='humanRequests',offset=0)")
-    unresolved_bucket = _BoundedLedgerBucket("UNRESOLVED_AND_OPEN_REQUESTS", max_inline=max_inline_items, recovery_tool="get_assessment_context_page(collection='humanRequests',offset=0)")
+    evidence_bucket = _BoundedLedgerBucket("VERIFIED_EVIDENCE", max_inline=max_inline_items, recovery_tool=_collection_recovery_hint("evidence"))
+    case_facts_bucket = _BoundedLedgerBucket("ACCEPTED_CASE_FACTS", max_inline=max_inline_items, recovery_tool=_collection_recovery_hint("facts"))
+    hitl_bucket = _BoundedLedgerBucket("CONFIRMED_HITL_FACTS", max_inline=max_inline_items, recovery_tool=_collection_recovery_hint("humanRequests"))
+    unresolved_bucket = _BoundedLedgerBucket("UNRESOLVED_AND_OPEN_REQUESTS", max_inline=max_inline_items, recovery_tool=_collection_recovery_hint("humanRequests"))
     contradictions_bucket = _BoundedLedgerBucket("CONTRADICTIONS_AND_INVALIDATIONS", max_inline=max_inline_items, recovery_tool="get_rule_decision")
     stale_bucket = _BoundedLedgerBucket("STALE_AND_INVALIDATED", max_inline=max_inline_items, recovery_tool="get_assessment_coverage")
     scratch_bucket = _BoundedLedgerBucket("SCRATCH_AND_OFFLOAD_PATHS", max_inline=max_inline_items, recovery_tool="read_file")
@@ -917,6 +1053,13 @@ def classify_critical_legal_evidence_context(
     tool_calls_by_id: dict[str, tuple[str, dict[str, Any]]] = {}
     invalidated_fact_ids: set[str] = set()
     invalidated_evidence_ids: set[str] = set()
+    fact_state_by_id: dict[str, dict[str, Any]] = {}
+    evidence_state_by_id: dict[str, dict[str, Any]] = {}
+    request_revisions: dict[str, dict[str, Any]] = {}
+    snapshot_identity_map: dict[tuple[str, str, int], dict[str, Any]] = {}
+    invalidated_snapshots: set[str] = set()
+    detail_fragments: dict[tuple[str, str, int, str, str], dict[str, Any]] = {}
+    resolved_detail_values: dict[tuple[str, str, int, str], Any] = {}
     latest_case_revision: int | None = None
 
     expected_assessment = (
@@ -933,6 +1076,109 @@ def classify_critical_legal_evidence_context(
         for key, val in required_pins.items():
             if isinstance(val, str) and val.strip():
                 pinned_bucket.add(f"{key}={val.strip()}")
+
+    def _remove_unresolved_request(request_id: str, rule_id: str | None = None) -> None:
+        """Business purpose: Remove resolved OPEN and UNKNOWN markers for an authorized request without disturbing unrelated rules.
+
+        Business rules:
+        - Removes bare and rule-suffixed `OPEN:` / `OPEN_REQUEST:` / `UNKNOWN_HITL:` entries matching `request_id` and `rule_id`.
+
+        Execution flow:
+        1. Filter `unresolved_bucket` against exact bare request markers and rule-scoped prefixes.
+
+        Failure cases:
+        - Absent markers perform a safe no-op.
+
+        Side effects:
+        - Prunes resolved request entries from `unresolved_bucket`.
+        """
+        if not request_id:
+            return
+        bare = {f"OPEN:{request_id}", f"UNKNOWN_HITL:{request_id}", f"OPEN_REQUEST:{request_id}"}
+
+        def _matches_unresolved(item: str) -> bool:
+            """Business purpose: Match unresolved OPEN or UNKNOWN_HITL entries scoped to a resolved human request.
+
+            Business rules:
+            - Matches bare request tokens and rule-scoped tokens when `rule_id` is supplied.
+
+            Execution flow:
+            1. Check exact bare or rule-scoped request token membership before prefix fallback.
+
+            Failure cases:
+            - Returns `False` for unrelated requests cleanly.
+
+            Side effects:
+            - Pure string predicate.
+            """
+            if item in bare:
+                return True
+            if rule_id:
+                return item in {
+                    f"OPEN:{request_id}:{rule_id}",
+                    f"UNKNOWN_HITL:{request_id}:{rule_id}",
+                    f"OPEN_REQUEST:{request_id}:{rule_id}",
+                }
+            return (
+                item.startswith(f"OPEN:{request_id}:")
+                or item.startswith(f"UNKNOWN_HITL:{request_id}:")
+                or item.startswith(f"OPEN_REQUEST:{request_id}:")
+            )
+
+        unresolved_bucket.remove_where(_matches_unresolved)
+
+    def _demote_hitl_request_binding(request_id: str, rule_id: str = "", reason: str = "REOPENED_OR_UNKNOWN") -> None:
+        """Business purpose: Demote active confirmed HITL bindings when a request reopens or returns UNKNOWN.
+
+        Business rules:
+        - Removes active `CONFIRMED_HITL_FACTS` and `structured_hitl` bindings scoped to `request_id` (and `rule_id` when specified).
+        - Records demotion in contradictions when a previously confirmed binding was revoked.
+
+        Execution flow:
+        1. Prune matching rows from `hitl_bucket` and `structured_hitl`.
+        2. Record contradiction notice whenever an active confirmed binding existed.
+
+        Failure cases:
+        - Non-existent prior bindings return without spurious contradiction noise.
+
+        Side effects:
+        - Mutates `hitl_bucket`, `structured_hitl`, and `contradictions_bucket`.
+        """
+        if not request_id:
+            return
+        prior_count = len(hitl_bucket.inline) + len(hitl_bucket.overflow_keys)
+
+        def _matches_confirmed(item: str) -> bool:
+            """Business purpose: Identify confirmed HITL ledger rows belonging to a reopened or UNKNOWN request scope.
+
+            Business rules:
+            - Scopes removal by `request_id` and narrows to `rule_id` when both rows and query carry rule metadata.
+
+            Execution flow:
+            1. Check `::req=<request_id>::` and optional `::rule=<rule_id>::` markers on `item`.
+
+            Failure cases:
+            - Unrelated requests return `False` without pruning.
+
+            Side effects:
+            - Pure string predicate.
+            """
+            if f"::req={request_id}::" not in item:
+                return False
+            if rule_id and "::rule=" in item:
+                return f"::rule={rule_id}::" in item
+            return True
+
+        hitl_bucket.remove_where(_matches_confirmed)
+        removed_keys = [
+            k
+            for k, v in structured_hitl.items()
+            if v.get("requestId") == request_id and (not rule_id or v.get("assessmentRuleId") in {None, "", rule_id})
+        ]
+        for k in removed_keys:
+            structured_hitl.pop(k, None)
+        if len(hitl_bucket.inline) + len(hitl_bucket.overflow_keys) < prior_count or removed_keys:
+            contradictions_bucket.add(f"HITL_{reason}:{request_id}" + (f":{rule_id}" if rule_id else ""))
 
     def _record_authoritative_citation(
         *,
@@ -1004,7 +1250,40 @@ def classify_critical_legal_evidence_context(
         entry = f"{bounded} [sha256={digest}]" if not is_incomplete else bounded
         exceptions_bucket.add(entry, recovery_key=f"exc@{recovery_hint}:sha256={digest}")
 
-    def _mark_fact_invalidated(fact_id: str, state: str, rule_id: str = "") -> None:
+    def _mark_evidence_invalidated(ev_id: str, state: str, rev: Any = None) -> None:
+        """Business purpose: Demote invalidated or stale repository evidence out of active verified evidence authority.
+
+        Business rules:
+        - Immediately removes `ev_id` from `evidence_bucket` so an invalidated evidence item never coexists with active verified bindings.
+        - Persists invalidation state so replayed older tool outputs or post-compaction cycles never resurrect stale evidence.
+
+        Execution flow:
+        1. Add `ev_id` to `invalidated_evidence_ids` and record invalidation revision state.
+        2. Purge any existing entry for `ev_id` from `evidence_bucket`.
+        3. Record stale and contradiction invalidation entries cleanly.
+
+        Failure cases:
+        - Invalidations without prior active entries still record stale authority cleanly.
+
+        Side effects:
+        - Mutates `invalidated_evidence_ids`, `evidence_state_by_id`, `evidence_bucket`, `stale_bucket`, and `contradictions_bucket`.
+        """
+        cleaned_id = ev_id.strip()
+        if not cleaned_id:
+            return
+        invalidated_evidence_ids.add(cleaned_id)
+        rev_int = rev if isinstance(rev, int) and not isinstance(rev, bool) else None
+        evidence_state_by_id[cleaned_id] = {"state": state, "revision": rev_int}
+        evidence_bucket.remove_where(
+            lambda item: item == cleaned_id
+            or item.startswith(f"{cleaned_id}@")
+            or item.startswith(f"{cleaned_id}[")
+            or item.startswith(f"{cleaned_id}::")
+        )
+        stale_bucket.add(f"STALE_EVIDENCE:{cleaned_id}:{state}")
+        contradictions_bucket.add(f"REVISION_{state}:EVIDENCE:{cleaned_id}")
+
+    def _mark_fact_invalidated(fact_id: str, state: str, rule_id: str = "", rev: Any = None) -> None:
         """Business purpose: Demote an invalidated or superseded fact out of active HITL and case fact authority.
 
         Business rules:
@@ -1020,12 +1299,17 @@ def classify_critical_legal_evidence_context(
         Side effects:
         - Mutates local classification buckets and invalidation tracking sets.
         """
-        invalidated_fact_ids.add(fact_id)
-        hitl_bucket.remove_where(lambda item: item.startswith(f"{fact_id}::") or f"factId={fact_id}" in item)
-        case_facts_bucket.remove_where(lambda item: item.startswith(f"{fact_id}[") or item.startswith(f"{fact_id}::"))
-        structured_hitl.pop(fact_id, None)
-        stale_bucket.add(f"STALE_FACT:{fact_id}:{state}" + (f":{rule_id}" if rule_id else ""))
-        contradictions_bucket.add(f"REVISION_{state}:{fact_id}" + (f":{rule_id}" if rule_id else ""))
+        cleaned_id = fact_id.strip()
+        if not cleaned_id:
+            return
+        invalidated_fact_ids.add(cleaned_id)
+        rev_int = rev if isinstance(rev, int) and not isinstance(rev, bool) else None
+        fact_state_by_id[cleaned_id] = {"state": state, "revision": rev_int, "ruleId": rule_id}
+        hitl_bucket.remove_where(lambda item: item.startswith(f"{cleaned_id}::") or f"factId={cleaned_id}" in item)
+        case_facts_bucket.remove_where(lambda item: item.startswith(f"{cleaned_id}[") or item.startswith(f"{cleaned_id}::"))
+        structured_hitl.pop(cleaned_id, None)
+        stale_bucket.add(f"STALE_FACT:{cleaned_id}:{state}" + (f":{rule_id}" if rule_id else ""))
+        contradictions_bucket.add(f"REVISION_{state}:{cleaned_id}" + (f":{rule_id}" if rule_id else ""))
 
     def _record_authoritative_hitl_fact(
         *,
@@ -1035,49 +1319,381 @@ def classify_critical_legal_evidence_context(
         rule_id: str | None = None,
         case_rev: Any = None,
     ) -> None:
-        """Business purpose: Record an accepted, non-invalidated HITL fact with complete answer hash and recovery coordinates.
+        """Business purpose: Record an accepted, non-invalidated HITL fact with complete answer hash and canonical recovery coordinates.
 
         Business rules:
         - Refuses to promote invalidated facts back into active HITL authority.
-        - Reconciles previously open HITL requests out of `unresolvedAndOpen` once validly resolved.
-        - Preserves answer digest and explicit incomplete-reread marker whenever answer text exceeds inline bounds.
+        - Reconciles previously OPEN and UNKNOWN (including rule-suffixed) HITL requests out of `unresolvedAndOpen` once validly resolved.
+        - Rejects same-revision conflicting values into contradictions and unresolved re-read obligations instead of keeping contradictory active entries.
 
         Execution flow:
-        1. Skip facts already invalidated and clear resolved request IDs from `unresolved_bucket`.
-        2. Format bounded answer text with SHA-256 and record structured HITL binding.
+        1. Skip facts already invalidated and clear resolved request IDs (including suffixed UNKNOWN markers) from `unresolved_bucket`.
+        2. Check revision and hash consistency against prior active entries for `fact_id`.
+        3. Format bounded answer text with SHA-256 and canonical `snapshot_token`/`index` recovery guidance.
 
         Failure cases:
-        - Previously invalidated fact IDs return without promoting stale authority.
+        - Previously invalidated fact IDs or unresolvable same-revision value conflicts do not mint confirmed active bindings.
 
         Side effects:
-        - Updates local HITL, unresolved, and structured-binding containers.
+        - Updates local HITL, unresolved, contradiction, and structured-binding containers.
         """
-        if fact_id in invalidated_fact_ids:
+        fid = fact_id.strip()
+        if not fid or fid in invalidated_fact_ids:
             return
         if request_id:
-            unresolved_bucket.remove_where(
-                lambda item: item in {f"OPEN:{request_id}", f"UNKNOWN_HITL:{request_id}", f"OPEN_REQUEST:{request_id}"}
-                or item.startswith(f"OPEN:{request_id}:")
-            )
-        recovery_hint = "get_assessment_context_page(collection='facts',offset=0) -> get_assessment_context_detail(collection='facts',index=0)"
+            _remove_unresolved_request(request_id, rule_id)
+        recovery_hint = _collection_recovery_hint("facts")
         bounded_ans, ans_sha, is_incomplete = _format_bounded_text(answer_text, recovery_hint)
-        rev_str = str(case_rev) if case_rev is not None else str(latest_case_revision or "")
+        rev_int = case_rev if isinstance(case_rev, int) and not isinstance(case_rev, bool) else None
+        prev_info = fact_state_by_id.get(fid)
+        if prev_info is not None:
+            prev_rev = prev_info.get("revision")
+            prev_sha = prev_info.get("answerSha256")
+            if rev_int is not None and prev_rev is not None and rev_int < prev_rev:
+                return
+            if prev_sha and prev_sha != ans_sha:
+                if rev_int is not None and prev_rev is not None and rev_int > prev_rev:
+                    hitl_bucket.remove_where(lambda item: item.startswith(f"{fid}::"))
+                else:
+                    hitl_bucket.remove_where(lambda item: item.startswith(f"{fid}::"))
+                    structured_hitl.pop(fid, None)
+                    contradictions_bucket.add(f"CONFLICTING_FACT_REVISION:{fid}:rev={rev_int if rev_int is not None else 'UNKNOWN'}")
+                    unresolved_bucket.add(f"CONFLICT_RE_READ_FACT:{fid}:{_collection_recovery_hint('facts')}")
+                    return
+        fact_state_by_id[fid] = {"state": "ACTIVE", "revision": rev_int, "answerSha256": ans_sha, "ruleId": rule_id}
+        rev_str = str(rev_int) if rev_int is not None else str(latest_case_revision or "")
         entry = (
-            f"{fact_id}::req={request_id or 'resolved'}::rev={rev_str}"
+            f"{fid}::req={request_id or 'resolved'}::rev={rev_str}"
             + (f"::rule={rule_id}" if rule_id else "")
             + f"::sha256={ans_sha}"
             + (f": {bounded_ans}" if bounded_ans else "")
         )
-        hitl_bucket.add(entry, recovery_key=f"{fact_id}::req={request_id or ''}::sha256={ans_sha}")
-        structured_hitl[fact_id] = {
-            "factId": fact_id,
+        hitl_bucket.add(entry, recovery_key=f"{fid}::req={request_id or ''}::sha256={ans_sha}")
+        structured_hitl[fid] = {
+            "factId": fid,
             "requestId": request_id,
             "assessmentRuleId": rule_id,
             "caseRevision": rev_str,
             "answerSha256": ans_sha,
             "isComplete": not is_incomplete,
-            "bindingToken": f"{fact_id}::req={request_id or 'resolved'}::rev={rev_str}" + (f"::rule={rule_id}" if rule_id else "") + f"::sha256={ans_sha}",
+            "bindingToken": f"{fid}::req={request_id or 'resolved'}::rev={rev_str}" + (f"::rule={rule_id}" if rule_id else "") + f"::sha256={ans_sha}",
         }
+
+    def _process_fact_record(fact: Mapping[str, Any]) -> None:
+        """Business purpose: Reconcile one authoritative fact mapping into invalidated, HITL, or case-fact authority.
+
+        Business rules:
+        - Enforces assessment isolation, invalidation non-resurrection, revision consistency, and detail-required incompleteness tracking.
+
+        Execution flow:
+        1. Validate assessment scope and extract fact ID and lifecycle status.
+        2. Demote invalidated facts, mark `detailRequired` rows unresolved until recovered, or record active HITL/case facts.
+
+        Failure cases:
+        - Foreign assessment IDs are quarantined into `foreign_contamination`; incomplete page rows are not promoted as complete facts.
+
+        Side effects:
+        - Mutates classification buckets and fact state tracking.
+        """
+        if expected_assessment and isinstance(fact.get("assessmentId"), str) and fact["assessmentId"] != expected_assessment:
+            _add_unique(foreign_contamination, f"foreign_assessmentId={fact['assessmentId']}")
+            return
+        fid = str(fact.get("factId") or "").strip()
+        if not fid:
+            return
+        fstate = str(fact.get("state") or fact.get("status") or "ACTIVE").upper()
+        rule_val = str(fact.get("assessmentRuleId") or "")
+        if fstate in _INVALIDATED_STATES:
+            _mark_fact_invalidated(fid, fstate, rule_val, rev=fact.get("caseRevision"))
+            return
+        if fid in invalidated_fact_ids:
+            return
+        if fact.get("detailRequired") is True and "statement" not in fact and "answer" not in fact:
+            d_idx = fact.get("detailIndex")
+            unresolved_bucket.add(f"INCOMPLETE_DETAIL_READ:facts:id={fid}:index={d_idx}")
+            return
+        authority = str(fact.get("authority") or "").upper()
+        ans_text = str(fact.get("answer") or fact.get("statement") or "")
+        req_id = fact.get("requestId")
+        if "HUMAN" in authority or fact.get("kind") == "HUMAN_CONFIRMATION":
+            _record_authoritative_hitl_fact(
+                fact_id=fid,
+                request_id=str(req_id) if req_id else None,
+                answer_text=ans_text,
+                rule_id=rule_val or None,
+                case_rev=fact.get("caseRevision"),
+            )
+            return
+        stmt, fsha, _ = _format_bounded_text(ans_text, _collection_recovery_hint("facts"))
+        rev_int = fact.get("caseRevision") if isinstance(fact.get("caseRevision"), int) and not isinstance(fact.get("caseRevision"), bool) else None
+        prev_info = fact_state_by_id.get(fid)
+        if prev_info is not None:
+            prev_rev = prev_info.get("revision")
+            prev_sha = prev_info.get("answerSha256")
+            if rev_int is not None and prev_rev is not None and rev_int < prev_rev:
+                return
+            if prev_sha and prev_sha != fsha:
+                if rev_int is not None and prev_rev is not None and rev_int > prev_rev:
+                    case_facts_bucket.remove_where(lambda item: item.startswith(f"{fid}[") or item.startswith(f"{fid}::"))
+                else:
+                    case_facts_bucket.remove_where(lambda item: item.startswith(f"{fid}[") or item.startswith(f"{fid}::"))
+                    contradictions_bucket.add(f"CONFLICTING_FACT_REVISION:{fid}:rev={rev_int if rev_int is not None else 'UNKNOWN'}")
+                    unresolved_bucket.add(f"CONFLICT_RE_READ_FACT:{fid}:{_collection_recovery_hint('facts')}")
+                    return
+        fact_state_by_id[fid] = {"state": "ACTIVE", "revision": rev_int, "answerSha256": fsha, "ruleId": rule_val}
+        case_facts_bucket.add(
+            f"{fid}[{authority or fact.get('kind') or 'EVIDENCE_FACT'}]::rev={rev_int if rev_int is not None else (latest_case_revision or '')}::sha256={fsha}: {stmt}",
+            recovery_key=fid,
+        )
+
+    def _process_evidence_record(
+        ev: Mapping[str, Any],
+        *,
+        fallback_path: str = "",
+        fallback_start: Any = None,
+        fallback_end: Any = None,
+        fallback_type: str = "REPOSITORY_SOURCE",
+    ) -> None:
+        """Business purpose: Reconcile one authoritative evidence mapping while preventing active/stale coexistence and resurrection.
+
+        Business rules:
+        - Invalidated evidence IDs are pruned from active `evidence_bucket` and cannot be resurrected by older active history.
+
+        Execution flow:
+        1. Validate assessment scope and extract evidence ID, state, location, and SHA-256 digest.
+        2. Call `_mark_evidence_invalidated` when invalidated, ignore if already invalidated, mark incomplete when `detailRequired`, or record active evidence binding.
+
+        Failure cases:
+        - Foreign assessment IDs are recorded cleanly without promoting evidence.
+
+        Side effects:
+        - Updates `evidence_bucket`, `invalidated_evidence_ids`, `stale_bucket`, and `unresolved_bucket`.
+        """
+        if expected_assessment and isinstance(ev.get("assessmentId"), str) and ev["assessmentId"] != expected_assessment:
+            _add_unique(foreign_contamination, f"foreign_assessmentId={ev['assessmentId']}")
+            return
+        eid = str(ev.get("evidenceId") or "").strip()
+        if not eid:
+            return
+        estate = str(ev.get("state") or "ACTIVE").upper()
+        rev = ev.get("evidenceRevision") if ev.get("evidenceRevision") is not None else ev.get("revision")
+        if estate in _INVALIDATED_STATES:
+            _mark_evidence_invalidated(eid, estate, rev=rev)
+            return
+        if eid in invalidated_evidence_ids:
+            return
+        if ev.get("detailRequired") is True and "payload" not in ev and "path" not in ev:
+            d_idx = ev.get("detailIndex")
+            unresolved_bucket.add(f"INCOMPLETE_DETAIL_READ:evidence:id={eid}:index={d_idx}")
+            return
+        epayload = ev.get("payload") if isinstance(ev.get("payload"), Mapping) else {}
+        path_val = str(epayload.get("path") or ev.get("path") or fallback_path or "")
+        s_line = epayload.get("startLine") if epayload.get("startLine") is not None else (ev.get("startLine") if ev.get("startLine") is not None else fallback_start)
+        e_line = epayload.get("endLine") if epayload.get("endLine") is not None else (ev.get("endLine") if ev.get("endLine") is not None else fallback_end)
+        esha = str(ev.get("contentSha256") or epayload.get("excerptSha256") or ev.get("excerptSha256") or "")
+        ev_type = str(ev.get("type") or ev.get("evidenceType") or fallback_type)
+        loc_str = f"@{path_val}:{s_line}-{e_line}" if path_val and s_line is not None else (f"@{path_val}" if path_val else "")
+        evidence_bucket.add(f"{eid}{loc_str}[{ev_type}]" + (f"::sha256={esha}" if esha else ""), recovery_key=eid)
+
+    def _reconcile_human_request(
+        *,
+        request_id: str,
+        rule_id: str,
+        status_kind: str,
+        req_rev: int | None,
+        resolved_fact_id: str | None = None,
+        answer_text: str = "",
+        case_rev: Any = None,
+    ) -> None:
+        """Business purpose: Reconcile HITL request OPEN, UNKNOWN, and RESOLVED transitions using revision and rule scope.
+
+        Business rules:
+        - Tracks latest revision state per `(request_id, rule_id)` so distinct rules sharing a request never clobber each other.
+        - Reopened or UNKNOWN requests demote earlier confirmed bindings out of active HITL state.
+        - Stale lower-revision responses never overwrite newer canonical transitions; ambiguous equal/unversioned conflicts remain unresolved.
+
+        Execution flow:
+        1. Look up prior transition state for `(request_id, rule_id)`.
+        2. Reject stale lower-revision transitions and mark unversioned conflicting transitions unresolved.
+        3. Either demote confirmed bindings and add `OPEN:`/`UNKNOWN_HITL:`, or record the confirmed HITL fact cleanly.
+
+        Failure cases:
+        - Unversioned OPEN vs RESOLVED ambiguity keeps recovery obligation rather than promoting unconfirmed authority.
+
+        Side effects:
+        - Updates `request_revisions`, `hitl_bucket`, `unresolved_bucket`, and `contradictions_bucket`.
+        """
+        scope_key = f"{request_id}::{rule_id}"
+        prev = request_revisions.get(scope_key)
+        rev_int = req_rev if isinstance(req_rev, int) and not isinstance(req_rev, bool) else -1
+        if prev is not None:
+            prev_rev = int(prev.get("revision", -1))
+            prev_kind = str(prev.get("status") or "")
+            if rev_int >= 0 and prev_rev >= 0 and rev_int < prev_rev:
+                return
+            if (rev_int < 0 or prev_rev < 0) and prev_kind in {"OPEN", "UNKNOWN"} and status_kind == "RESOLVED":
+                _demote_hitl_request_binding(request_id, rule_id, reason="AMBIGUOUS_ORDER")
+                unresolved_bucket.add(f"UNKNOWN_HITL:{request_id}" + (f":{rule_id}" if rule_id else ""))
+                return
+
+        request_revisions[scope_key] = {"status": status_kind, "revision": rev_int, "factId": resolved_fact_id}
+        if status_kind in {"OPEN", "UNKNOWN"}:
+            _demote_hitl_request_binding(request_id, rule_id, reason=status_kind)
+            prefix = "UNKNOWN_HITL" if status_kind == "UNKNOWN" else "OPEN"
+            unresolved_bucket.add(f"{prefix}:{request_id}" + (f":{rule_id}" if rule_id else ""))
+            return
+        if status_kind == "RESOLVED" and resolved_fact_id:
+            _record_authoritative_hitl_fact(
+                fact_id=resolved_fact_id,
+                request_id=request_id,
+                answer_text=answer_text,
+                rule_id=rule_id or None,
+                case_rev=case_rev if case_rev is not None else (rev_int if rev_int >= 0 else None),
+            )
+
+    def _clear_incomplete_detail_marker(coll: str, idx: int, rec_id: str = "") -> None:
+        """Business purpose: Clear pending detail-read obligations once complete SHA-verified content is retrieved.
+
+        Business rules:
+        - Removes `INCOMPLETE_DETAIL_READ` obligations tied to the exact recovered collection/index/ID in the current snapshot.
+
+        Execution flow:
+        1. Filter `unresolved_bucket` matching `(coll, idx)` or `rec_id`.
+
+        Failure cases:
+        - Absent markers perform a safe no-op.
+
+        Side effects:
+        - Prunes resolved `INCOMPLETE_DETAIL_READ` tokens from `unresolved_bucket`.
+        """
+        unresolved_bucket.remove_where(
+            lambda item: item.startswith(f"INCOMPLETE_DETAIL_READ:{coll}:")
+            and (f":index={idx}" in item or (bool(rec_id) and f":id={rec_id}:" in item))
+        )
+
+    def _process_detail_payload(payload: Mapping[str, Any], call_args: Mapping[str, Any]) -> None:
+        """Business purpose: Extract complete or partial bounded `get_assessment_context_detail` payloads across fragments and pointers.
+
+        Business rules:
+        - Never promotes partial `TEXT_FRAGMENT`, `JSON_FRAGMENT`, or `OBJECT_INDEX`/`ARRAY_INDEX` views as confirmed complete facts.
+        - Keys fragment assembly strictly by `(snapshotToken, collection, index, pointer, sha256)` so fragments across snapshots, records, or revisions never mix.
+        - Ignores responses tied to invalidated stale snapshots cleanly.
+
+        Execution flow:
+        1. Resolve `(snapshotToken, collection, index)` and inspect `payload['detail']`.
+        2. Handle `VALUE` nodes immediately when complete record or known-identity field value is present.
+        3. Record explicit incomplete obligations for index nodes and buffer/verify `TEXT_FRAGMENT`/`JSON_FRAGMENT` slices until SHA-256 matches complete length.
+
+        Failure cases:
+        - Incomplete fragments, hash mismatches, or unknown-identity pointer slices retain explicit unresolved obligations instead of fabricating facts.
+
+        Side effects:
+        - Updates fragment assembly cache, `unresolved_bucket`, and canonical fact/evidence/HITL buckets upon complete recovery.
+        """
+        snap = str(payload.get("snapshotToken") or call_args.get("snapshot_token") or "").strip()
+        coll = str(payload.get("collection") or call_args.get("collection") or "").strip()
+        idx_val = payload.get("index") if payload.get("index") is not None else call_args.get("index")
+        detail = payload.get("detail")
+        if not snap or snap in invalidated_snapshots or not coll or not isinstance(idx_val, int) or not isinstance(detail, Mapping):
+            return
+        dkind = str(detail.get("kind") or "")
+        pointer = str(detail.get("pointer") or call_args.get("pointer") or "")
+        id_row = snapshot_identity_map.get((snap, coll, idx_val), {})
+        rec_id = str(id_row.get("factId") or id_row.get("evidenceId") or id_row.get("requestId") or "")
+
+        def _apply_complete_node(node_val: Any) -> None:
+            """Business purpose: Promote a complete verified detail node into reconciled fact, evidence, or HITL context state.
+
+            Business rules:
+            - Requires complete retrieved values (`VALUE` or SHA-256 verified assembled fragment) before clearing `INCOMPLETE_DETAIL_READ`.
+            - Reconciles root objects and string field pointers through standard authority processors.
+
+            Execution flow:
+            1. Record `node_val` in `resolved_detail_values`.
+            2. Clear pending detail marker and route through fact, evidence, or HITL ingestion.
+
+            Failure cases:
+            - Incomplete or unrecognized collection/pointer shapes leave active state untouched.
+
+            Side effects:
+            - Updates `resolved_detail_values` and reconciles domain buckets.
+            """
+            resolved_detail_values[(snap, coll, idx_val, pointer)] = node_val
+            if pointer == "" and isinstance(node_val, Mapping):
+                _clear_incomplete_detail_marker(coll, idx_val, str(node_val.get("factId") or node_val.get("evidenceId") or node_val.get("requestId") or rec_id))
+                if coll == "facts":
+                    _process_fact_record(node_val)
+                elif coll == "evidence":
+                    _process_evidence_record(node_val)
+                elif coll == "humanRequests":
+                    _inspect_authoritative_payload("get_assessment_context_page", {"ok": True, "collection": "humanRequests", "items": [node_val]}, {})
+                return
+            if coll == "facts" and pointer in {"/statement", "/answer"} and isinstance(node_val, str) and id_row:
+                merged = {**id_row, "statement": node_val, "detailRequired": False}
+                _clear_incomplete_detail_marker(coll, idx_val, rec_id)
+                _process_fact_record(merged)
+                return
+            if coll == "humanRequests" and isinstance(node_val, str) and id_row:
+                merged_hr = {**id_row, "answer": node_val, "detailRequired": False}
+                _clear_incomplete_detail_marker(coll, idx_val, rec_id)
+                _inspect_authoritative_payload("get_assessment_context_page", {"ok": True, "collection": "humanRequests", "items": [merged_hr]}, {})
+
+        if dkind == "VALUE":
+            _apply_complete_node(detail.get("value"))
+            return
+
+        if dkind in {"OBJECT_INDEX", "ARRAY_INDEX"}:
+            unresolved_bucket.add(
+                f"INCOMPLETE_DETAIL_READ:{coll}:id={rec_id or idx_val}:index={idx_val}:kind={dkind}:nextOffset={detail.get('nextOffset')}"
+            )
+            return
+
+        if dkind in {"TEXT_FRAGMENT", "JSON_FRAGMENT"}:
+            frag_sha = str(detail.get("sha256") or "")
+            total_chars = detail.get("totalCharacters")
+            offset = detail.get("offset")
+            frag_text = detail.get("text")
+            if not frag_sha or not isinstance(total_chars, int) or not isinstance(offset, int) or not isinstance(frag_text, str):
+                unresolved_bucket.add(f"INCOMPLETE_DETAIL_READ:{coll}:id={rec_id or idx_val}:index={idx_val}:pointer={pointer}")
+                return
+            buf_key = (snap, coll, idx_val, pointer, frag_sha)
+            buf = detail_fragments.setdefault(buf_key, {"chunks": {}, "totalCharacters": total_chars})
+            if buf["totalCharacters"] != total_chars:
+                unresolved_bucket.add(f"INCOMPLETE_DETAIL_READ:{coll}:id={rec_id or idx_val}:index={idx_val}:pointer={pointer}:LENGTH_MISMATCH")
+                return
+            buf["chunks"][offset] = frag_text
+
+            # Assemble strictly contiguous range [0 .. totalCharacters).
+            cursor = 0
+            pieces: list[str] = []
+            chunks: dict[int, str] = buf["chunks"]
+            while cursor < total_chars and cursor in chunks:
+                piece = chunks[cursor]
+                if not piece and cursor < total_chars:
+                    break
+                pieces.append(piece)
+                cursor += len(piece)
+            assembled = "".join(pieces)
+            is_complete = (
+                cursor == total_chars
+                and len(assembled) == total_chars
+                and detail.get("nextOffset") is None
+                and hashlib.sha256(assembled.encode("utf-8")).hexdigest() == frag_sha
+            )
+            if not is_complete:
+                unresolved_bucket.add(
+                    f"INCOMPLETE_DETAIL_READ:{coll}:id={rec_id or idx_val}:index={idx_val}:pointer={pointer}:nextOffset={detail.get('nextOffset')}"
+                )
+                return
+            if dkind == "JSON_FRAGMENT":
+                try:
+                    parsed_node = json.loads(assembled)
+                except Exception:
+                    unresolved_bucket.add(f"INCOMPLETE_DETAIL_READ:{coll}:id={rec_id or idx_val}:index={idx_val}:pointer={pointer}:JSON_PARSE_FAILED")
+                    return
+                _apply_complete_node(parsed_node)
+            else:
+                _apply_complete_node(assembled)
 
     def _inspect_authoritative_payload(tool_name: str, payload: Mapping[str, Any], call_args: Mapping[str, Any]) -> None:
         """Business purpose: Extract only schema-verified fields produced by an authoritative Assessment Root tool.
@@ -1201,21 +1817,13 @@ def classify_critical_legal_evidence_context(
                     leads_bucket.add(f"legal_search_lead:{hit.get('documentId')}::{hit.get('locator') or ''}")
 
         if tool_name in {"cite_repository_source", "record_search_coverage"}:
-            ev_id = payload.get("evidenceId")
-            ev_state = str(payload.get("state") or "ACTIVE").upper()
-            if isinstance(ev_id, str) and ev_id.strip():
-                if ev_state in _INVALIDATED_STATES:
-                    invalidated_evidence_ids.add(ev_id.strip())
-                    stale_bucket.add(f"STALE_EVIDENCE:{ev_id.strip()}:{ev_state}")
-                elif ev_id.strip() not in invalidated_evidence_ids:
-                    ev_type = str(payload.get("evidenceType") or payload.get("type") or ("SEARCH_COVERAGE" if tool_name == "record_search_coverage" else "REPOSITORY_SOURCE"))
-                    path_val = str(payload.get("path") or call_args.get("path") or "")
-                    s_line = payload.get("startLine") if payload.get("startLine") is not None else call_args.get("start_line")
-                    e_line = payload.get("endLine") if payload.get("endLine") is not None else call_args.get("end_line")
-                    ev_sha = str(payload.get("contentSha256") or payload.get("excerptSha256") or "")
-                    loc_str = f"@{path_val}:{s_line}-{e_line}" if path_val and s_line is not None else (f"@{path_val}" if path_val else "")
-                    binding = f"{ev_id.strip()}{loc_str}[{ev_type}]" + (f"::sha256={ev_sha}" if ev_sha else "")
-                    evidence_bucket.add(binding, recovery_key=ev_id.strip())
+            _process_evidence_record(
+                payload,
+                fallback_path=str(call_args.get("path") or ""),
+                fallback_start=call_args.get("start_line"),
+                fallback_end=call_args.get("end_line"),
+                fallback_type="SEARCH_COVERAGE" if tool_name == "record_search_coverage" else "REPOSITORY_SOURCE",
+            )
             for gap in payload.get("knownGaps") or []:
                 if isinstance(gap, str) and gap.strip():
                     unresolved_bucket.add(f"COVERAGE_GAP:{gap[:140]}")
@@ -1230,14 +1838,7 @@ def classify_critical_legal_evidence_context(
                         contradictions_bucket.add(f"{bounded_c} [sha256={csha}]")
 
         if tool_name == "accept_case_fact":
-            fid = payload.get("factId")
-            fstate = str(payload.get("state") or "ACTIVE").upper()
-            if isinstance(fid, str) and fid.strip():
-                if fstate in _INVALIDATED_STATES:
-                    _mark_fact_invalidated(fid.strip(), fstate)
-                else:
-                    stmt, sha, _ = _format_bounded_text(str(payload.get("statement") or ""), f"accept_case_fact({fid.strip()})")
-                    case_facts_bucket.add(f"{fid.strip()}[{payload.get('kind') or 'CASE_FACT'}]::rev={payload.get('caseRevision') or latest_case_revision or ''}::sha256={sha}: {stmt}", recovery_key=fid.strip())
+            _process_fact_record(payload)
 
         if tool_name == "get_assessment_context":
             coll_info = payload.get("contextCollections")
@@ -1248,71 +1849,35 @@ def classify_critical_legal_evidence_context(
                 )
             for oid in payload.get("openHumanRequestIds") or []:
                 if isinstance(oid, str) and oid.strip():
-                    unresolved_bucket.add(f"OPEN:{oid.strip()}")
+                    _reconcile_human_request(
+                        request_id=oid.strip(),
+                        rule_id="",
+                        status_kind="OPEN",
+                        req_rev=None,
+                    )
 
-        if tool_name in {"get_assessment_context_page", "get_assessment_context", "get_assessment_context_detail"}:
+        if tool_name in {"get_assessment_context_page", "get_assessment_context"}:
             collection = str(payload.get("collection") or "")
             items = list(payload.get("items") or [])
+            snap_tok = str(payload.get("snapshotToken") or call_args.get("snapshot_token") or "").strip()
+            page_offset = payload.get("offset") if isinstance(payload.get("offset"), int) else int(call_args.get("offset") or 0)
+            if tool_name == "get_assessment_context_page" and snap_tok and collection in {"facts", "evidence", "humanRequests"}:
+                for i, raw_row in enumerate(items):
+                    if isinstance(raw_row, Mapping):
+                        row_idx = int(raw_row["detailIndex"]) if isinstance(raw_row.get("detailIndex"), int) else (page_offset + i)
+                        snapshot_identity_map[(snap_tok, collection, row_idx)] = dict(raw_row)
             # Support direct collections only when returned by an authoritative context read
             fact_rows = items if collection == "facts" else list(payload.get("facts") or [])
             ev_rows = items if collection == "evidence" else list(payload.get("evidence") or [])
             hr_rows = items if collection == "humanRequests" else list(payload.get("humanRequests") or [])
 
             for fact in fact_rows:
-                if not isinstance(fact, Mapping):
-                    continue
-                if expected_assessment and isinstance(fact.get("assessmentId"), str) and fact["assessmentId"] != expected_assessment:
-                    _add_unique(foreign_contamination, f"foreign_assessmentId={fact['assessmentId']}")
-                    continue
-                fid = str(fact.get("factId") or "").strip()
-                if not fid:
-                    continue
-                fstate = str(fact.get("state") or fact.get("status") or "ACTIVE").upper()
-                if fstate in _INVALIDATED_STATES:
-                    _mark_fact_invalidated(fid, fstate, str(fact.get("assessmentRuleId") or ""))
-                    continue
-                authority = str(fact.get("authority") or "").upper()
-                ans_text = str(fact.get("answer") or fact.get("statement") or "")
-                req_id = fact.get("requestId")
-                if "HUMAN" in authority or fact.get("kind") == "HUMAN_CONFIRMATION":
-                    _record_authoritative_hitl_fact(
-                        fact_id=fid,
-                        request_id=str(req_id) if req_id else None,
-                        answer_text=ans_text,
-                        rule_id=str(fact.get("assessmentRuleId")) if fact.get("assessmentRuleId") else None,
-                        case_rev=fact.get("caseRevision"),
-                    )
-                else:
-                    stmt, fsha, _ = _format_bounded_text(ans_text, "get_assessment_context_page(collection='facts',offset=0) -> get_assessment_context_detail(collection='facts',index=0)")
-                    case_facts_bucket.add(
-                        f"{fid}[{authority or fact.get('kind') or 'EVIDENCE_FACT'}]::rev={fact.get('caseRevision') or ''}::sha256={fsha}: {stmt}",
-                        recovery_key=fid,
-                    )
+                if isinstance(fact, Mapping):
+                    _process_fact_record(fact)
 
             for ev in ev_rows:
-                if not isinstance(ev, Mapping):
-                    continue
-                if expected_assessment and isinstance(ev.get("assessmentId"), str) and ev["assessmentId"] != expected_assessment:
-                    _add_unique(foreign_contamination, f"foreign_assessmentId={ev['assessmentId']}")
-                    continue
-                eid = str(ev.get("evidenceId") or "").strip()
-                if not eid:
-                    continue
-                estate = str(ev.get("state") or "ACTIVE").upper()
-                if estate in _INVALIDATED_STATES:
-                    invalidated_evidence_ids.add(eid)
-                    stale_bucket.add(f"STALE_EVIDENCE:{eid}:{estate}")
-                    continue
-                if eid in invalidated_evidence_ids:
-                    continue
-                epayload = ev.get("payload") if isinstance(ev.get("payload"), Mapping) else {}
-                path_val = str(epayload.get("path") or ev.get("path") or "")
-                s_line = epayload.get("startLine") if epayload.get("startLine") is not None else ev.get("startLine")
-                e_line = epayload.get("endLine") if epayload.get("endLine") is not None else ev.get("endLine")
-                esha = str(ev.get("contentSha256") or epayload.get("excerptSha256") or "")
-                ev_type = str(ev.get("type") or ev.get("evidenceType") or "REPOSITORY_SOURCE")
-                loc_str = f"@{path_val}:{s_line}-{e_line}" if path_val and s_line is not None else (f"@{path_val}" if path_val else "")
-                evidence_bucket.add(f"{eid}{loc_str}[{ev_type}]" + (f"::sha256={esha}" if esha else ""), recovery_key=eid)
+                if isinstance(ev, Mapping):
+                    _process_evidence_record(ev)
 
             for hr in hr_rows:
                 if not isinstance(hr, Mapping):
@@ -1326,24 +1891,50 @@ def classify_critical_legal_evidence_context(
                     rules_bucket.add(hr_rule)
                 answers = hr.get("answers") if isinstance(hr.get("answers"), Sequence) else []
                 latest_ans = answers[-1] if answers and isinstance(answers[-1], Mapping) else {}
-                if hstatus == "OPEN" or latest_ans.get("doesNotKnow") is True:
-                    unresolved_bucket.add(f"OPEN:{rid}" + (f":{hr_rule}" if hr_rule else ""))
-                elif hstatus == "RESOLVED" and isinstance(hr.get("resolvedFactId"), str) and hr["resolvedFactId"].strip():
-                    rfid = hr["resolvedFactId"].strip()
-                    ans_text = str(latest_ans.get("answer") or hr.get("answer") or "")
-                    _record_authoritative_hitl_fact(
-                        fact_id=rfid,
+                req_rev_val = latest_ans.get("requestRevision") or hr.get("requestRevision") or hr.get("caseRevision")
+                req_rev_int = req_rev_val if isinstance(req_rev_val, int) and not isinstance(req_rev_val, bool) else None
+                if hr.get("detailRequired") is True and "answers" not in hr and "answer" not in hr and "resolvedFactId" not in hr:
+                    d_idx = hr.get("detailIndex")
+                    unresolved_bucket.add(f"INCOMPLETE_DETAIL_READ:humanRequests:id={rid}:index={d_idx}")
+                    continue
+                if hstatus in {"OPEN", "UNKNOWN"} or latest_ans.get("doesNotKnow") is True:
+                    status_kind = "UNKNOWN" if (hstatus == "UNKNOWN" or latest_ans.get("doesNotKnow") is True) else "OPEN"
+                    _reconcile_human_request(
                         request_id=rid,
-                        answer_text=ans_text,
-                        rule_id=hr_rule or None,
-                        case_rev=latest_ans.get("requestRevision") or hr.get("requestRevision"),
+                        rule_id=hr_rule,
+                        status_kind=status_kind,
+                        req_rev=req_rev_int,
+                    )
+                elif hstatus == "RESOLVED" and isinstance(hr.get("resolvedFactId"), str) and hr["resolvedFactId"].strip():
+                    _reconcile_human_request(
+                        request_id=rid,
+                        rule_id=hr_rule,
+                        status_kind="RESOLVED",
+                        req_rev=req_rev_int,
+                        resolved_fact_id=hr["resolvedFactId"].strip(),
+                        answer_text=str(latest_ans.get("answer") or hr.get("answer") or ""),
+                        case_rev=req_rev_val,
                     )
             if payload.get("nextOffset") is not None:
                 unresolved_bucket.add(f"UNFINISHED_PAGINATION:{tool_name}:{collection}:nextOffset={payload['nextOffset']}")
 
+        if tool_name == "get_assessment_context_detail":
+            if "detail" in payload and isinstance(payload.get("detail"), Mapping):
+                _process_detail_payload(payload, call_args)
+            else:
+                # Backward compatibility for flat collection detail fixtures if encountered.
+                collection = str(payload.get("collection") or "")
+                items = list(payload.get("items") or [])
+                for fact in (items if collection == "facts" else list(payload.get("facts") or [])):
+                    if isinstance(fact, Mapping):
+                        _process_fact_record(fact)
+                for ev in (items if collection == "evidence" else list(payload.get("evidence") or [])):
+                    if isinstance(ev, Mapping):
+                        _process_evidence_record(ev)
+
         if tool_name in {"open_human_request", "open_human_requests_batch", "wait_for_human_requests", "get_human_request_resume_page"}:
             req_entries = list(payload.get("requests") or [])
-            if not req_entries and isinstance(payload.get("requestId"), str):
+            if not req_entries and (isinstance(payload.get("requestId"), str) or isinstance(payload.get("request"), Mapping)):
                 req_entries = [payload]
             for entry in req_entries:
                 if not isinstance(entry, Mapping):
@@ -1355,16 +1946,35 @@ def classify_critical_legal_evidence_context(
                 hr_rule = str(inner_req.get("assessmentRuleId") or "")
                 if hr_rule:
                     rules_bucket.add(hr_rule)
-                if entry.get("responseKind") == "UNKNOWN" or entry.get("resolved") is False or str(inner_req.get("status") or "") == "OPEN":
-                    unresolved_bucket.add(f"UNKNOWN_HITL:{rid}" + (f":{hr_rule}" if hr_rule else ""))
-                elif entry.get("resolved") is True and isinstance(inner_req.get("resolvedFactId"), str) and inner_req["resolvedFactId"].strip():
-                    ans_text = str(entry.get("answer") or inner_req.get("answer") or "")
-                    _record_authoritative_hitl_fact(
-                        fact_id=inner_req["resolvedFactId"].strip(),
+                raw_rev = (
+                    inner_req.get("requestRevision")
+                    if inner_req.get("requestRevision") is not None
+                    else (
+                        payload.get("requestRevision")
+                        if payload.get("requestRevision") is not None
+                        else (inner_req.get("caseRevision") if inner_req.get("caseRevision") is not None else payload.get("caseRevision"))
+                    )
+                )
+                req_rev_int = raw_rev if isinstance(raw_rev, int) and not isinstance(raw_rev, bool) else None
+                if entry.get("responseKind") == "UNKNOWN" or entry.get("resolved") is False or str(inner_req.get("status") or "").upper() in {"OPEN", "UNKNOWN"}:
+                    status_kind = "UNKNOWN" if (entry.get("responseKind") == "UNKNOWN" or str(inner_req.get("status") or "").upper() == "UNKNOWN") else "OPEN"
+                    _reconcile_human_request(
                         request_id=rid,
-                        answer_text=ans_text,
-                        rule_id=hr_rule or None,
-                        case_rev=payload.get("caseRevision") or inner_req.get("requestRevision"),
+                        rule_id=hr_rule,
+                        status_kind=status_kind,
+                        req_rev=req_rev_int,
+                    )
+                elif entry.get("resolved") is True and isinstance(inner_req.get("resolvedFactId"), str) and inner_req["resolvedFactId"].strip():
+                    answers = inner_req.get("answers") if isinstance(inner_req.get("answers"), Sequence) else []
+                    latest_ans = answers[-1] if answers and isinstance(answers[-1], Mapping) else {}
+                    _reconcile_human_request(
+                        request_id=rid,
+                        rule_id=hr_rule,
+                        status_kind="RESOLVED",
+                        req_rev=req_rev_int,
+                        resolved_fact_id=inner_req["resolvedFactId"].strip(),
+                        answer_text=str(entry.get("answer") or latest_ans.get("answer") or inner_req.get("answer") or ""),
+                        case_rev=payload.get("caseRevision") or raw_rev,
                     )
             if payload.get("nextOffset") is not None:
                 unresolved_bucket.add(f"UNFINISHED_PAGINATION:{tool_name}:nextOffset={payload['nextOffset']}")
@@ -1396,8 +2006,8 @@ def classify_critical_legal_evidence_context(
         Side effects:
         - Updates ledger buckets with carried-forward pointer entries.
         """
-        m = re.search(r"<preserved_pinned_context>\s*(.*?)\s*</preserved_pinned_context>", summary_text, re.DOTALL)
-        if not m:
+        body = _extract_preserved_block_body(summary_text)
+        if not body:
             return
         _scan_pinned_scope_block(
             summary_text,
@@ -1438,32 +2048,105 @@ def classify_critical_legal_evidence_context(
         overflow_pattern = re.compile(
             r"([A-Z0-9_]+)\(total=(\d+),inline=(\d+),overflowed=(\d+),keys=\[(.*?)\],tool=((?:[^()]|\([^)]*\))*)\)"
         )
-        for line in m.group(1).splitlines():
+        pending_overflow_json: dict[str, Any] = {}
+        for line in body.splitlines():
             stripped = line.strip()
             if not stripped.startswith("- ") or ":" not in stripped:
                 continue
             label, raw_vals = stripped[2:].split(":", 1)
             label = label.strip()
+            if label == "INVALIDATION_STATE_JSON":
+                try:
+                    inv_state = json.loads(raw_vals.strip())
+                    if isinstance(inv_state, Mapping):
+                        for fid in inv_state.get("invalidatedFactIds") or []:
+                            if isinstance(fid, str) and fid.strip():
+                                invalidated_fact_ids.add(fid.strip())
+                        for fid, finfo in (inv_state.get("factStateById") or {}).items():
+                            if isinstance(fid, str) and isinstance(finfo, Mapping):
+                                fact_state_by_id[fid] = dict(finfo)
+                        for eid in inv_state.get("invalidatedEvidenceIds") or []:
+                            if isinstance(eid, str) and eid.strip():
+                                invalidated_evidence_ids.add(eid.strip())
+                        for eid, einfo in (inv_state.get("evidenceStateById") or {}).items():
+                            if isinstance(eid, str) and isinstance(einfo, Mapping):
+                                evidence_state_by_id[eid] = dict(einfo)
+                        for skey, sinfo in (inv_state.get("requestRevisions") or {}).items():
+                            if isinstance(skey, str) and isinstance(sinfo, Mapping):
+                                request_revisions[skey] = dict(sinfo)
+                except Exception:
+                    unresolved_bucket.add(f"LEGACY_FRAGMENT_RE_READ_REQUIRED:INVALIDATION_STATE:{_collection_recovery_hint('facts')}")
+                continue
+            if label == "OVERFLOW_RECOVERY_JSON":
+                try:
+                    parsed_ov = json.loads(raw_vals.strip())
+                    if isinstance(parsed_ov, Mapping):
+                        pending_overflow_json = dict(parsed_ov)
+                except Exception:
+                    unresolved_bucket.add(f"LEGACY_FRAGMENT_RE_READ_REQUIRED:OVERFLOW_RECOVERY:{_collection_recovery_hint('evidence')}")
+                continue
             if label == "OVERFLOW_RECOVERY":
-                for om in overflow_pattern.finditer(raw_vals):
-                    target_bucket = buckets_by_cat.get(om.group(1))
-                    if target_bucket is None:
-                        continue
-                    raw_keys = [
-                        part.strip()
-                        for part in om.group(5).split(",")
-                        if part.strip() and not re.match(r"^\+\d+more$", part.strip())
-                    ]
-                    target_bucket.record_carried_overflow(
-                        overflowed_keys=raw_keys,
-                        overflowed_count=int(om.group(4)),
-                    )
+                if not pending_overflow_json:
+                    for om in overflow_pattern.finditer(raw_vals):
+                        target_bucket = buckets_by_cat.get(om.group(1))
+                        if target_bucket is None:
+                            continue
+                        raw_keys = [
+                            part.strip()
+                            for part in om.group(5).split(",")
+                            if part.strip() and not re.match(r"^\+\d+more$", part.strip())
+                        ]
+                        target_bucket.record_carried_overflow(
+                            overflowed_keys=raw_keys,
+                            overflowed_count=int(om.group(4)),
+                        )
                 continue
             bucket = label_to_bucket.get(label)
             if bucket is None:
                 continue
-            for item in [v.strip() for v in raw_vals.split(";") if v.strip()]:
+            decoded_items, had_ambiguous = _decode_ledger_line_items(label, raw_vals)
+            for item in decoded_items:
+                if label == "STALE_AND_INVALIDATED":
+                    if item.startswith("STALE_FACT:"):
+                        parts = item.split(":")
+                        if len(parts) >= 2 and parts[1].strip():
+                            invalidated_fact_ids.add(parts[1].strip())
+                    elif item.startswith("STALE_EVIDENCE:"):
+                        parts = item.split(":")
+                        if len(parts) >= 2 and parts[1].strip():
+                            invalidated_evidence_ids.add(parts[1].strip())
+                elif label == "CONFIRMED_HITL_FACTS_DO_NOT_REASK":
+                    fid_m = _FACT_ID_RE.match(item)
+                    if fid_m and fid_m.group(0) in invalidated_fact_ids:
+                        continue
+                elif label == "VERIFIED_EVIDENCE":
+                    eid_m = _EVIDENCE_ID_RE.match(item)
+                    if eid_m and eid_m.group(0) in invalidated_evidence_ids:
+                        continue
+                elif label == "ACCEPTED_CASE_FACTS":
+                    fid_m = _FACT_ID_RE.match(item)
+                    if fid_m and fid_m.group(0) in invalidated_fact_ids:
+                        continue
                 bucket.add(item)
+            if had_ambiguous:
+                unresolved_bucket.add(f"LEGACY_FRAGMENT_RE_READ_REQUIRED:{label}:{bucket.recovery_tool}")
+        for cat, ov_info in pending_overflow_json.items():
+            target_bucket = buckets_by_cat.get(cat)
+            if target_bucket is not None and isinstance(ov_info, Mapping):
+                target_bucket.record_carried_overflow(
+                    overflowed_keys=[str(k) for k in (ov_info.get("overflowedKeys") or [])],
+                    overflowed_count=int(ov_info.get("overflowedCount") or 0),
+                )
+        for fid in invalidated_fact_ids:
+            hitl_bucket.remove_where(lambda item, _fid=fid: item.startswith(f"{_fid}::") or f"factId={_fid}" in item)
+            case_facts_bucket.remove_where(lambda item, _fid=fid: item.startswith(f"{_fid}[") or item.startswith(f"{_fid}::"))
+        for eid in invalidated_evidence_ids:
+            evidence_bucket.remove_where(
+                lambda item, _eid=eid: item == _eid
+                or item.startswith(f"{_eid}@")
+                or item.startswith(f"{_eid}[")
+                or item.startswith(f"{_eid}::")
+            )
 
     for msg in messages:
         role, explicit_name, tool_call_id, msg_status, extra_kwargs = _message_kind_and_meta(msg)
@@ -1515,6 +2198,15 @@ def classify_critical_legal_evidence_context(
                         continue
                     if payload.get("ok") is False:
                         code = payload.get("code") or "REJECTED"
+                        if code in {"CONTEXT_SNAPSHOT_STALE", "COVERAGE_SNAPSHOT_STALE"}:
+                            stale_tok = str(call_args.get("snapshot_token") or "")
+                            if stale_tok:
+                                invalidated_snapshots.add(stale_tok)
+                                for k in [dk for dk in detail_fragments if dk[0] == stale_tok]:
+                                    detail_fragments.pop(k, None)
+                                for k in [mk for mk in snapshot_identity_map if mk[0] == stale_tok]:
+                                    snapshot_identity_map.pop(k, None)
+                            unresolved_bucket.add(f"STALE_SNAPSHOT:{resolved_name}:{code}:{_collection_recovery_hint('facts')}")
                         unresolved_bucket.add(f"TOOL_ERROR:{resolved_name}:{code}")
                         _record_non_authoritative_text_clues(text, f"rejected:{resolved_name}:{code}", leads_bucket, rejected_bucket)
                         continue
@@ -1574,6 +2266,17 @@ def classify_critical_legal_evidence_context(
             "citations": list(structured_citations.values()),
             "confirmedHitl": list(structured_hitl.values()),
         },
+        "invalidationState": {
+            "invalidatedFactIds": sorted(invalidated_fact_ids),
+            "factStateById": fact_state_by_id,
+            "invalidatedEvidenceIds": sorted(invalidated_evidence_ids),
+            "evidenceStateById": evidence_state_by_id,
+            "requestRevisions": request_revisions,
+        },
+        "resolvedDetailValues": [
+            {"snapshotToken": k[0], "collection": k[1], "index": k[2], "pointer": k[3], "value": v}
+            for k, v in resolved_detail_values.items()
+        ],
         "overflowState": overflow_state,
         "requiresRecovery": requires_recovery,
     }
@@ -1596,7 +2299,7 @@ def _re_read_pointers_for_role(role: str) -> str:
     - Pure string lookup.
     """
     if normalize_working_context_role(role) == ROLE_ASSESSMENT_ROOT:
-        return "get_assessment_context -> get_assessment_context_page -> get_assessment_rule -> read_legal_source"
+        return "get_assessment_context -> get_assessment_context_page -> get_assessment_context_detail -> get_assessment_rule -> read_legal_source"
     return "read_file -> search_code_text -> trace_call_path (candidate leads only; Root owns verification)"
 
 
@@ -1645,20 +2348,20 @@ def preserve_critical_context_in_summary(
     role: str = ROLE_ASSESSMENT_ROOT,
     max_inline_items: int = _MAX_INLINE_ITEMS_DEFAULT,
 ) -> str:
-    """Business purpose: Guarantee that compaction summaries preserve critical pinned legal, evidence, HITL, and contradiction pointers without unbounded growth or authority promotion.
+    """Business purpose: Guarantee that compaction summaries preserve an independent lossless structured ledger of critical legal, evidence, HITL, invalidation, and recovery pointers without promoting prose to evidence.
 
     Business rules:
-    - Extracts critical context from the complete `messages_to_summarize` using authority-aware provenance before token trimming can drop earlier or middle turns.
-    - Never drops critical items silently beyond `max_inline_items`; records explicit `OVERFLOW_RECOVERY` metadata and requires recovery.
-    - Validates complete bound items including answer/statement content and digests in `_missing()` rather than prefix-only checks.
+    - Extracts critical context from `messages_to_summarize` using authority-aware provenance before token trimming can drop earlier or middle turns.
+    - Serializes every non-empty ledger category inside `<preserved_pinned_context>` as single-line JSON arrays via `_encode_ledger_json` (`ensure_ascii=False`, `<`/`>` escaped) regardless of whether the model echoed items in prose.
+    - Never suppresses ledger items on prose substring hits, never drops critical items silently beyond `max_inline_items`, and carries explicit `OVERFLOW_RECOVERY`, `OVERFLOW_RECOVERY_JSON`, and `INVALIDATION_STATE_JSON` across compactions.
     - Strips superseded `<preserved_pinned_context>` blocks before emitting one reconciled block so repeated compactions remain bounded.
     - Fails closed if foreign assessment or tenant identifiers appear in authoritative records or `<preserved_pinned_context>` `PINNED_SCOPE`.
 
     Execution flow:
     1. Validate any `<preserved_pinned_context>` `PINNED_SCOPE` entries inside `summary_text` against `required_pins`.
     2. Run `validate_pre_summarization_scope` across `messages_to_summarize` and fail closed on authoritative scope contamination.
-    3. Strip nested prior `<preserved_pinned_context>` / duplicate authority markers from `summary_text`.
-    4. Append missing exact bound items, explicit overflow recovery rows, `OFFLOAD_HISTORY_PATH`, and role-appropriate re-read pointers.
+    3. Strip nested prior `<preserved_pinned_context>` and duplicate authority markers from `summary_text`.
+    4. Emit all non-empty categorized ledger lines as JSON arrays alongside overflow recovery, invalidation state, `OFFLOAD_HISTORY_PATH`, and role-appropriate re-read pointers.
 
     Failure cases:
     - Cross-assessment or cross-tenant contamination in authoritative context or `PINNED_SCOPE` raises `AssertionError`.
@@ -1703,94 +2406,122 @@ def preserve_critical_context_in_summary(
     )
     stripped_summary = stripped_summary.replace(SUMMARY_NON_PROMOTION_MARKER, "").strip()
     base = stripped_summary or "No summary text generated."
-    normalized_base = " ".join(base.split()).lower()
-
-    def _missing(items: Sequence[str], *, require_exact_binding: bool = False) -> list[str]:
-        """Business purpose: Identify critical items missing complete exact content and binding in the model-authored summary text.
-
-        Business rules:
-        - Requires full normalized item presence (canonical binding plus answer/statement/tail) rather than prefix-only matching so altered answers or differing tails are never skipped.
-        - Never skips truncated items flagged with `INCOMPLETE_MUST_RE_READ`.
-
-        Execution flow:
-        1. Normalize whitespace on each required item and compare against `normalized_base`.
-        2. Collect every missing or altered item for preserved ledger re-emission.
-
-        Failure cases:
-        - Empty sequences return cleanly.
-
-        Side effects:
-        - Pure string inspection.
-        """
-        del require_exact_binding
-        missing_items: list[str] = []
-        for item in items:
-            normalized_item = " ".join(item.split()).strip().lower()
-            if normalized_item and normalized_item in normalized_base:
-                continue
-            missing_items.append(item)
-        return missing_items
 
     lines: list[str] = [SUMMARY_NON_PROMOTION_MARKER]
     section_map = (
-        ("PINNED_SCOPE", classified["pinnedScope"], True),
-        ("RULE_IDS", classified["ruleIds"], False),
-        ("LEGAL_CITATIONS", classified["legalCitations"], True),
-        ("LEGAL_EXCEPTIONS", classified["legalExceptions"], True),
-        ("VERIFIED_EVIDENCE", classified["verifiedEvidence"], True),
-        ("ACCEPTED_CASE_FACTS", classified["acceptedCaseFacts"], True),
-        ("CONFIRMED_HITL_FACTS_DO_NOT_REASK", classified["confirmedHitlFacts"], True),
-        ("UNRESOLVED_AND_OPEN", classified["unresolvedAndOpen"], False),
-        ("CONTRADICTIONS_AND_INVALIDATIONS", classified["contradictions"], False),
-        ("STALE_AND_INVALIDATED", classified["staleAndInvalidated"], True),
-        ("SCRATCH_AND_OFFLOAD_PATHS", classified["scratchPaths"], False),
+        ("PINNED_SCOPE", classified["pinnedScope"]),
+        ("RULE_IDS", classified["ruleIds"]),
+        ("LEGAL_CITATIONS", classified["legalCitations"]),
+        ("LEGAL_EXCEPTIONS", classified["legalExceptions"]),
+        ("VERIFIED_EVIDENCE", classified["verifiedEvidence"]),
+        ("ACCEPTED_CASE_FACTS", classified["acceptedCaseFacts"]),
+        ("CONFIRMED_HITL_FACTS_DO_NOT_REASK", classified["confirmedHitlFacts"]),
+        ("UNRESOLVED_AND_OPEN", classified["unresolvedAndOpen"]),
+        ("CONTRADICTIONS_AND_INVALIDATIONS", classified["contradictions"]),
+        ("STALE_AND_INVALIDATED", classified["staleAndInvalidated"]),
+        ("SCRATCH_AND_OFFLOAD_PATHS", classified["scratchPaths"]),
     )
-    missing_sections: list[str] = []
-    for label, values, exact in section_map:
-        missing_vals = _missing(values, require_exact_binding=exact)
-        if missing_vals:
-            missing_sections.append(f"- {label}: " + "; ".join(missing_vals))
+    ledger_lines: list[str] = []
+    for label, values in section_map:
+        cleaned_values = [
+            str(item).replace("\r\n", "\n").replace("\r", "\n").strip()
+            for item in (values or ())
+            if str(item).strip()
+        ]
+        if cleaned_values:
+            ledger_lines.append(f"- {label}: {_encode_ledger_json(cleaned_values)}")
+
+    invalidation_state = classified.get("invalidationState") or {}
+    if (
+        invalidation_state.get("invalidatedFactIds")
+        or invalidation_state.get("invalidatedEvidenceIds")
+        or invalidation_state.get("requestRevisions")
+    ):
+        ledger_lines.append(f"- INVALIDATION_STATE_JSON: {_encode_ledger_json(invalidation_state)}")
 
     overflow_state = classified.get("overflowState") or {}
     if overflow_state:
+        ledger_lines.append(f"- OVERFLOW_RECOVERY_JSON: {_encode_ledger_json(overflow_state)}")
         overflow_notes = [
             (
                 f"{cat}(total={info['totalCount']},inline={info['inlineCount']},"
                 f"overflowed={info['overflowedCount']},keys=[{','.join(info['overflowedKeys'][:20])}"
-                + (f",+{len(info['overflowedKeys']) - 20 + info['unlistedRemainderCount']}more" if (len(info['overflowedKeys']) > 20 or info['unlistedRemainderCount']) else "")
+                + (
+                    f",+{len(info['overflowedKeys']) - 20 + info['unlistedRemainderCount']}more"
+                    if (len(info["overflowedKeys"]) > 20 or info["unlistedRemainderCount"])
+                    else ""
+                )
                 + f"],tool={info['recoveryTool']})"
             )
             for cat, info in overflow_state.items()
         ]
-        missing_sections.append("- OVERFLOW_RECOVERY: " + "; ".join(overflow_notes))
+        ledger_lines.append("- OVERFLOW_RECOVERY: " + "; ".join(overflow_notes))
 
-    if offload_file_path and offload_file_path not in base:
-        missing_sections.append(f"- OFFLOAD_HISTORY_PATH: {offload_file_path}")
+    if offload_file_path and offload_file_path.strip():
+        ledger_lines.append(f"- OFFLOAD_HISTORY_PATH: {_encode_ledger_json([offload_file_path.strip()])}")
 
-    if missing_sections:
+    if ledger_lines:
         lines.append("<preserved_pinned_context>")
-        lines.extend(missing_sections)
+        lines.extend(ledger_lines)
         lines.append(f"- RE_READ_POINTERS: {_re_read_pointers_for_role(role)}")
         lines.append("</preserved_pinned_context>")
 
     return base + "\n\n" + "\n".join(lines)
 
 
-def _extract_authoritative_offload_records(text: str) -> list[Any]:
-    """Business purpose: Extract structured authoritative JSON records or top-level scope payloads from offloaded conversation markdown.
+def _extract_raw_json_dicts(segment: str) -> list[dict[str, Any]]:
+    """Business purpose: Decode JSON object slices inside a pre-validated tool output segment without failing on surrounding prose.
 
     Business rules:
-    - Parses whole-file JSON scope objects and embedded JSON payloads containing `ok: true` or scope identifiers, ignoring plain source-code examples in repository reads.
+    - Ignores `{path, content}` repository file-read wrappers unless explicitly marked `ok: True`.
 
     Execution flow:
-    1. Attempt top-level JSON decode when the offload file is serialized JSON.
-    2. Otherwise scan JSON object slices using `JSONDecoder.raw_decode`, keeping mappings that look like authoritative tool payloads or scope metadata without `read_file` non-authoritative code markers.
+    1. Scan `{` offsets inside `segment` with `json.JSONDecoder.raw_decode`.
+    2. Collect decoded mapping objects for downstream scope validation.
 
     Failure cases:
-    - Malformed JSON snippets inside source prose are skipped without raising.
+    - Malformed JSON slices are skipped without raising.
 
     Side effects:
-    - Pure read-only JSON inspection.
+    - Pure string parsing.
+    """
+    found: list[dict[str, Any]] = []
+    decoder = json.JSONDecoder()
+    idx = 0
+    while idx < len(segment):
+        brace = segment.find("{", idx)
+        if brace < 0:
+            break
+        try:
+            obj, end = decoder.raw_decode(segment, brace)
+            idx = max(brace + 1, end)
+            if isinstance(obj, Mapping):
+                if "content" in obj and "path" in obj and obj.get("ok") is not True:
+                    continue
+                found.append(dict(obj))
+        except Exception:
+            idx = brace + 1
+    return found
+
+
+def _extract_authoritative_offload_records(text: str) -> list[Any]:
+    """Business purpose: Extract structured authoritative JSON records or top-level scope payloads from offloaded conversation markdown while ignoring non-authoritative repository reads and model prose.
+
+    Business rules:
+    - Standalone serialized JSON files return `[parsed]` when valid JSON.
+    - For Deep Agents XML offload format (`get_buffer_string(..., format="xml")`), correlates `<tool_call name="...">` inside `<message type="ai">` with sequential `<message type="tool">` blocks and accepts only authoritative Root tool names (or unlabelled tool blocks whose payload passes authoritative discriminator checks and lacks non-authoritative markers).
+    - Ignores `<message type="human|ai|system">`, `Human:`/`AI:`/`System:` prose blocks, and non-authoritative tool outputs (`read_file`, `search_code_text`, `trace_call_path`, `task`, etc.), preventing repo JSON files containing `ok: true` or `tenantId` from being misclassified as authoritative Root API responses.
+
+    Execution flow:
+    1. Parse standalone top-level JSON payloads directly when the whole text is JSON.
+    2. If `<message type=...>` blocks are present, process blocks in order, queueing AI `<tool_call name="...">` names onto `<message type="tool">` outputs and filtering out non-authoritative tool names and speakers.
+    3. Otherwise fall back to markdown speaker/tool section header scanning and decode JSON objects only from authoritative `Tool`/`ToolMessage` blocks whose payloads pass authoritative provenance checks.
+
+    Failure cases:
+    - Malformed JSON snippets inside code examples or tool text are skipped without raising.
+
+    Side effects:
+    - Pure read-only inspection.
     """
     stripped = text.strip()
     if stripped.startswith("{") or stripped.startswith("["):
@@ -1798,24 +2529,114 @@ def _extract_authoritative_offload_records(text: str) -> list[Any]:
             return [json.loads(stripped)]
         except Exception:
             pass
+
+    def _keep_candidate_dict(obj: Mapping[str, Any], *, explicit_authoritative_tool: bool) -> bool:
+        """Business purpose: Determine whether a decoded JSON mapping from a tool offload segment represents an authoritative Assessment Root record.
+
+        Business rules:
+        - Accepts mappings from verified authoritative Root tools immediately when they carry `ok` or scope/domain fields.
+        - Requires explicit Root domain/context markers or scope fields when tool attribution is absent so arbitrary repo fixtures are not over-matched.
+
+        Execution flow:
+        1. Verify presence of Root context/evidence/fact/request keys or explicit scope keys.
+        2. Return boolean eligibility result.
+
+        Failure cases:
+        - Returns `False` for empty or non-authoritative mappings.
+
+        Side effects:
+        - Pure predicate.
+        """
+        has_scope = any(k in obj for k in ("assessmentId", "assessment_id", "tenantId", "tenant_id", "workspaceId", "ownerId"))
+        has_root_domain_keys = any(
+            k in obj
+            for k in (
+                "contextCollections",
+                "snapshotToken",
+                "contextSnapshotToken",
+                "ruleSetVersionId",
+                "repositorySnapshotId",
+                "auditRequest",
+                "assessmentRules",
+                "legalRequirements",
+                "openHumanRequestIds",
+                "resolvedHumanRequestIds",
+                "evidenceId",
+                "factId",
+                "requestId",
+                "decisionId",
+                "detailTool",
+            )
+        )
+        if explicit_authoritative_tool:
+            return obj.get("ok") is True or has_scope or has_root_domain_keys
+        return (obj.get("ok") is True and (has_scope or has_root_domain_keys)) or has_scope
+
     records: list[Any] = []
-    decoder = json.JSONDecoder()
-    idx = 0
-    while idx < len(text):
-        brace = text.find("{", idx)
-        if brace < 0:
-            break
-        try:
-            obj, end = decoder.raw_decode(text, brace)
-            idx = max(brace + 1, end)
-            if isinstance(obj, Mapping):
-                if obj.get("ok") is True or (
-                    ("assessmentId" in obj or "assessment_id" in obj or "tenantId" in obj)
-                    and not ("content" in obj and "path" in obj and obj.get("ok") is not True)
-                ):
+    msg_blocks = list(
+        re.finditer(
+            r'<message\s+type="(?P<mtype>[^"]+)"[^>]*>(?P<body>.*?)</message>',
+            text,
+            flags=re.DOTALL | re.IGNORECASE,
+        )
+    )
+    if msg_blocks:
+        pending_tools: list[str] = []
+        non_auth_hint_re = re.compile(
+            r"(?:ToolMessage|Tool)\s*\(\s*name\s*=\s*['\"]?([a-zA-Z0-9_:-]+)"
+            r"|\bname\s*=\s*['\"]([a-zA-Z0-9_:-]+)['\"]",
+            flags=re.IGNORECASE,
+        )
+        for match in msg_blocks:
+            mtype = (match.group("mtype") or "").strip().lower()
+            body = match.group("body") or ""
+            if mtype == "ai":
+                for tc_name in re.findall(r'<tool_call\b[^>]*\bname="([^"]+)"', body):
+                    pending_tools.append(tc_name.strip())
+                continue
+            if mtype not in {"tool", "function"}:
+                continue
+            tool_name = pending_tools.pop(0) if pending_tools else ""
+            if not tool_name:
+                hint_match = non_auth_hint_re.search(body[:300])
+                if hint_match:
+                    tool_name = (hint_match.group(1) or hint_match.group(2) or "").strip()
+            if tool_name and tool_name in _NON_AUTHORITATIVE_TOOLS:
+                continue
+            if tool_name and tool_name not in _AUTHORITATIVE_ROOT_API_TOOLS:
+                continue
+            explicit_auth = tool_name in _AUTHORITATIVE_ROOT_API_TOOLS
+            for obj in _extract_raw_json_dicts(body):
+                if _keep_candidate_dict(obj, explicit_authoritative_tool=explicit_auth):
                     records.append(obj)
-        except Exception:
-            idx = brace + 1
+        return records
+
+    header_re = re.compile(
+        r"(?mi)^(?P<speaker>HumanMessage|AIMessage|SystemMessage|ToolMessage|Human|AI|System|Tool|Function)"
+        r"(?:\s*\((?P<paren>[^)]*)\)|\s+(?P<attr>name\s*=\s*['\"]?[^:\n]+))?\s*:"
+    )
+    matches = list(header_re.finditer(text))
+    if matches:
+        for i, m in enumerate(matches):
+            start = m.end()
+            end = matches[i + 1].start() if i + 1 < len(matches) else len(text)
+            speaker = (m.group("speaker") or "").strip().lower()
+            if speaker not in {"tool", "toolmessage", "function"}:
+                continue
+            meta = f"{m.group('paren') or ''} {m.group('attr') or ''}"
+            name_m = re.search(r"(?:name\s*=\s*['\"]?)?([a-zA-Z0-9_:-]+)", meta.strip())
+            tool_name = name_m.group(1).strip() if (name_m and meta.strip()) else ""
+            if tool_name in _NON_AUTHORITATIVE_TOOLS:
+                continue
+            if tool_name and tool_name not in _AUTHORITATIVE_ROOT_API_TOOLS:
+                continue
+            seg = text[start:end]
+            explicit_auth = tool_name in _AUTHORITATIVE_ROOT_API_TOOLS
+            for obj in _extract_raw_json_dicts(seg):
+                if _keep_candidate_dict(obj, explicit_authoritative_tool=explicit_auth):
+                    records.append(obj)
+        return records
+
     return records
 
 
