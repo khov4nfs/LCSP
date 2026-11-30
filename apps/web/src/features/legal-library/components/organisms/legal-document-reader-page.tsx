@@ -283,7 +283,7 @@ export function LegalDocumentReaderPage({
                     )}
                   >
                     <CardContent className="flex flex-col gap-4">
-                      {/* Rationale ("Why"): Hide redundant Provision/Page range metadata row from reader cards while keeping data-locator and hierarchy. */}
+                      {/* Rationale ("Why"): Hide redundant Provision/Page range metadata row from reader cards while keeping hierarchy or a safe semantic locator fallback when hierarchy is empty. */}
                       {Object.values(chunk.hierarchy).some(isDisplayValue) ? (
                         <div>
                           <p className="text-sm text-muted-foreground">
@@ -295,7 +295,11 @@ export function LegalDocumentReaderPage({
                               .join(" › ")}
                           </p>
                         </div>
-                      ) : null}
+                      ) : (
+                        <p className="text-sm font-medium text-foreground">
+                          {formatHumanReadableLocator(chunk.locator)}
+                        </p>
+                      )}
                       <pre className="whitespace-pre-wrap rounded-lg bg-muted/50 p-4 font-sans text-sm leading-6">
                         {normalizeLegalExcerptForDisplay(chunk.content)}
                       </pre>

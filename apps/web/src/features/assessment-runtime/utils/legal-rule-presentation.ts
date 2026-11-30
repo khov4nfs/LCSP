@@ -45,32 +45,52 @@ export function normalizeLegalExcerptForDisplay(rawText: string): string {
   );
 }
 
+const CANONICAL_LOCATOR_PATTERNS = {
+  part: /^part-(\d+|[ivxlcdm]+)$/iu,
+  art: /^art-(\d+[a-z]?)$/iu,
+  cl: /^cl-(\d+[a-z]?)$/iu,
+  pt: /^pt-([a-zđ]|\d+)$/iu,
+} as const;
+
 /**
- * Business purpose: Format canonical locators (`art-20::cl-6::pt-a`) into localized human-readable legal addresses (`Điều 20, Khoản 6, Điểm a` / `Article 20, Clause 6, Point a`).
+ * Business purpose: Validate canonical locators (`art-20::cl-6::pt-a`) against statutory grammar and format them into human-readable Vietnamese legal addresses (`Điều 20, Khoản 6, Điểm a`).
  * Business rules:
- * - Uses `@lcsp/i18n` keys so both Vietnamese and English locales render in the user's language.
- * - Preserves raw locator unchanged if segments do not match `art-` / `cl-` / `pt-`.
+ * - Preserves canonical Vietnamese statutory address terms (`Phần`, `Điều`, `Khoản`, `Điểm`) across both EN and VI locales per product convention while localizing fallback labels via `@lcsp/i18n`.
+ * - Validates each segment's suffix against canonical grammar (`art-\d+[a-z]?`, `cl-\d+[a-z]?`, `pt-[a-zđ]|\d+`, `part-\d+|[ivxlcdm]+`) so malformed recognized-prefix payloads (e.g. `art-<UUID>`, `cl-sha256:...`) fail closed to `decision.missingProvisionLabel`.
  * Execution flow:
- * 1. Split on `::` and map `art-N`, `cl-N`, `pt-X` segments via i18n.
- * 2. Join with `, `.
+ * 1. Split on `::` and match each segment against `CANONICAL_LOCATOR_PATTERNS`.
+ * 2. Format valid segments via i18n; fail closed on any unrecognized or malformed segment.
  * Failure cases:
- * - Unrecognized locator returns input unchanged.
+ * - Empty, unknown, or malformed locator returns `copy("decision.missingProvisionLabel")`.
  * Side effects:
  * - None: pure string formatter.
  */
 export function formatHumanReadableLocator(locator: string): string {
-  const parts = locator.split("::");
+  const parts = locator.trim().split("::");
   const formatted: string[] = [];
   for (const part of parts) {
-    if (part.startsWith("part-"))
-      formatted.push(copy("decision.locatorPart", { value: part.slice(5) }));
-    else if (part.startsWith("art-"))
-      formatted.push(copy("decision.locatorArticle", { value: part.slice(4) }));
-    else if (part.startsWith("cl-"))
-      formatted.push(copy("decision.locatorClause", { value: part.slice(3) }));
-    else if (part.startsWith("pt-"))
-      formatted.push(copy("decision.locatorPoint", { value: part.slice(3) }));
-    else return copy("decision.missingProvisionLabel");
+    const partMatch = part.match(CANONICAL_LOCATOR_PATTERNS.part);
+    if (partMatch) {
+      formatted.push(copy("decision.locatorPart", { value: partMatch[1] }));
+      continue;
+    }
+    const artMatch = part.match(CANONICAL_LOCATOR_PATTERNS.art);
+    if (artMatch) {
+      formatted.push(copy("decision.locatorArticle", { value: artMatch[1] }));
+      continue;
+    }
+    const clMatch = part.match(CANONICAL_LOCATOR_PATTERNS.cl);
+    if (clMatch) {
+      formatted.push(copy("decision.locatorClause", { value: clMatch[1] }));
+      continue;
+    }
+    const ptMatch = part.match(CANONICAL_LOCATOR_PATTERNS.pt);
+    if (ptMatch) {
+      formatted.push(copy("decision.locatorPoint", { value: ptMatch[1] }));
+      continue;
+    }
+    // Fail closed: never expose raw technical suffixes (UUIDs, hashes, or unknown segments).
+    return copy("decision.missingProvisionLabel");
   }
   return formatted.length > 0
     ? formatted.join(", ")

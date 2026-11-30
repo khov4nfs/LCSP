@@ -572,9 +572,26 @@ test("P10 P1-01: Customer UI hides raw locators, SHA-256 digests, version UUIDs,
     assert.doesNotMatch(localizedHtml, />art-20::cl-2</);
     assert.doesNotMatch(localizedHtml, /contentSha256|sourceSha256|versionId:/);
     assert.equal(formatHumanReadableLocator("part-2"), "Phần 2");
-    assert.doesNotMatch(
+    const expectedMissingProvision =
+      locale === "en"
+        ? "Provision not yet specified"
+        : "Chưa xác định được điều khoản";
+    assert.equal(
       formatHumanReadableLocator("unknown-seg::xyz"),
-      /unknown-seg/,
+      expectedMissingProvision,
+    );
+    // Malformed recognized-prefix negative controls must fail closed without exposing UUIDs or hashes
+    assert.equal(
+      formatHumanReadableLocator("art-550e8400-e29b-41d4-a716-446655440000"),
+      expectedMissingProvision,
+    );
+    assert.equal(
+      formatHumanReadableLocator(`cl-sha256:${"a".repeat(64)}`),
+      expectedMissingProvision,
+    );
+    assert.equal(
+      formatHumanReadableLocator("art-20::cl-sha256:deadbeef"),
+      expectedMissingProvision,
     );
     const missingTargetMsg = formatAppMessage(
       "pages.assessmentConversation.decision.locatorTargetMissing",

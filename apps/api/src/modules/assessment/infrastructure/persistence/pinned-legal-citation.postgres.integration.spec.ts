@@ -1,5 +1,6 @@
 import { ASSESSMENT_LIFECYCLE_STATES } from "@lcsp/contracts/assessment";
 import {
+  ASSESSMENT_ROOT_COMMAND_TYPES,
   CITATION_ROLES,
   type AssessmentDetail,
 } from "@lcsp/contracts/assessment-domain";
@@ -1201,6 +1202,8 @@ describePostgres(
           `answerRes failed (${answerRes.status}): ${JSON.stringify(answerRes.body)}`,
         );
       }
+      const answerBody = successBody<{ resumed: boolean }>(answerRes);
+      expect(answerBody.resumed).toBe(false);
 
       const afterFirstAnswer = await httpRequest(app)
         .get(`/assessments/${assessmentId}/human-requests`)
@@ -1248,6 +1251,8 @@ describePostgres(
           doesNotKnow: true,
         });
       expect(unknownRes.status).toBe(200);
+      const unknownBody = successBody<{ resumed: boolean }>(unknownRes);
+      expect(unknownBody.resumed).toBe(false);
 
       const afterUnknown = await httpRequest(app)
         .get(`/assessments/${assessmentId}/human-requests`)
@@ -1280,10 +1285,62 @@ describePostgres(
         where: { assessmentId },
       });
       expect(updatedCase?.caseRevision).toBe(afterUnknownBody.caseRevision);
-      const resumeOutbox = await prisma.outboxMessage.findMany({
-        where: { aggregateId: assessmentId },
+      // Verify expected NO-RESUME while lifecycle is ACTIVE (zero ROOT_REQUESTED outbox messages).
+      const rootOutboxInActive = await prisma.outboxMessage.findMany({
+        where: {
+          aggregateId: assessmentId,
+          eventType: ASSESSMENT_ROOT_COMMAND_TYPES.ROOT_REQUESTED,
+        },
       });
-      expect(resumeOutbox.length).toBeGreaterThan(0);
+      expect(rootOutboxInActive).toHaveLength(0);
+
+      // 13. Exercise real WAITING_FOR_HUMAN -> ACTIVE resume transition on the remaining open request.
+      await prisma.assessment.update({
+        where: { id: assessmentId },
+        data: {
+          lifecycleState:
+            ASSESSMENT_LIFECYCLE_STATES.WAITING_FOR_HUMAN as never,
+        },
+      });
+
+      const resumeAnswerRes = await httpRequest(app)
+        .post(
+          `/assessments/${assessmentId}/human-requests/${tamperedRequestId}/answers`,
+        )
+        .set("Authorization", `Bearer ${ownerToken}`)
+        .send({
+          expectedCaseRevision: afterUnknownBody.caseRevision,
+          expectedRequestRevision: 1,
+          idempotencyKey: randomUUID(),
+          doesNotKnow: false,
+          answer: "false",
+        });
+      if (resumeAnswerRes.status !== 200) {
+        throw new Error(
+          `resumeAnswerRes failed (${resumeAnswerRes.status}): ${JSON.stringify(resumeAnswerRes.body)}`,
+        );
+      }
+      const resumeBody = successBody<{ resumed: boolean }>(resumeAnswerRes);
+      expect(resumeBody.resumed).toBe(true);
+
+      const resumedAssessment = await prisma.assessment.findUnique({
+        where: { id: assessmentId },
+      });
+      expect(resumedAssessment?.lifecycleState).toBe(
+        ASSESSMENT_LIFECYCLE_STATES.ACTIVE,
+      );
+
+      const rootOutboxAfterResume = await prisma.outboxMessage.findMany({
+        where: {
+          aggregateId: assessmentId,
+          eventType: ASSESSMENT_ROOT_COMMAND_TYPES.ROOT_REQUESTED,
+        },
+      });
+      expect(rootOutboxAfterResume).toHaveLength(1);
+      expect(
+        (rootOutboxAfterResume[0]?.payload as { assessmentId?: string })
+          ?.assessmentId,
+      ).toBe(assessmentId);
     }, 60_000);
   },
 );
