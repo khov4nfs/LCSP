@@ -2979,7 +2979,7 @@ def test_native_task_reconciliation_technical_fixture(tmp_path, scenario_id):
                 "applicability": "NOT_APPLICABLE",
                 "rationale": "Unverified",
                 "legal_context_ids": ["LR-1"],
-                "references": [{"evidenceId": "66666666-6666-4666-8666-666666666666"}],
+                "references": [{"type": "ASSESSMENT_EVIDENCE", "id": "66666666-6666-4666-8666-666666666666"}],
                 "criteria": [],
             },
         ),

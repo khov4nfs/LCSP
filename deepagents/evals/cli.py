@@ -262,6 +262,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     p_pair.add_argument("--enabled-dir", type=Path, required=True)
     p_pair.add_argument("--disabled-dir", type=Path, required=True)
+    p_pair.add_argument("--enabled-reviews", type=Path, default=None)
+    p_pair.add_argument("--disabled-reviews", type=Path, default=None)
     p_pair.add_argument("--output", type=Path, default=None)
 
     args = parser.parse_args(argv)
@@ -568,6 +570,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             enabled_dir=args.enabled_dir,
             disabled_dir=args.disabled_dir,
             output_path=args.output,
+            enabled_reviews=load_manual_reviews(args.enabled_reviews),
+            disabled_reviews=load_manual_reviews(args.disabled_reviews),
         )
         print(
             json.dumps(
