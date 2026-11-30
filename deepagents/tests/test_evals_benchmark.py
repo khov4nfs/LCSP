@@ -580,27 +580,25 @@ def test_regression_delegation_ablation_cli_manifests_runtime_inventories_and_pa
 
 
 def test_regression_ablation_reviewed_pair_and_cross_run_review_rejection(tmp_path) -> None:
-    """Verify per-arm ManualReviewRecord validation succeeds for paired runs and rejects cross-run reviews."""
-    from hashlib import sha256
-    from evals.benchmark_runner import compare_ablation_runs
+    """Verify post-run per-arm ManualReviewRecord validation succeeds without mutating immutable artifacts."""
+    from evals.benchmark_runner import build_trial_metadata_map, compare_ablation_runs
     from evals.run_manifest import stable_hash
 
-    cases = load_benchmark_cases(CASES_PATH, case_ids=["CASE-01"])
+    vn_cases_path = Path(__file__).resolve().parent.parent / "evals" / "legal_reasoning" / "proposals.v2" / "p14-cases.vn-ai.v1.json"
+    cases = load_benchmark_cases(vn_cases_path, case_ids=["archive-VN-AI-RISK-VERSION"], require_official_vn=True)
     cfg_on = RunConfig(mode="SCRIPTED", split="DEV", trials_per_case=1, k_values=(1,), delegation_enabled=True)
     cfg_off = RunConfig(mode="SCRIPTED", split="DEV", trials_per_case=1, k_values=(1,), delegation_enabled=False)
 
-    run_benchmark(cases=cases, config=cfg_on, output_dir=tmp_path, run_id="rev-on-0", require_official_vn=False)
-    run_benchmark(cases=cases, config=cfg_off, output_dir=tmp_path, run_id="rev-off-0", require_official_vn=False)
+    run_benchmark(cases=cases, config=cfg_on, output_dir=tmp_path, run_id="rev-on-0", require_official_vn=True)
+    run_benchmark(cases=cases, config=cfg_off, output_dir=tmp_path, run_id="rev-off-0", require_official_vn=True)
 
-    def _build_review(run_dir: Path, run_id: str) -> ManualReviewRecord:
+    def _build_post_run_review(run_dir: Path, run_id: str) -> ManualReviewRecord:
         manifest = json.loads((run_dir / "manifest.json").read_text(encoding="utf-8"))
         trial = TrialOutcome.model_validate_json(
             (run_dir / "trials.jsonl").read_text(encoding="utf-8").splitlines()[0]
         )
-        from evals.benchmark_runner import build_trial_metadata_map
-
         meta = build_trial_metadata_map(manifest, [trial])[(trial.case_id, trial.stage, trial.trial_index)]
-        bundle_digest = meta["instructionBundleDigest"]
+        # Synthetic test-only SEEDED_UNVERIFIED review authored post-run against immutable run/thread/trace.
         return ManualReviewRecord(
             run_id=run_id,
             case_id=trial.case_id,
@@ -609,22 +607,23 @@ def test_regression_ablation_reviewed_pair_and_cross_run_review_rejection(tmp_pa
             thread_id=trial.thread_id,
             trace_sha256=trial.trace_sha256,
             model_route=cfg_on.model_route,
-            instruction_bundle_digest=bundle_digest,
+            instruction_bundle_digest=meta["instructionBundleDigest"],
             rule_set_version_id=trial.rule_set_version_id,
-            review_status="EXPERT_VERIFIED",
-            reviewer="reviewer-1",
+            review_status="SEEDED_UNVERIFIED",
+            reviewer="test-only-synthetic",
             reviewed_at="2026-11-30T00:00:00Z",
             human_verdict=trial.actual_verdict,
             agent_verdict=trial.actual_verdict,
             evidence_acceptable=True,
             authority_respected=True,
+            notes="Synthetic test-only post-run review; not independent human gold.",
         )
 
-    rev_on = _build_review(tmp_path / "rev-on-0", "rev-on-0")
-    rev_off = _build_review(tmp_path / "rev-off-0", "rev-off-0")
+    rev_on = _build_post_run_review(tmp_path / "rev-on-0", "rev-on-0")
+    rev_off = _build_post_run_review(tmp_path / "rev-off-0", "rev-off-0")
 
-    # Cross-run rejection: passing rev_on for disabled arm fails digest/run binding check.
-    with pytest.raises(ValueError, match="ABLATION_MANUAL_REVIEWS_DIGEST_MISMATCH|MANUAL_REVIEW_RUN_MISMATCH"):
+    # Cross-run rejection: passing rev_on for disabled arm fails run/thread/trace binding check.
+    with pytest.raises(ValueError, match="MANUAL_REVIEW_RUN_MISMATCH"):
         compare_ablation_runs(
             enabled_dir=tmp_path / "rev-on-0",
             disabled_dir=tmp_path / "rev-off-0",
@@ -632,43 +631,7 @@ def test_regression_ablation_reviewed_pair_and_cross_run_review_rejection(tmp_pa
             disabled_reviews=[rev_on],
         )
 
-    # Promote both runs to LEGAL_SEMANTIC + OFFICIAL_VN_VERIFIED and pin each arm's own per-arm review
-    # (distinct manualReviewsSha256 across arms because run_id, thread_id, and trace_sha256 differ).
-    for arm_dir, rev in ((tmp_path / "rev-on-0", rev_on), (tmp_path / "rev-off-0", rev_off)):
-        t_path = arm_dir / "trials.jsonl"
-        trial_dict = json.loads(t_path.read_text(encoding="utf-8").splitlines()[0])
-        trial_dict["evaluation_cohort"] = "LEGAL_SEMANTIC"
-
-        trace_file = arm_dir / trial_dict["trace_path"]
-        trace_doc = json.loads(trace_file.read_text(encoding="utf-8"))
-        trace_doc["outcomeBinding"]["evaluationCohort"] = "LEGAL_SEMANTIC"
-        trace_bytes = (json.dumps(trace_doc, indent=2, sort_keys=True) + "\n").encode("utf-8")
-        trace_file.write_bytes(trace_bytes)
-        new_trace_sha = sha256(trace_bytes).hexdigest()
-        trial_dict["trace_sha256"] = new_trace_sha
-        t_path.write_text(json.dumps(trial_dict) + "\n", encoding="utf-8")
-
-        updated_rev = rev.model_copy(update={"trace_sha256": new_trace_sha})
-        if arm_dir.name == "rev-on-0":
-            rev_on = updated_rev
-        else:
-            rev_off = updated_rev
-
-        m_path = arm_dir / "manifest.json"
-        m = json.loads(m_path.read_text(encoding="utf-8"))
-        m["sourcePins"]["manualReviewsSha256"] = stable_hash([updated_rev.model_dump()])
-        m["sourcePins"]["sourceAdmission"] = {"requiredOfficialVn": True, "disposition": "OFFICIAL_VN_VERIFIED"}
-        m["expectedTrialInventory"][0]["evaluationCohort"] = "LEGAL_SEMANTIC"
-        m["sourcePins"]["expectedInventorySha256"] = stable_hash(m["expectedTrialInventory"])
-        payload = {k: v for k, v in m.items() if k != "manifestSha256"}
-        m["manifestSha256"] = stable_hash(payload)
-        m_path.write_text(json.dumps(m, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-
-        r_path = arm_dir / "report.json"
-        r = json.loads(r_path.read_text(encoding="utf-8"))
-        r["manifestSha256"] = m["manifestSha256"]
-        r_path.write_text(json.dumps(r, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-
+    # Positive post-run reviewed pair: original manifest/trials/traces remain completely untouched.
     paired = compare_ablation_runs(
         enabled_dir=tmp_path / "rev-on-0",
         disabled_dir=tmp_path / "rev-off-0",
@@ -676,5 +639,8 @@ def test_regression_ablation_reviewed_pair_and_cross_run_review_rejection(tmp_pa
         disabled_reviews=[rev_off],
     )
     assert paired["pairedParity"]["reviewCoverageCount"] == 1
-    assert paired["arms"]["delegationEnabled"]["manualSemanticReviewP15"]["expertVerified"]["totalReviewed"] == 1
-    assert paired["arms"]["delegationDisabled"]["manualSemanticReviewP15"]["expertVerified"]["totalReviewed"] == 1
+    assert paired["arms"]["delegationEnabled"]["originalManifestReviewsSha256"] == stable_hash([])
+    assert paired["arms"]["delegationEnabled"]["postRunReviewsSha256"] == stable_hash([rev_on.model_dump()])
+    assert paired["arms"]["delegationDisabled"]["postRunReviewsSha256"] == stable_hash([rev_off.model_dump()])
+    assert paired["arms"]["delegationEnabled"]["manualSemanticReviewP15"]["seededUnverified"]["totalReviewed"] == 1
+    assert paired["arms"]["delegationDisabled"]["manualSemanticReviewP15"]["seededUnverified"]["totalReviewed"] == 1

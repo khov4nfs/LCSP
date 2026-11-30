@@ -3104,10 +3104,13 @@ def _summarize_ablation_arm(
 
     expected_reviews_sha = (manifest.get("sourcePins") or {}).get("manualReviewsSha256")
     actual_reviews_sha = stable_hash([r.model_dump() for r in manual_reviews])
-    if manual_reviews and actual_reviews_sha != expected_reviews_sha:
-        raise ValueError("ABLATION_MANUAL_REVIEWS_DIGEST_MISMATCH")
-    if not manual_reviews and expected_reviews_sha not in {None, stable_hash([])}:
-        raise ValueError("ABLATION_MANUAL_REVIEWS_REQUIRED")
+    empty_reviews_sha = stable_hash([])
+    if expected_reviews_sha not in {None, empty_reviews_sha}:
+        # Preserve original non-empty manifest review pin checks when reviews were pinned pre-run.
+        if not manual_reviews:
+            raise ValueError("ABLATION_MANUAL_REVIEWS_REQUIRED")
+        if actual_reviews_sha != expected_reviews_sha:
+            raise ValueError("ABLATION_MANUAL_REVIEWS_DIGEST_MISMATCH")
 
     run_cfg = manifest.get("runConfig") or {}
     recomputed = build_benchmark_report(
@@ -3194,6 +3197,8 @@ def _summarize_ablation_arm(
         "reviewProtocolCoverage": sorted(
             (r.case_id, r.stage, r.trial_index, r.review_status) for r in manual_reviews
         ),
+        "originalManifestReviewsSha256": expected_reviews_sha,
+        "postRunReviewsSha256": actual_reviews_sha if manual_reviews else None,
         "trialCount": len(outcomes),
         "effectiveArms": sorted(observed_arms),
         "allToolInventoriesVerified": True,
