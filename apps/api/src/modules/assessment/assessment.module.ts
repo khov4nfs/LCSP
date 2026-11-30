@@ -27,6 +27,8 @@ import { AssessmentArtifactController } from "./presentation/http/assessment-art
 import { AssessmentRepositorySetupLoader } from "./infrastructure/persistence/assessment-repository-setup.loader.js";
 import { GetRepositorySetupHandler } from "./application/queries/get-repository-setup/get-repository-setup.handler.js";
 import { GetRuntimeControlHandler } from "./application/queries/get-runtime-control/get-runtime-control.handler.js";
+import { ASSESSMENT_RUNTIME_CONTROL_OWNER } from "./application/ports/persistence/assessment-runtime-control-owner.port.js";
+import { PrismaAssessmentRuntimeControlOwner } from "./infrastructure/persistence/prisma-assessment-runtime-control-owner.service.js";
 import { GetRootControlHandler } from "./application/queries/get-root-control/get-root-control.handler.js";
 import { ControlAssessmentRuntimeHandler } from "./application/commands/control-assessment-runtime/control-assessment-runtime.handler.js";
 import { AssessmentHumanResolutionController } from "./presentation/http/assessment-human-resolution.controller.js";
@@ -159,6 +161,11 @@ import { ReconcileOrphanedAssessmentHandler } from "./application/commands/recon
     AssessmentCompletionGate,
     LocalePresentationProjectionService,
     AssessmentHumanRequestSupport,
+    PrismaAssessmentRuntimeControlOwner,
+    {
+      provide: ASSESSMENT_RUNTIME_CONTROL_OWNER,
+      useExisting: PrismaAssessmentRuntimeControlOwner,
+    },
     AnswerHumanRequestHandler,
     GetHumanRequestsHandler,
     AcceptAssessmentEvidenceHandler,
@@ -210,7 +217,6 @@ import { ReconcileOrphanedAssessmentHandler } from "./application/commands/recon
       useExisting: PrismaAssessmentRepository,
     },
     PrismaAssessmentBillingRetention,
-    AssessmentRepositoryProfileService,
     {
       provide: ASSESSMENT_BILLING_RETENTION,
       useExisting: PrismaAssessmentBillingRetention,

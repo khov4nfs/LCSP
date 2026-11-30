@@ -13,25 +13,19 @@ import {
   localizedEvidenceType,
   type ReportTranslationCatalog,
 } from "./assessment-report-v2-pdf-presentation.js";
+import {
+  reportInline as inline,
+  reportList as list,
+} from "./assessment-report-pdf-html-common.js";
 
 type RenderOptions = {
   preview?: boolean;
   translations?: ReportTranslationCatalog;
 };
 
-const text = (value: unknown) => (typeof value === "string" ? value : "");
-const escapeHtml = (value: unknown) =>
-  text(value)
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
-const inline = (value: unknown) => escapeHtml(value).replaceAll("\n", "<br>");
-const list = (values: readonly string[]) =>
-  values.length
-    ? `<ul>${values.map((value) => `<li>${inline(value)}</li>`).join("")}</ul>`
-    : `<span class="muted">Chưa có thông tin được ghi nhận.</span>`;
+// Why: Both PDF versions must escape customer narrative identically.
+// How: Use the shared renderer helpers without changing V3-specific table and badge formatting.
+// Invariant: Generated V3 HTML remains byte-for-byte equivalent for the same presentation.
 const table = (headers: string[], rows: string[][], className = "") =>
   `<table class="${className}"><thead><tr>${headers.map((item) => `<th>${inline(item)}</th>`).join("")}</tr></thead><tbody>${rows
     .map((row) => `<tr>${row.map((cell) => `<td>${cell}</td>`).join("")}</tr>`)
