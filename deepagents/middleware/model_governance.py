@@ -615,7 +615,7 @@ class _GovernedTransformModelRunnable:
 def governed_summarization_middleware(model, *, backend, role: str,
                                      governance: Sequence[AgentMiddleware] | None = None,
                                      system_prompt: str | None = None, receipt_context=None, receipt_sink=None,
-                                     required_pins_provider=None):
+                                     required_pins_provider=None, enable_p19_preservation: bool | None = None):
     """Business purpose: Route Deep Agents' framework-owned summarization inference through LCSP model governance.
 
     Business rules:
@@ -623,18 +623,18 @@ def governed_summarization_middleware(model, *, backend, role: str,
     - Use the supplied inference policy, including an explicitly empty offline policy; otherwise use the platform default.
     - Supply the caller's system instructions to the summary model; historical claims alone do not define its fact-authority or uncertainty policy.
     - Summaries remain model-authored working context; no accepted fact or decision is revised by this helper.
-    - Preserve critical pinned legal sources, rule IDs, exceptions, verified evidence, confirmed HITL facts, unresolved gaps, and contradictions across all message positions.
+    - Scope P19 critical-context ledger preservation to Assessment Root and Repository Researcher unless explicitly requested; keep non-assessment roles (such as rule-set-preparation) completely unaffected.
     - Record the internal operation as SUMMARIZATION rather than inheriting the outer operation label.
-    - Fail closed if the installed Deep Agents helper no longer exposes the summary-model integration point.
+    - Fail closed if the installed Deep Agents helper no longer exposes required governance or summary integration points.
 
     Execution flow:
     1. Construct the standard summarization middleware for the requested model and backend.
-    2. Verify that its internal helper exposes _summary_model.
-    3. Replace that model with a governed runnable carrying the caller's instructions, role and SUMMARIZATION operation.
-    4. Apply the role's working-context policy and wrap summary generation to preserve critical pinned context across positions.
+    2. Verify that its internal helper exposes `_summary_model` and replace it with the governed runnable.
+    3. Apply the role's working-context policy.
+    4. When P19 preservation applies to the role, wrap summary creation and path binding with `preserve_critical_context_in_summary`.
 
     Failure cases:
-    - Raise RuntimeError when the framework integration point is absent so summaries cannot silently bypass governance.
+    - Raise RuntimeError when required Deep Agents integration points are absent so summaries cannot silently bypass governance or preservation.
 
     Side effects:
     - Mutates the newly constructed middleware's summary-model configuration; future summarization invokes the governed model stack.
@@ -656,11 +656,34 @@ def governed_summarization_middleware(model, *, backend, role: str,
         system_prompt=system_prompt,
         receipt_context=receipt_context, receipt_sink=receipt_sink,
     )
-    from middleware.working_context_policy import apply_working_context_policy, preserve_critical_context_in_summary
+    from middleware.working_context_policy import (
+        ROLE_ASSESSMENT_ROOT,
+        ROLE_REPOSITORY_RESEARCHER,
+        apply_working_context_policy,
+        normalize_working_context_role,
+        preserve_critical_context_in_summary,
+        validate_offload_history_scope,
+    )
+
+    normalized_role = normalize_working_context_role(role)
+    should_preserve_p19 = (
+        enable_p19_preservation
+        if enable_p19_preservation is not None
+        else normalized_role in {ROLE_ASSESSMENT_ROOT, ROLE_REPOSITORY_RESEARCHER}
+    )
 
     configured = apply_working_context_policy(middleware, role=role, model=model)
-    orig_create_summary = configured._create_summary
-    orig_acreate_summary = configured._acreate_summary
+    configured.p19_preservation_enabled = should_preserve_p19
+    if not should_preserve_p19:
+        return configured
+
+    orig_create_summary = getattr(configured, "_create_summary", None)
+    orig_acreate_summary = getattr(configured, "_acreate_summary", None)
+    orig_build_new_messages = getattr(configured, "_build_new_messages_with_path", None)
+    if not (callable(orig_create_summary) and callable(orig_acreate_summary) and callable(orig_build_new_messages)):
+        raise RuntimeError(
+            "Deep Agents summarization summary hooks missing; P19 critical-context preservation cannot be guaranteed"
+        )
 
     def _resolve_pins():
         """Business purpose: Resolve current assessment scope pins for compaction preservation.
@@ -708,6 +731,7 @@ def governed_summarization_middleware(model, *, backend, role: str,
             raw_summary,
             messages_to_summarize,
             required_pins=_resolve_pins(),
+            role=normalized_role,
         )
 
     async def _governed_acreate_summary(messages_to_summarize):
@@ -731,10 +755,47 @@ def governed_summarization_middleware(model, *, backend, role: str,
             raw_summary,
             messages_to_summarize,
             required_pins=_resolve_pins(),
+            role=normalized_role,
         )
+
+    def _governed_build_new_messages_with_path(summary_text: str, file_path: str | None):
+        """Business purpose: Embed verified offload path pointers into the compaction summary without cross-scope leakage.
+
+        Business rules:
+        - Validates offload history path/contents against active scope pins before referencing the file.
+        - Records `OFFLOAD_HISTORY_PATH` inside `<preserved_pinned_context>` when absent from `summary_text`.
+
+        Execution flow:
+        1. Resolve active scope pins and validate `file_path` on the configured backend.
+        2. Ensure `OFFLOAD_HISTORY_PATH` is explicitly listed inside `<preserved_pinned_context>` when `file_path` is set.
+        3. Delegate message construction to Deep Agents' standard `_build_new_messages_with_path`.
+
+        Failure cases:
+        - Cross-assessment or cross-tenant offload contamination raises AssertionError before state update.
+
+        Side effects:
+        - May inspect offloaded history file on the backend before building the summary message.
+        """
+        pins = _resolve_pins()
+        validate_offload_history_scope(backend, file_path, required_pins=pins)
+        augmented = summary_text
+        if file_path and file_path not in (summary_text or ""):
+            if "</preserved_pinned_context>" in augmented:
+                augmented = augmented.replace(
+                    "</preserved_pinned_context>",
+                    f"- OFFLOAD_HISTORY_PATH: {file_path}\n</preserved_pinned_context>",
+                    1,
+                )
+            else:
+                augmented = (
+                    f"{augmented}\n\n<preserved_pinned_context>\n"
+                    f"- OFFLOAD_HISTORY_PATH: {file_path}\n</preserved_pinned_context>"
+                )
+        return orig_build_new_messages(augmented, file_path)
 
     configured._create_summary = _governed_create_summary
     configured._acreate_summary = _governed_acreate_summary
+    configured._build_new_messages_with_path = _governed_build_new_messages_with_path
     return configured
 
 

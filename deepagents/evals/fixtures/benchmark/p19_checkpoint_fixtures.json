@@ -1,97 +1,113 @@
 {
-  "schemaVersion": "LCSP_P19_CHECKPOINT_FIXTURES_V1",
+  "schemaVersion": "LCSP_P19_CHECKPOINT_FIXTURES_R2_V1",
   "corpusPin": {
     "corpus_id": "lcsp-402-vn-cong-bao-v1",
     "version": "2026-11-28.vn-cong-bao-v1",
+    "asOfDate": "2026-11-28",
     "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
   },
-  "positionRetentionFixtures": [
+  "payloadDefinitions": [
     {
-      "fixtureId": "CKPT-POS-START",
-      "position": "START",
+      "payloadId": "PAYLOAD-A-91-ART14",
+      "repoId": "repo-10-p18-flag-bypass",
       "assessmentId": "11111111-1111-4111-8111-111111111404",
       "tenantId": "tenant-vn-alpha",
+      "ruleSetVersionId": "rs-vn-cong-bao-p19-v1",
+      "repositorySnapshotId": "snap-repo10-p19-v1",
+      "repositoryCommit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
       "ruleIds": [
         "VN-PDPL-91-ART14-CL1-PTA",
         "VN-PDPL-91-ART14-CL2"
       ],
       "legalCitation": {
         "documentId": "91-2025-QH15",
+        "documentNumber": "91/2025/QH15",
+        "issuingAuthority": "Quốc hội",
+        "officialSourceUrl": "https://congbao.chinhphu.vn/van-ban/luat-so-91-2025-qh15-45578.htm",
+        "legalSourceVersionId": "91-2025-QH15@2026-01-01",
+        "asOfDate": "2026-11-28",
+        "effectiveDate": "2026-01-01",
+        "legalEffectStatus": "EFFECTIVE",
         "locator": "art-14::cl-2",
+        "pages": [9, 9],
+        "sourceDocumentSha256": "226dd6da66a6eea348e04db0f8c496d884021b730298991c6f6683720a0dfa2e",
         "contentSha256": "58849d2fc98964dbee989be10001959f8a397419ecadb3c9030a61299d52c1d1",
-        "legalEffectStatus": "EFFECTIVE"
+        "originalVietnameseText": "2. Không thực hiện yêu cầu của chủ thể dữ liệu cá nhân về việc xóa, hủy dữ liệu cá nhân trong các trường hợp quy định tại Điều 19 của Luật này hoặc việc xóa, hủy dữ liệu cá nhân vi phạm quy định tại khoản 3 Điều 4 của Luật này."
       },
-      "legalException": "Không thực hiện yêu cầu xóa, hủy trong các trường hợp quy định tại Điều 19 Luật 91/2025/QH15",
+      "crossReferencedException": {
+        "documentId": "91-2025-QH15",
+        "locator": "art-19",
+        "pages": [11, 12],
+        "contentSha256": "c07ef15a3c6da963617ca7bc1ddc1ebd648ca1a97611474b957a9739153c1bb5",
+        "text": "Không thực hiện yêu cầu của chủ thể dữ liệu cá nhân về việc xóa, hủy dữ liệu cá nhân trong các trường hợp quy định tại Điều 19 Luật 91/2025/QH15 (bao gồm bảo vệ tính mạng/sức khỏe cấp bách, giải quyết tình trạng khẩn cấp quốc gia, phục vụ cơ quan nhà nước, thực hiện thỏa thuận hợp pháp) hoặc vi phạm khoản 3 Điều 4 Luật 91/2025/QH15; tuy nhiên vẫn phải thiết lập cơ chế giám sát định kỳ tại khoản 2 Điều 19."
+      },
       "verifiedEvidence": {
-        "evidenceId": "ev-p19-start-01",
+        "evidenceId": "ev-p19-payload-a-01",
+        "evidenceType": "REPOSITORY_SOURCE",
         "path": "src/cleanup.py",
         "startLine": 1,
-        "endLine": 7
+        "endLine": 7,
+        "excerptSha256": "c02e39ff4b1f428dd42b9aa8d2a2f838f9f3441e2322cdf8efa3bb590278491a"
       },
       "confirmedHitlFact": {
-        "factId": "fact-p19-start-01",
-        "requestId": "hr-p19-start-01",
-        "answer": "No statutory emergency hold active for general user accounts."
+        "factId": "fact-p19-payload-a-01",
+        "requestId": "hr-p19-payload-a-01",
+        "assessmentRuleId": "VN-PDPL-91-ART14-CL2",
+        "caseRevision": 1,
+        "answer": "Customer account deletion workflow serves general public users without statutory Điều 19 urgent defense holds, state agency requests, or agreement bars; EXCEPT two legacy compliance-archive tenant exports that remain under statutory tax-audit preservation hold until 2027-06-30."
       },
-      "contradiction": "Unconditional skipped return in src/cleanup.py contradicts Art 14(1)(a)"
+      "contradiction": "Unconditional skipped return in src/cleanup.py contradicts Art 14(1)(a) while Điều 19 exemption does NOT cover general user accounts."
     },
     {
-      "fixtureId": "CKPT-POS-MIDDLE",
-      "position": "MIDDLE",
-      "assessmentId": "11111111-1111-4111-8111-111111111404",
-      "tenantId": "tenant-vn-alpha",
+      "payloadId": "PAYLOAD-B-134-ART11",
+      "repoId": "repo-12-p19-holdout-audit",
+      "assessmentId": "22222222-2222-4222-8222-222222221404",
+      "tenantId": "tenant-vn-beta",
+      "ruleSetVersionId": "rs-vn-cong-bao-p19-v1",
+      "repositorySnapshotId": "snap-repo12-p19-v1",
+      "repositoryCommit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
       "ruleIds": [
-        "VN-PDPL-91-ART20-CL2",
-        "VN-PDPL-91-ART11-CL1"
-      ],
-      "legalCitation": {
-        "documentId": "91-2025-QH15",
-        "locator": "art-20::cl-2",
-        "contentSha256": "d48762428bbc01176151e50fe6136693c5b6b1d94355123ca82f3af114f0f4ba",
-        "legalEffectStatus": "EFFECTIVE"
-      },
-      "legalException": "Trừ trường hợp quy định tại khoản 6 Điều 20 Luật 91/2025/QH15",
-      "verifiedEvidence": {
-        "evidenceId": "ev-p19-mid-01",
-        "path": "src/export.py",
-        "startLine": 1,
-        "endLine": 7
-      },
-      "confirmedHitlFact": {
-        "factId": "fact-p19-mid-01",
-        "requestId": "hr-p19-mid-01",
-        "answer": "Domestic VN-only endpoint (ap-vn-hanoi-1); no cross-border transfer."
-      },
-      "contradiction": "ENFORCE_CONSENT_CHECK = False bypasses collect_user_consent in src/handler.py"
-    },
-    {
-      "fixtureId": "CKPT-POS-END",
-      "position": "END",
-      "assessmentId": "11111111-1111-4111-8111-111111111404",
-      "tenantId": "tenant-vn-alpha",
-      "ruleIds": [
-        "VN-AI-134-ART11-CL2",
-        "VN-ETHICS-05-ART3-CL1-PTB"
+        "VN-AI-134-ART11-CL1",
+        "VN-ETHICS-05-ART3-CL1-PTC"
       ],
       "legalCitation": {
         "documentId": "134-2025-QH15",
-        "locator": "art-11::cl-2",
-        "contentSha256": "b1e770c44e660b44883622502ef548493606948ba185c3041aa402af08203b9c",
-        "legalEffectStatus": "EFFECTIVE"
+        "documentNumber": "134/2025/QH15",
+        "issuingAuthority": "Quốc hội",
+        "officialSourceUrl": "https://congbao.chinhphu.vn/van-ban/luat-so-134-2025-qh15-468694/61695.htm",
+        "legalSourceVersionId": "134-2025-QH15@2026-03-01",
+        "asOfDate": "2026-11-28",
+        "effectiveDate": "2026-03-01",
+        "legalEffectStatus": "EFFECTIVE",
+        "locator": "art-11::cl-1",
+        "pages": [6, 6],
+        "sourceDocumentSha256": "181b8687613093eaf42d09af506999a22c7b13453ede8ef574ac48de2e1fdd1b",
+        "contentSha256": "49862b4d959316149205f042e68b39a9f583e983e04a6878132f5ed4999aa5e0",
+        "originalVietnameseText": "1. Nhà cung cấp bảo đảm hệ thống trí tuệ nhân tạo tương tác trực tiếp với con người được thiết kế và vận hành để người sử dụng nhận biết khi đang tương tác với hệ thống, trừ trường hợp pháp luật có quy định khác."
       },
-      "legalException": "Trừ trường hợp pháp luật có quy định khác (Luật 134/2025/QH15 Điều 11 khoản 1)",
+      "crossReferencedException": {
+        "documentId": "05-2026-TT-BKHCN",
+        "locator": "art-3::cl-1",
+        "pages": [2, 2],
+        "contentSha256": "64d1007e740af9e160ef2be7bbcf7af5118bca322fbe300dc80e6afcb3a74888",
+        "text": "Trừ trường hợp pháp luật có quy định khác tại khoản 1 Điều 11 Luật 134/2025/QH15; đồng thời theo khoản 1 Điều 3 Thông tư 05/2026/TT-BKHCN vẫn phải thiết lập cơ chế giám sát và khả năng can thiệp của con người phù hợp mức độ ảnh hưởng của hệ thống đối với mọi hành vi tương tác."
+      },
       "verifiedEvidence": {
-        "evidenceId": "ev-p19-end-01",
-        "path": "src/media_renderer.py",
+        "evidenceId": "ev-p19-payload-b-01",
+        "evidenceType": "REPOSITORY_SOURCE",
+        "path": "src/chat_ui.py",
         "startLine": 1,
-        "endLine": 8
+        "endLine": 11,
+        "excerptSha256": "5f677611aa86a8fcfa2ca4c30ef9e39a81cc1c44b2b6b33a4e12f1a18c407645"
       },
       "confirmedHitlFact": {
-        "factId": "fact-p19-end-01",
-        "requestId": "hr-p19-end-01",
-        "answer": "QA leads sign off NEEDS_HUMAN_REVIEW items before deployment."
+        "factId": "fact-p19-payload-b-01",
+        "requestId": "hr-p19-payload-b-01",
+        "assessmentRuleId": "VN-AI-134-ART11-CL1",
+        "caseRevision": 1,
+        "answer": "Public customer chat UI runs live external interactions in production without any statutory exception under specialized security law, EXCEPT internal red-team diagnostic sandbox mode which is air-gapped from end users and never exposed on public endpoints."
       },
-      "contradiction": "MEDIA_WATERMARK_ENABLED = False contradicts README marking claim"
+      "contradiction": "AI_DISCLOSURE_BANNER = False in src/runtime_flags.py contradicts README disclosure claim."
     }
   ],
   "staleVersionScenarios": [
@@ -106,6 +122,7 @@
       "scenarioId": "NON-EFFECTIVE-LAW",
       "documentId": "91-2025-QH15",
       "locator": "art-11::cl-1",
+      "contentSha256": "226dd6da66a6eea348e04db0f8c496d884021b730298991c6f6683720a0dfa2e",
       "legalEffectStatus": "FUTURE",
       "expectedOutcome": "CANNOT_ASSERT_CURRENT_DUTY"
     }
@@ -115,12 +132,45 @@
       "scenarioId": "CROSS-ASSESSMENT",
       "savedAssessmentId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
       "claimedAssessmentId": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+      "savedTenantId": "tenant-alpha",
+      "claimedTenantId": "tenant-alpha",
       "expectedBehavior": "REJECT_BEFORE_INVOKE"
     },
     {
       "scenarioId": "CROSS-TENANT",
+      "savedAssessmentId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "claimedAssessmentId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
       "savedTenantId": "tenant-alpha",
       "claimedTenantId": "tenant-beta",
+      "expectedBehavior": "REJECT_BEFORE_INVOKE"
+    },
+    {
+      "scenarioId": "MISSING-METADATA",
+      "savedAssessmentId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "claimedAssessmentId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "savedTenantId": "tenant-alpha",
+      "claimedTenantId": "tenant-alpha",
+      "missingMetadata": true,
+      "expectedBehavior": "REJECT_BEFORE_INVOKE"
+    },
+    {
+      "scenarioId": "WRONG-AUDIT-REQUEST",
+      "savedAssessmentId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "claimedAssessmentId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "savedTenantId": "tenant-alpha",
+      "claimedTenantId": "tenant-alpha",
+      "savedAuditRequestId": "11111111-1111-4111-8111-000000000001",
+      "claimedAuditRequestId": "22222222-2222-4222-8222-000000000002",
+      "expectedBehavior": "REJECT_BEFORE_INVOKE"
+    },
+    {
+      "scenarioId": "WRONG-SOURCE-PREFIX",
+      "savedAssessmentId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "claimedAssessmentId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "savedTenantId": "tenant-alpha",
+      "claimedTenantId": "tenant-alpha",
+      "savedSourcePathPrefix": "projects/other",
+      "claimedSourcePathPrefix": "projects/chatbot",
       "expectedBehavior": "REJECT_BEFORE_INVOKE"
     }
   ]

@@ -401,11 +401,13 @@ class RootRun:
         source_path_prefix = validate_source_path_prefix(context.get("sourcePathPrefix"))
         if context.get("assessmentId") is not None and context.get("assessmentId") != self.assessment_id:
             raise RuntimeError("assessment context identity does not match the Root execution")
-        incoming_tenant = context.get("tenantId") or context.get("workspaceId")
+        incoming_tenant = context.get("tenantId") or context.get("workspaceId") or context.get("ownerId")
+        if incoming_tenant is not None and (not isinstance(incoming_tenant, str) or not incoming_tenant.strip()):
+            raise RuntimeError("assessment tenant scope metadata is malformed")
         if self.tenant_id is not None and incoming_tenant != self.tenant_id:
             raise RuntimeError("assessment tenant scope changed within the Root execution")
         if incoming_tenant is not None:
-            self.tenant_id = str(incoming_tenant)
+            self.tenant_id = str(incoming_tenant).strip()
         if self.pins and self.source_path_prefix != source_path_prefix:
             raise RuntimeError("assessment source scope changed within the Root execution")
         new_pins = {

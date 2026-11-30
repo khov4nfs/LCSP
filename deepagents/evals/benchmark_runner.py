@@ -1010,11 +1010,12 @@ def _derive_observed_verdict(client: _BenchmarkRuntimeClient, run_result: dict[s
     """Business purpose: Derive the observed verdict strictly from runtime client state, never from gold.
 
     Business rules:
-    - Inspects client.lifecycle_state, client.decisions, and run_result['state'] only.
+    - Inspects client.lifecycle_state, latest per-rule entries in client.decisions, and run_result['state'] only.
+    - Aggregates multi-rule COMPLETE decisions so any latest NON_COMPLIANT rule yields APPLICABLE_NON_COMPLIANT.
 
     Execution flow:
     1. Check WAITING_FOR_HUMAN, BLOCKED, or FAILED/PAUSED without final report.
-    2. Otherwise inspect submitted decisions for NOT_APPLICABLE or COMPLIANT/NON_COMPLIANT.
+    2. Deduplicate decisions by assessmentRuleId preserving latest revision per rule, then aggregate verdict cleanly.
 
     Failure cases:
     - Missing decisions in COMPLETE state returns UNRESOLVED.
@@ -1030,13 +1031,17 @@ def _derive_observed_verdict(client: _BenchmarkRuntimeClient, run_result: dict[s
         return "UNRESOLVED"
     if not client.decisions:
         return "UNRESOLVED"
-    raw_last = client.decisions[-1]
-    last = raw_last.get("decision", raw_last)
-    if last.get("applicability") == "NOT_APPLICABLE":
-        return "NOT_APPLICABLE"
-    if last.get("compliance") == "NON_COMPLIANT":
+    latest_by_rule: dict[str, dict[str, Any]] = {}
+    for idx, raw_dec in enumerate(client.decisions):
+        dec = raw_dec.get("decision", raw_dec)
+        rule_key = str(dec.get("assessmentRuleId") or f"__idx_{idx}")
+        latest_by_rule[rule_key] = dec
+    latest_decisions = list(latest_by_rule.values())
+    if any(d.get("compliance") == "NON_COMPLIANT" for d in latest_decisions):
         return "APPLICABLE_NON_COMPLIANT"
-    if last.get("compliance") == "COMPLIANT":
+    if all(d.get("applicability") == "NOT_APPLICABLE" for d in latest_decisions):
+        return "NOT_APPLICABLE"
+    if any(d.get("compliance") == "COMPLIANT" for d in latest_decisions):
         return "APPLICABLE_COMPLIANT"
     return "UNRESOLVED"
 
