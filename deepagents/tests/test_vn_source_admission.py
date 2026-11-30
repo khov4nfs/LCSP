@@ -48,9 +48,9 @@ def test_active_benchmark_cases_and_xtrareg_pass_official_vn_admission():
     vn_source = json.loads(VN_XTRAREG_SOURCE.read_text(encoding="utf-8"))
     vn_gold = json.loads(VN_XTRAREG_GOLD.read_text(encoding="utf-8"))
     assert validate_xtrareg_source_admission(vn_source, corpus=corpus) == []
-    # Structural/citation checks pass; only independent human review blocks acceptance.
+    # Structural/citation checks pass; seeded unreviewed gold is diagnostic-only and blocks acceptance.
     assert validate_xtrareg_gold_dataset(vn_gold, vn_source) == [
-        "XTRAREG_GOLD_NOT_INDEPENDENTLY_REVIEWED"
+        "XTRAREG_GOLD_SEEDED_UNREVIEWED_ACCEPTANCE_BLOCKED"
     ]
 
 
