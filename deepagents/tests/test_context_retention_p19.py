@@ -2958,6 +2958,47 @@ def test_p19_r6_p1_01_projected_human_fact_same_revision_conflict_and_newer_rev(
     assert any("CONFLICTING_FACT_REVISION:fact-p101:rev=5" in c for c in cls_same_turn["contradictions"])
     assert any("CONFLICT_RE_READ_FACT:fact-p101:" in u for u in cls_same_turn["unresolvedAndOpen"])
 
+    # A -> B -> historical A replay at same revision must stay quarantined (conflict hold is sticky).
+    cls_replay_a = classify_critical_legal_evidence_context([fact_rev5_a, hr_rev5, fact_rev5_b, fact_rev5_a])
+    assert not any("fact-p101" in h for h in cls_replay_a["confirmedHitlFacts"])
+    assert not any("fact-p101" in f for f in cls_replay_a["acceptedCaseFacts"])
+    assert any("CONFLICT_RE_READ_FACT:fact-p101:" in u for u in cls_replay_a["unresolvedAndOpen"])
+
+    # Post-compaction A -> B -> historical A replay must stay quarantined.
+    compacted_conflict = preserve_critical_context_in_summary("Cycle Conflict", [fact_rev5_a, hr_rev5, fact_rev5_b])
+    cls_post_conflict_replay = classify_critical_legal_evidence_context([
+        HumanMessage(content=compacted_conflict, additional_kwargs={"lc_source": "summarization"}),
+        fact_rev5_a,
+    ])
+    assert not any("fact-p101" in h for h in cls_post_conflict_replay["confirmedHitlFacts"])
+    assert not any("fact-p101" in f for f in cls_post_conflict_replay["acceptedCaseFacts"])
+    assert any("CONFLICT_RE_READ_FACT:fact-p101:" in u for u in cls_post_conflict_replay["unresolvedAndOpen"])
+
+    # Recovery from conflict state via fresh canonical reread (same revision, fresh snapshot) succeeds and clears CONFLICT_RE_READ_FACT.
+    fresh_ctx_reread = ToolMessage(content=json.dumps({"ok": True, "assessmentId": "a-p101", "contextCollections": {"snapshotToken": "snap-fresh-reread"}}), tool_call_id="p101-fctx", name="get_assessment_context")
+    fresh_fact_reread = ToolMessage(
+        content=json.dumps({
+            "ok": True, "collection": "facts", "snapshotToken": "snap-fresh-reread",
+            "items": [{"factId": "fact-p101", "kind": "HUMAN_CONFIRMATION", "caseRevision": 5, "authority": "HUMAN_CONFIRMED", "state": "ACTIVE", "statement": "Answer A", "evidenceIds": []}],
+        }),
+        tool_call_id="p101-ffr", name="get_assessment_context_page",
+    )
+    fresh_hr_reread = ToolMessage(
+        content=json.dumps({
+            "ok": True, "collection": "humanRequests", "snapshotToken": "snap-fresh-reread",
+            "items": [{"requestId": "hr-p101", "assessmentRuleId": "ER-P101", "criterionIds": ["C-1"], "status": "RESOLVED", "requestRevision": 5, "resolvedFactId": "fact-p101", "answers": [{"answer": "Answer A", "requestRevision": 5}]}],
+        }),
+        tool_call_id="p101-fhr", name="get_assessment_context_page",
+    )
+    cls_fresh_recover = classify_critical_legal_evidence_context([
+        HumanMessage(content=compacted_conflict, additional_kwargs={"lc_source": "summarization"}),
+        fresh_ctx_reread,
+        fresh_fact_reread,
+        fresh_hr_reread,
+    ])
+    assert any("fact-p101::req=hr-p101::reqRev=5::rev=5::" in h and "Answer A" in h for h in cls_fresh_recover["confirmedHitlFacts"])
+    assert not any("CONFLICT_RE_READ_FACT:fact-p101:" in u for u in cls_fresh_recover["unresolvedAndOpen"])
+
     # Post-compaction same-revision conflict on projected HUMAN fact + linked humanRequest.
     compacted_a = preserve_critical_context_in_summary("Cycle P1-01", [fact_rev5_a, hr_rev5])
     cls_post_comp = classify_critical_legal_evidence_context([
@@ -2969,7 +3010,7 @@ def test_p19_r6_p1_01_projected_human_fact_same_revision_conflict_and_newer_rev(
     assert any("CONFLICTING_FACT_REVISION:fact-p101:rev=5" in c for c in cls_post_comp["contradictions"])
     assert any("CONFLICT_RE_READ_FACT:fact-p101:" in u for u in cls_post_comp["unresolvedAndOpen"])
 
-    # Positive control: legitimate newer canonical revision replaces old entries cleanly.
+    # Positive control: legitimate newer canonical revision from conflict state replaces old entries and clears CONFLICT_RE_READ_FACT.
     fact_rev6_b = ToolMessage(
         content=json.dumps({
             "ok": True, "collection": "facts", "snapshotToken": "s-p1-3",
@@ -2985,14 +3026,14 @@ def test_p19_r6_p1_01_projected_human_fact_same_revision_conflict_and_newer_rev(
         tool_call_id="p101-hc", name="get_assessment_context_page",
     )
     cls_newer = classify_critical_legal_evidence_context([
-        HumanMessage(content=compacted_a, additional_kwargs={"lc_source": "summarization"}),
+        HumanMessage(content=compacted_conflict, additional_kwargs={"lc_source": "summarization"}),
         fact_rev6_b,
         hr_rev6,
     ])
     assert any("fact-p101::req=hr-p101::reqRev=6::rev=6::" in h and "Answer B" in h for h in cls_newer["confirmedHitlFacts"])
     assert not any("Answer A" in h for h in cls_newer["confirmedHitlFacts"])
     assert not any("Answer A" in f for f in cls_newer["acceptedCaseFacts"])
-    assert not any("CONFLICTING_FACT_REVISION:fact-p101" in c for c in cls_newer["contradictions"])
+    assert not any("CONFLICT_RE_READ_FACT:fact-p101:" in u for u in cls_newer["unresolvedAndOpen"])
 
 
 def test_p19_r6_p1_02_exact_request_fact_join_and_compact_resume() -> None:
@@ -3086,3 +3127,20 @@ def test_p19_r6_p1_02_exact_request_fact_join_and_compact_resume() -> None:
     cls_resume_joined = classify_critical_legal_evidence_context([compact_resume, res_fact_page, res_hr_page])
     assert any("fact-res::req=hr-res::reqRev=7::rev=5::rule=ER-RES::criteria=C-9" in h and "Verified resume ans" in h for h in cls_resume_joined["confirmedHitlFacts"])
     assert not any("::rev=99::" in h for h in cls_resume_joined["confirmedHitlFacts"])
+    assert not any("PENDING_FACT_VERIFICATION" in u and "fact-res" in u for u in cls_resume_joined["unresolvedAndOpen"])
+    assert cls_resume_joined["requiresRecovery"] is False
+
+    # Unrelated PENDING_FACT_VERIFICATION on another request/fact must NOT be cleared when hr-res joins.
+    other_pending = ToolMessage(
+        content=json.dumps({
+            "ok": True,
+            "requestId": "hr-other-pending",
+            "caseRevision": 99,
+            "resolved": True,
+            "request": {"requestId": "hr-other-pending", "requestRevision": 3, "status": "RESOLVED", "assessmentRuleId": "ER-OTHER-P", "resolvedFactId": "fact-other-pending"},
+        }),
+        tool_call_id="res-other", name="wait_for_human_requests",
+    )
+    cls_resume_with_other = classify_critical_legal_evidence_context([compact_resume, other_pending, res_fact_page, res_hr_page])
+    assert not any("PENDING_FACT_VERIFICATION" in u and "fact-res" in u for u in cls_resume_with_other["unresolvedAndOpen"])
+    assert any("PENDING_FACT_VERIFICATION" in u and "fact-other-pending" in u for u in cls_resume_with_other["unresolvedAndOpen"])

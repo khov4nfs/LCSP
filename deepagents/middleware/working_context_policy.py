@@ -1755,11 +1755,21 @@ def classify_critical_legal_evidence_context(
                 )
                 if not (allowed_by_req_reresolve or allowed_by_newer_fact_rev):
                     return
+            # Why: Same-revision conflicts must stay quarantined across historical replays until
+            # either a fresh canonical reread (from_fresh_snapshot) or a newer canonical revision arrives.
+            if prev_state == "CONFLICT":
+                allowed_conflict_recovery = (
+                    (prev_rev is not None and rev_int > prev_rev)
+                    or (from_fresh_snapshot and (prev_rev is None or rev_int >= prev_rev))
+                )
+                if not allowed_conflict_recovery:
+                    return
             if prev_rev is not None and rev_int < prev_rev:
                 return
 
         bounded_ans, ans_sha, is_incomplete = _format_bounded_text(answer_text, recovery_hint)
         if prev_info is not None:
+            prev_state = str(prev_info.get("state") or "").upper()
             prev_rev = prev_info.get("revision")
             prev_sha = prev_info.get("answerSha256")
             prev_demoted_rev = prev_info.get("demotedReqRevision")
@@ -1770,12 +1780,20 @@ def classify_critical_legal_evidence_context(
                 and source_req_rev > int(prev_demoted_rev)
             )
             if prev_sha and prev_sha != ans_sha:
-                if (prev_rev is not None and rev_int > prev_rev) or strictly_newer_req:
+                if (prev_rev is not None and rev_int > prev_rev) or strictly_newer_req or (prev_state == "CONFLICT" and from_fresh_snapshot):
                     hitl_bucket.remove_where(lambda item: item.startswith(f"{fid}::"))
                     case_facts_bucket.remove_where(lambda item: item.startswith(f"{fid}[") or item.startswith(f"{fid}::"))
                 else:
                     hitl_bucket.remove_where(lambda item: item.startswith(f"{fid}::"))
+                    case_facts_bucket.remove_where(lambda item: item.startswith(f"{fid}[") or item.startswith(f"{fid}::"))
                     structured_hitl.pop(fid, None)
+                    projected_facts_by_id.pop(fid, None)
+                    fact_state_by_id[fid] = {
+                        "state": "CONFLICT",
+                        "revision": rev_int,
+                        "answerSha256": prev_sha,
+                        "ruleId": rule_clean or str(prev_info.get("ruleId") or ""),
+                    }
                     contradictions_bucket.add(f"CONFLICTING_FACT_REVISION:{fid}:rev={rev_int}")
                     unresolved_bucket.add(f"CONFLICT_RE_READ_FACT:{fid}:{recovery_hint}")
                     return
@@ -1787,6 +1805,7 @@ def classify_critical_legal_evidence_context(
             "ruleId": rule_clean,
             **({"demotedByRequestId": req_clean} if req_clean else {}),
         }
+        unresolved_bucket.remove_where(lambda item: item.startswith(f"CONFLICT_RE_READ_FACT:{fid}:"))
 
         if not req_clean:
             case_facts_bucket.add(
@@ -1820,6 +1839,13 @@ def classify_critical_legal_evidence_context(
         )
         unresolved_bucket.remove_where(
             lambda item: item.startswith(f"UNVERIFIED_REQUEST_BINDING:") and f"fact={fid}" in item
+        )
+        # Why: Compact resume records PENDING_FACT_VERIFICATION scoped to fact=<fid>:req=<req_clean>.
+        # How: Clear only the exact matching pending marker once canonical join succeeds, preserving unrelated obligations.
+        unresolved_bucket.remove_where(
+            lambda item: item.startswith("PENDING_FACT_VERIFICATION:")
+            and f"fact={fid}:" in item
+            and f"req={req_clean}:" in item
         )
         if from_fresh_snapshot:
             unresolved_bucket.remove_where(
@@ -2043,15 +2069,24 @@ def classify_critical_legal_evidence_context(
                 prev_sha = prev_info.get("answerSha256")
                 if prev_state == "DEMOTED" and not (prev_rev is not None and rev_int > prev_rev):
                     return
+                # Why: A same-revision conflict hold must remain sticky against historical replays
+                # (including replays of the original A answer) until a fresh canonical reread or newer revision.
+                if prev_state == "CONFLICT":
+                    allowed_conflict_recovery = (
+                        (prev_rev is not None and rev_int > prev_rev)
+                        or (from_fresh_snapshot and (prev_rev is None or rev_int >= prev_rev))
+                    )
+                    if not allowed_conflict_recovery:
+                        return
                 if prev_rev is not None and rev_int < prev_rev:
                     return
                 # Why: Projected HUMAN fact ingestion must enforce the same-revision conflict guard
                 # BEFORE overwriting fact_state_by_id.answerSha256, otherwise _try_complete_request_fact_join
                 # sees the new hash and cannot detect the conflict.
                 # How: Compare prev_sha against fsha first; on same-revision mismatch, purge conflicting
-                # active entries/bindings and retain re-read obligations without mutating fact_state_by_id.
+                # active entries/bindings, mark fact_state_by_id as CONFLICT, and retain re-read obligations.
                 if prev_sha and prev_sha != fsha:
-                    if prev_rev is not None and rev_int > prev_rev:
+                    if (prev_rev is not None and rev_int > prev_rev) or (prev_state == "CONFLICT" and from_fresh_snapshot):
                         hitl_bucket.remove_where(lambda item: item.startswith(f"{fid}::"))
                         case_facts_bucket.remove_where(lambda item: item.startswith(f"{fid}[") or item.startswith(f"{fid}::"))
                         structured_hitl.pop(fid, None)
@@ -2060,6 +2095,12 @@ def classify_critical_legal_evidence_context(
                         case_facts_bucket.remove_where(lambda item: item.startswith(f"{fid}[") or item.startswith(f"{fid}::"))
                         structured_hitl.pop(fid, None)
                         projected_facts_by_id.pop(fid, None)
+                        fact_state_by_id[fid] = {
+                            "state": "CONFLICT",
+                            "revision": rev_int,
+                            "answerSha256": prev_sha,
+                            "ruleId": str(prev_info.get("ruleId") or ""),
+                        }
                         contradictions_bucket.add(f"CONFLICTING_FACT_REVISION:{fid}:rev={rev_int}")
                         unresolved_bucket.add(f"CONFLICT_RE_READ_FACT:{fid}:{recovery_hint}")
                         return
@@ -2085,6 +2126,7 @@ def classify_critical_legal_evidence_context(
                 "answerSha256": fsha,
                 "ruleId": "",
             }
+            unresolved_bucket.remove_where(lambda item: item.startswith(f"CONFLICT_RE_READ_FACT:{fid}:"))
             if from_fresh_snapshot:
                 unresolved_bucket.remove_where(lambda item: item.startswith(f"UNVERIFIED_POST_OVERFLOW_REPLAY:facts:{fid}:"))
             if not _try_complete_request_fact_join(fid) and overflow_active:
@@ -3131,7 +3173,7 @@ def classify_critical_legal_evidence_context(
                         prev_st = str((fact_state_by_id.get(hfid) or {}).get("state") or "").upper()
                         rev_m = re.search(r"::rev=(\d+)::", item)
                         val_m = re.search(r"sha256=[0-9a-f]{64}:\s*(.+)$", item, flags=re.DOTALL)
-                        if rev_m and val_m and prev_st not in {"DEMOTED", *_INVALIDATED_STATES}:
+                        if rev_m and val_m and prev_st not in {"DEMOTED", "CONFLICT", *_INVALIDATED_STATES}:
                             projected_facts_by_id[hfid] = {
                                 "factId": hfid,
                                 "caseRevision": int(rev_m.group(1)),
