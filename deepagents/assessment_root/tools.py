@@ -631,11 +631,15 @@ class SubmitDecisionArgs(_Args):
     applicability_basis: list[ApplicabilityBasisArgs] = Field(
         default_factory=list,
         description=(
-            "Findings for every OPERATIVE_SCOPE (actor, regulated activity and inherited legal scope), plus the conditions, qualifiers and exceptions the linked "
-            "requirements state. NOT_APPLICABLE needs an ESTABLISHED exception or a REFUTED condition, with references; "
-            "APPLICABLE needs every operative scope ESTABLISHED and no refuting element. UNCONDITIONAL never establishes an actor or deployment. "
-            "Technical capability does not establish actual operations. Unknown operations do not establish their absence. "
-            "NOT_ESTABLISHED never supports either verdict; keep the assessment unresolved instead."
+            "Findings for every OPERATIVE_SCOPE, plus material conditions, qualifiers and exceptions. "
+            "ALL requires every necessary condition established; one affirmative counterfact refutes a necessary conjunction. "
+            "ANY is satisfied by an established alternative unless materialConditionIndices separately requires an unestablished index; "
+            "all alternatives must be affirmatively refuted to defeat ANY. "
+            "Check materialConditionIndices, scope, qualifiers and exceptions independently: the API validator requires every materialConditionIndices "
+            "entry ESTABLISHED for APPLICABLE regardless of connector. NOT_ESTABLISHED is neither true nor false and blocks a verdict when decisive. "
+            "If the source predicate cannot be represented under the API contract, preserve unresolved and report the limitation. "
+            "Do not guess missing connectors. Reference affirmative findings. "
+            "UNCONDITIONAL does not establish actor or deployment; technical capability does not establish actual operations."
         ),
     )
     criteria: list[CriterionDecisionArgs] = Field(
@@ -3465,7 +3469,7 @@ def build_root_tools(run: RootRun) -> list[StructuredTool]:
         tool(accept_case_fact, AcceptFactArgs, "accept_case_fact",
              "Record only what accepted source evidence supports, preserving scope and uncertainty. Code capability or a README claim does not establish real operator practice. Success advances caseRevision and invalidates older decisions; acceptance is not semantic certification."),
         tool(submit_rule_decision, SubmitDecisionArgs, "submit_rule_decision",
-             "Submit supported findings for one pinned rule at current revisions. Address every material applicability element; NOT_ESTABLISHED supports neither verdict. APPLICABLE needs every criterion and consistent compliance. The API validates pins, references and revisions without choosing the conclusion."),
+             "Submit supported findings for one pinned rule at current revisions. Evaluate the complete pinned predicate (ALL/ANY), including material scope and exceptions; NOT_ESTABLISHED is not a counterfact. APPLICABLE needs every criterion and consistent compliance. The API validates pins, references and revisions without choosing the conclusion."),
         tool(open_human_request, OpenHumanRequestArgs, "open_human_request",
              "Ask for a material missing fact after investigating sources and accepted facts. Anchor it to a criterion or legal element, using customer-safe wording and no requested legal verdict. The governed request pauses natively; explicit source sharing needs server validation."),
         tool(open_human_requests_batch, OpenHumanRequestsBatchArgs, "open_human_requests_batch",
