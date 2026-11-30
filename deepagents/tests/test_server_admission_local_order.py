@@ -9,7 +9,7 @@ import pytest
 from langchain_core.messages import HumanMessage
 
 from conftest import use_model_routes
-from middleware.capability_recovery import CapabilityRecoveryStore
+from legacy_sqlite.capability_recovery import CapabilityRecoveryStore
 from middleware.envelope_encryption import WorkerEnvelopeKeyring
 from middleware.failure_policy import PaidAdmissionError
 from middleware.usage_metering import UsageMeteringMiddleware, activate_agent_run_state, activate_model_step

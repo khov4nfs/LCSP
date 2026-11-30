@@ -114,6 +114,10 @@ const doc = await prisma.document.findFirst({
 
 ## 4. Verification Checklist (Before declaring complete)
 
+- [ ] For `/internal/billing/usage` callbacks carrying `attemptStatus`, verify the server-issued invocation matches its admission's workflow, run, role and resolved provider/model before writing telemetry. Late usage may match the original admission after the active lease changes; never infer authority from the worker key alone.
+- [ ] For API-backed run safety budgets, serialize reservations by run and count uncached input plus cache-read and cache-write tokens against the same input ceiling; unknown or over-bound usage retains exposure and never opens another physical attempt.
+- [ ] Before initializing a new PostgreSQL run safety budget, reject a preparation run with prior billable invocations but no server budget; legacy SQLite counters require explicit reconciliation after old workers are drained.
+
 - [ ] Run fast scoped test for changed file: `pnpm --filter @lcsp/api exec jest --config ./jest.config.ts <path-to-spec>` (~2s)
 - [ ] Run architecture boundary check: `pnpm run check:architecture`
 - [ ] Run business logic documentation audit: `pnpm run check:business-logic-docs`
@@ -137,4 +141,7 @@ const doc = await prisma.document.findFirst({
 - [ ] For a PAYMENT_REQUIRED Assessment pause, persist the native checkpoint and distinct wallet reason; customer Continue must recheck the owner-bound shared wallet before enqueueing Root work, while the next billable admission independently locks and rechecks solvency.
 - [ ] For reconciliation decisions, verify platform-sponsored cases use the platform advisory lock without requiring a customer wallet; when a sweeper opens a case, preserve the admission's actual provider correlation ID so independent evidence is checked against the dispatched request.
 - [ ] For every Admin reconciliation mutation route, verify an explicit `BILLING_ACTIONS.reconciliationDecision` guard in addition to the Admin role; case read failures must preserve the request correlation ID and case identifiers must pass transport validation.
+- [ ] For billing settlement callbacks, test stronger integrity evidence followed by weaker `FAILED`/`OUTCOME_UNKNOWN` callbacks for the same physical invocation; an existing `INTEGRITY_REVIEW` case and its evidence must never be downgraded to `OPEN` by replay.
+- [ ] For worker recovery API cleanup, reject deletion of a capability while its admission is unresolved (`ADMITTED`, `IN_FLIGHT`, or an unknown/review state); verify the server-owned terminal state before deleting the only crash-recovery ciphertext.
+- [ ] For system Rule Set Preparation, use `RULE_SET_PREPARATION_SYSTEM_ACTOR` consistently in admission, usage ownership, and E2E fixtures; a raw `SYSTEM` requester can pass one boundary and fail the next.
 - [ ] For bounded keyword search, canonicalize once with the required Unicode form and locale-independent casing before filtering, stable deduplication and limit application; verify duplicates cannot consume query-predicate slots or weaken pinned-resource scope.

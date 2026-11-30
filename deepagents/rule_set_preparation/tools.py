@@ -385,22 +385,21 @@ class RuleSetPreparationContext:
                 except Exception:
                     pass
 
-            # 4. Check durable SQLite store (survives temporary workspace recreation)
-            from tools.common.capabilities.platform.config import resolve_usage_recovery_store_path
-            recovery_path = getattr(self, "store_path", None) or resolve_usage_recovery_store_path()
-            if Path(recovery_path).is_file():
+            # Why: A replacement worker cannot inspect a prior container's local journal.
+            # How: Merge the server-owned run-budget projection when this client supports it.
+            # Invariant: An API outage does not erase already known in-memory or claim-bundle usage.
+            get_budget = getattr(self.api, "get_run_safety_snapshot", None)
+            if callable(get_budget):
                 try:
-                    from middleware.paid_admission import recover_admission
-                    snapshot = recover_admission(recovery_path, self.run_id)
-                    if snapshot.get("state") not in ("LEGACY_UNBOUNDED", None):
+                    snapshot = get_budget(self.run_id)
+                    if isinstance(snapshot, dict) and snapshot.get("state") not in ("LEGACY_UNBOUNDED", None):
                         self.cumulative_usage.model_calls = max(
                             self.cumulative_usage.model_calls,
                             int(snapshot.get("admittedAttempts", 0) or 0),
                         )
                         in_exp = int(snapshot.get("inputExposure", 0) or 0)
                         out_exp = int(snapshot.get("outputExposure", 0) or 0)
-                        unresolved = int(snapshot.get("unresolvedAttempts", 0) or 0)
-                        if unresolved > 0:
+                        if int(snapshot.get("unresolvedAttempts", 0) or 0) > 0:
                             self.cumulative_usage.in_flight_exposure = max(
                                 getattr(self.cumulative_usage, "in_flight_exposure", 0),
                                 max(0, in_exp - self.cumulative_usage.input_tokens),

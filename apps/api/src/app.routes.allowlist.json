@@ -222,6 +222,8 @@
   "POST /internal/billing/admission/heartbeat",
   "POST /internal/billing/admission/request",
   "POST /internal/billing/reconciliation/sweep-expired-leases",
+  "POST /internal/billing/recovery/operate",
+  "POST /internal/billing/run-safety/operate",
   "POST /internal/billing/usage",
   "POST /internal/billing/usage/settle",
   "POST /internal/compliance-rule-set/claim-inventories",

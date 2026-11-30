@@ -471,6 +471,40 @@ class WorkerApiClient:
             redact=False,
         )
 
+    def operate_run_budget(self, payload: dict) -> dict:
+        """Business purpose: Access the server-owned run safety budget before a physical model call.
+
+        Business rules:
+        - A pinned run fingerprint accompanies every operation; this does not replace financial admission.
+        Execution flow:
+        1. POST the closed run-budget operation. 2. Return the server's projection.
+        Failure cases:
+        - Network or server denial propagates and prevents provider dispatch.
+        Side effects:
+        - May reserve or reconcile one run attempt in PostgreSQL.
+        """
+        # Why: A replacement worker must see the same run token and call counters.
+        # How: Use the existing authenticated retrying API transport.
+        # Invariant: Never fall back to SQLite on an API error.
+        return self._post_with_retry("/internal/billing/run-safety/operate", payload, redact=False)
+
+    def get_run_safety_snapshot(self, run_id: str) -> dict:
+        """Business purpose: Restore server-held run exposure for a replacement preparation worker.
+
+        Business rules:
+        - Only the authenticated internal API may return the run-scoped projection.
+        Execution flow:
+        1. Request the preparation run snapshot. 2. Return its bounded totals.
+        Failure cases:
+        - Missing run or API outage propagates; no zero-usage fallback is invented.
+        Side effects:
+        - Read-only internal API call.
+        """
+        # Why: Reporting cannot depend on the prior container's usage SQLite file.
+        # How: Read the same PostgreSQL row that authorizes physical attempt ceilings.
+        # Invariant: A snapshot alone cannot grant provider dispatch.
+        return self.operate_run_budget({"operation": "SNAPSHOT", "runId": run_id})
+
     def consume_invocation_admission(self, payload: dict) -> dict:
         """Business purpose: Perform atomic CAS ADMITTED -> IN_FLIGHT transition committing capability token.
 
@@ -568,6 +602,25 @@ class WorkerApiClient:
             payload,
             redact=False,
         )
+
+    def recovery_operation(self, payload: dict) -> dict:
+        """Business purpose: Persist or read encrypted billable recovery material through NestJS.
+
+        Business rules:
+        - Only ciphertext and exact admission binding identities cross this internal route.
+        - A non-successful persistence response fails closed before admission consume or settlement.
+        Execution flow:
+        1. Send a bounded recovery operation using the existing worker credential and correlation ID.
+        2. Return the server result envelope's data.
+        Failure cases:
+        - Network, validation, authorization or persistence failures propagate; worker must not dispatch.
+        Side effects:
+        - Reads or writes server-owned PostgreSQL recovery records; no worker-local database write.
+        """
+        # Why: A replacement worker must recover without depending on its old container's SQLite file.
+        # How: Reuse the authenticated retrying internal API adapter for opaque encrypted payloads.
+        # Invariant: The API client never logs or redacts ciphertext into an invalid payload.
+        return self._post_with_retry("/internal/billing/recovery/operate", payload, redact=False)
 
 
 

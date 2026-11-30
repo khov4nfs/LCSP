@@ -15,9 +15,10 @@ from langchain.agents.middleware import ModelResponse
 from langchain_core.exceptions import ModelError
 from langchain_core.messages import AIMessage, HumanMessage
 
-from middleware import usage_metering, usage_recovery
+from middleware import usage_metering
+from legacy_sqlite import usage_recovery
 from middleware.model_governance import MODEL_GOVERNANCE_MIDDLEWARE
-from middleware.usage_metering import AgentRoleMiddleware, activate_agent_run_state
+from middleware.usage_metering import AgentRoleMiddleware, activate_agent_run_state, activate_model_step
 from vertical.live_preparation import LiveUsage, recover_usage, recover_cumulative_usage
 
 
@@ -126,7 +127,16 @@ def test_rejected_answer_is_committed_before_fallback_or_terminal_failure(tmp_pa
     monkeypatch.setenv("GOOGLE_API_KEY", "offline-fixture-key")
     _install_fallback_models(monkeypatch)
     monkeypatch.setattr(usage_metering.UsageMeteringMiddleware, "_prepare", lambda self, request: (request, request.model))
-    meter = usage_metering.UsageMeteringMiddleware()
+    from test_paid_admission import offline_server_state
+
+    state = LiveUsage("run", str(tmp_path / "usage.json"))
+    # Why: This legacy fallback fixture predates server-issued admission and has no real provider route ceiling.
+    # How: Bind the offline server and encrypted recovery API, then supply a positive test-model input bound.
+    # Invariant: The production MISSING_EXECUTION_CONTEXT guard and request/consume order stay active.
+    store = offline_server_state(state)
+    monkeypatch.setattr(usage_metering, "input_token_limit", lambda _model: 1000)
+    monkeypatch.setattr(usage_metering, "output_token_limit", lambda _model: 65536)
+    meter = usage_metering.UsageMeteringMiddleware(recovery_store=store)
     out = str(tmp_path / "usage.json")
     attempts = []
     def raw(request):
@@ -139,7 +149,7 @@ def test_rejected_answer_is_committed_before_fallback_or_terminal_failure(tmp_pa
         if request.model.provider == "apx":
             raise StructuredOutputRejected("fixture rejected primary answer")
         return answer
-    with activate_agent_run_state(LiveUsage("run", out)):
+    with activate_agent_run_state(state), activate_model_step("legacy-fallback-evidence"):
         if fallback_succeeds:
             ProviderFallbackMiddleware().wrap_model_call(_FakeRequest(_FakeModel("apx")), checked)
         else:
@@ -148,7 +158,10 @@ def test_rejected_answer_is_committed_before_fallback_or_terminal_failure(tmp_pa
     summary = recover_usage(out, "run")
     assert attempts == ["apx", "google_genai"]
     assert summary["modelCalls"] == (2 if fallback_succeeds else 1)
-    assert summary["inputTokens"] is None
+    # Why: Both successful fixture responses report uncached prompt tokens, so the normalized prompt subtotal is known.
+    # How: Keep unknown totals only when the fallback attempt itself has no provider result.
+    # Invariant: A completed fallback must not erase measured prompt usage from the rejected first answer.
+    assert summary["inputTokens"] == (10 if fallback_succeeds else None)
     assert summary["inputTokensIncludingCache"] == (10 if fallback_succeeds else None)
     assert summary["knownInputTokensIncludingCache"] == (10 if fallback_succeeds else 5)
     assert summary["unresolvedAttempts"] == (0 if fallback_succeeds else 1)
@@ -167,10 +180,13 @@ def test_store_failure_stops_without_model_retry(tmp_path, monkeypatch):
 
 
 def test_same_provider_resampling_keeps_usage_for_rejected_answer(tmp_path, monkeypatch):
+    from conftest import use_model_routes
     from langchain.agents.middleware import ModelRetryMiddleware
     from langchain_core.tools import tool
     from middleware.failure_policy import retry_model_error
     from middleware.model_governance import StopSchemaRepairMiddleware
+    from middleware.paid_admission import isolated_test_scripted_models, register_test_scripted_model
+    from test_paid_admission import offline_server_state
     from test_rule_set_preparation_native_isolation_preparation import RuleSetPreparationScriptedModel
 
     @tool
@@ -182,13 +198,26 @@ def test_same_provider_resampling_keeps_usage_for_rejected_answer(tmp_path, monk
                          usage_metadata={"input_tokens": 4, "output_tokens": 2, "total_tokens": 6})
     accepted = AIMessage(content="done", usage_metadata={"input_tokens": 6, "output_tokens": 3, "total_tokens": 9})
     model = RuleSetPreparationScriptedModel(responses=[rejected, accepted])
+    # Why: This scripted model has no production route and must not bypass model identity or token bounds.
+    # How: Register one bounded offline route and attach the normal server admission/recovery fixture.
+    # Invariant: Both physical attempts still require their own admitted invocation before dispatch.
+    use_model_routes(monkeypatch, {"routes": {"primary": {
+        "provider": "apx", "protocol": "anthropic", "model": "rule-set-preparation-native-probe",
+        "options": {"context_window_tokens": 1000000, "max_output_tokens": 65536},
+    }}, "roles": {"default": "primary", "rule-set-preparation": "primary"}, "fallbacks": {}})
+    # Why: The scripted model's own provider label is intentionally outside the production provider set.
+    # How: Let the explicit test registry supply its verified route identity for admission.
+    # Invariant: This bypass applies only to the mock's response identity check, not the admission gate.
     monkeypatch.setattr(usage_metering, "assert_model_identity", lambda *_: None)
     out = str(tmp_path / "usage.json")
-    with activate_agent_run_state(LiveUsage("run", out)):
+    state = LiveUsage("run", out)
+    store = offline_server_state(state)
+    with isolated_test_scripted_models(), activate_agent_run_state(state), activate_model_step("legacy-resample-evidence"):
+        register_test_scripted_model(model, "primary", credential_salt="0" * 64)
         create_agent(model, tools=[fixture_tool], middleware=[
             AgentRoleMiddleware("rule-set-preparation"),
             ModelRetryMiddleware(max_retries=1, initial_delay=0, retry_on=retry_model_error),
-            StopSchemaRepairMiddleware(), usage_metering.UsageMeteringMiddleware(),
+            StopSchemaRepairMiddleware(), usage_metering.UsageMeteringMiddleware(recovery_store=store),
         ]).invoke({"messages": [HumanMessage("fixture")]})
     summary = recover_usage(out, "run")
     assert summary["modelCalls"] == 2 and summary["inputTokens"] == 10 and summary["outputTokens"] == 5
@@ -229,7 +258,10 @@ time.sleep(30)
         cli = Path(__file__).parent / "vertical/live_preparation.py"
         recovered = subprocess.check_output([sys.executable, str(cli), "--recover-usage", out, "interrupted"], env=env, text=True)
         summary = json.loads(recovered.strip().splitlines()[-1])
-        assert summary["modelCalls"] == 2 and summary["inputTokens"] is None and summary["inputTokensIncludingCache"] == 14 and summary["outputTokens"] == 6
+        # Why: This fixture records two complete responses with seven uncached input tokens each.
+        # How: Assert the normalized prompt subtotal as well as the inclusive input total after process interruption.
+        # Invariant: Crash recovery cannot discard or invent a priced token bucket.
+        assert summary["modelCalls"] == 2 and summary["inputTokens"] == 14 and summary["inputTokensIncludingCache"] == 14 and summary["outputTokens"] == 6
         assert {r["agentRole"] for r in summary["invocations"]} == {"rule-set-preparation", "claim-author"}
     finally:
         if child.poll() is None:
@@ -238,7 +270,8 @@ time.sleep(30)
 
 
 def test_usage_accounting_cross_checks_totals_across_all_resumes_without_resetting_cumulative_budget(tmp_path):
-    from middleware.paid_admission import TokenRunBudget, TokenPolicy, RunAdmission, fingerprint, PaidAdmissionError, request_identity
+    from middleware.paid_admission import TokenRunBudget, TokenPolicy, fingerprint, PaidAdmissionError, request_identity
+    from legacy_sqlite.run_admission import RunAdmission
 
     # PART 1: Multi-session resumption on the same persistent SQLite store
     same_store_out = str(tmp_path / "same_store_usage.json")

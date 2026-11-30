@@ -455,7 +455,7 @@ def scripted_model(context):
 
 
 def collect_metrics(out, bridge, seed, trace, started, mode, error=None):
-    from middleware.usage_recovery import read_usage_evidence
+    from legacy_sqlite.usage_recovery import read_usage_evidence
     from rule_set_preparation.source_graph import PinnedSourceGraph
     state = bridge.call("STATE", {"preparationRunId": seed["preparationRunId"]})
     rows = state["rows"]
@@ -594,7 +594,7 @@ WATCHDOG_TOKENS = min(10_000_000, int(os.environ.get("LCSP_FBD_WATCHDOG_TOKENS",
 
 def over_hard_limits(out):
     """Provider spend is bounded even if a quota hook misbehaves: stop everything past 8M tokens or 1.15x the call cap."""
-    from middleware.usage_recovery import read_usage_evidence
+    from legacy_sqlite.usage_recovery import read_usage_evidence
     path = out / "usage.json.sqlite3"
     if not path.exists():
         return False

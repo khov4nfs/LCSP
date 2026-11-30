@@ -1,8 +1,9 @@
 import * as assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import type { AddressInfo } from "node:net";
-import { mkdirSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { execFile, execFileSync } from "node:child_process";
+import { tmpdir } from "node:os";
 import { promisify } from "node:util";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -20,14 +21,18 @@ import {
   BILLING_ERROR_CODES,
   BILLING_ROLLOUT_MODES,
   MODEL_PRICING_SCOPES,
+  MODEL_ATTEMPT_STATUSES,
   MODEL_USAGE_DEBIT_MODES,
+  PROVIDER_COMPLETION_STATES,
   TOKEN_BUCKET_POLICIES,
+  RUN_SAFETY_ERROR_CODES,
   computeAdmissionRequestFingerprint,
   deriveAdmissionCapabilityDigest,
   deriveAdmissionCapabilitySecret,
   type BillableInvocationAdmissionRequest,
   type BillableInvocationAdmissionResponse,
 } from "@lcsp/contracts/billing";
+import { RULE_SET_PREPARATION_SYSTEM_ACTOR } from "@lcsp/contracts/compliance-rule-set";
 
 import { AppModule } from "../src/app.module.js";
 import {
@@ -85,6 +90,7 @@ function ensureIdempotentMigrateDeploy(): void {
 }
 
 describe("WP8 Phase B: Server-issued Admission Control & Concurrency Slot (Postgres e2e)", () => {
+  const previousDebitMode = process.env.MODEL_USAGE_DEBIT;
   let app: INestApplication;
   let prisma: PrismaClient;
   let customerUserId: string;
@@ -96,6 +102,10 @@ describe("WP8 Phase B: Server-issued Admission Control & Concurrency Slot (Postg
   beforeAll(async () => {
     process.env.DATABASE_URL = TEST_DATABASE_URL;
     process.env.WORKER_API_KEY = WORKER_TEST_API_KEY;
+    // Why: This Phase B suite asserts admission-only authority, independent of the developer's SHADOW setting.
+    // How: Pin OFF before AppModule reads configuration and restore the caller's value after the suite.
+    // Invariant: Test startup cannot silently upgrade an admission to shadow settlement authority.
+    process.env.MODEL_USAGE_DEBIT = "OFF";
     process.env.BILLING_ADMISSION_MASTER_KEY =
       "server-dedicated-admission-master-key-secret-32b";
     await ensureMigratedSchema();
@@ -116,6 +126,11 @@ describe("WP8 Phase B: Server-issued Admission Control & Concurrency Slot (Postg
   afterAll(async () => {
     if (app) await app.close();
     if (prisma) await prisma.$disconnect();
+    if (previousDebitMode === undefined) {
+      delete process.env.MODEL_USAGE_DEBIT;
+    } else {
+      process.env.MODEL_USAGE_DEBIT = previousDebitMode;
+    }
   });
 
   beforeEach(async () => {
@@ -123,6 +138,7 @@ describe("WP8 Phase B: Server-issued Admission Control & Concurrency Slot (Postg
       ALTER TABLE "BillableInvocationAdmission" ENABLE TRIGGER "BillableInvocationAdmission_initial_exposure_insert";
       ALTER TABLE "BillableInvocationAdmission" ENABLE TRIGGER "BillableInvocationAdmission_initial_exposure_immutable";
       TRUNCATE TABLE
+        "RunSafetyBudget",
         "ModelOutputEvaluation",
         "ModelUsageReceipt",
         "BillableInvocationAdmission",
@@ -211,6 +227,670 @@ describe("WP8 Phase B: Server-issued Admission Control & Concurrency Slot (Postg
     publishedAssignmentId = assignment.id;
   });
 
+  it("M2 serializes the final run-budget slot and preserves unknown exposure across workers", async () => {
+    // Why: Separate workers can request the last bounded model call at the same instant.
+    // How: Exercise the worker-key route against PostgreSQL with two real financial admissions.
+    // Invariant: Only one run reservation succeeds; an unknown attempt cannot free its capacity.
+    const source = await prisma.legalSourceVersion.create({
+      data: {
+        version: `run-budget-src-${randomUUID()}`,
+        sourceManifest: {},
+      },
+    });
+    const runId = randomUUID();
+    await prisma.ruleSetPreparationRun.create({
+      data: {
+        id: runId,
+        legalSourceVersionId: source.id,
+        requestedBy: RULE_SET_PREPARATION_SYSTEM_ACTOR,
+        executionState: "RUNNING",
+        correlationId: `corr-${runId}`,
+        idempotencyKey: `run-budget-${runId}`,
+      },
+    });
+    const policy = {
+      route_id: "primary",
+      route_fingerprint: "a".repeat(64),
+      credential_fingerprint: "b".repeat(64),
+      endpoint_fingerprint: "c".repeat(64),
+      sdk_fingerprint: "d".repeat(64),
+      provider: "anthropic",
+      protocol: "anthropic",
+      model: "claude-sonnet-4-6",
+      valid_from: 1,
+      expires_at: Math.floor(Date.now() / 1000) + 3600,
+      input_upper_bound: 100,
+      output_upper_bound: 100,
+    };
+    const budget = {
+      schema_version: 3,
+      run_id: runId,
+      candidate_sha: "0".repeat(40),
+      model_routes_sha256: "e".repeat(64),
+      credential_salt: "f".repeat(64),
+      valid_from: 1,
+      expires_at: null,
+      maximum_calls: 1,
+      maximum_input_tokens: 100,
+      maximum_output_tokens: 100,
+      maximum_total_tokens: 200,
+      policies: [policy],
+    };
+    const canonical = (value: unknown): unknown =>
+      Array.isArray(value)
+        ? value.map(canonical)
+        : value && typeof value === "object"
+          ? Object.fromEntries(
+              Object.entries(value)
+                .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+                .map(([key, item]) => [key, canonical(item)]),
+            )
+          : value;
+    const budgetFingerprint = createHash("sha256")
+      .update(JSON.stringify(canonical(budget)))
+      .digest("hex");
+    const send = (payload: Record<string, unknown>) =>
+      httpRequest(app)
+        .post("/internal/billing/run-safety/operate")
+        .set("x-worker-api-key", WORKER_TEST_API_KEY)
+        .send({ runId, budgetFingerprint, ...payload });
+    const initialized = await send({ operation: "INIT", budget });
+    assert.equal(initialized.status, 200);
+    // Why: TypeScript-only fixtures can accidentally use a different canonical fingerprint from Python.
+    // How: A separate worker process parses the same budget and replays INIT through WorkerApiClient.
+    // Invariant: Restart does not create a second budget or depend on local SQLite.
+    const repoRoot = resolve(apiRoot, "../..");
+    const pythonBin = resolve(repoRoot, "deepagents/.venv/bin/python");
+    const pythonScript = `
+import json, sys
+from middleware.paid_admission import TokenRunBudget, fingerprint
+from tools.common.capabilities.platform.api_client import WorkerApiClient
+budget = TokenRunBudget.model_validate(json.loads(sys.argv[3]))
+client = WorkerApiClient(sys.argv[1], sys.argv[2])
+result = client.operate_run_budget({"operation": "INIT", "runId": budget.run_id,
+    "budgetFingerprint": fingerprint(budget.model_dump(mode="json")),
+    "budget": budget.model_dump(mode="json")})
+assert result["budgetFingerprint"] == fingerprint(budget.model_dump(mode="json"))
+print("RESTART_OK")
+`;
+    const { stdout } = await execFileAsync(
+      pythonBin,
+      [
+        "-c",
+        pythonScript,
+        `http://127.0.0.1:${listeningPort(app)}`,
+        WORKER_TEST_API_KEY,
+        JSON.stringify(budget),
+      ],
+      {
+        cwd: repoRoot,
+        env: { ...process.env, PYTHONPATH: resolve(repoRoot, "deepagents") },
+        encoding: "utf-8",
+      },
+    );
+    assert.equal(stdout.trim(), "RESTART_OK");
+    const forbidden = await httpRequest(app)
+      .post("/internal/billing/run-safety/operate")
+      .send({ operation: "SNAPSHOT", runId });
+    assert.notEqual(forbidden.status, 200);
+    const ids = [randomUUID(), randomUUID()];
+    for (const invocationId of ids) {
+      await prisma.billableInvocationAdmission.create({
+        data: {
+          invocationId,
+          admissionRequestId: randomUUID(),
+          requestFingerprint: "run-budget-test",
+          logicalOperationId: randomUUID(),
+          fundingPrincipal: ADMISSION_FUNDING_PRINCIPALS.PLATFORM_SPONSORED,
+          preparationRunId: runId,
+          runId,
+          agentRole: "rule-set-preparation",
+          operationType: "PREPARATION",
+          requestedModel: policy.model,
+          resolvedProvider: policy.provider,
+          resolvedModel: policy.model,
+          runtimePolicyVersion: "RULE_SET_PREPARATION_SYSTEM@1.0",
+          appliedMaxOutputTokens: 100,
+          maximumExposureMicrocredits: 0n,
+          initialExposureMicrocredits: 1n,
+          capabilityDigest: "a".repeat(64),
+          state: ADMISSION_STATES.ADMITTED,
+          expiresAt: new Date(Date.now() + 300_000),
+          correlationId: `corr-${runId}`,
+        },
+      });
+    }
+    const identity = {
+      route_id: policy.route_id,
+      route_fingerprint: policy.route_fingerprint,
+      credential_fingerprint: policy.credential_fingerprint,
+      endpoint_fingerprint: policy.endpoint_fingerprint,
+      sdk_fingerprint: policy.sdk_fingerprint,
+      provider: policy.provider,
+      protocol: policy.protocol,
+      model: policy.model,
+      agent_role: "rule-set-preparation",
+    };
+    const attempts = await Promise.all(
+      ids.map((attemptId) => send({ operation: "ADMIT", attemptId, identity })),
+    );
+    assert.deepEqual(
+      attempts.map((response) => response.status).sort(),
+      [200, 409],
+    );
+    assert.equal(
+      problemBody(attempts.find((response) => response.status === 409)!).code,
+      RUN_SAFETY_ERROR_CODES.callLimit,
+    );
+    const winningId =
+      ids[attempts.findIndex((response) => response.status === 200)];
+    const unknown = await send({
+      operation: "TRANSITION",
+      attemptId: winningId,
+      state: "OUTCOME_UNKNOWN",
+    });
+    assert.equal(unknown.status, 200);
+    const replay = await send({
+      operation: "ADMIT",
+      attemptId: winningId,
+      identity,
+    });
+    assert.equal(replay.status, 200);
+    const changedBudget = { ...budget, maximum_calls: 2 };
+    const changedFingerprint = createHash("sha256")
+      .update(JSON.stringify(canonical(changedBudget)))
+      .digest("hex");
+    const changed = await httpRequest(app)
+      .post("/internal/billing/run-safety/operate")
+      .set("x-worker-api-key", WORKER_TEST_API_KEY)
+      .send({
+        operation: "INIT",
+        runId,
+        budgetFingerprint: changedFingerprint,
+        budget: changedBudget,
+      });
+    assert.equal(changed.status, 409);
+    assert.equal(
+      problemBody(changed).code,
+      RUN_SAFETY_ERROR_CODES.budgetChanged,
+    );
+    const snapshot = await send({ operation: "SNAPSHOT" });
+    assert.equal(snapshot.status, 200);
+    const replacementSnapshot = await httpRequest(app)
+      .post("/internal/billing/run-safety/operate")
+      .set("x-worker-api-key", WORKER_TEST_API_KEY)
+      .send({ operation: "SNAPSHOT", runId });
+    assert.equal(replacementSnapshot.status, 200);
+    assert.equal(
+      successBody<{ unresolvedAttempts: number }>(snapshot).unresolvedAttempts,
+      1,
+    );
+    assert.equal(await prisma.runSafetyAttempt.count({ where: { runId } }), 1);
+    // Why: Provider usage above the pinned physical bound is an integrity breach, not free capacity.
+    // How: Report a late over-bound receipt and inspect both durable unknown exposure and run stop state.
+    // Invariant: A replacement worker must not gain another model call after this breach.
+    const breach = await send({
+      operation: "SETTLE",
+      attemptId: winningId,
+      usage: { inputTokens: 80, cachedInputTokens: 30, outputTokens: 1 },
+    });
+    assert.equal(breach.status, 200);
+    assert.equal(successBody<{ state: string }>(breach).state, "STOPPED");
+    const retained = await prisma.runSafetyAttempt.findUniqueOrThrow({
+      where: { runId_attemptId: { runId, attemptId: winningId } },
+    });
+    assert.equal(retained.state, "OUTCOME_UNKNOWN");
+    assert.equal(retained.inputExposure, 100n);
+    // Why: PostgreSQL JSONB may reorder keys when a lost settlement response is retried.
+    // How: Replay the same measured usage with reversed object key order on a separate physical attempt.
+    // Invariant: Canonically identical evidence is idempotent and cannot be rejected as a conflict.
+    const replayId = randomUUID();
+    await prisma.runSafetyAttempt.create({
+      data: {
+        runId,
+        attemptId: replayId,
+        state: "IN_FLIGHT",
+        identity: {},
+        inputExposure: 100n,
+        outputExposure: 100n,
+        history: [],
+      },
+    });
+    const firstSettle = await send({
+      operation: "SETTLE",
+      attemptId: replayId,
+      usage: { inputTokensIncludingCache: 5, outputTokens: 1 },
+    });
+    assert.equal(firstSettle.status, 200);
+    const persistedUsage = (
+      await prisma.runSafetyAttempt.findUniqueOrThrow({
+        where: { runId_attemptId: { runId, attemptId: replayId } },
+      })
+    ).usage;
+    const reversedUsage = JSON.stringify(persistedUsage).startsWith(
+      '{"inputTokensIncludingCache"',
+    )
+      ? { outputTokens: 1, inputTokensIncludingCache: 5 }
+      : { inputTokensIncludingCache: 5, outputTokens: 1 };
+    const lostResponseReplay = await send({
+      operation: "SETTLE",
+      attemptId: replayId,
+      usage: reversedUsage,
+    });
+    assert.equal(lostResponseReplay.status, 200);
+    // Why: A pre-M2 run may have spent its local SQLite allowance before this server table existed.
+    // How: Seed an older billable attempt, then try to initialize a fresh zero-count budget for that run.
+    // Invariant: Legacy exposure requires reconciliation; it cannot be silently reset on worker replacement.
+    const legacyRunId = randomUUID();
+    await prisma.ruleSetPreparationRun.create({
+      data: {
+        id: legacyRunId,
+        legalSourceVersionId: source.id,
+        requestedBy: RULE_SET_PREPARATION_SYSTEM_ACTOR,
+        executionState: "RUNNING",
+        correlationId: `corr-${legacyRunId}`,
+        idempotencyKey: `legacy-budget-${legacyRunId}`,
+      },
+    });
+    await prisma.billableInvocationAdmission.create({
+      data: {
+        invocationId: randomUUID(),
+        admissionRequestId: randomUUID(),
+        requestFingerprint: "legacy-run-budget",
+        logicalOperationId: randomUUID(),
+        fundingPrincipal: ADMISSION_FUNDING_PRINCIPALS.PLATFORM_SPONSORED,
+        preparationRunId: legacyRunId,
+        runId: legacyRunId,
+        agentRole: "rule-set-preparation",
+        operationType: "PREPARATION",
+        requestedModel: policy.model,
+        resolvedProvider: policy.provider,
+        resolvedModel: policy.model,
+        runtimePolicyVersion: "RULE_SET_PREPARATION_SYSTEM@1.0",
+        appliedMaxOutputTokens: 100,
+        maximumExposureMicrocredits: 0n,
+        initialExposureMicrocredits: 1n,
+        capabilityDigest: "a".repeat(64),
+        state: ADMISSION_STATES.SETTLED,
+        expiresAt: new Date(Date.now() + 300_000),
+        correlationId: `corr-${legacyRunId}`,
+      },
+    });
+    const legacyBudget = { ...budget, run_id: legacyRunId };
+    const legacyFingerprint = createHash("sha256")
+      .update(JSON.stringify(canonical(legacyBudget)))
+      .digest("hex");
+    const legacyInit = await httpRequest(app)
+      .post("/internal/billing/run-safety/operate")
+      .set("x-worker-api-key", WORKER_TEST_API_KEY)
+      .send({
+        operation: "INIT",
+        runId: legacyRunId,
+        budgetFingerprint: legacyFingerprint,
+        budget: legacyBudget,
+      });
+    assert.equal(legacyInit.status, 409);
+    assert.equal(
+      problemBody(legacyInit).code,
+      RUN_SAFETY_ERROR_CODES.legacyStateRequiresReconciliation,
+    );
+    assert.equal(
+      await prisma.runSafetyBudget.count({ where: { runId: legacyRunId } }),
+      0,
+    );
+  });
+
+  it("persists idempotent attempt telemetry through the existing worker usage API", async () => {
+    // Why: The worker's API-backed attempt path needs a durable server ACK before dispatch.
+    // How: Send STARTED, lost-response replay, and COMPLETED for one physical invocation.
+    // Invariant: Telemetry updates one PostgreSQL row and never creates a billing debit.
+    const invocationId = randomUUID();
+    const seedTelemetryAdmission = async (physicalInvocationId: string) => {
+      // Why: Attempt telemetry now belongs to a server-issued physical admission.
+      // How: Seed the exact immutable workflow and model identity used by this callback.
+      // Invariant: A random invocation ID without admission cannot create an attributed usage row.
+      await prisma.billableInvocationAdmission.create({
+        data: {
+          invocationId: physicalInvocationId,
+          admissionRequestId: randomUUID(),
+          requestFingerprint: randomUUID(),
+          logicalOperationId: randomUUID(),
+          fundingPrincipal: ADMISSION_FUNDING_PRINCIPALS.CUSTOMER_WALLET,
+          userId: customerUserId,
+          walletId: customerWalletId,
+          assessmentId,
+          runId: defaultRunId,
+          executionLeaseToken: defaultLeaseToken,
+          agentRole: "ASSESSMENT_ROOT",
+          operationType: "MODEL_CALL",
+          requestedModel: "claude-sonnet-4-6",
+          resolvedProvider: "anthropic",
+          resolvedModel: "claude-sonnet-4-6",
+          runtimePolicyVersion: "test",
+          appliedMaxOutputTokens: 100,
+          maximumExposureMicrocredits: 1n,
+          initialExposureMicrocredits: 1n,
+          capabilityDigest: "a".repeat(64),
+          state: ADMISSION_STATES.IN_FLIGHT,
+          expiresAt: new Date(Date.now() + 300_000),
+          correlationId: randomUUID(),
+        },
+      });
+    };
+    await seedTelemetryAdmission(invocationId);
+    const payload = {
+      assessmentId,
+      runId: defaultRunId,
+      invocationId,
+      agentRole: "ASSESSMENT_ROOT",
+      provider: "ANTHROPIC",
+      model: "claude-sonnet-4-6",
+      occurredAt: new Date().toISOString(),
+      attemptStatus: MODEL_ATTEMPT_STATUSES.STARTED,
+    };
+    const started = await httpRequest(app)
+      .post("/internal/billing/usage")
+      .set("x-worker-api-key", WORKER_TEST_API_KEY)
+      .send(payload);
+    assert.equal(started.status, 201);
+    const borrowedRun = await httpRequest(app)
+      .post("/internal/billing/usage")
+      .set("x-worker-api-key", WORKER_TEST_API_KEY)
+      .send({ ...payload, runId: randomUUID() });
+    assert.equal(borrowedRun.status, 403);
+    const replay = await httpRequest(app)
+      .post("/internal/billing/usage")
+      .set("x-worker-api-key", WORKER_TEST_API_KEY)
+      .send(payload);
+    assert.equal(replay.status, 201);
+    const beforeCompletion = await prisma.llmUsageEvent.findFirstOrThrow({
+      where: { invocationId },
+    });
+    assert.equal(beforeCompletion.occurredAt.toISOString(), payload.occurredAt);
+    assert.equal(beforeCompletion.agentRole, payload.agentRole);
+    const completed = await httpRequest(app)
+      .post("/internal/billing/usage")
+      .set("x-worker-api-key", WORKER_TEST_API_KEY)
+      .send({
+        ...payload,
+        attemptStatus: MODEL_ATTEMPT_STATUSES.COMPLETED,
+        inputTokens: "12",
+        outputTokens: "3",
+        totalTokens: "15",
+      });
+    assert.equal(completed.status, 201, JSON.stringify(completed.body));
+    const rows = await prisma.llmUsageEvent.findMany({
+      where: { invocationId },
+    });
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0]?.attemptStatus, MODEL_ATTEMPT_STATUSES.COMPLETED);
+    assert.equal(rows[0]?.inputTokens, 12n);
+
+    // Why: A direct HTTP assertion alone does not prove the Python production serializer uses this endpoint.
+    // How: Launch a worker process against this listener, then verify its own physical attempt row.
+    // Invariant: The API-backed path creates no local telemetry SQLite file.
+    const workerInvocationId = randomUUID();
+    await seedTelemetryAdmission(workerInvocationId);
+    const repoRoot = resolve(apiRoot, "../..");
+    const localJournal = resolve(
+      tmpdir(),
+      `usage-telemetry-forbidden-${randomUUID()}.sqlite3`,
+    );
+    const { stdout } = await execFileAsync(
+      resolve(repoRoot, "deepagents/.venv/bin/python"),
+      [
+        resolve(repoRoot, "deepagents/tests/fixtures/api_recovery_handoff.py"),
+        "telemetry",
+        assessmentId,
+        workerInvocationId,
+        defaultRunId,
+      ],
+      {
+        cwd: repoRoot,
+        encoding: "utf-8",
+        env: {
+          ...process.env,
+          PYTHONPATH: resolve(repoRoot, "deepagents"),
+          LCSP_API_BASE_URL: `http://127.0.0.1:${listeningPort(app)}`,
+          LCSP_WORKER_API_KEY: WORKER_TEST_API_KEY,
+          USAGE_TELEMETRY_BACKEND: "API",
+          USAGE_RECOVERY_STORE_PATH: localJournal,
+        },
+      },
+    );
+    assert.equal(stdout.trim(), "TELEMETRY_OK");
+    assert.equal(existsSync(localJournal), false);
+    assert.equal(
+      await prisma.llmUsageEvent.count({
+        where: { invocationId: workerInvocationId },
+      }),
+      1,
+    );
+  });
+
+  it("stores encrypted worker recovery material through the guarded API and binds it to admission", async () => {
+    // Why: Container replacement must not lose the only encrypted capability or paid answer copy.
+    // How: Exercise the live NestJS route and PostgreSQL persistence with a synthetic admission.
+    // Invariant: Wrong worker key and cross-invocation writes cannot access recovery material.
+    const admissionId = randomUUID();
+    const invocationId = randomUUID();
+    await prisma.billableInvocationAdmission.create({
+      data: {
+        id: admissionId,
+        invocationId,
+        admissionRequestId: randomUUID(),
+        requestFingerprint: "recovery-fixture",
+        logicalOperationId: randomUUID(),
+        attemptOrdinal: 1,
+        fundingPrincipal: ADMISSION_FUNDING_PRINCIPALS.PLATFORM_SPONSORED,
+        runId: defaultRunId,
+        agentRole: "test-worker",
+        operationType: "MODEL_CALL",
+        requestedModel: "claude-sonnet-4-6",
+        resolvedProvider: "anthropic",
+        resolvedModel: "claude-sonnet-4-6",
+        runtimePolicyVersion: "test",
+        appliedMaxOutputTokens: 100,
+        maximumExposureMicrocredits: 0n,
+        initialExposureMicrocredits: 1n,
+        capabilityDigest: "a".repeat(64),
+        state: ADMISSION_STATES.IN_FLIGHT,
+        expiresAt: new Date(Date.now() + 300_000),
+        correlationId: randomUUID(),
+      },
+    });
+    const payload = {
+      operation: "PUT",
+      kind: "CAPABILITY",
+      admissionId,
+      invocationId,
+      runId: defaultRunId,
+      ciphertext: "encrypted-test-ciphertext",
+      expiresAt: new Date(Date.now() + 3600_000).toISOString(),
+    };
+    const unauthenticated = await httpRequest(app)
+      .post("/internal/billing/recovery/operate")
+      .send(payload);
+    assert.equal(unauthenticated.status, 401);
+    const mismatch = await httpRequest(app)
+      .post("/internal/billing/recovery/operate")
+      .set("x-worker-api-key", WORKER_TEST_API_KEY)
+      .send({ ...payload, invocationId: randomUUID() });
+    assert.equal(mismatch.status, 403);
+    const stored = await httpRequest(app)
+      .post("/internal/billing/recovery/operate")
+      .set("x-worker-api-key", WORKER_TEST_API_KEY)
+      .send(payload);
+    assert.equal(stored.status, 200);
+    assert.equal(successBody<{ stored: boolean }>(stored).stored, true);
+    const loaded = await httpRequest(app)
+      .post("/internal/billing/recovery/operate")
+      .set("x-worker-api-key", WORKER_TEST_API_KEY)
+      .send({ operation: "GET", kind: "CAPABILITY", admissionId });
+    assert.equal(loaded.status, 200);
+    assert.equal(
+      successBody<{ record: { ciphertext: string } }>(loaded).record.ciphertext,
+      payload.ciphertext,
+    );
+    assert.equal(
+      await prisma.workerRecoveryArtifact.count({ where: { admissionId } }),
+      1,
+    );
+    // Why: Losing the capability before terminal settlement would strand an IN_FLIGHT slot on crash.
+    // How: Reject deletion while the authoritative admission is unresolved.
+    // Invariant: The server owns terminal authority; a worker callback cannot discard recovery early.
+    const prematureDelete = await httpRequest(app)
+      .post("/internal/billing/recovery/operate")
+      .set("x-worker-api-key", WORKER_TEST_API_KEY)
+      .send({ operation: "DELETE", kind: "CAPABILITY", admissionId });
+    assert.equal(prematureDelete.status, 409);
+    const prematureTerminal = await httpRequest(app)
+      .post("/internal/billing/recovery/operate")
+      .set("x-worker-api-key", WORKER_TEST_API_KEY)
+      .send({
+        operation: "MARK_TERMINAL",
+        kind: "MODEL_RESPONSE",
+        admissionId,
+      });
+    assert.equal(prematureTerminal.status, 409);
+    const causationWrite = await httpRequest(app)
+      .post("/internal/billing/recovery/operate")
+      .set("x-worker-api-key", WORKER_TEST_API_KEY)
+      .send({
+        operation: "PUT_CAUSATION",
+        kind: "TOOL_CAUSATION",
+        admissionId,
+        invocationId,
+        runId: defaultRunId,
+        toolCallIds: ["tool-1"],
+      });
+    assert.equal(causationWrite.status, 200);
+    const causationRead = await httpRequest(app)
+      .post("/internal/billing/recovery/operate")
+      .set("x-worker-api-key", WORKER_TEST_API_KEY)
+      .send({
+        operation: "FIND_CAUSATION",
+        kind: "TOOL_CAUSATION",
+        runId: defaultRunId,
+        toolCallId: "tool-1",
+      });
+    assert.equal(
+      successBody<{ invocationId: string }>(causationRead).invocationId,
+      invocationId,
+    );
+
+    // Why: A replacement process must recover the encrypted answer without copying a SQLite file.
+    // How: Run three independent Python processes against this NestJS listener and PostgreSQL row.
+    // Invariant: The worker-local recovery path remains nonexistent throughout the handoff.
+    const repoRoot = resolve(apiRoot, "../..");
+    const pythonBin = resolve(repoRoot, "deepagents/.venv/bin/python");
+    const fixtureScript = resolve(
+      repoRoot,
+      "deepagents/tests/fixtures/api_recovery_handoff.py",
+    );
+    const forbiddenLocalDb = resolve(
+      tmpdir(),
+      `worker-recovery-forbidden-${randomUUID()}.db`,
+    );
+    const fixtureEnv = {
+      ...process.env,
+      PYTHONPATH: resolve(repoRoot, "deepagents"),
+      LCSP_API_BASE_URL: `http://127.0.0.1:${listeningPort(app)}`,
+      LCSP_WORKER_API_KEY: WORKER_TEST_API_KEY,
+      WORKER_ENVELOPE_ENCRYPTION_KEY: "01".repeat(32),
+      WORKER_RECOVERY_BACKEND: "API",
+      WORKER_RECOVERY_DB_PATH: forbiddenLocalDb,
+    };
+    const runWorker = async (mode: string): Promise<string> => {
+      // Why: NestJS serves the worker callback in this same Node process.
+      // How: Await a nonblocking child process so the HTTP event loop keeps accepting requests.
+      // Invariant: Every handoff still uses a fresh Python process and the same PostgreSQL rows.
+      const { stdout } = await execFileAsync(
+        pythonBin,
+        [fixtureScript, mode, admissionId, invocationId, defaultRunId],
+        { cwd: repoRoot, env: fixtureEnv, encoding: "utf-8" },
+      );
+      return stdout.trim();
+    };
+    assert.equal(await runWorker("write"), "WRITE_OK");
+    assert.equal(await runWorker("read-pending"), "PENDING_OK");
+    assert.equal(existsSync(forbiddenLocalDb), false);
+    const recoveryRows = await prisma.workerRecoveryArtifact.findMany({
+      where: { admissionId },
+    });
+    assert.equal(recoveryRows.length, 3);
+    assert.ok(
+      recoveryRows.every(
+        (row) =>
+          !row.ciphertext.includes("paid-answer") &&
+          !row.ciphertext.includes("test-capability"),
+      ),
+    );
+    const savedResponse = recoveryRows.find(
+      (row) => row.kind === "MODEL_RESPONSE",
+    );
+    assert.ok(savedResponse);
+    const conflictingAnswer = await httpRequest(app)
+      .post("/internal/billing/recovery/operate")
+      .set("x-worker-api-key", WORKER_TEST_API_KEY)
+      .send({
+        operation: "PUT",
+        kind: "MODEL_RESPONSE",
+        admissionId,
+        invocationId,
+        runId: defaultRunId,
+        stepId: "step-1",
+        ciphertext: "different-paid-answer",
+        expiresAt: savedResponse.expiresAt.toISOString(),
+      });
+    assert.equal(conflictingAnswer.status, 409);
+    const correction = {
+      operation: "REPLACE_PENDING",
+      kind: "MODEL_RESPONSE",
+      admissionId,
+      invocationId,
+      runId: defaultRunId,
+      stepId: "step-1",
+      ciphertext: savedResponse.ciphertext,
+      expectedVersion: savedResponse.version,
+    };
+    const corrected = await httpRequest(app)
+      .post("/internal/billing/recovery/operate")
+      .set("x-worker-api-key", WORKER_TEST_API_KEY)
+      .send(correction);
+    assert.equal(corrected.status, 200);
+    const staleCorrection = await httpRequest(app)
+      .post("/internal/billing/recovery/operate")
+      .set("x-worker-api-key", WORKER_TEST_API_KEY)
+      .send(correction);
+    assert.equal(staleCorrection.status, 409);
+
+    await prisma.billableInvocationAdmission.update({
+      where: { id: admissionId },
+      data: { state: ADMISSION_STATES.SETTLED, settledAt: new Date() },
+    });
+    await prisma.modelUsageReceipt.create({
+      data: {
+        admissionId,
+        invocationId,
+        providerCompletionState: PROVIDER_COMPLETION_STATES.COMPLETED,
+        operationType: "MODEL_CALL",
+        runtimePolicyVersion: "test",
+        calculatedMicrocredits: 1n,
+        debitedMicrocredits: 0n,
+        chargedMicrocredits: 0n,
+        settledAt: new Date(),
+      },
+    });
+    assert.equal(await runWorker("read-terminal"), "TERMINAL_OK");
+    assert.equal(existsSync(forbiddenLocalDb), false);
+    const terminalOverwrite = await httpRequest(app)
+      .post("/internal/billing/recovery/operate")
+      .set("x-worker-api-key", WORKER_TEST_API_KEY)
+      .send({ ...correction, expectedVersion: savedResponse.version + 2 });
+    assert.equal(terminalOverwrite.status, 409);
+  });
+
   // Why: The callback cannot be exposed until retention and delivery semantics are approved.
   // How: Keep this acceptance scenario as a pending contract while route registration is disabled.
   // Invariant: The current application has no worker-callable verdict writer.
@@ -228,7 +908,7 @@ describe("WP8 Phase B: Server-issued Admission Control & Concurrency Slot (Postg
       data: {
         id: preparationRunId,
         legalSourceVersionId: source.id,
-        requestedBy: "SYSTEM",
+        requestedBy: RULE_SET_PREPARATION_SYSTEM_ACTOR,
         executionState: "RUNNING",
         correlationId: `corr-${preparationRunId}`,
         idempotencyKey: `idem-${preparationRunId}`,
@@ -527,7 +1207,7 @@ describe("WP8 Phase B: Server-issued Admission Control & Concurrency Slot (Postg
       data: {
         id: secondRunId,
         legalSourceVersionId: source.id,
-        requestedBy: "SYSTEM",
+        requestedBy: RULE_SET_PREPARATION_SYSTEM_ACTOR,
         executionState: "RUNNING",
         correlationId: `corr-${secondRunId}`,
         idempotencyKey: `idem-${secondRunId}`,
@@ -705,7 +1385,11 @@ describe("WP8 Phase B: Server-issued Admission Control & Concurrency Slot (Postg
       .set("x-worker-api-key", WORKER_TEST_API_KEY)
       .send(payload);
 
-    assert.equal(res.status, 201, "Expected 201 for valid admission request");
+    assert.equal(
+      res.status,
+      201,
+      `Expected 201 for valid admission request: ${JSON.stringify(res.body)}`,
+    );
     const data = successBody<BillableInvocationAdmissionResponse>(res);
     assert.equal(
       data.fundingPrincipal,
@@ -1589,7 +2273,7 @@ describe("WP8 Phase B: Server-issued Admission Control & Concurrency Slot (Postg
   });
 
   it("rejects PLATFORM_SPONSORED call with HTTP 403 when no approved PlatformSponsorshipPolicySnapshot exists (fail closed)", async () => {
-    // 1. Seed a RuleSetPreparationRun with requestedBy: "SYSTEM"
+    // 1. Seed a RuleSetPreparationRun with requestedBy: RULE_SET_PREPARATION_SYSTEM_ACTOR
     const source = await prisma.legalSourceVersion.create({
       data: {
         version: `sys-src-failclosed-${randomUUID()}`,
@@ -1601,7 +2285,7 @@ describe("WP8 Phase B: Server-issued Admission Control & Concurrency Slot (Postg
       data: {
         id: prepRunId,
         legalSourceVersionId: source.id,
-        requestedBy: "SYSTEM",
+        requestedBy: RULE_SET_PREPARATION_SYSTEM_ACTOR,
         executionState: "RUNNING",
         correlationId: `corr-${prepRunId}`,
         idempotencyKey: `idem-${prepRunId}`,
@@ -1660,7 +2344,7 @@ describe("WP8 Phase B: Server-issued Admission Control & Concurrency Slot (Postg
         },
       });
 
-    // 2. Seed a RuleSetPreparationRun with requestedBy: "SYSTEM"
+    // 2. Seed a RuleSetPreparationRun with requestedBy: RULE_SET_PREPARATION_SYSTEM_ACTOR
     const source = await prisma.legalSourceVersion.create({
       data: { version: `sys-src-approved-${randomUUID()}`, sourceManifest: {} },
     });
@@ -1669,7 +2353,7 @@ describe("WP8 Phase B: Server-issued Admission Control & Concurrency Slot (Postg
       data: {
         id: prepRunId,
         legalSourceVersionId: source.id,
-        requestedBy: "SYSTEM",
+        requestedBy: RULE_SET_PREPARATION_SYSTEM_ACTOR,
         executionState: "RUNNING",
         correlationId: `corr-${prepRunId}`,
         idempotencyKey: `idem-${prepRunId}`,
@@ -1921,6 +2605,128 @@ describe("WP8 Phase B: Server-issued Admission Control & Concurrency Slot (Postg
     );
   });
 
+  it("preserves IN_FLIGHT when a pre-expiry consume commits while expired replay waits on its row lock", async () => {
+    // Why: The replay reads ADMITTED outside its CAS update. A consume that
+    // started before TTL may commit while that update waits; replay must
+    // reread the winner instead of expiring a dispatched provider call.
+    const requestPayload: BillableInvocationAdmissionRequest = {
+      admissionRequestId: `req-expiry-race-${randomUUID()}`,
+      logicalOperationId: `op-expiry-race-${randomUUID()}`,
+      attemptOrdinal: 1,
+      runId: defaultRunId,
+      assessmentId,
+      executionLeaseToken: defaultLeaseToken,
+      agentRole: "assessment-root",
+      operationType: "SYNTHESIS",
+      requestedProvider: "anthropic",
+      requestedModel: "claude-sonnet-4-6",
+      inputTokensUpperBound: 1000,
+      outputTokensUpperBound: 4096,
+    };
+    const admission = await prisma.billableInvocationAdmission.create({
+      data: {
+        admissionRequestId: requestPayload.admissionRequestId,
+        invocationId: `inv-expiry-race-${randomUUID()}`,
+        requestFingerprint: computeAdmissionRequestFingerprint(requestPayload),
+        logicalOperationId: requestPayload.logicalOperationId,
+        attemptOrdinal: 1,
+        fundingPrincipal: ADMISSION_FUNDING_PRINCIPALS.CUSTOMER_WALLET,
+        userId: customerUserId,
+        walletId: customerWalletId,
+        assessmentId,
+        runId: defaultRunId,
+        executionLeaseToken: defaultLeaseToken,
+        agentRole: "assessment-root",
+        operationType: "SYNTHESIS",
+        requestedModel: "claude-sonnet-4-6",
+        resolvedProvider: "anthropic",
+        resolvedModel: "claude-sonnet-4-6",
+        tariffSnapshotId: publishedSnapshotId,
+        tariffAssignmentId: publishedAssignmentId,
+        pricingResolution: MODEL_PRICING_SCOPES.exactModel,
+        runtimePolicyVersion: "WP8_PILOT_V1",
+        appliedMaxOutputTokens: 4096,
+        maximumExposureMicrocredits: 61_440_000n,
+        initialExposureMicrocredits: 61_440_000n,
+        capabilityDigest: `digest-${"f".repeat(32)}`,
+        state: ADMISSION_STATES.ADMITTED,
+        admittedAt: new Date(),
+        expiresAt: new Date(Date.now() + 2500),
+        correlationId: "corr-expiry-race",
+      },
+    });
+    let releaseConsume!: () => void;
+    let signalConsume!: () => void;
+    const consumeReady = new Promise<void>((resolve) => {
+      signalConsume = resolve;
+    });
+    const consumeRelease = new Promise<void>((resolve) => {
+      releaseConsume = resolve;
+    });
+    const consuming = prisma.$transaction(async (tx) => {
+      await tx.billableInvocationAdmission.update({
+        where: { id: admission.id },
+        data: {
+          state: ADMISSION_STATES.IN_FLIGHT,
+          consumedAt: new Date(),
+          version: { increment: 1 },
+        },
+      });
+      signalConsume();
+      await consumeRelease;
+    });
+
+    await consumeReady;
+    const waitUntilExpired = admission.expiresAt.getTime() - Date.now() + 100;
+    if (waitUntilExpired > 0) {
+      await new Promise((resolve) => setTimeout(resolve, waitUntilExpired));
+    }
+    const replaying = httpRequest(app)
+      .post("/internal/billing/admission/request")
+      .set("x-worker-api-key", WORKER_TEST_API_KEY)
+      .send(requestPayload)
+      .then((response) => response);
+    try {
+      // Why: Observing PostgreSQL's row-lock wait proves the replay already
+      // read the old ADMITTED version and reached its conditional expiry CAS.
+      let sawLockWait = false;
+      for (let attempt = 0; attempt < 40; attempt += 1) {
+        const waiting = await prisma.$queryRaw<Array<{ count: bigint }>>`
+          SELECT count(*)::bigint AS count
+          FROM pg_stat_activity
+          WHERE wait_event_type = 'Lock'
+            AND query LIKE '%BillableInvocationAdmission%'
+            AND pid <> pg_backend_pid()
+        `;
+        if ((waiting[0]?.count ?? 0n) > 0n) {
+          sawLockWait = true;
+          break;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      }
+      assert.equal(
+        sawLockWait,
+        true,
+        "replay must wait on the consume row lock",
+      );
+    } finally {
+      releaseConsume();
+    }
+    await consuming;
+    const response = await replaying;
+    assert.equal(response.status, 200);
+    assert.equal(
+      successBody<BillableInvocationAdmissionResponse>(response).state,
+      ADMISSION_STATES.IN_FLIGHT,
+    );
+    const persisted =
+      await prisma.billableInvocationAdmission.findUniqueOrThrow({
+        where: { id: admission.id },
+      });
+    assert.equal(persisted.state, ADMISSION_STATES.IN_FLIGHT);
+    assert.ok(persisted.consumedAt);
+  });
+
   it("Middleware-to-API Integration (G-06): UsageMeteringMiddleware and WorkerApiClient drive server admission and consume against live NestJS API on Postgres test DB", async () => {
     // 1. Ensure ephemeral port is open and server is listening
     const port = listeningPort(app);
@@ -1939,7 +2745,7 @@ describe("WP8 Phase B: Server-issued Admission Control & Concurrency Slot (Postg
       data: {
         id: prepRunId,
         legalSourceVersionId: source.id,
-        requestedBy: "SYSTEM",
+        requestedBy: RULE_SET_PREPARATION_SYSTEM_ACTOR,
         executionState: "RUNNING",
         correlationId: `corr-${prepRunId}`,
         idempotencyKey: `idem-${prepRunId}`,
@@ -2003,7 +2809,6 @@ print(json.dumps({"success": True, "calls": len(model.calls)}))
 
     const repoRoot = resolve(apiRoot, "../..");
     const pythonBin = resolve(repoRoot, "deepagents/.venv/bin/python");
-
     const { stdout } = await execFileAsync(
       pythonBin,
       ["-c", pythonScript, apiBaseUrl, WORKER_TEST_API_KEY, prepRunId],
@@ -2410,7 +3215,7 @@ print(json.dumps(res))
       data: {
         id: prepRunId,
         legalSourceVersionId: source.id,
-        requestedBy: "SYSTEM",
+        requestedBy: RULE_SET_PREPARATION_SYSTEM_ACTOR,
         executionState: "RUNNING",
         correlationId: `corr-${prepRunId}`,
         idempotencyKey: `idem-${prepRunId}`,
@@ -2545,7 +3350,7 @@ with patch("rule_set_preparation.selected_rule.resolve_agent_model", return_valu
       data: {
         id: prepRunId,
         legalSourceVersionId: source.id,
-        requestedBy: "SYSTEM",
+        requestedBy: RULE_SET_PREPARATION_SYSTEM_ACTOR,
         executionState: "RUNNING",
         correlationId: `corr-${prepRunId}`,
         idempotencyKey: `idem-${prepRunId}`,
@@ -2581,6 +3386,7 @@ from rule_set_preparation.review_frontier import ReviewFrontier
 base_url = sys.argv[1]
 worker_key = sys.argv[2]
 prep_run_id = sys.argv[3]
+recovery_path = sys.argv[4]
 
 class DummyPatch:
     def setattr(self, target, name, val):
@@ -2595,6 +3401,11 @@ class DummyPatch:
         os.environ[k] = v
 
 setup_governed_runner(DummyPatch())
+# Why: Importing Python test fixtures loads conftest, which clears dotenv-owned environment keys.
+# How: Restore the dedicated test key and SQLite path after fixture imports, before any admission.
+# Invariant: Full-source calls must persist an encrypted capability before consume or dispatch.
+os.environ["WORKER_ENVELOPE_ENCRYPTION_KEY"] = sys.argv[5]
+os.environ["WORKER_RECOVERY_DB_PATH"] = recovery_path
 
 client = WorkerApiClient(base_url, worker_key)
 client.claim_rule_set_preparation = lambda run_id: _bundle()
@@ -2636,22 +3447,36 @@ with patch.object(preparation_agent, "build_rule_set_tools", legacy_tools), \\
 
     const repoRoot = resolve(apiRoot, "../..");
     const pythonBin = resolve(repoRoot, "deepagents/.venv/bin/python");
-
-    const { stdout } = await execFileAsync(
-      pythonBin,
-      ["-c", pythonScript, apiBaseUrl, WORKER_TEST_API_KEY, prepRunId],
-      {
-        cwd: repoRoot,
-        env: {
-          ...process.env,
-          PYTHONPATH: `${resolve(repoRoot, "deepagents")}:${resolve(repoRoot, "deepagents/tests")}`,
-          PYTHONWARNINGS: "ignore",
-          WORKER_ENVELOPE_ENCRYPTION_KEY:
-            "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    const recoveryDir = mkdtempSync(resolve(tmpdir(), "lcsp-full-source-"));
+    let stdout: string;
+    try {
+      ({ stdout } = await execFileAsync(
+        pythonBin,
+        [
+          "-c",
+          pythonScript,
+          apiBaseUrl,
+          WORKER_TEST_API_KEY,
+          prepRunId,
+          resolve(recoveryDir, "recovery.db"),
+          "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        ],
+        {
+          cwd: repoRoot,
+          env: {
+            ...process.env,
+            PYTHONPATH: `${resolve(repoRoot, "deepagents")}:${resolve(repoRoot, "deepagents/tests")}`,
+            PYTHONWARNINGS: "ignore",
+          },
+          encoding: "utf-8",
         },
-        encoding: "utf-8",
-      },
-    );
+      ));
+    } finally {
+      // Why: Each E2E run owns its encrypted recovery fixture and must leave no local customer-like data behind.
+      // How: Remove SQLite, WAL, and SHM together after the subprocess exits, including on failure.
+      // Invariant: Cleanup only targets the unique temporary directory created for this test.
+      rmSync(recoveryDir, { recursive: true, force: true });
+    }
 
     const lastJsonLine =
       stdout

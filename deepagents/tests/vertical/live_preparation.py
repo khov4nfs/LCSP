@@ -24,8 +24,9 @@ from middleware.usage_metering import (
     AgentRunState, activate_agent_run_state, extract_provider_usage,
     provider_identity, provider_usage_telemetry,
 )
-from middleware.usage_recovery import read_usage_evidence, record_usage_evidence
-from middleware.paid_admission import parse_run_budget, RunAdmission, RunBudget, reconcile_admission_evidence
+from legacy_sqlite.usage_recovery import read_usage_evidence, record_usage_evidence
+from middleware.paid_admission import parse_run_budget, RunBudget
+from legacy_sqlite.run_admission import RunAdmission, reconcile_admission_evidence
 from middleware.failure_policy import PaidAdmissionError
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -55,7 +56,8 @@ class LiveUsage(AgentRunState):
             if budget.run_id != run_id:
                 raise PaidAdmissionError("BUDGET_IDENTITY", run_id)
             if self.store.exists():
-                from middleware.paid_admission import parse_run_budget, recover_admission
+                from middleware.paid_admission import parse_run_budget
+                from legacy_sqlite.run_admission import recover_admission
                 if (recover_admission(self.store, run_id)["state"] == "LEGACY_UNBOUNDED"
                         or any(row.get("event") == "MODEL_RESPONSE" for row in read_usage_evidence(self.store))):
                     raise PaidAdmissionError("HISTORICAL_UNRESERVED_USAGE", run_id)

@@ -17,6 +17,9 @@ from langchain_core.messages import AIMessage, HumanMessage
 from tools.common.capabilities.platform.api_client import WorkerCallbackError
 from middleware.failure_policy import PaidAdmissionError
 from middleware.usage_metering import UsageMeteringMiddleware, InFlightAdmissionRecoveryError
+from middleware.api_capability_recovery import ApiCapabilityRecoveryStore
+from middleware.envelope_encryption import WorkerEnvelopeKeyring
+from test_api_capability_recovery_store import MemoryRecoveryApi
 from orchestration import localization
 from conftest import use_model_routes
 
@@ -39,6 +42,12 @@ def _setup_routes(monkeypatch):
             }
         ),
     )
+
+    # Why: Admission tests need durable recovery but must not select worker SQLite through global env.
+    # How: Inject an API-backed in-memory fixture; the production factory has separate selection tests.
+    # Invariant: Request/consume/provider ordering stays under test without a local recovery database.
+    recovery = ApiCapabilityRecoveryStore(MemoryRecoveryApi(), WorkerEnvelopeKeyring("v1", b"a" * 32))
+    monkeypatch.setattr(UsageMeteringMiddleware, "_get_recovery_store", lambda self: recovery)
 
 
 def _valid_model_request(provider="anthropic", model_name="claude-sonnet-4-6"):

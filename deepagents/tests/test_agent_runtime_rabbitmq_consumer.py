@@ -10,6 +10,20 @@ from tools.common.capabilities.agent_runtime import rabbitmq_consumer
 from tools.common.capabilities.agent_runtime.boundary import RetryableAgentBoundaryError
 
 
+@pytest.mark.parametrize("legacy_backend", ["WORKER_RECOVERY_BACKEND", "USAGE_TELEMETRY_BACKEND"])
+def test_consumer_rejects_worker_sqlite_before_starting_recovery_or_broker(monkeypatch, legacy_backend):
+    # Why: A replacement worker cannot recover paid state held only in the prior container.
+    # How: Enable one legacy switch and assert startup rejects it before recovery or broker I/O.
+    # Invariant: Tests may exercise isolated SQLite adapters, but the actual consumer cannot select them.
+    monkeypatch.setattr(rabbitmq_consumer, "load_runtime_env", lambda: None)
+    monkeypatch.setenv("WORKER_RECOVERY_BACKEND", "API")
+    monkeypatch.setenv("USAGE_TELEMETRY_BACKEND", "API")
+    monkeypatch.setenv(legacy_backend, "SQLITE")
+    monkeypatch.setattr(rabbitmq_consumer, "_worker_client_or_none", lambda: pytest.fail("client opened"))
+    with pytest.raises(RuntimeError, match="SQLite.*worker runtime"):
+        rabbitmq_consumer.run_consumer()
+
+
 @pytest.mark.parametrize("mode_variable", ["LCSP_AGENT_RUNTIME_MODE", "NODE_ENV"])
 def test_production_localhost_preserves_server_owned_run_recovery(monkeypatch, mode_variable):
     monkeypatch.delenv("LCSP_AGENT_RUNTIME_MODE", raising=False)

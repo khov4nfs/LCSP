@@ -263,6 +263,14 @@ class GovernedSelectedFixtureApi(SelectedFixtureApi):
 def governed_runtime_assets(tmp_path, monkeypatch):
     """Runtime assets fixture that PRESERVES real MODEL_GOVERNANCE_MIDDLEWARE."""
     from tests.conftest import use_model_routes
+    from middleware.usage_metering import UsageMeteringMiddleware
+
+    # Why: The production middleware tuple is a process singleton across pytest cases.
+    # How: Clear only its cached recovery-store handle so this case uses its fresh test SQLite path.
+    # Invariant: Distinct tests never reuse prior capability rows or physical invocation IDs.
+    for middleware in selected_rule.MODEL_GOVERNANCE_MIDDLEWARE:
+        if isinstance(middleware, UsageMeteringMiddleware):
+            monkeypatch.setattr(middleware, "_recovery_store", None)
     use_model_routes(
         monkeypatch,
         {

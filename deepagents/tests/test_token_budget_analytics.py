@@ -4,9 +4,10 @@ import json
 from concurrent.futures import ThreadPoolExecutor
 from types import SimpleNamespace
 import pytest
-from middleware.paid_admission import TokenPolicy, TokenRunBudget, RunAdmission, fingerprint, recover_admission
+from middleware.paid_admission import TokenPolicy, TokenRunBudget, fingerprint
+from legacy_sqlite.run_admission import RunAdmission, recover_admission
 from middleware.failure_policy import PaidAdmissionError
-from middleware.usage_recovery import read_usage_evidence
+from legacy_sqlite.usage_recovery import read_usage_evidence
 from vertical.live_preparation import LiveUsage, recover_usage
 from test_paid_admission import offline, native, policy_for, budget_for, answer, invoke
 
@@ -87,7 +88,7 @@ def test_configured_token_only_rehearsal_covers_all_governed_attempts(tmp_path):
 
 def test_crash_between_attempt_commit_callback_and_live_projection_recovers(tmp_path):
     from middleware.usage_metering import AgentRunState
-    from middleware.usage_recovery import record_usage_evidence, drain
+    from legacy_sqlite.usage_recovery import record_usage_evidence, drain
     from tools.common.capabilities.platform.callback_schemas import SettledUsagePayload
     path = tmp_path / "recover.json.sqlite3"
     state = LiveUsage("run", str(tmp_path / "recover.json"))
