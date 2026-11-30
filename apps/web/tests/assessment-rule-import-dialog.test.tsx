@@ -260,3 +260,39 @@ test("choosing self-attestation needs a reason, is sent with the check and inval
     fetchStub.restore();
   }
 });
+
+test("a dry run reports portable entries the selected catalog could not match, by reason", async () => {
+  const fetchStub = installFetch({
+    [importRoute]: {
+      ...result(true),
+      unmatched: [
+        {
+          legalRuleId: "src-a",
+          excluded: false,
+          reason: "SOURCE_TEXT_CHANGED",
+        },
+        { legalRuleId: "src-b", excluded: true, reason: "NOT_IN_CATALOG" },
+        { legalRuleId: "src-c", excluded: false, reason: "NOT_IN_CATALOG" },
+      ],
+    },
+  });
+  try {
+    renderDialog();
+    await settle();
+    await chooseFiles([
+      { name: "one.import.json", text: JSON.stringify(document_()) },
+    ]);
+    click(byText(document.body, "button", "Check (dry run)"));
+    await settle();
+    const text = document.body.textContent ?? "";
+    assert.match(
+      text,
+      /Skipped, not found with identical text in this catalog: 3/,
+    );
+    assert.match(text, /not added to the catalog: 2/);
+    assert.match(text, /legal text differs: 1/);
+    assert.doesNotMatch(text, /cannot tell rules apart/);
+  } finally {
+    fetchStub.restore();
+  }
+});

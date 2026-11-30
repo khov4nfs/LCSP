@@ -36,6 +36,9 @@ import {
   preparationInputFingerprint,
 } from "../../services/legal-rule-catalog-shared.js";
 
+/** Upper bound for one selected-result publication transaction. */
+export const ACTIVATION_TRANSACTION_TIMEOUT_MS = 180_000;
+
 // Why: Publication must own its complete validation and transaction boundary outside the preparation orchestration service.
 // How: The compatibility service delegates one request to this handler while preserving the existing catalog and source pins.
 // Invariant: Only the explicit selected results can become the active Rule Set.
@@ -228,7 +231,15 @@ export class ActivatePreparedRulesHandler implements ICommandHandler<ActivatePre
           ),
         );
       },
-      { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
+      // Why: Publishing a full catalog (hundreds of results) re-reads the catalog, checks every scope approval and
+      // writes every requirement, rule and localization job; Prisma's 5-second default expired midway.
+      // How: Give this rare Admin publication its own bounded ceiling, like import and preparation do.
+      // Invariant: A timeout still rolls back everything and keeps the current ACTIVE Rule Set.
+      {
+        isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted,
+        timeout: ACTIVATION_TRANSACTION_TIMEOUT_MS,
+        maxWait: 10_000,
+      },
     );
   }
 }

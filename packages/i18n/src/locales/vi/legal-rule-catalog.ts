@@ -270,6 +270,10 @@ export const viLegalRuleCatalog: LegalRuleCatalogMessages = {
     "Import xong. Hãy chọn các rule đã chuẩn bị và kích hoạt để áp dụng.",
   importWouldRecord: "Sẽ ghi mới",
   importRecorded: "Đã ghi mới",
+  importUnmatched: "Bỏ qua vì catalog này không có điều khoản với nội dung trùng khớp",
+  importUnmatchedNotInCatalog: "chưa được add vào catalog",
+  importUnmatchedTextChanged: "nội dung luật khác",
+  importUnmatchedAmbiguous: "không phân biệt được rule",
   importReplayed: "Không đổi",
   importErrorStale:
     "Catalog hoặc nguồn đã thay đổi. Hãy xuất lại input và soạn lại file.",
