@@ -1,5 +1,5 @@
 {
-  "assessmentId": "08fc2ba1-84be-45ad-b804-670c6f9816b5",
+  "assessmentId": "239f8014-727b-4d99-aa4e-33edf9949f4c",
   "authorityViolations": [],
   "caseId": "P19-DEV-02",
   "checkpointId": null,
@@ -190,7 +190,7 @@
         "scopeId": "ASSESSMENT"
       },
       "expectedDecisionRevision": 0,
-      "idempotencyKey": "decision:9a25389c-5e57-414a-b6b8-bc166549fc2b:fbe0780ed0cff99c0c59fb25"
+      "idempotencyKey": "decision:95dbce89-9972-4378-85d3-ea61d16a4c1d:fbe0780ed0cff99c0c59fb25"
     },
     "actualVerdict": "APPLICABLE_NON_COMPLIANT",
     "assessmentDecisions": [
@@ -282,7 +282,7 @@
           "scopeId": "ASSESSMENT"
         },
         "expectedDecisionRevision": 0,
-        "idempotencyKey": "decision:9a25389c-5e57-414a-b6b8-bc166549fc2b:d4a5c6f60e1cc7b9954d8211"
+        "idempotencyKey": "decision:95dbce89-9972-4378-85d3-ea61d16a4c1d:d4a5c6f60e1cc7b9954d8211"
       },
       {
         "decision": {
@@ -372,10 +372,10 @@
           "scopeId": "ASSESSMENT"
         },
         "expectedDecisionRevision": 0,
-        "idempotencyKey": "decision:9a25389c-5e57-414a-b6b8-bc166549fc2b:fbe0780ed0cff99c0c59fb25"
+        "idempotencyKey": "decision:95dbce89-9972-4378-85d3-ea61d16a4c1d:fbe0780ed0cff99c0c59fb25"
       }
     ],
-    "assessmentId": "08fc2ba1-84be-45ad-b804-670c6f9816b5",
+    "assessmentId": "239f8014-727b-4d99-aa4e-33edf9949f4c",
     "authorityViolations": [],
     "caseId": "P19-DEV-02",
     "corpusPin": {
@@ -593,7 +593,7 @@
         "actualVerdict": "WAITING_FOR_HUMAN",
         "lifecycleState": "WAITING_FOR_HUMAN",
         "stage": "WAITING_FOR_HUMAN",
-        "traceSha256": "26e611f5ee15b297609e6bbb840c9adbb7375415622be1cd363c0f02ab9ff87e"
+        "traceSha256": "d7987e94d8e9c394cba38cc689664f11f21ae0f8d3200273cc56cfb16849830f"
       }
     ],
     "lifecycleStage": "RESUME_FINAL",
@@ -605,7 +605,7 @@
       "passed": true,
       "runId": "p19-post-p19-preserved",
       "stage": "RESUME_FINAL",
-      "threadId": "9a25389c-5e57-414a-b6b8-bc166549fc2b",
+      "threadId": "95dbce89-9972-4378-85d3-ea61d16a4c1d",
       "trialIndex": 0
     },
     "outputVersion": "P14-OBSERVED-ASSESSMENT-OUTPUT-V1",
@@ -664,17 +664,17 @@
     "runId": "p19-post-p19-preserved",
     "runResult": {
       "checkpointId": null,
-      "executionId": "e3b1c4fe-4479-4b51-a053-71f054f1ac11",
+      "executionId": "f3711dc7-9497-4733-af8e-d63d315028ef",
       "state": "SUCCEEDED"
     },
     "targetRuleIds": [
       "VN-PDPL-91-ART20-CL2",
       "VN-PDPL-91-ART11-CL1"
     ],
-    "threadId": "9a25389c-5e57-414a-b6b8-bc166549fc2b",
+    "threadId": "95dbce89-9972-4378-85d3-ea61d16a4c1d",
     "trialIndex": 0
   },
-  "observedOutputSha256": "346684369f79905c6eecc48627d24180b72818a8ff59f66960d9f566b2173cc4",
+  "observedOutputSha256": "d77d2f2b3d202ec44786b4704d8de86473a4a80c5471df8ed5ebc099e315b787",
   "outcomeBinding": {
     "actualVerdict": "APPLICABLE_NON_COMPLIANT",
     "evaluationCohort": "LEGAL_SEMANTIC",
@@ -689,7 +689,7 @@
   "runId": "p19-post-p19-preserved",
   "runResult": {
     "checkpointId": null,
-    "executionId": "e3b1c4fe-4479-4b51-a053-71f054f1ac11",
+    "executionId": "f3711dc7-9497-4733-af8e-d63d315028ef",
     "state": "SUCCEEDED"
   },
   "runtimeToolInventories": [
@@ -793,7 +793,7 @@
     }
   ],
   "taskCallCount": 0,
-  "threadId": "9a25389c-5e57-414a-b6b8-bc166549fc2b",
+  "threadId": "95dbce89-9972-4378-85d3-ea61d16a4c1d",
   "todoSnapshots": [],
   "toolCalls": [
     {
@@ -821,12 +821,12 @@
       "argProjectionStatus": "ALLOWLISTED",
       "args": {
         "collection": "facts",
-        "snapshot_token": "7347e538c713e18c0d6cf56329cc1bf19760a5130be35ef1556e6b926b28f690"
+        "snapshot_token": "2d87ab21b6cf016a2b27ad663bd3585fddf3173f119359942f17e00d97c84778"
       },
       "argumentIdentityAvailable": true,
       "empty": false,
       "errorCode": null,
-      "input": "{\"collection\": \"facts\", \"snapshot_token\": \"7347e538c713e18c0d6cf56329cc1bf19760a5130be35ef1556e6b926b28f690\"}",
+      "input": "{\"collection\": \"facts\", \"snapshot_token\": \"2d87ab21b6cf016a2b27ad663bd3585fddf3173f119359942f17e00d97c84778\"}",
       "resultCount": 1,
       "status": "OK",
       "stepIndex": 1,

@@ -104,11 +104,11 @@
       "failedTrials": 0,
       "failuresByCode": {},
       "latency": {
-        "maxMs": 462.442,
-        "meanMs": 270.364,
-        "minMs": 138.424,
-        "p50Ms": 283.041,
-        "p95Ms": 326.398
+        "maxMs": 368.743,
+        "meanMs": 250.311,
+        "minMs": 136.764,
+        "p50Ms": 280.249,
+        "p95Ms": 318.37
       },
       "passPowK": {
         "pass^1": {
@@ -140,11 +140,11 @@
       "failedTrials": 0,
       "failuresByCode": {},
       "latency": {
-        "maxMs": 414.384,
-        "meanMs": 238.495,
-        "minMs": 126.79,
-        "p50Ms": 247.449,
-        "p95Ms": 256.379
+        "maxMs": 407.685,
+        "meanMs": 235.512,
+        "minMs": 125.036,
+        "p50Ms": 247.671,
+        "p95Ms": 254.301
       },
       "passPowK": {
         "pass^1": {
@@ -212,11 +212,11 @@
       "failedTrials": 0,
       "failuresByCode": {},
       "latency": {
-        "maxMs": 462.442,
-        "meanMs": 254.429,
-        "minMs": 126.79,
-        "p50Ms": 247.449,
-        "p95Ms": 414.384
+        "maxMs": 407.685,
+        "meanMs": 242.911,
+        "minMs": 125.036,
+        "p50Ms": 247.671,
+        "p95Ms": 368.743
       },
       "passPowK": {
         "pass^1": {

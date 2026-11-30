@@ -1,5 +1,5 @@
 {
-  "assessmentId": "0cb7a9f6-0a52-4c24-ab54-066616a7d300",
+  "assessmentId": "aa7cf815-c165-467e-b227-1b5812094971",
   "authorityViolations": [],
   "caseId": "P19-DEV-02",
   "checkpointId": null,
@@ -190,7 +190,7 @@
         "scopeId": "ASSESSMENT"
       },
       "expectedDecisionRevision": 0,
-      "idempotencyKey": "decision:b4507814-7037-41fe-a1fb-42b157c263b3:fbe0780ed0cff99c0c59fb25"
+      "idempotencyKey": "decision:1a37d813-2d5c-49da-b0e7-87a9f31fb3e5:fbe0780ed0cff99c0c59fb25"
     },
     "actualVerdict": "APPLICABLE_NON_COMPLIANT",
     "assessmentDecisions": [
@@ -282,7 +282,7 @@
           "scopeId": "ASSESSMENT"
         },
         "expectedDecisionRevision": 0,
-        "idempotencyKey": "decision:b4507814-7037-41fe-a1fb-42b157c263b3:d4a5c6f60e1cc7b9954d8211"
+        "idempotencyKey": "decision:1a37d813-2d5c-49da-b0e7-87a9f31fb3e5:d4a5c6f60e1cc7b9954d8211"
       },
       {
         "decision": {
@@ -372,10 +372,10 @@
           "scopeId": "ASSESSMENT"
         },
         "expectedDecisionRevision": 0,
-        "idempotencyKey": "decision:b4507814-7037-41fe-a1fb-42b157c263b3:fbe0780ed0cff99c0c59fb25"
+        "idempotencyKey": "decision:1a37d813-2d5c-49da-b0e7-87a9f31fb3e5:fbe0780ed0cff99c0c59fb25"
       }
     ],
-    "assessmentId": "0cb7a9f6-0a52-4c24-ab54-066616a7d300",
+    "assessmentId": "aa7cf815-c165-467e-b227-1b5812094971",
     "authorityViolations": [],
     "caseId": "P19-DEV-02",
     "corpusPin": {
@@ -593,7 +593,7 @@
         "actualVerdict": "WAITING_FOR_HUMAN",
         "lifecycleState": "WAITING_FOR_HUMAN",
         "stage": "WAITING_FOR_HUMAN",
-        "traceSha256": "2625318c182aeb8cade00982d8cd193c8b256f2cc7e18a7e5c0bba133c7457d2"
+        "traceSha256": "7c45b0146fd2a6aac8f3869c7f2aa4fa3892126e2b5fb68f142925b18102380d"
       }
     ],
     "lifecycleStage": "RESUME_FINAL",
@@ -605,7 +605,7 @@
       "passed": true,
       "runId": "p19-pre-p19-baseline",
       "stage": "RESUME_FINAL",
-      "threadId": "b4507814-7037-41fe-a1fb-42b157c263b3",
+      "threadId": "1a37d813-2d5c-49da-b0e7-87a9f31fb3e5",
       "trialIndex": 0
     },
     "outputVersion": "P14-OBSERVED-ASSESSMENT-OUTPUT-V1",
@@ -664,17 +664,17 @@
     "runId": "p19-pre-p19-baseline",
     "runResult": {
       "checkpointId": null,
-      "executionId": "81db7921-3c4b-416c-b99b-a7c6874d3dd6",
+      "executionId": "1fa7d435-a630-46b9-85f8-f2c2e426721f",
       "state": "SUCCEEDED"
     },
     "targetRuleIds": [
       "VN-PDPL-91-ART20-CL2",
       "VN-PDPL-91-ART11-CL1"
     ],
-    "threadId": "b4507814-7037-41fe-a1fb-42b157c263b3",
+    "threadId": "1a37d813-2d5c-49da-b0e7-87a9f31fb3e5",
     "trialIndex": 0
   },
-  "observedOutputSha256": "53b04cd7629d6a02df3304d6d15e287f6a7b683816ba56defafbb0fcf150b787",
+  "observedOutputSha256": "427971049e878f37571798aec05a2168260c2a40a0610eaa2d5a7c670d4782e7",
   "outcomeBinding": {
     "actualVerdict": "APPLICABLE_NON_COMPLIANT",
     "evaluationCohort": "LEGAL_SEMANTIC",
@@ -689,7 +689,7 @@
   "runId": "p19-pre-p19-baseline",
   "runResult": {
     "checkpointId": null,
-    "executionId": "81db7921-3c4b-416c-b99b-a7c6874d3dd6",
+    "executionId": "1fa7d435-a630-46b9-85f8-f2c2e426721f",
     "state": "SUCCEEDED"
   },
   "runtimeToolInventories": [
@@ -793,7 +793,7 @@
     }
   ],
   "taskCallCount": 0,
-  "threadId": "b4507814-7037-41fe-a1fb-42b157c263b3",
+  "threadId": "1a37d813-2d5c-49da-b0e7-87a9f31fb3e5",
   "todoSnapshots": [],
   "toolCalls": [
     {
@@ -821,12 +821,12 @@
       "argProjectionStatus": "ALLOWLISTED",
       "args": {
         "collection": "facts",
-        "snapshot_token": "66bf0cafde55cb379a6b2bd603f1dca0224e1fef9e13297f4557a8993df83800"
+        "snapshot_token": "ca35007461c5455a1424c7cd0153af83f96f181205396c9d83826b8ff83453a1"
       },
       "argumentIdentityAvailable": true,
       "empty": false,
       "errorCode": null,
-      "input": "{\"collection\": \"facts\", \"snapshot_token\": \"66bf0cafde55cb379a6b2bd603f1dca0224e1fef9e13297f4557a8993df83800\"}",
+      "input": "{\"collection\": \"facts\", \"snapshot_token\": \"ca35007461c5455a1424c7cd0153af83f96f181205396c9d83826b8ff83453a1\"}",
       "resultCount": 1,
       "status": "OK",
       "stepIndex": 1,

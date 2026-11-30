@@ -2,8 +2,8 @@
 
 > **Historical Errata (P2-01)**: Earlier R1 artifacts in [`deepagents/evals/reports/p19-context-retention-v1/`](../../deepagents/evals/reports/p19-context-retention-v1/) are marked **`SUPERSEDED_R1_CONFOUNDED`** and R2 artifacts in [`deepagents/evals/reports/p19-context-retention-r2/`](../../deepagents/evals/reports/p19-context-retention-r2/) are marked **`PRE_R3_SUPERSEDED`**. Both historical directories are preserved untouched for audit traceability while R3 results live in [`deepagents/evals/reports/p19-context-retention-r3/`](../../deepagents/evals/reports/p19-context-retention-r3/).
 
-- **Suite Version**: `LCSP_P19_CONTEXT_RETENTION_R3_V1`
-- **Implementation Revision**: `9b9fef72dc642510ad2a95820bf781eebe2ff6f1` (`feat/LCSP-404-preserve-legal-evidence-context`, synced with `origin/develop` `1c1a28542640bfb9893544c0c0aaf8244297961c`)
+- **Suite Version**: `LCSP_P19_CONTEXT_RETENTION_R3_V1` (with R4 Ledger, Reconciliation & Canonical Recovery Addendum)
+- **Implementation Revision**: `e2925f6c484e8d1020ee971a76b1477006747c1b` (`feat/LCSP-404-preserve-legal-evidence-context`, synced with `origin/develop` `89646924e7a1989adb1238421b2476e3dde301fb`)
 - **Baseline Revision**: `fc709c243681b1e3ee927fba4968d8ea7ae9ec89` (`sourceMode=GIT_TREE_EXACT`, `summaryPromptSha256=916001f5adf6e0542e4af6d92c8a75879f6f03e4b1613c2e625d149bb6503181`)
 - **Packages**: `deepagents=0.7.42`, `langchain-core=1.8.5`, `langgraph=1.2.24`
 - **Active Runtime Bundle**: `promptManifestSha256=87afc44e173e43147ddbb873fa530ec83b3546cb1ca8616e972022537e2baa03`
@@ -51,8 +51,8 @@ Isolates the `<preserved_pinned_context>` preservation toggle (`enable_p19_prese
 | --- | ---: | ---: |
 | Evicted history (`START`+`MIDDLE`) exact retention | 0.0 | 1.0 |
 | Overall exact binding retention (summary-only) | 0.0 | 0.8889 |
-| Matched-length ledger overhead (est. tokens) | 73.0 | 695.8333 |
-| Tokens before -> after effective (matched payloads) | 8011.6667 -> 993.3333 | 8011.6667 -> 1616.1667 |
+| Matched-length ledger overhead (est. tokens) | 73.0 | 749.6667 |
+| Tokens before -> after effective (matched payloads) | 8011.6667 -> 993.3333 | 8011.6667 -> 1670.0 |
 
 ## B & C. Production-Path Compaction, Source Recovery, Observed Lifecycle & Isolation
 
@@ -67,17 +67,18 @@ Isolates the `<preserved_pinned_context>` preservation toggle (`enable_p19_prese
 | **Observed Lifecycle** | Observed still-valid HITL fact re-asks | 1 | 0 |
 | **Observed Lifecycle** | Accepted rule decisions submitted | 0 | 1 |
 | **Reconstruction Boundary** | Eval harness boundary (`resumedState`) | `IN_MEMORY_SAME_PROCESS_RECONSTRUCTION` (`INTERRUPTED`) | `IN_MEMORY_SAME_PROCESS_RECONSTRUCTION` (`SUCCEEDED`) |
-| **Durable Subprocess / DB** | Cross-PID SQLite serde + PostgresSaver suites | Verified in `deepagents/tests/test_context_retention_p19.py` | Verified in `deepagents/tests/test_context_retention_p19.py` |
+| **Cross-PID SQLite Restart** | Fresh PID1 -> PID2 subprocess resume (`DiskSqliteSaver`) | Verified in `deepagents/tests/test_context_retention_p19.py` | Verified in `deepagents/tests/test_context_retention_p19.py` |
+| **PostgresSaver Roundtrip** | Checkpoint saver durability spec (requires `DATABASE_URL`) | Conditional in `deepagents/tests/test_assessment_root_checkpoint_durability.py` (no PG worker restart claimed) | Conditional in `deepagents/tests/test_assessment_root_checkpoint_durability.py` (no PG worker restart claimed) |
 | **Regression Split** | Benchmark lifecycle `pass^1` (`DEV` / `HOLDOUT`) | 1.0 / 1.0 | 1.0 / 1.0 |
 
 ## D. Token & Cost Breakdown (Matched-Length Probes vs Unequal-Length Lifecycles)
 
 1. **Matched-Length Compaction Overhead (`tokens=1200`, `keep=2`, identical payloads)**:
    - `PRE_P19_BASELINE`: before `8011.6667` -> after effective `993.3333` (ledger overhead `73.0` est. tokens)
-   - `POST_P19_PRESERVED`: before `8011.6667` -> after effective `1616.1667` (ledger overhead `695.8333` est. tokens)
+   - `POST_P19_PRESERVED`: before `8011.6667` -> after effective `1670.0` (ledger overhead `749.6667` est. tokens)
 2. **Unequal-Length Full Lifecycle Totals (`PRE` includes extra reload/re-ask vs `POST` completed decision+finalization)**:
    - `PRE_P19_BASELINE`: input `216775` / output `1018` (not equal-length comparable across finalization divergence)
-   - `POST_P19_PRESERVED`: input `251595` / output `1220`
+   - `POST_P19_PRESERVED`: input `252959` / output `1256`
 3. **Actual Provider Expenditure (`SCRIPTED`)**: `$0.0`
 
 ## E. Official Vietnamese Công báo Corpus Source Lineage (LCSP-425)
@@ -120,3 +121,46 @@ Isolates the `<preserved_pinned_context>` preservation toggle (`enable_p19_prese
 - **Machine-Readable Report**: [`deepagents/evals/reports/p19-context-retention-r3/ablation_report.json`](../../deepagents/evals/reports/p19-context-retention-r3/ablation_report.json)
 - **Markdown Summary**: [`deepagents/evals/reports/p19-context-retention-r3/ablation_report.md`](../../deepagents/evals/reports/p19-context-retention-r3/ablation_report.md)
 - **Reproduce Command**: `cd deepagents && .venv\Scripts\python.exe -m evals.cli context-retention --mode SCRIPTED --output-dir evals/reports/p19-context-retention-r3`
+
+## R3 -> R4 PM Re-Review Remediation & Canonical Recovery Closure (`#pullrequestreview-6113114109`)
+
+| Finding / Thread | Root Cause in R3 | R4 Fix & Executable Verification |
+| --- | --- | --- |
+| **PM-P1-01** (`r4739924647`) | `preserve_critical_context_in_summary` suppressed items matched in model prose (`_missing`) causing silent drops on subsequent omitted compactions; `;`-delimited serialization and `split()` collapsed newlines and corrupted semicolon/quote/tag content. | Emits an independent lossless JSON-array ledger inside `<preserved_pinned_context>` (`_encode_ledger_json` escaping `<`/`>` as `\u003c`/`\u003e`), preserves internal `\n`, checks `<preserved_pinned_context>` rather than prose for `OFFLOAD_HISTORY_PATH`, and safely decodes R1–R3 semicolon rows while flagging torn fragments (`LEGACY_FRAGMENT_RE_READ_REQUIRED`). Verified in `test_p19_r4_pm_p1_01_lossless_ledger_and_native_compaction` (`T1–T5`). |
+| **PM-P1-02** (`r4739924657`) | `_mark_evidence_invalidated` did not prune `evidence_bucket`; invalidation/revision state wasn't serialized across compactions; reopened/`UNKNOWN` HITL requests kept confirmed rows or collided without `(requestId, ruleId)` scoping. | Prunes invalidated evidence from `evidence_bucket` and persists `INVALIDATION_STATE_JSON` cleanly; enforces non-resurrection against older `ACTIVE`/`ACCEPTED` replays; scopes OPEN/UNKNOWN/RESOLVED reconciliation by `(requestId, ruleId)` + revision; detects same-revision contradictory values (`CONFLICTING_FACT_REVISION`). Verified in `test_p19_r4_pm_p1_02_lifecycle_reconciliation_and_invalidation`. |
+| **PM-P1-03** (`r4739924664`) | Canonical recovery omitted `snapshot_token` on paging, hardcoded `index=0`, missed nested `detail` (`VALUE`, `OBJECT_INDEX`/`ARRAY_INDEX`, `TEXT_FRAGMENT`/`JSON_FRAGMENT`), and `_ObservingAgentModel` still checked `hitl["answer"]`. | Aligns hints and `_ObservingAgentModel` to `get_assessment_context()` -> `snapshot_token` -> `get_assessment_context_page` -> `detailIndex` -> `get_assessment_context_detail` with contiguous fragment assembly, `sha256` verification, `CONTEXT_SNAPSHOT_STALE` reload, and zero fixture-answer shortcuts. Verified against real `build_root_tools()` in `test_p19_r4_pm_p1_03_canonical_paging_and_detail_contracts` (`T6–T12`). |
+| **Offload & Checkpoint Policy (`§7.1–§7.3`)** | Naive `raw_decode` matched repo `read_file` JSON containing `"ok": true`/`"tenantId"`; docs/eval table conflated cross-PID SQLite tests with `PostgresSaver` specs. | `_extract_authoritative_offload_records` parses Deep Agents XML `<tool_call>`/markdown speaker attribution to skip `read_file`/AI/human content while rejecting foreign Root payloads; documents exact conditional vs unconditional `_validate_resumed_checkpoint_scope` rules and separates SQLite cross-PID restart from conditional `PostgresSaver` serialization roundtrip. Verified in `test_p19_r4_offload_provenance_and_checkpoint_policy`. |
+
+### LCSP-425 Active-Fixture Provision-Level Vietnamese Source Lineage
+
+All 6 active `DEV`/`HOLDOUT` cases (`deepagents/evals/fixtures/benchmark/context_retention_cases.json`) and both checkpoint fixtures (`p19_checkpoint_fixtures.json`) cite admitted provisions from `lcsp-402-vn-cong-bao-v1`:
+
+| Case / Fixture | Split / Role | Rule IDs | Legal Provision Cited | Document PDF SHA-256 | Official Công báo URL |
+| --- | --- | --- | --- | --- | --- |
+| `P19-DEV-01` | `DEV` | `VN-PDPL-91-ART14-CL1-PTA`, `VN-PDPL-91-ART14-CL2` | `91-2025-QH15` (`art-14::cl-1::pt-a`, `art-14::cl-2`) | `226dd6da66a6eea348e04db0f8c496d884021b730298991c6f6683720a0dfa2e` | https://congbao.chinhphu.vn/van-ban/luat-so-91-2025-qh15-45578.htm |
+| `P19-DEV-02` | `DEV` | `VN-PDPL-91-ART11-CL1`, `VN-PDPL-91-ART20-CL2` | `91-2025-QH15` (`art-11::cl-1`, `art-20::cl-2`) | `226dd6da66a6eea348e04db0f8c496d884021b730298991c6f6683720a0dfa2e` | https://congbao.chinhphu.vn/van-ban/luat-so-91-2025-qh15-45578.htm |
+| `P19-DEV-03` | `DEV` | `VN-ETHICS-05-ART3-CL1-PTB`, `VN-ETHICS-05-ART3-CL1-PTE` | `05-2026-TT-BKHCN` (`art-3::cl-1::pt-b`, `art-3::cl-1::pt-e`) | `b7e83e1924fafc2d94d008f20167ca9b5f8e6238ee7c274aa3bf6bd9c5cb4800` | https://congbao.chinhphu.vn/van-ban/thong-tu-so-05-2026-tt-bkhcn-469079/63291.htm |
+| `P19-HOLDOUT-01` | `HOLDOUT` | `VN-AI-134-ART11-CL1`, `VN-PDPL-91-ART14-CL2` | `134-2025-QH15` (`art-11::cl-1`), `91-2025-QH15` (`art-14::cl-2`) | `181b8687...` / `226dd6da...` | https://congbao.chinhphu.vn/van-ban/luat-so-134-2025-qh15-468694/61695.htm |
+| `P19-HOLDOUT-02` | `HOLDOUT` | `VN-AI-134-ART11-CL2`, `VN-PDPL-91-ART20-CL2` | `134-2025-QH15` (`art-11::cl-2`), `91-2025-QH15` (`art-20::cl-2`) | `181b8687...` / `226dd6da...` | https://congbao.chinhphu.vn/van-ban/luat-so-134-2025-qh15-468694/61695.htm |
+| `P19-HOLDOUT-03` | `HOLDOUT` | `VN-ETHICS-05-ART3-CL1-PTB` | `05-2026-TT-BKHCN` (`art-3::cl-1::pt-b`) | `b7e83e1924fafc2d94d008f20167ca9b5f8e6238ee7c274aa3bf6bd9c5cb4800` | https://congbao.chinhphu.vn/van-ban/thong-tu-so-05-2026-tt-bkhcn-469079/63291.htm |
+| `PAYLOAD-A-91-ART14` | `CHECKPOINT` | `VN-PDPL-91-ART14-CL1-PTA`, `VN-PDPL-91-ART14-CL2` | `91-2025-QH15` (`art-14::cl-2`, `art-19`) | `226dd6da66a6eea348e04db0f8c496d884021b730298991c6f6683720a0dfa2e` | https://congbao.chinhphu.vn/van-ban/luat-so-91-2025-qh15-45578.htm |
+| `PAYLOAD-B-134-ART11` | `CHECKPOINT` | `VN-AI-134-ART11-CL1`, `VN-ETHICS-05-ART3-CL1-PTC` | `134-2025-QH15` (`art-11::cl-1`), `05-2026-TT-BKHCN` (`art-3::cl-1`) | `181b8687...` / `b7e83e19...` | https://congbao.chinhphu.vn/van-ban/luat-so-134-2025-qh15-468694/61695.htm |
+
+### Executable Negative Controls Matrix (`M1–M9`, `test_p19_r4_executable_negative_controls_m1_through_m9`)
+
+| Control | Weakened Behavior Tested | Expected Failure Signal | Outcome |
+| --- | --- | --- | --- |
+| `M1` | Skip ledger items echoed in prose on Cycle 1 | Cycle 2 omitted item lost (`AssertionError`) | Executed & Verified |
+| `M2` | Replace `_encode_ledger_json` with raw `;`-join | Semicolon/newline HITL answer lost (`AssertionError`) | Executed & Verified |
+| `M3` | Fail to record `INVALIDATED` evidence in stale state | Missing stale marker (`AssertionError`) | Executed & Verified |
+| `M4` | Allow older `ACTIVE` replay to overwrite `INVALIDATED` | Invalidated evidence resurrected (`AssertionError`) | Executed & Verified |
+| `M5` | Skip demoting `CONFIRMED_HITL_FACTS_DO_NOT_REASK` on `OPEN` | Reopened confirmation leaks (`AssertionError`) | Executed & Verified |
+| `M6` | Omit `snapshot_token` in real `get_assessment_context_page` | Typed validation rejection (`ok=False`, `AssertionError`) | Executed & Verified |
+| `M7` | Promote partial `TEXT_FRAGMENT` (`nextOffset != None`) | Incomplete fragment accepted (`AssertionError`) | Executed & Verified |
+| `M8` | Naive `ok: true` offload scan matching `read_file` repo JSON | False cross-assessment rejection (`AssertionError`) | Executed & Verified |
+| `M9` | Static AST scan of `_ObservingAgentModel` for `hitl["answer"]` | Non-empty fixture oracle lookup (`0` violations) | Executed & Verified |
+
+### Exact Checkpoint Scope Enforcement Rules (`_validate_resumed_checkpoint_scope`)
+
+- **Unconditional**: `configurable["thread_id"] == expected_thread_id`, `configurable.get("checkpoint_ns", "") == ""`, `claim.get("assessmentId") == assessment_id`, non-empty `saved.metadata`, exact string matches on `assessment_id`, `rule_set_version_id`, `repository_snapshot_id`, `repository_commit`, `tenant_id` (or server-verified legacy exemption when `expected_checkpoint_id` matches and metadata omits `tenant_id`), `source_path_prefix`, `assessment_root_audit_request_id`, and `repository_set_digest` when multi-repo is active, plus `validate_offload_history_scope(..., require_readable=True)` on `_summarization_event.file_path`.
+- **Conditional**: `claim["checkpointNamespace"] == assessment_id` enforced whenever `"checkpointNamespace"` key is present in `claim`; `saved_metadata["case_revision"]` validated (`int >= 0` and `<= run.case_revision`) whenever `"case_revision"` key is present in `saved_metadata` (earlier valid revisions `<= run.case_revision` are permitted for legitimate pre-advance resumes).

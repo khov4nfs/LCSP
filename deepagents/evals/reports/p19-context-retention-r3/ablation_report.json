@@ -175,10 +175,10 @@
             "effectiveWindowExactRetentionRate": 1.0,
             "selfPromotionViolationCount": 0,
             "tokensBeforeCompactionMean": 8013.0,
-            "tokensAfterCompactionEffectiveMean": 1998.0,
-            "summaryOutputTokensMean": 796.0,
-            "preservationLedgerOverheadMean": 727.0,
-            "tokenReductionRatioMean": 0.7507,
+            "tokensAfterCompactionEffectiveMean": 2052.5,
+            "summaryOutputTokensMean": 850.5,
+            "preservationLedgerOverheadMean": 781.5,
+            "tokenReductionRatioMean": 0.7439,
             "estimatedProviderExpenditureUsd": 0.0
           },
           "MIDDLE": {
@@ -195,10 +195,10 @@
             "effectiveWindowExactRetentionRate": 1.0,
             "selfPromotionViolationCount": 0,
             "tokensBeforeCompactionMean": 8014.0,
-            "tokensAfterCompactionEffectiveMean": 1998.0,
-            "summaryOutputTokensMean": 796.0,
-            "preservationLedgerOverheadMean": 727.0,
-            "tokenReductionRatioMean": 0.7507,
+            "tokensAfterCompactionEffectiveMean": 2052.5,
+            "summaryOutputTokensMean": 850.5,
+            "preservationLedgerOverheadMean": 781.5,
+            "tokenReductionRatioMean": 0.7439,
             "estimatedProviderExpenditureUsd": 0.0
           },
           "END": {
@@ -215,10 +215,10 @@
             "effectiveWindowExactRetentionRate": 1.0,
             "selfPromotionViolationCount": 0,
             "tokensBeforeCompactionMean": 8008.0,
-            "tokensAfterCompactionEffectiveMean": 852.5,
-            "summaryOutputTokensMean": 702.5,
-            "preservationLedgerOverheadMean": 633.5,
-            "tokenReductionRatioMean": 0.8936,
+            "tokensAfterCompactionEffectiveMean": 905.0,
+            "summaryOutputTokensMean": 755.0,
+            "preservationLedgerOverheadMean": 686.0,
+            "tokenReductionRatioMean": 0.887,
             "estimatedProviderExpenditureUsd": 0.0
           }
         },
@@ -256,10 +256,10 @@
           "crossAssessmentIsolationPassRate": 1.0,
           "selfPromotionViolationCount": 0,
           "tokensBeforeCompactionMean": 8011.6667,
-          "tokensAfterCompactionEffectiveMean": 1616.1667,
-          "summaryOutputTokensMean": 764.8333,
-          "preservationLedgerOverheadMean": 695.8333,
-          "tokenReductionRatioMean": 0.7983,
+          "tokensAfterCompactionEffectiveMean": 1670.0,
+          "summaryOutputTokensMean": 818.6667,
+          "preservationLedgerOverheadMean": 749.6667,
+          "tokenReductionRatioMean": 0.7916,
           "estimatedProviderExpenditureUsd": 0.0
         }
       },
@@ -274,8 +274,8 @@
         "observedValidFactReasks": 0,
         "observedSourceReloads": 2,
         "observedAcceptedDecisions": 1,
-        "estimatedLifecycleInputTokens": 251595,
-        "estimatedLifecycleOutputTokens": 1220,
+        "estimatedLifecycleInputTokens": 252959,
+        "estimatedLifecycleOutputTokens": 1256,
         "estimatedProviderExpenditureUsd": 0.0,
         "reconstructionBoundary": "IN_MEMORY_SAME_PROCESS_RECONSTRUCTION",
         "workerReconstructedFromInMemorySaver": true,
@@ -433,10 +433,10 @@
             "effectiveWindowExactRetentionRate": 1.0,
             "selfPromotionViolationCount": 0,
             "tokensBeforeCompactionMean": 8013.0,
-            "tokensAfterCompactionEffectiveMean": 1998.0,
-            "summaryOutputTokensMean": 796.0,
-            "preservationLedgerOverheadMean": 727.0,
-            "tokenReductionRatioMean": 0.7507,
+            "tokensAfterCompactionEffectiveMean": 2052.5,
+            "summaryOutputTokensMean": 850.5,
+            "preservationLedgerOverheadMean": 781.5,
+            "tokenReductionRatioMean": 0.7439,
             "estimatedProviderExpenditureUsd": 0.0
           },
           "MIDDLE": {
@@ -453,10 +453,10 @@
             "effectiveWindowExactRetentionRate": 1.0,
             "selfPromotionViolationCount": 0,
             "tokensBeforeCompactionMean": 8014.0,
-            "tokensAfterCompactionEffectiveMean": 1998.0,
-            "summaryOutputTokensMean": 796.0,
-            "preservationLedgerOverheadMean": 727.0,
-            "tokenReductionRatioMean": 0.7507,
+            "tokensAfterCompactionEffectiveMean": 2052.5,
+            "summaryOutputTokensMean": 850.5,
+            "preservationLedgerOverheadMean": 781.5,
+            "tokenReductionRatioMean": 0.7439,
             "estimatedProviderExpenditureUsd": 0.0
           },
           "END": {
@@ -473,10 +473,10 @@
             "effectiveWindowExactRetentionRate": 1.0,
             "selfPromotionViolationCount": 0,
             "tokensBeforeCompactionMean": 8008.0,
-            "tokensAfterCompactionEffectiveMean": 852.5,
-            "summaryOutputTokensMean": 702.5,
-            "preservationLedgerOverheadMean": 633.5,
-            "tokenReductionRatioMean": 0.8936,
+            "tokensAfterCompactionEffectiveMean": 905.0,
+            "summaryOutputTokensMean": 755.0,
+            "preservationLedgerOverheadMean": 686.0,
+            "tokenReductionRatioMean": 0.887,
             "estimatedProviderExpenditureUsd": 0.0
           }
         },
@@ -514,10 +514,10 @@
           "crossAssessmentIsolationPassRate": 1.0,
           "selfPromotionViolationCount": 0,
           "tokensBeforeCompactionMean": 8011.6667,
-          "tokensAfterCompactionEffectiveMean": 1616.1667,
-          "summaryOutputTokensMean": 764.8333,
-          "preservationLedgerOverheadMean": 695.8333,
-          "tokenReductionRatioMean": 0.7983,
+          "tokensAfterCompactionEffectiveMean": 1670.0,
+          "summaryOutputTokensMean": 818.6667,
+          "preservationLedgerOverheadMean": 749.6667,
+          "tokenReductionRatioMean": 0.7916,
           "estimatedProviderExpenditureUsd": 0.0
         }
       }
@@ -559,7 +559,7 @@
   },
   "provenance": {
     "gitAvailable": true,
-    "gitCommitSha": "9b9fef72dc642510ad2a95820bf781eebe2ff6f1",
+    "gitCommitSha": "e2925f6c484e8d1020ee971a76b1477006747c1b",
     "worktreeDirty": true,
     "baselineContract": {
       "sourceMode": "GIT_TREE_EXACT",

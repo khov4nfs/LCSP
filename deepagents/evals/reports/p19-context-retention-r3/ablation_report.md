@@ -47,8 +47,8 @@ Isolates `enable_p19_preservation` toggle using identical `framework.injected-po
 | --- | ---: | ---: |
 | Evicted history (`START`+`MIDDLE`) exact retention | 0.0 | 1.0 |
 | Overall exact binding retention (summary-only) | 0.0 | 0.8889 |
-| Matched-length ledger overhead (est. tokens) | 73.0 | 695.8333 |
-| Tokens before -> after effective (matched payloads) | 8011.6667 -> 993.3333 | 8011.6667 -> 1616.1667 |
+| Matched-length ledger overhead (est. tokens) | 73.0 | 749.6667 |
+| Tokens before -> after effective (matched payloads) | 8011.6667 -> 993.3333 | 8011.6667 -> 1670.0 |
 
 ## B & C. Production-Path Compaction, Source Recovery, Observed Lifecycle & Isolation
 
@@ -63,17 +63,18 @@ Isolates `enable_p19_preservation` toggle using identical `framework.injected-po
 | **Observed Lifecycle** | Observed still-valid HITL fact re-asks | 1 | 0 |
 | **Observed Lifecycle** | Accepted rule decisions submitted | 0 | 1 |
 | **Reconstruction Boundary** | Eval harness boundary (`resumedState`) | `IN_MEMORY_SAME_PROCESS_RECONSTRUCTION` (`INTERRUPTED`) | `IN_MEMORY_SAME_PROCESS_RECONSTRUCTION` (`SUCCEEDED`) |
-| **Durable Subprocess / DB** | Cross-PID SQLite serde + PostgresSaver suites | Verified in `tests/test_context_retention_p19.py` | Verified in `tests/test_context_retention_p19.py` |
+| **Cross-PID SQLite Restart** | Fresh PID1 -> PID2 subprocess resume (`DiskSqliteSaver`) | Verified in `tests/test_context_retention_p19.py` | Verified in `tests/test_context_retention_p19.py` |
+| **PostgresSaver Roundtrip** | Checkpoint saver durability spec (requires `DATABASE_URL`) | Conditional in `tests/test_assessment_root_checkpoint_durability.py` (no PG worker restart claimed) | Conditional in `tests/test_assessment_root_checkpoint_durability.py` (no PG worker restart claimed) |
 | **Regression Split** | Benchmark lifecycle `pass^1` (`DEV` / `HOLDOUT`) | 1.0 / 1.0 | 1.0 / 1.0 |
 
 ## D. Token & Cost Breakdown (Matched-Length Probes vs Unequal-Length Lifecycles)
 
 1. **Matched-Length Compaction Overhead (`tokens=1200`, `keep=2`, identical payloads)**:
    - `PRE_P19_BASELINE`: before `8011.6667` -> after effective `993.3333` (ledger overhead `73.0` est. tokens)
-   - `POST_P19_PRESERVED`: before `8011.6667` -> after effective `1616.1667` (ledger overhead `695.8333` est. tokens)
+   - `POST_P19_PRESERVED`: before `8011.6667` -> after effective `1670.0` (ledger overhead `749.6667` est. tokens)
 2. **Unequal-Length Full Lifecycle Totals (`PRE` includes extra reload/re-ask vs `POST` completed decision+finalization)**:
    - `PRE_P19_BASELINE`: input `216775` / output `1018` (not equal-length comparable across finalization divergence)
-   - `POST_P19_PRESERVED`: input `251595` / output `1220`
+   - `POST_P19_PRESERVED`: input `252959` / output `1256`
 3. **Actual Provider Expenditure (`SCRIPTED`)**: `$0.0`
 
 ## E. Official Vietnamese Công báo Corpus Source Lineage (LCSP-425)
@@ -102,7 +103,7 @@ Isolates `enable_p19_preservation` toggle using identical `framework.injected-po
 ## Provenance, Dependencies & Remaining Limitations
 
 - **Baseline Revision (`fc709c243`)**: `fc709c243681b1e3ee927fba4968d8ea7ae9ec89` (`sourceMode=GIT_TREE_EXACT`, `summaryPromptSha256=916001f5adf6e0542e4af6d92c8a75879f6f03e4b1613c2e625d149bb6503181`)
-- **Candidate Git Commit**: `9b9fef72dc642510ad2a95820bf781eebe2ff6f1` (`worktreeDirty=True`)
+- **Candidate Git Commit**: `e2925f6c484e8d1020ee971a76b1477006747c1b` (`worktreeDirty=True`)
 - **Package Versions**: `deepagents=0.7.42`, `langchain-core=1.8.5`, `langgraph=1.2.24`
 - **Active Runtime Instruction Bundle**: `promptManifestSha256=87afc44e173e43147ddbb873fa530ec83b3546cb1ca8616e972022537e2baa03`
 - **Cases / Checkpoint Fixtures / Corpus Manifest SHA-256**: `95aac628fc943e6ab23e777ab3d74223a2e0bf86d3fca5577862e34eab394d09` / `b2b434ed97781ed56884cca8154df1d1ffc28e741bca6636487fd0d9b86d5da0` / `526e726a85f9f0b37412a764a29bbfb749add3a6e3328989ebb352a4908e046e`
@@ -110,4 +111,4 @@ Isolates `enable_p19_preservation` toggle using identical `framework.injected-po
 - **Remaining Limitations**:
   1. `SCRIPTED` mode establishes deterministic behavioral-control integrity and engineering regressions ($0.0 spend), NOT live LLM semantic legal accuracy (`LIVE_ABLATION_NOT_RUN`).
   2. Seeded Vietnamese-law cases remain `UNREVIEWED_SEEDED_FIXTURE` (`GENUINE_EXPERT_REVIEWED_GOLD_REQUIRED`); shared holdout/dev benchmark trials use deterministic scripted expectations and do not claim model generalization.
-  3. Main paired baseline (`fc709c243`) uses documented in-process binding against `deepagents==0.7.42` + `langchain-core==1.8.5`, while matched-prompt ablation (`SAME_PROMPT_OFF` vs `SAME_PROMPT_ON`) isolates the preservation ledger toggle directly. Cross-PID SQLite-serde restart and Postgres persistence are verified in dedicated tests.
+  3. Main paired baseline (`fc709c243`) uses documented in-process binding against `deepagents==0.7.42` + `langchain-core==1.8.5`, while matched-prompt ablation (`SAME_PROMPT_OFF` vs `SAME_PROMPT_ON`) isolates the preservation ledger toggle directly. Cross-PID SQLite-serde subprocess restart is verified in `tests/test_context_retention_p19.py`; `PostgresSaver` serialization roundtrip lives in `tests/test_assessment_root_checkpoint_durability.py` when PostgreSQL is configured (no full multi-worker PostgreSQL production crash-restart execution claimed).
