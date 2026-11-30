@@ -221,3 +221,8 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: A large class move resolved a merge conflict by preserving the target runtime module without carrying a newer behavior into the explicit legacy adapter.
 - **Resolution & Invariant**: Keep server-backed production recovery free of SQLite while preserving the explicit non-production resample flag in the legacy adapter. Run both duplicate-step fail-closed and development-resample tests after such moves; never let the flag weaken production uniqueness.
 
+### [2026-11-30] [ASSESSMENT/HUMAN-REQUEST-OWNER-LOOKUP] Foreign Runtime Hydrated Before Ownership Check
+- **Context / Symptom**: Prompt 10 security review found that the shared human-request owner guard read an assessment and its runtime by ID before rejecting a foreign owner. The guard is used by customer request reads, answers and runtime-control reads.
+- **Root Cause**: The owner predicate lived only in an application-side comparison after `findUnique`, so the persistence query could materialize another customer's row even though the response was masked.
+- **Resolution & Invariant**: Put both assessment ID and actor owner ID into the database read predicate, retaining the existing masked 404. A regression test must assert the Prisma query shape and that an id-only lookup is never called. Owner/resource scoping applies before hydration, not merely before response serialization.
+
