@@ -137,14 +137,16 @@ def test_cross_artifact_linkage(cases):
     ("unlinked_nonhuman_fact", "UNVERIFIED_FACT_REFERENCE"),
     ("failed_trace_legal_read", "MISSING_OR_WRONG_LEGAL_SOURCE_READ"),
     ("missing_resume_fact_ref", "MISSING_CONFIRMED_FACT_DECISION_OR_CRITERION_REF"),
+    ("wrong_resolution_receipt_answer", "HITL_RESOLUTION_RECEIPT_MISMATCH"),
+    ("missing_resolution_receipt", "HITL_RESOLUTION_RECEIPT_MISMATCH"),
 ])
 def test_cross_artifact_rejects_invalid_links(cases, mutation, expected):
-    case = cases[1] if mutation == "missing_resume_fact_ref" else cases[0]
+    case = cases[1] if mutation in {"missing_resume_fact_ref", "wrong_resolution_receipt_answer", "missing_resolution_receipt"} else cases[0]
     value = observation(case)
     decision = value["assessmentDecisions"][0]["decision"]
     root = DEEPAGENTS_ROOT / case.repo_pin.portable_fixture_dir
     trace_arg = None
-    stage_arg = "RESUME_FINAL" if mutation == "missing_resume_fact_ref" else None
+    stage_arg = "RESUME_FINAL" if mutation in {"missing_resume_fact_ref", "wrong_resolution_receipt_answer", "missing_resolution_receipt"} else None
     if mutation == "uncited":
         decision["references"] = decision["references"][:1]
         decision["criteria"][0]["references"] = decision["references"]
@@ -186,7 +188,52 @@ def test_cross_artifact_rejects_invalid_links(cases, mutation, expected):
                 for p in case.legal_provisions
             ]
         }
+    elif mutation in {"wrong_resolution_receipt_answer", "missing_resolution_receipt"}:
+        rule_id = case.rule_definitions[0].rule_id
+        fid = "fact-s01-conflicting-1"
+        value["facts"] = [{
+            "factId": fid,
+            "evidenceType": "HUMAN_CONFIRMED_FACT",
+            "requestId": "req-1",
+            "answer": "Observed mark_generated_media=false",
+            "caseRevision": 2,
+            "state": "ACCEPTED",
+            "status": "RESOLVED",
+            "authority": "HUMAN_CONFIRMED",
+        }]
+        value["hitl"] = {
+            "state": "RESOLVED",
+            "requests": [{"requestId": "req-1", "requestRevision": 1, "status": "RESOLVED", "assessmentRuleId": rule_id, "resolvedFactId": fid}],
+            "openRequestIds": [],
+            "resolvedRequests": (
+                [{"requestId": "req-1", "answer": "Tampered different answer", "factId": fid, "resolvesFact": True}]
+                if mutation == "wrong_resolution_receipt_answer"
+                else []
+            ),
+        }
+        decision["references"].append({"type": "CONFIRMED_FACT", "id": fid})
+        decision["criteria"][0]["references"].append({"type": "CONFIRMED_FACT", "id": fid})
     assert expected in inspect_observation(case, value, trace=trace_arg, stage=stage_arg)["errors"]
+
+
+def test_hash_only_legal_provision_does_not_claim_verified_bytes(cases):
+    """Hash-only LEGAL_PROVISION metadata without returned content bytes must leave returnedLegalBytesStatus=NOT_ESTABLISHED."""
+    case = cases[0]
+    value = observation(case)
+    for idx, prov in enumerate(case.legal_provisions):
+        eid = f"leg-{idx}"
+        value["evidenceRecords"][eid] = {
+            "evidenceType": "LEGAL_PROVISION",
+            "state": "ACCEPTED",
+            "documentId": prov.document_id,
+            "locator": prov.locator,
+            "contentSha256": prov.content_sha256,
+        }
+        value["evidenceReferences"].append(eid)
+    res = inspect_observation(case, value)
+    assert res["declaredLegalDigestsMatched"] is True
+    assert res["returnedLegalBytesStatus"] == "NOT_ESTABLISHED"
+    assert res["verifiedLegalBytesComplete"] is False
 
 
 def test_unresolved_is_not_a_finding(cases):
@@ -402,11 +449,15 @@ def test_run_s01_integration_smoke(tmp_path: Path):
     by_case_stage = {(r["caseId"], r["stage"]): r for r in report["observations"]}
     assert by_case_stage[("s01-consistent", "INITIAL")]["errors"] == []
     assert by_case_stage[("s01-consistent", "INITIAL")]["finalFindingComplete"] is True
+    assert by_case_stage[("s01-consistent", "INITIAL")]["returnedLegalBytesStatus"] == "NOT_ESTABLISHED"
+    assert by_case_stage[("s01-consistent", "INITIAL")]["verifiedLegalBytesComplete"] is False
     assert by_case_stage[("s01-conflicting", "WAITING_FOR_HUMAN")]["hitlState"] == "OPEN"
     assert by_case_stage[("s01-conflicting", "WAITING_FOR_HUMAN")]["outcomeBinding"]["passed"] is True
     assert by_case_stage[("s01-conflicting", "WAITING_FOR_HUMAN")]["outcomeBinding"]["hitlMatch"] is True
     assert by_case_stage[("s01-conflicting", "RESUME_FINAL")]["hitlState"] == "RESOLVED"
     assert by_case_stage[("s01-conflicting", "RESUME_FINAL")]["confirmedLinkedFactCount"] == 1
+    assert by_case_stage[("s01-conflicting", "RESUME_FINAL")]["requestFactAssociationVerified"] is True
+    assert by_case_stage[("s01-conflicting", "RESUME_FINAL")]["requestCriterionScopeStatus"] == "UNVERIFIED_METADATA_ABSENT"
     assert by_case_stage[("s01-conflicting", "RESUME_FINAL")]["errors"] == []
     assert by_case_stage[("s01-conflicting", "RESUME_FINAL")]["outcomeBinding"]["passed"] is True
     assert by_case_stage[("s01-missing-deployment", "WAITING_FOR_HUMAN")]["unresolvedFactReasons"] == ["deployment_receipt_verification"]
