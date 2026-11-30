@@ -949,6 +949,10 @@ export type PagesMessages = {
       unverifiedLegalCitationBody: string;
       missingLegalCitationBody: string;
       technicalProvenanceLabel: string;
+      missingRuleTitle: string;
+      missingProvisionLabel: string;
+      officialDocumentNumberLabel: string;
+      sourceVersionLabel: string;
       effectiveStatusActive: string;
       effectiveStatusAmended: string;
       effectiveStatusRepealed: string;

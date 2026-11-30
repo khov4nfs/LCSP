@@ -2,6 +2,7 @@ import { SearchIcon } from "lucide-react";
 import type { MessageKey } from "@lcsp/i18n";
 
 import { Input } from "@/components/ui/input";
+import { formatHumanReadableLocator } from "@/features/assessment-runtime/utils/legal-rule-presentation";
 import { resolveAppMessage } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -34,13 +35,14 @@ export function CitationLink({
   return (
     <a
       href={`#chunk-${encodeURIComponent(item.id)}`}
+      data-locator={item.locator}
       className={cn(
         "block rounded-lg px-2.5 py-2 text-xs transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring",
         className,
       )}
     >
-      <p className="truncate font-mono font-medium text-foreground">
-        {item.locator}
+      <p className="truncate font-medium text-foreground">
+        {formatHumanReadableLocator(item.locator)}
       </p>
       {item.hierarchyPath ? (
         <p className="mt-0.5 truncate text-[11px] text-muted-foreground">

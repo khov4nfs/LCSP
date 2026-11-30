@@ -16,6 +16,10 @@ import {
   useLegalLibraryChunkPageQuery,
 } from "@/lib/api/legal-source-queries";
 import { formatAppMessage, resolveAppMessage } from "@/lib/i18n";
+import {
+  formatHumanReadableLocator,
+  normalizeLegalExcerptForDisplay,
+} from "@/features/assessment-runtime/utils/legal-rule-presentation";
 import { cn } from "@/lib/utils";
 import { LEGAL_SOURCE_ERROR_CODES } from "@lcsp/contracts/legal-source";
 import { LEGAL_LIBRARY_CHUNK_PAGE_SIZES } from "../../config/legal-library.config";
@@ -268,6 +272,7 @@ export function LegalDocumentReaderPage({
                   <Card
                     key={chunk.id}
                     id={`chunk-${encodeURIComponent(chunk.id)}`}
+                    data-locator={chunk.locator}
                     data-highlighted-locator={
                       isHighlighted ? "true" : undefined
                     }
@@ -281,7 +286,9 @@ export function LegalDocumentReaderPage({
                           <p className="text-muted-foreground">
                             {t("pages.legalLibrary.locatorLabel")}
                           </p>
-                          <code className="font-mono">{chunk.locator}</code>
+                          <span className="font-medium text-foreground">
+                            {formatHumanReadableLocator(chunk.locator)}
+                          </span>
                         </div>
                         <div>
                           <p className="text-muted-foreground">
@@ -290,14 +297,6 @@ export function LegalDocumentReaderPage({
                           <span>
                             {formatPageRange(chunk.pageStart, chunk.pageEnd)}
                           </span>
-                        </div>
-                        <div>
-                          <p className="text-muted-foreground">
-                            {t("pages.legalLibrary.contentHashLabel")}
-                          </p>
-                          <code className="break-all font-mono text-xs">
-                            {chunk.contentSha256}
-                          </code>
                         </div>
                       </div>
                       {Object.values(chunk.hierarchy).some(isDisplayValue) ? (
@@ -313,7 +312,7 @@ export function LegalDocumentReaderPage({
                         </div>
                       ) : null}
                       <pre className="whitespace-pre-wrap rounded-lg bg-muted/50 p-4 font-sans text-sm leading-6">
-                        {chunk.content}
+                        {normalizeLegalExcerptForDisplay(chunk.content)}
                       </pre>
                     </CardContent>
                   </Card>

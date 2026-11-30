@@ -1032,7 +1032,11 @@ export const enPages = {
         "Integrity verification failed for this pinned passage, so its body is hidden.",
       missingLegalCitationBody:
         "No verbatim legal passage or pinned source document is available for this item.",
-      technicalProvenanceLabel: "Technical provenance",
+      technicalProvenanceLabel: "Source verification",
+      missingRuleTitle: "Related legal requirement",
+      missingProvisionLabel: "Referenced provision",
+      officialDocumentNumberLabel: "Document number",
+      sourceVersionLabel: "Source version",
       effectiveStatusActive: "Effective",
       effectiveStatusAmended: "Amended",
       effectiveStatusRepealed: "Repealed",
@@ -3886,7 +3890,7 @@ export const enPages = {
     documentUnavailableTitle: "Document unavailable",
     documentUnavailableDescription:
       "This document is no longer available in the active Legal Library.",
-    locatorLabel: "Provision locator",
+    locatorLabel: "Provision",
     hierarchyLabel: "Document structure",
     pageRangeLabel: "Page range",
     contentHashLabel: "Content hash",

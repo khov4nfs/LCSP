@@ -35,6 +35,12 @@ function loadOfficialCorpusFixture() {
 
   const pdfPath = resolve(corpusDir, entry.file);
   const pdfBytes = readFileSync(pdfPath);
+  const actualPdfSha = createHash("sha256").update(pdfBytes).digest("hex");
+  if (actualPdfSha !== entry.sha256 || pdfBytes.byteLength !== entry.bytes) {
+    throw new Error(
+      `Corpus PDF mismatch: expected ${entry.sha256} (${entry.bytes} bytes), got ${actualPdfSha} (${pdfBytes.byteLength} bytes)`,
+    );
+  }
   const pdfText = execFileSync("pdftotext", [pdfPath, "-"], {
     encoding: "utf8",
   });
@@ -59,32 +65,101 @@ function loadOfficialCorpusFixture() {
     "6. Các trường hợp không phải thực hiện quy định về đánh giá tác động chuyển",
     "d) Các trường hợp khác theo quy định của Chính phủ.",
   );
+  const art21Cl1Text = slice(
+    "Điều 21. Đánh giá tác động xử lý dữ liệu cá nhân",
+    "trừ trường hợp quy định tại khoản 6 Điều này.",
+  );
 
-  // Split remaining real PDF articles into coherent pages before Điều 20 so pagination
-  // naturally places Điều 20 khoản 2 & khoản 6 on page 2 (total = 27, pageSize = 25).
-  const fillerArticles = Array.from({ length: 24 }, (_, idx) => {
-    const articleNum = idx + 2;
-    const marker = `Điều ${articleNum}.`;
-    const pos = pdfText.indexOf(marker);
-    const snippet =
-      pos >= 0
-        ? pdfText
-            .slice(pos, pos + 180)
-            .replace(/\s+/g, " ")
-            .trim()
-        : `${marker} (91/2025/QH15)`;
-    return {
-      id: `55555555-5555-4555-8555-${String(555555555600 + idx).padStart(12, "0")}`,
+  const pageNumberAt = (offset: number) =>
+    pdfText.slice(0, offset).split("\f").length;
+
+  const structuredArticles: Array<{
+    id: string;
+    locator: string;
+    content: string;
+    contentSha256: string;
+    hierarchy: Record<string, string>;
+    legalEffectStatus: string;
+    legalStatusSourceRef: string;
+    pageStart: number;
+    pageEnd: number;
+  }> = [];
+
+  for (let articleNum = 2; articleNum <= 19; articleNum += 1) {
+    const startMarker = `\nĐiều ${articleNum}.`;
+    const nextMarker = `\nĐiều ${articleNum + 1}.`;
+    const start = pdfText.indexOf(startMarker);
+    const next = pdfText.indexOf(nextMarker, start + 1);
+    if (start < 0 || next < 0) {
+      throw new Error(`Missing real structured article Điều ${articleNum}`);
+    }
+    const content = pdfText.slice(start + 1, next).trim();
+    structuredArticles.push({
+      id: `55555555-5555-4555-8555-${String(555555555600 + articleNum).padStart(12, "0")}`,
       locator: `art-${articleNum}::cl-1`,
-      content: snippet,
-      contentSha256: sha256Ref(snippet),
+      content,
+      contentSha256: sha256Ref(content),
       hierarchy: { article: `Điều ${articleNum}`, clause: "Khoản 1" },
       legalEffectStatus: "EFFECTIVE",
       legalStatusSourceRef: entry.sourcePage,
-      pageStart: idx + 2,
-      pageEnd: idx + 2,
-    };
-  });
+      pageStart: pageNumberAt(start),
+      pageEnd: pageNumberAt(next),
+    });
+  }
+
+  const extraClauses = [
+    {
+      locator: "art-20::cl-1",
+      article: "Điều 20",
+      clause: "Khoản 1",
+      text: slice(
+        "Điều 20. Chuyển dữ liệu cá nhân xuyên biên giới",
+        "được thu thập tại Việt Nam.",
+      ),
+    },
+    {
+      locator: "art-20::cl-3",
+      article: "Điều 20",
+      clause: "Khoản 3",
+      text: slice(
+        "3. Đánh giá tác động chuyển dữ liệu cá nhân xuyên biên giới được thực hiện",
+        "quy định tại Điều 22 của Luật này.",
+      ),
+    },
+    {
+      locator: "art-20::cl-4",
+      article: "Điều 20",
+      clause: "Khoản 4",
+      text: slice(
+        "4. Cơ quan chuyên trách bảo vệ dữ liệu cá nhân quyết định việc kiểm tra",
+        "sự cố lộ, mất dữ liệu cá nhân.",
+      ),
+    },
+    {
+      locator: "art-20::cl-5",
+      article: "Điều 20",
+      clause: "Khoản 5",
+      text: slice(
+        "5. Cơ quan chuyên trách bảo vệ dữ liệu cá nhân quyết định yêu cầu ngừng",
+        "an ninh quốc gia.",
+      ),
+    },
+    {
+      locator: "art-20::cl-7",
+      article: "Điều 20",
+      clause: "Khoản 7",
+      text: slice(
+        "7. Chính phủ quy định chi tiết các khoản 1, 5 và 6 Điều này;",
+        "chuyển dữ liệu cá nhân xuyên biên giới.",
+      ),
+    },
+    {
+      locator: "art-21::cl-1",
+      article: "Điều 21",
+      clause: "Khoản 1",
+      text: art21Cl1Text,
+    },
+  ];
 
   const chunks = [
     {
@@ -98,7 +173,18 @@ function loadOfficialCorpusFixture() {
       pageStart: 1,
       pageEnd: 1,
     },
-    ...fillerArticles,
+    ...structuredArticles,
+    ...extraClauses.map((item, idx) => ({
+      id: `55555555-5555-4555-8555-${String(555555555700 + idx).padStart(12, "0")}`,
+      locator: item.locator,
+      content: item.text,
+      contentSha256: sha256Ref(item.text),
+      hierarchy: { article: item.article, clause: item.clause },
+      legalEffectStatus: "EFFECTIVE",
+      legalStatusSourceRef: entry.sourcePage,
+      pageStart: 25,
+      pageEnd: 25,
+    })),
     {
       id: "55555555-5555-4555-8555-555555555552",
       locator: "art-20::cl-2",
@@ -123,7 +209,15 @@ function loadOfficialCorpusFixture() {
     },
   ];
 
-  return { entry, pdfBytes, art1Text, art20Cl2Text, art20Cl6Text, chunks };
+  return {
+    entry,
+    pdfBytes,
+    art1Text,
+    art20Cl2Text,
+    art20Cl6Text,
+    art21Cl1Text,
+    chunks,
+  };
 }
 
 test("P10 COREQQA E2E: Assessment HITL multiple citations + missing source + Findings + keyboard + answer/unknown/resume + real corpus /laws reader + mobile", async ({
@@ -132,8 +226,15 @@ test("P10 COREQQA E2E: Assessment HITL multiple citations + missing source + Fin
   const baseURL = test.info().project.use.baseURL;
   if (!baseURL) throw new Error("Playwright baseURL is required");
 
-  const { entry, pdfBytes, art1Text, art20Cl2Text, art20Cl6Text, chunks } =
-    loadOfficialCorpusFixture();
+  const {
+    entry,
+    pdfBytes,
+    art1Text,
+    art20Cl2Text,
+    art20Cl6Text,
+    art21Cl1Text,
+    chunks,
+  } = loadOfficialCorpusFixture();
 
   const pageErrors: string[] = [];
   page.on("pageerror", (err) => pageErrors.push(err.message));
@@ -235,6 +336,9 @@ test("P10 COREQQA E2E: Assessment HITL multiple citations + missing source + Fin
       let matchedLocator: string | null = null;
       if (locator === "art-20::cl-2" || locator === "art-20::cl-6") {
         resolvedPage = pageSize >= 27 ? 1 : 2;
+        matchedLocator = locator;
+      } else if (locator === "art-21::cl-1") {
+        resolvedPage = 1;
         matchedLocator = locator;
       }
 
@@ -367,24 +471,24 @@ test("P10 COREQQA E2E: Assessment HITL multiple citations + missing source + Fin
               repositoryCommit: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
               coverage: [
                 {
-                  assessmentRuleId: "RULE-CROSS-BORDER",
+                  assessmentRuleId: "RULE-IMPACT-DOCS",
                   assessmentRuleVersion: "1.0.0",
                   resolutionState: "RESOLVED",
                   currentDecisionId: "99999999-9999-4999-8999-999999999991",
                   decisionRevision: 1,
-                  concept: "Đánh giá tác động chuyển dữ liệu xuyên biên giới",
+                  concept: "Đánh giá tác động xử lý dữ liệu cá nhân",
                 },
               ],
               decisions: [
                 {
                   decisionId: "99999999-9999-4999-8999-999999999991",
                   assessmentId: ASSESSMENT_ID,
-                  assessmentRuleId: "RULE-CROSS-BORDER",
+                  assessmentRuleId: "RULE-IMPACT-DOCS",
                   scopeId: "ASSESSMENT",
                   decisionRevision: 1,
                   state: "ACCEPTED",
                   decision: {
-                    assessmentRuleId: "RULE-CROSS-BORDER",
+                    assessmentRuleId: "RULE-IMPACT-DOCS",
                     assessmentRuleVersion: "1.0.0",
                     scopeId: "ASSESSMENT",
                     ruleSetVersionId: "44444444-4444-4444-8444-444444444444",
@@ -396,7 +500,7 @@ test("P10 COREQQA E2E: Assessment HITL multiple citations + missing source + Fin
                     legalContextRefs: [{ legalContextId: "LC-1" }],
                     applicability: "APPLICABLE",
                     rationale:
-                      "Hệ thống chuyển dữ liệu cá nhân xuyên biên giới nhưng chưa có hồ sơ đánh giá tác động theo Khoản 2 Điều 20.",
+                      "Hệ thống xử lý dữ liệu cá nhân nhưng chưa hoàn tất hồ sơ đánh giá tác động xử lý dữ liệu cá nhân theo Khoản 1 Điều 21.",
                     references: [
                       {
                         type: "ASSESSMENT_EVIDENCE",
@@ -452,7 +556,7 @@ test("P10 COREQQA E2E: Assessment HITL multiple citations + missing source + Fin
                 eventType: "DECISION_ACCEPTED",
                 payload: {
                   decisionId: "99999999-9999-4999-8999-999999999991",
-                  assessmentRuleId: "RULE-CROSS-BORDER",
+                  assessmentRuleId: "RULE-IMPACT-DOCS",
                   decisionRevision: 1,
                 },
               },
@@ -652,21 +756,21 @@ test("P10 COREQQA E2E: Assessment HITL multiple citations + missing source + Fin
             excludedRuleCount: 0,
             rules: [
               {
-                assessmentRuleId: "RULE-CROSS-BORDER",
+                assessmentRuleId: "RULE-IMPACT-DOCS",
                 assessmentRuleVersion: "1.0.0",
                 membership: null,
-                concept: "Đánh giá tác động chuyển dữ liệu xuyên biên giới",
+                concept: "Đánh giá tác động xử lý dữ liệu cá nhân",
                 summary:
-                  "Kiểm tra nghĩa vụ lập hồ sơ đánh giá tác động chuyển dữ liệu cá nhân xuyên biên giới.",
+                  "Kiểm tra nghĩa vụ lập, lưu trữ và gửi hồ sơ đánh giá tác động xử lý dữ liệu cá nhân.",
                 legalRequirements: [
                   {
-                    legalRequirementId: "REQ-TIA-1",
+                    legalRequirementId: "REQ-DPIA-1",
                     title:
-                      "Lập và gửi hồ sơ đánh giá tác động chuyển dữ liệu xuyên biên giới",
+                      "Lập, lưu trữ và gửi hồ sơ đánh giá tác động xử lý dữ liệu cá nhân",
                     sources: [
                       {
                         documentId: "91-2025-QH15",
-                        locator: "art-20::cl-2",
+                        locator: "art-21::cl-1",
                         documentRowId: V1_DOC_ROW_ID,
                         documentTitle:
                           "Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15",
@@ -675,29 +779,14 @@ test("P10 COREQQA E2E: Assessment HITL multiple citations + missing source + Fin
                         effectiveStatus: "EFFECTIVE",
                         effectiveDate: "2026-01-01",
                         hasOriginal: true,
-                        rawContent: art20Cl2Text,
-                        contentSha256: chunks[25].contentSha256,
-                        provenanceVerified: true,
-                      },
-                      {
-                        documentId: "91-2025-QH15",
-                        locator: "art-20::cl-6",
-                        documentRowId: V1_DOC_ROW_ID,
-                        documentTitle:
-                          "Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15",
-                        legalSourceVersionId: V1_VERSION_ID,
-                        sourceUrl: entry.downloadUrl,
-                        effectiveStatus: "EFFECTIVE",
-                        effectiveDate: "2026-01-01",
-                        hasOriginal: true,
-                        rawContent: art20Cl6Text,
-                        contentSha256: chunks[26].contentSha256,
+                        rawContent: art21Cl1Text,
+                        contentSha256: sha256Ref(art21Cl1Text),
                         provenanceVerified: true,
                       },
                     ],
                   },
                 ],
-                progress: "READY",
+                progress: "RESULT_READY",
                 decisionId: "99999999-9999-4999-8999-999999999991",
               },
             ],
@@ -761,6 +850,7 @@ test("P10 COREQQA E2E: Assessment HITL multiple citations + missing source + Fin
   await questionHeading.scrollIntoViewIfNeeded();
 
   // Verify BOTH verified pinned citations' verbatim text & PINNED badge + missing-source state
+  // and assert NO internal rule IDs, raw locators, or SHA-256 digests are visible to customers.
   await expect(
     page.getByText(/phải lập hồ sơ đánh giá tác động/i).first(),
   ).toBeVisible();
@@ -769,28 +859,71 @@ test("P10 COREQQA E2E: Assessment HITL multiple citations + missing source + Fin
       .getByText(/không phải thực hiện quy định về đánh giá tác động/i)
       .first(),
   ).toBeVisible();
-  await expect(page.getByText(/PINNED|Đã ghim/i).first()).toBeVisible();
+  await expect(
+    page
+      .getByText(/Pinned source|Nguồn đã ghim/i)
+      .locator("visible=true")
+      .first(),
+  ).toBeVisible();
   await expect(
     page.getByText("Hệ thống có lưu trữ nhật ký truy cập dữ liệu không?"),
   ).toBeVisible();
   await expect(
-    page.getByText(/Verification failed|Chưa xác minh/i).first(),
+    page
+      .getByText(/Verification failed|Chưa xác minh/i)
+      .locator("visible=true")
+      .first(),
   ).toBeVisible();
+  await expect(page.locator('[role="tabpanel"]')).not.toContainText(
+    /RULE-CROSS-BORDER|RULE-IMPACT-DOCS|art-20::cl-2|art-20::cl-6|sha256:/,
+  );
 
   await page.screenshot({
     path: "test-results/p10-workspace-desktop.png",
   });
 
-  // 2. Findings tab verification
+  // 2. Findings tab verification: select by data-rule-id, verify business title & human-readable provision,
+  //    verify no internal IDs/hashes, and click citation from Findings into /laws reader.
   await page.getByRole("tab", { name: /Findings/i }).click();
+  const findingBtn = page.locator('button[data-rule-id="RULE-IMPACT-DOCS"]');
+  await expect(findingBtn).toBeVisible();
+  await findingBtn.click();
   await expect(
-    page.getByText(/Khoản 2 Điều 20|RULE-CROSS-BORDER/i).first(),
+    page.getByText("Đánh giá tác động xử lý dữ liệu cá nhân").first(),
   ).toBeVisible();
+  await expect(
+    page.getByText(/(Article 21|Điều 21).*(Clause 1|Khoản 1)/i).first(),
+  ).toBeVisible();
+  await expect(page.locator('[role="tabpanel"]')).not.toContainText(
+    /RULE-IMPACT-DOCS|art-21::cl-1|sha256:/,
+  );
   await page.screenshot({
     path: "test-results/p10-findings-desktop.png",
   });
 
-  // Return to Information requests and keyboard-activate pinned citation deep link
+  const findingArticle = page.locator(
+    'article[data-rule-id="RULE-IMPACT-DOCS"]',
+  );
+  await findingArticle
+    .getByRole("button", { name: /Original legal text|Văn bản luật gốc/i })
+    .first()
+    .click();
+
+  const findingsDeepLink = findingArticle
+    .locator(
+      `a[href*="/laws/${V1_DOC_ROW_ID}"][href*="locator=art-21%3A%3Acl-1"], a[href*="/laws/${V1_DOC_ROW_ID}"][href*="locator=art-21::cl-1"]`,
+    )
+    .first();
+  await expect(findingsDeepLink).toBeVisible();
+  await findingsDeepLink.click();
+  await expect(
+    page.locator(
+      '[data-locator="art-21::cl-1"][data-highlighted-locator="true"]',
+    ),
+  ).toBeVisible();
+
+  // Return to Information requests and keyboard-activate pinned citation deep link (art-20::cl-2)
+  await page.goto(`/assessments/${ASSESSMENT_ID}`);
   await page.getByRole("tab", { name: /Information requests/i }).click();
   const deepLink = page
     .locator(
@@ -801,15 +934,40 @@ test("P10 COREQQA E2E: Assessment HITL multiple citations + missing source + Fin
   await deepLink.focus();
   await page.keyboard.press("Enter");
 
-  // 3. Historical reader: highlight art-20::cl-2, coherent Previous -> page 1, Next -> page 2, pageSize -> 50
-  const highlighted = page.locator('[data-highlighted-locator="true"]');
+  // 3. Historical reader: highlight via data-locator, verify human-readable label, no raw locator/hash/Cong Bao header,
+  //    coherent Previous -> page 1, Next -> page 2, pageSize -> 50, and actual PDF /original response.
+  const originalResponsePromise = page.waitForResponse(
+    (res) =>
+      res
+        .url()
+        .includes(
+          `/api/assessments/${ASSESSMENT_ID}/legal-sources/${V1_DOC_ROW_ID}/original`,
+        ) && res.status() === 200,
+  );
+  const highlighted = page.locator(
+    '[data-locator="art-20::cl-2"][data-highlighted-locator="true"]',
+  );
   await expect(highlighted).toBeVisible();
   await highlighted.scrollIntoViewIfNeeded();
-  await expect(highlighted).toContainText("art-20::cl-2");
+  await expect(highlighted).toContainText(
+    /(Article 20|Điều 20).*(Clause 2|Khoản 2)/i,
+  );
+  await expect(highlighted).not.toContainText(
+    /art-20::cl-2|sha256:|CÔNG BÁO\/Số/,
+  );
   await expect(page.locator('[data-locator-status="MISSING"]')).toHaveCount(0);
   await page.screenshot({
     path: "test-results/p10-reader-desktop.png",
   });
+
+  const originalResp = await originalResponsePromise;
+  expect(originalResp.status()).toBe(200);
+  expect(originalResp.headers()["content-type"]).toContain("application/pdf");
+  const fetchedByteLength = await page.evaluate(async (url) => {
+    const res = await fetch(url);
+    return (await res.arrayBuffer()).byteLength;
+  }, originalResp.url());
+  expect(fetchedByteLength).toBe(pdfBytes.byteLength);
 
   await page
     .getByRole("button", { name: /Previous page|Trang trước/i })
@@ -826,7 +984,7 @@ test("P10 COREQQA E2E: Assessment HITL multiple citations + missing source + Fin
   await expect(page.getByText(art1Text.slice(0, 40))).toBeVisible();
   await expect(page.locator('[data-locator-status="MISSING"]')).toHaveCount(0);
 
-  // Verify original PDF link and real PDF bytes
+  // Verify original PDF link
   const originalLink = page.locator(
     `a[href*="/api/assessments/${ASSESSMENT_ID}/legal-sources/${V1_DOC_ROW_ID}/original"]`,
   );

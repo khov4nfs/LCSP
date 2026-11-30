@@ -700,7 +700,7 @@ describePostgres(
         .send({
           version: `vn-91-2025-v2-idx-${randomUUID().slice(0, 8)}`,
           configHash: sha256Ref("vn-91-2025-v2-config"),
-          contentHash: sha256Ref(`${art20Cl2Text} [v2]`),
+          contentHash: sha256Ref(art20Cl2Text),
           validationManifestRef: "retrieval-validation:vn-91-2025-v2",
           validatedAt: new Date().toISOString(),
         });
@@ -1219,6 +1219,13 @@ describePostgres(
       );
       expect(answeredValid?.status).toBe("RESOLVED");
       expect(answeredValid?.answers[0]?.doesNotKnow).toBe(false);
+      const persistedFact = await prisma.assessmentCaseFact.findFirst({
+        where: {
+          assessmentId,
+          resolvedFactNeeds: { some: { factNeedId: validFactNeedId } },
+        },
+      });
+      expect(persistedFact).toBeTruthy();
 
       const unknownRes = await httpRequest(app)
         .post(

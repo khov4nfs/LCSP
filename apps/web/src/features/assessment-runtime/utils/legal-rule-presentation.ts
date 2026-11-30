@@ -176,8 +176,12 @@ export function buildLegalRulePresentationModel(params: {
   const primaryRequirement = catalogRule?.legalRequirements?.[0] ?? null;
   const primarySource = primaryRequirement?.sources?.[0] ?? null;
   const documentId = primarySource?.documentId ?? "";
-  const locator =
-    primarySource?.locator ?? copy("decision.ruleFallback", { id: ruleId });
+  // Rationale ("Why"): Customer UI must never expose raw internal rule IDs or raw technical locators.
+  // Mechanism ("How"): Format verified locators into localized human-readable provisions and fall back
+  // to safe localized labels when metadata is absent.
+  const locator = primarySource?.locator
+    ? formatHumanReadableLocator(primarySource.locator)
+    : copy("decision.missingProvisionLabel");
 
   // Only bind active-library documentRowId/links when the library's version matches the assessment's
   // pinned legalSourceVersion; otherwise historical assessments must not link to active v2 documents.
@@ -202,7 +206,7 @@ export function buildLegalRulePresentationModel(params: {
     : undefined;
   const documentTitle = documentId
     ? legalDocumentDisplayName(documentId, matchedDoc?.title)
-    : (matchedDoc?.title ?? copy("decision.ruleFallback", { id: ruleId }));
+    : (matchedDoc?.title ?? copy("decision.missingRuleTitle"));
   const documentNumber =
     (documentId ? extractLegalDocumentNumber(documentId) : null) ??
     (matchedDoc?.title ? extractLegalDocumentNumber(matchedDoc.title) : null);
@@ -210,7 +214,7 @@ export function buildLegalRulePresentationModel(params: {
   const concept =
     catalogRule?.concept ??
     turn.concept ??
-    copy("decision.ruleFallback", { id: ruleId });
+    copy("decision.missingRuleTitle");
 
   // Applicability information
   const basisFindings = (decision.applicabilityBasis ?? []).map((basis) => ({

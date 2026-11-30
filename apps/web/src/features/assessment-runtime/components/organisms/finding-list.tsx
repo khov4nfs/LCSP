@@ -3,7 +3,12 @@
 import { useState } from "react";
 import { RULE_DECISION_APPLICABILITIES } from "@lcsp/contracts/assessment";
 import { Badge } from "@/components/ui/badge";
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import { resolveAppMessage } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -29,7 +34,9 @@ export function RuleOutputMessage({
   if (!turn) {
     return (
       <div className="flex h-full min-h-48 items-center justify-center rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
-        {resolveAppMessage("pages.assessmentWorkspace.findings.selectFindingHint")}
+        {resolveAppMessage(
+          "pages.assessmentWorkspace.findings.selectFindingHint",
+        )}
       </div>
     );
   }
@@ -54,11 +61,7 @@ export function RuleOutputMessage({
  * Side effects:
  * - Local selection state only.
  */
-export function FindingList({
-  turns,
-}: {
-  turns: readonly DecisionTurn[];
-}) {
+export function FindingList({ turns }: { turns: readonly DecisionTurn[] }) {
   const applicableTurns = turns.filter(
     (turn) =>
       turn.record.decision.applicability ===
@@ -87,82 +90,94 @@ export function FindingList({
     ) ?? applicableTurns[0];
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
-      <section
-        aria-label={resolveAppMessage(
-          "pages.assessmentWorkspace.findings.listTitle",
-        )}
-        className="overflow-hidden rounded-xl border border-border bg-card shadow-xs"
-      >
-        <div className="border-b border-border px-4 py-3">
-          <h2 className="text-sm font-semibold text-foreground">
-            {resolveAppMessage("pages.assessmentWorkspace.findings.listTitle")} (
-            {applicableTurns.length})
-          </h2>
+    <div className="@container min-w-0">
+      <div className="grid grid-cols-1 gap-4 pb-16 @[760px]:grid-cols-[minmax(0,260px)_minmax(0,1fr)]">
+        <section
+          aria-label={resolveAppMessage(
+            "pages.assessmentWorkspace.findings.listTitle",
+          )}
+          className="min-w-0 overflow-hidden rounded-xl border border-border bg-card shadow-xs"
+        >
+          <div className="border-b border-border px-4 py-3">
+            <h2 className="text-sm font-semibold text-foreground">
+              {resolveAppMessage(
+                "pages.assessmentWorkspace.findings.listTitle",
+              )}{" "}
+              ({applicableTurns.length})
+            </h2>
+          </div>
+
+          <ul className="divide-y divide-border">
+            {applicableTurns.map((turn) => {
+              const isSelected =
+                turn.record.assessmentRuleId ===
+                activeTurn.record.assessmentRuleId;
+              const evidenceCount = turn.record.decision.references.filter(
+                (ref) => ref.type.toLowerCase().includes("evidence"),
+              ).length;
+              const isMissingEvidence = evidenceCount === 0;
+              // Rationale ("Why"): Customer-facing findings list must display business rule titles, never internal IDs.
+              // Invariant: Preserve data-rule-id for deterministic test/DOM targeting without exposing it visually.
+              const label =
+                turn.concept?.trim() ||
+                turn.record.decision.rationale ||
+                resolveAppMessage(
+                  "pages.assessmentConversation.decision.missingRuleTitle",
+                );
+              const reference = turn.record.decision.rationale;
+
+              return (
+                <li key={turn.record.assessmentRuleId}>
+                  <button
+                    type="button"
+                    data-rule-id={turn.record.assessmentRuleId}
+                    aria-current={isSelected ? "true" : undefined}
+                    onClick={() =>
+                      setSelectedRuleId(turn.record.assessmentRuleId)
+                    }
+                    className={cn(
+                      "flex w-full flex-col gap-1 px-4 py-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-ring",
+                      isSelected ? "bg-brand-mint/45" : "hover:bg-muted/40",
+                    )}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="line-clamp-1 text-sm font-semibold text-foreground">
+                        {label}
+                      </span>
+                      <Badge
+                        variant="outline"
+                        className={cn(
+                          "shrink-0 text-[11px]",
+                          isMissingEvidence
+                            ? "border-status-warning-border bg-status-warning-bg text-status-warning"
+                            : "border-border bg-muted text-muted-foreground",
+                        )}
+                      >
+                        {isMissingEvidence
+                          ? resolveAppMessage(
+                              "pages.assessmentWorkspace.findings.missingEvidence",
+                            )
+                          : resolveAppMessage(
+                              "pages.assessmentWorkspace.findings.evidenceCount",
+                            ).replace("{count}", String(evidenceCount))}
+                      </Badge>
+                    </div>
+                    {reference ? (
+                      <span className="truncate text-xs text-muted-foreground">
+                        {reference}
+                      </span>
+                    ) : null}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+
+        <div className="min-w-0">
+          <RuleOutputMessage turn={activeTurn} />
         </div>
-
-        <ul className="divide-y divide-border">
-          {applicableTurns.map((turn) => {
-            const isSelected =
-              turn.record.assessmentRuleId ===
-              activeTurn.record.assessmentRuleId;
-            const evidenceCount = turn.record.decision.references.filter(
-              (ref) => ref.type.toLowerCase().includes("evidence"),
-            ).length;
-            const isMissingEvidence = evidenceCount === 0;
-            const label = turn.record.assessmentRuleId;
-            const reference = turn.record.decision.rationale;
-
-            return (
-              <li key={turn.record.assessmentRuleId}>
-                <button
-                  type="button"
-                  aria-current={isSelected ? "true" : undefined}
-                  onClick={() =>
-                    setSelectedRuleId(turn.record.assessmentRuleId)
-                  }
-                  className={cn(
-                    "flex w-full flex-col gap-1 px-4 py-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-ring",
-                    isSelected
-                      ? "bg-brand-mint/45"
-                      : "hover:bg-muted/40",
-                  )}
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <span className="line-clamp-1 text-sm font-semibold text-foreground">
-                      {label}
-                    </span>
-                    <Badge
-                      variant="outline"
-                      className={cn(
-                        "shrink-0 text-[11px]",
-                        isMissingEvidence
-                          ? "border-status-warning-border bg-status-warning-bg text-status-warning"
-                          : "border-border bg-muted text-muted-foreground",
-                      )}
-                    >
-                      {isMissingEvidence
-                        ? resolveAppMessage(
-                            "pages.assessmentWorkspace.findings.missingEvidence",
-                          )
-                        : resolveAppMessage(
-                            "pages.assessmentWorkspace.findings.evidenceCount",
-                          ).replace("{count}", String(evidenceCount))}
-                    </Badge>
-                  </div>
-                  {reference ? (
-                    <span className="truncate text-xs text-muted-foreground">
-                      {reference}
-                    </span>
-                  ) : null}
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
-
-      <RuleOutputMessage turn={activeTurn} />
+      </div>
     </div>
   );
 }

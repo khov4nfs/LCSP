@@ -1040,6 +1040,10 @@ export const viPages = {
       missingLegalCitationBody:
         "Chưa có đoạn luật gốc hoặc tài liệu nguồn được ghim cho mục này.",
       technicalProvenanceLabel: "Thông tin xác thực nguồn",
+      missingRuleTitle: "Nghĩa vụ pháp lý liên quan",
+      missingProvisionLabel: "Điều khoản tham chiếu",
+      officialDocumentNumberLabel: "Số hiệu văn bản",
+      sourceVersionLabel: "Phiên bản nguồn",
       effectiveStatusActive: "Đang có hiệu lực",
       effectiveStatusAmended: "Đã được sửa đổi, bổ sung",
       effectiveStatusRepealed: "Đã hết hiệu lực",
@@ -3908,7 +3912,7 @@ export const viPages = {
     documentUnavailableTitle: "Tài liệu không khả dụng",
     documentUnavailableDescription:
       "Tài liệu này không còn trong Thư viện pháp lý đang hoạt động.",
-    locatorLabel: "Vị trí điều khoản",
+    locatorLabel: "Điều khoản",
     hierarchyLabel: "Cấu trúc tài liệu",
     pageRangeLabel: "Phạm vi trang",
     contentHashLabel: "Mã băm nội dung",

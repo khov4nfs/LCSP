@@ -350,31 +350,33 @@ export function RawLegalRuleViewer({
         )}
       </div>
 
-      {/* Technical Provenance & Safe Pinned Links */}
+      {/* Customer-Readable Source Verification & Safe Pinned Links */}
       <div className="flex flex-col gap-2 text-xs">
         {hasTechnicalDetails ? (
           <details className="rounded-md border border-border/60 bg-background/60 px-3 py-1.5 text-muted-foreground">
             <summary className="cursor-pointer font-medium text-foreground/80 select-none">
               {copy("decision.technicalProvenanceLabel")}
             </summary>
-            <div className="mt-1.5 space-y-1 text-[11px] break-all">
+            <div className="mt-1.5 space-y-1 text-[11px] wrap-break-word">
               {requirementLabels.map((title) => (
                 <div key={title} className="font-sans text-foreground/85">
                   {title}
                 </div>
               ))}
-              <div className="font-mono">locator: {locator}</div>
-              {legalSourceVersionId ? (
-                <div className="font-mono">
-                  versionId: {legalSourceVersionId}
+              {documentNumber ? (
+                <div>
+                  {copy("decision.officialDocumentNumberLabel")}:{" "}
+                  <span className="font-medium text-foreground/85">
+                    {documentNumber}
+                  </span>
                 </div>
               ) : null}
-              {contentSha256 ? (
-                <div className="font-mono">contentSha256: {contentSha256}</div>
-              ) : null}
-              {sourceSha256 ? (
-                <div className="font-mono">sourceSha256: {sourceSha256}</div>
-              ) : null}
+              <div>
+                {humanLocator} ·{" "}
+                <span className="font-medium text-foreground/85">
+                  {copy(statusLabelKey)}
+                </span>
+              </div>
             </div>
           </details>
         ) : null}

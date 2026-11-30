@@ -509,3 +509,80 @@ test("P10 AC1/AC2: ConversationQuestionTurn renders pinned Vietnamese citations 
   );
   assert.match(emptyHtml, /data-citation-status="MISSING"/);
 });
+
+test("P10 P1-01: Customer UI hides raw locators, SHA-256 digests, version UUIDs, and rule IDs in both EN and VI", () => {
+  const html = renderWithQuery(
+    React.createElement(RawLegalRuleViewer, {
+      documentTitle: "Luật Bảo vệ dữ liệu cá nhân",
+      documentNumber: "91/2025/QH15",
+      locator: "art-20::cl-2",
+      documentRowId: "22222222-2222-4222-8222-222222222222",
+      assessmentId: "99999999-9999-4999-8999-999999999999",
+      legalSourceVersionId: "55555555-5555-4555-8555-555555555555",
+      sourceUrl:
+        "https://congbao.chinhphu.vn/van-ban/luat-so-91-2025-qh15-45578.htm",
+      effectiveStatus: "EFFECTIVE",
+      effectiveDate: "2026-01-01",
+      hasOriginal: true,
+      provenanceVerified: true,
+      citationRole: "RULE_CONTEXT",
+      rawContent:
+        "2. Cơ quan, tổ chức, cá nhân chuyển dữ liệu cá nhân xuyên biên giới phải lập hồ sơ đánh giá tác động.",
+      contentSha256: `sha256:${"a".repeat(64)}`,
+      sourceSha256: `sha256:${"b".repeat(64)}`,
+      legalRequirementTitles: [
+        "Lập hồ sơ đánh giá tác động chuyển dữ liệu xuyên biên giới",
+      ],
+    }),
+  );
+
+  // Human-readable legal labels must be present
+  assert.match(html, /91\/2025\/QH15/);
+  assert.match(html, /(Điều 20|Article 20).*(Khoản 2|Clause 2)/);
+  // Raw technical identifiers, hashes, and UUIDs must NOT be rendered in customer UI
+  assert.doesNotMatch(html, /sha256:/);
+  assert.doesNotMatch(html, /55555555-5555-4555-8555-555555555555/);
+  assert.doesNotMatch(html, />art-20::cl-2</);
+  assert.doesNotMatch(html, /contentSha256|sourceSha256|versionId:/);
+
+  // Missing-metadata fallback must never leak internal ruleId
+  const missingModel = buildLegalRulePresentationModel({
+    turn: {
+      kind: CONVERSATION_TURN_KINDS.DECISION,
+      id: "d-fallback",
+      sequence: 1,
+      at: "2026-01-01T00:00:00Z",
+      assessmentRuleId: "INTERNAL-RULE-XYZ",
+      record: {
+        decisionId: "44444444-4444-4444-8444-444444444444",
+        assessmentId: "99999999-9999-4999-8999-999999999999",
+        assessmentRuleId: "INTERNAL-RULE-XYZ",
+        scopeId: "ASSESSMENT",
+        decisionRevision: 1,
+        state: "ACCEPTED",
+        createdAt: "2026-01-01T00:00:00Z",
+        decision: {
+          assessmentRuleId: "INTERNAL-RULE-XYZ",
+          assessmentRuleVersion: "1.0.0",
+          scopeId: "ASSESSMENT",
+          ruleSetVersionId: "11111111-1111-4111-8111-111111111111",
+          repositorySnapshotId: "22222222-2222-4222-8222-222222222222",
+          repositoryCommit: "0".repeat(40),
+          caseRevision: 1,
+          legalContextRefs: [],
+          applicability: "APPLICABLE",
+          rationale: "Fallback test",
+          references: [],
+          criteria: [],
+          compliance: "NON_COMPLIANT",
+        },
+      },
+    } as never,
+    catalog: null,
+    library: null,
+    provenance: null,
+  });
+  assert.doesNotMatch(missingModel.identity.concept, /INTERNAL-RULE-XYZ/);
+  assert.doesNotMatch(missingModel.identity.documentTitle, /INTERNAL-RULE-XYZ/);
+  assert.doesNotMatch(missingModel.identity.locator, /INTERNAL-RULE-XYZ/);
+});

@@ -14,6 +14,10 @@ import {
 import { Card } from "@/components/ui/card";
 import { getAppLocaleSnapshot, subscribeToAppLocale } from "@/lib/locale";
 import type { RuleAuditSelection } from "../../schemas/rule-audit-selection.schema";
+import {
+  extractLegalDocumentNumber,
+  formatHumanReadableLocator,
+} from "../../utils/legal-rule-presentation";
 import { copy } from "../../utils/conversation-copy";
 
 type Rule = RuleAuditCatalog["rules"][number];
@@ -52,7 +56,7 @@ export function RuleAuditOption({
             >
               <div className="flex items-start gap-3">
                 <Checkbox
-                  aria-label={`${rule.concept} (${rule.assessmentRuleId})`}
+                  aria-label={rule.concept}
                   checked={selected}
                   disabled={ready}
                   className="mt-0.5"
@@ -88,14 +92,22 @@ export function RuleAuditOption({
                         <ul className="list-disc space-y-2 pl-4">
                           {rule.legalRequirements.map((requirement) => (
                             <li key={requirement.legalRequirementId}>
-                              {requirement.title} ({requirement.legalRequirementId})
+                              {requirement.title}
                               {requirement.sources.length > 0 ? (
                                 <ul className="mt-1 list-disc space-y-1 pl-4">
                                   {requirement.sources.map((source) => (
                                     <li
                                       key={`${source.documentId}:${source.locator}`}
                                     >
-                                      {source.documentId} / {source.locator}
+                                      {extractLegalDocumentNumber(
+                                        source.documentId,
+                                      ) ??
+                                        source.documentTitle ??
+                                        source.documentId}{" "}
+                                      ·{" "}
+                                      {formatHumanReadableLocator(
+                                        source.locator,
+                                      )}
                                     </li>
                                   ))}
                                 </ul>
@@ -109,11 +121,6 @@ export function RuleAuditOption({
                   <p className="mt-0.5 line-clamp-1 text-sm leading-5 text-muted-foreground">
                     {rule.summary}
                   </p>
-                  <div className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
-                    <span className="truncate font-mono">
-                      {rule.assessmentRuleId} · {rule.assessmentRuleVersion}
-                    </span>
-                  </div>
                   {ready && rule.decisionId ? (
                     <Button
                       type="button"
