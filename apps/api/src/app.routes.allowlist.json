@@ -64,6 +64,8 @@
   "GET /assessments/:assessmentId/discovery-runs/latest",
   "GET /assessments/:assessmentId/events",
   "GET /assessments/:assessmentId/human-requests",
+  "GET /assessments/:assessmentId/legal-sources/:documentRowId/chunks",
+  "GET /assessments/:assessmentId/legal-sources/:documentRowId/original",
   "GET /assessments/:assessmentId/provenance",
   "GET /assessments/:assessmentId/provenance/download",
   "GET /assessments/:assessmentId/repository-setup",
