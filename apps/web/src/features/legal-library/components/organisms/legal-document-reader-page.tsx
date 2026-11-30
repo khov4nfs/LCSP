@@ -4,6 +4,7 @@ import type { MessageKey } from "@lcsp/i18n";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
+import { WorkspacePageContainer } from "@/components/atoms/workspace-page-container";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -27,7 +28,19 @@ import { ProvisionSearch } from "../molecules/provision-search";
 
 const t = (key: string) => resolveAppMessage(key as MessageKey);
 
-export function LegalDocumentReaderPage({
+export function LegalDocumentReaderPage(props: {
+  documentRowId: string;
+  initialLocator?: string;
+  assessmentId?: string;
+}) {
+  return (
+    <WorkspacePageContainer>
+      <LegalDocumentReader {...props} />
+    </WorkspacePageContainer>
+  );
+}
+
+function LegalDocumentReader({
   documentRowId,
   initialLocator,
   assessmentId,
@@ -143,7 +156,7 @@ export function LegalDocumentReaderPage({
     ? `/api/assessments/${encodeURIComponent(assessmentId!)}/legal-sources/${encodeURIComponent(document.id)}/original`
     : `/laws/${encodeURIComponent(document.id)}/file`;
   return (
-    <div className="flex flex-col gap-6 pb-12">
+    <div className="flex flex-col gap-6">
       <Link
         href="/laws"
         className="w-fit text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"

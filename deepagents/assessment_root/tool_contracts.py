@@ -17,7 +17,7 @@ CONTRACTS: dict[str, str] = {
     "cite_repository_source": "Mint verified evidence only for exact pinned lines read; code cannot prove operator identity or real-world operations.",
     "record_search_coverage": "Authenticate bounded searches; missing hits and truncated results cannot prove global absence.",
     "accept_case_fact": "Record narrowly supported source claims, not assumed customer practices or deployment facts.",
-    "submit_rule_decision": "Submit only supported current applicability and every criterion; unresolved material facts require investigation/HITL.",
+    "submit_rule_decision": "Submit supported APPLICABLE (with every criterion) or supported NOT_APPLICABLE (with empty criteria); unresolved decisive/material facts require investigation/HITL.",
     "open_human_request": "Ask fact not legal verdict; material selected-rule anchor, attempts and impact required; native interrupt.",
     "report_human_fact_unresolvable": "Require affirmative accepted evidence of permanent unavailability, not merely an unanswered question.",
     "request_finalization": "Only when selected decisions are current; API gate controls lifecycle, selected audit is not a full final report.",
@@ -47,7 +47,7 @@ CONTRACTS_VI: dict[str, str] = {
     "cite_repository_source": "Cấp evidence cho đúng dòng source đã đọc; code không tự xác minh pháp nhân hay hoạt động bên ngoài repository.",
     "record_search_coverage": "Ghi tìm kiếm có giới hạn; zero hit hoặc truncated không chứng minh không tồn tại toàn bộ.",
     "accept_case_fact": "Chỉ ghi fact hẹp có nguồn hỗ trợ, không suy ra thực tế vận hành hay chính sách khách hàng.",
-    "submit_rule_decision": "Chỉ nộp khi applicability và toàn bộ criterion trọng yếu có căn cứ; fact còn thiếu phải điều tra/HITL.",
+    "submit_rule_decision": "Nộp APPLICABLE (kèm mọi criterion) hoặc NOT_APPLICABLE (kèm criteria rỗng) khi có căn cứ; fact quyết định/trọng yếu còn thiếu phải điều tra/HITL.",
     "open_human_request": "Hỏi fact, không hỏi verdict; phải gắn criterion hoặc condition của rule, các lần xác minh và tác động; native interrupt.",
     "report_human_fact_unresolvable": "Chỉ dùng khi evidence được chấp nhận chứng minh fact vĩnh viễn không thể thu thập, không phải chỉ vì chưa trả lời.",
     "request_finalization": "Chỉ gọi khi selected decisions hiện hành đầy đủ; API điều khiển lifecycle; selected audit không tự tạo full report.",
@@ -93,13 +93,15 @@ TOOL_PLAYBOOKS_EN = {
         "FAILURE: zero hits cannot establish global absence or external organizational behavior."
     ),
     "submit_rule_decision": (
-        "WHEN: every material applicability element and criterion has current supported evidence. "
-        "READ: API-accepted facts, actual legal predicate, source references and contrary evidence. "
+        "WHEN: either (1) APPLICABLE is supported — operative scope, qualifiers, complete pinned predicate (ALL/ANY and every materialConditionIndices entry), "
+        "non-exempt exceptions and every applicable criterion have current supported evidence — or (2) NOT_APPLICABLE is supported — operative scope refutation, "
+        "complete predicate refutation (decisively refuted ALL or all ANY alternatives refuted), or a covering established exception — with empty criteria ([]). "
+        "READ: API-accepted facts, actual legal predicate, materialConditionIndices, source references and contrary evidence. "
         "NEXT: submit typed applicability/criterion results, preserve references. "
-        "FAILURE: unknown material fact requires investigation/HITL, not NOT_APPLICABLE or COMPLIANT."
+        "FAILURE: unknown decisive/material fact requires investigation/HITL, not a forced verdict; an unestablished materialConditionIndices entry blocks APPLICABLE."
     ),
     "open_human_request": (
-        "WHEN: off-repository fact changes applicability, outcome or needed evidence. "
+        "WHEN: an unresolved decisive/material off-repository fact remains after evaluating the complete predicate (ALL/ANY, scope, qualifiers, materialConditionIndices, exceptions) and could change applicability or a required criterion; skip irrelevant branches. "
         "READ: related selected rule, why code could not answer, exact fact, owner and decision impact. "
         "NEXT: invoke native interrupt; resume on same pinned case revision. "
         "FAILURE: do not ask the human to make the legal verdict or repeat an answered question."
@@ -138,13 +140,13 @@ TOOL_PLAYBOOKS_VI = {
         "LỖI: zero hit không chứng minh không tồn tại toàn cục hoặc thực tiễn bên ngoài repo."
     ),
     "submit_rule_decision": (
-        "KHI DÙNG: applicability và toàn bộ criterion trọng yếu có chứng cứ hiện hành. "
-        "ĐỌC: accepted facts, phạm vi luật, citation và phản chứng. "
+        "KHI DÙNG: khi (1) APPLICABLE có căn cứ — scope, qualifier, toàn bộ biểu thức đã pin (ALL/ANY và mọi chỉ mục trong materialConditionIndices), ngoại lệ và mọi criterion applicable có chứng cứ hiện hành — hoặc (2) NOT_APPLICABLE có căn cứ — bác bỏ scope, bác bỏ toàn bộ biểu thức hoặc có ngoại lệ bao phủ — với criteria rỗng ([]). "
+        "ĐỌC: accepted facts, phạm vi luật, materialConditionIndices, citation và phản chứng. "
         "TIẾP: submit trạng thái typed và nguồn tham chiếu. "
-        "LỖI: fact trọng yếu chưa rõ phải điều tra/HITL, không ép NOT_APPLICABLE hay COMPLIANT."
+        "LỖI: fact quyết định/trọng yếu chưa rõ phải điều tra/HITL, không ép verdict; chỉ mục trong materialConditionIndices chưa ESTABLISHED sẽ chặn APPLICABLE."
     ),
     "open_human_request": (
-        "KHI DÙNG: fact ngoài repository làm thay đổi applicability, outcome hoặc evidence. "
+        "KHI DÙNG: fact ngoài repository vẫn là dữ kiện quyết định/trọng yếu sau khi đánh giá toàn bộ biểu thức (ALL/ANY, scope, qualifier, materialConditionIndices, ngoại lệ) và có thể làm đổi applicability hoặc criterion; bỏ qua nhánh không ảnh hưởng. "
         "ĐỌC: selected rule, lý do code không trả lời, câu hỏi fact, owner và tác động. "
         "TIẾP: native interrupt, resume cùng case pin. "
         "LỖI: không hỏi người dùng phán quyết pháp lý hoặc lặp câu đã được trả lời."

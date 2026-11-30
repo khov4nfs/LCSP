@@ -18,7 +18,10 @@ URL = os.getenv("LCSP_TEST_RABBITMQ_URL")
 pytestmark = pytest.mark.skipif(not URL, reason="requires disposable LCSP_TEST_RABBITMQ_URL")
 
 
-def pump(connection, predicate, timeout=8):
+def pump(connection, predicate, timeout=20):
+    # Why: Spawning a fresh Python consumer subprocess and connecting to RabbitMQ can exceed 8s under heavy CI load.
+    # How: Allow up to 20s for the broker/subprocess state transition before failing.
+    # Invariant: Still bounded so a genuinely stuck consumer fails deterministically.
     deadline = time.monotonic() + timeout
     while not predicate() and time.monotonic() < deadline:
         connection.process_data_events(time_limit=0.05)

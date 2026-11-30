@@ -5,6 +5,7 @@ import {
   decisionDependencyGraphIsComplete,
   HUMAN_RESOLUTION_REQUEST_STATUSES,
   RULE_DECISION_REFERENCE_TYPES,
+  ruleDecisionReferences,
   ruleDecisionSchema,
 } from "@lcsp/contracts/assessment";
 import {
@@ -116,6 +117,29 @@ function progressOf(input: {
   if (input.resolutionState === DECISION_RESOLUTION_STATES.INVESTIGATING)
     return RULE_AUDIT_PROGRESS_STATES.INVESTIGATING;
   return RULE_AUDIT_PROGRESS_STATES.QUEUED;
+}
+
+/**
+ * Business purpose: Tell the customer how many pieces of repository evidence back a rule's current result, so the rule table can show an honest Evidence count.
+ * Business rules:
+ * - Only references of the assessment-evidence kind count; confirmed customer facts are not repository evidence.
+ * - A stored decision that no longer parses against the decision contract reports no count rather than a guess.
+ * Execution flow:
+ * 1. Parse the persisted decision JSON with the decision contract.
+ * 2. Collect decision, criterion and applicability references and keep the evidence ones.
+ * Failure cases:
+ * - Missing or malformed decision JSON returns null, which the web renders as an em dash.
+ * Side effects:
+ * - None; this is a pure projection of an already accepted decision row.
+ */
+function acceptedEvidenceCount(decision: unknown): number | null {
+  if (!decision) return null;
+  const parsed = ruleDecisionSchema.safeParse(decision);
+  if (!parsed.success) return null;
+  return ruleDecisionReferences(parsed.data).filter(
+    (reference) =>
+      reference.type === RULE_DECISION_REFERENCE_TYPES.ASSESSMENT_EVIDENCE,
+  ).length;
 }
 
 /**
@@ -286,7 +310,11 @@ export class AssessmentRuleAuditService {
           }),
           tx.assessmentDecisionCoverage.findMany({
             where: { assessmentId },
-            include: { currentDecision: { select: { state: true } } },
+            include: {
+              currentDecision: {
+                select: { state: true, compliance: true, decision: true },
+              },
+            },
           }),
           tx.assessmentHumanRequest.findMany({
             where: {
@@ -330,8 +358,10 @@ export class AssessmentRuleAuditService {
             byMembership.get(rule.assessmentRuleId)?.assessmentRuleVersion ===
             rule.assessmentRuleVersion,
         );
-      const selectableTotal = !groupingComplete ? 0 : total;
-      const visibleRules = !groupingComplete ? [] : rules;
+      // Grouping only organises the list: an unreviewed grouping still lists every pinned rule as a flat table
+      // (Figma 76 has no group bands), and the group bands appear once the grouping is approved.
+      const selectableTotal = total;
+      const visibleRules = rules;
       const groups = groupingComplete
         ? [...new Set(memberships.map((row) => row.groupId))].map((groupId) => {
             const members = memberships.filter(
@@ -484,6 +514,17 @@ export class AssessmentRuleAuditService {
               ASSESSMENT_DECISION_RECORD_STATES.ACCEPTED
                 ? row.currentDecisionId
                 : null,
+            // The previous result and its evidence come only from a currently accepted decision.
+            previousCompliance:
+              row?.currentDecision?.state ===
+              ASSESSMENT_DECISION_RECORD_STATES.ACCEPTED
+                ? (row.currentDecision.compliance ?? null)
+                : null,
+            evidenceCount:
+              row?.currentDecision?.state ===
+              ASSESSMENT_DECISION_RECORD_STATES.ACCEPTED
+                ? acceptedEvidenceCount(row.currentDecision.decision)
+                : null,
           };
         }),
       });
@@ -579,33 +620,8 @@ export class AssessmentRuleAuditService {
       const byId = new Map(
         catalog.map((rule) => [rule.assessmentRuleId, rule]),
       );
-      {
-        const approved = await tx.ruleCatalogGroupMembership.findMany({
-          where: {
-            ruleSetVersionId: ruleSet.id,
-            state: RULE_CATALOG_REVIEW_STATES.APPROVED,
-          },
-        });
-        const approvedVersions = new Map(
-          approved.map((row) => [
-            row.assessmentRuleId,
-            row.assessmentRuleVersion,
-          ]),
-        );
-        if (
-          approved.length !== catalog.length ||
-          catalog.some(
-            (rule) =>
-              approvedVersions.get(rule.assessmentRuleId) !==
-              rule.assessmentRuleVersion,
-          )
-        )
-          throw problemException(
-            ASSESSMENT_DOMAIN_ERROR_CODES.PINS_NOT_READY,
-            correlationId,
-            { status: HttpStatus.CONFLICT },
-          );
-      }
+      // Grouping is presentation only: the exact rule ids and versions below are the authority, so an
+      // unreviewed grouping no longer blocks a selected-rule audit.
       const chosen =
         body.scopeMode === RULE_AUDIT_SCOPE_MODES.FULL_RULE_SET
           ? catalog
@@ -866,41 +882,63 @@ export class AssessmentRuleAuditService {
         correlationId,
         { status: HttpStatus.NOT_FOUND },
       );
-    const [totalPinned, coverage, openRequests, requestDecisions] =
-      await Promise.all([
-        this.prisma.assessmentRule.count({
-          where: { ruleSetVersionId: row.ruleSetVersionId },
-        }),
-        this.prisma.assessmentDecisionCoverage.findMany({
-          where: {
-            assessmentId,
-            assessmentRuleId: {
-              in: row.rules.map((rule) => rule.assessmentRuleId),
-            },
+    const [
+      totalPinned,
+      coverage,
+      openRequests,
+      requestDecisions,
+      earlierDecisions,
+    ] = await Promise.all([
+      this.prisma.assessmentRule.count({
+        where: { ruleSetVersionId: row.ruleSetVersionId },
+      }),
+      this.prisma.assessmentDecisionCoverage.findMany({
+        where: {
+          assessmentId,
+          assessmentRuleId: {
+            in: row.rules.map((rule) => rule.assessmentRuleId),
           },
-          include: { currentDecision: { select: { state: true } } },
-        }),
-        this.prisma.assessmentHumanRequest.findMany({
-          where: {
-            assessmentId,
-            status: HUMAN_RESOLUTION_REQUEST_STATUSES.OPEN,
+        },
+        include: { currentDecision: { select: { state: true } } },
+      }),
+      this.prisma.assessmentHumanRequest.findMany({
+        where: {
+          assessmentId,
+          status: HUMAN_RESOLUTION_REQUEST_STATUSES.OPEN,
+        },
+        select: {
+          assessmentRuleId: true,
+          dependencies: { select: { assessmentRuleId: true } },
+        },
+      }),
+      this.prisma.assessmentRuleDecision.findMany({
+        where: { auditRequestId: requestId },
+        orderBy: { decisionRevision: "desc" },
+        select: { assessmentRuleId: true, decisionId: true, state: true },
+      }),
+      // The verdict each rule held before this request started (Figma 77 "Previous result").
+      this.prisma.assessmentRuleDecision.findMany({
+        where: {
+          assessmentId,
+          assessmentRuleId: {
+            in: row.rules.map((rule) => rule.assessmentRuleId),
           },
-          select: {
-            assessmentRuleId: true,
-            dependencies: { select: { assessmentRuleId: true } },
-          },
-        }),
-        this.prisma.assessmentRuleDecision.findMany({
-          where: { auditRequestId: requestId },
-          orderBy: { decisionRevision: "desc" },
-          select: { assessmentRuleId: true, decisionId: true, state: true },
-        }),
-      ]);
+          createdAt: { lt: row.requestedAt },
+          NOT: { auditRequestId: requestId },
+        },
+        orderBy: { decisionRevision: "desc" },
+        select: { assessmentRuleId: true, compliance: true },
+      }),
+    ]);
     const byId = new Map(coverage.map((item) => [item.assessmentRuleId, item]));
     const decided = new Map<string, (typeof requestDecisions)[number]>();
     for (const decision of requestDecisions)
       if (!decided.has(decision.assessmentRuleId))
         decided.set(decision.assessmentRuleId, decision);
+    const previousByRule = new Map<string, string | null>();
+    for (const earlier of earlierDecisions)
+      if (!previousByRule.has(earlier.assessmentRuleId))
+        previousByRule.set(earlier.assessmentRuleId, earlier.compliance);
     const waiting = new Set(
       openRequests.flatMap((item) => [
         item.assessmentRuleId,
@@ -934,6 +972,7 @@ export class AssessmentRuleAuditService {
           progress === RULE_AUDIT_PROGRESS_STATES.RESULT_READY
             ? decisionId
             : null,
+        previousCompliance: previousByRule.get(item.assessmentRuleId) ?? null,
       };
     });
     return ruleAuditRequestViewSchema.parse({

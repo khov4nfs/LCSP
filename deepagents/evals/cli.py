@@ -69,6 +69,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     p_manifest.add_argument("--model-route", default="offline-scripted")
     p_manifest.add_argument("--git-commit-sha", default=None)
     p_manifest.add_argument("--evaluation-split-manifest", type=Path, default=None)
+    p_manifest.add_argument(
+        "--delegation",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="Enable or disable native repository-researcher task delegation.",
+    )
     p_manifest.add_argument("--output", type=Path, required=True)
 
     p_run = sub.add_parser(
@@ -90,6 +96,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     p_run.add_argument("--git-commit-sha", default=None)
     p_run.add_argument("--evaluation-split-manifest", type=Path, default=None)
     p_run.add_argument("--allow-live", action="store_true")
+    p_run.add_argument(
+        "--delegation",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="Enable or disable native repository-researcher task delegation.",
+    )
     p_run.add_argument("--output-dir", type=Path, required=True)
 
     p_score = sub.add_parser(
@@ -244,6 +256,16 @@ def main(argv: Sequence[str] | None = None) -> int:
     p_p18.add_argument("--allow-live", action="store_true")
     p_p18.add_argument("--output-dir", type=Path, required=True)
 
+    p_pair = sub.add_parser(
+        "compare-ablation",
+        help="Compare two completed P14 runs (delegation enabled vs disabled)",
+    )
+    p_pair.add_argument("--enabled-dir", type=Path, required=True)
+    p_pair.add_argument("--disabled-dir", type=Path, required=True)
+    p_pair.add_argument("--enabled-reviews", type=Path, default=None)
+    p_pair.add_argument("--disabled-reviews", type=Path, default=None)
+    p_pair.add_argument("--output", type=Path, default=None)
+
     args = parser.parse_args(argv)
 
     if args.command == "legal-traceability":
@@ -367,6 +389,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 if args.evaluation_split_manifest
                 else None
             ),
+            delegation_enabled=args.delegation,
         )
         cases = load_benchmark_cases(args.cases, split=args.split)
         manifest = build_benchmark_manifest(
@@ -401,6 +424,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 if args.evaluation_split_manifest
                 else None
             ),
+            delegation_enabled=args.delegation,
         )
         cases = load_benchmark_cases(args.cases, split=args.split)
         reviews = load_manual_reviews(args.reviews)
@@ -535,6 +559,28 @@ def main(argv: Sequence[str] | None = None) -> int:
                     "promotionGate": summary["promotionGate"],
                 },
                 ensure_ascii=False,
+            )
+        )
+        return 0
+
+    if args.command == "compare-ablation":
+        from evals.benchmark_runner import compare_ablation_runs
+
+        comparison = compare_ablation_runs(
+            enabled_dir=args.enabled_dir,
+            disabled_dir=args.disabled_dir,
+            output_path=args.output,
+            enabled_reviews=load_manual_reviews(args.enabled_reviews),
+            disabled_reviews=load_manual_reviews(args.disabled_reviews),
+        )
+        print(
+            json.dumps(
+                {
+                    "schemaVersion": comparison["schemaVersion"],
+                    "manifestDigestsDistinct": comparison["pairedParity"]["manifestDigestsDistinct"],
+                    "toolCallCountDelta": comparison["deltas"]["toolCallCountDelta"],
+                    "taskCallCountDelta": comparison["deltas"]["taskCallCountDelta"],
+                }
             )
         )
         return 0

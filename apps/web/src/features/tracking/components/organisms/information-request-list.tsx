@@ -1,6 +1,18 @@
 import { ChevronRightIcon, SearchIcon } from "lucide-react";
 
+import {
+  DataTable,
+  DataTableCell,
+  DataTableHead,
+  DataTableHeaderRow,
+  DataTableRow,
+} from "@/components/molecules/data-table";
 import { RequestStatusBadge } from "@/components/molecules/request-status-badge";
+import {
+  DATA_TABLE_CELL_TONES,
+  DATA_TABLE_ROW_DENSITIES,
+} from "@/components/types/data-table.types";
+import { TableBody, TableHeader } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -165,69 +177,74 @@ export function InformationRequestList({
             </TrackingEmptyState>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-160 border-collapse text-left text-sm">
-              <thead>
-                <tr className="border-b border-border bg-accent/60 text-xs font-semibold text-muted-foreground">
-                  <th className="px-4 py-2.5">
-                    {trackingMessage("requestsColQuestion")}
-                  </th>
-                  <th className="px-4 py-2.5">
-                    {trackingMessage("colAssessment")}
-                  </th>
-                  <th className="px-4 py-2.5">
-                    {trackingMessage("requestsColUpdated")}
-                  </th>
-                  <th className="px-4 py-2.5">{trackingMessage("colStatus")}</th>
-                  <th className="px-4 py-2.5 text-right">
-                    {trackingMessage("requestsColAction")}
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {rows.map((row) => (
-                  <tr
-                    key={row.requestId}
-                    className="transition-colors hover:bg-muted/35"
+          <DataTable
+            className="rounded-none border-0"
+            tableClassName="min-w-160"
+          >
+            <TableHeader>
+              <DataTableHeaderRow>
+                <DataTableHead>
+                  {trackingMessage("requestsColQuestion")}
+                </DataTableHead>
+                <DataTableHead>{trackingMessage("colAssessment")}</DataTableHead>
+                <DataTableHead>
+                  {trackingMessage("requestsColUpdated")}
+                </DataTableHead>
+                <DataTableHead>{trackingMessage("colStatus")}</DataTableHead>
+                <DataTableHead className="text-right">
+                  {trackingMessage("requestsColAction")}
+                </DataTableHead>
+              </DataTableHeaderRow>
+            </TableHeader>
+            <TableBody>
+              {rows.map((row) => (
+                <DataTableRow
+                  key={row.requestId}
+                  density={DATA_TABLE_ROW_DENSITIES.compact}
+                >
+                  <DataTableCell
+                    tone={DATA_TABLE_CELL_TONES.primary}
+                    className="max-w-sm"
                   >
-                    <td className="max-w-sm px-4 py-3 font-semibold text-foreground">
-                      <p className="truncate" title={undefined}>
-                        {row.unresolvedFact || row.question}
-                      </p>
-                    </td>
-                    <td className="px-4 py-3 text-muted-foreground">
-                      <p className="truncate">{row.assessmentName}</p>
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">
-                      {formatLocaleDateTime(row.createdAt)}
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3">
-                      <RequestStatusBadge open={row.open} />
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3 text-right">
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => onSelectRequest(row)}
-                        className="gap-1 font-medium text-brand-deep hover:text-brand"
-                      >
-                        <span>
-                          {row.open
-                            ? trackingMessage("requestsActionAnswer")
-                            : trackingMessage("requestsActionViewAnswer")}
-                        </span>
-                        <ChevronRightIcon
-                          className="size-3.5"
-                          aria-hidden="true"
-                        />
-                      </Button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                    <p className="truncate">
+                      {row.unresolvedFact || row.question}
+                    </p>
+                  </DataTableCell>
+                  <DataTableCell tone={DATA_TABLE_CELL_TONES.muted}>
+                    <p className="truncate">{row.assessmentName}</p>
+                  </DataTableCell>
+                  <DataTableCell tone={DATA_TABLE_CELL_TONES.muted}>
+                    {formatLocaleDateTime(row.createdAt)}
+                  </DataTableCell>
+                  <DataTableCell>
+                    <RequestStatusBadge open={row.open} />
+                  </DataTableCell>
+                  <DataTableCell
+                    tone={DATA_TABLE_CELL_TONES.action}
+                    className="text-right"
+                  >
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => onSelectRequest(row)}
+                      className="h-auto gap-1 px-0 text-sm font-medium text-brand-deep hover:bg-transparent hover:text-brand hover:underline"
+                    >
+                      <span>
+                        {row.open
+                          ? trackingMessage("requestsActionAnswer")
+                          : trackingMessage("requestsActionViewAnswer")}
+                      </span>
+                      <ChevronRightIcon
+                        className="size-3.5"
+                        aria-hidden="true"
+                      />
+                    </Button>
+                  </DataTableCell>
+                </DataTableRow>
+              ))}
+            </TableBody>
+          </DataTable>
         )}
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-3">

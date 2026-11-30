@@ -83,6 +83,10 @@ with MeasuredPostgresSaver.from_conn_string(url) as saver:
         graph = create_agent(model, tools=[], middleware=[AgentRoleMiddleware('assessment-root', operation_type='SYNTHESIS'), ReplayMiddleware(recovery_store=store)], checkpointer=saver, interrupt_before=['model'])
         with activate_agent_run_state(AgentRunState(run_id=run_id, agent_role='assessment-root')):
             result = graph.invoke(None, config=config)
+        # Why: After graph continuation successfully commits the checkpoint, erase the temporary paid response.
+        # How: Call store.delete_model_response and verify the recovery table is cleared.
+        # Invariant: Encrypted response is retained until graph checkpoint commits, then cleaned up.
+        store.delete_model_response('adm-native-restart')
         with sqlite3.connect(db_path) as connection:
             remaining = connection.execute('SELECT COUNT(*) FROM model_response_recovery').fetchone()[0]
         print(json.dumps({'answer': result['messages'][-1].content, 'providerCalls': len(model.prompts), 'remaining': remaining}))

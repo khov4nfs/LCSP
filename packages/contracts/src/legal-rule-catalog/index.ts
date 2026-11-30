@@ -108,6 +108,10 @@ export type LegalRuleWrite = z.infer<typeof legalRuleWriteSchema>;
 export const legalRuleSourceProvisionQuerySchema = z.strictObject({
   sourceVersionId: id,
   documentId: z.string().trim().min(1).max(256),
+  // Why: Re-opening the picker to add more rules must not offer rules the catalog already holds.
+  // How: When a catalog is named, leaves already saved in it are removed from the projection.
+  // Invariant: Omitting it keeps the full, unfiltered projection.
+  catalogId: id.optional(),
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce
     .number()
@@ -127,6 +131,55 @@ export const legalRuleSourceProvisionImportSchema = z.strictObject({
 export type LegalRuleSourceProvisionImport = z.infer<
   typeof legalRuleSourceProvisionImportSchema
 >;
+// Why: "Select the whole open document" needs every eligible leaf identity, not just one 50-item page.
+// How: The identity query returns only the stable leaf keys, never descriptions or reference previews.
+// Invariant: Identities come from the same server projection as importable provisions.
+export const legalRuleSourceProvisionIdentityQuerySchema = z.strictObject({
+  sourceVersionId: id,
+  documentId: z.string().trim().min(1).max(256),
+  // Leaves already saved in this catalog are excluded, matching the paged picker.
+  catalogId: id.optional(),
+});
+export type LegalRuleSourceProvisionIdentityQuery = z.infer<
+  typeof legalRuleSourceProvisionIdentityQuerySchema
+>;
+export const legalRuleSourceProvisionIdentitySchema = z.strictObject({
+  legalRuleId: z.string().trim().min(1).max(128),
+  locator: z.string().trim().min(1).max(512),
+});
+export const legalRuleSourceProvisionIdentityListSchema = z.strictObject({
+  sourceVersionId: id,
+  documentId: z.string().trim().min(1).max(256),
+  total: z.number().int().min(0),
+  // Leaves hidden because the catalog already holds them.
+  alreadyInCatalogCount: z.number().int().min(0).optional(),
+  items: z.array(legalRuleSourceProvisionIdentitySchema),
+});
+export type LegalRuleSourceProvisionIdentityList = z.infer<
+  typeof legalRuleSourceProvisionIdentityListSchema
+>;
+// Why: One request per selected leaf recomputed the whole document and took a catalog lock each time.
+// How: A batch names many leaves of one catalog and is written in a single revision-checked transaction.
+// Invariant: Clients still send identities only; the server recomposes text, citations and rule ids.
+export const legalRuleSourceProvisionBatchImportSchema = z.strictObject({
+  items: z
+    .array(
+      z.strictObject({
+        documentId: z.string().trim().min(1).max(256),
+        locator: z.string().trim().min(1).max(512),
+      }),
+    )
+    .min(1)
+    .max(LEGAL_RULE_LIMITS.importBatchItems),
+  expectedRevision: z.number().int().positive(),
+});
+export type LegalRuleSourceProvisionBatchImport = z.infer<
+  typeof legalRuleSourceProvisionBatchImportSchema
+>;
+export const legalRuleSourceProvisionBatchImportResultSchema = z.strictObject({
+  importedCount: z.number().int().min(1),
+  catalogRevision: z.number().int().positive(),
+});
 // Bound preview payloads separately from exact source citations and rule descriptions.
 export const LEGAL_RULE_REFERENCE_PREVIEW_LIMITS = {
   references: 8,
@@ -177,7 +230,10 @@ export type LegalRuleSourceProvisionLimitation = z.infer<
 export const legalRuleSourceProvisionPageSchema = z.strictObject({
   sourceVersionId: id,
   documentId: z.string().trim().min(1).max(256),
+  // Total counts only leaves still offered; hidden ones are reported separately.
   total: z.number().int().min(0),
+  // Older responses and fixtures can omit this display-only count.
+  alreadyInCatalogCount: z.number().int().min(0).optional(),
   page: z.number().int().positive(),
   pageSize: z.number().int().positive(),
   items: z.array(legalRuleSourceProvisionSchema),

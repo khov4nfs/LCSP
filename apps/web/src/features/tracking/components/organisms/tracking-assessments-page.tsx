@@ -3,6 +3,7 @@
 import { useDeferredValue, useState } from "react";
 import { useRouter } from "next/navigation";
 
+import { WorkspacePageContainer } from "@/components/atoms/workspace-page-container";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCustomerTrackingOverviewQuery } from "@/lib/api/tracking-queries";
@@ -72,7 +73,7 @@ export function TrackingAssessmentsPage() {
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 lg:px-6">
+    <WorkspacePageContainer>
       <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <h1 className="font-heading text-3xl font-semibold tracking-tight text-foreground">
@@ -139,6 +140,6 @@ export function TrackingAssessmentsPage() {
           onResetFilters={resetFilters}
         />
       ) : null}
-    </main>
+    </WorkspacePageContainer>
   );
 }

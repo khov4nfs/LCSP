@@ -1,134 +1,109 @@
-import { SearchIcon } from "lucide-react";
-
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
 import { resolveAppMessage } from "@/lib/i18n";
 import { appLocale } from "@/lib/locale";
 
 /**
- * Business purpose: Render the Selected-Rule Audit selection overview banner and filter toolbar matching Figma Frame 76 (`1662:7135`).
+ * Business purpose: Render the Selected-Rule Audit `Selection overview` banner of Figma frames 76 and 95 (`1692:4830`, `1726:12744`) so the customer always sees how many rules are chosen before starting an audit.
  * Business rules:
- * - Zero selected rules keeps `Run selected rules` disabled and surfaces clear guidance without inventing a default selection.
- * - Preserves search and `Select all matching` actions without mutating prior assessment results.
+ * - Zero selected rules shows the "select requirements" guidance and keeps `Clear selection` disabled; no default selection is invented.
+ * - The banner only reports and clears the selection; starting the audit is owned by the page header action.
+ * - The count wording makes no applicability or compliance claim; the hint only reports how many chosen rules were previously non-compliant.
  * Execution flow:
- * 1. Render `Selection overview` Midnight-Teal card with selected/total count and primary/clear actions.
- * 2. Render search input and `Select all matching` toggle bar.
+ * 1. Render the selected/total count with the empty or selected hint (plus an optional group summary).
+ * 2. Render `Review discovery` (when wired) and `Clear selection`.
  * Failure cases:
- * - Empty selection disables `Run selected rules` and `Clear selection`.
+ * - `disabled` or an empty selection disables `Clear selection`; nothing else can fail here.
  * Side effects:
- * - Invokes `onRunSelected`, `onClearSelection`, `onSearchChange`, and `onToggleSelectAll`.
+ * - Invokes `onClearSelection` and `onReviewDiscovery`; no persistence.
  */
 export function RuleSelectionToolbar({
   selectedCount,
   totalCount,
-  search,
-  allMatchingSelected,
-  submitting = false,
-  onSearchChange,
-  onToggleSelectAll,
-  onRunSelected,
+  groupSummary,
+  nonCompliantSelectedCount = 0,
+  disabled = false,
   onClearSelection,
+  onReviewDiscovery,
 }: {
   selectedCount: number;
   totalCount: number;
-  search: string;
-  allMatchingSelected: boolean;
-  submitting?: boolean;
-  onSearchChange: (value: string) => void;
-  onToggleSelectAll: () => void;
-  onRunSelected: () => void;
+  groupSummary?: string;
+  /** Selected rules whose previous result is non-compliant; reported as a re-evaluation hint (Figma 76). */
+  nonCompliantSelectedCount?: number;
+  disabled?: boolean;
   onClearSelection: () => void;
+  onReviewDiscovery?: () => void;
 }) {
   const countLabel = resolveAppMessage(
     "pages.assessmentWorkspace.selectedAudit.selectionOverview",
   )
     .replace("{selected}", selectedCount.toLocaleString(appLocale))
     .replace("{total}", totalCount.toLocaleString(appLocale));
+  const hint =
+    selectedCount === 0
+      ? resolveAppMessage(
+          "pages.assessmentWorkspace.selectedAudit.noneSelected",
+        )
+      : nonCompliantSelectedCount > 0
+        ? resolveAppMessage(
+            "pages.assessmentWorkspace.selectedAudit.nonCompliantSelectedHint",
+          ).replace(
+            "{count}",
+            nonCompliantSelectedCount.toLocaleString(appLocale),
+          )
+        : resolveAppMessage(
+            "pages.assessmentWorkspace.selectedAudit.selectedHint",
+          );
 
   return (
-    <div className="space-y-4">
-      <section
-        aria-label={resolveAppMessage(
-          "pages.assessmentWorkspace.selectedAudit.title",
-        )}
-        className="relative flex flex-col justify-between gap-4 overflow-hidden rounded-2xl bg-linear-to-r from-bento-from to-bento-to px-5 py-4 text-bento-foreground shadow-sm sm:flex-row sm:items-center"
-      >
-        <span
-          aria-hidden="true"
-          className="absolute top-3.5 left-0 h-10 w-1 rounded-r-xs bg-status-info"
-        />
-        <div className="min-w-0 space-y-1 pl-2">
-          <p className="text-xl font-semibold text-bento-heading">
-            {countLabel}
-          </p>
-          <p className="text-sm text-bento-muted">
-            {selectedCount === 0
-              ? resolveAppMessage(
-                  "pages.assessmentWorkspace.selectedAudit.noneSelected",
-                )
-              : resolveAppMessage(
-                  "pages.assessmentWorkspace.selectedAudit.subtitle",
-                )}
-          </p>
-        </div>
+    <section
+      aria-label={resolveAppMessage(
+        "pages.assessmentWorkspace.selectedAudit.title",
+      )}
+      data-slot="rule-selection-overview"
+      className="relative flex flex-col justify-between gap-4 overflow-hidden rounded-2xl bg-linear-to-r from-bento-from to-bento-to px-5 py-4 text-bento-foreground shadow-sm sm:flex-row sm:items-center"
+    >
+      <span
+        aria-hidden="true"
+        className="absolute top-3.5 left-0 h-10 w-1 rounded-r-xs bg-status-info"
+      />
+      <div className="min-w-0 space-y-1 pl-2">
+        <p
+          role="status"
+          className="text-2xl leading-tight font-semibold text-bento-heading"
+        >
+          {countLabel}
+        </p>
+        <p className="text-sm text-bento-muted">
+          {groupSummary ? `${hint} · ${groupSummary}` : hint}
+        </p>
+      </div>
 
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
-          <Button
-            type="button"
-            disabled={selectedCount === 0 || submitting}
-            onClick={onRunSelected}
-            className="bg-brand-mint text-brand-deep hover:bg-brand-mint/90"
-          >
-            {resolveAppMessage(
-              "pages.assessmentWorkspace.selectedAudit.runSelected",
-            )}
-          </Button>
+      <div className="flex shrink-0 flex-wrap items-center gap-2">
+        {onReviewDiscovery ? (
           <Button
             type="button"
             variant="outline"
-            disabled={selectedCount === 0 || submitting}
-            onClick={onClearSelection}
-            className="border-bento-border bg-bento-card text-bento-heading hover:bg-bento-card/80"
+            onClick={onReviewDiscovery}
+            className="bg-card text-foreground"
           >
             {resolveAppMessage(
-              "pages.assessmentWorkspace.selectedAudit.clearSelection",
+              "pages.assessmentConversation.ruleAudit.discovery.reviewDiscovery",
             )}
           </Button>
-        </div>
-      </section>
-
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="relative min-w-60 flex-1 sm:max-w-sm">
-          <SearchIcon
-            aria-hidden="true"
-            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-          />
-          <Input
-            aria-label={resolveAppMessage(
-              "pages.assessmentConversation.ruleAudit.search",
-            )}
-            value={search}
-            onChange={(event) => onSearchChange(event.target.value)}
-            placeholder={resolveAppMessage(
-              "pages.assessmentConversation.ruleAudit.search",
-            )}
-            className="h-9 pl-9"
-          />
-        </div>
-
-        <label className="flex cursor-pointer items-center gap-2 text-sm font-medium text-brand-deep select-none">
-          <Checkbox
-            checked={allMatchingSelected}
-            onCheckedChange={onToggleSelectAll}
-          />
-          <span>
-            {resolveAppMessage(
-              "pages.assessmentWorkspace.selectedAudit.selectAllMatching",
-            )}
-          </span>
-        </label>
+        ) : null}
+        <Button
+          type="button"
+          variant="outline"
+          disabled={disabled || selectedCount === 0}
+          onClick={onClearSelection}
+          className="bg-card text-foreground"
+        >
+          {resolveAppMessage(
+            "pages.assessmentWorkspace.selectedAudit.clearSelection",
+          )}
+        </Button>
       </div>
-    </div>
+    </section>
   );
 }

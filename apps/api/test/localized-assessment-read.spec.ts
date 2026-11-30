@@ -980,11 +980,12 @@ for (const locale of ["en", "vi"] as const)
         service().catalog(assessmentId, "foreign", "foreign", 0, 1, locale),
       );
       approved = false;
+      // The first rule's translation revision was tampered with above, so page the second rule.
       const hidden = await service().catalog(
         assessmentId,
         owner,
         "review",
-        0,
+        1,
         1,
         locale,
       );
@@ -992,7 +993,12 @@ for (const locale of ["en", "vi"] as const)
         hidden.groupingState,
         RULE_CATALOG_REVIEW_STATES.REVIEW_REQUIRED,
       );
-      assert.deepEqual(hidden.rules, []);
+      // An unreviewed grouping no longer hides rules: they are listed flat, without group bands or memberships,
+      // and nothing is excluded from selection.
+      assert.equal(hidden.rules.length, 1);
+      assert.deepEqual(hidden.groups, []);
+      assert.equal(hidden.excludedRuleCount, 0);
+      assert.equal(hidden.rules[0].membership, null);
     } finally {
       await api.close();
     }

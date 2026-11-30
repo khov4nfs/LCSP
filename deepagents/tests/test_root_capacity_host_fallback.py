@@ -25,10 +25,13 @@ def test_linux_without_cgroup_does_not_treat_host_psi_as_authoritative(monkeypat
 
 @pytest.mark.skipif(sys.platform != "linux", reason="reads Linux procfs/cgroup state")
 def test_host_fallback_supplies_missing_pressure_metrics_only_when_enabled(monkeypatch):
-    # Simulate a host without cgroup-v2 PSI (e.g. Docker Desktop on cgroup v1).
+    # Why: Verify host capacity fallback populates missing pressure metrics on Linux development hosts without cgroup v2.
+    # How: Mock _cgroup_limits to simulate unobserved cgroup, and clear host PSI paths so fallback default logic is tested deterministically.
+    # Invariant: Strict Linux nulls out missing pressure without cgroup, while development fallback supplies baseline defaults.
     monkeypatch.setattr(root_capacity, "_cgroup_limits", lambda *_: dict(
         cgroupObserved=False, cgroupMemoryLimitBytes=None, cgroupMemoryAvailableBytes=None,
         cgroupCpuLimitCores=None, cpuPressure=None, diskPressure=None))
+    monkeypatch.setattr(root_capacity, "_pressure", lambda *_: None)
     monkeypatch.delenv("LCSP_ROOT_CAPACITY_RABBITMQ_MANAGEMENT_URL", raising=False)
 
     monkeypatch.delenv("LCSP_HOST_CAPACITY_FALLBACK", raising=False)

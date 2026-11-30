@@ -302,11 +302,13 @@ def run_assessment_root(
     store: Any | None = None,
     governance: Any | None = None,
     extra_callbacks: list[Any] | None = None,
+    delegation_enabled: bool = True,
 ) -> dict[str, Any]:
     """Business purpose: Investigate one customer assessment on its server-owned durable thread.
 
     Business rules:
     - Claim authority owns execution identity; a concurrent held lease cannot start duplicate work.
+    - Benchmark callers may disable the native delegate for both initial and resumed trials; production retains the default.
     - An unclean running Root may settle proven HITL/Stop/COMPLETE, but unfinished model/tool work fails closed for operator replay.
     - Resume native pending work only when the claim binds its exact checkpoint, or when an existing
       server-authorized transport or human-wait recovery applies; an unbound checkpoint is rejected.
@@ -410,6 +412,8 @@ def run_assessment_root(
             store=store,
             governance=governance,
             middleware=[RootRuntimeControl(client, run.execution_id, run=run)],
+            # Preserve the evaluation arm across construction/recovery; no customer-facing toggle.
+            delegation_enabled=delegation_enabled,
         )
         graph_config = agent_graph_config({
             # Selected requests use their immutable request UUID as an isolated native root thread.
@@ -706,6 +710,7 @@ def run_assessment_root(
             save_runtime_manifest(Path(receipt_dir) / f"{run.execution_id}.json", manifest)
     return {
         "promptManifestSha256": manifest["manifestSha256"] if manifest else None,
+        "runtimeToolInventory": list(run.runtime_tool_inventory) if run is not None else [],
         "state": final_state,
         "executionId": claim["executionId"],
         "threadId": claim["threadId"],

@@ -1,0 +1,2696 @@
+[
+  {
+    "rowId": "R019",
+    "nodeId": "1662-1523",
+    "label": "18 Assessments list",
+    "method": "metadata-layer-names",
+    "reactions": [
+      {
+        "triggerLayer": "Prototype / Navigation / Overview → 15",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 15,
+        "note": "No matrix row has a label starting '15 '; closest candidate is R006 '106 Overview' (1748-12843) but number differs, not asserted.",
+        "scope": "UNRESOLVED_IN_SCOPE",
+        "targetRowId": null,
+        "targetNodeId": null
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Follow-up requests → 24",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 24,
+        "note": "",
+        "scope": "IN_SCOPE_ROW",
+        "targetRowId": "R051",
+        "targetNodeId": "1662-2162"
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Legal library → 25",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 25,
+        "note": "Legal library module",
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Reports → 27",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 27,
+        "note": "",
+        "scope": "IN_SCOPE_ROW",
+        "targetRowId": "R091",
+        "targetNodeId": "1662-2301"
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Artifacts → 28",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 28,
+        "note": "Artifacts module",
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Settings → 29",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 29,
+        "note": "Settings module",
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null
+      },
+      {
+        "triggerLayer": "Prototype / Account menu → 17",
+        "triggerKind": "MENU",
+        "targetFrameNumber": 17,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Account & preferences menu"
+      },
+      {
+        "triggerLayer": "Prototype / Sidebar navigation",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "destination not encoded in layer name"
+      },
+      {
+        "triggerLayer": "Prototype / Workspace home",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "destination not encoded in layer name"
+      },
+      {
+        "triggerLayer": "Prototype / Locale switcher",
+        "triggerKind": "MENU",
+        "targetFrameNumber": null,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Locale switch; destination not encoded in layer name"
+      },
+      {
+        "triggerLayer": "Action / Quick actions",
+        "triggerKind": "ACTION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "destination not encoded in layer name; Matrix row R018 'Quick actions' overlay (1828-13598) is a candidate; not asserted"
+      },
+      {
+        "triggerLayer": "Action / New assessment",
+        "triggerKind": "ACTION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "destination not encoded in layer name; visible instance 1711:8257; likely create flow (19 Create, R020) but not encoded"
+      },
+      {
+        "triggerLayer": "Prototype / Row action · <assessment name> (4 visible rows; 8 incl. hidden rows; plus 8 duplicates under 'Prototype sorted / TableBody A–Z')",
+        "triggerKind": "ACTION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "destination not encoded in layer name; row overflow trigger; rename/delete flow frames 58-66 are in ACTIONS group"
+      },
+      {
+        "triggerLayer": "Prototype / Row action trigger → 58",
+        "triggerKind": "MENU",
+        "targetFrameNumber": 58,
+        "scope": "IN_SCOPE_ROW",
+        "targetRowId": "R093",
+        "targetNodeId": "1662-4951",
+        "note": "hidden layer; row actions menu -> 58 Rename entry (ACTIONS group row)"
+      },
+      {
+        "triggerLayer": "Prototype / Assessment actions / <assessment name> (8 hidden layers)",
+        "triggerKind": "MENU",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "destination not encoded in layer name; hidden"
+      },
+      {
+        "triggerLayer": "Prototype pagination / Page 1 and Page 2 (Previous/1/2/Next frames)",
+        "triggerKind": "OTHER",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "in-frame pagination variants; destination not encoded in layer name"
+      },
+      {
+        "triggerLayer": "Search / Filter / Select instances (Search assessment or repository, All statuses, All dates, Sort)",
+        "triggerKind": "ACTION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "destination not encoded in layer name; in-frame filter controls"
+      }
+    ],
+    "skipped": false,
+    "notes": "Hotspots sit at top level of the frame. Hidden legacy layers: none signalling dark/archived."
+  },
+  {
+    "rowId": "R020",
+    "nodeId": "1662-1616",
+    "label": "19 Create",
+    "method": "metadata-layer-names",
+    "reactions": [
+      {
+        "triggerLayer": "Prototype / Navigation / Overview → 15",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 15,
+        "note": "No matrix row has a label starting '15 '; closest candidate is R006 '106 Overview' (1748-12843) but number differs, not asserted.",
+        "scope": "UNRESOLVED_IN_SCOPE",
+        "targetRowId": null,
+        "targetNodeId": null
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Assessments → 18",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 18,
+        "note": "",
+        "scope": "IN_SCOPE_ROW",
+        "targetRowId": "R019",
+        "targetNodeId": "1662-1523"
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Follow-up requests → 24",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 24,
+        "note": "",
+        "scope": "IN_SCOPE_ROW",
+        "targetRowId": "R051",
+        "targetNodeId": "1662-2162"
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Legal library → 25",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 25,
+        "note": "Legal library module",
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Reports → 27",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 27,
+        "note": "",
+        "scope": "IN_SCOPE_ROW",
+        "targetRowId": "R091",
+        "targetNodeId": "1662-2301"
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Artifacts → 28",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 28,
+        "note": "Artifacts module",
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Settings → 29",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 29,
+        "note": "Settings module",
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null
+      },
+      {
+        "triggerLayer": "Prototype / Account menu → 17",
+        "triggerKind": "MENU",
+        "targetFrameNumber": 17,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Account & preferences menu"
+      },
+      {
+        "triggerLayer": "Prototype / Sidebar navigation",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "destination not encoded in layer name"
+      },
+      {
+        "triggerLayer": "Prototype / Workspace home",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "destination not encoded in layer name"
+      },
+      {
+        "triggerLayer": "Prototype / Locale switcher",
+        "triggerKind": "MENU",
+        "targetFrameNumber": null,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Locale switch; destination not encoded in layer name"
+      },
+      {
+        "triggerLayer": "Action / Create assessment",
+        "triggerKind": "ACTION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "destination not encoded in layer name; visible instance 1711:8259; text 'Create Assessment → Complete Assessment Setup' (hidden layer 1662:1643) suggests flow to 67 Choose provider (R021) but destination is not an encoded layer name"
+      },
+      {
+        "triggerLayer": "Action / Cancel",
+        "triggerKind": "ACTION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "destination not encoded in layer name; visible instance 1711:8261"
+      }
+    ],
+    "skipped": false,
+    "notes": "Hidden text layer 'Create Assessment → Complete Assessment Setup' is a label, not a hotspot."
+  },
+  {
+    "rowId": "R021",
+    "nodeId": "1662-6005",
+    "label": "67 Choose provider",
+    "method": "metadata-layer-names",
+    "reactions": [
+      {
+        "triggerLayer": "Prototype / Navigation / Overview → 15",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 15,
+        "note": "No matrix row has a label starting '15 '; closest candidate is R006 '106 Overview' (1748-12843) but number differs, not asserted.",
+        "scope": "UNRESOLVED_IN_SCOPE",
+        "targetRowId": null,
+        "targetNodeId": null
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Assessments → 18",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 18,
+        "note": "",
+        "scope": "IN_SCOPE_ROW",
+        "targetRowId": "R019",
+        "targetNodeId": "1662-1523"
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Follow-up requests → 24",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 24,
+        "note": "",
+        "scope": "IN_SCOPE_ROW",
+        "targetRowId": "R051",
+        "targetNodeId": "1662-2162"
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Legal library → 25",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 25,
+        "note": "Legal library module",
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Reports → 27",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 27,
+        "note": "",
+        "scope": "IN_SCOPE_ROW",
+        "targetRowId": "R091",
+        "targetNodeId": "1662-2301"
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Artifacts → 28",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 28,
+        "note": "Artifacts module",
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Settings → 29",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 29,
+        "note": "Settings module",
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null
+      },
+      {
+        "triggerLayer": "Prototype / Account menu → 17",
+        "triggerKind": "MENU",
+        "targetFrameNumber": 17,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Account & preferences menu"
+      },
+      {
+        "triggerLayer": "Prototype / Sidebar navigation",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "destination not encoded in layer name"
+      },
+      {
+        "triggerLayer": "Prototype / Workspace home",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "destination not encoded in layer name"
+      },
+      {
+        "triggerLayer": "Prototype / Locale switcher",
+        "triggerKind": "MENU",
+        "targetFrameNumber": null,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Locale switch; destination not encoded in layer name"
+      },
+      {
+        "triggerLayer": "Select provider / GitHub",
+        "triggerKind": "ACTION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "destination not encoded in layer name; radio card"
+      },
+      {
+        "triggerLayer": "Select provider / GitLab",
+        "triggerKind": "ACTION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "destination not encoded in layer name; radio card; GitLab flow frames 103/98-102 exist as R030-R035 but not encoded"
+      },
+      {
+        "triggerLayer": "Action / Continue",
+        "triggerKind": "ACTION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "destination not encoded in layer name"
+      },
+      {
+        "triggerLayer": "Action / Back",
+        "triggerKind": "ACTION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "destination not encoded in layer name"
+      }
+    ],
+    "skipped": false,
+    "notes": "Next / Preview Bitbucket and Azure DevOps are static 'Coming soon' preview surfaces, not recorded as triggers."
+  },
+  {
+    "rowId": "R022",
+    "nodeId": "1662-6130",
+    "label": "68 Secure connection",
+    "method": "metadata-layer-names",
+    "reactions": [
+      {
+        "triggerLayer": "Prototype / Navigation / Overview → 15",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 15,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "workspace home (frame 15); no matrix row labelled 15; R006 '106 Overview' not asserted as equal"
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Assessments → 18",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 18,
+        "scope": "IN_SCOPE_ROW",
+        "targetRowId": "R019",
+        "targetNodeId": "1662-1523",
+        "note": ""
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Follow-up requests → 24",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 24,
+        "scope": "IN_SCOPE_ROW",
+        "targetRowId": "R051",
+        "targetNodeId": "1662-2162",
+        "note": ""
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Legal library → 25",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 25,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Legal library module"
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Reports → 27",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 27,
+        "scope": "IN_SCOPE_ROW",
+        "targetRowId": "R091",
+        "targetNodeId": "1662-2301",
+        "note": ""
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Artifacts → 28",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 28,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Artifacts module"
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Settings → 29",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 29,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Settings module"
+      },
+      {
+        "triggerLayer": "Prototype / Account menu → 17",
+        "triggerKind": "MENU",
+        "targetFrameNumber": 17,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Account & preferences menu"
+      },
+      {
+        "triggerLayer": "Prototype / Sidebar navigation",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "destination not encoded in layer name"
+      },
+      {
+        "triggerLayer": "Prototype / Workspace home",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "destination not encoded in layer name"
+      },
+      {
+        "triggerLayer": "Prototype / Locale switcher",
+        "triggerKind": "MENU",
+        "targetFrameNumber": null,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Locale switch; destination not encoded in layer name"
+      },
+      {
+        "triggerLayer": "Action / Verify connection",
+        "triggerKind": "ACTION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "visible instance 1711:8690"
+      },
+      {
+        "triggerLayer": "Action / Back",
+        "triggerKind": "ACTION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "visible instance 1711:8692"
+      },
+      {
+        "triggerLayer": "Action / Configure secure connection",
+        "triggerKind": "ACTION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "hidden legacy instance 1662:6175; opens hidden 'Provider Credential Dialog / GitHub' (overlay); destination not encoded in layer name"
+      },
+      {
+        "triggerLayer": "Action / Connect provider",
+        "triggerKind": "ACTION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "hidden legacy dialog instance 1662:6190; destination not encoded in layer name"
+      },
+      {
+        "triggerLayer": "Action / Cancel",
+        "triggerKind": "ACTION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "hidden legacy dialog instance 1662:6189; destination not encoded in layer name"
+      }
+    ],
+    "skipped": false,
+    "notes": "Hotspots at top level of the frame. Visible actions are inside 'Data-first / 68 > Current setup step'. Hidden legacy layers (provider question, credential dialog with Action / Configure secure connection, Action / Cancel, Action / Connect provider) are light-theme legacy variants, none dark/archived."
+  },
+  {
+    "rowId": "R023",
+    "nodeId": "1662-6263",
+    "label": "69 URL ready",
+    "method": "metadata-layer-names",
+    "reactions": [
+      {
+        "triggerLayer": "Prototype / Navigation / Overview → 15",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 15,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "workspace home (frame 15); no matrix row labelled 15; R006 '106 Overview' not asserted as equal"
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Assessments → 18",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 18,
+        "scope": "IN_SCOPE_ROW",
+        "targetRowId": "R019",
+        "targetNodeId": "1662-1523",
+        "note": ""
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Follow-up requests → 24",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 24,
+        "scope": "IN_SCOPE_ROW",
+        "targetRowId": "R051",
+        "targetNodeId": "1662-2162",
+        "note": ""
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Legal library → 25",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 25,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Legal library module"
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Reports → 27",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 27,
+        "scope": "IN_SCOPE_ROW",
+        "targetRowId": "R091",
+        "targetNodeId": "1662-2301",
+        "note": ""
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Artifacts → 28",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 28,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Artifacts module"
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Settings → 29",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 29,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Settings module"
+      },
+      {
+        "triggerLayer": "Prototype / Account menu → 17",
+        "triggerKind": "MENU",
+        "targetFrameNumber": 17,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Account & preferences menu"
+      },
+      {
+        "triggerLayer": "Prototype / Sidebar navigation",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "destination not encoded in layer name"
+      },
+      {
+        "triggerLayer": "Prototype / Workspace home",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "destination not encoded in layer name"
+      },
+      {
+        "triggerLayer": "Prototype / Locale switcher",
+        "triggerKind": "MENU",
+        "targetFrameNumber": null,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Locale switch; destination not encoded in layer name"
+      },
+      {
+        "triggerLayer": "Action / Connect repository",
+        "triggerKind": "ACTION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "visible instance 1711:8694"
+      },
+      {
+        "triggerLayer": "Action / Back",
+        "triggerKind": "ACTION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "visible instance 1711:8696"
+      },
+      {
+        "triggerLayer": "Action / Send",
+        "triggerKind": "ACTION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "hidden legacy composer instance 1662:6312; destination not encoded in layer name"
+      }
+    ],
+    "skipped": false,
+    "notes": "Hotspots at top level of the frame. Visible actions are inside 'Data-first / 69 > Current setup step'. Hidden legacy composer layer 'Action / Send' (1662:6312) is light-theme legacy, not dark/archived."
+  },
+  {
+    "rowId": "R024",
+    "nodeId": "1662-6383",
+    "label": "70 Invalid URL",
+    "method": "metadata-layer-names",
+    "reactions": [
+      {
+        "triggerLayer": "Prototype / Navigation / Overview → 15",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 15,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "workspace home (frame 15); no matrix row labelled 15; R006 '106 Overview' not asserted as equal"
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Assessments → 18",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 18,
+        "scope": "IN_SCOPE_ROW",
+        "targetRowId": "R019",
+        "targetNodeId": "1662-1523",
+        "note": ""
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Follow-up requests → 24",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 24,
+        "scope": "IN_SCOPE_ROW",
+        "targetRowId": "R051",
+        "targetNodeId": "1662-2162",
+        "note": ""
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Legal library → 25",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 25,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Legal library module"
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Reports → 27",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 27,
+        "scope": "IN_SCOPE_ROW",
+        "targetRowId": "R091",
+        "targetNodeId": "1662-2301",
+        "note": ""
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Artifacts → 28",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 28,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Artifacts module"
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Settings → 29",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 29,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Settings module"
+      },
+      {
+        "triggerLayer": "Prototype / Account menu → 17",
+        "triggerKind": "MENU",
+        "targetFrameNumber": 17,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Account & preferences menu"
+      },
+      {
+        "triggerLayer": "Prototype / Sidebar navigation",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "destination not encoded in layer name"
+      },
+      {
+        "triggerLayer": "Prototype / Workspace home",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "destination not encoded in layer name"
+      },
+      {
+        "triggerLayer": "Prototype / Locale switcher",
+        "triggerKind": "MENU",
+        "targetFrameNumber": null,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Locale switch; destination not encoded in layer name"
+      },
+      {
+        "triggerLayer": "Action / Try again",
+        "triggerKind": "ACTION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "visible instance 1711:8698; retry after invalid repository URL"
+      },
+      {
+        "triggerLayer": "Action / Back",
+        "triggerKind": "ACTION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "visible instance 1711:8700"
+      },
+      {
+        "triggerLayer": "Action / Send",
+        "triggerKind": "ACTION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "hidden legacy composer instance 1662:6433; destination not encoded in layer name"
+      }
+    ],
+    "skipped": false,
+    "notes": "Hotspots at top level of the frame. Visible actions are inside 'Data-first / 70 > Current setup step'. Hidden legacy composer layer 'Action / Send' (1662:6433) is light-theme legacy, not dark/archived."
+  },
+  {
+    "rowId": "R025",
+    "nodeId": "1662-6504",
+    "label": "71 Connecting",
+    "method": "metadata-layer-names",
+    "reactions": [],
+    "skipped": false,
+    "notes": "childless in metadata; manual prototype check needed"
+  },
+  {
+    "rowId": "R026",
+    "nodeId": "1662-6631",
+    "label": "72 Waiting rules",
+    "method": "metadata-layer-names",
+    "reactions": [
+      {
+        "triggerLayer": "Prototype / Navigation / Overview → 15",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 15,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "workspace home (frame 15); no matrix row labelled 15; R006 '106 Overview' not asserted as equal"
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Assessments → 18",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 18,
+        "scope": "IN_SCOPE_ROW",
+        "targetRowId": "R019",
+        "targetNodeId": "1662-1523",
+        "note": ""
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Follow-up requests → 24",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 24,
+        "scope": "IN_SCOPE_ROW",
+        "targetRowId": "R051",
+        "targetNodeId": "1662-2162",
+        "note": ""
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Legal library → 25",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 25,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Legal library module"
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Reports → 27",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 27,
+        "scope": "IN_SCOPE_ROW",
+        "targetRowId": "R091",
+        "targetNodeId": "1662-2301",
+        "note": ""
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Artifacts → 28",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 28,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Artifacts module"
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Settings → 29",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 29,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Settings module"
+      },
+      {
+        "triggerLayer": "Prototype / Account menu → 17",
+        "triggerKind": "MENU",
+        "targetFrameNumber": 17,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Account & preferences menu"
+      },
+      {
+        "triggerLayer": "Prototype / Sidebar navigation",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "destination not encoded in layer name"
+      },
+      {
+        "triggerLayer": "Prototype / Workspace home",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "destination not encoded in layer name"
+      },
+      {
+        "triggerLayer": "Prototype / Locale switcher",
+        "triggerKind": "MENU",
+        "targetFrameNumber": null,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Locale switch; destination not encoded in layer name"
+      },
+      {
+        "triggerLayer": "Action / Continue setup",
+        "triggerKind": "ACTION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "visible instance 1711:8704; likely re-enters resume/scan flow but not encoded"
+      }
+    ],
+    "skipped": false,
+    "notes": "Hotspots at top level of the frame. Visible action inside 'Data-first / 72 > Current setup step'. Hidden legacy footer layer 'Action / Continue setup' (1662:6686) is light-theme legacy, not dark/archived."
+  },
+  {
+    "rowId": "R027",
+    "nodeId": "1662-6760",
+    "label": "73 Resume saved setup",
+    "method": "metadata-layer-names",
+    "reactions": [
+      {
+        "triggerLayer": "Prototype / Navigation / Overview → 15",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 15,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "workspace home (frame 15); no matrix row labelled 15; R006 '106 Overview' not asserted as equal"
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Assessments → 18",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 18,
+        "scope": "IN_SCOPE_ROW",
+        "targetRowId": "R019",
+        "targetNodeId": "1662-1523",
+        "note": ""
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Follow-up requests → 24",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 24,
+        "scope": "IN_SCOPE_ROW",
+        "targetRowId": "R051",
+        "targetNodeId": "1662-2162",
+        "note": ""
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Legal library → 25",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 25,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Legal library module"
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Reports → 27",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 27,
+        "scope": "IN_SCOPE_ROW",
+        "targetRowId": "R091",
+        "targetNodeId": "1662-2301",
+        "note": ""
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Artifacts → 28",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 28,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Artifacts module"
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Settings → 29",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 29,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Settings module"
+      },
+      {
+        "triggerLayer": "Prototype / Account menu → 17",
+        "triggerKind": "MENU",
+        "targetFrameNumber": 17,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Account & preferences menu"
+      },
+      {
+        "triggerLayer": "Prototype / Sidebar navigation",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "destination not encoded in layer name"
+      },
+      {
+        "triggerLayer": "Prototype / Workspace home",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "destination not encoded in layer name"
+      },
+      {
+        "triggerLayer": "Prototype / Locale switcher",
+        "triggerKind": "MENU",
+        "targetFrameNumber": null,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Locale switch; destination not encoded in layer name"
+      },
+      {
+        "triggerLayer": "Action / Continue setup",
+        "triggerKind": "ACTION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "visible instance 1711:8706; resumes saved setup, destination not encoded"
+      }
+    ],
+    "skipped": false,
+    "notes": "Hotspots at top level of the frame. Visible action inside 'Data-first / 73 > Current setup step'. Hidden legacy footer layer 'Action / Continue setup' (1662:6813) is light-theme legacy, not dark/archived."
+  },
+  {
+    "rowId": "R028",
+    "nodeId": "1662-6887",
+    "label": "74 Failed / retry",
+    "method": "metadata-layer-names",
+    "reactions": [
+      {
+        "triggerLayer": "Prototype / Navigation / Overview → 15",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 15,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "workspace home (frame 15); no matrix row labelled 15; R006 '106 Overview' not asserted as equal"
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Assessments → 18",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 18,
+        "scope": "IN_SCOPE_ROW",
+        "targetRowId": "R019",
+        "targetNodeId": "1662-1523",
+        "note": ""
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Follow-up requests → 24",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 24,
+        "scope": "IN_SCOPE_ROW",
+        "targetRowId": "R051",
+        "targetNodeId": "1662-2162",
+        "note": ""
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Legal library → 25",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 25,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Legal library module"
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Reports → 27",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 27,
+        "scope": "IN_SCOPE_ROW",
+        "targetRowId": "R091",
+        "targetNodeId": "1662-2301",
+        "note": ""
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Artifacts → 28",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 28,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Artifacts module"
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Settings → 29",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 29,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Settings module"
+      },
+      {
+        "triggerLayer": "Prototype / Account menu → 17",
+        "triggerKind": "MENU",
+        "targetFrameNumber": 17,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Account & preferences menu"
+      },
+      {
+        "triggerLayer": "Prototype / Sidebar navigation",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "destination not encoded in layer name"
+      },
+      {
+        "triggerLayer": "Prototype / Workspace home",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "destination not encoded in layer name"
+      },
+      {
+        "triggerLayer": "Prototype / Locale switcher",
+        "triggerKind": "MENU",
+        "targetFrameNumber": null,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Locale switch; destination not encoded in layer name"
+      },
+      {
+        "triggerLayer": "Action / Retry setup",
+        "triggerKind": "ACTION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "visible instance 1711:8708; retry-safely action, destination not encoded"
+      },
+      {
+        "triggerLayer": "Action / Reload setup status",
+        "triggerKind": "ACTION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "hidden legacy instance 1662:6939; destination not encoded in layer name"
+      },
+      {
+        "triggerLayer": "Action / Continue setup",
+        "triggerKind": "ACTION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "hidden legacy footer instance 1662:6942; destination not encoded in layer name"
+      }
+    ],
+    "skipped": false,
+    "notes": "Hotspots at top level of the frame. Visible action inside 'Data-first / 74 > Current setup step'. Hidden legacy layers 'Action / Reload setup status' (1662:6939) and 'Action / Continue setup' (1662:6942) are light-theme legacy, not dark/archived."
+  },
+  {
+    "rowId": "R029",
+    "nodeId": "1662-7017",
+    "label": "75 Activated",
+    "method": "metadata-layer-names",
+    "reactions": [
+      {
+        "triggerLayer": "Prototype / Navigation / Overview → 15",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 15,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "workspace home (frame 15); no matrix row labelled 15; R006 '106 Overview' not asserted as equal"
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Assessments → 18",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 18,
+        "scope": "IN_SCOPE_ROW",
+        "targetRowId": "R019",
+        "targetNodeId": "1662-1523",
+        "note": ""
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Follow-up requests → 24",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 24,
+        "scope": "IN_SCOPE_ROW",
+        "targetRowId": "R051",
+        "targetNodeId": "1662-2162",
+        "note": ""
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Legal library → 25",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 25,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Legal library module"
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Reports → 27",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 27,
+        "scope": "IN_SCOPE_ROW",
+        "targetRowId": "R091",
+        "targetNodeId": "1662-2301",
+        "note": ""
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Artifacts → 28",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 28,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Artifacts module"
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Settings → 29",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 29,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Settings module"
+      },
+      {
+        "triggerLayer": "Prototype / Account menu → 17",
+        "triggerKind": "MENU",
+        "targetFrameNumber": 17,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Account & preferences menu"
+      },
+      {
+        "triggerLayer": "Prototype / Sidebar navigation",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "destination not encoded in layer name"
+      },
+      {
+        "triggerLayer": "Prototype / Workspace home",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "destination not encoded in layer name"
+      },
+      {
+        "triggerLayer": "Prototype / Locale switcher",
+        "triggerKind": "MENU",
+        "targetFrameNumber": null,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Locale switch; destination not encoded in layer name"
+      },
+      {
+        "triggerLayer": "Action / Open assessment",
+        "triggerKind": "ACTION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "visible instance 1711:8710; text suggests hand-off to the assessment workspace (e.g. 20 Detail, R007) but destination is not an encoded layer name; not asserted"
+      }
+    ],
+    "skipped": false,
+    "notes": "Hotspots at top level of the frame. Visible action inside 'Data-first / 75 > Current setup step'. Hidden legacy layer 'Action / Open assessment' (1662:7057) and hidden text 'Next: Assessment conversation (W20)' are labels/legacy, not encoded hotspots; none dark/archived."
+  },
+  {
+    "rowId": "R030",
+    "nodeId": "1728-11240",
+    "label": "103 GitLab provider",
+    "method": "metadata-layer-names",
+    "reactions": [
+      {
+        "triggerLayer": "Prototype / Navigation / Overview → 15",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 15,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "workspace home (frame 15); no matrix row labelled 15; R006 '106 Overview' not asserted as equal"
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Assessments → 18",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 18,
+        "scope": "IN_SCOPE_ROW",
+        "targetRowId": "R019",
+        "targetNodeId": "1662-1523",
+        "note": ""
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Follow-up requests → 24",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 24,
+        "scope": "IN_SCOPE_ROW",
+        "targetRowId": "R051",
+        "targetNodeId": "1662-2162",
+        "note": ""
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Legal library → 25",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 25,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Legal library module"
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Reports → 27",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 27,
+        "scope": "IN_SCOPE_ROW",
+        "targetRowId": "R091",
+        "targetNodeId": "1662-2301",
+        "note": ""
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Artifacts → 28",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 28,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Artifacts module"
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Settings → 29",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 29,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Settings module"
+      },
+      {
+        "triggerLayer": "Prototype / Account menu → 17",
+        "triggerKind": "MENU",
+        "targetFrameNumber": 17,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Account & preferences menu"
+      },
+      {
+        "triggerLayer": "Prototype / Sidebar navigation",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "destination not encoded in layer name"
+      },
+      {
+        "triggerLayer": "Prototype / Workspace home",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "destination not encoded in layer name"
+      },
+      {
+        "triggerLayer": "Prototype / Locale switcher",
+        "triggerKind": "MENU",
+        "targetFrameNumber": null,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Locale switch; destination not encoded in layer name"
+      },
+      {
+        "triggerLayer": "Select provider / GitHub",
+        "triggerKind": "ACTION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "radio card; destination not encoded in layer name"
+      },
+      {
+        "triggerLayer": "Select provider / GitLab",
+        "triggerKind": "ACTION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "radio card; destination not encoded in layer name; GitLab flow frames 98-102 exist as R031-R035 but not encoded"
+      },
+      {
+        "triggerLayer": "Action / Continue",
+        "triggerKind": "ACTION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "visible instance 1728:11423"
+      },
+      {
+        "triggerLayer": "Action / Back",
+        "triggerKind": "ACTION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "visible instance 1728:11424"
+      }
+    ],
+    "skipped": false,
+    "notes": "Hotspots at top level of the frame. Inner frame is still named 'SaaS redesign · 67 ... Choose Git provider' / 'Data-first / 67' (copy of 67 with GitLab variant). Bitbucket / Azure DevOps preview surfaces are static 'Coming soon', not recorded as triggers. Hidden legacy layers (Disabled / Send composer) none dark/archived."
+  },
+  {
+    "rowId": "R031",
+    "nodeId": "1728-10219",
+    "label": "98 GitLab secure connection",
+    "method": "metadata-layer-names",
+    "reactions": [
+      {
+        "triggerLayer": "Prototype / Navigation / Overview → 15",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 15,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "workspace home (frame 15); no matrix row labelled 15; R006 '106 Overview' not asserted as equal"
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Assessments → 18",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 18,
+        "scope": "IN_SCOPE_ROW",
+        "targetRowId": "R019",
+        "targetNodeId": "1662-1523",
+        "note": ""
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Follow-up requests → 24",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 24,
+        "scope": "IN_SCOPE_ROW",
+        "targetRowId": "R051",
+        "targetNodeId": "1662-2162",
+        "note": ""
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Legal library → 25",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 25,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Legal library module"
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Reports → 27",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 27,
+        "scope": "IN_SCOPE_ROW",
+        "targetRowId": "R091",
+        "targetNodeId": "1662-2301",
+        "note": ""
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Artifacts → 28",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 28,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Artifacts module"
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Settings → 29",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 29,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Settings module"
+      },
+      {
+        "triggerLayer": "Prototype / Account menu → 17",
+        "triggerKind": "MENU",
+        "targetFrameNumber": 17,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Account & preferences menu"
+      },
+      {
+        "triggerLayer": "Prototype / Sidebar navigation",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "destination not encoded in layer name"
+      },
+      {
+        "triggerLayer": "Prototype / Workspace home",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "destination not encoded in layer name"
+      },
+      {
+        "triggerLayer": "Prototype / Locale switcher",
+        "triggerKind": "MENU",
+        "targetFrameNumber": null,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Locale switch; destination not encoded in layer name"
+      },
+      {
+        "triggerLayer": "Action / Verify connection",
+        "triggerKind": "ACTION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "visible instance 1728:10399"
+      },
+      {
+        "triggerLayer": "Action / Back",
+        "triggerKind": "ACTION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "visible instance 1728:10400"
+      },
+      {
+        "triggerLayer": "Action / Configure secure connection",
+        "triggerKind": "ACTION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "hidden legacy instance 1728:10264; opens hidden credential dialog (overlay); destination not encoded in layer name"
+      },
+      {
+        "triggerLayer": "Action / Connect provider",
+        "triggerKind": "ACTION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "hidden legacy dialog instance 1728:10279; destination not encoded in layer name"
+      },
+      {
+        "triggerLayer": "Action / Cancel",
+        "triggerKind": "ACTION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "hidden legacy dialog instance 1728:10278; destination not encoded in layer name"
+      }
+    ],
+    "skipped": false,
+    "notes": "Hotspots at top level of the frame. Inner frame still named 'SaaS redesign · 68 ... / Data-first / 68' (GitLab variant of 68; some text layers still read 'GitHub'). Hidden legacy layers (Action / Configure secure connection, Action / Cancel, Action / Connect provider in hidden credential dialog) none dark/archived."
+  },
+  {
+    "rowId": "R032",
+    "nodeId": "1728-10447",
+    "label": "99 GitLab URL",
+    "method": "metadata-layer-names",
+    "reactions": [
+      {
+        "triggerLayer": "Prototype / Navigation / Overview → 15",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 15,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "workspace home (frame 15); no matrix row labelled 15; R006 '106 Overview' not asserted as equal"
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Assessments → 18",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 18,
+        "scope": "IN_SCOPE_ROW",
+        "targetRowId": "R019",
+        "targetNodeId": "1662-1523",
+        "note": ""
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Follow-up requests → 24",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 24,
+        "scope": "IN_SCOPE_ROW",
+        "targetRowId": "R051",
+        "targetNodeId": "1662-2162",
+        "note": ""
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Legal library → 25",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 25,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Legal library module"
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Reports → 27",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 27,
+        "scope": "IN_SCOPE_ROW",
+        "targetRowId": "R091",
+        "targetNodeId": "1662-2301",
+        "note": ""
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Artifacts → 28",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 28,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Artifacts module"
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Settings → 29",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 29,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Settings module"
+      },
+      {
+        "triggerLayer": "Prototype / Account menu → 17",
+        "triggerKind": "MENU",
+        "targetFrameNumber": 17,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Account & preferences menu"
+      },
+      {
+        "triggerLayer": "Prototype / Sidebar navigation",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "destination not encoded in layer name"
+      },
+      {
+        "triggerLayer": "Prototype / Workspace home",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "destination not encoded in layer name"
+      },
+      {
+        "triggerLayer": "Prototype / Locale switcher",
+        "triggerKind": "MENU",
+        "targetFrameNumber": null,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Locale switch; destination not encoded in layer name"
+      },
+      {
+        "triggerLayer": "Action / Connect repository",
+        "triggerKind": "ACTION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "visible instance 1728:10613"
+      },
+      {
+        "triggerLayer": "Action / Back",
+        "triggerKind": "ACTION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "visible instance 1728:10614"
+      },
+      {
+        "triggerLayer": "Action / Send",
+        "triggerKind": "ACTION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "hidden legacy composer instance 1728:10496; destination not encoded in layer name"
+      }
+    ],
+    "skipped": false,
+    "notes": "Hotspots at top level of the frame. Inner frame still named 'SaaS redesign · 69 ... / Data-first / 69' (GitLab variant of 69). Hidden legacy composer 'Action / Send' (1728:10496) is light-theme legacy, not dark/archived."
+  },
+  {
+    "rowId": "R033",
+    "nodeId": "1728-10648",
+    "label": "100 GitLab connecting",
+    "method": "metadata-layer-names",
+    "reactions": [],
+    "skipped": false,
+    "notes": "childless in metadata; manual prototype check needed"
+  },
+  {
+    "rowId": "R034",
+    "nodeId": "1728-10846",
+    "label": "101 GitLab waiting",
+    "method": "metadata-layer-names",
+    "reactions": [
+      {
+        "triggerLayer": "Prototype / Navigation / Overview → 15",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 15,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "workspace home (frame 15); no matrix row labelled 15; R006 '106 Overview' not asserted as equal"
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Assessments → 18",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 18,
+        "scope": "IN_SCOPE_ROW",
+        "targetRowId": "R019",
+        "targetNodeId": "1662-1523",
+        "note": ""
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Follow-up requests → 24",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 24,
+        "scope": "IN_SCOPE_ROW",
+        "targetRowId": "R051",
+        "targetNodeId": "1662-2162",
+        "note": ""
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Legal library → 25",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 25,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Legal library module"
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Reports → 27",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 27,
+        "scope": "IN_SCOPE_ROW",
+        "targetRowId": "R091",
+        "targetNodeId": "1662-2301",
+        "note": ""
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Artifacts → 28",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 28,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Artifacts module"
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Settings → 29",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 29,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Settings module"
+      },
+      {
+        "triggerLayer": "Prototype / Account menu → 17",
+        "triggerKind": "MENU",
+        "targetFrameNumber": 17,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Account & preferences menu"
+      },
+      {
+        "triggerLayer": "Prototype / Sidebar navigation",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "destination not encoded in layer name"
+      },
+      {
+        "triggerLayer": "Prototype / Workspace home",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "destination not encoded in layer name"
+      },
+      {
+        "triggerLayer": "Prototype / Locale switcher",
+        "triggerKind": "MENU",
+        "targetFrameNumber": null,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Locale switch; destination not encoded in layer name"
+      },
+      {
+        "triggerLayer": "Action / Continue setup",
+        "triggerKind": "ACTION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "visible instance 1728:11020; destination not encoded in layer name"
+      }
+    ],
+    "skipped": false,
+    "notes": "Hotspots at top level of the frame. Inner frame still named 'SaaS redesign · 72 ... / Data-first / 72' (GitLab variant of 72). Hidden legacy footer 'Action / Continue setup' (1728:10901) is light-theme legacy, not dark/archived."
+  },
+  {
+    "rowId": "R035",
+    "nodeId": "1728-11047",
+    "label": "102 GitLab complete",
+    "method": "metadata-layer-names",
+    "reactions": [
+      {
+        "triggerLayer": "Prototype / Navigation / Overview → 15",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 15,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "workspace home (frame 15); no matrix row labelled 15; R006 '106 Overview' not asserted as equal"
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Assessments → 18",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 18,
+        "scope": "IN_SCOPE_ROW",
+        "targetRowId": "R019",
+        "targetNodeId": "1662-1523",
+        "note": ""
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Follow-up requests → 24",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 24,
+        "scope": "IN_SCOPE_ROW",
+        "targetRowId": "R051",
+        "targetNodeId": "1662-2162",
+        "note": ""
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Legal library → 25",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 25,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Legal library module"
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Reports → 27",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 27,
+        "scope": "IN_SCOPE_ROW",
+        "targetRowId": "R091",
+        "targetNodeId": "1662-2301",
+        "note": ""
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Artifacts → 28",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 28,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Artifacts module"
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Settings → 29",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 29,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Settings module"
+      },
+      {
+        "triggerLayer": "Prototype / Account menu → 17",
+        "triggerKind": "MENU",
+        "targetFrameNumber": 17,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Account & preferences menu"
+      },
+      {
+        "triggerLayer": "Prototype / Sidebar navigation",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "destination not encoded in layer name"
+      },
+      {
+        "triggerLayer": "Prototype / Workspace home",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "destination not encoded in layer name"
+      },
+      {
+        "triggerLayer": "Prototype / Locale switcher",
+        "triggerKind": "MENU",
+        "targetFrameNumber": null,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Locale switch; destination not encoded in layer name"
+      },
+      {
+        "triggerLayer": "Action / Open assessment",
+        "triggerKind": "ACTION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "visible instance 1728:11213; text suggests hand-off to the assessment workspace but destination is not an encoded layer name; not asserted"
+      }
+    ],
+    "skipped": false,
+    "notes": "Hotspots at top level of the frame. Inner frame still named 'SaaS redesign · 75 ... / Data-first / 75' (GitLab variant of 75). Hidden legacy layer 'Action / Open assessment' (1728:11087) and hidden text 'Next: Assessment conversation (W20)' are labels/legacy; none dark/archived."
+  },
+  {
+    "rowId": "R036",
+    "nodeId": "1662-8585",
+    "label": "89 Connection",
+    "method": "metadata-layer-names",
+    "reactions": [
+      {
+        "triggerLayer": "Prototype / Navigation / Overview → 15",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 15,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "workspace home (frame 15); no matrix row labelled 15; R006 '106 Overview' not asserted as equal"
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Assessments → 18",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 18,
+        "scope": "IN_SCOPE_ROW",
+        "targetRowId": "R019",
+        "targetNodeId": "1662-1523",
+        "note": ""
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Follow-up requests → 24",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 24,
+        "scope": "IN_SCOPE_ROW",
+        "targetRowId": "R051",
+        "targetNodeId": "1662-2162",
+        "note": ""
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Legal library → 25",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 25,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Legal library module"
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Reports → 27",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 27,
+        "scope": "IN_SCOPE_ROW",
+        "targetRowId": "R091",
+        "targetNodeId": "1662-2301",
+        "note": ""
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Artifacts → 28",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 28,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Artifacts module"
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Settings → 29",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 29,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Settings module"
+      },
+      {
+        "triggerLayer": "Prototype / Account menu → 17",
+        "triggerKind": "MENU",
+        "targetFrameNumber": 17,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Account & preferences menu"
+      },
+      {
+        "triggerLayer": "Prototype / Sidebar navigation",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "destination not encoded in layer name"
+      },
+      {
+        "triggerLayer": "Prototype / Workspace home",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "destination not encoded in layer name"
+      },
+      {
+        "triggerLayer": "Prototype / Locale switcher",
+        "triggerKind": "MENU",
+        "targetFrameNumber": null,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Locale switch; destination not encoded in layer name"
+      },
+      {
+        "triggerLayer": "Action / Continue with this source",
+        "triggerKind": "ACTION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "visible instance 1711:8790; destination not encoded in layer name"
+      },
+      {
+        "triggerLayer": "Action / Cancel",
+        "triggerKind": "ACTION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "visible instance 1711:8788"
+      },
+      {
+        "triggerLayer": "Action / Change provider",
+        "triggerKind": "ACTION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "text layer 1721:8953 named like an action; destination not encoded in layer name"
+      },
+      {
+        "triggerLayer": "Repository / acme / notice-service, web-platform, backend-api",
+        "triggerKind": "ACTION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "in-frame repository selection rows; destination not encoded in layer name"
+      },
+      {
+        "triggerLayer": "Search / Search repositories…",
+        "triggerKind": "ACTION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "visible instance 1709:8320; in-frame filter control"
+      },
+      {
+        "triggerLayer": "Select / Branch · main and Select / Commit · Latest on main",
+        "triggerKind": "ACTION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "visible instances 1709:8325, 1709:8329; in-frame source-version selectors"
+      }
+    ],
+    "skipped": false,
+    "notes": "Hotspots at top level of the frame. Many hidden legacy layers (older dark-looking 'Surface' wireframe with '◈ Assessments' sidebar, 'Back to assessments', 'Continue with this source →') are superseded by the visible 'Data-first / 89' layout; they signal an older design iteration but are not named Dark/Archive."
+  },
+  {
+    "rowId": "R037",
+    "nodeId": "1662-8661",
+    "label": "90 Source overview",
+    "method": "metadata-layer-names",
+    "reactions": [
+      {
+        "triggerLayer": "Prototype / Navigation / Overview → 15",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 15,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "workspace home (frame 15); no matrix row labelled 15; R006 '106 Overview' not asserted as equal"
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Assessments → 18",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 18,
+        "scope": "IN_SCOPE_ROW",
+        "targetRowId": "R019",
+        "targetNodeId": "1662-1523",
+        "note": ""
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Follow-up requests → 24",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 24,
+        "scope": "IN_SCOPE_ROW",
+        "targetRowId": "R051",
+        "targetNodeId": "1662-2162",
+        "note": ""
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Legal library → 25",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 25,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Legal library module"
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Reports → 27",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 27,
+        "scope": "IN_SCOPE_ROW",
+        "targetRowId": "R091",
+        "targetNodeId": "1662-2301",
+        "note": ""
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Artifacts → 28",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 28,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Artifacts module"
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Settings → 29",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 29,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Settings module"
+      },
+      {
+        "triggerLayer": "Prototype / Account menu → 17",
+        "triggerKind": "MENU",
+        "targetFrameNumber": 17,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Account & preferences menu"
+      },
+      {
+        "triggerLayer": "Prototype / Sidebar navigation",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "destination not encoded in layer name"
+      },
+      {
+        "triggerLayer": "Prototype / Workspace home",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "destination not encoded in layer name"
+      },
+      {
+        "triggerLayer": "Prototype / Locale switcher",
+        "triggerKind": "MENU",
+        "targetFrameNumber": null,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Locale switch; destination not encoded in layer name"
+      },
+      {
+        "triggerLayer": "Action / Change source",
+        "triggerKind": "ACTION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "visible instance 1711:8792; likely returns to source selection (89 Connection, R036) but not encoded; not asserted"
+      },
+      {
+        "triggerLayer": "Action / Continue setup",
+        "triggerKind": "ACTION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "visible instance 1711:8794; likely resumes setup (68-75 flow) but not encoded; not asserted"
+      }
+    ],
+    "skipped": false,
+    "notes": "Hotspots at top level of the frame (1600x1000 frame; account menu hotspot at y=939). Frame name contains 'Clearbill Inspired' (inspiration label of an older iteration); hidden legacy wireframe layers (Connection activity drawer with close '×', Continue setup →, Change source) are superseded by the visible 'Data-first / 90' layout. Not named Dark/Archive/Graph/Legacy, so not classified OBSOLETE_DESIGN."
+  },
+  {
+    "rowId": "R038",
+    "nodeId": "1729-10247",
+    "label": "104 Source overview variant",
+    "method": "metadata-layer-names",
+    "reactions": [
+      {
+        "triggerLayer": "Prototype / Navigation / Overview → 15",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 15,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "workspace home (frame 15); no matrix row labelled 15; R006 '106 Overview' not asserted as equal"
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Assessments → 18",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 18,
+        "scope": "IN_SCOPE_ROW",
+        "targetRowId": "R019",
+        "targetNodeId": "1662-1523",
+        "note": ""
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Follow-up requests → 24",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 24,
+        "scope": "IN_SCOPE_ROW",
+        "targetRowId": "R051",
+        "targetNodeId": "1662-2162",
+        "note": ""
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Legal library → 25",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 25,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Legal library module"
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Reports → 27",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 27,
+        "scope": "IN_SCOPE_ROW",
+        "targetRowId": "R091",
+        "targetNodeId": "1662-2301",
+        "note": ""
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Artifacts → 28",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 28,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Artifacts module"
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Settings → 29",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 29,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Settings module"
+      },
+      {
+        "triggerLayer": "Prototype / Account menu → 17",
+        "triggerKind": "MENU",
+        "targetFrameNumber": 17,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Account & preferences menu"
+      },
+      {
+        "triggerLayer": "Prototype / Sidebar navigation",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "destination not encoded in layer name"
+      },
+      {
+        "triggerLayer": "Prototype / Workspace home",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "destination not encoded in layer name"
+      },
+      {
+        "triggerLayer": "Prototype / Locale switcher",
+        "triggerKind": "MENU",
+        "targetFrameNumber": null,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Locale switch; destination not encoded in layer name"
+      },
+      {
+        "triggerLayer": "Action / Change source",
+        "triggerKind": "ACTION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "visible instance 1729:10428; likely returns to source selection (89 Connection, R036) but not encoded; not asserted"
+      },
+      {
+        "triggerLayer": "Action / Continue setup",
+        "triggerKind": "ACTION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "visible instance 1729:10442; likely resumes setup (68-75 flow) but not encoded; not asserted"
+      }
+    ],
+    "skipped": false,
+    "notes": "Hotspots at top level of the frame (1600x1000 frame; account menu hotspot at y=939). Structurally identical to R037 (90 Source overview); inner frame still named 'Data-first / 90'; name 'notice-service' variant. Hidden legacy wireframe layers superseded by visible layout; not named Dark/Archive/Graph/Legacy."
+  },
+  {
+    "rowId": "R039",
+    "nodeId": "1744-12448",
+    "label": "Source preview overlay",
+    "method": "metadata-layer-names",
+    "reactions": [
+      {
+        "triggerLayer": "Action / Change source",
+        "triggerKind": "ACTION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "dialog footer instance 1744:12454; destination not encoded in layer name"
+      },
+      {
+        "triggerLayer": "Action / Continue setup",
+        "triggerKind": "ACTION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "dialog footer instance 1744:12456; destination not encoded in layer name"
+      }
+    ],
+    "skipped": false,
+    "notes": "Standalone prototype overlay frame (480x260): no shared sidebar/account/locale hotspots and no Prototype / layers; only the two footer action instances."
+  },
+  {
+    "rowId": "R040",
+    "nodeId": "1744-12458",
+    "label": "Setup request overlay",
+    "method": "metadata-layer-names",
+    "reactions": [
+      {
+        "triggerLayer": "Action / Back to selection",
+        "triggerKind": "ACTION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "overlay instance 1744:12462; likely closes overlay back to repository selection (89 Connection, R036) but destination not encoded; not asserted"
+      }
+    ],
+    "skipped": false,
+    "notes": "Standalone prototype overlay frame (480x209): no shared sidebar/account/locale hotspots and no Prototype / layers; only one action instance."
+  },
+  {
+    "rowId": "R041",
+    "nodeId": "1729-10203",
+    "label": "Setup overlay",
+    "method": "metadata-layer-names",
+    "reactions": [
+      {
+        "triggerLayer": "Action / Close",
+        "triggerKind": "OVERLAY",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "dialog footer instance 1729:10208; closes overlay, return target not encoded in layer name"
+      }
+    ],
+    "skipped": false,
+    "notes": "Standalone prototype overlay frame (480x211): no shared sidebar/account/locale hotspots and no Prototype / layers; only a Close action."
+  },
+  {
+    "rowId": "R042",
+    "nodeId": "1729-10210",
+    "label": "Scan failed overlay",
+    "method": "metadata-layer-names",
+    "reactions": [
+      {
+        "triggerLayer": "Action / Close",
+        "triggerKind": "OVERLAY",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "dialog footer instance 1729:10215; closes overlay, return target not encoded in layer name"
+      }
+    ],
+    "skipped": false,
+    "notes": "Standalone prototype overlay frame (480x211): no shared sidebar/account/locale hotspots and no Prototype / layers; only a Close action."
+  },
+  {
+    "rowId": "R043",
+    "nodeId": "1662-8503",
+    "label": "88 Concept (reference only)",
+    "skipped": true,
+    "reason": "REFERENCE_ONLY"
+  },
+  {
+    "rowId": "R044",
+    "nodeId": "1662-8172",
+    "label": "84 Source version selection (admin review, only if reachable in assessment)",
+    "method": "metadata-layer-names",
+    "reactions": [
+      {
+        "triggerLayer": "Prototype / Navigation / Overview → 15",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 15,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "workspace home (frame 15); no matrix row labelled 15; R006 '106 Overview' not asserted as equal"
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Assessments → 18",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 18,
+        "scope": "IN_SCOPE_ROW",
+        "targetRowId": "R019",
+        "targetNodeId": "1662-1523",
+        "note": ""
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Follow-up requests → 24",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 24,
+        "scope": "IN_SCOPE_ROW",
+        "targetRowId": "R051",
+        "targetNodeId": "1662-2162",
+        "note": ""
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Legal library → 25",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 25,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Legal library module"
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Reports → 27",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 27,
+        "scope": "IN_SCOPE_ROW",
+        "targetRowId": "R091",
+        "targetNodeId": "1662-2301",
+        "note": ""
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Artifacts → 28",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 28,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Artifacts module"
+      },
+      {
+        "triggerLayer": "Prototype / Navigation / Settings → 29",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": 29,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Settings module"
+      },
+      {
+        "triggerLayer": "Prototype / Account menu → 17",
+        "triggerKind": "MENU",
+        "targetFrameNumber": 17,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Account & preferences menu"
+      },
+      {
+        "triggerLayer": "Prototype / Sidebar navigation",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "destination not encoded in layer name"
+      },
+      {
+        "triggerLayer": "Prototype / Workspace home",
+        "triggerKind": "NAVIGATION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "destination not encoded in layer name"
+      },
+      {
+        "triggerLayer": "Prototype / Locale switcher",
+        "triggerKind": "MENU",
+        "targetFrameNumber": null,
+        "scope": "OUT_OF_SCOPE_MODULE",
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "Locale switch; destination not encoded in layer name"
+      },
+      {
+        "triggerLayer": "Action / Cancel",
+        "triggerKind": "ACTION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "visible instance 1711:8758; admin source picker"
+      },
+      {
+        "triggerLayer": "Action / Import selected provisions",
+        "triggerKind": "ACTION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "visible instance 1711:8760; admin LegalRule import, destination not encoded in layer name"
+      },
+      {
+        "triggerLayer": "Action / View provenance",
+        "triggerKind": "ACTION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "visible instance 1711:8762 in Assessment context panel; destination not encoded in layer name"
+      },
+      {
+        "triggerLayer": "Select / Example Records Guide · Active 1.0",
+        "triggerKind": "ACTION",
+        "targetFrameNumber": null,
+        "scope": null,
+        "targetRowId": null,
+        "targetNodeId": null,
+        "note": "visible instance 1709:8316; in-frame source version selector"
+      }
+    ],
+    "skipped": false,
+    "notes": "Hotspots at top level of the frame. Admin-only source-version picker (frame label: 'Separate management workflow · administrative access required'); the customer scope panel is read-only ('This source is fixed for the assessment'). Hidden legacy layers (Action / Cancel, Action / Import selected provisions, pinned context panel with 'View provenance →') are light-theme legacy, not dark/archived."
+  }
+]
