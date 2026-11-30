@@ -7,6 +7,11 @@ on:
     branches: ["**"]
   workflow_dispatch:
 
+# Why: Cancel stale autofix runs when a new commit is pushed so autofix-ci does not cherry-pick onto a newer HEAD and conflict.
+concurrency:
+  group: autofix-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: write
   pull-requests: read
