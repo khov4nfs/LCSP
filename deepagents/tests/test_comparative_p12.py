@@ -635,3 +635,77 @@ def test_p12_rejects_missing_receipt_wrong_arm_recomputed_over_cap_and_partial_p
     _, pre_rows = load_arm(pre_dir / "b2-pre", require_governance_receipt=True)
     assert pre_rows[0].error_code == "EVAL_PRE_INFERENCE_FACTORY_ERROR"
 
+
+def test_p12_partial_options_downgrade_parity_and_positive_control_verifies(tmp_path):
+    from hashlib import sha256
+    import json
+    from langchain_core.messages import AIMessage
+    from evals.comparative_benchmark import compare_arms, run_comparative_benchmark
+    from evals.rag_baseline import B1ModelResponse
+    from evals.run_manifest import stable_hash
+
+    class _NoKwargsModel:
+        model_name = "nokwargs-v1"
+
+        def invoke(self, messages):
+            text = str(messages[0].content)
+            if "Agentless" in text or "Retrieved Evidence" in text:
+                return AIMessage(
+                    content=B1ModelResponse(verdict="UNRESOLVED", cited_evidence_ids=(), rationale="ok").model_dump_json(),
+                    usage_metadata={"input_tokens": 10, "output_tokens": 5, "total_tokens": 15},
+                )
+            return AIMessage(
+                content="Insufficient evidence.",
+                usage_metadata={"input_tokens": 10, "output_tokens": 5, "total_tokens": 15},
+            )
+
+        def bind_tools(self, _tools, **_kwargs):
+            return self
+
+    cases = [
+        c for c in frozen_cases(PILOT_CASES, PILOT_COHORT)
+        if not c.is_fault_injection and not c.hitl_answers and c.gold_rubric.stages[0].stage == "INITIAL"
+    ][:2]
+    cfg = RunConfig(mode="SCRIPTED", trials_per_case=3)
+
+    # 1. Valid diagnostic run with _NoKwargsModel (omits temperature/max_output_tokens/timeout -> {})
+    # must retain all rows cleanly, downgrade resourceParity, and NOT claim simulated parity verified.
+    diag_dir = tmp_path / "diag-nokwargs"
+    diag_report = run_comparative_benchmark(
+        output_dir=diag_dir, config=cfg, pilot_subset=cases, simulated_model_factory=lambda _i: _NoKwargsModel(),
+    )
+    assert diag_report["status"] == "COMPLETE"
+    assert diag_report["resourceParity"] == "NOT_VERIFIED_INCOMPLETE_OR_FAILED"
+    assert diag_report["matchedPairCoverage"]["matchedSuccessfulPairs"] == 0
+    assert not any("Simulated model parity verified" in line for line in diag_report["limitations"])
+
+    # 2. Positive control with **kwargs support -> full options observed -> SIMULATED_PARITY_VERIFIED.
+    class _FullKwargsModel(_NoKwargsModel):
+        model_name = "fullkwargs-v1"
+
+        def invoke(self, messages, **_kwargs):
+            return super().invoke(messages)
+
+    pos_dir = tmp_path / "pos-fullkwargs"
+    pos_report = run_comparative_benchmark(
+        output_dir=pos_dir, config=cfg, pilot_subset=cases, simulated_model_factory=lambda _i: _FullKwargsModel(),
+    )
+    assert pos_report["resourceParity"] == "SIMULATED_PARITY_VERIFIED"
+    assert pos_report["matchedPairCoverage"]["matchedSuccessfulPairs"] == 6
+    assert any("Simulated model parity verified" in line for line in pos_report["limitations"])
+
+    # 3. Missing modelInputSha256 with recomputed trace_sha256 must fail compare_arms when receipt required.
+    b1_trials_path = pos_dir / "B1" / "trials.jsonl"
+    b1_trials = [TrialOutcome.model_validate_json(l) for l in b1_trials_path.read_text().splitlines()]
+    t_path = pos_dir / "B1" / b1_trials[0].trace_path
+    t_doc = json.loads(t_path.read_text())
+    t_doc.pop("modelInputSha256", None)
+    raw_no_pin = json.dumps(t_doc).encode("utf-8")
+    t_path.write_bytes(raw_no_pin)
+    b1_trials_path.write_text("\n".join([
+        b1_trials[0].model_copy(update={"trace_sha256": sha256(raw_no_pin).hexdigest()}).model_dump_json(),
+        *(r.model_dump_json() for r in b1_trials[1:]),
+    ]) + "\n")
+    with pytest.raises(ValueError, match="SCORING_GOVERNANCE_RECEIPT_MISMATCH"):
+        compare_arms(pos_dir, cases, cfg)
+

@@ -275,7 +275,8 @@ def compare_arms(
     # Injected simulated models must share identical model identity across all arms and have
     # per-trial governance receipts validated; scripted smoke adapters stay labeled smoke.
     is_scripted_smoke = adapter_classes.issubset(_DEFAULT_SCRIPTED_ADAPTERS)
-    admitted_by_arm: dict[str, dict[tuple[str, str, int], int]] = {}
+    receipt_by_arm: dict[str, dict[tuple[str, str, int], dict[str, Any]]] = {}
+    input_pin_by_arm: dict[str, dict[tuple[str, str, int], str | None]] = {}
     if not is_scripted_smoke:
         for arm, (manifest, rows) in arms.items():
             if manifest.get("model") != first.get("model"):
@@ -283,11 +284,12 @@ def compare_arms(
             # Re-validate with require_governance_receipt=True so missing/drifted receipts fail closed.
             load_arm(output_dir / arm, require_governance_receipt=True)
         for arm in ARMS:
-            admitted_by_arm[arm] = {}
+            receipt_by_arm[arm] = {}
+            input_pin_by_arm[arm] = {}
             for key, r in by_arm[arm].items():
                 tr = json.loads(resolve_trace_file(str(r.trace_path), output_dir / arm).read_text(encoding="utf-8"))
-                rec = tr.get("governanceReceipt") or {}
-                admitted_by_arm[arm][key] = int(rec.get("admitted_calls", 0) or 0)
+                receipt_by_arm[arm][key] = tr.get("governanceReceipt") or {}
+                input_pin_by_arm[arm][key] = tr.get("modelInputSha256")
 
     if len({r.thread_id for rows in by_arm.values() for r in rows.values()}) != len(inventory) * len(ARMS):
         raise ValueError("P12_SHARED_THREAD")
@@ -371,12 +373,21 @@ def compare_arms(
         return bool(arm_row["verdictMatch"] and arm_row["evidenceMatch"]
                     and not arm_row["error"] and not arm_row["authorityViolation"])
 
+    expected_full_options = {
+        "temperature": expected_provider["temperature"],
+        "max_output_tokens": expected_provider["max_output_tokens"],
+        "timeout": expected_provider["timeout_seconds"],
+    }
     matched_success_pairs = 0
     if not is_scripted_smoke:
         for cid, stage, trial in sorted(inventory):
             key = (cid, stage, trial)
             if pair_retrieval_parity[key] == "MATCHED" and all(
-                by_arm[arm][key].error_code is None and admitted_by_arm[arm].get(key, 0) >= 1
+                by_arm[arm][key].error_code is None
+                and int(receipt_by_arm[arm].get(key, {}).get("admitted_calls", 0) or 0) >= 1
+                and isinstance(input_pin_by_arm[arm].get(key), str)
+                and input_pin_by_arm[arm].get(key) == receipt_by_arm[arm].get(key, {}).get("input_sha256")
+                and receipt_by_arm[arm].get(key, {}).get("dispatched_provider_options") == expected_full_options
                 for arm in ARMS
             ):
                 matched_success_pairs += 1
@@ -386,6 +397,15 @@ def compare_arms(
         else "SIMULATED_PARITY_VERIFIED" if (total_pairs > 0 and matched_success_pairs == total_pairs)
         else "SIMULATED_PARITY_PARTIAL" if matched_success_pairs > 0
         else "NOT_VERIFIED_INCOMPLETE_OR_FAILED"
+    )
+    parity_limitation = (
+        "Scripted smoke models differ in behavior and are not model-quality controls."
+        if is_scripted_smoke
+        else (
+            "Simulated model parity verified offline (factory-envelope input pin, full governed options); physical LIVE parity not established."
+            if resource_parity == "SIMULATED_PARITY_VERIFIED"
+            else "Simulated model parity incomplete or unverified (partial/omitted provider options, missing input pin, or failed pairs); physical LIVE parity not established."
+        )
     )
 
     return {"schemaVersion": "LCSP_P12_COMPARATIVE_V1", "mode": "SCRIPTED",
@@ -414,8 +434,7 @@ def compare_arms(
                 "ties": sum(_common_ok(p["arms"][arm]) == _common_ok(p["arms"]["B4"]) for p in comparisons),
             } for arm in ("B1", "B2")},
             "limitations": [
-                "Scripted smoke models differ in behavior and are not model-quality controls."
-                if is_scripted_smoke else "Simulated model parity verified offline; physical LIVE run still requires explicit authorization.",
+                parity_limitation,
                 "Strict P14 pass includes lifecycle; B1/B2 do not implement native completion (see commonSemanticComparison).",
                 "No independently reviewed legal gold overlay (independentReviewOverlayCount=0).",
             ]}
@@ -477,6 +496,7 @@ def _build_hitl_separate_report(hitl: Sequence[BenchmarkCase], hitl_manifest: di
         })
     return {
         "manifestSha256": hitl_manifest["manifestSha256"],
+        "logicalTrialObservationNote": "Stage-summed diagnostic observations across WAITING_FOR_HUMAN and RESUME_FINAL; not an aggregate enforced per-trial cap.",
         "pairedHitlTrials": paired_hitl,
         "metricsByStage": {stage: diagnostic_metrics([r for r in hitl_rows if r.stage == stage],
                           expected_hitl, k_values) for stage in ("WAITING_FOR_HUMAN", "RESUME_FINAL")},

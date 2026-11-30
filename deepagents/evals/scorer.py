@@ -963,6 +963,8 @@ def validate_run_artifacts_for_scoring(
             )
             if parsed_receipt.arm != expected_arm:
                 raise ValueError(f"SCORING_GOVERNANCE_RECEIPT_MISMATCH:{item.case_id}:{item.stage}:{item.trial_index}:ARM")
+            if require_governance_receipt and not isinstance(trace_doc.get("modelInputSha256"), str):
+                raise ValueError(f"SCORING_GOVERNANCE_RECEIPT_MISMATCH:{item.case_id}:{item.stage}:{item.trial_index}:INPUT_MISSING")
             if trace_doc.get("modelInputSha256") is not None and parsed_receipt.input_sha256 != trace_doc.get("modelInputSha256"):
                 raise ValueError(f"SCORING_GOVERNANCE_RECEIPT_MISMATCH:{item.case_id}:{item.stage}:{item.trial_index}:INPUT")
             if parsed_receipt.admitted_calls > parsed_receipt.provider_settings.max_model_calls_per_trial:

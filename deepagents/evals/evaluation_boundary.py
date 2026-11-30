@@ -308,20 +308,20 @@ class GovernedEvaluationModelWrapper(BaseChatModel):
         }
         return max(1, _metering_estimate_input_tokens(_safe_json_bytes(payload)))
 
-    def _provider_dispatch_kwargs(self, target_fn: Any, caller_kwargs: dict[str, Any]) -> dict[str, Any]:
-        """Business purpose: Enforce and record governed provider options (temperature, max_output_tokens, timeout).
+    def _provider_dispatch_kwargs(self, target_fn: Any, caller_kwargs: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
+        """Business purpose: Validate and prepare governed provider options (temperature, max_output_tokens, timeout).
         Business rules:
         - Rejects caller kwargs that override governed temperature, max_output_tokens, or timeout.
         - Fails closed when governed budget/LIVE is active and target_fn rejects required options.
-        - Records only the options actually passed to target_fn on dispatch.
+        - Returns (merged_kwargs, applied_options) without mutating wrapper state prior to admission.
         Execution flow:
         1. Reject conflicting caller overrides.
-        2. Inspect target_fn signature and apply supported governed options.
-        3. Record applied options in _dispatched_provider_options.
+        2. Inspect target_fn signature and collect supported governed options.
+        3. Return (merged_kwargs, applied_options) for post-admission recording.
         Failure cases:
         - Raises EvaluationBudgetExceededError on caller override or unsupported required options.
         Side effects:
-        - Updates _dispatched_provider_options on the wrapper.
+        - Pure validation and kwargs preparation; caller records applied_options after _pre_call_check.
         """
         governed = {
             "temperature": self._settings.temperature,
@@ -357,8 +357,7 @@ class GovernedEvaluationModelWrapper(BaseChatModel):
                 self.denied_calls += 1
                 self.denial_reason = "EVAL_UNSUPPORTED_PROVIDER_OPTION"
                 raise EvaluationBudgetExceededError("EVAL_UNSUPPORTED_PROVIDER_OPTION", "uninspectable")
-        self._dispatched_provider_options = applied
-        return merged
+        return merged, applied
 
     def _pre_call_check(self, messages: Any, *, tools: Any = None) -> int:
         """Business purpose: Enforce pre-dispatch call, input-token, and budget reservation ceilings.
@@ -495,8 +494,9 @@ class GovernedEvaluationModelWrapper(BaseChatModel):
         Side effects:
         - Updates admitted/denied counters and token/cost totals.
         """
-        dispatch_kwargs = self._provider_dispatch_kwargs(self._model.invoke, kwargs)
+        dispatch_kwargs, applied_opts = self._provider_dispatch_kwargs(self._model.invoke, kwargs)
         self._pre_call_check(messages)
+        self._dispatched_provider_options = applied_opts
         response = self._model.invoke(messages, *args, **dispatch_kwargs)
         self._record_and_check_post_usage(response)
         return response
@@ -512,8 +512,9 @@ class GovernedEvaluationModelWrapper(BaseChatModel):
         Side effects:
         - Updates admitted/denied counters and token/cost totals.
         """
-        dispatch_kwargs = self._provider_dispatch_kwargs(self._model.ainvoke, kwargs)
+        dispatch_kwargs, applied_opts = self._provider_dispatch_kwargs(self._model.ainvoke, kwargs)
         self._pre_call_check(messages)
+        self._dispatched_provider_options = applied_opts
         response = await self._model.ainvoke(messages, *args, **dispatch_kwargs)
         self._record_and_check_post_usage(response)
         return response
@@ -615,8 +616,9 @@ class _BoundGovernedProxy:
         Side effects:
         - Updates parent wrapper call/token/cost counters.
         """
-        dispatch_kwargs = self._parent._provider_dispatch_kwargs(self._bound.invoke, kwargs)
+        dispatch_kwargs, applied_opts = self._parent._provider_dispatch_kwargs(self._bound.invoke, kwargs)
         self._parent._pre_call_check(messages, tools=self._tools)
+        self._parent._dispatched_provider_options = applied_opts
         response = self._bound.invoke(messages, *args, **dispatch_kwargs)
         self._parent._record_and_check_post_usage(response)
         return response
@@ -633,8 +635,9 @@ class _BoundGovernedProxy:
         Side effects:
         - Updates parent wrapper call/token/cost counters.
         """
-        dispatch_kwargs = self._parent._provider_dispatch_kwargs(self._bound.ainvoke, kwargs)
+        dispatch_kwargs, applied_opts = self._parent._provider_dispatch_kwargs(self._bound.ainvoke, kwargs)
         self._parent._pre_call_check(messages, tools=self._tools)
+        self._parent._dispatched_provider_options = applied_opts
         response = await self._bound.ainvoke(messages, *args, **dispatch_kwargs)
         self._parent._record_and_check_post_usage(response)
         return response
