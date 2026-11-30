@@ -22,6 +22,7 @@ import {
   AgentExecutionState as PrismaAgentExecutionState,
   LegalEffectStatus,
   LegalSourceDocumentCorpusRole,
+  PreparationScopeAttestation,
   PreparationScopeReviewState,
   type Prisma,
 } from "@prisma/client";
@@ -245,6 +246,156 @@ export function validateSelectedScopeDecisions(
 }
 
 /**
+ * Business purpose: Decide whether an approved authorization carries a legitimate approver identity.
+ * Business rules:
+ * - An independent review needs an approver different from the submitter.
+ * - A SELF_ATTESTED approval, created only by an explicit Admin import confirmation, may share submitter and approver.
+ * Execution flow: 1. Accept a self-attested row. 2. Otherwise require a distinct, present approver.
+ * Failure cases: A missing approver, or a self-approved independent review, is not accepted.
+ * Side effects: Pure check; rows without an attestation value are treated as independent reviews.
+ */
+function isIndependentOrSelfAttested(row: {
+  approvedBy: string | null;
+  submittedBy: string;
+  attestation?: PreparationScopeAttestation;
+}): boolean {
+  return (
+    row.attestation === PreparationScopeAttestation.SELF_ATTESTED ||
+    (row.approvedBy !== null && row.approvedBy !== row.submittedBy)
+  );
+}
+
+/**
+ * Business purpose: Build the reviewer decisions for an Admin-confirmed import directly from the authored requirements, without inventing legal content.
+ * Business rules:
+ * - Every requirement gets one decision: DEVELOPMENT when assessment rules cover it, otherwise NON_DEVELOPMENT.
+ * - Source support is the whole cited chunk, matched by exact document, locator and content hash; nothing outside the authored citations is added.
+ * - The rationale only records that the Admin confirmed the requirement; it states no legal conclusion.
+ * Execution flow: 1. Walk the requirements. 2. Resolve each cited chunk from the pinned input. 3. Emit the decision with full-chunk spans.
+ * Failure cases: A citation that matches no pinned chunk yields no span, so the decision validator rejects the requirement.
+ * Side effects: Pure; no persistence.
+ */
+export function deriveSelfAttestedDecisions(
+  input: PreparationRuleInput,
+  output: PreparationRuleOutput,
+): SelectedScopeDecision[] {
+  return output.legalRequirements.map((requirement) => {
+    const spans = new Map<
+      string,
+      SelectedScopeDecision["sourceSupport"][number]
+    >();
+    for (const ref of requirement.sourceRefs) {
+      const chunk = input.citations.find(
+        (citation) =>
+          citation.documentId === ref.documentId &&
+          citation.locator === ref.locator &&
+          citation.contentSha256 === ref.contentSha256,
+      );
+      if (chunk?.content.length)
+        spans.set(chunk.chunkId, {
+          chunkId: chunk.chunkId,
+          startOffset: 0,
+          endOffset: chunk.content.length,
+          contentSha256: sha256Hex(chunk.content),
+        });
+    }
+    return {
+      legalRequirementId: requirement.legalRequirementId,
+      stage:
+        requirement.coverage.state === covered
+          ? PREPARATION_SCOPE_STAGES[0]
+          : PREPARATION_SCOPE_STAGES[1],
+      rationale: `Confirmed by the importing Admin: ${requirement.title}`.slice(
+        0,
+        8000,
+      ),
+      technicalDeliverable: null,
+      sourceSupport: [...spans.values()],
+    };
+  });
+}
+
+/**
+ * Business purpose: Let an Admin confirm an imported rule personally so a model-free import does not wait for a second reviewer.
+ * Business rules:
+ * - Only the importing Admin's explicit self-attestation request reaches this; the stored approval is marked SELF_ATTESTED, never INDEPENDENT_REVIEW.
+ * - An existing authorization for the exact content (approved, draft or revoked) is never replaced, and a rule with any independent or revoked history is never self-attested; only earlier self-attestations of the same rule may be superseded by corrected content.
+ * - The derived decisions pass the same source-span validation as any reviewer's decisions, and the pinned source is rechecked.
+ * Execution flow: 1. Skip when the exact authorization exists or the rule has protected history. 2. Derive and validate decisions. 3. Recheck the pinned source. 4. Persist the APPROVED self-attested row unless this is a preview.
+ * Failure cases: Invalid or unsupported decisions, or a changed source, reject with SCOPE_REVIEW_REQUIRED and write nothing.
+ * Side effects: Creates one SelectedRuleScopeAuthorization row when persisting; a preview only validates.
+ */
+export async function selfAttestSelectedScope(
+  tx: Prisma.TransactionClient,
+  input: PreparationRuleInput,
+  output: PreparationRuleOutput,
+  options: { actor: string; persist: boolean },
+  cid: string,
+  authority = new LegalSourceAuthorityService(),
+): Promise<
+  | { attested: false }
+  | {
+      attested: true;
+      scopeKey: string;
+      decisionDigest: string;
+      created: boolean;
+    }
+> {
+  const scopeKey = selectedScopeKey(input, output);
+  const existing =
+    (await tx.selectedRuleScopeAuthorization.findUnique({
+      where: { scopeKey },
+    })) ??
+    (await tx.selectedRuleScopeAuthorization.findUnique({
+      where: { scopeKey: selectedScopeKey(input, output, 1) },
+    }));
+  if (existing) return { attested: false };
+  const history = await tx.selectedRuleScopeAuthorization.findMany({
+    where: {
+      legalSourceVersionId: input.legalSourceVersionId,
+      catalogId: input.catalogVersionId,
+      ruleId: input.ruleId,
+    },
+    select: { state: true, attestation: true },
+  });
+  if (
+    history.some(
+      (row) =>
+        row.attestation !== PreparationScopeAttestation.SELF_ATTESTED ||
+        row.state !== PreparationScopeReviewState.APPROVED,
+    )
+  )
+    return { attested: false };
+  const decisions = deriveSelfAttestedDecisions(input, output);
+  const decisionDigest = validateSelectedScopeDecisions(
+    input,
+    output,
+    decisions,
+    cid,
+  );
+  await requireSelectedScopeSource(tx, input, output, cid, authority);
+  if (!options.persist)
+    return { attested: true, scopeKey, decisionDigest, created: false };
+  await tx.selectedRuleScopeAuthorization.create({
+    data: {
+      scopeKey,
+      legalSourceVersionId: input.legalSourceVersionId,
+      catalogId: input.catalogVersionId,
+      ruleId: input.ruleId,
+      state: PreparationScopeReviewState.APPROVED,
+      attestation: PreparationScopeAttestation.SELF_ATTESTED,
+      output: output,
+      decisions: decisions,
+      decisionDigest,
+      submittedBy: options.actor,
+      approvedBy: options.actor,
+      approvedAt: new Date(),
+    },
+  });
+  return { attested: true, scopeKey, decisionDigest, created: true };
+}
+
+/**
  * Business purpose: Recheck the persisted, effective original source behind a selected semantic approval.
  * Business rules:
  * - All cited chunks must remain source/version/locator/hash matched; operative references must be effective.
@@ -343,7 +494,7 @@ export async function requireSelectedScopeAuthorization(
       row.catalogId !== input.catalogVersionId ||
       row.ruleId !== input.ruleId ||
       !row.approvedBy ||
-      row.approvedBy === row.submittedBy ||
+      !isIndependentOrSelfAttested(row) ||
       !row.approvedAt
     ) {
       reject(cid, "output.scopeAuthorization");
@@ -634,7 +785,7 @@ export async function hasValidSelectedActivationManifest(
           review.legalSourceVersionId !==
             parsedInput.data.legalSourceVersionId ||
           !review.approvedBy ||
-          review.approvedBy === review.submittedBy ||
+          !isIndependentOrSelfAttested(review) ||
           !review.approvedAt ||
           !reviewed.success ||
           selectedScopeKey(parsedInput.data, reviewed.data) !== materialKey
@@ -683,16 +834,16 @@ export async function hasValidSelectedActivationManifest(
  * - OUT_OF_SCOPE exclusions must carry the OUT_OF_SCOPE_TARGET: prefix on every requirement's nonAssessableReason.
  * - The approved, reviewed output is returned with its key so an import can store the same zero-assessment-rule result a Preparation run would store.
  * Execution flow: 1. Query approved authorizations for the rule. 2. Validate key, digest, non-development decisions, and source support. 3. Reject if none match.
- * Failure cases: Unreviewed, revoked, self-approved, or mismatched exclusions fail with SCOPE_REVIEW_REQUIRED.
+ * Failure cases: Unreviewed, revoked, self-approved, or mismatched exclusions return null so the caller decides the denial; NEEDS_REVIEW always rejects with SCOPE_REVIEW_REQUIRED.
  * Side effects: Read-only database access.
  */
-export async function resolveSelectedExclusionAuthorization(
+export async function findSelectedExclusionAuthorization(
   tx: Prisma.TransactionClient,
   input: PreparationRuleInput,
   reasonCode: string,
   cid: string,
   authority = new LegalSourceAuthorityService(),
-): Promise<{ scopeKey: string; output: PreparationRuleOutput }> {
+): Promise<{ scopeKey: string; output: PreparationRuleOutput } | null> {
   if (reasonCode === ASSESSMENT_RULE_IMPORT_EXCLUSION_REASONS.NEEDS_REVIEW) {
     reject(cid, "excludedItems.reasonCode");
   }
@@ -794,7 +945,34 @@ export async function resolveSelectedExclusionAuthorization(
     await requireSelectedScopeSource(tx, input, output, cid, authority);
     return { scopeKey: row.scopeKey, output };
   }
-  reject(cid, "excludedItems.scopeAuthorization");
+  return null;
+}
+
+/**
+ * Business purpose: Require an independently approved exclusion authority for a rule that an import declares out of the assessment.
+ * Business rules:
+ * - Exactly the approval, reviewer-independence, reason-code and source rules of the finder apply; this adds no policy of its own.
+ * - A missing authority is a legal-review denial, never a silent exclusion.
+ * Execution flow: 1. Look up the approved exclusion authority. 2. Return it, or reject when none matches.
+ * Failure cases: Unreviewed, revoked, self-approved or mismatched exclusions fail with SCOPE_REVIEW_REQUIRED.
+ * Side effects: Read-only database access.
+ */
+export async function resolveSelectedExclusionAuthorization(
+  tx: Prisma.TransactionClient,
+  input: PreparationRuleInput,
+  reasonCode: string,
+  cid: string,
+  authority = new LegalSourceAuthorityService(),
+): Promise<{ scopeKey: string; output: PreparationRuleOutput }> {
+  const found = await findSelectedExclusionAuthorization(
+    tx,
+    input,
+    reasonCode,
+    cid,
+    authority,
+  );
+  if (!found) reject(cid, "excludedItems.scopeAuthorization");
+  return found;
 }
 
 /**
