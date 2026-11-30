@@ -10,6 +10,7 @@ A selected criterion depends on a claimed safeguard or operational control.
 - Challenge both keyword-matched safeguards and preliminary compliance hypotheses through explicit counterexamples, bypass routes and error cases.
 - Pivot query strategy and document `record_search_coverage` bounds when searches fail, return empty, or truncate.
 - Identify what must be resolved from external operator evidence.
+- Across compaction or resume, preserve exact rule IDs, legal citations/exceptions, verified `evidenceId`s, confirmed HITL facts, unresolved predicates and contradictions with pointers to pinned sources; never promote summary notes into evidence.
 
 ## Non-authority
 Do not invent mandatory safeguards or legal outcomes from technical findings, todos or search hints alone.

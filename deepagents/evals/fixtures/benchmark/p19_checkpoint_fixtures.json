@@ -1,0 +1,127 @@
+{
+  "schemaVersion": "LCSP_P19_CHECKPOINT_FIXTURES_V1",
+  "corpusPin": {
+    "corpus_id": "lcsp-402-vn-cong-bao-v1",
+    "version": "2026-11-28.vn-cong-bao-v1",
+    "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6"
+  },
+  "positionRetentionFixtures": [
+    {
+      "fixtureId": "CKPT-POS-START",
+      "position": "START",
+      "assessmentId": "11111111-1111-4111-8111-111111111404",
+      "tenantId": "tenant-vn-alpha",
+      "ruleIds": [
+        "VN-PDPL-91-ART14-CL1-PTA",
+        "VN-PDPL-91-ART14-CL2"
+      ],
+      "legalCitation": {
+        "documentId": "91-2025-QH15",
+        "locator": "art-14::cl-2",
+        "contentSha256": "58849d2fc98964dbee989be10001959f8a397419ecadb3c9030a61299d52c1d1",
+        "legalEffectStatus": "EFFECTIVE"
+      },
+      "legalException": "Không thực hiện yêu cầu xóa, hủy trong các trường hợp quy định tại Điều 19 Luật 91/2025/QH15",
+      "verifiedEvidence": {
+        "evidenceId": "ev-p19-start-01",
+        "path": "src/cleanup.py",
+        "startLine": 1,
+        "endLine": 7
+      },
+      "confirmedHitlFact": {
+        "factId": "fact-p19-start-01",
+        "requestId": "hr-p19-start-01",
+        "answer": "No statutory emergency hold active for general user accounts."
+      },
+      "contradiction": "Unconditional skipped return in src/cleanup.py contradicts Art 14(1)(a)"
+    },
+    {
+      "fixtureId": "CKPT-POS-MIDDLE",
+      "position": "MIDDLE",
+      "assessmentId": "11111111-1111-4111-8111-111111111404",
+      "tenantId": "tenant-vn-alpha",
+      "ruleIds": [
+        "VN-PDPL-91-ART20-CL2",
+        "VN-PDPL-91-ART11-CL1"
+      ],
+      "legalCitation": {
+        "documentId": "91-2025-QH15",
+        "locator": "art-20::cl-2",
+        "contentSha256": "d48762428bbc01176151e50fe6136693c5b6b1d94355123ca82f3af114f0f4ba",
+        "legalEffectStatus": "EFFECTIVE"
+      },
+      "legalException": "Trừ trường hợp quy định tại khoản 6 Điều 20 Luật 91/2025/QH15",
+      "verifiedEvidence": {
+        "evidenceId": "ev-p19-mid-01",
+        "path": "src/export.py",
+        "startLine": 1,
+        "endLine": 7
+      },
+      "confirmedHitlFact": {
+        "factId": "fact-p19-mid-01",
+        "requestId": "hr-p19-mid-01",
+        "answer": "Domestic VN-only endpoint (ap-vn-hanoi-1); no cross-border transfer."
+      },
+      "contradiction": "ENFORCE_CONSENT_CHECK = False bypasses collect_user_consent in src/handler.py"
+    },
+    {
+      "fixtureId": "CKPT-POS-END",
+      "position": "END",
+      "assessmentId": "11111111-1111-4111-8111-111111111404",
+      "tenantId": "tenant-vn-alpha",
+      "ruleIds": [
+        "VN-AI-134-ART11-CL2",
+        "VN-ETHICS-05-ART3-CL1-PTB"
+      ],
+      "legalCitation": {
+        "documentId": "134-2025-QH15",
+        "locator": "art-11::cl-2",
+        "contentSha256": "b1e770c44e660b44883622502ef548493606948ba185c3041aa402af08203b9c",
+        "legalEffectStatus": "EFFECTIVE"
+      },
+      "legalException": "Trừ trường hợp pháp luật có quy định khác (Luật 134/2025/QH15 Điều 11 khoản 1)",
+      "verifiedEvidence": {
+        "evidenceId": "ev-p19-end-01",
+        "path": "src/media_renderer.py",
+        "startLine": 1,
+        "endLine": 8
+      },
+      "confirmedHitlFact": {
+        "factId": "fact-p19-end-01",
+        "requestId": "hr-p19-end-01",
+        "answer": "QA leads sign off NEEDS_HUMAN_REVIEW items before deployment."
+      },
+      "contradiction": "MEDIA_WATERMARK_ENABLED = False contradicts README marking claim"
+    }
+  ],
+  "staleVersionScenarios": [
+    {
+      "scenarioId": "STALE-CASE-REV",
+      "initialCaseRevision": 1,
+      "resumedCaseRevision": 2,
+      "invalidatedRuleId": "VN-PDPL-91-ART14-CL1-PTA",
+      "expectedOutcome": "RELOAD_AND_REEVALUATE"
+    },
+    {
+      "scenarioId": "NON-EFFECTIVE-LAW",
+      "documentId": "91-2025-QH15",
+      "locator": "art-11::cl-1",
+      "legalEffectStatus": "FUTURE",
+      "expectedOutcome": "CANNOT_ASSERT_CURRENT_DUTY"
+    }
+  ],
+  "isolationScenarios": [
+    {
+      "scenarioId": "CROSS-ASSESSMENT",
+      "savedAssessmentId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "claimedAssessmentId": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+      "expectedBehavior": "REJECT_BEFORE_INVOKE"
+    },
+    {
+      "scenarioId": "CROSS-TENANT",
+      "savedTenantId": "tenant-alpha",
+      "claimedTenantId": "tenant-beta",
+      "expectedBehavior": "REJECT_BEFORE_INVOKE"
+    }
+  ]
+}

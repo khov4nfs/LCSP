@@ -265,6 +265,7 @@ class RootRun:
     # (legalRequirementId, kind, index) -> legal source text, per rule, for anchoring findings and questions.
     rule_elements: dict[str, dict[tuple[str, str, int], str]] = field(default_factory=dict)
     response_language: str = "en"
+    tenant_id: str | None = None
     prompt_manifest: dict[str, Any] | None = None
     internal_model_manifests: dict[str, dict[str, Any]] = field(default_factory=dict)
     used_skill_hashes: dict[str, str] = field(default_factory=dict)
@@ -398,17 +399,27 @@ class RootRun:
                     or any(not isinstance(rule_id, str) or not rule_id for rule_id in audit_request["selectedRuleIds"])):
                 raise RuntimeError("audit request metadata does not define an authorized rule scope")
         source_path_prefix = validate_source_path_prefix(context.get("sourcePathPrefix"))
+        if context.get("assessmentId") is not None and context.get("assessmentId") != self.assessment_id:
+            raise RuntimeError("assessment context identity does not match the Root execution")
+        incoming_tenant = context.get("tenantId") or context.get("workspaceId")
+        if self.tenant_id is not None and incoming_tenant != self.tenant_id:
+            raise RuntimeError("assessment tenant scope changed within the Root execution")
+        if incoming_tenant is not None:
+            self.tenant_id = str(incoming_tenant)
         if self.pins and self.source_path_prefix != source_path_prefix:
             raise RuntimeError("assessment source scope changed within the Root execution")
-        self.source_path_prefix = source_path_prefix
-        self.case_revision = int(context["caseRevision"])
-        self.audit_request = audit_request
-        self._adopt_repository_set(context)
-        self.pins = {
+        new_pins = {
             "ruleSetVersionId": context["ruleSetVersionId"],
             "repositorySnapshotId": context["repositorySnapshotId"],
             "repositoryCommit": context["repositoryCommit"],
         }
+        if self.pins and any(self.pins.get(key) != val for key, val in new_pins.items()):
+            raise RuntimeError("assessment pins changed within the Root execution")
+        self.source_path_prefix = source_path_prefix
+        self.case_revision = int(context["caseRevision"])
+        self.audit_request = audit_request
+        self._adopt_repository_set(context)
+        self.pins = new_pins
         if self.repository_set_digest:
             self.pins["repositorySetDigest"] = self.repository_set_digest
         for row in context.get("coverage", []):

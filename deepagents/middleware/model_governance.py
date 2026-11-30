@@ -614,7 +614,8 @@ class _GovernedTransformModelRunnable:
 
 def governed_summarization_middleware(model, *, backend, role: str,
                                      governance: Sequence[AgentMiddleware] | None = None,
-                                     system_prompt: str | None = None, receipt_context=None, receipt_sink=None):
+                                     system_prompt: str | None = None, receipt_context=None, receipt_sink=None,
+                                     required_pins_provider=None):
     """Business purpose: Route Deep Agents' framework-owned summarization inference through LCSP model governance.
 
     Business rules:
@@ -622,6 +623,7 @@ def governed_summarization_middleware(model, *, backend, role: str,
     - Use the supplied inference policy, including an explicitly empty offline policy; otherwise use the platform default.
     - Supply the caller's system instructions to the summary model; historical claims alone do not define its fact-authority or uncertainty policy.
     - Summaries remain model-authored working context; no accepted fact or decision is revised by this helper.
+    - Preserve critical pinned legal sources, rule IDs, exceptions, verified evidence, confirmed HITL facts, unresolved gaps, and contradictions across all message positions.
     - Record the internal operation as SUMMARIZATION rather than inheriting the outer operation label.
     - Fail closed if the installed Deep Agents helper no longer exposes the summary-model integration point.
 
@@ -629,7 +631,7 @@ def governed_summarization_middleware(model, *, backend, role: str,
     1. Construct the standard summarization middleware for the requested model and backend.
     2. Verify that its internal helper exposes _summary_model.
     3. Replace that model with a governed runnable carrying the caller's instructions, role and SUMMARIZATION operation.
-    4. Apply the role's working-context policy and return the configured middleware.
+    4. Apply the role's working-context policy and wrap summary generation to preserve critical pinned context across positions.
 
     Failure cases:
     - Raise RuntimeError when the framework integration point is absent so summaries cannot silently bypass governance.
@@ -654,8 +656,86 @@ def governed_summarization_middleware(model, *, backend, role: str,
         system_prompt=system_prompt,
         receipt_context=receipt_context, receipt_sink=receipt_sink,
     )
-    from middleware.working_context_policy import apply_working_context_policy
-    return apply_working_context_policy(middleware, role=role, model=model)
+    from middleware.working_context_policy import apply_working_context_policy, preserve_critical_context_in_summary
+
+    configured = apply_working_context_policy(middleware, role=role, model=model)
+    orig_create_summary = configured._create_summary
+    orig_acreate_summary = configured._acreate_summary
+
+    def _resolve_pins():
+        """Business purpose: Resolve current assessment scope pins for compaction preservation.
+
+        Business rules:
+        - Prefers explicit required_pins_provider, falling back to receipt_context()['pins'] when available.
+
+        Execution flow:
+        1. Call required_pins_provider when callable.
+        2. Otherwise inspect receipt_context() for a pins mapping.
+
+        Failure cases:
+        - Absent providers return None without blocking compaction.
+
+        Side effects:
+        - Pure in-memory read of execution-local pin state.
+        """
+        if callable(required_pins_provider):
+            return required_pins_provider()
+        if callable(receipt_context):
+            ctx = receipt_context() or {}
+            return ctx.get("pins") if isinstance(ctx, dict) else None
+        return None
+
+    def _governed_create_summary(messages_to_summarize):
+        """Business purpose: Generate a governed synchronous summary that retains critical pinned context across all positions.
+
+        Business rules:
+        - Runs the framework summary model through ApprovedSummaryInstructions first.
+        - Appends only missing pinned identifiers, legal exceptions, verified evidence, HITL confirmations,
+          unresolved predicates, and contradictions without promoting summary text into evidence.
+
+        Execution flow:
+        1. Invoke the underlying summary helper synchronously.
+        2. Post-process the summary against the complete pre-trim message history.
+
+        Failure cases:
+        - Summary model failures or cross-assessment/tenant contamination raise before returning.
+
+        Side effects:
+        - Invokes the governed internal summarization model once.
+        """
+        raw_summary = orig_create_summary(messages_to_summarize)
+        return preserve_critical_context_in_summary(
+            raw_summary,
+            messages_to_summarize,
+            required_pins=_resolve_pins(),
+        )
+
+    async def _governed_acreate_summary(messages_to_summarize):
+        """Business purpose: Generate a governed asynchronous summary that retains critical pinned context across all positions.
+
+        Business rules:
+        - Mirrors synchronous critical-context preservation and isolation enforcement for async runs.
+
+        Execution flow:
+        1. Await the underlying summary helper.
+        2. Post-process the summary against the complete pre-trim message history.
+
+        Failure cases:
+        - Async summary failures or cross-assessment/tenant contamination raise before returning.
+
+        Side effects:
+        - Invokes the governed internal summarization model once asynchronously.
+        """
+        raw_summary = await orig_acreate_summary(messages_to_summarize)
+        return preserve_critical_context_in_summary(
+            raw_summary,
+            messages_to_summarize,
+            required_pins=_resolve_pins(),
+        )
+
+    configured._create_summary = _governed_create_summary
+    configured._acreate_summary = _governed_acreate_summary
+    return configured
 
 
 

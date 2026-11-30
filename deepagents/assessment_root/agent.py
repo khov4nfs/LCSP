@@ -330,11 +330,39 @@ def create_assessment_root_agent(
         gold_revision=os.environ.get("LCSP_EVAL_GOLD_REVISION"),
     )
     summary_backend = CompositeBackend(default=run.backend, routes={}, artifacts_root="/.lcsp/agent")
+
+    def _summary_required_pins() -> dict[str, str]:
+        """Business purpose: Supply the active assessment's immutable scope pins to governed summarization.
+
+        Business rules:
+        - Binds assessmentId, caseRevision, repository pins, and optional sourcePathPrefix/tenantId from the current RootRun.
+        - Never grants cross-assessment or cross-tenant identifiers into working summaries.
+
+        Execution flow:
+        1. Copy run.pins and attach assessmentId and caseRevision.
+        2. Include sourcePathPrefix and tenantId when present on the run.
+
+        Failure cases:
+        - Missing optional pins are omitted rather than guessed.
+
+        Side effects:
+        - Pure in-memory dictionary projection; performs no I/O or API mutation.
+        """
+        pins = dict(run.pins or {})
+        pins["assessmentId"] = run.assessment_id
+        pins["caseRevision"] = str(run.case_revision)
+        if run.source_path_prefix is not None:
+            pins["sourcePathPrefix"] = run.source_path_prefix
+        if run.tenant_id is not None:
+            pins["tenantId"] = run.tenant_id
+        return pins
+
     researcher_middleware = [*governance, governed_summarization_middleware(
         model, backend=summary_backend, role=RESEARCHER_NAME, governance=governance,
         system_prompt=researcher_prompt,
         receipt_context=lambda: {"run_id": run.execution_id, "component": RESEARCHER_NAME, "locale": run.response_language, "pins": run.pins or {"assessmentId": run.assessment_id}},
         receipt_sink=lambda manifest: run.internal_model_manifests.update({manifest["manifestSha256"]: manifest}),
+        required_pins_provider=_summary_required_pins,
     )]
     # The default general-purpose subagent would inherit the governed tools; disable it so the
     # researcher is the only delegate and it holds none of them.
@@ -351,7 +379,8 @@ def create_assessment_root_agent(
                         governed_summarization_middleware(model, backend=summary_backend, role=ASSESSMENT_ROOT_ROLE, governance=governance,
                             system_prompt=root_prompt,
                             receipt_context=lambda: {"run_id": run.execution_id, "component": ASSESSMENT_ROOT_ROLE, "locale": run.response_language, "pins": run.pins or {"assessmentId": run.assessment_id}},
-                            receipt_sink=lambda manifest: run.internal_model_manifests.update({manifest["manifestSha256"]: manifest})),
+                            receipt_sink=lambda manifest: run.internal_model_manifests.update({manifest["manifestSha256"]: manifest}),
+                            required_pins_provider=_summary_required_pins),
                         AssessmentCompletionMiddleware(run), *middleware,
                         ApprovedInstructionMiddleware(["assessment-root.system", "runtime.response-language", "runtime.context-identifiers"],
                             receipt_context=lambda: {"run_id": run.execution_id, "component": ASSESSMENT_ROOT_ROLE, "locale": run.response_language,

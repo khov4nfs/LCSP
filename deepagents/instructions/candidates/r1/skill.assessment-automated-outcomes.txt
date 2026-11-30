@@ -10,6 +10,7 @@ Selected rules implicate observed automatic decisions or consequential results.
 - Inspect alternate configurations, disabled feature flags, bypasses, dead branches, test-only stubs and error handling.
 - Challenge keyword hits before concluding oversight exists, pivoting search scope on zero/truncated results.
 - Report causal paths, source ranges, contradicting evidence and external unknowns.
+- Across compaction or resume, preserve exact rule IDs, legal citations/exceptions, verified `evidenceId`s, confirmed HITL facts, unresolved predicates and contradictions with pointers to pinned sources; never promote summary notes into evidence.
 
 ## Non-authority
 Automated behavior or non-authoritative search hints do not themselves establish regulated status or noncompliance.

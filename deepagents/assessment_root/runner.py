@@ -420,6 +420,7 @@ def run_assessment_root(
             },
             "metadata": {"assessment_id": assessment_id, "assessment_root_execution_id": run.execution_id,
                          "assessment_root_audit_request_id": audit_request_id,
+                         **({"tenant_id": run.tenant_id} if run.tenant_id is not None else {}),
                          "rule_set_version_id": run.pins["ruleSetVersionId"],
                          "repository_snapshot_id": run.pins["repositorySnapshotId"],
                          "repository_commit": run.pins["repositoryCommit"], "source_path_prefix": run.source_path_prefix,
@@ -445,6 +446,19 @@ def run_assessment_root(
                     raise RuntimeError("native Root checkpoint source scope does not match the assessment")
                 if actual and saved_metadata.get("assessment_root_audit_request_id") != audit_request_id:
                     raise RuntimeError("native Root checkpoint audit scope does not match the assessment")
+                if actual and "assessment_id" in saved_metadata and saved_metadata.get("assessment_id") != assessment_id:
+                    raise RuntimeError("native Root checkpoint assessment identity does not match the assessment")
+                if actual and (
+                    ("tenant_id" in saved_metadata and saved_metadata.get("tenant_id") != run.tenant_id)
+                    or (run.tenant_id is not None and "tenant_id" in saved_metadata and saved_metadata.get("tenant_id") is None)
+                ):
+                    raise RuntimeError("native Root checkpoint tenant identity does not match the assessment")
+                if actual and "rule_set_version_id" in saved_metadata and saved_metadata.get("rule_set_version_id") != run.pins["ruleSetVersionId"]:
+                    raise RuntimeError("native Root checkpoint rule set version does not match the assessment")
+                if actual and "repository_snapshot_id" in saved_metadata and saved_metadata.get("repository_snapshot_id") != run.pins["repositorySnapshotId"]:
+                    raise RuntimeError("native Root checkpoint repository snapshot does not match the assessment")
+                if actual and "repository_commit" in saved_metadata and saved_metadata.get("repository_commit") != run.pins["repositoryCommit"]:
+                    raise RuntimeError("native Root checkpoint repository commit does not match the assessment")
                 pending = [item for task in saved.tasks for item in task.interrupts]
                 control_wait = [item for item in pending if "controlRequestId" in item.value]
                 # Why: R2 retires NO_PROGRESS_LIMIT_EXCEEDED as a budget pause reason; only call/token/unavailable limits classify as budget_wait.

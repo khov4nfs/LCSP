@@ -10,6 +10,7 @@ Khi rule được chọn phụ thuộc safeguard hoặc tính năng được s�
 - Thách thức cả khớp từ khóa lẫn giả thuyết tuân thủ ban đầu bằng phản chứng, đường bypass và nhánh lỗi cụ thể.
 - Xoay chiến lược tìm kiếm và ghi giới hạn `record_search_coverage` khi truy vấn lỗi, rỗng hoặc bị cắt bớt.
 - Ghi fact cần operator xác minh ngoài source.
+- Qua compaction hoặc resume, bảo toàn rule ID, căn cứ/ngoại lệ pháp lý, `evidenceId` đã xác minh, fact HITL đã xác nhận, phần tử chưa rõ và mâu thuẫn kèm con trỏ về nguồn đã pin; không tự nâng summary thành evidence.
 
 ## Không có thẩm quyền
 Không tạo safeguard bắt buộc mới hoặc kết luận vi phạm chỉ từ vấn đề kỹ thuật, todo hay gợi ý tìm kiếm.
