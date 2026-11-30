@@ -207,10 +207,26 @@ export function validateSelectedOutput(
       canonicalJson([ref.documentId, ref.locator, ref.contentSha256]),
     ),
   );
-  const prefix = `${input.ruleId}:`;
+  // Why: An import may address a rule by its stable legalRuleId, which the author knows, instead of the catalog row id.
+  // How: Identities may carry either the row-id prefix or the legalRuleId prefix of the same rule.
+  // Invariant: An identity can never carry another rule's prefix, so rules cannot collide.
+  const prefixes = [`${input.ruleId}:`, `${input.legalRuleId}:`];
+  /**
+   * Business purpose: Keep every authored identity owned by exactly the rule it is authored for.
+   * Business rules:
+   * - An identity must start with this rule's catalog row id or its legalRuleId, never another rule's.
+   * Execution flow:
+   * 1. Compare the identity with both accepted prefixes.
+   * Failure cases:
+   * - A foreign or unprefixed identity is not accepted; the caller rejects it as an invalid result.
+   * Side effects:
+   * - Pure check; nothing is persisted.
+   */
+  const hasPrefix = (identity: string) =>
+    prefixes.some((prefix) => identity.startsWith(prefix));
   for (const [index, rule] of output.legalRequirements.entries()) {
     const path = `output.legalRequirements.${index}`;
-    if (!rule.legalRequirementId.startsWith(prefix))
+    if (!hasPrefix(rule.legalRequirementId))
       rejectSelectedOutput(cid, `${path}.legalRequirementId`);
     if (!rule.operativePropositions?.length)
       rejectSelectedOutput(cid, `${path}.operativePropositions`);
@@ -249,7 +265,7 @@ export function validateSelectedOutput(
   }
   for (const [index, edge] of output.contextRelations.entries()) {
     if (
-      !edge.relationId.startsWith(prefix) ||
+      !hasPrefix(edge.relationId) ||
       !requirements.has(edge.fromLegalRequirementId) ||
       (edge.toLegalRequirementId &&
         !requirements.has(edge.toLegalRequirementId)) ||
@@ -266,7 +282,7 @@ export function validateSelectedOutput(
   }
   for (const [index, rule] of output.assessmentRules.entries()) {
     const path = `output.assessmentRules.${index}`;
-    if (!rule.assessmentRuleId.startsWith(prefix))
+    if (!hasPrefix(rule.assessmentRuleId))
       rejectSelectedOutput(cid, `${path}.assessmentRuleId`);
     if (
       rule.legalRequirementIds.some(

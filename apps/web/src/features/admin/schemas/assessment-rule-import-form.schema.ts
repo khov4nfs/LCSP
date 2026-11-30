@@ -41,7 +41,7 @@ export type ParsedAssessmentRuleImportDocument =
  * Business purpose: Tell the Admin, before anything is sent, whether a chosen file is a usable Assessment Rule Import v1 document for the selected catalog.
  * Business rules:
  * - The shared v1 contract decides format validity, so the browser and the API can never disagree on shape.
- * - A document must name the selected catalog and its current revision; otherwise it is stale or foreign and is never sent.
+ * - A document that names a catalog or revision must match the selected catalog's; otherwise it is stale or foreign and is never sent. Omitted pins defer to the selected catalog.
  * Execution flow:
  * 1. Parse the file text as JSON.
  * 2. Validate it with the shared import request contract.
@@ -64,9 +64,16 @@ export function parseAssessmentRuleImportDocument(
   const parsed = assessmentRuleImportRequestSchema.safeParse(json);
   if (!parsed.success)
     return { ok: false, name: document.name, issue: ISSUES.INVALID_DOCUMENT };
-  if (parsed.data.catalogVersionId !== target.catalogId)
+  // A pin the document omits defers to the selected catalog; a pin it supplies must still match.
+  if (
+    parsed.data.catalogVersionId !== undefined &&
+    parsed.data.catalogVersionId !== target.catalogId
+  )
     return { ok: false, name: document.name, issue: ISSUES.WRONG_CATALOG };
-  if (parsed.data.expectedCatalogRevision !== target.catalogRevision)
+  if (
+    parsed.data.expectedCatalogRevision !== undefined &&
+    parsed.data.expectedCatalogRevision !== target.catalogRevision
+  )
     return { ok: false, name: document.name, issue: ISSUES.STALE_REVISION };
   return { ok: true, name: document.name, request: parsed.data };
 }

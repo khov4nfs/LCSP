@@ -612,12 +612,19 @@ export class LegalRuleCatalogService {
    * Side effects:
    * - Holds the row lock until the caller transaction ends.
    */
-  async lock(tx: CatalogClient, id: string, revision: number, cid: string) {
+  async lock(
+    tx: CatalogClient,
+    id: string,
+    // Omitted when the caller accepts whatever revision the catalog currently has.
+    revision: number | undefined,
+    cid: string,
+  ) {
     const rows = await tx.$queryRaw<
       Array<{ revision: number }>
     >`SELECT "revision" FROM "LegalRuleCatalogVersion" WHERE "id" = ${id} AND "deletedAt" IS NULL FOR UPDATE`;
     if (!rows.length) catalogFailure(E.NOT_FOUND, cid, 404);
-    if (rows[0].revision !== revision) catalogFailure(E.STALE, cid);
+    if (revision !== undefined && rows[0].revision !== revision)
+      catalogFailure(E.STALE, cid);
   }
 
   /**
