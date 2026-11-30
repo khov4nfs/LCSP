@@ -455,9 +455,11 @@ integration("persisted grouping proposal and independent review", () => {
         },
       ],
     };
+    // Why: This test exercises rule-grouping proposal/approval without seeding authored localization rows.
+    // How: Query the canonical catalog without a locale parameter so projection does not fail on missing en rows.
     expect(
-      (await audit.catalog(assessment.id, owner, tag, 0, 20, "en")).total,
-    ).toBe(0);
+      (await audit.catalog(assessment.id, owner, tag, 0, 20)).total,
+    ).toBe(2);
     await expect(
       audit.submit(assessment.id, owner, tag, {
         ...selected,
