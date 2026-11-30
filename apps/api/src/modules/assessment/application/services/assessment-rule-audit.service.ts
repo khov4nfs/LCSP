@@ -22,6 +22,7 @@ import {
   RULE_AUDIT_SCOPE_MODES,
   RULE_AUDIT_STATUSES,
   RULE_CATALOG_REVIEW_STATES,
+  ruleAuditAllowsNewRequest,
   ruleAuditCatalogSchema,
   ruleAuditExportMetadataSchema,
   ruleAuditExportSchema,
@@ -42,11 +43,7 @@ import {
 } from "@lcsp/contracts/outbox";
 import { SHARED_ERROR_CODES } from "@lcsp/contracts/shared";
 import { HttpStatus, Injectable, Logger } from "@nestjs/common";
-import {
-  AssessmentAuditMode,
-  AssessmentRuleAuditStatus,
-  Prisma,
-} from "@prisma/client";
+import { AssessmentAuditMode, Prisma } from "@prisma/client";
 import { randomUUID } from "node:crypto";
 import { PrismaService } from "../../../../infrastructure/prisma/prisma.service.js";
 import { AuditWriterService } from "../../../../platform/audit/audit-writer.service.js";
@@ -535,6 +532,7 @@ export class AssessmentRuleAuditService {
    * Business purpose: Freeze a customer's exact audit choice and authorize one Root dispatch.
    * Business rules:
    * - Only the owner of a ready customer-selected assessment can start a nonempty, current, wholly pinned scope; one active request and one Root lease exist at a time.
+   * - A new scope may follow a COMPLETED, FAILED or CANCELLED request, so an abandoned failed run never forces a retry; it is superseded because retry only accepts the request bound to the current audit revision.
    * - Accepted decisions at the current case revision are reusable; older decisions require an exact complete dependency ledger so unrelated new facts do not force redundant assessment.
    * Execution flow:
    * 1. Lock assessment and replay a matching idempotency key before comparing revisions.
@@ -606,7 +604,8 @@ export class AssessmentRuleAuditService {
         orderBy: { requestRevision: "desc" },
         select: { status: true },
       });
-      if (previous && previous.status !== AssessmentRuleAuditStatus.COMPLETED)
+      // A COMPLETED, FAILED or CANCELLED request no longer blocks a new scope; an active one still does.
+      if (!ruleAuditAllowsNewRequest(previous?.status))
         throw problemException(
           ASSESSMENT_DOMAIN_ERROR_CODES.NOT_ACTIVE,
           correlationId,

@@ -31,6 +31,41 @@ export const RULE_AUDIT_STATUSES = {
   INTERRUPTED: "INTERRUPTED",
   CANCELLED: "CANCELLED",
 } as const;
+export type RuleAuditStatus =
+  (typeof RULE_AUDIT_STATUSES)[keyof typeof RULE_AUDIT_STATUSES];
+/**
+ * Statuses that close a request for good: COMPLETED finished, FAILED was abandoned by the customer
+ * (retrying it stays optional), CANCELLED was stopped. INTERRUPTED is absent on purpose: the runtime
+ * records an interruption as WAITING_FOR_CUSTOMER, a request that can still resume.
+ */
+export const RULE_AUDIT_NEW_REQUEST_ALLOWED_STATUSES = [
+  RULE_AUDIT_STATUSES.COMPLETED,
+  RULE_AUDIT_STATUSES.FAILED,
+  RULE_AUDIT_STATUSES.CANCELLED,
+] as const satisfies readonly RuleAuditStatus[];
+
+/**
+ * Business purpose: Decide whether the customer may freeze a new rule-audit scope given the assessment's latest request, so a failed run never locks the assessment and the customer is not forced to retry it.
+ * Business rules:
+ * - With no earlier request a new audit is always allowed.
+ * - A new audit is allowed after a COMPLETED, FAILED or CANCELLED request; QUEUED, RUNNING, WAITING_FOR_CUSTOMER and INTERRUPTED requests are still active, so only one active request exists at a time.
+ * - A newer request supersedes an abandoned FAILED one; the server only retries the request bound to the current audit revision.
+ * Execution flow:
+ * 1. Return true when there is no latest request.
+ * 2. Otherwise return whether its status is in RULE_AUDIT_NEW_REQUEST_ALLOWED_STATUSES.
+ * Failure cases:
+ * - An unknown status string is treated as active and returns false (fail closed).
+ * Side effects:
+ * - Pure; shared by the web picker (button enablement) and the API submit guard.
+ */
+export function ruleAuditAllowsNewRequest(
+  latestStatus: string | null | undefined,
+): boolean {
+  if (latestStatus == null) return true;
+  return (
+    RULE_AUDIT_NEW_REQUEST_ALLOWED_STATUSES as readonly string[]
+  ).includes(latestStatus);
+}
 export const RULE_AUDIT_PROGRESS_STATES = {
   NOT_SELECTED: "NOT_SELECTED",
   QUEUED: "QUEUED",

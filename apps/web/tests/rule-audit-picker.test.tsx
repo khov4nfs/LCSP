@@ -12,6 +12,7 @@ import { copy } from "../src/features/assessment-runtime/utils/conversation-copy
 import { ruleAuditKeys } from "../src/lib/api/rule-audit-queries.ts";
 import {
   AUTHORED_LOCALIZATION_READINESS_STATES,
+  RULE_AUDIT_STATUSES,
   type RuleAuditCatalog,
 } from "@lcsp/contracts/assessment-domain";
 
@@ -232,6 +233,54 @@ test("SELECT mode (default) shows the selection page and never the progress pane
     done();
   }
 });
+
+for (const [status, enabled] of [
+  [RULE_AUDIT_STATUSES.FAILED, true],
+  [RULE_AUDIT_STATUSES.CANCELLED, true],
+  [RULE_AUDIT_STATUSES.RUNNING, false],
+  [RULE_AUDIT_STATUSES.WAITING_FOR_CUSTOMER, false],
+] as const) {
+  test(`a latest ${status} request ${enabled ? "lets" : "does not let"} the customer run a new selection`, async () => {
+    const id = catalog.assessmentId as string;
+    setAppLocale("en");
+    const fetchStub = installFetch({
+      [`GET /api/assessments/${id}/rules`]: {
+        ...trackedCatalog,
+        latestRequestStatus: status,
+      },
+      [`GET /api/assessments/${id}/rule-audits/${request.requestId}`]: {
+        ...trackedRequest,
+        status,
+      },
+    });
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false, gcTime: Infinity } },
+    });
+    try {
+      const view = render(
+        <QueryClientProvider client={queryClient}>
+          <RuleAuditPicker assessmentId={id} />
+        </QueryClientProvider>,
+      );
+      await settle();
+      const ruleThree = view.querySelector<HTMLElement>(
+        '[data-rule-id="Rule-3"] [role="checkbox"]',
+      );
+      assert.ok(ruleThree);
+      act(() => ruleThree.click());
+      await settle();
+      const start = byText<HTMLButtonElement>(
+        view,
+        "button",
+        "Run selected rules",
+      );
+      assert.equal(start?.disabled, !enabled);
+    } finally {
+      fetchStub.restore();
+      queryClient.clear();
+    }
+  });
+}
 
 test("PROGRESS mode shows the run: tracking title, subtitle, header controls and progress panel, without table or banner", async () => {
   const opened: Array<string | undefined> = [];
