@@ -457,9 +457,9 @@ integration("persisted grouping proposal and independent review", () => {
     };
     // Why: This test exercises rule-grouping proposal/approval without seeding authored localization rows.
     // How: Query the canonical catalog without a locale parameter and proceed directly to approval checks.
-    expect(
-      (await audit.catalog(assessment.id, owner, tag, 0, 20)).total,
-    ).toBe(2);
+    expect((await audit.catalog(assessment.id, owner, tag, 0, 20)).total).toBe(
+      2,
+    );
     await expect(
       other.approve(id, submitted.membershipDigest, "submitter", tag),
     ).rejects.toThrow();
@@ -513,13 +513,7 @@ integration("persisted grouping proposal and independent review", () => {
       AUTHORED_LOCALIZATION_READINESS_STATES.READY,
     );
     // Why: Authored vi localization rows are not seeded for ungrouped rules in this fixture.
-    const ungroupedVi = await audit.catalog(
-      assessment.id,
-      owner,
-      tag,
-      0,
-      20,
-    );
+    const ungroupedVi = await audit.catalog(assessment.id, owner, tag, 0, 20);
     expect(ungroupedVi.total).toBe(2);
     expect(ungroupedVi.localizationState).toBe(
       AUTHORED_LOCALIZATION_READINESS_STATES.READY,
