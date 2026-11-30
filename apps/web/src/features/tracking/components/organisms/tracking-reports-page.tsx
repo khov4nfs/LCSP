@@ -7,6 +7,7 @@ import {
   type TrackingFreshnessStatus,
 } from "@lcsp/contracts/assessment-domain";
 
+import { WorkspacePageContainer } from "@/components/atoms/workspace-page-container";
 import { DocumentGalleryCard } from "@/components/molecules/document-gallery-card";
 import {
   DOCUMENT_VIEW_MODES,
@@ -93,7 +94,7 @@ export function TrackingReportsPage() {
   ).length;
 
   return (
-    <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 lg:px-6">
+    <WorkspacePageContainer>
       <header className="space-y-1">
         <h1 className="font-heading text-2xl font-semibold tracking-tight sm:text-3xl">
           {trackingMessage("reportsTitle")}
@@ -272,6 +273,6 @@ export function TrackingReportsPage() {
           ) : null
         }
       />
-    </main>
+    </WorkspacePageContainer>
   );
 }

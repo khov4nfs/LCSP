@@ -1,8 +1,6 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { resolveAppMessage } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -17,13 +15,13 @@ export type AssessmentWorkspaceTab =
   (typeof ASSESSMENT_WORKSPACE_TABS)[keyof typeof ASSESSMENT_WORKSPACE_TABS];
 
 /**
- * Business purpose: Render the canonical Assessment Decision Workspace shell and `LCSP shadcn / Assessment tabs` (`1709:7794`) matching Figma Frames 20–22, 40–41, 82–84, and 106.
+ * Business purpose: Render the canonical Assessment Decision Workspace shell and `LCSP shadcn / Assessment tabs` (`1709:7794`) matching Figma Frame 78 (title, source subtitle, actions, scope banner, tabs).
  * Business rules:
  * - Provides keyboard-accessible tabs (`Overview`, `Findings`, `Information requests`, `Source & evidence`) sharing the same assessment context.
  * - Marks `data-surface="assessment-workspace"` so `CenterContentSlot` expands to full available width.
  * Execution flow:
- * 1. Render workspace header with assessment title, status badge, and optional action button.
- * 2. Render `LCSP shadcn / Assessment tabs` bar with active indicator and open-request count.
+ * 1. Render workspace header with the title, the repository / source subtitle and the supplied actions.
+ * 2. Render the optional scope banner, then the `LCSP shadcn / Assessment tabs` bar with active indicator and open-request count.
  * 3. Render active tab content and sticky bottom interaction bar slot.
  * Failure cases:
  * - Zero open requests renders the `Information requests` tab without a non-zero count badge.
@@ -32,22 +30,22 @@ export type AssessmentWorkspaceTab =
  */
 export function AssessmentWorkspaceLayout({
   title,
-  statusLabel,
+  subtitle,
+  actions,
+  banner,
   activeTab,
   onTabChange,
   openRequestsCount,
-  onAuditSelectedRules,
-  runtimeControls,
   children,
   interactionBar,
 }: {
   title: string;
-  statusLabel: string;
+  subtitle?: string;
+  actions?: ReactNode;
+  banner?: ReactNode;
   activeTab: AssessmentWorkspaceTab;
   onTabChange: (tab: AssessmentWorkspaceTab) => void;
   openRequestsCount: number;
-  onAuditSelectedRules?: () => void;
-  runtimeControls?: ReactNode;
   children: ReactNode;
   interactionBar?: ReactNode;
 }) {
@@ -80,37 +78,23 @@ export function AssessmentWorkspaceLayout({
     >
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-6 sm:px-6">
         <div className="flex w-full flex-col gap-5">
-          <header className="flex flex-wrap items-start justify-between gap-4">
-            <div className="min-w-0 space-y-1.5">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <h1 className="truncate font-heading text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-                  {title}
-                </h1>
-                <Badge
-                  variant="outline"
-                  className="border-status-info-border bg-status-info-bg text-status-info"
-                >
-                  {statusLabel}
-                </Badge>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              {runtimeControls}
-              {onAuditSelectedRules ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={onAuditSelectedRules}
-                >
-                  {resolveAppMessage(
-                    "pages.assessmentWorkspace.overview.auditSelectedRules",
-                  )}
-                </Button>
+          <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
+            <div className="min-w-0 flex-1 basis-72 space-y-1">
+              <h1 className="font-heading text-3xl leading-tight font-semibold tracking-tight text-foreground">
+                {title}
+              </h1>
+              {subtitle ? (
+                <p className="text-sm text-muted-foreground">{subtitle}</p>
               ) : null}
             </div>
+            {actions ? (
+              <div className="flex shrink-0 flex-wrap items-center gap-3">
+                {actions}
+              </div>
+            ) : null}
           </header>
+
+          {banner}
 
           <div
             role="tablist"

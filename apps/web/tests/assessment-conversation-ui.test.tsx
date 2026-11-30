@@ -480,8 +480,7 @@ test("the layout stays a readable, contained chat column on desktop, tablet and 
   assert.match(transcript, /max-w-3xl min-w-0/);
   assert.match(transcript, /overflow-x-hidden/);
   assert.match(slots, /w-80 shrink-0[^"]*xl:flex/, "compact context panel only on wide screens");
-  assert.match(shell, /<Sheet open=\{mobileRuntimeOpen\}/, "context is a sheet on tablet and phone");
-  assert.match(shell, /className="xl:hidden"/);
+  assert.doesNotMatch(shell, /<Sheet open=\{mobileRuntimeOpen\}/, "the runtime context sheet is gone (Figma has no side panel)");
   assert.match(bar, /sticky bottom-0/);
   assert.match(view, /aria-live="polite" className="sr-only"/, "a status region speaks; the log stays quiet");
   assert.doesNotMatch(`${slots}${bar}`, /(?:min-|max-)?w-\[\d{3,}px\]/);

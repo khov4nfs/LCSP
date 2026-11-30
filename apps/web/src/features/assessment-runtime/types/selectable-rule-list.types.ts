@@ -1,4 +1,7 @@
-import type { RuleAuditProgressState } from "./rule-selection.types";
+import type {
+  PreviousResultKind,
+  RuleAuditProgressState,
+} from "./rule-selection.types";
 
 /** One selectable legal-requirement row of the rule selection table (Figma `LCSP Data / Selectable rule row`). */
 export interface SelectableRuleItem {
@@ -7,8 +10,10 @@ export interface SelectableRuleItem {
   /** Legal reference column text (document and locator, or the requirement title). */
   legalReference: string;
   progress: RuleAuditProgressState;
-  /** Evidence column; the column is hidden unless at least one row supplies a count. */
-  evidenceCount?: number;
+  /** Previous result badge: the verdict the rule held before this audit, or why it has none. */
+  previousResult: PreviousResultKind;
+  /** Evidence column; a rule without a result shows an em dash instead of a count. */
+  evidenceCount?: number | null;
   decisionId?: string | null;
   /** Rule intent, exposed to assistive technology and as a tooltip instead of a second visible line. */
   summary?: string;

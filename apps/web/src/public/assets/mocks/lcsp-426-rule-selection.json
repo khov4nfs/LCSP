@@ -25,7 +25,8 @@
           "sources": [
             {
               "documentId": "Decree 147",
-              "locator": "Art. 27(2)(b)"
+              "locator": "art-27::cl-2::pt-b",
+              "documentTitle": "Decree 147"
             }
           ]
         }
@@ -46,7 +47,8 @@
           "sources": [
             {
               "documentId": "Decree 147",
-              "locator": "Art. 27(3)(b)"
+              "locator": "art-27::cl-3::pt-b",
+              "documentTitle": "Decree 147"
             }
           ]
         }
@@ -67,7 +69,8 @@
           "sources": [
             {
               "documentId": "Personal data protection",
-              "locator": "Art. 11"
+              "locator": "art-11",
+              "documentTitle": "Personal data protection"
             }
           ]
         }
@@ -88,7 +91,8 @@
           "sources": [
             {
               "documentId": "Security obligations",
-              "locator": "Art. 26"
+              "locator": "art-26",
+              "documentTitle": "Security obligations"
             }
           ]
         }
@@ -109,7 +113,8 @@
           "sources": [
             {
               "documentId": "Content moderation",
-              "locator": "Art. 27(4)"
+              "locator": "art-27::cl-4",
+              "documentTitle": "Content moderation"
             }
           ]
         }
@@ -130,7 +135,8 @@
           "sources": [
             {
               "documentId": "Personal data protection",
-              "locator": "Art. 9"
+              "locator": "art-9",
+              "documentTitle": "Personal data protection"
             }
           ]
         }
@@ -151,7 +157,8 @@
           "sources": [
             {
               "documentId": "Decree 147",
-              "locator": "Scope clarification"
+              "locator": "art-4",
+              "documentTitle": "Decree 147"
             }
           ]
         }
@@ -172,7 +179,8 @@
           "sources": [
             {
               "documentId": "Selected scope",
-              "locator": "No prior result"
+              "locator": "art-2",
+              "documentTitle": "Selected scope"
             }
           ]
         }

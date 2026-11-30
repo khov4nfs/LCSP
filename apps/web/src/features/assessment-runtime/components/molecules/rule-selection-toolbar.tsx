@@ -7,7 +7,7 @@ import { appLocale } from "@/lib/locale";
  * Business rules:
  * - Zero selected rules shows the "select requirements" guidance and keeps `Clear selection` disabled; no default selection is invented.
  * - The banner only reports and clears the selection; starting the audit is owned by the page header action.
- * - The count wording makes no applicability or compliance claim.
+ * - The count wording makes no applicability or compliance claim; the hint only reports how many chosen rules were previously non-compliant.
  * Execution flow:
  * 1. Render the selected/total count with the empty or selected hint (plus an optional group summary).
  * 2. Render `Review discovery` (when wired) and `Clear selection`.
@@ -20,6 +20,7 @@ export function RuleSelectionToolbar({
   selectedCount,
   totalCount,
   groupSummary,
+  nonCompliantSelectedCount = 0,
   disabled = false,
   onClearSelection,
   onReviewDiscovery,
@@ -27,6 +28,8 @@ export function RuleSelectionToolbar({
   selectedCount: number;
   totalCount: number;
   groupSummary?: string;
+  /** Selected rules whose previous result is non-compliant; reported as a re-evaluation hint (Figma 76). */
+  nonCompliantSelectedCount?: number;
   disabled?: boolean;
   onClearSelection: () => void;
   onReviewDiscovery?: () => void;
@@ -38,8 +41,19 @@ export function RuleSelectionToolbar({
     .replace("{total}", totalCount.toLocaleString(appLocale));
   const hint =
     selectedCount === 0
-      ? resolveAppMessage("pages.assessmentWorkspace.selectedAudit.noneSelected")
-      : resolveAppMessage("pages.assessmentWorkspace.selectedAudit.selectedHint");
+      ? resolveAppMessage(
+          "pages.assessmentWorkspace.selectedAudit.noneSelected",
+        )
+      : nonCompliantSelectedCount > 0
+        ? resolveAppMessage(
+            "pages.assessmentWorkspace.selectedAudit.nonCompliantSelectedHint",
+          ).replace(
+            "{count}",
+            nonCompliantSelectedCount.toLocaleString(appLocale),
+          )
+        : resolveAppMessage(
+            "pages.assessmentWorkspace.selectedAudit.selectedHint",
+          );
 
   return (
     <section
@@ -73,7 +87,9 @@ export function RuleSelectionToolbar({
             onClick={onReviewDiscovery}
             className="bg-card text-foreground"
           >
-            {resolveAppMessage("pages.assessmentConversation.ruleAudit.discovery.reviewDiscovery")}
+            {resolveAppMessage(
+              "pages.assessmentConversation.ruleAudit.discovery.reviewDiscovery",
+            )}
           </Button>
         ) : null}
         <Button

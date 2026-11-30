@@ -1,18 +1,21 @@
-import {
-  RULE_AUDIT_PROGRESS_STATES,
-  type RuleAuditCatalog,
-} from "@lcsp/contracts/assessment-domain";
+import type { RuleAuditCatalog } from "@lcsp/contracts/assessment-domain";
 import { RULE_FILTER_ALL } from "../config/rule-selection.config";
+import { copy } from "./conversation-copy";
+import {
+  extractLegalDocumentNumber,
+  formatHumanReadableLocator,
+} from "./legal-rule-presentation";
+import { previousResultOf } from "./previous-result";
 
 type CatalogRule = RuleAuditCatalog["rules"][number];
 
 /**
- * Business purpose: Decide which catalog rules the customer may pick for a new audit, so a rule that already has a durable result is never silently re-requested from the selection step.
+ * Business purpose: Decide which catalog rules the customer may pick for a new audit; a rule that already has a result stays selectable so it can be re-evaluated (Figma 76 pre-selects previously non-compliant rules for re-evaluation).
  * Business rules:
  * - Only the backend catalog is consulted; no rule is invented or defaulted into the selection.
- * - A rule whose progress is RESULT_READY is locked; every other progress state can be (re)requested.
+ * - Every pinned rule can be requested; the server reuses a still-valid result and re-evaluates a stale one.
  * Execution flow:
- * 1. Keep the rules whose progress is not RESULT_READY.
+ * 1. Take every rule of the supplied catalog slice.
  * 2. Return their assessment rule IDs in catalog order.
  * Failure cases:
  * - An empty catalog yields an empty list; nothing is fabricated.
@@ -20,15 +23,13 @@ type CatalogRule = RuleAuditCatalog["rules"][number];
  * - Pure; no persistence or network access.
  */
 export function selectableRuleIds(rules: readonly CatalogRule[]): string[] {
-  return rules
-    .filter((rule) => rule.progress !== RULE_AUDIT_PROGRESS_STATES.RESULT_READY)
-    .map((rule) => rule.assessmentRuleId);
+  return rules.map((rule) => rule.assessmentRuleId);
 }
 
 /**
  * Business purpose: Apply the "Select all matching" action of the rule selection table to the rules the customer currently sees, without touching rules hidden by a filter.
  * Business rules:
- * - Only selectable (not RESULT_READY) matching rules can be added; locked rules never enter the selection.
+ * - Every matching rule can be added; rules outside the current filter are never touched.
  * - When every selectable matching rule is already chosen the action deselects exactly those rules; selections outside the current filter are preserved either way.
  * Execution flow:
  * 1. Compute the selectable IDs among the matching rules.
@@ -53,7 +54,7 @@ export function toggleMatchingSelection(
 /**
  * Business purpose: Show the customer which legal source backs each rule, using only the pinned requirement titles and source locators from the backend catalog.
  * Business rules:
- * - A requirement with a source is shown as "document · locator"; one without a source falls back to its title.
+ * - A requirement with a source is shown as "document · provision" using the recorded document title or number and a readable provision address, never an internal id or raw locator; one without a source falls back to its title.
  * - No legal citation is generated; a rule without requirements has no reference.
  * Execution flow:
  * 1. Map each legal requirement to its first source label or its title.
@@ -66,8 +67,14 @@ export function toggleMatchingSelection(
 export function legalReferenceLabels(rule: CatalogRule): string[] {
   const labels = rule.legalRequirements.map((requirement) => {
     const source = requirement.sources[0];
+    // Customer UI never shows an internal document id or a raw locator: use the recorded title / number and a readable address.
     return source
-      ? `${source.documentId} · ${source.locator}`
+      ? `${
+          source.documentTitle ??
+          source.documentNumber ??
+          extractLegalDocumentNumber(source.documentId) ??
+          copy("decision.missingLegalDocumentLabel")
+        } · ${formatHumanReadableLocator(source.locator)}`
       : requirement.title;
   });
   return [...new Set(labels)];
@@ -77,7 +84,7 @@ export function legalReferenceLabels(rule: CatalogRule): string[] {
  * Business purpose: Narrow the visible rule list by the customer's search text, legal source and previous result while leaving the chosen rules untouched.
  * Business rules:
  * - Filters only change visibility; they never add, remove or reorder the selection.
- * - Search matches the rule concept, summary, ID, group names and requirement titles; the source filter matches any of the rule's legal references; the outcome filter matches its progress state.
+ * - Search matches the rule concept, summary, ID, group names and requirement titles; the source filter matches any of the rule's legal references; the outcome filter matches its previous result (compliant, non-compliant, needs information or not requested).
  * Execution flow:
  * 1. Normalise the search term.
  * 2. Keep rules that satisfy search, source and outcome together.
@@ -98,7 +105,10 @@ export function filterRules(
       !legalReferenceLabels(rule).includes(filters.source)
     )
       return false;
-    if (filters.outcome !== RULE_FILTER_ALL && rule.progress !== filters.outcome)
+    if (
+      filters.outcome !== RULE_FILTER_ALL &&
+      previousResultOf(rule) !== filters.outcome
+    )
       return false;
     if (!term) return true;
     return [
@@ -121,7 +131,7 @@ export function filterRules(
 /**
  * Business purpose: Flip one rule in or out of the customer's explicit selection when its checkbox is used.
  * Business rules:
- * - Only an explicit customer action changes the selection; the caller never invokes this for locked rules.
+ * - Only an explicit customer action changes the selection.
  * - Order of selection is preserved so the submitted scope matches what the customer chose.
  * Execution flow:
  * 1. If the rule is already selected, remove it.
@@ -143,7 +153,7 @@ export function toggleRuleSelection(
 /**
  * Business purpose: Add a whole server-approved group to the selection with one action, never a partial group.
  * Business rules:
- * - Only the group's selectable (not RESULT_READY) members are added; selections from other groups are kept.
+ * - Only the group's members are added; selections from other groups are kept.
  * Execution flow:
  * 1. Merge the selectable member IDs into the current selection without duplicates.
  * Failure cases:

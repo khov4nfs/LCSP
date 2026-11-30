@@ -31,9 +31,13 @@ export function EvidenceCountText({
     >
       {isMissing
         ? resolveAppMessage("pages.assessmentWorkspace.findings.missingEvidence")
-        : resolveAppMessage(
-            "pages.assessmentWorkspace.findings.evidenceCount",
-          ).replace("{count}", String(evidenceCount))}
+        : evidenceCount === 1
+          ? resolveAppMessage(
+              "pages.assessmentWorkspace.findings.evidenceCountOne",
+            )
+          : resolveAppMessage(
+              "pages.assessmentWorkspace.findings.evidenceCount",
+            ).replace("{count}", String(evidenceCount))}
     </span>
   );
 }

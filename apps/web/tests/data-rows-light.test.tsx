@@ -24,6 +24,7 @@ import {
   DataTableRow,
 } from "../src/components/molecules/data-table.tsx";
 import { FindingList } from "../src/features/assessment-runtime/components/organisms/finding-list.tsx";
+import { PREVIOUS_RESULT_KINDS } from "../src/features/assessment-runtime/config/rule-selection.config.ts";
 import { SelectableRuleList } from "../src/features/assessment-runtime/components/organisms/selectable-rule-list.tsx";
 import {
   SETUP_STATUS_ROW_TONES,
@@ -166,19 +167,25 @@ describe("DataTable (shared Light table chrome)", () => {
 });
 
 describe("R148 finding row (LCSP Data / Finding list row)", () => {
-  it("stacks name, legal reference and plain evidence text in that order, without an evidence badge", () => {
+  it("stacks name and plain evidence text, takes the legal reference from the rule catalog and never from the rationale, without an evidence badge", () => {
     const root = render(
       withQuery(<FindingList turns={[decisionTurn("Rule-3", 2) as never]} />),
     );
     const row = root.querySelector("ul button");
     assert.ok(row, "finding row button");
     const text = row.textContent ?? "";
-    assert.ok(text.includes("Rule-3"));
+    // A rule without a recorded concept gets a neutral title, never its internal id.
+    assert.ok(text.includes("Related legal requirement"));
+    assert.ok(!text.includes("Rule-3"));
     assert.ok(text.includes("2 items"));
+    // The reference line comes from the pinned rule catalog (not loaded here), so the rationale must not stand in for it.
     assert.ok(
-      text.indexOf("Rule-3") < text.indexOf("Deletion is based") &&
-        text.indexOf("Deletion is based") < text.indexOf("2 items"),
-      `expected name, reference, evidence order but got: ${text}`,
+      !text.includes("Deletion is based"),
+      `the rationale is not a legal reference: ${text}`,
+    );
+    assert.ok(
+      text.indexOf("Related legal requirement") < text.indexOf("2 items"),
+      `name before evidence: ${text}`,
     );
     // Only the outcome is a badge; the evidence count stays plain row text.
     assert.equal(row.querySelectorAll('[data-slot="badge"]').length, 1);
@@ -266,6 +273,7 @@ describe("R150 selectable rule row (LCSP Data / Selectable rule row)", () => {
       concept: "Account-log retention",
       legalReference: "Decree 147 · Art. 27(2)(b)",
       progress: RULE_AUDIT_PROGRESS_STATES.NOT_SELECTED,
+      previousResult: PREVIOUS_RESULT_KINDS.NOT_REQUESTED,
       evidenceCount: 2,
     },
     {
@@ -273,20 +281,19 @@ describe("R150 selectable rule row (LCSP Data / Selectable rule row)", () => {
       concept: "Account verification",
       legalReference: "Decree 147 · Art. 27(3)(b)",
       progress: RULE_AUDIT_PROGRESS_STATES.RESULT_READY,
+      previousResult: PREVIOUS_RESULT_KINDS.COMPLIANT,
       evidenceCount: 0,
       decisionId: "dec-2",
     },
   ];
 
-  it("toggles each rule independently, locks ready rules and shows evidence as row text", () => {
+  it("toggles each rule independently, keeps ready rules selectable and shows evidence as row text", () => {
     const toggled: string[] = [];
-    const viewed: string[] = [];
     const root = render(
       <SelectableRuleList
         rules={rules}
         selectedIds={["rule-1"]}
         onToggleRule={(id) => toggled.push(id)}
-        onViewResult={(id) => viewed.push(id)}
       />,
     );
     const rows = [...root.querySelectorAll("tbody tr")];
@@ -300,7 +307,8 @@ describe("R150 selectable rule row (LCSP Data / Selectable rule row)", () => {
       ["true", "false"],
     );
     const boxes = rows.map((row) => row.querySelector('[role="checkbox"]'));
-    assert.equal(boxes[1]?.getAttribute("aria-disabled"), "true");
+    // Every row is selectable: a rule that already has a result can be re-evaluated (Figma 76).
+    assert.notEqual(boxes[1]?.getAttribute("aria-disabled"), "true");
     click(boxes[0] as Element);
     assert.deepEqual(toggled, ["rule-1"]);
     assert.match(
@@ -313,8 +321,10 @@ describe("R150 selectable rule row (LCSP Data / Selectable rule row)", () => {
       ),
       "missing",
     );
-    click(byText(rows[1]!, "button", "View result"));
-    assert.deepEqual(viewed, ["dec-2"]);
+    assert.equal(
+      [...rows[1]!.querySelectorAll("button")].some((b) => /View result/.test(b.textContent ?? "")),
+      false,
+    );
   });
 });
 

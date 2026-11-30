@@ -1,16 +1,26 @@
 import type { ReactNode } from "react";
-import { LoaderCircleIcon, RotateCcwIcon } from "lucide-react";
+import { ArrowRightIcon, LoaderCircleIcon, RotateCcwIcon } from "lucide-react";
 import { RULE_AUDIT_PROGRESS_STATES } from "@lcsp/contracts/assessment-domain";
 
-import { STATUS_BADGE_TONES, StatusBadge } from "@/components/atoms/status-badge";
+import {
+  STATUS_BADGE_TONES,
+  StatusBadge,
+} from "@/components/atoms/status-badge";
 import { Button } from "@/components/ui/button";
 import type { MessageKey } from "@lcsp/i18n";
 import { resolveAppMessage } from "@/lib/i18n";
 import { appLocale } from "@/lib/locale";
 import { cn } from "@/lib/utils";
 
-import { RULE_PROGRESS_BADGE_TONES } from "../../config/rule-selection.config";
-import type { RuleAuditProgressState } from "../../types/rule-selection.types";
+import {
+  PREVIOUS_RESULT_LABEL_KEYS,
+  PREVIOUS_RESULT_TONES,
+  RUN_STATUS_BADGES,
+} from "../../config/rule-selection.config";
+import type {
+  PreviousResultKind,
+  RuleAuditProgressState,
+} from "../../types/rule-selection.types";
 import {
   AUDIT_RUN_STATES,
   deriveAuditRunState,
@@ -23,6 +33,8 @@ export interface AuditProgressItem {
   concept: string;
   progress: string;
   decisionId?: string | null;
+  /** Verdict the rule held before this run; shown on the left of the Previous result → Current run pair. */
+  previousResult: PreviousResultKind;
 }
 
 const SELECTED_AUDIT = "pages.assessmentWorkspace.selectedAudit.";
@@ -64,7 +76,7 @@ const RUN_STATE_COPY: Record<
   },
 };
 
-/** Accent rail colour of a rule card: the card state is readable without relying on colour alone (the badge carries the label). */
+/** Accent rail colour of a rule card: teal when a result is ready, indigo while the rule is still in flight, danger or warning otherwise. */
 function accentClass(progress: string): string {
   switch (progress) {
     case RULE_AUDIT_PROGRESS_STATES.RESULT_READY:
@@ -80,38 +92,43 @@ function accentClass(progress: string): string {
 }
 
 /**
- * Business purpose: Display the durable progress of an active, paused or finished selected-rule audit as the Figma `77 Request & Progress` / `77A` paused surface: a count banner, one card per requested rule and the next-step guidance.
+ * Business purpose: Display the durable progress of an active, paused or finished selected-rule audit as the Figma `77 Request & Progress` / `77A` surface: a count banner, one `Previous result → Current run` card per requested rule and the next-step guidance.
  * Business rules:
  * - Progress is shown only from persisted per-rule state; no simulated or estimated progress is ever drawn.
- * - Completed rules (`RESULT_READY`) expose `View result` immediately without waiting for remaining rules to finish.
- * - Failed or interrupted rules expose `Retry` without auto-retrying or discarding completed findings; retry is disabled while a retry is pending so it cannot be submitted twice.
- * - Pausing keeps completed results visible; the Stop / Continue assessment control is supplied by the runtime-control owner and is only hosted here.
+ * - Completed rules (`RESULT_READY`) expose `Review result` immediately without waiting for remaining rules to finish.
+ * - Rules still in flight expose `View progress`; failed or interrupted rules expose `Retry` without auto-retrying or discarding completed findings, and retry is disabled while a retry is pending so it cannot be submitted twice.
+ * - Pausing keeps completed results visible; the Pause / Resume control is supplied by the page header and is not hosted here.
  * - Other rules outside this run keep their existing results.
  * Execution flow:
  * 1. Count ready rules and derive the run state (running, paused, waiting, attention, complete) from the per-rule progress.
- * 2. Render the banner with `ready / total`, the state headline and detail, the supplied runtime control and a progress bar.
- * 3. Render one card per rule with its status and its result or retry action, then the next-step guidance with an optional `Back to findings` action.
+ * 2. Render the banner with `ready / total`, the state headline and detail, the work indicator and a progress bar.
+ * 3. Render one card per rule with its previous result, its current-run status and its action, then the next-step guidance with `Back to findings` and `Preview live output`.
  * Failure cases:
  * - Empty `items` renders nothing.
  * Side effects:
- * - Invokes `onViewResult(decisionId)`, `onRetryRule(assessmentRuleId)` or `onViewFindings()`; otherwise presentational.
+ * - Invokes `onReviewResult(assessmentRuleId)`, `onViewProgress()`, `onRetryRule(assessmentRuleId)`, `onViewFindings()` or `onPreviewLiveOutput()`; otherwise presentational.
  */
 export function AuditProgressPanel({
   items,
   retrying = false,
   paused = false,
-  runtimeControls,
-  onViewResult,
+  onReviewResult,
+  onViewProgress,
   onRetryRule,
   onViewFindings,
+  onPreviewLiveOutput,
+  extraActions,
 }: {
   items: readonly AuditProgressItem[];
   retrying?: boolean;
   paused?: boolean;
-  runtimeControls?: ReactNode;
-  onViewResult?: (decisionId: string) => void;
+  onReviewResult?: (assessmentRuleId: string) => void;
+  onViewProgress?: () => void;
   onRetryRule?: (assessmentRuleId: string) => void;
   onViewFindings?: () => void;
+  onPreviewLiveOutput?: () => void;
+  /** Further run-level actions (retry the request, download the partial result) shown beside the next-step buttons. */
+  extraActions?: ReactNode;
 }) {
   if (items.length === 0) return null;
 
@@ -129,7 +146,8 @@ export function AuditProgressPanel({
         item.progress === RULE_AUDIT_PROGRESS_STATES.QUEUED ||
         item.progress === RULE_AUDIT_PROGRESS_STATES.INVESTIGATING,
     );
-  const message = (key: string) => resolveAppMessage(`${SELECTED_AUDIT}${key}` as MessageKey);
+  const message = (key: string) =>
+    resolveAppMessage(`${SELECTED_AUDIT}${key}` as MessageKey);
 
   return (
     <section
@@ -139,7 +157,7 @@ export function AuditProgressPanel({
       data-run-state={runState}
     >
       <div className="rounded-2xl bg-linear-to-r from-bento-from to-bento-to p-5 text-bento-foreground shadow-md">
-        <div className="flex flex-wrap items-start gap-x-8 gap-y-4">
+        <div className="relative flex flex-wrap items-start gap-x-16 gap-y-4 pr-12">
           <div className="min-w-40 shrink-0">
             <p className="text-4xl leading-tight font-semibold text-bento-heading">
               {readyCount.toLocaleString(appLocale)} /{" "}
@@ -148,22 +166,17 @@ export function AuditProgressPanel({
             <p className="text-sm">{message("resultsReadyLabel")}</p>
           </div>
           <div className="min-w-0 flex-1 basis-64 space-y-1">
-            <h3 className="flex items-center gap-2 text-xl font-semibold text-bento-foreground">
+            <h3 className="text-xl font-semibold text-bento-foreground">
               {message(stateCopy.title)}
-              {isWorking ? (
-                <LoaderCircleIcon
-                  data-slot="audit-run-spinner"
-                  className="size-5 animate-spin text-bento-accent motion-reduce:animate-none"
-                  aria-hidden="true"
-                />
-              ) : null}
             </h3>
             <p className="text-sm">{message(stateCopy.detail)}</p>
           </div>
-          {runtimeControls ? (
-            <div className="shrink-0 [&_button]:bg-card [&_button]:text-foreground">
-              {runtimeControls}
-            </div>
+          {isWorking ? (
+            <LoaderCircleIcon
+              data-slot="audit-run-spinner"
+              className="absolute top-0 right-0 size-9 animate-spin text-bento-accent motion-reduce:animate-none"
+              aria-hidden="true"
+            />
           ) : null}
         </div>
         <div
@@ -172,9 +185,7 @@ export function AuditProgressPanel({
           aria-valuemin={0}
           aria-valuemax={items.length}
           aria-valuenow={readyCount}
-          aria-valuetext={resolveAppMessage(
-            "pages.assessmentWorkspace.selectedAudit.resultsReadySummary",
-          )
+          aria-valuetext={message("resultsReadySummary")
             .replace("{ready}", readyCount.toLocaleString(appLocale))
             .replace("{total}", items.length.toLocaleString(appLocale))}
           className="mt-5 h-2.5 overflow-hidden rounded-full bg-bento-border"
@@ -186,34 +197,33 @@ export function AuditProgressPanel({
         </div>
       </div>
 
-      <div className="rounded-xl border border-border bg-card p-4 shadow-xs">
+      <div className="rounded-xl border border-border bg-card p-4 shadow-md">
         <h3 className="text-lg font-semibold text-foreground">
           {message("currentRunTitle")}
         </h3>
         <ul className="mt-3 grid gap-4 md:grid-cols-2">
           {items.map((item) => {
+            const progress = item.progress as RuleAuditProgressState;
             const isReady =
-              item.progress === RULE_AUDIT_PROGRESS_STATES.RESULT_READY;
+              progress === RULE_AUDIT_PROGRESS_STATES.RESULT_READY;
             const isFailed =
-              item.progress === RULE_AUDIT_PROGRESS_STATES.FAILED ||
-              item.progress === RULE_AUDIT_PROGRESS_STATES.INTERRUPTED;
-            // While the assessment is paused, work that was queued or investigating is stopped, so it is labelled Paused rather than Investigating.
+              progress === RULE_AUDIT_PROGRESS_STATES.FAILED ||
+              progress === RULE_AUDIT_PROGRESS_STATES.INTERRUPTED;
+            // While the assessment is paused, work that was queued or investigating is stopped, so it is labelled Paused rather than Running.
             const isStopped =
               paused &&
-              (item.progress === RULE_AUDIT_PROGRESS_STATES.QUEUED ||
-                item.progress === RULE_AUDIT_PROGRESS_STATES.INVESTIGATING);
-            const tone = isStopped
-              ? STATUS_BADGE_TONES.warning
-              : RULE_PROGRESS_BADGE_TONES[item.progress as RuleAuditProgressState];
+              (progress === RULE_AUDIT_PROGRESS_STATES.QUEUED ||
+                progress === RULE_AUDIT_PROGRESS_STATES.INVESTIGATING);
+            const runBadge = RUN_STATUS_BADGES[progress];
 
             return (
               <li
                 key={item.assessmentRuleId}
                 className={cn(
-                  "relative flex min-w-0 flex-col gap-3 rounded-xl border p-4 pl-5",
+                  "relative flex min-w-0 flex-col gap-4 rounded-xl border p-4 pl-5",
                   isReady
                     ? "border-brand/25 bg-brand-mint/40"
-                    : "border-border bg-muted/40",
+                    : "border-status-info-border bg-status-info-bg/60",
                 )}
               >
                 <span
@@ -226,41 +236,62 @@ export function AuditProgressPanel({
                 <p className="text-lg leading-snug font-semibold wrap-break-word text-foreground">
                   {item.concept}
                 </p>
-                <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-muted-foreground">
+                <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1 text-xs font-medium text-muted-foreground">
+                  <span>{message("priorResult")}</span>
+                  <span aria-hidden="true" />
                   <span>{message("currentRunLabel")}</span>
-                  <StatusBadge tone={tone}>
+                  <StatusBadge
+                    tone={PREVIOUS_RESULT_TONES[item.previousResult]}
+                    className="w-fit"
+                  >
+                    {message(PREVIOUS_RESULT_LABEL_KEYS[item.previousResult])}
+                  </StatusBadge>
+                  <ArrowRightIcon
+                    className="size-5 text-muted-foreground"
+                    aria-hidden="true"
+                  />
+                  <StatusBadge
+                    tone={
+                      isStopped ? STATUS_BADGE_TONES.warning : runBadge.tone
+                    }
+                    className="w-fit"
+                  >
                     {isStopped
                       ? copy("state.PAUSED")
-                      : copy(`ruleAudit.progress.${item.progress}`)}
+                      : message(runBadge.labelKey)}
                   </StatusBadge>
                 </div>
-                {(isReady && item.decisionId && onViewResult) ||
-                (isFailed && onRetryRule) ? (
-                  <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
-                    {isReady && item.decisionId && onViewResult ? (
-                      <Button
-                        type="button"
-                        onClick={() => onViewResult(item.decisionId!)}
-                      >
-                        {copy("ruleAudit.viewResult")}
-                      </Button>
-                    ) : null}
-                    {isFailed && onRetryRule ? (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        disabled={retrying}
-                        onClick={() => onRetryRule(item.assessmentRuleId)}
-                      >
-                        <RotateCcwIcon
-                          className="mr-1.5 size-3.5"
-                          aria-hidden="true"
-                        />
-                        {copy("ruleAudit.retry")}
-                      </Button>
-                    ) : null}
-                  </div>
-                ) : null}
+                <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
+                  {isReady && item.decisionId && onReviewResult ? (
+                    <Button
+                      type="button"
+                      onClick={() => onReviewResult(item.assessmentRuleId)}
+                    >
+                      {message("reviewResult")}
+                    </Button>
+                  ) : isFailed && onRetryRule ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={retrying}
+                      onClick={() => onRetryRule(item.assessmentRuleId)}
+                    >
+                      <RotateCcwIcon
+                        className="mr-1.5 size-3.5"
+                        aria-hidden="true"
+                      />
+                      {copy("ruleAudit.retry")}
+                    </Button>
+                  ) : !isReady && onViewProgress ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={onViewProgress}
+                    >
+                      {message("viewProgress")}
+                    </Button>
+                  ) : null}
+                </div>
               </li>
             );
           })}
@@ -277,11 +308,23 @@ export function AuditProgressPanel({
         <p className="text-sm text-muted-foreground">
           {message(stateCopy.nextBody)}
         </p>
-        {onViewFindings ? (
-          <div className="pt-2">
-            <Button type="button" variant="outline" onClick={onViewFindings}>
-              {message("backToFindings")}
-            </Button>
+        {onViewFindings || onPreviewLiveOutput || extraActions ? (
+          <div className="flex flex-wrap items-center gap-3 pt-2">
+            {onViewFindings ? (
+              <Button type="button" variant="outline" onClick={onViewFindings}>
+                {message("backToFindings")}
+              </Button>
+            ) : null}
+            {onPreviewLiveOutput && runState !== AUDIT_RUN_STATES.COMPLETE ? (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={onPreviewLiveOutput}
+              >
+                {message("previewLiveOutput")}
+              </Button>
+            ) : null}
+            {extraActions}
           </div>
         ) : null}
       </div>

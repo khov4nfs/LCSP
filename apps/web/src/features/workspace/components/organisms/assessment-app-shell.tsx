@@ -2,19 +2,11 @@
 
 import { LOCALES, type Locale } from "@lcsp/contracts/shared";
 import { resolveMessage } from "@lcsp/i18n";
-import { ChevronDownIcon, PanelLeftIcon, PanelRightIcon } from "lucide-react";
+import { ChevronDownIcon, PanelLeftIcon } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, useSyncExternalStore, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
-import { AssessmentContextPanel } from "@/features/assessment-runtime";
 import { SettingsModal } from "@/features/settings/components/organisms/settings-modal";
 import {
   SETTINGS_SECTION_IDS,
@@ -48,11 +40,7 @@ import { ShellHeaderMain } from "../molecules/shell-header-main";
 import { ShellNavigationSheet } from "../molecules/shell-navigation-sheet";
 import { SidebarHeaderControls } from "../molecules/sidebar-header-controls";
 import { AppSidebar, SIDEBAR_RECENT_LOAD_STATES } from "./app-sidebar";
-import {
-  AssessmentRightPanelSlot,
-  CenterContentSlot,
-  LeftSidebarSlot,
-} from "./assessment-shell-slots";
+import { CenterContentSlot, LeftSidebarSlot } from "./assessment-shell-slots";
 
 type AssessmentAppShellProps = {
   assessmentId?: string;
@@ -94,12 +82,10 @@ export function AssessmentAppShell({
   const [shellState, setShellState] = useState<AssessmentShellState>(() => ({
     screen: routeScreen,
     leftSidebar: ASSESSMENT_LEFT_SIDEBAR_STATES.open,
-    rightPanel: assessmentId
-      ? ASSESSMENT_RIGHT_PANEL_STATES.open
-      : ASSESSMENT_RIGHT_PANEL_STATES.closed,
+    // The runtime side panel is not part of the Figma assessment screens, so it is never opened.
+    rightPanel: ASSESSMENT_RIGHT_PANEL_STATES.closed,
   }));
   const [mobileNavigationOpen, setMobileNavigationOpen] = useState(false);
-  const [mobileRuntimeOpen, setMobileRuntimeOpen] = useState(false);
   const [settingsModalOpen, setSettingsModalOpen] = useState(false);
   const [quickActionsOpen, setQuickActionsOpen] = useState(false);
   const [activeSettingsSection, setActiveSettingsSection] =
@@ -135,10 +121,6 @@ export function AssessmentAppShell({
   const activeWorkspaceItem = workspaceSection?.items.find((item) =>
     isNavigationItemActive(pathname, item),
   );
-  const headerEyebrow =
-    assessment?.name ??
-    workspaceSection?.label ??
-    t("pages.appShell.workspaceNavigation");
   const headerTitle =
     activeAssessmentItem?.label ??
     activeWorkspaceItem?.label ??
@@ -159,9 +141,6 @@ export function AssessmentAppShell({
   const leftCollapsed =
     effectiveShellState.leftSidebar ===
     ASSESSMENT_LEFT_SIDEBAR_STATES.collapsed;
-  const rightPanelOpen =
-    Boolean(assessmentId) &&
-    effectiveShellState.rightPanel === ASSESSMENT_RIGHT_PANEL_STATES.open;
 
   async function handleSignOut() {
     await signOutMutation.mutateAsync();
@@ -176,16 +155,6 @@ export function AssessmentAppShell({
         current.leftSidebar === ASSESSMENT_LEFT_SIDEBAR_STATES.open
           ? ASSESSMENT_LEFT_SIDEBAR_STATES.collapsed
           : ASSESSMENT_LEFT_SIDEBAR_STATES.open,
-    }));
-  }
-
-  function toggleRightPanel() {
-    setShellState((current) => ({
-      ...current,
-      rightPanel:
-        current.rightPanel === ASSESSMENT_RIGHT_PANEL_STATES.open
-          ? ASSESSMENT_RIGHT_PANEL_STATES.closed
-          : ASSESSMENT_RIGHT_PANEL_STATES.open,
     }));
   }
 
@@ -286,16 +255,14 @@ export function AssessmentAppShell({
             breadcrumb={headerBreadcrumb}
             actions={
               <>
-                {!assessmentId ? (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setQuickActionsOpen(true)}
-                  >
-                    {t("pages.appShell.quickActions")}
-                  </Button>
-                ) : null}
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setQuickActionsOpen(true)}
+                >
+                  {t("pages.appShell.quickActions")}
+                </Button>
 
                 <Button
                   type="button"
@@ -312,32 +279,6 @@ export function AssessmentAppShell({
                   {locale.toUpperCase()}
                   <ChevronDownIcon aria-hidden="true" className="size-3" />
                 </Button>
-
-                {assessmentId ? (
-                  <div className="flex items-center gap-1">
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-sm"
-                      onClick={() => setMobileRuntimeOpen(true)}
-                      aria-label={t("pages.appShell.runtimePanelTitle")}
-                      className="xl:hidden"
-                    >
-                      <PanelRightIcon />
-                    </Button>
-                    <Button
-                      type="button"
-                      variant={rightPanelOpen ? "secondary" : "ghost"}
-                      size="icon-sm"
-                      onClick={toggleRightPanel}
-                      aria-label={t("pages.appShell.runtimePanelTitle")}
-                      aria-pressed={rightPanelOpen}
-                      className="hidden xl:inline-flex"
-                    >
-                      <PanelRightIcon />
-                    </Button>
-                  </div>
-                ) : null}
               </>
             }
           />
@@ -347,15 +288,6 @@ export function AssessmentAppShell({
           <CenterContentSlot key={locale} assessmentId={assessmentId}>
             {children}
           </CenterContentSlot>
-
-          {assessmentId ? (
-            <AssessmentRightPanelSlot open={rightPanelOpen}>
-              <AssessmentContextPanel
-                assessmentId={assessmentId}
-                assessmentName={assessment?.name}
-              />
-            </AssessmentRightPanelSlot>
-          ) : null}
         </div>
       </div>
 
@@ -367,21 +299,6 @@ export function AssessmentAppShell({
       >
         {navigation}
       </ShellNavigationSheet>
-
-      {assessmentId ? (
-        <Sheet open={mobileRuntimeOpen} onOpenChange={setMobileRuntimeOpen}>
-          <SheetContent side="right" className="w-[min(92vw,420px)] p-0">
-            <SheetHeader className="sr-only">
-              <SheetTitle>{t("pages.appShell.runtimePanelTitle")}</SheetTitle>
-              <SheetDescription>{headerEyebrow}</SheetDescription>
-            </SheetHeader>
-            <AssessmentContextPanel
-              assessmentId={assessmentId}
-              assessmentName={assessment?.name}
-            />
-          </SheetContent>
-        </Sheet>
-      ) : null}
 
       <SettingsModal
         activeSection={activeSettingsSection}

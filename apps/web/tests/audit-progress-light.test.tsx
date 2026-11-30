@@ -2,16 +2,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import React, { act } from "react";
 import { RULE_AUDIT_PROGRESS_STATES } from "@lcsp/contracts/assessment-domain";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import {
-  AGENT_EXECUTION_STATES,
-  ASSESSMENT_LIFECYCLE_STATES,
-} from "@lcsp/contracts/assessment";
-import { ASSESSMENT_RUNTIME_CONTROL_STATES } from "@lcsp/contracts/evidence";
-import { render, click, byText, installFetch, settle } from "./support/dom.ts";
-import { AssessmentRuntimeControls } from "../src/features/assessment-runtime/components/molecules/assessment-runtime-controls.tsx";
+import { render, click, byText } from "./support/dom.ts";
 import { setAppLocale } from "../src/lib/locale.ts";
 import { AuditProgressPanel } from "../src/features/assessment-runtime/components/molecules/audit-progress-panel.tsx";
+import { PREVIOUS_RESULT_KINDS } from "../src/features/assessment-runtime/config/rule-selection.config.ts";
 import {
   AUDIT_RUN_STATES,
   deriveAuditRunState,
@@ -19,52 +13,33 @@ import {
 
 /**
  * LCSP-426 P6.B/C: selected-rule audit request & progress (Figma 77, 77A). Behavior only: roles, text, aria, state.
+ * The Pause / Resume control now lives in the page header (hosted by RuleAuditPicker), not in this panel.
  */
 const READY = {
   assessmentRuleId: "Rule-1",
   concept: "Account-log retention",
   progress: RULE_AUDIT_PROGRESS_STATES.RESULT_READY,
   decisionId: "dec-1",
+  previousResult: PREVIOUS_RESULT_KINDS.NON_COMPLIANT,
 };
 const RUNNING = {
   assessmentRuleId: "Rule-5",
   concept: "Removal requests",
   progress: RULE_AUDIT_PROGRESS_STATES.INVESTIGATING,
+  previousResult: PREVIOUS_RESULT_KINDS.COMPLIANT,
 };
 const FAILED = {
   assessmentRuleId: "Rule-6",
   concept: "User consent",
   progress: RULE_AUDIT_PROGRESS_STATES.FAILED,
+  previousResult: PREVIOUS_RESULT_KINDS.NOT_REQUESTED,
 };
 const WAITING = {
   assessmentRuleId: "Rule-7",
   concept: "Account data storage",
   progress: RULE_AUDIT_PROGRESS_STATES.WAITING_FOR_CUSTOMER,
+  previousResult: PREVIOUS_RESULT_KINDS.NEEDS_INFORMATION,
 };
-
-const ASSESSMENT_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
-const RUN_ID = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
-
-/** The real runtime control owner, so a label change in it is caught here instead of hidden behind a stub. */
-function realControls(paused: boolean) {
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-  });
-  return (
-    <QueryClientProvider client={client}>
-      <AssessmentRuntimeControls
-        assessmentId={ASSESSMENT_ID}
-        lifecycleState={
-          paused ? ASSESSMENT_LIFECYCLE_STATES.PAUSED : ASSESSMENT_LIFECYCLE_STATES.ACTIVE
-        }
-        executionState={
-          paused ? AGENT_EXECUTION_STATES.PAUSED : AGENT_EXECUTION_STATES.RUNNING
-        }
-        targetRunId={RUN_ID}
-      />
-    </QueryClientProvider>
-  );
-}
 
 function mount(props: Partial<React.ComponentProps<typeof AuditProgressPanel>> = {}) {
   act(() => setAppLocale("en"));
@@ -98,85 +73,78 @@ test("Figma 77: a running audit shows the count banner, a progressbar, the state
   const cards = [...view.querySelectorAll("li")].map((li) => li.textContent ?? "");
   assert.equal(cards.length, 2);
   assert.match(cards[0], /Account-log retention/);
-  assert.match(cards[0], /Result ready/);
+  assert.match(cards[0], /Ready/);
   assert.match(cards[1], /Removal requests/);
-  assert.match(cards[1], /Investigating/);
+  assert.match(cards[1], /Running/);
   assert.match(text, /Other rules retain their existing results\./);
   assert.ok(byText(view, "h3", "Results appear as each evaluation finishes"));
 });
 
-test("Figma 77: View result is offered only for a ready rule and passes its decision id", () => {
+test("Figma 77: every card pairs its Previous result badge with the Current run badge", () => {
+  const view = mount({ items: [READY, RUNNING, FAILED, WAITING] });
+  const cards = [...view.querySelectorAll("li")].map((li) => li.textContent ?? "");
+  assert.equal(cards.length, 4);
+  for (const card of cards) {
+    assert.match(card, /Previous result/);
+    assert.match(card, /Current run/);
+  }
+  // previous result (left of the arrow) -> current run (right of the arrow), per rule.
+  assert.match(cards[0], /Non-compliant.*Ready/);
+  assert.match(cards[1], /Compliant.*Running/);
+  assert.match(cards[2], /Not requested.*Failed/);
+  assert.match(cards[3], /Needs information.*Needs information/);
+});
+
+test("Figma 77: Review result is offered only for a ready rule and passes its assessment rule id", () => {
   const opened: string[] = [];
-  const view = mount({ onViewResult: (id) => opened.push(id) });
+  const view = mount({ onReviewResult: (id) => opened.push(id) });
   const open = [...view.querySelectorAll("button")].filter(
-    (button) => button.textContent?.trim() === "View result",
+    (button) => button.textContent?.trim() === "Review result",
   );
   assert.equal(open.length, 1);
   click(open[0]);
-  assert.deepEqual(opened, ["dec-1"]);
+  // The page resolves the decision itself: the callback receives the rule id, not the decision id.
+  assert.deepEqual(opened, ["Rule-1"]);
   assert.ok(open[0].closest("li")?.textContent?.includes("Account-log retention"));
 });
 
-test("Figma 77A: a paused audit says Paused, keeps finished results and hosts the real Continue assessment control", async () => {
-  const stub = installFetch({
-    [`GET /api/assessments/${ASSESSMENT_ID}/runtime/control`]: {
-      state: ASSESSMENT_RUNTIME_CONTROL_STATES.stopped,
-      targetRunId: RUN_ID,
-      requestId: null,
-    },
-  });
-  try {
-    const view = mount({
-      paused: true,
-      runtimeControls: realControls(true),
-      onViewResult: () => {},
-    });
-    await settle();
-    const section = view.querySelector('[data-component="AuditProgressPanel"]');
-    assert.equal(section?.getAttribute("data-run-state"), AUDIT_RUN_STATES.PAUSED);
-    assert.ok(byText(view, "h3", "Paused"));
-    const text = view.textContent ?? "";
-    assert.match(text, /Progress saved\. Continue the assessment to finish the remaining rules\./);
-    assert.ok(byText(view, "h3", "Continue where you left off"));
-    assert.match(text, /Completed results remain available/);
-    // The vocabulary is Stop / Continue assessment everywhere; no Resume or checkpoint wording survives.
-    assert.doesNotMatch(text, /Resume|Resuming|checkpoint|thread/i);
-    const control = view.querySelector<HTMLButtonElement>('[data-runtime-action="continue"]');
-    assert.ok(control, "runtime control stays reachable");
-    assert.equal(control.textContent?.trim(), "Continue assessment");
-    // The finished rule is still listed with its result action while paused.
-    assert.ok(byText(view, "button", "View result"));
-    // Work that was in flight is labelled Paused on its card, finished work keeps its result.
-    const cards = [...view.querySelectorAll("li")].map((li) => li.textContent ?? "");
-    assert.match(cards[0], /Result ready/);
-    assert.match(cards[1], /Removal requests/);
-    assert.match(cards[1], /Paused/);
-    assert.doesNotMatch(cards[1], /Investigating/);
-    // Nothing is shown as actively working while paused.
-    assert.equal(view.querySelector('[data-slot="audit-run-spinner"]'), null);
-  } finally {
-    stub.restore();
-  }
+test("Figma 77: a rule that is not ready offers View progress only when the page can open it", () => {
+  let viewed = 0;
+  const view = mount({ onViewProgress: () => (viewed += 1) });
+  const progress = [...view.querySelectorAll("button")].filter(
+    (button) => button.textContent?.trim() === "View progress",
+  );
+  assert.equal(progress.length, 1, "only the running rule");
+  assert.ok(progress[0].closest("li")?.textContent?.includes("Removal requests"));
+  click(progress[0]);
+  assert.equal(viewed, 1);
+  const without = mount();
+  assert.equal(byText(without, "button", "View progress"), null);
 });
 
-test("a running audit hosts the real Stop control, in the same vocabulary as the interaction bar", async () => {
-  const stub = installFetch({
-    [`GET /api/assessments/${ASSESSMENT_ID}/runtime/control`]: {
-      state: ASSESSMENT_RUNTIME_CONTROL_STATES.running,
-      targetRunId: RUN_ID,
-      requestId: null,
-    },
-  });
-  try {
-    const view = mount({ runtimeControls: realControls(false) });
-    await settle();
-    const control = view.querySelector<HTMLButtonElement>('[data-runtime-action="stop"]');
-    assert.ok(control);
-    assert.equal(control.textContent?.trim(), "Stop");
-    assert.doesNotMatch(view.textContent ?? "", /Pause|Resume/);
-  } finally {
-    stub.restore();
-  }
+test("Figma 77A: a paused audit says Paused, keeps finished results and no longer hosts a run control", () => {
+  const view = mount({ paused: true, onReviewResult: () => {} });
+  const section = view.querySelector('[data-component="AuditProgressPanel"]');
+  assert.equal(section?.getAttribute("data-run-state"), AUDIT_RUN_STATES.PAUSED);
+  assert.ok(byText(view, "h3", "Paused"));
+  const text = view.textContent ?? "";
+  assert.match(text, /Progress saved\. Continue the assessment to finish the remaining rules\./);
+  assert.ok(byText(view, "h3", "Continue where you left off"));
+  assert.match(text, /Completed results remain available/);
+  // The Pause / Resume control moved to the page header; the panel must not render one.
+  assert.equal(view.querySelector("[data-runtime-action]"), null);
+  assert.equal(byText(view, "button", "Resume"), null);
+  assert.equal(byText(view, "button", "Pause"), null);
+  // The finished rule is still listed with its result action while paused.
+  assert.ok(byText(view, "button", "Review result"));
+  // Work that was in flight is labelled Paused on its card, finished work keeps its result.
+  const cards = [...view.querySelectorAll("li")].map((li) => li.textContent ?? "");
+  assert.match(cards[0], /Ready/);
+  assert.match(cards[1], /Removal requests/);
+  assert.match(cards[1], /Paused/);
+  assert.doesNotMatch(cards[1], /Running/);
+  // Nothing is shown as actively working while paused.
+  assert.equal(view.querySelector('[data-slot="audit-run-spinner"]'), null);
 });
 
 test("attention and waiting runs give their own next-step guidance, not the 'results appear' running copy", () => {
@@ -197,14 +165,14 @@ test("a running audit shows a working indicator that is hidden from assistive te
 
 test("a failed rule offers Retry per rule, blocks duplicate retries while one is pending, and keeps completed results", () => {
   const retried: string[] = [];
-  const view = mount({ items: [READY, FAILED], onViewResult: () => {}, onRetryRule: (id) => retried.push(id) });
+  const view = mount({ items: [READY, FAILED], onReviewResult: () => {}, onRetryRule: (id) => retried.push(id) });
   assert.ok(byText(view, "h3", "Needs attention"));
   const retry = byText<HTMLButtonElement>(view, "button", /^Retry/);
   assert.ok(retry);
   assert.equal(retry.disabled, false);
   click(retry);
   assert.deepEqual(retried, ["Rule-6"]);
-  assert.ok(byText(view, "button", "View result"), "completed result stays reachable");
+  assert.ok(byText(view, "button", "Review result"), "completed result stays reachable");
 
   const pending = mount({ items: [READY, FAILED], retrying: true, onRetryRule: () => {} });
   assert.equal(byText<HTMLButtonElement>(pending, "button", /^Retry/)?.disabled, true);
@@ -213,14 +181,19 @@ test("a failed rule offers Retry per rule, blocks duplicate retries while one is
 test("a rule waiting for the customer is announced in its own status, not as running", () => {
   const view = mount({ items: [READY, WAITING] });
   assert.ok(byText(view, "h3", "Waiting for your input"));
-  assert.match(view.textContent ?? "", /Waiting for your input/);
+  const card = [...view.querySelectorAll("li")].map((li) => li.textContent ?? "")[1];
+  assert.match(card, /Account data storage/);
+  assert.match(card, /Needs information/);
+  assert.doesNotMatch(card, /Running/);
 });
 
 test("a completed audit reports completion and no longer says results are still arriving", () => {
-  const view = mount({ items: [READY], onViewFindings: () => {} });
+  const view = mount({ items: [READY], onViewFindings: () => {}, onPreviewLiveOutput: () => {} });
   assert.ok(byText(view, "h3", "Complete"));
   assert.ok(byText(view, "h3", "Evaluations finished"));
   assert.equal(view.querySelector('[data-slot="audit-run-spinner"]'), null);
+  // Live output preview is for a run in flight, so it is hidden once the run is complete.
+  assert.equal(byText(view, "button", "Preview live output"), null);
 });
 
 test("Back to findings exists only when the page can open the findings tab", () => {
@@ -230,6 +203,15 @@ test("Back to findings exists only when the page can open the findings tab", () 
   assert.equal(opened, 1);
   const without = mount();
   assert.equal(byText(without, "button", "Back to findings"), null);
+});
+
+test("Preview live output exists only when the page can show it and the run is not complete", () => {
+  let previewed = 0;
+  const withHandler = mount({ onPreviewLiveOutput: () => (previewed += 1) });
+  click(byText(withHandler, "button", "Preview live output"));
+  assert.equal(previewed, 1);
+  const without = mount();
+  assert.equal(byText(without, "button", "Preview live output"), null);
 });
 
 test("no rules means no panel", () => {
@@ -249,4 +231,17 @@ test("the panel is localized for Vietnamese", () => {
   assert.doesNotMatch(text, /Current run|Back to findings/);
   void view;
   act(() => setAppLocale("en"));
+});
+
+test("run-level extra actions render beside the next-step buttons, even without findings or preview handlers", () => {
+  const view = mount({
+    extraActions: <button type="button">Download partial</button>,
+  });
+  const extra = byText(view, "button", "Download partial");
+  assert.ok(extra, "extra action is shown");
+  // It lives in the "What happens next" card, not in a rule card.
+  assert.equal(extra.closest("li"), null);
+  assert.ok(
+    extra.closest("div")?.parentElement?.textContent?.includes("Results appear as each evaluation finishes"),
+  );
 });

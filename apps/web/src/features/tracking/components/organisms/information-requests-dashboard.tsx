@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 
+import { WorkspacePageContainer } from "@/components/atoms/workspace-page-container";
 import { NextMetricCard } from "@/components/molecules/next-metric-card";
 import { RequestDetail } from "@/components/molecules/request-detail";
 import { ResponseForm } from "@/components/molecules/response-form";
@@ -151,7 +152,7 @@ export function InformationRequestsDashboard() {
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 lg:px-6">
+    <WorkspacePageContainer>
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1">
           <h1 className="font-heading text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
@@ -268,7 +269,7 @@ export function InformationRequestsDashboard() {
           onClose={() => setSelectedRow(null)}
         />
       ) : null}
-    </main>
+    </WorkspacePageContainer>
   );
 }
 

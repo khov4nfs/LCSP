@@ -230,7 +230,7 @@ for (const locale of ["en", "vi"] as const) {
         return Response.json({ ok: true, data: catalog });
       }
       if (url.pathname.endsWith("/discovery-runs/latest")) {
-        return Response.json({ ok: true, data: { available: true, run } });
+        return Response.json({ ok: true, data: { available: true, run, runs: [run] } });
       }
       if (url.pathname.endsWith("/details")) {
         const collection = url.searchParams.get("collection");
@@ -358,7 +358,7 @@ test("reject and correct answer flow preserves block until corrected answer is s
       return Response.json({ ok: true, data: catalog });
     }
     if (url.pathname.endsWith("/discovery-runs/latest")) {
-      return Response.json({ ok: true, data: { available: true, run } });
+      return Response.json({ ok: true, data: { available: true, run, runs: [run] } });
     }
     if (url.pathname.endsWith("/details")) {
       const collection = url.searchParams.get("collection");
@@ -480,7 +480,7 @@ test("no-AI, interrupted coverage, and missing evidence render explicit states w
       return Response.json({ ok: true, data: catalog });
     }
     if (url.pathname.endsWith("/discovery-runs/latest")) {
-      return Response.json({ ok: true, data: { available: true, run } });
+      return Response.json({ ok: true, data: { available: true, run, runs: [run] } });
     }
     if (url.pathname.endsWith("/details")) {
       return Response.json({
@@ -544,7 +544,7 @@ test("failed discovery run allows explicit retry", async () => {
       return Response.json({ ok: true, data: catalog });
     }
     if (url.pathname.endsWith("/discovery-runs/latest")) {
-      return Response.json({ ok: true, data: { available: true, run } });
+      return Response.json({ ok: true, data: { available: true, run, runs: [run] } });
     }
     if (url.pathname.endsWith("/discovery-runs") && method === "POST") {
       postCount += 1;
@@ -552,7 +552,7 @@ test("failed discovery run allows explicit retry", async () => {
         status: ASSESSMENT_DISCOVERY_RUN_STATUSES.completed,
         includeQuestion: false,
       });
-      return Response.json({ ok: true, data: run });
+      return Response.json({ ok: true, data: { batchId: null, run, runs: [run] } });
     }
     if (url.pathname.endsWith("/details")) {
       return Response.json({

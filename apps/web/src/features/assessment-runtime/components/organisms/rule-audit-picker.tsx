@@ -7,7 +7,6 @@ import {
   ASSESSMENT_AUDIT_MODES,
   AUTHORED_LOCALIZATION_CODES,
   AUTHORED_LOCALIZATION_READINESS_STATES,
-  RULE_AUDIT_PROGRESS_STATES,
   RULE_AUDIT_SCOPE_MODES,
   RULE_AUDIT_STATUSES,
   ruleAuditExportMetadataSchema,
@@ -21,8 +20,13 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { PanelState, PANEL_STATES } from "@/components/molecules/panel-state";
+import type { MessageKey } from "@lcsp/i18n";
 import { resolveAppMessage } from "@/lib/i18n";
-import { appLocale, getAppLocaleSnapshot, subscribeToAppLocale } from "@/lib/locale";
+import {
+  appLocale,
+  getAppLocaleSnapshot,
+  subscribeToAppLocale,
+} from "@/lib/locale";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   useRetryRuleAudit,
@@ -36,7 +40,15 @@ import {
   type RuleAuditSelection,
 } from "../../schemas/rule-audit-selection.schema";
 import { copy } from "../../utils/conversation-copy";
-import { RULE_FILTER_ALL } from "../../config/rule-selection.config";
+import {
+  PREVIOUS_RESULT_KINDS,
+  PREVIOUS_RESULT_LABEL_KEYS,
+  RULE_FILTER_ALL,
+} from "../../config/rule-selection.config";
+import {
+  previousResultOf,
+  summarizePreviousResults,
+} from "../../utils/previous-result";
 import type {
   SelectableRuleGroup,
   SelectableRuleItem,
@@ -57,7 +69,14 @@ import { RuleSelectionToolbar } from "../molecules/rule-selection-toolbar";
 import { SelectableRuleList } from "./selectable-rule-list";
 import { AssessmentDiscoveryOverview } from "./assessment-discovery-overview";
 
-// LCSP-426 (R064-R068, R138, R140): Figma confirm overlays / value-list modals are prototype-only (no confirm step in production; filters are the inline RuleFilterBar). Candidate disposition PROTOTYPE_ONLY/DUPLICATE, pending reviewer approval. See HANDOFF.md.
+/** Which Figma surface the picker renders: rule selection (76) or run progress (77). */
+export const RULE_AUDIT_PICKER_MODES = {
+  SELECT: "SELECT",
+  PROGRESS: "PROGRESS",
+} as const;
+export type RuleAuditPickerMode =
+  (typeof RULE_AUDIT_PICKER_MODES)[keyof typeof RULE_AUDIT_PICKER_MODES];
+
 /**
  * Business purpose: Let the customer explicitly choose a frozen rule scope in the assessment conversation.
  * Business rules: No rule is preselected; zero cannot start; Audit all is a separate deliberate action.
@@ -70,14 +89,23 @@ import { AssessmentDiscoveryOverview } from "./assessment-discovery-overview";
  */
 export function RuleAuditPicker({
   assessmentId,
+  mode = RULE_AUDIT_PICKER_MODES.SELECT,
   paused = false,
   runtimeControls,
   onViewFindings,
+  onRunStarted,
+  onPreviewLiveOutput,
 }: {
   assessmentId: string;
+  /** Figma 76 (`SELECT`) or Figma 77 (`PROGRESS`); the page decides which view is open. */
+  mode?: RuleAuditPickerMode;
   paused?: boolean;
   runtimeControls?: ReactNode;
-  onViewFindings?: () => void;
+  /** Opens the findings; a rule id focuses that rule's result (Figma 78). */
+  onViewFindings?: (assessmentRuleId?: string) => void;
+  /** Called once the server accepted a new request so the page can switch to the progress view. */
+  onRunStarted?: () => void;
+  onPreviewLiveOutput?: () => void;
 }) {
   const catalog = useRuleAuditCatalogQuery(assessmentId);
   const current = useRuleAuditRequestQuery(
@@ -139,9 +167,11 @@ export function RuleAuditPicker({
   );
   const outcomeOptions = useMemo(
     () =>
-      [...new Set(rules.map((rule) => rule.progress))].map((progress) => ({
-        value: progress,
-        label: copy(`ruleAudit.progress.${progress}`),
+      [...new Set(rules.map((rule) => previousResultOf(rule)))].map((kind) => ({
+        value: kind,
+        label: resolveAppMessage(
+          `pages.assessmentWorkspace.selectedAudit.${PREVIOUS_RESULT_LABEL_KEYS[kind]}` as MessageKey,
+        ),
       })),
     // The labels follow the active locale.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -207,6 +237,11 @@ export function RuleAuditPicker({
     data.localizationState === AUTHORED_LOCALIZATION_READINESS_STATES.READY &&
     (!data.latestRequestId ||
       data.latestRequestStatus === RULE_AUDIT_STATUSES.COMPLETED);
+  // Figma 77: the progress view shows only the run (progress + current run); Figma 76 is the selection view.
+  // A new audit still cannot start mid-run because `canStart` stays false until the request completes.
+  const tracking =
+    mode === RULE_AUDIT_PICKER_MODES.PROGRESS &&
+    Boolean(latest && latest.rules.length > 0);
 
   /**
    * Business purpose: Freeze a selected or full scope with one stable retry identity.
@@ -250,6 +285,7 @@ export function RuleAuditPicker({
       });
       replay.current = null;
       form.reset({ selectedRuleIds: [] });
+      onRunStarted?.();
     } catch {
       // The mutation exposes the problem while keeping the same key for a safe retry.
     }
@@ -338,13 +374,11 @@ export function RuleAuditPicker({
     }
   }
 
-  const viewResult = (decisionId: string) =>
-    document.getElementById(`decision-${decisionId}`)?.scrollIntoView({
-      behavior: "smooth",
-      block: "center",
-    });
-  const readyCount = rules.filter(
-    (rule) => rule.progress === RULE_AUDIT_PROGRESS_STATES.RESULT_READY,
+  const scopeSummary = summarizePreviousResults(rules);
+  const selectedNonCompliant = rules.filter(
+    (rule) =>
+      selectedIds.includes(rule.assessmentRuleId) &&
+      previousResultOf(rule) === PREVIOUS_RESULT_KINDS.NON_COMPLIANT,
   ).length;
   const selectableMatching = selectableRuleIds(filtered);
   const allMatchingSelected =
@@ -364,6 +398,8 @@ export function RuleAuditPicker({
     concept: rule.concept,
     legalReference: legalReferenceLabels(rule).join("; "),
     progress: rule.progress,
+    previousResult: previousResultOf(rule),
+    evidenceCount: rule.evidenceCount,
     decisionId: rule.decisionId,
     summary: rule.summary,
     context: rule.membership
@@ -382,7 +418,8 @@ export function RuleAuditPicker({
     const eligible = selectableRuleIds(members);
     const complete =
       members.length === group.count &&
-      new Set(members.map((rule) => rule.assessmentRuleId)).size === group.count;
+      new Set(members.map((rule) => rule.assessmentRuleId)).size ===
+        group.count;
     return {
       groupId: group.groupId,
       name,
@@ -393,7 +430,8 @@ export function RuleAuditPicker({
       clearLabel: copy("ruleAudit.clearGroup", { name }),
       canSelect: canStart && complete && eligible.length > 0,
       canClear:
-        canStart && members.some((rule) => selectedIds.includes(rule.assessmentRuleId)),
+        canStart &&
+        members.some((rule) => selectedIds.includes(rule.assessmentRuleId)),
       onSelect: () =>
         form.setValue(
           "selectedRuleIds",
@@ -422,23 +460,36 @@ export function RuleAuditPicker({
       <RuleSelectionHeader
         headingId={headingId}
         title={resolveAppMessage(
-          "pages.assessmentWorkspace.selectedAudit.title",
+          tracking
+            ? "pages.assessmentWorkspace.selectedAudit.trackingTitle"
+            : "pages.assessmentWorkspace.selectedAudit.title",
         )}
-        subtitle={resolveAppMessage(
-          "pages.assessmentWorkspace.selectedAudit.subtitle",
-        )}
+        subtitle={
+          tracking
+            ? resolveAppMessage(
+                "pages.assessmentWorkspace.selectedAudit.trackingSubtitle",
+              ).replace("{count}", String(latest?.requested ?? 0))
+            : resolveAppMessage(
+                "pages.assessmentWorkspace.selectedAudit.subtitle",
+              )
+        }
         action={
-          <Button
-            type="submit"
-            form={formId}
-            disabled={
-              !canStart || selectedIds.length === 0 || submit.isPending
-            }
-          >
-            {resolveAppMessage(
-              "pages.assessmentWorkspace.selectedAudit.runSelected",
-            )}
-          </Button>
+          tracking ? (
+            // The run control (Pause / Resume) sits in the page header in Figma 77.
+            runtimeControls
+          ) : (
+            <Button
+              type="submit"
+              form={formId}
+              disabled={
+                !canStart || selectedIds.length === 0 || submit.isPending
+              }
+            >
+              {resolveAppMessage(
+                "pages.assessmentWorkspace.selectedAudit.runSelected",
+              )}
+            </Button>
+          )
         }
       />
       {data.localizationFallback ? (
@@ -454,7 +505,8 @@ export function RuleAuditPicker({
         </Alert>
       ) : null}
       {data.localizationState &&
-      data.localizationState !== AUTHORED_LOCALIZATION_READINESS_STATES.READY ? (
+      data.localizationState !==
+        AUTHORED_LOCALIZATION_READINESS_STATES.READY ? (
         <Alert>
           <AlertDescription>
             {copy(
@@ -469,66 +521,39 @@ export function RuleAuditPicker({
           </AlertDescription>
         </Alert>
       ) : null}
-      {latest ? (
-        <div
-          className="flex flex-wrap items-center gap-2 text-sm"
-          role="status"
-        >
-          <span>
-            {copy("ruleAudit.resultsCount", {
-              ready: latest.ready,
-              requested: latest.requested,
-            })}{" "}
-            · {copy("ruleAudit.notRequested", { count: latest.notRequested })}
-          </span>
-          {latest.status === RULE_AUDIT_STATUSES.FAILED ? (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={retry.isPending}
-              onClick={() => void retryCurrent()}
-            >
-              {copy("ruleAudit.retry")}
-            </Button>
-          ) : null}
+      {tracking && (retry.isError || exportFailed) ? (
+        <div className="space-y-2" role="status">
           {retry.isError ? (
             <Alert variant="destructive" className="py-2">
-              <AlertDescription>{copy("ruleAudit.retryFailed")}</AlertDescription>
+              <AlertDescription>
+                {copy("ruleAudit.retryFailed")}
+              </AlertDescription>
             </Alert>
-          ) : null}
-          {latest.ready > 0 ? (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={exporting}
-              onClick={() => void downloadPartial()}
-            >
-              {copy(
-                exporting ? "ruleAudit.exporting" : "ruleAudit.exportPartial",
-              )}
-            </Button>
           ) : null}
           {exportFailed ? (
             <Alert variant="destructive" className="py-2">
-              <AlertDescription>{copy("ruleAudit.exportFailed")}</AlertDescription>
+              <AlertDescription>
+                {copy("ruleAudit.exportFailed")}
+              </AlertDescription>
             </Alert>
           ) : null}
         </div>
       ) : null}
-      <RuleSelectionToolbar
-        selectedCount={selectedIds.length}
-        totalCount={data.total}
-        groupSummary={selectedGroupSummary}
-        onClearSelection={() => form.setValue("selectedRuleIds", [])}
-        onReviewDiscovery={() =>
-          discoveryRef.current?.scrollIntoView({
-            behavior: "smooth",
-            block: "start",
-          })
-        }
-      />
+      {tracking ? null : (
+        <RuleSelectionToolbar
+          selectedCount={selectedIds.length}
+          totalCount={data.total}
+          groupSummary={selectedGroupSummary}
+          nonCompliantSelectedCount={selectedNonCompliant}
+          onClearSelection={() => form.setValue("selectedRuleIds", [])}
+          onReviewDiscovery={() =>
+            discoveryRef.current?.scrollIntoView({
+              behavior: "smooth",
+              block: "start",
+            })
+          }
+        />
+      )}
       <FormProvider {...form}>
         <form
           id={formId}
@@ -536,7 +561,7 @@ export function RuleAuditPicker({
           onSubmit={handleSelectionSubmit}
           className="space-y-4"
         >
-          {latest && latest.rules.length > 0 ? (
+          {tracking && latest ? (
             <AuditProgressPanel
               items={latest.rules.map((item) => {
                 const catalogRule = rules.find(
@@ -548,136 +573,180 @@ export function RuleAuditPicker({
                     catalogRule?.concept ?? copy("decision.missingRuleTitle"),
                   progress: item.progress,
                   decisionId: item.decisionId,
+                  previousResult: previousResultOf({
+                    progress: item.progress,
+                    previousCompliance: item.previousCompliance,
+                  }),
                 };
               })}
               retrying={retry.isPending}
               paused={paused}
-              runtimeControls={runtimeControls}
-              onViewResult={viewResult}
-              onViewFindings={onViewFindings}
+              onReviewResult={(ruleId) => onViewFindings?.(ruleId)}
+              onViewProgress={onPreviewLiveOutput}
+              onViewFindings={() => onViewFindings?.()}
+              onPreviewLiveOutput={onPreviewLiveOutput}
+              extraActions={
+                <>
+                  {latest?.status === RULE_AUDIT_STATUSES.FAILED ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={retry.isPending}
+                      onClick={() => void retryCurrent()}
+                    >
+                      {copy("ruleAudit.retry")}
+                    </Button>
+                  ) : null}
+                  {latest && latest.ready > 0 ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={exporting}
+                      onClick={() => void downloadPartial()}
+                    >
+                      {copy(
+                        exporting
+                          ? "ruleAudit.exporting"
+                          : "ruleAudit.exportPartial",
+                      )}
+                    </Button>
+                  ) : null}
+                </>
+              }
             />
           ) : null}
-          <div className="@container overflow-hidden rounded-xl border border-border bg-card shadow-sm">
-            <div className="space-y-3 p-4">
-              <h3 className="text-lg font-semibold text-foreground">
-                {resolveAppMessage(
-                  "pages.assessmentWorkspace.selectedAudit.legalRequirementsTitle",
-                )}
-              </h3>
-              <RuleFilterBar
-                search={search}
-                source={activeSource}
-                outcome={activeOutcome}
-                sourceOptions={sourceOptions}
-                outcomeOptions={outcomeOptions}
-                allMatchingSelected={allMatchingSelected}
-                selectAllDisabled={!canStart || selectableMatching.length === 0}
-                onSearchChange={setSearch}
-                onSourceChange={setSource}
-                onOutcomeChange={setOutcome}
-                onToggleSelectAll={() =>
-                  form.setValue(
-                    "selectedRuleIds",
-                    toggleMatchingSelection(selectedIds, filtered),
-                    { shouldDirty: true, shouldValidate: true },
-                  )
-                }
-              />
-            </div>
-            {items.length > 0 ? (
-              <SelectableRuleList
-                className="rounded-none border-x-0 border-b-0"
-                rules={items}
-                groups={groupBands.length > 0 ? groupBands : undefined}
-                selectedIds={selectedIds}
-                onToggleRule={(ruleId) =>
-                  form.setValue(
-                    "selectedRuleIds",
-                    toggleRuleSelection(selectedIds, ruleId),
-                    { shouldDirty: true, shouldValidate: true },
-                  )
-                }
-                onViewResult={viewResult}
-              />
-            ) : (
-              <div className="border-t border-border p-4">
-                <PanelState
-                  state={
-                    filtersActive ? PANEL_STATES.filtered : PANEL_STATES.empty
+          {tracking ? null : (
+            <div className="@container overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+              <div className="space-y-3 p-4">
+                <h3 className="text-lg font-semibold text-foreground">
+                  {resolveAppMessage(
+                    "pages.assessmentWorkspace.selectedAudit.legalRequirementsTitle",
+                  )}
+                </h3>
+                <RuleFilterBar
+                  search={search}
+                  source={activeSource}
+                  outcome={activeOutcome}
+                  sourceOptions={sourceOptions}
+                  outcomeOptions={outcomeOptions}
+                  allMatchingSelected={allMatchingSelected}
+                  selectAllDisabled={
+                    !canStart || selectableMatching.length === 0
                   }
-                  onAction={
-                    filtersActive
-                      ? () => {
-                          setSearch("");
-                          setSource(RULE_FILTER_ALL);
-                          setOutcome(RULE_FILTER_ALL);
-                        }
-                      : undefined
+                  onSearchChange={setSearch}
+                  onSourceChange={setSource}
+                  onOutcomeChange={setOutcome}
+                  onToggleSelectAll={() =>
+                    form.setValue(
+                      "selectedRuleIds",
+                      toggleMatchingSelection(selectedIds, filtered),
+                      { shouldDirty: true, shouldValidate: true },
+                    )
                   }
                 />
               </div>
-            )}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-4">
-              <p className="text-xs text-muted-foreground">
-                {resolveAppMessage(
-                  "pages.assessmentWorkspace.selectedAudit.scopeSummary",
-                )
-                  .replace("{total}", data.total.toLocaleString(appLocale))
-                  .replace("{ready}", readyCount.toLocaleString(appLocale))
-                  .replace(
-                    "{pending}",
-                    Math.max(data.total - readyCount, 0).toLocaleString(
-                      appLocale,
-                    ),
-                  )}
-              </p>
-              {canStart ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={submit.isPending}
-                  onClick={() =>
-                    void start(RULE_AUDIT_SCOPE_MODES.FULL_RULE_SET, [])
+              {items.length > 0 ? (
+                <SelectableRuleList
+                  className="rounded-none border-x-0 border-b-0"
+                  rules={items}
+                  groups={groupBands.length > 0 ? groupBands : undefined}
+                  selectedIds={selectedIds}
+                  onToggleRule={(ruleId) =>
+                    form.setValue(
+                      "selectedRuleIds",
+                      toggleRuleSelection(selectedIds, ruleId),
+                      { shouldDirty: true, shouldValidate: true },
+                    )
                   }
-                >
-                  {copy("ruleAudit.auditAll")}
-                </Button>
-              ) : null}
+                />
+              ) : (
+                <div className="border-t border-border p-4">
+                  <PanelState
+                    state={
+                      filtersActive ? PANEL_STATES.filtered : PANEL_STATES.empty
+                    }
+                    onAction={
+                      filtersActive
+                        ? () => {
+                            setSearch("");
+                            setSource(RULE_FILTER_ALL);
+                            setOutcome(RULE_FILTER_ALL);
+                          }
+                        : undefined
+                    }
+                  />
+                </div>
+              )}
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-4">
+                <p className="text-xs text-muted-foreground">
+                  {resolveAppMessage(
+                    "pages.assessmentWorkspace.selectedAudit.scopeSummary",
+                  )
+                    .replace("{total}", data.total.toLocaleString(appLocale))
+                    .replace(
+                      "{ready}",
+                      scopeSummary.withResult.toLocaleString(appLocale),
+                    )
+                    .replace(
+                      "{pending}",
+                      Math.max(
+                        scopeSummary.total - scopeSummary.withResult,
+                        0,
+                      ).toLocaleString(appLocale),
+                    )}
+                </p>
+                {canStart ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={submit.isPending}
+                    onClick={() =>
+                      void start(RULE_AUDIT_SCOPE_MODES.FULL_RULE_SET, [])
+                    }
+                  >
+                    {copy("ruleAudit.auditAll")}
+                  </Button>
+                ) : null}
+              </div>
             </div>
-          </div>
+          )}
           {submit.isError ? (
             <Alert variant="destructive">
-              <AlertDescription>{copy("ruleAudit.submitFailed")}</AlertDescription>
+              <AlertDescription>
+                {copy("ruleAudit.submitFailed")}
+              </AlertDescription>
             </Alert>
           ) : null}
         </form>
       </FormProvider>
-      <div ref={discoveryRef} className="scroll-mt-4">
-        <AssessmentDiscoveryOverview
-          assessmentId={assessmentId}
-          rules={rules}
-          canDiscover={!data.latestRequestId}
-          canChooseCandidates={canStart}
-          onChooseCandidates={(assessmentRuleIds, { merge }) => {
-            const eligible = new Set(selectableRuleIds(rules));
-            // Suggestions of one repository are added to what the customer already chose from another.
-            const chosen = merge
-              ? [...form.getValues("selectedRuleIds"), ...assessmentRuleIds]
-              : assessmentRuleIds;
-            form.setValue(
-              "selectedRuleIds",
-              [...new Set(chosen)].filter((id) => eligible.has(id)),
-              { shouldDirty: true, shouldValidate: true },
-            );
-          }}
-          onContinueToRuleSelection={() =>
-            selectionRef.current?.scrollIntoView({
-              behavior: "smooth",
-              block: "start",
-            })
-          }
-        />
-      </div>
+      {tracking ? null : (
+        <div ref={discoveryRef} className="scroll-mt-4">
+          <AssessmentDiscoveryOverview
+            assessmentId={assessmentId}
+            rules={rules}
+            canDiscover={!data.latestRequestId}
+            canChooseCandidates={canStart}
+            onChooseCandidates={(assessmentRuleIds, { merge }) => {
+              const eligible = new Set(selectableRuleIds(rules));
+              // Suggestions of one repository are added to what the customer already chose from another.
+              const chosen = merge
+                ? [...form.getValues("selectedRuleIds"), ...assessmentRuleIds]
+                : assessmentRuleIds;
+              form.setValue(
+                "selectedRuleIds",
+                [...new Set(chosen)].filter((id) => eligible.has(id)),
+                { shouldDirty: true, shouldValidate: true },
+              );
+            }}
+            onContinueToRuleSelection={() =>
+              selectionRef.current?.scrollIntoView({
+                behavior: "smooth",
+                block: "start",
+              })
+            }
+          />
+        </div>
+      )}
     </section>
   );
 }

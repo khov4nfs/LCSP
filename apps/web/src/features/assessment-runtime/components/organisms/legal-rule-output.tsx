@@ -49,7 +49,7 @@ type ActiveDetailSection =
  * Failure cases: Missing or contradictory setup metadata returns null while preserving the internal evidence view.
  * Side effects: Pure projection of fetched setup data; no assessment or evidence records are changed.
  */
-function resolveLiveEvidenceSourceContext(
+export function resolveLiveEvidenceSourceContext(
   setup: AssessmentRepositorySetup | undefined,
 ) {
   const connection = setup?.connection;
@@ -71,7 +71,6 @@ function resolveLiveEvidenceSourceContext(
   };
 }
 
-// LCSP-426 (R061, Result Detail): still missing vs Figma 78 — dark scope summary banner, search/outcome filter, always-open reasoning trace rail, "Open legal source" action. See docs/implementation/lcsp-426/HANDOFF.md.
 /**
  * Business purpose: Present a recorded compliance decision with its legal basis and evidence.
  * Business rules: Keep source content intact and translate interface captions using the active locale.

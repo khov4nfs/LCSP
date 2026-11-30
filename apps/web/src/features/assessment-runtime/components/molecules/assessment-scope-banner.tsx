@@ -1,0 +1,136 @@
+import {
+  STATUS_BADGE_TONES,
+  StatusBadge,
+} from "@/components/atoms/status-badge";
+import { resolveAppMessage } from "@/lib/i18n";
+import { appLocale } from "@/lib/locale";
+
+import type { PreviousResultSummary } from "../../utils/previous-result";
+
+/** One outcome column of the banner: label key, count and the semantic colour shared by its number and its bar segment. */
+interface ScopeMetric {
+  key: string;
+  labelKey: string;
+  count: number;
+  color: string;
+}
+
+/**
+ * Business purpose: Render the dark `Assessment scope` banner of Figma `78 Selected-Rule Audit · Result Detail` (`1691:4521`) so the customer sees, before reading any finding, how many pinned rules already have a compliance result and how the rest split.
+ * Business rules:
+ * - Counts come only from the pinned rule catalog summary; the banner never infers a verdict for a rule without one.
+ * - `Needs information` is flagged beside the headline only when at least one rule is waiting on the customer.
+ * - With zero rules the banner shows `0 / 0` and an empty bar instead of dividing by zero.
+ * Execution flow:
+ * 1. Show `rules with a compliance result / total rules` as the headline.
+ * 2. Show compliant, non-compliant, needs-information and not-requested counts in separate columns.
+ * 3. Draw one proportional bar segment per non-empty outcome.
+ * Failure cases:
+ * - A zero total renders no bar segments.
+ * Side effects:
+ * - None; pure presentational molecule.
+ */
+export function AssessmentScopeBanner({
+  summary,
+}: {
+  summary: PreviousResultSummary;
+}) {
+  const label = (key: string) =>
+    resolveAppMessage(
+      `pages.assessmentWorkspace.selectedAudit.${key}` as Parameters<
+        typeof resolveAppMessage
+      >[0],
+    );
+  const metrics: ScopeMetric[] = [
+    {
+      key: "compliant",
+      labelKey: "previousCompliant",
+      count: summary.compliant,
+      color: "var(--outcome-compliant)",
+    },
+    {
+      key: "nonCompliant",
+      labelKey: "previousNonCompliant",
+      count: summary.nonCompliant,
+      color: "var(--outcome-non-compliant)",
+    },
+    {
+      key: "needsInformation",
+      labelKey: "previousNeedsInformation",
+      count: summary.needsInformation,
+      color: "var(--outcome-unresolved)",
+    },
+    {
+      key: "notRequested",
+      labelKey: "previousNotRequested",
+      count: summary.notRequested,
+      color: "var(--status-draft)",
+    },
+  ];
+
+  return (
+    <section
+      aria-label={resolveAppMessage(
+        "pages.assessmentWorkspace.findings.scopeBannerAria",
+      )}
+      data-slot="assessment-scope-banner"
+      className="space-y-4 overflow-hidden rounded-2xl bg-linear-to-r from-bento-from to-bento-to px-5 py-4 text-bento-foreground shadow-xs"
+    >
+      <div className="flex flex-wrap items-start gap-x-8 gap-y-4">
+        <div className="min-w-44 shrink-0">
+          <div className="flex items-center gap-3">
+            <p className="text-3xl leading-tight font-semibold text-bento-heading">
+              {summary.withResult.toLocaleString(appLocale)} /{" "}
+              {summary.total.toLocaleString(appLocale)}
+            </p>
+            {summary.needsInformation > 0 ? (
+              <StatusBadge tone={STATUS_BADGE_TONES.warning}>
+                {label("previousNeedsInformation")}
+              </StatusBadge>
+            ) : null}
+          </div>
+          <p className="text-sm">
+            {resolveAppMessage(
+              "pages.assessmentWorkspace.findings.scopeBannerLabel",
+            )}
+          </p>
+        </div>
+        <dl className="grid min-w-0 flex-1 grid-cols-2 gap-y-3 sm:grid-cols-4">
+          {metrics.map((metric, index) => (
+            <div
+              key={metric.key}
+              className={
+                index === 0 ? "px-5" : "border-l border-bento-border px-5"
+              }
+            >
+              <dd
+                className="text-3xl leading-tight font-semibold"
+                style={{ color: metric.color }}
+              >
+                {metric.count.toLocaleString(appLocale)}
+              </dd>
+              <dt className="text-sm">{label(metric.labelKey)}</dt>
+            </div>
+          ))}
+        </dl>
+      </div>
+      <div aria-hidden="true" className="flex h-2.5 w-full gap-0.5">
+        {summary.total > 0
+          ? metrics.map((metric) =>
+              metric.count > 0 ? (
+                <span
+                  key={metric.key}
+                  className="h-full rounded-xs"
+                  style={{
+                    flexGrow: metric.count,
+                    flexBasis: 0,
+                    backgroundColor: metric.color,
+                  }}
+                />
+              ) : null,
+            )
+          : null}
+      </div>
+    </section>
+  );
+}

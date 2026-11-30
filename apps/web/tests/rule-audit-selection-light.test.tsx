@@ -12,7 +12,7 @@ import { resolveAppMessage } from "../src/lib/i18n.ts";
  * LCSP-426 P6.A: the production selection step (`RuleAuditPicker`) in Figma frames 76 / 95 and the
  * filter overlays 1737:13992 / 1737:14015 / 1737:14036. Behavior only: roles, text, aria, state.
  */
-const catalog = JSON.parse(
+const baseCatalog = JSON.parse(
   readFileSync(
     new URL(
       "../src/public/assets/mocks/lcsp-426-rule-selection.json",
@@ -21,6 +21,26 @@ const catalog = JSON.parse(
     "utf8",
   ),
 );
+/**
+ * The catalog now carries each rule's previous verdict and evidence count (Figma 76 "Previous result" / "Evidence").
+ * Rules not listed here keep the default null / null, i.e. "Not requested" with an em dash.
+ */
+const PREVIOUS: Record<string, { previousCompliance: string; evidenceCount: number }> = {
+  "Rule-2": { previousCompliance: "COMPLIANT", evidenceCount: 2 },
+  "Rule-3": { previousCompliance: "NON_COMPLIANT", evidenceCount: 0 },
+  "Rule-4": { previousCompliance: "COMPLIANT", evidenceCount: 3 },
+  "Rule-6": { previousCompliance: "NON_COMPLIANT", evidenceCount: 1 },
+};
+const catalog = {
+  ...baseCatalog,
+  rules: baseCatalog.rules.map((rule: { assessmentRuleId: string }) => ({
+    ...rule,
+    ...(PREVIOUS[rule.assessmentRuleId] ?? {
+      previousCompliance: null,
+      evidenceCount: null,
+    }),
+  })),
+};
 const request = JSON.parse(
   readFileSync(
     new URL(
@@ -91,11 +111,12 @@ test("Figma 76/95: the selection step is a titled page with a count banner and a
       "Select · Legal obligation",
       "Legal reference",
       "Previous result",
+      "Evidence",
     ]);
     assert.equal(rows(view).length, 8);
     assert.match(
       view.textContent ?? "",
-      /8 rules in scope · 4 with a result · 4 without a result yet/,
+      /8 rules in scope · 4 have an applicable result · 4 unresolved or not requested/,
     );
     // Nothing is preselected and the empty selection cannot start or clear anything.
     assert.equal(button(view, "Run selected rules")?.disabled, true);
@@ -108,7 +129,7 @@ test("Figma 76/95: the selection step is a titled page with a count banner and a
   }
 });
 
-test("Figma 76: ticking rows updates the banner, enables Run/Clear, and ready rows stay locked", async () => {
+test("Figma 76: ticking rows updates the banner, enables Run/Clear, and rows with a result can be re-selected", async () => {
   setAppLocale("en");
   const { view, done } = mount();
   try {
@@ -136,12 +157,32 @@ test("Figma 76: ticking rows updates the banner, enables Run/Clear, and ready ro
       view.querySelector('[data-rule-id="Rule-1"]')?.getAttribute("data-selected"),
       "true",
     );
-    // A rule that already has a result cannot be re-selected from this step.
+    // A rule that already has a result can be re-selected for re-evaluation; there is no per-row "View result" any more.
     const ready = view.querySelector<HTMLElement>(
       '[data-rule-id="Rule-2"] [role="checkbox"]',
     );
-    assert.ok(ready?.hasAttribute("data-disabled") || ready?.getAttribute("aria-disabled") === "true");
-    assert.ok(byText(view.querySelector('[data-rule-id="Rule-2"]')!, "button", "View result"));
+    assert.ok(ready);
+    assert.equal(ready.hasAttribute("data-disabled"), false);
+    assert.notEqual(ready.getAttribute("aria-disabled"), "true");
+    assert.equal(byText(view, "button", "View result"), null);
+    act(() => ready.click());
+    await settle();
+    assert.match(view.textContent ?? "", /3 of 8 selected/);
+    assert.equal(
+      view.querySelector('[data-rule-id="Rule-2"]')?.getAttribute("data-selected"),
+      "true",
+    );
+    // Rule-3 previously failed: selecting it surfaces the re-evaluation hint.
+    act(() =>
+      view
+        .querySelector<HTMLElement>('[data-rule-id="Rule-3"] [role="checkbox"]')!
+        .click(),
+    );
+    await settle();
+    assert.match(
+      view.textContent ?? "",
+      /1 previously non-compliant rules selected for re-evaluation\./,
+    );
 
     click(button(view, "Clear selection"));
     await settle();
@@ -227,7 +268,7 @@ test("Figma filter overlays: search narrows rows, keeps the selection, and an em
   }
 });
 
-test("Figma 76: Select all matching selects only eligible matching rules and toggles them off again", async () => {
+test("Figma 76: Select all matching selects every matching rule and toggles them off again", async () => {
   setAppLocale("en");
   const { view, done } = mount();
   try {
@@ -239,8 +280,8 @@ test("Figma 76: Select all matching selects only eligible matching rules and tog
     assert.ok(toggle(), "Select all matching is a labelled checkbox");
     act(() => toggle()!.click());
     await settle();
-    // Rule-1, Rule-5, Rule-7 and Rule-8 are selectable; the four ready rules stay locked.
-    assert.match(view.textContent ?? "", /4 of 8 selected/);
+    // Every row is selectable now, including the four rules that already hold a result.
+    assert.match(view.textContent ?? "", /8 of 8 selected/);
     assert.equal(toggle()?.getAttribute("aria-checked"), "true");
     act(() => toggle()!.click());
     await settle();
@@ -318,6 +359,58 @@ test("Figma overlay 1737:14015: choosing a legal source lists only its rules and
     await settle();
     assert.deepEqual(rowIds(view), ["Rule-3"]);
     assert.match(view.textContent ?? "", /1 of 8 selected/);
+  } finally {
+    done();
+  }
+});
+
+test("Figma 76: Previous result shows a verdict badge per rule and Evidence shows count, missing evidence or a dash", async () => {
+  setAppLocale("en");
+  const { view, done } = mount();
+  try {
+    await settle();
+    const cells = (ruleId: string) =>
+      [...view.querySelectorAll(`[data-rule-id="${ruleId}"] td`)].map(
+        (td) => td.textContent ?? "",
+      );
+    // [legal obligation, legal reference, previous result, evidence]
+    const compliant = cells("Rule-2");
+    assert.match(compliant[2], /^Compliant$/);
+    assert.match(compliant[3], /2/);
+    const nonCompliant = cells("Rule-3");
+    assert.match(nonCompliant[2], /^Non-compliant$/);
+    assert.match(nonCompliant[3], /Missing evidence/);
+    assert.match(cells("Rule-7")[2], /^Needs information$/);
+    const requested = cells("Rule-1");
+    assert.match(requested[2], /^Not requested$/);
+    assert.equal(requested[3].trim(), "—");
+  } finally {
+    done();
+  }
+});
+
+test("Figma overlay 1737:14036: the outcome filter matches the previous result, not the run progress", async () => {
+  setAppLocale("en");
+  const { view, done } = mount();
+  try {
+    await settle();
+    const outcome = view.querySelector<HTMLElement>(
+      '[role="combobox"][aria-label="Filter by result"]',
+    )!;
+    act(() => {
+      outcome.dispatchEvent(
+        new MouseEvent("mousedown", { bubbles: true, cancelable: true }),
+      );
+      outcome.click();
+    });
+    await settle();
+    const option = [
+      ...document.querySelectorAll<HTMLElement>('[role="option"]'),
+    ].find((node) => node.textContent?.trim() === "Non-compliant");
+    assert.ok(option, "outcome options are the previous results present in the catalog");
+    act(() => option.click());
+    await settle();
+    assert.deepEqual(rowIds(view), ["Rule-3", "Rule-6"]);
   } finally {
     done();
   }

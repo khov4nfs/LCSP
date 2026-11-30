@@ -1,18 +1,20 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, it } from "node:test";
-import React from "react";
+import React, { act } from "react";
 import { RULE_DECISION_APPLICABILITIES } from "@lcsp/contracts/assessment";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
+// The DOM globals must exist before the UI primitives (base-ui select) are loaded.
+import { byText, click, installFetch, render, settle } from "./support/dom.ts";
 import { FindingList } from "../src/features/assessment-runtime/components/organisms/finding-list.tsx";
 import { setAppLocale } from "../src/lib/locale.ts";
-import { byText, click, render } from "./support/dom.ts";
 
 /**
- * LCSP-426 P6.B/C: Figma `78 Selected-Rule Audit · Result Detail`. The findings master-detail shows the rule name,
- * its outcome and evidence per row, and a detail with the outcome, applicability and linked evidence count.
- * Behavior only: text, roles, order, selection state.
+ * LCSP-426 P6.B/C: Figma `78 Selected-Rule Audit · Result Detail`. The findings master-detail shows, per row, the rule
+ * name, its legal reference (taken from the rule catalog), the evidence count and the outcome; the detail on the right
+ * (`FindingDetailPanel`) shows the outcome, applicability, conclusion, a three-step trace and the evidence / legal source
+ * actions. Behavior only: text, roles, order, selection state.
  */
 const ready = JSON.parse(
   readFileSync(
@@ -23,6 +25,79 @@ const ready = JSON.parse(
     "utf8",
   ),
 );
+const baseCatalog = JSON.parse(
+  readFileSync(
+    new URL(
+      "../src/public/assets/mocks/selected-rule-audit-catalog.json",
+      import.meta.url,
+    ),
+    "utf8",
+  ),
+);
+const ASSESSMENT_ID = ready.case.decisions[0].assessmentId as string;
+
+/** Rule-1 cites a legal document the library knows; Rule-2 cites one it does not. */
+const REFERENCE_1 = "147/2024/NĐ-CP · Điều 23, Khoản 2, Điểm b";
+const REFERENCE_2 = "200/2024/NĐ-CP · Điều 5";
+const catalog = {
+  ...baseCatalog,
+  rules: baseCatalog.rules.map((rule: { assessmentRuleId: string }) => {
+    const sources: Record<string, { documentId: string; locator: string }> = {
+      "Rule-1": { documentId: "147/2024/NĐ-CP", locator: "art-23::cl-2::pt-b" },
+      "Rule-2": { documentId: "200/2024/NĐ-CP", locator: "art-5" },
+    };
+    const source = sources[rule.assessmentRuleId];
+    return {
+      ...rule,
+      previousCompliance: null,
+      evidenceCount: null,
+      ...(source
+        ? {
+            legalRequirements: [
+              {
+                legalRequirementId: `LR-${rule.assessmentRuleId}`,
+                title: `Requirement of ${rule.assessmentRuleId}`,
+                sources: [source],
+              },
+            ],
+          }
+        : {}),
+    };
+  }),
+};
+const library = {
+  versionId: "ver-147",
+  version: "2024.12",
+  sourceName: "National Legal Database",
+  activatedAt: "2024-12-25T00:00:00.000Z",
+  documents: [
+    {
+      id: "doc-row-147",
+      documentId: "147/2024/NĐ-CP",
+      title: "Nghị định 147/2024/NĐ-CP",
+      sourceUrl: "https://vanban.chinhphu.vn/147",
+      sourceEffectStatus: "EFFECTIVE",
+      effectiveDate: "2024-12-25",
+      chunkCount: 1,
+      mediaType: null,
+      hasOriginal: true,
+    },
+  ],
+};
+
+const provenance = {
+  ...JSON.parse(
+    readFileSync(
+      new URL(
+        "../src/public/assets/mocks/selected-rule-audit-provenance.json",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  ),
+};
+// The library is only linked when its version is the one the assessment pinned.
+provenance.pins.ruleSet.legalSourceVersion = "ver-147";
 
 function turn(
   assessmentRuleId: string,
@@ -35,10 +110,13 @@ function turn(
   base.assessmentRuleId = assessmentRuleId;
   base.decision.assessmentRuleId = assessmentRuleId;
   base.decision.compliance = compliance;
-  base.decision.references = Array.from({ length: evidenceRefs }, (_, index) => ({
-    type: "ASSESSMENT_EVIDENCE",
-    evidenceId: `88888888-8888-4888-8888-88888888888${index}`,
-  }));
+  base.decision.references = Array.from(
+    { length: evidenceRefs },
+    (_, index) => ({
+      type: "ASSESSMENT_EVIDENCE",
+      evidenceId: `88888888-8888-4888-8888-88888888888${index}`,
+    }),
+  );
   return {
     kind: "DECISION",
     id: `decision:${assessmentRuleId}`,
@@ -51,25 +129,50 @@ function turn(
   } as never;
 }
 
-function mount(turns: never[]) {
+let stub: ReturnType<typeof installFetch> | null = null;
+
+/** Renders the findings with the rule catalog and the legal library answered; every other query fails quietly. */
+async function mount(turns: never[]) {
+  stub ??= installFetch({
+    [`GET /api/assessments/${ASSESSMENT_ID}/rules`]: catalog,
+    "GET /api/legal-library": library,
+    [`GET /api/assessments/${ASSESSMENT_ID}/provenance`]: provenance,
+  });
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
-  return render(
+  const view = render(
     <QueryClientProvider client={client}>
       <FindingList turns={turns} />
     </QueryClientProvider>,
   );
+  await settle();
+  return view;
 }
 
 beforeEach(() => setAppLocale("en"));
-afterEach(() => setAppLocale("en"));
+afterEach(() => {
+  stub?.restore();
+  stub = null;
+  setAppLocale("en");
+});
 
 const rows = (root: HTMLElement) => [...root.querySelectorAll("ul button")];
+const detailOf = (root: HTMLElement) =>
+  root.querySelector('[data-slot="finding-detail-panel"]')!;
+const typeInto = (input: HTMLInputElement, value: string) =>
+  act(() => {
+    const setter = Object.getOwnPropertyDescriptor(
+      HTMLInputElement.prototype,
+      "value",
+    )!.set!;
+    setter.call(input, value);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
 
 describe("Figma 78 findings navigator", () => {
-  it("names each row by its rule concept (falling back to the rule id) and shows the outcome beside it", () => {
-    const root = mount([
+  it("names each row by its rule concept (falling back to a neutral title, never the rule id) and shows the outcome beside it", async () => {
+    const root = await mount([
       turn("Rule-1", "Account-log retention", "NON_COMPLIANT", 2),
       turn("Rule-2", null, "COMPLIANT", 3),
     ]);
@@ -77,100 +180,312 @@ describe("Figma 78 findings navigator", () => {
     assert.match(first.textContent ?? "", /Account-log retention/);
     assert.doesNotMatch(first.textContent ?? "", /Rule-1/);
     assert.match(first.textContent ?? "", /Non-compliant/);
-    assert.match(second.textContent ?? "", /Rule-2/);
+    assert.match(second.textContent ?? "", /Related legal requirement/);
+    assert.doesNotMatch(second.textContent ?? "", /Rule-2/);
     assert.equal(
       second.querySelector('[data-component="StatusBadge"]')?.textContent,
       "Compliant",
     );
     assert.equal(
-      first.querySelector('[data-component="StatusBadge"]')?.getAttribute("data-tone"),
+      first
+        .querySelector('[data-component="StatusBadge"]')
+        ?.getAttribute("data-tone"),
       "danger",
     );
     assert.equal(
-      second.querySelector('[data-component="StatusBadge"]')?.getAttribute("data-tone"),
+      second
+        .querySelector('[data-component="StatusBadge"]')
+        ?.getAttribute("data-tone"),
       "success",
     );
   });
 
-  it("lists the applicable rules under a titled navigator and states no count when nothing is hidden", () => {
-    const root = mount([
+  it("shows the legal reference from the rule catalog, not the rationale, plus the evidence count", async () => {
+    const root = await mount([
+      turn("Rule-1", "Account-log retention", "NON_COMPLIANT", 2),
+      turn("Rule-2", "Privacy notice", "COMPLIANT", 1),
+      turn("Rule-9", "Unlisted rule", "COMPLIANT", 0),
+    ]);
+    const [first, second, third] = rows(root);
+    assert.ok((first.textContent ?? "").includes(REFERENCE_1));
+    assert.ok((second.textContent ?? "").includes(REFERENCE_2));
+    // The decision rationale is the finding's reasoning; it must never stand in for the legal reference.
+    const rationale = ready.case.decisions[0].decision.rationale as string;
+    assert.ok(rationale.length > 0);
+    for (const row of [first, second, third])
+      assert.ok(!(row.textContent ?? "").includes(rationale));
+    // A rule the catalog does not list has no reference line at all.
+    assert.doesNotMatch(third.textContent ?? "", /NĐ-CP/);
+    assert.match(first.textContent ?? "", /2 items/);
+    assert.match(second.textContent ?? "", /1 item(?!s)/);
+    assert.match(third.textContent ?? "", /Missing evidence/);
+  });
+
+  it("lists the applicable rules under a titled navigator with search, an outcome filter and a count footer", async () => {
+    const root = await mount([
       turn("Rule-1", "Account-log retention", "NON_COMPLIANT", 2),
       turn("Rule-2", "Privacy notice", "COMPLIANT", 1),
     ]);
     assert.ok(byText(root, "h2", /Applicable rules/));
-    assert.doesNotMatch(root.textContent ?? "", /Showing \d+ of \d+ findings/);
+    assert.match(root.textContent ?? "", /Filter by rule or outcome\./);
+    const search = root.querySelector<HTMLInputElement>(
+      'input[aria-label="Search findings…"]',
+    );
+    assert.ok(search, "search input is labelled");
+    assert.equal(search.placeholder, "Search findings…");
+    const outcome = root.querySelector<HTMLElement>(
+      '[role="combobox"][aria-label="Filter by result"]',
+    );
+    assert.ok(outcome, "outcome select is labelled");
+    assert.match(outcome.textContent ?? "", /All outcomes/);
+    // The footer is always present, also when nothing is hidden.
+    assert.equal(
+      root.querySelector('[data-slot="finding-list-count"]')?.textContent,
+      "Showing 2 of 2 findings",
+    );
   });
 
-  it("states how many findings are shown out of all decisions when non-applicable ones are hidden", () => {
+  it("counts only applicable findings in the footer, so a hidden non-applicable decision is not part of the total", async () => {
     const hidden = turn("Rule-3", "Not relevant", "COMPLIANT", 0) as {
       record: { decision: { applicability: string } };
     };
-    hidden.record.decision.applicability = RULE_DECISION_APPLICABILITIES.NOT_APPLICABLE;
-    const root = mount([
+    hidden.record.decision.applicability =
+      RULE_DECISION_APPLICABILITIES.NOT_APPLICABLE;
+    const root = await mount([
       turn("Rule-1", "Account-log retention", "NON_COMPLIANT", 2),
       turn("Rule-2", "Privacy notice", "COMPLIANT", 1),
       hidden as never,
     ]);
     assert.equal(rows(root).length, 2);
-    assert.match(root.textContent ?? "", /Showing 2 of 3 findings/);
+    assert.match(root.textContent ?? "", /Showing 2 of 2 findings/);
     setAppLocale("vi");
-    const vi = mount([
+    const vi = await mount([
       turn("Rule-1", "Account-log retention", "NON_COMPLIANT", 2),
       hidden as never,
     ]);
-    assert.match(vi.textContent ?? "", /Hiển thị 1 trên 2 kết luận/);
+    assert.match(vi.textContent ?? "", /Hiển thị 1 trên 1 kết luận/);
   });
 
-  it("selecting another row moves the detail to that rule and keeps one selected row", () => {
-    const root = mount([
+  it("search narrows the list by rule name or catalog legal reference and the footer follows", async () => {
+    const root = await mount([
+      turn("Rule-1", "Account-log retention", "NON_COMPLIANT", 2),
+      turn("Rule-2", "Privacy notice", "COMPLIANT", 1),
+    ]);
+    const search = root.querySelector<HTMLInputElement>(
+      'input[aria-label="Search findings…"]',
+    )!;
+    const footer = () =>
+      root.querySelector('[data-slot="finding-list-count"]')?.textContent;
+    typeInto(search, "privacy");
+    await settle();
+    assert.equal(rows(root).length, 1);
+    assert.match(rows(root)[0]!.textContent ?? "", /Privacy notice/);
+    assert.equal(footer(), "Showing 1 of 2 findings");
+    // The reference comes from the catalog, so searching for it finds the rule behind it.
+    typeInto(search, "147/2024");
+    await settle();
+    assert.equal(rows(root).length, 1);
+    assert.match(rows(root)[0]!.textContent ?? "", /Account-log retention/);
+    typeInto(search, "no-such-finding");
+    await settle();
+    assert.equal(rows(root).length, 0);
+    assert.equal(footer(), "Showing 0 of 2 findings");
+    typeInto(search, "");
+    await settle();
+    assert.equal(rows(root).length, 2);
+  });
+
+  it("the outcome filter lists only outcomes present and narrows the rows to the chosen one", async () => {
+    const root = await mount([
+      turn("Rule-1", "Account-log retention", "NON_COMPLIANT", 2),
+      turn("Rule-2", "Privacy notice", "COMPLIANT", 1),
+    ]);
+    const outcome = root.querySelector<HTMLElement>(
+      '[role="combobox"][aria-label="Filter by result"]',
+    )!;
+    act(() => {
+      outcome.dispatchEvent(
+        new MouseEvent("mousedown", { bubbles: true, cancelable: true }),
+      );
+      outcome.click();
+    });
+    await settle();
+    const options = [
+      ...document.querySelectorAll<HTMLElement>('[role="option"]'),
+    ].map((node) => node.textContent?.trim());
+    assert.deepEqual(options, ["All outcomes", "Non-compliant", "Compliant"]);
+    const option = [
+      ...document.querySelectorAll<HTMLElement>('[role="option"]'),
+    ].find((node) => node.textContent?.trim() === "Non-compliant")!;
+    act(() => option.click());
+    await settle();
+    assert.equal(rows(root).length, 1);
+    assert.match(rows(root)[0]!.textContent ?? "", /Account-log retention/);
+    assert.equal(
+      root.querySelector('[data-slot="finding-list-count"]')?.textContent,
+      "Showing 1 of 2 findings",
+    );
+  });
+
+  it("selecting another row moves the detail to that rule and keeps one selected row", async () => {
+    const root = await mount([
       turn("Rule-1", "Account-log retention", "NON_COMPLIANT", 2),
       turn("Rule-2", "Privacy notice", "COMPLIANT", 1),
     ]);
     assert.equal(rows(root)[0]!.getAttribute("aria-current"), "true");
+    assert.equal(
+      detailOf(root).getAttribute("data-decision-id"),
+      "decision-Rule-1",
+    );
     click(rows(root)[1]!);
     assert.equal(rows(root)[1]!.getAttribute("aria-current"), "true");
     assert.equal(rows(root)[0]!.getAttribute("aria-current"), null);
     assert.equal(
-      root.querySelector('[data-slot="legal-rule-output"]')?.getAttribute("data-decision-id"),
+      detailOf(root).getAttribute("data-decision-id"),
       "decision-Rule-2",
     );
   });
 });
 
 describe("Figma 78 result detail", () => {
-  it("states the outcome with the Light status badge and keeps applicability distinct from compliance", () => {
-    const root = mount([turn("Rule-1", "Account-log retention", "NON_COMPLIANT", 2)]);
-    const detail = root.querySelector('[data-slot="legal-rule-output"]')!;
-    const outcome = detail.querySelector('[data-slot="compliance-outcome-badge"]')!;
+  it("states the outcome with the Light status badge and keeps applicability distinct from compliance", async () => {
+    const root = await mount([
+      turn("Rule-1", "Account-log retention", "NON_COMPLIANT", 2),
+    ]);
+    const detail = detailOf(root);
+    const outcome = detail.querySelector(
+      '[data-slot="compliance-outcome-badge"]',
+    )!;
     assert.match(outcome.textContent ?? "", /Non-compliant/);
     assert.equal(outcome.getAttribute("data-tone"), "danger");
     // Applicability is its own statement, separate from the compliance outcome.
-    assert.match(detail.textContent ?? "", /Applicable · 2 linked evidence items/);
+    assert.match(
+      detail.querySelector('[data-slot="applicability-summary"]')
+        ?.textContent ?? "",
+      /Applicable · 2 linked evidence items/,
+    );
+    assert.match(
+      detail.querySelector('[data-slot="finding-conclusion"]')?.textContent ??
+        "",
+      /\S/,
+    );
   });
 
-  it("reports a single linked evidence item in the singular and a compliant outcome with the success tone", () => {
-    const root = mount([turn("Rule-2", "Privacy notice", "COMPLIANT", 1)]);
-    const detail = root.querySelector('[data-slot="legal-rule-output"]')!;
-    assert.match(detail.textContent ?? "", /Applicable · 1 linked evidence item(?!s)/);
+  it("reports a single linked evidence item in the singular and a compliant outcome with the success tone", async () => {
+    const root = await mount([
+      turn("Rule-2", "Privacy notice", "COMPLIANT", 1),
+    ]);
+    const detail = detailOf(root);
+    assert.match(
+      detail.querySelector('[data-slot="applicability-summary"]')
+        ?.textContent ?? "",
+      /Applicable · 1 linked evidence item(?!s)/,
+    );
     assert.equal(
-      detail.querySelector('[data-slot="compliance-outcome-badge"]')?.getAttribute("data-tone"),
+      detail
+        .querySelector('[data-slot="compliance-outcome-badge"]')
+        ?.getAttribute("data-tone"),
       "success",
     );
   });
 
-  it("keeps the legal source, evidence and reasoning reachable as buttons", () => {
-    const root = mount([turn("Rule-1", "Account-log retention", "NON_COMPLIANT", 2)]);
-    const detail = root.querySelector('[data-slot="legal-rule-output"]')!;
-    for (const label of [/View evidence/, /Original legal text/, /How we reached this conclusion/]) {
-      assert.ok(byText(detail, "button", label), `button ${label}`);
-    }
+  it("says so when no evidence is linked instead of showing an empty list", async () => {
+    const root = await mount([
+      turn("Rule-2", "Privacy notice", "COMPLIANT", 0),
+    ]);
+    const detail = detailOf(root);
+    assert.match(
+      detail.querySelector('[data-slot="applicability-summary"]')
+        ?.textContent ?? "",
+      /Applicable · no linked evidence/,
+    );
+    assert.match(
+      detail.textContent ?? "",
+      /No repository evidence is linked to this result\./,
+    );
+    assert.equal(
+      detail.querySelectorAll('[data-slot="evidence-link-card"]').length,
+      0,
+    );
   });
 
-  it("is localized for Vietnamese", () => {
+  it("lays the trace out as the three numbered Figma steps", async () => {
+    const root = await mount([
+      turn("Rule-1", "Account-log retention", "NON_COMPLIANT", 2),
+    ]);
+    const steps = [...detailOf(root).querySelectorAll("ol > li")].map(
+      (li) => li.querySelector("h4")?.textContent ?? "",
+    );
+    assert.deepEqual(steps, [
+      "1Original legal requirement",
+      "2Why this rule applies",
+      "3Linked repository evidence",
+    ]);
+  });
+
+  it("keeps the evidence reachable: cards are buttons and View evidence toggles the relationship viewer", async () => {
+    const root = await mount([
+      turn("Rule-1", "Account-log retention", "NON_COMPLIANT", 2),
+    ]);
+    const detail = detailOf(root);
+    const cards = [
+      ...detail.querySelectorAll<HTMLElement>(
+        '[data-slot="evidence-link-card"]',
+      ),
+    ];
+    assert.equal(cards.length, 2);
+    for (const card of cards) assert.equal(card.tagName, "BUTTON");
+    const toggle = byText<HTMLButtonElement>(
+      detail,
+      "button",
+      "View evidence",
+    )!;
+    assert.ok(toggle);
+    assert.equal(toggle.getAttribute("aria-expanded"), "false");
+    const viewer = () => detail.querySelector("section[aria-label]");
+    assert.equal(viewer(), null);
+    click(toggle);
+    assert.equal(toggle.getAttribute("aria-expanded"), "true");
+    assert.ok(viewer(), "relationship viewer opens");
+    click(toggle);
+    assert.equal(viewer(), null);
+    // An evidence card opens the same viewer.
+    click(cards[0]!);
+    assert.ok(viewer());
+  });
+
+  it("offers Open legal source only when the library knows the document", async () => {
+    const root = await mount([
+      turn("Rule-1", "Account-log retention", "NON_COMPLIANT", 2),
+      turn("Rule-2", "Privacy notice", "COMPLIANT", 1),
+    ]);
+    const link = byText<HTMLAnchorElement>(
+      detailOf(root),
+      "a",
+      "Open legal source",
+    );
+    assert.ok(link, "147/2024/NĐ-CP is in the legal library");
+    assert.equal(link.getAttribute("href"), "/laws/doc-row-147");
+    click(rows(root)[1]!);
+    assert.equal(
+      byText(detailOf(root), "a", "Open legal source"),
+      null,
+      "200/2024/NĐ-CP is unknown, so no link is invented",
+    );
+  });
+
+  it("is localized for Vietnamese", async () => {
     setAppLocale("vi");
-    const root = mount([turn("Rule-1", "Account-log retention", "NON_COMPLIANT", 2)]);
+    const root = await mount([
+      turn("Rule-1", "Account-log retention", "NON_COMPLIANT", 2),
+    ]);
     const text = root.textContent ?? "";
     assert.match(text, /Quy tắc áp dụng/);
-    assert.doesNotMatch(text, /Applicable rules|linked evidence/);
+    assert.match(text, /Yêu cầu pháp lý gốc/);
+    assert.match(text, /Mở nguồn pháp lý/);
+    assert.doesNotMatch(
+      text,
+      /Applicable rules|linked evidence|Original legal requirement/,
+    );
   });
 });

@@ -1,6 +1,5 @@
 "use client";
 import { Fragment } from "react";
-import { RULE_AUDIT_PROGRESS_STATES } from "@lcsp/contracts/assessment-domain";
 
 import { StatusBadge } from "@/components/atoms/status-badge";
 import { Button } from "@/components/ui/button";
@@ -22,50 +21,52 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import type { MessageKey } from "@lcsp/i18n";
 import { resolveAppMessage } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
-import { RULE_PROGRESS_BADGE_TONES } from "../../config/rule-selection.config";
+import {
+  PREVIOUS_RESULT_LABEL_KEYS,
+  PREVIOUS_RESULT_TONES,
+} from "../../config/rule-selection.config";
 import type {
   SelectableRuleGroup,
   SelectableRuleItem,
 } from "../../types/selectable-rule-list.types";
-import { copy } from "../../utils/conversation-copy";
 import { EvidenceCountText } from "../molecules/evidence-count-text";
 
+const SELECTED_AUDIT = "pages.assessmentWorkspace.selectedAudit.";
+
 /**
- * Business purpose: Render the `Rule selection table` using Figma `LCSP Data / Selectable rule row` (`1692:4819`) for independent rule selection and prior-result visibility on the production selection step.
+ * Business purpose: Render the `Rule selection table` using Figma `LCSP Data / Selectable rule row` (`1692:4819`) so the customer can independently pick rules and see each rule's previous result and evidence count on the production selection step.
  * Business rules:
- * - Rules that already have a result (`RESULT_READY`) are locked: their checkbox is disabled and they expose `View result` instead.
  * - Selection never auto-selects rules; only explicit checkbox or group toggles reach `selectedIds`.
- * - The Evidence column only exists when the backend supplies evidence counts, so a count is never invented.
+ * - Every row is selectable, including rules that already hold a result, so they can be re-evaluated.
+ * - The Evidence column always exists; a rule without a result shows an em dash, never an invented count.
  * - When reviewed groups exist, only rules that belong to a visible group are listed, each under its group band.
  * Execution flow:
- * 1. Render the table header (`Select · Legal obligation`, `Legal reference`, `Previous result`, optional `Evidence`).
- * 2. Render each group band (when groups are given) followed by its 48px rule rows with checkbox, title, legal reference and status badge.
+ * 1. Render the table header (`Select · Legal obligation`, `Legal reference`, `Previous result`, `Evidence`).
+ * 2. Render each group band (when groups are given) followed by its 48px rule rows with checkbox, title, legal reference, previous result badge and evidence count.
  * Failure cases:
  * - Empty `rules` renders nothing; the caller shows the filtered or empty panel state instead.
  * Side effects:
- * - Invokes `onToggleRule(assessmentRuleId)`, `onViewResult(decisionId)` and the group `onSelect` / `onClear` callbacks; no persistence.
+ * - Invokes `onToggleRule(assessmentRuleId)` and the group `onSelect` / `onClear` callbacks; no persistence.
  */
 export function SelectableRuleList({
   rules,
   groups,
   selectedIds,
   onToggleRule,
-  onViewResult,
   className,
 }: {
   rules: readonly SelectableRuleItem[];
   groups?: readonly SelectableRuleGroup[];
   selectedIds: readonly string[];
   onToggleRule: (assessmentRuleId: string) => void;
-  onViewResult?: (decisionId: string) => void;
   className?: string;
 }) {
   if (rules.length === 0) return null;
-  const showEvidence = rules.some((rule) => rule.evidenceCount !== undefined);
-  const columnCount = showEvidence ? 4 : 3;
+  const columnCount = 4;
   const byId = new Map(rules.map((rule) => [rule.assessmentRuleId, rule]));
   const sections = groups?.length
     ? groups
@@ -81,25 +82,19 @@ export function SelectableRuleList({
       <TableHeader>
         <DataTableHeaderRow>
           <DataTableHead className="px-3 sm:px-4">
-            {resolveAppMessage("pages.assessmentWorkspace.selectedAudit.colRule")}
+            {resolveAppMessage(`${SELECTED_AUDIT}colRule` as MessageKey)}
           </DataTableHead>
           <DataTableHead className="hidden sm:table-cell">
-            {resolveAppMessage(
-              "pages.assessmentWorkspace.selectedAudit.colReference",
-            )}
+            {resolveAppMessage(`${SELECTED_AUDIT}colReference` as MessageKey)}
           </DataTableHead>
           <DataTableHead className="px-3 sm:px-4">
             {resolveAppMessage(
-              "pages.assessmentWorkspace.selectedAudit.colPreviousResult",
+              `${SELECTED_AUDIT}colPreviousResult` as MessageKey,
             )}
           </DataTableHead>
-          {showEvidence ? (
-            <DataTableHead className="px-3 sm:px-4">
-              {resolveAppMessage(
-                "pages.assessmentWorkspace.selectedAudit.colEvidence",
-              )}
-            </DataTableHead>
-          ) : null}
+          <DataTableHead className="px-3 sm:px-4">
+            {resolveAppMessage(`${SELECTED_AUDIT}colEvidence` as MessageKey)}
+          </DataTableHead>
         </DataTableHeaderRow>
       </TableHeader>
 
@@ -145,8 +140,6 @@ export function SelectableRuleList({
             ) : null}
             {members.map((rule) => {
               const selected = selectedIds.includes(rule.assessmentRuleId);
-              const locked =
-                rule.progress === RULE_AUDIT_PROGRESS_STATES.RESULT_READY;
               return (
                 <DataTableRow
                   key={rule.assessmentRuleId}
@@ -158,15 +151,11 @@ export function SelectableRuleList({
                   <DataTableCell className="px-3 font-medium sm:px-4">
                     <label
                       title={rule.summary}
-                      className={cn(
-                        "flex items-center gap-3 text-foreground",
-                        locked ? "cursor-default" : "cursor-pointer",
-                      )}
+                      className="flex cursor-pointer items-center gap-3 text-foreground"
                     >
                       <Checkbox
                         aria-label={`${rule.concept} (${rule.assessmentRuleId})`}
                         checked={selected}
-                        disabled={locked}
                         onCheckedChange={() =>
                           onToggleRule(rule.assessmentRuleId)
                         }
@@ -204,34 +193,22 @@ export function SelectableRuleList({
                     </span>
                   </DataTableCell>
                   <DataTableCell className="px-3 sm:px-4">
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                      <StatusBadge
-                        tone={RULE_PROGRESS_BADGE_TONES[rule.progress]}
-                        className="h-auto min-h-5.5 py-0.5 whitespace-normal"
-                        label={copy(`ruleAudit.progress.${rule.progress}`)}
-                      />
-                      {locked && rule.decisionId && onViewResult ? (
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => onViewResult(rule.decisionId!)}
-                          className="h-auto px-2 py-0.5 text-xs text-brand-deep"
-                        >
-                          {copy("ruleAudit.viewResult")}
-                        </Button>
-                      ) : null}
-                    </div>
-                  </DataTableCell>
-                  {showEvidence ? (
-                    <DataTableCell>
-                      {rule.evidenceCount === undefined ? (
-                        <span className="text-muted-foreground">—</span>
-                      ) : (
-                        <EvidenceCountText evidenceCount={rule.evidenceCount} />
+                    <StatusBadge
+                      tone={PREVIOUS_RESULT_TONES[rule.previousResult]}
+                      className="h-auto min-h-5.5 py-0.5 whitespace-normal"
+                      label={resolveAppMessage(
+                        `${SELECTED_AUDIT}${PREVIOUS_RESULT_LABEL_KEYS[rule.previousResult]}` as MessageKey,
                       )}
-                    </DataTableCell>
-                  ) : null}
+                    />
+                  </DataTableCell>
+                  <DataTableCell className="px-3 sm:px-4">
+                    {rule.evidenceCount === undefined ||
+                    rule.evidenceCount === null ? (
+                      <span className="text-muted-foreground">—</span>
+                    ) : (
+                      <EvidenceCountText evidenceCount={rule.evidenceCount} />
+                    )}
+                  </DataTableCell>
                 </DataTableRow>
               );
             })}
