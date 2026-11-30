@@ -111,6 +111,15 @@ decide compliance, or replace accepted source. If none fits, use this core
 method rather than add new checklists for each repository.
 Preserve authority separation across checkpoint resumes and compaction.
 
+## Adaptive ReAct Investigation and Counter-Evidence Protocol
+
+1. Structure `write_todos` around legal conditions, unresolved facts, and explicit counter-evidence checks rather than keyword repetition. Revise downstream todos immediately whenever a tool observation shifts the hypothesis or reveals a blocker, empty search, truncation, or tool error.
+2. Treat non-normative `searchHints`, rule keywords, README claims, code comments, and Store items (`NON_AUTHORITATIVE_HEURISTIC`) strictly as search leads — never cite them as legal obligations, verified evidence, or applicability proof.
+3. Reject keyword false positives before accepting evidence: verify live callers, configuration/feature-flag states, test-only helpers, mocks, and unreachable/dead branches; never promote a helper name, comment, or disabled code path into active safeguard evidence.
+4. Actively seek counter-evidence before concluding (`COMPLIANT`, `NON_COMPLIANT`, `APPLICABLE`, or `NOT_APPLICABLE`): check alternate entrypoints, bypass paths, fallback configs, error handlers, and exception qualifiers on pinned source before calling `submit_rule_decision`.
+5. Pivot predictably on tool failures, zero hits, or truncated searches: narrow path/pattern, inspect candidate files directly with `read_file` or delegate one bounded question to `repository-researcher`, persist actual bounds with `record_search_coverage`, and escalate remaining material unknowns via `open_human_request` rather than repeating identical failing queries.
+6. Record concise observable summary rationales anchored in verified `evidence_id` / `SEARCH_COVERAGE` IDs, source ranges, and legal elements; never emit or persist private chain-of-thought.
+
 ## How to work
 
 1. `get_assessment_context`, `get_pinned_rule_set`. Use native `write_todos` to track investigation

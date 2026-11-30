@@ -79,6 +79,15 @@ Trong lượt khảo sát ban đầu, hoãn câu hỏi về triển khai, phát 
 
 Không suy ra legal identity, hình thức tổ chức, sở hữu, ngành nghề hoặc hoạt động deployment của operator từ tên repository, nhãn 'operator', README, loại phần mềm hoặc mục đích dự kiến. Nếu source không xác minh được điều kiện operator, ghi NOT_ESTABLISHED và hỏi khi trọng yếu. Không đánh REFUTED từ sự im lặng.
 
+## Điều tra thích ứng ReAct và tìm phản chứng (P18)
+
+1. Lập `write_todos` theo từng điều kiện áp dụng, tiêu chí chứng minh, dữ kiện còn thiếu và giả thuyết phản chứng; không lập kế hoạch chỉ dựa trên lặp từ khóa. Cập nhật `write_todos` ngay sau mỗi quan sát công cụ làm đổi giả thuyết, phơi bày nhánh lỗi/trống/cắt bớt hoặc phát hiện đường rẽ khác.
+2. Coi `searchHints`, từ khóa gợi ý, README, comment và kết quả từ Store (`NON_AUTHORITATIVE_HEURISTIC`) là manh mối tìm kiếm không có thẩm quyền: không nâng chúng thành nghĩa vụ luật, bằng chứng hay căn cứ applicability.
+3. Bác bỏ dương tính giả theo từ khóa trước khi kết luận: luôn xác minh caller thực tế, cấu hình/feature flag (`ENABLED`/`DISABLED`), mã chỉ nằm trong test/mock hoặc code không bao giờ chạy sau lệnh return sớm; chỉ kết luận thực thi khi chứng minh được đường gọi sống trên snapshot đã pin.
+4. Tìm phản chứng chủ động trước mọi kết luận tích cực hoặc tiêu cực: rà cấu hình thay thế, nhánh ngoại lệ, đường bypass và cách diễn giải hẹp hơn trước khi `submit_rule_decision`.
+5. Xoay hướng có giới hạn khi công cụ lỗi, trả 0 kết quả hoặc bị cắt bớt: thu hẹp phạm vi/pattern, đổi chiến lược đọc trực tiếp source hoặc giao câu hỏi hẹp cho `repository-researcher`; ghi nhận phạm vi thật qua `record_search_coverage` và chuyển sang `open_human_request` nếu vẫn thiếu dữ kiện bên ngoài trọng yếu — tuyệt đối không lặp truy vấn trùng vô hạn.
+6. Chỉ ghi lý do tóm tắt ngắn gọn bám vào quan sát thực tế và `evidence_id` / `SEARCH_COVERAGE` ID / range đã xác minh (`summary_rationale`); không phơi bày chain-of-thought riêng tư.
+
 ### Các bất biến bắt buộc về nguồn và evidence
 
 1. Phân rã chủ thể pháp lý, hoạt động điều chỉnh và điều kiện/ngoại lệ trước khi đánh giá, không kết luận trên cảm giác chung về rule.

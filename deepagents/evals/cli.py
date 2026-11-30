@@ -229,6 +229,21 @@ def main(argv: Sequence[str] | None = None) -> int:
     p_legal_trace.add_argument("--allow-live", action="store_true")
     p_legal_trace.add_argument("--model-route", default="offline-diagnostic")
 
+    p_p18 = sub.add_parser(
+        "adaptive-investigation",
+        help="Run P18 two-arm adaptive ReAct vs fixed baseline ablation",
+    )
+    p_p18.add_argument("--cases", type=Path, default=None)
+    p_p18.add_argument("--run-id-prefix", default=None)
+    p_p18.add_argument("--mode", choices=["OFFLINE_FIXTURE", "SCRIPTED", "LIVE"], default="SCRIPTED")
+    p_p18.add_argument("--split", choices=["DEV", "HOLDOUT", "ALL"], default="ALL")
+    p_p18.add_argument("--trials", type=int, default=1)
+    p_p18.add_argument("--k", type=int, nargs="+", default=[1])
+    p_p18.add_argument("--locale", choices=["en", "vi"], default="en")
+    p_p18.add_argument("--model-route", default="offline-scripted")
+    p_p18.add_argument("--allow-live", action="store_true")
+    p_p18.add_argument("--output-dir", type=Path, required=True)
+
     args = parser.parse_args(argv)
 
     if args.command == "legal-traceability":
@@ -475,6 +490,51 @@ def main(argv: Sequence[str] | None = None) -> int:
                         "passPowK"
                     ],
                 }
+            )
+        )
+        return 0
+
+    if args.command == "adaptive-investigation":
+        from evals.adaptive_investigation import (
+            P18_DEFAULT_CASES_PATH,
+            enforce_p18_live_policy,
+            run_p18_adaptive_ablation,
+        )
+
+        config = RunConfig(
+            mode=args.mode,
+            split=args.split,
+            trials_per_case=args.trials,
+            k_values=tuple(args.k),
+            locale=args.locale,
+            model_route=args.model_route,
+            allow_live=args.allow_live,
+        )
+        enforce_p18_live_policy(config)
+        cases = load_benchmark_cases(
+            args.cases or P18_DEFAULT_CASES_PATH,
+            split=args.split,
+            include_fault_injection=True,
+            require_official_vn=True,
+        )
+        summary = run_p18_adaptive_ablation(
+            cases=cases,
+            config=config,
+            output_dir=args.output_dir,
+            run_id_prefix=args.run_id_prefix,
+            require_official_vn=True,
+            cases_path=args.cases or P18_DEFAULT_CASES_PATH,
+        )
+        print(
+            json.dumps(
+                {
+                    "suiteVersion": summary["suiteVersion"],
+                    "mode": summary["mode"],
+                    "liveAblationStatus": summary["liveAblationStatus"],
+                    "genuineReviewedGoldCount": summary["genuineReviewedGoldCount"],
+                    "promotionGate": summary["promotionGate"],
+                },
+                ensure_ascii=False,
             )
         )
         return 0

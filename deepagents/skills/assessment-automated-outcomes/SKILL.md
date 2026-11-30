@@ -6,9 +6,10 @@ Selected rules implicate observed automatic decisions or consequential results.
 ## Investigation
 - Trace input through models/rules, thresholds, outputs and enforcement effects.
 - Distinguish recommendations from automated action.
-- Verify reachable human review, appeals, override and recovery paths.
-- Inspect alternate configurations, bypasses and error handling.
+- Verify reachable human review, appeals, override and recovery paths against live callers.
+- Inspect alternate configurations, disabled feature flags, bypasses, dead branches, test-only stubs and error handling.
+- Challenge keyword hits before concluding oversight exists, pivoting search scope on zero/truncated results.
 - Report causal paths, source ranges, contradicting evidence and external unknowns.
 
 ## Non-authority
-Automated behavior does not itself establish regulated status or noncompliance.
+Automated behavior or non-authoritative search hints do not themselves establish regulated status or noncompliance.

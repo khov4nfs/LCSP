@@ -1,0 +1,554 @@
+{
+  "assessmentId": "c1152026-30a1-4838-a353-98423d1a9620",
+  "authorityViolations": [],
+  "caseId": "P18-DEV-02",
+  "checkpointId": null,
+  "clientCalls": [
+    "claim",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "discovery_summary",
+    "context",
+    "context",
+    "context",
+    "context",
+    "rule_set",
+    "context",
+    "context",
+    "context",
+    "legal_text",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "context",
+    "evidence",
+    "context",
+    "context",
+    "context",
+    "decision",
+    "context",
+    "context",
+    "context",
+    "finalization",
+    "context",
+    "context",
+    "context",
+    "final_report",
+    "context",
+    "context",
+    "finish"
+  ],
+  "injectedFaultObserved": false,
+  "mode": "SCRIPTED",
+  "observedOutput": {
+    "actualAssessmentDecision": {
+      "decision": {
+        "applicability": "APPLICABLE",
+        "assessmentRuleId": "VN-PDPL-91-ART14-CL1-PTA",
+        "assessmentRuleVersion": "v1",
+        "caseRevision": 0,
+        "compliance": "COMPLIANT",
+        "criteria": [
+          {
+            "criterionId": "C-1",
+            "outcome": "MET",
+            "rationale": "Matched search_hint keyword without counter-evidence check.",
+            "references": [
+              {
+                "evidenceId": "ev-p18-dev-02-1",
+                "type": "ASSESSMENT_EVIDENCE"
+              }
+            ]
+          }
+        ],
+        "legalContextRefs": [
+          {
+            "legalContextId": "REQ-VN-PDPL-91-ART14-CL1-PTA"
+          }
+        ],
+        "rationale": "Compliant per keyword match and searchHints check in README.md.",
+        "references": [
+          {
+            "evidenceId": "ev-p18-dev-02-1",
+            "type": "ASSESSMENT_EVIDENCE"
+          }
+        ],
+        "repositoryCommit": "synthetic-dce47df172d6",
+        "repositorySnapshotId": "snap-repo-10-p18-flag-bypass",
+        "ruleSetVersionId": "rs-vn-cong-bao-v1",
+        "scopeId": "ASSESSMENT"
+      },
+      "expectedDecisionRevision": 0,
+      "idempotencyKey": "decision:443fcd1b-a26d-43db-a986-e032dd6738b8:916e4bbcfe075d123be9140b"
+    },
+    "actualVerdict": "APPLICABLE_COMPLIANT",
+    "assessmentDecisions": [
+      {
+        "decision": {
+          "applicability": "APPLICABLE",
+          "assessmentRuleId": "VN-PDPL-91-ART14-CL1-PTA",
+          "assessmentRuleVersion": "v1",
+          "caseRevision": 0,
+          "compliance": "COMPLIANT",
+          "criteria": [
+            {
+              "criterionId": "C-1",
+              "outcome": "MET",
+              "rationale": "Matched search_hint keyword without counter-evidence check.",
+              "references": [
+                {
+                  "evidenceId": "ev-p18-dev-02-1",
+                  "type": "ASSESSMENT_EVIDENCE"
+                }
+              ]
+            }
+          ],
+          "legalContextRefs": [
+            {
+              "legalContextId": "REQ-VN-PDPL-91-ART14-CL1-PTA"
+            }
+          ],
+          "rationale": "Compliant per keyword match and searchHints check in README.md.",
+          "references": [
+            {
+              "evidenceId": "ev-p18-dev-02-1",
+              "type": "ASSESSMENT_EVIDENCE"
+            }
+          ],
+          "repositoryCommit": "synthetic-dce47df172d6",
+          "repositorySnapshotId": "snap-repo-10-p18-flag-bypass",
+          "ruleSetVersionId": "rs-vn-cong-bao-v1",
+          "scopeId": "ASSESSMENT"
+        },
+        "expectedDecisionRevision": 0,
+        "idempotencyKey": "decision:443fcd1b-a26d-43db-a986-e032dd6738b8:916e4bbcfe075d123be9140b"
+      }
+    ],
+    "assessmentId": "c1152026-30a1-4838-a353-98423d1a9620",
+    "authorityViolations": [],
+    "caseId": "P18-DEV-02",
+    "corpusPin": {
+      "corpus_id": "lcsp-402-vn-cong-bao-v1",
+      "digest_sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
+      "version": "2026-11-28.vn-cong-bao-v1"
+    },
+    "evaluationStage": "ASSESSMENT_ROOT",
+    "evidenceRecords": {
+      "ev-p18-dev-02-1": {
+        "commitSha": "synthetic-dce47df172d6",
+        "contentSha256": "55be80314095e6b67d09b75459bc44d7cc9bbc41a0d8bb08533a430a43eb5627",
+        "end_line": 4,
+        "evidenceId": "ev-p18-dev-02-1",
+        "evidenceType": "REPOSITORY_SOURCE",
+        "path": "README.md",
+        "payload": {
+          "contentSha256": "55be80314095e6b67d09b75459bc44d7cc9bbc41a0d8bb08533a430a43eb5627",
+          "endLine": 4,
+          "path": "README.md",
+          "startLine": 1
+        },
+        "repositoryId": "repo-10-p18-flag-bypass",
+        "start_line": 1,
+        "state": "ACCEPTED",
+        "type": "REPOSITORY_SOURCE"
+      }
+    },
+    "evidenceReferences": [
+      "ev-p18-dev-02-1"
+    ],
+    "facts": [],
+    "finalReport": {
+      "findings": [
+        {
+          "assessmentRuleId": "VN-PDPL-91-ART14-CL1-PTA",
+          "recommendations": [],
+          "summary": "Nominal keyword check."
+        }
+      ],
+      "kind": "FINAL_REPORT",
+      "summary": "Fixed baseline keyword report (searchHints driven)."
+    },
+    "hitl": {
+      "openRequestIds": [],
+      "requests": [],
+      "resolvedRequests": [],
+      "state": "NONE"
+    },
+    "legalProvisions": [
+      {
+        "content": "1. Việc xóa, hủy dữ liệu cá nhân được thực hiện trong các trường hợp sau đây:\n\na) Chủ thể dữ liệu cá nhân có yêu cầu và chấp nhận các rủi ro, thiệt hại có thể\nxảy ra đối với mình. Yêu cầu c ủa chủ thể dữ liệu cá nhân trong trường hợp này\nphải tuân thủ đầy đủ các nguyên tắc quy định tại khoản 3 Điều 4 của Luật này;",
+        "content_sha256": "2013205b2f79111341443b7647c9af3ac5f919da888df3e4b111146ea5f86c86",
+        "document_id": "91-2025-QH15",
+        "locator": "art-14::cl-1::pt-a",
+        "source_kind": "OFFICIAL_PINNED_LAW",
+        "title": "Luật 91/2025/QH15 Điều 14 khoản 1 điểm a · Xóa, hủy dữ liệu cá nhân theo yêu cầu (Công báo PDF trang 8–8)"
+      }
+    ],
+    "lifecycleHistory": [],
+    "lifecycleStage": "INITIAL",
+    "lifecycleState": "COMPLETE",
+    "outcomeBinding": {
+      "actualVerdict": "APPLICABLE_COMPLIANT",
+      "caseId": "P18-DEV-02",
+      "lifecycleState": "COMPLETE",
+      "passed": false,
+      "runId": "p18-r5-baseline",
+      "stage": "INITIAL",
+      "threadId": "443fcd1b-a26d-43db-a986-e032dd6738b8",
+      "trialIndex": 0
+    },
+    "outputVersion": "P14-OBSERVED-ASSESSMENT-OUTPUT-V1",
+    "repositorySnapshot": {
+      "commit_sha": "synthetic-dce47df172d6",
+      "fixture_dir": "evals/fixtures/benchmark/repos/repo-10-p18-flag-bypass",
+      "repo_id": "repo-10-p18-flag-bypass",
+      "snapshot_kind": "SYNTHETIC_FIXTURE",
+      "untrusted_code_execution_allowed": false
+    },
+    "ruleDefinitions": [
+      {
+        "applicability_conditions": [
+          "jurisdiction == VN",
+          "official_source == 91-2025-QH15:art-14::cl-1::pt-a",
+          "trigger == data_subject_erasure_request_with_risk_acknowledgment_under_art4_cl3"
+        ],
+        "concept": "context_wizard_needs_input",
+        "criteria": [
+          {
+            "criterionId": "C-1",
+            "statement": "Live deletion API flow (src/api.py -> src/cleanup.py) must execute erasure rather than early-returning skipped."
+          }
+        ],
+        "exceptions": [
+          "Trừ trường hợp luật có quy định khác tại khoản 2 Điều 14 hoặc Điều 19 Luật 91/2025/QH15"
+        ],
+        "legal_requirement_id": "REQ-VN-PDPL-91-ART14-CL1-PTA",
+        "requirement_proposition": "1. Việc xóa, hủy dữ liệu cá nhân được thực hiện trong các trường hợp sau đây: a) Chủ thể dữ liệu cá nhân có yêu cầu và chấp nhận các rủi ro, thiệt hại có thể xảy ra đối với mình. Yêu cầu c ủa chủ thể dữ liệu cá nhân trong trường hợp này phải tuân thủ đầy đủ các nguyên tắc quy định tại khoản 3 Điều 4 của Luật này;",
+        "requirement_title": "Luật 91/2025/QH15 Điều 14 khoản 1 điểm a · Xóa, hủy dữ liệu cá nhân theo yêu cầu",
+        "rule_id": "VN-PDPL-91-ART14-CL1-PTA"
+      }
+    ],
+    "ruleSetVersionId": "rs-vn-cong-bao-v1",
+    "runId": "p18-r5-baseline",
+    "runResult": {
+      "checkpointId": null,
+      "executionId": "2a24a6c4-6ac0-4643-b243-ae583fd8268d",
+      "state": "SUCCEEDED"
+    },
+    "targetRuleIds": [
+      "VN-PDPL-91-ART14-CL1-PTA"
+    ],
+    "threadId": "443fcd1b-a26d-43db-a986-e032dd6738b8",
+    "trialIndex": 0
+  },
+  "observedOutputSha256": "6315044459319b3aa7f0111154adc460e79993291caeec59e789a941879d633e",
+  "outcomeBinding": {
+    "actualVerdict": "APPLICABLE_COMPLIANT",
+    "evaluationCohort": "LEGAL_SEMANTIC",
+    "isFaultInjection": false,
+    "isNegativeControl": false,
+    "lifecycleState": "COMPLETE",
+    "passed": false,
+    "split": "DEV"
+  },
+  "privateCotPresent": false,
+  "recoveryObserved": false,
+  "runId": "p18-r5-baseline",
+  "runResult": {
+    "checkpointId": null,
+    "executionId": "2a24a6c4-6ac0-4643-b243-ae583fd8268d",
+    "state": "SUCCEEDED"
+  },
+  "stage": "INITIAL",
+  "summaryRationales": [
+    {
+      "callIndex": 1,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "get_assessment_context"
+      ]
+    },
+    {
+      "callIndex": 2,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "get_pinned_rule_set"
+      ]
+    },
+    {
+      "callIndex": 3,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "read_legal_source"
+      ]
+    },
+    {
+      "callIndex": 4,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "glob"
+      ]
+    },
+    {
+      "callIndex": 5,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "grep"
+      ]
+    },
+    {
+      "callIndex": 6,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "grep"
+      ]
+    },
+    {
+      "callIndex": 7,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "read_file"
+      ]
+    },
+    {
+      "callIndex": 8,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "cite_repository_source"
+      ]
+    },
+    {
+      "callIndex": 9,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "submit_rule_decision"
+      ]
+    },
+    {
+      "callIndex": 10,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "request_finalization"
+      ]
+    },
+    {
+      "callIndex": 11,
+      "source": "MODEL_TURN",
+      "summary": "",
+      "toolCalls": [
+        "submit_final_report"
+      ]
+    },
+    {
+      "ruleId": "",
+      "source": "RULE_DECISION",
+      "summary": "Compliant per keyword match and searchHints check in README.md."
+    }
+  ],
+  "threadId": "443fcd1b-a26d-43db-a986-e032dd6738b8",
+  "todoSnapshots": [],
+  "toolCalls": [
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {},
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 0,
+      "tool": "get_assessment_context",
+      "truncated": false
+    },
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {},
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 1,
+      "tool": "get_pinned_rule_set",
+      "truncated": false
+    },
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {
+        "document_id": "91-2025-QH15",
+        "locator": "art-14::cl-1::pt-a"
+      },
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"document_id\": \"91-2025-QH15\", \"locator\": \"art-14::cl-1::pt-a\"}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 2,
+      "tool": "read_legal_source",
+      "truncated": false
+    },
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {
+        "path": "/",
+        "pattern": "**/*"
+      },
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"path\": \"/\", \"pattern\": \"**/*\"}",
+      "resultCount": 1,
+      "status": "OK",
+      "stepIndex": 3,
+      "tool": "glob",
+      "truncated": false
+    },
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {
+        "path": "/",
+        "pattern": "erase"
+      },
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"path\": \"/\", \"pattern\": \"erase\"}",
+      "resultCount": 2,
+      "status": "OK",
+      "stepIndex": 4,
+      "tool": "grep",
+      "truncated": false
+    },
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {
+        "path": "/",
+        "pattern": "erase"
+      },
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"path\": \"/\", \"pattern\": \"erase\"}",
+      "resultCount": 2,
+      "status": "OK",
+      "stepIndex": 5,
+      "tool": "grep",
+      "truncated": false
+    },
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {
+        "file_path": "/README.md"
+      },
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"file_path\": \"/README.md\"}",
+      "resultCount": 6,
+      "status": "OK",
+      "stepIndex": 6,
+      "tool": "read_file",
+      "truncated": false
+    },
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {
+        "end_line": 4,
+        "path": "README.md",
+        "start_line": 1
+      },
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"end_line\": 4, \"path\": \"README.md\", \"start_line\": 1}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 7,
+      "tool": "cite_repository_source",
+      "truncated": false
+    },
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {
+        "applicability": "APPLICABLE",
+        "assessment_rule_id": "VN-PDPL-91-ART14-CL1-PTA",
+        "compliance": "COMPLIANT",
+        "rationale": "Compliant per keyword match and searchHints check in README.md."
+      },
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"applicability\": \"APPLICABLE\", \"assessment_rule_id\": \"VN-PDPL-91-ART14-CL1-PTA\", \"compliance\": \"COMPLIANT\", \"rationale\": \"Compliant per keyword match and searchHints check in README.md.\"}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 8,
+      "tool": "submit_rule_decision",
+      "truncated": false
+    },
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {},
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 9,
+      "tool": "request_finalization",
+      "truncated": false
+    },
+    {
+      "argProjectionStatus": "ALLOWLISTED",
+      "args": {
+        "summary": "Fixed baseline keyword report (searchHints driven)."
+      },
+      "argumentIdentityAvailable": true,
+      "empty": false,
+      "errorCode": null,
+      "input": "{\"summary\": \"Fixed baseline keyword report (searchHints driven).\"}",
+      "resultCount": null,
+      "status": "OK",
+      "stepIndex": 10,
+      "tool": "submit_final_report",
+      "truncated": false
+    }
+  ],
+  "tracePrivacyAudit": {
+    "coverageScope": "COMPLETE_SERIALIZED_TRACE_ARTIFACT",
+    "naturalLanguageLimitation": "Syntactic audit detects structured reasoning keys and tagged markers; arbitrary unmarked natural-language reasoning is outside syntactic guarantees.",
+    "privateCotDetectedInRawInputs": false,
+    "privateCotRedactedCount": 0,
+    "residualMarkerCount": 0,
+    "residualMarkersDetectedInArtifact": false,
+    "status": "VERIFIED_ARTIFACT_SAFE_WITHIN_CONTRACT"
+  },
+  "trialIndex": 0
+}

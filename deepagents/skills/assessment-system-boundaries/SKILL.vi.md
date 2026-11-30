@@ -6,9 +6,9 @@ Khi khảo sát một repository mới hoặc rule được chọn phụ thuộc
 ## Điều tra
 - Xác định entrypoint có thể gọi, input, output, ranh giới tin cậy và những nơi có tác động.
 - Truy vết qua module, service, queue và điểm giao tiếp với hệ thống ngoài.
-- So sánh README/mục đích sản phẩm với code thực thi và các nhánh thay thế.
+- So sánh README/mục đích sản phẩm và gợi ý tìm kiếm với caller thực thi thật, cờ bị tắt (`ENABLE_*`), nhánh chết sau return sớm, code chỉ trong test và nhánh thay thế.
 - Phân biệt khả năng triển khai trong source với hoạt động thật và danh tính operator.
-- Trả source range chính xác, phản chứng và giới hạn coverage.
+- Trả source range chính xác, phản chứng, lỗi công cụ/fallback và giới hạn `record_search_coverage` thay vì lặp truy vấn rỗng hoặc cắt bớt.
 
 - Phân biệt giai đoạn phát sinh nghĩa vụ với thời điểm quan sát chứng cứ. Giữ chứng cứ phát hành, cấu hình production và tích hợp có ý nghĩa với tiêu chí phát triển; xác định dữ kiện ngoài repo cho Root mà không suy đoán vận hành thực tế.
 

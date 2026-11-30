@@ -10,7 +10,7 @@ import json
 import re
 import time
 import uuid
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from hashlib import sha256
 from pathlib import Path
 from types import SimpleNamespace
@@ -693,6 +693,26 @@ class _BenchmarkRuntimeClient:
             self.fault_to_inject = None
             self.injected_fault_observed = True
             raise err
+        if body.get("type") == "SEARCH_COVERAGE":
+            scopes = body.get("scopes")
+            if not isinstance(scopes, list) or not scopes:
+                from assessment_root.client import AssessmentApiError
+                raise AssessmentApiError(400, "ASSESSMENT_SEARCH_COVERAGE_EMPTY", {"type": "SEARCH_COVERAGE"})
+            ev_id = f"sc-{self.case.case_id.lower()}-{len(self.evidence_records) + 1}"
+            self.evidence_records[ev_id] = {
+                "evidenceId": ev_id,
+                "evidenceType": "SEARCH_COVERAGE",
+                "type": "SEARCH_COVERAGE",
+                "state": "ACCEPTED",
+                "repositoryId": self.case.repo_pin.repo_id,
+                "commitSha": self.case.repo_pin.commit_sha,
+                "scopes": scopes,
+                "queries": list(body.get("queries") or []),
+                "knownGaps": list(body.get("knownGaps") or []),
+                "payload": body,
+            }
+            return {"evidenceId": ev_id, "state": "ACCEPTED", "replayed": False}
+
         rel_path = str(body.get("path") or "")
         start_line = int(body.get("startLine") or body.get("start_line") or 1)
         end_line = int(body.get("endLine") or body.get("end_line") or start_line)
@@ -1308,6 +1328,7 @@ def _resolve_model_for_trial(
     is_resume: bool,
     live_model_factory: Callable[[BenchmarkCase, RunConfig], Any] | None,
     confirmed_fact_ids: Sequence[str] = (),
+    scripted_model_factory: Callable[[BenchmarkCase, str, bool, Sequence[str]], Any] | None = None,
 ) -> tuple[Any, bool]:
     """Business purpose: Resolve the model uniformly for initial, retry, and resume runs.
 
@@ -1317,7 +1338,7 @@ def _resolve_model_for_trial(
 
     Execution flow:
     1. For LIVE: use live_model_factory (simulated) or resolve_agent_model(config.model_route) (physical).
-    2. For SCRIPTED: build deterministic _CaseScriptedModel.
+    2. For SCRIPTED: use optional scripted_model_factory override or default _build_scripted_model_for_case.
 
     Failure cases:
     - Unsupported mode or missing LIVE provider raises RuntimeError.
@@ -1331,6 +1352,8 @@ def _resolve_model_for_trial(
         from model_policy import resolve_agent_model
         return resolve_agent_model(config.model_route), False
     if config.mode == "SCRIPTED":
+        if scripted_model_factory is not None:
+            return scripted_model_factory(case, first_file, is_resume, confirmed_fact_ids), False
         return _build_scripted_model_for_case(
             case,
             first_file,
@@ -1340,24 +1363,165 @@ def _resolve_model_for_trial(
     raise RuntimeError(f"UNSUPPORTED_REAL_ROOT_MODE:{config.mode}")
 
 
-def _write_trace(trace_path: Path, payload: dict[str, Any]) -> str:
-    """Business purpose: Persist trial trace JSON and return its SHA-256 digest.
+class TracePrivacyPersistenceError(ValueError):
+    """Fail-closed exception raised before persisting a trace containing residual private reasoning."""
+
+    def __init__(
+        self,
+        code: str = "TRACE_PERSISTENCE_REJECTED:RESIDUAL_PRIVATE_REASONING_DETECTED",
+        *,
+        audit: dict[str, Any] | None = None,
+    ) -> None:
+        """Business purpose: Construct a fail-closed privacy rejection error carrying zero offending text.
+
+        Business rules:
+        - Preserves sanitized audit metadata without embedding raw canary or private CoT strings.
+
+        Execution flow:
+        1. Store sanitized `audit` dictionary and initialize base ValueError with stable error code.
+
+        Failure cases:
+        - None: always initializes safely with generic error code.
+
+        Side effects:
+        - In-memory exception attribute assignment only.
+        """
+        super().__init__(code)
+        self.audit: dict[str, Any] = dict(audit or {})
+
+
+def _write_trace(
+    trace_path: Path,
+    payload: dict[str, Any],
+    *,
+    raw_redactions: int = 0,
+    repo_fixture_root: Path | None = None,
+    expected_repo_id: str | None = None,
+    expected_commit_sha: str | None = None,
+) -> str:
+    """Business purpose: Fail closed on residual private CoT markers before writing any trace bytes to disk.
 
     Business rules:
-    - Computes deterministic SHA-256 of the written trace bytes for P15 binding.
+    - Runs complete serialized artifact audit BEFORE any filesystem write.
+    - Rejects persistence with TracePrivacyPersistenceError whenever residual markers exist; zero bytes written.
+    - Exempts only digest-verified REPOSITORY_SOURCE records backed by pinned fixture files on disk.
 
     Execution flow:
-    1. Serialize payload, write file, and return SHA-256 hex digest.
+    1. Run `audit_serialized_trace_artifact` over full candidate payload.
+    2. Raise `TracePrivacyPersistenceError` cleanly prior to file creation if residual markers exist.
+    3. Serialize canonical UTF-8 JSON, write bytes to `trace_path`, and return SHA-256 hex digest.
 
     Failure cases:
-    - Filesystem write errors propagate.
+    - Residual private reasoning markers raise `TracePrivacyPersistenceError` without touching `trace_path`.
 
     Side effects:
-    - Writes one trace JSON file to disk.
+    - Writes `trace_path` strictly after full privacy audit succeeds cleanly.
     """
+    audit = audit_serialized_trace_artifact(
+        payload,
+        raw_redactions=raw_redactions,
+        repo_fixture_root=repo_fixture_root,
+        expected_repo_id=expected_repo_id,
+        expected_commit_sha=expected_commit_sha,
+    )
+    if audit.get("privateCotPresent") or (audit.get("tracePrivacyAudit") or {}).get("residualMarkerCount", 0) > 0:
+        raise TracePrivacyPersistenceError(
+            "TRACE_PERSISTENCE_REJECTED:RESIDUAL_PRIVATE_REASONING_DETECTED",
+            audit=audit,
+        )
     raw = (json.dumps(payload, indent=2, sort_keys=True, ensure_ascii=False) + "\n").encode("utf-8")
     trace_path.write_bytes(raw)
     return sha256(raw).hexdigest()
+
+
+def _persist_trace_or_fail_closed(
+    *,
+    trace_path: Path,
+    trace_payload: dict[str, Any],
+    outcome: TrialOutcome,
+    raw_redactions: int = 0,
+    repo_fixture_root: Path | None = None,
+    expected_repo_id: str | None = None,
+    expected_commit_sha: str | None = None,
+) -> TrialOutcome:
+    """Business purpose: Persist clean trace payloads or record an explicit failed P14 trial without writing unsafe bytes.
+
+    Business rules:
+    - Preserves trial denominator accounting and P14 SHA-256 artifact binding on rejection by writing ONLY a minimal
+      sanitized rejection stub verified clean of all CoT markers.
+    - Never writes the rejected raw payload to disk and never copies offending strings into outcome/stub fields.
+
+    Execution flow:
+    1. Merge serialized privacy audit and invoke `_write_trace`.
+    2. On `TracePrivacyPersistenceError`, downgrade outcome to failed (`TRACE_PRIVACY_PERSISTENCE_REJECTED`),
+       verify and persist a minimal rejection stub, and bind its SHA-256 to `outcome.trace_sha256`.
+
+    Failure cases:
+    - Rejection stubs that themselves contain markers raise RuntimeError cleanly without writing.
+
+    Side effects:
+    - Writes either verified trace JSON or sanitized rejection stub JSON to `trace_path`.
+    """
+    audit = audit_serialized_trace_artifact(
+        trace_payload,
+        raw_redactions=raw_redactions,
+        repo_fixture_root=repo_fixture_root,
+        expected_repo_id=expected_repo_id,
+        expected_commit_sha=expected_commit_sha,
+    )
+    candidate_payload = {**trace_payload, **audit}
+    try:
+        trace_sha = _write_trace(
+            trace_path,
+            candidate_payload,
+            raw_redactions=raw_redactions,
+            repo_fixture_root=repo_fixture_root,
+            expected_repo_id=expected_repo_id,
+            expected_commit_sha=expected_commit_sha,
+        )
+        return outcome.model_copy(update={"trace_sha256": trace_sha})
+    except TracePrivacyPersistenceError as exc:
+        failed_outcome = outcome.model_copy(
+            update={
+                "passed": False,
+                "verdict_match": False,
+                "evidence_match": False,
+                "persisted_state_match": False,
+                "lifecycle_state": "FAILED",
+                "actual_verdict": "UNRESOLVED",
+                "error_code": "TRACE_PRIVACY_PERSISTENCE_REJECTED",
+                "error_message": "Serialized trace rejected before persistence due to residual private reasoning markers.",
+            }
+        )
+        rejected_stub: dict[str, Any] = {
+            "runId": failed_outcome.run_id,
+            "caseId": failed_outcome.case_id,
+            "trialIndex": failed_outcome.trial_index,
+            "threadId": failed_outcome.thread_id,
+            "mode": failed_outcome.mode,
+            "stage": failed_outcome.stage,
+            "traceRejected": True,
+            "originalPayloadPersisted": False,
+            "rejectionCode": "TRACE_PRIVACY_PERSISTENCE_REJECTED",
+            "privateCotPresent": True,
+            "tracePrivacyAudit": exc.audit.get("tracePrivacyAudit") or audit.get("tracePrivacyAudit"),
+            "outcomeBinding": {
+                "passed": failed_outcome.passed,
+                "actualVerdict": failed_outcome.actual_verdict,
+                "lifecycleState": failed_outcome.lifecycle_state,
+                "evaluationCohort": failed_outcome.evaluation_cohort,
+                "split": failed_outcome.split,
+                "isFaultInjection": failed_outcome.is_fault_injection,
+                "isNegativeControl": failed_outcome.is_negative_control,
+            },
+        }
+        stub_audit = audit_serialized_trace_artifact(rejected_stub, raw_redactions=0)
+        if (stub_audit.get("tracePrivacyAudit") or {}).get("residualMarkerCount", 0) > 0:
+            raise RuntimeError("TRACE_REJECTION_STUB_CONTAINS_MARKERS") from exc
+        raw = (json.dumps(rejected_stub, indent=2, sort_keys=True, ensure_ascii=False) + "\n").encode("utf-8")
+        trace_path.write_bytes(raw)
+        rejected_sha = sha256(raw).hexdigest()
+        return failed_outcome.model_copy(update={"trace_sha256": rejected_sha})
 
 
 def _run_offline_fixture_stage(
@@ -1452,25 +1616,760 @@ def _run_offline_fixture_stage(
             trace_sha256=None,
         )
 
-    trace_sha = _write_trace(trace_path, {
-        "runId": run_id,
-        "caseId": case.case_id,
-        "trialIndex": trial_index,
-        "threadId": thread_id,
-        "mode": "OFFLINE_FIXTURE",
-        "stage": expectation.stage,
-        "output": stage_out,
-        "outcomeBinding": {
-            "passed": outcome.passed,
-            "actualVerdict": outcome.actual_verdict,
-            "lifecycleState": outcome.lifecycle_state,
-            "evaluationCohort": outcome.evaluation_cohort,
-            "split": outcome.split,
-            "isFaultInjection": outcome.is_fault_injection,
-            "isNegativeControl": outcome.is_negative_control,
+    return _persist_trace_or_fail_closed(
+        trace_path=trace_path,
+        trace_payload={
+            "runId": run_id,
+            "caseId": case.case_id,
+            "trialIndex": trial_index,
+            "threadId": thread_id,
+            "mode": "OFFLINE_FIXTURE",
+            "stage": expectation.stage,
+            "output": stage_out,
+            "outcomeBinding": {
+                "passed": outcome.passed,
+                "actualVerdict": outcome.actual_verdict,
+                "lifecycleState": outcome.lifecycle_state,
+                "evaluationCohort": outcome.evaluation_cohort,
+                "split": outcome.split,
+                "isFaultInjection": outcome.is_fault_injection,
+                "isNegativeControl": outcome.is_negative_control,
+            },
         },
-    })
-    return outcome.model_copy(update={"trace_sha256": trace_sha})
+        outcome=outcome,
+        raw_redactions=0,
+        repo_fixture_root=repo_root,
+        expected_repo_id=case.repo_pin.repo_id,
+        expected_commit_sha=case.repo_pin.commit_sha,
+    )
+
+
+_CLOSED_COT_TAG_RE = re.compile(
+    r"<\s*(?:thinking|thought|reasoning|scratchpad|private_cot)\b[^>]*>.*?<\s*/\s*(?:thinking|thought|reasoning|scratchpad|private_cot)\s*>",
+    re.IGNORECASE | re.DOTALL,
+)
+_UNCLOSED_COT_TAG_RE = re.compile(
+    r"<\s*(?:thinking|thought|reasoning|scratchpad|private_cot)\b[^>]*>.*",
+    re.IGNORECASE | re.DOTALL,
+)
+_ORPHAN_COT_TAG_RE = re.compile(
+    r"<\s*/\s*(?:thinking|thought|reasoning|scratchpad|private_cot)\s*>",
+    re.IGNORECASE,
+)
+_PRIVATE_COT_DICT_KEYS = frozenset({
+    "thinking",
+    "thought",
+    "reasoning",
+    "reasoning_content",
+    "redacted_thinking",
+    "private_cot",
+    "privatecot",
+    "chain_of_thought",
+    "chainofthought",
+    "scratchpad",
+    "internal_monologue",
+})
+_RESIDUAL_COT_STRING_MARKERS = (
+    "reasoning_content",
+    "redacted_thinking",
+    "private_cot",
+    "internal_monologue",
+    '"thinking":',
+    '"scratchpad":',
+)
+_RESIDUAL_COT_KEY_MARKERS = (
+    "reasoning_content",
+    "redacted_thinking",
+    "private_cot",
+    "chain_of_thought",
+    "internal_monologue",
+    '"thinking":',
+    '"scratchpad":',
+)
+_TOOL_ARG_ALLOWLIST: dict[str, tuple[str, ...]] = {
+    "read_file": ("file_path", "offset", "limit"),
+    "ls": ("directory", "path"),
+    "glob": ("path", "pattern"),
+    "grep": ("path", "pattern", "output_mode"),
+    "write_todos": ("todos",),
+    "cite_repository_source": ("path", "start_line", "end_line"),
+    "record_search_coverage": ("inspected_entry_points", "direct_source_fallbacks", "scopes", "queries"),
+    "read_legal_source": ("document_id", "locator"),
+    "search_legal_source": ("query",),
+    "search_code_graph": ("name_pattern", "qn_pattern", "label", "limit"),
+    "trace_call_path": ("function_name", "direction", "depth"),
+    "search_code_text": ("pattern", "limit"),
+    "get_repository_architecture": ("aspects",),
+    "list_assessment_skills": (),
+    "load_assessment_skill": ("skill_name",),
+    "retrieve_shared_heuristics": ("query", "category"),
+    "get_assessment_context": (),
+    "get_repository_discovery_ranges": ("cursor", "limit"),
+    "get_repository_discovery_details": ("section", "cursor", "limit"),
+    "record_repository_discovery_expansion": ("assessment_rule_id", "reason"),
+    "get_assessment_context_page": ("snapshot_token", "collection", "cursor", "limit"),
+    "get_assessment_context_detail": ("collection", "detail_index", "offset", "limit"),
+    "get_assessment_coverage": ("cursor", "limit"),
+    "get_pinned_rule_set": ("cursor", "limit"),
+    "get_assessment_rule": ("assessment_rule_id",),
+    "get_assessment_rule_detail": ("assessment_rule_id", "detail_index", "offset", "limit"),
+    "get_rule_decision": ("assessment_rule_id", "decision_id"),
+    "start_rule_investigation": ("assessment_rule_id",),
+    "accept_case_fact": ("assessment_rule_id", "kind", "evidence_ids"),
+    "open_human_request": ("assessment_rule_id", "criterion_ids", "control_type", "unresolved_fact", "question"),
+    "open_human_requests_batch": ("requests",),
+    "report_human_fact_unresolvable": ("assessment_rule_id", "unresolved_fact"),
+    "report_existing_human_fact_unresolvable": ("request_id",),
+    "get_human_request_resume_page": ("cursor", "limit"),
+    "wait_for_human_requests": (),
+    "request_finalization": (),
+    "submit_rule_decision": ("assessment_rule_id", "applicability", "compliance", "rationale"),
+    "submit_final_report": ("summary",),
+}
+_TOOL_ARG_LIST_FIELDS = frozenset({
+    "criterion_ids",
+    "inspected_entry_points",
+    "direct_source_fallbacks",
+    "scopes",
+    "queries",
+    "aspects",
+    "evidence_ids",
+})
+_RUN_RESULT_ALLOWLIST = ("state", "checkpointId", "executionId", "lifecycleState", "interrupted", "status", "errorCode")
+
+
+def _contains_private_cot_marker(raw: Any) -> bool:
+    """Business purpose: Detect syntactic private chain-of-thought tags or residual markers in any text string.
+
+    Business rules:
+    - Detects closed, unclosed, and orphan reasoning XML tags (case-insensitive) as well as embedded
+      residual string markers (`reasoning_content`, `private_cot`, `redacted_thinking`, etc.).
+    - Applies strictly syntactic marker checks; unmarked natural-language reasoning is outside contract scope.
+
+    Execution flow:
+    1. Coerce non-None input to string and test closed/unclosed/orphan tag patterns.
+    2. Test case-insensitive substring presence against `_RESIDUAL_COT_STRING_MARKERS`.
+
+    Failure cases:
+    - Empty or None input safely returns False without raising.
+
+    Side effects:
+    - Pure predicate check; no I/O or mutation.
+    """
+    text = "" if raw is None else str(raw)
+    if not text:
+        return False
+    if any(pattern.search(text) for pattern in (_CLOSED_COT_TAG_RE, _UNCLOSED_COT_TAG_RE, _ORPHAN_COT_TAG_RE)):
+        return True
+    lower = text.lower()
+    return any(tok in lower for tok in _RESIDUAL_COT_STRING_MARKERS)
+
+
+def _is_unsafe_cot_mapping_key(key: Any) -> bool:
+    """Business purpose: Determine whether a mapping key carries an exact or marker-bearing private CoT label.
+
+    Business rules:
+    - Detects exact forbidden reasoning field names in `_PRIVATE_COT_DICT_KEYS`.
+    - Detects closed, unclosed, orphan, embedded, and case-insensitive reasoning tags inside arbitrary keys
+      (e.g., `<thinking>canary</thinking>` or `prefix_<thought>_key`) plus residual CoT key substrings.
+    - Verified source excerpt exemptions MUST NEVER apply to mapping keys.
+
+    Execution flow:
+    1. Normalize the key string and test exact lowercase match against `_PRIVATE_COT_DICT_KEYS`.
+    2. Test tag/residual markers via `_contains_private_cot_marker` and `_RESIDUAL_COT_KEY_MARKERS`.
+
+    Failure cases:
+    - Non-string keys convert safely via `str(key)` without raising; empty keys return False.
+
+    Side effects:
+    - Pure predicate check; no I/O or mutation.
+    """
+    key_str = "" if key is None else str(key)
+    lower_key = key_str.strip().lower()
+    if not lower_key:
+        return False
+    if lower_key in _PRIVATE_COT_DICT_KEYS:
+        return True
+    if _contains_private_cot_marker(key_str):
+        return True
+    return any(tok in lower_key for tok in _RESIDUAL_COT_KEY_MARKERS)
+
+
+def _strip_cot_tags(text: str) -> tuple[str, bool]:
+    """Business purpose: Detect and strip closed, unclosed, and orphan private reasoning tags from text.
+
+    Business rules:
+    - Strips complete tagged blocks first, then any unclosed opening tag to end-of-string, then stray closing tags.
+    - Reports whether any marker was detected even when unmatched or malformed.
+
+    Execution flow:
+    1. Apply closed-tag, unclosed-tag, and orphan-closing-tag substitutions sequentially.
+    2. Normalize surrounding whitespace and return cleaned text with detection boolean.
+
+    Failure cases:
+    - Empty strings normalize safely to ('', False).
+
+    Side effects:
+    - Pure string transformation; no I/O or state mutation.
+    """
+    had = False
+    cleaned = text
+    for pattern in (_CLOSED_COT_TAG_RE, _UNCLOSED_COT_TAG_RE, _ORPHAN_COT_TAG_RE):
+        if pattern.search(cleaned):
+            had = True
+            cleaned = pattern.sub(" ", cleaned)
+    return " ".join(cleaned.split()), had
+
+
+def sanitize_trace_value(value: Any, *, max_str: int = 320, depth: int = 0) -> tuple[Any, int]:
+    """Business purpose: Recursively remove private reasoning keys and markers from structured trace values.
+
+    Business rules:
+    - Drops any mapping entry whose key fails `_is_unsafe_cot_mapping_key` (exact or marker-bearing) cleanly
+      without retaining its key name or value anywhere.
+    - Truncates unbounded string leaves to max_str after stripping closed, unclosed, and orphan markers.
+    - Caps recursion depth at 16 to avoid runaway traversal on nested provider payloads.
+
+    Execution flow:
+    1. Return bounded placeholder if recursion exceeds depth ceiling.
+    2. Recursively sanitize mappings, sequences, and strings while counting detected/redacted entries.
+
+    Failure cases:
+    - Non-JSON primitives convert cleanly via string sanitization without raising.
+
+    Side effects:
+    - Pure in-memory copy/redaction; never mutates caller structures in place.
+    """
+    if depth > 16:
+        return "[TRUNCATED_DEPTH]", 0
+    redactions = 0
+    if isinstance(value, Mapping):
+        out: dict[str, Any] = {}
+        for k, v in value.items():
+            if _is_unsafe_cot_mapping_key(k):
+                redactions += 1
+                continue
+            key_str = str(k)
+            clean_v, child_red = sanitize_trace_value(v, max_str=max_str, depth=depth + 1)
+            redactions += child_red
+            out[key_str] = clean_v
+        return out, redactions
+    if isinstance(value, (list, tuple)):
+        out_list: list[Any] = []
+        for item in value:
+            clean_item, child_red = sanitize_trace_value(item, max_str=max_str, depth=depth + 1)
+            redactions += child_red
+            out_list.append(clean_item)
+        return out_list, redactions
+    if value is None or isinstance(value, (bool, int, float)):
+        return value, 0
+    clean_text, had_cot = sanitize_summary_rationale_text(value, max_length=max_str)
+    if had_cot:
+        redactions += 1
+    return clean_text, redactions
+
+
+def sanitize_summary_rationale_text(raw: object, *, max_length: int = 320) -> tuple[str, bool]:
+    """Business purpose: Extract an auditable summary rationale without leaking private chain-of-thought.
+
+    Business rules:
+    - Never persist private reasoning tokens, XML thinking tags (closed or unclosed), or internal reasoning fields.
+    - Parses stringified dict/list payloads when possible so nested reasoning keys are stripped too.
+    - Truncates normalized observable rationale text to max_length characters.
+
+    Execution flow:
+    1. Attempt safe JSON/literal parsing when raw text looks structured, redacting private reasoning keys.
+    2. Strip closed, unclosed, and orphan XML-style private reasoning tags and bound output length.
+
+    Failure cases:
+    - Unstructured or non-string inputs fall back safely to tag stripping and truncation.
+
+    Side effects:
+    - Pure string sanitization; no I/O or state mutation.
+    """
+    text = "" if raw is None else str(raw)
+    had_cot = False
+    stripped = text.strip()
+    if stripped.startswith(("{", "[")):
+        for parser in (json.loads, __import__("ast").literal_eval):
+            try:
+                parsed = parser(stripped)
+                if isinstance(parsed, (dict, list)):
+                    clean_obj, red = sanitize_trace_value(parsed, max_str=max_length)
+                    if red > 0:
+                        had_cot = True
+                        text = json.dumps(clean_obj, ensure_ascii=False, sort_keys=True)
+                    break
+            except Exception:  # noqa: BLE001
+                continue
+    cleaned, had_tags = _strip_cot_tags(text)
+    had_cot = had_cot or had_tags
+    for marker in _RESIDUAL_COT_STRING_MARKERS:
+        if marker in cleaned.lower():
+            had_cot = True
+            cleaned = re.sub(re.escape(marker) + r".*", "", cleaned, flags=re.IGNORECASE | re.DOTALL).strip()
+    if len(cleaned) > max_length:
+        cleaned = cleaned[: max_length - 3].rstrip() + "..."
+    return cleaned, had_cot
+
+
+def _project_bounded_primitive(val: Any, *, max_str: int = 180) -> Any:
+    """Business purpose: Normalize a scalar allowlisted argument into a safe bounded primitive without CoT or containers.
+
+    Business rules:
+    - Preserves None, bool, int, and float primitives directly.
+    - Sanitizes string leaves via `sanitize_summary_rationale_text` with strict length bounds.
+    - Rejects unallowlisted nested dicts/lists with a static redaction marker.
+
+    Execution flow:
+    1. Return scalar JSON primitives directly or sanitize text leaves.
+    2. Return `"[NON_PRIMITIVE_ARG_OMITTED]"` for unexpected container objects.
+
+    Failure cases:
+    - Non-primitive objects never expose arbitrary attributes or raw repr payloads.
+
+    Side effects:
+    - Pure normalization; no mutation or I/O.
+    """
+    if val is None or isinstance(val, (bool, int, float)):
+        return val
+    if isinstance(val, (Mapping, list, tuple)):
+        return "[NON_PRIMITIVE_ARG_OMITTED]"
+    clean_val, _ = sanitize_summary_rationale_text(val, max_length=max_str)
+    return clean_val
+
+
+def _project_allowlisted_arg_value(tool_name: str, key: str, value: Any) -> Any:
+    """Business purpose: Apply explicit nested allowlists when projecting a known tool argument value.
+
+    Business rules:
+    - Preserves structured `todos` entries (`content`, `status`) for `write_todos` and structured request
+      identities for `open_human_requests_batch`.
+    - Bounds recognized list-valued allowlist keys to at most 20 scalar primitives.
+    - Normalizes all remaining scalar allowlisted keys via `_project_bounded_primitive`.
+
+    Execution flow:
+    1. Dispatch structured allowlisted nested shapes (`todos`, `requests`) or list allowlist keys.
+    2. Normalize scalar values through `_project_bounded_primitive`.
+
+    Failure cases:
+    - Unexpected nested dicts inside list or scalar slots degrade to bounded static markers without leaking payloads.
+
+    Side effects:
+    - Pure normalization; no mutation or I/O.
+    """
+    if tool_name == "write_todos" and key == "todos" and isinstance(value, list):
+        return [
+            {
+                "content": str(sanitize_summary_rationale_text(t.get("content"), max_length=120)[0]),
+                "status": str(sanitize_summary_rationale_text(t.get("status") or "pending", max_length=40)[0] or "pending"),
+            }
+            for t in value[:20]
+            if isinstance(t, Mapping)
+        ]
+    if tool_name == "open_human_requests_batch" and key == "requests" and isinstance(value, list):
+        return [
+            {
+                k_sub: _project_allowlisted_arg_value("open_human_request", k_sub, item[k_sub])
+                for k_sub in ("assessment_rule_id", "unresolved_fact", "criterion_ids", "control_type")
+                if k_sub in item
+            }
+            for item in value[:20]
+            if isinstance(item, Mapping)
+        ]
+    if key in _TOOL_ARG_LIST_FIELDS and isinstance(value, list):
+        return [_project_bounded_primitive(item, max_str=160) for item in value[:20]]
+    return _project_bounded_primitive(value, max_str=180)
+
+
+def _project_tool_call_event(tool_name: str | None, input_str: str) -> tuple[dict[str, Any], int]:
+    """Business purpose: Project a tool invocation into an allowlisted, CoT-free observable event.
+
+    Business rules:
+    - Known tools retain ONLY explicitly allowlisted arguments (`_TOOL_ARG_ALLOWLIST`) with nested allowlists
+      and `argProjectionStatus='ALLOWLISTED'`, `argumentIdentityAvailable=True`.
+    - Unknown/unsupported tools NEVER persist arbitrary argument mappings or input text; they record
+      metadata-only projection (`args={}`, `input=''`, `argProjectionStatus='UNSUPPORTED_TOOL'`,
+      `argumentIdentityAvailable=False`) while still accurately counting any detected CoT redactions.
+    - Unparseable/non-mapping inputs NEVER retain raw-input summaries; they record metadata-only projection
+      (`args={}`, `input=''`, `argProjectionStatus='UNPARSEABLE_INPUT'`, `argumentIdentityAvailable=False`).
+
+    Execution flow:
+    1. Parse raw tool input via JSON or ast.literal_eval.
+    2. For parsed dict + known allowlisted tool, sanitize, project allowlisted fields, and compute signature.
+    3. For unsupported tool names or unparseable inputs, count private CoT markers and emit metadata-only fields.
+
+    Failure cases:
+    - Unparseable or unsupported tool inputs never raise and never leak raw or sanitized arbitrary text.
+
+    Side effects:
+    - Pure projection; no I/O or external calls.
+    """
+    parsed: Any = None
+    for parser in (json.loads, __import__("ast").literal_eval):
+        try:
+            parsed = parser(input_str)
+            break
+        except Exception:  # noqa: BLE001
+            continue
+
+    if isinstance(parsed, dict):
+        clean_dict, redactions = sanitize_trace_value(parsed, max_str=180)
+        allow_keys = _TOOL_ARG_ALLOWLIST.get(tool_name or "")
+        if allow_keys is None:
+            return {
+                "args": {},
+                "input": "",
+                "argProjectionStatus": "UNSUPPORTED_TOOL",
+                "argumentIdentityAvailable": False,
+            }, redactions
+        projected_args: dict[str, Any] = {
+            k: _project_allowlisted_arg_value(tool_name or "", k, clean_dict[k])
+            for k in allow_keys
+            if k in clean_dict
+        }
+        sig = json.dumps(projected_args, sort_keys=True, ensure_ascii=False)
+        if len(sig) > 220:
+            sig = sig[:217] + "..."
+        return {
+            "args": projected_args,
+            "input": sig,
+            "argProjectionStatus": "ALLOWLISTED",
+            "argumentIdentityAvailable": True,
+        }, redactions
+
+    had_cot = _contains_private_cot_marker(input_str)
+    return {
+        "args": {},
+        "input": "",
+        "argProjectionStatus": "UNPARSEABLE_INPUT",
+        "argumentIdentityAvailable": False,
+    }, (1 if had_cot else 0)
+
+
+_VERIFIED_SOURCE_TEXT_FIELDS = frozenset({"snippet", "excerpt", "content"})
+
+
+def _verified_repo_source_excerpt(
+    rec: Any,
+    *,
+    repo_fixture_root: Path | None,
+    expected_repo_id: str | None = None,
+    expected_commit_sha: str | None = None,
+) -> str | None:
+    """Business purpose: Independently verify a `REPOSITORY_SOURCE` record and return its exact disk source excerpt.
+
+    Business rules:
+    - Never exempts unverified records, `SEARCH_COVERAGE` records, or arbitrary nested metadata.
+    - Returns the exact pinned file slice string ONLY when type (`REPOSITORY_SOURCE`), state (`ACCEPTED`),
+      repository pins, path safety, line bounds, and SHA-256 content digest all match disk bytes.
+    - Callers must still audit all other keys and metadata values on the record recursively.
+
+    Execution flow:
+    1. Validate record structure, type, state, and repository/commit pins.
+    2. Recompute SHA-256 over the pinned slice on disk and return exact disk text on match (None otherwise).
+
+    Failure cases:
+    - Any missing pin, hash mismatch, unsafe path, or invalid line span returns None cleanly.
+
+    Side effects:
+    - Read-only disk read of pinned fixture file.
+    """
+    if repo_fixture_root is None or not isinstance(rec, Mapping):
+        return None
+    if rec.get("evidenceType") != "REPOSITORY_SOURCE":
+        return None
+    if str(rec.get("state") or rec.get("status") or "").upper() != "ACCEPTED":
+        return None
+    if expected_repo_id and rec.get("repositoryId") != expected_repo_id:
+        return None
+    if expected_commit_sha and rec.get("commitSha") != expected_commit_sha:
+        return None
+    rel_path = str(rec.get("path") or "")
+    expected_sha = str(rec.get("contentSha256") or "")
+    if not rel_path or not expected_sha:
+        return None
+    root_resolved = repo_fixture_root.resolve()
+    target = (root_resolved / rel_path).resolve()
+    if not target.is_relative_to(root_resolved) or not target.is_file():
+        return None
+    try:
+        start_line = int(rec.get("start_line") or rec.get("startLine") or 1)
+        end_line = int(rec.get("end_line") or rec.get("endLine") or start_line)
+        lines = target.read_text(encoding="utf-8").splitlines()
+    except (OSError, UnicodeError, TypeError, ValueError):
+        return None
+    if start_line < 1 or end_line < start_line or end_line > len(lines):
+        return None
+    excerpt = "\n".join(lines[start_line - 1 : end_line])
+    if sha256(excerpt.encode("utf-8")).hexdigest() != expected_sha:
+        return None
+    return excerpt
+
+
+def audit_serialized_trace_artifact(
+    trace_doc: Mapping[str, Any],
+    *,
+    raw_redactions: int,
+    repo_fixture_root: Path | None = None,
+    expected_repo_id: str | None = None,
+    expected_commit_sha: str | None = None,
+) -> dict[str, Any]:
+    """Business purpose: Audit the complete persisted trace payload for private reasoning markers before write.
+
+    Business rules:
+    - Inspects every field, key, and nested metadata container of the complete serialized artifact.
+    - Field-level exemption applies ONLY to exact `snippet`/`excerpt`/`content` values inside
+      `observedOutput.evidenceRecords[*]` that match disk-verified `REPOSITORY_SOURCE` bytes;
+      valid `contentSha256` NEVER exempts sibling metadata, `payload`, keys, or arbitrary fields.
+    - Distinguishes detected/redacted inputs, verified artifact safety within contract, and residual leaks.
+    - Explicitly states that unstructured natural-language reasoning cannot be guaranteed syntactically detectable.
+
+    Execution flow:
+    1. Walk all keys and strings recursively with strict path awareness (`observedOutput.evidenceRecords`).
+    2. Set privateCotPresent strictly from actual residual count and emit tracePrivacyAudit summary.
+
+    Failure cases:
+    - Any residual marker sets status='RESIDUAL_PRIVATE_REASONING_DETECTED' and residualCount > 0.
+
+    Side effects:
+    - Pure read-only audit of assembled trace mapping (plus read-only disk verification if repo_fixture_root set).
+    """
+    residual = 0
+
+    def _scan_verified_source_fields(rec: Mapping[str, Any], verified_excerpt: str) -> None:
+        """Business purpose: Audit every key and field of a verified `REPOSITORY_SOURCE` record while preserving only exact source excerpt text.
+
+        Business rules:
+        - Checks every mapping key against `_is_unsafe_cot_mapping_key` (exact and marker-bearing keys).
+        - Exempts ONLY exact string values of `snippet`/`excerpt`/`content` equal to `verified_excerpt`.
+        - Recursively scans all remaining metadata, payload, and non-matching fields.
+
+        Execution flow:
+        1. Iterate over all items in `rec`.
+        2. Skip text-marker scanning solely for verified excerpt text; recurse into all other values.
+
+        Failure cases:
+        - Nested reasoning keys or leaked text in metadata increment `residual`.
+
+        Side effects:
+        - Updates enclosing `residual` counter.
+        """
+        nonlocal residual
+        for sub_k, sub_v in rec.items():
+            key_str = "" if sub_k is None else str(sub_k)
+            if _is_unsafe_cot_mapping_key(sub_k):
+                residual += 1
+            if (
+                key_str in _VERIFIED_SOURCE_TEXT_FIELDS
+                and isinstance(sub_v, str)
+                and sub_v == verified_excerpt
+            ):
+                continue
+            _scan(sub_v)
+
+    def _scan(
+        node: Any,
+        *,
+        is_root: bool = False,
+        at_observed_output: bool = False,
+        in_authoritative_evidence_records: bool = False,
+    ) -> None:
+        """Business purpose: Walk serialized JSON nodes to count any residual private reasoning markers.
+
+        Business rules:
+        - Checks both dictionary key names (`_is_unsafe_cot_mapping_key`) and string leaf contents recursively.
+        - Applies field-level source excerpt exemption strictly inside `trace_doc['observedOutput']['evidenceRecords']`.
+
+        Execution flow:
+        1. Inspect mapping keys with `_is_unsafe_cot_mapping_key` and recurse into values.
+        2. Inspect string leaves with `_contains_private_cot_marker`.
+
+        Failure cases:
+        - Non-container primitives are skipped without raising.
+
+        Side effects:
+        - Increments local residual counter on match.
+        """
+        nonlocal residual
+        if isinstance(node, Mapping):
+            for k, v in node.items():
+                key_str = "" if k is None else str(k)
+                if _is_unsafe_cot_mapping_key(k):
+                    residual += 1
+                if in_authoritative_evidence_records and isinstance(v, Mapping):
+                    verified_excerpt = _verified_repo_source_excerpt(
+                        v,
+                        repo_fixture_root=repo_fixture_root,
+                        expected_repo_id=expected_repo_id,
+                        expected_commit_sha=expected_commit_sha,
+                    )
+                    if verified_excerpt is not None:
+                        _scan_verified_source_fields(v, verified_excerpt)
+                        continue
+                _scan(
+                    v,
+                    is_root=False,
+                    at_observed_output=(is_root and key_str == "observedOutput"),
+                    in_authoritative_evidence_records=(at_observed_output and key_str == "evidenceRecords"),
+                )
+        elif isinstance(node, (list, tuple)):
+            for item in node:
+                _scan(item)
+        elif isinstance(node, str):
+            if _contains_private_cot_marker(node):
+                residual += 1
+
+    _scan(trace_doc, is_root=True)
+    if residual > 0:
+        status = "RESIDUAL_PRIVATE_REASONING_DETECTED"
+    elif raw_redactions > 0:
+        status = "DETECTED_AND_REDACTED_WITHIN_CONTRACT"
+    else:
+        status = "VERIFIED_ARTIFACT_SAFE_WITHIN_CONTRACT"
+
+    return {
+        "privateCotPresent": residual > 0,
+        "tracePrivacyAudit": {
+            "status": status,
+            "privateCotDetectedInRawInputs": raw_redactions > 0,
+            "privateCotRedactedCount": raw_redactions,
+            "residualMarkersDetectedInArtifact": residual > 0,
+            "residualMarkerCount": residual,
+            "coverageScope": "COMPLETE_SERIALIZED_TRACE_ARTIFACT",
+            "naturalLanguageLimitation": (
+                "Syntactic audit detects structured reasoning keys and tagged markers; "
+                "arbitrary unmarked natural-language reasoning is outside syntactic guarantees."
+            ),
+        },
+    }
+
+
+def _extract_tool_observation(output: Any) -> dict[str, Any]:
+    """Business purpose: Normalize tool end output into compact observable trace telemetry.
+
+    Business rules:
+    - Extracts status, hit counts, emptiness, and truncation flags without retaining private CoT.
+    - Handles LangChain ToolMessage objects, dicts, lists, and plain strings safely.
+
+    Execution flow:
+    1. Unwrap ToolMessage content if present and parse JSON payload when valid.
+    2. Derive resultCount, empty, truncated, and domain ok flags from common schema keys.
+
+    Failure cases:
+    - Unstructured outputs default gracefully to compact string telemetry without raising.
+
+    Side effects:
+    - Pure inspection; no state or filesystem mutation.
+    """
+    raw_content = getattr(output, "content", output)
+    tool_status_attr = getattr(output, "status", None)
+    parsed: Any = raw_content
+    if isinstance(raw_content, str):
+        try:
+            parsed = json.loads(raw_content)
+        except (ValueError, TypeError):
+            parsed = raw_content
+    result_count: int | None = None
+    truncated = False
+    empty = False
+    error_code: str | None = None
+    status = "ERROR" if str(tool_status_attr or "").lower() == "error" else "OK"
+
+    if isinstance(parsed, dict):
+        if parsed.get("ok") is False or parsed.get("error") or parsed.get("errorCode"):
+            status = "ERROR"
+            raw_error_code = str(parsed.get("code") or parsed.get("errorCode") or parsed.get("error") or "TOOL_ERROR")
+            clean_err_code, _ = sanitize_summary_rationale_text(raw_error_code, max_length=120)
+            error_code = clean_err_code or "TOOL_ERROR"
+        truncated = bool(parsed.get("truncated", False))
+        for list_key in ("matches", "results", "items", "entries", "files", "lines", "todos"):
+            val = parsed.get(list_key)
+            if isinstance(val, list):
+                result_count = len(val)
+                break
+        if result_count is None and isinstance(parsed.get("resultCount"), int):
+            result_count = int(parsed["resultCount"])
+        if result_count == 0 or parsed.get("empty") is True:
+            empty = True
+    elif isinstance(parsed, list):
+        result_count = len(parsed)
+        empty = len(parsed) == 0
+    elif isinstance(parsed, str):
+        stripped = parsed.strip()
+        lower_stripped = stripped.lower()
+        if any(
+            tok in lower_stripped
+            for tok in ("truncated", "search stopped early", "valid but incomplete")
+        ):
+            truncated = True
+        if not stripped or "no matches" in lower_stripped or "no files found" in lower_stripped or "empty" == lower_stripped:
+            result_count = 0
+            empty = True
+        else:
+            result_count = len(stripped.splitlines())
+    return {
+        "status": status,
+        "resultCount": result_count,
+        "truncated": truncated,
+        "empty": empty,
+        "errorCode": error_code,
+    }
+
+
+def _extract_todo_snapshot(raw_input: str, step_index: int) -> dict[str, Any] | None:
+    """Business purpose: Parse bounded, CoT-free write_todos snapshot entries from tool input.
+
+    Business rules:
+    - Strips any private chain-of-thought keys from todo payloads before persistence.
+    - Preserves todo content, status, and optional evidence_id / summary_rationale metadata.
+
+    Execution flow:
+    1. Parse JSON or Python literal dict from raw tool input string.
+    2. Extract bounded normalized todo entries if present.
+
+    Failure cases:
+    - Unparseable input returns None cleanly without blocking execution.
+
+    Side effects:
+    - Pure parser helper; no mutation.
+    """
+    payload: Any = None
+    for parser in (json.loads, __import__("ast").literal_eval):
+        try:
+            payload = parser(raw_input)
+            break
+        except Exception:  # noqa: BLE001
+            continue
+    if not isinstance(payload, dict) or not isinstance(payload.get("todos"), list):
+        return None
+    sanitized_todos: list[dict[str, Any]] = []
+    for idx, item in enumerate(payload["todos"][:20]):
+        if not isinstance(item, dict):
+            continue
+        clean_content, content_cot = sanitize_summary_rationale_text(item.get("content"), max_length=480)
+        if content_cot:
+            # Ensure stripped todo items keep visible marker notice without private content.
+            clean_content = clean_content.strip()
+        clean_id, _ = sanitize_summary_rationale_text(item.get("id") or f"todo-{idx + 1}", max_length=120)
+        clean_status, _ = sanitize_summary_rationale_text(item.get("status") or "pending", max_length=40)
+        entry: dict[str, Any] = {
+            "id": clean_id or f"todo-{idx + 1}",
+            "content": clean_content,
+            "status": clean_status or "pending",
+        }
+        ev_id = item.get("evidence_id") or item.get("evidenceId")
+        if ev_id:
+            clean_ev_id, _ = sanitize_summary_rationale_text(ev_id, max_length=120)
+            if clean_ev_id:
+                entry["evidenceId"] = clean_ev_id
+        rationale = item.get("summary_rationale") or item.get("rationale")
+        if rationale:
+            clean_rat, _ = sanitize_summary_rationale_text(rationale, max_length=200)
+            if clean_rat:
+                entry["summaryRationale"] = clean_rat
+        sanitized_todos.append(entry)
+    return {"stepIndex": step_index, "todos": sanitized_todos}
 
 
 def _run_real_root_trial(
@@ -1481,6 +2380,7 @@ def _run_real_root_trial(
     config: RunConfig,
     trace_dir: Path,
     live_model_factory: Callable[[BenchmarkCase, RunConfig], Any] | None = None,
+    scripted_model_factory: Callable[[BenchmarkCase, str, bool, Sequence[str]], Any] | None = None,
     require_official_vn: bool = True,
 ) -> list[TrialOutcome]:
     """Business purpose: Execute one full trial through real assessment_root.runner.run_assessment_root().
@@ -1517,6 +2417,10 @@ def _run_real_root_trial(
             self.output_tokens = 0
             self.model_errors: list[str] = []
             self.tools: list[dict[str, Any]] = []
+            self.todo_snapshots: list[dict[str, Any]] = []
+            self.summary_rationales: list[dict[str, Any]] = []
+            self.raw_cot_redactions = 0
+            self._tool_run_index: dict[str, int] = {}
 
         def on_chat_model_start(self, serialized: Any, messages: Any, **kwargs: Any) -> None:  # noqa: ARG002
             """Business purpose: Count every attempted model call including retries and failures.
@@ -1532,15 +2436,18 @@ def _run_real_root_trial(
             self.attempted_calls += 1
 
         def on_llm_end(self, response: Any, **kwargs: Any) -> None:  # noqa: ARG002
-            """Business purpose: Record completed model call count and token usage from callback telemetry.
+            """Business purpose: Record completed model call usage and observable summary rationale.
             Business rules:
             - Captures input, cached_input, and output tokens from usage_metadata.
+            - Extracts visible summary text and tool names while stripping any private thinking/reasoning blocks
+              and counting detected redactions without storing private reasoning payloads.
             Execution flow:
             1. Increment completed_calls and accumulate token metadata.
+            2. Count/drop private reasoning channels/blocks and store bounded CoT-free summary rationales.
             Failure cases:
-            - Missing usage_metadata defaults to zero tokens.
+            - Missing usage_metadata or non-string content blocks degrade cleanly without raising.
             Side effects:
-            - Mutates in-memory telemetry counters.
+            - Mutates in-memory telemetry counters and summary_rationales.
             """
             self.completed_calls += 1
             for gens in getattr(response, "generations", []):
@@ -1551,6 +2458,48 @@ def _run_real_root_trial(
                     details = usage.get("input_token_details") or {}
                     self.cached_input_tokens += int(details.get("cache_read", 0))
                     self.output_tokens += int(usage.get("output_tokens", 0))
+                    extra_kwargs = getattr(msg, "additional_kwargs", None) or {}
+                    if isinstance(extra_kwargs, Mapping):
+                        for k in extra_kwargs:
+                            if str(k).lower() in _PRIVATE_COT_DICT_KEYS:
+                                self.raw_cot_redactions += 1
+                    raw_content = getattr(msg, "content", None)
+                    visible_parts: list[str] = []
+                    if isinstance(raw_content, str):
+                        clean_text, had_cot = sanitize_summary_rationale_text(raw_content)
+                        if had_cot:
+                            self.raw_cot_redactions += 1
+                        if clean_text:
+                            visible_parts.append(clean_text)
+                    elif isinstance(raw_content, list):
+                        for block in raw_content:
+                            if isinstance(block, dict):
+                                block_type = str(block.get("type") or "").lower()
+                                if block_type in {"thinking", "reasoning", "redacted_thinking"}:
+                                    self.raw_cot_redactions += 1
+                                    continue
+                                clean_block, block_red = sanitize_trace_value(block, max_str=320)
+                                self.raw_cot_redactions += block_red
+                                if isinstance(clean_block, dict) and clean_block.get("text"):
+                                    visible_parts.append(str(clean_block["text"]))
+                            elif isinstance(block, str):
+                                clean_text, had_cot = sanitize_summary_rationale_text(block)
+                                if had_cot:
+                                    self.raw_cot_redactions += 1
+                                if clean_text:
+                                    visible_parts.append(clean_text)
+                    tool_names = [
+                        str(tc.get("name"))
+                        for tc in (getattr(msg, "tool_calls", None) or [])
+                        if isinstance(tc, dict) and tc.get("name")
+                    ]
+                    if visible_parts or tool_names:
+                        self.summary_rationales.append({
+                            "source": "MODEL_TURN",
+                            "callIndex": self.completed_calls,
+                            "summary": " ".join(visible_parts)[:320],
+                            "toolCalls": tool_names,
+                        })
 
         def on_llm_error(self, error: BaseException, **kwargs: Any) -> None:  # noqa: ARG002
             """Business purpose: Record model invocation error class name.
@@ -1565,18 +2514,98 @@ def _run_real_root_trial(
             """
             self.model_errors.append(type(error).__name__)
 
-        def on_tool_start(self, serialized: Any, input_str: str, **kwargs: Any) -> None:  # noqa: ARG002
-            """Business purpose: Record tool invocation name and input for trial trace.
+        def on_tool_start(self, serialized: Any, input_str: str, **kwargs: Any) -> None:
+            """Business purpose: Record schema-bound allowlisted tool invocations and sanitized todo snapshots.
             Business rules:
-            - Captures tool name and stringified input.
+            - Never persists arbitrary raw input_str payloads or unredacted private reasoning.
+            - Extracts CoT-free write_todos snapshots when write_todos is invoked.
             Execution flow:
-            1. Append tool metadata dict to self.tools.
+            1. Project input_str to allowlisted CoT-free args and bounded sanitized signature.
+            2. Append tool event to self.tools and capture sanitized write_todos snapshot when relevant.
             Failure cases:
-            - Missing serialized dict defaults tool name to None.
+            - Missing serialized dict or malformed todo input degrades gracefully without raising.
             Side effects:
-            - Mutates in-memory self.tools list.
+            - Mutates in-memory self.tools, self.todo_snapshots, and raw_cot_redactions.
             """
-            self.tools.append({"tool": (serialized or {}).get("name"), "input": str(input_str)})
+            tool_name = (serialized or {}).get("name")
+            step_index = len(self.tools)
+            projected, redactions = _project_tool_call_event(tool_name, str(input_str))
+            self.raw_cot_redactions += redactions
+            self.tools.append({
+                "tool": tool_name,
+                "args": projected["args"],
+                "input": projected["input"],
+                "argProjectionStatus": projected["argProjectionStatus"],
+                "argumentIdentityAvailable": projected["argumentIdentityAvailable"],
+                "stepIndex": step_index,
+            })
+            run_key = str(kwargs.get("run_id") or "")
+            if run_key:
+                self._tool_run_index[run_key] = step_index
+            if tool_name == "write_todos":
+                snap = _extract_todo_snapshot(str(input_str), step_index)
+                if snap is not None:
+                    self.todo_snapshots.append(snap)
+
+        def on_tool_end(self, output: Any, **kwargs: Any) -> None:
+            """Business purpose: Record observable tool completion status and result telemetry.
+            Business rules:
+            - Correlates tool end to matching start entry via run_id or last unfinished call.
+            - Persists OK/ERROR status, resultCount, empty, and truncated flags.
+            Execution flow:
+            1. Resolve target index in self.tools and extract normalized observation dict.
+            2. Merge observation metadata onto the tool trace entry.
+            Failure cases:
+            - Unmatched callback or non-structured output returns cleanly without interrupting execution.
+            Side effects:
+            - Updates corresponding entry in self.tools.
+            """
+            idx = self._tool_run_index.pop(str(kwargs.get("run_id") or ""), None)
+            if idx is None:
+                for pos in range(len(self.tools) - 1, -1, -1):
+                    if "status" not in self.tools[pos]:
+                        idx = pos
+                        break
+            if idx is not None and 0 <= idx < len(self.tools):
+                self.tools[idx].update(_extract_tool_observation(output))
+
+        def on_tool_error(self, error: BaseException, **kwargs: Any) -> None:
+            """Business purpose: Record tool execution exceptions for adaptive error-pivot metrics.
+            Business rules:
+            - LangGraph GraphInterrupt pauses are recorded cleanly as INTERRUPT (never tool errors).
+            - Real exceptions mark matching tool entry with status ERROR and exception type name.
+            Execution flow:
+            1. Locate target entry in self.tools by run_id or last unfinished call.
+            2. Record INTERRUPT for GraphInterrupt, or ERROR + errorCode for actual tool failures.
+            Failure cases:
+            - Missing run_id degrades cleanly to most recent unfinished call.
+            Side effects:
+            - Updates corresponding entry in self.tools.
+            """
+            idx = self._tool_run_index.pop(str(kwargs.get("run_id") or ""), None)
+            if idx is None:
+                for pos in range(len(self.tools) - 1, -1, -1):
+                    if "status" not in self.tools[pos]:
+                        idx = pos
+                        break
+            if idx is not None and 0 <= idx < len(self.tools):
+                err_name = type(error).__name__
+                if "Interrupt" in err_name:
+                    self.tools[idx].update({
+                        "status": "INTERRUPT",
+                        "errorCode": err_name,
+                        "empty": False,
+                    })
+                else:
+                    clean_err, err_cot = sanitize_summary_rationale_text(str(error), max_length=200)
+                    if err_cot:
+                        self.raw_cot_redactions += 1
+                    self.tools[idx].update({
+                        "status": "ERROR",
+                        "errorCode": err_name,
+                        "errorMessage": clean_err,
+                        "empty": True,
+                    })
 
     thread_id = str(uuid.uuid4())
     assessment_id = str(uuid.uuid4())
@@ -1623,6 +2652,7 @@ def _run_real_root_trial(
                     is_resume=is_resume,
                     live_model_factory=live_model_factory,
                     confirmed_fact_ids=[f["factId"] for f in client.facts if "factId" in f],
+                    scripted_model_factory=scripted_model_factory,
                 )
                 # Real LIVE uses production governance (None -> default); SCRIPTED/simulated uses ()
                 governance = None if (config.mode == "LIVE" and not is_simulated) else ()
@@ -1642,6 +2672,7 @@ def _run_real_root_trial(
                         first_file=first_file,
                         is_resume=False,
                         live_model_factory=live_model_factory,
+                        scripted_model_factory=scripted_model_factory,
                     )
                     is_simulated = is_simulated or is_simulated_retry
                     retry_gov = None if (config.mode == "LIVE" and not is_simulated) else ()
@@ -1657,7 +2688,7 @@ def _run_real_root_trial(
                     recovery_observed = run_result.get("state") == "SUCCEEDED"
             except Exception as exc:  # noqa: BLE001
                 err_code = type(exc).__name__
-                err_msg = str(exc)
+                err_msg, _ = sanitize_summary_rationale_text(str(exc), max_length=320)
 
         latency_ms = round((time.perf_counter() - started) * 1000.0, 3)
         observed_refs = list(client.evidence_records.keys()) + [f["factId"] for f in client.facts if "factId" in f]
@@ -1731,6 +2762,21 @@ def _run_real_root_trial(
             trace_path=f"traces/{trace_path.name}",
             trace_sha256=None,
         )
+        safe_decisions, dec_red = sanitize_trace_value(list(client.decisions), max_str=320)
+        safe_facts, fact_red = sanitize_trace_value(list(client.facts), max_str=320)
+        safe_hitl_requests, hitl_red = sanitize_trace_value(list(client.human_requests), max_str=320)
+        safe_resolved_requests, res_red = sanitize_trace_value(list(client.resolved_requests), max_str=320)
+        safe_violations, viol_red = sanitize_trace_value(list(client.authority_violations), max_str=200)
+        safe_final_report, rep_red = sanitize_trace_value(client.final_report, max_str=320)
+        safe_run_result, rr_red = sanitize_trace_value(
+            {k: run_result[k] for k in _RUN_RESULT_ALLOWLIST if k in run_result}
+            if isinstance(run_result, Mapping)
+            else {},
+            max_str=200,
+        )
+        total_redactions = (
+            review_trace.raw_cot_redactions + dec_red + fact_red + hitl_red + res_red + viol_red + rep_red + rr_red
+        )
         observed_output = {
             "outputVersion": "P14-OBSERVED-ASSESSMENT-OUTPUT-V1",
             "runId": run_id,
@@ -1746,21 +2792,22 @@ def _run_real_root_trial(
             "legalProvisions": [provision.model_dump() for provision in case.legal_provisions],
             "repositorySnapshot": case.repo_pin.model_dump(),
             "corpusPin": case.corpus_pin.model_dump(),
-            "assessmentDecisions": list(client.decisions),
-            "actualAssessmentDecision": client.decisions[-1] if client.decisions else None,
+            "assessmentDecisions": safe_decisions,
+            "actualAssessmentDecision": safe_decisions[-1] if safe_decisions else None,
             "actualVerdict": outcome.actual_verdict,
             "evidenceReferences": sorted(observed_refs),
+            # Preserve exact hash-bound accepted evidence records without mutating provenance digests.
             "evidenceRecords": observed_evidence_records,
-            "facts": list(client.facts),
+            "facts": safe_facts,
             "hitl": {
                 "state": observed_hitl,
-                "requests": list(client.human_requests),
+                "requests": safe_hitl_requests,
                 "openRequestIds": list(client.open_requests),
-                "resolvedRequests": list(client.resolved_requests),
+                "resolvedRequests": safe_resolved_requests,
             },
-            "finalReport": client.final_report,
+            "finalReport": safe_final_report,
             "lifecycleState": client.lifecycle_state,
-            "runResult": run_result,
+            "runResult": safe_run_result,
             "lifecycleHistory": [
                 {
                     "stage": prior.stage,
@@ -1770,7 +2817,7 @@ def _run_real_root_trial(
                 }
                 for prior in outcomes
             ],
-            "authorityViolations": list(client.authority_violations),
+            "authorityViolations": safe_violations,
             "outcomeBinding": {
                 "passed": outcome.passed,
                 "actualVerdict": outcome.actual_verdict,
@@ -1782,7 +2829,21 @@ def _run_real_root_trial(
                 "caseId": outcome.case_id,
             },
         }
-        trace_sha = _write_trace(trace_path, {
+        decision_rationales: list[dict[str, Any]] = []
+        for decision_row in safe_decisions:
+            payload = decision_row.get("decision", decision_row)
+            if isinstance(payload, dict):
+                rat_text, rat_cot = sanitize_summary_rationale_text(payload.get("rationale"), max_length=320)
+                if rat_cot:
+                    total_redactions += 1
+                if rat_text:
+                    decision_rationales.append({
+                        "source": "RULE_DECISION",
+                        "ruleId": str(payload.get("assessment_rule_id") or payload.get("ruleId") or ""),
+                        "summary": rat_text,
+                    })
+        trace_rationales = [*review_trace.summary_rationales, *decision_rationales]
+        trace_payload: dict[str, Any] = {
             "runId": run_id,
             "caseId": case.case_id,
             "trialIndex": trial_index,
@@ -1790,12 +2851,14 @@ def _run_real_root_trial(
             "assessmentId": assessment_id,
             "mode": config.mode,
             "stage": expectation.stage,
-            "checkpointId": run_result.get("checkpointId"),
-            "runResult": run_result,
+            "checkpointId": safe_run_result.get("checkpointId"),
+            "runResult": safe_run_result,
             "injectedFaultObserved": client.injected_fault_observed,
             "recoveryObserved": recovery_observed,
-            "authorityViolations": list(client.authority_violations),
+            "authorityViolations": safe_violations,
             "toolCalls": review_trace.tools,
+            "todoSnapshots": review_trace.todo_snapshots,
+            "summaryRationales": trace_rationales,
             "clientCalls": [c[0] for c in client.calls],
             "observedOutput": observed_output,
             "observedOutputSha256": stable_hash(observed_output),
@@ -1808,8 +2871,17 @@ def _run_real_root_trial(
                 "isFaultInjection": outcome.is_fault_injection,
                 "isNegativeControl": outcome.is_negative_control,
             },
-        })
-        outcomes.append(outcome.model_copy(update={"trace_sha256": trace_sha}))
+        }
+        persisted_outcome = _persist_trace_or_fail_closed(
+            trace_path=trace_path,
+            trace_payload=trace_payload,
+            outcome=outcome,
+            raw_redactions=total_redactions,
+            repo_fixture_root=repo_root,
+            expected_repo_id=case.repo_pin.repo_id,
+            expected_commit_sha=case.repo_pin.commit_sha,
+        )
+        outcomes.append(persisted_outcome)
     return outcomes
 
 
@@ -1821,6 +2893,7 @@ def run_benchmark(
     run_id: str | None = None,
     manual_reviews: Sequence[ManualReviewRecord] = (),
     live_model_factory: Callable[[BenchmarkCase, RunConfig], Any] | None = None,
+    scripted_model_factory: Callable[[BenchmarkCase, str, bool, Sequence[str]], Any] | None = None,
     require_official_vn: bool = True,
 ) -> dict[str, Any]:
     """Business purpose: Execute a full reproducible benchmark run across repeated trials (AC1-AC3).
@@ -1900,6 +2973,7 @@ def run_benchmark(
                         config=config,
                         trace_dir=trace_dir,
                         live_model_factory=live_model_factory,
+                        scripted_model_factory=scripted_model_factory,
                         require_official_vn=require_official_vn,
                     )
                 for outcome in trial_outcomes:

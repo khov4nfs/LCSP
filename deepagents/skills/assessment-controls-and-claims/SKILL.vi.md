@@ -6,9 +6,10 @@ Khi rule được chọn phụ thuộc safeguard hoặc tính năng được s�
 ## Điều tra
 - Chuyển từng claim liên quan thành câu hỏi có thể kiểm tra theo đường thực thi.
 - Xem input, validation, branch, side effect và persistence thực sự.
-- So sánh README, UI, mock và import với đường source có thể truy cập.
-- Tìm phản chứng, nhánh lỗi và điều kiện bypass.
+- So sánh README, UI, mock, cờ cấu hình bị tắt, nhánh chết và hàm chỉ thuộc test với đường source thực thi thật.
+- Thách thức cả khớp từ khóa lẫn giả thuyết tuân thủ ban đầu bằng phản chứng, đường bypass và nhánh lỗi cụ thể.
+- Xoay chiến lược tìm kiếm và ghi giới hạn `record_search_coverage` khi truy vấn lỗi, rỗng hoặc bị cắt bớt.
 - Ghi fact cần operator xác minh ngoài source.
 
 ## Không có thẩm quyền
-Không tạo safeguard bắt buộc mới hoặc kết luận vi phạm chỉ từ vấn đề kỹ thuật.
+Không tạo safeguard bắt buộc mới hoặc kết luận vi phạm chỉ từ vấn đề kỹ thuật, todo hay gợi ý tìm kiếm.

@@ -2,22 +2,31 @@
 import json
 from pathlib import Path
 
+from runtime_instruction_bundle import production_runtime_bundle
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def _norm_ws(text: str) -> str:
+    return " ".join(text.split())
+
+
 def test_registered_scope_guidance_preserves_historical_and_evidence_authority():
-    # Verify the actual registered runtime assets, rather than only legacy Markdown.
+    # Verify the actual registered runtime assets and live runtime bundle, rather than only legacy Markdown.
     entries = {
         row["sourceId"]: row
         for row in json.loads((ROOT / "instructions/inventory.json").read_text(
             encoding="utf-8"
         ))["entries"]
     }
+    bundle = production_runtime_bundle()
 
     def english(source_id):
-        return (ROOT / entries[source_id]["englishCandidatePath"]).read_text(
+        candidate = (ROOT / entries[source_id]["englishCandidatePath"]).read_text(
             encoding="utf-8"
         )
+        assert _norm_ws(bundle.instruction(source_id)) == _norm_ws(candidate)
+        return candidate
 
     root = english("assessment-root.system")
     assert "canonical product scope is software and AI development activities" in root
@@ -25,7 +34,8 @@ def test_registered_scope_guidance_preserves_historical_and_evidence_authority()
     assert "Do not infer NOT_APPLICABLE or NON_COMPLIANT merely from missing evidence" in root
     assert "use the existing human-fact path" in root
     researcher = english("repository-researcher.system")
-    assert "production configuration" in researcher
+    assert "production configuration" in _norm_ws(researcher)
+    assert "without asking customers or deciding applicability or compliance" in _norm_ws(researcher)
     assert "without asking customers or deciding applicability or compliance" in researcher
     assert "observation time of its evidence" in english("skill.assessment-system-boundaries")
     selected = english("preparation.selected")
