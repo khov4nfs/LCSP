@@ -1191,7 +1191,8 @@
           "08-356-2025-ND-CP.pdf: OK",
           "09-116-2025-QH15.pdf: OK"
         ]
-      }
+      },
+      "evidenceVerificationStatus": "AUTHOR_REPORTED_PENDING_ARTIFACT_VERIFICATION"
     },
     {
       "runId": "focused",
@@ -1258,7 +1259,8 @@
         "tests.test_xtrareg_preparation_eval::test_xtrareg_ac3_partial_duplication_actor_applicability_and_no_unproven_gain": "PASSED",
         "tests.test_xtrareg_preparation_eval::test_xtrareg_exact_grouped_critical_and_relation_counts": "PASSED",
         "tests.test_assessment_concurrency::test_native_researcher_batch_runs_serially_without_accepting_candidates": "FAILURE"
-      }
+      },
+      "evidenceVerificationStatus": "AUTHOR_REPORTED_PENDING_ARTIFACT_VERIFICATION"
     },
     {
       "runId": "baseline-common",
@@ -1288,7 +1290,8 @@
         "tests.test_cross_artifact_s01::test_run_s01_integration_smoke": "PASSED",
         "tests.test_comparative_p12::test_p12_end_to_end_paired_b1_b2_b4_and_b5_hitl": "PASSED",
         "tests.test_assessment_concurrency::test_native_researcher_batch_runs_serially_without_accepting_candidates": "FAILURE"
-      }
+      },
+      "evidenceVerificationStatus": "AUTHOR_REPORTED_PENDING_ARTIFACT_VERIFICATION"
     },
     {
       "runId": "current",
@@ -1328,7 +1331,8 @@
         "tests.test_cross_artifact_s01::test_run_s01_integration_smoke": "PASSED",
         "tests.test_comparative_p12::test_p12_end_to_end_paired_b1_b2_b4_and_b5_hitl": "PASSED",
         "tests.test_assessment_concurrency::test_native_researcher_batch_runs_serially_without_accepting_candidates": "FAILURE"
-      }
+      },
+      "evidenceVerificationStatus": "AUTHOR_REPORTED_PENDING_ARTIFACT_VERIFICATION"
     },
     {
       "runId": "p03",
@@ -1360,7 +1364,8 @@
         "tests.test_assessment_root_agent::test_native_task_reconciliation_technical_fixture[conflicting-child]": "PASSED",
         "tests.test_assessment_root_agent::test_root_graph_has_one_delegate_the_read_only_researcher_without_governed_tools": "PASSED",
         "tests.test_assessment_root_agent::test_search_coverage_is_built_from_the_runtime_trace_not_from_model_text": "PASSED"
-      }
+      },
+      "evidenceVerificationStatus": "AUTHOR_REPORTED_PENDING_ARTIFACT_VERIFICATION"
     },
     {
       "runId": "prompt-red",
@@ -1389,7 +1394,8 @@
       },
       "testInventory": {
         "tests.test_assessment_question_policy::test_registered_root_instructions_preserve_unknown_review_and_shared_request_rules": "FAILURE"
-      }
+      },
+      "evidenceVerificationStatus": "AUTHOR_REPORTED_PENDING_ARTIFACT_VERIFICATION"
     },
     {
       "runId": "prompt-green",
@@ -1450,7 +1456,8 @@
         "tests.test_runtime_instruction_bundle::test_root_starts_with_product_context_before_rule_specific_external_questions": "PASSED",
         "tests.test_runtime_instruction_bundle::test_rejects_missing_or_unsafe_assets_and_duplicates": "PASSED",
         "tests.test_runtime_instruction_bundle::test_disabled_or_empty_english_instruction_fails_closed": "PASSED"
-      }
+      },
+      "evidenceVerificationStatus": "AUTHOR_REPORTED_PENDING_ARTIFACT_VERIFICATION"
     },
     {
       "runId": "concurrency-green",
@@ -1514,7 +1521,8 @@
         "tests.test_assessment_concurrency::test_two_native_assessment_roots_overlap_with_separate_threads_and_pins": "PASSED",
         "tests.test_assessment_concurrency::test_native_researcher_tasks_run_serially_without_accepting_candidates": "PASSED",
         "tests.test_assessment_root_agent::test_mixed_native_delegation_turn_cannot_submit_or_finalize_before_reconciliation": "PASSED"
-      }
+      },
+      "evidenceVerificationStatus": "AUTHOR_REPORTED_PENDING_ARTIFACT_VERIFICATION"
     },
     {
       "runId": "api-esm",
@@ -1603,7 +1611,8 @@
           "applicability basis (structure only, whatever the legal source calls its elements) condition logic (ALL vs ANY) and material conditions enforces combined ANY + materialConditionIndices, exceptions, and omitted connector conservatively": "passed",
           "applicability basis (structure only, whatever the legal source calls its elements) condition logic (ALL vs ANY) and material conditions accepts older accepted fact where fact.caseRevision <= decision.caseRevision and rejects future fact": "passed"
         }
-      }
+      },
+      "evidenceVerificationStatus": "AUTHOR_REPORTED_PENDING_ARTIFACT_VERIFICATION"
     },
     {
       "runId": "web",
@@ -1628,7 +1637,8 @@
           "ok 5 - P10 AC1/AC2: ConversationQuestionTurn renders pinned Vietnamese citations or explicit MISSING state",
           "ok 6 - P10 P1-01: Customer UI hides raw locators, SHA-256 digests, version UUIDs, and rule IDs in both EN and VI"
         ]
-      }
+      },
+      "evidenceVerificationStatus": "AUTHOR_REPORTED_PENDING_ARTIFACT_VERIFICATION"
     },
     {
       "runId": "p10-pg",
@@ -1658,7 +1668,8 @@
         "apps/api/src/modules/assessment/infrastructure/persistence/pinned-legal-citation.postgres.integration.spec.ts": {
           "P10 COREQQA PostgreSQL & HTTP E2E Acceptance (VN Corpus -> HITL + Findings + Historical Access) verifies official VN corpus end-to-end across HTTP HITL, Findings, multiple citations, historical v1 chunks/original after v2 activation, wrong-owner 404, and tamper fail-closed": "passed"
         }
-      }
+      },
+      "evidenceVerificationStatus": "AUTHOR_REPORTED_PENDING_ARTIFACT_VERIFICATION"
     },
     {
       "runId": "p10-browser",
@@ -1685,7 +1696,8 @@
           "historical /laws reader",
           "mobile checks"
         ]
-      }
+      },
+      "evidenceVerificationStatus": "AUTHOR_REPORTED_PENDING_ARTIFACT_VERIFICATION"
     },
     {
       "runId": "business-docs",
@@ -1711,7 +1723,8 @@
           "ok 4 - freezes only unchanged undocumented methods; changed and newly added functions fail",
           "ok 5 - Python AST requires a structured docstring as the function's first statement"
         ]
-      }
+      },
+      "evidenceVerificationStatus": "AUTHOR_REPORTED_PENDING_ARTIFACT_VERIFICATION"
     },
     {
       "runId": "group1",
@@ -1867,7 +1880,8 @@
         "tests.test_vn_source_admission::test_cohort_mutation_missing_cohort_and_p15_non_legal_rejection": "PASSED",
         "tests.test_vn_source_admission::test_denominator_flag_mutation_missing_inventory_and_archived_diagnostic": "PASSED",
         "tests.test_lcsp424_activity_scope_instructions::test_registered_scope_guidance_preserves_historical_and_evidence_authority": "FAILURE"
-      }
+      },
+      "evidenceVerificationStatus": "AUTHOR_REPORTED_PENDING_ARTIFACT_VERIFICATION"
     },
     {
       "runId": "group1-corrected",
@@ -2039,7 +2053,8 @@
         "tests.test_vn_source_admission::test_cohort_mutation_missing_cohort_and_p15_non_legal_rejection": "PASSED",
         "tests.test_vn_source_admission::test_denominator_flag_mutation_missing_inventory_and_archived_diagnostic": "PASSED",
         "tests.test_lcsp424_activity_scope_instructions::test_registered_scope_guidance_preserves_historical_and_evidence_authority": "PASSED"
-      }
+      },
+      "evidenceVerificationStatus": "AUTHOR_REPORTED_PENDING_ARTIFACT_VERIFICATION"
     },
     {
       "runId": "group2",
@@ -2159,7 +2174,8 @@
         "tests.test_cross_artifact_s01::test_unresolved_is_not_a_finding": "PASSED",
         "tests.test_cross_artifact_s01::test_negative_public_report_cases": "PASSED",
         "tests.test_cross_artifact_s01::test_run_s01_integration_smoke": "PASSED"
-      }
+      },
+      "evidenceVerificationStatus": "AUTHOR_REPORTED_PENDING_ARTIFACT_VERIFICATION"
     },
     {
       "runId": "group3-4",
@@ -2324,7 +2340,8 @@
         "tests.test_context_retention_p19::test_p19_r6_executable_negative_controls": "PASSED",
         "tests.test_context_retention_p19::test_p19_r6_p1_01_projected_human_fact_same_revision_conflict_and_newer_rev": "PASSED",
         "tests.test_context_retention_p19::test_p19_r6_p1_02_exact_request_fact_join_and_compact_resume": "PASSED"
-      }
+      },
+      "evidenceVerificationStatus": "AUTHOR_REPORTED_PENDING_ARTIFACT_VERIFICATION"
     },
     {
       "runId": "baseline-browser",
@@ -2342,7 +2359,8 @@
       "result": {
         "status": "BLOCKED_BEFORE_TEST_START",
         "stage": "Turbopack could not resolve the Next package through the shared dependency symlinks and its web server timed out. This run cannot attribute the reviewed-head browser assertion."
-      }
+      },
+      "evidenceVerificationStatus": "AUTHOR_REPORTED_PENDING_ARTIFACT_VERIFICATION"
     },
     {
       "runId": "final",
@@ -2411,7 +2429,8 @@
         "tests.test_cross_artifact_s01::test_run_s01_integration_smoke": "PASSED",
         "tests.test_comparative_p12::test_p12_end_to_end_paired_b1_b2_b4_and_b5_hitl": "PASSED",
         "tests.test_assessment_concurrency::test_native_researcher_tasks_run_serially_without_accepting_candidates": "PASSED"
-      }
+      },
+      "evidenceVerificationStatus": "AUTHOR_REPORTED_PENDING_ARTIFACT_VERIFICATION"
     }
   ],
   "receiptArchive": {
@@ -2440,7 +2459,15 @@
         "sha256": "afe7b7f205b6596961431a4ac217bdd4bdc0cff47fee21af1b1ce54889cad29a"
       }
     ],
-    "sha256": "b8793a4e9f7dde8395e5e789aa3a0c06f212e80a6ea2383183b669f92705abcb"
+    "sha256": "b8793a4e9f7dde8395e5e789aa3a0c06f212e80a6ea2383183b669f92705abcb",
+    "verificationStatus": "AUTHOR_REPORTED_PENDING_ARTIFACT_VERIFICATION",
+    "authorSideIntegrityCheck": {
+      "sourceRevision": "cffe17c073a7885d1e7b977091de244821f55589",
+      "archiveMembers": 77,
+      "indexedMemberDigestsMatched": 60,
+      "finalTestedSourceHashesMatched": 4,
+      "credentialPatternFlags": 0
+    }
   },
   "commonScriptedRevisionComparison": {
     "baseline": {

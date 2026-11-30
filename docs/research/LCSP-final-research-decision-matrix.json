@@ -3,6 +3,13 @@
   "generatedAt": "2026-12-01T02:40:00+07:00",
   "frozenDevelopRevision": "c1386ec3c32deea9388c334b54f879e7170f795b",
   "overallPolicy": "NO_AUTOMATIC_PROMOTION; SEPARATE_TECHNICAL_AND_LEGAL_ACCEPTANCE",
+  "localRunEvidence": {
+    "verificationStatus": "AUTHOR_REPORTED_PENDING_ARTIFACT_VERIFICATION",
+    "appliesTo": "Every newly recorded local result cited in the decisions and AC1–AC6, including passes, failures and skips.",
+    "traceIndex": "LCSP-final-trace-and-results-index.json",
+    "reviewerAccess": "Embedded receipts and digests are visible. The original archive and helper scripts are author-local.",
+    "closure": "Provide approved reviewer access to an immutable sanitized archive with digest and retention terms, then verify the originals and final tested-source hashes."
+  },
   "decisions": [
     {
       "jiraKey": "LCSP-399",

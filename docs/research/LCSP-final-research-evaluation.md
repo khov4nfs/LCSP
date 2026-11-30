@@ -9,17 +9,17 @@
 
 Final acceptance for LCSP-428 remains **NOT ESTABLISHED**. GitHub reports all 17 research PRs merged, and every corresponding merge SHA is an ancestor of frozen `develop`. The inventory also records three architectural context anchors. The original Jira statuses remain intact. Retained evaluation infrastructure and product code present in the repository do not establish production promotion.
 
-The completed receipts cover official PDF hashes, scripted controls, and focused API/Web verification. The native S01 and P12 smokes pass their assertions on the baseline and candidate. P12 records zero matched successful pairs out of nine and no semantic score. The authoritative legal labels remain unreviewed. The proposal and official-HITL overlays each contain zero case reviews. Independent legal review was **NOT PERFORMED**.
+The newly recorded local runs are **`AUTHOR_REPORTED_PENDING_ARTIFACT_VERIFICATION`**. They cover official PDF hashes, scripted controls, and focused API/Web checks. The author reports that native S01 and P12 smoke assertions passed on the baseline and candidate. P12 records zero matched successful pairs out of nine and no semantic score. The proposal and official-HITL overlays each contain zero case reviews. Independent legal review was **NOT PERFORMED**.
 
 ## 2. Tóm tắt điều hành
 
 LCSP-428 **chưa đủ bằng chứng nghiệm thu cuối**. GitHub xác nhận cả 17 PR nghiên cứu đã merge và SHA của từng PR nằm trong lịch sử của bản `develop` đóng băng. Danh mục ghi thêm ba bối cảnh kiến trúc và giữ nguyên trạng thái Jira. Hạ tầng đánh giá được giữ lại và mã đã tích hợp chưa chứng minh việc triển khai hoặc promote lên production.
 
-Biên nhận kiểm tra xác nhận hash các PDF Công báo đã pin, kết quả ở phạm vi scripted và các kiểm tra API/Web có chọn lọc. S01 và P12 đạt các assertion smoke trên cả baseline và candidate. P12 ghi nhận 0/9 cặp đạt điều kiện matched-success và chưa có điểm ngữ nghĩa. Cả overlay đề xuất và overlay HITL chính thức đều có 0 đánh giá. **Chưa thực hiện đánh giá pháp lý độc lập**. Đối chiếu sản phẩm và thiết kế với Figma/SRS/SDS cũng chưa được xác minh độc lập.
+Các lượt chạy cục bộ mới có trạng thái **`AUTHOR_REPORTED_PENDING_ARTIFACT_VERIFICATION`**. Tác giả báo cáo kết quả đối chiếu hash PDF Công báo, kiểm tra scripted và các kiểm tra API/Web có chọn lọc. S01 và P12 đạt các assertion smoke trên cả baseline và candidate. P12 ghi nhận 0/9 cặp đạt điều kiện matched-success và chưa có điểm ngữ nghĩa. Cả overlay đề xuất và overlay HITL chính thức đều có 0 đánh giá. **Chưa thực hiện đánh giá pháp lý độc lập**. Đối chiếu sản phẩm và thiết kế với Figma/SRS/SDS cũng chưa được xác minh độc lập.
 
 ## 3. Evidence boundaries and dependencies
 
-| Gate | Verified evidence | Open requirement |
+| Gate | Recorded evidence | Open requirement |
 | --- | --- | --- |
 | LCSP-425 official corpus | Nine pinned PDF SHA-256 checks passed. Historical ingestion receipt reports 369 pages, 2,678 chunks and zero gaps, with 251 duplicate-locator disambiguations. | Fresh qualified review of page content, locators, exceptions and effective dates. |
 | P14/P15 | P14 36-case fixture (20 DEV, 16 HOLDOUT). P15 30-case proposal split (17 DEV, 13 HOLDOUT) and two empty overlays. | Qualified reviewed gold and authorized matched holdout runs. |
@@ -27,6 +27,8 @@ Biên nhận kiểm tra xác nhận hash các PDF Công báo đã pin, kết qu�
 | LCSP-266 / LCSP-346 / LCSP-424 | Context anchors link scoped memory and native runtime evidence, bounded concurrency and the canonical legal-source constraint. | Verify production behavior in the intended environment for any promotion claim. |
 
 ## 4. Integrated verification and recorded comparisons
+
+**Interim evidence access.** The trace index embeds the local run receipts and pins the raw archive by SHA-256. The original logs, JUnit outputs, traces and the two helper scripts are available only in the author's local archive. Author-side checks matched the archive and member digests to the index and the final tested-source hashes to the reviewed commit. Every newly recorded local result in this report and the decision matrix remains `AUTHOR_REPORTED_PENDING_ARTIFACT_VERIFICATION` until reviewers can retrieve the originals from an approved, access-controlled location and verify the digests. GitHub CI and checked-in artifacts have separate references.
 
 Previous consolidation counts without original logs are labeled unverified in the index. New executions include their command, exit code, revision or worktree hashes, environment, and test outcomes. The GitHub snapshot records each visible job at the reviewed head and compares the prior PR run. Both static jobs logged the same LCSP-426 `TS2835` error. API E2E passed on PR #669 and failed on PR #670 before its P10 step could run. Its cause remains open. [Reviewed CI](https://github.com/khov4nfs/LCSP/actions/runs/46498080894) · [Prior PR CI](https://github.com/khov4nfs/LCSP/actions/runs/46493003162)
 
