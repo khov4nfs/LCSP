@@ -8,7 +8,7 @@ from langgraph.types import Command
 
 from assessment_root.agent import ROOT_INSTRUCTIONS, ROOT_INSTRUCTIONS_VI, create_assessment_root_agent
 from runtime_instruction_bundle import production_runtime_bundle
-from test_assessment_root_agent import FakeClient, RootScriptedModel, THREAD, _call, _run, complete_root_messages
+from test_assessment_root_agent import FakeClient, PINS, RootScriptedModel, THREAD, _call, _run, complete_root_messages
 
 
 @pytest.mark.parametrize("shape", ["parallel", "batch", "mixed", "unresolvable"])
@@ -122,6 +122,62 @@ def _basis(kind: str, index: int, finding: str, refs: list[dict] | None = None) 
     }
 
 
+class _ContextTokenRootScriptedModel(RootScriptedModel):
+    """Test helper that substitutes __SNAPSHOT_TOKEN__ from the latest get_assessment_context output."""
+
+    def _generate(self, messages, stop=None, run_manager=None, **kwargs):
+        token = ""
+        for message in reversed(messages):
+            if isinstance(message, ToolMessage) and message.name == "get_assessment_context":
+                try:
+                    payload = json.loads(message.content)
+                    token = (payload.get("contextCollections") or {}).get("snapshotToken", "")
+                except Exception:
+                    token = ""
+                if token:
+                    break
+        result = super()._generate(messages, stop=stop, run_manager=run_manager, **kwargs)
+        if token:
+            for gen in result.generations:
+                msg = gen.message
+                if isinstance(msg, AIMessage) and msg.tool_calls:
+                    for tc in msg.tool_calls:
+                        if isinstance(tc.get("args"), dict) and tc["args"].get("snapshot_token") == "__SNAPSHOT_TOKEN__":
+                            tc["args"]["snapshot_token"] = token
+        return result
+
+
+def _scenario_rule_set(
+    *,
+    applicability_logic: str,
+    conditions: list[str],
+    exceptions: list[str] | None = None,
+) -> dict:
+    req: dict = {
+        "legalRequirementId": "LR-1",
+        "title": "Scenario legal requirement",
+        "proposition": "Scenario operative legal proposition.",
+        "applicabilityLogic": applicability_logic,
+        "applicabilityConditions": conditions,
+    }
+    if exceptions is not None:
+        req["exceptions"] = exceptions
+    return {
+        "ruleSetVersionId": PINS["ruleSetVersionId"],
+        "legalRequirements": [req],
+        "assessmentRules": [
+            {
+                "assessmentRuleId": "ER-1",
+                "assessmentRuleVersion": "v1",
+                "concept": "retention",
+                "legalRequirementIds": ["LR-1"],
+                "criteria": [{"criterionId": "C-1", "statement": "Criterion C-1 statement"}],
+            }
+        ],
+        "contextRelations": [],
+    }
+
+
 @pytest.mark.parametrize(
     "scenario",
     [
@@ -135,38 +191,83 @@ def _basis(kind: str, index: int, finding: str, refs: list[dict] | None = None) 
     ],
 )
 def test_scripted_condition_logic_tool_payloads_and_native_resume_plumbing(tmp_path, scenario):
-    """Provider-free scripted plumbing check (not a semantic accuracy evaluation)."""
+    """Provider-free scripted mechanism/plumbing check only (not a semantic accuracy evaluation)."""
+
+    scenario_specs = {
+        "all_decisive_false_with_unknown": {
+            "logic": "ALL",
+            "conditions": ["Operator processes personal data", "Processing occurs in production"],
+            "exceptions": [],
+        },
+        "any_true_with_irrelevant_unknown": {
+            "logic": "ANY",
+            "conditions": ["System uses automated profiling", "System performs biometric matching"],
+            "exceptions": [],
+        },
+        "any_false_with_unknown_asks_and_resumes": {
+            "logic": "ANY",
+            "conditions": ["System uses automated profiling", "System performs biometric matching"],
+            "exceptions": [],
+        },
+        "covered_exception_not_applicable": {
+            "logic": "ALL",
+            "conditions": ["Operator processes personal data"],
+            "exceptions": ["Internal-only research prototype without external users"],
+        },
+        "unresolved_exception_asks_and_resumes": {
+            "logic": "ALL",
+            "conditions": ["Operator processes personal data"],
+            "exceptions": ["Internal-only research prototype without external users"],
+        },
+        "negation_unknown_asks_and_resumes": {
+            "logic": "ALL",
+            "conditions": ["System does NOT transfer personal data outside the jurisdiction"],
+            "exceptions": [],
+        },
+        "conflicting_facts_asks_and_reevaluates_on_resume": {
+            "logic": "ALL",
+            "conditions": ["Operator processes personal data", "Production retention policy is enforced"],
+            "exceptions": [],
+        },
+    }
+    spec = scenario_specs[scenario]
 
     class ContextReloadClient(FakeClient):
         def __init__(self) -> None:
             super().__init__()
             self.accepted_facts: list[dict] = []
-            self.rule_set_override = {
-                "ruleSetVersionId": "22222222-2222-4222-8222-222222222222",
-                "legalRequirements": [
+            self.accepted_evidence: list[dict] = []
+            if scenario == "conflicting_facts_asks_and_reevaluates_on_resume":
+                # Seed two contrasting accepted records to represent genuine conflicting evidence.
+                self.accepted_evidence = [
                     {
-                        "legalRequirementId": "LR-1",
-                        "title": "t",
-                        "proposition": "p",
-                        "applicabilityConditions": ["Cond 0", "Cond 1"],
-                        "exceptions": ["Exc 0"],
+                        "evidenceId": "ev-pos",
+                        "type": "REPOSITORY_SOURCE",
+                        "state": "ACCEPTED",
+                        "payload": {"path": "src/retention.py", "claim": "retention_enabled=true"},
                     }
-                ],
-                "assessmentRules": [
+                ]
+                self.accepted_facts = [
                     {
-                        "assessmentRuleId": "ER-1",
-                        "assessmentRuleVersion": "v1",
-                        "concept": "retention",
-                        "legalRequirementIds": ["LR-1"],
-                        "criteria": [{"criterionId": "C-1", "statement": "s"}],
+                        "factId": "fact-conflict",
+                        "caseRevision": 0,
+                        "kind": "OPERATIONAL_PRACTICE",
+                        "state": "ACCEPTED",
+                        "authority": "HUMAN_PROVIDED",
+                        "statement": "Prior ops note claims retention_enabled=false in production.",
+                        "evidenceIds": [],
                     }
-                ],
-                "contextRelations": [],
-            }
+                ]
+            self.rule_set_override = _scenario_rule_set(
+                applicability_logic=spec["logic"],
+                conditions=spec["conditions"],
+                exceptions=spec["exceptions"],
+            )
 
         def context(self) -> dict:
             ctx = super().context()
             ctx["facts"] = list(self.accepted_facts)
+            ctx["evidence"] = list(self.accepted_evidence)
             return ctx
 
         def post_human_request(self, body):
@@ -179,110 +280,90 @@ def test_scripted_condition_logic_tool_payloads_and_native_resume_plumbing(tmp_p
     run = _run(tmp_path, client)
     config = {"configurable": {"thread_id": THREAD}}
 
-    if scenario == "all_decisive_false_with_unknown":
-        decision_args = {
-            "assessment_rule_id": "ER-1",
-            "applicability": "NOT_APPLICABLE",
-            "rationale": "ALL condition 0 is affirmatively refuted; condition 1 remains unknown and irrelevant.",
-            "legal_context_ids": ["LR-1"],
-            "references": [{"type": "ASSESSMENT_EVIDENCE", "id": "ev-1"}],
-            "applicability_basis": [
+    if scenario in {"all_decisive_false_with_unknown", "any_true_with_irrelevant_unknown", "covered_exception_not_applicable"}:
+        if scenario == "all_decisive_false_with_unknown":
+            expected_app = "NOT_APPLICABLE"
+            basis_input = [
                 _basis("APPLICABILITY_CONDITION", 0, "REFUTED"),
                 _basis("APPLICABILITY_CONDITION", 1, "NOT_ESTABLISHED", []),
-            ],
-            "criteria": [],
-        }
-        model = RootScriptedModel(
-            responses=[_call("submit_rule_decision", decision_args, "dec-1"), *complete_root_messages()]
-        )
-        agent = create_assessment_root_agent(run=run, model=model, governance=(), checkpointer=InMemorySaver(), graph_tools=[])
-        result = agent.invoke({"messages": [{"role": "user", "content": "Investigate"}]}, config)
-        assert "__interrupt__" not in result
-        decisions = [body for kind, body in client.calls if kind == "decision"]
-        assert len(decisions) == 1
-        assert decisions[0]["decision"]["applicability"] == "NOT_APPLICABLE"
-        assert decisions[0]["decision"]["criteria"] == []
-        return
-
-    if scenario == "any_true_with_irrelevant_unknown":
-        decision_args = {
-            "assessment_rule_id": "ER-1",
-            "applicability": "APPLICABLE",
-            "rationale": "ANY condition 0 is established; condition 1 is unknown and skipped.",
-            "legal_context_ids": ["LR-1"],
-            "references": [{"type": "ASSESSMENT_EVIDENCE", "id": "ev-1"}],
-            "applicability_basis": [
+            ]
+            expected_criteria_input: list[dict] = []
+        elif scenario == "any_true_with_irrelevant_unknown":
+            expected_app = "APPLICABLE"
+            basis_input = [
                 _basis("APPLICABILITY_CONDITION", 0, "ESTABLISHED"),
                 _basis("APPLICABILITY_CONDITION", 1, "NOT_ESTABLISHED", []),
-            ],
-            "criteria": [
+            ]
+            expected_criteria_input = [
                 {
                     "criterion_id": "C-1",
                     "outcome": "MET",
                     "rationale": "Criterion C-1 is supported by ev-1.",
                     "references": [{"type": "ASSESSMENT_EVIDENCE", "id": "ev-1"}],
                 }
-            ],
-            "compliance": "COMPLIANT",
-        }
-        model = RootScriptedModel(
-            responses=[_call("submit_rule_decision", decision_args, "dec-1"), *complete_root_messages()]
-        )
-        agent = create_assessment_root_agent(run=run, model=model, governance=(), checkpointer=InMemorySaver(), graph_tools=[])
-        result = agent.invoke({"messages": [{"role": "user", "content": "Investigate"}]}, config)
-        assert "__interrupt__" not in result
-        decisions = [body for kind, body in client.calls if kind == "decision"]
-        assert len(decisions) == 1
-        assert decisions[0]["decision"]["applicability"] == "APPLICABLE"
-        assert len(decisions[0]["decision"]["criteria"]) == 1
-        return
+            ]
+        else:
+            expected_app = "NOT_APPLICABLE"
+            basis_input = [_basis("EXCEPTION", 0, "ESTABLISHED")]
+            expected_criteria_input = []
 
-    if scenario == "covered_exception_not_applicable":
         decision_args = {
             "assessment_rule_id": "ER-1",
-            "applicability": "NOT_APPLICABLE",
-            "rationale": "Covering exception 0 is established.",
+            "applicability": expected_app,
+            "rationale": f"Scenario {scenario} settled from pinned {spec['logic']} predicate.",
             "legal_context_ids": ["LR-1"],
             "references": [{"type": "ASSESSMENT_EVIDENCE", "id": "ev-1"}],
-            "applicability_basis": [_basis("EXCEPTION", 0, "ESTABLISHED")],
-            "criteria": [],
+            "applicability_basis": basis_input,
+            "criteria": expected_criteria_input,
+            **({"compliance": "COMPLIANT"} if expected_app == "APPLICABLE" else {}),
         }
         model = RootScriptedModel(
-            responses=[_call("submit_rule_decision", decision_args, "dec-1"), *complete_root_messages()]
+            responses=[
+                _call("get_assessment_rule", {"assessment_rule_id": "ER-1"}, "get-rule"),
+                _call("submit_rule_decision", decision_args, "dec-1"),
+                *complete_root_messages(),
+            ]
         )
         agent = create_assessment_root_agent(run=run, model=model, governance=(), checkpointer=InMemorySaver(), graph_tools=[])
         result = agent.invoke({"messages": [{"role": "user", "content": "Investigate"}]}, config)
         assert "__interrupt__" not in result
+        rule_msg = next(m for m in result["messages"] if isinstance(m, ToolMessage) and m.name == "get_assessment_rule")
+        rule_payload = json.loads(rule_msg.content)
+        assert rule_payload["legalRequirements"][0]["applicabilityLogic"] == spec["logic"]
+        assert len(rule_payload["applicabilityElements"]) == len(spec["conditions"]) + len(spec["exceptions"])
+
         decisions = [body for kind, body in client.calls if kind == "decision"]
         assert len(decisions) == 1
-        assert decisions[0]["decision"]["applicability"] == "NOT_APPLICABLE"
-        assert decisions[0]["decision"]["criteria"] == []
+        sent = decisions[0]["decision"]
+        assert sent["ruleSetVersionId"] == PINS["ruleSetVersionId"]
+        assert sent["applicability"] == expected_app
+        assert len(sent["criteria"]) == len(expected_criteria_input)
+        assert sent["references"] == [{"type": "ASSESSMENT_EVIDENCE", "evidenceId": "ev-1"}]
+        assert [(b["legalRequirementId"], b["kind"], b["index"], b["finding"]) for b in sent["applicabilityBasis"]] == [
+            ("LR-1", b["kind"], b["index"], b["finding"]) for b in basis_input
+        ]
         return
 
-    # Scenarios requiring native HITL interrupt -> reload context -> re-evaluate -> submit_rule_decision
-    question = {
-        "assessment_rule_id": "ER-1",
-        "condition_ref": {"legal_requirement_id": "LR-1", "kind": "APPLICABILITY_CONDITION", "index": 1},
-        "question": f"Please clarify the external fact for {scenario}.",
-        "unresolved_fact": f"External fact for {scenario}",
-        "decision_impact": ["Resolves the decisive condition before concluding applicability"],
-        "resolution_attempts": ["Checked pinned repository sources and accepted facts"],
-    }
+    # Native HITL scenarios: ask focused question -> interrupt -> resume -> reload context page/detail -> re-evaluate
     if scenario == "unresolved_exception_asks_and_resumes":
-        question["condition_ref"] = {"legal_requirement_id": "LR-1", "kind": "EXCEPTION", "index": 0}
+        condition_ref = {"legal_requirement_id": "LR-1", "kind": "EXCEPTION", "index": 0}
+        fact_statement = "Confirmed: system is an internal-only research prototype with zero external users."
         post_resume_basis = [_basis("EXCEPTION", 0, "ESTABLISHED", [{"type": "CONFIRMED_FACT", "id": "fact-1"}])]
         post_resume_applicability = "NOT_APPLICABLE"
-        post_resume_criteria = []
+        post_resume_criteria: list[dict] = []
     elif scenario == "any_false_with_unknown_asks_and_resumes":
+        condition_ref = {"legal_requirement_id": "LR-1", "kind": "APPLICABILITY_CONDITION", "index": 1}
+        fact_statement = "Confirmed: system does not perform biometric matching."
         post_resume_basis = [
             _basis("APPLICABILITY_CONDITION", 0, "REFUTED"),
             _basis("APPLICABILITY_CONDITION", 1, "REFUTED", [{"type": "CONFIRMED_FACT", "id": "fact-1"}]),
         ]
         post_resume_applicability = "NOT_APPLICABLE"
         post_resume_criteria = []
-    else:
-        # negation_unknown_asks_and_resumes or conflicting_facts_asks_and_reevaluates_on_resume
-        post_resume_basis = [_basis("APPLICABILITY_CONDITION", 1, "ESTABLISHED", [{"type": "CONFIRMED_FACT", "id": "fact-1"}])]
+    elif scenario == "negation_unknown_asks_and_resumes":
+        condition_ref = {"legal_requirement_id": "LR-1", "kind": "APPLICABILITY_CONDITION", "index": 0}
+        fact_statement = "Confirmed: system does NOT transfer personal data outside the jurisdiction."
+        post_resume_basis = [_basis("APPLICABILITY_CONDITION", 0, "ESTABLISHED", [{"type": "CONFIRMED_FACT", "id": "fact-1"}])]
         post_resume_applicability = "APPLICABLE"
         post_resume_criteria = [
             {
@@ -292,7 +373,32 @@ def test_scripted_condition_logic_tool_payloads_and_native_resume_plumbing(tmp_p
                 "references": [{"type": "CONFIRMED_FACT", "id": "fact-1"}],
             }
         ]
+    else:
+        # conflicting_facts_asks_and_reevaluates_on_resume
+        condition_ref = {"legal_requirement_id": "LR-1", "kind": "APPLICABILITY_CONDITION", "index": 1}
+        fact_statement = "Confirmed: production retention policy is enforced (superseding prior conflicting ops note)."
+        post_resume_basis = [
+            _basis("APPLICABILITY_CONDITION", 0, "ESTABLISHED"),
+            _basis("APPLICABILITY_CONDITION", 1, "ESTABLISHED", [{"type": "CONFIRMED_FACT", "id": "fact-1"}]),
+        ]
+        post_resume_applicability = "APPLICABLE"
+        post_resume_criteria = [
+            {
+                "criterion_id": "C-1",
+                "outcome": "MET",
+                "rationale": "Criterion C-1 is supported after resolving conflicting fact.",
+                "references": [{"type": "CONFIRMED_FACT", "id": "fact-1"}],
+            }
+        ]
 
+    question = {
+        "assessment_rule_id": "ER-1",
+        "condition_ref": condition_ref,
+        "question": f"Please clarify the external fact for {scenario}.",
+        "unresolved_fact": f"External fact for {scenario}",
+        "decision_impact": ["Resolves the decisive condition before concluding applicability"],
+        "resolution_attempts": ["Checked pinned repository sources and accepted facts"],
+    }
     resumed_decision = {
         "assessment_rule_id": "ER-1",
         "applicability": post_resume_applicability,
@@ -303,11 +409,13 @@ def test_scripted_condition_logic_tool_payloads_and_native_resume_plumbing(tmp_p
         "criteria": post_resume_criteria,
         **({"compliance": "COMPLIANT"} if post_resume_applicability == "APPLICABLE" else {}),
     }
-    model = RootScriptedModel(
+    model = _ContextTokenRootScriptedModel(
         responses=[
             _call("get_assessment_rule", {"assessment_rule_id": "ER-1"}, "get-rule"),
             _call("open_human_request", question, "ask-1"),
             _call("get_assessment_context", {}, "reload-ctx"),
+            _call("get_assessment_context_page", {"snapshot_token": "__SNAPSHOT_TOKEN__", "collection": "facts", "offset": 0, "limit": 10}, "page-facts"),
+            _call("get_assessment_context_detail", {"snapshot_token": "__SNAPSHOT_TOKEN__", "collection": "facts", "index": 0}, "detail-fact"),
             _call("submit_rule_decision", resumed_decision, "dec-after-resume"),
             *complete_root_messages(),
         ]
@@ -316,6 +424,17 @@ def test_scripted_condition_logic_tool_payloads_and_native_resume_plumbing(tmp_p
     paused = agent.invoke({"messages": [{"role": "user", "content": "Investigate"}]}, config)
     assert len(paused["__interrupt__"]) == 1
     assert [body for kind, body in client.calls if kind == "decision"] == []
+    human_calls_before = [body for kind, body in client.calls if kind == "human"]
+    assert len(human_calls_before) == 1
+    assert human_calls_before[0]["question"] == question["question"]
+    expected_anchor_text = (
+        spec["exceptions"][condition_ref["index"]]
+        if condition_ref["kind"] == "EXCEPTION"
+        else spec["conditions"][condition_ref["index"]]
+    )
+    impact_payload = human_calls_before[0]["decisionImpact"]
+    impact_text = impact_payload if isinstance(impact_payload, str) else " ".join(impact_payload)
+    assert expected_anchor_text in impact_text
 
     # Simulate server accepting the human fact and bumping case_revision before native resume
     client.open_requests = []
@@ -327,19 +446,104 @@ def test_scripted_condition_logic_tool_payloads_and_native_resume_plumbing(tmp_p
             "kind": "OPERATIONAL_PRACTICE",
             "state": "ACCEPTED",
             "authority": "HUMAN_PROVIDED",
-            "statement": f"Human-provided answer for {scenario}.",
+            "statement": fact_statement,
             "evidenceIds": [],
-        }
+        },
+        *client.accepted_facts,
     ]
     resumed = agent.invoke(Command(resume={paused["__interrupt__"][0].id: {"resolved": True}}), config)
     assert "__interrupt__" not in resumed
     assert not agent.get_state(config).next
+
+    # Verify post-resume replay identity and governed context-page/detail observation of the new fact
+    human_calls_after = [body for kind, body in client.calls if kind == "human"]
+    assert len(human_calls_after) == 2
+    assert human_calls_after[0]["idempotencyKey"] == human_calls_after[1]["idempotencyKey"]
+
+    page_msg = next(m for m in resumed["messages"] if isinstance(m, ToolMessage) and m.name == "get_assessment_context_page")
+    detail_msg = next(m for m in resumed["messages"] if isinstance(m, ToolMessage) and m.name == "get_assessment_context_detail")
+    assert "fact-1" in page_msg.content
+    assert fact_statement in detail_msg.content
+
     decisions = [body for kind, body in client.calls if kind == "decision"]
     assert len(decisions) == 1
-    assert decisions[0]["decision"]["applicability"] == post_resume_applicability
-    assert decisions[0]["decision"]["caseRevision"] == 1
-    assert len(decisions[0]["decision"]["criteria"]) == len(post_resume_criteria)
-    if post_resume_criteria:
-        assert decisions[0]["decision"]["criteria"][0]["criterionId"] == "C-1"
-        assert decisions[0]["decision"]["criteria"][0]["outcome"] == "MET"
-    assert any(kind == "context" for kind, _ in client.calls)
+    sent = decisions[0]["decision"]
+    assert sent["ruleSetVersionId"] == PINS["ruleSetVersionId"]
+    assert sent["applicability"] == post_resume_applicability
+    assert sent["caseRevision"] == 1
+    assert sent["references"] == [{"type": "CONFIRMED_FACT", "factId": "fact-1", "caseRevision": 1}]
+    assert [(b["legalRequirementId"], b["kind"], b["index"], b["finding"]) for b in sent["applicabilityBasis"]] == [
+        ("LR-1", b["kind"], b["index"], b["finding"]) for b in post_resume_basis
+    ]
+    assert len(sent["criteria"]) == len(post_resume_criteria)
+
+
+def test_unresolved_unknown_answer_stays_open_with_no_forced_decision(tmp_path):
+    """Negative control (scripted plumbing): an unresolved/unknown answer leaves the rule undecided."""
+
+    class UnresolvedClient(FakeClient):
+        def __init__(self) -> None:
+            super().__init__()
+            self.rule_set_override = _scenario_rule_set(
+                applicability_logic="ALL",
+                conditions=["System does NOT transfer personal data outside the jurisdiction"],
+                exceptions=[],
+            )
+
+        def context(self) -> dict:
+            ctx = super().context()
+            if self.open_requests:
+                ctx["humanRequests"] = [
+                    {
+                        "requestId": self.open_requests[0],
+                        "status": "OPEN",
+                        "resolvedFactId": None,
+                        "checkpointId": "cp-unknown-1",
+                        "requestRevision": 0,
+                        "answers": [
+                            {
+                                "doesNotKnow": True,
+                                "answer": None,
+                                "checkpointId": "cp-unknown-1",
+                                "requestRevision": 0,
+                            }
+                        ],
+                    }
+                ]
+            return ctx
+
+        def post_human_request(self, body):
+            result = super().post_human_request(body)
+            self.open_requests = [result["requestId"]]
+            return result
+
+    client = UnresolvedClient()
+    run = _run(tmp_path, client)
+    run.human_answer_review_request_ids = {"99999999-9999-4999-8999-999999999999"}
+    run.human_answer_review_checkpoint_id = "cp-unknown-1"
+    config = {"configurable": {"thread_id": THREAD}}
+    question = {
+        "assessment_rule_id": "ER-1",
+        "condition_ref": {"legal_requirement_id": "LR-1", "kind": "APPLICABILITY_CONDITION", "index": 0},
+        "question": "Does the system transfer personal data outside the jurisdiction?",
+        "unresolved_fact": "Cross-border data transfer status",
+        "decision_impact": ["Determines whether the negated condition is established"],
+        "resolution_attempts": ["Checked pinned repository sources"],
+    }
+    model = _ContextTokenRootScriptedModel(
+        responses=[
+            _call("get_assessment_rule", {"assessment_rule_id": "ER-1"}, "get-rule"),
+            _call("open_human_request", question, "ask-unknown"),
+            _call("get_assessment_context", {}, "reload-ctx"),
+            _call("get_assessment_context_page", {"snapshot_token": "__SNAPSHOT_TOKEN__", "collection": "openHumanRequestIds", "offset": 0, "limit": 10}, "page-open"),
+            _call("open_human_request", question, "ask-followup"),
+        ]
+    )
+    agent = create_assessment_root_agent(run=run, model=model, governance=(), checkpointer=InMemorySaver(), graph_tools=[])
+    paused = agent.invoke({"messages": [{"role": "user", "content": "Investigate"}]}, config)
+    assert len(paused["__interrupt__"]) == 1
+    resumed = agent.invoke(Command(resume={paused["__interrupt__"][0].id: {"doesNotKnow": True}}), config)
+    assert len(resumed["__interrupt__"]) == 1
+    open_page_msg = next(m for m in resumed["messages"] if isinstance(m, ToolMessage) and m.name == "get_assessment_context_page")
+    assert "99999999-9999-4999-8999-999999999999" in open_page_msg.content
+    assert [body for kind, body in client.calls if kind == "decision"] == []
