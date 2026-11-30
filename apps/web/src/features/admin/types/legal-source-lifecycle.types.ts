@@ -25,6 +25,9 @@ export type LegalSourceActivationDialogProps = LegalSourceReadinessProps & {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   activeVersion?: string;
+  pending: boolean;
+  errorKey: string | null;
+  onConfirm: () => void;
 };
 
 export type LegalSourceDocumentFormProps = LegalSourceAddDocumentProps & { onSuccess?: () => void };

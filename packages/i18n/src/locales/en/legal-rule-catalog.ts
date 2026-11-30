@@ -244,6 +244,12 @@ export const enLegalRuleCatalog = {
   importFiles: "Import documents (.json)",
   importNoFiles: "Choose at least one JSON document.",
   importTooManyFiles: "Choose at most 32 documents at a time.",
+  importSelfAttest: "Self-attest that I reviewed these rules (no second reviewer)",
+  importSelfAttestHelp:
+    "Use this when you are an Admin who has reviewed the content of these files. It replaces the independent reviewer step for rules whose scope was never reviewed by someone else, and it is recorded in the audit log under your name.",
+  importSelfAttestReason: "Reason for self-attestation",
+  importSelfAttestReasonRequired: "Enter the reason for self-attestation.",
+  importSelfAttestReasonTooLong: "The reason can be at most 2000 characters.",
   importFileInvalidJson: "Not valid JSON.",
   importFileInvalidDocument:
     "Does not match the Assessment Rule Import v1 format.",

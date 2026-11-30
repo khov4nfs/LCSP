@@ -5,13 +5,16 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { DialogFooter } from "@/components/ui/dialog";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { useAssessmentRuleImport } from "@/lib/api/legal-rule-catalog-queries";
 import { ASSESSMENT_RULE_IMPORT_STAGES as STAGES } from "../../config/legal-rule-catalog.config";
 import {
   assessmentRuleImportFormSchema,
   parseAssessmentRuleImportDocument,
+  withSelfAttestation,
 } from "../../schemas/assessment-rule-import-form.schema";
 import type {
   AssessmentRuleImportFormValues,
@@ -27,6 +30,7 @@ import { AssessmentRuleImportFileRow } from "../molecules/assessment-rule-import
  * - Documents must target the selected catalog at its current revision; others are never sent.
  * - Import is enabled only after every document passed a dry run for the exact files now chosen, and it stops at the first failure; re-running is safe because identical results are acknowledged as unchanged.
  * - Importing only prepares results; activation stays the existing separate, confirmed step.
+ * - An Admin may attest to the reviewed content themselves instead of needing a second reviewer; that choice needs a stated reason, applies to every document in the run and invalidates an earlier check.
  * Execution flow:
  * 1. Read the chosen JSON files into the form and parse each against the shared v1 contract.
  * 2. Check: send every valid document with dryRun and show per-file previews.
@@ -49,9 +53,10 @@ export function AssessmentRuleImportPanel({
 }) {
   const form = useForm<AssessmentRuleImportFormValues>({
     resolver: zodResolver(assessmentRuleImportFormSchema),
-    defaultValues: { documents: [] },
+    defaultValues: { documents: [], selfAttest: false, selfAttestReason: "" },
   });
   const documents = useWatch({ control: form.control, name: "documents" });
+  const selfAttest = useWatch({ control: form.control, name: "selfAttest" });
   const importer = useAssessmentRuleImport(catalogId);
   const [stage, setStage] = useState<(typeof STAGES)[keyof typeof STAGES]>(
     STAGES.IDLE,
@@ -73,6 +78,14 @@ export function AssessmentRuleImportPanel({
   const busy = stage === STAGES.CHECKING || stage === STAGES.IMPORTING;
   // Tell the surrounding dialog so it cannot be dismissed while requests are in flight.
   useEffect(() => onBusyChange?.(busy), [busy, onBusyChange]);
+
+  // A changed attestation changes what would be written, so an earlier dry run no longer describes it.
+  function invalidateCheck() {
+    setStage((current) =>
+      current === STAGES.CHECKED ? STAGES.IDLE : current,
+    );
+    setOutcomes({});
+  }
 
   /**
    * Business purpose: Load the chosen files as the form's documents and discard results that no longer describe them.
@@ -104,7 +117,7 @@ export function AssessmentRuleImportPanel({
    * Business purpose: Run every ready document through the import API, either as a preview or for real.
    * Business rules:
    * - A preview reports every document so all problems surface at once; a real import stops at the first failure to avoid a half-explained state.
-   * - The document is sent unchanged except for the dryRun choice.
+   * - The document is sent unchanged except for the dryRun choice and the Admin's self-attestation when chosen.
    * Execution flow:
    * 1. Send each ready document in order with the chosen dryRun value.
    * 2. Record each outcome as it arrives.
@@ -123,7 +136,7 @@ export function AssessmentRuleImportPanel({
       if (!item.ok) continue;
       try {
         const result = await importer.mutateAsync({
-          ...item.request,
+          ...withSelfAttestation(item.request, form.getValues()),
           dryRun,
         });
         next[index] = { kind: "RESULT", result };
@@ -165,6 +178,46 @@ export function AssessmentRuleImportPanel({
             <p role="alert" className="text-sm text-destructive">
               {t(form.formState.errors.documents.message)}
             </p>
+          ) : null}
+        </div>
+        <div className="grid gap-2">
+          <div className="flex items-center gap-2">
+            <Checkbox
+              id="assessment-rule-import-self-attest"
+              checked={selfAttest}
+              disabled={busy}
+              onCheckedChange={(checked) => {
+                form.setValue("selfAttest", checked === true, {
+                  shouldValidate: true,
+                });
+                invalidateCheck();
+              }}
+            />
+            <Label htmlFor="assessment-rule-import-self-attest">
+              {t("importSelfAttest")}
+            </Label>
+          </div>
+          <p className="text-sm text-muted-foreground">
+            {t("importSelfAttestHelp")}
+          </p>
+          {selfAttest ? (
+            <>
+              <Label htmlFor="assessment-rule-import-self-attest-reason">
+                {t("importSelfAttestReason")}
+              </Label>
+              <Textarea
+                id="assessment-rule-import-self-attest-reason"
+                disabled={busy}
+                {...form.register("selfAttestReason", {
+                  onChange: invalidateCheck,
+                })}
+              />
+              {form.formState.errors.selfAttestReason?.message ? (
+                <p role="alert" className="text-sm text-destructive">
+                  {t(form.formState.errors.selfAttestReason.message)}
+                </p>
+              ) : null}
+            </>
           ) : null}
         </div>
         {parsed.length ? (
