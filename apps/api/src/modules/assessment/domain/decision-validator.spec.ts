@@ -865,6 +865,66 @@ describe("applicability basis (structure only, whatever the legal source calls i
       ).toEqual([]);
     });
 
+    it("enforces combined ANY + materialConditionIndices, exceptions, and omitted connector conservatively", () => {
+      const requirement = "LR-COMBO";
+      // 1) ANY logic with materialConditionIndices=[1]: establishing only condition 0
+      // while condition 1 is NOT_ESTABLISHED is rejected by the API validator for APPLICABLE.
+      const anyWithMaterialCtx = contextFor(requirement, {
+        applicabilityConditions: 2,
+        qualifiers: 0,
+        exceptions: 1,
+        conditionLogic: APPLICABILITY_CONDITION_LOGIC.ANY,
+        materialConditionIndices: [1],
+      });
+      expect(
+        codes(
+          applicableWith(requirement, [
+            basis(requirement, CONDITION, 0, ESTABLISHED),
+            basis(requirement, CONDITION, 1, NOT_ESTABLISHED, []),
+          ]),
+          anyWithMaterialCtx,
+        ),
+      ).toEqual([FAIL.APPLICABILITY_BASIS_REQUIRED]);
+
+      // An established exception contradicts APPLICABLE even when condition 0 and material condition 1 are established,
+      // and validly supports NOT_APPLICABLE.
+      expect(
+        codes(
+          applicableWith(requirement, [
+            basis(requirement, CONDITION, 0, ESTABLISHED),
+            basis(requirement, CONDITION, 1, ESTABLISHED),
+            basis(requirement, EXCEPTION, 0, ESTABLISHED),
+          ]),
+          anyWithMaterialCtx,
+        ),
+      ).toEqual([FAIL.APPLICABILITY_BASIS_CONTRADICTION]);
+      expect(
+        codes(
+          notApplicable(requirement, [
+            basis(requirement, EXCEPTION, 0, ESTABLISHED),
+          ]),
+          anyWithMaterialCtx,
+        ),
+      ).toEqual([]);
+
+      // 2) Omitted/unknown connector falls back to conservative conjunction:
+      // establishing only one of two conditions is rejected for APPLICABLE.
+      const unknownConnectorCtx = contextFor(requirement, {
+        applicabilityConditions: 2,
+        qualifiers: 0,
+        exceptions: 0,
+      });
+      expect(
+        codes(
+          applicableWith(requirement, [
+            basis(requirement, CONDITION, 0, ESTABLISHED),
+            basis(requirement, CONDITION, 1, NOT_ESTABLISHED, []),
+          ]),
+          unknownConnectorCtx,
+        ),
+      ).toEqual([FAIL.APPLICABILITY_BASIS_REQUIRED]);
+    });
+
     it("accepts older accepted fact where fact.caseRevision <= decision.caseRevision and rejects future fact", () => {
       const requirement = "LR-FACT-REV";
       const declared = {

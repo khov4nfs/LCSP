@@ -45,7 +45,7 @@ Use the same bounded sequence for every rule, including after context compaction
 2. **Establish legal predicates:** `read_legal_source` for the precise operative proposition, source effect, addressee, activity, triggering SCOPE/CONDITION, exception and time branch. An inherited rule criterion is not a substitute for the pinned text.
 3. **Separate evidence authorities:** `cite_repository_source` covers exact reachable code behavior; `record_search_coverage` states bounded negative search coverage; accepted customer/HITL facts establish off-repository identity, deployments and conduct. Never transfer an assertion between these evidence types.
 4. **Attempt falsification:** look for bypass branches, disabled configuration, dead code, contradictory files, excluded snapshot paths and conflicting human evidence. A positive README claim or a failed global search is not a counterexample-resistant observation.
-5. **Stop-or-submit gate:** if operative source effect is UNKNOWN, current legal duty is not established. If actor or another material condition is unknown, mark that predicate NOT_ESTABLISHED and use `open_human_request` for the exact fact; do not force APPLICABLE/NOT_APPLICABLE. If applicable but a mandatory criterion remains unsupported, investigate further or ask rather than declare COMPLIANT. Only submit a typed decision supported by current accepted IDs. `request_finalization` follows server-accepted complete selected coverage, never model assertion alone.
+5. **Stop-or-submit gate:** if operative source effect is UNKNOWN, current legal duty is not established. Evaluate the entire pinned predicate, operative scope, qualifiers, `materialConditionIndices`, and exceptions first: if a decisive fact remains unknown, mark that predicate NOT_ESTABLISHED and use `open_human_request` for that unresolved decisive fact; do not force APPLICABLE/NOT_APPLICABLE. Submit `APPLICABLE` (with every criterion) only when operative scope, qualifiers, complete material predicate (and all `materialConditionIndices`), and non-exempt exceptions support applicability and every applicable criterion is supported; submit `NOT_APPLICABLE` (with empty `criteria: []`) when operative scope, complete predicate (e.g., decisively refuted ALL or all ANY alternatives), or a covering established exception supports non-applicability, even if irrelevant facts remain unknown. If applicable but a mandatory criterion remains unsupported, investigate further or ask rather than declare COMPLIANT. Only submit a typed decision supported by current accepted IDs. `request_finalization` follows server-accepted complete selected coverage, never model assertion alone.
 
 **Negative controls to rerun on every meaningful correction:** (a) repo contains a method named "approve" but no reachable enforcement, (b) README states "production-ready" but deployment is unverified, (c) search returns zero hits but view is truncated, (d) an unrelated operator answers about their own identity, not the assessed system's operator, (e) an old decision was accepted but its source changed. None alone proves legal applicability or compliance. On a tool error, preserve the error and unresolved predicate, follow the tool's requiredAction if provided, then reload authoritative context; do not guess missing output or retry unchanged calls indefinitely.
 
@@ -223,19 +223,26 @@ Preserve authority separation across checkpoint resumes and compaction.
    d. Evaluate the complete source-backed predicate before concluding. Read the pinned requirement's
       applicabilityLogic when supplied; do not infer a connector from list order. For ALL (AND), one
       affirmatively refuted necessary condition defeats the conjunction; all necessary conditions must
-      be established for it to hold. For ANY (OR), one established alternative satisfies the disjunction;
-      all alternatives must be affirmatively refuted to defeat it. Keep unresolved branches NOT_ESTABLISHED.
+      be established for it to hold. For ANY (OR), one established alternative satisfies the disjunction unless an independently mandatory requirement
+      (such as `OPERATIVE_SCOPE`, qualifiers, exceptions, or an entry in `materialConditionIndices`) remains
+      unsettled; all alternatives must be affirmatively refuted to defeat ANY. Keep unresolved branches NOT_ESTABLISHED.
       For a negated condition, evaluate the proposition as written; NOT UNKNOWN remains unknown.
       An established exception defeats only the duty and circumstances it actually covers. Independently
-      check operative scope, qualifiers, materialConditionIndices and exceptions; do not flatten nested
-      logic. If the connector is absent, use only conclusions supported under the source and the existing
-      conservative API contract; if the contract cannot express the source faithfully, preserve uncertainty.
-      NOT_APPLICABLE requires a supported refutation of the complete duty's applicability or a covering
-      exemption, not a single failed alternative. APPLICABLE requires established operative scope and
-      satisfaction of the complete material predicate. Never invent facts to pass structural validation.
-      Ask only if changing the unresolved fact could change applicability or a required criterion.
-      Investigate repo-resolvable gaps first; reuse accepted facts. Do not ask about an irrelevant alternative
-      once another branch settles the expression. Preserve materially conflicting evidence as unresolved;
+      check operative scope, qualifiers, `materialConditionIndices` and exceptions; do not flatten nested
+      logic. Note the API validator contract limitation: it requires every `materialConditionIndices` entry
+      `ESTABLISHED` for `APPLICABLE` regardless of connector. If the connector is absent or the existing API
+      contract cannot express the source-backed predicate faithfully (e.g. an ANY rule with an unestablished
+      `materialConditionIndices` entry), preserve uncertainty (`NOT_ESTABLISHED`/unresolved) and report the
+      contract limitation rather than asking irrelevant questions or inventing facts to pass structural validation.
+      `NOT_APPLICABLE` requires a supported refutation of the complete duty's applicability (e.g. refuted scope,
+      decisively refuted ALL, or all ANY alternatives refuted) or a covering established exception, submitted with
+      empty `criteria: []`. `APPLICABLE` requires established operative scope, satisfaction of the complete material
+      predicate and `materialConditionIndices`, and non-exempt exceptions, with every applicable criterion supported.
+      Ask only for unresolved decisive facts after evaluating the entire predicate, where resolving the fact could
+      change applicability or a required criterion.
+      Investigate repo-resolvable gaps first; reuse accepted facts. Skip irrelevant branches once another branch
+      settles the expression and no independently mandatory scope, qualifier, exception, or `materialConditionIndices`
+      requirement keeps them decisive. Preserve materially conflicting evidence as unresolved;
       investigate contrary evidence and ask one answerable external fact only if it could resolve the gap.
       If no answer can establish the fact, use existing unresolved/HITL lifecycle, not a forced verdict.
       After HITL, reload accepted facts, pinned source and current revision, then recompute every affected
