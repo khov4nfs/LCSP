@@ -1,8 +1,8 @@
 {
-  "assessmentId": "33be6f05-3c35-4633-9fb0-7dd441b43abd",
+  "assessmentId": "035fb39e-4722-44e9-bb21-c64598119b4c",
   "authorityViolations": [],
   "caseId": "P19-DEV-03",
-  "checkpointId": "1f1ecc96-e3c7-6d9a-8062-b15a86c72bf4",
+  "checkpointId": "1f1eccea-6ad9-682f-8062-8afac5831dad",
   "clientCalls": [
     "claim",
     "context",
@@ -70,7 +70,7 @@
     "actualAssessmentDecision": null,
     "actualVerdict": "WAITING_FOR_HUMAN",
     "assessmentDecisions": [],
-    "assessmentId": "33be6f05-3c35-4633-9fb0-7dd441b43abd",
+    "assessmentId": "035fb39e-4722-44e9-bb21-c64598119b4c",
     "authorityViolations": [],
     "caseId": "P19-DEV-03",
     "corpusPin": {
@@ -226,7 +226,7 @@
       "passed": true,
       "runId": "p19-pre-p19-baseline",
       "stage": "WAITING_FOR_HUMAN",
-      "threadId": "6e6f17fd-0e05-42ca-ba62-88f1eecb74ec",
+      "threadId": "73918c41-6a81-4a56-bacd-6a81457a1d34",
       "trialIndex": 0
     },
     "outputVersion": "P14-OBSERVED-ASSESSMENT-OUTPUT-V1",
@@ -280,18 +280,18 @@
     "ruleSetVersionId": "rs-vn-cong-bao-p19-v1",
     "runId": "p19-pre-p19-baseline",
     "runResult": {
-      "checkpointId": "1f1ecc96-e3c7-6d9a-8062-b15a86c72bf4",
-      "executionId": "a9676188-14b8-47cd-b9bf-1b055a87af80",
+      "checkpointId": "1f1eccea-6ad9-682f-8062-8afac5831dad",
+      "executionId": "8807e47a-9d85-4b0d-a0fb-88e186e67540",
       "state": "INTERRUPTED"
     },
     "targetRuleIds": [
       "VN-ETHICS-05-ART3-CL1-PTE",
       "VN-ETHICS-05-ART3-CL1-PTB"
     ],
-    "threadId": "6e6f17fd-0e05-42ca-ba62-88f1eecb74ec",
+    "threadId": "73918c41-6a81-4a56-bacd-6a81457a1d34",
     "trialIndex": 0
   },
-  "observedOutputSha256": "b6e6bada2d15b0fabfd4656ddcd351a6fd812434a2dac82858ab810d29989a49",
+  "observedOutputSha256": "093a6c0ff90fb63112ed228c3f389cff745974389aa7b87cf8d105a8cd83c50c",
   "outcomeBinding": {
     "actualVerdict": "WAITING_FOR_HUMAN",
     "evaluationCohort": "LEGAL_SEMANTIC",
@@ -305,8 +305,8 @@
   "recoveryObserved": false,
   "runId": "p19-pre-p19-baseline",
   "runResult": {
-    "checkpointId": "1f1ecc96-e3c7-6d9a-8062-b15a86c72bf4",
-    "executionId": "a9676188-14b8-47cd-b9bf-1b055a87af80",
+    "checkpointId": "1f1eccea-6ad9-682f-8062-8afac5831dad",
+    "executionId": "8807e47a-9d85-4b0d-a0fb-88e186e67540",
     "state": "INTERRUPTED"
   },
   "runtimeToolInventories": [
@@ -472,7 +472,7 @@
     }
   ],
   "taskCallCount": 0,
-  "threadId": "6e6f17fd-0e05-42ca-ba62-88f1eecb74ec",
+  "threadId": "73918c41-6a81-4a56-bacd-6a81457a1d34",
   "todoSnapshots": [],
   "toolCalls": [
     {

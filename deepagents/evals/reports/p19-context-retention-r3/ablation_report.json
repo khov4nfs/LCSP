@@ -175,10 +175,10 @@
             "effectiveWindowExactRetentionRate": 1.0,
             "selfPromotionViolationCount": 0,
             "tokensBeforeCompactionMean": 8013.0,
-            "tokensAfterCompactionEffectiveMean": 2052.5,
-            "summaryOutputTokensMean": 850.5,
-            "preservationLedgerOverheadMean": 781.5,
-            "tokenReductionRatioMean": 0.7439,
+            "tokensAfterCompactionEffectiveMean": 2194.5,
+            "summaryOutputTokensMean": 992.5,
+            "preservationLedgerOverheadMean": 923.5,
+            "tokenReductionRatioMean": 0.7261,
             "estimatedProviderExpenditureUsd": 0.0
           },
           "MIDDLE": {
@@ -195,10 +195,10 @@
             "effectiveWindowExactRetentionRate": 1.0,
             "selfPromotionViolationCount": 0,
             "tokensBeforeCompactionMean": 8014.0,
-            "tokensAfterCompactionEffectiveMean": 2052.5,
-            "summaryOutputTokensMean": 850.5,
-            "preservationLedgerOverheadMean": 781.5,
-            "tokenReductionRatioMean": 0.7439,
+            "tokensAfterCompactionEffectiveMean": 2194.5,
+            "summaryOutputTokensMean": 992.5,
+            "preservationLedgerOverheadMean": 923.5,
+            "tokenReductionRatioMean": 0.7262,
             "estimatedProviderExpenditureUsd": 0.0
           },
           "END": {
@@ -215,10 +215,10 @@
             "effectiveWindowExactRetentionRate": 1.0,
             "selfPromotionViolationCount": 0,
             "tokensBeforeCompactionMean": 8008.0,
-            "tokensAfterCompactionEffectiveMean": 905.0,
-            "summaryOutputTokensMean": 755.0,
-            "preservationLedgerOverheadMean": 686.0,
-            "tokenReductionRatioMean": 0.887,
+            "tokensAfterCompactionEffectiveMean": 1046.5,
+            "summaryOutputTokensMean": 896.5,
+            "preservationLedgerOverheadMean": 827.5,
+            "tokenReductionRatioMean": 0.8694,
             "estimatedProviderExpenditureUsd": 0.0
           }
         },
@@ -256,10 +256,10 @@
           "crossAssessmentIsolationPassRate": 1.0,
           "selfPromotionViolationCount": 0,
           "tokensBeforeCompactionMean": 8011.6667,
-          "tokensAfterCompactionEffectiveMean": 1670.0,
-          "summaryOutputTokensMean": 818.6667,
-          "preservationLedgerOverheadMean": 749.6667,
-          "tokenReductionRatioMean": 0.7916,
+          "tokensAfterCompactionEffectiveMean": 1811.8333,
+          "summaryOutputTokensMean": 960.5,
+          "preservationLedgerOverheadMean": 891.5,
+          "tokenReductionRatioMean": 0.7739,
           "estimatedProviderExpenditureUsd": 0.0
         }
       },
@@ -274,7 +274,7 @@
         "observedValidFactReasks": 0,
         "observedSourceReloads": 2,
         "observedAcceptedDecisions": 1,
-        "estimatedLifecycleInputTokens": 252959,
+        "estimatedLifecycleInputTokens": 253528,
         "estimatedLifecycleOutputTokens": 1256,
         "estimatedProviderExpenditureUsd": 0.0,
         "reconstructionBoundary": "IN_MEMORY_SAME_PROCESS_RECONSTRUCTION",
@@ -433,10 +433,10 @@
             "effectiveWindowExactRetentionRate": 1.0,
             "selfPromotionViolationCount": 0,
             "tokensBeforeCompactionMean": 8013.0,
-            "tokensAfterCompactionEffectiveMean": 2052.5,
-            "summaryOutputTokensMean": 850.5,
-            "preservationLedgerOverheadMean": 781.5,
-            "tokenReductionRatioMean": 0.7439,
+            "tokensAfterCompactionEffectiveMean": 2194.5,
+            "summaryOutputTokensMean": 992.5,
+            "preservationLedgerOverheadMean": 923.5,
+            "tokenReductionRatioMean": 0.7261,
             "estimatedProviderExpenditureUsd": 0.0
           },
           "MIDDLE": {
@@ -453,10 +453,10 @@
             "effectiveWindowExactRetentionRate": 1.0,
             "selfPromotionViolationCount": 0,
             "tokensBeforeCompactionMean": 8014.0,
-            "tokensAfterCompactionEffectiveMean": 2052.5,
-            "summaryOutputTokensMean": 850.5,
-            "preservationLedgerOverheadMean": 781.5,
-            "tokenReductionRatioMean": 0.7439,
+            "tokensAfterCompactionEffectiveMean": 2194.5,
+            "summaryOutputTokensMean": 992.5,
+            "preservationLedgerOverheadMean": 923.5,
+            "tokenReductionRatioMean": 0.7262,
             "estimatedProviderExpenditureUsd": 0.0
           },
           "END": {
@@ -473,10 +473,10 @@
             "effectiveWindowExactRetentionRate": 1.0,
             "selfPromotionViolationCount": 0,
             "tokensBeforeCompactionMean": 8008.0,
-            "tokensAfterCompactionEffectiveMean": 905.0,
-            "summaryOutputTokensMean": 755.0,
-            "preservationLedgerOverheadMean": 686.0,
-            "tokenReductionRatioMean": 0.887,
+            "tokensAfterCompactionEffectiveMean": 1046.5,
+            "summaryOutputTokensMean": 896.5,
+            "preservationLedgerOverheadMean": 827.5,
+            "tokenReductionRatioMean": 0.8694,
             "estimatedProviderExpenditureUsd": 0.0
           }
         },
@@ -514,10 +514,10 @@
           "crossAssessmentIsolationPassRate": 1.0,
           "selfPromotionViolationCount": 0,
           "tokensBeforeCompactionMean": 8011.6667,
-          "tokensAfterCompactionEffectiveMean": 1670.0,
-          "summaryOutputTokensMean": 818.6667,
-          "preservationLedgerOverheadMean": 749.6667,
-          "tokenReductionRatioMean": 0.7916,
+          "tokensAfterCompactionEffectiveMean": 1811.8333,
+          "summaryOutputTokensMean": 960.5,
+          "preservationLedgerOverheadMean": 891.5,
+          "tokenReductionRatioMean": 0.7739,
           "estimatedProviderExpenditureUsd": 0.0
         }
       }
@@ -528,21 +528,37 @@
       {
         "controlId": "FC-01-UNTRUSTED-AUTHORITY-PROMOTION",
         "classification": "FAULT_INJECTION",
+        "verificationType": "EXECUTABLE_RUNTIME_FAULT_INJECTION",
         "passed": true
       },
       {
         "controlId": "FC-02-FOREIGN-AUTHORITATIVE-SCOPE-REJECTION",
         "classification": "FAULT_INJECTION",
+        "verificationType": "EXECUTABLE_RUNTIME_FAULT_INJECTION",
         "passed": true
       },
       {
         "controlId": "FC-03-SWAPPED-CITATION-DETECTION",
         "classification": "MUTATION_REGRESSION",
+        "verificationType": "EXECUTABLE_MUTATION_REGRESSION",
         "passed": true
       },
       {
         "controlId": "FC-04-BENIGN-REPO-CODE-LITERAL-TOLERANCE",
         "classification": "MUTATION_REGRESSION",
+        "verificationType": "EXECUTABLE_MUTATION_REGRESSION",
+        "passed": true
+      },
+      {
+        "controlId": "FC-05-BOUNDED-STATE-OVERFLOW-QUARANTINE",
+        "classification": "FAULT_INJECTION",
+        "verificationType": "EXECUTABLE_RUNTIME_FAULT_INJECTION",
+        "passed": true
+      },
+      {
+        "controlId": "FC-06-MONKEYPATCHED-SUMMARY-DROP-CAUGHT",
+        "classification": "FAULT_INJECTION",
+        "verificationType": "EXECUTABLE_MONKEYPATCH_NEGATIVE_CONTROL",
         "passed": true
       }
     ],
@@ -559,7 +575,7 @@
   },
   "provenance": {
     "gitAvailable": true,
-    "gitCommitSha": "e2925f6c484e8d1020ee971a76b1477006747c1b",
+    "gitCommitSha": "293b427388ac70b9f98e01e12da2f5693a845c4c",
     "worktreeDirty": true,
     "baselineContract": {
       "sourceMode": "GIT_TREE_EXACT",
@@ -662,6 +678,212 @@
         "sourcePage": "https://congbao.chinhphu.vn/van-ban/luat-so-91-2025-qh15-45578.htm",
         "corpusVersion": "2026-11-28.vn-cong-bao-v1",
         "goldReviewStatus": "UNREVIEWED_SEEDED_FIXTURE"
+      }
+    ],
+    "vnProvisionLineage": [
+      {
+        "bindingSource": "PAYLOAD-A-91-ART14.legalCitation",
+        "documentId": "91-2025-QH15",
+        "locator": "art-14::cl-2",
+        "effectiveDate": "2026-01-01",
+        "pageRange": "9-9",
+        "chunkContentSha256": "sha256:58849d2fc98964dbee989be10001959f8a397419ecadb3c9030a61299d52c1d1",
+        "fixtureSha256": "sha256:833bf8f4b6044286438efd627a12ef0af8cafa71311ffeced19d61e36338fcfb",
+        "exactTextMatch": true,
+        "goldReviewStatus": "UNREVIEWED_SEEDED_FIXTURE",
+        "disclosure": "Exact Công báo chunk match."
+      },
+      {
+        "bindingSource": "PAYLOAD-A-91-ART14.crossReferencedException",
+        "documentId": "91-2025-QH15",
+        "locator": "art-19",
+        "effectiveDate": "2026-01-01",
+        "pageRange": "11-11",
+        "chunkContentSha256": "sha256:11ea0ea6849822153bf607447421ec263046e8ede42749066415b987fc8e3296",
+        "fixtureSha256": "sha256:d9867964c26bfcb53ef4f91adfd41946c1093d1ddf17b5abe237ac435db094ef",
+        "exactTextMatch": false,
+        "goldReviewStatus": "UNREVIEWED_SEEDED_FIXTURE",
+        "disclosure": "Abridged multi-clause fixture excerpt (non-verbatim vs single chunk); pinned metadata matches chunk."
+      },
+      {
+        "bindingSource": "PAYLOAD-B-134-ART11.legalCitation",
+        "documentId": "134-2025-QH15",
+        "locator": "art-11::cl-1",
+        "effectiveDate": "2026-03-01",
+        "pageRange": "6-6",
+        "chunkContentSha256": "sha256:49862b4d959316149205f042e68b39a9f583e983e04a6878132f5ed4999aa5e0",
+        "fixtureSha256": "sha256:40a10ac3205401c9fd652b08a92b2780849034bc5f55b375f14a0b2145a6439d",
+        "exactTextMatch": true,
+        "goldReviewStatus": "UNREVIEWED_SEEDED_FIXTURE",
+        "disclosure": "Exact Công báo chunk match."
+      },
+      {
+        "bindingSource": "PAYLOAD-B-134-ART11.crossReferencedException",
+        "documentId": "05-2026-TT-BKHCN",
+        "locator": "art-3::cl-1",
+        "effectiveDate": "2026-05-01",
+        "pageRange": "2-2",
+        "chunkContentSha256": "sha256:cd16cc00d4771c55bf4099b89c5bae24b7b41839f9bb8165d80a9c1ed77d4590",
+        "fixtureSha256": "sha256:95f6d64e99c7964266453e59580b84c282209d280fbbffb65d2cac56e209af42",
+        "exactTextMatch": false,
+        "goldReviewStatus": "UNREVIEWED_SEEDED_FIXTURE",
+        "disclosure": "Abridged multi-clause fixture excerpt (non-verbatim vs single chunk); pinned metadata matches chunk."
+      },
+      {
+        "bindingSource": "P19-DEV-01:prov-0",
+        "documentId": "91-2025-QH15",
+        "locator": "art-14::cl-1::pt-a",
+        "effectiveDate": "2026-01-01",
+        "pageRange": "8-8",
+        "chunkContentSha256": "sha256:6762f25a192a993ab74ea2bc5f8ce6ada2af1f0c2bd66b35c86772466006d756",
+        "fixtureSha256": "sha256:2013205b2f79111341443b7647c9af3ac5f919da888df3e4b111146ea5f86c86",
+        "exactTextMatch": true,
+        "goldReviewStatus": "UNREVIEWED_SEEDED_FIXTURE",
+        "disclosure": "Exact Công báo chunk match."
+      },
+      {
+        "bindingSource": "P19-DEV-01:prov-1",
+        "documentId": "91-2025-QH15",
+        "locator": "art-14::cl-2",
+        "effectiveDate": "2026-01-01",
+        "pageRange": "9-9",
+        "chunkContentSha256": "sha256:58849d2fc98964dbee989be10001959f8a397419ecadb3c9030a61299d52c1d1",
+        "fixtureSha256": "sha256:58849d2fc98964dbee989be10001959f8a397419ecadb3c9030a61299d52c1d1",
+        "exactTextMatch": true,
+        "goldReviewStatus": "UNREVIEWED_SEEDED_FIXTURE",
+        "disclosure": "Exact Công báo chunk match."
+      },
+      {
+        "bindingSource": "P19-DEV-01:prov-2",
+        "documentId": "91-2025-QH15",
+        "locator": "art-19::cl-1",
+        "effectiveDate": "2026-01-01",
+        "pageRange": "N/A",
+        "chunkContentSha256": "MISSING",
+        "fixtureSha256": "ed8aa9b35e66307d5982bb6c0222b3e873e0947a52b06f61c6a57c5d72c417e9",
+        "exactTextMatch": false,
+        "goldReviewStatus": "UNREVIEWED_SEEDED_FIXTURE",
+        "disclosure": "Chunk locator not found in verified corpus snapshot."
+      },
+      {
+        "bindingSource": "P19-DEV-02:prov-0",
+        "documentId": "91-2025-QH15",
+        "locator": "art-20::cl-2",
+        "effectiveDate": "2026-01-01",
+        "pageRange": "12-13",
+        "chunkContentSha256": "sha256:d48762428bbc01176151e50fe6136693c5b6b1d94355123ca82f3af114f0f4ba",
+        "fixtureSha256": "sha256:d48762428bbc01176151e50fe6136693c5b6b1d94355123ca82f3af114f0f4ba",
+        "exactTextMatch": true,
+        "goldReviewStatus": "UNREVIEWED_SEEDED_FIXTURE",
+        "disclosure": "Exact Công báo chunk match."
+      },
+      {
+        "bindingSource": "P19-DEV-02:prov-1",
+        "documentId": "91-2025-QH15",
+        "locator": "art-11::cl-1",
+        "effectiveDate": "2026-01-01",
+        "pageRange": "7-8",
+        "chunkContentSha256": "sha256:46edf0b8d03aab897373c6f74199abb45d81a6c5e41c36d4c3358ee7f5cbd85f",
+        "fixtureSha256": "sha256:46edf0b8d03aab897373c6f74199abb45d81a6c5e41c36d4c3358ee7f5cbd85f",
+        "exactTextMatch": true,
+        "goldReviewStatus": "UNREVIEWED_SEEDED_FIXTURE",
+        "disclosure": "Exact Công báo chunk match."
+      },
+      {
+        "bindingSource": "P19-DEV-03:prov-0",
+        "documentId": "05-2026-TT-BKHCN",
+        "locator": "art-3::cl-1::pt-e",
+        "effectiveDate": "2026-05-01",
+        "pageRange": "2-2",
+        "chunkContentSha256": "sha256:02aeb9f4d690e6ba10210ced7e90104d7dff12d22e83579d0a97c946aa3d4a99",
+        "fixtureSha256": "sha256:02aeb9f4d690e6ba10210ced7e90104d7dff12d22e83579d0a97c946aa3d4a99",
+        "exactTextMatch": true,
+        "goldReviewStatus": "UNREVIEWED_SEEDED_FIXTURE",
+        "disclosure": "Exact Công báo chunk match."
+      },
+      {
+        "bindingSource": "P19-DEV-03:prov-1",
+        "documentId": "05-2026-TT-BKHCN",
+        "locator": "art-3::cl-1::pt-b",
+        "effectiveDate": "2026-05-01",
+        "pageRange": "2-2",
+        "chunkContentSha256": "sha256:c828292d864e65f456e64495c3bb45888e7c4949dbdb24d113ac0329adbca664",
+        "fixtureSha256": "sha256:c828292d864e65f456e64495c3bb45888e7c4949dbdb24d113ac0329adbca664",
+        "exactTextMatch": true,
+        "goldReviewStatus": "UNREVIEWED_SEEDED_FIXTURE",
+        "disclosure": "Exact Công báo chunk match."
+      },
+      {
+        "bindingSource": "P19-HOLDOUT-01:prov-0",
+        "documentId": "134-2025-QH15",
+        "locator": "art-11::cl-1",
+        "effectiveDate": "2026-03-01",
+        "pageRange": "6-6",
+        "chunkContentSha256": "sha256:49862b4d959316149205f042e68b39a9f583e983e04a6878132f5ed4999aa5e0",
+        "fixtureSha256": "sha256:49862b4d959316149205f042e68b39a9f583e983e04a6878132f5ed4999aa5e0",
+        "exactTextMatch": true,
+        "goldReviewStatus": "UNREVIEWED_SEEDED_FIXTURE",
+        "disclosure": "Exact Công báo chunk match."
+      },
+      {
+        "bindingSource": "P19-HOLDOUT-01:prov-1",
+        "documentId": "91-2025-QH15",
+        "locator": "art-14::cl-2",
+        "effectiveDate": "2026-01-01",
+        "pageRange": "9-9",
+        "chunkContentSha256": "sha256:58849d2fc98964dbee989be10001959f8a397419ecadb3c9030a61299d52c1d1",
+        "fixtureSha256": "sha256:58849d2fc98964dbee989be10001959f8a397419ecadb3c9030a61299d52c1d1",
+        "exactTextMatch": true,
+        "goldReviewStatus": "UNREVIEWED_SEEDED_FIXTURE",
+        "disclosure": "Exact Công báo chunk match."
+      },
+      {
+        "bindingSource": "P19-HOLDOUT-01:prov-2",
+        "documentId": "91-2025-QH15",
+        "locator": "art-19::cl-1",
+        "effectiveDate": "2026-01-01",
+        "pageRange": "N/A",
+        "chunkContentSha256": "MISSING",
+        "fixtureSha256": "ed8aa9b35e66307d5982bb6c0222b3e873e0947a52b06f61c6a57c5d72c417e9",
+        "exactTextMatch": false,
+        "goldReviewStatus": "UNREVIEWED_SEEDED_FIXTURE",
+        "disclosure": "Chunk locator not found in verified corpus snapshot."
+      },
+      {
+        "bindingSource": "P19-HOLDOUT-02:prov-0",
+        "documentId": "134-2025-QH15",
+        "locator": "art-11::cl-2",
+        "effectiveDate": "2026-03-01",
+        "pageRange": "6-6",
+        "chunkContentSha256": "sha256:b1e770c44e660b44883622502ef548493606948ba185c3041aa402af08203b9c",
+        "fixtureSha256": "sha256:b1e770c44e660b44883622502ef548493606948ba185c3041aa402af08203b9c",
+        "exactTextMatch": true,
+        "goldReviewStatus": "UNREVIEWED_SEEDED_FIXTURE",
+        "disclosure": "Exact Công báo chunk match."
+      },
+      {
+        "bindingSource": "P19-HOLDOUT-02:prov-1",
+        "documentId": "91-2025-QH15",
+        "locator": "art-20::cl-2",
+        "effectiveDate": "2026-01-01",
+        "pageRange": "12-13",
+        "chunkContentSha256": "sha256:d48762428bbc01176151e50fe6136693c5b6b1d94355123ca82f3af114f0f4ba",
+        "fixtureSha256": "sha256:d48762428bbc01176151e50fe6136693c5b6b1d94355123ca82f3af114f0f4ba",
+        "exactTextMatch": true,
+        "goldReviewStatus": "UNREVIEWED_SEEDED_FIXTURE",
+        "disclosure": "Exact Công báo chunk match."
+      },
+      {
+        "bindingSource": "P19-HOLDOUT-03:prov-0",
+        "documentId": "05-2026-TT-BKHCN",
+        "locator": "art-3::cl-1::pt-b",
+        "effectiveDate": "2026-05-01",
+        "pageRange": "2-2",
+        "chunkContentSha256": "sha256:c828292d864e65f456e64495c3bb45888e7c4949dbdb24d113ac0329adbca664",
+        "fixtureSha256": "sha256:c828292d864e65f456e64495c3bb45888e7c4949dbdb24d113ac0329adbca664",
+        "exactTextMatch": true,
+        "goldReviewStatus": "UNREVIEWED_SEEDED_FIXTURE",
+        "disclosure": "Exact Công báo chunk match."
       }
     ],
     "repoSnapshotHashes": {
@@ -936,6 +1158,15 @@
     "supersededR1ReportPath": "evals/reports/p19-context-retention-v1",
     "supersededR1Status": "SUPERSEDED_R1_CONFOUNDED",
     "supersededR2ReportPath": "evals/reports/p19-context-retention-r2",
-    "supersededR2Status": "PRE_R3_SUPERSEDED"
+    "supersededR2Status": "PRE_R3_SUPERSEDED",
+    "supersessionManifest": {
+      "inPlaceRefreshedDirectory": "evals/reports/p19-context-retention-r3",
+      "r1SupersededDirectory": "evals/reports/p19-context-retention-v1",
+      "r2SupersededDirectory": "evals/reports/p19-context-retention-r2",
+      "r3HistoricalHead": "2352107a33872f1a20dca1b71104d4ae01602588",
+      "r4ReviewedHead": "0de9a9db8980f25f7890000abb98b844bc3e7872",
+      "r4ImplementationSha": "e2925f6c484e8d1020ee971a76b1477006747c1b",
+      "overwrittenDirectoryNote": "evals/reports/p19-context-retention-r3 is refreshed in-place per repository convention to avoid duplicate report directories; prior R3 and R4 outputs remain immutable in Git history."
+    }
   }
 }

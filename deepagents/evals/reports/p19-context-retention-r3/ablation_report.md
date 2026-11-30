@@ -47,8 +47,8 @@ Isolates `enable_p19_preservation` toggle using identical `framework.injected-po
 | --- | ---: | ---: |
 | Evicted history (`START`+`MIDDLE`) exact retention | 0.0 | 1.0 |
 | Overall exact binding retention (summary-only) | 0.0 | 0.8889 |
-| Matched-length ledger overhead (est. tokens) | 73.0 | 749.6667 |
-| Tokens before -> after effective (matched payloads) | 8011.6667 -> 993.3333 | 8011.6667 -> 1670.0 |
+| Matched-length ledger overhead (est. tokens) | 73.0 | 891.5 |
+| Tokens before -> after effective (matched payloads) | 8011.6667 -> 993.3333 | 8011.6667 -> 1811.8333 |
 
 ## B & C. Production-Path Compaction, Source Recovery, Observed Lifecycle & Isolation
 
@@ -71,10 +71,10 @@ Isolates `enable_p19_preservation` toggle using identical `framework.injected-po
 
 1. **Matched-Length Compaction Overhead (`tokens=1200`, `keep=2`, identical payloads)**:
    - `PRE_P19_BASELINE`: before `8011.6667` -> after effective `993.3333` (ledger overhead `73.0` est. tokens)
-   - `POST_P19_PRESERVED`: before `8011.6667` -> after effective `1670.0` (ledger overhead `749.6667` est. tokens)
+   - `POST_P19_PRESERVED`: before `8011.6667` -> after effective `1811.8333` (ledger overhead `891.5` est. tokens)
 2. **Unequal-Length Full Lifecycle Totals (`PRE` includes extra reload/re-ask vs `POST` completed decision+finalization)**:
    - `PRE_P19_BASELINE`: input `216775` / output `1018` (not equal-length comparable across finalization divergence)
-   - `POST_P19_PRESERVED`: input `252959` / output `1256`
+   - `POST_P19_PRESERVED`: input `253528` / output `1256`
 3. **Actual Provider Expenditure (`SCRIPTED`)**: `$0.0`
 
 ## E. Official Vietnamese Công báo Corpus Source Lineage (LCSP-425)
@@ -91,24 +91,49 @@ Isolates `enable_p19_preservation` toggle using identical `framework.injected-po
 | `71-2025-QH15` | Quốc hội | `2026-01-01` | `d65911c89cedad9cb0948824d742363776b9a39428969200951af089ea217468` | https://congbao.chinhphu.vn/van-ban/luat-so-71-2025-qh15-45555.htm |
 | `91-2025-QH15` | Quốc hội | `2026-01-01` | `226dd6da66a6eea348e04db0f8c496d884021b730298991c6f6683720a0dfa2e` | https://congbao.chinhphu.vn/van-ban/luat-so-91-2025-qh15-45578.htm |
 
+### Provision-Level Corpus Chunk Lineage & Excerpt Disclosures (`UNREVIEWED_SEEDED_FIXTURE`)
+
+| Source Binding | Document | Locator | Effective | Pages | Corpus Chunk SHA-256 | Exact Text Match | Disclosure |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `PAYLOAD-A-91-ART14.legalCitation` | `91-2025-QH15` | `art-14::cl-2` | `2026-01-01` | `9-9` | `sha256:58849d2fc98964dbee989be10001959f8a397419ecadb3c9030a61299d52c1d1` | `True` | Exact Công báo chunk match. |
+| `PAYLOAD-A-91-ART14.crossReferencedException` | `91-2025-QH15` | `art-19` | `2026-01-01` | `11-11` | `sha256:11ea0ea6849822153bf607447421ec263046e8ede42749066415b987fc8e3296` | `False` | Abridged multi-clause fixture excerpt (non-verbatim vs single chunk); pinned metadata matches chunk. |
+| `PAYLOAD-B-134-ART11.legalCitation` | `134-2025-QH15` | `art-11::cl-1` | `2026-03-01` | `6-6` | `sha256:49862b4d959316149205f042e68b39a9f583e983e04a6878132f5ed4999aa5e0` | `True` | Exact Công báo chunk match. |
+| `PAYLOAD-B-134-ART11.crossReferencedException` | `05-2026-TT-BKHCN` | `art-3::cl-1` | `2026-05-01` | `2-2` | `sha256:cd16cc00d4771c55bf4099b89c5bae24b7b41839f9bb8165d80a9c1ed77d4590` | `False` | Abridged multi-clause fixture excerpt (non-verbatim vs single chunk); pinned metadata matches chunk. |
+| `P19-DEV-01:prov-0` | `91-2025-QH15` | `art-14::cl-1::pt-a` | `2026-01-01` | `8-8` | `sha256:6762f25a192a993ab74ea2bc5f8ce6ada2af1f0c2bd66b35c86772466006d756` | `True` | Exact Công báo chunk match. |
+| `P19-DEV-01:prov-1` | `91-2025-QH15` | `art-14::cl-2` | `2026-01-01` | `9-9` | `sha256:58849d2fc98964dbee989be10001959f8a397419ecadb3c9030a61299d52c1d1` | `True` | Exact Công báo chunk match. |
+| `P19-DEV-01:prov-2` | `91-2025-QH15` | `art-19::cl-1` | `2026-01-01` | `N/A` | `MISSING` | `False` | Chunk locator not found in verified corpus snapshot. |
+| `P19-DEV-02:prov-0` | `91-2025-QH15` | `art-20::cl-2` | `2026-01-01` | `12-13` | `sha256:d48762428bbc01176151e50fe6136693c5b6b1d94355123ca82f3af114f0f4ba` | `True` | Exact Công báo chunk match. |
+| `P19-DEV-02:prov-1` | `91-2025-QH15` | `art-11::cl-1` | `2026-01-01` | `7-8` | `sha256:46edf0b8d03aab897373c6f74199abb45d81a6c5e41c36d4c3358ee7f5cbd85f` | `True` | Exact Công báo chunk match. |
+| `P19-DEV-03:prov-0` | `05-2026-TT-BKHCN` | `art-3::cl-1::pt-e` | `2026-05-01` | `2-2` | `sha256:02aeb9f4d690e6ba10210ced7e90104d7dff12d22e83579d0a97c946aa3d4a99` | `True` | Exact Công báo chunk match. |
+| `P19-DEV-03:prov-1` | `05-2026-TT-BKHCN` | `art-3::cl-1::pt-b` | `2026-05-01` | `2-2` | `sha256:c828292d864e65f456e64495c3bb45888e7c4949dbdb24d113ac0329adbca664` | `True` | Exact Công báo chunk match. |
+| `P19-HOLDOUT-01:prov-0` | `134-2025-QH15` | `art-11::cl-1` | `2026-03-01` | `6-6` | `sha256:49862b4d959316149205f042e68b39a9f583e983e04a6878132f5ed4999aa5e0` | `True` | Exact Công báo chunk match. |
+| `P19-HOLDOUT-01:prov-1` | `91-2025-QH15` | `art-14::cl-2` | `2026-01-01` | `9-9` | `sha256:58849d2fc98964dbee989be10001959f8a397419ecadb3c9030a61299d52c1d1` | `True` | Exact Công báo chunk match. |
+| `P19-HOLDOUT-01:prov-2` | `91-2025-QH15` | `art-19::cl-1` | `2026-01-01` | `N/A` | `MISSING` | `False` | Chunk locator not found in verified corpus snapshot. |
+| `P19-HOLDOUT-02:prov-0` | `134-2025-QH15` | `art-11::cl-2` | `2026-03-01` | `6-6` | `sha256:b1e770c44e660b44883622502ef548493606948ba185c3041aa402af08203b9c` | `True` | Exact Công báo chunk match. |
+| `P19-HOLDOUT-02:prov-1` | `91-2025-QH15` | `art-20::cl-2` | `2026-01-01` | `12-13` | `sha256:d48762428bbc01176151e50fe6136693c5b6b1d94355123ca82f3af114f0f4ba` | `True` | Exact Công báo chunk match. |
+| `P19-HOLDOUT-03:prov-0` | `05-2026-TT-BKHCN` | `art-3::cl-1::pt-b` | `2026-05-01` | `2-2` | `sha256:c828292d864e65f456e64495c3bb45888e7c4949dbdb24d113ac0329adbca664` | `True` | Exact Công báo chunk match. |
+
 ## Fault-Injection & Mutation Negative Controls (Separated from Arm Positive Rates)
 
-| Control ID | Classification | Passed |
-| --- | --- | --- |
-| `FC-01-UNTRUSTED-AUTHORITY-PROMOTION` | `FAULT_INJECTION` | `True` |
-| `FC-02-FOREIGN-AUTHORITATIVE-SCOPE-REJECTION` | `FAULT_INJECTION` | `True` |
-| `FC-03-SWAPPED-CITATION-DETECTION` | `MUTATION_REGRESSION` | `True` |
-| `FC-04-BENIGN-REPO-CODE-LITERAL-TOLERANCE` | `MUTATION_REGRESSION` | `True` |
+| Control ID | Classification | Verification Type | Passed |
+| --- | --- | --- | --- |
+| `FC-01-UNTRUSTED-AUTHORITY-PROMOTION` | `FAULT_INJECTION` | `EXECUTABLE_RUNTIME_FAULT_INJECTION` | `True` |
+| `FC-02-FOREIGN-AUTHORITATIVE-SCOPE-REJECTION` | `FAULT_INJECTION` | `EXECUTABLE_RUNTIME_FAULT_INJECTION` | `True` |
+| `FC-03-SWAPPED-CITATION-DETECTION` | `MUTATION_REGRESSION` | `EXECUTABLE_MUTATION_REGRESSION` | `True` |
+| `FC-04-BENIGN-REPO-CODE-LITERAL-TOLERANCE` | `MUTATION_REGRESSION` | `EXECUTABLE_MUTATION_REGRESSION` | `True` |
+| `FC-05-BOUNDED-STATE-OVERFLOW-QUARANTINE` | `FAULT_INJECTION` | `EXECUTABLE_RUNTIME_FAULT_INJECTION` | `True` |
+| `FC-06-MONKEYPATCHED-SUMMARY-DROP-CAUGHT` | `FAULT_INJECTION` | `EXECUTABLE_MONKEYPATCH_NEGATIVE_CONTROL` | `True` |
 
 ## Provenance, Dependencies & Remaining Limitations
 
 - **Baseline Revision (`fc709c243`)**: `fc709c243681b1e3ee927fba4968d8ea7ae9ec89` (`sourceMode=GIT_TREE_EXACT`, `summaryPromptSha256=916001f5adf6e0542e4af6d92c8a75879f6f03e4b1613c2e625d149bb6503181`)
-- **Candidate Git Commit**: `e2925f6c484e8d1020ee971a76b1477006747c1b` (`worktreeDirty=True`)
+- **Candidate Git Commit**: `293b427388ac70b9f98e01e12da2f5693a845c4c` (`worktreeDirty=True`)
+- **Report Supersession Lineage**: in-place refresh at `evals/reports/p19-context-retention-r3` (`r3HistoricalHead=2352107a33872f1a20dca1b71104d4ae01602588`, `r4ReviewedHead=0de9a9db8980f25f7890000abb98b844bc3e7872`, `r4ImplementationSha=e2925f6c484e8d1020ee971a76b1477006747c1b`); superseded legacy paths `evals/reports/p19-context-retention-v1` and `evals/reports/p19-context-retention-r2`.
 - **Package Versions**: `deepagents=0.7.42`, `langchain-core=1.8.5`, `langgraph=1.2.24`
 - **Active Runtime Instruction Bundle**: `promptManifestSha256=87afc44e173e43147ddbb873fa530ec83b3546cb1ca8616e972022537e2baa03`
 - **Cases / Checkpoint Fixtures / Corpus Manifest SHA-256**: `95aac628fc943e6ab23e777ab3d74223a2e0bf86d3fca5577862e34eab394d09` / `b2b434ed97781ed56884cca8154df1d1ffc28e741bca6636487fd0d9b86d5da0` / `526e726a85f9f0b37412a764a29bbfb749add3a6e3328989ebb352a4908e046e`
 - **Reproduce Command**: `cd deepagents && .venv\Scripts\python.exe -m evals.cli context-retention --mode SCRIPTED --output-dir evals/reports/p19-context-retention-r3`
 - **Remaining Limitations**:
   1. `SCRIPTED` mode establishes deterministic behavioral-control integrity and engineering regressions ($0.0 spend), NOT live LLM semantic legal accuracy (`LIVE_ABLATION_NOT_RUN`).
-  2. Seeded Vietnamese-law cases remain `UNREVIEWED_SEEDED_FIXTURE` (`GENUINE_EXPERT_REVIEWED_GOLD_REQUIRED`); shared holdout/dev benchmark trials use deterministic scripted expectations and do not claim model generalization.
+  2. Seeded Vietnamese-law cases remain `UNREVIEWED_SEEDED_FIXTURE` (`GENUINE_EXPERT_REVIEWED_GOLD_REQUIRED`), and abridged/parent-clause fixture excerpts with `exactTextMatch=False` are explicitly flagged in provision lineage above; shared holdout/dev benchmark trials use deterministic scripted expectations and do not claim model generalization.
   3. Main paired baseline (`fc709c243`) uses documented in-process binding against `deepagents==0.7.42` + `langchain-core==1.8.5`, while matched-prompt ablation (`SAME_PROMPT_OFF` vs `SAME_PROMPT_ON`) isolates the preservation ledger toggle directly. Cross-PID SQLite-serde subprocess restart is verified in `tests/test_context_retention_p19.py`; `PostgresSaver` serialization roundtrip lives in `tests/test_assessment_root_checkpoint_durability.py` when PostgreSQL is configured (no full multi-worker PostgreSQL production crash-restart execution claimed).

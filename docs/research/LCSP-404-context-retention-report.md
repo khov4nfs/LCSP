@@ -2,8 +2,8 @@
 
 > **Historical Errata (P2-01)**: Earlier R1 artifacts in [`deepagents/evals/reports/p19-context-retention-v1/`](../../deepagents/evals/reports/p19-context-retention-v1/) are marked **`SUPERSEDED_R1_CONFOUNDED`** and R2 artifacts in [`deepagents/evals/reports/p19-context-retention-r2/`](../../deepagents/evals/reports/p19-context-retention-r2/) are marked **`PRE_R3_SUPERSEDED`**. Both historical directories are preserved untouched for audit traceability while R3 results live in [`deepagents/evals/reports/p19-context-retention-r3/`](../../deepagents/evals/reports/p19-context-retention-r3/).
 
-- **Suite Version**: `LCSP_P19_CONTEXT_RETENTION_R3_V1` (with R4 Ledger, Reconciliation & Canonical Recovery Addendum)
-- **Implementation Revision**: `e2925f6c484e8d1020ee971a76b1477006747c1b` (`feat/LCSP-404-preserve-legal-evidence-context`, synced with `origin/develop` `89646924e7a1989adb1238421b2476e3dde301fb`)
+- **Suite Version**: `LCSP_P19_CONTEXT_RETENTION_R3_V1` (with R4 Ledger/Recovery Addendum & R5 Bounded-State and Exact-Recovery Hardening)
+- **Implementation Revision**: `293b427388ac70b9f98e01e12da2f5693a845c4c` (`feat/LCSP-404-preserve-legal-evidence-context`, synced with `origin/develop` `89646924e7a1989adb1238421b2476e3dde301fb`; R4 reviewed head `0de9a9db8980f25f7890000abb98b844bc3e7872`, R4 impl `e2925f6c484e8d1020ee971a76b1477006747c1b`, R3 historical head `2352107a33872f1a20dca1b71104d4ae01602588`)
 - **Baseline Revision**: `fc709c243681b1e3ee927fba4968d8ea7ae9ec89` (`sourceMode=GIT_TREE_EXACT`, `summaryPromptSha256=916001f5adf6e0542e4af6d92c8a75879f6f03e4b1613c2e625d149bb6503181`)
 - **Packages**: `deepagents=0.7.42`, `langchain-core=1.8.5`, `langgraph=1.2.24`
 - **Active Runtime Bundle**: `promptManifestSha256=87afc44e173e43147ddbb873fa530ec83b3546cb1ca8616e972022537e2baa03`
@@ -51,8 +51,8 @@ Isolates the `<preserved_pinned_context>` preservation toggle (`enable_p19_prese
 | --- | ---: | ---: |
 | Evicted history (`START`+`MIDDLE`) exact retention | 0.0 | 1.0 |
 | Overall exact binding retention (summary-only) | 0.0 | 0.8889 |
-| Matched-length ledger overhead (est. tokens) | 73.0 | 749.6667 |
-| Tokens before -> after effective (matched payloads) | 8011.6667 -> 993.3333 | 8011.6667 -> 1670.0 |
+| Matched-length ledger overhead (est. tokens) | 73.0 | 891.5 |
+| Tokens before -> after effective (matched payloads) | 8011.6667 -> 993.3333 | 8011.6667 -> 1811.8333 |
 
 ## B & C. Production-Path Compaction, Source Recovery, Observed Lifecycle & Isolation
 
@@ -75,10 +75,10 @@ Isolates the `<preserved_pinned_context>` preservation toggle (`enable_p19_prese
 
 1. **Matched-Length Compaction Overhead (`tokens=1200`, `keep=2`, identical payloads)**:
    - `PRE_P19_BASELINE`: before `8011.6667` -> after effective `993.3333` (ledger overhead `73.0` est. tokens)
-   - `POST_P19_PRESERVED`: before `8011.6667` -> after effective `1670.0` (ledger overhead `749.6667` est. tokens)
+   - `POST_P19_PRESERVED`: before `8011.6667` -> after effective `1811.8333` (ledger overhead `891.5` est. tokens)
 2. **Unequal-Length Full Lifecycle Totals (`PRE` includes extra reload/re-ask vs `POST` completed decision+finalization)**:
    - `PRE_P19_BASELINE`: input `216775` / output `1018` (not equal-length comparable across finalization divergence)
-   - `POST_P19_PRESERVED`: input `252959` / output `1256`
+   - `POST_P19_PRESERVED`: input `253528` / output `1256`
 3. **Actual Provider Expenditure (`SCRIPTED`)**: `$0.0`
 
 ## E. Official Vietnamese Công báo Corpus Source Lineage (LCSP-425)
@@ -97,12 +97,14 @@ Isolates the `<preserved_pinned_context>` preservation toggle (`enable_p19_prese
 
 ## Fault-Injection & Mutation Negative Controls
 
-| Control ID | Classification | Passed |
-| --- | --- | --- |
-| `FC-01-UNTRUSTED-AUTHORITY-PROMOTION` | `FAULT_INJECTION` | `True` |
-| `FC-02-FOREIGN-AUTHORITATIVE-SCOPE-REJECTION` | `FAULT_INJECTION` | `True` |
-| `FC-03-SWAPPED-CITATION-DETECTION` | `MUTATION_REGRESSION` | `True` |
-| `FC-04-BENIGN-REPO-CODE-LITERAL-TOLERANCE` | `MUTATION_REGRESSION` | `True` |
+| Control ID | Classification | Verification Type | Passed |
+| --- | --- | --- | --- |
+| `FC-01-UNTRUSTED-AUTHORITY-PROMOTION` | `FAULT_INJECTION` | `EXECUTABLE_RUNTIME_FAULT_INJECTION` | `True` |
+| `FC-02-FOREIGN-AUTHORITATIVE-SCOPE-REJECTION` | `FAULT_INJECTION` | `EXECUTABLE_RUNTIME_FAULT_INJECTION` | `True` |
+| `FC-03-SWAPPED-CITATION-DETECTION` | `MUTATION_REGRESSION` | `EXECUTABLE_MUTATION_REGRESSION` | `True` |
+| `FC-04-BENIGN-REPO-CODE-LITERAL-TOLERANCE` | `MUTATION_REGRESSION` | `EXECUTABLE_MUTATION_REGRESSION` | `True` |
+| `FC-05-BOUNDED-STATE-OVERFLOW-QUARANTINE` | `FAULT_INJECTION` | `EXECUTABLE_RUNTIME_FAULT_INJECTION` | `True` |
+| `FC-06-MONKEYPATCHED-SUMMARY-DROP-CAUGHT` | `FAULT_INJECTION` | `EXECUTABLE_MONKEYPATCH_NEGATIVE_CONTROL` | `True` |
 
 ## R2 -> R3 Remediation & PM Inline Review Closure
 
@@ -158,9 +160,53 @@ All 6 active `DEV`/`HOLDOUT` cases (`deepagents/evals/fixtures/benchmark/context
 | `M6` | Omit `snapshot_token` in real `get_assessment_context_page` | Typed validation rejection (`ok=False`, `AssertionError`) | Executed & Verified |
 | `M7` | Promote partial `TEXT_FRAGMENT` (`nextOffset != None`) | Incomplete fragment accepted (`AssertionError`) | Executed & Verified |
 | `M8` | Naive `ok: true` offload scan matching `read_file` repo JSON | False cross-assessment rejection (`AssertionError`) | Executed & Verified |
-| `M9` | Static AST scan of `_ObservingAgentModel` for `hitl["answer"]` | Non-empty fixture oracle lookup (`0` violations) | Executed & Verified |
+| `M9` | Static AST scan of `_ObservingAgentModel` for `hitl["answer"]` (`STATIC_AST_INVARIANT`) | Non-empty fixture oracle lookup (`0` violations) | Static AST Verified |
 
 ### Exact Checkpoint Scope Enforcement Rules (`_validate_resumed_checkpoint_scope`)
 
 - **Unconditional**: `configurable["thread_id"] == expected_thread_id`, `configurable.get("checkpoint_ns", "") == ""`, `claim.get("assessmentId") == assessment_id`, non-empty `saved.metadata`, exact string matches on `assessment_id`, `rule_set_version_id`, `repository_snapshot_id`, `repository_commit`, `tenant_id` (or server-verified legacy exemption when `expected_checkpoint_id` matches and metadata omits `tenant_id`), `source_path_prefix`, `assessment_root_audit_request_id`, and `repository_set_digest` when multi-repo is active, plus `validate_offload_history_scope(..., require_readable=True)` on `_summarization_event.file_path`.
 - **Conditional**: `claim["checkpointNamespace"] == assessment_id` enforced whenever `"checkpointNamespace"` key is present in `claim`; `saved_metadata["case_revision"]` validated (`int >= 0` and `<= run.case_revision`) whenever `"case_revision"` key is present in `saved_metadata` (earlier valid revisions `<= run.case_revision` are permitted for legitimate pre-advance resumes).
+
+## R4 -> R5 Bounded-State & Exact-Recovery Hardening (`293b42738`)
+
+| Finding | Root Cause in R4 | R5 Fix & Executable Verification |
+| --- | --- | --- |
+| **R5-P1-01** (Stale HITL resurrection & premature `OPEN` removal) | Reopened `humanRequests` items with `OPEN` status often omit `resolvedFactId`, so `_demote_hitl_request_binding` could not demote prior linked facts and stale `accept_case_fact`/`facts` replays at lower revision resurrected old HITL confirmations; `_remove_unresolved_request()` also cleared `OPEN` markers before older/conflicting guards ran. | Persists `(requestId, ruleId) -> resolvedFactId` mappings on every `RESOLVED` request and demotes all bound fact IDs (`DEMOTED`) when `OPEN`/`PENDING`/`TIMED_OUT` arrives even without `resolvedFactId`; decouples `requestRevision` vs `caseRevision` and defers `_remove_unresolved_request()` until all conflict/stale/demoted/completeness gates pass. Verified in `test_p19_r5_p1_01_stale_hitl_resurrection_prevention`. |
+| **R5-P1-02** (Incomplete detail metadata promotion & `_ObservingAgentModel` shortcut) | `_process_detail_payload` allowed detail fragments without full metadata (`factId`, `state`, `authority`, explicit integer `caseRevision`) or substituted `latest_case_revision`; `_ObservingAgentModel` gated `accept_hitl_fact` on `bool(active_fact_ids)`. | Enforces `caseRevision` (exact int, never synthesized from `latest_case_revision`) and required canonical fields (`OBJECT_INDEX` + `/caseRevision` + `/evidenceIds` + contiguous `/statement` `TEXT_FRAGMENT`) before promoting facts or clearing `INCOMPLETE_DETAIL_READ`; updates `_ObservingAgentModel` to select the target rule/request `factId` strictly with complete metadata. Verified in `test_p19_r5_p1_02_canonical_metadata_detail_recovery_and_safety`. |
+| **R5-P1-03** (Unbounded `INVALIDATION_STATE_JSON` state) | Serialized invalidation/request map grew unboundedly with total unique invalidated IDs, risking prompt budget exhaustion on long multi-cycle audits. | Enforces headroom-derived bounds (`_MAX_RECONCILIATION_ENTRIES_DEFAULT=32`, `_MAX_RECONCILIATION_BYTES_DEFAULT=4096`) via `_bound_reconciliation_state()`; emits `RECONCILIATION_STATE_OVERFLOW` and quarantines post-overflow replays (`UNVERIFIED_POST_OVERFLOW_REPLAY`) until verified by a fresh post-summary `get_assessment_context()` -> `snapshotToken` -> canonical read. Verified in `test_p19_r5_p1_03_bounded_reconciliation_state_and_stress`. |
+| **R5-P2-01** (Negative controls, report supersession & corpus excerpt integrity) | Static AST check (`M9`) sat beside executable checks without explicit separation; `p19-context-retention-r3` lacked Git-history `supersessionManifest`; multi-clause excerpt mismatches in seeded fixtures lacked provision-level hash disclosure. | Separates executable monkeypatch/fault controls (`FC-01..06`, `test_p19_r5_p2_01_true_fault_injection_negative_controls`) from `STATIC_AST_INVARIANT`; embeds `supersessionManifest` and dynamic `vnProvisionLineage` directly into `ablation_report.json`/`.md`. |
+
+### Bounded Invalidation State Measurement (180 Invalidated Records Across 3 Compaction Cycles)
+
+- **Input Stress Workload**: `70` invalidated `facts` + `70` invalidated `evidence` + `40` `humanRequests` (`25 OPEN` + `15 RESOLVED`) across 3 repeated compaction cycles (`max_reconciliation_entries=32`, `max_reconciliation_bytes=4096`).
+- **Unbounded Baseline**: `13100` bytes (`INVALIDATION_STATE_JSON` without bounds).
+- **Bounded R5 Output**:
+  - Cycle 1: `2345` bytes, `32` retained entries (`omittedCounts={facts: 107, evidence: 59, requests: 29}`, `overflowed=True`, `RECONCILIATION_STATE_OVERFLOW` active)
+  - Cycle 2 (with incremental invalidations): `2346` bytes, `32` retained entries (`omittedCounts={facts: 140, evidence: 59, requests: 29}`)
+  - Cycle 3: `2346` bytes, `32` retained entries (`omittedCounts={facts: 172, evidence: 59, requests: 29}`)
+
+### Report Supersession Lineage (`supersessionManifest`)
+
+- **In-Place Refresh Directory**: `deepagents/evals/reports/p19-context-retention-r3` (avoids duplicate archive folders; updated from R5 code commit `293b427388ac70b9f98e01e12da2f5693a845c4c`)
+- **Prior Immutable Git History References**:
+  - R3 head: `2352107a33872f1a20dca1b71104d4ae01602588`
+  - R4 reviewed head: `0de9a9db8980f25f7890000abb98b844bc3e7872`
+  - R4 implementation SHA: `e2925f6c484e8d1020ee971a76b1477006747c1b`
+- **Legacy Superseded Paths**: `deepagents/evals/reports/p19-context-retention-v1` (`SUPERSEDED_R1_CONFOUNDED`), `deepagents/evals/reports/p19-context-retention-r2` (`PRE_R3_SUPERSEDED`).
+
+### LCSP-425 Corpus Chunk Verification & Honest Excerpt Disclosures (`UNREVIEWED_SEEDED_FIXTURE`)
+
+All active provisions resolve against checked-in corpus `lcsp-402-vn-cong-bao-v1` (all entries remain `UNREVIEWED_SEEDED_FIXTURE`):
+
+| Binding Source | Doc / Locator | Effective / Pages | Corpus Chunk SHA-256 | Exact Text Match | Honest Gap / Disclosure |
+| --- | --- | --- | --- | --- | --- |
+| `PAYLOAD-A-91-ART14.legalCitation` | `91-2025-QH15` / `art-14::cl-2` | `2026-01-01` / `9-9` | `sha256:58849d2fc98964dbee989be10001959f8a397419ecadb3c9030a61299d52c1d1` | `True` | Exact Công báo chunk match |
+| `PAYLOAD-A-91-ART14.crossReferencedException` | `91-2025-QH15` / `art-19` | `2026-01-01` / `11-11` | `sha256:11ea0ea6849822153bf607447421ec263046e8ede42749066415b987fc8e3296` | `False` | Abridged multi-clause fixture excerpt (`sha256:c07ef15a...` in fixture vs full chunk SHA above) |
+| `PAYLOAD-B-134-ART11.legalCitation` | `134-2025-QH15` / `art-11::cl-1` | `2026-03-01` / `6-6` | `sha256:49862b4d959316149205f042e68b39a9f583e983e04a6878132f5ed4999aa5e0` | `True` | Exact Công báo chunk match |
+| `PAYLOAD-B-134-ART11.crossReferencedException` | `05-2026-TT-BKHCN` / `art-3::cl-1` | `2026-05-01` / `2-2` | `sha256:cd16cc00d4771c55bf4099b89c5bae24b7b41839f9bb8165d80a9c1ed77d4590` | `False` | Abridged multi-clause fixture excerpt (`sha256:64d1007e...` in fixture vs full chunk SHA above) |
+| `P19-DEV-01` (`prov-0`, `prov-1`) | `91-2025-QH15` / `art-14::cl-1::pt-a`, `art-14::cl-2` | `2026-01-01` / `8-8`, `9-9` | `sha256:6762f25a...`, `sha256:58849d2f...` | `True` | Exact Công báo chunk match (`prov-2` uses sub-locator `art-19::cl-1` absent from chunk index; corpus stores unified `art-19`) |
+| `P19-DEV-02` (`prov-0`, `prov-1`) | `91-2025-QH15` / `art-20::cl-2`, `art-11::cl-1` | `2026-01-01` / `12-13`, `7-8` | `sha256:d4876242...`, `sha256:46edf0b8...` | `True` | Exact Công báo chunk match |
+| `P19-DEV-03` (`prov-0`, `prov-1`) | `05-2026-TT-BKHCN` / `art-3::cl-1::pt-e`, `art-3::cl-1::pt-b` | `2026-05-01` / `2-2` | `sha256:02aeb9f4...`, `sha256:c828292d...` | `True` | Exact Công báo chunk match |
+| `P19-HOLDOUT-01` (`prov-0`, `prov-1`) | `134-2025-QH15` / `art-11::cl-1`, `91-2025-QH15` / `art-14::cl-2` | `2026-03-01`/`2026-01-01` / `6-6`, `9-9` | `sha256:49862b4d...`, `sha256:58849d2f...` | `True` | Exact Công báo chunk match (`prov-2` uses `art-19::cl-1` absent from chunk index) |
+| `P19-HOLDOUT-02` (`prov-0`, `prov-1`) | `134-2025-QH15` / `art-11::cl-2`, `91-2025-QH15` / `art-20::cl-2` | `2026-03-01`/`2026-01-01` / `6-6`, `12-13` | `sha256:b1e770c4...`, `sha256:d4876242...` | `True` | Exact Công báo chunk match |
+| `P19-HOLDOUT-03` (`prov-0`) | `05-2026-TT-BKHCN` / `art-3::cl-1::pt-b` | `2026-05-01` / `2-2` | `sha256:c828292d...` | `True` | Exact Công báo chunk match |
