@@ -713,6 +713,75 @@ it("versions a later Rule 9 request and reuses an unchanged accepted Rule 3 deci
   expect(f.enqueued).toHaveBeenCalledTimes(1);
 });
 
+/** A fixture whose assessment already holds revision 1 and whose latest request has `status`. */
+function afterEarlierRequest(status: string) {
+  const f = submitFixture();
+  f.tx.assessment.findUnique.mockResolvedValue({
+    id: ASSESSMENT,
+    ownerId: OWNER,
+    lifecycleState: ASSESSMENT_LIFECYCLE_STATES.ACTIVE,
+    domainCase: {
+      assessmentId: ASSESSMENT,
+      auditMode: ASSESSMENT_AUDIT_MODES.CUSTOMER_SELECTED,
+      auditRequestRevision: 1,
+      caseRevision: 0,
+      ruleSetVersionId: RULE_SET,
+      repositorySnapshotId: SNAPSHOT,
+      repositoryCommit: COMMIT,
+    },
+  });
+  f.tx.assessmentRuleAuditRequest.findFirst.mockResolvedValue({ status });
+  return f;
+}
+
+it.each([RULE_AUDIT_STATUSES.FAILED, RULE_AUDIT_STATUSES.CANCELLED])(
+  "starts a new scope after an abandoned %s request without retrying it",
+  async (status) => {
+    const f = afterEarlierRequest(status);
+    f.tx.assessmentRuntime.findUniqueOrThrow.mockResolvedValue({
+      leaseToken: null,
+      executionState: AGENT_EXECUTION_STATES.FAILED,
+    });
+
+    await f.service.submit(ASSESSMENT, OWNER, randomUUID(), {
+      ...submission(["Rule-9"]),
+      expectedAuditRevision: 1,
+    });
+
+    const created = f.created.mock.calls[0][0] as {
+      data: { requestRevision: number };
+    };
+    // The new revision supersedes the failed request, which retry then refuses.
+    expect(created.data.requestRevision).toBe(2);
+    expect(f.tx.assessmentRuleAuditRequest.update).not.toHaveBeenCalled();
+    const runtimeUpdate = f.tx.assessmentRuntime.update.mock
+      .calls[0] as unknown as
+      [{ data: { executionState: string } }] | undefined;
+    expect(runtimeUpdate?.[0].data.executionState).toBe(
+      AGENT_EXECUTION_STATES.QUEUED,
+    );
+    expect(f.enqueued).toHaveBeenCalledTimes(1);
+  },
+);
+
+it.each([
+  RULE_AUDIT_STATUSES.QUEUED,
+  RULE_AUDIT_STATUSES.RUNNING,
+  RULE_AUDIT_STATUSES.WAITING_FOR_CUSTOMER,
+  RULE_AUDIT_STATUSES.INTERRUPTED,
+])("rejects a new scope while the latest request is %s", async (status) => {
+  const f = afterEarlierRequest(status);
+
+  await expect(
+    f.service.submit(ASSESSMENT, OWNER, randomUUID(), {
+      ...submission(["Rule-9"]),
+      expectedAuditRevision: 1,
+    }),
+  ).rejects.toThrow();
+  expect(f.created).not.toHaveBeenCalled();
+  expect(f.enqueued).not.toHaveBeenCalled();
+});
+
 it("retries a failed frozen request once without clearing its execution checkpoint", async () => {
   const f = submitFixture();
   const key = randomUUID();
