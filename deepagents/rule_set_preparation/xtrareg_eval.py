@@ -29,6 +29,9 @@ CRITICAL_ERROR_CODES = frozenset({
     "MISSING_EXCEPTION",
     "MODALITY_INVERSION",
     "MISSING_OBLIGATION",
+    "CHAIN_CONTEXT_SUPPORT_INVALID",
+    "CHAIN_MODIFIER_BINDING_EXCESS",
+    "QUALIFIER_REVIEW_REQUIRED",
 })
 _TOKEN_RE = re.compile(r"[a-z0-9]+")
 
@@ -191,7 +194,7 @@ def _project_packet(packet: dict[str, Any]) -> list[dict[str, Any]]:
 
     Business rules:
     - Only canonical operative claims anchor an obligation.
-    - Requirement bindings must preserve propositions and the typed claim closure.
+    - Requirement bindings must preserve propositions and the typed claim closure, including exact context support and no surplus condition/qualifier/exception bindings.
     - AssessmentRule linkage uses the canonical plural parent IDs.
 
     Execution flow:
@@ -230,6 +233,10 @@ def _project_packet(packet: dict[str, Any]) -> list[dict[str, Any]]:
         related_rules = rules.get(requirement.get("legalRequirementId"), [])
         closure = semantic_closure(graph, claim_id)
         chain_errors = []
+        context_claims = [
+            claims[entry["claimId"]] for entry in closure["claims"]
+            if entry["role"] != "OPERATIVE_PROPOSITION"
+        ]
         if not bindings:
             chain_errors.append("CHAIN_MISSING_REQUIREMENT")
         if len(bindings) > 1:
@@ -239,6 +246,25 @@ def _project_packet(packet: dict[str, Any]) -> list[dict[str, Any]]:
             bound = propositions[index] if 0 <= index < len(propositions) else {}
             if any(bound.get(key) != proposition.get(key) for key in ("actor", "modality", "action")):
                 chain_errors.append("CHAIN_PROPOSITION_DRIFT")
+            # An extra condition, qualifier or exception can silently narrow/broaden
+            # a duty even when all required closure members are still present.
+            # Compare the modifier profile, not unrelated definitions/context of
+            # another compatible aggregated anchor.
+            modifier_roles = {"APPLICABILITY_CONDITION", "QUALIFIER", "EXCEPTION"}
+            expected_modifiers = {
+                (entry["claimId"], entry["role"]) for entry in closure["claims"]
+                if entry["role"] in modifier_roles
+            }
+            actual_modifiers = [
+                (binding["claimId"], binding["role"]) for binding in requirement["claimBindings"]
+                if binding["role"] in modifier_roles
+            ]
+            if set(actual_modifiers) - expected_modifiers or len(actual_modifiers) != len(set(actual_modifiers)):
+                chain_errors.append("CHAIN_MODIFIER_BINDING_EXCESS")
+            for role in modifier_roles:
+                indices = [binding["index"] for binding in requirement["claimBindings"] if binding["role"] == role]
+                if sorted(indices) != list(range(len(requirement.get(ROLE_FIELDS[role], [])))):
+                    chain_errors.append("CHAIN_MODIFIER_BINDING_EXCESS")
             for entry in closure["claims"]:
                 role = entry["role"]
                 if role == "OPERATIVE_PROPOSITION":
@@ -284,6 +310,11 @@ def _project_packet(packet: dict[str, Any]) -> list[dict[str, Any]]:
             "modality": proposition.get("modality") or claim["claimType"],
             "applicability": applicability,
             "exceptions": requirement.get("exceptions", []),
+            "qualifiers": requirement.get("qualifiers", []),
+            "contextSupport": [
+                {"sourceNodeIds": context["sourceNodeIds"], "sourceSupport": context.get("sourceSupport")}
+                for context in context_claims
+            ],
             "hasClaim": True,
             "hasRequirement": bool(bindings),
             "hasAssessmentRule": bool(related_rules),
@@ -344,6 +375,7 @@ def _normalize_predictions(candidate: dict[str, Any]) -> tuple[str, list[dict[st
                 "action": item.get("action") or req.get("action") or "",
                 "applicability": item.get("applicability") or req.get("applicability") or {"mode": "UNCONDITIONAL", "conditions": []},
                 "exceptions": list(item.get("exceptions") or req.get("exceptions") or []),
+                "qualifiers": list(item.get("qualifiers") or req.get("qualifiers") or []),
                 "hasClaim": bool(item.get("sourceNodeIds")),
                 "hasRequirement": bool(req),
                 "requirementType": req.get("requirementType") or item.get("modality") or "",
@@ -386,6 +418,7 @@ def _normalize_predictions(candidate: dict[str, Any]) -> tuple[str, list[dict[st
                     or {"mode": "CONDITIONAL" if frame.get("trigger") else "UNCONDITIONAL", "conditions": [frame["trigger"]] if frame.get("trigger") else []}
                 ),
                 "exceptions": list(claim.get("exceptions") or ([frame["exception"]] if frame.get("exception") else [])),
+                "qualifiers": list((req or {}).get("qualifiers") or claim.get("qualifiers") or []),
                 "hasClaim": True,
                 "hasRequirement": req is not None,
                 "requirementType": (req.get("requirementType") if req else None) or claim.get("claimType") or "",
@@ -441,7 +474,7 @@ def _meaning_differences(
 
     Business rules:
     - Diagnostic agreement requires exact action, applicability and exception fields.
-    - Extra conditions and exceptions can change who is subject to the obligation.
+    - Extra conditions and exceptions can change who is subject to the obligation. Optional reviewed qualifiers preserve performance timing and state; absent annotations are not assumed empty. Canonical modifier support must resolve independently of the operative citation.
 
     Execution flow:
     1. Compare the action and complete applicability structure.
@@ -466,6 +499,12 @@ def _meaning_differences(
         errors.append("MISSING_EXCEPTION")
     if observed - expected:
         errors.append("EXCEPTION_REVIEW_REQUIRED")
+    # Compare only explicitly annotated qualifier fields; historical gold did
+    # not label timing/state qualifiers, so absence of an annotation is unknown.
+    if "qualifiers" in gold and prediction.get("qualifiers", []) != gold["qualifiers"]:
+        errors.append("QUALIFIER_REVIEW_REQUIRED")
+    if any(not _is_grounded(context, source_nodes) for context in prediction.get("contextSupport", [])):
+        errors.append("CHAIN_CONTEXT_SUPPORT_INVALID")
     # An existing node establishes reference integrity. The annotated quote
     # must also be present in the supplied evidence before it receives credit.
     citation = gold["citation"]
@@ -641,7 +680,7 @@ def _score_subset(
         if "APPLICABILITY_MISMATCH" not in semantic_errors:
             applicability_correct += 1
         preserved_exception_total += preserved_here
-        for code in CRITICAL_ERROR_CODES.intersection(semantic_errors):
+        for code in CRITICAL_ERROR_CODES.intersection(case_errors):
             critical_counts[code] += 1
 
         # Score every duplicate for review while retaining one metric row per
@@ -729,8 +768,28 @@ def _score_subset(
                 ),
             })
 
+    # Count affected observation rows per group; one row may belong to multiple
+    # groups. These are diagnostic errors, not independently reviewed accuracy.
+    relation_groups = {
+        "conditions": {"APPLICABILITY_MISMATCH", "MISSING_EXCEPTION", "EXCEPTION_REVIEW_REQUIRED"},
+        "actions": {"ACTION_REVIEW_REQUIRED", "ACTOR_MISMATCH", "MODALITY_INVERSION", "MISSING_OBLIGATION"},
+        "temporalState": {"QUALIFIER_REVIEW_REQUIRED"},
+        "referencesAndClosure": {"CITATION_REVIEW_REQUIRED", "UNGROUNDED_OBLIGATION",
+                                 "CHAIN_CONTEXT_SUPPORT_INVALID", "CHAIN_CONTEXT_DRIFT",
+                                 "CHAIN_MODIFIER_BINDING_EXCESS"},
+    }
+    relation_errors = {
+        group: sum(bool(codes.intersection(row["errorCodes"])) for row in failed_cases)
+        for group, codes in relation_groups.items()
+    }
     return {
         "split": split_name,
+        "relationFidelityDiagnostics": {
+            "unit": "FAILED_OBSERVATION_ROWS",
+            "errorCounts": relation_errors,
+            "qualifierAnnotatedGoldCount": sum("qualifiers" in item for item in obligations),
+            "semanticAcceptance": "NOT_ESTABLISHED",
+        },
         "denominators": {
             "totalGoldObligations": total_gold,
             "totalPredictedObligations": total_predicted,
@@ -913,6 +972,10 @@ def compare_direct_draft_vs_preparation(
         "exceptionPreservationDelta": p_hold["exceptionPreservationRate"] - d_hold["exceptionPreservationRate"],
         "duplicationRateDelta": p_hold["duplicationRate"] - d_hold["duplicationRate"],
         "criticalErrorDelta": p_crit - d_crit,
+        "relationErrorCountDeltas": {
+            group: count - direct_report["splits"]["HOLDOUT"]["relationFidelityDiagnostics"]["errorCounts"][group]
+            for group, count in prep_report["splits"]["HOLDOUT"]["relationFidelityDiagnostics"]["errorCounts"].items()
+        },
     }
 
     # Deltas describe the supplied artifacts. A diagnostic comparison cannot
