@@ -548,6 +548,8 @@ def test_unresolved_unknown_answer_stays_open_with_no_forced_decision(tmp_path):
     class UnresolvedClient(FakeClient):
         def __init__(self) -> None:
             super().__init__()
+            self.staged_unknown_answers: list[dict] = []
+            self.staged_checkpoint_id: str | None = None
             self.rule_set_override = _scenario_rule_set(
                 applicability_logic="ALL",
                 conditions=["System does NOT transfer personal data outside the jurisdiction"],
@@ -562,16 +564,9 @@ def test_unresolved_unknown_answer_stays_open_with_no_forced_decision(tmp_path):
                         "requestId": self.open_requests[0],
                         "status": "OPEN",
                         "resolvedFactId": None,
-                        "checkpointId": "cp-unknown-1",
+                        "checkpointId": self.staged_checkpoint_id,
                         "requestRevision": 0,
-                        "answers": [
-                            {
-                                "doesNotKnow": True,
-                                "answer": None,
-                                "checkpointId": "cp-unknown-1",
-                                "requestRevision": 0,
-                            }
-                        ],
+                        "answers": list(self.staged_unknown_answers),
                     }
                 ]
             return ctx
@@ -583,8 +578,6 @@ def test_unresolved_unknown_answer_stays_open_with_no_forced_decision(tmp_path):
 
     client = UnresolvedClient()
     run = _run(tmp_path, client)
-    run.human_answer_review_request_ids = {"99999999-9999-4999-8999-999999999999"}
-    run.human_answer_review_checkpoint_id = "cp-unknown-1"
     config = {"configurable": {"thread_id": THREAD}}
     question = {
         "assessment_rule_id": "ER-1",
@@ -608,6 +601,27 @@ def test_unresolved_unknown_answer_stays_open_with_no_forced_decision(tmp_path):
     assert len(paused["__interrupt__"]) == 1
     human_calls_before = [body for kind, body in client.calls if kind == "human"]
     assert len(human_calls_before) == 1
+
+    # Before staging the server answer, the request is OPEN with no answers and no review authorization.
+    pre_answer_ctx = client.context()
+    assert pre_answer_ctx["humanRequests"][0]["status"] == "OPEN"
+    assert pre_answer_ctx["humanRequests"][0]["answers"] == []
+    assert pre_answer_ctx["humanRequests"][0]["resolvedFactId"] is None
+    assert run.human_answer_review_request_ids == set()
+    assert run.human_answer_review_checkpoint_id is None
+
+    # Stage the authoritative UNKNOWN answer and matching checkpoint/revision only after the initial pause.
+    client.staged_checkpoint_id = "cp-unknown-1"
+    client.staged_unknown_answers = [
+        {
+            "doesNotKnow": True,
+            "answer": None,
+            "checkpointId": "cp-unknown-1",
+            "requestRevision": 0,
+        }
+    ]
+    run.human_answer_review_request_ids = {"99999999-9999-4999-8999-999999999999"}
+    run.human_answer_review_checkpoint_id = "cp-unknown-1"
 
     resumed = agent.invoke(Command(resume={paused["__interrupt__"][0].id: {"doesNotKnow": True}}), config)
     assert len(resumed["__interrupt__"]) == 1
