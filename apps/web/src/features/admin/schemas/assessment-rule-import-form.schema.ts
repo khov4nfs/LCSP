@@ -6,16 +6,18 @@ import {
 import {
   ASSESSMENT_RULE_IMPORT_FILE_ISSUES as ISSUES,
   ASSESSMENT_RULE_IMPORT_MAX_FILES,
+  ASSESSMENT_RULE_IMPORT_REASON_MAX,
 } from "../config/legal-rule-catalog.config";
 
 /**
  * Business purpose: Keep the chosen import files as the single form value the Admin checks and imports.
  * Business rules:
  * - At least one and at most ASSESSMENT_RULE_IMPORT_MAX_FILES documents; the full v1 contract is checked per document by the parser below, not duplicated here.
+ * - Choosing Admin self-attestation requires a non-blank reason, mirroring the API contract's bounded reason.
  * Execution flow:
- * 1. Validate the file list shape; the dialog derives per-document status from the same text.
+ * 1. Validate the file list shape and, when self-attestation is chosen, its reason; the dialog derives per-document status from the same text.
  * Failure cases:
- * - An empty or oversized selection fails with a message key resolved from @lcsp/i18n.
+ * - An empty or oversized selection, or self-attestation without a reason, fails with a message key resolved from @lcsp/i18n.
  * Side effects:
  * - Pure validation; nothing is read from disk or sent.
  */
@@ -29,6 +31,16 @@ export const assessmentRuleImportFormSchema = z.object({
     )
     .min(1, "importNoFiles")
     .max(ASSESSMENT_RULE_IMPORT_MAX_FILES, "importTooManyFiles"),
+  selfAttest: z.boolean(),
+  selfAttestReason: z.string().max(ASSESSMENT_RULE_IMPORT_REASON_MAX, "importSelfAttestReasonTooLong"),
+}).superRefine((value, context) => {
+  // Self-attestation is an explicit statement, so it is never accepted without the Admin's stated reason.
+  if (value.selfAttest && value.selfAttestReason.trim().length === 0)
+    context.addIssue({
+      code: "custom",
+      path: ["selfAttestReason"],
+      message: "importSelfAttestReasonRequired",
+    });
 });
 
 export type AssessmentRuleImportIssue = (typeof ISSUES)[keyof typeof ISSUES];
@@ -76,4 +88,31 @@ export function parseAssessmentRuleImportDocument(
   )
     return { ok: false, name: document.name, issue: ISSUES.STALE_REVISION };
   return { ok: true, name: document.name, request: parsed.data };
+}
+
+/**
+ * Business purpose: Attach the Admin's self-attestation to an import request when the Admin chose it in the dialog.
+ * Business rules:
+ * - A chosen attestation always carries the trimmed reason and the explicit confirmation flag required by the contract; the server decides whether it is acceptable.
+ * - When it was not chosen the document is sent unchanged, so an attestation already written in the file is preserved, never invented or removed.
+ * Execution flow:
+ * 1. Return the request as is when self-attestation was not chosen.
+ * 2. Otherwise return a copy carrying the confirmation and reason.
+ * Failure cases:
+ * - None here; a blank reason is rejected earlier by the form schema, and the API rejects a malformed attestation.
+ * Side effects:
+ * - Pure; the supplied request is not mutated.
+ */
+export function withSelfAttestation(
+  request: AssessmentRuleImportRequest,
+  choice: { selfAttest: boolean; selfAttestReason: string },
+): AssessmentRuleImportRequest {
+  if (!choice.selfAttest) return request;
+  return {
+    ...request,
+    selfAttestation: {
+      confirmsSelfAttestation: true,
+      reason: choice.selfAttestReason.trim(),
+    },
+  };
 }

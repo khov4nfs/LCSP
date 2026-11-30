@@ -4184,7 +4184,7 @@ export const viPages = {
     activate: "Kích hoạt phiên bản",
     activateTitle: "Kích hoạt Phiên bản nguồn pháp lý này?",
     activateDescription:
-      "Phiên bản hiện tại sẽ được thay thế. Một lượt chuẩn bị Bộ quy tắc mới sẽ bắt đầu cho phiên bản này.",
+      "Phiên bản hiện tại sẽ được thay thế. Việc chuẩn bị quy tắc không tự bắt đầu; quản trị viên sẽ khởi chạy riêng.",
     confirmActivate: "Kích hoạt phiên bản",
     activating: "Đang kích hoạt…",
     discardDraft: "Loại bỏ bản nháp",

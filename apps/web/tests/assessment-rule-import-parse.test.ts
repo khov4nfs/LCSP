@@ -2,7 +2,11 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { ASSESSMENT_RULE_IMPORT_FILE_ISSUES as ISSUES } from "../src/features/admin/config/legal-rule-catalog.config";
-import { parseAssessmentRuleImportDocument } from "../src/features/admin/schemas/assessment-rule-import-form.schema";
+import {
+  assessmentRuleImportFormSchema,
+  parseAssessmentRuleImportDocument,
+  withSelfAttestation,
+} from "../src/features/admin/schemas/assessment-rule-import-form.schema";
 
 const catalogId = "00000000-0000-4000-8000-0000000000c1";
 const sourceId = "00000000-0000-4000-8000-0000000000a1";
@@ -56,4 +60,54 @@ test("an Admin self-attestation in the document is sent through unchanged", () =
       confirmsSelfAttestation: true,
       reason: "đã rà soát",
     });
+});
+
+test("the form requires a reason only when self-attestation is chosen", () => {
+  const documents = [{ name: "doc.json", text: "{}" }];
+  assert.equal(
+    assessmentRuleImportFormSchema.safeParse({
+      documents,
+      selfAttest: false,
+      selfAttestReason: "",
+    }).success,
+    true,
+  );
+  const blank = assessmentRuleImportFormSchema.safeParse({
+    documents,
+    selfAttest: true,
+    selfAttestReason: "   ",
+  });
+  assert.equal(blank.success, false);
+  assert.equal(
+    blank.success ? null : blank.error.issues[0]?.message,
+    "importSelfAttestReasonRequired",
+  );
+  assert.equal(
+    assessmentRuleImportFormSchema.safeParse({
+      documents,
+      selfAttest: true,
+      selfAttestReason: "đã rà soát",
+    }).success,
+    true,
+  );
+});
+
+test("withSelfAttestation adds the trimmed reason only when chosen and keeps a file's own attestation otherwise", () => {
+  const base = { schemaVersion: 1, items: [], excludedItems: [] } as never;
+  const chosen = withSelfAttestation(base, {
+    selfAttest: true,
+    selfAttestReason: "  đã rà soát  ",
+  });
+  assert.deepEqual(chosen.selfAttestation, {
+    confirmsSelfAttestation: true,
+    reason: "đã rà soát",
+  });
+  const own = {
+    ...(base as object),
+    selfAttestation: { confirmsSelfAttestation: true, reason: "từ file" },
+  } as never;
+  assert.equal(
+    withSelfAttestation(own, { selfAttest: false, selfAttestReason: "x" }),
+    own,
+  );
 });
