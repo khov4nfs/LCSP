@@ -226,3 +226,8 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: The owner predicate lived only in an application-side comparison after `findUnique`, so the persistence query could materialize another customer's row even though the response was masked.
 - **Resolution & Invariant**: Put both assessment ID and actor owner ID into the database read predicate, retaining the existing masked 404. A regression test must assert the Prisma query shape and that an id-only lookup is never called. Owner/resource scoping applies before hydration, not merely before response serialization.
 
+### [2026-11-30] [WORKER/DEPENDENCY-TRIAD-RESOLUTION] Isolated Deepagents Bump Broke CI Install
+- **Context / Symptom**: PR CI could not install the worker because `deepagents==0.7.42` required `langchain-core>=1.8.5` and `langgraph>=1.2.24`, while the project pinned `1.8.1` and `1.2.18`.
+- **Root Cause**: An automated single-package bump was merged without resolving the three coupled Python packages as one stack; local tests using an existing virtual environment did not exercise a fresh editable install.
+- **Resolution & Invariant**: Restore the last compatible `deepagents==0.7.38` pin, regenerate `uv.lock`, and verify the dev dependency resolver. Upgrade the triad together in a dedicated follow-up with fresh-environment tests.
+
