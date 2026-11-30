@@ -36,7 +36,8 @@ import {
   legalRuleCatalogKey,
   useLegalRuleCatalogs,
   useLegalRuleSourceProvisions,
-  useImportLegalRuleSourceProvision,
+  useLegalRuleSourceProvisionIdentities,
+  useImportLegalRuleSourceProvisions,
 } from "@/lib/api/legal-rule-catalog-queries";
 import { ApiRequestError, apiValidated } from "@/lib/api/api-request";
 import { catalogMessage as t } from "../../utils/legal-rule-catalog-message";
@@ -45,15 +46,11 @@ import {
   formatLegalProvisions,
   formatLocator,
 } from "../../utils/legal-rule-formatter";
-
-interface SelectedProvisionItem {
-  sourceVersionId: string;
-  legalRuleId: string;
-  locator: string;
-  documentId: string;
-  documentTitle: string;
-  description: string;
-}
+import {
+  addDocumentIdentitiesToSelection,
+  buildProvisionImportBatches,
+} from "../../utils/legal-rule-source-selection";
+import type { SelectedProvisionItem } from "../../types/legal-rule-source-selection.types";
 
 export interface LegalRuleSourcePickerDialogProps {
   open: boolean;
@@ -75,12 +72,12 @@ export interface LegalRuleSourcePickerDialogProps {
  * 1. Discover available legal source versions and resolve the target catalog.
  * 2. Query document files belonging to the selected legal source version.
  * 3. On document click, query server-composed eligible leaf provisions with pagination.
- * 4. Allow granular single-rule, page-wide, and cross-file multi-selection.
- * 5. On confirmation, resolve one pinned catalog per selected source version and sequentially import each selected leaf.
+ * 4. Allow granular single-rule, whole-open-file, and cross-file multi-selection.
+ * 5. On confirmation, resolve one pinned catalog per selected source version and import the selected leaves in bounded batches.
  * Failure cases:
  * - Source query failure renders an error state; provisions without EFFECTIVE source status remain unselectable and are explained; save failure interrupts subsequent writes and surfaces an alert.
  * Side effects:
- * - Emits multiple rule creation API requests and advances catalog revisions; closes dialog on completion.
+ * - Emits one batch import request per bounded group and advances the catalog revision once per batch; closes dialog on completion.
  */
 export function LegalRuleSourcePickerDialog({
   open,
@@ -148,7 +145,8 @@ export function LegalRuleSourcePickerDialog({
   } | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
 
-  const importProvisionMutation = useImportLegalRuleSourceProvision();
+  const importProvisionsMutation = useImportLegalRuleSourceProvisions();
+  const identitiesMutation = useLegalRuleSourceProvisionIdentities();
 
   const activeDoc = useMemo(() => {
     if (!documents.length) return null;
@@ -159,9 +157,12 @@ export function LegalRuleSourcePickerDialog({
     effectiveVersionId,
     activeDoc?.documentId ?? "",
     provisionPage,
+    // Hide rules already added to this catalog so re-opening only offers what is left.
+    targetCatalog?.id,
   );
   const provisions = provisionsQuery.data?.items ?? [];
   const totalProvisionCount = provisionsQuery.data?.total ?? 0;
+  const alreadyInCatalogCount = provisionsQuery.data?.alreadyInCatalogCount ?? 0;
   const hasNonEffectiveStatus =
     provisionsQuery.data?.limitations.some(
       (limitation) =>
@@ -217,33 +218,39 @@ export function LegalRuleSourcePickerDialog({
         locator: provision.locator,
         documentId: document.documentId,
         documentTitle: document.title,
-        description: provision.description,
       });
     }
     setSelectedProvisions(next);
   }
 
   /**
-   * Business purpose: Select every eligible leaf shown on the current server page.
-   * Business rules: The server projection excludes unclassified and ineligible chunks; parent selections expand only when the server marks a substantive parent as a leaf.
-   * Execution flow: Add each visible leaf by its stable identity while retaining other page/document selections.
-   * Failure cases: An absent document or empty page is a no-op.
-   * Side effects: Updates dialog-local selection state only.
+   * Business purpose: Select every eligible leaf of the open source file, across all of its pages, in one click.
+   * Business rules: Eligibility comes from the server projection, so unclassified and non-EFFECTIVE text is never selected; other files' selections are kept.
+   * Execution flow: Capture the open file, ask the API for all its leaf identities, then merge them into the selection.
+   * Failure cases: An absent file is a no-op; a failed read shows an alert and leaves the selection unchanged.
+   * Side effects: One read-only API request and dialog-local selection state; nothing is imported.
    */
-  function selectAllInCurrentPage() {
+  async function selectAllInActiveDocument() {
     if (!activeDoc) return;
-    const next = new Map(selectedProvisions);
-    for (const provision of provisions) {
-      next.set(provision.legalRuleId, {
-        sourceVersionId: provision.sourceVersionId,
-        legalRuleId: provision.legalRuleId,
-        locator: provision.locator,
-        documentId: activeDoc.documentId,
-        documentTitle: activeDoc.title,
-        description: provision.description,
+    // Capture the file now so switching files mid-request cannot misattribute the identities.
+    const requested = activeDoc;
+    setSaveError(null);
+    try {
+      const identities = await identitiesMutation.mutateAsync({
+        sourceVersionId: effectiveVersionId,
+        documentId: requested.documentId,
+        // Skip rules the catalog already holds so a repeat "select all" adds only new ones.
+        ...(targetCatalog ? { catalogId: targetCatalog.id } : {}),
       });
+      setSelectedProvisions((current) =>
+        addDocumentIdentitiesToSelection(current, {
+          ...identities,
+          documentTitle: requested.title,
+        }),
+      );
+    } catch {
+      setSaveError(t("selectAllInDocumentFailed"));
     }
-    setSelectedProvisions(next);
   }
 
   /**
@@ -268,69 +275,77 @@ export function LegalRuleSourcePickerDialog({
   }
 
   /**
-   * Business purpose: Import each selected eligible leaf into the catalog pinned to its exact source version.
-   * Business rules: Every import sends only document/leaf identity and the current catalog revision; the backend recomposes legal text and citations.
-   * Execution flow: Group selections by source version, find or create each matching catalog, then import each leaf sequentially while advancing the revision.
-   * Failure cases: Any source, catalog, revision or citation rejection stops later writes and leaves selections available for review.
+   * Business purpose: Import every selected eligible leaf into the catalog pinned to its exact source version, fast enough for a whole file.
+   * Business rules: Imports send only document/leaf identity and the current catalog revision; the backend recomposes legal text and citations and each batch is all-or-nothing.
+   * Execution flow: Split selections into bounded per-source-version batches, find or create each matching catalog, then send batches sequentially while advancing the revision, and refresh catalog reads once at the end.
+   * Failure cases: Any source, catalog, revision or citation rejection stops later batches and leaves selections available for review; batches already saved stay saved.
    * Side effects: Creates a missing editable catalog, saves selected LegalRules, advances catalog revisions, and closes the dialog after all writes succeed.
    */
   async function handleImport() {
     if (selectedProvisions.size === 0) return;
-    const items = Array.from(selectedProvisions.values());
-    setSavingProgress({ current: 0, total: items.length });
+    const batches = buildProvisionImportBatches(
+      Array.from(selectedProvisions.values()),
+      LEGAL_RULE_LIMITS.importBatchItems,
+    );
+    const total = selectedProvisions.size;
+    setSavingProgress({ current: 0, total });
     setSaveError(null);
 
     try {
       let completed = 0;
-      const bySource = new Map<string, SelectedProvisionItem[]>();
-      for (const item of items) {
-        bySource.set(item.sourceVersionId, [
-          ...(bySource.get(item.sourceVersionId) ?? []),
-          item,
-        ]);
-      }
-      for (const [sourceVersionId, provisionsForSource] of bySource) {
-        let catalog = catalogsQuery.data?.find(
-          (candidate) =>
-            candidate.id === catalogId &&
-            candidate.legalSourceVersionId === sourceVersionId,
-        ) ?? catalogsQuery.data?.find(
-          (candidate) => candidate.legalSourceVersionId === sourceVersionId,
-        );
-        if (!catalog) {
-          const src = availableSources.find(
-            (source) => source.versionId === sourceVersionId,
-          );
-          catalog = await apiValidated(
-            "/api/admin/legal-rule-catalog",
-            legalRuleCatalogSchema,
-            {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                version: `${src?.versionName ?? "source"}-catalog`,
-                legalSourceVersionId: sourceVersionId,
-              }),
-            },
-          );
+      // The catalog and its revision are tracked per source version across that version's batches.
+      const catalogRevisions = new Map<
+        string,
+        { id: string; revision: number }
+      >();
+      for (const batch of batches) {
+        let target = catalogRevisions.get(batch.sourceVersionId);
+        if (!target) {
+          let catalog =
+            catalogsQuery.data?.find(
+              (candidate) =>
+                candidate.id === catalogId &&
+                candidate.legalSourceVersionId === batch.sourceVersionId,
+            ) ??
+            catalogsQuery.data?.find(
+              (candidate) =>
+                candidate.legalSourceVersionId === batch.sourceVersionId,
+            );
+          if (!catalog) {
+            const src = availableSources.find(
+              (source) => source.versionId === batch.sourceVersionId,
+            );
+            catalog = await apiValidated(
+              "/api/admin/legal-rule-catalog",
+              legalRuleCatalogSchema,
+              {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  version: `${src?.versionName ?? "source"}-catalog`,
+                  legalSourceVersionId: batch.sourceVersionId,
+                }),
+              },
+            );
+          }
+          target = { id: catalog.id, revision: catalog.revision };
+          catalogRevisions.set(batch.sourceVersionId, target);
         }
-        let currentRev = catalog.revision;
-        for (const item of provisionsForSource) {
-          completed += 1;
-          setSavingProgress({ current: completed, total: items.length });
-          const result = await importProvisionMutation.mutateAsync({
-            catalogId: catalog.id,
-            documentId: item.documentId,
-            locator: item.locator,
-            expectedRevision: currentRev,
-          });
-          currentRev = result.catalogRevision;
-        }
+        const result = await importProvisionsMutation.mutateAsync({
+          catalogId: target.id,
+          items: batch.items,
+          expectedRevision: target.revision,
+        });
+        target.revision = result.catalogRevision;
+        completed += batch.items.length;
+        setSavingProgress({ current: completed, total });
       }
 
       await queryClient.invalidateQueries({ queryKey: legalRuleCatalogKey });
       setSelectedProvisions(new Map());
       setSavingProgress(null);
+      // Added rules disappear from the list, so the old page number may no longer exist.
+      setProvisionPage(1);
       onImported?.();
       onOpenChange(false);
     } catch (err: unknown) {
@@ -473,6 +488,9 @@ export function LegalRuleSourcePickerDialog({
                     </h4>
                     <p className="text-xs text-muted-foreground">
                       {totalProvisionCount} {t("eligibleLeafProvisions")} · {t("page")} {provisionPage}/{totalPages}
+                      {alreadyInCatalogCount > 0
+                        ? ` · ${alreadyInCatalogCount} ${t("provisionsAlreadyInCatalog")}`
+                        : ""}
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
@@ -480,10 +498,20 @@ export function LegalRuleSourcePickerDialog({
                       size="sm"
                       variant="outline"
                       className="h-8 text-xs"
-                      onClick={selectAllInCurrentPage}
-                      disabled={!provisions.length || savingProgress !== null}
+                      onClick={() => void selectAllInActiveDocument()}
+                      disabled={
+                        !activeDoc ||
+                        !totalProvisionCount ||
+                        identitiesMutation.isPending ||
+                        savingProgress !== null
+                      }
                     >
-                      {t("selectAllInPage")}
+                      {identitiesMutation.isPending ? (
+                        <Loader2Icon className="mr-2 size-3 animate-spin" />
+                      ) : null}
+                      {identitiesMutation.isPending
+                        ? t("selectingAllInDocument")
+                        : t("selectAllInDocument")}
                     </Button>
                     <Button
                       size="sm"
@@ -517,9 +545,11 @@ export function LegalRuleSourcePickerDialog({
                 ) : provisions.length === 0 ? (
                   <p className="py-8 text-center text-sm text-muted-foreground">
                     {t(
-                      hasNonEffectiveStatus
-                        ? "noEligibleEffectiveProvisions"
-                        : "noChunksInDocument",
+                      alreadyInCatalogCount > 0
+                        ? "allProvisionsAlreadyInCatalog"
+                        : hasNonEffectiveStatus
+                          ? "noEligibleEffectiveProvisions"
+                          : "noChunksInDocument",
                     )}
                   </p>
                 ) : (
@@ -669,7 +699,8 @@ export function LegalRuleSourcePickerDialog({
               {savingProgress ? (
                 <>
                   <Loader2Icon className="mr-2 size-4 animate-spin" />
-                  Đang thêm ({savingProgress.current}/{savingProgress.total})…
+                  {t("addingRulesProgress")} ({savingProgress.current}/
+                  {savingProgress.total})…
                 </>
               ) : (
                 <>

@@ -253,6 +253,11 @@ export function composeLegalSourceProvisions(input: {
     }),
   );
   const items: LegalRuleSourceProvision[] = [];
+  // Segments are compared one by one, so join with a delimiter that cannot occur inside a segment.
+  const parentPrefixes = new Set<string>();
+  for (const candidate of sourceGroups)
+    for (let length = 1; length < candidate.segments.length; length += 1)
+      parentPrefixes.add(candidate.segments.slice(0, length).join("\u0000"));
 
   /**
    * Business purpose: Reassemble exact persisted text parts for one logical provision.
@@ -287,13 +292,9 @@ export function composeLegalSourceProvisions(input: {
       );
       continue;
     }
-    const hasDescendant = sourceGroups.some(
-      (candidate) =>
-        candidate.segments.length > group.segments.length &&
-        group.segments.every(
-          (segment, index) => candidate.segments[index] === segment,
-        ),
-    );
+    // Why: A group has descendants exactly when it is a strict prefix of another group's path.
+    // How: The prefix set was built once up front, replacing a rescan of every group per group.
+    const hasDescendant = parentPrefixes.has(group.segments.join("\u0000"));
     const articleNumberValue = hierarchyText(
       group.hierarchy.articleNumber,
       true,

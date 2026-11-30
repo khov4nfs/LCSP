@@ -267,6 +267,8 @@ class RootRun:
     response_language: str = "en"
     tenant_id: str | None = None
     prompt_manifest: dict[str, Any] | None = None
+    # Actual registered graph tool names observed on each Root invocation (distinguishes delegation arms).
+    runtime_tool_inventory: list[str] = field(default_factory=list)
     internal_model_manifests: dict[str, dict[str, Any]] = field(default_factory=dict)
     used_skill_hashes: dict[str, str] = field(default_factory=dict)
     human_answer_review_checkpoint_id: str | None = None

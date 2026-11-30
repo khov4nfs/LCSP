@@ -263,3 +263,90 @@ test("POST assessment-rule import forwards a valid v1 document and rejects an in
     globalThis.fetch = originalFetch;
   }
 });
+
+test("GET source provision identities and POST batch import are proxied and validated", async () => {
+  const originalFetch = globalThis.fetch;
+  const identities = {
+    sourceVersionId,
+    documentId: "document-1",
+    total: 1,
+    items: [{ legalRuleId: "rule-1", locator: "art-1::cl-1" }],
+  };
+  const batchBody = {
+    items: [{ documentId: "document-1", locator: "art-1::cl-1" }],
+    expectedRevision: 3,
+  };
+  const calls: Array<{ path: string; method?: string; body?: unknown }> = [];
+  globalThis.fetch = async (input, init) => {
+    const url = new URL(String(input));
+    calls.push({
+      path: url.pathname,
+      method: init?.method,
+      body: init?.body ? JSON.parse(String(init.body)) : undefined,
+    });
+    return Response.json({
+      ok: true,
+      data: url.pathname.endsWith("identities")
+        ? identities
+        : { importedCount: 1, catalogRevision: 4 },
+    });
+  };
+
+  try {
+    const read = await proxyLegalRuleCatalog(
+      new NextRequest(
+        `http://localhost/api/admin/legal-rule-catalog/source-provisions/identities?sourceVersionId=${sourceVersionId}&documentId=document-1`,
+        { headers: { cookie: sessionCookie } },
+      ),
+      context(["source-provisions", "identities"]),
+    );
+    assert.equal(read.status, 200);
+    assert.equal(
+      C.legalRuleSourceProvisionIdentityListSchema.safeParse(
+        (await read.json()).data,
+      ).success,
+      true,
+    );
+
+    const write = await proxyLegalRuleCatalog(
+      new NextRequest(
+        "http://localhost/api/admin/legal-rule-catalog/catalog-1/source-provisions/import-batch",
+        {
+          method: "POST",
+          headers: {
+            cookie: sessionCookie,
+            "content-type": "application/json",
+          },
+          body: JSON.stringify(batchBody),
+        },
+      ),
+      context(["catalog-1", "source-provisions", "import-batch"]),
+    );
+    assert.equal(write.status, 200);
+    assert.deepEqual(calls[1], {
+      path: "/admin/legal-rule-catalog/catalog-1/source-provisions/import-batch",
+      method: "POST",
+      body: batchBody,
+    });
+
+    // An empty batch is rejected at the BFF before any upstream call.
+    const rejected = await proxyLegalRuleCatalog(
+      new NextRequest(
+        "http://localhost/api/admin/legal-rule-catalog/catalog-1/source-provisions/import-batch",
+        {
+          method: "POST",
+          headers: {
+            cookie: sessionCookie,
+            "content-type": "application/json",
+          },
+          body: JSON.stringify({ ...batchBody, items: [] }),
+        },
+      ),
+      context(["catalog-1", "source-provisions", "import-batch"]),
+    );
+    assert.equal(rejected.status, 422);
+    assert.equal(calls.length, 2);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});

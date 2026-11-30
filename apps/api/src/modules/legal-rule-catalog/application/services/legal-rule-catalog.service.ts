@@ -23,8 +23,12 @@ import {
   type LegalRuleList,
   type LegalRuleSelection,
   type PreparationRuleInput,
+  type LegalRuleSourceProvisionBatchImport,
+  type LegalRuleSourceProvisionIdentityQuery,
   type LegalRuleSourceProvisionImport,
   type LegalRuleSourceProvisionQuery,
+  type LegalRuleSourceProvision,
+  type LegalRuleSourceProvisionLimitation,
 } from "@lcsp/contracts/legal-rule-catalog";
 import { AUDIT_RESOURCE_TYPES, AUDIT_DECISIONS } from "@lcsp/contracts/audit";
 import { RULE_SET_PREPARATION_UNRESOLVED_STATES } from "@lcsp/contracts/compliance-rule-set";
@@ -175,14 +179,51 @@ export class LegalRuleCatalogService {
   }
 
   /**
+   * Business purpose: Keep the source picker focused on rules still to add by hiding leaves the catalog already holds.
+   * Business rules:
+   * - Only rules saved in the named catalog are hidden; without a catalog the projection is returned untouched.
+   * - Identity is the source-version-scoped legalRuleId, so a rule saved from another source version never hides a leaf here.
+   * Execution flow:
+   * 1. Skip the lookup when no catalog is named or nothing is offered.
+   * 2. Read which of the offered rule ids the catalog already stores, in one query.
+   * 3. Return the remaining leaves and how many were hidden.
+   * Failure cases:
+   * - An unknown catalog holds no rules, so nothing is hidden; database failures propagate.
+   * Side effects:
+   * - Read-only; no rule, catalog or audit row changes.
+   */
+  private async excludeCatalogRules<T extends { legalRuleId: string }>(
+    items: T[],
+    catalogId: string | undefined,
+  ): Promise<{ items: T[]; alreadyInCatalogCount: number }> {
+    if (!catalogId || !items.length) return { items, alreadyInCatalogCount: 0 };
+    const held = new Set(
+      (
+        await this.prisma.legalRule.findMany({
+          where: {
+            catalogVersionId: catalogId,
+            legalRuleId: { in: items.map((item) => item.legalRuleId) },
+          },
+          select: { legalRuleId: true },
+        })
+      ).map((row) => row.legalRuleId),
+    );
+    return {
+      items: items.filter((item) => !held.has(item.legalRuleId)),
+      alreadyInCatalogCount: held.size,
+    };
+  }
+
+  /**
    * Business purpose: Browse server-composed legal provision leaves for the source picker.
    * Business rules:
    * - Pagination is applied after the complete document hierarchy has been resolved, so parent context is independent of the current page.
    * - Unclassified, structurally incomplete and non-EFFECTIVE text is never returned as an importable provision.
    * Execution flow:
    * 1. Load and compose the requested pinned source document.
-   * 2. Select a bounded page and attach direct reference previews using the pinned source graph.
-   * 3. Return the enriched page and all explicit classification limitations.
+   * 2. When a catalog is named, drop leaves it already holds so the Admin only sees rules still to add.
+   * 3. Select a bounded page and attach direct reference previews using the pinned source graph.
+   * 4. Return the enriched page, the hidden-leaf count and all explicit classification limitations.
    * Failure cases:
    * - Missing or ineligible source material is rejected by the shared projection authority.
    * Side effects:
@@ -194,8 +235,12 @@ export class LegalRuleCatalogService {
       query.documentId,
       cid,
     );
+    const offered = await this.excludeCatalogRules(
+      projection.items,
+      query.catalogId,
+    );
     const start = (query.page - 1) * query.pageSize;
-    const items = projection.items.slice(start, start + query.pageSize);
+    const items = offered.items.slice(start, start + query.pageSize);
     // Only map chunk IDs from the requested page to the reused source graph.
     const chunkIds = new Set(
       items.flatMap((item) =>
@@ -215,7 +260,8 @@ export class LegalRuleCatalogService {
     return {
       sourceVersionId: query.sourceVersionId,
       documentId: query.documentId,
-      total: projection.items.length,
+      total: offered.items.length,
+      alreadyInCatalogCount: offered.alreadyInCatalogCount,
       page: query.page,
       pageSize: query.pageSize,
       items: graph
@@ -227,6 +273,125 @@ export class LegalRuleCatalogService {
         : items,
       limitations: projection.limitations,
     };
+  }
+
+  /**
+   * Business purpose: Let an Admin select every eligible leaf of the open source document without paging through it.
+   * Business rules:
+   * - Only identities from the same server projection that import uses are returned, so a selection can never name an ineligible leaf.
+   * - Descriptions and reference previews are excluded; the import recomposes them from the pinned source.
+   * Execution flow:
+   * 1. Load and compose the requested pinned source document once.
+   * 2. When a catalog is named, drop leaves it already holds so a repeat "select all" never re-adds them.
+   * 3. Return each remaining leaf's stable rule id and locator in reading order.
+   * Failure cases:
+   * - Missing versions or documents return NOT_FOUND; unavailable sources or indexes return INELIGIBLE.
+   * Side effects:
+   * - Read-only; no catalog, LegalRule or graph is created or changed.
+   */
+  async sourceProvisionIdentities(
+    query: LegalRuleSourceProvisionIdentityQuery,
+    cid: string,
+  ) {
+    const projection = await this.sourceProvisionProjection(
+      query.sourceVersionId,
+      query.documentId,
+      cid,
+    );
+    const offered = await this.excludeCatalogRules(
+      projection.items,
+      query.catalogId,
+    );
+    return {
+      sourceVersionId: query.sourceVersionId,
+      documentId: query.documentId,
+      total: offered.items.length,
+      alreadyInCatalogCount: offered.alreadyInCatalogCount,
+      items: offered.items.map(({ legalRuleId, locator }) => ({
+        legalRuleId,
+        locator,
+      })),
+    };
+  }
+
+  /**
+   * Business purpose: Import many selected source leaves as LegalRules in one fast, all-or-nothing step.
+   * Business rules:
+   * - The catalog's pinned source is authoritative; clients send only document/locator identities and the catalog revision they saw.
+   * - Every named leaf must be a currently eligible projected leaf; one ineligible leaf rejects the whole batch.
+   * - The batch consumes a single catalog revision, so concurrent Admin edits still conflict as stale.
+   * Execution flow:
+   * 1. Resolve the target catalog and its pinned source version.
+   * 2. Compose each distinct document once and resolve every requested locator against that projection.
+   * 3. Write all resolved rules in one transaction through the shared batch writer.
+   * Failure cases:
+   * - Missing catalogs return NOT_FOUND; missing or ineligible leaves return INELIGIBLE (or SOURCE_CONTEXT_TOO_LARGE) before any write; stale revisions and citation failures roll back.
+   * Side effects:
+   * - Upserts the LegalRules, advances the catalog revision once and writes one audit receipt for the batch.
+   */
+  async importSourceProvisions(
+    catalogId: string,
+    input: LegalRuleSourceProvisionBatchImport,
+    actor: string,
+    cid: string,
+  ) {
+    const catalog = await this.prisma.legalRuleCatalogVersion.findUnique({
+      where: { id: catalogId, deletedAt: null },
+      select: { id: true, legalSourceVersionId: true },
+    });
+    if (!catalog) catalogFailure(E.NOT_FOUND, cid, 404);
+    const projections = new Map<
+      string,
+      {
+        byLocator: Map<string, LegalRuleSourceProvision>;
+        limitations: LegalRuleSourceProvisionLimitation[];
+      }
+    >();
+    const drafts = new Map<string, Omit<LegalRuleWrite, "expectedRevision">>();
+    for (const item of input.items) {
+      let projected = projections.get(item.documentId);
+      if (!projected) {
+        const projection = await this.sourceProvisionProjection(
+          catalog.legalSourceVersionId,
+          item.documentId,
+          cid,
+        );
+        projected = {
+          byLocator: new Map(
+            projection.items.map((provision) => [provision.locator, provision]),
+          ),
+          limitations: projection.limitations,
+        };
+        projections.set(item.documentId, projected);
+      }
+      const provision = projected.byLocator.get(item.locator);
+      if (!provision) {
+        if (
+          projected.limitations.some(
+            (limitation) =>
+              limitation.locator === item.locator &&
+              limitation.reason ===
+                LEGAL_RULE_SOURCE_PROVISION_LIMITATIONS.CONTEXT_TOO_LARGE,
+          )
+        )
+          catalogFailure(E.SOURCE_CONTEXT_TOO_LARGE, cid, 422);
+        catalogFailure(E.INELIGIBLE, cid, 422);
+      }
+      // A repeated identity collapses to one rule instead of failing the batch.
+      drafts.set(provision.legalRuleId, {
+        legalRuleId: provision.legalRuleId,
+        title: provision.title,
+        description: provision.description,
+        citationLocatorRefs: provision.citationLocatorRefs,
+      });
+    }
+    return this.saveRules(
+      catalogId,
+      [...drafts.values()],
+      input.expectedRevision,
+      actor,
+      cid,
+    );
   }
 
   /**
@@ -563,6 +728,140 @@ export class LegalRuleCatalogService {
         revision: updated.revision,
       });
       return { rule, catalogRevision: updated.revision };
+    });
+  }
+
+  /**
+   * Business purpose: Save several source-derived LegalRules together so a large selection costs one catalog revision.
+   * Business rules:
+   * - References must resolve to non-repealed chunks of the catalog's indexed source; the batch advances the catalog revision exactly once.
+   * - The catalog rule cap counts only rules that do not already exist.
+   * Execution flow:
+   * 1. Lock the catalog at the expected revision and require an eligible, indexed source.
+   * 2. Resolve every distinct citation in one query.
+   * 3. Create new rules in bulk, update existing ones, and increment the revision once.
+   * 4. Write one audit receipt naming the saved rule ids.
+   * Failure cases:
+   * - Stale revisions, unresolved citations, unavailable indexes or catalog overflow roll back the entire batch.
+   * Side effects:
+   * - Updates the editable catalog and audit only; never runs extraction or preparation.
+   */
+  async saveRules(
+    catalogId: string,
+    drafts: Array<Omit<LegalRuleWrite, "expectedRevision">>,
+    expectedRevision: number,
+    actor: string,
+    cid: string,
+  ) {
+    return this.prisma.$transaction(async (tx) => {
+      await this.lock(tx, catalogId, expectedRevision, cid);
+      const catalog = await tx.legalRuleCatalogVersion.findUniqueOrThrow({
+        where: { id: catalogId },
+      });
+      const source = await tx.legalSourceVersion.findUniqueOrThrow({
+        where: { id: catalog.legalSourceVersionId },
+        include: {
+          retrievalIndexes: {
+            where: {
+              status: LegalRetrievalIndexStatus.VALID,
+              validatedAt: { not: null },
+              validationManifestRef: { not: null },
+            },
+            take: 1,
+          },
+        },
+      });
+      if (
+        (source.status !== LegalSourceLifecycleStatus.ACTIVE &&
+          source.status !== LegalSourceLifecycleStatus.SUPERSEDED) ||
+        !source.retrievalIndexes.length
+      )
+        catalogFailure(E.INELIGIBLE, cid);
+      // One OR query covers every distinct citation of the batch.
+      const distinctRefs = [
+        ...new Map(
+          drafts
+            .flatMap((draft) => draft.citationLocatorRefs)
+            .map((ref) => [`${ref.documentId}\u0000${ref.locator}`, ref]),
+        ).values(),
+      ];
+      const citations = await tx.legalDocumentChunk.findMany({
+        where: { legalSourceVersionId: source.id, OR: distinctRefs },
+        select: { documentId: true, locator: true, legalEffectStatus: true },
+      });
+      const eligibleRefs = new Set(
+        citations
+          .filter((chunk) =>
+            isEligibleLegalChunkStatus(chunk.legalEffectStatus),
+          )
+          .map((chunk) => `${chunk.documentId}\u0000${chunk.locator}`),
+      );
+      if (
+        distinctRefs.some(
+          (ref) => !eligibleRefs.has(`${ref.documentId}\u0000${ref.locator}`),
+        )
+      )
+        catalogFailure(E.INELIGIBLE, cid);
+      const existingRows = await tx.legalRule.findMany({
+        where: {
+          catalogVersionId: catalogId,
+          legalRuleId: { in: drafts.map((draft) => draft.legalRuleId) },
+        },
+        select: { legalRuleId: true },
+      });
+      const existingIds = new Set(existingRows.map((row) => row.legalRuleId));
+      const created = drafts.filter(
+        (draft) => !existingIds.has(draft.legalRuleId),
+      );
+      if (
+        created.length &&
+        (await tx.legalRule.count({ where: { catalogVersionId: catalogId } })) +
+          created.length >
+          LEGAL_RULE_LIMITS.catalogRules
+      )
+        catalogFailure(E.TOO_LARGE, cid);
+      if (created.length)
+        await tx.legalRule.createMany({
+          data: created.map((draft) => ({
+            catalogVersionId: catalogId,
+            legalRuleId: draft.legalRuleId,
+            title: draft.title,
+            description: draft.description,
+            citationLocatorRefs: draft.citationLocatorRefs,
+            authoredBy: actor,
+            updatedBy: actor,
+          })),
+        });
+      for (const draft of drafts.filter((item) =>
+        existingIds.has(item.legalRuleId),
+      ))
+        await tx.legalRule.update({
+          where: {
+            catalogVersionId_legalRuleId: {
+              catalogVersionId: catalogId,
+              legalRuleId: draft.legalRuleId,
+            },
+          },
+          data: {
+            title: draft.title,
+            description: draft.description,
+            citationLocatorRefs: draft.citationLocatorRefs,
+            updatedBy: actor,
+          },
+        });
+      const updated = await tx.legalRuleCatalogVersion.update({
+        where: { id: catalogId },
+        data: { revision: { increment: 1 }, updatedBy: actor },
+      });
+      await this.record(tx, EVENTS.SAVED, catalogId, actor, cid, {
+        catalogVersionId: catalogId,
+        revision: updated.revision,
+        legalRuleIds: drafts.map((draft) => draft.legalRuleId),
+      });
+      return {
+        importedCount: drafts.length,
+        catalogRevision: updated.revision,
+      };
     });
   }
 
