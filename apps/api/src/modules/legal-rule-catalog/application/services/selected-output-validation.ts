@@ -294,6 +294,73 @@ export function validateSelectedOutput(
     )
       rejectSelectedOutput(cid, `${path}.legalRequirementIds`);
   }
+  const unaccounted = firstUnaccountedRequirementSource(output);
+  if (unaccounted !== null)
+    rejectSelectedOutput(
+      cid,
+      `output.legalRequirements.${unaccounted}.sourceRefs`,
+    );
   if (validateAssessmentRuleBindings(output).length)
     rejectSelectedOutput(cid, "output.assessmentRules");
+}
+
+/**
+ * Business purpose: Catch, at authoring time, a cited provision that activation would later refuse to publish.
+ * Business rules:
+ * - Every sourceRef of a requirement must be used by one of its operative propositions or by a typed context relation from that requirement (to a pinned source or to another requirement's operative sources).
+ * - A lead-in or parent provision that only qualifies the duty is declared as a context relation, never left as a bare citation.
+ * - This is the same accounting rule publication enforces; it decides structure only, never legal meaning.
+ * Execution flow:
+ * 1. Collect, per requirement, the sources its operative propositions and its outgoing context relations account for.
+ * 2. Return the index of the first requirement that cites a source outside that set.
+ * Failure cases:
+ * - Returns null when every citation is accounted for; the caller rejects the output otherwise.
+ * Side effects:
+ * - Pure check; nothing is persisted.
+ */
+function firstUnaccountedRequirementSource(
+  output: PreparationRuleOutput,
+): number | null {
+  /**
+   * Business purpose: Identify a cited provision independently of its content hash.
+   * Business rules:
+   * - Two references to the same document and locator account for the same provision.
+   * Execution flow:
+   * 1. Combine documentId and locator into one canonical key.
+   * Failure cases:
+   * - None; every reference has both parts.
+   * Side effects:
+   * - Pure; nothing is persisted.
+   */
+  const key = (ref: { documentId: string; locator: string }) =>
+    canonicalJson([ref.documentId, ref.locator]);
+  const operativeByRequirement = new Map(
+    output.legalRequirements.map((rule) => [
+      rule.legalRequirementId,
+      (rule.operativePropositions ?? []).flatMap((proposition) =>
+        proposition.sourceRefs.map(key),
+      ),
+    ]),
+  );
+  const contextByRequirement = new Map<string, Set<string>>();
+  for (const edge of output.contextRelations) {
+    const refs = edge.toSourceRef
+      ? [key(edge.toSourceRef)]
+      : (operativeByRequirement.get(edge.toLegalRequirementId ?? "") ?? []);
+    const accounted =
+      contextByRequirement.get(edge.fromLegalRequirementId) ??
+      new Set<string>();
+    for (const ref of refs) accounted.add(ref);
+    contextByRequirement.set(edge.fromLegalRequirementId, accounted);
+  }
+  const index = output.legalRequirements.findIndex((rule) => {
+    const operative = new Set(
+      operativeByRequirement.get(rule.legalRequirementId),
+    );
+    const context = contextByRequirement.get(rule.legalRequirementId);
+    return rule.sourceRefs.some(
+      (ref) => !operative.has(key(ref)) && !context?.has(key(ref)),
+    );
+  });
+  return index === -1 ? null : index;
 }

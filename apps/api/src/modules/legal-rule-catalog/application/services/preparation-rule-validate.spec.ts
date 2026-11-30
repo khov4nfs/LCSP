@@ -264,6 +264,29 @@ it("accepts a repository rule for a prohibition with pinned marking scope", () =
       }),
     }),
   );
+
+  // A cited lead-in that no operative proposition or context relation accounts for is refused now,
+  // instead of surviving until publication rejects the whole Rule Set.
+  const [requirement] = output.legalRequirements;
+  const citesLeadIn = {
+    ...output,
+    legalRequirements: [
+      { ...requirement, sourceRefs: [...requirement.sourceRefs, markingScope] },
+    ],
+    contextRelations: [],
+  };
+  expect(() => validateSelectedOutput(selected, citesLeadIn, "cid")).toThrow(
+    expect.objectContaining({
+      response: expect.objectContaining({
+        problem: expect.objectContaining({
+          code: LEGAL_RULE_CATALOG_ERRORS.RESULT_INVALID,
+          meta: expect.objectContaining({
+            issueCode: LEGAL_RULE_VALIDATION_ISSUES.SOURCE_REFERENCE_INVALID,
+          }),
+        }),
+      }),
+    }),
+  );
 });
 
 describe("PreparationRuleService.validate", () => {
