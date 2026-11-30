@@ -17,7 +17,10 @@ describe("GetHumanRequestsHandler (P10 read model + BOLA)", () => {
 
     const mockTx = {
       assessment: {
-        findUnique: () =>
+        // Why: owner isolation now happens in the database predicate before hydration.
+        // How: the fixture exposes the scoped Prisma operation used by the handler.
+        // Invariant: this test still exercises the complete legal-citation projection.
+        findFirst: () =>
           Promise.resolve({
             id: "assess-1",
             ownerId: "owner-1",
@@ -169,7 +172,10 @@ describe("GetHumanRequestsHandler (P10 read model + BOLA)", () => {
 
     const mockTx = {
       assessment: {
-        findUnique: () =>
+        // Why: the read path must scope assessment ownership in SQL.
+        // How: supply the scoped lookup while leaving the citation fixtures unchanged.
+        // Invariant: provenance mismatch remains the cause of this test's failure branch.
+        findFirst: () =>
           Promise.resolve({
             id: "assess-1",
             ownerId: "owner-1",
@@ -389,12 +395,10 @@ describe("GetHumanRequestsHandler (P10 read model + BOLA)", () => {
   it("denies cross-tenant actor with 404 before reading AssessmentCase or citations", async () => {
     const mockTx = {
       assessment: {
-        findUnique: () =>
-          Promise.resolve({
-            id: "assess-1",
-            ownerId: "owner-1",
-            runtime: null,
-          }),
+        // Why: a foreign owner must never be hydrated by the scoped query.
+        // How: model Prisma returning no row for the foreign actor.
+        // Invariant: case and citation reads remain unreachable after the 404.
+        findFirst: () => Promise.resolve(null),
       },
       assessmentCase: {
         findUniqueOrThrow: () =>
