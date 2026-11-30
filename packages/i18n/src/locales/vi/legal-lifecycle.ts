@@ -17,7 +17,7 @@
   indexCheck: "Chỉ mục cấu trúc hợp lệ",
   admissionCheck: "Phê duyệt nguồn luật Việt Nam chính thức",
   admissionMissing:
-    "API chưa cung cấp phê duyệt theo LCSP-424/425. Chưa thể kích hoạt cho đến khi máy chủ xác nhận. Xử lý xong không đồng nghĩa với giá trị pháp lý đã được xác minh.",
+    "Các tài liệu này không phải bản gốc tiếng Việt chính thức đã được cấu hình nên máy chủ không cho phép kích hoạt. Xử lý xong không đồng nghĩa với giá trị pháp lý đã được xác minh.",
   passed: "Đạt",
   blocked: "Bị chặn",
   refresh: "Làm mới trạng thái",

@@ -13,6 +13,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import type { MessageKey } from "@lcsp/i18n";
 import { LegalSourceReadinessChecklist } from "./legal-source-readiness-checklist";
 
 export function LegalSourceActivationDialog({
@@ -20,6 +22,9 @@ export function LegalSourceActivationDialog({
   onOpenChange,
   version,
   activeVersion,
+  pending,
+  errorKey,
+  onConfirm,
 }: LegalSourceActivationDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -45,20 +50,26 @@ export function LegalSourceActivationDialog({
             {activeVersion ?? t("pages.legalLifecycle.notRecorded")}
           </p>
           <LegalSourceReadinessChecklist version={version} />
+          {errorKey ? (
+            <Alert variant="destructive">
+              <AlertDescription>{t(errorKey as MessageKey)}</AlertDescription>
+            </Alert>
+          ) : null}
         </DialogBody>
         <DialogFooter className="sm:flex-row sm:justify-end">
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             {t("pages.legalSources.cancel")}
           </Button>
           <Button
-            disabled
-            aria-describedby="legal-source-admission-unavailable"
+            disabled={!version.canActivate || pending}
+            onClick={onConfirm}
           >
-            {t("pages.legalSources.confirmActivate")}
+            {t(
+              pending
+                ? "pages.legalSources.activating"
+                : "pages.legalSources.confirmActivate",
+            )}
           </Button>
-          <span id="legal-source-admission-unavailable" className="sr-only">
-            {t("pages.legalLifecycle.admissionMissing")}
-          </span>
         </DialogFooter>
       </DialogContent>
     </Dialog>
