@@ -193,6 +193,15 @@ def _shared_vn_packet(mode: str = "FULL_PREPARATION"):
         },
     ]
     ref_id = sha256(b"ref-art10-to-art19").hexdigest()
+    source["references"] = [
+        {
+            "referenceId": ref_id,
+            "legalSourceVersionId": gold["legalSourceVersionId"],
+            "fromNodeId": n10["nodeId"],
+            "toNodeId": n19["nodeId"],
+            "resolutionState": "RESOLVED",
+        }
+    ]
     relations = [
         {
             "relationId": "rel-cross-10-19",
@@ -278,7 +287,7 @@ def test_p04_shared_packet_relation_fidelity_end_to_end_both_modes(mode):
     assert report["splits"]["ALL"]["relationFidelityDiagnostics"]["errorCounts"]["temporalState"] is None
 
     # 2. Projected packet must expose closureRelationIds and referenceDependencies with referring/target support.
-    projected = _project_packet(packet)
+    projected = _project_packet(packet, source=source)
     p10 = next(p for p in projected if p["predId"] == "claim-art10")
     assert "rel-cross-10-19" in p10["closureRelationIds"]
     assert len(p10["referenceDependencies"]) == 1
@@ -305,11 +314,17 @@ def test_p04_shared_packet_relation_fidelity_end_to_end_both_modes(mode):
     p10_rev = next(p for p in _project_packet(reversed_rel) if p["predId"] == "claim-art10")
     assert "CHAIN_MODIFIER_BINDING_EXCESS" in p10_rev["chainErrors"]
 
-    # 5. Different operative object -> CHAIN_PROPOSITION_DRIFT
+    # 5. Different operative object -> CHAIN_PROPOSITION_DRIFT surfaced in public report & actions group
     diff_obj = copy.deepcopy(packet)
     diff_obj["legalRequirements"][0]["operativePropositions"][0]["object"] = "tài liệu nội bộ"
-    p10_obj = next(p for p in _project_packet(diff_obj) if p["predId"] == "claim-art10")
+    p10_obj = next(p for p in _project_packet(diff_obj, source=source) if p["predId"] == "claim-art10")
     assert "CHAIN_PROPOSITION_DRIFT" in p10_obj["chainErrors"]
+    diff_obj_report = evaluate_xtrareg_chain(gold, source, diff_obj)
+    assert diff_obj_report["splits"]["ALL"]["relationFidelityDiagnostics"]["errorCounts"]["actions"] >= 1
+    assert any(
+        "CHAIN_PROPOSITION_DRIFT" in row["errorCodes"]
+        for row in diff_obj_report["failedCases"]
+    )
 
     # 6. Mixed-stage modifier leakage (unrelated qualifier bound) -> CHAIN_MODIFIER_BINDING_EXCESS
     leak = copy.deepcopy(packet)
@@ -350,42 +365,210 @@ def test_p04_shared_packet_relation_fidelity_end_to_end_both_modes(mode):
     assert ctx_report["splits"]["ALL"]["metrics"]["citationIntegrityRate"] == 1.0
 
 
+def test_p04_reference_accounting_reconciliation_and_non_operative_context():
+    """P1-1 (93a06bc): Reconcile referenceAccounting in both directions, validate exact
+    referring/target locators, allow valid non-operative context closure, and mark
+    unavailable source reference inventory as unverified."""
+    gold, source, nodes, packet = _shared_vn_packet(mode="FULL_PREPARATION")
+    ref_id = packet["semanticGraph"]["referenceAccounting"][0]["referenceId"]
+
+    # 1. Deleted material edge while retaining referenceAccounting -> CHAIN_REFERENCE_DEPENDENCY_UNRESOLVED
+    deleted_edge = copy.deepcopy(packet)
+    deleted_edge["semanticGraph"]["relations"] = [
+        r for r in deleted_edge["semanticGraph"]["relations"] if r["relationId"] != "rel-cross-10-19"
+    ]
+    p10_del = next(p for p in _project_packet(deleted_edge, source=source) if p["predId"] == "claim-art10")
+    assert "CHAIN_REFERENCE_DEPENDENCY_UNRESOLVED" in p10_del["chainErrors"]
+    assert any(d["unresolvedReason"] == "MISSING_MATERIAL_EDGE" for d in p10_del["referenceDependencies"])
+
+    # 2. Wrong existing operative target (valid claim & span at art-11, but ref points to art-19) -> unresolved
+    n11 = nodes["91-2025-QH15::art-11::cl-1"]
+    s11 = _span_for(n11, "trước khi thu thập")
+    wrong_target = copy.deepcopy(packet)
+    wrong_target["semanticGraph"]["claims"].append({
+        "claimId": "claim-wrong-op",
+        "claimType": "PERMISSION",
+        "state": "RELEVANT",
+        "semanticAuthority": "LEGAL_NORMATIVE",
+        "sourceNodeIds": [n11["nodeId"]],
+        "sourceSupport": [s11],
+        "operative": {"actor": "X", "modality": "PERMISSION", "action": "Y", "object": "Z"},
+        "statement": "Y",
+    })
+    wrong_target["semanticGraph"]["relations"][0]["toClaimId"] = "claim-wrong-op"
+    p10_wrong = next(p for p in _project_packet(wrong_target, source=source) if p["predId"] == "claim-art10")
+    assert "CHAIN_REFERENCE_DEPENDENCY_UNRESOLVED" in p10_wrong["chainErrors"]
+    assert any(d["unresolvedReason"] == "WRONG_TARGET_LOCATOR" for d in p10_wrong["referenceDependencies"])
+
+    # 3. Missing referenceId or empty referenceAccounting -> unresolved
+    no_ref_id = copy.deepcopy(packet)
+    no_ref_id["semanticGraph"]["relations"][0]["referenceId"] = None
+    p10_no_ref = next(p for p in _project_packet(no_ref_id, source=source) if p["predId"] == "claim-art10")
+    assert "CHAIN_REFERENCE_DEPENDENCY_UNRESOLVED" in p10_no_ref["chainErrors"]
+
+    empty_acct = copy.deepcopy(packet)
+    empty_acct["semanticGraph"]["referenceAccounting"] = []
+    p10_empty_acct = next(p for p in _project_packet(empty_acct, source=source) if p["predId"] == "claim-art10")
+    assert "CHAIN_REFERENCE_DEPENDENCY_UNRESOLVED" in p10_empty_acct["chainErrors"]
+
+    # 4. Valid non-operative context reference (CROSS_REFERENCE -> CONTEXT claim) must NOT trigger false positive
+    ctx_packet = copy.deepcopy(packet)
+    n19 = nodes["91-2025-QH15::art-19::cl-1::pt-a"]
+    s19 = _span_for(n19, "không cần sự đồng ý")
+    ctx_ref_id = sha256(b"ref-art10-to-ctx19").hexdigest()
+    source_with_ctx = copy.deepcopy(source)
+    source_with_ctx["references"].append({
+        "referenceId": ctx_ref_id,
+        "legalSourceVersionId": gold["legalSourceVersionId"],
+        "fromNodeId": "91-2025-QH15::art-10::cl-1",
+        "toNodeId": n19["nodeId"],
+        "resolutionState": "RESOLVED",
+    })
+    ctx_packet["semanticGraph"]["claims"].append({
+        "claimId": "claim-ctx-19",
+        "claimType": "CONTEXT",
+        "state": "RELEVANT",
+        "semanticAuthority": "CONTEXT",
+        "sourceNodeIds": [n19["nodeId"]],
+        "sourceSupport": [s19],
+        "statement": "không cần sự đồng ý",
+    })
+    ctx_packet["semanticGraph"]["relations"].append({
+        "relationId": "rel-ctx-10-19",
+        "kind": "CROSS_REFERENCE",
+        "fromClaimId": "claim-art10",
+        "toClaimId": "claim-ctx-19",
+        "referenceId": ctx_ref_id,
+    })
+    ctx_packet["semanticGraph"]["referenceAccounting"].append({
+        "referenceId": ctx_ref_id,
+        "material": True,
+        "relationIds": ["rel-ctx-10-19"],
+        "nonMaterialReason": None,
+    })
+    p10_ctx = next(p for p in _project_packet(ctx_packet, source=source_with_ctx) if p["predId"] == "claim-art10")
+    assert "CHAIN_REFERENCE_DEPENDENCY_UNRESOLVED" not in p10_ctx["chainErrors"]
+
+    # 5. Unavailable source reference inventory -> unverified rather than claiming resolved
+    no_inv_source = copy.deepcopy(source)
+    no_inv_source.pop("references", None)
+    p10_unverified = next(p for p in _project_packet(packet, source=no_inv_source) if p["predId"] == "claim-art10")
+    assert p10_unverified["referenceDependencies"][0]["resolved"] is False
+    assert p10_unverified["referenceDependencies"][0]["unresolvedReason"] == "UNVERIFIED_SOURCE_REFERENCE_INVENTORY"
+
+    # 6. Symmetric optional referenceDependencies gold comparison catches extra observed refs
+    ann = {
+        "action": "xử lý dữ liệu cá nhân theo quy định",
+        "applicability": {"mode": "UNCONDITIONAL", "conditions": []},
+        "exceptions": [],
+        "referenceDependencies": [],
+        "citation": {"sourceNodeIds": ["91-2025-QH15::art-10::cl-1"], "sourceQuote": "trừ trường hợp quy định tại Điều 19"},
+    }
+    p10_valid = next(p for p in _project_packet(packet, source=source) if p["predId"] == "claim-art10")
+    assert "REFERENCE_DEPENDENCY_REVIEW_REQUIRED" in _meaning_differences(ann, p10_valid, nodes)[0]
+
+
 def test_p04_controlled_baseline_vs_candidate_same_workflow():
-    """P1-3: Controlled baseline/candidate comparison of the same workflow binds manifest/model/prompt/skill,
-    rejects cross-mode comparison, and keeps SEEDED_UNREVIEWED non-promotable."""
+    """P1-2 (93a06bc): Controlled baseline/candidate comparison binds exact source/output hashes,
+    model/settings parity, currency, finite nonnegative usage, and downgrades unverified comparisons."""
+    from evals.run_manifest import stable_hash
+
     gold, source, _, baseline = _shared_vn_packet(mode="FULL_PREPARATION")
     candidate = copy.deepcopy(baseline)
-    baseline_manifest = {
-        "modelId": "gemini-test",
-        "promptSha256": "a" * 64,
-        "skillSha256": "b" * 64,
-        "usage": {"inputTokens": 100, "outputTokens": 50, "providerCost": 0.01},
-    }
-    candidate_manifest = {
-        "modelId": "gemini-test",
-        "promptSha256": "c" * 64,
-        "skillSha256": "b" * 64,
-        "usage": {"inputTokens": 120, "outputTokens": 60, "providerCost": 0.012},
-    }
+    src_hash = stable_hash(source)
+    b_out_hash = stable_hash(baseline)
+    c_out_hash = stable_hash(candidate)
 
+    def _valid_manifest(out_hash: str, prompt_sha: str, currency: str = "USD", cost: float = 0.01):
+        return {
+            "modelId": "gemini-test",
+            "model": {"modelId": "gemini-test", "temperature": 0.0},
+            "sourcePins": {
+                "legalSourceVersionId": gold["legalSourceVersionId"],
+                "manifestSha256": source["manifestSha256"],
+                "sourceSha256": src_hash,
+            },
+            "outputSha256": out_hash,
+            "promptSha256": prompt_sha,
+            "skillSha256": "b" * 64,
+            "usage": {
+                "physicalAttempts": 1,
+                "failedAttempts": 0,
+                "inputTokens": 100,
+                "cachedInputTokens": 0,
+                "outputTokens": 50,
+                "providerCost": cost,
+                "costCurrency": currency,
+            },
+        }
+
+    # 1. Positive bound offline receipt -> CONTROLLED_DIAGNOSTIC_ELIGIBLE + PROMPT_OR_SKILL_CHANGED
     paired = compare_xtrareg_baseline_vs_candidate(
         gold,
         source,
         baseline,
         candidate,
-        baseline_manifest=baseline_manifest,
-        candidate_manifest=candidate_manifest,
+        baseline_manifest=_valid_manifest(b_out_hash, "a" * 64, cost=0.01),
+        candidate_manifest=_valid_manifest(c_out_hash, "c" * 64, cost=0.012),
         unresolved_questions=["Verify effective date and art-19/art-22 legal scope with independent counsel."],
     )
     assert paired["schemaVersion"] == "XTRAREG_BASELINE_COMPARISON_V1"
     assert paired["workflowMode"] == "FULL_PREPARATION"
+    assert paired["controlledComparisonStatus"] == "CONTROLLED_DIAGNOSTIC_ELIGIBLE"
+    assert paired["controlledComparisonReasons"] == []
+    assert paired["interventionStatus"] == "PROMPT_OR_SKILL_CHANGED"
+    assert paired["usageComparability"] == "COMPARABLE"
+    assert paired["usageDelta"]["providerCost"] == pytest.approx(0.002)
     assert paired["diagnosticOnly"] is True
     assert paired["promotable"] is False
     assert paired["semanticGainClaimed"] is False
-    assert paired["manifests"]["baseline"]["promptSha256"] == "a" * 64
-    assert paired["manifests"]["candidate"]["promptSha256"] == "c" * 64
-    assert paired["usageDelta"]["inputTokens"] == 20
-    assert len(paired["unresolvedQuestions"]) == 1
+
+    # 2. Wrong snapshot/source hash -> downgraded to UNCONTROLLED_DIAGNOSTIC_ONLY
+    bad_src_m = _valid_manifest(c_out_hash, "c" * 64)
+    bad_src_m["sourcePins"]["sourceSha256"] = "0" * 64
+    res_bad_src = compare_xtrareg_baseline_vs_candidate(
+        gold, source, baseline, candidate,
+        baseline_manifest=_valid_manifest(b_out_hash, "a" * 64),
+        candidate_manifest=bad_src_m,
+    )
+    assert res_bad_src["controlledComparisonStatus"] == "UNCONTROLLED_DIAGNOSTIC_ONLY"
+    assert "CONTROLLED_SOURCE_PIN_MISMATCH" in res_bad_src["controlledComparisonReasons"]
+
+    # 3. Wrong output hash -> downgraded
+    bad_out_m = _valid_manifest("f" * 64, "c" * 64)
+    res_bad_out = compare_xtrareg_baseline_vs_candidate(
+        gold, source, baseline, candidate,
+        baseline_manifest=_valid_manifest(b_out_hash, "a" * 64),
+        candidate_manifest=bad_out_m,
+    )
+    assert res_bad_out["controlledComparisonStatus"] == "UNCONTROLLED_DIAGNOSTIC_ONLY"
+    assert "CONTROLLED_OUTPUT_HASH_MISMATCH" in res_bad_out["controlledComparisonReasons"]
+
+    # 4. Mismatched model settings -> downgraded
+    bad_cfg_m = _valid_manifest(c_out_hash, "c" * 64)
+    bad_cfg_m["model"]["temperature"] = 0.7
+    res_bad_cfg = compare_xtrareg_baseline_vs_candidate(
+        gold, source, baseline, candidate,
+        baseline_manifest=_valid_manifest(b_out_hash, "a" * 64),
+        candidate_manifest=bad_cfg_m,
+    )
+    assert res_bad_cfg["controlledComparisonStatus"] == "UNCONTROLLED_DIAGNOSTIC_ONLY"
+    assert "CONTROLLED_MODEL_OR_SETTINGS_MISMATCH" in res_bad_cfg["controlledComparisonReasons"]
+
+    # 5. Mismatched currency -> suppresses providerCost delta and downgrades
+    res_bad_cur = compare_xtrareg_baseline_vs_candidate(
+        gold, source, baseline, candidate,
+        baseline_manifest=_valid_manifest(b_out_hash, "a" * 64, currency="USD"),
+        candidate_manifest=_valid_manifest(c_out_hash, "c" * 64, currency="EUR"),
+    )
+    assert res_bad_cur["controlledComparisonStatus"] == "UNCONTROLLED_DIAGNOSTIC_ONLY"
+    assert res_bad_cur["usageComparability"] == "INCOMPARABLE_CURRENCY"
+    assert res_bad_cur["usageDelta"]["providerCost"] is None
+
+    # 6. Missing manifests -> UNCONTROLLED_DIAGNOSTIC_ONLY
+    res_missing = compare_xtrareg_baseline_vs_candidate(gold, source, baseline, candidate)
+    assert res_missing["controlledComparisonStatus"] == "UNCONTROLLED_DIAGNOSTIC_ONLY"
+    assert "CONTROLLED_MANIFEST_MISSING" in res_missing["controlledComparisonReasons"]
 
     # Cross-mode comparison must fail closed (DD-vs-Full is not a pre/post instruction comparison).
     dd_candidate = copy.deepcopy(baseline)

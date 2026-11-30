@@ -109,6 +109,9 @@ def main(argv: list[str] | None = None) -> int:
                 artifacts["candidate"],
                 baseline_manifest=artifacts.get("baselineManifest"),
                 candidate_manifest=artifacts.get("candidateManifest"),
+                source_bytes=inputs["source"],
+                baseline_bytes=inputs["baseline"],
+                candidate_bytes=inputs["candidate"],
             )
         elif "directDraft" in artifacts:
             x_report = compare_direct_draft_vs_preparation(
