@@ -58,7 +58,7 @@ Isolates `enable_p19_preservation` toggle using identical `framework.injected-po
 | **Structural** | Evicted history (`START`+`MIDDLE`) exact retention | 0.0 | 1.0 |
 | **Structural** | Recent `END` window exact retention | 0.3333 | 1.0 |
 | **Isolation** | Actual checkpoint isolation pass rate (`5` scenarios) | 0.4 | 1.0 |
-| **Observed** | Production compaction events (`run_assessment_root`) | 9 | 10 |
+| **Observed** | Production compaction events (`run_assessment_root`) | 9 | 11 |
 | **Source Recovery** | Observed `read_legal_source` reloads across resume | 2 | 2 |
 | **Observed Lifecycle** | Observed still-valid HITL fact re-asks | 1 | 0 |
 | **Observed Lifecycle** | Accepted rule decisions submitted | 0 | 1 |
@@ -73,8 +73,8 @@ Isolates `enable_p19_preservation` toggle using identical `framework.injected-po
    - `PRE_P19_BASELINE`: before `8011.6667` -> after effective `993.3333` (ledger overhead `73.0` est. tokens)
    - `POST_P19_PRESERVED`: before `8011.6667` -> after effective `1811.8333` (ledger overhead `891.5` est. tokens)
 2. **Unequal-Length Full Lifecycle Totals (`PRE` includes extra reload/re-ask vs `POST` completed decision+finalization)**:
-   - `PRE_P19_BASELINE`: input `216775` / output `1018` (not equal-length comparable across finalization divergence)
-   - `POST_P19_PRESERVED`: input `253528` / output `1256`
+   - `PRE_P19_BASELINE`: input `216945` / output `1037` (not equal-length comparable across finalization divergence)
+   - `POST_P19_PRESERVED`: input `279200` / output `1305`
 3. **Actual Provider Expenditure (`SCRIPTED`)**: `$0.0`
 
 ## E. Official Vietnamese Công báo Corpus Source Lineage (LCSP-425)
@@ -127,8 +127,8 @@ Isolates `enable_p19_preservation` toggle using identical `framework.injected-po
 ## Provenance, Dependencies & Remaining Limitations
 
 - **Baseline Revision (`fc709c243`)**: `fc709c243681b1e3ee927fba4968d8ea7ae9ec89` (`sourceMode=GIT_TREE_EXACT`, `summaryPromptSha256=916001f5adf6e0542e4af6d92c8a75879f6f03e4b1613c2e625d149bb6503181`)
-- **Candidate Git Commit**: `293b427388ac70b9f98e01e12da2f5693a845c4c` (`worktreeDirty=True`)
-- **Report Supersession Lineage**: in-place refresh at `evals/reports/p19-context-retention-r3` (`r3HistoricalHead=2352107a33872f1a20dca1b71104d4ae01602588`, `r4ReviewedHead=0de9a9db8980f25f7890000abb98b844bc3e7872`, `r4ImplementationSha=e2925f6c484e8d1020ee971a76b1477006747c1b`); superseded legacy paths `evals/reports/p19-context-retention-v1` and `evals/reports/p19-context-retention-r2`.
+- **Candidate Git Commit**: `4d845fe851eda00febcd5328fb4b4a21a44a3eb1` (`worktreeDirty=True`)
+- **Report Supersession Lineage**: in-place refresh at `evals/reports/p19-context-retention-r3` (`r3HistoricalHead=2352107a33872f1a20dca1b71104d4ae01602588`, `r4ReviewedHead=0de9a9db8980f25f7890000abb98b844bc3e7872`, `r4ImplementationSha=e2925f6c484e8d1020ee971a76b1477006747c1b`, `r5ReviewedHead=b2d627bb62778b6a0508b0444e61cfee8e6fbc6b`, `r5ImplementationSha=293b427388ac70b9f98e01e12da2f5693a845c4c`); superseded legacy paths `evals/reports/p19-context-retention-v1` and `evals/reports/p19-context-retention-r2`.
 - **Package Versions**: `deepagents=0.7.42`, `langchain-core=1.8.5`, `langgraph=1.2.24`
 - **Active Runtime Instruction Bundle**: `promptManifestSha256=87afc44e173e43147ddbb873fa530ec83b3546cb1ca8616e972022537e2baa03`
 - **Cases / Checkpoint Fixtures / Corpus Manifest SHA-256**: `95aac628fc943e6ab23e777ab3d74223a2e0bf86d3fca5577862e34eab394d09` / `b2b434ed97781ed56884cca8154df1d1ffc28e741bca6636487fd0d9b86d5da0` / `526e726a85f9f0b37412a764a29bbfb749add3a6e3328989ebb352a4908e046e`

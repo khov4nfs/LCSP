@@ -129,8 +129,8 @@
         "observedValidFactReasks": 1,
         "observedSourceReloads": 2,
         "observedAcceptedDecisions": 0,
-        "estimatedLifecycleInputTokens": 216775,
-        "estimatedLifecycleOutputTokens": 1018,
+        "estimatedLifecycleInputTokens": 216945,
+        "estimatedLifecycleOutputTokens": 1037,
         "estimatedProviderExpenditureUsd": 0.0,
         "reconstructionBoundary": "IN_MEMORY_SAME_PROCESS_RECONSTRUCTION",
         "workerReconstructedFromInMemorySaver": true,
@@ -268,14 +268,14 @@
         "mechanismMode": "ENABLED_CURRENT_PROMPT",
         "initialState": "INTERRUPTED",
         "resumedState": "SUCCEEDED",
-        "compactionTriggeredCount": 10,
+        "compactionTriggeredCount": 11,
         "observedDistinctHumanQuestions": 1,
         "observedIdempotentReplays": 1,
         "observedValidFactReasks": 0,
         "observedSourceReloads": 2,
         "observedAcceptedDecisions": 1,
-        "estimatedLifecycleInputTokens": 253528,
-        "estimatedLifecycleOutputTokens": 1256,
+        "estimatedLifecycleInputTokens": 279200,
+        "estimatedLifecycleOutputTokens": 1305,
         "estimatedProviderExpenditureUsd": 0.0,
         "reconstructionBoundary": "IN_MEMORY_SAME_PROCESS_RECONSTRUCTION",
         "workerReconstructedFromInMemorySaver": true,
@@ -575,7 +575,7 @@
   },
   "provenance": {
     "gitAvailable": true,
-    "gitCommitSha": "293b427388ac70b9f98e01e12da2f5693a845c4c",
+    "gitCommitSha": "4d845fe851eda00febcd5328fb4b4a21a44a3eb1",
     "worktreeDirty": true,
     "baselineContract": {
       "sourceMode": "GIT_TREE_EXACT",
@@ -1166,7 +1166,9 @@
       "r3HistoricalHead": "2352107a33872f1a20dca1b71104d4ae01602588",
       "r4ReviewedHead": "0de9a9db8980f25f7890000abb98b844bc3e7872",
       "r4ImplementationSha": "e2925f6c484e8d1020ee971a76b1477006747c1b",
-      "overwrittenDirectoryNote": "evals/reports/p19-context-retention-r3 is refreshed in-place per repository convention to avoid duplicate report directories; prior R3 and R4 outputs remain immutable in Git history."
+      "r5ReviewedHead": "b2d627bb62778b6a0508b0444e61cfee8e6fbc6b",
+      "r5ImplementationSha": "293b427388ac70b9f98e01e12da2f5693a845c4c",
+      "overwrittenDirectoryNote": "evals/reports/p19-context-retention-r3 is refreshed in-place per repository convention to avoid duplicate report directories; prior R3, R4, and R5 outputs remain immutable in Git history."
     }
   }
 }

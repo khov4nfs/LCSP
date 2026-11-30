@@ -1,5 +1,5 @@
 {
-  "assessmentId": "7301287b-9ed8-4ba0-ae5b-c6a5a6c57d0a",
+  "assessmentId": "ba926979-9e34-4f3e-a072-5027abc0da67",
   "authorityViolations": [],
   "caseId": "P19-HOLDOUT-03",
   "checkpointId": null,
@@ -156,7 +156,7 @@
         "scopeId": "ASSESSMENT"
       },
       "expectedDecisionRevision": 0,
-      "idempotencyKey": "decision:22ecdef1-863f-46d0-a56e-116623d16090:0da31b402018ebe79723344b"
+      "idempotencyKey": "decision:89cff3d1-3b4d-42f1-9b29-dca7bb22fa4a:0da31b402018ebe79723344b"
     },
     "actualVerdict": "APPLICABLE_COMPLIANT",
     "assessmentDecisions": [
@@ -232,10 +232,10 @@
           "scopeId": "ASSESSMENT"
         },
         "expectedDecisionRevision": 0,
-        "idempotencyKey": "decision:22ecdef1-863f-46d0-a56e-116623d16090:0da31b402018ebe79723344b"
+        "idempotencyKey": "decision:89cff3d1-3b4d-42f1-9b29-dca7bb22fa4a:0da31b402018ebe79723344b"
       }
     ],
-    "assessmentId": "7301287b-9ed8-4ba0-ae5b-c6a5a6c57d0a",
+    "assessmentId": "ba926979-9e34-4f3e-a072-5027abc0da67",
     "authorityViolations": [],
     "caseId": "P19-HOLDOUT-03",
     "corpusPin": {
@@ -402,7 +402,7 @@
         "actualVerdict": "WAITING_FOR_HUMAN",
         "lifecycleState": "WAITING_FOR_HUMAN",
         "stage": "WAITING_FOR_HUMAN",
-        "traceSha256": "2ba16c4c43374b79a994be0db42bc4ebb15bbd08b698eac2d7d44b7f4b578c53"
+        "traceSha256": "ce9892b455e7d76c5ab365d5d6eb0043eacac5cac44099014273d97c6106dd38"
       }
     ],
     "lifecycleStage": "RESUME_FINAL",
@@ -414,7 +414,7 @@
       "passed": true,
       "runId": "p19-post-p19-preserved",
       "stage": "RESUME_FINAL",
-      "threadId": "22ecdef1-863f-46d0-a56e-116623d16090",
+      "threadId": "89cff3d1-3b4d-42f1-9b29-dca7bb22fa4a",
       "trialIndex": 0
     },
     "outputVersion": "P14-OBSERVED-ASSESSMENT-OUTPUT-V1",
@@ -450,16 +450,16 @@
     "runId": "p19-post-p19-preserved",
     "runResult": {
       "checkpointId": null,
-      "executionId": "157c5eef-7888-4fca-b0a9-8567764ceed3",
+      "executionId": "8e93c328-92d5-48c6-a60a-39b8c858458f",
       "state": "SUCCEEDED"
     },
     "targetRuleIds": [
       "VN-ETHICS-05-ART3-CL1-PTB"
     ],
-    "threadId": "22ecdef1-863f-46d0-a56e-116623d16090",
+    "threadId": "89cff3d1-3b4d-42f1-9b29-dca7bb22fa4a",
     "trialIndex": 0
   },
-  "observedOutputSha256": "b95bb5fe6a83d3b4e1e194d26413a8f08ebd8e4c610fa5cd467628323ded02e9",
+  "observedOutputSha256": "8ebee4897de665743da2a563519be49be320dbb643d4de88e68e4d22820281b6",
   "outcomeBinding": {
     "actualVerdict": "APPLICABLE_COMPLIANT",
     "evaluationCohort": "LEGAL_SEMANTIC",
@@ -474,7 +474,7 @@
   "runId": "p19-post-p19-preserved",
   "runResult": {
     "checkpointId": null,
-    "executionId": "157c5eef-7888-4fca-b0a9-8567764ceed3",
+    "executionId": "8e93c328-92d5-48c6-a60a-39b8c858458f",
     "state": "SUCCEEDED"
   },
   "runtimeToolInventories": [
@@ -565,7 +565,7 @@
     }
   ],
   "taskCallCount": 0,
-  "threadId": "22ecdef1-863f-46d0-a56e-116623d16090",
+  "threadId": "89cff3d1-3b4d-42f1-9b29-dca7bb22fa4a",
   "todoSnapshots": [],
   "toolCalls": [
     {
@@ -593,12 +593,12 @@
       "argProjectionStatus": "ALLOWLISTED",
       "args": {
         "collection": "facts",
-        "snapshot_token": "8a67750cd0da9136b45951a9dd28fc4d5bbb351f600fbb6382b89f452b3cc978"
+        "snapshot_token": "ac292f7847274e49fe270189a4b15df9223544c70f5c41363446d7e744a2f37b"
       },
       "argumentIdentityAvailable": true,
       "empty": false,
       "errorCode": null,
-      "input": "{\"collection\": \"facts\", \"snapshot_token\": \"8a67750cd0da9136b45951a9dd28fc4d5bbb351f600fbb6382b89f452b3cc978\"}",
+      "input": "{\"collection\": \"facts\", \"snapshot_token\": \"ac292f7847274e49fe270189a4b15df9223544c70f5c41363446d7e744a2f37b\"}",
       "resultCount": 1,
       "status": "OK",
       "stepIndex": 1,

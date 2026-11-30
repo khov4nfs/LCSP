@@ -2,8 +2,8 @@
 
 > **Historical Errata (P2-01)**: Earlier R1 artifacts in [`deepagents/evals/reports/p19-context-retention-v1/`](../../deepagents/evals/reports/p19-context-retention-v1/) are marked **`SUPERSEDED_R1_CONFOUNDED`** and R2 artifacts in [`deepagents/evals/reports/p19-context-retention-r2/`](../../deepagents/evals/reports/p19-context-retention-r2/) are marked **`PRE_R3_SUPERSEDED`**. Both historical directories are preserved untouched for audit traceability while R3 results live in [`deepagents/evals/reports/p19-context-retention-r3/`](../../deepagents/evals/reports/p19-context-retention-r3/).
 
-- **Suite Version**: `LCSP_P19_CONTEXT_RETENTION_R3_V1` (with R4 Ledger/Recovery Addendum & R5 Bounded-State and Exact-Recovery Hardening)
-- **Implementation Revision**: `293b427388ac70b9f98e01e12da2f5693a845c4c` (`feat/LCSP-404-preserve-legal-evidence-context`, synced with `origin/develop` `89646924e7a1989adb1238421b2476e3dde301fb`; R4 reviewed head `0de9a9db8980f25f7890000abb98b844bc3e7872`, R4 impl `e2925f6c484e8d1020ee971a76b1477006747c1b`, R3 historical head `2352107a33872f1a20dca1b71104d4ae01602588`)
+- **Suite Version**: `LCSP_P19_CONTEXT_RETENTION_R3_V1` (with R4–R6 Authority, Canonical HITL Binding, and Bounded-State Hardening)
+- **Implementation Revision**: `4d845fe851eda00febcd5328fb4b4a21a44a3eb1` (`feat/LCSP-404-preserve-legal-evidence-context`, synced with `origin/develop` `89646924e7a1989adb1238421b2476e3dde301fb`; R5 reviewed head `b2d627bb62778b6a0508b0444e61cfee8e6fbc6b`, R5 impl `293b427388ac70b9f98e01e12da2f5693a845c4c`, R4 reviewed head `0de9a9db8980f25f7890000abb98b844bc3e7872`, R4 impl `e2925f6c484e8d1020ee971a76b1477006747c1b`, R3 historical head `2352107a33872f1a20dca1b71104d4ae01602588`)
 - **Baseline Revision**: `fc709c243681b1e3ee927fba4968d8ea7ae9ec89` (`sourceMode=GIT_TREE_EXACT`, `summaryPromptSha256=916001f5adf6e0542e4af6d92c8a75879f6f03e4b1613c2e625d149bb6503181`)
 - **Packages**: `deepagents=0.7.42`, `langchain-core=1.8.5`, `langgraph=1.2.24`
 - **Active Runtime Bundle**: `promptManifestSha256=87afc44e173e43147ddbb873fa530ec83b3546cb1ca8616e972022537e2baa03`
@@ -62,7 +62,7 @@ Isolates the `<preserved_pinned_context>` preservation toggle (`enable_p19_prese
 | **Structural** | Evicted history (`START`+`MIDDLE`) exact retention | 0.0 | 1.0 |
 | **Structural** | Recent `END` window exact retention | 0.3333 | 1.0 |
 | **Isolation** | Actual checkpoint isolation pass rate (`5` scenarios) | 0.4 | 1.0 |
-| **Observed** | Production compaction events (`run_assessment_root`) | 9 | 10 |
+| **Observed** | Production compaction events (`run_assessment_root`) | 9 | 11 |
 | **Source Recovery** | Observed `read_legal_source` reloads across resume | 2 | 2 |
 | **Observed Lifecycle** | Observed still-valid HITL fact re-asks | 1 | 0 |
 | **Observed Lifecycle** | Accepted rule decisions submitted | 0 | 1 |
@@ -77,8 +77,8 @@ Isolates the `<preserved_pinned_context>` preservation toggle (`enable_p19_prese
    - `PRE_P19_BASELINE`: before `8011.6667` -> after effective `993.3333` (ledger overhead `73.0` est. tokens)
    - `POST_P19_PRESERVED`: before `8011.6667` -> after effective `1811.8333` (ledger overhead `891.5` est. tokens)
 2. **Unequal-Length Full Lifecycle Totals (`PRE` includes extra reload/re-ask vs `POST` completed decision+finalization)**:
-   - `PRE_P19_BASELINE`: input `216775` / output `1018` (not equal-length comparable across finalization divergence)
-   - `POST_P19_PRESERVED`: input `253528` / output `1256`
+   - `PRE_P19_BASELINE`: input `216945` / output `1037` (not equal-length comparable across finalization divergence)
+   - `POST_P19_PRESERVED`: input `279200` / output `1305`
 3. **Actual Provider Expenditure (`SCRIPTED`)**: `$0.0`
 
 ## E. Official Vietnamese Công báo Corpus Source Lineage (LCSP-425)
@@ -179,11 +179,18 @@ All 6 active `DEV`/`HOLDOUT` cases (`deepagents/evals/fixtures/benchmark/context
 ### Bounded Invalidation State Measurement (180 Invalidated Records Across 3 Compaction Cycles)
 
 - **Input Stress Workload**: `70` invalidated `facts` + `70` invalidated `evidence` + `40` `humanRequests` (`25 OPEN` + `15 RESOLVED`) across 3 repeated compaction cycles (`max_reconciliation_entries=32`, `max_reconciliation_bytes=4096`).
-- **Unbounded Baseline**: `13100` bytes (`INVALIDATION_STATE_JSON` without bounds).
-- **Bounded R5 Output**:
-  - Cycle 1: `2345` bytes, `32` retained entries (`omittedCounts={facts: 107, evidence: 59, requests: 29}`, `overflowed=True`, `RECONCILIATION_STATE_OVERFLOW` active)
-  - Cycle 2 (with incremental invalidations): `2346` bytes, `32` retained entries (`omittedCounts={facts: 140, evidence: 59, requests: 29}`)
-  - Cycle 3: `2346` bytes, `32` retained entries (`omittedCounts={facts: 172, evidence: 59, requests: 29}`)
+- **Unbounded Baseline**: `10670` bytes (`INVALIDATION_STATE_JSON` without bounds).
+- **Bounded R6 Output**:
+  - Cycle 1: `2344` bytes, `32` retained entries (`omittedCounts={facts: 92, evidence: 59, requests: 29}`, `overflowed=True`, `RECONCILIATION_STATE_OVERFLOW` active)
+  - Cycle 2 (with incremental invalidations): `2346` bytes, `32` retained entries (`omittedCounts={facts: 125, evidence: 59, requests: 29}`)
+  - Cycle 3: `2346` bytes, `32` retained entries (`omittedCounts={facts: 157, evidence: 59, requests: 29}`)
+
+## R5 -> R6 Canonical HITL Binding & Post-Overflow Quarantine Closure (`#pullrequestreview-6114766770`, `4d845fe85`)
+
+| Finding / Thread | Root Cause in R5 | R6 Fix & Executable Verification |
+| --- | --- | --- |
+| **PM-P1-01** (`r4741155765`) | `_record_authoritative_hitl_fact` exempted `allow_resolve_request=True` from post-overflow quarantine and `_reconcile_human_request` promoted historical `RESOLVED` payloads even when both request and fact state were evicted from 32-entry bounded state; page/resume status checks only checked `OPEN`/`UNKNOWN`. | Removes the `and not allow_resolve_request` quarantine bypass, requires fresh canonical verification (`from_fresh_snapshot=True`) for both request and linked fact after overflow eviction without poisoning `requestRevisions`, and reconciles exact canonical `HUMAN_RESOLUTION_REQUEST_STATUSES` (`OPEN`, `RESOLVED`, `SUPERSEDED`, `CANCELLED` + `UNKNOWN` resume response). Verified in `test_p19_r6_pm_p1_01_post_overflow_resolved_replay_quarantine_and_statuses`. |
+| **PM-P1-02** (`r4741155783`) | `_reconcile_human_request` passed `allow_resolve_request=True` even when `caseRevision` was absent (`rev=UNSPECIFIED`), direct projected `facts` without `requestId`/`assessmentRuleId` could invent `req=resolved`, `_detail_record_is_complete` only required `evidenceIds` when `OBJECT_INDEX` ran, and `_ObservingAgentModel` accepted `not item_rule or item_rule == rule_id`. | Enforces explicit integer fact `caseRevision` (no `UNSPECIFIED`), canonical `humanRequests.resolvedFactId == fact.factId` join with exact `requestRevision` and `assessmentRuleId`/`criterionIds`, unconditional `factId`/`kind`/`state`/`authority`/`caseRevision`/`evidenceIds`/`statement` detail completeness without `OBJECT_INDEX`, and strict observer target binding. Verified across T1–T8 in `test_p19_r6_pm_p1_02_exact_canonical_hitl_binding_and_detail_metadata` and NC1–NC4 in `test_p19_r6_executable_negative_controls`. |
 
 ### Report Supersession Lineage (`supersessionManifest`)
 
