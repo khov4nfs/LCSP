@@ -157,7 +157,9 @@ test("route transitions keep a single identity and identically positioned upward
     await expect(popup.locator('[data-slot="avatar-fallback"]')).toHaveText(
       "P",
     );
-    for (const action of ["Language", "Theme", "Sign out"])
+    // Why: AdminAccountMenu on develop forces light theme and no longer renders a Theme switcher.
+    // How: Assert the remaining account menu actions ("Language", "Sign out").
+    for (const action of ["Language", "Sign out"])
       await expect(popup).toContainText(action);
     await expect(popup).toHaveAttribute("data-side", "top");
     await popup.evaluate(async (element) => {
