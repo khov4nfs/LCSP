@@ -1,0 +1,159 @@
+{
+  "schemaVersion": "LCSP_FINAL_TRACE_AND_RESULTS_INDEX_V1",
+  "generatedAt": "2026-12-01T02:40:00+07:00",
+  "frozenDevelopRevision": "c1386ec3c32deea9388c334b54f879e7170f795b",
+  "localVerificationRuns": [
+    {
+      "runId": "verify-20261201-lint-static",
+      "command": "pnpm run check:imports && pnpm run check:contracts && pnpm run check:legal-v1-retired",
+      "outcome": "PASS",
+      "details": "Import policy passed; contract literals passed; 3228 files checked with 0 retired v1 references."
+    },
+    {
+      "runId": "verify-20261201-business-logic-docs",
+      "command": "pnpm run check:business-logic-docs && pnpm run test:business-logic-docs",
+      "outcome": "PASS",
+      "details": "4674 functions in 1096 files: 2818 conformant, 1856 unchanged legacy, 0 missing/invalid; 5/5 tests passed."
+    },
+    {
+      "runId": "verify-20261201-tsc",
+      "command": "NODE_OPTIONS=\"--max-old-space-size=4096\" pnpm exec tsc -b",
+      "outcome": "FAIL",
+      "details": "Default 2GB heap OOMs at 1885MB; with 4GB heap, 1 pre-existing TS2835 error in tests/e2e/lcsp-426/capture.spec.ts:3:26."
+    },
+    {
+      "runId": "verify-20261201-corpus-sha256",
+      "command": "cd deepagents/evals/corpora/lcsp-402-vn-cong-bao-v1 && sha256sum -c SHA256SUMS",
+      "outcome": "PASS",
+      "details": "9/9 official Vietnamese Cong bao PDFs verified OK."
+    },
+    {
+      "runId": "verify-20261201-pytest-group1",
+      "command": "cd deepagents && uv run pytest tests/test_evals_benchmark.py tests/test_legal_reasoning_rubric.py tests/test_legal_reasoning_p14_integration.py tests/test_legal_reasoning_vietnam_p14_integration.py tests/test_legal_reasoning_pm_followup.py tests/test_legal_reasoning_r2_hardening.py tests/test_vn_source_admission.py tests/test_lcsp424_activity_scope_instructions.py -q",
+      "outcome": "PASS",
+      "details": "128 passed, 0 failed in 420.43s."
+    },
+    {
+      "runId": "verify-20261201-pytest-group2",
+      "command": "cd deepagents && uv run pytest tests/test_xtrareg_preparation_eval.py tests/test_p04_relation_fidelity.py tests/test_legal_traceability_p06.py tests/test_assessment_question_policy.py tests/test_legal_retrieval_p16.py tests/test_cross_artifact_s01.py -q",
+      "outcome": "PASS",
+      "details": "75 passed, 0 failed in 29.39s."
+    },
+    {
+      "runId": "verify-20261201-pytest-group3-4",
+      "command": "cd deepagents && uv run pytest tests/test_rag_baseline_b1.py tests/test_comparative_p12.py tests/test_repository_retrieval_eval.py tests/test_policy_baseline.py tests/test_adaptive_investigation_p18.py tests/test_context_retention_p19.py -q",
+      "outcome": "PASS_WITH_CONDITIONAL_SKIP",
+      "details": "120 passed, 1 skipped (test_p19_r3_postgres_durable_checkpoint_roundtrip requires DATABASE_URL), 0 failed in 100.81s."
+    },
+    {
+      "runId": "verify-20261201-pytest-root-concurrency",
+      "command": "cd deepagents && uv run pytest tests/test_assessment_root_agent.py tests/test_assessment_concurrency.py -q",
+      "outcome": "FAIL",
+      "details": "181 passed, 1 failed in 9.06s: tests/test_assessment_concurrency.py::test_native_researcher_batch_runs_serially_without_accepting_candidates (assert 0 == 1)."
+    },
+    {
+      "runId": "verify-20261201-api-jest",
+      "command": "pnpm --filter @lcsp/api test (decision-validator.spec.ts + 3 LCSP-413 specs)",
+      "outcome": "PASS",
+      "details": "decision-validator.spec.ts: 43/43 passed; LCSP-413 3 specs: 12/12 passed (total 4 suites, 55 passed)."
+    },
+    {
+      "runId": "verify-20261201-web-p10",
+      "command": "pnpm run build:runtime-packages && pnpm exec tsx --tsconfig apps/web/tsconfig.test.json --test apps/web/tests/legal-citation-coreqqa-p10.test.tsx",
+      "outcome": "PASS",
+      "details": "6 passed, 0 failed in 1.15s."
+    }
+  ],
+  "checkedInReports": [
+    {
+      "path": "deepagents/evals/reports/pilot-vn-v1/report.json",
+      "issue": "LCSP-399",
+      "mode": "OFFLINE_FIXTURE",
+      "status": "ACTIVE_DIAGNOSTIC"
+    },
+    {
+      "path": "deepagents/evals/reports/pilot-v1/ARCHIVED_STATUS.md",
+      "issue": "LCSP-399",
+      "mode": "OFFLINE_FIXTURE",
+      "status": "SUPERSEDED_NON_ACCEPTANCE"
+    },
+    {
+      "path": "deepagents/evals/reports/pilot-b1-vn-v1/report.json",
+      "issue": "LCSP-401",
+      "mode": "SCRIPTED",
+      "status": "ACTIVE_DIAGNOSTIC"
+    },
+    {
+      "path": "deepagents/evals/reports/pilot-b1-v1/ARCHIVED_STATUS.md",
+      "issue": "LCSP-401",
+      "mode": "OFFLINE_FIXTURE",
+      "status": "SUPERSEDED_NON_ACCEPTANCE"
+    },
+    {
+      "path": "deepagents/evals/reports/xtrareg-vn-v1/report.md",
+      "issue": "LCSP-402",
+      "mode": "OFFLINE_FIXTURE",
+      "status": "ACTIVE_BLOCKED_UNREVIEWED_GOLD"
+    },
+    {
+      "path": "deepagents/evals/reports/xtrareg-gdpr-v1/report.md",
+      "issue": "LCSP-402",
+      "mode": "OFFLINE_FIXTURE",
+      "status": "SUPERSEDED_NON_ACCEPTANCE"
+    },
+    {
+      "path": "deepagents/evals/reports/legal-retrieval-v1/report.json",
+      "issue": "LCSP-408",
+      "mode": "OFFLINE_FIXTURE",
+      "status": "ACTIVE_BLOCKED_UNREVIEWED_GOLD"
+    },
+    {
+      "path": "deepagents/evals/reports/legal-traceability-v1/report.json",
+      "issue": "LCSP-411",
+      "mode": "OFFLINE_DIAGNOSTIC",
+      "status": "ACTIVE_BLOCKED_OFFLINE_DIAGNOSTIC_ONLY"
+    },
+    {
+      "path": "deepagents/evals/reports/repository-retrieval-v1/report.json",
+      "issue": "LCSP-409",
+      "mode": "NATIVE_GRAPH_LOCAL",
+      "status": "ACTIVE_SUPERSEDED_BY_V2"
+    },
+    {
+      "path": "deepagents/evals/reports/repository-retrieval-v2/report.json",
+      "issue": "LCSP-409",
+      "mode": "NATIVE_GRAPH_LOCAL",
+      "status": "ACTIVE"
+    },
+    {
+      "path": "deepagents/evals/reports/policy-baseline-v1/report.md",
+      "issue": "LCSP-412",
+      "mode": "OFFLINE_FIXTURE_AND_SCRIPTED",
+      "status": "ACTIVE_DIAGNOSTIC"
+    },
+    {
+      "path": "deepagents/evals/reports/p18-adaptive-ablation-v1/ablation_report.json",
+      "issue": "LCSP-403",
+      "mode": "SCRIPTED",
+      "status": "ACTIVE_SCRIPTED_ONLY"
+    },
+    {
+      "path": "deepagents/evals/reports/p19-context-retention-v1/ablation_report.json",
+      "issue": "LCSP-404",
+      "mode": "SCRIPTED",
+      "status": "SUPERSEDED_R1_CONFOUNDED"
+    },
+    {
+      "path": "deepagents/evals/reports/p19-context-retention-r2/ablation_report.json",
+      "issue": "LCSP-404",
+      "mode": "SCRIPTED",
+      "status": "PRE_R3_SUPERSEDED"
+    },
+    {
+      "path": "deepagents/evals/reports/p19-context-retention-r3/ablation_report.json",
+      "issue": "LCSP-404",
+      "mode": "SCRIPTED",
+      "status": "ACTIVE_SCRIPTED_ONLY"
+    }
+  ]
+}

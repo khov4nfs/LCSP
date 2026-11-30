@@ -1,0 +1,195 @@
+{
+  "schemaVersion": "LCSP_FINAL_DECISION_MATRIX_V1",
+  "generatedAt": "2026-12-01T02:40:00+07:00",
+  "frozenDevelopRevision": "c1386ec3c32deea9388c334b54f879e7170f795b",
+  "overallPolicy": "NO_AUTOMATIC_PROMOTION; SEPARATE_TECHNICAL_AND_LEGAL_ACCEPTANCE",
+  "decisions": [
+    {
+      "jiraKey": "LCSP-399",
+      "code": "P14",
+      "disposition": "RETAIN",
+      "technicalStatus": "ACCEPTED_AS_EVAL_INFRASTRUCTURE",
+      "legalSemanticStatus": "NOT_ESTABLISHED",
+      "evidenceLevel": "SCRIPTED_AND_UNIT_VERIFIED",
+      "rationale": "Reproducible manifest, split isolation, trace integrity, and fail-closed LIVE/SCRIPTED separation are verified (test_evals_benchmark.py passed). Semantic scoring remains gated on P15.",
+      "keyRisks": ["manual_reviews_p15.json is SEEDED_UNREVIEWED"],
+      "requiredApprovalOrOwner": "Keep as shared harness; no production runtime change"
+    },
+    {
+      "jiraKey": "LCSP-400",
+      "code": "P15",
+      "disposition": "RETAIN",
+      "technicalStatus": "ACCEPTED_AS_RUBRIC_AND_SCORER",
+      "legalSemanticStatus": "BLOCKED_EMPTY_REVIEW_OVERLAY",
+      "evidenceLevel": "SCRIPTED_AND_UNIT_VERIFIED",
+      "rationale": "7-dimension VN rubric, frozen 30-case DEV/HOLDOUT splits, and strict provenance scorer work as designed (128/128 Group 1 tests passed). Legal acceptance is blocked until domain experts populate review-overlay.vn-ai.v1.json.",
+      "keyRisks": ["0 expert caseReviews in review-overlay.vn-ai.v1.json", "actual-preparation derived requirements marked UNVERIFIED_DERIVED_DATA"],
+      "requiredApprovalOrOwner": "Legal Reviewer / PM to populate expert review overlay"
+    },
+    {
+      "jiraKey": "LCSP-425",
+      "code": "CORPUS-VN",
+      "disposition": "RETAIN",
+      "technicalStatus": "ACCEPTED_AS_SOURCE_AUTHORITY",
+      "legalSemanticStatus": "VERIFIED_OFFICIAL_SOURCE_CORPUS",
+      "evidenceLevel": "CRYPTOGRAPHICALLY_VERIFIED_OFFLINE",
+      "rationale": "All 9 official Vietnamese Cong bao PDFs (369 pages, 2,678 chunks, 0 gaps) match SHA256SUMS and manifestSha256; source_admission.py blocks synthetic/foreign/DEVELOPMENT_ONLY leakage.",
+      "keyRisks": ["251 chunks carry repeatedLocatorSuffixCount > 0 disambiguation suffixes"],
+      "requiredApprovalOrOwner": "Maintain as canonical source gate"
+    },
+    {
+      "jiraKey": "LCSP-402",
+      "code": "P05",
+      "disposition": "RETAIN",
+      "technicalStatus": "ACCEPTED_AS_EVAL_INFRASTRUCTURE",
+      "legalSemanticStatus": "BLOCKED_UNREVIEWED_GOLD_AND_NO_LIVE",
+      "evidenceLevel": "OFFLINE_FIXTURE_AND_UNIT_VERIFIED",
+      "rationale": "XTRAREG evaluator and 30-obligation VN fixture enforce source closure and structural checks (12/12 tests passed). Live Preparation vs Direct Draft comparison has not run.",
+      "keyRisks": ["xtrareg_vn_cong_bao_v1_gold.json is SEEDED_UNREVIEWED", "GDPR report superseded"],
+      "requiredApprovalOrOwner": "Legal Reviewer + Authorized LIVE budget"
+    },
+    {
+      "jiraKey": "LCSP-410",
+      "code": "P04",
+      "disposition": "REVISE",
+      "technicalStatus": "PROVISIONAL_PROMPT_AND_SCORER_ONLY",
+      "legalSemanticStatus": "NOT_ESTABLISHED",
+      "evidenceLevel": "SCRIPTED_UNIT_MUTATION_ONLY",
+      "rationale": "Prompt/skill guidance and structural reference-closure checks pass unit tests, but there is no measured before/after LIVE fidelity or P05 non-regression evidence.",
+      "keyRisks": ["6 VN review candidates unreviewed", "No LIVE paired preparation run", "63/63 instructions PENDING_INDEPENDENT_REVIEW"],
+      "requiredApprovalOrOwner": "Tech Lead + Legal Reviewer before claiming preparation improvement"
+    },
+    {
+      "jiraKey": "LCSP-411",
+      "code": "P06",
+      "disposition": "REVISE",
+      "technicalStatus": "DIAGNOSTIC_BENCHMARK_ONLY",
+      "legalSemanticStatus": "BLOCKED_OFFLINE_DIAGNOSTIC_AND_AMBIGUOUS_ZERO",
+      "evidenceLevel": "OFFLINE_DIAGNOSTIC_REPORTED",
+      "rationale": "Benchmark harness is solid, but PROMPT_TRACEABILITY_V2 achieved 0.0 F1 on AMBIGUOUS pairs (all 4 HOLDOUT ambiguous pairs falsely linked), 3 confirmed hard negatives, and PHYSICAL_LIVE is disabled.",
+      "keyRisks": ["AMBIGUOUS F1 = 0.0 across all 3 strategies", "PHYSICAL_LIVE disabled in code", "SEEDED_UNREVIEWED gold"],
+      "requiredApprovalOrOwner": "Research/Prompt Owner to fix AMBIGUOUS handling + Legal Reviewer"
+    },
+    {
+      "jiraKey": "LCSP-405",
+      "code": "P01",
+      "disposition": "REVISE",
+      "technicalStatus": "RETAIN_VALIDATOR_REVISE_EVAL_AND_PROMPT_SYNC",
+      "legalSemanticStatus": "NOT_ESTABLISHED",
+      "evidenceLevel": "UNIT_AND_SCRIPTED_ONLY",
+      "rationale": "API decision-validator condition logic (ALL/ANY/materialConditionIndices) is well-tested (43/43 Jest specs passed), and scripted HITL tests pass. However, zero holdout precision/F1/HITL-necessity metrics were measured, and assessment-root.system.txt drifted from instructions.md.",
+      "keyRisks": ["Instruction drift between instructions.md and candidates/r1/assessment-root.system.txt", "Empty P15 review overlay"],
+      "requiredApprovalOrOwner": "Tech Lead to reconcile runtime prompt bundle + Legal Reviewer + LIVE holdout"
+    },
+    {
+      "jiraKey": "LCSP-408",
+      "code": "P16",
+      "disposition": "REVISE",
+      "technicalStatus": "DIAGNOSTIC_RETRIEVAL_BENCHMARK",
+      "legalSemanticStatus": "BLOCKED_UNREVIEWED_GOLD",
+      "evidenceLevel": "OFFLINE_BM25_DIAGNOSTIC",
+      "rationale": "Revealed weak offline product keyword-search proxy (0.0 Full-Span Recall@5) and showed CLAUSE_LEADIN_BM25_V2 improves HOLDOUT (0.7222 vs 0.6389) with 11.8x smaller context, but regressed on DEV (0.5833 vs 0.8333).",
+      "keyRisks": ["DEV recall regression (0.5833 vs 0.8333)", "SEEDED_UNREVIEWED queries", "Offline proxy != full product retrieval"],
+      "requiredApprovalOrOwner": "Retrieval/API Owner + Legal Reviewer before adopting clause-leadin index"
+    },
+    {
+      "jiraKey": "LCSP-414",
+      "code": "S01",
+      "disposition": "REVISE",
+      "technicalStatus": "RETAIN_CONTRACT_CHECKS_REVISE_RUNTIME_EVIDENCE",
+      "legalSemanticStatus": "NOT_ESTABLISHED",
+      "evidenceLevel": "SCRIPTED_TECHNICAL_CONTROLS_ONLY",
+      "rationale": "Cross-artifact linkage validation (cross_artifact.py) and 22 negative-control tests pass, but no checked-in report or LIVE trials exist, and assessment-root.system.txt drifted from instructions.md.",
+      "keyRisks": ["3 synthetic repo variants only", "No LIVE or E2E tenant-isolation/UI navigation proof in S01 harness"],
+      "requiredApprovalOrOwner": "Tech Lead (sync runtime prompt bundle + run S01 report)"
+    },
+    {
+      "jiraKey": "LCSP-401",
+      "code": "P17",
+      "disposition": "RETAIN",
+      "technicalStatus": "ACCEPTED_AS_BASELINE_HARNESS",
+      "legalSemanticStatus": "NOT_ESTABLISHED",
+      "evidenceLevel": "SCRIPTED_VN_BASELINE_REPORTED",
+      "rationale": "B1 RAG baseline harness and VN replacement report (pilot-b1-vn-v1) are wired cleanly into P14 (5/5 tests passed). Scripted VN pass^1 is 0.1538 (6/39) with 0 authority violations; LIVE execution not yet run.",
+      "keyRisks": ["No LIVE B1 run", "0 expert reviews"],
+      "requiredApprovalOrOwner": "Eval Owner (keep as B1 comparator for P12 LIVE)"
+    },
+    {
+      "jiraKey": "LCSP-406",
+      "code": "P03",
+      "disposition": "REVISE",
+      "technicalStatus": "RUNTIME_CONCURRENCY_REGRESSION_INVESTIGATION_NEEDED",
+      "legalSemanticStatus": "NOT_ESTABLISHED",
+      "evidenceLevel": "UNIT_AND_SCRIPTED_ONLY",
+      "rationale": "Runtime coverage ledger and Root independent re-read invariant are sound in unit tests, but (a) no checked-in ablation report exists, (b) instructions.md drifted from candidates/r1/assessment-root.system.txt, and (c) test_native_researcher_batch_runs_serially_without_accepting_candidates fails on current develop (0 == 1).",
+      "keyRisks": ["Failing concurrency test on develop", "Prompt bundle drift", "No LIVE recall/FP/cost measurements"],
+      "requiredApprovalOrOwner": "Tech Lead to investigate concurrency regression & prompt drift + LIVE P14 ablation"
+    },
+    {
+      "jiraKey": "LCSP-407",
+      "code": "P12",
+      "disposition": "BLOCKED",
+      "technicalStatus": "HARNESS_READY_LIVE_HARD_BLOCKED",
+      "legalSemanticStatus": "NOT_ESTABLISHED",
+      "evidenceLevel": "SCRIPTED_UNIT_ONLY",
+      "rationale": "Controlled B1/B2/B4 (+ separate B5 HITL) comparator and governance receipts are tested (15/15 tests passed), but LIVE mode raises PermissionError (P12_LIVE_COMPARABILITY_NOT_ESTABLISHED / B2_LIVE_GOVERNANCE_NOT_IMPLEMENTED) and no checked-in P12 report exists.",
+      "keyRisks": ["Scripted B4 uses separate state machine from B1/B2", "LIVE governance unimplemented for B2"],
+      "requiredApprovalOrOwner": "Tech Lead + PM budget authorization for LIVE governance & 3-repeat holdout"
+    },
+    {
+      "jiraKey": "LCSP-409",
+      "code": "P13",
+      "disposition": "DO_NOT_PROMOTE",
+      "technicalStatus": "BENCHMARK_RETAINED_GRAPH_NOT_PROMOTED_AS_REPLACEMENT",
+      "legalSemanticStatus": "N/A_INFRASTRUCTURE_RETRIEVAL",
+      "evidenceLevel": "NATIVE_GRAPH_LOCAL_BENCHMARKED",
+      "rationale": "Native codebase-memory-mcp 0.11.0 evaluation (repository-retrieval-v2) showed strong symbol-conditioned recall (91.1%-93.3% vs 38.8% scanner at k=5), but query-only recall dropped to 54.6%-58.8% with 3/11 counterevidence, plus 7.31s daemon + 3.20s index overhead and unmeasured downstream accuracy. Decision: keep production scanner; do not promote graph as replacement.",
+      "keyRisks": ["Query-only recall drop", "Missed app.py:3 import even at k=10", "Downstream accuracy unmeasured"],
+      "requiredApprovalOrOwner": "Retain benchmark; keep production scanner per P13 decision"
+    },
+    {
+      "jiraKey": "LCSP-412",
+      "code": "P02",
+      "disposition": "RETAIN",
+      "technicalStatus": "ACCEPTED_AS_CI_DETERMINISTIC_BASELINE",
+      "legalSemanticStatus": "NOT_ESTABLISHED",
+      "evidenceLevel": "OFFLINE_DETERMINISTIC_AND_CI_SMOKE",
+      "rationale": "Deterministic 32/32 replay against official VN corpus and CI workflow integration are verified (tests passed). Holdout is skewed (12/16 NOT_APPLICABLE) and labels are SEEDED_UNREVIEWED.",
+      "keyRisks": ["SEEDED_UNREVIEWED labels", "12/16 HOLDOUT NOT_APPLICABLE"],
+      "requiredApprovalOrOwner": "Keep as CI deterministic baseline"
+    },
+    {
+      "jiraKey": "LCSP-403",
+      "code": "P18",
+      "disposition": "REVISE",
+      "technicalStatus": "BEHAVIORAL_CONTROLS_VERIFIED_PROMPT_SYNC_NEEDED",
+      "legalSemanticStatus": "BLOCKED_NO_LIVE_AND_SHARED_REPO_HOLDOUT",
+      "evidenceLevel": "SCRIPTED_ABLATION_REPORTED",
+      "rationale": "Scripted ablation (p18-adaptive-ablation-v1) shows 8/8 pass^1 and 0.0 false-compliance vs 0/8 and 0.8333 for fixed baseline, with 0 search-hint leakage. However, todoTraceability is 0.75, scripted invocations increased (115 vs 66), DEV/HOLDOUT share repos (sharedRepositorySplits=True), and LIVE is disabled.",
+      "keyRisks": ["sharedRepositorySplits=True", "todoTraceability=0.75", "LIVE_ABLATION_NOT_RUN"],
+      "requiredApprovalOrOwner": "Tech Lead (independent holdout repo + LIVE ablation)"
+    },
+    {
+      "jiraKey": "LCSP-404",
+      "code": "P19",
+      "disposition": "REVISE",
+      "technicalStatus": "MECHANISM_AND_ISOLATION_VERIFIED_PROMPT_DRIFT_PRESENT",
+      "legalSemanticStatus": "BLOCKED_NO_LIVE_AND_UNREVIEWED_GOLD",
+      "evidenceLevel": "SCRIPTED_ABLATION_AND_SUBPROCESS_DURABILITY",
+      "rationale": "R3-R6 ablation demonstrates 0.0->1.0 START/MIDDLE exact retention, 0.4->1.0 checkpoint isolation, 1->0 HITL re-asks, bounded state under 3-cycle overflow (2346B vs 10670B), and cross-PID SQLite restart. However, ledger adds +818.5 est. tokens, END summary-only location retention is 0.0, instructions.md drifted from assessment-root.system.txt, and PostgresSaver/LIVE remain unverified here.",
+      "keyRisks": ["Prompt bundle drift in assessment-root.system.txt", "+818.5 token overhead", "PostgresSaver test skipped (no DATABASE_URL)", "LIVE not run"],
+      "requiredApprovalOrOwner": "Tech Lead to sync runtime prompt bundle + verify PostgresSaver + run LIVE"
+    },
+    {
+      "jiraKey": "LCSP-413",
+      "code": "P10",
+      "disposition": "RETAIN",
+      "technicalStatus": "ACCEPTED_FULL_STACK_IMPLEMENTATION",
+      "legalSemanticStatus": "N/A_UI_AND_TRACEABILITY_PLUMBING",
+      "evidenceLevel": "API_JEST_AND_WEB_TESTS_PASSED_E2E_IN_CI",
+      "rationale": "Full-stack contracts, i18n, API BOLA/provenance checks, and Web UI components are integrated on develop and verified by unit tests (12/12 API Jest + 6/6 Web tests passed locally; PostgreSQL integration and Playwright E2E wired in CI).",
+      "keyRisks": ["Local Postgres integration and Playwright E2E not executed in this offline run (verified by CI wiring and unit specs)"],
+      "requiredApprovalOrOwner": "Verified for UI/API plumbing; ensure CI test.yml passes"
+    }
+  ]
+}

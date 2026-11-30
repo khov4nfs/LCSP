@@ -1,0 +1,519 @@
+{
+  "schemaVersion": "LCSP_FINAL_RESEARCH_INVENTORY_V1",
+  "generatedAt": "2026-12-01T02:40:00+07:00",
+  "frozenDevelopRevision": "c1386ec3c32deea9388c334b54f879e7170f795b",
+  "branch": "feat/LCSP-428-consolidate-validate-outcomes",
+  "localUncommittedChanges": [
+    {
+      "path": "deepagents/config/model_routes.yaml",
+      "note": "Local model route alias change (claude-sonnet-4-6 -> nghi/claude-sonnet-4.6); not used in offline/scripted verification."
+    }
+  ],
+  "sharedPins": {
+    "officialCorpusId": "lcsp-402-vn-cong-bao-v1",
+    "manifestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
+    "corpusDigestSha256": "26f099b9a45d0719bf0f2566089d72dfdd1ef19ffd16f23cdf5029ddf9cb2704",
+    "ingestionReceiptSha256": "c0a86dea7c6e439c2033ed186e710fb7ca802b21c761c05cfb81e0a8fa1b8813",
+    "splitId": "lcsp400-legal-reasoning-v2-frozen",
+    "splitDigest": "a31a4eb7831ceaa9509ecf6cfcc3b16e10e4034ac39e2f5ab2f60e8c30e1a2e6",
+    "candidateDatasetSha256": "06d94a562f5237aa6a9e980ab14d120f32ea82e68b6aeda6cc49bc15b54ab780",
+    "sharedCohortSha256": "5f64a3c8622cf196138ed060e6591b5ed3ede82efe8db66c5413a7f960697468",
+    "p15ReviewOverlayPath": "deepagents/evals/legal_reasoning/proposals.v2/review-overlay.vn-ai.v1.json",
+    "p15CaseReviewsCount": 0
+  },
+  "researchIssues": [
+    {
+      "jiraKey": "LCSP-399",
+      "code": "P14",
+      "group": "Shared evaluation and legal authority",
+      "title": "Reproducible evaluation harness",
+      "prNumber": 622,
+      "mergeCommit": "bfa6a4d50",
+      "mergedInDevelop": true,
+      "activeInRuntimeOrEval": true,
+      "affectedModules": [
+        "deepagents/evals/benchmark_runner.py",
+        "deepagents/evals/benchmark_schema.py",
+        "deepagents/evals/cli.py",
+        "deepagents/evals/scorer.py",
+        "deepagents/evals/run_manifest.py",
+        "deepagents/evals/evaluation_boundary.py"
+      ],
+      "executableTests": [
+        "deepagents/tests/test_evals_benchmark.py"
+      ],
+      "reports": [
+        "deepagents/evals/reports/pilot-vn-v1/report.json",
+        "deepagents/evals/reports/pilot-v1/ARCHIVED_STATUS.md"
+      ],
+      "executionModesObserved": ["OFFLINE_FIXTURE", "SCRIPTED"],
+      "liveExecuted": false,
+      "goldReviewStatus": "SEEDED_UNREVIEWED"
+    },
+    {
+      "jiraKey": "LCSP-400",
+      "code": "P15",
+      "group": "Shared evaluation and legal authority",
+      "title": "Human-reviewed legal reasoning rubric and P14 integration",
+      "prNumber": 628,
+      "mergeCommit": "427fcb2ba",
+      "mergedInDevelop": true,
+      "activeInRuntimeOrEval": true,
+      "affectedModules": [
+        "deepagents/evals/legal_reasoning/p14_adapter.py",
+        "deepagents/evals/legal_reasoning/p14_cohort.py",
+        "deepagents/evals/legal_reasoning/scorer.py",
+        "deepagents/evals/legal_reasoning/preparation_adapter.py",
+        "deepagents/evals/legal_reasoning/official_hitl.py",
+        "deepagents/evals/legal_reasoning/validation.py",
+        "deepagents/evals/legal_reasoning/splits.py"
+      ],
+      "executableTests": [
+        "deepagents/tests/test_legal_reasoning_rubric.py",
+        "deepagents/tests/test_legal_reasoning_p14_integration.py",
+        "deepagents/tests/test_legal_reasoning_vietnam_p14_integration.py",
+        "deepagents/tests/test_legal_reasoning_pm_followup.py",
+        "deepagents/tests/test_legal_reasoning_r2_hardening.py"
+      ],
+      "reports": [
+        "docs/research/LCSP-400-legal-reasoning-rubric.md",
+        "docs/research/LCSP-400-executable-obligation-matrix.md",
+        "docs/research/LCSP-400-production-evidence-acquisition-report.md"
+      ],
+      "executionModesObserved": ["SCRIPTED"],
+      "liveExecuted": false,
+      "goldReviewStatus": "UNREVIEWED_CANDIDATE (caseReviews: 0)"
+    },
+    {
+      "jiraKey": "LCSP-425",
+      "code": "CORPUS-VN",
+      "group": "Shared evaluation and legal authority",
+      "title": "Official Vietnamese-law corpus and source admission gate",
+      "prNumber": 640,
+      "mergeCommit": "8459bf147",
+      "mergedInDevelop": true,
+      "activeInRuntimeOrEval": true,
+      "affectedModules": [
+        "deepagents/evals/corpora/lcsp-402-vn-cong-bao-v1/",
+        "deepagents/evals/source_admission.py"
+      ],
+      "executableTests": [
+        "deepagents/tests/test_vn_source_admission.py"
+      ],
+      "reports": [
+        "deepagents/evals/corpora/lcsp-402-vn-cong-bao-v1/README.md",
+        "deepagents/evals/corpora/lcsp-402-vn-cong-bao-v1/ingestion-receipt.json"
+      ],
+      "executionModesObserved": ["OFFLINE_INGESTION_AND_ADMISSION"],
+      "liveExecuted": false,
+      "goldReviewStatus": "OFFICIAL_SOURCE_VERIFIED (9 PDFs, 369 pages, 2678 chunks)"
+    },
+    {
+      "jiraKey": "LCSP-402",
+      "code": "P05",
+      "group": "Legal rule preparation",
+      "title": "Semantic quality evaluation of legal rule preparation (XTRAREG)",
+      "prNumber": 627,
+      "mergeCommit": "8e3497fc2",
+      "mergedInDevelop": true,
+      "activeInRuntimeOrEval": true,
+      "affectedModules": [
+        "deepagents/rule_set_preparation/xtrareg_eval.py",
+        "deepagents/rule_set_preparation/eval_cli.py",
+        "deepagents/evals/fixtures/xtrareg_vn_cong_bao_v1_source.json",
+        "deepagents/evals/fixtures/xtrareg_vn_cong_bao_v1_gold.json"
+      ],
+      "executableTests": [
+        "deepagents/tests/test_xtrareg_preparation_eval.py",
+        "deepagents/tests/test_direct_rule_set_draft.py"
+      ],
+      "reports": [
+        "deepagents/evals/reports/xtrareg-vn-v1/report.md",
+        "deepagents/evals/reports/xtrareg-gdpr-v1/report.md"
+      ],
+      "executionModesObserved": ["OFFLINE_FIXTURE"],
+      "liveExecuted": false,
+      "goldReviewStatus": "SEEDED_UNREVIEWED (reviewers: [])"
+    },
+    {
+      "jiraKey": "LCSP-410",
+      "code": "P04",
+      "group": "Legal rule preparation",
+      "title": "Preserve legal actions, conditions, and state relations",
+      "prNumber": 665,
+      "mergeCommit": "546201e3e",
+      "mergedInDevelop": true,
+      "activeInRuntimeOrEval": true,
+      "affectedModules": [
+        "deepagents/rule_set_preparation/instructions-common.md",
+        "deepagents/rule_set_preparation/instructions-direct.md",
+        "deepagents/instructions/vi/preparation-common.md",
+        "deepagents/instructions/vi/preparation-direct.md",
+        "deepagents/skills/rule-preparation-mixed-claims/",
+        "deepagents/rule_set_preparation/xtrareg_eval.py",
+        "deepagents/evals/fixtures/p04_vn_relation_review_candidates.json"
+      ],
+      "executableTests": [
+        "deepagents/tests/test_p04_relation_fidelity.py",
+        "deepagents/tests/test_xtrareg_preparation_eval.py"
+      ],
+      "reports": [
+        "docs/research/LCSP-410-legal-action-state-fidelity-candidate.md"
+      ],
+      "executionModesObserved": ["SCRIPTED"],
+      "liveExecuted": false,
+      "goldReviewStatus": "UNREVIEWED_CANDIDATE (6 review candidates)"
+    },
+    {
+      "jiraKey": "LCSP-411",
+      "code": "P06",
+      "group": "Legal rule preparation",
+      "title": "Vietnamese legal requirements traceability benchmark",
+      "prNumber": 643,
+      "mergeCommit": "cfe547ca5",
+      "mergedInDevelop": true,
+      "activeInRuntimeOrEval": true,
+      "affectedModules": [
+        "deepagents/evals/legal_traceability.py",
+        "deepagents/evals/cli.py",
+        "deepagents/evals/fixtures/legal_traceability_vn_v1.json",
+        "deepagents/rule_set_preparation/instructions-common.md"
+      ],
+      "executableTests": [
+        "deepagents/tests/test_legal_traceability_p06.py"
+      ],
+      "reports": [
+        "deepagents/evals/reports/legal-traceability-v1/report.md",
+        "deepagents/evals/reports/legal-traceability-v1/report.json",
+        "deepagents/evals/reports/legal-traceability-v1/manifest.json"
+      ],
+      "executionModesObserved": ["OFFLINE_DIAGNOSTIC"],
+      "liveExecuted": false,
+      "goldReviewStatus": "SEEDED_UNREVIEWED (reviewReceipt: null)"
+    },
+    {
+      "jiraKey": "LCSP-405",
+      "code": "P01",
+      "group": "Legal reasoning and evidence",
+      "title": "Ground applicability, compliance, and HITL in source conditions",
+      "prNumber": 658,
+      "mergeCommit": "fc709c243",
+      "mergedInDevelop": true,
+      "activeInRuntimeOrEval": true,
+      "affectedModules": [
+        "deepagents/assessment_root/instructions.md",
+        "deepagents/assessment_root/instructions.vi.md",
+        "deepagents/assessment_root/tool_contracts.py",
+        "deepagents/assessment_root/tools.py",
+        "apps/api/src/modules/assessment/domain/decision-validator.spec.ts"
+      ],
+      "executableTests": [
+        "deepagents/tests/test_assessment_question_policy.py",
+        "apps/api/src/modules/assessment/domain/decision-validator.spec.ts"
+      ],
+      "reports": [
+        "docs/research/LCSP-405-grounded-hitl-candidate.md"
+      ],
+      "executionModesObserved": ["SCRIPTED", "UNIT_SPEC"],
+      "liveExecuted": false,
+      "goldReviewStatus": "UNREVIEWED_CANDIDATE (caseReviews: 0)"
+    },
+    {
+      "jiraKey": "LCSP-408",
+      "code": "P16",
+      "group": "Legal reasoning and evidence",
+      "title": "LegalBench-RAG Vietnamese legal retrieval and citation integrity",
+      "prNumber": 641,
+      "mergeCommit": "6753d926e",
+      "mergedInDevelop": true,
+      "activeInRuntimeOrEval": true,
+      "affectedModules": [
+        "deepagents/evals/legal_retrieval.py",
+        "deepagents/evals/cli.py",
+        "deepagents/evals/fixtures/legal_retrieval_vn_v1.json"
+      ],
+      "executableTests": [
+        "deepagents/tests/test_legal_retrieval_p16.py"
+      ],
+      "reports": [
+        "deepagents/evals/reports/legal-retrieval-v1/report.md",
+        "deepagents/evals/reports/legal-retrieval-v1/report.json",
+        "deepagents/evals/reports/legal-retrieval-v1/manifest.json"
+      ],
+      "executionModesObserved": ["OFFLINE_FIXTURE"],
+      "liveExecuted": false,
+      "goldReviewStatus": "SEEDED_UNREVIEWED (reviewReceipt: null)"
+    },
+    {
+      "jiraKey": "LCSP-414",
+      "code": "S01",
+      "group": "Legal reasoning and evidence",
+      "title": "Cross-artifact legal evidence traceability",
+      "prNumber": 668,
+      "mergeCommit": "53a8185c5",
+      "mergedInDevelop": true,
+      "activeInRuntimeOrEval": true,
+      "affectedModules": [
+        "deepagents/evals/legal_reasoning/cross_artifact.py",
+        "deepagents/assessment_root/instructions.md",
+        "deepagents/assessment_root/instructions.vi.md",
+        "deepagents/assessment_root/researcher.en.md",
+        "deepagents/assessment_root/researcher.vi.md",
+        "deepagents/evals/fixtures/s01-cross-artifact/"
+      ],
+      "executableTests": [
+        "deepagents/tests/test_cross_artifact_s01.py"
+      ],
+      "reports": [
+        "docs/research/LCSP-414-cross-artifact-traceability-candidate.md"
+      ],
+      "executionModesObserved": ["SCRIPTED"],
+      "liveExecuted": false,
+      "goldReviewStatus": "TECHNICAL_CONTROL (caseReviews: 0)"
+    },
+    {
+      "jiraKey": "LCSP-401",
+      "code": "P17",
+      "group": "Repository investigation and baselines",
+      "title": "Grounded RAG baseline (B1)",
+      "prNumber": 626,
+      "mergeCommit": "2890f474e",
+      "mergedInDevelop": true,
+      "activeInRuntimeOrEval": true,
+      "affectedModules": [
+        "deepagents/evals/rag_baseline.py",
+        "deepagents/evals/cli.py",
+        "deepagents/evals/fixtures/benchmark/rag_b1_edge_cases.json"
+      ],
+      "executableTests": [
+        "deepagents/tests/test_rag_baseline_b1.py"
+      ],
+      "reports": [
+        "deepagents/evals/reports/pilot-b1-vn-v1/report.json",
+        "deepagents/evals/reports/pilot-b1-v1/ARCHIVED_STATUS.md"
+      ],
+      "executionModesObserved": ["SCRIPTED", "OFFLINE_FIXTURE"],
+      "liveExecuted": false,
+      "goldReviewStatus": "SEEDED_UNREVIEWED (0 expert reviews)"
+    },
+    {
+      "jiraKey": "LCSP-406",
+      "code": "P03",
+      "group": "Repository investigation and baselines",
+      "title": "Delegated repository evidence reconciliation",
+      "prNumber": 659,
+      "mergeCommit": "1c1a28542",
+      "mergedInDevelop": true,
+      "activeInRuntimeOrEval": true,
+      "affectedModules": [
+        "deepagents/assessment_root/agent.py",
+        "deepagents/assessment_root/runner.py",
+        "deepagents/assessment_root/tools.py",
+        "deepagents/assessment_root/instructions.md",
+        "deepagents/assessment_root/instructions.vi.md",
+        "deepagents/assessment_root/researcher.en.md",
+        "deepagents/assessment_root/researcher.vi.md",
+        "deepagents/evals/benchmark_runner.py"
+      ],
+      "executableTests": [
+        "deepagents/tests/test_assessment_root_agent.py",
+        "deepagents/tests/test_evals_benchmark.py"
+      ],
+      "reports": [
+        "docs/research/LCSP-406-delegated-reconciliation-candidate.md"
+      ],
+      "executionModesObserved": ["SCRIPTED", "UNIT_SPEC"],
+      "liveExecuted": false,
+      "goldReviewStatus": "UNREVIEWED_CANDIDATE (caseReviews: 0)"
+    },
+    {
+      "jiraKey": "LCSP-407",
+      "code": "P12",
+      "group": "Repository investigation and baselines",
+      "title": "Controlled Agentless (B2) vs RAG (B1) vs Native Root (B4) comparative benchmark",
+      "prNumber": 664,
+      "mergeCommit": "d5e2589dc",
+      "mergedInDevelop": true,
+      "activeInRuntimeOrEval": true,
+      "affectedModules": [
+        "deepagents/evals/comparative_benchmark.py",
+        "deepagents/evals/evaluation_boundary.py",
+        "deepagents/evals/rag_baseline.py",
+        "deepagents/evals/cli.py"
+      ],
+      "executableTests": [
+        "deepagents/tests/test_comparative_p12.py"
+      ],
+      "reports": [
+        "docs/research/LCSP-407-comparative-benchmark-candidate.md"
+      ],
+      "executionModesObserved": ["SCRIPTED"],
+      "liveExecuted": false,
+      "goldReviewStatus": "UNREVIEWED_CANDIDATE (LIVE hard-blocked in code)"
+    },
+    {
+      "jiraKey": "LCSP-409",
+      "code": "P13",
+      "group": "Repository investigation and baselines",
+      "title": "Cross-file repository evidence retrieval benchmark",
+      "prNumber": 629,
+      "mergeCommit": "026476e58",
+      "mergedInDevelop": true,
+      "activeInRuntimeOrEval": true,
+      "affectedModules": [
+        "deepagents/evals/repository_retrieval.py",
+        "deepagents/evals/cli.py",
+        "deepagents/evals/fixtures/benchmark/cross_file_cases.json"
+      ],
+      "executableTests": [
+        "deepagents/tests/test_repository_retrieval_eval.py",
+        "deepagents/tests/integration/test_repository_retrieval_native.py"
+      ],
+      "reports": [
+        "deepagents/evals/reports/repository-retrieval-v1/report.md",
+        "deepagents/evals/reports/repository-retrieval-v2/report.md"
+      ],
+      "executionModesObserved": ["NATIVE_GRAPH_LOCAL"],
+      "liveExecuted": false,
+      "goldReviewStatus": "SYNTHETIC_REPO_FIXTURES (0 LLM calls)"
+    },
+    {
+      "jiraKey": "LCSP-412",
+      "code": "P02",
+      "group": "Repository investigation and baselines",
+      "title": "Deterministic policy baseline",
+      "prNumber": 631,
+      "mergeCommit": "957d21254",
+      "mergedInDevelop": true,
+      "activeInRuntimeOrEval": true,
+      "affectedModules": [
+        "deepagents/evals/policy_baseline.py",
+        "deepagents/evals/cli.py",
+        "deepagents/evals/fixtures/policy-baseline/",
+        ".github/workflows/test.yml"
+      ],
+      "executableTests": [
+        "deepagents/tests/test_policy_baseline.py"
+      ],
+      "reports": [
+        "deepagents/evals/reports/policy-baseline-v1/report.md"
+      ],
+      "executionModesObserved": ["OFFLINE_FIXTURE", "SCRIPTED"],
+      "liveExecuted": false,
+      "goldReviewStatus": "SEEDED_UNREVIEWED"
+    },
+    {
+      "jiraKey": "LCSP-403",
+      "code": "P18",
+      "group": "Runtime and user-facing reliability",
+      "title": "Adaptive ReAct investigation and counter-evidence",
+      "prNumber": 646,
+      "mergeCommit": "8b3c6bf7f",
+      "mergedInDevelop": true,
+      "activeInRuntimeOrEval": true,
+      "affectedModules": [
+        "deepagents/assessment_root/agent.py",
+        "deepagents/assessment_root/instructions.md",
+        "deepagents/assessment_root/instructions.vi.md",
+        "deepagents/assessment_root/researcher.en.md",
+        "deepagents/assessment_root/researcher.vi.md",
+        "deepagents/evals/adaptive_investigation.py"
+      ],
+      "executableTests": [
+        "deepagents/tests/test_adaptive_investigation_p18.py",
+        "deepagents/tests/test_lcsp424_activity_scope_instructions.py"
+      ],
+      "reports": [
+        "docs/research/LCSP-403-adaptive-investigation-ablation-report.md",
+        "deepagents/evals/reports/p18-adaptive-ablation-v1/ablation_report.json"
+      ],
+      "executionModesObserved": ["SCRIPTED"],
+      "liveExecuted": false,
+      "goldReviewStatus": "UNREVIEWED_SEEDED_FIXTURE (sharedRepositorySplits=True)"
+    },
+    {
+      "jiraKey": "LCSP-404",
+      "code": "P19",
+      "group": "Runtime and user-facing reliability",
+      "title": "Context retention across compaction and resume",
+      "prNumber": 657,
+      "mergeCommit": "f83562c64",
+      "mergedInDevelop": true,
+      "activeInRuntimeOrEval": true,
+      "affectedModules": [
+        "deepagents/assessment_root/agent.py",
+        "deepagents/assessment_root/runner.py",
+        "deepagents/assessment_root/tools.py",
+        "deepagents/assessment_root/instructions.md",
+        "deepagents/assessment_root/instructions.vi.md",
+        "deepagents/evals/context_retention.py"
+      ],
+      "executableTests": [
+        "deepagents/tests/test_context_retention_p19.py",
+        "deepagents/tests/test_assessment_root_checkpoint_durability.py"
+      ],
+      "reports": [
+        "docs/research/LCSP-404-context-retention-report.md",
+        "deepagents/evals/reports/p19-context-retention-r3/ablation_report.json",
+        "deepagents/evals/reports/p19-context-retention-r2/ablation_report.json",
+        "deepagents/evals/reports/p19-context-retention-v1/ablation_report.json"
+      ],
+      "executionModesObserved": ["SCRIPTED"],
+      "liveExecuted": false,
+      "goldReviewStatus": "UNREVIEWED_SEEDED_FIXTURE (independentRepoHoldout=True)"
+    },
+    {
+      "jiraKey": "LCSP-413",
+      "code": "P10",
+      "group": "Runtime and user-facing reliability",
+      "title": "Cited legal passages and HITL rationale UI",
+      "prNumber": 644,
+      "mergeCommit": "55b3e4b0f",
+      "mergedInDevelop": true,
+      "activeInRuntimeOrEval": true,
+      "affectedModules": [
+        "packages/contracts/src/assessment-domain/",
+        "packages/i18n/src/locales/",
+        "apps/api/src/modules/assessment/",
+        "apps/api/src/modules/legal-source/",
+        "apps/web/src/features/assessments/",
+        "apps/web/src/features/legal-sources/"
+      ],
+      "executableTests": [
+        "apps/api/src/modules/assessment/application/queries/get-human-requests/get-human-requests.handler.spec.ts",
+        "apps/api/src/modules/assessment/infrastructure/persistence/assessment-human-request-support.service.spec.ts",
+        "apps/api/src/modules/assessment/presentation/http/assessment-legal-source.controller.spec.ts",
+        "apps/api/src/modules/assessment/infrastructure/persistence/pinned-legal-citation.postgres.integration.spec.ts",
+        "apps/web/tests/legal-citation-coreqqa-p10.test.tsx",
+        "tests/e2e/assessment/legal-citation-coreqqa-p10.spec.ts"
+      ],
+      "reports": [],
+      "executionModesObserved": ["UNIT_SPEC", "POSTGRES_INTEGRATION_CI", "PLAYWRIGHT_E2E_CI"],
+      "liveExecuted": false,
+      "goldReviewStatus": "PRODUCT_PLUMBING_AND_UI_VERIFIED"
+    }
+  ],
+  "relatedContextIssues": [
+    {
+      "jiraKey": "LCSP-266",
+      "title": "Memory / hallucination research",
+      "commitsFoundInRepo": 0,
+      "relatedCommits": ["2dde1c469", "8f0b2519c"],
+      "note": "No literal LCSP-266 commits in git history; governed Scope A/B/C memory and anti-hallucination constraints are implemented via LCSP-265/LCSP-360."
+    },
+    {
+      "jiraKey": "LCSP-346",
+      "title": "Bounded concurrent Assessment Roots",
+      "prNumber": 440,
+      "mergeCommit": "fc9e50db9",
+      "note": "Enforces bounded worker concurrency and serial researcher batching (max_concurrency=1). Note: test_native_researcher_batch_runs_serially_without_accepting_candidates failed on 2026-12-01 develop run."
+    },
+    {
+      "jiraKey": "LCSP-424",
+      "title": "Canonical unified development scope and legal validation",
+      "prNumber": 630,
+      "mergeCommit": "e8ac4150d",
+      "note": "Removed DEVELOPMENT_ONLY / FULL_SOURCE activity-scope modes; unified authoring behind LegalSourceAuthorityService."
+    }
+  ]
+}
