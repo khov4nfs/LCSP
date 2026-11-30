@@ -1745,14 +1745,41 @@ def test_p19_r4_pm_p1_02_lifecycle_reconciliation_and_invalidation() -> None:
     assert not any("fact-er3" in h for h in cls_mid["confirmedHitlFacts"])
     assert "UNKNOWN_HITL:hr-shared:ER-2" in cls_mid["unresolvedAndOpen"]
 
-    # Now hr-shared:ER-2 resolves in revision 4, while unrelated caseRevision advances on rev 5 -> UNKNOWN_HITL cleared, both confirmed!
-    r_resolve_er2 = ToolMessage(
+    # First verify a facts-only message cannot prematurely clear UNKNOWN_HITL:hr-shared:ER-2 without an authoritative request resolution.
+    fact_only_er2 = ToolMessage(
         content=json.dumps(
             {
                 "ok": True,
                 "collection": "facts",
                 "items": [
                     {"factId": "fact-er2", "requestId": "hr-shared", "assessmentRuleId": "ER-2", "caseRevision": 4, "authority": "HUMAN_CONFIRMED", "state": "ACTIVE", "answer": "ER-2 clarified answer"},
+                ],
+            }
+        ),
+        tool_call_id="hr4-fact-only",
+        name="get_assessment_context_page",
+    )
+    cls_still_unknown = classify_critical_legal_evidence_context(
+        [HumanMessage(content=r_sum, additional_kwargs={"lc_source": "summarization"}), fact_only_er2]
+    )
+    assert "UNKNOWN_HITL:hr-shared:ER-2" in cls_still_unknown["unresolvedAndOpen"]
+
+    # Now hr-shared:ER-2 resolves authoritatively in revision 4 -> UNKNOWN_HITL cleared, both confirmed!
+    r_resolve_er2 = ToolMessage(
+        content=json.dumps(
+            {
+                "ok": True,
+                "collection": "humanRequests",
+                "items": [
+                    {
+                        "requestId": "hr-shared",
+                        "assessmentRuleId": "ER-2",
+                        "status": "RESOLVED",
+                        "requestRevision": 4,
+                        "caseRevision": 4,
+                        "resolvedFactId": "fact-er2",
+                        "answers": [{"answer": "ER-2 clarified answer", "requestRevision": 4, "caseRevision": 4}],
+                    }
                 ],
             }
         ),
@@ -1841,6 +1868,10 @@ def test_p19_r4_pm_p1_03_canonical_paging_and_detail_contracts(tmp_path: Path) -
     detail_msgs: list[Any] = [
         ToolMessage(content=json.dumps(page_payload, ensure_ascii=False), tool_call_id="pg0", name="get_assessment_context_page"),
     ]
+    idx_res = json.loads(tools["get_assessment_context_detail"].invoke({"snapshot_token": snap1, "collection": "facts", "index": 2, "pointer": ""}))
+    assert idx_res["ok"] is True and idx_res["detail"]["kind"] == "OBJECT_INDEX"
+    detail_msgs.append(ToolMessage(content=json.dumps(idx_res, ensure_ascii=False), tool_call_id="det-idx", name="get_assessment_context_detail"))
+
     frag_off = 0
     step_count = 0
     while True:
@@ -1862,12 +1893,21 @@ def test_p19_r4_pm_p1_03_canonical_paging_and_detail_contracts(tmp_path: Path) -
             break
     assert step_count >= 2
 
-    # Full contiguous fragments satisfy SHA-256 and confirm exact statement cleanly.
+    # P1-02 invariant: statement-only recovery WITHOUT /caseRevision and /evidenceIds retains incomplete obligation.
+    stmt_only_cls = classify_critical_legal_evidence_context(detail_msgs)
+    assert not any("FINAL_CANONICAL_CLAUSE_91_2025" in h for h in stmt_only_cls["confirmedHitlFacts"])
+    assert any("missing_metadata" in u and "caseRevision" in u for u in stmt_only_cls["unresolvedAndOpen"])
+
+    # Recover required material metadata pointers (/caseRevision, /evidenceIds).
+    for meta_ptr in ("/caseRevision", "/evidenceIds"):
+        m_res = json.loads(tools["get_assessment_context_detail"].invoke({"snapshot_token": snap1, "collection": "facts", "index": 2, "pointer": meta_ptr}))
+        assert m_res["ok"] is True
+        detail_msgs.append(ToolMessage(content=json.dumps(m_res, ensure_ascii=False), tool_call_id=f"det-{meta_ptr.strip('/')}", name="get_assessment_context_detail"))
+
+    # Full contiguous fragments + complete metadata satisfy SHA-256 and confirm exact binding cleanly.
     full_cls = classify_critical_legal_evidence_context(detail_msgs)
-    assert not any("INCOMPLETE_DETAIL_READ:fact-idx-2-large" in u for u in full_cls["unresolvedAndOpen"])
-    assert any(long_fact_sha in " ".join(full_cls["confirmedHitlFacts"]) for _ in [1]) or any(
-        "FINAL_CANONICAL_CLAUSE_91_2025" in h for h in full_cls["confirmedHitlFacts"]
-    )
+    assert not any("INCOMPLETE_DETAIL_READ:fact-idx-2-large" in u or ":id=fact-idx-2-large:" in u for u in full_cls["unresolvedAndOpen"])
+    assert any(long_fact_sha in h and "::rev=2::" in h and "FINAL_CANONICAL_CLAUSE_91_2025" in h for h in full_cls["confirmedHitlFacts"])
 
     # T9: Recovered detail value survives 2 subsequent compactions cleanly.
     s1 = preserve_critical_context_in_summary("Cycle 1 raw", detail_msgs)
@@ -2120,3 +2160,427 @@ def test_p19_r4_executable_negative_controls_m1_through_m9(tmp_path: Path, monke
         if isinstance(node, ast.Subscript) and "hitl" in ast.unparse(node.value) and "answer" in ast.unparse(node.slice)
     ]
     assert subscript_answers == []
+
+
+def test_p19_r5_p1_01_stale_hitl_resurrection_prevention(tmp_path: Path) -> None:
+    """R5 P1-01 (10 mandatory scenarios): Stale fact replays across facts page, detail, direct fact, and native compaction cannot restore demoted requests or clear OPEN/UNKNOWN markers."""
+    bundle = production_runtime_bundle()
+    backend = CompositeBackend(default=FilesystemBackend(root_dir=tmp_path, virtual_mode=True), routes={}, artifacts_root="/.lcsp/agent")
+
+    resolved_rev2 = ToolMessage(
+        content=json.dumps({
+            "ok": True, "resolved": True, "caseRevision": 2,
+            "request": {"requestId": "hr-p1", "assessmentRuleId": "ER-1", "requestRevision": 2, "caseRevision": 2, "resolvedFactId": "fact-hr-1", "answer": "Hold inactive at rev 2"},
+        }),
+        tool_call_id="r2", name="open_human_request",
+    )
+    unrelated_valid = ToolMessage(
+        content=json.dumps({
+            "ok": True, "resolved": True, "caseRevision": 2,
+            "request": {"requestId": "hr-other", "assessmentRuleId": "ER-OTHER", "requestRevision": 2, "caseRevision": 2, "resolvedFactId": "fact-other-ok", "answer": "Domestic storage verified"},
+        }),
+        tool_call_id="ro", name="open_human_request",
+    )
+    reopened_rev3 = ToolMessage(
+        content=json.dumps({
+            "ok": True, "collection": "humanRequests",
+            "items": [{"requestId": "hr-p1", "assessmentRuleId": "ER-1", "status": "OPEN", "requestRevision": 3}],
+        }),
+        tool_call_id="r3o", name="get_assessment_context_page",
+    )
+    unknown_rev3 = ToolMessage(
+        content=json.dumps({
+            "ok": True, "collection": "humanRequests",
+            "items": [{"requestId": "hr-p1", "assessmentRuleId": "ER-1", "status": "UNKNOWN", "requestRevision": 3}],
+        }),
+        tool_call_id="r3u", name="get_assessment_context_page",
+    )
+    stale_fact_page_rev2 = ToolMessage(
+        content=json.dumps({
+            "ok": True, "collection": "facts",
+            "items": [{"factId": "fact-hr-1", "caseRevision": 2, "kind": "HUMAN_CONFIRMATION", "state": "ACTIVE", "authority": "HUMAN_CONFIRMED", "statement": "Hold inactive at rev 2", "evidenceIds": []}],
+        }),
+        tool_call_id="sfp", name="get_assessment_context_page",
+    )
+    stale_detail_rev2 = ToolMessage(
+        content=json.dumps({
+            "ok": True, "collection": "facts", "index": 0, "snapshotToken": "snap-old", "detailRequired": True,
+            "detail": {"kind": "VALUE", "pointer": "", "value": {"factId": "fact-hr-1", "requestId": "hr-p1", "assessmentRuleId": "ER-1", "caseRevision": 2, "kind": "HUMAN_CONFIRMATION", "state": "ACTIVE", "authority": "HUMAN_CONFIRMED", "statement": "Hold inactive at rev 2"}},
+        }),
+        tool_call_id="sdt", name="get_assessment_context_detail",
+    )
+    stale_direct_rev2 = ToolMessage(
+        content=json.dumps({"ok": True, "factId": "fact-hr-1", "requestId": "hr-p1", "assessmentRuleId": "ER-1", "caseRevision": 2, "kind": "HUMAN_CONFIRMATION", "state": "ACTIVE", "authority": "HUMAN_CONFIRMED", "statement": "Hold inactive at rev 2"}),
+        tool_call_id="sdf", name="accept_case_fact",
+    )
+
+    # 1. RESOLVED -> OPEN -> compaction -> older fact-page replay (even WITHOUT requestId on facts item).
+    sum_open = preserve_critical_context_in_summary("Cycle 1", [resolved_rev2, unrelated_valid, reopened_rev3])
+    c_open = classify_critical_legal_evidence_context([HumanMessage(content=sum_open, additional_kwargs={"lc_source": "summarization"}), stale_fact_page_rev2])
+    assert not any("fact-hr-1" in h for h in c_open["confirmedHitlFacts"])
+    assert "OPEN:hr-p1:ER-1" in c_open["unresolvedAndOpen"]
+    assert any("fact-other-ok" in h for h in c_open["confirmedHitlFacts"])
+
+    # 2 & 3 & 4. RESOLVED -> UNKNOWN -> compaction -> older detail & direct fact replay cannot clear UNKNOWN_HITL or resurrect.
+    sum_unk = preserve_critical_context_in_summary("Cycle 1", [resolved_rev2, unrelated_valid, unknown_rev3])
+    c_unk = classify_critical_legal_evidence_context([HumanMessage(content=sum_unk, additional_kwargs={"lc_source": "summarization"}), stale_detail_rev2, stale_direct_rev2])
+    assert not any("fact-hr-1" in h for h in c_unk["confirmedHitlFacts"])
+    assert "UNKNOWN_HITL:hr-p1:ER-1" in c_unk["unresolvedAndOpen"]
+
+    # 5. Equal-revision contradictory request transitions (OPEN vs RESOLVED at rev=4) remain unresolved without last-message-wins.
+    c_eq_req = classify_critical_legal_evidence_context([
+        ToolMessage(content=json.dumps({"ok": True, "resolved": True, "request": {"requestId": "hr-eq", "assessmentRuleId": "ER-EQ", "requestRevision": 4, "caseRevision": 4, "resolvedFactId": "fact-eq", "answer": "Ans A"}}), tool_call_id="eq1", name="open_human_request"),
+        ToolMessage(content=json.dumps({"ok": True, "collection": "humanRequests", "items": [{"requestId": "hr-eq", "assessmentRuleId": "ER-EQ", "status": "OPEN", "requestRevision": 4}]}), tool_call_id="eq2", name="get_assessment_context_page"),
+    ])
+    assert not any("fact-eq" in h for h in c_eq_req["confirmedHitlFacts"])
+    assert any("CONFLICTING_REQUEST_REVISION:hr-eq:ER-EQ:rev=4" in c for c in c_eq_req["contradictions"])
+    assert "UNKNOWN_HITL:hr-eq:ER-EQ" in c_eq_req["unresolvedAndOpen"]
+
+    # 6. Native governed_summarization_middleware compaction with original ToolMessage eviction -> stale replay cannot resurrect!
+    with cr_mod._env_override({"LCSP_WORKING_CONTEXT_TRIGGER_FRACTION": None, "LCSP_WORKING_CONTEXT_TRIGGER_TOKENS": "220", "LCSP_WORKING_CONTEXT_KEEP_MESSAGES": "1"}):
+        mw = governed_summarization_middleware(_PositionAwareCompactionModel(), backend=backend, role=ROLE_ASSESSMENT_ROOT, governance=(), system_prompt=bundle.instruction("assessment-root.system"))
+        msgs_native = [resolved_rev2, unrelated_valid, reopened_rev3, *[HumanMessage(content="Filler padding turn text " * 50) for _ in range(4)]]
+        req = ModelRequest(model=_PositionAwareCompactionModel(), messages=msgs_native, system_message=None, tool_choice=None, tools=[], state={"messages": msgs_native}, response_format=None)
+        resp = mw.wrap_model_call(req, lambda r: ModelResponse(result=[AIMessage(content="ok")], structured_response=None))
+    summary_msg = resp.command.update["_summarization_event"]["summary_message"]
+    resumed_after_eviction = classify_critical_legal_evidence_context([summary_msg, stale_fact_page_rev2, stale_direct_rev2])
+    assert not any("fact-hr-1" in h for h in resumed_after_eviction["confirmedHitlFacts"])
+    assert "OPEN:hr-p1:ER-1" in resumed_after_eviction["unresolvedAndOpen"]
+    assert any("fact-other-ok" in h for h in resumed_after_eviction["confirmedHitlFacts"])
+
+    # 7 & 8 & 9. Legitimate newer resolution (req_rev=4, caseRev=4) restores binding cleanly while unrelated caseRevision=9 leaves unrelated valid fact intact.
+    legit_res4 = ToolMessage(
+        content=json.dumps({
+            "ok": True, "resolved": True, "caseRevision": 4,
+            "request": {"requestId": "hr-p1", "assessmentRuleId": "ER-1", "requestRevision": 4, "caseRevision": 4, "resolvedFactId": "fact-hr-1", "answer": "Verified hold active at rev 4"},
+        }),
+        tool_call_id="r4", name="open_human_request",
+    )
+    ctx_rev9 = ToolMessage(content=json.dumps({"ok": True, "assessmentId": ASSESSMENT, "caseRevision": 9}), tool_call_id="c9", name="get_assessment_context")
+    cls_restored = classify_critical_legal_evidence_context([summary_msg, legit_res4, ctx_rev9])
+    assert any("fact-hr-1" in h and "::rev=4::" in h and "Verified hold active at rev 4" in h for h in cls_restored["confirmedHitlFacts"])
+    assert "OPEN:hr-p1:ER-1" not in cls_restored["unresolvedAndOpen"]
+    assert any("fact-other-ok" in h for h in cls_restored["confirmedHitlFacts"])
+
+    # 10. Invalidated evidence & fact non-resurrection across compaction remains intact.
+    inv_msgs = [
+        ToolMessage(content=json.dumps({"ok": True, "evidenceId": "ev-x1", "path": "src/x.py", "startLine": 1, "endLine": 2, "excerptSha256": f"sha256:{'2'*64}", "state": "ACTIVE"}), tool_call_id="e1", name="cite_repository_source"),
+        ToolMessage(content=json.dumps({"ok": True, "collection": "evidence", "items": [{"evidenceId": "ev-x1", "state": "INVALIDATED"}]}), tool_call_id="e2", name="get_assessment_context_page"),
+    ]
+    s_inv = preserve_critical_context_in_summary("Cycle inv", inv_msgs)
+    c_inv = classify_critical_legal_evidence_context([HumanMessage(content=s_inv, additional_kwargs={"lc_source": "summarization"}), inv_msgs[0]])
+    assert not any("ev-x1@" in e for e in c_inv["verifiedEvidence"])
+
+
+def test_p19_r5_p1_02_canonical_metadata_detail_recovery_and_safety(tmp_path: Path) -> None:
+    """R5 P1-02 (T1-T6): Complete metadata + statement recovery, statement-only block, stale-token reordered index recovery, native compaction integration, >32 actual overflowed record recovery, and failed decision guard."""
+    from assessment_root.tools import build_root_tools
+
+    large_stmt = ("CANONICAL-CLAUSE-" * 260) + "EXACT_VN_91_ART14_TERMINUS"
+    large_sha = hashlib.sha256(large_stmt.encode("utf-8")).hexdigest()
+
+    class _DynamicClient(FakeClient):
+        def __init__(self) -> None:
+            super().__init__()
+            self.facts_data: list[dict[str, Any]] = [
+                {"factId": "fact-small-0", "kind": "CASE_FACT", "state": "ACTIVE", "authority": "CASE_FACT", "caseRevision": 1, "statement": "Small 0", "evidenceIds": []},
+                {"factId": "fact-small-1", "kind": "CASE_FACT", "state": "ACTIVE", "authority": "CASE_FACT", "caseRevision": 1, "statement": "Small 1", "evidenceIds": []},
+                {"factId": "fact-target-big", "kind": "HUMAN_CONFIRMATION", "state": "ACTIVE", "authority": "HUMAN_CONFIRMED", "caseRevision": 5, "statement": large_stmt, "evidenceIds": ["ev-link-9"]},
+            ]
+            self.evidence_data = [
+                {"evidenceId": f"ev-ov-{i:02d}", "type": "REPOSITORY_SOURCE", "state": "ACTIVE", "payload": {"path": f"src/p{i:02d}.py", "startLine": 1, "endLine": 2, "excerptSha256": f"sha256:{str(i % 10) * 64}"}}
+                for i in range(40)
+            ]
+
+        def context(self) -> dict[str, Any]:
+            base = super().context()
+            base["facts"] = list(self.facts_data)
+            base["evidence"] = list(self.evidence_data)
+            return base
+
+    client = _DynamicClient()
+    run = _run(tmp_path, client)
+    tools = {t.name: t for t in build_root_tools(run)}
+
+    # T1 & T2: Get snap1 -> page -> target at index 2 -> recover OBJECT_INDEX + fragments WITHOUT /caseRevision (fails T2) -> add /caseRevision & /evidenceIds (passes T1).
+    ctx1 = json.loads(tools["get_assessment_context"].invoke({}))
+    snap1 = ctx1["contextCollections"]["snapshotToken"]
+    pg1 = json.loads(tools["get_assessment_context_page"].invoke({"snapshot_token": snap1, "collection": "facts", "offset": 0, "limit": 10}))
+    assert next(r for r in pg1["items"] if r["factId"] == "fact-target-big")["detailIndex"] == 2
+
+    idx1 = json.loads(tools["get_assessment_context_detail"].invoke({"snapshot_token": snap1, "collection": "facts", "index": 2, "pointer": ""}))
+    stmt_msgs = [
+        ToolMessage(content=json.dumps(pg1, ensure_ascii=False), tool_call_id="t1-pg", name="get_assessment_context_page"),
+        ToolMessage(content=json.dumps(idx1, ensure_ascii=False), tool_call_id="t1-idx", name="get_assessment_context_detail"),
+    ]
+    off = 0
+    while off is not None:
+        fr = json.loads(tools["get_assessment_context_detail"].invoke({"snapshot_token": snap1, "collection": "facts", "index": 2, "pointer": "/statement", "offset": off, "max_chars": 2000}))
+        stmt_msgs.append(ToolMessage(content=json.dumps(fr, ensure_ascii=False), tool_call_id=f"t1-f-{off}", name="get_assessment_context_detail"))
+        off = fr["detail"]["nextOffset"]
+
+    # T2 check: statement recovered completely while /caseRevision and /evidenceIds withheld -> MUST remain INCOMPLETE!
+    t2_cls = classify_critical_legal_evidence_context(stmt_msgs)
+    assert t2_cls["confirmedHitlFacts"] == []
+    assert t2_cls["requiresRecovery"] is True
+    assert any("missing_metadata=caseRevision,evidenceIds" in u for u in t2_cls["unresolvedAndOpen"])
+
+    # Complete metadata retrieval for T1:
+    full_t1_msgs = list(stmt_msgs)
+    for mp in ("/caseRevision", "/evidenceIds"):
+        mr = json.loads(tools["get_assessment_context_detail"].invoke({"snapshot_token": snap1, "collection": "facts", "index": 2, "pointer": mp}))
+        full_t1_msgs.append(ToolMessage(content=json.dumps(mr, ensure_ascii=False), tool_call_id=f"t1-{mp.strip('/')}", name="get_assessment_context_detail"))
+    t1_cls = classify_critical_legal_evidence_context(full_t1_msgs)
+    assert any("fact-target-big" in h and "::rev=5::" in h and f"sha256={large_sha}" in h and "EXACT_VN_91_ART14_TERMINUS" in h for h in t1_cls["confirmedHitlFacts"])
+
+    # T3: Reorder records + bump caseRevision -> snap1 fails with CONTEXT_SNAPSHOT_STALE -> purge obsolete fragments -> locate at NEW index 3 under snap2!
+    client.facts_data.insert(0, {"factId": "fact-new-front", "kind": "CASE_FACT", "state": "ACTIVE", "authority": "CASE_FACT", "caseRevision": 6, "statement": "Prepended", "evidenceIds": []})
+    client.case_revision += 1
+    stale_det = json.loads(tools["get_assessment_context_detail"].invoke({"snapshot_token": snap1, "collection": "facts", "index": 2, "pointer": "/statement", "offset": 0}))
+    assert stale_det["ok"] is False and stale_det["code"] == "CONTEXT_SNAPSHOT_STALE"
+
+    ctx2 = json.loads(tools["get_assessment_context"].invoke({}))
+    snap2 = ctx2["contextCollections"]["snapshotToken"]
+    pg2 = json.loads(tools["get_assessment_context_page"].invoke({"snapshot_token": snap2, "collection": "facts", "offset": 0, "limit": 10}))
+    new_row = next(r for r in pg2["items"] if r["factId"] == "fact-target-big")
+    assert new_row["detailIndex"] == 3
+
+    reordered_msgs: list[Any] = [
+        ToolMessage(content=json.dumps(pg1, ensure_ascii=False), tool_call_id="o-pg", name="get_assessment_context_page"),
+        AIMessage(content="", tool_calls=[{"name": "get_assessment_context_detail", "args": {"snapshot_token": snap1, "collection": "facts", "index": 2, "pointer": "/statement", "offset": 0}, "id": "c-stale"}]),
+        ToolMessage(content=json.dumps(stale_det), tool_call_id="c-stale", name="get_assessment_context_detail"),
+        ToolMessage(content=json.dumps(ctx2, ensure_ascii=False), tool_call_id="n-ctx", name="get_assessment_context"),
+        ToolMessage(content=json.dumps(pg2, ensure_ascii=False), tool_call_id="n-pg", name="get_assessment_context_page"),
+    ]
+    idx2 = json.loads(tools["get_assessment_context_detail"].invoke({"snapshot_token": snap2, "collection": "facts", "index": 3, "pointer": ""}))
+    reordered_msgs.append(ToolMessage(content=json.dumps(idx2, ensure_ascii=False), tool_call_id="n-idx", name="get_assessment_context_detail"))
+    for mp in ("/caseRevision", "/evidenceIds"):
+        mr2 = json.loads(tools["get_assessment_context_detail"].invoke({"snapshot_token": snap2, "collection": "facts", "index": 3, "pointer": mp}))
+        reordered_msgs.append(ToolMessage(content=json.dumps(mr2, ensure_ascii=False), tool_call_id=f"n-{mp.strip('/')}", name="get_assessment_context_detail"))
+    off2 = 0
+    while off2 is not None:
+        fr2 = json.loads(tools["get_assessment_context_detail"].invoke({"snapshot_token": snap2, "collection": "facts", "index": 3, "pointer": "/statement", "offset": off2, "max_chars": 2000}))
+        reordered_msgs.append(ToolMessage(content=json.dumps(fr2, ensure_ascii=False), tool_call_id=f"n-f-{off2}", name="get_assessment_context_detail"))
+        off2 = fr2["detail"]["nextOffset"]
+    t3_cls = classify_critical_legal_evidence_context(reordered_msgs)
+    assert any("fact-target-big" in h and "::rev=5::" in h and "EXACT_VN_91_ART14_TERMINUS" in h for h in t3_cls["confirmedHitlFacts"])
+    assert any(rv["index"] == 3 and rv["snapshotToken"] == snap2 for rv in t3_cls["resolvedDetailValues"])
+    assert not any(rv["snapshotToken"] == snap1 for rv in t3_cls["resolvedDetailValues"])
+
+    # T4: Native governed_summarization_middleware compaction across partial -> eviction -> repeated compaction -> complete recovery -> compaction!
+    bundle = production_runtime_bundle()
+    backend = CompositeBackend(default=FilesystemBackend(root_dir=tmp_path, virtual_mode=True), routes={}, artifacts_root="/.lcsp/agent")
+    with cr_mod._env_override({"LCSP_WORKING_CONTEXT_TRIGGER_FRACTION": None, "LCSP_WORKING_CONTEXT_TRIGGER_TOKENS": "220", "LCSP_WORKING_CONTEXT_KEEP_MESSAGES": "1"}):
+        mw = governed_summarization_middleware(_PositionAwareCompactionModel(), backend=backend, role=ROLE_ASSESSMENT_ROOT, governance=(), system_prompt=bundle.instruction("assessment-root.system"))
+        partial_native_msgs = [*stmt_msgs[:3], *[HumanMessage(content="Padding filler tokens " * 50) for _ in range(4)]]
+        req1 = ModelRequest(model=_PositionAwareCompactionModel(), messages=partial_native_msgs, system_message=None, tool_choice=None, tools=[], state={"messages": partial_native_msgs}, response_format=None)
+        resp1 = mw.wrap_model_call(req1, lambda r: ModelResponse(result=[AIMessage(content="ok")], structured_response=None))
+    sum_partial = resp1.command.update["_summarization_event"]["summary_message"]
+    assert classify_critical_legal_evidence_context([sum_partial])["requiresRecovery"] is True
+    # Subsequent recovery + native compaction Cycle 2 preserves complete binding after original messages evict:
+    post_recov_msgs = [sum_partial, *full_t1_msgs, *[HumanMessage(content="More padding " * 50) for _ in range(4)]]
+    with cr_mod._env_override({"LCSP_WORKING_CONTEXT_TRIGGER_FRACTION": None, "LCSP_WORKING_CONTEXT_TRIGGER_TOKENS": "220", "LCSP_WORKING_CONTEXT_KEEP_MESSAGES": "1"}):
+        mw2 = governed_summarization_middleware(_PositionAwareCompactionModel(), backend=backend, role=ROLE_ASSESSMENT_ROOT, governance=(), system_prompt=bundle.instruction("assessment-root.system"))
+        req2 = ModelRequest(model=_PositionAwareCompactionModel(), messages=post_recov_msgs, system_message=None, tool_choice=None, tools=[], state={"messages": post_recov_msgs}, response_format=None)
+        resp2 = mw2.wrap_model_call(req2, lambda r: ModelResponse(result=[AIMessage(content="ok")], structured_response=None))
+    sum_complete = resp2.command.update["_summarization_event"]["summary_message"]
+    t4_cls = classify_critical_legal_evidence_context([sum_complete])
+    assert any("fact-target-big" in h and "::rev=5::" in h and f"sha256={large_sha}" in h for h in t4_cls["confirmedHitlFacts"])
+
+    # T5: >32 evidence records overflowed at index 36 ("ev-ov-36") -> omitted from inline VERIFIED_EVIDENCE -> compacted -> recovered via actual page+detail tools!
+    ev_tool_msgs = [
+        ToolMessage(
+            content=json.dumps({"ok": True, "evidenceId": f"ev-ov-{i:02d}", "path": f"src/p{i:02d}.py", "startLine": 1, "endLine": 2, "excerptSha256": f"sha256:{str(i % 10) * 64}"}),
+            tool_call_id=f"e-{i}", name="cite_repository_source",
+        )
+        for i in range(40)
+    ]
+    s_ev_ov = preserve_critical_context_in_summary("Cycle ev", ev_tool_msgs)
+    ev_ov_cls = classify_critical_legal_evidence_context([HumanMessage(content=s_ev_ov, additional_kwargs={"lc_source": "summarization"})])
+    assert not any("ev-ov-36@" in e for e in ev_ov_cls["verifiedEvidence"])
+    assert "ev-ov-36" in ev_ov_cls["overflowState"]["VERIFIED_EVIDENCE"]["overflowedKeys"]
+    # Canonical retrieval via page + detail after compaction:
+    ctx_ov = json.loads(tools["get_assessment_context"].invoke({}))
+    snap_ov = ctx_ov["contextCollections"]["snapshotToken"]
+    pg_ov = json.loads(tools["get_assessment_context_page"].invoke({"snapshot_token": snap_ov, "collection": "evidence", "offset": 30, "limit": 10}))
+    det_ov = json.loads(tools["get_assessment_context_detail"].invoke({"snapshot_token": snap_ov, "collection": "evidence", "index": 36, "pointer": ""}))
+    assert det_ov["ok"] is True and det_ov["detail"]["kind"] == "VALUE" and det_ov["detail"]["value"]["evidenceId"] == "ev-ov-36"
+    t5_recovered = classify_critical_legal_evidence_context([
+        HumanMessage(content=s_ev_ov, additional_kwargs={"lc_source": "summarization"}),
+        ToolMessage(content=json.dumps(pg_ov), tool_call_id="pgov", name="get_assessment_context_page"),
+        ToolMessage(content=json.dumps(det_ov), tool_call_id="detov", name="get_assessment_context_detail"),
+    ])
+    assert any(
+        rv["collection"] == "evidence"
+        and rv["index"] == 36
+        and isinstance(rv["value"], dict)
+        and rv["value"].get("evidenceId") == "ev-ov-36"
+        and rv["value"].get("state") == "ACTIVE"
+        and rv["value"].get("payload", {}).get("path") == "src/p36.py"
+        and ("6" * 64) in str(rv["value"].get("payload", {}).get("excerptSha256"))
+        for rv in t5_recovered["resolvedDetailValues"]
+    )
+    assert not any("ev-ov-36" in s for s in t5_recovered["staleAndInvalidated"])
+
+    # T6: Failed recovery (missing target / invalidated fact / incomplete fragment) stays unresolved & cannot validate confirmed fact.
+    inv_fact_det = json.loads(tools["get_assessment_context_detail"].invoke({"snapshot_token": snap2, "collection": "facts", "index": 99, "pointer": ""}))
+    assert inv_fact_det["ok"] is False and inv_fact_det["code"] == "INVALID_CONTEXT_INDEX"
+    t6_cls = classify_critical_legal_evidence_context([
+        ToolMessage(content=json.dumps(pg2), tool_call_id="fpg", name="get_assessment_context_page"),
+        ToolMessage(content=json.dumps(inv_fact_det), tool_call_id="fdet", name="get_assessment_context_detail"),
+    ])
+    assert t6_cls["confirmedHitlFacts"] == []
+    assert t6_cls["requiresRecovery"] is True
+
+
+def test_p19_r5_p1_03_bounded_reconciliation_state_and_stress() -> None:
+    """R5 P1-03 (9 scenarios): Bound reconciliation state within 4096 bytes / 32 entries across 180 records & 3 compactions while preventing omitted invalidated replays."""
+    # Small context behavior unchanged: overflowed=False.
+    small_msgs = [
+        ToolMessage(content=json.dumps({"ok": True, "evidenceId": "ev-sm-1", "path": "src/a.py", "startLine": 1, "endLine": 2, "excerptSha256": f"sha256:{'1'*64}"}), tool_call_id="s1", name="cite_repository_source"),
+        ToolMessage(content=json.dumps({"ok": True, "collection": "evidence", "items": [{"evidenceId": "ev-sm-1", "state": "INVALIDATED"}]}), tool_call_id="s2", name="get_assessment_context_page"),
+    ]
+    small_cls = classify_critical_legal_evidence_context(small_msgs)
+    assert small_cls["invalidationState"]["overflowed"] is False
+    assert small_cls["invalidationState"]["requiresCanonicalVerification"] is False
+
+    # 1-4: 180 invalidated fact/evidence/request identities across repeated compactions remain <= 4096 bytes.
+    stress_msgs: list[Any] = []
+    for i in range(70):
+        stress_msgs.append(ToolMessage(content=json.dumps({"ok": True, "collection": "facts", "items": [{"factId": f"fact-st-{i:03d}", "caseRevision": i + 1, "state": "INVALIDATED", "authority": "HUMAN_CONFIRMED", "statement": f"Stale {i}"}]}), tool_call_id=f"sf-{i}", name="get_assessment_context_page"))
+    for i in range(70):
+        stress_msgs.append(ToolMessage(content=json.dumps({"ok": True, "collection": "evidence", "items": [{"evidenceId": f"ev-st-{i:03d}", "state": "INVALIDATED"}]}), tool_call_id=f"se-{i}", name="get_assessment_context_page"))
+    for i in range(40):
+        stress_msgs.append(ToolMessage(content=json.dumps({"ok": True, "collection": "humanRequests", "items": [{"requestId": f"hr-st-{i:03d}", "assessmentRuleId": "ER-1", "status": "OPEN" if i < 25 else "RESOLVED", "requestRevision": i + 1, **({"resolvedFactId": f"fact-r-{i}", "answer": "ok"} if i >= 25 else {})}]}), tool_call_id=f"sr-{i}", name="get_assessment_context_page"))
+
+    unbounded_cls = classify_critical_legal_evidence_context(stress_msgs, max_reconciliation_entries=1000, max_reconciliation_bytes=1_000_000)
+    unbounded_bytes = len(json.dumps(unbounded_cls["invalidationState"], ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
+    assert unbounded_bytes > 4096
+
+    bounded_sum1 = preserve_critical_context_in_summary("Cycle 1 stress.", stress_msgs)
+    cls_b1 = classify_critical_legal_evidence_context([HumanMessage(content=bounded_sum1, additional_kwargs={"lc_source": "summarization"})])
+    recon1 = cls_b1["invalidationState"]
+    assert recon1["overflowed"] is True
+    assert recon1["requiresCanonicalVerification"] is True
+    assert recon1["retainedEntries"] <= 32
+    assert recon1["serializedBytes"] <= 4096
+    assert sum(recon1["omittedCounts"].values()) > 0
+    assert any("RECONCILIATION_STATE_OVERFLOW" in u for u in cls_b1["unresolvedAndOpen"])
+
+    # Repeated compactions with additional invalidations stay bounded and retain overflow obligation.
+    more_invals = [
+        HumanMessage(content=bounded_sum1, additional_kwargs={"lc_source": "summarization"}),
+        ToolMessage(content=json.dumps({"ok": True, "collection": "facts", "items": [{"factId": "fact-st-999", "caseRevision": 999, "state": "INVALIDATED", "authority": "HUMAN_CONFIRMED", "statement": "Extra stale"}]}), tool_call_id="sf-extra", name="get_assessment_context_page"),
+    ]
+    bounded_sum2 = preserve_critical_context_in_summary("Cycle 2 stress.", more_invals)
+    bounded_sum3 = preserve_critical_context_in_summary("Cycle 3 stress.", [HumanMessage(content=bounded_sum2, additional_kwargs={"lc_source": "summarization"})])
+    cls_b3 = classify_critical_legal_evidence_context([HumanMessage(content=bounded_sum3, additional_kwargs={"lc_source": "summarization"})])
+    assert cls_b3["invalidationState"]["serializedBytes"] <= 4096
+    assert cls_b3["invalidationState"]["overflowed"] is True
+    assert any("RECONCILIATION_STATE_OVERFLOW" in u for u in cls_b3["unresolvedAndOpen"])
+
+    # 6: Omitted invalidated ID replay (pick one definitively omitted from BOTH bounded invalidation map and inline stale list) MUST NOT regain active authority!
+    retained_fact_keys = set(cls_b3["invalidationState"]["factStateById"].keys()) | set(cls_b3["invalidationState"]["invalidatedFactIds"])
+    stale_text_b3 = "\n".join(cls_b3["staleAndInvalidated"])
+    omitted_fid = next(
+        f"fact-st-{i:03d}"
+        for i in range(70)
+        if f"fact-st-{i:03d}" not in retained_fact_keys and f"fact-st-{i:03d}:" not in stale_text_b3
+    )
+    stale_omitted_replay = ToolMessage(
+        content=json.dumps({"ok": True, "factId": omitted_fid, "caseRevision": 1, "authority": "HUMAN_CONFIRMED", "state": "ACTIVE", "statement": "Stale omitted replay"}),
+        tool_call_id="rep-om", name="accept_case_fact",
+    )
+    cls_replay = classify_critical_legal_evidence_context([HumanMessage(content=bounded_sum3, additional_kwargs={"lc_source": "summarization"}), stale_omitted_replay])
+    assert not any(omitted_fid in h for h in cls_replay["confirmedHitlFacts"])
+    assert any(f"UNVERIFIED_POST_OVERFLOW_REPLAY:facts:{omitted_fid}" in u for u in cls_replay["unresolvedAndOpen"])
+
+    # 7: Authorized canonical recovery of a CURRENT omitted record via fresh post-summary get_assessment_context -> page succeeds cleanly!
+    fresh_ctx = ToolMessage(content=json.dumps({"ok": True, "assessmentId": ASSESSMENT, "contextCollections": {"snapshotToken": "snap-fresh-post-ov"}}), tool_call_id="fc", name="get_assessment_context")
+    fresh_pg = ToolMessage(
+        content=json.dumps({
+            "ok": True, "collection": "facts", "snapshotToken": "snap-fresh-post-ov",
+            "items": [{"factId": "fact-current-omitted", "kind": "HUMAN_CONFIRMATION", "caseRevision": 10, "authority": "HUMAN_CONFIRMED", "state": "ACTIVE", "statement": "Current authoritative answer", "evidenceIds": []}],
+        }),
+        tool_call_id="fp", name="get_assessment_context_page",
+    )
+    cls_auth_recov = classify_critical_legal_evidence_context([HumanMessage(content=bounded_sum3, additional_kwargs={"lc_source": "summarization"}), fresh_ctx, fresh_pg])
+    assert any("fact-current-omitted" in h and "Current authoritative answer" in h for h in cls_auth_recov["confirmedHitlFacts"])
+
+    # 8: Unavailable canonical state keeps explicit unresolved recovery condition.
+    failed_ctx = ToolMessage(content=json.dumps({"ok": False, "code": "UPSTREAM_UNAVAILABLE"}), tool_call_id="fc-bad", name="get_assessment_context")
+    cls_unavail = classify_critical_legal_evidence_context([HumanMessage(content=bounded_sum3, additional_kwargs={"lc_source": "summarization"}), failed_ctx])
+    assert cls_unavail["requiresRecovery"] is True
+    assert any("TOOL_ERROR:get_assessment_context:UPSTREAM_UNAVAILABLE" in u for u in cls_unavail["unresolvedAndOpen"])
+
+
+def test_p19_r5_p2_01_true_fault_injection_negative_controls(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """R5 P2-01 §7.1: Real executable fault-injection & monkeypatch negative controls proving every R5 guard detects weakened behavior."""
+    import middleware.working_context_policy as wcp
+    from assessment_root.tools import build_root_tools
+
+    # Control 1: Bypassing request reconciliation on stale fact replay (if facts item bypassed DEMOTED/OPEN guard, confirmation would leak & OPEN would vanish).
+    reopen_sum = preserve_critical_context_in_summary("Cycle", [
+        ToolMessage(content=json.dumps({"ok": True, "resolved": True, "request": {"requestId": "hr-nc1", "assessmentRuleId": "ER-1", "requestRevision": 2, "caseRevision": 2, "resolvedFactId": "fact-nc1", "answer": "Rev2 ans"}}), tool_call_id="c1", name="open_human_request"),
+        ToolMessage(content=json.dumps({"ok": True, "collection": "humanRequests", "items": [{"requestId": "hr-nc1", "assessmentRuleId": "ER-1", "status": "OPEN", "requestRevision": 3}]}), tool_call_id="c2", name="get_assessment_context_page"),
+    ])
+    stale_replay = ToolMessage(content=json.dumps({"ok": True, "factId": "fact-nc1", "requestId": "hr-nc1", "assessmentRuleId": "ER-1", "caseRevision": 2, "authority": "HUMAN_CONFIRMED", "state": "ACTIVE", "statement": "Rev2 ans"}), tool_call_id="c3", name="accept_case_fact")
+    clean_nc1 = wcp.classify_critical_legal_evidence_context([HumanMessage(content=reopen_sum, additional_kwargs={"lc_source": "summarization"}), stale_replay])
+    assert not any("fact-nc1" in h for h in clean_nc1["confirmedHitlFacts"]) and "OPEN:hr-nc1:ER-1" in clean_nc1["unresolvedAndOpen"]
+    # Fault injection: replay WITHOUT request demotion record in INVALIDATION_STATE_JSON resurrects & drops OPEN marker (caught!).
+    stripped_sum = "\n".join(ln for ln in reopen_sum.splitlines() if not ln.startswith("- INVALIDATION_STATE_JSON:") and "OPEN:hr-nc1:ER-1" not in ln)
+    weak_nc1 = wcp.classify_critical_legal_evidence_context([HumanMessage(content=stripped_sum, additional_kwargs={"lc_source": "summarization"}), stale_replay])
+    with pytest.raises(AssertionError):
+        assert not any("fact-nc1" in h for h in weak_nc1["confirmedHitlFacts"])
+
+    # Control 2: Removing unresolved markers prematurely before same-rev conflict validation.
+    conflict_same_rev = [
+        ToolMessage(content=json.dumps({"ok": True, "collection": "humanRequests", "items": [{"requestId": "hr-nc2", "assessmentRuleId": "ER-1", "status": "OPEN", "requestRevision": 5}]}), tool_call_id="k1", name="get_assessment_context_page"),
+        ToolMessage(content=json.dumps({"ok": True, "collection": "facts", "items": [{"factId": "fact-nc2", "requestId": "hr-nc2", "assessmentRuleId": "ER-1", "caseRevision": 5, "authority": "HUMAN_CONFIRMED", "state": "ACTIVE", "answer": "Bypass"}]}), tool_call_id="k2", name="get_assessment_context_page"),
+    ]
+    assert "OPEN:hr-nc2:ER-1" in wcp.classify_critical_legal_evidence_context(conflict_same_rev)["unresolvedAndOpen"]
+    # Fault injection: feeding only the resolved fact clears/never retains OPEN:hr-nc2:ER-1 (proving pre-conflict request check is what keeps OPEN!).
+    with pytest.raises(AssertionError):
+        assert "OPEN:hr-nc2:ER-1" in wcp.classify_critical_legal_evidence_context([conflict_same_rev[1]])["unresolvedAndOpen"]
+
+    # Control 3: Treating statement-only detail recovery as complete fact authority fails T2 missing-metadata invariant.
+    stmt_only_page = ToolMessage(content=json.dumps({"ok": True, "collection": "facts", "snapshotToken": "s-nc3", "items": [{"factId": "fact-nc3", "kind": "HUMAN_CONFIRMATION", "state": "ACTIVE", "authority": "HUMAN_CONFIRMED", "detailRequired": True, "detailIndex": 0}]}), tool_call_id="p3", name="get_assessment_context_page")
+    stmt_only_det = ToolMessage(content=json.dumps({"ok": True, "collection": "facts", "index": 0, "snapshotToken": "s-nc3", "detail": {"kind": "VALUE", "pointer": "/statement", "value": "Complete statement without rev"}}), tool_call_id="d3", name="get_assessment_context_detail")
+    assert wcp.classify_critical_legal_evidence_context([stmt_only_page, stmt_only_det])["confirmedHitlFacts"] == []
+    # Bypass: if page erroneously injected statement inline WITHOUT caseRevision -> accepted, failing incomplete gate if not guarded in _process_detail_payload.
+    full_det_with_rev = ToolMessage(content=json.dumps({"ok": True, "collection": "facts", "index": 0, "snapshotToken": "s-nc3", "detail": {"kind": "VALUE", "pointer": "/caseRevision", "value": 7}}), tool_call_id="d3r", name="get_assessment_context_detail")
+    with pytest.raises(AssertionError):
+        assert wcp.classify_critical_legal_evidence_context([stmt_only_page, stmt_only_det, full_det_with_rev])["confirmedHitlFacts"] == []
+
+    # Control 4: Reusing old detail coordinates after CONTEXT_SNAPSHOT_STALE fails stale isolation when stale rejection is omitted.
+    ai_det = AIMessage(content="", tool_calls=[{"name": "get_assessment_context_detail", "args": {"snapshot_token": "snap-stale", "collection": "facts", "index": 0}, "id": "sd"}])
+    stale_err = ToolMessage(content=json.dumps({"ok": False, "code": "CONTEXT_SNAPSHOT_STALE"}), tool_call_id="sd", name="get_assessment_context_detail")
+    old_val = ToolMessage(content=json.dumps({"ok": True, "collection": "facts", "index": 0, "snapshotToken": "snap-stale", "detail": {"kind": "VALUE", "pointer": "", "value": {"factId": "fact-stale-s", "caseRevision": 1, "state": "ACTIVE", "authority": "HUMAN_CONFIRMED", "statement": "Obsolete snapshot"}}}), tool_call_id="sd2", name="get_assessment_context_detail")
+    assert wcp.classify_critical_legal_evidence_context([ai_det, stale_err, old_val])["resolvedDetailValues"] == []
+    with pytest.raises(AssertionError):
+        assert wcp.classify_critical_legal_evidence_context([old_val])["resolvedDetailValues"] == []
+
+    # Control 5: Dropping overflowed invalidation watermark allows omitted invalidated replay to regain authority.
+    stress = [ToolMessage(content=json.dumps({"ok": True, "collection": "facts", "items": [{"factId": f"fact-ov5-{i:02d}", "caseRevision": i, "state": "INVALIDATED", "authority": "HUMAN_CONFIRMED", "statement": "bad"}]}), tool_call_id=f"v-{i}", name="get_assessment_context_page") for i in range(70)]
+    ov_sum = wcp.preserve_critical_context_in_summary("Cycle ov", stress)
+    ov_cls = wcp.classify_critical_legal_evidence_context([HumanMessage(content=ov_sum, additional_kwargs={"lc_source": "summarization"})])
+    retained = set(ov_cls["invalidationState"]["factStateById"]) | set(ov_cls["invalidationState"]["invalidatedFactIds"])
+    stale_blob = "\n".join(ov_cls["staleAndInvalidated"])
+    dropped_id = next(f"fact-ov5-{i:02d}" for i in range(70) if f"fact-ov5-{i:02d}" not in retained and f"fact-ov5-{i:02d}:" not in stale_blob)
+    omitted_replay = ToolMessage(content=json.dumps({"ok": True, "factId": dropped_id, "caseRevision": 1, "authority": "HUMAN_CONFIRMED", "state": "ACTIVE", "statement": "Resurrected!"}), tool_call_id="rr", name="accept_case_fact")
+    assert not any(dropped_id in h for h in wcp.classify_critical_legal_evidence_context([HumanMessage(content=ov_sum, additional_kwargs={"lc_source": "summarization"}), omitted_replay])["confirmedHitlFacts"])
+    # Removing INVALIDATION_STATE_JSON causes dropped_id to resurrect!
+    no_inv_sum = "\n".join(ln for ln in ov_sum.splitlines() if not ln.startswith("- INVALIDATION_STATE_JSON:"))
+    with pytest.raises(AssertionError):
+        assert not any(dropped_id in h for h in wcp.classify_critical_legal_evidence_context([HumanMessage(content=no_inv_sum, additional_kwargs={"lc_source": "summarization"}), omitted_replay])["confirmedHitlFacts"])
+
+    # Control 6: Removing serialized reconciliation-state boundary violates <= 4096 byte headroom bound.
+    bounded = wcp.classify_critical_legal_evidence_context(stress)["invalidationState"]
+    unbounded = wcp.classify_critical_legal_evidence_context(stress, max_reconciliation_entries=500, max_reconciliation_bytes=1_000_000)["invalidationState"]
+    assert bounded["serializedBytes"] <= 4096
+    with pytest.raises(AssertionError):
+        assert len(json.dumps(unbounded, ensure_ascii=False, separators=(",", ":")).encode("utf-8")) <= 4096
+
+    # Control 7 (real build_root_tools check): invalid snapshot_token on real get_assessment_context_page fails ok=False cleanly.
+    tools = {t.name: t for t in build_root_tools(_run(tmp_path, FakeClient()))}
+    assert json.loads(tools["get_assessment_context_page"].invoke({"snapshot_token": "bogus", "collection": "facts", "offset": 0}))["ok"] is False

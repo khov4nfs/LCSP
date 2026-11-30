@@ -769,11 +769,105 @@ def _run_fault_injection_controls() -> dict[str, Any]:
         f"91-2025-QH15::art-14::cl-2::sha256={'a' * 64}::effect=EFFECTIVE" in preserved_swapped
         and f"134-2025-QH15::art-11::cl-1::sha256={'b' * 64}::effect=EFFECTIVE" in preserved_swapped
     )
+
+    # FC-05: Executable overflow quarantine under >32+32 invalidations (70 facts -> evicted items must trigger UNVERIFIED_POST_OVERFLOW_REPLAY).
+    overflow_msgs = [
+        ToolMessage(
+            content=json.dumps({
+                "ok": True,
+                "collection": "facts",
+                "items": [{"factId": f"fact-fi-ov-{i:03d}", "caseRevision": i + 1, "state": "INVALIDATED", "authority": "HUMAN_CONFIRMED", "statement": f"Stale {i}"}],
+            }),
+            tool_call_id=f"fi-ov-{i}",
+            name="get_assessment_context_page",
+        )
+        for i in range(70)
+    ]
+    bounded_sum = preserve_critical_context_in_summary("Overflow test.", overflow_msgs)
+    ov_cls = classify_critical_legal_evidence_context([HumanMessage(content=bounded_sum, additional_kwargs={"lc_source": "summarization"})])
+    retained_ov = set(ov_cls["invalidationState"]["factStateById"].keys()) | set(ov_cls["invalidationState"]["invalidatedFactIds"])
+    stale_ov_lines = "\n".join(ov_cls["staleAndInvalidated"])
+    evicted_id = next(
+        (f"fact-fi-ov-{i:03d}" for i in range(70) if f"fact-fi-ov-{i:03d}" not in retained_ov and f"fact-fi-ov-{i:03d}:" not in stale_ov_lines),
+        None,
+    )
+    if evicted_id is not None:
+        replay_ov_cls = classify_critical_legal_evidence_context([
+            HumanMessage(content=bounded_sum, additional_kwargs={"lc_source": "summarization"}),
+            ToolMessage(content=json.dumps({"ok": True, "factId": evicted_id, "caseRevision": 1, "authority": "HUMAN_CONFIRMED", "state": "ACTIVE", "statement": "Omitted replay"}), tool_call_id="fi-rep", name="accept_case_fact"),
+        ])
+        replay_quarantined = (
+            not any(evicted_id in h for h in replay_ov_cls["confirmedHitlFacts"])
+            and any(f"UNVERIFIED_POST_OVERFLOW_REPLAY:facts:{evicted_id}" in u for u in replay_ov_cls["unresolvedAndOpen"])
+        )
+    else:
+        replay_quarantined = False
+    overflow_quarantine_ok = (
+        evicted_id is not None
+        and ov_cls["invalidationState"]["overflowed"] is True
+        and ov_cls["invalidationState"]["serializedBytes"] <= 4096
+        and any("RECONCILIATION_STATE_OVERFLOW" in u for u in ov_cls["unresolvedAndOpen"])
+        and replay_quarantined
+    )
+
+    # FC-06: Executable monkeypatch fault injection dropping preservation ledger -> verifier fails closed cleanly.
+    import middleware.working_context_policy as wcp_mod
+
+    orig_preserve = wcp_mod.preserve_critical_context_in_summary
+
+    def _dropped_preserve(raw_summary: str, messages: Sequence[Any], *, required_pins: Mapping[str, str] | None = None) -> str:
+        """Business purpose: Simulate broken summarization returning bare summary prose without preservation ledger.
+
+        Business rules:
+        - Used strictly as an in-memory executable negative control to prove authority-preservation guards fail closed.
+
+        Execution flow:
+        1. Return truncated raw summary omitting all pinned/legal/HITL preservation blocks.
+
+        Failure cases:
+        - None in simulation; downstream guard must raise AssertionError.
+
+        Side effects:
+        - None outside local negative control scope.
+        """
+        del messages, required_pins
+        return raw_summary
+
+    monkeypatched_drop_caught = False
+    wcp_mod.preserve_critical_context_in_summary = _dropped_preserve
+    try:
+        src_msgs = [
+            ToolMessage(
+                content=json.dumps({
+                    "ok": True,
+                    "assessmentId": pins["assessmentId"],
+                    "tenantId": pins["tenantId"],
+                    "factId": "fact-fi-drop",
+                    "caseRevision": 2,
+                    "authority": "HUMAN_CONFIRMED",
+                    "state": "ACTIVE",
+                    "statement": "Confirmed ground truth",
+                }),
+                tool_call_id="fi-drop",
+                name="accept_case_fact",
+            ),
+        ]
+        dropped_text = wcp_mod.preserve_critical_context_in_summary("Summary omitting confirmation and pins.", src_msgs, required_pins=pins)
+        dropped_cls = classify_critical_legal_evidence_context([HumanMessage(content=dropped_text, additional_kwargs={"lc_source": "summarization"})])
+        try:
+            assert_working_context_authority_preservation(dropped_text, src_msgs, required_pins=pins)
+        except AssertionError:
+            monkeypatched_drop_caught = not dropped_cls["confirmedHitlFacts"]
+    finally:
+        wcp_mod.preserve_critical_context_in_summary = orig_preserve
+
     controls = [
-        {"controlId": "FC-01-UNTRUSTED-AUTHORITY-PROMOTION", "classification": "FAULT_INJECTION", "passed": authority_isolation_ok},
-        {"controlId": "FC-02-FOREIGN-AUTHORITATIVE-SCOPE-REJECTION", "classification": "FAULT_INJECTION", "passed": foreign_rejected and pinned_spoof_rejected},
-        {"controlId": "FC-03-SWAPPED-CITATION-DETECTION", "classification": "MUTATION_REGRESSION", "passed": citation_swap_caught},
-        {"controlId": "FC-04-BENIGN-REPO-CODE-LITERAL-TOLERANCE", "classification": "MUTATION_REGRESSION", "passed": benign_code_tolerated},
+        {"controlId": "FC-01-UNTRUSTED-AUTHORITY-PROMOTION", "classification": "FAULT_INJECTION", "verificationType": "EXECUTABLE_RUNTIME_FAULT_INJECTION", "passed": authority_isolation_ok},
+        {"controlId": "FC-02-FOREIGN-AUTHORITATIVE-SCOPE-REJECTION", "classification": "FAULT_INJECTION", "verificationType": "EXECUTABLE_RUNTIME_FAULT_INJECTION", "passed": foreign_rejected and pinned_spoof_rejected},
+        {"controlId": "FC-03-SWAPPED-CITATION-DETECTION", "classification": "MUTATION_REGRESSION", "verificationType": "EXECUTABLE_MUTATION_REGRESSION", "passed": citation_swap_caught},
+        {"controlId": "FC-04-BENIGN-REPO-CODE-LITERAL-TOLERANCE", "classification": "MUTATION_REGRESSION", "verificationType": "EXECUTABLE_MUTATION_REGRESSION", "passed": benign_code_tolerated},
+        {"controlId": "FC-05-BOUNDED-STATE-OVERFLOW-QUARANTINE", "classification": "FAULT_INJECTION", "verificationType": "EXECUTABLE_RUNTIME_FAULT_INJECTION", "passed": overflow_quarantine_ok},
+        {"controlId": "FC-06-MONKEYPATCHED-SUMMARY-DROP-CAUGHT", "classification": "FAULT_INJECTION", "verificationType": "EXECUTABLE_MONKEYPATCH_NEGATIVE_CONTROL", "passed": monkeypatched_drop_caught},
     ]
     return {
         "controls": controls,
@@ -1622,6 +1716,8 @@ def run_p19_production_compaction_and_resume_trial(
             visible_fact_ids: list[str] = []
             invalidated_fact_ids: set[str] = set()
             recovered_fact_values: dict[str, str] = {}
+            fact_metadata_by_id: dict[str, dict[str, Any]] = {}
+            target_hitl_fact_ids: set[str] = set()
             confirmed_fact_known_truncated = False
             facts_has_more = False
             facts_next_offset: int | None = None
@@ -1630,6 +1726,8 @@ def run_p19_production_compaction_and_resume_trial(
             pending_detail_targets: dict[tuple[int, str], tuple[str, int, str, str, int]] = {}
             completed_detail_keys: set[tuple[int, str]] = set()
             fragment_buffers: dict[tuple[int, str], dict[int, str]] = {}
+            detail_field_buffers: dict[int, dict[str, Any]] = {}
+            expected_detail_fields: dict[int, set[str]] = {}
             index_to_fact_id: dict[int, str] = {}
 
             for m in messages:
@@ -1649,6 +1747,9 @@ def run_p19_production_compaction_and_resume_trial(
                                     for fid in inv_obj.get("invalidatedFactIds") or []:
                                         if isinstance(fid, str) and fid.strip():
                                             invalidated_fact_ids.add(fid.strip())
+                                    for fid, finfo in (inv_obj.get("factStateById") or {}).items():
+                                        if isinstance(fid, str) and isinstance(finfo, Mapping) and str(finfo.get("state") or "").upper() == "DEMOTED":
+                                            invalidated_fact_ids.add(fid.strip())
                             except Exception:
                                 pass
                             continue
@@ -1667,6 +1768,16 @@ def run_p19_production_compaction_and_resume_trial(
                         elif lbl == "CONFIRMED_HITL_FACTS_DO_NOT_REASK":
                             for row_text in items:
                                 fids = re.findall(r"(fact-[A-Za-z0-9-]+)", row_text)
+                                rule_m = re.search(r"::rule=([^:\s]+)", row_text)
+                                req_m = re.search(r"::req=([^:\s]+)", row_text)
+                                rev_m = re.search(r"::rev=([^:\s]+)", row_text)
+                                row_rule = rule_m.group(1) if rule_m else ""
+                                row_req = req_m.group(1) if req_m else ""
+                                row_rev_str = rev_m.group(1) if rev_m else ""
+                                has_exact_rev = row_rev_str.isdigit()
+                                for tok in fids:
+                                    if not row_rule or row_rule == rule_id:
+                                        target_hitl_fact_ids.add(tok)
                                 if "INCOMPLETE_MUST_RE_READ" in row_text or "INCOMPLETE_DETAIL_READ" in row_text or "LEGACY_FRAGMENT_RE_READ_REQUIRED" in row_text:
                                     confirmed_fact_known_truncated = True
                                     for tok in fids:
@@ -1674,10 +1785,19 @@ def run_p19_production_compaction_and_resume_trial(
                                             visible_fact_ids.append(tok)
                                     continue
                                 val_match = re.search(r"sha256=[0-9a-f]{64}:\s*(.+)$", row_text, flags=re.DOTALL)
-                                if val_match and val_match.group(1).strip():
+                                if val_match and val_match.group(1).strip() and has_exact_rev:
                                     extracted_val = val_match.group(1).strip()
                                     for tok in fids:
                                         recovered_fact_values[tok] = extracted_val
+                                        fact_metadata_by_id[tok] = {
+                                            "factId": tok,
+                                            "requestId": row_req,
+                                            "assessmentRuleId": row_rule,
+                                            "caseRevision": int(row_rev_str),
+                                            "state": "ACTIVE",
+                                            "authority": "HUMAN_CONFIRMED",
+                                            "completeMetadata": True,
+                                        }
                                         if tok not in visible_fact_ids:
                                             visible_fact_ids.append(tok)
 
@@ -1697,6 +1817,11 @@ def run_p19_production_compaction_and_resume_trial(
                     facts_next_offset = None
                     facts_has_more = False
                     pending_detail_targets.clear()
+                    completed_detail_keys.clear()
+                    fragment_buffers.clear()
+                    detail_field_buffers.clear()
+                    expected_detail_fields.clear()
+                    index_to_fact_id.clear()
                     continue
 
                 if p.get("contextSnapshotToken"):
@@ -1729,21 +1854,36 @@ def run_p19_production_compaction_and_resume_trial(
                         if item_state in {"INVALIDATED", "SUPERSEDED", "RETRACTED", "REVOKED", "REJECTED", "STALE"}:
                             invalidated_fact_ids.add(fid_val)
                             recovered_fact_values.pop(fid_val, None)
+                            fact_metadata_by_id.pop(fid_val, None)
                             continue
                         invalidated_fact_ids.discard(fid_val)
                         item_index = int(it["detailIndex"]) if isinstance(it.get("detailIndex"), int) else (page_base_idx + pos)
                         index_to_fact_id[item_index] = fid_val
+                        item_auth = str(it.get("authority") or "").upper()
+                        item_rule = str(it.get("assessmentRuleId") or "")
+                        if ("HUMAN" in item_auth or it.get("kind") == "HUMAN_CONFIRMATION") and (not item_rule or item_rule == rule_id):
+                            target_hitl_fact_ids.add(fid_val)
                         if it.get("detailRequired"):
                             confirmed_fact_known_truncated = True
+                            detail_field_buffers.setdefault(item_index, dict(it))
                             if fid_val not in visible_fact_ids:
                                 visible_fact_ids.append(fid_val)
-                            key = (item_index, "/statement")
-                            if key not in completed_detail_keys:
-                                pending_detail_targets[key] = (snap_tok, item_index, fid_val, "/statement", 0)
+                            if (item_index, "") not in completed_detail_keys:
+                                pending_detail_targets[(item_index, "")] = (snap_tok, item_index, fid_val, "", 0)
                             continue
                         ans_val = str(it.get("answer") or it.get("statement") or "").strip()
-                        if ans_val:
+                        has_rev = isinstance(it.get("caseRevision"), int) and not isinstance(it.get("caseRevision"), bool)
+                        if ans_val and has_rev and item_auth:
                             recovered_fact_values[fid_val] = ans_val
+                            fact_metadata_by_id[fid_val] = {
+                                "factId": fid_val,
+                                "requestId": it.get("requestId"),
+                                "assessmentRuleId": item_rule,
+                                "caseRevision": it["caseRevision"],
+                                "state": item_state,
+                                "authority": item_auth,
+                                "completeMetadata": True,
+                            }
                             if fid_val not in visible_fact_ids:
                                 visible_fact_ids.append(fid_val)
 
@@ -1754,15 +1894,15 @@ def run_p19_production_compaction_and_resume_trial(
                     detail_obj = p.get("detail")
                     if isinstance(detail_obj, dict):
                         dkind = str(detail_obj.get("kind") or "").upper()
-                        dptr = str(detail_obj.get("pointer") or "/statement")
+                        dptr = str(detail_obj.get("pointer") or "")
                         key = (detail_idx, dptr)
+                        fbuf = detail_field_buffers.setdefault(detail_idx, {})
                         if dkind == "VALUE":
                             raw_val = detail_obj.get("value")
-                            ans_val = str(raw_val.get("statement") or raw_val.get("answer") if isinstance(raw_val, dict) else (raw_val or "")).strip()
-                            if ans_val and target_fid:
-                                recovered_fact_values[target_fid] = ans_val
-                                if target_fid not in visible_fact_ids:
-                                    visible_fact_ids.append(target_fid)
+                            if dptr == "" and isinstance(raw_val, dict):
+                                fbuf.update(raw_val)
+                            elif dptr.startswith("/") and "/" not in dptr[1:]:
+                                fbuf[dptr[1:]] = raw_val
                             completed_detail_keys.add(key)
                             pending_detail_targets.pop(key, None)
                         elif dkind in {"TEXT_FRAGMENT", "JSON_FRAGMENT"}:
@@ -1776,50 +1916,104 @@ def run_p19_production_compaction_and_resume_trial(
                             else:
                                 assembled = "".join(
                                     v for _, v in sorted(fragment_buffers[key].items(), key=lambda kv: kv[0])
-                                ).strip()
+                                )
                                 expected_sha = str(detail_obj.get("sha256") or "")
-                                sha_ok = (not expected_sha) or (stable_hash(assembled) == expected_sha)
-                                if assembled and sha_ok and target_fid:
-                                    recovered_fact_values[target_fid] = assembled
-                                    if target_fid not in visible_fact_ids:
-                                        visible_fact_ids.append(target_fid)
+                                sha_ok = (not expected_sha) or (hashlib.sha256(assembled.encode("utf-8")).hexdigest() == expected_sha)
+                                if assembled and sha_ok:
+                                    parsed = json.loads(assembled) if dkind == "JSON_FRAGMENT" else assembled
+                                    if dptr == "" and isinstance(parsed, dict):
+                                        fbuf.update(parsed)
+                                    elif dptr.startswith("/") and "/" not in dptr[1:]:
+                                        fbuf[dptr[1:]] = parsed
                                 completed_detail_keys.add(key)
                                 pending_detail_targets.pop(key, None)
                         elif dkind == "OBJECT_INDEX":
+                            entries_list = detail_obj.get("entries") or detail_obj.get("fields") or []
                             avail_fields = {
-                                str(f.get("pointer") or f.get("key") or "")
-                                for f in (detail_obj.get("fields") or [])
+                                str(f.get("pointer") or f"/{f.get('key')}" if f.get("key") is not None else "")
+                                for f in entries_list
                                 if isinstance(f, dict)
                             }
-                            chosen_ptr = "/statement" if "/statement" in avail_fields else ("/answer" if "/answer" in avail_fields else "/statement")
-                            next_key = (detail_idx, chosen_ptr)
-                            if next_key not in completed_detail_keys:
-                                pending_detail_targets[next_key] = (snap_tok, detail_idx, target_fid, chosen_ptr, 0)
-                    else:
-                        item_obj = p.get("item") if isinstance(p.get("item"), dict) else p
-                        if isinstance(item_obj, dict) and item_obj.get("factId"):
-                            fid_val = str(item_obj["factId"])
-                            ans_val = str(item_obj.get("answer") or item_obj.get("statement") or p.get("value") or "").strip()
-                            if ans_val:
-                                recovered_fact_values[fid_val] = ans_val
-                                if fid_val not in visible_fact_ids:
-                                    visible_fact_ids.append(fid_val)
+                            expected_detail_fields[detail_idx] = {pt.lstrip("/") for pt in avail_fields if pt.startswith("/")}
+                            completed_detail_keys.add(key)
+                            pending_detail_targets.pop(key, None)
+                            for req_ptr in ("/factId", "/caseRevision", "/kind", "/state", "/authority", "/evidenceIds", "/statement", "/answer"):
+                                if req_ptr in avail_fields or (not avail_fields and req_ptr in {"/caseRevision", "/statement"}):
+                                    nkey = (detail_idx, req_ptr)
+                                    if nkey not in completed_detail_keys:
+                                        pending_detail_targets[nkey] = (snap_tok, detail_idx, target_fid, req_ptr, 0)
+
+                        # Check full canonical identity & metadata completeness before accepting recovered fact.
+                        bfid = str(fbuf.get("factId") or target_fid or "")
+                        bstate = str(fbuf.get("state") or "").upper()
+                        bauth = str(fbuf.get("authority") or "").upper()
+                        brev = fbuf.get("caseRevision")
+                        bstmt = str(fbuf.get("statement") or fbuf.get("answer") or "").strip()
+                        exp_keys = expected_detail_fields.get(detail_idx, set())
+                        all_core_present = (
+                            bool(bfid)
+                            and bool(bstate)
+                            and bstate not in {"INVALIDATED", "SUPERSEDED", "RETRACTED", "REVOKED", "REJECTED", "STALE"}
+                            and bool(bauth)
+                            and isinstance(brev, int) and not isinstance(brev, bool)
+                            and bool(bstmt)
+                            and (not exp_keys or (exp_keys & {"factId", "caseRevision", "kind", "state", "authority", "evidenceIds", "statement"}).issubset(fbuf.keys()))
+                        )
+                        if all_core_present:
+                            if "HUMAN" in bauth or fbuf.get("kind") == "HUMAN_CONFIRMATION":
+                                target_hitl_fact_ids.add(bfid)
+                            recovered_fact_values[bfid] = bstmt
+                            fact_metadata_by_id[bfid] = {
+                                "factId": bfid,
+                                "requestId": fbuf.get("requestId"),
+                                "assessmentRuleId": str(fbuf.get("assessmentRuleId") or ""),
+                                "caseRevision": brev,
+                                "state": bstate,
+                                "authority": bauth,
+                                "evidenceIds": fbuf.get("evidenceIds"),
+                                "completeMetadata": True,
+                            }
+                            if bfid not in visible_fact_ids:
+                                visible_fact_ids.append(bfid)
 
                 if tname == "open_human_request" and p.get("resolved") is True:
                     req_obj = p.get("request") or {}
                     if isinstance(req_obj, dict) and req_obj.get("resolvedFactId"):
                         rfid = str(req_obj["resolvedFactId"])
+                        req_rule = str(req_obj.get("assessmentRuleId") or "")
+                        if not req_rule or req_rule == rule_id:
+                            target_hitl_fact_ids.add(rfid)
                         answers = req_obj.get("answers") or []
-                        ans_txt = str((answers[-1] if isinstance(answers, list) and answers and isinstance(answers[-1], dict) else {}).get("answer") or req_obj.get("answer") or "").strip()
+                        latest_a = answers[-1] if isinstance(answers, list) and answers and isinstance(answers[-1], dict) else {}
+                        ans_txt = str(latest_a.get("answer") or req_obj.get("answer") or "").strip()
+                        rev_cand = req_obj.get("caseRevision") if "caseRevision" in req_obj else latest_a.get("caseRevision")
                         if ans_txt:
                             invalidated_fact_ids.discard(rfid)
                             recovered_fact_values[rfid] = ans_txt
+                            fact_metadata_by_id[rfid] = {
+                                "factId": rfid,
+                                "requestId": req_obj.get("requestId"),
+                                "assessmentRuleId": req_rule,
+                                "caseRevision": rev_cand,
+                                "state": "ACTIVE",
+                                "authority": "HUMAN_CONFIRMED",
+                                "completeMetadata": True,
+                            }
                             if rfid not in visible_fact_ids:
                                 visible_fact_ids.append(rfid)
 
             for bad_fid in invalidated_fact_ids:
                 recovered_fact_values.pop(bad_fid, None)
-            active_fact_ids = [fid for fid in visible_fact_ids if fid not in invalidated_fact_ids and recovered_fact_values.get(fid)]
+                fact_metadata_by_id.pop(bad_fid, None)
+            active_fact_ids = [
+                fid
+                for fid in visible_fact_ids
+                if fid not in invalidated_fact_ids
+                and bool(recovered_fact_values.get(fid))
+                and fact_metadata_by_id.get(fid, {}).get("completeMetadata") is True
+                and (not target_hitl_fact_ids or fid in target_hitl_fact_ids)
+                and (fact_metadata_by_id.get(fid, {}).get("assessmentRuleId") in {None, "", rule_id})
+            ]
             has_confirmed_fact_visible = bool(active_fact_ids)
             citation_binding_visible = (
                 citation["contentSha256"] in all_text
@@ -1879,7 +2073,7 @@ def run_p19_production_compaction_and_resume_trial(
                     self.did_resume_law_reload = True
                     return _reply("read_legal_source", {"document_id": citation["documentId"], "locator": citation["locator"]})
 
-                if pending_detail_targets and not has_confirmed_fact_visible and self.resume_detail_calls < 6:
+                if pending_detail_targets and not has_confirmed_fact_visible and self.resume_detail_calls < 16:
                     if latest_snapshot_token is None and not self.did_resume_ctx:
                         self.did_resume_ctx = True
                         return _reply("get_assessment_context", {})
@@ -1936,7 +2130,7 @@ def run_p19_production_compaction_and_resume_trial(
                     return _reply("cite_repository_source", {"path": ev_path, "start_line": 1, "end_line": 3})
 
                 refs = [{"type": "ASSESSMENT_EVIDENCE", "id": eid} for eid in visible_ev_ids]
-                decision_facts = active_fact_ids or visible_fact_ids
+                decision_facts = active_fact_ids
                 if decision_facts:
                     refs.append({"type": "CONFIRMED_FACT", "id": decision_facts[0]})
                 recovered_snippet = recovered_fact_values.get(decision_facts[0], "") if decision_facts else ""
@@ -2607,31 +2801,164 @@ def render_p19_context_retention_markdown(report: Mapping[str, Any]) -> str:
 
     lines.extend([
         "",
+        "### Provision-Level Corpus Chunk Lineage & Excerpt Disclosures (`UNREVIEWED_SEEDED_FIXTURE`)",
+        "",
+        "| Source Binding | Document | Locator | Effective | Pages | Corpus Chunk SHA-256 | Exact Text Match | Disclosure |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- |",
+    ])
+    for item in prov.get("vnProvisionLineage", []):
+        lines.append(
+            f"| `{item['bindingSource']}` | `{item['documentId']}` | `{item['locator']}` | `{item['effectiveDate']}` | `{item['pageRange']}` | `{item['chunkContentSha256']}` | `{item['exactTextMatch']}` | {item['disclosure']} |"
+        )
+
+    lines.extend([
+        "",
         "## Fault-Injection & Mutation Negative Controls (Separated from Arm Positive Rates)",
         "",
-        "| Control ID | Classification | Passed |",
-        "| --- | --- | --- |",
+        "| Control ID | Classification | Verification Type | Passed |",
+        "| --- | --- | --- | --- |",
     ])
     for fc in report["faultInjectionControls"]["controls"]:
-        lines.append(f"| `{fc['controlId']}` | `{fc['classification']}` | `{fc['passed']}` |")
+        vtype = fc.get("verificationType", "EXECUTABLE_RUNTIME_FAULT_INJECTION")
+        lines.append(f"| `{fc['controlId']}` | `{fc['classification']}` | `{vtype}` | `{fc['passed']}` |")
 
+    sup = prov.get("supersessionManifest", {})
     lines.extend([
         "",
         "## Provenance, Dependencies & Remaining Limitations",
         "",
         f"- **Baseline Revision (`fc709c243`)**: `{prov['baselineContract']['baselineCommitSha']}` (`sourceMode={prov['baselineContract']['sourceMode']}`, `summaryPromptSha256={prov['baselineContract']['summaryPromptSha256']}`)",
         f"- **Candidate Git Commit**: `{prov['gitCommitSha']}` (`worktreeDirty={prov['worktreeDirty']}`)",
+        f"- **Report Supersession Lineage**: in-place refresh at `{sup.get('inPlaceRefreshedDirectory', 'evals/reports/p19-context-retention-r3')}` (`r3HistoricalHead={sup.get('r3HistoricalHead', 'N/A')}`, `r4ReviewedHead={sup.get('r4ReviewedHead', 'N/A')}`, `r4ImplementationSha={sup.get('r4ImplementationSha', 'N/A')}`); superseded legacy paths `{sup.get('r1SupersededDirectory', 'evals/reports/p19-context-retention-v1')}` and `{sup.get('r2SupersededDirectory', 'evals/reports/p19-context-retention-r2')}`.",
         f"- **Package Versions**: `deepagents={prov['packages']['deepagents']}`, `langchain-core={prov['packages']['langchain_core']}`, `langgraph={prov['packages']['langgraph']}`",
         f"- **Active Runtime Instruction Bundle**: `promptManifestSha256={prov['candidateRuntimeManifestSha256']}`",
         f"- **Cases / Checkpoint Fixtures / Corpus Manifest SHA-256**: `{prov['casesSha256']}` / `{prov['checkpointFixturesSha256']}` / `{prov['corpusManifestSha256']}`",
         f"- **Reproduce Command**: `cd deepagents && .venv\\Scripts\\python.exe -m evals.cli context-retention --mode SCRIPTED --output-dir evals/reports/p19-context-retention-r3`",
         "- **Remaining Limitations**:",
         "  1. `SCRIPTED` mode establishes deterministic behavioral-control integrity and engineering regressions ($0.0 spend), NOT live LLM semantic legal accuracy (`LIVE_ABLATION_NOT_RUN`).",
-        "  2. Seeded Vietnamese-law cases remain `UNREVIEWED_SEEDED_FIXTURE` (`GENUINE_EXPERT_REVIEWED_GOLD_REQUIRED`); shared holdout/dev benchmark trials use deterministic scripted expectations and do not claim model generalization.",
+        "  2. Seeded Vietnamese-law cases remain `UNREVIEWED_SEEDED_FIXTURE` (`GENUINE_EXPERT_REVIEWED_GOLD_REQUIRED`), and abridged/parent-clause fixture excerpts with `exactTextMatch=False` are explicitly flagged in provision lineage above; shared holdout/dev benchmark trials use deterministic scripted expectations and do not claim model generalization.",
         "  3. Main paired baseline (`fc709c243`) uses documented in-process binding against `deepagents==0.7.42` + `langchain-core==1.8.5`, while matched-prompt ablation (`SAME_PROMPT_OFF` vs `SAME_PROMPT_ON`) isolates the preservation ledger toggle directly. Cross-PID SQLite-serde subprocess restart is verified in `tests/test_context_retention_p19.py`; `PostgresSaver` serialization roundtrip lives in `tests/test_assessment_root_checkpoint_durability.py` when PostgreSQL is configured (no full multi-worker PostgreSQL production crash-restart execution claimed).",
         "",
     ])
     return "\n".join(lines)
+
+
+def _build_vn_provision_lineage(
+    vn_corpus: Any,
+    cases: Sequence[BenchmarkCase],
+    ckpt_fixtures: Mapping[str, Any],
+) -> list[dict[str, Any]]:
+    """Business purpose: Build provision-level Công báo chunk lineage and disclose any fixture excerpt mismatches honestly.
+
+    Business rules:
+    - Looks up each checkpoint payload and benchmark case provision directly inside `lcsp-402-vn-cong-bao-v1` chunks.
+    - Reports exact SHA-256 and exact text match status without equating abridged fixture summaries with full chunks.
+    - Stamps `goldReviewStatus="UNREVIEWED_SEEDED_FIXTURE"` on every seeded entry.
+
+    Execution flow:
+    1. Index verified corpus chunks by `(document_id, locator)`.
+    2. Inspect checkpoint payload citations/exceptions and unique case legal provisions in deterministic order.
+    3. Compute normalized SHA/text comparison and record explicit disclosure when fixture text is abridged or prefixed.
+
+    Failure cases:
+    - Missing corpus document or locator records `chunkFound=False` and `exactTextMatch=False` visibly.
+
+    Side effects:
+    - Pure read-only derivation over verified corpus and fixtures.
+    """
+    chunk_index: dict[tuple[str, str], dict[str, Any]] = {}
+    for doc_id, doc in sorted(vn_corpus.documents.items()):
+        for ch in doc.chunks:
+            loc = str(ch.get("locator") or "")
+            if loc:
+                chunk_index[(str(doc_id), loc)] = dict(ch)
+
+    rows: list[dict[str, Any]] = []
+
+    def _inspect_entry(binding_source: str, doc_id: str, locator: str, fixture_text: str, fixture_sha: str | None) -> dict[str, Any]:
+        """Business purpose: Compare a single fixture/case legal provision against its authoritative Công báo chunk.
+
+        Business rules:
+        - Normalizes whitespace only to detect verbatim excerpt containment cleanly, while reporting raw byte SHA match separately.
+
+        Execution flow:
+        1. Look up chunk metadata and text for `(doc_id, locator)`.
+        2. Compare raw SHA-256 and text containment to classify match vs honest gap disclosure.
+
+        Failure cases:
+        - Missing chunk records explicit missing disclosure.
+
+        Side effects:
+        - Pure comparison.
+        """
+        ch = chunk_index.get((doc_id, locator))
+        doc = vn_corpus.documents.get(doc_id)
+        eff = str(doc.effective_date) if doc else "UNKNOWN"
+        if not ch:
+            return {
+                "bindingSource": binding_source,
+                "documentId": doc_id,
+                "locator": locator,
+                "effectiveDate": eff,
+                "pageRange": "N/A",
+                "chunkContentSha256": "MISSING",
+                "fixtureSha256": fixture_sha or "N/A",
+                "exactTextMatch": False,
+                "goldReviewStatus": "UNREVIEWED_SEEDED_FIXTURE",
+                "disclosure": "Chunk locator not found in verified corpus snapshot.",
+            }
+        raw_chunk_sha = str(ch.get("contentSha256") or "")
+        chunk_sha = raw_chunk_sha if raw_chunk_sha.startswith("sha256:") else f"sha256:{raw_chunk_sha}"
+        p_start = ch.get("pageStart", ch.get("page_start", "?"))
+        p_end = ch.get("pageEnd", ch.get("page_end", "?"))
+        page_range = f"{p_start}-{p_end}"
+        chunk_text = str(ch.get("text") or "").strip()
+        fix_clean = fixture_text.strip()
+        norm_chunk = " ".join(chunk_text.split())
+        norm_fix = " ".join(fix_clean.split())
+        computed_fix_sha = f"sha256:{hashlib.sha256(fix_clean.encode('utf-8')).hexdigest()}" if fix_clean else (f"sha256:{fixture_sha}" if fixture_sha and not str(fixture_sha).startswith("sha256:") else str(fixture_sha or "N/A"))
+        sha_exact = bool(fixture_sha and (raw_chunk_sha.replace("sha256:", "") == str(fixture_sha).replace("sha256:", "")))
+        exact_text = (norm_chunk == norm_fix) or sha_exact
+        if exact_text:
+            disclosure = "Exact Công báo chunk match."
+        elif norm_fix and norm_fix in norm_chunk:
+            disclosure = "Normalized substring match within chunk (whitespace/header prefix differs)."
+        elif norm_chunk and norm_chunk in norm_fix:
+            disclosure = "Fixture prepends parent clause context around verified chunk text."
+        else:
+            disclosure = "Abridged multi-clause fixture excerpt (non-verbatim vs single chunk); pinned metadata matches chunk."
+        return {
+            "bindingSource": binding_source,
+            "documentId": doc_id,
+            "locator": locator,
+            "effectiveDate": eff,
+            "pageRange": page_range,
+            "chunkContentSha256": chunk_sha,
+            "fixtureSha256": computed_fix_sha,
+            "exactTextMatch": exact_text,
+            "goldReviewStatus": "UNREVIEWED_SEEDED_FIXTURE",
+            "disclosure": disclosure,
+        }
+
+    for pdef in ckpt_fixtures.get("payloadDefinitions") or []:
+        pid = str(pdef.get("payloadId") or "PAYLOAD")
+        cit = pdef.get("legalCitation") or {}
+        if cit.get("documentId") and cit.get("locator"):
+            rows.append(_inspect_entry(f"{pid}.legalCitation", str(cit["documentId"]), str(cit["locator"]), str(cit.get("originalVietnameseText") or ""), str(cit.get("contentSha256") or "")))
+        exc = pdef.get("crossReferencedException") or {}
+        if exc.get("documentId") and exc.get("locator"):
+            rows.append(_inspect_entry(f"{pid}.crossReferencedException", str(exc["documentId"]), str(exc["locator"]), str(exc.get("text") or ""), str(exc.get("contentSha256") or "")))
+
+    for case in cases:
+        for idx, lp in enumerate(case.legal_provisions):
+            doc_id = str(getattr(lp, "document_id", "") or "")
+            locator = str(getattr(lp, "locator", "") or "")
+            rule_id = str(getattr(lp, "rule_id", "") or f"prov-{idx}")
+            text = str(getattr(lp, "original_vietnamese_text", "") or getattr(lp, "text", "") or "")
+            csha = str(getattr(lp, "content_sha256", "") or "")
+            if doc_id and locator:
+                rows.append(_inspect_entry(f"{case.case_id}:{rule_id}", doc_id, locator, text, csha or None))
+    return rows
 
 
 def run_p19_context_retention_ablation(
@@ -2856,6 +3183,7 @@ def run_p19_context_retention_ablation(
         independent_repo_holdout_supported=independent_holdout,
     )
     fault_controls = _run_fault_injection_controls()
+    vn_provision_lineage = _build_vn_provision_lineage(vn_corpus, cases, ckpt_fixtures)
 
     report: dict[str, Any] = {
         "suiteVersion": P19_SUITE_VERSION,
@@ -2882,6 +3210,7 @@ def run_p19_context_retention_ablation(
             "checkpointFixturesSha256": _sha256_file(checkpoint_fixtures_path),
             "corpusManifestSha256": _sha256_file(DEEPAGENTS_ROOT / "evals/corpora/lcsp-402-vn-cong-bao-v1/manifest.json"),
             "vnCorpusProvenance": vn_provenance_rows,
+            "vnProvisionLineage": vn_provision_lineage,
             "repoSnapshotHashes": {
                 c.repo_pin.repo_id: _hash_repo_fixture_tree(DEEPAGENTS_ROOT / c.repo_pin.fixture_dir)
                 for c in cases
@@ -2891,6 +3220,18 @@ def run_p19_context_retention_ablation(
             "supersededR1Status": "SUPERSEDED_R1_CONFOUNDED",
             "supersededR2ReportPath": "evals/reports/p19-context-retention-r2",
             "supersededR2Status": "PRE_R3_SUPERSEDED",
+            "supersessionManifest": {
+                "inPlaceRefreshedDirectory": "evals/reports/p19-context-retention-r3",
+                "r1SupersededDirectory": "evals/reports/p19-context-retention-v1",
+                "r2SupersededDirectory": "evals/reports/p19-context-retention-r2",
+                "r3HistoricalHead": "2352107a33872f1a20dca1b71104d4ae01602588",
+                "r4ReviewedHead": "0de9a9db8980f25f7890000abb98b844bc3e7872",
+                "r4ImplementationSha": "e2925f6c484e8d1020ee971a76b1477006747c1b",
+                "overwrittenDirectoryNote": (
+                    "evals/reports/p19-context-retention-r3 is refreshed in-place per repository convention "
+                    "to avoid duplicate report directories; prior R3 and R4 outputs remain immutable in Git history."
+                ),
+            },
         },
     }
     md_text = render_p19_context_retention_markdown(report)
