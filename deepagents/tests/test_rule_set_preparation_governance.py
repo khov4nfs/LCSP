@@ -35,10 +35,10 @@ def configured_fallback_chain(monkeypatch):
     # Invariant: Preserves real provider rotation, fallback, and summarization governance behavior without silent 4096 fallback.
     config = {
         "routes": {
-            "primary": {"provider": "miraiapi", "model": "model-gamma", "options": {"max_output_tokens": 65536}},
-            "inception": {"provider": "inception", "model": "model-delta", "options": {"max_output_tokens": 65536}},
-            "gemini": {"provider": "google_genai", "model": "gemini-3.5-flash-lite", "options": {"max_output_tokens": 65536}},
-            "apx": {"provider": "apx", "protocol": "anthropic", "model": "claude-sonnet-4-6-free", "options": {"max_output_tokens": 65536}},
+            "primary": {"provider": "miraiapi", "model": "model-gamma", "options": {"context_window_tokens": 1000000, "max_output_tokens": 65536}},
+            "inception": {"provider": "inception", "model": "model-delta", "options": {"context_window_tokens": 1000000, "max_output_tokens": 65536}},
+            "gemini": {"provider": "google_genai", "model": "gemini-3.5-flash-lite", "options": {"context_window_tokens": 1000000, "max_output_tokens": 65536}},
+            "apx": {"provider": "apx", "protocol": "anthropic", "model": "claude-sonnet-4-6-free", "options": {"context_window_tokens": 1000000, "max_output_tokens": 65536}},
         },
         "roles": {
             "default": "primary",
@@ -121,7 +121,12 @@ def test_preparation_uses_credential_pools_before_provider_fallback(
         monkeypatch.setattr(client, "_generate", generate)
         monkeypatch.setattr(client, "_stream", stream)
     api = FakeApi()
-    state = AgentRunState(run_id=RUN_ID, agent_role="rule-set-preparation")
+    # Why: real credential rotation now runs behind server-issued admission and recovery.
+    # How: bind the same offline API to the preparation run with a valid lease and test key.
+    # Invariant: the provider attempt is still subject to all production admission guards.
+    monkeypatch.setenv("WORKER_ENVELOPE_ENCRYPTION_KEY", "65" * 32)
+    state = AgentRunState(run_id=RUN_ID, agent_role="rule-set-preparation", preparation_run_id=RUN_ID, api_client=api)
+    state.execution_lease_token = "lease-preparation-governance"
     stream = AgentStreamSession(
         assessment_id=None,
         run_id=RUN_ID,
@@ -243,7 +248,12 @@ def test_framework_summarization_uses_full_model_governance(monkeypatch, termina
         monkeypatch.setattr(client, "_generate", generate)
         monkeypatch.setattr(client, "_stream", stream_model)
 
-    state = AgentRunState(run_id=RUN_ID, agent_role="rule-set-preparation")
+    # Why: framework summarization is a paid physical model route too.
+    # How: attach the same in-memory server admission and recovery API used by preparation tests.
+    # Invariant: every fallback attempt is admitted before the mocked provider transport.
+    monkeypatch.setenv("WORKER_ENVELOPE_ENCRYPTION_KEY", "66" * 32)
+    state = AgentRunState(run_id=RUN_ID, agent_role="rule-set-preparation", preparation_run_id=RUN_ID, api_client=FakeApi())
+    state.execution_lease_token = "lease-governed-summary"
     monkeypatch.setattr(
         state,
         "record",
@@ -311,7 +321,10 @@ def test_framework_summarization_uses_full_model_governance(monkeypatch, termina
         assert settled[0][1] == completed[0]["settlement_invocation_id"]
         assert completed[0]["logical_invocation_id"] == starts[0]["invocation_id"]
         assert settled[0][2]["inputTokensIncludingCache"] == "7"
-        assert "inputTokens" not in settled[0][2]  # Uncached input requires cache usage.
+        # Why: a provider response with no cache buckets has seven uncached input tokens.
+        # How: assert the normalized billable bucket alongside inclusive input.
+        # Invariant: cache buckets are never counted twice when present.
+        assert settled[0][2]["inputTokens"] == "7"
         assert settled[0][2]["outputTokens"] == "3"
         assert settled[0][2]["totalTokens"] == "10"
 

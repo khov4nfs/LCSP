@@ -168,7 +168,12 @@ def _allow_provider_free_model(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_two_document_tasks_run_natively_in_parallel_and_parent_synthesizes(
     tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    # Why: this provider-free graph test isolates child-task concurrency, not billing authority.
+    # How: let the scripted model run through the graph while admission is covered by dedicated suites.
+    # Invariant: production middleware remains unchanged and real provider calls still need admission.
+    monkeypatch.setattr(usage_metering.UsageMeteringMiddleware, "wrap_model_call", lambda _self, request, handler: handler(request))
     materialize_legal_source(_bundle(), tmp_path)
     packet = {"legalRequirements": [], "assessmentRules": [], "contextRelations": []}
     model = _ParallelPreparationModel(
