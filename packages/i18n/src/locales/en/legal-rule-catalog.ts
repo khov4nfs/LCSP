@@ -271,6 +271,10 @@ export const enLegalRuleCatalog = {
     "Import finished. Select the prepared rules and activate them to publish.",
   importWouldRecord: "Would record",
   importRecorded: "Recorded",
+  importUnmatched: "Skipped, not found with identical text in this catalog",
+  importUnmatchedNotInCatalog: "not added to the catalog",
+  importUnmatchedTextChanged: "legal text differs",
+  importUnmatchedAmbiguous: "cannot tell rules apart",
   importReplayed: "Unchanged",
   importErrorStale:
     "The catalog or its source changed. Export again and re-author the document.",

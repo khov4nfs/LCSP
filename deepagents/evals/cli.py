@@ -281,7 +281,28 @@ def main(argv: Sequence[str] | None = None) -> int:
     p_pair.add_argument("--disabled-reviews", type=Path, default=None)
     p_pair.add_argument("--output", type=Path, default=None)
 
+    # P12 exposes no paid mode until the shared governance boundary is verified.
+    p_compare = sub.add_parser("comparative-p12", help="Run controlled P12 scripted diagnostics")
+    p_compare.add_argument("--output-dir", type=Path, required=True)
+    p_compare.add_argument("--split", choices=["DEV", "HOLDOUT", "ALL"], default="ALL")
+    p_compare.add_argument("--trials", type=int, default=3)
+    p_compare.add_argument("--k", type=int, nargs="+", default=[1, 3, 5])
+    p_compare.add_argument("--locale", choices=["en", "vi"], default="vi")
+
     args = parser.parse_args(argv)
+
+    if args.command == "comparative-p12":
+        from evals.comparative_benchmark import run_comparative_benchmark
+
+        report = run_comparative_benchmark(
+            output_dir=args.output_dir,
+            config=RunConfig(mode="SCRIPTED", split=args.split, trials_per_case=args.trials,
+                             k_values=tuple(args.k), locale=args.locale, include_fault_injection=False),
+        )
+        print(json.dumps({"schemaVersion": report["schemaVersion"],
+                          "semanticAcceptance": report["semanticAcceptance"],
+                          "pairedTrials": len(report["pairedTrials"])}))
+        return 0
 
     if args.command == "legal-traceability":
         from evals.legal_traceability import FIXTURE_PATH as TRACE_FIXTURE_PATH

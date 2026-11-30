@@ -1,4 +1,5 @@
 import type { AssessmentRuleImportRequest } from "@lcsp/contracts/legal-rule-catalog";
+import { ASSESSMENT_RULE_IMPORT_UNMATCHED_REASON_KEYS } from "../../config/legal-rule-catalog.config";
 import { catalogMessage as t } from "../../utils/legal-rule-catalog-message";
 import type { AssessmentRuleImportOutcome } from "../../types/legal-rule-catalog.types";
 
@@ -6,6 +7,7 @@ import type { AssessmentRuleImportOutcome } from "../../types/legal-rule-catalog
  * Business purpose: Show the Admin, per chosen file, whether it can be sent and what the server said about it.
  * Business rules:
  * - A file that cannot be sent shows its reason and no server result; a server result shows only counts and the API's safe message.
+ * - Entries the server skipped because the catalog has no identical provision are counted by reason, so the Admin knows they stay unprepared.
  * Execution flow:
  * 1. Render the file name with its readiness, issue or counts.
  * 2. Render the dry-run or import outcome beneath it when one exists.
@@ -48,6 +50,25 @@ export function AssessmentRuleImportFileRow({
           : {outcome.result.imported.length - replayed} · {t("importReplayed")}:{" "}
           {replayed} · {t("importExcluded")}:{" "}
           {outcome.result.excludedItems.length}
+        </p>
+      ) : null}
+      {outcome?.kind === "RESULT" && outcome.result.unmatched.length ? (
+        <p role="status" className="text-amber-700 dark:text-amber-300">
+          {t("importUnmatched")}: {outcome.result.unmatched.length} (
+          {Object.entries(ASSESSMENT_RULE_IMPORT_UNMATCHED_REASON_KEYS)
+            .map(
+              ([reason, key]) =>
+                [
+                  key,
+                  outcome.result.unmatched.filter(
+                    (entry) => entry.reason === reason,
+                  ).length,
+                ] as const,
+            )
+            .filter(([, count]) => count > 0)
+            .map(([key, count]) => `${t(key)}: ${count}`)
+            .join(" · ")}
+          )
         </p>
       ) : null}
       {outcome?.kind === "ERROR" ? (
