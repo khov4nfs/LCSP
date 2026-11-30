@@ -20,7 +20,7 @@
   "ReadLegalSourceArgs.locator": "locator chính xác của provision đó.",
   "SearchLegalSourceArgs.query": "Các từ phải đồng thời xuất hiện trong provision text.",
   "SubmitDecisionArgs.legal_context_ids": "LegalRequirement IDs được dùng làm căn cứ.",
-  "SubmitDecisionArgs.applicability_basis": "Findings cho mọi OPERATIVE_SCOPE: actor, regulated activity, inherited scope; cùng conditions, qualifiers, exceptions của requirements. NOT_APPLICABLE cần exception ESTABLISHED hoặc condition REFUTED có references. APPLICABLE cần mọi operative scope ESTABLISHED và không có phần tử phủ định. UNCONDITIONAL không tự xác lập actor/deployment; technical capability không chứng minh actual operations; chưa rõ không chứng minh vắng mặt. NOT_ESTABLISHED không hỗ trợ verdict nào, phải giữ unresolved.",
+  "SubmitDecisionArgs.applicability_basis": "Findings cho mọi OPERATIVE_SCOPE, conditions, qualifiers và exceptions trọng yếu. ALL cần mọi điều kiện bắt buộc được xác lập; một phản chứng bác bỏ điều kiện bắt buộc làm phép hội sai. ANY đúng khi một nhánh được xác lập và chỉ sai khi mọi nhánh bị bác bỏ bằng phản chứng. Kiểm tra riêng materialConditionIndices, scope và ngoại lệ. NOT_ESTABLISHED không chứng minh đúng hoặc sai và chặn verdict nếu trọng yếu. Không đoán connector thiếu. Findings khẳng định cần references. UNCONDITIONAL không xác lập actor/deployment; technical capability không chứng minh actual operations.",
   "SubmitDecisionArgs.criteria": "Mọi criterion khi APPLICABLE; mảng rỗng khi NOT_APPLICABLE.",
   "OpenHumanRequestArgs.question": "Câu hỏi an toàn cho khách hàng, không chứa file paths, hashes hay IDs nội bộ.",
   "OpenHumanRequestArgs.resolution_attempts": "Các cách đã thử giải quyết fact từ nguồn.",

@@ -82,3 +82,26 @@ def test_runtime_and_localized_sources_require_one_relevant_question_without_for
     assert "một câu hỏi có trọng tâm" in ROOT_INSTRUCTIONS_VI
     assert "không gọi song song" in ROOT_INSTRUCTIONS_VI
     assert "Không đặt tổng số câu hỏi tối đa" in ROOT_INSTRUCTIONS_VI
+
+
+def test_grounded_condition_logic_is_consistent_across_runtime_and_reference_guidance():
+    # This is a provider-free wiring regression, not proof of semantic accuracy.
+    bundle = production_runtime_bundle(fresh=True)
+    for prompt in (bundle.instruction("assessment-root.system"), ROOT_INSTRUCTIONS):
+        assert "all alternatives must be affirmatively refuted to defeat it" in prompt
+        assert "NOT UNKNOWN remains unknown" in prompt
+        assert "Do not ask about an irrelevant alternative" in prompt
+        assert "recompute every affected" in prompt
+        assert "it needs a `REFUTED` condition or an" not in prompt
+    assert "NOT UNKNOWN vẫn chưa xác định" in ROOT_INSTRUCTIONS_VI
+    assert "không chỉ bác bỏ một nhánh OR" in ROOT_INSTRUCTIONS_VI
+    schema = json.loads(bundle.instruction("tools.schema-guidance"))
+    assert "all alternatives must be affirmatively refuted to defeat it" in schema[
+        "SubmitDecisionArgs.applicability_basis"
+    ]
+    assert "a refuted alternative does not refute ANY" in bundle.instruction(
+        "assessment-tool.submit_rule_decision.guidance"
+    )
+    assert "skip irrelevant alternatives" in bundle.instruction(
+        "assessment-tool.open_human_request.guidance"
+    )

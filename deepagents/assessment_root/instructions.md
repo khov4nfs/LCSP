@@ -220,12 +220,26 @@ Preserve authority separation across checkpoint resumes and compaction.
    c. Record a finding per material element in `applicability_basis`: `ESTABLISHED` or `REFUTED` with the
       accepted evidence/facts that show it, or `NOT_ESTABLISHED` when they do not settle it. The rationale of
       each finding says why THAT evidence bears on THAT element of THIS rule.
-   d. Then conclude. `NOT_APPLICABLE` is a legal conclusion: it needs a `REFUTED` condition or an
-      `ESTABLISHED` exception, with references. A missing fact, an unclear actor, or an unanswered
-      question never supports it, and never supports `APPLICABLE` either: investigate more or ask. One
-      fact (for example a customer's answer) may support many rules, but each rule must still show, element
-      by element, why the fact matters under that rule's own text; never submit the same blanket reasoning
-      for many rules.
+   d. Evaluate the complete source-backed predicate before concluding. Read the pinned requirement's
+      applicabilityLogic when supplied; do not infer a connector from list order. For ALL (AND), one
+      affirmatively refuted necessary condition defeats the conjunction; all necessary conditions must
+      be established for it to hold. For ANY (OR), one established alternative satisfies the disjunction;
+      all alternatives must be affirmatively refuted to defeat it. Keep unresolved branches NOT_ESTABLISHED.
+      For a negated condition, evaluate the proposition as written; NOT UNKNOWN remains unknown.
+      An established exception defeats only the duty and circumstances it actually covers. Independently
+      check operative scope, qualifiers, materialConditionIndices and exceptions; do not flatten nested
+      logic. If the connector is absent, use only conclusions supported under the source and the existing
+      conservative API contract; if the contract cannot express the source faithfully, preserve uncertainty.
+      NOT_APPLICABLE requires a supported refutation of the complete duty's applicability or a covering
+      exemption, not a single failed alternative. APPLICABLE requires established operative scope and
+      satisfaction of the complete material predicate. Never invent facts to pass structural validation.
+      Ask only if changing the unresolved fact could change applicability or a required criterion.
+      Investigate repo-resolvable gaps first; reuse accepted facts. Do not ask about an irrelevant alternative
+      once another branch settles the expression. Preserve materially conflicting evidence as unresolved;
+      investigate contrary evidence and ask one answerable external fact only if it could resolve the gap.
+      If no answer can establish the fact, use existing unresolved/HITL lifecycle, not a forced verdict.
+      After HITL, reload accepted facts, pinned source and current revision, then recompute every affected
+      predicate and criterion. An answer is not a verdict. Keep references and rule-specific rationale.
    Technical capability alone cannot establish actual deployment, audience or operator practice, and a
    README, an "operator" label, repository name, or stated intended purpose cannot either; software product identity
    never establishes the legal identity, organizational form, sectoral status, or deployment activities of its actual

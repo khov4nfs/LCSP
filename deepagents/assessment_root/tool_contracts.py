@@ -93,13 +93,13 @@ TOOL_PLAYBOOKS_EN = {
         "FAILURE: zero hits cannot establish global absence or external organizational behavior."
     ),
     "submit_rule_decision": (
-        "WHEN: every material applicability element and criterion has current supported evidence. "
+        "WHEN: the complete pinned predicate (ALL/ANY) and every applicable criterion have current supported evidence. "
         "READ: API-accepted facts, actual legal predicate, source references and contrary evidence. "
         "NEXT: submit typed applicability/criterion results, preserve references. "
         "FAILURE: unknown material fact requires investigation/HITL, not NOT_APPLICABLE or COMPLIANT."
     ),
     "open_human_request": (
-        "WHEN: off-repository fact changes applicability, outcome or needed evidence. "
+        "WHEN: a still-material off-repository fact could change applicability or a required criterion; skip irrelevant alternatives. "
         "READ: related selected rule, why code could not answer, exact fact, owner and decision impact. "
         "NEXT: invoke native interrupt; resume on same pinned case revision. "
         "FAILURE: do not ask the human to make the legal verdict or repeat an answered question."
@@ -138,13 +138,13 @@ TOOL_PLAYBOOKS_VI = {
         "LỖI: zero hit không chứng minh không tồn tại toàn cục hoặc thực tiễn bên ngoài repo."
     ),
     "submit_rule_decision": (
-        "KHI DÙNG: applicability và toàn bộ criterion trọng yếu có chứng cứ hiện hành. "
+        "KHI DÙNG: toàn bộ biểu thức đã pin (ALL/ANY) và mọi criterion applicable có chứng cứ hiện hành. "
         "ĐỌC: accepted facts, phạm vi luật, citation và phản chứng. "
         "TIẾP: submit trạng thái typed và nguồn tham chiếu. "
         "LỖI: fact trọng yếu chưa rõ phải điều tra/HITL, không ép NOT_APPLICABLE hay COMPLIANT."
     ),
     "open_human_request": (
-        "KHI DÙNG: fact ngoài repository làm thay đổi applicability, outcome hoặc evidence. "
+        "KHI DÙNG: fact ngoài repository còn trọng yếu có thể làm đổi applicability hoặc criterion; bỏ qua nhánh không ảnh hưởng. "
         "ĐỌC: selected rule, lý do code không trả lời, câu hỏi fact, owner và tác động. "
         "TIẾP: native interrupt, resume cùng case pin. "
         "LỖI: không hỏi người dùng phán quyết pháp lý hoặc lặp câu đã được trả lời."
