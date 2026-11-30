@@ -273,11 +273,18 @@ def test_05_resume_with_measured_tokens_zero_and_unmeasured_calls_enforces_ceili
     # API reported bundle has measuredTokens=0, but unmeasuredModelCalls=1
     api_bundle = {"modelCalls": 1, "totalTokens": 0, "unmeasuredModelCalls": 1}
     mock_api = MagicMock()
+    # Why: a replacement worker now restores unresolved exposure from NestJS rather than local SQLite.
+    # How: report the server's admitted-attempt projection for the prior physical call.
+    # Invariant: zero measured tokens cannot erase the 8096-token unknown exposure.
+    mock_api.get_run_safety_snapshot.return_value = {
+        "state": "ACTIVE", "admittedAttempts": 1, "unresolvedAttempts": 1,
+        "inputExposure": 4000, "outputExposure": 4096,
+    }
     ctx = RuleSetPreparationContext(run_id="run-05", api=mock_api)
     ctx.store_path = db_path
     ctx.restore_usage(api_bundle)
 
-    # Context restored unresolved exposure from SQLite
+    # Context restored unresolved exposure from the server-owned run budget.
     total_unresolved = ctx.cumulative_usage.in_flight_exposure + ctx.cumulative_usage.outcome_unknown_exposure
     assert total_unresolved == 8096
     assert ctx.cumulative_usage.in_flight_exposure == 4000
