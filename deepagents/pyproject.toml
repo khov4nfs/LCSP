@@ -13,7 +13,7 @@ dependencies = [
   "pydantic>=2.14.4",
   "jsonschema>=4.23.0,<5.0.0",
   "boto3>=1.44.3",
-  "deepagents==0.7.38",
+  "deepagents==0.7.42",
   "langchain[openai,anthropic,google-genai,mcp]==1.5.2",
   "langchain-core==1.8.1",
   "langgraph==1.2.18",
