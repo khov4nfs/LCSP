@@ -78,6 +78,7 @@ class EvaluationProviderSettings(BaseModel):
     max_output_tokens: int = Field(ge=1, default=4096)
     max_model_calls_per_trial: int = Field(ge=1, default=12)
     max_trial_budget_usd: float | None = Field(ge=0.0, default=None)
+    estimated_cost_per_call_usd: float | None = Field(ge=0.0, default=None)
     timeout_seconds: float = Field(ge=1.0, default=120.0)
 
 
@@ -142,6 +143,7 @@ def provider_settings_from_config(config: RunConfig) -> EvaluationProviderSettin
         max_output_tokens=4096 if config.max_output_tokens is None else config.max_output_tokens,
         max_model_calls_per_trial=12 if config.max_model_calls_per_trial is None else config.max_model_calls_per_trial,
         max_trial_budget_usd=config.max_trial_budget_usd,
+        estimated_cost_per_call_usd=config.estimated_cost_per_call_usd,
     )
 
 
@@ -218,6 +220,8 @@ class GovernedEvaluationModelWrapper(BaseChatModel):
     _settings: EvaluationProviderSettings = PrivateAttr()
     _input_sha256: str = PrivateAttr()
     _wrapped_adapter_class: str | None = PrivateAttr()
+    _dispatched_provider_options: dict[str, Any] = PrivateAttr(default_factory=dict)
+    _last_call_cost: float | None = PrivateAttr(default=None)
     admitted_calls: int = 0
     denied_calls: int = 0
     denial_reason: str | None = None
@@ -305,15 +309,19 @@ class GovernedEvaluationModelWrapper(BaseChatModel):
         return max(1, _metering_estimate_input_tokens(_safe_json_bytes(payload)))
 
     def _provider_dispatch_kwargs(self, target_fn: Any, caller_kwargs: dict[str, Any]) -> dict[str, Any]:
-        """Business purpose: Forward governed provider options (temperature, max_output_tokens, timeout) to target_fn.
+        """Business purpose: Enforce and record governed provider options (temperature, max_output_tokens, timeout).
         Business rules:
-        - Passes options when target_fn accepts them explicitly or via **kwargs.
+        - Rejects caller kwargs that override governed temperature, max_output_tokens, or timeout.
+        - Fails closed when governed budget/LIVE is active and target_fn rejects required options.
+        - Records only the options actually passed to target_fn on dispatch.
         Execution flow:
-        1. Inspect target_fn signature and merge governed options not overridden by caller.
+        1. Reject conflicting caller overrides.
+        2. Inspect target_fn signature and apply supported governed options.
+        3. Record applied options in _dispatched_provider_options.
         Failure cases:
-        - Uninspectable callables fall back to caller_kwargs.
+        - Raises EvaluationBudgetExceededError on caller override or unsupported required options.
         Side effects:
-        - Pure kwargs construction.
+        - Updates _dispatched_provider_options on the wrapper.
         """
         governed = {
             "temperature": self._settings.temperature,
@@ -321,22 +329,44 @@ class GovernedEvaluationModelWrapper(BaseChatModel):
             "timeout": self._settings.timeout_seconds,
         }
         merged = dict(caller_kwargs)
+        for key, val in governed.items():
+            if key in caller_kwargs and caller_kwargs[key] != val:
+                self.denied_calls += 1
+                self.denial_reason = "EVAL_PROVIDER_OPTION_OVERRIDE_REJECTED"
+                raise EvaluationBudgetExceededError(
+                    "EVAL_PROVIDER_OPTION_OVERRIDE_REJECTED",
+                    f"{key}={caller_kwargs[key]}!={val}",
+                )
+        applied: dict[str, Any] = {}
         try:
             sig = inspect.signature(target_fn)
             has_var_kw = any(p.kind == inspect.Parameter.VAR_KEYWORD for p in sig.parameters.values())
             for key, val in governed.items():
-                if key not in merged and (has_var_kw or key in sig.parameters):
+                if has_var_kw or key in sig.parameters:
                     merged[key] = val
+                    applied[key] = val
+                elif self._settings.max_trial_budget_usd is not None or self._mode == "LIVE":
+                    self.denied_calls += 1
+                    self.denial_reason = "EVAL_UNSUPPORTED_PROVIDER_OPTION"
+                    raise EvaluationBudgetExceededError(
+                        "EVAL_UNSUPPORTED_PROVIDER_OPTION",
+                        key,
+                    )
         except (TypeError, ValueError):
-            pass
+            if self._settings.max_trial_budget_usd is not None or self._mode == "LIVE":
+                self.denied_calls += 1
+                self.denial_reason = "EVAL_UNSUPPORTED_PROVIDER_OPTION"
+                raise EvaluationBudgetExceededError("EVAL_UNSUPPORTED_PROVIDER_OPTION", "uninspectable")
+        self._dispatched_provider_options = applied
         return merged
 
     def _pre_call_check(self, messages: Any, *, tools: Any = None) -> int:
-        """Business purpose: Enforce pre-dispatch call, input-token, and budget ceilings.
+        """Business purpose: Enforce pre-dispatch call, input-token, and budget reservation ceilings.
         Business rules:
-        - Rejects calls exceeding max_model_calls_per_trial, max_input_tokens, or exhausted USD budget.
+        - Rejects calls exceeding max_model_calls_per_trial, max_input_tokens, zero budget, or
+          accrued + reserved next-call cost > max_trial_budget_usd BEFORE any provider dispatch.
         Execution flow:
-        1. Check call count, remaining budget, and estimated input tokens (messages + tools).
+        1. Check call count, zero/remaining budget with reservation, and estimated input tokens.
         2. Increment admitted_calls only after all pre-call checks pass.
         Failure cases:
         - Raises EvaluationBudgetExceededError with zero provider dispatch on denial.
@@ -350,17 +380,24 @@ class GovernedEvaluationModelWrapper(BaseChatModel):
                 "EVAL_MAX_MODEL_CALLS_EXCEEDED",
                 f"{self.admitted_calls}>={self._settings.max_model_calls_per_trial}",
             )
-        if (
-            self._settings.max_trial_budget_usd is not None
-            and self.provider_cost is not None
-            and self.provider_cost >= self._settings.max_trial_budget_usd
-        ):
-            self.denied_calls += 1
-            self.denial_reason = "EVAL_MAX_TRIAL_BUDGET_EXCEEDED"
-            raise EvaluationBudgetExceededError(
-                "EVAL_MAX_TRIAL_BUDGET_EXCEEDED",
-                f"{self.provider_cost}>={self._settings.max_trial_budget_usd}",
+        if self._settings.max_trial_budget_usd is not None:
+            accrued = self.provider_cost or 0.0
+            reserved = (
+                self._settings.estimated_cost_per_call_usd
+                if self._settings.estimated_cost_per_call_usd is not None
+                else (self._last_call_cost or 0.0)
             )
+            if (
+                self._settings.max_trial_budget_usd <= 0.0
+                or accrued >= self._settings.max_trial_budget_usd
+                or accrued + reserved > self._settings.max_trial_budget_usd
+            ):
+                self.denied_calls += 1
+                self.denial_reason = "EVAL_MAX_TRIAL_BUDGET_EXCEEDED"
+                raise EvaluationBudgetExceededError(
+                    "EVAL_MAX_TRIAL_BUDGET_EXCEEDED",
+                    f"{accrued}+{reserved}>{self._settings.max_trial_budget_usd}",
+                )
         est_in = self._estimate_input_tokens(messages, tools=tools)
         if est_in > self._settings.max_input_tokens:
             self.denied_calls += 1
@@ -433,6 +470,7 @@ class GovernedEvaluationModelWrapper(BaseChatModel):
                 "EVAL_CURRENCY_MISMATCH",
                 f"mixed={self.cost_currency}!={currency}",
             )
+        self._last_call_cost = float(cost)
         self.provider_cost = round((self.provider_cost or 0.0) + float(cost), 8)
         self.cost_currency = currency or self.cost_currency or "USD"
         if (
@@ -457,8 +495,8 @@ class GovernedEvaluationModelWrapper(BaseChatModel):
         Side effects:
         - Updates admitted/denied counters and token/cost totals.
         """
-        self._pre_call_check(messages)
         dispatch_kwargs = self._provider_dispatch_kwargs(self._model.invoke, kwargs)
+        self._pre_call_check(messages)
         response = self._model.invoke(messages, *args, **dispatch_kwargs)
         self._record_and_check_post_usage(response)
         return response
@@ -474,8 +512,8 @@ class GovernedEvaluationModelWrapper(BaseChatModel):
         Side effects:
         - Updates admitted/denied counters and token/cost totals.
         """
-        self._pre_call_check(messages)
         dispatch_kwargs = self._provider_dispatch_kwargs(self._model.ainvoke, kwargs)
+        self._pre_call_check(messages)
         response = await self._model.ainvoke(messages, *args, **dispatch_kwargs)
         self._record_and_check_post_usage(response)
         return response
@@ -535,11 +573,7 @@ class GovernedEvaluationModelWrapper(BaseChatModel):
             "configuredModelId": self.model_name,
             "adapterClass": self._wrapped_adapter_class or type(self._model).__name__,
         }
-        dispatched_opts = {
-            "temperature": self._settings.temperature,
-            "max_output_tokens": self._settings.max_output_tokens,
-            "timeout": self._settings.timeout_seconds,
-        }
+        dispatched_opts = dict(self._dispatched_provider_options) if self.admitted_calls > 0 else {}
         body = {
             "arm": self._arm,
             "mode": self._mode,
@@ -581,8 +615,8 @@ class _BoundGovernedProxy:
         Side effects:
         - Updates parent wrapper call/token/cost counters.
         """
-        self._parent._pre_call_check(messages, tools=self._tools)
         dispatch_kwargs = self._parent._provider_dispatch_kwargs(self._bound.invoke, kwargs)
+        self._parent._pre_call_check(messages, tools=self._tools)
         response = self._bound.invoke(messages, *args, **dispatch_kwargs)
         self._parent._record_and_check_post_usage(response)
         return response
@@ -599,8 +633,8 @@ class _BoundGovernedProxy:
         Side effects:
         - Updates parent wrapper call/token/cost counters.
         """
-        self._parent._pre_call_check(messages, tools=self._tools)
         dispatch_kwargs = self._parent._provider_dispatch_kwargs(self._bound.ainvoke, kwargs)
+        self._parent._pre_call_check(messages, tools=self._tools)
         response = await self._bound.ainvoke(messages, *args, **dispatch_kwargs)
         self._parent._record_and_check_post_usage(response)
         return response

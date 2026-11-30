@@ -288,6 +288,7 @@ class RunConfig(BaseModel):
     max_output_tokens: int | None = Field(ge=1, default=None)
     max_model_calls_per_trial: int | None = Field(ge=1, default=None)
     max_trial_budget_usd: float | None = Field(ge=0.0, default=None)
+    estimated_cost_per_call_usd: float | None = Field(ge=0.0, default=None)
 
     @field_validator("k_values")
     @classmethod

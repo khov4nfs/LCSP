@@ -275,25 +275,19 @@ def compare_arms(
     # Injected simulated models must share identical model identity across all arms and have
     # per-trial governance receipts validated; scripted smoke adapters stay labeled smoke.
     is_scripted_smoke = adapter_classes.issubset(_DEFAULT_SCRIPTED_ADAPTERS)
-    has_successful_simulated_inference = False
+    admitted_by_arm: dict[str, dict[tuple[str, str, int], int]] = {}
     if not is_scripted_smoke:
         for arm, (manifest, rows) in arms.items():
             if manifest.get("model") != first.get("model"):
                 raise ValueError(f"P12_PAIR_MODEL_MISMATCH:{arm}")
             # Re-validate with require_governance_receipt=True so missing/drifted receipts fail closed.
             load_arm(output_dir / arm, require_governance_receipt=True)
-        # Verify at least one non-failed trial with admitted_calls >= 1 per arm before claiming parity.
-        arm_has_success = {}
         for arm in ARMS:
-            arm_ok = False
-            for r in by_arm[arm].values():
+            admitted_by_arm[arm] = {}
+            for key, r in by_arm[arm].items():
                 tr = json.loads(resolve_trace_file(str(r.trace_path), output_dir / arm).read_text(encoding="utf-8"))
                 rec = tr.get("governanceReceipt") or {}
-                if r.error_code is None and rec.get("admitted_calls", 0) >= 1:
-                    arm_ok = True
-                    break
-            arm_has_success[arm] = arm_ok
-        has_successful_simulated_inference = all(arm_has_success.values())
+                admitted_by_arm[arm][key] = int(rec.get("admitted_calls", 0) or 0)
 
     if len({r.thread_id for rows in by_arm.values() for r in rows.values()}) != len(inventory) * len(ARMS):
         raise ValueError("P12_SHARED_THREAD")
@@ -377,14 +371,32 @@ def compare_arms(
         return bool(arm_row["verdictMatch"] and arm_row["evidenceMatch"]
                     and not arm_row["error"] and not arm_row["authorityViolation"])
 
+    matched_success_pairs = 0
+    if not is_scripted_smoke:
+        for cid, stage, trial in sorted(inventory):
+            key = (cid, stage, trial)
+            if pair_retrieval_parity[key] == "MATCHED" and all(
+                by_arm[arm][key].error_code is None and admitted_by_arm[arm].get(key, 0) >= 1
+                for arm in ARMS
+            ):
+                matched_success_pairs += 1
+    total_pairs = len(inventory)
+    resource_parity = (
+        "NOT_VERIFIED_SCRIPTED_SMOKE_ONLY" if is_scripted_smoke
+        else "SIMULATED_PARITY_VERIFIED" if (total_pairs > 0 and matched_success_pairs == total_pairs)
+        else "SIMULATED_PARITY_PARTIAL" if matched_success_pairs > 0
+        else "NOT_VERIFIED_INCOMPLETE_OR_FAILED"
+    )
+
     return {"schemaVersion": "LCSP_P12_COMPARATIVE_V1", "mode": "SCRIPTED",
             "status": "COMPLETE",
             "semanticAcceptance": "NOT_SCORED_SCRIPTED_ONLY",
-            "resourceParity": (
-                "NOT_VERIFIED_SCRIPTED_SMOKE_ONLY" if is_scripted_smoke
-                else "SIMULATED_PARITY_VERIFIED" if has_successful_simulated_inference
-                else "NOT_VERIFIED_INCOMPLETE_OR_FAILED"
-            ),
+            "resourceParity": resource_parity,
+            "matchedPairCoverage": {
+                "totalPairs": total_pairs,
+                "matchedSuccessfulPairs": matched_success_pairs,
+                "coverageRate": (matched_success_pairs / total_pairs) if total_pairs else 0.0,
+            },
             "providerSettings": expected_provider,
             "pairedInputPins": {k: first["sourcePins"][k] for k in shared_pins},
             "manifestDigests": {arm: m["manifestSha256"] for arm, (m, _) in arms.items()},
@@ -447,6 +459,21 @@ def _build_hitl_separate_report(hitl: Sequence[BenchmarkCase], hitl_manifest: di
             "waitingHitlMatch": wait_row.hitl_match,
             "resumeHitlMatch": res_row.hitl_match,
             "resumePassed": res_row.passed,
+            "logicalTrialInputTokens": (
+                (wait_row.usage.input_tokens or 0) + (res_row.usage.input_tokens or 0)
+                if (wait_row.usage.input_tokens is not None or res_row.usage.input_tokens is not None)
+                else None
+            ),
+            "logicalTrialOutputTokens": (
+                (wait_row.usage.output_tokens or 0) + (res_row.usage.output_tokens or 0)
+                if (wait_row.usage.output_tokens is not None or res_row.usage.output_tokens is not None)
+                else None
+            ),
+            "logicalTrialProviderCost": (
+                round((wait_row.usage.provider_cost or 0.0) + (res_row.usage.provider_cost or 0.0), 8)
+                if (wait_row.usage.provider_cost is not None or res_row.usage.provider_cost is not None)
+                else None
+            ),
         })
     return {
         "manifestSha256": hitl_manifest["manifestSha256"],
@@ -555,7 +582,10 @@ def run_comparative_benchmark(
     try:
         run_benchmark(cases=hitl, config=hitl_config, output_dir=output_dir, run_id="B5",
                       simulated_model_factory=simulated_model_factory, require_official_vn=False)
-        hitl_manifest, hitl_rows = load_arm(output_dir / "B5")
+        hitl_manifest, hitl_rows = load_arm(
+            output_dir / "B5",
+            require_governance_receipt=(simulated_model_factory is not None),
+        )
         arm_status["B5"] = "EXECUTED"
         report["hitlSeparate"] = _build_hitl_separate_report(hitl, hitl_manifest, hitl_rows, config.k_values)
     except Exception as exc:  # noqa: BLE001

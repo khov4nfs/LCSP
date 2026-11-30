@@ -901,8 +901,13 @@ def validate_run_artifacts_for_scoring(
             if rec is None or stable_hash(rec) != rec_sha:
                 raise ValueError(f"SCORING_RETRIEVAL_DIGEST_MISMATCH:{item.case_id}:{item.stage}:{item.trial_index}")
 
+        is_pre_inference_failure = (
+            trace_doc.get("preInferenceStatus") == "NOT_EXECUTED_FACTORY_ERROR"
+            and item.error_code == "EVAL_PRE_INFERENCE_FACTORY_ERROR"
+        )
+
         # Verify B2 agentlessPhases consistency when validating agentless-b2-baseline artifacts.
-        if is_b2_component and item.error_code != "B1_RETRIEVAL_OR_PROMPT_ERROR":
+        if is_b2_component and item.error_code != "B1_RETRIEVAL_OR_PROMPT_ERROR" and not is_pre_inference_failure:
             phases = trace_doc.get("agentlessPhases")
             if not isinstance(phases, list) or not phases:
                 raise ValueError(f"SCORING_AGENTLESS_PHASE_MISMATCH:{item.case_id}:{item.stage}:{item.trial_index}")
@@ -924,23 +929,64 @@ def validate_run_artifacts_for_scoring(
                 if phase_names not in (["ANALYZE"], ["ANALYZE", "VERIFY"]):
                     raise ValueError(f"SCORING_AGENTLESS_PHASE_MISMATCH:{item.case_id}:{item.stage}:{item.trial_index}")
 
-        # Verify per-trial governanceReceipt digest, actual model identity, settings, and usage.
+        # Verify per-trial typed governanceReceipt digest, arm, input binding, bounds, options, and usage.
         receipt = trace_doc.get("governanceReceipt")
-        if require_governance_receipt and not isinstance(receipt, Mapping) and item.error_code != "B1_RETRIEVAL_OR_PROMPT_ERROR":
+        if (
+            require_governance_receipt
+            and not isinstance(receipt, Mapping)
+            and item.error_code != "B1_RETRIEVAL_OR_PROMPT_ERROR"
+            and not is_pre_inference_failure
+        ):
             raise ValueError(f"SCORING_GOVERNANCE_RECEIPT_MISMATCH:{item.case_id}:{item.stage}:{item.trial_index}:MISSING")
         if isinstance(receipt, Mapping):
-            rec_sha = receipt.get("receipt_sha256")
+            from evals.evaluation_boundary import EvaluationGovernanceReceipt
+
+            try:
+                parsed_receipt = EvaluationGovernanceReceipt.model_validate(receipt)
+            except Exception as exc:
+                raise ValueError(
+                    f"SCORING_GOVERNANCE_RECEIPT_MISMATCH:{item.case_id}:{item.stage}:{item.trial_index}:SCHEMA"
+                ) from exc
             rec_body = {k: v for k, v in receipt.items() if k != "receipt_sha256"}
-            if not isinstance(rec_sha, str) or rec_sha != stable_hash(rec_body):
+            if parsed_receipt.receipt_sha256 != stable_hash(rec_body):
                 raise ValueError(f"SCORING_GOVERNANCE_RECEIPT_MISMATCH:{item.case_id}:{item.stage}:{item.trial_index}:DIGEST")
+            component = manifest.get("component")
+            has_hitl_inv = any(
+                isinstance(r, Mapping) and r.get("stage") in {"WAITING_FOR_HUMAN", "RESUME_FINAL"}
+                for r in expected_inv
+            )
+            expected_arm = (
+                "B1" if component == "rag-b1-baseline"
+                else "B2" if component == "agentless-b2-baseline"
+                else "B5" if has_hitl_inv
+                else "B4"
+            )
+            if parsed_receipt.arm != expected_arm:
+                raise ValueError(f"SCORING_GOVERNANCE_RECEIPT_MISMATCH:{item.case_id}:{item.stage}:{item.trial_index}:ARM")
+            if trace_doc.get("modelInputSha256") is not None and parsed_receipt.input_sha256 != trace_doc.get("modelInputSha256"):
+                raise ValueError(f"SCORING_GOVERNANCE_RECEIPT_MISMATCH:{item.case_id}:{item.stage}:{item.trial_index}:INPUT")
+            if parsed_receipt.admitted_calls > parsed_receipt.provider_settings.max_model_calls_per_trial:
+                raise ValueError(f"SCORING_GOVERNANCE_RECEIPT_MISMATCH:{item.case_id}:{item.stage}:{item.trial_index}:CALL_CAP")
+            if parsed_receipt.admitted_calls == 0 and parsed_receipt.dispatched_provider_options:
+                raise ValueError(f"SCORING_GOVERNANCE_RECEIPT_MISMATCH:{item.case_id}:{item.stage}:{item.trial_index}:OPTIONS_EMPTY")
+            if parsed_receipt.admitted_calls >= 1:
+                opts = parsed_receipt.dispatched_provider_options
+                expected_opts = {
+                    "temperature": parsed_receipt.provider_settings.temperature,
+                    "max_output_tokens": parsed_receipt.provider_settings.max_output_tokens,
+                    "timeout": parsed_receipt.provider_settings.timeout_seconds,
+                }
+                for opt_k, opt_v in opts.items():
+                    if opt_k not in expected_opts or opt_v != expected_opts[opt_k]:
+                        raise ValueError(f"SCORING_GOVERNANCE_RECEIPT_MISMATCH:{item.case_id}:{item.stage}:{item.trial_index}:OPTIONS")
             if (
-                receipt.get("mode") != item.mode
-                or receipt.get("model_identity") != manifest.get("model")
+                parsed_receipt.mode != item.mode
+                or parsed_receipt.model_identity != manifest.get("model")
                 or (manifest.get("providerSettings") is not None and receipt.get("provider_settings") != manifest.get("providerSettings"))
-                or receipt.get("input_tokens") != item.usage.input_tokens
-                or receipt.get("output_tokens") != item.usage.output_tokens
-                or receipt.get("provider_cost") != item.usage.provider_cost
-                or receipt.get("cost_currency") != item.usage.cost_currency
+                or parsed_receipt.input_tokens != item.usage.input_tokens
+                or parsed_receipt.output_tokens != item.usage.output_tokens
+                or parsed_receipt.provider_cost != item.usage.provider_cost
+                or parsed_receipt.cost_currency != item.usage.cost_currency
             ):
                 raise ValueError(f"SCORING_GOVERNANCE_RECEIPT_MISMATCH:{item.case_id}:{item.stage}:{item.trial_index}:BINDING")
 

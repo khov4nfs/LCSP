@@ -809,6 +809,8 @@ def run_b1_baseline(
                 provider_cost: float | None = None
                 cost_currency: str | None = None
                 governed_wrapper: GovernedEvaluationModelWrapper | None = None
+                model_input_sha256: str | None = None
+                pre_inference_status: str | None = None
                 prompt = ""
                 retrieved_map: dict[str, dict[str, Any]] = {}
                 bundle: RagRetrievalBundle | None = None
@@ -892,52 +894,57 @@ def run_b1_baseline(
                             retrieval_status=bundle.retrieval_status,
                             retrieved_evidence_ids=tuple(retrieved_map.keys()),
                         )
-                        if simulated_model_factory is not None:
-                            raw_model = simulated_model_factory(model_input)
-                            governed_wrapper = GovernedEvaluationModelWrapper(
-                                raw_model,
-                                arm="B2" if is_b2 else "B1",
-                                mode=config.mode,
-                                settings=provider_settings,
-                                input_sha256=model_input.input_sha256,
-                            )
-                            model: Any = governed_wrapper
-                            if config.mode == "LIVE":
-                                simulated_calls = 1
+                        model_input_sha256 = model_input.input_sha256
+                        try:
+                            if simulated_model_factory is not None:
+                                raw_model = simulated_model_factory(model_input)
+                                governed_wrapper = GovernedEvaluationModelWrapper(
+                                    raw_model,
+                                    arm="B2" if is_b2 else "B1",
+                                    mode=config.mode,
+                                    settings=provider_settings,
+                                    input_sha256=model_input.input_sha256,
+                                )
+                                model: Any = governed_wrapper
+                                if config.mode == "LIVE":
+                                    simulated_calls = 1
+                                else:
+                                    scripted_calls = 1
+                            elif model_factory is not None:
+                                raw_model = model_factory(case, prompt, bundle)
+                                governed_wrapper = GovernedEvaluationModelWrapper(
+                                    raw_model,
+                                    arm="B2" if is_b2 else "B1",
+                                    mode=config.mode,
+                                    settings=provider_settings,
+                                    input_sha256=model_input.input_sha256,
+                                )
+                                model = governed_wrapper
+                                if config.mode == "LIVE":
+                                    simulated_calls = 1
+                                else:
+                                    scripted_calls = 1
+                            elif config.mode == "LIVE":
+                                from model_policy import resolve_agent_model
+                                raw_model = resolve_agent_model(config.model_route)
+                                governed_wrapper = GovernedEvaluationModelWrapper(
+                                    raw_model,
+                                    arm="B2" if is_b2 else "B1",
+                                    mode=config.mode,
+                                    settings=provider_settings,
+                                    input_sha256=model_input.input_sha256,
+                                )
+                                model = governed_wrapper
+                                unverified_live_calls = 1
                             else:
+                                model = _default_scripted_b1_model(
+                                    bundle,
+                                    adapter_label="agentless-b2-scripted" if is_b2 else "rag-b1-scripted",
+                                )
                                 scripted_calls = 1
-                        elif model_factory is not None:
-                            raw_model = model_factory(case, prompt, bundle)
-                            governed_wrapper = GovernedEvaluationModelWrapper(
-                                raw_model,
-                                arm="B2" if is_b2 else "B1",
-                                mode=config.mode,
-                                settings=provider_settings,
-                                input_sha256=model_input.input_sha256,
-                            )
-                            model = governed_wrapper
-                            if config.mode == "LIVE":
-                                simulated_calls = 1
-                            else:
-                                scripted_calls = 1
-                        elif config.mode == "LIVE":
-                            from model_policy import resolve_agent_model
-                            raw_model = resolve_agent_model(config.model_route)
-                            governed_wrapper = GovernedEvaluationModelWrapper(
-                                raw_model,
-                                arm="B2" if is_b2 else "B1",
-                                mode=config.mode,
-                                settings=provider_settings,
-                                input_sha256=model_input.input_sha256,
-                            )
-                            model = governed_wrapper
-                            unverified_live_calls = 1
-                        else:
-                            model = _default_scripted_b1_model(
-                                bundle,
-                                adapter_label="agentless-b2-scripted" if is_b2 else "rag-b1-scripted",
-                            )
-                            scripted_calls = 1
+                        except Exception as factory_exc:  # noqa: BLE001
+                            pre_inference_status = "NOT_EXECUTED_FACTORY_ERROR"
+                            raise RuntimeError(f"EVAL_PRE_INFERENCE_FACTORY_ERROR:{factory_exc}") from factory_exc
 
                         # Locate already completed. B2 uses two fixed model passes; no tool loop.
                         analyze_prompt = f"{_B2_ANALYZE}\n\n{prompt}" if is_b2 else prompt
@@ -1030,7 +1037,8 @@ def run_b1_baseline(
                             cost_currency = governed_wrapper.cost_currency
                     except (ValidationError, ValueError, Exception) as exc:  # noqa: BLE001
                         err_code = (
-                            "B2_ANALYZE_FABRICATED_CITATION" if str(exc) == "B2_ANALYZE_FABRICATED_CITATION"
+                            "EVAL_PRE_INFERENCE_FACTORY_ERROR" if pre_inference_status == "NOT_EXECUTED_FACTORY_ERROR"
+                            else "B2_ANALYZE_FABRICATED_CITATION" if str(exc) == "B2_ANALYZE_FABRICATED_CITATION"
                             else "B1_STRUCTURED_RESPONSE_INVALID" if isinstance(exc, (ValidationError, ValueError))
                             else type(exc).__name__
                         )
@@ -1111,6 +1119,8 @@ def run_b1_baseline(
                         "validationResult": "VALID" if err_code is None else err_code,
                     },
                     "promptSha256": sha256(prompt.encode("utf-8")).hexdigest(),
+                    **({"modelInputSha256": model_input_sha256} if model_input_sha256 is not None else {}),
+                    **({"preInferenceStatus": pre_inference_status} if pre_inference_status is not None else {}),
                     **({"agentlessPhases": phase_observations} if is_b2 else {}),
                     **({"governanceReceipt": governed_wrapper.build_receipt().model_dump()} if governed_wrapper is not None else {}),
                     "outcomeBinding": build_outcome_binding(outcome),

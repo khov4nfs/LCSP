@@ -2976,6 +2976,7 @@ def _run_real_root_trial(
             "clientCalls": [c[0] for c in client.calls],
             "observedOutput": observed_output,
             "observedOutputSha256": stable_hash(observed_output),
+            **({"modelInputSha256": model._input_sha256} if isinstance(model, GovernedEvaluationModelWrapper) else {}),
             **({"governanceReceipt": model.build_receipt().model_dump()} if isinstance(model, GovernedEvaluationModelWrapper) else {}),
             "outcomeBinding": build_outcome_binding(outcome),
         }

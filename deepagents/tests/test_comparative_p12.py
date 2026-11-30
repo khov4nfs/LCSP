@@ -473,3 +473,165 @@ def test_p12_enforces_provider_options_input_schema_tokens_currency_and_subset_h
     with pytest.raises(ValueError, match="P12_UNADMITTED_PILOT_SUBSET"):
         run_comparative_benchmark(output_dir=tmp_path / "tampered-sub", config=cfg, pilot_subset=[tampered_case, cases[1]])
 
+
+def test_p12_pre_dispatch_zero_budget_reservation_override_and_async():
+    import asyncio
+    from langchain_core.messages import AIMessage, HumanMessage
+    from evals.evaluation_boundary import (
+        EvaluationBudgetExceededError,
+        GovernedEvaluationModelWrapper,
+        provider_settings_from_config,
+    )
+
+    dispatches = 0
+
+    class _CountingAsyncModel:
+        model_name = "count-v1"
+
+        def invoke(self, _messages, **_kwargs):
+            nonlocal dispatches
+            dispatches += 1
+            return AIMessage(
+                content="ok",
+                usage_metadata={"input_tokens": 5, "output_tokens": 2, "total_tokens": 7},
+                response_metadata={"provider_cost": 0.01, "cost_currency": "USD"},
+            )
+
+        async def ainvoke(self, messages, **kwargs):
+            return self.invoke(messages, **kwargs)
+
+        def bind_tools(self, _tools, **_kwargs):
+            return self
+
+    # 1. Zero budget must deny BEFORE any dispatch and record empty dispatched_provider_options.
+    cfg_zero = RunConfig(mode="SCRIPTED", max_trial_budget_usd=0.0)
+    w_zero = GovernedEvaluationModelWrapper(
+        _CountingAsyncModel(), arm="B1", mode="SCRIPTED",
+        settings=provider_settings_from_config(cfg_zero), input_sha256="a" * 64,
+    )
+    with pytest.raises(EvaluationBudgetExceededError, match="EVAL_MAX_TRIAL_BUDGET_EXCEEDED"):
+        w_zero.invoke([HumanMessage(content="hi")])
+    assert dispatches == 0
+    assert w_zero.build_receipt().dispatched_provider_options == {}
+
+    # 2. Remaining $0.005 < estimated_cost_per_call_usd $0.01 must deny 2nd call BEFORE dispatch (via ainvoke).
+    cfg_res = RunConfig(mode="SCRIPTED", max_trial_budget_usd=0.015, estimated_cost_per_call_usd=0.01)
+    w_res = GovernedEvaluationModelWrapper(
+        _CountingAsyncModel(), arm="B1", mode="SCRIPTED",
+        settings=provider_settings_from_config(cfg_res), input_sha256="a" * 64,
+    )
+    bound_res = w_res.bind_tools([{"name": "t", "description": "d"}])
+    asyncio.run(bound_res.ainvoke([HumanMessage(content="call 1")]))
+    assert dispatches == 1
+    with pytest.raises(EvaluationBudgetExceededError, match="EVAL_MAX_TRIAL_BUDGET_EXCEEDED"):
+        asyncio.run(bound_res.ainvoke([HumanMessage(content="call 2")]))
+    assert dispatches == 1
+
+    # 3. Caller override of governed temperature must fail closed before dispatch.
+    with pytest.raises(EvaluationBudgetExceededError, match="EVAL_PROVIDER_OPTION_OVERRIDE_REJECTED"):
+        w_res.invoke([HumanMessage(content="override")], temperature=0.9)
+    assert dispatches == 1
+
+
+def test_p12_rejects_missing_receipt_wrong_arm_recomputed_over_cap_and_partial_parity(tmp_path):
+    from hashlib import sha256
+    import json
+    from langchain_core.messages import AIMessage
+    from evals.comparative_benchmark import compare_arms, run_comparative_benchmark
+    from evals.evaluation_boundary import EvaluationModelInput
+    from evals.rag_baseline import B1ModelResponse, run_b1_baseline, B1RetrievalConfig, _B2_ADAPTER_VERSION
+    from evals.run_manifest import stable_hash
+
+    class _OkModel:
+        model_name = "ok-v1"
+
+        def invoke(self, messages, **_kwargs):
+            text = str(messages[0].content)
+            if "Agentless" in text or "Retrieved Evidence" in text:
+                return AIMessage(
+                    content=B1ModelResponse(verdict="UNRESOLVED", cited_evidence_ids=(), rationale="ok").model_dump_json(),
+                    usage_metadata={"input_tokens": 10, "output_tokens": 5, "total_tokens": 15},
+                )
+            return AIMessage(
+                content="Insufficient evidence.",
+                usage_metadata={"input_tokens": 10, "output_tokens": 5, "total_tokens": 15},
+            )
+
+        def bind_tools(self, _tools, **_kwargs):
+            return self
+
+    cases = [
+        c for c in frozen_cases(PILOT_CASES, PILOT_COHORT)
+        if not c.is_fault_injection and not c.hitl_answers and c.gold_rubric.stages[0].stage == "INITIAL"
+    ][:2]
+    cfg = RunConfig(mode="SCRIPTED", trials_per_case=3)
+    clean_dir = tmp_path / "receipt-checks"
+    run_comparative_benchmark(
+        output_dir=clean_dir, config=cfg, pilot_subset=cases, simulated_model_factory=lambda _i: _OkModel(),
+    )
+
+    # 1. Recomputed receipt with wrong arm ("B4" in "B1" trace) must fail compare_arms.
+    b1_trials_path = clean_dir / "B1" / "trials.jsonl"
+    orig_trials_text = b1_trials_path.read_text()
+    b1_trials = [TrialOutcome.model_validate_json(l) for l in orig_trials_text.splitlines()]
+    t_path = clean_dir / "B1" / b1_trials[0].trace_path
+    orig_trace_bytes = t_path.read_bytes()
+    t_doc = json.loads(orig_trace_bytes)
+
+    bad_arm_rec = dict(t_doc["governanceReceipt"])
+    bad_arm_rec["arm"] = "B4"
+    bad_arm_rec["receipt_sha256"] = stable_hash({k: v for k, v in bad_arm_rec.items() if k != "receipt_sha256"})
+    t_doc["governanceReceipt"] = bad_arm_rec
+    raw_bad = json.dumps(t_doc).encode("utf-8")
+    t_path.write_bytes(raw_bad)
+    b1_trials_path.write_text("\n".join([
+        b1_trials[0].model_copy(update={"trace_sha256": sha256(raw_bad).hexdigest()}).model_dump_json(),
+        *(r.model_dump_json() for r in b1_trials[1:]),
+    ]) + "\n")
+    with pytest.raises(ValueError, match="SCORING_GOVERNANCE_RECEIPT_MISMATCH"):
+        compare_arms(clean_dir, cases, cfg)
+
+    # 2. Recomputed receipt with admitted_calls=99 > cap 12 must fail compare_arms.
+    t_doc2 = json.loads(orig_trace_bytes)
+    over_cap = dict(t_doc2["governanceReceipt"])
+    over_cap["admitted_calls"] = 99
+    over_cap["receipt_sha256"] = stable_hash({k: v for k, v in over_cap.items() if k != "receipt_sha256"})
+    t_doc2["governanceReceipt"] = over_cap
+    raw_over = json.dumps(t_doc2).encode("utf-8")
+    t_path.write_bytes(raw_over)
+    b1_trials_path.write_text("\n".join([
+        b1_trials[0].model_copy(update={"trace_sha256": sha256(raw_over).hexdigest()}).model_dump_json(),
+        *(r.model_dump_json() for r in b1_trials[1:]),
+    ]) + "\n")
+    with pytest.raises(ValueError, match="SCORING_GOVERNANCE_RECEIPT_MISMATCH"):
+        compare_arms(clean_dir, cases, cfg)
+
+    # 3. Missing governanceReceipt (with valid trace_sha256) must fail compare_arms.
+    t_doc3 = json.loads(orig_trace_bytes)
+    t_doc3.pop("governanceReceipt", None)
+    raw_missing = json.dumps(t_doc3).encode("utf-8")
+    t_path.write_bytes(raw_missing)
+    b1_trials_path.write_text("\n".join([
+        b1_trials[0].model_copy(update={"trace_sha256": sha256(raw_missing).hexdigest()}).model_dump_json(),
+        *(r.model_dump_json() for r in b1_trials[1:]),
+    ]) + "\n")
+    with pytest.raises(ValueError, match="SCORING_GOVERNANCE_RECEIPT_MISMATCH"):
+        compare_arms(clean_dir, cases, cfg)
+
+    # 4. Pre-inference factory exception in B2 records EVAL_PRE_INFERENCE_FACTORY_ERROR and passes load_arm.
+    def failing_factory(inp: EvaluationModelInput):
+        if inp.prompt is not None:
+            raise RuntimeError("FACTORY_INIT_CRASH")
+        return _OkModel()
+
+    pre_dir = tmp_path / "pre-inf-fail"
+    run_b1_baseline(
+        cases=[cases[0]], config=RunConfig(mode="SCRIPTED", trials_per_case=1),
+        output_dir=pre_dir, run_id="b2-pre",
+        retrieval_config=B1RetrievalConfig(adapter_version=_B2_ADAPTER_VERSION),
+        simulated_model_factory=failing_factory,
+    )
+    from evals.comparative_benchmark import load_arm
+    _, pre_rows = load_arm(pre_dir / "b2-pre", require_governance_receipt=True)
+    assert pre_rows[0].error_code == "EVAL_PRE_INFERENCE_FACTORY_ERROR"
+
