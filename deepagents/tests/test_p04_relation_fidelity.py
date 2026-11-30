@@ -586,6 +586,25 @@ def test_p04_controlled_baseline_vs_candidate_same_workflow():
     assert res_no_u["costProvenanceStatus"] == "NOT_SUPPLIED"
     assert res_no_u["usageDelta"]["providerCost"] is None
 
+    # 1e. Syntactically valid nonexistent 64-char receipt hashes must NEVER claim VERIFIED_RECEIPT
+    b_fake_rcpt = _valid_manifest(b_out_hash, "a" * 64)
+    c_fake_rcpt = _valid_manifest(c_out_hash, "c" * 64)
+    b_fake_rcpt["billingReconciliation"] = {
+        "providerUsageReceiptSha256": "1" * 64,
+        "billingReceiptSha256": "2" * 64,
+    }
+    c_fake_rcpt["billingReconciliation"] = {
+        "providerUsageReceiptSha256": "3" * 64,
+        "billingReceiptSha256": "4" * 64,
+    }
+    res_fake_rcpt = compare_xtrareg_baseline_vs_candidate(
+        gold, source, baseline, candidate,
+        baseline_manifest=b_fake_rcpt,
+        candidate_manifest=c_fake_rcpt,
+    )
+    assert res_fake_rcpt["costProvenanceStatus"] == "RECEIPT_HASHES_DECLARED_UNVERIFIED"
+    assert res_fake_rcpt["costProvenanceStatus"] != "VERIFIED_RECEIPT"
+
     # 2. Wrong snapshot/source hash -> downgraded to UNCONTROLLED_DIAGNOSTIC_ONLY
     bad_src_m = _valid_manifest(c_out_hash, "c" * 64)
     bad_src_m["sourcePins"]["sourceSha256"] = "0" * 64

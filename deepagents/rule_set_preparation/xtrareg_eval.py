@@ -1596,13 +1596,19 @@ def compare_xtrareg_baseline_vs_candidate(
         cost_provenance_status = "SUPPLIED_UNVERIFIED"
     else:
         usage_comparability = "COMPARABLE"
-        has_verified_receipts = all(
+        # Why: Offline manifest comparison does not read or verify provider receipt bytes;
+        # syntactically valid SHA-256 strings must never be labeled VERIFIED_RECEIPT.
+        has_declared_receipt_hashes = all(
             isinstance((m.get("billingReconciliation") or {}).get(k), str)
             and _SHA256_RE.fullmatch((m.get("billingReconciliation") or {}).get(k, ""))
             for m in (b_manifest, c_manifest)
             for k in ("providerUsageReceiptSha256", "billingReceiptSha256")
         )
-        cost_provenance_status = "VERIFIED_RECEIPT" if has_verified_receipts else "SUPPLIED_UNVERIFIED"
+        cost_provenance_status = (
+            "RECEIPT_HASHES_DECLARED_UNVERIFIED"
+            if has_declared_receipt_hashes
+            else "SUPPLIED_UNVERIFIED"
+        )
 
     usage_delta = {
         key: (
