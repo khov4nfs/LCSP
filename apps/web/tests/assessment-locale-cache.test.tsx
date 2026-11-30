@@ -466,7 +466,7 @@ test("mounted grouped RuleAuditPicker paginates under pinned locale, aborts dela
     await settle();
     assert.equal(
       mounted
-        .querySelector('[data-rule-id="rule-1"] [data-slot="card"]')
+        .querySelector('tr[data-rule-id="rule-1"]')
         ?.getAttribute("data-selected"),
       "true",
     );
@@ -481,7 +481,7 @@ test("mounted grouped RuleAuditPicker paginates under pinned locale, aborts dela
     assert.doesNotMatch(mounted.textContent ?? "", /VI: Rule 1/);
     assert.equal(
       mounted
-        .querySelector('[data-rule-id="rule-1"] [data-slot="card"]')
+        .querySelector('tr[data-rule-id="rule-1"]')
         ?.getAttribute("data-selected"),
       "true",
     );
@@ -494,7 +494,7 @@ test("mounted grouped RuleAuditPicker paginates under pinned locale, aborts dela
     assert.match(mounted.textContent ?? "", /VI: Rule 2/);
     assert.equal(
       mounted
-        .querySelector('[data-rule-id="rule-1"] [data-slot="card"]')
+        .querySelector('tr[data-rule-id="rule-1"]')
         ?.getAttribute("data-selected"),
       "true",
     );

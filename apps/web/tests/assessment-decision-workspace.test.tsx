@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it } from "node:test";
 import { renderToStaticMarkup } from "react-dom/server";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 import {
   EvidenceCard,
@@ -24,15 +25,16 @@ describe("Assessment decision workspace components (Frames 20-22, 40-41, 82-84, 
     setAppLocale("en");
   });
 
-  it("renders AssessmentWorkspaceLayout with 4 tabs, request count, and EN/VI support", () => {
+  it("renders AssessmentWorkspaceLayout with 4 tabs, request count, header slots, and EN/VI support", () => {
     const htmlEn = renderToStaticMarkup(
       <AssessmentWorkspaceLayout
         title="acme/notice-service"
-        statusLabel="Running"
+        subtitle="acme/notice-service · selected source version"
+        actions={<button type="button">Select rules</button>}
+        banner={<div data-slot="scope-banner-slot">Scope</div>}
         activeTab={ASSESSMENT_WORKSPACE_TABS.overview}
         onTabChange={() => {}}
         openRequestsCount={2}
-        onAuditSelectedRules={() => {}}
       >
         <div>Body</div>
       </AssessmentWorkspaceLayout>,
@@ -44,12 +46,22 @@ describe("Assessment decision workspace components (Frames 20-22, 40-41, 82-84, 
     assert.match(htmlEn, /Information requests \(2\)/);
     assert.match(htmlEn, /Source &amp; evidence/);
     assert.match(htmlEn, /aria-selected="true"/);
+    // Title, subtitle and the supplied actions fill the header; the scope banner sits above the tabs.
+    assert.match(htmlEn, /<h1[^>]*>acme\/notice-service<\/h1>/);
+    assert.match(htmlEn, /selected source version/);
+    assert.match(htmlEn, /<button type="button">Select rules<\/button>/);
+    assert.ok(
+      htmlEn.indexOf("scope-banner-slot") < htmlEn.indexOf('role="tablist"'),
+      "banner renders before the tab bar",
+    );
+    // The layout no longer owns a status badge or an "Audit selected rules" button.
+    assert.doesNotMatch(htmlEn, /Audit selected rules/);
+    assert.doesNotMatch(htmlEn, /data-slot="status-badge"/);
 
     setAppLocale("vi");
     const htmlVi = renderToStaticMarkup(
       <AssessmentWorkspaceLayout
         title="acme/notice-service"
-        statusLabel="Đang chạy"
         activeTab={ASSESSMENT_WORKSPACE_TABS.findings}
         onTabChange={() => {}}
         openRequestsCount={0}
@@ -62,6 +74,8 @@ describe("Assessment decision workspace components (Frames 20-22, 40-41, 82-84, 
     assert.match(htmlVi, /Kết quả đánh giá/);
     assert.match(htmlVi, /Yêu cầu thông tin/);
     assert.match(htmlVi, /Mã nguồn &amp; bằng chứng/);
+    // Without a subtitle, actions or banner the header renders only the title and the tabs.
+    assert.doesNotMatch(htmlVi, /scope-banner-slot/);
   });
 
   it("renders AssessmentOutcomeSummary with donut counts, attention card, and scope", () => {
@@ -119,7 +133,12 @@ describe("Assessment decision workspace components (Frames 20-22, 40-41, 82-84, 
     assert.match(sourceHtml, /\/assessments\/assess-1\/provenance/);
     assert.match(sourceHtml, /\/assessments\/assess-1\/report/);
 
-    const emptyFindings = renderToStaticMarkup(<FindingList turns={[]} />);
+    // FindingList reads the cached rule catalog, so it needs a query client even when there is nothing to list.
+    const emptyFindings = renderToStaticMarkup(
+      <QueryClientProvider client={new QueryClient()}>
+        <FindingList turns={[]} />
+      </QueryClientProvider>,
+    );
     assert.match(emptyFindings, /No rule evaluations yet/);
   });
 });

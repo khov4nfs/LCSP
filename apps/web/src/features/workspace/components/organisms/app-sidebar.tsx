@@ -103,32 +103,30 @@ export function AppSidebar({
           className="flex min-w-0 items-center gap-2.5 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"
         >
           <LCSPLogo
-            variant={LCSP_LOGO_VARIANTS.mark}
+            variant={LCSP_LOGO_VARIANTS.lockup}
             size={LCSP_LOGO_SIZES.md}
+            decorative={false}
+            label={resolveAppMessage("pages.appShell.productName")}
           />
-          <div className="min-w-0">
-            <p className="truncate text-base leading-tight font-semibold text-sidebar-foreground">
-              {resolveAppMessage("pages.appShell.productName")}
-            </p>
-            <p className="truncate text-xs leading-tight text-sidebar-foreground/65">
-              {resolveAppMessage("pages.appShell.workspaceNavigation")}
-            </p>
-          </div>
+          <p className="min-w-0 truncate text-xs leading-tight text-sidebar-foreground/65">
+            {resolveAppMessage("pages.appShell.workspaceNavigation")}
+          </p>
         </Link>
       </div>
 
       <SidebarHeaderControls
+        showToggle={false}
         onBack={onBack}
         onForward={onForward}
         onSearch={onSearch}
         onToggleCollapse={onToggleCollapse}
       />
 
-      <div className="shrink-0 px-2.5 pt-3">
-        <p className="mb-1.5 px-2.5 text-xs font-semibold text-sidebar-foreground/65">
+      <div className="shrink-0 px-2 pt-3">
+        <p className="mb-1.5 px-2 text-xs font-semibold text-sidebar-foreground/65">
           {resolveAppMessage("pages.appShell.platformSection")}
         </p>
-        <div className="flex flex-col gap-0.5">
+        <div className="flex flex-col gap-1">
           {primaryNavigation
             .filter((item) => item.href !== "/artifacts")
             .map((item) => {
@@ -236,7 +234,7 @@ export function AppSidebar({
       </section>
 
       <div
-        className="mt-auto shrink-0 px-2.5 pb-2.5"
+        className="mt-auto shrink-0 border-t border-sidebar-border px-2 py-2.5"
         data-lcsp268-account-mount="true"
       >
         {accountControl ?? (

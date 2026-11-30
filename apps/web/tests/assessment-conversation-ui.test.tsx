@@ -125,7 +125,7 @@ test("a settled turn collapses to 'Worked for …' with no spinner anywhere", ()
   assert.match(disclosure.textContent ?? "", /Worked for 10s/);
   assert.equal(view.querySelectorAll(".animate-spin").length, 0);
   assert.equal(view.querySelectorAll('[data-slot="work-spinner"]').length, 0);
-  assert.match(view.textContent ?? "", /Paused\. Continue when you're ready\./);
+  assert.match(view.textContent ?? "", /The assessment stopped at its current progress\./);
 });
 
 test("the right sidebar is context only: state, rule set, progress, usage and report, never the activity", async () => {
@@ -396,7 +396,7 @@ test("PAUSED shows Continue next to the thread, and no spinner", async () => {
     assert.equal(view.querySelectorAll(".animate-spin").length, 0);
     const resume = view.querySelector('[data-runtime-action="continue"]');
     assert.ok(resume);
-    assert.match(resume.textContent ?? "", /Resume/);
+    assert.match(resume.textContent ?? "", /Continue assessment/);
     click(resume);
     await settle();
     assert.match(stub.calls.find((call) => call.method === "POST")?.url ?? "", /\/runtime\/continue$/);
@@ -480,8 +480,7 @@ test("the layout stays a readable, contained chat column on desktop, tablet and 
   assert.match(transcript, /max-w-3xl min-w-0/);
   assert.match(transcript, /overflow-x-hidden/);
   assert.match(slots, /w-80 shrink-0[^"]*xl:flex/, "compact context panel only on wide screens");
-  assert.match(shell, /<Sheet open=\{mobileRuntimeOpen\}/, "context is a sheet on tablet and phone");
-  assert.match(shell, /className="xl:hidden"/);
+  assert.doesNotMatch(shell, /<Sheet open=\{mobileRuntimeOpen\}/, "the runtime context sheet is gone (Figma has no side panel)");
   assert.match(bar, /sticky bottom-0/);
   assert.match(view, /aria-live="polite" className="sr-only"/, "a status region speaks; the log stays quiet");
   assert.doesNotMatch(`${slots}${bar}`, /(?:min-|max-)?w-\[\d{3,}px\]/);

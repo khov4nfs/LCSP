@@ -11,5 +11,25 @@ export const enCommon = {
     verifyMfa: "Verify two-factor code",
     retryRecovery: "Request a new recovery link",
     none: "No action required"
+  },
+  states: {
+    empty: {
+      title: "Nothing here yet",
+      description: "Records will appear here once they are available."
+    },
+    filtered: {
+      title: "No matching records",
+      description: "Try a different search or clear the active filters.",
+      action: "Clear filters"
+    },
+    error: {
+      title: "Could not load results",
+      description: "Try loading again.",
+      action: "Retry"
+    },
+    stale: {
+      description: "Showing the last successful result. Refresh to check for updates.",
+      action: "Refresh"
+    }
   }
 } as const satisfies CommonMessages;

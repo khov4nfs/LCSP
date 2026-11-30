@@ -1,5 +1,8 @@
 import { z } from "zod";
-import { ruleDecisionSchema } from "../assessment/agentic-runtime.ts";
+import {
+  RULE_DECISION_COMPLIANCE_OUTCOMES,
+  ruleDecisionSchema,
+} from "../assessment/agentic-runtime.ts";
 import { AUTHORED_LOCALIZATION_READINESS_STATES } from "./localization.ts";
 import {
   repositoryKeySchema,
@@ -115,6 +118,13 @@ export const ruleAuditCatalogSchema = z.strictObject({
       ),
       progress: z.enum(RULE_AUDIT_PROGRESS_STATES),
       decisionId: z.uuid().nullable(),
+      /** Verdict of the rule's current accepted decision; null when the rule has no result yet or the rule is not applicable. */
+      previousCompliance: z
+        .enum(RULE_DECISION_COMPLIANCE_OUTCOMES)
+        .nullable()
+        .default(null),
+      /** Number of assessment-evidence references in the current accepted decision; null when there is no decision. */
+      evidenceCount: z.number().int().nonnegative().nullable().default(null),
     }),
   ),
 });
@@ -142,6 +152,11 @@ export const ruleAuditRequestViewSchema = z.strictObject({
       ordinal: z.number().int().nonnegative(),
       progress: z.enum(RULE_AUDIT_PROGRESS_STATES),
       decisionId: z.uuid().nullable(),
+      /** Verdict the rule had before this request started; null when it had none. */
+      previousCompliance: z
+        .enum(RULE_DECISION_COMPLIANCE_OUTCOMES)
+        .nullable()
+        .default(null),
     }),
   ),
 });

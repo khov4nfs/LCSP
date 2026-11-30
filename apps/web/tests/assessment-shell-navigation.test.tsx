@@ -1,0 +1,145 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import { resolveMessage } from "@lcsp/i18n";
+import React, { act, useState } from "react";
+
+import { click, render, settle } from "./support/dom.ts";
+import { setAppLocale } from "../src/lib/locale.ts";
+import { TooltipProvider } from "../src/components/ui/tooltip.tsx";
+import { AppSidebar } from "../src/features/workspace/components/organisms/app-sidebar.tsx";
+import { ShellHeaderMain } from "../src/features/workspace/components/molecules/shell-header-main.tsx";
+import { ShellNavigationSheet } from "../src/features/workspace/components/molecules/shell-navigation-sheet.tsx";
+
+setAppLocale("en");
+
+const t = (key: string) =>
+  resolveMessage("en", key as Parameters<typeof resolveMessage>[1]);
+
+const NAVIGATION_LABEL_KEYS = [
+  "pages.appShell.overview",
+  "pages.appShell.assessments",
+  "pages.appShell.followUpRequests",
+  "pages.appShell.legalLibrary",
+  "pages.appShell.reports",
+  "pages.appShell.artifacts",
+  "pages.appShell.settings",
+] as const;
+
+function noop() {}
+
+/** Mirrors how the shell wires the sheet: controlled open state + the shared sidebar as content. */
+function SheetHarness({ pathname }: { pathname: string }) {
+  const [open, setOpen] = useState(true);
+  return (
+    <TooltipProvider>
+      <ShellNavigationSheet
+        open={open}
+        onOpenChange={setOpen}
+        title={t("pages.appShell.mobileTitle")}
+        description={t("pages.appShell.mobileDescription")}
+      >
+        <AppSidebar
+          accountControl={<span data-testid="account" />}
+          assessments={[]}
+          onBack={noop}
+          onForward={noop}
+          onNavigate={() => setOpen(false)}
+          onOpenSettings={noop}
+          onSearch={noop}
+          onSignOut={noop}
+          onToggleCollapse={noop}
+          pathname={pathname}
+          signOutPending={false}
+        />
+      </ShellNavigationSheet>
+    </TooltipProvider>
+  );
+}
+
+function dialog(): HTMLElement | null {
+  return document.body.querySelector('[role="dialog"]');
+}
+
+test("mobile navigation sheet opens with all seven destinations in the active locale", async () => {
+  render(<SheetHarness pathname="/assessments" />);
+  await settle();
+  const sheet = dialog();
+  assert.ok(sheet, "sheet dialog is open");
+  assert.equal(
+    sheet.querySelector('[data-slot="sheet-title"]')?.textContent,
+    t("pages.appShell.mobileTitle"),
+  );
+  const entries = [...sheet.querySelectorAll("a, button")].map((element) =>
+    (element.textContent ?? "").trim(),
+  );
+  for (const key of NAVIGATION_LABEL_KEYS) {
+    assert.ok(
+      entries.includes(t(key)),
+      `${key} -> "${t(key)}" listed in the sheet`,
+    );
+  }
+});
+
+test("mobile navigation sheet marks only the current destination with aria-current", async () => {
+  render(<SheetHarness pathname="/assessments" />);
+  await settle();
+  const current = [
+    ...(dialog()?.querySelectorAll('[aria-current="page"]') ?? []),
+  ];
+  assert.equal(current.length, 1);
+  assert.equal(
+    (current[0].textContent ?? "").trim(),
+    t("pages.appShell.assessments"),
+  );
+});
+
+test("mobile navigation sheet closes from its close button", async () => {
+  render(<SheetHarness pathname="/workspace" />);
+  await settle();
+  const close = dialog()?.querySelector('[data-slot="sheet-close"]');
+  assert.ok(close, "close control is present");
+  click(close);
+  await settle();
+  assert.equal(dialog(), null, "sheet is removed after close");
+});
+
+test("mobile navigation sheet closes on Escape", async () => {
+  render(<SheetHarness pathname="/workspace" />);
+  await settle();
+  assert.ok(dialog());
+  await act(async () => {
+    document.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+    );
+  });
+  await settle();
+  assert.equal(dialog(), null, "sheet is removed after Escape");
+});
+
+test("shell header truncates a long breadcrumb and keeps the actions as a separated sibling", () => {
+  const longBreadcrumb = `${t("pages.appShell.workspaceNavigation")} / ${"Assessment with a very long name ".repeat(6)}`;
+  const container = render(
+    <ShellHeaderMain
+      breadcrumb={longBreadcrumb}
+      actions={<button type="button">{t("pages.appShell.quickActions")}</button>}
+    />,
+  );
+  const crumb = container.querySelector('[data-slot="shell-header-breadcrumb"]');
+  const actions = container.querySelector('[data-slot="shell-header-actions"]');
+  assert.ok(crumb && actions);
+  // Breadcrumb shrinks (min-w-0 flex-1) and its text ellipsizes instead of overlapping.
+  assert.ok(crumb.classList.contains("min-w-0"));
+  assert.ok(crumb.classList.contains("flex-1"));
+  const text = crumb.querySelector("p");
+  assert.ok(text?.classList.contains("truncate"));
+  assert.equal(text?.textContent, longBreadcrumb);
+  // Actions never shrink, sit directly after the breadcrumb and keep a gap from it.
+  assert.equal(crumb.nextElementSibling, actions);
+  assert.ok(actions.classList.contains("shrink-0"));
+  assert.ok(actions.classList.contains("ml-3"));
+  assert.equal(
+    actions.querySelector("button")?.textContent,
+    t("pages.appShell.quickActions"),
+  );
+});

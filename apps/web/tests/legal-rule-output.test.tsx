@@ -426,6 +426,9 @@ test("UI-03 & UI-04: buildLegalRulePresentationModel formats verbatim rule and s
           progress: "RESULT_READY" as const,
           decisionId: DECISION_ID,
           membership: null,
+          // The catalog now also carries the previous verdict and the evidence count; both are null until known.
+          previousCompliance: null,
+          evidenceCount: null,
         },
       ],
     },

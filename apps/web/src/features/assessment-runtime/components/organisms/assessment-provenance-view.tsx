@@ -21,10 +21,16 @@ import { useAssessmentProvenanceQuery } from "@/lib/api/assessment-domain-querie
 import { ASSESSMENT_AUDIT_MODES } from "@lcsp/contracts/assessment-domain";
 import { copy } from "../../utils/conversation-copy";
 
+/**
+ * The assessment provenance record: pinned repository and rule set, runtime lineage, the customer's answers and the integrity fingerprint.
+ * `embedded` renders only the record, without its own page header and scroll area, so the Source & evidence tab can show it as the "Technical provenance" section.
+ */
 export function AssessmentProvenanceView({
   assessmentId,
+  embedded = false,
 }: {
   assessmentId: string;
+  embedded?: boolean;
 }) {
   const provenance = useAssessmentProvenanceQuery(assessmentId);
 
@@ -71,31 +77,49 @@ export function AssessmentProvenanceView({
   return (
     <article
       data-slot="assessment-provenance"
-      className="mx-auto flex h-full min-h-0 w-full max-w-5xl flex-col gap-6 overflow-y-auto px-4 py-6 md:px-6"
+      className={
+        embedded
+          ? "flex w-full flex-col gap-6 [&>*]:shrink-0"
+          : "mx-auto flex h-full min-h-0 w-full max-w-5xl flex-col gap-6 overflow-y-auto px-4 py-6 md:px-6 [&>*]:shrink-0"
+      }
     >
       {/* Header */}
-      <header className="flex flex-wrap items-center justify-between gap-4 border-b pb-4">
-        <div className="flex items-center gap-3">
-          {backLink}
-          <div>
-            <h1 className="text-xl font-semibold tracking-tight">
-              {data.name}
-            </h1>
-            <p className="text-xs text-muted-foreground">
-              {copy("provenance.title")}
-            </p>
-          </div>
+      {embedded ? (
+        <div className="flex justify-end">
+          <a
+            href={downloadUrl}
+            data-slot="export-provenance-button"
+            download={`assessment-${assessmentId}-provenance.json`}
+            className={buttonVariants({ size: "sm" })}
+          >
+            <DownloadIcon className="size-4" aria-hidden="true" />
+            {copy("provenance.downloadProvenance")}
+          </a>
         </div>
-        <a
-          href={downloadUrl}
-          data-slot="export-provenance-button"
-          download={`assessment-${assessmentId}-provenance.json`}
-          className={buttonVariants({ size: "sm" })}
-        >
-          <DownloadIcon className="size-4" aria-hidden="true" />
-          {copy("provenance.downloadProvenance")}
-        </a>
-      </header>
+      ) : (
+        <header className="flex flex-wrap items-center justify-between gap-4 border-b pb-4">
+          <div className="flex items-center gap-3">
+            {backLink}
+            <div>
+              <h1 className="text-xl font-semibold tracking-tight">
+                {data.name}
+              </h1>
+              <p className="text-xs text-muted-foreground">
+                {copy("provenance.title")}
+              </p>
+            </div>
+          </div>
+          <a
+            href={downloadUrl}
+            data-slot="export-provenance-button"
+            download={`assessment-${assessmentId}-provenance.json`}
+            className={buttonVariants({ size: "sm" })}
+          >
+            <DownloadIcon className="size-4" aria-hidden="true" />
+            {copy("provenance.downloadProvenance")}
+          </a>
+        </header>
+      )}
 
       {/* Cryptographic Integrity Verification Banner */}
       <Card className="border-emerald-500/30 bg-emerald-50/50 dark:border-emerald-500/20 dark:bg-emerald-950/20">
