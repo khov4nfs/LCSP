@@ -1,3 +1,5 @@
+import { ASSESSMENT_RULE_IMPORT_UNMATCHED_REASONS } from "@lcsp/contracts/legal-rule-catalog";
+
 export const LEGAL_RULE_FILTER_ALL = "ALL";
 export const LEGAL_RULE_FILTER_PREPARED_WITH_ASSESSMENT_RULES =
   "PREPARED_WITH_ASSESSMENT_RULES";
@@ -13,6 +15,15 @@ export const ASSESSMENT_RULE_IMPORT_FILE_ISSUES = {
   INVALID_DOCUMENT: "importFileInvalidDocument",
   WRONG_CATALOG: "importFileWrongCatalog",
   STALE_REVISION: "importFileStaleRevision",
+} as const;
+// Message keys explaining why a portable import entry was skipped for the selected catalog.
+export const ASSESSMENT_RULE_IMPORT_UNMATCHED_REASON_KEYS = {
+  [ASSESSMENT_RULE_IMPORT_UNMATCHED_REASONS.NOT_IN_CATALOG]:
+    "importUnmatchedNotInCatalog",
+  [ASSESSMENT_RULE_IMPORT_UNMATCHED_REASONS.SOURCE_TEXT_CHANGED]:
+    "importUnmatchedTextChanged",
+  [ASSESSMENT_RULE_IMPORT_UNMATCHED_REASONS.AMBIGUOUS]:
+    "importUnmatchedAmbiguous",
 } as const;
 // The import dialog moves strictly IDLE -> CHECKING -> CHECKED -> IMPORTING -> DONE; any failure returns to IDLE.
 export const ASSESSMENT_RULE_IMPORT_STAGES = {
