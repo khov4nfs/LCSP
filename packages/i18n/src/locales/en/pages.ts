@@ -1,6 +1,6 @@
 import type { PagesMessages } from "../../types.ts";
-import { enLegalRuleCatalog } from "./legal-rule-catalog.ts";
 import { enLegalLifecycle } from "./legal-lifecycle.ts";
+import { enLegalRuleCatalog } from "./legal-rule-catalog.ts";
 export const enPages = {
   legalLifecycle: enLegalLifecycle,
   legalRuleCatalog: enLegalRuleCatalog,
@@ -942,6 +942,11 @@ export const enPages = {
       unresolvedFactLabel: "What we need to know:",
       decisionImpactLabel: "Why this matters:",
       resolutionAttemptsLabel: "Already checked:",
+      legalBasisTitle: "Related legal basis",
+      missingLegalBasis:
+        "No pinned legal source excerpt is available for this question yet.",
+      citationRolePrimary: "Direct fact basis",
+      citationRoleContext: "Related rule context",
     },
     answer: {
       unknown: "I don't know",
@@ -1014,6 +1019,39 @@ export const enPages = {
       searchResults: "{count} results",
       rawLegalRuleExpand: "View full text",
       rawLegalRuleCollapse: "Collapse text",
+      citationPinnedStatus: "Pinned source",
+      citationPartialStatus: "Partial citation",
+      citationLoadingStatus: "Loading source",
+      citationUnavailableStatus: "Source unavailable",
+      citationUnverifiedStatus: "Verification failed",
+      citationMissingStatus: "Missing legal source",
+      citationLoadingBody: "Loading pinned legal passage…",
+      partialLegalCitationBody:
+        "Pinned locator is attached, but verbatim excerpt text is not loaded here. Open the pinned source document to inspect.",
+      unverifiedLegalCitationBody:
+        "Integrity verification failed for this pinned passage, so its body is hidden.",
+      missingLegalCitationBody:
+        "No verbatim legal passage or pinned source document is available for this item.",
+      technicalProvenanceLabel: "Source verification",
+      missingRuleTitle: "Related legal requirement",
+      missingProvisionLabel: "Provision not yet specified",
+      missingLegalDocumentLabel: "Legal document",
+      officialDocumentNumberLabel: "Document number",
+      sourceVersionLabel: "Source version",
+      effectiveStatusActive: "Effective",
+      effectiveStatusAmended: "Amended",
+      effectiveStatusRepealed: "Repealed",
+      effectiveStatusExpired: "Expired",
+      effectiveStatusNotYetEffective: "Not yet effective",
+      effectiveStatusUnknown: "Status unknown",
+      // Vietnamese statutory locators use canonical Vietnamese terms (Phần / Điều / Khoản / Điểm) even in EN UI.
+      locatorPart: "Phần {value}",
+      locatorArticle: "Điều {value}",
+      locatorClause: "Khoản {value}",
+      locatorPoint: "Điểm {value}",
+      locatorTargetMissing:
+        "The cited provision ({locator}) could not be found in this pinned document.",
+      browseDocumentAnyway: "Browse full document",
       viewOriginalDocument: "Open original document",
       viewOriginalFile: "View original file",
       viewInLegalLibrary: "View in Legal Library",
@@ -3855,7 +3893,7 @@ export const enPages = {
     documentUnavailableTitle: "Document unavailable",
     documentUnavailableDescription:
       "This document is no longer available in the active Legal Library.",
-    locatorLabel: "Provision locator",
+    locatorLabel: "Provision",
     hierarchyLabel: "Document structure",
     pageRangeLabel: "Page range",
     contentHashLabel: "Content hash",

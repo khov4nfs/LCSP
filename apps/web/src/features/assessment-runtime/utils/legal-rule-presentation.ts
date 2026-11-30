@@ -10,10 +10,92 @@ import {
 } from "@lcsp/contracts/legal-source";
 import type { DecisionTurn } from "../types/conversation.types";
 import type {
+  LegalRuleCitationItem,
   LegalRuleEvidenceItem,
   LegalRulePresentationModel,
 } from "../types/legal-rule-output.types";
 import { copy } from "./conversation-copy";
+
+/**
+ * Business purpose: Normalize known safe PDF extraction artifacts (gazette running headers and excess blank lines) for customer-readable display without altering immutable original text, hashes, or ambiguous token spacing.
+ * Business rules:
+ * - Strips only known Công báo running page headers (e.g. `CÔNG BÁO/Số 971 + 972/Ngày 24-7-2025 25`) and collapses 3+ newlines.
+ * - Preserves separated enumerations/abbreviations (`A B C`) and ambiguous letter-spaced text verbatim without heuristic word-joining.
+ * - Never alters statutory numbers, actors, modalities, or legal meaning.
+ * Execution flow:
+ * 1. Normalize CRLF line endings and remove gazette running headers.
+ * 2. Collapse excessive blank lines and trim.
+ * Failure cases:
+ * - Empty input returns empty string.
+ * Side effects:
+ * - None: pure display helper.
+ */
+export function normalizeLegalExcerptForDisplay(rawText: string): string {
+  return (
+    rawText
+      .replace(/\r\n/g, "\n")
+      // Strip PDF form-feed page breaks + Công báo running headers and surrounding blank lines cleanly
+      .replace(
+        /(?:[ \t]*\n)*\f?[ \t]*CÔNG BÁO\/Số\s+\d+\s*\+\s*\d+\/Ngày\s+\d{1,2}-\d{1,2}-\d{4}(?:\s+\d+)?[ \t]*(?:\n[ \t]*)*/gu,
+        "\n",
+      )
+      .replace(/\f/g, "\n")
+      .replace(/\n(?:[ \t]*\n){2,}/g, "\n\n")
+      .trim()
+  );
+}
+
+const CANONICAL_LOCATOR_PATTERNS = {
+  part: /^part-(\d+|[ivxlcdm]+)$/iu,
+  art: /^art-(\d+[a-z]?)$/iu,
+  cl: /^cl-(\d+[a-z]?)$/iu,
+  pt: /^pt-([a-zđ]|\d+)$/iu,
+} as const;
+
+/**
+ * Business purpose: Validate canonical locators (`art-20::cl-6::pt-a`) against statutory grammar and format them into human-readable Vietnamese legal addresses (`Điều 20, Khoản 6, Điểm a`).
+ * Business rules:
+ * - Preserves canonical Vietnamese statutory address terms (`Phần`, `Điều`, `Khoản`, `Điểm`) across both EN and VI locales per product convention while localizing fallback labels via `@lcsp/i18n`.
+ * - Validates each segment's suffix against canonical grammar (`art-\d+[a-z]?`, `cl-\d+[a-z]?`, `pt-[a-zđ]|\d+`, `part-\d+|[ivxlcdm]+`) so malformed recognized-prefix payloads (e.g. `art-<UUID>`, `cl-sha256:...`) fail closed to `decision.missingProvisionLabel`.
+ * Execution flow:
+ * 1. Split on `::` and match each segment against `CANONICAL_LOCATOR_PATTERNS`.
+ * 2. Format valid segments via i18n; fail closed on any unrecognized or malformed segment.
+ * Failure cases:
+ * - Empty, unknown, or malformed locator returns `copy("decision.missingProvisionLabel")`.
+ * Side effects:
+ * - None: pure string formatter.
+ */
+export function formatHumanReadableLocator(locator: string): string {
+  const parts = locator.trim().split("::");
+  const formatted: string[] = [];
+  for (const part of parts) {
+    const partMatch = part.match(CANONICAL_LOCATOR_PATTERNS.part);
+    if (partMatch) {
+      formatted.push(copy("decision.locatorPart", { value: partMatch[1] }));
+      continue;
+    }
+    const artMatch = part.match(CANONICAL_LOCATOR_PATTERNS.art);
+    if (artMatch) {
+      formatted.push(copy("decision.locatorArticle", { value: artMatch[1] }));
+      continue;
+    }
+    const clMatch = part.match(CANONICAL_LOCATOR_PATTERNS.cl);
+    if (clMatch) {
+      formatted.push(copy("decision.locatorClause", { value: clMatch[1] }));
+      continue;
+    }
+    const ptMatch = part.match(CANONICAL_LOCATOR_PATTERNS.pt);
+    if (ptMatch) {
+      formatted.push(copy("decision.locatorPoint", { value: ptMatch[1] }));
+      continue;
+    }
+    // Fail closed: never expose raw technical suffixes (UUIDs, hashes, or unknown segments).
+    return copy("decision.missingProvisionLabel");
+  }
+  return formatted.length > 0
+    ? formatted.join(", ")
+    : copy("decision.missingProvisionLabel");
+}
 
 /**
  * Business purpose:
@@ -35,7 +117,9 @@ import { copy } from "./conversation-copy";
  * Side effects:
  * - Pure formatting function with no external state access.
  */
-export function extractLegalDocumentNumber(documentIdOrTitle: string): string | null {
+export function extractLegalDocumentNumber(
+  documentIdOrTitle: string,
+): string | null {
   if (!documentIdOrTitle) return null;
 
   // Match slash-separated statutory numbers: e.g. 147/2024/NĐ-CP, 86/2015/QH13, 05/2023/TT-BTTTT
@@ -43,9 +127,7 @@ export function extractLegalDocumentNumber(documentIdOrTitle: string): string | 
     /\b(\d+)\/(\d+)\/([A-ZĐa-zđ0-9-]+)\b/u,
   );
   if (slashMatch) {
-    const org = slashMatch[3]
-      .toUpperCase()
-      .replace("ND-CP", "NĐ-CP");
+    const org = slashMatch[3].toUpperCase().replace("ND-CP", "NĐ-CP");
     return `${slashMatch[1]}/${slashMatch[2]}/${org}`;
   }
 
@@ -62,7 +144,9 @@ export function extractLegalDocumentNumber(documentIdOrTitle: string): string | 
   }
 
   // Match circular slug: thong-tu-so-05-2023-tt-btttt
-  const circular = documentIdOrTitle.match(/^thong-tu-so-(\d+)-(\d+)-([a-z0-9-]+)\b/u);
+  const circular = documentIdOrTitle.match(
+    /^thong-tu-so-(\d+)-(\d+)-([a-z0-9-]+)\b/u,
+  );
   if (circular) {
     return `${circular[1]}/${circular[2]}/${circular[3].toUpperCase()}`;
   }
@@ -119,24 +203,54 @@ export function buildLegalRulePresentationModel(params: {
   const primaryRequirement = catalogRule?.legalRequirements?.[0] ?? null;
   const primarySource = primaryRequirement?.sources?.[0] ?? null;
   const documentId = primarySource?.documentId ?? "";
-  const locator =
-    primarySource?.locator ??
-    copy("decision.ruleFallback", { id: ruleId });
+  // Rationale ("Why"): Customer UI must never expose raw internal rule IDs or raw technical locators.
+  // Mechanism ("How"): Format verified locators into localized human-readable provisions and fall back
+  // to safe localized labels when metadata is absent.
+  const locator = primarySource?.locator
+    ? formatHumanReadableLocator(primarySource.locator)
+    : copy("decision.missingProvisionLabel");
 
-  const matchedDoc = library?.documents?.find(
-    (doc) => doc.documentId === documentId,
-  );
-  const documentTitle = documentId
-    ? legalDocumentDisplayName(documentId, matchedDoc?.title)
-    : matchedDoc?.title ?? copy("decision.ruleFallback", { id: ruleId });
+  // Only bind active-library documentRowId/links when the library's version matches the assessment's
+  // pinned legalSourceVersion; otherwise historical assessments must not link to active v2 documents.
+  const pinnedLegalVersionId =
+    provenance?.pins?.ruleSet?.legalSourceVersion ?? null;
+  const libraryVersionId =
+    (
+      library as
+        | { legalSourceVersionId?: string | null; versionId?: string | null }
+        | null
+        | undefined
+    )?.legalSourceVersionId ??
+    (library as { versionId?: string | null } | null | undefined)?.versionId ??
+    null;
+  const libraryMatchesPinnedVersion =
+    Boolean(pinnedLegalVersionId) &&
+    Boolean(libraryVersionId) &&
+    pinnedLegalVersionId === libraryVersionId;
+
+  const isPrimaryRejected = primarySource?.provenanceVerified === false;
+  const matchedDoc =
+    !isPrimaryRejected && libraryMatchesPinnedVersion
+      ? library?.documents?.find((doc) => doc.documentId === documentId)
+      : undefined;
+  // Rationale ("Why"): Prefer the verified pinned source's documentTitle/documentNumber over generic fallback labels.
+  const verifiedPrimaryTitle = !isPrimaryRejected
+    ? primarySource?.documentTitle
+    : null;
+  const documentTitle =
+    verifiedPrimaryTitle ??
+    matchedDoc?.title ??
+    (documentId
+      ? legalDocumentDisplayName(documentId, matchedDoc?.title)
+      : null) ??
+    copy("decision.missingLegalDocumentLabel");
   const documentNumber =
+    (!isPrimaryRejected ? primarySource?.documentNumber : null) ??
     (documentId ? extractLegalDocumentNumber(documentId) : null) ??
     (matchedDoc?.title ? extractLegalDocumentNumber(matchedDoc.title) : null);
 
   const concept =
-    catalogRule?.concept ??
-    turn.concept ??
-    copy("decision.ruleFallback", { id: ruleId });
+    catalogRule?.concept ?? turn.concept ?? copy("decision.missingRuleTitle");
 
   // Applicability information
   const basisFindings = (decision.applicabilityBasis ?? []).map((basis) => ({
@@ -154,8 +268,7 @@ export function buildLegalRulePresentationModel(params: {
   const targetActivity =
     basisFindings.length > 0
       ? basisFindings.map((b) => b.rationale).join("; ")
-      : catalogRule?.summary ??
-        copy("decision.applicabilityExplanation");
+      : (catalogRule?.summary ?? copy("decision.applicabilityExplanation"));
 
   // Obligation information
   const criteria = decision.criteria.map((criterion) => ({
@@ -203,7 +316,9 @@ export function buildLegalRulePresentationModel(params: {
           endLine: payload.endLine ?? null,
           excerpt: payload.excerpt ?? null,
           role: supportedCriterionId
-            ? copy("decision.evidenceRoleSupported", { criterion: supportedCriterionId })
+            ? copy("decision.evidenceRoleSupported", {
+                criterion: supportedCriterionId,
+              })
             : copy("decision.evidenceRoleGeneral"),
           supportedCriterionId,
           queries: payload.queries ?? null,
@@ -219,7 +334,9 @@ export function buildLegalRulePresentationModel(params: {
           endLine: null,
           excerpt: null,
           role: supportedCriterionId
-            ? copy("decision.evidenceRoleSupported", { criterion: supportedCriterionId })
+            ? copy("decision.evidenceRoleSupported", {
+                criterion: supportedCriterionId,
+              })
             : copy("decision.evidenceRoleGeneral"),
           supportedCriterionId,
           queries: null,
@@ -231,7 +348,9 @@ export function buildLegalRulePresentationModel(params: {
 
   const hasEvidenceGap =
     evidenceList.length === 0 ||
-    evidenceList.every((e) => e.path === null && (e.queries?.length ?? 0) === 0);
+    evidenceList.every(
+      (e) => e.path === null && (e.queries?.length ?? 0) === 0,
+    );
 
   // 5-step Structured Synthesis
   const step1Obligation =
@@ -252,6 +371,59 @@ export function buildLegalRulePresentationModel(params: {
   const step4Fulfillment = decision.rationale;
   const step5Conclusion = `${copy(`decision.outcomes.${outcome}`)} — ${decision.rationale}`;
 
+  const citations: LegalRuleCitationItem[] = [];
+  const seenCitationKeys = new Set<string>();
+  for (const req of catalogRule?.legalRequirements ?? []) {
+    for (const src of req.sources ?? []) {
+      const key = `${src.documentId}::${src.locator}`;
+      if (seenCitationKeys.has(key)) continue;
+      seenCitationKeys.add(key);
+      const isRejectedProjection = src.provenanceVerified === false;
+      const docMatch =
+        !isRejectedProjection && libraryMatchesPinnedVersion
+          ? library?.documents?.find((doc) => doc.documentId === src.documentId)
+          : undefined;
+      // Rationale ("Why"): Never fall back to raw internal documentId in customer UI when title is missing or rejected.
+      const docTitle = isRejectedProjection
+        ? (src.documentTitle ?? copy("decision.missingLegalDocumentLabel"))
+        : (src.documentTitle ??
+          docMatch?.title ??
+          (src.documentId
+            ? legalDocumentDisplayName(src.documentId, docMatch?.title)
+            : copy("decision.missingLegalDocumentLabel")));
+      const docNumber =
+        src.documentNumber ??
+        (src.documentId ? extractLegalDocumentNumber(src.documentId) : null) ??
+        (docMatch?.title ? extractLegalDocumentNumber(docMatch.title) : null);
+      citations.push({
+        documentId: src.documentId,
+        documentTitle: docTitle,
+        documentNumber: docNumber,
+        documentRowId: isRejectedProjection
+          ? null
+          : (src.documentRowId ?? docMatch?.id ?? null),
+        legalSourceVersionId: src.legalSourceVersionId ?? pinnedLegalVersionId,
+        locator: src.locator,
+        sourceUrl: isRejectedProjection
+          ? null
+          : (src.sourceUrl ?? docMatch?.sourceUrl ?? null),
+        effectiveStatus: isRejectedProjection
+          ? null
+          : (src.effectiveStatus ?? docMatch?.sourceEffectStatus ?? null),
+        effectiveDate: isRejectedProjection
+          ? null
+          : (src.effectiveDate ?? docMatch?.effectiveDate ?? null),
+        hasOriginal: isRejectedProjection
+          ? false
+          : (src.hasOriginal ?? docMatch?.hasOriginal ?? false),
+        rawContent: isRejectedProjection ? null : (src.rawContent ?? null),
+        contentSha256: src.contentSha256 ?? null,
+        provenanceVerified: src.provenanceVerified ?? false,
+        legalRequirementTitle: req.title ?? null,
+      });
+    }
+  }
+
   return {
     decisionId: turn.decisionId,
     identity: {
@@ -267,6 +439,7 @@ export function buildLegalRulePresentationModel(params: {
       hasOriginal: matchedDoc?.hasOriginal ?? false,
       sourceVersion: catalog?.ruleSetVersionId ?? null,
     },
+    citations,
     applicability: {
       isApplicable: true,
       targetActivity,

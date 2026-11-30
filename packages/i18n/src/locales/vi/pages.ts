@@ -1,6 +1,6 @@
 import type { PagesMessages } from "../../types.ts";
-import { viLegalRuleCatalog } from "./legal-rule-catalog.ts";
 import { viLegalLifecycle } from "./legal-lifecycle.ts";
+import { viLegalRuleCatalog } from "./legal-rule-catalog.ts";
 export const viPages = {
   legalLifecycle: viLegalLifecycle,
   legalRuleCatalog: viLegalRuleCatalog,
@@ -834,7 +834,8 @@ export const viPages = {
         progressRepoInspected: "Đã kiểm tra repository",
         progressScopeSuggested: "Đã gợi ý phạm vi pháp lý ({count})",
         progressNoAi: "Không phát hiện use case AI",
-        progressInterrupted: "Độ bao phủ khám phá chưa đầy đủ ({gaps} khoảng trống)",
+        progressInterrupted:
+          "Độ bao phủ khám phá chưa đầy đủ ({gaps} khoảng trống)",
         continueToRuleSelection: "Tiếp tục chọn quy tắc",
         reviewDiscovery: "Xem lại khám phá",
         backToDiscovery: "Quay lại khám phá",
@@ -948,6 +949,11 @@ export const viPages = {
       unresolvedFactLabel: "Thông tin cần biết:",
       decisionImpactLabel: "Tại sao điều này quan trọng:",
       resolutionAttemptsLabel: "Đã kiểm tra:",
+      legalBasisTitle: "Căn cứ pháp lý liên quan",
+      missingLegalBasis:
+        "Chưa có trích dẫn nguồn pháp lý được ghim cho câu hỏi này.",
+      citationRolePrimary: "Căn cứ trực tiếp của câu hỏi",
+      citationRoleContext: "Ngữ cảnh quy định liên quan",
     },
     answer: {
       unknown: "Tôi không biết",
@@ -1020,6 +1026,38 @@ export const viPages = {
       searchResults: "{count} kết quả",
       rawLegalRuleExpand: "Xem toàn văn điều khoản",
       rawLegalRuleCollapse: "Thu gọn văn bản",
+      citationPinnedStatus: "Nguồn đã ghim",
+      citationPartialStatus: "Tham chiếu một phần",
+      citationLoadingStatus: "Đang tải nguồn",
+      citationUnavailableStatus: "Không thể tải nguồn",
+      citationUnverifiedStatus: "Chưa xác thực được nguồn",
+      citationMissingStatus: "Thiếu căn cứ pháp lý",
+      citationLoadingBody: "Đang tải nội dung điều khoản đã ghim…",
+      partialLegalCitationBody:
+        "Đã ghim vị trí điều khoản nhưng chưa có trích đoạn nguyên văn tại đây. Mở tài liệu gốc để đối chiếu.",
+      unverifiedLegalCitationBody:
+        "Không thể xác thực toàn vẹn trích đoạn nguồn đã ghim nên nội dung này bị ẩn để đảm bảo chính xác.",
+      missingLegalCitationBody:
+        "Chưa có đoạn luật gốc hoặc tài liệu nguồn được ghim cho mục này.",
+      technicalProvenanceLabel: "Thông tin xác thực nguồn",
+      missingRuleTitle: "Nghĩa vụ pháp lý liên quan",
+      missingProvisionLabel: "Chưa xác định được điều khoản",
+      missingLegalDocumentLabel: "Văn bản pháp luật",
+      officialDocumentNumberLabel: "Số hiệu văn bản",
+      sourceVersionLabel: "Phiên bản nguồn",
+      effectiveStatusActive: "Đang có hiệu lực",
+      effectiveStatusAmended: "Đã được sửa đổi, bổ sung",
+      effectiveStatusRepealed: "Đã hết hiệu lực",
+      effectiveStatusExpired: "Hết thời hiệu áp dụng",
+      effectiveStatusNotYetEffective: "Chưa có hiệu lực",
+      effectiveStatusUnknown: "Chưa xác định hiệu lực",
+      locatorPart: "Phần {value}",
+      locatorArticle: "Điều {value}",
+      locatorClause: "Khoản {value}",
+      locatorPoint: "Điểm {value}",
+      locatorTargetMissing:
+        "Không tìm thấy điều khoản được dẫn chiếu ({locator}) trong văn bản đã ghim.",
+      browseDocumentAnyway: "Duyệt toàn bộ văn bản",
       viewOriginalDocument: "Mở văn bản gốc",
       viewOriginalFile: "Xem tệp gốc",
       viewInLegalLibrary: "Xem trong Thư viện pháp luật",
@@ -3682,8 +3720,7 @@ export const viPages = {
       repositorySetup:
         "Hãy kiểm tra provider credential và quyền truy cập repository, sau đó thử lại.",
       duplicateRepository: "Repository này đã có trong danh sách.",
-      repositoryLimit:
-        "Đã đạt giới hạn số repository của một assessment.",
+      repositoryLimit: "Đã đạt giới hạn số repository của một assessment.",
       repositorySetImmutable:
         "Không thể thay đổi repository sau khi hoàn tất thiết lập.",
       removeRepository: "Không thể xóa repository. Vui lòng thử lại.",
@@ -3877,7 +3914,7 @@ export const viPages = {
     documentUnavailableTitle: "Tài liệu không khả dụng",
     documentUnavailableDescription:
       "Tài liệu này không còn trong Thư viện pháp lý đang hoạt động.",
-    locatorLabel: "Vị trí điều khoản",
+    locatorLabel: "Điều khoản",
     hierarchyLabel: "Cấu trúc tài liệu",
     pageRangeLabel: "Phạm vi trang",
     contentHashLabel: "Mã băm nội dung",

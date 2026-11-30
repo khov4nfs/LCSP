@@ -433,6 +433,21 @@ jobs:
       - name: Test API e2e
         run: pnpm --filter @lcsp/api test:e2e
 
+      - name: P10 COREQQA PostgreSQL & HTTP E2E acceptance (disposable lcsp_p10_test)
+        # Rationale ("Why"): pinned-legal-citation.postgres.integration.spec.ts globally supersedes
+        # active rule sets and verifies immutable provenance, so it must run on a fresh disposable
+        # migrated lcsp_p10_test database rather than sharing lcsp_api_test state.
+        # Mechanism ("How"): Provisions lcsp_p10_test on the job's Postgres 16 service, deploys
+        # Prisma migrations, and runs the P10 official-corpus Postgres + HTTP E2E spec non-skipped.
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:55432/lcsp_p10_test?schema=public
+          PGPASSWORD: postgres
+        run: |
+          psql -h 127.0.0.1 -p 55432 -U postgres -d postgres -v ON_ERROR_STOP=1 -c 'DROP DATABASE IF EXISTS lcsp_p10_test;'
+          psql -h 127.0.0.1 -p 55432 -U postgres -d postgres -v ON_ERROR_STOP=1 -c 'CREATE DATABASE lcsp_p10_test;'
+          pnpm --filter @lcsp/api prisma:migrate:deploy
+          pnpm --filter @lcsp/api exec cross-env NODE_OPTIONS=--experimental-vm-modules jest --config ./jest.config.ts --runInBand --runTestsByPath src/modules/assessment/infrastructure/persistence/pinned-legal-citation.postgres.integration.spec.ts
+
   web:
     name: Web tests
     needs: changes
@@ -799,11 +814,21 @@ jobs:
       - name: Install Playwright Chromium
         run: pnpm exec playwright install chromium
 
+      - name: Install PDF extraction tools (poppler-utils)
+        # Rationale ("Why"): P10 assessment browser E2E extracts tracked VN corpus PDF chunks with pdftotext
+        # and verifies their digest against the corpus manifest.
+        run: sudo apt-get update && sudo apt-get install -y poppler-utils
+
       - name: Build runtime packages
         run: pnpm run build:runtime-packages
 
       - name: Run Billing and Admin Playwright E2E tests
         run: pnpm run test:billing:e2e
+
+      - name: Run Assessment Playwright E2E tests
+        # Rationale ("Why"): Ensures tests/e2e/assessment (including P10 legal citation & reader E2E)
+        # is executed as part of the required browser release gate alongside admin/billing specs.
+        run: pnpm run test:assessment:e2e
 
       - name: Upload Playwright failure artifacts
         if: failure()

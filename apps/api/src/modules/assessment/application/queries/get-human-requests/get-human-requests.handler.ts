@@ -1,5 +1,10 @@
+import {
+  CITATION_ROLES,
+  type HumanRequestLegalCitation,
+} from "@lcsp/contracts/assessment-domain";
 import { QueryHandler, type IQueryHandler } from "@nestjs/cqrs";
 import { PrismaService } from "../../../../../infrastructure/prisma/prisma.service.js";
+import { humanRequestDependenciesOf } from "../../../infrastructure/persistence/assessment-human-request-dependencies.js";
 import { AssessmentHumanRequestSupport } from "../../../infrastructure/persistence/assessment-human-request-support.service.js";
 import { GetHumanRequestsQuery } from "./get-human-requests.query.js";
 
@@ -32,10 +37,69 @@ export class GetHumanRequestsHandler implements IQueryHandler<GetHumanRequestsQu
         orderBy: { createdAt: "asc" },
         include: { dependencies: true, factNeed: true },
       });
+      const dependentRuleIds = rows.flatMap((row) => [
+        ...(row.assessmentRuleId ? [row.assessmentRuleId] : []),
+        ...row.dependencies.map((dep) => dep.assessmentRuleId),
+      ]);
+      const citationsByRule = await this.support.loadLegalCitationsByRuleId(
+        tx,
+        current.ruleSetVersionId,
+        dependentRuleIds,
+      );
       return {
         caseRevision: current.caseRevision,
         requests: await Promise.all(
-          rows.map((row) => this.support.view(row, input.locale)),
+          rows.map((row) => {
+            const deps = humanRequestDependenciesOf(row);
+            const byKey = new Map<string, HumanRequestLegalCitation>();
+            for (const dep of deps) {
+              // Conservatively label citations as rule-level context unless an explicit
+              // fact-to-requirement/chunk relation exists in the schema; never infer semantic
+              // role from primary rule identity, ordinal, or keywords.
+              const depRole = CITATION_ROLES.RULE_CONTEXT;
+              for (const cit of citationsByRule.get(dep.assessmentRuleId) ??
+                []) {
+                const key = `${cit.legalSourceVersionId ?? ""}::${cit.documentId}::${cit.locator}::${cit.contentSha256 ?? ""}`;
+                const depBindings = (
+                  cit.bindings.length > 0
+                    ? cit.bindings
+                    : [
+                        {
+                          assessmentRuleId: dep.assessmentRuleId,
+                          legalRequirementId: cit.legalRequirementId,
+                          legalRequirementTitle: cit.legalRequirementTitle,
+                          criterionIds: [],
+                          citationRole: depRole,
+                        },
+                      ]
+                ).map((b) => ({
+                  ...b,
+                  // Preserve exact fact/criterion binding as empty when no schema-level
+                  // criterion-to-requirement link exists; rule-level criteria stay on dependencies.
+                  criterionIds: [],
+                  citationRole: depRole,
+                }));
+                const existing = byKey.get(key);
+                if (existing) {
+                  for (const t of cit.legalRequirementTitles) {
+                    if (!existing.legalRequirementTitles.includes(t)) {
+                      existing.legalRequirementTitles.push(t);
+                    }
+                  }
+                  existing.bindings.push(...depBindings);
+                } else {
+                  byKey.set(key, {
+                    ...cit,
+                    citationRole: depRole,
+                    criterionIds: [],
+                    legalRequirementTitles: [...cit.legalRequirementTitles],
+                    bindings: depBindings,
+                  });
+                }
+              }
+            }
+            return this.support.view(row, input.locale, [...byKey.values()]);
+          }),
         ),
       };
     });

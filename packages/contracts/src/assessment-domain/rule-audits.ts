@@ -1,12 +1,15 @@
 import { z } from "zod";
 import { ruleDecisionSchema } from "../assessment/agentic-runtime.ts";
+import { AUTHORED_LOCALIZATION_READINESS_STATES } from "./localization.ts";
 import {
+  repositoryKeySchema,
+  repositorySetDigestSchema,
+} from "./repository-set.ts";
+import {
+  RULE_CATALOG_REVIEW_STATES,
   ruleCatalogGroupSchema,
   ruleCatalogMembershipSchema,
-  RULE_CATALOG_REVIEW_STATES,
 } from "./rule-groups.ts";
-import { AUTHORED_LOCALIZATION_READINESS_STATES } from "./localization.ts";
-import { repositoryKeySchema, repositorySetDigestSchema } from "./repository-set.ts";
 
 export const ASSESSMENT_AUDIT_MODES = {
   LEGACY_FULL: "LEGACY_FULL",
@@ -93,6 +96,18 @@ export const ruleAuditCatalogSchema = z.strictObject({
               z.strictObject({
                 documentId: z.string().min(1),
                 locator: z.string().min(1),
+                documentRowId: z.uuid().nullable().optional(),
+                documentTitle: z.string().min(1).optional(),
+                documentNumber: z.string().nullable().optional(),
+                legalSourceVersionId: z.uuid().nullable().optional(),
+                sourceUrl: z.string().nullable().optional(),
+                effectiveStatus: z.string().nullable().optional(),
+                effectiveDate: z.string().nullable().optional(),
+                hasOriginal: z.boolean().optional(),
+                rawContent: z.string().nullable().optional(),
+                contentSha256: z.string().min(1).nullable().optional(),
+                sourceSha256: z.string().min(1).nullable().optional(),
+                provenanceVerified: z.boolean().optional(),
               }),
             )
             .default([]),

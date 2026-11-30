@@ -1,32 +1,36 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  assessmentPinnedLegalSourceChunksResponseSchema,
+  type AssessmentPinnedLegalSourceChunksResponse,
+} from "@lcsp/contracts/assessment-domain";
 import {
   LEGAL_SOURCE_DOCUMENT_INGESTION_STATES,
   activeLegalLibrarySchema,
-  legalSourceChunkPageSchema,
-  legalSourceChunkQuerySchema,
-  legalSourceDocumentViewSchema,
-  legalSourceDetailSchema,
-  legalSourceListSchema,
-  legalSourceVersionDetailSchema,
-  legalSourceDeletionImpactResponseSchema,
   deleteLegalSourceRequestSchema,
   deleteLegalSourceResponseSchema,
+  legalSourceChunkPageSchema,
+  legalSourceChunkQuerySchema,
+  legalSourceDeletionImpactResponseSchema,
+  legalSourceDetailSchema,
+  legalSourceDocumentViewSchema,
+  legalSourceListSchema,
+  legalSourceVersionDetailSchema,
   type ActiveLegalLibrary,
   type CreateLegalSourceRequest,
   type CreateLegalSourceVersionRequest,
+  type DeleteLegalSourceRequest,
+  type DeleteLegalSourceResponse,
   type ImportLegalSourceDocumentRequest,
   type LegalSourceChunkPage,
   type LegalSourceDetail,
   type LegalSourceDocumentView,
   type LegalSourceList,
   type LegalSourceVersionDetail,
-  type DeleteLegalSourceRequest,
-  type DeleteLegalSourceResponse,
-  type UpdateLegalSourceRequest,
   type UpdateLegalSourceDocumentEffect,
+  type UpdateLegalSourceRequest,
 } from "@lcsp/contracts/legal-source";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { apiNoContent, apiValidated } from "./api-request";
 
@@ -1247,3 +1251,99 @@ export type LegalSourceDetailData = LegalSourceDetail;
 export type LegalSourceVersionData = LegalSourceVersionDetail;
 export type LegalSourceLibraryData = ActiveLegalLibrary;
 export type LegalSourceChunkPageData = LegalSourceChunkPage;
+
+/**
+ * Business purpose:
+ * Execute the typed API request for assessment-scoped pinned legal-source chunks.
+ *
+ * Business rules:
+ * - Uses `apiRequest` with `assessmentPinnedLegalSourceChunksResponseSchema`.
+ *
+ * Execution flow:
+ * 1. Build bounded query params and call the assessment legal-sources BFF endpoint.
+ *
+ * Failure cases:
+ * - Propagates `ApiRequestError` on 404/422/5xx responses.
+ *
+ * Side effects:
+ * - Read-only HTTP GET request.
+ */
+function fetchAssessmentPinnedLegalSourceChunks(input: {
+  assessmentId: string;
+  documentRowId: string;
+  page: number;
+  pageSize: number;
+  locator?: string;
+}): Promise<AssessmentPinnedLegalSourceChunksResponse> {
+  const query = new URLSearchParams({
+    page: String(input.page),
+    pageSize: String(input.pageSize),
+  });
+  if (input.locator) {
+    query.set("locator", input.locator);
+  }
+  return apiValidated(
+    `/api/assessments/${encodeURIComponent(input.assessmentId)}/legal-sources/${encodeURIComponent(input.documentRowId)}/chunks?${query.toString()}`,
+    assessmentPinnedLegalSourceChunksResponseSchema,
+  );
+}
+
+/**
+ * Business purpose:
+ * Fetch pinned legal-source document metadata and chunk page (optionally jumping to a deep-linked locator) for an authorized assessment.
+ *
+ * Business rules:
+ * - Queries the assessment-scoped BFF route so historical assessments can read their pinned LegalSourceVersion even after a newer version becomes active.
+ * - Requires non-empty `assessmentId` and `documentRowId`.
+ *
+ * Execution flow:
+ * 1. Register the TanStack Query with bounded cache key and `fetchAssessmentPinnedLegalSourceChunks`.
+ *
+ * Failure cases:
+ * - Missing/unauthorized assessment or version mismatch returns 404 via `ApiRequestError`.
+ *
+ * Side effects:
+ * - Read-only TanStack Query fetch.
+ */
+export function useAssessmentPinnedLegalSourceChunksQuery(input: {
+  assessmentId: string;
+  documentRowId: string;
+  page: number;
+  pageSize: number;
+  locator?: string;
+  enabled?: boolean;
+}) {
+  return useQuery<AssessmentPinnedLegalSourceChunksResponse>({
+    queryKey: [
+      "assessments",
+      input.assessmentId,
+      "legal-sources",
+      input.documentRowId,
+      "chunks",
+      input.page,
+      input.pageSize,
+      input.locator ?? null,
+    ],
+    enabled:
+      (input.enabled ?? true) &&
+      Boolean(input.assessmentId) &&
+      Boolean(input.documentRowId),
+    /**
+     * Business purpose:
+     * Fetch the assessment-authorized pinned legal-source chunk page for this query key.
+     *
+     * Business rules:
+     * - Delegates to `fetchAssessmentPinnedLegalSourceChunks` using `apiRequest` and schema validation.
+     *
+     * Execution flow:
+     * 1. Call `fetchAssessmentPinnedLegalSourceChunks(input)`.
+     *
+     * Failure cases:
+     * - Transport, authorization, or schema errors reject the query.
+     *
+     * Side effects:
+     * - Performs an API GET; TanStack Query manages caching.
+     */
+    queryFn: () => fetchAssessmentPinnedLegalSourceChunks(input),
+  });
+}

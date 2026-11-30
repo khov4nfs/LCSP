@@ -525,7 +525,9 @@ export function RuleAuditPicker({
                     );
                     return {
                       assessmentRuleId: item.assessmentRuleId,
-                      concept: catalogRule?.concept ?? item.assessmentRuleId,
+                      concept:
+                        catalogRule?.concept ??
+                        copy("decision.missingRuleTitle"),
                       progress: item.progress,
                       decisionId: item.decisionId,
                     };

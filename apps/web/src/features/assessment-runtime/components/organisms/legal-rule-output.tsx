@@ -1,44 +1,45 @@
 "use client";
 
-import { useRef, useState } from "react";
-import {
-  ScaleIcon,
-  ShieldCheckIcon,
-  CheckCircle2Icon,
-  AlertTriangleIcon,
-  FileCode2Icon,
-  BookOpenIcon,
-  ListTreeIcon,
-  InfoIcon,
-  MessageSquareShareIcon,
-  ChevronDownIcon,
-  ChevronUpIcon,
-} from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
-import { RULE_DECISION_COMPLIANCE_OUTCOMES } from "@lcsp/contracts/assessment";
-import type { AssessmentRepositorySetup } from "@lcsp/contracts/assessment-domain";
 import {
   useAssessmentDetailQuery,
   useAssessmentProvenanceQuery,
   useRepositorySetupQuery,
 } from "@/lib/api/assessment-domain-queries";
-import { useRuleAuditCatalogQuery } from "@/lib/api/rule-audit-queries";
 import { useActiveLegalLibraryQuery } from "@/lib/api/legal-source-queries";
+import { useRuleAuditCatalogQuery } from "@/lib/api/rule-audit-queries";
+import { cn } from "@/lib/utils";
+import { RULE_DECISION_COMPLIANCE_OUTCOMES } from "@lcsp/contracts/assessment";
+import type { AssessmentRepositorySetup } from "@lcsp/contracts/assessment-domain";
+import {
+  AlertTriangleIcon,
+  BookOpenIcon,
+  CheckCircle2Icon,
+  ChevronDownIcon,
+  ChevronUpIcon,
+  FileCode2Icon,
+  InfoIcon,
+  ListTreeIcon,
+  MessageSquareShareIcon,
+  ScaleIcon,
+  ShieldCheckIcon,
+} from "lucide-react";
+import { useRef, useState } from "react";
 import type { DecisionTurn } from "../../types/conversation.types";
-import { buildLegalRulePresentationModel } from "../../utils/legal-rule-presentation";
 import { copy } from "../../utils/conversation-copy";
-import { ComplianceStepFlow } from "../molecules/compliance-step-flow";
-import { RawLegalRuleViewer } from "../molecules/raw-legal-rule-viewer";
-import { EvidenceRelationshipViewer } from "../molecules/evidence-relationship-viewer";
+import { buildLegalRulePresentationModel } from "../../utils/legal-rule-presentation";
 import { ComplianceReasoningSummary } from "../molecules/compliance-reasoning-summary";
+import { ComplianceStepFlow } from "../molecules/compliance-step-flow";
+import { EvidenceRelationshipViewer } from "../molecules/evidence-relationship-viewer";
+import { RawLegalRuleViewer } from "../molecules/raw-legal-rule-viewer";
 
 type LegalRuleOutputProps = {
   turn: DecisionTurn;
 };
 
-type ActiveDetailSection = "evidence" | "rawRule" | "synthesis" | "applicability" | null;
+type ActiveDetailSection =
+  "evidence" | "rawRule" | "synthesis" | "applicability" | null;
 
 /**
  * Business purpose: Bind live evidence links to the exact active repository snapshot shown by the assessment setup API.
@@ -152,7 +153,9 @@ export function LegalRuleOutput({ turn }: LegalRuleOutputProps) {
       concept: model.identity.concept,
       locator: model.identity.locator,
     });
-    const composer = document.querySelector<HTMLTextAreaElement | HTMLInputElement>(
+    const composer = document.querySelector<
+      HTMLTextAreaElement | HTMLInputElement
+    >(
       'textarea[data-slot="chat-input"], input[data-slot="chat-input"], textarea',
     );
     if (composer) {
@@ -184,7 +187,7 @@ export function LegalRuleOutput({ turn }: LegalRuleOutputProps) {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex flex-col gap-1 min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h3 className="text-base font-semibold text-foreground tracking-tight break-words">
+              <h3 className="text-base font-semibold text-foreground tracking-tight wrap-break-word">
                 {model.identity.concept}
               </h3>
               <Badge
@@ -197,8 +200,11 @@ export function LegalRuleOutput({ turn }: LegalRuleOutputProps) {
             </div>
 
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <BookOpenIcon className="size-3.5 text-primary shrink-0" aria-hidden="true" />
-              <span className="font-medium text-foreground/80 break-words">
+              <BookOpenIcon
+                className="size-3.5 text-primary shrink-0"
+                aria-hidden="true"
+              />
+              <span className="font-medium text-foreground/80 wrap-break-word">
                 {model.identity.documentTitle} · {model.identity.locator}
               </span>
             </div>
@@ -208,10 +214,17 @@ export function LegalRuleOutput({ turn }: LegalRuleOutputProps) {
           <div className="flex items-center gap-2 shrink-0">
             <Badge
               data-slot="compliance-outcome-badge"
-              variant={isCompliant ? "default" : isNonCompliant ? "destructive" : "secondary"}
+              variant={
+                isCompliant
+                  ? "default"
+                  : isNonCompliant
+                    ? "destructive"
+                    : "secondary"
+              }
               className={cn(
                 "flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold tracking-wide shadow-xs",
-                isCompliant && "bg-emerald-600 text-white hover:bg-emerald-600/90",
+                isCompliant &&
+                  "bg-emerald-600 text-white hover:bg-emerald-600/90",
                 isNonCompliant && "bg-rose-600 text-white hover:bg-rose-600/90",
               )}
             >
@@ -248,11 +261,20 @@ export function LegalRuleOutput({ turn }: LegalRuleOutputProps) {
         >
           <div className="flex items-start gap-3">
             {isCompliant ? (
-              <CheckCircle2Icon className="size-5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" aria-hidden="true" />
+              <CheckCircle2Icon
+                className="size-5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5"
+                aria-hidden="true"
+              />
             ) : isNonCompliant ? (
-              <AlertTriangleIcon className="size-5 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" aria-hidden="true" />
+              <AlertTriangleIcon
+                className="size-5 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5"
+                aria-hidden="true"
+              />
             ) : (
-              <InfoIcon className="size-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" aria-hidden="true" />
+              <InfoIcon
+                className="size-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5"
+                aria-hidden="true"
+              />
             )}
             <div className="flex-1 space-y-1">
               <div className="font-semibold text-sm text-foreground">
@@ -273,7 +295,10 @@ export function LegalRuleOutput({ turn }: LegalRuleOutputProps) {
         <div className="flex flex-wrap items-center gap-2 text-xs">
           {primaryEvidence?.path ? (
             <span className="inline-flex items-center gap-1.5 rounded-md border border-border/80 bg-muted/40 px-2.5 py-1 font-mono text-[11px] text-foreground">
-              <FileCode2Icon className="size-3 text-muted-foreground" aria-hidden="true" />
+              <FileCode2Icon
+                className="size-3 text-muted-foreground"
+                aria-hidden="true"
+              />
               <span>{primaryEvidence.path}</span>
               {primaryEvidence.startLine && (
                 <span className="text-muted-foreground">
@@ -284,7 +309,10 @@ export function LegalRuleOutput({ turn }: LegalRuleOutputProps) {
           ) : null}
 
           <span className="inline-flex items-center gap-1.5 rounded-md border border-border/80 bg-muted/40 px-2.5 py-1 text-[11px] text-muted-foreground">
-            <ScaleIcon className="size-3 text-muted-foreground" aria-hidden="true" />
+            <ScaleIcon
+              className="size-3 text-muted-foreground"
+              aria-hidden="true"
+            />
             <span>{model.obligation.summary || model.obligation.title}</span>
           </span>
         </div>
@@ -292,7 +320,11 @@ export function LegalRuleOutput({ turn }: LegalRuleOutputProps) {
 
       {/* 2. PROGRESSIVE DISCLOSURE ACTION BAR (Các nút bấm xem chi tiết khi người dùng cần) */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-b border-border/60 py-2">
-        <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label={copy("decision.details")}>
+        <div
+          className="flex flex-wrap items-center gap-1.5"
+          role="tablist"
+          aria-label={copy("decision.details")}
+        >
           <Button
             type="button"
             variant={activeSection === "evidence" ? "secondary" : "outline"}
@@ -300,8 +332,15 @@ export function LegalRuleOutput({ turn }: LegalRuleOutputProps) {
             onClick={() => toggleSection("evidence")}
             className="h-8 text-xs font-medium gap-1.5"
           >
-            <FileCode2Icon className="size-3.5 text-primary" aria-hidden="true" />
-            <span>{copy("decision.viewEvidence", { count: model.evidenceList.length })}</span>
+            <FileCode2Icon
+              className="size-3.5 text-primary"
+              aria-hidden="true"
+            />
+            <span>
+              {copy("decision.viewEvidence", {
+                count: model.evidenceList.length,
+              })}
+            </span>
             {activeSection === "evidence" ? (
               <ChevronUpIcon className="size-3" aria-hidden="true" />
             ) : (
@@ -316,7 +355,10 @@ export function LegalRuleOutput({ turn }: LegalRuleOutputProps) {
             onClick={() => toggleSection("rawRule")}
             className="h-8 text-xs font-medium gap-1.5"
           >
-            <BookOpenIcon className="size-3.5 text-indigo-500" aria-hidden="true" />
+            <BookOpenIcon
+              className="size-3.5 text-indigo-500"
+              aria-hidden="true"
+            />
             <span>{copy("decision.rawLegalRule")}</span>
             {activeSection === "rawRule" ? (
               <ChevronUpIcon className="size-3" aria-hidden="true" />
@@ -332,7 +374,10 @@ export function LegalRuleOutput({ turn }: LegalRuleOutputProps) {
             onClick={() => toggleSection("synthesis")}
             className="h-8 text-xs font-medium gap-1.5"
           >
-            <ListTreeIcon className="size-3.5 text-purple-500" aria-hidden="true" />
+            <ListTreeIcon
+              className="size-3.5 text-purple-500"
+              aria-hidden="true"
+            />
             <span>{copy("decision.reasoning")}</span>
             {activeSection === "synthesis" ? (
               <ChevronUpIcon className="size-3" aria-hidden="true" />
@@ -343,7 +388,9 @@ export function LegalRuleOutput({ turn }: LegalRuleOutputProps) {
 
           <Button
             type="button"
-            variant={activeSection === "applicability" ? "secondary" : "outline"}
+            variant={
+              activeSection === "applicability" ? "secondary" : "outline"
+            }
             size="sm"
             onClick={() => toggleSection("applicability")}
             className="h-8 text-xs font-medium gap-1.5"
@@ -401,13 +448,18 @@ export function LegalRuleOutput({ turn }: LegalRuleOutputProps) {
           >
             <header className="flex items-center justify-between gap-2 border-b border-border/40 pb-2">
               <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
-                <FileCode2Icon className="size-4 text-primary" aria-hidden="true" />
+                <FileCode2Icon
+                  className="size-4 text-primary"
+                  aria-hidden="true"
+                />
                 <h4 id={`evidence-title-${turn.decisionId}`}>
                   {copy("decision.evidenceAndTraceabilityTitle")}
                 </h4>
               </div>
               <span className="text-xs text-muted-foreground font-medium">
-                {copy("decision.evidenceCount", { count: model.evidenceList.length })}
+                {copy("decision.evidenceCount", {
+                  count: model.evidenceList.length,
+                })}
               </span>
             </header>
             <EvidenceRelationshipViewer
@@ -421,21 +473,42 @@ export function LegalRuleOutput({ turn }: LegalRuleOutputProps) {
           </section>
         </div>
 
-        {/* Detail B: Raw Legal Rule Viewer */}
+        {/* Detail B: Raw Legal Rule Viewer (supports multiple pinned citations or explicit missing state) */}
         <div
           ref={rawRuleRef}
-          className={cn(activeSection === "rawRule" ? "block" : "hidden")}
+          className={cn(
+            activeSection === "rawRule" ? "flex flex-col gap-3" : "hidden",
+          )}
         >
-          <RawLegalRuleViewer
-            documentTitle={model.identity.documentTitle}
-            documentNumber={model.identity.documentNumber}
-            locator={model.identity.locator}
-            sourceUrl={model.identity.sourceUrl}
-            effectiveStatus={model.identity.effectiveStatus}
-            effectiveDate={model.identity.effectiveDate}
-            documentRowId={model.identity.documentRowId}
-            hasOriginal={model.identity.hasOriginal}
-          />
+          {model.citations.length > 0 ? (
+            model.citations.map((cit) => (
+              <RawLegalRuleViewer
+                key={`${cit.documentId}::${cit.locator}`}
+                documentTitle={cit.documentTitle}
+                documentNumber={cit.documentNumber}
+                locator={cit.locator}
+                sourceUrl={cit.sourceUrl}
+                effectiveStatus={cit.effectiveStatus}
+                effectiveDate={cit.effectiveDate}
+                documentRowId={cit.documentRowId}
+                assessmentId={assessmentId}
+                hasOriginal={cit.hasOriginal}
+                rawContent={cit.rawContent}
+                contentSha256={cit.contentSha256}
+                legalSourceVersionId={cit.legalSourceVersionId}
+                provenanceVerified={cit.provenanceVerified}
+                legalRequirementTitle={cit.legalRequirementTitle}
+                allowLibraryFallback={false}
+              />
+            ))
+          ) : (
+            <p
+              data-citation-status="MISSING"
+              className="rounded-lg border border-dashed border-border bg-muted/20 p-4 text-xs text-muted-foreground"
+            >
+              {copy("decision.missingLegalCitationBody")}
+            </p>
+          )}
         </div>
 
         {/* Detail C: 5-Step Reasoning Synthesis */}
@@ -449,7 +522,10 @@ export function LegalRuleOutput({ turn }: LegalRuleOutputProps) {
           >
             <header className="flex items-center justify-between gap-2 border-b border-border/40 pb-2">
               <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
-                <ListTreeIcon className="size-4 text-purple-500" aria-hidden="true" />
+                <ListTreeIcon
+                  className="size-4 text-purple-500"
+                  aria-hidden="true"
+                />
                 <h4 id={`synthesis-title-${turn.decisionId}`}>
                   {copy("decision.reasoningAndConclusionTitle")}
                 </h4>
@@ -497,7 +573,8 @@ export function LegalRuleOutput({ turn }: LegalRuleOutputProps) {
                 2. {copy("decision.applicabilityCriteria")}:
               </span>
               <p className="text-muted-foreground leading-relaxed pl-3.5">
-                {model.applicability.conditions.join("; ") || model.applicability.targetActivity}
+                {model.applicability.conditions.join("; ") ||
+                  model.applicability.targetActivity}
               </p>
             </div>
 
@@ -507,20 +584,27 @@ export function LegalRuleOutput({ turn }: LegalRuleOutputProps) {
                 3. {copy("decision.supportingBasis")}:
               </span>
               <p className="text-muted-foreground leading-relaxed pl-3.5">
-                {model.applicability.basisFindings.map((b) => b.rationale).join("; ") || model.applicability.targetActivity}
+                {model.applicability.basisFindings
+                  .map((b) => b.rationale)
+                  .join("; ") || model.applicability.targetActivity}
               </p>
             </div>
 
             {/* Criteria Breakdown (Không hiển thị ID kỹ thuật) */}
             {model.obligation.criteria.length > 0 && (
-              <div ref={obligationRef} className="pt-2 border-t border-border/40">
+              <div
+                ref={obligationRef}
+                className="pt-2 border-t border-border/40"
+              >
                 <span className="font-semibold text-foreground block mb-2">
-                  {copy("decision.criteria")} ({model.obligation.criteria.length}):
+                  {copy("decision.criteria")} (
+                  {model.obligation.criteria.length}):
                 </span>
                 <ul className="flex flex-col gap-2">
                   {model.obligation.criteria.map((criterion, idx) => {
                     const isCritMet =
-                      criterion.outcome === "MET" || criterion.outcome === "SATISFIED";
+                      criterion.outcome === "MET" ||
+                      criterion.outcome === "SATISFIED";
                     return (
                       <li
                         key={idx}
@@ -529,7 +613,8 @@ export function LegalRuleOutput({ turn }: LegalRuleOutputProps) {
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-xs font-medium text-foreground">
-                            {criterion.rationale || copy("decision.criterionTitle")}
+                            {criterion.rationale ||
+                              copy("decision.criterionTitle")}
                           </span>
                           <Badge
                             variant={isCritMet ? "outline" : "destructive"}

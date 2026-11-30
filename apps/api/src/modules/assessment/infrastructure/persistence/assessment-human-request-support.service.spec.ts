@@ -1,4 +1,3 @@
-import { authoredLocalizationFixture } from "../../../../../test/support/authored-localization.fixture.js";
 import { describe, expect, it } from "@jest/globals";
 import {
   AssessmentFactNeedEnvironment,
@@ -9,6 +8,8 @@ import {
   type AssessmentFactNeed,
   type AssessmentHumanRequest,
 } from "@prisma/client";
+import { authoredLocalizationFixture } from "../../../../../test/support/authored-localization.fixture.js";
+import { sha256Ref } from "../../../legal-source/application/services/legal-source-structure.js";
 import { AssessmentHumanRequestSupport } from "./assessment-human-request-support.service.js";
 
 describe("AssessmentHumanRequestSupport read projection", () => {
@@ -214,5 +215,159 @@ describe("AssessmentHumanRequestSupport read projection", () => {
     const before = structuredClone(canonicalRow);
     await expect(reader.view(canonicalRow, "vi")).rejects.toThrow();
     expect(canonicalRow).toEqual(before);
+  });
+
+  it("loads pinned Vietnamese legal citations scoped to the assessment ruleSetVersionId without fabricating missing sources", async () => {
+    const docRowId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+    const versionId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+    const chunkContent =
+      "2. Cơ quan, tổ chức, cá nhân chuyển dữ liệu cá nhân xuyên biên giới phải lập hồ sơ đánh giá tác động.";
+    const chunkSha = sha256Ref(chunkContent);
+    const findManyCalls: unknown[] = [];
+    const mockTx = {
+      assessmentRule: {
+        findMany: (args: unknown) => {
+          findManyCalls.push(args);
+          return Promise.resolve([
+            {
+              assessmentRuleId: "RULE-PRIMARY",
+              legalRequirementLinks: [
+                {
+                  legalRequirement: {
+                    legalRequirementId: "LR-91-20-2",
+                    title:
+                      "Đánh giá tác động chuyển dữ liệu cá nhân xuyên biên giới",
+                    provenance: [
+                      {
+                        legalSourceVersionId: versionId,
+                        documentId: "91-2025-QH15",
+                        locator: "art-20::cl-2",
+                        contentSha256: chunkSha,
+                        chunk: {
+                          legalSourceVersionId: versionId,
+                          documentId: "91-2025-QH15",
+                          locator: "art-20::cl-2",
+                          contentSha256: chunkSha,
+                          content: chunkContent,
+                          sourceDocument: {
+                            id: docRowId,
+                            legalSourceVersionId: versionId,
+                            documentId: "91-2025-QH15",
+                            title:
+                              "Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15",
+                            sourceUrl:
+                              "https://congbao.chinhphu.vn/van-ban/luat-so-91-2025-qh15-45578.htm",
+                            sourceEffectStatus: "EFFECTIVE",
+                            effectiveDate: new Date("2026-01-01T00:00:00Z"),
+                            originalFileName: "91-2025-QH15.pdf",
+                            blobSha256: "b".repeat(64),
+                          },
+                        },
+                      },
+                    ],
+                  },
+                },
+              ],
+            },
+          ]);
+        },
+      },
+    } as never;
+
+    const citationsByRule = await service.loadLegalCitationsByRuleId(
+      mockTx,
+      "rsv-tenant-1",
+      ["RULE-PRIMARY", "RULE-NO-PROVENANCE"],
+    );
+    expect(findManyCalls).toHaveLength(1);
+    expect(citationsByRule.get("RULE-PRIMARY")).toHaveLength(1);
+    expect(citationsByRule.get("RULE-PRIMARY")?.[0]).toMatchObject({
+      documentId: "91-2025-QH15",
+      documentRowId: docRowId,
+      legalSourceVersionId: versionId,
+      locator: "art-20::cl-2",
+      effectiveStatus: "EFFECTIVE",
+      effectiveDate: "2026-01-01",
+      hasOriginal: true,
+      contentSha256: chunkSha,
+      provenanceVerified: true,
+      rawContent: chunkContent,
+    });
+    expect(citationsByRule.get("RULE-NO-PROVENANCE")).toBeUndefined();
+
+    // Missing ruleSetVersionId returns empty map without querying or fabricating citations
+    const emptyMap = await service.loadLegalCitationsByRuleId(mockTx, null, [
+      "RULE-PRIMARY",
+    ]);
+    expect(emptyMap.size).toBe(0);
+
+    // View projects pinned citations or defaults to []
+    const viewWithCitations = await service.view(
+      canonicalRow,
+      null,
+      citationsByRule.get("RULE-PRIMARY") ?? [],
+    );
+    expect(viewWithCitations.legalCitations).toHaveLength(1);
+    const viewWithoutCitations = await service.view(canonicalRow, null, []);
+    expect(viewWithoutCitations.legalCitations).toEqual([]);
+
+    // Mismatched sourceDocument.documentId fails closed and withholds documentRowId/sourceUrl/rawContent
+    const mismatchTx = {
+      assessmentRule: {
+        findMany: () =>
+          Promise.resolve([
+            {
+              assessmentRuleId: "RULE-MISMATCH",
+              legalRequirementLinks: [
+                {
+                  legalRequirement: {
+                    legalRequirementId: "LR-MISMATCH",
+                    title: "Mismatched Doc",
+                    provenance: [
+                      {
+                        legalSourceVersionId: versionId,
+                        documentId: "91-2025-QH15",
+                        locator: "art-20::cl-2",
+                        contentSha256: chunkSha,
+                        chunk: {
+                          legalSourceVersionId: versionId,
+                          documentId: "91-2025-QH15",
+                          locator: "art-20::cl-2",
+                          contentSha256: chunkSha,
+                          content: chunkContent,
+                          sourceDocument: {
+                            id: docRowId,
+                            legalSourceVersionId: versionId,
+                            documentId: "DIFFERENT-DOC-ID",
+                            title: "Wrong Document",
+                            sourceUrl: "https://wrong.example.com/doc",
+                            sourceSha256: "c".repeat(64),
+                            sourceEffectStatus: "EFFECTIVE",
+                            effectiveDate: new Date("2026-01-01T00:00:00Z"),
+                            originalFileName: "wrong.pdf",
+                            blobSha256: "b".repeat(64),
+                          },
+                        },
+                      },
+                    ],
+                  },
+                },
+              ],
+            },
+          ]),
+      },
+    } as never;
+    const mismatchMap = await service.loadLegalCitationsByRuleId(
+      mismatchTx,
+      "rsv-tenant-1",
+      ["RULE-MISMATCH"],
+    );
+    expect(mismatchMap.get("RULE-MISMATCH")?.[0]).toMatchObject({
+      provenanceVerified: false,
+      rawContent: null,
+      documentRowId: null,
+      sourceUrl: null,
+      hasOriginal: false,
+    });
   });
 });
