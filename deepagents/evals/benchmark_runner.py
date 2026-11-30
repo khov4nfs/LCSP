@@ -1677,6 +1677,15 @@ _RESIDUAL_COT_STRING_MARKERS = (
     '"thinking":',
     '"scratchpad":',
 )
+_RESIDUAL_COT_KEY_MARKERS = (
+    "reasoning_content",
+    "redacted_thinking",
+    "private_cot",
+    "chain_of_thought",
+    "internal_monologue",
+    '"thinking":',
+    '"scratchpad":',
+)
 _TOOL_ARG_ALLOWLIST: dict[str, tuple[str, ...]] = {
     "read_file": ("file_path", "offset", "limit"),
     "ls": ("directory", "path"),
@@ -1684,14 +1693,106 @@ _TOOL_ARG_ALLOWLIST: dict[str, tuple[str, ...]] = {
     "grep": ("path", "pattern", "output_mode"),
     "write_todos": ("todos",),
     "cite_repository_source": ("path", "start_line", "end_line"),
-    "record_search_coverage": ("inspected_entry_points", "direct_source_fallbacks"),
+    "record_search_coverage": ("inspected_entry_points", "direct_source_fallbacks", "scopes", "queries"),
     "read_legal_source": ("document_id", "locator"),
     "search_legal_source": ("query",),
+    "search_code_graph": ("name_pattern", "qn_pattern", "label", "limit"),
+    "trace_call_path": ("function_name", "direction", "depth"),
+    "search_code_text": ("pattern", "limit"),
+    "get_repository_architecture": ("aspects",),
+    "list_assessment_skills": (),
+    "load_assessment_skill": ("skill_name",),
+    "retrieve_shared_heuristics": ("query", "category"),
+    "get_assessment_context": (),
+    "get_repository_discovery_ranges": ("cursor", "limit"),
+    "get_repository_discovery_details": ("section", "cursor", "limit"),
+    "record_repository_discovery_expansion": ("assessment_rule_id", "reason"),
+    "get_assessment_context_page": ("snapshot_token", "collection", "cursor", "limit"),
+    "get_assessment_context_detail": ("collection", "detail_index", "offset", "limit"),
+    "get_assessment_coverage": ("cursor", "limit"),
+    "get_pinned_rule_set": ("cursor", "limit"),
+    "get_assessment_rule": ("assessment_rule_id",),
+    "get_assessment_rule_detail": ("assessment_rule_id", "detail_index", "offset", "limit"),
+    "get_rule_decision": ("assessment_rule_id", "decision_id"),
+    "start_rule_investigation": ("assessment_rule_id",),
+    "accept_case_fact": ("assessment_rule_id", "kind", "evidence_ids"),
     "open_human_request": ("assessment_rule_id", "criterion_ids", "control_type", "unresolved_fact", "question"),
+    "open_human_requests_batch": ("requests",),
+    "report_human_fact_unresolvable": ("assessment_rule_id", "unresolved_fact"),
+    "report_existing_human_fact_unresolvable": ("request_id",),
+    "get_human_request_resume_page": ("cursor", "limit"),
+    "wait_for_human_requests": (),
+    "request_finalization": (),
     "submit_rule_decision": ("assessment_rule_id", "applicability", "compliance", "rationale"),
     "submit_final_report": ("summary",),
 }
+_TOOL_ARG_LIST_FIELDS = frozenset({
+    "criterion_ids",
+    "inspected_entry_points",
+    "direct_source_fallbacks",
+    "scopes",
+    "queries",
+    "aspects",
+    "evidence_ids",
+})
 _RUN_RESULT_ALLOWLIST = ("state", "checkpointId", "executionId", "lifecycleState", "interrupted", "status", "errorCode")
+
+
+def _contains_private_cot_marker(raw: Any) -> bool:
+    """Business purpose: Detect syntactic private chain-of-thought tags or residual markers in any text string.
+
+    Business rules:
+    - Detects closed, unclosed, and orphan reasoning XML tags (case-insensitive) as well as embedded
+      residual string markers (`reasoning_content`, `private_cot`, `redacted_thinking`, etc.).
+    - Applies strictly syntactic marker checks; unmarked natural-language reasoning is outside contract scope.
+
+    Execution flow:
+    1. Coerce non-None input to string and test closed/unclosed/orphan tag patterns.
+    2. Test case-insensitive substring presence against `_RESIDUAL_COT_STRING_MARKERS`.
+
+    Failure cases:
+    - Empty or None input safely returns False without raising.
+
+    Side effects:
+    - Pure predicate check; no I/O or mutation.
+    """
+    text = "" if raw is None else str(raw)
+    if not text:
+        return False
+    if any(pattern.search(text) for pattern in (_CLOSED_COT_TAG_RE, _UNCLOSED_COT_TAG_RE, _ORPHAN_COT_TAG_RE)):
+        return True
+    lower = text.lower()
+    return any(tok in lower for tok in _RESIDUAL_COT_STRING_MARKERS)
+
+
+def _is_unsafe_cot_mapping_key(key: Any) -> bool:
+    """Business purpose: Determine whether a mapping key carries an exact or marker-bearing private CoT label.
+
+    Business rules:
+    - Detects exact forbidden reasoning field names in `_PRIVATE_COT_DICT_KEYS`.
+    - Detects closed, unclosed, orphan, embedded, and case-insensitive reasoning tags inside arbitrary keys
+      (e.g., `<thinking>canary</thinking>` or `prefix_<thought>_key`) plus residual CoT key substrings.
+    - Verified source excerpt exemptions MUST NEVER apply to mapping keys.
+
+    Execution flow:
+    1. Normalize the key string and test exact lowercase match against `_PRIVATE_COT_DICT_KEYS`.
+    2. Test tag/residual markers via `_contains_private_cot_marker` and `_RESIDUAL_COT_KEY_MARKERS`.
+
+    Failure cases:
+    - Non-string keys convert safely via `str(key)` without raising; empty keys return False.
+
+    Side effects:
+    - Pure predicate check; no I/O or mutation.
+    """
+    key_str = "" if key is None else str(key)
+    lower_key = key_str.strip().lower()
+    if not lower_key:
+        return False
+    if lower_key in _PRIVATE_COT_DICT_KEYS:
+        return True
+    if _contains_private_cot_marker(key_str):
+        return True
+    return any(tok in lower_key for tok in _RESIDUAL_COT_KEY_MARKERS)
 
 
 def _strip_cot_tags(text: str) -> tuple[str, bool]:
@@ -1724,7 +1825,8 @@ def sanitize_trace_value(value: Any, *, max_str: int = 320, depth: int = 0) -> t
     """Business purpose: Recursively remove private reasoning keys and markers from structured trace values.
 
     Business rules:
-    - Drops any mapping key matching _PRIVATE_COT_DICT_KEYS cleanly without retaining values.
+    - Drops any mapping entry whose key fails `_is_unsafe_cot_mapping_key` (exact or marker-bearing) cleanly
+      without retaining its key name or value anywhere.
     - Truncates unbounded string leaves to max_str after stripping closed, unclosed, and orphan markers.
     - Caps recursion depth at 16 to avoid runaway traversal on nested provider payloads.
 
@@ -1744,10 +1846,10 @@ def sanitize_trace_value(value: Any, *, max_str: int = 320, depth: int = 0) -> t
     if isinstance(value, Mapping):
         out: dict[str, Any] = {}
         for k, v in value.items():
-            key_str = str(k)
-            if key_str.lower() in _PRIVATE_COT_DICT_KEYS:
+            if _is_unsafe_cot_mapping_key(k):
                 redactions += 1
                 continue
+            key_str = str(k)
             clean_v, child_red = sanitize_trace_value(v, max_str=max_str, depth=depth + 1)
             redactions += child_red
             out[key_str] = clean_v
@@ -1811,19 +1913,94 @@ def sanitize_summary_rationale_text(raw: object, *, max_length: int = 320) -> tu
     return cleaned, had_cot
 
 
+def _project_bounded_primitive(val: Any, *, max_str: int = 180) -> Any:
+    """Business purpose: Normalize a scalar allowlisted argument into a safe bounded primitive without CoT or containers.
+
+    Business rules:
+    - Preserves None, bool, int, and float primitives directly.
+    - Sanitizes string leaves via `sanitize_summary_rationale_text` with strict length bounds.
+    - Rejects unallowlisted nested dicts/lists with a static redaction marker.
+
+    Execution flow:
+    1. Return scalar JSON primitives directly or sanitize text leaves.
+    2. Return `"[NON_PRIMITIVE_ARG_OMITTED]"` for unexpected container objects.
+
+    Failure cases:
+    - Non-primitive objects never expose arbitrary attributes or raw repr payloads.
+
+    Side effects:
+    - Pure normalization; no mutation or I/O.
+    """
+    if val is None or isinstance(val, (bool, int, float)):
+        return val
+    if isinstance(val, (Mapping, list, tuple)):
+        return "[NON_PRIMITIVE_ARG_OMITTED]"
+    clean_val, _ = sanitize_summary_rationale_text(val, max_length=max_str)
+    return clean_val
+
+
+def _project_allowlisted_arg_value(tool_name: str, key: str, value: Any) -> Any:
+    """Business purpose: Apply explicit nested allowlists when projecting a known tool argument value.
+
+    Business rules:
+    - Preserves structured `todos` entries (`content`, `status`) for `write_todos` and structured request
+      identities for `open_human_requests_batch`.
+    - Bounds recognized list-valued allowlist keys to at most 20 scalar primitives.
+    - Normalizes all remaining scalar allowlisted keys via `_project_bounded_primitive`.
+
+    Execution flow:
+    1. Dispatch structured allowlisted nested shapes (`todos`, `requests`) or list allowlist keys.
+    2. Normalize scalar values through `_project_bounded_primitive`.
+
+    Failure cases:
+    - Unexpected nested dicts inside list or scalar slots degrade to bounded static markers without leaking payloads.
+
+    Side effects:
+    - Pure normalization; no mutation or I/O.
+    """
+    if tool_name == "write_todos" and key == "todos" and isinstance(value, list):
+        return [
+            {
+                "content": str(sanitize_summary_rationale_text(t.get("content"), max_length=120)[0]),
+                "status": str(sanitize_summary_rationale_text(t.get("status") or "pending", max_length=40)[0] or "pending"),
+            }
+            for t in value[:20]
+            if isinstance(t, Mapping)
+        ]
+    if tool_name == "open_human_requests_batch" and key == "requests" and isinstance(value, list):
+        return [
+            {
+                k_sub: _project_allowlisted_arg_value("open_human_request", k_sub, item[k_sub])
+                for k_sub in ("assessment_rule_id", "unresolved_fact", "criterion_ids", "control_type")
+                if k_sub in item
+            }
+            for item in value[:20]
+            if isinstance(item, Mapping)
+        ]
+    if key in _TOOL_ARG_LIST_FIELDS and isinstance(value, list):
+        return [_project_bounded_primitive(item, max_str=160) for item in value[:20]]
+    return _project_bounded_primitive(value, max_str=180)
+
+
 def _project_tool_call_event(tool_name: str | None, input_str: str) -> tuple[dict[str, Any], int]:
     """Business purpose: Project a tool invocation into an allowlisted, CoT-free observable event.
 
     Business rules:
-    - Never persists arbitrary raw input_str blobs or private reasoning fields.
-    - Retains tool name, allowlisted structured arguments summary, and canonical sanitized signature.
+    - Known tools retain ONLY explicitly allowlisted arguments (`_TOOL_ARG_ALLOWLIST`) with nested allowlists
+      and `argProjectionStatus='ALLOWLISTED'`, `argumentIdentityAvailable=True`.
+    - Unknown/unsupported tools NEVER persist arbitrary argument mappings or input text; they record
+      metadata-only projection (`args={}`, `input=''`, `argProjectionStatus='UNSUPPORTED_TOOL'`,
+      `argumentIdentityAvailable=False`) while still accurately counting any detected CoT redactions.
+    - Unparseable/non-mapping inputs NEVER retain raw-input summaries; they record metadata-only projection
+      (`args={}`, `input=''`, `argProjectionStatus='UNPARSEABLE_INPUT'`, `argumentIdentityAvailable=False`).
 
     Execution flow:
-    1. Parse raw tool input via JSON or ast.literal_eval and sanitize nested structures.
-    2. Project allowlisted keys for known tools and compute canonical sanitized signature string.
+    1. Parse raw tool input via JSON or ast.literal_eval.
+    2. For parsed dict + known allowlisted tool, sanitize, project allowlisted fields, and compute signature.
+    3. For unsupported tool names or unparseable inputs, count private CoT markers and emit metadata-only fields.
 
     Failure cases:
-    - Unparseable tool inputs fall back cleanly to bounded CoT-stripped summary without raising.
+    - Unparseable or unsupported tool inputs never raise and never leak raw or sanitized arbitrary text.
 
     Side effects:
     - Pure projection; no I/O or external calls.
@@ -1839,28 +2016,35 @@ def _project_tool_call_event(tool_name: str | None, input_str: str) -> tuple[dic
     if isinstance(parsed, dict):
         clean_dict, redactions = sanitize_trace_value(parsed, max_str=180)
         allow_keys = _TOOL_ARG_ALLOWLIST.get(tool_name or "")
-        if allow_keys is not None:
-            projected_args: dict[str, Any] = {
-                k: clean_dict[k] for k in allow_keys if k in clean_dict
-            }
-            if tool_name == "write_todos" and isinstance(clean_dict.get("todos"), list):
-                projected_args["todos"] = [
-                    {
-                        "content": str(t.get("content") or "")[:120],
-                        "status": str(t.get("status") or "pending"),
-                    }
-                    for t in clean_dict["todos"][:20]
-                    if isinstance(t, dict)
-                ]
-        else:
-            projected_args = clean_dict
+        if allow_keys is None:
+            return {
+                "args": {},
+                "input": "",
+                "argProjectionStatus": "UNSUPPORTED_TOOL",
+                "argumentIdentityAvailable": False,
+            }, redactions
+        projected_args: dict[str, Any] = {
+            k: _project_allowlisted_arg_value(tool_name or "", k, clean_dict[k])
+            for k in allow_keys
+            if k in clean_dict
+        }
         sig = json.dumps(projected_args, sort_keys=True, ensure_ascii=False)
         if len(sig) > 220:
             sig = sig[:217] + "..."
-        return {"args": projected_args, "input": sig}, redactions
+        return {
+            "args": projected_args,
+            "input": sig,
+            "argProjectionStatus": "ALLOWLISTED",
+            "argumentIdentityAvailable": True,
+        }, redactions
 
-    clean_text, had_cot = sanitize_summary_rationale_text(input_str, max_length=200)
-    return {"args": {}, "input": clean_text}, (1 if had_cot else 0)
+    had_cot = _contains_private_cot_marker(input_str)
+    return {
+        "args": {},
+        "input": "",
+        "argProjectionStatus": "UNPARSEABLE_INPUT",
+        "argumentIdentityAvailable": False,
+    }, (1 if had_cot else 0)
 
 
 _VERIFIED_SOURCE_TEXT_FIELDS = frozenset({"snippet", "excerpt", "content"})
@@ -1957,7 +2141,7 @@ def audit_serialized_trace_artifact(
         """Business purpose: Audit every key and field of a verified `REPOSITORY_SOURCE` record while preserving only exact source excerpt text.
 
         Business rules:
-        - Checks every mapping key against `_PRIVATE_COT_DICT_KEYS`.
+        - Checks every mapping key against `_is_unsafe_cot_mapping_key` (exact and marker-bearing keys).
         - Exempts ONLY exact string values of `snippet`/`excerpt`/`content` equal to `verified_excerpt`.
         - Recursively scans all remaining metadata, payload, and non-matching fields.
 
@@ -1973,8 +2157,8 @@ def audit_serialized_trace_artifact(
         """
         nonlocal residual
         for sub_k, sub_v in rec.items():
-            key_str = str(sub_k)
-            if key_str.lower() in _PRIVATE_COT_DICT_KEYS:
+            key_str = "" if sub_k is None else str(sub_k)
+            if _is_unsafe_cot_mapping_key(sub_k):
                 residual += 1
             if (
                 key_str in _VERIFIED_SOURCE_TEXT_FIELDS
@@ -1994,12 +2178,12 @@ def audit_serialized_trace_artifact(
         """Business purpose: Walk serialized JSON nodes to count any residual private reasoning markers.
 
         Business rules:
-        - Checks both dictionary key names and string leaf contents recursively.
+        - Checks both dictionary key names (`_is_unsafe_cot_mapping_key`) and string leaf contents recursively.
         - Applies field-level source excerpt exemption strictly inside `trace_doc['observedOutput']['evidenceRecords']`.
 
         Execution flow:
-        1. Inspect mapping keys against _PRIVATE_COT_DICT_KEYS and recurse into values.
-        2. Inspect string leaves with _strip_cot_tags and _RESIDUAL_COT_STRING_MARKERS.
+        1. Inspect mapping keys with `_is_unsafe_cot_mapping_key` and recurse into values.
+        2. Inspect string leaves with `_contains_private_cot_marker`.
 
         Failure cases:
         - Non-container primitives are skipped without raising.
@@ -2010,8 +2194,8 @@ def audit_serialized_trace_artifact(
         nonlocal residual
         if isinstance(node, Mapping):
             for k, v in node.items():
-                key_str = str(k)
-                if key_str.lower() in _PRIVATE_COT_DICT_KEYS:
+                key_str = "" if k is None else str(k)
+                if _is_unsafe_cot_mapping_key(k):
                     residual += 1
                 if in_authoritative_evidence_records and isinstance(v, Mapping):
                     verified_excerpt = _verified_repo_source_excerpt(
@@ -2033,9 +2217,7 @@ def audit_serialized_trace_artifact(
             for item in node:
                 _scan(item)
         elif isinstance(node, str):
-            _, had = _strip_cot_tags(node)
-            lower = node.lower()
-            if had or any(tok in lower for tok in _RESIDUAL_COT_STRING_MARKERS):
+            if _contains_private_cot_marker(node):
                 residual += 1
 
     _scan(trace_doc, is_root=True)
@@ -2169,14 +2351,18 @@ def _extract_todo_snapshot(raw_input: str, step_index: int) -> dict[str, Any] | 
         if content_cot:
             # Ensure stripped todo items keep visible marker notice without private content.
             clean_content = clean_content.strip()
+        clean_id, _ = sanitize_summary_rationale_text(item.get("id") or f"todo-{idx + 1}", max_length=120)
+        clean_status, _ = sanitize_summary_rationale_text(item.get("status") or "pending", max_length=40)
         entry: dict[str, Any] = {
-            "id": str(item.get("id") or f"todo-{idx + 1}"),
+            "id": clean_id or f"todo-{idx + 1}",
             "content": clean_content,
-            "status": str(item.get("status") or "pending"),
+            "status": clean_status or "pending",
         }
         ev_id = item.get("evidence_id") or item.get("evidenceId")
         if ev_id:
-            entry["evidenceId"] = str(ev_id)
+            clean_ev_id, _ = sanitize_summary_rationale_text(ev_id, max_length=120)
+            if clean_ev_id:
+                entry["evidenceId"] = clean_ev_id
         rationale = item.get("summary_rationale") or item.get("rationale")
         if rationale:
             clean_rat, _ = sanitize_summary_rationale_text(rationale, max_length=200)
@@ -2349,6 +2535,8 @@ def _run_real_root_trial(
                 "tool": tool_name,
                 "args": projected["args"],
                 "input": projected["input"],
+                "argProjectionStatus": projected["argProjectionStatus"],
+                "argumentIdentityAvailable": projected["argumentIdentityAvailable"],
                 "stepIndex": step_index,
             })
             run_key = str(kwargs.get("run_id") or "")

@@ -493,6 +493,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Provision exact historical baseline Git objects for P18 provenance
+        working-directory: .
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASELINE_COMMIT="427fcb2ba7348c4427e3ed64833e349a0f649d58"
+          HEAD_BEFORE="$(git rev-parse HEAD)"
+          if ! git cat-file -e "${BASELINE_COMMIT}:deepagents/instructions/inventory.json" 2>/dev/null; then
+            git fetch --no-tags --depth=1 origin "${BASELINE_COMMIT}"
+          fi
+          git cat-file -e "${BASELINE_COMMIT}^{commit}"
+          git cat-file -e "${BASELINE_COMMIT}:deepagents/instructions/inventory.json"
+          test "$(git rev-parse HEAD)" = "${HEAD_BEFORE}"
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"

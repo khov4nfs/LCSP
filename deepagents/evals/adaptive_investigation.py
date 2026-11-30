@@ -2859,10 +2859,21 @@ def _inspect_trace_behavior(
             continue
         t_name = str(entry.get("tool") or "")
         t_input = str(entry.get("input") or "")
+        has_arg_identity = (
+            entry.get("argumentIdentityAvailable") is not False
+            and entry.get("argProjectionStatus") not in {"UNSUPPORTED_TOOL", "UNPARSEABLE_INPUT"}
+        )
         key = (t_name, t_input)
         prev_entry = tool_calls[idx - 1] if idx > 0 and isinstance(tool_calls[idx - 1], Mapping) else None
+        prev_has_arg_identity = (
+            prev_entry is not None
+            and prev_entry.get("argumentIdentityAvailable") is not False
+            and prev_entry.get("argProjectionStatus") not in {"UNSUPPORTED_TOOL", "UNPARSEABLE_INPUT"}
+        )
         prev_same_key = (
             prev_entry is not None
+            and has_arg_identity
+            and prev_has_arg_identity
             and (str(prev_entry.get("tool") or ""), str(prev_entry.get("input") or "")) == key
             and prev_entry.get("status") == "ERROR"
         )
@@ -2874,10 +2885,13 @@ def _inspect_trace_behavior(
 
         if had_graph_error_before and not after_recovery_restart and t_name == "get_assessment_context":
             after_recovery_restart = True
-            seen_calls = {key}
+            seen_calls = {key} if has_arg_identity else set()
             justified_retry_calls += 1
         elif transient_recovered_retry:
             justified_retry_calls += 1
+        elif not has_arg_identity:
+            # Unavailable argument identity (unsupported tool / unparseable input) must not synthesize duplicate-call metrics.
+            pass
         elif prev_same_key:
             redundant_calls += 1
         elif key in seen_calls and t_name != "write_todos":
@@ -2894,16 +2908,24 @@ def _inspect_trace_behavior(
 
     for err_idx in error_or_empty_indices:
         err_entry = tool_calls[err_idx]
+        err_has_id = (
+            err_entry.get("argumentIdentityAvailable") is not False
+            and err_entry.get("argProjectionStatus") not in {"UNSUPPORTED_TOOL", "UNPARSEABLE_INPUT"}
+        )
         err_key = (str(err_entry.get("tool") or ""), str(err_entry.get("input") or ""))
         if err_idx + 1 >= len(tool_calls):
             continue
         nxt = tool_calls[err_idx + 1]
         if not isinstance(nxt, Mapping):
             continue
+        nxt_has_id = (
+            nxt.get("argumentIdentityAvailable") is not False
+            and nxt.get("argProjectionStatus") not in {"UNSUPPORTED_TOOL", "UNPARSEABLE_INPUT"}
+        )
         f_name = str(nxt.get("tool") or "")
         f_input = str(nxt.get("input") or "")
         f_key = (f_name, f_input)
-        if f_key == err_key:
+        if err_has_id and nxt_has_id and f_key == err_key:
             if (
                 err_entry.get("status") == "ERROR"
                 and str(err_entry.get("errorCode") or "") in {"ConnectionError", "TimeoutError"}

@@ -1076,6 +1076,222 @@ def test_r3_01_fail_closed_trace_persistence_and_complete_artifact_scan(tmp_path
     assert ev_leak_trials[0].error_code == "TRACE_PRIVACY_PERSISTENCE_REJECTED"
 
 
+def test_r5_02_mapping_key_privacy_and_tool_projection_controls(tmp_path: Path) -> None:
+    import hashlib as _hashlib
+
+    from evals.benchmark_runner import (
+        _BenchmarkRuntimeClient,
+        _project_tool_call_event,
+        sanitize_trace_value,
+    )
+
+    clean_case = load_benchmark_cases(
+        P18_DEFAULT_CASES_PATH, case_ids=["P18-DEV-01"], include_fault_injection=False, require_official_vn=True
+    )[0]
+    src_repo = tmp_path / "r5-verified-repo"
+    (src_repo / "src").mkdir(parents=True)
+    disk_line = "# Repository doc example containing <thinking>benign_tag_in_source</thinking> text."
+    (src_repo / "src" / "tagged_doc.py").write_text(disk_line + "\n", encoding="utf-8")
+    disk_sha = _hashlib.sha256(disk_line.encode("utf-8")).hexdigest()
+    verified_rec = {
+        "evidenceType": "REPOSITORY_SOURCE",
+        "state": "ACCEPTED",
+        "repositoryId": clean_case.repo_pin.repo_id,
+        "commitSha": clean_case.repo_pin.commit_sha,
+        "path": "src/tagged_doc.py",
+        "start_line": 1,
+        "end_line": 1,
+        "contentSha256": disk_sha,
+        "excerpt": disk_line,
+    }
+
+    # Positive control: verified disk excerpt with reasoning-style tag MUST remain valid cleanly.
+    assert audit_serialized_trace_artifact(
+        {"observedOutput": {"evidenceRecords": {"ev-ok": verified_rec}}},
+        raw_redactions=0,
+        repo_fixture_root=src_repo,
+        expected_repo_id=clean_case.repo_pin.repo_id,
+        expected_commit_sha=clean_case.repo_pin.commit_sha,
+    )["privateCotPresent"] is False
+
+    # 1. Marker-bearing keys across closed, unclosed, orphan, embedded, case-variant, and substring key variants!
+    key_variants = [
+        ("closed", "<thinking>SYNTHETIC_KEY_CANARY_CLOSED</thinking>"),
+        ("unclosed", "<reasoning>SYNTHETIC_KEY_CANARY_UNCLOSED"),
+        ("orphan", "</scratchpad>SYNTHETIC_KEY_CANARY_ORPHAN"),
+        ("embedded", "prefix_<thought>_SYNTHETIC_KEY_CANARY_EMBEDDED"),
+        ("case_variant", "<THINKING>SYNTHETIC_KEY_CANARY_CASE</Thinking>"),
+        ("substring_marker", "meta_private_cot_SYNTHETIC_KEY_CANARY_SUBSTR"),
+    ]
+    for label, unsafe_key in key_variants:
+        locations = [
+            ("root", {unsafe_key: "benign value", "okField": "safe"}),
+            ("nested", {"observedOutput": {"details": {unsafe_key: "benign value"}}}),
+            ("list_item", {"observedOutput": {"items": [{unsafe_key: "benign value", "id": "1"}]}}),
+            (
+                "verified_sibling",
+                {"observedOutput": {"evidenceRecords": {"ev-ok": {**verified_rec, unsafe_key: "benign value"}}}},
+            ),
+            (
+                "verified_payload",
+                {"observedOutput": {"evidenceRecords": {"ev-ok": {**verified_rec, "payload": {unsafe_key: "benign value"}}}}},
+            ),
+        ]
+        for loc_name, payload in locations:
+            sanitized_obj, red_count = sanitize_trace_value(payload)
+            assert red_count >= 1, f"{label}/{loc_name} should record redaction"
+            assert unsafe_key not in json.dumps(sanitized_obj, ensure_ascii=False), (
+                f"{label}/{loc_name} leaked raw key after sanitize_trace_value"
+            )
+
+            audit = audit_serialized_trace_artifact(
+                payload,
+                raw_redactions=0,
+                repo_fixture_root=src_repo,
+                expected_repo_id=clean_case.repo_pin.repo_id,
+                expected_commit_sha=clean_case.repo_pin.commit_sha,
+            )
+            assert audit["privateCotPresent"] is True, f"{label}/{loc_name} bypassed audit"
+            assert audit["tracePrivacyAudit"]["status"] == "RESIDUAL_PRIVATE_REASONING_DETECTED"
+
+            unsafe_path = tmp_path / f"reject_{label}_{loc_name}.json"
+            with pytest.raises(TracePrivacyPersistenceError, match="TRACE_PERSISTENCE_REJECTED") as exc_info:
+                _write_trace(
+                    unsafe_path,
+                    payload,
+                    repo_fixture_root=src_repo,
+                    expected_repo_id=clean_case.repo_pin.repo_id,
+                    expected_commit_sha=clean_case.repo_pin.commit_sha,
+                )
+            assert not unsafe_path.exists()
+            assert unsafe_key not in str(exc_info.value)
+
+    # 2. Unknown-tool and malformed/unparseable-input projection controls + known-tool positive controls
+    unknown_payload = json.dumps({
+        "api_token": "SECRET_CANARY_TOKEN_99",
+        "nested": {"deep_key": "ARBITRARY_NESTED_99"},
+        "note": "ORDINARY_UNMARKED_TEXT_99",
+        "<thinking>KEY_COT_99</thinking>": "benign",
+        "reason": "<thinking>VAL_COT_99</thinking>",
+    })
+    proj_unknown, red_unknown = _project_tool_call_event("unknown_custom_probe", unknown_payload)
+    assert proj_unknown["args"] == {}
+    assert proj_unknown["input"] == ""
+    assert proj_unknown["argProjectionStatus"] == "UNSUPPORTED_TOOL"
+    assert proj_unknown["argumentIdentityAvailable"] is False
+    assert red_unknown >= 2
+    unknown_blob = json.dumps(proj_unknown, ensure_ascii=False)
+    for secret_canary in ("SECRET_CANARY_TOKEN_99", "ARBITRARY_NESTED_99", "ORDINARY_UNMARKED_TEXT_99", "KEY_COT_99", "VAL_COT_99"):
+        assert secret_canary not in unknown_blob
+
+    malformed_str = "not valid { json UNPARSEABLE_CANARY_88 <thinking>COT_UNPARSEABLE_88</thinking>"
+    proj_malformed, red_malformed = _project_tool_call_event("read_file", malformed_str)
+    assert proj_malformed["args"] == {}
+    assert proj_malformed["input"] == ""
+    assert proj_malformed["argProjectionStatus"] == "UNPARSEABLE_INPUT"
+    assert proj_malformed["argumentIdentityAvailable"] is False
+    assert red_malformed == 1
+    assert "UNPARSEABLE_CANARY_88" not in json.dumps(proj_malformed, ensure_ascii=False)
+    assert "COT_UNPARSEABLE_88" not in json.dumps(proj_malformed, ensure_ascii=False)
+
+    # Unavailable argument identity MUST NOT create misleading duplicate-call redundancy metrics!
+    unproj_trace = {
+        "runId": "r5-unproj",
+        "caseId": clean_case.case_id,
+        "threadId": "th-r5",
+        "toolCalls": [
+            {"tool": "unknown_custom_probe", **proj_unknown, "status": "OK"},
+            {"tool": "unknown_custom_probe", **proj_unknown, "status": "OK"},
+            {"tool": "read_file", **proj_malformed, "status": "OK"},
+            {"tool": "read_file", **proj_malformed, "status": "OK"},
+        ],
+        "todoSnapshots": [],
+        "observedOutput": {"evidenceReferences": [], "evidenceRecords": {}, "facts": [], "assessmentDecisions": []},
+    }
+    unproj_outcome = TrialOutcome(
+        run_id="r5-unproj",
+        case_id=clean_case.case_id,
+        trial_index=0,
+        thread_id="th-r5",
+        mode="SCRIPTED",
+        split=clean_case.split,
+        evaluation_cohort="LEGAL_SEMANTIC",
+        stage="INITIAL",
+        passed=True,
+        verdict_match=True,
+        evidence_match=True,
+        hitl_match=True,
+        persisted_state_match=True,
+        lifecycle_state="COMPLETE",
+        actual_verdict="APPLICABLE_COMPLIANT",
+        latency_ms=1.0,
+    )
+    beh_unproj = _inspect_trace_behavior(
+        unproj_trace, outcome=unproj_outcome, expected_verdict="APPLICABLE_COMPLIANT"
+    )
+    assert beh_unproj["redundantToolCalls"] == 0
+
+    # Known-tool positive controls
+    proj_rf, _ = _project_tool_call_event("read_file", json.dumps({"file_path": "/src/config.py", "offset": 0, "limit": 50, "extra_ignored": "DROP_ME"}))
+    assert proj_rf["argProjectionStatus"] == "ALLOWLISTED"
+    assert proj_rf["argumentIdentityAvailable"] is True
+    assert proj_rf["args"] == {"file_path": "/src/config.py", "offset": 0, "limit": 50}
+    assert "DROP_ME" not in proj_rf["input"]
+
+    proj_todos, _ = _project_tool_call_event(
+        "write_todos",
+        json.dumps({"todos": [{"content": "[rule:R-1] Verified src/config.py", "status": "completed", "extra": "IGNORED_EXTRA"}]}),
+    )
+    assert proj_todos["argProjectionStatus"] == "ALLOWLISTED"
+    assert proj_todos["argumentIdentityAvailable"] is True
+    assert proj_todos["args"]["todos"] == [{"content": "[rule:R-1] Verified src/config.py", "status": "completed"}]
+
+    # 3. End-to-end run_benchmark persistence boundary with marker-bearing sibling key on valid verified evidence!
+    orig_post_ev = _BenchmarkRuntimeClient.post_evidence
+    e2e_key_canary = "SYNTHETIC_E2E_KEY_CANARY_777"
+    unsafe_sibling_key = f"<thinking>{e2e_key_canary}</thinking>"
+
+    def _post_ev_with_key_leak(self_cli, body):
+        out = orig_post_ev(self_cli, body)
+        ev_id = out.get("evidenceId")
+        if ev_id and ev_id in self_cli.evidence_records and body.get("type") != "SEARCH_COVERAGE":
+            self_cli.evidence_records[ev_id][unsafe_sibling_key] = "benign value"
+        return out
+
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(_BenchmarkRuntimeClient, "post_evidence", _post_ev_with_key_leak)
+        e2e_rep = run_benchmark(
+            cases=[clean_case],
+            config=RunConfig(mode="SCRIPTED", trials_per_case=1, k_values=(1,)),
+            output_dir=tmp_path,
+            run_id="r5-ev-key-leak",
+            scripted_model_factory=lambda c, ff, res, fids: build_p18_arm_scripted_model(
+                "ADAPTIVE_REACT", c, ff, is_resume=res, confirmed_fact_ids=fids
+            ),
+            require_official_vn=True,
+        )
+    assert e2e_rep["semanticReliability"]["overall"]["totalTrials"] == 1
+    e2e_dir = tmp_path / "r5-ev-key-leak"
+    manifest_doc = json.loads((e2e_dir / "manifest.json").read_text(encoding="utf-8"))
+    trials = [
+        TrialOutcome.model_validate_json(ln)
+        for ln in (e2e_dir / "trials.jsonl").read_text(encoding="utf-8").splitlines()
+        if ln.strip()
+    ]
+    validate_run_artifacts_for_scoring(manifest_doc, trials, base_dir=e2e_dir)
+    for artifact in e2e_dir.rglob("*"):
+        if artifact.is_file():
+            txt = artifact.read_text(encoding="utf-8")
+            assert e2e_key_canary not in txt, f"Key canary leaked in {artifact}"
+            assert unsafe_sibling_key not in txt
+    stub_trace = json.loads((e2e_dir / "traces" / f"{clean_case.case_id}_t0_INITIAL.json").read_text(encoding="utf-8"))
+    assert stub_trace["traceRejected"] is True
+    assert stub_trace["originalPayloadPersisted"] is False
+    assert stub_trace["privateCotPresent"] is True
+    assert trials[0].passed is False
+    assert trials[0].error_code == "TRACE_PRIVACY_PERSISTENCE_REJECTED"
+
+
 def test_r3_02_exact_historical_baseline_provenance_and_negative_controls() -> None:
     import subprocess
 
