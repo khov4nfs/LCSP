@@ -1,16 +1,19 @@
 import type { LegalSourceReadinessProps } from "../../types/legal-source-lifecycle.types";
 import { CheckCircle2Icon, CircleAlertIcon } from "lucide-react";
-import { LEGAL_RETRIEVAL_INDEX_STATUSES } from "@lcsp/contracts/legal-source";
+import {
+  LEGAL_RETRIEVAL_INDEX_STATUSES,
+  LEGAL_SOURCE_VERSION_BLOCKERS,
+} from "@lcsp/contracts/legal-source";
 import { resolveAppMessage as t } from "@/lib/i18n";
 import { LegalSourceBlockerList } from "./legal-source-blocker-list";
 
 /**
  * Business purpose: Explain technical readiness separately from legal admission before activation.
- * Business rules: Document counts and index status come from the server; the current API cannot confirm LCSP-424/425 admission, so it is always shown as blocked.
+ * Business rules: Document counts and index status come from the server; official-corpus admission is read from the server blocker list and is never inferred client-side.
  * Execution flow:
  * 1. Display document, processing and structural checks from the selected version.
- * 2. Show server blockers and the unavailable admission check without inventing legal eligibility.
- * Failure cases: Missing documents or index are failed checks; missing admission never becomes a passing legal claim.
+ * 2. Show server blockers and the admission check exactly as the server reports them.
+ * Failure cases: Missing documents or index are failed checks; admission passes only when the server lists no official-corpus blocker.
  * Side effects: Read-only presentation; does not authorize activation or mutate the version.
  */
 export function LegalSourceReadinessChecklist({
@@ -31,7 +34,14 @@ export function LegalSourceReadinessChecklist({
       key: "pages.legalLifecycle.indexCheck",
       passed: version.index?.status === LEGAL_RETRIEVAL_INDEX_STATUSES.VALID,
     },
-    { key: "pages.legalLifecycle.admissionCheck", passed: false },
+    {
+      key: "pages.legalLifecycle.admissionCheck",
+      passed:
+        version.documentCount > 0 &&
+        !version.blockers.includes(
+          LEGAL_SOURCE_VERSION_BLOCKERS.OFFICIAL_CORPUS_REQUIRED,
+        ),
+    },
   ] as const;
   return (
     <div className="space-y-4">
@@ -66,9 +76,13 @@ export function LegalSourceReadinessChecklist({
           </li>
         ))}
       </ul>
-      <p className="text-sm text-muted-foreground">
-        {t("pages.legalLifecycle.admissionMissing")}
-      </p>
+      {version.blockers.includes(
+        LEGAL_SOURCE_VERSION_BLOCKERS.OFFICIAL_CORPUS_REQUIRED,
+      ) ? (
+        <p className="text-sm text-muted-foreground">
+          {t("pages.legalLifecycle.admissionMissing")}
+        </p>
+      ) : null}
       {version.blockers.length > 0 ? (
         <LegalSourceBlockerList blockers={version.blockers} />
       ) : null}

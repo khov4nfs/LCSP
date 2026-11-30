@@ -245,6 +245,12 @@ export const viLegalRuleCatalog: LegalRuleCatalogMessages = {
   importFiles: "File import (.json)",
   importNoFiles: "Hãy chọn ít nhất một file JSON.",
   importTooManyFiles: "Mỗi lần chỉ chọn tối đa 32 file.",
+  importSelfAttest: "Tôi tự xác nhận đã rà soát các rule này (không cần người duyệt thứ hai)",
+  importSelfAttestHelp:
+    "Dùng khi bạn là Admin đã rà soát nội dung các file này. Bước này thay cho người duyệt độc lập với các rule chưa từng được ai khác duyệt phạm vi, và được ghi vào nhật ký kiểm toán dưới tên bạn.",
+  importSelfAttestReason: "Lý do tự xác nhận",
+  importSelfAttestReasonRequired: "Hãy nhập lý do tự xác nhận.",
+  importSelfAttestReasonTooLong: "Lý do tối đa 2000 ký tự.",
   importFileInvalidJson: "Không phải JSON hợp lệ.",
   importFileInvalidDocument: "Không đúng định dạng Assessment Rule Import v1.",
   importFileWrongCatalog: "File nhắm tới catalog khác với catalog đang chọn.",

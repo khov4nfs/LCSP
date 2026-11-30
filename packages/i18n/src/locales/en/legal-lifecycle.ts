@@ -18,7 +18,7 @@ export const enLegalLifecycle = {
   indexCheck: "Structural index is valid",
   admissionCheck: "Official Vietnamese source admission",
   admissionMissing:
-    "LCSP-424/425 admission is not exposed by this API. Activation is unavailable until the server confirms admission. Processing readiness does not establish legal validity.",
+    "These documents are not the configured official Vietnamese originals, so the server will not admit them for activation. Processing readiness does not establish legal validity.",
   passed: "Passed",
   blocked: "Blocked",
   refresh: "Refresh status",

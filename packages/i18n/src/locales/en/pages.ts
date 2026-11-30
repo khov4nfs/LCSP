@@ -4161,7 +4161,7 @@ export const enPages = {
     activate: "Activate version",
     activateTitle: "Activate this Legal Source Version?",
     activateDescription:
-      "The currently active version will be superseded. A new Rule Set Preparation will start for this version.",
+      "The currently active version will be superseded. Rule preparation does not start automatically; an administrator starts it separately.",
     confirmActivate: "Activate version",
     activating: "Activating…",
     discardDraft: "Discard draft",
