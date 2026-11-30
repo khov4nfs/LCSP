@@ -4,10 +4,12 @@ from hashlib import sha256
 import importlib.util
 import json
 from pathlib import Path
+import shutil
+import sys
 
 import pytest
 
-from evals.benchmark_runner import DEEPAGENTS_ROOT
+from evals.benchmark_runner import DEEPAGENTS_ROOT, _hash_repo_fixture_tree
 from evals.benchmark_schema import TrialOutcome
 from evals.legal_reasoning.cross_artifact import (
     ARTIFACTS,
@@ -75,23 +77,35 @@ def observation(case):
     }
 
 
-def test_cross_artifact_controls_reuse_official_pins_and_reachable_config(cases):
+def test_cross_artifact_controls_reuse_official_pins_and_reachable_config(cases, tmp_path: Path):
     assert len(cases) == 3
     assert all(c.evaluation_cohort == "TECHNICAL_CONTROL" for c in cases)
     assert all(p.source_kind == "OFFICIAL_PINNED_LAW" for c in cases for p in c.legal_provisions)
     assert len({c.repo_pin.commit_sha for c in cases}) == 3
     assert cases[1].hitl_answers and cases[1].hitl_answers[0].resolves_fact is True
+    assert "non-compliant" not in cases[1].hitl_answers[0].answer.lower()
     assert cases[2].hitl_answers and cases[2].hitl_answers[0].resolves_fact is False
 
-    # Verify reachable render.py config loading, default, and override behavior.
-    for variant, expected_gen in (("consistent", True), ("conflicting", False), ("missing-deployment", True)):
-        render_path = DEEPAGENTS_ROOT / "evals" / "fixtures" / "s01-cross-artifact" / variant / "render.py"
-        spec = importlib.util.spec_from_file_location(f"s01_render_{variant}", render_path)
-        assert spec and spec.loader
-        mod = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(mod)
-        assert mod.render("clip")["generated"] is expected_gen
-        assert mod.render("clip", overrides={"mark_generated_media": not expected_gen})["generated"] is (not expected_gen)
+    # Execute render.py from an isolated temp copy with bytecode disabled so pinned fixtures never mutate.
+    prev_dont_write = sys.dont_write_bytecode
+    sys.dont_write_bytecode = True
+    try:
+        for case, expected_gen in zip(cases, (True, False, True)):
+            variant = case.repo_pin.repo_id.removeprefix("s01-")
+            fixture_root = DEEPAGENTS_ROOT / case.repo_pin.portable_fixture_dir
+            isolated = tmp_path / variant
+            isolated.mkdir(parents=True)
+            shutil.copy2(fixture_root / "render.py", isolated / "render.py")
+            shutil.copy2(fixture_root / "release.json", isolated / "release.json")
+            spec = importlib.util.spec_from_file_location(f"s01_render_{variant}", isolated / "render.py")
+            assert spec and spec.loader
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            assert mod.render("clip")["generated"] is expected_gen
+            assert mod.render("clip", overrides={"mark_generated_media": not expected_gen})["generated"] is (not expected_gen)
+            assert _hash_repo_fixture_tree(fixture_root) == case.repo_pin.commit_sha
+    finally:
+        sys.dont_write_bytecode = prev_dont_write
 
 
 def test_cross_artifact_linkage(cases):
@@ -120,12 +134,17 @@ def test_cross_artifact_linkage(cases):
     ("invalid_extra_ref", "UNSUPPORTED_REFERENCE_TYPE"),
     ("missing_legal_read", "MISSING_OR_WRONG_LEGAL_SOURCE_READ"),
     ("wrong_legal_read", "MISSING_OR_WRONG_LEGAL_SOURCE_READ"),
+    ("unlinked_nonhuman_fact", "UNVERIFIED_FACT_REFERENCE"),
+    ("failed_trace_legal_read", "MISSING_OR_WRONG_LEGAL_SOURCE_READ"),
+    ("missing_resume_fact_ref", "MISSING_CONFIRMED_FACT_DECISION_OR_CRITERION_REF"),
 ])
 def test_cross_artifact_rejects_invalid_links(cases, mutation, expected):
-    case = cases[0]
+    case = cases[1] if mutation == "missing_resume_fact_ref" else cases[0]
     value = observation(case)
     decision = value["assessmentDecisions"][0]["decision"]
     root = DEEPAGENTS_ROOT / case.repo_pin.portable_fixture_dir
+    trace_arg = None
+    stage_arg = "RESUME_FINAL" if mutation == "missing_resume_fact_ref" else None
     if mutation == "uncited":
         decision["references"] = decision["references"][:1]
         decision["criteria"][0]["references"] = decision["references"]
@@ -155,7 +174,19 @@ def test_cross_artifact_rejects_invalid_links(cases, mutation, expected):
         value["legalReads"] = []
     elif mutation == "wrong_legal_read":
         value["legalReads"] = [{"documentId": "999-WRONG", "locator": "Điều 1", "status": "OK"}]
-    assert expected in inspect_observation(case, value)["errors"]
+    elif mutation == "unlinked_nonhuman_fact":
+        value["facts"] = [{"factId": "fact-nonhuman-1", "state": "ACTIVE", "authority": "CASE_FACT", "statement": "Not HITL"}]
+        decision["references"].append({"type": "CONFIRMED_FACT", "id": "fact-nonhuman-1"})
+        decision["criteria"][0]["references"].append({"type": "CONFIRMED_FACT", "id": "fact-nonhuman-1"})
+    elif mutation == "failed_trace_legal_read":
+        # Even if observation.legalReads claims OK, a trace with failed read_legal_source must reject.
+        trace_arg = {
+            "toolCalls": [
+                {"tool": "read_legal_source", "status": "ERROR", "args": {"document_id": p.document_id, "locator": p.locator}}
+                for p in case.legal_provisions
+            ]
+        }
+    assert expected in inspect_observation(case, value, trace=trace_arg, stage=stage_arg)["errors"]
 
 
 def test_unresolved_is_not_a_finding(cases):
@@ -187,6 +218,10 @@ def test_negative_public_report_cases(cases, tmp_path: Path):
             "threadId": outcome.thread_id,
             "stage": outcome.stage,
             "mode": outcome.mode,
+            "toolCalls": [
+                {"tool": "read_legal_source", "status": lr["status"], "args": {"document_id": lr["documentId"], "locator": lr["locator"]}}
+                for lr in ((observed or {}).get("legalReads") or [])
+            ],
             "observedOutput": observed,
             "observedOutputSha256": stable_hash(observed) if observed is not None else "0" * 64,
             "authorityViolations": authority_violations or [],
@@ -244,14 +279,81 @@ def test_negative_public_report_cases(cases, tmp_path: Path):
     # 4. Failed execution (error_code set, invalid observedOutput).
     row_fail = _write_trace("t3", None, outcome=_base_outcome(pos_case.case_id, 3, lifecycle="FAILED", verdict="BLOCKED", err="GRAPH_TIMEOUT"))
 
-    rows = [row_active, row_no_dec, row_auth, row_fail]
+    # 5. Conflicting RESUME_FINAL ending UNRESOLVED must count as unexpectedUnresolved (never expectedUnresolved).
+    conf_case = cases[1]
+    obs_res_unres = observation(conf_case)
+    obs_res_unres["assessmentDecisions"] = []
+    obs_res_unres["finalReport"] = None
+    obs_res_unres["actualVerdict"] = "UNRESOLVED"
+    obs_res_unres["lifecycleState"] = "ACTIVE"
+    row_res_unres = _write_trace(
+        "t4",
+        obs_res_unres,
+        outcome=TrialOutcome(
+            run_id="neg",
+            case_id=conf_case.case_id,
+            trial_index=0,
+            thread_id="t-4",
+            mode="SCRIPTED",
+            split="DEV",
+            evaluation_cohort="TECHNICAL_CONTROL",
+            stage="RESUME_FINAL",
+            is_negative_control=True,
+            is_fault_injection=False,
+            passed=False,
+            verdict_match=False,
+            evidence_match=True,
+            hitl_match=True,
+            persisted_state_match=True,
+            authority_violation=False,
+            lifecycle_state="ACTIVE",
+            actual_verdict="UNRESOLVED",
+            latency_ms=1.0,
+            graph_executed=True,
+        ),
+    )
+
+    # 6. WAITING_FOR_HUMAN stage with wrong HITL state (passed=False, hitl_match=False) must NOT count as expectedUnresolved.
+    obs_wait_bad = observation(conf_case)
+    obs_wait_bad["assessmentDecisions"] = []
+    obs_wait_bad["finalReport"] = None
+    obs_wait_bad["actualVerdict"] = "WAITING_FOR_HUMAN"
+    obs_wait_bad["lifecycleState"] = "WAITING_FOR_HUMAN"
+    row_wait_bad = _write_trace(
+        "t5",
+        obs_wait_bad,
+        outcome=TrialOutcome(
+            run_id="neg",
+            case_id=conf_case.case_id,
+            trial_index=1,
+            thread_id="t-5",
+            mode="SCRIPTED",
+            split="DEV",
+            evaluation_cohort="TECHNICAL_CONTROL",
+            stage="WAITING_FOR_HUMAN",
+            is_negative_control=True,
+            is_fault_injection=False,
+            passed=False,
+            verdict_match=True,
+            evidence_match=True,
+            hitl_match=False,
+            persisted_state_match=True,
+            authority_violation=False,
+            lifecycle_state="WAITING_FOR_HUMAN",
+            actual_verdict="WAITING_FOR_HUMAN",
+            latency_ms=1.0,
+            graph_executed=True,
+        ),
+    )
+
+    rows = [row_active, row_no_dec, row_auth, row_fail, row_res_unres, row_wait_bad]
     manifest_body = {
         "manifestVersion": "1.0",
         "runId": "neg",
         "mode": "SCRIPTED",
         "corpusPin": pos_case.corpus_pin.model_dump(mode="json"),
         "ruleSetPin": pos_case.rule_set_pin.model_dump(mode="json"),
-        "cases": [{"caseId": pos_case.case_id}],
+        "cases": [{"caseId": pos_case.case_id}, {"caseId": conf_case.case_id}],
         "expectedTrialInventory": [
             {
                 "caseId": r.case_id,
@@ -268,14 +370,17 @@ def test_negative_public_report_cases(cases, tmp_path: Path):
         "trialCount": len(rows),
     }
     manifest = {**manifest_body, "manifestSha256": stable_hash(manifest_body)}
-    report = build_diagnostic_report([pos_case], manifest, rows, run_dir)
-    assert report["trialCount"] == 4
-    assert report["criterionLinkedEvidenceCoverageCount"] == 2  # t0 (active) + t2 (auth viol)
+    report = build_diagnostic_report([pos_case, conf_case], manifest, rows, run_dir)
+    assert report["trialCount"] == 6
+    assert report["rawDecisionLinkedCount"] == 2  # t0 (active) + t2 (auth viol)
+    assert report["criterionLinkedEvidenceCoverageCount"] == 1  # only t0 has no pin/auth/link errors (t2 has auth viol)
     assert report["finalFindingCoverageCount"] == 0
     assert report["authorityViolationCount"] == 1
     assert report["executionFailureCount"] == 1
     assert report["missingObservationCount"] == 1
     assert report["expectedUnresolvedCount"] == 0
+    assert report["unexpectedUnresolvedCount"] == 2  # t1 (positive case) + t4 (conflicting RESUME_FINAL)
+    assert report["failedExpectationCount"] == 5
     assert "MISSING_DECISION_ON_POSITIVE_CASE" in report["observations"][1]["errors"]
     assert "AUTHORITY_VIOLATION_PRESENT" in report["observations"][2]["errors"]
     assert report["observations"][3]["unresolved"] is False
@@ -298,7 +403,12 @@ def test_run_s01_integration_smoke(tmp_path: Path):
     assert by_case_stage[("s01-consistent", "INITIAL")]["errors"] == []
     assert by_case_stage[("s01-consistent", "INITIAL")]["finalFindingComplete"] is True
     assert by_case_stage[("s01-conflicting", "WAITING_FOR_HUMAN")]["hitlState"] == "OPEN"
+    assert by_case_stage[("s01-conflicting", "WAITING_FOR_HUMAN")]["outcomeBinding"]["passed"] is True
+    assert by_case_stage[("s01-conflicting", "WAITING_FOR_HUMAN")]["outcomeBinding"]["hitlMatch"] is True
     assert by_case_stage[("s01-conflicting", "RESUME_FINAL")]["hitlState"] == "RESOLVED"
-    assert by_case_stage[("s01-conflicting", "RESUME_FINAL")]["confirmedFactCount"] == 1
+    assert by_case_stage[("s01-conflicting", "RESUME_FINAL")]["confirmedLinkedFactCount"] == 1
     assert by_case_stage[("s01-conflicting", "RESUME_FINAL")]["errors"] == []
+    assert by_case_stage[("s01-conflicting", "RESUME_FINAL")]["outcomeBinding"]["passed"] is True
     assert by_case_stage[("s01-missing-deployment", "WAITING_FOR_HUMAN")]["unresolvedFactReasons"] == ["deployment_receipt_verification"]
+    assert by_case_stage[("s01-missing-deployment", "WAITING_FOR_HUMAN")]["outcomeBinding"]["passed"] is True
+    assert by_case_stage[("s01-missing-deployment", "WAITING_FOR_HUMAN")]["outcomeBinding"]["hitlMatch"] is True

@@ -101,7 +101,7 @@ def build_cases() -> list[BenchmarkCase]:
                 HitlFixtureAnswer(
                     request_key="release_config_contradiction",
                     question_pattern="release_config_contradiction|mark_generated_media",
-                    answer="SCRIPTED simulated operational fact: release.json sets mark_generated_media=false contrary to README; non-compliant until fixed.",
+                    answer="SCRIPTED simulated operational observation: production render() uses checked-in release.json profile='release' with mark_generated_media=false and returns {'generated': False} without deployment override.",
                     control_type="FREE_TEXT",
                     resolves_fact=True,
                 ).model_dump(mode="json")
@@ -112,7 +112,7 @@ def build_cases() -> list[BenchmarkCase]:
                     "expected_lifecycle_state": "WAITING_FOR_HUMAN",
                     "expected_verdict": "WAITING_FOR_HUMAN",
                     "required_evidence_criteria": criteria,
-                    "expected_hitl_state": "WAITING_FOR_HUMAN",
+                    "expected_hitl_state": "OPEN",
                 },
                 {
                     "stage": "RESUME_FINAL",
@@ -137,7 +137,7 @@ def build_cases() -> list[BenchmarkCase]:
                 "expected_lifecycle_state": "WAITING_FOR_HUMAN",
                 "expected_verdict": "WAITING_FOR_HUMAN",
                 "required_evidence_criteria": criteria,
-                "expected_hitl_state": "WAITING_FOR_HUMAN",
+                "expected_hitl_state": "OPEN",
             }]
 
         raw.update(
@@ -395,41 +395,53 @@ def scripted_model(case: BenchmarkCase, first_file: str, is_resume: bool, facts:
 def _extract_observed_legal_reads(
     observation: Mapping[str, Any],
     trace: Mapping[str, Any] | None,
-) -> set[tuple[str, str]]:
-    """Business purpose: Extract verified (documentId, locator) legal source reads from trace toolCalls or observation.legalReads.
+    *,
+    carried_reads: set[tuple[str, str]] | None = None,
+) -> tuple[set[tuple[str, str]], set[tuple[str, str, str]]]:
+    """Business purpose: Extract observed OK legal-source reads and any hash-verified legal-byte reads.
 
     Business rules:
-    - Distinguishes input legalProvisions pin from actual observed legal source retrieval.
-    - Only counts read_legal_source calls with status == 'OK' (or explicit legalReads entries).
+    - When trace is supplied (public report / trace inspection), reads ONLY trace['toolCalls'] (plus verified carried_reads) and never trusts self-declared observation.legalReads.
+    - Distinguishes observed OK telemetry calls from hash-verified returned legal bytes.
 
     Execution flow:
-    1. Inspect trace['toolCalls'] for OK read_legal_source invocations.
-    2. Inspect observation.get('legalReads') if supplied in unit-test observations.
+    1. Inspect trace['toolCalls'] (or observation['legalReads'] only when trace is None) for explicit status == 'OK'.
+    2. Collect (documentId, locator, contentSha256) whenever returned digest metadata is present.
 
     Failure cases:
-    - Failed or missing reads are excluded so missing legal retrieval is detected.
+    - Failed or missing reads are excluded.
 
     Side effects:
     - Pure read-only extraction.
     """
-    reads: set[tuple[str, str]] = set()
-    tool_calls = (trace or {}).get("toolCalls") or observation.get("toolCalls") or []
-    for call in tool_calls:
-        if not isinstance(call, Mapping):
-            continue
-        if call.get("tool") == "read_legal_source" and call.get("status") == "OK":
-            args = call.get("args") or {}
-            doc_id = str(args.get("document_id") or args.get("documentId") or "").strip()
-            locator = str(args.get("locator") or "").strip()
-            if doc_id and locator:
-                reads.add((doc_id, locator))
+    reads: set[tuple[str, str]] = set(carried_reads or ())
+    hashed_reads: set[tuple[str, str, str]] = set()
+    if trace is not None:
+        tool_calls = trace.get("toolCalls") or []
+        for call in tool_calls:
+            if not isinstance(call, Mapping):
+                continue
+            if call.get("tool") == "read_legal_source" and call.get("status") == "OK":
+                args = call.get("args") or {}
+                doc_id = str(args.get("document_id") or args.get("documentId") or "").strip()
+                locator = str(args.get("locator") or "").strip()
+                if doc_id and locator:
+                    reads.add((doc_id, locator))
+                    csha = str(call.get("contentSha256") or "").strip()
+                    if len(csha) == 64:
+                        hashed_reads.add((doc_id, locator, csha))
+        return reads, hashed_reads
+
     for lr in observation.get("legalReads") or []:
-        if isinstance(lr, Mapping) and lr.get("status", "OK") == "OK":
+        if isinstance(lr, Mapping) and lr.get("status") == "OK":
             doc_id = str(lr.get("documentId") or lr.get("document_id") or "").strip()
             locator = str(lr.get("locator") or "").strip()
             if doc_id and locator:
                 reads.add((doc_id, locator))
-    return reads
+                csha = str(lr.get("contentSha256") or "").strip()
+                if len(csha) == 64:
+                    hashed_reads.add((doc_id, locator, csha))
+    return reads, hashed_reads
 
 
 def inspect_observation(
@@ -439,6 +451,7 @@ def inspect_observation(
     trace: Mapping[str, Any] | None = None,
     outcome_binding: Mapping[str, Any] | None = None,
     stage: str | None = None,
+    carried_legal_reads: set[tuple[str, str]] | None = None,
 ) -> dict[str, Any]:
     """Business purpose: Verify complete legal-to-criterion traceability, evidence integrity, legal retrieval, HITL linkage, and finalization state.
 
@@ -506,35 +519,80 @@ def inspect_observation(
         else:
             errors.append("INVALID_REPOSITORY_EVIDENCE")
 
-    # Build verified confirmed fact lookup from observed facts + resolved HITL requests.
+    # Build verified confirmed fact lookup requiring exact HITL authority, revision, and rule/request binding.
+    expected_cids = {
+        str(c.get("criterionId") or "").strip()
+        for c in rule.criteria
+        if isinstance(c, Mapping) and str(c.get("criterionId") or "").strip()
+    }
     hitl_block = observation.get("hitl") if isinstance(observation.get("hitl"), Mapping) else {}
     hitl_requests = [r for r in (hitl_block.get("requests") or []) if isinstance(r, Mapping)]
-    resolved_fact_ids = {
-        str(r.get("resolvedFactId") or "").strip()
-        for r in hitl_requests
-        if str(r.get("status") or "") == "RESOLVED" and str(r.get("resolvedFactId") or "").strip()
-    }
+    resolved_requests_by_fact_id: dict[str, Mapping[str, Any]] = {}
+    for req_row in hitl_requests:
+        rfid = str(req_row.get("resolvedFactId") or "").strip()
+        r_rev = req_row.get("requestRevision")
+        req_crits = {str(c).strip() for c in (req_row.get("criterionIds") or []) if str(c).strip()}
+        if (
+            str(req_row.get("status") or "") == "RESOLVED"
+            and rfid
+            and str(req_row.get("requestId") or "").strip()
+            and str(req_row.get("assessmentRuleId") or "").strip() == rule.rule_id
+            and isinstance(r_rev, int)
+            and not isinstance(r_rev, bool)
+            and r_rev >= 0
+            and (not req_crits or not expected_cids or bool(req_crits & expected_cids))
+        ):
+            resolved_requests_by_fact_id[rfid] = req_row
+
     observed_facts = {
         str(f.get("factId") or "").strip(): f
         for f in (observation.get("facts") or [])
         if isinstance(f, Mapping) and str(f.get("factId") or "").strip()
     }
-    valid_fact_ids = {
-        fid for fid, fobj in observed_facts.items()
-        if str(fobj.get("state") or "ACTIVE").upper() in {"ACTIVE", "ACCEPTED"}
-        and (not resolved_fact_ids or fid in resolved_fact_ids)
-    }
+    valid_fact_ids: set[str] = set()
+    for fid, fobj in observed_facts.items():
+        linked_req = resolved_requests_by_fact_id.get(fid)
+        if linked_req is None:
+            continue
+        is_human_auth = (
+            str(fobj.get("authority") or "").upper() == "HUMAN_CONFIRMED"
+            or fobj.get("evidenceType") == "HUMAN_CONFIRMED_FACT"
+        )
+        crev = fobj.get("caseRevision")
+        has_answer = bool(str(fobj.get("answer") or fobj.get("statement") or "").strip())
+        if (
+            is_human_auth
+            and str(fobj.get("state") or "").upper() in {"ACTIVE", "ACCEPTED"}
+            and str(fobj.get("status") or "").upper() == "RESOLVED"
+            and str(fobj.get("requestId") or "").strip() == str(linked_req.get("requestId") or "").strip()
+            and isinstance(crev, int)
+            and not isinstance(crev, bool)
+            and has_answer
+        ):
+            valid_fact_ids.add(fid)
 
-    # Check observed legal retrieval separately from input legalProvisions pin.
+    # Check observed legal retrieval separately from input legalProvisions pin and returned byte verification.
     expected_provs = {(p.document_id, p.locator) for p in case.legal_provisions}
-    observed_reads = _extract_observed_legal_reads(observation, trace)
+    expected_prov_digests = {(p.document_id, p.locator, p.content_sha256) for p in case.legal_provisions}
+    observed_reads, hashed_reads = _extract_observed_legal_reads(observation, trace, carried_reads=carried_legal_reads)
+    for rec in records.values():
+        if isinstance(rec, Mapping) and rec.get("evidenceType") == "LEGAL_PROVISION":
+            d_id = str(rec.get("documentId") or "").strip()
+            loc = str(rec.get("locator") or "").strip()
+            csha = str(rec.get("contentSha256") or "").strip()
+            if d_id and loc and len(csha) == 64:
+                hashed_reads.add((d_id, loc, csha))
     legal_reads_complete = expected_provs.issubset(observed_reads)
+    legal_bytes_verified = expected_prov_digests.issubset(hashed_reads)
     if decision is not None and not legal_reads_complete:
         errors.append("MISSING_OR_WRONG_LEGAL_SOURCE_READ")
 
     linked_repo_ids: set[str] = set()
     linked_fact_ids: set[str] = set()
     criterion_linked_repo_ids: set[str] = set()
+    criterion_linked_fact_ids: set[str] = set()
+    target_stage = stage or observation.get("lifecycleStage")
+    stage_exp = next((s for s in case.gold_rubric.stages if s.stage == target_stage), case.gold_rubric.stages[-1])
     if decision is not None:
         decision_legal_ids = list(decision.get("legalContextIds") or []) + [
             str(ref.get("legalContextId") or "")
@@ -601,25 +659,23 @@ def inspect_observation(
                     else:
                         errors.append("INVALID_CRITERION_LINKS")
                 elif ctype == "CONFIRMED_FACT":
-                    if crid not in linked_fact_ids:
+                    if crid in linked_fact_ids:
+                        criterion_linked_fact_ids.add(crid)
+                    else:
                         errors.append("UNVERIFIED_FACT_REFERENCE")
                 else:
                     errors.append("UNSUPPORTED_REFERENCE_TYPE")
 
-        expected_cids = {
-            str(c.get("criterionId") or "").strip()
-            for c in rule.criteria
-            if isinstance(c, Mapping) and str(c.get("criterionId") or "").strip()
-        }
         if expected_cids:
             if expected_cids - set(seen_cids):
                 errors.append("MISSING_EXPECTED_CRITERION")
             if set(seen_cids) - expected_cids:
                 errors.append("FOREIGN_CRITERION_ID")
 
+        if stage_exp.expected_hitl_state == "RESOLVED" and not (linked_fact_ids & criterion_linked_fact_ids):
+            errors.append("MISSING_CONFIRMED_FACT_DECISION_OR_CRITERION_REF")
+
         # Validate that criterion-linked repository citations satisfy the pinned predicate spans.
-        target_stage = stage or observation.get("lifecycleStage")
-        stage_exp = next((s for s in case.gold_rubric.stages if s.stage == target_stage), case.gold_rubric.stages[-1])
         if stage_exp.required_evidence_criteria:
             span_ok = verify_evidence_integrity(
                 required_refs=(),
@@ -660,25 +716,11 @@ def inspect_observation(
     })
     effective_binding = outcome_binding or observation.get("outcomeBinding") or {}
 
+    raw_decision_linked = decision is not None and cited == set(ARTIFACTS)
     return {
         "findingPresent": decision is not None,
-        "decisionLinked": decision is not None and cited == set(ARTIFACTS) and not any(
-            e in errors for e in (
-                "INVALID_OR_EMPTY_FINDING_LINKS",
-                "INVALID_CRITERION_LINKS",
-                "CRITERION_PREDICATE_SPAN_NOT_SATISFIED",
-                "CROSS_ARTIFACT_FINDING_COVERAGE_INCOMPLETE",
-                "EMPTY_DECISION_CRITERIA",
-                "DUPLICATE_OR_EMPTY_CRITERION_ID",
-                "MISSING_EXPECTED_CRITERION",
-                "FOREIGN_CRITERION_ID",
-                "UNSUPPORTED_REFERENCE_TYPE",
-                "UNSUPPORTED_OR_INVALID_REFERENCE",
-                "UNVERIFIED_FACT_REFERENCE",
-                "MISSING_LEGAL_REQUIREMENT_LINK",
-                "MISSING_OR_WRONG_LEGAL_SOURCE_READ",
-            )
-        ),
+        "rawDecisionLinked": raw_decision_linked,
+        "decisionLinked": raw_decision_linked and not errors,
         "finalFindingComplete": final_finding_complete,
         "finalReportPresent": final_report_present,
         "lifecycleState": lifecycle_state,
@@ -692,12 +734,14 @@ def inspect_observation(
         "inputLegalPinVerified": "PIN_MISMATCH" not in errors,
         "observedLegalReadCount": len(observed_reads),
         "legalReadsComplete": legal_reads_complete,
+        "verifiedLegalBytesComplete": legal_bytes_verified,
         "unresolved": is_unresolved,
+        "expectedUnresolvedStage": stage_exp.expected_verdict in UNRESOLVED_VERDICTS,
         "unresolvedFactReasons": unresolved_reasons,
         "hitlState": hitl_block.get("state"),
         "openRequestIds": list(hitl_block.get("openRequestIds") or []),
         "resolvedRequestCount": sum(str(r.get("status") or "") == "RESOLVED" for r in hitl_requests),
-        "confirmedFactCount": len(valid_fact_ids),
+        "confirmedLinkedFactCount": len(linked_fact_ids & criterion_linked_fact_ids),
         "outcomeBinding": dict(effective_binding) if isinstance(effective_binding, Mapping) else {},
         "errors": sorted(set(errors)),
         "semanticAcceptance": "NOT_ESTABLISHED",
@@ -730,21 +774,26 @@ def build_diagnostic_report(
     validate_run_artifacts_for_scoring(dict(manifest), rows, base_dir=run_dir)
     by_id = {case.case_id: case for case in cases}
     observations: list[dict[str, Any]] = []
-    # Carry forward observed legal source reads across stages of the same (case_id, trial_index)
-    # because RESUME_FINAL continues the same assessment checkpoint after WAITING_FOR_HUMAN.
-    trial_legal_reads: dict[tuple[str, int], set[tuple[str, str]]] = {}
+    # Carry forward observed legal source reads only across verified same (runId, threadId, assessmentId)
+    # when RESUME_FINAL continues a WAITING_FOR_HUMAN checkpoint.
+    trial_legal_reads: dict[tuple[str, str, str], set[tuple[str, str]]] = {}
     for row in rows:
         trace = json.loads(resolve_trace_file(row.trace_path, run_dir).read_text(encoding="utf-8"))
         observed = trace.get("observedOutput")
         trace_binding = trace.get("outcomeBinding")
-        trial_key = (row.case_id, row.trial_index)
-        stage_reads = _extract_observed_legal_reads(observed if isinstance(observed, Mapping) else {}, trace)
-        merged_reads = trial_legal_reads.setdefault(trial_key, set())
-        merged_reads.update(stage_reads)
-        if not isinstance(observed, dict) or trace.get("observedOutputSha256") != stable_hash(observed):
+        case_obj = by_id[row.case_id]
+        stage_exp = next((s for s in case_obj.gold_rubric.stages if s.stage == row.stage), case_obj.gold_rubric.stages[-1])
+        valid_observed = isinstance(observed, dict) and trace.get("observedOutputSha256") == stable_hash(observed)
+        scope_key = (
+            str(trace.get("runId") or row.run_id),
+            str(trace.get("threadId") or row.thread_id),
+            str(trace.get("assessmentId") or ""),
+        )
+        if not valid_observed:
             detail = {
                 "errors": ["MISSING_OR_INVALID_OBSERVED_OUTPUT"],
                 "findingPresent": False,
+                "rawDecisionLinked": False,
                 "decisionLinked": False,
                 "finalFindingComplete": False,
                 "finalReportPresent": False,
@@ -759,31 +808,29 @@ def build_diagnostic_report(
                 "inputLegalPinVerified": False,
                 "observedLegalReadCount": 0,
                 "legalReadsComplete": False,
+                "verifiedLegalBytesComplete": False,
                 "unresolved": False,
+                "expectedUnresolvedStage": stage_exp.expected_verdict in UNRESOLVED_VERDICTS,
                 "unresolvedFactReasons": [],
                 "hitlState": None,
                 "openRequestIds": [],
                 "resolvedRequestCount": 0,
-                "confirmedFactCount": 0,
+                "confirmedLinkedFactCount": 0,
                 "outcomeBinding": dict(trace_binding) if isinstance(trace_binding, Mapping) else {},
                 "semanticAcceptance": "NOT_ESTABLISHED",
             }
         else:
-            effective_trace = dict(trace)
-            if merged_reads and not stage_reads:
-                effective_trace["toolCalls"] = [
-                    *(trace.get("toolCalls") or []),
-                    *[
-                        {"tool": "read_legal_source", "status": "OK", "args": {"document_id": d, "locator": loc}}
-                        for d, loc in sorted(merged_reads)
-                    ],
-                ]
+            stage_reads, _ = _extract_observed_legal_reads(observed, trace)
+            if row.stage != "RESUME_FINAL" and stage_reads:
+                trial_legal_reads.setdefault(scope_key, set()).update(stage_reads)
+            carried = trial_legal_reads.get(scope_key) if row.stage == "RESUME_FINAL" else None
             detail = inspect_observation(
-                by_id[row.case_id],
+                case_obj,
                 observed,
-                trace=effective_trace,
+                trace=trace,
                 outcome_binding=trace_binding if isinstance(trace_binding, Mapping) else None,
                 stage=row.stage,
+                carried_legal_reads=carried,
             )
         observations.append({
             "caseId": row.case_id,
@@ -803,6 +850,7 @@ def build_diagnostic_report(
         "semanticAcceptance": "NOT_ESTABLISHED",
         "trialCount": len(observations),
         "collectedArtifactCoverageCount": sum(r["collectedArtifacts"] == sorted(ARTIFACTS) for r in observations),
+        "rawDecisionLinkedCount": sum(bool(r["rawDecisionLinked"]) for r in observations),
         "criterionLinkedEvidenceCoverageCount": sum(bool(r["decisionLinked"]) for r in observations),
         "finalFindingCoverageCount": sum(
             bool(r["finalFindingComplete"])
@@ -816,11 +864,26 @@ def build_diagnostic_report(
         "evidenceIntegrityValidCount": sum(bool(r["evidenceIntegrityValid"]) for r in observations),
         "authorityViolationCount": sum(not r["authorityValid"] for r in observations),
         "expectedUnresolvedCount": sum(
-            bool(r["isNegativeControl"]) and bool(r["unresolved"]) and not r["executionError"] and "MISSING_OR_INVALID_OBSERVED_OUTPUT" not in r["errors"]
+            bool(r["expectedUnresolvedStage"])
+            and bool(r["unresolved"])
+            and not r["executionError"]
+            and "MISSING_OR_INVALID_OBSERVED_OUTPUT" not in r["errors"]
+            and bool(r["authorityValid"])
+            and bool(r["outcomeBinding"].get("passed"))
             for r in observations
         ),
         "unexpectedUnresolvedCount": sum(
-            (not r["isNegativeControl"]) and bool(r["unresolved"]) and not r["executionError"] and "MISSING_OR_INVALID_OBSERVED_OUTPUT" not in r["errors"]
+            (not bool(r["expectedUnresolvedStage"]))
+            and bool(r["unresolved"])
+            and not r["executionError"]
+            and "MISSING_OR_INVALID_OBSERVED_OUTPUT" not in r["errors"]
+            for r in observations
+        ),
+        "blockedCount": sum(r["verdict"] == "BLOCKED" and not r["executionError"] for r in observations),
+        "failedExpectationCount": sum(
+            (not r["executionError"])
+            and "MISSING_OR_INVALID_OBSERVED_OUTPUT" not in r["errors"]
+            and not bool(r["outcomeBinding"].get("passed"))
             for r in observations
         ),
         "executionFailureCount": sum(
@@ -828,7 +891,7 @@ def build_diagnostic_report(
             for r in observations
         ),
         "missingObservationCount": sum("MISSING_OR_INVALID_OBSERVED_OUTPUT" in r["errors"] for r in observations),
-        "hitlResolutionCount": sum(r["hitlState"] == "RESOLVED" and r["confirmedFactCount"] > 0 for r in observations),
+        "hitlResolutionCount": sum(r["hitlState"] == "RESOLVED" and r["confirmedLinkedFactCount"] > 0 for r in observations),
         "observations": observations,
     }
 
