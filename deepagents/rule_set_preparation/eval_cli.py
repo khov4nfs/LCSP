@@ -22,6 +22,7 @@ from rule_set_preparation.reviewed_eval_gate import (
 )
 from rule_set_preparation.xtrareg_eval import (
     compare_direct_draft_vs_preparation,
+    compare_xtrareg_baseline_vs_candidate,
     evaluate_xtrareg_chain,
 )
 from evals.source_admission import validate_xtrareg_source_admission
@@ -62,9 +63,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--xtrareg-source", type=Path, help="XTRAREG pinned legal source JSON")
     parser.add_argument("--xtrareg-candidate", type=Path, help="Frozen Preparation output for XTRAREG chain scoring")
     parser.add_argument("--xtrareg-direct-draft", type=Path, help="Optional Direct Draft output for paired comparison")
+    parser.add_argument("--xtrareg-baseline", type=Path, help="Optional baseline output of the same workflow for pre/post diagnostic comparison")
+    parser.add_argument("--xtrareg-baseline-manifest", type=Path, help="Optional baseline manifest JSON binding model/prompt/skill/usage")
+    parser.add_argument("--xtrareg-candidate-manifest", type=Path, help="Optional candidate manifest JSON binding model/prompt/skill/usage")
     parser.add_argument("--allow-archived-diagnostic", action="store_true", help="Explicitly allow archived non-acceptance diagnostic fixtures (e.g. historical GDPR scorer tests)")
     args = parser.parse_args(argv)
-    if any(path is not None for path in (args.xtrareg_gold, args.xtrareg_source, args.xtrareg_candidate, args.xtrareg_direct_draft)):
+    if any(path is not None for path in (args.xtrareg_gold, args.xtrareg_source, args.xtrareg_candidate, args.xtrareg_direct_draft, args.xtrareg_baseline)):
         if args.xtrareg_gold is None or args.xtrareg_source is None or args.xtrareg_candidate is None:
             parser.error("--xtrareg-gold, --xtrareg-source, and --xtrareg-candidate are all required together")
         # Hash and decode the same immutable bytes. The standard Preparation
@@ -76,6 +80,12 @@ def main(argv: list[str] | None = None) -> int:
         }
         if args.xtrareg_direct_draft is not None:
             inputs["directDraft"] = args.xtrareg_direct_draft.read_bytes()
+        if args.xtrareg_baseline is not None:
+            inputs["baseline"] = args.xtrareg_baseline.read_bytes()
+        if args.xtrareg_baseline_manifest is not None:
+            inputs["baselineManifest"] = args.xtrareg_baseline_manifest.read_bytes()
+        if args.xtrareg_candidate_manifest is not None:
+            inputs["candidateManifest"] = args.xtrareg_candidate_manifest.read_bytes()
         artifacts = {name: json.loads(raw) for name, raw in inputs.items()}
         admission_errors = validate_xtrareg_source_admission(artifacts["source"])
         # Fail closed by default for active legal evaluation; only allow archived
@@ -91,7 +101,19 @@ def main(argv: list[str] | None = None) -> int:
                 },
             }, indent=2, ensure_ascii=False))
             return 3
-        if "directDraft" in artifacts:
+        if "baseline" in artifacts:
+            x_report = compare_xtrareg_baseline_vs_candidate(
+                artifacts["gold"],
+                artifacts["source"],
+                artifacts["baseline"],
+                artifacts["candidate"],
+                baseline_manifest=artifacts.get("baselineManifest"),
+                candidate_manifest=artifacts.get("candidateManifest"),
+                source_bytes=inputs["source"],
+                baseline_bytes=inputs["baseline"],
+                candidate_bytes=inputs["candidate"],
+            )
+        elif "directDraft" in artifacts:
             x_report = compare_direct_draft_vs_preparation(
                 artifacts["gold"], artifacts["source"], artifacts["directDraft"], artifacts["candidate"],
             )
@@ -103,7 +125,16 @@ def main(argv: list[str] | None = None) -> int:
             "passed": len(admission_errors) == 0,
             "errors": admission_errors,
         }
+        x_report["referenceAdmission"] = {
+            "status": (
+                "PINNED_SOURCE_REFERENCES"
+                if isinstance(artifacts["source"].get("references"), list)
+                else "UNVERIFIED_SOURCE_REFERENCE_INVENTORY"
+            ),
+        }
         blocking_reasons = ["XTRAREG_REVIEWED_EVIDENCE_REQUIRED"]
+        if artifacts["gold"].get("goldApprovalStatus") == "SEEDED_UNREVIEWED":
+            blocking_reasons.append("XTRAREG_GOLD_SEEDED_UNREVIEWED_ACCEPTANCE_BLOCKED")
         if admission_errors:
             blocking_reasons.extend(admission_errors)
         x_report["reviewedEvidenceGate"] = {
