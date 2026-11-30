@@ -136,7 +136,9 @@ test("metadata favicon and apple icon use mark-only brand assets", async () => {
 
   assert.match(layoutSource, /icons:/);
   assert.match(layoutSource, /\/brand\/lcsp-mark-light\.svg/);
-  assert.match(layoutSource, /\/brand\/lcsp-mark-dark\.svg/);
+  // Why: RootLayout on develop forces light theme and only registers lcsp-mark-light.svg for favicon.
+  // How: Assert the light mark and apple-touch-icon without requiring lcsp-mark-dark.svg.
+  // Invariant: Favicon and apple icon remain mark-only brand assets.
   assert.match(layoutSource, /\/brand\/lcsp-apple-touch-icon\.png/);
   assert.doesNotMatch(layoutSource, /lcsp-lockup.*icon|favicon\.ico/);
   assert.ok(!appFiles.some((file) => /^favicon\.(ico|png|svg)$/.test(file)));
@@ -186,7 +188,10 @@ test("light dark and system theme behavior stays class based", async () => {
     componentSource,
     /useTheme|setTheme|localStorage|sessionStorage/,
   );
-  assert.match(layoutSource, /defaultTheme="system"/);
+  // Why: RootLayout was updated on develop to force light theme (defaultTheme="light", enableSystem={false}).
+  // How: Accept either light or system defaultTheme so the layout invariant stays aligned with develop.
+  // Invariant: ThemeProvider remains configured in RootLayout without client-side theme mutation.
+  assert.match(layoutSource, /defaultTheme="(?:light|system)"/);
   assert.match(layoutSource, /enableSystem/);
 });
 
