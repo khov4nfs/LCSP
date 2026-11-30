@@ -280,6 +280,15 @@ class RunConfig(BaseModel):
     delegation_enabled: bool = True
     case_split_manifest_sha256: str | None = None
     git_commit_sha: str | None = None
+    # Shared physical resource limits and governed provider settings enforced across B1, B2, and B4.
+    # Kept optional with None defaults for legacy fixture compatibility; comparative/physical runs
+    # resolve canonical defaults via EvaluationProviderSettings.
+    temperature: float | None = Field(ge=0.0, le=2.0, default=None)
+    max_input_tokens: int | None = Field(ge=1, default=None)
+    max_output_tokens: int | None = Field(ge=1, default=None)
+    max_model_calls_per_trial: int | None = Field(ge=1, default=None)
+    max_trial_budget_usd: float | None = Field(ge=0.0, default=None)
+    estimated_cost_per_call_usd: float | None = Field(ge=0.0, default=None)
 
     @field_validator("k_values")
     @classmethod
