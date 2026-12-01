@@ -23,6 +23,7 @@ import { appLocale } from "@/lib/locale";
 
 import type { StructuredAnswer } from "../../types/structured-answer.types";
 import { structuredAnswerMode } from "../../utils/structured-answer-mode";
+import { HumanRequestLegalBasis } from "../molecules/human-request-legal-basis";
 import { InformationRequestListItem } from "../molecules/information-request-list-item";
 import { StructuredAnswerControl } from "../molecules/structured-answer-control";
 
@@ -48,13 +49,14 @@ export interface InformationRequestAnswerState {
  * Execution flow:
  * 1. Order the requests (open first) and select the requested one, or the first open one.
  * 2. Render the list with each request's rule, legal reference and status plus the "How requests are used" note.
- * 3. Render the selected request's question, reason and the structured answer form, submitting through `onAnswer`.
+ * 3. Render the selected request's question, reason, assessment-pinned citations and structured answer form.
  * Failure cases:
  * - No requests renders the empty state; a failed or stale submission is reported by the answer form and keeps the draft.
  * Side effects:
  * - Local selection state; `onAnswer(answer, request)` records a customer answer through the caller.
  */
 export function InformationRequestsPanel({
+  assessmentId,
   requests,
   ruleNames,
   ruleReferences,
@@ -64,6 +66,7 @@ export function InformationRequestsPanel({
   onViewFindings,
   onViewProgress,
 }: {
+  assessmentId: string;
   requests: readonly AssessmentHumanRequestView[];
   ruleNames: ReadonlyMap<string, string>;
   ruleReferences: ReadonlyMap<string, string>;
@@ -104,8 +107,9 @@ export function InformationRequestsPanel({
     ordered[0];
   const selectedOpen = isOpen(selected);
   const mode = structuredAnswerMode(selected);
+  // During catalog loading or for a missing row, use customer-facing copy instead of exposing a rule ID.
   const ruleName =
-    ruleNames.get(selected.assessmentRuleId) ?? selected.assessmentRuleId;
+    ruleNames.get(selected.assessmentRuleId) ?? t("untitledObligation");
   const why =
     selected.unresolvedFact ?? (selected.decisionImpact ?? []).join(" ") ?? "";
   const count = (openCount || 0).toLocaleString(appLocale);
@@ -145,7 +149,7 @@ export function InformationRequestsPanel({
               <InformationRequestListItem
                 title={
                   ruleNames.get(request.assessmentRuleId) ??
-                  request.assessmentRuleId
+                  t("untitledObligation")
                 }
                 reference={ruleReferences.get(request.assessmentRuleId)}
                 statusLabel={
@@ -235,6 +239,9 @@ export function InformationRequestsPanel({
             <p className="text-sm text-muted-foreground">{why}</p>
           </div>
         ) : null}
+
+        {/* Present exact pinned passages for the selected request before the customer answers. */}
+        <HumanRequestLegalBasis request={selected} assessmentId={assessmentId} />
 
         {selectedOpen ? (
           <div

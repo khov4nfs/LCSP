@@ -7,7 +7,8 @@ from tools.common.capabilities.agent_runtime import root_capacity
 
 @pytest.mark.skipif(sys.platform != "linux", reason="reads Linux procfs/cgroup state")
 def test_host_fallback_supplies_missing_pressure_metrics_only_when_enabled(monkeypatch):
-    # Simulate a host without cgroup-v2 PSI (e.g. Docker Desktop on cgroup v1).
+    # Simulate a host with neither cgroup-v2 nor host PSI, even on a Linux CI runner.
+    monkeypatch.setattr(root_capacity, "_pressure", lambda _: None)
     monkeypatch.setattr(root_capacity, "_cgroup_limits", lambda *_: dict(
         cgroupObserved=False, cgroupMemoryLimitBytes=None, cgroupMemoryAvailableBytes=None,
         cgroupCpuLimitCores=None, cpuPressure=None, diskPressure=None))
@@ -27,6 +28,8 @@ def test_host_fallback_supplies_missing_pressure_metrics_only_when_enabled(monke
 
 @pytest.mark.skipif(sys.platform != "linux", reason="reads Linux procfs/cgroup state")
 def test_host_fallback_flag_is_ignored_in_production(monkeypatch):
+    # Real host PSI is valid in production. Only the synthetic fallback is prohibited.
+    monkeypatch.setattr(root_capacity, "_pressure", lambda _: None)
     monkeypatch.setattr(root_capacity, "_cgroup_limits", lambda *_: dict(
         cgroupObserved=False, cgroupMemoryLimitBytes=None, cgroupMemoryAvailableBytes=None,
         cgroupCpuLimitCores=None, cpuPressure=None, diskPressure=None))

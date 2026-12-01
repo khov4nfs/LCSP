@@ -5083,6 +5083,8 @@ export const viPages = {
       detailApplicableSummaryOne: "Áp dụng · 1 bằng chứng liên kết",
       detailApplicableSummaryNone: "Áp dụng · chưa có bằng chứng liên kết",
       detailStepOriginal: "Yêu cầu pháp lý gốc",
+      // The primary quote stays visible while secondary passages can be expanded.
+      additionalLegalSources: "Nguồn pháp lý bổ sung",
       detailStepWhy: "Vì sao quy tắc này áp dụng",
       detailStepEvidence: "Bằng chứng trong mã nguồn đã liên kết",
       detailExcerptLabel: "{source} · trích đoạn",
@@ -5121,6 +5123,8 @@ export const viPages = {
       completedCount: "{count} câu trả lời đã hoàn tất trong đánh giá này.",
       requiredTitle: "Cần bổ sung thông tin",
       relatedObligation: "Nghĩa vụ liên quan · {rule}",
+      // Keep internal rule IDs out of the request list while a title is unavailable.
+      untitledObligation: "Nghĩa vụ đánh giá",
       whyWeAsk: "Vì sao chúng tôi hỏi",
       yourAnswer: "Câu trả lời của bạn",
       statusAnswered: "Đã trả lời",

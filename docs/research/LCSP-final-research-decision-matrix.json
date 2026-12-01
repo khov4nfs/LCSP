@@ -1,0 +1,343 @@
+{
+  "schemaVersion": "LCSP_FINAL_DECISION_MATRIX_V1",
+  "generatedAt": "2026-12-01T02:40:00+07:00",
+  "frozenDevelopRevision": "c1386ec3c32deea9388c334b54f879e7170f795b",
+  "overallPolicy": "NO_AUTOMATIC_PROMOTION; SEPARATE_TECHNICAL_AND_LEGAL_ACCEPTANCE",
+  "localRunEvidence": {
+    "interimArchive": {
+      "interimConsolidation": "ACCEPTED",
+      "interimReview": "https://github.com/khov4nfs/LCSP/pull/670#pullrequestreview-6120025920",
+      "archiveGate": "CLOSED",
+      "archiveApproval": "OWNER_CONFIRMED_DESIGNATED_REVIEWER_APPROVAL",
+      "approvalScope": "Owner confirmed the designated reviewer received and approved the previously indexed archive. The interim GitHub review and owner confirmation are separate evidence.",
+      "independentLegalReview": "NOT_PERFORMED"
+    },
+    "newFinalAcceptanceEngineering": "AUTHOR_REPORTED_PENDING_ARTIFACT_VERIFICATION",
+    "traceIndex": "LCSP-final-trace-and-results-index.json"
+  },
+  "decisions": [
+    {
+      "jiraKey": "LCSP-399",
+      "code": "P14",
+      "disposition": "RETAIN",
+      "technicalStatus": "OFFLINE_AND_SCRIPTED_HARNESS_RETAINED",
+      "legalSemanticStatus": "NOT_ESTABLISHED",
+      "evidenceLevel": "OFFLINE_SCRIPTED",
+      "rationale": "Retain P14 for reproduction. The Group 1 receipt covers offline runs.",
+      "keyRisks": [
+        "manual_reviews_p15.json is SEEDED_UNREVIEWED"
+      ],
+      "requiredApprovalOrOwner": "Keep as shared harness; no production runtime change",
+      "acceptanceCriteriaRef": "LCSP-399",
+      "productionPromotion": "NOT_ESTABLISHED_BY_THIS_REVIEW"
+    },
+    {
+      "jiraKey": "LCSP-400",
+      "code": "P15",
+      "disposition": "RETAIN",
+      "technicalStatus": "RUBRIC_AND_SCORER_RETAINED",
+      "legalSemanticStatus": "BLOCKED_EMPTY_REVIEW_OVERLAY",
+      "evidenceLevel": "OFFLINE_SCRIPTED",
+      "rationale": "Both review overlays are empty. Reviewed gold and provider/budget authorization are required for paired holdout.",
+      "keyRisks": [
+        "0 expert caseReviews in review-overlay.vn-ai.v1.json",
+        "actual-preparation derived requirements marked UNVERIFIED_DERIVED_DATA"
+      ],
+      "requiredApprovalOrOwner": "Legal Reviewer / PM to populate expert review overlay",
+      "acceptanceCriteriaRef": "LCSP-400",
+      "productionPromotion": "NOT_ESTABLISHED_BY_THIS_REVIEW"
+    },
+    {
+      "jiraKey": "LCSP-425",
+      "code": "CORPUS-VN",
+      "disposition": "RETAIN",
+      "technicalStatus": "PINNED_BYTES_VERIFIED",
+      "legalSemanticStatus": "INDEPENDENT_LEGAL_REVIEW_NOT_PERFORMED",
+      "evidenceLevel": "OFFLINE_HASH_AND_HISTORICAL_INGESTION_RECEIPT",
+      "rationale": "Nine pinned PDF hashes match. The historical ingestion receipt reports 369 pages, 2,678 chunks and zero gaps. Fresh reviewer checks of pages, exceptions, duplicate locators and effective dates remain open.",
+      "keyRisks": [
+        "251 chunks carry repeatedLocatorSuffixCount > 0 disambiguation suffixes"
+      ],
+      "requiredApprovalOrOwner": "Maintain as canonical source gate",
+      "acceptanceCriteriaRef": "LCSP-425",
+      "productionPromotion": "NOT_ESTABLISHED_BY_THIS_REVIEW"
+    },
+    {
+      "jiraKey": "LCSP-402",
+      "code": "P05",
+      "disposition": "RETAIN",
+      "technicalStatus": "EVALUATION_HARNESS_RETAINED",
+      "legalSemanticStatus": "BLOCKED_UNREVIEWED_GOLD_AND_NO_LIVE",
+      "evidenceLevel": "OFFLINE_FIXTURE",
+      "rationale": "30 seeded obligations: DEV 14, HOLDOUT 16, EXCLUDED 0. Paired semantic grounding is blocked.",
+      "keyRisks": [
+        "xtrareg_vn_cong_bao_v1_gold.json is SEEDED_UNREVIEWED",
+        "GDPR report superseded"
+      ],
+      "requiredApprovalOrOwner": "Legal Reviewer + Authorized LIVE budget",
+      "acceptanceCriteriaRef": "LCSP-402",
+      "productionPromotion": "NOT_ESTABLISHED_BY_THIS_REVIEW"
+    },
+    {
+      "jiraKey": "LCSP-410",
+      "code": "P04",
+      "disposition": "REVISE",
+      "technicalStatus": "PROVISIONAL_PROMPT_AND_SCORER_ONLY",
+      "legalSemanticStatus": "NOT_ESTABLISHED",
+      "evidenceLevel": "SCRIPTED_UNIT_MUTATION_ONLY",
+      "rationale": "Prompt/skill guidance and structural reference-closure checks pass unit tests, but there is no measured before/after LIVE fidelity or P05 non-regression evidence.",
+      "keyRisks": [
+        "6 VN review candidates unreviewed",
+        "No LIVE paired preparation run"
+      ],
+      "requiredApprovalOrOwner": "Tech Lead + Legal Reviewer before claiming preparation improvement",
+      "acceptanceCriteriaRef": "LCSP-410",
+      "productionPromotion": "NOT_ESTABLISHED_BY_THIS_REVIEW"
+    },
+    {
+      "jiraKey": "LCSP-411",
+      "code": "P06",
+      "disposition": "REVISE",
+      "technicalStatus": "DIAGNOSTIC_BENCHMARK_ONLY",
+      "legalSemanticStatus": "BLOCKED_OFFLINE_DIAGNOSTIC_AND_AMBIGUOUS_ZERO",
+      "evidenceLevel": "OFFLINE_DIAGNOSTIC_REPORTED",
+      "rationale": "Benchmark harness is solid, but PROMPT_TRACEABILITY_V2 achieved 0.0 F1 on AMBIGUOUS pairs (all 4 HOLDOUT ambiguous pairs falsely linked), 3 confirmed hard negatives, and PHYSICAL_LIVE is disabled.",
+      "keyRisks": [
+        "AMBIGUOUS F1 = 0.0 across all 3 strategies",
+        "PHYSICAL_LIVE disabled in code",
+        "SEEDED_UNREVIEWED gold"
+      ],
+      "requiredApprovalOrOwner": "Research/Prompt Owner to fix AMBIGUOUS handling + Legal Reviewer",
+      "acceptanceCriteriaRef": "LCSP-411",
+      "productionPromotion": "NOT_ESTABLISHED_BY_THIS_REVIEW"
+    },
+    {
+      "jiraKey": "LCSP-405",
+      "code": "P01",
+      "disposition": "REVISE",
+      "technicalStatus": "VALIDATOR_RETAINED_REGISTERED_HITL_GUIDANCE_ALIGNED",
+      "legalSemanticStatus": "NOT_ESTABLISHED",
+      "evidenceLevel": "FOCUSED_UNIT_AND_SCRIPTED",
+      "rationale": "43 validator tests plus scripted question/UNKNOWN controls. The registered English and Vietnamese clauses were aligned, with semantic outcomes open.",
+      "keyRisks": [
+        "Empty P15 review overlay"
+      ],
+      "requiredApprovalOrOwner": "Runtime/evaluation owners and qualified legal reviewer to verify the registered clauses on a reviewed authorized holdout",
+      "acceptanceCriteriaRef": "LCSP-405",
+      "productionPromotion": "NOT_ESTABLISHED_BY_THIS_REVIEW"
+    },
+    {
+      "jiraKey": "LCSP-408",
+      "code": "P16",
+      "disposition": "REVISE",
+      "technicalStatus": "DIAGNOSTIC_RETRIEVAL_BENCHMARK",
+      "legalSemanticStatus": "BLOCKED_UNREVIEWED_GOLD",
+      "evidenceLevel": "OFFLINE_BM25_DIAGNOSTIC",
+      "rationale": "Revealed weak offline product keyword-search proxy (0.0 Full-Span Recall@5) and showed CLAUSE_LEADIN_BM25_V2 improves HOLDOUT (0.7222 vs 0.6389) with 11.8x smaller context, but regressed on DEV (0.5833 vs 0.8333).",
+      "keyRisks": [
+        "DEV recall regression (0.5833 vs 0.8333)",
+        "SEEDED_UNREVIEWED queries",
+        "Offline proxy != full product retrieval"
+      ],
+      "requiredApprovalOrOwner": "Retrieval/API Owner + Legal Reviewer before adopting clause-leadin index",
+      "acceptanceCriteriaRef": "LCSP-408",
+      "productionPromotion": "NOT_ESTABLISHED_BY_THIS_REVIEW"
+    },
+    {
+      "jiraKey": "LCSP-414",
+      "code": "S01",
+      "disposition": "REVISE",
+      "technicalStatus": "SCRIPTED_DIAGNOSTIC_WITH_NAVIGATION_GAP",
+      "legalSemanticStatus": "NOT_ESTABLISHED",
+      "evidenceLevel": "NATIVE_SCRIPTED_FOUR_STAGE",
+      "rationale": "25 collected S01 items include 19 parameterized mutation cases. Four native stages passed their diagnostic assertions. Verified returned legal bytes and browser source navigation remain unestablished.",
+      "keyRisks": [
+        "3 synthetic repo variants only",
+        "No LIVE or E2E tenant-isolation/UI navigation proof in S01 harness"
+      ],
+      "requiredApprovalOrOwner": "Assessment and Web owners to verify returned legal bytes and source navigation from the same pinned run",
+      "acceptanceCriteriaRef": "LCSP-414",
+      "productionPromotion": "NOT_ESTABLISHED_BY_THIS_REVIEW"
+    },
+    {
+      "jiraKey": "LCSP-401",
+      "code": "P17",
+      "disposition": "RETAIN",
+      "technicalStatus": "ACCEPTED_AS_BASELINE_HARNESS",
+      "legalSemanticStatus": "NOT_ESTABLISHED",
+      "evidenceLevel": "SCRIPTED_VN_BASELINE_REPORTED",
+      "rationale": "B1 RAG baseline harness and VN replacement report (pilot-b1-vn-v1) are wired cleanly into P14 (5/5 tests passed). Scripted VN pass^1 is 0.1538 (6/39) with 0 authority violations; LIVE execution not yet run.",
+      "keyRisks": [
+        "No LIVE B1 run",
+        "0 expert reviews"
+      ],
+      "requiredApprovalOrOwner": "Eval Owner (keep as B1 comparator for P12 LIVE)",
+      "acceptanceCriteriaRef": "LCSP-401",
+      "productionPromotion": "NOT_ESTABLISHED_BY_THIS_REVIEW"
+    },
+    {
+      "jiraKey": "LCSP-406",
+      "code": "P03",
+      "disposition": "REVISE",
+      "technicalStatus": "SCRIPTED_RECONCILIATION_AND_CORRECTED_SERIAL_FIXTURE",
+      "legalSemanticStatus": "NOT_ESTABLISHED",
+      "evidenceLevel": "FOCUSED_SCRIPTED_AND_MATCHED_REVISION_DIAGNOSTIC",
+      "rationale": "Both revisions rejected the old two-task model turn before either callback. The corrected test observed two permitted task starts/finishes with maximum concurrency one. Reconciliation and read-only checks passed.",
+      "keyRisks": [
+        "Failing concurrency test on develop",
+        "No LIVE recall/FP/cost measurements"
+      ],
+      "requiredApprovalOrOwner": "Runtime and evaluation owners to retain the serial fixture and collect matched delegation evidence on reviewed holdout",
+      "acceptanceCriteriaRef": "LCSP-406",
+      "productionPromotion": "NOT_ESTABLISHED_BY_THIS_REVIEW"
+    },
+    {
+      "jiraKey": "LCSP-407",
+      "code": "P12",
+      "disposition": "BLOCKED",
+      "technicalStatus": "SCRIPTED_COMPARISON_LIVE_GOVERNANCE_BLOCKED",
+      "legalSemanticStatus": "NOT_ESTABLISHED",
+      "evidenceLevel": "NATIVE_SCRIPTED_THREE_REPEATS",
+      "rationale": "Distinct B1, B2 and B4 arms use a shared outcome contract. B4 runs through native run_benchmark. B5 HITL is scored separately. LIVE requires governance implementation plus authorization and reviewed gold.",
+      "keyRisks": [
+        "LIVE governance unimplemented for B2"
+      ],
+      "requiredApprovalOrOwner": "Evaluation owner to implement LIVE comparability and B2 governance. PM/provider authorization and qualified reviewed gold are separate prerequisites.",
+      "acceptanceCriteriaRef": "LCSP-407",
+      "productionPromotion": "NOT_ESTABLISHED_BY_THIS_REVIEW"
+    },
+    {
+      "jiraKey": "LCSP-409",
+      "code": "P13",
+      "disposition": "DO_NOT_PROMOTE",
+      "technicalStatus": "SCANNER_RETAINED",
+      "legalSemanticStatus": "N/A_INFRASTRUCTURE_RETRIEVAL",
+      "evidenceLevel": "NATIVE_GRAPH_LOCAL",
+      "rationale": "Query-only same-cohort recall@5: scanner 48.1%, graph 54.6%, hybrid 58.8%. Graph 91.1% belongs to a separate symbol-conditioned cohort (20 vs 12 cases). Keep the scanner because of resource cost, counterevidence and unmeasured downstream impact.",
+      "keyRisks": [
+        "Query-only recall drop",
+        "Missed app.py:3 import even at k=10",
+        "Downstream accuracy unmeasured"
+      ],
+      "requiredApprovalOrOwner": "Retain benchmark; keep production scanner per P13 decision",
+      "acceptanceCriteriaRef": "LCSP-409",
+      "productionPromotion": "NOT_ESTABLISHED_BY_THIS_REVIEW"
+    },
+    {
+      "jiraKey": "LCSP-412",
+      "code": "P02",
+      "disposition": "RETAIN",
+      "technicalStatus": "ACCEPTED_AS_CI_DETERMINISTIC_BASELINE",
+      "legalSemanticStatus": "NOT_ESTABLISHED",
+      "evidenceLevel": "OFFLINE_DETERMINISTIC_AND_CI_SMOKE",
+      "rationale": "Deterministic 32/32 replay against official VN corpus and CI workflow integration are verified (tests passed). Holdout is skewed (12/16 NOT_APPLICABLE) and labels are SEEDED_UNREVIEWED.",
+      "keyRisks": [
+        "SEEDED_UNREVIEWED labels",
+        "12/16 HOLDOUT NOT_APPLICABLE"
+      ],
+      "requiredApprovalOrOwner": "Keep as CI deterministic baseline",
+      "acceptanceCriteriaRef": "LCSP-412",
+      "productionPromotion": "NOT_ESTABLISHED_BY_THIS_REVIEW"
+    },
+    {
+      "jiraKey": "LCSP-403",
+      "code": "P18",
+      "disposition": "REVISE",
+      "technicalStatus": "BEHAVIORAL_CONTROLS_VERIFIED_PROMPT_SYNC_NEEDED",
+      "legalSemanticStatus": "BLOCKED_NO_LIVE_AND_SHARED_REPO_HOLDOUT",
+      "evidenceLevel": "SCRIPTED_ABLATION_REPORTED",
+      "rationale": "Scripted ablation (p18-adaptive-ablation-v1) shows 8/8 pass^1 and 0.0 false-compliance vs 0/8 and 0.8333 for fixed baseline, with 0 search-hint leakage. However, todoTraceability is 0.75, scripted invocations increased (115 vs 66), DEV/HOLDOUT share repos (sharedRepositorySplits=True), and LIVE is disabled.",
+      "keyRisks": [
+        "sharedRepositorySplits=True",
+        "todoTraceability=0.75",
+        "LIVE_ABLATION_NOT_RUN"
+      ],
+      "requiredApprovalOrOwner": "Tech Lead (independent holdout repo + LIVE ablation)",
+      "acceptanceCriteriaRef": "LCSP-403",
+      "productionPromotion": "NOT_ESTABLISHED_BY_THIS_REVIEW"
+    },
+    {
+      "jiraKey": "LCSP-404",
+      "code": "P19",
+      "disposition": "REVISE",
+      "technicalStatus": "LOCAL_POSTGRES_DURABILITY_PASS_LIVE_GATE_OPEN",
+      "legalSemanticStatus": "BLOCKED_NO_LIVE_AND_UNREVIEWED_GOLD",
+      "evidenceLevel": "SCRIPTED_SQLITE_AND_DISPOSABLE_POSTGRES_ROUNDTRIP",
+      "rationale": "Matched-prompt isolation is 1.0 in both arms. 0.4 to 1.0 belongs to the distinct PRE/POST comparison. Matched ledger cost is 891.5 vs 73.0 estimated tokens, a difference of 818.5.",
+      "keyRisks": [
+        "+818.5 token overhead",
+        "PostgresSaver test skipped (no DATABASE_URL)",
+        "LIVE not run"
+      ],
+      "requiredApprovalOrOwner": "Evaluation owner needs reviewed gold and authorization for a physical paired run.",
+      "acceptanceCriteriaRef": "LCSP-404",
+      "productionPromotion": "NOT_ESTABLISHED_BY_THIS_REVIEW"
+    },
+    {
+      "jiraKey": "LCSP-413",
+      "code": "P10",
+      "disposition": "RETAIN",
+      "technicalStatus": "LOCAL_NATIVE_PREPARATION_AND_P10_HTTP_CHROMIUM_PASS_ROOT_BROWSER_LINK_OPEN",
+      "legalSemanticStatus": "N/A_UI_AND_TRACEABILITY_PLUMBING",
+      "evidenceLevel": "OFFICIAL_SCRIPTED_PREPARATION_AND_PINNED_HTTP_PLUS_SEPARATE_CHROMIUM",
+      "rationale": "Local Chromium and component tests cover the primary and additional historical Findings citations, including a verified exception after an unverified primary. Separate local P10 PostgreSQL/HTTP passed. Native Root-to-browser on the official pins and required CI remain open.",
+      "keyRisks": [
+        "Local Postgres integration and Playwright E2E not executed in this offline run (verified by CI wiring and unit specs)"
+      ],
+      "requiredApprovalOrOwner": "Runtime and Web owners to exercise native official-source Root through final findings and browser navigation. CI suite owners resolve separately attributed failures.",
+      "acceptanceCriteriaRef": "LCSP-413",
+      "productionPromotion": "NOT_ESTABLISHED_BY_THIS_REVIEW",
+      "additionalReceipts": [
+        "FINDINGS_CITATIONS_CHROMIUM",
+        "FINDINGS_CITATIONS_COMPONENT",
+        "FINDINGS_P10_POSTGRES_HTTP"
+      ]
+    }
+  ],
+  "consolidationAcceptance": [
+    {
+      "id": "AC1",
+      "originalCriterion": "All 17 research tasks mapped to actual integrated implementation, original ACs, test/evaluation evidence and explicit status; no missing or silently dropped study.",
+      "status": "PARTIAL",
+      "ownerRole": "Research owner",
+      "closure": "All 17 GitHub merges and frozen ancestry verified. Original acceptance criteria have individual evidence dispositions. Independent technical review remains open."
+    },
+    {
+      "id": "AC2",
+      "originalCriterion": "Shared official Vietnamese corpus, review rubric, fixture/snapshot pins, trace integrity and experiment comparability verified; unreviewed/foreign/synthetic legal labels excluded from semantic acceptance.",
+      "status": "PARTIAL",
+      "ownerRole": "Legal source owner and qualified independent reviewer",
+      "closure": "Corpus hashes, overlay emptiness and version pins verified. Close with reviewed legal scope, effective dates, exceptions, and reviewed shared gold."
+    },
+    {
+      "id": "AC3",
+      "originalCriterion": "Required integration/regression checks and existing scripted evaluations executed where available, with exact outcomes, baseline attribution and reproducible artifacts. End-to-end rule preparation, assessment, HITL, findings and source navigation validated or explicitly marked blocked with evidence.",
+      "status": "PARTIAL",
+      "ownerRole": "Runtime, API and Web owners",
+      "closure": "Native selected Preparation and product HTTP passed on one official-source trace, with separate Chromium evidence. Close with native Root investigation, applicability, HITL and final browser findings on the same pins plus attributable required CI."
+    },
+    {
+      "id": "AC4",
+      "originalCriterion": "Authorized controlled actual holdout evaluation reports baseline/candidate metrics with equal pins/resources and adequate repeats, adverse results and cost. If external prerequisites are missing, affected metrics remain NOT ESTABLISHED; no research-quality claim or promotion without evidence.",
+      "status": "BLOCKED",
+      "ownerRole": "PM, evaluation owner and qualified independent reviewer",
+      "closure": "Review gold, implement P12 governance and obtain explicit budget/provider authorization before any physical holdout. Record matched metrics and resource cost."
+    },
+    {
+      "id": "AC5",
+      "originalCriterion": "Final report includes reviewed per-study decision matrix and overall evidence-based conclusion explaining what demonstrably improved, what did not, why, costs/limitations and what should remain in LCSP. Technical and legal acceptance are separate. All unresolved gates have explicit owners/required approvals or documented dispositions.",
+      "status": "PARTIAL",
+      "ownerRole": "Research owner and PM",
+      "closure": "Interim consolidation accepted and archive approval owner-confirmed. Independent legal and complete design review remain open for final acceptance."
+    },
+    {
+      "id": "AC6",
+      "originalCriterion": "Native Deep Agents Root remains semantic authority, Researcher read-only; no new production graph, dispatcher, scoring authority, duplicated memory/runtime or unrelated redesign. No unresolved security, tenant isolation, citation integrity or critical legal regression accepted for promotion.",
+      "status": "PARTIAL",
+      "ownerRole": "Runtime and security owners",
+      "closure": "Scripted read-only Root/Researcher authority and serial task checks passed. P10 PostgreSQL/HTTP verified tenant and citation checks for one fixture. Close with a pinned independent integrated run and attributable CI."
+    }
+  ],
+  "finalAcceptance": "NOT_ESTABLISHED",
+  "jiraStatusPreserved": "In Progress"
+}

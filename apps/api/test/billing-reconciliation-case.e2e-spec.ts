@@ -1229,7 +1229,8 @@ describe("WP8 BillingReconciliationCase Administration & Audited Resolution (Pos
       entries: [],
     });
 
-    // Request 1: Decision to CONFIRM_NO_USAGE
+    // Both requests seek a terminal transition. An integrity flag would still
+    // allow confirmation afterward, making the expected status depend on order.
     const req1 = httpRequest(app)
       .post(`/admin/billing/reconciliation/cases/${reconCase.caseId}/decide`)
       .set("Authorization", `Bearer ${adminToken}`)
@@ -1240,14 +1241,14 @@ describe("WP8 BillingReconciliationCase Administration & Audited Resolution (Pos
         providerLogArtifactId: artifact.artifactId,
       });
 
-    // Request 2: Decision to FLAG_INTEGRITY_REVIEW (different decision!)
     const req2 = httpRequest(app)
       .post(`/admin/billing/reconciliation/cases/${reconCase.caseId}/decide`)
       .set("Authorization", `Bearer ${adminToken}`)
       .send({
-        decision: RECONCILIATION_DECISION_ACTIONS.flagIntegrityReview,
+        decision: RECONCILIATION_DECISION_ACTIONS.confirmNoUsage,
         idempotencyKey: `race-key-02-${admission.invocationId}`,
-        auditRationale: "Concurrent request 2: flag integrity review",
+        auditRationale: "Concurrent request 2: confirm no usage",
+        providerLogArtifactId: artifact.artifactId,
       });
 
     const [res1, res2] = await Promise.all([req1, req2]);
@@ -1269,6 +1270,27 @@ describe("WP8 BillingReconciliationCase Administration & Audited Resolution (Pos
       [200, 409],
       `Expected one winner (200) and one conflict (409), got [${res1.status}, ${res2.status}]`,
     );
+
+    // Tie the persisted receipt to the winner and prove the loser saw the terminal state.
+    const [winner, conflict, winningKey] =
+      res1.status === 200
+        ? [res1, res2, `race-key-01-${admission.invocationId}`]
+        : [res2, res1, `race-key-02-${admission.invocationId}`];
+    assert.equal(
+      successBody<ReconciliationCaseDecisionResponse>(winner).newState,
+      RECONCILIATION_CASE_STATES.CONFIRMED_NO_USAGE,
+    );
+    assert.equal(
+      problemBody(conflict).code,
+      BILLING_ERROR_CODES.reconciliationAlreadyResolved,
+    );
+    const receipts = await prisma.billingReconciliationDecisionReceipt.findMany(
+      {
+        where: { caseId: reconCase.caseId },
+        select: { idempotencyKey: true },
+      },
+    );
+    assert.deepEqual(receipts, [{ idempotencyKey: winningKey }]);
   });
 
   // =========================================================================

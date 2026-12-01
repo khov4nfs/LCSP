@@ -27,10 +27,16 @@ describe("RuntimeModelAllowlistService", () => {
     delete process.env.LCSP_MODEL_ROUTES_FILE;
     const service = new RuntimeModelAllowlistService();
 
-    expect(service.isAllowlisted("anthropic", "claude-sonnet-4-6")).toBe(true);
-    expect(service.isAllowlisted("ANTHROPIC", "claude-sonnet-4-6")).toBe(true);
+    // The configured provider alias is the exact runtime identity.
+    expect(service.isAllowlisted("anthropic", "nghi/claude-sonnet-4.6")).toBe(
+      true,
+    );
+    expect(service.isAllowlisted("ANTHROPIC", "nghi/claude-sonnet-4.6")).toBe(
+      true,
+    );
+    expect(service.isAllowlisted("anthropic", "claude-sonnet-4-6")).toBe(false);
     expect(service.listAllowlistedModels("anthropic")).toContain(
-      "claude-sonnet-4-6",
+      "nghi/claude-sonnet-4.6",
     );
     expect(() =>
       service.assertAllowlisted("anthropic", "unlisted-model"),

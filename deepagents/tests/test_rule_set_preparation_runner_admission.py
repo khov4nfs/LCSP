@@ -2,6 +2,7 @@
 import json
 import pytest
 from pathlib import Path
+from uuid import uuid4
 from pydantic import Field
 from typing import Any
 
@@ -32,6 +33,7 @@ class GovernedRunnerApi(FakeApi):
         self.admissions: list[dict] = []
         self.consumes: list[dict] = []
         self.admission_error = admission_error
+        self.attempt_namespace = uuid4().hex
         self.timeline = timeline if timeline is not None else []
         # Assert invariant: This test double must NOT provide legacy post_settled_usage
         assert not hasattr(self, "post_settled_usage")
@@ -67,8 +69,9 @@ class GovernedRunnerApi(FakeApi):
         if self.admission_error:
             raise self.admission_error
         return {
-            "admissionId": f"adm-runner-{idx}",
-            "invocationId": f"inv-runner-{idx}",
+            # Each server fixture represents a distinct execution in the recovery journal.
+            "admissionId": f"adm-runner-{self.attempt_namespace}-{idx}",
+            "invocationId": f"inv-runner-{self.attempt_namespace}-{idx}",
             "capabilityToken": f"cap-runner-{idx}",
             "state": "ADMITTED",
         }
@@ -87,7 +90,8 @@ class GovernedRunnerModel(BaseChatModel):
     observed_states: list = Field(default_factory=list)
     provider: str = "anthropic"
     protocol: str = "anthropic"
-    model_name: str = "claude-sonnet-4-6"
+    # The API billing integration also instantiates this fixture against the default route.
+    model_name: str = "nghi/claude-sonnet-4.6"
     profile: dict[str, int] = {"max_output_tokens": 4096, "context_window_tokens": 1000000}
 
     @property
@@ -122,7 +126,7 @@ def setup_governed_runner(monkeypatch):
     """Configure governed routes and legacy tool adapter for runner tests."""
     config = {
         "routes": {
-            "primary": {"provider": "anthropic", "protocol": "anthropic", "model": "claude-sonnet-4-6", "options": {"max_output_tokens": 4096, "context_window_tokens": 1000000}},
+            "primary": {"provider": "anthropic", "protocol": "anthropic", "model": "nghi/claude-sonnet-4.6", "options": {"max_output_tokens": 4096, "context_window_tokens": 1000000}},
         },
         "roles": {
             "default": "primary",
@@ -225,7 +229,7 @@ def test_runner_fails_closed_when_paid_admission_security_denials_raised(monkeyp
         calls: list = Field(default_factory=list)
         provider: str = "anthropic"
         protocol: str = "anthropic"
-        model_name: str = "claude-sonnet-4-6"
+        model_name: str = "nghi/claude-sonnet-4.6"
         profile: dict[str, int] = {"max_output_tokens": 4096, "context_window_tokens": 1000000}
 
         @property

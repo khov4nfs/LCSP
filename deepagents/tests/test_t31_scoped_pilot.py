@@ -26,9 +26,11 @@ from middleware.failure_policy import PaidAdmissionError
 from middleware.paid_admission import TokenPolicy, TokenRunBudget, fingerprint, recover_admission, request_identity
 from middleware.usage_metering import (
     AgentRoleMiddleware, AgentRunState, UsageMeteringMiddleware, activate_agent_run_state,
+    activate_model_step,
 )
 from middleware.usage_recovery import read_usage_evidence
 from model_policy import DEFAULT_ROUTES_FILE, build_model, load_model_routes, model_route_config, resolve_role
+from test_usage_metering import AdmittedFakeClient
 
 SALT = "c" * 64
 
@@ -39,11 +41,11 @@ TEST_PILOT_MODEL_ROUTES = {
             "provider": "apx",
             "protocol": "anthropic",
             "model": "claude-sonnet-4-6-free",
-            "options": {"max_output_tokens": 4096},
+            "options": {"max_output_tokens": 4096, "context_window_tokens": 1000000},
         },
-        "primary": {"provider": "miraiapi", "model": "model-gamma", "options": {"max_output_tokens": 4096}},
-        "fallback-01": {"provider": "google_genai", "model": "gemini-3.5-flash-lite", "options": {"max_output_tokens": 4096}},
-        "fallback-02": {"provider": "inception", "model": "model-delta", "options": {"max_output_tokens": 4096}},
+        "primary": {"provider": "miraiapi", "model": "model-gamma", "options": {"max_output_tokens": 4096, "context_window_tokens": 1000000}},
+        "fallback-01": {"provider": "google_genai", "model": "gemini-3.5-flash-lite", "options": {"max_output_tokens": 4096, "context_window_tokens": 1000000}},
+        "fallback-02": {"provider": "inception", "model": "model-delta", "options": {"max_output_tokens": 4096, "context_window_tokens": 1000000}},
     },
     "roles": {
         "default": "assessment",
@@ -89,8 +91,12 @@ def state_for(tmp_path, *models, expired=False):
         valid_from=now - 300, expires_at=now - 1 if expired else now + 180,
         maximum_calls=8, maximum_input_tokens=120000, maximum_output_tokens=16384, policies=policies)
     admission = MeasuredRunAdmission(tmp_path / "usage.sqlite3", budget, fingerprint(budget.model_dump(mode="json")))
-    return AgentRunState(run_id=budget.run_id, agent_role="assessment-root",
-                         assessment_id="11111111-1111-4111-8111-111111111111", admission=admission, bounded=True)
+    # Exercise the local ceiling behind server admission, with provider traffic still mocked.
+    state = AgentRunState(run_id=budget.run_id, agent_role="assessment-root",
+                         assessment_id="11111111-1111-4111-8111-111111111111", admission=admission, bounded=True,
+                         api_client=AdmittedFakeClient())
+    state.execution_lease_token = "pilot-fixture-lease"
+    return state
 
 
 def request(model, text="PRIVATE_PILOT_PROMPT"):
@@ -210,7 +216,7 @@ def test_unknown_attempt_exposure_blocks_fallback_before_another_physical_reques
     def bounded(req):
         return PilotInputBoundary().wrap_model_call(req, lambda measured:
             UsageMeteringMiddleware().wrap_model_call(measured, unanswered))
-    with activate_agent_run_state(state), pytest.raises(PaidAdmissionError, match="INPUT_LIMIT"):
+    with activate_agent_run_state(state), activate_model_step("pilot-fallback"), pytest.raises(PaidAdmissionError, match="INPUT_LIMIT"):
         ProviderFallbackMiddleware().wrap_model_call(request(first), bounded)
     ledger = recover_admission(state.admission.path, state.run_id)
     assert len(seen) == 1 and ledger["admittedAttempts"] == 1 and ledger["unresolvedAttempts"] == 1
@@ -261,7 +267,7 @@ def test_real_native_sdk_sends_one_mock_request_with_4096_cap_and_45_second_time
             return await req.model.ainvoke(req.messages, **req.model_settings)
         async def metered(req):
             return await UsageMeteringMiddleware().awrap_model_call(req, native_call)
-        with activate_agent_run_state(state):
+        with activate_agent_run_state(state), activate_model_step("pilot-async-native"):
             await PilotInputBoundary().awrap_model_call(request(model), metered)
     try:
         with pytest.raises(Exception):

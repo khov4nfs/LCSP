@@ -5064,6 +5064,8 @@ export const enPages = {
       detailApplicableSummaryOne: "Applicable · 1 linked evidence item",
       detailApplicableSummaryNone: "Applicable · no linked evidence",
       detailStepOriginal: "Original legal requirement",
+      // The primary quote stays visible while secondary passages can be expanded.
+      additionalLegalSources: "Additional legal sources",
       detailStepWhy: "Why this rule applies",
       detailStepEvidence: "Linked repository evidence",
       detailExcerptLabel: "{source} · excerpt",
@@ -5102,6 +5104,8 @@ export const enPages = {
       completedCount: "{count} completed responses in this assessment.",
       requiredTitle: "Information required",
       relatedObligation: "Related obligation · {rule}",
+      // Keep internal rule IDs out of the request list while a title is unavailable.
+      untitledObligation: "Assessment obligation",
       whyWeAsk: "Why we ask",
       yourAnswer: "Your answer",
       statusAnswered: "Answered",

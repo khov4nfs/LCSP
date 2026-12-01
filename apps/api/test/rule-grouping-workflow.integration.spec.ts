@@ -19,6 +19,7 @@ import {
 } from "../src/platform/localization/authored-localization.service.js";
 import {
   RULE_AUDIT_SCOPE_MODES,
+  AUTHORED_LOCALIZATION_CODES,
   AUTHORED_LOCALIZATION_ENTITIES,
   AUTHORED_LOCALIZATION_READINESS_STATES,
   type SubmitRuleAudit,
@@ -455,14 +456,18 @@ integration("persisted grouping proposal and independent review", () => {
         },
       ],
     };
-    expect(
-      (await audit.catalog(assessment.id, owner, tag, 0, 20, "en")).total,
-    ).toBe(0);
+    // Pending grouping leaves the rules visible, so their locale must be reviewed first.
+    await expect(
+      audit.catalog(assessment.id, owner, tag, 0, 20, "en"),
+    ).rejects.toMatchObject({
+      response: { problem: { code: AUTHORED_LOCALIZATION_CODES.INCOMPLETE } },
+    });
     await expect(
       audit.submit(assessment.id, owner, tag, {
         ...selected,
         scopeMode: RULE_AUDIT_SCOPE_MODES.FULL_RULE_SET,
-        rules: [],
+        // Full scope derives its rules from the pinned catalog, never the supplied list.
+        rules: selected.rules,
       }),
     ).rejects.toThrow();
     await expect(
@@ -512,22 +517,25 @@ integration("persisted grouping proposal and independent review", () => {
       20,
       "en",
     );
-    expect(ungroupedEn.total).toBe(0);
+    expect(ungroupedEn.total).toBe(2);
+    expect(ungroupedEn.groups).toEqual([]);
+    expect(ungroupedEn.groupingState).toBe(
+      RULE_CATALOG_REVIEW_STATES.REVIEW_REQUIRED,
+    );
+    expect(ungroupedEn.rules.map((entry) => entry.membership)).toEqual([
+      null,
+      null,
+    ]);
     expect(ungroupedEn.localizationState).toBe(
       AUTHORED_LOCALIZATION_READINESS_STATES.READY,
     );
-    const ungroupedVi = await audit.catalog(
-      assessment.id,
-      owner,
-      tag,
-      0,
-      20,
-      "vi",
-    );
-    expect(ungroupedVi.total).toBe(0);
-    expect(ungroupedVi.localizationState).toBe(
-      AUTHORED_LOCALIZATION_READINESS_STATES.REVIEW_REQUIRED,
-    );
+    await expect(
+      audit.catalog(assessment.id, owner, tag, 0, 20, "vi"),
+    ).rejects.toMatchObject({
+      response: { problem: { code: AUTHORED_LOCALIZATION_CODES.INCOMPLETE } },
+    });
+    // A selected audit uses the exact pinned versions even before group approval.
+    await audit.submit(assessment.id, owner, tag, selected);
     expect(
       await other.approve(id, submitted.membershipDigest, "reviewer", tag),
     ).toEqual({ state: RULE_CATALOG_REVIEW_STATES.APPROVED });
@@ -578,7 +586,6 @@ integration("persisted grouping proposal and independent review", () => {
     await expect(
       audit.catalog(assessment.id, "foreign-owner", tag, 0, 20, "en"),
     ).rejects.toThrow();
-    await audit.submit(assessment.id, owner, tag, selected);
     const items = await db.assessmentRuleAuditItem.findMany({
       where: { request: { assessmentId: assessment.id } },
     });

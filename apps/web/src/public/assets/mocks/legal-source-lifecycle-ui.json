@@ -208,7 +208,8 @@
     },
     "blockers": [
       "DOCUMENT_NOT_READY",
-      "INDEX_NOT_VALID"
+      "INDEX_NOT_VALID",
+      "OFFICIAL_CORPUS_REQUIRED"
     ],
     "canAddDocuments": true,
     "canActivate": false,

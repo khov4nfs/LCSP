@@ -13,6 +13,12 @@ from tools.common.capabilities.platform.api_client import WorkerApiClient
 
 def main():
     base, key, run_id, revision, outcome = sys.argv[1:6]
+    # The official-source vertical supplies the already source-bound technical control packet.
+    # Keep the generic selected-rule fixture for its existing synthetic callers.
+    packet = (
+        json.loads(Path(sys.argv[6]).read_text(encoding="utf-8"))
+        if len(sys.argv) > 6 else None
+    )
     api = WorkerApiClient(base, key)
     model = SelectedFixtureModel()
     # Only provider governance and event transport are faked. Claims, receipts and completions use real HTTP.
@@ -111,6 +117,8 @@ def main():
                     ],
                 },
             }
+            if packet is not None:
+                args = packet
             return ChatResult(
                 generations=[
                     ChatGeneration(
@@ -129,6 +137,12 @@ def main():
             )
 
         model._generate = succeed
+    if packet is not None:
+        # Use the registered instructions and real worker callbacks for the official-source vertical.
+        result = selected_rule.run_selected_rule_preparation(api, run_id, model=model)
+        assert result["state"] == outcome, result
+        assert len(model.calls) == 1
+        return
     with TemporaryDirectory(prefix="lcsp369-instructions-") as directory:
         instruction_source_inventory.ROOT = Path(directory)
         asset = Path(directory, "instructions/candidates/r1/preparation.selected.txt")

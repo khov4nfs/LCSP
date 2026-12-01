@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { CAPTURES } from "./capture-routes";
+// Use the emitted extension so NodeNext resolves the capture fixture.
+import { CAPTURES } from "./capture-routes.js";
 
 const WIDTHS = [
   { width: 1440, height: 900 },

@@ -4494,6 +4494,8 @@ export type PagesMessages = {
       detailApplicableSummaryOne: string;
       detailApplicableSummaryNone: string;
       detailStepOriginal: string;
+      /** Disclosure for additional pinned Findings citations. */
+      additionalLegalSources: string;
       detailStepWhy: string;
       detailStepEvidence: string;
       detailExcerptLabel: string;
@@ -4531,6 +4533,8 @@ export type PagesMessages = {
       completedCount: string;
       requiredTitle: string;
       relatedObligation: string;
+      /** Customer-facing fallback when the pinned catalog has no display title. */
+      untitledObligation: string;
       whyWeAsk: string;
       yourAnswer: string;
       statusAnswered: string;

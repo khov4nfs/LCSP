@@ -47,11 +47,12 @@ from middleware.provider_fallback import (
 )
 from middleware.token_fallback import TokenFallbackMiddleware
 from middleware.usage_metering import (
-    AgentRunState,
     UsageMeteringMiddleware,
     activate_agent_run_state,
+    activate_model_step,
 )
 from provider_credentials import credential_init_kwargs
+from test_usage_metering import AdmittedFakeClient, _state
 
 GOOGLE_KEY_SLOTS = "google-slot-0-test-token,google-slot-1-test-token,google-slot-2-test-token"
 
@@ -333,7 +334,8 @@ async def test_typed_auth_opens_provider_circuit_and_later_calls_skip_that_provi
         def __init__(self, provider: str, model_name: str = "future-model-v99"):
             self.provider = provider
             self.model_name = model_name
-            self.profile = {"max_output_tokens": 65536}
+            # This fake remains inside the normal metering and admission boundary.
+            self.profile = {"max_output_tokens": 65536, "context_window_tokens": 1000000}
 
     class _FakeRequest:
         def __init__(self, model):
@@ -344,20 +346,13 @@ async def test_typed_auth_opens_provider_circuit_and_later_calls_skip_that_provi
         def override(self, **kwargs):
             return _FakeRequest(kwargs.get("model", self.model))
 
-    class UsageClient:
-        def __init__(self):
-            self.payloads = []
-
-        def post_settled_usage(self, payload):
-            self.payloads.append(payload)
-
     monkeypatch.setattr(fallback_module, "fallback_model", lambda config: _FakeModel(config.provider, config.model))
-    client = UsageClient()
-    session = AgentRunState(
-        api_client=client,
+    client = AdmittedFakeClient()
+    session = _state(
+        client,
         assessment_id="assessment-typed-auth",
         run_id="run-typed-auth",
-        agent_role="investigator",
+        role="investigator",
     )
     provider_calls = []
 
@@ -377,29 +372,30 @@ async def test_typed_auth_opens_provider_circuit_and_later_calls_skip_that_provi
     request = _FakeRequest(_FakeModel("google_genai"))
 
     with activate_agent_run_state(session):
-        for _ in range(2):
-            if asynchronous:
-                async def metered(next_request):
-                    return await billing.awrap_model_call(next_request, async_provider_handler)
+        for index in range(2):
+            with activate_model_step(f"typed-auth-{index}"):
+                if asynchronous:
+                    async def metered(next_request):
+                        return await billing.awrap_model_call(next_request, async_provider_handler)
 
-                result = await fallback.awrap_model_call(request, metered)
-            else:
-                result = fallback.wrap_model_call(
-                    request,
-                    lambda next_request: billing.wrap_model_call(next_request, provider_handler),
-                )
+                    result = await fallback.awrap_model_call(request, metered)
+                else:
+                    result = fallback.wrap_model_call(
+                        request,
+                        lambda next_request: billing.wrap_model_call(next_request, provider_handler),
+                    )
             assert isinstance(result, ModelResponse)
 
     # Google is tried once, its run-scoped circuit opens, and the next call skips it.
     assert provider_calls == ["google_genai", "apx", "apx"]
     assert session.provider_route_disabled(route_key("google_genai", "future-model-v99", "google_genai")) is True
-    assert [(payload.provider, payload.attemptStatus) for payload in client.payloads] == [
+    assert [(payload.provider, payload.attemptStatus) for payload in client.attempts] == [
         ("GOOGLE_GENAI", "STARTED"), ("GOOGLE_GENAI", "OUTCOME_UNKNOWN"),
         ("APX", "STARTED"), ("APX", "COMPLETED"),
         ("APX", "STARTED"), ("APX", "COMPLETED"),
     ]
     completed = [payload for payload in client.payloads if payload.attemptStatus == "COMPLETED"]
-    assert len({payload.invocationId for payload in client.payloads}) == len(provider_calls)
+    assert len({payload.invocationId for payload in client.attempts}) == len(provider_calls)
     assert [payload.inputTokensIncludingCache for payload in completed] == ["3", "3"]
     assert [payload.outputTokens for payload in completed] == ["2", "2"]
     assert all(payload.totalTokens is None for payload in client.payloads if payload not in completed)

@@ -7,32 +7,24 @@ from conftest import use_model_routes
 from middleware import usage_metering
 from middleware.token_fallback import TokenFallbackMiddleware
 from middleware.usage_metering import (
-    AgentRunState,
     UsageMeteringMiddleware,
     activate_agent_run_state,
+    activate_model_step,
     provider_usage_telemetry,
 )
-from orchestration.agent_stream import (
-    AgentStreamSession,
-    activate_agent_stream,
-)
+from orchestration.agent_stream import AgentStreamSession
+from test_usage_metering import AdmittedFakeClient, _request, _state
 
 
 @pytest.fixture(autouse=True)
 def _model_routes(monkeypatch):
+    # Exercise real metering and telemetry behind the offline admission client.
     use_model_routes(
         monkeypatch,
-        {"routes": {"a": {"provider": "apx", "model": "future-model-v9"}},
+        {"routes": {"a": {"provider": "apx", "model": "future-model-v9",
+                            "options": {"context_window_tokens": 10000, "max_output_tokens": 4096}}},
          "roles": {"default": "a"}},
     )
-
-
-class Client:
-    def __init__(self):
-        self.payloads = []
-
-    def post_settled_usage(self, payload):
-        self.payloads.append(payload)
 
 
 def _message(usage=None, text="hello", **kwargs):
@@ -50,16 +42,11 @@ def _run(handlers, monkeypatch):
         "publish_agent_stream_event",
         lambda event_type, **fields: events.append((event_type, fields)),
     )
-    session = AgentRunState(
-        api_client=Client(), assessment_id="a", run_id="r",
-        agent_role="ASSESSMENT_ROOT",
-    )
-    request = SimpleNamespace(
-        model=SimpleNamespace(provider="apx", model_name="future-model-v9")
-    )
+    session = _state(AdmittedFakeClient(), role="assessment-root")
     outcomes = []
     with activate_agent_run_state(session):
-        for handler in handlers:
+        for index, handler in enumerate(handlers):
+            request = _request("apx", "future-model-v9", logical_operation_id=f"telemetry-{index}")
             try:
                 outcomes.append(UsageMeteringMiddleware().wrap_model_call(request, handler))
             except RuntimeError as error:
@@ -251,13 +238,8 @@ def _stepped(handlers, monkeypatch):
         "publish_agent_stream_event",
         lambda event_type, **fields: events.append((event_type, fields)),
     )
-    session = AgentRunState(
-        api_client=Client(), assessment_id="a", run_id="r",
-        agent_role="ASSESSMENT_ROOT",
-    )
-    request = SimpleNamespace(
-        model=SimpleNamespace(provider="apx", model_name="future-model-v9")
-    )
+    session = _state(AdmittedFakeClient(), role="assessment-root")
+    request = _request("apx", "future-model-v9")
 
     def attempts(req):
         result = None
@@ -271,7 +253,7 @@ def _stepped(handlers, monkeypatch):
             raise RuntimeError("all routes failed")
         return result
 
-    with activate_agent_run_state(session):
+    with activate_agent_run_state(session), activate_model_step("telemetry-step"):
         try:
             AgentRoleMiddleware("ASSESSMENT_ROOT").wrap_model_call(request, attempts)
         except RuntimeError:
