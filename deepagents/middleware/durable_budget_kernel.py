@@ -96,7 +96,7 @@ class WorkloadCumulativeUsage:
     estimated_diagnostic_output_tokens: int = 0
 
 
-def resolve_workload_limits(scope: str) -> WorkloadBudgetLimits:
+def resolve_workload_limits(scope: str, *, admin_metered: bool = False) -> WorkloadBudgetLimits:
     """Business purpose: Resolve authoritative budget limits for a canonical workload scope.
 
     Business rules:
@@ -105,11 +105,12 @@ def resolve_workload_limits(scope: str) -> WorkloadBudgetLimits:
     - Rule Set Preparation has no cumulative output-token quota; max_output_tokens is permanently None for RULE_SET_PREPARATION.
     - Assessment Root preserves support for its explicitly configured LCSP_ASSESSMENT_MAX_OUTPUT_TOKENS ceiling.
     - Unconfigured limits resolve to None (unconstrained cumulative quota), eliminating arbitrary default pauses.
+    - Active Admin work identified by the trusted server claim has no cumulative call/token limits; no-progress diagnostics and provider admission remain independent.
     - Malformed configurations raise ValueError to prevent silent permissive or restrictive execution.
 
     Execution flow:
     1. Determine workload scope prefix (LCSP_RSP for RULE_SET_PREPARATION, LCSP_ASSESSMENT otherwise).
-    2. Read configured limits from environment with None fallback; max_output_tokens is permanently None for RULE_SET_PREPARATION.
+    2. For server-authorized Admin work return unconstrained call/token limits; otherwise read the configured limits with None fallback. max_output_tokens is permanently None for RULE_SET_PREPARATION.
     3. Return immutable WorkloadBudgetLimits.
 
     Failure cases:
@@ -119,6 +120,11 @@ def resolve_workload_limits(scope: str) -> WorkloadBudgetLimits:
     - Pure function; reads process environment without state changes.
     """
     prefix = "LCSP_RSP" if scope == RULE_SET_PREPARATION_SCOPE else "LCSP_ASSESSMENT"
+    # Why: Stale customer quota configuration must not block authorized Admin work.
+    # How: Resolve only diagnostic configuration for a trusted metered Admin claim.
+    # Invariant: This does not alter provider token bounds or financial admission.
+    if admin_metered:
+        return WorkloadBudgetLimits(None, None, None, None, _parse_positive_int(f"{prefix}_NO_PROGRESS_LIMIT", None))
     return WorkloadBudgetLimits(
         max_model_calls=_parse_positive_int(f"{prefix}_MAX_MODEL_CALLS", None),
         max_input_tokens=_parse_positive_int(f"{prefix}_MAX_INPUT_TOKENS", None),

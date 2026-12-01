@@ -30,8 +30,7 @@ from evals.run_manifest import build_runtime_manifest, checked_in_skill_hashes, 
 from langchain_core.messages import ToolMessage
 from langgraph.runtime import Runtime
 from middleware.failure_policy import NoProgressDetected
-from middleware.agent_run_budget import AgentRunBudgetMiddleware, _positive_env
-from middleware.approved_instructions import ApprovedModelCallLimitMiddleware
+from middleware.agent_run_budget import AgentRunBudgetMiddleware
 from middleware.model_governance import MODEL_GOVERNANCE_MIDDLEWARE, governed_summarization_middleware
 from middleware.usage_metering import AgentRoleMiddleware
 from orchestration.agent_stream import publish_agent_stream_event
@@ -47,7 +46,6 @@ from rule_set_preparation.source_graph import GRAPH_TOOL_NAMES, build_source_gra
 
 RULE_SET_PREPARATION_ROLE = "rule-set-preparation"
 CLAIM_AUTHOR_ROLE = "claim-author"
-CLAIM_AUTHOR_MODEL_CALLS = 16
 READ_ONLY_TOOLS = ["ls", "glob", "grep", "read_file"]
 _PROFILE_LOCK = threading.RLock()
 logger = get_logger(__name__)
@@ -510,7 +508,7 @@ def claim_author_subagent(context, model, backend, budget):
 
     Business rules:
     - The prompt assigns one claims subtree; filesystem permissions allow writes throughout /work. The only governed mutation is `commit_claims`; both skill tools are read-only.
-    - It must not delegate, finalize, validate or submit; the configured model-call limit ends a stuck child for coordinator reassignment.
+    - It must not delegate, finalize, validate or submit; shared workload admission and native graph safeguards remain authoritative, not an arbitrary per-child call allowance.
 
     Execution flow:
     1. Bind the claim-author model, run context, filesystem and budget middleware.
@@ -518,7 +516,7 @@ def claim_author_subagent(context, model, backend, budget):
     3. Return the subagent specification for the parent coordinator.
 
     Failure cases:
-    - Middleware/model configuration errors propagate during agent construction; the configured run limit terminates repeated child calls.
+    - Middleware/model configuration errors propagate during construction; governed validation and runtime safeguards still reject invalid or stalled work.
 
     Side effects:
     - Creates an in-memory subagent configuration; the child may later write its assigned claim file and commit it through governed tools.
@@ -534,9 +532,10 @@ def claim_author_subagent(context, model, backend, budget):
     return {"name": "claim-author", "mode": "isolated", "description": "Read one whole assigned Article, write its claim file and commit it; return one summary line.",
         "model": model, "tools": [t for t in child_skills if t.name in allowed_child_tools],
         "system_prompt": child_prompt + child_assignment,
-        # A child stuck in a fix loop re-sends its whole history every turn (measured: one child spent 3.9M tokens on two Articles). After
-        # this many model calls it ends; the coordinator's next discovery_status reassigns the Article to a fresh, small context.
-        "middleware": [preparation_filesystem(backend, files=True), budget, ApprovedModelCallLimitMiddleware(run_limit=CLAIM_AUTHOR_MODEL_CALLS, exit_behavior="end"),
+        # Why: A fixed child call count can interrupt legitimate Article authoring.
+        # How: Share the parent workload admission and retain summarization and governed tools.
+        # Invariant: No additional permissions, completion authority or provider-bound bypass is granted.
+        "middleware": [preparation_filesystem(backend, files=True), budget,
             governed_summarization_middleware(model, backend=backend, role=RULE_SET_PREPARATION_ROLE, system_prompt=child_prompt + child_assignment,
                 receipt_context=lambda: {"run_id": context.run_id, "component": CLAIM_AUTHOR_ROLE, "locale": context.response_language, "pins": preparation_source_pins(context)},
                 receipt_sink=lambda manifest: context.model_facing_manifests.update({manifest["manifestSha256"]: manifest})),
@@ -655,7 +654,13 @@ def create_rule_set_preparation_agent(
         RULE_SET_PREPARATION_SCOPE,
         resolve_workload_limits,
     )
-    workload_limits = resolve_workload_limits(RULE_SET_PREPARATION_SCOPE)
+    # Why: The server-claimed active Admin is metered but not subject to account quotas.
+    # How: Apply the same trusted claim policy as the runner physical admission boundary.
+    # Invariant: Missing/legacy authority keeps the ordinary configured limits.
+    workload_limits = (
+        resolve_workload_limits(RULE_SET_PREPARATION_SCOPE, admin_metered=True)
+        if context.admin_metered else resolve_workload_limits(RULE_SET_PREPARATION_SCOPE)
+    )
     run_quotas = {
         "model_calls": workload_limits.max_model_calls,
         "input_tokens": workload_limits.max_input_tokens,

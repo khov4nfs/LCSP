@@ -74,6 +74,15 @@ describe("runtime control registration", () => {
       allowed: true,
       adminOwner: true,
     },
+    {
+      name: "active admin owner with legacy cumulative token pause",
+      availableCredits: 0n,
+      balanceMicrocredits: 0n,
+      accountingUnitVersion: 2,
+      allowed: true,
+      adminOwner: true,
+      budgetReason: ASSESSMENT_BUDGET_REASONS.TOKEN_LIMIT_EXCEEDED,
+    },
   ])(
     "applies billing policy for $name before Continue from payment pause",
     async ({
@@ -82,6 +91,7 @@ describe("runtime control registration", () => {
       accountingUnitVersion,
       allowed,
       adminOwner,
+      budgetReason,
     }) => {
       // Top-up alone does not resume work; customer Continue requires a fresh wallet read.
       const updateMany = jest
@@ -127,7 +137,7 @@ describe("runtime control registration", () => {
             lifecycleState: "PAUSED",
             runtime: { executionState: "PAUSED", checkpointId: "cp-1" },
             blockerReference: {
-              reason: ASSESSMENT_BUDGET_REASONS.PAYMENT_REQUIRED,
+              reason: budgetReason ?? ASSESSMENT_BUDGET_REASONS.PAYMENT_REQUIRED,
             },
             domainCase: {
               repositorySnapshotId: "snap-1",

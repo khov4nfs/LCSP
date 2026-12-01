@@ -6,6 +6,7 @@ import {
   CLAIM_PREPARATION_PHASES as P,
   ruleSetPreparationLegalSourceBundleSchema,
 } from "@lcsp/contracts/compliance-rule-set";
+import { AUTH_ACCOUNT_STATUSES, AUTH_USER_ROLES } from "@lcsp/contracts/auth";
 import { HttpStatus } from "@nestjs/common";
 import { CommandHandler, type ICommandHandler } from "@nestjs/cqrs";
 import {
@@ -52,7 +53,7 @@ export class ClaimRuleSetPreparationHandler implements ICommandHandler<ClaimRule
    * 2. Claim a queued run or refresh an expired running lease, clearing the prior review operation as part of the transition.
    * 3. Expire prior leases for in-review units, load the run's Legal Source documents and frozen inventory, and export the pinned graph.
    * 4. Aggregate durable LLM usage into measured token totals and count unmeasured physical attempts into cumulativeUsage.
-   * 5. Map the pinned source and run state into the validated worker bundle.
+   * 5. Resolve metered Admin authority from the persisted requester and map the pinned source and run state into the validated worker bundle.
    *
    * Failure cases:
    * - A missing run returns not found; an unsupported contract, active competing claim, or already-published run returns a preparation conflict.
@@ -144,9 +145,18 @@ export class ClaimRuleSetPreparationHandler implements ICommandHandler<ClaimRule
         },
         data: { leaseExpiresAt: now },
       });
-      return { run };
+      // Why: Only the active Admin bound to this persisted run is exempt from account quotas.
+      // How: Resolve role and access status from the database, not the worker request.
+      // Invariant: SYSTEM, missing accounts and ordinary users do not acquire Admin authority.
+      const requester = run.requestedBy === "SYSTEM" ? null : await tx.user.findUnique({
+        where: { id: run.requestedBy },
+        select: { role: true, accessStatus: true },
+      });
+      const adminMetered = requester?.role === AUTH_USER_ROLES.admin &&
+        requester.accessStatus === AUTH_ACCOUNT_STATUSES.active;
+      return { run, adminMetered };
     });
-    const { run } = admission;
+    const { run, adminMetered } = admission;
     const state = PrismaAgentExecutionState.RUNNING;
 
     const legalSource = await this.prisma.legalSourceVersion.findUniqueOrThrow({
@@ -229,6 +239,8 @@ export class ClaimRuleSetPreparationHandler implements ICommandHandler<ClaimRule
         ? (await this.graph.export(legalSource.id, pinned))!
         : await this.graph.materialize(legalSource.id),
       preparationRunId: run.id,
+      // Server-derived account policy is consumed only by worker quota resolution.
+      adminMetered,
       executionContract: run.executionContract,
       // Vi is the explicit server-owned Preparation locale until per-run
       // responseLanguage is persisted and selected through an authorized flow.

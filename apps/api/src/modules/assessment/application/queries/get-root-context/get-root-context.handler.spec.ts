@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { AUTH_ACCOUNT_STATUSES, AUTH_USER_ROLES } from "@lcsp/contracts/auth";
 import { describe, expect, it, jest } from "@jest/globals";
 import {
   ASSESSMENT_LIFECYCLE_STATES,
@@ -128,6 +129,7 @@ describe("GetRootContextHandler locale authority", () => {
         aggregate: jest.fn<() => Promise<any>>().mockResolvedValue(null),
       },
       assessment: {
+        findUnique: jest.fn<() => Promise<any>>().mockResolvedValue({ owner: { role: AUTH_USER_ROLES.customer, accessStatus: AUTH_ACCOUNT_STATUSES.active } }),
         update: jest.fn<() => Promise<any>>().mockResolvedValue({}),
       },
     };
@@ -406,6 +408,24 @@ describe("GetRootContextHandler locale authority", () => {
     expect(result.humanRequests?.map((row) => row.requestId)).toEqual([
       sharedRequest.requestId,
     ]);
+  });
+
+  it.each([AUTH_USER_ROLES.admin, AUTH_USER_ROLES.customer])("enforces owner-bound cumulative quota policy for %s", async (role) => {
+    const previous = process.env.LCSP_ASSESSMENT_MAX_MODEL_CALLS;
+    process.env.LCSP_ASSESSMENT_MAX_MODEL_CALLS = "1";
+    try {
+      const f = createFixture();
+      f.tx.assessment.findUnique.mockResolvedValue({ owner: { role, accessStatus: AUTH_ACCOUNT_STATUSES.active } });
+      f.tx.llmUsageEvent.aggregate.mockResolvedValue({ _count: { id: 5 }, _sum: { inputTokens: 500n, outputTokens: 50n, totalTokens: 550n } });
+      const result = await f.handler.execute(new GetRootContextQuery(assessmentId, leaseToken, correlationId));
+      const admin = role === AUTH_USER_ROLES.admin;
+      expect(result.budgetState?.status).toBe(admin ? "ADMITTED" : "EXHAUSTED");
+      expect(result.budgetState?.limits.maxModelCalls).toBe(admin ? null : 1);
+      expect(result.budgetState?.cumulativeUsage.totalTokens).toBe(550);
+    } finally {
+      if (previous === undefined) delete process.env.LCSP_ASSESSMENT_MAX_MODEL_CALLS;
+      else process.env.LCSP_ASSESSMENT_MAX_MODEL_CALLS = previous;
+    }
   });
 
   it("computes durable cumulative budget state from llmUsageEvent", async () => {

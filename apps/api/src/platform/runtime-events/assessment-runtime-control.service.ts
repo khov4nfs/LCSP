@@ -242,6 +242,7 @@ export class AssessmentRuntimeControlService {
    * - Stop is accepted only when the current execution turn is running, and will pause at the next native checkpoint boundary.
    * - Resume is accepted only when the current execution is stopped and paused with valid snapshot and pins; every repository pinned to the assessment must still have its exact assessment-owned snapshot.
    * - A PAYMENT_REQUIRED pause requires a spendable owner wallet unless the owner is an active administrator; payment itself never resumes work.
+   * - An active Admin owner can Continue from a legacy cumulative quota pause without a budget extension; all checkpoint and ownership requirements still apply.
    * - Only `ADMIN` actors may supply `budgetExtension`; non-admins are rejected with `403 Forbidden`.
    * - Admin overrides carrying `idempotencyKey` replay cleanly on matching request fingerprints and fail with `409 IDEMPOTENCY_CONFLICT` on mutated fingerprints.
    * - If `expectedVersion` is supplied, it must match the current extension version (0 when none exists) or fail with `409 Conflict`; repeated extensions must have strictly increasing version numbers and append historical extensions to an immutable lineage array.
@@ -635,8 +636,13 @@ export class AssessmentRuntimeControlService {
           activeExtension = existingExtension;
         }
 
+        // Why: A legacy account quota must not trap an active Admin-owned assessment.
+        // How: Apply the persisted owner policy, never the caller role alone.
+        // Invariant: Customers still require their applicable extension; all checkpoint checks above remain mandatory.
         if (
           isBudgetExhausted &&
+          !(assessment.owner?.role === AUTH_USER_ROLES.admin &&
+            assessment.owner.accessStatus === AUTH_ACCOUNT_STATUSES.active) &&
           !activeExtension &&
           !blockerRef?.budgetExtended
         ) {

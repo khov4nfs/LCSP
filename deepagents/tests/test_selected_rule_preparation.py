@@ -103,6 +103,21 @@ def runtime_assets(tmp_path, monkeypatch):
     instructions.clear_runtime_bundle_cache()
 
 
+def test_selected_preparation_does_not_install_account_call_quota(runtime_assets, monkeypatch):
+    # A stale account allowance must not be passed into the Admin selected-rule graph.
+    monkeypatch.setenv("LCSP_RSP_MAX_MODEL_CALLS", "1")
+    real_create_agent = selected_rule.create_agent
+    captured = {}
+    def capture(**kwargs):
+        captured.update(kwargs)
+        return real_create_agent(**kwargs)
+    monkeypatch.setattr(selected_rule, "create_agent", capture)
+    result = selected_rule.run_selected_rule_preparation(SelectedFixtureApi(), "admin-selected", model=SelectedFixtureModel())
+    assert result["state"] == "SUCCEEDED"
+    middleware = next(m for m in captured["middleware"] if isinstance(m, selected_rule.AgentRunBudgetMiddleware))
+    assert middleware.run_quotas == {}
+
+
 def test_native_selected_graph_refreshes_instruction_cache_and_processes_only_one_rule(runtime_assets):
     old_process_view = instructions.production_runtime_bundle()
     runtime_assets.write_text("Instruction snapshot two", encoding="utf-8")

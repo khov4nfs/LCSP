@@ -55,6 +55,21 @@ def test_resolve_workload_limits_defaults(monkeypatch):
     assert root_limits_configured.max_output_tokens == 75000
 
 
+def test_admin_preparation_ignores_stale_account_limits_but_keeps_usage(monkeypatch):
+    # Admin claim authority removes cumulative quotas, not diagnostic observation.
+    for suffix in ("MAX_MODEL_CALLS", "MAX_INPUT_TOKENS", "MAX_TOTAL_TOKENS"):
+        monkeypatch.setenv(f"LCSP_RSP_{suffix}", "1")
+    monkeypatch.setenv("LCSP_RSP_NO_PROGRESS_LIMIT", "2")
+    admin = resolve_workload_limits(RULE_SET_PREPARATION_SCOPE, admin_metered=True)
+    ordinary = resolve_workload_limits(RULE_SET_PREPARATION_SCOPE)
+    usage = WorkloadCumulativeUsage(model_calls=20, input_tokens=200, output_tokens=100, total_tokens=300)
+    assert (admin.max_model_calls, admin.max_input_tokens, admin.max_output_tokens, admin.max_total_tokens) == (None, None, None, None)
+    assert admin.no_progress_limit == 2
+    assert evaluate_workload_admission(admin, usage) == (True, None)
+    assert evaluate_workload_admission(ordinary, usage) == (False, CALL_LIMIT_EXCEEDED)
+    assert usage.total_tokens == 300
+
+
 def test_unconstrained_workload_admission_exceeds_historical_limits(monkeypatch):
     monkeypatch.delenv("LCSP_ASSESSMENT_MAX_MODEL_CALLS", raising=False)
     monkeypatch.delenv("LCSP_ASSESSMENT_MAX_INPUT_TOKENS", raising=False)

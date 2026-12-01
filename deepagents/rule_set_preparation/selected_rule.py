@@ -205,7 +205,7 @@ def run_selected_rule_preparation(api: Any, run_id: str, *, model: Any | None = 
 
     Business rules:
     - Claim once before model work; use only the persisted selection input and a fresh context-pinned instruction snapshot.
-    - Existing role, model governance, usage metering and cancellation remain authoritative; the provider timeout bounds total graph time.
+    - Admin-selected preparation has no cumulative account call quota; existing role, model governance, usage metering and cancellation remain authoritative. The provider timeout bounds total graph time.
     - A rejected/ambiguous result callback never causes another paid invocation or a fabricated success; the only extra invocation is the bounded pre-settlement repair of a draft the API already proved invalid.
     Execution flow:
     1. Claim the selected run; stop duplicate delivery before model construction.
@@ -245,7 +245,10 @@ def run_selected_rule_preparation(api: Any, run_id: str, *, model: Any | None = 
                 model=model if model is not None else resolve_agent_model("rule-set-preparation"),
                 tools=[], system_prompt=content,
                 response_format=ToolStrategy(schema=schema, handle_errors=False),
-                middleware=[AgentRoleMiddleware("rule-set-preparation"), AgentRunBudgetMiddleware(run_quotas={"model_calls": _positive_env("LCSP_RSP_MAX_MODEL_CALLS", 4)}), *MODEL_GOVERNANCE_MIDDLEWARE],
+                # Why: Admin-selected preparation is platform work, not a customer token allowance.
+                # How: Keep quota-mode observation without a cumulative model-call ceiling.
+                # Invariant: Provider bounds, server admission, metering and bounded repairs remain active.
+                middleware=[AgentRoleMiddleware("rule-set-preparation"), AgentRunBudgetMiddleware(run_quotas={}), *MODEL_GOVERNANCE_MIDDLEWARE],
                 checkpointer=False,
             )
             # Why: Instruction receipts record revision and content; the stream must not assume
