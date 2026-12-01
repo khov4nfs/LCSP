@@ -266,7 +266,7 @@ jobs:
   python:
     name: Python worker checks
     needs: changes
-    if: needs.changes.outputs.python == 'true'
+    if: github.event_name == 'pull_request' && needs.changes.outputs.python == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
