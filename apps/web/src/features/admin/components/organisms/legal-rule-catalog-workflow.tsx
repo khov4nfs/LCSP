@@ -39,7 +39,7 @@ import {
 } from "@lcsp/contracts/legal-rule-catalog";
 import { FileTextIcon, Trash2Icon, UploadIcon } from "lucide-react";
 import { useSearchParams } from "next/navigation";
-import { useMemo, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import {
   LEGAL_RULE_FILTER_ALL,
   LEGAL_RULE_FILTER_PREPARED_WITH_ASSESSMENT_RULES,
@@ -382,25 +382,15 @@ export function LegalRuleCatalogWorkflow({
     }
   }
 
-  const workflowActivationDrifted = useMemo(
-    () =>
-      activationConfirming &&
-      hasWorkflowActivationSnapshotDrifted(
-        workflowActivationSnapshot,
-        rules.data?.items,
-        catalogId,
-        rules.data?.catalogRevision,
-        currentActiveRuleSet?.ruleSetVersionId ?? null,
-      ),
-    [
-      activationConfirming,
+  const workflowActivationDrifted =
+    activationConfirming &&
+    hasWorkflowActivationSnapshotDrifted(
       workflowActivationSnapshot,
       rules.data?.items,
-      rules.data?.catalogRevision,
       catalogId,
-      currentActiveRuleSet?.ruleSetVersionId,
-    ],
-  );
+      rules.data?.catalogRevision,
+      currentActiveRuleSet?.ruleSetVersionId ?? null,
+    );
 
   /**
    * Business purpose: Pin the current catalog revision, active Rule Set identity, and selected result versions when opening activation confirmation.
