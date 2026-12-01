@@ -1,0 +1,43 @@
+# Governed Recursive Harness Optimization for Legal Compliance Agents
+
+## Scope and decision
+
+Port the Propose–Probe–Compose research method, not the upstream executor or a new runtime. The existing native Deep Agents and LangGraph, production instruction inventory and legal-source/rule-set lifecycle remain authoritative. This change is an offline synthetic research foundation. No customer assessment, production prompt, model route, middleware, sandbox, legal source, approved rule or completion gate is changed.
+
+## Executable foundation
+
+The research package under `deepagents/harness_optimization` uses the existing canonical `evals.run_manifest.stable_hash`. It implements immutable content-addressed overlays, pinned execution configuration, a closed failure vocabulary, two catalog-based editors, four paired synthetic arms, selective composition, re-probe, baseline rollback, bounded executions and candidate-only experience. Catalog entries target existing instruction inventory identities. They are not loaded by production. The synthetic executor models the expected removal of failure categories; it is a control-flow test, **not a measurement of model behavior or legal quality**. Unknown guidance, arbitrary trace text and LIVE mode are not accepted by the research input schema. The experiment report records synthetic receipts; provider tokens, cost and latency are unknown rather than fabricated.
+
+Run from `deepagents`: `uv run pytest tests/test_harness_optimization.py -v`.
+
+## Architecture and integration boundary
+
+Execution Harness stays unchanged. Improvement Harness operates only on public synthetic fixtures in this revision. The release status is unconditionally BLOCKED; no promotion API, production write path or provider adapter is supplied. Research version identity binds the baseline pins and resolved catalog text; runtime pinning across native checkpoint/resume is a subsequent integration requirement. An actual adapter must capture real model identity, prompt/skill/tool contents and immutable snapshots via the existing run-manifest machinery, not trust caller assertions.
+
+Legal Preparation is the first live target, followed by applicability, repository retrieval, Assessment Root and HITL. Real editors must produce structured changes only within reviewed inventory targets; scripts, middleware, policy, source authority, permissions and completion controls are outside the mutation boundary. Model-facing DEV input must use the P12 evaluation boundary; HOLDOUT labels and independent scorer must remain in a separate trusted execution context. Do not pass raw customer traces or repository content to a shared improvement library. Candidate lessons here are local report records, not verified persistent memory.
+
+## Evaluation and release
+
+Reuse LCSP-402 official Vietnamese corpus, XTRAREG-VN, P12 comparative evaluation, P13 repository retrieval, P14 legal reasoning, P19 context retention and LCSP-406 delegation work. Integrate the existing `rule_set_preparation.reviewed_eval_gate` and P12 LIVE admission before any provider dispatch. PR #670 interim archive acknowledgement is not independent legal gold review or proof of a live paired run. Do not bypass these prerequisites.
+
+Required live evidence: exact independent gold approval and externally pinned review revision, authorized provider budget, matched model/input/configuration and receipts, DEV and untouched HOLDOUT, independent legal evaluation, all negative controls, no security regression, reviewed version diff and rollback evidence. Measure semantic fidelity, obligation recall, applicability F1, evidence recall, citation correctness, unsupported claims, false positive/negative violations, unnecessary HITL, actual tokens, latency and provider cost. No synthetic metric may be represented as legal accuracy.
+
+## Implementation status and remaining acceptance
+
+| Work | Status |
+| --- | --- |
+| H01 mutation boundary | Offline closed catalog; production audit remains |
+| H02 manifest/pinning | Offline manifest; actual runtime/resume binding remains |
+| H03 trace classification | Synthetic typed categories only; sanitized real trace acquisition remains |
+| H04 editors | Deterministic catalog selectors; model-backed editors remain |
+| H05 optimization engine | Four-arm offline loop with selective composition and re-probe |
+| H06 XTRAREG-VN | Blocked: reviewed gold and authorized live adapter |
+| H07 promotion gate | Unconditionally blocked; independent release integration remains |
+| H08 experience library | Candidate-only report entries; verified persistence remains |
+| H09–H12 applicability, root, retrieval, HITL | Guidance targets only; native evaluations remain |
+| H13 adaptive recursion | One iteration with execution ceiling; actual adaptive cost controls remain |
+| H14 rollback/reproducibility | Offline baseline rollback and content identity; production registry remains |
+| H15 security regression | Focused input/mutation negative controls; full integration security suite remains |
+| H16 report and SRS/SDS | This design/status report; comparative live results and formal alignment remain |
+
+No production enablement is permitted until all twelve acceptance criteria are verified. Keep this change in one PR; follow-up work belongs on the same branch while the PR remains open.
