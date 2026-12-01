@@ -157,3 +157,100 @@ def test_component_registry_uses_closed_component_guidance(tmp_path):
                               evidence="d" * 64, common_pins="b" * 64)
     registry.put_lesson(lesson)
     assert registry.matching_lessons(baseline) == (lesson,)
+
+
+@pytest.mark.parametrize("optimized", [False, True])
+def test_native_component_calls_use_scoped_skills_child_and_memory(tmp_path, optimized):
+    from assessment_root.agent import create_assessment_root_agent
+    from assessment_root.learning import HEURISTIC_AUTHORITY, LEARNING_NAMESPACE, promote_reviewed_heuristic
+    from assessment_root.researcher import RESEARCHER_NAME
+    from assessment_root.tools import ROOT_TOOL_NAMES
+    from langchain_core.messages import AIMessage, SystemMessage
+    from langgraph.checkpoint.memory import InMemorySaver
+    from langgraph.store.memory import InMemoryStore
+    from test_assessment_root_agent import FakeClient, RootScriptedModel, _call, _run, complete_root_messages
+    from tests.test_assessment_learning import PROPOSAL, REVIEW_KEY, signature
+
+    baseline = production_runtime_bundle(fresh=True)
+    bundle = build_component_bundle(baseline, instruction_content_digest(baseline),
+                                    ROOT_COMPONENTS if optimized else ())
+    store = InMemoryStore()
+    heuristic = promote_reviewed_heuristic(store, PROPOSAL, signature(PROPOSAL), REVIEW_KEY)
+    # A private namespace must never be visible to generic learning retrieval.
+    store.put(("assessment-private", "fixture"), "secret", {"summary": "PRIVATE_MEMORY_CANARY search coverage"})
+    before = [item.value for item in store.search(LEARNING_NAMESPACE)]
+    client = FakeClient()
+    run = _run(tmp_path, client)
+    todo = {"content": "Inspect pinned retention source", "status": "in_progress"}
+    model = RootScriptedModel(responses=[
+        _call("write_todos", {"todos": [todo]}, "plan"),
+        _call("list_assessment_skills", {}, "list-skills"),
+        *[_call("load_assessment_skill", {"name": name}, f"skill-{index}")
+          for index, name in enumerate(sorted(ALLOWED))],
+        _call("retrieve_shared_heuristics", {"query": "search coverage"}, "memory"),
+        _call("task", {"description": "Inspect the pinned retention file", "subagent_type": RESEARCHER_NAME}, "delegate"),
+        _call("read_file", {"file_path": "/src/retention.py", "offset": 0, "limit": 20}, "child-read"),
+        AIMessage(content="Candidate observation only: retention source read."),
+        _call("write_todos", {"todos": [{**todo, "status": "completed"}]}, "plan-done"),
+        *complete_root_messages(),
+    ])
+    with root_research_instruction_scope(bundle, instruction_content_digest(bundle)):
+        agent = create_assessment_root_agent(
+            run=run, model=model, governance=(), graph_tools=[], checkpointer=InMemorySaver(), store=store,
+        )
+        output = agent.invoke({"messages": [{"role": "user", "content": "Investigate pinned source."}]},
+                              config={"configurable": {"thread_id": run.thread_id}})
+        expected = {name: digest(bundle.instruction("skill." + name)) for name in ALLOWED}
+        assert run.used_skill_hashes == expected
+        assert run.prompt_manifest["availableSkillsSha256"] == expected
+        assert run.prompt_manifest["selectedSkillsSha256"] == expected
+        memory = [str(message.content) for message in output["messages"]
+                  if getattr(message, "name", None) == "retrieve_shared_heuristics"]
+        assert len(memory) == 1 and heuristic in memory[0] and HEURISTIC_AUTHORITY in memory[0]
+        assert "PRIVATE_MEMORY_CANARY" not in memory[0]
+        child_turns = [
+            index for index, messages in enumerate(model.prompts)
+            if any(isinstance(message, SystemMessage)
+                   and bundle.instruction("repository-researcher.system") in str(message.content)
+                   for message in messages)
+        ]
+        assert child_turns
+        assert all("task" not in model.bound_tool_names[index]
+                   and not (set(model.bound_tool_names[index]) & set(ROOT_TOOL_NAMES)) for index in child_turns)
+        root_receipt = run.prompt_manifest["toolDescriptionsSha256"]
+        assert root_receipt["task"] == resolved_tool_hashes(bundle)["task"]
+        assert root_receipt["retrieve_shared_heuristics"] == resolved_tool_hashes(bundle)["retrieve_shared_heuristics"]
+        assert not model.responses
+    assert [item.value for item in store.search(LEARNING_NAMESPACE)] == before
+    assert production_runtime_bundle().instruction("repository-researcher.system") == baseline.instruction("repository-researcher.system")
+
+
+def test_component_rehearsal_requires_local_research_scope(tmp_path):
+    from evals.benchmark_runner import run_benchmark
+    from evals.benchmark_schema import RunConfig
+
+    with pytest.raises(ValueError, match="REHEARSAL_REQUIRES_OFFLINE_SCOPE"):
+        run_benchmark(cases=[], config=RunConfig(mode="SCRIPTED", split="DEV"),
+                      output_dir=tmp_path / "not-created", research_component_rehearsal=True)
+    assert not (tmp_path / "not-created").exists()
+
+
+def test_preparation_claim_author_factory_consumes_component_bundle(monkeypatch):
+    import rule_set_preparation.agent as module
+    from rule_set_preparation.tools import RuleSetPreparationContext
+
+    baseline = production_runtime_bundle(fresh=True)
+    candidate = build_component_bundle(baseline, instruction_content_digest(baseline),
+                                       PREPARATION_COMPONENTS, preparation=True)
+    monkeypatch.setattr(module, "preparation_filesystem", lambda *args, **kwargs: object())
+    monkeypatch.setattr(module, "governed_summarization_middleware", lambda *args, **kwargs: object())
+    context = RuleSetPreparationContext(run_id="offline", api=object(), response_language="en")
+    original = module.claim_author_subagent(context=context, model=object(), backend=object(), budget=object())
+    with root_research_instruction_scope(candidate, instruction_content_digest(candidate)):
+        child = module.claim_author_subagent(context=context, model=object(), backend=object(), budget=object())
+        assert candidate.instruction("claim-author.system") in child["system_prompt"]
+        assert child["system_prompt"] != original["system_prompt"]
+        assert child["name"] == original["name"] == "claim-author"
+        assert child["mode"] == original["mode"] == "isolated"
+        assert {tool.name for tool in child["tools"]} == {tool.name for tool in original["tools"]}
+        assert {tool.name for tool in child["tools"]} <= {"commit_claims", "list_preparation_skills", "load_preparation_skill"}

@@ -106,3 +106,12 @@ Scripts, plugins, middleware, guardrails, model routing, permissions and schemas
 The catalog covers all five existing Assessment skill bodies and all four Preparation skill bodies (no new skill IDs). Research benchmark manifests bind the exact scoped bundle SHA-256 and final approved description hashes for the intervention tools. Ordinary P12 manifests remain unchanged. A native Root model-request receipt regression verifies actual selected skill inventory and tool description fingerprints, beyond loader-only inspection.
 
 The component probe now persists version records and composition lessons in the same closed local research registry. The comparison pin includes a distinct component-probe family and the protected-code fingerprints, so component records cannot be confused with the earlier Root-only probe. An optional `--registry-dir` permits exact-pin candidate history lookup, but never skips independent arm execution or grants promotion.
+
+
+### Explicit native component rehearsal
+
+The eight-arm component probe now selects a dedicated, identical provider-free scripted profile for each arm. The profile exercises native planning, an actual pinned file read, all five registered Assessment skills, bounded generic memory retrieval and the native isolated researcher task (including a child file read). A fresh empty in-memory Store is constructed per trial; independent native tests seed a signed synthetic heuristic and verify that private namespaces are not read. The original benchmark decision/resume sequence follows the added rehearsal actions. The profile is admitted only within an offline research scope; caller-provided model factories and LIVE mode are rejected. Its implementation digest is pinned in each research manifest.
+
+Native read_file guidance is added to the component tool intervention alongside graph search and coverage guidance. The trace allowlist now recognizes the real skill tool argument name. Regressions exercise native skill use receipts, child model requests and tool isolation, memory namespace boundaries, and the canonical Preparation claim-author factory. Preparation execution remains a factory/loader test, not an end-to-end live generation experiment.
+
+This is a forced behavioral coverage rehearsal, not proof that an LLM would autonomously choose the new skills or delegate more efficiently. Invocation counts and paired scripted verdicts must not be presented as independent legal gains. Scripts, plugins, budgets, runtime permissions and protected policy code remain outside the automatic mutation catalog.
