@@ -14,6 +14,7 @@ from langchain.agents import create_agent
 from langchain.agents.structured_output import ToolStrategy
 from langgraph.errors import NodeCancelledError
 from middleware.agent_run_budget import AgentRunBudgetMiddleware, _positive_env
+from middleware.redaction import redact_string
 from middleware.model_governance import MODEL_GOVERNANCE_MIDDLEWARE
 from middleware.usage_metering import (
     AgentRoleMiddleware,
@@ -98,6 +99,44 @@ def _structured_output(response: dict[str, Any]) -> dict[str, Any]:
     return output
 
 
+def _publish_selected_draft(output: dict[str, Any], attempt: int) -> None:
+    """Business purpose: Record the returned structured business draft for selected-rule run activity.
+
+    Business rules:
+    - Show bounded business output only, never model messages, prompt text, raw JSON, identifiers or source bodies.
+    - A returned draft is not a validated or persisted result.
+
+    Execution flow:
+    1. Select requirement titles, assessment rule concepts and the explicit analysis field.
+    2. Redact text, bound the preview and report the actual collection counts.
+    3. Publish one durable draft-returned observation for the current attempt.
+
+    Failure cases:
+    - Malformed or absent fields are omitted; they never become an invented result.
+
+    Side effects:
+    - Emits bounded run activity; the canonical result remains under API settlement authority.
+    """
+    requirements = output.get("legalRequirements")
+    rules = output.get("assessmentRules")
+    analysis = output.get("analysis")
+    preview: dict[str, Any] = {}
+    if isinstance(analysis, str) and not analysis.lstrip().startswith(("{", "[")):
+        preview["summary"] = redact_string(analysis)[:1200]
+    if isinstance(requirements, list):
+        preview["requirement_count"] = len(requirements)
+        preview["requirements"] = [redact_string(row["title"])[:200] for row in requirements[:6]
+                                   if isinstance(row, dict) and isinstance(row.get("title"), str)]
+    if isinstance(rules, list):
+        preview["assessment_rule_count"] = len(rules)
+        preview["rules"] = [redact_string(row["concept"])[:200] for row in rules[:6]
+                            if isinstance(row, dict) and isinstance(row.get("concept"), str)]
+    publish_agent_stream_event("CUSTOM_PROGRESS", status="COMPLETED", data={
+        "activity_kind": "SELECTED_RULE_DRAFT_RETURNED", "selected_attempt": attempt,
+        "draft_preview": preview, "durability": "DURABLE",
+    })
+
+
 def _draft_rejection(api: Any, run_id: str, output: dict[str, Any]) -> WorkerCallbackError | None:
     """Business purpose: Find out, before settlement, whether the API would reject a drafted result.
 
@@ -116,10 +155,23 @@ def _draft_rejection(api: Any, run_id: str, output: dict[str, Any]) -> WorkerCal
         api.validate_selected_rule_output(run_id, output)
     except WorkerCallbackError as error:
         if (error.status_code, error.error_code) == (422, SELECTED_RULE_SCOPE_REVIEW_REQUIRED):
+            publish_agent_stream_event("CUSTOM_PROGRESS", status="FAILED", data={
+                "activity_kind": "SELECTED_RULE_VALIDATION", "outcome": "REVIEW_REQUIRED", "durability": "DURABLE",
+            })
             raise
         if (error.status_code, error.error_code) in SELECTED_RULE_OUTPUT_REJECTIONS:
+            publish_agent_stream_event("CUSTOM_PROGRESS", status="FAILED", data={
+                "activity_kind": "SELECTED_RULE_VALIDATION", "outcome": "REJECTED", "durability": "DURABLE",
+            })
             return error
         logger.warning("Selected rule draft validation inconclusive run_id=%s error_type=%s status_code=%s", run_id, type(error).__name__, error.status_code)
+        publish_agent_stream_event("CUSTOM_PROGRESS", data={
+            "activity_kind": "SELECTED_RULE_VALIDATION", "outcome": "UNAVAILABLE", "durability": "DURABLE",
+        })
+    else:
+        publish_agent_stream_event("CUSTOM_PROGRESS", status="COMPLETED", data={
+            "activity_kind": "SELECTED_RULE_VALIDATION", "outcome": "PASSED", "durability": "DURABLE",
+        })
     return None
 
 
@@ -253,7 +305,7 @@ def run_selected_rule_preparation(api: Any, run_id: str, *, model: Any | None = 
             )
             # Why: Instruction receipts record revision and content; the stream must not assume
             # an optional fingerprint was added by a particular API client implementation.
-            publish_agent_stream_event("CUSTOM_PROGRESS", status="RUNNING", data={"activity_kind": "SELECTED_RULE_PREPARATION", "result_revision": claim["revision"]})
+            publish_agent_stream_event("CUSTOM_PROGRESS", status="RUNNING", data={"activity_kind": "SELECTED_RULE_PREPARATION", "result_revision": claim["revision"], "selected_attempt": 1, "durability": "DURABLE"})
             # Why: Bind authoritative server-issued preparationRunId context to the model execution thread (G-06, ADR-028).
             # Mechanism: Initialize AgentRunState with preparation_run_id and activate it around the agent invocation.
             # Invariants: Every initial and repair call requires verified preparationRunId before admission.
@@ -267,16 +319,18 @@ def run_selected_rule_preparation(api: Any, run_id: str, *, model: Any | None = 
             with activate_agent_run_state(run_state):
                 response = asyncio.run(_invoke_selected_rule(agent, {"messages": [{"role": "user", "content": json.dumps(claim["input"], ensure_ascii=False)}]}))
                 output = _structured_output(response)
+                _publish_selected_draft(output, 1)
                 _reject_unresolved_scope(output)
-                for _ in range(_max_repairs()):
+                for repair_index in range(_max_repairs()):
                     rejection = _draft_rejection(api, run_id, output)
                     remaining = llm_provider_timeout_seconds() - (time.monotonic() - started)
                     if rejection is None or remaining < _MIN_REPAIR_SECONDS:
                         break
                     logger.info("Selected rule draft repair run_id=%s correlation_id=%s validation_paths=%s", run_id, get_correlationId(), ",".join(rejection.issue_paths))
-                    publish_agent_stream_event("CUSTOM_PROGRESS", status="RUNNING", data={"activity_kind": "SELECTED_RULE_REPAIR", "result_revision": claim["revision"]})
+                    publish_agent_stream_event("CUSTOM_PROGRESS", status="RUNNING", data={"activity_kind": "SELECTED_RULE_REPAIR", "result_revision": claim["revision"], "selected_attempt": repair_index + 2, "durability": "DURABLE"})
                     response = asyncio.run(_invoke_selected_rule(agent, {"messages": _repair_messages(claim["input"], output, rejection)}, timeout=remaining))
                     output = _structured_output(response)
+                    _publish_selected_draft(output, repair_index + 2)
                     _reject_unresolved_scope(output)
             settling = True
             api.complete_selected_rule_preparation(run_id, "SUCCEEDED", output, None)
@@ -317,5 +371,5 @@ def run_selected_rule_preparation(api: Any, run_id: str, *, model: Any | None = 
         publish_agent_stream_event("CUSTOM_PROGRESS", status="FAILED", data={"activity_kind": "SELECTED_RULE_PREPARATION_FAILED", "error_type": type(error).__name__, "provider_error_code": provider_code})
         return {"state": "FAILED", "resultId": claim["resultId"]}
     else:
-        publish_agent_stream_event("CUSTOM_PROGRESS", status="SUCCEEDED", data={"activity_kind": "SELECTED_RULE_PREPARED", "result_revision": claim["revision"]})
+        publish_agent_stream_event("CUSTOM_PROGRESS", status="SUCCEEDED", data={"activity_kind": "SELECTED_RULE_PREPARED", "result_revision": claim["revision"], "durability": "DURABLE"})
         return {"state": "SUCCEEDED", "resultId": claim["resultId"]}

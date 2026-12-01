@@ -26,6 +26,13 @@ const ACTIVITY_KEYS = {
   inspectingSource: "pages.complianceRuleSets.activity.inspectingSource",
   readerCompleted: "pages.complianceRuleSets.activity.readerCompleted",
   modelTurn: "pages.complianceRuleSets.activity.modelTurn",
+  selectedBuild: "pages.complianceRuleSets.activity.selectedBuild",
+  selectedRepair: "pages.complianceRuleSets.activity.selectedRepair",
+  selectedDraft: "pages.complianceRuleSets.activity.selectedDraft",
+  selectedRejected: "pages.complianceRuleSets.activity.selectedRejected",
+  selectedReview: "pages.complianceRuleSets.activity.selectedReview",
+  selectedValidationUnavailable: "pages.complianceRuleSets.activity.selectedValidationUnavailable",
+  selectedSaved: "pages.complianceRuleSets.activity.selectedSaved",
   synthesizing: "pages.complianceRuleSets.activity.synthesizing",
   validating: "pages.complianceRuleSets.activity.validating",
   validationPassed: "pages.complianceRuleSets.activity.validationPassed",
@@ -59,6 +66,14 @@ export type PreparationActivity = {
   details: PreparationActivityDetails;
 };
 
+export type SelectedRuleDraftPreview = {
+  summary: string | null;
+  requirementCount: number | null;
+  ruleCount: number | null;
+  requirements: string[];
+  rules: string[];
+};
+
 export type PreparationActivityDetails = {
   agent: string | null;
   subagent: string | null;
@@ -78,6 +93,9 @@ export type PreparationActivityDetails = {
   errorType?: string | null;
   lastAttemptErrorClass?: string | null;
   providerErrorCode?: string | null;
+  selectedAttempt?: number | null;
+  providerAttempts?: number | null;
+  draftPreview?: SelectedRuleDraftPreview | null;
 };
 
 export type PreparationTokenUsage = {
@@ -138,6 +156,7 @@ export function projectPreparationActivity(
 ): PreparationActivity[] {
   const drafts: ActivityDraft[] = [];
   const byId = new Map<string, ActivityDraft>();
+  const selectedPhase = new Map<string, { label: MessageKey; attempt: number | null }>();
   const ordered = [...events]
     .filter(
       (event) =>
@@ -151,7 +170,7 @@ export function projectPreparationActivity(
     const tool = event.toolName ?? stringValue(data?.native_tool);
     const modelStepId = stringValue(data?.model_step_id);
     const toolId = event.toolCallId;
-    const existingId = toolId ?? modelStepId;
+    const existingId = toolId ?? modelStepId ?? stringValue(data?.invocation_id);
     const status = statusOf(event.status);
 
     if (event.eventType === EVENT_TYPES.boundaryStarted) {
@@ -207,6 +226,38 @@ export function projectPreparationActivity(
     }
     if (event.eventType === EVENT_TYPES.customProgress) {
       const key = stringValue(data?.activity_kind);
+      if (key === "SELECTED_RULE_PREPARATION" || key === "SELECTED_RULE_REPAIR") {
+        selectedPhase.set(event.runId, {
+          label: key === "SELECTED_RULE_REPAIR" ? ACTIVITY_KEYS.selectedRepair : ACTIVITY_KEYS.selectedBuild,
+          attempt: numberOrNull(data?.selected_attempt),
+        });
+        // The boundary has started; do not leave its start row spinning during the model call.
+        for (const draft of drafts) {
+          if (draft.event.runId === event.runId && draft.labelKey === ACTIVITY_KEYS.started)
+            draft.status = ACTIVITY_STATUSES.completed;
+        }
+      }
+      if (key === "SELECTED_RULE_DRAFT_RETURNED") {
+        add(drafts, byId, activity(event, ACTIVITY_KEYS.selectedDraft, ACTIVITY_STATUSES.completed, {
+          selectedAttempt: numberOrNull(data?.selected_attempt),
+          draftPreview: readSelectedDraftPreview(data?.draft_preview),
+        }));
+      }
+      if (key === "SELECTED_RULE_VALIDATION") {
+        const outcome = data?.outcome;
+        const label = outcome === "PASSED" ? ACTIVITY_KEYS.validationPassed
+          : outcome === "REJECTED" ? ACTIVITY_KEYS.selectedRejected
+          : outcome === "REVIEW_REQUIRED" ? ACTIVITY_KEYS.selectedReview
+          : ACTIVITY_KEYS.selectedValidationUnavailable;
+        add(drafts, byId, activity(event, label,
+          outcome === "PASSED" ? ACTIVITY_STATUSES.completed
+            : outcome === "REJECTED" || outcome === "REVIEW_REQUIRED" ? ACTIVITY_STATUSES.failed
+            : ACTIVITY_STATUSES.unreported));
+      }
+      if (key === "SELECTED_RULE_PREPARED")
+        add(drafts, byId, activity(event, ACTIVITY_KEYS.selectedSaved, ACTIVITY_STATUSES.completed));
+      if (key === "SELECTED_RULE_PREPARATION_FAILED")
+        add(drafts, byId, activity(event, ACTIVITY_KEYS.failed, ACTIVITY_STATUSES.failed));
       if (key === CLAIM_DISCOVERY_ACTIVITY_KINDS.SOURCE_MATERIALIZED) {
         add(
           drafts,
@@ -255,9 +306,19 @@ export function projectPreparationActivity(
     if (
       event.eventType === EVENT_TYPES.modelCallStarted ||
       event.eventType === EVENT_TYPES.modelCallCompleted ||
-      event.eventType === EVENT_TYPES.modelCallFailed
+      event.eventType === EVENT_TYPES.modelCallFailed ||
+      event.eventType === EVENT_TYPES.modelCallTimeout ||
+      event.eventType === EVENT_TYPES.modelCallCancelled
     ) {
-      const next = activity(event, ACTIVITY_KEYS.modelTurn, status);
+      const phase = selectedPhase.get(event.runId);
+      const prior = existingId ? byId.get(existingId) : undefined;
+      const modelStatus = event.eventType === EVENT_TYPES.modelCallCompleted ? ACTIVITY_STATUSES.completed
+        : event.eventType === EVENT_TYPES.modelCallFailed || event.eventType === EVENT_TYPES.modelCallTimeout ? ACTIVITY_STATUSES.failed
+        : event.eventType === EVENT_TYPES.modelCallCancelled ? ACTIVITY_STATUSES.cancelled : status;
+      const next = activity(event, prior?.labelKey ?? phase?.label ?? ACTIVITY_KEYS.modelTurn, modelStatus, {
+        selectedAttempt: prior?.details.selectedAttempt ?? phase?.attempt ?? null,
+      });
+      if (existingId) next.id = existingId;
       mergeActivity(drafts, byId, existingId, next);
       continue;
     }
@@ -623,6 +684,7 @@ function activity(
         record(event.data)?.last_attempt_error_class,
       ),
       providerErrorCode: stringValue(record(event.data)?.provider_error_code),
+      providerAttempts: numberOrNull(record(event.data)?.provider_attempts) ?? numberOrNull(record(event.data)?.attempt_ordinal),
       ...overrides,
     },
   };
@@ -695,6 +757,32 @@ function numberOrNull(value: unknown): number | null {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= 0
     ? value
     : null;
+}
+
+/**
+ * Business purpose: Read an explicit bounded draft preview for the run activity.
+ * Business rules:
+ * - Unknown fields and invalid counts stay unavailable; no raw model response is rendered.
+ * Execution flow:
+ * 1. Read allowlisted preview fields and bounded title lists.
+ * 2. Preserve unavailable counts as null.
+ * Failure cases:
+ * - An absent or malformed record returns null.
+ * Side effects:
+ * - Pure presentation projection without mutation.
+ */
+function readSelectedDraftPreview(value: unknown): SelectedRuleDraftPreview | null {
+  const data = record(value);
+  if (!data) return null;
+  const requirements = Array.isArray(data.requirements) ? data.requirements.slice(0, 6).filter((item): item is string => typeof item === "string") : [];
+  const rules = Array.isArray(data.rules) ? data.rules.slice(0, 6).filter((item): item is string => typeof item === "string") : [];
+  return {
+    summary: stringValue(data.summary),
+    requirementCount: numberOrNull(data.requirement_count),
+    ruleCount: numberOrNull(data.assessment_rule_count),
+    requirements,
+    rules,
+  };
 }
 
 function statusOf(value: string | null): PreparationActivity["status"] {

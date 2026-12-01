@@ -470,7 +470,9 @@ def _rejection(paths=("output.legalRequirements.0.legalRequirementId",)):
     return WorkerCallbackError("invalid output", status_code=422, error_code=SELECTED_RULE_INVALID_RESULT, issue_paths=tuple(paths))
 
 
-def test_structurally_invalid_draft_is_repaired_once_before_settlement(runtime_assets):
+def test_structurally_invalid_draft_is_repaired_once_before_settlement(runtime_assets, monkeypatch):
+    events = []
+    monkeypatch.setattr(selected_rule, "publish_agent_stream_event", lambda *args, **kwargs: events.append(kwargs["data"]))
     api, model = SelectedFixtureApi(), RepairingFixtureModel()
     api.draft_rejections = [_rejection()]
     assert selected_rule.run_selected_rule_preparation(api, "repairable", model=model)["state"] == "SUCCEEDED"
@@ -482,6 +484,15 @@ def test_structurally_invalid_draft_is_repaired_once_before_settlement(runtime_a
     assert "requires an empty condition list and source support" in feedback
     # Only the corrected draft is persisted; the invalid draft never settles as FAILED.
     assert [(entry[1], entry[2]["analysis"]) for entry in api.completions] == [("SUCCEEDED", "corrected")]
+    assert [row["activity_kind"] for row in events] == [
+        "SELECTED_RULE_PREPARATION", "SELECTED_RULE_DRAFT_RETURNED", "SELECTED_RULE_VALIDATION",
+        "SELECTED_RULE_REPAIR", "SELECTED_RULE_DRAFT_RETURNED", "SELECTED_RULE_PREPARED",
+    ]
+    assert events[2]["outcome"] == "REJECTED"
+    previews = [row for row in events if row["activity_kind"] == "SELECTED_RULE_DRAFT_RETURNED"]
+    assert [row["selected_attempt"] for row in previews] == [1, 2]
+    assert [row["draft_preview"]["summary"] for row in previews] == ["draft", "corrected"]
+    assert all(row["draft_preview"]["requirement_count"] == 0 for row in previews)
 
 
 def test_valid_draft_costs_no_extra_model_call(runtime_assets):

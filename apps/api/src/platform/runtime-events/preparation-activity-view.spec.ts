@@ -62,3 +62,23 @@ it("operations projection drops private model/content events and never mutates t
   );
   expect(event.text).toBe("private source body");
 });
+
+it("exposes only the bounded selected-rule business preview on its explicit output event", () => {
+  const preview = {
+    summary: "A generated requirement",
+    requirement_count: 1,
+    assessment_rule_count: 0,
+    requirements: ["A duty"],
+    rules: [],
+    prompt: "PRIVATE_PROMPT",
+    sourceRefs: ["PRIVATE_SOURCE"],
+  };
+  const input = { ...event, data: { activity_kind: "SELECTED_RULE_DRAFT_RETURNED", selected_attempt: 2, draft_preview: preview } };
+  const view = preparationActivityView(input);
+  expect(view?.data).toMatchObject({
+    selected_attempt: 2,
+    draft_preview: { summary: preview.summary, requirement_count: 1, assessment_rule_count: 0, requirements: ["A duty"], rules: [] },
+  });
+  expect(JSON.stringify(view)).not.toContain("PRIVATE_");
+  expect(preparationActivityView({ ...input, eventType: E.modelCallCompleted })?.data).not.toHaveProperty("draft_preview");
+});
