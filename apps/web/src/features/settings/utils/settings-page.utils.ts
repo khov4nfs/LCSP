@@ -53,6 +53,19 @@ export function isSettingsSectionId(
   );
 }
 
+/**
+ * Business purpose: Normalize current or legacy Settings section identifiers into canonical active tab IDs.
+ * Business rules:
+ * - Recognized canonical IDs pass through unchanged; legacy IDs map to their owning tab (`account` or `security`).
+ * - Unknown or missing identifiers fall back to `general`.
+ * Execution flow:
+ * 1. Return canonical IDs directly when recognized.
+ * 2. Map legacy section aliases (`emails`, `password-and-authentication`, `sessions`, etc.) to canonical tabs.
+ * Failure cases:
+ * - Unrecognized or null inputs safely fall back to `SETTINGS_SECTION_IDS.general`.
+ * Side effects:
+ * - Pure mapping function with no persistence or navigation side effects.
+ */
 export function normalizeSettingsSection(
   value: string | null,
 ): SettingsSectionId {

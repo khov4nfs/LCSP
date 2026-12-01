@@ -76,14 +76,16 @@ export function AccountOAuthSection({
 
   const urlOrPropResult =
     controlledResult ?? searchParams?.get("oauth_link") ?? null;
-  const activeResult = urlOrPropResult ?? capturedResult;
-
-  useEffect(() => {
-    if (urlOrPropResult && urlOrPropResult !== capturedResult) {
+  const [prevUrlOrPropResult, setPrevUrlOrPropResult] =
+    useState(urlOrPropResult);
+  if (urlOrPropResult !== prevUrlOrPropResult) {
+    setPrevUrlOrPropResult(urlOrPropResult);
+    if (urlOrPropResult) {
       setCapturedResult(urlOrPropResult);
       setIsDismissed(false);
     }
-  }, [urlOrPropResult, capturedResult]);
+  }
+  const activeResult = urlOrPropResult ?? capturedResult;
 
   useEffect(() => {
     if (!activeResult || processedParam.current === activeResult) {
