@@ -117,3 +117,8 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: Canonical projection decided whether to keep the target after worker truncation or generic stream redaction had already transformed it.
 - **Resolution & Invariant**: Check recognized credentials against the full value before worker truncation, and validate the target before API publication. Regression tests assert the target is absent from both stream data and canonical detail while duration and result count survive.
 
+### [2026-12-01] [DOCKER/WORKER-RUNTIME-DIRECTORIES] Audit the Final Image After Build Steps
+- **Context / Symptom**: Docker sandbox E2E stopped at the development worker's merged-filesystem audit after the API and Web images passed.
+- **Root Cause**: `Dockerfile.dev` recreated `/app/deepagents/tmp` after the build context excluded it. The release audit rejects the directory even when it is empty.
+- **Resolution & Invariant**: Keep the application directory writable by the non-root worker and let Docker create the bind-mount target at startup. Verify the stopped, unmounted candidate and retain a self-check that rejects an empty copy of the runtime directory.
+
