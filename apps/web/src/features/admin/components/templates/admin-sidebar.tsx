@@ -18,7 +18,7 @@ export function AdminSidebar({ onNavigate }: AdminSidebarProps) {
   const pathname = usePathname();
   return (
     <aside
-      className="flex h-full min-h-0 w-62 max-w-full shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground select-none"
+      className="flex h-full min-h-0 w-[220px] max-w-full shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground select-none"
       aria-label={resolveAppMessage(
         "pages.admin.sidebar.navigationAria" as MessageKey,
       )}
@@ -46,7 +46,7 @@ export function AdminSidebar({ onNavigate }: AdminSidebarProps) {
 
         {/* Navigation Rows */}
         <nav
-          className="mt-4 flex flex-col gap-1 px-3"
+          className="mt-4 flex flex-col gap-1 px-2"
           aria-label={resolveAppMessage(
             "pages.admin.sidebar.sectionsAria" as MessageKey,
           )}
@@ -55,6 +55,9 @@ export function AdminSidebar({ onNavigate }: AdminSidebarProps) {
             const Icon = item.icon;
             const isActive =
               pathname === item.href ||
+              (item.href === "/admin/legal-sources" &&
+                (pathname === "/admin/compliance-rule-sets" ||
+                  Boolean(pathname?.startsWith("/admin/compliance-rule-sets/")))) ||
               (item.href === "/admin"
                 ? pathname === "/admin/" || pathname === "/admin/overview"
                 : Boolean(pathname?.startsWith(`${item.href}/`)));
@@ -64,7 +67,7 @@ export function AdminSidebar({ onNavigate }: AdminSidebarProps) {
                 href={item.href}
                 onClick={onNavigate}
                 className={cn(
-                  "flex h-10 w-56 items-center gap-3 rounded-lg px-3 text-[13px] font-medium transition-colors",
+                  "flex h-9 w-full min-w-0 items-center gap-3 rounded-lg px-3 text-[13px] font-medium transition-colors",
                   isActive
                     ? "bg-sidebar-accent font-semibold text-sidebar-accent-foreground shadow-xs"
                     : "text-muted-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-foreground",
