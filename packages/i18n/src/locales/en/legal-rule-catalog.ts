@@ -326,6 +326,52 @@ export const enLegalRuleCatalog = {
   scopeAuthActionLabel: "Obligation",
   scopeAuthSubmitCandidateAction: "Submit Draft for Legal Review",
   scopeAuthRegenerateAction: "Regenerate Rule",
+  importPipelineTitle: "Import and activation",
+  importStep1: "1 · Check JSON, source and legal review",
+  importStep2: "2 · Import prepared results",
+  importStep3: "3 · Explicit Rule Set activation",
+  importStepNotChecked: "Not checked",
+  importStepPassed: "Passed",
+  importStepFailed: "Failed",
+  importStepReady: "Ready",
+  importStepBlocked: "Blocked",
+  importStepNotImported: "Not imported",
+  importStepPrepared: "Prepared",
+  importStepNotActive: "Not active",
+  importStepActive: "Active",
+  importHeroSelectedCatalog: "Selected catalog",
+  importHeroJsonReady: "JSON file ready",
+  importHeroReadyToImport: "Ready to import",
+  importHeroCheckFailed: "Check failed",
+  importHeroImportedSummary: "Prepared results ready",
+  importHeroConfirmActivation: "Confirm Rule Set activation",
+  importHeroActivated: "Rule Set activated",
+  importChangeFiles: "Change files",
+  importReviewActivation: "Review activation",
+  importBackToCatalog: "Back to catalog",
+  importConfirmActivation: "Confirm activation",
+  importCancelActivation: "Cancel",
+  importActivationNotice:
+    "The new version becomes ACTIVE only after server confirmation. Prior versions and active assessment pins remain unchanged.",
+  importActivatedSummary:
+    "The new Rule Set is now ACTIVE for new assessments. Existing assessment pins remain unchanged.",
+  importNoActivatableRules:
+    "No imported rule returned persisted Assessment Rules eligible for activation.",
+  batchCancelRun: "Cancel run",
+  batchCancellingRun: "Cancelling…",
+  batchCancelError:
+    "Could not cancel this rule run. Refresh to check its server state.",
+  attemptHistoryTitle: "Attempt history",
+  attemptLabel: "Attempt",
+  currentPreparedRuleLabel: "Current prepared rule",
+  existingResultPreserved:
+    "Existing prepared result remains preserved until a replacement is reviewed and accepted.",
+  regenerationRequestedTitle: "Regeneration requested",
+  regenerationRequestedDescription:
+    "A new preparation attempt has been queued for this rule without modifying existing accepted results.",
+  openBatchRun: "View preparation batch",
+  inspectAttempt: "Inspect attempt",
+  activateCurrentActiveLabel: "Current active Rule Set",
 } as const;
 export type LegalRuleCatalogMessages = {
   [K in keyof typeof enLegalRuleCatalog]: string;

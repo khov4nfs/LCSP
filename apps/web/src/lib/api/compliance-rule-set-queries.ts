@@ -8,10 +8,12 @@ import {
 } from "@tanstack/react-query";
 import {
   complianceRuleSetHistorySchema,
+  complianceRuleSetReactivationResultSchema,
   complianceRuleSetResultSchema,
   ruleSetPreparationRunSchema,
   RULE_SET_PREPARATION_REFUSAL_REASONS,
   type ComplianceRuleSetHistory,
+  type ComplianceRuleSetReactivationRequest,
   preparationSourceUnitsRequestSchema,
   preparationSourceUnitsResponseSchema,
   preparationSourceUnitDetailRequestSchema,
@@ -877,5 +879,69 @@ export function usePreparationActivityHistory(runId: string | null) {
      * - None: query pagination metadata only.
      */
     getNextPageParam: (last) => (last.hasMore ? last.nextCursor : undefined),
+  });
+}
+
+/**
+ * Business purpose: Restore an eligible previously superseded Compliance Rule Set as the single ACTIVE version.
+ *
+ * Business rules:
+ * - Requires the target version ID, expected current active rule set ID, canonical `SEMANTIC_AUTHORITY_CONTAINMENT` reason, and stable idempotency key.
+ * - Backend precondition guards (no ongoing preparation, valid integrity, official corpus admission) remain authoritative; never mutates cache optimistically.
+ *
+ * Execution flow:
+ * 1. POST the validated reactivation payload to `/api/admin/compliance-rule-sets/:ruleSetVersionId/reactivate`.
+ * 2. Validate the transition receipt against `complianceRuleSetReactivationResultSchema`.
+ * 3. Invalidate history and rule set result caches on settlement.
+ *
+ * Failure cases:
+ * - Precondition conflicts, authorization failures, or invalid targets reject with `ApiRequestError`.
+ *
+ * Side effects:
+ * - Requests server-side Rule Set lifecycle transition and invalidates Admin Rule Set caches.
+ */
+export function useReactivateComplianceRuleSetMutation() {
+  const client = useQueryClient();
+  return useMutation({
+    /**
+     * Business purpose: Dispatch the Admin's controlled historical reactivation request.
+     * Business rules:
+     * - Preserves caller `idempotencyKey` and `expectedActiveRuleSetVersionId` across retries.
+     * Execution flow:
+     * 1. POST JSON payload to the reactivation BFF route.
+     * 2. Validate `complianceRuleSetReactivationResultSchema`.
+     * Failure cases:
+     * - Upstream conflicts, authorization errors, or malformed receipts reject the mutation.
+     * Side effects:
+     * - Executes one authenticated BFF reactivation call.
+     */
+    mutationFn: ({
+      targetRuleSetVersionId,
+      request,
+    }: {
+      targetRuleSetVersionId: string;
+      request: ComplianceRuleSetReactivationRequest;
+    }) =>
+      apiValidated(
+        `/api/admin/compliance-rule-sets/${encodeURIComponent(targetRuleSetVersionId)}/reactivate`,
+        complianceRuleSetReactivationResultSchema,
+        {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(request),
+        },
+      ),
+    /**
+     * Business purpose: Synchronize Rule Set history and detail caches after reactivation finishes.
+     * Business rules:
+     * - Refresh regardless of outcome so stale expected active versions are re-read from the server.
+     * Execution flow:
+     * 1. Invalidate `historyKey` prefix covering history list and individual version results.
+     * Failure cases:
+     * - Query invalidation errors propagate via React Query.
+     * Side effects:
+     * - Marks Admin compliance rule set queries stale.
+     */
+    onSettled: () => client.invalidateQueries({ queryKey: historyKey }),
   });
 }

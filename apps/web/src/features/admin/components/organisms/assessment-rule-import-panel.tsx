@@ -1,15 +1,24 @@
 "use client";
+
 import { useEffect, useMemo, useState } from "react";
-import { FormProvider, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { Controller, FormProvider, useForm, useWatch } from "react-hook-form";
+import type { LegalRuleActivationResult } from "@lcsp/contracts/legal-rule-catalog";
+import {
+  StatusBadge,
+  STATUS_BADGE_TONES,
+} from "@/components/atoms/status-badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { DialogFooter } from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/checkbox";
+import { DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { useAssessmentRuleImport } from "@/lib/api/legal-rule-catalog-queries";
+import {
+  useAssessmentRuleImport,
+  useLegalRuleActivation,
+} from "@/lib/api/legal-rule-catalog-queries";
 import { ASSESSMENT_RULE_IMPORT_STAGES as STAGES } from "../../config/legal-rule-catalog.config";
 import {
   assessmentRuleImportFormSchema,
@@ -25,29 +34,37 @@ import { catalogMessage as t } from "../../utils/legal-rule-catalog-message";
 import { AssessmentRuleImportFileRow } from "../molecules/assessment-rule-import-file-row";
 
 /**
- * Business purpose: Let an Admin load externally authored Assessment Rules into the selected catalog from the web, safely: check first, import only after a clean check. This panel owns the file selection, the dry run and the import; the dialog only frames it.
+ * Business purpose: Coordinate the 3-step JSON Assessment Rule import and explicit Rule Set activation pipeline in the catalog modal (Figma Frame 114).
+ *
  * Business rules:
- * - Documents must target the selected catalog at its current revision; others are never sent.
- * - Import is enabled only after every document passed a dry run for the exact files now chosen, and it stops at the first failure; re-running is safe because identical results are acknowledged as unchanged.
- * - Importing only prepares results; activation stays the existing separate, confirmed step.
- * - An Admin may attest to the reviewed content themselves instead of needing a second reviewer; that choice needs a stated reason, applies to every document in the run and invalidates an earlier check.
+ * - Documents must pass dry-run validation (`dryRun: true`) before import (`dryRun: false`) is enabled; choosing new files or modifying self-attestation invalidates earlier checks and resets activation progress.
+ * - Importing stays model-free (never invokes the Preparation Agent) and never activates rules automatically; activation always requires an explicit second confirmation step.
+ * - Admin self-attestation requires a stated reason and invalidates prior dry-run results when changed.
+ *
  * Execution flow:
- * 1. Read the chosen JSON files into the form and parse each against the shared v1 contract.
- * 2. Check: send every valid document with dryRun and show per-file previews.
- * 3. Import: send the same documents for real, one at a time, and show per-file results.
+ * 1. Read selected JSON files into form state and validate them against `assessmentRuleImportRequestSchema` & target catalog/revision.
+ * 2. Step 1 (Check): POST `dryRun: true` and show per-file validation previews and pipeline status (`Passed` or `Failed`).
+ * 3. Step 2 (Import): POST `dryRun: false` one file at a time, recording prepared result revisions.
+ * 4. Step 3 (Optional explicit activation): When imported rules include valid prepared results, allow `Review activation` -> `Confirm activation` -> `POST /assessment-rules/activate` -> `Rule Set activated`.
+ *
  * Failure cases:
- * - Unreadable or invalid files, stale revisions, active runs and API errors are shown per file; any failure returns the dialog to a state where the Admin must check again.
+ * - Invalid files, stale revisions, API errors, or failed activations preserve inputs/selection and reset dry-run verification without creating partial or unconfirmed active Rule Sets.
+ *
  * Side effects:
- * - A real import records prepared result revisions through the API; a check writes nothing.
+ * - Dry-run writes nothing; Import records prepared result revisions; Activation publishes an ACTIVE Rule Set only after explicit confirmation.
  */
 export function AssessmentRuleImportPanel({
   catalogId,
   catalogRevision,
+  activeRuleSetVersion,
+  activeRuleSetCount,
   onClose,
   onBusyChange,
 }: {
   catalogId: string;
   catalogRevision: number;
+  activeRuleSetVersion?: string | null;
+  activeRuleSetCount?: number | null;
   onClose: () => void;
   onBusyChange?: (busy: boolean) => void;
 }) {
@@ -58,12 +75,17 @@ export function AssessmentRuleImportPanel({
   const documents = useWatch({ control: form.control, name: "documents" });
   const selfAttest = useWatch({ control: form.control, name: "selfAttest" });
   const importer = useAssessmentRuleImport(catalogId);
+  const activate = useLegalRuleActivation(catalogId);
   const [stage, setStage] = useState<(typeof STAGES)[keyof typeof STAGES]>(
     STAGES.IDLE,
   );
   const [outcomes, setOutcomes] = useState<
     Record<number, AssessmentRuleImportOutcome>
   >({});
+  const [activationResult, setActivationResult] =
+    useState<LegalRuleActivationResult | null>(null);
+  const [activationIdempotencyKey, setActivationIdempotencyKey] = useState("");
+
   const parsed = useMemo(
     () =>
       (documents ?? []).map((document) =>
@@ -74,30 +96,81 @@ export function AssessmentRuleImportPanel({
       ),
     [documents, catalogId, catalogRevision],
   );
+
   const allReady = parsed.length > 0 && parsed.every((item) => item.ok);
-  const busy = stage === STAGES.CHECKING || stage === STAGES.IMPORTING;
-  // Tell the surrounding dialog so it cannot be dismissed while requests are in flight.
+  const busy =
+    stage === STAGES.CHECKING ||
+    stage === STAGES.IMPORTING ||
+    activate.isPending;
+  const hasFailedOutcome = Object.values(outcomes).some(
+    (item) => item.kind === "ERROR",
+  );
+
+  const importedAggregation = useMemo(() => {
+    const importedEntries = new Map<
+      string,
+      { ruleId: string; resultId: string; revision: number; count: number }
+    >();
+    let excludedCount = 0;
+    let totalNewRevisions = 0;
+    let latestRevision = catalogRevision;
+
+    for (const outcome of Object.values(outcomes)) {
+      if (outcome.kind !== "RESULT" || outcome.result.dryRun) continue;
+      latestRevision = Math.max(latestRevision, outcome.result.catalogRevision);
+      excludedCount += outcome.result.excludedItems.length;
+      for (const entry of outcome.result.imported) {
+        if (!entry.replayed) totalNewRevisions += 1;
+        if (entry.resultId && entry.assessmentRuleCount > 0) {
+          importedEntries.set(entry.ruleId, {
+            ruleId: entry.ruleId,
+            resultId: entry.resultId,
+            revision: entry.revision,
+            count: entry.assessmentRuleCount,
+          });
+        }
+      }
+    }
+
+    const resultsManifest = [...importedEntries.values()].map(
+      ({ ruleId, resultId, revision }) => ({ ruleId, resultId, revision }),
+    );
+    const totalAssessmentRules = [...importedEntries.values()].reduce(
+      (sum, item) => sum + item.count,
+      0,
+    );
+    return {
+      ruleCount: importedEntries.size,
+      totalAssessmentRules,
+      newRevisions: totalNewRevisions,
+      excludedCount,
+      latestRevision,
+      resultsManifest,
+    };
+  }, [outcomes, catalogRevision]);
+
   useEffect(() => onBusyChange?.(busy), [busy, onBusyChange]);
 
-  // A changed attestation changes what would be written, so an earlier dry run no longer describes it.
+  /**
+   * Business purpose: Invalidate earlier dry-run or activation results whenever file inputs or self-attestation choices change.
+   * Business rules: An import may only proceed after checking the exact current inputs.
+   * Execution flow: Reset `CHECKED` or post-import stages back to `IDLE` and clear recorded outcomes.
+   * Failure cases: Pure state reset; never leaves stale outcomes attached to new input.
+   * Side effects: Resets local component state and idempotency ref.
+   */
   function invalidateCheck() {
-    setStage((current) =>
-      current === STAGES.CHECKED ? STAGES.IDLE : current,
-    );
+    setStage((current) => (current === STAGES.IDLE ? current : STAGES.IDLE));
     setOutcomes({});
+    setActivationResult(null);
+    setActivationIdempotencyKey("");
   }
 
   /**
-   * Business purpose: Load the chosen files as the form's documents and discard results that no longer describe them.
-   * Business rules:
-   * - A new selection always invalidates earlier checks, so an import can never run on files that were not checked.
-   * Execution flow:
-   * 1. Read each file's text.
-   * 2. Replace the form documents and reset stage and outcomes.
-   * Failure cases:
-   * - An unreadable file leaves the selection empty and the form reports the missing-files error.
-   * Side effects:
-   * - Reads local files in the browser only; nothing is uploaded here.
+   * Business purpose: Load selected local JSON files into form state and discard stale validation results.
+   * Business rules: New file selections always reset the pipeline to `IDLE`.
+   * Execution flow: 1. Read file text async. 2. Replace `documents` form array and clear prior outcomes.
+   * Failure cases: Unreadable files produce an empty selection triggering the required-files validation message.
+   * Side effects: Reads local browser File handles only; nothing is transmitted yet.
    */
   async function chooseFiles(files: FileList | null) {
     const chosen = files
@@ -110,27 +183,29 @@ export function AssessmentRuleImportPanel({
       : [];
     setStage(STAGES.IDLE);
     setOutcomes({});
+    setActivationResult(null);
+    setActivationIdempotencyKey("");
     form.setValue("documents", chosen, { shouldValidate: true });
   }
 
   /**
-   * Business purpose: Run every ready document through the import API, either as a preview or for real.
+   * Business purpose: Execute all validated documents sequentially against the import API in either `dryRun` or write mode.
    * Business rules:
-   * - A preview reports every document so all problems surface at once; a real import stops at the first failure to avoid a half-explained state.
-   * - The document is sent unchanged except for the dryRun choice and the Admin's self-attestation when chosen.
+   * - `dryRun: true` reports all documents; `dryRun: false` halts on the first server rejection so partial writes stay explicit.
    * Execution flow:
-   * 1. Send each ready document in order with the chosen dryRun value.
-   * 2. Record each outcome as it arrives.
-   * 3. Move to CHECKED or DONE when all succeed, otherwise back to IDLE.
+   * 1. Transition stage to `CHECKING` or `IMPORTING`.
+   * 2. Submit each ready document with optional Admin self-attestation.
+   * 3. Transition to `CHECKED` or `DONE` if all succeed, otherwise revert to `IDLE`.
    * Failure cases:
-   * - Any API failure is recorded for its file and the stage returns to IDLE.
+   * - Failed requests record per-file error alerts and return stage to `IDLE` so re-checking is required.
    * Side effects:
-   * - A real import records prepared revisions server-side; a preview writes nothing.
+   * - Dry runs write nothing; non-dry-run imports write prepared rule revisions server-side.
    */
   async function run(dryRun: boolean) {
     setStage(dryRun ? STAGES.CHECKING : STAGES.IMPORTING);
     const next: Record<number, AssessmentRuleImportOutcome> = {};
     setOutcomes({});
+    setActivationResult(null);
     let failed = false;
     for (const [index, item] of parsed.entries()) {
       if (!item.ok) continue;
@@ -156,83 +231,301 @@ export function AssessmentRuleImportPanel({
     setStage(failed ? STAGES.IDLE : dryRun ? STAGES.CHECKED : STAGES.DONE);
   }
 
+  /**
+   * Business purpose: Explicitly confirm activation of the newly imported prepared rules using a stable idempotency key.
+   * Business rules: Requires non-empty prepared rule results and an explicit Admin confirmation action; never called automatically.
+   * Execution flow: 1. Ensure stable idempotency key. 2. POST activation manifest at `latestRevision`. 3. Transition to `ACTIVATED`.
+   * Failure cases: API/freshness failures remain visible on the confirmation step with the same idempotency key for safe retry.
+   * Side effects: Publishes a new ACTIVE Rule Set on the backend and invalidates Rule Set / catalog caches.
+   */
+  async function confirmImportedActivation() {
+    if (!importedAggregation.resultsManifest.length) return;
+    const key = activationIdempotencyKey || crypto.randomUUID();
+    if (!activationIdempotencyKey) {
+      setActivationIdempotencyKey(key);
+    }
+    const res = await activate
+      .mutateAsync({
+        expectedRevision: importedAggregation.latestRevision,
+        idempotencyKey: key,
+        results: importedAggregation.resultsManifest,
+      })
+      .catch(() => null);
+    if (res) {
+      setActivationResult(res);
+      setStage(STAGES.ACTIVATED);
+      setActivationIdempotencyKey("");
+    }
+  }
+
+  const totalItemCount = parsed.reduce(
+    (sum, item) => sum + (item.ok ? item.request.items.length : 0),
+    0,
+  );
+  const totalExcludedCount = parsed.reduce(
+    (sum, item) => sum + (item.ok ? item.request.excludedItems.length : 0),
+    0,
+  );
+
+  const step1Badge =
+    stage === STAGES.CHECKED ||
+    stage === STAGES.DONE ||
+    stage === STAGES.ACTIVATION_CONFIRMING ||
+    stage === STAGES.ACTIVATED
+      ? { tone: STATUS_BADGE_TONES.success, label: t("importStepPassed") }
+      : stage === STAGES.IDLE && hasFailedOutcome
+        ? { tone: STATUS_BADGE_TONES.danger, label: t("importStepFailed") }
+        : { tone: STATUS_BADGE_TONES.muted, label: t("importStepNotChecked") };
+
+  const step2Badge =
+    stage === STAGES.DONE ||
+    stage === STAGES.ACTIVATION_CONFIRMING ||
+    stage === STAGES.ACTIVATED
+      ? { tone: STATUS_BADGE_TONES.success, label: t("importStepPrepared") }
+      : stage === STAGES.CHECKED
+        ? { tone: STATUS_BADGE_TONES.info, label: t("importStepReady") }
+        : stage === STAGES.IDLE && hasFailedOutcome
+          ? { tone: STATUS_BADGE_TONES.warning, label: t("importStepBlocked") }
+          : { tone: STATUS_BADGE_TONES.muted, label: t("importStepNotImported") };
+
+  const step3Badge =
+    stage === STAGES.ACTIVATED
+      ? { tone: STATUS_BADGE_TONES.success, label: t("importStepActive") }
+      : stage === STAGES.ACTIVATION_CONFIRMING
+        ? { tone: STATUS_BADGE_TONES.info, label: t("importStepReady") }
+        : { tone: STATUS_BADGE_TONES.muted, label: t("importStepNotActive") };
+
+  const heroTitle =
+    stage === STAGES.ACTIVATED && activationResult
+      ? `${activationResult.version} · ${t("importStepActive")}`
+      : stage === STAGES.ACTIVATION_CONFIRMING
+        ? `${importedAggregation.ruleCount} ${t("importItems")}`
+        : stage === STAGES.DONE
+          ? t("importHeroImportedSummary")
+          : stage === STAGES.CHECKED
+            ? t("importHeroReadyToImport")
+            : stage === STAGES.IDLE && hasFailedOutcome
+              ? t("importHeroCheckFailed")
+              : parsed.length > 0
+                ? t("importHeroJsonReady")
+                : `${t("revision")} ${catalogRevision}`;
+
   return (
     <FormProvider {...form}>
       <form
-        className="space-y-4 p-6"
+        className="space-y-5 p-6"
         onSubmit={form.handleSubmit(() => run(true))}
+        data-component="AssessmentRuleImportPanel"
       >
-        <div className="grid gap-2">
-          <Label htmlFor="assessment-rule-import-files">
-            {t("importFiles")}
-          </Label>
-          <Input
-            id="assessment-rule-import-files"
-            type="file"
-            multiple
-            accept="application/json,.json"
-            disabled={busy}
-            onChange={(event) => void chooseFiles(event.target.files)}
-          />
-          {form.formState.errors.documents?.message ? (
-            <p role="alert" className="text-sm text-destructive">
-              {t(form.formState.errors.documents.message)}
+        <div className="grid gap-4 md:grid-cols-2">
+          <div className="flex flex-col justify-between gap-2 rounded-xl border border-border bg-linear-to-r from-bento-from to-bento-to p-5 text-white">
+            <p className="text-xs font-medium text-bento-muted">
+              {t("importHeroSelectedCatalog")}
             </p>
-          ) : null}
-        </div>
-        <div className="grid gap-2">
-          <div className="flex items-center gap-2">
-            <Checkbox
-              id="assessment-rule-import-self-attest"
-              checked={selfAttest}
-              disabled={busy}
-              onCheckedChange={(checked) => {
-                form.setValue("selfAttest", checked === true, {
-                  shouldValidate: true,
-                });
-                invalidateCheck();
-              }}
-            />
-            <Label htmlFor="assessment-rule-import-self-attest">
-              {t("importSelfAttest")}
-            </Label>
+            <p className="text-xl font-semibold tracking-tight">{heroTitle}</p>
+            <p className="text-xs text-bento-muted">
+              {stage === STAGES.ACTIVATED && activationResult
+                ? `${activationResult.selectedResultCount} ${t("importItems")} · ${activationResult.assessmentRuleCount} ${t("assessmentRuleCount")}`
+                : stage === STAGES.DONE ||
+                    stage === STAGES.ACTIVATION_CONFIRMING
+                  ? `${importedAggregation.ruleCount} ${t("importItems")} · ${importedAggregation.newRevisions} ${t("importRecorded")} · ${importedAggregation.excludedCount} ${t("importExcluded")}`
+                  : `${t("revision")} ${catalogRevision} · ${totalItemCount} ${t("importItems")} · ${totalExcludedCount} ${t("importExcluded")}`}
+            </p>
           </div>
-          <p className="text-sm text-muted-foreground">
-            {t("importSelfAttestHelp")}
-          </p>
-          {selfAttest ? (
-            <>
-              <Label htmlFor="assessment-rule-import-self-attest-reason">
-                {t("importSelfAttestReason")}
+
+          <div className="flex flex-col justify-between gap-2 rounded-xl border border-border bg-card p-5 text-sm">
+            {stage === STAGES.ACTIVATED ? (
+              <>
+                <h3 className="font-semibold text-foreground">
+                  {t("importHeroActivated")}
+                </h3>
+                <p className="text-xs leading-relaxed text-muted-foreground">
+                  {t("importActivatedSummary")}
+                </p>
+              </>
+            ) : stage === STAGES.ACTIVATION_CONFIRMING ? (
+              <>
+                <h3 className="font-semibold text-foreground">
+                  {t("importHeroConfirmActivation")}
+                </h3>
+                <p className="text-xs leading-relaxed text-muted-foreground">
+                  {t("importActivationNotice")}
+                </p>
+                <p className="text-xs font-medium text-foreground">
+                  {t("activateCurrentActiveLabel")}:{" "}
+                  {activeRuleSetVersion ?? t("noActiveRuleSet")}
+                </p>
+              </>
+            ) : stage === STAGES.DONE ? (
+              <>
+                <h3 className="font-semibold text-foreground">
+                  {t("importHeroImportedSummary")}
+                </h3>
+                <p className="text-xs leading-relaxed text-muted-foreground">
+                  {t("importDone")}
+                </p>
+              </>
+            ) : stage === STAGES.CHECKED ? (
+              <>
+                <h3 className="font-semibold text-foreground">
+                  {t("importStepPassed")}
+                </h3>
+                <p className="text-xs leading-relaxed text-muted-foreground">
+                  {t("importCheckPassed")}
+                </p>
+              </>
+            ) : stage === STAGES.IDLE && hasFailedOutcome ? (
+              <>
+                <h3 className="font-semibold text-destructive">
+                  {t("importHeroCheckFailed")}
+                </h3>
+                <p className="text-xs leading-relaxed text-muted-foreground">
+                  {t("importCheckFailed")}
+                </p>
+              </>
+            ) : (
+              <>
+                <h3 className="font-semibold text-foreground">
+                  {t("importCheck")}
+                </h3>
+                <p className="text-xs leading-relaxed text-muted-foreground">
+                  {t("importDialogDescription")}
+                </p>
+              </>
+            )}
+          </div>
+        </div>
+
+        <div className="overflow-hidden rounded-xl border border-border bg-card">
+          <div className="border-b border-border bg-muted/40 px-4 py-2.5 text-sm font-semibold text-foreground">
+            {t("importPipelineTitle")}
+          </div>
+          <ul className="divide-y divide-border text-sm">
+            <li className="flex items-center justify-between gap-3 px-4 py-2.5">
+              <span>{t("importStep1")}</span>
+              <StatusBadge tone={step1Badge.tone} label={step1Badge.label} />
+            </li>
+            <li className="flex items-center justify-between gap-3 px-4 py-2.5">
+              <span>{t("importStep2")}</span>
+              <StatusBadge tone={step2Badge.tone} label={step2Badge.label} />
+            </li>
+            <li className="flex items-center justify-between gap-3 px-4 py-2.5">
+              <span>{t("importStep3")}</span>
+              <StatusBadge tone={step3Badge.tone} label={step3Badge.label} />
+            </li>
+          </ul>
+        </div>
+
+        {stage === STAGES.ACTIVATION_CONFIRMING ||
+        stage === STAGES.ACTIVATED ? null : (
+          <>
+            <div className="grid gap-2">
+              <Label htmlFor="assessment-rule-import-files">
+                {t("importFiles")}
               </Label>
-              <Textarea
-                id="assessment-rule-import-self-attest-reason"
+              <Input
+                id="assessment-rule-import-files"
+                type="file"
+                multiple
+                accept="application/json,.json"
                 disabled={busy}
-                {...form.register("selfAttestReason", {
-                  onChange: invalidateCheck,
-                })}
+                onChange={(event) => void chooseFiles(event.target.files)}
               />
-              {form.formState.errors.selfAttestReason?.message ? (
+              {form.formState.errors.documents?.message ? (
                 <p role="alert" className="text-sm text-destructive">
-                  {t(form.formState.errors.selfAttestReason.message)}
+                  {t(form.formState.errors.documents.message)}
                 </p>
               ) : null}
-            </>
-          ) : null}
-        </div>
-        {parsed.length ? (
-          <ul className="divide-y rounded-lg border px-3">
-            {parsed.map((item, index) => (
-              <AssessmentRuleImportFileRow
-                key={`${item.name}-${index}`}
-                name={item.name}
-                issue={item.ok ? null : item.issue}
-                request={item.ok ? item.request : null}
-                outcome={outcomes[index]}
-              />
-            ))}
-          </ul>
+            </div>
+
+            <div className="grid gap-2">
+              <div className="flex items-center gap-2">
+                <Checkbox
+                  id="assessment-rule-import-self-attest"
+                  checked={selfAttest}
+                  disabled={busy || stage === STAGES.DONE}
+                  onCheckedChange={(checked) => {
+                    form.setValue("selfAttest", checked === true, {
+                      shouldValidate: true,
+                    });
+                    invalidateCheck();
+                  }}
+                />
+                <Label htmlFor="assessment-rule-import-self-attest">
+                  {t("importSelfAttest")}
+                </Label>
+              </div>
+              <p className="text-sm text-muted-foreground">
+                {t("importSelfAttestHelp")}
+              </p>
+              {selfAttest ? (
+                <>
+                  <Label htmlFor="assessment-rule-import-self-attest-reason">
+                    {t("importSelfAttestReason")}
+                  </Label>
+                  <Controller
+                    control={form.control}
+                    name="selfAttestReason"
+                    render={({ field }) => (
+                      <Textarea
+                        id="assessment-rule-import-self-attest-reason"
+                        disabled={busy || stage === STAGES.DONE}
+                        value={field.value}
+                        onBlur={field.onBlur}
+                        name={field.name}
+                        onChange={(event) => {
+                          field.onChange(event);
+                          invalidateCheck();
+                        }}
+                      />
+                    )}
+                  />
+                  {form.formState.errors.selfAttestReason?.message ? (
+                    <p role="alert" className="text-sm text-destructive">
+                      {t(form.formState.errors.selfAttestReason.message)}
+                    </p>
+                  ) : null}
+                </>
+              ) : null}
+            </div>
+
+            {parsed.length ? (
+              <ul className="divide-y rounded-lg border px-3">
+                {parsed.map((item, index) => (
+                  <AssessmentRuleImportFileRow
+                    key={`${item.name}-${index}`}
+                    name={item.name}
+                    issue={item.ok ? null : item.issue}
+                    request={item.ok ? item.request : null}
+                    outcome={outcomes[index]}
+                  />
+                ))}
+              </ul>
+            ) : null}
+          </>
+        )}
+
+        {stage === STAGES.ACTIVATION_CONFIRMING ? (
+          <div className="space-y-2 rounded-xl border border-border bg-muted/20 p-4 text-sm">
+            <p>
+              {t("activationSelectedCount")}:{" "}
+              <strong>{importedAggregation.ruleCount}</strong> ·{" "}
+              {t("assessmentRuleCount")}:{" "}
+              <strong>{importedAggregation.totalAssessmentRules}</strong>
+            </p>
+            <p className="text-xs text-muted-foreground">
+              {t("currentActiveRuleCount")}:{" "}
+              <strong>{activeRuleSetCount ?? 0}</strong> (
+              {activeRuleSetVersion ?? t("noActiveRuleSet")})
+            </p>
+            {activate.isError ? (
+              <Alert variant="destructive">
+                <AlertDescription>{t("error")}</AlertDescription>
+              </Alert>
+            ) : null}
+          </div>
         ) : null}
+
         {stage === STAGES.CHECKED ? (
           <Alert>
             <AlertDescription>{t("importCheckPassed")}</AlertDescription>
@@ -240,43 +533,99 @@ export function AssessmentRuleImportPanel({
         ) : null}
         {stage === STAGES.DONE ? (
           <Alert>
-            <AlertDescription>{t("importDone")}</AlertDescription>
+            <AlertDescription>
+              {importedAggregation.resultsManifest.length > 0
+                ? t("importDone")
+                : t("importNoActivatableRules")}
+            </AlertDescription>
           </Alert>
         ) : null}
-        {stage === STAGES.IDLE &&
-        Object.values(outcomes).some((item) => item.kind === "ERROR") ? (
+        {stage === STAGES.IDLE && hasFailedOutcome ? (
           <Alert variant="destructive">
             <AlertDescription>{t("importCheckFailed")}</AlertDescription>
           </Alert>
         ) : null}
-        <DialogFooter>
-          <Button
-            type="button"
-            variant="outline"
-            disabled={busy}
-            onClick={onClose}
-          >
-            {t("importClose")}
-          </Button>
-          {stage === STAGES.DONE ? null : (
-            <Button
-              type="submit"
-              variant="outline"
-              disabled={!allReady || busy}
-            >
-              {stage === STAGES.CHECKING
-                ? t("importChecking")
-                : t("importCheck")}
+
+        <DialogFooter className="sm:flex-row sm:flex-wrap sm:justify-end gap-2">
+          {stage === STAGES.ACTIVATION_CONFIRMING ? (
+            <>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={activate.isPending}
+                onClick={() => setStage(STAGES.DONE)}
+              >
+                {t("importCancelActivation")}
+              </Button>
+              <Button
+                type="button"
+                variant="destructive"
+                disabled={
+                  activate.isPending ||
+                  importedAggregation.resultsManifest.length === 0
+                }
+                onClick={() => void confirmImportedActivation()}
+              >
+                {activate.isPending
+                  ? t("activating")
+                  : t("importConfirmActivation")}
+              </Button>
+            </>
+          ) : stage === STAGES.DONE ? (
+            <>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={onClose}
+              >
+                {t("importBackToCatalog")}
+              </Button>
+              {importedAggregation.resultsManifest.length > 0 ? (
+                <Button
+                  type="button"
+                  onClick={() => {
+                    setActivationIdempotencyKey(crypto.randomUUID());
+                    activate.reset();
+                    setStage(STAGES.ACTIVATION_CONFIRMING);
+                  }}
+                >
+                  {t("importReviewActivation")}
+                </Button>
+              ) : null}
+            </>
+          ) : stage === STAGES.ACTIVATED ? (
+            <Button type="button" onClick={onClose}>
+              {t("importBackToCatalog")}
             </Button>
-          )}
-          {stage === STAGES.DONE ? null : (
-            <Button
-              type="button"
-              disabled={stage !== STAGES.CHECKED}
-              onClick={() => void run(false)}
-            >
-              {stage === STAGES.IMPORTING ? t("importRunning") : t("importConfirm")}
-            </Button>
+          ) : (
+            <>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={busy}
+                onClick={onClose}
+              >
+                {t("importClose")}
+              </Button>
+              <Button
+                type="submit"
+                variant="outline"
+                disabled={!allReady || busy}
+              >
+                {stage === STAGES.CHECKING
+                  ? t("importChecking")
+                  : t("importCheck")}
+              </Button>
+              <Button
+                type="button"
+                disabled={stage !== STAGES.CHECKED || busy}
+                onClick={() => void run(false)}
+              >
+                {stage === STAGES.IMPORTING
+                  ? t("importRunning")
+                  : t("importConfirm")}
+              </Button>
+            </>
           )}
         </DialogFooter>
       </form>

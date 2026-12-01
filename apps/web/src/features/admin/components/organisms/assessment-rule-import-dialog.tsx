@@ -1,4 +1,5 @@
 "use client";
+
 import { useState } from "react";
 import {
   Dialog,
@@ -11,32 +12,40 @@ import { catalogMessage as t } from "../../utils/legal-rule-catalog-message";
 import { AssessmentRuleImportPanel } from "./assessment-rule-import-panel";
 
 /**
- * Business purpose: Present the Assessment Rule import workflow as a dialog inside the catalog page.
+ * Business purpose: Present the unified 3-step JSON Import and Explicit Activation workflow inside the catalog modal (Figma Frame 114).
+ *
  * Business rules:
- * - The dialog cannot be dismissed while a check or import is running, so the Admin never loses sight of a half-finished import.
+ * - Prevents accidental dismissal while a dry-run check, import write, or Rule Set activation mutation is in flight.
+ *
  * Execution flow:
- * 1. Render the title and description.
- * 2. Host the import panel and track whether it is busy.
+ * 1. Render dialog header and description.
+ * 2. Mount `AssessmentRuleImportPanel` with target catalog revision and current active Rule Set context.
+ *
  * Failure cases:
- * - None of its own; failures are shown by the panel.
+ * - Validation, dry-run, import, and activation failures remain visible inside the panel.
+ *
  * Side effects:
- * - Presentation only; the panel owns every request.
+ * - Tracks local busy state to lock modal close during requests.
  */
 export function AssessmentRuleImportDialog({
   open,
   onOpenChange,
   catalogId,
   catalogRevision,
+  activeRuleSetVersion,
+  activeRuleSetCount,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   catalogId: string;
   catalogRevision: number;
+  activeRuleSetVersion?: string | null;
+  activeRuleSetCount?: number | null;
 }) {
   const [busy, setBusy] = useState(false);
   return (
     <Dialog open={open} onOpenChange={(value) => !busy && onOpenChange(value)}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent className="max-h-dvh overflow-y-auto sm:max-w-3xl">
         <DialogHeader className="flex flex-col gap-1.5 border-b pb-4">
           <DialogTitle>{t("importDialogTitle")}</DialogTitle>
           <DialogDescription>{t("importDialogDescription")}</DialogDescription>
@@ -44,6 +53,8 @@ export function AssessmentRuleImportDialog({
         <AssessmentRuleImportPanel
           catalogId={catalogId}
           catalogRevision={catalogRevision}
+          activeRuleSetVersion={activeRuleSetVersion}
+          activeRuleSetCount={activeRuleSetCount}
           onClose={() => onOpenChange(false)}
           onBusyChange={setBusy}
         />

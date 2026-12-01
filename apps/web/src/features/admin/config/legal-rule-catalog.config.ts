@@ -25,11 +25,13 @@ export const ASSESSMENT_RULE_IMPORT_UNMATCHED_REASON_KEYS = {
   [ASSESSMENT_RULE_IMPORT_UNMATCHED_REASONS.AMBIGUOUS]:
     "importUnmatchedAmbiguous",
 } as const;
-// The import dialog moves strictly IDLE -> CHECKING -> CHECKED -> IMPORTING -> DONE; any failure returns to IDLE.
+// The import dialog moves IDLE -> CHECKING -> CHECKED -> IMPORTING -> DONE -> ACTIVATION_CONFIRMING -> ACTIVATED; file/attestation edits reset to IDLE.
 export const ASSESSMENT_RULE_IMPORT_STAGES = {
   IDLE: "IDLE",
   CHECKING: "CHECKING",
   CHECKED: "CHECKED",
   IMPORTING: "IMPORTING",
   DONE: "DONE",
+  ACTIVATION_CONFIRMING: "ACTIVATION_CONFIRMING",
+  ACTIVATED: "ACTIVATED",
 } as const;

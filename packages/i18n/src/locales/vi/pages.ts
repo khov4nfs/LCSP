@@ -748,6 +748,98 @@ export const viPages = {
         EXCEPTION: "Trường hợp ngoại lệ",
         CROSS_REFERENCE: "Dẫn chiếu chéo",
       },
+      backToPreparationCatalog: "Chuẩn bị & tạo lại quy tắc",
+      regenerationHint:
+        "Mở một Legal Rule trong danh mục chuẩn bị ở trên và chọn Xem kết quả để kiểm tra lịch sử lần thử hoặc tạo lại quy tắc đó.",
+    },
+    prepareRulesCta: "Chuẩn bị quy tắc",
+    jumpToPreparations: "Lịch sử chuẩn bị",
+    jumpToVersions: "Các phiên bản lịch sử",
+    versionFilters: {
+      searchPlaceholder: "Tìm theo phiên bản hoặc nguồn pháp lý…",
+      allStatuses: "Tất cả trạng thái",
+      allSources: "Tất cả nguồn pháp lý",
+      actionColumn: "Thao tác",
+      showingCount: "Hiển thị {shown} / {total} phiên bản",
+      previous: "Trước",
+      next: "Sau",
+      pageOf: "Trang {page} / {pages}",
+      noMatchingVersions: "Không có phiên bản bộ quy tắc nào khớp với bộ lọc.",
+      breadcrumbTitle: "Bộ quy tắc đang hoạt động và các phiên bản lịch sử",
+      approvedHistorical: "Lịch sử đã phê duyệt",
+    },
+    recovery: {
+      latestRunLabel: "Lượt chuẩn bị đang chọn",
+      runDetailTitle: "Điều khiển khôi phục",
+      runDetailDescription:
+        "Thử lại lượt thất bại, tiếp tục lượt tạm dừng do ngân sách hoặc hủy lượt đang chạy mà không trùng lặp kết quả đã hoàn tất.",
+      completedRetained: "Các kết quả đã hoàn tất vẫn được giữ nguyên.",
+      openRecovery: "Mở khôi phục",
+      openRunDetail: "Xem lượt chạy",
+      viewPreparedRules: "Xem danh mục đã tạo",
+      retryFailed: "Thử lại lượt lỗi",
+      resumeRun: "Tiếp tục lượt chạy",
+      cancelRun: "Hủy lượt chạy",
+      actionsColumn: "Thao tác",
+      countsSummary:
+        "Đã rà soát {completed} / {total} đơn vị · {blocked} bị chặn",
+      noActiveRecoveryNeeded:
+        "Lượt chạy kết thúc này không cần khôi phục. Mở Phân tích nguồn hoặc Danh mục đã tạo để xem dữ liệu đã lưu.",
+      authorityNotice:
+        "Thao tác phụ thuộc quyền quản trị, tính hợp lệ của nguồn pháp lý và trạng thái thực tế từ máy chủ.",
+    },
+    reactivation: {
+      action: "Kích hoạt lại",
+      title: "Kích hoạt lại phiên bản Bộ quy tắc",
+      description:
+        "Khôi phục một phiên bản phát triển lịch sử đủ điều kiện làm phiên bản ĐANG HOẠT ĐỘNG duy nhất. Các đánh giá cũ vẫn giữ nguyên bộ quy tắc đã ghim.",
+      activeVersionLabel: "Phiên bản đang hoạt động",
+      targetVersionLabel: "Phiên bản lịch sử mục tiêu",
+      targetEligibleDescription:
+        "Phiên bản lịch sử · Phạm vi cố định DEVELOPMENT_ONLY · Cần vượt qua kiểm tra toàn vẹn và nguồn pháp lý chính thức trên máy chủ.",
+      historicalRetainedNotice:
+        "Các đánh giá đã chạy trước đây vẫn giữ tham chiếu bộ quy tắc tại thời điểm đánh giá.",
+      versionHistoryTitle: "So sánh phiên bản",
+      currentActiveTag: "ĐANG HOẠT ĐỘNG hiện tại",
+      historicalTag: "ĐÃ THAY THẾ lịch sử",
+      confirmButton: "Xác nhận kích hoạt lại",
+      confirming: "Đang kích hoạt lại…",
+      reasonLabel: "Lý do quản trị",
+      reasonContainment:
+        "Khoanh vùng thẩm quyền ngữ nghĩa — phiên bản đang hoạt động không đạt chấp nhận ngữ nghĩa và cần quay về phiên bản đã duyệt trước đó.",
+      attestationLabel:
+        "Tôi xác nhận việc kích hoạt lại phiên bản lịch sử này là cần thiết để khoanh vùng thẩm quyền ngữ nghĩa của phiên bản hiện tại và không bỏ qua lượt chuẩn bị nào.",
+      successTitle: "Đã kích hoạt lại phiên bản lịch sử",
+      successDescription:
+        "Phiên bản này hiện là Bộ quy tắc ĐANG HOẠT ĐỘNG. Phiên bản đang hoạt động trước đó đã chuyển sang trạng thái ĐÃ THAY THẾ.",
+      transitionReceipt: "Biên nhận chuyển đổi",
+      previousActiveLabel: "Phiên bản đã bị thay thế",
+      cannotReactivateNoActive:
+        "Cần có một phiên bản Bộ quy tắc ĐANG HOẠT ĐỘNG hiện tại để thực hiện thay thế qua kích hoạt lại.",
+      cannotReactivatePrepRunning:
+        "Hãy chờ các lượt chuẩn bị đang chờ, đang chạy, tạm dừng hoặc đang hủy hoàn tất trước khi kích hoạt lại.",
+      backToRuleSets: "Quay lại bộ quy tắc",
+      errors: {
+        confirmationRequired:
+          "Hãy đánh dấu xác nhận khoanh vùng thẩm quyền ngữ nghĩa trước khi kích hoạt lại.",
+        targetNotFound: "Không tìm thấy phiên bản bộ quy tắc mục tiêu.",
+        targetNotEligible:
+          "Phiên bản lịch sử này không đủ điều kiện kích hoạt lại (thiếu nguồn chứng minh, chưa đạt thẩm định hoặc từng bị loại do khoanh vùng ngữ nghĩa).",
+        expectedActiveMismatch:
+          "Phiên bản đang hoạt động đã thay đổi. Hãy tải lại trang và kiểm tra phiên bản hiện tại.",
+        noActiveRuleSet:
+          "Không có phiên bản ĐANG HOẠT ĐỘNG nào để thực hiện kích hoạt lại.",
+        targetAlreadyActive: "Phiên bản bộ quy tắc này hiện đang HOẠT ĐỘNG.",
+        integrityInvalid:
+          "Kiểm tra toàn vẹn hoặc liên kết nguồn pháp lý đã ghim không hợp lệ.",
+        preparationInProgress:
+          "Đang có lượt chuẩn bị chưa kết thúc. Hãy hoàn tất hoặc hủy trước khi kích hoạt lại.",
+        requestInvalid: "Yêu cầu kích hoạt lại không hợp lệ.",
+        conflict:
+          "Máy chủ từ chối kích hoạt lại do xung đột phiên bản hoặc khóa đồng nhất.",
+        generic:
+          "Kích hoạt lại thất bại. Hãy làm mới và kiểm tra lại điều kiện tiên quyết từ máy chủ.",
+      },
     },
   },
   assessmentConversation: {

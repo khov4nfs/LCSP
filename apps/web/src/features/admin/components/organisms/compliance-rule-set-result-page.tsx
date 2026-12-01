@@ -1,13 +1,15 @@
 "use client";
 
-import type { MessageKey } from "@lcsp/i18n";
+import { useState } from "react";
 import Link from "next/link";
-import { RuleGroupingReview } from "./rule-grouping-review";
-import { LocalizationScopeReview } from "./localization-scope-review";
+import type { MessageKey } from "@lcsp/i18n";
+import { ARTIFACT_LIFECYCLE_STATES } from "@lcsp/contracts/assessment";
 import {
   COMPLIANCE_RULE_SET_ERROR_CODES,
   LEGAL_CONTEXT_RELATION_KINDS,
+  RULE_SET_PREPARATION_UNRESOLVED_STATES,
 } from "@lcsp/contracts/compliance-rule-set";
+import { StatusBadge } from "@/components/atoms/status-badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -19,19 +21,47 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useComplianceRuleSetResultQuery } from "@/lib/api/compliance-rule-set-queries";
+import {
+  useComplianceRuleSetHistoryQuery,
+  useComplianceRuleSetResultQuery,
+} from "@/lib/api/compliance-rule-set-queries";
 import { resolveAppMessage } from "@/lib/i18n";
 import { formatLocaleTimestamp } from "@/features/workspace/utils/assessment-runtime-formatter";
+import { LIFECYCLE_STATUS_TONES } from "../../config/rule-set-lifecycle.config";
 import type { ComplianceRuleSetResultPageProps } from "../../types/compliance-rule-set-result.types";
 import { ComplianceRuleSetResultAssessmentRule } from "../molecules/compliance-rule-set-result-assessment-rule";
 import { ComplianceRuleSetResultRequirement } from "../molecules/compliance-rule-set-result-requirement";
+import { RuleGroupingReview } from "./rule-grouping-review";
+import { LocalizationScopeReview } from "./localization-scope-review";
+import { RuleSetReactivationDialog } from "./rule-set-reactivation-dialog";
 
 const t = (key: string) => resolveAppMessage(key as MessageKey);
 
+/**
+ * Business purpose: Inspect one immutable Compliance Rule Set version (ACTIVE or SUPERSEDED) with grouping/localization review, source provenance, and controlled reactivation access (Figma Frames 53 & 115).
+ *
+ * Business rules:
+ * - Reactivation is offered only for `SUPERSEDED` historical versions when another version is currently `ACTIVE`; backend integrity and corpus checks stay authoritative.
+ * - Selected-rule regeneration lives inside the catalog result workflow rather than inventing a rule-lookup shortcut absent from the version payload.
+ *
+ * Execution flow:
+ * 1. Load version detail (`useComplianceRuleSetResultQuery`) alongside rule set history (`useComplianceRuleSetHistoryQuery`) for active pointer / unresolved-preparation awareness.
+ * 2. Present top navigation (`Back to rule sets`), header status, grouping/localization review sections, metadata, legal sources, requirements, assessment rules, and context relations.
+ * 3. Expose `Reactivate` trigger opening `RuleSetReactivationDialog` when viewing a `SUPERSEDED` historical version.
+ *
+ * Failure cases:
+ * - Missing versions (`ruleSetNotFound`) or load errors render recoverable alerts without empty stubs.
+ *
+ * Side effects:
+ * - Read queries and optional modal reactivation mutation.
+ */
 export function ComplianceRuleSetResultPage({
   ruleSetVersionId,
 }: ComplianceRuleSetResultPageProps) {
   const result = useComplianceRuleSetResultQuery(ruleSetVersionId);
+  const history = useComplianceRuleSetHistoryQuery();
+  const [reactivateOpen, setReactivateOpen] = useState(false);
+
   if (result.isPending) {
     return (
       <div className="flex flex-col gap-6 pb-12">
@@ -84,6 +114,19 @@ export function ComplianceRuleSetResultPage({
   }
 
   const { ruleSet, legalSourceVersion, supersededAt } = result.data;
+  const activeVersion = history.data?.ruleSets.find(
+    (item) => item.lifecycleState === ARTIFACT_LIFECYCLE_STATES.ACTIVE,
+  );
+  const historyTargetRow = history.data?.ruleSets.find(
+    (item) => item.ruleSetVersionId === ruleSet.ruleSetVersionId,
+  );
+  const hasUnresolvedPreparation =
+    history.data?.preparations.some((run) =>
+      (RULE_SET_PREPARATION_UNRESOLVED_STATES as readonly string[]).includes(
+        run.executionState,
+      ),
+    ) ?? false;
+
   const metadata = [
     ["version", ruleSet.version],
     ["sourceVersion", legalSourceVersion.version],
@@ -114,33 +157,56 @@ export function ComplianceRuleSetResultPage({
 
   return (
     <div className="flex flex-col gap-6 pb-12">
-      <Link
-        className="text-sm font-medium text-primary underline underline-offset-4"
-        href="/admin/compliance-rule-sets"
-      >
-        {t("pages.complianceRuleSets.result.backToHistory")}
-      </Link>
-      <header className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-semibold">
-            {t("pages.complianceRuleSets.result.title")} · {ruleSet.version}
-          </h1>
-          <Badge variant="outline">
-            {t(`pages.complianceRuleSets.states.${ruleSet.lifecycleState}`)}
-          </Badge>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <header className="flex flex-col gap-1.5">
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="text-2xl font-semibold">
+              {t("pages.complianceRuleSets.result.title")} · {ruleSet.version}
+            </h1>
+            <StatusBadge
+              tone={LIFECYCLE_STATUS_TONES[ruleSet.lifecycleState]}
+              label={t(
+                `pages.complianceRuleSets.states.${ruleSet.lifecycleState}`,
+              )}
+            />
+          </div>
+          <p className="break-all font-mono text-xs text-muted-foreground">
+            {ruleSet.ruleSetVersionId}
+          </p>
+        </header>
+        <div className="flex flex-wrap items-center gap-2">
+          {ruleSet.lifecycleState === ARTIFACT_LIFECYCLE_STATES.SUPERSEDED &&
+          historyTargetRow &&
+          activeVersion ? (
+            <Button
+              type="button"
+              disabled={hasUnresolvedPreparation}
+              onClick={() => setReactivateOpen(true)}
+            >
+              {t("pages.complianceRuleSets.reactivation.action")}
+            </Button>
+          ) : null}
+          <Button
+            variant="outline"
+            render={<Link href="/admin/compliance-rule-sets" />}
+            nativeButton={false}
+          >
+            {t("pages.complianceRuleSets.reactivation.backToRuleSets")}
+          </Button>
         </div>
-        <p className="break-all font-mono text-xs text-muted-foreground">
-          {ruleSet.ruleSetVersionId}
-        </p>
-      </header>
+      </div>
 
       <RuleGroupingReview ruleSetVersionId={ruleSetVersionId} />
       <LocalizationScopeReview scopeId={ruleSetVersionId} />
+
       <Card>
         <CardHeader>
           <CardTitle>{t("pages.complianceRuleSets.state")}</CardTitle>
+          <CardDescription>
+            {t("pages.complianceRuleSets.result.regenerationHint")}
+          </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="space-y-4">
           <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {metadata.map(([key, value]) => (
               <div key={key} className="flex min-w-0 flex-col gap-1">
@@ -163,6 +229,18 @@ export function ComplianceRuleSetResultPage({
               </div>
             ))}
           </dl>
+          <div>
+            <Button
+              variant="outline"
+              size="sm"
+              render={
+                <Link href="/admin/compliance-rule-sets#prepare-compliance-rules" />
+              }
+              nativeButton={false}
+            >
+              {t("pages.complianceRuleSets.result.backToPreparationCatalog")}
+            </Button>
+          </div>
         </CardContent>
       </Card>
 
@@ -280,6 +358,16 @@ export function ComplianceRuleSetResultPage({
           </dl>
         </CardContent>
       </Card>
+
+      {historyTargetRow ? (
+        <RuleSetReactivationDialog
+          open={reactivateOpen}
+          onOpenChange={setReactivateOpen}
+          targetRuleSet={historyTargetRow}
+          activeRuleSet={activeVersion}
+          hasUnresolvedPreparation={hasUnresolvedPreparation}
+        />
+      ) : null}
     </div>
   );
 }

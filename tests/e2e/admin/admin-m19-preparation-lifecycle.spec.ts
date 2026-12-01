@@ -1,0 +1,494 @@
+import { readFile } from "node:fs/promises";
+import { expect, test } from "@playwright/test";
+import { AGENT_EXECUTION_STATES, ARTIFACT_LIFECYCLE_STATES } from "@lcsp/contracts/assessment";
+import {
+  RULE_SET_PREPARATION_FAILURE_REASONS,
+  RULE_SET_PREPARATION_REFUSAL_REASONS,
+  RULE_SET_REACTIVATION_REASONS,
+} from "@lcsp/contracts/compliance-rule-set";
+import { enPages, viPages } from "@lcsp/i18n";
+import {
+  authenticateBillingE2e,
+  BILLING_E2E_TOKENS,
+} from "../fixtures/billing-auth.js";
+
+const prepFixture = JSON.parse(
+  await readFile(
+    new URL(
+      "../../../apps/web/src/public/assets/mocks/admin-rule-set-preparation.json",
+      import.meta.url,
+    ),
+    "utf8",
+  ),
+);
+
+const catalogFixture = JSON.parse(
+  await readFile(
+    new URL(
+      "../../../apps/web/src/public/assets/mocks/legal-rule-catalog.json",
+      import.meta.url,
+    ),
+    "utf8",
+  ),
+);
+
+const m19Fixture = JSON.parse(
+  await readFile(
+    new URL(
+      "../../../apps/web/src/public/assets/mocks/admin/m19-preparation-lifecycle.json",
+      import.meta.url,
+    ),
+    "utf8",
+  ),
+);
+
+const en = enPages.complianceRuleSets;
+const enCat = enPages.legalRuleCatalog;
+const vi = viPages.complianceRuleSets;
+
+test("M19 lifecycle: filters historical rule sets, enforces reactivation attestation, and records verified receipt (52, 112, 113, 115)", async ({
+  page,
+}) => {
+  const consoleErrors: string[] = [];
+  page.on("pageerror", (error) => consoleErrors.push(error.message));
+
+  await authenticateBillingE2e(page, BILLING_E2E_TOKENS.admin);
+
+  let reactivateCalls = 0;
+  let capturedBody: Record<string, unknown> | null = null;
+  let historyState = {
+    preparation: {
+      ...prepFixture.clean.preparation,
+      activeRuleSetVersionId: prepFixture.activeRuleSet.ruleSetVersionId,
+      canStart: false,
+      canReplace: true,
+      refusalReason: RULE_SET_PREPARATION_REFUSAL_REASONS.ACTIVE_RULE_SET_EXISTS,
+      currentRun: null,
+    },
+    ruleSets: [prepFixture.activeRuleSet, m19Fixture.supersededRuleSet],
+    preparations: [
+      {
+        ...m19Fixture.samplePreparationRun,
+        executionState: AGENT_EXECUTION_STATES.FAILED,
+        failureReason: RULE_SET_PREPARATION_FAILURE_REASONS.MODEL_ERROR,
+        retryable: true,
+        resumable: true,
+      },
+    ],
+  };
+
+  await page.route("**/api/admin/compliance-rule-sets", (route) =>
+    route.fulfill({ json: { ok: true, data: historyState } }),
+  );
+  await page.route("**/api/admin/compliance-rule-sets/groups/pending", (route) =>
+    route.fulfill({ json: { ok: true, data: { versions: [] } } }),
+  );
+  await page.route("**/api/admin/localization**", (route) =>
+    route.fulfill({
+      json: {
+        ok: true,
+        data: {
+          items: [],
+          total: 0,
+          pending: 0,
+          ready: 0,
+          failed: 0,
+          nextAfter: null,
+          hasMore: false,
+        },
+      },
+    }),
+  );
+  await page.route("**/api/admin/legal-rule-catalog", (route) =>
+    route.fulfill({ json: { ok: true, data: [catalogFixture.catalog] } }),
+  );
+  await page.route(
+    `**/api/admin/legal-rule-catalog/${catalogFixture.catalog.id}/rules**`,
+    (route) =>
+      route.fulfill({
+        json: {
+          ok: true,
+          data: {
+            catalogVersionId: catalogFixture.catalog.id,
+            catalogVersion: catalogFixture.catalog.version,
+            catalogRevision: catalogFixture.catalog.revision,
+            legalSourceVersionId: catalogFixture.catalog.legalSourceVersionId,
+            total: catalogFixture.rules.length,
+            eligibleTotal: catalogFixture.rules.length,
+            page: 1,
+            limit: 50,
+            items: catalogFixture.rules,
+          },
+        },
+      }),
+  );
+  await page.route(
+    `**/api/admin/compliance-rule-sets/${m19Fixture.supersededRuleSet.ruleSetVersionId}/reactivate`,
+    async (route) => {
+      reactivateCalls += 1;
+      capturedBody = route.request().postDataJSON() as Record<string, unknown>;
+      historyState = {
+        ...historyState,
+        preparation: {
+          ...historyState.preparation,
+          activeRuleSetVersionId:
+            m19Fixture.supersededRuleSet.ruleSetVersionId,
+        },
+        ruleSets: [
+          {
+            ...m19Fixture.supersededRuleSet,
+            lifecycleState: ARTIFACT_LIFECYCLE_STATES.ACTIVE,
+            supersededAt: null,
+          },
+          {
+            ...prepFixture.activeRuleSet,
+            lifecycleState: ARTIFACT_LIFECYCLE_STATES.SUPERSEDED,
+            supersededAt: "2026-10-15T08:00:00.000Z",
+          },
+        ],
+      };
+      await route.fulfill({
+        json: { ok: true, data: m19Fixture.reactivationReceipt },
+      });
+    },
+  );
+
+  await page.goto("/admin/compliance-rule-sets");
+  await expect(
+    page.getByText(en.recovery.latestRunLabel, { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: en.recovery.resumeRun, exact: true }),
+  ).toBeVisible();
+
+  await page
+    .getByLabel(en.versionFilters.searchPlaceholder)
+    .fill(m19Fixture.supersededRuleSet.version);
+  await expect(
+    page.getByTestId(
+      `reactivate-rule-set-${m19Fixture.supersededRuleSet.ruleSetVersionId}`,
+    ),
+  ).toBeVisible();
+
+  await page
+    .getByTestId(
+      `reactivate-rule-set-${m19Fixture.supersededRuleSet.ruleSetVersionId}`,
+    )
+    .click();
+
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByText(en.reactivation.title)).toBeVisible();
+  await dialog.getByTestId("confirm-rule-set-reactivation").click();
+  await expect(
+    dialog.getByText(en.reactivation.errors.confirmationRequired),
+  ).toBeVisible();
+  expect(reactivateCalls).toBe(0);
+
+  await dialog.getByRole("checkbox").check();
+  await dialog.getByTestId("confirm-rule-set-reactivation").click();
+  await expect(dialog.getByTestId("rule-set-reactivation-receipt")).toBeVisible();
+  expect(reactivateCalls).toBe(1);
+  expect(capturedBody?.reason).toBe(
+    RULE_SET_REACTIVATION_REASONS.SEMANTIC_AUTHORITY_CONTAINMENT,
+  );
+  expect(capturedBody?.expectedActiveRuleSetVersionId).toBe(
+    prepFixture.activeRuleSet.ruleSetVersionId,
+  );
+  expect(consoleErrors).toEqual([]);
+});
+
+test("M19 workflow: JSON dry-run check -> stale reset -> import -> explicit activation & VN copy (94, 97, 114, 116)", async ({
+  page,
+}) => {
+  const consoleErrors: string[] = [];
+  page.on("pageerror", (error) => consoleErrors.push(error.message));
+
+  await authenticateBillingE2e(page, BILLING_E2E_TOKENS.admin);
+
+  const ruleId = catalogFixture.rules[0].id as string;
+  const resultId = "36900000-0000-4000-8000-000000000501";
+  const batchId = "66666666-6666-4666-8666-666666666602";
+  const dryRunFlags: boolean[] = [];
+  let activateCalls = 0;
+
+  await page.route("**/api/admin/compliance-rule-sets", (route) =>
+    route.fulfill({
+      json: {
+        ok: true,
+        data: {
+          ...prepFixture.clean,
+          ruleSets: [prepFixture.activeRuleSet],
+        },
+      },
+    }),
+  );
+  await page.route("**/api/admin/compliance-rule-sets/groups/pending", (route) =>
+    route.fulfill({ json: { ok: true, data: { versions: [] } } }),
+  );
+  await page.route("**/api/admin/localization**", (route) =>
+    route.fulfill({
+      json: {
+        ok: true,
+        data: {
+          items: [],
+          total: 0,
+          pending: 0,
+          ready: 0,
+          failed: 0,
+          nextAfter: null,
+          hasMore: false,
+        },
+      },
+    }),
+  );
+  await page.route("**/api/admin/legal-rule-catalog", (route) =>
+    route.fulfill({ json: { ok: true, data: [catalogFixture.catalog] } }),
+  );
+  await page.route(
+    `**/api/admin/legal-rule-catalog/${catalogFixture.catalog.id}/rules**`,
+    (route) =>
+      route.fulfill({
+        json: {
+          ok: true,
+          data: {
+            catalogVersionId: catalogFixture.catalog.id,
+            catalogVersion: catalogFixture.catalog.version,
+            catalogRevision: catalogFixture.catalog.revision,
+            legalSourceVersionId: catalogFixture.catalog.legalSourceVersionId,
+            total: catalogFixture.rules.length,
+            eligibleTotal: catalogFixture.rules.length,
+            page: 1,
+            limit: 50,
+            items: catalogFixture.rules,
+          },
+        },
+      }),
+  );
+  await page.route(
+    `**/api/admin/legal-rule-catalog/${catalogFixture.catalog.id}/assessment-rules/import`,
+    async (route) => {
+      const payload = route.request().postDataJSON() as { dryRun?: boolean };
+      const dryRun = payload.dryRun === true;
+      dryRunFlags.push(dryRun);
+      await route.fulfill({
+        json: {
+          ok: true,
+          data: {
+            catalogVersionId: catalogFixture.catalog.id,
+            catalogRevision: dryRun ? 1 : 2,
+            legalSourceVersionId: catalogFixture.catalog.legalSourceVersionId,
+            dryRun,
+            imported: [
+              {
+                ruleId,
+                resultId: dryRun ? null : resultId,
+                revision: 1,
+                assessmentRuleCount: 1,
+                replayed: false,
+              },
+            ],
+            excludedItems: [],
+            unmatched: [],
+          },
+        },
+      });
+    },
+  );
+  await page.route(
+    `**/api/admin/legal-rule-catalog/${catalogFixture.catalog.id}/assessment-rules/activate`,
+    async (route) => {
+      activateCalls += 1;
+      await route.fulfill({
+        json: {
+          ok: true,
+          data: {
+            activationRecordId: "99999999-9999-4999-8999-999999999911",
+            ruleSetVersionId: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+            version: "2026.11.p1",
+            assessmentRuleCount: 1,
+            selectedResultCount: 1,
+            previousActiveRuleSetVersionId:
+              prepFixture.activeRuleSet.ruleSetVersionId,
+            replayed: false,
+          },
+        },
+      });
+    },
+  );
+  await page.route(
+    `**/api/admin/legal-rule-catalog/rules/${ruleId}/results**`,
+    (route) =>
+      route.fulfill({
+        json: { ok: true, data: m19Fixture.ruleResultHistory },
+      }),
+  );
+  await page.route(
+    `**/api/admin/legal-rule-catalog/preparations/${batchId}`,
+    (route) =>
+      route.fulfill({
+        json: {
+          ok: true,
+          data: {
+            id: batchId,
+            selectionId: "77777777-7777-4777-8777-777777777711",
+            requestedBy: "admin@example.com",
+            createdAt: "2026-10-14T03:00:00.000Z",
+            scope: {
+              catalogVersionId: catalogFixture.catalog.id,
+              expectedRevision: 1,
+              mode: "EXPLICIT",
+              filters: { search: "" },
+              ruleIds: [ruleId],
+            },
+            selected: 1,
+            prepared: 1,
+            failed: 0,
+            skipped: 0,
+            complete: true,
+            items: [
+              {
+                ruleId,
+                resultId,
+                skipped: false,
+                legalRuleId: "LR001",
+                title: "Notice rule 1",
+                revision: 2,
+                preparationRunId: "55555555-5555-4555-8555-555555555502",
+                executionState: AGENT_EXECUTION_STATES.SUCCEEDED,
+                failureCode: null,
+                output: null,
+              },
+            ],
+            ruleSet: {
+              legalRequirements: [],
+              assessmentRules: [],
+              contextRelations: [],
+            },
+          },
+        },
+      }),
+  );
+
+  await page.goto("/admin/compliance-rule-sets");
+  await page
+    .getByRole("button", { name: enCat.importAssessmentRules, exact: true })
+    .click();
+
+  const importDoc = {
+    schemaVersion: 1,
+    catalogVersionId: catalogFixture.catalog.id,
+    expectedCatalogRevision: 1,
+    legalSourceVersionId: catalogFixture.catalog.legalSourceVersionId,
+    dryRun: false,
+    items: [
+      {
+        ruleId,
+        legalRequirements: [
+          {
+            legalRequirementId: "REQ-VN-01",
+            title: "Lưu trữ nhật ký truy cập 02 năm",
+            proposition:
+              "Hệ thống phải lưu trữ thông tin tài khoản và nhật ký xử lý tối thiểu 02 năm.",
+            applicabilityConditions: [
+              "Doanh nghiệp cung cấp dịch vụ trên không gian mạng tại Việt Nam",
+            ],
+            qualifiers: ["Tối thiểu 02 năm"],
+            exceptions: [],
+            nonRepositoryDuty: false,
+            sourceRefs: [],
+            coverage: {
+              state: "COVERED_BY_ASSESSMENT_RULES",
+              nonAssessableReason: null,
+            },
+          },
+        ],
+        contextRelations: [],
+        assessmentRules: [
+          {
+            assessmentRuleId: "AR-VN-01",
+            legalRequirementIds: ["REQ-VN-01"],
+            concept: "Kiểm tra cơ chế lưu trữ nhật ký truy cập",
+            requiredEvidence: [
+              "Cấu hình lưu giữ log trong mã nguồn hoặc chính sách hệ thống.",
+            ],
+            sourceRefs: [],
+            criteria: [
+              {
+                criterionId: "CR-VN-01",
+                legalRequirementIds: ["REQ-VN-01"],
+                investigationFocus:
+                  "Thời hạn lưu giữ log đạt tối thiểu 730 ngày.",
+              },
+            ],
+          },
+        ],
+      },
+    ],
+    excludedItems: [],
+  };
+
+  const dialog = page.getByRole("dialog");
+  await dialog
+    .locator('input[type="file"]')
+    .setInputFiles({
+      name: "vn-development-rules.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify(importDoc), "utf8"),
+    });
+
+  await dialog.getByRole("button", { name: enCat.importCheck, exact: true }).click();
+  await expect(
+    dialog.getByRole("alert").filter({ hasText: enCat.importCheckPassed }),
+  ).toBeVisible();
+
+  // Toggling self-attestation invalidates the earlier dry run.
+  await dialog
+    .getByRole("checkbox", { name: enCat.importSelfAttest })
+    .check();
+  await expect(
+    dialog.getByRole("button", { name: enCat.importConfirm, exact: true }),
+  ).toBeDisabled();
+  await dialog
+    .getByLabel(enCat.importSelfAttestReason)
+    .fill("Reviewed against Nghi dinh 147/2024/ND-CP official Cong bao.");
+
+  await dialog.getByRole("button", { name: enCat.importCheck, exact: true }).click();
+  await expect(
+    dialog.getByRole("alert").filter({ hasText: enCat.importCheckPassed }),
+  ).toBeVisible();
+
+  await dialog.getByRole("button", { name: enCat.importConfirm, exact: true }).click();
+  await expect(
+    dialog.getByRole("alert").filter({ hasText: enCat.importDone }),
+  ).toBeVisible();
+  expect(activateCalls).toBe(0);
+  expect(dryRunFlags).toEqual([true, true, false]);
+
+  await dialog
+    .getByRole("button", { name: enCat.importReviewActivation, exact: true })
+    .click();
+  await dialog
+    .getByRole("button", { name: enCat.importConfirmActivation, exact: true })
+    .click();
+  await expect(dialog.getByText(enCat.importHeroActivated)).toBeVisible();
+  expect(activateCalls).toBe(1);
+
+  await dialog
+    .getByRole("button", { name: enCat.importBackToCatalog, exact: true })
+    .click();
+
+  // Verify Vietnamese locale rendering cleanly on reload without crash.
+  await page.context().addCookies([
+    {
+      name: "lcsp_locale",
+      value: "vi",
+      url: "http://127.0.0.1:3100",
+      sameSite: "Lax",
+    },
+  ]);
+  await page.reload();
+  await expect(
+    page.getByRole("heading", { name: vi.title, exact: true }),
+  ).toBeVisible();
+  expect(consoleErrors).toEqual([]);
+});

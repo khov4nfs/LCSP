@@ -9,6 +9,17 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/atoms/status-badge";
+import {
+  DataTable,
+  DataTableCell,
+  DataTableHead,
+  DataTableHeaderRow,
+  DataTableRow,
+} from "@/components/molecules/data-table";
+import { TableBody, TableHeader } from "@/components/ui/table";
+import { DATA_TABLE_CELL_TONES } from "@/components/types/data-table.types";
+import { EXECUTION_STATUS_TONES } from "../../config/rule-set-lifecycle.config";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 import {
   Dialog,
@@ -585,6 +596,7 @@ export function LegalRuleResultDialog({
   const [compareId, setCompareId] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [latestInputs, setLatestInputs] = useState(false);
+  const [requestedBatchId, setRequestedBatchId] = useState<string | null>(null);
   const requestKey = useRef("");
   const results = history.data?.results ?? [];
   const selected = results.find((row) => row.id === selectedId) ?? results[0];
@@ -601,7 +613,7 @@ export function LegalRuleResultDialog({
         if (!open) onClose();
       }}
     >
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-6xl">
+      <DialogContent className="max-h-dvh overflow-y-auto sm:max-w-6xl">
         <DialogHeader className="flex flex-col gap-1.5 border-b border-border/70 bg-muted/30 px-6 py-5 pr-14">
           <DialogTitle className="text-xl font-bold tracking-tight text-foreground">
             {t("viewResult")}
@@ -622,33 +634,148 @@ export function LegalRuleResultDialog({
           </div>
         ) : (
           <div className="space-y-6 p-6 sm:p-8">
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-muted/20 px-4 py-3 text-sm">
-              <div>
-                <span className="text-muted-foreground">{t("current")}:</span>{" "}
-                <strong className="font-semibold text-foreground">
-                  {current
-                    ? `${t("revision")} ${current.revision}`
-                    : t("noResult")}
-                </strong>
+            <div className="grid gap-4 md:grid-cols-2">
+              <div className="flex flex-col justify-between gap-2 rounded-xl border border-border bg-linear-to-r from-bento-from to-bento-to p-5 text-white">
+                <p className="text-xs font-medium text-bento-muted">
+                  {t("currentPreparedRuleLabel")}
+                </p>
+                <p className="text-xl font-semibold tracking-tight">
+                  {requestedBatchId
+                    ? `${t("attemptLabel")} ${(results[0]?.revision ?? 0) + 1} · ${canonicalExecutionLabel(A.QUEUED)}`
+                    : current
+                      ? `${t("revision")} ${current.revision} · ${canonicalExecutionLabel(current.executionState)}`
+                      : t("noResult")}
+                </p>
+                <p className="text-xs text-bento-muted">
+                  {t("existingResultPreserved")}
+                </p>
               </div>
-              <div>
-                <span className="text-muted-foreground">{t("latestAttempt")}:</span>{" "}
-                <strong className="font-semibold text-foreground">
-                  {results[0]
-                    ? `${t("revision")} ${results[0].revision} · ${canonicalExecutionLabel(results[0].executionState)}`
-                    : t("noResult")}
-                </strong>
+              <div className="flex flex-col justify-between gap-3 rounded-xl border border-border bg-card p-5 text-sm">
+                <div className="space-y-1">
+                  <p className="font-semibold text-foreground">
+                    {t("attemptLabel")}:{" "}
+                    {results[0]
+                      ? `${t("revision")} ${results[0].revision} · ${canonicalExecutionLabel(results[0].executionState)}`
+                      : t("noResult")}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {t("regenerateDescription")}
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  {onReviewScope ? (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={onReviewScope}
+                    >
+                      {t("scopeAuthAction")}
+                    </Button>
+                  ) : null}
+                  {requestedBatchId ? (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => onBatch(requestedBatchId)}
+                    >
+                      {t("openBatchRun")}
+                    </Button>
+                  ) : null}
+                </div>
               </div>
-              {onReviewScope ? (
+            </div>
+
+            {requestedBatchId ? (
+              <div
+                role="status"
+                data-testid="rule-regeneration-requested-alert"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-status-success-border bg-status-success-bg px-4 py-3 text-sm text-status-success"
+              >
+                <div className="space-y-0.5">
+                  <p className="font-semibold">
+                    {t("regenerationRequestedTitle")}
+                  </p>
+                  <p className="text-xs">
+                    {t("regenerationRequestedDescription")}
+                  </p>
+                </div>
                 <Button
                   type="button"
                   size="sm"
                   variant="outline"
-                  onClick={onReviewScope}
+                  onClick={() => onBatch(requestedBatchId)}
                 >
-                  {t("scopeAuthAction")}
+                  {t("openBatchRun")}
                 </Button>
-              ) : null}
+              </div>
+            ) : null}
+
+            <div className="space-y-2">
+              <h4 className="text-sm font-semibold text-foreground">
+                {t("attemptHistoryTitle")}
+              </h4>
+              <DataTable>
+                <TableHeader>
+                  <DataTableHeaderRow>
+                    <DataTableHead>{t("attemptLabel")}</DataTableHead>
+                    <DataTableHead>{t("status")}</DataTableHead>
+                    <DataTableHead>{t("inspectAttempt")}</DataTableHead>
+                  </DataTableHeaderRow>
+                </TableHeader>
+                <TableBody>
+                  {results.map((attempt) => (
+                    <DataTableRow
+                      key={attempt.id}
+                      className={
+                        selected?.id === attempt.id ? "bg-muted/40" : undefined
+                      }
+                    >
+                      <DataTableCell tone={DATA_TABLE_CELL_TONES.primary}>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span>
+                            {t("attemptLabel")} {attempt.revision}
+                          </span>
+                          {attempt.id === history.data?.currentResultId ? (
+                            <Badge variant="outline">{t("current")}</Badge>
+                          ) : null}
+                        </div>
+                      </DataTableCell>
+                      <DataTableCell>
+                        <StatusBadge
+                          tone={EXECUTION_STATUS_TONES[attempt.executionState]}
+                          label={canonicalExecutionLabel(attempt.executionState)}
+                        />
+                      </DataTableCell>
+                      <DataTableCell>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant={
+                              selected?.id === attempt.id
+                                ? "secondary"
+                                : "outline"
+                            }
+                            onClick={() => setSelectedId(attempt.id)}
+                          >
+                            {t("inspectAttempt")}
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() => onBatch(attempt.batchId)}
+                          >
+                            {t("openBatchRun")}
+                          </Button>
+                        </div>
+                      </DataTableCell>
+                    </DataTableRow>
+                  ))}
+                </TableBody>
+              </DataTable>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
@@ -791,9 +918,11 @@ export function LegalRuleResultDialog({
                     })
                     .catch(() => null);
                   if (result) {
+                    setRequestedBatchId(result.id);
                     onBatch(result.id);
                     setConfirming(false);
                     setSelectedId(null);
+                    void history.refetch();
                   }
                 }}
               >

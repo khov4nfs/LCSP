@@ -1,117 +1,333 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import Link from "next/link";
+import { SearchIcon } from "lucide-react";
 import { ARTIFACT_LIFECYCLE_STATES } from "@lcsp/contracts/assessment";
 import type { MessageKey } from "@lcsp/i18n";
-import Link from "next/link";
+import { StatusBadge } from "@/components/atoms/status-badge";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+  DataTable,
+  DataTableCell,
+  DataTableHead,
+  DataTableHeaderRow,
+  DataTableRow,
+} from "@/components/molecules/data-table";
+import { DATA_TABLE_CELL_TONES } from "@/components/types/data-table.types";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { TableBody, TableHeader } from "@/components/ui/table";
 import { resolveAppMessage } from "@/lib/i18n";
 import { formatLocaleTimestamp } from "@/features/workspace/utils/assessment-runtime-formatter";
-import { cn } from "@/lib/utils";
+import {
+  COMPLIANCE_RULE_SETS_FILTER_ALL,
+  COMPLIANCE_RULE_SETS_PAGE_SIZE,
+  LIFECYCLE_STATUS_TONES,
+} from "../../config/rule-set-lifecycle.config";
 import type { ComplianceRuleSetHistoryTableProps } from "../../types/compliance-rule-sets.types";
 
 const t = (key: string) => resolveAppMessage(key as MessageKey);
 
-const LIFECYCLE_BADGE_CLASSES: Record<string, string> = {
-  [ARTIFACT_LIFECYCLE_STATES.ACTIVE]:
-    "border-status-success-border bg-status-success-bg text-status-success",
-  [ARTIFACT_LIFECYCLE_STATES.SUPERSEDED]:
-    "border-border bg-muted text-muted-foreground",
-  [ARTIFACT_LIFECYCLE_STATES.BUILDING]:
-    "border-status-warning-border bg-status-warning-bg text-status-warning",
-  [ARTIFACT_LIFECYCLE_STATES.INVALID]:
-    "border-status-danger-border bg-status-danger-bg text-status-danger",
-};
-
 /**
- * Business purpose: Render every prepared compliance rule set version with lifecycle provenance and direct result inspection links.
+ * Business purpose: Render every prepared compliance rule set version with Figma 52 search, lifecycle/source filtering, pagination, inspection links, and controlled historical reactivation triggers.
+ *
  * Business rules:
- * - Preserves ACTIVE and SUPERSEDED rows newest-first along with their source version and requirement/rule counts.
- * - Maps lifecycle states to semantic status tokens without altering server-provided status strings.
+ * - Preserves server-supplied version ordering and `lifecycleState` labels without altering status values.
+ * - Exposes controlled reactivation only for `SUPERSEDED` historical rows when an ACTIVE version exists and a handler is supplied; actual eligibility remains server-enforced.
+ *
  * Execution flow:
- * 1. Render empty message when ruleSets is empty.
- * 2. Otherwise render the structured Table aligned to LCSP Data / Management row / 52 (1684:2619).
+ * 1. Render empty state when no rule set versions exist.
+ * 2. Filter versions by search query, lifecycle status, and legal source version and paginate bounded rows inside shared `DataTable`.
+ * 3. Provide `View result` navigation and, on superseded rows, a `Reactivate` action when eligible context exists.
+ *
  * Failure cases:
- * - Unactivated rule sets display em-dash for activatedAt.
+ * - Unactivated rows show em-dash timestamps; mismatched filters display a non-empty filter reset hint.
+ *
  * Side effects:
- * - Pure presentational component.
+ * - Pure presentation and local filter/page state; reactivation opens caller confirmation modal.
  */
 export function ComplianceRuleSetHistoryTable({
   ruleSets,
+  activeRuleSetId,
+  hasUnresolvedPreparation = false,
+  onReactivate,
 }: ComplianceRuleSetHistoryTableProps) {
-  if (ruleSets.length === 0)
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<string>(
+    COMPLIANCE_RULE_SETS_FILTER_ALL,
+  );
+  const [sourceFilter, setSourceFilter] = useState<string>(
+    COMPLIANCE_RULE_SETS_FILTER_ALL,
+  );
+  const [page, setPage] = useState(1);
+
+  const sourceVersions = useMemo(
+    () =>
+      [...new Set(ruleSets.map((item) => item.legalSourceVersion))].sort(),
+    [ruleSets],
+  );
+
+  const filtered = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    return ruleSets.filter((item) => {
+      if (
+        statusFilter !== COMPLIANCE_RULE_SETS_FILTER_ALL &&
+        item.lifecycleState !== statusFilter
+      ) {
+        return false;
+      }
+      if (
+        sourceFilter !== COMPLIANCE_RULE_SETS_FILTER_ALL &&
+        item.legalSourceVersion !== sourceFilter
+      ) {
+        return false;
+      }
+      if (!query) return true;
+      return (
+        item.version.toLowerCase().includes(query) ||
+        item.legalSourceVersion.toLowerCase().includes(query)
+      );
+    });
+  }, [ruleSets, search, statusFilter, sourceFilter]);
+
+  if (ruleSets.length === 0) {
     return (
       <p className="text-sm text-muted-foreground">
         {t("pages.complianceRuleSets.emptyHistory")}
       </p>
     );
+  }
+
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filtered.length / COMPLIANCE_RULE_SETS_PAGE_SIZE),
+  );
+  const safePage = Math.min(page, totalPages);
+  const pageItems = filtered.slice(
+    (safePage - 1) * COMPLIANCE_RULE_SETS_PAGE_SIZE,
+    safePage * COMPLIANCE_RULE_SETS_PAGE_SIZE,
+  );
+
   return (
     <div
-      className="overflow-hidden rounded-xl border border-border bg-card"
+      className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 shadow-xs sm:p-5"
       data-component="ComplianceRuleSetHistoryTable"
     >
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>{t("pages.complianceRuleSets.version")}</TableHead>
-            <TableHead>{t("pages.complianceRuleSets.sourceVersion")}</TableHead>
-            <TableHead>{t("pages.complianceRuleSets.state")}</TableHead>
-            <TableHead className="text-right">
-              {t("pages.complianceRuleSets.requirements")}
-            </TableHead>
-            <TableHead className="text-right">
-              {t("pages.complianceRuleSets.assessmentRules")}
-            </TableHead>
-            <TableHead>{t("pages.complianceRuleSets.activatedAt")}</TableHead>
-            <TableHead>{t("pages.complianceRuleSets.viewResult")}</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {ruleSets.map((ruleSet) => (
-            <TableRow
-              key={ruleSet.ruleSetVersionId}
-              data-rule-set-state={ruleSet.lifecycleState}
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-1 flex-wrap items-center gap-3">
+          <div className="relative min-w-56 flex-1 sm:max-w-xs">
+            <SearchIcon
+              className="pointer-events-none absolute top-2.5 left-3 size-4 text-muted-foreground"
+              aria-hidden="true"
+            />
+            <Input
+              aria-label={t(
+                "pages.complianceRuleSets.versionFilters.searchPlaceholder",
+              )}
+              placeholder={t(
+                "pages.complianceRuleSets.versionFilters.searchPlaceholder",
+              )}
+              className="pl-9"
+              value={search}
+              onChange={(event) => {
+                setSearch(event.target.value);
+                setPage(1);
+              }}
+            />
+          </div>
+          <Select
+            value={statusFilter}
+            onValueChange={(value) => {
+              setStatusFilter(value ?? COMPLIANCE_RULE_SETS_FILTER_ALL);
+              setPage(1);
+            }}
+          >
+            <SelectTrigger
+              aria-label={t("pages.complianceRuleSets.state")}
+              className="w-44"
             >
-              <TableCell className="font-medium">{ruleSet.version}</TableCell>
-              <TableCell>{ruleSet.legalSourceVersion}</TableCell>
-              <TableCell>
-                <span
-                  className={cn(
-                    "inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium",
-                    LIFECYCLE_BADGE_CLASSES[ruleSet.lifecycleState] ??
-                      "border-border bg-muted text-muted-foreground",
-                  )}
-                >
-                  {t(`pages.complianceRuleSets.states.${ruleSet.lifecycleState}`)}
-                </span>
-              </TableCell>
-              <TableCell className="text-right tabular-nums">
-                {ruleSet.legalRequirementCount}
-              </TableCell>
-              <TableCell className="text-right tabular-nums">
-                {ruleSet.assessmentRuleCount}
-              </TableCell>
-              <TableCell>
-                {ruleSet.activatedAt
-                  ? formatLocaleTimestamp(ruleSet.activatedAt)
-                  : "—"}
-              </TableCell>
-              <TableCell>
-                <Link
-                  className="text-sm font-medium text-primary underline underline-offset-4"
-                  href={`/admin/compliance-rule-sets/${ruleSet.ruleSetVersionId}`}
-                >
-                  {t("pages.complianceRuleSets.viewResult")}
-                </Link>
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+              <SelectValue>
+                {statusFilter === COMPLIANCE_RULE_SETS_FILTER_ALL
+                  ? t("pages.complianceRuleSets.versionFilters.allStatuses")
+                  : t(`pages.complianceRuleSets.states.${statusFilter}`)}
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={COMPLIANCE_RULE_SETS_FILTER_ALL}>
+                {t("pages.complianceRuleSets.versionFilters.allStatuses")}
+              </SelectItem>
+              {Object.values(ARTIFACT_LIFECYCLE_STATES).map((state) => (
+                <SelectItem key={state} value={state}>
+                  {t(`pages.complianceRuleSets.states.${state}`)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select
+            value={sourceFilter}
+            onValueChange={(value) => {
+              setSourceFilter(value ?? COMPLIANCE_RULE_SETS_FILTER_ALL);
+              setPage(1);
+            }}
+          >
+            <SelectTrigger
+              aria-label={t("pages.complianceRuleSets.sourceVersion")}
+              className="w-48"
+            >
+              <SelectValue>
+                {sourceFilter === COMPLIANCE_RULE_SETS_FILTER_ALL
+                  ? t("pages.complianceRuleSets.versionFilters.allSources")
+                  : sourceFilter}
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={COMPLIANCE_RULE_SETS_FILTER_ALL}>
+                {t("pages.complianceRuleSets.versionFilters.allSources")}
+              </SelectItem>
+              {sourceVersions.map((source) => (
+                <SelectItem key={source} value={source}>
+                  {source}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <p className="text-xs text-muted-foreground">
+          {t("pages.complianceRuleSets.versionFilters.showingCount")
+            .replace("{shown}", String(pageItems.length))
+            .replace("{total}", String(filtered.length))}
+        </p>
+      </div>
+
+      {pageItems.length === 0 ? (
+        <p className="py-6 text-center text-sm text-muted-foreground">
+          {t("pages.complianceRuleSets.versionFilters.noMatchingVersions")}
+        </p>
+      ) : (
+        <DataTable>
+          <TableHeader>
+            <DataTableHeaderRow>
+              <DataTableHead>
+                {t("pages.complianceRuleSets.version")}
+              </DataTableHead>
+              <DataTableHead>
+                {t("pages.complianceRuleSets.sourceVersion")}
+              </DataTableHead>
+              <DataTableHead className="text-right">
+                {t("pages.complianceRuleSets.requirements")}
+              </DataTableHead>
+              <DataTableHead className="text-right">
+                {t("pages.complianceRuleSets.assessmentRules")}
+              </DataTableHead>
+              <DataTableHead>{t("pages.complianceRuleSets.state")}</DataTableHead>
+              <DataTableHead>
+                {t("pages.complianceRuleSets.activatedAt")}
+              </DataTableHead>
+              <DataTableHead>
+                {t("pages.complianceRuleSets.versionFilters.actionColumn")}
+              </DataTableHead>
+            </DataTableHeaderRow>
+          </TableHeader>
+          <TableBody>
+            {pageItems.map((ruleSet) => (
+              <DataTableRow
+                key={ruleSet.ruleSetVersionId}
+                data-rule-set-state={ruleSet.lifecycleState}
+              >
+                <DataTableCell tone={DATA_TABLE_CELL_TONES.primary}>
+                  {ruleSet.version}
+                </DataTableCell>
+                <DataTableCell tone={DATA_TABLE_CELL_TONES.muted}>
+                  {ruleSet.legalSourceVersion}
+                </DataTableCell>
+                <DataTableCell className="text-right tabular-nums">
+                  {ruleSet.legalRequirementCount}
+                </DataTableCell>
+                <DataTableCell className="text-right tabular-nums">
+                  {ruleSet.assessmentRuleCount}
+                </DataTableCell>
+                <DataTableCell>
+                  <StatusBadge
+                    tone={LIFECYCLE_STATUS_TONES[ruleSet.lifecycleState]}
+                    label={t(
+                      `pages.complianceRuleSets.states.${ruleSet.lifecycleState}`,
+                    )}
+                  />
+                </DataTableCell>
+                <DataTableCell tone={DATA_TABLE_CELL_TONES.muted}>
+                  {ruleSet.activatedAt
+                    ? formatLocaleTimestamp(ruleSet.activatedAt)
+                    : "—"}
+                </DataTableCell>
+                <DataTableCell>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <Link
+                      className="text-sm font-medium text-primary underline underline-offset-4"
+                      href={`/admin/compliance-rule-sets/${ruleSet.ruleSetVersionId}`}
+                    >
+                      {t("pages.complianceRuleSets.viewResult")}
+                    </Link>
+                    {onReactivate &&
+                    ruleSet.lifecycleState ===
+                      ARTIFACT_LIFECYCLE_STATES.SUPERSEDED &&
+                    activeRuleSetId ? (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        disabled={hasUnresolvedPreparation}
+                        data-testid={`reactivate-rule-set-${ruleSet.ruleSetVersionId}`}
+                        onClick={() => onReactivate(ruleSet)}
+                      >
+                        {t("pages.complianceRuleSets.reactivation.action")}
+                      </Button>
+                    ) : null}
+                  </div>
+                </DataTableCell>
+              </DataTableRow>
+            ))}
+          </TableBody>
+        </DataTable>
+      )}
+
+      {totalPages > 1 ? (
+        <div className="flex items-center justify-between pt-1">
+          <span className="text-xs text-muted-foreground">
+            {t("pages.complianceRuleSets.versionFilters.pageOf")
+              .replace("{page}", String(safePage))
+              .replace("{pages}", String(totalPages))}
+          </span>
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={safePage <= 1}
+              onClick={() => setPage((current) => Math.max(1, current - 1))}
+            >
+              {t("pages.complianceRuleSets.versionFilters.previous")}
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={safePage >= totalPages}
+              onClick={() =>
+                setPage((current) => Math.min(totalPages, current + 1))
+              }
+            >
+              {t("pages.complianceRuleSets.versionFilters.next")}
+            </Button>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

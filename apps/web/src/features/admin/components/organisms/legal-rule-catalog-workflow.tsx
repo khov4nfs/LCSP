@@ -1,7 +1,6 @@
 "use client";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -46,16 +45,13 @@ import {
   LEGAL_RULE_FILTER_PREPARED_WITH_ASSESSMENT_RULES,
 } from "../../config/legal-rule-catalog.config";
 import { catalogMessage as t } from "../../utils/legal-rule-catalog-message";
-import {
-  formatLegalProvisions,
-  getRuleDisplayTitle,
-} from "../../utils/legal-rule-formatter";
 import { selectLegalRulePreparationFilter } from "../../utils/legal-rule-preparation-filter";
 import {
   LegalRuleCatalogCreateForm,
   LegalRuleCatalogRuleForm,
 } from "../molecules/legal-rule-catalog-forms";
 import { LegalRuleResultDialog } from "../molecules/legal-rule-catalog-result";
+import { SelectableRuleRow } from "../molecules/selectable-rule-row";
 import { AssessmentRuleImportDialog } from "./assessment-rule-import-dialog";
 import { LegalRuleCatalogBatch } from "./legal-rule-catalog-batch";
 import { LegalRuleSourcePickerDialog } from "./legal-rule-source-picker-dialog";
@@ -687,74 +683,25 @@ export function LegalRuleCatalogWorkflow({
             {rules.isPending ? <p role="status">{t("loading")}</p> : null}
             <ul className="divide-y">
               {rules.data?.items.map((rule) => (
-                <li key={rule.id} className="flex items-start gap-3 py-4">
-                  <div className="flex flex-col gap-3 pt-1">
-                    {selectingForActivation ? (
-                      rule.state === STATES.PREPARED &&
-                      rule.assessmentRuleCount > 0 ? (
-                        <Checkbox
-                          id={`activate-${rule.id}`}
-                          aria-label={`${t("selectForActivation")} ${getRuleDisplayTitle(rule)}`}
-                          checked={activationSelection.has(rule.id)}
-                          disabled={busy}
-                          onCheckedChange={() => toggleActivationRule(rule)}
-                        />
-                      ) : null
-                    ) : (
-                      <Checkbox
-                        id={`select-${rule.id}`}
-                        aria-label={`${t("selectRule")} ${getRuleDisplayTitle(rule)}`}
-                        checked={selectedIds.has(rule.id)}
-                        disabled={!!rule.ineligibleReason || busy}
-                        onCheckedChange={() => toggleRule(rule.id)}
-                      />
-                    )}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <Label
-                      htmlFor={`select-${rule.id}`}
-                      className="font-semibold"
-                    >
-                      {getRuleDisplayTitle(rule)}
-                    </Label>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {t("assessmentRuleCount")}: {rule.assessmentRuleCount}
-                    </p>
-                    <p className="mt-1 text-sm leading-relaxed whitespace-pre-wrap">
-                      {formatLegalProvisions(rule.description)}
-                    </p>
-                    {rule.ineligibleReason ? (
-                      <p className="mt-1 text-sm text-destructive">
-                        {t(`reason_${rule.ineligibleReason}`)}
-                      </p>
-                    ) : null}
-                    <div className="mt-2 flex flex-wrap gap-2">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setEditing(rule)}
-                      >
-                        {t("editRule")}
-                      </Button>
-                      {rule.lastResultId ? (
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => setInspectedRule(rule.id)}
-                        >
-                          {t("viewResult")}
-                        </Button>
-                      ) : null}
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => setScopeAuthRuleId(rule.id)}
-                      >
-                        {t("scopeAuthAction")}
-                      </Button>
-                    </div>
-                  </div>
-                </li>
+                <SelectableRuleRow
+                  key={rule.id}
+                  rule={rule}
+                  selectingForActivation={selectingForActivation}
+                  selected={
+                    selectingForActivation
+                      ? activationSelection.has(rule.id)
+                      : selectedIds.has(rule.id)
+                  }
+                  busy={busy}
+                  onToggle={(target) =>
+                    selectingForActivation
+                      ? toggleActivationRule(target)
+                      : toggleRule(target.id)
+                  }
+                  onEdit={setEditing}
+                  onInspect={setInspectedRule}
+                  onReviewScope={setScopeAuthRuleId}
+                />
               ))}
             </ul>
             {rules.data?.items.length === 0 ? (
@@ -792,6 +739,7 @@ export function LegalRuleCatalogWorkflow({
           batchId={batchId}
           onInspect={setInspectedRule}
           onBatch={showBatch}
+          onReviewScope={setScopeAuthRuleId}
         />
       ) : null}
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
@@ -1016,6 +964,8 @@ export function LegalRuleCatalogWorkflow({
           onOpenChange={setImportOpen}
           catalogId={catalogId}
           catalogRevision={rules.data.catalogRevision}
+          activeRuleSetVersion={currentActiveRuleSet?.version ?? null}
+          activeRuleSetCount={currentActiveRuleSet?.assessmentRuleCount ?? null}
         />
       ) : null}
       {pickerOpen && catalogId ? (
