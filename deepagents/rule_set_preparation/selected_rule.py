@@ -99,6 +99,68 @@ def _structured_output(response: dict[str, Any]) -> dict[str, Any]:
     return output
 
 
+def _draft_preview_text(value: Any, limit: int) -> str | None:
+    """Business purpose: Retain only readable, bounded business text for a draft preview.
+
+    Business rules:
+    - Redact before truncating and reject JSON-shaped or empty text.
+
+    Execution flow:
+    1. Check the text shape and apply existing credential redaction.
+    2. Limit the resulting text to its preview field size.
+
+    Failure cases:
+    - Invalid or absent values are omitted.
+
+    Side effects:
+    - Pure projection; no provider invocation or persistence.
+    """
+    if not isinstance(value, str) or not value.strip() or value.lstrip().startswith(("{", "[")):
+        return None
+    return redact_string(value).strip()[:limit]
+
+
+def _draft_preview_items(rows: list[Any], *, rules: bool) -> list[dict[str, Any]]:
+    """Business purpose: Present a compact explanation of returned duties and assessment criteria.
+
+    Business rules:
+    - At most six items per group and three conditions or criteria per item.
+    - Exclude source references, identifiers, raw messages and untrusted nested objects.
+
+    Execution flow:
+    1. Select a title and the explicit proposition or legal intent.
+    2. Project applicable condition strings or criterion statements into a bounded list.
+
+    Failure cases:
+    - Malformed rows and missing titles are omitted, preserving actual collection counts.
+
+    Side effects:
+    - Read-only output projection with no change to validation or settlement.
+    """
+    items = []
+    for row in rows[:6]:
+        if not isinstance(row, dict):
+            continue
+        title = _draft_preview_text(row.get("concept" if rules else "title"), 200)
+        if not title:
+            continue
+        item: dict[str, Any] = {"title": title}
+        description = _draft_preview_text(row.get("legalIntent" if rules else "proposition"), 400)
+        if description:
+            item["description"] = description
+        points = row.get("criteria" if rules else "applicabilityConditions")
+        if isinstance(points, list):
+            item["points"] = [
+                text for point in points[:3]
+                if (text := _draft_preview_text(
+                    point.get("statement") if rules and isinstance(point, dict) else point if not rules else None,
+                    240,
+                ))
+            ]
+        items.append(item)
+    return items
+
+
 def _publish_selected_draft(output: dict[str, Any], attempt: int) -> None:
     """Business purpose: Record the returned structured business draft for selected-rule run activity.
 
@@ -121,23 +183,22 @@ def _publish_selected_draft(output: dict[str, Any], attempt: int) -> None:
     rules = output.get("assessmentRules")
     analysis = output.get("analysis")
     preview: dict[str, Any] = {}
-    if isinstance(analysis, str) and not analysis.lstrip().startswith(("{", "[")):
-        preview["summary"] = redact_string(analysis)[:1200]
+    summary = _draft_preview_text(analysis, 1200)
+    if summary:
+        preview["summary"] = summary
     if isinstance(requirements, list):
         preview["requirement_count"] = len(requirements)
-        preview["requirements"] = [redact_string(row["title"])[:200] for row in requirements[:6]
-                                   if isinstance(row, dict) and isinstance(row.get("title"), str)]
+        preview["requirements"] = _draft_preview_items(requirements, rules=False)
     if isinstance(rules, list):
         preview["assessment_rule_count"] = len(rules)
-        preview["rules"] = [redact_string(row["concept"])[:200] for row in rules[:6]
-                            if isinstance(row, dict) and isinstance(row.get("concept"), str)]
+        preview["rules"] = _draft_preview_items(rules, rules=True)
     publish_agent_stream_event("CUSTOM_PROGRESS", status="COMPLETED", data={
         "activity_kind": "SELECTED_RULE_DRAFT_RETURNED", "selected_attempt": attempt,
         "draft_preview": preview, "durability": "DURABLE",
     })
 
 
-def _draft_rejection(api: Any, run_id: str, output: dict[str, Any]) -> WorkerCallbackError | None:
+def _draft_rejection(api: Any, run_id: str, output: dict[str, Any], attempt: int) -> WorkerCallbackError | None:
     """Business purpose: Find out, before settlement, whether the API would reject a drafted result.
 
     Business rules:
@@ -156,21 +217,21 @@ def _draft_rejection(api: Any, run_id: str, output: dict[str, Any]) -> WorkerCal
     except WorkerCallbackError as error:
         if (error.status_code, error.error_code) == (422, SELECTED_RULE_SCOPE_REVIEW_REQUIRED):
             publish_agent_stream_event("CUSTOM_PROGRESS", status="FAILED", data={
-                "activity_kind": "SELECTED_RULE_VALIDATION", "outcome": "REVIEW_REQUIRED", "durability": "DURABLE",
+                "activity_kind": "SELECTED_RULE_VALIDATION", "selected_attempt": attempt, "outcome": "REVIEW_REQUIRED", "durability": "DURABLE",
             })
             raise
         if (error.status_code, error.error_code) in SELECTED_RULE_OUTPUT_REJECTIONS:
             publish_agent_stream_event("CUSTOM_PROGRESS", status="FAILED", data={
-                "activity_kind": "SELECTED_RULE_VALIDATION", "outcome": "REJECTED", "durability": "DURABLE",
+                "activity_kind": "SELECTED_RULE_VALIDATION", "selected_attempt": attempt, "outcome": "REJECTED", "durability": "DURABLE",
             })
             return error
         logger.warning("Selected rule draft validation inconclusive run_id=%s error_type=%s status_code=%s", run_id, type(error).__name__, error.status_code)
         publish_agent_stream_event("CUSTOM_PROGRESS", data={
-            "activity_kind": "SELECTED_RULE_VALIDATION", "outcome": "UNAVAILABLE", "durability": "DURABLE",
+            "activity_kind": "SELECTED_RULE_VALIDATION", "selected_attempt": attempt, "outcome": "UNAVAILABLE", "durability": "DURABLE",
         })
     else:
         publish_agent_stream_event("CUSTOM_PROGRESS", status="COMPLETED", data={
-            "activity_kind": "SELECTED_RULE_VALIDATION", "outcome": "PASSED", "durability": "DURABLE",
+            "activity_kind": "SELECTED_RULE_VALIDATION", "selected_attempt": attempt, "outcome": "PASSED", "durability": "DURABLE",
         })
     return None
 
@@ -284,6 +345,8 @@ def run_selected_rule_preparation(api: Any, run_id: str, *, model: Any | None = 
 
     settling = False
     output = None
+    attempt = 1
+    checked_attempt = None
     try:
         with runtime_instruction_snapshot() as bundle:
             content = bundle.instruction("preparation.selected")
@@ -322,18 +385,26 @@ def run_selected_rule_preparation(api: Any, run_id: str, *, model: Any | None = 
                 _publish_selected_draft(output, 1)
                 _reject_unresolved_scope(output)
                 for repair_index in range(_max_repairs()):
-                    rejection = _draft_rejection(api, run_id, output)
+                    checked_attempt = attempt
+                    rejection = _draft_rejection(api, run_id, output, attempt)
                     remaining = llm_provider_timeout_seconds() - (time.monotonic() - started)
                     if rejection is None or remaining < _MIN_REPAIR_SECONDS:
                         break
                     logger.info("Selected rule draft repair run_id=%s correlation_id=%s validation_paths=%s", run_id, get_correlationId(), ",".join(rejection.issue_paths))
-                    publish_agent_stream_event("CUSTOM_PROGRESS", status="RUNNING", data={"activity_kind": "SELECTED_RULE_REPAIR", "result_revision": claim["revision"], "selected_attempt": repair_index + 2, "durability": "DURABLE"})
+                    attempt = repair_index + 2
+                    publish_agent_stream_event("CUSTOM_PROGRESS", status="RUNNING", data={"activity_kind": "SELECTED_RULE_REPAIR", "result_revision": claim["revision"], "selected_attempt": attempt, "durability": "DURABLE"})
                     response = asyncio.run(_invoke_selected_rule(agent, {"messages": _repair_messages(claim["input"], output, rejection)}, timeout=remaining))
                     output = _structured_output(response)
-                    _publish_selected_draft(output, repair_index + 2)
+                    _publish_selected_draft(output, attempt)
                     _reject_unresolved_scope(output)
             settling = True
             api.complete_selected_rule_preparation(run_id, "SUCCEEDED", output, None)
+            if checked_attempt != attempt:
+                # Final settlement uses authoritative validation even when the repair limit is exhausted.
+                publish_agent_stream_event("CUSTOM_PROGRESS", status="COMPLETED", data={
+                    "activity_kind": "SELECTED_RULE_VALIDATION", "selected_attempt": attempt,
+                    "outcome": "PASSED", "durability": "DURABLE",
+                })
     except NodeCancelledError:
         if not settling:
             api.complete_selected_rule_preparation(run_id, "CANCELLED", None, None)
@@ -359,6 +430,11 @@ def run_selected_rule_preparation(api: Any, run_id: str, *, model: Any | None = 
             "Selected rule preparation failed run_id=%s error_type=%s provider_error_code=%s correlation_id=%s cause_types=%s",
             run_id, type(error).__name__, provider_code, get_correlationId(), ",".join(causes),
         )
+        if (scope_review or rejected_output) and (checked_attempt != attempt or settling):
+            publish_agent_stream_event("CUSTOM_PROGRESS", status="FAILED", data={
+                "activity_kind": "SELECTED_RULE_VALIDATION", "selected_attempt": attempt,
+                "outcome": "REVIEW_REQUIRED" if scope_review else "REJECTED", "durability": "DURABLE",
+            })
         failure_code = SELECTED_RULE_SCOPE_REVIEW_REQUIRED if scope_review else "SELECTED_RULE_PREPARATION_FAILED"
         try:
             api.complete_selected_rule_preparation(run_id, "FAILED", output if scope_review else None, failure_code)
@@ -371,5 +447,5 @@ def run_selected_rule_preparation(api: Any, run_id: str, *, model: Any | None = 
         publish_agent_stream_event("CUSTOM_PROGRESS", status="FAILED", data={"activity_kind": "SELECTED_RULE_PREPARATION_FAILED", "error_type": type(error).__name__, "provider_error_code": provider_code})
         return {"state": "FAILED", "resultId": claim["resultId"]}
     else:
-        publish_agent_stream_event("CUSTOM_PROGRESS", status="SUCCEEDED", data={"activity_kind": "SELECTED_RULE_PREPARED", "result_revision": claim["revision"], "durability": "DURABLE"})
+        publish_agent_stream_event("CUSTOM_PROGRESS", status="SUCCEEDED", data={"activity_kind": "SELECTED_RULE_PREPARED", "selected_attempt": attempt, "result_revision": claim["revision"], "durability": "DURABLE"})
         return {"state": "SUCCEEDED", "resultId": claim["resultId"]}

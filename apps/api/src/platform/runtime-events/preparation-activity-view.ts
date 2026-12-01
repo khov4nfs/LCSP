@@ -88,7 +88,7 @@ export function preparationActivityView(
   const data: Record<string, AssessmentRuntimeSummaryValue> = {
     ...scalars(source, scalarKeys),
   };
-  if (event.eventType === E.customProgress && source?.activity_kind === "SELECTED_RULE_DRAFT_RETURNED") {
+  if (event.preparationRunId && event.eventType === E.customProgress && source?.activity_kind === "SELECTED_RULE_DRAFT_RETURNED") {
     const preview = selectedDraftPreview(source.draft_preview);
     if (preview) data.draft_preview = preview;
   }
@@ -198,10 +198,28 @@ function selectedDraftPreview(value: unknown): Record<string, AssessmentRuntimeS
   for (const key of ["requirements", "rules"]) {
     const titles = source[key];
     if (Array.isArray(titles)) {
-      output[key] = titles.slice(0, 6).flatMap((title) => {
-        const safe = sanitizeAgentStreamText(title);
-        return safe && !/^[\s]*[\[{]/u.test(safe) ? [safe.slice(0, 200)] : [];
-      });
+      const items: AssessmentRuntimeSummaryValue[] = [];
+      for (const value of titles.slice(0, 6)) {
+        const row = record(value);
+        const title = sanitizeAgentStreamText(row ? row.title : value);
+        if (!title?.trim() || /^[\s]*[\[{]/u.test(title)) continue;
+        if (!row) {
+          // Historical events used a plain title list.
+          items.push(title.slice(0, 200));
+          continue;
+        }
+        const item: Record<string, AssessmentRuntimeSummaryValue> = { title: title.slice(0, 200) };
+        const description = sanitizeAgentStreamText(row.description);
+        if (description?.trim() && !/^[\s]*[\[{]/u.test(description))
+          item.description = description.slice(0, 400);
+        if (Array.isArray(row.points))
+          item.points = row.points.slice(0, 3).flatMap((point) => {
+            const safe = sanitizeAgentStreamText(point);
+            return safe?.trim() && !/^[\s]*[\[{]/u.test(safe) ? [safe.slice(0, 240)] : [];
+          });
+        items.push(item);
+      }
+      output[key] = items;
     }
   }
   return output;

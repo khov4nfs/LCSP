@@ -643,6 +643,7 @@ export const viPages = {
       selectedValidationUnavailable: "Chưa xác định kết quả kiểm tra",
       selectedSaved: "Đã lưu kết quả",
       selectedDraftNotice: "Bản nháp trả về · chưa được chấp nhận",
+      selectedAttemptLabel: "Lượt tạo bản nháp {count}",
       providerAttempts: "Số lượt gọi nhà cung cấp: {count}",
       moreDraftItems: "Còn {count} mục khác",
       sourceReviews: "Đơn vị nguồn đã rà soát",

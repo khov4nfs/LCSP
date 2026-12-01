@@ -638,6 +638,7 @@ export const enPages = {
       selectedValidationUnavailable: "Validation outcome unavailable",
       selectedSaved: "Result saved",
       selectedDraftNotice: "Returned draft preview · not yet accepted",
+      selectedAttemptLabel: "Draft attempt {count}",
       providerAttempts: "Provider attempts: {count}",
       moreDraftItems: "{count} additional items",
       sourceReviews: "Source reviews",

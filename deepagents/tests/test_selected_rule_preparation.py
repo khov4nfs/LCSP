@@ -493,6 +493,8 @@ def test_structurally_invalid_draft_is_repaired_once_before_settlement(runtime_a
     assert [row["selected_attempt"] for row in previews] == [1, 2]
     assert [row["draft_preview"]["summary"] for row in previews] == ["draft", "corrected"]
     assert all(row["draft_preview"]["requirement_count"] == 0 for row in previews)
+    assert [(row["selected_attempt"], row["outcome"]) for row in events
+            if row["activity_kind"] == "SELECTED_RULE_VALIDATION"] == [(1, "REJECTED"), (2, "PASSED")]
 
 
 def test_valid_draft_costs_no_extra_model_call(runtime_assets):
@@ -565,3 +567,20 @@ def test_unresolved_scope_never_repairs_and_retains_failed_draft(runtime_assets,
         assert api.completions[-1][2]["legalRequirements"][0]["coverage"]["nonAssessableReason"] == "LEGAL_REVIEW_REQUIRED: actor unresolved"
     elif phase == "draft":
         assert len(api.completions) == 1
+
+
+def test_selected_draft_preview_projects_only_business_fields(monkeypatch):
+    events = []
+    monkeypatch.setattr(selected_rule, "publish_agent_stream_event", lambda *args, **kwargs: events.append(kwargs["data"]))
+    selected_rule._publish_selected_draft({
+        "analysis": "Returned legal analysis",
+        "legalRequirements": [{"title": "Duty", "proposition": "Preserve user control",
+                               "applicabilityConditions": ["A regulated system"], "legalRequirementId": "PRIVATE_ID"}],
+        "assessmentRules": [{"concept": "Control", "legalIntent": "Verify the safeguard",
+                             "criteria": [{"statement": "Review approval path", "criterionId": "PRIVATE_ID"}]}],
+        "prompt": "PRIVATE_PROMPT",
+    }, 1)
+    preview = events[0]["draft_preview"]
+    assert preview["requirements"] == [{"title": "Duty", "description": "Preserve user control", "points": ["A regulated system"]}]
+    assert preview["rules"] == [{"title": "Control", "description": "Verify the safeguard", "points": ["Review approval path"]}]
+    assert "PRIVATE_" not in str(preview)

@@ -412,3 +412,16 @@ test("selected rule timeline distinguishes build, returned drafts, validation an
   assert.equal(rows[4]?.status, "RUNNING");
   assert.equal(rows[4]?.details.selectedAttempt, 2);
 });
+
+
+test("selected output supports structured criteria and historical title strings without exposing raw objects", () => {
+  const [row, validation] = projectPreparationActivity([
+    event(1, T.customProgress, { data: { activity_kind: "SELECTED_RULE_DRAFT_RETURNED", selected_attempt: 2,
+      draft_preview: { requirements: ["Historical duty"], rules: [{ title: "Check control", description: "Approval safeguard", points: ["Approval is required", '{"raw":1}'], id: "PRIVATE_ID" }] } } }),
+    event(2, T.customProgress, { data: { activity_kind: "SELECTED_RULE_VALIDATION", selected_attempt: 2, outcome: "PASSED" } }),
+  ]);
+  assert.deepEqual(row?.details.draftPreview?.requirements, [{ title: "Historical duty", description: null, points: [] }]);
+  assert.deepEqual(row?.details.draftPreview?.rules, [{ title: "Check control", description: "Approval safeguard", points: ["Approval is required"] }]);
+  assert.equal(validation?.details.selectedAttempt, 2);
+  assert.equal(validation?.status, "COMPLETED");
+});

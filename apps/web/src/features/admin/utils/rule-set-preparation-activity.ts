@@ -66,12 +66,14 @@ export type PreparationActivity = {
   details: PreparationActivityDetails;
 };
 
+export type SelectedRuleDraftItem = { title: string; description: string | null; points: string[] };
+
 export type SelectedRuleDraftPreview = {
   summary: string | null;
   requirementCount: number | null;
   ruleCount: number | null;
-  requirements: string[];
-  rules: string[];
+  requirements: SelectedRuleDraftItem[];
+  rules: SelectedRuleDraftItem[];
 };
 
 export type PreparationActivityDetails = {
@@ -252,10 +254,12 @@ export function projectPreparationActivity(
         add(drafts, byId, activity(event, label,
           outcome === "PASSED" ? ACTIVITY_STATUSES.completed
             : outcome === "REJECTED" || outcome === "REVIEW_REQUIRED" ? ACTIVITY_STATUSES.failed
-            : ACTIVITY_STATUSES.unreported));
+            : ACTIVITY_STATUSES.unreported, { selectedAttempt: numberOrNull(data?.selected_attempt) }));
       }
       if (key === "SELECTED_RULE_PREPARED")
-        add(drafts, byId, activity(event, ACTIVITY_KEYS.selectedSaved, ACTIVITY_STATUSES.completed));
+        add(drafts, byId, activity(event, ACTIVITY_KEYS.selectedSaved, ACTIVITY_STATUSES.completed, {
+          selectedAttempt: numberOrNull(data?.selected_attempt),
+        }));
       if (key === "SELECTED_RULE_PREPARATION_FAILED")
         add(drafts, byId, activity(event, ACTIVITY_KEYS.failed, ACTIVITY_STATUSES.failed));
       if (key === CLAIM_DISCOVERY_ACTIVITY_KINDS.SOURCE_MATERIALIZED) {
@@ -774,8 +778,8 @@ function numberOrNull(value: unknown): number | null {
 function readSelectedDraftPreview(value: unknown): SelectedRuleDraftPreview | null {
   const data = record(value);
   if (!data) return null;
-  const requirements = Array.isArray(data.requirements) ? data.requirements.slice(0, 6).filter((item): item is string => typeof item === "string") : [];
-  const rules = Array.isArray(data.rules) ? data.rules.slice(0, 6).filter((item): item is string => typeof item === "string") : [];
+  const requirements = readSelectedDraftItems(data.requirements);
+  const rules = readSelectedDraftItems(data.rules);
   return {
     summary: stringValue(data.summary),
     requirementCount: numberOrNull(data.requirement_count),
@@ -783,6 +787,39 @@ function readSelectedDraftPreview(value: unknown): SelectedRuleDraftPreview | nu
     requirements,
     rules,
   };
+}
+
+/**
+ * Business purpose: Read bounded business details from new and historical draft events.
+ * Business rules:
+ * - Only titles, explicit descriptions and condition or criterion text are projected.
+ * Execution flow:
+ * 1. Normalize historical title strings and allowlisted item records.
+ * 2. Limit collections and retain only readable plain text.
+ * Failure cases:
+ * - Missing or malformed items are omitted; raw objects are never rendered.
+ * Side effects:
+ * - Pure view projection.
+ */
+function readSelectedDraftItems(value: unknown): SelectedRuleDraftItem[] {
+  if (!Array.isArray(value)) return [];
+  const items: SelectedRuleDraftItem[] = [];
+  for (const entry of value.slice(0, 6)) {
+    const row = record(entry);
+    const title = stringValue(row ? row.title : entry);
+    if (!title || /^\s*[\[{]/u.test(title)) continue;
+    const description = stringValue(row?.description);
+    const points = Array.isArray(row?.points)
+      ? row.points.slice(0, 3).filter((point): point is string =>
+          typeof point === "string" && !!point.trim() && !/^\s*[\[{]/u.test(point))
+      : [];
+    items.push({
+      title: title.slice(0, 200),
+      description: description && !/^\s*[\[{]/u.test(description) ? description.slice(0, 400) : null,
+      points: points.map((point) => point.slice(0, 240)),
+    });
+  }
+  return items;
 }
 
 function statusOf(value: string | null): PreparationActivity["status"] {

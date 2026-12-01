@@ -82,3 +82,17 @@ it("exposes only the bounded selected-rule business preview on its explicit outp
   expect(JSON.stringify(view)).not.toContain("PRIVATE_");
   expect(preparationActivityView({ ...input, eventType: E.modelCallCompleted })?.data).not.toHaveProperty("draft_preview");
 });
+
+
+it("projects explicit criterion and obligation descriptions without nested IDs or raw objects", () => {
+  const input = { ...event, data: { activity_kind: "SELECTED_RULE_DRAFT_RETURNED", draft_preview: {
+    requirements: [{ title: "Duty", description: "Preserve control", points: ["Regulated use"], id: "PRIVATE_ID" }],
+    rules: [{ title: "Safeguard", description: "Verify approval", points: ["Check approval", { prompt: "PRIVATE_PROMPT" }, '{"raw":1}'], sourceRefs: ["PRIVATE_SOURCE"] }],
+  } } };
+  expect(preparationActivityView(input)?.data).toEqual(expect.objectContaining({ draft_preview: {
+    requirements: [{ title: "Duty", description: "Preserve control", points: ["Regulated use"] }],
+    rules: [{ title: "Safeguard", description: "Verify approval", points: ["Check approval"] }],
+  } }));
+  expect(JSON.stringify(preparationActivityView(input))).not.toContain("PRIVATE_");
+  expect(preparationActivityView({ ...input, preparationRunId: null })?.data).not.toHaveProperty("draft_preview");
+});

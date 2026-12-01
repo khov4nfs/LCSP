@@ -393,8 +393,23 @@ function SelectedDraftOutput({ preview }: { preview: SelectedRuleDraftPreview })
               {count !== null ? <span className="text-lg font-semibold tabular-nums text-foreground">{count}</span> : null}
             </div>
             {items.length ? (
-              <ul className="mt-2 list-disc space-y-1 pl-4 text-xs leading-relaxed text-muted-foreground">
-                {items.map((title, index) => <li className="wrap-break-word" key={index}>{title}</li>)}
+              <ul className="mt-2 divide-y divide-border/60">
+                {items.map((item, index) => (
+                  <li className="space-y-2 py-2 first:pt-0 last:pb-0" key={index}>
+                    <p className="wrap-break-word text-sm font-medium leading-snug text-foreground">{item.title}</p>
+                    {item.description ? (
+                      <p className="wrap-break-word text-xs leading-relaxed text-muted-foreground">{item.description}</p>
+                    ) : null}
+                    {item.points.length ? (
+                      <div className="space-y-1">
+                        <p className="text-xs font-medium text-foreground">{t(label === "requirements" ? "conditions" : "criteria")}</p>
+                        <ul className="list-disc space-y-1 pl-4 text-xs leading-relaxed text-muted-foreground">
+                          {item.points.map((point, pointIndex) => <li key={pointIndex} className="wrap-break-word">{point}</li>)}
+                        </ul>
+                      </div>
+                    ) : null}
+                  </li>
+                ))}
               </ul>
             ) : null}
             {count !== null && count > items.length ? (
@@ -524,7 +539,7 @@ export function LegalRuleRunActivity({ result }: { result: ResultRevision }) {
             return (
               <div
                 key={item.id}
-                className="relative flex items-start justify-between gap-3 text-sm"
+                className="relative flex flex-wrap items-start justify-between gap-2 text-sm"
               >
                 {/* Step indicator dot */}
                 <span
@@ -559,7 +574,9 @@ export function LegalRuleRunActivity({ result }: { result: ResultRevision }) {
                       {formatAppMessage("pages.complianceRuleSets.activity.providerAttempts", { count: item.details.providerAttempts })}
                     </p>
                   ) : null}
-                  {item.details.draftPreview ? <SelectedDraftOutput preview={item.details.draftPreview} /> : null}
+                  {item.details.selectedAttempt ? (
+                    <p className="mt-1 text-xs text-muted-foreground">{formatAppMessage("pages.complianceRuleSets.activity.selectedAttemptLabel", { count: item.details.selectedAttempt })}</p>
+                  ) : null}
                 </div>
 
                 {/* Step metadata */}
@@ -597,6 +614,11 @@ export function LegalRuleRunActivity({ result }: { result: ResultRevision }) {
                     </span>
                   ) : null}
                 </div>
+                {item.details.draftPreview ? (
+                  <div className="w-full min-w-0">
+                    <SelectedDraftOutput preview={item.details.draftPreview} />
+                  </div>
+                ) : null}
               </div>
             );
           })}
