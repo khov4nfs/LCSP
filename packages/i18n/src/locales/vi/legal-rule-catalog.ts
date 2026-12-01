@@ -142,6 +142,8 @@ export const viLegalRuleCatalog: LegalRuleCatalogMessages = {
   assessmentRuleCount: "Số Assessment Rule",
   selectForActivation: "Chọn để kích hoạt",
   activateSelectedAssessmentRules: "Kích hoạt Assessment Rule đã chọn",
+  // Matches the activation entry point in the default catalog view.
+  choosePreparedRulesToActivate: "Chọn quy tắc đã chuẩn bị để kích hoạt",
   activationSelectedCount: "Số kết quả đã chuẩn bị được chọn",
   activateConfirmTitle: "Kích hoạt Assessment Rule đã chọn?",
   activateConfirmDescription:

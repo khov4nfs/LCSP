@@ -50,10 +50,13 @@ const agentRuntimePythonPath = ".";
 const dockerAgentRuntimePythonPath = "/app/deepagents";
 const agentRuntimeEventsModule =
   "tools.common.capabilities.agent_runtime.rabbitmq_consumer";
+// Give local LangGraph one job slot per broker worker unless explicitly overridden.
 const agentRuntimeJobsPerWorker = resolvePositiveInteger(
   process.env.LCSP_AGENT_RUNTIME_JOBS_PER_WORKER ??
     rootEnv.LCSP_AGENT_RUNTIME_JOBS_PER_WORKER ??
-    "1",
+    process.env.LCSP_AGENT_RUNTIME_BOUNDARY_WORKERS ??
+    rootEnv.LCSP_AGENT_RUNTIME_BOUNDARY_WORKERS ??
+    "2",
   "LCSP_AGENT_RUNTIME_JOBS_PER_WORKER",
 );
 // Docker worker capacity. A wallet admits one in-flight billable call (ADR-028), so a single
@@ -67,7 +70,8 @@ const dockerJobsPerWorker = resolvePositiveInteger(
 );
 const isDarwin = process.platform === "darwin";
 const devMemoryLimits = {
-  dev: "2400M",
+  // Nest watch needs heap headroom while Web and multiple native runs are active.
+  dev: "4608M",
   dev_app: "2800M",
   dev_docker: "1500M",
   agent_runtime: "2400M",
@@ -173,6 +177,8 @@ const targets = {
     args: ["--dir", "apps/api", "start:dev"],
     env: devApiEnv(rootEnv),
     description: "Start NestJS API in watch mode",
+    // A second Nest watch process would write to the same build output.
+    healthPort: Number(rootEnv.PORT ?? process.env.PORT ?? "3000"),
   },
   api_docker_workers: {
     cwd: repoRoot,
@@ -190,6 +196,8 @@ const targets = {
       PORT: rootEnv.NEXT_PORT ?? "3000",
     },
     description: "Start Next.js web app in dev mode",
+    // Refuse a duplicate web launcher before it can start another Nest watch.
+    healthPort: Number(rootEnv.NEXT_PORT ?? "3000"),
   },
   phoenix: {
     cwd: repoRoot,
@@ -342,6 +350,12 @@ async function main() {
   if (selection === "dev_stop") {
     stopDevProcesses();
     process.exit(0);
+  }
+
+  // Let the full launcher reject duplicate services before running build steps.
+  if (selection === "dev_preflight") {
+    assertPortsAvailable(groups.dev);
+    return;
   }
 
   if (selection in groups) {
@@ -635,6 +649,7 @@ function runTarget(name) {
 }
 
 async function runGroup(name) {
+  // Native runs restored by LangGraph can call Nest before the broker readiness check runs.
   const members = groups[name];
   const children = [];
   const longRunningMembers = [];
@@ -650,16 +665,26 @@ async function runGroup(name) {
     }
   }
 
+  // Reject occupied ports before stale-process cleanup can affect the running stack.
+  assertPortsAvailable(longRunningMembers);
+
   if (longRunningMembers.includes("agent_runtime")) {
     prepareAgentRuntime();
   }
-
-  assertPortsAvailable(longRunningMembers);
 
   let agentGenerationStartedAt;
   for (const member of longRunningMembers) {
     let target = targets[member];
     if (member === "agent_runtime") {
+      if (longRunningMembers.includes("api")) {
+        const apiPort = targets.api.healthPort;
+        try {
+          await waitForPort("127.0.0.1", apiPort, "NestJS API", 90_000);
+        } catch (error) {
+          shutdown(children.map(({ child }) => child));
+          throw error;
+        }
+      }
       agentGenerationStartedAt = new Date().toISOString();
     }
     if (member === "agent_runtime_events" && agentGenerationStartedAt) {

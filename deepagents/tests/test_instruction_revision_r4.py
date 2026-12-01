@@ -51,7 +51,9 @@ class InstructionRevisionR4Tests(unittest.TestCase):
         row = next(entry for entry in inventory["entries"] if entry["sourceId"] == "tools.schema-guidance")
         self.assertEqual(set(source), set(candidate))
         self.assertTrue(all(isinstance(value, str) and value.strip() for value in candidate.values()))
-        self.assertEqual(row["reviewStatus"], "PENDING_INDEPENDENT_REVIEW")
+        self.assertEqual(row["reviewStatus"], "OWNER_REVIEWED")
+        self.assertEqual(inventory["harnessRelease"]["reviewBasis"], "USER_ATTESTATION")
+        self.assertEqual(inventory["harnessRelease"]["independentLegalAcceptance"], "NOT_ESTABLISHED")
         self.assertEqual(row["englishCandidatePath"], "instructions/candidates/r4/tools.schema-guidance.txt")
         self.assertEqual(row["translationProvenance"]["translationRevision"], "r4")
 

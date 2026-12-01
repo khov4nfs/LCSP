@@ -3,7 +3,10 @@ import {
   type AssessmentAgentStreamEvent,
   type AssessmentRuntimeSummaryValue,
 } from "@lcsp/contracts/evidence";
-import { sanitizeAgentStreamValue } from "./agent-stream-sanitizer.js";
+import {
+  sanitizeAgentStreamText,
+  sanitizeAgentStreamValue,
+} from "./agent-stream-sanitizer.js";
 export const PREPARATION_VISIBLE_EVENT_TYPES = [
   E.boundaryStarted,
   E.boundaryCompleted,
@@ -35,6 +38,12 @@ const scalarKeys = [
   "model",
   "model_step_id",
   "invocation_id",
+  "selected_attempt",
+  "provider_attempts",
+  "attempt_ordinal",
+  "error_type",
+  "last_attempt_error_class",
+  "provider_error_code",
   "outcome",
   "source_path",
   "file",
@@ -64,9 +73,9 @@ const modelKeys = [
   "last_attempt_http_status",
 ];
 /**
- * Business purpose: Expose minimal Preparation operations telemetry without prompts, reasoning or source bodies.
+ * Business purpose: Expose minimal Preparation operations telemetry and bounded selected-rule business output without prompts, reasoning or source bodies.
  * Business rules:
- * - Only event identity, known operational kinds and allowlisted scalar metadata leave the journal; raw text is always removed.
+ * - Only event identity, known operational kinds, allowlisted scalar metadata and the explicit selected-rule draft preview leave the journal; raw event text is always removed.
  * Execution flow:
  * 1. Reject content/private event kinds and select bounded sanitized counters, tool identities and failure metadata.
  * Failure cases:
@@ -82,6 +91,14 @@ export function preparationActivityView(
   const data: Record<string, AssessmentRuntimeSummaryValue> = {
     ...scalars(source, scalarKeys),
   };
+  if (
+    event.preparationRunId &&
+    event.eventType === E.customProgress &&
+    source?.activity_kind === "SELECTED_RULE_DRAFT_RETURNED"
+  ) {
+    const preview = selectedDraftPreview(source.draft_preview);
+    if (preview) data.draft_preview = preview;
+  }
   for (const key of [
     "failing_model_call",
     "last_completed_model_call",
@@ -158,6 +175,67 @@ function scalars(
       typeof value === "boolean"
     )
       output[key] = value;
+  }
+  return output;
+}
+
+/**
+ * Business purpose: Project bounded user-visible selected-rule draft fields without forwarding raw model payloads.
+ * Business rules:
+ * - Accept only the explicit summary, generated requirement titles, rule concepts and nonnegative integer counts.
+ * - Redact complete text before limiting it; no prompts, source references, identifiers or nested objects are copied.
+ * Execution flow:
+ * 1. Validate the preview record and allowlisted text/count fields.
+ * 2. Sanitize and bound text and title lists.
+ * Failure cases:
+ * - Malformed fields are omitted and an absent record yields null.
+ * Side effects:
+ * - Read-only projection; the authoritative result and journal remain unchanged.
+ */
+function selectedDraftPreview(
+  value: unknown,
+): Record<string, AssessmentRuntimeSummaryValue> | null {
+  const source = record(value);
+  if (!source) return null;
+  const output: Record<string, AssessmentRuntimeSummaryValue> = {};
+  const summary = sanitizeAgentStreamText(source.summary);
+  if (summary && !/^[\s]*[[{]/u.test(summary))
+    output.summary = summary.slice(0, 1200);
+  for (const key of ["requirement_count", "assessment_rule_count"]) {
+    const count = source[key];
+    if (typeof count === "number" && Number.isSafeInteger(count) && count >= 0)
+      output[key] = count;
+  }
+  for (const key of ["requirements", "rules"]) {
+    const titles = source[key];
+    if (Array.isArray(titles)) {
+      const items: AssessmentRuntimeSummaryValue[] = [];
+      for (const value of titles.slice(0, 6)) {
+        const row = record(value);
+        const title = sanitizeAgentStreamText(row ? row.title : value);
+        if (!title?.trim() || /^[\s]*[[{]/u.test(title)) continue;
+        if (!row) {
+          // Historical events used a plain title list.
+          items.push(title.slice(0, 200));
+          continue;
+        }
+        const item: Record<string, AssessmentRuntimeSummaryValue> = {
+          title: title.slice(0, 200),
+        };
+        const description = sanitizeAgentStreamText(row.description);
+        if (description?.trim() && !/^[\s]*[[{]/u.test(description))
+          item.description = description.slice(0, 400);
+        if (Array.isArray(row.points))
+          item.points = row.points.slice(0, 3).flatMap((point) => {
+            const safe = sanitizeAgentStreamText(point);
+            return safe?.trim() && !/^[\s]*[[{]/u.test(safe)
+              ? [safe.slice(0, 240)]
+              : [];
+          });
+        items.push(item);
+      }
+      output[key] = items;
+    }
   }
   return output;
 }

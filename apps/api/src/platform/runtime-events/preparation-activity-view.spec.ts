@@ -62,3 +62,129 @@ it("operations projection drops private model/content events and never mutates t
   );
   expect(event.text).toBe("private source body");
 });
+
+it("exposes only the bounded selected-rule business preview on its explicit output event", () => {
+  const preview = {
+    summary: "A generated requirement",
+    requirement_count: 1,
+    assessment_rule_count: 0,
+    requirements: ["A duty"],
+    rules: [],
+    prompt: "PRIVATE_PROMPT",
+    sourceRefs: ["PRIVATE_SOURCE"],
+  };
+  const input = {
+    ...event,
+    data: {
+      activity_kind: "SELECTED_RULE_DRAFT_RETURNED",
+      selected_attempt: 2,
+      draft_preview: preview,
+    },
+  };
+  const view = preparationActivityView(input);
+  expect(view?.data).toMatchObject({
+    selected_attempt: 2,
+    draft_preview: {
+      summary: preview.summary,
+      requirement_count: 1,
+      assessment_rule_count: 0,
+      requirements: ["A duty"],
+      rules: [],
+    },
+  });
+  expect(JSON.stringify(view)).not.toContain("PRIVATE_");
+  expect(
+    preparationActivityView({ ...input, eventType: E.modelCallCompleted })
+      ?.data,
+  ).not.toHaveProperty("draft_preview");
+});
+
+it("projects explicit criterion and obligation descriptions without nested IDs or raw objects", () => {
+  const input = {
+    ...event,
+    data: {
+      activity_kind: "SELECTED_RULE_DRAFT_RETURNED",
+      draft_preview: {
+        requirements: [
+          {
+            title: "Duty",
+            description: "Preserve control",
+            points: ["Regulated use"],
+            id: "PRIVATE_ID",
+          },
+        ],
+        rules: [
+          {
+            title: "Safeguard",
+            description: "Verify approval",
+            points: [
+              "Check approval",
+              { prompt: "PRIVATE_PROMPT" },
+              '{"raw":1}',
+            ],
+            sourceRefs: ["PRIVATE_SOURCE"],
+          },
+        ],
+      },
+    },
+  };
+  expect(preparationActivityView(input)?.data).toEqual(
+    expect.objectContaining({
+      draft_preview: {
+        requirements: [
+          {
+            title: "Duty",
+            description: "Preserve control",
+            points: ["Regulated use"],
+          },
+        ],
+        rules: [
+          {
+            title: "Safeguard",
+            description: "Verify approval",
+            points: ["Check approval"],
+          },
+        ],
+      },
+    }),
+  );
+  expect(JSON.stringify(preparationActivityView(input))).not.toContain(
+    "PRIVATE_",
+  );
+  expect(
+    preparationActivityView({ ...input, preparationRunId: null })?.data,
+  ).not.toHaveProperty("draft_preview");
+});
+
+it("rejects malformed and JSON-shaped preview fields instead of exposing raw output", () => {
+  const input = {
+    ...event,
+    data: {
+      activity_kind: "SELECTED_RULE_DRAFT_RETURNED",
+      draft_preview: {
+        summary: '{"private":"PRIVATE_JSON"}',
+        requirement_count: -1,
+        assessment_rule_count: 1.5,
+        requirements: ["", "[PRIVATE_ARRAY]", { description: "no title" }],
+        rules: [
+          { title: "Valid rule", description: '{"private":"PRIVATE_BODY"}' },
+        ],
+      },
+    },
+  };
+  const view = preparationActivityView(input);
+  expect(view?.data).toEqual({
+    activity_kind: "SELECTED_RULE_DRAFT_RETURNED",
+    draft_preview: {
+      requirements: [],
+      rules: [{ title: "Valid rule" }],
+    },
+  });
+  expect(JSON.stringify(view?.data)).not.toContain("PRIVATE_");
+  expect(
+    preparationActivityView({
+      ...input,
+      data: { ...input.data, draft_preview: "not a record" },
+    })?.data,
+  ).not.toHaveProperty("draft_preview");
+});

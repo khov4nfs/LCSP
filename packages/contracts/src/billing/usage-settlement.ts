@@ -96,6 +96,8 @@ export type CreditLedgerSource =
 export const ADMISSION_FUNDING_PRINCIPALS = {
   CUSTOMER_WALLET: "CUSTOMER_WALLET",
   PLATFORM_SPONSORED: "PLATFORM_SPONSORED",
+  // Active administrators have attributed usage without a wallet charge.
+  ADMIN_METERED: "ADMIN_METERED",
 } as const;
 
 export type AdmissionFundingPrincipal =
@@ -232,7 +234,8 @@ export const billableInvocationSettlementResponseSchema = z.object({
   state: z.nativeEnum(ADMISSION_STATES),
   rolloutMode: z.nativeEnum(BILLING_ROLLOUT_MODES),
   debitMode: z.nativeEnum(MODEL_USAGE_DEBIT_MODES),
-  calculatedMicrocredits: z.string().regex(/^\d+$/),
+  // A metered admin receipt may have verified tokens before a price is configured.
+  calculatedMicrocredits: z.string().regex(/^\d+$/).nullable(),
   debitedMicrocredits: z.string().regex(/^\d+$/),
   shadowMicrocredits: z.string().regex(/^\d+$/).nullable(),
   chargedMicrocredits: z.string().regex(/^\d+$/),

@@ -18,14 +18,18 @@ def test_framework_change_cannot_be_hidden_by_version_or_symbol_labels():
         validate_framework_surfaces(surfaces)
 
 
-def test_lifecycle_sources_are_registered_without_production_control_claims():
+def test_lifecycle_sources_are_registered_with_owner_review_not_independent_acceptance():
     payload = validate_inventory()
     ids = {row["sourceId"] for row in payload["entries"]}
     assert {"runtime.budget-finalization", "runtime.response-transform", "runtime.structured-transform",
             "runtime.response-language", "runtime.context-identifiers", "preparation.authoring-state",
             "preparation.observation-errors", "framework.injected-policy"} <= ids
     assert all(row["controlStatus"] == "CONTROLLED" and row["adapterSourcePaths"] for row in payload["frameworkInstructions"])
-    assert all(row["reviewStatus"] == "PENDING_INDEPENDENT_REVIEW" for row in payload["entries"])
+    assert all(row["reviewStatus"] == "OWNER_REVIEWED" for row in payload["entries"])
+    release = payload["harnessRelease"]
+    assert release["reviewBasis"] == "USER_ATTESTATION"
+    assert release["activation"] == "CANONICAL_RUNTIME"
+    assert release["independentLegalAcceptance"] == "NOT_ESTABLISHED"
 
 
 @pytest.mark.parametrize("locale,language", [("en", "English"), ("vi", "Vietnamese")])

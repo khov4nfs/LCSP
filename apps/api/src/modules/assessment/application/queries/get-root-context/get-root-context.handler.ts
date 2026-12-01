@@ -1,4 +1,5 @@
 import { HUMAN_RESOLUTION_REQUEST_STATUSES } from "@lcsp/contracts/assessment";
+import { AUTH_ACCOUNT_STATUSES, AUTH_USER_ROLES } from "@lcsp/contracts/auth";
 import {
   ASSESSMENT_DECISION_SCOPE,
   ASSESSMENT_ROOT_COMMAND_TYPES,
@@ -65,7 +66,7 @@ export class GetRootContextHandler implements IQueryHandler<GetRootContextQuery>
    * - The context carries the whole pinned repository set and its digest so the Root can prove every cited repository
    *   is pinned; the scalar repository fields keep describing the primary repository for workers that predate the set.
    * - Human answer history remains separate from accepted facts; UNKNOWN grants no fact or compliance authority.
-   * - Reconciles cumulative LLM usage against configured budget limits, evaluates admission, and applies versioned extensions in lineage order.
+   * - Reconciles cumulative LLM usage against configured budget limits, evaluates admission, and applies versioned extensions in lineage order. An active Admin owner is metered without cumulative account limits; an Admin operating a customer assessment does not change the owner policy.
    * Execution flow:
    * 1. Authorize the Root and load immutable case pins and the exact selected request.
    * 2. Read authorized coverage, facts, evidence, scoped human dependencies and saved locale.
@@ -223,10 +224,25 @@ export class GetRootContextHandler implements IQueryHandler<GetRootContextQuery>
 
       // Why: R2 retired `NO_PROGRESS_LIMIT_EXCEEDED` as an assessment blocker and removed
       // `overrideNoProgress`. Diagnostic `noProgressLimit` telemetry is resolved without overrides.
-      // How: Calls `resolveConfiguredBudgetLimits` with environment + workload scope only.
-      // Invariants: `budgetState.status` is strictly `ADMITTED` or `EXHAUSTED`.
+      // Why: An active Admin owner is metered without cumulative account quotas.
+      // How: Read the authoritative owner after lease authorization; resolve only diagnostic
+      // configuration for that owner, ignoring stale cumulative quota variables.
+      // Invariants: Customer-owned assessments retain limits even if operated by an Admin;
+      // provider admission, source pins, lease checks and usage recording remain unchanged.
+      const assessment = await tx.assessment.findUnique({
+        where: { id: input.assessmentId },
+        select: { owner: { select: { role: true, accessStatus: true } } },
+      });
+      const adminMetered =
+        assessment?.owner.role === AUTH_USER_ROLES.admin &&
+        assessment.owner.accessStatus === AUTH_ACCOUNT_STATUSES.active;
       const baseLimits = resolveConfiguredBudgetLimits(
-        process.env,
+        adminMetered
+          ? {
+              LCSP_ASSESSMENT_NO_PROGRESS_LIMIT:
+                process.env.LCSP_ASSESSMENT_NO_PROGRESS_LIMIT,
+            }
+          : process.env,
         WORKLOAD_SCOPES.ASSESSMENT_ROOT,
       );
 

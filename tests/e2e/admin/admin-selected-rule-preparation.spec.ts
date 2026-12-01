@@ -259,10 +259,10 @@ test("activation Select all includes later pages in one confirmed request", asyn
   });
   await openWorkflow(page);
   await chooseCatalog(page);
-  await page.getByRole("combobox", { name: en.status, exact: true }).click();
+  // Activation must be discoverable from the default view without opening the status filter.
   await page
-    .getByRole("option", {
-      name: en.preparedWithAssessmentRules,
+    .getByRole("button", {
+      name: en.choosePreparedRulesToActivate,
       exact: true,
     })
     .click();

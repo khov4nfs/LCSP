@@ -35,6 +35,7 @@ from evals.evaluation_boundary import (
 from evals.run_manifest import (
     build_runtime_manifest,
     checked_in_skill_hashes,
+    digest,
     save_runtime_manifest,
     stable_hash,
 )
@@ -159,6 +160,7 @@ def build_benchmark_manifest(
     manual_reviews: Sequence[ManualReviewRecord] = (),
     require_official_vn: bool = True,
     simulated_model_factory: Callable[[EvaluationModelInput], Any] | None = None,
+    research_component_rehearsal: bool = False,
 ) -> dict[str, Any]:
     """Business purpose: Build an immutable, content-hashed run manifest with expected trial inventory (AC1).
 
@@ -306,6 +308,29 @@ def build_benchmark_manifest(
     )
     payload = {k: v for k, v in base_manifest.items() if k != "manifestSha256"}
     payload["expectedTrialInventory"] = expected_inventory
+    # The runtime manifest's legacy bundle metadata does not identify research overlays.
+    # Bind exact active content for every scoped native research arm, including skills and
+    # tool/child guidance, without changing ordinary P12 artifact contracts.
+    from runtime_instruction_bundle import root_research_bundle_pin
+    research_pin = root_research_bundle_pin()
+    if research_component_rehearsal and (research_pin is None or config.mode != "SCRIPTED"
+                                         or not config.delegation_enabled or simulated_model_factory is not None):
+        raise ValueError("HARNESS_COMPONENT_REHEARSAL_REQUIRES_OFFLINE_SCOPE")
+    if research_pin is not None:
+        payload["researchHarnessSha256"] = research_pin
+        if research_component_rehearsal:
+            payload["researchScriptedProfileSha256"] = digest(Path(__file__).read_bytes())
+        from middleware.approved_instructions import approved_tool_specs
+        names = ("search_code_text", "record_search_coverage", "retrieve_shared_heuristics",
+                 "load_assessment_skill", "write_todos", "read_file")
+        if config.delegation_enabled:
+            names += ("task",)
+        specs = [{"type": "function", "function": {"name": name, "description": "",
+                 "parameters": {"type": "object", "properties": {}}}} for name in names]
+        payload["researchResolvedToolGuidanceSha256"] = {
+            spec["function"]["name"]: digest(spec["function"]["description"])
+            for spec in approved_tool_specs(specs, bundle)
+        }
     payload["providerSettings"] = provider_settings_from_config(config).model_dump()
     payload["runConfig"] = config.model_dump()
     if config.git_commit_sha is not None:
@@ -1369,6 +1394,66 @@ def _build_scripted_model_for_case(
     return _CaseScriptedModel(responses=[], step_fns=steps)
 
 
+def build_component_rehearsal_model(
+    case: BenchmarkCase, first_file: str, is_resume: bool, confirmed_fact_ids: Sequence[str],
+) -> Any:
+    """Business purpose: Exercise existing native harness consumers in a bounded offline rehearsal.
+
+    Business rules:
+    - Every arm receives the same fixed scripted operations; results measure wiring only.
+    - Retain the ordinary source and legal decision script without additional gold access.
+    - Initial stages cover skill loading, planning, memory retrieval and read-only delegation.
+
+    Execution flow:
+    1. Construct the canonical provider-free benchmark model.
+    2. Insert identical component exercises after the authoritative initial context request.
+    3. Return the same model class and retain the original resume sequence.
+
+    Failure cases:
+    - A missing research scope rejects before creating the rehearsal model.
+
+    Side effects:
+    - Constructs a bounded local model queue without provider or production dispatch.
+    """
+    from runtime_instruction_bundle import root_research_bundle_pin
+    from assessment_root.skills import ALLOWED
+    from langchain_core.messages import AIMessage
+
+    if root_research_bundle_pin() is None:
+        raise ValueError("HARNESS_COMPONENT_REHEARSAL_REQUIRES_OFFLINE_SCOPE")
+    model = _build_scripted_model_for_case(
+        case, first_file, is_resume=is_resume, confirmed_fact_ids=confirmed_fact_ids,
+    )
+    if is_resume:
+        return model
+    todo = {"content": "Inspect one pinned source path", "status": "in_progress"}
+    # The native isolated delegate shares the local scripted model, so its read
+    # and terminal response are queued between the parent task and next turn.
+    calls = [
+        ("write_todos", {"todos": [todo]}, "component-plan"),
+        ("read_file", {"file_path": "/" + first_file, "offset": 0, "limit": 20}, "component-read"),
+        ("list_assessment_skills", {}, "component-list-skills"),
+        *[("load_assessment_skill", {"name": name}, "component-skill-" + str(index))
+          for index, name in enumerate(sorted(ALLOWED))],
+        ("retrieve_shared_heuristics", {"query": "source investigation methods"}, "component-memory"),
+        ("task", {"description": "Read one pinned source file and return a bounded technical observation; no legal conclusion.",
+                  "subagent_type": "repository-researcher"}, "component-delegate"),
+        ("read_file", {"file_path": "/" + first_file, "offset": 0, "limit": 20}, "component-child-read"),
+    ]
+    steps = [
+        (lambda _messages, name=name, args=args, call_id=call_id:
+         AIMessage(content="", tool_calls=[{"name": name, "args": args, "id": call_id}]))
+        for name, args, call_id in calls
+    ]
+    steps.append(lambda _messages: AIMessage(content="Bounded technical inspection completed; Root must verify source."))
+    steps.append(lambda _messages: AIMessage(content="", tool_calls=[{
+        "name": "write_todos", "args": {"todos": [{**todo, "status": "completed"}]},
+        "id": "component-plan-done",
+    }]))
+    model.step_fns[1:1] = steps
+    return model
+
+
 def _resolve_model_for_trial(
     *,
     case: BenchmarkCase,
@@ -1758,7 +1843,7 @@ _TOOL_ARG_ALLOWLIST: dict[str, tuple[str, ...]] = {
     "search_code_text": ("pattern", "limit"),
     "get_repository_architecture": ("aspects",),
     "list_assessment_skills": (),
-    "load_assessment_skill": ("skill_name",),
+    "load_assessment_skill": ("name", "skill_name"),
     "retrieve_shared_heuristics": ("query", "category"),
     "get_assessment_context": (),
     "get_repository_discovery_ranges": ("cursor", "limit"),
@@ -2670,6 +2755,11 @@ def _run_real_root_trial(
     client = _BenchmarkRuntimeClient(case, thread_id, assessment_id, locale=config.locale)
     repo_root = (DEEPAGENTS_ROOT / case.repo_pin.portable_fixture_dir).resolve()
     saver = InMemorySaver()
+    # A fresh generic Store per rehearsal trial prevents cross-trial reuse.
+    store = None
+    if scripted_model_factory is build_component_rehearsal_model:
+        from langgraph.store.memory import InMemoryStore
+        store = InMemoryStore()
     outcomes: list[TrialOutcome] = []
 
     for stage_idx, expectation in enumerate(case.gold_rubric.stages):
@@ -2724,6 +2814,7 @@ def _run_real_root_trial(
                     backend_factory=lambda _c, _ctx: (backend, None),
                     model=model,
                     checkpointer=saver,
+                    **({"store": store} if store is not None else {}),
                     governance=governance,
                     extra_callbacks=[review_trace],
                     # Same model, budget, source and native Root; vary only task availability.
@@ -2750,6 +2841,7 @@ def _run_real_root_trial(
                         backend_factory=lambda _c, _ctx: (backend, None),
                         model=retry_model,
                         checkpointer=saver,
+                        **({"store": store} if store is not None else {}),
                         governance=retry_gov,
                         extra_callbacks=[review_trace],
                         delegation_enabled=config.delegation_enabled,
@@ -3009,6 +3101,7 @@ def run_benchmark(
     scripted_model_factory: Callable[[BenchmarkCase, str, bool, Sequence[str]], Any] | None = None,
     simulated_model_factory: Callable[[EvaluationModelInput], Any] | None = None,
     require_official_vn: bool = True,
+    research_component_rehearsal: bool = False,
 ) -> dict[str, Any]:
     """Business purpose: Execute a full reproducible benchmark run across repeated trials (AC1-AC3).
 
@@ -3031,6 +3124,14 @@ def run_benchmark(
     Side effects:
     - Writes manifest.json, trials.jsonl, traces/*, report.json, and report.csv under output_dir/run_id.
     """
+    if research_component_rehearsal:
+        from runtime_instruction_bundle import root_research_bundle_pin
+        if (root_research_bundle_pin() is None or config.mode != "SCRIPTED"
+                or config.allow_live or not config.delegation_enabled
+                or scripted_model_factory is not None or simulated_model_factory is not None
+                or live_model_factory is not None):
+            raise ValueError("HARNESS_COMPONENT_REHEARSAL_REQUIRES_OFFLINE_SCOPE")
+        scripted_model_factory = build_component_rehearsal_model
     if require_official_vn:
         for case in cases:
             admission_errors = validate_benchmark_case_admission(case, require_official_vn=True)
@@ -3055,6 +3156,7 @@ def run_benchmark(
         manual_reviews=manual_reviews,
         require_official_vn=require_official_vn,
         simulated_model_factory=simulated_model_factory,
+        research_component_rehearsal=research_component_rehearsal,
     )
     save_runtime_manifest(run_dir / "manifest.json", manifest)
 

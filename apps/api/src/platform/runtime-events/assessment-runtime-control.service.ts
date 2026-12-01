@@ -12,7 +12,7 @@ import {
   ASSESSMENT_DOMAIN_ERROR_CODES,
   ASSESSMENT_BUDGET_REASONS,
 } from "@lcsp/contracts/assessment-domain";
-import { AUTH_USER_ROLES } from "@lcsp/contracts/auth";
+import { AUTH_ACCOUNT_STATUSES, AUTH_USER_ROLES } from "@lcsp/contracts/auth";
 import {
   AUDIT_ACTOR_TYPES,
   AUDIT_DECISIONS,
@@ -241,7 +241,8 @@ export class AssessmentRuntimeControlService {
    * Business rules:
    * - Stop is accepted only when the current execution turn is running, and will pause at the next native checkpoint boundary.
    * - Resume is accepted only when the current execution is stopped and paused with valid snapshot and pins; every repository pinned to the assessment must still have its exact assessment-owned snapshot.
-   * - A PAYMENT_REQUIRED pause can resume only after the owner-bound shared wallet has spendable balance in its authoritative accounting unit; payment itself never resumes work.
+   * - A PAYMENT_REQUIRED pause requires a spendable owner wallet unless the owner is an active administrator; payment itself never resumes work.
+   * - An active Admin owner can Continue from a legacy cumulative quota pause without a budget extension; all checkpoint and ownership requirements still apply.
    * - Only `ADMIN` actors may supply `budgetExtension`; non-admins are rejected with `403 Forbidden`.
    * - Admin overrides carrying `idempotencyKey` replay cleanly on matching request fingerprints and fail with `409 IDEMPOTENCY_CONFLICT` on mutated fingerprints.
    * - If `expectedVersion` is supplied, it must match the current extension version (0 when none exists) or fail with `409 Conflict`; repeated extensions must have strictly increasing version numbers and append historical extensions to an immutable lineage array.
@@ -257,7 +258,7 @@ export class AssessmentRuntimeControlService {
    * - Non-admin `budgetExtension` throws `403 Forbidden`.
    * - Reused `idempotencyKey` with differing payload throws `409 ASSESSMENT_IDEMPOTENCY_CONFLICT`.
    * - Stale `expectedVersion`, stale extension version, stale target runs, invalid states, mismatched pins, open human blockers, or unextended budget exhaustion reject with `409 Conflict`.
-   * - A missing or empty wallet on a PAYMENT_REQUIRED pause rejects Continue with `402 PAYMENT_REQUIRED` before an outbox command is created.
+   * - A missing or empty customer wallet on a PAYMENT_REQUIRED pause rejects Continue with `402 PAYMENT_REQUIRED` before an outbox command is created.
    *
    * Side effects:
    * - Atomically updates turn state, persists `blockerReference` extension lineage, writes canonical `AuditEvent`, and enqueues transactional outbox messages.
@@ -312,6 +313,8 @@ export class AssessmentRuntimeControlService {
           include: {
             runtime: true,
             domainCase: { include: { ruleSet: true } },
+            // Continue uses the same persisted funding authority as the next model admission.
+            owner: { select: { role: true, accessStatus: true } },
           },
         });
       let preloadedAssessment: Awaited<
@@ -430,7 +433,11 @@ export class AssessmentRuntimeControlService {
           preloadedAssessment ?? (await loadAssessmentWithPins());
         if (
           (assessment.blockerReference as Record<string, unknown> | null)
-            ?.reason === ASSESSMENT_BUDGET_REASONS.PAYMENT_REQUIRED
+            ?.reason === ASSESSMENT_BUDGET_REASONS.PAYMENT_REQUIRED &&
+          !(
+            assessment.owner.role === AUTH_USER_ROLES.admin &&
+            assessment.owner.accessStatus === AUTH_ACCOUNT_STATUSES.active
+          )
         ) {
           // Why: A top-up alone does not restart Assessment work, and whole-credit projections omit positive fractional microcredits.
           // How: Read the owner-bound wallet and apply its authoritative accounting unit before changing the turn or enqueueing work.
@@ -631,8 +638,15 @@ export class AssessmentRuntimeControlService {
           activeExtension = existingExtension;
         }
 
+        // Why: A legacy account quota must not trap an active Admin-owned assessment.
+        // How: Apply the persisted owner policy, never the caller role alone.
+        // Invariant: Customers still require their applicable extension; all checkpoint checks above remain mandatory.
         if (
           isBudgetExhausted &&
+          !(
+            assessment.owner?.role === AUTH_USER_ROLES.admin &&
+            assessment.owner.accessStatus === AUTH_ACCOUNT_STATUSES.active
+          ) &&
           !activeExtension &&
           !blockerRef?.budgetExtended
         ) {

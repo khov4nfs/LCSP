@@ -88,11 +88,21 @@ for (const locale of ["en", "vi"] as const) {
         data?.localizationState,
         AUTHORED_LOCALIZATION_READINESS_STATES.PENDING,
       );
-      assert.ok(view.textContent?.includes(copy("localizationFallback")));
+      // Both signals refer to the same missing approved translation, so render one status.
+      const localizationAlerts = [
+        ...view.querySelectorAll('[data-slot="alert"]'),
+      ].filter((alert) =>
+        [
+          copy("localizationFallback"),
+          copy("ruleAudit.localizationPending"),
+        ].some((message) => alert.textContent?.includes(message)),
+      );
+      assert.equal(localizationAlerts.length, 1);
       assert.equal(
-        view.querySelector<HTMLElement>(
-          `[role="checkbox"][aria-label="${resolveAppMessage("pages.assessmentWorkspace.selectedAudit.selectAllMatching")}"]`,
-        )
+        view
+          .querySelector<HTMLElement>(
+            `[role="checkbox"][aria-label="${resolveAppMessage("pages.assessmentWorkspace.selectedAudit.selectAllMatching")}"]`,
+          )
           ?.hasAttribute("data-disabled"),
         true,
       );

@@ -2,7 +2,11 @@
 import json
 from pathlib import Path
 
-from runtime_instruction_bundle import production_runtime_bundle
+import pytest
+
+from runtime_instruction_bundle import production_runtime_bundle, registered_instruction_reference
+
+pytestmark = pytest.mark.production_instruction_bundle
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -20,13 +24,17 @@ def test_registered_scope_guidance_preserves_historical_and_evidence_authority()
         ))["entries"]
     }
     bundle = production_runtime_bundle()
+    reference = registered_instruction_reference()
 
     def english(source_id):
         candidate = (ROOT / entries[source_id]["englishCandidatePath"]).read_text(
             encoding="utf-8"
         )
-        assert _norm_ws(bundle.instruction(source_id)) == _norm_ws(candidate)
-        return candidate
+        assert _norm_ws(reference.instruction(source_id)) == _norm_ws(candidate)
+        active = bundle.instruction(source_id)
+        # The owner-reviewed overlay is append-only for these text instructions.
+        assert active.startswith(candidate)
+        return active
 
     root = english("assessment-root.system")
     assert "canonical product scope is software and AI development activities" in root

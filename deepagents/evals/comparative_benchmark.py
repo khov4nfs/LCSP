@@ -174,7 +174,7 @@ def diagnostic_metrics(
 def _gold_provenance_summary(cases: Sequence[BenchmarkCase]) -> dict[str, Any]:
     """Business purpose: Summarize reviewed gold provenance without overstating independent review.
     Business rules:
-    - Counts only cases whose reviewer is not UNREVIEWED_FIXTURE or SEEDED_UNVERIFIED.
+    - Excludes all seeded/unreviewed sentinel labels; named metadata is not authenticated expert review.
     Execution flow:
     1. Collect unique reviewers and gold revisions.
     2. Compute independentReviewOverlayCount and semanticAcceptanceStatus.
@@ -185,7 +185,9 @@ def _gold_provenance_summary(cases: Sequence[BenchmarkCase]) -> dict[str, Any]:
     """
     reviewers = sorted({c.reviewer for c in cases})
     revisions = sorted({c.gold_rubric.gold_revision for c in cases})
-    independent_count = sum(1 for c in cases if c.reviewer not in {"UNREVIEWED_FIXTURE", "SEEDED_UNVERIFIED"})
+    independent_count = sum(1 for c in cases if c.reviewer.strip().upper() not in {
+        "UNREVIEWED_FIXTURE", "UNREVIEWED_SEEDED_FIXTURE", "SEEDED_UNVERIFIED", "UNREVIEWED", "",
+    })
     return {
         "goldRevisions": revisions,
         "reviewers": reviewers,

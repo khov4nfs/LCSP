@@ -935,6 +935,8 @@ export const ruleSetPreparationLegalSourceBundleSchema = z
         })
         .strict(),
     ),
+    // Server-owned claim authority: absent on older workers/fixtures, never caller supplied.
+    adminMetered: z.boolean().optional(),
     cumulativeUsage: assessmentCumulativeUsageSchema.partial().optional(),
   })
   .strict();

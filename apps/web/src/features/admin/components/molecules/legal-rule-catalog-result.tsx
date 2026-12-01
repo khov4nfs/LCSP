@@ -51,6 +51,7 @@ import {
   isPreparationActivityLive,
   projectPreparationActivity,
   preparationTokenUsage,
+  type SelectedRuleDraftPreview,
 } from "../../utils/rule-set-preparation-activity";
 import { catalogMessage as t } from "../../utils/legal-rule-catalog-message";
 import { resolvePreparationFailureDetails } from "../../utils/legal-rule-formatter";
@@ -360,6 +361,68 @@ export function LegalRuleResultRevision({
 }
 
 /**
+ * Business purpose: Present the selected-rule model's explicit draft as a readable business output preview.
+ * Business rules:
+ * - Do not display raw JSON, technical IDs, prompts or unvalidated output as accepted results.
+ * - Counts reflect returned collections and are not persisted requirement or rule totals.
+ * Execution flow:
+ * 1. Render the available bounded summary and two grouped title collections.
+ * 2. Label the preview as a draft and preserve unavailable counts.
+ * Failure cases:
+ * - Missing text or lists are omitted; no synthetic output is created.
+ * Side effects:
+ * - Read-only display of projected run telemetry.
+ */
+function SelectedDraftOutput({ preview }: { preview: SelectedRuleDraftPreview }) {
+  return (
+    <section className="mt-3 min-w-0 space-y-3 rounded-lg border border-border/70 bg-card p-3">
+      <p className="text-xs font-medium text-muted-foreground">
+        {resolveAppMessage("pages.complianceRuleSets.activity.selectedDraftNotice")}
+      </p>
+      {preview.summary ? (
+        <p className="whitespace-pre-wrap wrap-break-word text-sm leading-relaxed text-foreground">{preview.summary}</p>
+      ) : null}
+      <div className="grid gap-2 sm:grid-cols-2">
+        {[
+          { label: "requirements" as const, count: preview.requirementCount, items: preview.requirements },
+          { label: "assessmentRules" as const, count: preview.ruleCount, items: preview.rules },
+        ].map(({ label, count, items }) => (
+          <div key={label} className="min-w-0 rounded-md bg-muted/40 p-3">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h5 className="text-xs font-semibold text-foreground">{t(label)}</h5>
+              {count !== null ? <span className="text-lg font-semibold tabular-nums text-foreground">{count}</span> : null}
+            </div>
+            {items.length ? (
+              <ul className="mt-2 divide-y divide-border/60">
+                {items.map((item, index) => (
+                  <li className="space-y-2 py-2 first:pt-0 last:pb-0" key={index}>
+                    <p className="wrap-break-word text-sm font-medium leading-snug text-foreground">{item.title}</p>
+                    {item.description ? (
+                      <p className="wrap-break-word text-xs leading-relaxed text-muted-foreground">{item.description}</p>
+                    ) : null}
+                    {item.points.length ? (
+                      <div className="space-y-1">
+                        <p className="text-xs font-medium text-foreground">{t(label === "requirements" ? "conditions" : "criteria")}</p>
+                        <ul className="list-disc space-y-1 pl-4 text-xs leading-relaxed text-muted-foreground">
+                          {item.points.map((point, pointIndex) => <li key={pointIndex} className="wrap-break-word">{point}</li>)}
+                        </ul>
+                      </div>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            {count !== null && count > items.length ? (
+              <p className="mt-2 text-xs text-muted-foreground">{formatAppMessage("pages.complianceRuleSets.activity.moreDraftItems", { count: count - items.length })}</p>
+            ) : null}
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/**
  * Business purpose: Present recent run observability events for a single legal rule preparation attempt in a clean, flat timeline.
  * Business rules:
  * - Only essential runtime information is rendered: overall execution status, model/provider if used, token count if reported (>0), and chronological activity steps.
@@ -368,7 +431,7 @@ export function LegalRuleResultRevision({
  * 1. Subscribe to the activity event stream for the rule run.
  * 2. Project events into ordered activities using `projectPreparationActivity`.
  * 3. Render a summary bar showing execution state and optional model/token metrics.
- * 4. Render a flat vertical timeline displaying each step's title, model, status, and timestamp.
+ * 4. Render a flat vertical timeline with distinct build, validation and repair steps, bounded draft previews, status and timestamp.
  * 5. Provide pagination control to fetch older events if available.
  * Failure cases:
  * - When activity events fail to load or are empty, show a concise localized notice without breaking the view.
@@ -476,7 +539,7 @@ export function LegalRuleRunActivity({ result }: { result: ResultRevision }) {
             return (
               <div
                 key={item.id}
-                className="relative flex items-start justify-between gap-3 text-sm"
+                className="relative flex flex-wrap items-start justify-between gap-2 text-sm"
               >
                 {/* Step indicator dot */}
                 <span
@@ -506,13 +569,13 @@ export function LegalRuleRunActivity({ result }: { result: ResultRevision }) {
                       {item.details.model}
                     </p>
                   ) : null}
-                  {isFailed &&
-                  (item.details.lastAttemptErrorClass ||
-                    item.details.errorType) ? (
-                    <p className="mt-1 font-mono text-xs text-destructive">
-                      {item.details.lastAttemptErrorClass ??
-                        item.details.errorType}
+                  {item.details.providerAttempts && item.details.providerAttempts > 1 ? (
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {formatAppMessage("pages.complianceRuleSets.activity.providerAttempts", { count: item.details.providerAttempts })}
                     </p>
+                  ) : null}
+                  {item.details.selectedAttempt ? (
+                    <p className="mt-1 text-xs text-muted-foreground">{formatAppMessage("pages.complianceRuleSets.activity.selectedAttemptLabel", { count: item.details.selectedAttempt })}</p>
                   ) : null}
                 </div>
 
@@ -551,6 +614,11 @@ export function LegalRuleRunActivity({ result }: { result: ResultRevision }) {
                     </span>
                   ) : null}
                 </div>
+                {item.details.draftPreview ? (
+                  <div className="w-full min-w-0">
+                    <SelectedDraftOutput preview={item.details.draftPreview} />
+                  </div>
+                ) : null}
               </div>
             );
           })}

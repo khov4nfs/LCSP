@@ -634,7 +634,19 @@ export const viPages = {
       searchingSource: "Đang tìm kiếm quy định trong nguồn pháp lý",
       inspectingSource: "Đang kiểm tra cấu trúc nguồn pháp lý",
       readerCompleted: "Đã hoàn tất phân tích nguồn pháp lý",
-      modelTurn: "Đang xây dựng bộ quy tắc",
+      modelTurn: "Model đang xử lý",
+      selectedBuild: "Phân tích và xây dựng quy tắc",
+      selectedRepair: "Hiệu chỉnh bản nháp",
+      selectedDraft: "Đã nhận kết quả từ model",
+      selectedRejected: "Bản nháp chưa đạt kiểm tra cấu trúc",
+      selectedReview: "Cần rà soát pháp lý",
+      selectedValidationUnavailable: "Chưa xác định kết quả kiểm tra",
+      selectedSaved: "Đã lưu kết quả",
+      selectedDeadlineStop: "Quá thời hạn thực thi — đã yêu cầu dừng",
+      selectedDraftNotice: "Bản nháp trả về · chưa được chấp nhận",
+      selectedAttemptLabel: "Lượt tạo bản nháp {count}",
+      providerAttempts: "Số lượt gọi nhà cung cấp: {count}",
+      moreDraftItems: "Còn {count} mục khác",
       sourceReviews: "Đơn vị nguồn đã rà soát",
       sourceCoverage: "Độ bao phủ nguồn",
       sourceCoveragePct: "Tỷ lệ bao phủ",
@@ -872,11 +884,14 @@ export const viPages = {
       groupingReviewRequired:
         "Phân nhóm đang chờ xét duyệt độc lập. Hiện chưa thể chọn các quy tắc này.",
       localizationReviewRequired:
-        "Bản địa hóa cho ngôn ngữ đang chọn đang chờ rà soát. Hãy chuyển ngôn ngữ hoặc chờ hoàn tất rà soát bản địa hóa.",
+        "Quản trị viên cần rà soát bản dịch của ngôn ngữ đang chọn trước khi bạn có thể chạy các quy tắc này.",
       localizationPending:
-        "Bản địa hóa cho ngôn ngữ đang chọn đang được xử lý.",
+        "Bản dịch của ngôn ngữ đang chọn đang chờ xử lý. Bạn có thể chạy các quy tắc này sau khi bản dịch được phê duyệt.",
       localizationFailed:
         "Bản địa hóa cho ngôn ngữ đang chọn không đạt xác minh và cần quản trị viên thử lại hoặc chuẩn hóa.",
+      // Đi cùng thông báo trạng thái khi có nội dung phải dùng nguyên văn.
+      localizationOriginalShown:
+        "Nội dung chưa có bản dịch được phê duyệt sẽ hiển thị nguyên văn.",
       title: "Chọn quy tắc cần đánh giá",
       description:
         "Chỉ các quy tắc bạn yêu cầu mới được điều tra. Quy tắc chưa yêu cầu chưa có kết luận đánh giá.",

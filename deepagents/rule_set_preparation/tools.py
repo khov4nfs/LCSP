@@ -191,6 +191,8 @@ class RuleSetPreparationContext:
     frontier_enabled: bool = True
     discovery_only: bool = False
     direct_draft: bool = False
+    # Server-claimed active Admin authority; never populated from model or tool arguments.
+    admin_metered: bool = False
     used_skill_hashes: dict[str, str] = field(default_factory=dict)
     model_facing_manifests: dict[str, dict] = field(default_factory=dict)
     response_language: str = "vi"

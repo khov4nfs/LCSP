@@ -832,6 +832,9 @@ const ADMISSION_FUNDING_PRINCIPAL_TO_PRISMA = {
     PrismaAdmissionFundingPrincipal.CUSTOMER_WALLET,
   [ADMISSION_FUNDING_PRINCIPALS.PLATFORM_SPONSORED]:
     PrismaAdmissionFundingPrincipal.PLATFORM_SPONSORED,
+  // Preserve admin attribution across the Prisma persistence boundary.
+  [ADMISSION_FUNDING_PRINCIPALS.ADMIN_METERED]:
+    PrismaAdmissionFundingPrincipal.ADMIN_METERED,
 } as const satisfies Record<
   AdmissionFundingPrincipal,
   PrismaAdmissionFundingPrincipal
@@ -842,6 +845,9 @@ const PRISMA_ADMISSION_FUNDING_PRINCIPAL_TO_CONTRACT = {
     ADMISSION_FUNDING_PRINCIPALS.CUSTOMER_WALLET,
   [PrismaAdmissionFundingPrincipal.PLATFORM_SPONSORED]:
     ADMISSION_FUNDING_PRINCIPALS.PLATFORM_SPONSORED,
+  // Restore the shared funding value for callers reading an admin admission.
+  [PrismaAdmissionFundingPrincipal.ADMIN_METERED]:
+    ADMISSION_FUNDING_PRINCIPALS.ADMIN_METERED,
 } as const satisfies Record<
   PrismaAdmissionFundingPrincipal,
   AdmissionFundingPrincipal

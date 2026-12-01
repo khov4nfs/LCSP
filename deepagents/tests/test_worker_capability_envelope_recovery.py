@@ -1078,6 +1078,11 @@ def test_rabbitmq_consumer_main_startup_fails_closed_when_recovery_fails(tmp_pat
         lambda: None,
     )
 
+    # The shared legacy fixture opts into SQLite; this test exercises actual API startup.
+    monkeypatch.setenv("WORKER_RECOVERY_BACKEND", "API")
+    monkeypatch.setenv("USAGE_TELEMETRY_BACKEND", "API")
+    monkeypatch.setattr("tools.common.capabilities.agent_runtime.rabbitmq_consumer.signal.signal", lambda *args: None)
+
     # Track if consumer attempted to wait for API or connect to RabbitMQ
     reached_subsequent_startup_phases = []
     monkeypatch.setattr(
@@ -1097,17 +1102,60 @@ def test_rabbitmq_consumer_main_startup_fails_closed_when_recovery_fails(tmp_pat
         lambda: mock_client,
     )
 
-    # Subcase A: Key is missing - run_consumer MUST fail and NOT connect or proceed
+    # API readiness is read-only. Invalid keys must still prevent broker access.
     monkeypatch.delenv("WORKER_ENVELOPE_ENCRYPTION_KEY", raising=False)
-    with pytest.raises(Exception):
+    with pytest.raises(EnvelopeCryptoStartupError):
         run_consumer()
-    assert len(reached_subsequent_startup_phases) == 0, "CRITICAL: Must not proceed to subsequent startup phases when key missing!"
+    assert reached_subsequent_startup_phases == ["wait_for_api"]
 
-    # Subcase B: Key is corrupt - run_consumer MUST fail and NOT connect or proceed
+    reached_subsequent_startup_phases.clear()
     monkeypatch.setenv("WORKER_ENVELOPE_ENCRYPTION_KEY", "corrupted-too-short-key")
-    with pytest.raises(Exception):
+    with pytest.raises(EnvelopeCryptoStartupError):
         run_consumer()
-    assert len(reached_subsequent_startup_phases) == 0, "CRITICAL: Must not proceed to subsequent startup phases when key corrupt!"
+    assert reached_subsequent_startup_phases == ["wait_for_api"]
+
+
+@pytest.mark.parametrize("timeout", [60, 0])
+def test_rabbitmq_consumer_recovers_when_api_restarts_after_readiness(monkeypatch, timeout):
+    # Stop at the broker boundary so no real delivery or provider call can occur.
+    from middleware import capability_recovery
+    from tools.common.capabilities.agent_runtime import rabbitmq_consumer as consumer
+
+    events = []
+
+    def recover(_client):
+        events.append("recover")
+        if events.count("recover") == 1:
+            raise WorkerCallbackError("callback unavailable") from httpx.ConnectError("refused")
+
+    class ReachedBroker(Exception):
+        pass
+
+    def connect(_parameters):
+        events.append("broker")
+        raise ReachedBroker
+
+    monkeypatch.setenv("NESTJS_API_BASE_URL", "http://127.0.0.1:4000")
+    monkeypatch.setenv("RABBITMQ_URL", "amqp://guest:guest@127.0.0.1:5672/")
+    monkeypatch.setenv("LCSP_AGENT_RUNTIME_API_READY_TIMEOUT_SECONDS", str(timeout))
+    # Test real API recovery ordering, not the shared fixture's legacy SQLite mode.
+    monkeypatch.setenv("WORKER_RECOVERY_BACKEND", "API")
+    monkeypatch.setenv("USAGE_TELEMETRY_BACKEND", "API")
+    monkeypatch.setattr(consumer.signal, "signal", lambda *args: None)
+    monkeypatch.setattr(consumer, "load_runtime_env", lambda: None)
+    monkeypatch.setattr(consumer, "_worker_client_or_none", object)
+    monkeypatch.setattr(consumer, "_wait_for_api_ready", lambda **kwargs: events.append("ready"))
+    monkeypatch.setattr(consumer, "_reconcile_local_agent_server_stale_runs", lambda **kwargs: None)
+    monkeypatch.setattr(consumer, "DEFAULT_API_READY_POLL_SECONDS", 0)
+    monkeypatch.setattr(capability_recovery, "sweep_and_recover_capabilities_on_startup", recover)
+    monkeypatch.setattr(consumer.pika, "BlockingConnection", connect)
+
+    with pytest.raises(ReachedBroker if timeout else WorkerCallbackError):
+        consumer.run_consumer()
+    expected = ["ready", "recover"]
+    if timeout:
+        expected += ["ready", "recover", "broker"]
+    assert events == expected
 
 
 # ---------------------------------------------------------------------------

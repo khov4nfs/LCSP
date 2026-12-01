@@ -194,11 +194,14 @@ def run_consumer() -> None:
 
     Business rules:
     - Broker credit and executor admission bound outstanding work; API leases retain execution authority.
+    - Complete capability recovery against a ready API before opening the broker. Retry a temporary connection refusal within the existing startup window.
     - Reconnects reuse the same admission bound and old deliveries keep their original channel identity.
     Execution flow:
-    1. Resolve capacity and dependencies, connect and consume, then reconnect or close on shutdown.
+    1. Resolve capacity and dependencies and register shutdown handling.
+    2. Wait for the API and reconcile interrupted billing callbacks from durable recovery records.
+    3. Reconcile native runs, then consume RabbitMQ deliveries; attempt telemetry is acknowledged directly by the API.
     Failure cases:
-    - Legacy SQLite backend selection, startup capability recovery failure, missing worker client, or invalid capacity aborts process before broker connection.
+    - Legacy SQLite backend selection, expired readiness, rejected recovery, missing worker client, or invalid capacity aborts startup before broker connection.
     - Connection loss or shutdown requeues unsettled deliveries.
     Side effects:
     - Starts background workers and broker consumers; recovers leaked in-flight capability envelopes on startup.
@@ -216,18 +219,9 @@ def run_consumer() -> None:
     install_agent_stream_log_handler()
     suppress_langgraph_heartbeat_logs()
 
-    # Why: The API acknowledges attempt telemetry synchronously; there is no local queue to drain.
-    # How: Recover only server-held capability artifacts before accepting broker deliveries.
-    # Invariant: Startup does not create a worker-local usage journal.
     usage_client = _worker_client_or_none()
     if usage_client is None:
         raise RuntimeError("Worker API client unavailable: cannot run startup capability recovery")
-
-    # Why (ADR-028 & G-06/G-07): Recover in-flight capability envelopes leaked from crashes before consuming new jobs.
-    # How: Sweeps local recovery store and settles with authoritative /internal/billing/usage/settle.
-    # Invariants: If recovery fails, worker fails closed immediately; 0 tasks consumed until recovery succeeds.
-    from middleware.capability_recovery import sweep_and_recover_capabilities_on_startup
-    sweep_and_recover_capabilities_on_startup(usage_client)
 
     rabbitmq_url = os.getenv("RABBITMQ_URL")
     if not rabbitmq_url:
@@ -292,11 +286,31 @@ def run_consumer() -> None:
     signal.signal(signal.SIGTERM, stop)
     signal.signal(signal.SIGINT, stop)
 
-    _wait_for_api_ready(
-        api_base_url=api_base_url,
-        timeout_seconds=api_ready_timeout_seconds,
-        stopping=stopping,
-    )
+    # Nest watch can close its listener again after a successful health check.
+    # Recheck readiness only for connect failures. Recovery replays the same durable capability, never a model call.
+    from middleware.capability_recovery import sweep_and_recover_capabilities_on_startup
+
+    recovery_deadline = monotonic() + max(api_ready_timeout_seconds, 0)
+    while True:
+        _wait_for_api_ready(
+            api_base_url=api_base_url,
+            timeout_seconds=recovery_deadline - monotonic(),
+            stopping=stopping,
+        )
+        if stopping.is_set():
+            return
+        try:
+            sweep_and_recover_capabilities_on_startup(usage_client)
+            break
+        except WorkerCallbackError as error:
+            remaining = recovery_deadline - monotonic()
+            if not isinstance(error.__cause__, httpx.ConnectError) or remaining <= 0:
+                raise
+            LOGGER.warning("Nest API disconnected during startup capability recovery; waiting for readiness")
+            if stopping.wait(min(DEFAULT_API_READY_POLL_SECONDS, remaining)):
+                return
+            if monotonic() >= recovery_deadline:
+                raise
     if stopping.is_set():
         return
 

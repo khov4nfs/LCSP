@@ -438,7 +438,7 @@ def run_rule_set_preparation(
 
     Business rules:
     - The API claim is the single execution gate; extraction gaps stop before model calls, source pins remain fixed, and only API callbacks authorize durable lifecycle transitions.
-    - Budget exhaustion pauses the run; cancellation is re-raised; provider/runtime errors are classified without exposing provider payloads.
+    - Configured budget exhaustion pauses non-exempt work; server-claimed active Admin work is metered without cumulative account quotas. Cancellation is re-raised; provider/runtime errors are classified without exposing provider payloads.
 
     Execution flow:
     1. Claim the run and stop on duplicate delivery; classify unavailable source pins as failure.
@@ -473,7 +473,7 @@ def run_rule_set_preparation(
         _fail(api, run_id, SOURCE_VERSION_UNAVAILABLE)
         return {"state": "FAILED", "submission": None, "failureReason": SOURCE_VERSION_UNAVAILABLE}
 
-    context = RuleSetPreparationContext(run_id=run_id, api=api, direct_draft=bundle.get("executionContract") == "DIRECT_DRAFT_V1", target_date=bundle.get("targetDate"), response_language=bundle.get("responseLanguage", "vi"))
+    context = RuleSetPreparationContext(run_id=run_id, api=api, direct_draft=bundle.get("executionContract") == "DIRECT_DRAFT_V1", target_date=bundle.get("targetDate"), response_language=bundle.get("responseLanguage", "vi"), admin_metered=bundle.get("adminMetered") is True)
     if bundle.get("cumulativeUsage"):
         context.adopt_usage(bundle["cumulativeUsage"])
     with tempfile.TemporaryDirectory(prefix="lcsp-rule-set-preparation-") as scratch:
@@ -541,7 +541,13 @@ def run_rule_set_preparation(
             # An independent graph, not a subgraph of the Agent Server run: inheriting that run's
             # runnable config would make the agent and every claim-author child write
             # checkpoints into its Postgres saver, which nothing resumes from (see agent.py).
-            workload_limits = resolve_workload_limits(RULE_SET_PREPARATION_SCOPE)
+            # Why: Full Preparation must use the same server-derived policy in logical and physical admission.
+            # How: Ignore cumulative account limits only for an explicit active-Admin claim.
+            # Invariant: Existing externally authorized diagnostic admission and server metering remain bound.
+            workload_limits = (
+                resolve_workload_limits(RULE_SET_PREPARATION_SCOPE, admin_metered=True)
+                if context.admin_metered else resolve_workload_limits(RULE_SET_PREPARATION_SCOPE)
+            )
             has_hard_ceiling = any(
                 x is not None
                 for x in (

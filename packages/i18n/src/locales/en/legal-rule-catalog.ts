@@ -31,6 +31,8 @@ export const enLegalRuleCatalog = {
   preparedWithAssessmentRules: "Prepared with Assessment Rules",
   assessmentRuleCount: "Assessment Rules",
   selectForActivation: "Select for activation",
+  // Entry point to select prepared results before publishing.
+  choosePreparedRulesToActivate: "Choose prepared rules to activate",
   activateSelectedAssessmentRules: "Activate selected Assessment Rules",
   activationSelectedCount: "Selected prepared results",
   activateConfirmTitle: "Activate selected Assessment Rules?",

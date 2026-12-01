@@ -239,12 +239,12 @@ export class DecideBillingReconciliationCaseHandler implements ICommandHandler<
     // Wallet/Platform -> Admission -> ReconciliationCase to prevent deadlocks across concurrent billing ops.
     try {
       return await this.prisma.$transaction(async (tx) => {
-        // Why: Platform-sponsored calls have no customer wallet, yet their case decisions need the same lock hierarchy.
-        // How: Lock the funding aggregate before the admission, matching settlement's platform advisory lock.
-        // Invariant: A null wallet cannot silently prevent Admin review or release a platform case without serialization.
+        // Wallet-free case decisions must serialize with wallet-free settlement before taking the admission lock.
         if (
           reconCase.admission.fundingPrincipal ===
-          ADMISSION_FUNDING_PRINCIPALS.PLATFORM_SPONSORED
+            ADMISSION_FUNDING_PRINCIPALS.PLATFORM_SPONSORED ||
+          reconCase.admission.fundingPrincipal ===
+            ADMISSION_FUNDING_PRINCIPALS.ADMIN_METERED
         ) {
           await tx.$executeRaw`
             SELECT pg_advisory_xact_lock(hashtext('lcsp:platform-sponsorship'), hashtext(${reconCase.admission.logicalOperationId}));

@@ -1,6 +1,16 @@
 {
   "schemaVersion": "LCSP_EN_RUNTIME_BUNDLE_V1",
   "bundleId": "lcsp-fact-need-provenance-r4-2026-11-16",
+  "harnessRelease": {
+    "schemaVersion": "LCSP_OWNER_REVIEWED_HARNESS_V1",
+    "reviewStatus": "OWNER_REVIEWED",
+    "reviewBasis": "USER_ATTESTATION",
+    "reviewDate": "2026-12-01",
+    "issue": "LCSP-429",
+    "selection": "ALL_REGISTERED_COMPONENTS",
+    "independentLegalAcceptance": "NOT_ESTABLISHED",
+    "activation": "CANONICAL_RUNTIME"
+  },
   "entries": [
     {
       "sourceId": "assessment-root.continuation",
@@ -10,7 +20,7 @@
       "vietnameseSourceRevision": "lcsp-347-draft-r1",
       "runtimeEntryId": "assessment-root.continuation",
       "required": true,
-      "reviewStatus": "PENDING_INDEPENDENT_REVIEW",
+      "reviewStatus": "OWNER_REVIEWED",
       "englishCandidatePath": "instructions/candidates/r1/assessment-root.continuation.txt",
       "migrationReferences": [
         "assessment_root/agent.py"
@@ -36,7 +46,7 @@
       "vietnameseSourceRevision": "lcsp-347-draft-r1",
       "runtimeEntryId": "assessment-root.resume",
       "required": true,
-      "reviewStatus": "PENDING_INDEPENDENT_REVIEW",
+      "reviewStatus": "OWNER_REVIEWED",
       "englishCandidatePath": "instructions/candidates/r1/assessment-root.resume.txt",
       "migrationReferences": [
         "assessment_root/runner.py"
@@ -62,7 +72,7 @@
       "vietnameseSourceRevision": "lcsp-347-draft-r1",
       "runtimeEntryId": "assessment-root.system",
       "required": true,
-      "reviewStatus": "PENDING_INDEPENDENT_REVIEW",
+      "reviewStatus": "OWNER_REVIEWED",
       "englishCandidatePath": "instructions/candidates/r1/assessment-root.system.txt",
       "migrationReferences": [
         "assessment_root/instructions.md"
@@ -98,7 +108,7 @@
       "vietnameseSourceRevision": "lcsp-347-draft-r1",
       "runtimeEntryId": "assessment-tool.accept_case_fact.guidance",
       "required": true,
-      "reviewStatus": "PENDING_INDEPENDENT_REVIEW",
+      "reviewStatus": "OWNER_REVIEWED",
       "englishCandidatePath": "instructions/candidates/r1/assessment-tool.accept_case_fact.guidance.txt",
       "migrationReferences": [
         "assessment_root/tool_contracts.py"
@@ -124,7 +134,7 @@
       "vietnameseSourceRevision": "lcsp-347-draft-r1",
       "runtimeEntryId": "assessment-tool.cite_repository_source.guidance",
       "required": true,
-      "reviewStatus": "PENDING_INDEPENDENT_REVIEW",
+      "reviewStatus": "OWNER_REVIEWED",
       "englishCandidatePath": "instructions/candidates/r1/assessment-tool.cite_repository_source.guidance.txt",
       "migrationReferences": [
         "assessment_root/tool_contracts.py"
@@ -150,7 +160,7 @@
       "vietnameseSourceRevision": "lcsp-347-draft-r1",
       "runtimeEntryId": "assessment-tool.get_assessment_context.guidance",
       "required": true,
-      "reviewStatus": "PENDING_INDEPENDENT_REVIEW",
+      "reviewStatus": "OWNER_REVIEWED",
       "englishCandidatePath": "instructions/candidates/r1/assessment-tool.get_assessment_context.guidance.txt",
       "migrationReferences": [
         "assessment_root/tool_contracts.py"
@@ -176,7 +186,7 @@
       "vietnameseSourceRevision": "lcsp-347-draft-r1",
       "runtimeEntryId": "assessment-tool.get_assessment_rule.guidance",
       "required": true,
-      "reviewStatus": "PENDING_INDEPENDENT_REVIEW",
+      "reviewStatus": "OWNER_REVIEWED",
       "englishCandidatePath": "instructions/candidates/r1/assessment-tool.get_assessment_rule.guidance.txt",
       "migrationReferences": [
         "assessment_root/tool_contracts.py"
@@ -202,7 +212,7 @@
       "vietnameseSourceRevision": "lcsp-347-draft-r1",
       "runtimeEntryId": "assessment-tool.get_pinned_rule_set.guidance",
       "required": true,
-      "reviewStatus": "PENDING_INDEPENDENT_REVIEW",
+      "reviewStatus": "OWNER_REVIEWED",
       "englishCandidatePath": "instructions/candidates/r1/assessment-tool.get_pinned_rule_set.guidance.txt",
       "migrationReferences": [
         "assessment_root/tool_contracts.py"
@@ -228,7 +238,7 @@
       "vietnameseSourceRevision": "lcsp-347-draft-r1",
       "runtimeEntryId": "assessment-tool.get_repository_architecture.guidance",
       "required": true,
-      "reviewStatus": "PENDING_INDEPENDENT_REVIEW",
+      "reviewStatus": "OWNER_REVIEWED",
       "englishCandidatePath": "instructions/candidates/r1/assessment-tool.get_repository_architecture.guidance.txt",
       "migrationReferences": [
         "assessment_root/tool_contracts.py"
@@ -254,7 +264,7 @@
       "vietnameseSourceRevision": "lcsp-347-draft-r1",
       "runtimeEntryId": "assessment-tool.get_repository_discovery_details.guidance",
       "required": true,
-      "reviewStatus": "PENDING_INDEPENDENT_REVIEW",
+      "reviewStatus": "OWNER_REVIEWED",
       "englishCandidatePath": "instructions/candidates/r1/assessment-tool.get_repository_discovery_details.guidance.txt",
       "migrationReferences": [
         "assessment_root/tool_contracts.py"
@@ -285,7 +295,7 @@
       "vietnameseSourceRevision": "lcsp-347-draft-r1",
       "runtimeEntryId": "assessment-tool.get_repository_discovery_ranges.guidance",
       "required": true,
-      "reviewStatus": "PENDING_INDEPENDENT_REVIEW",
+      "reviewStatus": "OWNER_REVIEWED",
       "englishCandidatePath": "instructions/candidates/r1/assessment-tool.get_repository_discovery_ranges.guidance.txt",
       "migrationReferences": [
         "assessment_root/tool_contracts.py"
@@ -316,7 +326,7 @@
       "vietnameseSourceRevision": "lcsp-347-draft-r1",
       "runtimeEntryId": "assessment-tool.get_rule_decision.guidance",
       "required": true,
-      "reviewStatus": "PENDING_INDEPENDENT_REVIEW",
+      "reviewStatus": "OWNER_REVIEWED",
       "englishCandidatePath": "instructions/candidates/r1/assessment-tool.get_rule_decision.guidance.txt",
       "migrationReferences": [
         "assessment_root/tool_contracts.py"
@@ -342,7 +352,7 @@
       "vietnameseSourceRevision": "lcsp-347-draft-r1",
       "runtimeEntryId": "assessment-tool.list_assessment_skills.guidance",
       "required": true,
-      "reviewStatus": "PENDING_INDEPENDENT_REVIEW",
+      "reviewStatus": "OWNER_REVIEWED",
       "englishCandidatePath": "instructions/candidates/r1/assessment-tool.list_assessment_skills.guidance.txt",
       "migrationReferences": [
         "assessment_root/tool_contracts.py"
@@ -368,7 +378,7 @@
       "vietnameseSourceRevision": "lcsp-347-draft-r1",
       "runtimeEntryId": "assessment-tool.load_assessment_skill.guidance",
       "required": true,
-      "reviewStatus": "PENDING_INDEPENDENT_REVIEW",
+      "reviewStatus": "OWNER_REVIEWED",
       "englishCandidatePath": "instructions/candidates/r1/assessment-tool.load_assessment_skill.guidance.txt",
       "migrationReferences": [
         "assessment_root/tool_contracts.py"
@@ -394,7 +404,7 @@
       "vietnameseSourceRevision": "lcsp-347-draft-r1",
       "runtimeEntryId": "assessment-tool.open_human_request.guidance",
       "required": true,
-      "reviewStatus": "PENDING_INDEPENDENT_REVIEW",
+      "reviewStatus": "OWNER_REVIEWED",
       "englishCandidatePath": "instructions/candidates/r1/assessment-tool.open_human_request.guidance.txt",
       "migrationReferences": [
         "assessment_root/tool_contracts.py"
@@ -420,7 +430,7 @@
       "vietnameseSourceRevision": "lcsp-347-draft-r1",
       "runtimeEntryId": "assessment-tool.read_legal_source.guidance",
       "required": true,
-      "reviewStatus": "PENDING_INDEPENDENT_REVIEW",
+      "reviewStatus": "OWNER_REVIEWED",
       "englishCandidatePath": "instructions/candidates/r1/assessment-tool.read_legal_source.guidance.txt",
       "migrationReferences": [
         "assessment_root/tool_contracts.py"
@@ -446,7 +456,7 @@
       "vietnameseSourceRevision": "lcsp-347-draft-r1",
       "runtimeEntryId": "assessment-tool.record_repository_discovery_expansion.guidance",
       "required": true,
-      "reviewStatus": "PENDING_INDEPENDENT_REVIEW",
+      "reviewStatus": "OWNER_REVIEWED",
       "englishCandidatePath": "instructions/candidates/r1/assessment-tool.record_repository_discovery_expansion.guidance.txt",
       "migrationReferences": [
         "assessment_root/tool_contracts.py"
@@ -477,7 +487,7 @@
       "vietnameseSourceRevision": "lcsp-347-draft-r1",
       "runtimeEntryId": "assessment-tool.record_search_coverage.guidance",
       "required": true,
-      "reviewStatus": "PENDING_INDEPENDENT_REVIEW",
+      "reviewStatus": "OWNER_REVIEWED",
       "englishCandidatePath": "instructions/candidates/r1/assessment-tool.record_search_coverage.guidance.txt",
       "migrationReferences": [
         "assessment_root/tool_contracts.py"
@@ -503,7 +513,7 @@
       "vietnameseSourceRevision": "lcsp-347-draft-r1",
       "runtimeEntryId": "assessment-tool.report_human_fact_unresolvable.guidance",
       "required": true,
-      "reviewStatus": "PENDING_INDEPENDENT_REVIEW",
+      "reviewStatus": "OWNER_REVIEWED",
       "englishCandidatePath": "instructions/candidates/r1/assessment-tool.report_human_fact_unresolvable.guidance.txt",
       "migrationReferences": [
         "assessment_root/tool_contracts.py"
@@ -529,7 +539,7 @@
       "vietnameseSourceRevision": "lcsp-347-draft-r1",
       "runtimeEntryId": "assessment-tool.request_finalization.guidance",
       "required": true,
-      "reviewStatus": "PENDING_INDEPENDENT_REVIEW",
+      "reviewStatus": "OWNER_REVIEWED",
       "englishCandidatePath": "instructions/candidates/r1/assessment-tool.request_finalization.guidance.txt",
       "migrationReferences": [
         "assessment_root/tool_contracts.py"
@@ -555,7 +565,7 @@
       "vietnameseSourceRevision": "lcsp-347-draft-r1",
       "runtimeEntryId": "assessment-tool.search_code_graph.guidance",
       "required": true,
-      "reviewStatus": "PENDING_INDEPENDENT_REVIEW",
+      "reviewStatus": "OWNER_REVIEWED",
       "englishCandidatePath": "instructions/candidates/r1/assessment-tool.search_code_graph.guidance.txt",
       "migrationReferences": [
         "assessment_root/tool_contracts.py"
@@ -581,7 +591,7 @@
       "vietnameseSourceRevision": "lcsp-347-draft-r1",
       "runtimeEntryId": "assessment-tool.search_code_text.guidance",
       "required": true,
-      "reviewStatus": "PENDING_INDEPENDENT_REVIEW",
+      "reviewStatus": "OWNER_REVIEWED",
       "englishCandidatePath": "instructions/candidates/r1/assessment-tool.search_code_text.guidance.txt",
       "migrationReferences": [
         "assessment_root/tool_contracts.py"
@@ -607,7 +617,7 @@
       "vietnameseSourceRevision": "lcsp-347-draft-r1",
       "runtimeEntryId": "assessment-tool.search_legal_source.guidance",
       "required": true,
-      "reviewStatus": "PENDING_INDEPENDENT_REVIEW",
+      "reviewStatus": "OWNER_REVIEWED",
       "englishCandidatePath": "instructions/candidates/r1/assessment-tool.search_legal_source.guidance.txt",
       "migrationReferences": [
         "assessment_root/tool_contracts.py"
@@ -633,7 +643,7 @@
       "vietnameseSourceRevision": "lcsp-347-draft-r1",
       "runtimeEntryId": "assessment-tool.start_rule_investigation.guidance",
       "required": true,
-      "reviewStatus": "PENDING_INDEPENDENT_REVIEW",
+      "reviewStatus": "OWNER_REVIEWED",
       "englishCandidatePath": "instructions/candidates/r1/assessment-tool.start_rule_investigation.guidance.txt",
       "migrationReferences": [
         "assessment_root/tool_contracts.py"
@@ -659,7 +669,7 @@
       "vietnameseSourceRevision": "lcsp-347-draft-r1",
       "runtimeEntryId": "assessment-tool.submit_final_report.guidance",
       "required": true,
-      "reviewStatus": "PENDING_INDEPENDENT_REVIEW",
+      "reviewStatus": "OWNER_REVIEWED",
       "englishCandidatePath": "instructions/candidates/r1/assessment-tool.submit_final_report.guidance.txt",
       "migrationReferences": [
         "assessment_root/tool_contracts.py"
@@ -685,7 +695,7 @@
       "vietnameseSourceRevision": "lcsp-347-draft-r1",
       "runtimeEntryId": "assessment-tool.submit_rule_decision.guidance",
       "required": true,
-      "reviewStatus": "PENDING_INDEPENDENT_REVIEW",
+      "reviewStatus": "OWNER_REVIEWED",
       "englishCandidatePath": "instructions/candidates/r1/assessment-tool.submit_rule_decision.guidance.txt",
       "migrationReferences": [
         "assessment_root/tool_contracts.py"
@@ -711,7 +721,7 @@
       "vietnameseSourceRevision": "lcsp-347-draft-r1",
       "runtimeEntryId": "assessment-tool.trace_call_path.guidance",
       "required": true,
-      "reviewStatus": "PENDING_INDEPENDENT_REVIEW",
+      "reviewStatus": "OWNER_REVIEWED",
       "englishCandidatePath": "instructions/candidates/r1/assessment-tool.trace_call_path.guidance.txt",
       "migrationReferences": [
         "assessment_root/tool_contracts.py"
@@ -737,7 +747,7 @@
       "vietnameseSourceRevision": "lcsp-347-draft-r1",
       "runtimeEntryId": "assessment-tools.descriptions",
       "required": true,
-      "reviewStatus": "PENDING_INDEPENDENT_REVIEW",
+      "reviewStatus": "OWNER_REVIEWED",
       "englishCandidatePath": "instructions/candidates/r1/assessment-tools.descriptions.txt",
       "migrationReferences": [
         "assessment_root/tools.py"
@@ -933,7 +943,7 @@
       "vietnameseSourceRevision": "r3-source-repair-2026-11-15",
       "runtimeEntryId": "assessment-tools.upstream",
       "required": true,
-      "reviewStatus": "PENDING_INDEPENDENT_REVIEW",
+      "reviewStatus": "OWNER_REVIEWED",
       "englishCandidatePath": "instructions/candidates/r3/assessment-tools.upstream.txt",
       "migrationReferences": [
         "assessment_root/tools.py"
@@ -959,7 +969,7 @@
       "vietnameseSourceRevision": "lcsp-347-draft-r1",
       "runtimeEntryId": "claim-author.system",
       "required": true,
-      "reviewStatus": "PENDING_INDEPENDENT_REVIEW",
+      "reviewStatus": "OWNER_REVIEWED",
       "englishCandidatePath": "instructions/candidates/r1/claim-author.system.txt",
       "migrationReferences": [
         "rule_set_preparation/agent.py"
@@ -985,7 +995,7 @@
       "vietnameseSourceRevision": "r3-source-repair-2026-11-15",
       "runtimeEntryId": "framework.file-deletion",
       "required": true,
-      "reviewStatus": "PENDING_INDEPENDENT_REVIEW",
+      "reviewStatus": "OWNER_REVIEWED",
       "englishCandidatePath": "instructions/candidates/r3/framework.file-deletion.txt",
       "placeholderSchema": {},
       "migrationReferences": [
@@ -1011,7 +1021,7 @@
       "vietnameseSourceRevision": "lcsp-347-draft-r1",
       "runtimeEntryId": "framework.injected-policy",
       "required": true,
-      "reviewStatus": "PENDING_INDEPENDENT_REVIEW",
+      "reviewStatus": "OWNER_REVIEWED",
       "englishCandidatePath": "instructions/candidates/r1/framework.injected-policy.txt",
       "migrationReferences": [
         "deepagents 0.7.17 / langchain 1.4.2"
@@ -1075,7 +1085,7 @@
       "vietnameseSourceRevision": "lcsp-347-draft-r1",
       "runtimeEntryId": "preparation-tools.descriptions",
       "required": true,
-      "reviewStatus": "PENDING_INDEPENDENT_REVIEW",
+      "reviewStatus": "OWNER_REVIEWED",
       "englishCandidatePath": "instructions/candidates/r1/preparation-tools.descriptions.txt",
       "migrationReferences": [
         "rule_set_preparation/claim_tools.py"
@@ -1211,7 +1221,7 @@
       "vietnameseSourceRevision": "lcsp-347-draft-r1",
       "runtimeEntryId": "preparation.authoring",
       "required": true,
-      "reviewStatus": "PENDING_INDEPENDENT_REVIEW",
+      "reviewStatus": "OWNER_REVIEWED",
       "englishCandidatePath": "instructions/candidates/r1/preparation.authoring.txt",
       "migrationReferences": [
         "rule_set_preparation/instructions-authoring.md"
@@ -1237,7 +1247,7 @@
       "vietnameseSourceRevision": "lcsp-347-draft-r1",
       "runtimeEntryId": "preparation.authoring-state",
       "required": true,
-      "reviewStatus": "PENDING_INDEPENDENT_REVIEW",
+      "reviewStatus": "OWNER_REVIEWED",
       "englishCandidatePath": "instructions/candidates/r1/preparation.authoring-state.txt",
       "migrationReferences": [
         "rule_set_preparation/authoring_state.py"
@@ -1278,7 +1288,7 @@
       "vietnameseSourceRevision": "lcsp-347-draft-r1",
       "runtimeEntryId": "preparation.common",
       "required": true,
-      "reviewStatus": "PENDING_INDEPENDENT_REVIEW",
+      "reviewStatus": "OWNER_REVIEWED",
       "englishCandidatePath": "instructions/candidates/r1/preparation.common.txt",
       "migrationReferences": [
         "rule_set_preparation/instructions-common.md"
@@ -1314,7 +1324,7 @@
       "vietnameseSourceRevision": "lcsp-347-draft-r1",
       "runtimeEntryId": "preparation.continuation",
       "required": true,
-      "reviewStatus": "PENDING_INDEPENDENT_REVIEW",
+      "reviewStatus": "OWNER_REVIEWED",
       "englishCandidatePath": "instructions/candidates/r1/preparation.continuation.txt",
       "migrationReferences": [
         "rule_set_preparation/agent.py"
@@ -1345,7 +1355,7 @@
       "vietnameseSourceRevision": "lcsp-540-oversight-scope-draft-r2",
       "runtimeEntryId": "preparation.development-overlay",
       "required": true,
-      "reviewStatus": "PENDING_INDEPENDENT_REVIEW",
+      "reviewStatus": "OWNER_REVIEWED",
       "englishCandidatePath": "instructions/candidates/r1/preparation.development-overlay.txt",
       "migrationReferences": [
         "rule_set_preparation/instructions-development.md"
@@ -1371,7 +1381,7 @@
       "vietnameseSourceRevision": "lcsp-347-draft-r1",
       "runtimeEntryId": "preparation.direct",
       "required": true,
-      "reviewStatus": "PENDING_INDEPENDENT_REVIEW",
+      "reviewStatus": "OWNER_REVIEWED",
       "englishCandidatePath": "instructions/candidates/r1/preparation.direct.txt",
       "migrationReferences": [
         "rule_set_preparation/instructions-direct.md"
@@ -1397,7 +1407,7 @@
       "vietnameseSourceRevision": "lcsp-347-draft-r1",
       "runtimeEntryId": "preparation.discovery",
       "required": true,
-      "reviewStatus": "PENDING_INDEPENDENT_REVIEW",
+      "reviewStatus": "OWNER_REVIEWED",
       "englishCandidatePath": "instructions/candidates/r1/preparation.discovery.txt",
       "migrationReferences": [
         "rule_set_preparation/instructions-discovery.md"
@@ -1423,7 +1433,7 @@
       "vietnameseSourceRevision": "lcsp-347-draft-r1",
       "runtimeEntryId": "preparation.history",
       "required": true,
-      "reviewStatus": "PENDING_INDEPENDENT_REVIEW",
+      "reviewStatus": "OWNER_REVIEWED",
       "englishCandidatePath": "instructions/candidates/r1/preparation.history.txt",
       "migrationReferences": [
         "rule_set_preparation/draft_history.py"
@@ -1454,7 +1464,7 @@
       "vietnameseSourceRevision": "lcsp-347-draft-r1",
       "runtimeEntryId": "preparation.history-counts",
       "required": true,
-      "reviewStatus": "PENDING_INDEPENDENT_REVIEW",
+      "reviewStatus": "OWNER_REVIEWED",
       "englishCandidatePath": "instructions/candidates/r1/preparation.history-counts.txt",
       "migrationReferences": [
         "rule_set_preparation/draft_history.py"
@@ -1487,7 +1497,7 @@
       "vietnameseSourceRevision": "lcsp-347-draft-r1",
       "runtimeEntryId": "preparation.materialized-source-guidance",
       "required": true,
-      "reviewStatus": "PENDING_INDEPENDENT_REVIEW",
+      "reviewStatus": "OWNER_REVIEWED",
       "englishCandidatePath": "instructions/candidates/r1/preparation.materialized-source-guidance.txt",
       "migrationReferences": [
         "rule_set_preparation/legal_source_files.py"
@@ -1513,7 +1523,7 @@
       "vietnameseSourceRevision": "lcsp-347-draft-r1",
       "runtimeEntryId": "preparation.observation-errors",
       "required": true,
-      "reviewStatus": "PENDING_INDEPENDENT_REVIEW",
+      "reviewStatus": "OWNER_REVIEWED",
       "englishCandidatePath": "instructions/candidates/r1/preparation.observation-errors.txt",
       "migrationReferences": [
         "rule_set_preparation/preparation_skills.py"
@@ -1544,7 +1554,7 @@
       "vietnameseSourceRevision": "lcsp-347-draft-r1",
       "runtimeEntryId": "preparation.presentation",
       "required": true,
-      "reviewStatus": "PENDING_INDEPENDENT_REVIEW",
+      "reviewStatus": "OWNER_REVIEWED",
       "englishCandidatePath": "instructions/candidates/r1/preparation.presentation.txt",
       "migrationReferences": [
         "rule_set_preparation/instructions-localization.vi.md"
@@ -1570,7 +1580,7 @@
       "vietnameseSourceRevision": "lcsp-540-oversight-scope-draft-r2",
       "runtimeEntryId": "preparation.selected",
       "required": true,
-      "reviewStatus": "PENDING_INDEPENDENT_REVIEW",
+      "reviewStatus": "OWNER_REVIEWED",
       "englishCandidatePath": "instructions/candidates/r1/preparation.selected.txt",
       "migrationReferences": [
         "rule_set_preparation/selected_rule.py"
@@ -1601,7 +1611,7 @@
       "vietnameseSourceRevision": "lcsp-347-draft-r1",
       "runtimeEntryId": "repository-researcher.system",
       "required": true,
-      "reviewStatus": "PENDING_INDEPENDENT_REVIEW",
+      "reviewStatus": "OWNER_REVIEWED",
       "englishCandidatePath": "instructions/candidates/r1/repository-researcher.system.txt",
       "migrationReferences": [
         "assessment_root/researcher.en.md"
@@ -1642,7 +1652,7 @@
       "vietnameseSourceRevision": "lcsp-347-draft-r1",
       "runtimeEntryId": "runtime.budget-finalization",
       "required": true,
-      "reviewStatus": "PENDING_INDEPENDENT_REVIEW",
+      "reviewStatus": "OWNER_REVIEWED",
       "englishCandidatePath": "instructions/candidates/r3/runtime.budget-finalization.txt",
       "migrationReferences": [
         "middleware/agent_run_budget.py"
@@ -1682,7 +1692,7 @@
       "vietnameseSourceRevision": "lcsp-347-draft-r1",
       "runtimeEntryId": "runtime.context-identifiers",
       "required": true,
-      "reviewStatus": "PENDING_INDEPENDENT_REVIEW",
+      "reviewStatus": "OWNER_REVIEWED",
       "englishCandidatePath": "instructions/candidates/r1/runtime.context-identifiers.txt",
       "migrationReferences": [
         "middleware/runtime_context.py"
@@ -1708,7 +1718,7 @@
       "vietnameseSourceRevision": "lcsp-347-draft-r1",
       "runtimeEntryId": "runtime.response-language",
       "required": true,
-      "reviewStatus": "PENDING_INDEPENDENT_REVIEW",
+      "reviewStatus": "OWNER_REVIEWED",
       "englishCandidatePath": "instructions/candidates/r1/runtime.response-language.txt",
       "migrationReferences": [
         "orchestration/localization.py"
@@ -1744,7 +1754,7 @@
       "vietnameseSourceRevision": "r3-source-repair-2026-11-15",
       "runtimeEntryId": "runtime.response-transform",
       "required": true,
-      "reviewStatus": "PENDING_INDEPENDENT_REVIEW",
+      "reviewStatus": "OWNER_REVIEWED",
       "englishCandidatePath": "instructions/candidates/r3/runtime.response-transform.txt",
       "migrationReferences": [
         "orchestration/localization.py"
@@ -1787,7 +1797,7 @@
       "vietnameseSourceRevision": "lcsp-347-draft-r1",
       "runtimeEntryId": "runtime.skill-catalogs",
       "required": true,
-      "reviewStatus": "PENDING_INDEPENDENT_REVIEW",
+      "reviewStatus": "OWNER_REVIEWED",
       "englishCandidatePath": "instructions/candidates/r1/runtime.skill-catalogs.txt",
       "migrationReferences": [
         "rule_set_preparation/preparation_skills.py"
@@ -1848,7 +1858,7 @@
       "vietnameseSourceRevision": "r3-source-repair-2026-11-15",
       "runtimeEntryId": "runtime.structured-transform",
       "required": true,
-      "reviewStatus": "PENDING_INDEPENDENT_REVIEW",
+      "reviewStatus": "OWNER_REVIEWED",
       "englishCandidatePath": "instructions/candidates/r3/runtime.structured-transform.txt",
       "migrationReferences": [
         "orchestration/localization.py"
@@ -1891,7 +1901,7 @@
       "vietnameseSourceRevision": "lcsp-347-draft-r1",
       "runtimeEntryId": "skill.assessment-automated-outcomes",
       "required": true,
-      "reviewStatus": "PENDING_INDEPENDENT_REVIEW",
+      "reviewStatus": "OWNER_REVIEWED",
       "englishCandidatePath": "instructions/candidates/r1/skill.assessment-automated-outcomes.txt",
       "migrationReferences": [
         "skills/assessment-automated-outcomes/SKILL.md"
@@ -1917,7 +1927,7 @@
       "vietnameseSourceRevision": "lcsp-347-draft-r1",
       "runtimeEntryId": "skill.assessment-controls-and-claims",
       "required": true,
-      "reviewStatus": "PENDING_INDEPENDENT_REVIEW",
+      "reviewStatus": "OWNER_REVIEWED",
       "englishCandidatePath": "instructions/candidates/r1/skill.assessment-controls-and-claims.txt",
       "migrationReferences": [
         "skills/assessment-controls-and-claims/SKILL.md"
@@ -1943,7 +1953,7 @@
       "vietnameseSourceRevision": "lcsp-347-draft-r1",
       "runtimeEntryId": "skill.assessment-data-lifecycle",
       "required": true,
-      "reviewStatus": "PENDING_INDEPENDENT_REVIEW",
+      "reviewStatus": "OWNER_REVIEWED",
       "englishCandidatePath": "instructions/candidates/r1/skill.assessment-data-lifecycle.txt",
       "migrationReferences": [
         "skills/assessment-data-lifecycle/SKILL.md"
@@ -1969,7 +1979,7 @@
       "vietnameseSourceRevision": "lcsp-347-draft-r1",
       "runtimeEntryId": "skill.assessment-model-integrity",
       "required": true,
-      "reviewStatus": "PENDING_INDEPENDENT_REVIEW",
+      "reviewStatus": "OWNER_REVIEWED",
       "englishCandidatePath": "instructions/candidates/r1/skill.assessment-model-integrity.txt",
       "migrationReferences": [
         "skills/assessment-model-integrity/SKILL.md"
@@ -1995,7 +2005,7 @@
       "vietnameseSourceRevision": "lcsp-347-draft-r1",
       "runtimeEntryId": "skill.assessment-system-boundaries",
       "required": true,
-      "reviewStatus": "PENDING_INDEPENDENT_REVIEW",
+      "reviewStatus": "OWNER_REVIEWED",
       "englishCandidatePath": "instructions/candidates/r1/skill.assessment-system-boundaries.txt",
       "migrationReferences": [
         "skills/assessment-system-boundaries/SKILL.md"
@@ -2021,7 +2031,7 @@
       "vietnameseSourceRevision": "lcsp-540-oversight-scope-draft-r2",
       "runtimeEntryId": "skill.rule-preparation-actor-stage",
       "required": true,
-      "reviewStatus": "PENDING_INDEPENDENT_REVIEW",
+      "reviewStatus": "OWNER_REVIEWED",
       "englishCandidatePath": "instructions/candidates/r1/skill.rule-preparation-actor-stage.txt",
       "migrationReferences": [
         "skills/rule-preparation-actor-stage/SKILL.md"
@@ -2047,7 +2057,7 @@
       "vietnameseSourceRevision": "lcsp-347-draft-r1",
       "runtimeEntryId": "skill.rule-preparation-material-context",
       "required": true,
-      "reviewStatus": "PENDING_INDEPENDENT_REVIEW",
+      "reviewStatus": "OWNER_REVIEWED",
       "englishCandidatePath": "instructions/candidates/r1/skill.rule-preparation-material-context.txt",
       "migrationReferences": [
         "skills/rule-preparation-material-context/SKILL.md"
@@ -2073,7 +2083,7 @@
       "vietnameseSourceRevision": "lcsp-347-draft-r1",
       "runtimeEntryId": "skill.rule-preparation-mixed-claims",
       "required": true,
-      "reviewStatus": "PENDING_INDEPENDENT_REVIEW",
+      "reviewStatus": "OWNER_REVIEWED",
       "englishCandidatePath": "instructions/candidates/r1/skill.rule-preparation-mixed-claims.txt",
       "migrationReferences": [
         "skills/rule-preparation-mixed-claims/SKILL.md"
@@ -2099,7 +2109,7 @@
       "vietnameseSourceRevision": "lcsp-540-oversight-scope-draft-r2",
       "runtimeEntryId": "skill.rule-preparation-scope-quality",
       "required": true,
-      "reviewStatus": "PENDING_INDEPENDENT_REVIEW",
+      "reviewStatus": "OWNER_REVIEWED",
       "englishCandidatePath": "instructions/candidates/r1/skill.rule-preparation-scope-quality.txt",
       "migrationReferences": [
         "skills/rule-preparation-scope-quality/SKILL.md"
@@ -2125,7 +2135,7 @@
       "vietnameseSourceRevision": "r4-fact-need-provenance-2026-11-16",
       "runtimeEntryId": "tools.schema-guidance",
       "required": true,
-      "reviewStatus": "PENDING_INDEPENDENT_REVIEW",
+      "reviewStatus": "OWNER_REVIEWED",
       "englishCandidatePath": "instructions/candidates/r4/tools.schema-guidance.txt",
       "migrationReferences": [
         "assessment_root/tools.py"

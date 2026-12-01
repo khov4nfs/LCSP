@@ -540,6 +540,7 @@ def test_p19_checkpoint_legacy_server_verified_and_offload_content_isolation(tmp
         )
 
 
+@pytest.mark.production_instruction_bundle
 def test_p19_p2_02_shared_middleware_scoping_and_async_behavior(tmp_path: Path) -> None:
     backend = CompositeBackend(
         default=FilesystemBackend(root_dir=tmp_path, virtual_mode=True),
@@ -725,6 +726,7 @@ def test_p19_official_vn_corpus_and_cli_ablation_report(tmp_path: Path) -> None:
 
 
 
+@pytest.mark.production_instruction_bundle
 def test_p19_r3_pre_inference_zero_llm_calls_and_benign_repo_code(tmp_path: Path) -> None:
     """P1-01: Pre-inference rejection makes 0 summary LLM calls; benign repo literals pass."""
     calls: list[str] = []
@@ -1425,6 +1427,7 @@ def test_p19_r3_all_nine_deliberate_mutation_controls(tmp_path: Path) -> None:
         validate_offload_history_scope(backend, "/.lcsp/agent/conversation_history/never_written.md", required_pins=pins, require_readable=True)
 
 
+@pytest.mark.production_instruction_bundle
 def test_p19_r4_pm_p1_01_lossless_ledger_and_native_compaction(tmp_path: Path) -> None:
     """R4 T1-T5: Independent lossless JSON ledger across echo->omission, delimiters, overflow, native sync/async compaction, and legacy decoding."""
     from middleware.working_context_policy import _decode_ledger_line_items, _extract_preserved_block_body
@@ -2187,6 +2190,7 @@ def test_p19_r4_executable_negative_controls_m1_through_m9(tmp_path: Path, monke
     assert subscript_answers == []
 
 
+@pytest.mark.production_instruction_bundle
 def test_p19_r5_p1_01_stale_hitl_resurrection_prevention(tmp_path: Path) -> None:
     """R5 P1-01 (10 mandatory scenarios): Stale fact replays across facts page, detail, direct fact, and native compaction cannot restore demoted requests or clear OPEN/UNKNOWN markers."""
     bundle = production_runtime_bundle()
@@ -2297,6 +2301,7 @@ def test_p19_r5_p1_01_stale_hitl_resurrection_prevention(tmp_path: Path) -> None
     assert not any("ev-x1@" in e for e in c_inv["verifiedEvidence"])
 
 
+@pytest.mark.production_instruction_bundle
 def test_p19_r5_p1_02_canonical_metadata_detail_recovery_and_safety(tmp_path: Path) -> None:
     """R5 P1-02 (T1-T6): Complete metadata + statement recovery, statement-only block, stale-token reordered index recovery, native compaction integration, >32 actual overflowed record recovery, and failed decision guard."""
     from assessment_root.tools import build_root_tools

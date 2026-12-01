@@ -103,6 +103,21 @@ def runtime_assets(tmp_path, monkeypatch):
     instructions.clear_runtime_bundle_cache()
 
 
+def test_selected_preparation_does_not_install_account_call_quota(runtime_assets, monkeypatch):
+    # A stale account allowance must not be passed into the Admin selected-rule graph.
+    monkeypatch.setenv("LCSP_RSP_MAX_MODEL_CALLS", "1")
+    real_create_agent = selected_rule.create_agent
+    captured = {}
+    def capture(**kwargs):
+        captured.update(kwargs)
+        return real_create_agent(**kwargs)
+    monkeypatch.setattr(selected_rule, "create_agent", capture)
+    result = selected_rule.run_selected_rule_preparation(SelectedFixtureApi(), "admin-selected", model=SelectedFixtureModel())
+    assert result["state"] == "SUCCEEDED"
+    middleware = next(m for m in captured["middleware"] if isinstance(m, selected_rule.AgentRunBudgetMiddleware))
+    assert middleware.run_quotas == {}
+
+
 def test_native_selected_graph_refreshes_instruction_cache_and_processes_only_one_rule(runtime_assets):
     old_process_view = instructions.production_runtime_bundle()
     runtime_assets.write_text("Instruction snapshot two", encoding="utf-8")
@@ -216,13 +231,13 @@ def test_deadline_cancels_active_stream_and_settles_failure_once(runtime_assets,
             cancelled.append(True)
 
     monkeypatch.setattr(selected_rule, "create_agent", lambda **kwargs: SimpleNamespace(ainvoke=waiting_stream))
-    monkeypatch.setattr(selected_rule, "llm_provider_timeout_seconds", lambda: 0.02)
+    monkeypatch.setattr(selected_rule, "llm_provider_timeout_seconds", lambda: 0.2)
     monkeypatch.setattr(selected_rule, "publish_agent_stream_event", lambda *args, **kwargs: events.append(kwargs))
     api = SelectedFixtureApi()
     result = selected_rule.run_selected_rule_preparation(api, "slow-stream", model=SelectedFixtureModel())
     assert cancelled == [True]
     assert result["state"] == "FAILED"
-    assert api.completions == [("slow-stream", "FAILED", None, "SELECTED_RULE_PREPARATION_FAILED")]
+    assert api.completions == [("slow-stream", "FAILED", None, "MODEL_TIMEOUT")]
     assert events[-1]["data"]["error_type"] == "TimeoutError"
 
 
@@ -316,7 +331,6 @@ def governed_runtime_assets(runtime_assets, tmp_path, monkeypatch):
     from middleware.model_governance import MODEL_GOVERNANCE_MIDDLEWARE
     from middleware.usage_metering import UsageMeteringMiddleware
     from tests.conftest import use_model_routes
-    from middleware.usage_metering import UsageMeteringMiddleware
 
     # Why: The production middleware tuple is a process singleton across pytest cases.
     # How: Clear only its cached recovery-store handle so this case uses its fresh test SQLite path.
@@ -484,7 +498,9 @@ def _rejection(paths=("output.legalRequirements.0.legalRequirementId",)):
     return WorkerCallbackError("invalid output", status_code=422, error_code=SELECTED_RULE_INVALID_RESULT, issue_paths=tuple(paths))
 
 
-def test_structurally_invalid_draft_is_repaired_once_before_settlement(runtime_assets):
+def test_structurally_invalid_draft_is_repaired_once_before_settlement(runtime_assets, monkeypatch):
+    events = []
+    monkeypatch.setattr(selected_rule, "publish_agent_stream_event", lambda *args, **kwargs: events.append(kwargs["data"]))
     api, model = SelectedFixtureApi(), RepairingFixtureModel()
     api.draft_rejections = [_rejection()]
     assert selected_rule.run_selected_rule_preparation(api, "repairable", model=model)["state"] == "SUCCEEDED"
@@ -496,6 +512,18 @@ def test_structurally_invalid_draft_is_repaired_once_before_settlement(runtime_a
     assert "requires an empty condition list and source support" in feedback
     # Only the corrected draft is persisted; the invalid draft never settles as FAILED.
     assert [(entry[1], entry[2]["analysis"]) for entry in api.completions] == [("SUCCEEDED", "corrected")]
+    assert [row["activity_kind"] for row in events] == [
+        "SELECTED_RULE_PREPARATION", "SELECTED_RULE_DRAFT_RETURNED", "SELECTED_RULE_VALIDATION",
+        "SELECTED_RULE_REPAIR", "SELECTED_RULE_DRAFT_RETURNED", "SELECTED_RULE_VALIDATION",
+        "SELECTED_RULE_PREPARED",
+    ]
+    assert events[2]["outcome"] == "REJECTED"
+    previews = [row for row in events if row["activity_kind"] == "SELECTED_RULE_DRAFT_RETURNED"]
+    assert [row["selected_attempt"] for row in previews] == [1, 2]
+    assert [row["draft_preview"]["summary"] for row in previews] == ["draft", "corrected"]
+    assert all(row["draft_preview"]["requirement_count"] == 0 for row in previews)
+    assert [(row["selected_attempt"], row["outcome"]) for row in events
+            if row["activity_kind"] == "SELECTED_RULE_VALIDATION"] == [(1, "REJECTED"), (2, "PASSED")]
 
 
 def test_valid_draft_costs_no_extra_model_call(runtime_assets):
@@ -568,3 +596,20 @@ def test_unresolved_scope_never_repairs_and_retains_failed_draft(runtime_assets,
         assert api.completions[-1][2]["legalRequirements"][0]["coverage"]["nonAssessableReason"] == "LEGAL_REVIEW_REQUIRED: actor unresolved"
     elif phase == "draft":
         assert len(api.completions) == 1
+
+
+def test_selected_draft_preview_projects_only_business_fields(monkeypatch):
+    events = []
+    monkeypatch.setattr(selected_rule, "publish_agent_stream_event", lambda *args, **kwargs: events.append(kwargs["data"]))
+    selected_rule._publish_selected_draft({
+        "analysis": "Returned legal analysis",
+        "legalRequirements": [{"title": "Duty", "proposition": "Preserve user control",
+                               "applicabilityConditions": ["A regulated system"], "legalRequirementId": "PRIVATE_ID"}],
+        "assessmentRules": [{"concept": "Control", "legalIntent": "Verify the safeguard",
+                             "criteria": [{"statement": "Review approval path", "criterionId": "PRIVATE_ID"}]}],
+        "prompt": "PRIVATE_PROMPT",
+    }, 1)
+    preview = events[0]["draft_preview"]
+    assert preview["requirements"] == [{"title": "Duty", "description": "Preserve user control", "points": ["A regulated system"]}]
+    assert preview["rules"] == [{"title": "Control", "description": "Verify the safeguard", "points": ["Review approval path"]}]
+    assert "PRIVATE_" not in str(preview)

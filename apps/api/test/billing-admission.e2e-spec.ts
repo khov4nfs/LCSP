@@ -15,6 +15,8 @@ import type { INestApplication } from "@nestjs/common";
 import { Test, TestingModule } from "@nestjs/testing";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@prisma/client";
+import { AUTH_USER_ROLES } from "@lcsp/contracts/auth";
+import { AGENT_EXECUTION_STATES } from "@lcsp/contracts/assessment";
 import {
   ADMISSION_FUNDING_PRINCIPALS,
   ADMISSION_STATES,
@@ -32,10 +34,12 @@ import {
   deriveAdmissionCapabilitySecret,
   type BillableInvocationAdmissionRequest,
   type BillableInvocationAdmissionResponse,
+  type BillableInvocationSettlementResponse,
 } from "@lcsp/contracts/billing";
 import { RULE_SET_PREPARATION_SYSTEM_ACTOR } from "@lcsp/contracts/compliance-rule-set";
 
 import { AppModule } from "../src/app.module.js";
+import { BillingRolloutAuthorityService } from "../src/modules/billing/application/shared/billing-rollout-authority.service.js";
 import {
   TEST_DATABASE_URL,
   ensureMigratedSchema,
@@ -135,6 +139,11 @@ describe("WP8 Phase B: Server-issued Admission Control & Concurrency Slot (Postg
       process.env.MODEL_USAGE_DEBIT = previousDebitMode;
     }
   });
+
+  // Admin cases exercise live debit authority without leaking it into customer tests.
+  afterEach(() =>
+    app?.get(BillingRolloutAuthorityService).setTestRolloutOverride(null),
+  );
 
   beforeEach(async () => {
     await prisma.$executeRawUnsafe(`
@@ -1427,6 +1436,128 @@ print("RESTART_OK")
       "Persistence debitMode must be stored as MODEL_USAGE_DEBIT_MODES.OFF",
     );
   });
+
+  it.each([true, false])(
+    "meters admin preparation without a wallet (tariff available: %s)",
+    async (hasTariff) => {
+      // Exercise the same worker routes used by selected-rule preparation, including receipt replay.
+      app.get(BillingRolloutAuthorityService).setTestRolloutOverride({
+        rolloutMode: BILLING_ROLLOUT_MODES.DEBIT_ENABLED,
+        debitMode: MODEL_USAGE_DEBIT_MODES.ON,
+      });
+      const admin = await prisma.user.create({
+        data: {
+          id: randomUUID(),
+          email: `${randomUUID()}@example.test`,
+          role: AUTH_USER_ROLES.admin,
+          passwordHash: "unused",
+          emailVerified: true,
+          failedLoginCount: 0,
+        },
+      });
+      if (!hasTariff) {
+        await prisma.customerModelTariffAssignment.delete({
+          where: { id: publishedAssignmentId },
+        });
+      }
+      const source = await prisma.legalSourceVersion.create({
+        data: { version: randomUUID(), sourceManifest: {} },
+      });
+      const run = await prisma.ruleSetPreparationRun.create({
+        data: {
+          legalSourceVersionId: source.id,
+          requestedBy: admin.id,
+          executionState: AGENT_EXECUTION_STATES.RUNNING,
+          correlationId: randomUUID(),
+          idempotencyKey: randomUUID(),
+        },
+      });
+      const request: BillableInvocationAdmissionRequest = {
+        admissionRequestId: randomUUID(),
+        logicalOperationId: randomUUID(),
+        attemptOrdinal: 1,
+        runId: run.id,
+        preparationRunId: run.id,
+        agentRole: "rule-preparation",
+        operationType: "PREPARATION",
+        requestedProvider: "anthropic",
+        requestedModel: "nghi/claude-sonnet-4.6",
+        inputTokensUpperBound: 1000,
+        outputTokensUpperBound: 1000,
+      };
+      const first = await httpRequest(app)
+        .post("/internal/billing/admission/request")
+        .set("x-worker-api-key", WORKER_TEST_API_KEY)
+        .send(request);
+      assert.equal(first.status, 201);
+      const data = successBody<BillableInvocationAdmissionResponse>(first);
+      assert.equal(
+        data.fundingPrincipal,
+        ADMISSION_FUNDING_PRINCIPALS.ADMIN_METERED,
+      );
+      assert.equal(data.debitMode, MODEL_USAGE_DEBIT_MODES.OFF);
+      const second = await httpRequest(app)
+        .post("/internal/billing/admission/request")
+        .set("x-worker-api-key", WORKER_TEST_API_KEY)
+        .send({
+          ...request,
+          admissionRequestId: randomUUID(),
+          logicalOperationId: randomUUID(),
+        });
+      assert.equal(second.status, 201);
+
+      const capability = {
+        admissionId: data.admissionId,
+        invocationId: data.invocationId,
+        capabilityToken: data.capabilityToken,
+      };
+      const consumed = await httpRequest(app)
+        .post("/internal/billing/admission/consume")
+        .set("x-worker-api-key", WORKER_TEST_API_KEY)
+        .send(capability);
+      assert.equal(consumed.status, 200);
+      const settlement = {
+        ...capability,
+        attemptOrdinal: 1,
+        providerCompletionState: PROVIDER_COMPLETION_STATES.COMPLETED,
+        inputTokens: 100,
+        outputTokens: 40,
+      };
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const settled = await httpRequest(app)
+          .post("/internal/billing/usage/settle")
+          .set("x-worker-api-key", WORKER_TEST_API_KEY)
+          .send(settlement);
+        assert.equal(settled.status, 200);
+        const usage =
+          successBody<BillableInvocationSettlementResponse>(settled);
+        assert.equal(usage.settled, true);
+        assert.equal(usage.debitMode, MODEL_USAGE_DEBIT_MODES.OFF);
+        if (!hasTariff) assert.equal(usage.calculatedMicrocredits, null);
+      }
+      const receipt = await prisma.modelUsageReceipt.findUniqueOrThrow({
+        where: { invocationId: data.invocationId },
+        include: { admission: true },
+      });
+      assert.equal(receipt.admission.userId, admin.id);
+      assert.equal(receipt.admission.walletId, null);
+      assert.equal(receipt.inputTokens, 100n);
+      assert.equal(receipt.outputTokens, 40n);
+      if (hasTariff) {
+        assert.ok(
+          receipt.calculatedMicrocredits && receipt.calculatedMicrocredits > 0n,
+        );
+      } else {
+        assert.equal(receipt.calculatedMicrocredits, null);
+      }
+      assert.equal(receipt.debitedMicrocredits, 0n);
+      assert.equal(receipt.paymentRequired, false);
+      assert.equal(
+        await prisma.billingWallet.count({ where: { userId: admin.id } }),
+        0,
+      );
+    },
+  );
 
   it("rejects customer admission when an allowlisted model has no active tariff", async () => {
     // Why: Worker tests simulate a missing-price response; this verifies the real server makes the same decision.

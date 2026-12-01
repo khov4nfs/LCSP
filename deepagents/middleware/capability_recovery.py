@@ -29,7 +29,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-from middleware.envelope_encryption import WorkerEnvelopeKeyring
+from middleware.envelope_encryption import EnvelopeCryptoStartupError, WorkerEnvelopeKeyring
 
 
 

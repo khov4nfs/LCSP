@@ -1829,6 +1829,8 @@ enum BillingRolloutMode {
 enum AdmissionFundingPrincipal {
   CUSTOMER_WALLET
   PLATFORM_SPONSORED
+  /// Usage is attributed to an administrator without binding a wallet.
+  ADMIN_METERED
 }
 
 enum AdmissionState {
@@ -2154,7 +2156,8 @@ model ModelUsageReceipt {
   visibleOutputTokens      BigInt?
   reasoningTokens          BigInt?
   totalTokens              BigInt?
-  calculatedMicrocredits   BigInt                      @default(0)
+  /// Null records confirmed admin usage with no applicable price.
+  calculatedMicrocredits   BigInt?                     @default(0)
   debitedMicrocredits      BigInt                      @default(0)
   shadowMicrocredits       BigInt?
   chargedMicrocredits      BigInt?

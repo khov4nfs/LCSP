@@ -36,6 +36,11 @@ async function main() {
     );
   }
 
+  // A duplicate local stack must fail before it can rebuild shared packages.
+  if (mode === "local") {
+    await run(process.execPath, ["scripts/run.mjs", "dev_preflight"]);
+  }
+
   // Migrations need PostgreSQL up; start/wait for local dev containers (and Docker Desktop) first.
   await run(process.execPath, ["scripts/ensure-dev-infra.mjs"]);
 

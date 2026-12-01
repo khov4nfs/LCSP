@@ -388,3 +388,40 @@ test("budget pause telemetry is visible before the history refresh", () => {
   assert.equal(activity?.labelKey, "pages.complianceRuleSets.activity.paused");
   assert.equal(activity?.status, AGENT_EXECUTION_STATES.PAUSED);
 });
+
+test("selected rule timeline distinguishes build, returned drafts, validation and repair", () => {
+  const progress = (sequence: number, activity_kind: string, data: Record<string, string | number> = {}) =>
+    event(sequence, T.customProgress, { data: { activity_kind, ...data } });
+  const rows = projectPreparationActivity([
+    event(1, T.boundaryStarted),
+    progress(2, "SELECTED_RULE_PREPARATION", { selected_attempt: 1 }),
+    event(3, T.modelCallStarted, { data: { model_step_id: "step-a" } }),
+    event(4, T.modelCallCompleted, { data: { model_step_id: "step-a" }, status: "COMPLETED" }),
+    event(5, T.customProgress, { data: { activity_kind: "SELECTED_RULE_DRAFT_RETURNED", selected_attempt: 1, draft_preview: { summary: "Draft analysis", requirement_count: 1, assessment_rule_count: 0, requirements: ["Duty"], rules: [] } } }),
+    progress(6, "SELECTED_RULE_VALIDATION", { outcome: "REJECTED" }),
+    progress(7, "SELECTED_RULE_REPAIR", { selected_attempt: 2 }),
+    event(8, T.modelCallStarted, { data: { model_step_id: "step-b" } }),
+  ]);
+  assert.equal(rows[0]?.status, "COMPLETED");
+  assert.deepEqual(rows.map((row) => row.labelKey.split(".").at(-1)), [
+    "started", "selectedBuild", "selectedDraft", "selectedRejected", "selectedRepair",
+  ]);
+  assert.equal(rows[1]?.status, "COMPLETED");
+  assert.equal(rows[2]?.details.draftPreview?.summary, "Draft analysis");
+  assert.equal(rows[3]?.status, "FAILED");
+  assert.equal(rows[4]?.status, "RUNNING");
+  assert.equal(rows[4]?.details.selectedAttempt, 2);
+});
+
+
+test("selected output supports structured criteria and historical title strings without exposing raw objects", () => {
+  const [row, validation] = projectPreparationActivity([
+    event(1, T.customProgress, { data: { activity_kind: "SELECTED_RULE_DRAFT_RETURNED", selected_attempt: 2,
+      draft_preview: { requirements: ["Historical duty"], rules: [{ title: "Check control", description: "Approval safeguard", points: ["Approval is required", '{"raw":1}'], id: "PRIVATE_ID" }] } } }),
+    event(2, T.customProgress, { data: { activity_kind: "SELECTED_RULE_VALIDATION", selected_attempt: 2, outcome: "PASSED" } }),
+  ]);
+  assert.deepEqual(row?.details.draftPreview?.requirements, [{ title: "Historical duty", description: null, points: [] }]);
+  assert.deepEqual(row?.details.draftPreview?.rules, [{ title: "Check control", description: "Approval safeguard", points: ["Approval is required"] }]);
+  assert.equal(validation?.details.selectedAttempt, 2);
+  assert.equal(validation?.status, "COMPLETED");
+});

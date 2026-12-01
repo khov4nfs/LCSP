@@ -595,6 +595,19 @@ export type PagesMessages = {
       inspectingSource: string;
       readerCompleted: string;
       modelTurn: string;
+      selectedBuild: string;
+      selectedRepair: string;
+      selectedDraft: string;
+      selectedRejected: string;
+      selectedReview: string;
+      selectedValidationUnavailable: string;
+      selectedSaved: string;
+      // The worker deadline has its own translated activity in both locales.
+      selectedDeadlineStop: string;
+      selectedDraftNotice: string;
+      selectedAttemptLabel: string;
+      providerAttempts: string;
+      moreDraftItems: string;
       sourceReviews: string;
       sourceCoverage: string;
       sourceCoveragePct: string;
@@ -803,6 +816,8 @@ export type PagesMessages = {
       localizationReviewRequired: string;
       localizationPending: string;
       localizationFailed: string;
+      // The readiness notice also explains when it is displaying original content.
+      localizationOriginalShown: string;
       title: string;
       description: string;
       discovery: {
