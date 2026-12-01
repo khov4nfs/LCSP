@@ -1,8 +1,10 @@
+import { AUTH_ACCOUNT_STATUSES, AUTH_USER_ROLES } from "@lcsp/contracts/auth";
 import {
   ADMISSION_FUNDING_PRINCIPALS,
   ADMISSION_STATES,
   BILLING_ERROR_CODES,
   DEFAULT_ADMISSION_TTL_SECONDS,
+  MODEL_USAGE_DEBIT_MODES,
   PILOT_MAX_IN_FLIGHT_INVOCATIONS_PER_WALLET,
   computeAdmissionRequestFingerprint,
   deriveAdmissionCapabilityDigest,
@@ -57,6 +59,7 @@ export class RequestBillableInvocationAdmissionHandler implements ICommandHandle
    * - Capability HMAC tokens must be derived using a dedicated server-only master secret (BILLING_ADMISSION_MASTER_KEY), never worker keys.
    * - Assessment requests must possess a valid, unexpired execution lease token belonging to the target assessment.
    * - Platform-sponsored requests are strictly restricted to approved system policies (e.g. system preparation runs); arbitrary unlinked calls are rejected.
+   * - Active administrators attributed by the persisted work owner may run metered invocations without a wallet, a wallet slot, or a published tariff.
    * - Both customer-funded and platform-sponsored admissions must calculate real provider cost exposure (> 0n) and pin authoritative policy.
    * - Token bounds (inputTokensUpperBound > 0, outputTokensUpperBound > 0) are strictly mandatory; no synthetic numeric defaults are permitted.
    * - Enforces exactly 1 active invocation slot per wallet during pilot (includes ADMITTED, IN_FLIGHT, OUTCOME_UNKNOWN, DISPATCH_UNKNOWN, BILLING_INTEGRITY_REVIEW).
@@ -80,12 +83,12 @@ export class RequestBillableInvocationAdmissionHandler implements ICommandHandle
    * 3. Inspect if an admission with matching admissionRequestId already exists: on unconsumed expired admission, commit state EXPIRED to PostgreSQL before throwing 422.
    * 4. In a transaction, acquire a PostgreSQL transaction-scoped advisory lock on logicalOperationId to serialize all concurrent retries across both customer-wallet and platform-sponsored flows.
    * 5. Verify assessment ownership, execution lease token, and run context against AssessmentRuntime or AssessmentDiscoveryRun.
-   * 6. Verify platform sponsorship policy: allow only for approved system preparation runs; reject arbitrary requests.
+   * 6. Resolve the funding authority from persisted ownership: system sponsorship, active administrator metering, or customer wallet.
    * 7. Lock the customer wallet row with FOR UPDATE and sweep unconsumed expired admissions.
    * 8. Verify logical operation attempt history inside transaction lock: reject unresolved attempts (including BILLING_INTEGRITY_REVIEW) and non-monotonic attemptOrdinal.
    * 9. Verify wallet concurrency slot limit against unresolved admission states (including BILLING_INTEGRITY_REVIEW).
    * 10. Enforce mandatory token upper bounds (> 0).
-   * 11. For customer wallet, resolve customer tariff and compute maximum exposure; for platform sponsorship, resolve active PlatformSponsorshipPolicySnapshot (fail closed 403 if absent) and compute exposure from snapshot rates.
+   * 11. Pin the applicable tariff or sponsorship snapshot. An administrator may proceed with unpriced usage when no tariff covers the model.
    * 12. Derive HMAC capability secret and digest.
    * 13. Insert BillableInvocationAdmission record with state ADMITTED, handling unique constraint collisions as concurrency conflict.
    * 14. Return admission response with 201 Created semantics.
@@ -334,13 +337,11 @@ export class RequestBillableInvocationAdmissionHandler implements ICommandHandle
             );
           }
           // Why: Only approved system runs qualify for platform sponsorship.
-          // How: Inspect requestedBy; user-requested preparation runs must bind the user's customer wallet.
-          // Invariants: Arbitrary unsponsored calls are never granted free platform credits.
+          // User-requested preparation uses the persistently attributed requester's funding policy.
           if (run.requestedBy === "SYSTEM") {
             fundingPrincipal = ADMISSION_FUNDING_PRINCIPALS.PLATFORM_SPONSORED;
             userId = null;
           } else {
-            fundingPrincipal = ADMISSION_FUNDING_PRINCIPALS.CUSTOMER_WALLET;
             userId = run.requestedBy;
           }
         } else {
@@ -352,6 +353,21 @@ export class RequestBillableInvocationAdmissionHandler implements ICommandHandle
           );
         }
 
+        // Resolve exemption from the account bound to the verified work. Worker callers cannot supply a role.
+        if (userId) {
+          const owner = await tx.user.findUnique({
+            where: { id: userId },
+            select: { role: true, accessStatus: true },
+          });
+          if (
+            owner?.role === AUTH_USER_ROLES.admin &&
+            owner.accessStatus === AUTH_ACCOUNT_STATUSES.active
+          ) {
+            fundingPrincipal = ADMISSION_FUNDING_PRINCIPALS.ADMIN_METERED;
+          }
+        }
+        const adminMetered =
+          fundingPrincipal === ADMISSION_FUNDING_PRINCIPALS.ADMIN_METERED;
         let walletId: string | null = null;
 
         // 3. For customer wallet, row-lock the wallet and check concurrency slot & solvency
@@ -486,20 +502,23 @@ export class RequestBillableInvocationAdmissionHandler implements ICommandHandle
               { status: HttpStatus.CONFLICT }, // 409 or 429
             );
           }
-        } else if (
-          fundingPrincipal === ADMISSION_FUNDING_PRINCIPALS.PLATFORM_SPONSORED
-        ) {
-          // Enforce logical operation retry & zero-redispatch rules for platform-sponsored calls as well
-          const existingForOperation =
-            await tx.billableInvocationAdmission.findMany({
-              where: {
-                logicalOperationId: payload.logicalOperationId,
-                ...(payload.preparationRunId
-                  ? { preparationRunId: payload.preparationRunId }
-                  : {}),
-              },
-              orderBy: { attemptOrdinal: "desc" },
-            });
+        } else {
+          // Wallet-free invocations still serialize attempts of the same operation under the operation lock.
+          const attempts = await tx.billableInvocationAdmission.findMany({
+            where: {
+              logicalOperationId: payload.logicalOperationId,
+              ...(payload.assessmentId
+                ? { assessmentId: payload.assessmentId }
+                : {}),
+              ...(payload.preparationRunId
+                ? { preparationRunId: payload.preparationRunId }
+                : {}),
+            },
+            orderBy: { attemptOrdinal: "desc" },
+          });
+          const existingForOperation = adminMetered
+            ? await devReleaseUnresolvedAttempts(tx, attempts)
+            : attempts;
 
           if (existingForOperation.length > 0) {
             const maxOrdinal = Math.max(
@@ -571,7 +590,7 @@ export class RequestBillableInvocationAdmissionHandler implements ICommandHandle
         let pricingResolution: ModelPricingScope | null = null;
         let sponsorshipPolicySnapshotId: string | null = null;
         let runtimePolicyVersion: string;
-        let maximumExposureMicrocredits: bigint;
+        let maximumExposureMicrocredits = 0n;
 
         if (
           fundingPrincipal === ADMISSION_FUNDING_PRINCIPALS.PLATFORM_SPONSORED
@@ -609,25 +628,32 @@ export class RequestBillableInvocationAdmissionHandler implements ICommandHandle
         } else {
           const candidates =
             await this.modelPricingRepo.listActiveAssignmentsAt(dbUtcNow);
-          const tariff = this.modelPricingCalculator.resolveEffectiveTariff({
-            provider: payload.requestedProvider,
-            resolvedModel: payload.requestedModel,
-            candidates,
-          });
-
-          // Why: A published cache or reasoning bucket may cost more than ordinary input/output tokens.
-          // How: Reserve the largest canonical tariff charge possible within the admitted token bounds.
-          // Invariant: Settlement still charges actual usage; this only bounds pre-dispatch exposure.
-          maximumExposureMicrocredits =
-            this.modelPricingCalculator.calculateMaximumExposure({
-              inputTokensUpperBound: BigInt(payload.inputTokensUpperBound),
-              outputTokensUpperBound: BigInt(payload.outputTokensUpperBound),
-              ratesMicrocreditsPerMillion: tariff.ratesMicrocreditsPerMillion,
-            });
-          tariffSnapshotId = tariff.snapshotId;
-          tariffAssignmentId = tariff.assignmentId;
-          pricingResolution = tariff.scope;
           runtimePolicyVersion = "WP8_PILOT_V1";
+          try {
+            const tariff = this.modelPricingCalculator.resolveEffectiveTariff({
+              provider: payload.requestedProvider,
+              resolvedModel: payload.requestedModel,
+              candidates,
+            });
+
+            // A published cache or reasoning bucket may cost more than ordinary input/output tokens.
+            maximumExposureMicrocredits =
+              this.modelPricingCalculator.calculateMaximumExposure({
+                inputTokensUpperBound: BigInt(payload.inputTokensUpperBound),
+                outputTokensUpperBound: BigInt(payload.outputTokensUpperBound),
+                ratesMicrocreditsPerMillion: tariff.ratesMicrocreditsPerMillion,
+              });
+            tariffSnapshotId = tariff.snapshotId;
+            tariffAssignmentId = tariff.assignmentId;
+            pricingResolution = tariff.scope;
+          } catch (error: unknown) {
+            // Only missing tariff coverage is optional for admin metering. Real pricing failures propagate.
+            if (
+              !adminMetered || !(error instanceof ModelPricingNoCoverageError)
+            ) {
+              throw error;
+            }
+          }
         }
 
         // 5. Derive capability secret & digest
@@ -652,7 +678,10 @@ export class RequestBillableInvocationAdmissionHandler implements ICommandHandle
         // Invariants: Production configuration fails closed; raw process.env is never read directly.
         const authority = this.rolloutAuthority.getActiveRolloutAuthority();
         const rolloutMode = authority.rolloutMode;
-        const debitMode = authority.debitMode;
+        // Pin zero debit in the admission itself, even when customer debits are enabled.
+        const debitMode = adminMetered
+          ? MODEL_USAGE_DEBIT_MODES.OFF
+          : authority.debitMode;
 
         // 6. Insert BillableInvocationAdmission record
         const admission = await tx.billableInvocationAdmission.create({

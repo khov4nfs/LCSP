@@ -1,6 +1,6 @@
 import { describe, expect, it, jest } from "@jest/globals";
 import { createHash } from "node:crypto";
-import { AUTH_USER_ROLES } from "@lcsp/contracts/auth";
+import { AUTH_ACCOUNT_STATUSES, AUTH_USER_ROLES } from "@lcsp/contracts/auth";
 import {
   AUDIT_ACTOR_TYPES,
   AUDIT_DECISIONS,
@@ -66,13 +66,22 @@ describe("runtime control registration", () => {
       accountingUnitVersion: 1,
       allowed: false,
     },
+    {
+      name: "active admin owner with zero balance",
+      availableCredits: 0n,
+      balanceMicrocredits: 0n,
+      accountingUnitVersion: 2,
+      allowed: true,
+      adminOwner: true,
+    },
   ])(
-    "rechecks $name before customer Continue from payment pause",
+    "applies billing policy for $name before Continue from payment pause",
     async ({
       availableCredits,
       balanceMicrocredits,
       accountingUnitVersion,
       allowed,
+      adminOwner,
     }) => {
       // Top-up alone does not resume work; customer Continue requires a fresh wallet read.
       const updateMany = jest
@@ -111,6 +120,10 @@ describe("runtime control registration", () => {
           findUniqueOrThrow: jest.fn<() => Promise<any>>().mockResolvedValue({
             id: "assessment",
             ownerId: "actor",
+            owner: {
+              role: adminOwner ? AUTH_USER_ROLES.admin : AUTH_USER_ROLES.customer,
+              accessStatus: AUTH_ACCOUNT_STATUSES.active,
+            },
             lifecycleState: "PAUSED",
             runtime: { executionState: "PAUSED", checkpointId: "cp-1" },
             blockerReference: {
@@ -159,7 +172,7 @@ describe("runtime control registration", () => {
       );
       const request = controls.request({
         assessmentId: "assessment",
-        actor,
+        actor: adminOwner ? { ...actor, role: AUTH_USER_ROLES.admin } : actor,
         correlationId: "corr",
         action: Actions.resume,
         targetRunId: "stopped-run",
@@ -178,14 +191,18 @@ describe("runtime control registration", () => {
         expect(updateMany).toHaveBeenCalled();
         expect(enqueue).toHaveBeenCalled();
       }
-      expect(tx.billingWallet.findUnique).toHaveBeenCalledWith({
-        where: { userId: "actor" },
-        select: {
-          availableCredits: true,
-          balanceMicrocredits: true,
-          accountingUnitVersion: true,
-        },
-      });
+      if (adminOwner) {
+        expect(tx.billingWallet.findUnique).not.toHaveBeenCalled();
+      } else {
+        expect(tx.billingWallet.findUnique).toHaveBeenCalledWith({
+          where: { userId: "actor" },
+          select: {
+            availableCredits: true,
+            balanceMicrocredits: true,
+            accountingUnitVersion: true,
+          },
+        });
+      }
     },
   );
   it.each([Actions.stop, Actions.resume])(

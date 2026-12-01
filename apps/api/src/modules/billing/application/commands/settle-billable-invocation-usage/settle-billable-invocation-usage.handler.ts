@@ -46,7 +46,8 @@ export type SettleUsageExecutionResult = {
   state: string;
   rolloutMode: string;
   debitMode: string;
-  calculatedMicrocredits: string;
+  // Metered admin usage may be confirmed before an applicable price exists.
+  calculatedMicrocredits: string | null;
   debitedMicrocredits: string;
   shadowMicrocredits: string | null;
   chargedMicrocredits: string;
@@ -158,10 +159,9 @@ export class SettleBillableInvocationUsageHandler implements ICommandHandler<
    *      If payload conflicts with original settlement, reject with 409 Conflict.
    *   3. If COMPLETED but token usage evidence is missing/invalid:
    *      Must NOT transition to SETTLED or release slot. Keeps case in OUTCOME_UNKNOWN with full exposure and open reconciliation case.
-   *   4. If COMPLETED and pinned tariff snapshot or sponsorship policy snapshot is missing/unresolvable:
-   *      Must NOT transition to SETTLED or release slot with 0 microcredits. Retains exposure and routes to BILLING_INTEGRITY_REVIEW.
-   *   Customer and platform usage containing buckets not priced by the pinned policy also enters integrity review.
-   *   5. If COMPLETED and calculated usage exceeds admitted maximumExposureMicrocredits (ADR-028 Line 138):
+   *   4. For customer or sponsored work, missing pricing or unsupported token buckets retain exposure and create an integrity review.
+   *      For metered admin work, preserve verified usage and leave the calculated cost unknown when pricing is unavailable.
+   *   5. For customer or sponsored work, if COMPLETED and calculated usage exceeds admitted maximumExposureMicrocredits (ADR-028 Line 138):
    *      Does NOT silently expand debt or settle. Retains bounded exposure, holds concurrency slot, and enters BILLING_INTEGRITY_REVIEW.
    *   6. If COMPLETED with valid tokens within exposure:
    *      Calculates microcredits using canonical ModelPricingCalculatorService (handling cache, reasoning, and rounding consistently with Admin preview).
@@ -181,7 +181,7 @@ export class SettleBillableInvocationUsageHandler implements ICommandHandler<
    * 6. Validate token usage evidence; if invalid, transition to OUTCOME_UNKNOWN.
    * 7. Resolve pinned tariff rates; if missing or unresolvable, route to BILLING_INTEGRITY_REVIEW.
    * 8. Perform canonical pricing calculation; if charge exceeds maximum exposure, route to BILLING_INTEGRITY_REVIEW.
-   * 9. Persist ModelUsageReceipt, mark admission SETTLED, release slot, and emit AuditEvent.
+   * 9. Persist ModelUsageReceipt, mark admission SETTLED, release slot, and emit AuditEvent. Administrator receipts always retain verified tokens and never charge a wallet; missing cost is recorded as null.
    * 10. Return the pinned payment-required decision from the locked post-debit balance; OFF/SHADOW remain false.
    * 11. Commit transaction and return execution result.
    *
@@ -413,11 +413,8 @@ export class SettleBillableInvocationUsageHandler implements ICommandHandler<
         }
 
         lockedWallet = foundWallet;
-      } else if (
-        admission.fundingPrincipal ===
-        ADMISSION_FUNDING_PRINCIPALS.PLATFORM_SPONSORED
-      ) {
-        // Platform sponsorship aggregate lock
+      } else {
+        // Wallet-free settlement and case decisions share an operation-scoped funding lock.
         await tx.$executeRaw`
           SELECT pg_advisory_xact_lock(hashtext('lcsp:platform-sponsorship'), hashtext(${admission.logicalOperationId}));
         `;
@@ -465,7 +462,7 @@ export class SettleBillableInvocationUsageHandler implements ICommandHandler<
               rolloutMode: admission.rolloutMode,
               debitMode,
               calculatedMicrocredits:
-                existingReceipt.calculatedMicrocredits.toString(),
+                existingReceipt.calculatedMicrocredits?.toString() ?? null,
               debitedMicrocredits:
                 existingReceipt.debitedMicrocredits.toString(),
               shadowMicrocredits: existingReceipt.shadowMicrocredits
@@ -587,10 +584,10 @@ export class SettleBillableInvocationUsageHandler implements ICommandHandler<
           }
         }
 
-        // Invariant: Pinned tariff or platform sponsorship snapshot must exist.
-        // A missing snapshot cannot establish financial authority to settle; it must NOT fall back to 0 microcredits or release the slot.
-        // It transitions to OUTCOME_UNKNOWN, retains exposure, and routes to BILLING_INTEGRITY_REVIEW.
-        if (!rates) {
+        // Missing pricing holds monetary settlement. Admin metering can store confirmed usage without a price.
+        const adminMetered =
+          admission.fundingPrincipal === ADMISSION_FUNDING_PRINCIPALS.ADMIN_METERED;
+        if (!rates && !adminMetered) {
           await tx.billableInvocationAdmission.update({
             where: { id: admission.id },
             data: {
@@ -657,11 +654,11 @@ export class SettleBillableInvocationUsageHandler implements ICommandHandler<
           (payload.cacheWrite5mTokens ?? 0) > 0 ||
           (payload.cacheWrite1hTokens ?? 0) > 0;
         const unsupportedPricedBuckets =
-          (rates.cachedInputPolicy === TOKEN_BUCKET_POLICIES.unsupported &&
+          (rates?.cachedInputPolicy === TOKEN_BUCKET_POLICIES.unsupported &&
             (payload.cachedInputTokens ?? 0) > 0) ||
-          (rates.cacheWritePolicy === TOKEN_BUCKET_POLICIES.unsupported &&
+          (rates?.cacheWritePolicy === TOKEN_BUCKET_POLICIES.unsupported &&
             reportedCacheWrite) ||
-          (rates.reasoningPolicy === TOKEN_BUCKET_POLICIES.unsupported &&
+          (rates?.reasoningPolicy === TOKEN_BUCKET_POLICIES.unsupported &&
             (payload.reasoningTokens ?? 0) > 0);
         /**
          * Business purpose: Preserve an unresolved billable invocation when its pinned tariff cannot price actual provider usage.
@@ -747,7 +744,7 @@ export class SettleBillableInvocationUsageHandler implements ICommandHandler<
             settledAt: null,
           };
         };
-        if (unsupportedPricedBuckets) {
+        if (unsupportedPricedBuckets && !adminMetered) {
           return failClosedPricing(
             BILLING_INTEGRITY_REASONS.unsupportedPricedBucket,
           );
@@ -784,27 +781,33 @@ export class SettleBillableInvocationUsageHandler implements ICommandHandler<
               : undefined,
         };
 
-        let calculatedMicrocredits: bigint;
-        try {
-          calculatedMicrocredits = this.modelPricingCalculator.calculateCharge({
-            usage,
-            ratesMicrocreditsPerMillion: rates,
-          }).chargeMicrocredits;
-        } catch (error: unknown) {
-          // Why: A published rate can be incomplete for a newly observed provider token bucket.
-          // How: Convert only typed pricing incompleteness into durable integrity review; rethrow unrelated failures.
-          // Invariant: Arbitrary programmer or database errors never get masked as a pricing decision.
-          if (error instanceof ModelPricingIncompleteRatesError) {
-            return failClosedPricing(
-              BILLING_ERROR_CODES.modelPricingIncompleteRates,
-            );
+        let calculatedMicrocredits: bigint | null = null;
+        if (rates && !unsupportedPricedBuckets) {
+          try {
+            calculatedMicrocredits = this.modelPricingCalculator.calculateCharge({
+              usage,
+              ratesMicrocreditsPerMillion: rates,
+            }).chargeMicrocredits;
+          } catch (error: unknown) {
+            // Preserve confirmed admin usage if a reported bucket lacks pricing. Monetary settlements still fail closed.
+            if (!(error instanceof ModelPricingIncompleteRatesError)) {
+              throw error;
+            }
+            if (!adminMetered) {
+              return failClosedPricing(
+                BILLING_ERROR_CODES.modelPricingIncompleteRates,
+              );
+            }
           }
-          throw error;
         }
 
         // Invariant (ADR-028 Line 138): Provider usage beyond the admitted maximum exposure does not silently expand debt;
         // it enters BILLING_INTEGRITY_REVIEW. The concurrency slot remains blocked and exposure is bounded at admitted ceiling.
-        if (calculatedMicrocredits > admission.maximumExposureMicrocredits) {
+        if (
+          !adminMetered &&
+          calculatedMicrocredits !== null &&
+          calculatedMicrocredits > admission.maximumExposureMicrocredits
+        ) {
           await tx.billableInvocationAdmission.update({
             where: { id: admission.id },
             data: {
@@ -890,7 +893,7 @@ export class SettleBillableInvocationUsageHandler implements ICommandHandler<
             ADMISSION_FUNDING_PRINCIPALS.CUSTOMER_WALLET &&
           debitMode === MODEL_USAGE_DEBIT_MODES.ON
         ) {
-          if (!lockedWallet) {
+          if (!lockedWallet || calculatedMicrocredits === null) {
             // Unreachable due to upfront check, but enforced fail closed
             throw problemException(
               BILLING_ERROR_CODES.notFound,
@@ -1091,7 +1094,7 @@ export class SettleBillableInvocationUsageHandler implements ICommandHandler<
               admissionId: admission.id,
               invocationId: admission.invocationId,
               providerCompletionState: payload.providerCompletionState,
-              calculatedMicrocredits: calculatedMicrocredits.toString(),
+              calculatedMicrocredits: calculatedMicrocredits?.toString() ?? null,
               debitedMicrocredits: debitedMicrocredits.toString(),
               shadowMicrocredits:
                 shadowMicrocredits !== null
@@ -1112,7 +1115,7 @@ export class SettleBillableInvocationUsageHandler implements ICommandHandler<
           state: ADMISSION_STATES.SETTLED,
           rolloutMode: admission.rolloutMode,
           debitMode,
-          calculatedMicrocredits: calculatedMicrocredits.toString(),
+          calculatedMicrocredits: calculatedMicrocredits?.toString() ?? null,
           debitedMicrocredits: debitedMicrocredits.toString(),
           shadowMicrocredits:
             shadowMicrocredits !== null ? shadowMicrocredits.toString() : null,
