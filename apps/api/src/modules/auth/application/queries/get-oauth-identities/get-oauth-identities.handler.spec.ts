@@ -73,6 +73,7 @@ describe("GetOAuthIdentitiesHandler", () => {
         {
           id: "ident-1",
           provider: "google",
+          provider_email: null,
           linked_at: new Date(fixedTime).toISOString(),
         },
       ],

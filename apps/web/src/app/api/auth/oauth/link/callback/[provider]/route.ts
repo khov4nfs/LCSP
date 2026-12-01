@@ -85,6 +85,15 @@ export async function GET(
     );
   }
 
+  // Why: Preserve explicit 409 conflict outcomes so the UI renders the Conflict state instead of a generic error.
+  // How: Map upstream HTTP 409 to OAUTH_LINK_QUERY_RESULTS.conflict before falling back to failed.
+  if (upstream.status === 409) {
+    return redirectToSettings(
+      publicOrigin,
+      OAUTH_LINK_QUERY_RESULTS.conflict,
+    );
+  }
+
   if (!upstream.ok || !isOAuthLinkCallbackSuccess(upstream.data)) {
     return redirectToSettings(publicOrigin, OAUTH_LINK_QUERY_RESULTS.failed);
   }
