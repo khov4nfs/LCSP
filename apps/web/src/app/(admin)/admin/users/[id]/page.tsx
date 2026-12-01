@@ -181,7 +181,7 @@ export default function AdminUserDetailPage({
         <AdminAdministrativeActionsCard
           key={`${user.id}:${user.version}`}
           user={user}
-          onRestore={() => {
+          onRestore={async () => {
             setActionError(null);
             setModalMode("restore");
           }}
