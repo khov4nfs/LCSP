@@ -59,3 +59,16 @@ The second command uses four fixed official-source DEV cases with synthetic repo
 ### Research checkpoint boundary
 
 The native runner now stamps a content digest only when a trusted local research scope is active. All checkpoint resumes and review-recovery ancestors must match the scoped digest exactly; a research checkpoint cannot resume in another arm or ordinary production execution, and a legacy checkpoint cannot enter a research arm. The runner rejects research scopes without an explicitly injected model, offline governance tuple and checkpointer. The existing server ownership, lease, tenant, repository and rule-set guards remain authoritative. This is research checkpoint pinning, **not** a production harness registry or automatic rollout. Per-stage diagnostic counters and trace identity checks do not convert scripted mismatch categories into independently verified legal root causes.
+
+
+## Adaptive DEV optimization and local registry
+
+Use `python -m evals.harness_root_probe --output-dir /tmp/lcsp-root-adaptive --adaptive` for the bounded four-arm adaptive diagnostic. The invariant editor consumes only aggregate evidence/HITL mismatch counts and the domain editor consumes verdict mismatch counts. These are hypotheses, not established failure causes. Authority or execution failures suppress suggestions. Composition requires a strictly improving paired candidate with no regression in any scored stage, no failed negative control, and no increased scripted invocation count. H3 is always re-probed. Even a better scripted diagnostic keeps production H0. The optional structured model-editor interface accepts only the local fake chat model, not a provider client or arbitrary model; LIVE editors remain disabled.
+
+The local research registry writes immutable content-addressed version and lesson records using the existing runtime manifest persistence helper. Only catalog IDs, digests, scope and candidate status are persisted. This permits exact metadata lookup and baseline fallback; no production active-pointer, verified lesson promotion, or customer trace persistence is implemented.
+
+## Legal Preparation DEV artifact adapter
+
+`python -m evals.harness_preparation_probe --artifact-dir <trusted-local-directory>` reads H0/H1/H2/H3 subdirectories, each containing `output.json` (FULL_PREPARATION) and `manifest.json`. Required manifest fields are arm, split=DEV, unique runId, outputSha256, sourceSha256, goldSha256, modelId, modelConfig, skillSha256, evaluationConfigSha256, promptSha256 and manifestSha256 over the other fields. The adapter uses the official-source admission and existing XTRAREG scorer on the 14 DEV obligations; HOLDOUT labels are confined to the trusted scorer's contamination check and no HOLDOUT scoring is performed. Only aggregate diagnostics leave the scorer. Artifacts are frozen externally supplied outputs; declared metadata is not authenticated provider execution. No model output or benchmark gain is manufactured. The adapter is not a native Preparation execution driver.
+
+The independent review and authorized paired evaluation requirements remain blocking. Production version selection, full native Preparation execution, independently approved persistent memory, actual provider-backed editors, P19 live acceptance and formal SRS/SDS sign-off are still open.

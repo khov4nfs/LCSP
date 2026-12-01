@@ -51,6 +51,10 @@ class ResearchRegistry:
         Failure cases: Conflicting parent, duplicate guidance or wrong component rejects.
         Side effects: Writes one exclusive metadata file; never activates instructions.
         """
+        # Revalidate at the persistence boundary even for callers using model_copy(update=...).
+        version = ResearchVersion.model_validate(version.model_dump(mode="json"))
+        if version.parent is None and (version.guidance or version.base_bundle != version.resolved_bundle):
+            raise ValueError("HARNESS_REGISTRY_BASELINE_REQUIRED")
         prefix = "root_" if version.component == "ASSESSMENT_ROOT" else "preparation_"
         if len(set(version.guidance)) != len(version.guidance) or any(
             not item.startswith(prefix) for item in version.guidance
@@ -90,6 +94,7 @@ class ResearchRegistry:
         Failure cases: Foreign version or conflicting guidance/pins rejects.
         Side effects: Writes metadata only; no verified memory or production publication.
         """
+        lesson = DiagnosticLesson.model_validate(lesson.model_dump(mode="json"))
         version = self.get_version(lesson.version)
         if lesson.guidance not in version.guidance or lesson.common_pins != version.common_pins:
             raise ValueError("HARNESS_REGISTRY_LESSON_MISMATCH")

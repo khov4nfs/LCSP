@@ -17,6 +17,8 @@ from harness_optimization.adaptive import (
     RootGuidance, diagnostic_counts, select_root_guidance, paired_diagnostic_gain,
 )
 from harness_optimization.registry import ResearchRegistry, ResearchVersion, DiagnosticLesson
+from harness_optimization.model_editor import propose_with_scripted_model
+from langchain_core.language_models.fake_chat_models import FakeListChatModel
 from harness_optimization.contracts import Guidance
 from harness_optimization.editors import CATALOG
 import runtime_instruction_bundle as runtime_bundle
@@ -128,7 +130,10 @@ def _paired_rows(run_dir: Path, manifest: dict) -> dict[tuple[str, int, str], Tr
     return rows
 
 
-def run_root_probe(output_dir: Path, *, repeats: int = 1, adaptive: bool = False) -> dict:
+def run_root_probe(
+    output_dir: Path, *, repeats: int = 1, adaptive: bool = False,
+    editor_model: FakeListChatModel | None = None,
+) -> dict:
     """Business purpose: Rehearse four actual native Root arms on fixed public DEV fixtures.
     Business rules: SCRIPTED mode only, no external model factory, gold-informed scripted
     responses are diagnostics rather than independent legal evidence. Baseline stays selected.
@@ -138,6 +143,8 @@ def run_root_probe(output_dir: Path, *, repeats: int = 1, adaptive: bool = False
     Failure cases: Reject invalid budget, fixture drift, missing pairs or manifest mismatch.
     Side effects: Writes existing benchmark artifacts and a summary under a new research directory.
     """
+    if editor_model is not None and (not adaptive or type(editor_model) is not FakeListChatModel):
+        raise ValueError("ROOT_HARNESS_EDITOR_SCRIPTED_ONLY")
     if type(repeats) is not int or not 1 <= repeats <= 3:
         raise ValueError("ROOT_HARNESS_EXECUTION_BUDGET")
     cases = load_benchmark_cases(
@@ -164,7 +171,11 @@ def run_root_probe(output_dir: Path, *, repeats: int = 1, adaptive: bool = False
     for arm in ARMS:
         guidance = ARM_GUIDANCE[arm]
         if adaptive and arm in ("H1", "H2"):
-            guidance = select_root_guidance(diagnostic_counts(baseline_rows), domain=arm == "H2")
+            counts = diagnostic_counts(baseline_rows)
+            guidance = (
+                propose_with_scripted_model(counts, domain=arm == "H2", model=editor_model)
+                if editor_model is not None else select_root_guidance(counts, domain=arm == "H2")
+            )
         elif adaptive and arm == "H3":
             # Compose only individually improving proposals, then execute a fresh probe.
             guidance = tuple(dict.fromkeys(item for candidate in ("H1", "H2")
@@ -246,6 +257,7 @@ def run_root_probe(output_dir: Path, *, repeats: int = 1, adaptive: bool = False
     report = {
         "mode": "SCRIPTED_NATIVE_ROOT_DIAGNOSTIC",
         "adaptive": adaptive,
+        "editorMode": "SCRIPTED_MODEL" if editor_model is not None else "DETERMINISTIC_CATALOG",
         "diagnosticSelection": "H3" if adaptive and gains["H3"] else "H0",
         "productionSelection": "H0",
         "executions": 4 * len(cases) * repeats,
