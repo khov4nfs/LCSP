@@ -2,6 +2,8 @@
 
 import { useState, useSyncExternalStore } from "react";
 import { PanelLeftIcon } from "lucide-react";
+import { usePathname } from "next/navigation";
+import Link from "next/link";
 import { LCSPLogo } from "@/components/atoms/lcsp-logo";
 import {
   LCSP_LOGO_SIZES,
@@ -20,6 +22,8 @@ import { getAppLocaleSnapshot, subscribeToAppLocale } from "@/lib/locale";
 import { useAdminDesktop } from "../../hooks/use-admin-desktop";
 import type { AdminShellProps } from "../../types/admin-shell.types";
 import { AdminSidebar } from "./admin-sidebar";
+import { ADMIN_NAV_ITEMS } from "../../config/admin-sidebar.config";
+import { AdminQuickActionsDialog } from "../molecules/admin-quick-actions-dialog";
 
 export function AdminShell({ children }: AdminShellProps) {
   const locale = useSyncExternalStore(
@@ -28,19 +32,31 @@ export function AdminShell({ children }: AdminShellProps) {
     getAppLocaleSnapshot,
   );
   const desktop = useAdminDesktop();
+  const pathname = usePathname() ?? "/admin";
+  const section = ADMIN_NAV_ITEMS.find((item) => item.href !== "/admin" && (pathname === item.href || pathname.startsWith(`${item.href}/`))) ?? ADMIN_NAV_ITEMS.find((item) => item.href === (pathname.startsWith("/admin/compliance-rule-sets") ? "/admin/legal-sources" : "/admin"));
   const [navigationOpen, setNavigationOpen] = useState(false);
 
   return (
     // Inherit the active ThemeProvider mode uniformly across all admin routes;
     // never force a route-local `.dark` class on /admin/billing.
     <div
-      className="flex h-dvh w-full overflow-hidden bg-background text-foreground antialiased selection:bg-primary/20"
+      className="flex h-dvh w-full overflow-hidden bg-sidebar text-foreground antialiased selection:bg-primary/20"
       data-admin-shell
       data-admin-theme="default"
       data-locale={locale}
     >
       {desktop ? <AdminSidebar /> : null}
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-background lg:my-2 lg:mr-2 lg:rounded-xl lg:border lg:border-border lg:overflow-hidden">
+        {desktop ? (
+          <header className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-border bg-card px-4">
+            <nav aria-label={resolveAppMessage("pages.admin.sidebar.sectionsAria")} className="flex min-w-0 items-center gap-2 text-sm">
+              <Link href="/admin" className="shrink-0 text-muted-foreground hover:text-foreground">Admin</Link>
+              <span aria-hidden="true">/</span>
+              <span className="truncate font-medium">{section ? resolveAppMessage(section.labelKey) : null}</span>
+            </nav>
+            <AdminQuickActionsDialog />
+          </header>
+        ) : null}
         {!desktop ? (
           <>
             <header className="flex shrink-0 items-center gap-3 border-b border-sidebar-border px-4 py-2">
@@ -84,9 +100,9 @@ export function AdminShell({ children }: AdminShellProps) {
         <main
           key={locale}
           data-admin-content
-          className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain px-4 py-6 sm:px-6 lg:px-10 lg:py-8"
+          className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain px-4 py-6 sm:px-6 lg:px-7 lg:py-5"
         >
-          <div className="mx-auto w-full max-w-298 shrink-0">{children}</div>
+          <div className="mx-auto w-full max-w-[1160px] shrink-0">{children}</div>
         </main>
       </div>
     </div>
