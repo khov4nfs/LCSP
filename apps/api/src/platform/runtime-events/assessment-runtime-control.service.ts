@@ -434,8 +434,10 @@ export class AssessmentRuntimeControlService {
         if (
           (assessment.blockerReference as Record<string, unknown> | null)
             ?.reason === ASSESSMENT_BUDGET_REASONS.PAYMENT_REQUIRED &&
-          !(assessment.owner.role === AUTH_USER_ROLES.admin &&
-            assessment.owner.accessStatus === AUTH_ACCOUNT_STATUSES.active)
+          !(
+            assessment.owner.role === AUTH_USER_ROLES.admin &&
+            assessment.owner.accessStatus === AUTH_ACCOUNT_STATUSES.active
+          )
         ) {
           // Why: A top-up alone does not restart Assessment work, and whole-credit projections omit positive fractional microcredits.
           // How: Read the owner-bound wallet and apply its authoritative accounting unit before changing the turn or enqueueing work.
@@ -641,8 +643,10 @@ export class AssessmentRuntimeControlService {
         // Invariant: Customers still require their applicable extension; all checkpoint checks above remain mandatory.
         if (
           isBudgetExhausted &&
-          !(assessment.owner?.role === AUTH_USER_ROLES.admin &&
-            assessment.owner.accessStatus === AUTH_ACCOUNT_STATUSES.active) &&
+          !(
+            assessment.owner?.role === AUTH_USER_ROLES.admin &&
+            assessment.owner.accessStatus === AUTH_ACCOUNT_STATUSES.active
+          ) &&
           !activeExtension &&
           !blockerRef?.budgetExtended
         ) {

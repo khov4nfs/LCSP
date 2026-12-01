@@ -238,7 +238,10 @@ export class GetRootContextHandler implements IQueryHandler<GetRootContextQuery>
         assessment.owner.accessStatus === AUTH_ACCOUNT_STATUSES.active;
       const baseLimits = resolveConfiguredBudgetLimits(
         adminMetered
-          ? { LCSP_ASSESSMENT_NO_PROGRESS_LIMIT: process.env.LCSP_ASSESSMENT_NO_PROGRESS_LIMIT }
+          ? {
+              LCSP_ASSESSMENT_NO_PROGRESS_LIMIT:
+                process.env.LCSP_ASSESSMENT_NO_PROGRESS_LIMIT,
+            }
           : process.env,
         WORKLOAD_SCOPES.ASSESSMENT_ROOT,
       );

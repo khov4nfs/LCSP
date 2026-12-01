@@ -653,7 +653,8 @@ export class RequestBillableInvocationAdmissionHandler implements ICommandHandle
           } catch (error: unknown) {
             // Only missing tariff coverage is optional for admin metering. Real pricing failures propagate.
             if (
-              !adminMetered || !(error instanceof ModelPricingNoCoverageError)
+              !adminMetered ||
+              !(error instanceof ModelPricingNoCoverageError)
             ) {
               throw error;
             }

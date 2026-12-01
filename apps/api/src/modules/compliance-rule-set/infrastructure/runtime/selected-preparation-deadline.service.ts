@@ -104,8 +104,12 @@ export class SelectedPreparationDeadlineService
     try {
       const raw = process.env.LCSP_SELECTED_RULE_RUN_TIMEOUT_SECONDS?.trim();
       const configured = raw ? Number(raw) : DEFAULT_TIMEOUT_SECONDS;
-      const seconds = Number.isSafeInteger(configured) && configured > 0 && configured <= 86_400
-        ? configured : DEFAULT_TIMEOUT_SECONDS;
+      const seconds =
+        Number.isSafeInteger(configured) &&
+        configured > 0 &&
+        configured <= 86_400
+          ? configured
+          : DEFAULT_TIMEOUT_SECONDS;
       const overdue = await this.prisma.ruleSetPreparationRun.findMany({
         where: {
           executionState: AgentExecutionState.RUNNING,
@@ -117,31 +121,43 @@ export class SelectedPreparationDeadlineService
         take: BATCH_SIZE,
         select: { id: true, correlationId: true },
       });
-      this.cursor = overdue.length === BATCH_SIZE ? overdue.at(-1)?.id ?? null : null;
+      this.cursor =
+        overdue.length === BATCH_SIZE ? (overdue.at(-1)?.id ?? null) : null;
       for (const run of overdue) {
         try {
           const result = await this.commands.execute(
             new CancelRuleSetPreparationCommand(
-              run.id, run.correlationId, RULE_SET_PREPARATION_SYSTEM_ACTOR,
+              run.id,
+              run.correlationId,
+              RULE_SET_PREPARATION_SYSTEM_ACTOR,
             ),
           );
-          if (result.executionState !== AGENT_EXECUTION_STATES.CANCEL_REQUESTED) continue;
+          if (result.executionState !== AGENT_EXECUTION_STATES.CANCEL_REQUESTED)
+            continue;
           await this.commands.execute(
-            new PublishAgentStreamEventCommand({
-              event_id: randomUUID(),
-              run_id: run.id,
-              preparation_run_id: run.id,
-              correlation_id: run.correlationId,
-              event_type: ASSESSMENT_AGENT_STREAM_EVENT_TYPES.customProgress,
-              source: "system",
-              status: ASSESSMENT_RUNTIME_RUN_STATUSES.completed,
-              data: { activity_kind: "SELECTED_RULE_DEADLINE_STOP_REQUESTED" },
-            }, run.correlationId),
+            new PublishAgentStreamEventCommand(
+              {
+                event_id: randomUUID(),
+                run_id: run.id,
+                preparation_run_id: run.id,
+                correlation_id: run.correlationId,
+                event_type: ASSESSMENT_AGENT_STREAM_EVENT_TYPES.customProgress,
+                source: "system",
+                status: ASSESSMENT_RUNTIME_RUN_STATUSES.completed,
+                data: {
+                  activity_kind: "SELECTED_RULE_DEADLINE_STOP_REQUESTED",
+                },
+              },
+              run.correlationId,
+            ),
           );
         } catch (error) {
-          this.logger.warn("Selected preparation deadline reconciliation incomplete", {
-            errorType: error instanceof Error ? error.name : "UnknownError",
-          });
+          this.logger.warn(
+            "Selected preparation deadline reconciliation incomplete",
+            {
+              errorType: error instanceof Error ? error.name : "UnknownError",
+            },
+          );
         }
       }
     } catch (error) {

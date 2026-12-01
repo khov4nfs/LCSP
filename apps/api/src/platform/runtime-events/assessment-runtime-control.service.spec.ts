@@ -131,13 +131,16 @@ describe("runtime control registration", () => {
             id: "assessment",
             ownerId: "actor",
             owner: {
-              role: adminOwner ? AUTH_USER_ROLES.admin : AUTH_USER_ROLES.customer,
+              role: adminOwner
+                ? AUTH_USER_ROLES.admin
+                : AUTH_USER_ROLES.customer,
               accessStatus: AUTH_ACCOUNT_STATUSES.active,
             },
             lifecycleState: "PAUSED",
             runtime: { executionState: "PAUSED", checkpointId: "cp-1" },
             blockerReference: {
-              reason: budgetReason ?? ASSESSMENT_BUDGET_REASONS.PAYMENT_REQUIRED,
+              reason:
+                budgetReason ?? ASSESSMENT_BUDGET_REASONS.PAYMENT_REQUIRED,
             },
             domainCase: {
               repositorySnapshotId: "snap-1",

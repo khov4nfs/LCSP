@@ -588,7 +588,8 @@ export class SettleBillableInvocationUsageHandler implements ICommandHandler<
 
         // Missing pricing holds monetary settlement. Admin metering can store confirmed usage without a price.
         const adminMetered =
-          admission.fundingPrincipal === ADMISSION_FUNDING_PRINCIPALS.ADMIN_METERED;
+          admission.fundingPrincipal ===
+          ADMISSION_FUNDING_PRINCIPALS.ADMIN_METERED;
         if (!rates && !adminMetered) {
           await tx.billableInvocationAdmission.update({
             where: { id: admission.id },
@@ -786,10 +787,11 @@ export class SettleBillableInvocationUsageHandler implements ICommandHandler<
         let calculatedMicrocredits: bigint | null = null;
         if (rates && !unsupportedPricedBuckets) {
           try {
-            calculatedMicrocredits = this.modelPricingCalculator.calculateCharge({
-              usage,
-              ratesMicrocreditsPerMillion: rates,
-            }).chargeMicrocredits;
+            calculatedMicrocredits =
+              this.modelPricingCalculator.calculateCharge({
+                usage,
+                ratesMicrocreditsPerMillion: rates,
+              }).chargeMicrocredits;
           } catch (error: unknown) {
             // Preserve confirmed admin usage if a reported bucket lacks pricing. Monetary settlements still fail closed.
             if (!(error instanceof ModelPricingIncompleteRatesError)) {
@@ -1096,7 +1098,8 @@ export class SettleBillableInvocationUsageHandler implements ICommandHandler<
               admissionId: admission.id,
               invocationId: admission.invocationId,
               providerCompletionState: payload.providerCompletionState,
-              calculatedMicrocredits: calculatedMicrocredits?.toString() ?? null,
+              calculatedMicrocredits:
+                calculatedMicrocredits?.toString() ?? null,
               debitedMicrocredits: debitedMicrocredits.toString(),
               shadowMicrocredits:
                 shadowMicrocredits !== null

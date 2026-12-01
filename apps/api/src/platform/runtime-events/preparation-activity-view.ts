@@ -3,7 +3,10 @@ import {
   type AssessmentAgentStreamEvent,
   type AssessmentRuntimeSummaryValue,
 } from "@lcsp/contracts/evidence";
-import { sanitizeAgentStreamText, sanitizeAgentStreamValue } from "./agent-stream-sanitizer.js";
+import {
+  sanitizeAgentStreamText,
+  sanitizeAgentStreamValue,
+} from "./agent-stream-sanitizer.js";
 export const PREPARATION_VISIBLE_EVENT_TYPES = [
   E.boundaryStarted,
   E.boundaryCompleted,
@@ -88,7 +91,11 @@ export function preparationActivityView(
   const data: Record<string, AssessmentRuntimeSummaryValue> = {
     ...scalars(source, scalarKeys),
   };
-  if (event.preparationRunId && event.eventType === E.customProgress && source?.activity_kind === "SELECTED_RULE_DRAFT_RETURNED") {
+  if (
+    event.preparationRunId &&
+    event.eventType === E.customProgress &&
+    source?.activity_kind === "SELECTED_RULE_DRAFT_RETURNED"
+  ) {
     const preview = selectedDraftPreview(source.draft_preview);
     if (preview) data.draft_preview = preview;
   }
@@ -185,15 +192,19 @@ function scalars(
  * Side effects:
  * - Read-only projection; the authoritative result and journal remain unchanged.
  */
-function selectedDraftPreview(value: unknown): Record<string, AssessmentRuntimeSummaryValue> | null {
+function selectedDraftPreview(
+  value: unknown,
+): Record<string, AssessmentRuntimeSummaryValue> | null {
   const source = record(value);
   if (!source) return null;
   const output: Record<string, AssessmentRuntimeSummaryValue> = {};
   const summary = sanitizeAgentStreamText(source.summary);
-  if (summary && !/^[\s]*[\[{]/u.test(summary)) output.summary = summary.slice(0, 1200);
+  if (summary && !/^[\s]*[[{]/u.test(summary))
+    output.summary = summary.slice(0, 1200);
   for (const key of ["requirement_count", "assessment_rule_count"]) {
     const count = source[key];
-    if (typeof count === "number" && Number.isSafeInteger(count) && count >= 0) output[key] = count;
+    if (typeof count === "number" && Number.isSafeInteger(count) && count >= 0)
+      output[key] = count;
   }
   for (const key of ["requirements", "rules"]) {
     const titles = source[key];
@@ -202,20 +213,24 @@ function selectedDraftPreview(value: unknown): Record<string, AssessmentRuntimeS
       for (const value of titles.slice(0, 6)) {
         const row = record(value);
         const title = sanitizeAgentStreamText(row ? row.title : value);
-        if (!title?.trim() || /^[\s]*[\[{]/u.test(title)) continue;
+        if (!title?.trim() || /^[\s]*[[{]/u.test(title)) continue;
         if (!row) {
           // Historical events used a plain title list.
           items.push(title.slice(0, 200));
           continue;
         }
-        const item: Record<string, AssessmentRuntimeSummaryValue> = { title: title.slice(0, 200) };
+        const item: Record<string, AssessmentRuntimeSummaryValue> = {
+          title: title.slice(0, 200),
+        };
         const description = sanitizeAgentStreamText(row.description);
-        if (description?.trim() && !/^[\s]*[\[{]/u.test(description))
+        if (description?.trim() && !/^[\s]*[[{]/u.test(description))
           item.description = description.slice(0, 400);
         if (Array.isArray(row.points))
           item.points = row.points.slice(0, 3).flatMap((point) => {
             const safe = sanitizeAgentStreamText(point);
-            return safe?.trim() && !/^[\s]*[\[{]/u.test(safe) ? [safe.slice(0, 240)] : [];
+            return safe?.trim() && !/^[\s]*[[{]/u.test(safe)
+              ? [safe.slice(0, 240)]
+              : [];
           });
         items.push(item);
       }

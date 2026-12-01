@@ -148,11 +148,15 @@ export class ClaimRuleSetPreparationHandler implements ICommandHandler<ClaimRule
       // Why: Only the active Admin bound to this persisted run is exempt from account quotas.
       // How: Resolve role and access status from the database, not the worker request.
       // Invariant: SYSTEM, missing accounts and ordinary users do not acquire Admin authority.
-      const requester = run.requestedBy === "SYSTEM" ? null : await tx.user.findUnique({
-        where: { id: run.requestedBy },
-        select: { role: true, accessStatus: true },
-      });
-      const adminMetered = requester?.role === AUTH_USER_ROLES.admin &&
+      const requester =
+        run.requestedBy === "SYSTEM"
+          ? null
+          : await tx.user.findUnique({
+              where: { id: run.requestedBy },
+              select: { role: true, accessStatus: true },
+            });
+      const adminMetered =
+        requester?.role === AUTH_USER_ROLES.admin &&
         requester.accessStatus === AUTH_ACCOUNT_STATUSES.active;
       return { run, adminMetered };
     });
