@@ -124,3 +124,17 @@ Run `python -m evals.harness_component_probe --output-dir /tmp/lcsp-unified --un
 The memory component also overlays the actual framework summary prompt without disabling P19 preservation or changing retention thresholds. Algorithm-level compaction and generic retrieval tuning, fully governed native Preparation discovery/claim-author execution, and provider-backed adaptive proposals remain separate unfinished items.
 
 `python -m evals.harness_live_preflight --config <frozen-run-config.json> [--registry-dir <dir> --candidate-id <digest>] [--reviewed-package <path> --trusted-package-sha256 <independent-pin>]` is a provider-free readiness diagnostic. It checks replayable candidate content, official-source admission, shared DEV/HOLDOUT repository and commit identities, checked-in Preparation gold status, explicit resource ceilings, and the existing reviewed-case package validation. It never grants execution or activation. The current P12 comparative LIVE policy, P19 LIVE prohibition, authenticated P15 review, independent holdout, real usage reconciliation and actual editor admission remain blocking. The P12 provenance summary now excludes the actual `UNREVIEWED_SEEDED_FIXTURE` sentinel; a named reviewer string is not an authenticated approval. Do not use a candidate-generated digest as independent authorization or interpret the planned budget ceiling as measured spend.
+
+
+## Owner-reviewed unified production validation (2026-12-01)
+
+The project owner explicitly confirmed review of the current corpus and requested one production validation scope rather than separate development and production execution environments. The checked-in `harness_owner_review.json` records this attestation against the exact existing Git blobs, with no invented second reviewer or independent legal approval. The new production validation inventory includes all 36 Assessment Root cases, all six P19 cases, and all 30 XTRAREG-VN obligations. Historical split metadata remains only for reproducing the previously defined research experiments; it does not filter the new production validation inventory or full Preparation scoring.
+
+```sh
+cd deepagents
+uv run python -m evals.harness_production_validation
+uv run python -m evals.harness_production_validation --preparation-output /path/to/frozen-full-output.json
+uv run pytest tests/test_harness_production_validation.py -v
+```
+
+Owner review is not a claim of independently verified semantic quality. Direct production testing requires deployment through the existing main/develop workflow, a dedicated authorized test assessment/source, normal provider and server-side paid admission, and no changes to customer data. This PR does not yet dispatch production requests or activate a candidate. Existing P12/P19 research-specific LIVE policies are not bypassed. No actual LIVE cost or production result is claimed.

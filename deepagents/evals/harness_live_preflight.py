@@ -12,6 +12,7 @@ from math import isfinite
 from typing import Any
 
 from evals.benchmark_schema import BenchmarkCase, RunConfig
+from evals.harness_production_validation import production_inventory
 from evals.context_retention import P19_LIVE_EXECUTION_ENABLED
 from evals.evaluation_boundary import provider_settings_from_config
 from evals.run_manifest import digest, stable_hash
@@ -118,7 +119,7 @@ def live_readiness(
         blockers.append("HARNESS_ROOT_SOURCE_ADMISSION_REQUIRED")
     prep_raw = (FIXTURES / "xtrareg_vn_cong_bao_v1_gold.json").read_bytes()
     preparation = json.loads(prep_raw)
-    if preparation.get("goldApprovalStatus") != "HUMAN_APPROVED":
+    if preparation.get("goldApprovalStatus") != "INDEPENDENTLY_REVIEWED":
         blockers.append("HARNESS_PREPARATION_INDEPENDENT_GOLD_REQUIRED")
     if config.mode != "LIVE" or not config.allow_live:
         blockers.append("HARNESS_LIVE_EXPLICIT_MODE_REQUIRED")
@@ -164,6 +165,7 @@ def live_readiness(
             blockers.append("HARNESS_LIVE_REVIEW_PACKAGE_INVALID")
     return {
         "status": "BLOCKED",
+        "productionValidation": production_inventory(),
         "providerDispatchAllowed": False,
         "productionActivationAllowed": False,
         "blockingReasons": sorted(set(blockers)),
