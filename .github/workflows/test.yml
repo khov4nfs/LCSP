@@ -629,30 +629,32 @@ jobs:
         run: pytest -q tests/test_context_retention_p19.py::test_p19_r3_postgres_durable_checkpoint_roundtrip
 
       - name: Test Python workers (shard ${{ matrix.shard }}/2)
-        # Why: Split the 240+ pytest files across 2 isolated runners so each has its own RabbitMQ/Postgres/RAM.
+        # Why: Balance the 2 shards by actual CI duration: `test_legal_reasoning_pm_followup.py` alone takes ~585s,
+        # which equals the combined runtime (~540s) of all remaining 239 test files.
         env:
           SHARD_INDEX: ${{ matrix.shard }}
-          SHARD_TOTAL: "2"
         run: |
           python - <<'PY'
           import os, subprocess, sys
           from pathlib import Path
 
+          heavy_isolated = "tests/test_legal_reasoning_pm_followup.py"
           excluded = {
               "tests/test_preparation_behavior_mutation_bank.py",
               "tests/test_preparation_semantic_eval_oracle.py",
               "tests/test_reviewed_eval_gate.py",
               "tests/test_assessment_tool_workflows.py",
+              heavy_isolated,
           }
-          files = sorted(
-              p.as_posix()
-              for p in Path("tests").rglob("test_*.py")
-              if p.as_posix() not in excluded
-          )
-          shard_idx = int(os.environ["SHARD_INDEX"]) - 1
-          shard_total = int(os.environ["SHARD_TOTAL"])
-          selected = [f for i, f in enumerate(files) if i % shard_total == shard_idx]
-          print(f"Running {len(selected)}/{len(files)} test files in shard {shard_idx + 1}/{shard_total}")
+          if os.environ["SHARD_INDEX"] == "2":
+              selected = [heavy_isolated]
+          else:
+              selected = sorted(
+                  p.as_posix()
+                  for p in Path("tests").rglob("test_*.py")
+                  if p.as_posix() not in excluded
+              )
+          print(f"Running {len(selected)} test file(s) in shard {os.environ['SHARD_INDEX']}/2")
           subprocess.run([sys.executable, "-m", "pytest", *selected], check=True)
           PY
 
