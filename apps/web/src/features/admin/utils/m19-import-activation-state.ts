@@ -45,6 +45,7 @@ export type LegalProvenanceState =
 
 export interface ImportedActivationCandidate {
   ruleId: string;
+  title?: string;
   resultId: string | null;
   revision: number;
   assessmentRuleCount: number;
@@ -222,6 +223,7 @@ export function collectImportedCandidates(
       );
       byRule.set(entry.ruleId, {
         ruleId: entry.ruleId,
+        ...(entry.title ? { title: entry.title } : {}),
         resultId: entry.resultId,
         revision: entry.revision,
         assessmentRuleCount: entry.assessmentRuleCount,
