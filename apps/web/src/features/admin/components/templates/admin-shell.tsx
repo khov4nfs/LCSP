@@ -49,11 +49,11 @@ export function AdminShell({ children }: AdminShellProps) {
       <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-background lg:my-2 lg:mr-2 lg:rounded-xl lg:border lg:border-border lg:overflow-hidden">
         {desktop ? (
           <header className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-border bg-card px-4">
-            <nav aria-label={resolveAppMessage("pages.admin.sidebar.sectionsAria")} className="flex min-w-0 items-center gap-2 text-sm">
+            <div className="flex min-w-0 items-center gap-2 text-sm">
               <Link href="/admin" className="shrink-0 text-muted-foreground hover:text-foreground">Admin</Link>
               <span aria-hidden="true">/</span>
               <span className="truncate font-medium">{section ? resolveAppMessage(section.labelKey) : null}</span>
-            </nav>
+            </div>
             <AdminQuickActionsDialog />
           </header>
         ) : null}
@@ -76,6 +76,7 @@ export function AdminShell({ children }: AdminShellProps) {
                 size={LCSP_LOGO_SIZES.md}
                 label={resolveAppMessage("pages.admin.sidebar.logoLabel")}
               />
+              <div className="ml-auto shrink-0"><AdminQuickActionsDialog /></div>
             </header>
             <Sheet open={navigationOpen} onOpenChange={setNavigationOpen}>
               <SheetContent
