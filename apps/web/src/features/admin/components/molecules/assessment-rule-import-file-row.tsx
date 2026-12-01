@@ -52,6 +52,16 @@ export function AssessmentRuleImportFileRow({
           {outcome.result.excludedItems.length}
         </p>
       ) : null}
+      {outcome?.kind === "RESULT" && outcome.result.dryRun && outcome.result.imported.length ? (
+        <ul className="mt-2 divide-y rounded-md border border-border">
+          {outcome.result.imported.map((entry, index) => (
+            <li key={entry.ruleId} className="grid gap-1 px-3 py-2 sm:grid-cols-2">
+              <span className="font-medium wrap-break-word">{entry.title ?? `${t("importItems")} ${index + 1}`}</span>
+              <span className="text-muted-foreground">{t("assessmentRuleCount")}: {entry.assessmentRuleCount} · {t("revision")} {entry.revision}</span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
       {outcome?.kind === "RESULT" && outcome.result.unmatched.length ? (
         <p role="status" className="text-amber-700 dark:text-amber-300">
           {t("importUnmatched")}: {outcome.result.unmatched.length} (
