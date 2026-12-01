@@ -20,7 +20,7 @@ from evals.source_admission import validate_benchmark_case_admission
 from harness_optimization.components import Component, build_component_bundle
 from harness_optimization.registry import ResearchRegistry
 from rule_set_preparation.reviewed_eval_gate import reviewed_case_package_preflight
-from runtime_instruction_bundle import production_runtime_bundle, instruction_content_digest
+from runtime_instruction_bundle import registered_instruction_reference, instruction_content_digest
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 
@@ -47,7 +47,7 @@ def validate_research_candidate(registry: ResearchRegistry, identity: str) -> st
     if not version.parent or not version.guidance:
         raise ValueError("HARNESS_LIVE_NON_BASELINE_CANDIDATE_REQUIRED")
     parent = registry.get_version(version.parent)
-    baseline = production_runtime_bundle(fresh=True)
+    baseline = registered_instruction_reference()
     base = instruction_content_digest(baseline)
     if (parent.parent is not None or parent.guidance or parent.resolved_bundle != base
             or version.base_bundle != base or parent.base_bundle != base

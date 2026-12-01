@@ -15,7 +15,7 @@ from harness_optimization.components import (
 from middleware.approved_instructions import approved_tool_specs
 from rule_set_preparation.preparation_skills import read_preparation_skill
 from runtime_instruction_bundle import (
-    instruction_content_digest, production_runtime_bundle, root_research_instruction_scope,
+    instruction_content_digest, production_runtime_bundle, registered_instruction_reference, root_research_instruction_scope,
 )
 
 pytestmark = pytest.mark.production_instruction_bundle
@@ -23,7 +23,7 @@ pytestmark = pytest.mark.production_instruction_bundle
 
 @pytest.mark.parametrize("component", ROOT_COMPONENTS)
 def test_only_declared_component_entries_change(component):
-    baseline = production_runtime_bundle(fresh=True)
+    baseline = registered_instruction_reference()
     base = instruction_content_digest(baseline)
     candidate = build_component_bundle(baseline, base, (component,))
     assert set(component_diff(baseline, candidate)) == {edit.entry for edit in CATALOG[component]}
@@ -45,7 +45,7 @@ def test_only_declared_component_entries_change(component):
 
 
 def test_actual_skill_loader_and_subagent_contract():
-    baseline = production_runtime_bundle(fresh=True)
+    baseline = registered_instruction_reference()
     candidate = build_component_bundle(baseline, instruction_content_digest(baseline),
                                        (Component.SKILLS, Component.SUBAGENT))
     original = researcher_subagent([], middleware=())
@@ -64,7 +64,7 @@ def test_actual_skill_loader_and_subagent_contract():
 
 
 def test_tool_projection_preserves_schema_and_changes_only_selected_descriptions():
-    baseline = production_runtime_bundle(fresh=True)
+    baseline = registered_instruction_reference()
     candidate = build_component_bundle(baseline, instruction_content_digest(baseline),
                                        (Component.TOOL_GUIDANCE, Component.DELEGATION, Component.MEMORY))
     before, after = resolved_tool_hashes(baseline), resolved_tool_hashes(candidate)
@@ -81,7 +81,7 @@ def test_tool_projection_preserves_schema_and_changes_only_selected_descriptions
 
 
 def test_composition_and_invalid_mutation_fail_closed(tmp_path):
-    baseline = production_runtime_bundle(fresh=True)
+    baseline = registered_instruction_reference()
     base = instruction_content_digest(baseline)
     candidate = build_component_bundle(baseline, base, ROOT_COMPONENTS)
     assert set(component_diff(baseline, candidate)) == {
@@ -101,7 +101,7 @@ def test_composition_and_invalid_mutation_fail_closed(tmp_path):
 
 
 def test_preparation_component_inventory_is_separate():
-    baseline = production_runtime_bundle(fresh=True)
+    baseline = registered_instruction_reference()
     candidate = build_component_bundle(baseline, instruction_content_digest(baseline),
                                        PREPARATION_COMPONENTS, preparation=True)
     assert set(component_diff(baseline, candidate)) == {
@@ -122,7 +122,7 @@ def test_native_root_receipt_binds_component_guidance(tmp_path):
     from langgraph.checkpoint.memory import InMemorySaver
     from test_assessment_root_agent import FakeClient, RootScriptedModel, _run, complete_root_messages
 
-    baseline = production_runtime_bundle(fresh=True)
+    baseline = registered_instruction_reference()
     candidate = build_component_bundle(baseline, instruction_content_digest(baseline),
                                        (Component.SKILLS, Component.TOOL_GUIDANCE, Component.DELEGATION))
     with root_research_instruction_scope(candidate, instruction_content_digest(candidate)):
@@ -171,7 +171,8 @@ def test_native_component_calls_use_scoped_skills_child_and_memory(tmp_path, opt
     from test_assessment_root_agent import FakeClient, RootScriptedModel, _call, _run, complete_root_messages
     from tests.test_assessment_learning import PROPOSAL, REVIEW_KEY, signature
 
-    baseline = production_runtime_bundle(fresh=True)
+    baseline = registered_instruction_reference()
+    production_before = production_runtime_bundle(fresh=True)
     bundle = build_component_bundle(baseline, instruction_content_digest(baseline),
                                     ROOT_COMPONENTS if optimized else ())
     store = InMemoryStore()
@@ -222,7 +223,7 @@ def test_native_component_calls_use_scoped_skills_child_and_memory(tmp_path, opt
         assert root_receipt["retrieve_shared_heuristics"] == resolved_tool_hashes(bundle)["retrieve_shared_heuristics"]
         assert not model.responses
     assert [item.value for item in store.search(LEARNING_NAMESPACE)] == before
-    assert production_runtime_bundle().instruction("repository-researcher.system") == baseline.instruction("repository-researcher.system")
+    assert production_runtime_bundle().instruction("repository-researcher.system") == production_before.instruction("repository-researcher.system")
 
 
 def test_component_rehearsal_requires_local_research_scope(tmp_path):
@@ -239,13 +240,14 @@ def test_preparation_claim_author_factory_consumes_component_bundle(monkeypatch)
     import rule_set_preparation.agent as module
     from rule_set_preparation.tools import RuleSetPreparationContext
 
-    baseline = production_runtime_bundle(fresh=True)
+    baseline = registered_instruction_reference()
     candidate = build_component_bundle(baseline, instruction_content_digest(baseline),
                                        PREPARATION_COMPONENTS, preparation=True)
     monkeypatch.setattr(module, "preparation_filesystem", lambda *args, **kwargs: object())
     monkeypatch.setattr(module, "governed_summarization_middleware", lambda *args, **kwargs: object())
     context = RuleSetPreparationContext(run_id="offline", api=object(), response_language="en")
-    original = module.claim_author_subagent(context=context, model=object(), backend=object(), budget=object())
+    with root_research_instruction_scope(baseline, instruction_content_digest(baseline)):
+        original = module.claim_author_subagent(context=context, model=object(), backend=object(), budget=object())
     with root_research_instruction_scope(candidate, instruction_content_digest(candidate)):
         child = module.claim_author_subagent(context=context, model=object(), backend=object(), budget=object())
         assert candidate.instruction("claim-author.system") in child["system_prompt"]
@@ -259,7 +261,7 @@ def test_preparation_claim_author_factory_consumes_component_bundle(monkeypatch)
 def test_unified_root_composition_spans_prompt_and_components():
     from harness_optimization.components import UNIFIED_ROOT_COMPONENTS
     from harness_optimization.registry import ResearchVersion
-    baseline = production_runtime_bundle(fresh=True)
+    baseline = registered_instruction_reference()
     base = instruction_content_digest(baseline)
     candidate = build_component_bundle(baseline, base, UNIFIED_ROOT_COMPONENTS)
     assert set(component_diff(baseline, candidate)) == {

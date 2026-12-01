@@ -191,7 +191,7 @@ def run_root_probe(
         raise ValueError("ROOT_HARNESS_FIXTURE_DRIFT")
     config = RunConfig(mode="SCRIPTED", split="DEV", trials_per_case=repeats,
                        k_values=(1,), include_fault_injection=False)
-    baseline = runtime_bundle.production_runtime_bundle(fresh=True)
+    baseline = runtime_bundle.registered_instruction_reference()
     base_digest = bundle_digest(baseline)
     output_dir.mkdir(parents=True, exist_ok=False)
     results = {}

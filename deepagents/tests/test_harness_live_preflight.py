@@ -8,7 +8,7 @@ from evals.harness_live_preflight import live_readiness, validate_research_candi
 from evals.comparative_benchmark import _gold_provenance_summary
 from harness_optimization.components import Component, build_component_bundle
 from harness_optimization.registry import ResearchRegistry, ResearchVersion
-from runtime_instruction_bundle import production_runtime_bundle, instruction_content_digest
+from runtime_instruction_bundle import registered_instruction_reference, instruction_content_digest
 
 pytestmark = pytest.mark.production_instruction_bundle
 
@@ -34,7 +34,7 @@ def test_seeded_reviewer_sentinel_is_not_independent_review():
 
 @pytest.mark.parametrize("preparation", [False, True])
 def test_exact_registry_replay_does_not_authorize_live(tmp_path, preparation):
-    baseline = production_runtime_bundle(fresh=True)
+    baseline = registered_instruction_reference()
     base = instruction_content_digest(baseline)
     component = Component.PREPARATION_SKILLS if preparation else Component.SKILLS
     candidate = build_component_bundle(baseline, base, (component,), preparation=preparation)

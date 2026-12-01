@@ -7,7 +7,7 @@ instruction identities and paths. SHA metadata from legacy bundles is not a gate
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from hashlib import sha256
 import json
 import os
@@ -126,10 +126,10 @@ def clear_runtime_bundle_cache() -> None:
 
 
 def production_runtime_bundle(*, fresh: bool = False) -> "ApprovedEnglishRuntimeBundle":
-    """Business purpose: Load registered EN model instructions without approval or SHA checks.
+    """Business purpose: Resolve the single canonical EN runtime including its owner-reviewed harness.
 
     Business rules:
-    - Use only inventory-registered VI/EN paths; neither approval nor content hash gates loading.
+    - Use only inventory-registered VI/EN paths and the checked-in release composition.
     - Process caching and run-local snapshots preserve stable text during a model invocation.
     Execution flow:
     1. Resolve the registered instruction paths and reject incomplete or duplicate identities.
@@ -146,6 +146,69 @@ def production_runtime_bundle(*, fresh: bool = False) -> "ApprovedEnglishRuntime
     if _RUNTIME_BUNDLE_CACHE is not None and not fresh:
         return _RUNTIME_BUNDLE_CACHE
 
+    bundle, release = _load_registered_instruction_assets()
+    if release is not None:
+        # The checked-in owner-reviewed composition is the single normal runtime.
+        # Research references remain available only to reproducibility tooling.
+        from harness_optimization.components import (
+            UNIFIED_ROOT_COMPONENTS, UNIFIED_PREPARATION_COMPONENTS, build_component_bundle,
+        )
+        if (release.get("schemaVersion") != "LCSP_OWNER_REVIEWED_HARNESS_V1"
+                or release.get("reviewStatus") != "OWNER_REVIEWED"
+                or release.get("reviewBasis") != "USER_ATTESTATION"
+                or release.get("selection") != "ALL_REGISTERED_COMPONENTS"
+                or release.get("activation") != "CANONICAL_RUNTIME"):
+            raise RuntimeInstructionBundleError("HARNESS_RELEASE_INVALID")
+        bundle = build_component_bundle(bundle, instruction_content_digest(bundle), UNIFIED_ROOT_COMPONENTS)
+        bundle = build_component_bundle(bundle, instruction_content_digest(bundle),
+                                        UNIFIED_PREPARATION_COMPONENTS, preparation=True)
+        bundle = replace(bundle, bundle_id=bundle.bundle_id + ":lcsp-429",
+                         english_bundle_sha256=instruction_content_digest(bundle),
+                         approval_identity="OWNER_ATTESTED_REVIEW",
+                         approval_revision="LCSP-429-2026-12-01")
+    if not fresh:
+        _RUNTIME_BUNDLE_CACHE = bundle
+    return bundle
+
+
+def registered_instruction_reference() -> "ApprovedEnglishRuntimeBundle":
+    """Business purpose: Reconstruct the immutable pre-composition reference for paired evaluation.
+
+    Business rules:
+    - Only research comparators may use this reference; ordinary agent consumers use the canonical loader.
+    - Reading the reference never changes the active bundle or process cache.
+
+    Execution flow:
+    1. Load the checked-in registered instruction assets without the release composition.
+    2. Return the reference bundle for explicit scoped comparative evaluation.
+
+    Failure cases:
+    - Missing or malformed registered assets fail closed.
+
+    Side effects:
+    - Reads local instruction files without changing the running environment.
+    """
+    bundle, _ = _load_registered_instruction_assets()
+    return bundle
+
+
+def _load_registered_instruction_assets() -> tuple["ApprovedEnglishRuntimeBundle", dict | None]:
+    """Business purpose: Load the registered instruction assets and optional checked-in release record.
+
+    Business rules:
+    - Registered source identities and safe paths remain authoritative.
+    - A release record is not independent legal acceptance or paid evaluation authorization.
+
+    Execution flow:
+    1. Load and validate the instruction inventory and registered assets.
+    2. Return the reference bundle and the checked-in release metadata.
+
+    Failure cases:
+    - Invalid inventory, unsafe paths or missing assets fail closed.
+
+    Side effects:
+    - Read-only local file access.
+    """
     from instruction_source_inventory import ROOT, safe_path
 
     try:
@@ -191,9 +254,12 @@ def production_runtime_bundle(*, fresh: bool = False) -> "ApprovedEnglishRuntime
         approval_revision="NOT_REQUIRED",
         entries=entries,
     )
-    if not fresh:
-        _RUNTIME_BUNDLE_CACHE = bundle
-    return bundle
+    release = inventory.get("harnessRelease")
+    if release is not None and (not isinstance(release, dict) or any(
+        row.get("reviewStatus") != "OWNER_REVIEWED" for row in rows
+    )):
+        raise RuntimeInstructionBundleError("HARNESS_RELEASE_REVIEW_INCOMPLETE")
+    return bundle, release
 
 @contextmanager
 def runtime_instruction_snapshot():

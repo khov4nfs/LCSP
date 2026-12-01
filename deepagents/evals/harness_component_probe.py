@@ -18,7 +18,7 @@ from harness_optimization.components import (
 )
 from middleware.approved_instructions import approved_tool_specs
 from runtime_instruction_bundle import (
-    instruction_content_digest, production_runtime_bundle, root_research_instruction_scope,
+    instruction_content_digest, registered_instruction_reference, root_research_instruction_scope,
 )
 
 # Fixed code surfaces are fingerprinted for the experiment; no editor can modify them.
@@ -88,7 +88,7 @@ def run_component_probe(output_dir: Path, *, repeats: int = 1,
         raise ValueError("HARNESS_COMPONENT_FIXTURE_DRIFT")
     config = RunConfig(mode="SCRIPTED", split="DEV", trials_per_case=repeats,
                        k_values=(1,), include_fault_injection=False)
-    baseline = production_runtime_bundle(fresh=True)
+    baseline = registered_instruction_reference()
     baseline_digest = instruction_content_digest(baseline)
     protected = {path: digest((DEEPAGENTS_ROOT / path).read_bytes()) for path in PROTECTED_FILES}
     base_tools = resolved_tool_hashes(baseline)

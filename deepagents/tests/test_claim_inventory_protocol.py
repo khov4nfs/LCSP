@@ -418,7 +418,7 @@ def test_harness_preparation_native_authoring_rehearsal(seed, tmp_path, monkeypa
     from evals.run_manifest import digest
     from harness_optimization.components import UNIFIED_PREPARATION_COMPONENTS, build_component_bundle
     from runtime_instruction_bundle import (
-        production_runtime_bundle, instruction_content_digest, root_research_instruction_scope,
+        production_runtime_bundle, registered_instruction_reference, instruction_content_digest, root_research_instruction_scope,
     )
 
     seed, recorded_ctx, tools, _ = runtime(seed)
@@ -448,7 +448,8 @@ def test_harness_preparation_native_authoring_rehearsal(seed, tmp_path, monkeypa
     discover(seed, ctx, current)
     assert call(current, "finalize_semantic_claim_inventory")["outcome"] == "PASSED"
     frozen = deepcopy(ctx.inventory.frozen)
-    baseline = production_runtime_bundle(fresh=True)
+    baseline = registered_instruction_reference()
+    production_before = production_runtime_bundle(fresh=True)
     candidate = build_component_bundle(
         baseline, instruction_content_digest(baseline),
         UNIFIED_PREPARATION_COMPONENTS if optimized else (), preparation=True,
@@ -467,4 +468,4 @@ def test_harness_preparation_native_authoring_rehearsal(seed, tmp_path, monkeypa
                    for receipt in ctx.model_facing_manifests.values())
     assert ctx.submission and api.submitted["claimInventory"]["revision"] == 1
     assert ctx.inventory.frozen == frozen and ctx.inventory.phase == "COMPLETION"
-    assert production_runtime_bundle().instruction("preparation.authoring") == baseline.instruction("preparation.authoring")
+    assert production_runtime_bundle().instruction("preparation.authoring") == production_before.instruction("preparation.authoring")

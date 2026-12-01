@@ -138,3 +138,12 @@ uv run pytest tests/test_harness_production_validation.py -v
 ```
 
 Owner review is not a claim of independently verified semantic quality. Direct production testing requires deployment through the existing main/develop workflow, a dedicated authorized test assessment/source, normal provider and server-side paid admission, and no changes to customer data. This PR does not yet dispatch production requests or activate a candidate. Existing P12/P19 research-specific LIVE policies are not bypassed. No actual LIVE cost or production result is claimed.
+
+
+## Owner-reviewed canonical production release — 2026-12-01
+
+The user explicitly attested review of the Harness² changes and requested testing using the normal production runtime. LCSP-429 records that attestation as OWNER_REVIEWED for the 63 registered instruction entries. All 12 checked-in Root and Preparation intervention families are composed by the canonical instruction loader; no environment-specific DEV/production switch or candidate selection flag is required for ordinary agent execution. The existing registered source files remain the comparison reference, and the scoped research runner still uses isolated paired trials. This changes the selected runtime guidance by explicit owner direction, not by automated promotion or a claimed improvement in benchmark results.
+
+The release composition does not change legal scope, legal source authority, tool schemas or permissions, provider policy, or signed shared-memory promotion. The dataset DEV/HOLDOUT partition is an evaluation control rather than a deployment environment; it remains intact for independent evaluation. The complete owner-reviewed production diagnostic inventory uses ALL cases without selecting historical splits. Owner attestation does not fabricate expert review receipts or authorize unlimited paid comparative experiments. The normal deployment path must pass CI and deploy in data-preserving mode; no production deployment or successful test is inferred from a commit.
+
+Rollback is a code-reviewed revert of the release record/composition, followed by the normal data-preserving deployment. No automatic production writes to the registry or promotion of later experiment candidates are enabled.
