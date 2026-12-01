@@ -546,6 +546,7 @@ describe("PreparationRuleService.importAssessmentRules", () => {
     expect(result.imported).toEqual([
       {
         ruleId,
+        title: input.title,
         resultId: uuid(7),
         revision: 1,
         assessmentRuleCount: 1,
@@ -710,6 +711,7 @@ describe("PreparationRuleService.importAssessmentRules", () => {
     expect(result.imported).toEqual([
       {
         ruleId,
+        title: input.title,
         resultId: null,
         revision: 1,
         assessmentRuleCount: 1,
