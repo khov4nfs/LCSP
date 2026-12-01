@@ -37,6 +37,8 @@ printf 'LCSP startup and runtime log: %s/%s\n' "$PWD" "$log_file"
 exec > >(tee -a "$log_file") 2>&1
 
 # Compose owns the PostgreSQL container; its health check gates migrations.
+# Refuse a duplicate stack before any shared packages are rebuilt.
+node scripts/run.mjs dev_preflight
 docker compose -f fogewise-dev-launchers/common/docker-compose.local-infra.yml \
   --env-file fogewise-dev-launchers/common/.env up -d --wait
 pnpm run prepare:cli

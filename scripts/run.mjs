@@ -177,6 +177,8 @@ const targets = {
     args: ["--dir", "apps/api", "start:dev"],
     env: devApiEnv(rootEnv),
     description: "Start NestJS API in watch mode",
+    // A second Nest watch process would write to the same build output.
+    healthPort: Number(rootEnv.PORT ?? process.env.PORT ?? "3000"),
   },
   api_docker_workers: {
     cwd: repoRoot,
@@ -194,6 +196,8 @@ const targets = {
       PORT: rootEnv.NEXT_PORT ?? "3000",
     },
     description: "Start Next.js web app in dev mode",
+    // Refuse a duplicate web launcher before it can start another Nest watch.
+    healthPort: Number(rootEnv.NEXT_PORT ?? "3000"),
   },
   phoenix: {
     cwd: repoRoot,
@@ -346,6 +350,12 @@ async function main() {
   if (selection === "dev_stop") {
     stopDevProcesses();
     process.exit(0);
+  }
+
+  // Let the full launcher reject duplicate services before running build steps.
+  if (selection === "dev_preflight") {
+    assertPortsAvailable(groups.dev);
+    return;
   }
 
   if (selection in groups) {
@@ -655,18 +665,19 @@ async function runGroup(name) {
     }
   }
 
+  // Reject occupied ports before stale-process cleanup can affect the running stack.
+  assertPortsAvailable(longRunningMembers);
+
   if (longRunningMembers.includes("agent_runtime")) {
     prepareAgentRuntime();
   }
-
-  assertPortsAvailable(longRunningMembers);
 
   let agentGenerationStartedAt;
   for (const member of longRunningMembers) {
     let target = targets[member];
     if (member === "agent_runtime") {
       if (longRunningMembers.includes("api")) {
-        const apiPort = Number(rootEnv.PORT ?? process.env.PORT ?? "3000");
+        const apiPort = targets.api.healthPort;
         try {
           await waitForPort("127.0.0.1", apiPort, "NestJS API", 90_000);
         } catch (error) {

@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
+import net from "node:net";
+import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 
 const source = await readFile(new URL("./run.mjs", import.meta.url), "utf8");
@@ -67,9 +70,26 @@ test("the full dev scope leaves heap headroom for Nest watch and runtime", () =>
 test("local native runs and recovery start only after Nest accepts callbacks", () => {
   const group = source.slice(source.indexOf("async function runGroup("));
   const nativeStartup = group.slice(group.indexOf('if (member === "agent_runtime")'), group.indexOf("cleanupDockerWorkerContainer(target)"));
-  // The API uses a TCP port rather than the 1–64 worker count range.
-  assert.ok(nativeStartup.includes("const apiPort = Number("));
+  // The readiness gate and duplicate-launch preflight must use the same port.
+  assert.ok(nativeStartup.includes("const apiPort = targets.api.healthPort"));
   assert.ok(nativeStartup.includes('await waitForPort("127.0.0.1", apiPort'));
+});
+
+test("a second full launch rejects an occupied API port before building", {
+  skip: process.platform !== "linux" || spawnSync("ss", ["-ltn"]).status !== 0,
+}, async (t) => {
+  const listener = net.createServer();
+  await new Promise((resolve, reject) => {
+    listener.once("error", reject);
+    listener.listen(0, "127.0.0.1", resolve);
+  });
+  t.after(() => listener.close());
+  const port = listener.address().port;
+  const result = spawnSync(process.execPath, [
+    fileURLToPath(new URL("./run.mjs", import.meta.url)), "dev_preflight",
+  ], { env: { ...process.env, PORT: String(port) }, encoding: "utf8" });
+  assert.equal(result.status, 1);
+  assert.ok(result.stderr.includes(`target=api health_port=${port}`));
 });
 
 
