@@ -34,7 +34,7 @@ import {
   buildLegalRulePresentationModel,
   extractLegalDocumentNumber,
 } from "../src/features/assessment-runtime/utils/legal-rule-presentation.ts";
-import { render, settle, installFetch } from "./support/dom.ts";
+import { click, render, settle, installFetch } from "./support/dom.ts";
 import {
   ASSESSMENT_ID,
   COMMIT,
@@ -777,15 +777,27 @@ test("UI-03, UI-05, UI-06, UI-07, UI-09: ConversationDecisionTurn renders the en
     const output = view.querySelector('[data-slot="legal-rule-output"]');
     assert.ok(output, "LegalRuleOutput must be rendered");
 
-    // 2. Step flow rendered
-    const stepFlow = view.querySelector('[data-slot="compliance-step-flow"]');
-    assert.ok(stepFlow, "Visual compliance step flow must be present");
-    assert.match(stepFlow.textContent ?? "", /Rule/);
-    assert.match(stepFlow.textContent ?? "", /Applicability/);
-    assert.match(stepFlow.textContent ?? "", /Obligation/);
-    assert.match(stepFlow.textContent ?? "", /Compliance/);
-    assert.match(stepFlow.textContent ?? "", /Evidence/);
-    assert.match(stepFlow.textContent ?? "", /Conclusion/);
+    // 2. One navigation row: the redundant six-step flow is gone; the four detail toggles are a labelled group
+    assert.equal(
+      view.querySelector('[data-slot="compliance-step-flow"]'),
+      null,
+      "the six-step flow duplicated the four detail buttons",
+    );
+    assert.equal(view.querySelector('[role="tablist"]'), null);
+    const detailGroup = view.querySelector('[role="group"]');
+    assert.ok(detailGroup, "the four detail buttons form a labelled group");
+    const toggles = detailGroup.querySelectorAll("button[aria-expanded]");
+    assert.equal(toggles.length, 4);
+    assert.ok(
+      [...toggles].every(
+        (button) => button.getAttribute("aria-expanded") === "false",
+      ),
+    );
+    const evidenceToggle = toggles[0];
+    assert.ok(evidenceToggle);
+    click(evidenceToggle);
+    assert.equal(evidenceToggle.getAttribute("aria-expanded"), "true");
+    click(evidenceToggle);
 
     // 3. Raw Legal Rule Viewer
     const rawViewer = view.querySelector('[data-slot="raw-legal-rule-viewer"]');

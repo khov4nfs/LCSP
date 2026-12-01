@@ -389,7 +389,7 @@ export function hasWorkflowActivationSnapshotDrifted(
  * Side effects:
  * - Pure classification; backend official corpus validation stays authoritative.
  */
-export function classifyLegalCorpusProvenance(
+export function classifyLegalSourceProvenance(
   documentIds: readonly string[],
 ): LegalProvenanceState {
   const tokens = documentIds

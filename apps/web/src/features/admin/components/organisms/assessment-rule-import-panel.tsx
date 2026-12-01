@@ -37,7 +37,7 @@ import { catalogMessage as t } from "../../utils/legal-rule-catalog-message";
 import {
   buildImportCheckSnapshotKey,
   buildSelectedActivationManifest,
-  classifyLegalCorpusProvenance,
+  classifyLegalSourceProvenance,
   collectImportedCandidates,
   hasImportActivationSnapshotDrifted,
   LEGAL_PROVENANCE_STATES,
@@ -158,7 +158,7 @@ export function AssessmentRuleImportPanel({
           ])
         : [],
     );
-    return classifyLegalCorpusProvenance(docIds);
+    return classifyLegalSourceProvenance(docIds);
   }, [parsed]);
 
   const allReady = parsed.length > 0 && parsed.every((item) => item.ok);

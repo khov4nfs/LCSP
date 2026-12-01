@@ -18,6 +18,8 @@ import {
 } from "@lcsp/contracts/github-integration";
 import type { LegalRuleEvidenceItem } from "../../types/legal-rule-output.types";
 import { copy } from "../../utils/conversation-copy";
+import { summarizeSearchEvidence } from "../../utils/search-evidence-presentation";
+import { SearchEvidenceSummaryView } from "./search-evidence-summary";
 
 type EvidenceRelationshipViewerProps = {
   evidenceList: LegalRuleEvidenceItem[];
@@ -119,7 +121,8 @@ export function EvidenceRelationshipViewer({
                     <span className="font-mono text-xs font-semibold text-foreground break-all">
                       {item.path}
                     </span>
-                  ) : (
+                  ) : item.type ===
+                    ASSESSMENT_EVIDENCE_TYPES.SEARCH_COVERAGE ? null : (
                     <span className="text-xs font-medium text-foreground">
                       {copy("decision.evidenceArtifact")}
                     </span>
@@ -141,7 +144,7 @@ export function EvidenceRelationshipViewer({
                       rel="noopener noreferrer"
                       className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs text-muted-foreground hover:bg-accent hover:text-accent-foreground"
                     >
-                      <span>{copy("viewOriginalFile")}</span>
+                      <span>{copy("decision.viewOriginalFile")}</span>
                       <ArrowUpRightIcon className="size-3" aria-hidden="true" />
                     </a>
                   ) : null}
@@ -178,9 +181,11 @@ export function EvidenceRelationshipViewer({
               </div>
 
               {/* Role in Compliance Assessment */}
-              <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                <span className="font-medium text-foreground">{copy("decision.evidenceRole")}:</span>
-                <span>{item.role}</span>
+              <div className="flex items-start gap-2 text-xs text-muted-foreground">
+                <span className="shrink-0 font-medium text-foreground">
+                  {copy("decision.evidenceRole")}:
+                </span>
+                <span className="line-clamp-2">{item.role}</span>
               </div>
 
               {/* Code Excerpt or Inspection Scopes */}
@@ -190,25 +195,16 @@ export function EvidenceRelationshipViewer({
                 </div>
               )}
 
-              {/* Search coverage scopes and queries */}
-              {item.scopes && item.scopes.length > 0 && (
-                <div className="text-xs text-muted-foreground">
-                  <span className="font-medium">{copy("decision.searchScopes")} </span>
-                  <span className="font-mono">{item.scopes.join(", ")}</span>
-                </div>
-              )}
-
-              {item.queries && item.queries.length > 0 && (
-                <div className="flex flex-col gap-1 text-xs">
-                  {item.queries.map((q, qIdx) => (
-                    <div key={qIdx} className="flex items-center gap-2 font-mono text-xs text-muted-foreground">
-                      <span className="font-semibold text-primary">{q.tool}:</span>
-                      <span className="truncate">&quot;{q.query}&quot;</span>
-                      <span>({copy("decision.searchResults", { count: q.resultCount })})</span>
-                    </div>
-                  ))}
-                </div>
-              )}
+              {/* Customer-readable search summary: no raw tool names, empty searches collapsed. */}
+              {(item.scopes?.length ?? 0) > 0 ||
+              (item.queries?.length ?? 0) > 0 ? (
+                <SearchEvidenceSummaryView
+                  summary={summarizeSearchEvidence({
+                    scopes: item.scopes,
+                    queries: item.queries,
+                  })}
+                />
+              ) : null}
             </li>
           );
         })}

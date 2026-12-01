@@ -155,6 +155,32 @@ export function extractLegalDocumentNumber(
 }
 
 /**
+ * Business purpose: Tell the customer what an evidence item contributes, in the words of the criterion it supports rather than an internal identifier.
+ *
+ * Business rules:
+ * - A supported criterion is described by its own rationale text; the criterion identifier is never shown.
+ * - An item with no supported criterion, or whose criterion has no readable rationale, is described as supporting the overall assessment.
+ *
+ * Execution flow:
+ * 1. Trim the supported criterion's rationale.
+ * 2. Return the localized "supports criterion" sentence with that text, or the generic role when there is none.
+ *
+ * Failure cases:
+ * - A missing criterion or blank rationale falls back to the generic role text; nothing throws.
+ *
+ * Side effects:
+ * - Pure: it reads the active locale for copy and returns a string; nothing is stored or sent.
+ */
+export function evidenceRoleText(
+  criterion: { rationale: string } | undefined,
+): string {
+  const rationale = criterion?.rationale.trim() ?? "";
+  return rationale
+    ? copy("decision.evidenceRoleSupported", { criterion: rationale })
+    : copy("decision.evidenceRoleGeneral");
+}
+
+/**
  * Business purpose:
  * Transform raw decision record, rule catalog, legal library, and provenance into an Enterprise LegalTech presentation model.
  *
@@ -281,6 +307,9 @@ export function buildLegalRulePresentationModel(params: {
   // Evidence mapping
   const evidenceList: LegalRuleEvidenceItem[] = [];
   const criterionToEvidenceMap = new Map<string, string>();
+  const criterionById = new Map(
+    decision.criteria.map((criterion) => [criterion.criterionId, criterion]),
+  );
   for (const crit of decision.criteria) {
     for (const ref of crit.references) {
       if (ref.type === "ASSESSMENT_EVIDENCE") {
@@ -304,7 +333,7 @@ export function buildLegalRulePresentationModel(params: {
           startLine?: number;
           endLine?: number;
           excerpt?: string;
-          scopes?: Array<{ kind: string; path: string }>;
+          scopes?: Array<string | { kind?: string; path?: string } | null>;
           queries?: Array<{ tool: string; query: string; resultCount: number }>;
         };
         evidenceList.push({
@@ -315,14 +344,20 @@ export function buildLegalRulePresentationModel(params: {
           startLine: payload.startLine ?? null,
           endLine: payload.endLine ?? null,
           excerpt: payload.excerpt ?? null,
-          role: supportedCriterionId
-            ? copy("decision.evidenceRoleSupported", {
-                criterion: supportedCriterionId,
-              })
-            : copy("decision.evidenceRoleGeneral"),
+          role: evidenceRoleText(
+            supportedCriterionId
+              ? criterionById.get(supportedCriterionId)
+              : undefined,
+          ),
           supportedCriterionId,
           queries: payload.queries ?? null,
-          scopes: payload.scopes ? payload.scopes.map((s) => s.path) : null,
+          // Tolerate legacy/malformed shapes; summarizeSearchEvidence drops non-text entries,
+          // so a missing path is carried through as-is (hence the cast) rather than invented.
+          scopes: Array.isArray(payload.scopes)
+            ? (payload.scopes.map((s) =>
+                typeof s === "string" ? s : s?.path,
+              ) as string[])
+            : null,
         });
       } else {
         evidenceList.push({
@@ -333,11 +368,11 @@ export function buildLegalRulePresentationModel(params: {
           startLine: null,
           endLine: null,
           excerpt: null,
-          role: supportedCriterionId
-            ? copy("decision.evidenceRoleSupported", {
-                criterion: supportedCriterionId,
-              })
-            : copy("decision.evidenceRoleGeneral"),
+          role: evidenceRoleText(
+            supportedCriterionId
+              ? criterionById.get(supportedCriterionId)
+              : undefined,
+          ),
           supportedCriterionId,
           queries: null,
           scopes: null,

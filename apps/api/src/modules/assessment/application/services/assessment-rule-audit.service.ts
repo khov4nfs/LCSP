@@ -58,6 +58,7 @@ import {
   verifyAndProjectPinnedChunk,
   type PinnedProvenanceChunkInput,
 } from "../../infrastructure/persistence/pinned-legal-citation.helper.js";
+import { legalIntentForDisplay } from "./legal-intent-display.js";
 
 const ORCHESTRATOR = {
   id: AUDIT_ACTOR_IDS.assessmentOrchestrator,
@@ -472,7 +473,12 @@ export class AssessmentRuleAuditService {
             assessmentRuleId: rule.assessmentRuleId,
             assessmentRuleVersion: rule.assessmentRuleVersion,
             concept: rule.concept,
-            summary: rule.legalIntent,
+            summary: legalIntentForDisplay(
+              rule.legalIntent,
+              rule.legalRequirementLinks.map(
+                (link) => link.legalRequirement.legalRequirementId,
+              ),
+            ),
             legalRequirements: rule.legalRequirementLinks.map((link) => ({
               legalRequirementId: link.legalRequirement.legalRequirementId,
               title: link.legalRequirement.title,

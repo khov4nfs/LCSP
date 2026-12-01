@@ -253,7 +253,7 @@ test("the accepted answer stays in the thread, coherent after a reload", () => {
   const bubble = first.querySelector('[data-role="user"]');
   assert.ok(bubble);
   assert.equal(bubble.textContent?.trim(), "YouYes");
-  assert.equal(first.querySelectorAll("button").length, 0, "no stale answer control after the answer");
+  assert.equal([...first.querySelectorAll("button")].filter((button) => !button.closest('[data-slot="technical-details"]')).length, 0, "no stale answer control after the answer");
   assert.equal(reloaded.innerHTML, first.innerHTML, "live view and reload share one projection");
 });
 

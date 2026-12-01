@@ -12,6 +12,7 @@ import {
   RULE_DECISION_REFERENCE_TYPES,
   assessmentEventSchema,
   type AgentExecutionState,
+  type AssessmentActivityDetail,
   type AssessmentEvent,
   type AssessmentLifecycleState,
   type HumanResolutionRequestStatus,
@@ -74,6 +75,7 @@ export const events = {
     seconds: number,
     fromState: AgentExecutionState,
     toState: AgentExecutionState,
+    reason?: string,
   ): AssessmentEvent {
     return assessmentEventSchema.parse({
       eventId: uuid(sequence),
@@ -84,7 +86,7 @@ export const events = {
       actorType: ASSESSMENT_EVENT_ACTOR_TYPES.RUNTIME,
       executionId: EXECUTION_ID,
       eventType: AGENTIC_ASSESSMENT_EVENT_TYPES.EXECUTION_STATE_CHANGED,
-      payload: { fromState, toState },
+      payload: { fromState, toState, ...(reason ? { reason } : {}) },
     });
   },
   activity(
@@ -92,6 +94,7 @@ export const events = {
     seconds: number,
     labelKey: string,
     usage?: { id: string; input: number; output: number },
+    detail?: AssessmentActivityDetail,
   ): AssessmentEvent {
     return assessmentEventSchema.parse({
       eventId: uuid(sequence),
@@ -102,7 +105,11 @@ export const events = {
       actorType: ASSESSMENT_EVENT_ACTOR_TYPES.ASSESSMENT_ROOT,
       executionId: EXECUTION_ID,
       eventType: AGENTIC_ASSESSMENT_EVENT_TYPES.ACTIVITY_RECORDED,
-      payload: { kind: "MODEL", labelKey },
+      payload: {
+        kind: detail?.toolCategory ? "TOOL" : "MODEL",
+        labelKey,
+        ...(detail ? { detail } : {}),
+      },
       ...(usage
         ? {
             tokenUsage: {
