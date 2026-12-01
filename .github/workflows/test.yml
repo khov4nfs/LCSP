@@ -557,18 +557,11 @@ jobs:
           cache-dependency-path: deepagents/pyproject.toml
 
       - name: Install dependencies
-        # Replay the verified legal extraction with the PDF parser version in uv.lock.
+        # Why: Lock all Python worker dependencies (including langgraph & pypdf) to uv.lock so PyPI releases cannot drift CI.
         run: |
-          python - <<'PY'
-          import subprocess
-          import sys
-          import tomllib
-
-          with open("uv.lock", "rb") as lockfile:
-              packages = tomllib.load(lockfile)["package"]
-          pdf_parser = next(package["version"] for package in packages if package["name"] == "pypdf")
-          subprocess.run([sys.executable, "-m", "pip", "install", "-e", ".[dev]", f"pypdf=={pdf_parser}"], check=True)
-          PY
+          python -m pip install uv==0.10.6
+          uv sync --frozen --extra dev
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
 
       # Python/API parity tests run the API's TypeScript domain code through `pnpm exec tsx`.
       - uses: pnpm/action-setup@v4
