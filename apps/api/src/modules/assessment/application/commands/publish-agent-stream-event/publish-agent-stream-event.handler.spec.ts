@@ -160,11 +160,14 @@ describe("Root stream execution authorization", () => {
     [" src/retention/policy.ts ", "src/retention/policy.ts"],
   ])("projects only the approved tool target %p", async (target, expected) => {
     const { handler, publish, append } = fixture();
-    publish.mockImplementation(async (input) => ({
-      ...input,
-      eventId: "transport-event",
-      data: sanitizeAgentStreamValue(input.data),
-    }) as never);
+    // Keep the publisher's Promise contract while applying the sanitizer synchronously.
+    publish.mockImplementation((input) =>
+      Promise.resolve({
+        ...input,
+        eventId: "transport-event",
+        data: sanitizeAgentStreamValue(input.data),
+      } as never),
+    );
 
     await handler.execute(
       new PublishAgentStreamEventCommand(
