@@ -63,7 +63,7 @@ import { LegalRuleSourcePickerDialog } from "./legal-rule-source-picker-dialog";
 /**
  * Business purpose: Build a Preparation Rule Set from explicitly selected canonical rules after chunking.
  * Business rules:
- * - No rule starts selected; build and activation selections persist across server pages/filters. The normal list exposes Preparation selection, while the prepared-with-rules filter exposes activation selection, so each row has one action-specific checkbox.
+ * - No rule starts selected. Build and activation selections persist across server pages and filters. The toolbar and the state filter open the same activation selection mode.
  * - Assessment Rule filtering and activation candidates reflect only current successful persisted outputs. Selecting all in activation mode includes every matching page.
  * Execution flow:
  * 1. Choose/edit the catalog
@@ -482,6 +482,23 @@ export function LegalRuleCatalogWorkflow({
     }
   }
 
+  /**
+   * Business purpose: Let an admin reach prepared results for activation from the toolbar or state filter.
+   * Business rules:
+   * - Preserve search and both existing selections. Activation mode uses the server's prepared-with-results filter.
+   * Execution flow:
+   * 1. Apply the selected preparation state and return to the first matching page.
+   * Failure cases:
+   * - An unrecognized filter leaves the current filter intact.
+   * Side effects:
+   * - Updates the list query. Publication requires a separate confirmation.
+   */
+  function changePreparationFilter(value: string | null) {
+    // Share filter and pagination behavior across both entry points.
+    setFilters((current) => selectLegalRulePreparationFilter(current, value));
+    setPage(1);
+  }
+
   return (
     <section
       className="min-w-0 space-y-4 rounded-xl border-l-4 border-primary bg-card p-4 shadow-sm sm:p-6"
@@ -633,12 +650,7 @@ export function LegalRuleCatalogWorkflow({
                       ? LEGAL_RULE_FILTER_PREPARED_WITH_ASSESSMENT_RULES
                       : (filters.state ?? LEGAL_RULE_FILTER_ALL)
                   }
-                  onValueChange={(value) => {
-                    setFilters((current) =>
-                      selectLegalRulePreparationFilter(current, value),
-                    );
-                    setPage(1);
-                  }}
+                  onValueChange={changePreparationFilter}
                 >
                   <SelectTrigger aria-label={t("status")}>
                     <SelectValue>
@@ -708,7 +720,20 @@ export function LegalRuleCatalogWorkflow({
                   {busy ? t("loading") : t("prepare")}
                 </Button>
               ) : null}
-              {selectingForActivation ? (
+              {!selectingForActivation ? (
+                // Expose activation from the default view without submitting a publication.
+                <Button
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() =>
+                    changePreparationFilter(
+                      LEGAL_RULE_FILTER_PREPARED_WITH_ASSESSMENT_RULES,
+                    )
+                  }
+                >
+                  {t("choosePreparedRulesToActivate")}
+                </Button>
+              ) : (
                 <Button
                   variant="destructive"
                   disabled={
@@ -720,7 +745,7 @@ export function LegalRuleCatalogWorkflow({
                 >
                   {t("activateSelectedAssessmentRules")}
                 </Button>
-              ) : null}
+              )}
             </div>
             {activationSelection.size ? (
               <p className="text-sm text-muted-foreground" role="status">
