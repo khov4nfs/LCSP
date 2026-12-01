@@ -772,3 +772,45 @@ test("a run that starts with a failed tool still opens a work group with no coun
   assert.deepEqual(turn.steps, []);
   assert.equal(turn.technical.length, 1);
 });
+
+test("a rule investigation start carries its rule and the concept from coverage into the work disclosure", () => {
+  const [turn] = work(
+    projectConversation({
+      assessmentId: ASSESSMENT_ID,
+      events: [
+        events.lifecycle(1, 0, LIFE.PREPARING, LIFE.ACTIVE),
+        events.execution(2, 0, EXEC.QUEUED, EXEC.RUNNING),
+        events.activity(3, 2, LABEL.ROOT_STARTED),
+        events.activity(
+          4,
+          4,
+          LABEL.RULE_INVESTIGATION_STARTED,
+          undefined,
+          undefined,
+          "ER-RET",
+        ),
+        events.activity(
+          5,
+          6,
+          LABEL.RULE_INVESTIGATION_STARTED,
+          undefined,
+          undefined,
+          "ER-UNKNOWN",
+        ),
+      ],
+      detail: detail({ lifecycle: LIFE.ACTIVE, execution: EXEC.RUNNING }),
+      requests: [],
+      repository: REPOSITORY,
+    }).turns,
+  );
+  assert.ok(turn);
+  assert.deepEqual(
+    turn.technical
+      .filter((event) => event.assessmentRuleId)
+      .map((event) => [event.assessmentRuleId, event.ruleConcept]),
+    [
+      ["ER-RET", "Notice retention"],
+      ["ER-UNKNOWN", null],
+    ],
+  );
+});

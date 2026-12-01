@@ -112,3 +112,8 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: Importing shared pytest helpers in the subprocess removed environment names present in the developer's dotenv, including the fixture encryption key. A path override alone could not restore startup.
 - **Resolution & Invariant**: Provide the fixture key and a disposable encrypted recovery path after importing helpers. Keep the exact model route at both sides of HTTP and assert the real admission, consume, provider sequence. The local PostgreSQL billing admission suite passed with these bindings.
 
+### [2026-12-01] [ASSESSMENT/STREAM-TARGET-REDACTION] Validate technical targets before publication
+- **Context / Symptom**: A repository step could record a partial target or a redaction marker as a customer-facing search string.
+- **Root Cause**: Canonical projection decided whether to keep the target after worker truncation or generic stream redaction had already transformed it.
+- **Resolution & Invariant**: Check recognized credentials against the full value before worker truncation, and validate the target before API publication. Regression tests assert the target is absent from both stream data and canonical detail while duration and result count survive.
+

@@ -115,3 +115,104 @@ describe("buildActivityDetail", () => {
     });
   });
 });
+
+describe("buildActivityDetail target", () => {
+  it.each([
+    ["read_file", "src/auth/session.ts"],
+    ["ls", "src/auth"],
+    ["glob", "**/*.ts"],
+    ["grep", "retention"],
+    ["search_code_text", "retention days"],
+  ])("keeps the target of %p", (toolName, target) => {
+    expect(
+      tool(toolName, ASSESSMENT_ACTIVITY_OUTCOMES.COMPLETED, { target })
+        ?.target,
+    ).toBe(target);
+  });
+
+  it.each([
+    "search_code_graph",
+    "trace_call_path",
+    "get_repository_architecture",
+    "something_new",
+  ])("never carries a target for %p", (toolName) => {
+    expect(
+      tool(toolName, ASSESSMENT_ACTIVITY_OUTCOMES.COMPLETED, {
+        target: "src/auth/session.ts",
+      })?.target,
+    ).toBeUndefined();
+  });
+
+  it("never carries a target on a model call", () => {
+    expect(
+      buildActivityDetail({
+        isModel: true,
+        toolName: null,
+        status: null,
+        data: { target: "src/auth/session.ts", duration_ms: 5 },
+      }),
+    ).toEqual({
+      outcome: ASSESSMENT_ACTIVITY_OUTCOMES.COMPLETED,
+      durationMs: 5,
+    });
+  });
+
+  it("keeps the target of a failed call and still omits its result count", () => {
+    expect(
+      tool("read_file", ASSESSMENT_ACTIVITY_OUTCOMES.FAILED, {
+        target: "src/missing.ts",
+        result_count: 0,
+        duration_ms: 3,
+      }),
+    ).toEqual({
+      toolCategory: CATEGORY.READ_FILE,
+      outcome: ASSESSMENT_ACTIVITY_OUTCOMES.FAILED,
+      durationMs: 3,
+      target: "src/missing.ts",
+    });
+  });
+
+  it("collapses whitespace and truncates to the contract maximum", () => {
+    const collapsed = tool("grep", ASSESSMENT_ACTIVITY_OUTCOMES.COMPLETED, {
+      target: "  notice \n\t retention  ",
+    });
+    expect(collapsed?.target).toBe("notice retention");
+    const long = tool("grep", ASSESSMENT_ACTIVITY_OUTCOMES.COMPLETED, {
+      target: "a".repeat(500),
+    });
+    expect(long?.target).toHaveLength(160);
+    expect(long?.target?.endsWith("…")).toBe(true);
+  });
+
+  it.each([
+    "Bearer abcdefghijklmnop",
+    `ghp_${"a".repeat(30)}`,
+    `sk-${"a".repeat(24)}`,
+    `AKIA${"ABCDEFGHIJKLMNOP"}`,
+    "api_key=abcdefghijkl1234",
+    "password: 'hunter2hunter2xx'",
+  ])("drops only the target when it looks like a secret: %p", (target) => {
+    expect(
+      tool("grep", ASSESSMENT_ACTIVITY_OUTCOMES.COMPLETED, {
+        target,
+        duration_ms: 30,
+        result_count: 4,
+      }),
+    ).toEqual({
+      toolCategory: CATEGORY.SEARCH_TEXT,
+      outcome: ASSESSMENT_ACTIVITY_OUTCOMES.COMPLETED,
+      durationMs: 30,
+      resultCount: 4,
+    });
+  });
+
+  it.each([undefined, null, 42, "", "   ", "a\u0000b", "a\u202eb"])(
+    "ignores an unusable target %p",
+    (target) => {
+      expect(
+        tool("grep", ASSESSMENT_ACTIVITY_OUTCOMES.COMPLETED, { target })
+          ?.target,
+      ).toBeUndefined();
+    },
+  );
+});

@@ -936,6 +936,14 @@ export type PagesMessages = {
       technicalResultCount: string;
       technicalIdentifiers: string;
       technicalUnknownActivity: string;
+      technicalGeneralSteps: string;
+      technicalRuleGroup: string;
+      technicalRuleGroupGeneric: string;
+      technicalTaskGroup: string;
+      technicalGroupSteps: string;
+      technicalGroupActive: string;
+      technicalGroupDone: string;
+      technicalTargetLabel: string;
       technicalCopyId: string;
       technicalCopied: string;
       technicalCopyFailed: string;
