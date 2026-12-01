@@ -44,6 +44,8 @@ const { WalletBalanceCard } =
   await import("../src/features/billing/components/molecules/wallet-balance-card.tsx");
 const { PaymentStatusBadge } =
   await import("../src/features/billing/components/molecules/payment-status-badge.tsx");
+const { TopUpEstimate } =
+  await import("../src/features/billing/components/molecules/top-up-estimate.tsx");
 const { PaymentOrderCard } =
   await import("../src/features/billing/components/organisms/payment-order-card.tsx");
 const { TransactionHistory } =
@@ -158,7 +160,7 @@ describe("Billing and Usage UI components (Frames 32-33)", () => {
         showDot: true,
       }),
     );
-    assert.match(pendingEl.textContent ?? "", /Pending payment/);
+    assert.match(pendingEl.textContent ?? "", /Pending/);
     assert.ok(pendingEl.querySelector(".bg-status-warning-bg"));
 
     act(() => {
@@ -188,8 +190,30 @@ describe("Billing and Usage UI components (Frames 32-33)", () => {
         status: BILLING_ORDER_STATUSES.EXPIRED,
       }),
     );
-    assert.match(expiredEl.textContent ?? "", /Expired/);
+    assert.match(expiredEl.textContent ?? "", /Failed/);
     assert.ok(expiredEl.querySelector(".bg-status-danger-bg"));
+  });
+
+  it("renders TopUpEstimate with authoritative quote and credit units", () => {
+    const el = renderNode(
+      createElement(TopUpEstimate, {
+        locale: EN_LOCALE,
+        query: {
+          data: {
+            currency: "VND",
+            amountVnd: "1000000",
+            creditUnits: "1000000",
+            expiresInHours: 24,
+          },
+          isFetching: false,
+          isError: false,
+        } as any,
+        formatVnd: (v) => `${v} VND`,
+      }),
+    );
+
+    assert.match(el.textContent ?? "", /Estimated top-up/);
+    assert.match(el.textContent ?? "", /1000000 VND/);
   });
 
   it("renders PaymentOrderCard and invokes copy and status refresh callbacks", () => {
@@ -217,7 +241,9 @@ describe("Billing and Usage UI components (Frames 32-33)", () => {
     assert.match(el.textContent ?? "", /LCSP-2401/);
     assert.match(el.textContent ?? "", /1,000,000 VND/);
     const buttons = [...el.querySelectorAll("button")];
-    const copyBtn = buttons.find((b) => b.textContent?.includes("Copy code"));
+    const copyBtn = buttons.find((b) =>
+      b.textContent?.includes("Copy reference"),
+    );
     const refreshBtn = buttons.find((b) =>
       b.textContent?.includes("Check payment status"),
     );
@@ -280,12 +306,10 @@ describe("Billing and Usage UI components (Frames 32-33)", () => {
       }),
     );
     assert.equal(popEl.querySelectorAll("tbody tr").length, 2);
-    const viewBtn = [...popEl.querySelectorAll("button")].find((b) =>
-      b.getAttribute("aria-label")?.includes("LCSP-101"),
-    );
-    assert.ok(viewBtn);
+    const firstRow = popEl.querySelector("tbody tr") as HTMLElement;
+    assert.ok(firstRow);
     act(() => {
-      viewBtn.click();
+      firstRow.click();
     });
     assert.equal(openedId, "101");
   });

@@ -29,6 +29,7 @@ import {
   type BillingTopUpFormValues,
 } from "../../schemas/billing-top-up.schema";
 import { WalletBalanceCard } from "../molecules/wallet-balance-card";
+import { TopUpEstimate } from "../molecules/top-up-estimate";
 import { PaymentOrderCard } from "./payment-order-card";
 import { TopUpForm } from "./top-up-form";
 import { TransactionHistory } from "./transaction-history";
@@ -41,7 +42,7 @@ import { TransactionHistory } from "./transaction-history";
  * Execution flow:
  * 1. Fetch wallet balance, paginated order history, live top-up estimate, and active order status.
  * 2. Synchronize wallet and history caches whenever a pending order transitions to a terminal status.
- * 3. Compose WalletBalanceCard, TopUpForm, EstimateSection, PaymentOrderCard, and TransactionHistory.
+ * 3. Compose WalletBalanceCard, TopUpForm (with companion TopUpEstimate), PaymentOrderCard, and TransactionHistory.
  * Failure cases:
  * - Loading and error states render localized feedback with an explicit retry trigger instead of partial or unverified balances.
  * Side effects:
@@ -308,10 +309,10 @@ export function BillingSettingsPanel({ locale }: { locale: Locale }) {
   return (
     <PanelShell locale={locale}>
       <header>
-        <h2 className="text-lg font-medium">
+        <h2 className="text-[22px] font-semibold tracking-tight text-foreground">
           {resolveMessage(locale, "pages.workspace.settingsHub.billing.title")}
         </h2>
-        <p className="mt-1 text-[13px] text-muted-foreground">
+        <p className="mt-1 text-sm text-muted-foreground">
           {resolveMessage(
             locale,
             "pages.workspace.settingsHub.billing.description",
@@ -330,6 +331,13 @@ export function BillingSettingsPanel({ locale }: { locale: Locale }) {
             walletQuery.data.reservedCredits,
             locale,
           )}
+          creditedCountNotice={
+            visibleHistoryOrders.filter(
+              (o) => o.status === BILLING_ORDER_STATUSES.CREDITED,
+            ).length > 0
+              ? `${visibleHistoryOrders.filter((o) => o.status === BILLING_ORDER_STATUSES.CREDITED).length} credited payments in this example`
+              : undefined
+          }
         />
 
         <TopUpForm
@@ -340,6 +348,13 @@ export function BillingSettingsPanel({ locale }: { locale: Locale }) {
           hasPendingOrders={pendingOrders.length > 0}
           hasPendingHistoryOrder={Boolean(pendingHistoryOrder)}
           showAdditionalConfirmation={additionalOrderConfirmation !== null}
+          estimateSlot={
+            <TopUpEstimate
+              locale={locale}
+              query={estimateQuery}
+              formatVnd={formatVnd}
+            />
+          }
           onSubmit={handleSubmit}
           onOpenExistingOrder={() => {
             if (pendingHistoryOrder) openOrder(pendingHistoryOrder.id);
@@ -348,8 +363,6 @@ export function BillingSettingsPanel({ locale }: { locale: Locale }) {
           onCancelAdditionalOrder={() => setAdditionalOrderConfirmation(null)}
         />
       </div>
-
-      <EstimateSection locale={locale} query={estimateQuery} />
 
       <div ref={paymentSectionRef}>
         {displayedOrder ? (
@@ -405,8 +418,8 @@ export function BillingSettingsPanel({ locale }: { locale: Locale }) {
           locale,
           "pages.workspace.settingsHub.billing.nextPage",
         )}
-        formatAmount={(value) => formatVnd(value, locale)}
-        formatDate={(value) => formatDate(value, locale)}
+        formatAmount={(value) => formatCredits(value, locale)}
+        formatDate={(value) => formatShortDate(value, locale)}
         onPageChange={setHistoryPage}
         onOpenOrder={openOrder}
       />
@@ -431,76 +444,6 @@ function PanelShell({
       data-component="BillingSettingsPanel"
     >
       {children}
-    </section>
-  );
-}
-
-function EstimateSection({
-  locale,
-  query,
-}: {
-  locale: Locale;
-  query: ReturnType<typeof useBillingEstimateQuery>;
-}) {
-  return (
-    <section
-      aria-labelledby="billing-estimate-heading"
-      className="mt-4 rounded-xl border border-border/70 bg-muted/20 p-5"
-    >
-      <h3 id="billing-estimate-heading" className="text-sm font-medium">
-        {resolveMessage(
-          locale,
-          "pages.workspace.settingsHub.billing.estimateTitle",
-        )}
-      </h3>
-      <p className="mt-1 text-xs text-muted-foreground">
-        {resolveMessage(
-          locale,
-          "pages.workspace.settingsHub.billing.estimateDescription",
-        )}
-      </p>
-      {!query.data && !query.isFetching ? (
-        <p className="mt-3 text-xs text-muted-foreground">
-          {resolveMessage(
-            locale,
-            "pages.workspace.settingsHub.billing.estimatePrompt",
-          )}
-        </p>
-      ) : null}
-      {query.isFetching ? (
-        <p role="status" className="mt-3 text-xs text-muted-foreground">
-          {resolveMessage(
-            locale,
-            "pages.workspace.settingsHub.billing.estimateLoading",
-          )}
-        </p>
-      ) : null}
-      {query.isError ? (
-        <p role="alert" className="mt-3 text-xs text-destructive">
-          {resolveMessage(
-            locale,
-            "pages.workspace.settingsHub.billing.estimateError",
-          )}
-        </p>
-      ) : null}
-      {query.data ? (
-        <div className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
-          <Metric
-            label={resolveMessage(
-              locale,
-              "pages.workspace.settingsHub.billing.estimateAmount",
-            )}
-            value={formatVnd(query.data.amountVnd, locale)}
-          />
-          <Metric
-            label={resolveMessage(
-              locale,
-              "pages.workspace.settingsHub.billing.estimateCredits",
-            )}
-            value={formatVnd(query.data.creditUnits, locale)}
-          />
-        </div>
-      ) : null}
     </section>
   );
 }
@@ -538,5 +481,13 @@ function formatDate(value: string, locale: Locale) {
   return new Intl.DateTimeFormat(locale === "vi" ? "vi-VN" : "en-US", {
     dateStyle: "medium",
     timeStyle: "short",
+  }).format(new Date(value));
+}
+
+function formatShortDate(value: string, locale: Locale) {
+  return new Intl.DateTimeFormat(locale === "vi" ? "vi-VN" : "en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
   }).format(new Date(value));
 }

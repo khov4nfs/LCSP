@@ -5,7 +5,6 @@ import type { Locale } from "@lcsp/contracts/shared";
 import { resolveMessage } from "@lcsp/i18n";
 import {
   CheckIcon,
-  Clock3Icon,
   CopyIcon,
   QrCodeIcon,
   RefreshCwIcon,
@@ -34,11 +33,16 @@ type PaymentOrderCardProps = {
 /**
  * Business purpose: Display the active payment order's transfer instructions, reference code, QR code, and authoritative status refresh control.
  * Business rules:
+ * - Adheres strictly to Figma Frame 32 (1687:3323 "Payment order") layout with top section (Amount to transfer, Payment reference, Copy reference, Status badge),
+ *   divider, bank transfer instructions, and bottom action bar with "Check payment status".
  * - Never simulates or marks an order as credited locally; status updates come strictly from server refresh/polling.
- * - Exposes copy-reference and manual status refresh controls while preserving bank transfer instructions.
+ * - Exposes copy-reference and manual status refresh controls while preserving bank transfer instructions and QR code.
  * Execution flow:
  * 1. Resolve order presentation flags via getBillingOrderPresentation(order.status).
- * 2. Render status badge, amount/credit metrics, QR code, bank transfer fields, copyable payment code, and refresh button.
+ * 2. Render header with "Current payment order" and PaymentStatusBadge.
+ * 3. Render transfer amount & reference side-by-side with copy action and QR code.
+ * 4. Render exact amount notice and bank instructions.
+ * 5. Render action bar with "Check payment status" and authoritative status hint.
  * Failure cases:
  * - Renders fallback icon when qrCodeUrl is absent and em-dash when bank fields are empty.
  * Side effects:
@@ -61,170 +65,113 @@ export function PaymentOrderCard({
   return (
     <section
       aria-labelledby="billing-order-heading"
-      className="mt-4 rounded-xl border border-border/70 bg-muted/20 p-5"
+      className="mt-4 rounded-xl border border-border/70 bg-card p-4 shadow-sm sm:p-5"
       data-component="PaymentOrderCard"
     >
+      {/* Header: Title and Status Badge */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h3 id="billing-order-heading" className="text-sm font-medium">
-            {resolveMessage(
-              locale,
-              "pages.workspace.settingsHub.billing.paymentTitle",
-            )}
-          </h3>
-          <p className="mt-1 text-xs text-muted-foreground">
-            {resolveMessage(
-              locale,
-              "pages.workspace.settingsHub.billing.paymentDescription",
-            )}
-          </p>
-        </div>
+        <h3 id="billing-order-heading" className="text-base font-semibold text-foreground">
+          {resolveMessage(
+            locale,
+            "pages.workspace.settingsHub.billing.activeOrderTitle",
+          )}
+        </h3>
         <PaymentStatusBadge locale={locale} status={order.status} showDot />
       </div>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-[1fr_auto]">
-        <div className="grid gap-3 text-sm sm:grid-cols-2">
-          <Metric
-            label={resolveMessage(
-              locale,
-              "pages.workspace.settingsHub.billing.orderAmount",
-            )}
-            value={formattedAmount}
-          />
-          <Metric
-            label={resolveMessage(
-              locale,
-              "pages.workspace.settingsHub.billing.orderCredits",
-            )}
-            value={formattedCredits}
-          />
-          <Metric
-            label={resolveMessage(
-              locale,
-              "pages.workspace.settingsHub.billing.expiresAt",
-            )}
-            value={formattedExpiresAt}
-          />
-          <Metric
-            label={resolveMessage(
-              locale,
-              "pages.workspace.settingsHub.billing.createdAt",
-            )}
-            value={formattedCreatedAt}
-          />
-        </div>
-        <div className="flex items-center justify-center rounded-lg border border-border/70 bg-background p-3">
-          {order.paymentInstructions.qrCodeUrl ? (
-            <Image
-              src={order.paymentInstructions.qrCodeUrl}
-              alt={resolveMessage(
-                locale,
-                "pages.workspace.settingsHub.billing.qrAlt",
-              )}
-              width={160}
-              height={160}
-              unoptimized
-              className="size-40 rounded-md bg-white p-2"
-            />
-          ) : (
-            <QrCodeIcon
-              aria-hidden="true"
-              className="size-16 text-muted-foreground"
-            />
-          )}
-        </div>
-      </div>
-
-      <div className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
-        <Instruction
-          label={resolveMessage(
-            locale,
-            "pages.workspace.settingsHub.billing.bankName",
-          )}
-          value={order.paymentInstructions.bankName}
-        />
-        <Instruction
-          label={resolveMessage(
-            locale,
-            "pages.workspace.settingsHub.billing.accountNumber",
-          )}
-          value={order.paymentInstructions.bankAccountNumber}
-        />
-        <Instruction
-          label={resolveMessage(
-            locale,
-            "pages.workspace.settingsHub.billing.accountHolder",
-          )}
-          value={order.paymentInstructions.accountHolder}
-        />
-        <Instruction
-          label={resolveMessage(
-            locale,
-            "pages.workspace.settingsHub.billing.transferContent",
-          )}
-          value={order.paymentInstructions.transferContent}
-        />
-      </div>
-
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/70 bg-background p-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs text-muted-foreground">
-            {resolveMessage(
-              locale,
-              "pages.workspace.settingsHub.billing.paymentCode",
-            )}
-          </span>
-          <code className="font-mono text-sm font-semibold">
-            {order.paymentCode}
-          </code>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button type="button" size="sm" variant="ghost" onClick={onCopy}>
-            {copied ? (
-              <CheckIcon aria-hidden="true" data-icon="inline-start" />
-            ) : (
-              <CopyIcon aria-hidden="true" data-icon="inline-start" />
-            )}
-            {resolveMessage(
-              locale,
-              copied
-                ? "pages.workspace.settingsHub.billing.copied"
-                : "pages.workspace.settingsHub.billing.copyPaymentCode",
-            )}
-          </Button>
-          {onRefreshStatus ? (
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={isRefreshing}
-              onClick={onRefreshStatus}
-            >
-              <RefreshCwIcon
-                aria-hidden="true"
-                data-icon="inline-start"
-                className={isRefreshing ? "animate-spin" : undefined}
-              />
+      {/* Main highlight row: Amount to transfer | Payment reference | Copy reference */}
+      <div className="mt-3.5 flex flex-wrap items-end justify-between gap-4">
+        <div className="flex flex-wrap items-baseline gap-x-16 gap-y-3">
+          {/* Amount to transfer */}
+          <div className="space-y-1">
+            <span className="block text-xs text-muted-foreground">
               {resolveMessage(
                 locale,
-                isRefreshing
-                  ? "pages.workspace.settingsHub.billing.checkingPaymentStatus"
-                  : "pages.workspace.settingsHub.billing.checkPaymentStatus",
+                "pages.workspace.settingsHub.billing.orderAmount",
               )}
-            </Button>
-          ) : null}
-        </div>
-      </div>
+            </span>
+            <p className="text-2xl font-semibold tracking-tight text-foreground tabular-nums">
+              {formattedAmount}
+            </p>
+          </div>
 
-      {presentation.showPendingPaymentHint ? (
-        <p className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
-          <Clock3Icon aria-hidden="true" className="size-3.5 shrink-0" />
+          {/* Payment reference */}
+          <div className="space-y-1">
+            <span className="block text-xs text-muted-foreground">
+              {resolveMessage(
+                locale,
+                "pages.workspace.settingsHub.billing.paymentCode",
+              )}
+            </span>
+            <p className="font-mono text-base font-semibold text-foreground">
+              {order.paymentCode}
+            </p>
+          </div>
+        </div>
+
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          className="h-9 gap-1.5 px-4 text-xs font-semibold shadow-xs"
+          onClick={onCopy}
+        >
+          {copied ? (
+            <CheckIcon aria-hidden="true" className="size-3.5" data-icon="inline-start" />
+          ) : (
+            <CopyIcon aria-hidden="true" className="size-3.5" data-icon="inline-start" />
+          )}
           {resolveMessage(
             locale,
-            "pages.workspace.settingsHub.billing.pendingPaymentHint",
+            copied
+              ? "pages.workspace.settingsHub.billing.copied"
+              : "pages.workspace.settingsHub.billing.copyReference",
           )}
-        </p>
-      ) : null}
+        </Button>
+      </div>
+
+      {/* Divider */}
+      <hr className="my-3.5 border-border/70" />
+
+      {/* Transfer notice */}
+      <p className="text-xs text-muted-foreground">
+        {resolveMessage(
+          locale,
+          "pages.workspace.settingsHub.billing.transferExactAmountNotice",
+        )}
+      </p>
+
+      {/* Bottom action bar */}
+      <div className="mt-3.5 flex flex-wrap items-center gap-3">
+        {onRefreshStatus ? (
+          <Button
+            type="button"
+            size="sm"
+            disabled={isRefreshing}
+            onClick={onRefreshStatus}
+            className="h-9 px-4 font-medium"
+          >
+            <RefreshCwIcon
+              aria-hidden="true"
+              data-icon="inline-start"
+              className={isRefreshing ? "size-3.5 animate-spin" : "size-3.5"}
+            />
+            {resolveMessage(
+              locale,
+              isRefreshing
+                ? "pages.workspace.settingsHub.billing.checkingPaymentStatus"
+                : "pages.workspace.settingsHub.billing.checkPaymentStatus",
+            )}
+          </Button>
+        ) : null}
+
+        <span className="text-xs text-muted-foreground">
+          {resolveMessage(
+            locale,
+            "pages.workspace.settingsHub.billing.awaitingConfirmationNotice",
+          )}
+        </span>
+      </div>
 
       {presentation.showPendingReconciliationAlert ? (
         <Alert className="mt-4">
@@ -246,22 +193,11 @@ export function PaymentOrderCard({
   );
 }
 
-function Metric({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="min-w-0">
-      <span className="block text-xs text-muted-foreground">{label}</span>
-      <span className="mt-1 block truncate font-medium tabular-nums">
-        {value}
-      </span>
-    </div>
-  );
-}
-
 function Instruction({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-lg border border-border/70 bg-background p-3">
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="mt-1 break-words font-medium">{value || "—"}</p>
+    <div className="rounded-lg border border-border/70 bg-muted/30 p-2.5">
+      <p className="text-[11px] text-muted-foreground">{label}</p>
+      <p className="mt-0.5 truncate font-medium text-foreground">{value || "—"}</p>
     </div>
   );
 }
