@@ -1078,6 +1078,11 @@ def test_rabbitmq_consumer_main_startup_fails_closed_when_recovery_fails(tmp_pat
         lambda: None,
     )
 
+    # The shared legacy fixture opts into SQLite; this test exercises actual API startup.
+    monkeypatch.setenv("WORKER_RECOVERY_BACKEND", "API")
+    monkeypatch.setenv("USAGE_TELEMETRY_BACKEND", "API")
+    monkeypatch.setattr("tools.common.capabilities.agent_runtime.rabbitmq_consumer.signal.signal", lambda *args: None)
+
     # Track if consumer attempted to wait for API or connect to RabbitMQ
     reached_subsequent_startup_phases = []
     monkeypatch.setattr(
@@ -1133,6 +1138,10 @@ def test_rabbitmq_consumer_recovers_when_api_restarts_after_readiness(monkeypatc
     monkeypatch.setenv("NESTJS_API_BASE_URL", "http://127.0.0.1:4000")
     monkeypatch.setenv("RABBITMQ_URL", "amqp://guest:guest@127.0.0.1:5672/")
     monkeypatch.setenv("LCSP_AGENT_RUNTIME_API_READY_TIMEOUT_SECONDS", str(timeout))
+    # Test real API recovery ordering, not the shared fixture's legacy SQLite mode.
+    monkeypatch.setenv("WORKER_RECOVERY_BACKEND", "API")
+    monkeypatch.setenv("USAGE_TELEMETRY_BACKEND", "API")
+    monkeypatch.setattr(consumer.signal, "signal", lambda *args: None)
     monkeypatch.setattr(consumer, "load_runtime_env", lambda: None)
     monkeypatch.setattr(consumer, "_worker_client_or_none", object)
     monkeypatch.setattr(consumer, "_wait_for_api_ready", lambda **kwargs: events.append("ready"))

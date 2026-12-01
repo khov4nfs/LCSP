@@ -1244,13 +1244,33 @@ def test_consumer_starts_api_recovery_without_local_usage_worker(monkeypatch):
     monkeypatch.setattr(
         usage_recovery, "start_background_worker", lambda path, api: pytest.fail("local drainer started")
     )
-    monkeypatch.setattr(capability_recovery, "sweep_and_recover_capabilities_on_startup", lambda api: started.append(api))
-    monkeypatch.delenv("RABBITMQ_URL", raising=False)
+    # Exercise startup with valid configuration, but stop before any real broker I/O.
+    monkeypatch.setenv("NESTJS_API_BASE_URL", "http://api.test")
+    monkeypatch.setenv("RABBITMQ_URL", "amqp://guest:guest@127.0.0.1:5672/")
+    monkeypatch.setattr(rabbitmq_consumer.signal, "signal", lambda *args: None)
 
-    with pytest.raises(RuntimeError, match="RABBITMQ_URL"):
+    def wait_for_api(**kwargs):
+        started.append("ready")
+
+    def recover(api):
+        started.append(api)
+
+    class ReachedBroker(Exception):
+        pass
+
+    def connect(_parameters):
+        started.append("broker")
+        raise ReachedBroker
+
+    monkeypatch.setattr(rabbitmq_consumer, "_wait_for_api_ready", wait_for_api)
+    monkeypatch.setattr(capability_recovery, "sweep_and_recover_capabilities_on_startup", recover)
+    monkeypatch.setattr(rabbitmq_consumer, "_reconcile_local_agent_server_stale_runs", lambda **kwargs: None)
+    monkeypatch.setattr(rabbitmq_consumer.pika, "BlockingConnection", connect)
+
+    with pytest.raises(ReachedBroker):
         rabbitmq_consumer.run_consumer()
 
-    assert started == [client]
+    assert started == ["ready", client, "broker"]
 
 
 # --- boundary run state ----------------------------------------------------------------------------
