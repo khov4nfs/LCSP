@@ -12,7 +12,8 @@ from conftest import use_model_routes
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 
 import model_policy as mp
-from middleware import usage_metering, usage_recovery
+from middleware import usage_metering
+from legacy_sqlite import usage_recovery
 from middleware.failure_policy import PaidAdmissionError
 from tools.common.capabilities.platform.api_client import WorkerCallbackError
 from middleware.usage_metering import (
@@ -31,7 +32,7 @@ from middleware.usage_metering import (
     check_request_context,
     extract_provider_usage,
 )
-from middleware.usage_recovery import (
+from legacy_sqlite.usage_recovery import (
     _normalize_usage_recovery_payload,
     drain,
     enqueue_usage,

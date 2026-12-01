@@ -23,12 +23,13 @@ from scripts.run_t31_scoped_pilot import (
     docker_health, summarize_reported_usage, build_budget, runtime_code_digest, select_pilot_routes,
 )
 from middleware.failure_policy import PaidAdmissionError
-from middleware.paid_admission import TokenPolicy, TokenRunBudget, fingerprint, recover_admission, request_identity
+from legacy_sqlite.run_admission import recover_admission
+from middleware.paid_admission import TokenPolicy, TokenRunBudget, fingerprint, request_identity
 from middleware.usage_metering import (
     AgentRoleMiddleware, AgentRunState, UsageMeteringMiddleware, activate_agent_run_state,
     activate_model_step,
 )
-from middleware.usage_recovery import read_usage_evidence
+from legacy_sqlite.usage_recovery import read_usage_evidence
 from model_policy import DEFAULT_ROUTES_FILE, build_model, load_model_routes, model_route_config, resolve_role
 from test_usage_metering import AdmittedFakeClient
 

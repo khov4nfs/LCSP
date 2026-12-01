@@ -11,8 +11,8 @@ from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_core.messages import AIMessage
 from langchain_core.outputs import ChatGeneration, ChatResult
 from middleware.failure_policy import PaidAdmissionError
+from legacy_sqlite.run_admission import RunAdmission
 from middleware.paid_admission import (
-    RunAdmission,
     isolated_test_scripted_models,
     register_test_scripted_model,
 )
