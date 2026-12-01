@@ -251,6 +251,8 @@ test("P10 COREQQA E2E: Assessment HITL multiple citations + missing source + Fin
     },
   ]);
 
+  // Reuse the same finding with a deliberately unverified first citation on reload.
+  let primaryFindingVerified = true;
   let answeredReq1 = false;
   let answeredReq2 = false;
   let answerPayload1: Record<string, unknown> | null = null;
@@ -477,7 +479,7 @@ test("P10 COREQQA E2E: Assessment HITL multiple citations + missing source + Fin
                   resolutionState: "RESOLVED",
                   currentDecisionId: "99999999-9999-4999-8999-999999999991",
                   decisionRevision: 1,
-                  concept: "Đánh giá tác động xử lý dữ liệu cá nhân",
+                  concept: "Đánh giá tác động chuyển dữ liệu cá nhân xuyên biên giới",
                 },
               ],
               decisions: [
@@ -501,7 +503,7 @@ test("P10 COREQQA E2E: Assessment HITL multiple citations + missing source + Fin
                     legalContextRefs: [{ legalContextId: "LC-1" }],
                     applicability: "APPLICABLE",
                     rationale:
-                      "Hệ thống xử lý dữ liệu cá nhân nhưng chưa hoàn tất hồ sơ đánh giá tác động xử lý dữ liệu cá nhân theo Khoản 1 Điều 21.",
+                      "Hệ thống chuyển dữ liệu cá nhân xuyên biên giới nhưng chưa hoàn tất hồ sơ đánh giá tác động theo Khoản 2 Điều 20.",
                     references: [
                       {
                         type: "ASSESSMENT_EVIDENCE",
@@ -761,18 +763,18 @@ test("P10 COREQQA E2E: Assessment HITL multiple citations + missing source + Fin
                 assessmentRuleId: "RULE-IMPACT-DOCS",
                 assessmentRuleVersion: "1.0.0",
                 membership: null,
-                concept: "Đánh giá tác động xử lý dữ liệu cá nhân",
+                concept: "Đánh giá tác động chuyển dữ liệu cá nhân xuyên biên giới",
                 summary:
-                  "Kiểm tra nghĩa vụ lập, lưu trữ và gửi hồ sơ đánh giá tác động xử lý dữ liệu cá nhân.",
+                  "Kiểm tra nghĩa vụ theo Khoản 2 và trường hợp miễn trừ theo Khoản 6 Điều 20.",
                 legalRequirements: [
                   {
                     legalRequirementId: "REQ-DPIA-1",
                     title:
-                      "Lập, lưu trữ và gửi hồ sơ đánh giá tác động xử lý dữ liệu cá nhân",
+                      "Hồ sơ đánh giá tác động chuyển dữ liệu và trường hợp miễn trừ",
                     sources: [
                       {
                         documentId: "91-2025-QH15",
-                        locator: "art-21::cl-1",
+                        locator: "art-20::cl-2",
                         documentRowId: V1_DOC_ROW_ID,
                         documentTitle:
                           "Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15",
@@ -781,8 +783,23 @@ test("P10 COREQQA E2E: Assessment HITL multiple citations + missing source + Fin
                         effectiveStatus: "EFFECTIVE",
                         effectiveDate: "2026-01-01",
                         hasOriginal: true,
-                        rawContent: art21Cl1Text,
-                        contentSha256: sha256Ref(art21Cl1Text),
+                        rawContent: art20Cl2Text,
+                        contentSha256: sha256Ref(art20Cl2Text),
+                        provenanceVerified: primaryFindingVerified,
+                      },
+                      {
+                        documentId: "91-2025-QH15",
+                        locator: "art-20::cl-6",
+                        documentRowId: V1_DOC_ROW_ID,
+                        documentTitle:
+                          "Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15",
+                        legalSourceVersionId: V1_VERSION_ID,
+                        sourceUrl: entry.downloadUrl,
+                        effectiveStatus: "EFFECTIVE",
+                        effectiveDate: "2026-01-01",
+                        hasOriginal: true,
+                        rawContent: art20Cl6Text,
+                        contentSha256: sha256Ref(art20Cl6Text),
                         provenanceVerified: true,
                       },
                     ],
@@ -898,13 +915,13 @@ test("P10 COREQQA E2E: Assessment HITL multiple citations + missing source + Fin
   await expect(findingBtn).toBeVisible();
   await findingBtn.click();
   await expect(
-    page.getByText("Đánh giá tác động xử lý dữ liệu cá nhân").first(),
+    page.getByText("Đánh giá tác động chuyển dữ liệu cá nhân xuyên biên giới").first(),
   ).toBeVisible();
   await expect(
-    page.getByText(/(Article 21|Điều 21).*(Clause 1|Khoản 1)/i).first(),
+    page.getByText(/(Article 20|Điều 20).*(Clause 2|Khoản 2)/i).first(),
   ).toBeVisible();
   await expect(page.locator('[role="tabpanel"]')).not.toContainText(
-    /RULE-IMPACT-DOCS|art-21::cl-1|sha256:/,
+    /RULE-IMPACT-DOCS|art-20::cl-2|sha256:/,
   );
   await page.screenshot({
     path: "test-results/p10-findings-desktop.png",
@@ -915,24 +932,48 @@ test("P10 COREQQA E2E: Assessment HITL multiple citations + missing source + Fin
   );
   // Findings expose the verified passage and source link directly in the selected detail.
   await expect(findingArticle.locator("blockquote")).toContainText(
-    art21Cl1Text.slice(0, 40),
+    art20Cl2Text.slice(0, 40),
   );
-  const findingsDeepLink = findingArticle
-    .locator(
-      `a[href*="/laws/${V1_DOC_ROW_ID}"][href*="locator=art-21%3A%3Acl-1"], a[href*="/laws/${V1_DOC_ROW_ID}"][href*="locator=art-21::cl-1"]`,
-    )
-    .first();
+  const findingsDeepLink = findingArticle.getByRole("link", {
+    name: "Open legal source",
+  });
   await expect(findingsDeepLink).toBeVisible();
   await expect(findingsDeepLink).toHaveAttribute(
     "href",
     new RegExp(`assessmentId=${ASSESSMENT_ID}`),
   );
-  await findingsDeepLink.click();
+  // The duty stays primary and the exact exception remains available on demand.
+  const additionalSources = findingArticle.getByText(/Additional legal sources/i, { exact: true });
+  await additionalSources.click();
+  const exception = findingArticle.locator('[data-slot="raw-legal-rule-viewer"]').filter({
+    hasText: /Khoản 6|Clause 6/i,
+  });
+  await expect(exception).toContainText(/không phải thực hiện quy định về đánh giá tác động/i);
+  const exceptionHref = `/laws/${V1_DOC_ROW_ID}?locator=art-20%3A%3Acl-6&assessmentId=${ASSESSMENT_ID}`;
+  await expect(exception.locator(`a[href="${exceptionHref}"]`)).toBeVisible();
+  await expect(findingArticle).not.toContainText(
+    /RULE-IMPACT-DOCS|art-20::cl-2|art-20::cl-6|sha256:/,
+  );
+  // Keyboard activation also verifies the link independently of scrolling the expanded passage.
+  await findingsDeepLink.press("Enter");
+  await expect(page).toHaveURL(new RegExp(`/laws/${V1_DOC_ROW_ID}\\?`));
   await expect(
     page.locator(
-      '[data-locator="art-21::cl-1"][data-highlighted-locator="true"]',
+      '[data-locator="art-20::cl-2"][data-highlighted-locator="true"]',
     ),
   ).toBeVisible();
+
+  // Reload with an unverified duty. The verified exception still links to its own historical locator.
+  primaryFindingVerified = false;
+  await page.goto(`/assessments/${ASSESSMENT_ID}`);
+  await page.getByRole("tab", { name: /Findings/i }).click();
+  await findingBtn.click();
+  await expect(findingArticle.locator('[data-citation-status="UNVERIFIED"]')).toBeVisible();
+  await expect(findingArticle.locator('a[href*="locator=art-20%3A%3Acl-2"]')).toHaveCount(0);
+  await additionalSources.click();
+  await exception.locator(`a[href="${exceptionHref}"]`).click();
+  await expect(page.locator('[data-locator="art-20::cl-6"][data-highlighted-locator="true"]')).toBeVisible();
+  primaryFindingVerified = true;
 
   // Return to Information requests and keyboard-activate pinned citation deep link (art-20::cl-2)
   await page.goto(`/assessments/${ASSESSMENT_ID}`);
@@ -1030,6 +1071,15 @@ test("P10 COREQQA E2E: Assessment HITL multiple citations + missing source + Fin
       document.documentElement.clientWidth,
   );
   expect(workspaceOverflow).toBe(false);
+
+  // Expanded citations must remain inside the same narrow Findings viewport.
+  await page.getByRole("tab", { name: /Findings/i }).click();
+  await findingBtn.click();
+  await additionalSources.click();
+  await expect(exception.locator(`a[href="${exceptionHref}"]`)).toBeVisible();
+  expect(await page.evaluate(() =>
+    document.documentElement.scrollWidth > document.documentElement.clientWidth,
+  )).toBe(false);
 
   await page.goto(
     `/laws/${V1_DOC_ROW_ID}?locator=art-20::cl-2&assessmentId=${ASSESSMENT_ID}`,

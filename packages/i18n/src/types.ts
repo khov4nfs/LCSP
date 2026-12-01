@@ -4494,6 +4494,8 @@ export type PagesMessages = {
       detailApplicableSummaryOne: string;
       detailApplicableSummaryNone: string;
       detailStepOriginal: string;
+      /** Disclosure for additional pinned Findings citations. */
+      additionalLegalSources: string;
       detailStepWhy: string;
       detailStepEvidence: string;
       detailExcerptLabel: string;

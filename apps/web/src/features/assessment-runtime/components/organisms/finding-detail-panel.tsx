@@ -15,17 +15,19 @@ import {
   useAssessmentProvenanceQuery,
   useRepositorySetupQuery,
 } from "@/lib/api/assessment-domain-queries";
-import { useActiveLegalLibraryQuery } from "@/lib/api/legal-source-queries";
 import { useRuleAuditCatalogQuery } from "@/lib/api/rule-audit-queries";
 import { resolveAppMessage } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 import type { DecisionTurn } from "../../types/conversation.types";
+import type { LegalRuleCitationItem } from "../../types/legal-rule-output.types";
 import { copy } from "../../utils/conversation-copy";
 import { buildLegalRulePresentationModel } from "../../utils/legal-rule-presentation";
 import { EvidenceLinkCard } from "../molecules/evidence-link-card";
 import { EvidenceRelationshipViewer } from "../molecules/evidence-relationship-viewer";
 import { LegalExcerptQuote } from "../molecules/legal-excerpt-quote";
+import { OriginalLegalExcerpt } from "../molecules/original-legal-excerpt";
+import { CITATION_VIEW_STATES } from "../molecules/raw-legal-rule-viewer";
 import { resolveLiveEvidenceSourceContext } from "./legal-rule-output";
 
 const FINDINGS = "pages.assessmentWorkspace.findings.";
@@ -35,13 +37,29 @@ const t = (key: string) => resolveAppMessage(`${FINDINGS}${key}` as MessageKey);
 const VISIBLE_EVIDENCE_CARDS = 4;
 
 /**
+ * Business purpose: Offer only assessment-pinned Findings source actions.
+ * Business rules: A verified projection needs its historical document row, source version and digest.
+ * Execution flow: 1. Return the citation only when it carries all required pins.
+ * Failure cases: Missing or rejected provenance permits no source action.
+ * Side effects: None.
+ */
+function pinnedFindingCitation(citation: LegalRuleCitationItem | undefined) {
+  return citation?.provenanceVerified &&
+    citation.documentRowId &&
+    citation.legalSourceVersionId &&
+    citation.contentSha256
+    ? citation
+    : undefined;
+}
+
+/**
  * Business purpose: Present one selected finding as the Figma `78 Selected-Rule Audit · Result Detail` panel (`1691:4597`): outcome, conclusion, and the three-step trace (original legal requirement, why the rule applies, linked repository evidence) with the `View evidence` and `Open legal source` actions.
  * Business rules:
  * - The verdict, rationale, legal text and evidence come only from the recorded decision, the pinned legal library and the assessment evidence; nothing is rewritten or invented.
  * - A result without linked evidence says so instead of showing an empty gap as complete.
- * - `Open legal source` uses the exact verified citation from the assessment catalog, including historical versions.
+ * - The primary action retains its original citation. Additional passages have their own historical pins and verification state.
  * Execution flow:
- * 1. Build the presentation model from the decision turn and the cached assessment, catalog, library and provenance queries.
+ * 1. Build the presentation model from the decision turn and assessment, pinned catalog and provenance queries.
  * 2. Render the header, the conclusion box and the three numbered trace steps along the trace rail.
  * 3. Reveal the full evidence relationship view when the customer asks for it.
  * Failure cases:
@@ -53,7 +71,6 @@ export function FindingDetailPanel({ turn }: { turn: DecisionTurn }) {
   const assessmentId = turn.record.assessmentId;
   const detailQuery = useAssessmentDetailQuery(assessmentId);
   const catalogQuery = useRuleAuditCatalogQuery(assessmentId);
-  const libraryQuery = useActiveLegalLibraryQuery();
   const provenanceQuery = useAssessmentProvenanceQuery(assessmentId);
   const repositorySetupQuery = useRepositorySetupQuery(assessmentId);
   const [showEvidence, setShowEvidence] = useState(false);
@@ -61,19 +78,13 @@ export function FindingDetailPanel({ turn }: { turn: DecisionTurn }) {
   const model = buildLegalRulePresentationModel({
     turn,
     catalog: catalogQuery.data,
-    library: libraryQuery.data,
     provenance: provenanceQuery.data,
     detail: detailQuery.data,
   });
   // Keep the quote and link on the primary requirement rather than substituting a different citation.
   const primaryCitation = model.citations[0];
-  const pinnedCitation =
-    primaryCitation?.provenanceVerified &&
-    primaryCitation.documentRowId &&
-    primaryCitation.legalSourceVersionId &&
-    primaryCitation.contentSha256
-      ? primaryCitation
-      : undefined;
+  const pinnedCitation = pinnedFindingCitation(primaryCitation);
+  const additionalCitations = model.citations.slice(1);
 
   const outcome = model.compliance.outcome;
   const isCompliant = outcome === RULE_DECISION_COMPLIANCE_OUTCOMES.COMPLIANT;
@@ -194,6 +205,38 @@ export function FindingDetailPanel({ turn }: { turn: DecisionTurn }) {
                   locator={pinnedCitation?.locator ?? ""}
                   verifiedText={pinnedCitation?.rawContent}
                 />
+                {primaryCitation?.provenanceVerified === false ? (
+                  <p
+                    data-citation-status={CITATION_VIEW_STATES.UNVERIFIED}
+                    className="text-xs text-muted-foreground"
+                  >
+                    {copy("decision.citationUnverifiedStatus")}
+                  </p>
+                ) : null}
+                {additionalCitations.length > 0 ? (
+                  <details className="rounded-md border border-border px-3 py-2">
+                    <summary className="cursor-pointer text-sm font-medium">
+                      {t("additionalLegalSources")}
+                    </summary>
+                    <div className="mt-2 flex min-w-0 flex-col gap-2">
+                      {additionalCitations.map((citation) => {
+                        // Each source fails closed on its own pins, independently of the primary citation.
+                        const pinned = pinnedFindingCitation(citation);
+                        return (
+                          <OriginalLegalExcerpt
+                            key={`${citation.documentId}::${citation.locator}`}
+                            {...citation}
+                            assessmentId={assessmentId}
+                            documentRowId={pinned?.documentRowId ?? null}
+                            rawContent={pinned?.rawContent ?? null}
+                            sourceUrl={pinned?.sourceUrl ?? null}
+                            allowLibraryFallback={false}
+                          />
+                        );
+                      })}
+                    </div>
+                  </details>
+                ) : null}
               </div>
             ) : null}
             {step.key === "why" ? (

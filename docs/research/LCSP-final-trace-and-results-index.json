@@ -3294,7 +3294,7 @@
         "The current API E2E job reports six Billing suite failures while the earlier run passed, and its P10 step was skipped.",
         "The owner-approved model alias remains outside this work. Billing/platform owners need to attribute the new failures before required CI can close."
       ],
-      "candidateGate": "NOT_RUN_ON_UNPUBLISHED_WORKTREE",
+      "candidateGate": "P10_STEPS_SKIPPED_IN_PUBLISHED_WORKFLOW",
       "publishedOverall": "REQUIRED_RELEASE_GATE_FAILED",
       "pythonWorkerDelta": {
         "reviewedJob": "https://github.com/khov4nfs/LCSP/actions/runs/46506742478/job/142159399751",
@@ -3313,7 +3313,9 @@
         "LCSP-426 capture import TS2835": "Assessment capture owner",
         "Legacy identifier fixtures and Billing compatibility": "Billing and runtime configuration owners",
         "Shared Web, PostgreSQL, API route, Admin and Python failures": "Respective CI suite owners"
-      }
+      },
+      "publishedP10Revision": "4f813d06d8c821484b9bf1b6e9425970065c983d",
+      "publishedP10Workflow": "https://github.com/khov4nfs/LCSP/actions/runs/46547896856"
     },
     "testedSourceChanges": [
       {
@@ -3373,5 +3375,199 @@
         "sha256": "c7b201038ef53dbc803f7a8ff493d06744989eefd0b192757319a041d40f0d5f"
       }
     ]
+  },
+  "findingsCitationRemediation": {
+    "baseRevision": "e7e52b4e5541a7c246b7cab5262278500230fc36",
+    "evidenceVerificationStatus": "AUTHOR_REPORTED_PENDING_ARTIFACT_VERIFICATION",
+    "testedSourceChanges": [
+      {
+        "path": "apps/web/src/features/assessment-runtime/components/organisms/finding-detail-panel.tsx",
+        "sha256": "d1ec0652f9090383ed71c7c998cc715d2277ba51f87213d7b76ba31a8583a973"
+      },
+      {
+        "path": "apps/web/tests/legal-citation-coreqqa-p10.test.tsx",
+        "sha256": "ed8ca98f0effa6bc2ac37cd01a4b9f74986333b8628a098311431f78ca5b9b0b"
+      },
+      {
+        "path": "packages/i18n/src/locales/en/pages.ts",
+        "sha256": "9d0e6c11d507575e6413f7a289e912ee3519e8193a081f4ed8c8b34223faa3b6"
+      },
+      {
+        "path": "packages/i18n/src/locales/vi/pages.ts",
+        "sha256": "1a7cea43aca5ea614f21d7aa41651ff037be06831e31b069f9221697f53f6ae0"
+      },
+      {
+        "path": "packages/i18n/src/types.ts",
+        "sha256": "342828e3fb42b6a1e300288045c88966ec392096b16d6ec680286427be3afb7e"
+      },
+      {
+        "path": "tests/e2e/assessment/legal-citation-coreqqa-p10.spec.ts",
+        "sha256": "6554166b7a1f77bc8797a7206ca98d226019a377d10ba57384fd516a221875ce"
+      }
+    ],
+    "results": [
+      {
+        "id": "FINDINGS_CITATIONS_RED",
+        "outcome": "FAIL",
+        "details": "Browser reached verified primary duty but timed out waiting for additional legal sources.",
+        "log": {
+          "path": "reports/lcsp428-final-acceptance/findings-browser-red.log",
+          "sha256": "96170bbbfe0b19363f2bd1fc6332ef428f5e075c7f6d0323f8d7563de3c3f389"
+        }
+      },
+      {
+        "id": "FINDINGS_CITATIONS_CHROMIUM",
+        "outcome": "PASS",
+        "passed": 1,
+        "details": "Duty and exception, first unverified with verified second, exact pinned reader links and highlight, no raw locator/digest in expanded Findings, and mobile expansion without horizontal overflow. Browser uses fixtures.",
+        "log": {
+          "path": "reports/lcsp428-final-acceptance/findings-browser-pass.log",
+          "sha256": "11ae23e5c27ed5ae80dedaedc061c560c2871023a7c15e78978d61b933e610c1"
+        }
+      },
+      {
+        "id": "FINDINGS_CITATIONS_COMPONENT",
+        "outcome": "PASS",
+        "passed": 10,
+        "details": "Includes real Findings panel rendered with pinned catalog, verified and unverified primary, exception passage/context and exact links.",
+        "log": {
+          "path": "reports/lcsp428-final-acceptance/findings-components.log",
+          "sha256": "49ce74ea32e006af4dc71955c9ce6e7823b1377cb9b9a9baa0a7de6968f78767"
+        }
+      },
+      {
+        "id": "FINDINGS_P10_POSTGRES_HTTP",
+        "outcome": "PASS",
+        "passed": 1,
+        "details": "Separate official native selected Preparation and HTTP test, with historical citations, wrong-owner/tamper checks and HITL resume dispatch.",
+        "log": {
+          "path": "reports/lcsp428-final-acceptance/findings-postgres-http.log",
+          "sha256": "89fcc9207b4aeeafe91e74864c20fa4b21a23586bf8704c8f5a99749230628c2"
+        }
+      },
+      {
+        "id": "FINDINGS_P19_POSTGRES",
+        "outcome": "PASS",
+        "passed": 1,
+        "details": "Separate native checkpoint roundtrip on disposable PostgreSQL 16.",
+        "log": {
+          "path": "reports/lcsp428-final-acceptance/findings-p19-postgres.log",
+          "sha256": "e88191ac58fd67c8d8a7e82310d37b6aa7bd1eb4afc1544d8566547e18956b2f"
+        }
+      }
+    ],
+    "ci": {
+      "priorReviewedRevision": "4f813d06d8c821484b9bf1b6e9425970065c983d",
+      "priorRun": "https://github.com/khov4nfs/LCSP/actions/runs/46547896856",
+      "priorReleaseGate": "FAILED",
+      "publishedHeadRun": "https://github.com/khov4nfs/LCSP/actions/runs/46562228158",
+      "jobs": [
+        {
+          "id": 142352309562,
+          "name": "Detect test areas",
+          "status": "completed",
+          "conclusion": "success",
+          "scope": []
+        },
+        {
+          "id": 142352310110,
+          "name": "PR review shadow triage packet",
+          "status": "completed",
+          "conclusion": "success",
+          "scope": []
+        },
+        {
+          "id": 142352418697,
+          "name": "Web tests",
+          "status": "completed",
+          "conclusion": "failure",
+          "scope": []
+        },
+        {
+          "id": 142352418726,
+          "name": "Python worker tests",
+          "status": "in_progress",
+          "conclusion": null,
+          "scope": []
+        },
+        {
+          "id": 142352418747,
+          "name": "API unit tests",
+          "status": "in_progress",
+          "conclusion": null,
+          "scope": []
+        },
+        {
+          "id": 142352418788,
+          "name": "Web lint and production build",
+          "status": "completed",
+          "conclusion": "success",
+          "scope": []
+        },
+        {
+          "id": 142352418799,
+          "name": "API e2e tests",
+          "status": "in_progress",
+          "conclusion": null,
+          "scope": [
+            {
+              "name": "P10 COREQQA PostgreSQL & HTTP E2E acceptance (disposable lcsp_p10_test)",
+              "status": "completed",
+              "conclusion": "skipped"
+            }
+          ]
+        },
+        {
+          "id": 142352418808,
+          "name": "Assessment Root vertical",
+          "status": "in_progress",
+          "conclusion": null,
+          "scope": []
+        },
+        {
+          "id": 142352418809,
+          "name": "Adaptive Root global admission PostgreSQL integration",
+          "status": "completed",
+          "conclusion": "failure",
+          "scope": []
+        },
+        {
+          "id": 142352418823,
+          "name": "Workspace static checks",
+          "status": "completed",
+          "conclusion": "failure",
+          "scope": []
+        },
+        {
+          "id": 142352418859,
+          "name": "Billing and Admin Playwright E2E release gate",
+          "status": "completed",
+          "conclusion": "failure",
+          "scope": [
+            {
+              "name": "Run Assessment Playwright E2E tests",
+              "status": "completed",
+              "conclusion": "skipped"
+            }
+          ]
+        },
+        {
+          "id": 142352420741,
+          "name": "Docker sandbox E2E",
+          "status": "completed",
+          "conclusion": "skipped",
+          "scope": []
+        },
+        {
+          "id": 142352421411,
+          "name": "Windows dev launcher security tests",
+          "status": "completed",
+          "conclusion": "skipped",
+          "scope": []
+        }
+      ],
+      "localFixCI": "NOT_PUBLISHED"
+    },
+    "remainingIntegration": "Native Root and actual browser findings on the same official-source pins remain open. The added browser checks use route fixtures."
   }
 }

@@ -5083,6 +5083,8 @@ export const viPages = {
       detailApplicableSummaryOne: "Áp dụng · 1 bằng chứng liên kết",
       detailApplicableSummaryNone: "Áp dụng · chưa có bằng chứng liên kết",
       detailStepOriginal: "Yêu cầu pháp lý gốc",
+      // The primary quote stays visible while secondary passages can be expanded.
+      additionalLegalSources: "Nguồn pháp lý bổ sung",
       detailStepWhy: "Vì sao quy tắc này áp dụng",
       detailStepEvidence: "Bằng chứng trong mã nguồn đã liên kết",
       detailExcerptLabel: "{source} · trích đoạn",

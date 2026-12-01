@@ -280,13 +280,18 @@
       "technicalStatus": "LOCAL_NATIVE_PREPARATION_AND_P10_HTTP_CHROMIUM_PASS_ROOT_BROWSER_LINK_OPEN",
       "legalSemanticStatus": "N/A_UI_AND_TRACEABILITY_PLUMBING",
       "evidenceLevel": "OFFICIAL_SCRIPTED_PREPARATION_AND_PINNED_HTTP_PLUS_SEPARATE_CHROMIUM",
-      "rationale": "Native selected Preparation and scoped HTTP passed against one admitted official PDF. Chromium passed separately. The official fixture stops at Root resume dispatch, with actual Root investigation, verdict and browser linkage open.",
+      "rationale": "Local Chromium and component tests cover the primary and additional historical Findings citations, including a verified exception after an unverified primary. Separate local P10 PostgreSQL/HTTP passed. Native Root-to-browser on the official pins and required CI remain open.",
       "keyRisks": [
         "Local Postgres integration and Playwright E2E not executed in this offline run (verified by CI wiring and unit specs)"
       ],
       "requiredApprovalOrOwner": "Runtime and Web owners to exercise native official-source Root through final findings and browser navigation. CI suite owners resolve separately attributed failures.",
       "acceptanceCriteriaRef": "LCSP-413",
-      "productionPromotion": "NOT_ESTABLISHED_BY_THIS_REVIEW"
+      "productionPromotion": "NOT_ESTABLISHED_BY_THIS_REVIEW",
+      "additionalReceipts": [
+        "FINDINGS_CITATIONS_CHROMIUM",
+        "FINDINGS_CITATIONS_COMPONENT",
+        "FINDINGS_P10_POSTGRES_HTTP"
+      ]
     }
   ],
   "consolidationAcceptance": [
