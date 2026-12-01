@@ -2985,7 +2985,10 @@ export type PagesMessages = {
         transferContent: string;
         paymentCode: string;
         copied: string;
+        copyReference: string;
         copyPaymentCode: string;
+        transferExactAmountNotice: string;
+        awaitingConfirmationNotice: string;
         checkPaymentStatus: string;
         checkingPaymentStatus: string;
         pendingPaymentHint: string;
@@ -2993,6 +2996,7 @@ export type PagesMessages = {
         pendingReconciliationDescription: string;
         historyTitle: string;
         historyEmpty: string;
+        historyCountSubtitle: string;
         historyActions: string;
         viewPayment: string;
         viewOrder: string;
