@@ -172,17 +172,15 @@ it("rejects malformed and JSON-shaped preview fields instead of exposing raw out
       },
     },
   };
-  expect(preparationActivityView(input)?.data).toMatchObject({
+  const view = preparationActivityView(input);
+  expect(view?.data).toEqual({
+    activity_kind: "SELECTED_RULE_DRAFT_RETURNED",
     draft_preview: {
       requirements: [],
       rules: [{ title: "Valid rule" }],
     },
   });
-  const preview = preparationActivityView(input)?.data?.draft_preview;
-  expect(preview).not.toHaveProperty("summary");
-  expect(preview).not.toHaveProperty("requirement_count");
-  expect(preview).not.toHaveProperty("assessment_rule_count");
-  expect(JSON.stringify(preview)).not.toContain("PRIVATE_");
+  expect(JSON.stringify(view?.data)).not.toContain("PRIVATE_");
   expect(
     preparationActivityView({
       ...input,
