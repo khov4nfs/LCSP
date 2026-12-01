@@ -33,6 +33,7 @@ const ACTIVITY_KEYS = {
   selectedReview: "pages.complianceRuleSets.activity.selectedReview",
   selectedValidationUnavailable: "pages.complianceRuleSets.activity.selectedValidationUnavailable",
   selectedSaved: "pages.complianceRuleSets.activity.selectedSaved",
+  selectedDeadlineStop: "pages.complianceRuleSets.activity.selectedDeadlineStop",
   synthesizing: "pages.complianceRuleSets.activity.synthesizing",
   validating: "pages.complianceRuleSets.activity.validating",
   validationPassed: "pages.complianceRuleSets.activity.validationPassed",
@@ -260,6 +261,8 @@ export function projectPreparationActivity(
         add(drafts, byId, activity(event, ACTIVITY_KEYS.selectedSaved, ACTIVITY_STATUSES.completed, {
           selectedAttempt: numberOrNull(data?.selected_attempt),
         }));
+      if (key === "SELECTED_RULE_DEADLINE_STOP_REQUESTED")
+        add(drafts, byId, activity(event, ACTIVITY_KEYS.selectedDeadlineStop, ACTIVITY_STATUSES.completed));
       if (key === "SELECTED_RULE_PREPARATION_FAILED")
         add(drafts, byId, activity(event, ACTIVITY_KEYS.failed, ACTIVITY_STATUSES.failed));
       if (key === CLAIM_DISCOVERY_ACTIVITY_KINDS.SOURCE_MATERIALIZED) {

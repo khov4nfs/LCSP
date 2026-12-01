@@ -34,6 +34,7 @@ import { LegalSourceActivatedConsumer } from "./infrastructure/messaging/legal-s
 import { ComplianceRuleSetController } from "./presentation/http/compliance-rule-set.controller.js";
 import { AgentServerPreparationControl } from "./infrastructure/runtime/agent-server-preparation-control.js";
 import { PreparationCancellationService } from "./infrastructure/runtime/preparation-cancellation.service.js";
+import { SelectedPreparationDeadlineService } from "./infrastructure/runtime/selected-preparation-deadline.service.js";
 import { ReactivateComplianceRuleSetHandler } from "./application/commands/reactivate-compliance-rule-set/reactivate-compliance-rule-set.handler.js";
 
 /**
@@ -76,6 +77,7 @@ import { ReactivateComplianceRuleSetHandler } from "./application/commands/react
     // How: This provider polls committed CANCEL_REQUESTED runs and closes them after native acknowledgement.
     // Invariant: RUNNING work is never marked CANCELLED before the runtime stop is known.
     PreparationCancellationService,
+    SelectedPreparationDeadlineService,
     ValidateComplianceRuleSetHandler,
     GetActiveComplianceRuleSetHandler,
     GetComplianceRuleSetVersionHandler,

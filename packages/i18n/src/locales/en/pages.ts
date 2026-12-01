@@ -637,6 +637,7 @@ export const enPages = {
       selectedReview: "Legal review required",
       selectedValidationUnavailable: "Validation outcome unavailable",
       selectedSaved: "Result saved",
+      selectedDeadlineStop: "Execution deadline exceeded — stop requested",
       selectedDraftNotice: "Returned draft preview · not yet accepted",
       selectedAttemptLabel: "Draft attempt {count}",
       providerAttempts: "Provider attempts: {count}",

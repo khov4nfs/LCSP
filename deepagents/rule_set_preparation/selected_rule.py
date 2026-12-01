@@ -76,7 +76,7 @@ async def _invoke_selected_rule(agent: Any, payload: dict[str, Any], timeout: fl
     - Executes the governed model graph and cancels its asynchronous work on expiry; persistence remains with the caller.
     """
     deadline = llm_provider_timeout_seconds() if timeout is None else timeout
-    async with anthropic_async_client_scope(), asyncio.timeout(deadline):
+    async with asyncio.timeout(deadline), anthropic_async_client_scope():
         with anthropic_first_output_timeout(min(deadline, _positive_env("LCSP_SELECTED_RULE_FIRST_OUTPUT_TIMEOUT_SECONDS", 60))):
             return await agent.ainvoke(payload, config=agent_graph_config({"max_concurrency": 1, "recursion_limit": 16}))
 
@@ -343,11 +343,14 @@ def run_selected_rule_preparation(api: Any, run_id: str, *, model: Any | None = 
     if claim.get("refused"):
         return {"state": "FAILED", "resultId": claim["resultId"], "failureCode": claim["failureCode"]}
 
+    started = time.monotonic()
     settling = False
     output = None
     attempt = 1
     checked_attempt = None
     try:
+        # Use a single monotonic deadline for initial inference and all repairs.
+        deadline = started + min(llm_provider_timeout_seconds(), _positive_env("LCSP_SELECTED_RULE_RUN_TIMEOUT_SECONDS", 900))
         with runtime_instruction_snapshot() as bundle:
             content = bundle.instruction("preparation.selected")
             receipt = {
@@ -378,16 +381,18 @@ def run_selected_rule_preparation(api: Any, run_id: str, *, model: Any | None = 
                 agent_role="rule-set-preparation",
                 api_client=api if hasattr(api, "request_invocation_admission") else None,
             )
-            started = time.monotonic()
             with activate_agent_run_state(run_state):
-                response = asyncio.run(_invoke_selected_rule(agent, {"messages": [{"role": "user", "content": json.dumps(claim["input"], ensure_ascii=False)}]}))
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise TimeoutError("Selected rule execution deadline expired before inference")
+                response = asyncio.run(_invoke_selected_rule(agent, {"messages": [{"role": "user", "content": json.dumps(claim["input"], ensure_ascii=False)}]}, timeout=remaining))
                 output = _structured_output(response)
                 _publish_selected_draft(output, 1)
                 _reject_unresolved_scope(output)
                 for repair_index in range(_max_repairs()):
                     checked_attempt = attempt
                     rejection = _draft_rejection(api, run_id, output, attempt)
-                    remaining = llm_provider_timeout_seconds() - (time.monotonic() - started)
+                    remaining = deadline - time.monotonic()
                     if rejection is None or remaining < _MIN_REPAIR_SECONDS:
                         break
                     logger.info("Selected rule draft repair run_id=%s correlation_id=%s validation_paths=%s", run_id, get_correlationId(), ",".join(rejection.issue_paths))
@@ -435,7 +440,8 @@ def run_selected_rule_preparation(api: Any, run_id: str, *, model: Any | None = 
                 "activity_kind": "SELECTED_RULE_VALIDATION", "selected_attempt": attempt,
                 "outcome": "REVIEW_REQUIRED" if scope_review else "REJECTED", "durability": "DURABLE",
             })
-        failure_code = SELECTED_RULE_SCOPE_REVIEW_REQUIRED if scope_review else "SELECTED_RULE_PREPARATION_FAILED"
+        failure_code = (SELECTED_RULE_SCOPE_REVIEW_REQUIRED if scope_review else
+                        "MODEL_TIMEOUT" if isinstance(error, TimeoutError) else "SELECTED_RULE_PREPARATION_FAILED")
         try:
             api.complete_selected_rule_preparation(run_id, "FAILED", output if scope_review else None, failure_code)
         except WorkerCallbackError as settlement_error:

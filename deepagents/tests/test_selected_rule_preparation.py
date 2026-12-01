@@ -231,13 +231,13 @@ def test_deadline_cancels_active_stream_and_settles_failure_once(runtime_assets,
             cancelled.append(True)
 
     monkeypatch.setattr(selected_rule, "create_agent", lambda **kwargs: SimpleNamespace(ainvoke=waiting_stream))
-    monkeypatch.setattr(selected_rule, "llm_provider_timeout_seconds", lambda: 0.02)
+    monkeypatch.setattr(selected_rule, "llm_provider_timeout_seconds", lambda: 0.2)
     monkeypatch.setattr(selected_rule, "publish_agent_stream_event", lambda *args, **kwargs: events.append(kwargs))
     api = SelectedFixtureApi()
     result = selected_rule.run_selected_rule_preparation(api, "slow-stream", model=SelectedFixtureModel())
     assert cancelled == [True]
     assert result["state"] == "FAILED"
-    assert api.completions == [("slow-stream", "FAILED", None, "SELECTED_RULE_PREPARATION_FAILED")]
+    assert api.completions == [("slow-stream", "FAILED", None, "MODEL_TIMEOUT")]
     assert events[-1]["data"]["error_type"] == "TimeoutError"
 
 

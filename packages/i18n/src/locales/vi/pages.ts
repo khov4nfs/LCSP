@@ -642,6 +642,7 @@ export const viPages = {
       selectedReview: "Cần rà soát pháp lý",
       selectedValidationUnavailable: "Chưa xác định kết quả kiểm tra",
       selectedSaved: "Đã lưu kết quả",
+      selectedDeadlineStop: "Quá thời hạn thực thi — đã yêu cầu dừng",
       selectedDraftNotice: "Bản nháp trả về · chưa được chấp nhận",
       selectedAttemptLabel: "Lượt tạo bản nháp {count}",
       providerAttempts: "Số lượt gọi nhà cung cấp: {count}",
