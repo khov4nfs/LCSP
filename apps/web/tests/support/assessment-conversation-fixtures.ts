@@ -95,6 +95,7 @@ export const events = {
     labelKey: string,
     usage?: { id: string; input: number; output: number },
     detail?: AssessmentActivityDetail,
+    assessmentRuleId?: string,
   ): AssessmentEvent {
     return assessmentEventSchema.parse({
       eventId: uuid(sequence),
@@ -109,6 +110,7 @@ export const events = {
         kind: detail?.toolCategory ? "TOOL" : "MODEL",
         labelKey,
         ...(detail ? { detail } : {}),
+        ...(assessmentRuleId ? { assessmentRuleId } : {}),
       },
       ...(usage
         ? {

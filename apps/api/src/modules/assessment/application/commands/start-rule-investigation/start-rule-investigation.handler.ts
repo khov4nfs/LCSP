@@ -48,7 +48,7 @@ export class StartRuleInvestigationHandler implements ICommandHandler<StartRuleI
    * - Nonmembers fail before coverage writes; resolved rules fail with DECISION_REVISION_STALE.
    *
    * Side effects:
-   * - Updates decision coverage and appends one domain activity event.
+   * - Updates decision coverage and appends one domain activity event that names the rule, so the customer timeline can group the work that follows under it.
    */
   async execute(
     input: StartRuleInvestigationCommand,
@@ -98,6 +98,7 @@ export class StartRuleInvestigationHandler implements ICommandHandler<StartRuleI
           kind: ASSESSMENT_ACTIVITY_KINDS.DOMAIN,
           labelKey:
             ASSESSMENT_DOMAIN_ACTIVITY_LABEL_KEYS.RULE_INVESTIGATION_STARTED,
+          assessmentRuleId: request.assessmentRuleId,
         },
         auditActor: ROOT_AUDIT_ACTOR,
       });

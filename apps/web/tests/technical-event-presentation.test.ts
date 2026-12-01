@@ -131,3 +131,17 @@ test("identifiers are shortened to eight characters and keep the full value", ()
     ],
   );
 });
+
+test("the scrubbed target of a repository step is passed through as plain text", () => {
+  setAppLocale("en");
+  const row = presentTechnicalEvent(
+    event({
+      detail: {
+        toolCategory: ASSESSMENT_ACTIVITY_TOOL_CATEGORIES.READ_FILE,
+        target: "src/retention/policy.ts",
+      },
+    }),
+  );
+  assert.equal(row.target, "src/retention/policy.ts");
+  assert.equal(presentTechnicalEvent(event()).target, null);
+});

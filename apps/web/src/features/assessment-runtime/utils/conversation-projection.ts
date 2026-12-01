@@ -106,6 +106,11 @@ function technicalOf(
       event.eventType === AGENTIC_ASSESSMENT_EVENT_TYPES.ACTIVITY_RECORDED
         ? (event.payload.detail ?? null)
         : null,
+    // Rule id of a rule-investigation event; the concept is attached later from case coverage.
+    assessmentRuleId:
+      event.eventType === AGENTIC_ASSESSMENT_EVENT_TYPES.ACTIVITY_RECORDED
+        ? (event.payload.assessmentRuleId ?? null)
+        : null,
   };
 }
 
@@ -139,6 +144,36 @@ function finishWork(
     usage: sumTurnUsage(steps),
     technical: builder.technical,
   };
+}
+
+/**
+ * Business purpose: Let the work disclosure name each investigated rule by its customer-visible concept instead of an internal id.
+ *
+ * Business rules:
+ * - Only events that carry a rule id are annotated; a rule id missing from case coverage gets no concept so the UI uses generic wording.
+ * - The concept comes from the accepted case coverage, never from event text.
+ *
+ * Execution flow:
+ * 1. Visit every work turn's technical events.
+ * 2. Set the concept of each event that names a rule from the coverage lookup.
+ *
+ * Failure cases:
+ * - A rule id absent from case coverage resolves to a null concept; nothing throws.
+ *
+ * Side effects:
+ * - Updates only the freshly built projection objects passed in; no persisted state changes.
+ */
+function attachRuleConcepts(
+  turns: readonly ConversationTurn[],
+  concepts: ReadonlyMap<string, string | null>,
+): void {
+  for (const turn of turns) {
+    if (turn.kind !== CONVERSATION_TURN_KINDS.WORK) continue;
+    for (const event of turn.technical) {
+      if (event.assessmentRuleId)
+        event.ruleConcept = concepts.get(event.assessmentRuleId) ?? null;
+    }
+  }
 }
 
 /**
@@ -578,6 +613,8 @@ export function projectConversation(
     else if (turn.notice === CONVERSATION_NOTICE_KINDS.FAILED && completedLater)
       turn.superseded = true;
   }
+  // Resolve rule concepts last so every work turn's technical events are already built.
+  attachRuleConcepts(turns, concepts);
   return {
     turns,
     running,
