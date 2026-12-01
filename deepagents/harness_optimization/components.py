@@ -23,6 +23,8 @@ class Component(StrEnum):
     CLAIM_AUTHOR = "claim_author"
     ROOT_INVARIANT = "root_invariant"
     ROOT_DOMAIN = "root_domain"
+    PREPARATION_INVARIANT = "preparation_invariant"
+    PREPARATION_DOMAIN = "preparation_domain"
 
 
 @dataclass(frozen=True)
@@ -82,6 +84,14 @@ CATALOG = MappingProxyType({
         Append("framework.injected-policy",
                " Prioritize unresolved material predicates and evidence gaps; revise remaining steps after a bounded search fails. Do not mark unresolved legal facts complete.", "todo_system"),
     ),
+    Component.PREPARATION_INVARIANT: (
+        Append("preparation.common", "Resolve referenced provisions and applicable exceptions before drafting an obligation."),
+        Append("preparation.authoring", "Separate independent duties while retaining source-grounded conditions."),
+    ),
+    Component.PREPARATION_DOMAIN: (
+        Append("preparation.authoring", "Identify the obligated actor and triggering facts; require source entailment and distinguish verification artifacts from obligations."),
+        Append("preparation.development-overlay", "Apply canonical development scope and preserve unresolved legal review."),
+    ),
     Component.PREPARATION_SKILLS: (
         Append("skill.rule-preparation-material-context",
                "For each operative obligation, check whether a definition, exception or cross-reference changes the subject, trigger or effect. Preserve unresolved legal review."),
@@ -102,6 +112,7 @@ ROOT_COMPONENTS = (Component.SKILLS, Component.SUBAGENT, Component.TOOL_GUIDANCE
                    Component.DELEGATION, Component.MEMORY, Component.PLANNING)
 UNIFIED_ROOT_COMPONENTS = (Component.ROOT_INVARIANT, Component.ROOT_DOMAIN, *ROOT_COMPONENTS)
 PREPARATION_COMPONENTS = (Component.PREPARATION_SKILLS, Component.CLAIM_AUTHOR)
+UNIFIED_PREPARATION_COMPONENTS = (Component.PREPARATION_INVARIANT, Component.PREPARATION_DOMAIN, *PREPARATION_COMPONENTS)
 
 # These are intentionally not mutable by an editor. The planning and delegation
 # experiments touch only named descriptive JSON fields, never executable policy.
@@ -134,7 +145,7 @@ def build_component_bundle(
     Side effects:
     - Creates an in-memory bundle only; no production loading or provider dispatch.
     """
-    allowed = PREPARATION_COMPONENTS if preparation else UNIFIED_ROOT_COMPONENTS
+    allowed = UNIFIED_PREPARATION_COMPONENTS if preparation else UNIFIED_ROOT_COMPONENTS
     if instruction_content_digest(baseline) != expected_digest:
         raise ValueError("HARNESS_COMPONENT_BASELINE_DRIFT")
     if (len(set(components)) != len(components)

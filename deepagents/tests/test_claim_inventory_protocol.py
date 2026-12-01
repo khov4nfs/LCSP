@@ -405,3 +405,66 @@ def test_callback_runtime_failure_is_not_mislabeled_as_claim_shape_error(seed):
     api.validate_compliance_rule_set = unavailable
     with pytest.raises(WorkerCallbackError):
         call(tools, "validate_compliance_rule_set")
+
+
+@pytest.mark.production_instruction_bundle
+@pytest.mark.parametrize("optimized", [False, True])
+def test_harness_preparation_native_authoring_rehearsal(seed, tmp_path, monkeypatch, optimized):
+    """Run the existing native authoring protocol with all four scoped Preparation skills."""
+    from langchain_core.messages import AIMessage
+    from rule_set_preparation.agent import create_rule_set_preparation_agent
+    from rule_set_preparation.preparation_skills import _SKILLS
+    from test_rule_set_preparation_native_isolation_preparation import RuleSetPreparationScriptedModel
+    from evals.run_manifest import digest
+    from harness_optimization.components import UNIFIED_PREPARATION_COMPONENTS, build_component_bundle
+    from runtime_instruction_bundle import (
+        production_runtime_bundle, instruction_content_digest, root_research_instruction_scope,
+    )
+
+    seed, recorded_ctx, tools, _ = runtime(seed)
+    remap = discover(seed, recorded_ctx, tools)
+    assert call(tools, "finalize_semantic_claim_inventory")["outcome"] == "PASSED"
+    actions = [AIMessage(content="", tool_calls=[{
+        "name": "load_preparation_skill", "args": {"name": name}, "id": f"skill-{index}",
+    }]) for index, name in enumerate(sorted(_SKILLS))]
+
+    class RecordingTool:
+        def __init__(self, name, tool):
+            self.name, self.tool = name, tool
+
+        def invoke(self, args):
+            actions.append(AIMessage(content="", tool_calls=[{
+                "name": self.name, "args": args, "id": str(len(actions)),
+            }]))
+            return self.tool.invoke(args)
+
+    recording = {name: RecordingTool(name, tool) for name, tool in tools.items()}
+    author(seed, recorded_ctx, recording, remap)
+    call(recording, "validate_compliance_rule_set")
+    actions.append(AIMessage(content="", tool_calls=[{
+        "name": "submit_compliance_rule_set", "args": {}, "id": "submit",
+    }]))
+    _, ctx, current, api = runtime(seed)
+    discover(seed, ctx, current)
+    assert call(current, "finalize_semantic_claim_inventory")["outcome"] == "PASSED"
+    frozen = deepcopy(ctx.inventory.frozen)
+    baseline = production_runtime_bundle(fresh=True)
+    candidate = build_component_bundle(
+        baseline, instruction_content_digest(baseline),
+        UNIFIED_PREPARATION_COMPONENTS if optimized else (), preparation=True,
+    )
+    model = RuleSetPreparationScriptedModel(responses=actions)
+    # This is an offline test with the existing test-only admission API and no provider.
+    with root_research_instruction_scope(candidate, instruction_content_digest(candidate)):
+        agent = create_rule_set_preparation_agent(context=ctx, legal_source_root=tmp_path, model=model)
+        with _governed_native_graph(monkeypatch, tmp_path, model) as authority:
+            agent.invoke({"messages": [{"role": "user", "content": "Author, validate and submit the committed inventory"}]})
+        assert authority.requests and len(authority.requests) == len(authority.consumes)
+        expected = {name: digest(candidate.instruction("skill." + name)) for name in _SKILLS}
+        assert ctx.used_skill_hashes == expected
+        assert any(receipt.get("availableSkillsSha256") == expected
+                   and receipt.get("selectedSkillsSha256") == expected
+                   for receipt in ctx.model_facing_manifests.values())
+    assert ctx.submission and api.submitted["claimInventory"]["revision"] == 1
+    assert ctx.inventory.frozen == frozen and ctx.inventory.phase == "COMPLETION"
+    assert production_runtime_bundle().instruction("preparation.authoring") == baseline.instruction("preparation.authoring")

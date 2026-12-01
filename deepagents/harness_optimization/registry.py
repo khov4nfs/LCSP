@@ -16,7 +16,9 @@ GuidanceId = Literal["root_evidence", "root_hitl", "root_applicability",
                      "root_component_skills", "root_component_subagent",
                      "root_component_tool_guidance", "root_component_delegation",
                      "root_component_memory", "root_component_planning",
-                     "root_component_root_invariant", "root_component_root_domain"]
+                     "root_component_root_invariant", "root_component_root_domain",
+                     "preparation_component_invariant", "preparation_component_domain",
+                     "preparation_component_skills", "preparation_component_claim_author"]
 
 
 class ResearchVersion(ResearchModel):
