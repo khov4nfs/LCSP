@@ -163,6 +163,9 @@ jobs:
       - name: Check import policy
         run: pnpm run check:imports
 
+      - name: Check API unit test isolation
+        run: node --test scripts/check-unit-test-isolation.test.mjs && node scripts/check-unit-test-isolation.mjs
+
       - name: Prove physical legacy authority absence
         run: pnpm run check:legal-v1-retired
 
