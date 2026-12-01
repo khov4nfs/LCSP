@@ -68,9 +68,9 @@ function admissionFixture() {
   };
   const create = jest
     .fn<
-      (args: { data: Record<string, unknown> }) => Promise<
-        Record<string, unknown>
-      >
+      (args: {
+        data: Record<string, unknown>;
+      }) => Promise<Record<string, unknown>>
     >()
     .mockImplementation(({ data }) =>
       Promise.resolve({ id: "admission", ...data }),
@@ -170,8 +170,7 @@ describe("Admin admission authority", () => {
       expect(tx.$queryRaw).not.toHaveBeenCalled();
       expect(tx.billableInvocationAdmission.count).not.toHaveBeenCalled();
 
-      const persisted =
-        tx.billableInvocationAdmission.create.mock.calls[0]![0];
+      const persisted = tx.billableInvocationAdmission.create.mock.calls[0][0];
       findUnique.mockResolvedValue({ id: "admission", ...persisted.data });
       const replay = await handler.execute(command);
       expect(replay.isReplay).toBe(true);
@@ -228,16 +227,8 @@ describe("Admin admission authority", () => {
       1,
       BILLING_ERROR_CODES.idempotencyConflict,
     ],
-    [
-      ADMISSION_STATES.IN_FLIGHT,
-      2,
-      BILLING_ERROR_CODES.concurrencyConflict,
-    ],
-    [
-      ADMISSION_STATES.SETTLED,
-      2,
-      BILLING_ERROR_CODES.admissionAlreadySettled,
-    ],
+    [ADMISSION_STATES.IN_FLIGHT, 2, BILLING_ERROR_CODES.concurrencyConflict],
+    [ADMISSION_STATES.SETTLED, 2, BILLING_ERROR_CODES.admissionAlreadySettled],
   ] as const)(
     "rejects redispatch after %s with ordinal %s",
     async (state, attemptOrdinal, code) => {
@@ -357,8 +348,9 @@ describe("Admin settlement authority", () => {
   it.each(["priced", "unpriced", "unsupported-bucket", "incomplete-rates"])(
     "retains confirmed usage and zero debit: %s",
     async (mode) => {
-      const { tx, handler, calculator, admission, payload } =
-        settlementFixture(mode !== "unpriced");
+      const { tx, handler, calculator, admission, payload } = settlementFixture(
+        mode !== "unpriced",
+      );
       if (mode === "incomplete-rates") {
         calculator.calculateCharge.mockImplementation(() => {
           throw new ModelPricingIncompleteRatesError("incomplete rates");
@@ -505,6 +497,6 @@ it("locks the same wallet-free operation before reading an admin reconciliation 
     "operation",
   );
   expect(tx.$executeRaw.mock.invocationCallOrder[0]).toBeLessThan(
-    tx.$queryRaw.mock.invocationCallOrder[0]!,
+    tx.$queryRaw.mock.invocationCallOrder[0],
   );
 });
