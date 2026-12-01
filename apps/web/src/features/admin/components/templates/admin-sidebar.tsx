@@ -25,7 +25,7 @@ export function AdminSidebar({ onNavigate }: AdminSidebarProps) {
     >
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain">
         {/* Brand Lockup & ADMIN Tag */}
-        <div className="px-5 pt-5 pb-3">
+        <div className="px-3.5 pt-3.5 pb-3">
           <div className="flex items-center gap-2.5">
             <LCSPLogo
               variant={LCSP_LOGO_VARIANTS.lockup}
@@ -46,7 +46,7 @@ export function AdminSidebar({ onNavigate }: AdminSidebarProps) {
 
         {/* Navigation Rows */}
         <nav
-          className="mt-4 flex flex-col gap-1 px-2"
+          className="mt-1 flex flex-col gap-1 px-2"
           aria-label={resolveAppMessage(
             "pages.admin.sidebar.sectionsAria" as MessageKey,
           )}
@@ -67,7 +67,7 @@ export function AdminSidebar({ onNavigate }: AdminSidebarProps) {
                 href={item.href}
                 onClick={onNavigate}
                 className={cn(
-                  "flex h-9 w-full min-w-0 items-center gap-3 rounded-lg px-3 text-[13px] font-medium transition-colors",
+                  "flex h-8 w-full min-w-0 items-center gap-2 rounded-md px-2 text-[13px] font-medium transition-colors",
                   isActive
                     ? "bg-sidebar-accent font-semibold text-sidebar-accent-foreground shadow-xs"
                     : "text-muted-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-foreground",
