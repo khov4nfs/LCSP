@@ -32,6 +32,7 @@ export function AssessmentRuleImportDialog({
   onOpenChange,
   catalogId,
   catalogRevision,
+  legalSourceVersionId,
   activeRuleSetVersion,
   activeRuleSetCount,
 }: {
@@ -39,6 +40,7 @@ export function AssessmentRuleImportDialog({
   onOpenChange: (open: boolean) => void;
   catalogId: string;
   catalogRevision: number;
+  legalSourceVersionId?: string | null;
   activeRuleSetVersion?: string | null;
   activeRuleSetCount?: number | null;
 }) {
@@ -53,6 +55,7 @@ export function AssessmentRuleImportDialog({
         <AssessmentRuleImportPanel
           catalogId={catalogId}
           catalogRevision={catalogRevision}
+          legalSourceVersionId={legalSourceVersionId}
           activeRuleSetVersion={activeRuleSetVersion}
           activeRuleSetCount={activeRuleSetCount}
           onClose={() => onOpenChange(false)}

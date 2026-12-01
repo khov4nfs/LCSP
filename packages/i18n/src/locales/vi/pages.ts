@@ -751,6 +751,19 @@ export const viPages = {
       backToPreparationCatalog: "Chuẩn bị & tạo lại quy tắc",
       regenerationHint:
         "Mở một Legal Rule trong danh mục chuẩn bị ở trên và chọn Xem kết quả để kiểm tra lịch sử lần thử hoặc tạo lại quy tắc đó.",
+      reviewLegalExcerpts: "So sánh trích dẫn pháp lý & quy tắc đã chuẩn bị",
+      groupingSummaryTitle: "Tóm tắt phân nhóm quy tắc",
+      originalTextUnavailableInline:
+        "Toàn văn điều khoản gốc được lưu trên phiên bản Văn bản pháp quy. Hãy mở tài liệu nguồn chính thức đã ghim để đối chiếu đầy đủ ngữ cảnh tiếng Việt.",
+      openSourceVersion: "Mở văn bản nguồn",
+      unsupportedRuleReviewDecisions:
+        "M19 chưa kích hoạt endpoint Từ chối hoặc Yêu cầu sửa cho từng quy tắc riêng lẻ. Hãy dùng phê duyệt phân nhóm độc lập hoặc tạo lại kết quả quy tắc.",
+    },
+    views: {
+      ruleSets: "Bộ quy tắc",
+      prepareRules: "Chuẩn bị quy tắc tuân thủ",
+      recoveryHistory: "Lịch sử & khôi phục chuẩn bị",
+      governance: "Quản trị & bản địa hóa",
     },
     prepareRulesCta: "Chuẩn bị quy tắc",
     jumpToPreparations: "Lịch sử chuẩn bị",
@@ -819,6 +832,7 @@ export const viPages = {
       cannotReactivatePrepRunning:
         "Hãy chờ các lượt chuẩn bị đang chờ, đang chạy, tạm dừng hoặc đang hủy hoàn tất trước khi kích hoạt lại.",
       backToRuleSets: "Quay lại bộ quy tắc",
+      refreshReview: "Làm mới kiểm tra",
       errors: {
         confirmationRequired:
           "Hãy đánh dấu xác nhận khoanh vùng thẩm quyền ngữ nghĩa trước khi kích hoạt lại.",
@@ -837,6 +851,10 @@ export const viPages = {
         requestInvalid: "Yêu cầu kích hoạt lại không hợp lệ.",
         conflict:
           "Máy chủ từ chối kích hoạt lại do xung đột phiên bản hoặc khóa đồng nhất.",
+        zeroRulesNotEligible:
+          "Phiên bản lịch sử có 0 quy tắc đánh giá không đủ điều kiện kích hoạt lại.",
+        staleReviewContext:
+          "Trạng thái phiên bản trên máy chủ đã thay đổi sau khi mở hộp thoại. Hãy làm mới để ghim lại phiên bản hiện tại và mục tiêu.",
         generic:
           "Kích hoạt lại thất bại. Hãy làm mới và kiểm tra lại điều kiện tiên quyết từ máy chủ.",
       },

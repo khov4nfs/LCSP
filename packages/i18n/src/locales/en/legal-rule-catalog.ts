@@ -372,6 +372,54 @@ export const enLegalRuleCatalog = {
   openBatchRun: "View preparation batch",
   inspectAttempt: "Inspect attempt",
   activateCurrentActiveLabel: "Current active Rule Set",
+  importFileDuplicate:
+    "Duplicate file selected; remove duplicate entries before continuing.",
+  importSelectAllEligible: "Select all eligible",
+  importClearSelection: "Clear selection",
+  importSelectedForActivation:
+    "Selected results for activation: {selected} / {eligible} eligible",
+  importExcludedFromActivation: "Excluded / ineligible items",
+  importNoSelectionError:
+    "Select at least one eligible imported result before reviewing activation.",
+  importPartialTitle: "Partial multi-file import completed",
+  importPartialNotice:
+    "Each document is committed sequentially. {committed} document(s) persisted on the server before this error; remaining files were stopped without rolling back earlier commits.",
+  importStaleCheckTitle: "Dry-run check is out of date",
+  importStaleCheckDescription:
+    "The live catalog revision, files, or self-attestation changed since checking. Re-run Check JSON before importing.",
+  importStaleActivationTitle: "Catalog state changed before confirmation",
+  importStaleActivationDescription:
+    "The live catalog revision or active Rule Set version changed after opening activation review. Close and re-verify before activating.",
+  importPinnedCatalogLabel: "Pinned revision",
+  importProvenanceBadgeOfficial: "Official Vietnamese Công báo source",
+  importProvenanceBadgeWarning: "Non-official / unverified source provenance",
+  importNoAgentExecutionNote:
+    "JSON import stores prepared rules only; no preparation agent runs and activation always stays an explicit step.",
+  workflowStaleActivationNotice:
+    "The catalog revision, active Rule Set, or selected rule results changed while confirming activation. Return to the catalog and review selection again.",
+  batchCancelConfirmTitle: "Cancel this rule preparation run?",
+  batchCancelConfirmDescription:
+    "Cancelling requests a clean stop for this rule run while preserving already completed rule outputs.",
+  batchCancelConfirmAction: "Confirm cancel run",
+  batchCancelDismissAction: "Keep running",
+  resultOverviewTab: "Overview & criteria",
+  resultLegalReviewTab: "Legal comparison",
+  resultHistoricalScopeTab: "Historical scope record",
+  resultLegalComparisonTitle: "Prepared Legal Rule Review",
+  resultLegalComparisonDescription:
+    "Compare pinned Vietnamese legal source citations side-by-side against prepared requirements and technical criteria.",
+  resultHistoricalScopeReadonlyNote:
+    "DEVELOPMENT_ONLY is the fixed canonical LCSP business scope (LCSP-424). Routine standalone Scope Review workflows are retired; this read-only inspector shows historical authorization records retained on this rule.",
+  resultNoHistoricalScopeRecord:
+    "No historical scope authorization record exists for this Legal Rule.",
+  resultRegenerationQueuedBadge: "Attempt {attempt} · Queued",
+  resultAcceptedResultSubtitle:
+    "Current accepted result remains preserved and immutable while the queued regeneration attempt runs.",
+  resultUnsupportedDecisionNotice:
+    "Standalone rule-level Reject / Request changes endpoints are not active in M19. Regenerate this rule or resolve independent grouping reviews instead.",
+  importCandidateEligible: "Eligible",
+  importCandidateIneligible: "Not eligible",
+  importCandidateZeroRules: "0 assessment rules",
 } as const;
 export type LegalRuleCatalogMessages = {
   [K in keyof typeof enLegalRuleCatalog]: string;

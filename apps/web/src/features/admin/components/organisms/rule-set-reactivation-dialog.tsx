@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, FormProvider, useForm } from "react-hook-form";
+import { ARTIFACT_LIFECYCLE_STATES } from "@lcsp/contracts/assessment";
 import {
   RULE_SET_REACTIVATION_REASONS,
   type ComplianceRuleSetReactivationResult,
@@ -129,7 +130,16 @@ function RuleSetReactivationFormBody({
   onBusyChange: (busy: boolean) => void;
 }) {
   const mutation = useReactivateComplianceRuleSetMutation();
-  const [idempotencyKey] = useState(() => crypto.randomUUID());
+  const [idempotencyKey, setIdempotencyKey] = useState(() =>
+    crypto.randomUUID(),
+  );
+  const [pinnedReview, setPinnedReview] = useState(() => ({
+    activeVersionId: activeRuleSet?.ruleSetVersionId ?? null,
+    activeVersion: activeRuleSet?.version ?? null,
+    targetVersionId: targetRuleSet.ruleSetVersionId,
+    targetLifecycle: targetRuleSet.lifecycleState,
+    targetAssessmentRuleCount: targetRuleSet.assessmentRuleCount,
+  }));
   const [receipt, setReceipt] =
     useState<ComplianceRuleSetReactivationResult | null>(null);
 
@@ -141,21 +151,51 @@ function RuleSetReactivationFormBody({
     },
   });
 
-  const missingActive = !activeRuleSet;
+  const missingActive = !pinnedReview.activeVersionId;
+  const zeroRulesIneligible = pinnedReview.targetAssessmentRuleCount <= 0;
+  const reviewDrifted =
+    receipt === null &&
+    ((activeRuleSet?.ruleSetVersionId ?? null) !==
+      pinnedReview.activeVersionId ||
+      targetRuleSet.lifecycleState !== pinnedReview.targetLifecycle ||
+      targetRuleSet.lifecycleState !== ARTIFACT_LIFECYCLE_STATES.SUPERSEDED);
   const blocked =
     missingActive ||
+    zeroRulesIneligible ||
+    reviewDrifted ||
     hasUnresolvedPreparation ||
     mutation.isPending ||
     receipt !== null;
 
   /**
-   * Business purpose: Submit the confirmed reactivation command with a stable idempotency key and expected active version pin.
+   * Business purpose: Re-pin the reviewed active and target version snapshot after concurrent server state changes.
+   * Business rules: Generates a fresh idempotency key and unchecks confirmation so the Admin explicitly verifies the updated target.
+   * Execution flow: Capture current live props into `pinnedReview`, reset confirmation and mutation errors, and rotate key.
+   * Failure cases: Pure state refresh.
+   * Side effects: Resets form confirmation checkbox.
+   */
+  function refreshReview() {
+    setPinnedReview({
+      activeVersionId: activeRuleSet?.ruleSetVersionId ?? null,
+      activeVersion: activeRuleSet?.version ?? null,
+      targetVersionId: targetRuleSet.ruleSetVersionId,
+      targetLifecycle: targetRuleSet.lifecycleState,
+      targetAssessmentRuleCount: targetRuleSet.assessmentRuleCount,
+    });
+    setIdempotencyKey(crypto.randomUUID());
+    form.setValue("confirmsSemanticContainment", false);
+    mutation.reset();
+  }
+
+  /**
+   * Business purpose: Submit the confirmed reactivation command with a stable idempotency key and pinned reviewed active version identity.
    *
    * Business rules:
-   * - Requires `activeRuleSet` identity; never substitutes or omits `expectedActiveRuleSetVersionId`.
+   * - Always submits the pinned `pinnedReview.activeVersionId` rather than silently reading drifted background refetches.
+   * - Blocks submission when zero assessment rules, missing active version, unresolved preparations, or live drift is present.
    *
    * Execution flow:
-   * 1. Guard missing active version or unresolved preparations.
+   * 1. Guard missing active version, zero-rule ineligibility, drift, or unresolved preparations.
    * 2. Submit `reactivate` mutation with session idempotency key.
    * 3. Record verified receipt upon acknowledgement.
    *
@@ -166,13 +206,20 @@ function RuleSetReactivationFormBody({
    * - Sends POST reactivation request to BFF.
    */
   async function handleConfirm() {
-    if (!activeRuleSet || hasUnresolvedPreparation) return;
+    if (
+      !pinnedReview.activeVersionId ||
+      hasUnresolvedPreparation ||
+      zeroRulesIneligible ||
+      reviewDrifted
+    ) {
+      return;
+    }
     onBusyChange(true);
     const result = await mutation
       .mutateAsync({
-        targetRuleSetVersionId: targetRuleSet.ruleSetVersionId,
+        targetRuleSetVersionId: pinnedReview.targetVersionId,
         request: {
-          expectedActiveRuleSetVersionId: activeRuleSet.ruleSetVersionId,
+          expectedActiveRuleSetVersionId: pinnedReview.activeVersionId,
           idempotencyKey,
           reason:
             RULE_SET_REACTIVATION_REASONS.SEMANTIC_AUTHORITY_CONTAINMENT,
@@ -300,6 +347,39 @@ function RuleSetReactivationFormBody({
                 {t(
                   "pages.complianceRuleSets.reactivation.cannotReactivateNoActive",
                 )}
+              </AlertDescription>
+            </Alert>
+          ) : null}
+
+          {zeroRulesIneligible ? (
+            <Alert variant="destructive">
+              <AlertDescription>
+                {t(
+                  "pages.complianceRuleSets.reactivation.errors.zeroRulesNotEligible",
+                )}
+              </AlertDescription>
+            </Alert>
+          ) : null}
+
+          {reviewDrifted ? (
+            <Alert
+              variant="destructive"
+              data-testid="rule-set-reactivation-stale-alert"
+            >
+              <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
+                <span>
+                  {t(
+                    "pages.complianceRuleSets.reactivation.errors.staleReviewContext",
+                  )}
+                </span>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={refreshReview}
+                >
+                  {t("pages.complianceRuleSets.reactivation.refreshReview")}
+                </Button>
               </AlertDescription>
             </Alert>
           ) : null}

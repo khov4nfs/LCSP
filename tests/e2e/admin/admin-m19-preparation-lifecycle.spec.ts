@@ -154,13 +154,6 @@ test("M19 lifecycle: filters historical rule sets, enforces reactivation attesta
   );
 
   await page.goto("/admin/compliance-rule-sets");
-  await expect(
-    page.getByText(en.recovery.latestRunLabel, { exact: true }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: en.recovery.resumeRun, exact: true }),
-  ).toBeVisible();
-
   await page
     .getByLabel(en.versionFilters.searchPlaceholder)
     .fill(m19Fixture.supersededRuleSet.version);
@@ -194,6 +187,17 @@ test("M19 lifecycle: filters historical rule sets, enforces reactivation attesta
   expect(capturedBody?.expectedActiveRuleSetVersionId).toBe(
     prepFixture.activeRuleSet.ruleSetVersionId,
   );
+
+  await dialog
+    .getByRole("button", { name: en.reactivation.backToRuleSets, exact: true })
+    .click();
+  await page.getByTestId("compliance-view-tab-recovery").click();
+  await expect(
+    page.getByText(en.recovery.latestRunLabel, { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: en.recovery.resumeRun, exact: true }),
+  ).toBeVisible();
   expect(consoleErrors).toEqual([]);
 });
 
@@ -370,6 +374,10 @@ test("M19 workflow: JSON dry-run check -> stale reset -> import -> explicit acti
   );
 
   await page.goto("/admin/compliance-rule-sets");
+  await page.getByTestId("compliance-view-tab-prepare").click();
+  await expect(
+    page.getByRole("button", { name: enCat.scopeAuthAction, exact: true }),
+  ).toHaveCount(0);
   await page
     .getByRole("button", { name: enCat.importAssessmentRules, exact: true })
     .click();
@@ -464,6 +472,12 @@ test("M19 workflow: JSON dry-run check -> stale reset -> import -> explicit acti
   expect(activateCalls).toBe(0);
   expect(dryRunFlags).toEqual([true, true, false]);
 
+  await expect(
+    dialog.getByRole("button", { name: enCat.importReviewActivation, exact: true }),
+  ).toBeDisabled();
+  await dialog
+    .getByRole("button", { name: enCat.importSelectAllEligible, exact: true })
+    .click();
   await dialog
     .getByRole("button", { name: enCat.importReviewActivation, exact: true })
     .click();
@@ -476,6 +490,24 @@ test("M19 workflow: JSON dry-run check -> stale reset -> import -> explicit acti
   await dialog
     .getByRole("button", { name: enCat.importBackToCatalog, exact: true })
     .click();
+
+  // Verify responsive zero horizontal overflow across viewports.
+  for (const vp of [
+    { width: 1440, height: 900 },
+    { width: 1280, height: 800 },
+    { width: 768, height: 1024 },
+    { width: 390, height: 844 },
+    { width: 320, height: 568 },
+  ]) {
+    await page.setViewportSize(vp);
+    const overflow = await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth -
+        document.documentElement.clientWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
 
   // Verify Vietnamese locale rendering cleanly on reload without crash.
   await page.context().addCookies([

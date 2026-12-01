@@ -10,6 +10,11 @@ import {
   RULE_SET_PREPARATION_UNRESOLVED_STATES,
 } from "@lcsp/contracts/compliance-rule-set";
 import { StatusBadge } from "@/components/atoms/status-badge";
+import {
+  COLLECTION_METRIC_TONES,
+  COLLECTION_METRIC_VARIANTS,
+  CollectionMetricCard,
+} from "@/components/molecules/collection-metric-card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -20,6 +25,13 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   useComplianceRuleSetHistoryQuery,
@@ -61,6 +73,9 @@ export function ComplianceRuleSetResultPage({
   const result = useComplianceRuleSetResultQuery(ruleSetVersionId);
   const history = useComplianceRuleSetHistoryQuery();
   const [reactivateOpen, setReactivateOpen] = useState(false);
+  const [reviewedRequirementId, setReviewedRequirementId] = useState<
+    string | null
+  >(null);
 
   if (result.isPending) {
     return (
@@ -155,8 +170,31 @@ export function ComplianceRuleSetResultPage({
       ] as const,
   );
 
+  const reviewedRequirement =
+    ruleSet.legalRequirements.find(
+      (req) => req.legalRequirementId === reviewedRequirementId,
+    ) ?? null;
+  const reviewedLinkedRules = reviewedRequirement
+    ? ruleSet.assessmentRules.filter((rule) =>
+        rule.legalRequirementIds.includes(
+          reviewedRequirement.legalRequirementId,
+        ),
+      )
+    : [];
+  const reviewedSourceDocs = reviewedRequirement
+    ? legalSourceVersion.documents.filter((doc) =>
+        reviewedRequirement.sources.some(
+          (src) => src.documentId === doc.documentId,
+        ),
+      )
+    : [];
+
   return (
-    <div className="flex flex-col gap-6 pb-12">
+    <div
+      className="flex min-w-0 max-w-full flex-col gap-6 pb-12"
+      data-component="ComplianceRuleSetResultPage"
+      data-figma-node="1662:4469"
+    >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <header className="flex flex-col gap-1.5">
           <div className="flex flex-wrap items-center gap-3">
@@ -195,6 +233,41 @@ export function ComplianceRuleSetResultPage({
           </Button>
         </div>
       </div>
+
+      <section
+        aria-label={t("pages.complianceRuleSets.result.title")}
+        className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-4"
+      >
+        <CollectionMetricCard
+          variant={COLLECTION_METRIC_VARIANTS.spotlight}
+          label={t("pages.complianceRuleSets.version")}
+          value={ruleSet.version}
+          context={t(
+            `pages.complianceRuleSets.states.${ruleSet.lifecycleState}`,
+          )}
+        />
+        <CollectionMetricCard
+          variant={COLLECTION_METRIC_VARIANTS.indicator}
+          tone={COLLECTION_METRIC_TONES.primary}
+          label={t("pages.complianceRuleSets.requirements")}
+          value={ruleSet.legalRequirements.length}
+          context={legalSourceVersion.version}
+        />
+        <CollectionMetricCard
+          variant={COLLECTION_METRIC_VARIANTS.indicator}
+          tone={COLLECTION_METRIC_TONES.success}
+          label={t("pages.complianceRuleSets.assessmentRules")}
+          value={ruleSet.assessmentRules.length}
+          context={t("pages.complianceRuleSets.result.title")}
+        />
+        <CollectionMetricCard
+          variant={COLLECTION_METRIC_VARIANTS.indicator}
+          tone={COLLECTION_METRIC_TONES.warning}
+          label={t("pages.complianceRuleSets.result.legalSource")}
+          value={legalSourceVersion.documents.length}
+          context={legalSourceVersion.version}
+        />
+      </section>
 
       <RuleGroupingReview ruleSetVersionId={ruleSetVersionId} />
       <LocalizationScopeReview scopeId={ruleSetVersionId} />
@@ -290,11 +363,27 @@ export function ComplianceRuleSetResultPage({
         </CardContent>
       </Card>
 
-      <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">
-          {t("pages.complianceRuleSets.requirements")} (
-          {ruleSet.legalRequirements.length})
-        </h2>
+      <section className="flex min-w-0 flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-lg font-semibold">
+            {t("pages.complianceRuleSets.requirements")} (
+            {ruleSet.legalRequirements.length})
+          </h2>
+          {ruleSet.legalRequirements.length > 0 ? (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() =>
+                setReviewedRequirementId(
+                  ruleSet.legalRequirements[0]!.legalRequirementId,
+                )
+              }
+            >
+              {t("pages.complianceRuleSets.result.reviewLegalExcerpts")}
+            </Button>
+          ) : null}
+        </div>
         {ruleSet.legalRequirements.length === 0 ? (
           <p className="text-sm text-muted-foreground">
             {t("pages.complianceRuleSets.result.noneStated")}
@@ -302,10 +391,21 @@ export function ComplianceRuleSetResultPage({
         ) : (
           <div className="flex flex-col gap-2">
             {ruleSet.legalRequirements.map((requirement) => (
-              <ComplianceRuleSetResultRequirement
-                key={requirement.legalRequirementId}
-                requirement={requirement}
-              />
+              <div key={requirement.legalRequirementId} className="space-y-1.5">
+                <ComplianceRuleSetResultRequirement requirement={requirement} />
+                <div className="flex justify-end">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    onClick={() =>
+                      setReviewedRequirementId(requirement.legalRequirementId)
+                    }
+                  >
+                    {t("pages.complianceRuleSets.result.reviewLegalExcerpts")}
+                  </Button>
+                </div>
+              </div>
             ))}
           </div>
         )}
@@ -368,6 +468,113 @@ export function ComplianceRuleSetResultPage({
           hasUnresolvedPreparation={hasUnresolvedPreparation}
         />
       ) : null}
+
+      <Dialog
+        open={reviewedRequirement !== null}
+        onOpenChange={(open) => {
+          if (!open) setReviewedRequirementId(null);
+        }}
+      >
+        <DialogContent
+          className="max-h-dvh overflow-y-auto sm:max-w-5xl"
+          data-figma-node="1662:7704"
+        >
+          <DialogHeader className="border-b border-border/70 pb-4">
+            <DialogTitle>
+              {t("pages.complianceRuleSets.result.reviewLegalExcerpts")}
+            </DialogTitle>
+            <DialogDescription>
+              {reviewedRequirement?.title ?? ruleSet.version}
+            </DialogDescription>
+          </DialogHeader>
+          {reviewedRequirement ? (
+            <div className="space-y-4 py-2">
+              <Alert>
+                <AlertDescription>
+                  {t(
+                    "pages.complianceRuleSets.result.unsupportedRuleReviewDecisions",
+                  )}
+                </AlertDescription>
+              </Alert>
+              <div className="grid gap-4 lg:grid-cols-2">
+                <div className="min-w-0 space-y-3 rounded-xl border border-border bg-muted/20 p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="text-sm font-semibold text-foreground">
+                      {t("pages.complianceRuleSets.result.legalSource")}
+                    </h3>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      render={
+                        <Link
+                          href={`/admin/legal-source-versions/${legalSourceVersion.legalSourceVersionId}`}
+                        />
+                      }
+                      nativeButton={false}
+                    >
+                      {t("pages.complianceRuleSets.result.openSourceVersion")}
+                    </Button>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    {t(
+                      "pages.complianceRuleSets.result.originalTextUnavailableInline",
+                    )}
+                  </p>
+                  {(reviewedSourceDocs.length > 0
+                    ? reviewedSourceDocs
+                    : legalSourceVersion.documents
+                  ).map((doc) => (
+                    <div
+                      key={doc.documentId}
+                      className="space-y-1 rounded-lg border bg-card p-3 text-xs"
+                    >
+                      <p className="font-semibold text-foreground">
+                        {doc.title}
+                      </p>
+                      <p className="font-mono text-muted-foreground break-all">
+                        {doc.documentId} · {doc.sourceEffectStatus}
+                      </p>
+                    </div>
+                  ))}
+                  {reviewedRequirement.sources.map((src, idx) => (
+                    <div
+                      key={`${src.documentId}-${idx}`}
+                      className="rounded-lg border bg-card p-3 text-xs"
+                    >
+                      <span className="font-mono text-foreground">
+                        {src.documentId}
+                      </span>{" "}
+                      · {src.locator}
+                    </div>
+                  ))}
+                </div>
+
+                <div className="min-w-0 space-y-3 rounded-xl border border-border bg-card p-4">
+                  <h3 className="text-sm font-semibold text-foreground">
+                    {reviewedRequirement.title}
+                  </h3>
+                  <p className="text-sm leading-relaxed text-foreground">
+                    {reviewedRequirement.proposition}
+                  </p>
+                  {reviewedLinkedRules.map((rule) => (
+                    <div
+                      key={rule.assessmentRuleId}
+                      className="space-y-1 rounded-lg border border-border/70 p-3 text-xs"
+                    >
+                      <p className="font-semibold text-foreground">
+                        {rule.concept}
+                      </p>
+                      <p className="text-muted-foreground">
+                        {rule.criteria.map((c) => c.statement).join("; ")}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          ) : null}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

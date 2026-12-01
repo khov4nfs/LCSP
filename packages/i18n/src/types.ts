@@ -706,6 +706,17 @@ export type PagesMessages = {
       };
       backToPreparationCatalog: string;
       regenerationHint: string;
+      reviewLegalExcerpts: string;
+      groupingSummaryTitle: string;
+      originalTextUnavailableInline: string;
+      openSourceVersion: string;
+      unsupportedRuleReviewDecisions: string;
+    };
+    views: {
+      ruleSets: string;
+      prepareRules: string;
+      recoveryHistory: string;
+      governance: string;
     };
     prepareRulesCta: string;
     jumpToPreparations: string;
@@ -762,6 +773,7 @@ export type PagesMessages = {
       cannotReactivateNoActive: string;
       cannotReactivatePrepRunning: string;
       backToRuleSets: string;
+      refreshReview: string;
       errors: {
         confirmationRequired: string;
         targetNotFound: string;
@@ -773,6 +785,8 @@ export type PagesMessages = {
         preparationInProgress: string;
         requestInvalid: string;
         conflict: string;
+        zeroRulesNotEligible: string;
+        staleReviewContext: string;
         generic: string;
       };
     };

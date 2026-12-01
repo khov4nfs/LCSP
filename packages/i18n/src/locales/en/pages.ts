@@ -747,6 +747,19 @@ export const enPages = {
       backToPreparationCatalog: "Preparation & rule regeneration",
       regenerationHint:
         "Open a Legal Rule in the catalog above and select View result to inspect attempt history or regenerate it.",
+      reviewLegalExcerpts: "Compare source excerpts & prepared rules",
+      groupingSummaryTitle: "Rule grouping assignment summary",
+      originalTextUnavailableInline:
+        "Original full clause text is stored on the Legal Source version. Open the pinned official source document to verify full Vietnamese context.",
+      openSourceVersion: "Open source document",
+      unsupportedRuleReviewDecisions:
+        "Standalone rule-level Reject or Request changes endpoints are not active in M19. Use independent grouping review or regenerate a rule result instead.",
+    },
+    views: {
+      ruleSets: "Rule sets",
+      prepareRules: "Prepare compliance rules",
+      recoveryHistory: "Preparation history & recovery",
+      governance: "Governance & localization",
     },
     prepareRulesCta: "Prepare rules",
     jumpToPreparations: "Preparation history",
@@ -815,6 +828,7 @@ export const enPages = {
       cannotReactivatePrepRunning:
         "Wait until all queued, running, paused, interrupted, or cancelling preparation runs finish before reactivating.",
       backToRuleSets: "Back to rule sets",
+      refreshReview: "Refresh review",
       errors: {
         confirmationRequired:
           "Confirm the semantic authority containment statement before reactivating.",
@@ -833,6 +847,10 @@ export const enPages = {
         requestInvalid: "The reactivation request is invalid.",
         conflict:
           "The server rejected reactivation due to a concurrent version or idempotency conflict.",
+        zeroRulesNotEligible:
+          "Historical versions with zero Assessment Rules are not eligible for reactivation.",
+        staleReviewContext:
+          "Server version state changed after this dialog opened. Refresh review to re-pin the current active and target versions.",
         generic: "Reactivation failed. Refresh and verify server preconditions.",
       },
     },

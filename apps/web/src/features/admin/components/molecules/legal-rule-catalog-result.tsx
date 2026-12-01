@@ -55,6 +55,16 @@ import {
 import { catalogMessage as t } from "../../utils/legal-rule-catalog-message";
 import { resolvePreparationFailureDetails } from "../../utils/legal-rule-formatter";
 import { LEGAL_RULE_COMPARE_NONE } from "../../config/legal-rule-catalog.config";
+import { HistoricalScopeAuthorizationInspector } from "../organisms/selected-scope-authorization-dialog";
+
+const RESULT_DIALOG_TABS = {
+  OVERVIEW: "OVERVIEW",
+  LEGAL_REVIEW: "LEGAL_REVIEW",
+  HISTORICAL_SCOPE: "HISTORICAL_SCOPE",
+} as const;
+
+type ResultDialogTab =
+  (typeof RESULT_DIALOG_TABS)[keyof typeof RESULT_DIALOG_TABS];
 
 type ResultRevision = PreparationRuleHistory["results"][number];
 
@@ -564,13 +574,16 @@ export function LegalRuleRunActivity({ result }: { result: ResultRevision }) {
 }
 
 /**
- * Business purpose: Inspect stored results and regenerate exactly one rule inside the Preparation workflow.
+ * Business purpose: Inspect stored results, compare original Vietnamese citations against prepared requirements, inspect historical scope audit records read-only, and regenerate one rule inside the Preparation workflow (Figma Frame 81 & Frame 116).
  * Business rules:
  * - History reads never start work; regeneration uses a stable request key and preserves prior source pins unless explicitly changed.
+ * - Accepted current prepared rule hero strictly displays the preserved accepted `current` result separately from any queued regeneration attempt/batch.
+ * - Per LCSP-424, routine standalone Scope Review action buttons are omitted; historical records remain inspectable read-only in the dedicated tab.
  * Execution flow:
- * 1. Load rule history
- * 2. Select revisions for comparison
- * 3. Confirm a single-rule regeneration and show its batch.
+ * 1. Load rule history via `usePreparationRuleHistory`.
+ * 2. Keep left hero pinned to accepted `current` result while surfacing queued regeneration status in the right card and banner.
+ * 3. Provide Overview & criteria, Legal comparison (Frame 81), and read-only Historical scope record tabs.
+ * 4. Confirm a single-rule regeneration without overwriting the accepted result header.
  * Failure cases:
  * - Request failures remain visible; active attempts cannot be submitted again.
  * Side effects:
@@ -578,19 +591,22 @@ export function LegalRuleRunActivity({ result }: { result: ResultRevision }) {
  */
 export function LegalRuleResultDialog({
   ruleId,
+  catalogId,
   onClose,
   onBatch,
-  onReviewScope,
 }: {
   ruleId: string;
+  catalogId?: string;
   onClose: () => void;
   onBatch: (id: string) => void;
-  onReviewScope?: () => void;
 }) {
   const history = usePreparationRuleHistory(ruleId);
   const regenerate = useLegalRuleCommand(
     `/rules/${ruleId}/regenerate`,
     preparationRuleBatchSchema,
+  );
+  const [activeTab, setActiveTab] = useState<ResultDialogTab>(
+    RESULT_DIALOG_TABS.OVERVIEW,
   );
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [compareId, setCompareId] = useState<string | null>(null);
@@ -605,7 +621,10 @@ export function LegalRuleResultDialog({
     (row) => row.id === history.data?.currentResultId,
   );
   // Why: Keep the catalog's active state aligned with the stream's cancellation lifecycle.
-  const active = results[0] ? isPreparationActivityLive(results[0].executionState) : false;
+  const active = results[0]
+    ? isPreparationActivityLive(results[0].executionState)
+    : false;
+  const queuedAttemptNumber = (results[0]?.revision ?? 0) + 1;
   return (
     <Dialog
       open
@@ -633,46 +652,64 @@ export function LegalRuleResultDialog({
             </Alert>
           </div>
         ) : (
-          <div className="space-y-6 p-6 sm:p-8">
+          <div className="min-w-0 space-y-6 p-6 sm:p-8">
             <div className="grid gap-4 md:grid-cols-2">
-              <div className="flex flex-col justify-between gap-2 rounded-xl border border-border bg-linear-to-r from-bento-from to-bento-to p-5 text-white">
-                <p className="text-xs font-medium text-bento-muted">
-                  {t("currentPreparedRuleLabel")}
+              <div
+                data-testid="current-prepared-rule-hero"
+                className="flex min-w-0 flex-col justify-between gap-2 rounded-xl border border-border bg-linear-to-r from-bento-from to-bento-to p-5 text-white"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-xs font-medium text-bento-muted">
+                    {t("currentPreparedRuleLabel")}
+                  </p>
+                  {current ? (
+                    <Badge variant="outline" className="border-white/30 text-white">
+                      {t("current")}
+                    </Badge>
+                  ) : null}
+                </div>
+                <p className="text-xl font-semibold tracking-tight wrap-break-word">
+                  {current
+                    ? `${t("revision")} ${current.revision} · ${canonicalExecutionLabel(current.executionState)}`
+                    : t("noResult")}
                 </p>
-                <p className="text-xl font-semibold tracking-tight">
-                  {requestedBatchId
-                    ? `${t("attemptLabel")} ${(results[0]?.revision ?? 0) + 1} · ${canonicalExecutionLabel(A.QUEUED)}`
-                    : current
-                      ? `${t("revision")} ${current.revision} · ${canonicalExecutionLabel(current.executionState)}`
-                      : t("noResult")}
-                </p>
+                {current?.input.legalRuleId ? (
+                  <p className="font-mono text-xs text-bento-muted">
+                    {current.input.legalRuleId}
+                  </p>
+                ) : null}
                 <p className="text-xs text-bento-muted">
                   {t("existingResultPreserved")}
                 </p>
               </div>
-              <div className="flex flex-col justify-between gap-3 rounded-xl border border-border bg-card p-5 text-sm">
-                <div className="space-y-1">
-                  <p className="font-semibold text-foreground">
-                    {t("attemptLabel")}:{" "}
-                    {results[0]
-                      ? `${t("revision")} ${results[0].revision} · ${canonicalExecutionLabel(results[0].executionState)}`
-                      : t("noResult")}
-                  </p>
+              <div
+                data-testid="latest-attempt-regeneration-card"
+                className="flex min-w-0 flex-col justify-between gap-3 rounded-xl border border-border bg-card p-5 text-sm"
+              >
+                <div className="space-y-1.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="font-semibold text-foreground">
+                      {t("attemptLabel")}:{" "}
+                      {results[0]
+                        ? `${t("revision")} ${results[0].revision} · ${canonicalExecutionLabel(results[0].executionState)}`
+                        : t("noResult")}
+                    </p>
+                    {requestedBatchId ? (
+                      <Badge variant="secondary">
+                        {t("resultRegenerationQueuedBadge").replace(
+                          "{attempt}",
+                          String(queuedAttemptNumber),
+                        )}
+                      </Badge>
+                    ) : null}
+                  </div>
                   <p className="text-xs text-muted-foreground">
-                    {t("regenerateDescription")}
+                    {requestedBatchId
+                      ? t("resultAcceptedResultSubtitle")
+                      : t("regenerateDescription")}
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  {onReviewScope ? (
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={onReviewScope}
-                    >
-                      {t("scopeAuthAction")}
-                    </Button>
-                  ) : null}
                   {requestedBatchId ? (
                     <Button
                       type="button"
@@ -712,10 +749,182 @@ export function LegalRuleResultDialog({
               </div>
             ) : null}
 
-            <div className="space-y-2">
-              <h4 className="text-sm font-semibold text-foreground">
-                {t("attemptHistoryTitle")}
-              </h4>
+            <div
+              role="tablist"
+              className="flex flex-wrap gap-2 border-b border-border/70 pb-3"
+            >
+              <Button
+                type="button"
+                role="tab"
+                size="sm"
+                aria-selected={activeTab === RESULT_DIALOG_TABS.OVERVIEW}
+                variant={
+                  activeTab === RESULT_DIALOG_TABS.OVERVIEW
+                    ? "secondary"
+                    : "outline"
+                }
+                onClick={() => setActiveTab(RESULT_DIALOG_TABS.OVERVIEW)}
+              >
+                {t("resultOverviewTab")}
+              </Button>
+              <Button
+                type="button"
+                role="tab"
+                size="sm"
+                aria-selected={activeTab === RESULT_DIALOG_TABS.LEGAL_REVIEW}
+                variant={
+                  activeTab === RESULT_DIALOG_TABS.LEGAL_REVIEW
+                    ? "secondary"
+                    : "outline"
+                }
+                onClick={() => setActiveTab(RESULT_DIALOG_TABS.LEGAL_REVIEW)}
+              >
+                {t("resultLegalReviewTab")}
+              </Button>
+              {catalogId ? (
+                <Button
+                  type="button"
+                  role="tab"
+                  size="sm"
+                  aria-selected={
+                    activeTab === RESULT_DIALOG_TABS.HISTORICAL_SCOPE
+                  }
+                  variant={
+                    activeTab === RESULT_DIALOG_TABS.HISTORICAL_SCOPE
+                      ? "secondary"
+                      : "outline"
+                  }
+                  onClick={() =>
+                    setActiveTab(RESULT_DIALOG_TABS.HISTORICAL_SCOPE)
+                  }
+                >
+                  {t("resultHistoricalScopeTab")}
+                </Button>
+              ) : null}
+            </div>
+
+            {activeTab === RESULT_DIALOG_TABS.LEGAL_REVIEW ? (
+              <div
+                role="tabpanel"
+                data-figma-node="1662:7704"
+                className="space-y-4"
+              >
+                <div className="space-y-1">
+                  <h4 className="text-base font-semibold text-foreground">
+                    {t("resultLegalComparisonTitle")}
+                  </h4>
+                  <p className="text-sm text-muted-foreground">
+                    {t("resultLegalComparisonDescription")}
+                  </p>
+                </div>
+                <Alert>
+                  <AlertDescription>
+                    {t("resultUnsupportedDecisionNotice")}
+                  </AlertDescription>
+                </Alert>
+                {selected ? (
+                  <div className="grid gap-4 lg:grid-cols-2">
+                    <div className="min-w-0 space-y-3 rounded-xl border border-border/70 bg-muted/20 p-4">
+                      <h5 className="text-sm font-semibold text-foreground">
+                        {t("scopeAuthCitationsTitle")}
+                      </h5>
+                      {selected.input.citations.map((citation) => (
+                        <article
+                          key={citation.chunkId}
+                          className="space-y-1.5 rounded-lg border bg-card p-3 text-xs"
+                        >
+                          <p className="font-semibold text-foreground">
+                            {citation.documentId} · {citation.locator}
+                          </p>
+                          <p className="whitespace-pre-wrap leading-relaxed text-foreground/90">
+                            {citation.content}
+                          </p>
+                        </article>
+                      ))}
+                    </div>
+                    <div className="min-w-0 space-y-3 rounded-xl border border-border/70 bg-card p-4">
+                      <h5 className="text-sm font-semibold text-foreground">
+                        {t("scopeAuthRequirementsTitle")}
+                      </h5>
+                      {selected.output?.legalRequirements.map((req) => {
+                        const linkedRules =
+                          selected.output?.assessmentRules.filter((rule) =>
+                            rule.legalRequirementIds.includes(
+                              req.legalRequirementId,
+                            ),
+                          ) ?? [];
+                        return (
+                          <article
+                            key={req.legalRequirementId}
+                            className="space-y-2 rounded-lg border border-border/70 p-3 text-xs"
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="font-semibold text-foreground">
+                                {req.title}
+                              </span>
+                              <Badge variant="outline">
+                                {req.coverage.state}
+                              </Badge>
+                            </div>
+                            <p className="leading-relaxed text-foreground/90">
+                              {req.proposition}
+                            </p>
+                            {req.applicabilityConditions.length > 0 ? (
+                              <p className="text-muted-foreground">
+                                <span className="font-medium text-foreground">
+                                  {t("conditions")}:
+                                </span>{" "}
+                                {req.applicabilityConditions.join("; ")}
+                              </p>
+                            ) : null}
+                            {req.exceptions.length > 0 ? (
+                              <p className="text-muted-foreground">
+                                <span className="font-medium text-foreground">
+                                  {t("exceptions")}:
+                                </span>{" "}
+                                {req.exceptions.join("; ")}
+                              </p>
+                            ) : null}
+                            {linkedRules.length > 0 ? (
+                              <div className="space-y-1 border-t pt-2">
+                                {linkedRules.map((rule) => (
+                                  <div key={rule.assessmentRuleId}>
+                                    <p className="font-medium text-foreground">
+                                      {rule.concept}
+                                    </p>
+                                    <p className="text-muted-foreground">
+                                      {rule.criteria
+                                        .map((c) => c.statement || c.criterionId)
+                                        .join("; ")}
+                                    </p>
+                                  </div>
+                                ))}
+                              </div>
+                            ) : null}
+                          </article>
+                        );
+                      }) ?? (
+                        <p className="text-sm text-muted-foreground">
+                          {t("noResult")}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+            ) : activeTab === RESULT_DIALOG_TABS.HISTORICAL_SCOPE && catalogId ? (
+              <div role="tabpanel">
+                <HistoricalScopeAuthorizationInspector
+                  catalogId={catalogId}
+                  ruleId={ruleId}
+                />
+              </div>
+            ) : (
+              <>
+                <div className="space-y-2">
+                  <h4 className="text-sm font-semibold text-foreground">
+                    {t("attemptHistoryTitle")}
+                  </h4>
               <DataTable>
                 <TableHeader>
                   <DataTableHeaderRow>
@@ -877,6 +1086,8 @@ export function LegalRuleResultDialog({
                 {t("regenerate")}
               </Button>
             </div>
+              </>
+            )}
           </div>
         )}
         <Dialog open={confirming} onOpenChange={setConfirming}>

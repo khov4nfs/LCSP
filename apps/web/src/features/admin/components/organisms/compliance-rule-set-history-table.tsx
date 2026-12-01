@@ -117,12 +117,12 @@ export function ComplianceRuleSetHistoryTable({
 
   return (
     <div
-      className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 shadow-xs sm:p-5"
+      className="flex min-w-0 max-w-full flex-col gap-3 rounded-xl border border-border bg-card p-4 shadow-xs sm:p-5"
       data-component="ComplianceRuleSetHistoryTable"
     >
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex flex-1 flex-wrap items-center gap-3">
-          <div className="relative min-w-56 flex-1 sm:max-w-xs">
+      <div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-3">
+          <div className="relative min-w-0 flex-1 basis-52 sm:max-w-xs">
             <SearchIcon
               className="pointer-events-none absolute top-2.5 left-3 size-4 text-muted-foreground"
               aria-hidden="true"
@@ -151,7 +151,7 @@ export function ComplianceRuleSetHistoryTable({
           >
             <SelectTrigger
               aria-label={t("pages.complianceRuleSets.state")}
-              className="w-44"
+              className="w-full sm:w-44"
             >
               <SelectValue>
                 {statusFilter === COMPLIANCE_RULE_SETS_FILTER_ALL
@@ -179,7 +179,7 @@ export function ComplianceRuleSetHistoryTable({
           >
             <SelectTrigger
               aria-label={t("pages.complianceRuleSets.sourceVersion")}
-              className="w-48"
+              className="w-full sm:w-48"
             >
               <SelectValue>
                 {sourceFilter === COMPLIANCE_RULE_SETS_FILTER_ALL

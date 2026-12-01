@@ -216,12 +216,12 @@ export function RuleSetPreparationList({
 
   return (
     <div
-      className="flex flex-col gap-5"
+      className="flex min-w-0 max-w-full flex-col gap-5"
       data-component="RuleSetPreparationList"
     >
       {selectedRun ? (
-        <div className="grid gap-4 lg:grid-cols-2">
-          <div className="flex flex-col justify-between gap-3 rounded-xl border border-border bg-linear-to-r from-bento-from to-bento-to p-5 text-white">
+        <div className="grid min-w-0 gap-4 lg:grid-cols-2">
+          <div className="flex min-w-0 flex-col justify-between gap-3 rounded-xl border border-border bg-linear-to-r from-bento-from to-bento-to p-5 text-white">
             <div className="space-y-1">
               <p className="text-xs font-medium text-bento-muted">
                 {t("pages.complianceRuleSets.recovery.latestRunLabel")}
@@ -360,7 +360,7 @@ export function RuleSetPreparationList({
         </div>
       ) : null}
 
-      <div className="rounded-xl border border-border bg-card p-4 shadow-xs sm:p-5">
+      <div className="min-w-0 rounded-xl border border-border bg-card p-4 shadow-xs sm:p-5">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-base font-semibold text-foreground">
             {t("pages.complianceRuleSets.preparations")}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { AGENT_EXECUTION_STATES as A } from "@lcsp/contracts/assessment";
 import { preparationRuleBatchSchema } from "@lcsp/contracts/legal-rule-catalog";
 import { StatusBadge } from "@/components/atoms/status-badge";
@@ -12,6 +12,14 @@ import {
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
   useCancelSelectedRulePreparationRun,
   useLegalRuleCommand,
   usePreparationRuleBatch,
@@ -22,17 +30,18 @@ import { getRuleDisplayTitle } from "../../utils/legal-rule-formatter";
 import { catalogMessage as t } from "../../utils/legal-rule-catalog-message";
 
 /**
- * Business purpose: Present the selected Preparation Rule Set batch with independent per-rule execution states, safe failed-item retries, live run cancellation, and scope-review jump points (Figma Frames 112 & 113).
+ * Business purpose: Present the selected Preparation Rule Set batch with independent per-rule execution states, safe failed-item retries, and confirmed live run cancellation (Figma Frames 112 & 113).
  *
  * Business rules:
  * - Server counts and item states stay authoritative; retrying a batch only touches failed/interrupted items while preserving succeeded results.
- * - Live (`QUEUED` / `RUNNING`) items can be cancelled cleanly through the authenticated run cancellation endpoint.
+ * - Live (`QUEUED` / `RUNNING`) items require explicit operator confirmation before calling the run cancellation endpoint.
  * - Keeps semantic listitem structure so item-level status and recovery controls remain accessible and unambiguous.
+ * - Per LCSP-424 (`DEVELOPMENT_ONLY` fixed scope), routine standalone Scope Review action buttons are not exposed in batch items.
  *
  * Execution flow:
  * 1. Poll the batch state via `usePreparationRuleBatch`.
  * 2. Display selected/prepared/failed/skipped metrics via shared `CollectionMetricCard`.
- * 3. Render per-rule status and row actions (`View result`, `Cancel run`, `Scope Review`).
+ * 3. Render per-rule status and row actions (`View result`, confirmed `Cancel run`).
  * 4. Expose explicit batch retry for failed/interrupted items with stable idempotency key.
  *
  * Failure cases:
@@ -45,12 +54,10 @@ export function LegalRuleCatalogBatch({
   batchId,
   onInspect,
   onBatch,
-  onReviewScope,
 }: {
   batchId: string;
   onInspect: (id: string) => void;
   onBatch: (id: string) => void;
-  onReviewScope?: (ruleId: string) => void;
 }) {
   const query = usePreparationRuleBatch(batchId);
   const retry = useLegalRuleCommand(
@@ -167,15 +174,6 @@ export function LegalRuleCatalogBatch({
                 >
                   {t("viewResult")}
                 </Button>
-                {onReviewScope && item.failureCode ? (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => onReviewScope(item.ruleId)}
-                  >
-                    {t("scopeAuthAction")}
-                  </Button>
-                ) : null}
                 {live ? (
                   <CancelRuleButton runId={item.preparationRunId} />
                 ) : null}
@@ -204,13 +202,18 @@ export function LegalRuleCatalogBatch({
 }
 
 /**
- * Business purpose: Cancel one live selected-rule preparation run cleanly inside the batch list.
- * Business rules: Sends an empty strict body; server owns terminal transition and audit attribution.
- * Execution flow: 1. Click cancel. 2. Trigger `useCancelSelectedRulePreparationRun`.
- * Failure cases: Shows a localized cancellation error line inline if rejected.
+ * Business purpose: Cancel one live selected-rule preparation run cleanly after explicit confirmation inside the batch list.
+ * Business rules:
+ * - Requires explicit operator confirmation in a dialog before sending the cancel command so live runs cannot be aborted accidentally by one click.
+ * - Sends an empty strict body; server owns terminal transition and audit attribution.
+ * Execution flow:
+ * 1. Click Cancel run -> open confirmation dialog.
+ * 2. Confirm -> trigger `useCancelSelectedRulePreparationRun`.
+ * Failure cases: Shows a localized cancellation error alert if rejected.
  * Side effects: Dispatches cancellation command and invalidates batch queries.
  */
 function CancelRuleButton({ runId }: { runId: string }) {
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const cancel = useCancelSelectedRulePreparationRun();
   return (
     <div className="flex flex-col gap-1">
@@ -218,7 +221,7 @@ function CancelRuleButton({ runId }: { runId: string }) {
         variant="destructive"
         size="sm"
         disabled={cancel.isPending}
-        onClick={() => cancel.mutate(runId)}
+        onClick={() => setConfirmOpen(true)}
       >
         {cancel.isPending ? t("batchCancellingRun") : t("batchCancelRun")}
       </Button>
@@ -227,6 +230,49 @@ function CancelRuleButton({ runId }: { runId: string }) {
           {t("batchCancelError")}
         </p>
       ) : null}
+      <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader className="flex flex-col gap-1.5 border-b border-border/70 pb-4">
+            <DialogTitle>{t("batchCancelConfirmTitle")}</DialogTitle>
+            <DialogDescription>
+              {t("batchCancelConfirmDescription")}
+            </DialogDescription>
+          </DialogHeader>
+          {cancel.isError ? (
+            <Alert variant="destructive">
+              <AlertDescription>{t("batchCancelError")}</AlertDescription>
+            </Alert>
+          ) : null}
+          <DialogFooter className="pt-2">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={cancel.isPending}
+              onClick={() => setConfirmOpen(false)}
+            >
+              {t("batchCancelDismissAction")}
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={cancel.isPending}
+              onClick={async () => {
+                const cancelled = await cancel
+                  .mutateAsync(runId)
+                  .then(() => true)
+                  .catch(() => false);
+                if (cancelled) {
+                  setConfirmOpen(false);
+                }
+              }}
+            >
+              {cancel.isPending
+                ? t("batchCancellingRun")
+                : t("batchCancelConfirmAction")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

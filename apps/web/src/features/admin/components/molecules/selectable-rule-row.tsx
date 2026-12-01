@@ -21,10 +21,11 @@ import {
  * Business rules:
  * - Normal catalog view offers selection for Preparation (unless ineligible); Activation filter view restricts selection to current PREPARED rules with >0 persisted Assessment Rules.
  * - Checkbox and Label share an identical `htmlFor` identifier across both modes for keyboard and assistive accessibility.
+ * - Per LCSP-424 (`DEVELOPMENT_ONLY` canonical business scope), routine standalone Scope Review action buttons are not exposed on rule rows.
  *
  * Execution flow:
  * 1. Render the mode-appropriate selection checkbox or omit when ineligible for activation.
- * 2. Display rule title, legal citation locator summary, preparation state `StatusBadge`, assessment rule count, description, and row actions (`Edit`, `View result`, `Scope Review`).
+ * 2. Display rule title, legal citation locator summary, preparation state `StatusBadge`, assessment rule count, description, and row actions (`Edit`, `View result`).
  *
  * Failure cases:
  * - Ineligible rules stay disabled for Preparation selection and display their localized `ineligibleReason`.
@@ -40,7 +41,6 @@ export function SelectableRuleRow({
   onToggle,
   onEdit,
   onInspect,
-  onReviewScope,
 }: {
   rule: LegalRuleListItem;
   selectingForActivation: boolean;
@@ -49,7 +49,6 @@ export function SelectableRuleRow({
   onToggle: (rule: LegalRuleListItem) => void;
   onEdit: (rule: LegalRuleListItem) => void;
   onInspect: (ruleId: string) => void;
-  onReviewScope: (ruleId: string) => void;
 }) {
   const checkboxId = selectingForActivation
     ? `activate-${rule.id}`
@@ -63,11 +62,11 @@ export function SelectableRuleRow({
 
   return (
     <li
-      className="flex items-start gap-3 px-1 py-4"
+      className="flex min-w-0 items-start gap-3 px-2 py-4 sm:px-3"
       data-component="SelectableRuleRow"
       data-figma-node="1692:4819"
     >
-      <div className="flex flex-col gap-3 pt-0.5">
+      <div className="flex shrink-0 flex-col gap-3 pt-0.5">
         {selectingForActivation ? (
           canSelectForActivation ? (
             <Checkbox
@@ -89,17 +88,32 @@ export function SelectableRuleRow({
         )}
       </div>
 
-      <div className="min-w-0 flex-1 space-y-1.5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <Label htmlFor={checkboxId} className="font-semibold text-foreground">
-            {getRuleDisplayTitle(rule)}
-          </Label>
-          <div className="flex flex-wrap items-center gap-2">
+      <div className="min-w-0 flex-1 space-y-2">
+        <div className="grid gap-2 md:grid-cols-[minmax(0,2fr)_minmax(0,1.25fr)_auto] md:items-start md:gap-4">
+          <div className="min-w-0 space-y-1">
+            <Label
+              htmlFor={checkboxId}
+              className="block font-semibold text-foreground wrap-break-word"
+            >
+              {getRuleDisplayTitle(rule)}
+            </Label>
+            <p className="text-sm leading-relaxed whitespace-pre-wrap text-foreground/90 wrap-break-word">
+              {formatLegalProvisions(rule.description)}
+            </p>
+          </div>
+
+          <div className="min-w-0 space-y-1 text-xs text-muted-foreground">
             {citationSummary ? (
-              <span className="text-xs text-muted-foreground">
+              <p className="truncate font-medium text-foreground/80">
                 {citationSummary}
-              </span>
+              </p>
             ) : null}
+            <p>
+              {t("assessmentRuleCount")}: {rule.assessmentRuleCount}
+            </p>
+          </div>
+
+          <div className="flex shrink-0 flex-wrap items-center gap-2 md:justify-end">
             <StatusBadge
               tone={LEGAL_RULE_PREPARATION_TONES[rule.state]}
               label={t(`state_${rule.state}`)}
@@ -107,16 +121,8 @@ export function SelectableRuleRow({
           </div>
         </div>
 
-        <p className="text-xs text-muted-foreground">
-          {t("assessmentRuleCount")}: {rule.assessmentRuleCount}
-        </p>
-
-        <p className="text-sm leading-relaxed whitespace-pre-wrap text-foreground/90">
-          {formatLegalProvisions(rule.description)}
-        </p>
-
         {rule.ineligibleReason ? (
-          <p className="text-sm text-destructive">
+          <p className="text-sm text-destructive wrap-break-word">
             {t(`reason_${rule.ineligibleReason}`)}
           </p>
         ) : null}
@@ -134,13 +140,6 @@ export function SelectableRuleRow({
               {t("viewResult")}
             </Button>
           ) : null}
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => onReviewScope(rule.id)}
-          >
-            {t("scopeAuthAction")}
-          </Button>
         </div>
       </div>
     </li>
