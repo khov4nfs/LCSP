@@ -207,7 +207,7 @@ describe("Billing and Usage UI components (Frames 32-33)", () => {
           },
           isFetching: false,
           isError: false,
-        } as any,
+        } as Parameters<typeof TopUpEstimate>[0]["query"],
         formatVnd: (v) => `${v} VND`,
       }),
     );

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import { SettingsModal } from "@/features/settings/components/organisms/settings-modal";
@@ -15,13 +15,6 @@ export function WorkspaceSettingsClient() {
     normalizeSettingsSection(requestedSection ?? SETTINGS_SECTION_IDS.general),
   );
   const [open, setOpen] = useState(true);
-
-  useEffect(() => {
-    if (requestedSection) {
-      setActiveSection(normalizeSettingsSection(requestedSection));
-      setOpen(true);
-    }
-  }, [requestedSection]);
 
   function handleOpenChange(nextOpen: boolean) {
     setOpen(nextOpen);
