@@ -74,6 +74,10 @@ export type UsageTotals = {
 
 export type TechnicalEvent = {
   summary?: string | null;
+  /** The rule a rule-investigation event is about; null for every other event. */
+  assessmentRuleId?: string | null;
+  /** Customer-visible concept of that rule, resolved by the projection from case coverage. */
+  ruleConcept?: string | null;
   eventId: string;
   sequence: number;
   timestamp: string;

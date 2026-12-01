@@ -27,6 +27,7 @@ from assessment_root.client import AssessmentApiError, AssessmentRuntimeClient
 from assessment_root.learning import retrieve_shared_heuristics
 from assessment_root.skills import list_skills, load_skill
 from assessment_root.tool_contracts import describe_tool
+from middleware.redaction import redact_string
 from tools.common.capabilities.platform.repository_sandbox import (
     repository_pins_from_context,
     repository_set_digest,
@@ -147,6 +148,53 @@ def _is_truncated(text: str) -> bool:
 
 # Mirrors ASSESSMENT_ACTIVITY_DETAIL_LIMITS.MAX_RESULT_COUNT in packages/contracts; the API drops larger values.
 _TOOL_RESULT_COUNT_CAP = 1_000_000
+# Mirrors ASSESSMENT_ACTIVITY_DETAIL_LIMITS.MAX_TARGET_LENGTH in packages/contracts; the API re-truncates and scrubs.
+_ACTIVITY_TARGET_MAX_LENGTH = 160
+# The one argument per tool that names what the step looked at; first non-empty string wins.
+_ACTIVITY_TARGET_ARGUMENTS = {
+    "read_file": ("file_path", "path"),
+    "ls": ("path",),
+    "glob": ("pattern",),
+    "grep": ("pattern",),
+    "search_code_text": ("pattern",),
+}
+
+
+def _activity_target(tool: str, args: Any) -> str | None:
+    """Business purpose:
+    Name what one repository step looked at (a file path or search text) in a form that is safe to stream to the customer timeline.
+
+    Business rules:
+    - Only file and text-search tools have a target; graph, architecture, delegation and unknown tools never do.
+    - The target is a single line of at most 160 characters. A match in the runner's credential redactor excludes the whole target, and the API independently validates what it stores.
+    - No other argument and no tool output is ever read.
+
+    Execution flow:
+    1. Look up the argument names for the tool and return nothing when the arguments are not a mapping.
+    2. Collapse whitespace of the first non-empty string argument to single spaces.
+    3. Drop recognized credentials before truncating to the maximum length with a trailing ellipsis.
+
+    Failure cases:
+    - Missing, empty, whitespace-only, non-string or sensitive arguments yield no target; the step can still be published.
+
+    Side effects:
+    - Pure: it reads its input and returns a string; nothing is published or stored.
+    """
+    if not isinstance(args, dict):
+        return None
+    for name in _ACTIVITY_TARGET_ARGUMENTS.get(tool, ()):
+        value = args.get(name)
+        if not isinstance(value, str):
+            continue
+        text = " ".join(value.split())
+        if text:
+            # Check the whole value before truncation and before the stream redactor strips evidence of a match.
+            if redact_string(text) != text:
+                return None
+            if len(text) <= _ACTIVITY_TARGET_MAX_LENGTH:
+                return text
+            return text[: _ACTIVITY_TARGET_MAX_LENGTH - 1] + "…"
+    return None
 
 
 class SearchTrace(BaseCallbackHandler):
@@ -175,7 +223,7 @@ class SearchTrace(BaseCallbackHandler):
         Remember when a repository search/read tool call began so its duration can be shown to the customer.
 
         Business rules:
-        - Only search and read tools are traced; arguments stay inside the in-process trace and are never published.
+        - Only search and read tools are traced; arguments stay inside the in-process trace; only the bounded file path or search text is later published as the target.
         - The start time is kept apart from the trace entries so coverage and expansion audits are unchanged.
 
         Execution flow:
@@ -202,7 +250,7 @@ class SearchTrace(BaseCallbackHandler):
 
         Business rules:
         - A result is FAILED when the Codebase Memory text reports unavailability, TRUNCATED when it carries affirmative truncation metadata, otherwise COMPLETED.
-        - Published data is limited to the outcome, a capped result count and a duration; never arguments, paths or source text.
+        - Published data is limited to the outcome, a capped result count, a duration and a bounded file path or search text; never other arguments or source text.
 
         Execution flow:
         1. Close the open call and read its start time; unknown calls are ignored.
@@ -243,7 +291,7 @@ class SearchTrace(BaseCallbackHandler):
         Record a repository tool call that raised, so the customer can see the step failed.
 
         Business rules:
-        - The error text and type are never published; only the FAILED outcome, a zero result count and the duration.
+        - The error text and type are never published; only the FAILED outcome, a zero result count, the duration and the bounded target.
 
         Execution flow:
         1. Close the open call and read its start time; unknown calls are ignored.
@@ -272,6 +320,7 @@ class SearchTrace(BaseCallbackHandler):
         Business rules:
         - Status uses the shared activity-outcome values COMPLETED, TRUNCATED and FAILED.
         - The result count is capped at the contract maximum; the duration is whole milliseconds measured on a monotonic clock.
+        - A bounded target (file path or search text) is added only for file and text-search tools.
 
         Execution flow:
         1. Build the bounded data block from the entry's result count and the elapsed time.
@@ -286,9 +335,12 @@ class SearchTrace(BaseCallbackHandler):
         from orchestration.agent_stream import publish_agent_stream_event
 
         count = max(0, int(entry.get("resultCount") or 0))
-        data: dict[str, int] = {"result_count": min(count, _TOOL_RESULT_COUNT_CAP)}
+        data: dict[str, int | str] = {"result_count": min(count, _TOOL_RESULT_COUNT_CAP)}
         if started is not None:
             data["duration_ms"] = max(0, int((time.monotonic() - started) * 1000))
+        target = _activity_target(str(entry["tool"]), entry.get("args"))
+        if target is not None:
+            data["target"] = target
         publish_agent_stream_event(
             "TOOL_RESULT", tool_name=entry["tool"],
             tool_call_id=str(run_id), status=status, data=data,

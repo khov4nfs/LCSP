@@ -10,6 +10,7 @@ import { ASSESSMENT_DOMAIN_ACTIVITY_LABEL_KEYS } from "@lcsp/contracts/assessmen
 import { ASSESSMENT_AGENT_STREAM_EVENT_TYPES } from "@lcsp/contracts/evidence";
 import type { Prisma } from "@prisma/client";
 import { PrismaService } from "../../../../../infrastructure/prisma/prisma.service.js";
+import { sanitizeAgentStreamValue } from "../../../../../platform/runtime-events/agent-stream-sanitizer.js";
 import { AssessmentRuntimeEventService } from "../../../../../platform/runtime-events/assessment-runtime-event.service.js";
 import { AssessmentRuntimeAuthority } from "../../services/assessment-runtime-authority.service.js";
 import { AssessmentEventAppender } from "../../services/assessment-event-appender.service.js";
@@ -149,6 +150,53 @@ describe("Root stream execution authorization", () => {
     expect(JSON.stringify(append.mock.calls[0]?.[1])).not.toMatch(
       /read_file|private/,
     );
+  });
+
+  // Use the real stream sanitizer so the regression covers both the published data and canonical activity.
+  it.each([
+    ["Bearer samplecredential123", undefined],
+    ["token=samplecredential123", undefined],
+    ["Bearer [REDACTED]", undefined],
+    [" src/retention/policy.ts ", "src/retention/policy.ts"],
+  ])("projects only the approved tool target %p", async (target, expected) => {
+    const { handler, publish, append } = fixture();
+    publish.mockImplementation(async (input) => ({
+      ...input,
+      eventId: "transport-event",
+      data: sanitizeAgentStreamValue(input.data),
+    }) as never);
+
+    await handler.execute(
+      new PublishAgentStreamEventCommand(
+        {
+          ...payload,
+          event_type: ASSESSMENT_AGENT_STREAM_EVENT_TYPES.toolResult,
+          tool_name: "read_file",
+          data: { target, duration_ms: 30, result_count: 4 },
+        },
+        "correlation",
+        "lease-a",
+      ),
+    );
+
+    const approvedTarget = expected === undefined ? {} : { target: expected };
+    expect(append.mock.calls[0]?.[1].payload).toEqual({
+      kind: ASSESSMENT_ACTIVITY_KINDS.TOOL,
+      labelKey: ASSESSMENT_DOMAIN_ACTIVITY_LABEL_KEYS.REPOSITORY_INSPECTED,
+      detail: {
+        toolCategory: ASSESSMENT_ACTIVITY_TOOL_CATEGORIES.READ_FILE,
+        outcome: ASSESSMENT_ACTIVITY_OUTCOMES.COMPLETED,
+        durationMs: 30,
+        resultCount: 4,
+        ...approvedTarget,
+      },
+    });
+    expect(publish.mock.calls[0]?.[0].data).toEqual({
+      duration_ms: 30,
+      result_count: 4,
+      runtimeRunId: payload.run_id,
+      ...approvedTarget,
+    });
   });
 
   it("does not invent usage for an unknown invocation or incomplete provider metrics", async () => {

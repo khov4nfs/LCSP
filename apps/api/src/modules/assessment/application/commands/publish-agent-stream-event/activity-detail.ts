@@ -1,11 +1,32 @@
 import {
   ASSESSMENT_ACTIVITY_DETAIL_LIMITS,
   ASSESSMENT_ACTIVITY_OUTCOMES,
+  ASSESSMENT_ACTIVITY_TOOL_CATEGORIES,
   assessmentActivityDetailSchema,
   assessmentActivityToolCategoryOf,
   type AssessmentActivityDetail,
   type AssessmentActivityOutcome,
+  type AssessmentActivityToolCategory,
 } from "@lcsp/contracts/assessment";
+import { sanitizeAgentStreamText } from "../../../../../platform/runtime-events/agent-stream-sanitizer.js";
+
+/** Tool categories whose single file path or search text may be shown to the customer. */
+const TARGET_TOOL_CATEGORIES: ReadonlySet<AssessmentActivityToolCategory> =
+  new Set([
+    ASSESSMENT_ACTIVITY_TOOL_CATEGORIES.LIST_FILES,
+    ASSESSMENT_ACTIVITY_TOOL_CATEGORIES.FIND_FILES,
+    ASSESSMENT_ACTIVITY_TOOL_CATEGORIES.SEARCH_TEXT,
+    ASSESSMENT_ACTIVITY_TOOL_CATEGORIES.READ_FILE,
+  ]);
+
+/** Mirrors SECRET_VALUE_PATTERNS in deepagents/decision/redaction.py. */
+const SECRET_LIKE_PATTERNS: readonly RegExp[] = [
+  /\bBearer\s+[A-Za-z0-9._~+/-]+=*/,
+  /\bgh[pousr]_[A-Za-z0-9_]{20,}\b/,
+  /\bsk-(?:ant-|proj-)?[A-Za-z0-9._-]{20,}\b/,
+  /\bAKIA[0-9A-Z]{16}\b/,
+  /\b(?:api[_-]?key|token|secret|password|credential)\s*[:=]\s*['"]?[A-Za-z0-9._~+/-]{12,}/i,
+];
 
 /**
  * Business purpose: Keep a runtime-reported duration or result count only when it is safe to show a customer.
@@ -52,18 +73,57 @@ function outcomeOf(status: string | null): AssessmentActivityOutcome {
 }
 
 /**
+ * Business purpose: Decide whether the file path or search text a repository tool reported may be stored and shown to the customer.
+ *
+ * Business rules:
+ * - Only file and text-search tool categories may carry a target.
+ * - The API normalizes and bounds the value. Credential-like text, stream redaction markers and control or Unicode format characters are rejected.
+ * - The same check runs before stream publication and before canonical projection so a rejected target reaches neither journal.
+ *
+ * Execution flow:
+ * 1. Reject unsupported tools and normalize whitespace in non-empty strings.
+ * 2. Reject control and format characters, secret-like text, and values the stream sanitizer would change.
+ * 3. Truncate to the contract maximum with a trailing ellipsis.
+ *
+ * Failure cases:
+ * - Any rejected value returns undefined so only the target is omitted; the rest of the activity detail is unaffected.
+ *
+ * Side effects:
+ * - Pure: no persistence or publishing.
+ */
+export function safeActivityTarget(
+  toolCategory: AssessmentActivityToolCategory,
+  value: unknown,
+): string | undefined {
+  if (!TARGET_TOOL_CATEGORIES.has(toolCategory) || typeof value !== "string")
+    return undefined;
+  const collapsed = value.replace(/\s+/g, " ").trim();
+  if (collapsed.length === 0) return undefined;
+  if (/[\p{Cc}\p{Cf}]/u.test(collapsed)) return undefined;
+  // Drop the entire target before truncation or generic redaction can obscure the match.
+  if (
+    collapsed.includes("[REDACTED]") ||
+    SECRET_LIKE_PATTERNS.some((pattern) => pattern.test(collapsed)) ||
+    sanitizeAgentStreamText(collapsed) !== collapsed
+  )
+    return undefined;
+  const max = ASSESSMENT_ACTIVITY_DETAIL_LIMITS.MAX_TARGET_LENGTH;
+  return collapsed.length > max ? `${collapsed.slice(0, max - 1)}…` : collapsed;
+}
+
+/**
  * Business purpose: Turn one runtime model/tool stream event into the bounded detail a customer sees under "Technical details".
  *
  * Business rules:
- * - Only a fixed tool category, an outcome, a duration and a result count may leave this function; the tool name, arguments, paths and text never do.
- * - Unknown tool names become OTHER and unknown statuses become COMPLETED; model calls report outcome and duration only.
- * - A numeric field outside the contract bounds is dropped on its own; it never discards the rest of the detail.
- * - A failed tool call never reports a result count: the runner sends 0 for failures, which would misleadingly read as "0 results".
+ * - Only a fixed tool category, an outcome, a duration, a result count and, for file and search tools, a scrubbed single-line target may leave this function; the tool name, other arguments and text never do.
+ * - Unknown tool names become OTHER and unknown statuses become COMPLETED; model calls report outcome and duration only and never a target.
+ * - A numeric field outside the contract bounds, or a target that fails scrubbing, is dropped on its own; it never discards the rest of the detail.
+ * - A failed tool call never reports a result count: the runner sends 0 for failures, which would misleadingly read as "0 results". Its target is kept so the customer can see which step failed.
  *
  * Execution flow:
  * 1. Classify the tool name into a category, or skip it for a model call.
  * 2. Derive the outcome from the stream status.
- * 3. Keep the duration, and the result count unless the outcome is FAILED, only when they are whole, in-range numbers.
+ * 3. Keep the duration, the result count (unless FAILED) and the target (only for file and search categories) when each is valid.
  * 4. Validate against the activity detail contract and return it, or nothing when validation fails.
  *
  * Failure cases:
@@ -92,13 +152,19 @@ export function buildActivityDetail(input: {
           input.data?.result_count,
           ASSESSMENT_ACTIVITY_DETAIL_LIMITS.MAX_RESULT_COUNT,
         );
+  const toolCategory = input.isModel
+    ? undefined
+    : assessmentActivityToolCategoryOf(input.toolName);
+  const target =
+    toolCategory !== undefined
+      ? safeActivityTarget(toolCategory, input.data?.target)
+      : undefined;
   const parsed = assessmentActivityDetailSchema.safeParse({
-    ...(input.isModel
-      ? {}
-      : { toolCategory: assessmentActivityToolCategoryOf(input.toolName) }),
+    ...(toolCategory === undefined ? {} : { toolCategory }),
     outcome,
     ...(durationMs === undefined ? {} : { durationMs }),
     ...(resultCount === undefined ? {} : { resultCount }),
+    ...(target === undefined ? {} : { target }),
   });
   return parsed.success ? parsed.data : undefined;
 }

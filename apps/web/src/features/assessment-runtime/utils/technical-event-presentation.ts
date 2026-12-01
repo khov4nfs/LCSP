@@ -22,6 +22,8 @@ export type TechnicalEventRow = {
   outcomeLabel: string | null;
   duration: string | null;
   resultCount: string | null;
+  /** Scrubbed file path or search text recorded for the step, shown as plain text. */
+  target: string | null;
   tokens: string | null;
   identifiers: Array<{ label: string; value: string; shortValue: string }>;
 };
@@ -73,7 +75,7 @@ function activityText(event: TechnicalEvent): string {
  * Side effects:
  * - Pure and read-only: no state is read or changed.
  */
-function durationText(durationMs: number): string {
+export function durationText(durationMs: number): string {
   return durationMs < 1000 ? `${durationMs} ms` : formatDuration(durationMs);
 }
 
@@ -83,6 +85,7 @@ function durationText(durationMs: number): string {
  * Business rules:
  * - Only catalog activity labels under assessment.activity.* are translated; any other or unknown key shows the generic activity text, never the raw key or event type.
  * - Only FAILED and TRUNCATED outcomes are labelled; identifiers are shortened for reading while the full value stays available for copying.
+ * - A recorded target (file path or search text) is shown as plain text exactly as stored; it was scrubbed and truncated by the API.
  * - Missing detail on legacy events simply omits those parts; nothing is invented.
  *
  * Execution flow:
@@ -135,6 +138,7 @@ export function presentTechnicalEvent(
       detail?.resultCount === undefined
         ? null
         : copy("work.technicalResultCount", { count: detail.resultCount }),
+    target: detail?.target ?? null,
     tokens: event.usage
       ? copy("work.technicalTokens", {
           input: event.usage.inputTokens,
