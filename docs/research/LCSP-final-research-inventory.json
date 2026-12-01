@@ -1720,6 +1720,32 @@
       "identity": null,
       "role": "qualified independent legal reviewer",
       "status": "NOT_PERFORMED"
+    },
+    "interimConsolidation": {
+      "interimConsolidation": "ACCEPTED",
+      "interimReview": "https://github.com/khov4nfs/LCSP/pull/670#pullrequestreview-6120025920",
+      "archiveGate": "CLOSED",
+      "archiveApproval": "OWNER_CONFIRMED_DESIGNATED_REVIEWER_APPROVAL",
+      "approvalScope": "Owner confirmed the designated reviewer received and approved the previously indexed archive. The interim GitHub review and owner confirmation are separate evidence.",
+      "independentLegalReview": "NOT_PERFORMED"
     }
+  },
+  "finalAcceptanceEvidence": {
+    "LCSP-413": [
+      "P10_CHROMIUM_GREEN",
+      "P10_COMPONENT",
+      "P10_POSTGRES_HTTP",
+      "OFFICIAL_NATIVE_PREPARATION_AND_HTTP"
+    ],
+    "LCSP-404": [
+      "P19_POSTGRES_GREEN"
+    ],
+    "LCSP-414": [
+      "S01_CURRENT"
+    ],
+    "LCSP-405": [
+      "NATIVE_ROOT_CONTROLS"
+    ],
+    "traceIndex": "LCSP-final-trace-and-results-index.json"
   }
 }

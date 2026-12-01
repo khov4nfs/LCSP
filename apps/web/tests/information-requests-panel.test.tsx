@@ -39,6 +39,8 @@ const references = new Map([
   ["rule-storage", "Decree 147 · scope clarification"],
 ]);
 const idle = { pending: false, failed: false };
+// The request panel receives the assessment pin separately from the request record.
+const assessmentId = "55555555-5555-4555-8555-555555555555";
 
 beforeEach(() => setAppLocale("en"));
 afterEach(() => setAppLocale("en"));
@@ -47,6 +49,7 @@ describe("InformationRequestsPanel (Figma 83)", () => {
   it("lists each request with its rule, legal reference and status beside the open question", () => {
     const root = render(
       <InformationRequestsPanel
+        assessmentId={assessmentId}
         requests={[answered, open] as never}
         ruleNames={names}
         ruleReferences={references}
@@ -93,6 +96,7 @@ describe("InformationRequestsPanel (Figma 83)", () => {
     let progressOpened = 0;
     const root = render(
       <InformationRequestsPanel
+        assessmentId={assessmentId}
         requests={[answered, open] as never}
         ruleNames={names}
         ruleReferences={references}
@@ -146,6 +150,7 @@ describe("InformationRequestsPanel (Figma 83)", () => {
   it("states that there are no requests instead of an empty card", () => {
     const root = render(
       <InformationRequestsPanel
+        assessmentId={assessmentId}
         requests={[]}
         ruleNames={names}
         ruleReferences={references}

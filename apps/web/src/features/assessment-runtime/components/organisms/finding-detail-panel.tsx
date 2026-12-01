@@ -39,7 +39,7 @@ const VISIBLE_EVIDENCE_CARDS = 4;
  * Business rules:
  * - The verdict, rationale, legal text and evidence come only from the recorded decision, the pinned legal library and the assessment evidence; nothing is rewritten or invented.
  * - A result without linked evidence says so instead of showing an empty gap as complete.
- * - `Open legal source` is offered only when the legal library or an external source URL is known.
+ * - `Open legal source` uses the exact verified citation from the assessment catalog, including historical versions.
  * Execution flow:
  * 1. Build the presentation model from the decision turn and the cached assessment, catalog, library and provenance queries.
  * 2. Render the header, the conclusion box and the three numbered trace steps along the trace rail.
@@ -65,6 +65,15 @@ export function FindingDetailPanel({ turn }: { turn: DecisionTurn }) {
     provenance: provenanceQuery.data,
     detail: detailQuery.data,
   });
+  // Keep the quote and link on the primary requirement rather than substituting a different citation.
+  const primaryCitation = model.citations[0];
+  const pinnedCitation =
+    primaryCitation?.provenanceVerified &&
+    primaryCitation.documentRowId &&
+    primaryCitation.legalSourceVersionId &&
+    primaryCitation.contentSha256
+      ? primaryCitation
+      : undefined;
 
   const outcome = model.compliance.outcome;
   const isCompliant = outcome === RULE_DECISION_COMPLIANCE_OUTCOMES.COMPLIANT;
@@ -181,8 +190,9 @@ export function FindingDetailPanel({ turn }: { turn: DecisionTurn }) {
                   {t("detailExcerptLabel").replace("{source}", sourceLabel)}
                 </p>
                 <LegalExcerptQuote
-                  documentRowId={model.identity.documentRowId}
-                  locator={model.identity.locator}
+                  documentRowId={null}
+                  locator={pinnedCitation?.locator ?? ""}
+                  verifiedText={pinnedCitation?.rawContent}
                 />
               </div>
             ) : null}
@@ -231,22 +241,13 @@ export function FindingDetailPanel({ turn }: { turn: DecisionTurn }) {
         >
           {t("viewEvidence")}
         </Button>
-        {model.identity.documentRowId ? (
+        {pinnedCitation?.documentRowId ? (
           <Link
-            href={`/laws/${encodeURIComponent(model.identity.documentRowId)}`}
+            href={`/laws/${encodeURIComponent(pinnedCitation.documentRowId)}?locator=${encodeURIComponent(pinnedCitation.locator)}&assessmentId=${encodeURIComponent(assessmentId)}`}
             className={buttonVariants({ variant: "outline" })}
           >
             {t("openLegalSource")}
           </Link>
-        ) : model.identity.sourceUrl ? (
-          <a
-            href={model.identity.sourceUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={buttonVariants({ variant: "outline" })}
-          >
-            {t("openLegalSource")}
-          </a>
         ) : null}
       </div>
 

@@ -643,12 +643,13 @@ test("P10 COREQQA E2E: Assessment HITL multiple citations + missing source + Fin
                       "Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15",
                     legalSourceVersionId: V1_VERSION_ID,
                     locator: "art-20::cl-2",
-                    contentSha256: chunks[25].contentSha256,
+                    // Pin the digest to this exact passage even when fixture pagination changes.
+                    contentSha256: sha256Ref(art20Cl2Text),
                     rawContent: art20Cl2Text,
                     sourceUrl: entry.downloadUrl,
                     provenanceVerified: true,
-                    citationRole: "RULE_CONTEXT",
-                    criterionIds: [],
+                    citationRole: "PRIMARY_FACT_BASIS",
+                    criterionIds: ["CRIT-TIA-1"],
                     legalRequirementTitles: [
                       "Lập hồ sơ đánh giá tác động chuyển dữ liệu xuyên biên giới",
                     ],
@@ -660,7 +661,7 @@ test("P10 COREQQA E2E: Assessment HITL multiple citations + missing source + Fin
                       "Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15",
                     legalSourceVersionId: V1_VERSION_ID,
                     locator: "art-20::cl-6",
-                    contentSha256: chunks[26].contentSha256,
+                    contentSha256: sha256Ref(art20Cl6Text),
                     rawContent: art20Cl6Text,
                     sourceUrl: entry.downloadUrl,
                     provenanceVerified: true,
@@ -866,6 +867,17 @@ test("P10 COREQQA E2E: Assessment HITL multiple citations + missing source + Fin
       .locator("visible=true")
       .first(),
   ).toBeVisible();
+  await page.screenshot({
+    path: "test-results/p10-workspace-desktop.png",
+  });
+
+  // The Information requests tab is a master-detail view. Select the other request to inspect its citation state.
+  await page
+    .getByRole("region", { name: "Information requests" })
+    .getByRole("listitem")
+    .nth(1)
+    .getByRole("button")
+    .click();
   await expect(
     page.getByText("Hệ thống có lưu trữ nhật ký truy cập dữ liệu không?"),
   ).toBeVisible();
@@ -878,10 +890,6 @@ test("P10 COREQQA E2E: Assessment HITL multiple citations + missing source + Fin
   await expect(page.locator('[role="tabpanel"]')).not.toContainText(
     /RULE-CROSS-BORDER|RULE-IMPACT-DOCS|art-20::cl-2|art-20::cl-6|sha256:/,
   );
-
-  await page.screenshot({
-    path: "test-results/p10-workspace-desktop.png",
-  });
 
   // 2. Findings tab verification: select by data-rule-id, verify business title & human-readable provision,
   //    verify no internal IDs/hashes, and click citation from Findings into /laws reader.
@@ -905,17 +913,20 @@ test("P10 COREQQA E2E: Assessment HITL multiple citations + missing source + Fin
   const findingArticle = page.locator(
     'article[data-rule-id="RULE-IMPACT-DOCS"]',
   );
-  await findingArticle
-    .getByRole("button", { name: /Original legal text|Văn bản luật gốc/i })
-    .first()
-    .click();
-
+  // Findings expose the verified passage and source link directly in the selected detail.
+  await expect(findingArticle.locator("blockquote")).toContainText(
+    art21Cl1Text.slice(0, 40),
+  );
   const findingsDeepLink = findingArticle
     .locator(
       `a[href*="/laws/${V1_DOC_ROW_ID}"][href*="locator=art-21%3A%3Acl-1"], a[href*="/laws/${V1_DOC_ROW_ID}"][href*="locator=art-21::cl-1"]`,
     )
     .first();
   await expect(findingsDeepLink).toBeVisible();
+  await expect(findingsDeepLink).toHaveAttribute(
+    "href",
+    new RegExp(`assessmentId=${ASSESSMENT_ID}`),
+  );
   await findingsDeepLink.click();
   await expect(
     page.locator(
@@ -1054,7 +1065,10 @@ test("P10 COREQQA E2E: Assessment HITL multiple citations + missing source + Fin
     doesNotKnow: false,
     answer: "true",
   });
-  await expect(page.locator(`[data-answer-for="${REQ_1_ID}"]`)).toBeVisible();
+  // After the server resolves the first request, the master-detail view advances to the remaining open question.
+  await expect(
+    page.locator(`[data-human-request="${REQ_1_ID}"][data-request-state="OPEN"]`),
+  ).toHaveCount(0);
 
   // Unknown (doesNotKnow) path on remaining OPEN request (REQ_2_ID)
   const req2Region = page.locator(`[aria-labelledby="question-${REQ_2_ID}"]`);

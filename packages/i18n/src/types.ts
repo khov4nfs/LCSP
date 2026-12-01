@@ -4446,6 +4446,8 @@ export type PagesMessages = {
       completedCount: string;
       requiredTitle: string;
       relatedObligation: string;
+      /** Customer-facing fallback when the pinned catalog has no display title. */
+      untitledObligation: string;
       whyWeAsk: string;
       yourAnswer: string;
       statusAnswered: string;

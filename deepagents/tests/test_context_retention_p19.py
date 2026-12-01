@@ -1323,7 +1323,8 @@ def test_p19_r3_postgres_durable_checkpoint_roundtrip() -> None:
     from tools.common.capabilities.agent_runtime.root_capacity import MeasuredPostgresSaver
     import uuid as _uuid
 
-    with MeasuredPostgresSaver.from_conn_string(dsn, max_size=4) as saver:
+    # This roundtrip needs one connection. The native saver factory does not accept pool sizing.
+    with MeasuredPostgresSaver.from_conn_string(dsn) as saver:
         saver.setup()
         th_id = f"p19-pg-{_uuid.uuid4()}"
         cfg = {"configurable": {"thread_id": th_id, "checkpoint_ns": ""}}

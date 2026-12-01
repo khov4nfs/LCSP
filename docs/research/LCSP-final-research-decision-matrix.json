@@ -4,11 +4,16 @@
   "frozenDevelopRevision": "c1386ec3c32deea9388c334b54f879e7170f795b",
   "overallPolicy": "NO_AUTOMATIC_PROMOTION; SEPARATE_TECHNICAL_AND_LEGAL_ACCEPTANCE",
   "localRunEvidence": {
-    "verificationStatus": "AUTHOR_REPORTED_PENDING_ARTIFACT_VERIFICATION",
-    "appliesTo": "Every newly recorded local result cited in the decisions and AC1–AC6, including passes, failures and skips.",
-    "traceIndex": "LCSP-final-trace-and-results-index.json",
-    "reviewerAccess": "Embedded receipts and digests are visible. The original archive and helper scripts are author-local.",
-    "closure": "Provide approved reviewer access to an immutable sanitized archive with digest and retention terms, then verify the originals and final tested-source hashes."
+    "interimArchive": {
+      "interimConsolidation": "ACCEPTED",
+      "interimReview": "https://github.com/khov4nfs/LCSP/pull/670#pullrequestreview-6120025920",
+      "archiveGate": "CLOSED",
+      "archiveApproval": "OWNER_CONFIRMED_DESIGNATED_REVIEWER_APPROVAL",
+      "approvalScope": "Owner confirmed the designated reviewer received and approved the previously indexed archive. The interim GitHub review and owner confirmation are separate evidence.",
+      "independentLegalReview": "NOT_PERFORMED"
+    },
+    "newFinalAcceptanceEngineering": "AUTHOR_REPORTED_PENDING_ARTIFACT_VERIFICATION",
+    "traceIndex": "LCSP-final-trace-and-results-index.json"
   },
   "decisions": [
     {
@@ -255,16 +260,16 @@
       "jiraKey": "LCSP-404",
       "code": "P19",
       "disposition": "REVISE",
-      "technicalStatus": "SCRIPTED_MECHANISM_POSTGRES_DURABILITY_OPEN",
+      "technicalStatus": "LOCAL_POSTGRES_DURABILITY_PASS_LIVE_GATE_OPEN",
       "legalSemanticStatus": "BLOCKED_NO_LIVE_AND_UNREVIEWED_GOLD",
-      "evidenceLevel": "SCRIPTED_AND_SQLITE_SUBPROCESS",
+      "evidenceLevel": "SCRIPTED_SQLITE_AND_DISPOSABLE_POSTGRES_ROUNDTRIP",
       "rationale": "Matched-prompt isolation is 1.0 in both arms. 0.4 to 1.0 belongs to the distinct PRE/POST comparison. Matched ledger cost is 891.5 vs 73.0 estimated tokens, a difference of 818.5.",
       "keyRisks": [
         "+818.5 token overhead",
         "PostgresSaver test skipped (no DATABASE_URL)",
         "LIVE not run"
       ],
-      "requiredApprovalOrOwner": "Runtime owner to verify PostgreSQL durability. Evaluation owner needs reviewed gold and authorization for a physical paired run.",
+      "requiredApprovalOrOwner": "Evaluation owner needs reviewed gold and authorization for a physical paired run.",
       "acceptanceCriteriaRef": "LCSP-404",
       "productionPromotion": "NOT_ESTABLISHED_BY_THIS_REVIEW"
     },
@@ -272,14 +277,14 @@
       "jiraKey": "LCSP-413",
       "code": "P10",
       "disposition": "RETAIN",
-      "technicalStatus": "HTTP_PG_PASS_BROWSER_CITATION_CHECK_FAILED",
+      "technicalStatus": "LOCAL_NATIVE_PREPARATION_AND_P10_HTTP_CHROMIUM_PASS_ROOT_BROWSER_LINK_OPEN",
       "legalSemanticStatus": "N/A_UI_AND_TRACEABILITY_PLUMBING",
-      "evidenceLevel": "API_UNIT_WEB_COMPONENT_AND_PG_HTTP_PASS_PLAYWRIGHT_FAILED",
-      "rationale": "12 API tests, 6 Web tests and the dedicated PostgreSQL/HTTP corpus spec passed locally. Playwright reached the HITL question but failed at the missing citation text before source-reader navigation.",
+      "evidenceLevel": "OFFICIAL_SCRIPTED_PREPARATION_AND_PINNED_HTTP_PLUS_SEPARATE_CHROMIUM",
+      "rationale": "Native selected Preparation and scoped HTTP passed against one admitted official PDF. Chromium passed separately. The official fixture stops at Root resume dispatch, with actual Root investigation, verdict and browser linkage open.",
       "keyRisks": [
         "Local Postgres integration and Playwright E2E not executed in this offline run (verified by CI wiring and unit specs)"
       ],
-      "requiredApprovalOrOwner": "Web owner to reproduce the missing browser citation, verify rendered text, then complete Findings, historical source reader and mobile/keyboard assertions",
+      "requiredApprovalOrOwner": "Runtime and Web owners to exercise native official-source Root through final findings and browser navigation. CI suite owners resolve separately attributed failures.",
       "acceptanceCriteriaRef": "LCSP-413",
       "productionPromotion": "NOT_ESTABLISHED_BY_THIS_REVIEW"
     }
@@ -304,7 +309,7 @@
       "originalCriterion": "Required integration/regression checks and existing scripted evaluations executed where available, with exact outcomes, baseline attribution and reproducible artifacts. End-to-end rule preparation, assessment, HITL, findings and source navigation validated or explicitly marked blocked with evidence.",
       "status": "PARTIAL",
       "ownerRole": "Runtime, API and Web owners",
-      "closure": "Scripted smoke and focused revision comparison ran. Close with full CI attribution, one fresh official-source preparation-to-source-navigation run and pinned output."
+      "closure": "Native selected Preparation and product HTTP passed on one official-source trace, with separate Chromium evidence. Close with native Root investigation, applicability, HITL and final browser findings on the same pins plus attributable required CI."
     },
     {
       "id": "AC4",
@@ -318,7 +323,7 @@
       "originalCriterion": "Final report includes reviewed per-study decision matrix and overall evidence-based conclusion explaining what demonstrably improved, what did not, why, costs/limitations and what should remain in LCSP. Technical and legal acceptance are separate. All unresolved gates have explicit owners/required approvals or documented dispositions.",
       "status": "PARTIAL",
       "ownerRole": "Research owner and PM",
-      "closure": "Decision matrix records evidence and closure owners. Review corrected consolidation and explicitly decide interim versus final acceptance."
+      "closure": "Interim consolidation accepted and archive approval owner-confirmed. Independent legal and complete design review remain open for final acceptance."
     },
     {
       "id": "AC6",

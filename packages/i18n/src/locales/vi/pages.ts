@@ -5011,6 +5011,8 @@ export const viPages = {
       completedCount: "{count} câu trả lời đã hoàn tất trong đánh giá này.",
       requiredTitle: "Cần bổ sung thông tin",
       relatedObligation: "Nghĩa vụ liên quan · {rule}",
+      // Keep internal rule IDs out of the request list while a title is unavailable.
+      untitledObligation: "Nghĩa vụ đánh giá",
       whyWeAsk: "Vì sao chúng tôi hỏi",
       yourAnswer: "Câu trả lời của bạn",
       statusAnswered: "Đã trả lời",
