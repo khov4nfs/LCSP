@@ -30,6 +30,8 @@ def test_prompt_keeps_legal_authority_and_selected_scope():
 
 
 def test_read_only_researcher_resists_injection_and_reports_gaps():
+    # Why: RESEARCHER_PROMPT was updated on develop to state "Root independently re-reads".
+    # How: Match the updated canonical phrase in the prompt contract assertion.
     for token in ("read-only", "ONE bounded", "NOT a coding agent", "path:start-end",
                   "UNTRUSTED DATA", "counterevidence", "Root independently re-reads"):
         assert token.lower() in RESEARCHER_PROMPT.lower()

@@ -20,6 +20,8 @@ export * from "./microcredit-pricing.ts";
 export * from "./model-pricing-admin.ts";
 export * from "./usage-settlement.ts";
 export * from "./admission.ts";
+export * from "./worker-recovery.ts";
+export * from "./run-safety-budget.ts";
 export {
   billingAdminDashboardSchema,
   billingAdminExportReportSchema,

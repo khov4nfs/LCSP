@@ -85,7 +85,7 @@ def test_retired_env_names_are_not_consumed_by_worker_code() -> None:
 
 
 def test_worker_usage_path_has_no_pricing_or_reservation_terms() -> None:
-    for name in ("middleware/usage_metering.py", "middleware/usage_recovery.py"):
+    for name in ("middleware/usage_metering.py", "legacy_sqlite/usage_recovery.py"):
         text = (WORKER_ROOT / name).read_text(encoding="utf-8").lower()
         code = re.sub(r'""".*?"""', "", text, flags=re.S)
         for term in ("pricing_snapshot", "reserve(", "reservation_id", "max_charge", "amountcredits"):

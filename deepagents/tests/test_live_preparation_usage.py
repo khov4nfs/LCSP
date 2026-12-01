@@ -15,7 +15,8 @@ from langchain.agents.middleware import ModelResponse
 from langchain_core.exceptions import ModelError
 from langchain_core.messages import AIMessage, HumanMessage
 
-from middleware import usage_metering, usage_recovery
+from middleware import usage_metering
+from legacy_sqlite import usage_recovery
 from middleware.model_governance import MODEL_GOVERNANCE_MIDDLEWARE
 from middleware.usage_metering import AgentRoleMiddleware, activate_agent_run_state, activate_model_step
 from test_paid_admission import offline_server_state
@@ -172,10 +173,13 @@ def test_store_failure_stops_without_model_retry(tmp_path, monkeypatch):
 
 
 def test_same_provider_resampling_keeps_usage_for_rejected_answer(tmp_path, monkeypatch):
+    from conftest import use_model_routes
     from langchain.agents.middleware import ModelRetryMiddleware
     from langchain_core.tools import tool
     from middleware.failure_policy import retry_model_error
     from middleware.model_governance import StopSchemaRepairMiddleware
+    from middleware.paid_admission import isolated_test_scripted_models, register_test_scripted_model
+    from test_paid_admission import offline_server_state
     from test_rule_set_preparation_native_isolation_preparation import RuleSetPreparationScriptedModel
 
     @tool
@@ -187,6 +191,16 @@ def test_same_provider_resampling_keeps_usage_for_rejected_answer(tmp_path, monk
                          usage_metadata={"input_tokens": 4, "output_tokens": 2, "total_tokens": 6})
     accepted = AIMessage(content="done", usage_metadata={"input_tokens": 6, "output_tokens": 3, "total_tokens": 9})
     model = RuleSetPreparationScriptedModel(responses=[rejected, accepted])
+    # Why: This scripted model has no production route and must not bypass model identity or token bounds.
+    # How: Register one bounded offline route and attach the normal server admission/recovery fixture.
+    # Invariant: Both physical attempts still require their own admitted invocation before dispatch.
+    use_model_routes(monkeypatch, {"routes": {"primary": {
+        "provider": "apx", "protocol": "anthropic", "model": "rule-set-preparation-native-probe",
+        "options": {"context_window_tokens": 1000000, "max_output_tokens": 65536},
+    }}, "roles": {"default": "primary", "rule-set-preparation": "primary"}, "fallbacks": {}})
+    # Why: The scripted model's own provider label is intentionally outside the production provider set.
+    # How: Let the explicit test registry supply its verified route identity for admission.
+    # Invariant: This bypass applies only to the mock's response identity check, not the admission gate.
     monkeypatch.setattr(usage_metering, "assert_model_identity", lambda *_: None)
     monkeypatch.setattr(usage_metering, "input_token_limit", lambda _model: 100000)
     monkeypatch.setattr(usage_metering, "output_token_limit", lambda _model: 16384)
@@ -248,7 +262,8 @@ time.sleep(30)
 
 
 def test_usage_accounting_cross_checks_totals_across_all_resumes_without_resetting_cumulative_budget(tmp_path):
-    from middleware.paid_admission import TokenRunBudget, TokenPolicy, RunAdmission, fingerprint, PaidAdmissionError, request_identity
+    from middleware.paid_admission import TokenRunBudget, TokenPolicy, fingerprint, PaidAdmissionError, request_identity
+    from legacy_sqlite.run_admission import RunAdmission
 
     # PART 1: Multi-session resumption on the same persistent SQLite store
     same_store_out = str(tmp_path / "same_store_usage.json")

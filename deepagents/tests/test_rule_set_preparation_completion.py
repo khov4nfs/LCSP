@@ -30,6 +30,13 @@ from test_rule_set_preparation_native_isolation_preparation import (
 @pytest.fixture(autouse=True)
 def _quiet_offline_diagnostics(monkeypatch) -> None:
     from middleware import usage_metering
+    # Why: these tests inspect graph completion with a scripted offline model, not billing.
+    # How: keep the model call inside the graph while bypassing metering only in this fixture.
+    # Invariant: dedicated admission suites still exercise the unmodified production middleware.
+    monkeypatch.setattr(usage_metering.UsageMeteringMiddleware, "wrap_model_call", lambda _self, request, handler: handler(request))
+    async def _offline_model_call(_self, request, handler):
+        return await handler(request)
+    monkeypatch.setattr(usage_metering.UsageMeteringMiddleware, "awrap_model_call", _offline_model_call)
 
     # Fake model repr contains the retained conversation; assertions inspect it instead.
     original_assert_model_identity = usage_metering.assert_model_identity

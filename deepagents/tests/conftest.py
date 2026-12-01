@@ -72,11 +72,22 @@ def approved_offline_instructions(request, monkeypatch, offline_instruction_snap
 
 @pytest.fixture(autouse=True)
 def _default_test_worker_envelope_encryption(monkeypatch, tmp_path_factory, isolated_process_environment):
-    """Keep fixture encryption and recovery writes independent of developer configuration."""
-    # Set both values after dotenv cleanup. Tests of missing keys can still remove the fixture key.
-    monkeypatch.setenv("WORKER_ENVELOPE_ENCRYPTION_KEY", "01" * 32)
-    tmp_db = tmp_path_factory.mktemp("worker_crypto") / "recovery.db"
-    monkeypatch.setenv("WORKER_RECOVERY_DB_PATH", str(tmp_db))
+    """Provide safe ephemeral worker encryption key and recovery store for tests unless explicitly removed."""
+    # Why: The environment isolation fixture removes dotenv-owned keys at test setup.
+    # How: Depend on isolation so the test-only key and SQLite path are installed afterward.
+    # Invariant: Tests never reuse a developer key, while paid calls retain encrypted recovery.
+    if "WORKER_ENVELOPE_ENCRYPTION_KEY" not in os.environ:
+        monkeypatch.setenv("WORKER_ENVELOPE_ENCRYPTION_KEY", "01" * 32)
+        tmp_db = tmp_path_factory.mktemp("worker_crypto") / "recovery.db"
+        monkeypatch.setenv("WORKER_RECOVERY_DB_PATH", str(tmp_db))
+    # Why: Historical local-store tests intentionally exercise the SQLite compatibility adapter.
+    # How: Production defaults to the API store; test fixtures opt into the old backend explicitly.
+    # Invariant: Test isolation cannot silently force a worker-local database in deployment.
+    monkeypatch.setenv("WORKER_RECOVERY_BACKEND", "SQLITE")
+    # Why: Legacy journal tests intentionally assert local telemetry queue semantics.
+    # How: Opt test fixtures into SQLite while deployment defaults to direct NestJS persistence.
+    # Invariant: This test-only setting must never become a production default.
+    monkeypatch.setenv("USAGE_TELEMETRY_BACKEND", "SQLITE")
     yield
 
 

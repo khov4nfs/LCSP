@@ -32,13 +32,12 @@ from langchain.agents.middleware import AgentMiddleware
 from langchain_core.utils.function_calling import convert_to_openai_tool
 
 from middleware.failure_policy import PaidAdmissionError
-from middleware.paid_admission import (
-    RunAdmission, TokenPolicy, TokenRunBudget, fingerprint, recover_admission, request_identity,
-)
+from middleware.paid_admission import TokenPolicy, TokenRunBudget, fingerprint, request_identity
+from legacy_sqlite.run_admission import RunAdmission, recover_admission
 from middleware.usage_metering import (
     AgentRoleMiddleware, AgentRunState, active_agent_role, active_agent_run_state, activate_agent_run_state,
 )
-from middleware.usage_recovery import read_usage_evidence, record_usage_evidence
+from legacy_sqlite.usage_recovery import read_usage_evidence, record_usage_evidence
 
 REPOSITORY = "tkhudson/AI-Powered-Customer-Support-Chatbot"
 COMMIT = "65e8ffcfefb3b097dbe876ecbcfa9b8af4e8e94b"
