@@ -526,7 +526,9 @@ export class SettleBillableInvocationUsageHandler implements ICommandHandler<
               version: 1,
             },
             update: {
-              state: RECONCILIATION_CASE_STATES.OPEN,
+              // Why: Weaker missing-usage evidence cannot erase an existing Admin or pricing integrity decision.
+              // How: Keep the case's current state on replay; only a newly created case starts OPEN.
+              // Invariant: Prior INTEGRITY_REVIEW and its conflicting evidence remain visible for audit.
               version: { increment: 1 },
             },
           });
@@ -1150,7 +1152,9 @@ export class SettleBillableInvocationUsageHandler implements ICommandHandler<
             version: 1,
           },
           update: {
-            state: RECONCILIATION_CASE_STATES.OPEN,
+            // Why: A later FAILED callback must not downgrade a pricing anomaly to an ordinary open case.
+            // How: Preserve the existing case state while recording that another callback arrived.
+            // Invariant: Integrity review and retained exposure remain authoritative until audited resolution.
             version: { increment: 1 },
           },
         });
@@ -1191,7 +1195,9 @@ export class SettleBillableInvocationUsageHandler implements ICommandHandler<
           version: 1,
         },
         update: {
-          state: RECONCILIATION_CASE_STATES.OPEN,
+          // Why: A timeout callback provides no evidence that can clear an existing integrity review.
+          // How: Leave the existing case state unchanged and increment its version for traceability.
+          // Invariant: A case previously escalated or flagged for integrity remains in that state.
           version: { increment: 1 },
         },
       });

@@ -77,6 +77,10 @@ import { PreviewModelPricingHandler } from "./application/queries/preview-model-
 import { ReconciliationArtifactService } from "./application/shared/reconciliation-artifact.service.js";
 import { BillingRolloutAuthorityService } from "./application/shared/billing-rollout-authority.service.js";
 import { CustomerUsageController } from "./presentation/http/customer-usage.controller.js";
+import { BillingWorkerRecoveryController } from "./presentation/http/billing-worker-recovery.controller.js";
+import { WorkerRecoveryArtifactService } from "./application/shared/worker-recovery-artifact.service.js";
+import { BillingRunSafetyController } from "./presentation/http/billing-run-safety.controller.js";
+import { RunSafetyBudgetService } from "./application/shared/run-safety-budget.service.js";
 
 @Module({
   imports: [
@@ -99,9 +103,13 @@ import { CustomerUsageController } from "./presentation/http/customer-usage.cont
     BillingAdmissionController,
     BillingSettlementController,
     BillingInternalReconciliationController,
+    BillingWorkerRecoveryController,
+    BillingRunSafetyController,
   ],
   providers: [
     PrismaService,
+    WorkerRecoveryArtifactService,
+    RunSafetyBudgetService,
     GetAdminUsageHandler,
     UsageAnalyticsReader,
     GetCustomerUsageHandler,

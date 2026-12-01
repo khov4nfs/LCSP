@@ -34,9 +34,10 @@ RUN uv sync --frozen --extra dev
 # /workspace stays root-owned 1777 (as in the production Dockerfile): this image is also the
 # repository sandbox, which runs as uid 1000, and codebase-memory-mcp rejects a cache whose
 # ancestor directory belongs to another non-root user.
+# Keep the application directory writable so the non-root worker can create local state
+# on demand. Docker creates the tmp bind-mount target at runtime, keeping it out of the image.
 RUN useradd --uid 10001 --create-home --shell /usr/sbin/nologin lcsp \
-    && mkdir -p /app/deepagents/tmp \
-    && chown 10001:10001 /app/deepagents /app/deepagents/tmp
+    && chown 10001:10001 /app/deepagents
 
 ENV PYTHONUNBUFFERED=1
 ENV PYTHONDONTWRITEBYTECODE=1

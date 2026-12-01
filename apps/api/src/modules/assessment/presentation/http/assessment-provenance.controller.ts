@@ -18,6 +18,7 @@ import {
   type AuditEventResult,
 } from "@lcsp/contracts/audit";
 import {
+  ASSESSMENT_PROVENANCE_AUDIT_REASONS,
   ASSESSMENT_DOMAIN_ERROR_CODES,
   claimAssessmentRootRequestSchema,
   type AssessmentProvenanceArtifact,
@@ -39,6 +40,13 @@ function idPipe() {
   );
 }
 
+/**
+ * Business purpose: Classify a provenance read failure for the immutable audit record.
+ * Business rules: Integrity conflicts are FAILED; inaccessible or missing resources remain DENIED without revealing which case applies.
+ * Execution flow: 1. Read the loader's HTTP status. 2. Map conflict to integrity failure. 3. Map all other failures to masked access denial.
+ * Failure cases: An unknown loader error is deliberately recorded as masked denial and is rethrown by the controller.
+ * Side effects: Pure classification; the controller writes the audit event.
+ */
 function resolveLoaderFailureReason(error: unknown): {
   result: AuditEventResult;
   reason: string;
@@ -49,12 +57,15 @@ function resolveLoaderFailureReason(error: unknown): {
   if (status === HttpStatus.CONFLICT) {
     return {
       result: AUDIT_EVENT_RESULTS.failed,
-      reason: "PROVENANCE_INTEGRITY_MISMATCH",
+      // Why: Keep the existing persisted audit reason stable while removing a scattered literal.
+      // How: Resolve it from the shared assessment contract; the failure classification stays unchanged.
+      // Invariant: Historical audit consumers continue to see the same reason value.
+      reason: ASSESSMENT_PROVENANCE_AUDIT_REASONS.INTEGRITY_MISMATCH,
     };
   }
   return {
     result: AUDIT_EVENT_RESULTS.denied,
-    reason: "ACCESS_DENIED_OR_NOT_FOUND",
+    reason: ASSESSMENT_PROVENANCE_AUDIT_REASONS.ACCESS_DENIED_OR_NOT_FOUND,
   };
 }
 

@@ -41,11 +41,7 @@ from tools.common.capabilities.platform.api_client import (
     WorkerApiClient,
     WorkerCallbackError,
 )
-from tools.common.capabilities.platform.config import (
-    load_config,
-    resolve_usage_recovery_store_path,
-)
-from middleware.usage_recovery import start_background_worker
+from tools.common.capabilities.platform.config import load_config
 from tools.common.capabilities.agent_runtime.root_capacity import RootCapacityUnavailable, RootCommandObsolete, ROOT_BOUNDARY
 
 LOGGER = logging.getLogger("lcsp.agent_runtime.rabbitmq_consumer")
@@ -203,14 +199,19 @@ def run_consumer() -> None:
     Execution flow:
     1. Resolve capacity and dependencies and register shutdown handling.
     2. Wait for the API and reconcile interrupted billing callbacks from durable recovery records.
-    3. Start usage telemetry, reconcile native runs, then consume RabbitMQ deliveries.
+    3. Reconcile native runs, then consume RabbitMQ deliveries; attempt telemetry is acknowledged directly by the API.
     Failure cases:
-    - Expired readiness, rejected recovery, missing worker client, or invalid capacity aborts startup before broker connection.
+    - Legacy SQLite backend selection, expired readiness, rejected recovery, missing worker client, or invalid capacity aborts startup before broker connection.
     - Connection loss or shutdown requeues unsettled deliveries.
     Side effects:
     - Starts background workers and broker consumers; recovers leaked in-flight capability envelopes on startup.
     """
     load_runtime_env()
+    # Why: A container-local journal cannot restore an unresolved paid call after worker replacement.
+    # How: Reject either legacy backend switch before constructing clients, recovery stores, or broker connections.
+    # Invariant: Isolated tests can still instantiate SQLite adapters directly; the worker runtime uses NestJS.
+    if os.environ.get("WORKER_RECOVERY_BACKEND") == "SQLITE" or os.environ.get("USAGE_TELEMETRY_BACKEND") == "SQLITE":
+        raise RuntimeError("SQLite backends are disabled in the worker runtime")
     logging.basicConfig(
         level=os.getenv("LOG_LEVEL", "INFO").upper(),
         format="%(asctime)s %(levelname)s %(name)s %(message)s",
@@ -313,8 +314,6 @@ def run_consumer() -> None:
     if stopping.is_set():
         return
 
-    # Replay usage telemetry only after the authoritative capability sweep succeeds.
-    start_background_worker(resolve_usage_recovery_store_path(), usage_client)
     _reconcile_local_agent_server_stale_runs(
         timeout_seconds=api_ready_timeout_seconds,
         stopping=stopping,

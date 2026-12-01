@@ -38,6 +38,17 @@ export class BillingUsageController {
         new ResolveBillingAssessmentOwnerQuery(
           body.assessmentId,
           body.preparationRunId,
+          body.attemptStatus
+            ? {
+                assessmentId: body.assessmentId,
+                preparationRunId: body.preparationRunId,
+                runId: body.runId,
+                invocationId: body.invocationId,
+                agentRole: body.agentRole,
+                provider: body.provider,
+                model: body.model,
+              }
+            : undefined,
         ),
       );
       const result = await this.commandBus.execute(

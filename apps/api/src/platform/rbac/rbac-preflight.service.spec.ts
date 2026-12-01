@@ -161,13 +161,14 @@ describe("RbacPreflightService", () => {
     });
   });
 
-  it("[RED][ASM-RBAC-02] converts an unauditable ALLOW to DENY", async () => {
+  it("keeps worker preflight fail-closed when an ALLOW has no durable audit", async () => {
     const { service } = makeService({
       appendImpl: () => Promise.reject(new Error("audit store unavailable")),
     });
 
-    // Preflight is itself an authorization decision boundary. A caller must
-    // not observe ALLOW when the required decision evidence was not persisted.
+    // Why: This stricter worker preflight invariant is separate from superseded ASM-RBAC-02.
+    // How: An ALLOW without durable decision evidence becomes DENY at this boundary.
+    // Invariant: The replacement ASM-RBAC-02 test below still requires DENY to remain DENY.
     await expect(service.evaluate(makeInput())).resolves.toEqual({
       decision: "DENY",
       reasonCode: RBAC_REASON_CODES.loadError,

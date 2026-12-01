@@ -43,7 +43,18 @@ export const BILLING_USAGE_KERNEL = Symbol("BILLING_USAGE_KERNEL");
 export type BillingUsagePort = {
   resolveAssessmentOwner(assessmentId: string): Promise<string>;
   resolvePreparationOwner(runId: string): Promise<string | null>;
+  authorizeAttemptTelemetry(input: AttemptTelemetryAuthority): Promise<void>;
   recordUsage(input: LlmUsageRecordInput): Promise<unknown>;
+};
+
+export type AttemptTelemetryAuthority = {
+  assessmentId?: string;
+  preparationRunId?: string;
+  runId: string;
+  invocationId: string;
+  agentRole: string;
+  provider: string;
+  model: string;
 };
 
 const TOKEN_FIELDS = USAGE_TOKEN_FIELDS;
@@ -61,6 +72,53 @@ export class BillingUsageKernel {
     @Optional() private readonly prisma?: PrismaService,
     @Optional() private readonly configService?: ConfigService<AppConfig, true>,
   ) {}
+
+  /**
+   * Business purpose: Bind new physical-attempt telemetry to the admission that authorized it.
+   * Business rules:
+   * - The invocation, workflow, run, role and resolved provider/model must match one server-issued admission.
+   * - A late completion may still report against its original admission after a run lease changes.
+   * Execution flow:
+   * 1. Load the admission by server-issued invocation ID.
+   * 2. Compare its immutable scope and model identity with the worker callback.
+   * Failure cases:
+   * - Missing or mismatched admission rejects attribution without writing usage.
+   * Side effects:
+   * - Read-only admission lookup; does not change wallet, receipt or lease state.
+   */
+  async authorizeAttemptTelemetry(
+    input: AttemptTelemetryAuthority,
+  ): Promise<void> {
+    if (!this.prisma)
+      throw new BillingDomainError("Attempt authority resolver is unavailable");
+    const admission = await this.prisma.billableInvocationAdmission.findUnique({
+      where: { invocationId: input.invocationId },
+      select: {
+        assessmentId: true,
+        preparationRunId: true,
+        runId: true,
+        agentRole: true,
+        resolvedProvider: true,
+        resolvedModel: true,
+      },
+    });
+    // Why: The worker key authenticates the service, not the claimed invocation or owner.
+    // How: Compare against the admission whose run/lease context NestJS verified at issuance.
+    // Invariant: Late reports use the original admission, never the current lease of a replacement run.
+    if (
+      !admission ||
+      admission.assessmentId !== (input.assessmentId ?? null) ||
+      admission.preparationRunId !== (input.preparationRunId ?? null) ||
+      admission.runId !== input.runId ||
+      admission.agentRole !== input.agentRole ||
+      admission.resolvedProvider.toUpperCase() !==
+        input.provider.trim().toUpperCase() ||
+      admission.resolvedModel !== input.model
+    )
+      throw new OwnershipMismatchError(
+        "Attempt does not belong to this workflow",
+      );
+  }
 
   async resolveAssessmentOwner(assessmentId: string): Promise<string> {
     if (!this.prisma)

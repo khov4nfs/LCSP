@@ -260,6 +260,14 @@ export const ASSESSMENT_DOMAIN_AUDIT_EVENT_TYPES = {
 export type AssessmentDomainAuditEventType =
   (typeof ASSESSMENT_DOMAIN_AUDIT_EVENT_TYPES)[keyof typeof ASSESSMENT_DOMAIN_AUDIT_EVENT_TYPES];
 
+// Why: Provenance read/export failures must use the same audit reason across API paths.
+// How: Preserve the already persisted reason values while giving consumers one contract source.
+// Invariant: This refactor changes no historical audit payload or public API value.
+export const ASSESSMENT_PROVENANCE_AUDIT_REASONS = {
+  INTEGRITY_MISMATCH: "PROVENANCE_INTEGRITY_MISMATCH",
+  ACCESS_DENIED_OR_NOT_FOUND: "ACCESS_DENIED_OR_NOT_FOUND",
+} as const;
+
 /** Control journal boundary of the single server-owned Root. */
 export const ASSESSMENT_ROOT_BOUNDARY = "ASSESSMENT_ROOT" as const;
 

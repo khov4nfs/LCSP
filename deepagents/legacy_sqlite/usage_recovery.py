@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import sqlite3
 import threading
 import time
@@ -54,6 +55,17 @@ def usage_recovery_key(payload: SettledUsagePayload) -> str:
 
 
 def enqueue_usage(path: str | Path, payload: SettledUsagePayload) -> None:
+    """Business purpose: Queue one legacy assessment usage callback for later delivery.
+
+    Business rules:
+    - The invocation and attempt status form one idempotent recovery key.
+    Execution flow:
+    1. Serialize the validated callback. 2. Insert it into the isolated local journal.
+    Failure cases:
+    - Serialization or SQLite failures propagate; no callback is reported delivered.
+    Side effects:
+    - May create a legacy journal row; never dispatches a provider call.
+    """
     _enqueue(
         path,
         "USAGE",
@@ -203,7 +215,21 @@ def drain(path: str | Path, api_client: Any) -> int:
 def start_background_worker(
     path: str | Path, api_client: Any, interval_seconds: float = 30.0
 ) -> None:
-    """Start callback recovery independently of future model traffic."""
+    """Business purpose: Retry callbacks from an explicitly retained local telemetry journal.
+
+    Business rules:
+    - API-backed telemetry is already committed by NestJS and must not start a SQLite drainer.
+    Execution flow: 1. Check the selected backend. 2. Start the legacy drainer only for SQLite mode.
+    Failure cases:
+    - A local journal failure remains visible to the legacy retry loop and never dispatches a provider call.
+    Side effects:
+    - May start a daemon thread and open a local SQLite journal only in compatibility mode.
+    """
+    # Why: The default API path has no worker-local callbacks to drain after restart.
+    # How: Restrict this daemon to explicit SQLite compatibility mode.
+    # Invariant: Production API mode cannot silently recreate usage-recovery.sqlite3 at startup.
+    if os.environ.get("USAGE_TELEMETRY_BACKEND") != "SQLITE":
+        return
     key = str(Path(path).absolute())
     with _workers_lock:
         if key in _workers:
@@ -211,6 +237,17 @@ def start_background_worker(
         _workers.add(key)
 
     def run() -> None:
+        """Business purpose: Retry legacy callbacks that predate server-backed telemetry.
+
+        Business rules:
+        - Only the explicitly started compatibility worker may drain this journal.
+        Execution flow:
+        1. Drain pending callbacks. 2. Wait the configured interval. 3. Repeat.
+        Failure cases:
+        - A failed drain leaves rows pending and retries after the interval.
+        Side effects:
+        - Reads and updates the local journal and may call the internal usage API.
+        """
         while True:
             try:
                 drain(path, api_client)
@@ -266,6 +303,17 @@ def _enqueue(path: str | Path, kind: str, key: str, payload: dict[str, Any]) -> 
 
 
 def _connect(path: str | Path) -> sqlite3.Connection:
+    """Business purpose: Open the explicit legacy telemetry journal with durable tables.
+
+    Business rules:
+    - A caller must provide the path; this helper never chooses a production default.
+    Execution flow:
+    1. Create the parent directory. 2. Open SQLite in WAL mode. 3. Ensure journal columns.
+    Failure cases:
+    - Filesystem, lock or schema errors propagate to the caller.
+    Side effects:
+    - May create and migrate a local legacy SQLite file.
+    """
     target = Path(path)
     target.parent.mkdir(parents=True, exist_ok=True)
     db = sqlite3.connect(target, timeout=10)
@@ -291,6 +339,17 @@ def _connect(path: str | Path) -> sqlite3.Connection:
 
 
 def _ensure_column(db: sqlite3.Connection, column: str, definition: str) -> None:
+    """Business purpose: Upgrade a legacy callback journal without dropping queued evidence.
+
+    Business rules:
+    - Existing columns retain their values and are not recreated.
+    Execution flow:
+    1. Inspect table metadata. 2. Add the requested column only when absent.
+    Failure cases:
+    - Invalid schema or SQLite errors propagate before a callback is acknowledged.
+    Side effects:
+    - May change the local journal schema; never changes billing records.
+    """
     rows = db.execute("PRAGMA table_info(usage_recovery)").fetchall()
     if any(row[1] == column for row in rows):
         return
@@ -300,6 +359,17 @@ def _ensure_column(db: sqlite3.Connection, column: str, definition: str) -> None
 
 
 def _dead_letter(db: sqlite3.Connection, row_id: int, reason: str) -> None:
+    """Business purpose: Quarantine a permanently rejected legacy callback.
+
+    Business rules:
+    - Keep the original row and reason for inspection instead of retrying forever.
+    Execution flow:
+    1. Mark the row POISON with a UTC timestamp. 2. Commit the journal update.
+    Failure cases:
+    - SQLite failures propagate and leave the callback unresolved.
+    Side effects:
+    - Updates only the isolated legacy telemetry journal.
+    """
     db.execute(
         """
         UPDATE usage_recovery
@@ -318,6 +388,17 @@ def _dead_letter(db: sqlite3.Connection, row_id: int, reason: str) -> None:
 
 
 def _permanent_callback_failure(error: BaseException) -> str | None:
+    """Business purpose: Distinguish permanent callback rejection from retryable outage.
+
+    Business rules:
+    - Only configured permanent HTTP statuses qualify for quarantine.
+    Execution flow:
+    1. Read status and code. 2. Return a stable reason or None for retry.
+    Failure cases:
+    - A callback error without a configured permanent HTTP status returns None so its journal row remains pending for retry.
+    Side effects:
+    - Pure classification; does not write a journal or call the API.
+    """
     status_code = getattr(error, "status_code", None)
     code = getattr(error, "error_code", None)
     if status_code in _PERMANENT_STATUSES:
@@ -326,7 +407,17 @@ def _permanent_callback_failure(error: BaseException) -> str | None:
 
 
 def _normalize_usage_recovery_payload(payload: dict[str, Any]) -> dict[str, Any]:
-    """Normalize legacy callback timestamps to the canonical UTC-Z contract."""
+    """Business purpose: Restore legacy callback timestamps to the current UTC contract.
+
+    Business rules:
+    - Preserve the original payload if its time is absent or cannot be parsed.
+    Execution flow:
+    1. Parse the legacy timestamp. 2. Return a copy with canonical UTC-Z time.
+    Failure cases:
+    - Malformed timestamps remain unchanged for downstream validation.
+    Side effects:
+    - Pure payload conversion; no persistence or provider call.
+    """
     occurred_at = payload.get("occurredAt")
     if not isinstance(occurred_at, str) or not occurred_at.strip():
         return payload

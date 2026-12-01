@@ -8,6 +8,10 @@ import { AnswerHumanRequestHandler } from "./application/commands/answer-human-r
 import { ControlAssessmentRuntimeHandler } from "./application/commands/control-assessment-runtime/control-assessment-runtime.handler.js";
 import { PublishAgentStreamEventHandler } from "./application/commands/publish-agent-stream-event/publish-agent-stream-event.handler.js";
 import { ASSESSMENT_RUNTIME_ERASURE } from "./application/ports/assessment-runtime-erasure.port.js";
+// Why: the runtime-control query reads ownership through a persistence port after the refactor.
+// How: bind the port to its Prisma implementation in this module's provider list.
+// Invariant: the domain handler does not depend on Prisma directly.
+import { ASSESSMENT_RUNTIME_CONTROL_OWNER } from "./application/ports/persistence/assessment-runtime-control-owner.port.js";
 import { GetAssessmentReportHandler } from "./application/queries/get-assessment-report/get-assessment-report.handler.js";
 import { GetHumanRequestsHandler } from "./application/queries/get-human-requests/get-human-requests.handler.js";
 import { GetRepositorySetupHandler } from "./application/queries/get-repository-setup/get-repository-setup.handler.js";
@@ -18,6 +22,7 @@ import { AssessmentRootCapacityService } from "./application/services/assessment
 import { AssessmentDetailLoader } from "./infrastructure/persistence/assessment-detail.loader.js";
 import { AssessmentHumanRequestSupport } from "./infrastructure/persistence/assessment-human-request-support.service.js";
 import { AssessmentProvenanceLoader } from "./infrastructure/persistence/assessment-provenance.loader.js";
+import { PrismaAssessmentRuntimeControlOwner } from "./infrastructure/persistence/prisma-assessment-runtime-control-owner.service.js";
 import { AssessmentReportLoader } from "./infrastructure/persistence/assessment-report.loader.js";
 import { AssessmentRepositorySetupLoader } from "./infrastructure/persistence/assessment-repository-setup.loader.js";
 import { AssessmentSessionExportLoader } from "./infrastructure/persistence/assessment-session-export.loader.js";
@@ -166,6 +171,11 @@ import { AssessmentController } from "./presentation/http/assessment.controller.
     AssessmentCompletionGate,
     LocalePresentationProjectionService,
     AssessmentHumanRequestSupport,
+    PrismaAssessmentRuntimeControlOwner,
+    {
+      provide: ASSESSMENT_RUNTIME_CONTROL_OWNER,
+      useExisting: PrismaAssessmentRuntimeControlOwner,
+    },
     AnswerHumanRequestHandler,
     GetHumanRequestsHandler,
     AcceptAssessmentEvidenceHandler,
@@ -220,7 +230,6 @@ import { AssessmentController } from "./presentation/http/assessment.controller.
       useExisting: PrismaAssessmentRepository,
     },
     PrismaAssessmentBillingRetention,
-    AssessmentRepositoryProfileService,
     {
       provide: ASSESSMENT_BILLING_RETENTION,
       useExisting: PrismaAssessmentBillingRetention,

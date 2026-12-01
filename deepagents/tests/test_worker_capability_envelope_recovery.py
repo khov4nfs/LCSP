@@ -31,10 +31,8 @@ from middleware.envelope_encryption import (
     CorruptedEnvelopeError,
     UnknownKeyIdError,
 )
-from middleware.capability_recovery import (
-    CapabilityRecoveryStore,
-    recover_in_flight_capabilities,
-)
+from legacy_sqlite.capability_recovery import CapabilityRecoveryStore
+from middleware.capability_recovery import recover_in_flight_capabilities
 from middleware.usage_metering import AgentRunState, UsageMeteringMiddleware, activate_agent_run_state
 
 
@@ -115,9 +113,17 @@ class MockSettlementApiClient:
         self.consume_requests = []
         self.settlement_requests = []
         self.settlement_responses = []
+        self.attempt_payloads = []
         self.cancel_requests = []
         self.heartbeat_requests = []
         self.provider_calls = 0
+
+    def post_settled_usage(self, payload):
+        # Why: Current worker telemetry needs a durable API ACK before dispatch, including ON-settlement fixtures.
+        # How: Capture the attempt independently of the settlement timeline assertions.
+        # Invariant: This test double never falls back to worker SQLite for attempt delivery.
+        self.attempt_payloads.append(payload)
+        return {"accepted": True}
 
     def request_invocation_admission(self, payload: dict) -> dict:
         self.timeline.append("request_admission")
@@ -466,6 +472,42 @@ def test_middleware_execution_order_encrypted_write_then_consume_then_provider(t
     )
 
 
+def test_settlement_timeout_keeps_sync_response_and_recovery_evidence(tmp_path, monkeypatch):
+    # Why: ADR-028 checkpoints the received answer while an unresolved slot blocks the next paid call.
+    # How: Lose only the settlement response after one provider result and inspect the durable recovery seam.
+    # Invariant: The paid answer is not redispatched; no terminal receipt is invented from a timeout.
+    store = CapabilityRecoveryStore(
+        tmp_path / "worker_recovery.db",
+        WorkerEnvelopeKeyring(active_key_id=TEST_ACTIVE_KEY_ID, active_key_bytes=TEST_ACTIVE_KEY_BYTES),
+    )
+
+    class TimeoutSettlementClient(MockSettlementApiClient):
+        def settle_invocation_usage(self, payload):
+            self.settlement_requests.append(dict(payload))
+            raise TimeoutError("simulated lost settlement response")
+
+    client = TimeoutSettlementClient()
+    monkeypatch.setattr(
+        "tools.common.capabilities.platform.api_client.WorkerApiClient",
+        lambda *args, **kwargs: client,
+    )
+    provider_calls = []
+    middleware = UsageMeteringMiddleware(recovery_store=store)
+    response = middleware.wrap_model_call(
+        _valid_model_request(),
+        lambda _: (provider_calls.append("provider"), _mock_provider_response())[1],
+    )
+    assert response.content == "provider answer"
+    assert provider_calls == ["provider"]
+    assert len(client.settlement_requests) == 1
+    assert store.get_in_flight_admission("adm-recovery-test-01") is not None
+    assert store.get_pending_model_response_record(
+        "adm-recovery-test-01", "inv-recovery-test-01", "run-recovery-test-01"
+    ) is not None
+    assert store.get_usage_evidence("inv-recovery-test-01") is not None
+    assert store.get_terminal_model_response("run-recovery-test-01", "op-recovery-test-01") is None
+
+
 def test_terminal_settlement_depletion_signals_pause_after_receipt_without_redispatch(tmp_path, monkeypatch):
     """The final paid call must pause Root even when no later admission can return 402."""
 
@@ -498,7 +540,10 @@ def test_terminal_settlement_depletion_signals_pause_after_receipt_without_redis
     # Why: Throwing inside model middleware would replay the paid call when Root resumes.
     # How: Return the paid response and carry the server-owned payment decision to after_model.
     # Invariant: Terminal receipt and envelope cleanup precede the native pause; no redispatch occurs here.
-    run_state = AgentRunState(run_id="run-recovery-test-01", agent_role="assessment-root", assessment_id="asm-recovery-test-01")
+    # Why: Current attempt telemetry requires the same server client before model dispatch.
+    # How: Bind the existing settlement double to the run state; recovery storage remains explicitly injected.
+    # Invariant: A paid Root call cannot rely on the removed SQLite telemetry fallback.
+    run_state = AgentRunState(run_id="run-recovery-test-01", agent_role="assessment-root", assessment_id="asm-recovery-test-01", api_client=client)
     provider_response = AIMessage(
         content="provider answer",
         usage_metadata={"input_tokens": 120, "output_tokens": 240, "total_tokens": 360},
@@ -545,7 +590,10 @@ def test_terminal_depletion_still_signals_pause_when_envelope_cleanup_fails(tmp_
     )
     middleware = UsageMeteringMiddleware(recovery_store=store)
     provider_calls = []
-    run_state = AgentRunState(run_id="run-recovery-test-01", agent_role="assessment-root", assessment_id="asm-recovery-test-01")
+    # Why: The terminal debit fixture must acknowledge telemetry before the provider call.
+    # How: Reuse its authenticated API double on the run state.
+    # Invariant: Local capability-store injection does not enable local attempt telemetry.
+    run_state = AgentRunState(run_id="run-recovery-test-01", agent_role="assessment-root", assessment_id="asm-recovery-test-01", api_client=client)
     provider_response = AIMessage(
         content="provider answer",
         usage_metadata={"input_tokens": 120, "output_tokens": 240, "total_tokens": 360},
@@ -618,6 +666,45 @@ async def test_async_middleware_execution_order_encrypted_write_then_consume_the
     assert store.get_in_flight_admission("adm-recovery-test-01") is None
 
 
+@pytest.mark.asyncio
+async def test_settlement_timeout_keeps_async_response_and_recovery_evidence(tmp_path, monkeypatch):
+    # Why: Async graph execution follows the same ADR-028 checkpoint-before-next-admission rule.
+    # How: Lose the settlement response after one asynchronous provider answer.
+    # Invariant: Local evidence remains pending and no terminal receipt is fabricated.
+    store = CapabilityRecoveryStore(
+        tmp_path / "worker_recovery.db",
+        WorkerEnvelopeKeyring(active_key_id=TEST_ACTIVE_KEY_ID, active_key_bytes=TEST_ACTIVE_KEY_BYTES),
+    )
+
+    class TimeoutSettlementClient(MockSettlementApiClient):
+        def settle_invocation_usage(self, payload):
+            self.settlement_requests.append(dict(payload))
+            raise TimeoutError("simulated lost settlement response")
+
+    client = TimeoutSettlementClient()
+    monkeypatch.setattr(
+        "tools.common.capabilities.platform.api_client.WorkerApiClient",
+        lambda *args, **kwargs: client,
+    )
+    provider_calls = []
+    middleware = UsageMeteringMiddleware(recovery_store=store)
+
+    async def provider(_request):
+        provider_calls.append("provider")
+        return _mock_provider_response()
+
+    response = await middleware.awrap_model_call(_valid_model_request(), provider)
+    assert response.content == "provider answer"
+    assert provider_calls == ["provider"]
+    assert len(client.settlement_requests) == 1
+    assert store.get_in_flight_admission("adm-recovery-test-01") is not None
+    assert store.get_pending_model_response_record(
+        "adm-recovery-test-01", "inv-recovery-test-01", "run-recovery-test-01"
+    ) is not None
+    assert store.get_usage_evidence("inv-recovery-test-01") is not None
+    assert store.get_terminal_model_response("run-recovery-test-01", "op-recovery-test-01") is None
+
+
 # ---------------------------------------------------------------------------
 # Test 6: Crash Recovery with Committed Usage (Zero Redispatch via Provider Spy)
 # ---------------------------------------------------------------------------
@@ -660,7 +747,7 @@ def test_crash_recovery_with_committed_usage_calls_real_settle_with_zero_redispa
 
     mock_client = MockSettlementApiClient()
     # Execute recovery sweeper
-    results = recover_in_flight_capabilities(db_path, keyring, mock_client)
+    results = recover_in_flight_capabilities(db_path, keyring, mock_client, store)
 
     # Invariant: exactly 1 settlement call
     assert len(mock_client.settlement_requests) == 1
@@ -714,7 +801,7 @@ def test_crash_recovery_without_usage_evidence_reports_outcome_unknown_and_retai
 
     mock_client = MockSettlementApiClient(cancel_raises_409=True)
 
-    recover_in_flight_capabilities(db_path, keyring, mock_client)
+    recover_in_flight_capabilities(db_path, keyring, mock_client, store)
 
     assert len(mock_client.settlement_requests) == 1
     req = mock_client.settlement_requests[0]
@@ -961,6 +1048,7 @@ def test_worker_startup_executes_in_flight_capability_recovery(tmp_path):
         api_client=mock_client,
         db_path=db_path,
         keyring=keyring,
+        recovery_store=store,
     )
 
     assert len(mock_client.settlement_requests) == 1
@@ -982,14 +1070,12 @@ def test_rabbitmq_consumer_main_startup_fails_closed_when_recovery_fails(tmp_pat
     """RED Test 13: rabbitmq_consumer.run_consumer() must fail closed before connecting to RabbitMQ if recovery fails."""
     from tools.common.capabilities.agent_runtime.rabbitmq_consumer import run_consumer
 
-    # Prevent the developer's running stack from supplying the key or receiving recovery callbacks.
+    # Why: The developer's local .env may contain a valid key and hide the missing-key scenario.
+    # How: Keep this test's explicit monkeypatched environment as the only startup input.
+    # Invariant: No production configuration or user-owned .env is changed by the test.
     monkeypatch.setattr(
         "tools.common.capabilities.agent_runtime.rabbitmq_consumer.load_runtime_env",
         lambda: None,
-    )
-    monkeypatch.setattr(
-        "tools.common.capabilities.agent_runtime.rabbitmq_consumer.start_background_worker",
-        lambda *args: None,
     )
 
     # Track if consumer attempted to wait for API or connect to RabbitMQ
@@ -1049,7 +1135,6 @@ def test_rabbitmq_consumer_recovers_when_api_restarts_after_readiness(monkeypatc
     monkeypatch.setenv("LCSP_AGENT_RUNTIME_API_READY_TIMEOUT_SECONDS", str(timeout))
     monkeypatch.setattr(consumer, "load_runtime_env", lambda: None)
     monkeypatch.setattr(consumer, "_worker_client_or_none", object)
-    monkeypatch.setattr(consumer, "start_background_worker", lambda *args: events.append("telemetry"))
     monkeypatch.setattr(consumer, "_wait_for_api_ready", lambda **kwargs: events.append("ready"))
     monkeypatch.setattr(consumer, "_reconcile_local_agent_server_stale_runs", lambda **kwargs: None)
     monkeypatch.setattr(consumer, "DEFAULT_API_READY_POLL_SECONDS", 0)
@@ -1060,7 +1145,7 @@ def test_rabbitmq_consumer_recovers_when_api_restarts_after_readiness(monkeypatc
         consumer.run_consumer()
     expected = ["ready", "recover"]
     if timeout:
-        expected += ["ready", "recover", "telemetry", "broker"]
+        expected += ["ready", "recover", "broker"]
     assert events == expected
 
 
@@ -1194,7 +1279,7 @@ def test_crash_recovery_with_partial_stored_usage_reports_outcome_unknown_and_re
 
     mock_client = MockSettlementApiClient()
 
-    results = recover_in_flight_capabilities(db_path, keyring, mock_client)
+    results = recover_in_flight_capabilities(db_path, keyring, mock_client, store)
 
     assert len(mock_client.settlement_requests) == 1
     req = mock_client.settlement_requests[0]
@@ -1240,7 +1325,7 @@ def test_recovery_of_admitted_envelope_without_usage_cancels_cleanly_and_deletes
 
     mock_client = MockSettlementApiClient(cancel_raises_409=False)
 
-    results = recover_in_flight_capabilities(db_path, keyring, mock_client)
+    results = recover_in_flight_capabilities(db_path, keyring, mock_client, store)
 
     # 1. Assert cancellation was called with exact contract
     assert len(mock_client.cancel_requests) == 1
@@ -1287,7 +1372,7 @@ def test_recovery_of_inflight_envelope_without_usage_falls_back_to_outcome_unkno
 
     mock_client = MockSettlementApiClient(cancel_raises_409=True)
 
-    results = recover_in_flight_capabilities(db_path, keyring, mock_client)
+    results = recover_in_flight_capabilities(db_path, keyring, mock_client, store)
 
     # 1. Assert cancel was attempted first
     assert len(mock_client.cancel_requests) == 1
@@ -1398,7 +1483,7 @@ def test_settlement_and_recovery_parity_for_priced_cache_and_reasoning_token_buc
     })
 
     # Execute crash recovery
-    results = recover_in_flight_capabilities(db_path, keyring, mock_client)
+    results = recover_in_flight_capabilities(db_path, keyring, mock_client, store)
 
     assert len(mock_client.settlement_requests) == 1
     rec_req = mock_client.settlement_requests[0]
@@ -1660,7 +1745,7 @@ def test_recovery_fails_closed_when_cancellation_error_is_409_with_non_in_flight
 
     # Recovery MUST FAIL CLOSED (re-raise WorkerCallbackError)
     with pytest.raises(WorkerCallbackError) as exc_info:
-        recover_in_flight_capabilities(db_path, keyring, mock_client)
+        recover_in_flight_capabilities(db_path, keyring, mock_client, store)
 
     assert exc_info.value.status_code == 409
     assert exc_info.value.error_code == "BILLING_CONCURRENCY_LIMIT_REACHED"

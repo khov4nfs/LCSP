@@ -13,6 +13,7 @@ import {
   type BillableInvocationAdmissionResponse,
   type ModelPricingScope,
 } from "@lcsp/contracts/billing";
+import { RULE_SET_PREPARATION_SYSTEM_ACTOR } from "@lcsp/contracts/compliance-rule-set";
 import { HttpStatus, Inject, Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { CommandHandler, type ICommandHandler } from "@nestjs/cqrs";
@@ -338,7 +339,10 @@ export class RequestBillableInvocationAdmissionHandler implements ICommandHandle
           }
           // Why: Only approved system runs qualify for platform sponsorship.
           // User-requested preparation uses the persistently attributed requester's funding policy.
-          if (run.requestedBy === "SYSTEM") {
+          // Why: Preparation and usage telemetry must agree on the single system actor identity.
+          // How: Compare the persisted requester with the canonical contract constant.
+          // Invariant: Only an actual system-owned run receives platform sponsorship.
+          if (run.requestedBy === RULE_SET_PREPARATION_SYSTEM_ACTOR) {
             fundingPrincipal = ADMISSION_FUNDING_PRINCIPALS.PLATFORM_SPONSORED;
             userId = null;
           } else {

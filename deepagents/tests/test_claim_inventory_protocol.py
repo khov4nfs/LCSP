@@ -18,9 +18,24 @@ class _GovernedPreparationApi:
     """Test-only server authority for native preparation model turns."""
 
     def __init__(self, namespace):
+        from test_api_capability_recovery_store import MemoryRecoveryApi
+
         self.namespace = namespace
         self.requests = []
         self.consumes = []
+        self.recovery_api = MemoryRecoveryApi()
+
+    def recovery_operation(self, payload):
+        # Why: native graph turns must retain encrypted capability and answer evidence on the server.
+        # How: forward to the in-memory API contract fake used by recovery tests.
+        # Invariant: the test never relies on worker-local SQLite for dispatch authority.
+        return self.recovery_api.recovery_operation(payload)
+
+    def post_settled_usage(self, _payload):
+        # Why: STARTED attempt telemetry is committed before each scripted model turn.
+        # How: acknowledge the separate non-billable telemetry callback.
+        # Invariant: telemetry acknowledgement cannot replace admission or settlement.
+        return None
 
     def request_invocation_admission(self, payload):
         self.requests.append(payload)

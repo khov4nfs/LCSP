@@ -1,4 +1,5 @@
-import { describe, expect, it } from "@jest/globals";
+import { describe, expect, it, jest } from "@jest/globals";
+import { AUTH_USER_ROLES } from "@lcsp/contracts/auth";
 import {
   AssessmentFactNeedEnvironment,
   AssessmentFactNeedStatus,
@@ -15,6 +16,42 @@ import { AssessmentHumanRequestSupport } from "./assessment-human-request-suppor
 describe("AssessmentHumanRequestSupport read projection", () => {
   const localization = authoredLocalizationFixture();
   const service = new AssessmentHumanRequestSupport(localization.projection);
+
+  it("scopes the owner lookup in SQL before hydrating assessment runtime", async () => {
+    const assessmentId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+    const userId = "customer-owner";
+    const findFirst = jest.fn<(args: object) => Promise<null>>(() =>
+      Promise.resolve(null),
+    );
+    const findUnique = jest.fn<() => Promise<object>>(() =>
+      Promise.resolve({
+        id: assessmentId,
+        ownerId: "foreign-owner",
+        runtime: {},
+      }),
+    );
+    const tx = { assessment: { findFirst, findUnique } };
+
+    await expect(
+      service.requireOwner(tx as never, {
+        assessmentId,
+        actor: {
+          userId,
+          role: AUTH_USER_ROLES.customer,
+        } as never,
+        correlationId: "corr-owner-scope",
+      }),
+    ).rejects.toThrow();
+
+    // Why: An id-only lookup would hydrate a foreign customer's runtime before authorization.
+    // How: Assert the owner predicate is part of the database query itself.
+    // Invariant: Foreign assessment rows are never loaded into this request's process.
+    expect(findFirst).toHaveBeenCalledWith({
+      where: { id: assessmentId, ownerId: userId },
+      include: { runtime: true },
+    });
+    expect(findUnique).not.toHaveBeenCalled();
+  });
 
   const canonicalRow: AssessmentHumanRequest = {
     assessmentId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",

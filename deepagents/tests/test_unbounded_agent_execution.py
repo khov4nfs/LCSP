@@ -58,6 +58,14 @@ def offline_models_only(monkeypatch: pytest.MonkeyPatch) -> None:
     from middleware import usage_metering
     from middleware.model_governance import MODEL_GOVERNANCE_MIDDLEWARE
 
+    # Why: these provider-free tests measure LangGraph step ceilings, not billing dispatch.
+    # How: keep scripted graph execution while isolating the separately tested admission layer.
+    # Invariant: production metering and its fail-closed guard remain unchanged.
+    monkeypatch.setattr(usage_metering.UsageMeteringMiddleware, "wrap_model_call", lambda _self, request, handler: handler(request))
+    async def _offline_model_call(_self, request, handler):
+        return await handler(request)
+    monkeypatch.setattr(usage_metering.UsageMeteringMiddleware, "awrap_model_call", _offline_model_call)
+
     original = usage_metering.assert_model_identity
     monkeypatch.setattr(
         usage_metering, "assert_model_identity",

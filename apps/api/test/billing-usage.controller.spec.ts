@@ -1,5 +1,8 @@
 import { describe, expect, it, jest } from "@jest/globals";
-import { billingLlmUsageReportSchema } from "@lcsp/contracts/billing";
+import {
+  billingLlmUsageReportSchema,
+  MODEL_ATTEMPT_STATUSES,
+} from "@lcsp/contracts/billing";
 import { RecordLlmUsageCommand } from "../src/modules/billing/application/commands/record-llm-usage/record-llm-usage.command.js";
 import { ResolveBillingAssessmentOwnerQuery } from "../src/modules/billing/application/queries/resolve-billing-assessment-owner/resolve-billing-assessment-owner.query.js";
 import { OwnershipMismatchError } from "../src/modules/billing/domain/billing.errors.js";
@@ -25,6 +28,43 @@ const WORKER_PAYLOAD = {
 };
 
 describe("internal billing usage endpoint", () => {
+  it("passes physical attempt identity to the authority query before writing usage", async () => {
+    // Why: The worker API key authenticates the caller but does not authorize a claimed invocation.
+    // How: Verify the controller asks the application query to check the immutable admission.
+    // Invariant: An attempt callback cannot bypass the admission guard before persistence.
+    const queryBus = {
+      execute: jest
+        .fn<(query: unknown) => Promise<string>>()
+        .mockResolvedValue("owner-1"),
+    };
+    const commandBus = {
+      execute: jest
+        .fn<() => Promise<unknown>>()
+        .mockResolvedValue({ id: "usage-1" }),
+    };
+    const controller = new BillingUsageController(
+      commandBus as never,
+      queryBus as never,
+    );
+    await controller.recordUsage(
+      billingLlmUsageReportSchema.parse({
+        ...WORKER_PAYLOAD,
+        attemptStatus: MODEL_ATTEMPT_STATUSES.STARTED,
+      }),
+    );
+    expect(queryBus.execute).toHaveBeenCalledWith(
+      new ResolveBillingAssessmentOwnerQuery("assessment-1", undefined, {
+        assessmentId: "assessment-1",
+        preparationRunId: undefined,
+        runId: "run-1",
+        invocationId: "inv-1",
+        agentRole: "root",
+        provider: "llm7",
+        model: "Brand-New-Model-9000",
+      }),
+    );
+    expect(commandBus.execute).toHaveBeenCalledTimes(1);
+  });
   it("accepts the worker payload with no reservationId and omitted optional tokens", () => {
     const parsed = billingLlmUsageReportSchema.safeParse(WORKER_PAYLOAD);
     expect(parsed.success).toBe(true);

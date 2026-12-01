@@ -10,7 +10,6 @@ import sqlite3
 import subprocess
 import sys
 import threading
-from types import SimpleNamespace
 
 import httpx
 import pytest
@@ -23,7 +22,8 @@ from middleware.failure_policy import PaidAdmissionError
 from middleware.model_governance import MODEL_GOVERNANCE_MIDDLEWARE, _GovernedInternalModelRunnable
 from middleware import token_fallback
 from middleware.usage_metering import AgentRoleMiddleware, UsageMeteringMiddleware, activate_agent_run_state, active_agent_role
-from middleware.paid_admission import TokenRunBudget, TokenPolicy, fingerprint, recover_admission, request_identity
+from middleware.paid_admission import TokenRunBudget, TokenPolicy, fingerprint, request_identity
+from legacy_sqlite.run_admission import recover_admission
 from model_policy import load_model_routes
 from conftest import use_model_routes
 from test_paid_admission import native, answer, budget_for, offline_server_state
@@ -87,12 +87,10 @@ def main(output: str, *, token_only: bool = False) -> dict:
         budget_file.write_text(budget.model_dump_json(indent=2) + "\n")
         state = LiveUsage(budget.run_id, str(target / "usage.json"), budget=budget,
                           budget_fingerprint=fingerprint(budget.model_dump(mode="json")), bounded=True)
-        offline_server_state(state)
-        recovery_store = SimpleNamespace(db_path=state.store,
-                                         record_in_flight_admission=lambda _envelope: None,
-                                         record_model_response=lambda *_args, **_kwargs: None,
-                                         record_usage_evidence=lambda _invocation_id, _usage: None,
-                                         remove_admission_recovery=lambda _admission_id: None)
+        # Why: A three-method stand-in fails after admission, causing framework retries to exhaust the local ceiling.
+        # How: Use the test-only encrypted API recovery store supplied by the offline server fixture.
+        # Invariant: Every physical dispatch still passes admission, consume, durable evidence, and settlement.
+        recovery_store = offline_server_state(state)
         patch.setattr(UsageMeteringMiddleware, "_get_recovery_store", lambda _self: recovery_store)
         patch.setattr(token_fallback, "provider_token_source", lambda p:
             ("MIRAI_API_KEY", ("offline-admission-key", "offline-rotated-key")) if p == "miraiapi" else None)

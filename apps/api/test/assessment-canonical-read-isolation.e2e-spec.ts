@@ -31,8 +31,11 @@ import { AssessmentRuntimeEventService } from "../src/platform/runtime-events/as
 import { httpRequest, problemCode, successBody } from "./support/http.js";
 import { seedAuthWorkspaceFixture } from "./support/auth-workspace-test-helpers.js";
 
+// Why: The dedicated E2E target must satisfy the same database-name guard as every other test.
+// How: Pin this suite to a task-owned database with the required _e2e suffix.
+// Invariant: The exact-target check below still rejects the shared local or CI databases.
 const TARGET_DATABASE_URL =
-  "postgresql://postgres:postgres@127.0.0.1:55441/lcsp_canonical_read_isolation?schema=public";
+  "postgresql://postgres:postgres@127.0.0.1:55441/lcsp_canonical_read_isolation_e2e?schema=public";
 const AGENT_STREAM_JOURNAL_TOOL_NAME = "agent_stream_semantic";
 
 const OWNER_A_ID = "user-1";
