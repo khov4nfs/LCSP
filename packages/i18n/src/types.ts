@@ -2744,6 +2744,7 @@ export type PagesMessages = {
       sections: {
         general: string;
         account: string;
+        security: string;
         privacy: string;
         billing: string;
         usage: string;

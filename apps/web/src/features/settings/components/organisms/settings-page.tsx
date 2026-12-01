@@ -1,6 +1,7 @@
 "use client";
 import { AccountSettingsPanel } from "./account-settings-panel";
 import { CapabilitiesSettingsPanel } from "./capabilities-settings-panel";
+import { SecuritySettingsPanel } from "./security-settings-panel";
 
 import { LOCALES, type Locale } from "@lcsp/contracts/shared";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -408,6 +409,13 @@ export function SettingsPage({
                 locale={settingsLocale}
                 onReauthenticate={requestSettingsReauthentication}
                 oauthLinkResult={oauthLinkParam}
+              />
+            ) : null}
+
+            {activeSection === SETTINGS_SECTION_IDS.security ? (
+              <SecuritySettingsPanel
+                locale={settingsLocale}
+                onReauthenticate={requestSettingsReauthentication}
               />
             ) : null}
 

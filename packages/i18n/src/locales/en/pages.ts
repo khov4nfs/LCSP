@@ -3074,6 +3074,7 @@ export const enPages = {
       sections: {
         general: "General",
         account: "Account",
+        security: "Security",
         privacy: "Privacy",
         billing: "Billing",
         usage: "Usage",

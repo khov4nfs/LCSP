@@ -5,17 +5,18 @@ import { resolveMessage } from "@lcsp/i18n";
 import { useHydrated } from "@/components/hooks/use-hydrated";
 import { Separator } from "@/components/ui/separator";
 import { useAuthSettingsProfileQuery } from "@/lib/api/auth-queries";
-import { AccountEmailSection } from "./account-email-section";
-import { AccountMfaSection } from "./account-mfa-section";
 import { AccountOAuthSection } from "./account-oauth-section";
 import { SessionSettingsSection } from "./session-settings-section";
 import type { AccountSecurityProps } from "../../types/account-security.types";
 
+/**
+ * Account tab panel matching Figma 30 (Sessions + Linked identities) and Figma 118 (full-pane Google linking).
+ */
 export function AccountSettingsPanel(props: AccountSecurityProps) {
   const query = useAuthSettingsProfileQuery();
   const hydrated = useHydrated();
   const profile = hydrated ? query.data : undefined;
-  // Why: When Figma 118 Link Google flow is active, hide Email/MFA/Sessions so the link panel owns the right pane.
+  // Why: When Figma 118 Link Google flow is active, hide Sessions so the link panel owns the right pane.
   const [isGoogleLinkFlowActive, setIsGoogleLinkFlowActive] = useState(false);
 
   return (
@@ -43,20 +44,7 @@ export function AccountSettingsPanel(props: AccountSecurityProps) {
         <>
           {!isGoogleLinkFlowActive ? (
             <>
-              <AccountEmailSection
-                key={`email-${profile.user_id}`}
-                profile={profile}
-                readFailed={query.isError}
-                {...props}
-              />
-              <Separator />
-              <AccountMfaSection
-                key={`mfa-${profile.user_id}`}
-                profile={profile}
-                readFailed={query.isError}
-                readVersion={query.dataUpdatedAt}
-                {...props}
-              />
+              <SessionSettingsSection {...props} />
               <Separator />
             </>
           ) : null}
@@ -69,10 +57,10 @@ export function AccountSettingsPanel(props: AccountSecurityProps) {
             onDismissResult={props.onDismissResult}
             onLinkFlowActiveChange={setIsGoogleLinkFlowActive}
           />
-          {!isGoogleLinkFlowActive ? <Separator /> : null}
         </>
+      ) : !isGoogleLinkFlowActive ? (
+        <SessionSettingsSection {...props} />
       ) : null}
-      {!isGoogleLinkFlowActive ? <SessionSettingsSection {...props} /> : null}
     </div>
   );
 }

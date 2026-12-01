@@ -3096,6 +3096,7 @@ export const viPages = {
       sections: {
         general: "Chung",
         account: "Tài khoản",
+        security: "Bảo mật",
         privacy: "Quyền riêng tư",
         billing: "Thanh toán",
         usage: "Sử dụng",

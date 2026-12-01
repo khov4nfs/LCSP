@@ -1,18 +1,17 @@
 "use client";
 
 import Image from "next/image";
-import { OAUTH_LINK_OUTCOMES } from "@lcsp/contracts/auth";
 import googleIcon from "@/public/assets/icons/google.svg";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
 // Canonical UI variants for Google account association outcome cards.
 export const ASSOCIATION_RESULT_VARIANTS = {
-  pending: "AUTHORIZATION_PENDING",
-  linked: OAUTH_LINK_OUTCOMES.success,
-  conflict: OAUTH_LINK_OUTCOMES.conflict,
-  cancelled: OAUTH_LINK_OUTCOMES.cancelled,
-  error: OAUTH_LINK_OUTCOMES.failed,
+  pending: "PENDING",
+  linked: "LINKED",
+  conflict: "CONFLICT",
+  cancelled: "CANCELLED",
+  error: "ERROR",
 } as const;
 
 export type AssociationResultVariant =
@@ -24,11 +23,11 @@ const BADGE_CLASS_BY_VARIANT: Record<AssociationResultVariant, string> = {
   [ASSOCIATION_RESULT_VARIANTS.linked]:
     "border border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300",
   [ASSOCIATION_RESULT_VARIANTS.conflict]:
-    "border border-destructive/30 bg-destructive/10 text-destructive",
+    "border border-red-200 bg-red-50 text-red-700 dark:border-red-800 dark:bg-red-950/50 dark:text-red-300",
   [ASSOCIATION_RESULT_VARIANTS.cancelled]:
     "border border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-300",
   [ASSOCIATION_RESULT_VARIANTS.error]:
-    "border border-destructive/30 bg-destructive/10 text-destructive",
+    "border border-red-200 bg-red-50 text-red-700 dark:border-red-800 dark:bg-red-950/50 dark:text-red-300",
 };
 
 export type AssociationResultProps = {
@@ -45,8 +44,8 @@ export type AssociationResultProps = {
 };
 
 /**
- * Reusable association outcome card matching Figma 118 Pending / Linked / Conflict / Cancelled states.
- * Uses strict 3-size typographic scale and never renders synthetic callback simulation buttons in production.
+ * Reusable association outcome card matching Figma 118 Pending / Linked / Conflict / Cancelled specs
+ * (12px radius card, 150x22 centered status pill, 258x36 primary action button below card).
  */
 export function AssociationResult({
   variant,
@@ -62,47 +61,41 @@ export function AssociationResult({
 }: AssociationResultProps) {
   return (
     <div
-      className="space-y-5"
+      className="space-y-6"
       data-component="AssociationResult"
-      data-variant={variant}
+      data-state={variant}
       data-testid={testId}
     >
-      <div className="space-y-4 rounded-xl border border-border/80 bg-card p-6">
-        <div className="flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted/60">
-              <Image
-                src={googleIcon}
-                alt=""
-                width={20}
-                height={20}
-                className="size-5 shrink-0"
-              />
-            </div>
-            <h3 className="text-base font-semibold tracking-tight text-foreground">
-              {title}
-            </h3>
-          </div>
+      <div className="space-y-4 rounded-lg border border-border bg-card p-6">
+        <div className="flex items-center gap-3">
+          <Image
+            src={googleIcon}
+            alt=""
+            width={22}
+            height={22}
+            className="size-5 shrink-0"
+          />
+          <h3 className="text-lg font-semibold text-foreground">{title}</h3>
+        </div>
 
+        <p className="text-sm text-muted-foreground">{description}</p>
+
+        <div>
           <Badge
             variant="secondary"
-            className={`px-3 py-1 text-sm font-medium ${BADGE_CLASS_BY_VARIANT[variant]}`}
+            className={`inline-flex h-[22px] min-w-[150px] items-center justify-center rounded-[6px] px-2 text-xs font-medium ${BADGE_CLASS_BY_VARIANT[variant]}`}
           >
             {badgeLabel}
           </Badge>
         </div>
-
-        <p className="max-w-[65ch] text-sm leading-relaxed text-muted-foreground">
-          {description}
-        </p>
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
         <Button
           type="button"
           variant={primaryVariant}
+          className="h-9 min-w-[258px] rounded-[7px] px-4 text-sm font-medium"
           onClick={onPrimaryAction}
-          className="h-10 px-5 text-sm font-medium transition-[background-color,border-color,color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
         >
           {primaryActionLabel}
         </Button>
@@ -110,8 +103,8 @@ export function AssociationResult({
           <Button
             type="button"
             variant="outline"
+            className="h-9 rounded-[7px] bg-background px-4 text-sm font-medium"
             onClick={onSecondaryAction}
-            className="h-10 px-5 text-sm font-medium transition-[background-color,border-color,color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
           >
             {secondaryActionLabel}
           </Button>

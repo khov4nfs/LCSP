@@ -116,10 +116,6 @@ export function GoogleAccountLinkPanel({
             "pages.workspace.settingsHub.connectedAccounts.tryAgain",
           )}
           onPrimaryAction={onTryAgain}
-          secondaryActionLabel={t(
-            "pages.workspace.settingsHub.connectedAccounts.backToAccount",
-          )}
-          onSecondaryAction={onBackToAccount}
           testId="google-link-conflict-card"
         />
       ) : effectiveState === ASSOCIATION_RESULT_VARIANTS.cancelled ? (
@@ -138,10 +134,6 @@ export function GoogleAccountLinkPanel({
             "pages.workspace.settingsHub.connectedAccounts.tryAgain",
           )}
           onPrimaryAction={onTryAgain}
-          secondaryActionLabel={t(
-            "pages.workspace.settingsHub.connectedAccounts.backToAccount",
-          )}
-          onSecondaryAction={onBackToAccount}
           testId="google-link-cancelled-card"
         />
       ) : effectiveState === ASSOCIATION_RESULT_VARIANTS.error ? (
@@ -169,16 +161,16 @@ export function GoogleAccountLinkPanel({
         />
       ) : (
         <>
-          <div className="space-y-1.5 rounded-xl bg-muted/45 px-5 py-4">
+          <div className="space-y-1.5 rounded-lg border border-border bg-muted/35 p-[18px]">
             <p className="text-sm font-medium text-muted-foreground">
               {t(
                 "pages.workspace.settingsHub.connectedAccounts.currentAccountLabel",
               )}
             </p>
-            <p className="text-xl font-semibold tracking-tight text-foreground">
+            <p className="text-2xl font-semibold text-foreground">
               {accountEmail}
             </p>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-sm text-foreground">
               {isGoogleConnected
                 ? linkedAtLabel
                   ? `${t("pages.workspace.settingsHub.connectedAccounts.googleStatusLinked")} · ${linkedAtLabel}`
@@ -191,19 +183,19 @@ export function GoogleAccountLinkPanel({
             </p>
           </div>
 
-          <div className="space-y-4 rounded-xl border border-border/80 bg-card p-6">
+          <div className="space-y-4 rounded-lg border border-border bg-card p-[18px]">
             <div className="space-y-1.5">
-              <h3 className="text-base font-semibold tracking-tight text-foreground">
+              <h3 className="text-[19px] font-semibold text-foreground">
                 {t(
                   "pages.workspace.settingsHub.connectedAccounts.googleCardTitle",
                 )}
               </h3>
-              <p className="max-w-[65ch] text-sm text-foreground">
+              <p className="text-sm text-foreground">
                 {t(
                   "pages.workspace.settingsHub.connectedAccounts.googleCardDescription",
                 )}
               </p>
-              <p className="max-w-[65ch] text-sm text-muted-foreground">
+              <p className="text-sm text-muted-foreground">
                 {t(
                   "pages.workspace.settingsHub.connectedAccounts.googleCardConflictNote",
                 )}
@@ -222,7 +214,7 @@ export function GoogleAccountLinkPanel({
                 type="button"
                 variant="outline"
                 onClick={onBackToAccount}
-                className="h-10 px-4 text-sm font-medium transition-[background-color,border-color,color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+                className="h-9 min-w-[164px] rounded-[7px] border-border bg-background px-4 text-sm font-medium shadow-xs hover:bg-muted/40"
               >
                 {t(
                   "pages.workspace.settingsHub.connectedAccounts.backToAccount",

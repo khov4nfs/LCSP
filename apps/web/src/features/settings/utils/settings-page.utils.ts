@@ -66,6 +66,8 @@ export function normalizeSettingsSection(
       return SETTINGS_SECTION_IDS.general;
     case LEGACY_SETTINGS_SECTION_IDS.emails:
     case LEGACY_SETTINGS_SECTION_IDS.passwordAndAuthentication:
+    case SETTINGS_SECTION_IDS.security:
+      return SETTINGS_SECTION_IDS.security;
     case LEGACY_SETTINGS_SECTION_IDS.sessions:
     case SETTINGS_SECTION_IDS.account:
       return SETTINGS_SECTION_IDS.account;

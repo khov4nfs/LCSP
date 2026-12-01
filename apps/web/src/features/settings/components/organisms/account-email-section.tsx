@@ -98,13 +98,21 @@ export function AccountEmailSection({
   }
 
   return (
-    <section className="space-y-4" aria-labelledby="settings-email-heading">
-      <h2 id="settings-email-heading" className="text-lg font-semibold">
-        {t("pages.workspace.settingsHub.accountSecurity.emailTitle")}
-      </h2>
-      <p className="text-sm text-muted-foreground">
-        {t("pages.workspace.settingsHub.accountSecurity.emailHelp")}
-      </p>
+    <section
+      className="space-y-4 rounded-lg border border-[#D9E2E9] bg-card p-5 dark:border-border"
+      aria-labelledby="settings-email-heading"
+    >
+      <div className="space-y-1">
+        <h2
+          id="settings-email-heading"
+          className="text-lg font-semibold text-foreground"
+        >
+          {t("pages.workspace.settingsHub.accountSecurity.emailTitle")}
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          {t("pages.workspace.settingsHub.accountSecurity.emailHelp")}
+        </p>
+      </div>
       <FormProvider {...form}>
         <form
           noValidate
@@ -113,9 +121,10 @@ export function AccountEmailSection({
           className="space-y-4"
         >
           <AccountEmailFields />
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-3 pt-1">
             <Button
               type="submit"
+              className="h-9 rounded-[7px] px-4 text-sm font-medium"
               disabled={!isDirty || isSubmitting || readFailed}
             >
               {t(
@@ -127,6 +136,7 @@ export function AccountEmailSection({
             <Button
               type="button"
               variant="outline"
+              className="h-9 rounded-[7px] border-border bg-background px-4 text-sm font-medium shadow-xs hover:bg-muted/40"
               disabled={!isDirty || isSubmitting}
               onClick={() => {
                 reset({

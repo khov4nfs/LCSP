@@ -236,11 +236,11 @@ export function AccountOAuthSection({
           onBackToAccount={handleDismissResult}
         />
       ) : (
-        <div className="space-y-3 rounded-xl border border-border bg-card p-5">
+        <div className="space-y-4 rounded-lg border border-[#D9E2E9] bg-card p-5 dark:border-border">
           <div>
             <h2
               id="settings-oauth-heading"
-              className="text-base font-semibold text-foreground"
+              className="text-lg font-semibold text-foreground"
             >
               {t("pages.workspace.settingsHub.connectedAccounts.title")}
             </h2>
@@ -290,10 +290,6 @@ export function AccountOAuthSection({
               setIsLinkPanelOpen(true);
             }}
           />
-
-          <p className="text-xs text-muted-foreground">
-            {t("pages.workspace.settingsHub.connectedAccounts.disclaimer")}
-          </p>
         </div>
       )}
     </section>
