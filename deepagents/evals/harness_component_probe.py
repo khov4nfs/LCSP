@@ -113,16 +113,18 @@ def run_component_probe(output_dir: Path, *, repeats: int = 1,
             raise ValueError("HARNESS_COMPONENT_UNEXPECTED_DIFF")
         tool_hashes = resolved_tool_hashes(candidate)
         with root_research_instruction_scope(candidate, version):
-            run_benchmark(cases=cases, config=config, output_dir=output_dir, run_id=arm)
+            run_benchmark(cases=cases, config=config, output_dir=output_dir, run_id=arm,
+                          research_component_rehearsal=True)
         run_dir = output_dir / arm
         manifest = json.loads((run_dir / "manifest.json").read_bytes())
         rows = _paired_rows(run_dir, manifest)
         if (manifest.get("researchHarnessSha256") != version
-                or manifest.get("researchResolvedToolGuidanceSha256") != tool_hashes):
+                or manifest.get("researchResolvedToolGuidanceSha256") != tool_hashes
+                or manifest.get("researchScriptedProfileSha256") != digest((DEEPAGENTS_ROOT / "evals/benchmark_runner.py").read_bytes())):
             raise ValueError("HARNESS_COMPONENT_EFFECTIVE_GUIDANCE_DRIFT")
         pinned = {key: manifest[key] for key in (
             "sourcePins", "model", "providerSettings", "runConfig", "expectedTrialInventory",
-            "toolDescriptionsSha256",
+            "toolDescriptionsSha256", "researchScriptedProfileSha256",
         )}
         if common is None:
             common = pinned
@@ -196,6 +198,7 @@ def run_component_probe(output_dir: Path, *, repeats: int = 1,
         }
     report = {
         "mode": "SCRIPTED_NATIVE_COMPONENT_DIAGNOSTIC",
+        "behavioralRehearsalOnly": True,
         "baselineBundleSha256": baseline_digest,
         "commonPinsSha256": stable_hash(common),
         "protectedCodeSha256": protected,
