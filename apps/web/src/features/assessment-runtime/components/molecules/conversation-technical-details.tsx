@@ -1,9 +1,12 @@
 import type { TechnicalEvent } from "../../types/conversation.types";
 import { copy } from "../../utils/conversation-copy";
+import { presentTechnicalEvent } from "../../utils/technical-event-presentation";
+import { ConversationTechnicalEventRow } from "./conversation-technical-event-row";
 
 /**
- * Per-turn "Technical details": event types, tool and execution identifiers and per-invocation
- * usage. Collapsed by default and local to the turn, never a global feed.
+ * Per-turn "Technical details": one readable line per recorded event with translated actions,
+ * duration, result counts and token usage. Collapsed by default and local to the turn, never a
+ * global feed. Raw event types, label keys and full identifiers are never printed.
  */
 export function ConversationTechnicalDetails({
   events,
@@ -22,41 +25,12 @@ export function ConversationTechnicalDetails({
       {events.length === 0 ? (
         <p className="mt-1">{copy("work.technicalNoEvents")}</p>
       ) : (
-        <ol className="mt-1 flex max-h-72 flex-col gap-1 overflow-auto font-mono text-[11px] leading-4">
+        <ol className="mt-1 flex max-h-72 flex-col gap-1.5 overflow-auto text-xs leading-4">
           {events.map((event) => (
-            <li key={event.eventId} className="break-words">
-              <span>
-                #{event.sequence} {event.eventType}
-              </span>
-              {event.labelKey ? <span> · {event.labelKey}</span> : null}
-              {event.toolCallId ? (
-                <span>
-                  {" "}
-                  · {copy("work.technicalTool")} {event.toolCallId}
-                </span>
-              ) : null}
-              {event.taskId ? (
-                <span>
-                  {" "}
-                  · {copy("work.technicalTask")} {event.taskId}
-                </span>
-              ) : null}
-              {event.executionId ? (
-                <span>
-                  {" "}
-                  · {copy("work.technicalExecution")} {event.executionId}
-                </span>
-              ) : null}
-              {event.invocationId ? (
-                <span>
-                  {" "}
-                  · {copy("work.technicalInvocation")} {event.invocationId}
-                  {event.usage
-                    ? ` · ${event.usage.inputTokens}/${event.usage.outputTokens}/${event.usage.totalTokens}`
-                    : ""}
-                </span>
-              ) : null}
-            </li>
+            <ConversationTechnicalEventRow
+              key={event.eventId}
+              row={presentTechnicalEvent(event)}
+            />
           ))}
         </ol>
       )}

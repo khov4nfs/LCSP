@@ -1025,6 +1025,30 @@ export const enPages = {
       technicalTask: "Task",
       technicalInvocation: "Model invocation",
       technicalNoEvents: "No events recorded.",
+      technicalTokens: "{input} tokens in · {output} tokens out",
+      technicalResultCount: "Results: {count}",
+      technicalIdentifiers: "Identifiers",
+      technicalUnknownActivity: "Activity",
+      technicalCopyId: "Copy ID: {label}",
+      technicalCopied: "Copied",
+      technicalCopyFailed: "Could not copy",
+      technicalEventTypes: {
+        EVIDENCE_ACCEPTED: "Evidence accepted",
+      },
+      technicalOutcomes: {
+        FAILED: "Failed",
+        TRUNCATED: "Results truncated",
+      },
+      technicalToolCategories: {
+        LIST_FILES: "Listed files",
+        FIND_FILES: "Found files by pattern",
+        SEARCH_TEXT: "Searched text",
+        READ_FILE: "Read file",
+        SEARCH_CODE_GRAPH: "Searched code graph",
+        TRACE_CALL_PATH: "Traced call path",
+        REPOSITORY_ARCHITECTURE: "Reviewed repository architecture",
+        OTHER: "Used a tool",
+      },
       steps: {
         FACT: "Recorded confirmed facts",
         RULE: "Investigated assessment rules",
@@ -1125,7 +1149,10 @@ export const enPages = {
       },
       copyPath: "Copy file path",
       searchScopes: "Search scope:",
-      searchResults: "{count} results",
+      searchResults: "Results: {count}",
+      searchScopeWholeRepository: "Whole repository",
+      searchQueryLabel: '{tool} "{query}"',
+      searchEmptyQueries: "Searches with no results: {count}",
       rawLegalRuleExpand: "View full text",
       rawLegalRuleCollapse: "Collapse text",
       citationPinnedStatus: "Pinned source",
@@ -1178,7 +1205,7 @@ export const enPages = {
       complianceAssessmentTitle: "Compliance Assessment",
       evidenceAndTraceabilityTitle: "Evidence & Traceability",
       evidenceRole: "Role of Evidence",
-      evidenceRoleSupported: "Supporting criterion {criterion}",
+      evidenceRoleSupported: "Supports criterion: {criterion}",
       evidenceRoleGeneral: "Supporting overall assessment",
       evidenceLocation: "Location",
       evidenceGap: "Evidence Gap",
@@ -1196,14 +1223,6 @@ export const enPages = {
       applicableEvidenceSummary: "Applicable · {count} linked evidence items",
       applicableEvidenceSummaryOne: "Applicable · {count} linked evidence item",
       applicableEvidenceSummaryNone: "Applicable · no linked evidence",
-      stepFlow: {
-        rule: "Legal Rule",
-        applicability: "Applicability",
-        obligation: "Obligation",
-        assessment: "Compliance",
-        evidence: "Evidence",
-        conclusion: "Conclusion",
-      },
       synthesis: {
         step1Title: "1. Legal Obligation",
         step2Title: "2. Repository Scope",
@@ -1220,6 +1239,7 @@ export const enPages = {
       blocked:
         "The assessment cannot continue until a required condition is resolved.",
       cancelled: "This run is no longer being processed.",
+      completed: "The run finished and its results were saved.",
       titles: {
         PAUSED: "Paused",
         RESUMED: "Continuing",
@@ -1227,6 +1247,8 @@ export const enPages = {
         BLOCKED: "Needs attention",
         FAILED: "Run failed",
         CANCELLED: "Assessment cancelled",
+        SUCCEEDED: "Run completed",
+        FAILED_MANY: "{count} runs failed",
       },
       hints: {
         PAUSED: "Continuing picks up from the progress already saved.",
@@ -1237,6 +1259,7 @@ export const enPages = {
           "Review the run details, then refresh to load the latest state.",
         CANCELLED:
           "The repository and provenance of the cancelled run are kept for the audit trail.",
+        FAILED_SUPERSEDED: "A later run completed.",
       },
       pills: {
         PAUSED: "PAUSED",
@@ -1254,6 +1277,20 @@ export const enPages = {
           "The compliance rule set is not available yet.",
         REPOSITORY_SNAPSHOT_UNAVAILABLE:
           "The repository snapshot is not available.",
+      },
+      failureReasons: {
+        MODEL_PROVIDER_UNAVAILABLE: "The AI model service could not be reached.",
+        MODEL_CALL_FAILED: "An AI model call did not succeed.",
+        REPOSITORY_INDEX_FAILED: "The repository could not be indexed.",
+        REPOSITORY_SANDBOX_UNAVAILABLE:
+          "The repository reading environment could not start.",
+        USAGE_RECORDING_FAILED:
+          "Usage could not be recorded, so the run stopped to avoid incorrect billing.",
+        PLATFORM_INTEGRITY_ERROR: "Stored data did not pass an integrity check.",
+        CHECKPOINT_NOT_AUTHORIZED:
+          "The run could not continue from its previous checkpoint.",
+        CAPACITY_UNAVAILABLE: "The system is out of processing capacity.",
+        INTERNAL_ERROR: "An internal error occurred.",
       },
     },
     completion: {

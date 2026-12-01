@@ -1033,6 +1033,30 @@ export const viPages = {
       technicalTask: "Tác vụ",
       technicalInvocation: "Lượt gọi mô hình",
       technicalNoEvents: "Chưa ghi nhận sự kiện nào.",
+      technicalTokens: "{input} token vào · {output} token ra",
+      technicalResultCount: "Kết quả: {count}",
+      technicalIdentifiers: "Mã định danh",
+      technicalUnknownActivity: "Hoạt động",
+      technicalCopyId: "Sao chép mã: {label}",
+      technicalCopied: "Đã sao chép",
+      technicalCopyFailed: "Không sao chép được",
+      technicalEventTypes: {
+        EVIDENCE_ACCEPTED: "Bằng chứng đã được chấp nhận",
+      },
+      technicalOutcomes: {
+        FAILED: "Thất bại",
+        TRUNCATED: "Kết quả bị cắt bớt",
+      },
+      technicalToolCategories: {
+        LIST_FILES: "Liệt kê tệp",
+        FIND_FILES: "Tìm tệp theo mẫu",
+        SEARCH_TEXT: "Tìm kiếm văn bản",
+        READ_FILE: "Đọc tệp",
+        SEARCH_CODE_GRAPH: "Tìm trong đồ thị mã",
+        TRACE_CALL_PATH: "Lần theo đường gọi hàm",
+        REPOSITORY_ARCHITECTURE: "Xem kiến trúc kho mã",
+        OTHER: "Dùng một công cụ",
+      },
       steps: {
         FACT: "Ghi nhận các thông tin đã xác nhận",
         RULE: "Điều tra các quy tắc đánh giá",
@@ -1133,7 +1157,10 @@ export const viPages = {
       },
       copyPath: "Sao chép đường dẫn tệp",
       searchScopes: "Phạm vi tìm kiếm:",
-      searchResults: "{count} kết quả",
+      searchResults: "Kết quả: {count}",
+      searchScopeWholeRepository: "Toàn bộ kho mã",
+      searchQueryLabel: '{tool} "{query}"',
+      searchEmptyQueries: "Truy vấn không có kết quả: {count}",
       rawLegalRuleExpand: "Xem toàn văn điều khoản",
       rawLegalRuleCollapse: "Thu gọn văn bản",
       citationPinnedStatus: "Nguồn đã ghim",
@@ -1185,7 +1212,7 @@ export const viPages = {
       complianceAssessmentTitle: "Kết quả đánh giá tuân thủ",
       evidenceAndTraceabilityTitle: "Bằng chứng & Khả năng truy xuất",
       evidenceRole: "Vai trò của bằng chứng",
-      evidenceRoleSupported: "Hỗ trợ tiêu chí {criterion}",
+      evidenceRoleSupported: "Hỗ trợ tiêu chí: {criterion}",
       evidenceRoleGeneral: "Hỗ trợ kết luận chung",
       evidenceLocation: "Vị trí",
       evidenceGap: "Khoảng trống bằng chứng",
@@ -1203,14 +1230,6 @@ export const viPages = {
       applicableEvidenceSummary: "Áp dụng · {count} mục bằng chứng liên kết",
       applicableEvidenceSummaryOne: "Áp dụng · {count} mục bằng chứng liên kết",
       applicableEvidenceSummaryNone: "Áp dụng · chưa có bằng chứng liên kết",
-      stepFlow: {
-        rule: "Quy định pháp lý",
-        applicability: "Cơ sở áp dụng",
-        obligation: "Nghĩa vụ pháp lý",
-        assessment: "Đánh giá tuân thủ",
-        evidence: "Bằng chứng",
-        conclusion: "Kết luận",
-      },
       synthesis: {
         step1Title: "1. Nghĩa vụ pháp lý quy định đặt ra",
         step2Title: "2. Liên hệ với hoạt động của dự án",
@@ -1227,6 +1246,7 @@ export const viPages = {
       blocked:
         "Đánh giá không thể tiếp tục cho đến khi điều kiện bắt buộc được xử lý.",
       cancelled: "Lượt chạy này không còn được xử lý.",
+      completed: "Lượt chạy đã hoàn tất và lưu kết quả.",
       titles: {
         PAUSED: "Đã tạm dừng",
         RESUMED: "Đang tiếp tục",
@@ -1234,6 +1254,8 @@ export const viPages = {
         BLOCKED: "Cần chú ý",
         FAILED: "Lượt chạy đã thất bại",
         CANCELLED: "Lượt đánh giá đã bị hủy",
+        SUCCEEDED: "Lượt chạy đã hoàn tất",
+        FAILED_MANY: "{count} lượt chạy thất bại",
       },
       hints: {
         PAUSED: "Tiếp tục sẽ dùng lại tiến độ đã lưu.",
@@ -1244,6 +1266,7 @@ export const viPages = {
           "Kiểm tra chi tiết lượt chạy, sau đó làm mới để tải trạng thái mới nhất.",
         CANCELLED:
           "Kho mã và nguồn gốc của lượt đã hủy vẫn được giữ cho audit trail.",
+        FAILED_SUPERSEDED: "Một lượt chạy sau đó đã hoàn tất.",
       },
       pills: {
         PAUSED: "ĐÃ TẠM DỪNG",
@@ -1259,6 +1282,21 @@ export const viPages = {
           "Thiếu một đầu vào thực thi bắt buộc.",
         COMPLIANCE_RULE_SET_UNAVAILABLE: "Bộ quy tắc tuân thủ chưa sẵn sàng.",
         REPOSITORY_SNAPSHOT_UNAVAILABLE: "Ảnh chụp kho mã chưa sẵn sàng.",
+      },
+      failureReasons: {
+        MODEL_PROVIDER_UNAVAILABLE: "Không kết nối được dịch vụ mô hình AI.",
+        MODEL_CALL_FAILED: "Lời gọi mô hình AI không thành công.",
+        REPOSITORY_INDEX_FAILED: "Không lập chỉ mục được kho mã.",
+        REPOSITORY_SANDBOX_UNAVAILABLE:
+          "Không khởi tạo được môi trường đọc kho mã.",
+        USAGE_RECORDING_FAILED:
+          "Không ghi nhận được mức sử dụng, nên lượt chạy đã dừng để tránh tính phí sai.",
+        PLATFORM_INTEGRITY_ERROR:
+          "Dữ liệu đã lưu không qua được kiểm tra toàn vẹn.",
+        CHECKPOINT_NOT_AUTHORIZED:
+          "Không tiếp tục được từ điểm lưu trước đó.",
+        CAPACITY_UNAVAILABLE: "Hệ thống đang hết năng lực xử lý.",
+        INTERNAL_ERROR: "Đã xảy ra lỗi nội bộ.",
       },
     },
     completion: {

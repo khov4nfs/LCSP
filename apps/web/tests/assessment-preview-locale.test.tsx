@@ -39,8 +39,9 @@ test("the preview follows locale changes and uses friendly question and finding 
         "pages.assessmentConversation.answer.selectOne",
         "pages.assessmentConversation.answer.selectMany",
         "pages.assessmentConversation.preview.tellMore",
-        "pages.assessmentConversation.decision.verdict.compliant",
-        "pages.assessmentConversation.decision.verdict.nonCompliant",
+        // The outcome is now stated once, by the badge, so assert the badge copy.
+        "pages.assessmentConversation.decision.outcomes.COMPLIANT",
+        "pages.assessmentConversation.decision.outcomes.NON_COMPLIANT",
       ] as const) {
         assert.ok(view.textContent?.includes(t(key)), `${locale}: missing ${key}`);
       }
@@ -51,7 +52,8 @@ test("the preview follows locale changes and uses friendly question and finding 
     }
     const question = view.querySelector('[data-slot="hitl-demo-boolean"]');
     assert.ok(question);
-    click(byText(question, "button", fixture.requests.requests[0].choices[0].label));
+    // Boolean questions render radios plus a submit button, so answer through "I don't know".
+    click(byText(question, "button", resolveMessage("vi", "pages.assessmentConversation.answer.unknown")));
     await settle();
     assert.ok(question.textContent?.includes(resolveMessage("vi", "pages.assessmentConversation.question.confirmed")));
     assert.equal(question.querySelectorAll("button").length, 0);

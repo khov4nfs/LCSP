@@ -4,8 +4,11 @@ import {
   type AssessmentHumanRequestView,
 } from "@lcsp/contracts/assessment-domain";
 import {
+  AGENT_EXECUTION_STATES,
   ASSESSMENT_LIFECYCLE_STATES,
+  type AssessmentActivityDetail,
   type AssessmentEvent,
+  type RuntimeFailureReason,
 } from "@lcsp/contracts/assessment";
 
 export const CONVERSATION_TURN_KINDS = {
@@ -27,6 +30,9 @@ export const CONVERSATION_NOTICE_KINDS = {
   BLOCKED: ASSESSMENT_LIFECYCLE_STATES.BLOCKED,
   FAILED: ASSESSMENT_LIFECYCLE_STATES.FAILED,
   CANCELLED: ASSESSMENT_LIFECYCLE_STATES.CANCELLED,
+  // Marks a finished Root run: it is the contract execution state SUCCEEDED, so the
+  // i18n notice title is keyed by SUCCEEDED while UI code keeps the COMPLETED name.
+  COMPLETED: AGENT_EXECUTION_STATES.SUCCEEDED,
 } as const;
 export type ConversationNoticeKind =
   (typeof CONVERSATION_NOTICE_KINDS)[keyof typeof CONVERSATION_NOTICE_KINDS];
@@ -79,6 +85,8 @@ export type TechnicalEvent = {
   toolCallId: string | null;
   invocationId: string | null;
   usage: UsageTotals | null;
+  /** Bounded facts the API recorded for the activity (tool category, outcome, duration, result count). */
+  detail: AssessmentActivityDetail | null;
 };
 
 export type WorkStep = {
@@ -133,6 +141,12 @@ export type NoticeTurn = TurnBase & {
   kind: typeof CONVERSATION_TURN_KINDS.NOTICE;
   notice: ConversationNoticeKind;
   blockerReason: string | null;
+  /** Bounded failure reason of the latest merged FAILED run; null when absent or unknown. */
+  failureReason: RuntimeFailureReason | null;
+  /** How many consecutive failed runs this notice stands for (0 for non-FAILED notices). */
+  failedRuns: number;
+  /** A FAILED notice that a later completed run made historical. */
+  superseded: boolean;
 };
 export type CompletionTurn = TurnBase & {
   kind: typeof CONVERSATION_TURN_KINDS.COMPLETION;

@@ -932,6 +932,30 @@ export type PagesMessages = {
       technicalTask: string;
       technicalInvocation: string;
       technicalNoEvents: string;
+      technicalTokens: string;
+      technicalResultCount: string;
+      technicalIdentifiers: string;
+      technicalUnknownActivity: string;
+      technicalCopyId: string;
+      technicalCopied: string;
+      technicalCopyFailed: string;
+      technicalEventTypes: {
+        EVIDENCE_ACCEPTED: string;
+      };
+      technicalOutcomes: {
+        FAILED: string;
+        TRUNCATED: string;
+      };
+      technicalToolCategories: {
+        LIST_FILES: string;
+        FIND_FILES: string;
+        SEARCH_TEXT: string;
+        READ_FILE: string;
+        SEARCH_CODE_GRAPH: string;
+        TRACE_CALL_PATH: string;
+        REPOSITORY_ARCHITECTURE: string;
+        OTHER: string;
+      };
       steps: {
         FACT: string;
         RULE: string;
@@ -1027,6 +1051,9 @@ export type PagesMessages = {
       copyPath: string;
       searchScopes: string;
       searchResults: string;
+      searchScopeWholeRepository: string;
+      searchQueryLabel: string;
+      searchEmptyQueries: string;
       rawLegalRuleExpand: string;
       rawLegalRuleCollapse: string;
       citationPinnedStatus: string;
@@ -1090,14 +1117,6 @@ export type PagesMessages = {
       applicableEvidenceSummary: string;
       applicableEvidenceSummaryOne: string;
       applicableEvidenceSummaryNone: string;
-      stepFlow: {
-        rule: string;
-        applicability: string;
-        obligation: string;
-        assessment: string;
-        evidence: string;
-        conclusion: string;
-      };
       synthesis: {
         step1Title: string;
         step2Title: string;
@@ -1113,6 +1132,7 @@ export type PagesMessages = {
       finalizing: string;
       blocked: string;
       cancelled: string;
+      completed: string;
       titles: {
         PAUSED: string;
         RESUMED: string;
@@ -1120,6 +1140,8 @@ export type PagesMessages = {
         BLOCKED: string;
         FAILED: string;
         CANCELLED: string;
+        SUCCEEDED: string;
+        FAILED_MANY: string;
       };
       hints: {
         PAUSED: string;
@@ -1127,6 +1149,7 @@ export type PagesMessages = {
         BLOCKED: string;
         FAILED: string;
         CANCELLED: string;
+        FAILED_SUPERSEDED: string;
       };
       pills: {
         PAUSED: string;
@@ -1141,6 +1164,17 @@ export type PagesMessages = {
         REQUIRED_RUNTIME_INPUT_UNAVAILABLE: string;
         COMPLIANCE_RULE_SET_UNAVAILABLE: string;
         REPOSITORY_SNAPSHOT_UNAVAILABLE: string;
+      };
+      failureReasons: {
+        MODEL_PROVIDER_UNAVAILABLE: string;
+        MODEL_CALL_FAILED: string;
+        REPOSITORY_INDEX_FAILED: string;
+        REPOSITORY_SANDBOX_UNAVAILABLE: string;
+        USAGE_RECORDING_FAILED: string;
+        PLATFORM_INTEGRITY_ERROR: string;
+        CHECKPOINT_NOT_AUTHORIZED: string;
+        CAPACITY_UNAVAILABLE: string;
+        INTERNAL_ERROR: string;
       };
     };
     completion: {

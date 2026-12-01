@@ -70,6 +70,10 @@ OUTPUT_EVALUATION_STATES: frozenset[str] = frozenset(
 logger = get_logger(__name__)
 
 
+class DurableUsageCommitError(ModelError):
+    """Usage evidence could not be committed before a provider call, so the model is not dispatched."""
+
+
 class ModelContextWindowExceeded(RuntimeError):
     """The active provider/model cannot accept the request after context reduction."""
 
@@ -261,7 +265,7 @@ class AgentRunState:
             if self.api_client is not None:
                 enqueue_usage(path, payload)
         except Exception as commit_error:
-            raise ModelError("Durable usage commit failed; stop without replaying the model") from commit_error
+            raise DurableUsageCommitError("Durable usage commit failed; stop without replaying the model") from commit_error
         if self.api_client is not None:
             try:
                 drain(path, self.api_client)

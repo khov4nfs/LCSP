@@ -25,6 +25,7 @@ import { AssessmentRuntimeAuthority } from "../../services/assessment-runtime-au
 import { AssessmentEventAppender } from "../../services/assessment-event-appender.service.js";
 import { ROOT_AUDIT_ACTOR } from "../../../infrastructure/persistence/assessment-case-support.service.js";
 import { deterministicUuid } from "../../../domain/domain-ids.js";
+import { buildActivityDetail } from "./activity-detail.js";
 import { PublishAgentStreamEventCommand } from "./publish-agent-stream-event.command.js";
 const optionalText = (value: unknown): string | null =>
   typeof value === "string" && value.trim() ? value.trim() : null;
@@ -48,13 +49,14 @@ export class PublishAgentStreamEventHandler implements ICommandHandler<PublishAg
    * - Caller must hold a valid execution lease token matching the active assessment runtime run, OR refer to a valid preparation run.
    * - Rule set preparation stream events must not specify an assessment_id (prevents cross-boundary timeline spoofing).
    * - The run_id in the event payload must match the verified execution ID.
+   * - A canonical activity may carry only a bounded, customer-safe detail block (tool category, outcome, duration, result count); tool names and arguments are never persisted.
    *
    * Execution flow:
    * 1. Validate boundary: if preparation_run_id is provided, reject if assessment_id is also supplied; otherwise authorize via runtime authority lease.
    * 2. Verify payload run_id matches verified execution run ID.
    * 3. Normalize namespace, text, and payload metadata.
    * 4. Persist and broadcast agent stream event via runtime events service.
-   * 5. If model completion event, correlate LLM token usage with persisted authority and update assessment counters.
+   * 5. If model completion event, correlate LLM token usage with persisted authority and update assessment counters, and record a bounded activity detail for model and repository tool results.
    * 6. Return persisted event summary.
    *
    * Failure cases:
@@ -184,6 +186,13 @@ export class PublishAgentStreamEventHandler implements ICommandHandler<PublishAg
                   totalTokens: Number(usage.totalTokens),
                 })
               : null;
+          // Customer-safe detail from the persisted stream event; never from tool arguments or text.
+          const detail = buildActivityDetail({
+            isModel,
+            toolName: event.toolName,
+            status: event.status,
+            data: asRecord(event.data),
+          });
           await this.events.appendInTx(tx, {
             assessmentId: event.assessmentId as string,
             correlationId,
@@ -201,6 +210,7 @@ export class PublishAgentStreamEventHandler implements ICommandHandler<PublishAg
               labelKey: isModel
                 ? ASSESSMENT_DOMAIN_ACTIVITY_LABEL_KEYS.MODEL_STEP_COMPLETED
                 : ASSESSMENT_DOMAIN_ACTIVITY_LABEL_KEYS.REPOSITORY_INSPECTED,
+              ...(detail ? { detail } : {}),
             },
             ...(tokens?.success ? { tokenUsage: tokens.data } : {}),
             auditActor: ROOT_AUDIT_ACTOR,

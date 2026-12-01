@@ -11,6 +11,7 @@ export const RUNTIME_NOTICE_PRESENTATION = {
   [CONVERSATION_NOTICE_KINDS.BLOCKED]: { pill: true, tone: "warning" },
   [CONVERSATION_NOTICE_KINDS.FAILED]: { pill: true, tone: "danger" },
   [CONVERSATION_NOTICE_KINDS.CANCELLED]: { pill: true, tone: "neutral" },
+  [CONVERSATION_NOTICE_KINDS.COMPLETED]: { pill: false, tone: "neutral" },
 } as const;
 
 export const RUNTIME_NOTICE_PILL_CLASSES = {

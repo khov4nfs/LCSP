@@ -1,8 +1,12 @@
 import { describe, expect, it, jest } from "@jest/globals";
 import {
   AGENT_EXECUTION_STATES,
+  ASSESSMENT_ACTIVITY_KINDS,
+  ASSESSMENT_ACTIVITY_OUTCOMES,
+  ASSESSMENT_ACTIVITY_TOOL_CATEGORIES,
   ASSESSMENT_LIFECYCLE_STATES,
 } from "@lcsp/contracts/assessment";
+import { ASSESSMENT_DOMAIN_ACTIVITY_LABEL_KEYS } from "@lcsp/contracts/assessment-domain";
 import { ASSESSMENT_AGENT_STREAM_EVENT_TYPES } from "@lcsp/contracts/evidence";
 import type { Prisma } from "@prisma/client";
 import { PrismaService } from "../../../../../infrastructure/prisma/prisma.service.js";
@@ -115,6 +119,35 @@ describe("Root stream execution authorization", () => {
     );
     expect(JSON.stringify(append.mock.calls[0]?.[1])).not.toContain(
       "private source",
+    );
+  });
+
+  it("records a bounded detail block for a repository tool result without the tool name or paths", async () => {
+    const { handler, publish, append } = fixture();
+    publish.mockResolvedValue({
+      assessmentId: payload.assessment_id,
+      runId: payload.run_id,
+      eventId: "transport-event",
+      eventType: ASSESSMENT_AGENT_STREAM_EVENT_TYPES.toolResult,
+      toolName: "read_file",
+      toolCallId: "call-a",
+      status: ASSESSMENT_ACTIVITY_OUTCOMES.FAILED,
+      data: { duration_ms: 1250, result_count: 0, path: "/private/secret.ts" },
+    } as never);
+    await handler.execute(
+      new PublishAgentStreamEventCommand(payload, "correlation", "lease-a"),
+    );
+    expect(append.mock.calls[0]?.[1].payload).toEqual({
+      kind: ASSESSMENT_ACTIVITY_KINDS.TOOL,
+      labelKey: ASSESSMENT_DOMAIN_ACTIVITY_LABEL_KEYS.REPOSITORY_INSPECTED,
+      detail: {
+        toolCategory: ASSESSMENT_ACTIVITY_TOOL_CATEGORIES.READ_FILE,
+        outcome: ASSESSMENT_ACTIVITY_OUTCOMES.FAILED,
+        durationMs: 1250,
+      },
+    });
+    expect(JSON.stringify(append.mock.calls[0]?.[1])).not.toMatch(
+      /read_file|private/,
     );
   });
 
