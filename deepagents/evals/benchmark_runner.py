@@ -35,6 +35,7 @@ from evals.evaluation_boundary import (
 from evals.run_manifest import (
     build_runtime_manifest,
     checked_in_skill_hashes,
+    digest,
     save_runtime_manifest,
     stable_hash,
 )
