@@ -20,6 +20,7 @@ jobs:
   changes:
     name: Detect test areas
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     # Phân loại phạm vi thay đổi: Chỉ kích hoạt các job kiểm thử liên quan đến code được chỉnh sửa
     outputs:
       api: ${{ steps.filter.outputs.api }}
@@ -134,6 +135,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.release_gate == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     env:
       DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:55432/lcsp_api_test?schema=public
     steps:
@@ -161,6 +163,9 @@ jobs:
       - name: Check import policy
         run: pnpm run check:imports
 
+      - name: Check API unit test isolation
+        run: node --test scripts/check-unit-test-isolation.test.mjs && node scripts/check-unit-test-isolation.mjs
+
       - name: Prove physical legacy authority absence
         run: pnpm run check:legal-v1-retired
 
@@ -186,6 +191,7 @@ jobs:
     name: PR review shadow triage packet
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: read
       pull-requests: read
@@ -228,6 +234,7 @@ jobs:
     # Tối ưu hóa: Chỉ chạy khi có thay đổi liên quan đến frontend (apps/web hoặc packages dùng chung)
     if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
 
@@ -264,6 +271,7 @@ jobs:
     # Ubuntu 24.04's default AppArmor policy blocks Chromium's user-namespace sandbox.
     # Keep the browser tests on 22.04 so the renderer runs with its sandbox enabled.
     runs-on: ubuntu-22.04
+    timeout-minutes: 25
     env:
       LCSP_TEST_POSTGRES_PORT: 55435
       LCSP_TEST_POSTGRES_DB: lcsp_api_test
@@ -282,6 +290,12 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+
+      - name: Cache Playwright Chromium
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
 
       - name: Install Playwright Chromium for PDF renderer tests
         run: pnpm --filter @lcsp/api exec playwright install --with-deps chromium
@@ -311,6 +325,7 @@ jobs:
     # Tối ưu hóa: Chỉ chạy khi có thay đổi liên quan đến backend API / DB migrations
     if: needs.changes.outputs.api == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     services:
       rabbitmq:
         image: rabbitmq:4-management
@@ -388,6 +403,7 @@ jobs:
     # Tối ưu hóa: Chỉ chạy khi có thay đổi liên quan đến backend API
     if: needs.changes.outputs.api == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     services:
       postgres:
         image: postgres:16
@@ -420,11 +436,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+          cache: pip
+          cache-dependency-path: deepagents/pyproject.toml
 
       - name: Install Python worker for API E2E
+        working-directory: deepagents
         run: |
-          python -m venv deepagents/.venv
-          deepagents/.venv/bin/python -m pip install -e "./deepagents[dev]"
+          python -m pip install uv==0.10.6
+          uv sync --frozen --extra dev
 
       # Extract the pinned official Vietnamese PDF independently in the corpus regression.
       - name: Install PDF text extraction for official corpus regression
@@ -454,6 +473,7 @@ jobs:
     # Tối ưu hóa: Chỉ chạy khi có thay đổi liên quan đến frontend (apps/web)
     if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
 
@@ -471,11 +491,16 @@ jobs:
         run: pnpm run test:web
 
   python:
-    name: Python worker tests
+    name: Python worker tests (${{ matrix.shard }}/2)
     needs: changes
     # Tối ưu hóa: Chỉ chạy khi có thay đổi liên quan đến deepagents/python
     if: needs.changes.outputs.python == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     services:
       rabbitmq:
         image: rabbitmq:4-management
@@ -532,18 +557,11 @@ jobs:
           cache-dependency-path: deepagents/pyproject.toml
 
       - name: Install dependencies
-        # Replay the verified legal extraction with the PDF parser version in uv.lock.
+        # Why: Lock all Python worker dependencies (including langgraph & pypdf) to uv.lock so PyPI releases cannot drift CI.
         run: |
-          python - <<'PY'
-          import subprocess
-          import sys
-          import tomllib
-
-          with open("uv.lock", "rb") as lockfile:
-              packages = tomllib.load(lockfile)["package"]
-          pdf_parser = next(package["version"] for package in packages if package["name"] == "pypdf")
-          subprocess.run([sys.executable, "-m", "pip", "install", "-e", ".[dev]", f"pypdf=={pdf_parser}"], check=True)
-          PY
+          python -m pip install uv==0.10.6
+          uv sync --frozen --extra dev
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
 
       # Python/API parity tests run the API's TypeScript domain code through `pnpm exec tsx`.
       - uses: pnpm/action-setup@v4
@@ -566,6 +584,7 @@ jobs:
           pnpm --filter @lcsp/api prisma:generate
 
       - name: Validate LangGraph Agent Runtime config
+        if: matrix.shard == 1
         env:
           OPENAI_API_KEY: ci-import-only
           # The default route is Mirai, whose key is never inherited from another provider.
@@ -587,6 +606,7 @@ jobs:
           PY
 
       - name: Preparation semantic negative-control gate (280 mutations)
+        if: matrix.shard == 1
         run: |
           python -m pytest -q \
             tests/test_preparation_behavior_mutation_bank.py \
@@ -595,19 +615,49 @@ jobs:
             tests/test_assessment_tool_workflows.py
 
       - name: Test P19 PostgreSQL checkpoint durability
+        if: matrix.shard == 1
         env:
           # Scope the worker database to P19. Paid-response acknowledgement tests require their own database.
           LCSP_CHECKPOINT_ACK_TEST_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:55436/lcsp_worker_test
         run: pytest -q tests/test_context_retention_p19.py::test_p19_r3_postgres_durable_checkpoint_roundtrip
 
-      - name: Test Python workers
-        run: pytest
+      - name: Test Python workers (shard ${{ matrix.shard }}/2)
+        # Why: Balance the 2 shards by actual CI duration: `test_legal_reasoning_pm_followup.py` alone takes ~585s,
+        # which equals the combined runtime (~540s) of all remaining 239 test files.
+        env:
+          SHARD_INDEX: ${{ matrix.shard }}
+        run: |
+          python - <<'PY'
+          import os, subprocess, sys
+          from pathlib import Path
+
+          heavy_isolated = "tests/test_legal_reasoning_pm_followup.py"
+          excluded = {
+              "tests/test_preparation_behavior_mutation_bank.py",
+              "tests/test_preparation_semantic_eval_oracle.py",
+              "tests/test_reviewed_eval_gate.py",
+              "tests/test_assessment_tool_workflows.py",
+              heavy_isolated,
+          }
+          if os.environ["SHARD_INDEX"] == "2":
+              selected = [heavy_isolated]
+          else:
+              selected = sorted(
+                  p.as_posix()
+                  for p in Path("tests").rglob("test_*.py")
+                  if p.as_posix() not in excluded
+              )
+          print(f"Running {len(selected)} test file(s) in shard {os.environ['SHARD_INDEX']}/2")
+          subprocess.run([sys.executable, "-m", "pytest", *selected], check=True)
+          PY
 
       # Publish the local-only P14 smoke evidence tied to this exact CI revision.
       - name: Generate Vietnamese policy baseline and P14 smoke artifacts
+        if: matrix.shard == 1
         run: python -m evals.cli policy-baseline --output-dir "$RUNNER_TEMP/lcsp-policy-baseline"
 
       - name: Upload policy baseline and P14 smoke artifacts
+        if: matrix.shard == 1
         uses: actions/upload-artifact@v4
         with:
           name: lcsp-policy-baseline-${{ github.sha }}
@@ -621,6 +671,7 @@ jobs:
     # Tối ưu hóa: Chỉ build Docker image khi có thay đổi Dockerfile/scripts, hoặc khi merge vào nhánh chính
     if: needs.changes.outputs.docker == 'true' || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop'
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
 
@@ -665,6 +716,7 @@ jobs:
     if: needs.changes.outputs.api == 'true' || needs.changes.outputs.python == 'true'
     # The PDF endpoint launches the same sandboxed Playwright Chromium as API unit tests.
     runs-on: ubuntu-22.04
+    timeout-minutes: 30
     services:
       rabbitmq:
         image: rabbitmq:4-management
@@ -712,6 +764,12 @@ jobs:
 
       - name: Install Node dependencies
         run: pnpm install --frozen-lockfile
+
+      - name: Cache Playwright Chromium
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
 
       - name: Install Playwright Chromium for report PDF vertical
         run: pnpm --filter @lcsp/api exec playwright install --with-deps chromium
@@ -774,6 +832,73 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  # Why: Split adaptive capacity & fault recovery into a parallel job to cut Assessment Root vertical wall-clock time from ~15m to ~7m.
+  assessment-capacity-vertical:
+    name: Assessment Root capacity and fault recovery
+    needs: changes
+    if: needs.changes.outputs.api == 'true' || needs.changes.outputs.python == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      rabbitmq:
+        image: rabbitmq:4-management
+        ports:
+          - 5678:5672
+          - 15678:15672
+        options: >-
+          --health-cmd "rabbitmq-diagnostics -q ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 55437:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      LCSP_TEST_PG_PORT: 55437
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:55437/postgres?schema=public
+      NODE_ENV: test
+      AUDIT_EXPORT_DOWNLOAD_SIGNING_SECRET: test-audit-export-signing-secret-32-bytes-minimum
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: deepagents/pyproject.toml
+
+      - name: Install Node dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Python dependencies
+        working-directory: deepagents
+        run: |
+          python -m pip install uv==0.10.6
+          uv sync --frozen --extra dev
+
+      - name: Build contracts and API
+        run: |
+          pnpm --filter @lcsp/api prisma:generate
+          pnpm --filter @lcsp/contracts build
+          pnpm --filter @lcsp/api build
+
       - name: Adaptive native Root load 1/2/4/8 with two real broker consumers
         env:
           LCSP_TEST_CAPACITY_LOAD: "1"
@@ -807,6 +932,7 @@ jobs:
     # Tối ưu hóa: Chỉ chạy E2E browser tests khi có thay đổi liên quan đến frontend (web) hoặc backend (api)
     if: needs.changes.outputs.web == 'true' || needs.changes.outputs.api == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
 
@@ -819,6 +945,12 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+
+      - name: Cache Playwright Chromium
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
 
       - name: Install Playwright Chromium
         run: pnpm exec playwright install chromium
@@ -854,6 +986,7 @@ jobs:
     # Tối ưu hóa: Bỏ qua máy ảo windows-latest (tránh chờ queue 2-4 phút) trừ khi sửa scripts Windows hoặc merge vào nhánh chính
     if: needs.changes.outputs.windows == 'true' || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop'
     runs-on: windows-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
 
@@ -896,9 +1029,11 @@ jobs:
       - python
       - docker-sandbox-e2e
       - assessment-domain-vertical
+      - assessment-capacity-vertical
       - admin-playwright-e2e
       - windows-dev-launcher
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Require every applicable V2 production suite
         env:

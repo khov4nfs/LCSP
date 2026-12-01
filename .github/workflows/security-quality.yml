@@ -22,6 +22,7 @@ jobs:
   trivy:
     name: Trivy repository scan
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: read
       security-events: write
@@ -51,6 +52,7 @@ jobs:
   secureai:
     name: SecureAI-Scan
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: read
       security-events: write
@@ -70,6 +72,7 @@ jobs:
   trustabl:
     name: Trustabl agent reliability
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: read
       security-events: write
@@ -95,6 +98,7 @@ jobs:
   architecture-and-standards:
     name: Architecture Boundaries & Dead Code Audit
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: read
     steps:
@@ -118,7 +122,10 @@ jobs:
 
   api-coverage-filter:
     name: Detect API coverage changes
+    # Why: API unit tests already run in test.yml on PRs; full LCOV coverage is only needed on develop/main pushes or manual dispatch.
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
       api: ${{ steps.filter.outputs.api }}
     steps:
@@ -138,10 +145,10 @@ jobs:
   api-coverage:
     name: API coverage
     needs: api-coverage-filter
-    if: github.event_name != 'pull_request' || needs.api-coverage-filter.outputs.api == 'true'
+    if: github.event_name != 'pull_request'
     # Match API unit tests: Ubuntu 24.04 blocks Chromium's user-namespace sandbox by default.
     runs-on: ubuntu-22.04
-    timeout-minutes: 30
+    timeout-minutes: 25
     permissions:
       contents: read
       id-token: write
@@ -179,6 +186,12 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+
+      - name: Cache Playwright Chromium
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
 
       - name: Install Playwright Chromium for API coverage tests
         run: pnpm --filter @lcsp/api exec playwright install --with-deps chromium

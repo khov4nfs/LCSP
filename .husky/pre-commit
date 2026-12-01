@@ -1,3 +1,4 @@
 #!/usr/bin/env sh
 
 pnpm run check:branch
+node scripts/check-unit-test-isolation.mjs --staged

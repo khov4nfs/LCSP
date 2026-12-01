@@ -18,6 +18,7 @@ jobs:
   changes:
     name: Detect changed areas
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     outputs:
       api: ${{ steps.filter.outputs.api }}
       api_files: ${{ steps.filter.outputs.api_files }}
@@ -34,6 +35,13 @@ jobs:
         run: |
           git log -1 --format=%B "${{ github.event.pull_request.head.sha }}" > "$RUNNER_TEMP/latest-commit-message.txt"
           node scripts/check-commit-message.mjs "$RUNNER_TEMP/latest-commit-message.txt"
+
+      - name: Check branch name
+        if: github.event_name == 'pull_request'
+        # Why: Run the zero-dependency script directly in `changes` instead of spawning duplicate API/Web check jobs.
+        run: node scripts/check-branch-name.mjs
+        env:
+          BRANCH_NAME: ${{ github.head_ref || github.ref_name }}
 
       - uses: dorny/paths-filter@v4
         id: filter
@@ -80,6 +88,7 @@ jobs:
     name: Auto-fix imports and lint
     needs: changes
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         if: needs.changes.outputs.api == 'true' || needs.changes.outputs.web == 'true'
@@ -173,184 +182,5 @@ jobs:
         if: github.event_name != 'pull_request' && (needs.changes.outputs.api == 'true' || needs.changes.outputs.web == 'true')
         run: git diff --exit-code
 
-  api:
-    name: API checks
-    needs: [changes, autofix]
-    if: needs.changes.outputs.api == 'true'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: pnpm/action-setup@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Check branch name
-        run: pnpm run check:branch
-        env:
-          BRANCH_NAME: ${{ github.head_ref || github.ref_name }}
-
-      - name: Check import policy
-        run: pnpm run check:imports
-
-      - name: Build runtime packages
-        run: pnpm run build:runtime-packages
-
-      - name: Generate Prisma client
-        run: pnpm --filter @lcsp/api prisma:generate
-        env:
-          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:55432/lcsp_api_test?schema=public
-
-      - name: Lint API
-        env:
-          CHANGED_API_FILES: ${{ needs.changes.outputs.api_files }}
-        run: |
-          files="$(printf '%s\n' "$CHANGED_API_FILES" | tr ' ' '\n' | sed -e "s/^'//" -e "s/'$//" -e 's/^"//' -e 's/"$//' | awk '/^apps\/api\/.*\.(ts|tsx)$/ { sub("^apps/api/", ""); print }' | while IFS= read -r file; do if [ -f "apps/api/$file" ]; then printf '%s\n' "$file"; fi; done)"
-          if [ -n "$files" ]; then
-            pnpm --dir apps/api exec eslint $files
-          else
-            echo "No changed API TypeScript files to lint."
-          fi
-
-      - name: Build API
-        run: pnpm --filter @lcsp/api build
-        env:
-          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:55432/lcsp_api_test?schema=public
-
-  web:
-    name: Web checks
-    needs: [changes, autofix]
-    if: needs.changes.outputs.web == 'true'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: pnpm/action-setup@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Check branch name
-        run: pnpm run check:branch
-        env:
-          BRANCH_NAME: ${{ github.head_ref || github.ref_name }}
-
-      - name: Check import policy
-        run: pnpm run check:imports
-
-      - name: Build runtime packages
-        run: pnpm run build:runtime-packages
-
-      - name: Lint web
-        env:
-          CHANGED_WEB_FILES: ${{ needs.changes.outputs.web_files }}
-        run: |
-          files="$(printf '%s\n' "$CHANGED_WEB_FILES" | tr ' ' '\n' | sed -e "s/^'//" -e "s/'$//" -e 's/^"//' -e 's/"$//' | awk '/^apps\/web\/.*\.(ts|tsx)$/ { sub("^apps/web/", ""); print }' | while IFS= read -r file; do if [ -f "apps/web/$file" ]; then printf '%s\n' "$file"; fi; done)"
-          if [ -n "$files" ]; then
-            pnpm --dir apps/web exec eslint $files
-          else
-            echo "No changed web TypeScript files to lint."
-          fi
-
-      - name: Build web
-        run: pnpm --filter @lcsp/web build
-
-  python:
-    name: Python worker checks
-    needs: changes
-    if: github.event_name == 'pull_request' && needs.changes.outputs.python == 'true'
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: deepagents
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Provision pinned P18 and R4 provenance files
-        working-directory: .
-        shell: bash
-        run: |
-          set -euo pipefail
-          BASELINE_COMMIT="427fcb2ba7348c4427e3ed64833e349a0f649d58"
-          HEAD_BEFORE="$(git rev-parse HEAD)"
-          if ! git cat-file -e "${BASELINE_COMMIT}:deepagents/instructions/inventory.json" 2>/dev/null; then
-            git fetch --no-tags --depth=1 origin "${BASELINE_COMMIT}"
-          fi
-          git cat-file -e "${BASELINE_COMMIT}^{commit}"
-          git cat-file -e "${BASELINE_COMMIT}:deepagents/instructions/inventory.json"
-          # R4 evidence checks the frozen source and candidate even when active guidance has changed.
-          git cat-file -e "${BASELINE_COMMIT}:deepagents/instructions/vi/tool-schema-guidance.json"
-          git cat-file -e "${BASELINE_COMMIT}:deepagents/instructions/candidates/r4/tools.schema-guidance.txt"
-          test "$(git rev-parse HEAD)" = "${HEAD_BEFORE}"
-
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-          cache: pip
-          cache-dependency-path: deepagents/pyproject.toml
-
-      - name: Install dependencies
-        run: python -m pip install -e ".[dev]"
-
-      # Python/API parity tests run the API's TypeScript domain code through `pnpm exec tsx`.
-      - uses: pnpm/action-setup@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-
-      - name: Install Node dependencies
-        working-directory: .
-        run: pnpm install --frozen-lockfile
-
-      - name: Build runtime packages and Prisma client
-        working-directory: .
-        env:
-          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:55432/lcsp_api_test?schema=public
-        run: |
-          pnpm run build:runtime-packages
-          pnpm --filter @lcsp/api prisma:generate
-
-      - name: Validate LangGraph Agent Runtime config
-        env:
-          OPENAI_API_KEY: ci-import-only
-          # The default route is Mirai, whose key is never inherited from another provider.
-          MIRAI_API_KEY: ci-import-only
-          LANGSMITH_TRACING: "false"
-          LANGCHAIN_TRACING_V2: "false"
-        run: |
-          python - <<'PY'
-          import json
-          from pathlib import Path
-
-          config = json.loads(Path("langgraph.json").read_text())
-          assert config["graphs"]["lcsp-agent"] == "./agent.py:agent"
-          PY
-          python - <<'PY'
-          import agent
-
-          assert agent.agent is not None
-          PY
-
-      - name: Preparation semantic negative-control gate (280 mutations)
-        run: |
-          python -m pytest -q \
-            tests/test_preparation_behavior_mutation_bank.py \
-            tests/test_preparation_semantic_eval_oracle.py \
-            tests/test_reviewed_eval_gate.py \
-            tests/test_assessment_tool_workflows.py
-
-      - name: Test Python workers
-        run: pytest
+# Why: API, Web, and Python test/build verification already runs in test.yml.
+# How: Keep autofix.ci focused strictly on commit/branch checks and auto-fixing imports/lint.
