@@ -30,6 +30,7 @@
  *      incremented attemptOrdinal, fresh admissionRequestId, and fresh physical invocationId.
  */
 
+// The tariff, worker fixture and request must use the same configured provider alias.
 import * as assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { mkdirSync } from "node:fs";
@@ -225,8 +226,8 @@ describe("WP8 Phase D: Production Debit, Atomic Commit, Recovery & Rollout Autho
       data: {
         scope: MODEL_PRICING_SCOPES.exactModel,
         provider: "anthropic",
-        resolvedModel: "claude-sonnet-4-6",
-        normalizedScopeKey: "EXACT_MODEL:anthropic:claude-sonnet-4-6",
+        resolvedModel: "nghi/claude-sonnet-4.6",
+        normalizedScopeKey: "EXACT_MODEL:anthropic:nghi/claude-sonnet-4.6",
         version: 1,
         accountingUnitVersion: 2,
         inputMicrocreditsPerMillion: 3_000_000n,
@@ -245,7 +246,7 @@ describe("WP8 Phase D: Production Debit, Atomic Commit, Recovery & Rollout Autho
       data: {
         tariffSnapshotId: snapshot.id,
         scope: MODEL_PRICING_SCOPES.exactModel,
-        normalizedScopeKey: "EXACT_MODEL:anthropic:claude-sonnet-4-6",
+        normalizedScopeKey: "EXACT_MODEL:anthropic:nghi/claude-sonnet-4.6",
         effectiveFrom: new Date(Date.now() - 3600_000),
         effectiveTo: null,
         createdBy: "system-test",
@@ -267,7 +268,7 @@ describe("WP8 Phase D: Production Debit, Atomic Commit, Recovery & Rollout Autho
       agentRole: "assessment-root",
       operationType: "SYNTHESIS",
       requestedProvider: "anthropic",
-      requestedModel: "claude-sonnet-4-6",
+      requestedModel: "nghi/claude-sonnet-4.6",
       inputTokensUpperBound: 50_000,
       outputTokensUpperBound: 4096,
       ...overrides,
@@ -825,7 +826,7 @@ describe("WP8 Phase D: Production Debit, Atomic Commit, Recovery & Rollout Autho
         agentRole: "assessment-root",
         operationType: "SYNTHESIS",
         requestedProvider: "anthropic",
-        requestedModel: "claude-sonnet-4-6",
+        requestedModel: "nghi/claude-sonnet-4.6",
         inputTokensUpperBound: 1000,
         outputTokensUpperBound: 1000,
       });
@@ -1057,7 +1058,7 @@ describe("WP8 Phase D: Production Debit, Atomic Commit, Recovery & Rollout Autho
         agentRole: "assessment-root",
         operationType: "SYNTHESIS",
         requestedProvider: "anthropic",
-        requestedModel: "claude-sonnet-4-6",
+        requestedModel: "nghi/claude-sonnet-4.6",
         inputTokensUpperBound: 1000,
         outputTokensUpperBound: 1000,
       });
@@ -1352,7 +1353,7 @@ describe("WP8 Phase D: Production Debit, Atomic Commit, Recovery & Rollout Autho
         agentRole: "assessment-root",
         operationType: "SYNTHESIS",
         requestedProvider: "anthropic",
-        requestedModel: "claude-sonnet-4-6",
+        requestedModel: "nghi/claude-sonnet-4.6",
         inputTokensUpperBound: 1000,
         outputTokensUpperBound: 1000,
       });
@@ -1962,7 +1963,7 @@ describe("WP8 Phase D: Production Debit, Atomic Commit, Recovery & Rollout Autho
         agentRole: "assessment-root",
         operationType: "SYNTHESIS",
         requestedProvider: "anthropic",
-        requestedModel: "claude-sonnet-4-6",
+        requestedModel: "nghi/claude-sonnet-4.6",
         inputTokensUpperBound: 50_000,
         outputTokensUpperBound: 4096,
       });
@@ -2044,7 +2045,7 @@ describe("WP8 Phase D: Production Debit, Atomic Commit, Recovery & Rollout Autho
         agentRole: "assessment-root",
         operationType: "SYNTHESIS",
         requestedProvider: "anthropic",
-        requestedModel: "claude-sonnet-4-6",
+        requestedModel: "nghi/claude-sonnet-4.6",
         inputTokensUpperBound: 50_000,
         outputTokensUpperBound: 4096,
       });
@@ -2077,7 +2078,7 @@ describe("WP8 Phase D: Production Debit, Atomic Commit, Recovery & Rollout Autho
         agentRole: "assessment-root",
         operationType: "SYNTHESIS",
         requestedProvider: "anthropic",
-        requestedModel: "claude-sonnet-4-6",
+        requestedModel: "nghi/claude-sonnet-4.6",
         inputTokensUpperBound: 50_000,
         outputTokensUpperBound: 4096,
       });
@@ -2110,7 +2111,7 @@ describe("WP8 Phase D: Production Debit, Atomic Commit, Recovery & Rollout Autho
         agentRole: "assessment-root",
         operationType: "SYNTHESIS",
         requestedProvider: "anthropic",
-        requestedModel: "claude-sonnet-4-6",
+        requestedModel: "nghi/claude-sonnet-4.6",
         inputTokensUpperBound: 50_000,
         outputTokensUpperBound: 4096,
       });
@@ -2173,7 +2174,7 @@ describe("WP8 Phase D: Production Debit, Atomic Commit, Recovery & Rollout Autho
         agentRole: "assessment-root",
         operationType: "SYNTHESIS",
         requestedProvider: "anthropic",
-        requestedModel: "claude-sonnet-4-6",
+        requestedModel: "nghi/claude-sonnet-4.6",
         inputTokensUpperBound: 50_000,
         outputTokensUpperBound: 4096,
       });
@@ -2206,7 +2207,7 @@ describe("WP8 Phase D: Production Debit, Atomic Commit, Recovery & Rollout Autho
         agentRole: "assessment-root",
         operationType: "SYNTHESIS",
         requestedProvider: "anthropic",
-        requestedModel: "claude-sonnet-4-6",
+        requestedModel: "nghi/claude-sonnet-4.6",
         inputTokensUpperBound: 50_000,
         outputTokensUpperBound: 4096,
       });
@@ -2256,7 +2257,7 @@ describe("WP8 Phase D: Production Debit, Atomic Commit, Recovery & Rollout Autho
         agentRole: "assessment-root",
         operationType: "SYNTHESIS",
         requestedProvider: "anthropic",
-        requestedModel: "claude-sonnet-4-6",
+        requestedModel: "nghi/claude-sonnet-4.6",
         inputTokensUpperBound: 50_000,
         outputTokensUpperBound: 4096,
       });
@@ -2303,7 +2304,7 @@ describe("WP8 Phase D: Production Debit, Atomic Commit, Recovery & Rollout Autho
       agentRole: "assessment-root",
       operationType: "SYNTHESIS",
       requestedProvider: "anthropic",
-      requestedModel: "claude-sonnet-4-6",
+      requestedModel: "nghi/claude-sonnet-4.6",
       inputTokensUpperBound: 50_000,
       outputTokensUpperBound: 4096,
     };
@@ -2318,7 +2319,7 @@ describe("WP8 Phase D: Production Debit, Atomic Commit, Recovery & Rollout Autho
       agentRole: "assessment-root",
       operationType: "SYNTHESIS",
       requestedProvider: "anthropic",
-      requestedModel: "claude-sonnet-4-6",
+      requestedModel: "nghi/claude-sonnet-4.6",
       inputTokensUpperBound: 50_000,
       outputTokensUpperBound: 4096,
     };
@@ -2380,7 +2381,7 @@ describe("WP8 Phase D: Production Debit, Atomic Commit, Recovery & Rollout Autho
           policyName: "RULE_SET_PREPARATION_SYSTEM",
           policyVersion: "v1",
           provider: "anthropic",
-          resolvedModel: "claude-sonnet-4-6",
+          resolvedModel: "nghi/claude-sonnet-4.6",
         },
       },
       update: {
@@ -2391,7 +2392,7 @@ describe("WP8 Phase D: Production Debit, Atomic Commit, Recovery & Rollout Autho
         policyName: "RULE_SET_PREPARATION_SYSTEM",
         policyVersion: "v1",
         provider: "anthropic",
-        resolvedModel: "claude-sonnet-4-6",
+        resolvedModel: "nghi/claude-sonnet-4.6",
         inputMicrocreditsPerMillion: 3_000_000n,
         outputMicrocreditsPerMillion: 15_000_000n,
         effectiveFrom: new Date(Date.now() - 3600_000),
@@ -2429,7 +2430,7 @@ describe("WP8 Phase D: Production Debit, Atomic Commit, Recovery & Rollout Autho
         agentRole: "rule-preparer",
         operationType: "PREPARATION",
         requestedProvider: "anthropic",
-        requestedModel: "claude-sonnet-4-6",
+        requestedModel: "nghi/claude-sonnet-4.6",
         inputTokensUpperBound: 50_000,
         outputTokensUpperBound: 4096,
       });
@@ -2459,7 +2460,7 @@ describe("WP8 Phase D: Production Debit, Atomic Commit, Recovery & Rollout Autho
           agentRole: "rule-preparer",
           operationType: "PREPARATION",
           requestedProvider: "anthropic",
-          requestedModel: "claude-sonnet-4-6",
+          requestedModel: "nghi/claude-sonnet-4.6",
           inputTokensUpperBound: 50_000,
           outputTokensUpperBound: 4096,
         }),
@@ -2475,7 +2476,7 @@ describe("WP8 Phase D: Production Debit, Atomic Commit, Recovery & Rollout Autho
           agentRole: "rule-preparer",
           operationType: "PREPARATION",
           requestedProvider: "anthropic",
-          requestedModel: "claude-sonnet-4-6",
+          requestedModel: "nghi/claude-sonnet-4.6",
           inputTokensUpperBound: 50_000,
           outputTokensUpperBound: 4096,
         }),
@@ -2623,7 +2624,7 @@ describe("WP8 Phase D: Production Debit, Atomic Commit, Recovery & Rollout Autho
           policyName: "RULE_SET_PREPARATION_SYSTEM",
           policyVersion: "v1",
           provider: "anthropic",
-          resolvedModel: "claude-sonnet-4-6",
+          resolvedModel: "nghi/claude-sonnet-4.6",
         },
       },
       update: {
@@ -2634,7 +2635,7 @@ describe("WP8 Phase D: Production Debit, Atomic Commit, Recovery & Rollout Autho
         policyName: "RULE_SET_PREPARATION_SYSTEM",
         policyVersion: "v1",
         provider: "anthropic",
-        resolvedModel: "claude-sonnet-4-6",
+        resolvedModel: "nghi/claude-sonnet-4.6",
         inputMicrocreditsPerMillion: 3_000_000n,
         outputMicrocreditsPerMillion: 15_000_000n,
         effectiveFrom: new Date(Date.now() - 3600_000),
@@ -2670,7 +2671,7 @@ describe("WP8 Phase D: Production Debit, Atomic Commit, Recovery & Rollout Autho
         agentRole: "rule-preparer",
         operationType: "PREPARATION",
         requestedProvider: "anthropic",
-        requestedModel: "claude-sonnet-4-6",
+        requestedModel: "nghi/claude-sonnet-4.6",
         inputTokensUpperBound: 50_000,
         outputTokensUpperBound: 4096,
       });
@@ -2744,7 +2745,7 @@ describe("WP8 Phase D: Production Debit, Atomic Commit, Recovery & Rollout Autho
         policyName: "RULE_SET_PREPARATION_SYSTEM",
         policyVersion: "d8b",
         provider: "anthropic",
-        resolvedModel: "claude-sonnet-4-6",
+        resolvedModel: "nghi/claude-sonnet-4.6",
         inputMicrocreditsPerMillion: 3_000_000n,
         outputMicrocreditsPerMillion: 15_000_000n,
         effectiveFrom: new Date(Date.now() - 3_600_000),
@@ -2774,7 +2775,7 @@ describe("WP8 Phase D: Production Debit, Atomic Commit, Recovery & Rollout Autho
         agentRole: "rule-preparer",
         operationType: "PREPARATION",
         requestedProvider: "anthropic",
-        requestedModel: "claude-sonnet-4-6",
+        requestedModel: "nghi/claude-sonnet-4.6",
         inputTokensUpperBound: 50_000,
         outputTokensUpperBound: 4_096,
       });

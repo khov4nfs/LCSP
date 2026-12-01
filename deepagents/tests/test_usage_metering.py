@@ -5,6 +5,7 @@ import time
 from pathlib import Path
 from threading import Event
 from types import SimpleNamespace
+from uuid import uuid4
 
 import pytest
 from conftest import use_model_routes
@@ -279,16 +280,10 @@ def test_one_response_posts_one_provider_reported_payload_without_money_fields(m
             return {"settled": True, "slotReleased": True, "debitMode": "OFF"}
 
     client = AdmittedFakeClient()
-    store = SimpleNamespace(
-        record_in_flight_admission=lambda _envelope: None,
-        record_usage_evidence=lambda _invocation_id, _usage: None,
-        remove_admission_recovery=lambda _admission_id: None,
-    )
     # Why: The usage assertion must execute behind the current server-issued admission boundary.
-    # How: Supply an authorized run lease and a local API/store double that records request, consume, and settle.
+    # How: Supply an authorized run lease, an admission API double and the isolated encrypted journal.
     # Invariant: This fixture cannot bypass the production MISSING_EXECUTION_CONTEXT guard.
     _set_routes(monkeypatch, alpha_options={"context_window_tokens": 1000, "max_output_tokens": 100})
-    monkeypatch.setattr(UsageMeteringMiddleware, "_get_recovery_store", lambda _self: store)
     state = _state(client)
     state.execution_lease_token = "lease-usage-report-1"
     request = _request(logical_operation_id="op-usage-report-1")
@@ -573,7 +568,7 @@ def test_long_runs_are_never_capped_by_run_state():
     client = AdmittedFakeClient()
     # Why: Server admission requires logical_operation_id and positive route bounds, while
     # intentionally omitting profile["max_input_tokens"] so _provider_context_limit_tokens stays None.
-    # How: Attach _DEFAULT_ROUTE_OPTIONS on model.options and supply logical_operation_id="op-long".
+    # How: Attach _DEFAULT_ROUTE_OPTIONS and give every turn its own recovery identity.
     # Invariant: Run state never caps turns and every invocation receives a unique server invocationId.
     request = SimpleNamespace(
         model=SimpleNamespace(
@@ -589,10 +584,10 @@ def test_long_runs_are_never_capped_by_run_state():
                 name="read_file",
             ),
         ],
-        logical_operation_id="op-long",
     )
     with activate_agent_run_state(_state(client)):
         for index in range(20):
+            request.logical_operation_id = f"op-long-{index}"
             assert (
                 UsageMeteringMiddleware().wrap_model_call(
                     request, lambda _r, index=index: response(response_id=f"resp-{index}")
@@ -894,7 +889,8 @@ def _settle(role, provider, model_name):
     client = AdmittedFakeClient()
     with activate_agent_run_state(_state(client, role=role)):
         UsageMeteringMiddleware().wrap_model_call(
-            _request(provider, model_name, logical_operation_id="op-settle"),
+            # These independent calls are distinct steps even when the policy is identical.
+            _request(provider, model_name, logical_operation_id=uuid4().hex),
             lambda _: response(),
         )
     return client.payloads[0]

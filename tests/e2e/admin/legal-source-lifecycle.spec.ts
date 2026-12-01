@@ -78,7 +78,7 @@ test("version lifecycle review, document dialogs, provenance and mobile layout",
     activation.getByRole("button", { name: "Activate version", exact: true }),
   ).toBeDisabled();
   await expect(
-    activation.getByText(/LCSP-424\/425 admission/).first(),
+    activation.getByText(/not the configured official Vietnamese originals/),
   ).toBeVisible();
   await page.screenshot({
     path: `${evidence}/activation-blocked.png`,
@@ -284,7 +284,7 @@ test("Vietnamese lifecycle copy and keyboard dialog focus", async ({
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();
   await expect(
-    dialog.getByText(/API chưa cung cấp phê duyệt/).first(),
+    dialog.getByText(/không phải bản gốc tiếng Việt chính thức/),
   ).toBeVisible();
   await expect(
     dialog.getByRole("button", {

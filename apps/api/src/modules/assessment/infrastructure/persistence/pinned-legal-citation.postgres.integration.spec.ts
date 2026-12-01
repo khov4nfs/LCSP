@@ -445,7 +445,8 @@ describePostgres(
               assessmentRuleId: `${ruleId}:ar-1`,
               legalRequirementId: `${ruleId}:req-1`,
               verdict: C.SEMANTIC_VALIDATION_VERDICTS.grounded,
-              rationale: "Scripted integration control for the pinned duty and exception citations.",
+              rationale:
+                "Scripted integration control for the pinned duty and exception citations.",
               sourceRefs: [cl2Ref, cl6Ref],
             },
           ],
@@ -537,9 +538,10 @@ describePostgres(
         .post("/admin/legal-rule-catalog/selections")
         .set("Authorization", `Bearer ${authorToken}`)
         .send(selectionInput);
+      // Report the serialized HTTP response when the pinned selection cannot be created.
       if (selectionRes.status !== 201) {
         throw new Error(
-          `Official-source selection rejected (${selectionRes.status}): ${JSON.stringify(selectionRes.body.problem)}`,
+          `Official-source selection rejected (${selectionRes.status}): ${selectionRes.text}`,
         );
       }
       const selection = C.legalRuleSelectionResultSchema.parse(
@@ -548,15 +550,19 @@ describePostgres(
       const startRes = await httpRequest(app)
         .post("/admin/legal-rule-catalog/preparations")
         .set("Authorization", `Bearer ${authorToken}`)
-        .send({ selectionId: selection.selectionId, idempotencyKey: randomUUID() });
+        .send({
+          selectionId: selection.selectionId,
+          idempotencyKey: randomUUID(),
+        });
+      // The dispatch failure needs the same HTTP-level diagnostic as selection.
       if (startRes.status !== 202) {
         throw new Error(
-          `Native Preparation dispatch rejected (${startRes.status}): ${JSON.stringify(startRes.body.problem)}`,
+          `Native Preparation dispatch rejected (${startRes.status}): ${startRes.text}`,
         );
       }
       const batch = C.preparationRuleBatchSchema.parse(successBody(startRes));
       expect(batch.items).toHaveLength(1);
-      const candidate = batch.items[0]!;
+      const candidate = batch.items[0];
 
       // A loopback listener lets the provider-free native worker claim and complete via real HTTP.
       // Keep the source-bound packet ephemeral and ambient provider settings outside the fixture.
@@ -565,7 +571,9 @@ describePostgres(
       const fixtureDir = await mkdtemp(resolve(tmpdir(), "lcsp-p10-"));
       try {
         const packetPath = resolve(fixtureDir, "scripted-output.json");
-        await writeFile(packetPath, JSON.stringify(ruleOutput), { mode: 0o600 });
+        await writeFile(packetPath, JSON.stringify(ruleOutput), {
+          mode: 0o600,
+        });
         await promisify(execFile)(
           resolve(deepagentsDir, ".venv/bin/python"),
           [
@@ -600,14 +608,13 @@ describePostgres(
         successBody(historyRes),
       );
       expect(history.currentResultId).toBe(candidate.resultId);
-      const prepared = history.results[0]!;
+      const prepared = history.results[0];
       // The persisted worker result supplies the activation input and both exact legal references.
       expect(prepared.preparationRunId).toBe(candidate.preparationRunId);
       expect(prepared.input.legalSourceVersionId).toBe(v1Source.id);
-      expect(prepared.input.citations.map(({ contentSha256 }) => contentSha256)).toEqual([
-        cl2Ref.contentSha256,
-        cl6Ref.contentSha256,
-      ]);
+      expect(
+        prepared.input.citations.map(({ contentSha256 }) => contentSha256),
+      ).toEqual([cl2Ref.contentSha256, cl6Ref.contentSha256]);
       expect(prepared.output?.legalRequirements[0]?.exceptions).toEqual(
         importItem.legalRequirements[0]?.exceptions,
       );
@@ -1427,16 +1434,19 @@ describePostgres(
           ?.assessmentId,
       ).toBe(assessmentId);
       // Emit test-owned identities only so subsequent verification can correlate the source, worker result, and assessment pins.
-      console.info("LCSP_P10_OFFICIAL_NATIVE", JSON.stringify({
-        sourceVersionId: v1Source.id,
-        sourceSha256: pdfDigest,
-        preparationRunId: prepared.preparationRunId,
-        preparationResultId: prepared.id,
-        ruleSetVersionId: activatedRuleSet.ruleSetVersionId,
-        assessmentId,
-        repositorySnapshotId: seededSnapshot.id,
-        repositoryCommit: seededSnapshot.commitSha,
-      }));
+      console.info(
+        "LCSP_P10_OFFICIAL_NATIVE",
+        JSON.stringify({
+          sourceVersionId: v1Source.id,
+          sourceSha256: pdfDigest,
+          preparationRunId: prepared.preparationRunId,
+          preparationResultId: prepared.id,
+          ruleSetVersionId: activatedRuleSet.ruleSetVersionId,
+          assessmentId,
+          repositorySnapshotId: seededSnapshot.id,
+          repositoryCommit: seededSnapshot.commitSha,
+        }),
+      );
     }, 60_000);
   },
 );

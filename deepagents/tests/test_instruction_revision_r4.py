@@ -2,11 +2,13 @@
 import hashlib
 import json
 from pathlib import Path
+import subprocess
 import unittest
 
 
 ROOT = Path(__file__).resolve().parents[1]
 REVISION = ROOT / "instructions/candidates/r4"
+R4_SOURCE_TREE = "427fcb2ba7348c4427e3ed64833e349a0f649d58"
 
 
 class InstructionRevisionR4Tests(unittest.TestCase):
@@ -25,8 +27,15 @@ class InstructionRevisionR4Tests(unittest.TestCase):
                     ("previousCandidatePath", "previousCandidateSha256"),
                     ("candidatePath", "candidateSha256"),
                 ):
-                    data = (ROOT / row[path_key]).read_bytes()
-                    self.assertEqual(hashlib.sha256(data).hexdigest(), row[digest_key])
+                    if path_key in {"sourcePath", "candidatePath"}:
+                        # R4 recorded this pair before later applicability and HITL edits.
+                        data = subprocess.check_output(
+                            ["git", "show", f"{R4_SOURCE_TREE}:deepagents/{row[path_key]}"],
+                            cwd=ROOT.parent,
+                        )
+                    else:
+                        data = (ROOT / row[path_key]).read_bytes()
+                    self.assertEqual(hashlib.sha256(data).hexdigest(), row[digest_key], path_key)
                 self.assertEqual(entry["englishRuntimePath"], row["candidatePath"])
                 self.assertEqual(entry["vietnameseSourceSha256"], row["sourceSha256"])
                 self.assertEqual(entry["englishRuntimeSha256"], row["candidateSha256"])

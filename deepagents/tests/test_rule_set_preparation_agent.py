@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
+from uuid import uuid4
 
 import pytest
 
@@ -255,9 +256,11 @@ class FakeApi:
         return {"preparationRunId": run_id, "executionState": "FAILED"}
 
     def request_invocation_admission(self, payload: dict) -> dict:
+        # Each scripted model turn gets a separate physical attempt in the recovery journal.
+        attempt = uuid4().hex
         return {
-            "admissionId": "adm-fake-1",
-            "invocationId": "inv-fake-1",
+            "admissionId": f"adm-fake-{attempt}",
+            "invocationId": f"inv-fake-{attempt}",
             "capabilityToken": "cap-fake-1",
             "state": "ADMITTED",
         }

@@ -229,7 +229,8 @@ from pathlib import Path
 from tools.common.capabilities.agent_runtime import rabbitmq_consumer as bridge
 prefix, started, release = (os.environ[key] for key in ["TEST_QUEUE", "TEST_STARTED", "TEST_RELEASE"])
 bridge.load_runtime_env = lambda: None
-bridge._worker_client_or_none = lambda: None
+# The real startup check can inspect the empty recovery journal without calling an API.
+bridge._worker_client_or_none = object
 bridge._wait_for_api_ready = lambda **kwargs: None
 bridge._reconcile_local_agent_server_stale_runs = lambda **kwargs: None
 bridge.boundary_bindings = lambda _: (bridge.BoundaryBinding("assessment_root_requested", prefix, prefix),)
@@ -249,6 +250,8 @@ bridge.run_consumer()
     channel.queue_bind(queue=prefix, exchange=prefix, routing_key=prefix)
     env = {**os.environ, "PYTHONPATH": str(Path(bridge.__file__).parents[4]),
            "RABBITMQ_URL": URL, "RABBITMQ_EXCHANGE": prefix,
+           "WORKER_RECOVERY_DB_PATH": str(tmp_path / "capabilities.sqlite3"),
+           "USAGE_RECOVERY_STORE_PATH": str(tmp_path / "usage.sqlite3"),
            "LCSP_AGENT_RUNTIME_BOUNDARY_WORKERS": "1", "LCSP_AGENT_RUNTIME_RABBITMQ_PREFETCH": "1",
            "TEST_QUEUE": prefix, "TEST_STARTED": str(started), "TEST_RELEASE": str(release)}
     with (tmp_path / "consumer.log").open("w") as log:

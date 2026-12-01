@@ -508,7 +508,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Provision exact historical baseline Git objects for P18 provenance
+      - name: Provision pinned P18 and R4 provenance files
         working-directory: .
         shell: bash
         run: |
@@ -520,6 +520,9 @@ jobs:
           fi
           git cat-file -e "${BASELINE_COMMIT}^{commit}"
           git cat-file -e "${BASELINE_COMMIT}:deepagents/instructions/inventory.json"
+          # R4 evidence checks the frozen source and candidate even when active guidance has changed.
+          git cat-file -e "${BASELINE_COMMIT}:deepagents/instructions/vi/tool-schema-guidance.json"
+          git cat-file -e "${BASELINE_COMMIT}:deepagents/instructions/candidates/r4/tools.schema-guidance.txt"
           test "$(git rev-parse HEAD)" = "${HEAD_BEFORE}"
 
       - uses: actions/setup-python@v5
@@ -590,6 +593,12 @@ jobs:
             tests/test_preparation_semantic_eval_oracle.py \
             tests/test_reviewed_eval_gate.py \
             tests/test_assessment_tool_workflows.py
+
+      - name: Test P19 PostgreSQL checkpoint durability
+        env:
+          # Scope the worker database to P19. Paid-response acknowledgement tests require their own database.
+          LCSP_CHECKPOINT_ACK_TEST_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:55436/lcsp_worker_test
+        run: pytest -q tests/test_context_retention_p19.py::test_p19_r3_postgres_durable_checkpoint_roundtrip
 
       - name: Test Python workers
         run: pytest

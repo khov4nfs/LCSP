@@ -4,12 +4,14 @@ from contextvars import copy_context
 from threading import Event, Thread
 from types import SimpleNamespace
 from typing import TypedDict
+from uuid import uuid4
 
 import pytest
 from langgraph.graph import StateGraph, START, END
 from langgraph.checkpoint.memory import InMemorySaver
 from conftest import use_model_routes
-from middleware.usage_metering import UsageMeteringMiddleware
+from middleware.usage_metering import UsageMeteringMiddleware, activate_agent_run_state
+from test_usage_metering import AdmittedFakeClient, _request, _state
 from orchestration.agent_stream import (
     AgentStreamInterrupted, AgentStreamSession, activate_agent_stream,
     active_agent_stream_cancel,
@@ -20,17 +22,20 @@ from orchestration.runtime_control import (
 
 
 @pytest.fixture
-def metering(monkeypatch):
-    use_model_routes(monkeypatch, {"routes": {"a": {"provider": "openai", "model": "test-model"}}, "roles": {"default": "a"}})
+def metering(monkeypatch, tmp_path):
+    # Cancel an admitted call, with an isolated recovery journal and no provider network.
+    use_model_routes(monkeypatch, {"routes": {"a": {"provider": "openai", "model": "test-model", "options": {"context_window_tokens": 10000, "max_output_tokens": 4096}}}, "roles": {"default": "a"}})
+    monkeypatch.setenv("USAGE_RECOVERY_STORE_PATH", str(tmp_path / "usage.sqlite3"))
     middleware = UsageMeteringMiddleware()
     events, usage = [], []
     monkeypatch.setattr("middleware.usage_metering.publish_agent_stream_event", lambda kind, **data: events.append(kind))
     monkeypatch.setattr(middleware, "_record", lambda response, model, invocation_id: usage.append((response, invocation_id)))
-    return middleware, events, usage
+    with activate_agent_run_state(_state(AdmittedFakeClient(), role="assessment-root")):
+        yield middleware, events, usage
 
 
 def request():
-    return SimpleNamespace(model=SimpleNamespace(provider="openai", model_name="test-model"))
+    return _request(model_name="test-model", logical_operation_id=uuid4().hex)
 
 
 def stop_when_started(started, cancel):
@@ -147,7 +152,9 @@ def test_fallback_does_not_try_a_second_credential_after_midflight_stop(metering
     fallback = TokenFallbackMiddleware()
     monkeypatch.setattr(token_fallback, "model_provider", lambda _: "openai")
     monkeypatch.setattr(token_fallback, "provider_token_source", lambda _: ("OPENAI_API_KEY", ("first", "second")))
-    monkeypatch.setattr(fallback, "_candidate_request", lambda candidate, _p, _t, index: SimpleNamespace(model=candidate.model, key_slot=index))
+    monkeypatch.setattr(fallback, "_candidate_request", lambda candidate, _p, _t, index: SimpleNamespace(
+        model=candidate.model, logical_operation_id=candidate.logical_operation_id, key_slot=index,
+    ))
     started, release, cancel = Event(), Event(), Event()
     attempts = []
     def provider(candidate):

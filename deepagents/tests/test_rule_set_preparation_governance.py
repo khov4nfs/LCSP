@@ -6,6 +6,7 @@ from test_rule_set_preparation_agent import _legacy_packet_unit_tools  # noqa: F
 import json
 import sys
 from pathlib import Path
+from test_usage_metering import AdmittedFakeClient
 
 import pytest
 from conftest import use_model_routes
@@ -31,14 +32,14 @@ class AllowanceExhausted(Exception):
 
 def configured_fallback_chain(monkeypatch):
     # Why: Fail-closed output cap resolution requires explicit positive max_output_tokens on each test route (R5/ASM-USAGE-01).
-    # How: Declare options.max_output_tokens=65536 on all four governed routes while keeping credential/fallback assertions intact.
+    # Admission also requires a context ceiling on each fixture route before any retry or fallback can dispatch.
     # Invariant: Preserves real provider rotation, fallback, and summarization governance behavior without silent 4096 fallback.
     config = {
         "routes": {
-            "primary": {"provider": "miraiapi", "model": "model-gamma", "options": {"max_output_tokens": 65536}},
-            "inception": {"provider": "inception", "model": "model-delta", "options": {"max_output_tokens": 65536}},
-            "gemini": {"provider": "google_genai", "model": "gemini-3.5-flash-lite", "options": {"max_output_tokens": 65536}},
-            "apx": {"provider": "apx", "protocol": "anthropic", "model": "claude-sonnet-4-6-free", "options": {"max_output_tokens": 65536}},
+            "primary": {"provider": "miraiapi", "model": "model-gamma", "options": {"max_output_tokens": 65536, "context_window_tokens": 1000000}},
+            "inception": {"provider": "inception", "model": "model-delta", "options": {"max_output_tokens": 65536, "context_window_tokens": 1000000}},
+            "gemini": {"provider": "google_genai", "model": "gemini-3.5-flash-lite", "options": {"max_output_tokens": 65536, "context_window_tokens": 1000000}},
+            "apx": {"provider": "apx", "protocol": "anthropic", "model": "claude-sonnet-4-6-free", "options": {"max_output_tokens": 65536, "context_window_tokens": 1000000}},
         },
         "roles": {
             "default": "primary",
@@ -243,7 +244,9 @@ def test_framework_summarization_uses_full_model_governance(monkeypatch, termina
         monkeypatch.setattr(client, "_generate", generate)
         monkeypatch.setattr(client, "_stream", stream_model)
 
-    state = AgentRunState(run_id=RUN_ID, agent_role="rule-set-preparation")
+    # Internal summarization still requires a verified Preparation run and a server-issued attempt.
+    state = AgentRunState(run_id=RUN_ID, agent_role="rule-set-preparation", api_client=AdmittedFakeClient())
+    state.preparation_run_id = RUN_ID
     monkeypatch.setattr(
         state,
         "record",
@@ -311,7 +314,8 @@ def test_framework_summarization_uses_full_model_governance(monkeypatch, termina
         assert settled[0][1] == completed[0]["settlement_invocation_id"]
         assert completed[0]["logical_invocation_id"] == starts[0]["invocation_id"]
         assert settled[0][2]["inputTokensIncludingCache"] == "7"
-        assert "inputTokens" not in settled[0][2]  # Uncached input requires cache usage.
+        # Without a provider-reported cache read, all reported input is uncached.
+        assert settled[0][2]["inputTokens"] == "7"
         assert settled[0][2]["outputTokens"] == "3"
         assert settled[0][2]["totalTokens"] == "10"
 
