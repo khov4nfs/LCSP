@@ -3380,7 +3380,7 @@ import json
 import sys
 import os
 # Importing pytest fixture helpers clears dotenv-owned environment names, even in this subprocess.
-recovery_key = os.environ["WORKER_ENVELOPE_ENCRYPTION_KEY"]
+recovery_key = os.environ.get("WORKER_ENVELOPE_ENCRYPTION_KEY", "01" * 32)
 from unittest.mock import patch
 from rule_set_preparation.boundary import RuleSetPreparationBoundary
 from tools.common.capabilities.platform.api_client import WorkerApiClient
