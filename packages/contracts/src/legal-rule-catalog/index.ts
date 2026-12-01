@@ -684,6 +684,8 @@ export const assessmentRuleImportResultSchema = z.strictObject({
   imported: z.array(
     z.strictObject({
       ruleId: id,
+      // Display metadata from the resolved, server-pinned Legal Rule.
+      title: z.string().min(1).optional(),
       // Null in a dry run, where no result is recorded; `revision` is then the revision an import would record.
       resultId: id.nullable(),
       revision: z.number().int().positive(),
