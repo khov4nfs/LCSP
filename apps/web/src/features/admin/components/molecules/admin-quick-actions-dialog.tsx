@@ -5,7 +5,6 @@ import {
   Compass,
   Users,
   BookOpen,
-  FileCheck,
   Languages,
   Cpu,
   Receipt,
@@ -41,22 +40,15 @@ const QUICK_ACTIONS = [
   {
     id: "legal-sources",
     label: "Legal sources",
-    description: "Manage source documents",
+    description: "Manage source versions, documents and rules",
     href: "/admin/legal-sources",
     icon: BookOpen,
-  },
-  {
-    id: "rule-sets",
-    label: "Rule sets",
-    description: "Review prepared requirements",
-    href: "/admin/compliance-rule-sets",
-    icon: FileCheck,
   },
   {
     id: "translation",
     label: "Translation review",
     description: "Review translation candidates",
-    href: "/admin/legal-sources",
+    href: "/admin/compliance-rule-sets?view=governance",
     icon: Languages,
   },
   {
