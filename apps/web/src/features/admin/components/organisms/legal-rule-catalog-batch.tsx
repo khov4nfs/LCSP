@@ -52,10 +52,12 @@ import { catalogMessage as t } from "../../utils/legal-rule-catalog-message";
  */
 export function LegalRuleCatalogBatch({
   batchId,
+  expectedCatalogId,
   onInspect,
   onBatch,
 }: {
   batchId: string;
+  expectedCatalogId?: string;
   onInspect: (id: string) => void;
   onBatch: (id: string) => void;
 }) {
@@ -75,6 +77,9 @@ export function LegalRuleCatalogBatch({
     );
 
   const batch = query.data;
+  if (expectedCatalogId && batch.scope.catalogVersionId !== expectedCatalogId) {
+    return <Alert variant="destructive"><AlertDescription>{t("error")}</AlertDescription></Alert>;
+  }
   return (
     <section
       className="space-y-4 rounded-xl border border-border bg-card p-5 shadow-xs"
