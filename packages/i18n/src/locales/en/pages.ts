@@ -744,6 +744,115 @@ export const enPages = {
         EXCEPTION: "Exception",
         CROSS_REFERENCE: "Cross-reference",
       },
+      backToPreparationCatalog: "Preparation & rule regeneration",
+      regenerationHint:
+        "Open a Legal Rule in the catalog above and select View result to inspect attempt history or regenerate it.",
+      reviewLegalExcerpts: "Compare source excerpts & prepared rules",
+      groupingSummaryTitle: "Rule grouping assignment summary",
+      originalTextUnavailableInline:
+        "Original full clause text is stored on the Legal Source version. Open the pinned official source document to verify full Vietnamese context.",
+      openSourceVersion: "Open source document",
+      unsupportedRuleReviewDecisions:
+        "Standalone rule-level Reject or Request changes endpoints are not active in M19. Use independent grouping review or regenerate a rule result instead.",
+    },
+    views: {
+      ruleSets: "Rule sets",
+      prepareRules: "Prepare compliance rules",
+      recoveryHistory: "Preparation history & recovery",
+      governance: "Governance & localization",
+    },
+    prepareRulesCta: "Prepare rules",
+    jumpToPreparations: "Preparation history",
+    jumpToVersions: "Historical versions",
+    versionFilters: {
+      searchPlaceholder: "Search versions or sources…",
+      allStatuses: "All statuses",
+      allSources: "All sources",
+      actionColumn: "Actions",
+      showingCount: "Showing {shown} of {total} versions",
+      previous: "Previous",
+      next: "Next",
+      pageOf: "Page {page} of {pages}",
+      noMatchingVersions: "No rule set versions match the current filters.",
+      breadcrumbTitle: "Active rule set and historical versions",
+      approvedHistorical: "Historical approved",
+    },
+    recovery: {
+      latestRunLabel: "Selected preparation run",
+      runDetailTitle: "Recovery controls",
+      runDetailDescription:
+        "Retry failed work, resume budget-paused runs, or cancel active work without duplicating completed results.",
+      completedRetained: "Completed results remain preserved.",
+      openRecovery: "Open recovery",
+      openRunDetail: "Inspect run",
+      viewPreparedRules: "View generated catalog",
+      retryFailed: "Retry failed run",
+      resumeRun: "Resume run",
+      cancelRun: "Cancel run",
+      actionsColumn: "Action",
+      countsSummary:
+        "{completed} / {total} units reviewed · {blocked} blocked",
+      noActiveRecoveryNeeded:
+        "This terminal run requires no recovery action. Open Source Analysis or Generated Catalog to inspect persisted outputs.",
+      authorityNotice:
+        "Actions depend on server authorization, source lifecycle eligibility, and confirmed run state.",
+    },
+    reactivation: {
+      action: "Reactivate",
+      title: "Rule Set Version Reactivation",
+      description:
+        "Restore an eligible previously superseded Development rule set as the single ACTIVE version. Prior assessments keep their recorded rule set pin.",
+      activeVersionLabel: "Current active version",
+      targetVersionLabel: "Target historical version",
+      targetEligibleDescription:
+        "Eligible historical version · Fixed DEVELOPMENT_ONLY business scope · Requires server integrity & official corpus validation.",
+      historicalRetainedNotice:
+        "Historical assessments continue to reference the rule set recorded at their run time.",
+      versionHistoryTitle: "Version comparison",
+      currentActiveTag: "Current ACTIVE",
+      historicalTag: "Historical SUPERSEDED",
+      confirmButton: "Confirm reactivation",
+      confirming: "Reactivating…",
+      reasonLabel: "Governance reason",
+      reasonContainment:
+        "Semantic authority containment — the currently active rule set failed semantic acceptance and must be rolled back to this prior approved version.",
+      attestationLabel:
+        "I confirm that reactivating this historical version is required to contain semantic authority of the current active rule set, and no preparation run is being bypassed.",
+      successTitle: "Historical version reactivated",
+      successDescription:
+        "This version is now the ACTIVE compliance rule set. The prior active version has been superseded cleanly.",
+      transitionReceipt: "Transition receipt",
+      previousActiveLabel: "Superseded active version",
+      cannotReactivateNoActive:
+        "Reactivation requires an existing ACTIVE rule set version to replace.",
+      cannotReactivatePrepRunning:
+        "Wait until all queued, running, paused, interrupted, or cancelling preparation runs finish before reactivating.",
+      backToRuleSets: "Back to rule sets",
+      refreshReview: "Refresh review",
+      errors: {
+        confirmationRequired:
+          "Confirm the semantic authority containment statement before reactivating.",
+        targetNotFound: "Target rule set version was not found.",
+        targetNotEligible:
+          "This historical version is not eligible for reactivation (incomplete provenance, failed semantic validation, ineligible legal source, or prior containment exclusion).",
+        expectedActiveMismatch:
+          "The active rule set changed while your dialog was open. Refresh and verify the current active version.",
+        noActiveRuleSet:
+          "No active rule set exists to replace through reactivation.",
+        targetAlreadyActive: "This rule set version is already ACTIVE.",
+        integrityInvalid:
+          "Stored integrity checks or pinned legal source bindings failed validation.",
+        preparationInProgress:
+          "An active or resumable preparation run is in progress. Finish or cancel it before reactivating.",
+        requestInvalid: "The reactivation request is invalid.",
+        conflict:
+          "The server rejected reactivation due to a concurrent version or idempotency conflict.",
+        zeroRulesNotEligible:
+          "Historical versions with zero Assessment Rules are not eligible for reactivation.",
+        staleReviewContext:
+          "Server version state changed after this dialog opened. Refresh review to re-pin the current active and target versions.",
+        generic: "Reactivation failed. Refresh and verify server preconditions.",
+      },
     },
   },
   assessmentConversation: {

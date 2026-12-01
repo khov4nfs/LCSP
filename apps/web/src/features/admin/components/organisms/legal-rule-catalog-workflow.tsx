@@ -1,7 +1,6 @@
 "use client";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -40,26 +39,26 @@ import {
 } from "@lcsp/contracts/legal-rule-catalog";
 import { FileTextIcon, Trash2Icon, UploadIcon } from "lucide-react";
 import { useSearchParams } from "next/navigation";
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
   LEGAL_RULE_FILTER_ALL,
   LEGAL_RULE_FILTER_PREPARED_WITH_ASSESSMENT_RULES,
 } from "../../config/legal-rule-catalog.config";
 import { catalogMessage as t } from "../../utils/legal-rule-catalog-message";
-import {
-  formatLegalProvisions,
-  getRuleDisplayTitle,
-} from "../../utils/legal-rule-formatter";
 import { selectLegalRulePreparationFilter } from "../../utils/legal-rule-preparation-filter";
+import {
+  hasWorkflowActivationSnapshotDrifted,
+  type WorkflowActivationSnapshot,
+} from "../../utils/m19-import-activation-state";
 import {
   LegalRuleCatalogCreateForm,
   LegalRuleCatalogRuleForm,
 } from "../molecules/legal-rule-catalog-forms";
 import { LegalRuleResultDialog } from "../molecules/legal-rule-catalog-result";
+import { SelectableRuleRow } from "../molecules/selectable-rule-row";
 import { AssessmentRuleImportDialog } from "./assessment-rule-import-dialog";
 import { LegalRuleCatalogBatch } from "./legal-rule-catalog-batch";
 import { LegalRuleSourcePickerDialog } from "./legal-rule-source-picker-dialog";
-import { SelectedScopeAuthorizationDialog } from "./selected-scope-authorization-dialog";
 
 /**
  * Business purpose: Build a Preparation Rule Set from explicitly selected canonical rules after chunking.
@@ -116,7 +115,8 @@ export function LegalRuleCatalogWorkflow({
   const [snapshot, setSnapshot] = useState<ReturnType<
     typeof legalRuleSelectionResultSchema.parse
   > | null>(null);
-  const [scopeAuthRuleId, setScopeAuthRuleId] = useState<string | null>(null);
+  const [workflowActivationSnapshot, setWorkflowActivationSnapshot] =
+    useState<WorkflowActivationSnapshot | null>(null);
   const submissionKey = useRef("");
   const activationSubmissionKey = useRef("");
   const ruleSetHistory = useComplianceRuleSetHistoryQuery();
@@ -378,17 +378,76 @@ export function LegalRuleCatalogWorkflow({
     }
   }
 
+  const workflowActivationDrifted = useMemo(
+    () =>
+      activationConfirming &&
+      hasWorkflowActivationSnapshotDrifted(
+        workflowActivationSnapshot,
+        rules.data?.items,
+        catalogId,
+        rules.data?.catalogRevision,
+        currentActiveRuleSet?.ruleSetVersionId ?? null,
+      ),
+    [
+      activationConfirming,
+      workflowActivationSnapshot,
+      rules.data?.items,
+      rules.data?.catalogRevision,
+      catalogId,
+      currentActiveRuleSet?.ruleSetVersionId,
+    ],
+  );
+
   /**
-   * Business purpose: Activate the exact prepared result revisions after the Admin reviews the replacement warning and rule count.
+   * Business purpose: Pin the current catalog revision, active Rule Set identity, and selected result versions when opening activation confirmation.
    *
    * Business rules:
-   * - The stable request key and selected revision identities are reused after transport failure; only a validated server acknowledgement is success.
-   * - No unselected, failed, stale, or zero-rule catalog entries are submitted.
+   * - Prevents background polling or concurrent Rule Set publications from silently shifting what the Admin reviewed and confirmed.
    *
    * Execution flow:
-   * 1. Submit the selected result manifest and pinned catalog revision.
-   * 2. Keep selection and idempotency identity on failure for safe retry.
-   * 3. On acknowledgement, display the published version and clear local activation selection.
+   * 1. Build immutable snapshot from current `activationSelection`, `activationRevision`, and `currentActiveRuleSet`.
+   * 2. Open confirmation dialog.
+   *
+   * Failure cases:
+   * - Guards empty selection or missing revision cleanly.
+   *
+   * Side effects:
+   * - Updates local confirmation snapshot and dialog state.
+   */
+  function openActivationReview() {
+    if (!activationSelection.size || activationRevision === null) return;
+    activate.reset();
+    setWorkflowActivationSnapshot({
+      catalogId,
+      expectedRevision: activationRevision,
+      activeRuleSetVersionId: currentActiveRuleSet?.ruleSetVersionId ?? null,
+      items: [...activationSelection.values()].flatMap((rule) =>
+        rule.lastResultId && rule.lastResultRevision
+          ? [
+              {
+                ruleId: rule.id,
+                resultId: rule.lastResultId,
+                revision: rule.lastResultRevision,
+              },
+            ]
+          : [],
+      ),
+    });
+    setActivationConfirming(true);
+  }
+
+  /**
+   * Business purpose: Activate the exact pinned prepared result revisions after the Admin reviews the replacement warning and rule count.
+   *
+   * Business rules:
+   * - The stable request key and pinned result revision identities are reused after transport failure; only a validated server acknowledgement is success.
+   * - Aborts confirmation when `workflowActivationDrifted` indicates live catalog or result state changed after opening the dialog.
+   *
+   * Execution flow:
+   * 1. Guard drifted or missing snapshot.
+   * 2. Submit the pinned result manifest and pinned catalog revision.
+   * 3. Keep selection and idempotency identity on failure for safe retry.
+   * 4. On acknowledgement, display the published version and clear local activation selection.
    *
    * Failure cases:
    * - Server freshness, eligibility, source, validation, authorization, and network errors remain visible without an optimistic success state.
@@ -397,29 +456,26 @@ export function LegalRuleCatalogWorkflow({
    * - Requests canonical Rule Set publication; the server owns the ACTIVE lifecycle and cache invalidation.
    */
   async function confirmActivation() {
-    if (!activationSelection.size || activationRevision === null) return;
+    if (
+      !workflowActivationSnapshot ||
+      !workflowActivationSnapshot.items.length ||
+      workflowActivationDrifted
+    ) {
+      return;
+    }
     if (!activationSubmissionKey.current)
       activationSubmissionKey.current = crypto.randomUUID();
     const result = await activate
       .mutateAsync({
-        expectedRevision: activationRevision,
+        expectedRevision: workflowActivationSnapshot.expectedRevision,
         idempotencyKey: activationSubmissionKey.current,
-        results: [...activationSelection.values()].flatMap((rule) =>
-          rule.lastResultId && rule.lastResultRevision
-            ? [
-                {
-                  ruleId: rule.id,
-                  resultId: rule.lastResultId,
-                  revision: rule.lastResultRevision,
-                },
-              ]
-            : [],
-        ),
+        results: workflowActivationSnapshot.items,
       })
       .catch(() => null);
     if (result) {
       setActivationSuccess(result);
       setActivationConfirming(false);
+      setWorkflowActivationSnapshot(null);
       setActivationSelection(new Map());
       setActivationRevision(null);
       activationSubmissionKey.current = "";
@@ -428,13 +484,26 @@ export function LegalRuleCatalogWorkflow({
 
   return (
     <section
-      className="space-y-4 rounded-xl border-l-4 border-primary bg-card p-4 shadow-sm sm:p-6"
+      className="min-w-0 space-y-4 rounded-xl border-l-4 border-primary bg-card p-4 shadow-sm sm:p-6"
       data-testid="rule-set-preparation-entry-point"
+      data-figma-node="1726:12444"
       aria-label={t("title")}
     >
-      <div>
-        <h2 className="text-lg font-semibold">{t("title")}</h2>
-        <p className="text-sm text-muted-foreground">{t("description")}</p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="text-lg font-semibold">{t("title")}</h2>
+          <p className="text-sm text-muted-foreground">{t("description")}</p>
+        </div>
+        {catalogId ? (
+          <Button
+            variant="outline"
+            disabled={!rules.data}
+            onClick={() => setImportOpen(true)}
+          >
+            <UploadIcon className="mr-2 size-4" />
+            {t("importAssessmentRules")}
+          </Button>
+        ) : null}
       </div>
       {catalogs.isPending ? <p role="status">{t("loading")}</p> : null}
       {catalogs.isError ? (
@@ -493,14 +562,6 @@ export function LegalRuleCatalogWorkflow({
               onClick={() => setEditing(null)}
             >
               {t("addRule")}
-            </Button>
-            <Button
-              variant="outline"
-              disabled={!rules.data}
-              onClick={() => setImportOpen(true)}
-            >
-              <UploadIcon className="mr-2 size-4" />
-              {t("importAssessmentRules")}
             </Button>
             <Button
               variant="outline"
@@ -655,7 +716,7 @@ export function LegalRuleCatalogWorkflow({
                     !ruleSetHistory.isSuccess ||
                     busy
                   }
-                  onClick={() => setActivationConfirming(true)}
+                  onClick={openActivationReview}
                 >
                   {t("activateSelectedAssessmentRules")}
                 </Button>
@@ -685,76 +746,26 @@ export function LegalRuleCatalogWorkflow({
               </Alert>
             ) : null}
             {rules.isPending ? <p role="status">{t("loading")}</p> : null}
-            <ul className="divide-y">
+            <ul className="divide-y rounded-lg border border-border/70">
               {rules.data?.items.map((rule) => (
-                <li key={rule.id} className="flex items-start gap-3 py-4">
-                  <div className="flex flex-col gap-3 pt-1">
-                    {selectingForActivation ? (
-                      rule.state === STATES.PREPARED &&
-                      rule.assessmentRuleCount > 0 ? (
-                        <Checkbox
-                          id={`activate-${rule.id}`}
-                          aria-label={`${t("selectForActivation")} ${getRuleDisplayTitle(rule)}`}
-                          checked={activationSelection.has(rule.id)}
-                          disabled={busy}
-                          onCheckedChange={() => toggleActivationRule(rule)}
-                        />
-                      ) : null
-                    ) : (
-                      <Checkbox
-                        id={`select-${rule.id}`}
-                        aria-label={`${t("selectRule")} ${getRuleDisplayTitle(rule)}`}
-                        checked={selectedIds.has(rule.id)}
-                        disabled={!!rule.ineligibleReason || busy}
-                        onCheckedChange={() => toggleRule(rule.id)}
-                      />
-                    )}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <Label
-                      htmlFor={`select-${rule.id}`}
-                      className="font-semibold"
-                    >
-                      {getRuleDisplayTitle(rule)}
-                    </Label>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {t("assessmentRuleCount")}: {rule.assessmentRuleCount}
-                    </p>
-                    <p className="mt-1 text-sm leading-relaxed whitespace-pre-wrap">
-                      {formatLegalProvisions(rule.description)}
-                    </p>
-                    {rule.ineligibleReason ? (
-                      <p className="mt-1 text-sm text-destructive">
-                        {t(`reason_${rule.ineligibleReason}`)}
-                      </p>
-                    ) : null}
-                    <div className="mt-2 flex flex-wrap gap-2">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setEditing(rule)}
-                      >
-                        {t("editRule")}
-                      </Button>
-                      {rule.lastResultId ? (
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => setInspectedRule(rule.id)}
-                        >
-                          {t("viewResult")}
-                        </Button>
-                      ) : null}
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => setScopeAuthRuleId(rule.id)}
-                      >
-                        {t("scopeAuthAction")}
-                      </Button>
-                    </div>
-                  </div>
-                </li>
+                <SelectableRuleRow
+                  key={rule.id}
+                  rule={rule}
+                  selectingForActivation={selectingForActivation}
+                  selected={
+                    selectingForActivation
+                      ? activationSelection.has(rule.id)
+                      : selectedIds.has(rule.id)
+                  }
+                  busy={busy}
+                  onToggle={(target) =>
+                    selectingForActivation
+                      ? toggleActivationRule(target)
+                      : toggleRule(target.id)
+                  }
+                  onEdit={setEditing}
+                  onInspect={setInspectedRule}
+                />
               ))}
             </ul>
             {rules.data?.items.length === 0 ? (
@@ -967,6 +978,13 @@ export function LegalRuleCatalogWorkflow({
             <p className="text-sm text-muted-foreground">
               {currentActiveRuleSet?.version ?? t("noActiveRuleSet")}
             </p>
+            {workflowActivationDrifted ? (
+              <Alert variant="destructive">
+                <AlertDescription>
+                  {t("workflowStaleActivationNotice")}
+                </AlertDescription>
+              </Alert>
+            ) : null}
             {activate.isError || ruleSetHistory.isError ? (
               <Alert variant="destructive">
                 <AlertDescription>{t("error")}</AlertDescription>
@@ -977,14 +995,18 @@ export function LegalRuleCatalogWorkflow({
             <Button
               variant="outline"
               disabled={activate.isPending}
-              onClick={() => setActivationConfirming(false)}
+              onClick={() => {
+                setActivationConfirming(false);
+                setWorkflowActivationSnapshot(null);
+              }}
             >
               {t("cancel")}
             </Button>
             <Button
               variant="destructive"
               disabled={
-                !activationSelection.size ||
+                !workflowActivationSnapshot?.items.length ||
+                workflowActivationDrifted ||
                 !ruleSetHistory.isSuccess ||
                 activate.isPending
               }
@@ -1001,13 +1023,9 @@ export function LegalRuleCatalogWorkflow({
         <LegalRuleResultDialog
           key={inspectedRule}
           ruleId={inspectedRule}
+          catalogId={catalogId}
           onClose={() => setInspectedRule(null)}
           onBatch={showBatch}
-          onReviewScope={() => {
-            const target = inspectedRule;
-            setInspectedRule(null);
-            setScopeAuthRuleId(target);
-          }}
         />
       ) : null}
       {importOpen && catalogId && rules.data ? (
@@ -1016,6 +1034,9 @@ export function LegalRuleCatalogWorkflow({
           onOpenChange={setImportOpen}
           catalogId={catalogId}
           catalogRevision={rules.data.catalogRevision}
+          legalSourceVersionId={currentCatalog?.legalSourceVersionId ?? null}
+          activeRuleSetVersion={currentActiveRuleSet?.version ?? null}
+          activeRuleSetCount={currentActiveRuleSet?.assessmentRuleCount ?? null}
         />
       ) : null}
       {pickerOpen && catalogId ? (
@@ -1031,18 +1052,6 @@ export function LegalRuleCatalogWorkflow({
             void rules.refetch();
             void catalogs.refetch();
           }}
-        />
-      ) : null}
-      {scopeAuthRuleId && catalogId && rules.data ? (
-        <SelectedScopeAuthorizationDialog
-          open={Boolean(scopeAuthRuleId)}
-          onOpenChange={(open) => {
-            if (!open) setScopeAuthRuleId(null);
-          }}
-          catalogId={catalogId}
-          catalogRevision={rules.data.catalogRevision}
-          ruleId={scopeAuthRuleId}
-          onRegenerated={showBatch}
         />
       ) : null}
     </section>

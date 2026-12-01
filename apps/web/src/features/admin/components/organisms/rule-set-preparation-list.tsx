@@ -1,15 +1,25 @@
-import { useAppLocale } from "@/components/providers/locale-provider";
-import { PreparationObservability } from "../molecules/preparation-observability";
-import type { MessageKey } from "@lcsp/i18n";
-import Link from "next/link";
-import { AGENT_EXECUTION_STATES } from "@lcsp/contracts/assessment";
+"use client";
+
 import { useRef, useState } from "react";
+import Link from "next/link";
+import type { MessageKey } from "@lcsp/i18n";
+import { AGENT_EXECUTION_STATES } from "@lcsp/contracts/assessment";
 import {
-  RULE_SET_PREPARATION_SYSTEM_ACTOR,
+  CLAIM_PREPARATION_PHASES,
   PREPARATION_EXECUTION_CONTRACTS,
   RULE_SET_PREPARATION_STAGES,
-  CLAIM_PREPARATION_PHASES,
+  RULE_SET_PREPARATION_SYSTEM_ACTOR,
 } from "@lcsp/contracts/compliance-rule-set";
+import { StatusBadge } from "@/components/atoms/status-badge";
+import {
+  DataTable,
+  DataTableCell,
+  DataTableHead,
+  DataTableHeaderRow,
+  DataTableRow,
+} from "@/components/molecules/data-table";
+import { DATA_TABLE_CELL_TONES } from "@/components/types/data-table.types";
+import { useAppLocale } from "@/components/providers/locale-provider";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -20,24 +30,27 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { TableBody, TableHeader } from "@/components/ui/table";
 import { resolveAppMessage } from "@/lib/i18n";
 import {
   useCancelRuleSetPreparationMutation,
-  useRetryRuleSetPreparationMutation,
-  useResumeRuleSetPreparationMutation,
   usePreparationSourceUnitsQuery,
+  useResumeRuleSetPreparationMutation,
+  useRetryRuleSetPreparationMutation,
 } from "@/lib/api/compliance-rule-set-queries";
 import {
   canonicalExecutionLabel,
   formatLocaleTimestamp,
 } from "@/features/workspace/utils/assessment-runtime-formatter";
+import { EXECUTION_STATUS_TONES } from "../../config/rule-set-lifecycle.config";
 import type { RuleSetPreparationListProps } from "../../types/compliance-rule-sets.types";
 import { useRuleSetPreparationActivity } from "../../hooks/use-rule-set-preparation-activity";
 import { isPreparationActivityLive } from "../../utils/rule-set-preparation-activity";
-import { RuleSetPreparationDraft } from "../molecules/rule-set-preparation-draft";
+import { PreparationObservability } from "../molecules/preparation-observability";
 import { RuleSetPreparationActivity } from "../molecules/rule-set-preparation-activity";
-import { PreparationSourceAnalysisExplorer } from "./preparation-source-analysis-explorer";
+import { RuleSetPreparationDraft } from "../molecules/rule-set-preparation-draft";
 import { PreparationGeneratedCatalog } from "./preparation-generated-catalog";
+import { PreparationSourceAnalysisExplorer } from "./preparation-source-analysis-explorer";
 
 const t = (key: string) => resolveAppMessage(key as MessageKey);
 const PREPARATION_SECTIONS = [
@@ -79,22 +92,24 @@ function localizedPreparationStageLabel(stage: string | null | undefined) {
 }
 
 /**
- * Business purpose: Present Admin Preparation history and the selected run's safe observability and source-review views.
+ * Business purpose: Present Admin Preparation history, Figma 112 run detail split, Figma 113 recovery controls, and revision-pinned Source Analysis / Catalog / Run Activity views.
  *
  * Business rules:
- * - The selected run controls the revision-pinned Source Analysis Explorer and Generated Rule Set Catalog; lifecycle actions remain bound to their original run IDs.
- * - A succeeded run with neither a persisted draft nor a Rule Set Version is labeled as historical success without an artifact, not as an Assessment-ready result.
- * - Page navigation changes only which read surface is presented; activity remains subscribed at the selected-run level and the draft remains a bounded preview.
+ * - Selected run drives the bento recovery summary, Source Analysis Explorer, Generated Catalog, and Activity stream; recovery actions remain bound to their exact server run IDs.
+ * - Completed results stay preserved; Resume applies only to server-flagged `resumable` runs, Retry only to latest FAILED retryable runs, and Cancel requires explicit confirmation.
+ * - A succeeded run with neither a persisted draft nor a Rule Set Version is labeled as historical success without an artifact, never as an Assessment-ready result.
  *
  * Execution flow:
- * 1. Select the preferred or explicitly selected Preparation run.
- * 2. Keep the run overview and lifecycle actions visible above navigation for Source Analysis, Catalog, and Run Activity.
+ * 1. Select the active/latest run or user-selected Preparation run.
+ * 2. Render the two-column Figma 112/113 hero (dark summary card + white recovery controls card).
+ * 3. Render structured Preparation History rows in shared `DataTable` with inline selection and eligible recovery actions.
+ * 4. Host the existing 3-tab inspection surface (`Source Analysis`, `Generated Catalog`, `Run Activity`) and cancellation confirmation modal.
  *
  * Failure cases:
- * - Empty history renders the existing empty state; action failures remain visible without changing run status locally.
+ * - Empty history shows `emptyPreparations`; failed recovery actions display destructive alerts without altering local run status.
  *
  * Side effects:
- * - Subscribes to run activity and existing retry, resume, and cancellation mutations; Source Analysis itself is read-only.
+ * - Subscribes to run activity and invokes retry, resume, and cancel mutations via BFF routes.
  */
 export function RuleSetPreparationList({
   preparations,
@@ -129,7 +144,6 @@ export function RuleSetPreparationList({
   );
   const terminal =
     selectedRun !== undefined &&
-    // Why: Cancellation is asynchronous; the activity stream must remain open for its final result.
     !isPreparationActivityLive(selectedRun.executionState);
   const activity = useRuleSetPreparationActivity(activeRunId, terminal);
   const sourceUnits = usePreparationSourceUnitsQuery(
@@ -169,143 +183,359 @@ export function RuleSetPreparationList({
           PREPARATION_EXECUTION_CONTRACTS.DIRECT_DRAFT_V1,
       }
     : null;
+
   function selectSectionAt(index: number) {
     const boundedIndex =
       (index + PREPARATION_SECTIONS.length) % PREPARATION_SECTIONS.length;
     setActiveSection(PREPARATION_SECTIONS[boundedIndex]);
     sectionTabRefs.current[boundedIndex]?.focus();
   }
+
   const activeRuleSet = ruleSets.find(
     (ruleSet) =>
       ruleSet.ruleSetVersionId === availability.activeRuleSetVersionId,
   );
+
   if (preparations.length === 0)
     return (
       <p className="text-sm text-muted-foreground">
         {t("pages.complianceRuleSets.emptyPreparations")}
       </p>
     );
+
+  const selectedCoverage = selectedRun?.draft?.coverage;
+  const selectedIsLive =
+    selectedRun !== undefined &&
+    (selectedRun.executionState === AGENT_EXECUTION_STATES.QUEUED ||
+      selectedRun.executionState === AGENT_EXECUTION_STATES.RUNNING);
+  const selectedCanRetry =
+    selectedRun !== undefined &&
+    !selectedRun.resumable &&
+    selectedRun.retryable &&
+    selectedRun.executionState === AGENT_EXECUTION_STATES.FAILED;
+
   return (
-    <div className="flex flex-col gap-3">
-      <h3 className="text-base font-semibold">
-        {t("pages.complianceRuleSets.preparations")}
-      </h3>
-      <ul className="flex max-h-72 flex-col divide-y divide-border overflow-y-auto">
-        {preparations.map((run) => (
-          <li
-            key={run.preparationRunId}
-            className="flex flex-wrap items-center gap-x-6 gap-y-2 py-3"
-            data-preparation-state={run.executionState}
-          >
-            <button
-              type="button"
-              className="flex min-w-48 flex-1 flex-col items-start gap-0.5 text-left"
-              aria-pressed={activeRunId === run.preparationRunId}
-              onClick={() => setSelectedRunId(run.preparationRunId)}
-            >
-              <span className="text-sm font-medium">
-                {run.legalSourceVersion}
-              </span>
-              <span className="text-xs text-muted-foreground">
-                {t("pages.complianceRuleSets.attempt")} {run.attempt} ·{" "}
-                {formatLocaleTimestamp(run.createdAt)} ·{" "}
-                {run.requestedBy === RULE_SET_PREPARATION_SYSTEM_ACTOR
-                  ? t("pages.complianceRuleSets.system")
-                  : run.requestedBy}
-              </span>
-            </button>
-            <div className="flex flex-col gap-0.5 text-sm">
-              <span>{canonicalExecutionLabel(run.executionState)}</span>
-              {run.failureReason ? (
-                <span className="text-xs text-destructive">
-                  {t(
-                    `pages.complianceRuleSets.failureReasons.${run.failureReason}`,
-                  )}
-                </span>
-              ) : null}
+    <div
+      className="flex min-w-0 max-w-full flex-col gap-5"
+      data-component="RuleSetPreparationList"
+    >
+      {selectedRun ? (
+        <div className="grid min-w-0 gap-4 lg:grid-cols-2">
+          <div className="flex min-w-0 flex-col justify-between gap-3 rounded-xl border border-border bg-linear-to-r from-bento-from to-bento-to p-5 text-white">
+            <div className="space-y-1">
+              <p className="text-xs font-medium text-bento-muted">
+                {t("pages.complianceRuleSets.recovery.latestRunLabel")}
+              </p>
+              <p className="text-2xl font-semibold tracking-tight">
+                {selectedRun.legalSourceVersion} ·{" "}
+                {canonicalExecutionLabel(selectedRun.executionState)}
+              </p>
             </div>
-            {run.resumable ? (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={
-                  resume.isPending || cancel.isPending || retry.isPending
-                }
-                onClick={() => resume.mutate(run.preparationRunId)}
-              >
-                {t(
-                  resume.isPending
-                    ? "pages.complianceRuleSets.resuming"
-                    : "pages.complianceRuleSets.resume",
+            <div className="space-y-1 text-xs text-bento-muted">
+              <p>
+                {t("pages.complianceRuleSets.attempt")} {selectedRun.attempt} ·{" "}
+                {localizedPreparationStageLabel(
+                  selectedRun.draft?.stage ?? selectedRun.claimPhase,
                 )}
-              </Button>
-            ) : null}
-            {!run.resumable &&
-            run.retryable &&
-            run.executionState === AGENT_EXECUTION_STATES.FAILED ? (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={retry.isPending || cancel.isPending}
-                onClick={() => retry.mutate(run.preparationRunId)}
-              >
-                {t(
-                  retry.isPending
-                    ? "pages.complianceRuleSets.retrying"
-                    : "pages.complianceRuleSets.retry",
-                )}
-              </Button>
-            ) : null}
-            {run.executionState === AGENT_EXECUTION_STATES.QUEUED ||
-            run.executionState === AGENT_EXECUTION_STATES.RUNNING ? (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={cancel.isPending || retry.isPending}
-                aria-busy={
-                  cancel.isPending && cancel.variables === run.preparationRunId
-                }
-                onClick={() => setConfirmRunId(run.preparationRunId)}
-              >
-                {t(
-                  cancel.isPending && cancel.variables === run.preparationRunId
-                    ? "pages.complianceRuleSets.cancelling"
-                    : "pages.complianceRuleSets.cancelPreparation",
-                )}
-              </Button>
-            ) : null}
-            {run.executionState === AGENT_EXECUTION_STATES.QUEUED ||
-            run.executionState === AGENT_EXECUTION_STATES.RUNNING ? (
-              activeRuleSet ? (
-                <p className="w-full text-xs text-muted-foreground">
+              </p>
+              {selectedCoverage ? (
+                <p>
+                  {t("pages.complianceRuleSets.recovery.countsSummary")
+                    .replace("{completed}", String(selectedCoverage.completed))
+                    .replace("{total}", String(selectedCoverage.total))
+                    .replace("{blocked}", String(selectedCoverage.blocked))}
+                </p>
+              ) : null}
+              <p>
+                {t("pages.complianceRuleSets.requirements")}:{" "}
+                {selectedRun.draft?.requirementCount ?? 0} ·{" "}
+                {t("pages.complianceRuleSets.assessmentRules")}:{" "}
+                {selectedRun.draft?.assessmentRuleCount ?? 0}
+              </p>
+              <p>{t("pages.complianceRuleSets.recovery.completedRetained")}</p>
+            </div>
+          </div>
+
+          <div className="flex flex-col justify-between gap-4 rounded-xl border border-border bg-card p-5">
+            <div className="space-y-2">
+              <h3 className="text-base font-semibold text-foreground">
+                {t("pages.complianceRuleSets.recovery.runDetailTitle")}
+              </h3>
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                {t("pages.complianceRuleSets.recovery.runDetailDescription")}
+              </p>
+              {selectedIsLive && activeRuleSet ? (
+                <p className="text-xs text-muted-foreground">
                   {t("pages.complianceRuleSets.replacingActiveVersion")}{" "}
                   <span className="font-medium">{activeRuleSet.version}</span>.{" "}
                   {t("pages.complianceRuleSets.activeVersionRemainsInUse")}
                 </p>
-              ) : null
-            ) : run.retryable && activeRuleSet ? (
-              <p className="w-full text-xs text-muted-foreground">
-                {t("pages.complianceRuleSets.activeVersionRemainsInUse")}
-              </p>
-            ) : null}
-            {run.executionState === AGENT_EXECUTION_STATES.SUCCEEDED &&
-            run.ruleSetVersionId ? (
-              <Link
-                className="text-sm font-medium text-primary underline underline-offset-4"
-                href={`/admin/compliance-rule-sets/${run.ruleSetVersionId}`}
+              ) : selectedRun.retryable && activeRuleSet ? (
+                <p className="text-xs text-muted-foreground">
+                  {t("pages.complianceRuleSets.activeVersionRemainsInUse")}
+                </p>
+              ) : null}
+              {!selectedRun.resumable &&
+              !selectedCanRetry &&
+              !selectedIsLive &&
+              selectedRun.executionState !== AGENT_EXECUTION_STATES.SUCCEEDED ? (
+                <p className="text-xs text-muted-foreground">
+                  {t("pages.complianceRuleSets.recovery.noActiveRecoveryNeeded")}
+                </p>
+              ) : null}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {selectedRun.resumable ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={
+                    resume.isPending || cancel.isPending || retry.isPending
+                  }
+                  onClick={() => resume.mutate(selectedRun.preparationRunId)}
+                >
+                  {t(
+                    resume.isPending
+                      ? "pages.complianceRuleSets.resuming"
+                      : "pages.complianceRuleSets.recovery.resumeRun",
+                  )}
+                </Button>
+              ) : null}
+              {selectedCanRetry ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={retry.isPending || cancel.isPending}
+                  onClick={() => retry.mutate(selectedRun.preparationRunId)}
+                >
+                  {t(
+                    retry.isPending
+                      ? "pages.complianceRuleSets.retrying"
+                      : "pages.complianceRuleSets.recovery.retryFailed",
+                  )}
+                </Button>
+              ) : null}
+              {selectedIsLive ? (
+                <Button
+                  type="button"
+                  variant="destructive"
+                  size="sm"
+                  disabled={cancel.isPending || retry.isPending}
+                  onClick={() => setConfirmRunId(selectedRun.preparationRunId)}
+                >
+                  {t(
+                    cancel.isPending &&
+                      cancel.variables === selectedRun.preparationRunId
+                      ? "pages.complianceRuleSets.cancelling"
+                      : "pages.complianceRuleSets.recovery.cancelRun",
+                  )}
+                </Button>
+              ) : null}
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setActiveSection("generated-catalog")}
               >
-                {t("pages.complianceRuleSets.viewResult")}
-              </Link>
-            ) : null}
-          </li>
-        ))}
-      </ul>
+                {t("pages.complianceRuleSets.recovery.viewPreparedRules")}
+              </Button>
+              {selectedRun.executionState === AGENT_EXECUTION_STATES.SUCCEEDED &&
+              selectedRun.ruleSetVersionId ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  render={
+                    <Link
+                      href={`/admin/compliance-rule-sets/${selectedRun.ruleSetVersionId}`}
+                    />
+                  }
+                  nativeButton={false}
+                >
+                  {t("pages.complianceRuleSets.viewResult")}
+                </Button>
+              ) : null}
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      <div className="min-w-0 rounded-xl border border-border bg-card p-4 shadow-xs sm:p-5">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-base font-semibold text-foreground">
+            {t("pages.complianceRuleSets.preparations")}
+          </h3>
+          <span className="text-xs text-muted-foreground">
+            {t("pages.complianceRuleSets.recovery.authorityNotice")}
+          </span>
+        </div>
+        <DataTable>
+          <TableHeader>
+            <DataTableHeaderRow>
+              <DataTableHead>
+                {t("pages.complianceRuleSets.sourceVersion")}
+              </DataTableHead>
+              <DataTableHead>
+                {t("pages.complianceRuleSets.sourceAnalysis.currentStage")}
+              </DataTableHead>
+              <DataTableHead>
+                {t("pages.complianceRuleSets.state")}
+              </DataTableHead>
+              <DataTableHead>
+                {t("pages.complianceRuleSets.recovery.actionsColumn")}
+              </DataTableHead>
+            </DataTableHeaderRow>
+          </TableHeader>
+          <TableBody>
+            {preparations.map((run) => {
+              const isSelected = activeRunId === run.preparationRunId;
+              const isLive =
+                run.executionState === AGENT_EXECUTION_STATES.QUEUED ||
+                run.executionState === AGENT_EXECUTION_STATES.RUNNING;
+              const isRecoverable =
+                run.resumable ||
+                (!run.resumable &&
+                  run.retryable &&
+                  run.executionState === AGENT_EXECUTION_STATES.FAILED) ||
+                isLive;
+              return (
+                <DataTableRow
+                  key={run.preparationRunId}
+                  data-preparation-state={run.executionState}
+                  className={isSelected ? "bg-muted/40" : undefined}
+                >
+                  <DataTableCell tone={DATA_TABLE_CELL_TONES.primary}>
+                    <button
+                      type="button"
+                      className="flex flex-col items-start gap-0.5 text-left"
+                      aria-pressed={isSelected}
+                      onClick={() => setSelectedRunId(run.preparationRunId)}
+                    >
+                      <span className="font-semibold text-foreground">
+                        {run.legalSourceVersion} ·{" "}
+                        {t("pages.complianceRuleSets.attempt")} {run.attempt}
+                      </span>
+                      <span className="text-xs font-normal text-muted-foreground">
+                        {formatLocaleTimestamp(run.createdAt)} ·{" "}
+                        {run.requestedBy === RULE_SET_PREPARATION_SYSTEM_ACTOR
+                          ? t("pages.complianceRuleSets.system")
+                          : run.requestedBy}
+                      </span>
+                    </button>
+                  </DataTableCell>
+                  <DataTableCell tone={DATA_TABLE_CELL_TONES.muted}>
+                    <div className="flex flex-col gap-0.5">
+                      <span>
+                        {localizedPreparationStageLabel(
+                          run.draft?.stage ?? run.claimPhase,
+                        )}
+                      </span>
+                      {run.failureReason ? (
+                        <span className="text-xs text-destructive">
+                          {t(
+                            `pages.complianceRuleSets.failureReasons.${run.failureReason}`,
+                          )}
+                        </span>
+                      ) : null}
+                    </div>
+                  </DataTableCell>
+                  <DataTableCell>
+                    <StatusBadge
+                      tone={EXECUTION_STATUS_TONES[run.executionState]}
+                      label={canonicalExecutionLabel(run.executionState)}
+                    />
+                  </DataTableCell>
+                  <DataTableCell>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button
+                        type="button"
+                        variant={isSelected ? "secondary" : "outline"}
+                        size="sm"
+                        onClick={() => setSelectedRunId(run.preparationRunId)}
+                      >
+                        {t(
+                          isRecoverable
+                            ? "pages.complianceRuleSets.recovery.openRecovery"
+                            : "pages.complianceRuleSets.recovery.openRunDetail",
+                        )}
+                      </Button>
+                      {run.resumable ? (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={
+                            resume.isPending ||
+                            cancel.isPending ||
+                            retry.isPending
+                          }
+                          onClick={() => resume.mutate(run.preparationRunId)}
+                        >
+                          {t(
+                            resume.isPending
+                              ? "pages.complianceRuleSets.resuming"
+                              : "pages.complianceRuleSets.resume",
+                          )}
+                        </Button>
+                      ) : null}
+                      {!run.resumable &&
+                      run.retryable &&
+                      run.executionState === AGENT_EXECUTION_STATES.FAILED ? (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={retry.isPending || cancel.isPending}
+                          onClick={() => retry.mutate(run.preparationRunId)}
+                        >
+                          {t(
+                            retry.isPending
+                              ? "pages.complianceRuleSets.retrying"
+                              : "pages.complianceRuleSets.retry",
+                          )}
+                        </Button>
+                      ) : null}
+                      {isLive ? (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={cancel.isPending || retry.isPending}
+                          aria-busy={
+                            cancel.isPending &&
+                            cancel.variables === run.preparationRunId
+                          }
+                          onClick={() => setConfirmRunId(run.preparationRunId)}
+                        >
+                          {t(
+                            cancel.isPending &&
+                              cancel.variables === run.preparationRunId
+                              ? "pages.complianceRuleSets.cancelling"
+                              : "pages.complianceRuleSets.cancelPreparation",
+                          )}
+                        </Button>
+                      ) : null}
+                      {run.executionState === AGENT_EXECUTION_STATES.SUCCEEDED &&
+                      run.ruleSetVersionId ? (
+                        <Link
+                          className="text-sm font-medium text-primary underline underline-offset-4"
+                          href={`/admin/compliance-rule-sets/${run.ruleSetVersionId}`}
+                        >
+                          {t("pages.complianceRuleSets.viewResult")}
+                        </Link>
+                      ) : null}
+                    </div>
+                  </DataTableCell>
+                </DataTableRow>
+              );
+            })}
+          </TableBody>
+        </DataTable>
+      </div>
+
       {selectedRun ? (
         <>
-          <section className="min-w-0 space-y-3 rounded-lg border border-border p-4">
+          <section className="min-w-0 space-y-3 rounded-xl border border-border bg-card p-4">
             <h3 className="font-semibold">
               {t("pages.complianceRuleSets.sourceAnalysis.runOverviewTitle")}
             </h3>
@@ -381,6 +611,7 @@ export function RuleSetPreparationList({
               </code>
             </details>
           </section>
+
           <div
             role="tablist"
             aria-label={t(
@@ -426,6 +657,7 @@ export function RuleSetPreparationList({
               </button>
             ))}
           </div>
+
           {PREPARATION_SECTIONS.map((section) => (
             <div
               key={section}
@@ -497,6 +729,7 @@ export function RuleSetPreparationList({
           ))}
         </>
       ) : null}
+
       {resume.isError ? (
         <Alert variant="destructive">
           <AlertDescription>
@@ -518,6 +751,7 @@ export function RuleSetPreparationList({
           </AlertDescription>
         </Alert>
       ) : null}
+
       <Dialog
         open={confirmRunId !== null}
         onOpenChange={(open) => {

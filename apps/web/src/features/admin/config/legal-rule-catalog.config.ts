@@ -15,6 +15,7 @@ export const ASSESSMENT_RULE_IMPORT_FILE_ISSUES = {
   INVALID_DOCUMENT: "importFileInvalidDocument",
   WRONG_CATALOG: "importFileWrongCatalog",
   STALE_REVISION: "importFileStaleRevision",
+  DUPLICATE_FILE: "importFileDuplicate",
 } as const;
 // Message keys explaining why a portable import entry was skipped for the selected catalog.
 export const ASSESSMENT_RULE_IMPORT_UNMATCHED_REASON_KEYS = {
@@ -25,11 +26,14 @@ export const ASSESSMENT_RULE_IMPORT_UNMATCHED_REASON_KEYS = {
   [ASSESSMENT_RULE_IMPORT_UNMATCHED_REASONS.AMBIGUOUS]:
     "importUnmatchedAmbiguous",
 } as const;
-// The import dialog moves strictly IDLE -> CHECKING -> CHECKED -> IMPORTING -> DONE; any failure returns to IDLE.
+// The import dialog moves IDLE -> CHECKING -> CHECKED -> IMPORTING -> DONE | PARTIAL -> ACTIVATION_CONFIRMING -> ACTIVATED; file/attestation edits reset to IDLE.
 export const ASSESSMENT_RULE_IMPORT_STAGES = {
   IDLE: "IDLE",
   CHECKING: "CHECKING",
   CHECKED: "CHECKED",
   IMPORTING: "IMPORTING",
   DONE: "DONE",
+  PARTIAL: "PARTIAL",
+  ACTIVATION_CONFIRMING: "ACTIVATION_CONFIRMING",
+  ACTIVATED: "ACTIVATED",
 } as const;

@@ -26,4 +26,7 @@ export type ComplianceRuleSetActiveCardProps = {
 };
 export type ComplianceRuleSetHistoryTableProps = {
   ruleSets: ComplianceRuleSetRow[];
+  activeRuleSetId?: string | null;
+  hasUnresolvedPreparation?: boolean;
+  onReactivate?: (ruleSet: ComplianceRuleSetRow) => void;
 };
