@@ -82,12 +82,11 @@ def production_inventory(directory: Path = FIXTURES) -> dict[str, Any]:
     - Returns metadata only, with no production deployment or model invocation.
     """
     receipt, corpus = load_owner_reviewed_corpus(directory)
-    def rows(name):
-        data = corpus[name]
-        return data["cases"] if isinstance(data, dict) else data
-
-    root = [BenchmarkCase.model_validate(row) for row in rows(ARTIFACTS[0])]
-    p19 = [BenchmarkCase.model_validate(row) for row in rows(ARTIFACTS[1])]
+    root_data, p19_data = corpus[ARTIFACTS[0]], corpus[ARTIFACTS[1]]
+    root_rows = root_data["cases"] if isinstance(root_data, dict) else root_data
+    p19_rows = p19_data["cases"] if isinstance(p19_data, dict) else p19_data
+    root = [BenchmarkCase.model_validate(row) for row in root_rows]
+    p19 = [BenchmarkCase.model_validate(row) for row in p19_rows]
     gold, source = corpus[ARTIFACTS[2]], corpus[ARTIFACTS[3]]
     # Count admission failures without claiming that all owner-reviewed cases are executable.
     root_rejected = sum(bool(validate_benchmark_case_admission(case, require_official_vn=True)) for case in root)
