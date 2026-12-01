@@ -155,3 +155,38 @@ it("projects explicit criterion and obligation descriptions without nested IDs o
     preparationActivityView({ ...input, preparationRunId: null })?.data,
   ).not.toHaveProperty("draft_preview");
 });
+
+it("rejects malformed and JSON-shaped preview fields instead of exposing raw output", () => {
+  const input = {
+    ...event,
+    data: {
+      activity_kind: "SELECTED_RULE_DRAFT_RETURNED",
+      draft_preview: {
+        summary: '{"private":"PRIVATE_JSON"}',
+        requirement_count: -1,
+        assessment_rule_count: 1.5,
+        requirements: ["", "[PRIVATE_ARRAY]", { description: "no title" }],
+        rules: [
+          { title: "Valid rule", description: '{"private":"PRIVATE_BODY"}' },
+        ],
+      },
+    },
+  };
+  expect(preparationActivityView(input)?.data).toMatchObject({
+    draft_preview: {
+      requirements: [],
+      rules: [{ title: "Valid rule" }],
+    },
+  });
+  const preview = preparationActivityView(input)?.data?.draft_preview;
+  expect(preview).not.toHaveProperty("summary");
+  expect(preview).not.toHaveProperty("requirement_count");
+  expect(preview).not.toHaveProperty("assessment_rule_count");
+  expect(JSON.stringify(preview)).not.toContain("PRIVATE_");
+  expect(
+    preparationActivityView({
+      ...input,
+      data: { ...input.data, draft_preview: "not a record" },
+    })?.data,
+  ).not.toHaveProperty("draft_preview");
+});

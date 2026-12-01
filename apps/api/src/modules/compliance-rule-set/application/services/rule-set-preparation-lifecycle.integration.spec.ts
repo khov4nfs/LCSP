@@ -2,6 +2,7 @@ import { fixtureSourceAuthority } from "../../../../../test/support/fixture-sour
 import { pinFixtureRequest } from "../../../../../test/support/pin-legal-graph-fixture.js";
 import { ensureMigratedSchema } from "../../../../../test/support/auth-workspace-test-helpers.js";
 import { randomUUID } from "node:crypto";
+import { AUTH_ACCOUNT_STATUSES, AUTH_USER_ROLES } from "@lcsp/contracts/auth";
 
 import {
   afterAll,
@@ -304,6 +305,41 @@ describeDatabase(
       expect(startCommands - before).toBe(0);
     });
 
+    it.each([
+      [AUTH_USER_ROLES.admin, true],
+      [AUTH_USER_ROLES.customer, false],
+      [AUTH_USER_ROLES.admin, false],
+    ] as const)(
+      "derives metering from the persisted preparation requester: %s (exempt=%s)",
+      async (role, adminMetered) => {
+        const requester = await prisma.user.create({
+          data: {
+            id: randomUUID(),
+            email: `${randomUUID()}@example.test`,
+            role,
+            accessStatus:
+              role === AUTH_USER_ROLES.admin && !adminMetered
+                ? AUTH_ACCOUNT_STATUSES.suspended
+                : AUTH_ACCOUNT_STATUSES.active,
+            passwordHash: "unused",
+            emailVerified: true,
+            failedLoginCount: 0,
+          },
+        });
+        const source = await createLegalSource();
+        await startHistoricalFixture(source.id);
+        const [run] = await runsOf(source.id);
+        await prisma.ruleSetPreparationRun.update({
+          where: { id: run.id },
+          data: { requestedBy: requester.id },
+        });
+        await expect(claimRun(run.id)).resolves.toMatchObject({
+          executionState: "RUNNING",
+          adminMetered,
+        });
+      },
+    );
+
     it("a duplicated preparation command cannot claim a run twice, so one run never bills two models", async () => {
       const source = await createLegalSource();
       await startHistoricalFixture(source.id);
@@ -311,6 +347,7 @@ describeDatabase(
 
       await expect(claimRun(run.id)).resolves.toMatchObject({
         executionState: "RUNNING",
+        adminMetered: false,
       });
       await expectRefusal(
         claimRun(run.id),
