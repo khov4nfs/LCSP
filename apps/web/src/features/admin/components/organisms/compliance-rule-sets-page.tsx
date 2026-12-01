@@ -19,7 +19,6 @@ import {
   COMPLIANCE_RULE_SET_VIEWS,
   type ComplianceRuleSetView,
 } from "../../config/rule-set-lifecycle.config";
-import type { ComplianceRuleSetRow } from "../../types/compliance-rule-sets.types";
 import { AdminPageHeader } from "../molecules/admin-page-header";
 import { ComplianceRuleSetActiveCard } from "../molecules/compliance-rule-set-active-card";
 import { ComplianceRuleSetHistoryTable } from "./compliance-rule-set-history-table";
@@ -104,8 +103,9 @@ function ComplianceRuleSetsContent({
   const activeView = selectedView ?? queryDerivedView;
 
   const history = useComplianceRuleSetHistoryQuery();
-  const [reactivateTarget, setReactivateTarget] =
-    useState<ComplianceRuleSetRow | null>(null);
+  const [reactivateTargetId, setReactivateTargetId] = useState<string | null>(
+    null,
+  );
 
   if (history.isPending) return <Skeleton className="h-72 w-full" />;
   if (history.isError)
@@ -123,6 +123,11 @@ function ComplianceRuleSetsContent({
   const active = history.data.ruleSets.find(
     (item) => item.lifecycleState === ARTIFACT_LIFECYCLE_STATES.ACTIVE,
   );
+  const reactivateTarget = reactivateTargetId
+    ? (history.data.ruleSets.find(
+        (item) => item.ruleSetVersionId === reactivateTargetId,
+      ) ?? null)
+    : null;
   const activeCount = history.data.ruleSets.filter(
     (item) => item.lifecycleState === ARTIFACT_LIFECYCLE_STATES.ACTIVE,
   ).length;
@@ -333,7 +338,7 @@ function ComplianceRuleSetsContent({
               ruleSets={history.data.ruleSets}
               activeRuleSetId={active?.ruleSetVersionId ?? null}
               hasUnresolvedPreparation={hasUnresolvedPreparation}
-              onReactivate={setReactivateTarget}
+              onReactivate={(row) => setReactivateTargetId(row.ruleSetVersionId)}
             />
           </section>
         </div>
@@ -342,7 +347,7 @@ function ComplianceRuleSetsContent({
       <RuleSetReactivationDialog
         open={reactivateTarget !== null}
         onOpenChange={(open) => {
-          if (!open) setReactivateTarget(null);
+          if (!open) setReactivateTargetId(null);
         }}
         targetRuleSet={reactivateTarget}
         activeRuleSet={active}

@@ -2,7 +2,10 @@
 
 import { useRef, useState } from "react";
 import { AGENT_EXECUTION_STATES as A } from "@lcsp/contracts/assessment";
-import { preparationRuleBatchSchema } from "@lcsp/contracts/legal-rule-catalog";
+import {
+  LEGAL_RULE_CATALOG_ERRORS,
+  preparationRuleBatchSchema,
+} from "@lcsp/contracts/legal-rule-catalog";
 import { StatusBadge } from "@/components/atoms/status-badge";
 import {
   COLLECTION_METRIC_TONES,
@@ -165,6 +168,15 @@ export function LegalRuleCatalogBatch({
                     </span>
                   ) : null}
                 </div>
+                {item.failureCode ===
+                LEGAL_RULE_CATALOG_ERRORS.SCOPE_REVIEW_REQUIRED ? (
+                  <p
+                    className="text-xs text-destructive"
+                    data-testid="batch-scope-review-blocked"
+                  >
+                    {t("batchScopeReviewBlockedNote")}
+                  </p>
+                ) : null}
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <Button

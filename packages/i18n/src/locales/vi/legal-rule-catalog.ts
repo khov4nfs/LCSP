@@ -291,6 +291,8 @@ export const viLegalRuleCatalog: LegalRuleCatalogMessages = {
     "Hãy kiểm tra điều kiện áp dụng của yêu cầu pháp lý.",
   importErrorIneligible: "Một rule trong file không đủ điều kiện chuẩn bị.",
   importErrorNotFound: "Một rule trong file không thuộc catalog này.",
+  importErrorScopeReviewRequired:
+    "Bị chặn bởi kiểm tra thẩm quyền phạm vi trên máy chủ. Theo phạm vi cố định DEVELOPMENT_ONLY (LCSP-424), hãy nhập lý do tự xác nhận hợp lệ hoặc hoàn tất duyệt bắt buộc trước khi import.",
   importErrorGeneric: "Yêu cầu import thất bại.",
   scopeAuthAction: "Duyệt phạm vi",
   scopeAuthTitle: "Phê duyệt ngữ nghĩa phạm vi",
@@ -382,17 +384,26 @@ export const viLegalRuleCatalog: LegalRuleCatalogMessages = {
   importPartialTitle: "Đã hoàn tất một phần khi import nhiều tệp",
   importPartialNotice:
     "Từng tài liệu được ghi tuần tự lên máy chủ. Đã lưu {committed} tài liệu trước khi xảy ra lỗi; các tệp còn lại đã dừng và các tệp trước đó không tự hoàn tác.",
+  importPartialRevisionDrift:
+    "Import tuần tự đã dừng an toàn vì phiên bản danh mục hoặc revision dự kiến không còn khớp lần kiểm tra thử. Đã giữ nguyên {committed} tệp đã lưu; hãy kiểm tra thử lại trước khi tiếp tục.",
   importStaleCheckTitle: "Kết quả kiểm tra thử đã cũ",
   importStaleCheckDescription:
     "Phiên bản danh mục, tệp đầu vào hoặc tự xác thực đã thay đổi sau lần kiểm tra thử. Hãy chạy lại Kiểm tra JSON trước khi import.",
   importStaleActivationTitle: "Trạng thái danh mục đã thay đổi trước khi xác nhận",
   importStaleActivationDescription:
     "Phiên bản danh mục hoặc Bộ quy tắc đang hoạt động đã thay đổi sau khi mở màn hình xác nhận. Hãy kiểm tra lại trước khi kích hoạt.",
+  importPreOpenStaleTitle: "Danh mục hoặc kết quả đã thay đổi sau khi import",
+  importPreOpenStaleDescription:
+    "Phiên bản danh mục hoặc kết quả quy tắc hiện hành không còn khớp với bản import. Hãy kiểm tra lại danh mục trước khi mở xác nhận kích hoạt.",
   importPinnedCatalogLabel: "Phiên bản đã ghim",
-  importProvenanceBadgeOfficial: "Nguồn Công báo Việt Nam chính thức",
-  importProvenanceBadgeWarning: "Nguồn chưa xác minh thuộc Công báo chính thức",
+  importProvenancePending: "Chưa xác minh — chờ máy chủ kiểm tra",
+  importProvenanceServerValidated:
+    "Máy chủ đã xác thực schema và nguồn (kiểm tra nguồn Công báo Việt Nam chính thức & SHA-256 được thực thi trên máy chủ khi kích hoạt)",
+  importProvenanceRejected: "Bị máy chủ từ chối",
   importNoAgentExecutionNote:
     "Import JSON chỉ lưu kết quả quy tắc hợp lệ để rà soát; không chạy AI agent và không tự kích hoạt Bộ quy tắc.",
+  batchScopeReviewBlockedNote:
+    "Bị chặn bởi điều kiện phạm vi LCSP-424 (phạm vi cố định DEVELOPMENT_ONLY; màn hình Duyệt phạm vi độc lập đã gỡ bỏ — hãy Tạo lại hoặc xử lý yêu cầu duyệt độc lập).",
   workflowStaleActivationNotice:
     "Phiên bản danh mục, Bộ quy tắc đang hoạt động hoặc kết quả quy tắc đã chọn vừa thay đổi. Hãy quay lại danh mục và chọn lại.",
   batchCancelConfirmTitle: "Hủy lượt chạy chuẩn bị quy tắc này?",

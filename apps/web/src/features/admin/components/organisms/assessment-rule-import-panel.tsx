@@ -3,7 +3,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, FormProvider, useForm, useWatch } from "react-hook-form";
-import type { LegalRuleActivationResult } from "@lcsp/contracts/legal-rule-catalog";
+import type {
+  LegalRuleActivationResult,
+  LegalRuleListItem,
+} from "@lcsp/contracts/legal-rule-catalog";
 import {
   StatusBadge,
   STATUS_BADGE_TONES,
@@ -37,11 +40,13 @@ import { catalogMessage as t } from "../../utils/legal-rule-catalog-message";
 import {
   buildImportCheckSnapshotKey,
   buildSelectedActivationManifest,
-  classifyLegalCorpusProvenance,
   collectImportedCandidates,
   hasImportActivationSnapshotDrifted,
-  LEGAL_PROVENANCE_STATES,
+  IMPORT_PROVENANCE_STATUSES,
+  isPreOpenImportActivationStale,
   parseAssessmentRuleImportBatch,
+  resolveImportProvenanceStatus,
+  shouldHaltSequentialImportOnRevision,
   type ImportActivationSnapshot,
 } from "../../utils/m19-import-activation-state";
 import { AssessmentRuleImportFileRow } from "../molecules/assessment-rule-import-file-row";
@@ -71,16 +76,20 @@ export function AssessmentRuleImportPanel({
   catalogId,
   catalogRevision,
   legalSourceVersionId = null,
+  activeRuleSetVersionId = null,
   activeRuleSetVersion,
   activeRuleSetCount,
+  liveRules,
   onClose,
   onBusyChange,
 }: {
   catalogId: string;
   catalogRevision: number;
   legalSourceVersionId?: string | null;
+  activeRuleSetVersionId?: string | null;
   activeRuleSetVersion?: string | null;
   activeRuleSetCount?: number | null;
+  liveRules?: readonly LegalRuleListItem[];
   onClose: () => void;
   onBusyChange?: (busy: boolean) => void;
 }) {
@@ -106,6 +115,12 @@ export function AssessmentRuleImportPanel({
     key: string;
     catalogRevision: number;
   } | null>(null);
+  const [preImportCatalogRevision, setPreImportCatalogRevision] = useState<
+    number | null
+  >(null);
+  const [partialHaltReason, setPartialHaltReason] = useState<
+    "ERROR" | "REVISION_DRIFT" | null
+  >(null);
   const [selectedRuleIds, setSelectedRuleIds] = useState<Set<string>>(
     new Set(),
   );
@@ -115,6 +130,12 @@ export function AssessmentRuleImportPanel({
   const [activationResult, setActivationResult] =
     useState<LegalRuleActivationResult | null>(null);
   const chooseSequenceRef = useRef(0);
+  const inFlightRunRef = useRef(false);
+  const inFlightActivateRef = useRef(false);
+  const pendingActivationKeyRef = useRef<{
+    fingerprint: string;
+    idempotencyKey: string;
+  } | null>(null);
 
   const parsed = useMemo(
     () =>
@@ -145,22 +166,6 @@ export function AssessmentRuleImportPanel({
     ],
   );
 
-  const provenanceState = useMemo(() => {
-    const docIds = parsed.flatMap((entry) =>
-      entry.ok
-        ? entry.request.items.flatMap((item) => [
-            ...item.legalRequirements.flatMap((req) =>
-              req.sourceRefs.map((src) => src.documentId),
-            ),
-            ...item.assessmentRules.flatMap((rule) =>
-              rule.sourceRefs.map((src) => src.documentId),
-            ),
-          ])
-        : [],
-    );
-    return classifyLegalCorpusProvenance(docIds);
-  }, [parsed]);
-
   const allReady = parsed.length > 0 && parsed.every((item) => item.ok);
   const isCheckFresh =
     stage === STAGES.CHECKED &&
@@ -179,6 +184,17 @@ export function AssessmentRuleImportPanel({
     (item) => item.kind === "ERROR",
   );
 
+  const provenanceStatus = resolveImportProvenanceStatus({
+    hasParsedReady: allReady,
+    hasServerValidatedResult:
+      isCheckFresh ||
+      stage === STAGES.DONE ||
+      stage === STAGES.PARTIAL ||
+      stage === STAGES.ACTIVATION_CONFIRMING ||
+      stage === STAGES.ACTIVATED,
+    hasServerError: hasFailedOutcome,
+  });
+
   const importedSummary = useMemo(
     () => collectImportedCandidates(outcomes),
     [outcomes],
@@ -193,20 +209,48 @@ export function AssessmentRuleImportPanel({
     [importedSummary.candidates, selectedRuleIds],
   );
 
+  const isPreOpenActivationStale = useMemo(
+    () =>
+      (stage === STAGES.DONE || stage === STAGES.PARTIAL) &&
+      importedSummary.eligibleCount > 0 &&
+      isPreOpenImportActivationStale({
+        preImportCatalogRevision:
+          preImportCatalogRevision ??
+          checkedSnapshot?.catalogRevision ??
+          catalogRevision,
+        committedCatalogRevision: importedSummary.committedRevision,
+        liveCatalogRevision: catalogRevision,
+        liveRules,
+        resultsManifest: selectedManifest.resultsManifest,
+      }),
+    [
+      stage,
+      importedSummary.eligibleCount,
+      importedSummary.committedRevision,
+      preImportCatalogRevision,
+      checkedSnapshot?.catalogRevision,
+      catalogRevision,
+      liveRules,
+      selectedManifest.resultsManifest,
+    ],
+  );
+
   const isActivationStale = useMemo(
     () =>
       stage === STAGES.ACTIVATION_CONFIRMING &&
       hasImportActivationSnapshotDrifted(activationSnapshot, {
         catalogId,
         catalogRevision,
-        activeRuleSetVersion: activeRuleSetVersion ?? null,
+        activeRuleSetVersionId: activeRuleSetVersionId ?? null,
+        liveRules,
       }),
     [
       stage,
       activationSnapshot,
       catalogId,
       catalogRevision,
-      activeRuleSetVersion,
+      activeRuleSetVersionId,
+      liveRules,
     ],
   );
 
@@ -223,10 +267,13 @@ export function AssessmentRuleImportPanel({
     setStage((current) => (current === STAGES.IDLE ? current : STAGES.IDLE));
     setOutcomes({});
     setCheckedSnapshot(null);
+    setPreImportCatalogRevision(null);
+    setPartialHaltReason(null);
     setSelectedRuleIds(new Set());
     setCommittedCount(0);
     setActivationSnapshot(null);
     setActivationResult(null);
+    pendingActivationKeyRef.current = null;
   }
 
   /**
@@ -252,29 +299,35 @@ export function AssessmentRuleImportPanel({
     setStage(STAGES.IDLE);
     setOutcomes({});
     setCheckedSnapshot(null);
+    setPreImportCatalogRevision(null);
+    setPartialHaltReason(null);
     setSelectedRuleIds(new Set());
     setCommittedCount(0);
     setActivationSnapshot(null);
     setActivationResult(null);
+    pendingActivationKeyRef.current = null;
     form.setValue("documents", chosen, { shouldValidate: true });
   }
 
   /**
    * Business purpose: Execute validated documents sequentially against the import API in either `dryRun` preview or sequential write mode.
    * Business rules:
+   * - Guards synchronous double-clicks with `inFlightRunRef`.
    * - `dryRun: true` requires no prior check and binds `checkedSnapshot` when every document passes.
-   * - `dryRun: false` requires fresh `checkedSnapshot`, tracks sequential `runningRevision` across multi-file writes, and transitions to `PARTIAL` when earlier files persisted before a subsequent error.
+   * - `dryRun: false` requires fresh `checkedSnapshot`, halts cleanly on revision drift (`shouldHaltSequentialImportOnRevision`) even for portable files without rewriting `expectedCatalogRevision`, and transitions to `PARTIAL` when earlier files committed.
    * Execution flow:
    * 1. Enter `CHECKING` or `IMPORTING` and clear prior outcomes/selections.
    * 2. Submit each ready document sequentially with explicit attestation and live revision guard.
    * 3. Transition to `CHECKED`, `DONE`, `PARTIAL`, or `IDLE` faithfully matching server persistence.
    * Failure cases:
-   * - Any file error in dry-run returns to `IDLE`; any write error after >=1 persisted commit enters `PARTIAL`.
+   * - Any file error in dry-run returns to `IDLE`; any write error or mid-sequence revision drift after >=1 commit enters `PARTIAL`.
    * Side effects:
    * - Dry-run writes nothing; write mode commits prepared rule revisions sequentially per document.
    */
   async function run(dryRun: boolean) {
+    if (inFlightRunRef.current) return;
     if (!dryRun && (!isCheckFresh || !checkedSnapshot)) return;
+    inFlightRunRef.current = true;
     setStage(dryRun ? STAGES.CHECKING : STAGES.IMPORTING);
     const next: Record<number, AssessmentRuleImportOutcome> = {};
     setOutcomes({});
@@ -282,64 +335,82 @@ export function AssessmentRuleImportPanel({
     setCommittedCount(0);
     setActivationSnapshot(null);
     setActivationResult(null);
+    pendingActivationKeyRef.current = null;
+    if (!dryRun && checkedSnapshot) {
+      setPreImportCatalogRevision(checkedSnapshot.catalogRevision);
+    }
+    setPartialHaltReason(null);
     let failed = false;
+    let haltReason: "ERROR" | "REVISION_DRIFT" = "ERROR";
     let committedDocs = 0;
     let runningRevision = checkedSnapshot?.catalogRevision ?? catalogRevision;
 
-    for (const [index, item] of parsed.entries()) {
-      if (!item.ok) continue;
-      if (
-        !dryRun &&
-        item.request.expectedCatalogRevision !== undefined &&
-        item.request.expectedCatalogRevision !== runningRevision
-      ) {
-        failed = true;
-        next[index] = {
-          kind: "ERROR",
-          message: t(ISSUES.STALE_REVISION),
-        };
-        setOutcomes({ ...next });
-        break;
-      }
-      try {
-        const result = await importer.mutateAsync({
-          ...withSelfAttestation(item.request, form.getValues()),
-          dryRun,
-        });
-        next[index] = { kind: "RESULT", result };
-        if (!dryRun) {
-          runningRevision = result.catalogRevision;
-          committedDocs += 1;
-          setCommittedCount(committedDocs);
-        }
-      } catch (error: unknown) {
-        failed = true;
-        next[index] = {
-          kind: "ERROR",
-          message: assessmentRuleImportErrorMessage(error),
-        };
-        if (!dryRun) {
+    try {
+      for (const [index, item] of parsed.entries()) {
+        if (!item.ok) continue;
+        if (
+          !dryRun &&
+          checkedSnapshot &&
+          shouldHaltSequentialImportOnRevision({
+            fileIndex: index,
+            checkedCatalogRevision: checkedSnapshot.catalogRevision,
+            runningRevision,
+            itemExpectedCatalogRevision: item.request.expectedCatalogRevision,
+          })
+        ) {
+          failed = true;
+          haltReason = "REVISION_DRIFT";
+          next[index] = {
+            kind: "ERROR",
+            message: t(ISSUES.STALE_REVISION),
+          };
           setOutcomes({ ...next });
           break;
         }
+        try {
+          const result = await importer.mutateAsync({
+            ...withSelfAttestation(item.request, form.getValues()),
+            dryRun,
+          });
+          next[index] = { kind: "RESULT", result };
+          if (!dryRun) {
+            runningRevision = result.catalogRevision;
+            committedDocs += 1;
+            setCommittedCount(committedDocs);
+          }
+        } catch (error: unknown) {
+          failed = true;
+          haltReason = "ERROR";
+          next[index] = {
+            kind: "ERROR",
+            message: assessmentRuleImportErrorMessage(error),
+          };
+          if (!dryRun) {
+            setOutcomes({ ...next });
+            break;
+          }
+        }
+        setOutcomes({ ...next });
       }
-      setOutcomes({ ...next });
-    }
 
-    if (dryRun) {
-      setCheckedSnapshot(
-        failed ? null : { key: checkSnapshotKey, catalogRevision },
-      );
-      setStage(failed ? STAGES.IDLE : STAGES.CHECKED);
-      return;
-    }
+      if (dryRun) {
+        setCheckedSnapshot(
+          failed ? null : { key: checkSnapshotKey, catalogRevision },
+        );
+        setStage(failed ? STAGES.IDLE : STAGES.CHECKED);
+        return;
+      }
 
-    if (failed) {
-      setCheckedSnapshot(null);
-      setStage(committedDocs > 0 ? STAGES.PARTIAL : STAGES.IDLE);
-      return;
+      if (failed) {
+        setCheckedSnapshot(null);
+        setPartialHaltReason(haltReason);
+        setStage(committedDocs > 0 ? STAGES.PARTIAL : STAGES.IDLE);
+        return;
+      }
+      setStage(STAGES.DONE);
+    } finally {
+      inFlightRunRef.current = false;
     }
-    setStage(STAGES.DONE);
   }
 
   /**
@@ -392,19 +463,37 @@ export function AssessmentRuleImportPanel({
   function openActivationReview() {
     if (
       selectedManifest.resultsManifest.length === 0 ||
-      importedSummary.committedRevision === null
+      importedSummary.committedRevision === null ||
+      isPreOpenActivationStale
     ) {
       return;
     }
     activate.reset();
+    const fingerprint = JSON.stringify({
+      catalogId,
+      committedRevision: importedSummary.committedRevision,
+      activeRuleSetVersionId: activeRuleSetVersionId ?? null,
+      resultsManifest: selectedManifest.resultsManifest,
+    });
+    const reusedKey =
+      pendingActivationKeyRef.current?.fingerprint === fingerprint
+        ? pendingActivationKeyRef.current.idempotencyKey
+        : null;
+    const idempotencyKey = reusedKey ?? crypto.randomUUID();
+    pendingActivationKeyRef.current = { fingerprint, idempotencyKey };
     setActivationSnapshot({
       catalogId,
+      preImportCatalogRevision:
+        preImportCatalogRevision ??
+        checkedSnapshot?.catalogRevision ??
+        catalogRevision,
       openedAtCatalogRevision: catalogRevision,
       committedCatalogRevision: importedSummary.committedRevision,
+      activeRuleSetVersionId: activeRuleSetVersionId ?? null,
       activeRuleSetVersion: activeRuleSetVersion ?? null,
       resultsManifest: selectedManifest.resultsManifest,
       totalAssessmentRules: selectedManifest.totalAssessmentRules,
-      idempotencyKey: crypto.randomUUID(),
+      idempotencyKey,
     });
     setStage(STAGES.ACTIVATION_CONFIRMING);
   }
@@ -412,25 +501,34 @@ export function AssessmentRuleImportPanel({
   /**
    * Business purpose: Confirm activation using strictly the pinned immutable confirmation snapshot unless live state drifted.
    * Business rules:
+   * - Guards synchronous double-clicks with `inFlightActivateRef`.
    * - Blocks submission when `activationSnapshot` is missing or `isActivationStale` is true.
    * - Reuses the pinned `idempotencyKey` and `committedCatalogRevision` on network retry without invoking any preparation agent.
-   * Execution flow: 1. Validate snapshot freshness. 2. POST `/assessment-rules/activate`. 3. Record result and transition to `ACTIVATED`.
-   * Failure cases: Rejections retain the snapshot and surface the error alert.
+   * Execution flow: 1. Validate snapshot freshness and lock mutex. 2. POST `/assessment-rules/activate`. 3. Record result, clear pending key, and transition to `ACTIVATED`.
+   * Failure cases: Rejections retain the snapshot and `pendingActivationKeyRef` for idempotent retry and surface the error alert.
    * Side effects: Publishes a new ACTIVE Rule Set on the backend.
    */
   async function confirmImportedActivation() {
-    if (!activationSnapshot || isActivationStale) return;
-    const res = await activate
-      .mutateAsync({
-        expectedRevision: activationSnapshot.committedCatalogRevision,
-        idempotencyKey: activationSnapshot.idempotencyKey,
-        results: activationSnapshot.resultsManifest,
-      })
-      .catch(() => null);
-    if (res) {
-      setActivationResult(res);
-      setStage(STAGES.ACTIVATED);
-      setActivationSnapshot(null);
+    if (inFlightActivateRef.current || !activationSnapshot || isActivationStale) {
+      return;
+    }
+    inFlightActivateRef.current = true;
+    try {
+      const res = await activate
+        .mutateAsync({
+          expectedRevision: activationSnapshot.committedCatalogRevision,
+          idempotencyKey: activationSnapshot.idempotencyKey,
+          results: activationSnapshot.resultsManifest,
+        })
+        .catch(() => null);
+      if (res) {
+        setActivationResult(res);
+        setStage(STAGES.ACTIVATED);
+        setActivationSnapshot(null);
+        pendingActivationKeyRef.current = null;
+      }
+    } finally {
+      inFlightActivateRef.current = false;
     }
   }
 
@@ -498,8 +596,10 @@ export function AssessmentRuleImportPanel({
   return (
     <FormProvider {...form}>
       <form
-        className="min-w-0 space-y-5 p-6"
-        onSubmit={form.handleSubmit(() => run(true))}
+        className="min-w-0 space-y-5 p-4 sm:p-6"
+        onSubmit={(event) => {
+          void form.handleSubmit(() => run(true))(event);
+        }}
         data-component="AssessmentRuleImportPanel"
       >
         <div className="grid gap-4 md:grid-cols-2">
@@ -599,17 +699,23 @@ export function AssessmentRuleImportPanel({
           <span className="text-muted-foreground">
             {t("importNoAgentExecutionNote")}
           </span>
-          {provenanceState !== LEGAL_PROVENANCE_STATES.UNKNOWN ? (
+          {provenanceStatus !== IMPORT_PROVENANCE_STATUSES.NONE ? (
             <StatusBadge
               tone={
-                provenanceState === LEGAL_PROVENANCE_STATES.OFFICIAL_CONG_BAO
-                  ? STATUS_BADGE_TONES.success
-                  : STATUS_BADGE_TONES.warning
+                provenanceStatus === IMPORT_PROVENANCE_STATUSES.SERVER_VALIDATED
+                  ? STATUS_BADGE_TONES.info
+                  : provenanceStatus ===
+                      IMPORT_PROVENANCE_STATUSES.SERVER_REJECTED
+                    ? STATUS_BADGE_TONES.danger
+                    : STATUS_BADGE_TONES.warning
               }
               label={
-                provenanceState === LEGAL_PROVENANCE_STATES.OFFICIAL_CONG_BAO
-                  ? t("importProvenanceBadgeOfficial")
-                  : t("importProvenanceBadgeWarning")
+                provenanceStatus === IMPORT_PROVENANCE_STATUSES.SERVER_VALIDATED
+                  ? t("importProvenanceServerValidated")
+                  : provenanceStatus ===
+                      IMPORT_PROVENANCE_STATUSES.SERVER_REJECTED
+                    ? t("importProvenanceRejected")
+                    : t("importProvenancePending")
               }
             />
           ) : null}
@@ -871,10 +977,19 @@ export function AssessmentRuleImportPanel({
           <Alert variant="destructive" data-testid="import-partial-alert">
             <AlertTitle>{t("importPartialTitle")}</AlertTitle>
             <AlertDescription>
-              {t("importPartialNotice").replace(
-                "{committed}",
-                String(committedCount),
-              )}
+              {(partialHaltReason === "REVISION_DRIFT"
+                ? t("importPartialRevisionDrift")
+                : t("importPartialNotice")
+              ).replace("{committed}", String(committedCount))}
+            </AlertDescription>
+          </Alert>
+        ) : null}
+
+        {isPreOpenActivationStale ? (
+          <Alert variant="destructive" data-testid="import-pre-open-stale-alert">
+            <AlertTitle>{t("importPreOpenStaleTitle")}</AlertTitle>
+            <AlertDescription>
+              {t("importPreOpenStaleDescription")}
             </AlertDescription>
           </Alert>
         ) : null}
@@ -933,7 +1048,8 @@ export function AssessmentRuleImportPanel({
                   type="button"
                   disabled={
                     selectedManifest.resultsManifest.length === 0 ||
-                    importedSummary.committedRevision === null
+                    importedSummary.committedRevision === null ||
+                    isPreOpenActivationStale
                   }
                   onClick={openActivationReview}
                 >

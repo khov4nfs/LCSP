@@ -476,19 +476,19 @@ export function ComplianceRuleSetResultPage({
         }}
       >
         <DialogContent
-          className="max-h-dvh overflow-y-auto sm:max-w-5xl"
+          className="max-h-dvh overflow-hidden p-0 sm:max-w-5xl"
           data-figma-node="1662:7704"
         >
-          <DialogHeader className="border-b border-border/70 pb-4">
-            <DialogTitle>
+          <DialogHeader className="shrink-0 border-b border-border/70 px-4 py-3 pr-12 sm:px-6 sm:py-5 sm:pr-14">
+            <DialogTitle className="text-lg sm:text-2xl">
               {t("pages.complianceRuleSets.result.reviewLegalExcerpts")}
             </DialogTitle>
-            <DialogDescription>
+            <DialogDescription className="text-xs sm:text-sm">
               {reviewedRequirement?.title ?? ruleSet.version}
             </DialogDescription>
           </DialogHeader>
           {reviewedRequirement ? (
-            <div className="space-y-4 py-2">
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5">
               <Alert>
                 <AlertDescription>
                   {t(

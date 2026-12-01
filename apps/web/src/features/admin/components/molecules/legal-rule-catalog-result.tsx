@@ -632,8 +632,8 @@ export function LegalRuleResultDialog({
         if (!open) onClose();
       }}
     >
-      <DialogContent className="max-h-dvh overflow-y-auto sm:max-w-6xl">
-        <DialogHeader className="flex flex-col gap-1.5 border-b border-border/70 bg-muted/30 px-6 py-5 pr-14">
+      <DialogContent className="max-h-dvh overflow-hidden p-0 sm:max-w-6xl">
+        <DialogHeader className="flex flex-col gap-1.5 shrink-0 border-b border-border/70 bg-muted/30 px-4 py-4 pr-12 sm:px-6 sm:py-5 sm:pr-14">
           <DialogTitle className="text-xl font-bold tracking-tight text-foreground">
             {t("viewResult")}
           </DialogTitle>
@@ -641,12 +641,13 @@ export function LegalRuleResultDialog({
             {t("outcomeNotice")}
           </DialogDescription>
         </DialogHeader>
+        <div className="min-h-0 flex-1 overflow-y-auto">
         {history.isPending ? (
-          <div className="p-6">
+          <div className="p-4 sm:p-6">
             <p role="status">{t("loading")}</p>
           </div>
         ) : history.isError ? (
-          <div className="p-6">
+          <div className="p-4 sm:p-6">
             <Alert variant="destructive">
               <AlertDescription>{t("error")}</AlertDescription>
             </Alert>
@@ -1090,15 +1091,16 @@ export function LegalRuleResultDialog({
             )}
           </div>
         )}
+        </div>
         <Dialog open={confirming} onOpenChange={setConfirming}>
-          <DialogContent className="sm:max-w-md">
-            <DialogHeader className="flex flex-col gap-1.5 border-b border-border/70 pb-4">
+          <DialogContent className="max-h-dvh overflow-hidden p-0 sm:max-w-md">
+            <DialogHeader className="flex flex-col gap-1.5 shrink-0 border-b border-border/70 px-4 py-4 pr-12 sm:px-6 sm:py-5 sm:pr-14">
               <DialogTitle>{t("regenerate")}</DialogTitle>
               <DialogDescription>
                 {t("regenerateDescription")}
               </DialogDescription>
             </DialogHeader>
-            <div className="space-y-4 p-6">
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 sm:p-6">
               <p className="text-sm">{t("samePins")}</p>
               <div className="flex items-center gap-2">
                 <Checkbox

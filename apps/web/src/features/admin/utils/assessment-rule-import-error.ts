@@ -50,6 +50,8 @@ export function assessmentRuleImportErrorMessage(error: unknown): string {
       return t("importErrorIneligible");
     case E.NOT_FOUND:
       return t("importErrorNotFound");
+    case E.SCOPE_REVIEW_REQUIRED:
+      return t("importErrorScopeReviewRequired");
     default:
       return t("importErrorGeneric");
   }

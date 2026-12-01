@@ -1035,8 +1035,10 @@ export function LegalRuleCatalogWorkflow({
           catalogId={catalogId}
           catalogRevision={rules.data.catalogRevision}
           legalSourceVersionId={currentCatalog?.legalSourceVersionId ?? null}
+          activeRuleSetVersionId={currentActiveRuleSet?.ruleSetVersionId ?? null}
           activeRuleSetVersion={currentActiveRuleSet?.version ?? null}
           activeRuleSetCount={currentActiveRuleSet?.assessmentRuleCount ?? null}
+          liveRules={rules.data.items}
         />
       ) : null}
       {pickerOpen && catalogId ? (

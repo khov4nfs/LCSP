@@ -761,6 +761,9 @@ export type PagesMessages = {
       versionHistoryTitle: string;
       currentActiveTag: string;
       historicalTag: string;
+      newActiveTag: string;
+      supersededPreviousTag: string;
+      auditEventLabel: string;
       confirmButton: string;
       confirming: string;
       reasonLabel: string;

@@ -18,30 +18,15 @@ type AssessmentRuleImportDocumentInput =
 type LegalRuleActivationResultInput =
   LegalRuleActivationRequest["results"][number];
 
-/**
- * Approved Vietnamese Công báo corpus numbers synchronized with
- * `apps/api/src/modules/legal-source/domain/official-legal-authority.ts`.
- */
-export const OFFICIAL_VN_CONG_BAO_DOCUMENT_NUMBERS = [
-  "134-2025-QH15",
-  "71-2025-QH15",
-  "142-2026-ND-CP",
-  "33-2026-QD-TTg",
-  "05-2026-TT-BKHCN",
-  "1671-QD-TTg",
-  "91-2025-QH15",
-  "356-2025-ND-CP",
-  "116-2025-QH15",
-] as const;
-
-export const LEGAL_PROVENANCE_STATES = {
-  OFFICIAL_CONG_BAO: "OFFICIAL_CONG_BAO",
-  UNVERIFIED_OR_SYNTHETIC: "UNVERIFIED_OR_SYNTHETIC",
-  UNKNOWN: "UNKNOWN",
+export const IMPORT_PROVENANCE_STATUSES = {
+  NONE: "NONE",
+  UNVERIFIED_PENDING_SERVER: "UNVERIFIED_PENDING_SERVER",
+  SERVER_VALIDATED: "SERVER_VALIDATED",
+  SERVER_REJECTED: "SERVER_REJECTED",
 } as const;
 
-export type LegalProvenanceState =
-  (typeof LEGAL_PROVENANCE_STATES)[keyof typeof LEGAL_PROVENANCE_STATES];
+export type ImportProvenanceStatus =
+  (typeof IMPORT_PROVENANCE_STATUSES)[keyof typeof IMPORT_PROVENANCE_STATUSES];
 
 export interface ImportedActivationCandidate {
   ruleId: string;
@@ -63,8 +48,10 @@ export interface ImportedCandidatesSummary {
 
 export interface ImportActivationSnapshot {
   catalogId: string;
+  preImportCatalogRevision: number;
   openedAtCatalogRevision: number;
   committedCatalogRevision: number;
+  activeRuleSetVersionId: string | null;
   activeRuleSetVersion: string | null;
   resultsManifest: LegalRuleActivationResultInput[];
   totalAssessmentRules: number;
@@ -76,26 +63,6 @@ export interface WorkflowActivationSnapshot {
   expectedRevision: number;
   activeRuleSetVersionId: string | null;
   items: LegalRuleActivationResultInput[];
-}
-
-/**
- * Business purpose: Normalize legal document identifiers or citation strings for canonical matching against Công báo corpus document numbers.
- *
- * Business rules:
- * - Uppercases text and collapses spaces, slashes, and underscores into single hyphens so `134/2025/QH15` and `134-2025-QH15` normalize identically.
- *
- * Execution flow:
- * 1. Trim whitespace and convert to uppercase.
- * 2. Replace contiguous separators with hyphens.
- *
- * Failure cases:
- * - Empty input returns empty string cleanly.
- *
- * Side effects:
- * - Pure string transformation; no side effects.
- */
-function normalizeLegalDocumentToken(value: string): string {
-  return value.trim().toUpperCase().replace(/[\s/_]+/g, "-");
 }
 
 /**
@@ -285,17 +252,162 @@ export function buildSelectedActivationManifest(
 }
 
 /**
- * Business purpose: Detect whether live catalog or Rule Set state drifted after the Admin opened import activation confirmation.
+ * Business purpose: Determine whether sequential multi-file import must halt before sending document `index` due to revision divergence.
  *
  * Business rules:
- * - Changing `catalogId`, changing `activeRuleSetVersion`, or advancing `catalogRevision` past the committed import revision invalidates confirmation.
+ * - Never rewrites `expectedCatalogRevision` locally when `runningRevision` diverges.
+ * - Any explicit `expectedCatalogRevision` differing from `runningRevision` fails immediately.
+ * - After the first file commits (`index > 0`), any shift in server `runningRevision` away from the dry-run `checkedCatalogRevision` halts remaining files (even portable files without `expectedCatalogRevision`) so Admin must re-verify against the updated catalog state.
  *
  * Execution flow:
- * 1. Compare pinned snapshot fields against live props.
- * 2. Return true when any mismatch indicates concurrent background mutation.
+ * 1. Check whether `itemExpectedCatalogRevision` conflicts with `runningRevision`.
+ * 2. For subsequent files (`index > 0`), verify `runningRevision` still equals `checkedCatalogRevision`.
  *
  * Failure cases:
- * - Pure comparison; never throws.
+ * - Returns true to trigger clean `PARTIAL` / pre-flight halt without issuing further write requests.
+ *
+ * Side effects:
+ * - Pure revision-safety predicate; no side effects.
+ */
+export function shouldHaltSequentialImportOnRevision(input: {
+  fileIndex: number;
+  checkedCatalogRevision: number;
+  runningRevision: number;
+  itemExpectedCatalogRevision?: number;
+}): boolean {
+  if (
+    input.itemExpectedCatalogRevision !== undefined &&
+    input.itemExpectedCatalogRevision !== input.runningRevision
+  ) {
+    return true;
+  }
+  if (
+    input.fileIndex > 0 &&
+    input.runningRevision !== input.checkedCatalogRevision
+  ) {
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Business purpose: Check whether live catalog or selected rule results became stale after import committed and before opening activation confirmation.
+ *
+ * Business rules:
+ * - Blocks opening confirmation if `committedRevision` is missing or if live `catalogRevision` advanced past `committedCatalogRevision`.
+ * - Allows a pending post-import refetch window only while `liveCatalogRevision === preImportCatalogRevision && preImportCatalogRevision <= committedCatalogRevision`.
+ * - Revalidates visible live rows in `liveRules` so regenerated, reset, failed, or zero-rule items block opening confirmation immediately.
+ *
+ * Execution flow:
+ * 1. Verify `committedCatalogRevision !== null`.
+ * 2. Compare `liveCatalogRevision` against `committedCatalogRevision` and `preImportCatalogRevision`.
+ * 3. Cross-check visible rows in `liveRules` against every selected entry in `resultsManifest`.
+ *
+ * Failure cases:
+ * - Any conflict or live rule divergence returns true so activation confirmation cannot open.
+ *
+ * Side effects:
+ * - Pure predicate; no side effects.
+ */
+/**
+ * Business purpose: Detect whether live catalog rows genuinely invalidated or superseded any imported candidate result in `resultsManifest`.
+ *
+ * Business rules:
+ * - Cached pre-import rows (`lastResultId === null` or `lastResultRevision < item.revision`) reflect an older catalog read that has not yet refetched the newly imported result, so they must not falsely block activation.
+ * - Any row at `lastResultRevision > item.revision` OR matching `item.revision` with mismatched `lastResultId`, non-`PREPARED` state, or zero Assessment Rules proves live state diverged and blocks activation.
+ *
+ * Execution flow:
+ * 1. Index visible `liveRules` by canonical rule ID.
+ * 2. Ignore rules absent from the current page or still holding a pre-import revision (`< item.revision` / null result).
+ * 3. Return true whenever a rule has moved past `item.revision` or its current revision is degraded/mismatched.
+ *
+ * Failure cases:
+ * - Undefined `liveRules` returns false cleanly.
+ *
+ * Side effects:
+ * - Pure predicate; no side effects.
+ */
+function hasImportedManifestRowDiverged(
+  liveRules: readonly LegalRuleListItem[] | undefined,
+  resultsManifest: readonly LegalRuleActivationResultInput[],
+): boolean {
+  if (!liveRules) return false;
+  const byId = new Map(liveRules.map((item) => [item.id, item]));
+  for (const item of resultsManifest) {
+    const liveRow = byId.get(item.ruleId);
+    if (!liveRow) continue;
+    if (liveRow.lastResultId === null || liveRow.lastResultRevision === null) {
+      continue;
+    }
+    if (liveRow.lastResultRevision < item.revision) {
+      continue;
+    }
+    if (
+      liveRow.lastResultRevision > item.revision ||
+      liveRow.state !== RULE_STATES.PREPARED ||
+      liveRow.assessmentRuleCount <= 0 ||
+      liveRow.lastResultId !== item.resultId
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Business purpose: Check whether live catalog or selected rule results became stale after import committed and before opening activation confirmation.
+ *
+ * Business rules:
+ * - Blocks opening confirmation if `committedCatalogRevision` is missing or live `catalogRevision` moved past `committedCatalogRevision`.
+ * - Allows a pending post-import refetch window only while `liveCatalogRevision === preImportCatalogRevision && preImportCatalogRevision <= committedCatalogRevision`.
+ * - Delegates live row divergence verification to `hasImportedManifestRowDiverged`.
+ *
+ * Execution flow:
+ * 1. Verify `committedCatalogRevision !== null`.
+ * 2. Compare `liveCatalogRevision` against `committedCatalogRevision` and `preImportCatalogRevision`.
+ * 3. Cross-check visible rows in `liveRules` against every selected entry in `resultsManifest`.
+ *
+ * Failure cases:
+ * - Any conflict or live rule divergence returns true so activation confirmation cannot open.
+ *
+ * Side effects:
+ * - Pure predicate; no side effects.
+ */
+export function isPreOpenImportActivationStale(input: {
+  preImportCatalogRevision: number;
+  committedCatalogRevision: number | null;
+  liveCatalogRevision: number;
+  liveRules?: readonly LegalRuleListItem[];
+  resultsManifest: readonly LegalRuleActivationResultInput[];
+}): boolean {
+  if (input.committedCatalogRevision === null) return true;
+  if (input.liveCatalogRevision > input.committedCatalogRevision) {
+    return true;
+  }
+  if (
+    input.liveCatalogRevision !== input.committedCatalogRevision &&
+    input.liveCatalogRevision !== input.preImportCatalogRevision
+  ) {
+    return true;
+  }
+  return hasImportedManifestRowDiverged(input.liveRules, input.resultsManifest);
+}
+
+/**
+ * Business purpose: Detect whether live catalog, Rule Set identity, or selected rule results drifted around or after opening import activation confirmation.
+ *
+ * Business rules:
+ * - Uses canonical `activeRuleSetVersionId` identity instead of display labels alone.
+ * - Rejects cases where `openedAtCatalogRevision` already exceeded `committedCatalogRevision` (e.g., concurrent mutation happened between import commit and modal open) as well as live `catalogRevision > committedCatalogRevision`.
+ * - Revalidates visible `liveRules` rows via `hasImportedManifestRowDiverged` without false-positiving on cached pre-import `NOT_PREPARED` reads.
+ *
+ * Execution flow:
+ * 1. Compare `catalogId` and canonical `activeRuleSetVersionId`.
+ * 2. Check revision consistency across `preImportCatalogRevision`, `openedAtCatalogRevision`, `committedCatalogRevision`, and `live.catalogRevision`.
+ * 3. Inspect any visible `liveRules` entries matching `snapshot.resultsManifest`.
+ *
+ * Failure cases:
+ * - Pure comparison; any mismatch returns true.
  *
  * Side effects:
  * - Pure predicate; no side effects.
@@ -305,19 +417,37 @@ export function hasImportActivationSnapshotDrifted(
   live: {
     catalogId: string;
     catalogRevision: number;
-    activeRuleSetVersion: string | null;
+    activeRuleSetVersionId: string | null;
+    liveRules?: readonly LegalRuleListItem[];
   },
 ): boolean {
   if (!snapshot) return false;
   if (live.catalogId !== snapshot.catalogId) return true;
-  if (live.activeRuleSetVersion !== snapshot.activeRuleSetVersion) return true;
+  if (live.activeRuleSetVersionId !== snapshot.activeRuleSetVersionId) {
+    return true;
+  }
+  if (snapshot.openedAtCatalogRevision > snapshot.committedCatalogRevision) {
+    return true;
+  }
+  if (
+    snapshot.openedAtCatalogRevision !== snapshot.committedCatalogRevision &&
+    snapshot.openedAtCatalogRevision !== snapshot.preImportCatalogRevision
+  ) {
+    return true;
+  }
+  if (live.catalogRevision > snapshot.committedCatalogRevision) {
+    return true;
+  }
   if (
     live.catalogRevision !== snapshot.openedAtCatalogRevision &&
     live.catalogRevision !== snapshot.committedCatalogRevision
   ) {
     return true;
   }
-  return false;
+  return hasImportedManifestRowDiverged(
+    live.liveRules,
+    snapshot.resultsManifest,
+  );
 }
 
 /**
@@ -372,38 +502,36 @@ export function hasWorkflowActivationSnapshotDrifted(
 }
 
 /**
- * Business purpose: Classify document identifiers in imported rules against the official LCSP-425 Vietnamese Công báo normative corpus.
+ * Business purpose: Report honest server-validation provenance status for imported JSON rules without guessing official Công báo authenticity from client strings.
  *
  * Business rules:
- * - Empty inputs return `UNKNOWN`.
- * - Every supplied document identifier must normalize to one of `OFFICIAL_VN_CONG_BAO_DOCUMENT_NUMBERS` to classify as `OFFICIAL_CONG_BAO`.
- * - Any unrecognized or synthetic/foreign identifier yields `UNVERIFIED_OR_SYNTHETIC`.
+ * - Client-side document numbers (`134-2025-QH15`, `FAKE-142-2026-ND-CP`, etc.) NEVER establish official Công báo verification; backend SHA-256 & source URL admission checks remain authoritative.
+ * - Pre-check / pre-import files return `UNVERIFIED_PENDING_SERVER` until a server dry-run or import validates them cleanly.
  *
  * Execution flow:
- * 1. Filter non-blank identifiers.
- * 2. Check whether every identifier matches an approved Công báo token.
+ * 1. Return `NONE` when no valid parsed files exist.
+ * 2. Return `SERVER_REJECTED` if any server dry-run or import error occurred.
+ * 3. Return `SERVER_VALIDATED` when fresh dry-run passed or files imported without errors; otherwise return `UNVERIFIED_PENDING_SERVER`.
  *
  * Failure cases:
- * - Blank list yields `UNKNOWN`; partial match yields `UNVERIFIED_OR_SYNTHETIC`.
+ * - Stale or unverified inputs always surface `UNVERIFIED_PENDING_SERVER` or `SERVER_REJECTED`, never a synthetic official green badge.
  *
  * Side effects:
- * - Pure classification; backend official corpus validation stays authoritative.
+ * - Pure provenance projection; no network requests or mutations.
  */
-export function classifyLegalCorpusProvenance(
-  documentIds: readonly string[],
-): LegalProvenanceState {
-  const tokens = documentIds
-    .map(normalizeLegalDocumentToken)
-    .filter((token) => token.length > 0);
-  if (tokens.length === 0) {
-    return LEGAL_PROVENANCE_STATES.UNKNOWN;
+export function resolveImportProvenanceStatus(input: {
+  hasParsedReady: boolean;
+  hasServerValidatedResult: boolean;
+  hasServerError: boolean;
+}): ImportProvenanceStatus {
+  if (!input.hasParsedReady) {
+    return IMPORT_PROVENANCE_STATUSES.NONE;
   }
-  const allMatchOfficial = tokens.every((token) =>
-    OFFICIAL_VN_CONG_BAO_DOCUMENT_NUMBERS.some((official) =>
-      token.includes(official),
-    ),
-  );
-  return allMatchOfficial
-    ? LEGAL_PROVENANCE_STATES.OFFICIAL_CONG_BAO
-    : LEGAL_PROVENANCE_STATES.UNVERIFIED_OR_SYNTHETIC;
+  if (input.hasServerError) {
+    return IMPORT_PROVENANCE_STATUSES.SERVER_REJECTED;
+  }
+  if (input.hasServerValidatedResult) {
+    return IMPORT_PROVENANCE_STATUSES.SERVER_VALIDATED;
+  }
+  return IMPORT_PROVENANCE_STATUSES.UNVERIFIED_PENDING_SERVER;
 }

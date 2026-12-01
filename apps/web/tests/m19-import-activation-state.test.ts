@@ -14,12 +14,14 @@ import {
 import {
   buildImportCheckSnapshotKey,
   buildSelectedActivationManifest,
-  classifyLegalCorpusProvenance,
   collectImportedCandidates,
   hasImportActivationSnapshotDrifted,
   hasWorkflowActivationSnapshotDrifted,
-  LEGAL_PROVENANCE_STATES,
+  IMPORT_PROVENANCE_STATUSES,
+  isPreOpenImportActivationStale,
   parseAssessmentRuleImportBatch,
+  resolveImportProvenanceStatus,
+  shouldHaltSequentialImportOnRevision,
 } from "../src/features/admin/utils/m19-import-activation-state.ts";
 
 const CATALOG_ID = "11111111-1111-4111-8111-111111111111";
@@ -160,8 +162,10 @@ describe("M19 import and activation integrity state", () => {
       hasImportActivationSnapshotDrifted(
         {
           catalogId: CATALOG_ID,
+          preImportCatalogRevision: 7,
           openedAtCatalogRevision: 7,
           committedCatalogRevision: 8,
+          activeRuleSetVersionId: SOURCE_V1,
           activeRuleSetVersion: "2026.10.p1",
           resultsManifest: [{ ruleId: RULE_A, resultId: RESULT_A, revision: 1 }],
           totalAssessmentRules: 3,
@@ -170,7 +174,53 @@ describe("M19 import and activation integrity state", () => {
         {
           catalogId: CATALOG_ID,
           catalogRevision: 9,
+          activeRuleSetVersionId: SOURCE_V1,
+        },
+      ),
+      true,
+    );
+
+    // Rejects concurrent revision shift even when review opened at live rev 9 after commit at rev 8.
+    assert.equal(
+      hasImportActivationSnapshotDrifted(
+        {
+          catalogId: CATALOG_ID,
+          preImportCatalogRevision: 8,
+          openedAtCatalogRevision: 9,
+          committedCatalogRevision: 8,
+          activeRuleSetVersionId: SOURCE_V1,
           activeRuleSetVersion: "2026.10.p1",
+          resultsManifest: [{ ruleId: RULE_A, resultId: RESULT_A, revision: 1 }],
+          totalAssessmentRules: 3,
+          idempotencyKey: "k1",
+        },
+        {
+          catalogId: CATALOG_ID,
+          catalogRevision: 9,
+          activeRuleSetVersionId: SOURCE_V1,
+        },
+      ),
+      true,
+    );
+
+    // Rejects canonical activeRuleSetVersionId change even when display version is absent/matching.
+    assert.equal(
+      hasImportActivationSnapshotDrifted(
+        {
+          catalogId: CATALOG_ID,
+          preImportCatalogRevision: 8,
+          openedAtCatalogRevision: 8,
+          committedCatalogRevision: 8,
+          activeRuleSetVersionId: SOURCE_V1,
+          activeRuleSetVersion: "2026.10.p1",
+          resultsManifest: [{ ruleId: RULE_A, resultId: RESULT_A, revision: 1 }],
+          totalAssessmentRules: 3,
+          idempotencyKey: "k1",
+        },
+        {
+          catalogId: CATALOG_ID,
+          catalogRevision: 8,
+          activeRuleSetVersionId: SOURCE_V2,
         },
       ),
       true,
@@ -193,6 +243,29 @@ describe("M19 import and activation integrity state", () => {
       },
     ];
     assert.equal(
+      hasImportActivationSnapshotDrifted(
+        {
+          catalogId: CATALOG_ID,
+          preImportCatalogRevision: 8,
+          openedAtCatalogRevision: 8,
+          committedCatalogRevision: 8,
+          activeRuleSetVersionId: SOURCE_V1,
+          activeRuleSetVersion: "2026.10.p1",
+          resultsManifest: [{ ruleId: RULE_A, resultId: RESULT_A, revision: 1 }],
+          totalAssessmentRules: 3,
+          idempotencyKey: "k1",
+        },
+        {
+          catalogId: CATALOG_ID,
+          catalogRevision: 8,
+          activeRuleSetVersionId: SOURCE_V1,
+          liveRules,
+        },
+      ),
+      true,
+    );
+
+    assert.equal(
       hasWorkflowActivationSnapshotDrifted(
         {
           catalogId: CATALOG_ID,
@@ -209,23 +282,134 @@ describe("M19 import and activation integrity state", () => {
     );
   });
 
-  it("classifies official LCSP-425 Vietnamese Cong bao documents vs synthetic/foreign document IDs", () => {
+  it("blocks opening import activation confirmation when live catalog or rule results diverged while preserving pending refetch window", () => {
     assert.equal(
-      classifyLegalCorpusProvenance([
-        "134-2025-QH15",
-        "Luật số 71/2025/QH15",
-        "142-2026-ND-CP",
-      ]),
-      LEGAL_PROVENANCE_STATES.OFFICIAL_CONG_BAO,
+      isPreOpenImportActivationStale({
+        preImportCatalogRevision: 8,
+        committedCatalogRevision: 8,
+        liveCatalogRevision: 9,
+        resultsManifest: [{ ruleId: RULE_A, resultId: RESULT_A, revision: 1 }],
+      }),
+      true,
+    );
+
+    // Valid pending post-import refetch even when liveRules still shows pre-import NOT_PREPARED row.
+    assert.equal(
+      isPreOpenImportActivationStale({
+        preImportCatalogRevision: 7,
+        committedCatalogRevision: 8,
+        liveCatalogRevision: 7,
+        liveRules: [
+          {
+            id: RULE_A,
+            legalRuleId: "LR-01",
+            title: "Log retention",
+            description: "Keep access logs",
+            citationLocatorRefs: [],
+            state: LEGAL_RULE_PREPARATION_STATES.NOT_PREPARED,
+            ineligibleReason: null,
+            lastResultId: null,
+            lastRunId: null,
+            lastResultRevision: null,
+            lastOutcome: null,
+            assessmentRuleCount: 0,
+          },
+        ],
+        resultsManifest: [{ ruleId: RULE_A, resultId: RESULT_A, revision: 1 }],
+      }),
+      false,
+    );
+
+    // Diverged rule revision in liveRules blocks opening review even when catalog revision matches.
+    assert.equal(
+      isPreOpenImportActivationStale({
+        preImportCatalogRevision: 8,
+        committedCatalogRevision: 8,
+        liveCatalogRevision: 8,
+        liveRules: [
+          {
+            id: RULE_A,
+            legalRuleId: "LR-01",
+            title: "Log retention",
+            description: "Keep access logs",
+            citationLocatorRefs: [],
+            state: LEGAL_RULE_PREPARATION_STATES.STALE,
+            ineligibleReason: null,
+            lastResultId: RESULT_A,
+            lastRunId: null,
+            lastResultRevision: 1,
+            lastOutcome: AGENT_EXECUTION_STATES.SUCCEEDED,
+            assessmentRuleCount: 2,
+          },
+        ],
+        resultsManifest: [{ ruleId: RULE_A, resultId: RESULT_A, revision: 1 }],
+      }),
+      true,
+    );
+  });
+
+  it("halts sequential multi-file import cleanly when server revision diverges even on portable files", () => {
+    assert.equal(
+      shouldHaltSequentialImportOnRevision({
+        fileIndex: 1,
+        checkedCatalogRevision: 4,
+        runningRevision: 5,
+        itemExpectedCatalogRevision: undefined,
+      }),
+      true,
     );
     assert.equal(
-      classifyLegalCorpusProvenance(["134-2025-QH15", "GDPR-2016-679"]),
-      LEGAL_PROVENANCE_STATES.UNVERIFIED_OR_SYNTHETIC,
+      shouldHaltSequentialImportOnRevision({
+        fileIndex: 1,
+        checkedCatalogRevision: 4,
+        runningRevision: 4,
+        itemExpectedCatalogRevision: undefined,
+      }),
+      false,
     );
     assert.equal(
-      classifyLegalCorpusProvenance(["SYNTHETIC-TEST-DOC-01"]),
-      LEGAL_PROVENANCE_STATES.UNVERIFIED_OR_SYNTHETIC,
+      shouldHaltSequentialImportOnRevision({
+        fileIndex: 0,
+        checkedCatalogRevision: 4,
+        runningRevision: 4,
+        itemExpectedCatalogRevision: 3,
+      }),
+      true,
     );
-    assert.equal(classifyLegalCorpusProvenance([]), LEGAL_PROVENANCE_STATES.UNKNOWN);
+  });
+
+  it("keeps client provenance unverified until server dry-run/import validation completes (never trusting document number substrings)", () => {
+    assert.equal(
+      resolveImportProvenanceStatus({
+        hasParsedReady: false,
+        hasServerValidatedResult: false,
+        hasServerError: false,
+      }),
+      IMPORT_PROVENANCE_STATUSES.NONE,
+    );
+    assert.equal(
+      resolveImportProvenanceStatus({
+        hasParsedReady: true,
+        hasServerValidatedResult: false,
+        hasServerError: false,
+      }),
+      IMPORT_PROVENANCE_STATUSES.UNVERIFIED_PENDING_SERVER,
+    );
+    assert.equal(
+      resolveImportProvenanceStatus({
+        hasParsedReady: true,
+        hasServerValidatedResult: true,
+        hasServerError: false,
+      }),
+      IMPORT_PROVENANCE_STATUSES.SERVER_VALIDATED,
+    );
+    assert.equal(
+      resolveImportProvenanceStatus({
+        hasParsedReady: true,
+        hasServerValidatedResult: true,
+        hasServerError: true,
+      }),
+      IMPORT_PROVENANCE_STATUSES.SERVER_REJECTED,
+    );
   });
 });

@@ -293,6 +293,8 @@ export const enLegalRuleCatalog = {
   importErrorIneligible:
     "A rule in this document is not eligible for preparation.",
   importErrorNotFound: "A rule in this document is not in this catalog.",
+  importErrorScopeReviewRequired:
+    "Blocked by server scope authorization check. Under LCSP-424 fixed DEVELOPMENT_ONLY scope, supply a valid self-attestation reason for unapproved scope changes or resolve required review before importing.",
   importErrorGeneric: "The import request failed.",
   scopeAuthAction: "Scope Review",
   scopeAuthTitle: "Semantic Scope Authorization",
@@ -384,17 +386,26 @@ export const enLegalRuleCatalog = {
   importPartialTitle: "Partial multi-file import completed",
   importPartialNotice:
     "Each document is committed sequentially. {committed} document(s) persisted on the server before this error; remaining files were stopped without rolling back earlier commits.",
+  importPartialRevisionDrift:
+    "Sequential import halted cleanly because the live catalog revision or expected revision no longer matches the checked snapshot. {committed} committed file(s) remain preserved; run a fresh dry-run check before importing the remaining files.",
   importStaleCheckTitle: "Dry-run check is out of date",
   importStaleCheckDescription:
     "The live catalog revision, files, or self-attestation changed since checking. Re-run Check JSON before importing.",
   importStaleActivationTitle: "Catalog state changed before confirmation",
   importStaleActivationDescription:
     "The live catalog revision or active Rule Set version changed after opening activation review. Close and re-verify before activating.",
+  importPreOpenStaleTitle: "Catalog or rule results changed after import",
+  importPreOpenStaleDescription:
+    "Live catalog revision or selected rule results diverged from the imported snapshot. Re-verify live catalog results before opening activation confirmation.",
   importPinnedCatalogLabel: "Pinned revision",
-  importProvenanceBadgeOfficial: "Official Vietnamese Công báo source",
-  importProvenanceBadgeWarning: "Non-official / unverified source provenance",
+  importProvenancePending: "Unverified — awaiting server validation",
+  importProvenanceServerValidated:
+    "Server dry-run / import checks passed (Official Công báo corpus & SHA-256 admission enforced server-side on activation)",
+  importProvenanceRejected: "Rejected by server validation",
   importNoAgentExecutionNote:
     "JSON import stores prepared rules only; no preparation agent runs and activation always stays an explicit step.",
+  batchScopeReviewBlockedNote:
+    "Blocked by LCSP-424 scope dependency check (fixed DEVELOPMENT_ONLY business scope; standalone Scope Review is retired — regenerate or resolve independent review blockers).",
   workflowStaleActivationNotice:
     "The catalog revision, active Rule Set, or selected rule results changed while confirming activation. Return to the catalog and review selection again.",
   batchCancelConfirmTitle: "Cancel this rule preparation run?",
