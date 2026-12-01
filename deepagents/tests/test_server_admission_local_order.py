@@ -23,11 +23,10 @@ INVOCATION_ID = "inv-local-order-1"
 
 @pytest.fixture(autouse=True)
 def _configured_route(monkeypatch):
-    # Why: Model route identity must be proven before server admission.
-    # How: Register one explicit provider route for every test request.
-    # Invariant: A missing route must never be silently replaced by a fallback identity.
-    # An explicit fixture key also configures the native transport's zero SDK retries.
-    monkeypatch.setenv("ANTHROPIC_API_KEY", "offline-local-order-key")
+    # Why: Model route identity and credentials must be proven before server admission.
+    # How: Register one explicit provider route with test-offline credentials for every test request.
+    # Invariant: A missing route or uncredentialed client must never be silently replaced by a fallback identity.
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-offline-key")
     use_model_routes(monkeypatch, {
         "routes": {"primary": {
             "provider": "anthropic", "protocol": "anthropic", "model": "claude-sonnet-4-6",

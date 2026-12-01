@@ -23,8 +23,8 @@ from scripts.run_t31_scoped_pilot import (
     docker_health, summarize_reported_usage, build_budget, runtime_code_digest, select_pilot_routes,
 )
 from middleware.failure_policy import PaidAdmissionError
-from legacy_sqlite.run_admission import recover_admission
 from middleware.paid_admission import TokenPolicy, TokenRunBudget, fingerprint, request_identity
+from legacy_sqlite.run_admission import recover_admission
 from middleware.usage_metering import (
     AgentRoleMiddleware, AgentRunState, UsageMeteringMiddleware, activate_agent_run_state,
     activate_model_step,
@@ -42,11 +42,11 @@ TEST_PILOT_MODEL_ROUTES = {
             "provider": "apx",
             "protocol": "anthropic",
             "model": "claude-sonnet-4-6-free",
-            "options": {"max_output_tokens": 4096, "context_window_tokens": 1000000},
+            "options": {"context_window_tokens": 200000, "max_output_tokens": 4096},
         },
-        "primary": {"provider": "miraiapi", "model": "model-gamma", "options": {"max_output_tokens": 4096, "context_window_tokens": 1000000}},
-        "fallback-01": {"provider": "google_genai", "model": "gemini-3.5-flash-lite", "options": {"max_output_tokens": 4096, "context_window_tokens": 1000000}},
-        "fallback-02": {"provider": "inception", "model": "model-delta", "options": {"max_output_tokens": 4096, "context_window_tokens": 1000000}},
+        "primary": {"provider": "miraiapi", "model": "model-gamma", "options": {"context_window_tokens": 200000, "max_output_tokens": 4096}},
+        "fallback-01": {"provider": "google_genai", "model": "gemini-3.5-flash-lite", "options": {"context_window_tokens": 1000000, "max_output_tokens": 4096}},
+        "fallback-02": {"provider": "inception", "model": "model-delta", "options": {"context_window_tokens": 200000, "max_output_tokens": 4096}},
     },
     "roles": {
         "default": "assessment",
@@ -62,6 +62,10 @@ TEST_PILOT_MODEL_ROUTES = {
 
 @pytest.fixture(autouse=True)
 def offline(monkeypatch, tmp_path):
+    # Why: the pilot's local budget assertions now run behind mandatory server admission.
+    # How: use bounded routes and the in-memory recovery API for every physical attempt.
+    # Invariant: tests still exercise the real local ledger without provider networking.
+    monkeypatch.setenv("WORKER_ENVELOPE_ENCRYPTION_KEY", "63" * 32)
     use_model_routes(monkeypatch, TEST_PILOT_MODEL_ROUTES)
     monkeypatch.setenv("LLM_PROVIDER_TIMEOUT_SECONDS", "45")
     monkeypatch.setenv("USAGE_RECOVERY_STORE_PATH", str(tmp_path / "usage.sqlite3"))
@@ -92,11 +96,10 @@ def state_for(tmp_path, *models, expired=False):
         valid_from=now - 300, expires_at=now - 1 if expired else now + 180,
         maximum_calls=8, maximum_input_tokens=120000, maximum_output_tokens=16384, policies=policies)
     admission = MeasuredRunAdmission(tmp_path / "usage.sqlite3", budget, fingerprint(budget.model_dump(mode="json")))
-    # Exercise the local ceiling behind server admission, with provider traffic still mocked.
     state = AgentRunState(run_id=budget.run_id, agent_role="assessment-root",
                          assessment_id="11111111-1111-4111-8111-111111111111", admission=admission, bounded=True,
                          api_client=AdmittedFakeClient())
-    state.execution_lease_token = "pilot-fixture-lease"
+    state.execution_lease_token = "lease-t31-pilot-test"
     return state
 
 
@@ -145,7 +148,10 @@ def test_real_ledger_records_measurement_before_downstream_provider_handler(tmp_
         assert ledger["admittedAttempts"] == 1
         rows = read_usage_evidence(state.admission.path)
         assert sum(row.get("event") == "INPUT_MEASUREMENT" for row in rows) == 1
-        assert any(row.get("attemptStatus") == "STARTED" for row in rows)
+        # Why: physical STARTED evidence now crosses the authenticated API boundary.
+        # How: inspect the in-memory server callback while retaining the local input measurement assertion.
+        # Invariant: no provider call proceeds before the STARTED attempt is recorded.
+        assert any(item.attemptStatus == "STARTED" for item in state.api_client.attempts)
         assert req.model_settings["max_tokens"] == 4096
         return response()
     invoke(state, model, downstream)
@@ -217,7 +223,10 @@ def test_unknown_attempt_exposure_blocks_fallback_before_another_physical_reques
     def bounded(req):
         return PilotInputBoundary().wrap_model_call(req, lambda measured:
             UsageMeteringMiddleware().wrap_model_call(measured, unanswered))
-    with activate_agent_run_state(state), activate_model_step("pilot-fallback"), pytest.raises(PaidAdmissionError, match="INPUT_LIMIT"):
+    # Why: fallback attempts share one logical operation under server-issued admission.
+    # How: supply the same scoped step identity as the production agent-role wrapper.
+    # Invariant: the second physical request remains blocked by the local input ceiling.
+    with activate_agent_run_state(state), activate_model_step("t31-unknown-fallback"), pytest.raises(PaidAdmissionError, match="INPUT_LIMIT"):
         ProviderFallbackMiddleware().wrap_model_call(request(first), bounded)
     ledger = recover_admission(state.admission.path, state.run_id)
     assert len(seen) == 1 and ledger["admittedAttempts"] == 1 and ledger["unresolvedAttempts"] == 1
@@ -268,7 +277,10 @@ def test_real_native_sdk_sends_one_mock_request_with_4096_cap_and_45_second_time
             return await req.model.ainvoke(req.messages, **req.model_settings)
         async def metered(req):
             return await UsageMeteringMiddleware().awrap_model_call(req, native_call)
-        with activate_agent_run_state(state), activate_model_step("pilot-async-native"):
+        # Why: the direct async SDK probe bypasses the agent-role wrapper used by the sync probe.
+        # How: provide its logical step before entering mandatory server admission.
+        # Invariant: the test still measures exactly one physical transport request.
+        with activate_agent_run_state(state), activate_model_step("t31-async-sdk-probe"):
             await PilotInputBoundary().awrap_model_call(request(model), metered)
     try:
         with pytest.raises(Exception):
