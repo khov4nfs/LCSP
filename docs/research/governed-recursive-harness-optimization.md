@@ -75,3 +75,30 @@ The independent review and authorized paired evaluation requirements remain bloc
 
 
 Pass `--registry-dir` to retain candidate records across research runs. Matching requires exact baseline instruction content, component and comparison pins; registry corruption fails closed. Prior guidance is a bounded hint for a subsequent structured editor, intersected with currently eligible methods. All candidates must be re-probed. No lesson is automatically verified or installed in production. Identical instruction content shares its checkpoint digest even when the nominal arm label differs; distinct content cannot resume against the previous digest.
+
+
+## Multi-component Harness² ablation (LCSP-429)
+
+A Root-only prompt overlay is not a complete harness intervention. The independent component catalog now addresses actual runtime instruction consumers:
+
+| Component | Mutable research surface | Protected boundary |
+| --- | --- | --- |
+| Skills | Existing assessment skill body and relevance hint | Skill IDs, source authority, tool permissions |
+| Subagent | repository-researcher.system | Read-only tools, isolated mode, permissions, Root authority |
+| Tool guidance | Exact approved description keys for source search and coverage | Tool schemas, callbacks and implementations |
+| Delegation | framework.injected-policy:tool.task | No additional delegate, inherited authority or execution policy |
+| Memory | Resume/continuation instructions and shared heuristic retrieval guidance | Store namespace, review signatures, fact/evidence authority |
+| Planning | framework.injected-policy:todo_system | Completion gate and checkpoint authority |
+| Preparation skills | Existing material-context and mixed-claims skills | Legal sources and approved rule-set |
+| Preparation subagent | claim-author.system | Article assignment, write and commit boundaries |
+
+Run from deepagents:
+
+```sh
+uv run pytest tests/test_harness_components.py -v
+uv run python -m evals.harness_component_probe --output-dir /tmp/lcsp-component-probe --repeats 1
+```
+
+The eight-arm native Root diagnostic runs H0, six independent component ablations, and a separately re-probed composition. It binds exact changed entry hashes, effective approved tool description hashes, common fixture/model/config pins, canonical P12 scorer receipts, and selected protected implementation file hashes. Candidate selection requires observed component use and non-regressing paired results; tool invocation is only a coverage proxy, not proof that guidance caused a change. No semantic gain is claimed and production remains H0. The fixed scripted cases may not exercise all components; report zero use instead of claiming improvement. Preparation component overlays reach its existing skill loader and claim-author instruction identity, but native Preparation generation and paired legal review remain unimplemented here.
+
+Scripts, plugins, middleware, guardrails, model routing, permissions and schemas are code-review-only or immutable; no automatic executable extension or capability grant is supported. Shared memory contents and namespaces are not edited. The catalog does not allow arbitrary model-generated text or new tools/subagents/skills. A provider-backed editor and independent release authority remain necessary before production promotion.

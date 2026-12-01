@@ -1,0 +1,110 @@
+"""Prove component overlays reach canonical runtime consumers without changing permissions."""
+from __future__ import annotations
+
+import json
+
+import pytest
+
+from assessment_root.researcher import researcher_subagent
+from assessment_root.skills import ALLOWED, list_skills, load_skill
+from evals.harness_component_probe import resolved_tool_hashes, run_component_probe
+from evals.run_manifest import digest
+from harness_optimization.components import (
+    CATALOG, ROOT_COMPONENTS, PREPARATION_COMPONENTS, Component, build_component_bundle, component_diff,
+)
+from middleware.approved_instructions import approved_tool_specs
+from rule_set_preparation.preparation_skills import read_preparation_skill
+from runtime_instruction_bundle import (
+    instruction_content_digest, production_runtime_bundle, root_research_instruction_scope,
+)
+
+pytestmark = pytest.mark.production_instruction_bundle
+
+
+@pytest.mark.parametrize("component", ROOT_COMPONENTS)
+def test_only_declared_component_entries_change(component):
+    baseline = production_runtime_bundle(fresh=True)
+    base = instruction_content_digest(baseline)
+    candidate = build_component_bundle(baseline, base, (component,))
+    assert set(component_diff(baseline, candidate)) == {edit.entry for edit in CATALOG[component]}
+    assert instruction_content_digest(candidate) != base
+    for edit in CATALOG[component]:
+        if edit.key:
+            before, after = (json.loads(bundle.instruction(edit.entry)) for bundle in (baseline, candidate))
+            assert before.keys() == after.keys()
+            assert all(before[key] == after[key] for key in before if key != edit.key)
+            assert after[edit.key].startswith(before[edit.key])
+        else:
+            assert candidate.instruction(edit.entry).startswith(baseline.instruction(edit.entry))
+    assert instruction_content_digest(baseline) == base
+
+
+def test_actual_skill_loader_and_subagent_contract():
+    baseline = production_runtime_bundle(fresh=True)
+    candidate = build_component_bundle(baseline, instruction_content_digest(baseline),
+                                       (Component.SKILLS, Component.SUBAGENT))
+    original = researcher_subagent([], middleware=())
+    with root_research_instruction_scope(candidate, instruction_content_digest(candidate)):
+        skill = load_skill("assessment-system-boundaries")
+        assert skill["authority"] == "NON_NORMATIVE_INVESTIGATION_GUIDANCE"
+        assert skill["contentSha256"] == digest(candidate.instruction("skill.assessment-system-boundaries"))
+        assert skill["instructions"] != baseline.instruction("skill.assessment-system-boundaries")
+        assert {item["name"] for item in list_skills()} == ALLOWED
+        assert load_skill("../private")["ok"] is False
+        researcher = researcher_subagent([], middleware=())
+        assert researcher["system_prompt"] == candidate.instruction("repository-researcher.system")
+        for key in ("name", "mode", "description", "tools", "permissions"):
+            assert researcher[key] == original[key]
+    assert production_runtime_bundle().instruction("repository-researcher.system") == original["system_prompt"]
+
+
+def test_tool_projection_preserves_schema_and_changes_only_selected_descriptions():
+    baseline = production_runtime_bundle(fresh=True)
+    candidate = build_component_bundle(baseline, instruction_content_digest(baseline),
+                                       (Component.TOOL_GUIDANCE, Component.DELEGATION, Component.MEMORY))
+    before, after = resolved_tool_hashes(baseline), resolved_tool_hashes(candidate)
+    assert {name for name in before if before[name] != after[name]} == {
+        "search_code_text", "record_search_coverage", "task", "retrieve_shared_heuristics",
+    }
+    spec = [{"type": "function", "function": {"name": "search_code_text", "description": "original",
+             "parameters": {"type": "object", "properties": {"query": {"type": "string"}},
+                            "required": ["query"], "additionalProperties": False}}}]
+    old, new = (approved_tool_specs(spec, bundle)[0]["function"] for bundle in (baseline, candidate))
+    assert old["parameters"] == new["parameters"]
+    assert old["name"] == new["name"]
+    assert old["description"] != new["description"]
+
+
+def test_composition_and_invalid_mutation_fail_closed(tmp_path):
+    baseline = production_runtime_bundle(fresh=True)
+    base = instruction_content_digest(baseline)
+    candidate = build_component_bundle(baseline, base, ROOT_COMPONENTS)
+    assert set(component_diff(baseline, candidate)) == {
+        edit.entry for component in ROOT_COMPONENTS for edit in CATALOG[component]
+    }
+    # Canonical order must not depend on editor response order.
+    assert instruction_content_digest(candidate) == instruction_content_digest(
+        build_component_bundle(baseline, base, tuple(reversed(ROOT_COMPONENTS))))
+    for components in ((Component.CLAIM_AUTHOR,), ("scripts",), (Component.SKILLS, Component.SKILLS)):
+        with pytest.raises(ValueError, match="OUTSIDE_SCOPE"):
+            build_component_bundle(baseline, base, components)
+    with pytest.raises(ValueError, match="BASELINE_DRIFT"):
+        build_component_bundle(baseline, "0" * 64, ROOT_COMPONENTS)
+    with pytest.raises(ValueError, match="BUDGET"):
+        run_component_probe(tmp_path / "probe", repeats=4)
+    assert not (tmp_path / "probe").exists()
+
+
+def test_preparation_component_inventory_is_separate():
+    baseline = production_runtime_bundle(fresh=True)
+    candidate = build_component_bundle(baseline, instruction_content_digest(baseline),
+                                       PREPARATION_COMPONENTS, preparation=True)
+    assert set(component_diff(baseline, candidate)) == {
+        edit.entry for component in PREPARATION_COMPONENTS for edit in CATALOG[component]
+    }
+    # The Preparation reader consumes the same registered bundle. No native
+    # Preparation execution or production promotion is performed here.
+    with root_research_instruction_scope(candidate, instruction_content_digest(candidate)):
+        skill = read_preparation_skill("rule-preparation-material-context")
+        assert skill["sha256"] == digest(candidate.instruction("skill.rule-preparation-material-context"))
+        assert skill["body"] != baseline.instruction("skill.rule-preparation-material-context")
