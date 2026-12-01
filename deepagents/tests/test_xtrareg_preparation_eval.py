@@ -456,3 +456,51 @@ def test_xtrareg_ac3_partial_duplication_actor_applicability_and_no_unproven_gai
     comparison = compare_direct_draft_vs_preparation(gold, source, baseline, regressed)
     assert comparison["semanticGainClaimed"] is False
     assert "NOT_EVALUATED" in comparison["gainAssessmentReason"]
+
+
+def test_xtrareg_exact_grouped_critical_and_relation_counts():
+    """P05 regression: Each error code is counted once per observation after chain errors assemble,
+    while duplicate observations are preserved separately and criticalErrorDelta stays exact."""
+    gold, source = _load_gold_and_source()
+    baseline = _build_smoke_test_direct_draft_from_gold(gold)
+    candidate = _build_smoke_test_full_prep_from_gold(gold)
+
+    # 1 primary MODALITY_INVERSION on HOLDOUT OBL-15 + 1 duplicate prediction also with MODALITY_INVERSION.
+    dup_claim = None
+    for claim in candidate["semanticGraph"]["claims"]:
+        if claim.get("obligationId") == "OBL-15":
+            inverted = "PERMISSION" if claim["claimType"] == "DUTY" else "DUTY"
+            claim["claimType"] = inverted
+            claim["operative"]["modality"] = inverted
+            dup_claim = {
+                **claim,
+                "claimId": "claim-OBL-15-dup",
+                "operative": {**claim["operative"]},
+            }
+            break
+    assert dup_claim is not None
+    candidate["semanticGraph"]["claims"].append(dup_claim)
+
+    report = evaluate_xtrareg_chain(gold, source, candidate)
+    holdout = report["splits"]["HOLDOUT"]
+    assert holdout["criticalErrorCounts"] == {
+        "ACTION_REVIEW_REQUIRED": 0,
+        "CHAIN_CONTEXT_SUPPORT_INVALID": 0,
+        "CHAIN_MODIFIER_BINDING_EXCESS": 0,
+        "CITATION_REVIEW_REQUIRED": 0,
+        "DUPLICATE_PREDICTION": 1,
+        "MISSING_EXCEPTION": 0,
+        "MISSING_OBLIGATION": 0,
+        "MODALITY_INVERSION": 2,
+        "QUALIFIER_REVIEW_REQUIRED": 0,
+        "UNGROUNDED_OBLIGATION": 0,
+    }
+    assert holdout["relationFidelityDiagnostics"]["errorCounts"] == {
+        "conditions": 0,
+        "actions": 2,
+        "temporalState": None,
+        "referencesAndClosure": 0,
+    }
+
+    comparison = compare_direct_draft_vs_preparation(gold, source, baseline, candidate)
+    assert comparison["holdoutDeltas"]["criticalErrorDelta"] == 3

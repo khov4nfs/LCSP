@@ -6,9 +6,11 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { ConversationQuestionTurn } from "../src/features/assessment-runtime/components/molecules/conversation-question-turn";
 import { RawLegalRuleViewer } from "../src/features/assessment-runtime/components/molecules/raw-legal-rule-viewer";
+import { FindingDetailPanel } from "../src/features/assessment-runtime/components/organisms/finding-detail-panel";
+import { ruleAuditKeys } from "../src/lib/api/rule-audit-queries";
 import { CONVERSATION_TURN_KINDS } from "../src/features/assessment-runtime/types/conversation.types";
 import { formatAppMessage } from "../src/lib/i18n";
-import { setAppLocale } from "../src/lib/locale";
+import { getAppLocaleSnapshot, setAppLocale } from "../src/lib/locale";
 import {
   buildLegalRulePresentationModel,
   formatHumanReadableLocator,
@@ -289,6 +291,63 @@ test("P10 P1-01/P1-04: buildLegalRulePresentationModel surfaces verified Finding
   assert.equal(rejectedFindingsModel.citations[0]?.documentRowId, null);
   assert.equal(rejectedFindingsModel.citations[0]?.sourceUrl, null);
   assert.equal(rejectedFindingsModel.citations[0]?.hasOriginal, false);
+});
+
+test("P10 Findings keeps the verified exception accessible when the duty is unverified", () => {
+  const assessmentId = "99999999-9999-4999-8999-999999999999";
+  const documentRowId = "22222222-2222-4222-8222-222222222222";
+  const assessmentRuleId = "INTERNAL_FINDING_RULE";
+  const turn = {
+    decisionId: "decision-1",
+    assessmentRuleId,
+    record: {
+      assessmentId,
+      assessmentRuleId,
+      decision: { compliance: "NON_COMPLIANT", rationale: "Fixture finding", references: [], criteria: [] },
+    },
+  };
+  const source = {
+    documentId: "91-2025-QH15",
+    documentTitle: "Personal Data Protection Law",
+    documentRowId,
+    legalSourceVersionId: "55555555-5555-4555-8555-555555555555",
+    contentSha256: "a".repeat(64),
+    hasOriginal: true,
+  };
+  for (const provenanceVerified of [true, false]) {
+    const qc = new QueryClient();
+    // Supply both citations in one pinned catalog response to exercise the actual Finding detail.
+    qc.setQueryData([...ruleAuditKeys.catalog(assessmentId), getAppLocaleSnapshot()], {
+      rules: [{
+        assessmentRuleId,
+        concept: "Cross-border transfer",
+        legalRequirements: [{
+          title: "Transfer impact and exceptions",
+          sources: [
+            { ...source, locator: "art-20::cl-2", rawContent: "Duty passage", provenanceVerified },
+            { ...source, locator: "art-20::cl-6", rawContent: "Exception passage", provenanceVerified: true },
+          ],
+        }],
+      }],
+    });
+    const html = renderToStaticMarkup(
+      <QueryClientProvider client={qc}>
+        <FindingDetailPanel turn={turn as never} />
+      </QueryClientProvider>,
+    );
+    assert.match(html, /Additional legal sources|Nguồn pháp lý bổ sung/);
+    assert.match(html, /Exception passage/);
+    assert.match(html, /Transfer impact and exceptions/);
+    assert.ok(html.includes(`/laws/${documentRowId}?locator=art-20%3A%3Acl-6&amp;assessmentId=${assessmentId}`));
+    if (provenanceVerified) {
+      assert.match(html, /Duty passage/);
+      assert.match(html, /locator=art-20%3A%3Acl-2/);
+    } else {
+      assert.match(html, /data-citation-status="UNVERIFIED"/);
+      assert.doesNotMatch(html, /Duty passage|locator=art-20%3A%3Acl-2/);
+    }
+    assert.doesNotMatch(html, /a{64}/);
+  }
 });
 
 test("P10 P0-02/P1-01: RawLegalRuleViewer renders distinct PINNED, PARTIAL, and MISSING states with unique heading IDs and aria-controls", () => {

@@ -7,30 +7,24 @@ from conftest import use_model_routes
 from middleware import usage_metering
 from middleware.token_fallback import TokenFallbackMiddleware
 from middleware.usage_metering import (
-    AgentRunState,
     UsageMeteringMiddleware,
     activate_agent_run_state,
+    activate_model_step,
     provider_usage_telemetry,
 )
-from orchestration.agent_stream import (
-    AgentStreamSession,
-    activate_agent_stream,
-)
-from test_usage_metering import AdmittedFakeClient
+from orchestration.agent_stream import AgentStreamSession
+from test_usage_metering import AdmittedFakeClient, _request, _state
 
 
 @pytest.fixture(autouse=True)
 def _model_routes(monkeypatch):
+    # Exercise real metering and telemetry behind the offline admission client.
     use_model_routes(
         monkeypatch,
-        {"routes": {"a": {"provider": "apx", "protocol": "anthropic", "model": "future-model-v9",
-                            "options": {"context_window_tokens": 1000000, "max_output_tokens": 4096}}},
+        {"routes": {"a": {"provider": "apx", "model": "future-model-v9",
+                            "options": {"context_window_tokens": 10000, "max_output_tokens": 4096}}},
          "roles": {"default": "a"}},
     )
-
-
-class Client(AdmittedFakeClient):
-    """Use the current server admission and encrypted recovery test double."""
 
 
 def _message(usage=None, text="hello", **kwargs):
@@ -48,23 +42,11 @@ def _run(handlers, monkeypatch):
         "publish_agent_stream_event",
         lambda event_type, **fields: events.append((event_type, fields)),
     )
-    # Why: telemetry assertions run after the mandatory admission and encrypted recovery boundary.
-    # How: provide a synthetic run lease, bounded model route and in-memory server recovery API.
-    # Invariant: no test bypasses the production MISSING_EXECUTION_CONTEXT guard.
-    monkeypatch.setenv("WORKER_ENVELOPE_ENCRYPTION_KEY", "61" * 32)
-    session = AgentRunState(
-        api_client=Client(), assessment_id="a", run_id="r",
-        agent_role="ASSESSMENT_ROOT",
-    )
-    session.execution_lease_token = "lease-telemetry-test"
-    request = SimpleNamespace(
-        model=SimpleNamespace(provider="apx", protocol="anthropic", model_name="future-model-v9",
-                              options={"context_window_tokens": 1000000, "max_output_tokens": 4096}),
-        logical_operation_id="telemetry-step-1",
-    )
+    session = _state(AdmittedFakeClient(), role="assessment-root")
     outcomes = []
     with activate_agent_run_state(session):
-        for handler in handlers:
+        for index, handler in enumerate(handlers):
+            request = _request("apx", "future-model-v9", logical_operation_id=f"telemetry-{index}")
             try:
                 outcomes.append(UsageMeteringMiddleware().wrap_model_call(request, handler))
             except RuntimeError as error:
@@ -256,20 +238,8 @@ def _stepped(handlers, monkeypatch):
         "publish_agent_stream_event",
         lambda event_type, **fields: events.append((event_type, fields)),
     )
-    # Why: fallback telemetry must observe real, separately admitted physical attempts.
-    # How: use the same bounded synthetic route and in-memory recovery authority as _run.
-    # Invariant: logical-step event assertions do not bypass per-attempt server admission.
-    monkeypatch.setenv("WORKER_ENVELOPE_ENCRYPTION_KEY", "61" * 32)
-    session = AgentRunState(
-        api_client=Client(), assessment_id="a", run_id="r",
-        agent_role="ASSESSMENT_ROOT",
-    )
-    session.execution_lease_token = "lease-telemetry-fallback"
-    request = SimpleNamespace(
-        model=SimpleNamespace(provider="apx", protocol="anthropic", model_name="future-model-v9",
-                              options={"context_window_tokens": 1000000, "max_output_tokens": 4096}),
-        logical_operation_id="telemetry-fallback-step",
-    )
+    session = _state(AdmittedFakeClient(), role="assessment-root")
+    request = _request("apx", "future-model-v9")
 
     def attempts(req):
         result = None
@@ -283,7 +253,7 @@ def _stepped(handlers, monkeypatch):
             raise RuntimeError("all routes failed")
         return result
 
-    with activate_agent_run_state(session):
+    with activate_agent_run_state(session), activate_model_step("telemetry-step"):
         try:
             AgentRoleMiddleware("ASSESSMENT_ROOT").wrap_model_call(request, attempts)
         except RuntimeError:

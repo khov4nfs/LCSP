@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+from collections.abc import Mapping
 from dataclasses import replace
 import threading
 import traceback
@@ -14,6 +15,7 @@ from langchain_core.messages import AIMessage
 from langgraph.types import Command
 
 from assessment_root.agent import create_assessment_root_agent
+from assessment_root.failure_reasons import NativeCheckpointAuthorizationError, classify_runtime_failure
 from evals.run_manifest import save_runtime_manifest, settle_runtime_manifest
 from pathlib import Path
 import os
@@ -257,7 +259,8 @@ def _review_checkpoint_recovery_authorized(agent: Any, saved: Any, claim: dict[s
                   "rule_set_version_id": run.pins["ruleSetVersionId"],
                   "repository_snapshot_id": run.pins["repositorySnapshotId"],
                   "repository_commit": run.pins["repositoryCommit"], "source_path_prefix": run.source_path_prefix,
-                  **({"repository_set_digest": run.repository_set_digest} if run.repository_set_digest else {})}
+                  **({"repository_set_digest": run.repository_set_digest} if run.repository_set_digest else {}),
+                  **({"tenant_id": run.tenant_id} if run.tenant_id is not None else {})}
     current = saved
     visited: set[str] = set()
     bound_seen = False
@@ -290,6 +293,160 @@ def _review_checkpoint_recovery_authorized(agent: Any, saved: Any, claim: dict[s
             return False
         current = agent.get_state(parent)
     return False
+
+
+def _validate_resumed_checkpoint_scope(
+    saved: Any,
+    *,
+    assessment_id: str,
+    run: RootRun,
+    claim: dict[str, Any],
+    audit_request_id: str | None,
+    expected_thread_id: str,
+    expected_checkpoint_id: str | None,
+    human_wait_recovery: bool,
+) -> None:
+    """Business purpose: Fail closed on any foreign, corrupted, or unverified checkpoint state before graph invocation or replay.
+
+    Business rules:
+    - Enforces configurable thread and root namespace isolation alongside assessment, audit request, source prefix, repository pins, and rule-set version.
+    - Rejects null, non-mapping, missing, or malformed checkpoint metadata rather than skipping missing keys.
+    - Permits pre-tenant legacy checkpoints ONLY when server-authoritative `resumeCheckpointId` ownership and all core pins match without ambiguity.
+    - Validates checkpointed summary messages and offload history paths against current assessment/tenant pins before loading context.
+
+    Execution flow:
+    1. Validate configurable `thread_id` and empty `checkpoint_ns`.
+    2. Validate presence, type, and exact match of core identity and pin fields in `saved.metadata` plus tenant ownership rules.
+    3. Verify checkpointed `_summarization_event` and offload history file scope when present on `saved.values`.
+
+    Failure cases:
+    - Any mismatch, malformed metadata, missing required field, ambiguous legacy ownership, or cross-scope summary/offload artifact raises `RuntimeError`.
+
+    Side effects:
+    - Read-only inspection over `saved` and optional read-only backend check of offload history paths; performs no graph invoke or domain write.
+    """
+    saved_config = getattr(saved, "config", None)
+    if not isinstance(saved_config, Mapping) or not isinstance(saved_config.get("configurable"), Mapping):
+        raise NativeCheckpointAuthorizationError("native Root checkpoint config is malformed")
+    configurable = saved_config["configurable"]
+    actual = configurable.get("checkpoint_id")
+    if not actual:
+        return
+    if configurable.get("thread_id") != expected_thread_id:
+        raise NativeCheckpointAuthorizationError("native Root checkpoint thread does not match the authorized audit request")
+    if configurable.get("checkpoint_ns", "") != "":
+        raise NativeCheckpointAuthorizationError("native Root checkpoint namespace must remain root-empty")
+    if claim.get("assessmentId") != assessment_id:
+        raise NativeCheckpointAuthorizationError("server claim assessmentId does not match active assessment")
+    if "checkpointNamespace" in claim and claim.get("checkpointNamespace") != assessment_id:
+        raise NativeCheckpointAuthorizationError("server claim checkpointNamespace does not match active assessment")
+
+    raw_meta = getattr(saved, "metadata", None)
+    if not isinstance(raw_meta, Mapping) or len(raw_meta) == 0:
+        raise NativeCheckpointAuthorizationError("native Root checkpoint metadata is missing or empty")
+    saved_metadata = raw_meta
+
+    required_core = (
+        ("assessment_id", assessment_id),
+        ("rule_set_version_id", run.pins["ruleSetVersionId"]),
+        ("repository_snapshot_id", run.pins["repositorySnapshotId"]),
+        ("repository_commit", run.pins["repositoryCommit"]),
+    )
+    for key, expected_val in required_core:
+        val = saved_metadata.get(key)
+        if not isinstance(val, str) or not val or val != expected_val:
+            raise NativeCheckpointAuthorizationError(f"native Root checkpoint {key} is missing or does not match the assessment")
+
+    if "source_path_prefix" in saved_metadata:
+        if saved_metadata.get("source_path_prefix") != run.source_path_prefix:
+            raise NativeCheckpointAuthorizationError("native Root checkpoint source scope does not match the assessment")
+    elif run.source_path_prefix is not None:
+        raise NativeCheckpointAuthorizationError("native Root checkpoint source scope metadata is missing")
+
+    if "assessment_root_audit_request_id" in saved_metadata:
+        if saved_metadata.get("assessment_root_audit_request_id") != audit_request_id:
+            raise NativeCheckpointAuthorizationError("native Root checkpoint audit scope does not match the assessment")
+    elif audit_request_id is not None:
+        raise NativeCheckpointAuthorizationError("native Root checkpoint audit scope metadata is missing")
+
+    if run.repository_set_digest is not None:
+        if saved_metadata.get("repository_set_digest") != run.repository_set_digest:
+            raise NativeCheckpointAuthorizationError("native Root checkpoint repository set digest does not match the assessment")
+    elif "repository_set_digest" in saved_metadata and saved_metadata.get("repository_set_digest") is not None:
+        raise NativeCheckpointAuthorizationError("native Root checkpoint repository set digest is unexpected for single-repo run")
+
+    if "case_revision" in saved_metadata:
+        meta_case_rev = saved_metadata.get("case_revision")
+        if isinstance(meta_case_rev, bool) or not isinstance(meta_case_rev, int) or meta_case_rev < 0 or meta_case_rev > run.case_revision:
+            raise NativeCheckpointAuthorizationError("native Root checkpoint case_revision is invalid or ahead of authoritative state")
+
+    has_tenant_meta = "tenant_id" in saved_metadata
+    meta_tenant = saved_metadata.get("tenant_id")
+    meta_owner = saved_metadata.get("owner_id") or saved_metadata.get("workspace_id")
+    if run.tenant_id is not None:
+        if meta_owner is not None and meta_owner != run.tenant_id:
+            raise NativeCheckpointAuthorizationError("native Root checkpoint ownership does not match the assessment tenant")
+        if has_tenant_meta:
+            if not isinstance(meta_tenant, str) or not meta_tenant or meta_tenant != run.tenant_id:
+                raise NativeCheckpointAuthorizationError("native Root checkpoint tenant identity does not match the assessment")
+        else:
+            # Legacy pre-P19 checkpoint without tenant_id metadata: require exact server-bound checkpoint ID.
+            verified_legacy_ownership = (
+                expected_checkpoint_id is not None
+                and actual == expected_checkpoint_id
+                and claim.get("assessmentId") == assessment_id
+            )
+            if not verified_legacy_ownership:
+                raise NativeCheckpointAuthorizationError("native Root checkpoint lacks verifiable tenant ownership")
+    elif (has_tenant_meta and meta_tenant is not None) or meta_owner is not None:
+        raise NativeCheckpointAuthorizationError("native Root checkpoint contains unbound tenant identity")
+
+    del human_wait_recovery
+
+    values = getattr(saved, "values", None)
+    if isinstance(values, Mapping):
+        from middleware.working_context_policy import (
+            assert_working_context_authority_preservation,
+            classify_critical_legal_evidence_context,
+            validate_offload_history_scope,
+        )
+
+        expected_pins = {
+            "assessmentId": assessment_id,
+            **({"tenantId": run.tenant_id} if run.tenant_id is not None else {}),
+        }
+        msgs = values.get("messages") or []
+        if msgs:
+            classified = classify_critical_legal_evidence_context(msgs, required_pins=expected_pins)
+            if classified["foreignContamination"]:
+                raise NativeCheckpointAuthorizationError(
+                    "native Root checkpoint messages contain foreign scope contamination: "
+                    + ", ".join(classified["foreignContamination"])
+                )
+        event = values.get("_summarization_event")
+        if isinstance(event, Mapping):
+            summary_msg = event.get("summary_message")
+            summary_content = getattr(summary_msg, "content", None) if summary_msg is not None else None
+            if isinstance(summary_content, str) and summary_content.strip():
+                try:
+                    assert_working_context_authority_preservation(
+                        summary_content,
+                        list(msgs),
+                        required_pins=expected_pins,
+                    )
+                except AssertionError as exc:
+                    raise NativeCheckpointAuthorizationError(f"native Root checkpoint summary failed scope isolation: {exc}") from exc
+            offload_path = event.get("file_path")
+            if offload_path:
+                try:
+                    validate_offload_history_scope(
+                        run.backend,
+                        offload_path,
+                        required_pins=expected_pins,
+                        require_readable=True,
+                    )
+                except AssertionError as exc:
+                    raise NativeCheckpointAuthorizationError(f"native Root checkpoint offload history failed scope isolation: {exc}") from exc
 
 
 def run_assessment_root(
@@ -368,6 +525,7 @@ def run_assessment_root(
 
     final_state = EXECUTION_FAILED
     error_type: str | None = None
+    failure_reason: str | None = None
     run: RootRun | None = None
     agent: Any | None = None
     graph_config: dict[str, Any] | None = None
@@ -381,11 +539,17 @@ def run_assessment_root(
     control_request_id: str | None = None
     pause_reason: str | None = None
     try:
+        if claim.get("assessmentId") != assessment_id:
+            raise NativeCheckpointAuthorizationError("server claim assessmentId does not match requested assessment")
+        if "checkpointNamespace" in claim and claim.get("checkpointNamespace") != assessment_id:
+            raise NativeCheckpointAuthorizationError("server claim checkpointNamespace does not match requested assessment")
         context = client.context()
+        if "assessmentId" in context and context.get("assessmentId") != assessment_id:
+            raise RuntimeError("API context assessmentId does not match claimed assessment")
         audit_request_id = (context.get("auditRequest") or {}).get("requestId")
         expected_checkpoint_thread_id = audit_request_id or claim["threadId"]
         if claim.get("checkpointThreadId", claim["threadId"]) != expected_checkpoint_thread_id:
-            raise RuntimeError("server checkpoint thread does not match the authorized audit request")
+            raise NativeCheckpointAuthorizationError("server checkpoint thread does not match the authorized audit request")
         # The factory hydrates the pinned repository for THIS thread and returns the backend
         from orchestration.context import LCSPRunContext, resolve_response_language
 
@@ -405,6 +569,14 @@ def run_assessment_root(
             response_language=response_language,
         )
         run.adopt_context(context)
+        claim_tenant = claim.get("tenantId") or claim.get("workspaceId") or claim.get("ownerId")
+        if claim_tenant is not None:
+            if not isinstance(claim_tenant, str) or not claim_tenant.strip():
+                raise RuntimeError("assessment claim tenant scope is malformed")
+            claim_tenant_str = claim_tenant.strip()
+            if run.tenant_id is not None and claim_tenant_str != run.tenant_id:
+                raise RuntimeError("assessment claim tenant identity does not match API context")
+            run.tenant_id = claim_tenant_str
         agent = create_assessment_root_agent(
             run=run,
             model=model,
@@ -424,6 +596,7 @@ def run_assessment_root(
             },
             "metadata": {"assessment_id": assessment_id, "assessment_root_execution_id": run.execution_id,
                          "assessment_root_audit_request_id": audit_request_id,
+                         **({"tenant_id": run.tenant_id} if run.tenant_id is not None else {}),
                          "rule_set_version_id": run.pins["ruleSetVersionId"],
                          "repository_snapshot_id": run.pins["repositorySnapshotId"],
                          "repository_commit": run.pins["repositoryCommit"], "source_path_prefix": run.source_path_prefix,
@@ -442,14 +615,9 @@ def run_assessment_root(
             if checkpointer is not None:
                 saved = agent.get_state(graph_config)
                 expected = claim.get("resumeCheckpointId")
-                actual = saved.config.get("configurable", {}).get("checkpoint_id") if saved.config else None
+                actual = saved.config.get("configurable", {}).get("checkpoint_id") if isinstance(getattr(saved, "config", None), Mapping) else None
                 starting_checkpoint_id = actual if isinstance(actual, str) else None
-                saved_metadata = getattr(saved, "metadata", None) or {}
-                if actual and saved_metadata.get("source_path_prefix") != run.source_path_prefix:
-                    raise RuntimeError("native Root checkpoint source scope does not match the assessment")
-                if actual and saved_metadata.get("assessment_root_audit_request_id") != audit_request_id:
-                    raise RuntimeError("native Root checkpoint audit scope does not match the assessment")
-                pending = [item for task in saved.tasks for item in task.interrupts]
+                pending = [item for task in getattr(saved, "tasks", ()) for item in getattr(task, "interrupts", ())]
                 control_wait = [item for item in pending if "controlRequestId" in item.value]
                 # Why: R2 retires NO_PROGRESS_LIMIT_EXCEEDED as a budget pause reason; only call/token/unavailable limits classify as budget_wait.
                 # How: Exclude NO_PROGRESS_LIMIT_EXCEEDED from the checkpoint reason allowlist.
@@ -474,21 +642,32 @@ def run_assessment_root(
                     and bool(context["openHumanRequestIds"])
                     and bool(pending or saved.next)
                 )
+                if actual:
+                    _validate_resumed_checkpoint_scope(
+                        saved,
+                        assessment_id=assessment_id,
+                        run=run,
+                        claim=claim,
+                        audit_request_id=audit_request_id,
+                        expected_thread_id=expected_checkpoint_thread_id,
+                        expected_checkpoint_id=expected,
+                        human_wait_recovery=human_wait_recovery,
+                    )
                 review_checkpoint_recovery = _review_checkpoint_recovery_authorized(agent, saved, claim, context, run)
                 review_origin = claim.get("humanAnswerReviewCheckpointId")
                 if review_origin and (actual != expected or expected != review_origin) and not review_checkpoint_recovery:
-                    raise RuntimeError("review recovery checkpoint lacks server-bound ancestry proof")
+                    raise NativeCheckpointAuthorizationError("review recovery checkpoint lacks server-bound ancestry proof")
                 if expected and actual != expected and (not recovered or (pending and not control_wait and not budget_wait)) and not review_checkpoint_recovery:
-                    raise RuntimeError("server checkpoint binding does not match native Root checkpoint")
+                    raise NativeCheckpointAuthorizationError("server checkpoint binding does not match native Root checkpoint")
                 if actual and expected is None and not recovered and not human_wait_recovery:
-                    raise RuntimeError("native Root checkpoint has no server checkpoint authorization")
+                    raise NativeCheckpointAuthorizationError("native Root checkpoint has no server checkpoint authorization")
                 checkpoint_authorized = (
                     (expected is not None and actual == expected)
                     or bool(recovered)
                     or human_wait_recovery
                 )
                 if (pending or saved.next) and not actual:
-                    raise RuntimeError("native pending work has no checkpoint identity")
+                    raise NativeCheckpointAuthorizationError("native pending work has no checkpoint identity")
                 if review_checkpoint_recovery:
                     if pending:
                         # A durable review wait is settled without consuming its interrupt.
@@ -506,17 +685,17 @@ def run_assessment_root(
                         packet = None
                 elif control_wait and (not expected or recovered):
                     if not checkpoint_authorized:
-                        raise RuntimeError("native Stop checkpoint lacks server authorization")
+                        raise NativeCheckpointAuthorizationError("native Stop checkpoint lacks server authorization")
                     if len(control_wait) != 1 or control_wait[0].value["targetExecutionId"] != run.execution_id:
-                        raise RuntimeError("native Stop checkpoint does not match server execution")
+                        raise NativeCheckpointAuthorizationError("native Stop checkpoint does not match server execution")
                     checkpoint_id = actual
                     control_request_id = control_wait[0].value["controlRequestId"]
                     final_state = EXECUTION_PAUSED
                 elif budget_wait and (not expected or recovered):
                     if not checkpoint_authorized:
-                        raise RuntimeError("native budget pause checkpoint lacks server authorization")
+                        raise NativeCheckpointAuthorizationError("native budget pause checkpoint lacks server authorization")
                     if len(budget_wait) != 1 or budget_wait[0].value.get("targetExecutionId") != run.execution_id:
-                        raise RuntimeError("native budget pause checkpoint does not match server execution")
+                        raise NativeCheckpointAuthorizationError("native budget pause checkpoint does not match server execution")
                     checkpoint_id = actual
                     pause_reason = budget_wait[0].value["reason"]
                     final_state = EXECUTION_PAUSED
@@ -525,18 +704,18 @@ def run_assessment_root(
                     # How: Resume the exact server-bound native interrupt so execution advances past the settled response.
                     # Invariant: A top-up never authorizes a duplicate provider dispatch for the completed invocation.
                     if len(payment_wait) != 1 or payment_wait[0].value.get("targetExecutionId") != run.execution_id:
-                        raise RuntimeError("native payment checkpoint does not match server execution")
+                        raise NativeCheckpointAuthorizationError("native payment checkpoint does not match server execution")
                     if not checkpoint_authorized:
-                        raise RuntimeError("native payment checkpoint lacks server authorization")
+                        raise NativeCheckpointAuthorizationError("native payment checkpoint lacks server authorization")
                     packet = Command(resume={payment_wait[0].id: {"paymentContinued": True}})
                 elif pending and context["openHumanRequestIds"]:
                     if not checkpoint_authorized:
-                        raise RuntimeError("human interrupt checkpoint lacks server authorization")
+                        raise NativeCheckpointAuthorizationError("human interrupt checkpoint lacks server authorization")
                     if claim.get("humanAnswerReviewRequired") is True:
                         # An unknown response authorizes review, never factual resolution. The
                         # server and answer audit must bind this exact pending native checkpoint.
                         if not expected or actual != expected:
-                            raise RuntimeError("human answer review checkpoint does not match server authority")
+                            raise NativeCheckpointAuthorizationError("human answer review checkpoint does not match server authority")
                         run.authorize_human_answer_review(claim, context)
                         packet = Command(resume={item.id: {"review": True} for item in pending})
                     else:
@@ -547,12 +726,12 @@ def run_assessment_root(
                         final_state = EXECUTION_INTERRUPTED
                 elif pending:
                     if not checkpoint_authorized:
-                        raise RuntimeError("human resume lacks server checkpoint authorization")
+                        raise NativeCheckpointAuthorizationError("human resume lacks server checkpoint authorization")
                     packet = Command(resume={item.id: {"resolved": True} for item in pending})
                 elif saved.next:
                     # A killed worker resumes native pending work rather than adding a new turn.
                     if not checkpoint_authorized:
-                        raise RuntimeError("server checkpoint binding missing for native pending work")
+                        raise NativeCheckpointAuthorizationError("server checkpoint binding missing for native pending work")
                     packet = None
             if final_state not in {EXECUTION_INTERRUPTED, EXECUTION_PAUSED}:
                 if claim.get("recoveredExecution") and not human_wait_recovery:
@@ -587,7 +766,7 @@ def run_assessment_root(
                     ]
                     if controls:
                         if len(controls) != 1 or controls[0].value["targetExecutionId"] != run.execution_id:
-                            raise RuntimeError("native Stop checkpoint does not match server execution")
+                            raise NativeCheckpointAuthorizationError("native Stop checkpoint does not match server execution")
                         control_request_id = controls[0].value["controlRequestId"]
                         final_state = EXECUTION_PAUSED
                     elif budget_pauses:
@@ -635,6 +814,7 @@ def run_assessment_root(
     except Exception as error:  # noqa: BLE001 - settled as an execution failure below
         final_state = EXECUTION_FAILED
         error_type = type(error).__name__
+        failure_reason = classify_runtime_failure(error)
         # Why: A denied wallet admission is customer-recoverable, but arbitrary worker failures must stay failures.
         # How: Match both the billing HTTP status and canonical problem code before considering a native pause.
         # Invariant: Only a durably captured checkpoint can authorize later customer Continue; no provider call is retried here.
@@ -671,6 +851,7 @@ def run_assessment_root(
             final_state = EXECUTION_PAUSED
             pause_reason = "PAYMENT_REQUIRED"
             error_type = None
+            failure_reason = None
             logger.info("ASSESSMENT_ROOT_PAYMENT_REQUIRED", assessment_id=assessment_id)
         else:
             logger.error(
@@ -693,11 +874,11 @@ def run_assessment_root(
             reason=pause_reason,
         )
     elif error_type == NativeRootRecoveryRequired.__name__:
-        client.finish(EXECUTION_FAILED, checkpoint_id=checkpoint_id, recovery_required=True)
+        client.finish(EXECUTION_FAILED, checkpoint_id=checkpoint_id, recovery_required=True, reason=failure_reason)
     elif final_state == EXECUTION_FAILED and checkpoint_id:
-        client.finish(final_state, checkpoint_id=checkpoint_id)
+        client.finish(final_state, checkpoint_id=checkpoint_id, reason=failure_reason)
     else:
-        client.finish(final_state)
+        client.finish(final_state, reason=failure_reason)
     # The exact resolved prompt/tool configuration is available for every run.
     # Eval receipts are opt-in, immutable and never inferred from checkpoint memory.
     manifest = None

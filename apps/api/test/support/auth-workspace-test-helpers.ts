@@ -427,9 +427,7 @@ export async function resetAuthWorkspaceDatabase(
   await prisma.repositoryScanJob.deleteMany();
   await prisma.repositorySnapshot.deleteMany();
   await prisma.repositoryConnection.deleteMany();
-  // Why: Usage telemetry from earlier E2E suites retains an Assessment foreign key.
-  // How: Clear those test-only rows before deleting the fixture assessments.
-  // Invariant: This helper is guarded by assertDedicatedTestDatabaseUrl and never targets a live database.
+  // Billing suites leave usage rows tied to the assessment and owner in this disposable database.
   await prisma.llmUsageEvent.deleteMany();
   await prisma.assessment.deleteMany();
   await prisma.outboxMessage.deleteMany();

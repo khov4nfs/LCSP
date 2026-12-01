@@ -37,6 +37,42 @@ export const AGENT_EXECUTION_STATES = {
 export type AgentExecutionState =
   (typeof AGENT_EXECUTION_STATES)[keyof typeof AGENT_EXECUTION_STATES];
 
+/** Customer-safe reason a Root run ended FAILED. Never carries messages, traces, paths or identifiers. */
+export const RUNTIME_FAILURE_REASONS = {
+  MODEL_PROVIDER_UNAVAILABLE: "MODEL_PROVIDER_UNAVAILABLE",
+  MODEL_CALL_FAILED: "MODEL_CALL_FAILED",
+  REPOSITORY_INDEX_FAILED: "REPOSITORY_INDEX_FAILED",
+  REPOSITORY_SANDBOX_UNAVAILABLE: "REPOSITORY_SANDBOX_UNAVAILABLE",
+  USAGE_RECORDING_FAILED: "USAGE_RECORDING_FAILED",
+  PLATFORM_INTEGRITY_ERROR: "PLATFORM_INTEGRITY_ERROR",
+  CHECKPOINT_NOT_AUTHORIZED: "CHECKPOINT_NOT_AUTHORIZED",
+  CAPACITY_UNAVAILABLE: "CAPACITY_UNAVAILABLE",
+  INTERNAL_ERROR: "INTERNAL_ERROR",
+} as const;
+export type RuntimeFailureReason =
+  (typeof RUNTIME_FAILURE_REASONS)[keyof typeof RUNTIME_FAILURE_REASONS];
+
+/**
+ * Business purpose: Decide whether a stored execution-state reason is one of the bounded customer-safe failure reasons, so only those are ever shown to a customer.
+ * Business rules:
+ * - Only exact RUNTIME_FAILURE_REASONS values qualify; pause/budget reasons and free text do not.
+ * Execution flow:
+ * 1. Reject non-string values.
+ * 2. Return whether the string is a RUNTIME_FAILURE_REASONS value.
+ * Failure cases:
+ * - Values outside the bounded set (legacy, malformed or unrecognized) return false instead of throwing; callers then fall back to generic failure copy.
+ * Side effects:
+ * - Read-only and pure: no persistence, auditing, notifications or I/O of any kind.
+ */
+export function isRuntimeFailureReason(
+  value: unknown,
+): value is RuntimeFailureReason {
+  return (
+    typeof value === "string" &&
+    (Object.values(RUNTIME_FAILURE_REASONS) as string[]).includes(value)
+  );
+}
+
 export const DECISION_RESOLUTION_STATES = {
   PENDING: "PENDING",
   INVESTIGATING: "INVESTIGATING",
@@ -126,6 +162,85 @@ export const ASSESSMENT_ACTIVITY_KINDS = {
 } as const;
 export type AssessmentActivityKind =
   (typeof ASSESSMENT_ACTIVITY_KINDS)[keyof typeof ASSESSMENT_ACTIVITY_KINDS];
+
+/**
+ * Customer-safe classes of repository tool work. The runtime tool name is mapped to one of these
+ * by the API; the tool name itself is never stored on the event.
+ */
+export const ASSESSMENT_ACTIVITY_TOOL_CATEGORIES = {
+  LIST_FILES: "LIST_FILES",
+  FIND_FILES: "FIND_FILES",
+  SEARCH_TEXT: "SEARCH_TEXT",
+  READ_FILE: "READ_FILE",
+  SEARCH_CODE_GRAPH: "SEARCH_CODE_GRAPH",
+  TRACE_CALL_PATH: "TRACE_CALL_PATH",
+  REPOSITORY_ARCHITECTURE: "REPOSITORY_ARCHITECTURE",
+  OTHER: "OTHER",
+} as const;
+export type AssessmentActivityToolCategory =
+  (typeof ASSESSMENT_ACTIVITY_TOOL_CATEGORIES)[keyof typeof ASSESSMENT_ACTIVITY_TOOL_CATEGORIES];
+
+/**
+ * Runtime repository tool name -> customer-safe category. A name that is not listed maps to OTHER;
+ * the tool name itself is never stored on the canonical event or shown to a customer.
+ */
+export const ASSESSMENT_ACTIVITY_TOOL_CATEGORY_BY_TOOL_NAME: Readonly<
+  Record<string, AssessmentActivityToolCategory>
+> = {
+  ls: ASSESSMENT_ACTIVITY_TOOL_CATEGORIES.LIST_FILES,
+  glob: ASSESSMENT_ACTIVITY_TOOL_CATEGORIES.FIND_FILES,
+  grep: ASSESSMENT_ACTIVITY_TOOL_CATEGORIES.SEARCH_TEXT,
+  search_code_text: ASSESSMENT_ACTIVITY_TOOL_CATEGORIES.SEARCH_TEXT,
+  read_file: ASSESSMENT_ACTIVITY_TOOL_CATEGORIES.READ_FILE,
+  search_code_graph: ASSESSMENT_ACTIVITY_TOOL_CATEGORIES.SEARCH_CODE_GRAPH,
+  trace_call_path: ASSESSMENT_ACTIVITY_TOOL_CATEGORIES.TRACE_CALL_PATH,
+  get_repository_architecture:
+    ASSESSMENT_ACTIVITY_TOOL_CATEGORIES.REPOSITORY_ARCHITECTURE,
+};
+
+/**
+ * Business purpose: Describe which kind of repository inspection a tool performed without revealing the tool's own name.
+ *
+ * Business rules:
+ * - Only tool names in the approved category table are classified; every other name, including inherited object keys, is OTHER.
+ *
+ * Execution flow:
+ * 1. Look the tool name up in the own-property category table and fall back to OTHER.
+ *
+ * Failure cases:
+ * - A null, undefined or unlisted tool name returns OTHER rather than failing.
+ *
+ * Side effects:
+ * - Pure: no persistence or publishing.
+ */
+export function assessmentActivityToolCategoryOf(
+  toolName: string | null | undefined,
+): AssessmentActivityToolCategory {
+  if (
+    typeof toolName === "string" &&
+    Object.hasOwn(ASSESSMENT_ACTIVITY_TOOL_CATEGORY_BY_TOOL_NAME, toolName)
+  ) {
+    return (
+      ASSESSMENT_ACTIVITY_TOOL_CATEGORY_BY_TOOL_NAME[toolName] ??
+      ASSESSMENT_ACTIVITY_TOOL_CATEGORIES.OTHER
+    );
+  }
+  return ASSESSMENT_ACTIVITY_TOOL_CATEGORIES.OTHER;
+}
+
+/** How one recorded activity ended. The runner also sends these values as the tool-result stream status. */
+export const ASSESSMENT_ACTIVITY_OUTCOMES = {
+  COMPLETED: "COMPLETED",
+  TRUNCATED: "TRUNCATED",
+  FAILED: "FAILED",
+} as const;
+export type AssessmentActivityOutcome =
+  (typeof ASSESSMENT_ACTIVITY_OUTCOMES)[keyof typeof ASSESSMENT_ACTIVITY_OUTCOMES];
+
+export const ASSESSMENT_ACTIVITY_DETAIL_LIMITS = {
+  MAX_DURATION_MS: 86_400_000,
+  MAX_RESULT_COUNT: 1_000_000,
+} as const;
 
 export const RULE_DECISION_REFERENCE_TYPES = {
   ASSESSMENT_EVIDENCE: "ASSESSMENT_EVIDENCE",
@@ -918,6 +1033,27 @@ export type HumanResolutionRequest = z.infer<
   typeof humanResolutionRequestSchema
 >;
 
+/** Bounded, customer-safe facts about one activity. Every field is optional so legacy events stay valid. */
+export const assessmentActivityDetailSchema = z.strictObject({
+  toolCategory: z.enum(ASSESSMENT_ACTIVITY_TOOL_CATEGORIES).optional(),
+  outcome: z.enum(ASSESSMENT_ACTIVITY_OUTCOMES).optional(),
+  durationMs: z
+    .number()
+    .int()
+    .min(0)
+    .max(ASSESSMENT_ACTIVITY_DETAIL_LIMITS.MAX_DURATION_MS)
+    .optional(),
+  resultCount: z
+    .number()
+    .int()
+    .min(0)
+    .max(ASSESSMENT_ACTIVITY_DETAIL_LIMITS.MAX_RESULT_COUNT)
+    .optional(),
+});
+export type AssessmentActivityDetail = z.infer<
+  typeof assessmentActivityDetailSchema
+>;
+
 /** Catalog labels remain structural; optional authored summaries require durable locale projection. */
 export const assessmentActivityPayloadSchema = z.strictObject({
   kind: z.enum(ASSESSMENT_ACTIVITY_KINDS),
@@ -926,6 +1062,7 @@ export const assessmentActivityPayloadSchema = z.strictObject({
     .regex(/^[a-zA-Z][a-zA-Z0-9]*(?:\.[a-zA-Z][a-zA-Z0-9]*)+$/)
     .max(200),
   summary: privateTextSchema.optional(),
+  detail: assessmentActivityDetailSchema.optional(),
 });
 export type AssessmentActivityPayload = z.infer<
   typeof assessmentActivityPayloadSchema

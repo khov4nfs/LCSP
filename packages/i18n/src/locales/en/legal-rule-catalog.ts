@@ -244,6 +244,12 @@ export const enLegalRuleCatalog = {
   importFiles: "Import documents (.json)",
   importNoFiles: "Choose at least one JSON document.",
   importTooManyFiles: "Choose at most 32 documents at a time.",
+  importSelfAttest: "Self-attest that I reviewed these rules (no second reviewer)",
+  importSelfAttestHelp:
+    "Use this when you are an Admin who has reviewed the content of these files. It replaces the independent reviewer step for rules whose scope was never reviewed by someone else, and it is recorded in the audit log under your name.",
+  importSelfAttestReason: "Reason for self-attestation",
+  importSelfAttestReasonRequired: "Enter the reason for self-attestation.",
+  importSelfAttestReasonTooLong: "The reason can be at most 2000 characters.",
   importFileInvalidJson: "Not valid JSON.",
   importFileInvalidDocument:
     "Does not match the Assessment Rule Import v1 format.",
@@ -265,6 +271,10 @@ export const enLegalRuleCatalog = {
     "Import finished. Select the prepared rules and activate them to publish.",
   importWouldRecord: "Would record",
   importRecorded: "Recorded",
+  importUnmatched: "Skipped, not found with identical text in this catalog",
+  importUnmatchedNotInCatalog: "not added to the catalog",
+  importUnmatchedTextChanged: "legal text differs",
+  importUnmatchedAmbiguous: "cannot tell rules apart",
   importReplayed: "Unchanged",
   importErrorStale:
     "The catalog or its source changed. Export again and re-author the document.",
@@ -316,6 +326,100 @@ export const enLegalRuleCatalog = {
   scopeAuthActionLabel: "Obligation",
   scopeAuthSubmitCandidateAction: "Submit Draft for Legal Review",
   scopeAuthRegenerateAction: "Regenerate Rule",
+  importPipelineTitle: "Import and activation",
+  importStep1: "1 · Check JSON, source and legal review",
+  importStep2: "2 · Import prepared results",
+  importStep3: "3 · Explicit Rule Set activation",
+  importStepNotChecked: "Not checked",
+  importStepPassed: "Passed",
+  importStepFailed: "Failed",
+  importStepReady: "Ready",
+  importStepBlocked: "Blocked",
+  importStepNotImported: "Not imported",
+  importStepPrepared: "Prepared",
+  importStepNotActive: "Not active",
+  importStepActive: "Active",
+  importHeroSelectedCatalog: "Selected catalog",
+  importHeroJsonReady: "JSON file ready",
+  importHeroReadyToImport: "Ready to import",
+  importHeroCheckFailed: "Check failed",
+  importHeroImportedSummary: "Prepared results ready",
+  importHeroConfirmActivation: "Confirm Rule Set activation",
+  importHeroActivated: "Rule Set activated",
+  importChangeFiles: "Change files",
+  importReviewActivation: "Review activation",
+  importBackToCatalog: "Back to catalog",
+  importConfirmActivation: "Confirm activation",
+  importCancelActivation: "Cancel",
+  importActivationNotice:
+    "The new version becomes ACTIVE only after server confirmation. Prior versions and active assessment pins remain unchanged.",
+  importActivatedSummary:
+    "The new Rule Set is now ACTIVE for new assessments. Existing assessment pins remain unchanged.",
+  importNoActivatableRules:
+    "No imported rule returned persisted Assessment Rules eligible for activation.",
+  batchCancelRun: "Cancel run",
+  batchCancellingRun: "Cancelling…",
+  batchCancelError:
+    "Could not cancel this rule run. Refresh to check its server state.",
+  attemptHistoryTitle: "Attempt history",
+  attemptLabel: "Attempt",
+  currentPreparedRuleLabel: "Current prepared rule",
+  existingResultPreserved:
+    "Existing prepared result remains preserved until a replacement is reviewed and accepted.",
+  regenerationRequestedTitle: "Regeneration requested",
+  regenerationRequestedDescription:
+    "A new preparation attempt has been queued for this rule without modifying existing accepted results.",
+  openBatchRun: "View preparation batch",
+  inspectAttempt: "Inspect attempt",
+  activateCurrentActiveLabel: "Current active Rule Set",
+  importFileDuplicate:
+    "Duplicate file selected; remove duplicate entries before continuing.",
+  importSelectAllEligible: "Select all eligible",
+  importClearSelection: "Clear selection",
+  importSelectedForActivation:
+    "Selected results for activation: {selected} / {eligible} eligible",
+  importExcludedFromActivation: "Excluded / ineligible items",
+  importNoSelectionError:
+    "Select at least one eligible imported result before reviewing activation.",
+  importPartialTitle: "Partial multi-file import completed",
+  importPartialNotice:
+    "Each document is committed sequentially. {committed} document(s) persisted on the server before this error; remaining files were stopped without rolling back earlier commits.",
+  importStaleCheckTitle: "Dry-run check is out of date",
+  importStaleCheckDescription:
+    "The live catalog revision, files, or self-attestation changed since checking. Re-run Check JSON before importing.",
+  importStaleActivationTitle: "Catalog state changed before confirmation",
+  importStaleActivationDescription:
+    "The live catalog revision or active Rule Set version changed after opening activation review. Close and re-verify before activating.",
+  importPinnedCatalogLabel: "Pinned revision",
+  importProvenanceBadgeOfficial: "Official Vietnamese Công báo source",
+  importProvenanceBadgeWarning: "Non-official / unverified source provenance",
+  importNoAgentExecutionNote:
+    "JSON import stores prepared rules only; no preparation agent runs and activation always stays an explicit step.",
+  workflowStaleActivationNotice:
+    "The catalog revision, active Rule Set, or selected rule results changed while confirming activation. Return to the catalog and review selection again.",
+  batchCancelConfirmTitle: "Cancel this rule preparation run?",
+  batchCancelConfirmDescription:
+    "Cancelling requests a clean stop for this rule run while preserving already completed rule outputs.",
+  batchCancelConfirmAction: "Confirm cancel run",
+  batchCancelDismissAction: "Keep running",
+  resultOverviewTab: "Overview & criteria",
+  resultLegalReviewTab: "Legal comparison",
+  resultHistoricalScopeTab: "Historical scope record",
+  resultLegalComparisonTitle: "Prepared Legal Rule Review",
+  resultLegalComparisonDescription:
+    "Compare pinned Vietnamese legal source citations side-by-side against prepared requirements and technical criteria.",
+  resultHistoricalScopeReadonlyNote:
+    "DEVELOPMENT_ONLY is the fixed canonical LCSP business scope (LCSP-424). Routine standalone Scope Review workflows are retired; this read-only inspector shows historical authorization records retained on this rule.",
+  resultNoHistoricalScopeRecord:
+    "No historical scope authorization record exists for this Legal Rule.",
+  resultRegenerationQueuedBadge: "Attempt {attempt} · Queued",
+  resultAcceptedResultSubtitle:
+    "Current accepted result remains preserved and immutable while the queued regeneration attempt runs.",
+  resultUnsupportedDecisionNotice:
+    "Standalone rule-level Reject / Request changes endpoints are not active in M19. Regenerate this rule or resolve independent grouping reviews instead.",
+  importCandidateEligible: "Eligible",
+  importCandidateIneligible: "Not eligible",
+  importCandidateZeroRules: "0 assessment rules",
 } as const;
 export type LegalRuleCatalogMessages = {
   [K in keyof typeof enLegalRuleCatalog]: string;

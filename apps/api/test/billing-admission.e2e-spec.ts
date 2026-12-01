@@ -1,3 +1,4 @@
+// The tariff, worker fixture and request must use the same configured provider alias.
 import * as assert from "node:assert/strict";
 import { createHash, randomUUID } from "node:crypto";
 import type { AddressInfo } from "node:net";
@@ -101,6 +102,8 @@ describe("WP8 Phase B: Server-issued Admission Control & Concurrency Slot (Postg
 
   beforeAll(async () => {
     process.env.DATABASE_URL = TEST_DATABASE_URL;
+    // Exercise admission-only authority even if a developer's local dotenv enables shadow settlement.
+    process.env.MODEL_USAGE_DEBIT = MODEL_USAGE_DEBIT_MODES.OFF;
     process.env.WORKER_API_KEY = WORKER_TEST_API_KEY;
     // Why: This Phase B suite asserts admission-only authority, independent of the developer's SHADOW setting.
     // How: Pin OFF before AppModule reads configuration and restore the caller's value after the suite.
@@ -197,8 +200,8 @@ describe("WP8 Phase B: Server-issued Admission Control & Concurrency Slot (Postg
       data: {
         scope: MODEL_PRICING_SCOPES.exactModel,
         provider: "anthropic",
-        resolvedModel: "claude-sonnet-4-6",
-        normalizedScopeKey: `EXACT_MODEL:anthropic:claude-sonnet-4-6`,
+        resolvedModel: "nghi/claude-sonnet-4.6",
+        normalizedScopeKey: `EXACT_MODEL:anthropic:nghi/claude-sonnet-4.6`,
         version: 1,
         accountingUnitVersion: 1,
         inputMicrocreditsPerMillion: 3_000_000n,
@@ -218,7 +221,7 @@ describe("WP8 Phase B: Server-issued Admission Control & Concurrency Slot (Postg
       data: {
         tariffSnapshotId: snapshot.id,
         scope: MODEL_PRICING_SCOPES.exactModel,
-        normalizedScopeKey: "EXACT_MODEL:anthropic:claude-sonnet-4-6",
+        normalizedScopeKey: "EXACT_MODEL:anthropic:nghi/claude-sonnet-4.6",
         effectiveFrom: new Date(Date.now() - 3600_000), // 1 hour ago
         effectiveTo: null,
         createdBy: "system-test",
@@ -990,9 +993,9 @@ print("RESTART_OK")
         runId: preparationRunId,
         agentRole: "rule-preparation",
         operationType: "PREPARATION",
-        requestedModel: "claude-sonnet-4-6",
+        requestedModel: "nghi/claude-sonnet-4.6",
         resolvedProvider: "anthropic",
-        resolvedModel: "claude-sonnet-4-6",
+        resolvedModel: "nghi/claude-sonnet-4.6",
         runtimePolicyVersion: "RULE_SET_PREPARATION_SYSTEM@1.0",
         appliedMaxOutputTokens: 100,
         maximumExposureMicrocredits: 0n,
@@ -1047,9 +1050,9 @@ print("RESTART_OK")
         runId: preparationRunId,
         agentRole: "rule-preparation",
         operationType: "PREPARATION",
-        requestedModel: "claude-sonnet-4-6",
+        requestedModel: "nghi/claude-sonnet-4.6",
         resolvedProvider: "anthropic",
-        resolvedModel: "claude-sonnet-4-6",
+        resolvedModel: "nghi/claude-sonnet-4.6",
         runtimePolicyVersion: "RULE_SET_PREPARATION_SYSTEM@1.0",
         appliedMaxOutputTokens: 100,
         maximumExposureMicrocredits: 0n,
@@ -1244,9 +1247,9 @@ print("RESTART_OK")
         runId: secondRunId,
         agentRole: "rule-preparation",
         operationType: "PREPARATION",
-        requestedModel: "claude-sonnet-4-6",
+        requestedModel: "nghi/claude-sonnet-4.6",
         resolvedProvider: "anthropic",
-        resolvedModel: "claude-sonnet-4-6",
+        resolvedModel: "nghi/claude-sonnet-4.6",
         runtimePolicyVersion: "RULE_SET_PREPARATION_SYSTEM@1.0",
         appliedMaxOutputTokens: 100,
         maximumExposureMicrocredits: 0n,
@@ -1353,7 +1356,7 @@ print("RESTART_OK")
       agentRole: "assessment-root",
       operationType: "SYNTHESIS",
       requestedProvider: "anthropic",
-      requestedModel: "claude-sonnet-4-6",
+      requestedModel: "nghi/claude-sonnet-4.6",
       outputTokensUpperBound: 4096,
     };
 
@@ -1375,7 +1378,7 @@ print("RESTART_OK")
       agentRole: "assessment-root",
       operationType: "SYNTHESIS",
       requestedProvider: "anthropic",
-      requestedModel: "claude-sonnet-4-6",
+      requestedModel: "nghi/claude-sonnet-4.6",
       inputTokensUpperBound: 50_000,
       outputTokensUpperBound: 4096,
     };
@@ -1442,7 +1445,7 @@ print("RESTART_OK")
       agentRole: "assessment-root",
       operationType: "SYNTHESIS",
       requestedProvider: "anthropic",
-      requestedModel: "claude-sonnet-4-6",
+      requestedModel: "nghi/claude-sonnet-4.6",
       inputTokensUpperBound: 1000,
       outputTokensUpperBound: 1000,
     };
@@ -1499,7 +1502,7 @@ print("RESTART_OK")
           agentRole: "assessment-root",
           operationType: "SYNTHESIS",
           requestedProvider: "anthropic",
-          requestedModel: "claude-sonnet-4-6",
+          requestedModel: "nghi/claude-sonnet-4.6",
           inputTokensUpperBound: 100,
           outputTokensUpperBound: 100,
         });
@@ -1534,8 +1537,8 @@ print("RESTART_OK")
       data: {
         scope: MODEL_PRICING_SCOPES.exactModel,
         provider: "anthropic",
-        resolvedModel: "claude-sonnet-4-6",
-        normalizedScopeKey: "EXACT_MODEL:anthropic:claude-sonnet-4-6",
+        resolvedModel: "nghi/claude-sonnet-4.6",
+        normalizedScopeKey: "EXACT_MODEL:anthropic:nghi/claude-sonnet-4.6",
         version: 2,
         accountingUnitVersion: 1,
         inputMicrocreditsPerMillion: 3_000_000n,
@@ -1554,7 +1557,7 @@ print("RESTART_OK")
       data: {
         tariffSnapshotId: snapshot.id,
         scope: MODEL_PRICING_SCOPES.exactModel,
-        normalizedScopeKey: "EXACT_MODEL:anthropic:claude-sonnet-4-6",
+        normalizedScopeKey: "EXACT_MODEL:anthropic:nghi/claude-sonnet-4.6",
         effectiveFrom: transition,
         effectiveTo: null,
         createdBy: "system-test",
@@ -1571,7 +1574,7 @@ print("RESTART_OK")
       agentRole: "assessment-root",
       operationType: "SYNTHESIS",
       requestedProvider: "anthropic",
-      requestedModel: "claude-sonnet-4-6",
+      requestedModel: "nghi/claude-sonnet-4.6",
       inputTokensUpperBound: 1_000,
       outputTokensUpperBound: 1,
     };
@@ -1607,7 +1610,7 @@ print("RESTART_OK")
       agentRole: "assessment-root",
       operationType: "SYNTHESIS",
       requestedProvider: "anthropic",
-      requestedModel: "claude-sonnet-4-6",
+      requestedModel: "nghi/claude-sonnet-4.6",
       inputTokensUpperBound: 1000,
       outputTokensUpperBound: 4096,
     };
@@ -1634,7 +1637,7 @@ print("RESTART_OK")
       agentRole: "assessment-root",
       operationType: "SYNTHESIS",
       requestedProvider: "anthropic",
-      requestedModel: "claude-sonnet-4-6",
+      requestedModel: "nghi/claude-sonnet-4.6",
       inputTokensUpperBound: 1000,
       outputTokensUpperBound: 4096,
     };
@@ -1656,7 +1659,7 @@ print("RESTART_OK")
       agentRole: "assessment-root",
       operationType: "SYNTHESIS",
       requestedProvider: "anthropic",
-      requestedModel: "claude-sonnet-4-6",
+      requestedModel: "nghi/claude-sonnet-4.6",
       inputTokensUpperBound: 1000,
       outputTokensUpperBound: 4096,
     };
@@ -1693,9 +1696,9 @@ print("RESTART_OK")
         runId: "run-prior-unknown",
         agentRole: "assessment-root",
         operationType: "SYNTHESIS",
-        requestedModel: "claude-sonnet-4-6",
+        requestedModel: "nghi/claude-sonnet-4.6",
         resolvedProvider: "anthropic",
-        resolvedModel: "claude-sonnet-4-6",
+        resolvedModel: "nghi/claude-sonnet-4.6",
         runtimePolicyVersion: "v1",
         rolloutMode: BILLING_ROLLOUT_MODES.ADMISSION_REQUIRED,
         debitMode: MODEL_USAGE_DEBIT_MODES.OFF,
@@ -1721,7 +1724,7 @@ print("RESTART_OK")
       agentRole: "assessment-root",
       operationType: "SYNTHESIS",
       requestedProvider: "anthropic",
-      requestedModel: "claude-sonnet-4-6",
+      requestedModel: "nghi/claude-sonnet-4.6",
       inputTokensUpperBound: 1000,
       outputTokensUpperBound: 4096,
     };
@@ -1753,7 +1756,7 @@ print("RESTART_OK")
       agentRole: "assessment-root",
       operationType: "SYNTHESIS",
       requestedProvider: "anthropic",
-      requestedModel: "claude-sonnet-4-6",
+      requestedModel: "nghi/claude-sonnet-4.6",
       inputTokensUpperBound: 1000,
       outputTokensUpperBound: 4096,
     };
@@ -1768,7 +1771,7 @@ print("RESTART_OK")
       agentRole: "assessment-root",
       operationType: "SYNTHESIS",
       requestedProvider: "anthropic",
-      requestedModel: "claude-sonnet-4-6",
+      requestedModel: "nghi/claude-sonnet-4.6",
       inputTokensUpperBound: 1000,
       outputTokensUpperBound: 4096,
     };
@@ -1813,7 +1816,7 @@ print("RESTART_OK")
       agentRole: "assessment-root",
       operationType: "SYNTHESIS",
       requestedProvider: "anthropic",
-      requestedModel: "claude-sonnet-4-6",
+      requestedModel: "nghi/claude-sonnet-4.6",
       inputTokensUpperBound: 1000,
       outputTokensUpperBound: 4096,
     };
@@ -1890,9 +1893,9 @@ print("RESTART_OK")
         runId: "run-expired-test",
         agentRole: "assessment-root",
         operationType: "SYNTHESIS",
-        requestedModel: "claude-sonnet-4-6",
+        requestedModel: "nghi/claude-sonnet-4.6",
         resolvedProvider: "anthropic",
-        resolvedModel: "claude-sonnet-4-6",
+        resolvedModel: "nghi/claude-sonnet-4.6",
         runtimePolicyVersion: "v1",
         rolloutMode: BILLING_ROLLOUT_MODES.ADMISSION_REQUIRED,
         debitMode: MODEL_USAGE_DEBIT_MODES.OFF,
@@ -1940,7 +1943,7 @@ print("RESTART_OK")
       agentRole: "assessment-root",
       operationType: "SYNTHESIS",
       requestedProvider: "anthropic",
-      requestedModel: "claude-sonnet-4-6",
+      requestedModel: "nghi/claude-sonnet-4.6",
       inputTokensUpperBound: 1000,
       outputTokensUpperBound: 4096,
     };
@@ -2044,7 +2047,7 @@ print("RESTART_OK")
       agentRole: "assessment-root",
       operationType: "SYNTHESIS",
       requestedProvider: "anthropic",
-      requestedModel: "claude-sonnet-4-6",
+      requestedModel: "nghi/claude-sonnet-4.6",
       inputTokensUpperBound: 1000,
       outputTokensUpperBound: 2000,
     };
@@ -2106,7 +2109,7 @@ print("RESTART_OK")
       agentRole: "assessment-root",
       operationType: "SYNTHESIS",
       requestedProvider: "anthropic",
-      requestedModel: "claude-sonnet-4-6",
+      requestedModel: "nghi/claude-sonnet-4.6",
       inputTokensUpperBound: 1000,
       outputTokensUpperBound: 2000,
     };
@@ -2136,7 +2139,7 @@ print("RESTART_OK")
       agentRole: "assessment-root",
       operationType: "SYNTHESIS",
       requestedProvider: "anthropic",
-      requestedModel: "claude-sonnet-4-6",
+      requestedModel: "nghi/claude-sonnet-4.6",
       inputTokensUpperBound: 1000,
       outputTokensUpperBound: 2000,
     };
@@ -2189,7 +2192,7 @@ print("RESTART_OK")
       agentRole: "assessment-root",
       operationType: "SYNTHESIS",
       requestedProvider: "anthropic",
-      requestedModel: "claude-sonnet-4-6",
+      requestedModel: "nghi/claude-sonnet-4.6",
       // inputTokensUpperBound and outputTokensUpperBound are omitted!
     };
 
@@ -2233,9 +2236,9 @@ print("RESTART_OK")
         executionLeaseToken: "lease-inflight-1",
         agentRole: "assessment-root",
         operationType: "SYNTHESIS",
-        requestedModel: "claude-sonnet-4-6",
+        requestedModel: "nghi/claude-sonnet-4.6",
         resolvedProvider: "anthropic",
-        resolvedModel: "claude-sonnet-4-6",
+        resolvedModel: "nghi/claude-sonnet-4.6",
         tariffSnapshotId: publishedSnapshotId,
         tariffAssignmentId: publishedAssignmentId,
         pricingResolution: MODEL_PRICING_SCOPES.exactModel,
@@ -2301,7 +2304,7 @@ print("RESTART_OK")
       agentRole: "rule-preparation",
       operationType: "PREPARATION",
       requestedProvider: "anthropic",
-      requestedModel: "claude-sonnet-4-6",
+      requestedModel: "nghi/claude-sonnet-4.6",
       inputTokensUpperBound: 1000,
       outputTokensUpperBound: 4096,
     };
@@ -2335,7 +2338,7 @@ print("RESTART_OK")
           policyName: "RULE_SET_PREPARATION_SYSTEM",
           policyVersion: "1.0",
           provider: "anthropic",
-          resolvedModel: "claude-sonnet-4-6",
+          resolvedModel: "nghi/claude-sonnet-4.6",
           description:
             "Authoritative platform sponsorship policy for system rule preparation",
           inputMicrocreditsPerMillion: 15_000_000n,
@@ -2369,7 +2372,7 @@ print("RESTART_OK")
       agentRole: "rule-preparation",
       operationType: "PREPARATION",
       requestedProvider: "anthropic",
-      requestedModel: "claude-sonnet-4-6",
+      requestedModel: "nghi/claude-sonnet-4.6",
       inputTokensUpperBound: 1000,
       outputTokensUpperBound: 4096,
     };
@@ -2432,7 +2435,7 @@ print("RESTART_OK")
           policyName: `IMMUTABLE_TEST_${randomUUID().slice(0, 8)}`,
           policyVersion: "1.0",
           provider: "anthropic",
-          resolvedModel: "claude-sonnet-4-6",
+          resolvedModel: "nghi/claude-sonnet-4.6",
           description: "Immutable snapshot test",
           inputMicrocreditsPerMillion: 10_000_000n,
           outputMicrocreditsPerMillion: 30_000_000n,
@@ -2486,7 +2489,7 @@ print("RESTART_OK")
         policyName: sharedPolicyName,
         policyVersion: "1.0",
         provider: "anthropic",
-        resolvedModel: "claude-sonnet-4-6",
+        resolvedModel: "nghi/claude-sonnet-4.6",
         description: "Initial sponsorship policy snapshot",
         inputMicrocreditsPerMillion: 12_000_000n,
         outputMicrocreditsPerMillion: 36_000_000n,
@@ -2507,7 +2510,7 @@ print("RESTART_OK")
             policyName: sharedPolicyName,
             policyVersion: "2.0",
             provider: "anthropic",
-            resolvedModel: "claude-sonnet-4-6",
+            resolvedModel: "nghi/claude-sonnet-4.6",
             description: "Overlapping sponsorship policy snapshot",
             inputMicrocreditsPerMillion: 14_000_000n,
             outputMicrocreditsPerMillion: 42_000_000n,
@@ -2543,7 +2546,7 @@ print("RESTART_OK")
       agentRole: "assessment-root",
       operationType: "SYNTHESIS",
       requestedProvider: "anthropic",
-      requestedModel: "claude-sonnet-4-6",
+      requestedModel: "nghi/claude-sonnet-4.6",
       inputTokensUpperBound: 1000,
       outputTokensUpperBound: 4096,
     };
@@ -2564,9 +2567,9 @@ print("RESTART_OK")
         executionLeaseToken: defaultLeaseToken,
         agentRole: "assessment-root",
         operationType: "SYNTHESIS",
-        requestedModel: "claude-sonnet-4-6",
+        requestedModel: "nghi/claude-sonnet-4.6",
         resolvedProvider: "anthropic",
-        resolvedModel: "claude-sonnet-4-6",
+        resolvedModel: "nghi/claude-sonnet-4.6",
         tariffSnapshotId: publishedSnapshotId,
         tariffAssignmentId: publishedAssignmentId,
         pricingResolution: MODEL_PRICING_SCOPES.exactModel,
@@ -2757,7 +2760,7 @@ print("RESTART_OK")
         policyName: "RULE_SET_PREPARATION_SYSTEM",
         policyVersion: `WP8_PREPARATION_${randomUUID()}`,
         provider: "anthropic",
-        resolvedModel: "claude-sonnet-4-6",
+        resolvedModel: "nghi/claude-sonnet-4.6",
         inputMicrocreditsPerMillion: 3_000_000n,
         outputMicrocreditsPerMillion: 15_000_000n,
         effectiveFrom: new Date(Date.now() - 3600_000),
@@ -2852,7 +2855,7 @@ print(json.dumps({"success": True, "calls": len(model.calls)}))
       "Admission must be transitioned to IN_FLIGHT, OUTCOME_UNKNOWN, or SETTLED by worker execution",
     );
     assert.equal(admission.sponsorshipPolicySnapshotId, activePolicy.id);
-    assert.equal(admission.requestedModel, "claude-sonnet-4-6");
+    assert.equal(admission.requestedModel, "nghi/claude-sonnet-4.6");
     assert.ok(admission.consumedAt !== null, "consumedAt must be stamped");
   });
 
@@ -2991,7 +2994,7 @@ print(json.dumps(res))
       agentRole: "assessment-root",
       operationType: "SYNTHESIS",
       requestedProvider: "anthropic",
-      requestedModel: "claude-sonnet-4-6",
+      requestedModel: "nghi/claude-sonnet-4.6",
       inputTokensUpperBound: 0, // Bound = 0 must reject
       outputTokensUpperBound: 1000,
     };
@@ -3026,7 +3029,7 @@ print(json.dumps(res))
       agentRole: "assessment-root",
       operationType: "SYNTHESIS",
       requestedProvider: "anthropic",
-      requestedModel: "claude-sonnet-4-6",
+      requestedModel: "nghi/claude-sonnet-4.6",
       inputTokensUpperBound: 1000,
       outputTokensUpperBound: 2000,
     };
@@ -3073,7 +3076,7 @@ print(json.dumps(res))
           ) VALUES (
             ${invalidId}, ${"inv-" + invalidId}, ${"adm-req-" + invalidId}, 'fp-inv', ${"op-" + invalidId},
             1, 'PLATFORM_SPONSORED', 'run-inv', 'rule-set-preparation', 'PREPARATION',
-            'claude-sonnet-4-6', 'anthropic', 'claude-sonnet-4-6', 'WP8_TEST',
+            'nghi/claude-sonnet-4.6', 'anthropic', 'nghi/claude-sonnet-4.6', 'WP8_TEST',
             1000, 0, 'digest-inv', NOW() + INTERVAL '1 hour', 'corr-inv', NULL, NOW()
           )
         `;
@@ -3109,7 +3112,7 @@ print(json.dumps(res))
         ) VALUES (
           ${histId}, ${"inv-" + histId}, ${"adm-req-" + histId}, 'fp-hist', ${"op-" + histId},
           1, 'PLATFORM_SPONSORED', 'run-hist', 'rule-set-preparation', 'PREPARATION',
-          'claude-sonnet-4-6', 'anthropic', 'claude-sonnet-4-6', 'WP8_HIST',
+          'nghi/claude-sonnet-4.6', 'anthropic', 'nghi/claude-sonnet-4.6', 'WP8_HIST',
           1000, 0, 'digest-hist', NOW() + INTERVAL '1 hour', 'corr-hist', NULL, NOW()
         )
       `;
@@ -3151,7 +3154,7 @@ print(json.dumps(res))
       agentRole: "assessment-root",
       operationType: "SYNTHESIS",
       requestedProvider: "anthropic",
-      requestedModel: "claude-sonnet-4-6",
+      requestedModel: "nghi/claude-sonnet-4.6",
       inputTokensUpperBound: 1000,
       outputTokensUpperBound: 4096,
     };
@@ -3172,8 +3175,8 @@ print(json.dumps(res))
         ) VALUES (
           ${histAdmissionId}, ${histInvocationId}, ${histReqId}, ${fingerprint}, ${histLogicalOpId},
           1, 'CUSTOMER_WALLET', ${customerUserId}, ${customerWalletId}, ${assessmentId},
-          ${defaultRunId}, ${defaultLeaseToken}, 'assessment-root', 'SYNTHESIS', 'claude-sonnet-4-6', 'anthropic',
-          'claude-sonnet-4-6', 4096, 0, 'WP8_TEST',
+          ${defaultRunId}, ${defaultLeaseToken}, 'assessment-root', 'SYNTHESIS', 'nghi/claude-sonnet-4.6', 'anthropic',
+          'nghi/claude-sonnet-4.6', 4096, 0, 'WP8_TEST',
           'hist-digest', 'SETTLED', NOW(), NOW() + INTERVAL '1 hour', 'hist-corr',
           'ADMISSION_REQUIRED', 'OFF', NULL, NOW(), NOW()
         );
@@ -3227,7 +3230,7 @@ print(json.dumps(res))
         policyName: "RULE_SET_PREPARATION_SYSTEM",
         policyVersion: `WP8_PREPARATION_SEL_${randomUUID()}`,
         provider: "anthropic",
-        resolvedModel: "claude-sonnet-4-6",
+        resolvedModel: "nghi/claude-sonnet-4.6",
         inputMicrocreditsPerMillion: 3_000_000n,
         outputMicrocreditsPerMillion: 15_000_000n,
         effectiveFrom: new Date(Date.now() - 3600_000),
@@ -3363,7 +3366,7 @@ with patch("rule_set_preparation.selected_rule.resolve_agent_model", return_valu
         policyName: "RULE_SET_PREPARATION_SYSTEM",
         policyVersion: `WP8_PREPARATION_FULL_${randomUUID()}`,
         provider: "anthropic",
-        resolvedModel: "claude-sonnet-4-6",
+        resolvedModel: "nghi/claude-sonnet-4.6",
         inputMicrocreditsPerMillion: 3_000_000n,
         outputMicrocreditsPerMillion: 15_000_000n,
         effectiveFrom: new Date(Date.now() - 3600_000),
@@ -3376,6 +3379,8 @@ import asyncio
 import json
 import sys
 import os
+# Importing pytest fixture helpers clears dotenv-owned environment names, even in this subprocess.
+recovery_key = os.environ["WORKER_ENVELOPE_ENCRYPTION_KEY"]
 from unittest.mock import patch
 from rule_set_preparation.boundary import RuleSetPreparationBoundary
 from tools.common.capabilities.platform.api_client import WorkerApiClient
@@ -3383,6 +3388,8 @@ from test_rule_set_preparation_runner_admission import GovernedRunnerModel, setu
 from test_rule_set_preparation_agent import _bundle
 import rule_set_preparation.agent as preparation_agent
 from rule_set_preparation.review_frontier import ReviewFrontier
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 base_url = sys.argv[1]
 worker_key = sys.argv[2]
@@ -3436,7 +3443,9 @@ def legacy_tools(context):
     finally:
         context.source_graph = graph
 
-with patch.object(preparation_agent, "build_rule_set_tools", legacy_tools), \\
+with TemporaryDirectory(prefix="lcsp-billing-preparation-") as recovery, \\
+     patch.dict(os.environ, {"WORKER_ENVELOPE_ENCRYPTION_KEY": recovery_key, "WORKER_RECOVERY_DB_PATH": str(Path(recovery) / "capability.sqlite3")}), \\
+     patch.object(preparation_agent, "build_rule_set_tools", legacy_tools), \\
      patch.object(ReviewFrontier, "restore", lambda self, **kw: None), \\
      patch("model_policy.resolve_agent_model", return_value=model):
     from types import SimpleNamespace

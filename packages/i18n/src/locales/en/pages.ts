@@ -744,6 +744,115 @@ export const enPages = {
         EXCEPTION: "Exception",
         CROSS_REFERENCE: "Cross-reference",
       },
+      backToPreparationCatalog: "Preparation & rule regeneration",
+      regenerationHint:
+        "Open a Legal Rule in the catalog above and select View result to inspect attempt history or regenerate it.",
+      reviewLegalExcerpts: "Compare source excerpts & prepared rules",
+      groupingSummaryTitle: "Rule grouping assignment summary",
+      originalTextUnavailableInline:
+        "Original full clause text is stored on the Legal Source version. Open the pinned official source document to verify full Vietnamese context.",
+      openSourceVersion: "Open source document",
+      unsupportedRuleReviewDecisions:
+        "Standalone rule-level Reject or Request changes endpoints are not active in M19. Use independent grouping review or regenerate a rule result instead.",
+    },
+    views: {
+      ruleSets: "Rule sets",
+      prepareRules: "Prepare compliance rules",
+      recoveryHistory: "Preparation history & recovery",
+      governance: "Governance & localization",
+    },
+    prepareRulesCta: "Prepare rules",
+    jumpToPreparations: "Preparation history",
+    jumpToVersions: "Historical versions",
+    versionFilters: {
+      searchPlaceholder: "Search versions or sources…",
+      allStatuses: "All statuses",
+      allSources: "All sources",
+      actionColumn: "Actions",
+      showingCount: "Showing {shown} of {total} versions",
+      previous: "Previous",
+      next: "Next",
+      pageOf: "Page {page} of {pages}",
+      noMatchingVersions: "No rule set versions match the current filters.",
+      breadcrumbTitle: "Active rule set and historical versions",
+      approvedHistorical: "Historical approved",
+    },
+    recovery: {
+      latestRunLabel: "Selected preparation run",
+      runDetailTitle: "Recovery controls",
+      runDetailDescription:
+        "Retry failed work, resume budget-paused runs, or cancel active work without duplicating completed results.",
+      completedRetained: "Completed results remain preserved.",
+      openRecovery: "Open recovery",
+      openRunDetail: "Inspect run",
+      viewPreparedRules: "View generated catalog",
+      retryFailed: "Retry failed run",
+      resumeRun: "Resume run",
+      cancelRun: "Cancel run",
+      actionsColumn: "Action",
+      countsSummary:
+        "{completed} / {total} units reviewed · {blocked} blocked",
+      noActiveRecoveryNeeded:
+        "This terminal run requires no recovery action. Open Source Analysis or Generated Catalog to inspect persisted outputs.",
+      authorityNotice:
+        "Actions depend on server authorization, source lifecycle eligibility, and confirmed run state.",
+    },
+    reactivation: {
+      action: "Reactivate",
+      title: "Rule Set Version Reactivation",
+      description:
+        "Restore an eligible previously superseded Development rule set as the single ACTIVE version. Prior assessments keep their recorded rule set pin.",
+      activeVersionLabel: "Current active version",
+      targetVersionLabel: "Target historical version",
+      targetEligibleDescription:
+        "Eligible historical version · Fixed DEVELOPMENT_ONLY business scope · Requires server integrity & official corpus validation.",
+      historicalRetainedNotice:
+        "Historical assessments continue to reference the rule set recorded at their run time.",
+      versionHistoryTitle: "Version comparison",
+      currentActiveTag: "Current ACTIVE",
+      historicalTag: "Historical SUPERSEDED",
+      confirmButton: "Confirm reactivation",
+      confirming: "Reactivating…",
+      reasonLabel: "Governance reason",
+      reasonContainment:
+        "Semantic authority containment — the currently active rule set failed semantic acceptance and must be rolled back to this prior approved version.",
+      attestationLabel:
+        "I confirm that reactivating this historical version is required to contain semantic authority of the current active rule set, and no preparation run is being bypassed.",
+      successTitle: "Historical version reactivated",
+      successDescription:
+        "This version is now the ACTIVE compliance rule set. The prior active version has been superseded cleanly.",
+      transitionReceipt: "Transition receipt",
+      previousActiveLabel: "Superseded active version",
+      cannotReactivateNoActive:
+        "Reactivation requires an existing ACTIVE rule set version to replace.",
+      cannotReactivatePrepRunning:
+        "Wait until all queued, running, paused, interrupted, or cancelling preparation runs finish before reactivating.",
+      backToRuleSets: "Back to rule sets",
+      refreshReview: "Refresh review",
+      errors: {
+        confirmationRequired:
+          "Confirm the semantic authority containment statement before reactivating.",
+        targetNotFound: "Target rule set version was not found.",
+        targetNotEligible:
+          "This historical version is not eligible for reactivation (incomplete provenance, failed semantic validation, ineligible legal source, or prior containment exclusion).",
+        expectedActiveMismatch:
+          "The active rule set changed while your dialog was open. Refresh and verify the current active version.",
+        noActiveRuleSet:
+          "No active rule set exists to replace through reactivation.",
+        targetAlreadyActive: "This rule set version is already ACTIVE.",
+        integrityInvalid:
+          "Stored integrity checks or pinned legal source bindings failed validation.",
+        preparationInProgress:
+          "An active or resumable preparation run is in progress. Finish or cancel it before reactivating.",
+        requestInvalid: "The reactivation request is invalid.",
+        conflict:
+          "The server rejected reactivation due to a concurrent version or idempotency conflict.",
+        zeroRulesNotEligible:
+          "Historical versions with zero Assessment Rules are not eligible for reactivation.",
+        staleReviewContext:
+          "Server version state changed after this dialog opened. Refresh review to re-pin the current active and target versions.",
+        generic: "Reactivation failed. Refresh and verify server preconditions.",
+      },
     },
   },
   assessmentConversation: {
@@ -916,6 +1025,30 @@ export const enPages = {
       technicalTask: "Task",
       technicalInvocation: "Model invocation",
       technicalNoEvents: "No events recorded.",
+      technicalTokens: "{input} tokens in · {output} tokens out",
+      technicalResultCount: "Results: {count}",
+      technicalIdentifiers: "Identifiers",
+      technicalUnknownActivity: "Activity",
+      technicalCopyId: "Copy ID: {label}",
+      technicalCopied: "Copied",
+      technicalCopyFailed: "Could not copy",
+      technicalEventTypes: {
+        EVIDENCE_ACCEPTED: "Evidence accepted",
+      },
+      technicalOutcomes: {
+        FAILED: "Failed",
+        TRUNCATED: "Results truncated",
+      },
+      technicalToolCategories: {
+        LIST_FILES: "Listed files",
+        FIND_FILES: "Found files by pattern",
+        SEARCH_TEXT: "Searched text",
+        READ_FILE: "Read file",
+        SEARCH_CODE_GRAPH: "Searched code graph",
+        TRACE_CALL_PATH: "Traced call path",
+        REPOSITORY_ARCHITECTURE: "Reviewed repository architecture",
+        OTHER: "Used a tool",
+      },
       steps: {
         FACT: "Recorded confirmed facts",
         RULE: "Investigated assessment rules",
@@ -1016,7 +1149,10 @@ export const enPages = {
       },
       copyPath: "Copy file path",
       searchScopes: "Search scope:",
-      searchResults: "{count} results",
+      searchResults: "Results: {count}",
+      searchScopeWholeRepository: "Whole repository",
+      searchQueryLabel: '{tool} "{query}"',
+      searchEmptyQueries: "Searches with no results: {count}",
       rawLegalRuleExpand: "View full text",
       rawLegalRuleCollapse: "Collapse text",
       citationPinnedStatus: "Pinned source",
@@ -1069,7 +1205,7 @@ export const enPages = {
       complianceAssessmentTitle: "Compliance Assessment",
       evidenceAndTraceabilityTitle: "Evidence & Traceability",
       evidenceRole: "Role of Evidence",
-      evidenceRoleSupported: "Supporting criterion {criterion}",
+      evidenceRoleSupported: "Supports criterion: {criterion}",
       evidenceRoleGeneral: "Supporting overall assessment",
       evidenceLocation: "Location",
       evidenceGap: "Evidence Gap",
@@ -1087,14 +1223,6 @@ export const enPages = {
       applicableEvidenceSummary: "Applicable · {count} linked evidence items",
       applicableEvidenceSummaryOne: "Applicable · {count} linked evidence item",
       applicableEvidenceSummaryNone: "Applicable · no linked evidence",
-      stepFlow: {
-        rule: "Legal Rule",
-        applicability: "Applicability",
-        obligation: "Obligation",
-        assessment: "Compliance",
-        evidence: "Evidence",
-        conclusion: "Conclusion",
-      },
       synthesis: {
         step1Title: "1. Legal Obligation",
         step2Title: "2. Repository Scope",
@@ -1111,6 +1239,7 @@ export const enPages = {
       blocked:
         "The assessment cannot continue until a required condition is resolved.",
       cancelled: "This run is no longer being processed.",
+      completed: "The run finished and its results were saved.",
       titles: {
         PAUSED: "Paused",
         RESUMED: "Continuing",
@@ -1118,6 +1247,8 @@ export const enPages = {
         BLOCKED: "Needs attention",
         FAILED: "Run failed",
         CANCELLED: "Assessment cancelled",
+        SUCCEEDED: "Run completed",
+        FAILED_MANY: "{count} runs failed",
       },
       hints: {
         PAUSED: "Continuing picks up from the progress already saved.",
@@ -1128,6 +1259,7 @@ export const enPages = {
           "Review the run details, then refresh to load the latest state.",
         CANCELLED:
           "The repository and provenance of the cancelled run are kept for the audit trail.",
+        FAILED_SUPERSEDED: "A later run completed.",
       },
       pills: {
         PAUSED: "PAUSED",
@@ -1145,6 +1277,20 @@ export const enPages = {
           "The compliance rule set is not available yet.",
         REPOSITORY_SNAPSHOT_UNAVAILABLE:
           "The repository snapshot is not available.",
+      },
+      failureReasons: {
+        MODEL_PROVIDER_UNAVAILABLE: "The AI model service could not be reached.",
+        MODEL_CALL_FAILED: "An AI model call did not succeed.",
+        REPOSITORY_INDEX_FAILED: "The repository could not be indexed.",
+        REPOSITORY_SANDBOX_UNAVAILABLE:
+          "The repository reading environment could not start.",
+        USAGE_RECORDING_FAILED:
+          "Usage could not be recorded, so the run stopped to avoid incorrect billing.",
+        PLATFORM_INTEGRITY_ERROR: "Stored data did not pass an integrity check.",
+        CHECKPOINT_NOT_AUTHORIZED:
+          "The run could not continue from its previous checkpoint.",
+        CAPACITY_UNAVAILABLE: "The system is out of processing capacity.",
+        INTERNAL_ERROR: "An internal error occurred.",
       },
     },
     completion: {
@@ -4161,7 +4307,7 @@ export const enPages = {
     activate: "Activate version",
     activateTitle: "Activate this Legal Source Version?",
     activateDescription:
-      "The currently active version will be superseded. A new Rule Set Preparation will start for this version.",
+      "The currently active version will be superseded. Rule preparation does not start automatically; an administrator starts it separately.",
     confirmActivate: "Activate version",
     activating: "Activating…",
     discardDraft: "Discard draft",
@@ -4955,6 +5101,8 @@ export const enPages = {
       detailApplicableSummaryOne: "Applicable · 1 linked evidence item",
       detailApplicableSummaryNone: "Applicable · no linked evidence",
       detailStepOriginal: "Original legal requirement",
+      // The primary quote stays visible while secondary passages can be expanded.
+      additionalLegalSources: "Additional legal sources",
       detailStepWhy: "Why this rule applies",
       detailStepEvidence: "Linked repository evidence",
       detailExcerptLabel: "{source} · excerpt",
@@ -4993,6 +5141,8 @@ export const enPages = {
       completedCount: "{count} completed responses in this assessment.",
       requiredTitle: "Information required",
       relatedObligation: "Related obligation · {rule}",
+      // Keep internal rule IDs out of the request list while a title is unavailable.
+      untitledObligation: "Assessment obligation",
       whyWeAsk: "Why we ask",
       yourAnswer: "Your answer",
       statusAnswered: "Answered",

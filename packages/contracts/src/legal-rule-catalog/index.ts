@@ -61,6 +61,8 @@ export const LEGAL_RULE_CATALOG_EVENTS = {
     "event.legal-rule-catalog.scope-authorization-approved.v1",
   SCOPE_AUTHORIZATION_REVOKED:
     "event.legal-rule-catalog.scope-authorization-revoked.v1",
+  SCOPE_AUTHORIZATION_SELF_ATTESTED:
+    "event.legal-rule-catalog.scope-authorization-self-attested.v1",
   DELETED: "event.legal-rule-catalog.deleted.v1",
 } as const;
 export const LEGAL_RULE_INELIGIBILITY_REASONS = {
@@ -557,38 +559,106 @@ const assessmentRuleImportRuleSchema = assessmentRuleAuthoringSchema
 export type AssessmentRuleImportRule = z.infer<
   typeof assessmentRuleImportRuleSchema
 >;
-export const assessmentRuleImportItemSchema = z.strictObject({
-  ruleId: id,
-  analysis: text.max(100000).optional(),
-  legalRequirements: z
-    .array(legalRequirementSchema)
-    .min(1)
-    .max(LEGAL_RULE_LIMITS.preparedArtifacts),
-  contextRelations: z
-    .array(legalContextRelationSchema)
-    .max(LEGAL_RULE_LIMITS.preparedArtifacts)
-    .default([]),
-  assessmentRules: z
-    .array(assessmentRuleImportRuleSchema)
-    .min(1)
-    .max(LEGAL_RULE_LIMITS.preparedArtifacts),
+// Why: A catalog row id changes whenever a Legal Rule is added again, which made authored files fragile.
+// How: A document may name a rule by its catalog row id or by its stable source-derived legalRuleId.
+// Invariant: Exactly one reference is given, and the server resolves it inside the target catalog only.
+// Why: A legalRuleId is derived from one Legal Source Version, so a document authored for one catalog cannot name the rules of another.
+// How: An entry may also carry the citations it was authored against; the server then finds the same provision in the target catalog by locator and normalized legal text.
+// Invariant: Only text that is identical after whitespace and Unicode normalization is re-bound; changed text is reported, never imported.
+const importSourceCitationSchema = z.strictObject({
+  documentId: z.string().trim().min(1).max(256),
+  locator: z.string().trim().min(1).max(512),
+  normalizedContentSha256: z.string().regex(/^[0-9a-f]{64}$/u),
 });
+export type AssessmentRuleImportSourceCitation = z.infer<
+  typeof importSourceCitationSchema
+>;
+const importSourceSchema = z.strictObject({
+  // The provision the rule stands for (for example art-7::cl-5); it separates rules that cite the same text.
+  provisionLocator: z.string().trim().min(1).max(512).optional(),
+  citations: z.array(importSourceCitationSchema).min(1).max(64),
+});
+export type AssessmentRuleImportSource = z.infer<typeof importSourceSchema>;
+const importRuleReference = {
+  ruleId: id.optional(),
+  legalRuleId: z.string().trim().min(1).max(128).optional(),
+  source: importSourceSchema.optional(),
+};
+/** Why a portable import entry could not be matched to a rule of the target catalog. */
+export const ASSESSMENT_RULE_IMPORT_UNMATCHED_REASONS = {
+  NOT_IN_CATALOG: "NOT_IN_CATALOG",
+  SOURCE_TEXT_CHANGED: "SOURCE_TEXT_CHANGED",
+  AMBIGUOUS: "AMBIGUOUS",
+} as const;
+export type AssessmentRuleImportUnmatchedReason =
+  (typeof ASSESSMENT_RULE_IMPORT_UNMATCHED_REASONS)[keyof typeof ASSESSMENT_RULE_IMPORT_UNMATCHED_REASONS];
+/**
+ * Business purpose: Make every import entry name its rule unambiguously.
+ * Business rules:
+ * - An entry names its rule by either the catalog row id or the legalRuleId, never both and never neither.
+ * Execution flow:
+ * 1. Compare which of the two references is present.
+ * Failure cases:
+ * - Both or neither present fails the contract and the document is rejected before any work.
+ * Side effects:
+ * - Pure check; nothing is persisted.
+ */
+const hasExactlyOneRuleReference = (item: {
+  ruleId?: string | undefined;
+  legalRuleId?: string | undefined;
+}) => (item.ruleId === undefined) !== (item.legalRuleId === undefined);
+const exactlyOneRuleReference = {
+  message: "name each rule by exactly one of ruleId or legalRuleId",
+  path: ["ruleId"],
+};
+export const assessmentRuleImportItemSchema = z
+  .strictObject({
+    ...importRuleReference,
+    analysis: text.max(100000).optional(),
+    legalRequirements: z
+      .array(legalRequirementSchema)
+      .min(1)
+      .max(LEGAL_RULE_LIMITS.preparedArtifacts),
+    contextRelations: z
+      .array(legalContextRelationSchema)
+      .max(LEGAL_RULE_LIMITS.preparedArtifacts)
+      .default([]),
+    assessmentRules: z
+      .array(assessmentRuleImportRuleSchema)
+      .min(1)
+      .max(LEGAL_RULE_LIMITS.preparedArtifacts),
+  })
+  .refine(hasExactlyOneRuleReference, exactlyOneRuleReference);
 export type AssessmentRuleImportItem = z.infer<
   typeof assessmentRuleImportItemSchema
 >;
-export const assessmentRuleImportExcludedItemSchema = z.strictObject({
-  ruleId: id,
-  reasonCode: z.enum(ASSESSMENT_RULE_IMPORT_EXCLUSION_REASONS),
-  reason: text,
-});
+export const assessmentRuleImportExcludedItemSchema = z
+  .strictObject({
+    ...importRuleReference,
+    reasonCode: z.enum(ASSESSMENT_RULE_IMPORT_EXCLUSION_REASONS),
+    reason: text,
+  })
+  .refine(hasExactlyOneRuleReference, exactlyOneRuleReference);
 export const assessmentRuleImportRequestSchema = z
   .strictObject({
     schemaVersion: z.literal(ASSESSMENT_RULE_IMPORT_SCHEMA_VERSION),
-    catalogVersionId: id,
-    expectedCatalogRevision: z.number().int().positive(),
-    legalSourceVersionId: id,
+    // Why: These pins only guarded against importing into a catalog that changed after export.
+    // How: Each is optional; when supplied it must still match, otherwise the target catalog from the URL is used.
+    // Invariant: A supplied identity is never ignored, so a foreign or stale document is still rejected.
+    catalogVersionId: id.optional(),
+    expectedCatalogRevision: z.number().int().positive().optional(),
+    legalSourceVersionId: id.optional(),
     // When true the document is fully validated and previewed but nothing is written.
     dryRun: z.boolean().default(false),
+    // Why: Model-free imports normally need a second reviewer's approval for each rule.
+    // How: An Admin may explicitly confirm the document personally; the API records SELF_ATTESTED approvals and audits the reason.
+    // Invariant: Absent means the independent-review requirement applies unchanged.
+    selfAttestation: z
+      .strictObject({
+        confirmsSelfAttestation: z.literal(true),
+        reason: text.max(2000),
+      })
+      .optional(),
     items: z
       .array(assessmentRuleImportItemSchema)
       .max(LEGAL_RULE_LIMITS.importBatchItems),
@@ -599,9 +669,9 @@ export const assessmentRuleImportRequestSchema = z
   })
   .refine(
     (request) =>
-      new Set(request.items.map((item) => item.ruleId)).size ===
-      request.items.length,
-    { message: "each ruleId may appear once in items", path: ["items"] },
+      new Set(request.items.map((item) => item.ruleId ?? item.legalRuleId))
+        .size === request.items.length,
+    { message: "each rule may appear once in items", path: ["items"] },
   );
 export type AssessmentRuleImportRequest = z.infer<
   typeof assessmentRuleImportRequestSchema
@@ -623,6 +693,16 @@ export const assessmentRuleImportResultSchema = z.strictObject({
     }),
   ),
   excludedItems: z.array(assessmentRuleImportExcludedItemSchema),
+  // Portable entries whose provision was not found with identical text in this catalog; they were skipped, not imported.
+  unmatched: z
+    .array(
+      z.strictObject({
+        legalRuleId: z.string().trim().min(1).max(128),
+        excluded: z.boolean(),
+        reason: z.enum(ASSESSMENT_RULE_IMPORT_UNMATCHED_REASONS),
+      }),
+    )
+    .default([]),
 });
 export type AssessmentRuleImportResult = z.infer<
   typeof assessmentRuleImportResultSchema

@@ -21,8 +21,10 @@ import {
   sha256Hex,
 } from "../../../../assessment/domain/domain-ids.js";
 import {
+  findSelectedExclusionAuthorization,
   requireSelectedScopeAuthorization,
   resolveSelectedExclusionAuthorization,
+  selfAttestSelectedScope,
 } from "../../../../compliance-rule-set/infrastructure/persistence/selected-scope-authority.js";
 import { LegalSourceAuthorityService } from "../../../../legal-source/application/services/legal-source-authority.service.js";
 import {
@@ -36,6 +38,7 @@ import {
   rejectSelectedOutput,
   validateSelectedOutput,
 } from "../../services/selected-output-validation.js";
+import { resolvePortableImport } from "../../services/portable-import-resolution.js";
 import { ImportAssessmentRulesCommand } from "./import-assessment-rules.command.js";
 
 // Why: Import writes a full preparation revision and must remain atomic across all selected rules.
@@ -56,7 +59,9 @@ export class ImportAssessmentRulesHandler implements ICommandHandler<ImportAsses
    * Business purpose: Let an Admin load externally authored Assessment Rules for catalog Legal Rules as prepared results, without running the Preparation agent.
    *
    * Business rules:
-   * - Only Admin callers reach this path; the document must name this catalog, its current revision and its pinned Legal Source Version.
+   * - Only Admin callers reach this path; any catalog, revision or Legal Source Version pin the document names must match this catalog, while omitted pins defer to the catalog in the URL. A rule is named by its catalog row id or its stable legalRuleId.
+   * - A document authored for another catalog may still prepare this catalog's rules: an entry carrying its original citations is matched to the rule cited at the same locators with identical normalized text and rewritten onto it; entries without such a match are skipped and reported as unmatched, never imported.
+   * - An Admin may explicitly self-attest the whole document: each item lacking an approval gets a SELF_ATTESTED approval derived from its authored requirements and cited source, audited with the stated reason. An existing, revoked or independently reviewed history is never overridden, and an excluded rule without an approved authority is recorded only in the import receipt (no reviewed requirement is invented).
    * - Every item must target an eligible catalog Legal Rule and pass the same selected-output validation as agent output: identities carry the rule prefix, and every citation exactly matches the pinned source (document, locator, content hash).
    * - An imported result is only a prepared revision; it becomes ACTIVE solely through the explicit activation step, and declared exclusions receive a source-pinned audit receipt.
    * - Exact semantic approval is required for every import item, including dry runs. Unresolved or contradictory exclusions reject.
@@ -65,7 +70,7 @@ export class ImportAssessmentRulesHandler implements ICommandHandler<ImportAsses
    *
    * Execution flow:
    * 1. Lock the catalog at the expected revision and verify the pinned source.
-   * 2. Resolve each item and excluded item to catalog entries and hydrate the exact source content.
+   * 2. Re-bind portable entries authored for another catalog, then resolve each item and excluded item to catalog entries and hydrate the exact source content.
    * 3. Normalize every item into the selected-output contract and validate all of them before writing anything.
    * 4. In a dry run, report per rule the revision an import would record (or a replay) from reads alone and stop.
    * 5. Otherwise, for each item, lock its PreparationRule, skip an identical current result, otherwise record the next revision under one import selection and batch with a SUCCEEDED run.
@@ -73,6 +78,7 @@ export class ImportAssessmentRulesHandler implements ICommandHandler<ImportAsses
    *
    * Failure cases:
    * - Mismatched catalog or source returns request-invalid or stale; unknown or ineligible rules are rejected; invalid output returns RESULT_INVALID with a safe field path; active runs return CONFLICT.
+   * - A portable entry whose provision is missing, changed or ambiguous in this catalog is skipped and listed in the result instead of failing the document.
    * - Any failure rolls back the whole import, leaving previous results and the ACTIVE Rule Set unchanged.
    *
    * Side effects:
@@ -82,8 +88,13 @@ export class ImportAssessmentRulesHandler implements ICommandHandler<ImportAsses
     command: ImportAssessmentRulesCommand,
   ): Promise<AssessmentRuleImportResult> {
     const { catalogId, request, actor, correlationId: cid } = command;
-    if (request.catalogVersionId !== catalogId)
+    // A supplied pin must still match; an omitted one defers to the catalog named in the URL.
+    if (
+      request.catalogVersionId !== undefined &&
+      request.catalogVersionId !== catalogId
+    )
       catalogFailure(E.INVALID, cid, 422);
+    const selfAttestation = request.selfAttestation;
     return this.prisma.$transaction(
       async (tx) => {
         await this.catalogs.lock(
@@ -97,14 +108,44 @@ export class ImportAssessmentRulesHandler implements ICommandHandler<ImportAsses
           catalogId,
           cid,
         );
-        if (catalog.legalSourceVersionId !== request.legalSourceVersionId)
+        if (
+          request.legalSourceVersionId !== undefined &&
+          catalog.legalSourceVersionId !== request.legalSourceVersionId
+        )
           catalogFailure(E.STALE, cid);
+        // Entries authored for another catalog are moved onto this catalog's matching rules first,
+        // so everything below validates, approves and records them exactly like native entries.
+        const portable = await resolvePortableImport(tx, request, items);
+        const importDocument = portable.request;
         const entries = new Map(items.map((entry) => [entry.id, entry]));
-        if (request.excludedItems.some((item) => !entries.has(item.ruleId)))
+        const entriesByLegalRuleId = new Map(
+          items.map((entry) => [entry.legalRuleId, entry]),
+        );
+        /**
+         * Business purpose: Find the catalog rule a document item or exclusion refers to, whichever identity the author used.
+         * Business rules:
+         * - A rule is named by its catalog row id or by its stable legalRuleId, and only rules of this catalog can match.
+         * Execution flow:
+         * 1. Use the row id when given.
+         * 2. Otherwise look the legalRuleId up in this catalog.
+         * Failure cases:
+         * - An unknown reference returns nothing; the caller rejects it as not found or invalid.
+         * Side effects:
+         * - Pure lookup; nothing is read or written.
+         */
+        const resolveEntry = (reference: {
+          ruleId?: string | undefined;
+          legalRuleId?: string | undefined;
+        }) =>
+          reference.ruleId !== undefined
+            ? entries.get(reference.ruleId)
+            : entriesByLegalRuleId.get(reference.legalRuleId ?? "");
+        const excludedEntries = importDocument.excludedItems.map(resolveEntry);
+        if (excludedEntries.some((entry) => !entry))
           catalogFailure(E.INVALID, cid, 422);
         // An acknowledged unresolved proposition cannot be silently excluded to make a document pass.
         // This rejects known ambiguity only; it is not positive semantic scope authorization.
-        const reviewRequiredIndex = request.excludedItems.findIndex(
+        const reviewRequiredIndex = importDocument.excludedItems.findIndex(
           (item) =>
             item.reasonCode ===
             ASSESSMENT_RULE_IMPORT_EXCLUSION_REASONS.NEEDS_REVIEW,
@@ -116,45 +157,68 @@ export class ImportAssessmentRulesHandler implements ICommandHandler<ImportAsses
             E.SCOPE_REVIEW_REQUIRED,
           );
         // An exclusion cannot contradict an imported item or another decision.
-        const importedIds = new Set(request.items.map((item) => item.ruleId));
+        // Rules are compared by their resolved catalog row, so naming one rule by id and by legalRuleId still collides.
+        const importedEntries = importDocument.items.map(resolveEntry);
+        const importedIds = new Set(
+          importedEntries.flatMap((entry) => (entry ? [entry.id] : [])),
+        );
         const excludedIds = new Set(
-          request.excludedItems.map((item) => item.ruleId),
+          excludedEntries.flatMap((entry) => (entry ? [entry.id] : [])),
         );
         if (
-          excludedIds.size !== request.excludedItems.length ||
-          request.excludedItems.some((item) => importedIds.has(item.ruleId))
+          importedIds.size !==
+            importedEntries.filter((entry) => entry).length ||
+          excludedIds.size !== importDocument.excludedItems.length ||
+          excludedEntries.some((entry) => entry && importedIds.has(entry.id))
         )
           catalogFailure(E.INVALID, cid, 422);
         // Bind every exclusion to the same eligible, content-verified source
         // snapshot as an included rule. The client reason is not legal approval.
-        const excludedInputs = request.excludedItems.map((item) => {
-          const input = entries.get(item.ruleId)?.input;
+        const excludedInputs = excludedEntries.map((entry) => {
+          const input = entry?.input;
           if (!input) catalogFailure(E.INELIGIBLE, cid);
           return input;
         });
         const hydratedExclusions = excludedInputs.length
           ? await this.catalogs.hydrate(tx, excludedInputs, cid)
           : [];
-        // Every excluded rule must also have positive semantic approval (e.g. NON_DEVELOPMENT)
-        // in SelectedRuleScopeAuthorization before dry-run or persistence.
-        const exclusionScopeKeys: string[] = [];
+        // Every excluded rule needs positive semantic approval (e.g. NON_DEVELOPMENT)
+        // in SelectedRuleScopeAuthorization before dry-run or persistence, unless the
+        // Admin explicitly self-attests the document; a self-attested exclusion has no reviewed
+        // requirement to store, so it is only recorded in the import receipt.
+        const exclusionScopeKeys: Array<string | null> = [];
         // The reviewed exclusion output is what a Preparation run would store for a non-assessable rule.
-        const exclusionOutputs: PreparationRuleOutput[] = [];
-        for (const [index, excluded] of request.excludedItems.entries()) {
-          const { scopeKey, output } =
-            await resolveSelectedExclusionAuthorization(
-              tx,
+        const exclusionOutputs: Array<PreparationRuleOutput | null> = [];
+        for (const [
+          index,
+          excluded,
+        ] of importDocument.excludedItems.entries()) {
+          const approved = selfAttestation
+            ? await findSelectedExclusionAuthorization(
+                tx,
+                hydratedExclusions[index],
+                excluded.reasonCode,
+                cid,
+                this.authority,
+              )
+            : await resolveSelectedExclusionAuthorization(
+                tx,
+                hydratedExclusions[index],
+                excluded.reasonCode,
+                cid,
+                this.authority,
+              );
+          if (approved)
+            validateSelectedOutput(
               hydratedExclusions[index],
-              excluded.reasonCode,
+              approved.output,
               cid,
-              this.authority,
             );
-          validateSelectedOutput(hydratedExclusions[index], output, cid);
-          exclusionScopeKeys.push(scopeKey);
-          exclusionOutputs.push(output);
+          exclusionScopeKeys.push(approved?.scopeKey ?? null);
+          exclusionOutputs.push(approved?.output ?? null);
         }
-        const selected = request.items.map((item) => {
-          const entry = entries.get(item.ruleId);
+        const selected = importDocument.items.map((item, index) => {
+          const entry = importedEntries[index];
           if (!entry) catalogFailure(E.NOT_FOUND, cid, 404);
           if (!entry.input) catalogFailure(E.INELIGIBLE, cid);
           return { item, input: entry.input };
@@ -175,7 +239,32 @@ export class ImportAssessmentRulesHandler implements ICommandHandler<ImportAsses
 
         // Validate semantic approval before the first write in both dry run and import.
         // Why: JSON Import is model-free, so unreviewed imported rules must never be treated as legally verified.
-        for (const { input, output } of prepared)
+        const selfAttestedScopes: Array<{
+          ruleId: string;
+          scopeKey: string;
+          decisionDigest: string;
+        }> = [];
+        for (const { input, output } of prepared) {
+          // An explicit Admin confirmation may supply the missing approval for this exact content.
+          const attested = selfAttestation
+            ? await selfAttestSelectedScope(
+                tx,
+                input,
+                output,
+                { actor, persist: !request.dryRun },
+                cid,
+                this.authority,
+              )
+            : { attested: false as const };
+          if (attested.attested) {
+            selfAttestedScopes.push({
+              ruleId: input.ruleId,
+              scopeKey: attested.scopeKey,
+              decisionDigest: attested.decisionDigest,
+            });
+            // A preview has no stored approval to re-read; the derived decisions were already validated.
+            if (request.dryRun) continue;
+          }
           await requireSelectedScopeAuthorization(
             tx,
             input,
@@ -184,14 +273,31 @@ export class ImportAssessmentRulesHandler implements ICommandHandler<ImportAsses
             this.authority,
             { requireReviewedAuthorization: true },
           );
+        }
+        // Every created self-attestation leaves its own audit trail with the Admin's stated reason.
+        if (selfAttestation && !request.dryRun)
+          for (const scope of selfAttestedScopes)
+            await this.catalogs.record(
+              tx,
+              EVENTS.SCOPE_AUTHORIZATION_SELF_ATTESTED,
+              scope.scopeKey,
+              actor,
+              cid,
+              {
+                scopeAuthorizationId: scope.scopeKey,
+                ruleId: scope.ruleId,
+                decisionDigest: scope.decisionDigest,
+                reason: selfAttestation.reason,
+              },
+            );
         // Items and approved exclusions are recorded identically, so a rule's catalog state
         // depends on its stored result and not on whether a Preparation run or an import made it.
         const recorded = [
           ...prepared,
-          ...hydratedExclusions.map((input, index) => ({
-            input,
-            output: exclusionOutputs[index],
-          })),
+          ...hydratedExclusions.flatMap((input, index) => {
+            const output = exclusionOutputs[index];
+            return output ? [{ input, output }] : [];
+          }),
         ];
         if (request.dryRun) {
           // Preview only: report what an import would record, using reads alone.
@@ -237,7 +343,8 @@ export class ImportAssessmentRulesHandler implements ICommandHandler<ImportAsses
             legalSourceVersionId: catalog.legalSourceVersionId,
             dryRun: true,
             imported: preview,
-            excludedItems: request.excludedItems,
+            excludedItems: importDocument.excludedItems,
+            unmatched: portable.unmatched,
           };
         }
 
@@ -385,11 +492,15 @@ export class ImportAssessmentRulesHandler implements ICommandHandler<ImportAsses
         // imports. Never dispatch a model; exclusion results are the reviewed,
         // zero-assessment-rule output, exactly as a Preparation run stores it.
         if (hydratedExclusions.length) {
-          const exclusions = request.excludedItems.map((item, index) => {
+          const exclusions = importDocument.excludedItems.map((item, index) => {
             const input = hydratedExclusions[index];
             return {
               ...item,
+              // The resolved catalog row id, whichever reference the document used.
+              ruleId: input.ruleId,
               scopeAuthorizationKey: exclusionScopeKeys[index],
+              // Only a self-attested exclusion lacks an approved authority; the marker keeps ordinary receipts unchanged.
+              ...(exclusionScopeKeys[index] === null && { selfAttested: true }),
               legalRuleId: input.legalRuleId,
               inputFingerprint: preparationInputFingerprint(input),
               indexId: input.indexId,
@@ -409,6 +520,12 @@ export class ImportAssessmentRulesHandler implements ICommandHandler<ImportAsses
             catalogRevision: catalog.revision,
             legalSourceVersionId: catalog.legalSourceVersionId,
             exclusions,
+            // The Admin's own confirmation and reason are part of the receipt, so they are part of its digest.
+            ...(selfAttestation &&
+              exclusionScopeKeys.includes(null) && {
+                selfAttested: true,
+                selfAttestationReason: selfAttestation.reason,
+              }),
             imported: imported.map(({ ruleId, resultId, revision }) => ({
               ruleId,
               resultId,
@@ -432,7 +549,8 @@ export class ImportAssessmentRulesHandler implements ICommandHandler<ImportAsses
           legalSourceVersionId: catalog.legalSourceVersionId,
           dryRun: false,
           imported,
-          excludedItems: request.excludedItems,
+          excludedItems: importDocument.excludedItems,
+          unmatched: portable.unmatched,
         };
       },
       // Why: Interactive imports should not monopolize a connection for a full minute.

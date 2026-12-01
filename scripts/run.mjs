@@ -13,6 +13,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse } from "dotenv";
 import { expand } from "dotenv-expand";
+import { dockerSocketGroupArgs } from "./docker-socket-access.mjs";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -836,9 +837,13 @@ function dockerAgentRuntimeTarget() {
   // Docker access still needs the mounted socket's actual group, which varies by host.
   const hostUid = process.getuid?.();
   const hostGid = process.getgid?.();
-  const socketGid = existsSync("/var/run/docker.sock")
-    ? statSync("/var/run/docker.sock").gid
-    : null;
+  // Windows has no host socket to stat; Docker Desktop exposes it to containers as root:root 0660.
+  const socketGroupArgs = dockerSocketGroupArgs({
+    platform: process.platform,
+    hostSocketGid: existsSync("/var/run/docker.sock")
+      ? statSync("/var/run/docker.sock").gid
+      : null,
+  });
   return {
     cwd: repoRoot,
     cmd: "docker",
@@ -850,7 +855,7 @@ function dockerAgentRuntimeTarget() {
       ...(hostUid && hostGid !== undefined
         ? ["--user", `${hostUid}:${hostGid}`]
         : []),
-      ...(socketGid !== null ? ["--group-add", String(socketGid)] : []),
+      ...socketGroupArgs,
       "--memory",
       "768m",
       "-p",

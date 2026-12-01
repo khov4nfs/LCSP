@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
+from uuid import uuid4
 
 import pytest
 
@@ -224,25 +225,9 @@ class FakeApi:
     """Records every call; returns what the real API returns for a valid packet."""
 
     def __init__(self, *, claim_error: Exception | None = None, outcome: str = "PASSED") -> None:
-        from test_api_capability_recovery_store import MemoryRecoveryApi
-
         self.calls: list[tuple[str, tuple[Any, ...]]] = []
         self.claim_error = claim_error
         self.outcome = outcome
-        self.recovery_api = MemoryRecoveryApi()
-        self.admission_count = 0
-
-    def recovery_operation(self, payload: dict) -> dict:
-        # Why: preparation tests must use the server-owned encrypted recovery contract.
-        # How: route the test callback to the in-memory API authority.
-        # Invariant: the worker never needs a local SQLite recovery database.
-        return self.recovery_api.recovery_operation(payload)
-
-    def post_settled_usage(self, _payload: object) -> None:
-        # Why: physical STARTED telemetry must succeed before a scripted provider turn.
-        # How: acknowledge this separate usage channel without changing graph assertions.
-        # Invariant: telemetry does not substitute for billable settlement.
-        return None
 
     def claim_rule_set_preparation(self, run_id: str) -> dict:
         self.calls.append(("claim", (run_id,)))
@@ -271,11 +256,12 @@ class FakeApi:
         return {"preparationRunId": run_id, "executionState": "FAILED"}
 
     def request_invocation_admission(self, payload: dict) -> dict:
-        self.admission_count += 1
+        # Each scripted model turn gets a separate physical attempt in the recovery journal.
+        attempt = uuid4().hex
         return {
-            "admissionId": f"adm-fake-{self.admission_count}",
-            "invocationId": f"inv-fake-{self.admission_count}",
-            "capabilityToken": f"cap-fake-{self.admission_count}",
+            "admissionId": f"adm-fake-{attempt}",
+            "invocationId": f"inv-fake-{attempt}",
+            "capabilityToken": "cap-fake-1",
             "state": "ADMITTED",
         }
 

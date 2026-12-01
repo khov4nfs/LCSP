@@ -245,6 +245,12 @@ export const viLegalRuleCatalog: LegalRuleCatalogMessages = {
   importFiles: "File import (.json)",
   importNoFiles: "Hãy chọn ít nhất một file JSON.",
   importTooManyFiles: "Mỗi lần chỉ chọn tối đa 32 file.",
+  importSelfAttest: "Tôi tự xác nhận đã rà soát các rule này (không cần người duyệt thứ hai)",
+  importSelfAttestHelp:
+    "Dùng khi bạn là Admin đã rà soát nội dung các file này. Bước này thay cho người duyệt độc lập với các rule chưa từng được ai khác duyệt phạm vi, và được ghi vào nhật ký kiểm toán dưới tên bạn.",
+  importSelfAttestReason: "Lý do tự xác nhận",
+  importSelfAttestReasonRequired: "Hãy nhập lý do tự xác nhận.",
+  importSelfAttestReasonTooLong: "Lý do tối đa 2000 ký tự.",
   importFileInvalidJson: "Không phải JSON hợp lệ.",
   importFileInvalidDocument: "Không đúng định dạng Assessment Rule Import v1.",
   importFileWrongCatalog: "File nhắm tới catalog khác với catalog đang chọn.",
@@ -264,6 +270,10 @@ export const viLegalRuleCatalog: LegalRuleCatalogMessages = {
     "Import xong. Hãy chọn các rule đã chuẩn bị và kích hoạt để áp dụng.",
   importWouldRecord: "Sẽ ghi mới",
   importRecorded: "Đã ghi mới",
+  importUnmatched: "Bỏ qua vì catalog này không có điều khoản với nội dung trùng khớp",
+  importUnmatchedNotInCatalog: "chưa được add vào catalog",
+  importUnmatchedTextChanged: "nội dung luật khác",
+  importUnmatchedAmbiguous: "không phân biệt được rule",
   importReplayed: "Không đổi",
   importErrorStale:
     "Catalog hoặc nguồn đã thay đổi. Hãy xuất lại input và soạn lại file.",
@@ -314,4 +324,98 @@ export const viLegalRuleCatalog: LegalRuleCatalogMessages = {
   scopeAuthActionLabel: "Nghĩa vụ",
   scopeAuthSubmitCandidateAction: "Gửi bản nháp để duyệt pháp lý",
   scopeAuthRegenerateAction: "Tạo lại quy tắc",
+  importPipelineTitle: "Import và kích hoạt",
+  importStep1: "1 · Kiểm tra JSON, nguồn và rà soát pháp lý",
+  importStep2: "2 · Import kết quả đã chuẩn bị",
+  importStep3: "3 · Xác nhận kích hoạt Bộ quy tắc",
+  importStepNotChecked: "Chưa kiểm tra",
+  importStepPassed: "Đạt",
+  importStepFailed: "Thất bại",
+  importStepReady: "Sẵn sàng",
+  importStepBlocked: "Bị chặn",
+  importStepNotImported: "Chưa import",
+  importStepPrepared: "Đã chuẩn bị",
+  importStepNotActive: "Chưa kích hoạt",
+  importStepActive: "Đang hoạt động",
+  importHeroSelectedCatalog: "Danh mục đang chọn",
+  importHeroJsonReady: "File JSON đã sẵn sàng",
+  importHeroReadyToImport: "Sẵn sàng import",
+  importHeroCheckFailed: "Kiểm tra thất bại",
+  importHeroImportedSummary: "Kết quả đã sẵn sàng",
+  importHeroConfirmActivation: "Xác nhận kích hoạt Bộ quy tắc",
+  importHeroActivated: "Đã kích hoạt Bộ quy tắc",
+  importChangeFiles: "Chọn lại file",
+  importReviewActivation: "Xem lại kích hoạt",
+  importBackToCatalog: "Quay lại danh mục",
+  importConfirmActivation: "Xác nhận kích hoạt",
+  importCancelActivation: "Hủy",
+  importActivationNotice:
+    "Phiên bản mới chỉ chuyển sang ĐANG HOẠT ĐỘNG sau khi máy chủ xác nhận. Phiên bản cũ và các đánh giá đang chạy giữ nguyên.",
+  importActivatedSummary:
+    "Bộ quy tắc mới đã ở trạng thái ĐANG HOẠT ĐỘNG cho các đánh giá mới. Các đánh giá hiện có giữ nguyên phiên bản đã ghim.",
+  importNoActivatableRules:
+    "Chưa có quy tắc nào sau khi import chứa quy tắc đánh giá hợp lệ để kích hoạt Bộ quy tắc.",
+  batchCancelRun: "Hủy lượt chạy",
+  batchCancellingRun: "Đang hủy…",
+  batchCancelError:
+    "Không thể hủy lượt chạy quy tắc này. Hãy làm mới để kiểm tra trạng thái thực tế.",
+  attemptHistoryTitle: "Lịch sử các lần thử",
+  attemptLabel: "Lần thử",
+  currentPreparedRuleLabel: "Quy tắc đã chuẩn bị hiện tại",
+  existingResultPreserved:
+    "Kết quả đã chuẩn bị hiện tại vẫn được giữ nguyên cho đến khi bản mới được rà soát và chấp nhận.",
+  regenerationRequestedTitle: "Đã gửi yêu cầu tạo lại",
+  regenerationRequestedDescription:
+    "Một lần thử chuẩn bị mới đã được đưa vào hàng đợi cho quy tắc này mà không ghi đè kết quả đang có.",
+  openBatchRun: "Xem lượt chuẩn bị",
+  inspectAttempt: "Xem chi tiết",
+  activateCurrentActiveLabel: "Bộ quy tắc đang hoạt động",
+  importFileDuplicate:
+    "Phát hiện tệp JSON trùng lặp; hãy bỏ tệp trùng trước khi tiếp tục.",
+  importSelectAllEligible: "Chọn tất cả mục đủ điều kiện",
+  importClearSelection: "Bỏ chọn",
+  importSelectedForActivation:
+    "Kết quả đã chọn để kích hoạt: {selected} / {eligible} mục đủ điều kiện",
+  importExcludedFromActivation: "Các mục không đủ điều kiện kích hoạt",
+  importNoSelectionError:
+    "Hãy chọn ít nhất một kết quả hợp lệ đã import trước khi xem lại kích hoạt.",
+  importPartialTitle: "Đã hoàn tất một phần khi import nhiều tệp",
+  importPartialNotice:
+    "Từng tài liệu được ghi tuần tự lên máy chủ. Đã lưu {committed} tài liệu trước khi xảy ra lỗi; các tệp còn lại đã dừng và các tệp trước đó không tự hoàn tác.",
+  importStaleCheckTitle: "Kết quả kiểm tra thử đã cũ",
+  importStaleCheckDescription:
+    "Phiên bản danh mục, tệp đầu vào hoặc tự xác thực đã thay đổi sau lần kiểm tra thử. Hãy chạy lại Kiểm tra JSON trước khi import.",
+  importStaleActivationTitle: "Trạng thái danh mục đã thay đổi trước khi xác nhận",
+  importStaleActivationDescription:
+    "Phiên bản danh mục hoặc Bộ quy tắc đang hoạt động đã thay đổi sau khi mở màn hình xác nhận. Hãy kiểm tra lại trước khi kích hoạt.",
+  importPinnedCatalogLabel: "Phiên bản đã ghim",
+  importProvenanceBadgeOfficial: "Nguồn Công báo Việt Nam chính thức",
+  importProvenanceBadgeWarning: "Nguồn chưa xác minh thuộc Công báo chính thức",
+  importNoAgentExecutionNote:
+    "Import JSON chỉ lưu kết quả quy tắc hợp lệ để rà soát; không chạy AI agent và không tự kích hoạt Bộ quy tắc.",
+  workflowStaleActivationNotice:
+    "Phiên bản danh mục, Bộ quy tắc đang hoạt động hoặc kết quả quy tắc đã chọn vừa thay đổi. Hãy quay lại danh mục và chọn lại.",
+  batchCancelConfirmTitle: "Hủy lượt chạy chuẩn bị quy tắc này?",
+  batchCancelConfirmDescription:
+    "Thao tác hủy sẽ dừng lượt chạy hiện tại một cách an toàn và giữ nguyên các kết quả đã hoàn tất trước đó.",
+  batchCancelConfirmAction: "Xác nhận hủy lượt chạy",
+  batchCancelDismissAction: "Tiếp tục giữ",
+  resultOverviewTab: "Tổng quan & tiêu chí",
+  resultLegalReviewTab: "Đối chiếu pháp lý",
+  resultHistoricalScopeTab: "Lịch sử phạm vi",
+  resultLegalComparisonTitle: "Rà soát quy tắc pháp lý đã chuẩn bị",
+  resultLegalComparisonDescription:
+    "Đối chiếu trích dẫn nguồn pháp luật Việt Nam đã ghim với các yêu cầu và tiêu chí kỹ thuật được chuẩn bị.",
+  resultHistoricalScopeReadonlyNote:
+    "Phạm vi kinh doanh cố định của LCSP là DEVELOPMENT_ONLY (LCSP-424). Luồng gửi, phê duyệt và thu hồi Phạm vi độc lập đã được gỡ bỏ; mục chỉ đọc này hiển thị hồ sơ lịch sử nếu còn lưu trên quy tắc.",
+  resultNoHistoricalScopeRecord:
+    "Không có hồ sơ ủy quyền phạm vi lịch sử nào được lưu trên Legal Rule này.",
+  resultRegenerationQueuedBadge: "Lần thử {attempt} · Đang xếp hàng",
+  resultAcceptedResultSubtitle:
+    "Kết quả đã chấp nhận hiện tại vẫn được giữ nguyên và bất biến trong khi lần tạo lại mới đang xếp hàng.",
+  resultUnsupportedDecisionNotice:
+    "M19 chưa kích hoạt API Từ chối hoặc Yêu cầu sửa cho từng quy tắc riêng lẻ. Hãy tạo lại quy tắc này hoặc xử lý ở mục duyệt phân nhóm độc lập.",
+  importCandidateEligible: "Đủ điều kiện",
+  importCandidateIneligible: "Không đủ điều kiện",
+  importCandidateZeroRules: "0 quy tắc đánh giá",
 };

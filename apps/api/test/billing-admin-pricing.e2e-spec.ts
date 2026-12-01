@@ -1,3 +1,4 @@
+// The tariff, worker fixture and request must use the same configured provider alias.
 import * as assert from "node:assert/strict";
 import { mkdirSync } from "node:fs";
 import { execFileSync } from "node:child_process";
@@ -75,6 +76,8 @@ describe("Admin model pricing governance (Postgres e2e)", () => {
 
   beforeAll(async () => {
     process.env.DATABASE_URL = TEST_DATABASE_URL;
+    // The pricing overview fixture expects the admission-only configuration.
+    process.env.MODEL_USAGE_DEBIT = MODEL_USAGE_DEBIT_MODES.OFF;
     await ensureMigratedSchema();
     ensureIdempotentMigrateDeploy();
 
@@ -227,7 +230,7 @@ describe("Admin model pricing governance (Postgres e2e)", () => {
       .send({
         scope: MODEL_PRICING_SCOPES.exactModel,
         provider: "ANTHROPIC",
-        resolvedModel: "claude-sonnet-4-6",
+        resolvedModel: "nghi/claude-sonnet-4.6",
         inputMicrocreditsPerMillion: "3000000",
         outputMicrocreditsPerMillion: "15000000",
         reasoningPolicy: TOKEN_BUCKET_POLICIES.includedInOutput,
@@ -245,7 +248,7 @@ describe("Admin model pricing governance (Postgres e2e)", () => {
     assert.equal(createdDraft.version, 1);
     assert.equal(
       createdDraft.normalizedScopeKey,
-      "EXACT_MODEL:anthropic:claude-sonnet-4-6",
+      "EXACT_MODEL:anthropic:nghi/claude-sonnet-4.6",
     );
 
     const getDraftRes = await httpRequest(app)
@@ -291,7 +294,7 @@ describe("Admin model pricing governance (Postgres e2e)", () => {
       expectedDraftVersion: 2,
       scope: MODEL_PRICING_SCOPES.exactModel,
       provider: "anthropic",
-      resolvedModel: "claude-sonnet-4-6",
+      resolvedModel: "nghi/claude-sonnet-4.6",
       effectiveFrom,
       effectiveTo: null,
       auditReason: publishAuditReason,
@@ -412,7 +415,7 @@ describe("Admin model pricing governance (Postgres e2e)", () => {
     const claudeCoverage = overview.coverage.find(
       (row) =>
         row.provider === "anthropic" &&
-        row.resolvedModel === "claude-sonnet-4-6",
+        row.resolvedModel === "nghi/claude-sonnet-4.6",
     );
     assert.ok(claudeCoverage);
     assert.equal(claudeCoverage.hasCoverage, true);
@@ -424,7 +427,7 @@ describe("Admin model pricing governance (Postgres e2e)", () => {
       .set("Authorization", `Bearer ${adminToken}`)
       .send({
         provider: "anthropic",
-        resolvedModel: "claude-sonnet-4-6",
+        resolvedModel: "nghi/claude-sonnet-4.6",
         usage: {
           inputTokens: "1234",
           outputTokens: "567",
@@ -456,9 +459,9 @@ describe("Admin model pricing governance (Postgres e2e)", () => {
       walletId: "wallet-1",
       spendableMicrocredits: 100_000_000n,
       inFlightCount: 0,
-      resolvedModel: "claude-sonnet-4-6",
+      resolvedModel: "nghi/claude-sonnet-4.6",
       provider: "anthropic",
-      allowlistedModels: ["claude-sonnet-4-6"],
+      allowlistedModels: ["nghi/claude-sonnet-4.6"],
       availableScopes: [MODEL_PRICING_SCOPES.exactModel],
       pricingSnapshotId: published.snapshot.id,
       maxInputTokens: 1234n,
@@ -875,7 +878,7 @@ describe("Admin model pricing governance (Postgres e2e)", () => {
       .set("Authorization", `Bearer ${adminToken}`)
       .send({
         provider: "anthropic",
-        resolvedModel: "claude-sonnet-4-6",
+        resolvedModel: "nghi/claude-sonnet-4.6",
         effectiveAt: tMid,
         usage: { inputTokens: "1000", outputTokens: "1000" },
       });
@@ -966,7 +969,7 @@ describe("Admin model pricing governance (Postgres e2e)", () => {
       .set("Authorization", `Bearer ${adminToken}`)
       .send({
         provider: "anthropic",
-        resolvedModel: "claude-sonnet-4-6",
+        resolvedModel: "nghi/claude-sonnet-4.6",
         usage: { inputTokens: "1000", outputTokens: "500" },
       });
     assert.equal(noCoverageRes.status, 422);

@@ -549,6 +549,8 @@ export function AssessmentChatView({
           ) : (
             <div className="space-y-4">
               <InformationRequestsPanel
+                // Citation links must carry the assessment pin through the legal reader.
+                assessmentId={assessmentId}
                 requests={requests.data?.requests ?? []}
                 ruleNames={ruleNames}
                 ruleReferences={ruleReferences}

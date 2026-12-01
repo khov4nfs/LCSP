@@ -1,7 +1,6 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-// Why: Root tsconfig uses NodeNext moduleResolution which requires explicit .js extensions on relative imports.
-// How: Append .js to the relative import path for capture-routes.
+// Use the emitted extension so NodeNext resolves the capture fixture.
 import { CAPTURES } from "./capture-routes.js";
 
 const WIDTHS = [

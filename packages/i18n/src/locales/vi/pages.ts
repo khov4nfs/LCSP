@@ -748,6 +748,116 @@ export const viPages = {
         EXCEPTION: "Trường hợp ngoại lệ",
         CROSS_REFERENCE: "Dẫn chiếu chéo",
       },
+      backToPreparationCatalog: "Chuẩn bị & tạo lại quy tắc",
+      regenerationHint:
+        "Mở một Legal Rule trong danh mục chuẩn bị ở trên và chọn Xem kết quả để kiểm tra lịch sử lần thử hoặc tạo lại quy tắc đó.",
+      reviewLegalExcerpts: "So sánh trích dẫn pháp lý & quy tắc đã chuẩn bị",
+      groupingSummaryTitle: "Tóm tắt phân nhóm quy tắc",
+      originalTextUnavailableInline:
+        "Toàn văn điều khoản gốc được lưu trên phiên bản Văn bản pháp quy. Hãy mở tài liệu nguồn chính thức đã ghim để đối chiếu đầy đủ ngữ cảnh tiếng Việt.",
+      openSourceVersion: "Mở văn bản nguồn",
+      unsupportedRuleReviewDecisions:
+        "M19 chưa kích hoạt endpoint Từ chối hoặc Yêu cầu sửa cho từng quy tắc riêng lẻ. Hãy dùng phê duyệt phân nhóm độc lập hoặc tạo lại kết quả quy tắc.",
+    },
+    views: {
+      ruleSets: "Bộ quy tắc",
+      prepareRules: "Chuẩn bị quy tắc tuân thủ",
+      recoveryHistory: "Lịch sử & khôi phục chuẩn bị",
+      governance: "Quản trị & bản địa hóa",
+    },
+    prepareRulesCta: "Chuẩn bị quy tắc",
+    jumpToPreparations: "Lịch sử chuẩn bị",
+    jumpToVersions: "Các phiên bản lịch sử",
+    versionFilters: {
+      searchPlaceholder: "Tìm theo phiên bản hoặc nguồn pháp lý…",
+      allStatuses: "Tất cả trạng thái",
+      allSources: "Tất cả nguồn pháp lý",
+      actionColumn: "Thao tác",
+      showingCount: "Hiển thị {shown} / {total} phiên bản",
+      previous: "Trước",
+      next: "Sau",
+      pageOf: "Trang {page} / {pages}",
+      noMatchingVersions: "Không có phiên bản bộ quy tắc nào khớp với bộ lọc.",
+      breadcrumbTitle: "Bộ quy tắc đang hoạt động và các phiên bản lịch sử",
+      approvedHistorical: "Lịch sử đã phê duyệt",
+    },
+    recovery: {
+      latestRunLabel: "Lượt chuẩn bị đang chọn",
+      runDetailTitle: "Điều khiển khôi phục",
+      runDetailDescription:
+        "Thử lại lượt thất bại, tiếp tục lượt tạm dừng do ngân sách hoặc hủy lượt đang chạy mà không trùng lặp kết quả đã hoàn tất.",
+      completedRetained: "Các kết quả đã hoàn tất vẫn được giữ nguyên.",
+      openRecovery: "Mở khôi phục",
+      openRunDetail: "Xem lượt chạy",
+      viewPreparedRules: "Xem danh mục đã tạo",
+      retryFailed: "Thử lại lượt lỗi",
+      resumeRun: "Tiếp tục lượt chạy",
+      cancelRun: "Hủy lượt chạy",
+      actionsColumn: "Thao tác",
+      countsSummary:
+        "Đã rà soát {completed} / {total} đơn vị · {blocked} bị chặn",
+      noActiveRecoveryNeeded:
+        "Lượt chạy kết thúc này không cần khôi phục. Mở Phân tích nguồn hoặc Danh mục đã tạo để xem dữ liệu đã lưu.",
+      authorityNotice:
+        "Thao tác phụ thuộc quyền quản trị, tính hợp lệ của nguồn pháp lý và trạng thái thực tế từ máy chủ.",
+    },
+    reactivation: {
+      action: "Kích hoạt lại",
+      title: "Kích hoạt lại phiên bản Bộ quy tắc",
+      description:
+        "Khôi phục một phiên bản phát triển lịch sử đủ điều kiện làm phiên bản ĐANG HOẠT ĐỘNG duy nhất. Các đánh giá cũ vẫn giữ nguyên bộ quy tắc đã ghim.",
+      activeVersionLabel: "Phiên bản đang hoạt động",
+      targetVersionLabel: "Phiên bản lịch sử mục tiêu",
+      targetEligibleDescription:
+        "Phiên bản lịch sử · Phạm vi cố định DEVELOPMENT_ONLY · Cần vượt qua kiểm tra toàn vẹn và nguồn pháp lý chính thức trên máy chủ.",
+      historicalRetainedNotice:
+        "Các đánh giá đã chạy trước đây vẫn giữ tham chiếu bộ quy tắc tại thời điểm đánh giá.",
+      versionHistoryTitle: "So sánh phiên bản",
+      currentActiveTag: "ĐANG HOẠT ĐỘNG hiện tại",
+      historicalTag: "ĐÃ THAY THẾ lịch sử",
+      confirmButton: "Xác nhận kích hoạt lại",
+      confirming: "Đang kích hoạt lại…",
+      reasonLabel: "Lý do quản trị",
+      reasonContainment:
+        "Khoanh vùng thẩm quyền ngữ nghĩa — phiên bản đang hoạt động không đạt chấp nhận ngữ nghĩa và cần quay về phiên bản đã duyệt trước đó.",
+      attestationLabel:
+        "Tôi xác nhận việc kích hoạt lại phiên bản lịch sử này là cần thiết để khoanh vùng thẩm quyền ngữ nghĩa của phiên bản hiện tại và không bỏ qua lượt chuẩn bị nào.",
+      successTitle: "Đã kích hoạt lại phiên bản lịch sử",
+      successDescription:
+        "Phiên bản này hiện là Bộ quy tắc ĐANG HOẠT ĐỘNG. Phiên bản đang hoạt động trước đó đã chuyển sang trạng thái ĐÃ THAY THẾ.",
+      transitionReceipt: "Biên nhận chuyển đổi",
+      previousActiveLabel: "Phiên bản đã bị thay thế",
+      cannotReactivateNoActive:
+        "Cần có một phiên bản Bộ quy tắc ĐANG HOẠT ĐỘNG hiện tại để thực hiện thay thế qua kích hoạt lại.",
+      cannotReactivatePrepRunning:
+        "Hãy chờ các lượt chuẩn bị đang chờ, đang chạy, tạm dừng hoặc đang hủy hoàn tất trước khi kích hoạt lại.",
+      backToRuleSets: "Quay lại bộ quy tắc",
+      refreshReview: "Làm mới kiểm tra",
+      errors: {
+        confirmationRequired:
+          "Hãy đánh dấu xác nhận khoanh vùng thẩm quyền ngữ nghĩa trước khi kích hoạt lại.",
+        targetNotFound: "Không tìm thấy phiên bản bộ quy tắc mục tiêu.",
+        targetNotEligible:
+          "Phiên bản lịch sử này không đủ điều kiện kích hoạt lại (thiếu nguồn chứng minh, chưa đạt thẩm định hoặc từng bị loại do khoanh vùng ngữ nghĩa).",
+        expectedActiveMismatch:
+          "Phiên bản đang hoạt động đã thay đổi. Hãy tải lại trang và kiểm tra phiên bản hiện tại.",
+        noActiveRuleSet:
+          "Không có phiên bản ĐANG HOẠT ĐỘNG nào để thực hiện kích hoạt lại.",
+        targetAlreadyActive: "Phiên bản bộ quy tắc này hiện đang HOẠT ĐỘNG.",
+        integrityInvalid:
+          "Kiểm tra toàn vẹn hoặc liên kết nguồn pháp lý đã ghim không hợp lệ.",
+        preparationInProgress:
+          "Đang có lượt chuẩn bị chưa kết thúc. Hãy hoàn tất hoặc hủy trước khi kích hoạt lại.",
+        requestInvalid: "Yêu cầu kích hoạt lại không hợp lệ.",
+        conflict:
+          "Máy chủ từ chối kích hoạt lại do xung đột phiên bản hoặc khóa đồng nhất.",
+        zeroRulesNotEligible:
+          "Phiên bản lịch sử có 0 quy tắc đánh giá không đủ điều kiện kích hoạt lại.",
+        staleReviewContext:
+          "Trạng thái phiên bản trên máy chủ đã thay đổi sau khi mở hộp thoại. Hãy làm mới để ghim lại phiên bản hiện tại và mục tiêu.",
+        generic:
+          "Kích hoạt lại thất bại. Hãy làm mới và kiểm tra lại điều kiện tiên quyết từ máy chủ.",
+      },
     },
   },
   assessmentConversation: {
@@ -923,6 +1033,30 @@ export const viPages = {
       technicalTask: "Tác vụ",
       technicalInvocation: "Lượt gọi mô hình",
       technicalNoEvents: "Chưa ghi nhận sự kiện nào.",
+      technicalTokens: "{input} token vào · {output} token ra",
+      technicalResultCount: "Kết quả: {count}",
+      technicalIdentifiers: "Mã định danh",
+      technicalUnknownActivity: "Hoạt động",
+      technicalCopyId: "Sao chép mã: {label}",
+      technicalCopied: "Đã sao chép",
+      technicalCopyFailed: "Không sao chép được",
+      technicalEventTypes: {
+        EVIDENCE_ACCEPTED: "Bằng chứng đã được chấp nhận",
+      },
+      technicalOutcomes: {
+        FAILED: "Thất bại",
+        TRUNCATED: "Kết quả bị cắt bớt",
+      },
+      technicalToolCategories: {
+        LIST_FILES: "Liệt kê tệp",
+        FIND_FILES: "Tìm tệp theo mẫu",
+        SEARCH_TEXT: "Tìm kiếm văn bản",
+        READ_FILE: "Đọc tệp",
+        SEARCH_CODE_GRAPH: "Tìm trong đồ thị mã",
+        TRACE_CALL_PATH: "Lần theo đường gọi hàm",
+        REPOSITORY_ARCHITECTURE: "Xem kiến trúc kho mã",
+        OTHER: "Dùng một công cụ",
+      },
       steps: {
         FACT: "Ghi nhận các thông tin đã xác nhận",
         RULE: "Điều tra các quy tắc đánh giá",
@@ -1023,7 +1157,10 @@ export const viPages = {
       },
       copyPath: "Sao chép đường dẫn tệp",
       searchScopes: "Phạm vi tìm kiếm:",
-      searchResults: "{count} kết quả",
+      searchResults: "Kết quả: {count}",
+      searchScopeWholeRepository: "Toàn bộ kho mã",
+      searchQueryLabel: '{tool} "{query}"',
+      searchEmptyQueries: "Truy vấn không có kết quả: {count}",
       rawLegalRuleExpand: "Xem toàn văn điều khoản",
       rawLegalRuleCollapse: "Thu gọn văn bản",
       citationPinnedStatus: "Nguồn đã ghim",
@@ -1075,7 +1212,7 @@ export const viPages = {
       complianceAssessmentTitle: "Kết quả đánh giá tuân thủ",
       evidenceAndTraceabilityTitle: "Bằng chứng & Khả năng truy xuất",
       evidenceRole: "Vai trò của bằng chứng",
-      evidenceRoleSupported: "Hỗ trợ tiêu chí {criterion}",
+      evidenceRoleSupported: "Hỗ trợ tiêu chí: {criterion}",
       evidenceRoleGeneral: "Hỗ trợ kết luận chung",
       evidenceLocation: "Vị trí",
       evidenceGap: "Khoảng trống bằng chứng",
@@ -1093,14 +1230,6 @@ export const viPages = {
       applicableEvidenceSummary: "Áp dụng · {count} mục bằng chứng liên kết",
       applicableEvidenceSummaryOne: "Áp dụng · {count} mục bằng chứng liên kết",
       applicableEvidenceSummaryNone: "Áp dụng · chưa có bằng chứng liên kết",
-      stepFlow: {
-        rule: "Quy định pháp lý",
-        applicability: "Cơ sở áp dụng",
-        obligation: "Nghĩa vụ pháp lý",
-        assessment: "Đánh giá tuân thủ",
-        evidence: "Bằng chứng",
-        conclusion: "Kết luận",
-      },
       synthesis: {
         step1Title: "1. Nghĩa vụ pháp lý quy định đặt ra",
         step2Title: "2. Liên hệ với hoạt động của dự án",
@@ -1117,6 +1246,7 @@ export const viPages = {
       blocked:
         "Đánh giá không thể tiếp tục cho đến khi điều kiện bắt buộc được xử lý.",
       cancelled: "Lượt chạy này không còn được xử lý.",
+      completed: "Lượt chạy đã hoàn tất và lưu kết quả.",
       titles: {
         PAUSED: "Đã tạm dừng",
         RESUMED: "Đang tiếp tục",
@@ -1124,6 +1254,8 @@ export const viPages = {
         BLOCKED: "Cần chú ý",
         FAILED: "Lượt chạy đã thất bại",
         CANCELLED: "Lượt đánh giá đã bị hủy",
+        SUCCEEDED: "Lượt chạy đã hoàn tất",
+        FAILED_MANY: "{count} lượt chạy thất bại",
       },
       hints: {
         PAUSED: "Tiếp tục sẽ dùng lại tiến độ đã lưu.",
@@ -1134,6 +1266,7 @@ export const viPages = {
           "Kiểm tra chi tiết lượt chạy, sau đó làm mới để tải trạng thái mới nhất.",
         CANCELLED:
           "Kho mã và nguồn gốc của lượt đã hủy vẫn được giữ cho audit trail.",
+        FAILED_SUPERSEDED: "Một lượt chạy sau đó đã hoàn tất.",
       },
       pills: {
         PAUSED: "ĐÃ TẠM DỪNG",
@@ -1149,6 +1282,21 @@ export const viPages = {
           "Thiếu một đầu vào thực thi bắt buộc.",
         COMPLIANCE_RULE_SET_UNAVAILABLE: "Bộ quy tắc tuân thủ chưa sẵn sàng.",
         REPOSITORY_SNAPSHOT_UNAVAILABLE: "Ảnh chụp kho mã chưa sẵn sàng.",
+      },
+      failureReasons: {
+        MODEL_PROVIDER_UNAVAILABLE: "Không kết nối được dịch vụ mô hình AI.",
+        MODEL_CALL_FAILED: "Lời gọi mô hình AI không thành công.",
+        REPOSITORY_INDEX_FAILED: "Không lập chỉ mục được kho mã.",
+        REPOSITORY_SANDBOX_UNAVAILABLE:
+          "Không khởi tạo được môi trường đọc kho mã.",
+        USAGE_RECORDING_FAILED:
+          "Không ghi nhận được mức sử dụng, nên lượt chạy đã dừng để tránh tính phí sai.",
+        PLATFORM_INTEGRITY_ERROR:
+          "Dữ liệu đã lưu không qua được kiểm tra toàn vẹn.",
+        CHECKPOINT_NOT_AUTHORIZED:
+          "Không tiếp tục được từ điểm lưu trước đó.",
+        CAPACITY_UNAVAILABLE: "Hệ thống đang hết năng lực xử lý.",
+        INTERNAL_ERROR: "Đã xảy ra lỗi nội bộ.",
       },
     },
     completion: {
@@ -4184,7 +4332,7 @@ export const viPages = {
     activate: "Kích hoạt phiên bản",
     activateTitle: "Kích hoạt Phiên bản nguồn pháp lý này?",
     activateDescription:
-      "Phiên bản hiện tại sẽ được thay thế. Một lượt chuẩn bị Bộ quy tắc mới sẽ bắt đầu cho phiên bản này.",
+      "Phiên bản hiện tại sẽ được thay thế. Việc chuẩn bị quy tắc không tự bắt đầu; quản trị viên sẽ khởi chạy riêng.",
     confirmActivate: "Kích hoạt phiên bản",
     activating: "Đang kích hoạt…",
     discardDraft: "Loại bỏ bản nháp",
@@ -4973,6 +5121,8 @@ export const viPages = {
       detailApplicableSummaryOne: "Áp dụng · 1 bằng chứng liên kết",
       detailApplicableSummaryNone: "Áp dụng · chưa có bằng chứng liên kết",
       detailStepOriginal: "Yêu cầu pháp lý gốc",
+      // The primary quote stays visible while secondary passages can be expanded.
+      additionalLegalSources: "Nguồn pháp lý bổ sung",
       detailStepWhy: "Vì sao quy tắc này áp dụng",
       detailStepEvidence: "Bằng chứng trong mã nguồn đã liên kết",
       detailExcerptLabel: "{source} · trích đoạn",
@@ -5011,6 +5161,8 @@ export const viPages = {
       completedCount: "{count} câu trả lời đã hoàn tất trong đánh giá này.",
       requiredTitle: "Cần bổ sung thông tin",
       relatedObligation: "Nghĩa vụ liên quan · {rule}",
+      // Keep internal rule IDs out of the request list while a title is unavailable.
+      untitledObligation: "Nghĩa vụ đánh giá",
       whyWeAsk: "Vì sao chúng tôi hỏi",
       yourAnswer: "Câu trả lời của bạn",
       statusAnswered: "Đã trả lời",

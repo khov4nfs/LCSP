@@ -96,7 +96,7 @@ export class AssessmentHumanRequestSupport {
    * Business rules:
    * - Scoped strictly to `ruleSetVersionId` from the owner's authorized `Assessment` record (BOLA-safe).
    * - Returns only official legal provenance (`LegalDocumentChunk` + `LegalSourceDocument`), never
-   *   engineering rule prompts or internal assessment criteria.
+   *   internal rule prompts or internal assessment criteria.
    * Execution flow:
    * 1. Return an empty map immediately if `ruleSetVersionId` or `ruleIds` is empty.
    * 2. Query `AssessmentRule` -> `LegalRequirement` -> `LegalRequirementProvenance` -> `LegalDocumentChunk` / `LegalSourceDocument`.

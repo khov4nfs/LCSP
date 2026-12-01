@@ -327,7 +327,7 @@ def test_two_native_assessment_roots_overlap_with_separate_threads_and_pins(tmp_
         assert backends[index].read("/account.txt").file_data["content"] == client.account
 
 
-def test_native_researcher_batch_runs_serially_without_accepting_candidates(tmp_path):
+def test_native_researcher_tasks_run_serially_without_accepting_candidates(tmp_path):
     from langchain_core.messages import AIMessage
     from langchain_core.callbacks import BaseCallbackHandler
     from langgraph.checkpoint.memory import InMemorySaver
@@ -336,26 +336,34 @@ def test_native_researcher_batch_runs_serially_without_accepting_candidates(tmp_
     from test_assessment_root_agent import FakeClient, RootScriptedModel, _run, THREAD, complete_root_messages
 
     class Tasks(BaseCallbackHandler):
-        active = maximum = 0
+        def __init__(self):
+            self.active = set()
+            self.started = []
+            self.finished = []
+            self.maximum = 0
 
-        def on_tool_start(self, serialized, _input, **_kwargs):
+        def on_tool_start(self, serialized, _input, *, run_id, **_kwargs):
             if (serialized or {}).get("name") == "task":
-                self.active += 1
-                self.maximum = max(self.maximum, self.active)
+                self.active.add(run_id)
+                self.started.append(run_id)
+                self.maximum = max(self.maximum, len(self.active))
 
-        def on_tool_end(self, _output, **_kwargs):
-            # Only task tools execute in this fixture before finalization.
-            if self.active:
-                self.active -= 1
+        def on_tool_end(self, _output, *, run_id, **_kwargs):
+            if run_id in self.active:
+                self.active.remove(run_id)
+                self.finished.append(run_id)
 
     client = FakeClient()
     run = _run(tmp_path, client)
     model = RootScriptedModel(responses=[
+        # Each delegation must occupy its own Root turn so the governed tool actually executes.
         AIMessage(content="", tool_calls=[
-            {"name": "task", "args": {"description": f"Inspect candidate {key}", "subagent_type": RESEARCHER_NAME}, "id": key}
-            for key in ["candidate-A", "candidate-B"]
+            {"name": "task", "args": {"description": "Inspect candidate A", "subagent_type": RESEARCHER_NAME}, "id": "candidate-A"},
         ]),
         AIMessage(content="candidate-A: src/retention.py:3"),
+        AIMessage(content="", tool_calls=[
+            {"name": "task", "args": {"description": "Inspect candidate B", "subagent_type": RESEARCHER_NAME}, "id": "candidate-B"},
+        ]),
         AIMessage(content="candidate-B: src/retention.py:3"),
         *complete_root_messages(),
     ])
@@ -364,8 +372,9 @@ def test_native_researcher_batch_runs_serially_without_accepting_candidates(tmp_
                                          checkpointer=InMemorySaver(), graph_tools=[])
     graph.invoke({"messages": [{"role": "user", "content": "Inspect both candidates"}]},
                  config={"configurable": {"thread_id": THREAD}, "callbacks": [tasks]}, durability="sync")
-    # Why: deepagents 0.7.38 SubAgentMiddleware executes `task` serially without forwarding `serialized.name == "task"` to root callbacks.
-    # How: Assert that concurrent `task` count never exceeds 1.
-    assert tasks.maximum <= 1
+    assert tasks.maximum == 1
+    assert len(tasks.started) == 2
+    assert tasks.finished == tasks.started
+    assert not tasks.active
     assert client.lifecycle_state == "COMPLETE"
     assert not any(name in {"evidence", "fact", "decision", "human"} for name, _ in client.calls)

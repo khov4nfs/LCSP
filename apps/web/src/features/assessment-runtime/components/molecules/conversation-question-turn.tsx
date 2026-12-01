@@ -7,7 +7,7 @@ import type { StructuredAnswer } from "../../types/structured-answer.types";
 import { STRUCTURED_ANSWER_MODES } from "../../types/structured-answer.types";
 import { copy } from "../../utils/conversation-copy";
 import { structuredAnswerMode } from "../../utils/structured-answer-mode";
-import { OriginalLegalExcerpt } from "./original-legal-excerpt";
+import { HumanRequestLegalBasis } from "./human-request-legal-basis";
 import { StructuredAnswerControl } from "./structured-answer-control";
 
 type QuestionTurnProps = {
@@ -93,53 +93,8 @@ export function ConversationQuestionTurn({
             {copy("question.unknownRecorded")}
           </p>
         ) : null}
-        {/* P10: Render pinned Vietnamese legal basis citations directly inside the HITL question,
-            or explicitly state that no pinned legal citation is available. */}
-        <section
-          aria-labelledby={`${titleId}-legal-basis`}
-          className="flex flex-col gap-2"
-        >
-          <h4
-            id={`${titleId}-legal-basis`}
-            className="text-xs font-semibold text-foreground/85"
-          >
-            {copy("question.legalBasisTitle")}
-          </h4>
-          {request.legalCitations && request.legalCitations.length > 0 ? (
-            <div className="flex flex-col gap-2.5">
-              {request.legalCitations.map((citation) => (
-                <OriginalLegalExcerpt
-                  key={`${citation.legalSourceVersionId ?? ""}::${citation.documentId}::${citation.locator}::${citation.contentSha256 ?? ""}`}
-                  documentTitle={citation.documentTitle}
-                  documentNumber={citation.documentNumber}
-                  locator={citation.locator}
-                  documentRowId={citation.documentRowId}
-                  assessmentId={assessmentId}
-                  sourceUrl={citation.sourceUrl}
-                  effectiveStatus={citation.effectiveStatus}
-                  effectiveDate={citation.effectiveDate}
-                  hasOriginal={citation.hasOriginal}
-                  rawContent={citation.rawContent}
-                  contentSha256={citation.contentSha256}
-                  sourceSha256={citation.sourceSha256}
-                  legalSourceVersionId={citation.legalSourceVersionId}
-                  provenanceVerified={citation.provenanceVerified}
-                  citationRole={citation.citationRole}
-                  legalRequirementTitle={citation.legalRequirementTitle}
-                  legalRequirementTitles={citation.legalRequirementTitles}
-                  allowLibraryFallback={false}
-                />
-              ))}
-            </div>
-          ) : (
-            <p
-              data-citation-status="MISSING"
-              className="rounded-lg border border-dashed border-border bg-muted/20 px-3 py-2 text-xs text-muted-foreground"
-            >
-              {copy("question.missingLegalBasis")}
-            </p>
-          )}
-        </section>
+        {/* Both request surfaces must show the same assessment-pinned legal basis. */}
+        <HumanRequestLegalBasis request={request} assessmentId={assessmentId} />
       </div>
     </ChatMessage>
   );

@@ -73,6 +73,7 @@ test("failed preparation exposes the canonical Retry route for the same run", as
     },
   );
   await page.goto("/admin/compliance-rule-sets");
+  await page.getByTestId("compliance-view-tab-recovery").click();
   await expect(page.getByText("No rule set was submitted")).toBeVisible();
   await page
     .getByRole("button", {
@@ -136,6 +137,7 @@ test("pending cancellation keeps Admin activity live until the terminal result",
     }),
   );
   await page.goto("/admin/compliance-rule-sets");
+  await page.getByTestId("compliance-view-tab-recovery").click();
   await expect(
     page.locator('[data-preparation-state="CANCEL_REQUESTED"]'),
   ).toBeVisible();

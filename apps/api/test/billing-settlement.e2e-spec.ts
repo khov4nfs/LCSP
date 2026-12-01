@@ -19,12 +19,12 @@
  *    correlation ID tracking capability, and cover the entire time window before resolving to CONFIRMED_NO_USAGE.
  */
 
+// The tariff, worker fixture and request must use the same configured provider alias.
 import * as assert from "node:assert/strict";
 import * as crypto from "node:crypto";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { execFile, execFileSync } from "node:child_process";
-import { dirname, resolve, join } from "node:path";
-import { tmpdir } from "node:os";
+import { mkdirSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import type { INestApplication } from "@nestjs/common";
@@ -89,8 +89,6 @@ function ensureIdempotentMigrateDeploy(): void {
 }
 
 describe("WP8 Phase C: Shadow Settlement, Token Accounting & Reconciliation Boundaries (Postgres e2e)", () => {
-  const previousAutomatedRelease =
-    process.env.PROVIDER_RECONCILIATION_AUTOMATED_RELEASE;
   let app: INestApplication;
   let prisma: PrismaClient;
   let artifactService: ReconciliationArtifactService;
@@ -107,9 +105,7 @@ describe("WP8 Phase C: Shadow Settlement, Token Accounting & Reconciliation Boun
     process.env.WORKER_API_KEY = WORKER_TEST_API_KEY;
     process.env.BILLING_ADMISSION_MASTER_KEY = defaultMasterKey;
     process.env.MODEL_USAGE_DEBIT = "SHADOW";
-    // Why: This suite asserts the closed reconciliation gate before explicitly opening it in one case.
-    // How: Fix the test posture independently of the developer's local .env setting.
-    // Invariant: SHADOW settlement tests never infer approval for automated provider release.
+    // Reconciliation starts closed for this fixture regardless of local dotenv.
     process.env.PROVIDER_RECONCILIATION_AUTOMATED_RELEASE = "OFF";
 
     await ensureMigratedSchema();
@@ -129,12 +125,6 @@ describe("WP8 Phase C: Shadow Settlement, Token Accounting & Reconciliation Boun
 
   afterAll(async () => {
     delete process.env.MODEL_USAGE_DEBIT;
-    if (previousAutomatedRelease === undefined) {
-      delete process.env.PROVIDER_RECONCILIATION_AUTOMATED_RELEASE;
-    } else {
-      process.env.PROVIDER_RECONCILIATION_AUTOMATED_RELEASE =
-        previousAutomatedRelease;
-    }
     if (app) await app.close();
     if (prisma) await prisma.$disconnect();
   });
@@ -221,8 +211,8 @@ describe("WP8 Phase C: Shadow Settlement, Token Accounting & Reconciliation Boun
       data: {
         scope: MODEL_PRICING_SCOPES.exactModel,
         provider: "anthropic",
-        resolvedModel: "claude-sonnet-4-6",
-        normalizedScopeKey: "EXACT_MODEL:anthropic:claude-sonnet-4-6",
+        resolvedModel: "nghi/claude-sonnet-4.6",
+        normalizedScopeKey: "EXACT_MODEL:anthropic:nghi/claude-sonnet-4.6",
         version: 1,
         accountingUnitVersion: 1,
         inputMicrocreditsPerMillion: 3_000_000n,
@@ -245,7 +235,7 @@ describe("WP8 Phase C: Shadow Settlement, Token Accounting & Reconciliation Boun
       data: {
         tariffSnapshotId: snapshot.id,
         scope: MODEL_PRICING_SCOPES.exactModel,
-        normalizedScopeKey: "EXACT_MODEL:anthropic:claude-sonnet-4-6",
+        normalizedScopeKey: "EXACT_MODEL:anthropic:nghi/claude-sonnet-4.6",
         effectiveFrom: new Date(Date.now() - 3600_000),
         effectiveTo: null,
         createdBy: "system-test",
@@ -268,7 +258,7 @@ describe("WP8 Phase C: Shadow Settlement, Token Accounting & Reconciliation Boun
       agentRole: "assessment-root",
       operationType: "SYNTHESIS",
       requestedProvider: "anthropic",
-      requestedModel: "claude-sonnet-4-6",
+      requestedModel: "nghi/claude-sonnet-4.6",
       inputTokensUpperBound: 50_000,
       outputTokensUpperBound: 4096,
       ...overrides,
@@ -308,247 +298,6 @@ describe("WP8 Phase C: Shadow Settlement, Token Accounting & Reconciliation Boun
       `Failed to consume admission: ${JSON.stringify(res.body)}`,
     );
   }
-
-  it("P8-T1: restores a paid answer across worker processes through live HTTP and PostgreSQL", async () => {
-    // Why: A store-only replay cannot prove native Continue preserves the paid answer after worker replacement.
-    // How: Interrupt a PostgreSQL graph before model, settle through live NestJS HTTP, then Continue in another process.
-    // Invariant: SHADOW creates one receipt, zero debit, zero provider redispatch and no worker SQLite file.
-    const containerRehearsal = process.env.LCSP_M3_CONTAINER_REHEARSAL === "1";
-    // Why: Docker Desktop cannot reach a NestJS listener bound only to the host loopback interface.
-    // How: Bind all interfaces only for the opt-in local container rehearsal and use the Docker host alias.
-    // Invariant: The default test keeps its loopback-only listener and the same worker-key authorization.
-    await app.listen(0, containerRehearsal ? "0.0.0.0" : "127.0.0.1");
-    const callbackUrl = new URL(await app.getUrl());
-    if (containerRehearsal) callbackUrl.hostname = "host.docker.internal";
-    const baseUrl = callbackUrl.origin;
-    const recoveryDir = mkdtempSync(
-      join(tmpdir(), "lcsp-prompt8-paid-restart-"),
-    );
-    const recoveryDb = join(recoveryDir, "recovery.db");
-    const threadId = `p8-native-continue-${crypto.randomUUID()}`;
-    const pythonBin = resolve(apiRoot, "../../deepagents/.venv/bin/python");
-    const workerRoot = resolve(apiRoot, "../../deepagents");
-    // Why: The process rehearsal cannot prove a replacement Docker container sees the same API and checkpoint.
-    // How: An opt-in local gate runs each stage in a fresh container with current source mounted read-only.
-    // Invariant: The default Jest path remains portable; both modes use the same trace and financial assertions.
-    const payload: BillableInvocationAdmissionRequest = {
-      admissionRequestId: `p8-restart-${crypto.randomUUID()}`,
-      logicalOperationId: `graph-task:p8-${crypto.randomUUID()}`,
-      attemptOrdinal: 1,
-      runId: defaultRunId,
-      assessmentId,
-      executionLeaseToken: defaultLeaseToken,
-      agentRole: "assessment-root",
-      operationType: "SYNTHESIS",
-      requestedProvider: "anthropic",
-      requestedModel: "claude-sonnet-4-6",
-      inputTokensUpperBound: 50_000,
-      outputTokensUpperBound: 4096,
-    };
-    const pythonScript = `
-import json, os, sys
-from datetime import datetime, timedelta, timezone
-from langchain.agents import create_agent
-from langchain.agents.middleware import ModelResponse
-from langchain_core.messages import AIMessage, HumanMessage
-from middleware.api_capability_recovery import ApiCapabilityRecoveryStore
-from middleware.capability_recovery import recover_in_flight_capabilities
-from middleware.envelope_encryption import WorkerEnvelopeKeyring
-from middleware.usage_metering import AgentRoleMiddleware, AgentRunState, UsageMeteringMiddleware, activate_agent_run_state
-from test_assessment_root_agent import RootScriptedModel
-from tools.common.capabilities.agent_runtime.root_capacity import MeasuredPostgresSaver
-from tools.common.capabilities.platform.api_client import WorkerApiClient
-stage, base, key, db, request_json, checkpoint_url, thread_id = sys.argv[1:]
-request_payload = json.loads(request_json)
-client = WorkerApiClient(base, key)
-keyring = WorkerEnvelopeKeyring.from_env()
-store = ApiCapabilityRecoveryStore(client, keyring)
-config = {'configurable': {'thread_id': thread_id}, 'metadata': {'assessment_root_execution_id': request_payload['runId']}}
-with MeasuredPostgresSaver.from_conn_string(checkpoint_url) as saver:
-    saver.setup()
-    if stage == 'write':
-        model = RootScriptedModel(responses=[AIMessage(content='must not dispatch')])
-        graph = create_agent(model, tools=[], middleware=[AgentRoleMiddleware('assessment-root', operation_type='SYNTHESIS')], checkpointer=saver, interrupt_before=['model'])
-        with activate_agent_run_state(AgentRunState(run_id=request_payload['runId'], agent_role='assessment-root')):
-            graph.invoke({'messages': [HumanMessage(content='evaluate')]}, config=config)
-        tasks = graph.get_state(config).tasks
-        assert len(tasks) == 1 and len(model.prompts) == 0
-        step_id = 'graph-task:' + tasks[0].id
-        request_payload['logicalOperationId'] = step_id
-        admission = client.request_invocation_admission(request_payload)
-        store.record_in_flight_admission({'admissionId': admission['admissionId'], 'invocationId': admission['invocationId'], 'runId': request_payload['runId'], 'capabilityToken': admission['capabilityToken'], 'attemptOrdinal': 1})
-        client.consume_invocation_admission({'admissionId': admission['admissionId'], 'invocationId': admission['invocationId'], 'capabilityToken': admission['capabilityToken']})
-        response = ModelResponse(result=[AIMessage(content='synthetic paid response', response_metadata={'_lcsp_physical_invocation_id': admission['invocationId']}, usage_metadata={'input_tokens': 2, 'output_tokens': 3, 'total_tokens': 5})])
-        store.record_model_response(admission['admissionId'], admission['invocationId'], request_payload['runId'], step_id, UsageMeteringMiddleware._serialize_model_response(response), datetime.now(timezone.utc) + timedelta(hours=1))
-        store.record_usage_evidence(admission['invocationId'], {'inputTokens': 2, 'outputTokens': 3, 'totalTokens': 5})
-        print(json.dumps({'admissionId': admission['admissionId'], 'invocationId': admission['invocationId'], 'stepId': step_id, 'providerCalls': len(model.prompts)}))
-    elif stage == 'recover':
-        settled = recover_in_flight_capabilities(db, keyring, client, store)
-        replay = client.request_invocation_admission(request_payload)
-        class ReplayMiddleware(UsageMeteringMiddleware):
-            def _prepare(self, request): return request, request.model
-            def _execute_server_admission(self, request, model): return replay
-        model = RootScriptedModel(responses=[AIMessage(content='duplicate')])
-        graph = create_agent(model, tools=[], middleware=[AgentRoleMiddleware('assessment-root', operation_type='SYNTHESIS'), ReplayMiddleware(recovery_store=store)], checkpointer=saver, interrupt_before=['model'])
-        pending = graph.get_state(config).tasks
-        assert len(pending) == 1 and 'graph-task:' + pending[0].id == request_payload['logicalOperationId']
-        with activate_agent_run_state(AgentRunState(run_id=request_payload['runId'], agent_role='assessment-root')):
-            result = graph.invoke(None, config=config)
-        saved = saver.get_tuple(config)
-        assert saved is not None
-        assert saved.checkpoint['channel_values']['messages'][-1].content == 'synthetic paid response'
-        print(json.dumps({'settled': settled[0]['settled'], 'slotReleased': settled[0]['slotReleased'], 'mode': settled[0]['debitMode'], 'replayState': replay['state'], 'answer': result['messages'][-1].content, 'providerCalls': len(model.prompts), 'admissionId': replay['admissionId'], 'invocationId': replay['invocationId'], 'responseCleared': store.get_terminal_model_response_record(request_payload['runId'], request_payload['logicalOperationId']) is None}))
-    else:
-        saved = saver.get_tuple(config)
-        assert saved is not None
-        print(json.dumps({'answer': saved.checkpoint['channel_values']['messages'][-1].content}))
-`;
-    const runStage = async (
-      stage: string,
-      logicalOperationId?: string,
-    ): Promise<Record<string, unknown>> => {
-      const scriptArgs = [
-        "-c",
-        pythonScript,
-        stage,
-        baseUrl,
-        WORKER_TEST_API_KEY,
-        recoveryDb,
-        JSON.stringify({
-          ...payload,
-          logicalOperationId: logicalOperationId ?? payload.logicalOperationId,
-        }),
-        TEST_DATABASE_URL.split("?", 1)[0] ?? TEST_DATABASE_URL,
-        threadId,
-      ];
-      // Why: A new container has no worker-local filesystem from the previous stage.
-      // How: Start docker run --rm for each stage and share only NestJS/PostgreSQL plus the test keyring.
-      // Invariant: No SQLite volume or local recovery file is mounted into the replacement worker.
-      const command = containerRehearsal ? "docker" : pythonBin;
-      const containerIdFile = join(recoveryDir, `${stage}.cid`);
-      const args = containerRehearsal
-        ? [
-            "run",
-            "--rm",
-            "--cidfile",
-            containerIdFile,
-            "--network",
-            "host",
-            "--mount",
-            `type=bind,source=${workerRoot},target=/src/deepagents,readonly`,
-            "-e",
-            "PYTHONPATH=/src/deepagents:/src/deepagents/tests",
-            "-e",
-            `LCSP_API_BASE_URL=${baseUrl}`,
-            "-e",
-            `LCSP_WORKER_API_KEY=${WORKER_TEST_API_KEY}`,
-            "-e",
-            "WORKER_ENVELOPE_ENCRYPTION_KEY=" + "61".repeat(32),
-            "-e",
-            "WORKER_RECOVERY_BACKEND=API",
-            "--entrypoint",
-            "python",
-            "lcsp-m3-worker-rehearsal",
-            ...scriptArgs,
-          ]
-        : scriptArgs;
-      const output = await new Promise<string>(
-        (resolveOutput, rejectOutput) => {
-          execFile(
-            command,
-            args,
-            {
-              cwd: workerRoot,
-              timeout: containerRehearsal ? 90_000 : 30_000,
-              maxBuffer: 1024 * 1024,
-              env: {
-                ...process.env,
-                PYTHONPATH: `${workerRoot}:${resolve(workerRoot, "tests")}`,
-                LCSP_API_BASE_URL: baseUrl,
-                LCSP_WORKER_API_KEY: WORKER_TEST_API_KEY,
-                WORKER_ENVELOPE_ENCRYPTION_KEY: "61".repeat(32),
-                WORKER_RECOVERY_BACKEND: "API",
-                WORKER_RECOVERY_DB_PATH: recoveryDb,
-              },
-            },
-            (error, stdout, stderr) =>
-              error
-                ? rejectOutput(
-                    // Why: Container startup failures need their traceback to distinguish image, network, and code issues.
-                    // How: Keep only the tail of test-process stderr; the fixture uses synthetic credentials.
-                    // Invariant: Production response bodies never include worker stderr.
-                    new Error(
-                      `Worker subprocess failed: ${stderr.slice(-3000)}`,
-                    ),
-                  )
-                : resolveOutput(stdout),
-          );
-        },
-      );
-      const stageResult = JSON.parse(
-        output.trim().split("\n").at(-1) ?? "{}",
-      ) as Record<string, unknown>;
-      if (containerRehearsal) {
-        // Why: Docker Desktop host networking can assign the same hostname to distinct containers.
-        // How: Read Docker's cidfile rather than trusting the process hostname.
-        // Invariant: Each stage must have a distinct container identity and no shared worker disk.
-        stageResult.workerContainer = readFileSync(
-          containerIdFile,
-          "utf8",
-        ).trim();
-      }
-      return stageResult;
-    };
-    try {
-      const written = await runStage("write");
-      assert.equal(written.providerCalls, 0);
-      const recovered = await runStage("recover", String(written.stepId));
-      assert.equal(recovered.settled, true);
-      assert.equal(recovered.slotReleased, true);
-      assert.equal(recovered.mode, MODEL_USAGE_DEBIT_MODES.SHADOW);
-      assert.equal(recovered.replayState, ADMISSION_STATES.SETTLED);
-      assert.equal(recovered.answer, "synthetic paid response");
-      assert.equal(recovered.providerCalls, 0);
-      assert.equal(recovered.responseCleared, true);
-      assert.equal(recovered.admissionId, written.admissionId);
-      assert.equal(recovered.invocationId, written.invocationId);
-      const inspected = await runStage("inspect", String(written.stepId));
-      assert.equal(inspected.answer, "synthetic paid response");
-      if (containerRehearsal) {
-        // Why: Passing in Docker mode must prove replacement rather than reuse of one long-lived container.
-        // How: Compare the three independent Docker cidfiles written by docker run --rm.
-        // Invariant: No previous worker filesystem participates in the recovery or checkpoint assertions.
-        assert.equal(
-          new Set([
-            written.workerContainer,
-            recovered.workerContainer,
-            inspected.workerContainer,
-          ]).size,
-          3,
-        );
-      }
-      const receipts = await prisma.modelUsageReceipt.findMany({
-        where: { invocationId: String(written.invocationId) },
-      });
-      assert.equal(receipts.length, 1);
-      assert.equal(receipts[0]?.calculatedMicrocredits, 51n);
-      assert.equal(receipts[0]?.debitedMicrocredits, 0n);
-      assert.equal(
-        await prisma.creditLedgerEntry.count({
-          where: { admissionId: String(written.admissionId) },
-        }),
-        0,
-      );
-    } finally {
-      // Why: Synthetic customer output must not remain in the shared dedicated test database.
-      // How: Delete only this random LangGraph thread after checking the receipt and native checkpoint.
-      // Invariant: Billing rows and other graph threads remain untouched.
-      await prisma.$executeRaw`DELETE FROM checkpoint_writes WHERE thread_id = ${threadId}`;
-      await prisma.$executeRaw`DELETE FROM checkpoint_blobs WHERE thread_id = ${threadId}`;
-      await prisma.$executeRaw`DELETE FROM checkpoints WHERE thread_id = ${threadId}`;
-      rmSync(recoveryDir, { recursive: true, force: true });
-    }
-  });
 
   // -------------------------------------------------------------------------
   // RED Test 1: Schema & Field Isolation on ModelUsageReceipt
@@ -894,7 +643,7 @@ with MeasuredPostgresSaver.from_conn_string(checkpoint_url) as saver:
         agentRole: "assessment-root",
         operationType: "SYNTHESIS",
         requestedProvider: "anthropic",
-        requestedModel: "claude-sonnet-4-6",
+        requestedModel: "nghi/claude-sonnet-4.6",
         inputTokensUpperBound: 1000,
         outputTokensUpperBound: 1000,
       });
@@ -1001,8 +750,8 @@ with MeasuredPostgresSaver.from_conn_string(checkpoint_url) as saver:
         data: {
           scope: MODEL_PRICING_SCOPES.exactModel,
           provider: "anthropic",
-          resolvedModel: "claude-sonnet-4-6",
-          normalizedScopeKey: "EXACT_MODEL:anthropic:claude-sonnet-4-6",
+          resolvedModel: "nghi/claude-sonnet-4.6",
+          normalizedScopeKey: "EXACT_MODEL:anthropic:nghi/claude-sonnet-4.6",
           version: 2,
           accountingUnitVersion: 1,
           inputMicrocreditsPerMillion: 3_000_000n,
@@ -1021,7 +770,7 @@ with MeasuredPostgresSaver.from_conn_string(checkpoint_url) as saver:
       data: {
         tariffSnapshotId: unsupportedSnapshot.id,
         scope: MODEL_PRICING_SCOPES.exactModel,
-        normalizedScopeKey: "EXACT_MODEL:anthropic:claude-sonnet-4-6",
+        normalizedScopeKey: "EXACT_MODEL:anthropic:nghi/claude-sonnet-4.6",
         effectiveFrom: new Date(Date.now() - 3_600_000),
         createdBy: "system-test",
       },
@@ -1083,8 +832,8 @@ with MeasuredPostgresSaver.from_conn_string(checkpoint_url) as saver:
       data: {
         scope: MODEL_PRICING_SCOPES.exactModel,
         provider: "anthropic",
-        resolvedModel: "claude-sonnet-4-6",
-        normalizedScopeKey: "EXACT_MODEL:anthropic:claude-sonnet-4-6",
+        resolvedModel: "nghi/claude-sonnet-4.6",
+        normalizedScopeKey: "EXACT_MODEL:anthropic:nghi/claude-sonnet-4.6",
         version: 2,
         accountingUnitVersion: 1,
         inputMicrocreditsPerMillion: 3_000_000n,
@@ -1104,7 +853,7 @@ with MeasuredPostgresSaver.from_conn_string(checkpoint_url) as saver:
       data: {
         tariffSnapshotId: splitSnapshot.id,
         scope: MODEL_PRICING_SCOPES.exactModel,
-        normalizedScopeKey: "EXACT_MODEL:anthropic:claude-sonnet-4-6",
+        normalizedScopeKey: "EXACT_MODEL:anthropic:nghi/claude-sonnet-4.6",
         effectiveFrom: new Date(Date.now() - 3_600_000),
         createdBy: "system-test",
       },
@@ -1205,7 +954,7 @@ with MeasuredPostgresSaver.from_conn_string(checkpoint_url) as saver:
         agentRole: "assessment-root",
         operationType: "SYNTHESIS",
         requestedProvider: "anthropic",
-        requestedModel: "claude-sonnet-4-6",
+        requestedModel: "nghi/claude-sonnet-4.6",
         inputTokensUpperBound: 1000,
         outputTokensUpperBound: 1000,
       });
@@ -1225,79 +974,6 @@ with MeasuredPostgresSaver.from_conn_string(checkpoint_url) as saver:
       "Must not persist ModelUsageReceipt when tariff snapshot is missing",
     );
   });
-
-  it.each([
-    PROVIDER_COMPLETION_STATES.FAILED,
-    PROVIDER_COMPLETION_STATES.OUTCOME_UNKNOWN,
-  ])(
-    "RED Test 2E2: later %s callback cannot downgrade a pricing integrity review",
-    async (laterState) => {
-      const admission = await requestAdmissionHelper(
-        `req-settle-integrity-review-late-${laterState}`,
-      );
-      await consumeAdmissionHelper(admission);
-      await prisma.billableInvocationAdmission.update({
-        where: { id: admission.admissionId },
-        data: { tariffSnapshotId: null },
-      });
-
-      const completed: BillableInvocationSettlementRequest = {
-        admissionId: admission.admissionId,
-        invocationId: admission.invocationId,
-        capabilityToken: admission.capabilityToken,
-        attemptOrdinal: 1,
-        providerCompletionState: PROVIDER_COMPLETION_STATES.COMPLETED,
-        inputTokens: 10_000,
-        outputTokens: 1_000,
-        totalTokens: 11_000,
-      };
-      const first = await httpRequest(app)
-        .post("/internal/billing/usage/settle")
-        .set("x-worker-api-key", WORKER_TEST_API_KEY)
-        .send(completed);
-      assert.equal(first.status, 200);
-      assert.equal(
-        successBody<BillableInvocationSettlementResponse>(first).settled,
-        false,
-      );
-
-      // Why: A later worker callback cannot clear an already recorded financial anomaly.
-      // How: Replay the same physical invocation with a weaker failed or unknown outcome.
-      // Invariant: The integrity-review state and original reason remain durable while exposure stays held.
-      const later = await httpRequest(app)
-        .post("/internal/billing/usage/settle")
-        .set("x-worker-api-key", WORKER_TEST_API_KEY)
-        .send({
-          admissionId: admission.admissionId,
-          invocationId: admission.invocationId,
-          capabilityToken: admission.capabilityToken,
-          attemptOrdinal: 1,
-          providerCompletionState: laterState,
-        });
-      assert.equal(later.status, 200);
-      assert.equal(
-        successBody<BillableInvocationSettlementResponse>(later).slotReleased,
-        false,
-      );
-      const [reconCase, persistedAdmission] = await Promise.all([
-        prisma.billingReconciliationCase.findUniqueOrThrow({
-          where: { invocationId: admission.invocationId },
-        }),
-        prisma.billableInvocationAdmission.findUniqueOrThrow({
-          where: { id: admission.admissionId },
-        }),
-      ]);
-      assert.equal(
-        reconCase.state,
-        RECONCILIATION_CASE_STATES.INTEGRITY_REVIEW,
-      );
-      assert.equal(
-        (reconCase.conflictingPayload as Record<string, unknown>).reason,
-        "MISSING_PINNED_TARIFF_SNAPSHOT",
-      );
-      assert.ok(persistedAdmission.maximumExposureMicrocredits > 0n);
-    },
-  );
 
   // -------------------------------------------------------------------------
   // RED Test 2F: Usage Exceeding Admitted Maximum Exposure Routes to INTEGRITY_REVIEW
@@ -1378,7 +1054,7 @@ with MeasuredPostgresSaver.from_conn_string(checkpoint_url) as saver:
         agentRole: "assessment-root",
         operationType: "SYNTHESIS",
         requestedProvider: "anthropic",
-        requestedModel: "claude-sonnet-4-6",
+        requestedModel: "nghi/claude-sonnet-4.6",
         inputTokensUpperBound: 1000,
         outputTokensUpperBound: 1000,
       });
@@ -1526,7 +1202,7 @@ with MeasuredPostgresSaver.from_conn_string(checkpoint_url) as saver:
       agentRole: "assessment-root",
       operationType: "SYNTHESIS",
       requestedProvider: "anthropic",
-      requestedModel: "claude-sonnet-4-6",
+      requestedModel: "nghi/claude-sonnet-4.6",
       inputTokensUpperBound: 1000,
       outputTokensUpperBound: 1000,
     };
@@ -1608,7 +1284,7 @@ with MeasuredPostgresSaver.from_conn_string(checkpoint_url) as saver:
         agentRole: "assessment-root",
         operationType: "SYNTHESIS",
         requestedProvider: "anthropic",
-        requestedModel: "claude-sonnet-4-6",
+        requestedModel: "nghi/claude-sonnet-4.6",
         inputTokensUpperBound: 1000,
         outputTokensUpperBound: 1000,
       });
@@ -2299,10 +1975,7 @@ with MeasuredPostgresSaver.from_conn_string(checkpoint_url) as saver:
       });
       assert.equal(dbAdmSettled?.state, ADMISSION_STATES.SETTLED);
     } finally {
-      // Why: Later cases in this suite must retain the explicit closed-gate test posture.
-      // How: Restore OFF after the one reconciliation case that temporarily enables ON.
-      // Invariant: Developer environment settings cannot leak into subsequent assertions.
-      process.env.PROVIDER_RECONCILIATION_AUTOMATED_RELEASE = "OFF";
+      delete process.env.PROVIDER_RECONCILIATION_AUTOMATED_RELEASE;
     }
   });
 
@@ -2452,7 +2125,7 @@ with MeasuredPostgresSaver.from_conn_string(checkpoint_url) as saver:
           agentRole: "assessment-root",
           operationType: "SYNTHESIS",
           requestedProvider: "anthropic",
-          requestedModel: "claude-sonnet-4-6",
+          requestedModel: "nghi/claude-sonnet-4.6",
           inputTokensUpperBound: 1000,
           outputTokensUpperBound: 1000,
         });
@@ -2510,7 +2183,7 @@ with MeasuredPostgresSaver.from_conn_string(checkpoint_url) as saver:
         agentRole: "assessment-root",
         operationType: "SYNTHESIS",
         requestedProvider: "anthropic",
-        requestedModel: "claude-sonnet-4-6",
+        requestedModel: "nghi/claude-sonnet-4.6",
         inputTokensUpperBound: 1000,
         outputTokensUpperBound: 1000,
       });

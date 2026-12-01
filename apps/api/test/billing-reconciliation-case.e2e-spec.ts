@@ -1229,7 +1229,8 @@ describe("WP8 BillingReconciliationCase Administration & Audited Resolution (Pos
       entries: [],
     });
 
-    // Request 1: Decision to CONFIRM_NO_USAGE
+    // Both requests seek a terminal transition. An integrity flag would still
+    // allow confirmation afterward, making the expected status depend on order.
     const req1 = httpRequest(app)
       .post(`/admin/billing/reconciliation/cases/${reconCase.caseId}/decide`)
       .set("Authorization", `Bearer ${adminToken}`)
@@ -1240,9 +1241,6 @@ describe("WP8 BillingReconciliationCase Administration & Audited Resolution (Pos
         providerLogArtifactId: artifact.artifactId,
       });
 
-    // Why: FLAG_INTEGRITY_REVIEW can legally precede CONFIRM_NO_USAGE, so two 200s are valid for that pair.
-    // How: Race two independently keyed terminal decisions; after either closes the case, the other must conflict.
-    // Invariant: Concurrent terminal resolution has one winner and never double-closes the same case.
     const req2 = httpRequest(app)
       .post(`/admin/billing/reconciliation/cases/${reconCase.caseId}/decide`)
       .set("Authorization", `Bearer ${adminToken}`)
@@ -1272,6 +1270,27 @@ describe("WP8 BillingReconciliationCase Administration & Audited Resolution (Pos
       [200, 409],
       `Expected one winner (200) and one conflict (409), got [${res1.status}, ${res2.status}]`,
     );
+
+    // Tie the persisted receipt to the winner and prove the loser saw the terminal state.
+    const [winner, conflict, winningKey] =
+      res1.status === 200
+        ? [res1, res2, `race-key-01-${admission.invocationId}`]
+        : [res2, res1, `race-key-02-${admission.invocationId}`];
+    assert.equal(
+      successBody<ReconciliationCaseDecisionResponse>(winner).newState,
+      RECONCILIATION_CASE_STATES.CONFIRMED_NO_USAGE,
+    );
+    assert.equal(
+      problemBody(conflict).code,
+      BILLING_ERROR_CODES.reconciliationAlreadyResolved,
+    );
+    const receipts = await prisma.billingReconciliationDecisionReceipt.findMany(
+      {
+        where: { caseId: reconCase.caseId },
+        select: { idempotencyKey: true },
+      },
+    );
+    assert.deepEqual(receipts, [{ idempotencyKey: winningKey }]);
   });
 
   // =========================================================================

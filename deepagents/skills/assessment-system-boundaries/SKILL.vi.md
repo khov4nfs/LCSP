@@ -11,6 +11,7 @@ Khi khảo sát một repository mới hoặc rule được chọn phụ thuộc
 - Trả source range chính xác, phản chứng, lỗi công cụ/fallback và giới hạn `record_search_coverage` thay vì lặp truy vấn rỗng hoặc cắt bớt.
 
 - Phân biệt giai đoạn phát sinh nghĩa vụ với thời điểm quan sát chứng cứ. Giữ chứng cứ phát hành, cấu hình production và tích hợp có ý nghĩa với tiêu chí phát triển; xác định dữ kiện ngoài repo cho Root mà không suy đoán vận hành thực tế.
+- Qua compaction hoặc resume, bảo toàn rule ID, căn cứ/ngoại lệ pháp lý, `evidenceId` đã xác minh, fact HITL đã xác nhận, phần tử chưa rõ và mâu thuẫn kèm con trỏ về nguồn đã pin; không tự nâng summary thành evidence.
 
 ## Không có thẩm quyền
 Không suy đoán tổ chức vận hành, triển khai production hoặc nghĩa vụ luật. Không sửa source.

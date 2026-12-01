@@ -1,0 +1,88 @@
+{
+  "schemaVersion": "LCSP_P04_RELATION_REVIEW_CANDIDATE_V1",
+  "status": "UNREVIEWED_NOT_GOLD",
+  "sourceFixture": "xtrareg_vn_cong_bao_v1_source.json",
+  "legalSourceVersionId": "vn-cong-bao-2026-11-28-v1",
+  "manifestSha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
+  "asOfDate": "2026-11-28",
+  "cases": [
+    {
+      "id": "permission-exception-reference",
+      "nodeId": "91-2025-QH15::art-10::cl-1",
+      "quote": "trừ trường hợp quy định tại Điều 19",
+      "reviewQuestion": "Review permission, trigger and exception scope; resolve Article 19 from the pinned corpus, not assumptions.",
+      "documentNumber": "91-2025-QH15",
+      "locator": "art-10::cl-1",
+      "pageStart": 7,
+      "pageEnd": 7,
+      "sourcePage": "https://congbao.chinhphu.vn/van-ban/luat-so-91-2025-qh15-45578.htm",
+      "pdfSha256": "226dd6da66a6eea348e04db0f8c496d884021b730298991c6f6683720a0dfa2e",
+      "contentSha256": "5d37eb357b628e66c4b74d462aad66f8c4a8651b6fa8e0f74cef55d0cc77662c"
+    },
+    {
+      "id": "before-collection",
+      "nodeId": "91-2025-QH15::art-11::cl-1",
+      "quote": "trước khi thu thập",
+      "reviewQuestion": "Review ordering of consent and collection, including the legal exception.",
+      "documentNumber": "91-2025-QH15",
+      "locator": "art-11::cl-1",
+      "pageStart": 7,
+      "pageEnd": 8,
+      "sourcePage": "https://congbao.chinhphu.vn/van-ban/luat-so-91-2025-qh15-45578.htm",
+      "pdfSha256": "226dd6da66a6eea348e04db0f8c496d884021b730298991c6f6683720a0dfa2e",
+      "contentSha256": "46edf0b8d03aab897373c6f74199abb45d81a6c5e41c36d4c3358ee7f5cbd85f"
+    },
+    {
+      "id": "correction-and-delegation",
+      "nodeId": "91-2025-QH15::art-13::cl-2",
+      "quote": "sau khi chủ thể dữ liệu cá nhân yêu cầu",
+      "reviewQuestion": "Review separate actors/actions, alternative trigger and the direction of the request to another actor.",
+      "documentNumber": "91-2025-QH15",
+      "locator": "art-13::cl-2",
+      "pageStart": 8,
+      "pageEnd": 8,
+      "sourcePage": "https://congbao.chinhphu.vn/van-ban/luat-so-91-2025-qh15-45578.htm",
+      "pdfSha256": "226dd6da66a6eea348e04db0f8c496d884021b730298991c6f6683720a0dfa2e",
+      "contentSha256": "84a2b4eb5e492c65c1a3b7946301e8f409d5dae857b6646d2eeb075729e572fd"
+    },
+    {
+      "id": "risk-state-and-classification",
+      "nodeId": "134-2025-QH15::art-10::cl-1",
+      "quote": "trước khi đưa vào sử",
+      "reviewQuestion": "Review pre-use classification versus the documentation duty for a particular risk state.",
+      "documentNumber": "134-2025-QH15",
+      "locator": "art-10::cl-1",
+      "pageStart": 5,
+      "pageEnd": 5,
+      "sourcePage": "https://congbao.chinhphu.vn/van-ban/luat-so-134-2025-qh15-468694/61695.htm",
+      "pdfSha256": "181b8687613093eaf42d09af506999a22c7b13453ede8ef574ac48de2e1fdd1b",
+      "contentSha256": "c24743fa23c80ffa4282de4cbaf3634c14559424f4a844d4bf4643c90a9e907d"
+    },
+    {
+      "id": "filing-deadline-and-exception",
+      "nodeId": "91-2025-QH15::art-20::cl-2",
+      "quote": "60 ngày kể từ ngày đầu tiên chuyển dữ",
+      "reviewQuestion": "Review distinct actions, the deadline's triggering event and the scope of clause 6 exception.",
+      "documentNumber": "91-2025-QH15",
+      "locator": "art-20::cl-2",
+      "pageStart": 12,
+      "pageEnd": 13,
+      "sourcePage": "https://congbao.chinhphu.vn/van-ban/luat-so-91-2025-qh15-45578.htm",
+      "pdfSha256": "226dd6da66a6eea348e04db0f8c496d884021b730298991c6f6683720a0dfa2e",
+      "contentSha256": "d48762428bbc01176151e50fe6136693c5b6b1d94355123ca82f3af114f0f4ba"
+    },
+    {
+      "id": "duration-and-reference",
+      "nodeId": "91-2025-QH15::art-20::cl-3",
+      "quote": "theo quy định tại Điều 22",
+      "reviewQuestion": "Review duration and update dependency; retrieve Article 22 and distinguish the two actions.",
+      "documentNumber": "91-2025-QH15",
+      "locator": "art-20::cl-3",
+      "pageStart": 13,
+      "pageEnd": 13,
+      "sourcePage": "https://congbao.chinhphu.vn/van-ban/luat-so-91-2025-qh15-45578.htm",
+      "pdfSha256": "226dd6da66a6eea348e04db0f8c496d884021b730298991c6f6683720a0dfa2e",
+      "contentSha256": "50c2a0b786587c07556a4e30e56878691ef1ec3b5602af9e0004f641a20f3306"
+    }
+  ]
+}

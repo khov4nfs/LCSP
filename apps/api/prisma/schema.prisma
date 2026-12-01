@@ -89,6 +89,7 @@ model SelectedRuleScopeAuthorization {
   decisions Json
   decisionDigest String
   submittedBy String
+  attestation PreparationScopeAttestation @default(INDEPENDENT_REVIEW)
   approvedBy String?
   approvedAt DateTime?
   createdAt DateTime @default(now())
@@ -3526,6 +3527,12 @@ enum PreparationScopeReviewState {
   DRAFT
   APPROVED
   REJECTED
+}
+
+// INDEPENDENT_REVIEW requires a second reviewer; SELF_ATTESTED records an Admin's own confirmation on import.
+enum PreparationScopeAttestation {
+  INDEPENDENT_REVIEW
+  SELF_ATTESTED
 }
 
 model RuleSetPreparationScopeReview {

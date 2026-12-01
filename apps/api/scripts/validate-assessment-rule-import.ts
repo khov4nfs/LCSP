@@ -46,7 +46,7 @@ const problems: Array<{ ruleId?: string; problem: string; path?: string }> = [];
 /**
  * Business purpose: Let the Admin prove an authored import document is acceptable before it ever reaches production.
  * Business rules:
- * - The document must name the exported catalog, revision and source, and every item/exclusion must target an exported rule, each rule being handled at most once.
+ * - Any catalog, revision or source the document names must match the export, and every item/exclusion must target an exported rule by row id or legalRuleId, each rule being handled at most once.
  * - Items must pass the identical normalization and selected-output validation the endpoint applies, so a pass here predicts a pass there.
  * - Rules neither imported nor excluded are reported as uncovered, because silent omission hides review gaps.
  * Execution flow:
@@ -78,21 +78,36 @@ function run(): number {
   }
   const document = parsed.data;
   const { catalog } = exported;
+  // Each pin is optional, but a supplied one must still match the exported catalog.
   if (
-    document.catalogVersionId !== catalog.catalogVersionId ||
-    document.expectedCatalogRevision !== catalog.expectedCatalogRevision ||
-    document.legalSourceVersionId !== catalog.legalSourceVersionId
+    (document.catalogVersionId !== undefined &&
+      document.catalogVersionId !== catalog.catalogVersionId) ||
+    (document.expectedCatalogRevision !== undefined &&
+      document.expectedCatalogRevision !== catalog.expectedCatalogRevision) ||
+    (document.legalSourceVersionId !== undefined &&
+      document.legalSourceVersionId !== catalog.legalSourceVersionId)
   )
     problems.push({ problem: "CATALOG_IDENTITY_MISMATCH" });
-  const rules = new Map(exported.rules.map((rule) => [rule.ruleId, rule]));
+  const rulesById = new Map(exported.rules.map((rule) => [rule.ruleId, rule]));
+  const rulesByLegalRuleId = new Map(
+    exported.rules.map((rule) => [rule.legalRuleId, rule]),
+  );
+  // A document may name a rule by its row id or by its stable legalRuleId.
+  const find = (reference: { ruleId?: string; legalRuleId?: string }) =>
+    reference.ruleId !== undefined
+      ? rulesById.get(reference.ruleId)
+      : rulesByLegalRuleId.get(reference.legalRuleId ?? "");
   const handled = new Set<string>();
   for (const [index, item] of document.items.entries()) {
-    const rule = rules.get(item.ruleId);
+    const rule = find(item);
     if (!rule) {
-      problems.push({ ruleId: item.ruleId, problem: "UNKNOWN_RULE" });
+      problems.push({
+        ruleId: item.ruleId ?? item.legalRuleId,
+        problem: "UNKNOWN_RULE",
+      });
       continue;
     }
-    handled.add(item.ruleId);
+    handled.add(rule.ruleId);
     const input = preparationRuleInputSchema.parse({
       ruleId: rule.ruleId,
       legalRuleId: rule.legalRuleId,
@@ -124,21 +139,25 @@ function run(): number {
         error as { response?: { problem?: { meta?: { issues?: string } } } }
       ).response?.problem?.meta?.issues;
       problems.push({
-        ruleId: item.ruleId,
+        ruleId: rule.ruleId,
         problem: "INVALID_ITEM",
         path: issues ?? "unknown",
       });
     }
   }
   for (const excluded of document.excludedItems) {
-    if (!rules.has(excluded.ruleId))
-      problems.push({ ruleId: excluded.ruleId, problem: "UNKNOWN_EXCLUSION" });
-    else if (handled.has(excluded.ruleId))
+    const rule = find(excluded);
+    if (!rule)
       problems.push({
-        ruleId: excluded.ruleId,
+        ruleId: excluded.ruleId ?? excluded.legalRuleId,
+        problem: "UNKNOWN_EXCLUSION",
+      });
+    else if (handled.has(rule.ruleId))
+      problems.push({
+        ruleId: rule.ruleId,
         problem: "IMPORTED_AND_EXCLUDED",
       });
-    else if (!handled.has(excluded.ruleId)) handled.add(excluded.ruleId);
+    else handled.add(rule.ruleId);
   }
   const uncovered = exported.rules.filter((rule) => !handled.has(rule.ruleId));
   for (const rule of uncovered)

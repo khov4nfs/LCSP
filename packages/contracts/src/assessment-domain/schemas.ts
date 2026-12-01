@@ -24,6 +24,7 @@ import {
   assessmentLifecycleStateSchema,
   decisionResolutionStateSchema,
   humanResolutionRequestStatusSchema,
+  isRuntimeFailureReason,
   openHumanResolutionRequestSchema,
   ruleDecisionSchema,
 } from "../assessment/agentic-runtime.ts";
@@ -579,6 +580,17 @@ export const finishAssessmentRootRequestSchema = z
         code: "custom",
         message:
           "Safe pause requires either an authorized Stop request or a pause reason",
+      });
+    }
+    if (
+      value.state === AGENT_EXECUTION_STATES.FAILED &&
+      value.reason !== undefined &&
+      !isRuntimeFailureReason(value.reason)
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["reason"],
+        message: "A failed run reason must be a bounded runtime failure reason",
       });
     }
   });

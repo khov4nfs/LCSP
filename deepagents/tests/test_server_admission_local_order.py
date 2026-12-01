@@ -9,7 +9,7 @@ import pytest
 from langchain_core.messages import HumanMessage
 
 from conftest import use_model_routes
-from legacy_sqlite.capability_recovery import CapabilityRecoveryStore
+from middleware.capability_recovery import CapabilityRecoveryStore
 from middleware.envelope_encryption import WorkerEnvelopeKeyring
 from middleware.failure_policy import PaidAdmissionError
 from middleware.usage_metering import UsageMeteringMiddleware, activate_agent_run_state, activate_model_step
@@ -23,10 +23,11 @@ INVOCATION_ID = "inv-local-order-1"
 
 @pytest.fixture(autouse=True)
 def _configured_route(monkeypatch):
-    # Why: Model route identity and credentials must be proven before server admission.
-    # How: Register one explicit provider route with test-offline credentials for every test request.
-    # Invariant: A missing route or uncredentialed client must never be silently replaced by a fallback identity.
-    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-offline-key")
+    # Why: Model route identity must be proven before server admission.
+    # How: Register one explicit provider route for every test request.
+    # Invariant: A missing route must never be silently replaced by a fallback identity.
+    # An explicit fixture key also configures the native transport's zero SDK retries.
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "offline-local-order-key")
     use_model_routes(monkeypatch, {
         "routes": {"primary": {
             "provider": "anthropic", "protocol": "anthropic", "model": "claude-sonnet-4-6",

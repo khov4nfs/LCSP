@@ -7,6 +7,7 @@ import {
 import {
   ASSESSMENT_RULE_IMPORT_EXCLUSION_REASONS,
   ASSESSMENT_RULE_IMPORT_SCHEMA_VERSION,
+  ASSESSMENT_RULE_IMPORT_UNMATCHED_REASONS,
   LEGAL_RULE_CATALOG_ERRORS,
   LEGAL_RULE_CATALOG_EVENTS,
   LEGAL_RULE_VALIDATION_ISSUES,
@@ -18,6 +19,7 @@ import {
   AgentExecutionState,
   LegalEffectStatus,
   LegalSourceDocumentCorpusRole,
+  PreparationScopeAttestation,
   PreparationScopeReviewState,
 } from "@prisma/client";
 import { fixtureSourceAuthority } from "../../../../../test/support/fixture-source-authority.js";
@@ -32,6 +34,7 @@ import {
 } from "../../../compliance-rule-set/infrastructure/persistence/selected-scope-authority.js";
 import { preparationInputFingerprint } from "./legal-rule-catalog.service.js";
 import { PreparationRuleService } from "./preparation-rule.service.js";
+import { normalizedLegalTextSha256 } from "./portable-import-resolution.js";
 import { normalizeImportItem } from "./selected-output-validation.js";
 
 const uuid = (n: number) =>
@@ -277,9 +280,10 @@ function setup(
     entries: resolves({
       catalog: { id: catalogId, revision: 3, ...catalog },
       items: [
-        { id: ruleId, input },
+        { id: ruleId, legalRuleId: input.legalRuleId, input },
         {
           id: excludedRuleId,
+          legalRuleId: "excluded-rule",
           input: {
             ...input,
             ruleId: excludedRuleId,
@@ -1211,6 +1215,363 @@ describe("PreparationRuleService.importAssessmentRules", () => {
   });
 });
 
+describe("self-attested and identity-flexible import", () => {
+  const selfAttestation = {
+    confirmsSelfAttestation: true as const,
+    reason: "Admin đã tự rà soát nội dung file import này.",
+  };
+  // A store-backed mock so the row created during import is the one the later check reads.
+  function unreviewedSetup() {
+    const base = setup();
+    let stored: Record<string, unknown> | null = null;
+    base.tx.selectedRuleScopeAuthorization.findUnique.mockImplementation(
+      (args: { where: { scopeKey: string } }) =>
+        Promise.resolve(
+          stored?.scopeKey === args.where.scopeKey ? stored : null,
+        ),
+    );
+    base.tx.selectedRuleScopeAuthorization.create.mockImplementation(
+      (args: unknown) => {
+        stored = (args as { data: Record<string, unknown> }).data;
+        return Promise.resolve(stored);
+      },
+    );
+    base.tx.selectedRuleScopeAuthorization.findMany.mockResolvedValue([]);
+    return base;
+  }
+
+  it("rejects an unreviewed import unless the Admin explicitly self-attests", async () => {
+    const { subject, tx } = unreviewedSetup();
+    await expect(
+      subject.importAssessmentRules(catalogId, request(), "admin-1", "cid"),
+    ).rejects.toMatchObject({
+      response: {
+        problem: { code: LEGAL_RULE_CATALOG_ERRORS.SCOPE_REVIEW_REQUIRED },
+      },
+    });
+    expect(tx.selectedRuleScopeAuthorization.create).not.toHaveBeenCalled();
+  });
+
+  it("records a SELF_ATTESTED approval built from the import and then imports the rule", async () => {
+    const { subject, tx, catalogs } = unreviewedSetup();
+    const result = await subject.importAssessmentRules(
+      catalogId,
+      request({ selfAttestation }),
+      "admin-1",
+      "cid",
+    );
+    const output = normalizeImportItem(request().items[0], 0, "fixture");
+    expect(tx.selectedRuleScopeAuthorization.create).toHaveBeenCalledTimes(1);
+    expect(tx.selectedRuleScopeAuthorization.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        scopeKey: selectedScopeKey(input, output),
+        ruleId,
+        catalogId,
+        state: PreparationScopeReviewState.APPROVED,
+        attestation: PreparationScopeAttestation.SELF_ATTESTED,
+        submittedBy: "admin-1",
+        approvedBy: "admin-1",
+        // Whole cited chunk is the supported span; nothing is invented.
+        decisions: [
+          expect.objectContaining({
+            legalRequirementId: requirementId,
+            stage: "DEVELOPMENT",
+            sourceSupport: [
+              {
+                chunkId: input.citations[0].chunkId,
+                startOffset: 0,
+                endOffset: legalText.length,
+                contentSha256: sha256Hex(legalText),
+              },
+            ],
+          }),
+        ],
+      }),
+    });
+    expect(result.imported).toHaveLength(1);
+    expect(tx.preparationRuleResult.create).toHaveBeenCalledTimes(1);
+    // The self-attestation is audited with the Admin's stated reason.
+    expect(catalogs.record).toHaveBeenCalledWith(
+      tx,
+      LEGAL_RULE_CATALOG_EVENTS.SCOPE_AUTHORIZATION_SELF_ATTESTED,
+      expect.any(String),
+      "admin-1",
+      "cid",
+      expect.objectContaining({ reason: selfAttestation.reason }),
+    );
+  });
+
+  it("previews a self-attested dry run without writing any approval or result", async () => {
+    const { subject, tx } = unreviewedSetup();
+    const result = await subject.importAssessmentRules(
+      catalogId,
+      request({ dryRun: true, selfAttestation }),
+      "admin-1",
+      "cid",
+    );
+    expect(result.dryRun).toBe(true);
+    expect(result.imported).toHaveLength(1);
+    expect(tx.selectedRuleScopeAuthorization.create).not.toHaveBeenCalled();
+    expect(tx.preparationRuleResult.create).not.toHaveBeenCalled();
+  });
+
+  it("does not create a second approval when the rule is already approved", async () => {
+    const { subject, tx } = setup();
+    await subject.importAssessmentRules(
+      catalogId,
+      request({ selfAttestation }),
+      "admin-1",
+      "cid",
+    );
+    expect(tx.selectedRuleScopeAuthorization.create).not.toHaveBeenCalled();
+  });
+
+  it("never overrides a revoked authorization, even with self-attestation", async () => {
+    const { subject, tx } = setup();
+    tx.selectedRuleScopeAuthorization.findUnique.mockResolvedValue({
+      ...approvedScope(),
+      state: PreparationScopeReviewState.REJECTED,
+      approvedBy: null,
+      approvedAt: null,
+    });
+    await expect(
+      subject.importAssessmentRules(
+        catalogId,
+        request({ selfAttestation }),
+        "admin-1",
+        "cid",
+      ),
+    ).rejects.toMatchObject({
+      response: {
+        problem: { code: LEGAL_RULE_CATALOG_ERRORS.SCOPE_REVIEW_REQUIRED },
+      },
+    });
+    expect(tx.selectedRuleScopeAuthorization.create).not.toHaveBeenCalled();
+  });
+
+  it("accepts a self-approved SELF_ATTESTED row but still rejects a self-approved independent one", async () => {
+    const accepted = setup();
+    accepted.tx.selectedRuleScopeAuthorization.findUnique.mockResolvedValue({
+      ...approvedScope(),
+      attestation: PreparationScopeAttestation.SELF_ATTESTED,
+      approvedBy: "author-fixture",
+    });
+    await expect(
+      accepted.subject.importAssessmentRules(
+        catalogId,
+        request(),
+        "admin-1",
+        "cid",
+      ),
+    ).resolves.toMatchObject({ imported: [expect.anything()] });
+
+    const rejected = setup();
+    rejected.tx.selectedRuleScopeAuthorization.findUnique.mockResolvedValue({
+      ...approvedScope(),
+      attestation: PreparationScopeAttestation.INDEPENDENT_REVIEW,
+      approvedBy: "author-fixture",
+    });
+    await expect(
+      rejected.subject.importAssessmentRules(
+        catalogId,
+        request(),
+        "admin-1",
+        "cid",
+      ),
+    ).rejects.toMatchObject({
+      response: {
+        problem: { code: LEGAL_RULE_CATALOG_ERRORS.SCOPE_REVIEW_REQUIRED },
+      },
+    });
+  });
+
+  it("imports without a catalog id, source id or revision and skips the revision check", async () => {
+    const { subject, catalogs } = setup();
+    const result = await subject.importAssessmentRules(
+      catalogId,
+      request({
+        catalogVersionId: undefined,
+        expectedCatalogRevision: undefined,
+        legalSourceVersionId: undefined,
+      }),
+      "admin-1",
+      "cid",
+    );
+    expect(result.imported).toHaveLength(1);
+    expect(catalogs.lock).toHaveBeenCalledWith(
+      expect.anything(),
+      catalogId,
+      undefined,
+      "cid",
+    );
+  });
+
+  it("still rejects a mismatching catalog or source when they are supplied", async () => {
+    for (const override of [
+      { catalogVersionId: uuid(9) },
+      { legalSourceVersionId: uuid(9) },
+    ]) {
+      const { subject, tx } = setup();
+      await expect(
+        subject.importAssessmentRules(
+          catalogId,
+          request(override),
+          "admin-1",
+          "cid",
+        ),
+      ).rejects.toBeDefined();
+      expect(tx.preparationRuleResult.create).not.toHaveBeenCalled();
+    }
+  });
+
+  it("resolves an item by its stable legalRuleId and accepts requirement ids carrying that prefix", async () => {
+    const { subject } = unreviewedSetup();
+    const body = JSON.parse(
+      JSON.stringify(request({ selfAttestation })).replaceAll(
+        `${ruleId}:`,
+        `${input.legalRuleId}:`,
+      ),
+    ) as { items: Array<Record<string, unknown>> };
+    delete body.items[0].ruleId;
+    body.items[0].legalRuleId = input.legalRuleId;
+    const result = await subject.importAssessmentRules(
+      catalogId,
+      assessmentRuleImportRequestSchema.parse(body),
+      "admin-1",
+      "cid",
+    );
+    // The acknowledgement still reports the catalog row id the rule resolved to.
+    expect(result.imported[0].ruleId).toBe(ruleId);
+  });
+
+  it("rejects a legalRuleId that is not in the catalog", async () => {
+    const { subject, tx } = setup();
+    const body = JSON.parse(JSON.stringify(request())) as {
+      items: Array<Record<string, unknown>>;
+    };
+    delete body.items[0].ruleId;
+    body.items[0].legalRuleId = "src-unknown";
+    await expect(
+      subject.importAssessmentRules(
+        catalogId,
+        assessmentRuleImportRequestSchema.parse(body),
+        "admin-1",
+        "cid",
+      ),
+    ).rejects.toMatchObject({
+      response: {
+        problem: { code: LEGAL_RULE_CATALOG_ERRORS.NOT_FOUND },
+      },
+    });
+    expect(tx.preparationRuleResult.create).not.toHaveBeenCalled();
+  });
+
+  it("records a self-attested exclusion in the receipt without inventing a reviewed requirement", async () => {
+    const { subject, tx, catalogs } = unreviewedSetup();
+    await subject.importAssessmentRules(
+      catalogId,
+      request({
+        items: [],
+        excludedItems: [
+          {
+            ruleId: excludedRuleId,
+            reasonCode: ASSESSMENT_RULE_IMPORT_EXCLUSION_REASONS.CONTEXT_ONLY,
+            reason: "Điều khoản định nghĩa, không phải nghĩa vụ.",
+          },
+        ],
+        selfAttestation,
+      }),
+      "admin-1",
+      "cid",
+    );
+    expect(tx.selectedRuleScopeAuthorization.create).not.toHaveBeenCalled();
+    expect(tx.preparationRuleResult.create).not.toHaveBeenCalled();
+    expect(catalogs.record).toHaveBeenCalledWith(
+      tx,
+      LEGAL_RULE_CATALOG_EVENTS.IMPORT_EXCLUSIONS_RECORDED,
+      expect.any(String),
+      "admin-1",
+      "cid",
+      expect.objectContaining({
+        selfAttested: true,
+        exclusions: [
+          expect.objectContaining({
+            ruleId: excludedRuleId,
+            reasonCode: ASSESSMENT_RULE_IMPORT_EXCLUSION_REASONS.CONTEXT_ONLY,
+          }),
+        ],
+      }),
+      expect.any(String),
+    );
+  });
+
+  it("still requires an approved authorization for an exclusion without self-attestation", async () => {
+    const { subject } = unreviewedSetup();
+    await expect(
+      subject.importAssessmentRules(
+        catalogId,
+        request({
+          items: [],
+          excludedItems: [
+            {
+              ruleId: excludedRuleId,
+              reasonCode: ASSESSMENT_RULE_IMPORT_EXCLUSION_REASONS.CONTEXT_ONLY,
+              reason: "Điều khoản định nghĩa, không phải nghĩa vụ.",
+            },
+          ],
+        }),
+        "admin-1",
+        "cid",
+      ),
+    ).rejects.toMatchObject({
+      response: {
+        problem: { code: LEGAL_RULE_CATALOG_ERRORS.SCOPE_REVIEW_REQUIRED },
+      },
+    });
+  });
+});
+
+describe("assessmentRuleImportRequestSchema identity and attestation", () => {
+  const base = request();
+  it("requires exactly one of ruleId or legalRuleId per item", () => {
+    const item = base.items[0];
+    const withoutRuleId: Record<string, unknown> = { ...item };
+    delete withoutRuleId.ruleId;
+    expect(
+      assessmentRuleImportRequestSchema.safeParse({
+        ...base,
+        items: [{ ...withoutRuleId, legalRuleId: "src-1" }],
+      }).success,
+    ).toBe(true);
+    expect(
+      assessmentRuleImportRequestSchema.safeParse({
+        ...base,
+        items: [{ ...item, legalRuleId: "src-1" }],
+      }).success,
+    ).toBe(false);
+    expect(
+      assessmentRuleImportRequestSchema.safeParse({
+        ...base,
+        items: [withoutRuleId],
+      }).success,
+    ).toBe(false);
+  });
+
+  it("requires an explicit confirmation and reason for self-attestation", () => {
+    for (const selfAttestation of [
+      { confirmsSelfAttestation: false, reason: "đã rà soát" },
+      { confirmsSelfAttestation: true },
+      { confirmsSelfAttestation: true, reason: "" },
+    ])
+      expect(
+        assessmentRuleImportRequestSchema.safeParse({
+          ...base,
+          selfAttestation,
+        }).success,
+      ).toBe(false);
+  });
+});
+
 describe("assessmentRuleImportRequestSchema", () => {
   const base = request();
   it("stores investigation hints empty and passes through the shared output contract", () => {
@@ -1252,5 +1613,148 @@ describe("assessmentRuleImportRequestSchema", () => {
     expect(assessmentRuleImportRequestSchema.safeParse(duplicate).success).toBe(
       false,
     );
+  });
+});
+
+describe("portable import across catalogs", () => {
+  const selfAttestation = {
+    confirmsSelfAttestation: true as const,
+    reason: "Admin đã tự rà soát nội dung file import này.",
+  };
+  // The same provision as authored for another Legal Source Version: other document id, rule id and content hash.
+  const foreignRef = {
+    documentId: "2026-40-134-2025-qh15",
+    locator: ref.locator,
+    contentSha256: `sha256:${sha256Hex(`${legalText}\r\n`)}`,
+  };
+  function portableDocument(text: string) {
+    const native = request().items[0];
+    const rebrand = (value: unknown): unknown =>
+      JSON.parse(
+        JSON.stringify(value)
+          .replaceAll(`${ruleId}:`, "src-old:")
+          .replaceAll(
+            JSON.stringify(ref.documentId),
+            JSON.stringify(foreignRef.documentId),
+          )
+          .replaceAll(ref.contentSha256, foreignRef.contentSha256),
+      );
+    return assessmentRuleImportRequestSchema.parse({
+      schemaVersion: ASSESSMENT_RULE_IMPORT_SCHEMA_VERSION,
+      selfAttestation,
+      items: [
+        {
+          legalRuleId: "src-old",
+          source: {
+            provisionLocator: ref.locator,
+            citations: [
+              {
+                documentId: foreignRef.documentId,
+                locator: foreignRef.locator,
+                normalizedContentSha256: normalizedLegalTextSha256(text),
+              },
+            ],
+          },
+          legalRequirements: rebrand(native.legalRequirements),
+          contextRelations: [],
+          assessmentRules: rebrand(native.assessmentRules),
+        },
+      ],
+    });
+  }
+  function unreviewed() {
+    const base = setup();
+    let stored: Record<string, unknown> | null = null;
+    base.tx.selectedRuleScopeAuthorization.findUnique.mockImplementation(
+      (args: { where: { scopeKey: string } }) =>
+        Promise.resolve(
+          stored?.scopeKey === args.where.scopeKey ? stored : null,
+        ),
+    );
+    base.tx.selectedRuleScopeAuthorization.create.mockImplementation(
+      (args: unknown) => {
+        stored = (args as { data: Record<string, unknown> }).data;
+        return Promise.resolve(stored);
+      },
+    );
+    base.tx.selectedRuleScopeAuthorization.findMany.mockResolvedValue([]);
+    // Both fixture rules cite the same chunk, so only the provision in the title tells them apart.
+    base.catalogs.entries.mockResolvedValue({
+      catalog: { id: catalogId, revision: 3, legalSourceVersionId: sourceId },
+      items: [
+        {
+          id: ruleId,
+          legalRuleId: input.legalRuleId,
+          title: `Law - ${ref.locator}`,
+          input,
+        },
+        {
+          id: excludedRuleId,
+          legalRuleId: "excluded-rule",
+          title: "Law - art-7",
+          input: {
+            ...input,
+            ruleId: excludedRuleId,
+            legalRuleId: "excluded-rule",
+          },
+        },
+      ],
+    } as never);
+    return base;
+  }
+
+  it("prepares this catalog's rule from a document authored for another catalog when the text is identical", async () => {
+    const { subject, tx } = unreviewed();
+    // Authored against text with a trailing line break; the target chunk has none.
+    const result = await subject.importAssessmentRules(
+      catalogId,
+      portableDocument(`${legalText}\r\n`),
+      "admin-1",
+      "cid",
+    );
+    expect(result.unmatched).toEqual([]);
+    expect(result.imported).toEqual([
+      expect.objectContaining({
+        ruleId,
+        replayed: false,
+        assessmentRuleCount: 1,
+      }),
+    ]);
+    const stored = (
+      tx.preparationRuleResult.create.mock.calls[0][0] as {
+        data: {
+          output: {
+            legalRequirements: Array<{
+              legalRequirementId: string;
+              sourceRefs: unknown[];
+            }>;
+          };
+        };
+      }
+    ).data.output;
+    // Identities and source references now belong to the target catalog's rule and chunk.
+    expect(stored.legalRequirements[0].legalRequirementId).toBe(
+      `${input.legalRuleId}:preserve-mark`,
+    );
+    expect(stored.legalRequirements[0].sourceRefs).toEqual([ref]);
+  });
+
+  it("skips and reports a portable entry whose legal text changed instead of importing it", async () => {
+    const { subject, tx } = unreviewed();
+    const result = await subject.importAssessmentRules(
+      catalogId,
+      portableDocument("A different legal text"),
+      "admin-1",
+      "cid",
+    );
+    expect(result.imported).toEqual([]);
+    expect(result.unmatched).toEqual([
+      {
+        legalRuleId: "src-old",
+        excluded: false,
+        reason: ASSESSMENT_RULE_IMPORT_UNMATCHED_REASONS.SOURCE_TEXT_CHANGED,
+      },
+    ]);
+    expect(tx.preparationRuleResult.create).not.toHaveBeenCalled();
   });
 });

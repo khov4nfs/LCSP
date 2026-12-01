@@ -8,10 +8,13 @@ against an independently reviewed gold annotation set (>= 30 obligations).
 
 from __future__ import annotations
 
+from hashlib import sha256
+from math import isfinite
 import re
 from types import SimpleNamespace
 from typing import Any
 
+from evals.run_manifest import stable_hash
 from rule_set_preparation.claim_inventory import (
     ROLE_FIELDS,
     canonical_support,
@@ -29,6 +32,9 @@ CRITICAL_ERROR_CODES = frozenset({
     "MISSING_EXCEPTION",
     "MODALITY_INVERSION",
     "MISSING_OBLIGATION",
+    "CHAIN_CONTEXT_SUPPORT_INVALID",
+    "CHAIN_MODIFIER_BINDING_EXCESS",
+    "QUALIFIER_REVIEW_REQUIRED",
 })
 _TOKEN_RE = re.compile(r"[a-z0-9]+")
 
@@ -106,14 +112,19 @@ def validate_xtrareg_gold_dataset(
         return ["XTRAREG_INVALID_SOURCE_SCHEMA"]
     if gold.get("legalSourceVersionId") != pinned_source.get("legalSourceVersionId"):
         errors.append("XTRAREG_SOURCE_VERSION_MISMATCH")
-    # Accept both INDEPENDENTLY_REVIEWED (required for acceptance) and SYNTHETIC_NOT_REVIEWED
-    # (valid for smoke-test/diagnostic corpora).  An absent or unrecognised status is always an error.
+    # Accept INDEPENDENTLY_REVIEWED (required for acceptance), SYNTHETIC_NOT_REVIEWED
+    # (diagnostic/smoke-test), and SEEDED_UNREVIEWED (official VN diagnostic before human review).
+    # Any absent or unrecognised status is always a hard error.
     approval_status = gold.get("goldApprovalStatus")
-    if approval_status not in {"INDEPENDENTLY_REVIEWED", "SYNTHETIC_NOT_REVIEWED"}:
+    if approval_status not in {"INDEPENDENTLY_REVIEWED", "SYNTHETIC_NOT_REVIEWED", "SEEDED_UNREVIEWED"}:
         errors.append("XTRAREG_GOLD_NOT_INDEPENDENTLY_REVIEWED")
     elif approval_status == "SYNTHETIC_NOT_REVIEWED":
         # Diagnostic corpus: scoring is allowed but acceptance cannot be claimed.
         errors.append("XTRAREG_GOLD_SYNTHETIC_NOT_REVIEWED_ACCEPTANCE_BLOCKED")
+    elif approval_status == "SEEDED_UNREVIEWED":
+        # Why: Official VN seeded gold is unreviewed and must remain non-promotable,
+        # while still permitting offline diagnostic scoring without relabeling.
+        errors.append("XTRAREG_GOLD_SEEDED_UNREVIEWED_ACCEPTANCE_BLOCKED")
 
     obligations = gold.get("obligations")
     if not isinstance(obligations, list) or len(obligations) < 30:
@@ -186,20 +197,62 @@ def validate_xtrareg_gold_dataset(
     return errors
 
 
-def _project_packet(packet: dict[str, Any]) -> list[dict[str, Any]]:
+def _node_matches_pin(
+    claim_nodes: list[str],
+    pin_node_id: str | None,
+    source_nodes_map: dict[str, dict[str, Any]],
+) -> bool:
+    """Business purpose: Check whether a claim's pinned source nodes satisfy a reference endpoint locator.
+
+    Business rules:
+    - Matches exact nodeId equality or structural descendant containment when structuralPath metadata is present.
+
+    Execution flow:
+    1. Return False when pin_node_id or claim_nodes is empty.
+    2. Check exact nodeId membership, then structuralPath prefix containment if available.
+
+    Failure cases:
+    - Missing nodes or mismatched documents return False.
+
+    Side effects:
+    - None: pure read-only structural check.
+    """
+    if not pin_node_id or not claim_nodes:
+        return False
+    if pin_node_id in claim_nodes:
+        return True
+    ancestor = source_nodes_map.get(pin_node_id)
+    if not ancestor or not ancestor.get("structuralPath"):
+        return False
+    for nid in claim_nodes:
+        node = source_nodes_map.get(nid)
+        if (
+            node
+            and node.get("documentId") == ancestor.get("documentId")
+            and str(node.get("structuralPath", "")).startswith(ancestor["structuralPath"] + "/")
+        ):
+            return True
+    return False
+
+
+def _project_packet(
+    packet: dict[str, Any],
+    *,
+    source: dict[str, Any] | None = None,
+) -> list[dict[str, Any]]:
     """Business purpose: Score the chain emitted by Rule Set Preparation and Direct Draft.
 
     Business rules:
     - Only canonical operative claims anchor an obligation.
-    - Requirement bindings must preserve propositions and the typed claim closure.
+    - Requirement bindings must preserve propositions (actor, modality, action, object) and the typed claim closure, including exact context support, reference dependencies, and no surplus condition/qualifier/exception bindings.
     - AssessmentRule linkage uses the canonical plural parent IDs.
 
     Execution flow:
-    1. Index operative owners and rule parents.
-    2. Project each operative claim, its conditions and exceptions, and its chain evidence.
+    1. Index operative owners, rule parents, and optional reference accounting rows.
+    2. Project each operative claim, its closure relations, reference dependencies, conditions, qualifiers, exceptions, and chain evidence.
 
     Failure cases:
-    - Missing, duplicate and inconsistent bindings remain visible as chain errors.
+    - Missing, duplicate, unresolved reference, and inconsistent bindings remain visible as chain errors.
     - An invalid typed graph fails projection through the canonical closure validator.
 
     Side effects:
@@ -207,6 +260,30 @@ def _project_packet(packet: dict[str, Any]) -> list[dict[str, Any]]:
     """
     graph = packet["semanticGraph"]
     claims = {claim["claimId"]: claim for claim in graph["claims"]}
+    relations_by_id = {
+        rel["relationId"]: rel
+        for rel in graph.get("relations", [])
+        if isinstance(rel, dict) and isinstance(rel.get("relationId"), str)
+    }
+    ref_accounting = {
+        row["referenceId"]: row
+        for row in graph.get("referenceAccounting", [])
+        if isinstance(row, dict) and isinstance(row.get("referenceId"), str)
+    }
+    # Why: Candidate-supplied semanticGraph.references is untrusted self-declared data
+    # and must never serve as authoritative source reference inventory.
+    raw_source_refs = (source or {}).get("references")
+    has_source_ref_inventory = isinstance(raw_source_refs, list)
+    source_refs = {
+        row["referenceId"]: row
+        for row in (raw_source_refs or [])
+        if isinstance(row, dict) and isinstance(row.get("referenceId"), str)
+    }
+    source_nodes_map = {
+        n["nodeId"]: n
+        for n in (source or {}).get("nodes", [])
+        if isinstance(n, dict) and isinstance(n.get("nodeId"), str)
+    }
     owners: dict[str, list[tuple[dict[str, Any], int]]] = {}
     for requirement in packet.get("legalRequirements", []):
         for binding in requirement["claimBindings"]:
@@ -224,12 +301,18 @@ def _project_packet(packet: dict[str, Any]) -> list[dict[str, Any]]:
             continue
         frame = claim.get("frame") or claim.get("semanticFrame") or {}
         proposition = claim.get("operative") or frame
+        prop_object = proposition.get("object") if "object" in proposition else frame.get("object")
         bindings = owners.get(claim_id, [])
         requirement, index = bindings[0] if bindings else ({}, 0)
         coverage = requirement.get("coverage", {})
         related_rules = rules.get(requirement.get("legalRequirementId"), [])
         closure = semantic_closure(graph, claim_id)
+        closure_claim_ids = {entry["claimId"] for entry in closure["claims"]}
         chain_errors = []
+        context_claims = [
+            claims[entry["claimId"]] for entry in closure["claims"]
+            if entry["role"] != "OPERATIVE_PROPOSITION"
+        ]
         if not bindings:
             chain_errors.append("CHAIN_MISSING_REQUIREMENT")
         if len(bindings) > 1:
@@ -237,8 +320,31 @@ def _project_packet(packet: dict[str, Any]) -> list[dict[str, Any]]:
         if requirement:
             propositions = requirement["operativePropositions"]
             bound = propositions[index] if 0 <= index < len(propositions) else {}
-            if any(bound.get(key) != proposition.get(key) for key in ("actor", "modality", "action")):
+            # Why: Changing operative object can alter who/what is regulated without changing actor/modality/action.
+            # How: Compare actor, modality, action, and object (when present on either side).
+            if any(bound.get(key) != proposition.get(key) for key in ("actor", "modality", "action")) or (
+                bound.get("object") != prop_object
+            ):
                 chain_errors.append("CHAIN_PROPOSITION_DRIFT")
+            # An extra condition, qualifier or exception can silently narrow/broaden
+            # a duty even when all required closure members are still present.
+            # Compare the modifier profile, not unrelated definitions/context of
+            # another compatible aggregated anchor.
+            modifier_roles = {"APPLICABILITY_CONDITION", "QUALIFIER", "EXCEPTION"}
+            expected_modifiers = {
+                (entry["claimId"], entry["role"]) for entry in closure["claims"]
+                if entry["role"] in modifier_roles
+            }
+            actual_modifiers = [
+                (binding["claimId"], binding["role"]) for binding in requirement["claimBindings"]
+                if binding["role"] in modifier_roles
+            ]
+            if set(actual_modifiers) - expected_modifiers or len(actual_modifiers) != len(set(actual_modifiers)):
+                chain_errors.append("CHAIN_MODIFIER_BINDING_EXCESS")
+            for role in modifier_roles:
+                indices = [binding["index"] for binding in requirement["claimBindings"] if binding["role"] == role]
+                if sorted(indices) != list(range(len(requirement.get(ROLE_FIELDS[role], [])))):
+                    chain_errors.append("CHAIN_MODIFIER_BINDING_EXCESS")
             for entry in closure["claims"]:
                 role = entry["role"]
                 if role == "OPERATIVE_PROPOSITION":
@@ -275,15 +381,225 @@ def _project_packet(packet: dict[str, Any]) -> list[dict[str, Any]]:
                 chain_errors.append("CHAIN_RULE_CRITERION_BINDING_INVALID")
             if rule.get("applicabilityGuidance") or any(criterion.get("statement") for criterion in criteria):
                 chain_errors.append("CHAIN_RULE_SEMANTICS_REVIEW_REQUIRED")
+        # Why: Distinguish valid non-operative context closure (CROSS_REFERENCE/INCORPORATES
+        # to a RELEVANT non-operative claim in closure_claim_ids) from operative referenceDependencies,
+        # and reconcile material referenceAccounting in both directions against source reference inventory.
+        ref_dependency_edges = list(closure["referenceDependencies"])
+        seen_dep_ids = {dep["relationId"] for dep in ref_dependency_edges}
+        context_ref_edges: list[dict[str, Any]] = []
+        for rel in graph.get("relations", []):
+            if (
+                isinstance(rel, dict)
+                and rel.get("relationId") not in seen_dep_ids
+                and rel.get("fromClaimId") in closure_claim_ids
+                and rel.get("kind") in {"INCORPORATES", "CROSS_REFERENCE", "PRESERVES"}
+            ):
+                to_cid = rel.get("toClaimId")
+                to_c = claims.get(to_cid)
+                if to_cid in closure_claim_ids and to_cid != claim_id and to_c is not None and not operative(to_c):
+                    # Valid non-operative context closure edge: still verify its reference binding,
+                    # but never reject it as NON_OPERATIVE_OR_NON_RELEVANT_TARGET.
+                    context_ref_edges.append(rel)
+                else:
+                    ref_dependency_edges.append(rel)
+
+        def _validate_ref_binding(rel: dict[str, Any], *, allow_non_operative: bool = False) -> str | None:
+            """Business purpose: Validate one reference-bearing edge against claims, referenceAccounting, and source inventory.
+
+            Business rules:
+            - Rejects self-targets, missing targets, missing referenceIds, and referenceAccounting mismatches.
+            - Distinguishes valid non-operative context closure from operative dependency targets.
+            - Marks missing source reference inventory as unverified rather than claiming resolved.
+
+            Execution flow:
+            1. Check endpoint claim existence, state, and operativeness.
+            2. Reconcile referenceId against material referenceAccounting.
+            3. Verify referring and target locators against pinned source reference inventory.
+
+            Failure cases:
+            - Returns a non-None reason string on any missing, unverified, or mismatched binding.
+
+            Side effects:
+            - None: pure read-only structural validation.
+            """
+            from_c = claims.get(rel.get("fromClaimId"))
+            to_c = claims.get(rel.get("toClaimId"))
+            ref_id = rel.get("referenceId")
+            if rel.get("toClaimId") == claim_id:
+                return "SELF_TARGET"
+            if to_c is None:
+                return "MISSING_TARGET_CLAIM"
+            if to_c.get("state") != "RELEVANT" or (not allow_non_operative and not operative(to_c)):
+                return "NON_OPERATIVE_OR_NON_RELEVANT_TARGET"
+            if not ref_id:
+                return "MISSING_REFERENCE_ID"
+            acct_row = ref_accounting.get(ref_id)
+            if not ref_accounting or acct_row is None or not acct_row.get("material") or rel.get("relationId") not in acct_row.get("relationIds", []):
+                return "REFERENCE_ACCOUNTING_MISMATCH"
+            if not has_source_ref_inventory:
+                return "UNVERIFIED_SOURCE_REFERENCE_INVENTORY"
+            s_ref = source_refs.get(ref_id)
+            if s_ref is None:
+                return "UNKNOWN_SOURCE_REFERENCE"
+            if s_ref.get("resolutionState") != "RESOLVED" or not s_ref.get("toNodeId"):
+                return "UNRESOLVED_SOURCE_REFERENCE"
+            if from_c is None or not _node_matches_pin(from_c.get("sourceNodeIds") or [], s_ref.get("fromNodeId"), source_nodes_map):
+                return "WRONG_REFERRING_LOCATOR"
+            if not _node_matches_pin(to_c.get("sourceNodeIds") or [], s_ref.get("toNodeId"), source_nodes_map):
+                return "WRONG_TARGET_LOCATOR"
+            return None
+
+        context_ref_statuses: list[str] = []
+        for ctx_rel in context_ref_edges:
+            ctx_reason = _validate_ref_binding(ctx_rel, allow_non_operative=True)
+            if ctx_reason is None:
+                context_ref_statuses.append("VERIFIED")
+            else:
+                context_ref_statuses.append(ctx_reason)
+                if ctx_reason != "UNVERIFIED_SOURCE_REFERENCE_INVENTORY":
+                    chain_errors.append("CHAIN_REFERENCE_DEPENDENCY_UNRESOLVED")
+
+        projected_deps: list[dict[str, Any]] = []
+        covered_ref_ids: set[str] = set()
+        for dep in ref_dependency_edges:
+            from_claim = claims.get(dep.get("fromClaimId"))
+            to_claim = claims.get(dep.get("toClaimId"))
+            ref_id = dep.get("referenceId")
+            if isinstance(ref_id, str) and ref_id:
+                covered_ref_ids.add(ref_id)
+            unresolved_reason = _validate_ref_binding(dep, allow_non_operative=False)
+            if unresolved_reason is not None and unresolved_reason != "UNVERIFIED_SOURCE_REFERENCE_INVENTORY":
+                chain_errors.append("CHAIN_REFERENCE_DEPENDENCY_UNRESOLVED")
+            projected_deps.append({
+                "relationId": dep.get("relationId"),
+                "kind": dep.get("kind"),
+                "fromClaimId": dep.get("fromClaimId"),
+                "toClaimId": dep.get("toClaimId"),
+                "referenceId": ref_id,
+                "sourceReferenceVerification": (
+                    "VERIFIED" if unresolved_reason is None else unresolved_reason
+                ),
+                "referringSupport": (
+                    {"sourceNodeIds": from_claim["sourceNodeIds"], "sourceSupport": from_claim.get("sourceSupport")}
+                    if from_claim else None
+                ),
+                "targetSupport": (
+                    {"sourceNodeIds": to_claim["sourceNodeIds"], "sourceSupport": to_claim.get("sourceSupport")}
+                    if to_claim else None
+                ),
+                "resolved": unresolved_reason is None,
+                "unresolvedReason": unresolved_reason,
+            })
+
+        for ctx_rel in context_ref_edges:
+            if isinstance(ctx_rel.get("referenceId"), str):
+                covered_ref_ids.add(ctx_rel["referenceId"])
+
+        # Direction 2 (Accounting -> Edges): any material referenceAccounting row belonging
+        # to this claim (or dangling with no valid relation) must have an active edge.
+        for ref_id, acct_row in ref_accounting.items():
+            if not acct_row.get("material") or ref_id in covered_ref_ids:
+                continue
+            s_ref = source_refs.get(ref_id)
+            belongs_to_claim = bool(
+                s_ref and _node_matches_pin(claim.get("sourceNodeIds") or [], s_ref.get("fromNodeId"), source_nodes_map)
+            )
+            rel_ids_for_row = acct_row.get("relationIds") or []
+            if not belongs_to_claim and rel_ids_for_row:
+                belongs_to_claim = any(
+                    relations_by_id.get(rid, {}).get("fromClaimId") in closure_claim_ids
+                    for rid in rel_ids_for_row
+                )
+            has_live_edge = any(
+                rid in relations_by_id and (rid in closure["relationIds"] or any(d["relationId"] == rid for d in projected_deps))
+                for rid in rel_ids_for_row
+            )
+            if belongs_to_claim and not has_live_edge:
+                chain_errors.append("CHAIN_REFERENCE_DEPENDENCY_UNRESOLVED")
+                projected_deps.append({
+                    "relationId": rel_ids_for_row[0] if rel_ids_for_row else None,
+                    "kind": "MATERIAL_REFERENCE",
+                    "fromClaimId": claim_id,
+                    "toClaimId": None,
+                    "referenceId": ref_id,
+                    "sourceReferenceVerification": "MISSING_MATERIAL_EDGE",
+                    "referringSupport": {
+                        "sourceNodeIds": claim["sourceNodeIds"],
+                        "sourceSupport": claim.get("sourceSupport"),
+                    },
+                    "targetSupport": None,
+                    "resolved": False,
+                    "unresolvedReason": "MISSING_MATERIAL_EDGE",
+                })
+
+        # Direction 3 (Pinned Source References -> Edges/Accounting): when independent
+        # source reference inventory is available, deleting BOTH the relation edge AND
+        # the referenceAccounting row must still be surfaced unless an explicit
+        # non-material accounting reason is present.
+        if has_source_ref_inventory:
+            for ref_id, s_ref in source_refs.items():
+                if ref_id in covered_ref_ids or s_ref.get("resolutionState") != "RESOLVED":
+                    continue
+                if not _node_matches_pin(claim.get("sourceNodeIds") or [], s_ref.get("fromNodeId"), source_nodes_map):
+                    continue
+                acct_row = ref_accounting.get(ref_id)
+                if acct_row and not acct_row.get("material") and acct_row.get("nonMaterialReason"):
+                    continue
+                chain_errors.append("CHAIN_REFERENCE_DEPENDENCY_UNRESOLVED")
+                projected_deps.append({
+                    "relationId": None,
+                    "kind": "SOURCE_REFERENCE",
+                    "fromClaimId": claim_id,
+                    "toClaimId": None,
+                    "referenceId": ref_id,
+                    "sourceReferenceVerification": "MISSING_SOURCE_REFERENCE_ACCOUNTING",
+                    "referringSupport": {
+                        "sourceNodeIds": claim["sourceNodeIds"],
+                        "sourceSupport": claim.get("sourceSupport"),
+                    },
+                    "targetSupport": None,
+                    "resolved": False,
+                    "unresolvedReason": "MISSING_SOURCE_REFERENCE_ACCOUNTING",
+                })
+
+        all_relation_ids = sorted({
+            *closure["relationIds"],
+            *(dep["relationId"] for dep in projected_deps if dep.get("relationId")),
+        })
+        relation_order = [
+            {
+                "relationId": rid,
+                "kind": relations_by_id[rid]["kind"],
+                "fromClaimId": relations_by_id[rid]["fromClaimId"],
+                "toClaimId": relations_by_id[rid]["toClaimId"],
+            }
+            for rid in all_relation_ids
+            if rid in relations_by_id
+        ]
+
         predictions.append({
             "predId": claim_id,
             "sourceNodeIds": claim["sourceNodeIds"],
             "sourceSupport": claim.get("sourceSupport"),
             "actor": proposition.get("actor"),
             "action": proposition.get("action"),
+            "object": prop_object,
             "modality": proposition.get("modality") or claim["claimType"],
             "applicability": applicability,
             "exceptions": requirement.get("exceptions", []),
+            "qualifiers": requirement.get("qualifiers", []),
+            "contextSupport": [
+                {"sourceNodeIds": context["sourceNodeIds"], "sourceSupport": context.get("sourceSupport")}
+                for context in context_claims
+            ],
+            "closureRelationIds": all_relation_ids,
+            "contextReferenceVerification": (
+                "UNVERIFIED_SOURCE_REFERENCE_INVENTORY"
+                if "UNVERIFIED_SOURCE_REFERENCE_INVENTORY" in context_ref_statuses
+                else ("VERIFIED" if context_ref_statuses and all(s == "VERIFIED" for s in context_ref_statuses) else (context_ref_statuses[0] if context_ref_statuses else None))
+            ),
+            "referenceDependencies": projected_deps,
+            "relationOrder": relation_order,
             "hasClaim": True,
             "hasRequirement": bool(bindings),
             "hasAssessmentRule": bool(related_rules),
@@ -293,7 +609,11 @@ def _project_packet(packet: dict[str, Any]) -> list[dict[str, Any]]:
     return predictions
 
 
-def _normalize_predictions(candidate: dict[str, Any]) -> tuple[str, list[dict[str, Any]]]:
+def _normalize_predictions(
+    candidate: dict[str, Any],
+    *,
+    source: dict[str, Any] | None = None,
+) -> tuple[str, list[dict[str, Any]]]:
     """Business purpose: Project either FULL_PREPARATION or DIRECT_DRAFT output into unified chain records.
 
     Business rules:
@@ -319,7 +639,7 @@ def _normalize_predictions(candidate: dict[str, Any]) -> tuple[str, list[dict[st
     mode = candidate.get("mode") or packet.get("mode")
     graph = packet.get("semanticGraph")
     if isinstance(graph, dict) and (packet is not candidate or graph.get("contractVersion") == "LEGAL_GRAPH_V3"):
-        return mode or "FULL_PREPARATION", _project_packet(packet)
+        return mode or "FULL_PREPARATION", _project_packet(packet, source=source)
     if mode == "DIRECT_DRAFT" or ("candidates" in candidate and "semanticGraph" not in candidate):
         raw_items = candidate.get("candidates")
         if not isinstance(raw_items, list):
@@ -344,6 +664,7 @@ def _normalize_predictions(candidate: dict[str, Any]) -> tuple[str, list[dict[st
                 "action": item.get("action") or req.get("action") or "",
                 "applicability": item.get("applicability") or req.get("applicability") or {"mode": "UNCONDITIONAL", "conditions": []},
                 "exceptions": list(item.get("exceptions") or req.get("exceptions") or []),
+                "qualifiers": list(item.get("qualifiers") or req.get("qualifiers") or []),
                 "hasClaim": bool(item.get("sourceNodeIds")),
                 "hasRequirement": bool(req),
                 "requirementType": req.get("requirementType") or item.get("modality") or "",
@@ -386,6 +707,7 @@ def _normalize_predictions(candidate: dict[str, Any]) -> tuple[str, list[dict[st
                     or {"mode": "CONDITIONAL" if frame.get("trigger") else "UNCONDITIONAL", "conditions": [frame["trigger"]] if frame.get("trigger") else []}
                 ),
                 "exceptions": list(claim.get("exceptions") or ([frame["exception"]] if frame.get("exception") else [])),
+                "qualifiers": list((req or {}).get("qualifiers") or claim.get("qualifiers") or []),
                 "hasClaim": True,
                 "hasRequirement": req is not None,
                 "requirementType": (req.get("requirementType") if req else None) or claim.get("claimType") or "",
@@ -434,6 +756,39 @@ def _is_grounded(pred: dict[str, Any], source_nodes: dict[str, dict[str, Any]]) 
     return quote in combined
 
 
+def _has_invalid_context_support(
+    prediction: dict[str, Any], source_nodes: dict[str, dict[str, Any]],
+) -> bool:
+    """Business purpose: Verify structural source grounding for all non-operative context and reference dependency supports.
+
+    Business rules:
+    - Every contextSupport span/node must resolve against pinned source_nodes.
+    - Every referenceDependencies referringSupport and targetSupport (when present) must also resolve against pinned source_nodes.
+    - Applies to all canonical predictions (aligned or unmatched), without changing operative-only citationIntegrityRate.
+
+    Execution flow:
+    1. Check every entry in prediction.get("contextSupport", []).
+    2. Check referringSupport and targetSupport for every entry in prediction.get("referenceDependencies", []).
+    3. Return True if any support entry is ungrounded.
+
+    Failure cases:
+    - Missing or corrupt sourceSupport/sourceNodeIds returns True (invalid).
+
+    Side effects:
+    - None: pure read-only grounding check.
+    """
+    if any(not _is_grounded(context, source_nodes) for context in prediction.get("contextSupport", [])):
+        return True
+    for dep in prediction.get("referenceDependencies", []):
+        referring = dep.get("referringSupport")
+        target = dep.get("targetSupport")
+        if referring is not None and not _is_grounded(referring, source_nodes):
+            return True
+        if target is not None and not _is_grounded(target, source_nodes):
+            return True
+    return False
+
+
 def _meaning_differences(
     gold: dict[str, Any], prediction: dict[str, Any], source_nodes: dict[str, dict[str, Any]],
 ) -> tuple[list[str], int]:
@@ -441,12 +796,13 @@ def _meaning_differences(
 
     Business rules:
     - Diagnostic agreement requires exact action, applicability and exception fields.
-    - Extra conditions and exceptions can change who is subject to the obligation.
+    - Extra conditions and exceptions can change who is subject to the obligation. Optional reviewed qualifiers, object, relationOrder, and referenceDependencies are compared only when annotated in gold; absent annotations are not assumed empty. Canonical modifier and reference support must resolve independently of the operative citation.
 
     Execution flow:
-    1. Compare the action and complete applicability structure.
+    1. Compare the action, optional object, and complete applicability structure.
     2. Count exactly retained exception conditions and flag missing or extra ones.
-    3. Require the annotated citation to be supported by the prediction's validated evidence.
+    3. Compare optional reviewed qualifiers, relationOrder, and referenceDependencies when annotated.
+    4. Validate context/reference support and require the annotated citation to be supported by the prediction's validated evidence.
 
     Failure cases:
     - Unresolved action text requires review, including empty predictions.
@@ -458,6 +814,8 @@ def _meaning_differences(
     action = " ".join((prediction.get("action") or "").split())
     if not action or action != " ".join(gold["action"].split()):
         errors.append("ACTION_REVIEW_REQUIRED")
+    if "object" in gold and _norm_text(prediction.get("object")) != _norm_text(gold.get("object")):
+        errors.append("OBJECT_REVIEW_REQUIRED")
     if prediction.get("applicability") != gold["applicability"]:
         errors.append("APPLICABILITY_MISMATCH")
     expected = set(gold["exceptions"])
@@ -466,6 +824,40 @@ def _meaning_differences(
         errors.append("MISSING_EXCEPTION")
     if observed - expected:
         errors.append("EXCEPTION_REVIEW_REQUIRED")
+    # Compare only explicitly annotated qualifier/relationOrder/reference fields;
+    # absence of an annotation is unknown rather than an empty expectation.
+    if "qualifiers" in gold and prediction.get("qualifiers", []) != gold["qualifiers"]:
+        errors.append("QUALIFIER_REVIEW_REQUIRED")
+    if "relationOrder" in gold and prediction.get("relationOrder", []) != gold["relationOrder"]:
+        errors.append("RELATION_TIMING_ORDER_REVIEW_REQUIRED")
+    if "referenceDependencies" in gold:
+        observed_deps = prediction.get("referenceDependencies", [])
+        expected_deps = gold["referenceDependencies"]
+        # Why: Subset-only matching hides extra observed references or unresolved attachments.
+        # How: Require bidirectional agreement between expected and observed dependencies.
+        matched_observed_indices: set[int] = set()
+        ref_mismatch = any(not dep.get("resolved") for dep in observed_deps)
+        if not ref_mismatch:
+            for expected_dep in expected_deps:
+                exp_kind = expected_dep.get("kind")
+                exp_nodes = set(expected_dep.get("targetNodeIds") or [])
+                match_idx = next(
+                    (
+                        idx
+                        for idx, dep in enumerate(observed_deps)
+                        if dep.get("kind") == exp_kind
+                        and exp_nodes.issubset(set((dep.get("targetSupport") or {}).get("sourceNodeIds") or []))
+                    ),
+                    None,
+                )
+                if match_idx is None:
+                    ref_mismatch = True
+                    break
+                matched_observed_indices.add(match_idx)
+        if ref_mismatch or len(matched_observed_indices) != len(observed_deps):
+            errors.append("REFERENCE_DEPENDENCY_REVIEW_REQUIRED")
+    if _has_invalid_context_support(prediction, source_nodes):
+        errors.append("CHAIN_CONTEXT_SUPPORT_INVALID")
     # An existing node establishes reference integrity. The annotated quote
     # must also be present in the supplied evidence before it receives credit.
     citation = gold["citation"]
@@ -625,8 +1017,9 @@ def _score_subset(
         case_errors = list(primary.get("chainErrors", []))
         modality_match = _norm_text(primary.get("modality")) == _norm_text(item["modality"])
         if not modality_match:
+            # Why: Append MODALITY_INVERSION to case_errors and count once per observation
+            # after all chain/semantic errors are assembled (fixes P05 double-counting).
             case_errors.append("MODALITY_INVERSION")
-            critical_counts["MODALITY_INVERSION"] += 1
 
         actor_match = _norm_text(primary.get("actor")) == _norm_text(item["actor"])
         if actor_match:
@@ -641,8 +1034,6 @@ def _score_subset(
         if "APPLICABILITY_MISMATCH" not in semantic_errors:
             applicability_correct += 1
         preserved_exception_total += preserved_here
-        for code in CRITICAL_ERROR_CODES.intersection(semantic_errors):
-            critical_counts[code] += 1
 
         # Score every duplicate for review while retaining one metric row per
         # atomic obligation. A duplicate cannot hide a contradictory proposition.
@@ -660,7 +1051,7 @@ def _score_subset(
                 "predictionId": duplicate["predId"],
                 "split": item["split"],
                 "classification": "REVIEW_REQUIRED",
-                "errorCodes": sorted(duplicate_errors),
+                "errorCodes": sorted(set(duplicate_errors)),
                 "details": "Additional prediction aligned to the same atomic obligation.",
             })
 
@@ -682,6 +1073,11 @@ def _score_subset(
                 non_assessable_correct += 1
             elif primary.get("hasAssessmentRule"):
                 case_errors.append("CHAIN_SPURIOUS_ASSESSMENT_RULE")
+
+        # Count each critical error code at most once per primary observation after
+        # all chain, semantic, and rule-linkage errors are assembled.
+        for code in CRITICAL_ERROR_CODES.intersection(case_errors):
+            critical_counts[code] += 1
 
         # An unverified action does not receive lenient recall credit.
         if not modality_match or not actor_match or any(
@@ -714,23 +1110,80 @@ def _score_subset(
     citation_integrity_rate = len(grounded_preds) / total_predicted if total_predicted else None
 
     # P1-03: Report grounded predictions that were not matched to any gold obligation.
-    # These are NOT errors (gold may be incomplete), but must appear in analysis for transparency.
+    # Why: Unmatched grounded predictions can still carry invalid contextSupport or
+    # structural chain/reference errors; check them across all canonical predictions
+    # while keeping citationIntegrityRate strictly operative-only.
     matched_predictions = {id(p) for oid_preds in matches.values() for p in oid_preds}
     for pred in grounded_preds:
         if id(pred) not in matched_predictions:
+            unmatched_errors = ["UNMATCHED_GROUNDED_PREDICTION", *pred.get("chainErrors", [])]
+            if _has_invalid_context_support(pred, source_nodes):
+                unmatched_errors.append("CHAIN_CONTEXT_SUPPORT_INVALID")
+            for code in CRITICAL_ERROR_CODES.intersection(unmatched_errors):
+                critical_counts[code] += 1
             failed_cases.append({
                 "obligationId": pred.get("obligationId") or pred["predId"],
                 "split": split_name,
                 "classification": "UNMATCHED_GROUNDED_PREDICTION",
-                "errorCodes": ["UNMATCHED_GROUNDED_PREDICTION"],
+                "errorCodes": sorted(set(unmatched_errors)),
                 "details": (
                     f"Grounded prediction '{pred['predId']}' was not matched to any gold obligation "
                     f"in the {split_name} split. Gold corpus may be incomplete."
                 ),
             })
 
+    # Count affected observation rows per group; one row may belong to multiple
+    # groups. These are diagnostic errors, not independently reviewed accuracy.
+    relation_groups = {
+        "conditions": {"APPLICABILITY_MISMATCH", "MISSING_EXCEPTION", "EXCEPTION_REVIEW_REQUIRED"},
+        "actions": {
+            "ACTION_REVIEW_REQUIRED",
+            "ACTOR_MISMATCH",
+            "MODALITY_INVERSION",
+            "MISSING_OBLIGATION",
+            "OBJECT_REVIEW_REQUIRED",
+            "CHAIN_PROPOSITION_DRIFT",
+        },
+        "temporalState": {"QUALIFIER_REVIEW_REQUIRED", "RELATION_TIMING_ORDER_REVIEW_REQUIRED"},
+        "referencesAndClosure": {
+            "CITATION_REVIEW_REQUIRED",
+            "UNGROUNDED_OBLIGATION",
+            "CHAIN_CONTEXT_SUPPORT_INVALID",
+            "CHAIN_CONTEXT_DRIFT",
+            "CHAIN_MODIFIER_BINDING_EXCESS",
+            "CHAIN_REFERENCE_DEPENDENCY_UNRESOLVED",
+            "CHAIN_RULE_CRITERION_BINDING_INVALID",
+            "CHAIN_MISSING_ASSESSMENT_RULE",
+            "REFERENCE_DEPENDENCY_REVIEW_REQUIRED",
+        },
+    }
+    qualifier_annotated_count = sum("qualifiers" in item for item in obligations)
+    relation_order_annotated_count = sum("relationOrder" in item for item in obligations)
+    object_annotated_count = sum("object" in item for item in obligations)
+    reference_annotated_count = sum("referenceDependencies" in item for item in obligations)
+    relation_errors: dict[str, int | None] = {
+        group: sum(bool(codes.intersection(row["errorCodes"])) for row in failed_cases)
+        for group, codes in relation_groups.items()
+    }
+    # Why: Reporting 0 for temporalState when no gold obligation has qualifier or
+    # relation-timing annotations falsely implies zero timing/state errors.
+    if qualifier_annotated_count == 0 and relation_order_annotated_count == 0 and relation_errors["temporalState"] == 0:
+        relation_errors["temporalState"] = None
     return {
         "split": split_name,
+        "relationFidelityDiagnostics": {
+            "unit": "FAILED_OBSERVATION_ROWS",
+            "errorCounts": relation_errors,
+            "qualifierAnnotatedGoldCount": qualifier_annotated_count,
+            "annotationCoverage": {
+                "object": object_annotated_count,
+                "qualifiers": qualifier_annotated_count,
+                "relationOrder": relation_order_annotated_count,
+                "referenceDependencies": reference_annotated_count,
+                "totalGoldObligations": total_gold,
+            },
+            "semanticAcceptance": "NOT_ESTABLISHED",
+        },
         "denominators": {
             "totalGoldObligations": total_gold,
             "totalPredictedObligations": total_predicted,
@@ -803,16 +1256,22 @@ def evaluate_xtrareg_chain(
     - None: pure offline evaluation without LLM calls or persistence.
     """
     gold_errors = validate_xtrareg_gold_dataset(gold, pinned_source)
-    # SYNTHETIC_NOT_REVIEWED is a soft warning: scoring is permitted but acceptance cannot be claimed.
-    # All other validation errors are hard blockers that prevent scoring.
-    acceptance_blocked_errors = {e for e in gold_errors if e == "XTRAREG_GOLD_SYNTHETIC_NOT_REVIEWED_ACCEPTANCE_BLOCKED"}
+    # SYNTHETIC_NOT_REVIEWED and SEEDED_UNREVIEWED are soft acceptance-blocking warnings:
+    # offline diagnostic scoring is permitted while promotion/acceptance remains blocked.
+    acceptance_blocked_errors = {
+        e for e in gold_errors
+        if e in {
+            "XTRAREG_GOLD_SYNTHETIC_NOT_REVIEWED_ACCEPTANCE_BLOCKED",
+            "XTRAREG_GOLD_SEEDED_UNREVIEWED_ACCEPTANCE_BLOCKED",
+        }
+    }
     hard_errors = [e for e in gold_errors if e not in acceptance_blocked_errors]
     if hard_errors:
         raise ValueError("XTRAREG_GOLD_VALIDATION_FAILED:" + ",".join(hard_errors))
     # Carry acceptance-blocking warnings into the report for transparency.
     acceptance_warnings = list(acceptance_blocked_errors)
 
-    mode, predictions = _normalize_predictions(candidate)
+    mode, predictions = _normalize_predictions(candidate, source=pinned_source)
     source_nodes = {n["nodeId"]: n for n in pinned_source["nodes"]}
     obligations = gold["obligations"]
     dev_obligations = [o for o in obligations if o["split"] == "DEV"]
@@ -822,10 +1281,20 @@ def evaluate_xtrareg_chain(
     dev_report = _score_subset(dev_obligations, predictions, source_nodes, "DEV")
     holdout_report = _score_subset(holdout_obligations, predictions, source_nodes, "HOLDOUT")
 
+    approval_status = gold.get("goldApprovalStatus")
+    ref_inventory_status = (
+        "PINNED_SOURCE_REFERENCES"
+        if isinstance(pinned_source.get("references"), list)
+        else "UNVERIFIED_SOURCE_REFERENCE_INVENTORY"
+    )
     return {
         "schemaVersion": "XTRAREG_EVAL_REPORT_V1",
         "legalSourceVersionId": gold["legalSourceVersionId"],
         "annotationVersion": gold["annotationVersion"],
+        "goldApprovalStatus": approval_status,
+        "referenceInventoryStatus": ref_inventory_status,
+        "diagnosticOnly": approval_status != "INDEPENDENTLY_REVIEWED",
+        "promotable": False,
         "mode": mode,
         # XTRAREG's annotation label is caller data. No verified XTRAREG
         # evidence package currently authorizes this scorer to grant acceptance.
@@ -837,6 +1306,58 @@ def evaluate_xtrareg_chain(
             "HOLDOUT": holdout_report,
         },
         "failedCases": all_report["failedCases"],
+    }
+
+
+def _compute_holdout_deltas(
+    baseline_report: dict[str, Any],
+    candidate_report: dict[str, Any],
+) -> dict[str, Any]:
+    """Business purpose: Compute deterministic holdout metric and error deltas between two scored XTRAREG reports.
+
+    Business rules:
+    - Preserves None (N/A) when either side lacks a defined citationIntegrityRate or relation-group count.
+    - Reports raw diagnostic deltas without claiming semantic gain.
+
+    Execution flow:
+    1. Extract HOLDOUT metrics, critical error sums, and relation error counts from both reports.
+    2. Compute candidate-minus-baseline deltas with None propagation for N/A fields.
+
+    Failure cases:
+    - Missing HOLDOUT split keys raise KeyError.
+
+    Side effects:
+    - None: pure in-memory arithmetic.
+    """
+    b_hold = baseline_report["splits"]["HOLDOUT"]["metrics"]
+    c_hold = candidate_report["splits"]["HOLDOUT"]["metrics"]
+    c_crit = sum(candidate_report["splits"]["HOLDOUT"]["criticalErrorCounts"].values())
+    b_crit = sum(baseline_report["splits"]["HOLDOUT"]["criticalErrorCounts"].values())
+    c_citation_rate = c_hold["citationIntegrityRate"]
+    b_citation_rate = b_hold["citationIntegrityRate"]
+    b_rel_errors = baseline_report["splits"]["HOLDOUT"]["relationFidelityDiagnostics"]["errorCounts"]
+    c_rel_errors = candidate_report["splits"]["HOLDOUT"]["relationFidelityDiagnostics"]["errorCounts"]
+
+    return {
+        "strictRecallDelta": c_hold["strictRecall"] - b_hold["strictRecall"],
+        "lenientRecallDelta": c_hold["lenientRecall"] - b_hold["lenientRecall"],
+        "groundingRateDelta": c_hold["groundingRate"] - b_hold["groundingRate"],
+        "citationIntegrityRateDelta": (
+            c_citation_rate - b_citation_rate
+            if c_citation_rate is not None and b_citation_rate is not None
+            else None
+        ),
+        "exceptionPreservationDelta": c_hold["exceptionPreservationRate"] - b_hold["exceptionPreservationRate"],
+        "duplicationRateDelta": c_hold["duplicationRate"] - b_hold["duplicationRate"],
+        "criticalErrorDelta": c_crit - b_crit,
+        "relationErrorCountDeltas": {
+            group: (
+                count - b_rel_errors[group]
+                if count is not None and b_rel_errors.get(group) is not None
+                else None
+            )
+            for group, count in c_rel_errors.items()
+        },
     }
 
 
@@ -893,27 +1414,7 @@ def compare_direct_draft_vs_preparation(
     if direct_report["mode"] != "DIRECT_DRAFT" or prep_report["mode"] != "FULL_PREPARATION":
         raise ValueError("XTRAREG_PAIRED_MODE_MISMATCH")
 
-    d_hold = direct_report["splits"]["HOLDOUT"]["metrics"]
-    p_hold = prep_report["splits"]["HOLDOUT"]["metrics"]
-    p_crit = sum(prep_report["splits"]["HOLDOUT"]["criticalErrorCounts"].values())
-    d_crit = sum(direct_report["splits"]["HOLDOUT"]["criticalErrorCounts"].values())
-    prep_citation_rate = p_hold["citationIntegrityRate"]
-    direct_citation_rate = d_hold["citationIntegrityRate"]
-
-    deltas = {
-        "strictRecallDelta": p_hold["strictRecall"] - d_hold["strictRecall"],
-        "lenientRecallDelta": p_hold["lenientRecall"] - d_hold["lenientRecall"],
-        "groundingRateDelta": p_hold["groundingRate"] - d_hold["groundingRate"],
-        # A missing prediction set has no citation rate to compare.
-        "citationIntegrityRateDelta": (
-            prep_citation_rate - direct_citation_rate
-            if prep_citation_rate is not None and direct_citation_rate is not None
-            else None
-        ),
-        "exceptionPreservationDelta": p_hold["exceptionPreservationRate"] - d_hold["exceptionPreservationRate"],
-        "duplicationRateDelta": p_hold["duplicationRate"] - d_hold["duplicationRate"],
-        "criticalErrorDelta": p_crit - d_crit,
-    }
+    deltas = _compute_holdout_deltas(direct_report, prep_report)
 
     # Deltas describe the supplied artifacts. A diagnostic comparison cannot
     # promote them to an independently reviewed result.
@@ -926,5 +1427,244 @@ def compare_direct_draft_vs_preparation(
         "holdoutDeltas": deltas,
         "semanticGainClaimed": False,
         "gainAssessmentReason": reason,
+        **({"modelParityWarning": model_parity_warning} if model_parity_warning else {}),
+    }
+
+
+_SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
+
+
+def compare_xtrareg_baseline_vs_candidate(
+    gold: dict[str, Any],
+    pinned_source: dict[str, Any],
+    baseline_candidate: dict[str, Any],
+    candidate: dict[str, Any],
+    *,
+    baseline_manifest: dict[str, Any] | None = None,
+    candidate_manifest: dict[str, Any] | None = None,
+    source_bytes: bytes | None = None,
+    baseline_bytes: bytes | None = None,
+    candidate_bytes: bytes | None = None,
+    unresolved_questions: list[str] | None = None,
+) -> dict[str, Any]:
+    """Business purpose: Evaluate a controlled baseline vs candidate comparison of the same XTRAREG workflow.
+
+    Business rules:
+    - Enforces identical legalSourceVersionId across gold, pinned_source, baseline, and candidate.
+    - Enforces identical workflow mode (FULL_PREPARATION vs FULL_PREPARATION, or DIRECT_DRAFT vs DIRECT_DRAFT); DD-vs-Full is a mode comparison, not a pre/post instruction comparison.
+    - Verifies controlled provenance: non-empty manifests, exact source/output hash bindings, model and config parity, prompt/skill intervention tracking, and finite nonnegative usage with matched currency.
+    - Downgrades missing/mismatched provenance to UNCONTROLLED_DIAGNOSTIC_ONLY and suppresses incomparable cost deltas while preserving explicit non-promotable status.
+
+    Execution flow:
+    1. Verify legalSourceVersionId identity across gold and both artifacts.
+    2. Score both artifacts with evaluate_xtrareg_chain and require identical workflowMode.
+    3. Verify manifest source/output bindings, model/config parity, prompt/skill intervention, and usage/currency comparability.
+    4. Return a non-promotable XTRAREG_BASELINE_COMPARISON_V1 report with explicit controlledComparisonStatus.
+
+    Failure cases:
+    - Mismatched legalSourceVersionId or workflowMode raises ValueError.
+
+    Side effects:
+    - None: pure offline diagnostic evaluation.
+    """
+    gold_source_version = gold.get("legalSourceVersionId")
+    for label, artifact in (("BASELINE", baseline_candidate), ("CANDIDATE", candidate)):
+        packet = artifact.get("packet", artifact)
+        version = packet.get("semanticGraph", packet).get("legalSourceVersionId")
+        if not version or version != gold_source_version:
+            raise ValueError(f"XTRAREG_SOURCE_VERSION_IDENTITY_FAILED:{label}:{version}!={gold_source_version}")
+
+    baseline_report = evaluate_xtrareg_chain(gold, pinned_source, baseline_candidate)
+    candidate_report = evaluate_xtrareg_chain(gold, pinned_source, candidate)
+    if baseline_report["mode"] != candidate_report["mode"]:
+        raise ValueError(
+            f"XTRAREG_WORKFLOW_MODE_MISMATCH:{baseline_report['mode']}!={candidate_report['mode']}"
+        )
+
+    b_manifest = dict(baseline_manifest or {})
+    c_manifest = dict(candidate_manifest or {})
+    controlled_reasons: list[str] = []
+
+    if not b_manifest or not c_manifest:
+        controlled_reasons.append("CONTROLLED_MANIFEST_MISSING")
+
+    # Why: Version strings alone can alias different snapshots; bind manifests to exact
+    # source and output digests so uncontrolled or swapped artifacts are downgraded.
+    canonical_source_hash = stable_hash(pinned_source)
+    valid_source_hashes = {canonical_source_hash}
+    if source_bytes is not None:
+        valid_source_hashes.add(sha256(source_bytes).hexdigest())
+
+    expected_b_outputs = {stable_hash(baseline_candidate)}
+    if baseline_bytes is not None:
+        expected_b_outputs.add(sha256(baseline_bytes).hexdigest())
+    expected_c_outputs = {stable_hash(candidate)}
+    if candidate_bytes is not None:
+        expected_c_outputs.add(sha256(candidate_bytes).hexdigest())
+
+    for manifest, expected_outputs in ((b_manifest, expected_b_outputs), (c_manifest, expected_c_outputs)):
+        if not manifest:
+            continue
+        pins = manifest.get("sourcePins") or {}
+        if (
+            pins.get("legalSourceVersionId") != gold_source_version
+            or pins.get("manifestSha256") != pinned_source.get("manifestSha256")
+            or pins.get("sourceSha256") not in valid_source_hashes
+        ):
+            controlled_reasons.append("CONTROLLED_SOURCE_PIN_MISMATCH")
+        out_sha = manifest.get("outputSha256")
+        if not isinstance(out_sha, str) or not _SHA256_RE.fullmatch(out_sha) or out_sha not in expected_outputs:
+            controlled_reasons.append("CONTROLLED_OUTPUT_HASH_MISMATCH")
+
+    # Why: Require explicit, non-empty modelId and model/modelConfig dicts on BOTH
+    # manifests rather than falling back to artifact IDs or letting None == None pass.
+    b_model = b_manifest.get("modelId")
+    c_model = c_manifest.get("modelId")
+    b_cfg = b_manifest.get("model") or b_manifest.get("modelConfig")
+    c_cfg = c_manifest.get("model") or c_manifest.get("modelConfig")
+    model_parity_warning = None
+    if not b_model or not c_model:
+        model_parity_warning = "MODEL_ID_MISSING"
+        controlled_reasons.append("CONTROLLED_MODEL_MISSING")
+    elif b_model != c_model:
+        model_parity_warning = "MODEL_ID_MISMATCH"
+        controlled_reasons.append("CONTROLLED_MODEL_OR_SETTINGS_MISMATCH")
+    elif not isinstance(b_cfg, dict) or not b_cfg or not isinstance(c_cfg, dict) or not c_cfg:
+        model_parity_warning = "MODEL_CONFIG_MISSING"
+        controlled_reasons.append("CONTROLLED_MODEL_CONFIG_MISSING")
+    elif b_cfg != c_cfg:
+        model_parity_warning = "MODEL_SETTINGS_MISMATCH"
+        controlled_reasons.append("CONTROLLED_MODEL_OR_SETTINGS_MISMATCH")
+
+    b_prompt, b_skill = b_manifest.get("promptSha256"), b_manifest.get("skillSha256")
+    c_prompt, c_skill = c_manifest.get("promptSha256"), c_manifest.get("skillSha256")
+    if any(not isinstance(h, str) or not _SHA256_RE.fullmatch(h) for h in (b_prompt, b_skill, c_prompt, c_skill)):
+        intervention_status = "INSTRUCTION_PROVENANCE_MISSING"
+        controlled_reasons.append("CONTROLLED_INSTRUCTION_PROVENANCE_MISSING")
+    elif (b_prompt, b_skill) != (c_prompt, c_skill):
+        intervention_status = "PROMPT_OR_SKILL_CHANGED"
+    else:
+        intervention_status = "NO_INSTRUCTION_INTERVENTION"
+
+    usage_keys = ("physicalAttempts", "failedAttempts", "inputTokens", "cachedInputTokens", "outputTokens", "providerCost")
+    b_usage = b_manifest.get("usage") or {}
+    c_usage = c_manifest.get("usage") or {}
+
+    def _valid_num(val: Any) -> bool:
+        """Business purpose: Verify that a usage metric is a finite nonnegative number.
+
+        Business rules:
+        - Rejects booleans, NaN, infinity, and negative numbers.
+
+        Execution flow:
+        1. Check numeric type excluding bool, finiteness, and >= 0.
+
+        Failure cases:
+        - Returns False for any non-numeric, boolean, non-finite, or negative value.
+
+        Side effects:
+        - None: pure predicate.
+        """
+        return isinstance(val, (int, float)) and not isinstance(val, bool) and isfinite(val) and val >= 0
+
+    if not b_usage or not c_usage:
+        usage_comparability = "MISSING_USAGE"
+        cost_provenance_status = "NOT_SUPPLIED"
+    elif any(
+        (key in u and not _valid_num(u[key]))
+        for u in (b_usage, c_usage)
+        for key in usage_keys
+    ):
+        usage_comparability = "INVALID_NONFINITE_OR_NEGATIVE_USAGE"
+        controlled_reasons.append("CONTROLLED_USAGE_INVALID")
+        cost_provenance_status = "SUPPLIED_UNVERIFIED"
+    elif any(
+        key not in u
+        for u in (b_usage, c_usage)
+        for key in (*usage_keys, "costCurrency")
+    ):
+        usage_comparability = "INCOMPLETE_USAGE"
+        controlled_reasons.append("CONTROLLED_USAGE_INCOMPLETE")
+        cost_provenance_status = "SUPPLIED_UNVERIFIED"
+    elif (
+        not isinstance(b_usage.get("costCurrency"), str)
+        or not b_usage.get("costCurrency")
+        or b_usage.get("costCurrency") != c_usage.get("costCurrency")
+    ):
+        usage_comparability = "INCOMPARABLE_CURRENCY"
+        controlled_reasons.append("CONTROLLED_CURRENCY_MISMATCH")
+        cost_provenance_status = "SUPPLIED_UNVERIFIED"
+    else:
+        usage_comparability = "COMPARABLE"
+        # Why: Offline manifest comparison does not read or verify provider receipt bytes;
+        # syntactically valid SHA-256 strings must never be labeled VERIFIED_RECEIPT.
+        has_declared_receipt_hashes = all(
+            isinstance((m.get("billingReconciliation") or {}).get(k), str)
+            and _SHA256_RE.fullmatch((m.get("billingReconciliation") or {}).get(k, ""))
+            for m in (b_manifest, c_manifest)
+            for k in ("providerUsageReceiptSha256", "billingReceiptSha256")
+        )
+        cost_provenance_status = (
+            "RECEIPT_HASHES_DECLARED_UNVERIFIED"
+            if has_declared_receipt_hashes
+            else "SUPPLIED_UNVERIFIED"
+        )
+
+    usage_delta = {
+        key: (
+            c_usage[key] - b_usage[key]
+            if _valid_num(b_usage.get(key))
+            and _valid_num(c_usage.get(key))
+            and (key != "providerCost" or usage_comparability == "COMPARABLE")
+            else None
+        )
+        for key in usage_keys
+    }
+    unique_reasons = sorted(set(controlled_reasons))
+    controlled_status = "CONTROLLED_DIAGNOSTIC_ELIGIBLE" if not unique_reasons else "UNCONTROLLED_DIAGNOSTIC_ONLY"
+
+    return {
+        "schemaVersion": "XTRAREG_BASELINE_COMPARISON_V1",
+        "workflowMode": baseline_report["mode"],
+        "legalSourceVersionId": gold_source_version,
+        "manifestSha256": pinned_source.get("manifestSha256"),
+        "asOfDate": pinned_source.get("asOfDate"),
+        "goldApprovalStatus": gold.get("goldApprovalStatus"),
+        "controlledComparisonStatus": controlled_status,
+        "controlledComparisonReasons": unique_reasons,
+        "interventionStatus": intervention_status,
+        "usageComparability": usage_comparability,
+        "costProvenanceStatus": cost_provenance_status,
+        "executionVerificationStatus": "METADATA_BOUND_DIAGNOSTIC_NOT_VERIFIED_EXECUTION",
+        "diagnosticOnly": True,
+        "promotable": False,
+        "passedCriticalGate": False,
+        "semanticGainClaimed": False,
+        "gainAssessmentReason": "NOT_EVALUATED: independent legal review and authorized live execution are required.",
+        "manifests": {
+            "baseline": {
+                "modelId": b_model,
+                "model": b_manifest.get("model"),
+                "sourcePins": b_manifest.get("sourcePins"),
+                "outputSha256": b_manifest.get("outputSha256"),
+                "promptSha256": b_prompt,
+                "skillSha256": b_skill,
+                "usage": b_usage or None,
+            },
+            "candidate": {
+                "modelId": c_model,
+                "model": c_manifest.get("model"),
+                "sourcePins": c_manifest.get("sourcePins"),
+                "outputSha256": c_manifest.get("outputSha256"),
+                "promptSha256": c_prompt,
+                "skillSha256": c_skill,
+                "usage": c_usage or None,
+            },
+        },
+        "usageDelta": usage_delta,
+        "baseline": baseline_report,
+        "candidate": candidate_report,
+        "holdoutDeltas": _compute_holdout_deltas(baseline_report, candidate_report),
+        "unresolvedQuestions": list(unresolved_questions or []),
         **({"modelParityWarning": model_parity_warning} if model_parity_warning else {}),
     }

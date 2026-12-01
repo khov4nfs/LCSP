@@ -28,6 +28,10 @@ from deepagents.backends.protocol import (
 )
 
 
+class DockerSandboxError(RuntimeError):
+    """The repository sandbox container could not be created, listed, verified or erased."""
+
+
 REPOSITORY_ROOT = "/workspace/repository"
 # Side-by-side layout of an assessment that pins several repositories (one directory per repository key).
 REPOSITORIES_ROOT = "/workspace/repositories"
@@ -504,10 +508,28 @@ class DockerSandboxBackend(SandboxBackendProtocol):
         timeout: int | None = None,
         input_bytes: bytes | None = None,
     ) -> subprocess.CompletedProcess[bytes]:
+        """Business purpose: Run one Docker CLI command for this thread's repository sandbox and surface its failure as a platform error the Root run can classify.
+
+        Business rules:
+        - Every sandbox operation goes through the injected runner, so the same Docker invocation path serves production and tests.
+        - By default a non-zero exit is a failure; callers that expect and handle non-zero exits (probing, inspecting, executing user commands) opt out with check=False and read the exit code themselves.
+        - A failure is reported as DockerSandboxError, never a bare RuntimeError, so the run is reported as the repository sandbox being unavailable.
+
+        Execution flow:
+        1. Invoke docker with the given arguments, optional stdin bytes and timeout through the runner.
+        2. When checking is enabled and the exit code is non-zero, build the failure message from the command output, or from the command line when it produced none.
+        3. Raise DockerSandboxError with that message; otherwise return the completed process unchanged.
+
+        Failure cases:
+        - A non-zero Docker exit with check enabled raises DockerSandboxError; with check disabled the result is returned and the caller decides.
+
+        Side effects:
+        - Executes the Docker CLI, which may create, change, execute in or remove the sandbox container depending on the arguments; it writes no application state and sends no notifications.
+        """
         result = self._runner(["docker", *args], input_bytes, timeout)
         if check and result.returncode != 0:
             output = (result.stdout + result.stderr).decode("utf-8", errors="replace")
-            raise RuntimeError(output or f"docker {' '.join(args)} failed")
+            raise DockerSandboxError(output or f"docker {' '.join(args)} failed")
         return result
 
 
@@ -530,7 +552,29 @@ class DockerSandboxManager:
         DockerSandboxBackend(DockerSandboxSpec(thread_id), runner=self._runner).cleanup()
 
     def erase(self, thread_id: str) -> None:
-        """Verified, idempotent erasure; a failed Docker command cannot report success."""
+        """Business purpose: Permanently erase the repository sandbox of one assessment thread, proving the repository content is really gone before reporting success.
+
+        Verified, idempotent erasure; a failed Docker command cannot report success.
+
+        Business rules:
+        - Erasure is idempotent: a thread with no sandbox container is already erased and succeeds silently.
+        - Only a container that this platform created for exactly this thread may be removed: its name, the LCSP sandbox label and the thread-hash label must match, and it must have no host mounts. Anything else is not ours to delete.
+        - Success is claimed only after a second lookup confirms the container no longer exists, so a failed Docker command can never be reported as erased.
+
+        Execution flow:
+        1. Derive the deterministic container name for the thread and look it up by exact name.
+        2. Return immediately when no container exists.
+        3. Inspect the container and verify its name, sandbox label, thread-hash label and absence of mounts.
+        4. Force-remove the container.
+        5. Look the container up again and require that it is gone.
+
+        Failure cases:
+        - Any failed Docker command, or a container whose ownership cannot be verified, raises DockerSandboxError and nothing is removed in the unverified case.
+        - A container that still exists after removal raises DockerSandboxError ("erasure did not complete") so callers retry rather than assume erasure.
+
+        Side effects:
+        - Executes Docker ps, inspect and rm commands; force-removing the container destroys the repository snapshot and runtime state held in it. No database writes or notifications.
+        """
         spec = DockerSandboxSpec(thread_id)
         backend = DockerSandboxBackend(spec, runner=self._runner)
         ids = backend._docker(["ps", "-aq", "--filter", f"name=^/{spec.container_name}$"]).stdout.split()
@@ -541,12 +585,35 @@ class DockerSandboxManager:
         if (container.get("Name", "").lstrip("/") != spec.container_name
                 or labels.get(SANDBOX_LABEL) != "true" or labels.get(THREAD_LABEL) != spec.safe_thread_hash
                 or container.get("Mounts")):
-            raise RuntimeError("Assessment sandbox ownership is not verified")
+            raise DockerSandboxError("Assessment sandbox ownership is not verified")
         backend._docker(["rm", "-f", spec.container_name])
         if backend._docker(["ps", "-aq", "--filter", f"name=^/{spec.container_name}$"]).stdout.strip():
-            raise RuntimeError("Assessment sandbox erasure did not complete")
+            raise DockerSandboxError("Assessment sandbox erasure did not complete")
 
     def cleanup_stale(self, *, max_age_seconds: int) -> list[str]:
+        """Business purpose: Reclaim host resources by removing LCSP repository sandboxes that outlived their useful life, so abandoned assessments do not keep customer repository copies or containers around.
+
+        Business rules:
+        - Only containers carrying the LCSP repository sandbox label are considered; unrelated containers are never touched.
+        - A sandbox is stale when its age is at least max_age_seconds; max_age_seconds must not be negative.
+        - Containers that cannot be inspected or whose creation time cannot be parsed are skipped rather than deleted, since age is unknown.
+        - Listing failures are fatal, but per-container problems must not stop the sweep of the others.
+
+        Execution flow:
+        1. Reject a negative max_age_seconds.
+        2. List all containers labelled as LCSP repository sandboxes.
+        3. For each container, inspect it and read its creation timestamp, skipping it when either is unavailable.
+        4. Force-remove each container whose age reaches the threshold and record its name.
+        5. Return the names of the removed sandboxes.
+
+        Failure cases:
+        - A negative max_age_seconds raises ValueError before any Docker call.
+        - A failed listing command raises DockerSandboxError with the Docker output.
+        - Per-container inspect failures and unparsable timestamps are skipped silently, and a failed removal is not reported as an error.
+
+        Side effects:
+        - Executes Docker ps, inspect and rm commands, destroying stale sandboxes; no database writes, auditing or notifications. The returned names let the caller log what was reclaimed.
+        """
         if max_age_seconds < 0:
             raise ValueError("max_age_seconds must be non-negative")
         result = (self._runner or _run_docker)(
@@ -562,7 +629,7 @@ class DockerSandboxManager:
         )
         if result.returncode != 0:
             output = (result.stdout + result.stderr).decode("utf-8", errors="replace")
-            raise RuntimeError(output or "failed to list LCSP repository sandboxes")
+            raise DockerSandboxError(output or "failed to list LCSP repository sandboxes")
         deleted: list[str] = []
         now = datetime.now(timezone.utc)
         for container_id in result.stdout.decode("utf-8").splitlines():
@@ -593,10 +660,29 @@ class DockerSandboxManager:
 
 
 def sandbox_spec_from_config(config: object | None) -> DockerSandboxSpec:
+    """Business purpose: Decide which isolated sandbox an assessment run gets, by deriving its identity and resource limits from the run configuration.
+
+    Business rules:
+    - A sandbox belongs to exactly one thread, so configurable.thread_id is mandatory; without it there is no way to isolate one customer's repository from another's.
+    - The snapshot key is a hash of the assessment, snapshot, scan job and commit identifiers, so a sandbox is reused only for the same repository snapshot.
+    - Image, network, CPU, memory, PID and tmpfs limits come from LCSP_REPOSITORY_SANDBOX_* environment settings with safe platform defaults, never from customer input.
+
+    Execution flow:
+    1. Read the configurable section of the run config.
+    2. Require a non-blank thread_id.
+    3. Derive the snapshot key from the snapshot identifiers.
+    4. Build the sandbox spec from the thread, snapshot key and the environment-driven limits.
+
+    Failure cases:
+    - A missing or blank thread_id raises DockerSandboxError, which the runner reports as the repository sandbox being unavailable.
+
+    Side effects:
+    - Read-only: it reads the run config and process environment and creates an in-memory spec; no container is started and nothing is persisted.
+    """
     configurable = _configurable(config)
     thread_id = str(configurable.get("thread_id") or "").strip()
     if not thread_id:
-        raise RuntimeError("LCSP repository sandbox requires configurable.thread_id")
+        raise DockerSandboxError("LCSP repository sandbox requires configurable.thread_id")
     snapshot_key = _snapshot_key(configurable)
     return DockerSandboxSpec(
         thread_id=thread_id,

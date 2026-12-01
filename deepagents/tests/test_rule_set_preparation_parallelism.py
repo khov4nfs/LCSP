@@ -16,6 +16,7 @@ import pytest
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 from langchain_core.outputs import ChatGeneration, ChatResult
 from middleware import usage_metering
+from test_usage_metering import AdmittedFakeClient
 from pydantic import PrivateAttr
 from rule_set_preparation.agent import create_rule_set_preparation_agent
 from rule_set_preparation.legal_source_files import materialize_legal_source
@@ -205,11 +206,15 @@ def test_two_document_tasks_run_natively_in_parallel_and_parent_synthesizes(
     )
     api = _Api()
 
-    result = create_rule_set_preparation_agent(
-        context=RuleSetPreparationContext(RUN_ID, api, pinned_source_version_id=_bundle()["legalSourceVersionId"]),
-        legal_source_root=tmp_path,
-        model=model,
-    ).invoke({"messages": [{"role": "user", "content": "prepare"}]})
+    # Direct graph invocation supplies the Preparation context the production runner normally sets.
+    state = usage_metering.AgentRunState(RUN_ID, "rule-set-preparation", api_client=AdmittedFakeClient())
+    state.preparation_run_id = RUN_ID
+    with usage_metering.activate_agent_run_state(state):
+        result = create_rule_set_preparation_agent(
+            context=RuleSetPreparationContext(RUN_ID, api, pinned_source_version_id=_bundle()["legalSourceVersionId"]),
+            legal_source_root=tmp_path,
+            model=model,
+        ).invoke({"messages": [{"role": "user", "content": "prepare"}]})
 
     assert len(model.child_prompts) == 2
     assignments = [next(str(message.content) for message in reversed(prompt)

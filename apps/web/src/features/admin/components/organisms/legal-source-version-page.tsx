@@ -6,6 +6,7 @@ import { LEGAL_SOURCE_STATUS_MESSAGE_KEYS } from "../../config/legal-source-disp
 import {
   LEGAL_RETRIEVAL_INDEX_STATUSES,
   LEGAL_SOURCE_LIFECYCLE_STATUSES,
+  LEGAL_SOURCE_VERSION_BLOCKERS,
 } from "@lcsp/contracts/legal-source";
 import type { MessageKey } from "@lcsp/i18n";
 
@@ -15,6 +16,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   useLegalSourceQuery,
+  useActivateLegalSourceVersionMutation,
   useDiscardLegalSourceVersionMutation,
   useLegalSourceVersionQuery,
 } from "@/lib/api/legal-source-queries";
@@ -32,18 +34,20 @@ const t = (key: string) => resolveAppMessage(key as MessageKey);
 
 /**
  * Business purpose: Present one immutable version identity with documents, lineage and guarded lifecycle review.
- * Business rules: Use server capability flags for document/discard operations; active and historical versions are read-only. LCSP-424/425 admission is absent from the management contract, so activation review cannot submit activation.
+ * Business rules: Use server capability flags for document, activation and discard operations; active and historical versions are read-only. Activation is offered only when the server reports no blockers, including the official-corpus admission blocker.
  * Execution flow:
  * 1. Load the selected version and its parent source lineage.
  * 2. Present documents and technical status, then delegate draft mutations and explicit confirmations.
  * 3. Show errors without fabricating successful lifecycle transitions.
- * Failure cases: Failed loading renders retry; stale requests cannot confirm discard; missing admission keeps activation disabled.
+ * Failure cases: Failed loading renders retry; stale requests cannot confirm discard; a version with any server blocker keeps activation disabled.
  * Side effects: Reads cached API data and delegates audited mutations to domain query hooks.
  */
 export function LegalSourceVersionPage({ versionId }: { versionId: string }) {
   const query = useLegalSourceVersionQuery(versionId);
   const sourceQuery = useLegalSourceQuery(query.data?.source.id ?? "");
   const discard = useDiscardLegalSourceVersionMutation(versionId);
+  const activate = useActivateLegalSourceVersionMutation(versionId);
+  const [activateErrorKey, setActivateErrorKey] = useState<string | null>(null);
   const [activateOpen, setActivateOpen] = useState(false);
   const [discardOpen, setDiscardOpen] = useState(false);
   const [errorKey, setErrorKey] = useState<string | null>(null);
@@ -101,6 +105,27 @@ export function LegalSourceVersionPage({ versionId }: { versionId: string }) {
       setDiscarded(true);
     } catch (error) {
       setErrorKey(legalSourceErrorMessageKey(error));
+      void query.refetch();
+    }
+  }
+
+  /**
+   * Business purpose: Make a ready draft the active Legal Source Version only after the Admin confirms the replacement.
+   * Business rules: Require the server's current canActivate flag; the server rechecks readiness, official-corpus admission and authorization, so the client never decides legal eligibility.
+   * Execution flow:
+   * 1. Refuse stale or blocked client state.
+   * 2. Submit activation and close the review only after server success.
+   * Failure cases: A server rejection keeps the review open with the canonical error and refreshes the version so new blockers appear.
+   * Side effects: Calls the audited activation endpoint and refreshes cached version and source data.
+   */
+  async function activateVersion() {
+    if (!version.canActivate || query.isFetching || activate.isPending) return;
+    setActivateErrorKey(null);
+    try {
+      await activate.mutateAsync();
+      setActivateOpen(false);
+    } catch (error) {
+      setActivateErrorKey(legalSourceErrorMessageKey(error));
       void query.refetch();
     }
   }
@@ -229,9 +254,13 @@ export function LegalSourceVersionPage({ versionId }: { versionId: string }) {
                 value={String(version.chunkCount)}
               />
             </div>
-            <p className="text-sm text-muted-foreground">
-              {t("pages.legalLifecycle.admissionMissing")}
-            </p>
+            {version.blockers.includes(
+              LEGAL_SOURCE_VERSION_BLOCKERS.OFFICIAL_CORPUS_REQUIRED,
+            ) ? (
+              <p className="text-sm text-muted-foreground">
+                {t("pages.legalLifecycle.admissionMissing")}
+              </p>
+            ) : null}
           </CardContent>
         </Card>
       </div>
@@ -344,9 +373,15 @@ export function LegalSourceVersionPage({ versionId }: { versionId: string }) {
       </details>
       <LegalSourceActivationDialog
         open={activateOpen}
-        onOpenChange={setActivateOpen}
+        onOpenChange={(open) => {
+          setActivateOpen(open);
+          if (!open) setActivateErrorKey(null);
+        }}
         version={version}
         activeVersion={sourceQuery.data?.activeVersion?.version}
+        pending={activate.isPending || query.isFetching}
+        errorKey={activateErrorKey}
+        onConfirm={() => void activateVersion()}
       />
       <LegalSourceConfirmDialog
         open={discardOpen}

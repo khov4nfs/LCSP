@@ -319,10 +319,15 @@ test("ACTIVE version is read-only and hides controls the API disallows", async (
   }
 });
 
-test("activation review refuses missing official admission even when technical readiness passes", async () => {
-  const versionId = fixtures.versionActivatable.id;
+test("activation review stays disabled while the server reports the official-corpus blocker", async () => {
+  const blocked = {
+    ...fixtures.versionActivatable,
+    blockers: ["OFFICIAL_CORPUS_REQUIRED"],
+    canActivate: false,
+  };
+  const versionId = blocked.id;
   const stub = installFetch({
-    [`GET /api/admin/legal-source-versions/${versionId}`]: fixtures.versionActivatable,
+    [`GET /api/admin/legal-source-versions/${versionId}`]: blocked,
     [`GET /api/admin/legal-sources/${fixtures.source.id}`]: fixtures.source,
   });
   try {
@@ -330,11 +335,38 @@ test("activation review refuses missing official admission even when technical r
     await settle();
     click(buttonByText(container, "Review activation"));
     await settle();
-    assert.match(document.body.textContent ?? "", /LCSP-424\/425 admission/);
+    assert.match(document.body.textContent ?? "", /not the configured official Vietnamese originals/);
     const confirm = buttons(document.body).find(button => button.textContent?.trim() === "Activate version");
     assert.ok(confirm);
     assert.equal(confirm.disabled, true);
     assert.equal(stub.calls.some(call => call.method === "POST" && call.url.endsWith("/activate")), false);
+  } finally { stub.restore(); }
+});
+
+test("activation review activates a version the server reports as ready", async () => {
+  const ready = fixtures.versionActivatable;
+  const versionId = ready.id;
+  const stub = installFetch({
+    [`GET /api/admin/legal-source-versions/${versionId}`]: ready,
+    [`GET /api/admin/legal-sources/${fixtures.source.id}`]: fixtures.source,
+    [`POST /api/admin/legal-source-versions/${versionId}/activate`]: {
+      ...ready,
+      status: "ACTIVE",
+      blockers: ["VERSION_NOT_DRAFT"],
+      canActivate: false,
+    },
+  });
+  try {
+    const { container } = renderWithClient(<LegalSourceVersionPage versionId={versionId} />);
+    await settle();
+    click(buttonByText(container, "Review activation"));
+    await settle();
+    const confirm = buttons(document.body).find(button => button.textContent?.trim() === "Activate version");
+    assert.ok(confirm);
+    assert.equal(confirm.disabled, false);
+    click(confirm);
+    await settle();
+    assert.equal(stub.calls.filter(call => call.method === "POST" && call.url.endsWith("/activate")).length, 1);
   } finally { stub.restore(); }
 });
 

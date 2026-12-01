@@ -243,8 +243,8 @@ function intersectTerms(
  * 1. Extract explicit engineering fields from each pinned rule and normalize their technical terms.
  * 2. Match those terms against discovered use cases, source ranges, accepted facts, and verified resolution identities for source questions.
  * 3. Build bounded candidate explanations and attach rule-specific priorities to supporting ranges.
- * 4. Record truncation as an explicit coverage gap, then recompute the immutable content digest and discovery identity.
- * 5. Validate the complete enriched artifact before returning it.
+ * 4. Record truncation as an explicit coverage gap, then normalize the artifact through the stored discovery contract.
+ * 5. Recompute the immutable content digest and discovery identity from that normalized artifact, so the digest covers exactly the persisted content that every later read re-verifies (the contract trims strings, e.g. a 1,000-character rule text cut at a space).
  *
  * Failure cases:
  * - Rules without a technical source/use-case match are omitted without a negative legal inference.
@@ -476,11 +476,17 @@ export function buildRepositoryDiscoveryRuleCandidates(input: {
       },
     },
   } satisfies Omit<RepositoryDiscovery, "contentDigest" | "discoveryId">;
-  const contentDigest = computeRepositoryDiscoveryDigest(
-    enrichedWithoutIdentity,
-  );
-  return repositoryDiscoverySchema.parse({
+  // Why: the contract transforms values (it trims strings), so a digest of the pre-parse object can differ
+  // from the stored artifact and every later read would reject it as tampered.
+  // How: normalize first (the submitted identity only satisfies the schema; the digest ignores it), then hash.
+  const normalized = repositoryDiscoverySchema.parse({
     ...enrichedWithoutIdentity,
+    contentDigest: input.discovery.contentDigest,
+    discoveryId: input.discovery.discoveryId,
+  });
+  const contentDigest = computeRepositoryDiscoveryDigest(normalized);
+  return repositoryDiscoverySchema.parse({
+    ...normalized,
     contentDigest,
     discoveryId: contentDigest,
   });

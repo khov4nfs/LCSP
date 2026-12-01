@@ -254,7 +254,8 @@ class GovernedSelectedFixtureModel(BaseChatModel):
     calls: list = Field(default_factory=list)
     provider: str = "anthropic"
     protocol: str = "anthropic"
-    model_name: str = "claude-sonnet-4-6"
+    # The API billing integration also instantiates this fixture against the default route.
+    model_name: str = "nghi/claude-sonnet-4.6"
     profile: dict[str, int] = {"max_output_tokens": 4096, "context_window_tokens": 1000000}
 
     @property
@@ -330,7 +331,7 @@ def governed_runtime_assets(runtime_assets, tmp_path, monkeypatch):
                 "primary": {
                     "provider": "anthropic",
                     "protocol": "anthropic",
-                    "model": "claude-sonnet-4-6",
+                    "model": "nghi/claude-sonnet-4.6",
                     "options": {"context_window_tokens": 1000000, "max_output_tokens": 4096},
                 },
             },

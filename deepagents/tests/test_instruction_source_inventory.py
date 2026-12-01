@@ -119,14 +119,22 @@ def test_actual_numeric_template_preserves_unicode_and_rejects_untrusted_values(
         render_numeric_template("{x.__class__}", {}, {})
 
 
-def test_every_existing_vi_tool_playbook_is_migrated_byte_faithfully():
+def test_vi_playbooks_preserve_unmodified_text_and_check_updated_guidance():
     from scripts.snapshot_instruction_migration import vietnamese_tool_maps
 
     maps = vietnamese_tool_maps()
     rows = {row["sourceId"]: row for row in validate_inventory()["entries"]}
+    # These registered playbooks intentionally supersede the legacy embedded text.
+    revised_guidance = {
+        "submit_rule_decision": ("mọi nhánh ANY bị bác bỏ", "hiệu lực nguồn UNKNOWN", "không ép verdict"),
+        "open_human_request": ("bỏ qua nhánh không ảnh hưởng", "lặp câu đã được trả lời", "câu trả lời không phải verdict"),
+    }
     for name in set().union(*(set(values) for values in maps.values())):
         row = rows[f"assessment-tool.{name}.guidance"]
         text = (ROOT / row["vietnameseSourcePath"]).read_text(encoding="utf-8")
+        if name in revised_guidance:
+            assert all(clause in text for clause in revised_guidance[name])
+            continue
         for values in maps.values():
             if name in values:
                 # Why: Tool playbooks under instructions/vi/tools/ were intentionally refined on develop after the baseline snapshot.
