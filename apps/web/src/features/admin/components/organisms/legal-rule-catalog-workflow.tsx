@@ -540,6 +540,12 @@ export function LegalRuleCatalogWorkflow({
             disabled={selectingAllForActivation}
             onValueChange={(id) => {
               setSelectedCatalogId(id ?? "");
+              setInspectedRule(null);
+              setImportOpen(false);
+              setPickerOpen(false);
+              const url = new URL(window.location.href);
+              url.searchParams.delete("preparationBatchId");
+              window.history.replaceState(null, "", url);
               setPage(1);
               clearSelection();
             }}
@@ -826,10 +832,11 @@ export function LegalRuleCatalogWorkflow({
           </>
         )
       ) : null}
-      {batchId ? (
+      {batchId && (!scoped || catalogId) ? (
         <LegalRuleCatalogBatch
           key={batchId}
           batchId={batchId}
+          expectedCatalogId={scoped ? catalogId : undefined}
           onInspect={setInspectedRule}
           onBatch={showBatch}
         />
@@ -1078,6 +1085,7 @@ export function LegalRuleCatalogWorkflow({
             rules.data?.catalogRevision ?? currentCatalog?.revision ?? 1
           }
           initialLegalSourceVersionId={currentCatalog?.legalSourceVersionId}
+          lockedSourceVersionName={sourceVersionName}
           onImported={() => {
             void rules.refetch();
             void catalogs.refetch();
