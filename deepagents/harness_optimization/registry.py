@@ -132,3 +132,71 @@ class ResearchRegistry:
         save_runtime_manifest(self.directory / "lessons" / (identity + ".json"),
                               {**payload, "manifestSha256": identity})
         return identity
+
+
+    def get_lesson(self, identity: str) -> DiagnosticLesson:
+        """Business purpose: Resolve an immutable candidate experience for future research.
+
+        Business rules:
+        - Validate both the lesson content hash and its referenced research version.
+        - Candidate experience is not independent legal review or production authority.
+
+        Execution flow:
+        1. Validate the digest-shaped key and load the exact local record.
+        2. Verify the canonical hash and validate the closed lesson schema.
+        3. Verify that guidance and comparison pins belong to its research version.
+
+        Failure cases:
+        - Missing, tampered or incompatible records fail closed before reuse.
+
+        Side effects:
+        - Reads bounded candidate metadata without modifying the registry.
+        """
+        if len(identity) != 64 or any(char not in "0123456789abcdef" for char in identity):
+            raise ValueError("HARNESS_REGISTRY_INVALID_ID")
+        path = self.directory / "lessons" / (identity + ".json")
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if data.pop("manifestSha256", None) != identity or stable_hash(data) != identity:
+            raise ValueError("HARNESS_REGISTRY_TAMPER")
+        lesson = DiagnosticLesson.model_validate(data)
+        version = self.get_version(lesson.version)
+        if lesson.guidance not in version.guidance or lesson.common_pins != version.common_pins:
+            raise ValueError("HARNESS_REGISTRY_LESSON_MISMATCH")
+        return lesson
+
+    def matching_lessons(self, baseline: ResearchVersion) -> tuple[DiagnosticLesson, ...]:
+        """Business purpose: Retrieve bounded past experience for the same research environment.
+
+        Business rules:
+        - Only exact component, original instruction bundle and common pin matches are eligible.
+        - Every lesson must remain candidate-only and must pass content and version verification.
+        - Read at most 1000 records and return at most 32 distinct guidance/evidence pairs.
+
+        Execution flow:
+        1. Check the lesson directory and bound the number of records inspected.
+        2. Verify each lesson and match its research version against the supplied baseline.
+        3. Return deterministic, deduplicated metadata without source text or labels.
+
+        Failure cases:
+        - Invalid or excessively large registry input fails closed instead of silently ignoring evidence.
+
+        Side effects:
+        - Reads local records only; nothing is activated, promoted or written.
+        """
+        directory = self.directory / "lessons"
+        if not directory.exists():
+            return ()
+        from itertools import islice
+
+        paths = sorted(islice(directory.glob("*.json"), 1001))
+        if len(paths) > 1000:
+            raise ValueError("HARNESS_REGISTRY_SCAN_LIMIT")
+        result: dict[tuple[str, str], DiagnosticLesson] = {}
+        for path in paths:
+            lesson = self.get_lesson(path.stem)
+            version = self.get_version(lesson.version)
+            if (version.component, version.base_bundle, lesson.common_pins) == (
+                baseline.component, baseline.base_bundle, baseline.common_pins,
+            ):
+                result.setdefault((lesson.guidance, lesson.evidence), lesson)
+        return tuple(result.values())[:32]

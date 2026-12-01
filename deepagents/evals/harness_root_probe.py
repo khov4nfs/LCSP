@@ -159,6 +159,7 @@ def _paired_rows(run_dir: Path, manifest: dict) -> dict[tuple[str, int, str], Tr
 def run_root_probe(
     output_dir: Path, *, repeats: int = 1, adaptive: bool = False,
     editor_model: FakeListChatModel | None = None,
+    registry_dir: Path | None = None,
 ) -> dict:
     """Business purpose: Rehearse four actual native Root arms on fixed public DEV fixtures.
 
@@ -196,7 +197,8 @@ def run_root_probe(
     results = {}
     common = None
     baseline_rows = None
-    registry = ResearchRegistry(output_dir / "registry")
+    registry = ResearchRegistry(registry_dir if registry_dir is not None else output_dir / "registry")
+    prior_guidance: tuple[RootGuidance, ...] = ()
     versions = {}
     proposed = {}
     gains = {}
@@ -206,7 +208,8 @@ def run_root_probe(
         if adaptive and arm in ("H1", "H2"):
             counts = diagnostic_counts(baseline_rows)
             guidance = (
-                propose_with_scripted_model(counts, domain=arm == "H2", model=editor_model)
+                propose_with_scripted_model(counts, domain=arm == "H2", model=editor_model,
+                                            prior_guidance=prior_guidance)
                 if editor_model is not None else select_root_guidance(counts, domain=arm == "H2")
             )
         elif adaptive and arm == "H3":
@@ -244,6 +247,10 @@ def run_root_probe(
                 parent=versions.get("H0") if arm != "H0" else None,
             )
             versions[arm] = registry.put_version(version)
+            if arm == "H0" and adaptive:
+                # A matching lesson is only a candidate hint, never permission to skip current probes.
+                prior_guidance = tuple(dict.fromkeys(RootGuidance(lesson.guidance)
+                                                    for lesson in registry.matching_lessons(version)))
             results[arm] = {
                 "versionSha256": versions[arm],
                 "guidance": list(version.guidance),
@@ -290,6 +297,7 @@ def run_root_probe(
     report = {
         "mode": "SCRIPTED_NATIVE_ROOT_DIAGNOSTIC",
         "adaptive": adaptive,
+        "priorCandidateGuidance": [item.value for item in prior_guidance],
         "editorMode": "SCRIPTED_MODEL" if editor_model is not None else "DETERMINISTIC_CATALOG",
         "diagnosticSelection": "H3" if adaptive and gains["H3"] else "H0",
         "productionSelection": "H0",
@@ -327,8 +335,10 @@ def main() -> None:
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--repeats", type=int, default=1)
     parser.add_argument("--adaptive", action="store_true", help="Propose from DEV diagnostics and selectively compose")
+    parser.add_argument("--registry-dir", type=Path, help="Optional trusted local research registry for candidate reuse")
     args = parser.parse_args()
-    print(json.dumps(run_root_probe(args.output_dir, repeats=args.repeats, adaptive=args.adaptive), indent=2))
+    print(json.dumps(run_root_probe(args.output_dir, repeats=args.repeats, adaptive=args.adaptive,
+                                    registry_dir=args.registry_dir), indent=2))
 
 
 if __name__ == "__main__":

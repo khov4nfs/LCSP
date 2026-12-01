@@ -43,7 +43,7 @@ def propose(
     2. Deduplicate and order proposals.
 
     Failure cases:
-    - Unknown categories cannot enter the typed observation contract.
+    - Invalid failure categories are rejected by the observation contract before proposing guidance.
 
     Side effects:
     - Returns a research version without modifying any instruction files.

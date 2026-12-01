@@ -27,16 +27,16 @@ Required live evidence: exact independent gold approval and externally pinned re
 | Work | Status |
 | --- | --- |
 | H01 mutation boundary | Offline closed catalog; production audit remains |
-| H02 manifest/pinning | Offline manifest; actual runtime/resume binding remains |
-| H03 trace classification | Synthetic typed categories only; sanitized real trace acquisition remains |
-| H04 editors | Deterministic catalog selectors; model-backed editors remain |
-| H05 optimization engine | Four-arm offline loop with selective composition and re-probe |
-| H06 XTRAREG-VN | Blocked: reviewed gold and authorized live adapter |
+| H02 manifest/pinning | Exact research Root checkpoint binding; production registry remains |
+| H03 trace classification | Native public DEV aggregate diagnostics; customer trace acquisition remains disabled |
+| H04 editors | Adaptive catalog selectors and structured scripted model interface; authorized provider execution remains |
+| H05 optimization engine | Synthetic and native Root adaptive DEV composition/re-probe |
+| H06 XTRAREG-VN | DEV-only frozen artifact scorer; native generation and reviewed legal gold remain blocked |
 | H07 promotion gate | Unconditionally blocked; independent release integration remains |
-| H08 experience library | Candidate-only report entries; verified persistence remains |
-| H09–H12 applicability, root, retrieval, HITL | Guidance targets only; native evaluations remain |
-| H13 adaptive recursion | One iteration with execution ceiling; actual adaptive cost controls remain |
-| H14 rollback/reproducibility | Offline baseline rollback and content identity; production registry remains |
+| H08 experience library | Immutable local candidate registry and exact-pin retrieval; verified shared release library remains |
+| H09–H12 applicability, root, retrieval, HITL | Native scripted Root probes with scoped resume pin; full P19 and legal-quality evidence remain |
+| H13 adaptive recursion | Bounded adaptive native four-arm DEV loop; actual provider cost controls remain |
+| H14 rollback/reproducibility | Content-addressed research registry and baseline fallback; production registry remains |
 | H15 security regression | Focused input/mutation negative controls; full integration security suite remains |
 | H16 report and SRS/SDS | This design/status report; comparative live results and formal alignment remain |
 
@@ -72,3 +72,6 @@ The local research registry writes immutable content-addressed version and lesso
 `python -m evals.harness_preparation_probe --artifact-dir <trusted-local-directory>` reads H0/H1/H2/H3 subdirectories, each containing `output.json` (FULL_PREPARATION) and `manifest.json`. Required manifest fields are arm, split=DEV, unique runId, outputSha256, sourceSha256, goldSha256, modelId, modelConfig, skillSha256, evaluationConfigSha256, promptSha256 and manifestSha256 over the other fields. The adapter uses the official-source admission and existing XTRAREG scorer on the 14 DEV obligations; HOLDOUT labels are confined to the trusted scorer's contamination check and no HOLDOUT scoring is performed. Only aggregate diagnostics leave the scorer. Artifacts are frozen externally supplied outputs; declared metadata is not authenticated provider execution. No model output or benchmark gain is manufactured. The adapter is not a native Preparation execution driver.
 
 The independent review and authorized paired evaluation requirements remain blocking. Production version selection, full native Preparation execution, independently approved persistent memory, actual provider-backed editors, P19 live acceptance and formal SRS/SDS sign-off are still open.
+
+
+Pass `--registry-dir` to retain candidate records across research runs. Matching requires exact baseline instruction content, component and comparison pins; registry corruption fails closed. Prior guidance is a bounded hint for a subsequent structured editor, intersected with currently eligible methods. All candidates must be re-probed. No lesson is automatically verified or installed in production. Identical instruction content shares its checkpoint digest even when the nominal arm label differs; distinct content cannot resume against the previous digest.

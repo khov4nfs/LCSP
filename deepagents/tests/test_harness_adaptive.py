@@ -56,7 +56,11 @@ def test_immutable_registry_and_candidate_lesson(tmp_path):
     assert registry.get_version(candidate_id) == candidate
     lesson = DiagnosticLesson(version=candidate_id, guidance="root_evidence",
                               evidence="d" * 64, common_pins="b" * 64)
-    assert registry.put_lesson(lesson) == registry.put_lesson(lesson)
+    lesson_id = registry.put_lesson(lesson)
+    assert registry.put_lesson(lesson) == lesson_id
+    assert registry.get_lesson(lesson_id) == lesson
+    assert registry.matching_lessons(base) == (lesson,)
+    assert not registry.matching_lessons(base.model_copy(update={"common_pins": "e" * 64}))
     with pytest.raises(ValueError, match="LESSON_MISMATCH"):
         registry.put_lesson(lesson.model_copy(update={"guidance": "root_hitl"}))
     with pytest.raises(ValueError, match="PARENT_MISMATCH"):
@@ -65,6 +69,9 @@ def test_immutable_registry_and_candidate_lesson(tmp_path):
         registry.put_version(candidate.model_copy(update={"guidance": ("preparation_scope",)}))
     with pytest.raises(ValueError, match="INVALID_ID"):
         registry.get_version("../foreign")
+    (tmp_path / "lessons" / (lesson_id + ".json")).write_text("{}", encoding="utf-8")
+    with pytest.raises(ValueError, match="TAMPER"):
+        registry.get_lesson(lesson_id)
     (tmp_path / "versions" / (candidate_id + ".json")).write_text("{}", encoding="utf-8")
     with pytest.raises(ValueError, match="TAMPER"):
         registry.get_version(candidate_id)

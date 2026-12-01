@@ -19,6 +19,7 @@ class EditorProposal(ResearchModel):
 
 def propose_with_scripted_model(
     counts: dict[str, int], *, domain: bool, model: FakeListChatModel,
+    prior_guidance: tuple[RootGuidance, ...] = (),
 ) -> tuple[RootGuidance, ...]:
     """Business purpose: Rehearse a structured model-backed proposal without exposing gold or traces.
 
@@ -51,6 +52,7 @@ def propose_with_scripted_model(
             "editor": "DOMAIN" if domain else "INVARIANT",
             "diagnostics": counts,
             "eligible": [item.value for item in eligible],
+            "prior_candidate_hints": [item.value for item in eligible if item in prior_guidance],
         }, sort_keys=True)),
     ])
     if not isinstance(response.content, str) or len(response.content) > 512:
