@@ -14,9 +14,11 @@ const ALLOWED_BRANCHES = [
 const TASK_BRANCH_PATTERN =
   /^(feat|fix|docs|test|refactor|chore|ci|build|perf|style|revert)\/LCSP-[0-9]+-[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const CI_BRANCH_PATTERN = /^ci\/[a-z0-9]+(?:-[a-z0-9]+)*$/;
-// Keep the already-open PR #525 branch valid until that PR is closed.
+// Preserve already-open PRs whose branches predate their Jira task linkage.
+// Remove each exact compatibility entry after its PR closes; new branches must match TASK_BRANCH_PATTERN.
 const LEGACY_EXISTING_BRANCHES = new Set([
-  "fix/legal-source-provision-chunking",
+  "fix/legal-source-provision-chunking", // PR #525
+  "feat/governed-harness-optimization", // PR #672, LCSP-429
 ]);
 
 function currentBranch() {
