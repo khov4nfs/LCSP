@@ -315,7 +315,7 @@ def build_benchmark_manifest(
         payload["researchHarnessSha256"] = research_pin
         from middleware.approved_instructions import approved_tool_specs
         names = ("search_code_text", "record_search_coverage", "retrieve_shared_heuristics",
-                 "load_assessment_skill", "write_todos")
+                 "load_assessment_skill", "write_todos", "read_file")
         if config.delegation_enabled:
             names += ("task",)
         specs = [{"type": "function", "function": {"name": name, "description": "",
@@ -1776,7 +1776,7 @@ _TOOL_ARG_ALLOWLIST: dict[str, tuple[str, ...]] = {
     "search_code_text": ("pattern", "limit"),
     "get_repository_architecture": ("aspects",),
     "list_assessment_skills": (),
-    "load_assessment_skill": ("skill_name",),
+    "load_assessment_skill": ("name", "skill_name"),
     "retrieve_shared_heuristics": ("query", "category"),
     "get_assessment_context": (),
     "get_repository_discovery_ranges": ("cursor", "limit"),

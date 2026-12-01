@@ -30,7 +30,7 @@ PROTECTED_FILES = (
     "model_policy.py", "rule_set_preparation/agent.py",
 )
 PROBE_TOOLS = ("search_code_text", "record_search_coverage", "task",
-               "retrieve_shared_heuristics", "load_assessment_skill", "write_todos")
+               "retrieve_shared_heuristics", "load_assessment_skill", "write_todos", "read_file")
 
 
 def resolved_tool_hashes(bundle: Any) -> dict[str, str]:
@@ -152,7 +152,7 @@ def run_component_probe(output_dir: Path, *, repeats: int = 1,
         coverage = {
             Component.SKILLS: uses["load_assessment_skill"],
             Component.SUBAGENT: uses["task"],
-            Component.TOOL_GUIDANCE: uses["search_code_text"] + uses["record_search_coverage"],
+            Component.TOOL_GUIDANCE: uses["read_file"] + uses["search_code_text"] + uses["record_search_coverage"],
             Component.DELEGATION: uses["task"],
             Component.MEMORY: uses["resume"] + uses["retrieve_shared_heuristics"],
             Component.PLANNING: uses["write_todos"],

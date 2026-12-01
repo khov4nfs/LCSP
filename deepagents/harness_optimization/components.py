@@ -50,6 +50,8 @@ CATALOG = MappingProxyType({
                "Before returning, distinguish direct reads from search leads and list one disconfirming path checked or the remaining bounded gap. Root retains all evidence acceptance and legal decisions."),
     ),
     Component.TOOL_GUIDANCE: (
+        Append("framework.injected-policy",
+               " Verify the exact pinned lines and their caller context; do not treat a path name or truncated read as proof.", "tool.read_file"),
         Append("assessment-tools.descriptions",
                " Narrow by observed symbol or path; read the pinned caller and target before using a search result as a lead.", "search_code_text"),
         Append("assessment-tools.descriptions",

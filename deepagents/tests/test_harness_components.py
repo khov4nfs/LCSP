@@ -69,7 +69,7 @@ def test_tool_projection_preserves_schema_and_changes_only_selected_descriptions
                                        (Component.TOOL_GUIDANCE, Component.DELEGATION, Component.MEMORY))
     before, after = resolved_tool_hashes(baseline), resolved_tool_hashes(candidate)
     assert {name for name in before if before[name] != after[name]} == {
-        "search_code_text", "record_search_coverage", "task", "retrieve_shared_heuristics",
+        "search_code_text", "record_search_coverage", "task", "retrieve_shared_heuristics", "read_file",
     }
     spec = [{"type": "function", "function": {"name": "search_code_text", "description": "original",
              "parameters": {"type": "object", "properties": {"query": {"type": "string"}},
