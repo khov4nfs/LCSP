@@ -902,3 +902,61 @@ export function useRevokeScopeAuthorization(catalogId: string) {
       client.invalidateQueries({ queryKey: legalRuleCatalogKey }),
   });
 }
+
+/**
+ * Business purpose: Request cancellation of one queued or running selected-rule preparation run from the batch view.
+ *
+ * Business rules:
+ * - Target run UUID and empty strict body pass through the authenticated BFF cancellation proxy.
+ * - Does not fabricate terminal status locally; invalidates batch and catalog reads after settlement.
+ *
+ * Execution flow:
+ * 1. POST `{}` to `/api/admin/legal-rule-catalog/runs/:runId/cancel`.
+ * 2. Validate the returned run identity payload.
+ * 3. Invalidate cached `legalRuleCatalogKey` queries on settlement.
+ *
+ * Failure cases:
+ * - Already-terminal runs, missing runs, or authorization errors remain mutation errors.
+ *
+ * Side effects:
+ * - Dispatches one upstream cancellation command and refreshes batch/catalog queries.
+ */
+export function useCancelSelectedRulePreparationRun() {
+  const client = useQueryClient();
+  return useMutation({
+    /**
+     * Business purpose: Send an empty cancellation payload for one selected-rule preparation run.
+     * Business rules:
+     * - The URL parameter identifies the run while actor attribution remains server-derived.
+     * Execution flow:
+     * 1. POST `{}` to `/api/admin/legal-rule-catalog/runs/:runId/cancel`.
+     * 2. Validate `preparationRuleClaimSchema`.
+     * Failure cases:
+     * - HTTP or contract failures reject the mutation cleanly.
+     * Side effects:
+     * - Performs one BFF cancellation request.
+     */
+    mutationFn: (runId: string) =>
+      apiValidated(
+        `${root}/runs/${encodeURIComponent(runId)}/cancel`,
+        C.preparationRuleClaimSchema,
+        {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({}),
+        },
+      ),
+    /**
+     * Business purpose: Refresh catalog and batch reads after attempting run cancellation.
+     * Business rules:
+     * - Refresh regardless of outcome so server state remains authoritative.
+     * Execution flow:
+     * 1. Invalidate `legalRuleCatalogKey` prefix.
+     * Failure cases:
+     * - Invalidation errors propagate via React Query.
+     * Side effects:
+     * - Marks cached catalog and batch queries stale.
+     */
+    onSettled: () => client.invalidateQueries({ queryKey: legalRuleCatalogKey }),
+  });
+}

@@ -23,6 +23,10 @@ import {
   RULE_SET_PREPARATION_REFUSAL_REASONS,
 } from "@lcsp/contracts/compliance-rule-set";
 import { setAppLocale } from "../src/lib/locale.ts";
+import {
+  COMPLIANCE_RULE_SET_VIEWS,
+  type ComplianceRuleSetView,
+} from "../src/features/admin/config/rule-set-lifecycle.config.ts";
 import { ComplianceRuleSetsPage } from "../src/features/admin/components/organisms/compliance-rule-sets-page.tsx";
 
 setAppLocale("en");
@@ -120,57 +124,51 @@ function client() {
 test("Compliance Rule Sets shows Prepare and canonical Retry after a failed preparation", async () => {
   const stub = installFetch({ "GET /api/admin/compliance-rule-sets": history });
   try {
-    const page = render(
+    const rendered = render(
       <QueryClientProvider client={client()}>
         <ComplianceRuleSetsPage />
       </QueryClientProvider>,
     );
     await settle();
-    const text = page.textContent ?? "";
+    const text = rendered.textContent ?? "";
     assert.match(text, /Compliance rule sets/);
     assert.match(text, /2026\.10\.p1/);
     assert.match(text, /Legal Source Version/);
     assert.match(text, /37/);
     assert.match(text, /62/);
     assert.match(text, /f{64}/);
-    assert.match(text, /No rule set|Rule Set Preparation/);
-    // An ACTIVE rule set never blocks improvement: an explicit "Prepare new version" is offered next
-    // to "View result". Retry remains scoped to the latest failed run.
-    assert.ok(page.querySelector("#source-analysis-state"));
-    assert.ok(page.querySelector("#source-analysis-document"));
-    const preparationEntryPoint = page.querySelector(
-      "[data-testid='rule-set-preparation-entry-point']",
+    assert.ok(
+      rendered.querySelector(
+        `[data-compliance-rule-set-active] a[href='/admin/compliance-rule-sets/${RULE_SET_V1}']`,
+      ),
     );
-    assert.ok(preparationEntryPoint);
-    assert.equal(
-      preparationEntryPoint.querySelectorAll(
-        "select, [role='combobox'], [name='legalSourceVersionId'], [name='sourceNodeId']",
-      ).length,
-      0,
+    const recoveryTab = rendered.querySelector<HTMLButtonElement>(
+      "[data-testid='compliance-view-tab-recovery']",
     );
-    assert.equal(byText(page, "button", "Prepare rule set"), null);
+    assert.ok(recoveryTab);
+    click(recoveryTab);
+    await settle();
+    assert.match(rendered.textContent ?? "", /No rule set|Rule Set Preparation/);
+    assert.ok(rendered.querySelector("#source-analysis-state"));
+    assert.ok(rendered.querySelector("#source-analysis-document"));
+    assert.equal(byText(rendered, "button", "Prepare rule set"), null);
     const prepare = byText<HTMLButtonElement>(
-      page,
+      rendered,
       "button",
       "Prepare new version",
     );
     assert.ok(prepare);
     assert.equal(prepare.disabled, false);
-    assert.ok(
-      page.querySelector(
-        `[data-compliance-rule-set-active] a[href='/admin/compliance-rule-sets/${RULE_SET_V1}']`,
-      ),
-    );
-    assert.equal(byText(page, "button", "Cancel preparation"), null);
-    const retry = buttons(page).filter((button) =>
+    assert.equal(byText(rendered, "button", "Cancel preparation"), null);
+    const retry = buttons(rendered).filter((button) =>
       /Retry failed Rule Set Preparation/.test(button.textContent ?? ""),
     );
     assert.equal(retry.length, 1);
     assert.equal(
-      page.querySelectorAll("[data-preparation-state='FAILED']").length,
+      rendered.querySelectorAll("[data-preparation-state='FAILED']").length,
       1,
     );
-    assert.match(page.textContent ?? "", /No rule set was submitted/);
+    assert.match(rendered.textContent ?? "", /No rule set was submitted/);
   } finally {
     stub.restore();
   }
@@ -188,13 +186,15 @@ test("retrying a failed preparation calls the retry route for THAT run only", as
       },
   });
   try {
-    const page = render(
+    const rendered = render(
       <QueryClientProvider client={client()}>
-        <ComplianceRuleSetsPage />
+        <ComplianceRuleSetsPage
+          initialView={COMPLIANCE_RULE_SET_VIEWS.RECOVERY_HISTORY}
+        />
       </QueryClientProvider>,
     );
     await settle();
-    click(byText(page, "button", "Retry failed Rule Set Preparation"));
+    click(byText(rendered, "button", "Retry failed Rule Set Preparation"));
     await settle();
     const posts = stub.calls.filter((call) => call.method === "POST");
     assert.equal(posts.length, 1);
@@ -250,10 +250,12 @@ const failedThreeTimes = complianceRuleSetHistorySchema.parse({
     .reverse(),
 });
 
-function page() {
+function page(
+  initialView: ComplianceRuleSetView = COMPLIANCE_RULE_SET_VIEWS.RECOVERY_HISTORY,
+) {
   return render(
     <QueryClientProvider client={client()}>
-      <ComplianceRuleSetsPage />
+      <ComplianceRuleSetsPage initialView={initialView} />
     </QueryClientProvider>,
   );
 }
@@ -863,17 +865,24 @@ const viewHref = (id: string) => `/admin/compliance-rule-sets/${id}`;
 test("View result is offered for the active version, a succeeded run and a superseded version", async () => {
   const stub = installFetch({ "GET /api/admin/compliance-rule-sets": history });
   try {
-    const rendered = page();
+    const rendered = page(COMPLIANCE_RULE_SET_VIEWS.RULE_SETS);
     await settle();
-    const links = [...rendered.querySelectorAll("a")].map((link) =>
+    const ruleSetLinks = [...rendered.querySelectorAll("a")].map((link) =>
       link.getAttribute("href"),
     );
-    // Active card + SUCCEEDED run + history row of v1; the superseded version stays inspectable too.
-    assert.ok(
-      links.filter((href) => href === viewHref(RULE_SET_V1)).length >= 2,
-    );
-    assert.ok(links.includes(viewHref(RULE_SET_OLD)));
+    assert.ok(ruleSetLinks.filter((href) => href === viewHref(RULE_SET_V1)).length >= 2);
+    assert.ok(ruleSetLinks.includes(viewHref(RULE_SET_OLD)));
     assert.match(rendered.textContent ?? "", /Superseded/);
+    const recoveryTab = rendered.querySelector<HTMLButtonElement>(
+      "[data-testid='compliance-view-tab-recovery']",
+    );
+    assert.ok(recoveryTab);
+    click(recoveryTab);
+    await settle();
+    const recoveryLinks = [...rendered.querySelectorAll("a")].map((link) =>
+      link.getAttribute("href"),
+    );
+    assert.ok(recoveryLinks.includes(viewHref(RULE_SET_V1)));
   } finally {
     stub.restore();
   }

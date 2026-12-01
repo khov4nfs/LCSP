@@ -1,37 +1,54 @@
 "use client";
-import { useRef } from "react";
+
+import { useRef, useState } from "react";
 import { AGENT_EXECUTION_STATES as A } from "@lcsp/contracts/assessment";
-import {
-  preparationRuleBatchSchema,
-  preparationRuleClaimSchema,
-} from "@lcsp/contracts/legal-rule-catalog";
+import { preparationRuleBatchSchema } from "@lcsp/contracts/legal-rule-catalog";
+import { StatusBadge } from "@/components/atoms/status-badge";
 import {
   COLLECTION_METRIC_TONES,
   COLLECTION_METRIC_VARIANTS,
   CollectionMetricCard,
 } from "@/components/molecules/collection-metric-card";
-import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  useCancelSelectedRulePreparationRun,
   useLegalRuleCommand,
   usePreparationRuleBatch,
 } from "@/lib/api/legal-rule-catalog-queries";
 import { canonicalExecutionLabel } from "@/features/workspace/utils/assessment-runtime-formatter";
+import { EXECUTION_STATUS_TONES } from "../../config/rule-set-lifecycle.config";
 import { getRuleDisplayTitle } from "../../utils/legal-rule-formatter";
 import { catalogMessage as t } from "../../utils/legal-rule-catalog-message";
 
 /**
- * Business purpose: Present the selected Preparation Rule Set as one build with independent per-rule progress and partial results.
+ * Business purpose: Present the selected Preparation Rule Set batch with independent per-rule execution states, safe failed-item retries, and confirmed live run cancellation (Figma Frames 112 & 113).
+ *
  * Business rules:
- * - Server counts and membership are authoritative; retry touches failed/interrupted items and reuses successful results.
+ * - Server counts and item states stay authoritative; retrying a batch only touches failed/interrupted items while preserving succeeded results.
+ * - Live (`QUEUED` / `RUNNING`) items require explicit operator confirmation before calling the run cancellation endpoint.
+ * - Keeps semantic listitem structure so item-level status and recovery controls remain accessible and unambiguous.
+ * - Per LCSP-424 (`DEVELOPMENT_ONLY` fixed scope), routine standalone Scope Review action buttons are not exposed in batch items.
+ *
  * Execution flow:
- * 1. Poll the batch
- * 2. Render status/output counts and per-rule actions
- * 3. Explicitly retry only failed members.
+ * 1. Poll the batch state via `usePreparationRuleBatch`.
+ * 2. Display selected/prepared/failed/skipped metrics via shared `CollectionMetricCard`.
+ * 3. Render per-rule status and row actions (`View result`, confirmed `Cancel run`).
+ * 4. Expose explicit batch retry for failed/interrupted items with stable idempotency key.
+ *
  * Failure cases:
- * - Loading/request failures remain visible; no missing output is represented as successful preparation.
+ * - Batch load, retry, and cancel failures render visible alerts without altering persisted run states locally.
+ *
  * Side effects:
- * - Read polling and explicitly invoked retry/cancellation commands through the existing runtime.
+ * - Read polling and explicit retry/cancel commands via BFF proxy.
  */
 export function LegalRuleCatalogBatch({
   batchId,
@@ -48,6 +65,7 @@ export function LegalRuleCatalogBatch({
     preparationRuleBatchSchema,
   );
   const retryKey = useRef(crypto.randomUUID());
+
   if (query.isPending) return <p role="status">{t("loading")}</p>;
   if (query.isError)
     return (
@@ -55,14 +73,36 @@ export function LegalRuleCatalogBatch({
         <AlertDescription>{t("error")}</AlertDescription>
       </Alert>
     );
+
   const batch = query.data;
   return (
     <section
-      className="space-y-4 rounded-lg border p-4"
+      className="space-y-4 rounded-xl border border-border bg-card p-5 shadow-xs"
       aria-label={t("batch")}
+      data-component="LegalRuleCatalogBatch"
     >
-      <h3 className="text-lg font-semibold">{t("batch")}</h3>
-      <p role="status">{batch.complete ? t("complete") : t("partial")}</p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 className="text-lg font-semibold text-foreground">{t("batch")}</h3>
+          <p role="status" className="text-xs text-muted-foreground">
+            {batch.complete ? t("complete") : t("partial")}
+          </p>
+        </div>
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={!batch.failed || retry.isPending}
+          onClick={async () => {
+            const result = await retry
+              .mutateAsync({ idempotencyKey: retryKey.current })
+              .catch(() => null);
+            if (result) onBatch(result.id);
+          }}
+        >
+          {retry.isPending ? t("loading") : t("retryFailed")}
+        </Button>
+      </div>
+
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <CollectionMetricCard
           variant={COLLECTION_METRIC_VARIANTS.indicator}
@@ -97,35 +137,53 @@ export function LegalRuleCatalogBatch({
           context={t("batch")}
         />
       </div>
+
       <p className="text-sm text-muted-foreground">{t("outcomeNotice")}</p>
-      <ul className="divide-y">
-        {batch.items.map((item) => (
-          <li
-            className="flex flex-wrap items-center gap-3 py-3"
-            key={item.ruleId}
-          >
-            <div className="min-w-0 flex-1">
-              <p className="font-medium">
-                {getRuleDisplayTitle(item)}
-              </p>
-              <p className="text-sm">
-                {canonicalExecutionLabel(item.executionState)}
-              </p>
-              {item.failureCode ? (
-                <p className="text-sm text-destructive">{item.failureCode}</p>
-              ) : null}
-            </div>
-            <Button variant="outline" onClick={() => onInspect(item.ruleId)}>
-              {t("viewResult")}
-            </Button>
-            {item.executionState === A.RUNNING ||
-            item.executionState === A.QUEUED ? (
-              <CancelRuleButton runId={item.preparationRunId} />
-            ) : null}
-          </li>
-        ))}
+
+      <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-background">
+        {batch.items.map((item) => {
+          const live =
+            item.executionState === A.RUNNING ||
+            item.executionState === A.QUEUED;
+          return (
+            <li
+              className="flex flex-wrap items-center gap-3 px-4 py-3"
+              key={item.ruleId}
+            >
+              <div className="min-w-0 flex-1 space-y-1">
+                <p className="font-medium text-foreground">
+                  {getRuleDisplayTitle(item)}
+                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <StatusBadge
+                    tone={EXECUTION_STATUS_TONES[item.executionState]}
+                    label={canonicalExecutionLabel(item.executionState)}
+                  />
+                  {item.failureCode ? (
+                    <span className="font-mono text-xs text-destructive">
+                      {item.failureCode}
+                    </span>
+                  ) : null}
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => onInspect(item.ruleId)}
+                >
+                  {t("viewResult")}
+                </Button>
+                {live ? (
+                  <CancelRuleButton runId={item.preparationRunId} />
+                ) : null}
+              </div>
+            </li>
+          );
+        })}
       </ul>
-      <div className="flex flex-wrap gap-4 text-sm">
+
+      <div className="flex flex-wrap gap-4 text-sm text-muted-foreground">
         <span>
           {t("requirements")}: {batch.ruleSet.legalRequirements.length}
         </span>
@@ -133,46 +191,88 @@ export function LegalRuleCatalogBatch({
           {t("assessmentRules")}: {batch.ruleSet.assessmentRules.length}
         </span>
       </div>
+
       {retry.isError ? (
         <Alert variant="destructive">
           <AlertDescription>{t("error")}</AlertDescription>
         </Alert>
       ) : null}
-      <Button
-        variant="outline"
-        disabled={!batch.failed || retry.isPending}
-        onClick={async () => {
-          const result = await retry
-            .mutateAsync({ idempotencyKey: retryKey.current })
-            .catch(() => null);
-          if (result) onBatch(result.id);
-        }}
-      >
-        {retry.isPending ? t("loading") : t("retryFailed")}
-      </Button>
     </section>
   );
 }
 
+/**
+ * Business purpose: Cancel one live selected-rule preparation run cleanly after explicit confirmation inside the batch list.
+ * Business rules:
+ * - Requires explicit operator confirmation in a dialog before sending the cancel command so live runs cannot be aborted accidentally by one click.
+ * - Sends an empty strict body; server owns terminal transition and audit attribution.
+ * Execution flow:
+ * 1. Click Cancel run -> open confirmation dialog.
+ * 2. Confirm -> trigger `useCancelSelectedRulePreparationRun`.
+ * Failure cases: Shows a localized cancellation error alert if rejected.
+ * Side effects: Dispatches cancellation command and invalidates batch queries.
+ */
 function CancelRuleButton({ runId }: { runId: string }) {
-  const cancel = useLegalRuleCommand(
-    `/runs/${runId}/cancel`,
-    preparationRuleClaimSchema,
-  );
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const cancel = useCancelSelectedRulePreparationRun();
   return (
-    <div>
+    <div className="flex flex-col gap-1">
       <Button
-        variant="outline"
+        variant="destructive"
+        size="sm"
         disabled={cancel.isPending}
-        onClick={() => cancel.mutate({})}
+        onClick={() => setConfirmOpen(true)}
       >
-        {t("stop")}
+        {cancel.isPending ? t("batchCancellingRun") : t("batchCancelRun")}
       </Button>
       {cancel.isError ? (
-        <p role="alert" className="text-sm text-destructive">
-          {t("error")}
+        <p role="alert" className="text-xs text-destructive">
+          {t("batchCancelError")}
         </p>
       ) : null}
+      <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader className="flex flex-col gap-1.5 border-b border-border/70 pb-4">
+            <DialogTitle>{t("batchCancelConfirmTitle")}</DialogTitle>
+            <DialogDescription>
+              {t("batchCancelConfirmDescription")}
+            </DialogDescription>
+          </DialogHeader>
+          {cancel.isError ? (
+            <Alert variant="destructive">
+              <AlertDescription>{t("batchCancelError")}</AlertDescription>
+            </Alert>
+          ) : null}
+          <DialogFooter className="pt-2">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={cancel.isPending}
+              onClick={() => setConfirmOpen(false)}
+            >
+              {t("batchCancelDismissAction")}
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={cancel.isPending}
+              onClick={async () => {
+                const cancelled = await cancel
+                  .mutateAsync(runId)
+                  .then(() => true)
+                  .catch(() => false);
+                if (cancelled) {
+                  setConfirmOpen(false);
+                }
+              }}
+            >
+              {cancel.isPending
+                ? t("batchCancellingRun")
+                : t("batchCancelConfirmAction")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -436,15 +436,28 @@ export async function getMockUpstreamResponse(
 
   // 6. Admin Compliance Rule Sets
   if (pathname === "/admin/compliance-rule-sets") {
-    const prep = await readMockJson<{
-      clean: { preparation: unknown };
-      activeRuleSet: unknown;
-    }>("admin-rule-set-preparation.json");
+    const [prep, m19] = await Promise.all([
+      readMockJson<{
+        clean: { preparation: unknown };
+        activeRuleSet: unknown;
+      }>("admin-rule-set-preparation.json"),
+      readMockJson<{
+        supersededRuleSet: unknown;
+        samplePreparationRun: unknown;
+      }>("admin/m19-preparation-lifecycle.json"),
+    ]);
     return okResult({
       preparation: prep.clean.preparation,
-      ruleSets: [prep.activeRuleSet],
-      preparations: [],
+      ruleSets: [prep.activeRuleSet, m19.supersededRuleSet],
+      preparations: [m19.samplePreparationRun],
     });
+  }
+
+  if (pathname.endsWith("/reactivate")) {
+    const m19 = await readMockJson<{ reactivationReceipt: unknown }>(
+      "admin/m19-preparation-lifecycle.json",
+    );
+    return okResult(m19.reactivationReceipt);
   }
 
   if (pathname === "/admin/compliance-rule-sets/groups/pending") {
@@ -468,21 +481,43 @@ export async function getMockUpstreamResponse(
     });
   }
 
+  if (pathname.endsWith("/source-units")) {
+    const m19 = await readMockJson<{ sourceUnitsPage: unknown }>(
+      "admin/m19-preparation-lifecycle.json",
+    );
+    return okResult(m19.sourceUnitsPage);
+  }
+
+  if (pathname.endsWith("/activity")) {
+    const m19 = await readMockJson<{ activityPage: unknown }>(
+      "admin/m19-preparation-lifecycle.json",
+    );
+    return okResult(m19.activityPage);
+  }
+
   if (pathname.startsWith("/admin/compliance-rule-sets/")) {
     const mock = await readMockJson("admin-compliance-rule-set-result.json");
     return okResult(mock);
   }
 
   if (pathname.startsWith("/admin/legal-rule-catalog")) {
-    const cat = await readMockJson<{
-      catalog: {
-        id: string;
-        version: string;
-        revision: number;
-        legalSourceVersionId: string;
-      };
-      rules: unknown[];
-    }>("legal-rule-catalog.json");
+    const [cat, m19] = await Promise.all([
+      readMockJson<{
+        catalog: {
+          id: string;
+          version: string;
+          revision: number;
+          legalSourceVersionId: string;
+        };
+        rules: unknown[];
+      }>("legal-rule-catalog.json"),
+      readMockJson<{
+        ruleResultHistory: unknown;
+      }>("admin/m19-preparation-lifecycle.json"),
+    ]);
+    if (pathname.includes("/results")) {
+      return okResult(m19.ruleResultHistory);
+    }
     if (pathname.includes("/rules")) {
       return okResult({
         catalogVersionId: cat.catalog.id,
