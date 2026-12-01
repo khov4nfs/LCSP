@@ -82,6 +82,8 @@ test("preparation usage scope resolves ownership on the API and cannot claim ano
 });
 test("usage navigation follows existing Admin role boundary", () => {
   assert.ok(ADMIN_NAV_ITEMS.some((x) => x.href === "/admin/usage"));
+  assert.equal(ADMIN_NAV_ITEMS.filter((x) => x.href === "/admin/legal-sources").length, 1);
+  assert.equal(ADMIN_NAV_ITEMS.some((x) => x.href === "/admin/compliance-rule-sets"), false);
   assert.equal(
     getAdminRouteRedirectPath({
       pathname: "/admin/usage",
