@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import Link from "next/link";
 import { LEGAL_SOURCE_STATUS_MESSAGE_KEYS } from "../../config/legal-source-display.config";
 import {
@@ -29,6 +29,7 @@ import { LegalSourceConfirmDialog } from "../molecules/legal-source-confirm-dial
 import { legalSourceErrorMessageKey } from "../../lib/legal-source-errors";
 import { LegalSourceActivationDialog } from "../molecules/legal-source-activation-dialog";
 import { LegalSourceDocumentTable } from "./legal-source-document-table";
+import { LegalRuleCatalogWorkflow } from "./legal-rule-catalog-workflow";
 
 const t = (key: string) => resolveAppMessage(key as MessageKey);
 
@@ -197,7 +198,7 @@ export function LegalSourceVersionPage({ versionId }: { versionId: string }) {
         {t("pages.legalLifecycle.versionDescription")}
       </p>
       <div className="grid gap-4 lg:grid-cols-5">
-        <Card className="bg-primary text-primary-foreground lg:col-span-2">
+        <Card className="lg:col-span-2">
           <CardHeader>
             <CardTitle>{t("pages.legalSources.versionSummary")}</CardTitle>
           </CardHeader>
@@ -211,7 +212,6 @@ export function LegalSourceVersionPage({ versionId }: { versionId: string }) {
               {sourceQuery.data?.versions.find(
                 (v) => v.id === version.basedOnVersionId,
               )?.version ??
-                version.basedOnVersionId ??
                 t("pages.legalLifecycle.notRecorded")}
             </p>
             <p>
@@ -219,16 +219,6 @@ export function LegalSourceVersionPage({ versionId }: { versionId: string }) {
               {sourceQuery.data?.activeVersion?.version ??
                 t("pages.legalLifecycle.notRecorded")}
             </p>
-            <dl className="space-y-2 break-all text-xs">
-              <div>
-                <dt>{t("pages.legalLifecycle.sourceId")}</dt>
-                <dd>{version.source.id}</dd>
-              </div>
-              <div>
-                <dt>{t("pages.legalLifecycle.versionId")}</dt>
-                <dd>{version.id}</dd>
-              </div>
-            </dl>
           </CardContent>
         </Card>
         <Card className="lg:col-span-3">
@@ -290,6 +280,13 @@ export function LegalSourceVersionPage({ versionId }: { versionId: string }) {
       {version.canAddDocuments ? (
         <LegalSourceAddDocumentPanel versionId={version.id} />
       ) : null}
+      <Suspense fallback={<Skeleton className="h-72 w-full" />}>
+        <LegalRuleCatalogWorkflow
+          key={version.id}
+          sourceId={version.id}
+          sourceVersionName={`${version.source.name} · ${version.version}`}
+        />
+      </Suspense>
       <details className="rounded-lg border bg-card p-4">
         <summary className="cursor-pointer font-medium">
           {t("pages.legalSources.versionSummary")}
@@ -392,7 +389,7 @@ export function LegalSourceVersionPage({ versionId }: { versionId: string }) {
         pendingKey="pages.legalSources.discarding"
         pending={discard.isPending}
         disabled={!version.canDiscard || query.isFetching || query.isError}
-        context={`${version.source.name} ? ${version.version} ? ${version.id}`}
+        context={`${version.source.name} · ${version.version}`}
         destructive
         onConfirm={() => void discardVersion()}
       />
