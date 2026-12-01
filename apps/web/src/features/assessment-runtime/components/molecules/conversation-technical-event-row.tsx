@@ -1,4 +1,9 @@
 import { CopyTextButton } from "@/components/atoms/copy-text-button";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { ASSESSMENT_ACTIVITY_OUTCOMES } from "@lcsp/contracts/assessment";
 import { copy } from "../../utils/conversation-copy";
 import type { TechnicalEventRow } from "../../utils/technical-event-presentation";
@@ -36,6 +41,30 @@ export function ConversationTechnicalEventRow({
           </span>
         ) : null}
       </p>
+      {/* Keep the target readable inline and expose the same value on hover or keyboard focus. */}
+      {row.target ? (
+        <p
+          data-slot="technical-event-target"
+          className="ml-3 font-mono break-all"
+        >
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <span
+                  tabIndex={0}
+                  className="rounded-sm focus-visible:outline-ring"
+                />
+              }
+            >
+              <span className="sr-only">{copy("work.technicalTargetLabel")}: </span>
+              {row.target}
+            </TooltipTrigger>
+            <TooltipContent className="font-mono break-all">
+              {row.target}
+            </TooltipContent>
+          </Tooltip>
+        </p>
+      ) : null}
       {row.identifiers.length > 0 ? (
         <details className="ml-3">
           <summary className="cursor-pointer list-none rounded-md select-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none [&::-webkit-details-marker]:hidden">
@@ -48,12 +77,24 @@ export function ConversationTechnicalEventRow({
                 className="flex flex-wrap items-center gap-2"
               >
                 <span>{identifier.label}</span>
-                <code
-                  data-slot="technical-event-identifier"
-                  title={identifier.value}
-                >
-                  {identifier.shortValue}
-                </code>
+                {/* Keep the summary short while making the full copyable ID available on focus. */}
+                <Tooltip>
+                  <TooltipTrigger
+                    render={
+                      <span
+                        tabIndex={0}
+                        className="rounded-sm focus-visible:outline-ring"
+                      />
+                    }
+                  >
+                    <code data-slot="technical-event-identifier">
+                      {identifier.shortValue}
+                    </code>
+                  </TooltipTrigger>
+                  <TooltipContent className="font-mono break-all">
+                    {identifier.value}
+                  </TooltipContent>
+                </Tooltip>
                 <CopyTextButton
                   value={identifier.value}
                   copyLabel={copy("work.technicalCopyId", {

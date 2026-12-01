@@ -113,14 +113,10 @@ const doc = await prisma.document.findFirst({
 ---
 
 ## 4. Verification Checklist (Before declaring complete)
-- [ ] After adding a billing table with a foreign key, run the pricing and reconciliation E2E suites together on a migrated disposable database; keep bounded fixture reset lists in dependency order without `TRUNCATE CASCADE`.
+- [ ] For assessment technical targets, verify the publish handler drops credential-like values before generic stream redaction and that both the journal input and canonical activity omit the target while preserving duration and result counts.
 - [ ] When an additive migration backfills an existing canonical table, update historical migration proofs to compare pre-existing fields across deploy and verify the new fields through dedicated constraints or integration tests.
 
 - [ ] For GitHub Integration writes after provider I/O, lock and revalidate assessment, credential, and connection authority in the write transaction; commit snapshot/revocation audit with the mutation and verify PostgreSQL rollback/race behavior, not only mocked call order.
-- [ ] For `/internal/billing/usage` callbacks carrying `attemptStatus`, verify the server-issued invocation matches its admission's workflow, run, role and resolved provider/model before writing telemetry. Late usage may match the original admission after the active lease changes; never infer authority from the worker key alone.
-- [ ] For API-backed run safety budgets, serialize reservations by run and count uncached input plus cache-read and cache-write tokens against the same input ceiling; unknown or over-bound usage retains exposure and never opens another physical attempt.
-- [ ] Before initializing a new PostgreSQL run safety budget, reject a preparation run with prior billable invocations but no server budget; legacy SQLite counters require explicit reconciliation after old workers are drained.
-
 - [ ] Run fast scoped test for changed file: `pnpm --filter @lcsp/api exec jest --config ./jest.config.ts <path-to-spec>` (~2s)
 - [ ] Run architecture boundary check: `pnpm run check:architecture`
 - [ ] Run business logic documentation audit: `pnpm run check:business-logic-docs`
@@ -130,7 +126,6 @@ const doc = await prisma.document.findFirst({
 - [ ] For changes to Assessment Root admission queries, run the full PostgreSQL capacity integration spec so the 10,001-command fairness case runs after the smaller fixtures.
 - [ ] For PAT rotation changes, run PostgreSQL regressions for expiry, rollback and concurrent disconnect so stale rotations cannot restore credentials.
 - [ ] Verify no controller imports `prisma` or `*repository*` directly.
-- [ ] For shared assessment owner guards, require both resource ID and authenticated owner ID in the database lookup before hydrating related runtime or request rows; preserve masked 404 behavior and assert the query shape in a scoped test.
 - [ ] Verify HTTP lifecycle primitives (filters, interceptors, pipes, middlewares) strictly reside in `apps/api/src/platform/http/` without re-export facades.
 - [ ] For optimistic CAS writes, verify the next revision is strictly newer and a stateful frozen-clock concurrency test permits exactly one writer.
 - [ ] For destructive external cleanup, verify an owner-bound durable fence grants one renewable lease token until every side effect completes or the operation is safely rejected; concurrent requests must not share a cleanup claim, and interactive database transactions must not span external I/O.
@@ -157,9 +152,6 @@ const doc = await prisma.document.findFirst({
 - [ ] For a PAYMENT_REQUIRED Assessment pause, persist the native checkpoint and distinct wallet reason; customer Continue must recheck the owner-bound shared wallet before enqueueing Root work, while the next billable admission independently locks and rechecks solvency.
 - [ ] For reconciliation decisions, verify platform-sponsored cases use the platform advisory lock without requiring a customer wallet; when a sweeper opens a case, preserve the admission's actual provider correlation ID so independent evidence is checked against the dispatched request.
 - [ ] For every Admin reconciliation mutation route, verify an explicit `BILLING_ACTIONS.reconciliationDecision` guard in addition to the Admin role; case read failures must preserve the request correlation ID and case identifiers must pass transport validation.
-- [ ] For billing settlement callbacks, test stronger integrity evidence followed by weaker `FAILED`/`OUTCOME_UNKNOWN` callbacks for the same physical invocation; an existing `INTEGRITY_REVIEW` case and its evidence must never be downgraded to `OPEN` by replay.
-- [ ] For worker recovery API cleanup, reject deletion of a capability while its admission is unresolved (`ADMITTED`, `IN_FLIGHT`, or an unknown/review state); verify the server-owned terminal state before deleting the only crash-recovery ciphertext.
-- [ ] For system Rule Set Preparation, use `RULE_SET_PREPARATION_SYSTEM_ACTOR` consistently in admission, usage ownership, and E2E fixtures; a raw `SYSTEM` requester can pass one boundary and fail the next.
 - [ ] For bounded keyword search, canonicalize once with the required Unicode form and locale-independent casing before filtering, stable deduplication and limit application; verify duplicates cannot consume query-predicate slots or weaken pinned-resource scope.
 - [ ] For Admin overview, aggregate bounded buckets from Assessment creation and durable COMPLETE lifecycle events in PostgreSQL; never infer completion from `Assessment.updatedAt` or hydrate the full system-wide period in Node.js.
 - [ ] For Audit exports, require a configured signing secret at startup; count and measure payload bytes in PostgreSQL before fetching JSON, read bounded keyset pages, serialize version allocation, commit export plus audit atomically, verify the artifact digest after JSONB storage, and persist download audit before returning bytes.

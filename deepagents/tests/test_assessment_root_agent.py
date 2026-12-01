@@ -21,7 +21,7 @@ from assessment_root.agent import create_assessment_root_agent, root_permissions
 from assessment_root.client import AssessmentApiError
 from assessment_root.researcher import RESEARCHER_NAME
 from assessment_root.runner import run_assessment_root
-from assessment_root.tools import ROOT_TOOL_NAMES, RootRun, SearchTrace, build_root_tools
+from assessment_root.tools import ROOT_TOOL_NAMES, RootRun, SearchTrace, _activity_target, build_root_tools
 from test_native_researcher_task_preparation import ScriptedModel
 
 ASSESSMENT = "11111111-1111-4111-8111-111111111111"
@@ -328,21 +328,26 @@ def test_search_trace_marks_result_truncation_and_reports_dropped_calls(monkeypa
     assert trace.snapshot_and_reset() == ([], 0)
 
 
-def test_repository_tool_activity_never_exposes_arguments_or_source(monkeypatch) -> None:
+def test_repository_tool_activity_exposes_only_the_bounded_target(monkeypatch) -> None:
     events = []
     monkeypatch.setattr("orchestration.agent_stream.publish_agent_stream_event", lambda kind, **fields: events.append((kind, fields)))
     trace = SearchTrace()
-    trace.on_tool_start({"name": "read_file"}, "private-path", run_id="call-a", inputs={"file_path": "/private-path"})
+    trace.on_tool_start(
+        {"name": "read_file"}, "private-input", run_id="call-a",
+        inputs={"file_path": "/src/app.py", "content": "private customer source"},
+    )
     trace.on_tool_end("private customer source", run_id="call-a")
     kind, fields = events[0]
     assert kind == "TOOL_RESULT"
     assert {key: fields[key] for key in ("tool_name", "tool_call_id", "status")} == {
         "tool_name": "read_file", "tool_call_id": "call-a", "status": "COMPLETED",
     }
-    assert set(fields["data"]) == {"result_count", "duration_ms"}
+    assert set(fields["data"]) == {"result_count", "duration_ms", "target"}
+    assert fields["data"]["target"] == "/src/app.py"
     trace.on_tool_start({"name": "grep"}, "private query", run_id="call-b")
     trace.on_tool_error(RuntimeError("private failure"), run_id="call-b")
     assert [fields["status"] for _, fields in events] == ["COMPLETED", "FAILED"]
+    assert "target" not in events[1][1]["data"]
     assert "private" not in repr(events)
 
 
@@ -350,7 +355,7 @@ def test_tool_result_reports_status_duration_and_result_count(monkeypatch) -> No
     events = []
     monkeypatch.setattr("orchestration.agent_stream.publish_agent_stream_event", lambda kind, **fields: events.append((kind, fields)))
     trace = SearchTrace()
-    trace.on_tool_start({"name": "grep"}, "", run_id="a", inputs={"pattern": "secret-token"})
+    trace.on_tool_start({"name": "grep"}, "", run_id="a", inputs={"pattern": "retention days"})
     trace.on_tool_end('{"results":[1,2,3]}', run_id="a")
     trace.on_tool_start({"name": "grep"}, "", run_id="b")
     trace.on_tool_end('{"hasMore":true,"results":[1]}', run_id="b")
@@ -364,8 +369,37 @@ def test_tool_result_reports_status_duration_and_result_count(monkeypatch) -> No
     ]
     assert [fields["data"]["result_count"] for _, fields in events] == [3, 1, 0, 0]
     assert all(isinstance(fields["data"]["duration_ms"], int) and fields["data"]["duration_ms"] >= 0 for _, fields in events)
-    assert "secret-token" not in repr(events)
+    assert [fields["data"].get("target") for _, fields in events] == ["retention days", None, None, None]
     assert "private" not in repr(events)
+
+
+def test_activity_target_picks_the_one_displayable_argument_per_tool() -> None:
+    assert _activity_target("read_file", {"file_path": "/src/a.py"}) == "/src/a.py"
+    assert _activity_target("read_file", {"path": "src/a.py"}) == "src/a.py"
+    assert _activity_target("ls", {"path": "/src"}) == "/src"
+    assert _activity_target("glob", {"pattern": "**/*.py"}) == "**/*.py"
+    assert _activity_target("grep", {"pattern": "retention"}) == "retention"
+    assert _activity_target("search_code_text", {"pattern": "notice"}) == "notice"
+    for tool in ("search_code_graph", "trace_call_path", "get_repository_architecture", "task"):
+        assert _activity_target(tool, {"pattern": "x", "file_path": "y"}) is None
+
+
+def test_activity_target_is_one_bounded_line_or_nothing() -> None:
+    assert _activity_target("grep", {"pattern": "  notice \n\t retention "}) == "notice retention"
+    long = _activity_target("grep", {"pattern": "a" * 500})
+    assert long is not None and len(long) == 160 and long.endswith("…")
+    for args in (None, "grep", {}, {"pattern": ""}, {"pattern": "   "}, {"pattern": 7}, {"pattern": ["a"]}):
+        assert _activity_target("grep", args) is None
+
+
+@pytest.mark.parametrize("target", [
+    "Bearer samplecredential123",
+    "token=samplecredential123",
+    "a" * 155 + " Bearer samplecredential123",
+])
+def test_activity_target_omits_credentials_before_stream_redaction_and_truncation(target: str) -> None:
+    # Generic stream redaction removes matched text, so reject the whole target before it runs.
+    assert _activity_target("grep", {"pattern": target}) is None
 
 
 def test_tool_result_events_do_not_change_trace_entries(monkeypatch) -> None:

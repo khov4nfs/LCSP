@@ -254,7 +254,13 @@ test("the accepted answer stays in the thread, coherent after a reload", () => {
   assert.ok(bubble);
   assert.equal(bubble.textContent?.trim(), "YouYes");
   assert.equal([...first.querySelectorAll("button")].filter((button) => !button.closest('[data-slot="technical-details"]')).length, 0, "no stale answer control after the answer");
-  assert.equal(reloaded.innerHTML, first.innerHTML, "live view and reload share one projection");
+  // Compare the rendered order and content. Accessible controls generate per-mount DOM IDs.
+  const transcript = (view: HTMLElement) =>
+    Array.from(view.querySelectorAll("[data-turn-kind]"), (turn) => ({
+      kind: turn.getAttribute("data-turn-kind"),
+      text: turn.textContent,
+    }));
+  assert.deepEqual(transcript(reloaded), transcript(first), "live view and reload share one projection");
 });
 
 test("an accepted decision reads as assistant output with supporting evidence behind a disclosure", () => {

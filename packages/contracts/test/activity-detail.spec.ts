@@ -53,6 +53,45 @@ describe("assessment activity detail", () => {
     ).toBe(true);
   });
 
+  it("accepts a bounded single-line target and a rule id on the payload", () => {
+    expect(
+      assessmentActivityDetailSchema.safeParse({
+        toolCategory: ASSESSMENT_ACTIVITY_TOOL_CATEGORIES.READ_FILE,
+        target: "src/auth/session.ts",
+      }).success,
+    ).toBe(true);
+    expect(
+      assessmentActivityDetailSchema.safeParse({
+        target: "x".repeat(ASSESSMENT_ACTIVITY_DETAIL_LIMITS.MAX_TARGET_LENGTH),
+      }).success,
+    ).toBe(true);
+    expect(
+      assessmentActivityPayloadSchema.safeParse({
+        kind: ASSESSMENT_ACTIVITY_KINDS.DOMAIN,
+        labelKey: "assessment.activity.ruleInvestigationStarted",
+        assessmentRuleId: "ER-RET",
+      }).success,
+    ).toBe(true);
+  });
+
+  it.each(["", "a\nb", "a\u0000b", "x".repeat(161)])(
+    "rejects an unusable target %p",
+    (target) => {
+      expect(assessmentActivityDetailSchema.safeParse({ target }).success).toBe(
+        false,
+      );
+    },
+  );
+
+  it("rejects an empty rule id on the payload", () => {
+    expect(
+      assessmentActivityPayloadSchema.safeParse({
+        ...base,
+        assessmentRuleId: "",
+      }).success,
+    ).toBe(false);
+  });
+
   it.each([
     { toolCategory: "grep" },
     { outcome: "DONE" },

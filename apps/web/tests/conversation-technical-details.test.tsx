@@ -7,6 +7,7 @@ import {
   ASSESSMENT_ACTIVITY_TOOL_CATEGORIES,
 } from "@lcsp/contracts/assessment";
 import { render } from "./support/dom.ts";
+import { TooltipProvider } from "../src/components/ui/tooltip.tsx";
 import { setAppLocale } from "../src/lib/locale.ts";
 import { ConversationTechnicalDetails } from "../src/features/assessment-runtime/components/molecules/conversation-technical-details.tsx";
 import type { TechnicalEvent } from "../src/features/assessment-runtime/types/conversation.types.ts";
@@ -93,7 +94,11 @@ test("no raw event type, label key or full identifier appears in the visible tex
   assert.doesNotMatch(text, new RegExp(EXECUTION_ID));
   const shown = view.querySelector('[data-slot="technical-event-identifier"]');
   assert.ok(shown);
-  assert.equal(shown.getAttribute("title"), "call_0123456789abcdef");
+  // A shortened identifier has a keyboard-focusable hint and no native hover title.
+  assert.equal(shown.getAttribute("title"), null);
+  const hint = shown.closest<HTMLElement>('[data-slot="tooltip-trigger"]');
+  assert.equal(hint?.tabIndex, 0);
+  assert.equal(hint.getAttribute("title"), null);
   assert.equal(shown.textContent, "call_012");
 });
 
@@ -125,4 +130,101 @@ test("an empty list keeps the no-events message", () => {
   act(() => setAppLocale("en"));
   const view = render(<ConversationTechnicalDetails events={[]} />);
   assert.match(view.textContent ?? "", /No events recorded\./);
+});
+
+const GROUPED = [
+  event(1, {
+    labelKey: LABEL.RULE_INVESTIGATION_STARTED,
+    assessmentRuleId: "ER-RET",
+    ruleConcept: "Notice retention",
+    toolCallId: null,
+  }),
+  event(2, {
+    labelKey: LABEL.TASK_STARTED,
+    taskId: "task-1",
+    actorType: "SUBAGENT",
+    toolCallId: null,
+  }),
+  event(3, {
+    toolCallId: "call-3",
+    detail: {
+      toolCategory: ASSESSMENT_ACTIVITY_TOOL_CATEGORIES.READ_FILE,
+      outcome: ASSESSMENT_ACTIVITY_OUTCOMES.COMPLETED,
+      durationMs: 40,
+      target: "src/retention/policy.ts",
+    },
+  }),
+  event(4, {
+    labelKey: LABEL.TASK_FINISHED,
+    taskId: "task-1",
+    actorType: "SUBAGENT",
+    toolCallId: null,
+  }),
+  event(5, {
+    labelKey: LABEL.RULE_INVESTIGATION_STARTED,
+    assessmentRuleId: "ER-DEF",
+    ruleConcept: "Notice definition",
+    toolCallId: null,
+  }),
+  event(6, {
+    toolCallId: "call-6",
+    detail: {
+      toolCategory: ASSESSMENT_ACTIVITY_TOOL_CATEGORIES.SEARCH_TEXT,
+      outcome: ASSESSMENT_ACTIVITY_OUTCOMES.COMPLETED,
+      resultCount: 2,
+      target: "retention days",
+    },
+  }),
+];
+
+test("en: rules and tasks become nested groups, the running rule is open and targets are shown", () => {
+  act(() => setAppLocale("en"));
+  const view = render(
+    <TooltipProvider>
+      <ConversationTechnicalDetails events={GROUPED} running />
+    </TooltipProvider>,
+  );
+  const groups = [...view.querySelectorAll('[data-slot="technical-group"]')];
+  assert.equal(groups.length, 3);
+  const opened = groups.map(
+    (group) => group.querySelector("details")?.open ?? false,
+  );
+  assert.deepEqual(opened, [false, false, true]);
+  const text = view.textContent ?? "";
+  assert.match(text, /Rule: Notice retention/);
+  assert.match(text, /Task 1/);
+  assert.match(text, /Rule: Notice definition/);
+  assert.match(text, /Running/);
+  assert.match(text, /Done/);
+  assert.equal(
+    view.querySelectorAll('[data-slot="technical-event"]').length,
+    2,
+  );
+  // Preserve visible target text and expose its hint to keyboard users.
+  const target = view.querySelector<HTMLElement>(
+    '[data-slot="technical-event-target"]',
+  );
+  assert.ok(target);
+  assert.equal(target.querySelector("[title]"), null);
+  assert.equal(target.getAttribute("title"), null);
+  assert.equal(
+    target.querySelector<HTMLElement>('[data-slot="tooltip-trigger"]')?.tabIndex,
+    0,
+  );
+  assert.match(target?.textContent ?? "", /src\/retention\/policy\.ts/);
+  assert.doesNotMatch(text, /assessment\.activity/);
+});
+
+test("vi: group titles are translated", () => {
+  act(() => setAppLocale("vi"));
+  try {
+    const view = render(<ConversationTechnicalDetails events={GROUPED} />);
+    const text = view.textContent ?? "";
+    assert.match(text, /Quy tắc: Notice retention/);
+    assert.match(text, /Tác vụ 1/);
+    assert.match(text, /Hoàn tất/);
+    assert.doesNotMatch(text, /Đang chạy/);
+  } finally {
+    act(() => setAppLocale("en"));
+  }
 });

@@ -74,7 +74,10 @@ export function ConversationWorkTurn({ turn }: { turn: WorkTurn }) {
               {event.summary}
             </p>
           ))}
-        <ConversationTechnicalDetails events={turn.technical} />
+        <ConversationTechnicalDetails
+          events={turn.technical}
+          running={turn.running}
+        />
       </WorkDisclosure>
     </ChatMessage>
   );

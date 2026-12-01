@@ -240,6 +240,7 @@ export type AssessmentActivityOutcome =
 export const ASSESSMENT_ACTIVITY_DETAIL_LIMITS = {
   MAX_DURATION_MS: 86_400_000,
   MAX_RESULT_COUNT: 1_000_000,
+  MAX_TARGET_LENGTH: 160,
 } as const;
 
 export const RULE_DECISION_REFERENCE_TYPES = {
@@ -1049,6 +1050,13 @@ export const assessmentActivityDetailSchema = z.strictObject({
     .min(0)
     .max(ASSESSMENT_ACTIVITY_DETAIL_LIMITS.MAX_RESULT_COUNT)
     .optional(),
+  /** The file path or search text of a repository step: one line, no control characters, already scrubbed by the API. */
+  target: z
+    .string()
+    .min(1)
+    .max(ASSESSMENT_ACTIVITY_DETAIL_LIMITS.MAX_TARGET_LENGTH)
+    .regex(/^[^\p{Cc}]+$/u)
+    .optional(),
 });
 export type AssessmentActivityDetail = z.infer<
   typeof assessmentActivityDetailSchema
@@ -1062,6 +1070,8 @@ export const assessmentActivityPayloadSchema = z.strictObject({
     .regex(/^[a-zA-Z][a-zA-Z0-9]*(?:\.[a-zA-Z][a-zA-Z0-9]*)+$/)
     .max(200),
   summary: privateTextSchema.optional(),
+  /** Set only by the rule-investigation domain event so the timeline can group work by rule. */
+  assessmentRuleId: identifierSchema.optional(),
   detail: assessmentActivityDetailSchema.optional(),
 });
 export type AssessmentActivityPayload = z.infer<
