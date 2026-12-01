@@ -12,6 +12,11 @@ from typing import Iterator, Literal
 from evals.benchmark_runner import DEEPAGENTS_ROOT, load_benchmark_cases, run_benchmark
 from evals.benchmark_schema import RunConfig, TrialOutcome
 from evals.run_manifest import digest, stable_hash
+from evals.scorer import validate_run_artifacts_for_scoring
+from harness_optimization.adaptive import (
+    RootGuidance, diagnostic_counts, select_root_guidance, paired_diagnostic_gain,
+)
+from harness_optimization.registry import ResearchRegistry, ResearchVersion, DiagnosticLesson
 from harness_optimization.contracts import Guidance
 from harness_optimization.editors import CATALOG
 import runtime_instruction_bundle as runtime_bundle
@@ -27,6 +32,16 @@ DOMAIN = (
     "unknown material facts from negative evidence; do not invent a violation.",
 )
 ARMS = MappingProxyType({"H0": (), "H1": INVARIANT, "H2": DOMAIN, "H3": INVARIANT + DOMAIN})
+ROOT_CATALOG = MappingProxyType({
+    RootGuidance.EVIDENCE: INVARIANT[0],
+    RootGuidance.HITL: INVARIANT[1],
+    RootGuidance.APPLICABILITY: DOMAIN[0],
+})
+ARM_GUIDANCE = MappingProxyType({
+    "H0": (), "H1": (RootGuidance.EVIDENCE, RootGuidance.HITL),
+    "H2": (RootGuidance.APPLICABILITY,),
+    "H3": (RootGuidance.EVIDENCE, RootGuidance.HITL, RootGuidance.APPLICABILITY),
+})
 # Fixed public fixtures cover positive evidence, absence, fabricated evidence and HITL.
 DEV_CASE_IDS = ("CASE-06", "CASE-07", "CASE-10", "CASE-15")
 
@@ -43,7 +58,8 @@ def bundle_digest(bundle: runtime_bundle.ApprovedEnglishRuntimeBundle) -> str:
 
 @contextmanager
 def root_arm_scope(
-    arm: Arm, baseline: runtime_bundle.ApprovedEnglishRuntimeBundle, expected_digest: str
+    arm: Arm, baseline: runtime_bundle.ApprovedEnglishRuntimeBundle, expected_digest: str,
+    *, guidance: tuple[RootGuidance, ...] | None = None,
 ) -> Iterator[str]:
     """Business purpose: Apply one exact research arm through the native instruction loader.
     Business rules: Only fixed additive Root guidance is allowed; never mutate global assets
@@ -57,10 +73,14 @@ def root_arm_scope(
         raise ValueError("ROOT_HARNESS_UNKNOWN_ARM")
     if bundle_digest(baseline) != expected_digest:
         raise ValueError("ROOT_HARNESS_BASELINE_DRIFT")
+    chosen = ARM_GUIDANCE[arm] if guidance is None else guidance
+    if (len(set(chosen)) != len(chosen)
+            or any(not isinstance(item, RootGuidance) or item not in ARM_GUIDANCE[arm] for item in chosen)):
+        raise ValueError("ROOT_HARNESS_GUIDANCE_OUTSIDE_ARM")
     entries = dict(baseline.entries)
     old = entries[ROOT_ID]
-    if ARMS[arm]:
-        text = old.english_runtime + "\n\n" + "\n".join(ARMS[arm])
+    if chosen:
+        text = old.english_runtime + "\n\n" + "\n".join(ROOT_CATALOG[item] for item in chosen)
         entries[ROOT_ID] = replace(old, english_runtime=text, english_runtime_sha256=digest(text))
     scoped = replace(baseline, entries=MappingProxyType(entries))
     # Use the loader-owned scope so native runner checkpoint guards see the same identity.
@@ -102,10 +122,13 @@ def _paired_rows(run_dir: Path, manifest: dict) -> dict[tuple[str, int, str], Tr
         rows[key] = row
     if set(rows) != expected or not rows:
         raise ValueError("ROOT_HARNESS_INCOMPLETE_PAIRS")
+    # Reuse the canonical scorer to bind metric-affecting fields, not only trace hashes.
+    validate_run_artifacts_for_scoring(manifest, list(rows.values()), base_dir=run_dir,
+                                      require_extended_binding=True)
     return rows
 
 
-def run_root_probe(output_dir: Path, *, repeats: int = 1) -> dict:
+def run_root_probe(output_dir: Path, *, repeats: int = 1, adaptive: bool = False) -> dict:
     """Business purpose: Rehearse four actual native Root arms on fixed public DEV fixtures.
     Business rules: SCRIPTED mode only, no external model factory, gold-informed scripted
     responses are diagnostics rather than independent legal evidence. Baseline stays selected.
@@ -133,8 +156,21 @@ def run_root_probe(output_dir: Path, *, repeats: int = 1) -> dict:
     results = {}
     common = None
     baseline_rows = None
+    registry = ResearchRegistry(output_dir / "registry")
+    versions = {}
+    proposed = {}
+    gains = {}
+    # The same four probes are charged even when a proposal is empty; no unbounded recursion.
     for arm in ARMS:
-        with root_arm_scope(arm, baseline, base_digest) as scoped_digest:
+        guidance = ARM_GUIDANCE[arm]
+        if adaptive and arm in ("H1", "H2"):
+            guidance = select_root_guidance(diagnostic_counts(baseline_rows), domain=arm == "H2")
+        elif adaptive and arm == "H3":
+            # Compose only individually improving proposals, then execute a fresh probe.
+            guidance = tuple(dict.fromkeys(item for candidate in ("H1", "H2")
+                                         if gains[candidate] for item in proposed[candidate]))
+        proposed[arm] = guidance
+        with root_arm_scope(arm, baseline, base_digest, guidance=guidance) as scoped_digest:
             run_benchmark(cases=cases, config=config, output_dir=output_dir, run_id=arm)
             run_dir = output_dir / arm
             manifest = json.loads((run_dir / "manifest.json").read_text(encoding="utf-8"))
@@ -157,7 +193,17 @@ def run_root_probe(output_dir: Path, *, repeats: int = 1) -> dict:
                 baseline_rows = rows
             if rows.keys() != baseline_rows.keys():
                 raise ValueError("ROOT_HARNESS_COMPARISON_PAIR_DRIFT")
+            gains[arm] = paired_diagnostic_gain(baseline_rows, rows)
+            version = ResearchVersion(
+                component="ASSESSMENT_ROOT", base_bundle=base_digest, resolved_bundle=scoped_digest,
+                guidance=tuple(item.value for item in guidance), common_pins=stable_hash(common),
+                parent=versions.get("H0") if arm != "H0" else None,
+            )
+            versions[arm] = registry.put_version(version)
             results[arm] = {
+                "versionSha256": versions[arm],
+                "guidance": list(version.guidance),
+                "pairedDiagnosticGain": gains[arm],
                 "bundleSha256": scoped_digest,
                 "manifestSha256": manifest["manifestSha256"],
                 "stageCount": len(rows),
@@ -189,8 +235,20 @@ def run_root_probe(output_dir: Path, *, repeats: int = 1) -> dict:
                 ),
                 "providerCostUsd": None,
             }
+    # Lessons are bounded candidate metadata only; a scripted response cannot establish a legal gain.
+    if adaptive and gains["H3"]:
+        for item in proposed["H3"]:
+            registry.put_lesson(DiagnosticLesson(
+                version=versions["H3"], guidance=item.value,
+                evidence=results["H3"]["traceDigestsSha256"],
+                common_pins=stable_hash(common),
+            ))
     report = {
         "mode": "SCRIPTED_NATIVE_ROOT_DIAGNOSTIC",
+        "adaptive": adaptive,
+        "diagnosticSelection": "H3" if adaptive and gains["H3"] else "H0",
+        "productionSelection": "H0",
+        "executions": 4 * len(cases) * repeats,
         "releaseStatus": "BLOCKED",
         "selectedArm": "H0",
         "semanticGainClaimed": False,
@@ -209,8 +267,9 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--repeats", type=int, default=1)
+    parser.add_argument("--adaptive", action="store_true", help="Propose from DEV diagnostics and selectively compose")
     args = parser.parse_args()
-    print(json.dumps(run_root_probe(args.output_dir, repeats=args.repeats), indent=2))
+    print(json.dumps(run_root_probe(args.output_dir, repeats=args.repeats, adaptive=args.adaptive), indent=2))
 
 
 if __name__ == "__main__":
