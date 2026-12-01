@@ -93,9 +93,7 @@ describe("buildActivityDetail", () => {
     ASSESSMENT_ACTIVITY_OUTCOMES.COMPLETED,
     ASSESSMENT_ACTIVITY_OUTCOMES.TRUNCATED,
   ])("keeps the result count for a %p tool call", (status) => {
-    expect(
-      tool("grep", status, { duration_ms: 30, result_count: 4 }),
-    ).toEqual({
+    expect(tool("grep", status, { duration_ms: 30, result_count: 4 })).toEqual({
       toolCategory: CATEGORY.SEARCH_TEXT,
       outcome: status,
       durationMs: 30,
