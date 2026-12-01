@@ -254,6 +254,8 @@ def self_check(rules: dict) -> None:
         good + [("app/apps/api/dist/src/hidden.js", b"preparation-callback/")],
         good + [("app/deepagents/.env", b"private")],
         good + [("app/deepagents/.langgraph_api/checkpoint.pckl", b"private")],
+        # Dockerfile RUN can reintroduce an excluded path after COPY, even as an empty directory.
+        good + [("app/deepagents/tmp/", b"")],
         good + [("app/apps/api/src/.claude/logs/pending-prompts.jsonl", b"private")],
         good + [("app/apps/api/.cache/prisma-nodejs/last-generate", b"private")],
         good + [("app/apps/api/.local/state/gh/device-id", b"private")],
