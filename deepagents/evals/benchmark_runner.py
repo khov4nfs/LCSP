@@ -306,6 +306,24 @@ def build_benchmark_manifest(
     )
     payload = {k: v for k, v in base_manifest.items() if k != "manifestSha256"}
     payload["expectedTrialInventory"] = expected_inventory
+    # The runtime manifest's legacy bundle metadata does not identify research overlays.
+    # Bind exact active content for every scoped native research arm, including skills and
+    # tool/child guidance, without changing ordinary P12 artifact contracts.
+    from runtime_instruction_bundle import root_research_bundle_pin
+    research_pin = root_research_bundle_pin()
+    if research_pin is not None:
+        payload["researchHarnessSha256"] = research_pin
+        from middleware.approved_instructions import approved_tool_specs
+        names = ("search_code_text", "record_search_coverage", "retrieve_shared_heuristics",
+                 "load_assessment_skill", "write_todos")
+        if config.delegation_enabled:
+            names += ("task",)
+        specs = [{"type": "function", "function": {"name": name, "description": "",
+                 "parameters": {"type": "object", "properties": {}}}} for name in names]
+        payload["researchResolvedToolGuidanceSha256"] = {
+            spec["function"]["name"]: digest(spec["function"]["description"])
+            for spec in approved_tool_specs(specs, bundle)
+        }
     payload["providerSettings"] = provider_settings_from_config(config).model_dump()
     payload["runConfig"] = config.model_dump()
     if config.git_commit_sha is not None:

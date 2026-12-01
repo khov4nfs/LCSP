@@ -112,6 +112,9 @@ def run_component_probe(output_dir: Path, *, repeats: int = 1) -> dict:
         run_dir = output_dir / arm
         manifest = json.loads((run_dir / "manifest.json").read_bytes())
         rows = _paired_rows(run_dir, manifest)
+        if (manifest.get("researchHarnessSha256") != version
+                or manifest.get("researchResolvedToolGuidanceSha256") != tool_hashes):
+            raise ValueError("HARNESS_COMPONENT_EFFECTIVE_GUIDANCE_DRIFT")
         pinned = {key: manifest[key] for key in (
             "sourcePins", "model", "providerSettings", "runConfig", "expectedTrialInventory",
             "toolDescriptionsSha256",
@@ -138,7 +141,7 @@ def run_component_probe(output_dir: Path, *, repeats: int = 1) -> dict:
             uses["task"] += int(trace.get("taskCallCount", 0))
             for event in trace.get("toolCalls", []):
                 name = event.get("name") or event.get("tool")
-                if name in PROBE_TOOLS and name != "task":
+                if name in PROBE_TOOLS and name != "task" and event.get("status") == "OK":
                     uses[name] += 1
             uses["resume"] += int(row.stage == "RESUME_FINAL" and row.graph_executed)
         coverage = {

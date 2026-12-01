@@ -32,11 +32,16 @@ def test_only_declared_component_entries_change(component):
         if edit.key:
             before, after = (json.loads(bundle.instruction(edit.entry)) for bundle in (baseline, candidate))
             assert before.keys() == after.keys()
-            assert all(before[key] == after[key] for key in before if key != edit.key)
+            changed_keys = {item.key for item in CATALOG[component] if item.entry == edit.entry}
+            assert all(before[key] == after[key] for key in before if key not in changed_keys)
             assert after[edit.key].startswith(before[edit.key])
         else:
             assert candidate.instruction(edit.entry).startswith(baseline.instruction(edit.entry))
     assert instruction_content_digest(baseline) == base
+    if component == Component.SKILLS:
+        assert {edit.entry for edit in CATALOG[component] if edit.entry.startswith("skill.")} == {
+            "skill." + name for name in ALLOWED
+        }
 
 
 def test_actual_skill_loader_and_subagent_contract():
@@ -102,9 +107,37 @@ def test_preparation_component_inventory_is_separate():
     assert set(component_diff(baseline, candidate)) == {
         edit.entry for component in PREPARATION_COMPONENTS for edit in CATALOG[component]
     }
+    from rule_set_preparation.preparation_skills import _SKILLS
+    assert {edit.entry for edit in CATALOG[Component.PREPARATION_SKILLS]} == {"skill." + name for name in _SKILLS}
     # The Preparation reader consumes the same registered bundle. No native
     # Preparation execution or production promotion is performed here.
     with root_research_instruction_scope(candidate, instruction_content_digest(candidate)):
         skill = read_preparation_skill("rule-preparation-material-context")
         assert skill["sha256"] == digest(candidate.instruction("skill.rule-preparation-material-context"))
         assert skill["body"] != baseline.instruction("skill.rule-preparation-material-context")
+
+
+def test_native_root_receipt_binds_component_guidance(tmp_path):
+    from assessment_root.agent import create_assessment_root_agent
+    from langgraph.checkpoint.memory import InMemorySaver
+    from test_assessment_root_agent import FakeClient, RootScriptedModel, _run, complete_root_messages
+
+    baseline = production_runtime_bundle(fresh=True)
+    candidate = build_component_bundle(baseline, instruction_content_digest(baseline),
+                                       (Component.SKILLS, Component.TOOL_GUIDANCE, Component.DELEGATION))
+    with root_research_instruction_scope(candidate, instruction_content_digest(candidate)):
+        run = _run(tmp_path, FakeClient())
+        agent = create_assessment_root_agent(
+            run=run, model=RootScriptedModel(responses=complete_root_messages()),
+            governance=(), graph_tools=[], checkpointer=InMemorySaver(),
+        )
+        agent.invoke({"messages": [{"role": "user", "content": "Assess the pinned fixture."}]},
+                     config={"configurable": {"thread_id": run.thread_id}})
+        receipt = run.prompt_manifest
+        assert "resolved_system_message" in receipt["promptsSha256"]
+        assert receipt["availableSkillsSha256"] == {
+            name: digest(candidate.instruction("skill." + name)) for name in ALLOWED
+        }
+        expected = resolved_tool_hashes(candidate)
+        for name in ("record_search_coverage", "task", "load_assessment_skill"):
+            assert receipt["toolDescriptionsSha256"][name] == expected[name]
