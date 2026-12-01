@@ -338,7 +338,7 @@ test("Billing Settings visibly renders a pending payment", async (context) => {
     context,
     "pending",
     BILLING_ORDER_STATUSES.PENDING_PAYMENT,
-    "Pending payment",
+    "Pending",
   );
 });
 
@@ -356,7 +356,7 @@ test("Billing Settings visibly renders expired state", async (context) => {
     context,
     "expired",
     BILLING_ORDER_STATUSES.EXPIRED,
-    "Expired",
+    "Failed",
   );
 });
 
@@ -382,7 +382,7 @@ test("order-detail 404 falls back to authenticated history and stops retry polli
   await waitFor(
     () =>
       fixture.orderCalls.get(currentOrder.id) === 1 &&
-      container.textContent?.includes("Pending payment") === true,
+      container.textContent?.includes("Pending") === true,
     "expected history to keep the payment visible after detail 404",
   );
   await act(async () => {
@@ -419,10 +419,9 @@ test("a pending history order can be reopened to show its own payment instructio
   const olderRow = [...container.querySelectorAll("tbody tr")].find((row) =>
     row.textContent?.includes(olderOrder.paymentCode),
   );
-  const openButton = olderRow?.querySelector("button");
-  assert.ok(openButton, "pending history row should expose an open action");
+  assert.ok(olderRow, "pending history row should be clickable");
 
-  await act(async () => openButton.click());
+  await act(async () => (olderRow as HTMLElement).click());
   await waitFor(
     () =>
       (fixture.orderCalls.get(olderOrder.id) ?? 0) > 0 &&
@@ -529,7 +528,7 @@ test("a credited non-selected order refreshes history and prepaid balance while 
     () => fixture.historyCalls > 0 && fixture.orderCalls.has("newer"),
     "expected initial history and selected-order requests",
   );
-  assert.match(container.textContent ?? "", /Pending payment/);
+  assert.match(container.textContent ?? "", /Pending/);
 
   fixture.orders = [
     selectedOrder,
@@ -555,7 +554,7 @@ test("a credited non-selected order refreshes history and prepaid balance while 
     row.textContent?.includes(otherPendingOrder.paymentCode),
   );
   assert.match(olderRow?.textContent ?? "", /Credited/);
-  assert.match(container.textContent ?? "", /Pending payment/);
+  assert.match(container.textContent ?? "", /Pending/);
 });
 
 test("initial history showing a credited order refreshes an older wallet snapshot once", async (context) => {
@@ -634,11 +633,11 @@ test("Billing Settings renders the top-up quote without usage-charge fields", as
   );
   await setAmount(container, "20000");
   await waitFor(
-    () => container.textContent?.includes("Credits received") ?? false,
+    () => container.textContent?.includes("20,000 VND") ?? false,
     "expected the top-up quote",
   );
   const text = container.textContent ?? "";
-  assert.match(text, /You pay/);
+  assert.match(text, /Estimated top-up/);
   assert.doesNotMatch(
     text,
     /usage charge|Effective model|Effective provider|Estimate unavailable/i,

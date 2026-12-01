@@ -1,11 +1,11 @@
 import { Suspense } from "react";
 
-import { SettingsPage } from "@/features/settings/components/organisms/settings-page";
+import { WorkspaceSettingsClient } from "./client";
 
 export default function WorkspaceSettingsPage() {
   return (
     <Suspense fallback={null}>
-      <SettingsPage />
+      <WorkspaceSettingsClient />
     </Suspense>
   );
 }

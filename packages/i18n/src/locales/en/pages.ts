@@ -3278,23 +3278,22 @@ export const enPages = {
       billing: {
         title: "Billing",
         description:
-          "Add prepaid VND balance by bank transfer. Assessments run independently of your balance.",
+          "Manage prepaid VND top-ups. Model usage does not debit your wallet.",
         loading: "Loading billing",
         errorTitle: "Billing is unavailable",
         errorDescription: "We could not load your wallet or billing history.",
         retry: "Retry",
         balanceTitle: "Prepaid balance",
-        availableBalance: "Available balance",
+        availableBalance: "Available prepaid balance",
         reservedBalance: "Reserved balance",
         topUpTitle: "Top up balance",
         topUpDescription:
           "Create a payment order and transfer the exact VND amount shown below.",
         amountLabel: "Top-up amount (VND)",
-        amountPlaceholder: "For example, 100000",
+        amountPlaceholder: "1,000,000",
         amountInvalid:
           "Enter a valid VND amount within the allowed range and step.",
-        amountHint:
-          "Minimum 10,000 VND; maximum 10,000,000 VND; increments of 1,000 VND.",
+        amountHint: "Min 10,000 VND",
         creatingOrder: "Creating payment order",
         createOrder: "Create payment order",
         createAnotherOrder: "Create another order",
@@ -3307,7 +3306,7 @@ export const enPages = {
         openExistingOrder: "Open existing order",
         confirmCreateAnotherOrder: "Confirm another order",
         cancelAdditionalOrder: "Don't create another order",
-        estimateTitle: "Top-up quote",
+        estimateTitle: "Estimated top-up",
         estimateDescription:
           "Credits you receive for the amount you pay. Model usage does not debit your wallet.",
         estimatePrompt: "Enter a top-up amount to view the quote.",
@@ -3316,12 +3315,12 @@ export const enPages = {
         estimateCredits: "Credits received",
         estimateError: "The quote could not be loaded.",
         unavailable: "Unavailable",
-        activeOrderTitle: "Payment order",
+        activeOrderTitle: "Current payment order",
         noActiveOrder: "No active payment order.",
         paymentTitle: "Bank transfer payment",
         paymentDescription:
           "Transfer the order amount using the instructions below. The backend will refresh the payment state.",
-        orderAmount: "Order amount",
+        orderAmount: "Amount to transfer",
         orderCredits: "Prepaid credits",
         expiresAt: "Expires",
         createdAt: "Created",
@@ -3330,9 +3329,14 @@ export const enPages = {
         accountNumber: "Account number",
         accountHolder: "Account holder",
         transferContent: "Transfer content",
-        paymentCode: "Payment code",
+        paymentCode: "Payment reference",
         copied: "Copied",
+        copyReference: "Copy reference",
         copyPaymentCode: "Copy code",
+        transferExactAmountNotice:
+          "Transfer the exact amount with this reference; status is verified by SePay.",
+        awaitingConfirmationNotice:
+          "Awaiting confirmation · illustrative order only",
         checkPaymentStatus: "Check payment status",
         checkingPaymentStatus: "Checking payment status...",
         pendingPaymentHint:
@@ -3342,6 +3346,7 @@ export const enPages = {
           "Payment was received for review but could not be settled automatically. We will update the order after reconciliation.",
         historyTitle: "Top-up history",
         historyEmpty: "No top-up history yet.",
+        historyCountSubtitle: "Showing {count} illustrative payment orders",
         historyActions: "Actions",
         viewPayment: "Open payment",
         viewOrder: "View order",
@@ -3350,9 +3355,9 @@ export const enPages = {
         nextPage: "Next page",
         statusLabel: "Status",
         statuses: {
-          pendingPayment: "Pending payment",
+          pendingPayment: "Pending",
           credited: "Credited",
-          expired: "Expired",
+          expired: "Failed",
           cancelled: "Cancelled",
           pendingReconciliation: "Pending reconciliation",
         },

@@ -3341,7 +3341,7 @@ export const viPages = {
         estimateCredits: "Credit nhận được",
         estimateError: "Không thể tải báo giá.",
         unavailable: "Chưa có",
-        activeOrderTitle: "Đơn thanh toán",
+        activeOrderTitle: "Đơn thanh toán hiện tại",
         noActiveOrder: "Không có đơn thanh toán đang hoạt động.",
         paymentTitle: "Thanh toán bằng chuyển khoản",
         paymentDescription:
@@ -3357,7 +3357,12 @@ export const viPages = {
         transferContent: "Nội dung chuyển khoản",
         paymentCode: "Mã thanh toán",
         copied: "Đã sao chép",
+        copyReference: "Sao chép mã tham chiếu",
         copyPaymentCode: "Sao chép mã",
+        transferExactAmountNotice:
+          "Chuyển đúng số tiền với mã tham chiếu này; trạng thái được xác minh bởi SePay.",
+        awaitingConfirmationNotice:
+          "Đang chờ xác nhận · đơn hàng minh họa",
         checkPaymentStatus: "Kiểm tra trạng thái thanh toán",
         checkingPaymentStatus: "Đang kiểm tra trạng thái...",
         pendingPaymentHint:
@@ -3367,6 +3372,7 @@ export const viPages = {
           "Khoản thanh toán đã được nhận để kiểm tra nhưng chưa thể tự động ghi có. Đơn hàng sẽ được cập nhật sau khi đối soát.",
         historyTitle: "Lịch sử nạp tiền",
         historyEmpty: "Chưa có lịch sử nạp tiền.",
+        historyCountSubtitle: "Hiển thị {count} đơn thanh toán minh họa",
         historyActions: "Thao tác",
         viewPayment: "Mở thanh toán",
         viewOrder: "Xem đơn",
