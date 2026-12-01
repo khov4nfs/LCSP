@@ -595,6 +595,17 @@ export type PagesMessages = {
       inspectingSource: string;
       readerCompleted: string;
       modelTurn: string;
+      selectedBuild: string;
+      selectedRepair: string;
+      selectedDraft: string;
+      selectedRejected: string;
+      selectedReview: string;
+      selectedValidationUnavailable: string;
+      selectedSaved: string;
+      selectedDraftNotice: string;
+      selectedAttemptLabel: string;
+      providerAttempts: string;
+      moreDraftItems: string;
       sourceReviews: string;
       sourceCoverage: string;
       sourceCoveragePct: string;
