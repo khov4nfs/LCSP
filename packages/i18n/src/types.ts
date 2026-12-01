@@ -4220,6 +4220,13 @@ export type PagesMessages = {
       confirmSuspend: string;
       suspending: string;
       defaultReason: string;
+      reasonLabel: string;
+      reasonPlaceholder: string;
+      reasonRequired: string;
+      restoreTitle: string;
+      restoreBody: string;
+      confirmRestore: string;
+      restoring: string;
     };
     modelReconciliation: {
       title: string;

@@ -4788,6 +4788,14 @@ export const viPages = {
       confirmSuspend: "Khóa tài khoản",
       suspending: "Đang khóa...",
       defaultReason: "Tạm khóa bởi quản trị viên",
+      reasonLabel: "Lý do (bắt buộc)",
+      reasonPlaceholder: "Rà soát bảo mật",
+      reasonRequired: "Vui lòng nhập lý do trước khi xác nhận khóa tài khoản.",
+      restoreTitle: "Khôi phục tài khoản này?",
+      restoreBody:
+        "{name} ({email}) sẽ được khôi phục quyền đăng nhập và truy cập workspace ngay sau khi máy chủ xác nhận.",
+      confirmRestore: "Khôi phục tài khoản",
+      restoring: "Đang khôi phục...",
     },
     modelReconciliation: {
       title: "Đối soát lượt gọi mô hình",

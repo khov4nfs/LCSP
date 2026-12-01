@@ -4762,6 +4762,14 @@ export const enPages = {
       confirmSuspend: "Suspend account",
       suspending: "Suspending...",
       defaultReason: "Administrative suspension",
+      reasonLabel: "Reason (required)",
+      reasonPlaceholder: "Security review",
+      reasonRequired: "Enter a reason before confirming suspension.",
+      restoreTitle: "Restore this account?",
+      restoreBody:
+        "{name} ({email}) will regain sign-in and workspace access immediately after server confirmation.",
+      confirmRestore: "Restore account",
+      restoring: "Restoring...",
     },
     modelReconciliation: {
       title: "Model invocation reconciliation",

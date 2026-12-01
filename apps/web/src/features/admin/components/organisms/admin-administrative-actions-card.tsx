@@ -2,11 +2,25 @@ import * as React from "react";
 import { AUTH_ACCOUNT_STATUSES } from "@lcsp/contracts/auth";
 import type { MessageKey } from "@lcsp/i18n";
 
+import { STATUS_BADGE_TONES, StatusBadge } from "@/components/atoms/status-badge";
 import { Button } from "@/components/ui/button";
 import { resolveAppMessage } from "@/lib/i18n";
 import type { AdminAdministrativeActionsCardProps } from "@/features/admin/types/admin.types";
-import { cn } from "@/lib/utils";
 
+/**
+ * Business purpose: Render status-aware Suspend and Restore actions for an admin-viewed user account.
+ * Business rules:
+ * - Displays both "Suspend account" and "Restore account" aligned to Figma Frame 46 (1697:4575).
+ * - Disables "Suspend account" when already suspended, and disables "Restore account" when active.
+ * - Disables all transitions when account version metadata is missing (protected/unmanaged).
+ * Execution flow:
+ * 1. Evaluate account status and version eligibility.
+ * 2. Render StatusBadge and side-by-side Suspend/Restore action buttons.
+ * Failure cases:
+ * - Missing version disables both buttons safely.
+ * Side effects:
+ * - Triggers parent confirmation modal callbacks without mutating local state.
+ */
 export function AdminAdministrativeActionsCard({
   user,
   onOpenSuspendModal,
@@ -28,6 +42,11 @@ export function AdminAdministrativeActionsCard({
   const suspendAccountLabel = resolveAppMessage(
     "pages.admin.userDetail.administrativeActionsCard.suspendAccount" as MessageKey,
   );
+  const restoreLabel = resolveAppMessage(
+    (isRestoring
+      ? "pages.accountLifecycle.restoring"
+      : "pages.admin.suspendModal.confirmRestore") as MessageKey,
+  );
 
   const isSuspended = user.status === AUTH_ACCOUNT_STATUSES.suspended;
   const cannotManage = user.version === undefined;
@@ -36,63 +55,59 @@ export function AdminAdministrativeActionsCard({
     <div
       data-figma-node="1697:4575"
       data-figma-name="Administrative controls"
-      className="flex h-[255px] w-full flex-col justify-between rounded-[14px] border border-border bg-card p-5 shadow-xs"
+      className="flex min-h-64 w-full flex-col justify-between rounded-2xl border border-border bg-card p-5 shadow-xs"
     >
       <div>
-        <h2 className="text-[16px] font-semibold text-foreground tracking-tight">
+        <h2 className="text-base font-semibold tracking-tight text-foreground">
           {cardTitle}
         </h2>
 
-        {/* Account status row with inline status badge */}
-        <div className="mt-4 flex items-center justify-between">
-          <span className="text-[13px] font-medium text-muted-foreground">
+        <div className="mt-5 flex items-center justify-between rounded-xl border border-border/70 bg-muted/30 px-3.5 py-2.5">
+          <span className="text-sm font-medium text-muted-foreground">
             {accountAccessLabel}
           </span>
-          <span
-            className={cn(
-              "inline-flex items-center px-2 py-0.5 rounded-[6px] text-[12px] font-semibold border",
-              !isSuspended
-                ? "bg-primary/10 text-primary border-primary/20"
-                : "bg-destructive/10 text-destructive border-destructive/20",
+          <StatusBadge
+            tone={
+              isSuspended
+                ? STATUS_BADGE_TONES.danger
+                : STATUS_BADGE_TONES.success
+            }
+            label={resolveAppMessage(
+              (isSuspended
+                ? "pages.admin.userDirectory.statuses.suspended"
+                : "pages.admin.userDirectory.statuses.active") as MessageKey,
             )}
-          >
-            {!isSuspended ? "Active" : "Suspended"}
-          </span>
+            showDot
+          />
         </div>
 
-        {/* Explanatory notice */}
-        <p className="mt-3 text-[13px] text-muted-foreground">
-          Roles and suspension require independent approval.
+        <p className="mt-3.5 text-sm leading-relaxed text-muted-foreground">
+          {isSuspended ? suspendedAccessCopy : activeAccessCopy}
         </p>
       </div>
 
-      {/* Action button Figma 1711:8469 */}
-      <div className="border-t border-border pt-4">
+      <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-border pt-4">
+        <Button
+          type="button"
+          variant="destructive"
+          size="sm"
+          onClick={onOpenSuspendModal}
+          disabled={cannotManage || isSuspended || isRestoring}
+          className="h-9 px-4 text-sm font-medium shadow-xs"
+        >
+          {suspendAccountLabel}
+        </Button>
         <Button
           type="button"
           variant="outline"
-          onClick={
-            isSuspended
-              ? () => {
-                  void onRestore?.();
-                }
-              : onOpenSuspendModal
-          }
-          disabled={cannotManage || isRestoring || (isSuspended && !onRestore)}
-          className={cn(
-            "h-[36px] px-4 rounded-[7px] text-[13px] font-semibold transition-colors shadow-xs disabled:opacity-40",
-            isSuspended
-              ? "border-primary bg-primary text-primary-foreground hover:bg-primary/90"
-              : "border-destructive/30 bg-destructive text-destructive-foreground hover:bg-destructive/90",
-          )}
+          size="sm"
+          onClick={() => {
+            void onRestore?.();
+          }}
+          disabled={cannotManage || !isSuspended || isRestoring || !onRestore}
+          className="h-9 px-4 text-sm font-medium shadow-xs"
         >
-          {isSuspended
-            ? resolveAppMessage(
-                isRestoring
-                  ? "pages.accountLifecycle.restoring"
-                  : "pages.accountLifecycle.restore",
-              )
-            : suspendAccountLabel}
+          {restoreLabel}
         </Button>
       </div>
     </div>
