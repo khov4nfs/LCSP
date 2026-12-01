@@ -3366,7 +3366,10 @@ with patch("rule_set_preparation.selected_rule.resolve_agent_model", return_valu
         policyName: "RULE_SET_PREPARATION_SYSTEM",
         policyVersion: `WP8_PREPARATION_FULL_${randomUUID()}`,
         provider: "anthropic",
-        resolvedModel: "nghi/claude-sonnet-4.6",
+        // Why: GovernedRunnerModel in the full-source E2E subprocess resolves to claude-sonnet-4-6.
+        // How: Align the seeded sponsorship policy snapshot with that exact resolvedModel so admission matches.
+        // Invariant: Keeps BOLA/policy-context verification strict without false BILLING_ADMISSION_CONTEXT_MISMATCH.
+        resolvedModel: "claude-sonnet-4-6",
         inputMicrocreditsPerMillion: 3_000_000n,
         outputMicrocreditsPerMillion: 15_000_000n,
         effectiveFrom: new Date(Date.now() - 3600_000),
