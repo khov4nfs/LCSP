@@ -77,17 +77,21 @@ import { LegalRuleSourcePickerDialog } from "./legal-rule-source-picker-dialog";
  */
 export function LegalRuleCatalogWorkflow({
   sourceId,
+  sourceVersionName,
 }: {
   sourceId: string | null;
+  sourceVersionName?: string;
 }) {
   const catalogs = useLegalRuleCatalogs();
   const [selectedCatalogId, setSelectedCatalogId] = useState("");
+  const scoped = sourceVersionName !== undefined;
+  const availableCatalogs = (catalogs.data ?? []).filter(
+    (catalog) => !scoped || catalog.legalSourceVersionId === sourceId,
+  );
   const catalogId =
-    selectedCatalogId ||
-    (sourceId
-      ? catalogs.data?.find((c) => c.legalSourceVersionId === sourceId)?.id
-      : null) ||
-    catalogs.data?.[0]?.id ||
+    availableCatalogs.find((catalog) => catalog.id === selectedCatalogId)?.id ||
+    availableCatalogs.find((catalog) => catalog.legalSourceVersionId === sourceId)?.id ||
+    availableCatalogs[0]?.id ||
     "";
   const [page, setPage] = useState(1);
   const [filters, setFilters] = useState<LegalRuleFilter>({ search: "" });
@@ -548,7 +552,7 @@ export function LegalRuleCatalogWorkflow({
               </SelectValue>
             </SelectTrigger>
             <SelectContent>
-              {catalogs.data?.map((catalog) => (
+              {availableCatalogs.map((catalog) => (
                 <SelectItem key={catalog.id} value={catalog.id}>
                   {catalog.version} · {catalog.revision}
                 </SelectItem>
@@ -592,7 +596,7 @@ export function LegalRuleCatalogWorkflow({
           </>
         ) : null}
       </div>
-      {catalogs.data?.length === 0 ? (
+      {catalogs.isSuccess && availableCatalogs.length === 0 ? (
         <p role="status">{t("emptyCatalog")}</p>
       ) : null}
       {catalogId ? (
@@ -841,6 +845,7 @@ export function LegalRuleCatalogWorkflow({
           <div className="p-6">
             <LegalRuleCatalogCreateForm
               sourceId={sourceId ?? ""}
+              sourceVersionName={sourceVersionName}
               onCreated={(id) => {
                 setSelectedCatalogId(id);
                 setCreateOpen(false);
