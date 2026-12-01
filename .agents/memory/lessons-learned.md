@@ -122,3 +122,8 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: `Dockerfile.dev` recreated `/app/deepagents/tmp` after the build context excluded it. The release audit rejects the directory even when it is empty.
 - **Resolution & Invariant**: Keep the application directory writable by the non-root worker and let Docker create the bind-mount target at startup. Verify the stopped, unmounted candidate and retain a self-check that rejects an empty copy of the runtime directory.
 
+
+### [2026-12-01] [WEB/CI-TYPECHECK-AND-LINT] Verify Production Build and Callback Signatures Before Pushing
+- **Context / Symptom**: CI `Web lint and production build` failed with `TS2322: Type '() => void' is not assignable to type '() => Promise<void>'` on `onRestore` in `AdminUserDetailPage`, alongside earlier ESLint errors (`react-hooks/set-state-in-effect` and `@typescript-eslint/no-explicit-any`).
+- **Root Cause**: Scoped unit tests (`tsx --test`) do not run full Next.js TypeScript checking (`next build`) or ESLint rules, so mismatched async callback return types and strict React/TS lint rules were only caught on CI.
+- **Resolution & Invariant**: Always run `pnpm --filter @lcsp/web lint` and `pnpm --filter @lcsp/web build` locally after modifying `apps/web` components or pages before pushing a PR. Match `() => Promise<void>` callback contracts (or type them as `() => void | Promise<void>`) and avoid synchronous `setState` in `useEffect` or `any` casts in tests.

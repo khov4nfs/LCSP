@@ -33,7 +33,7 @@ export default function AdminUserDetailPage({
   const { id } = use(params);
   const router = useRouter();
 
-  const [isSuspendModalOpen, setIsSuspendModalOpen] = useState(false);
+  const [modalMode, setModalMode] = useState<"suspend" | "restore" | null>(null);
   const [actionError, setActionError] = useState<MessageKey | null>(null);
   const attempts = useRef(new Map<string, string>());
   function requestKey(payload: unknown) {
@@ -57,13 +57,13 @@ export default function AdminUserDetailPage({
     "pages.admin.suspendModal.defaultReason" as MessageKey,
   );
 
-  const handleConfirmSuspend = async () => {
+  const handleConfirmSuspend = async (reason?: string) => {
     setActionError(null);
     try {
       if (user?.version === undefined)
         throw new Error(ADMIN_ACCOUNT_ERRORS.staleVersion);
       const input = {
-        reason: defaultSuspendReason,
+        reason: reason?.trim() || defaultSuspendReason,
         expectedVersion: user.version,
       };
       await suspendUserMutation.mutateAsync({
@@ -74,13 +74,13 @@ export default function AdminUserDetailPage({
         }),
       });
       attempts.current.clear();
-      setIsSuspendModalOpen(false);
+      setModalMode(null);
     } catch (error) {
       setActionError(accountMutationErrorKey(error));
     }
   };
 
-  const handleRestore = async () => {
+  const handleConfirmRestore = async () => {
     setActionError(null);
     try {
       if (user?.version === undefined)
@@ -94,6 +94,7 @@ export default function AdminUserDetailPage({
         }),
       });
       attempts.current.clear();
+      setModalMode(null);
     } catch (error) {
       setActionError(accountMutationErrorKey(error));
     }
@@ -180,9 +181,15 @@ export default function AdminUserDetailPage({
         <AdminAdministrativeActionsCard
           key={`${user.id}:${user.version}`}
           user={user}
-          onRestore={handleRestore}
+          onRestore={async () => {
+            setActionError(null);
+            setModalMode("restore");
+          }}
           isRestoring={restoreUserMutation.isPending}
-          onOpenSuspendModal={() => setIsSuspendModalOpen(true)}
+          onOpenSuspendModal={() => {
+            setActionError(null);
+            setModalMode("suspend");
+          }}
         />
       </div>
 
@@ -197,13 +204,23 @@ export default function AdminUserDetailPage({
         onViewAssessment={() => router.push("/admin/operations")}
       />
 
-      {/* Suspend Confirmation Modal */}
+      {/* Suspend / Restore Confirmation Modal */}
       <AdminSuspendModal
-        isOpen={isSuspendModalOpen}
+        isOpen={modalMode !== null}
+        mode={modalMode ?? "suspend"}
         user={user}
-        onClose={() => setIsSuspendModalOpen(false)}
-        onConfirm={handleConfirmSuspend}
-        isPending={suspendUserMutation.isPending}
+        onClose={() => {
+          setActionError(null);
+          setModalMode(null);
+        }}
+        onConfirm={
+          modalMode === "restore" ? handleConfirmRestore : handleConfirmSuspend
+        }
+        isPending={
+          modalMode === "restore"
+            ? restoreUserMutation.isPending
+            : suspendUserMutation.isPending
+        }
         errorMessage={actionError ? resolveAppMessage(actionError) : undefined}
       />
     </div>

@@ -119,14 +119,17 @@ test("ACCOUNT_LIFECYCLE actual action card renders Restore for authoritative Sus
       onRestore: () => Promise.resolve(),
     }),
   );
-  assert.ok(html.includes(resolveAppMessage("pages.accountLifecycle.restore")));
   assert.ok(
-    !html.includes(
+    html.includes(resolveAppMessage("pages.admin.suspendModal.confirmRestore")),
+  );
+  assert.ok(
+    html.includes(
       resolveAppMessage(
         "pages.admin.userDetail.administrativeActionsCard.suspendAccount",
       ),
     ),
   );
+  assert.ok(html.includes("disabled"));
 });
 test("ACCOUNT_LIFECYCLE active card retains Suspend", async () => {
   const user = await fixture();
