@@ -462,7 +462,7 @@ def inspect_observation(
     - Distinguishes input legal pin from actual observed legal source reads, and separates decision linkage from completed final finding and authority validity.
 
     Execution flow:
-    1. Validate repo/corpus/rule pins, authorityViolations, and actual legal source reads.
+    1. Validate repo/legal-source/rule pins, authorityViolations, and actual legal source reads.
     2. Validate repository evidence integrity, confirmed HITL facts, decision criteria, and typed references.
     3. Verify predicate-span criteria via verify_evidence_integrity and compute distinct linkage/finalization/unresolved fields.
 

@@ -1587,11 +1587,11 @@
       ],
       "originalResearchAttribution": "**Research ID:** P10 | **Priority:** P1\n\nCOREQQA: A COmpliance REQuirements Understanding using Question Answering Tool\n\nESEC/FSE Demo, 2022  |  [Nguồn nghiên cứu](https://orbilu.uni.lu/handle/10993/52643)\n\nModule  Assessment interview · Findings UI · API read model\n\nPhụ thuộc  P16 (LCSP-408)",
       "originalResearchContext": "COREQQA minh họa công cụ hỏi đáp hỗ trợ người dùng hiểu yêu cầu tuân thủ bằng các đoạn luật liên quan. Đây là định hướng UX giải thích, khác với việc quyết định compliance.",
-      "originalHypothesisContext": "Áp dụng:  Hiển thị raw legal rule và đoạn luật liên quan ngay trong câu hỏi HITL hoặc kết quả đánh giá, với liên kết qua nguồn đã pin; không hiển thị engineering rule nội bộ.\n\nCải thiện:  Người dùng hiểu vì sao được hỏi, câu trả lời ảnh hưởng điều kiện nào và kết quả dựa trên luật nào; không chỉ thấy text rời rạc.",
+      "originalHypothesisContext": "Áp dụng:  Hiển thị raw legal rule và đoạn luật liên quan ngay trong câu hỏi HITL hoặc kết quả đánh giá, với liên kết qua nguồn đã pin; không hiển thị internal rule nội bộ.\n\nCải thiện:  Người dùng hiểu vì sao được hỏi, câu trả lời ảnh hưởng điều kiện nào và kết quả dựa trên luật nào; không chỉ thấy text rời rạc.",
       "acceptanceCriteria": [
         {
           "id": "AC1",
-          "originalCriterion": "Người dùng mở được đúng đoạn luật/version từ câu hỏi hoặc finding; không lộ engineering rule, internal prompt hoặc dữ liệu tenant khác.",
+          "originalCriterion": "Người dùng mở được đúng đoạn luật/version từ câu hỏi hoặc finding; không lộ internal rule, internal prompt hoặc dữ liệu tenant khác.",
           "status": "PARTIAL",
           "evidenceAssessment": "Focused API/Web and PostgreSQL HTTP passed, including historical chunks/original, wrong-owner and tamper. Browser navigation was not reached.",
           "evidenceIndexKey": "LCSP-413"

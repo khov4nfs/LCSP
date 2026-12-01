@@ -14,7 +14,7 @@ import {
 import {
   buildImportCheckSnapshotKey,
   buildSelectedActivationManifest,
-  classifyLegalCorpusProvenance,
+  classifyLegalSourceProvenance,
   collectImportedCandidates,
   hasImportActivationSnapshotDrifted,
   hasWorkflowActivationSnapshotDrifted,
@@ -211,7 +211,7 @@ describe("M19 import and activation integrity state", () => {
 
   it("classifies official LCSP-425 Vietnamese Cong bao documents vs synthetic/foreign document IDs", () => {
     assert.equal(
-      classifyLegalCorpusProvenance([
+      classifyLegalSourceProvenance([
         "134-2025-QH15",
         "Luật số 71/2025/QH15",
         "142-2026-ND-CP",
@@ -219,13 +219,13 @@ describe("M19 import and activation integrity state", () => {
       LEGAL_PROVENANCE_STATES.OFFICIAL_CONG_BAO,
     );
     assert.equal(
-      classifyLegalCorpusProvenance(["134-2025-QH15", "GDPR-2016-679"]),
+      classifyLegalSourceProvenance(["134-2025-QH15", "GDPR-2016-679"]),
       LEGAL_PROVENANCE_STATES.UNVERIFIED_OR_SYNTHETIC,
     );
     assert.equal(
-      classifyLegalCorpusProvenance(["SYNTHETIC-TEST-DOC-01"]),
+      classifyLegalSourceProvenance(["SYNTHETIC-TEST-DOC-01"]),
       LEGAL_PROVENANCE_STATES.UNVERIFIED_OR_SYNTHETIC,
     );
-    assert.equal(classifyLegalCorpusProvenance([]), LEGAL_PROVENANCE_STATES.UNKNOWN);
+    assert.equal(classifyLegalSourceProvenance([]), LEGAL_PROVENANCE_STATES.UNKNOWN);
   });
 });
