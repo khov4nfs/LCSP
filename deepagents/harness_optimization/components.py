@@ -73,6 +73,8 @@ CATALOG = MappingProxyType({
                " For repository-researcher, delegate only a bounded unresolved technical question after initial reconnaissance. Include the selected-rule evidence need and competing hypothesis; avoid redundant child searches. Reconcile returned leads in Root.", "tool.task"),
     ),
     Component.MEMORY: (
+        Append("framework.injected-policy",
+               " Preserve exact references for accepted facts and evidence, unresolved material predicates, legal exceptions and contradictions. Keep summarized leads distinct from authority; re-read current pinned context before deciding.", "summary_prompt"),
         Append("assessment-root.resume",
                "Before asking again, reconcile accepted fact references and current revisions; keep unresolved predicates distinct from remembered investigation hints."),
         Append("assessment-root.continuation",
