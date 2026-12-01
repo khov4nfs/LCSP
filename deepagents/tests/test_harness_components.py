@@ -141,3 +141,19 @@ def test_native_root_receipt_binds_component_guidance(tmp_path):
         expected = resolved_tool_hashes(candidate)
         for name in ("record_search_coverage", "task", "load_assessment_skill"):
             assert receipt["toolDescriptionsSha256"][name] == expected[name]
+
+
+def test_component_registry_uses_closed_component_guidance(tmp_path):
+    from harness_optimization.registry import DiagnosticLesson, ResearchRegistry, ResearchVersion
+
+    registry = ResearchRegistry(tmp_path)
+    baseline = ResearchVersion(component="ASSESSMENT_ROOT", base_bundle="a" * 64,
+                               resolved_bundle="a" * 64, common_pins="b" * 64, guidance=())
+    baseline_id = registry.put_version(baseline)
+    candidate = baseline.model_copy(update={"parent": baseline_id, "resolved_bundle": "c" * 64,
+                                            "guidance": ("root_component_skills", "root_component_subagent")})
+    candidate_id = registry.put_version(candidate)
+    lesson = DiagnosticLesson(version=candidate_id, guidance="root_component_skills",
+                              evidence="d" * 64, common_pins="b" * 64)
+    registry.put_lesson(lesson)
+    assert registry.matching_lessons(baseline) == (lesson,)

@@ -12,6 +12,7 @@ from evals.benchmark_schema import RunConfig
 from evals.harness_root_probe import DEV_CASE_IDS, _paired_rows
 from evals.run_manifest import digest, stable_hash, save_runtime_manifest
 from harness_optimization.adaptive import paired_diagnostic_gain
+from harness_optimization.registry import DiagnosticLesson, ResearchRegistry, ResearchVersion
 from harness_optimization.components import (
     CATALOG, PROTECTED, ROOT_COMPONENTS, Component, build_component_bundle, component_diff,
 )
@@ -55,7 +56,8 @@ def resolved_tool_hashes(bundle: Any) -> dict[str, str]:
             for item in approved_tool_specs(specs, bundle)}
 
 
-def run_component_probe(output_dir: Path, *, repeats: int = 1) -> dict:
+def run_component_probe(output_dir: Path, *, repeats: int = 1,
+                        registry_dir: Path | None = None) -> dict:
     """Business purpose: Compare each mutable Root harness component and re-probe a selective composition.
 
     Business rules:
@@ -96,6 +98,9 @@ def run_component_probe(output_dir: Path, *, repeats: int = 1) -> dict:
     baseline_manifest = None
     selected = []
     reports = {}
+    registry = ResearchRegistry(registry_dir if registry_dir is not None else output_dir / "registry")
+    baseline_id = None
+    prior_hints = ()
     # Each family receives its own ablation; H7 is a fresh run, not a sum of prior scores.
     arms = [("H0", ())] + [(f"H{i}", (item,)) for i, item in enumerate(ROOT_COMPONENTS, 1)] + [("H7", None)]
     for arm, components in arms:
@@ -156,14 +161,31 @@ def run_component_probe(output_dir: Path, *, repeats: int = 1) -> dict:
                     and paired_diagnostic_gain(baseline_rows, rows))
         if arm != "H7" and gain:
             selected.extend(chosen)
+        common_pin = stable_hash({"benchmark": common, "protected": protected,
+                                  "probeFamily": "ROOT_COMPONENT_ABLATION_V1"})
+        record = ResearchVersion(
+            component="ASSESSMENT_ROOT", base_bundle=baseline_digest, resolved_bundle=version,
+            guidance=tuple("root_component_" + item.value for item in chosen),
+            common_pins=common_pin, parent=baseline_id,
+        )
+        version_id = registry.put_version(record)
+        if arm == "H0":
+            baseline_id = version_id
+            prior_hints = tuple(sorted({lesson.guidance for lesson in registry.matching_lessons(record)}))
+        evidence_hash = stable_hash(sorted(row.trace_sha256 for row in rows.values()))
+        if arm == "H7" and gain:
+            for guidance in record.guidance:
+                registry.put_lesson(DiagnosticLesson(version=version_id, guidance=guidance,
+                                                    evidence=evidence_hash, common_pins=common_pin))
         reports[arm] = {
+            "versionSha256": version_id,
             "components": [item.value for item in chosen],
             "bundleSha256": version,
             "changedEntries": changes,
             "resolvedToolGuidanceSha256": tool_hashes,
             "changedToolGuidance": sorted(name for name in tool_hashes if tool_hashes[name] != base_tools[name]),
             "manifestSha256": manifest["manifestSha256"],
-            "traceDigestsSha256": stable_hash(sorted(row.trace_sha256 for row in rows.values())),
+            "traceDigestsSha256": evidence_hash,
             "observedUse": {item.value: coverage[item] for item in chosen},
             "stageCount": len(rows),
             "passedCount": sum(row.passed for row in rows.values()),
@@ -178,6 +200,7 @@ def run_component_probe(output_dir: Path, *, repeats: int = 1) -> dict:
         "commonPinsSha256": stable_hash(common),
         "protectedCodeSha256": protected,
         "protectedComponents": list(PROTECTED),
+        "priorCandidateGuidance": list(prior_hints),
         "executions": len(arms) * len(cases) * repeats,
         "diagnosticSelection": "H7" if reports["H7"]["pairedDiagnosticGain"] else "H0",
         "productionSelection": "H0",
@@ -209,8 +232,10 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--repeats", type=int, default=1)
+    parser.add_argument("--registry-dir", type=Path, help="Reuse a trusted local research registry")
     args = parser.parse_args()
-    print(json.dumps(run_component_probe(args.output_dir, repeats=args.repeats), indent=2))
+    print(json.dumps(run_component_probe(args.output_dir, repeats=args.repeats,
+                                         registry_dir=args.registry_dir), indent=2))
 
 
 if __name__ == "__main__":

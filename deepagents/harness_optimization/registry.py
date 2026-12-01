@@ -12,7 +12,10 @@ from harness_optimization.contracts import Digest, ResearchModel
 
 GuidanceId = Literal["root_evidence", "root_hitl", "root_applicability",
                      "preparation_atomic", "preparation_actor", "preparation_exception",
-                     "preparation_entailment", "preparation_scope"]
+                     "preparation_entailment", "preparation_scope",
+                     "root_component_skills", "root_component_subagent",
+                     "root_component_tool_guidance", "root_component_delegation",
+                     "root_component_memory", "root_component_planning"]
 
 
 class ResearchVersion(ResearchModel):
