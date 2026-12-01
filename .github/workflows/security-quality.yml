@@ -116,8 +116,29 @@ jobs:
       - name: Run Architecture Boundaries Check
         run: pnpm run check:architecture
 
+  api-coverage-filter:
+    name: Detect API coverage changes
+    runs-on: ubuntu-latest
+    outputs:
+      api: ${{ steps.filter.outputs.api }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: dorny/paths-filter@v4
+        id: filter
+        with:
+          filters: |
+            api:
+              - 'apps/api/**'
+              - 'packages/contracts/**'
+              - 'package.json'
+              - 'pnpm-lock.yaml'
+
   api-coverage:
     name: API coverage
+    needs: api-coverage-filter
+    if: github.event_name != 'pull_request' || needs.api-coverage-filter.outputs.api == 'true'
     # Match API unit tests: Ubuntu 24.04 blocks Chromium's user-namespace sandbox by default.
     runs-on: ubuntu-22.04
     timeout-minutes: 30
