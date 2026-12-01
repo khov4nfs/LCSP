@@ -15,6 +15,7 @@ from langchain_core.messages import AIMessage
 from langgraph.config import get_config
 from langgraph.errors import GraphRecursionError
 from middleware.failure_policy import NoProgressDetected
+from middleware.usage_metering import AgentRunState, activate_agent_run_state
 from pydantic import Field
 
 from assessment_root.runner import run_assessment_root
@@ -29,7 +30,26 @@ from rule_set_preparation.tools import RuleSetPreparationContext
 from test_assessment_root_agent import complete_root_messages, ASSESSMENT, THREAD, FakeClient, RootScriptedModel
 from legal_graph_fixture import document_graph_for_bundle
 from test_rule_set_preparation_native_isolation_preparation import RuleSetPreparationScriptedModel
+from test_usage_metering import AdmittedFakeClient
 from tools.common.capabilities.agent_runtime.local_server import _runtime_config
+
+
+class MeteredRootScriptedModel(RootScriptedModel):
+    """Provider-free Root model with the route identity and token bounds used by admission."""
+
+    provider: str = "anthropic"
+    protocol: str = "anthropic"
+    model_name: str = "nghi/claude-sonnet-4.6"
+    profile: dict[str, int] = Field(default_factory=lambda: {"max_input_tokens": 1000000, "max_output_tokens": 65536})
+
+
+@pytest.fixture
+def claimed_root_transport():
+    # The runner binds the real server-claim fields over this offline transport context.
+    state = AgentRunState(run_id="fixture-transport", agent_role="assessment-root",
+                          assessment_id=ASSESSMENT, api_client=AdmittedFakeClient())
+    with activate_agent_run_state(state):
+        yield
 
 
 @pytest.fixture(autouse=True)
@@ -37,6 +57,14 @@ def offline_models_only(monkeypatch: pytest.MonkeyPatch) -> None:
     from langchain.agents.middleware import ModelRetryMiddleware
     from middleware import usage_metering
     from middleware.model_governance import MODEL_GOVERNANCE_MIDDLEWARE
+
+    # Why: these provider-free tests measure LangGraph step ceilings, not billing dispatch.
+    # How: keep scripted graph execution while isolating the separately tested admission layer.
+    # Invariant: production metering and its fail-closed guard remain unchanged.
+    monkeypatch.setattr(usage_metering.UsageMeteringMiddleware, "wrap_model_call", lambda _self, request, handler: handler(request))
+    async def _offline_model_call(_self, request, handler):
+        return await handler(request)
+    monkeypatch.setattr(usage_metering.UsageMeteringMiddleware, "awrap_model_call", _offline_model_call)
 
     original = usage_metering.assert_model_identity
     monkeypatch.setattr(
@@ -91,7 +119,10 @@ def test_old_preparation_ceiling_reproduces_framework_exhaustion(tmp_path: Path)
     materialize_legal_source(_bundle(), tmp_path)
     model = _model(preparation_responses())
     agent = create_rule_set_preparation_agent(context=context, legal_source_root=tmp_path, model=model)
-    with pytest.raises(GraphRecursionError):
+    # This direct graph call needs the execution identity normally supplied by the runner.
+    state = AgentRunState(run_id=RUN_ID, agent_role="rule-set-preparation", api_client=context.api)
+    state.preparation_run_id = RUN_ID
+    with activate_agent_run_state(state), pytest.raises(GraphRecursionError):
         agent.invoke({"messages": [{"role": "user", "content": "prepare"}]},
                      config={"recursion_limit": 150})
     assert context.validation_calls == 0 and context.submission is None
@@ -152,9 +183,9 @@ def test_large_productive_preparation_exceeds_old_call_assumptions(tmp_path: Pat
     assert len(model.prompts) > 256
 
 
-def test_root_continues_past_its_old_1000_steps_with_governance(tmp_path: Path) -> None:
+def test_root_continues_past_its_old_1000_steps_with_governance(tmp_path: Path, claimed_root_transport) -> None:
     (tmp_path / "source.txt").write_text("\n".join(f"source line {i}" for i in range(70)))
-    model = RootScriptedModel(responses=[
+    model = MeteredRootScriptedModel(responses=[
         *[_call("read_file", {"file_path": "/source.txt", "offset": i, "limit": 1}, f"read-{i}") for i in range(65)],
         *complete_root_messages(),
     ])
@@ -170,8 +201,8 @@ def test_root_continues_past_its_old_1000_steps_with_governance(tmp_path: Path) 
     print(f"ASSESSMENT_COMPLETED graph_step={steps.highest_step}")
 
 
-def test_native_researcher_inherits_the_shared_technical_ceiling(tmp_path: Path) -> None:
-    class ConfigRecordingModel(RootScriptedModel):
+def test_native_researcher_inherits_the_shared_technical_ceiling(tmp_path: Path, claimed_root_transport) -> None:
+    class ConfigRecordingModel(MeteredRootScriptedModel):
         limits: list[int] = Field(default_factory=list)
 
         def _generate(self, messages, **kwargs):

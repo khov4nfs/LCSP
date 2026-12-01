@@ -136,7 +136,11 @@ test("metadata favicon and apple icon use mark-only brand assets", async () => {
 
   assert.match(layoutSource, /icons:/);
   assert.match(layoutSource, /\/brand\/lcsp-mark-light\.svg/);
-  assert.match(layoutSource, /\/brand\/lcsp-mark-dark\.svg/);
+  // The light-only app uses the light mark even on a dark system.
+  assert.doesNotMatch(
+    layoutSource,
+    /\/brand\/lcsp-mark-dark\.svg|prefers-color-scheme/,
+  );
   assert.match(layoutSource, /\/brand\/lcsp-apple-touch-icon\.png/);
   assert.doesNotMatch(layoutSource, /lcsp-lockup.*icon|favicon\.ico/);
   assert.ok(!appFiles.some((file) => /^favicon\.(ico|png|svg)$/.test(file)));
@@ -174,7 +178,7 @@ test("brand assets are stable local files without temporary Figma URLs", async (
   assert.match(combined, /#E8E5DF/);
 });
 
-test("light dark and system theme behavior stays class based", async () => {
+test("the logo follows the app's class-based light theme without its own preference", async () => {
   const [componentSource, layoutSource] = await Promise.all([
     readFile(logoComponentPath, "utf8"),
     readFile(rootLayoutPath, "utf8"),
@@ -186,8 +190,10 @@ test("light dark and system theme behavior stays class based", async () => {
     componentSource,
     /useTheme|setTheme|localStorage|sessionStorage/,
   );
-  assert.match(layoutSource, /defaultTheme="system"/);
-  assert.match(layoutSource, /enableSystem/);
+  assert.match(layoutSource, /attribute="class"/);
+  // LCSP-426 pins the app theme regardless of system or stored preference.
+  assert.match(layoutSource, /forcedTheme="light"/);
+  assert.match(layoutSource, /enableSystem=\{false\}/);
 });
 
 test("logo navigation has no unrelated side effects", async () => {

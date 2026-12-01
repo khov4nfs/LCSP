@@ -1,5 +1,6 @@
 """Tests for full-source runner.py admission binding and execution context invariants (G-06, ADR-028)."""
 import json
+import sqlite3
 import pytest
 from pathlib import Path
 from pydantic import Field
@@ -11,10 +12,10 @@ from langchain_core.messages import AIMessage
 from langchain_core.outputs import ChatGeneration, ChatResult
 from middleware.failure_policy import PaidAdmissionError
 from middleware.paid_admission import (
-    RunAdmission,
     isolated_test_scripted_models,
     register_test_scripted_model,
 )
+from middleware.api_run_admission import ApiRunAdmission
 from middleware.usage_metering import active_agent_run_state
 from middleware.durable_budget_kernel import WorkloadBudgetLimits
 from middleware import durable_budget_kernel
@@ -26,15 +27,29 @@ from tools.common.capabilities.platform.api_client import WorkerCallbackError
 
 
 class GovernedRunnerApi(FakeApi):
-    """API test double implementing the modern admission API without legacy post_settled_usage."""
-    def __init__(self, *, admission_error: Exception | None = None, timeline: list[str] | None = None) -> None:
+    """API test double implementing admission, telemetry, recovery, and run-budget operations."""
+    def __init__(self, *, admission_error: Exception | None = None, timeline: list[str] | None = None,
+                 run_budget_error: Exception | None = None) -> None:
         super().__init__()
         self.admissions: list[dict] = []
         self.consumes: list[dict] = []
         self.admission_error = admission_error
+        self.run_budget_error = run_budget_error
         self.timeline = timeline if timeline is not None else []
-        # Assert invariant: This test double must NOT provide legacy post_settled_usage
-        assert not hasattr(self, "post_settled_usage")
+        self.run_budget_rows: dict[str, dict] = {}
+        # Why: Worker attempts and encrypted artifacts now require NestJS acknowledgements before dispatch.
+        # How: Store those callbacks independently of the admission/consume/model ordering timeline.
+        # Invariant: The fixture cannot silently rely on a worker-local SQLite fallback.
+        from test_api_capability_recovery_store import MemoryRecoveryApi
+        self.attempt_callbacks: list = []
+        self.recovery_api = MemoryRecoveryApi()
+
+    def post_settled_usage(self, payload):
+        self.attempt_callbacks.append(payload)
+        return {"accepted": True}
+
+    def recovery_operation(self, payload):
+        return self.recovery_api.recovery_operation(payload)
 
     def source_review_operation(self, *args, **kwargs) -> dict:
         return {
@@ -79,6 +94,28 @@ class GovernedRunnerApi(FakeApi):
         self.consumes.append(payload)
         return {"consumed": True}
 
+    def operate_run_budget(self, payload: dict) -> dict:
+        """Keep a server-shaped attempt ledger for the runner integration fixture."""
+        if self.run_budget_error:
+            raise self.run_budget_error
+        run_id = payload["runId"]
+        operation = payload["operation"]
+        if operation == "INIT":
+            row = self.run_budget_rows.setdefault(run_id, {"budgetFingerprint": payload["budgetFingerprint"], "attempts": {}})
+            if row["budgetFingerprint"] != payload["budgetFingerprint"]:
+                raise PaidAdmissionError("BUDGET_CHANGED", run_id)
+            return row
+        row = self.run_budget_rows[run_id]
+        if operation == "ADMIT":
+            row["attempts"][payload["attemptId"]] = "ADMITTED"
+        elif operation == "TRANSITION":
+            row["attempts"][payload["attemptId"]] = payload["state"]
+        elif operation == "SETTLE":
+            row["attempts"][payload["attemptId"]] = "SETTLED"
+        elif operation == "CANCEL":
+            row["attempts"][payload["attemptId"]] = "DENIED"
+        return row
+
 
 class GovernedRunnerModel(BaseChatModel):
     """Governed test model implementing BaseChatModel with valid provider route identity and bounds."""
@@ -103,7 +140,7 @@ class GovernedRunnerModel(BaseChatModel):
         self.observed_states.append({
             "bounded": getattr(state, "bounded", None),
             "admission": getattr(state, "admission", None),
-            "is_run_admission": isinstance(getattr(state, "admission", None), RunAdmission),
+            "is_run_admission": isinstance(getattr(state, "admission", None), ApiRunAdmission),
         })
         idx = len(self.calls)
         self.timeline.append(f"MODEL:{idx}")
@@ -120,6 +157,15 @@ class GovernedRunnerModel(BaseChatModel):
 
 def setup_governed_runner(monkeypatch):
     """Configure governed routes and legacy tool adapter for runner tests."""
+    from middleware.model_governance import MODEL_GOVERNANCE_MIDDLEWARE
+    from middleware.usage_metering import UsageMeteringMiddleware
+
+    # Why: Governance middleware is process-global while each pytest case has its own recovery DB.
+    # How: Drop the cached store handle before this case starts; the next call opens its isolated store.
+    # Invariant: Test admissions cannot collide with physical IDs from an earlier case.
+    for middleware in MODEL_GOVERNANCE_MIDDLEWARE:
+        if isinstance(middleware, UsageMeteringMiddleware):
+            monkeypatch.setattr(middleware, "_recovery_store", None)
     config = {
         "routes": {
             "primary": {"provider": "anthropic", "protocol": "anthropic", "model": "claude-sonnet-4-6", "options": {"max_output_tokens": 4096, "context_window_tokens": 1000000}},
@@ -252,7 +298,7 @@ def test_runner_fails_closed_when_paid_admission_security_denials_raised(monkeyp
 
 
 def test_runner_preserves_hard_ceiling_budget_kernel_when_limits_present(monkeypatch, tmp_path):
-    """Invariants: When has_hard_ceiling is True, AgentRunState retains bounded=True and RunAdmission."""
+    """Invariants: Hard ceilings bind API admission and never create a local SQLite journal."""
     setup_governed_runner(monkeypatch)
 
     db_path = tmp_path / "recovery.sqlite3"
@@ -268,7 +314,10 @@ def test_runner_preserves_hard_ceiling_budget_kernel_when_limits_present(monkeyp
         max_input_tokens=2000000,
         max_output_tokens=50000,
         max_total_tokens=3000000,
-        no_progress_limit=5,
+        # Why: This case checks the approved call/token ceiling, not the retired no-progress policy.
+        # How: Leave no-progress unset so fixture behavior cannot change the asserted budget boundary.
+        # Invariant: The test still enforces the explicit hard model-call and token limits above.
+        no_progress_limit=None,
     ))
 
     api = GovernedRunnerApi()
@@ -282,10 +331,36 @@ def test_runner_preserves_hard_ceiling_budget_kernel_when_limits_present(monkeyp
     assert len(api.admissions) >= 1
     assert len(api.consumes) >= 1
     assert len(model.calls) >= 1
+    # Why: This fixture may still use the same file for legacy telemetry compatibility.
+    # How: Assert the run-budget tables themselves were never created by the production runner.
+    # Invariant: M2 removes the SQLite safety-budget authority, independent of unrelated test fixtures.
+    if db_path.exists():
+        with sqlite3.connect(db_path) as database:
+            names = {row[0] for row in database.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        assert "inference_budgets" not in names
+        assert "inference_attempts" not in names
 
     # Direct observation of bounded=True and RunAdmission during model execution:
     assert len(model.observed_states) >= 1, "Must have recorded context state during model invocation"
     for turn_idx, obs in enumerate(model.observed_states):
         assert obs["bounded"] is True, f"Turn {turn_idx}: AgentRunState.bounded must be True under hard ceiling"
-        assert obs["is_run_admission"] is True, f"Turn {turn_idx}: AgentRunState.admission must be an instance of RunAdmission under hard ceiling"
+        assert obs["is_run_admission"] is True, f"Turn {turn_idx}: AgentRunState.admission must use the API under hard ceiling"
         assert obs["admission"] is not None, f"Turn {turn_idx}: admission object must be populated"
+
+
+def test_runner_api_outage_before_run_budget_init_dispatches_zero_model_calls(monkeypatch, tmp_path):
+    """A missing durable run-budget ACK cannot be replaced by a local SQLite reservation."""
+    setup_governed_runner(monkeypatch)
+    monkeypatch.setattr("rule_set_preparation.runner.resolve_workload_limits", lambda scope: WorkloadBudgetLimits(
+        max_model_calls=1, max_input_tokens=2_000_000, max_output_tokens=50_000,
+        max_total_tokens=3_000_000, no_progress_limit=None,
+    ))
+    api = GovernedRunnerApi(run_budget_error=ConnectionError("NestJS unavailable"))
+    model = GovernedRunnerModel()
+    with isolated_test_scripted_models():
+        register_test_scripted_model(model, "primary", credential_salt="0" * 64)
+        with pytest.raises(PaidAdmissionError, match="DURABILITY"):
+            run_rule_set_preparation(api, RUN_ID, work_dir=tmp_path, model=model)
+    assert model.calls == []
+    assert api.admissions == []
+    assert api.consumes == []

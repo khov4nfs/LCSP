@@ -704,6 +704,91 @@ export type PagesMessages = {
         EXCEPTION: string;
         CROSS_REFERENCE: string;
       };
+      backToPreparationCatalog: string;
+      regenerationHint: string;
+      reviewLegalExcerpts: string;
+      groupingSummaryTitle: string;
+      originalTextUnavailableInline: string;
+      openSourceVersion: string;
+      unsupportedRuleReviewDecisions: string;
+    };
+    views: {
+      ruleSets: string;
+      prepareRules: string;
+      recoveryHistory: string;
+      governance: string;
+    };
+    prepareRulesCta: string;
+    jumpToPreparations: string;
+    jumpToVersions: string;
+    versionFilters: {
+      searchPlaceholder: string;
+      allStatuses: string;
+      allSources: string;
+      actionColumn: string;
+      showingCount: string;
+      previous: string;
+      next: string;
+      pageOf: string;
+      noMatchingVersions: string;
+      breadcrumbTitle: string;
+      approvedHistorical: string;
+    };
+    recovery: {
+      latestRunLabel: string;
+      runDetailTitle: string;
+      runDetailDescription: string;
+      completedRetained: string;
+      openRecovery: string;
+      openRunDetail: string;
+      viewPreparedRules: string;
+      retryFailed: string;
+      resumeRun: string;
+      cancelRun: string;
+      actionsColumn: string;
+      countsSummary: string;
+      noActiveRecoveryNeeded: string;
+      authorityNotice: string;
+    };
+    reactivation: {
+      action: string;
+      title: string;
+      description: string;
+      activeVersionLabel: string;
+      targetVersionLabel: string;
+      targetEligibleDescription: string;
+      historicalRetainedNotice: string;
+      versionHistoryTitle: string;
+      currentActiveTag: string;
+      historicalTag: string;
+      confirmButton: string;
+      confirming: string;
+      reasonLabel: string;
+      reasonContainment: string;
+      attestationLabel: string;
+      successTitle: string;
+      successDescription: string;
+      transitionReceipt: string;
+      previousActiveLabel: string;
+      cannotReactivateNoActive: string;
+      cannotReactivatePrepRunning: string;
+      backToRuleSets: string;
+      refreshReview: string;
+      errors: {
+        confirmationRequired: string;
+        targetNotFound: string;
+        targetNotEligible: string;
+        expectedActiveMismatch: string;
+        noActiveRuleSet: string;
+        targetAlreadyActive: string;
+        integrityInvalid: string;
+        preparationInProgress: string;
+        requestInvalid: string;
+        conflict: string;
+        zeroRulesNotEligible: string;
+        staleReviewContext: string;
+        generic: string;
+      };
     };
   };
   assessmentConversation: {
@@ -847,6 +932,38 @@ export type PagesMessages = {
       technicalTask: string;
       technicalInvocation: string;
       technicalNoEvents: string;
+      technicalTokens: string;
+      technicalResultCount: string;
+      technicalIdentifiers: string;
+      technicalUnknownActivity: string;
+      technicalGeneralSteps: string;
+      technicalRuleGroup: string;
+      technicalRuleGroupGeneric: string;
+      technicalTaskGroup: string;
+      technicalGroupSteps: string;
+      technicalGroupActive: string;
+      technicalGroupDone: string;
+      technicalTargetLabel: string;
+      technicalCopyId: string;
+      technicalCopied: string;
+      technicalCopyFailed: string;
+      technicalEventTypes: {
+        EVIDENCE_ACCEPTED: string;
+      };
+      technicalOutcomes: {
+        FAILED: string;
+        TRUNCATED: string;
+      };
+      technicalToolCategories: {
+        LIST_FILES: string;
+        FIND_FILES: string;
+        SEARCH_TEXT: string;
+        READ_FILE: string;
+        SEARCH_CODE_GRAPH: string;
+        TRACE_CALL_PATH: string;
+        REPOSITORY_ARCHITECTURE: string;
+        OTHER: string;
+      };
       steps: {
         FACT: string;
         RULE: string;
@@ -942,6 +1059,9 @@ export type PagesMessages = {
       copyPath: string;
       searchScopes: string;
       searchResults: string;
+      searchScopeWholeRepository: string;
+      searchQueryLabel: string;
+      searchEmptyQueries: string;
       rawLegalRuleExpand: string;
       rawLegalRuleCollapse: string;
       citationPinnedStatus: string;
@@ -1005,14 +1125,6 @@ export type PagesMessages = {
       applicableEvidenceSummary: string;
       applicableEvidenceSummaryOne: string;
       applicableEvidenceSummaryNone: string;
-      stepFlow: {
-        rule: string;
-        applicability: string;
-        obligation: string;
-        assessment: string;
-        evidence: string;
-        conclusion: string;
-      };
       synthesis: {
         step1Title: string;
         step2Title: string;
@@ -1028,6 +1140,7 @@ export type PagesMessages = {
       finalizing: string;
       blocked: string;
       cancelled: string;
+      completed: string;
       titles: {
         PAUSED: string;
         RESUMED: string;
@@ -1035,6 +1148,8 @@ export type PagesMessages = {
         BLOCKED: string;
         FAILED: string;
         CANCELLED: string;
+        SUCCEEDED: string;
+        FAILED_MANY: string;
       };
       hints: {
         PAUSED: string;
@@ -1042,6 +1157,7 @@ export type PagesMessages = {
         BLOCKED: string;
         FAILED: string;
         CANCELLED: string;
+        FAILED_SUPERSEDED: string;
       };
       pills: {
         PAUSED: string;
@@ -1056,6 +1172,17 @@ export type PagesMessages = {
         REQUIRED_RUNTIME_INPUT_UNAVAILABLE: string;
         COMPLIANCE_RULE_SET_UNAVAILABLE: string;
         REPOSITORY_SNAPSHOT_UNAVAILABLE: string;
+      };
+      failureReasons: {
+        MODEL_PROVIDER_UNAVAILABLE: string;
+        MODEL_CALL_FAILED: string;
+        REPOSITORY_INDEX_FAILED: string;
+        REPOSITORY_SANDBOX_UNAVAILABLE: string;
+        USAGE_RECORDING_FAILED: string;
+        PLATFORM_INTEGRITY_ERROR: string;
+        CHECKPOINT_NOT_AUTHORIZED: string;
+        CAPACITY_UNAVAILABLE: string;
+        INTERNAL_ERROR: string;
       };
     };
     completion: {
@@ -4413,6 +4540,8 @@ export type PagesMessages = {
       detailApplicableSummaryOne: string;
       detailApplicableSummaryNone: string;
       detailStepOriginal: string;
+      /** Disclosure for additional pinned Findings citations. */
+      additionalLegalSources: string;
       detailStepWhy: string;
       detailStepEvidence: string;
       detailExcerptLabel: string;
@@ -4450,6 +4579,8 @@ export type PagesMessages = {
       completedCount: string;
       requiredTitle: string;
       relatedObligation: string;
+      /** Customer-facing fallback when the pinned catalog has no display title. */
+      untitledObligation: string;
       whyWeAsk: string;
       yourAnswer: string;
       statusAnswered: string;

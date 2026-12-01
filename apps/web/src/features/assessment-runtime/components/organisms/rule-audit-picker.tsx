@@ -9,6 +9,7 @@ import {
   AUTHORED_LOCALIZATION_READINESS_STATES,
   RULE_AUDIT_SCOPE_MODES,
   RULE_AUDIT_STATUSES,
+  ruleAuditAllowsNewRequest,
   ruleAuditExportMetadataSchema,
 } from "@lcsp/contracts/assessment-domain";
 import { Button } from "@/components/ui/button";
@@ -235,8 +236,9 @@ export function RuleAuditPicker({
     data.total > 0 &&
     data.excludedRuleCount === 0 &&
     data.localizationState === AUTHORED_LOCALIZATION_READINESS_STATES.READY &&
+    // A failed or cancelled run no longer locks the picker; the customer may start a new scope instead of retrying.
     (!data.latestRequestId ||
-      data.latestRequestStatus === RULE_AUDIT_STATUSES.COMPLETED);
+      ruleAuditAllowsNewRequest(data.latestRequestStatus));
   // Figma 77: the progress view shows only the run (progress + current run); Figma 76 is the selection view.
   // A new audit still cannot start mid-run because `canStart` stays false until the request completes.
   const tracking =

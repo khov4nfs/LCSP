@@ -84,6 +84,27 @@ REHEARSAL_MODEL_ROUTES = {
 def _setup_routes(monkeypatch):
     monkeypatch.setenv("ANTHROPIC_API_KEY", "offline-anthropic-key")
     monkeypatch.setenv("GOOGLE_API_KEY", "offline-google-key")
+    # Why: every rehearsal uses the production encrypted recovery boundary before consume.
+    # How: supply a deterministic test key while the mock API stores only ciphertext.
+    # Invariant: provider dispatch still requires a durable server-issued admission.
+    monkeypatch.setenv("WORKER_ENVELOPE_ENCRYPTION_KEY", "62" * 32)
+    from middleware.api_capability_recovery import ApiCapabilityRecoveryStore
+    from middleware.envelope_encryption import WorkerEnvelopeKeyring
+    from middleware.usage_metering import UsageMeteringMiddleware
+    from tools.common.capabilities.platform import api_client
+
+    def _recovery_store(middleware):
+        # Why: these isolated tests patch the API client but do not configure server credentials.
+        # How: bind the encrypted API recovery adapter to that same patched client.
+        # Invariant: missing durable recovery remains fail-closed in production.
+        if getattr(middleware, "_recovery_store", None) is None:
+            middleware._recovery_store = ApiCapabilityRecoveryStore(
+                api_client.WorkerApiClient("http://rehearsal.invalid", "offline-key"),
+                WorkerEnvelopeKeyring.from_env(),
+            )
+        return middleware._recovery_store
+
+    monkeypatch.setattr(UsageMeteringMiddleware, "_get_recovery_store", _recovery_store)
     use_model_routes(monkeypatch, REHEARSAL_MODEL_ROUTES)
 
 
@@ -141,6 +162,9 @@ class MockWorkerApiClient:
     """Mock WorkerApiClient tracking the exact chronological order of admission and consume events."""
 
     def __init__(self, timeline: list[str] | None = None):
+        from test_api_capability_recovery_store import MemoryRecoveryApi
+
+        self.recovery_api = MemoryRecoveryApi()
         self.timeline = timeline if timeline is not None else []
         self.admission_requests: list[dict[str, Any]] = []
         self.consume_requests: list[dict[str, Any]] = []
@@ -152,6 +176,30 @@ class MockWorkerApiClient:
         self.consume_fail_status = 422
         self.consume_fail_code = "BILLING_ADMISSION_CAPABILITY_MISMATCH"
         self.fail_consume_on_attempt: int | None = None
+
+    def recovery_operation(self, payload: dict) -> dict:
+        # Why: rehearsal must retain the capability before consume without worker SQLite.
+        # How: reuse the in-memory NestJS recovery contract fake.
+        # Invariant: the physical provider call only follows a successful CAS consume.
+        return self.recovery_api.recovery_operation(payload)
+
+    def settle_invocation_usage(self, payload: dict) -> dict:
+        # Why: completed rehearsal calls must close their admission after the provider reply.
+        # How: record settlement through the same test API fake.
+        # Invariant: no local-only usage delivery replaces billable settlement.
+        return self.recovery_api.settle_invocation_usage(payload)
+
+    def post_settled_usage(self, _payload: object) -> None:
+        # Why: the active localization run also commits non-billable attempt telemetry.
+        # How: acknowledge that separate telemetry channel without modifying admission order.
+        # Invariant: this callback never authorizes provider dispatch or replaces settlement.
+        return None
+
+    def cancel_invocation_admission(self, _payload: dict) -> dict:
+        # Why: a local pre-consume rejection must be closed explicitly in rehearsal.
+        # How: acknowledge cancellation on the mocked server lifecycle.
+        # Invariant: cancellation does not claim an in-flight invocation has zero usage.
+        return {"cancelled": True, "slotReleased": True}
 
     def request_invocation_admission(self, payload: dict) -> dict:
         self.timeline.append("request_admission")

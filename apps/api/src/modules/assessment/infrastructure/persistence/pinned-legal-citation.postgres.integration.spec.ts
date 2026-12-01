@@ -23,10 +23,13 @@ import {
   PreparationScopeReviewState,
   PrismaClient,
 } from "@prisma/client";
-import { execFileSync } from "node:child_process";
+import { execFile, execFileSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { delimiter, dirname, resolve } from "node:path";
+import { promisify } from "node:util";
 import "reflect-metadata";
 import {
   assertDedicatedTestDatabaseUrl,
@@ -327,8 +330,8 @@ describePostgres(
         });
       expect(v1ActivateRes.status).toBe(200);
 
-      // 3. Author catalog rule with BOTH art-20::cl-2 (duty) and art-20::cl-6 (exceptions),
-      //    preserving applicabilityConditions and exceptions, then approve, import, and activate.
+      // 3. Keep both duty and exception provisions in the selected Preparation input;
+      // the native worker submits the scripted control and its persisted result is activated.
       const catalogRes = await httpRequest(app)
         .post("/admin/legal-rule-catalog")
         .set("Authorization", `Bearer ${authorToken}`)
@@ -432,6 +435,22 @@ describePostgres(
         analysis: C.ASSESSMENT_RULE_IMPORT_DEFAULT_ANALYSIS,
         legalRequirements: importItem.legalRequirements,
         contextRelations: [],
+        // The provider-free model exercises the required worker output contract.
+        // This scripted check supplies no legal gold or independent semantic approval.
+        semanticValidation: {
+          status: C.SEMANTIC_VALIDATION_STATUSES.passed,
+          verifier: "DEEP_AGENT_SEMANTIC_VALIDATOR",
+          checks: [
+            {
+              assessmentRuleId: `${ruleId}:ar-1`,
+              legalRequirementId: `${ruleId}:req-1`,
+              verdict: C.SEMANTIC_VALIDATION_VERDICTS.grounded,
+              rationale:
+                "Scripted integration control for the pinned duty and exception citations.",
+              sourceRefs: [cl2Ref, cl6Ref],
+            },
+          ],
+        },
         assessmentRules: importItem.assessmentRules.map((rule) => ({
           investigationGoals: [],
           startingNodeTypes: [],
@@ -508,24 +527,97 @@ describePostgres(
         PreparationScopeReviewState.APPROVED,
       );
 
-      const importRes = await httpRequest(app)
-        .post(`/admin/legal-rule-catalog/${catalog.id}/assessment-rules/import`)
+      const selectionInput = C.legalRuleSelectionSchema.parse({
+        catalogVersionId: catalog.id,
+        expectedRevision: savedRule.catalogRevision,
+        mode: C.LEGAL_RULE_SELECTION_MODES.EXPLICIT,
+        filters: { search: "" },
+        ruleIds: [ruleId],
+      });
+      const selectionRes = await httpRequest(app)
+        .post("/admin/legal-rule-catalog/selections")
+        .set("Authorization", `Bearer ${authorToken}`)
+        .send(selectionInput);
+      // Report the serialized HTTP response when the pinned selection cannot be created.
+      if (selectionRes.status !== 201) {
+        throw new Error(
+          `Official-source selection rejected (${selectionRes.status}): ${selectionRes.text}`,
+        );
+      }
+      const selection = C.legalRuleSelectionResultSchema.parse(
+        successBody(selectionRes),
+      );
+      const startRes = await httpRequest(app)
+        .post("/admin/legal-rule-catalog/preparations")
         .set("Authorization", `Bearer ${authorToken}`)
         .send({
-          schemaVersion: C.ASSESSMENT_RULE_IMPORT_SCHEMA_VERSION,
-          catalogVersionId: catalog.id,
-          expectedCatalogRevision: savedRule.catalogRevision,
-          legalSourceVersionId: v1Source.id,
-          dryRun: false,
-          items: [importItem],
-          excludedItems: [],
+          selectionId: selection.selectionId,
+          idempotencyKey: randomUUID(),
         });
-      expect(importRes.status).toBe(200);
-      const imported = successBody<C.AssessmentRuleImportResult>(importRes);
-      const importedRuleResult = imported.imported.find(
-        (item) => item.ruleId === ruleId,
+      // The dispatch failure needs the same HTTP-level diagnostic as selection.
+      if (startRes.status !== 202) {
+        throw new Error(
+          `Native Preparation dispatch rejected (${startRes.status}): ${startRes.text}`,
+        );
+      }
+      const batch = C.preparationRuleBatchSchema.parse(successBody(startRes));
+      expect(batch.items).toHaveLength(1);
+      const candidate = batch.items[0];
+
+      // A loopback listener lets the provider-free native worker claim and complete via real HTTP.
+      // Keep the source-bound packet ephemeral and ambient provider settings outside the fixture.
+      await app.listen(0, "127.0.0.1");
+      const deepagentsDir = resolve(process.cwd(), "../../deepagents");
+      const fixtureDir = await mkdtemp(resolve(tmpdir(), "lcsp-p10-"));
+      try {
+        const packetPath = resolve(fixtureDir, "scripted-output.json");
+        await writeFile(packetPath, JSON.stringify(ruleOutput), {
+          mode: 0o600,
+        });
+        await promisify(execFile)(
+          resolve(deepagentsDir, ".venv/bin/python"),
+          [
+            resolve(deepagentsDir, "tests/vertical/selected_preparation.py"),
+            await app.getUrl(),
+            WORKER_KEY,
+            candidate.preparationRunId,
+            "official-p10",
+            "SUCCEEDED",
+            packetPath,
+          ],
+          {
+            cwd: dirname(deepagentsDir),
+            env: {
+              PATH: process.env.PATH,
+              PYTHONUTF8: "1",
+              PYTHONPATH: [deepagentsDir, resolve(deepagentsDir, "tests")].join(
+                delimiter,
+              ),
+            },
+            timeout: 45000,
+          },
+        );
+      } finally {
+        await rm(fixtureDir, { recursive: true, force: true });
+      }
+      const historyRes = await httpRequest(app)
+        .get(`/admin/legal-rule-catalog/rules/${ruleId}/results`)
+        .set("Authorization", `Bearer ${authorToken}`);
+      expect(historyRes.status).toBe(200);
+      const history = C.preparationRuleHistorySchema.parse(
+        successBody(historyRes),
       );
-      expect(importedRuleResult?.resultId).toBeTruthy();
+      expect(history.currentResultId).toBe(candidate.resultId);
+      const prepared = history.results[0];
+      // The persisted worker result supplies the activation input and both exact legal references.
+      expect(prepared.preparationRunId).toBe(candidate.preparationRunId);
+      expect(prepared.input.legalSourceVersionId).toBe(v1Source.id);
+      expect(
+        prepared.input.citations.map(({ contentSha256 }) => contentSha256),
+      ).toEqual([cl2Ref.contentSha256, cl6Ref.contentSha256]);
+      expect(prepared.output?.legalRequirements[0]?.exceptions).toEqual(
+        importItem.legalRequirements[0]?.exceptions,
+      );
 
       const activateRuleSetRes = await httpRequest(app)
         .post(
@@ -538,8 +630,8 @@ describePostgres(
           results: [
             {
               ruleId,
-              resultId: importedRuleResult!.resultId,
-              revision: importedRuleResult!.revision,
+              resultId: candidate.resultId,
+              revision: candidate.revision,
             },
           ],
         });
@@ -1341,6 +1433,20 @@ describePostgres(
         (rootOutboxAfterResume[0]?.payload as { assessmentId?: string })
           ?.assessmentId,
       ).toBe(assessmentId);
+      // Emit test-owned identities only so subsequent verification can correlate the source, worker result, and assessment pins.
+      console.info(
+        "LCSP_P10_OFFICIAL_NATIVE",
+        JSON.stringify({
+          sourceVersionId: v1Source.id,
+          sourceSha256: pdfDigest,
+          preparationRunId: prepared.preparationRunId,
+          preparationResultId: prepared.id,
+          ruleSetVersionId: activatedRuleSet.ruleSetVersionId,
+          assessmentId,
+          repositorySnapshotId: seededSnapshot.id,
+          repositoryCommit: seededSnapshot.commitSha,
+        }),
+      );
     }, 60_000);
   },
 );

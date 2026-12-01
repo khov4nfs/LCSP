@@ -13,6 +13,7 @@ import hashlib
 import json
 import re
 import threading
+import time
 import uuid
 from dataclasses import dataclass, field, fields
 from typing import Any, Literal
@@ -26,6 +27,7 @@ from assessment_root.client import AssessmentApiError, AssessmentRuntimeClient
 from assessment_root.learning import retrieve_shared_heuristics
 from assessment_root.skills import list_skills, load_skill
 from assessment_root.tool_contracts import describe_tool
+from middleware.redaction import redact_string
 from tools.common.capabilities.platform.repository_sandbox import (
     repository_pins_from_context,
     repository_set_digest,
@@ -144,6 +146,57 @@ def _is_truncated(text: str) -> bool:
     )
 
 
+# Mirrors ASSESSMENT_ACTIVITY_DETAIL_LIMITS.MAX_RESULT_COUNT in packages/contracts; the API drops larger values.
+_TOOL_RESULT_COUNT_CAP = 1_000_000
+# Mirrors ASSESSMENT_ACTIVITY_DETAIL_LIMITS.MAX_TARGET_LENGTH in packages/contracts; the API re-truncates and scrubs.
+_ACTIVITY_TARGET_MAX_LENGTH = 160
+# The one argument per tool that names what the step looked at; first non-empty string wins.
+_ACTIVITY_TARGET_ARGUMENTS = {
+    "read_file": ("file_path", "path"),
+    "ls": ("path",),
+    "glob": ("pattern",),
+    "grep": ("pattern",),
+    "search_code_text": ("pattern",),
+}
+
+
+def _activity_target(tool: str, args: Any) -> str | None:
+    """Business purpose:
+    Name what one repository step looked at (a file path or search text) in a form that is safe to stream to the customer timeline.
+
+    Business rules:
+    - Only file and text-search tools have a target; graph, architecture, delegation and unknown tools never do.
+    - The target is a single line of at most 160 characters. A match in the runner's credential redactor excludes the whole target, and the API independently validates what it stores.
+    - No other argument and no tool output is ever read.
+
+    Execution flow:
+    1. Look up the argument names for the tool and return nothing when the arguments are not a mapping.
+    2. Collapse whitespace of the first non-empty string argument to single spaces.
+    3. Drop recognized credentials before truncating to the maximum length with a trailing ellipsis.
+
+    Failure cases:
+    - Missing, empty, whitespace-only, non-string or sensitive arguments yield no target; the step can still be published.
+
+    Side effects:
+    - Pure: it reads its input and returns a string; nothing is published or stored.
+    """
+    if not isinstance(args, dict):
+        return None
+    for name in _ACTIVITY_TARGET_ARGUMENTS.get(tool, ()):
+        value = args.get(name)
+        if not isinstance(value, str):
+            continue
+        text = " ".join(value.split())
+        if text:
+            # Check the whole value before truncation and before the stream redactor strips evidence of a match.
+            if redact_string(text) != text:
+                return None
+            if len(text) <= _ACTIVITY_TARGET_MAX_LENGTH:
+                return text
+            return text[: _ACTIVITY_TARGET_MAX_LENGTH - 1] + "…"
+    return None
+
+
 class SearchTrace(BaseCallbackHandler):
     """Records search/read operations actually executed by the Root and its task descendants.
 
@@ -154,6 +207,7 @@ class SearchTrace(BaseCallbackHandler):
     def __init__(self) -> None:
         self._lock = threading.Lock()
         self._open: dict[str, dict[str, Any]] = {}
+        self._started: dict[str, float] = {}
         self.entries: list[dict[str, Any]] = []
         self.dropped_entries = 0
 
@@ -165,16 +219,53 @@ class SearchTrace(BaseCallbackHandler):
             self.entries.append(entry)
 
     def on_tool_start(self, serialized, input_str, *, run_id, inputs=None, **kwargs):  # noqa: ANN001
+        """Business purpose:
+        Remember when a repository search/read tool call began so its duration can be shown to the customer.
+
+        Business rules:
+        - Only search and read tools are traced; arguments stay inside the in-process trace; only the bounded file path or search text is later published as the target.
+        - The start time is kept apart from the trace entries so coverage and expansion audits are unchanged.
+
+        Execution flow:
+        1. Ignore tools outside the search/read sets.
+        2. Record the open trace entry and a monotonic start time under the call's run id.
+
+        Failure cases:
+        - Untraced tools are skipped silently; no error is raised into the agent run.
+
+        Side effects:
+        - Mutates the in-process open-call maps under the trace lock; nothing is published or persisted.
+        """
         name = (serialized or {}).get("name") or kwargs.get("name")
         if name not in _SEARCH_TOOLS and name not in _READ_TOOLS:
             return
         args = inputs if isinstance(inputs, dict) else {}
         with self._lock:
             self._open[str(run_id)] = {"tool": name, "args": args, "input": str(input_str)[:300]}
+            self._started[str(run_id)] = time.monotonic()
 
     def on_tool_end(self, output, *, run_id, **kwargs):  # noqa: ANN001
+        """Business purpose:
+        Record a finished repository tool call and tell the customer how it ended, how long it took and how many results it returned.
+
+        Business rules:
+        - A result is FAILED when the Codebase Memory text reports unavailability, TRUNCATED when it carries affirmative truncation metadata, otherwise COMPLETED.
+        - Published data is limited to the outcome, a capped result count, a duration and a bounded file path or search text; never other arguments or source text.
+
+        Execution flow:
+        1. Close the open call and read its start time; unknown calls are ignored.
+        2. Measure the result count, truncation and failure from the output.
+        3. Store the trace entry, then publish one TOOL_RESULT event with the outcome status.
+
+        Failure cases:
+        - A call with no recorded start time publishes without a duration; an unknown call publishes nothing.
+
+        Side effects:
+        - Appends to the trace and publishes one best-effort stream event; no API state is written here.
+        """
         with self._lock:
             entry = self._open.pop(str(run_id), None)
+            started = self._started.pop(str(run_id), None)
         if entry is None:
             return
         content = getattr(output, "content", output)
@@ -192,22 +283,68 @@ class SearchTrace(BaseCallbackHandler):
             " is unavailable:" in text or " failed:" in text
         )
         self.record(entry)
-
-        if not entry["failed"]:
-            from orchestration.agent_stream import publish_agent_stream_event
-
-            publish_agent_stream_event(
-                "TOOL_RESULT", tool_name=entry["tool"],
-                tool_call_id=str(run_id), status="COMPLETED",
-            )
+        status = "FAILED" if entry["failed"] else "TRUNCATED" if entry["truncated"] else "COMPLETED"
+        self._publish_result(entry, run_id, started, status)
 
     def on_tool_error(self, error, *, run_id, **kwargs):  # noqa: ANN001
+        """Business purpose:
+        Record a repository tool call that raised, so the customer can see the step failed.
+
+        Business rules:
+        - The error text and type are never published; only the FAILED outcome, a zero result count, the duration and the bounded target.
+
+        Execution flow:
+        1. Close the open call and read its start time; unknown calls are ignored.
+        2. Mark the trace entry failed with zero results and store it.
+        3. Publish one TOOL_RESULT event with status FAILED.
+
+        Failure cases:
+        - An unknown call publishes nothing; a missing start time omits the duration.
+
+        Side effects:
+        - Appends to the trace and publishes one best-effort stream event.
+        """
         with self._lock:
             entry = self._open.pop(str(run_id), None)
+            started = self._started.pop(str(run_id), None)
         if entry is None:
             return
         entry.update(resultCount=0, truncated=False, failed=True)
         self.record(entry)
+        self._publish_result(entry, run_id, started, "FAILED")
+
+    def _publish_result(self, entry: dict[str, Any], run_id: Any, started: float | None, status: str) -> None:
+        """Business purpose:
+        Publish the customer-safe summary of one finished tool call.
+
+        Business rules:
+        - Status uses the shared activity-outcome values COMPLETED, TRUNCATED and FAILED.
+        - The result count is capped at the contract maximum; the duration is whole milliseconds measured on a monotonic clock.
+        - A bounded target (file path or search text) is added only for file and text-search tools.
+
+        Execution flow:
+        1. Build the bounded data block from the entry's result count and the elapsed time.
+        2. Emit TOOL_RESULT with the tool name, call id, status and data.
+
+        Failure cases:
+        - Publishing is best-effort: with no active stream session the helper does nothing.
+
+        Side effects:
+        - Emits one live stream event; no persistence happens in this process.
+        """
+        from orchestration.agent_stream import publish_agent_stream_event
+
+        count = max(0, int(entry.get("resultCount") or 0))
+        data: dict[str, int | str] = {"result_count": min(count, _TOOL_RESULT_COUNT_CAP)}
+        if started is not None:
+            data["duration_ms"] = max(0, int((time.monotonic() - started) * 1000))
+        target = _activity_target(str(entry["tool"]), entry.get("args"))
+        if target is not None:
+            data["target"] = target
+        publish_agent_stream_event(
+            "TOOL_RESULT", tool_name=entry["tool"],
+            tool_call_id=str(run_id), status=status, data=data,
+        )
 
     def snapshot_and_reset(self) -> tuple[list[dict[str, Any]], int]:
         with self._lock:
@@ -265,6 +402,7 @@ class RootRun:
     # (legalRequirementId, kind, index) -> legal source text, per rule, for anchoring findings and questions.
     rule_elements: dict[str, dict[tuple[str, str, int], str]] = field(default_factory=dict)
     response_language: str = "en"
+    tenant_id: str | None = None
     prompt_manifest: dict[str, Any] | None = None
     # Actual registered graph tool names observed on each Root invocation (distinguishes delegation arms).
     runtime_tool_inventory: list[str] = field(default_factory=list)
@@ -400,17 +538,29 @@ class RootRun:
                     or any(not isinstance(rule_id, str) or not rule_id for rule_id in audit_request["selectedRuleIds"])):
                 raise RuntimeError("audit request metadata does not define an authorized rule scope")
         source_path_prefix = validate_source_path_prefix(context.get("sourcePathPrefix"))
+        if context.get("assessmentId") is not None and context.get("assessmentId") != self.assessment_id:
+            raise RuntimeError("assessment context identity does not match the Root execution")
+        incoming_tenant = context.get("tenantId") or context.get("workspaceId") or context.get("ownerId")
+        if incoming_tenant is not None and (not isinstance(incoming_tenant, str) or not incoming_tenant.strip()):
+            raise RuntimeError("assessment tenant scope metadata is malformed")
+        if self.tenant_id is not None and incoming_tenant != self.tenant_id:
+            raise RuntimeError("assessment tenant scope changed within the Root execution")
+        if incoming_tenant is not None:
+            self.tenant_id = str(incoming_tenant).strip()
         if self.pins and self.source_path_prefix != source_path_prefix:
             raise RuntimeError("assessment source scope changed within the Root execution")
-        self.source_path_prefix = source_path_prefix
-        self.case_revision = int(context["caseRevision"])
-        self.audit_request = audit_request
-        self._adopt_repository_set(context)
-        self.pins = {
+        new_pins = {
             "ruleSetVersionId": context["ruleSetVersionId"],
             "repositorySnapshotId": context["repositorySnapshotId"],
             "repositoryCommit": context["repositoryCommit"],
         }
+        if self.pins and any(self.pins.get(key) != val for key, val in new_pins.items()):
+            raise RuntimeError("assessment pins changed within the Root execution")
+        self.source_path_prefix = source_path_prefix
+        self.case_revision = int(context["caseRevision"])
+        self.audit_request = audit_request
+        self._adopt_repository_set(context)
+        self.pins = new_pins
         if self.repository_set_digest:
             self.pins["repositorySetDigest"] = self.repository_set_digest
         for row in context.get("coverage", []):

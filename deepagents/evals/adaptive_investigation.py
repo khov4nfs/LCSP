@@ -3541,7 +3541,7 @@ def run_p18_adaptive_ablation(
 
     Execution flow:
     1. Enforce P18 LIVE kill switch (and LIVE preflight if ever enabled in future).
-    2. Compute full Git/script/fixture/corpus/bundle provenance.
+    2. Compute full Git/script/fixture/legal-source/bundle provenance.
     3. Execute FIXED_BASELINE and ADAPTIVE_REACT arms via `run_benchmark`.
     4. Compute behavioral & confusion metrics, promotion gate, and export JSON/Markdown reports.
 

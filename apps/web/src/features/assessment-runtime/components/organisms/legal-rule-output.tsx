@@ -11,7 +11,10 @@ import {
 import { useActiveLegalLibraryQuery } from "@/lib/api/legal-source-queries";
 import { useRuleAuditCatalogQuery } from "@/lib/api/rule-audit-queries";
 import { cn } from "@/lib/utils";
-import { RULE_DECISION_COMPLIANCE_OUTCOMES } from "@lcsp/contracts/assessment";
+import {
+  RULE_DECISION_COMPLIANCE_OUTCOMES,
+  RULE_DECISION_CRITERION_OUTCOMES,
+} from "@lcsp/contracts/assessment";
 import type { AssessmentRepositorySetup } from "@lcsp/contracts/assessment-domain";
 import {
   AlertTriangleIcon,
@@ -31,7 +34,6 @@ import type { DecisionTurn } from "../../types/conversation.types";
 import { copy } from "../../utils/conversation-copy";
 import { buildLegalRulePresentationModel } from "../../utils/legal-rule-presentation";
 import { ComplianceReasoningSummary } from "../molecules/compliance-reasoning-summary";
-import { ComplianceStepFlow } from "../molecules/compliance-step-flow";
 import { EvidenceRelationshipViewer } from "../molecules/evidence-relationship-viewer";
 import { RawLegalRuleViewer } from "../molecules/raw-legal-rule-viewer";
 
@@ -113,18 +115,6 @@ export function LegalRuleOutput({ turn }: LegalRuleOutputProps) {
 
   const toggleSection = (section: ActiveDetailSection) => {
     setActiveSection((curr) => (curr === section ? null : section));
-  };
-
-  const handleSelectStep = (step: string) => {
-    const stepToSection: Record<string, ActiveDetailSection> = {
-      rule: "rawRule",
-      applicability: "applicability",
-      obligation: "applicability",
-      assessment: "synthesis",
-      evidence: "evidence",
-      conclusion: "synthesis",
-    };
-    setActiveSection(stepToSection[step] ?? "synthesis");
   };
 
   const handleNavigateToObligation = (criterionId?: string | null) => {
@@ -276,13 +266,6 @@ export function LegalRuleOutput({ turn }: LegalRuleOutputProps) {
               <InfoIcon className="size-5 text-status-warning shrink-0 mt-0.5" aria-hidden="true" />
             )}
             <div className="flex-1 space-y-1">
-              <div className="font-semibold text-sm text-foreground">
-                {isCompliant
-                  ? copy("decision.verdict.compliant")
-                  : isNonCompliant
-                    ? copy("decision.verdict.nonCompliant")
-                    : copy("decision.verdict.undetermined")}
-              </div>
               <p className="text-xs leading-relaxed text-muted-foreground whitespace-pre-wrap">
                 {model.compliance.rationale}
               </p>
@@ -293,7 +276,7 @@ export function LegalRuleOutput({ turn }: LegalRuleOutputProps) {
         {/* Quick Highlights: File code vi phạm, nghĩa vụ (scannable chips) */}
         <div className="flex flex-wrap items-center gap-2 text-xs">
           {primaryEvidence?.path ? (
-            <span className="inline-flex items-center gap-1.5 rounded-md border border-border/80 bg-muted/40 px-2.5 py-1 font-mono text-[11px] text-foreground">
+            <span className="inline-flex items-center gap-1.5 rounded-md border border-border/80 bg-muted/40 px-2.5 py-1 font-mono text-xs text-foreground">
               <FileCode2Icon
                 className="size-3 text-muted-foreground"
                 aria-hidden="true"
@@ -307,7 +290,7 @@ export function LegalRuleOutput({ turn }: LegalRuleOutputProps) {
             </span>
           ) : null}
 
-          <span className="inline-flex items-center gap-1.5 rounded-md border border-border/80 bg-muted/40 px-2.5 py-1 text-[11px] text-muted-foreground">
+          <span className="inline-flex items-center gap-1.5 rounded-md border border-border/80 bg-muted/40 px-2.5 py-1 text-xs text-muted-foreground">
             <ScaleIcon
               className="size-3 text-muted-foreground"
               aria-hidden="true"
@@ -321,11 +304,12 @@ export function LegalRuleOutput({ turn }: LegalRuleOutputProps) {
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-b border-border/60 py-2">
         <div
           className="flex flex-wrap items-center gap-1.5"
-          role="tablist"
+          role="group"
           aria-label={copy("decision.details")}
         >
           <Button
             type="button"
+            aria-expanded={activeSection === "evidence"}
             variant={activeSection === "evidence" ? "secondary" : "outline"}
             size="sm"
             onClick={() => toggleSection("evidence")}
@@ -349,6 +333,7 @@ export function LegalRuleOutput({ turn }: LegalRuleOutputProps) {
 
           <Button
             type="button"
+            aria-expanded={activeSection === "rawRule"}
             variant={activeSection === "rawRule" ? "secondary" : "outline"}
             size="sm"
             onClick={() => toggleSection("rawRule")}
@@ -368,6 +353,7 @@ export function LegalRuleOutput({ turn }: LegalRuleOutputProps) {
 
           <Button
             type="button"
+            aria-expanded={activeSection === "synthesis"}
             variant={activeSection === "synthesis" ? "secondary" : "outline"}
             size="sm"
             onClick={() => toggleSection("synthesis")}
@@ -387,6 +373,7 @@ export function LegalRuleOutput({ turn }: LegalRuleOutputProps) {
 
           <Button
             type="button"
+            aria-expanded={activeSection === "applicability"}
             variant={
               activeSection === "applicability" ? "secondary" : "outline"
             }
@@ -416,23 +403,6 @@ export function LegalRuleOutput({ turn }: LegalRuleOutputProps) {
           <span>{copy("decision.askAboutRule")}</span>
         </Button>
       </div>
-
-      {/* 3. 6-STEP VISUAL PIPELINE (Chu trình trực quan khép kín) */}
-      <ComplianceStepFlow
-        activeStep={
-          activeSection === "rawRule"
-            ? "rule"
-            : activeSection === "applicability"
-              ? "applicability"
-              : activeSection === "evidence"
-                ? "evidence"
-                : activeSection === "synthesis"
-                  ? "conclusion"
-                  : undefined
-        }
-        onSelectStep={handleSelectStep}
-        outcome={model.compliance.outcome}
-      />
 
       {/* 4. DETAIL DRAWERS (Chỉ bung mở khi người dùng bấm nút tương ứng) */}
       <div className="space-y-4">
@@ -602,8 +572,8 @@ export function LegalRuleOutput({ turn }: LegalRuleOutputProps) {
                 <ul className="flex flex-col gap-2">
                   {model.obligation.criteria.map((criterion, idx) => {
                     const isCritMet =
-                      criterion.outcome === "MET" ||
-                      criterion.outcome === "SATISFIED";
+                      criterion.outcome ===
+                      RULE_DECISION_CRITERION_OUTCOMES.MET;
                     return (
                       <li
                         key={idx}
@@ -617,7 +587,7 @@ export function LegalRuleOutput({ turn }: LegalRuleOutputProps) {
                           </span>
                           <Badge
                             variant={isCritMet ? "outline" : "destructive"}
-                            className="text-[11px] py-0 shrink-0"
+                            className="text-xs py-0 shrink-0"
                           >
                             {copy(`decision.outcomes.${criterion.outcome}`)}
                           </Badge>

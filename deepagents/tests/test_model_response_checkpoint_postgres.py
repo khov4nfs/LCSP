@@ -1,7 +1,6 @@
 """Live PostgreSQL evidence for Assessment Root paid-response checkpoint cleanup."""
 
 import os
-import sqlite3
 from datetime import datetime, timedelta, timezone
 from urllib.parse import urlparse
 from uuid import uuid4
@@ -12,11 +11,11 @@ from langchain.agents import create_agent
 from langchain.agents.middleware import AgentMiddleware
 from langchain_core.messages import AIMessage, HumanMessage, message_to_dict
 
-from middleware.capability_recovery import CapabilityRecoveryStore
-from middleware.envelope_encryption import WorkerEnvelopeKeyring
+from test_model_response_checkpoint_ack import _api_store
 from middleware.usage_metering import (
     AgentRoleMiddleware,
     AgentRunState,
+    UsageMeteringMiddleware,
     activate_agent_run_state,
     active_model_step_id,
 )
@@ -55,22 +54,23 @@ def test_live_postgres_model_checkpoint_ack_erases_only_durable_paid_response(
     tmp_path, monkeypatch, physical_marker, expected_rows,
 ):
     # Why: Mocked put_writes could miss a native Postgres serialization or acknowledgement difference.
-    # How: Run a real graph through MeasuredPostgresSaver and inspect both checkpoint and encrypted local store.
-    # Invariant: The answer survives in the native checkpoint while its temporary encrypted copy is removed.
+    # How: Run a real graph through MeasuredPostgresSaver and inspect both checkpoint and API recovery store.
+    # Invariant: The answer survives in the native checkpoint while its temporary encrypted API copy is removed.
     url = _dedicated_checkpoint_url()
     thread_id = f"checkpoint-paid-{uuid4()}"
     run_id = f"run-{uuid4()}"
     db_path = tmp_path / "recovery.db"
     monkeypatch.setenv("WORKER_RECOVERY_DB_PATH", str(db_path))
-    monkeypatch.setenv("WORKER_ENVELOPE_ENCRYPTION_KEY", "61" * 32)
-    store = CapabilityRecoveryStore(db_path, WorkerEnvelopeKeyring("v1", b"a" * 32))
+    store = _api_store(monkeypatch)
+    saved_step_ids = []
 
     class PersistPaidResponse(AgentMiddleware):
         def wrap_model_call(self, request, handler):
             response = handler(request)
-            response.result[0].additional_kwargs["_lcsp_physical_invocation_id"] = physical_marker
+            UsageMeteringMiddleware._stamp_physical_invocation_id(response, physical_marker)
+            saved_step_ids.append(active_model_step_id())
             store.record_model_response(
-                "adm-1", "inv-1", run_id, active_model_step_id(),
+                "adm-1", "inv-1", run_id, saved_step_ids[-1],
                 {"result": [message_to_dict(message) for message in response.result], "structured_response": None},
                 datetime.now(timezone.utc) + timedelta(hours=1),
             )
@@ -96,8 +96,9 @@ def test_live_postgres_model_checkpoint_ack_erases_only_durable_paid_response(
             saved = saver.get_tuple(config)
             assert saved is not None
             assert saved.checkpoint["channel_values"]["messages"][-1].content == "paid answer"
-        with sqlite3.connect(db_path) as connection:
-            assert connection.execute("SELECT COUNT(*) FROM model_response_recovery").fetchone()[0] == expected_rows
+        assert len(saved_step_ids) == 1
+        assert int(store.get_terminal_model_response_record(run_id, saved_step_ids[0]) is not None) == expected_rows
+        assert not db_path.exists()
         assert len(model.prompts) == 1
     finally:
         with psycopg.connect(url, autocommit=True) as connection:
@@ -106,14 +107,13 @@ def test_live_postgres_model_checkpoint_ack_erases_only_durable_paid_response(
 
 def test_failed_live_postgres_pending_write_retains_paid_response(tmp_path, monkeypatch):
     # Why: A failed native Postgres write is not a checkpoint acknowledgement.
-    # How: Close a real saver connection before the pending-write call and inspect local recovery.
+    # How: Close a real saver connection before the pending-write call and inspect API recovery.
     # Invariant: A database outage cannot erase the only durable copy of a paid answer.
     url = _dedicated_checkpoint_url()
     db_path = tmp_path / "recovery.db"
     monkeypatch.setenv("WORKER_RECOVERY_DB_PATH", str(db_path))
-    monkeypatch.setenv("WORKER_ENVELOPE_ENCRYPTION_KEY", "61" * 32)
-    store = CapabilityRecoveryStore(db_path, WorkerEnvelopeKeyring("v1", b"a" * 32))
-    message = AIMessage(content="paid", additional_kwargs={"_lcsp_physical_invocation_id": "inv-1"})
+    store = _api_store(monkeypatch)
+    message = AIMessage(content="paid", response_metadata={"_lcsp_physical_invocation_id": "inv-1"})
     store.record_model_response(
         "adm-1", "inv-1", "run-1", "graph-task:task-1",
         {"result": [message_to_dict(message)], "structured_response": None},
@@ -130,3 +130,4 @@ def test_failed_live_postgres_pending_write_retains_paid_response(tmp_path, monk
                 [("messages", [message])], "task-1", "~__pregel_pull, model",
             )
     assert store.get_terminal_model_response_record("run-1", "graph-task:task-1") is not None
+    assert not db_path.exists()

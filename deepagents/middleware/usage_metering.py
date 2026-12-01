@@ -29,8 +29,7 @@ from langchain_core.exceptions import ModelError
 from langchain_core.messages import BaseMessage, message_to_dict, messages_from_dict
 
 from middleware.token_fallback import model_protocol, model_provider
-from middleware.usage_recovery import enqueue_usage, record_usage_evidence, drain
-from middleware.paid_admission import RunAdmission, prepare_admitted_request
+from middleware.paid_admission import prepare_admitted_request
 from middleware.failure_policy import PaidAdmissionError
 from model_policy import (
     ResolvedModelConfig,
@@ -54,7 +53,6 @@ from orchestration.runtime_control import cancellable_async, cancellable_sync, p
 from provider_credentials import llm_provider_timeout_seconds
 from tools.common.capabilities.platform.api_client import WorkerApiClient, WorkerCallbackError
 from tools.common.capabilities.platform.callback_schemas import SettledUsagePayload
-from tools.common.capabilities.platform.config import resolve_usage_recovery_store_path
 from tools.common.capabilities.platform.logging import get_logger
 
 _MODEL_CALL_HEARTBEAT_SECONDS = 10.0
@@ -68,6 +66,10 @@ OUTPUT_EVALUATION_STATES: frozenset[str] = frozenset(
     {"ACCEPTED", "SCHEMA_INVALID", "DOMAIN_REJECTED", "NOT_EVALUATED"}
 )
 logger = get_logger(__name__)
+
+
+class DurableUsageCommitError(ModelError):
+    """Usage evidence could not be committed before a provider call, so the model is not dispatched."""
 
 
 class ModelContextWindowExceeded(RuntimeError):
@@ -198,7 +200,7 @@ class AgentRunState:
     assessment_id: str | None = None
     preparation_run_id: str | None = None
     api_client: WorkerApiClient | None = None
-    admission: RunAdmission | None = None
+    admission: Any = None
     bounded: bool = False
     # Why: A terminal ON settlement may empty the wallet on the final model call without another admission.
     # How: Carry the server-owned post-debit decision to Root's separate after_model checkpoint node.
@@ -231,16 +233,16 @@ class AgentRunState:
         Business purpose: Durably record observed provider-attempt status and numeric usage without storing prompts or error text.
 
         Business rules:
-        - Record only an assessment/preparation run or an explicitly configured journal scope.
+        - Record only an assessment/preparation run or an explicitly injected isolated journal scope.
         - Preserve one initial occurrence time per invocation, canonical runtime identity and provider-reported usage; unavailable usage stays absent.
         Execution flow:
         1. Resolve attempt time, provider/model identity and numeric usage.
-        2. Commit attempt evidence and enqueue API delivery in the existing recovery journal.
-        3. Try delivery when an API client is attached, retaining journal evidence on delivery failure.
+        2. Commit the attempt through NestJS; isolated legacy adapter tests may inject a local store.
+        3. Require the API acknowledgement before dispatch, without a silent local fallback.
         Failure cases:
-        - Durable commit failure raises ModelError to stop model replay; delivery failure logs only its error class and remains recoverable.
+        - Missing API client or failed acknowledgement raises ModelError before provider dispatch.
         Side effects:
-        - Writes usage/evidence journal records, may deliver usage to the API and caches first-attempt timestamps.
+        - Writes usage through NestJS, or to an explicitly injected isolated test journal; caches first-attempt timestamps.
         """
         if not (self.assessment_id or self.preparation_run_id or hasattr(self, "store")):
             return
@@ -254,14 +256,35 @@ class AgentRunState:
             failureClass=type(error).__name__ if error is not None else None,
             effectiveRuntimeModel=effective_runtime_model(agent_role or self.agent_role, provider, name, model_protocol(model), model_route_config(model)),
             occurredAt=started, **values)
-        path = getattr(self, "store", None) or resolve_usage_recovery_store_path()
+        if not hasattr(self, "store"):
+            # Why: The server's usage endpoint already commits one invocation idempotently in PostgreSQL.
+            # How: Require its acknowledgment before returning; only an injected test store uses the old journal.
+            # Invariant: A legacy environment switch cannot redirect production telemetry to worker SQLite.
+            if self.api_client is None:
+                raise ModelError("Durable usage commit failed; worker API client unavailable")
+            try:
+                self.api_client.post_settled_usage(payload)
+            except Exception as commit_error:
+                raise ModelError("Durable usage commit failed; stop without replaying the model") from commit_error
+            return
+        # Why: Production imports metering for every model call and must not load the old SQLite journal.
+        # How: Import journal operations only after an isolated caller injects a local store explicitly.
+        # Invariant: The default path above commits telemetry through the NestJS API before dispatch.
+        from legacy_sqlite.usage_recovery import enqueue_usage, record_usage_evidence, drain
+
+        path = getattr(self, "store", None)
+        if not isinstance(path, (str, os.PathLike)) or not str(path):
+            # Why: A null or malformed injected store must not resolve the environment's SQLite path.
+            # How: Reject it before opening the isolated journal adapter.
+            # Invariant: A worker with no concrete local test store can only use the API path above.
+            raise ModelError("Durable usage commit failed; isolated store path unavailable")
         try:
             record_usage_evidence(path, f"attempt:{self.run_id}:{invocation_id}:{status}", {
                 "event": "MODEL_ATTEMPT", **payload.model_dump(mode="json", exclude_none=True)})
             if self.api_client is not None:
                 enqueue_usage(path, payload)
         except Exception as commit_error:
-            raise ModelError("Durable usage commit failed; stop without replaying the model") from commit_error
+            raise DurableUsageCommitError("Durable usage commit failed; stop without replaying the model") from commit_error
         if self.api_client is not None:
             try:
                 drain(path, self.api_client)
@@ -1517,7 +1540,7 @@ class UsageMeteringMiddleware(AgentMiddleware):
         Failure cases:
         - Missing store or unsupported response fails closed with no terminal acknowledgment.
         Side effects:
-        - Writes encrypted customer response content to worker-local SQLite.
+        - Writes encrypted customer response ciphertext through NestJS in production.
         """
         # Why: LangGraph's checkpoint occurs only after this middleware returns.
         # How: Commit encrypted ciphertext synchronously before the server settlement call.
@@ -1544,18 +1567,19 @@ class UsageMeteringMiddleware(AgentMiddleware):
         Failure cases:
         - Missing store or conflicting tool-call identity raises and stops this response.
         Side effects:
-        - Writes worker-local durable causation rows for later evidence matching.
+        - Writes durable causation rows through the configured recovery adapter.
         """
         # Why: A logical model turn can emit multiple tool calls and can span physical retries.
         # How: Bind emitted tool_call IDs to the current server invocation before any evaluator sees them.
         # Invariant: A later DOMAIN_REJECTED verdict cannot guess its physical cause from model_turn alone.
-        from middleware.model_output_causation import record_physical_tool_call_causation
-
         run_id, _ = self._response_recovery_identity(request)
         store = self._get_recovery_store()
-        if store is None:
+        if store is None or not callable(getattr(store, "record_physical_tool_call_causation", None)):
+            # Why: A missing API causation method must not silently restore a worker-local SQLite authority.
+            # How: Reject the response before downstream evaluation instead of opening store.db_path.
+            # Invariant: Physical invocation origin is recorded only by a configured recovery adapter.
             raise PaidAdmissionError("CAPABILITY_RECOVERY_STORE_UNAVAILABLE", run_id)
-        record_physical_tool_call_causation(store.db_path, run_id, invocation_id, response)
+        store.record_physical_tool_call_causation(run_id, invocation_id, response)
 
     def _restore_terminal_model_response(self, request: Any, admission: dict[str, Any]) -> Any:
         """Business purpose: Return a previously paid answer after the server confirms terminal replay.
@@ -1570,7 +1594,7 @@ class UsageMeteringMiddleware(AgentMiddleware):
         Failure cases:
         - Any mismatch or missing terminal record rejects replay.
         Side effects:
-        - Reads encrypted worker-local SQLite; no provider call or new settlement.
+        - Reads encrypted recovery through NestJS in production; no provider call or new settlement.
         """
         # Why: A local terminal marker alone cannot prove current billing authority.
         # How: Compare it against a fresh server-issued SETTLED replay for the same physical invocation.
@@ -1647,20 +1671,20 @@ class UsageMeteringMiddleware(AgentMiddleware):
 
         Business rules:
         - Uses explicit injected instance if provided.
-        - Otherwise, initializes from WORKER_ENVELOPE_ENCRYPTION_KEY if set in environment.
-        - If unconfigured, returns None (graceful no-op for non-hardened environments).
+        - Otherwise, initializes the API-backed store; isolated legacy tests may select SQLite.
+        - Missing encryption key returns None and the paid boundary fails closed before consume.
         Execution flow:
         1. Return injected recovery store if set.
         2. Check for WORKER_ENVELOPE_ENCRYPTION_KEY environment variable.
-        3. If present, instantiate WorkerEnvelopeKeyring and CapabilityRecoveryStore.
+        3. If present, instantiate the worker keyring and API-backed recovery store.
         Failure cases:
         - Corrupted keyring or store startup errors log warning and fail closed for capability recovery.
         Side effects:
-        - May initialize worker-local SQLite database tables for capability recovery.
+        - May initialize an authenticated NestJS recovery API store; injected test stores are handled before this factory.
         """
-        # Why: Support dependency injection for tests while maintaining zero-config initialization from env in workers.
-        # How: Check instance attribute, then lazy load from keyring.from_env() and store.
-        # Invariants & Constraints: Key must be 32 bytes; fails closed on corrupt key.
+        # Why: A worker container replacement must not lose the paid recovery journal.
+        # How: Use the authenticated NestJS API for every uninjected store; tests may inject an isolated adapter.
+        # Invariants & Constraints: Missing key or API credentials fail closed before paid dispatch.
         if getattr(self, "_recovery_store", None) is not None:
             return self._recovery_store
         key = os.environ.get("WORKER_ENVELOPE_ENCRYPTION_KEY")
@@ -1668,10 +1692,20 @@ class UsageMeteringMiddleware(AgentMiddleware):
             return None
         try:
             from middleware.envelope_encryption import WorkerEnvelopeKeyring
-            from middleware.capability_recovery import CapabilityRecoveryStore
             keyring = WorkerEnvelopeKeyring.from_env()
-            db_path = os.environ.get("WORKER_RECOVERY_DB_PATH", ".data/worker_recovery.db")
-            self._recovery_store = CapabilityRecoveryStore(db_path, keyring)
+            # Why: A stale environment switch cannot strand paid evidence on a replaceable worker volume.
+            # How: Bind the authenticated API client (or active run's client) to one server-backed store.
+            # Invariant: SQLite remains an explicitly injected isolated test adapter only.
+            from middleware.api_capability_recovery import ApiCapabilityRecoveryStore
+            state = active_agent_run_state()
+            client = state.api_client if state and state.api_client else None
+            if client is None:
+                base_url = os.environ.get("LCSP_API_BASE_URL")
+                api_key = os.environ.get("LCSP_WORKER_API_KEY")
+                if not base_url or not api_key:
+                    raise RuntimeError("Recovery API client is not configured")
+                client = WorkerApiClient(base_url, api_key)
+            self._recovery_store = ApiCapabilityRecoveryStore(client, keyring)
             return self._recovery_store
         except Exception as error:
             logger.warning("FAILED_TO_INITIALIZE_CAPABILITY_RECOVERY_STORE", error=str(error))
@@ -2208,7 +2242,7 @@ class UsageMeteringMiddleware(AgentMiddleware):
             raise PaidAdmissionError("MISSING_SERVER_CAPABILITY_TOKEN", run_id or "unknown")
 
         # Why (ADR-028 & G-06/G-07): Durably encrypt capability recovery envelope before consuming.
-        # How: Persist AES-256-GCM envelope to worker SQLite with AAD before calling consume_invocation_admission.
+        # How: Persist AES-256-GCM ciphertext through NestJS with AAD before calling consume_invocation_admission.
         # Invariants & Constraints: Token must never be written in plaintext; durable write must succeed before consume.
         store = self._get_recovery_store()
         if store is None:

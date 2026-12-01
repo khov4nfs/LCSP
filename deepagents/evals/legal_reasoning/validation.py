@@ -127,7 +127,7 @@ def _valid_p14_binding(binding: Any) -> bool:
 
     Business rules:
     - A review target is the exact run, manifest, case, lifecycle stage, trial, thread, trace, and output digest.
-    - Repository, legal-corpus, rule-set, model-route, and instruction fingerprints remain attached.
+    - Repository, legal-source, rule-set, model-route, and instruction fingerprints remain attached.
 
     Execution flow:
     1. Require every P14 binding field and a non-negative trial index.

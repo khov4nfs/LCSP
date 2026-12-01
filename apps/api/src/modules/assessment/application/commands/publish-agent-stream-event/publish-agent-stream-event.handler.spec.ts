@@ -1,11 +1,16 @@
 import { describe, expect, it, jest } from "@jest/globals";
 import {
   AGENT_EXECUTION_STATES,
+  ASSESSMENT_ACTIVITY_KINDS,
+  ASSESSMENT_ACTIVITY_OUTCOMES,
+  ASSESSMENT_ACTIVITY_TOOL_CATEGORIES,
   ASSESSMENT_LIFECYCLE_STATES,
 } from "@lcsp/contracts/assessment";
+import { ASSESSMENT_DOMAIN_ACTIVITY_LABEL_KEYS } from "@lcsp/contracts/assessment-domain";
 import { ASSESSMENT_AGENT_STREAM_EVENT_TYPES } from "@lcsp/contracts/evidence";
 import type { Prisma } from "@prisma/client";
 import { PrismaService } from "../../../../../infrastructure/prisma/prisma.service.js";
+import { sanitizeAgentStreamValue } from "../../../../../platform/runtime-events/agent-stream-sanitizer.js";
 import { AssessmentRuntimeEventService } from "../../../../../platform/runtime-events/assessment-runtime-event.service.js";
 import { AssessmentRuntimeAuthority } from "../../services/assessment-runtime-authority.service.js";
 import { AssessmentEventAppender } from "../../services/assessment-event-appender.service.js";
@@ -116,6 +121,85 @@ describe("Root stream execution authorization", () => {
     expect(JSON.stringify(append.mock.calls[0]?.[1])).not.toContain(
       "private source",
     );
+  });
+
+  it("records a bounded detail block for a repository tool result without the tool name or paths", async () => {
+    const { handler, publish, append } = fixture();
+    publish.mockResolvedValue({
+      assessmentId: payload.assessment_id,
+      runId: payload.run_id,
+      eventId: "transport-event",
+      eventType: ASSESSMENT_AGENT_STREAM_EVENT_TYPES.toolResult,
+      toolName: "read_file",
+      toolCallId: "call-a",
+      status: ASSESSMENT_ACTIVITY_OUTCOMES.FAILED,
+      data: { duration_ms: 1250, result_count: 0, path: "/private/secret.ts" },
+    } as never);
+    await handler.execute(
+      new PublishAgentStreamEventCommand(payload, "correlation", "lease-a"),
+    );
+    expect(append.mock.calls[0]?.[1].payload).toEqual({
+      kind: ASSESSMENT_ACTIVITY_KINDS.TOOL,
+      labelKey: ASSESSMENT_DOMAIN_ACTIVITY_LABEL_KEYS.REPOSITORY_INSPECTED,
+      detail: {
+        toolCategory: ASSESSMENT_ACTIVITY_TOOL_CATEGORIES.READ_FILE,
+        outcome: ASSESSMENT_ACTIVITY_OUTCOMES.FAILED,
+        durationMs: 1250,
+      },
+    });
+    expect(JSON.stringify(append.mock.calls[0]?.[1])).not.toMatch(
+      /read_file|private/,
+    );
+  });
+
+  // Use the real stream sanitizer so the regression covers both the published data and canonical activity.
+  it.each([
+    ["Bearer samplecredential123", undefined],
+    ["token=samplecredential123", undefined],
+    ["Bearer [REDACTED]", undefined],
+    [" src/retention/policy.ts ", "src/retention/policy.ts"],
+  ])("projects only the approved tool target %p", async (target, expected) => {
+    const { handler, publish, append } = fixture();
+    // Keep the publisher's Promise contract while applying the sanitizer synchronously.
+    publish.mockImplementation((input) =>
+      Promise.resolve({
+        ...input,
+        eventId: "transport-event",
+        data: sanitizeAgentStreamValue(input.data),
+      } as never),
+    );
+
+    await handler.execute(
+      new PublishAgentStreamEventCommand(
+        {
+          ...payload,
+          event_type: ASSESSMENT_AGENT_STREAM_EVENT_TYPES.toolResult,
+          tool_name: "read_file",
+          data: { target, duration_ms: 30, result_count: 4 },
+        },
+        "correlation",
+        "lease-a",
+      ),
+    );
+
+    const approvedTarget = expected === undefined ? {} : { target: expected };
+    expect(append.mock.calls[0]?.[1].payload).toEqual({
+      kind: ASSESSMENT_ACTIVITY_KINDS.TOOL,
+      labelKey: ASSESSMENT_DOMAIN_ACTIVITY_LABEL_KEYS.REPOSITORY_INSPECTED,
+      detail: {
+        toolCategory: ASSESSMENT_ACTIVITY_TOOL_CATEGORIES.READ_FILE,
+        outcome: ASSESSMENT_ACTIVITY_OUTCOMES.COMPLETED,
+        durationMs: 30,
+        resultCount: 4,
+        ...approvedTarget,
+      },
+    });
+    expect(publish.mock.calls[0]?.[0].data).toEqual({
+      duration_ms: 30,
+      result_count: 4,
+      runtimeRunId: payload.run_id,
+      ...approvedTarget,
+    });
   });
 
   it("does not invent usage for an unknown invocation or incomplete provider metrics", async () => {

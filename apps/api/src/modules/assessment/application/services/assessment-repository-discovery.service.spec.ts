@@ -869,6 +869,48 @@ describe("AssessmentRepositoryDiscoveryService", () => {
     );
   });
 
+  it("stores a digest that still verifies when a long rule text is cut at a space", async () => {
+    // collectStringLeaves keeps 1,000 characters; this cut ends in a space that the contract trims.
+    const longGuidance = `${"a".repeat(999)} remaining guidance beyond the limit.`;
+    const f = fixture({
+      rules: [
+        {
+          assessmentRuleId: "LONG-GUIDANCE",
+          assessmentRuleVersion: "1",
+          concept: "OpenAI chatbot operation",
+          applicabilityGuidance: longGuidance,
+          criteria: [{ criterionId: "runtime-known" }],
+          contract: { keywords: ["openai"] },
+          ordinal: 0,
+        },
+      ],
+      acceptedFacts: [],
+    });
+
+    const receipt = await f.service.save({
+      assessmentId,
+      leaseToken: randomUUID(),
+      correlationId: "corr-long-guidance",
+      discovery: discovery(),
+    });
+    const stored = [...f.rows.values()].find(
+      (row) => row.recordId === receipt.recordId,
+    );
+    expect(stored?.payload.ruleCandidates[0]?.applicabilityElements[0]).toBe(
+      "a".repeat(999),
+    );
+    expect(computeRepositoryDiscoveryDigest(stored!.payload)).toBe(
+      receipt.contentDigest,
+    );
+
+    const summary = await f.service.getSummary({
+      assessmentId,
+      leaseToken: randomUUID(),
+      correlationId: "corr-long-guidance-read",
+    });
+    expect(summary.discovery?.contentDigest).toBe(receipt.contentDigest);
+  });
+
   it("discovers non-AI retention controls through rule-specific relevance", async () => {
     const retentionRule = {
       assessmentRuleId: "RETENTION-1",

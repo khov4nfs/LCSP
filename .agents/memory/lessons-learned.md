@@ -107,3 +107,18 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: HTTP response completion and PostgreSQL finalization cannot share one atomic commit; retrying only inside the server cannot cover a later process failure.
 - **Resolution & Invariant**: Include the exact trusted ticket ID in the archive response and require the worker to validate the archive then perform an idempotent, worker-authenticated completion ACK before returning bytes to hydration. A failed ACK never becomes a successful worker download. On a later archive GET, only verified terminal-Root reconciliation may change an abandoned `RUNNING` ticket to retryable `FAILED`; an active Root keeps it blocked. Test API command dispatch, worker fail-closed behavior, and the PostgreSQL runtime-row race.
 
+### [2026-12-01] [BILLING/GOVERNED-FIXTURE-BOOT] Use Explicit Recovery Configuration After Fixture Imports
+- **Context / Symptom**: The real-HTTP Preparation billing test reached worker admission but failed before provider dispatch with `CAPABILITY_RECOVERY_STORE_UNAVAILABLE`.
+- **Root Cause**: Importing shared pytest helpers in the subprocess removed environment names present in the developer's dotenv, including the fixture encryption key. A path override alone could not restore startup.
+- **Resolution & Invariant**: Provide the fixture key and a disposable encrypted recovery path after importing helpers. Keep the exact model route at both sides of HTTP and assert the real admission, consume, provider sequence. The local PostgreSQL billing admission suite passed with these bindings.
+
+### [2026-12-01] [ASSESSMENT/STREAM-TARGET-REDACTION] Validate technical targets before publication
+- **Context / Symptom**: A repository step could record a partial target or a redaction marker as a customer-facing search string.
+- **Root Cause**: Canonical projection decided whether to keep the target after worker truncation or generic stream redaction had already transformed it.
+- **Resolution & Invariant**: Check recognized credentials against the full value before worker truncation, and validate the target before API publication. Regression tests assert the target is absent from both stream data and canonical detail while duration and result count survive.
+
+### [2026-12-01] [DOCKER/WORKER-RUNTIME-DIRECTORIES] Audit the Final Image After Build Steps
+- **Context / Symptom**: Docker sandbox E2E stopped at the development worker's merged-filesystem audit after the API and Web images passed.
+- **Root Cause**: `Dockerfile.dev` recreated `/app/deepagents/tmp` after the build context excluded it. The release audit rejects the directory even when it is empty.
+- **Resolution & Invariant**: Keep the application directory writable by the non-root worker and let Docker create the bind-mount target at startup. Verify the stopped, unmounted candidate and retain a self-check that rejects an empty copy of the runtime directory.
+

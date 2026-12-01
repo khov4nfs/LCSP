@@ -15,7 +15,10 @@ RUN = "00000000-0000-4000-8000-000000000009"
 
 
 def bridge(payload):
-    result = subprocess.run(["pnpm", "exec", "tsx", "apps/api/test/support/claim-convergence-bridge.ts"], cwd=ROOT,
+    # Why: the tsx CLI creates a daemon socket that restricted test runners cannot open.
+    # How: load tsx in the Node process while keeping the same TypeScript bridge and stdin contract.
+    # Invariant: this fixture remains provider-free and does not connect to a database.
+    result = subprocess.run(["node", "--import", "tsx", "apps/api/test/support/claim-convergence-bridge.ts"], cwd=ROOT,
                             input=json.dumps(payload), capture_output=True, text=True, check=True)
     return json.loads(result.stdout)
 

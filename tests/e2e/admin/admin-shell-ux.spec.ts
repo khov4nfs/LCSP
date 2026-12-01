@@ -157,8 +157,10 @@ test("route transitions keep a single identity and identically positioned upward
     await expect(popup.locator('[data-slot="avatar-fallback"]')).toHaveText(
       "P",
     );
-    for (const action of ["Language", "Theme", "Sign out"])
+    for (const action of ["Language", "Sign out"])
       await expect(popup).toContainText(action);
+    // The light-only design no longer exposes a theme switch.
+    await expect(popup).not.toContainText("Theme");
     await expect(popup).toHaveAttribute("data-side", "top");
     await popup.evaluate(async (element) => {
       await Promise.all(

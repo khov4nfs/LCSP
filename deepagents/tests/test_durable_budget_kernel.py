@@ -333,6 +333,15 @@ def test_rule_set_preparation_pauses_on_call_limit_exhaustion(tmp_path, monkeypa
     from langchain_core.messages import AIMessage
 
     class BudgetAwareFakeApi(FakeApi):
+        def operate_run_budget(self, payload):
+            # Why: bounded preparation now pins and advances its budget through NestJS.
+            # How: reuse the isolated server-budget fake while keeping this test provider-free.
+            # Invariant: the local SQLite journal never substitutes for server budget authority.
+            if not hasattr(self, "_server_budget"):
+                from test_api_run_admission import FakeRunBudgetApi
+                self._server_budget = FakeRunBudgetApi()
+            return self._server_budget.operate_run_budget(payload)
+
         def source_review_operation(self, *args, **kwargs):
             return {"outcome": "PASSED", "frontierRevision": 1, "frontierFingerprint": "a" * 64,
                 "frontierStateFingerprint": "b" * 64, "progress": {}, "records": [], "nextOffset": None}
@@ -368,6 +377,15 @@ def test_rule_set_preparation_pauses_on_token_limit_exhaustion(tmp_path, monkeyp
     from langchain_core.messages import AIMessage
 
     class BudgetAwareFakeApi(FakeApi):
+        def operate_run_budget(self, payload):
+            # Why: token ceiling tests must enter the current server-owned budget path.
+            # How: persist the budget envelope in the in-memory API fixture.
+            # Invariant: denial is still caused by the token ceiling before provider work.
+            if not hasattr(self, "_server_budget"):
+                from test_api_run_admission import FakeRunBudgetApi
+                self._server_budget = FakeRunBudgetApi()
+            return self._server_budget.operate_run_budget(payload)
+
         def source_review_operation(self, *args, **kwargs):
             return {"outcome": "PASSED", "frontierRevision": 1, "frontierFingerprint": "a" * 64,
                 "frontierStateFingerprint": "b" * 64, "progress": {}, "records": [], "nextOffset": None}

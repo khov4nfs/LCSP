@@ -42,6 +42,7 @@ async function openWorkflow(page: Page, locale = "en") {
     },
   ]);
   await page.goto(pagePath);
+  await page.getByTestId("compliance-view-tab-prepare").click();
   await expect(
     page.getByRole("heading", {
       name: locale === "vi" ? vi.title : en.title,

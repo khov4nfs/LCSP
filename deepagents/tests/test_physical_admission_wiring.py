@@ -34,18 +34,8 @@ from langchain_core.runnables.config import var_child_runnable_config
 from approved_bundle_fixture import offline_instruction_bundle
 from assessment_root.runtime_control import RootRuntimeControl
 from middleware.failure_policy import PaidAdmissionError
-from middleware.paid_admission import (
-    RunAdmission,
-    TokenPolicy,
-    TokenRunBudget,
-    fingerprint,
-    isolated_test_scripted_models,
-    prepare_admitted_request,
-    recover_admission,
-    register_test_scripted_model,
-    request_identity,
-    route_fingerprint,
-)
+from middleware.paid_admission import TokenPolicy, TokenRunBudget, fingerprint, isolated_test_scripted_models, prepare_admitted_request, register_test_scripted_model, request_identity, route_fingerprint
+from legacy_sqlite.run_admission import RunAdmission, recover_admission
 from middleware.usage_metering import (
     AgentRunState,
     UsageMeteringMiddleware,
@@ -86,7 +76,10 @@ def _make_scripted_model(responses: list[Any]) -> RuleSetPreparationScriptedMode
 
 
 def _make_test_api() -> FakeApi:
-    class WiringApi(FakeApi):
+    # Why: The scoped fixture must expose the current server run-budget and telemetry seams.
+    # How: Extend the governed API double instead of the pre-M2 callback-only fake.
+    # Invariant: Fail-closed route errors are tested after durable budget initialization succeeds.
+    class WiringApi(GovernedRunnerApi):
         def source_review_operation(self, *args: Any, **kwargs: Any) -> dict[str, Any]:
             return {
                 "outcome": "PASSED",
@@ -200,11 +193,12 @@ def test_01_agent_runtime_boundary_preexisting_state_and_hard_ceiling(
             assert result["status"] == "COMPLETED"
             assert len(api.admissions) == len(api.consumes) == len(model.calls)
 
-    # Verify durable reservation was written to SQLite
-    with sqlite3.connect(db_path) as db:
-        rows = db.execute("SELECT attempt_id, state FROM inference_attempts WHERE run_id=? ORDER BY rowid", (run_id,)).fetchall()
-        assert len(rows) >= 1
-        assert rows[0][1] in ("ADMITTED", "IN_FLIGHT", "SETTLED", "OUTCOME_UNKNOWN")
+    # Why: M2 moved durable reservations to the server; worker SQLite is no longer an authority.
+    # How: Inspect the API fixture's server-shaped run attempt ledger after the boundary completes.
+    # Invariant: At least one physical attempt was admitted and reached a valid tracked state.
+    attempts = api.run_budget_rows[run_id]["attempts"]
+    assert attempts
+    assert next(iter(attempts.values())) in ("ADMITTED", "IN_FLIGHT", "SETTLED", "OUTCOME_UNKNOWN")
 
 
 # ==============================================================================
@@ -238,9 +232,10 @@ def test_02_direct_runner_no_preexisting_state(
             assert result["state"] == "PAUSED" or result.get("submission") is not None
             assert len(api.admissions) == len(api.consumes) == len(model.calls)
 
-    with sqlite3.connect(db_path) as db:
-        rows = db.execute("SELECT count(*) FROM inference_attempts WHERE run_id=?", (run_id,)).fetchone()
-        assert rows[0] >= 1
+    # Why: A direct runner must persist the same budget as the boundary path without opening local SQLite.
+    # How: Assert its server-shaped attempt projection contains an admitted physical call.
+    # Invariant: Durable run counters belong to NestJS, independent of the worker workspace.
+    assert api.run_budget_rows[run_id]["attempts"]
 
 
 # ==============================================================================
@@ -332,24 +327,12 @@ def test_04_every_physical_attempt_receives_reservation_before_dispatch(
     assert len(model.calls) == 1
     assert len(api.admissions) == len(api.consumes) == 1
 
-    with sqlite3.connect(db_path) as db:
-        attempts = db.execute("SELECT attempt_id, state FROM inference_attempts WHERE run_id=? ORDER BY rowid", (run_id,)).fetchall()
-        assert len(attempts) >= 1
-        assert attempts[0][1] in ("ADMITTED", "IN_FLIGHT", "SETTLED", "OUTCOME_UNKNOWN")
-
-        # Now verify that attempting another physical dispatch under the same hard ceiling is DENIED
-        env_raw = db.execute("SELECT envelope FROM inference_budgets WHERE run_id=?", (run_id,)).fetchone()[0]
-    from middleware.paid_admission import parse_run_budget
-    budget_obj = parse_run_budget(json.loads(env_raw))
-    adm = RunAdmission(db_path, budget_obj, fingerprint(budget_obj.model_dump(mode="json")))
-    ident = {k: getattr(budget_obj.policies[0], k) for k in ("route_id", "route_fingerprint", "credential_fingerprint", "endpoint_fingerprint", "sdk_fingerprint", "provider", "protocol", "model")}
-    with pytest.raises(PaidAdmissionError) as exc_info:
-        adm.admit("attempt-second-denied", ident)
-    assert exc_info.value.reason == "CALL_LIMIT"
-
-    with sqlite3.connect(db_path) as db:
-        denied_row = db.execute("SELECT state FROM inference_attempts WHERE run_id=? AND attempt_id=?", (run_id, "attempt-second-denied")).fetchone()
-        assert denied_row[0] == "DENIED"
+    # Why: The second call's denial is a server budget decision, not a new SQLite DENIED row.
+    # How: Keep the observable one-call/PAUSED assertion above and inspect the one admitted server attempt.
+    # Invariant: The authoritative one-slot rejection is covered by billing-admission PostgreSQL E2E.
+    attempts = api.run_budget_rows[run_id]["attempts"]
+    assert len(attempts) == 1
+    assert next(iter(attempts.values())) in ("ADMITTED", "IN_FLIGHT", "SETTLED", "OUTCOME_UNKNOWN")
 
 
 # ==============================================================================

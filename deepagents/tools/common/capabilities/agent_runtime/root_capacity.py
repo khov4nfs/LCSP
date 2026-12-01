@@ -146,18 +146,19 @@ class MeasuredPostgresSaver(PostgresSaver):
 
         Business rules:
         - Require an Assessment Root execution ID, model task path, and complete message channel write.
-        - Match the server-issued physical invocation marker and serialized answer against a terminal response.
+        - Match the server-issued physical invocation marker in response metadata and the serialized answer against a terminal response.
+        - A native ID generated for a provider message that had no ID does not change answer identity.
         Execution flow:
         1. Resolve the execution and graph task from native checkpoint arguments.
         2. Load the terminal encrypted response and compare its saved messages with pending writes.
         3. Delete only that admission's response row after native put_writes succeeds.
         Failure cases:
-        - Missing identities, key, store, mismatch or local cleanup failure retain ciphertext for TTL recovery.
+        - Missing identities, key, store, mismatch or API cleanup failure retain ciphertext for TTL recovery.
         Side effects:
-        - May delete one worker-local encrypted response; never changes billing or checkpoint state.
+        - May delete one encrypted PostgreSQL recovery artifact; never changes billing or checkpoint state.
         """
         # Why: A checkpoint write already committed to Postgres cannot be rolled back by local cleanup.
-        # How: Treat cleanup as best effort; failures leave ciphertext for bounded retention.
+        # How: Treat cleanup as best effort through NestJS; failures leave ciphertext for bounded retention.
         # Invariant: No user content or capability secret is logged.
         try:
             metadata = config.get("metadata") if isinstance(config, dict) else None
@@ -169,7 +170,6 @@ class MeasuredPostgresSaver(PostgresSaver):
             ):
                 return
             from langchain_core.messages import AIMessage, message_to_dict
-            from middleware.capability_recovery import CapabilityRecoveryStore
             from middleware.envelope_encryption import WorkerEnvelopeKeyring
 
             messages = None
@@ -180,20 +180,46 @@ class MeasuredPostgresSaver(PostgresSaver):
                     messages = message_writes[0]
             if not messages or not all(isinstance(message, AIMessage) for message in messages):
                 return
+            # Why: The metering middleware stamps the authoritative ID in response_metadata, not additional_kwargs.
+            # How: Read the same field on the native checkpoint message before considering ciphertext deletion.
+            # Invariant: A provider-supplied value elsewhere cannot stand in for the server-issued physical ID.
             invocation_ids = {
-                message.additional_kwargs.get("_lcsp_physical_invocation_id") for message in messages
+                message.response_metadata.get("_lcsp_physical_invocation_id") for message in messages
             }
             if len(invocation_ids) != 1 or not all(isinstance(item, str) and item for item in invocation_ids):
                 return
-            db_path = Path(os.environ.get("WORKER_RECOVERY_DB_PATH", ".data/worker_recovery.db"))
-            if not db_path.is_file():
-                return
-            store = CapabilityRecoveryStore(db_path, WorkerEnvelopeKeyring.from_env())
+            # Why: Checkpoint acknowledgement can run on a replacement worker with no local recovery file.
+            # How: Resolve the encrypted artifact through the authenticated NestJS client regardless of legacy env switches.
+            # Invariant: The PostgreSQL checkpoint must succeed before exact response ciphertext is deleted.
+            from middleware.api_capability_recovery import ApiCapabilityRecoveryStore
+            from tools.common.capabilities.platform.api_client import WorkerApiClient
+            base_url = os.environ.get("LCSP_API_BASE_URL")
+            api_key = os.environ.get("LCSP_WORKER_API_KEY")
+            if not base_url or not api_key:
+                raise RuntimeError("Recovery API client is not configured")
+            store = ApiCapabilityRecoveryStore(WorkerApiClient(base_url, api_key), WorkerEnvelopeKeyring.from_env())
             record = store.get_terminal_model_response_record(run_id, f"graph-task:{task_id}")
+            actual_messages = [message_to_dict(message) for message in messages]
+            stored_messages = record["response"].get("result") if record is not None else None
+            # Why: LangGraph may assign a message ID during checkpointing when the provider returned none.
+            # How: Ignore only that generated ID when the encrypted original lacked one; compare all other fields.
+            # Invariant: Run, task, physical invocation, content, tool calls and usage still must match exactly.
+            if isinstance(stored_messages, list) and len(stored_messages) == len(actual_messages):
+                for stored_message, actual_message in zip(stored_messages, actual_messages):
+                    stored_data = stored_message.get("data") if isinstance(stored_message, dict) else None
+                    actual_data = actual_message.get("data") if isinstance(actual_message, dict) else None
+                    if (
+                        isinstance(stored_data, dict)
+                        and isinstance(actual_data, dict)
+                        and stored_data.get("id") is None
+                        and isinstance(actual_data.get("id"), str)
+                        and actual_data["id"]
+                    ):
+                        actual_data["id"] = None
             if (
                 record is not None
                 and record["invocationId"] in invocation_ids
-                and record["response"].get("result") == [message_to_dict(message) for message in messages]
+                and stored_messages == actual_messages
             ):
                 store.delete_model_response(record["admissionId"])
         except Exception:
@@ -339,7 +365,7 @@ def resource_measurements() -> dict[str, Any]:
     """Business purpose: Capture real host, cgroup and sandbox headroom for Root admission.
 
     Business rules:
-    - Linux cgroup v2 remains the primary kernel hierarchy; macOS and host fallbacks capture real OS telemetry.
+    - Linux cgroup v2 remains the primary kernel hierarchy; host PSI is usable only with an observed cgroup or an approved host fallback.
     - Collector failures remain null; zero sandboxes is measured through successful Docker enumeration.
     - Sandbox identifiers are hashed; no environment, names, repository contents or credentials leave this collector.
     Execution flow:
@@ -419,6 +445,12 @@ def resource_measurements() -> dict[str, Any]:
                 result[key] = max(result[key], limits[key])
     except (OSError, ValueError, StopIteration, TypeError):
         pass
+    # Why: /proc/pressure reports host-wide PSI even when this worker's cgroup is unavailable.
+    # How: Discard those host figures on strict Linux; the explicit development fallback may retain them.
+    # Invariant: Production Root admission cannot infer container headroom from unrelated host pressure.
+    if sys.platform == "linux" and not result["cgroupObserved"] and not host_fallback:
+        result["cpuPressure"] = None
+        result["diskPressure"] = None
     if not result["cgroupObserved"] and host_fallback:
         try:
             total_ram = os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES")

@@ -21,7 +21,7 @@ from assessment_root.agent import create_assessment_root_agent, root_permissions
 from assessment_root.client import AssessmentApiError
 from assessment_root.researcher import RESEARCHER_NAME
 from assessment_root.runner import run_assessment_root
-from assessment_root.tools import ROOT_TOOL_NAMES, RootRun, SearchTrace, build_root_tools
+from assessment_root.tools import ROOT_TOOL_NAMES, RootRun, SearchTrace, _activity_target, build_root_tools
 from test_native_researcher_task_preparation import ScriptedModel
 
 ASSESSMENT = "11111111-1111-4111-8111-111111111111"
@@ -328,16 +328,87 @@ def test_search_trace_marks_result_truncation_and_reports_dropped_calls(monkeypa
     assert trace.snapshot_and_reset() == ([], 0)
 
 
-def test_repository_tool_activity_never_exposes_arguments_or_source(monkeypatch) -> None:
+def test_repository_tool_activity_exposes_only_the_bounded_target(monkeypatch) -> None:
     events = []
     monkeypatch.setattr("orchestration.agent_stream.publish_agent_stream_event", lambda kind, **fields: events.append((kind, fields)))
     trace = SearchTrace()
-    trace.on_tool_start({"name": "read_file"}, "private-path", run_id="call-a", inputs={"file_path": "/private-path"})
+    trace.on_tool_start(
+        {"name": "read_file"}, "private-input", run_id="call-a",
+        inputs={"file_path": "/src/app.py", "content": "private customer source"},
+    )
     trace.on_tool_end("private customer source", run_id="call-a")
-    assert events == [("TOOL_RESULT", {"tool_name": "read_file", "tool_call_id": "call-a", "status": "COMPLETED"})]
+    kind, fields = events[0]
+    assert kind == "TOOL_RESULT"
+    assert {key: fields[key] for key in ("tool_name", "tool_call_id", "status")} == {
+        "tool_name": "read_file", "tool_call_id": "call-a", "status": "COMPLETED",
+    }
+    assert set(fields["data"]) == {"result_count", "duration_ms", "target"}
+    assert fields["data"]["target"] == "/src/app.py"
     trace.on_tool_start({"name": "grep"}, "private query", run_id="call-b")
     trace.on_tool_error(RuntimeError("private failure"), run_id="call-b")
-    assert len(events) == 1
+    assert [fields["status"] for _, fields in events] == ["COMPLETED", "FAILED"]
+    assert "target" not in events[1][1]["data"]
+    assert "private" not in repr(events)
+
+
+def test_tool_result_reports_status_duration_and_result_count(monkeypatch) -> None:
+    events = []
+    monkeypatch.setattr("orchestration.agent_stream.publish_agent_stream_event", lambda kind, **fields: events.append((kind, fields)))
+    trace = SearchTrace()
+    trace.on_tool_start({"name": "grep"}, "", run_id="a", inputs={"pattern": "retention days"})
+    trace.on_tool_end('{"results":[1,2,3]}', run_id="a")
+    trace.on_tool_start({"name": "grep"}, "", run_id="b")
+    trace.on_tool_end('{"hasMore":true,"results":[1]}', run_id="b")
+    trace.on_tool_start({"name": "read_file"}, "", run_id="c")
+    trace.on_tool_end("Codebase Memory index is unavailable: boom", run_id="c")
+    trace.on_tool_start({"name": "ls"}, "", run_id="d")
+    trace.on_tool_error(RuntimeError("private"), run_id="d")
+
+    assert [(fields["tool_name"], fields["status"]) for _, fields in events] == [
+        ("grep", "COMPLETED"), ("grep", "TRUNCATED"), ("read_file", "FAILED"), ("ls", "FAILED"),
+    ]
+    assert [fields["data"]["result_count"] for _, fields in events] == [3, 1, 0, 0]
+    assert all(isinstance(fields["data"]["duration_ms"], int) and fields["data"]["duration_ms"] >= 0 for _, fields in events)
+    assert [fields["data"].get("target") for _, fields in events] == ["retention days", None, None, None]
+    assert "private" not in repr(events)
+
+
+def test_activity_target_picks_the_one_displayable_argument_per_tool() -> None:
+    assert _activity_target("read_file", {"file_path": "/src/a.py"}) == "/src/a.py"
+    assert _activity_target("read_file", {"path": "src/a.py"}) == "src/a.py"
+    assert _activity_target("ls", {"path": "/src"}) == "/src"
+    assert _activity_target("glob", {"pattern": "**/*.py"}) == "**/*.py"
+    assert _activity_target("grep", {"pattern": "retention"}) == "retention"
+    assert _activity_target("search_code_text", {"pattern": "notice"}) == "notice"
+    for tool in ("search_code_graph", "trace_call_path", "get_repository_architecture", "task"):
+        assert _activity_target(tool, {"pattern": "x", "file_path": "y"}) is None
+
+
+def test_activity_target_is_one_bounded_line_or_nothing() -> None:
+    assert _activity_target("grep", {"pattern": "  notice \n\t retention "}) == "notice retention"
+    long = _activity_target("grep", {"pattern": "a" * 500})
+    assert long is not None and len(long) == 160 and long.endswith("…")
+    for args in (None, "grep", {}, {"pattern": ""}, {"pattern": "   "}, {"pattern": 7}, {"pattern": ["a"]}):
+        assert _activity_target("grep", args) is None
+
+
+@pytest.mark.parametrize("target", [
+    "Bearer samplecredential123",
+    "token=samplecredential123",
+    "a" * 155 + " Bearer samplecredential123",
+])
+def test_activity_target_omits_credentials_before_stream_redaction_and_truncation(target: str) -> None:
+    # Generic stream redaction removes matched text, so reject the whole target before it runs.
+    assert _activity_target("grep", {"pattern": target}) is None
+
+
+def test_tool_result_events_do_not_change_trace_entries(monkeypatch) -> None:
+    monkeypatch.setattr("orchestration.agent_stream.publish_agent_stream_event", lambda kind, **fields: None)
+    trace = SearchTrace()
+    trace.on_tool_start({"name": "grep"}, "", run_id="a", inputs={"pattern": "notice"})
+    trace.on_tool_end('{"results":[1]}', run_id="a")
+    entries, _ = trace.snapshot_and_reset()
+    assert set(entries[0]) == {"tool", "args", "input", "resultCount", "truncated", "failed"}
 
 
 @pytest.mark.parametrize(
@@ -1434,7 +1505,7 @@ def test_failed_root_attempt_persists_checkpoint_created_by_that_attempt(monkeyp
 
     assert result["state"] == "FAILED"
     assert result["checkpointId"] == checkpoint_id
-    assert client.finishes[-1] == ("FAILED", {"checkpoint_id": checkpoint_id})
+    assert client.finishes[-1] == ("FAILED", {"checkpoint_id": checkpoint_id, "reason": "INTERNAL_ERROR"})
 
 
 @pytest.mark.parametrize(
@@ -1514,7 +1585,7 @@ def test_failed_claim_does_not_resume_a_checkpoint_the_server_did_not_bind(
     assert result["state"] == "FAILED"
     assert result["checkpointId"] is None
     assert agent.invocations == []
-    assert client.finishes[-1] == ("FAILED", {})
+    assert client.finishes[-1] == ("FAILED", {"reason": "CHECKPOINT_NOT_AUTHORIZED"})
 
 
 @pytest.mark.parametrize("lifecycle", ["WAITING_FOR_HUMAN", "BLOCKED"])
@@ -1547,6 +1618,14 @@ def test_human_request_crash_before_interrupt_replays_only_with_server_human_wai
         def get_state(self, _config):
             return SimpleNamespace(
                 config={"configurable": {"thread_id": THREAD, "checkpoint_id": checkpoint_id}},
+                metadata={
+                    "assessment_id": ASSESSMENT,
+                    "rule_set_version_id": PINS["ruleSetVersionId"],
+                    "repository_snapshot_id": PINS["repositorySnapshotId"],
+                    "repository_commit": PINS["repositoryCommit"],
+                    "source_path_prefix": None,
+                    "assessment_root_audit_request_id": None,
+                },
                 tasks=[], next=("tools",),
             )
 
@@ -2840,7 +2919,7 @@ def test_scoped_resume_rejects_legacy_or_foreign_checkpoint_before_graph_invocat
     graph = SimpleNamespace(get_state=lambda *_: saved, invoke=lambda *_args, **_kwargs: pytest.fail("stale scope must not invoke the graph"))
     monkeypatch.setattr(runner, "create_assessment_root_agent", lambda **_: graph)
     result = runner.run_assessment_root(client, ASSESSMENT, backend_factory=lambda *_: (run.backend, None), checkpointer=object())
-    assert result["state"] == "FAILED" and result["errorType"] == "RuntimeError"
+    assert result["state"] == "FAILED" and result["errorType"] == "NativeCheckpointAuthorizationError"
     assert result["checkpointId"] is None
     assert client.calls[-1] == ("finish", "FAILED")
 

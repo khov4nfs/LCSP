@@ -3,9 +3,12 @@ name: autofix.ci
 on:
   pull_request:
     branches: ["**"]
-  push:
-    branches: ["**"]
   workflow_dispatch:
+
+# Why: Cancel stale autofix runs when a new commit is pushed so autofix-ci does not cherry-pick onto a newer HEAD and conflict.
+concurrency:
+  group: autofix-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: write
@@ -274,7 +277,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Provision exact historical baseline Git objects for P18 provenance
+      - name: Provision pinned P18 and R4 provenance files
         working-directory: .
         shell: bash
         run: |
@@ -286,6 +289,9 @@ jobs:
           fi
           git cat-file -e "${BASELINE_COMMIT}^{commit}"
           git cat-file -e "${BASELINE_COMMIT}:deepagents/instructions/inventory.json"
+          # R4 evidence checks the frozen source and candidate even when active guidance has changed.
+          git cat-file -e "${BASELINE_COMMIT}:deepagents/instructions/vi/tool-schema-guidance.json"
+          git cat-file -e "${BASELINE_COMMIT}:deepagents/instructions/candidates/r4/tools.schema-guidance.txt"
           test "$(git rev-parse HEAD)" = "${HEAD_BEFORE}"
 
       - uses: actions/setup-python@v5

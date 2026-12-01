@@ -52,6 +52,7 @@ from middleware.usage_metering import (
     activate_agent_run_state,
 )
 from provider_credentials import credential_init_kwargs
+from test_usage_metering import AdmittedFakeClient
 
 GOOGLE_KEY_SLOTS = "google-slot-0-test-token,google-slot-1-test-token,google-slot-2-test-token"
 
@@ -328,28 +329,40 @@ async def test_typed_auth_opens_provider_circuit_and_later_calls_skip_that_provi
     monkeypatch, asynchronous
 ):
     import middleware.provider_fallback as fallback_module
+    # Why: the circuit test enters the real metering boundary, which now requires server admission.
+    # How: provide a bounded offline route, run lease and in-memory encrypted recovery authority.
+    # Invariant: auth fallback still follows request, consume and settlement per physical attempt.
+    monkeypatch.setenv("WORKER_ENVELOPE_ENCRYPTION_KEY", "64" * 32)
+    use_model_routes(monkeypatch, {"routes": {
+        "g": {"provider": "google_genai", "protocol": "google_genai", "model": "future-model-v99",
+              "options": {"context_window_tokens": 1000000, "max_output_tokens": 4096}},
+        "l": {"provider": "apx", "protocol": "anthropic", "model": "model-gamma",
+              "options": {"context_window_tokens": 200000, "max_output_tokens": 4096}},
+    }, "roles": {"default": "g"}, "fallbacks": {"g": ["l"]}})
 
     class _FakeModel:
         def __init__(self, provider: str, model_name: str = "future-model-v99"):
             self.provider = provider
             self.model_name = model_name
-            self.profile = {"max_output_tokens": 65536}
+            self.protocol = "google_genai" if provider == "google_genai" else "anthropic"
+            self.options = {"context_window_tokens": 1000000, "max_output_tokens": 4096}
+            self.profile = {"max_output_tokens": 4096}
 
     class _FakeRequest:
         def __init__(self, model):
             self.model = model
             self.messages = []
             self.tools = []
+            self.run_id = "run-typed-auth"
+            self.logical_operation_id = "typed-auth-circuit"
+            self.execution_lease_token = "lease-typed-auth"
 
         def override(self, **kwargs):
             return _FakeRequest(kwargs.get("model", self.model))
 
-    class UsageClient:
+    class UsageClient(AdmittedFakeClient):
         def __init__(self):
-            self.payloads = []
-
-        def post_settled_usage(self, payload):
-            self.payloads.append(payload)
+            super().__init__()
 
     monkeypatch.setattr(fallback_module, "fallback_model", lambda config: _FakeModel(config.provider, config.model))
     client = UsageClient()
@@ -359,6 +372,7 @@ async def test_typed_auth_opens_provider_circuit_and_later_calls_skip_that_provi
         run_id="run-typed-auth",
         agent_role="investigator",
     )
+    session.execution_lease_token = "lease-typed-auth"
     provider_calls = []
 
     def provider_handler(request):
@@ -393,16 +407,19 @@ async def test_typed_auth_opens_provider_circuit_and_later_calls_skip_that_provi
     # Google is tried once, its run-scoped circuit opens, and the next call skips it.
     assert provider_calls == ["google_genai", "apx", "apx"]
     assert session.provider_route_disabled(route_key("google_genai", "future-model-v99", "google_genai")) is True
-    assert [(payload.provider, payload.attemptStatus) for payload in client.payloads] == [
+    # Why: the shared admission fake exposes completed callbacks through payloads for legacy assertions.
+    # How: inspect all attempt callbacks when checking STARTED and OUTCOME_UNKNOWN ordering.
+    # Invariant: every physical attempt remains observable, including the failed credential.
+    assert [(payload.provider, payload.attemptStatus) for payload in client.attempts] == [
         ("GOOGLE_GENAI", "STARTED"), ("GOOGLE_GENAI", "OUTCOME_UNKNOWN"),
         ("APX", "STARTED"), ("APX", "COMPLETED"),
         ("APX", "STARTED"), ("APX", "COMPLETED"),
     ]
     completed = [payload for payload in client.payloads if payload.attemptStatus == "COMPLETED"]
-    assert len({payload.invocationId for payload in client.payloads}) == len(provider_calls)
+    assert len({payload.invocationId for payload in client.attempts}) == len(provider_calls)
     assert [payload.inputTokensIncludingCache for payload in completed] == ["3", "3"]
     assert [payload.outputTokens for payload in completed] == ["2", "2"]
-    assert all(payload.totalTokens is None for payload in client.payloads if payload not in completed)
+    assert all(payload.totalTokens is None for payload in client.attempts if payload not in completed)
 
 @pytest.mark.parametrize("auth_error", [_google_auth_error, _google_permission_error])
 @pytest.mark.parametrize("asynchronous", [False, True])
