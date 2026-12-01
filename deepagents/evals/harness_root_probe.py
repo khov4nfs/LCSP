@@ -1,0 +1,204 @@
+"""Native Assessment Root harness ablation: scripted DEV only, never production release."""
+from __future__ import annotations
+
+import argparse
+from contextlib import contextmanager
+from dataclasses import replace
+import json
+from pathlib import Path
+from types import MappingProxyType
+from typing import Iterator, Literal
+
+from evals.benchmark_runner import DEEPAGENTS_ROOT, load_benchmark_cases, run_benchmark
+from evals.benchmark_schema import RunConfig, TrialOutcome
+from evals.run_manifest import digest, stable_hash
+from harness_optimization.contracts import Guidance
+from harness_optimization.editors import CATALOG
+import runtime_instruction_bundle as runtime_bundle
+
+Arm = Literal["H0", "H1", "H2", "H3"]
+ROOT_ID = "assessment-root.system"
+# The only mutable research surface is additive Root guidance; all tool schemas,
+# source authority, completion rules, permissions and researcher text remain intact.
+INVARIANT = (CATALOG[Guidance.TRACE_EVIDENCE][1], CATALOG[Guidance.CHECK_KNOWN_FACTS][1])
+DOMAIN = (
+    "Resolve the obligated actor, triggering conditions and statutory exceptions from "
+    "the pinned legal source before deciding whether a rule applies. Distinguish "
+    "unknown material facts from negative evidence; do not invent a violation.",
+)
+ARMS = MappingProxyType({"H0": (), "H1": INVARIANT, "H2": DOMAIN, "H3": INVARIANT + DOMAIN})
+# Fixed public fixtures cover positive evidence, absence, fabricated evidence and HITL.
+DEV_CASE_IDS = ("CASE-06", "CASE-07", "CASE-10", "CASE-15")
+
+
+def bundle_digest(bundle: runtime_bundle.ApprovedEnglishRuntimeBundle) -> str:
+    """Business purpose: Bind the actual loaded instruction bytes for all roles.
+    Business rules: Do not rely on optional legacy SHA metadata.
+    Execution flow: 1. Hash each registered entry. 2. Hash the ordered mapping.
+    Failure cases: A missing registered entry prevents binding.
+    Side effects: Pure digest computation; no source text exported.
+    """
+    return stable_hash({name: digest(bundle.instruction(name)) for name in bundle.entries})
+
+
+@contextmanager
+def root_arm_scope(
+    arm: Arm, baseline: runtime_bundle.ApprovedEnglishRuntimeBundle, expected_digest: str
+) -> Iterator[str]:
+    """Business purpose: Apply one exact research arm through the native instruction loader.
+    Business rules: Only fixed additive Root guidance is allowed; never mutate global assets
+    or other role entries; retain the scoped version throughout initial and resume calls.
+    Execution flow: 1. Verify baseline identity. 2. Construct immutable overlay.
+    3. Bind the existing context-local loader and restore it on exit.
+    Failure cases: Reject nested scopes, unknown arms, or baseline drift.
+    Side effects: Context-local evaluation-only binding; no persistent runtime mutation.
+    """
+    if arm not in ARMS:
+        raise ValueError("ROOT_HARNESS_UNKNOWN_ARM")
+    if runtime_bundle._SCOPED_RUNTIME_BUNDLE.get() is not None:
+        raise ValueError("ROOT_HARNESS_NESTED_SCOPE")
+    if bundle_digest(baseline) != expected_digest:
+        raise ValueError("ROOT_HARNESS_BASELINE_DRIFT")
+    entries = dict(baseline.entries)
+    old = entries[ROOT_ID]
+    if ARMS[arm]:
+        text = old.english_runtime + "\n\n" + "\n".join(ARMS[arm])
+        entries[ROOT_ID] = replace(old, english_runtime=text, english_runtime_sha256=digest(text))
+    scoped = replace(baseline, entries=MappingProxyType(entries))
+    token = runtime_bundle._SCOPED_RUNTIME_BUNDLE.set(scoped)
+    try:
+        yield bundle_digest(scoped)
+    finally:
+        runtime_bundle._SCOPED_RUNTIME_BUNDLE.reset(token)
+
+
+def _paired_rows(run_dir: Path, manifest: dict) -> dict[tuple[str, int, str], TrialOutcome]:
+    """Business purpose: Require complete paired native graph observations.
+    Business rules: Missing or duplicate cases/stages, non-scripted and HOLDOUT rows are invalid.
+    Execution flow: 1. Read the existing scorer's trial records. 2. Check expected coverage.
+    Failure cases: Reject malformed, duplicate or unmatched trial inventories.
+    Side effects: Reads local benchmark artifacts; does not expose raw traces.
+    """
+    expected = {(row["caseId"], row["trialIndex"], row["stage"])
+                for row in manifest["expectedTrialInventory"]}
+    rows = {}
+    for line in (run_dir / "trials.jsonl").read_text(encoding="utf-8").splitlines():
+        row = TrialOutcome.model_validate_json(line)
+        key = (row.case_id, row.trial_index, row.stage)
+        if key in rows or row.mode != "SCRIPTED" or row.split != "DEV":
+            raise ValueError("ROOT_HARNESS_INVALID_TRIAL")
+        # Bind the exact privacy-checked trace written by P12; never read an arbitrary path.
+        trace_name = f"traces/{row.case_id}_t{row.trial_index}_{row.stage}.json"
+        if key not in expected or row.trace_path != trace_name:
+            raise ValueError("ROOT_HARNESS_TRACE_PATH_MISMATCH")
+        if digest((run_dir / trace_name).read_bytes()) != row.trace_sha256:
+            raise ValueError("ROOT_HARNESS_TRACE_DIGEST_MISMATCH")
+        if row.usage.physical_attempts:
+            raise ValueError("ROOT_HARNESS_UNEXPECTED_PROVIDER_DISPATCH")
+        rows[key] = row
+    if set(rows) != expected or not rows:
+        raise ValueError("ROOT_HARNESS_INCOMPLETE_PAIRS")
+    return rows
+
+
+def run_root_probe(output_dir: Path, *, repeats: int = 1) -> dict:
+    """Business purpose: Rehearse four actual native Root arms on fixed public DEV fixtures.
+    Business rules: SCRIPTED mode only, no external model factory, gold-informed scripted
+    responses are diagnostics rather than independent legal evidence. Baseline stays selected.
+    Execution flow: 1. Load official-source DEV fixtures and pin instructions.
+    2. Run H0, H1, H2 and H3 via the canonical benchmark runner. 3. Verify pair integrity
+    and report native graph, evidence, verdict, HITL and authority outcomes.
+    Failure cases: Reject invalid budget, fixture drift, missing pairs or manifest mismatch.
+    Side effects: Writes existing benchmark artifacts and a summary under a new research directory.
+    """
+    if type(repeats) is not int or not 1 <= repeats <= 3:
+        raise ValueError("ROOT_HARNESS_EXECUTION_BUDGET")
+    cases = load_benchmark_cases(
+        DEEPAGENTS_ROOT / "evals/fixtures/benchmark/cases.json",
+        split="DEV", case_ids=DEV_CASE_IDS, include_fault_injection=False,
+    )
+    if {case.case_id for case in cases} != set(DEV_CASE_IDS) or any(
+        case.repo_pin.snapshot_kind != "SYNTHETIC_FIXTURE" for case in cases
+    ):
+        raise ValueError("ROOT_HARNESS_FIXTURE_DRIFT")
+    config = RunConfig(mode="SCRIPTED", split="DEV", trials_per_case=repeats,
+                       k_values=(1,), include_fault_injection=False)
+    baseline = runtime_bundle.production_runtime_bundle(fresh=True)
+    base_digest = bundle_digest(baseline)
+    output_dir.mkdir(parents=True, exist_ok=False)
+    results = {}
+    common = None
+    baseline_rows = None
+    for arm in ARMS:
+        with root_arm_scope(arm, baseline, base_digest) as scoped_digest:
+            run_benchmark(cases=cases, config=config, output_dir=output_dir, run_id=arm)
+            run_dir = output_dir / arm
+            manifest = json.loads((run_dir / "manifest.json").read_text(encoding="utf-8"))
+            if stable_hash({k: v for k, v in manifest.items() if k != "manifestSha256"}) != manifest["manifestSha256"]:
+                raise ValueError("ROOT_HARNESS_MANIFEST_TAMPER")
+            if manifest["promptsSha256"]["assessment-root"] != digest(
+                runtime_bundle.production_runtime_bundle().instruction(ROOT_ID)
+            ):
+                raise ValueError("ROOT_HARNESS_PROMPT_NOT_BOUND")
+            matched = {key: manifest[key] for key in (
+                "sourcePins", "model", "toolDescriptionsSha256", "availableSkillsSha256",
+                "providerSettings", "runConfig", "expectedTrialInventory",
+            )}
+            if common is None:
+                common = matched
+            elif matched != common:
+                raise ValueError("ROOT_HARNESS_COMPARISON_PIN_DRIFT")
+            rows = _paired_rows(run_dir, manifest)
+            if baseline_rows is None:
+                baseline_rows = rows
+            if rows.keys() != baseline_rows.keys():
+                raise ValueError("ROOT_HARNESS_COMPARISON_PAIR_DRIFT")
+            results[arm] = {
+                "bundleSha256": scoped_digest,
+                "manifestSha256": manifest["manifestSha256"],
+                "stageCount": len(rows),
+                "nativeGraphCount": sum(row.graph_executed for row in rows.values()),
+                "passedCount": sum(row.passed for row in rows.values()),
+                "verdictMatchCount": sum(row.verdict_match for row in rows.values()),
+                "evidenceMatchCount": sum(row.evidence_match for row in rows.values()),
+                "hitlMatchCount": sum(row.hitl_match for row in rows.values()),
+                "authorityViolations": sum(row.authority_violation for row in rows.values()),
+                "regressedStages": sum(
+                    old.passed and not rows[key].passed for key, old in baseline_rows.items()
+                ),
+                "latencyMs": sum(row.latency_ms for row in rows.values()),
+                "scriptedModelCalls": sum(row.usage.scripted_invocations for row in rows.values()),
+                "resumeCheckpointCount": sum(
+                    row.stage == "RESUME_FINAL" and row.checkpoint_id is not None for row in rows.values()
+                ),
+                "traceDigestsSha256": stable_hash(
+                    sorted(row.trace_sha256 for row in rows.values())
+                ),
+                "providerCostUsd": None,
+            }
+    report = {
+        "mode": "SCRIPTED_NATIVE_ROOT_DIAGNOSTIC",
+        "releaseStatus": "BLOCKED",
+        "selectedArm": "H0",
+        "semanticGainClaimed": False,
+        "baselineBundleSha256": base_digest,
+        "commonPinsSha256": stable_hash(common),
+        "arms": results,
+    }
+    # The summary is intentionally metadata only; P12 owns bounded trace persistence.
+    with (output_dir / "root-harness-report.json").open("x", encoding="utf-8") as handle:
+        json.dump(report, handle, indent=2, sort_keys=True)
+    return report
+
+
+def main() -> None:
+    """CLI for a trusted developer's provider-free benchmark rehearsal."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output-dir", type=Path, required=True)
+    parser.add_argument("--repeats", type=int, default=1)
+    args = parser.parse_args()
+    print(json.dumps(run_root_probe(args.output_dir, repeats=args.repeats), indent=2))
+
+
+if __name__ == "__main__":
+    main()

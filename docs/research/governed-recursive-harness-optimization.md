@@ -41,3 +41,17 @@ Required live evidence: exact independent gold approval and externally pinned re
 | H16 report and SRS/SDS | This design/status report; comparative live results and formal alignment remain |
 
 No production enablement is permitted until all twelve acceptance criteria are verified. Keep this change in one PR; follow-up work belongs on the same branch while the PR remains open.
+
+
+## Native Assessment Root follow-up
+
+The research-only `evals.harness_root_probe` adapter now binds H0/H1/H2/H3 to the **actual** Root instruction loader through its existing context-local snapshot. H1 adds evidence retrieval and known-fact guidance; H2 adds source-grounded applicability guidance; H3 combines them for a separate probe. The baseline is never overwritten. Only `assessment-root.system` changes, and the exact bundle digest is computed from loaded text rather than legacy hash metadata. The scope spans the whole scripted benchmark including native checkpoint and HITL resume; it is restored on success or failure. Production runner, legal authority, tool permissions and completion gate are unchanged.
+
+From `deepagents`:
+
+```sh
+uv run pytest tests/test_harness_root_probe.py -v
+uv run python -m evals.harness_root_probe --output-dir /tmp/lcsp-root-harness-probe --repeats 1
+```
+
+The second command uses four fixed official-source DEV cases with synthetic repositories, the existing P12 benchmark runner and its SCRIPTED model. Each arm executes the native graph with an independent thread/client/checkpointer. It verifies common source/model/configuration/tool/skill pins, matched stage inventories and exact Root prompt fingerprint, and records actual diagnostic verdict/evidence/HITL/authority counts, graph execution and elapsed latency. The existing P12 scripted model is gold-informed, so these comparisons cannot establish semantic improvement, legal acceptance or independent gold isolation for future model-backed editors. No provider calls are requested, no HOLDOUT cases run, and H0 remains selected even if diagnostic counts improve. This is a fixed candidate ablation, not yet a model-backed contrastive optimizer. Full P19 integration, production checkpoint version persistence, controlled LIVE admission, verified improvement memory, and promotion remain open.
