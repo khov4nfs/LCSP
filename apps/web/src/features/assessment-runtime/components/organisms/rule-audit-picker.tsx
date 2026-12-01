@@ -452,6 +452,11 @@ export function RuleAuditPicker({
     search.trim() !== "" ||
     activeSource !== RULE_FILTER_ALL ||
     activeOutcome !== RULE_FILTER_ALL;
+  // Readiness explains the audit gate, while fallback explains the text shown in the list.
+  const localizationState = data.localizationState;
+  const localizationNotReady =
+    localizationState &&
+    localizationState !== AUTHORED_LOCALIZATION_READINESS_STATES.READY;
 
   return (
     <section
@@ -494,32 +499,30 @@ export function RuleAuditPicker({
           )
         }
       />
-      {data.localizationFallback ? (
+      {localizationNotReady || data.localizationFallback ? (
         <Alert role="status">
-          <AlertDescription>{copy("localizationFallback")}</AlertDescription>
+          <AlertDescription>
+            {localizationNotReady
+              ? copy(
+                  localizationState ===
+                    AUTHORED_LOCALIZATION_READINESS_STATES.FAILED
+                    ? "ruleAudit.localizationFailed"
+                    : localizationState ===
+                        AUTHORED_LOCALIZATION_READINESS_STATES.REVIEW_REQUIRED
+                      ? "ruleAudit.localizationReviewRequired"
+                      : "ruleAudit.localizationPending",
+                )
+              : copy("localizationFallback")}
+            {localizationNotReady && data.localizationFallback
+              ? ` ${copy("ruleAudit.localizationOriginalShown")}`
+              : null}
+          </AlertDescription>
         </Alert>
       ) : null}
       {data.excludedRuleCount > 0 ? (
         <Alert>
           <AlertDescription>
             {copy("ruleAudit.groupingReviewRequired")}
-          </AlertDescription>
-        </Alert>
-      ) : null}
-      {data.localizationState &&
-      data.localizationState !==
-        AUTHORED_LOCALIZATION_READINESS_STATES.READY ? (
-        <Alert>
-          <AlertDescription>
-            {copy(
-              data.localizationState ===
-                AUTHORED_LOCALIZATION_READINESS_STATES.FAILED
-                ? "ruleAudit.localizationFailed"
-                : data.localizationState ===
-                    AUTHORED_LOCALIZATION_READINESS_STATES.REVIEW_REQUIRED
-                  ? "ruleAudit.localizationReviewRequired"
-                  : "ruleAudit.localizationPending",
-            )}
           </AlertDescription>
         </Alert>
       ) : null}

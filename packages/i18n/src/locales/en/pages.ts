@@ -879,11 +879,14 @@ export const enPages = {
       groupingReviewRequired:
         "Rule grouping is awaiting independent review. These rules cannot be selected yet.",
       localizationReviewRequired:
-        "Bilingual localization for the selected language is awaiting review. Switch language or wait until localization review completes.",
+        "An administrator needs to review translations for the selected language before you can run these rules.",
       localizationPending:
-        "Bilingual localization for the selected language is still in progress.",
+        "Translations for the selected language are pending. You can run these rules once the translations are approved.",
       localizationFailed:
         "Bilingual localization for the selected language failed verification and requires administrative retry or normalization.",
+      // Appended to the readiness message when any visible content uses the original language.
+      localizationOriginalShown:
+        "Original text is shown where an approved translation is unavailable.",
       title: "Choose rules to audit",
       description:
         "Only the rules you request will be investigated. Unrequested rules have no audit decision.",

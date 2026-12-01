@@ -1,5 +1,10 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
+import {
+  AUTHORED_LOCALIZATION_READINESS_STATES,
+  type RuleAuditCatalog,
+} from "@lcsp/contracts/assessment-domain";
+import { enPages } from "@lcsp/i18n";
 
 const mock = (name: string) =>
   JSON.parse(
@@ -21,7 +26,12 @@ const partialExport = mock("selected-rule-audit-partial-export");
 const provenance = mock("selected-rule-audit-provenance");
 const id = catalog.assessmentId as string;
 
-async function openSelectedAudit(page: Page) {
+async function openSelectedAudit(
+  page: Page,
+  localization: Partial<
+    Pick<RuleAuditCatalog, "localizationFallback" | "localizationState">
+  > = {},
+) {
   const baseURL = test.info().project.use.baseURL;
   if (!baseURL) throw new Error("Playwright baseURL is required");
   await page.context().addCookies([
@@ -45,6 +55,7 @@ async function openSelectedAudit(page: Page) {
     else if (suffix === "/rules")
       data = {
         ...catalog,
+        ...localization,
         latestRequestId: accepted ? queued.requestId : null,
         latestRequestStatus: accepted
           ? resultReady
@@ -135,7 +146,8 @@ async function openSelectedAudit(page: Page) {
       body: JSON.stringify({ ok: true, data }),
     });
   });
-  await page.goto(`/assessments/${id}`);
+  // Open the picker explicitly because the assessment URL defaults to Overview.
+  await page.goto(`/assessments/${id}?view=select`);
   await expect(page.locator('[data-slot="rule-audit-picker"]')).toBeVisible();
   return {
     sent,
@@ -144,6 +156,33 @@ async function openSelectedAudit(page: Page) {
     },
   };
 }
+
+test("localization review shows one notice and waits for approval before audit", async ({
+  page,
+}) => {
+  // Match the observed catalog state while keeping the audit request boundary isolated.
+  const state = await openSelectedAudit(page, {
+    localizationState: AUTHORED_LOCALIZATION_READINESS_STATES.REVIEW_REQUIRED,
+    localizationFallback: true,
+  });
+  const messages = enPages.assessmentConversation.ruleAudit;
+  const notices = page
+    .getByRole("status")
+    .filter({ hasText: messages.localizationReviewRequired });
+  await expect(notices).toHaveCount(1);
+  await expect(notices).toContainText(messages.localizationOriginalShown);
+  await expect(
+    page.getByText(enPages.assessmentConversation.localizationFallback, {
+      exact: true,
+    }),
+  ).toHaveCount(0);
+  await page.getByRole("checkbox", { name: "Rule 3 (Rule-3)" }).click();
+  await expect(page.getByText("1 of 20 selected")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Run selected rules" }),
+  ).toBeDisabled();
+  expect(state.sent).toHaveLength(0);
+});
 
 test("customer chooses Rule 3 from twenty without an implicit full audit", async ({
   page,

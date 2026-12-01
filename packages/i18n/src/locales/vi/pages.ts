@@ -884,11 +884,14 @@ export const viPages = {
       groupingReviewRequired:
         "Phân nhóm đang chờ xét duyệt độc lập. Hiện chưa thể chọn các quy tắc này.",
       localizationReviewRequired:
-        "Bản địa hóa cho ngôn ngữ đang chọn đang chờ rà soát. Hãy chuyển ngôn ngữ hoặc chờ hoàn tất rà soát bản địa hóa.",
+        "Quản trị viên cần rà soát bản dịch của ngôn ngữ đang chọn trước khi bạn có thể chạy các quy tắc này.",
       localizationPending:
-        "Bản địa hóa cho ngôn ngữ đang chọn đang được xử lý.",
+        "Bản dịch của ngôn ngữ đang chọn đang chờ xử lý. Bạn có thể chạy các quy tắc này sau khi bản dịch được phê duyệt.",
       localizationFailed:
         "Bản địa hóa cho ngôn ngữ đang chọn không đạt xác minh và cần quản trị viên thử lại hoặc chuẩn hóa.",
+      // Đi cùng thông báo trạng thái khi có nội dung phải dùng nguyên văn.
+      localizationOriginalShown:
+        "Nội dung chưa có bản dịch được phê duyệt sẽ hiển thị nguyên văn.",
       title: "Chọn quy tắc cần đánh giá",
       description:
         "Chỉ các quy tắc bạn yêu cầu mới được điều tra. Quy tắc chưa yêu cầu chưa có kết luận đánh giá.",

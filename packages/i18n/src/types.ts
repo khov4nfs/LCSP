@@ -816,6 +816,8 @@ export type PagesMessages = {
       localizationReviewRequired: string;
       localizationPending: string;
       localizationFailed: string;
+      // The readiness notice also explains when it is displaying original content.
+      localizationOriginalShown: string;
       title: string;
       description: string;
       discovery: {
