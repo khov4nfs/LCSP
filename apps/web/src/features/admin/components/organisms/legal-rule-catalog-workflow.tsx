@@ -368,7 +368,7 @@ export function LegalRuleCatalogWorkflow({
    * - Dispatches the explicit selected-rule build through the API and updates local UI state.
    */
   async function confirmSelection() {
-    if (!snapshot) return;
+    if (!snapshot || snapshot.scope.catalogVersionId !== catalogId) return;
     const result = await submit
       .mutateAsync({
         selectionId: snapshot.selectionId,
@@ -495,7 +495,7 @@ export function LegalRuleCatalogWorkflow({
 
   return (
     <section
-      className="min-w-0 space-y-4 rounded-xl border-l-4 border-primary bg-card p-4 shadow-sm sm:p-6"
+      className="min-w-0 space-y-4 rounded-xl border border-border bg-card p-4 sm:p-6"
       data-testid="rule-set-preparation-entry-point"
       data-figma-node="1726:12444"
       aria-label={t("title")}
@@ -941,17 +941,15 @@ export function LegalRuleCatalogWorkflow({
             <p className="text-sm text-muted-foreground">
               {currentCatalog?.version} · rev {snapshot?.catalogRevision}
             </p>
-            <details className="rounded-lg border bg-muted/20 p-3">
-              <summary className="cursor-pointer text-xs font-medium">
-                {t("confirmScope")}
-              </summary>
-              <pre className="mt-2 max-h-60 overflow-auto whitespace-pre-wrap wrap-break-word text-xs text-muted-foreground">
-                {JSON.stringify(snapshot?.scope, null, 2)}
-              </pre>
-              <p className="mt-2 break-all font-mono text-xs text-muted-foreground">
-                {snapshot?.ruleIds.join("\n")}
+            <div className="rounded-lg border bg-muted/20 p-3 text-sm">
+              <p className="font-medium">{t("confirmScope")}</p>
+              <p className="mt-1 text-muted-foreground">
+                {sourceVersionName ?? currentCatalog?.version} · {snapshot?.selectedCount} {t("selected")}
               </p>
-            </details>
+              {snapshot?.scope.filters.search ? (
+                <p className="text-muted-foreground wrap-break-word">{t("search")}: {snapshot.scope.filters.search}</p>
+              ) : null}
+            </div>
             {submit.isError ? (
               <Alert variant="destructive">
                 <AlertDescription>{t("error")}</AlertDescription>
