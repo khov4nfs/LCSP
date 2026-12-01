@@ -486,7 +486,8 @@ def test_structurally_invalid_draft_is_repaired_once_before_settlement(runtime_a
     assert [(entry[1], entry[2]["analysis"]) for entry in api.completions] == [("SUCCEEDED", "corrected")]
     assert [row["activity_kind"] for row in events] == [
         "SELECTED_RULE_PREPARATION", "SELECTED_RULE_DRAFT_RETURNED", "SELECTED_RULE_VALIDATION",
-        "SELECTED_RULE_REPAIR", "SELECTED_RULE_DRAFT_RETURNED", "SELECTED_RULE_PREPARED",
+        "SELECTED_RULE_REPAIR", "SELECTED_RULE_DRAFT_RETURNED", "SELECTED_RULE_VALIDATION",
+        "SELECTED_RULE_PREPARED",
     ]
     assert events[2]["outcome"] == "REJECTED"
     previews = [row for row in events if row["activity_kind"] == "SELECTED_RULE_DRAFT_RETURNED"]

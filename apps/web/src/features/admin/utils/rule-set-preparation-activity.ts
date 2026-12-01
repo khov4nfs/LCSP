@@ -769,7 +769,7 @@ function numberOrNull(value: unknown): number | null {
 /**
  * Business purpose: Read an explicit bounded draft preview for the run activity.
  * Business rules:
- * - Unknown fields and invalid counts stay unavailable; no raw model response is rendered.
+ * - Render only allowlisted draft fields and leave invalid counts unavailable.
  * Execution flow:
  * 1. Read allowlisted preview fields and bounded title lists.
  * 2. Preserve unavailable counts as null.

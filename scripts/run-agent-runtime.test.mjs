@@ -52,7 +52,24 @@ test("agent runtime sets explicit local LangGraph concurrency", () => {
   assert.match(source, /LCSP_AGENT_RUNTIME_JOBS_PER_WORKER/u);
   assert.match(source, /--n-jobs-per-worker/u);
   assert.match(source, /resolvePositiveInteger/u);
-  assert.match(source, /"1"/u);
+  // A second broker slot must have a matching local LangGraph slot by default.
+  assert.match(
+    source,
+    /const agentRuntimeJobsPerWorker = resolvePositiveInteger\([\s\S]*?LCSP_AGENT_RUNTIME_BOUNDARY_WORKERS \?\?[\s\S]*?"2",/u,
+  );
+});
+
+test("the full dev scope leaves heap headroom for Nest watch and runtime", () => {
+  const memoryLimits = /const devMemoryLimits = \{([^}]+)\}/u.exec(source)?.[1];
+  assert.match(memoryLimits ?? "", /\bdev: "4608M"/u);
+});
+
+test("local native runs and recovery start only after Nest accepts callbacks", () => {
+  const group = source.slice(source.indexOf("async function runGroup("));
+  const nativeStartup = group.slice(group.indexOf('if (member === "agent_runtime")'), group.indexOf("cleanupDockerWorkerContainer(target)"));
+  // The API uses a TCP port rather than the 1–64 worker count range.
+  assert.ok(nativeStartup.includes("const apiPort = Number("));
+  assert.ok(nativeStartup.includes('await waitForPort("127.0.0.1", apiPort'));
 });
 
 

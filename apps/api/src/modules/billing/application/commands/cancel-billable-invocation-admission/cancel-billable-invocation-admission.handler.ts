@@ -29,7 +29,7 @@ export class CancelBillableInvocationAdmissionHandler implements ICommandHandler
    *
    * Business rules:
    * - Only admissions currently in ADMITTED state can be cancelled directly by the worker.
-   * - If consume won the race and transitioned the admission to IN_FLIGHT, cancellation must fail with 409 Conflict.
+   * - Once dispatch may have occurred, including unresolved dispatch or outcome, cancellation must fail with 409 so recovery preserves the capability.
    * - Valid cancellation releases the wallet's concurrency slot and sets maximumExposureMicrocredits to 0.
    * - Capability token digest must match the stored record.
    * - Repeating a confirmed cancellation with the same capability returns its terminal result without another write.
@@ -39,7 +39,7 @@ export class CancelBillableInvocationAdmissionHandler implements ICommandHandler
    * 2. Verify capability token digest against stored digest.
    * 3. In an atomic transaction with row lock:
    *    a. If already CONFIRMED_NO_USAGE, replay the terminal slot-release receipt.
-   *    b. If IN_FLIGHT, reject with 409 Conflict (admissionAlreadyInFlight).
+   *    b. If IN_FLIGHT, DISPATCH_UNKNOWN, or OUTCOME_UNKNOWN, reject with 409 Conflict (admissionAlreadyInFlight).
    *    c. If not ADMITTED, reject with 422 Unprocessable (admissionInvalidState).
    *    d. Otherwise update state to CONFIRMED_NO_USAGE, set exposure to 0, and increment version.
    * 4. Return success result with slotReleased = true.
@@ -116,7 +116,12 @@ export class CancelBillableInvocationAdmissionHandler implements ICommandHandler
         };
       }
 
-      if (locked.state === ADMISSION_STATES.IN_FLIGHT) {
+      // Recovery recognizes this conflict as a possible provider call and records an unknown outcome without freeing exposure.
+      if (
+        locked.state === ADMISSION_STATES.IN_FLIGHT ||
+        locked.state === ADMISSION_STATES.DISPATCH_UNKNOWN ||
+        locked.state === ADMISSION_STATES.OUTCOME_UNKNOWN
+      ) {
         throw problemException(
           BILLING_ERROR_CODES.admissionAlreadyInFlight,
           correlationId,

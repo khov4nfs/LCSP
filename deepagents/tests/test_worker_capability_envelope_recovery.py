@@ -982,6 +982,16 @@ def test_rabbitmq_consumer_main_startup_fails_closed_when_recovery_fails(tmp_pat
     """RED Test 13: rabbitmq_consumer.run_consumer() must fail closed before connecting to RabbitMQ if recovery fails."""
     from tools.common.capabilities.agent_runtime.rabbitmq_consumer import run_consumer
 
+    # Prevent the developer's running stack from supplying the key or receiving recovery callbacks.
+    monkeypatch.setattr(
+        "tools.common.capabilities.agent_runtime.rabbitmq_consumer.load_runtime_env",
+        lambda: None,
+    )
+    monkeypatch.setattr(
+        "tools.common.capabilities.agent_runtime.rabbitmq_consumer.start_background_worker",
+        lambda *args: None,
+    )
+
     # Track if consumer attempted to wait for API or connect to RabbitMQ
     reached_subsequent_startup_phases = []
     monkeypatch.setattr(

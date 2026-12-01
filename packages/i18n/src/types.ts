@@ -602,6 +602,8 @@ export type PagesMessages = {
       selectedReview: string;
       selectedValidationUnavailable: string;
       selectedSaved: string;
+      // The worker deadline has its own translated activity in both locales.
+      selectedDeadlineStop: string;
       selectedDraftNotice: string;
       selectedAttemptLabel: string;
       providerAttempts: string;

@@ -52,7 +52,9 @@ Như vậy đổi OS/folder script không tạo thêm nhiều nguồn config.
 
 LCSP development processes started with `pnpm dev`, `pnpm dev:app`, or
 `pnpm dev:docker` run in a systemd user scope with a memory limit. The limits
-are 2400M, 2800M, and 1500M respectively. Local PostgreSQL, RabbitMQ, and
+are 4608M, 2800M, and 1500M respectively. The full development stack shares
+its limit with Nest watch, Next.js, and concurrent Agent Runtime jobs.
+Local PostgreSQL, RabbitMQ, and
 Redis have Docker limits of 512m, 512m, and 128m. The Docker agent worker is
 limited to 768m, and each repository sandbox defaults to 512m. The local agent
 runtime defaults to one concurrent job. These budgets target roughly 3–4 GiB

@@ -1,5 +1,6 @@
 import {
   ADMISSION_STATES,
+  BILLING_ERROR_CODES,
   deriveAdmissionCapabilityDigest,
 } from "@lcsp/contracts/billing";
 import type { PrismaService } from "../../../../../infrastructure/prisma/prisma.service.js";
@@ -62,7 +63,11 @@ describe("cancel admission lost-response recovery", () => {
     expect(writeCount).toBe(0);
   });
 
-  it("still rejects cancellation when consume won the race", async () => {
+  it.each([
+    ADMISSION_STATES.IN_FLIGHT,
+    ADMISSION_STATES.DISPATCH_UNKNOWN,
+    ADMISSION_STATES.OUTCOME_UNKNOWN,
+  ])("reports an already consumed admission in %s to startup recovery", async (state) => {
     // Why: Idempotent terminal replay must never let a worker release an IN_FLIGHT slot.
     // How: Present an authenticated capability with a row already advanced by consume.
     // Invariant: Server keeps exposure until settlement or independent reconciliation.
@@ -75,7 +80,7 @@ describe("cancel admission lost-response recovery", () => {
     const tx = {
       $queryRaw: () =>
         Promise.resolve([
-          { id: admission.id, state: ADMISSION_STATES.IN_FLIGHT },
+          { id: admission.id, state },
         ]),
     };
     const prisma = {
@@ -99,6 +104,9 @@ describe("cancel admission lost-response recovery", () => {
           "correlation-2",
         ),
       ),
-    ).rejects.toMatchObject({ status: 409 });
+    ).rejects.toMatchObject({
+      status: 409,
+      response: { problem: { code: BILLING_ERROR_CODES.admissionAlreadyInFlight } },
+    });
   });
 });

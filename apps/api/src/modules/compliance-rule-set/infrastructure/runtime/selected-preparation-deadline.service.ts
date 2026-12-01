@@ -51,10 +51,15 @@ export class SelectedPreparationDeadlineService
 
   /**
    * Business purpose: Start bounded deadline reconciliation after command handlers are registered.
-   * Business rules: One timer per API instance; the cancellation command serializes concurrent decisions.
-   * Execution flow: 1. Schedule periodic sweeps. 2. Inspect recovered runs immediately.
-   * Failure cases: Poll failures are contained and retried.
-   * Side effects: Starts a timer and reads persisted run state.
+   * Business rules:
+   * - Each API instance schedules one timer. The cancellation command serializes concurrent decisions.
+   * Execution flow:
+   * 1. Schedule periodic sweeps.
+   * 2. Inspect recovered runs immediately.
+   * Failure cases:
+   * - The next sweep can retry work after a poll failure.
+   * Side effects:
+   * - Starts a timer and reads persisted run state.
    */
   onApplicationBootstrap(): void {
     this.timer = setInterval(() => void this.poll(), POLL_INTERVAL_MS);
@@ -63,10 +68,15 @@ export class SelectedPreparationDeadlineService
 
   /**
    * Business purpose: Stop scheduling sweeps when the API is shutting down.
-   * Business rules: Persisted cancellation requests survive shutdown.
-   * Execution flow: 1. Clear the timer. 2. Release its local handle.
-   * Failure cases: A missing timer is harmless.
-   * Side effects: Stops local polling without altering run state.
+   * Business rules:
+   * - Persisted cancellation requests survive shutdown.
+   * Execution flow:
+   * 1. Clear the timer.
+   * 2. Release its local handle.
+   * Failure cases:
+   * - Shutdown can proceed even if the timer was never initialized.
+   * Side effects:
+   * - Stops local polling without altering run state.
    */
   onModuleDestroy(): void {
     if (this.timer) clearInterval(this.timer);
