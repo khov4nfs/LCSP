@@ -254,3 +254,22 @@ def test_preparation_claim_author_factory_consumes_component_bundle(monkeypatch)
         assert child["mode"] == original["mode"] == "isolated"
         assert {tool.name for tool in child["tools"]} == {tool.name for tool in original["tools"]}
         assert {tool.name for tool in child["tools"]} <= {"commit_claims", "list_preparation_skills", "load_preparation_skill"}
+
+
+def test_unified_root_composition_spans_prompt_and_components():
+    from harness_optimization.components import UNIFIED_ROOT_COMPONENTS
+    from harness_optimization.registry import ResearchVersion
+    baseline = production_runtime_bundle(fresh=True)
+    base = instruction_content_digest(baseline)
+    candidate = build_component_bundle(baseline, base, UNIFIED_ROOT_COMPONENTS)
+    assert set(component_diff(baseline, candidate)) == {
+        edit.entry for component in UNIFIED_ROOT_COMPONENTS for edit in CATALOG[component]
+    }
+    assert candidate.instruction("assessment-root.system").startswith(baseline.instruction("assessment-root.system"))
+    assert candidate.instruction("repository-researcher.system") != baseline.instruction("repository-researcher.system")
+    assert instruction_content_digest(candidate) == instruction_content_digest(
+        build_component_bundle(baseline, base, tuple(reversed(UNIFIED_ROOT_COMPONENTS))))
+    record = ResearchVersion(component="ASSESSMENT_ROOT", base_bundle=base,
+                             resolved_bundle=instruction_content_digest(candidate), common_pins="a" * 64,
+                             parent="b" * 64, guidance=tuple("root_component_" + item.value for item in UNIFIED_ROOT_COMPONENTS))
+    assert len(record.guidance) == 8

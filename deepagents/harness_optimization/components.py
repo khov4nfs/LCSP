@@ -21,6 +21,8 @@ class Component(StrEnum):
     PLANNING = "planning"
     PREPARATION_SKILLS = "preparation_skills"
     CLAIM_AUTHOR = "claim_author"
+    ROOT_INVARIANT = "root_invariant"
+    ROOT_DOMAIN = "root_domain"
 
 
 @dataclass(frozen=True)
@@ -31,6 +33,13 @@ class Append:
 
 
 CATALOG = MappingProxyType({
+    Component.ROOT_INVARIANT: (
+        Append("assessment-root.system", "Trace evidence through relevant data flow and configuration before concluding a violation."),
+        Append("assessment-root.system", "Reuse accepted facts and ask only for material unresolved information."),
+    ),
+    Component.ROOT_DOMAIN: (
+        Append("assessment-root.system", "Resolve the obligated actor, triggering conditions and statutory exceptions from the pinned legal source before deciding whether a rule applies. Distinguish unknown material facts from negative evidence; do not invent a violation."),
+    ),
     Component.SKILLS: (
         Append("skill.assessment-system-boundaries",
                "For each important path, pair a reachable implementation observation with a contrary-path check. Distinguish unchecked edges from confirmed absence."),
@@ -91,6 +100,7 @@ CATALOG = MappingProxyType({
 
 ROOT_COMPONENTS = (Component.SKILLS, Component.SUBAGENT, Component.TOOL_GUIDANCE,
                    Component.DELEGATION, Component.MEMORY, Component.PLANNING)
+UNIFIED_ROOT_COMPONENTS = (Component.ROOT_INVARIANT, Component.ROOT_DOMAIN, *ROOT_COMPONENTS)
 PREPARATION_COMPONENTS = (Component.PREPARATION_SKILLS, Component.CLAIM_AUTHOR)
 
 # These are intentionally not mutable by an editor. The planning and delegation
@@ -124,7 +134,7 @@ def build_component_bundle(
     Side effects:
     - Creates an in-memory bundle only; no production loading or provider dispatch.
     """
-    allowed = PREPARATION_COMPONENTS if preparation else ROOT_COMPONENTS
+    allowed = PREPARATION_COMPONENTS if preparation else UNIFIED_ROOT_COMPONENTS
     if instruction_content_digest(baseline) != expected_digest:
         raise ValueError("HARNESS_COMPONENT_BASELINE_DRIFT")
     if (len(set(components)) != len(components)

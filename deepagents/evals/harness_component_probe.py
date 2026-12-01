@@ -14,7 +14,7 @@ from evals.run_manifest import digest, stable_hash, save_runtime_manifest
 from harness_optimization.adaptive import paired_diagnostic_gain
 from harness_optimization.registry import DiagnosticLesson, ResearchRegistry, ResearchVersion
 from harness_optimization.components import (
-    CATALOG, PROTECTED, ROOT_COMPONENTS, Component, build_component_bundle, component_diff,
+    CATALOG, PROTECTED, ROOT_COMPONENTS, UNIFIED_ROOT_COMPONENTS, Component, build_component_bundle, component_diff,
 )
 from middleware.approved_instructions import approved_tool_specs
 from runtime_instruction_bundle import (
@@ -57,11 +57,11 @@ def resolved_tool_hashes(bundle: Any) -> dict[str, str]:
 
 
 def run_component_probe(output_dir: Path, *, repeats: int = 1,
-                        registry_dir: Path | None = None) -> dict:
+                        registry_dir: Path | None = None, unified: bool = False) -> dict:
     """Business purpose: Compare each mutable Root harness component and re-probe a selective composition.
 
     Business rules:
-    - Only fixed public DEV fixtures, native SCRIPTED runner and bounded eight-arm experiments.
+    - Only fixed public DEV fixtures and native SCRIPTED runner; eight arms by default, ten when unified.
     - Source/model/config/inventory pins stay identical; skill/prompt/description drift must
       match the intervention; protected code remains byte-identical.
     - An unused component cannot establish improvement and production always keeps H0.
@@ -101,8 +101,11 @@ def run_component_probe(output_dir: Path, *, repeats: int = 1,
     registry = ResearchRegistry(registry_dir if registry_dir is not None else output_dir / "registry")
     baseline_id = None
     prior_hints = ()
-    # Each family receives its own ablation; H7 is a fresh run, not a sum of prior scores.
-    arms = [("H0", ())] + [(f"H{i}", (item,)) for i, item in enumerate(ROOT_COMPONENTS, 1)] + [("H7", None)]
+    # The composed arm is a fresh run, never a sum of prior scores. Unified mode
+    # evaluates Root instructions and the surrounding components against one baseline.
+    families = UNIFIED_ROOT_COMPONENTS if unified else ROOT_COMPONENTS
+    compose_arm = f"H{len(families) + 1}"
+    arms = [("H0", ())] + [(f"H{i}", (item,)) for i, item in enumerate(families, 1)] + [(compose_arm, None)]
     for arm, components in arms:
         chosen = tuple(selected) if components is None else components
         candidate = build_component_bundle(baseline, baseline_digest, chosen)
@@ -158,13 +161,15 @@ def run_component_probe(output_dir: Path, *, repeats: int = 1,
             Component.DELEGATION: uses["task"],
             Component.MEMORY: uses["resume"] + uses["retrieve_shared_heuristics"],
             Component.PLANNING: uses["write_todos"],
+            Component.ROOT_INVARIANT: sum(row.graph_executed for row in rows.values()),
+            Component.ROOT_DOMAIN: sum(row.graph_executed for row in rows.values()),
         }
         gain = bool(chosen and all(coverage[item] > 0 for item in chosen)
                     and paired_diagnostic_gain(baseline_rows, rows))
-        if arm != "H7" and gain:
+        if arm != compose_arm and gain:
             selected.extend(chosen)
         common_pin = stable_hash({"benchmark": common, "protected": protected,
-                                  "probeFamily": "ROOT_COMPONENT_ABLATION_V1"})
+                                  "probeFamily": "UNIFIED_ROOT_ABLATION_V1" if unified else "ROOT_COMPONENT_ABLATION_V1"})
         record = ResearchVersion(
             component="ASSESSMENT_ROOT", base_bundle=baseline_digest, resolved_bundle=version,
             guidance=tuple("root_component_" + item.value for item in chosen),
@@ -175,7 +180,7 @@ def run_component_probe(output_dir: Path, *, repeats: int = 1,
             baseline_id = version_id
             prior_hints = tuple(sorted({lesson.guidance for lesson in registry.matching_lessons(record)}))
         evidence_hash = stable_hash(sorted(row.trace_sha256 for row in rows.values()))
-        if arm == "H7" and gain:
+        if arm == compose_arm and gain:
             for guidance in record.guidance:
                 registry.put_lesson(DiagnosticLesson(version=version_id, guidance=guidance,
                                                     evidence=evidence_hash, common_pins=common_pin))
@@ -199,13 +204,14 @@ def run_component_probe(output_dir: Path, *, repeats: int = 1,
     report = {
         "mode": "SCRIPTED_NATIVE_COMPONENT_DIAGNOSTIC",
         "behavioralRehearsalOnly": True,
+        "unifiedPromptAndComponents": unified,
         "baselineBundleSha256": baseline_digest,
         "commonPinsSha256": stable_hash(common),
         "protectedCodeSha256": protected,
         "protectedComponents": list(PROTECTED),
         "priorCandidateGuidance": list(prior_hints),
         "executions": len(arms) * len(cases) * repeats,
-        "diagnosticSelection": "H7" if reports["H7"]["pairedDiagnosticGain"] else "H0",
+        "diagnosticSelection": compose_arm if reports[compose_arm]["pairedDiagnosticGain"] else "H0",
         "productionSelection": "H0",
         "releaseStatus": "BLOCKED",
         "semanticGainClaimed": False,
@@ -236,9 +242,10 @@ def main() -> None:
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--repeats", type=int, default=1)
     parser.add_argument("--registry-dir", type=Path, help="Reuse a trusted local research registry")
+    parser.add_argument("--unified", action="store_true", help="Include Root invariant and domain prompt ablations")
     args = parser.parse_args()
     print(json.dumps(run_component_probe(args.output_dir, repeats=args.repeats,
-                                         registry_dir=args.registry_dir), indent=2))
+                                         registry_dir=args.registry_dir, unified=args.unified), indent=2))
 
 
 if __name__ == "__main__":
