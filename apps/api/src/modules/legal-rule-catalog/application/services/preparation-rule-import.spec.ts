@@ -1701,7 +1701,7 @@ describe("portable import across catalogs", () => {
           },
         },
       ],
-    } as never);
+    });
     return base;
   }
 
