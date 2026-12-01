@@ -21,10 +21,19 @@ Rows = Mapping[PairKey, TrialOutcome]
 
 def diagnostic_counts(rows: Rows) -> dict[str, int]:
     """Business purpose: Project scored DEV outcomes to bounded diagnostic counts.
-    Business rules: Only native SCRIPTED DEV outcomes; no source, labels or case IDs exported.
-    Execution flow: 1. Check research split and mode. 2. Count independent mismatches.
-    Failure cases: Empty or non-DEV/scripted inputs reject before any editor sees them.
-    Side effects: Pure aggregation of diagnostic evidence.
+
+    Business rules:
+    - Only native SCRIPTED DEV outcomes; no source, labels or case IDs exported.
+
+    Execution flow:
+    1. Check research split and mode.
+    2. Count independent mismatches.
+
+    Failure cases:
+    - Empty or non-DEV/scripted inputs reject before any editor sees them.
+
+    Side effects:
+    - Pure aggregation of diagnostic evidence.
     """
     if not rows or any(row.split != "DEV" or row.mode != "SCRIPTED" for row in rows.values()):
         raise ValueError("ROOT_EDITOR_DEV_DIAGNOSTICS_REQUIRED")
@@ -39,11 +48,19 @@ def diagnostic_counts(rows: Rows) -> dict[str, int]:
 
 def select_root_guidance(counts: Mapping[str, int], *, domain: bool) -> tuple[RootGuidance, ...]:
     """Business purpose: Choose bounded candidate methods for observed diagnostic mismatches.
-    Business rules: A mismatch is not proof of its root cause; execution/authority failures cannot
-    be repaired by relaxing a prompt, and no unobserved method is proposed.
-    Execution flow: 1. Validate aggregate schema. 2. Select only the requested editor's catalog.
-    Failure cases: Unexpected fields or counts reject; authority/execution failures yield no proposal.
-    Side effects: Pure proposal generation with no model or runtime write.
+
+    Business rules:
+    - A mismatch is not proof of its root cause; execution/authority failures cannot be repaired by relaxing a prompt, and no unobserved method is proposed.
+
+    Execution flow:
+    1. Validate aggregate schema.
+    2. Select only the requested editor's catalog.
+
+    Failure cases:
+    - Unexpected fields or counts reject; authority/execution failures yield no proposal.
+
+    Side effects:
+    - Pure proposal generation with no model or runtime write.
     """
     if (set(counts) != {"evidence", "hitl", "verdict", "authority", "execution"}
             or any(type(value) is not int or value < 0 for value in counts.values())):
@@ -58,12 +75,20 @@ def select_root_guidance(counts: Mapping[str, int], *, domain: bool) -> tuple[Ro
 
 def paired_diagnostic_gain(baseline: Rows, candidate: Rows) -> bool:
     """Business purpose: Admit a candidate to diagnostic composition only on paired improvements.
-    Business rules: No authority/execution failures, per-stage regression, negative-control loss
-    or increased scripted calls. Improvements must affect a scored dimension, not just latency.
-    Execution flow: 1. Validate paired inventories and DEV mode. 2. Compare each independent
-    stage and reject any regression. 3. Require at least one strict improvement.
-    Failure cases: Incomplete, incomparable or regressed pairs return False.
-    Side effects: Pure comparison; never grants legal acceptance or release.
+
+    Business rules:
+    - No authority/execution failures, per-stage regression, negative-control loss or increased scripted calls. Improvements must affect a scored dimension, not just latency.
+
+    Execution flow:
+    1. Validate paired inventories and DEV mode.
+    2. Compare each independent stage and reject any regression.
+    3. Require at least one strict improvement.
+
+    Failure cases:
+    - Incomplete, incomparable or regressed pairs return False.
+
+    Side effects:
+    - Pure comparison; never grants legal acceptance or release.
     """
     if not baseline or baseline.keys() != candidate.keys():
         return False

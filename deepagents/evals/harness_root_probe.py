@@ -50,10 +50,19 @@ DEV_CASE_IDS = ("CASE-06", "CASE-07", "CASE-10", "CASE-15")
 
 def bundle_digest(bundle: runtime_bundle.ApprovedEnglishRuntimeBundle) -> str:
     """Business purpose: Bind the actual loaded instruction bytes for all roles.
-    Business rules: Do not rely on optional legacy SHA metadata.
-    Execution flow: 1. Hash each registered entry. 2. Hash the ordered mapping.
-    Failure cases: A missing registered entry prevents binding.
-    Side effects: Pure digest computation; no source text exported.
+
+    Business rules:
+    - Do not rely on optional legacy SHA metadata.
+
+    Execution flow:
+    1. Hash each registered entry.
+    2. Hash the ordered mapping.
+
+    Failure cases:
+    - A missing registered entry prevents binding.
+
+    Side effects:
+    - Pure digest computation; no source text exported.
     """
     return runtime_bundle.instruction_content_digest(bundle)
 
@@ -64,12 +73,20 @@ def root_arm_scope(
     *, guidance: tuple[RootGuidance, ...] | None = None,
 ) -> Iterator[str]:
     """Business purpose: Apply one exact research arm through the native instruction loader.
-    Business rules: Only fixed additive Root guidance is allowed; never mutate global assets
-    or other role entries; retain the scoped version throughout initial and resume calls.
-    Execution flow: 1. Verify baseline identity. 2. Construct immutable overlay.
+
+    Business rules:
+    - Only fixed additive Root guidance is allowed; never mutate global assets or other role entries; retain the scoped version throughout initial and resume calls.
+
+    Execution flow:
+    1. Verify baseline identity.
+    2. Construct immutable overlay.
     3. Bind the existing context-local loader and restore it on exit.
-    Failure cases: Reject nested scopes, unknown arms, or baseline drift.
-    Side effects: Context-local evaluation-only binding; no persistent runtime mutation.
+
+    Failure cases:
+    - Reject nested scopes, unknown arms, or baseline drift.
+
+    Side effects:
+    - Context-local evaluation-only binding; no persistent runtime mutation.
     """
     if arm not in ARMS:
         raise ValueError("ROOT_HARNESS_UNKNOWN_ARM")
@@ -92,10 +109,19 @@ def root_arm_scope(
 
 def _paired_rows(run_dir: Path, manifest: dict) -> dict[tuple[str, int, str], TrialOutcome]:
     """Business purpose: Require complete paired native graph observations.
-    Business rules: Missing or duplicate cases/stages, non-scripted and HOLDOUT rows are invalid.
-    Execution flow: 1. Read the existing scorer's trial records. 2. Check expected coverage.
-    Failure cases: Reject malformed, duplicate or unmatched trial inventories.
-    Side effects: Reads local benchmark artifacts; does not expose raw traces.
+
+    Business rules:
+    - Missing or duplicate cases/stages, non-scripted and HOLDOUT rows are invalid.
+
+    Execution flow:
+    1. Read the existing scorer's trial records.
+    2. Check expected coverage.
+
+    Failure cases:
+    - Reject malformed, duplicate or unmatched trial inventories.
+
+    Side effects:
+    - Reads local benchmark artifacts; does not expose raw traces.
     """
     expected = {(row["caseId"], row["trialIndex"], row["stage"])
                 for row in manifest["expectedTrialInventory"]}
@@ -135,13 +161,20 @@ def run_root_probe(
     editor_model: FakeListChatModel | None = None,
 ) -> dict:
     """Business purpose: Rehearse four actual native Root arms on fixed public DEV fixtures.
-    Business rules: SCRIPTED mode only, no external model factory, gold-informed scripted
-    responses are diagnostics rather than independent legal evidence. Baseline stays selected.
-    Execution flow: 1. Load official-source DEV fixtures and pin instructions.
-    2. Run H0, H1, H2 and H3 via the canonical benchmark runner. 3. Verify pair integrity
-    and report native graph, evidence, verdict, HITL and authority outcomes.
-    Failure cases: Reject invalid budget, fixture drift, missing pairs or manifest mismatch.
-    Side effects: Writes existing benchmark artifacts and a summary under a new research directory.
+
+    Business rules:
+    - SCRIPTED mode only, no external model factory, gold-informed scripted responses are diagnostics rather than independent legal evidence. Baseline stays selected.
+
+    Execution flow:
+    1. Load official-source DEV fixtures and pin instructions.
+    2. Run H0, H1, H2 and H3 via the canonical benchmark runner.
+    3. Verify pair integrity and report native graph, evidence, verdict, HITL and authority outcomes.
+
+    Failure cases:
+    - Reject invalid budget, fixture drift, missing pairs or manifest mismatch.
+
+    Side effects:
+    - Writes existing benchmark artifacts and a summary under a new research directory.
     """
     if editor_model is not None and (not adaptive or type(editor_model) is not FakeListChatModel):
         raise ValueError("ROOT_HARNESS_EDITOR_SCRIPTED_ONLY")
@@ -275,7 +308,21 @@ def run_root_probe(
 
 
 def main() -> None:
-    """CLI for a trusted developer's provider-free benchmark rehearsal."""
+    """Business purpose: Launch a developer's bounded native Root research rehearsal.
+
+    Business rules:
+    - Only the fixed public DEV fixtures and provider-free SCRIPTED mode are supported.
+
+    Execution flow:
+    1. Parse output directory and bounded experiment settings.
+    2. Run the diagnostic and print its result without production activation.
+
+    Failure cases:
+    - Argument or experiment validation failures propagate to a nonzero process exit.
+
+    Side effects:
+    - Writes local benchmark artifacts and prints aggregate diagnostic evidence.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--repeats", type=int, default=1)

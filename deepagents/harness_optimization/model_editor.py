@@ -21,12 +21,20 @@ def propose_with_scripted_model(
     counts: dict[str, int], *, domain: bool, model: FakeListChatModel,
 ) -> tuple[RootGuidance, ...]:
     """Business purpose: Rehearse a structured model-backed proposal without exposing gold or traces.
-    Business rules: One provider-free model call at most; only the relevant editor's observed
-    catalog IDs may be selected. Production and arbitrary provider models are not accepted.
-    Execution flow: 1. Derive the eligible IDs from validated aggregate DEV counts.
-    2. Request a bounded JSON decision. 3. Validate the output and reject unsupported changes.
-    Failure cases: Invalid model type, response size, JSON, duplicate or outside-scope IDs reject.
-    Side effects: One local scripted invocation, no external dispatch or persistence.
+
+    Business rules:
+    - One provider-free model call at most; only the relevant editor's observed catalog IDs may be selected. Production and arbitrary provider models are not accepted.
+
+    Execution flow:
+    1. Derive the eligible IDs from validated aggregate DEV counts.
+    2. Request a bounded JSON decision.
+    3. Validate the output and reject unsupported changes.
+
+    Failure cases:
+    - Invalid model type, response size, JSON, duplicate or outside-scope IDs reject.
+
+    Side effects:
+    - One local scripted invocation, no external dispatch or persistence.
     """
     if type(model) is not FakeListChatModel:
         raise ValueError("HARNESS_EDITOR_PROVIDER_NOT_AUTHORIZED")

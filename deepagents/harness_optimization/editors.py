@@ -34,10 +34,19 @@ def propose(
     baseline: HarnessVersion, observations: tuple[Observation, ...], *, domain: bool
 ) -> HarnessVersion:
     """Business purpose: Propose bounded guidance from observed failure categories.
-    Business rules: Editors select only catalog entries; no executable or free-text edits.
-    Execution flow: 1. Select the editor vocabulary. 2. Deduplicate and order proposals.
-    Failure cases: Unknown categories cannot enter the typed observation contract.
-    Side effects: Returns a research version without modifying any instruction files.
+
+    Business rules:
+    - Editors select only catalog entries; no executable or free-text edits.
+
+    Execution flow:
+    1. Select the editor vocabulary.
+    2. Deduplicate and order proposals.
+
+    Failure cases:
+    - Unknown categories cannot enter the typed observation contract.
+
+    Side effects:
+    - Returns a research version without modifying any instruction files.
     """
     mapping = DOMAIN if domain else INVARIANT
     additions = {

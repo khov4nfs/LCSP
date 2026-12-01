@@ -46,10 +46,19 @@ class ResearchRegistry:
 
     def put_version(self, version: ResearchVersion) -> str:
         """Business purpose: Persist one reproducible research version.
-        Business rules: Parents must be present and match component, baseline and pins.
-        Execution flow: 1. Verify catalog scope and parent. 2. Persist canonical immutable record.
-        Failure cases: Conflicting parent, duplicate guidance or wrong component rejects.
-        Side effects: Writes one exclusive metadata file; never activates instructions.
+
+        Business rules:
+        - Parents must be present and match component, baseline and pins.
+
+        Execution flow:
+        1. Verify catalog scope and parent.
+        2. Persist canonical immutable record.
+
+        Failure cases:
+        - Conflicting parent, duplicate guidance or wrong component rejects.
+
+        Side effects:
+        - Writes one exclusive metadata file; never activates instructions.
         """
         # Revalidate at the persistence boundary even for callers using model_copy(update=...).
         version = ResearchVersion.model_validate(version.model_dump(mode="json"))
@@ -74,10 +83,20 @@ class ResearchRegistry:
 
     def get_version(self, identity: str) -> ResearchVersion:
         """Business purpose: Resolve an exact research version for replay or baseline fallback.
-        Business rules: Identity must be a lowercase SHA-256 and match immutable bytes.
-        Execution flow: 1. Validate identifier. 2. Load and hash record. 3. Validate schema.
-        Failure cases: Missing, tampered or malformed records reject before replay.
-        Side effects: Reads only metadata under the registry directory.
+
+        Business rules:
+        - Identity must be a lowercase SHA-256 and match immutable bytes.
+
+        Execution flow:
+        1. Validate identifier.
+        2. Load and hash record.
+        3. Validate schema.
+
+        Failure cases:
+        - Missing, tampered or malformed records reject before replay.
+
+        Side effects:
+        - Reads only metadata under the registry directory.
         """
         if len(identity) != 64 or any(char not in "0123456789abcdef" for char in identity):
             raise ValueError("HARNESS_REGISTRY_INVALID_ID")
@@ -89,10 +108,20 @@ class ResearchRegistry:
 
     def put_lesson(self, lesson: DiagnosticLesson) -> str:
         """Business purpose: Retain a candidate experience tied to its research version.
-        Business rules: No free text; guidance and common pins must match the stored version.
-        Execution flow: 1. Resolve referenced version. 2. Check scope. 3. Persist immutable record.
-        Failure cases: Foreign version or conflicting guidance/pins rejects.
-        Side effects: Writes metadata only; no verified memory or production publication.
+
+        Business rules:
+        - No free text; guidance and common pins must match the stored version.
+
+        Execution flow:
+        1. Resolve referenced version.
+        2. Check scope.
+        3. Persist immutable record.
+
+        Failure cases:
+        - Foreign version or conflicting guidance/pins rejects.
+
+        Side effects:
+        - Writes metadata only; no verified memory or production publication.
         """
         lesson = DiagnosticLesson.model_validate(lesson.model_dump(mode="json"))
         version = self.get_version(lesson.version)

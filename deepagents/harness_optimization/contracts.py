@@ -64,10 +64,19 @@ class HarnessVersion(ResearchModel):
 
     def version_id(self) -> str:
         """Business purpose: Identify the exact research harness for replay.
-        Business rules: Bind pins, parent and ordered guidance, including catalog text.
-        Execution flow: 1. Resolve catalog entries. 2. Hash the complete manifest.
-        Failure cases: Invalid guidance cannot be resolved.
-        Side effects: Pure computation; no runtime registration.
+
+        Business rules:
+        - Bind pins, parent and ordered guidance, including catalog text.
+
+        Execution flow:
+        1. Resolve catalog entries.
+        2. Hash the complete manifest.
+
+        Failure cases:
+        - Invalid guidance cannot be resolved.
+
+        Side effects:
+        - Pure computation; no runtime registration.
         """
         from harness_optimization.editors import CATALOG
 

@@ -24,12 +24,20 @@ def score_dev_preparation(
     gold: dict[str, Any], source: dict[str, Any], candidate: dict[str, Any],
 ) -> dict[str, Any]:
     """Business purpose: Score a frozen Preparation draft against DEV obligations only.
-    Business rules: Use official VN source admission and existing XTRAREG validation;
-    reject HOLDOUT predictions, never expose gold, failure text or labels to editors.
-    Execution flow: 1. Admit source and validate dataset. 2. Normalize the DEV draft.
+
+    Business rules:
+    - Use official VN source admission and existing XTRAREG validation; reject HOLDOUT predictions, never expose gold, failure text or labels to editors.
+
+    Execution flow:
+    1. Admit source and validate dataset.
+    2. Normalize the DEV draft.
     3. Score every prediction against DEV, including ungrounded predictions.
-    Failure cases: Invalid gold/source, workflow/version drift or HOLDOUT contamination rejects.
-    Side effects: Pure offline scoring; no model dispatch, legal acceptance or rule mutation.
+
+    Failure cases:
+    - Invalid gold/source, workflow/version drift or HOLDOUT contamination rejects.
+
+    Side effects:
+    - Pure offline scoring; no model dispatch, legal acceptance or rule mutation.
     """
     if validate_xtrareg_source_admission(source):
         raise ValueError("HARNESS_PREPARATION_SOURCE_NOT_ADMITTED")
@@ -63,12 +71,20 @@ def score_dev_preparation(
 
 def run_preparation_probe(artifact_dir: Path) -> dict[str, Any]:
     """Business purpose: Compare four matched, frozen DEV-only Preparation output artifacts.
-    Business rules: Require exact source/output hashes and matched declared model/config/skills;
-    receipt metadata is not independently verified execution or legal review.
-    Execution flow: 1. Load the checked-in gold/source and four fixed arm files.
-    2. Verify immutable receipt provenance. 3. Score DEV only and return aggregate diagnostics.
-    Failure cases: Missing artifacts, mixed pins, invalid receipt or non-DEV output rejects.
-    Side effects: Reads local artifacts only; never evaluates HOLDOUT or activates a version.
+
+    Business rules:
+    - Require exact source/output hashes and matched declared model/config/skills; receipt metadata is not independently verified execution or legal review.
+
+    Execution flow:
+    1. Load the checked-in gold/source and four fixed arm files.
+    2. Verify immutable receipt provenance.
+    3. Score DEV only and return aggregate diagnostics.
+
+    Failure cases:
+    - Missing artifacts, mixed pins, invalid receipt or non-DEV output rejects.
+
+    Side effects:
+    - Reads local artifacts only; never evaluates HOLDOUT or activates a version.
     """
     gold_raw = (FIXTURES / "xtrareg_vn_cong_bao_v1_gold.json").read_bytes()
     source_raw = (FIXTURES / "xtrareg_vn_cong_bao_v1_source.json").read_bytes()
@@ -123,7 +139,21 @@ def run_preparation_probe(artifact_dir: Path) -> dict[str, Any]:
 
 
 def main() -> None:
-    """Read four frozen arm directories and print the diagnostic-only comparison."""
+    """Business purpose: Expose a trusted operator's frozen DEV artifact comparison.
+
+    Business rules:
+    - Accept only four local arm artifact directories; no provider or promotion options exist.
+
+    Execution flow:
+    1. Resolve the supplied artifact directory.
+    2. Run the DEV-only scorer and print aggregate diagnostics.
+
+    Failure cases:
+    - Missing or incompatible artifacts propagate to a nonzero process exit.
+
+    Side effects:
+    - Reads frozen local files and writes the diagnostic report to stdout.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--artifact-dir", type=Path, required=True)
     args = parser.parse_args()

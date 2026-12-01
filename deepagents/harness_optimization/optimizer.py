@@ -15,20 +15,38 @@ from harness_optimization.editors import DOMAIN, INVARIANT, propose
 
 def fixture_snapshot(cases: tuple[FixtureCase, ...]) -> str:
     """Business purpose: Fingerprint the exact public synthetic inputs.
-    Business rules: Case order and failure categories are significant.
-    Execution flow: 1. Serialize the typed cases. 2. Compute the canonical digest.
-    Failure cases: Invalid case records fail validation before hashing.
-    Side effects: Pure computation.
+
+    Business rules:
+    - Case order and failure categories are significant.
+
+    Execution flow:
+    1. Serialize the typed cases.
+    2. Compute the canonical digest.
+
+    Failure cases:
+    - Invalid case records fail validation before hashing.
+
+    Side effects:
+    - Pure computation.
     """
     return stable_hash([case.model_dump(mode="json") for case in cases])
 
 
 def probe(experiment: Experiment, version: HarnessVersion) -> tuple[Observation, ...]:
     """Business purpose: Exercise one offline arm over the same cases and repeats.
-    Business rules: No provider, tool execution, hidden gold, or customer data is supported.
-    Execution flow: 1. Verify pins. 2. Simulate removal of mapped failure categories.
-    Failure cases: Drifted pins or fixture snapshot raise before any arm is evaluated.
-    Side effects: Returns synthetic receipts; no fabricated cost or token measurements.
+
+    Business rules:
+    - No provider, tool execution, hidden gold, or customer data is supported.
+
+    Execution flow:
+    1. Verify pins.
+    2. Simulate removal of mapped failure categories.
+
+    Failure cases:
+    - Drifted pins or fixture snapshot raise before any arm is evaluated.
+
+    Side effects:
+    - Returns synthetic receipts; no fabricated cost or token measurements.
     """
     if version.pins != experiment.baseline.pins:
         raise ValueError("HARNESS_EXECUTION_PIN_DRIFT")
@@ -52,10 +70,20 @@ def probe(experiment: Experiment, version: HarnessVersion) -> tuple[Observation,
 
 def improves(baseline: tuple[Observation, ...], candidate: tuple[Observation, ...]) -> bool:
     """Business purpose: Select an arm only if paired failures decrease without regression.
-    Business rules: Require exact case/repeat coverage, matching pins, and zero security failures.
-    Execution flow: 1. Align receipts. 2. Reject regressions. 3. Require strict improvement.
-    Failure cases: Missing, duplicate, mismatched or regressed receipts are not improvements.
-    Side effects: Pure comparison; no legal acceptance or promotion.
+
+    Business rules:
+    - Require exact case/repeat coverage, matching pins, and zero security failures.
+
+    Execution flow:
+    1. Align receipts.
+    2. Reject regressions.
+    3. Require strict improvement.
+
+    Failure cases:
+    - Missing, duplicate, mismatched or regressed receipts are not improvements.
+
+    Side effects:
+    - Pure comparison; no legal acceptance or promotion.
     """
     if not baseline or len(baseline) != len(candidate):
         return False
@@ -77,11 +105,21 @@ def improves(baseline: tuple[Observation, ...], candidate: tuple[Observation, ..
 
 def optimize(experiment: Experiment) -> ExperimentReport:
     """Business purpose: Run one bounded adaptive harness research iteration.
-    Business rules: All four arms share pins; composition is re-probed; baseline is rollback.
-    Execution flow: 1. Admit budget. 2. Probe baseline and both editors. 3. Compose supported
-    guidance and re-probe. 4. Keep only a non-regressing improvement and candidate lessons.
-    Failure cases: Reject duplicate cases, malformed guidance ordering or inadequate budget.
-    Side effects: Returns immutable offline receipts; never promotes or dispatches a model.
+
+    Business rules:
+    - All four arms share pins; composition is re-probed; baseline is rollback.
+
+    Execution flow:
+    1. Admit budget.
+    2. Probe baseline and both editors.
+    3. Compose supported guidance and re-probe.
+    4. Keep only a non-regressing improvement and candidate lessons.
+
+    Failure cases:
+    - Reject duplicate cases, malformed guidance ordering or inadequate budget.
+
+    Side effects:
+    - Returns immutable offline receipts; never promotes or dispatches a model.
     """
     required = 4 * len(experiment.cases) * experiment.repeats
     if required > experiment.max_executions:
