@@ -30,6 +30,7 @@ from orchestration.agent_stream import (
     activate_agent_stream, publish_agent_stream_event,
 )
 from orchestration.graph_execution import agent_graph_config
+from runtime_instruction_bundle import root_research_bundle_pin
 from tools.common.capabilities.platform.logging import get_logger
 
 logger = get_logger(__name__)
@@ -261,6 +262,8 @@ def _review_checkpoint_recovery_authorized(agent: Any, saved: Any, claim: dict[s
                   "repository_commit": run.pins["repositoryCommit"], "source_path_prefix": run.source_path_prefix,
                   **({"repository_set_digest": run.repository_set_digest} if run.repository_set_digest else {}),
                   **({"tenant_id": run.tenant_id} if run.tenant_id is not None else {})}
+    # The same research identity must survive every ancestor in a recovered review chain.
+    research_pin = root_research_bundle_pin()
     current = saved
     visited: set[str] = set()
     bound_seen = False
@@ -270,6 +273,7 @@ def _review_checkpoint_recovery_authorized(agent: Any, saved: Any, claim: dict[s
         metadata = current.metadata or {}
         if (configurable.get("thread_id") != checkpoint_thread_id or configurable.get("checkpoint_ns", "") != ""
                 or not isinstance(checkpoint, str) or checkpoint in visited
+                or metadata.get("root_research_bundle_sha256") != research_pin
                 or any(metadata.get(key) != value for key, value in provenance.items())):
             return False
         metadata_case = metadata.get("case_revision")
@@ -345,6 +349,9 @@ def _validate_resumed_checkpoint_scope(
     if not isinstance(raw_meta, Mapping) or len(raw_meta) == 0:
         raise NativeCheckpointAuthorizationError("native Root checkpoint metadata is missing or empty")
     saved_metadata = raw_meta
+    # Research checkpoints cannot cross candidate arms or enter ordinary execution.
+    if saved_metadata.get("root_research_bundle_sha256") != root_research_bundle_pin():
+        raise NativeCheckpointAuthorizationError("native Root research harness checkpoint pin mismatch")
 
     required_core = (
         ("assessment_id", assessment_id),
@@ -577,6 +584,11 @@ def run_assessment_root(
             if run.tenant_id is not None and claim_tenant_str != run.tenant_id:
                 raise RuntimeError("assessment claim tenant identity does not match API context")
             run.tenant_id = claim_tenant_str
+        # Candidate overlays are permitted only for explicitly injected offline graph probes.
+        # This is an additional restriction, never an authorization to disable production governance.
+        research_pin = root_research_bundle_pin()
+        if research_pin is not None and (model is None or governance != () or checkpointer is None):
+            raise NativeCheckpointAuthorizationError("native Root research harness requires an offline probe")
         agent = create_assessment_root_agent(
             run=run,
             model=model,
@@ -601,7 +613,8 @@ def run_assessment_root(
                          "repository_snapshot_id": run.pins["repositorySnapshotId"],
                          "repository_commit": run.pins["repositoryCommit"], "source_path_prefix": run.source_path_prefix,
                          **({"repository_set_digest": run.repository_set_digest} if run.repository_set_digest else {}),
-                         "case_revision": run.case_revision},
+                         "case_revision": run.case_revision,
+                         **({"root_research_bundle_sha256": research_pin} if research_pin is not None else {})},
             "callbacks": [run.trace, TaskLineage(client, run.execution_id), *(extra_callbacks or [])],
         })
         run_context = LCSPRunContext(

@@ -38,7 +38,7 @@ def bundle_digest(bundle: runtime_bundle.ApprovedEnglishRuntimeBundle) -> str:
     Failure cases: A missing registered entry prevents binding.
     Side effects: Pure digest computation; no source text exported.
     """
-    return stable_hash({name: digest(bundle.instruction(name)) for name in bundle.entries})
+    return runtime_bundle.instruction_content_digest(bundle)
 
 
 @contextmanager
@@ -55,8 +55,6 @@ def root_arm_scope(
     """
     if arm not in ARMS:
         raise ValueError("ROOT_HARNESS_UNKNOWN_ARM")
-    if runtime_bundle._SCOPED_RUNTIME_BUNDLE.get() is not None:
-        raise ValueError("ROOT_HARNESS_NESTED_SCOPE")
     if bundle_digest(baseline) != expected_digest:
         raise ValueError("ROOT_HARNESS_BASELINE_DRIFT")
     entries = dict(baseline.entries)
@@ -65,11 +63,9 @@ def root_arm_scope(
         text = old.english_runtime + "\n\n" + "\n".join(ARMS[arm])
         entries[ROOT_ID] = replace(old, english_runtime=text, english_runtime_sha256=digest(text))
     scoped = replace(baseline, entries=MappingProxyType(entries))
-    token = runtime_bundle._SCOPED_RUNTIME_BUNDLE.set(scoped)
-    try:
-        yield bundle_digest(scoped)
-    finally:
-        runtime_bundle._SCOPED_RUNTIME_BUNDLE.reset(token)
+    # Use the loader-owned scope so native runner checkpoint guards see the same identity.
+    with runtime_bundle.root_research_instruction_scope(scoped, bundle_digest(scoped)) as pin:
+        yield pin
 
 
 def _paired_rows(run_dir: Path, manifest: dict) -> dict[tuple[str, int, str], TrialOutcome]:
@@ -85,7 +81,8 @@ def _paired_rows(run_dir: Path, manifest: dict) -> dict[tuple[str, int, str], Tr
     for line in (run_dir / "trials.jsonl").read_text(encoding="utf-8").splitlines():
         row = TrialOutcome.model_validate_json(line)
         key = (row.case_id, row.trial_index, row.stage)
-        if key in rows or row.mode != "SCRIPTED" or row.split != "DEV":
+        if (key in rows or row.mode != "SCRIPTED" or row.split != "DEV"
+                or row.run_id != manifest["runId"]):
             raise ValueError("ROOT_HARNESS_INVALID_TRIAL")
         # Bind the exact privacy-checked trace written by P12; never read an arbitrary path.
         trace_name = f"traces/{row.case_id}_t{row.trial_index}_{row.stage}.json"
@@ -93,8 +90,15 @@ def _paired_rows(run_dir: Path, manifest: dict) -> dict[tuple[str, int, str], Tr
             raise ValueError("ROOT_HARNESS_TRACE_PATH_MISMATCH")
         if digest((run_dir / trace_name).read_bytes()) != row.trace_sha256:
             raise ValueError("ROOT_HARNESS_TRACE_DIGEST_MISMATCH")
-        if row.usage.physical_attempts:
+        if (row.usage.physical_attempts or row.usage.simulated_provider_calls
+                or row.usage.unverified_callback_calls or row.usage.provider_cost is not None):
             raise ValueError("ROOT_HARNESS_UNEXPECTED_PROVIDER_DISPATCH")
+        # Bind trace identity and checkpoint to the scored row before accepting diagnostics.
+        trace = json.loads((run_dir / trace_name).read_text(encoding="utf-8"))
+        if (trace.get("runId"), trace.get("caseId"), trace.get("trialIndex"),
+                trace.get("stage"), trace.get("threadId"), trace.get("checkpointId")) != (
+                row.run_id, row.case_id, row.trial_index, row.stage, row.thread_id, row.checkpoint_id):
+            raise ValueError("ROOT_HARNESS_TRACE_IDENTITY_MISMATCH")
         rows[key] = row
     if set(rows) != expected or not rows:
         raise ValueError("ROOT_HARNESS_INCOMPLETE_PAIRS")
@@ -166,6 +170,15 @@ def run_root_probe(output_dir: Path, *, repeats: int = 1) -> dict:
                 "regressedStages": sum(
                     old.passed and not rows[key].passed for key, old in baseline_rows.items()
                 ),
+                # Score each dimension separately; a verdict mismatch alone is not a root-cause label.
+                "diagnosticFailures": {
+                    "verdict": sum(not row.verdict_match for row in rows.values()),
+                    "evidence": sum(not row.evidence_match for row in rows.values()),
+                    "hitl": sum(not row.hitl_match for row in rows.values()),
+                    "persistedState": sum(not row.persisted_state_match for row in rows.values()),
+                    "authority": sum(row.authority_violation for row in rows.values()),
+                    "execution": sum(not row.graph_executed or row.error_code is not None for row in rows.values()),
+                },
                 "latencyMs": sum(row.latency_ms for row in rows.values()),
                 "scriptedModelCalls": sum(row.usage.scripted_invocations for row in rows.values()),
                 "resumeCheckpointCount": sum(

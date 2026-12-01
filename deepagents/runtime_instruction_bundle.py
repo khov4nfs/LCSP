@@ -8,6 +8,7 @@ instruction identities and paths. SHA metadata from legacy bundles is not a gate
 from __future__ import annotations
 
 from dataclasses import dataclass
+from hashlib import sha256
 import json
 import os
 from pathlib import Path
@@ -24,6 +25,57 @@ TrustedApprovalVerifier = Callable[[Mapping[str, object]], bool]
 
 _RUNTIME_BUNDLE_CACHE: "ApprovedEnglishRuntimeBundle" | None = None
 _SCOPED_RUNTIME_BUNDLE: ContextVar["ApprovedEnglishRuntimeBundle | None"] = ContextVar("scoped_runtime_instruction_bundle", default=None)
+# Research identity is separate from ordinary development snapshots; never infer it from a claim.
+_ROOT_RESEARCH_BUNDLE_PIN: ContextVar[str | None] = ContextVar("root_research_bundle_pin", default=None)
+
+
+def instruction_content_digest(bundle: "ApprovedEnglishRuntimeBundle") -> str:
+    """Business purpose: Fingerprint the exact resolved instruction bytes, including role entries.
+    Business rules: Legacy approval or empty digest metadata is not a content identity.
+    Execution flow: 1. Hash UTF-8 text per entry. 2. Hash the canonical sorted JSON map.
+    Failure cases: Missing or invalid entries fail before research dispatch.
+    Side effects: Pure computation; no text is exported.
+    """
+    hashes = {key: sha256(bundle.instruction(key).encode("utf-8")).hexdigest()
+              for key in bundle.entries}
+    return sha256(json.dumps(hashes, sort_keys=True, separators=(",", ":"),
+                             ensure_ascii=False).encode("utf-8")).hexdigest()
+
+
+@contextmanager
+def root_research_instruction_scope(bundle: "ApprovedEnglishRuntimeBundle", expected_digest: str):
+    """Business purpose: Bind a specific research Root bundle across native runs and resume.
+    Business rules: No nested scope or global cache mutation; the identity is local to this context.
+    Execution flow: 1. Verify exact content. 2. Bind bundle and digest. 3. Restore both on exit.
+    Failure cases: Nested scope or content mismatch rejects before graph execution.
+    Side effects: Temporarily binds context variables; never writes runtime assets.
+    """
+    if _SCOPED_RUNTIME_BUNDLE.get() is not None or _ROOT_RESEARCH_BUNDLE_PIN.get() is not None:
+        raise RuntimeInstructionBundleError("ROOT_HARNESS_NESTED_SCOPE")
+    if instruction_content_digest(bundle) != expected_digest:
+        raise RuntimeInstructionBundleError("ROOT_HARNESS_BUNDLE_DRIFT")
+    bundle_token = _SCOPED_RUNTIME_BUNDLE.set(bundle)
+    pin_token = _ROOT_RESEARCH_BUNDLE_PIN.set(expected_digest)
+    try:
+        yield expected_digest
+    finally:
+        _ROOT_RESEARCH_BUNDLE_PIN.reset(pin_token)
+        _SCOPED_RUNTIME_BUNDLE.reset(bundle_token)
+
+
+def root_research_bundle_pin() -> str | None:
+    """Business purpose: Read the active research checkpoint identity, if any.
+    Business rules: Ordinary production and Preparation snapshots have no research identity.
+    Execution flow: 1. Read the context pin. 2. Verify the bound bundle still matches it.
+    Failure cases: Missing or drifted research content fails closed.
+    Side effects: Read-only, no checkpoint mutation.
+    """
+    pin = _ROOT_RESEARCH_BUNDLE_PIN.get()
+    if pin is not None:
+        bundle = _SCOPED_RUNTIME_BUNDLE.get()
+        if bundle is None or instruction_content_digest(bundle) != pin:
+            raise RuntimeInstructionBundleError("ROOT_HARNESS_BUNDLE_DRIFT")
+    return pin
 
 
 def clear_runtime_bundle_cache() -> None:
