@@ -107,6 +107,7 @@ export const viLegalRuleCatalog: LegalRuleCatalogMessages = {
   latestAttempt: "Lần chạy mới nhất",
   loadOlder: "Tải kết quả cũ hơn",
   revision: "Revision kết quả",
+  noComparison: "Không so sánh",
   compare: "So sánh với kết quả trước",
   noResult: "Chưa có kết quả thành công được lưu.",
   instruction: "Revision / fingerprint instruction",

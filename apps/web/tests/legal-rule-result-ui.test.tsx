@@ -319,16 +319,18 @@ test("LegalSourceListCard suppresses duplicate active status when latest version
 
   const text = container.textContent ?? "";
 
+  assert.ok(!text.includes(sourceWithSameLatest.id));
+  assert.ok(!text.split("\n").some((line) => line.trim() === sourceWithSameLatest.slug));
   // Must render the active version badge
   assert.equal(
-    text.includes("Đang hoạt động vlaw-set.v1"),
+    text.includes("Đang hoạt động v1"),
     true,
     "Must show active version badge",
   );
 
-  // Must NOT repeat 'Mới nhất vlaw-set.v1 · Đang hoạt động'
+  // Must NOT repeat 'Mới nhất v1 · Đang hoạt động'
   assert.equal(
-    text.includes("Mới nhất vlaw-set.v1"),
+    text.includes("Mới nhất v1"),
     false,
     "Must not duplicate latest status when identical to active version",
   );
@@ -360,12 +362,12 @@ test("LegalSourceListCard suppresses duplicate active status when latest version
 
   const text2 = container2.textContent ?? "";
   assert.equal(
-    text2.includes("Đang hoạt động vlaw-set.v1"),
+    text2.includes("Đang hoạt động v1"),
     true,
     "Must show active version",
   );
   assert.equal(
-    text2.includes("Mới nhất vlaw-set.v2"),
+    text2.includes("Mới nhất v2"),
     true,
     "Must show newer distinct draft version",
   );

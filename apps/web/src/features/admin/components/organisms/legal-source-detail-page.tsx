@@ -1,4 +1,5 @@
 "use client";
+import { shortVersionLabel } from "../../utils/legal-source-version-label";
 
 import Link from "next/link";
 import { useState } from "react";
@@ -88,7 +89,7 @@ export function LegalSourceDetailPage({ sourceId }: { sourceId: string }) {
       </Link>
       <AdminPageHeader
         title={source.name}
-        description={source.description ?? source.slug}
+        description={source.description ?? undefined}
       />
       <section
         aria-label={t("pages.legalSources.versionsTitle")}
@@ -99,13 +100,13 @@ export function LegalSourceDetailPage({ sourceId }: { sourceId: string }) {
           tone={COLLECTION_METRIC_TONES.primary}
           label={t("pages.legalSources.versionsTitle")}
           value={source.versions.length}
-          context={source.slug}
+          context={source.name}
         />
         <CollectionMetricCard
           variant={COLLECTION_METRIC_VARIANTS.indicator}
           tone={COLLECTION_METRIC_TONES.success}
           label={t("pages.legalSources.statuses.ACTIVE")}
-          value={activeVersion ? `v${activeVersion.version}` : "—"}
+          value={activeVersion ? shortVersionLabel(activeVersion.version, source.slug) : "—"}
           context={t("pages.legalLifecycle.activeVersion")}
         />
         <CollectionMetricCard
@@ -116,7 +117,7 @@ export function LegalSourceDetailPage({ sourceId }: { sourceId: string }) {
               : COLLECTION_METRIC_TONES.muted
           }
           label={t("pages.legalSources.statuses.DRAFT")}
-          value={openDraft ? `v${openDraft.version}` : "—"}
+          value={openDraft ? shortVersionLabel(openDraft.version, source.slug) : "—"}
           context={t("pages.legalSources.openDraftVersion")}
         />
       </section>
@@ -125,10 +126,6 @@ export function LegalSourceDetailPage({ sourceId }: { sourceId: string }) {
           <CardTitle>{t("pages.legalSources.sourceLabel")}</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
-          <p className="font-mono text-sm text-muted-foreground">
-            {t("pages.legalLifecycle.sourceId")}: {source.id}
-            <span className="mt-1 block">{source.slug}</span>
-          </p>
           <LegalSourceEditForm source={source} />
           <div className="flex justify-end border-t pt-4">
             <LegalSourceDeleteDialog source={source} onDeleted={setReceipt} />
@@ -156,7 +153,7 @@ export function LegalSourceDetailPage({ sourceId }: { sourceId: string }) {
             </Button>
           ) : null}
         </div>
-        <LegalSourceVersionsTable versions={source.versions} />
+        <LegalSourceVersionsTable versions={source.versions} sourceSlug={source.slug} />
       </section>
     </div>
   );

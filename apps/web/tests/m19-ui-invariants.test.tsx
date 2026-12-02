@@ -175,7 +175,7 @@ describe("M19 R2 UI invariants", () => {
       results: [
         {
           id: RESULT_ID,
-          revision: 1,
+          revision: 2,
           batchId: BATCH_ID,
           preparationRunId: RUN_ID,
           executionState: AGENT_EXECUTION_STATES.SUCCEEDED,
@@ -271,6 +271,14 @@ describe("M19 R2 UI invariants", () => {
       ],
     });
 
+    historyPayload.results.push({
+      ...historyPayload.results[0]!,
+      id: "aabbccdd-1111-4111-8111-111111111111",
+      revision: 1,
+      executionState: AGENT_EXECUTION_STATES.FAILED,
+      output: null,
+      failureCode: "PREPARATION_FAILED",
+    });
     const stub = installFetch({
       [`GET /api/admin/legal-rule-catalog/rules/${RULE_ID}/results`]: historyPayload,
       [`POST /api/admin/legal-rule-catalog/rules/${RULE_ID}/regenerate`]: {
@@ -312,7 +320,11 @@ describe("M19 R2 UI invariants", () => {
 
       const hero = document.body.querySelector("[data-testid='current-prepared-rule-hero']");
       assert.ok(hero, "current prepared rule hero renders");
-      assert.match(hero.textContent ?? "", /Result revision 1 · Succeeded/);
+      const revision = document.body.querySelector(`[aria-label="${enPages.legalRuleCatalog.chooseRevision}"]`);
+      assert.match(revision?.textContent ?? "", /Result revision 2/);
+      assert.doesNotMatch(revision?.textContent ?? "", /Succeeded|Failed|33333333/);
+      assert.equal(document.body.querySelector(`[aria-label="${enPages.legalRuleCatalog.compare}"]`), null);
+      assert.match(hero.textContent ?? "", /Result revision 2/);
       assert.equal(
         byText(document.body, "button", enPages.legalRuleCatalog.scopeAuthAction),
         null,
@@ -326,13 +338,13 @@ describe("M19 R2 UI invariants", () => {
       click(regenButtons[regenButtons.length - 1]);
       await settle();
 
-      assert.match(hero.textContent ?? "", /Result revision 1 · Succeeded/);
+      assert.match(hero.textContent ?? "", /Result revision 2/);
       assert.doesNotMatch(hero.textContent ?? "", /Queued/);
       const attemptCard = document.body.querySelector(
         "[data-testid='latest-attempt-regeneration-card']",
       );
       assert.ok(attemptCard);
-      assert.match(attemptCard.textContent ?? "", /Attempt 2 · Queued/);
+      assert.match(attemptCard.textContent ?? "", /Attempt 3 · Queued/);
 
       assert.ok(document.body.querySelector('[data-testid="preparation-result-page"]'));
       assert.ok(byText(document.body, "button", enPages.legalRuleCatalog.backToRuleList));

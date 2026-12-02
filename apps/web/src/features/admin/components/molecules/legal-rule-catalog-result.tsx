@@ -439,9 +439,14 @@ export function LegalRuleResultDialog({
   const [requestedBatchId, setRequestedBatchId] = useState<string | null>(null);
   const requestKey = useRef("");
   const results = history.data?.results ?? [];
-  const current = results.find((row) => row.id === history.data?.currentResultId);
-  const selected = results.find((row) => row.id === selectedId) ?? current ?? results[0];
-  const previous = results.find((row) => row.id === compareId && row.id !== selected?.id);
+  // Failed or incomplete attempts are execution history, not comparable result versions.
+  const versions = results.filter((row) => row.executionState === A.SUCCEEDED && row.output !== null);
+  const current = versions.find((row) => row.id === history.data?.currentResultId);
+  const selected = versions.find((row) => row.id === selectedId) ?? current ?? versions[0] ?? results[0];
+  const comparable = selected && versions.some((row) => row.id === selected.id)
+    ? versions.filter((row) => row.revision < selected.revision)
+    : [];
+  const previous = comparable.find((row) => row.id === compareId);
   const latest = results[0];
   const active = Boolean(requestedBatchId && latest?.batchId !== requestedBatchId) ||
     Boolean(latest && isPreparationActivityLive(latest.executionState));
@@ -457,7 +462,7 @@ export function LegalRuleResultDialog({
           <div className="min-w-0 space-y-1">
             <h2 className="text-lg font-semibold wrap-break-word">{selected ? formatLocator(selected.input.title) : t("viewResult")}</h2>
             <div data-testid="current-prepared-rule-hero" className="text-sm text-muted-foreground">
-              {current ? `${t("current")}: ${t("revision")} ${current.revision} · ${canonicalExecutionLabel(current.executionState)}` : t("noResult")}
+              {current ? `${t("current")}: ${t("revision")} ${current.revision}` : t("noResult")}
             </div>
           </div>
           <Button size="sm" disabled={active || !history.data?.latestResultId || regenerate.isPending}
@@ -465,7 +470,7 @@ export function LegalRuleResultDialog({
             {t("regenerate")}
           </Button>
         </div>
-        {awaitingBatch || (latest && latest.id !== current?.id) ? (
+        {awaitingBatch || (latest && isPreparationActivityLive(latest.executionState)) ? (
           <div data-testid="latest-attempt-regeneration-card" role="status" className="flex flex-wrap items-center justify-between gap-2 text-sm">
             <span>{awaitingBatch ? t("resultRegenerationQueuedBadge").replace("{attempt}", String(queuedAttemptNumber)) : latest ? `${t("attemptLabel")} ${latest.revision} · ${canonicalExecutionLabel(latest.executionState)}` : t("loading")}</span>
             {requestedBatchId || latest ? <Button type="button" size="sm" variant="outline" onClick={() => onBatch(requestedBatchId ?? latest!.batchId)}>{t("openBatchRun")}</Button> : null}
@@ -483,23 +488,33 @@ export function LegalRuleResultDialog({
               <summary className="cursor-pointer text-sm font-medium">{t("attemptHistoryTitle")}</summary>
               <div className="mt-3 space-y-3">
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <div className="space-y-1">
-                    <Label>{t("chooseRevision")}</Label>
-                    <Select value={selected.id} onValueChange={setSelectedId}>
-                      <SelectTrigger aria-label={t("chooseRevision")}><SelectValue /></SelectTrigger>
-                      <SelectContent>{results.map((item) => <SelectItem key={item.id} value={item.id}>{t("revision")} {item.revision} · {canonicalExecutionLabel(item.executionState)}</SelectItem>)}</SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-1">
-                    <Label>{t("compare")}</Label>
-                    <Select value={compareId ?? LEGAL_RULE_COMPARE_NONE} onValueChange={(value) => setCompareId(value === LEGAL_RULE_COMPARE_NONE ? null : value)}>
-                      <SelectTrigger aria-label={t("compare")}><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value={LEGAL_RULE_COMPARE_NONE}>{t("chooseRevision")}</SelectItem>
-                        {results.filter((item) => item.id !== selected.id).map((item) => <SelectItem key={item.id} value={item.id}>{t("revision")} {item.revision}</SelectItem>)}
-                      </SelectContent>
-                    </Select>
-                  </div>
+                  {versions.length > 0 ? (
+                    <div className="min-w-0 space-y-1">
+                      <Label>{t("chooseRevision")}</Label>
+                      <Select value={selected.id} onValueChange={(value) => { setSelectedId(value); setCompareId(null); }}>
+                        <SelectTrigger className="w-full" aria-label={t("chooseRevision")}>
+                          <SelectValue>{t("revision")} {selected.revision}</SelectValue>
+                        </SelectTrigger>
+                        <SelectContent alignItemWithTrigger={false}>
+                          {versions.map((item) => <SelectItem key={item.id} value={item.id}>{t("revision")} {item.revision}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  ) : null}
+                  {comparable.length > 0 ? (
+                    <div className="min-w-0 space-y-1">
+                      <Label>{t("compare")}</Label>
+                      <Select value={previous?.id ?? LEGAL_RULE_COMPARE_NONE} onValueChange={(value) => setCompareId(value === LEGAL_RULE_COMPARE_NONE ? null : value)}>
+                        <SelectTrigger className="w-full" aria-label={t("compare")}>
+                          <SelectValue>{previous ? `${t("revision")} ${previous.revision}` : t("noComparison")}</SelectValue>
+                        </SelectTrigger>
+                        <SelectContent alignItemWithTrigger={false}>
+                          <SelectItem value={LEGAL_RULE_COMPARE_NONE}>{t("noComparison")}</SelectItem>
+                          {comparable.map((item) => <SelectItem key={item.id} value={item.id}>{t("revision")} {item.revision}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  ) : null}
                 </div>
                 {history.hasNextPage ? <Button size="sm" variant="outline" disabled={history.isFetchingNextPage} onClick={() => void history.fetchNextPage()}>{t("loadOlder")}</Button> : null}
                 <Button size="sm" variant="outline" onClick={() => onBatch(selected.batchId)}>{t("openBatchRun")}</Button>

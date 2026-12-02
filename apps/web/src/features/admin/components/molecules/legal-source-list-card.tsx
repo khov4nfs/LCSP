@@ -1,3 +1,4 @@
+import { shortVersionLabel } from "../../utils/legal-source-version-label";
 import Link from "next/link";
 import type { LegalSourceSummary } from "@lcsp/contracts/legal-source";
 import type { MessageKey } from "@lcsp/i18n";
@@ -47,7 +48,6 @@ export function LegalSourceListCard({
       <Card className="h-full transition-colors hover:bg-muted/30">
         <CardHeader>
           <CardTitle>{source.name}</CardTitle>
-          <p className="text-sm text-muted-foreground">{source.slug}</p>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
           {source.description ? (
@@ -60,7 +60,7 @@ export function LegalSourceListCard({
               <span className="rounded-full border border-status-success-border bg-status-success-bg px-2.5 py-1 text-sm font-medium text-status-success">
                 {formatVersionMessage(
                   "pages.legalSources.activeVersion",
-                  source.activeVersion.version,
+                  shortVersionLabel(source.activeVersion.version, source.slug).replace(/^v(?=\d)/i, ""),
                 )}
               </span>
             ) : null}
@@ -72,7 +72,7 @@ export function LegalSourceListCard({
                   </span>
                 ) : null}
                 <span className="text-sm text-muted-foreground">
-                  {formatLatestMessage(latest.version, latest.status)}
+                  {formatLatestMessage(shortVersionLabel(latest.version, source.slug).replace(/^v(?=\d)/i, ""), latest.status)}
                 </span>
               </>
             ) : !source.activeVersion ? (

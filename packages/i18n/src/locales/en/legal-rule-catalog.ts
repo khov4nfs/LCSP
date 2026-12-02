@@ -139,6 +139,7 @@ export const enLegalRuleCatalog = {
   loadOlder: "Load older results",
   revision: "Result revision",
   compare: "Compare with previous result",
+  noComparison: "No comparison",
   noResult: "No successful result has been recorded yet.",
   instruction: "Instruction revision / fingerprint",
   sourcePins: "Catalog / source pins",
