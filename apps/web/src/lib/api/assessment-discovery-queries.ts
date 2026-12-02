@@ -311,10 +311,16 @@ export function useAssessmentDiscoveryUseCasesQuery(
 
 /**
  * Business purpose: Read a bounded page of candidate source evidence.
- * Business rules: Owner and immutable run digest remain authoritative.
- * Execution flow: Request only the expanded rule's current page.
- * Failure cases: Reject mismatched collection, identity or cursor.
- * Side effects: Read-only authenticated request.
+ * Business rules:
+ * - The owner and immutable discovery run digest remain authoritative.
+ * - Fetch only the expanded rule's current evidence page.
+ * Execution flow:
+ * 1. Partition the cache by assessment, run, rule, digest and page offset.
+ * 2. Retrieve and verify the bounded page through the owner-scoped endpoint.
+ * Failure cases:
+ * - Reject mismatched collection, digest, item count or cursor.
+ * Side effects:
+ * - Read-only authenticated request and transient query cache updates.
  */
 export function useAssessmentDiscoveryEvidenceQuery(
   assessmentId: string,
@@ -327,6 +333,19 @@ export function useAssessmentDiscoveryEvidenceQuery(
   return useQuery({
     queryKey: ["assessment", assessmentId, "discovery", "evidence", runId, contentDigest, ruleId, offset],
     enabled,
+    /**
+     * Business purpose: Retrieve the selected candidate's current source evidence page.
+     * Business rules:
+     * - Require the exact owner-scoped run, immutable digest and requested offset.
+     * - A missing excerpt is not fabricated and paging does not grant audit authority.
+     * Execution flow:
+     * 1. Request one bounded evidence page with the candidate identity.
+     * 2. Validate the collection, digest, limit, item count and continuation cursor.
+     * Failure cases:
+     * - Network, schema or identity failures reject before the page is displayed.
+     * Side effects:
+     * - Performs a cancellable authenticated read; no assessment or rule mutations.
+     */
     queryFn: async ({ signal }) => {
       const page = await apiValidated(
         `/api/assessments/${encodeURIComponent(assessmentId)}/discovery-runs/${encodeURIComponent(runId)}/details?collection=${DISCOVERY_DETAIL_COLLECTIONS.candidateEvidence}&assessmentRuleId=${encodeURIComponent(ruleId)}&offset=${offset}&limit=1`,

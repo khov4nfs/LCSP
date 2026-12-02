@@ -53,7 +53,7 @@ def validate_research_candidate(registry: ResearchRegistry, identity: str) -> st
             or version.base_bundle != base or parent.base_bundle != base
             or parent.component != version.component or parent.common_pins != version.common_pins):
         raise ValueError("HARNESS_LIVE_CANDIDATE_PARENT_DRIFT")
-    preparation = version.component == "LEGAL_PREPARATION"
+    preparation = version.component == "RULE_SET_PREPARATION"
     prefix = "preparation_component_" if preparation else "root_component_"
     if any(not item.startswith(prefix) for item in version.guidance):
         raise ValueError("HARNESS_LIVE_COMPONENT_VERSION_REQUIRED")
