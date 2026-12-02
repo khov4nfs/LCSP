@@ -25,6 +25,8 @@ import {
   settle,
 } from "./support/dom.ts";
 import { setAppLocale } from "../src/lib/locale.ts";
+import { complianceRuleSetResultSchema, complianceRuleSetHistorySchema } from "@lcsp/contracts/compliance-rule-set";
+import { mapActiveDocumentRules } from "../src/features/admin/components/organisms/legal-source-active-rules.tsx";
 import { LEGAL_SOURCE_QUERY_KEYS } from "../src/lib/api/legal-source-queries.ts";
 import { LegalSourcesPage } from "../src/features/admin/components/organisms/legal-sources-page.tsx";
 import { LegalSourceVersionPage, shortVersionLabel } from "../src/features/admin/components/organisms/legal-source-version-page.tsx";
@@ -663,4 +665,60 @@ test("Legal Source version page renders CHUNK_LIMIT_EXCEEDED failure with guidan
   assert.equal(shortVersionLabel("luat-ai-viet-nam.v1", "luat-ai-viet-nam"), "v1");
   assert.equal(shortVersionLabel("2.0", "example"), "2.0");
   assert.equal(shortVersionLabel("Release 2026", "example"), "Release 2026");
+});
+
+
+test("published rules are visible by document on the default version view without build or result actions", async () => {
+  const result = complianceRuleSetResultSchema.parse(JSON.parse(await readFile(new URL("../src/public/assets/mocks/admin-compliance-rule-set-result.json", import.meta.url), "utf8")));
+  const version = fixtures.versionActive;
+  const document = version.documents[0]!;
+  const originalDocumentId = result.legalSourceVersion.documents[0]!.documentId;
+  result.ruleSet.legalSourceVersionId = version.id;
+  result.legalSourceVersion.legalSourceVersionId = version.id;
+  for (const item of [...result.ruleSet.legalRequirements, ...result.ruleSet.assessmentRules]) {
+    for (const source of item.sources) {
+      if (source.documentId === originalDocumentId) source.documentId = document.documentId;
+    }
+  }
+  const history = complianceRuleSetHistorySchema.parse({
+    preparation: {
+      legalSourceVersionId: version.id, legalSourceVersion: version.version,
+      activeRuleSetVersionId: result.ruleSet.ruleSetVersionId, canStart: false, canReplace: true,
+      refusalReason: null, currentRun: null,
+    },
+    ruleSets: [{
+      ruleSetVersionId: result.ruleSet.ruleSetVersionId, version: result.ruleSet.version,
+      legalSourceVersionId: version.id, ruleSetDigest: result.ruleSet.ruleSetDigest,
+      lifecycleState: result.ruleSet.lifecycleState, activatedAt: result.ruleSet.activatedAt,
+      legalSourceVersion: version.version, createdAt: result.createdAt, supersededAt: null,
+      legalRequirementCount: result.ruleSet.legalRequirements.length,
+      assessmentRuleCount: result.ruleSet.assessmentRules.length,
+    }],
+    preparations: [],
+  });
+  const stub = installFetch({
+    [`GET /api/admin/legal-source-versions/${version.id}`]: version,
+    [`GET /api/admin/legal-sources/${version.source.id}`]: fixtures.source,
+    "GET /api/admin/compliance-rule-sets": history,
+    [`GET /api/admin/compliance-rule-sets/${result.ruleSet.ruleSetVersionId}`]: result,
+  });
+  try {
+    const { container } = renderWithClient(<LegalSourceVersionPage versionId={version.id} />);
+    await settle();
+    await settle();
+    const section = container.querySelector('[data-testid="legal-source-active-rules"]');
+    assert.ok(section);
+    assert.match(section.textContent ?? "", /Active rules/);
+    assert.ok(section.textContent?.includes(result.ruleSet.assessmentRules[0]!.concept));
+    assert.ok(section.textContent?.includes(result.ruleSet.legalRequirements[0]!.title));
+    assert.ok(!section.textContent?.includes(result.ruleSet.assessmentRules[0]!.assessmentRuleId));
+    assert.equal(stub.calls.some((call) => call.method === "POST"), false);
+    assert.equal(buttonByText(container, "Documents")?.getAttribute("aria-pressed"), "true");
+    assert.equal(mapActiveDocumentRules(result.ruleSet, version.id, document.documentId).length, 1);
+    assert.deepEqual(mapActiveDocumentRules(result.ruleSet, version.id, "other-document"), []);
+    assert.deepEqual(mapActiveDocumentRules(result.ruleSet, "other-version", document.documentId), []);
+    assert.deepEqual(mapActiveDocumentRules({ ...result.ruleSet, lifecycleState: "SUPERSEDED" }, version.id, document.documentId), []);
+  } finally {
+    stub.restore();
+  }
 });
