@@ -48,13 +48,18 @@ import { LegalRuleCatalogField } from "./legal-rule-catalog-field";
  */
 export function LegalRuleCatalogCreateForm({
   sourceId,
+  sourceVersionName,
   onCreated,
 }: {
   sourceId: string;
+  sourceVersionName?: string;
   onCreated: (id: string) => void;
 }) {
   const sourcesQuery = useLegalSourceListQuery();
   const availableSources = useMemo(() => {
+    if (sourceVersionName !== undefined) {
+      return [{ versionId: sourceId, displayName: sourceVersionName, versionName: sourceVersionName }];
+    }
     return (sourcesQuery.data?.items ?? []).flatMap((src) => {
       const v = src.activeVersion ?? src.latestVersion;
       if (!v) return [];
@@ -66,7 +71,7 @@ export function LegalRuleCatalogCreateForm({
         },
       ];
     });
-  }, [sourcesQuery.data]);
+  }, [sourcesQuery.data, sourceId, sourceVersionName]);
 
   const form = useForm<CatalogFormValues>({
     resolver: zodResolver(legalRuleCatalogFormSchema),
@@ -110,7 +115,7 @@ export function LegalRuleCatalogCreateForm({
       <form
         className="grid gap-4 pt-1"
         onSubmit={form.handleSubmit(async (input) => {
-          const result = await save.mutateAsync(input).catch(() => null);
+          const result = await save.mutateAsync(sourceVersionName !== undefined ? { ...input, legalSourceVersionId: sourceId } : input).catch(() => null);
           if (result) onCreated(result.id);
         })}
       >
@@ -118,6 +123,7 @@ export function LegalRuleCatalogCreateForm({
           <Label>{t("sourceSelectLabel")}</Label>
           <Select
             value={selectedLegalSourceVersionId}
+            disabled={sourceVersionName !== undefined}
             onValueChange={(val) => {
               if (!val) return;
               form.setValue("legalSourceVersionId", val, {
@@ -148,7 +154,9 @@ export function LegalRuleCatalogCreateForm({
           </Select>
         </div>
         <LegalRuleCatalogField name="version" label="version" />
-        <LegalRuleCatalogField name="legalSourceVersionId" label="sourceId" />
+        {sourceVersionName === undefined ? (
+          <LegalRuleCatalogField name="legalSourceVersionId" label="sourceId" />
+        ) : null}
         {save.isError ? (
           <Alert variant="destructive">
             <AlertDescription>{t(saveErrorKey)}</AlertDescription>

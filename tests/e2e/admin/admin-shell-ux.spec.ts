@@ -140,7 +140,7 @@ test("route transitions keep a single identity and identically positioned upward
     "/admin",
     "/admin/users",
     "/admin/billing",
-    "/admin/compliance-rule-sets",
+    "/admin/legal-sources",
   ]) {
     if (path !== "/admin") await page.locator(`nav a[href="${path}"]`).click();
     await expect(page).toHaveURL(new RegExp(`${path}$`));

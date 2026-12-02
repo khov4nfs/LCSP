@@ -54,7 +54,7 @@ import {
   type SelectedRuleDraftPreview,
 } from "../../utils/rule-set-preparation-activity";
 import { catalogMessage as t } from "../../utils/legal-rule-catalog-message";
-import { resolvePreparationFailureDetails } from "../../utils/legal-rule-formatter";
+import { formatLocator, resolvePreparationFailureDetails } from "../../utils/legal-rule-formatter";
 import { LEGAL_RULE_COMPARE_NONE } from "../../config/legal-rule-catalog.config";
 import { HistoricalScopeAuthorizationInspector } from "../organisms/selected-scope-authorization-dialog";
 
@@ -88,10 +88,12 @@ export function LegalRuleResultRevision({
   result,
   current,
   events,
+  documentTitles,
 }: {
   result: ResultRevision;
   current?: boolean;
   events?: AssessmentAgentStreamEvent[];
+  documentTitles?: Readonly<Record<string, string>>;
 }) {
   const reqs = result.output?.legalRequirements ?? [];
   const rules = result.output?.assessmentRules ?? [];
@@ -185,6 +187,18 @@ export function LegalRuleResultRevision({
         </Alert>
       ) : null}
 
+      <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]" data-testid="legal-rule-output-mapping">
+        <section className="min-w-0 space-y-3 rounded-lg border bg-card p-4">
+          <h5 className="text-sm font-semibold">{t("scopeAuthCitationsTitle")}</h5>
+          <p className="font-medium wrap-break-word">{formatLocator(result.input.title)}</p>
+          {result.input.citations.map((citation) => (
+            <article key={citation.chunkId} className="space-y-2 border-t pt-3 text-sm">
+              <p className="font-medium text-muted-foreground wrap-break-word">{documentTitles?.[citation.documentId] ? `${documentTitles[citation.documentId]} · ` : ""}{formatLocator(citation.locator)}</p>
+              <p className="whitespace-pre-wrap wrap-break-word leading-relaxed">{citation.content}</p>
+            </article>
+          ))}
+        </section>
+        <section className="min-w-0 space-y-6">
       <div className="space-y-2">
         <h5 className="text-sm font-semibold tracking-tight text-foreground">
           {t("analysis")}
@@ -356,8 +370,33 @@ export function LegalRuleResultRevision({
           </div>
         )}
       </div>
+        </section>
+      </div>
     </article>
   );
+}
+
+/** Read-only preview of an exact persisted revision, shared by the import workflow. */
+export function ImportedRuleResultMapping({ ruleId, resultId, catalogId, sourceVersionId, documentTitles, live = true, requireCurrent = false }: {
+  ruleId: string;
+  resultId: string;
+  catalogId: string;
+  sourceVersionId?: string | null;
+  documentTitles?: Readonly<Record<string, string>>;
+  live?: boolean;
+  requireCurrent?: boolean;
+}) {
+  const history = usePreparationRuleHistory(ruleId, live);
+  const result = history.data?.results.find((item) =>
+    item.id === resultId && item.input.ruleId === ruleId &&
+    item.input.catalogVersionId === catalogId &&
+    (!sourceVersionId || item.input.legalSourceVersionId === sourceVersionId),
+  );
+  if (history.isPending) return <p role="status">{t("loading")}</p>;
+  if (history.isError) return <Alert variant="destructive"><AlertDescription>{t("error")}</AlertDescription></Alert>;
+  if (requireCurrent && (history.data?.currentResultId !== resultId || (result && (result.executionState !== A.SUCCEEDED || !result.output)))) return <p role="status">{t("noResult")}</p>;
+  if (!result) return <div className="space-y-2"><p role="status">{t("noResult")}</p>{history.hasNextPage ? <Button type="button" variant="outline" disabled={history.isFetchingNextPage} onClick={() => void history.fetchNextPage()}>{t("previous")}</Button> : null}</div>;
+  return <LegalRuleResultRevision result={result} current={history.data?.currentResultId === resultId} documentTitles={documentTitles} />;
 }
 
 /**

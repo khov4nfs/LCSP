@@ -1,12 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
+import { ArrowLeftIcon, RefreshCwIcon } from "lucide-react";
 import Link from "next/link";
-import { LEGAL_SOURCE_STATUS_MESSAGE_KEYS } from "../../config/legal-source-display.config";
+import { useSearchParams } from "next/navigation";
 import {
   LEGAL_RETRIEVAL_INDEX_STATUSES,
   LEGAL_SOURCE_LIFECYCLE_STATUSES,
-  LEGAL_SOURCE_VERSION_BLOCKERS,
 } from "@lcsp/contracts/legal-source";
 import type { MessageKey } from "@lcsp/i18n";
 
@@ -29,6 +29,9 @@ import { LegalSourceConfirmDialog } from "../molecules/legal-source-confirm-dial
 import { legalSourceErrorMessageKey } from "../../lib/legal-source-errors";
 import { LegalSourceActivationDialog } from "../molecules/legal-source-activation-dialog";
 import { LegalSourceDocumentTable } from "./legal-source-document-table";
+import { LegalRuleCatalogWorkflow } from "./legal-rule-catalog-workflow";
+import { LegalSourceResults } from "./legal-source-results";
+import { LegalSourceActiveRules } from "./legal-source-active-rules";
 
 const t = (key: string) => resolveAppMessage(key as MessageKey);
 
@@ -43,6 +46,11 @@ const t = (key: string) => resolveAppMessage(key as MessageKey);
  * Side effects: Reads cached API data and delegates audited mutations to domain query hooks.
  */
 export function LegalSourceVersionPage({ versionId }: { versionId: string }) {
+  return <Suspense fallback={<Skeleton className="h-72 w-full" />}><LegalSourceVersionWorkspace key={versionId} versionId={versionId} /></Suspense>;
+}
+
+function LegalSourceVersionWorkspace({ versionId }: { versionId: string }) {
+  const hasBatchLink = Boolean(useSearchParams()?.get("preparationBatchId"));
   const query = useLegalSourceVersionQuery(versionId);
   const sourceQuery = useLegalSourceQuery(query.data?.source.id ?? "");
   const discard = useDiscardLegalSourceVersionMutation(versionId);
@@ -52,6 +60,8 @@ export function LegalSourceVersionPage({ versionId }: { versionId: string }) {
   const [discardOpen, setDiscardOpen] = useState(false);
   const [errorKey, setErrorKey] = useState<string | null>(null);
   const [discarded, setDiscarded] = useState(false);
+  const [tab, setTab] = useState<"documents" | "build" | "results">(hasBatchLink ? "build" : "documents");
+  const [buildVisited, setBuildVisited] = useState(hasBatchLink);
 
   if (query.isPending) return <Skeleton className="h-72 w-full" />;
   if (query.isError) {
@@ -68,6 +78,7 @@ export function LegalSourceVersionPage({ versionId }: { versionId: string }) {
   }
 
   const version = query.data;
+  const versionLabel = shortVersionLabel(version.version, version.source.slug);
   if (discarded) {
     return (
       <div className="flex flex-col gap-4">
@@ -131,54 +142,35 @@ export function LegalSourceVersionPage({ versionId }: { versionId: string }) {
   }
 
   return (
-    <div className="flex flex-col gap-6 pb-12">
-      <Link
-        href={`/admin/legal-sources/${encodeURIComponent(version.source.id)}`}
-        className="w-fit text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-      >
-        {t("pages.legalSources.sourceLink")}: {version.source.name}
-      </Link>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-semibold">
-            {t("pages.legalSources.versionLabel")} {version.version}
-          </h1>
-          <LegalSourceLifecycleBadge status={version.status} />
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {version.status === LEGAL_SOURCE_LIFECYCLE_STATUSES.draft ? (
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setActivateOpen(true)}
-            >
-              {t("pages.legalLifecycle.reviewActivation")}
+    <div className="flex min-w-0 flex-col gap-5 pb-12" data-figma-node="1968:14407" data-testid="legal-source-version-workspace">
+      <header className="space-y-3">
+        <Link href={`/admin/legal-sources/${encodeURIComponent(version.source.id)}`} className="inline-flex w-fit items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
+          <ArrowLeftIcon className="size-4" aria-hidden="true" />
+          {t("pages.admin.sidebar.navLegalSources")}
+        </Link>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0 space-y-2">
+            <h1 className="text-[30px] leading-9 font-semibold tracking-tight wrap-break-word">{version.source.name}</h1>
+            <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+              <span>{t("pages.legalSources.versionLabel")} {versionLabel}</span>
+              <LegalSourceLifecycleBadge status={version.status} />
+              <span aria-hidden="true">·</span>
+              <span>{version.readyDocumentCount}/{version.documentCount} {t("pages.legalSources.documentsTitle")}</span>
+              <span aria-hidden="true">·</span>
+              <span>{version.chunkCount} {t("pages.legalSources.chunkCountLabel")}</span>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {version.status === LEGAL_SOURCE_LIFECYCLE_STATUSES.draft ? (
+              <Button type="button" size="sm" variant="outline" onClick={() => setActivateOpen(true)}>{t("pages.legalLifecycle.reviewActivation")}</Button>
+            ) : null}
+            <Button type="button" size="icon-sm" variant="outline" disabled={query.isFetching} onClick={() => void query.refetch()} aria-label={t("pages.legalLifecycle.refresh")} title={t("pages.legalLifecycle.refresh")}>
+              <RefreshCwIcon className={query.isFetching ? "animate-spin" : undefined} aria-hidden="true" />
             </Button>
-          ) : null}
-          <Button
-            type="button"
-            variant="outline"
-            disabled={query.isFetching}
-            onClick={() => void query.refetch()}
-          >
-            {t(
-              query.isFetching
-                ? "pages.legalLifecycle.refreshing"
-                : "pages.legalLifecycle.refresh",
-            )}
-          </Button>
-          {version.canDiscard ? (
-            <Button
-              type="button"
-              variant="destructive"
-              disabled={query.isFetching || discard.isPending}
-              onClick={() => setDiscardOpen(true)}
-            >
-              {t("pages.legalSources.discardDraft")}
-            </Button>
-          ) : null}
+            {version.canDiscard ? <Button type="button" size="sm" variant="destructive" disabled={query.isFetching || discard.isPending} onClick={() => setDiscardOpen(true)}>{t("pages.legalSources.discardDraft")}</Button> : null}
+          </div>
         </div>
-      </div>
+      </header>
       {errorKey ? (
         <Alert variant="destructive">
           <AlertDescription className="flex items-center justify-between gap-3">
@@ -193,132 +185,59 @@ export function LegalSourceVersionPage({ versionId }: { versionId: string }) {
           </AlertDescription>
         </Alert>
       ) : null}
-      <p className="text-sm text-muted-foreground">
-        {t("pages.legalLifecycle.versionDescription")}
-      </p>
-      <div className="grid gap-4 lg:grid-cols-5">
-        <Card className="bg-primary text-primary-foreground lg:col-span-2">
-          <CardHeader>
-            <CardTitle>{t("pages.legalSources.versionSummary")}</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <p className="text-3xl font-semibold">
-              {t("pages.legalSources.versionLabel")} {version.version}
-            </p>
-            <p>{statusLabel(version.status)}</p>
-            <p>
-              {t("pages.legalLifecycle.basedOn")}:{" "}
-              {sourceQuery.data?.versions.find(
-                (v) => v.id === version.basedOnVersionId,
-              )?.version ??
-                version.basedOnVersionId ??
-                t("pages.legalLifecycle.notRecorded")}
-            </p>
-            <p>
-              {t("pages.legalLifecycle.activeVersion")}:{" "}
-              {sourceQuery.data?.activeVersion?.version ??
-                t("pages.legalLifecycle.notRecorded")}
-            </p>
-            <dl className="space-y-2 break-all text-xs">
-              <div>
-                <dt>{t("pages.legalLifecycle.sourceId")}</dt>
-                <dd>{version.source.id}</dd>
-              </div>
-              <div>
-                <dt>{t("pages.legalLifecycle.versionId")}</dt>
-                <dd>{version.id}</dd>
-              </div>
-            </dl>
-          </CardContent>
-        </Card>
-        <Card className="lg:col-span-3">
-          <CardHeader>
-            <CardTitle>{t("pages.legalLifecycle.draftManagement")}</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <p className="font-medium">{version.source.name}</p>
-            <p className="text-sm text-muted-foreground">
-              {t("pages.legalLifecycle.draftNotice")}
-            </p>
-            <div className="grid gap-3 text-sm sm:grid-cols-3">
-              <SummaryValue
-                labelKey="pages.legalSources.documentCountLabel"
-                value={String(version.documentCount)}
-              />
-              <SummaryValue
-                labelKey="pages.legalSources.readyDocumentCountLabel"
-                value={String(version.readyDocumentCount)}
-              />
-              <SummaryValue
-                labelKey="pages.legalSources.chunkCountLabel"
-                value={String(version.chunkCount)}
-              />
-            </div>
-            {version.blockers.includes(
-              LEGAL_SOURCE_VERSION_BLOCKERS.OFFICIAL_CORPUS_REQUIRED,
-            ) ? (
-              <p className="text-sm text-muted-foreground">
-                {t("pages.legalLifecycle.admissionMissing")}
-              </p>
-            ) : null}
-          </CardContent>
-        </Card>
+      {version.status === LEGAL_SOURCE_LIFECYCLE_STATUSES.draft && version.blockers.length > 0 ? (
+        <LegalSourceBlockerList blockers={version.blockers} />
+      ) : null}
+      <div className="flex flex-wrap gap-2 border-b border-border" role="group" aria-label={t("pages.legalSources.versionDetails")}>
+        {([
+          ["documents", "pages.legalSources.documentsTitle"],
+          ["build", "pages.legalSources.buildRulesTab"],
+          ["results", "pages.legalSources.resultsTab"],
+        ] as const).map(([value, label]) => (
+          <button key={value} type="button" aria-pressed={tab === value} aria-controls={`source-version-${value}`} onClick={() => {
+            if (value === "build") setBuildVisited(true);
+            setTab(value);
+          }} className={`-mb-px inline-flex h-10 items-center justify-center border-b-2 bg-transparent px-4 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${tab === value ? "border-b-primary font-semibold text-primary" : "border-b-transparent text-muted-foreground hover:text-foreground"}`}>
+            {t(label)}
+          </button>
+        ))}
       </div>
-      {version.status !== LEGAL_SOURCE_LIFECYCLE_STATUSES.draft ? (
-        <Alert>
-          <AlertDescription>
-            <span className="font-medium">
-              {t("pages.legalSources.immutableNotice")}
-            </span>{" "}
-            {t("pages.legalSources.immutableDescription")}
-          </AlertDescription>
-        </Alert>
-      ) : null}
-      <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">
-          {t("pages.legalSources.documentsTitle")}
-        </h2>
-        <LegalSourceDocumentTable
-          versionId={version.id}
-          documents={version.documents}
-          canEditEffect={
-            version.status === LEGAL_SOURCE_LIFECYCLE_STATUSES.draft
-          }
-          onError={setErrorKey}
-        />
+      <section id="source-version-documents" hidden={tab !== "documents"} className="space-y-4">
+        {version.status !== LEGAL_SOURCE_LIFECYCLE_STATUSES.draft ? (
+          <p className="text-xs text-muted-foreground">{t("pages.legalSources.immutableNotice")}</p>
+        ) : null}
+        <section className="space-y-3 rounded-xl border bg-card p-4">
+          <h2 className="text-lg font-semibold">{t("pages.legalSources.documentsTitle")}</h2>
+          <LegalSourceDocumentTable versionId={version.id} documents={version.documents} canEditEffect={version.status === LEGAL_SOURCE_LIFECYCLE_STATUSES.draft} onError={setErrorKey} />
+        </section>
+        {version.canAddDocuments ? <LegalSourceAddDocumentPanel versionId={version.id} /> : null}
+        {tab === "documents" && version.status === LEGAL_SOURCE_LIFECYCLE_STATUSES.active ? (
+          <LegalSourceActiveRules versionId={version.id} documents={version.documents} />
+        ) : null}
       </section>
-      {version.canAddDocuments ? (
-        <LegalSourceAddDocumentPanel versionId={version.id} />
-      ) : null}
+      <section id="source-version-build" hidden={tab !== "build"}>
+        {buildVisited ? (
+          <Suspense fallback={<Skeleton className="h-72 w-full" />}>
+            <LegalRuleCatalogWorkflow key={version.id} sourceId={version.id} sourceVersionName={`${version.source.name} · ${versionLabel}`} />
+          </Suspense>
+        ) : null}
+      </section>
+      <section id="source-version-results" hidden={tab !== "results"}>
+        {tab === "results" ? <LegalSourceResults key={version.id} versionId={version.id} documents={version.documents} /> : null}
+      </section>
       <details className="rounded-lg border bg-card p-4">
         <summary className="cursor-pointer font-medium">
-          {t("pages.legalSources.versionSummary")}
+          {t("pages.legalSources.versionDetails")}
         </summary>
         <Card>
           <CardHeader>
-            <CardTitle>{t("pages.legalSources.versionSummary")}</CardTitle>
+            <CardTitle className="sr-only">{t("pages.legalSources.versionDetails")}</CardTitle>
           </CardHeader>
           <CardContent className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-            <SummaryValue
-              labelKey="pages.legalSources.sourceLabel"
-              value={version.source.name}
-            />
-            <SummaryValue
-              labelKey="pages.legalSources.statusLabel"
-              value={statusLabel(version.status)}
-            />
-            <SummaryValue
-              labelKey="pages.legalSources.documentCountLabel"
-              value={String(version.documentCount)}
-            />
-            <SummaryValue
-              labelKey="pages.legalSources.readyDocumentCountLabel"
-              value={String(version.readyDocumentCount)}
-            />
-            <SummaryValue
-              labelKey="pages.legalSources.chunkCountLabel"
-              value={String(version.chunkCount)}
-            />
+            <SummaryValue labelKey="pages.legalSources.createdAtLabel" value={formatDate(version.createdAt)} />
+            {version.basedOnVersionId && sourceQuery.data?.versions.find((v) => v.id === version.basedOnVersionId) ? (
+              <SummaryValue labelKey="pages.legalLifecycle.basedOn" value={shortVersionLabel(sourceQuery.data.versions.find((v) => v.id === version.basedOnVersionId)!.version, version.source.slug)} />
+            ) : null}
             <div className="flex flex-col gap-1">
               <span className="text-sm text-muted-foreground">
                 {t("pages.legalSources.indexLabel")}
@@ -348,15 +267,6 @@ export function LegalSourceVersionPage({ versionId }: { versionId: string }) {
                 labelKey="pages.legalSources.activatedAtLabel"
                 value={formatDate(version.activatedAt)}
               />
-            ) : null}
-            {version.status === LEGAL_SOURCE_LIFECYCLE_STATUSES.draft &&
-            version.blockers.length > 0 ? (
-              <div className="flex flex-col gap-2 md:col-span-2 xl:col-span-3">
-                <span className="text-sm font-medium">
-                  {t("pages.legalSources.blockersLabel")}
-                </span>
-                <LegalSourceBlockerList blockers={version.blockers} />
-              </div>
             ) : null}
             {version.ruleSetCount > 0 ? (
               <p className="text-sm text-muted-foreground md:col-span-2 xl:col-span-3">
@@ -392,7 +302,7 @@ export function LegalSourceVersionPage({ versionId }: { versionId: string }) {
         pendingKey="pages.legalSources.discarding"
         pending={discard.isPending}
         disabled={!version.canDiscard || query.isFetching || query.isError}
-        context={`${version.source.name} ? ${version.version} ? ${version.id}`}
+        context={`${version.source.name} · ${versionLabel}`}
         destructive
         onConfirm={() => void discardVersion()}
       />
@@ -422,9 +332,13 @@ function formatDate(value: string) {
   }).format(new Date(value));
 }
 
-function statusLabel(status: string) {
-  const messageKey = Object.entries(LEGAL_SOURCE_STATUS_MESSAGE_KEYS).find(
-    ([value]) => value === status,
-  )?.[1];
-  return t(messageKey ?? "pages.legalSources.statuses.INVALID");
+
+/** Strip a duplicated source slug from the display label, not from the stored identity. */
+export function shortVersionLabel(version: string, sourceSlug: string): string {
+  const suffix = version.slice(sourceSlug.length);
+  if (sourceSlug && version.toLowerCase().startsWith(sourceSlug.toLowerCase()) && /^[.\\-_]/.test(suffix)) {
+    return suffix.replace(/^[.\\-_]+/, "") || version;
+  }
+  const numericSuffix = version.match(/(?:^|[.\\-_])(v\\d+(?:[.\\-_]\\d+)*)$/i);
+  return numericSuffix?.[1] ?? version;
 }

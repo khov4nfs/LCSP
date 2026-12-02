@@ -57,7 +57,7 @@ export function SelectableRuleRow({
     rule.state === STATES.PREPARED && rule.assessmentRuleCount > 0;
   const citationSummary = rule.citationLocatorRefs
     .slice(0, 2)
-    .map((ref) => `${ref.documentId} · ${ref.locator}`)
+    .map((ref) => ref.locator)
     .join(", ");
 
   return (
@@ -104,13 +104,16 @@ export function SelectableRuleRow({
 
           <div className="min-w-0 space-y-1 text-xs text-muted-foreground">
             {citationSummary ? (
-              <p className="truncate font-medium text-foreground/80">
+              <p className="font-medium text-foreground/80 wrap-break-word">
                 {citationSummary}
               </p>
             ) : null}
             <p>
               {t("assessmentRuleCount")}: {rule.assessmentRuleCount}
             </p>
+            {rule.lastResultRevision ? (
+              <p>{t("revision")} {rule.lastResultRevision}</p>
+            ) : null}
           </div>
 
           <div className="flex shrink-0 flex-wrap items-center gap-2 md:justify-end">

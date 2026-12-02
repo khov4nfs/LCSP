@@ -117,6 +117,7 @@ describe("M19 import and activation integrity state", () => {
           imported: [
             {
               ruleId: RULE_A,
+              title: "Log retention",
               resultId: RESULT_A,
               revision: 2,
               assessmentRuleCount: 3,
@@ -142,6 +143,7 @@ describe("M19 import and activation integrity state", () => {
 
     assert.equal(summary.committedRevision, 8);
     assert.equal(summary.eligibleCount, 1);
+    assert.equal(summary.candidates.find((item) => item.ruleId === RULE_A)?.title, "Log retention");
     assert.equal(summary.ineligibleCount, 1);
 
     // Explicit selection filters out zero-rule candidates even if somehow present in selected set.

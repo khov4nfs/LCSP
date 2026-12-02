@@ -25,9 +25,11 @@ import {
   settle,
 } from "./support/dom.ts";
 import { setAppLocale } from "../src/lib/locale.ts";
+import { complianceRuleSetResultSchema, complianceRuleSetHistorySchema } from "@lcsp/contracts/compliance-rule-set";
+import { mapActiveDocumentRules, projectAssessmentActions } from "../src/features/admin/components/organisms/legal-source-active-rules.tsx";
 import { LEGAL_SOURCE_QUERY_KEYS } from "../src/lib/api/legal-source-queries.ts";
 import { LegalSourcesPage } from "../src/features/admin/components/organisms/legal-sources-page.tsx";
-import { LegalSourceVersionPage } from "../src/features/admin/components/organisms/legal-source-version-page.tsx";
+import { LegalSourceVersionPage, shortVersionLabel } from "../src/features/admin/components/organisms/legal-source-version-page.tsx";
 import { LegalSourceChunkInspectorPage } from "../src/features/admin/components/organisms/legal-source-chunk-inspector-page.tsx";
 import { LegalSourceUploadForm } from "../src/features/admin/components/molecules/legal-source-upload-form.tsx";
 import { LegalSourceImportForm } from "../src/features/admin/components/molecules/legal-source-import-form.tsx";
@@ -300,6 +302,11 @@ test("ACTIVE version is read-only and hides controls the API disallows", async (
     );
     await settle();
     assert.match(container.textContent ?? "", /This version is read-only\./);
+    assert.equal(container.querySelector("h1")?.textContent, fixtures.versionActive.source.name);
+    assert.equal(container.querySelectorAll("h1").length, 1);
+    assert.ok(buttonByText(container, "Build rules"));
+    assert.ok(buttonByText(container, "Results"));
+    assert.equal(buttonByText(container, "Results")?.getAttribute("aria-pressed"), "false");
     for (const label of [
       "Add document",
       "Activate version",
@@ -652,4 +659,104 @@ test("Legal Source version page renders CHUNK_LIMIT_EXCEEDED failure with guidan
   } finally {
     stub.restore();
   }
+});
+
+ test("version labels omit repeated source slugs without changing non-slug labels", () => {
+  assert.equal(shortVersionLabel("luat-ai-viet-nam.v1", "luat-ai-viet-nam"), "v1");
+  assert.equal(shortVersionLabel("2.0", "example"), "2.0");
+  assert.equal(shortVersionLabel("Release 2026", "example"), "Release 2026");
+});
+
+
+test("published rules are visible by document on the default version view without build or result actions", async () => {
+  const result = complianceRuleSetResultSchema.parse(JSON.parse(await readFile(new URL("../src/public/assets/mocks/admin-compliance-rule-set-result.json", import.meta.url), "utf8")));
+  const version = fixtures.versionActive;
+  result.ruleSet.legalRequirements[0]!.operativePropositions = [{
+    actor: "Operator", modality: "PROHIBITION", action: "để lộ thông tin bắt buộc bảo mật.", sourceRefs: [],
+  }];
+  const document = version.documents[0]!;
+  const originalDocumentId = result.legalSourceVersion.documents[0]!.documentId;
+  result.ruleSet.legalSourceVersionId = version.id;
+  result.legalSourceVersion.legalSourceVersionId = version.id;
+  for (const item of [...result.ruleSet.legalRequirements, ...result.ruleSet.assessmentRules]) {
+    for (const source of item.sources) {
+      if (source.documentId === originalDocumentId) source.documentId = document.documentId;
+    }
+  }
+  const history = complianceRuleSetHistorySchema.parse({
+    preparation: {
+      legalSourceVersionId: version.id, legalSourceVersion: version.version,
+      activeRuleSetVersionId: result.ruleSet.ruleSetVersionId, canStart: false, canReplace: true,
+      refusalReason: null, currentRun: null,
+    },
+    ruleSets: [{
+      ruleSetVersionId: result.ruleSet.ruleSetVersionId, version: result.ruleSet.version,
+      legalSourceVersionId: version.id, ruleSetDigest: result.ruleSet.ruleSetDigest,
+      lifecycleState: result.ruleSet.lifecycleState, activatedAt: result.ruleSet.activatedAt,
+      legalSourceVersion: version.version, createdAt: result.createdAt, supersededAt: null,
+      legalRequirementCount: result.ruleSet.legalRequirements.length,
+      assessmentRuleCount: result.ruleSet.assessmentRules.length,
+    }],
+    preparations: [],
+  });
+  const stub = installFetch({
+    [`GET /api/admin/legal-source-versions/${version.id}`]: version,
+    [`GET /api/admin/legal-sources/${version.source.id}`]: fixtures.source,
+    "GET /api/admin/compliance-rule-sets": history,
+    [`GET /api/admin/compliance-rule-sets/${result.ruleSet.ruleSetVersionId}`]: result,
+  });
+  try {
+    const { container } = renderWithClient(<LegalSourceVersionPage versionId={version.id} />);
+    await settle();
+    await settle();
+    const section = container.querySelector('[data-testid="legal-source-active-rules"]');
+    assert.ok(section);
+    assert.match(section.textContent ?? "", /Active rules/);
+    const actions = section.querySelector('[data-testid="active-assessment-actions"]');
+    assert.ok(actions);
+    assert.ok(actions.textContent?.includes("Để lộ thông tin bắt buộc bảo mật."));
+    assert.doesNotMatch(actions.textContent ?? "", /Criteria|activeActionProhibition|Prohibited|Không được/);
+    assert.equal(actions.querySelectorAll("ul, li").length, 0);
+    assert.ok(!actions.textContent?.includes(result.ruleSet.assessmentRules[0]!.concept));
+    assert.ok(!actions.textContent?.includes(result.ruleSet.assessmentRules[0]!.legalIntent));
+    assert.ok(!actions.textContent?.includes(result.ruleSet.assessmentRules[0]!.applicabilityGuidance));
+    assert.doesNotMatch(actions.textContent ?? "", /Active|sha256|Applicability|LegalRequirement:/i);
+    const row = section.querySelector('[data-testid="active-rule-mapping"]');
+    assert.equal(row?.firstElementChild?.firstElementChild?.tagName, "A");
+    assert.ok(section.textContent?.includes(result.ruleSet.legalRequirements[0]!.title));
+    assert.ok(!section.textContent?.includes(result.ruleSet.assessmentRules[0]!.assessmentRuleId));
+    assert.equal(stub.calls.some((call) => call.method === "POST"), false);
+    assert.equal(buttonByText(container, "Documents")?.getAttribute("aria-pressed"), "true");
+    assert.equal(mapActiveDocumentRules(result.ruleSet, version.id, document.documentId).length, 1);
+    assert.deepEqual(mapActiveDocumentRules(result.ruleSet, version.id, "other-document"), []);
+    assert.deepEqual(mapActiveDocumentRules(result.ruleSet, "other-version", document.documentId), []);
+    assert.deepEqual(mapActiveDocumentRules({ ...result.ruleSet, lifecycleState: "SUPERSEDED" }, version.id, document.documentId), []);
+  } finally {
+    stub.restore();
+  }
+});
+
+
+test("active assessment criteria use bound actions instead of serialized normative metadata", async () => {
+  const result = complianceRuleSetResultSchema.parse(JSON.parse(await readFile(new URL("../src/public/assets/mocks/admin-compliance-rule-set-result.json", import.meta.url), "utf8")));
+  const requirement = result.ruleSet.legalRequirements[0]!;
+  const rule = result.ruleSet.assessmentRules[0]!;
+  const raw = "LegalRequirement: 036f9255-af3c-412f-ad44-7287a383e5d5:legal-requirement-1 Applicability mode: CONDITIONAL Applicability logic: {} Action: internal source sha256:abcdef";
+  const canonical = { ...rule, criteria: [{ ...rule.criteria[0]!, statement: raw, legalRequirementIds: [requirement.legalRequirementId] }] };
+  const structured = {
+    ...requirement,
+    operativePropositions: [
+      { actor: "Operator", modality: "PROHIBITION" as const, action: "Conceal mandatory disclosures.", sourceRefs: [] },
+      { actor: "Operator", modality: "DUTY" as const, action: "Maintain disclosures.", sourceRefs: [] },
+    ],
+  };
+  assert.deepEqual(projectAssessmentActions(structured, canonical), [
+    { text: "Conceal mandatory disclosures.", modality: "PROHIBITION" },
+    { text: "Maintain disclosures.", modality: "DUTY" },
+  ]);
+  assert.deepEqual(projectAssessmentActions(requirement, canonical), []);
+  assert.deepEqual(projectAssessmentActions(requirement, rule), [{ text: rule.criteria[0]!.statement }]);
+  assert.deepEqual(projectAssessmentActions(structured, { ...canonical, legalRequirementIds: ["other"] }), []);
+  assert.deepEqual(projectAssessmentActions(structured, { ...canonical, legalRequirementIds: [requirement.legalRequirementId, "other"], criteria: [{ ...canonical.criteria[0]!, legalRequirementIds: ["other"] }] }), []);
+  assert.deepEqual(projectAssessmentActions({ ...structured, operativePropositions: [{ actor: "Operator", modality: "DUTY", action: raw, sourceRefs: [] }] }, canonical), []);
 });

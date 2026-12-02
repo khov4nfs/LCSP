@@ -10,7 +10,7 @@ import {
 } from "@/components/types/lcsp-logo.types";
 import { resolveAppMessage } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { ADMIN_NAV_ITEMS } from "../../config/admin-sidebar.config";
+import { ADMIN_NAV_ITEMS, resolveAdminSection } from "../../config/admin-sidebar.config";
 import type { AdminSidebarProps } from "../../types/admin-shell.types";
 import { AdminAccountMenu } from "../organisms/admin-account-menu";
 
@@ -18,14 +18,14 @@ export function AdminSidebar({ onNavigate }: AdminSidebarProps) {
   const pathname = usePathname();
   return (
     <aside
-      className="flex h-full min-h-0 w-62 max-w-full shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground select-none"
+      className="flex h-full min-h-0 w-[220px] max-w-full shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground select-none"
       aria-label={resolveAppMessage(
         "pages.admin.sidebar.navigationAria" as MessageKey,
       )}
     >
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain">
         {/* Brand Lockup & ADMIN Tag */}
-        <div className="px-5 pt-5 pb-3">
+        <div className="px-3.5 pt-3.5 pb-3">
           <div className="flex items-center gap-2.5">
             <LCSPLogo
               variant={LCSP_LOGO_VARIANTS.lockup}
@@ -46,25 +46,21 @@ export function AdminSidebar({ onNavigate }: AdminSidebarProps) {
 
         {/* Navigation Rows */}
         <nav
-          className="mt-4 flex flex-col gap-1 px-3"
+          className="mt-1 flex flex-col gap-1 px-2"
           aria-label={resolveAppMessage(
             "pages.admin.sidebar.sectionsAria" as MessageKey,
           )}
         >
           {ADMIN_NAV_ITEMS.map((item) => {
             const Icon = item.icon;
-            const isActive =
-              pathname === item.href ||
-              (item.href === "/admin"
-                ? pathname === "/admin/" || pathname === "/admin/overview"
-                : Boolean(pathname?.startsWith(`${item.href}/`)));
+            const isActive = resolveAdminSection(pathname)?.href === item.href;
             return (
               <Link
                 key={item.href}
                 href={item.href}
                 onClick={onNavigate}
                 className={cn(
-                  "flex h-10 w-56 items-center gap-3 rounded-lg px-3 text-[13px] font-medium transition-colors",
+                  "flex h-8 w-full min-w-0 items-center gap-2 rounded-md px-2 text-[13px] font-medium transition-colors",
                   isActive
                     ? "bg-sidebar-accent font-semibold text-sidebar-accent-foreground shadow-xs"
                     : "text-muted-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-foreground",

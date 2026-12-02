@@ -305,7 +305,7 @@ export function usePreparationRuleBatch(id: string | null) {
  * Side effects:
  * - Read-only requests and cache updates.
  */
-export function usePreparationRuleHistory(ruleId: string | null) {
+export function usePreparationRuleHistory(ruleId: string | null, live = true) {
   return useInfiniteQuery({
     queryKey: [...legalRuleCatalogKey, "history", ruleId],
     enabled: !!ruleId,
@@ -353,7 +353,7 @@ export function usePreparationRuleHistory(ruleId: string | null) {
       ...data.pages[0],
       results: data.pages.flatMap((page) => page.results),
     }),
-    refetchInterval: ruleId ? 2000 : false,
+    refetchInterval: ruleId && live ? 2000 : false,
   });
 }
 

@@ -58,6 +58,7 @@ export interface LegalRuleSourcePickerDialogProps {
   catalogId: string;
   catalogRevision: number;
   initialLegalSourceVersionId?: string;
+  lockedSourceVersionName?: string;
   onImported?: () => void;
 }
 
@@ -84,6 +85,7 @@ export function LegalRuleSourcePickerDialog({
   onOpenChange,
   catalogId,
   initialLegalSourceVersionId,
+  lockedSourceVersionName,
   onImported,
 }: LegalRuleSourcePickerDialogProps) {
   const queryClient = useQueryClient();
@@ -91,6 +93,9 @@ export function LegalRuleSourcePickerDialog({
   const catalogsQuery = useLegalRuleCatalogs();
 
   const availableSources = useMemo(() => {
+    if (lockedSourceVersionName !== undefined && initialLegalSourceVersionId) {
+      return [{ versionId: initialLegalSourceVersionId, displayName: lockedSourceVersionName, versionName: lockedSourceVersionName }];
+    }
     return (sourcesQuery.data?.items ?? []).flatMap((src) => {
       const v = src.activeVersion ?? src.latestVersion;
       if (!v) return [];
@@ -102,13 +107,13 @@ export function LegalRuleSourcePickerDialog({
         },
       ];
     });
-  }, [sourcesQuery.data]);
+  }, [sourcesQuery.data, initialLegalSourceVersionId, lockedSourceVersionName]);
 
   const [selectedSourceVersionId, setSelectedSourceVersionId] =
     useState<string>("");
 
   const effectiveVersionId =
-    selectedSourceVersionId ||
+    (lockedSourceVersionName === undefined ? selectedSourceVersionId : "") ||
     initialLegalSourceVersionId ||
     availableSources[0]?.versionId ||
     "";
@@ -121,12 +126,12 @@ export function LegalRuleSourcePickerDialog({
           c.id === catalogId &&
           c.legalSourceVersionId === effectiveVersionId,
       ) ??
-      catalogsQuery.data.find(
-        (c) => c.legalSourceVersionId === effectiveVersionId,
-      ) ??
+      (lockedSourceVersionName === undefined
+        ? catalogsQuery.data.find((c) => c.legalSourceVersionId === effectiveVersionId)
+        : undefined) ??
       null
     );
-  }, [catalogsQuery.data, effectiveVersionId, catalogId]);
+  }, [catalogsQuery.data, effectiveVersionId, catalogId, lockedSourceVersionName]);
 
   const versionQuery = useLegalSourceVersionQuery(effectiveVersionId);
   const documents = useMemo(
@@ -283,6 +288,11 @@ export function LegalRuleSourcePickerDialog({
    */
   async function handleImport() {
     if (selectedProvisions.size === 0) return;
+    if (lockedSourceVersionName !== undefined &&
+      (!targetCatalog || [...selectedProvisions.values()].some((item) => item.sourceVersionId !== initialLegalSourceVersionId))) {
+      setSaveError(t("error"));
+      return;
+    }
     const batches = buildProvisionImportBatches(
       Array.from(selectedProvisions.values()),
       LEGAL_RULE_LIMITS.importBatchItems,
@@ -383,6 +393,7 @@ export function LegalRuleSourcePickerDialog({
               </span>
               <Select
                 value={effectiveVersionId}
+              disabled={lockedSourceVersionName !== undefined}
                 onValueChange={(val) => {
                   if (!val) return;
                   setSelectedSourceVersionId(val);

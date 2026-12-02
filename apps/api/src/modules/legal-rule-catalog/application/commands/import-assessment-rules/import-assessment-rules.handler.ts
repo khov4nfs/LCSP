@@ -330,6 +330,7 @@ export class ImportAssessmentRulesHandler implements ICommandHandler<ImportAsses
               );
             preview.push({
               ruleId: input.ruleId,
+              title: input.title,
               resultId: null,
               revision:
                 last && replayed ? last.revision : (last?.revision ?? 0) + 1,
@@ -392,6 +393,7 @@ export class ImportAssessmentRulesHandler implements ICommandHandler<ImportAsses
           ) {
             imported.push({
               ruleId: input.ruleId,
+              title: input.title,
               resultId: last.id,
               revision: last.revision,
               assessmentRuleCount: output.assessmentRules.length,
@@ -469,6 +471,7 @@ export class ImportAssessmentRulesHandler implements ICommandHandler<ImportAsses
           );
           imported.push({
             ruleId: input.ruleId,
+            title: input.title,
             resultId: result.id,
             revision,
             assessmentRuleCount: output.assessmentRules.length,

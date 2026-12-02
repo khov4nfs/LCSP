@@ -133,7 +133,7 @@ describe("Shared Navigation & Quick Actions UI (Cross-module)", () => {
     assert.equal(settingsOpened, 1);
   });
 
-  it("renders AdminQuickActionsDialog and opens 7 admin QuickActionRow links", () => {
+  it("renders AdminQuickActionsDialog and opens 6 admin QuickActionRow links", () => {
     const el = renderNode(createElement(AdminQuickActionsDialog));
     const trigger = el.querySelector("button");
     assert.ok(trigger);
@@ -141,6 +141,8 @@ describe("Shared Navigation & Quick Actions UI (Cross-module)", () => {
       trigger.click();
     });
     const rows = document.body.querySelectorAll('[data-component="QuickActionRow"]');
-    assert.equal(rows.length, 7);
+    assert.equal(rows.length, 6);
+    assert.equal(document.body.querySelectorAll('a[href="/admin/compliance-rule-sets"]').length, 0);
+    assert.ok(document.body.querySelector('a[href="/admin/legal-sources"]'));
   });
 });

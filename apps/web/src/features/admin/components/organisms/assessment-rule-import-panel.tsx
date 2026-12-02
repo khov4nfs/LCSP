@@ -45,6 +45,7 @@ import {
   type ImportActivationSnapshot,
 } from "../../utils/m19-import-activation-state";
 import { AssessmentRuleImportFileRow } from "../molecules/assessment-rule-import-file-row";
+import { ImportedRuleResultMapping } from "../molecules/legal-rule-catalog-result";
 
 /**
  * Business purpose: Coordinate the 3-step JSON Assessment Rule import and explicit Rule Set activation pipeline in the catalog modal (Figma Frame 114).
@@ -84,6 +85,7 @@ export function AssessmentRuleImportPanel({
   onClose: () => void;
   onBusyChange?: (busy: boolean) => void;
 }) {
+  const [inspectedResultId, setInspectedResultId] = useState<string | null>(null);
   const form = useForm<AssessmentRuleImportFormValues>({
     resolver: zodResolver(assessmentRuleImportFormSchema),
     defaultValues: { documents: [], selfAttest: false, selfAttestReason: "" },
@@ -767,14 +769,15 @@ export function AssessmentRuleImportPanel({
               </div>
             </div>
             <ul className="divide-y divide-border rounded-lg border border-border/70">
-              {importedSummary.candidates.map((candidate) => {
+              {importedSummary.candidates.map((candidate, index) => {
                 const checkboxId = `import-candidate-${candidate.ruleId}`;
                 const checked = selectedRuleIds.has(candidate.ruleId);
                 return (
                   <li
                     key={candidate.ruleId}
-                    className="flex flex-wrap items-center justify-between gap-3 px-3 py-2.5 text-sm"
+                    className="space-y-3 px-3 py-2.5 text-sm"
                   >
+                    <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex min-w-0 items-center gap-2.5">
                       <Checkbox
                         id={checkboxId}
@@ -789,9 +792,9 @@ export function AssessmentRuleImportPanel({
                       />
                       <Label
                         htmlFor={checkboxId}
-                        className="font-mono text-xs wrap-break-word"
+                        className="font-medium wrap-break-word"
                       >
-                        {candidate.ruleId}
+                        {candidate.title ?? `${t("importItems")} ${index + 1}`}
                       </Label>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
@@ -807,7 +810,23 @@ export function AssessmentRuleImportPanel({
                           ? t("importCandidateEligible")
                           : t("importCandidateZeroRules")}
                       </Badge>
+                    {candidate.resultId ? (
+                      <Button type="button" size="sm" variant="outline"
+                        aria-expanded={inspectedResultId === candidate.resultId}
+                        onClick={() => setInspectedResultId(inspectedResultId === candidate.resultId ? null : candidate.resultId)}>
+                        {t("viewResult")}
+                      </Button>
+                    ) : null}
                     </div>
+                    </div>
+                    {candidate.resultId && inspectedResultId === candidate.resultId ? (
+                      <ImportedRuleResultMapping
+                        ruleId={candidate.ruleId}
+                        resultId={candidate.resultId}
+                        catalogId={catalogId}
+                        sourceVersionId={legalSourceVersionId}
+                      />
+                    ) : null}
                   </li>
                 );
               })}

@@ -1,4 +1,5 @@
 "use client";
+import { resolveAppMessage } from "@/lib/i18n";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -39,7 +40,7 @@ import {
 } from "@lcsp/contracts/legal-rule-catalog";
 import { FileTextIcon, Trash2Icon, UploadIcon } from "lucide-react";
 import { useSearchParams } from "next/navigation";
-import { useMemo, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import {
   LEGAL_RULE_FILTER_ALL,
   LEGAL_RULE_FILTER_PREPARED_WITH_ASSESSMENT_RULES,
@@ -77,17 +78,21 @@ import { LegalRuleSourcePickerDialog } from "./legal-rule-source-picker-dialog";
  */
 export function LegalRuleCatalogWorkflow({
   sourceId,
+  sourceVersionName,
 }: {
   sourceId: string | null;
+  sourceVersionName?: string;
 }) {
   const catalogs = useLegalRuleCatalogs();
   const [selectedCatalogId, setSelectedCatalogId] = useState("");
+  const scoped = sourceVersionName !== undefined;
+  const availableCatalogs = (catalogs.data ?? []).filter(
+    (catalog) => !scoped || catalog.legalSourceVersionId === sourceId,
+  );
   const catalogId =
-    selectedCatalogId ||
-    (sourceId
-      ? catalogs.data?.find((c) => c.legalSourceVersionId === sourceId)?.id
-      : null) ||
-    catalogs.data?.[0]?.id ||
+    availableCatalogs.find((catalog) => catalog.id === selectedCatalogId)?.id ||
+    availableCatalogs.find((catalog) => catalog.legalSourceVersionId === sourceId)?.id ||
+    availableCatalogs[0]?.id ||
     "";
   const [page, setPage] = useState(1);
   const [filters, setFilters] = useState<LegalRuleFilter>({ search: "" });
@@ -364,7 +369,7 @@ export function LegalRuleCatalogWorkflow({
    * - Dispatches the explicit selected-rule build through the API and updates local UI state.
    */
   async function confirmSelection() {
-    if (!snapshot) return;
+    if (!snapshot || snapshot.scope.catalogVersionId !== catalogId) return;
     const result = await submit
       .mutateAsync({
         selectionId: snapshot.selectionId,
@@ -378,25 +383,15 @@ export function LegalRuleCatalogWorkflow({
     }
   }
 
-  const workflowActivationDrifted = useMemo(
-    () =>
-      activationConfirming &&
-      hasWorkflowActivationSnapshotDrifted(
-        workflowActivationSnapshot,
-        rules.data?.items,
-        catalogId,
-        rules.data?.catalogRevision,
-        currentActiveRuleSet?.ruleSetVersionId ?? null,
-      ),
-    [
-      activationConfirming,
+  const workflowActivationDrifted =
+    activationConfirming &&
+    hasWorkflowActivationSnapshotDrifted(
       workflowActivationSnapshot,
       rules.data?.items,
-      rules.data?.catalogRevision,
       catalogId,
-      currentActiveRuleSet?.ruleSetVersionId,
-    ],
-  );
+      rules.data?.catalogRevision,
+      currentActiveRuleSet?.ruleSetVersionId ?? null,
+    );
 
   /**
    * Business purpose: Pin the current catalog revision, active Rule Set identity, and selected result versions when opening activation confirmation.
@@ -501,15 +496,15 @@ export function LegalRuleCatalogWorkflow({
 
   return (
     <section
-      className="min-w-0 space-y-4 rounded-xl border-l-4 border-primary bg-card p-4 shadow-sm sm:p-6"
+      className="min-w-0 space-y-4 rounded-xl border border-border bg-card p-4 sm:p-6"
       data-testid="rule-set-preparation-entry-point"
       data-figma-node="1726:12444"
       aria-label={t("title")}
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="text-lg font-semibold">{t("title")}</h2>
-          <p className="text-sm text-muted-foreground">{t("description")}</p>
+          <h2 className="text-lg font-semibold">{scoped ? resolveAppMessage("pages.legalSources.buildRulesTab") : t("title")}</h2>
+          {!scoped ? <p className="text-sm text-muted-foreground">{t("description")}</p> : null}
         </div>
         {catalogId ? (
           <Button
@@ -536,6 +531,12 @@ export function LegalRuleCatalogWorkflow({
             disabled={selectingAllForActivation}
             onValueChange={(id) => {
               setSelectedCatalogId(id ?? "");
+              setInspectedRule(null);
+              setImportOpen(false);
+              setPickerOpen(false);
+              const url = new URL(window.location.href);
+              url.searchParams.delete("preparationBatchId");
+              window.history.replaceState(null, "", url);
               setPage(1);
               clearSelection();
             }}
@@ -543,14 +544,14 @@ export function LegalRuleCatalogWorkflow({
             <SelectTrigger aria-label={t("catalog")}>
               <SelectValue placeholder={t("chooseCatalog")}>
                 {currentCatalog
-                  ? `${currentCatalog.version} · ${currentCatalog.revision}`
+                  ? scoped ? `${resolveAppMessage("pages.legalSources.catalogLabel")} ${availableCatalogs.findIndex((catalog) => catalog.id === currentCatalog.id) + 1} · ${t("revision")} ${currentCatalog.revision}` : `${currentCatalog.version} · ${currentCatalog.revision}`
                   : t("chooseCatalog")}
               </SelectValue>
             </SelectTrigger>
             <SelectContent>
-              {catalogs.data?.map((catalog) => (
+              {availableCatalogs.map((catalog, index) => (
                 <SelectItem key={catalog.id} value={catalog.id}>
-                  {catalog.version} · {catalog.revision}
+                  {scoped ? `${resolveAppMessage("pages.legalSources.catalogLabel")} ${index + 1} · ${t("revision")} ${catalog.revision}` : `${catalog.version} · ${catalog.revision}`}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -592,7 +593,7 @@ export function LegalRuleCatalogWorkflow({
           </>
         ) : null}
       </div>
-      {catalogs.data?.length === 0 ? (
+      {catalogs.isSuccess && availableCatalogs.length === 0 ? (
         <p role="status">{t("emptyCatalog")}</p>
       ) : null}
       {catalogId ? (
@@ -822,10 +823,11 @@ export function LegalRuleCatalogWorkflow({
           </>
         )
       ) : null}
-      {batchId ? (
+      {batchId && (!scoped || catalogId) ? (
         <LegalRuleCatalogBatch
           key={batchId}
           batchId={batchId}
+          expectedCatalogId={scoped ? catalogId : undefined}
           onInspect={setInspectedRule}
           onBatch={showBatch}
         />
@@ -841,6 +843,7 @@ export function LegalRuleCatalogWorkflow({
           <div className="p-6">
             <LegalRuleCatalogCreateForm
               sourceId={sourceId ?? ""}
+              sourceVersionName={sourceVersionName}
               onCreated={(id) => {
                 setSelectedCatalogId(id);
                 setCreateOpen(false);
@@ -937,19 +940,19 @@ export function LegalRuleCatalogWorkflow({
               {t("confirmCount")}: <strong>{snapshot?.selectedCount}</strong>
             </p>
             <p className="text-sm text-muted-foreground">
-              {currentCatalog?.version} · rev {snapshot?.catalogRevision}
+              {scoped ? sourceVersionName : currentCatalog?.version} · {t("revision")} {snapshot?.catalogRevision}
             </p>
-            <details className="rounded-lg border bg-muted/20 p-3">
-              <summary className="cursor-pointer text-xs font-medium">
-                {t("confirmScope")}
-              </summary>
-              <pre className="mt-2 max-h-60 overflow-auto whitespace-pre-wrap wrap-break-word text-xs text-muted-foreground">
-                {JSON.stringify(snapshot?.scope, null, 2)}
-              </pre>
-              <p className="mt-2 break-all font-mono text-xs text-muted-foreground">
-                {snapshot?.ruleIds.join("\n")}
-              </p>
-            </details>
+            <div className="rounded-lg border bg-muted/20 p-3 text-sm">
+              <p className="font-medium">{t("confirmScope")}</p>
+              {snapshot ? (
+                <p className="mt-1 text-muted-foreground">
+                  {snapshot.scope.mode === MODES.ALL_MATCHING ? t("selectAll") : t("selected")}
+                </p>
+              ) : null}
+              {snapshot?.scope.filters.search ? (
+                <p className="text-muted-foreground wrap-break-word">{t("search")}: {snapshot.scope.filters.search}</p>
+              ) : null}
+            </div>
             {submit.isError ? (
               <Alert variant="destructive">
                 <AlertDescription>{t("error")}</AlertDescription>
@@ -1073,6 +1076,7 @@ export function LegalRuleCatalogWorkflow({
             rules.data?.catalogRevision ?? currentCatalog?.revision ?? 1
           }
           initialLegalSourceVersionId={currentCatalog?.legalSourceVersionId}
+          lockedSourceVersionName={sourceVersionName}
           onImported={() => {
             void rules.refetch();
             void catalogs.refetch();

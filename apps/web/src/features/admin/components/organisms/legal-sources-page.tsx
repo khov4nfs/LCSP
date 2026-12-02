@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import { LEGAL_SOURCE_LIFECYCLE_STATUSES } from "@lcsp/contracts/legal-source";
 import type { MessageKey } from "@lcsp/i18n";
 import { SearchIcon } from "lucide-react";
@@ -132,7 +133,12 @@ export function LegalSourcesPage() {
           title={t("pages.legalSources.listTitle")}
           description={t("pages.legalSources.listDescription")}
         />
-        <LegalSourceCreateDialog />
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="outline" render={<Link href="/admin/compliance-rule-sets" />} nativeButton={false}>
+            {t("pages.complianceRuleSets.views.ruleSets")}
+          </Button>
+          <LegalSourceCreateDialog />
+        </div>
       </div>
 
       <section
