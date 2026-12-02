@@ -4868,6 +4868,111 @@ export const viPages = {
       confirmRestore: "Khôi phục tài khoản",
       restoring: "Đang khôi phục...",
     },
+    capacity: {
+      title: "Quản lý năng lực xử lý đánh giá",
+      titleConfirm: "Xác nhận thay đổi năng lực",
+      titleRecorded: "Đã cập nhật năng lực",
+      description:
+        "Xem các lượt giữ chỗ đang hoạt động và thay đổi năng lực xử lý được cho phép.",
+      backToOperations: "Quay lại vận hành",
+      manageFromOperations: "Quản lý năng lực",
+      summary: {
+        currentLabel: "Năng lực hiện tại",
+        unit: "{count} đánh giá đồng thời",
+        active: "Lượt giữ chỗ đang hoạt động",
+        available: "Còn trống",
+        draining: "Đang giải phóng",
+        limits: "Khoảng cho phép: {minimum} đến {maximum}",
+        controllerLabel: "Bộ điều khiển",
+        controllerHealthy: "Đang báo cáo số liệu mới",
+        controllerStale: "Số liệu đã cũ",
+      },
+      config: {
+        title: "Cấu hình năng lực",
+        description:
+          "Kiểm tra giới hạn và hiển thị tác động lên các lượt giữ chỗ; ghi nhận người thao tác và lý do.",
+        capacityLabel: "Năng lực mới",
+        capacityHint:
+          "Số nguyên từ {minimum} đến {maximum} đánh giá đồng thời.",
+        reasonLabel: "Lý do thay đổi",
+        reasonHint:
+          "Được ghi cùng tài khoản của bạn và giá trị cũ, mới (8 đến 500 ký tự).",
+        review: "Xem lại thay đổi",
+        capacityInvalid: "Nhập số nguyên trong khoảng cho phép.",
+        capacityUnchanged: "Nhập giá trị khác với năng lực hiện tại.",
+        reasonTooShort: "Nêu lý do với ít nhất 8 ký tự.",
+        reasonTooLong: "Giữ lý do trong 500 ký tự.",
+      },
+      confirm: {
+        title: "Xác nhận năng lực mới: {count}",
+        impact: "Lượt giữ chỗ đang hoạt động: {active}. Lý do: {reason}",
+        preserve:
+          "Các lượt giữ chỗ hiện có được giữ nguyên và không đánh giá nào bị hủy. Việc nhận thêm đánh giá tạm dừng cho đến khi bộ điều khiển đánh giá lại mức trần mới.",
+        drain:
+          "{count} lượt giữ chỗ đang hoạt động vượt quá năng lực mới và sẽ được giải phóng khi hoàn tất.",
+        confirm: "Xác nhận thay đổi",
+        confirming: "Đang lưu thay đổi…",
+        cancel: "Hủy",
+      },
+      recorded: {
+        title: "Đã ghi nhận thay đổi năng lực",
+        body: "Năng lực {previous} thành {next}; lượt giữ chỗ đang hoạt động {active}.",
+        history:
+          "Lịch sử ghi lại giá trị cũ, giá trị mới, người thao tác và lý do.",
+        back: "Quay lại năng lực",
+      },
+      reservations: {
+        title: "Lượt giữ chỗ đang hoạt động",
+        description:
+          "Chỉ xem các suất xử lý đang mở. Việc xem một lượt giữ chỗ không bao giờ giải phóng hay thay đổi nó.",
+        caption: "Các lượt giữ chỗ xử lý đang mở",
+        empty: "Không có lượt giữ chỗ nào đang hoạt động.",
+        truncated:
+          "Hiển thị {shown} trên {total} lượt giữ chỗ đang hoạt động, cũ nhất trước.",
+        columns: {
+          run: "Lượt chạy",
+          assessment: "Đánh giá",
+          status: "Trạng thái",
+          reservedSince: "Giữ chỗ từ",
+        },
+        status: {
+          reserved: "Đã giữ chỗ",
+          running: "Đang chạy",
+        },
+      },
+      history: {
+        title: "Lịch sử thay đổi",
+        empty: "Chưa có thay đổi năng lực nào được ghi nhận.",
+        entry: "Năng lực {previous} thành {desired}",
+        current: "Hiện tại",
+        historical: "Lịch sử",
+        systemActor: "Bộ điều khiển hệ thống",
+        actor: "Bởi {actor}",
+        noReason: "Không có lý do được ghi",
+      },
+      states: {
+        loading: "Đang tải năng lực xử lý…",
+        errorTitle: "Không thể tải năng lực xử lý",
+        errorDescription:
+          "Không đọc được số liệu năng lực và lượt giữ chỗ. Thử lại để tải giá trị mới nhất.",
+        retry: "Thử lại",
+        staleTitle: "Dữ liệu năng lực có thể đã cũ",
+        staleDescription:
+          "Bộ điều khiển chưa báo cáo số liệu mới nên năng lực còn trống hiển thị bằng 0 cho đến khi có.",
+      },
+      conflict: {
+        title: "Năng lực đã được người khác thay đổi",
+        description:
+          "Một thay đổi khác đã được ghi nhận sau khi bạn mở trang này. Tải giá trị mới nhất và xem lại trước khi thử lại.",
+        refresh: "Tải giá trị mới nhất",
+      },
+      errors: {
+        unauthorized: "Bạn không có quyền thay đổi năng lực xử lý.",
+        invalid:
+          "Thay đổi bị từ chối vì không hợp lệ. Kiểm tra giá trị và lý do rồi thử lại.",
+        generic: "Thay đổi năng lực chưa được ghi nhận. Hãy thử lại.",
+      },
+    },
     modelReconciliation: {
       title: "Đối soát lượt gọi mô hình",
       description:

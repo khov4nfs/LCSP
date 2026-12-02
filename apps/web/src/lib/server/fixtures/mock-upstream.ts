@@ -534,6 +534,11 @@ export async function getMockUpstreamResponse(
     return okResult([cat.catalog]);
   }
 
+  // Admin assessment processing capacity (read-only in mock mode)
+  if (pathname === "/admin/assessment-root-capacity") {
+    return okResult(await readMockJson("admin-capacity.json"));
+  }
+
   // 7. Admin Tracking
   if (pathname.startsWith("/admin/tracking")) {
     const tracking = await readMockJson("admin-tracking-untrusted.json");

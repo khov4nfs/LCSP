@@ -264,6 +264,44 @@ integration(
       );
     });
 
+    it("lists open reservations oldest first with counts that reconcile and mutates none of them", async () => {
+      const older = await enqueue(owners[0], 120);
+      const newer = await enqueue(owners[0], 30);
+      await a.reserve(older);
+      await a.reserve(newer);
+      await first.assessmentRootExecutionSlot.update({
+        where: { runId: newer.runId },
+        data: { startedAt: new Date() },
+      });
+      const before = await a.status();
+      expect(before.active).toBe(2);
+      expect(before.reservationsTruncated).toBe(false);
+      expect(before.reservations.map((slot) => slot.runId)).toEqual([
+        older.runId,
+        newer.runId,
+      ]);
+      expect(before.reservations).toHaveLength(before.active);
+      expect(before.reservations[0]).toMatchObject({
+        assessmentId: older.assessmentId,
+        startedAt: null,
+      });
+      expect(before.reservations[1]?.startedAt).toBeInstanceOf(Date);
+      expect(Object.keys(before.reservations[0]).sort()).toEqual([
+        "admittedAt",
+        "assessmentId",
+        "requestedAt",
+        "runId",
+        "startedAt",
+      ]);
+      await a.release(older);
+      const after = await a.status();
+      expect(after.reservations.map((slot) => slot.runId)).toEqual([
+        newer.runId,
+      ]);
+      expect(after.active).toBe(1);
+      await a.release(newer);
+    });
+
     it("discards Root DLQ transport without cascading away admission history or live capacity", async () => {
       const one = await enqueue();
       await a.reserve(one);
