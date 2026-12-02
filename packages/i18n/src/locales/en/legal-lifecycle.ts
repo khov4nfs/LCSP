@@ -42,7 +42,7 @@ export const enLegalLifecycle = {
   officialProvenance: "Official source provenance",
   provenanceMissing:
     "Document number, issuing authority, fixed as-of date and legal admission are not available in the management API. Do not treat this document as verified legal authority.",
-  impact: "Deletion impact",
+  impact: "Archive impact",
   preflight:
     "Preview only. The server rechecks authorization, references, retention and this snapshot inside the deletion transaction.",
   snapshot: "Snapshot generated at",
@@ -52,10 +52,10 @@ export const enLegalLifecycle = {
   ruleSets: "Rule-set versions",
   preparations: "Preparation runs",
   snapshots: "Preserved independent snapshots",
-  auditPreserved: "Audit evidence is retained.",
-  deleted: "Legal source deleted",
-  receipt: "Deletion receipt",
-  deletedAt: "Deleted at",
+  auditPreserved: "Source documents, rules, preparation history and audit evidence are retained.",
+  deleted: "Legal source archived",
+  receipt: "Archive receipt",
+  deletedAt: "Archived at",
   returnToSources: "Return to legal sources",
   stale: "State may have changed. Refresh before continuing.",
   activationContext:

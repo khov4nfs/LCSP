@@ -181,7 +181,7 @@ database("Legal Source soft deletion PostgreSQL integration", () => {
         executionState: AgentExecutionState.SUCCEEDED,
       },
     });
-    // Why: Authorized source deletion must remove a preparation journal even when
+    // Why: Authorized source archival must retain the historical source graph.
     // the journal contains a rule rejection protected against ordinary tampering.
     // How: Seed the exact rejected event shape before deleting the parent source.
     // Invariant: The whole deletion transaction removes this child; UPDATE protection remains separate.
@@ -330,7 +330,7 @@ database("Legal Source soft deletion PostgreSQL integration", () => {
           where: { id: ruleSetId },
         })
       ).lifecycleState,
-    ).toBe(ArtifactLifecycleState.SUPERSEDED);
+    ).toBe(ArtifactLifecycleState.INVALID);
     expect(
       await prisma.legalSourceVersion.count({ where: { id: versionId } }),
     ).toBe(1);
@@ -427,6 +427,9 @@ database("Legal Source soft deletion PostgreSQL integration", () => {
     });
     expect(replay.deletionReceiptId).toBe(result.deletionReceiptId);
     expect(replay.idempotentReplay).toBe(true);
+    expect(receipt.deletedDocumentRowIds).toEqual([]);
+    expect(receipt.deletedPreparationRunIds).toEqual([]);
+    expect(receipt.deletedRuleSetVersionIds).toEqual([]);
     expect(
       await prisma.auditEvent.count({
         where: {

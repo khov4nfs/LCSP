@@ -766,12 +766,17 @@ export class LegalSourceDeletionService {
                     in: versionRules.map((ruleSet) => ruleSet.id),
                   },
                   assessment: {
-                    lifecycleState: {
-                      notIn: [
-                        AssessmentLifecycleState.COMPLETE,
-                        AssessmentLifecycleState.CANCELLED,
-                      ],
-                    },
+                    OR: [
+                      { lifecycleState: null },
+                      {
+                        lifecycleState: {
+                          notIn: [
+                            AssessmentLifecycleState.COMPLETE,
+                            AssessmentLifecycleState.CANCELLED,
+                          ],
+                        },
+                      },
+                    ],
                   },
                 },
               })
