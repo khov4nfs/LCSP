@@ -99,7 +99,7 @@ export function LegalRuleResultRevision({
             </div>
           ))}
         </div>
-      ) : <p className="text-sm text-muted-foreground">{t("noResult")}</p>}
+      ) : <p className="text-sm text-muted-foreground">{result.executionState === A.SUCCEEDED && result.output ? t("noAssessmentRuleGenerated") : t("noResult")}</p>}
     </article>
   );
 }
@@ -476,7 +476,7 @@ export function LegalRuleResultDialog({
             {t("regenerate")}
           </Button>
         </div>
-        {awaitingBatch || (latest && isPreparationActivityLive(latest.executionState)) ? (
+        {awaitingBatch || (latest && (isPreparationActivityLive(latest.executionState) || latest.id !== current?.id)) ? (
           <div data-testid="latest-attempt-regeneration-card" role="status" className="flex flex-wrap items-center justify-between gap-2 text-sm">
             <span>{awaitingBatch ? t("resultRegenerationQueuedBadge").replace("{attempt}", String(queuedAttemptNumber)) : latest ? `${t("attemptLabel")} ${latest.revision} · ${canonicalExecutionLabel(latest.executionState)}` : t("loading")}</span>
             {requestedBatchId || latest ? <Button type="button" size="sm" variant="outline" onClick={() => onBatch(requestedBatchId ?? latest!.batchId)}>{t("openBatchRun")}</Button> : null}

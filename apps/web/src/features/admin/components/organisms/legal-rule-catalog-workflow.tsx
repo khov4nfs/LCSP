@@ -500,8 +500,8 @@ export function LegalRuleCatalogWorkflow({
         key={inspectedRule}
         ruleId={inspectedRule}
         catalogId={catalogId}
-        onClose={() => setInspectedRule(null)}
-        onBatch={(id) => { showBatch(id); setInspectedRule(null); }}
+        onClose={() => { setInspectedRule(null); void rules.refetch(); }}
+        onBatch={(id) => { showBatch(id); setInspectedRule(null); void rules.refetch(); }}
       />
     );
   }

@@ -59,7 +59,7 @@ export function SelectableRuleRow({
     rule.state === STATES.PREPARED && rule.assessmentRuleCount > 0;
   // The catalog groups unresolved executions under RUNNING for filtering. Use
   // the actual run outcome for the row badge, without changing selection policy.
-  const liveOutcome = rule.state === STATES.RUNNING ? rule.lastOutcome : null;
+  const executionOutcome = rule.state === STATES.RUNNING || rule.state === STATES.FAILED ? rule.lastOutcome : null;
 
   return (
     <li
@@ -105,8 +105,8 @@ export function SelectableRuleRow({
 
           <div className="flex shrink-0 flex-wrap items-center gap-2 md:justify-end">
             <StatusBadge
-              tone={liveOutcome ? EXECUTION_STATUS_TONES[liveOutcome] : LEGAL_RULE_PREPARATION_TONES[rule.state]}
-              label={liveOutcome ? canonicalExecutionLabel(liveOutcome) : t(`state_${rule.state}`)}
+              tone={executionOutcome ? EXECUTION_STATUS_TONES[executionOutcome] : LEGAL_RULE_PREPARATION_TONES[rule.state]}
+              label={executionOutcome ? canonicalExecutionLabel(executionOutcome) : rule.state === STATES.PREPARED && rule.assessmentRuleCount === 0 ? t("state_NO_ASSESSMENT_RULE") : t(`state_${rule.state}`)}
             />
           </div>
         </div>

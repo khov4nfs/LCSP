@@ -84,7 +84,7 @@ describe("M19 R2 UI invariants", () => {
   });
 
   it("shows the actual queued or running state and a concise result action", async () => {
-    const renderOutcome = (lastOutcome: typeof AGENT_EXECUTION_STATES.QUEUED | typeof AGENT_EXECUTION_STATES.RUNNING) =>
+    const renderOutcome = (lastOutcome: typeof AGENT_EXECUTION_STATES.QUEUED | typeof AGENT_EXECUTION_STATES.RUNNING | typeof AGENT_EXECUTION_STATES.FAILED | typeof AGENT_EXECUTION_STATES.INTERRUPTED) =>
       render(
         <ul>
           <SelectableRuleRow
@@ -94,7 +94,7 @@ describe("M19 R2 UI invariants", () => {
               title: "Log retention",
               description: "Retain logs",
               citationLocatorRefs: [],
-              state: LEGAL_RULE_PREPARATION_STATES.RUNNING,
+              state: lastOutcome === AGENT_EXECUTION_STATES.FAILED || lastOutcome === AGENT_EXECUTION_STATES.INTERRUPTED ? LEGAL_RULE_PREPARATION_STATES.FAILED : LEGAL_RULE_PREPARATION_STATES.RUNNING,
               ineligibleReason: null,
               lastResultId: RESULT_ID,
               lastRunId: RUN_ID,
@@ -114,6 +114,8 @@ describe("M19 R2 UI invariants", () => {
     for (const [outcome, label, otherLabel] of [
       [AGENT_EXECUTION_STATES.QUEUED, "Queued", "Running"],
       [AGENT_EXECUTION_STATES.RUNNING, "Running", "Queued"],
+      [AGENT_EXECUTION_STATES.FAILED, "Failed", "Interrupted"],
+      [AGENT_EXECUTION_STATES.INTERRUPTED, "Interrupted", "Failed"],
     ] as const) {
       const view = renderOutcome(outcome);
       await settle();
