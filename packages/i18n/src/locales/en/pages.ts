@@ -1031,7 +1031,12 @@ export const enPages = {
         suggestedRulesBadgeNeedsContext: "Needs context",
         suggestedRulesBadgeConfirmed: "Confirmed",
         suggestedRulesBadgeReview: "Review",
-        evidenceProvenanceTitle: "Evidence provenance",
+        evidenceProvenanceTitle: "Source evidence",
+        evidenceLoading: "Loading source evidence…",
+        evidencePrevious: "Previous",
+        evidenceNext: "Next",
+        evidencePage: "Page {current} of {total}",
+        evidenceLines: "Lines {start}–{end}",
         evidenceMissing: "No direct source range attached for this item.",
         noAiTitle: "No AI use cases found in this repository snapshot",
         noAiBody:

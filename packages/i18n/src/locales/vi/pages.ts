@@ -1038,7 +1038,12 @@ export const viPages = {
         suggestedRulesBadgeNeedsContext: "Cần ngữ cảnh",
         suggestedRulesBadgeConfirmed: "Đã xác nhận",
         suggestedRulesBadgeReview: "Xem xét",
-        evidenceProvenanceTitle: "Nguồn gốc bằng chứng",
+        evidenceProvenanceTitle: "Bằng chứng mã nguồn",
+        evidenceLoading: "Đang tải bằng chứng mã nguồn…",
+        evidencePrevious: "Trước",
+        evidenceNext: "Tiếp",
+        evidencePage: "Trang {current}/{total}",
+        evidenceLines: "Dòng {start}–{end}",
         evidenceMissing: "Chưa có đoạn mã nguồn trực tiếp gắn với mục này.",
         noAiTitle: "Không tìm thấy use case AI trong snapshot repository này",
         noAiBody:

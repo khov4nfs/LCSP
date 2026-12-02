@@ -259,7 +259,8 @@ for (const locale of ["en", "vi"] as const) {
       });
       await settle();
       assert.ok(view.textContent?.includes("Checkout Fraud Scorer"));
-      assert.ok(view.textContent?.includes("src/auth/access-log.ts:12-28"));
+      assert.ok(!view.textContent?.includes("Access logging module detected."));
+      assert.ok(!view.textContent?.includes(copy("ruleAudit.discovery.statusCompleted")));
       assert.match(view.textContent ?? "", /0 of 20 selected|Đã chọn 0 trên 20/);
       assert.equal(view.querySelectorAll("[data-rule-id]").length, 20);
       const selectSuggested = byText<HTMLButtonElement>(view, "button", copy("ruleAudit.discovery.selectCandidateRules"));

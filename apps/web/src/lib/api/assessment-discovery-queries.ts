@@ -308,3 +308,39 @@ export function useAssessmentDiscoveryUseCasesQuery(
     },
   });
 }
+
+/**
+ * Business purpose: Read a bounded page of candidate source evidence.
+ * Business rules: Owner and immutable run digest remain authoritative.
+ * Execution flow: Request only the expanded rule's current page.
+ * Failure cases: Reject mismatched collection, identity or cursor.
+ * Side effects: Read-only authenticated request.
+ */
+export function useAssessmentDiscoveryEvidenceQuery(
+  assessmentId: string,
+  runId: string,
+  ruleId: string,
+  contentDigest: string,
+  offset: number,
+  enabled: boolean,
+) {
+  return useQuery({
+    queryKey: ["assessment", assessmentId, "discovery", "evidence", runId, contentDigest, ruleId, offset],
+    enabled,
+    queryFn: async ({ signal }) => {
+      const page = await apiValidated(
+        `/api/assessments/${encodeURIComponent(assessmentId)}/discovery-runs/${encodeURIComponent(runId)}/details?collection=${DISCOVERY_DETAIL_COLLECTIONS.candidateEvidence}&assessmentRuleId=${encodeURIComponent(ruleId)}&offset=${offset}&limit=1`,
+        repositoryDiscoveryDetailPageSchema,
+        { signal },
+      );
+      if (page.collection !== DISCOVERY_DETAIL_COLLECTIONS.candidateEvidence ||
+          page.contentDigest !== contentDigest || page.offset !== offset || page.limit !== 1 ||
+          page.items.length !== (offset < page.total ? 1 : 0) ||
+          page.nextOffset !== (offset + 1 < page.total ? offset + 1 : null)) {
+        throw new Error("Invalid discovery evidence page");
+      }
+      return page;
+    },
+    gcTime: 0,
+  });
+}

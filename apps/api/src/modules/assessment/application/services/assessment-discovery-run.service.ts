@@ -513,6 +513,7 @@ export class AssessmentDiscoveryRunService {
     correlationId: string;
     runId: string;
     collection: RepositoryDiscoveryDetailPageQuery["collection"];
+    assessmentRuleId?: string;
     offset: number;
     limit: number;
   }): Promise<RepositoryDiscoveryDetailPage> {

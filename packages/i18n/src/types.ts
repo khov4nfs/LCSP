@@ -937,6 +937,11 @@ export type PagesMessages = {
         suggestedRulesBadgeConfirmed: string;
         suggestedRulesBadgeReview: string;
         evidenceProvenanceTitle: string;
+        evidenceLoading: string;
+        evidencePrevious: string;
+        evidenceNext: string;
+        evidencePage: string;
+        evidenceLines: string;
         evidenceMissing: string;
         noAiTitle: string;
         noAiBody: string;

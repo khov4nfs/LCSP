@@ -22,10 +22,12 @@ export async function GET(
   const collection = query.get("collection") ?? "";
   const offset = query.get("offset") ?? "0";
   const limit = query.get("limit") ?? "100";
+  const ruleId = query.get("assessmentRuleId");
+  const ruleQuery = ruleId === null ? "" : `&assessmentRuleId=${encodeURIComponent(ruleId)}`;
   return proxyAssessmentJson(
     request,
     id,
-    `/discovery-runs/${encodeURIComponent(runId)}/details?collection=${encodeURIComponent(collection)}&offset=${encodeURIComponent(offset)}&limit=${encodeURIComponent(limit)}`,
+    `/discovery-runs/${encodeURIComponent(runId)}/details?collection=${encodeURIComponent(collection)}&offset=${encodeURIComponent(offset)}&limit=${encodeURIComponent(limit)}${ruleQuery}`,
     { responseSchema: repositoryDiscoveryDetailPageSchema },
   );
 }

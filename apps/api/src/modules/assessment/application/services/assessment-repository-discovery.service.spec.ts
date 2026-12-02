@@ -717,6 +717,22 @@ describe("AssessmentRepositoryDiscoveryService", () => {
       }),
     ]);
     expect(candidates.contentDigest).toBe(summary.discovery?.contentDigest);
+
+    const evidence = await service.getDetailPage({
+      assessmentId,
+      leaseToken: randomUUID(),
+      correlationId: "corr-evidence",
+      recordId: receipt.recordId,
+      collection: DISCOVERY_DETAIL_COLLECTIONS.candidateEvidence,
+      assessmentRuleId: "AI-PROVIDER-1",
+      offset: 0,
+      limit: 1,
+    });
+    expect(evidence).toEqual(expect.objectContaining({
+      total: 1,
+      nextOffset: null,
+      items: [{ path: "apps/api/model.ts", ranges: [{ rangeId: sha("3"), startLine: 4, endLine: 4, snippet: null }] }],
+    }));
   });
 
   it("fails closed when persisted payload no longer matches its immutable metadata", async () => {

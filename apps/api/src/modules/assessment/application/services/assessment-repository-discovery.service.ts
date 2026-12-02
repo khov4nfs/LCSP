@@ -801,6 +801,7 @@ export class AssessmentRepositoryDiscoveryService {
     correlationId: string;
     recordId: string;
     collection: RepositoryDiscoveryDetailPageQuery["collection"];
+    assessmentRuleId?: string;
     offset: number;
     limit: number;
   }): Promise<RepositoryDiscoveryDetailPage> {
@@ -835,6 +836,7 @@ export class AssessmentRepositoryDiscoveryService {
     correlationId: string;
     recordId: string;
     collection: RepositoryDiscoveryDetailPageQuery["collection"];
+    assessmentRuleId?: string;
     offset: number;
     limit: number;
   }): Promise<RepositoryDiscoveryDetailPage> {
@@ -876,6 +878,7 @@ export class AssessmentRepositoryDiscoveryService {
       correlationId: string;
       recordId: string;
       collection: RepositoryDiscoveryDetailPageQuery["collection"];
+      assessmentRuleId?: string;
       offset: number;
       limit: number;
     },
@@ -894,6 +897,56 @@ export class AssessmentRepositoryDiscoveryService {
       );
     }
     const discovery = this.parseVerifiedRow(row, pins, input.correlationId);
+    if (input.collection === DISCOVERY_DETAIL_COLLECTIONS.candidateEvidence) {
+      const candidate = discovery.ruleCandidates.find(
+        (item) => item.assessmentRuleId === input.assessmentRuleId,
+      );
+      if (!candidate || input.limit !== 1) {
+        throw problemException(
+          ASSESSMENT_DOMAIN_ERROR_CODES.REQUEST_INVALID,
+          input.correlationId,
+          { status: HttpStatus.UNPROCESSABLE_ENTITY },
+        );
+      }
+      // Preserve no-raw-source retention; only return excerpts already present.
+      const ids = new Set(candidate.supportingRangeIds);
+      const byPath = new Map<string, RepositoryDiscovery["sourceRanges"]>();
+      for (const range of discovery.sourceRanges) {
+        if (!ids.has(range.rangeId)) continue;
+        const group = byPath.get(range.path) ?? [];
+        group.push(range);
+        byPath.set(range.path, group);
+      }
+      const pages = [...byPath].flatMap(([path, ranges]) => {
+        ranges.sort((a, b) => a.startLine - b.startLine || a.endLine - b.endLine);
+        return Array.from({ length: Math.ceil(ranges.length / 20) }, (_, index) => ({
+          path,
+          ranges: ranges.slice(index * 20, index * 20 + 20).map((range) => ({
+            rangeId: range.rangeId,
+            startLine: range.startLine,
+            endLine: range.endLine,
+            snippet: range.snippet ?? null,
+          })),
+        }));
+      });
+      if (input.offset > pages.length) {
+        throw problemException(
+          ASSESSMENT_DOMAIN_ERROR_CODES.REQUEST_INVALID,
+          input.correlationId,
+          { status: HttpStatus.UNPROCESSABLE_ENTITY },
+        );
+      }
+      return repositoryDiscoveryDetailPageSchema.parse({
+        recordId: row.recordId,
+        contentDigest: row.contentDigest,
+        collection: input.collection,
+        total: pages.length,
+        offset: input.offset,
+        limit: 1,
+        nextOffset: input.offset + 1 < pages.length ? input.offset + 1 : null,
+        items: pages.slice(input.offset, input.offset + 1),
+      });
+    }
     const items =
       input.collection === DISCOVERY_DETAIL_COLLECTIONS.aiUseCases
         ? discovery.aiUseCases

@@ -47,7 +47,7 @@ test("each repository shows its own scan status and lets the customer pick whose
   const web = byText<HTMLButtonElement>(
     view,
     "button",
-    `web · ${copy("ruleAudit.discovery.statusCompleted")}`,
+    "web",
   );
   const api = byText<HTMLButtonElement>(
     view,
@@ -56,6 +56,7 @@ test("each repository shows its own scan status and lets the customer pick whose
   );
   assert.ok(web && api);
   assert.equal(web.getAttribute("aria-pressed"), "true");
+  assert.ok(!view.textContent?.includes(copy("ruleAudit.discovery.statusCompleted")));
   assert.equal(api.getAttribute("aria-pressed"), "false");
   click(api);
   assert.deepEqual(picked, ["api"]);

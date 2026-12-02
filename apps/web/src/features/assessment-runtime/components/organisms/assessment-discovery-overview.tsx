@@ -290,7 +290,9 @@ export function AssessmentDiscoveryOverview({
               isFetchingNextPage={candidatePages.isFetchingNextPage}
               loadFailed={candidatePages.isError}
               ruleNames={ruleNames}
-              previewRanges={available.preview.ranges}
+              assessmentId={assessmentId}
+              runId={run!.runId}
+              contentDigest={available.contentDigest}
               hasRejectedContext={false}
               canChooseCandidates={canChooseCandidates}
               selectableCandidateIds={selectableCandidateIds}

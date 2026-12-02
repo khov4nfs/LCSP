@@ -45,7 +45,7 @@ export function DiscoveryRepositoryProgress({
   return (
     <>
       <div role="status" className="flex items-start gap-3 text-sm">
-        {viewedRun ? (
+        {viewedRun && viewedRun.status !== ASSESSMENT_DISCOVERY_RUN_STATUSES.completed ? (
           <>
             <span aria-hidden="true" className={viewedRun.status === ASSESSMENT_DISCOVERY_RUN_STATUSES.running
               ? "mt-0.5 size-4 shrink-0 animate-spin rounded-full border-2 border-primary/25 border-t-primary motion-reduce:animate-none"
@@ -81,7 +81,7 @@ export function DiscoveryRepositoryProgress({
                     })}
                     onClick={() => onView(key)}
                   >
-                    {key} · {copy(DISCOVERY_RUN_STATUS_COPY_KEYS[run.status])}
+                    {key}{run.status !== ASSESSMENT_DISCOVERY_RUN_STATUSES.completed ? ` · ${copy(DISCOVERY_RUN_STATUS_COPY_KEYS[run.status])}` : null}
                   </Button>
                 </li>
               );
