@@ -671,6 +671,9 @@ test("Legal Source version page renders CHUNK_LIMIT_EXCEEDED failure with guidan
 test("published rules are visible by document on the default version view without build or result actions", async () => {
   const result = complianceRuleSetResultSchema.parse(JSON.parse(await readFile(new URL("../src/public/assets/mocks/admin-compliance-rule-set-result.json", import.meta.url), "utf8")));
   const version = fixtures.versionActive;
+  result.ruleSet.legalRequirements[0]!.operativePropositions = [{
+    actor: "Operator", modality: "PROHIBITION", action: "để lộ thông tin bắt buộc bảo mật.", sourceRefs: [],
+  }];
   const document = version.documents[0]!;
   const originalDocumentId = result.legalSourceVersion.documents[0]!.documentId;
   result.ruleSet.legalSourceVersionId = version.id;
@@ -711,7 +714,9 @@ test("published rules are visible by document on the default version view withou
     assert.match(section.textContent ?? "", /Active rules/);
     const actions = section.querySelector('[data-testid="active-assessment-actions"]');
     assert.ok(actions);
-    assert.ok(actions.textContent?.includes(result.ruleSet.assessmentRules[0]!.criteria[0]!.statement));
+    assert.ok(actions.textContent?.includes("Để lộ thông tin bắt buộc bảo mật."));
+    assert.doesNotMatch(actions.textContent ?? "", /Criteria|activeActionProhibition|Prohibited|Không được/);
+    assert.equal(actions.querySelectorAll("ul, li").length, 0);
     assert.ok(!actions.textContent?.includes(result.ruleSet.assessmentRules[0]!.concept));
     assert.ok(!actions.textContent?.includes(result.ruleSet.assessmentRules[0]!.legalIntent));
     assert.ok(!actions.textContent?.includes(result.ruleSet.assessmentRules[0]!.applicabilityGuidance));

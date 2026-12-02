@@ -61,12 +61,6 @@ export function projectAssessmentActions(requirement: PublishedRequirement, rule
   ) === index);
 }
 
-const ACTION_LABELS = {
-  DUTY: "pages.legalSources.activeActionDuty",
-  PROHIBITION: "pages.legalSources.activeActionProhibition",
-  PERMISSION: "pages.legalSources.activeActionPermission",
-} as const;
-
 /** Join only immutable published requirements and rules through their explicit parent IDs. */
 export function mapActiveDocumentRules(ruleSet: ComplianceRuleSetReadModel, versionId: string, documentId: string) {
   if (ruleSet.lifecycleState !== ARTIFACT_LIFECYCLE_STATES.ACTIVE || ruleSet.legalSourceVersionId !== versionId) return [];
@@ -157,18 +151,16 @@ function DocumentRules({ document, versionId, ruleSet }: {
               <div className="min-w-0 space-y-2" data-testid="active-assessment-actions">
                 <p className="text-xs font-medium text-muted-foreground">{resolveAppMessage("pages.complianceRuleSets.assessmentRules")}</p>
                 <div className="space-y-2 rounded-lg border bg-muted/20 p-3">
-                  <h5 className="text-sm font-medium">{resolveAppMessage("pages.complianceRuleSets.result.criteria")}</h5>
                   {rules.map((rule) => {
                     const actions = projectAssessmentActions(requirement, rule);
                     return actions.length ? (
-                      <ul key={rule.assessmentRuleId} className="list-disc space-y-1 pl-5 text-sm leading-relaxed">
+                      <div key={rule.assessmentRuleId} className="space-y-2 text-sm leading-relaxed">
                         {actions.map((action, index) => (
-                          <li key={index} className="whitespace-pre-wrap wrap-break-word">
-                            {action.modality ? <span className="font-medium">{resolveAppMessage(ACTION_LABELS[action.modality])}: </span> : null}
-                            {action.text}
-                          </li>
+                          <p key={index} className="whitespace-pre-wrap wrap-break-word">
+                            {action.text.replace(/\p{L}/u, (letter) => letter.toLocaleUpperCase())}
+                          </p>
                         ))}
-                      </ul>
+                      </div>
                     ) : (
                       <p key={rule.assessmentRuleId} className="text-sm text-muted-foreground">{resolveAppMessage("pages.legalSources.activeActionUnavailable")}</p>
                     );
