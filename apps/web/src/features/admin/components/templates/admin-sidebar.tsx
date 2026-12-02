@@ -10,7 +10,7 @@ import {
 } from "@/components/types/lcsp-logo.types";
 import { resolveAppMessage } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { ADMIN_NAV_ITEMS } from "../../config/admin-sidebar.config";
+import { ADMIN_NAV_ITEMS, resolveAdminSection } from "../../config/admin-sidebar.config";
 import type { AdminSidebarProps } from "../../types/admin-shell.types";
 import { AdminAccountMenu } from "../organisms/admin-account-menu";
 
@@ -53,14 +53,7 @@ export function AdminSidebar({ onNavigate }: AdminSidebarProps) {
         >
           {ADMIN_NAV_ITEMS.map((item) => {
             const Icon = item.icon;
-            const isActive =
-              pathname === item.href ||
-              (item.href === "/admin/legal-sources" &&
-                (pathname === "/admin/compliance-rule-sets" ||
-                  Boolean(pathname?.startsWith("/admin/compliance-rule-sets/")))) ||
-              (item.href === "/admin"
-                ? pathname === "/admin/" || pathname === "/admin/overview"
-                : Boolean(pathname?.startsWith(`${item.href}/`)));
+            const isActive = resolveAdminSection(pathname)?.href === item.href;
             return (
               <Link
                 key={item.href}
