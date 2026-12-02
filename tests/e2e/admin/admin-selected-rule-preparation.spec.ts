@@ -269,7 +269,7 @@ test("activation Select all includes later pages in one confirmed request", asyn
 
   const row = page
     .getByRole("listitem")
-    .filter({ hasText: fixture.rules[0].title });
+    .filter({ has: page.getByText(fixture.rules[0].title, { exact: true }) });
   const checkbox = row.getByRole("checkbox");
   await expect(checkbox).toHaveCount(1);
   await expect(
@@ -310,7 +310,8 @@ test("activation Select all includes later pages in one confirmed request", asyn
     .click();
   await expect(
     page.getByRole("checkbox", {
-      name: new RegExp(preparedRules[50].title),
+      name: ruleCheckboxName(preparedRules[50]),
+      exact: true,
     }),
   ).toBeChecked();
   await activateButton.click();
@@ -464,7 +465,7 @@ test("bulk build shows partial results, retries only failure, and regenerates on
       new URL(response.url()).pathname ===
       `/api/admin/compliance-rule-sets/preparations/${retried.items[0].preparationRunId}/activity`,
   );
-  const first = batch.getByRole("listitem").filter({ hasText: fixture.rules[0].title });
+  const first = batch.getByRole("listitem").filter({ has: page.getByText(fixture.rules[0].title, { exact: true }) });
   await first.getByRole("button", { name: en.viewResult, exact: true }).click();
   const resultPage = page.getByTestId("preparation-result-page");
   await expect(resultPage).toBeVisible();

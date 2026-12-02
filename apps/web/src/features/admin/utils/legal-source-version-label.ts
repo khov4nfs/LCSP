@@ -1,4 +1,14 @@
-/** Strip a duplicated source slug from the display label, not from the stored identity. */
+/**
+ * Business purpose: Present readable legal source version labels without exposing repeated source slugs.
+ * Business rules:
+ * - Preserve the stored version identity and custom non-slug labels.
+ * Execution flow:
+ * 1. Remove a matching source prefix or extract the terminal numeric version.
+ * Failure cases:
+ * - When neither pattern matches, retain the original label.
+ * Side effects:
+ * - Pure display formatting; does not mutate version records.
+ */
 export function shortVersionLabel(version: string, sourceSlug: string): string {
   const suffix = version.slice(sourceSlug.length);
   if (sourceSlug && version.toLowerCase().startsWith(sourceSlug.toLowerCase()) && /^[.\\-_]/.test(suffix)) {

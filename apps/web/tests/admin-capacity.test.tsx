@@ -211,8 +211,8 @@ test("confirm panel states reservation preservation and blocks confirm when supe
 });
 
 test("reservation status distinguishes held slots from running executions", () => {
-  assert.equal(resolveReservationStatus(null), "RESERVED");
-  assert.equal(resolveReservationStatus("2026-12-02T04:05:50.000Z"), "RUNNING");
+  assert.equal(resolveReservationStatus(null), "reserved");
+  assert.equal(resolveReservationStatus("2026-12-02T04:05:50.000Z"), "running");
 });
 
 test("reservation table lists every open run read-only and reconciles with the active count", () => {

@@ -9,16 +9,16 @@ export const CAPACITY_FLOW_STEPS = {
 
 /** Local UI outcome of a rejected capacity change, mapped from the API problem code. */
 export const CAPACITY_CHANGE_OUTCOMES = {
-  conflict: "CONFLICT",
-  unauthorized: "UNAUTHORIZED",
-  invalid: "INVALID",
-  failed: "FAILED",
+  conflict: "conflict",
+  unauthorized: "unauthorized",
+  invalid: "invalid",
+  failed: "failed",
 } as const;
 
 /** Local display status of an open reservation, derived from whether its execution has started. */
 export const RESERVATION_DISPLAY_STATUSES = {
-  reserved: "RESERVED",
-  running: "RUNNING",
+  reserved: "reserved",
+  running: "running",
 } as const;
 
 export const RESERVATION_STATUS_MESSAGE_KEYS = {
