@@ -22,7 +22,7 @@ import { getAppLocaleSnapshot, subscribeToAppLocale } from "@/lib/locale";
 import { useAdminDesktop } from "../../hooks/use-admin-desktop";
 import type { AdminShellProps } from "../../types/admin-shell.types";
 import { AdminSidebar } from "./admin-sidebar";
-import { ADMIN_NAV_ITEMS } from "../../config/admin-sidebar.config";
+import { resolveAdminSection } from "../../config/admin-sidebar.config";
 import { AdminQuickActionsDialog } from "../molecules/admin-quick-actions-dialog";
 
 export function AdminShell({ children }: AdminShellProps) {
@@ -33,7 +33,7 @@ export function AdminShell({ children }: AdminShellProps) {
   );
   const desktop = useAdminDesktop();
   const pathname = usePathname() ?? "/admin";
-  const section = ADMIN_NAV_ITEMS.find((item) => item.href !== "/admin" && (pathname === item.href || pathname.startsWith(`${item.href}/`))) ?? ADMIN_NAV_ITEMS.find((item) => item.href === (pathname.startsWith("/admin/compliance-rule-sets") ? "/admin/legal-sources" : "/admin"));
+  const section = resolveAdminSection(pathname);
   const [navigationOpen, setNavigationOpen] = useState(false);
 
   return (
