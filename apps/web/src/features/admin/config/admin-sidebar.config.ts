@@ -52,3 +52,14 @@ export const ADMIN_NAV_ITEMS = [
 ] satisfies { href: string; labelKey: MessageKey; icon: typeof BookOpenIcon }[];
 
 export const ADMIN_DESKTOP_MEDIA_QUERY = "(min-width: 64rem)";
+
+/** Resolve nested legal-source routes and legacy rule-set routes to one navigation section. */
+export function resolveAdminSection(pathname: string | null) {
+  if (!pathname) return undefined;
+  if (["/admin/legal-source-versions", "/admin/compliance-rule-sets"].some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  )) return ADMIN_NAV_ITEMS.find((item) => item.href === "/admin/legal-sources");
+  return ADMIN_NAV_ITEMS.find((item) => item.href === "/admin"
+    ? pathname === "/admin" || pathname === "/admin/" || pathname === "/admin/overview"
+    : pathname === item.href || pathname.startsWith(`${item.href}/`));
+}
