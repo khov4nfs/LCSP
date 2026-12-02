@@ -97,7 +97,7 @@ export const viLegalRuleCatalog: LegalRuleCatalogMessages = {
   retryFailed: "Thử lại các rule lỗi hoặc gián đoạn",
   outcomeNotice:
     "Đã prepare nghĩa là đã tạo kết quả, không có nghĩa rule áp dụng, tuân thủ, đã được duyệt hoặc sẵn sàng để assessment.",
-  viewResult: "Xem kết quả / lịch sử",
+  viewResult: "Xem kết quả",
   regenerate: "Phân tích lại rule này",
   regenerateDescription:
     "Chỉ chạy rule này với instruction runtime mới. Các kết quả trước vẫn được giữ để xem lại.",
@@ -107,6 +107,7 @@ export const viLegalRuleCatalog: LegalRuleCatalogMessages = {
   latestAttempt: "Lần chạy mới nhất",
   loadOlder: "Tải kết quả cũ hơn",
   revision: "Revision kết quả",
+  noComparison: "Không so sánh",
   compare: "So sánh với kết quả trước",
   noResult: "Chưa có kết quả thành công được lưu.",
   instruction: "Revision / fingerprint instruction",
@@ -134,6 +135,7 @@ export const viLegalRuleCatalog: LegalRuleCatalogMessages = {
   showInstructions: "Nội dung instruction chính xác",
   failure: "Mã lỗi",
   close: "Đóng",
+  backToRuleList: "Quay lại danh sách quy tắc",
   chooseRevision: "Chọn revision kết quả",
   required: "Trường này là bắt buộc.",
   invalidCitation: "Nhập documentId|locator trên mỗi dòng có nội dung.",
@@ -156,8 +158,10 @@ export const viLegalRuleCatalog: LegalRuleCatalogMessages = {
   activationSuccess: "Các rule đã chọn hiện thuộc Rule Set ACTIVE",
   state_NOT_PREPARED: "Chưa prepare",
   state_PREPARED: "Đã prepare",
-  state_FAILED: "Lỗi / gián đoạn",
-  state_RUNNING: "Đang chờ / đang chạy",
+  state_NO_ASSESSMENT_RULE: "Không có Assessment Rule",
+  noAssessmentRuleGenerated: "Đã hoàn tất phân tích, không tạo Assessment Rule.",
+  state_FAILED: "Thất bại",
+  state_RUNNING: "Đang xử lý",
   state_STALE: "Input đã cũ",
   state_INELIGIBLE: "Chưa đủ điều kiện",
   reason_SOURCE_UNAVAILABLE:
@@ -235,9 +239,19 @@ export const viLegalRuleCatalog: LegalRuleCatalogMessages = {
     "Trích dẫn quy tắc bị thiếu hoặc không khớp với văn bản nguồn đã lập chỉ mục.",
   failureCitationGuidance:
     "Kiểm tra lại danh sách trích dẫn của quy tắc để đảm bảo locator khớp với văn bản nguồn.",
+  failureRuleRejectedTitle: "Assessment Rule không được chấp nhận",
+  failureRuleRejectedDesc: "Bản nháp không đáp ứng yêu cầu để tạo Assessment Rule hợp lệ. Không có Assessment Rule nào được chấp nhận từ lần phân tích này.",
+  failureRuleRejectedGuidance: "Kiểm tra lại điều luật và ngữ cảnh văn bản nguồn trước khi phân tích lại.",
+  failureRejectedSourceGuidance: "Bản nháp chưa liên kết đúng căn cứ pháp lý. Kiểm tra các điều khoản được trích dẫn.",
+  failureRejectedBindingGuidance: "Bản nháp chưa liên kết đúng nghĩa vụ có thể đánh giá với tiêu chí. Kiểm tra liệu điều khoản có khía cạnh kiểm chứng được qua hệ thống hay không.",
+  failureRejectedApplicabilityGuidance: "Bản nháp chưa xác định được điều kiện áp dụng có căn cứ từ nguồn luật.",
+  failureRejectedStructureGuidance: "Bản nháp chưa đạt yêu cầu cấu trúc hoặc định danh. Điều này chưa chứng minh điều luật không thể đánh giá.",
+  failureLegalReviewTitle: "Cần xem xét pháp lý",
+  failureLegalReviewDesc: "Chưa đủ căn cứ xác định phạm vi pháp lý để tạo Assessment Rule.",
+  failureLegalReviewGuidance: "Kiểm tra điều luật và ngữ cảnh văn bản nguồn trước khi tiếp tục.",
   failureGenericTitle: "Quá trình phân tích quy tắc thất bại",
   failureGenericDesc:
-    "Gặp sự cố trong quá trình chạy mô hình AI để trích xuất quy tắc tuân thủ.",
+    "Quá trình phân tích chưa hoàn tất thành công. Chưa xác định được nguyên nhân cụ thể.",
   failureGenericGuidance:
     "Bấm 'Phân tích lại rule này' để thử lại hoặc kiểm tra nhật ký hoạt động bên dưới.",
   importAssessmentRules: "Import Assessment Rule",

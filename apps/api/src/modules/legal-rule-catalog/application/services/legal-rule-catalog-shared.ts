@@ -1,6 +1,7 @@
 import { Prisma, LegalEffectStatus } from "@prisma/client";
 import {
   LEGAL_RULE_CATALOG_ERRORS as E,
+  preparationRuleInputSchema,
   type PreparationRuleInput,
 } from "@lcsp/contracts/legal-rule-catalog";
 import { problemException } from "../../../../platform/http/filters/error.factory.js";
@@ -37,6 +38,30 @@ export function preparationInputFingerprint(
       })),
     }),
   );
+}
+
+/**
+ * Business purpose: Check current rule material without invalidating it when an unrelated catalog row changes.
+ * Business rules:
+ * - Verify the original stored fingerprint, preserving immutable snapshot and manifest integrity.
+ * - Ignore only catalogRevision in freshness comparison; all rule, source, index and citation pins remain binding.
+ * Execution flow:
+ * 1. Parse and authenticate the stored snapshot against its original fingerprint.
+ * 2. Compare the same material with the current catalog revision.
+ * Failure cases:
+ * - Invalid or tampered snapshots, changed rule material or source pins are stale.
+ * Side effects:
+ * - Pure comparison; no migration, rehashing or mutation of persisted results.
+ */
+export function matchesCurrentPreparationInput(
+  stored: { inputSnapshot: unknown; inputFingerprint: string },
+  current: PreparationRuleInput,
+): boolean {
+  const snapshot = preparationRuleInputSchema.safeParse(stored.inputSnapshot);
+  return snapshot.success &&
+    preparationInputFingerprint(snapshot.data) === stored.inputFingerprint &&
+    preparationInputFingerprint({ ...snapshot.data, catalogRevision: current.catalogRevision }) ===
+      preparationInputFingerprint(current);
 }
 
 /**

@@ -1,5 +1,5 @@
 import { AGENT_EXECUTION_STATES } from "@lcsp/contracts";
-import { LEGAL_RULE_PREPARATION_STATES } from "@lcsp/contracts/legal-rule-catalog";
+import { LEGAL_RULE_CATALOG_ERRORS, LEGAL_RULE_VALIDATION_ISSUES, LEGAL_RULE_PREPARATION_STATES } from "@lcsp/contracts/legal-rule-catalog";
 
 /**
  * Utilities for formatting legal provisions, locators, and titles for UI display.
@@ -240,6 +240,53 @@ export function resolvePreparationFailureDetails({
 
   const effectiveCode = String(providerErrorCode ?? "");
   const effectiveError = `${errorType ?? ""} ${errorClass ?? ""}`;
+
+  // Authoritative settlement codes take precedence over earlier provider attempts.
+  // Historical generic failures can be classified only when the last draft/validation
+  // event confirms rejection; a later repair or new draft invalidates that inference.
+  const lastDraftOutcome = [...(events ?? [])].reverse().find((event) => {
+    const data = event.data as Record<string, unknown> | null | undefined;
+    return data?.activity_kind === "SELECTED_RULE_VALIDATION" ||
+      data?.activity_kind === "SELECTED_RULE_REPAIR" ||
+      data?.activity_kind === "SELECTED_RULE_DRAFT_RETURNED" ||
+      event.eventType === "MODEL_CALL_FAILED";
+  });
+  const validation = lastDraftOutcome?.data as Record<string, unknown> | undefined;
+  const historicalRejection = failureCode === "SELECTED_RULE_PREPARATION_FAILED" &&
+    validation?.activity_kind === "SELECTED_RULE_VALIDATION" &&
+    validation.outcome === "REJECTED";
+  const historicalReview = failureCode === "SELECTED_RULE_PREPARATION_FAILED" &&
+    validation?.activity_kind === "SELECTED_RULE_VALIDATION" &&
+    validation.outcome === "REVIEW_REQUIRED";
+  if (failureCode === LEGAL_RULE_CATALOG_ERRORS.SCOPE_REVIEW_REQUIRED || historicalReview) {
+    return {
+      title: t("failureLegalReviewTitle"),
+      description: t("failureLegalReviewDesc"),
+      guidance: t("failureLegalReviewGuidance"),
+      technicalCode: failureCode ?? undefined,
+    };
+  }
+  if (failureCode === LEGAL_RULE_CATALOG_ERRORS.RESULT_INVALID ||
+      failureCode === LEGAL_RULE_CATALOG_ERRORS.INVALID || historicalRejection) {
+    return {
+      title: t("failureRuleRejectedTitle"),
+      description: t("failureRuleRejectedDesc"),
+      guidance: t(
+        validation?.activity_kind === "SELECTED_RULE_VALIDATION" && validation.outcome === "REJECTED"
+          ? validation.issue_code === LEGAL_RULE_VALIDATION_ISSUES.SOURCE_REFERENCE_INVALID
+            ? "failureRejectedSourceGuidance"
+            : validation.issue_code === LEGAL_RULE_VALIDATION_ISSUES.REQUIREMENT_LINK_INVALID
+              ? "failureRejectedBindingGuidance"
+              : validation.issue_code === LEGAL_RULE_VALIDATION_ISSUES.APPLICABILITY_INVALID
+                ? "failureRejectedApplicabilityGuidance"
+                : validation.issue_code === LEGAL_RULE_VALIDATION_ISSUES.IDENTITY_INVALID || validation.issue_code === LEGAL_RULE_VALIDATION_ISSUES.OUTPUT_INVALID
+                  ? "failureRejectedStructureGuidance"
+                  : "failureRuleRejectedGuidance"
+          : "failureRuleRejectedGuidance",
+      ),
+      technicalCode: failureCode ?? undefined,
+    };
+  }
 
   // 1. Credential / Authentication error (checked first as it indicates auth/config blockage)
   if (

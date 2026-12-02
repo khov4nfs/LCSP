@@ -1,3 +1,4 @@
+import { shortVersionLabel } from "../../utils/legal-source-version-label";
 import Link from "next/link";
 import { type LegalSourceVersionSummary } from "@lcsp/contracts/legal-source";
 import type { MessageKey } from "@lcsp/i18n";
@@ -10,8 +11,10 @@ const t = (key: string) => resolveAppMessage(key as MessageKey);
 
 export function LegalSourceVersionsTable({
   versions,
+  sourceSlug = "",
 }: {
   versions: LegalSourceVersionSummary[];
+  sourceSlug?: string;
 }) {
   if (versions.length === 0) {
     return (
@@ -56,15 +59,14 @@ export function LegalSourceVersionsTable({
                   href={`/admin/legal-source-versions/${encodeURIComponent(version.id)}`}
                   className="font-medium text-primary underline-offset-4 hover:underline"
                 >
-                  {version.version}
+                  {shortVersionLabel(version.version, sourceSlug)}
                 </Link>
               </td>
               <td className="px-4 py-3">
                 <LegalSourceLifecycleBadge status={version.status} />
               </td>
               <td className="px-4 py-3">
-                {versions.find((item) => item.id === version.basedOnVersionId)
-                  ?.version ?? "—"}
+                {shortVersionLabel(versions.find((item) => item.id === version.basedOnVersionId)?.version ?? "—", sourceSlug)}
               </td>
               <td className="px-4 py-3">
                 {version.readyDocumentCount}/{version.documentCount}

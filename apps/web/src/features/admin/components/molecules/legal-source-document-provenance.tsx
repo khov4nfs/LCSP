@@ -12,14 +12,6 @@ export function LegalSourceDocumentProvenance({
       </summary>
       <dl className="mt-3 space-y-2 break-all">
         <div>
-          <dt className="font-medium">
-            {t("pages.legalLifecycle.documentIdentity")}
-          </dt>
-          <dd>
-            {document.documentId} · {document.id}
-          </dd>
-        </div>
-        <div>
           <dt className="font-medium">{t("pages.legalLifecycle.purpose")}</dt>
           <dd>
             {t(
@@ -33,12 +25,6 @@ export function LegalSourceDocumentProvenance({
         <div>
           <dt className="font-medium">{t("pages.legalSources.urlLabel")}</dt>
           <dd>{document.sourceUrl || t("pages.legalLifecycle.notRecorded")}</dd>
-        </div>
-        <div>
-          <dt className="font-medium">{t("pages.legalLifecycle.hash")}</dt>
-          <dd>
-            {document.sourceSha256 || t("pages.legalLifecycle.notRecorded")}
-          </dd>
         </div>
         <div>
           <dt className="font-medium">

@@ -67,7 +67,7 @@ test("version lifecycle review, document dialogs, provenance and mobile layout",
   await expect(page.getByText(`Version ${fixture.version.version}`, { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Documents", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("button", { name: "Build rules", exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Results", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Results", exact: true })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Draft management", exact: true })).toHaveCount(0);
   await page.screenshot({
     path: `${evidence}/${process.env.LCSP_CAPTURE_BEFORE ? "before" : "after"}-version.png`,

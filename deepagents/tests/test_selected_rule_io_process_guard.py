@@ -134,3 +134,16 @@ def test_selected_prompt_preserves_supported_duties_instead_of_blocking_on_uncer
     ):
         assert phrase.casefold() in vi.casefold(), phrase
     assert "unresolvedConditionBindings" in en and "unresolvedConditionBindings" in vi
+
+
+def test_selected_prompt_distinguishes_searchability_from_assessability_for_general_prohibitions():
+    vi = text("instructions/vi/preparation-selected.md")
+    en = text("instructions/candidates/r1/preparation.selected.txt")
+    for prompt, marker in ((vi, "**Ví dụ Điều 7 khoản 1:**"), (en, "**Article 7(1) example:**")):
+        example = prompt.split(marker, 1)[1].splitlines()[0]
+        assert "LegalRequirement" in example
+        assert "NON_ASSESSABLE" in example
+        assert "AssessmentRule" in example
+        assert "PROHIBITION" in example
+    assert "Never turn investigation goals into compliance criteria" in en
+    assert "Không biến mục tiêu điều tra thành tiêu chí tuân thủ" in vi

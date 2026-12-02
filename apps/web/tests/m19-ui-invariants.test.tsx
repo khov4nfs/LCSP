@@ -80,6 +80,50 @@ describe("M19 R2 UI invariants", () => {
     );
     assert.ok(byText(view, "button", enPages.legalRuleCatalog.editRule));
     assert.ok(byText(view, "button", enPages.legalRuleCatalog.viewResult));
+    assert.doesNotMatch(view.textContent ?? "", /LR-VN-01|Điều 12|Assessment Rules:|Result revision/);
+  });
+
+  it("shows the actual queued or running state and a concise result action", async () => {
+    const renderOutcome = (lastOutcome: typeof AGENT_EXECUTION_STATES.QUEUED | typeof AGENT_EXECUTION_STATES.RUNNING | typeof AGENT_EXECUTION_STATES.FAILED | typeof AGENT_EXECUTION_STATES.INTERRUPTED) =>
+      render(
+        <ul>
+          <SelectableRuleRow
+            rule={{
+              id: RULE_ID,
+              legalRuleId: "LR-VN-01",
+              title: "Log retention",
+              description: "Retain logs",
+              citationLocatorRefs: [],
+              state: lastOutcome === AGENT_EXECUTION_STATES.FAILED || lastOutcome === AGENT_EXECUTION_STATES.INTERRUPTED ? LEGAL_RULE_PREPARATION_STATES.FAILED : LEGAL_RULE_PREPARATION_STATES.RUNNING,
+              ineligibleReason: null,
+              lastResultId: RESULT_ID,
+              lastRunId: RUN_ID,
+              lastResultRevision: 1,
+              lastOutcome,
+              assessmentRuleCount: 0,
+            }}
+            selectingForActivation={false}
+            selected={false}
+            busy={false}
+            onToggle={() => undefined}
+            onEdit={() => undefined}
+            onInspect={() => undefined}
+          />
+        </ul>,
+      );
+    for (const [outcome, label, otherLabel] of [
+      [AGENT_EXECUTION_STATES.QUEUED, "Queued", "Running"],
+      [AGENT_EXECUTION_STATES.RUNNING, "Running", "Queued"],
+      [AGENT_EXECUTION_STATES.FAILED, "Failed", "Interrupted"],
+      [AGENT_EXECUTION_STATES.INTERRUPTED, "Interrupted", "Failed"],
+    ] as const) {
+      const view = renderOutcome(outcome);
+      await settle();
+      assert.match(view.textContent ?? "", new RegExp(label));
+      assert.doesNotMatch(view.textContent ?? "", new RegExp(otherLabel, "i"));
+      assert.ok(byText(view, "button", "View result"));
+      assert.doesNotMatch(view.textContent ?? "", /result \/ history|queued \/ running/i);
+    }
   });
 
   it("LegalRuleCatalogBatch requires confirmation dialog before cancelling a live run", async () => {
@@ -165,7 +209,7 @@ describe("M19 R2 UI invariants", () => {
     }
   });
 
-  it("LegalRuleResultDialog keeps accepted current result hero unchanged when regeneration queues and exposes read-only LCSP-424 audit tab", async () => {
+  it("LegalRuleResultDialog keeps the accepted result unchanged in the inline detail when regeneration queues", async () => {
     const historyPayload = preparationRuleHistorySchema.parse({
       nextBeforeRevision: null,
       ruleId: RULE_ID,
@@ -174,7 +218,7 @@ describe("M19 R2 UI invariants", () => {
       results: [
         {
           id: RESULT_ID,
-          revision: 1,
+          revision: 2,
           batchId: BATCH_ID,
           preparationRunId: RUN_ID,
           executionState: AGENT_EXECUTION_STATES.SUCCEEDED,
@@ -270,6 +314,14 @@ describe("M19 R2 UI invariants", () => {
       ],
     });
 
+    historyPayload.results.push({
+      ...historyPayload.results[0]!,
+      id: "aabbccdd-1111-4111-8111-111111111111",
+      revision: 1,
+      executionState: AGENT_EXECUTION_STATES.FAILED,
+      output: null,
+      failureCode: "PREPARATION_FAILED",
+    });
     const stub = installFetch({
       [`GET /api/admin/legal-rule-catalog/rules/${RULE_ID}/results`]: historyPayload,
       [`POST /api/admin/legal-rule-catalog/rules/${RULE_ID}/regenerate`]: {
@@ -311,7 +363,11 @@ describe("M19 R2 UI invariants", () => {
 
       const hero = document.body.querySelector("[data-testid='current-prepared-rule-hero']");
       assert.ok(hero, "current prepared rule hero renders");
-      assert.match(hero.textContent ?? "", /Result revision 1 · Succeeded/);
+      const revision = document.body.querySelector(`[aria-label="${enPages.legalRuleCatalog.chooseRevision}"]`);
+      assert.match(revision?.textContent ?? "", /Result revision 2/);
+      assert.doesNotMatch(revision?.textContent ?? "", /Succeeded|Failed|33333333/);
+      assert.equal(document.body.querySelector(`[aria-label="${enPages.legalRuleCatalog.compare}"]`), null);
+      assert.match(hero.textContent ?? "", /Result revision 2/);
       assert.equal(
         byText(document.body, "button", enPages.legalRuleCatalog.scopeAuthAction),
         null,
@@ -325,35 +381,19 @@ describe("M19 R2 UI invariants", () => {
       click(regenButtons[regenButtons.length - 1]);
       await settle();
 
-      assert.match(hero.textContent ?? "", /Result revision 1 · Succeeded/);
+      assert.match(hero.textContent ?? "", /Result revision 2/);
       assert.doesNotMatch(hero.textContent ?? "", /Queued/);
       const attemptCard = document.body.querySelector(
         "[data-testid='latest-attempt-regeneration-card']",
       );
       assert.ok(attemptCard);
-      assert.match(attemptCard.textContent ?? "", /Attempt 2 · Queued/);
+      assert.match(attemptCard.textContent ?? "", /Attempt 3 · Queued/);
 
-      click(byText(document.body, "button", enPages.legalRuleCatalog.resultLegalReviewTab));
-      await settle();
-      assert.match(
-        document.body.textContent ?? "",
-        /Doanh nghiệp phải lưu giữ nhật ký truy cập/,
-      );
-
-      click(byText(document.body, "button", enPages.legalRuleCatalog.resultHistoricalScopeTab));
-      await settle();
-      assert.match(
-        document.body.textContent ?? "",
-        /DEVELOPMENT_ONLY is the fixed canonical LCSP business scope/,
-      );
-      assert.equal(
-        byText(document.body, "button", enPages.legalRuleCatalog.scopeAuthApproveAction),
-        null,
-      );
-      assert.equal(
-        byText(document.body, "button", enPages.legalRuleCatalog.scopeAuthRevokeAction),
-        null,
-      );
+      assert.ok(document.body.querySelector('[data-testid="preparation-result-page"]'));
+      assert.ok(byText(document.body, "button", enPages.legalRuleCatalog.backToRuleList));
+      assert.ok(byText(document.body, "summary", enPages.legalRuleCatalog.resultLegalReviewTab));
+      assert.equal(byText(document.body, "button", enPages.legalRuleCatalog.resultHistoricalScopeTab), null);
+      assert.equal(document.body.querySelector('[role="dialog"]'), null);
     } finally {
       stub.restore();
     }

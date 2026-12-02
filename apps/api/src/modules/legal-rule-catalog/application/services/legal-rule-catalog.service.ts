@@ -50,6 +50,7 @@ import {
   catalogFailure,
   isEligibleLegalChunkStatus,
   preparationInputFingerprint,
+  matchesCurrentPreparationInput,
   type CatalogClient,
 } from "./legal-rule-catalog-shared.js";
 import type { LegalRuleProjectionWindow } from "../types/legal-rule-projection-window.js";
@@ -1042,16 +1043,11 @@ export class LegalRuleCatalogService {
               })),
             };
       const last = rule.preparation?.results[0] ?? null;
-      const resultInput = last
-        ? preparationRuleInputSchema.safeParse(last.inputSnapshot)
-        : null;
       const currentResult = Boolean(
         last &&
         input &&
-        resultInput?.success &&
         last.preparationRun.legalSourceVersionId === source.id &&
-        last.inputFingerprint === preparationInputFingerprint(input) &&
-        preparationInputFingerprint(resultInput.data) === last.inputFingerprint,
+        matchesCurrentPreparationInput(last, input),
       );
       // Why: Pending native cancellation is an unresolved run, not a failed/stale catalog result.
       // How: Project every canonical unresolved execution state to the existing in-progress UI state.

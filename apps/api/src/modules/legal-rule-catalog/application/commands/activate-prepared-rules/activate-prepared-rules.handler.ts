@@ -34,6 +34,7 @@ import { ActivatePreparedRulesCommand } from "./activate-prepared-rules.command.
 import {
   catalogFailure,
   preparationInputFingerprint,
+  matchesCurrentPreparationInput,
 } from "../../services/legal-rule-catalog-shared.js";
 
 /** Upper bound for one selected-result publication transaction. */
@@ -147,8 +148,7 @@ export class ActivatePreparedRulesHandler implements ICommandHandler<ActivatePre
             result.preparationRun.executionState !== A.SUCCEEDED ||
             result.preparationRun.legalSourceVersionId !==
               first.catalog.legalSourceVersionId ||
-            result.inputFingerprint !==
-              preparationInputFingerprint(item.input) ||
+            !matchesCurrentPreparationInput(result, item.input) ||
             !result.output
           )
             catalogFailure(E.RESULT_INVALID, cid, 422);

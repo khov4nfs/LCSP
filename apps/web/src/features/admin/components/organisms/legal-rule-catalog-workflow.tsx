@@ -494,6 +494,18 @@ export function LegalRuleCatalogWorkflow({
     setPage(1);
   }
 
+  if (inspectedRule) {
+    return (
+      <LegalRuleResultDialog
+        key={inspectedRule}
+        ruleId={inspectedRule}
+        catalogId={catalogId}
+        onClose={() => { setInspectedRule(null); void rules.refetch(); }}
+        onBatch={(id) => { showBatch(id); setInspectedRule(null); void rules.refetch(); }}
+      />
+    );
+  }
+
   return (
     <section
       className="min-w-0 space-y-4 rounded-xl border border-border bg-card p-4 sm:p-6"
@@ -1047,15 +1059,6 @@ export function LegalRuleCatalogWorkflow({
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      {inspectedRule ? (
-        <LegalRuleResultDialog
-          key={inspectedRule}
-          ruleId={inspectedRule}
-          catalogId={catalogId}
-          onClose={() => setInspectedRule(null)}
-          onBatch={showBatch}
-        />
-      ) : null}
       {importOpen && catalogId && rules.data ? (
         <AssessmentRuleImportDialog
           open={importOpen}
