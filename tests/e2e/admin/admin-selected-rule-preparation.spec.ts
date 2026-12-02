@@ -310,7 +310,7 @@ test("activation Select all includes later pages in one confirmed request", asyn
     .click();
   await expect(
     page.getByRole("checkbox", {
-      name: ruleCheckboxName(preparedRules[50]),
+      name: `${en.selectForActivation} ${preparedRules[50].title}`,
       exact: true,
     }),
   ).toBeChecked();
