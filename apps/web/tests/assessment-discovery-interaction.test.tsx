@@ -7,7 +7,6 @@ import {
   ASSESSMENT_DISCOVERY_RUN_STATUSES,
   DISCOVERY_DETAIL_COLLECTIONS,
   DISCOVERY_EVIDENCE_STRENGTHS,
-  DISCOVERY_INTERVIEW_PROPOSAL_STATUSES,
   DISCOVERY_OBSERVATION_STATUSES,
   DISCOVERY_REACHABILITY_STATES,
   DISCOVERY_RULE_CANDIDATE_STATES,
@@ -33,9 +32,6 @@ const catalog = JSON.parse(
 
 const ASSESSMENT_ID = catalog.assessmentId as string;
 const RUN_ID = "11111111-1111-4111-8111-111111111111";
-const PROPOSAL_ID = "22222222-2222-4222-8222-222222222222";
-const FACT_NEED_ID = "33333333-3333-4333-8333-333333333333";
-const FACT_ID = "44444444-4444-4444-8444-444444444444";
 const USE_CASE_ID = `sha256:${"a".repeat(64)}`;
 const RANGE_ID = `sha256:${"b".repeat(64)}`;
 const DIGEST = `sha256:${"c".repeat(64)}`;
@@ -179,31 +175,6 @@ function makeRunView(overrides?: {
   };
 }
 
-function makeProposal(
-  status: (typeof DISCOVERY_INTERVIEW_PROPOSAL_STATUSES)[keyof typeof DISCOVERY_INTERVIEW_PROPOSAL_STATUSES],
-  answer = "Yes, logs are retained for 12 months.",
-) {
-  return {
-    proposalId: PROPOSAL_ID,
-    assessmentId: ASSESSMENT_ID,
-    discoveryRunId: RUN_ID,
-    factNeedId: FACT_NEED_ID,
-    useCaseId: USE_CASE_ID,
-    question: QUESTION,
-    answer,
-    status,
-    guardFailure: null,
-    caseRevision: 1,
-    acceptedFactId:
-      status === DISCOVERY_INTERVIEW_PROPOSAL_STATUSES.accepted ? FACT_ID : null,
-    createdAt: "2026-11-28T10:01:00.000Z",
-    reviewedAt:
-      status === DISCOVERY_INTERVIEW_PROPOSAL_STATUSES.pendingReview
-        ? null
-        : "2026-11-28T10:02:00.000Z",
-  };
-}
-
 function createClient() {
   return new QueryClient({
     defaultOptions: {
@@ -213,75 +184,37 @@ function createClient() {
   });
 }
 
+// Automatic preparation is the workflow; unknown context remains for the Root's native HITL.
 for (const locale of ["en", "vi"] as const) {
-  test(`${locale}: confirm answer gates continuation and keeps suggested rules distinct from selected rules`, async () => {
+  test(`${locale}: automatic discovery precedes selection without a pre-audit interview`, async () => {
     setAppLocale(locale);
-    let currentProposal = makeProposal(
-      DISCOVERY_INTERVIEW_PROPOSAL_STATUSES.pendingReview,
-    );
-    const run = makeRunView();
+    let run = makeRunView({ status: ASSESSMENT_DISCOVERY_RUN_STATUSES.running });
     const originalFetch = globalThis.fetch;
-    const postCalls: Array<{ path: string; body: string }> = [];
-
+    const posts: string[] = [];
+    const contextReads: string[] = [];
     globalThis.fetch = async (input, init) => {
       const url = new URL(String(input), "http://localhost");
-      const method = (init?.method ?? "GET").toUpperCase();
-      if (url.pathname === `/api/assessments/${ASSESSMENT_ID}/rules`) {
-        return Response.json({ ok: true, data: catalog });
-      }
+      if (init?.method === "POST") posts.push(url.pathname);
+      if (url.pathname.includes("/context-answers")) contextReads.push(url.pathname);
+      if (url.pathname.endsWith("/rules")) return Response.json({ ok: true, data: catalog });
       if (url.pathname.endsWith("/discovery-runs/latest")) {
         return Response.json({ ok: true, data: { available: true, run, runs: [run] } });
       }
       if (url.pathname.endsWith("/details")) {
         const collection = url.searchParams.get("collection");
-        const items =
-          collection === DISCOVERY_DETAIL_COLLECTIONS.aiUseCases
-            ? run.discovery.available
-              ? run.discovery.discovery.preview.aiUseCases
-              : []
-            : run.discovery.available
-              ? run.discovery.discovery.preview.ruleCandidates
-              : [];
-        return Response.json({
-          ok: true,
-          data: {
-            recordId: "55555555-5555-4555-8555-555555555555",
-            contentDigest: DIGEST,
-            collection,
-            total: items.length,
-            offset: 0,
-            limit: 100,
-            nextOffset: null,
-            items,
-          },
-        });
+        const items = run.discovery.available
+          ? collection === DISCOVERY_DETAIL_COLLECTIONS.aiUseCases
+            ? run.discovery.discovery.preview.aiUseCases
+            : run.discovery.discovery.preview.ruleCandidates
+          : [];
+        return Response.json({ ok: true, data: {
+          recordId: "55555555-5555-4555-8555-555555555555",
+          contentDigest: DIGEST, collection, total: items.length, offset: 0,
+          limit: 100, nextOffset: null, items,
+        } });
       }
-      if (url.pathname.endsWith("/context-answers")) {
-        return Response.json({
-          ok: true,
-          data: {
-            caseRevision: 1,
-            total: 1,
-            offset: 0,
-            limit: 50,
-            nextOffset: null,
-            items: [currentProposal],
-          },
-        });
-      }
-      if (url.pathname.endsWith(`/context-answers/${PROPOSAL_ID}/review`)) {
-        postCalls.push({
-          path: url.pathname,
-          body: String(init?.body ?? ""),
-        });
-        currentProposal = makeProposal(
-          DISCOVERY_INTERVIEW_PROPOSAL_STATUSES.accepted,
-        );
-        return Response.json({ ok: true, data: currentProposal });
-      }
-      throw new Error(`Unexpected fetch: ${method} ${url.pathname}`);
+      throw new Error(`Unexpected fetch: ${url.pathname}`);
     };
-
     const client = createClient();
     try {
       const view = render(
@@ -290,177 +223,29 @@ for (const locale of ["en", "vi"] as const) {
         </QueryClientProvider>,
       );
       await settle();
-
-      assert.ok(view.textContent?.includes("src/auth/access-log.ts:12-28"));
-      assert.ok(
-        view.textContent?.includes("export async function writeAccessLog"),
-      );
-      assert.match(view.textContent ?? "", /0 of 20 selected|Đã chọn 0 trên 20/);
-
-      const continueButton = byText<HTMLButtonElement>(
-        view,
-        "button",
-        copy("ruleAudit.discovery.continueToRuleSelection"),
-      );
-      assert.equal(continueButton?.disabled, true);
-
-      click(
-        byText<HTMLButtonElement>(
-          view,
-          "button",
-          copy("ruleAudit.discovery.interviewConfirm"),
-        ),
-      );
+      assert.ok(view.textContent?.includes(copy("ruleAudit.discovery.running")));
+      assert.equal(view.querySelectorAll("[data-rule-id]").length, 0);
+      assert.ok(!byText(view, "button", copy("ruleAudit.discovery.start")));
+      run = makeRunView();
+      await act(async () => {
+        await client.invalidateQueries({ queryKey: ["assessment", ASSESSMENT_ID, "discovery", "latest"] });
+      });
       await settle();
-
-      assert.equal(postCalls.length, 1);
-      assert.equal(
-        JSON.parse(postCalls[0]!.body).action,
-        "ACCEPT",
-      );
-      assert.ok(
-        view.textContent?.includes(
-          copy("ruleAudit.discovery.contextConfirmedTitle"),
-        ),
-      );
-      assert.equal(
-        byText<HTMLButtonElement>(
-          view,
-          "button",
-          copy("ruleAudit.discovery.continueToRuleSelection"),
-        )?.disabled,
-        false,
-      );
-      // Suggested rule must never be auto-selected or auto-audited.
+      assert.ok(view.textContent?.includes("Checkout Fraud Scorer"));
+      assert.ok(view.textContent?.includes("src/auth/access-log.ts:12-28"));
       assert.match(view.textContent ?? "", /0 of 20 selected|Đã chọn 0 trên 20/);
+      assert.equal(view.querySelectorAll("[data-rule-id]").length, 20);
+      assert.equal(posts.length, 0);
+      assert.equal(contextReads.length, 0);
+      assert.ok(!view.textContent?.includes(QUESTION));
     } finally {
+      await client.cancelQueries();
       globalThis.fetch = originalFetch;
       client.clear();
       act(() => setAppLocale("en"));
     }
   });
 }
-
-test("reject and correct answer flow preserves block until corrected answer is submitted", async () => {
-  setAppLocale("en");
-  let currentProposal = makeProposal(
-    DISCOVERY_INTERVIEW_PROPOSAL_STATUSES.pendingReview,
-  );
-  const run = makeRunView();
-  const originalFetch = globalThis.fetch;
-  const submittedAnswers: Array<{ answer: string; idempotencyKey: string }> =
-    [];
-
-  globalThis.fetch = async (input, init) => {
-    const url = new URL(String(input), "http://localhost");
-    const method = (init?.method ?? "GET").toUpperCase();
-    if (url.pathname === `/api/assessments/${ASSESSMENT_ID}/rules`) {
-      return Response.json({ ok: true, data: catalog });
-    }
-    if (url.pathname.endsWith("/discovery-runs/latest")) {
-      return Response.json({ ok: true, data: { available: true, run, runs: [run] } });
-    }
-    if (url.pathname.endsWith("/details")) {
-      const collection = url.searchParams.get("collection");
-      const items =
-        collection === DISCOVERY_DETAIL_COLLECTIONS.aiUseCases
-          ? run.discovery.available
-            ? run.discovery.discovery.preview.aiUseCases
-            : []
-          : run.discovery.available
-            ? run.discovery.discovery.preview.ruleCandidates
-            : [];
-      return Response.json({
-        ok: true,
-        data: {
-          recordId: "55555555-5555-4555-8555-555555555555",
-          contentDigest: DIGEST,
-          collection,
-          total: items.length,
-          offset: 0,
-          limit: 100,
-          nextOffset: null,
-          items,
-        },
-      });
-    }
-    if (url.pathname.endsWith("/context-answers") && method === "GET") {
-      return Response.json({
-        ok: true,
-        data: {
-          caseRevision: 1,
-          total: 1,
-          offset: 0,
-          limit: 50,
-          nextOffset: null,
-          items: [currentProposal],
-        },
-      });
-    }
-    if (url.pathname.endsWith(`/context-answers/${PROPOSAL_ID}/review`)) {
-      currentProposal = makeProposal(
-        DISCOVERY_INTERVIEW_PROPOSAL_STATUSES.rejected,
-      );
-      return Response.json({ ok: true, data: currentProposal });
-    }
-    if (url.pathname.endsWith("/context-answers") && method === "POST") {
-      const parsed = JSON.parse(String(init?.body ?? "{}")) as {
-        answer: string;
-        idempotencyKey: string;
-      };
-      submittedAnswers.push(parsed);
-      currentProposal = makeProposal(
-        DISCOVERY_INTERVIEW_PROPOSAL_STATUSES.pendingReview,
-        parsed.answer,
-      );
-      return Response.json({ ok: true, data: currentProposal });
-    }
-    throw new Error(`Unexpected fetch: ${method} ${url.pathname}`);
-  };
-
-  const client = createClient();
-  try {
-    const view = render(
-      <QueryClientProvider client={client}>
-        <RuleAuditPicker assessmentId={ASSESSMENT_ID} />
-      </QueryClientProvider>,
-    );
-    await settle();
-
-    click(
-      byText<HTMLButtonElement>(
-        view,
-        "button",
-        copy("ruleAudit.discovery.interviewReject"),
-      ),
-    );
-    await settle();
-
-    assert.ok(
-      view.textContent?.includes(
-        copy("ruleAudit.discovery.contextRejectedTitle"),
-      ),
-    );
-    assert.equal(
-      byText<HTMLButtonElement>(
-        view,
-        "button",
-        copy("ruleAudit.discovery.continueToRuleSelection"),
-      )?.disabled,
-      true,
-    );
-    assert.ok(
-      byText<HTMLButtonElement>(
-        view,
-        "button",
-        copy("ruleAudit.discovery.confirmCorrectedAnswer"),
-      ),
-    );
-  } finally {
-    globalThis.fetch = originalFetch;
-    client.clear();
-  }
-});
 
 test("no-AI, interrupted coverage, and missing evidence render explicit states without blocking manual selection", async () => {
   setAppLocale("en");
@@ -517,14 +302,7 @@ test("no-AI, interrupted coverage, and missing evidence render explicit states w
     assert.ok(
       view.textContent?.includes(copy("ruleAudit.discovery.noCandidates")),
     );
-    assert.equal(
-      byText<HTMLButtonElement>(
-        view,
-        "button",
-        copy("ruleAudit.discovery.continueToRuleSelection"),
-      )?.disabled,
-      false,
-    );
+    assert.equal(view.querySelectorAll("[data-rule-id]").length, 20);
   } finally {
     globalThis.fetch = originalFetch;
     client.clear();
@@ -592,7 +370,7 @@ test("failed discovery run allows explicit retry", async () => {
     await settle();
 
     assert.equal(postCount, 1);
-    assert.ok(view.textContent?.includes(copy("ruleAudit.discovery.progressTitle")));
+    assert.ok(view.textContent?.includes(copy("ruleAudit.discovery.summary", { useCases: 1, candidates: 1, gaps: 0 })));
   } finally {
     await client.cancelQueries();
     globalThis.fetch = originalFetch;

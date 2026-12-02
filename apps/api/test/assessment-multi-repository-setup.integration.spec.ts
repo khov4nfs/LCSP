@@ -486,11 +486,14 @@ describe("multi-repository assessment setup on real PostgreSQL", () => {
       commit: commitApi,
       prefix: "services/billing",
     });
-    await complete(assessmentId, [web.snapshotId, api.snapshotId]);
     await prisma.assessmentCase.update({
       where: { assessmentId },
       data: { auditMode: "CUSTOMER_SELECTED" },
     });
+    // Setup itself must enqueue discovery; retrying setup must not add another batch.
+    await complete(assessmentId, [web.snapshotId, api.snapshotId]);
+    await complete(assessmentId, [web.snapshotId, api.snapshotId]);
+    expect(await prisma.assessmentDiscoveryRun.count({ where: { assessmentId } })).toBe(2);
     const repositoryOf = async (connectionId: string) =>
       (
         await prisma.repositoryConnection.findUniqueOrThrow({
@@ -515,8 +518,8 @@ describe("multi-repository assessment setup on real PostgreSQL", () => {
     );
     const owner = { assessmentId, ownerId: userId, correlationId: "corr" };
 
-    // One action creates one run and one durable command per pinned repository, in a single batch.
-    const idempotencyKey = randomUUID();
+    // The initial setup key replays the already committed per-repository batch.
+    const idempotencyKey = assessmentId;
     const batch = await runs.start({ ...owner, idempotencyKey });
     expect(batch.runs.map((run) => run.repositoryKey)).toEqual([
       "web-app",

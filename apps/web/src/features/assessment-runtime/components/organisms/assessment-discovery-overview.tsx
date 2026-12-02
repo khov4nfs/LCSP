@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useMemo, useRef, useState } from "react";
-import { DISCOVERY_RULE_CANDIDATE_STATES, type DiscoveryInterviewProposal } from "@lcsp/contracts/assessment-domain";
+import { useMemo, useRef, useState } from "react";
+import { DISCOVERY_RULE_CANDIDATE_STATES } from "@lcsp/contracts/assessment-domain";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -17,14 +17,10 @@ import {
   useAssessmentDiscoveryUseCasesQuery,
   useStartAssessmentDiscovery,
 } from "@/lib/api/assessment-discovery-queries";
-import { computeDiscoveryProgress } from "../../utils/discovery-interaction";
 import { discoveryBatchHasFailure, discoveryBatchIsActive, selectDiscoveryRun } from "../../utils/discovery-runs";
 import { copy } from "../../utils/conversation-copy";
 import { DiscoveryRepositoryProgress } from "../molecules/discovery-repository-progress";
-import { DiscoveryProgress } from "../molecules/discovery-progress";
-import { SuggestedAnswerDecision } from "../molecules/suggested-answer-decision";
 import { SuggestedRuleList } from "../molecules/suggested-rule-list";
-import { AssessmentDiscoveryInterview } from "./assessment-discovery-interview";
 
 type RuleLabel = {
   assessmentRuleId: string;
@@ -32,17 +28,17 @@ type RuleLabel = {
 };
 
 /**
- * Business purpose: Let customers understand source Discovery, resolve context questions, and review rule candidates before choosing audit scope.
+ * Business purpose: Present automatic repository preparation and candidate AI features before customer rule selection.
  * Business rules:
- * - Discovery is explicitly started by the customer and never selects or decides a rule.
+ * - Setup starts discovery automatically; only a recorded failure allows an explicit retry. Discovery never selects or decides a rule.
  * - Preview is bounded; missing and unlisted candidates cannot imply legal non-applicability.
  * - A failed request keeps its stable key for retry; a completed failed run uses a new key.
- * - Continuation to rule selection is permitted only when the actual discovery state permits.
+ * - Context questions are investigation leads for native Root HITL, not a second customer interview gate.
  * - Suggestions may populate the customer's editable selection only on explicit click after all candidate pages load, never authorize an audit.
  * Execution flow:
  * 1. Restore latest pin-bound run, allowing refresh and server-side polling during a scan.
- * 2. Start discovery only when the user requests it and no selected audit exists.
- * 3. Render `DiscoveryProgress`, `AssessmentDiscoveryInterview`, `SuggestedRuleList`, and gated `SuggestedAnswerDecision`.
+ * 2. Permit a failed preparation to be retried before an audit exists.
+ * 3. Show source use cases, coverage limitations and non-authoritative rule suggestions.
  * Failure cases:
  * - API, ownership, worker, no-AI, and incomplete-coverage failures are explicit without fabricated results.
  * Side effects:
@@ -54,37 +50,17 @@ export function AssessmentDiscoveryOverview({
   canDiscover,
   canChooseCandidates,
   onChooseCandidates,
-  onContinueToRuleSelection,
 }: {
   assessmentId: string;
   rules: RuleLabel[];
   canDiscover: boolean;
   canChooseCandidates: boolean;
   onChooseCandidates: (assessmentRuleIds: string[], options: { merge: boolean }) => void;
-  onContinueToRuleSelection?: () => void;
 }) {
   const latest = useAssessmentDiscoveryLatestQuery(assessmentId);
   const start = useStartAssessmentDiscovery(assessmentId);
   const retryKey = useRef<string | null>(null);
-  const [visibleQuestionCount, setVisibleQuestionCount] = useState(10);
   const [viewedKey, setViewedKey] = useState<string | null>(null);
-  const [interviewState, setInterviewState] = useState<{
-    latestByQuestion: Map<string, DiscoveryInterviewProposal>;
-    reviewComplete: boolean;
-  }>({
-    latestByQuestion: new Map(),
-    reviewComplete: false,
-  });
-
-  const handleInterviewStateChange = useCallback(
-    (next: {
-      latestByQuestion: Map<string, DiscoveryInterviewProposal>;
-      reviewComplete: boolean;
-    }) => {
-      setInterviewState(next);
-    },
-    [],
-  );
 
   const ruleNames = useMemo(
     () => new Map(rules.map((rule) => [rule.assessmentRuleId, rule.concept])),
@@ -99,7 +75,7 @@ export function AssessmentDiscoveryOverview({
     run?.runId ?? null,
     run?.discovery.available === true,
   );
-  const questionPages = useAssessmentDiscoveryUseCasesQuery(
+  const useCasePages = useAssessmentDiscoveryUseCasesQuery(
     assessmentId,
     run?.runId ?? null,
     run?.discovery.available === true,
@@ -111,29 +87,10 @@ export function AssessmentDiscoveryOverview({
     candidatePages.data?.pages.flatMap((page) => page.items) ??
     available?.preview.ruleCandidates ??
     [];
-  const questionEntries = Array.from(
-    new Map(
-      (
-        questionPages.data?.pages.flatMap((page) => page.items) ??
-        available?.preview.aiUseCases ??
-        []
-      )
-        .flatMap((useCase) =>
-          useCase.unresolvedQuestions.map((question) => ({
-            useCaseId: useCase.useCaseId,
-            // Identical prompts may refer to different AI features.
-            useCaseName: useCase.name,
-            question,
-            rangeIds: useCase.invocationRangeIds,
-          })),
-        )
-        .map((entry) => [`${entry.useCaseId}::${entry.question}`, entry]),
-    ).values(),
-  );
-  const visibleQuestions = questionEntries.slice(0, visibleQuestionCount);
-  const canExpandQuestions =
-    questionEntries.length > visibleQuestionCount ||
-    questionPages.hasNextPage === true;
+  const useCases =
+    useCasePages.data?.pages.flatMap((page) => page.items) ??
+    available?.preview.aiUseCases ??
+    [];
   const allCandidatesLoaded =
     candidatePages.isSuccess &&
     !candidatePages.hasNextPage &&
@@ -149,27 +106,14 @@ export function AssessmentDiscoveryOverview({
         )
         .map((candidate) => candidate.assessmentRuleId)
     : [];
-  const showStart = canDiscover && !running;
-
-  const progress = useMemo(
-    () =>
-      computeDiscoveryProgress({
-        run,
-        summary: available,
-        questionKeys: questionEntries.map(
-          (entry) => `${entry.useCaseId}::${entry.question}`,
-        ),
-        latestByQuestion: interviewState.latestByQuestion,
-        interviewLoaded:
-          questionEntries.length === 0 || interviewState.reviewComplete,
-      }),
-    [run, available, questionEntries, interviewState],
-  );
+  const showStart = canDiscover && failed && !running;
+  const noAi = available?.aiUseCaseCount === 0;
+  const interrupted = Boolean(available && (available.knownGapCount > 0 || available.coverageImpact.truncated));
 
   /**
-   * Business purpose: Enqueue the customer's explicit source discovery without altering rule selection.
+   * Business purpose: Retry failed automatic source preparation without altering rule selection.
    * Business rules:
-   * - Exact retries preserve an idempotency UUID; after a recorded failed run a fresh UUID starts a new attempt.
+   * - Only a failed, settled batch before audit selection may be retried; exact transport retries preserve their UUID.
    * Execution flow:
    * 1. Reuse or mint a stable retry key and submit the command.
    * 2. Clear that key only once the API accepts a durable run.
@@ -179,6 +123,7 @@ export function AssessmentDiscoveryOverview({
    * - Starts one owner-authorized scanner run and refreshes discovery query state.
    */
   async function startDiscovery() {
+    if (!showStart || start.isPending) return;
     retryKey.current ??= crypto.randomUUID();
     try {
       await start.mutateAsync(retryKey.current);
@@ -207,11 +152,7 @@ export function AssessmentDiscoveryOverview({
             disabled={start.isPending}
             onClick={() => void startDiscovery()}
           >
-            {copy(
-              failed
-                ? "ruleAudit.discovery.retry"
-                : "ruleAudit.discovery.start",
-            )}
+            {copy("ruleAudit.discovery.retry")}
           </Button>
         ) : null}
         {latest.isError || start.isError ? (
@@ -221,7 +162,7 @@ export function AssessmentDiscoveryOverview({
             </AlertDescription>
           </Alert>
         ) : null}
-        {running ? (
+        {running || latest.isPending ? (
           <p role="status" className="text-sm text-muted-foreground">
             {copy("ruleAudit.discovery.running")}
           </p>
@@ -238,14 +179,6 @@ export function AssessmentDiscoveryOverview({
         {available ? (
           <div className="space-y-4 text-sm">
             {multiRepository ? <p className="text-muted-foreground">{copy("ruleAudit.discovery.viewingRepository", { repository: run?.repositoryKey ?? "" })}</p> : null}
-            <DiscoveryProgress
-              progress={progress}
-              candidateCount={available.ruleCandidateCount}
-              knownGapCount={available.knownGapCount}
-              isRunning={running}
-              isFailed={failed}
-            />
-
             <p role="status" className="text-muted-foreground">
               {copy("ruleAudit.discovery.summary", {
                 useCases: available.aiUseCaseCount,
@@ -254,7 +187,7 @@ export function AssessmentDiscoveryOverview({
               })}
             </p>
 
-            {progress.isNoAi ? (
+            {noAi ? (
               <Alert role="status">
                 <AlertDescription>
                   <span className="font-medium">
@@ -265,7 +198,7 @@ export function AssessmentDiscoveryOverview({
               </Alert>
             ) : null}
 
-            {progress.isInterrupted ? (
+            {interrupted ? (
               <Alert role="status">
                 <AlertDescription>
                   {copy("ruleAudit.discovery.interruptedWarning", {
@@ -275,7 +208,7 @@ export function AssessmentDiscoveryOverview({
               </Alert>
             ) : null}
 
-            {questionPages.isError ? (
+            {useCasePages.isError ? (
               <Alert variant="destructive" role="alert">
                 <AlertDescription>
                   {copy("ruleAudit.discovery.error")}
@@ -283,45 +216,20 @@ export function AssessmentDiscoveryOverview({
               </Alert>
             ) : null}
 
-            {questionEntries.length > 0 || questionPages.hasNextPage ? (
-              <section
-                aria-label={copy("ruleAudit.discovery.contextQuestions")}
-                className="space-y-2"
-              >
-                <p className="font-medium">
-                  {copy("ruleAudit.discovery.contextQuestions")}
-                </p>
-                <p className="text-muted-foreground">
-                  {copy("ruleAudit.discovery.contextAdvisory")}
-                </p>
-                {run ? (
-                  <AssessmentDiscoveryInterview
-                    assessmentId={assessmentId}
-                    runId={run.runId}
-                    questions={visibleQuestions}
-                    previewRanges={available.preview.ranges}
-                    canEdit={canDiscover}
-                    onInterviewStateChange={handleInterviewStateChange}
-                  />
-                ) : null}
-                {canExpandQuestions ? (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    disabled={questionPages.isFetchingNextPage}
-                    onClick={() => {
-                      if (questionEntries.length > visibleQuestionCount) {
-                        setVisibleQuestionCount((count) => count + 10);
-                      } else {
-                        void questionPages.fetchNextPage();
-                      }
-                    }}
-                  >
-                    {copy("ruleAudit.discovery.loadMore")}
-                  </Button>
-                ) : null}
-              </section>
+            {/* Discovery findings guide Root; no pre-audit answer or approval is required. */}
+            {useCases.length > 0 ? (
+              <ul className="space-y-1">
+                {useCases.map((useCase) => (
+                  <li key={useCase.useCaseId}>{useCase.name}</li>
+                ))}
+              </ul>
+            ) : null}
+            {useCasePages.hasNextPage ? (
+              <Button type="button" variant="outline" size="sm"
+                disabled={useCasePages.isFetchingNextPage}
+                onClick={() => void useCasePages.fetchNextPage()}>
+                {copy("ruleAudit.discovery.loadMore")}
+              </Button>
             ) : null}
 
             <SuggestedRuleList
@@ -333,23 +241,12 @@ export function AssessmentDiscoveryOverview({
               loadFailed={candidatePages.isError}
               ruleNames={ruleNames}
               previewRanges={available.preview.ranges}
-              hasRejectedContext={progress.rejectedCount > 0}
+              hasRejectedContext={false}
               canChooseCandidates={canChooseCandidates}
               selectableCandidateIds={selectableCandidateIds}
               onChooseCandidates={(ids) => onChooseCandidates(ids, { merge: multiRepository })}
               onLoadMore={() => void candidatePages.fetchNextPage()}
             />
-
-            {onContinueToRuleSelection ? (
-              <SuggestedAnswerDecision
-                canContinue={progress.canContinue}
-                hasPendingProposal={false}
-                canConfirmPending={false}
-                canReview={false}
-                isReviewPending={false}
-                onContinueToRuleSelection={onContinueToRuleSelection}
-              />
-            ) : null}
           </div>
         ) : null}
       </CardContent>

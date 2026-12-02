@@ -56,7 +56,7 @@ type RunCoordinates = {
   sourcePathPrefix: string | null;
 };
 
-/** Owns deterministic, customer-initiated discovery without creating any audit request or RuleDecision. */
+/** Owns deterministic, setup-triggered and owner-retried discovery without creating any audit request or RuleDecision. */
 @Injectable()
 export class AssessmentDiscoveryRunService {
   constructor(
@@ -90,124 +90,154 @@ export class AssessmentDiscoveryRunService {
     correlationId: string;
     idempotencyKey: string;
   }): Promise<AssessmentDiscoveryBatchView> {
-    const runIds = await this.prisma.$transaction(async (tx) => {
-      await this.support.lockCase(tx, input.assessmentId);
-      const assessment = await this.requireOwnerInTx(tx, input);
-      const pins = await this.support.loadPins(
-        tx,
-        input.assessmentId,
-        input.correlationId,
-      );
-      const plan = pins.repositories.map((repository) =>
-        this.runPlan(input, pins, repository),
-      );
-      const olds = await tx.assessmentDiscoveryRun.findMany({
-        where: {
-          assessmentId: input.assessmentId,
-          idempotencyKey: { in: plan.map((item) => item.idempotencyKey) },
-        },
-      });
-      if (olds.length > 0) {
-        const byKey = new Map(olds.map((old) => [old.idempotencyKey, old]));
-        const replay = plan.map((item) => byKey.get(item.idempotencyKey));
-        if (
-          replay.some(
-            (old, index) =>
-              !old || old.requestDigest !== plan[index]?.requestDigest,
-          )
-        ) {
-          throw problemException(
-            ASSESSMENT_DOMAIN_ERROR_CODES.IDEMPOTENCY_CONFLICT,
-            input.correlationId,
-            { status: HttpStatus.CONFLICT },
-          );
-        }
-        return replay.map((old) => old!.runId);
-      }
+    const runIds = await this.prisma.$transaction((tx) =>
+      AssessmentDiscoveryRunService.enqueueInTx(
+        tx, input, this.outbox, this.support,
+      ),
+    );
+    return this.batchOf(input, runIds);
+  }
+
+  /**
+   * Business purpose: Queue discovery atomically with repository activation or an explicit owner retry.
+   * Business rules:
+   * - The exact owner, immutable pins, audit mode and case lock govern both paths.
+   * - One idempotent batch contains one run per repository; no audit scope or decision is created.
+   * Execution flow:
+   * 1. Lock the case and validate the owner and pins.
+   * 2. Replay the same request or check that no audit or discovery is active.
+   * 3. Persist the run and transactional outbox command for every pin.
+   * Failure cases:
+   * - Invalid pins, ownership, lifecycle or concurrent work reject the caller transaction.
+   * Side effects:
+   * - Inserts discovery runs and outbox commands in the existing transaction.
+   */
+  static async enqueueInTx(
+    tx: Tx,
+    input: {
+      assessmentId: string;
+      ownerId: string;
+      correlationId: string;
+      idempotencyKey: string;
+    },
+    outbox: OutboxRepository,
+    support: AssessmentCaseSupport,
+  ): Promise<string[]> {
+    await support.lockCase(tx, input.assessmentId);
+    const assessment = await AssessmentDiscoveryRunService.requireOwnerInTx(tx, input);
+    const pins = await support.loadPins(
+      tx,
+      input.assessmentId,
+      input.correlationId,
+    );
+    const plan = pins.repositories.map((repository) =>
+      AssessmentDiscoveryRunService.runPlan(input, pins, repository),
+    );
+    const olds = await tx.assessmentDiscoveryRun.findMany({
+      where: {
+        assessmentId: input.assessmentId,
+        idempotencyKey: { in: plan.map((item) => item.idempotencyKey) },
+      },
+    });
+    if (olds.length > 0) {
+      const byKey = new Map(olds.map((old) => [old.idempotencyKey, old]));
+      const replay = plan.map((item) => byKey.get(item.idempotencyKey));
       if (
-        assessment.lifecycleState !== ASSESSMENT_LIFECYCLE_STATES.ACTIVE ||
-        assessment.domainCase?.auditMode !==
-          ASSESSMENT_AUDIT_MODES.CUSTOMER_SELECTED
+        replay.some(
+          (old, index) =>
+            !old || old.requestDigest !== plan[index]?.requestDigest,
+        )
       ) {
         throw problemException(
-          ASSESSMENT_DOMAIN_ERROR_CODES.NOT_ACTIVE,
+          ASSESSMENT_DOMAIN_ERROR_CODES.IDEMPOTENCY_CONFLICT,
           input.correlationId,
           { status: HttpStatus.CONFLICT },
         );
       }
-      const runtime = await tx.assessmentRuntime.findUnique({
-        where: { assessmentId: input.assessmentId },
-        select: { currentAuditRequestId: true },
-      });
-      if (runtime?.currentAuditRequestId) {
-        throw problemException(
-          ASSESSMENT_DOMAIN_ERROR_CODES.REQUEST_INVALID,
-          input.correlationId,
-          { status: HttpStatus.CONFLICT },
-        );
-      }
-      const active = await tx.assessmentDiscoveryRun.findFirst({
-        where: {
-          assessmentId: input.assessmentId,
-          status: {
-            in: [
-              AssessmentDiscoveryRunStatus.QUEUED,
-              AssessmentDiscoveryRunStatus.RUNNING,
-            ],
-          },
-        },
-        select: { runId: true },
-      });
-      if (active) {
-        throw problemException(
-          ASSESSMENT_DOMAIN_ERROR_CODES.EXECUTION_LEASE_HELD,
-          input.correlationId,
-          { status: HttpStatus.CONFLICT },
-        );
-      }
-
-      const batchId = randomUUID();
-      const created: string[] = [];
-      for (const item of plan) {
-        const id = randomUUID();
-        created.push(id);
-        await tx.assessmentDiscoveryRun.create({
-          data: {
-            runId: id,
-            assessmentId: input.assessmentId,
-            requestedBy: input.ownerId,
-            idempotencyKey: item.idempotencyKey,
-            requestDigest: item.requestDigest,
-            repositorySnapshotId: item.repository.repositorySnapshotId,
-            repositoryId: item.repository.repositoryId,
-            repositoryKey: item.repository.repositoryKey,
-            discoveryBatchId: batchId,
-            repositoryCommit: item.repository.repositoryCommit.toLowerCase(),
-            sourcePathPrefix: item.repository.sourcePathPrefix,
-            repositoryScanJobId: item.repository.repositoryScanJobId,
-            threadId: `discovery:${input.assessmentId}:${id}`,
-          },
-        });
-        await this.outbox.enqueue(
-          buildOutboxMessageInput({
-            aggregateType: OUTBOX_AGGREGATE_TYPES.assessment,
-            aggregateId: input.assessmentId,
-            assessmentId: input.assessmentId,
-            eventType: ASSESSMENT_DISCOVERY_COMMAND_TYPES.DISCOVERY_REQUESTED,
-            correlationId: input.correlationId,
-            causationId: input.correlationId,
-            actor: SCAN_ORCHESTRATOR,
-            result: ASSESSMENT_DISCOVERY_COMMAND_TYPES.DISCOVERY_REQUESTED,
-            redactionStatus: AUDIT_REDACTION_STATUSES.none,
-            idempotencyKey: `assessment-discovery:${id}:start`,
-            payload: { assessmentId: input.assessmentId, runId: id },
-          }),
-          tx,
-        );
-      }
-      return created;
+      return replay.map((old) => old!.runId);
+    }
+    if (
+      assessment.lifecycleState !== ASSESSMENT_LIFECYCLE_STATES.ACTIVE ||
+      assessment.domainCase?.auditMode !==
+        ASSESSMENT_AUDIT_MODES.CUSTOMER_SELECTED
+    ) {
+      throw problemException(
+        ASSESSMENT_DOMAIN_ERROR_CODES.NOT_ACTIVE,
+        input.correlationId,
+        { status: HttpStatus.CONFLICT },
+      );
+    }
+    const runtime = await tx.assessmentRuntime.findUnique({
+      where: { assessmentId: input.assessmentId },
+      select: { currentAuditRequestId: true },
     });
-    return this.batchOf(input, runIds);
+    if (runtime?.currentAuditRequestId) {
+      throw problemException(
+        ASSESSMENT_DOMAIN_ERROR_CODES.REQUEST_INVALID,
+        input.correlationId,
+        { status: HttpStatus.CONFLICT },
+      );
+    }
+    const active = await tx.assessmentDiscoveryRun.findFirst({
+      where: {
+        assessmentId: input.assessmentId,
+        status: {
+          in: [
+            AssessmentDiscoveryRunStatus.QUEUED,
+            AssessmentDiscoveryRunStatus.RUNNING,
+          ],
+        },
+      },
+      select: { runId: true },
+    });
+    if (active) {
+      throw problemException(
+        ASSESSMENT_DOMAIN_ERROR_CODES.EXECUTION_LEASE_HELD,
+        input.correlationId,
+        { status: HttpStatus.CONFLICT },
+      );
+    }
+
+    const batchId = randomUUID();
+    const created: string[] = [];
+    for (const item of plan) {
+      const id = randomUUID();
+      created.push(id);
+      await tx.assessmentDiscoveryRun.create({
+        data: {
+          runId: id,
+          assessmentId: input.assessmentId,
+          requestedBy: input.ownerId,
+          idempotencyKey: item.idempotencyKey,
+          requestDigest: item.requestDigest,
+          repositorySnapshotId: item.repository.repositorySnapshotId,
+          repositoryId: item.repository.repositoryId,
+          repositoryKey: item.repository.repositoryKey,
+          discoveryBatchId: batchId,
+          repositoryCommit: item.repository.repositoryCommit.toLowerCase(),
+          sourcePathPrefix: item.repository.sourcePathPrefix,
+          repositoryScanJobId: item.repository.repositoryScanJobId,
+          threadId: `discovery:${input.assessmentId}:${id}`,
+        },
+      });
+      await outbox.enqueue(
+        buildOutboxMessageInput({
+          aggregateType: OUTBOX_AGGREGATE_TYPES.assessment,
+          aggregateId: input.assessmentId,
+          assessmentId: input.assessmentId,
+          eventType: ASSESSMENT_DISCOVERY_COMMAND_TYPES.DISCOVERY_REQUESTED,
+          correlationId: input.correlationId,
+          causationId: input.correlationId,
+          actor: SCAN_ORCHESTRATOR,
+          result: ASSESSMENT_DISCOVERY_COMMAND_TYPES.DISCOVERY_REQUESTED,
+          redactionStatus: AUDIT_REDACTION_STATUSES.none,
+          idempotencyKey: `assessment-discovery:${id}:start`,
+          payload: { assessmentId: input.assessmentId, runId: id },
+        }),
+        tx,
+      );
+    }
+    return created;
   }
 
   /**
@@ -224,7 +254,7 @@ export class AssessmentDiscoveryRunService {
    * Side effects:
    * - Pure calculation without persistence.
    */
-  private runPlan(
+  private static runPlan(
     input: { assessmentId: string; ownerId: string; idempotencyKey: string },
     pins: PinnedCase,
     repository: PinnedCase["repositories"][number],
@@ -299,7 +329,7 @@ export class AssessmentDiscoveryRunService {
     runId: string;
   }): Promise<AssessmentDiscoveryRunView> {
     const row = await this.prisma.$transaction(async (tx) => {
-      await this.requireOwnerInTx(tx, input);
+      await AssessmentDiscoveryRunService.requireOwnerInTx(tx, input);
       const pins = await this.support.loadPins(
         tx,
         input.assessmentId,
@@ -377,7 +407,7 @@ export class AssessmentDiscoveryRunService {
     correlationId: string;
   }): Promise<AssessmentDiscoveryLatestRun> {
     const runIds = await this.prisma.$transaction(async (tx) => {
-      await this.requireOwnerInTx(tx, input);
+      await AssessmentDiscoveryRunService.requireOwnerInTx(tx, input);
       const pins = await this.support.loadPins(
         tx,
         input.assessmentId,
@@ -710,7 +740,7 @@ export class AssessmentDiscoveryRunService {
    * Side effects:
    * - Read-only owner lookup; this does not create a run, fact or legal decision.
    */
-  private async requireOwnerInTx(
+  private static async requireOwnerInTx(
     tx: Tx,
     input: { assessmentId: string; ownerId: string; correlationId: string },
   ) {

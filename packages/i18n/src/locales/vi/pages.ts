@@ -931,15 +931,15 @@ export const viPages = {
       description:
         "Chỉ các quy tắc bạn yêu cầu mới được điều tra. Quy tắc chưa yêu cầu chưa có kết luận đánh giá.",
       discovery: {
-        title: "Khám phá repository trước khi chọn quy tắc",
+        title: "Phân tích repository",
         description:
-          "Quét source chỉ đọc để tìm ứng dụng AI và quy tắc cần điều tra. Bạn vẫn là người xác nhận phạm vi đánh giá.",
+          "LCSP tự động phân tích repository đã chọn để nhận diện tính năng AI và chuẩn bị ngữ cảnh điều tra. Bạn vẫn quyết định phạm vi đánh giá.",
         start: "Khám phá các use case AI",
         retry: "Thử lại khám phá repository",
         running:
           "Đang tìm hiểu source code và các biện pháp kiểm soát liên quan…",
         failed:
-          "Không hoàn tất được khám phá repository. Hệ thống chưa đưa ra kết luận pháp lý.",
+          "Không hoàn tất được phân tích repository. Bạn có thể thử lại hoặc chọn quy tắc thủ công; assessment sẽ tự điều tra mã nguồn. Chưa có kết luận pháp lý.",
         error: "Không thể đọc hoặc khởi chạy Discovery. Hãy thử lại.",
         summary:
           "{useCases} use case AI, {candidates} quy tắc đề xuất, {gaps} điểm chưa đủ bao phủ",

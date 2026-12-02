@@ -43,7 +43,7 @@ import {
 } from "@lcsp/contracts/outbox";
 import { SHARED_ERROR_CODES } from "@lcsp/contracts/shared";
 import { HttpStatus, Injectable, Logger } from "@nestjs/common";
-import { AssessmentAuditMode, Prisma } from "@prisma/client";
+import { AssessmentAuditMode, AssessmentDiscoveryRunStatus, Prisma } from "@prisma/client";
 import { randomUUID } from "node:crypto";
 import { PrismaService } from "../../../../infrastructure/prisma/prisma.service.js";
 import { AuditWriterService } from "../../../../platform/audit/audit-writer.service.js";
@@ -253,6 +253,10 @@ export class AssessmentRuleAuditService {
         assessmentId,
         ownerId,
         correlationId,
+      );
+      // Serialize scope admission with Discovery start/settlement under the same case lock.
+      await tx.$queryRaw(
+        Prisma.sql`SELECT 1 FROM "AssessmentCase" WHERE "assessmentId" = ${assessmentId} FOR UPDATE`,
       );
       void assessment;
       const [total, rules, allItems, coverage, openRequests, latestRequest] =
@@ -538,6 +542,7 @@ export class AssessmentRuleAuditService {
    * Business purpose: Freeze a customer's exact audit choice and authorize one Root dispatch.
    * Business rules:
    * - Only the owner of a ready customer-selected assessment can start a nonempty, current, wholly pinned scope; one active request and one Root lease exist at a time.
+   * - An active Discovery batch must settle before a new audit may be authorized; terminal failures remain recoverable by Root.
    * - A new scope may follow a COMPLETED, FAILED or CANCELLED request, so an abandoned failed run never forces a retry; it is superseded because retry only accepts the request bound to the current audit revision.
    * - Accepted decisions at the current case revision are reusable; older decisions require an exact complete dependency ledger so unrelated new facts do not force redundant assessment.
    * Execution flow:
@@ -602,6 +607,24 @@ export class AssessmentRuleAuditService {
       )
         throw problemException(
           ASSESSMENT_DOMAIN_ERROR_CODES.DECISION_REVISION_STALE,
+          correlationId,
+          { status: HttpStatus.CONFLICT },
+        );
+      // Never start Root against a half-finished discovery batch. Historical cases
+      // without a run and terminal failed scans may still be audited: Root performs
+      // its own governed discovery when a valid reusable artifact is unavailable.
+      const activeDiscovery = await tx.assessmentDiscoveryRun.findFirst({
+        where: {
+          assessmentId,
+          status: {
+            in: [AssessmentDiscoveryRunStatus.QUEUED, AssessmentDiscoveryRunStatus.RUNNING],
+          },
+        },
+        select: { runId: true },
+      });
+      if (activeDiscovery)
+        throw problemException(
+          ASSESSMENT_DOMAIN_ERROR_CODES.EXECUTION_LEASE_HELD,
           correlationId,
           { status: HttpStatus.CONFLICT },
         );

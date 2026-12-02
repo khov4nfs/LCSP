@@ -95,6 +95,9 @@ function submitFixture() {
         ruleSetDigest: "digest",
       }),
     },
+    assessmentDiscoveryRun: {
+      findFirst: jest.fn<() => Promise<unknown>>().mockResolvedValue(null),
+    },
     assessmentRuleAuditRequest: {
       findUnique: requestFind,
       findFirst: jest.fn<() => Promise<unknown>>().mockResolvedValue(null),
@@ -145,6 +148,15 @@ function submitFixture() {
     );
   return { service, tx, created, coverageCreated, enqueued, requestFind };
 }
+
+it("does not authorize Root while automatic discovery is active", async () => {
+  const f = submitFixture();
+  f.tx.assessmentDiscoveryRun.findFirst.mockResolvedValue({ runId: randomUUID() });
+  await expect(f.service.submit(ASSESSMENT, OWNER, randomUUID(), submission(["Rule-3"])))
+    .rejects.toMatchObject({ status: 409 });
+  expect(f.created).not.toHaveBeenCalled();
+  expect(f.enqueued).not.toHaveBeenCalled();
+});
 
 it("freezes only Rule 3 from a 20-rule catalog and dispatches Root once", async () => {
   const f = submitFixture();

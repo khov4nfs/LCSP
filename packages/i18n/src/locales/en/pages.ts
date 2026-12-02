@@ -926,14 +926,14 @@ export const enPages = {
       description:
         "Only the rules you request will be investigated. Unrequested rules have no audit decision.",
       discovery: {
-        title: "Explore this repository before choosing rules",
+        title: "Repository analysis",
         description:
-          "Run a read-only source scan to find AI use cases and investigation candidates. You remain in control of the audit scope.",
+          "LCSP automatically analyzes the pinned repository to identify AI features and prepare investigation context. You remain in control of the audit scope.",
         start: "Discover AI use cases",
         retry: "Retry repository discovery",
         running: "Discovering source code and relevant controls…",
         failed:
-          "Repository discovery could not finish. No legal conclusion has been made.",
+          "Repository analysis could not finish. Retry preparation or choose rules manually; the assessment will investigate the source independently. No legal conclusion has been made.",
         error: "Could not load or start discovery. Refresh or try again.",
         summary:
           "{useCases} AI use cases, {candidates} candidate rules, {gaps} known source gaps",
