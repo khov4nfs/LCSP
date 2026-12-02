@@ -1,4 +1,5 @@
 "use client";
+import { resolveAppMessage } from "@/lib/i18n";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -502,8 +503,8 @@ export function LegalRuleCatalogWorkflow({
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="text-lg font-semibold">{t("title")}</h2>
-          <p className="text-sm text-muted-foreground">{t("description")}</p>
+          <h2 className="text-lg font-semibold">{scoped ? resolveAppMessage("pages.legalSources.buildRulesTab") : t("title")}</h2>
+          {!scoped ? <p className="text-sm text-muted-foreground">{t("description")}</p> : null}
         </div>
         {catalogId ? (
           <Button
@@ -543,14 +544,14 @@ export function LegalRuleCatalogWorkflow({
             <SelectTrigger aria-label={t("catalog")}>
               <SelectValue placeholder={t("chooseCatalog")}>
                 {currentCatalog
-                  ? `${currentCatalog.version} · ${currentCatalog.revision}`
+                  ? scoped ? `${resolveAppMessage("pages.legalSources.catalogLabel")} ${availableCatalogs.findIndex((catalog) => catalog.id === currentCatalog.id) + 1} · ${t("revision")} ${currentCatalog.revision}` : `${currentCatalog.version} · ${currentCatalog.revision}`
                   : t("chooseCatalog")}
               </SelectValue>
             </SelectTrigger>
             <SelectContent>
-              {availableCatalogs.map((catalog) => (
+              {availableCatalogs.map((catalog, index) => (
                 <SelectItem key={catalog.id} value={catalog.id}>
-                  {catalog.version} · {catalog.revision}
+                  {scoped ? `${resolveAppMessage("pages.legalSources.catalogLabel")} ${index + 1} · ${t("revision")} ${catalog.revision}` : `${catalog.version} · ${catalog.revision}`}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -939,7 +940,7 @@ export function LegalRuleCatalogWorkflow({
               {t("confirmCount")}: <strong>{snapshot?.selectedCount}</strong>
             </p>
             <p className="text-sm text-muted-foreground">
-              {currentCatalog?.version} · rev {snapshot?.catalogRevision}
+              {scoped ? sourceVersionName : currentCatalog?.version} · {t("revision")} {snapshot?.catalogRevision}
             </p>
             <div className="rounded-lg border bg-muted/20 p-3 text-sm">
               <p className="font-medium">{t("confirmScope")}</p>
