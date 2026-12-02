@@ -104,6 +104,22 @@ export const apiQueryKeys = {
       ["admin", "usage", params] as const,
     overview: (period?: string) =>
       ["admin", "overview", period ?? "30D"] as const,
+    /**
+     * Business purpose: Give the Admin processing-capacity status one stable cache identity.
+     *
+     * Business rules:
+     * - A single key is shared by the status read and the post-change invalidation so a confirmed change always refreshes the displayed counts.
+     *
+     * Execution flow:
+     * 1. Return the immutable tuple `["admin", "assessment-root-capacity"]`.
+     *
+     * Failure cases:
+     * - None: constant key construction.
+     *
+     * Side effects:
+     * - None: pure cache-key construction.
+     */
+    capacity: () => ["admin", "assessment-root-capacity"] as const,
     billing: (
       period: string,
       status: string,

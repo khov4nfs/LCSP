@@ -190,3 +190,79 @@ export interface RootCapacityDatabaseMetrics {
   reservedCredits: string;
   settledCredits: string | null;
 }
+
+const isoTimestamp = z.iso.datetime({ offset: true });
+const capacityReason = z.enum(
+  Object.values(ROOT_CAPACITY_REASONS) as [
+    RootCapacityReason,
+    ...RootCapacityReason[],
+  ],
+);
+
+/** One append-only operator/controller receipt as exposed to Admin (snapshot is never exposed). */
+export const rootCapacityHistoryEntrySchema = z.object({
+  id: z.uuid(),
+  version: z.number().int().nonnegative(),
+  previous: z.number().int().nonnegative(),
+  desired: z.number().int().nonnegative(),
+  effective: z.number().int().nonnegative(),
+  reason: capacityReason,
+  actorId: z.string().nullable(),
+  operatorReason: z.string().nullable(),
+  createdAt: isoTimestamp,
+});
+export type RootCapacityHistoryEntry = z.infer<
+  typeof rootCapacityHistoryEntrySchema
+>;
+
+/** Most open reservations the Admin status lists; the aggregate `active` count is always exact. */
+export const ROOT_CAPACITY_RESERVATION_LIST_LIMIT = 100;
+
+/** One open physical Root slot: operational identifiers only, no customer content. */
+export const rootCapacityReservationSchema = z.object({
+  runId: z.uuid(),
+  assessmentId: z.string().min(1).max(200),
+  requestedAt: isoTimestamp,
+  admittedAt: isoTimestamp,
+  /** Null while the slot is reserved but its execution has not started. */
+  startedAt: isoTimestamp.nullable(),
+});
+export type RootCapacityReservation = z.infer<
+  typeof rootCapacityReservationSchema
+>;
+
+/** Admin status projection: configured ceiling, live reservations and bounded history. */
+export const rootCapacityStatusSchema = z.object({
+  version: z.number().int().nonnegative(),
+  desired: z.number().int().nonnegative(),
+  effective: z.number().int().nonnegative(),
+  storedEffective: z.number().int().nonnegative(),
+  active: z.number().int().nonnegative(),
+  available: z.number().int().nonnegative(),
+  drainingSlots: z.number().int().nonnegative(),
+  metricAgeSeconds: z.number().nullable(),
+  controllerHealthy: z.boolean(),
+  reason: capacityReason,
+  policy: rootCapacityPolicySchema,
+  evaluatedAt: isoTimestamp.nullable(),
+  reportedAt: isoTimestamp.nullable(),
+  updatedAt: isoTimestamp,
+  /** Open reservations, oldest first, read in the same transaction as `active`. */
+  reservations: z.array(rootCapacityReservationSchema),
+  /** True when more than ROOT_CAPACITY_RESERVATION_LIST_LIMIT reservations are open. */
+  reservationsTruncated: z.boolean(),
+  history: z.array(rootCapacityHistoryEntrySchema),
+});
+export type RootCapacityStatus = z.infer<typeof rootCapacityStatusSchema>;
+
+export const rootCapacityControlResultSchema = z.object({
+  version: z.number().int().nonnegative(),
+  desired: z.number().int().nonnegative(),
+  effective: z.number().int().nonnegative(),
+});
+export type RootCapacityControlResult = z.infer<
+  typeof rootCapacityControlResultSchema
+>;
+export type RootCapacityControlInput = z.infer<
+  typeof rootCapacityControlSchema
+>;

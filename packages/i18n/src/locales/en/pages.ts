@@ -4826,6 +4826,113 @@ export const enPages = {
       confirmRestore: "Restore account",
       restoring: "Restoring...",
     },
+    capacity: {
+      title: "Assessment processing capacity",
+      titleConfirm: "Capacity change confirmation",
+      titleRecorded: "Capacity updated",
+      description:
+        "Inspect active reservations and change authorized processing capacity.",
+      backToOperations: "Back to operations",
+      manageFromOperations: "Manage capacity",
+      summary: {
+        currentLabel: "Current capacity",
+        unit: "{count} concurrent assessments",
+        active: "Active reservations",
+        available: "Available",
+        draining: "Draining",
+        limits: "Allowed range: {minimum} to {maximum}",
+        controllerLabel: "Controller",
+        controllerHealthy: "Reporting fresh metrics",
+        controllerStale: "Metrics are stale",
+      },
+      config: {
+        title: "Capacity configuration",
+        description:
+          "Validate limits and show reservation impact; record operator and reason.",
+        capacityLabel: "New capacity",
+        capacityHint:
+          "Whole number from {minimum} to {maximum} concurrent assessments.",
+        reasonLabel: "Change reason",
+        reasonHint:
+          "Recorded with your account and the old and new values (8 to 500 characters).",
+        review: "Review change",
+        capacityInvalid:
+          "Enter a whole number within the allowed range.",
+        capacityUnchanged: "Enter a value different from the current capacity.",
+        reasonTooShort: "Describe the reason in at least 8 characters.",
+        reasonTooLong: "Keep the reason within 500 characters.",
+      },
+      confirm: {
+        title: "Confirm new capacity: {count}",
+        impact: "Active reservations: {active}. Reason: {reason}",
+        preserve:
+          "Existing reservations are preserved and no assessment is cancelled. New admissions pause until the controller re-evaluates the new ceiling.",
+        drain:
+          "{count} active reservations are above the new capacity and will drain as they finish.",
+        confirm: "Confirm change",
+        confirming: "Saving change…",
+        cancel: "Cancel",
+      },
+      recorded: {
+        title: "Capacity change recorded",
+        body: "Capacity {previous} to {next}; active reservations {active}.",
+        history:
+          "History records previous value, new value, actor and reason.",
+        back: "Back to capacity",
+      },
+      reservations: {
+        title: "Active reservations",
+        description:
+          "Read-only view of open processing slots. Inspecting a reservation never releases or changes it.",
+        caption: "Open processing reservations",
+        empty: "No active reservations.",
+        truncated:
+          "Showing the first {shown} of {total} active reservations, oldest first.",
+        columns: {
+          run: "Run",
+          assessment: "Assessment",
+          status: "Status",
+          reservedSince: "Reserved since",
+        },
+        status: {
+          reserved: "Reserved",
+          running: "Running",
+        },
+      },
+      history: {
+        title: "Change history",
+        empty: "No capacity changes have been recorded yet.",
+        entry: "Capacity {previous} to {desired}",
+        current: "Current",
+        historical: "Historical",
+        systemActor: "System controller",
+        actor: "By {actor}",
+        noReason: "No reason recorded",
+      },
+      states: {
+        loading: "Loading processing capacity…",
+        errorTitle: "Unable to load processing capacity",
+        errorDescription:
+          "Capacity and reservation counts could not be read. Retry to load the latest values.",
+        retry: "Retry",
+        staleTitle: "Capacity data may be out of date",
+        staleDescription:
+          "The controller has not reported fresh metrics, so available capacity is shown as zero until it does.",
+      },
+      conflict: {
+        title: "Capacity was changed by someone else",
+        description:
+          "Another change was recorded after you opened this page. Load the latest values and review before trying again.",
+        refresh: "Load latest values",
+      },
+      errors: {
+        unauthorized:
+          "You are not authorized to change processing capacity.",
+        invalid:
+          "The change was rejected as invalid. Check the value and reason, then try again.",
+        generic: "The capacity change was not recorded. Try again.",
+      },
+    },
     modelReconciliation: {
       title: "Model invocation reconciliation",
       description:

@@ -27,6 +27,7 @@ import {
   ASSESSMENT_AUDIT_MODES,
   RULE_AUDIT_STATUSES,
   ASSESSMENT_DOMAIN_ERROR_CODES,
+  ROOT_CAPACITY_RESERVATION_LIST_LIMIT,
   rootCapacityPolicySchema,
   rootCapacityRuntimeMetricsSchema,
   type RootCapacityDatabaseMetrics,
@@ -923,11 +924,13 @@ export class AssessmentRootCapacityService {
   }
 
   /**
-   * Business purpose: Expose sanitized capacity, freshness, drain and history for operators.
+   * Business purpose: Expose sanitized capacity, freshness, drain, open reservations and history for operators.
    * Business rules:
    * - A stale stored ceiling is presented as zero available admission; live slots remain counted while draining.
+   * - Open reservations are read in the same transaction as the active count so the table and counts reconcile; the list is bounded and flags truncation.
+   * - Reservation rows carry only operational identifiers and timestamps, never Assessment content; inspecting them never releases or mutates a slot.
    * Execution flow:
-   * 1. Read durable control, active reservations and bounded decision history.
+   * 1. Read durable control, active reservations (count and oldest-first bounded list) and bounded decision history.
    * 2. Project current admission/freshness and available/draining slots.
    * Failure cases:
    * - Database errors propagate; unknown runtime telemetry is explicitly unhealthy.
@@ -940,6 +943,18 @@ export class AssessmentRootCapacityService {
       const policy = rootCapacityPolicySchema.parse(row.policy);
       const active = await tx.assessmentRootExecutionSlot.count({
         where: { releasedAt: null },
+      });
+      const reservations = await tx.assessmentRootExecutionSlot.findMany({
+        where: { releasedAt: null },
+        orderBy: [{ admittedAt: "asc" }, { runId: "asc" }],
+        take: ROOT_CAPACITY_RESERVATION_LIST_LIMIT,
+        select: {
+          runId: true,
+          assessmentId: true,
+          requestedAt: true,
+          admittedAt: true,
+          startedAt: true,
+        },
       });
       const metrics = rootCapacityRuntimeMetricsSchema.safeParse(
         row.runtimeMetrics,
@@ -968,6 +983,8 @@ export class AssessmentRootCapacityService {
         drainingSlots: Math.max(0, active - effective),
         metricAgeSeconds: age,
         controllerHealthy: fresh,
+        reservations,
+        reservationsTruncated: active > reservations.length,
         history: await tx.assessmentRootCapacityDecision.findMany({
           orderBy: { version: "desc" },
           take: 100,

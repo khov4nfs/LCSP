@@ -4275,6 +4275,98 @@ export type PagesMessages = {
       confirmRestore: string;
       restoring: string;
     };
+    capacity: {
+      title: string;
+      titleConfirm: string;
+      titleRecorded: string;
+      description: string;
+      backToOperations: string;
+      manageFromOperations: string;
+      summary: {
+        currentLabel: string;
+        unit: string;
+        active: string;
+        available: string;
+        draining: string;
+        limits: string;
+        controllerLabel: string;
+        controllerHealthy: string;
+        controllerStale: string;
+      };
+      config: {
+        title: string;
+        description: string;
+        capacityLabel: string;
+        capacityHint: string;
+        reasonLabel: string;
+        reasonHint: string;
+        review: string;
+        capacityInvalid: string;
+        capacityUnchanged: string;
+        reasonTooShort: string;
+        reasonTooLong: string;
+      };
+      confirm: {
+        title: string;
+        impact: string;
+        preserve: string;
+        drain: string;
+        confirm: string;
+        confirming: string;
+        cancel: string;
+      };
+      recorded: {
+        title: string;
+        body: string;
+        history: string;
+        back: string;
+      };
+      reservations: {
+        title: string;
+        description: string;
+        caption: string;
+        empty: string;
+        truncated: string;
+        columns: {
+          run: string;
+          assessment: string;
+          status: string;
+          reservedSince: string;
+        };
+        status: {
+          reserved: string;
+          running: string;
+        };
+      };
+      history: {
+        title: string;
+        empty: string;
+        entry: string;
+        current: string;
+        historical: string;
+        systemActor: string;
+        actor: string;
+        noReason: string;
+      };
+      states: {
+        loading: string;
+        errorTitle: string;
+        errorDescription: string;
+        retry: string;
+        staleTitle: string;
+        staleDescription: string;
+      };
+      conflict: {
+        title: string;
+        description: string;
+        refresh: string;
+      };
+      errors: {
+        unauthorized: string;
+        invalid: string;
+        generic: string;
+      };
+    };
     modelReconciliation: {
       title: string;
       description: string;
