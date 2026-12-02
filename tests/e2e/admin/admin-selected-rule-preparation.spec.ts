@@ -403,14 +403,24 @@ test("cross-page explicit selection, changed filters and server Select all retai
       response.request().method() === "POST",
   );
   await page.getByRole("button", { name: en.selectAll, exact: true }).click();
-  expect((await (await selected).json()).data.selectedCount).toBe(51);
+  const selectionResponse = await selected;
+  expect(selectionResponse.request().postDataJSON()).toMatchObject({
+    mode: "ALL_MATCHING",
+    catalogVersionId: fixture.catalog.id,
+  });
+  const persistedSelection = (await selectionResponse.json()).data;
+  expect(persistedSelection.selectedCount).toBe(51);
+  expect(persistedSelection.scope.mode).toBe("ALL_MATCHING");
+  expect(persistedSelection.ruleIds).toHaveLength(51);
+  expect(new Set(persistedSelection.ruleIds).size).toBe(51);
   await expect(page.getByTestId("legal-rule-selected-count")).toHaveText("51");
   expect(submissions).toHaveLength(0);
   await page.getByRole("button", { name: en.prepare, exact: true }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText(`${en.confirmCount}: 51`);
-  await dialog.getByText(en.confirmScope, { exact: true }).click();
-  await expect(dialog).toContainText("ALL_MATCHING");
+  await expect(dialog.getByText(en.confirmScope, { exact: true })).toBeVisible();
+  await expect(dialog.getByText(en.selectAll, { exact: true })).toBeVisible();
+  await expect(dialog).not.toContainText("ALL_MATCHING");
   await dialog.getByRole("button", { name: en.cancel, exact: true }).click();
   expect(submissions).toHaveLength(0);
 });
