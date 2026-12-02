@@ -30,6 +30,7 @@ import {
   useLegalRuleCommand,
   usePreparationRuleHistory,
 } from "@/lib/api/legal-rule-catalog-queries";
+import { usePreparationActivityHistory } from "@/lib/api/compliance-rule-set-queries";
 import { canonicalExecutionLabel } from "@/features/workspace/utils/assessment-runtime-formatter";
 import { formatAppMessage, resolveAppMessage } from "@/lib/i18n";
 import {
@@ -39,6 +40,7 @@ import {
 import { useRuleSetPreparationActivity } from "../../hooks/use-rule-set-preparation-activity";
 import {
   isPreparationActivityLive,
+  mergePreparationEvents,
   projectPreparationActivity,
   preparationTokenUsage,
   type SelectedRuleDraftPreview,
@@ -447,6 +449,10 @@ export function LegalRuleResultDialog({
     ? versions.filter((row) => row.revision < selected.revision)
     : [];
   const previous = comparable.find((row) => row.id === compareId);
+  // The historical generic failure code needs the selected run’s own persisted validation events.
+  const failureRunId = selected?.executionState === A.FAILED && selected.failureCode === "SELECTED_RULE_PREPARATION_FAILED" ? selected.preparationRunId : null;
+  const failureHistory = usePreparationActivityHistory(failureRunId);
+  const failureEvents = failureRunId ? mergePreparationEvents(failureRunId, ...(failureHistory.data?.pages.map((page) => page.events) ?? [])) : undefined;
   const latest = results[0];
   const active = Boolean(requestedBatchId && latest?.batchId !== requestedBatchId) ||
     Boolean(latest && isPreparationActivityLive(latest.executionState));
@@ -481,7 +487,7 @@ export function LegalRuleResultDialog({
         <Alert variant="destructive"><AlertDescription>{t("error")}</AlertDescription></Alert>
       ) : selected ? (
         <>
-          <LegalRuleResultRevision result={selected} current={selected.id === current?.id} />
+          <LegalRuleResultRevision result={selected} current={selected.id === current?.id} events={failureEvents} />
           {previous ? <section className="space-y-3 border-t pt-4"><h3 className="font-semibold">{t("revision")} {previous.revision}</h3><LegalRuleResultRevision result={previous} /></section> : null}
           <div className="divide-y border-t">
             <details className="py-3">

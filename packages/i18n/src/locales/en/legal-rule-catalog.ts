@@ -236,9 +236,15 @@ export const enLegalRuleCatalog = {
     "Required citations are missing or do not match indexed source provisions.",
   failureCitationGuidance:
     "Review citations in the rule authoring panel and ensure valid locator references.",
+  failureRuleRejectedTitle: "Assessment Rule not accepted",
+  failureRuleRejectedDesc: "The generated draft did not meet the requirements for a valid Assessment Rule. No Assessment Rule was accepted from this attempt.",
+  failureRuleRejectedGuidance: "Review the legal provision and its source context before re-analyzing.",
+  failureLegalReviewTitle: "Legal review required",
+  failureLegalReviewDesc: "The legal scope could not be established sufficiently to prepare an Assessment Rule.",
+  failureLegalReviewGuidance: "Review the legal provision and supporting source context before proceeding.",
   failureGenericTitle: "Rule Preparation Encountered An Error",
   failureGenericDesc:
-    "An error occurred while running the AI model to analyze and extract compliance rules.",
+    "Preparation did not complete successfully. The specific cause has not been established.",
   failureGenericGuidance:
     "Click 'Regenerate this rule' to retry or inspect run activity logs below.",
   importAssessmentRules: "Import Assessment Rules",

@@ -428,3 +428,17 @@ test("resolvePreparationFailureDetails resolves structured diagnostic info from 
   });
   assert.equal(notFailed, null);
 });
+
+
+test("preparation distinguishes rejected legal drafts from model failures and later repair attempts", async () => {
+  const { resolvePreparationFailureDetails } = await import("../src/features/admin/utils/legal-rule-formatter");
+  const { LEGAL_RULE_CATALOG_ERRORS } = await import("@lcsp/contracts/legal-rule-catalog");
+  const input = { failureCode: "SELECTED_RULE_PREPARATION_FAILED", executionState: "FAILED", t: (key: string) => key };
+  const rejection = { eventType: "CUSTOM_PROGRESS", data: { activity_kind: "SELECTED_RULE_VALIDATION", outcome: "REJECTED" } };
+  assert.equal(resolvePreparationFailureDetails({ ...input, events: [rejection] })?.title, "failureRuleRejectedTitle");
+  assert.equal(resolvePreparationFailureDetails({ ...input, failureCode: LEGAL_RULE_CATALOG_ERRORS.RESULT_INVALID })?.title, "failureRuleRejectedTitle");
+  assert.equal(resolvePreparationFailureDetails({ ...input, failureCode: LEGAL_RULE_CATALOG_ERRORS.SCOPE_REVIEW_REQUIRED })?.title, "failureLegalReviewTitle");
+  assert.equal(resolvePreparationFailureDetails({ ...input, events: [rejection, { eventType: "CUSTOM_PROGRESS", data: { activity_kind: "SELECTED_RULE_REPAIR" } }] })?.title, "failureGenericTitle");
+  assert.equal(resolvePreparationFailureDetails({ ...input, events: [rejection, { eventType: "MODEL_CALL_FAILED", data: { error_type: "TerminalCredentialError" } }] })?.title, "failureCredentialTitle");
+  assert.equal(resolvePreparationFailureDetails({ ...input, events: [rejection, { eventType: "CUSTOM_PROGRESS", data: { activity_kind: "SELECTED_RULE_VALIDATION", outcome: "PASSED" } }] })?.title, "failureGenericTitle");
+});

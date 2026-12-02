@@ -169,7 +169,7 @@ def test_rejected_result_settles_item_failure_without_a_second_model_call(runtim
     assert selected_rule.run_selected_rule_preparation(api, "rejected-result", model=model)["state"] == "FAILED"
     assert len(model.calls) == 1
     assert [entry[1] for entry in api.completions] == ["SUCCEEDED", "FAILED"]
-    assert api.completions[-1][2:] == (None, "SELECTED_RULE_PREPARATION_FAILED")
+    assert api.completions[-1][2:] == (None, code)
 
 
 @pytest.mark.parametrize("status,code", [(None, None), (503, None), (409, None), (400, None), (422, None)])

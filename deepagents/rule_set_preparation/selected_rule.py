@@ -440,7 +440,9 @@ def run_selected_rule_preparation(api: Any, run_id: str, *, model: Any | None = 
                 "activity_kind": "SELECTED_RULE_VALIDATION", "selected_attempt": attempt,
                 "outcome": "REVIEW_REQUIRED" if scope_review else "REJECTED", "durability": "DURABLE",
             })
+        # Preserve authoritative rejection separately from model/infrastructure failure.
         failure_code = (SELECTED_RULE_SCOPE_REVIEW_REQUIRED if scope_review else
+                        error.error_code if rejected_output else
                         "MODEL_TIMEOUT" if isinstance(error, TimeoutError) else "SELECTED_RULE_PREPARATION_FAILED")
         try:
             api.complete_selected_rule_preparation(run_id, "FAILED", output if scope_review else None, failure_code)

@@ -237,9 +237,15 @@ export const viLegalRuleCatalog: LegalRuleCatalogMessages = {
     "Trích dẫn quy tắc bị thiếu hoặc không khớp với văn bản nguồn đã lập chỉ mục.",
   failureCitationGuidance:
     "Kiểm tra lại danh sách trích dẫn của quy tắc để đảm bảo locator khớp với văn bản nguồn.",
+  failureRuleRejectedTitle: "Assessment Rule không được chấp nhận",
+  failureRuleRejectedDesc: "Bản nháp không đáp ứng yêu cầu để tạo Assessment Rule hợp lệ. Không có Assessment Rule nào được chấp nhận từ lần phân tích này.",
+  failureRuleRejectedGuidance: "Kiểm tra lại điều luật và ngữ cảnh văn bản nguồn trước khi phân tích lại.",
+  failureLegalReviewTitle: "Cần xem xét pháp lý",
+  failureLegalReviewDesc: "Chưa đủ căn cứ xác định phạm vi pháp lý để tạo Assessment Rule.",
+  failureLegalReviewGuidance: "Kiểm tra điều luật và ngữ cảnh văn bản nguồn trước khi tiếp tục.",
   failureGenericTitle: "Quá trình phân tích quy tắc thất bại",
   failureGenericDesc:
-    "Gặp sự cố trong quá trình chạy mô hình AI để trích xuất quy tắc tuân thủ.",
+    "Quá trình phân tích chưa hoàn tất thành công. Chưa xác định được nguyên nhân cụ thể.",
   failureGenericGuidance:
     "Bấm 'Phân tích lại rule này' để thử lại hoặc kiểm tra nhật ký hoạt động bên dưới.",
   importAssessmentRules: "Import Assessment Rule",
