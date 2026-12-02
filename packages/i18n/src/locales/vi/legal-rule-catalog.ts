@@ -134,6 +134,7 @@ export const viLegalRuleCatalog: LegalRuleCatalogMessages = {
   showInstructions: "Nội dung instruction chính xác",
   failure: "Mã lỗi",
   close: "Đóng",
+  backToRuleList: "Quay lại danh sách quy tắc",
   chooseRevision: "Chọn revision kết quả",
   required: "Trường này là bắt buộc.",
   invalidCitation: "Nhập documentId|locator trên mỗi dòng có nội dung.",

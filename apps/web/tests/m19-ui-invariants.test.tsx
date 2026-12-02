@@ -80,6 +80,7 @@ describe("M19 R2 UI invariants", () => {
     );
     assert.ok(byText(view, "button", enPages.legalRuleCatalog.editRule));
     assert.ok(byText(view, "button", enPages.legalRuleCatalog.viewResult));
+    assert.doesNotMatch(view.textContent ?? "", /LR-VN-01|Điều 12|Assessment Rules:|Result revision/);
   });
 
   it("LegalRuleCatalogBatch requires confirmation dialog before cancelling a live run", async () => {
@@ -165,7 +166,7 @@ describe("M19 R2 UI invariants", () => {
     }
   });
 
-  it("LegalRuleResultDialog keeps accepted current result hero unchanged when regeneration queues and exposes read-only LCSP-424 audit tab", async () => {
+  it("LegalRuleResultDialog keeps the accepted result unchanged in the inline detail when regeneration queues", async () => {
     const historyPayload = preparationRuleHistorySchema.parse({
       nextBeforeRevision: null,
       ruleId: RULE_ID,
@@ -333,27 +334,11 @@ describe("M19 R2 UI invariants", () => {
       assert.ok(attemptCard);
       assert.match(attemptCard.textContent ?? "", /Attempt 2 · Queued/);
 
-      click(byText(document.body, "button", enPages.legalRuleCatalog.resultLegalReviewTab));
-      await settle();
-      assert.match(
-        document.body.textContent ?? "",
-        /Doanh nghiệp phải lưu giữ nhật ký truy cập/,
-      );
-
-      click(byText(document.body, "button", enPages.legalRuleCatalog.resultHistoricalScopeTab));
-      await settle();
-      assert.match(
-        document.body.textContent ?? "",
-        /DEVELOPMENT_ONLY is the fixed canonical LCSP business scope/,
-      );
-      assert.equal(
-        byText(document.body, "button", enPages.legalRuleCatalog.scopeAuthApproveAction),
-        null,
-      );
-      assert.equal(
-        byText(document.body, "button", enPages.legalRuleCatalog.scopeAuthRevokeAction),
-        null,
-      );
+      assert.ok(document.body.querySelector('[data-testid="preparation-result-page"]'));
+      assert.ok(byText(document.body, "button", enPages.legalRuleCatalog.backToRuleList));
+      assert.ok(byText(document.body, "summary", enPages.legalRuleCatalog.resultLegalReviewTab));
+      assert.equal(byText(document.body, "button", enPages.legalRuleCatalog.resultHistoricalScopeTab), null);
+      assert.equal(document.body.querySelector('[role="dialog"]'), null);
     } finally {
       stub.restore();
     }

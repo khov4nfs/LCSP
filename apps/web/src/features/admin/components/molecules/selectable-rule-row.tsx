@@ -12,7 +12,7 @@ import { LEGAL_RULE_PREPARATION_TONES } from "../../config/rule-set-lifecycle.co
 import { catalogMessage as t } from "../../utils/legal-rule-catalog-message";
 import {
   formatLegalProvisions,
-  getRuleDisplayTitle,
+  formatLocator,
 } from "../../utils/legal-rule-formatter";
 
 /**
@@ -25,7 +25,7 @@ import {
  *
  * Execution flow:
  * 1. Render the mode-appropriate selection checkbox or omit when ineligible for activation.
- * 2. Display rule title, legal citation locator summary, preparation state `StatusBadge`, assessment rule count, description, and row actions (`Edit`, `View result`).
+ * 2. Display human-readable rule title, preparation state `StatusBadge`, description, and row actions (`Edit`, `View result`).
  *
  * Failure cases:
  * - Ineligible rules stay disabled for Preparation selection and display their localized `ineligibleReason`.
@@ -55,10 +55,6 @@ export function SelectableRuleRow({
     : `select-${rule.id}`;
   const canSelectForActivation =
     rule.state === STATES.PREPARED && rule.assessmentRuleCount > 0;
-  const citationSummary = rule.citationLocatorRefs
-    .slice(0, 2)
-    .map((ref) => ref.locator)
-    .join(", ");
 
   return (
     <li
@@ -71,7 +67,7 @@ export function SelectableRuleRow({
           canSelectForActivation ? (
             <Checkbox
               id={checkboxId}
-              aria-label={`${t("selectForActivation")} ${getRuleDisplayTitle(rule)}`}
+              aria-label={`${t("selectForActivation")} ${formatLocator(rule.title)}`}
               checked={selected}
               disabled={busy}
               onCheckedChange={() => onToggle(rule)}
@@ -80,7 +76,7 @@ export function SelectableRuleRow({
         ) : (
           <Checkbox
             id={checkboxId}
-            aria-label={`${t("selectRule")} ${getRuleDisplayTitle(rule)}`}
+            aria-label={`${t("selectRule")} ${formatLocator(rule.title)}`}
             checked={selected}
             disabled={Boolean(rule.ineligibleReason) || busy}
             onCheckedChange={() => onToggle(rule)}
@@ -89,31 +85,17 @@ export function SelectableRuleRow({
       </div>
 
       <div className="min-w-0 flex-1 space-y-2">
-        <div className="grid gap-2 md:grid-cols-[minmax(0,2fr)_minmax(0,1.25fr)_auto] md:items-start md:gap-4">
+        <div className="grid gap-2 md:grid-cols-[minmax(0,1fr)_auto] md:items-start md:gap-4">
           <div className="min-w-0 space-y-1">
             <Label
               htmlFor={checkboxId}
               className="block font-semibold text-foreground wrap-break-word"
             >
-              {getRuleDisplayTitle(rule)}
+              {formatLocator(rule.title)}
             </Label>
             <p className="text-sm leading-relaxed whitespace-pre-wrap text-foreground/90 wrap-break-word">
               {formatLegalProvisions(rule.description)}
             </p>
-          </div>
-
-          <div className="min-w-0 space-y-1 text-xs text-muted-foreground">
-            {citationSummary ? (
-              <p className="font-medium text-foreground/80 wrap-break-word">
-                {citationSummary}
-              </p>
-            ) : null}
-            <p>
-              {t("assessmentRuleCount")}: {rule.assessmentRuleCount}
-            </p>
-            {rule.lastResultRevision ? (
-              <p>{t("revision")} {rule.lastResultRevision}</p>
-            ) : null}
           </div>
 
           <div className="flex shrink-0 flex-wrap items-center gap-2 md:justify-end">

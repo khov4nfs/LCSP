@@ -165,6 +165,7 @@ export const enLegalRuleCatalog = {
   showInstructions: "Exact instruction content",
   failure: "Failure code",
   close: "Close",
+  backToRuleList: "Back to rules",
   chooseRevision: "Choose result revision",
   required: "This field is required.",
   invalidCitation: "Enter documentId|locator on each nonempty line.",

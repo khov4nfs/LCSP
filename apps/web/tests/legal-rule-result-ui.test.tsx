@@ -77,6 +77,7 @@ const sampleResult = {
     assessmentRules: [
       {
         assessmentRuleId: "rule-22222222-2222-4222-8222-222222222222",
+        legalRequirementIds: ["req-11111111-1111-4111-8111-111111111111"],
         concept: "Kiểm tra cấu hình lưu log bảo mật",
         legalIntent: "Xác minh retention period của audit logging >= 365 ngày.",
         criteria: [
@@ -130,66 +131,24 @@ test("LegalRuleResultRevision does not show any ID, catalog pins, or instruction
   assert.equal(text.includes("SECRET_INSTRUCTION_CONTENT_DO_NOT_LEAK"), false, "Must not show instruction content");
   assert.equal(text.includes("Nội dung instruction chính xác"), false, "Must not show instruction section");
 
-  // 4. MUST show agent output: analysis, requirements, assessment rules
-  assert.equal(text.includes("Agent đã hoàn thành phân tích quy định"), true, "Must show agent analysis");
-  assert.equal(text.includes("Yêu cầu lưu trữ nhật ký truy vết"), true, "Must show requirement title");
-  assert.equal(text.includes("Doanh nghiệp phải duy trì nhật ký kiểm toán"), true, "Must show proposition");
-  assert.equal(text.includes("Áp dụng cho mọi hệ thống xử lý dữ liệu cá nhân."), true, "Must show conditions");
-  assert.equal(text.includes("Kiểm tra cấu hình lưu log bảo mật"), true, "Must show rule concept");
-  assert.equal(text.includes("Xác minh retention period"), true, "Must show legalIntent");
-  assert.equal(text.includes("Cấu hình log retention phải thiết lập"), true, "Must show criteria");
+  assert.ok(text.includes("Thời hạn lưu trữ tối thiểu 12 tháng."));
+  assert.ok(text.includes("Đọc file cấu hình logging.conf hoặc audit.yaml."));
+  for (const hidden of ["Agent đã hoàn thành phân tích quy định", "Yêu cầu lưu trữ nhật ký truy vết", "Doanh nghiệp phải duy trì nhật ký kiểm toán", "Áp dụng cho mọi hệ thống xử lý dữ liệu cá nhân.", "Xác minh retention period", "Cấu hình log retention phải thiết lập", "File cấu hình logging tồn tại"]) {
+    assert.ok(!text.includes(hidden), hidden);
+  }
+  assert.equal(container.querySelectorAll("li").length, 2);
 });
 
-test("LegalRuleResultDialog renders activity above regenerate button, with button right-aligned", async () => {
+test("preparation result uses normal page flow and retains explicit regeneration confirmation", async () => {
   const fs = await import("node:fs/promises");
   const fsSync = await import("node:fs");
   const path = await import("node:path");
-  const candidates = [
-    path.resolve(
-      process.cwd(),
-      "apps/web/src/features/admin/components/molecules/legal-rule-catalog-result.tsx",
-    ),
-    path.resolve(
-      process.cwd(),
-      "src/features/admin/components/molecules/legal-rule-catalog-result.tsx",
-    ),
-  ];
-  const targetPath = candidates.find((c) => fsSync.existsSync(c))!;
-  const fileContent = await fs.readFile(targetPath, "utf-8");
-
-  // 1. Verify activity details appears before regenerate button
-  const activityIdx = fileContent.indexOf("<LegalRuleRunActivity");
-  const regenerateBtnIdx = fileContent.indexOf('{t("regenerate")}');
-  assert.ok(activityIdx > 0, "LegalRuleRunActivity must be present");
-  assert.ok(regenerateBtnIdx > 0, "Regenerate button must be present");
-  assert.ok(
-    activityIdx < regenerateBtnIdx,
-    "LegalRuleRunActivity must be placed ABOVE the regenerate button",
-  );
-
-  // 2. Verify regenerate button is wrapped in a right-aligned container with size='sm'
-  assert.ok(
-    fileContent.includes('flex justify-end pt-2'),
-    "Regenerate button must be wrapped in right-aligned flex justify-end container",
-  );
-  assert.ok(
-    fileContent.includes('size="sm"'),
-    "Regenerate button must be small (size='sm')",
-  );
-
-  // 3. Verify proper padding and spacing
-  assert.ok(
-    fileContent.includes("space-y-6"),
-    "Dialog content must have proper spacing (space-y-6)",
-  );
-  assert.ok(
-    fileContent.includes("p-6 sm:p-8"),
-    "Dialog body must have generous padding (p-6 sm:p-8)",
-  );
-  assert.ok(
-    fileContent.includes("flex flex-col gap-1.5"),
-    "Dialog header must stack title and description in a column with flex flex-col gap-1.5",
-  );
+  const target = ["apps/web/src", "src"].map((prefix) => path.resolve(process.cwd(), prefix, "features/admin/components/molecules/legal-rule-catalog-result.tsx")).find((candidate) => fsSync.existsSync(candidate))!;
+  const source = await fs.readFile(target, "utf-8");
+  assert.ok(source.includes('data-testid="preparation-result-page"'));
+  assert.ok(source.includes('t("backToRuleList")'));
+  assert.ok(!source.includes("max-h-dvh"));
+  assert.ok(source.includes("<Dialog open={confirming}"));
 });
 
 test("legal-rule-formatter suppresses IDs/SHAs and formats Vietnamese legal provisions into separate lines", () => {

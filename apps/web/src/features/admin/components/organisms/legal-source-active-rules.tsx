@@ -12,12 +12,9 @@ import { useComplianceRuleSetHistoryQuery, useComplianceRuleSetResultQuery } fro
 import { resolveAppMessage } from "@/lib/i18n";
 import { catalogMessage as t } from "../../utils/legal-rule-catalog-message";
 import { formatLocator, isIdOrSha } from "../../utils/legal-rule-formatter";
+import { AssessmentRuleDetails, projectAssessmentRuleDetails } from "../molecules/assessment-rule-details";
 
 const PAGE_SIZE = 5;
-
-type PublishedRequirement = ComplianceRuleSetReadModel["legalRequirements"][number];
-type PublishedRule = ComplianceRuleSetReadModel["assessmentRules"][number];
-type DisplayAction = { text: string; modality?: "DUTY" | "PROHIBITION" | "PERMISSION" };
 
 /** Never expose canonical predicate serialization or technical fingerprints as business copy. */
 function readableText(value: string, internalIds: readonly string[] = []): string {
@@ -28,37 +25,6 @@ function readableText(value: string, internalIds: readonly string[] = []): strin
     return "";
   }
   return text;
-}
-
-/** Present only criterion-bound actions for the current parent; never alter the canonical rule. */
-export function projectAssessmentActions(requirement: PublishedRequirement, rule: PublishedRule): DisplayAction[] {
-  if (!rule.legalRequirementIds.includes(requirement.legalRequirementId)) return [];
-  const criteria = rule.criteria.filter((criterion) =>
-    criterion.legalRequirementIds
-      ? criterion.legalRequirementIds.includes(requirement.legalRequirementId)
-      : rule.legalRequirementIds.length === 1,
-  );
-  if (!criteria.length) return [];
-  const internalIds = [
-    requirement.legalRequirementId,
-    rule.assessmentRuleId,
-    ...rule.criteria.map((criterion) => criterion.criterionId),
-    ...requirement.sources.flatMap((source) => [source.chunkId, source.documentId, source.contentSha256]),
-  ];
-  const actions: DisplayAction[] = requirement.operativePropositions?.length
-    ? requirement.operativePropositions.flatMap(({ action, modality }) => {
-        const text = readableText(action, internalIds);
-        return text ? [{ text, modality }] : [];
-      })
-    : criteria.flatMap((criterion) => {
-        // A historical combined criterion cannot be attributed to one parent.
-        if ((criterion.legalRequirementIds?.length ?? 1) !== 1) return [];
-        const text = readableText(criterion.statement, internalIds);
-        return text ? [{ text }] : [];
-      });
-  return actions.filter((action, index) => actions.findIndex((other) =>
-    other.text === action.text && other.modality === action.modality,
-  ) === index);
 }
 
 /** Join only immutable published requirements and rules through their explicit parent IDs. */
@@ -124,7 +90,7 @@ function DocumentRules({ document, versionId, ruleSet }: {
   const rows = mapActiveDocumentRules(ruleSet, versionId, document.documentId);
   const count = new Set(rows.flatMap((row) => row.rules.map((rule) => rule.assessmentRuleId))).size;
   const filtered = rows.filter(({ requirement, sources, rules }) => [
-    requirement.title, requirement.proposition, ...sources.map((source) => formatLocator(source.locator)), ...rules.flatMap((rule) => projectAssessmentActions(requirement, rule).map((action) => action.text)),
+    requirement.title, requirement.proposition, ...sources.map((source) => formatLocator(source.locator)), ...rules.flatMap((rule) => { const details = projectAssessmentRuleDetails([requirement], rule); return [...details.qualifiers, ...details.investigationGoals]; }),
   ].join(" ").toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()));
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);
@@ -146,25 +112,15 @@ function DocumentRules({ document, versionId, ruleSet }: {
                   {[...new Set(sources.map((source) => readableText(formatLocator(source.locator), [source.documentId, source.chunkId, source.contentSha256])).filter(Boolean))].join(" · ") || document.title}
                 </Link>
                 <h4 className="font-medium wrap-break-word">{readableText(requirement.title, [requirement.legalRequirementId])}</h4>
-                <p className="whitespace-pre-wrap wrap-break-word text-sm leading-relaxed">{readableText(requirement.proposition, [requirement.legalRequirementId])}</p>
               </div>
-              <div className="min-w-0 space-y-2" data-testid="active-assessment-actions">
-                <p className="text-xs font-medium text-muted-foreground">{resolveAppMessage("pages.complianceRuleSets.assessmentRules")}</p>
-                <div className="space-y-2 rounded-lg border bg-muted/20 p-3">
-                  {rules.map((rule) => {
-                    const actions = projectAssessmentActions(requirement, rule);
-                    return actions.length ? (
-                      <div key={rule.assessmentRuleId} className="space-y-2 text-sm leading-relaxed">
-                        {actions.map((action, index) => (
-                          <p key={index} className="whitespace-pre-wrap wrap-break-word">
-                            {action.text.replace(/\p{L}/u, (letter) => letter.toLocaleUpperCase())}
-                          </p>
-                        ))}
-                      </div>
-                    ) : (
-                      <p key={rule.assessmentRuleId} className="text-sm text-muted-foreground">{resolveAppMessage("pages.legalSources.activeActionUnavailable")}</p>
-                    );
-                  })}
+              <div className="min-w-0 space-y-3" data-testid="active-assessment-details">
+                <h4 className="text-sm font-semibold">{resolveAppMessage("pages.complianceRuleSets.assessmentRules")}</h4>
+                <div className="divide-y space-y-3">
+                  {rules.map((rule) => (
+                    <div key={rule.assessmentRuleId} className="pb-3 last:pb-0">
+                      <AssessmentRuleDetails details={projectAssessmentRuleDetails([requirement], rule)} />
+                    </div>
+                  ))}
                 </div>
               </div>
             </article>
