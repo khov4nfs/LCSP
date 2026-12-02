@@ -26,7 +26,7 @@ import {
 } from "./support/dom.ts";
 import { setAppLocale } from "../src/lib/locale.ts";
 import { complianceRuleSetResultSchema, complianceRuleSetHistorySchema } from "@lcsp/contracts/compliance-rule-set";
-import { mapActiveDocumentRules } from "../src/features/admin/components/organisms/legal-source-active-rules.tsx";
+import { getActiveRuleDisplayTitle, mapActiveDocumentRules } from "../src/features/admin/components/organisms/legal-source-active-rules.tsx";
 import { projectAssessmentRuleDetails } from "../src/features/admin/components/molecules/assessment-rule-details.tsx";
 import { LEGAL_SOURCE_QUERY_KEYS } from "../src/lib/api/legal-source-queries.ts";
 import { LegalSourcesPage } from "../src/features/admin/components/organisms/legal-sources-page.tsx";
@@ -675,8 +675,11 @@ test("published rules are visible by document on the default version view withou
   result.ruleSet.legalRequirements[0]!.operativePropositions = [{
     actor: "Operator", modality: "PROHIBITION", action: "để lộ thông tin bắt buộc bảo mật.", sourceRefs: [],
   }];
+  result.ruleSet.legalRequirements[0]!.title = "Nghị định 134 - art-7::cl-2::pt-d";
+  result.ruleSet.legalRequirements[0]!.proposition = "Không được tạo ra hoặc phổ biến nội dung giả mạo có khả năng gây nguy hại nghiêm trọng.";
   result.ruleSet.legalRequirements[0]!.qualifiers = ["Hành vi gây tổn hại nghiêm trọng."];
   result.ruleSet.assessmentRules[0]!.investigationGoals = ["Xác định luồng dữ liệu liên quan."];
+  result.ruleSet.legalRequirements[0]!.sources[0]!.locator = "art-7::cl-2::pt-d";
   const document = version.documents[0]!;
   const originalDocumentId = result.legalSourceVersion.documents[0]!.documentId;
   result.ruleSet.legalSourceVersionId = version.id;
@@ -726,7 +729,9 @@ test("published rules are visible by document on the default version view withou
     assert.ok(details.querySelectorAll("li").length >= 2);
     const row = section.querySelector('[data-testid="active-rule-mapping"]');
     assert.equal(row?.firstElementChild?.firstElementChild?.tagName, "A");
-    assert.ok(section.textContent?.includes(result.ruleSet.legalRequirements[0]!.title));
+    assert.ok(row?.textContent?.includes("Điều 7, Khoản 2, Điểm d"));
+    assert.ok(row?.querySelector("h4")?.textContent?.includes(result.ruleSet.legalRequirements[0]!.proposition));
+    assert.doesNotMatch(section.textContent ?? "", /art-7::cl-2::pt-d/);
     assert.ok(!section.textContent?.includes(result.ruleSet.assessmentRules[0]!.assessmentRuleId));
     assert.equal(stub.calls.some((call) => call.method === "POST"), false);
     assert.equal(buttonByText(container, "Documents")?.getAttribute("aria-pressed"), "true");
@@ -752,4 +757,12 @@ test("assessment details use only explicit parent qualifiers and safe rule goals
   });
   assert.deepEqual(projectAssessmentRuleDetails(requirements, { ...rule, legalRequirementIds: ["req-b"] }).qualifiers, ["Unrelated qualifier."]);
   assert.deepEqual(projectAssessmentRuleDetails(requirements, { ...rule, legalRequirementIds: undefined }).qualifiers, []);
+});
+
+
+test("active rule headings preserve authored titles and fall back only to readable propositions", () => {
+  const requirement = { legalRequirementId: "req-example", title: "Bảo vệ dữ liệu cá nhân", proposition: "Không được sử dụng dữ liệu trái pháp luật." };
+  assert.equal(getActiveRuleDisplayTitle(requirement), requirement.title);
+  assert.equal(getActiveRuleDisplayTitle({ ...requirement, title: "Nghị định 134 - art-7::cl-2::pt-d" }), requirement.proposition);
+  assert.equal(getActiveRuleDisplayTitle({ ...requirement, title: "art-7", proposition: "LegalRequirement: req-example" }), "");
 });

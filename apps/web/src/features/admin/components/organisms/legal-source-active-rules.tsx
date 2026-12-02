@@ -27,6 +27,28 @@ function readableText(value: string, internalIds: readonly string[] = []): strin
   return text;
 }
 
+/**
+ * Business purpose: Show a meaningful legal requirement heading below its readable citation.
+ * Business rules:
+ * - Preserve genuine authored titles, but never display a synthetic locator title as legal content.
+ * - Fall back only to the proposition of the same published requirement.
+ * Execution flow:
+ * 1. Reject technical identifiers and machine locator tokens in candidate text.
+ * 2. Prefer the readable title, otherwise use the readable proposition.
+ * Failure cases:
+ * - When neither field contains safe legal text, leave the heading empty rather than inventing content.
+ * Side effects:
+ * - Read-only display projection; the published requirement and source bindings remain unchanged.
+ */
+export function getActiveRuleDisplayTitle(requirement: Pick<ComplianceRuleSetReadModel["legalRequirements"][number], "legalRequirementId" | "title" | "proposition">): string {
+  const ids = [requirement.legalRequirementId];
+  const title = readableText(requirement.title, ids);
+  const proposition = readableText(requirement.proposition, ids);
+  const machineLocator = /\b(?:art-\d+|cl-\d+|pt-[a-zđ0-9]+)(?=\b|::)/iu;
+  return (title && !machineLocator.test(title) ? title : "") ||
+    (proposition && !machineLocator.test(proposition) ? proposition : "");
+}
+
 /** Join only immutable published requirements and rules through their explicit parent IDs. */
 export function mapActiveDocumentRules(ruleSet: ComplianceRuleSetReadModel, versionId: string, documentId: string) {
   if (ruleSet.lifecycleState !== ARTIFACT_LIFECYCLE_STATES.ACTIVE || ruleSet.legalSourceVersionId !== versionId) return [];
@@ -90,7 +112,7 @@ function DocumentRules({ document, versionId, ruleSet }: {
   const rows = mapActiveDocumentRules(ruleSet, versionId, document.documentId);
   const count = new Set(rows.flatMap((row) => row.rules.map((rule) => rule.assessmentRuleId))).size;
   const filtered = rows.filter(({ requirement, sources, rules }) => [
-    requirement.title, requirement.proposition, ...sources.map((source) => formatLocator(source.locator)), ...rules.flatMap((rule) => { const details = projectAssessmentRuleDetails([requirement], rule); return [...details.qualifiers, ...details.investigationGoals]; }),
+    getActiveRuleDisplayTitle(requirement), requirement.proposition, ...sources.map((source) => formatLocator(source.locator)), ...rules.flatMap((rule) => { const details = projectAssessmentRuleDetails([requirement], rule); return [...details.qualifiers, ...details.investigationGoals]; }),
   ].join(" ").toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()));
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);
@@ -111,7 +133,7 @@ function DocumentRules({ document, versionId, ruleSet }: {
                 <Link className="block text-sm font-semibold text-primary underline-offset-4 hover:underline wrap-break-word" href={`/admin/legal-source-versions/${encodeURIComponent(versionId)}/documents/${encodeURIComponent(document.id)}`}>
                   {[...new Set(sources.map((source) => readableText(formatLocator(source.locator), [source.documentId, source.chunkId, source.contentSha256])).filter(Boolean))].join(" · ") || document.title}
                 </Link>
-                <h4 className="font-medium wrap-break-word">{readableText(requirement.title, [requirement.legalRequirementId])}</h4>
+                <h4 className="font-medium wrap-break-word">{getActiveRuleDisplayTitle(requirement)}</h4>
               </div>
               <div className="min-w-0 space-y-3" data-testid="active-assessment-details">
                 <div className="divide-y space-y-3">
