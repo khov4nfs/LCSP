@@ -13,7 +13,7 @@ import {
   toUsageQuery,
 } from "../src/features/admin/schemas/admin-usage.schema.ts";
 import { DEFAULT_USAGE_FILTERS } from "../src/features/admin/config/admin-usage.config.ts";
-import { ADMIN_NAV_ITEMS } from "../src/features/admin/config/admin-sidebar.config.ts";
+import { ADMIN_NAV_ITEMS, resolveAdminSection } from "../src/features/admin/config/admin-sidebar.config.ts";
 import { getAdminRouteRedirectPath } from "../src/admin-route-middleware.ts";
 
 test("usage BFF denies unauthenticated access before any upstream call", async () => {
@@ -102,4 +102,11 @@ test("usage navigation follows existing Admin role boundary", () => {
     }),
     null,
   );
+});
+
+ test("legal source version and document routes use the Legal Sources navigation section", () => {
+  assert.equal(resolveAdminSection("/admin/legal-source-versions/version-1")?.href, "/admin/legal-sources");
+  assert.equal(resolveAdminSection("/admin/legal-source-versions/version-1/documents/doc-1")?.href, "/admin/legal-sources");
+  assert.equal(resolveAdminSection("/admin/compliance-rule-sets/history")?.href, "/admin/legal-sources");
+  assert.equal(resolveAdminSection("/admin/overview")?.href, "/admin");
 });
