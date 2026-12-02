@@ -75,6 +75,46 @@ def test_independent_semantic_validation_rejects_ungrounded_and_contradictory_ru
     assert verified_checks({"citations": [ref]}, draft, review) == ([check] if accepted else None)
 
 
+@pytest.mark.parametrize("coverage", ["COVERED_BY_ASSESSMENT_RULES", "NON_ASSESSABLE"])
+@pytest.mark.parametrize("review_refs,accepted", [
+    (["main", "exception"], True),
+    (["exception", "main"], True),
+    (["main"], False),
+    (["exception"], False),
+    (["main", "exception", "main"], False),
+    (["main", "exception", "unrelated"], False),
+])
+def test_semantic_coverage_requires_complete_pinned_requirement_sources(coverage, review_refs, accepted):
+    from rule_set_preparation.semantic_verifier import verified_checks
+
+    refs = {
+        locator: {"documentId": "doc", "locator": locator, "contentSha256": "sha256:" + "a" * 64}
+        for locator in ("main", "exception", "unrelated")
+    }
+    assessable = coverage == "COVERED_BY_ASSESSMENT_RULES"
+    draft = {
+        "legalRequirements": [{
+            "legalRequirementId": "req",
+            "coverage": {"state": coverage, "nonAssessableReason": None if assessable else "No technical duty"},
+            "sourceRefs": [refs["main"], refs["exception"]],
+        }],
+        "assessmentRules": [{"assessmentRuleId": "rule", "legalRequirementIds": ["req"]}] if assessable else [],
+    }
+    checks = [{
+        "assessmentRuleId": "rule", "legalRequirementId": "req", "verdict": "GROUNDED",
+        "rationale": "Independent criterion verification", "sourceRefs": [refs["main"]],
+    }] if assessable else []
+    review = {
+        "decision": "APPROVED",
+        "requirements": [{
+            "legalRequirementId": "req", "coverage": coverage,
+            "rationale": "Independent classification", "sourceRefs": [refs[key] for key in review_refs],
+        }],
+        "checks": checks,
+    }
+    assert verified_checks({"citations": list(refs.values())}, draft, review) == (checks if accepted else None)
+
+
 def test_preparation_skill_catalog_contains_only_allowlisted_local_skills():
     tools = {item.name: item for item in build_preparation_skill_tools()}
     catalog = json.loads(tools["list_preparation_skills"].invoke({}))

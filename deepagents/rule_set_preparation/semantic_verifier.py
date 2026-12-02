@@ -92,7 +92,7 @@ def verified_checks(pinned_input: dict[str, Any], draft: dict[str, Any], review:
     """Business purpose: Accept only complete independent semantic verification of the exact draft.
 
     Business rules:
-    - Every requirement needs exactly one matching independent coverage decision.
+    - Every requirement needs exactly one matching independent coverage decision citing its full pinned source set.
     - Every rule/requirement pair needs exactly one grounded check with pinned parent sources.
     - Review-required, incomplete, duplicate, foreign or malformed evidence never passes.
     Execution flow:
@@ -121,7 +121,9 @@ def verified_checks(pinned_input: dict[str, Any], draft: dict[str, Any], review:
                 return None
             refs = {_source_key(ref) for ref in row["sourceRefs"]}
             parents = {_source_key(ref) for ref in requirements[rid]["sourceRefs"]}
-            if not refs or not refs <= pinned or not refs <= parents:
+            # Coverage is a judgment about the entire requirement, not just its main clause.
+            # A partial citation could silently omit a material condition or exception.
+            if not refs or refs != parents or not refs <= pinned or len(refs) != len(row["sourceRefs"]):
                 return None
             seen_requirements.add(rid)
         if seen_requirements != set(requirements):
