@@ -17,6 +17,7 @@ import {
 } from "@lcsp/contracts/compliance-rule-set";
 import { problemException } from "../../../../platform/http/filters/error.factory.js";
 import { canonicalJson } from "../../../assessment/domain/domain-ids.js";
+import { matchesCurrentPreparationInput } from "./legal-rule-catalog-shared.js";
 import { validateAssessmentRuleBindings } from "../../../compliance-rule-set/domain/compliance-rule-set-integrity.validator.js";
 import { selectedScopeKey } from "../../../compliance-rule-set/infrastructure/persistence/selected-scope-authority.js";
 
@@ -128,6 +129,7 @@ export function normalizeImportItem(
 export function isIdenticalCurrentResult(
   last: {
     inputFingerprint: string;
+    inputSnapshot?: Prisma.JsonValue;
     output: Prisma.JsonValue | null;
     preparationRun: { executionState: A };
   },
@@ -136,7 +138,7 @@ export function isIdenticalCurrentResult(
   output: PreparationRuleOutput,
 ): boolean {
   if (
-    last.inputFingerprint !== fingerprint ||
+    (last.inputFingerprint !== fingerprint && !matchesCurrentPreparationInput({ inputSnapshot: last.inputSnapshot, inputFingerprint: last.inputFingerprint }, input)) ||
     last.preparationRun.executionState !== A.SUCCEEDED ||
     !last.output
   )

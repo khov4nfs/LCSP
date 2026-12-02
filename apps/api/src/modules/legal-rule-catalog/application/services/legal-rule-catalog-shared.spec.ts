@@ -1,0 +1,38 @@
+import { describe, expect, it } from "@jest/globals";
+import { preparationInputFingerprint, matchesCurrentPreparationInput } from "./legal-rule-catalog-shared.js";
+import { preparationRuleInputSchema } from "@lcsp/contracts/legal-rule-catalog";
+
+const input = preparationRuleInputSchema.parse({
+  ruleId: "11111111-1111-4111-8111-111111111111",
+  legalRuleId: "rule-1",
+  title: "Rule title",
+  description: "Rule description",
+  catalogVersionId: "22222222-2222-4222-8222-222222222222",
+  catalogVersion: "v1",
+  catalogRevision: 1,
+  legalSourceVersionId: "33333333-3333-4333-8333-333333333333",
+  sourceVersion: "v1",
+  indexId: "44444444-4444-4444-8444-444444444444",
+  indexContentHash: "a".repeat(64),
+  citations: [{ chunkId: "chunk", documentId: "document", locator: "art-7::cl-1", contentSha256: "b".repeat(64), content: "Pinned provision" }],
+});
+const stored = { inputSnapshot: input, inputFingerprint: preparationInputFingerprint(input) };
+
+describe("Independent preparation freshness", () => {
+  it("keeps unchanged rule current across unrelated catalog edits without changing its historical digest", () => {
+    const current = { ...input, catalogRevision: 2, citations: input.citations.map((ref) => ({ ...ref, content: "" })) };
+    expect(matchesCurrentPreparationInput(stored, current)).toBe(true);
+    expect(preparationInputFingerprint(current)).not.toBe(stored.inputFingerprint);
+    expect(preparationInputFingerprint(input)).toBe(stored.inputFingerprint);
+  });
+  it("rejects real input changes and corrupted historical fingerprints", () => {
+    for (const current of [
+      { ...input, title: "Changed" },
+      { ...input, description: "Changed" },
+      { ...input, indexContentHash: "c".repeat(64) },
+      { ...input, citations: input.citations.map((ref) => ({ ...ref, contentSha256: "d".repeat(64) })) },
+    ]) expect(matchesCurrentPreparationInput(stored, current)).toBe(false);
+    expect(matchesCurrentPreparationInput({ ...stored, inputFingerprint: "e".repeat(64) }, input)).toBe(false);
+    expect(matchesCurrentPreparationInput({ ...stored, inputSnapshot: {} }, input)).toBe(false);
+  });
+});

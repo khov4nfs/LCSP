@@ -40,6 +40,37 @@ def main():
                 for m in messages
                 if isinstance(getattr(m, "content", None), str) and '"ruleId"' in m.content
             )
+            # The verifier has its own prompt, schema and pinned payload; the
+            # fixture must exercise both native graphs rather than bypass either.
+            if "pinnedInput" in claim_input:
+                draft = claim_input["draft"]
+                requirements = draft["legalRequirements"]
+                by_id = {req["legalRequirementId"]: req for req in requirements}
+                review = {
+                    "decision": "APPROVED",
+                    "requirements": [
+                        {"legalRequirementId": req["legalRequirementId"],
+                         "coverage": req["coverage"]["state"],
+                         "rationale": "Provider-free fixture classification.",
+                         "sourceRefs": req["sourceRefs"]}
+                        for req in requirements
+                    ],
+                    "checks": [
+                        {"assessmentRuleId": rule["assessmentRuleId"],
+                         "legalRequirementId": req_id,
+                         "verdict": "GROUNDED",
+                         "rationale": "Provider-free fixture verifies the pinned duty.",
+                         "sourceRefs": by_id[req_id]["sourceRefs"]}
+                        for rule in draft["assessmentRules"]
+                        for req_id in rule["legalRequirementIds"]
+                    ],
+                }
+                return ChatResult(generations=[ChatGeneration(message=AIMessage(
+                    content="", tool_calls=[{
+                        "name": "IndependentSelectedSemanticReview",
+                        "id": "fixture-review", "args": review,
+                    }],
+                ))])
             rule_id = claim_input["ruleId"]
             citation = claim_input["citations"][0]
             ref = {
@@ -118,7 +149,9 @@ def main():
                 },
             }
             if packet is not None:
-                args = packet
+                args = dict(packet)
+            # Author output may not self-attest; the second graph supplies the verdict.
+            args.pop("semanticValidation", None)
             return ChatResult(
                 generations=[
                     ChatGeneration(
@@ -141,7 +174,7 @@ def main():
         # Use the registered instructions and real worker callbacks for the official-source vertical.
         result = selected_rule.run_selected_rule_preparation(api, run_id, model=model)
         assert result["state"] == outcome, result
-        assert len(model.calls) == 1
+        assert len(model.calls) == (2 if outcome == "SUCCEEDED" else 1)
         return
     with TemporaryDirectory(prefix="lcsp369-instructions-") as directory:
         instruction_source_inventory.ROOT = Path(directory)
@@ -166,10 +199,10 @@ def main():
         asset.write_text(f"Selected preparation instruction {revision}", encoding="utf-8")
         result = selected_rule.run_selected_rule_preparation(api, run_id, model=model)
         assert result["state"] == outcome, result
-        assert len(model.calls) == 1
+        assert len(model.calls) == (2 if outcome == "SUCCEEDED" else 1)
         duplicate = selected_rule.run_selected_rule_preparation(api, run_id, model=model)
         assert duplicate["state"] == "ALREADY_CLAIMED", duplicate
-        assert len(model.calls) == 1, "Duplicate delivery must not invoke the model"
+        assert len(model.calls) == (2 if outcome == "SUCCEEDED" else 1), "Duplicate delivery must not invoke the model"
         assert instructions.production_runtime_bundle() is stale
         print(json.dumps({"state": result["state"], "calls": len(model.calls), "duplicate": duplicate["state"]}))
 

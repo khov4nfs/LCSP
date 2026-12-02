@@ -26,7 +26,7 @@ import {
 } from "@/lib/api/legal-rule-catalog-queries";
 import { canonicalExecutionLabel } from "@/features/workspace/utils/assessment-runtime-formatter";
 import { EXECUTION_STATUS_TONES } from "../../config/rule-set-lifecycle.config";
-import { getRuleDisplayTitle } from "../../utils/legal-rule-formatter";
+import { formatLocator } from "../../utils/legal-rule-formatter";
 import { catalogMessage as t } from "../../utils/legal-rule-catalog-message";
 
 /**
@@ -157,7 +157,7 @@ export function LegalRuleCatalogBatch({
             >
               <div className="min-w-0 flex-1 space-y-1">
                 <p className="font-medium text-foreground">
-                  {getRuleDisplayTitle(item)}
+                  {formatLocator(item.title)}
                 </p>
                 <div className="flex flex-wrap items-center gap-2">
                   <StatusBadge

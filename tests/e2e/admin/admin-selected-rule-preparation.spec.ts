@@ -52,7 +52,7 @@ async function openWorkflow(page: Page, locale = "en") {
 }
 
 function ruleCheckboxName(rule: { legalRuleId: string; title: string }, locale = "en") {
-  return `${locale === "vi" ? vi.selectRule : en.selectRule} ${rule.legalRuleId} · ${rule.title}`;
+  return `${locale === "vi" ? vi.selectRule : en.selectRule} ${rule.title}`;
 }
 
 async function chooseCatalog(page: Page, locale = "en") {
@@ -269,7 +269,7 @@ test("activation Select all includes later pages in one confirmed request", asyn
 
   const row = page
     .getByRole("listitem")
-    .filter({ hasText: fixture.rules[0].legalRuleId });
+    .filter({ has: page.getByText(fixture.rules[0].title, { exact: true }) });
   const checkbox = row.getByRole("checkbox");
   await expect(checkbox).toHaveCount(1);
   await expect(
@@ -310,7 +310,8 @@ test("activation Select all includes later pages in one confirmed request", asyn
     .click();
   await expect(
     page.getByRole("checkbox", {
-      name: new RegExp(preparedRules[50].legalRuleId),
+      name: `${en.selectForActivation} ${preparedRules[50].title}`,
+      exact: true,
     }),
   ).toBeChecked();
   await activateButton.click();
@@ -464,52 +465,37 @@ test("bulk build shows partial results, retries only failure, and regenerates on
       new URL(response.url()).pathname ===
       `/api/admin/compliance-rule-sets/preparations/${retried.items[0].preparationRunId}/activity`,
   );
-  const first = batch.getByRole("listitem").filter({ hasText: "LR001" });
+  const first = batch.getByRole("listitem").filter({ has: page.getByText(fixture.rules[0].title, { exact: true }) });
   await first.getByRole("button", { name: en.viewResult, exact: true }).click();
+  const resultPage = page.getByTestId("preparation-result-page");
+  await expect(resultPage).toBeVisible();
+  await resultPage.getByText(en.activity, { exact: true }).click();
   expect((await activityResponse).status()).toBe(200);
-  await page
-    .getByRole("dialog")
-    .getByText(en.activity, { exact: true })
-    .click();
-  await expect(page.getByRole("dialog").getByRole("alert")).toHaveCount(0);
-  await expect(
-    page
-      .getByRole("dialog")
-      .getByText(fixture.output1.analysis, { exact: true }),
-  ).toBeVisible();
-  await page
-    .getByRole("dialog")
-    .getByRole("button", { name: en.regenerate, exact: true })
-    .click();
+  await expect(resultPage.getByRole("alert")).toHaveCount(0);
+  await expect(resultPage).not.toContainText(fixture.output1.analysis);
+  await resultPage.getByRole("button", { name: en.regenerate, exact: true }).click();
   const regenerateResponse = page.waitForResponse((response) =>
     new URL(response.url()).pathname.endsWith(
       `/rules/${fixture.rules[0].id}/regenerate`,
     ),
   );
-  await page
-    .getByRole("dialog")
-    .last()
-    .getByRole("button", { name: en.regenerate, exact: true })
-    .click();
+  await page.getByRole("dialog").getByRole("button", { name: en.regenerate, exact: true }).click();
   const regenerated = await regenerateResponse;
   expect(regenerated.request().postDataJSON().useLatestInputs).toBe(false);
   expect((await regenerated.json()).data.selected).toBe(1);
-  await expect(
-    page
-      .getByRole("dialog")
-      .getByText(fixture.output2.analysis, { exact: true }),
-  ).toBeVisible();
-  await page.getByRole("combobox", { name: en.compare, exact: true }).click();
-  await page
-    .getByRole("option", { name: `${en.revision} 1`, exact: true })
-    .click();
-  const dialog = page.getByRole("dialog");
-  await expect(
-    dialog.getByText(fixture.output1.analysis, { exact: true }),
-  ).toBeVisible();
-  await expect(
-    dialog.getByText(fixture.output2.analysis, { exact: true }),
-  ).toBeVisible();
+  await resultPage.getByText(en.attemptHistoryTitle, { exact: true }).click();
+  const revision = resultPage.getByRole("combobox", { name: en.chooseRevision, exact: true });
+  await expect(revision).toContainText(`${en.revision} 2`);
+  await expect(revision).not.toContainText(/Succeeded|Failed|[0-9a-f]{8}-[0-9a-f]{4}/);
+  const compare = resultPage.getByRole("combobox", { name: en.compare, exact: true });
+  await expect(compare).toContainText(en.noComparison);
+  await compare.click();
+  await page.getByRole("option", { name: `${en.revision} 1`, exact: true }).click();
+  await expect(compare).toContainText(`${en.revision} 1`);
+  await expect(resultPage.getByTestId("legal-rule-output-mapping")).toHaveCount(2);
+  await expect(resultPage).not.toContainText(fixture.output2.analysis);
+  await resultPage.getByRole("button", { name: en.backToRuleList, exact: true }).click();
+  await expect(batch).toBeVisible();
   expect(errors).toEqual([]);
 });
 

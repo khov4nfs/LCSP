@@ -619,13 +619,29 @@ export async function requireSelectedScopeAuthorization(
     }
     const checkByPair = new Map(
       sv.checks.map((c) => [
-        `${c.assessmentRuleId}::${c.legalRequirementId}`,
+        canonicalJson([c.assessmentRuleId, c.legalRequirementId]),
         c,
       ]),
     );
+    // A verdict must cover the exact draft pairs once; extra or duplicate evidence
+    // must not silently disappear through Map deduplication.
+    const expectedPairs = new Set(
+      output.assessmentRules.flatMap((rule) =>
+        rule.legalRequirementIds.map((reqId) =>
+          canonicalJson([rule.assessmentRuleId, reqId]),
+        ),
+      ),
+    );
+    if (
+      checkByPair.size !== sv.checks.length ||
+      checkByPair.size !== expectedPairs.size ||
+      [...checkByPair.keys()].some((pair) => !expectedPairs.has(pair))
+    ) {
+      reject(cid, "output.semanticValidation");
+    }
     for (const rule of output.assessmentRules) {
       for (const reqId of rule.legalRequirementIds) {
-        const check = checkByPair.get(`${rule.assessmentRuleId}::${reqId}`);
+        const check = checkByPair.get(canonicalJson([rule.assessmentRuleId, reqId]));
         if (!check) {
           reject(cid, "output.semanticValidation");
         }

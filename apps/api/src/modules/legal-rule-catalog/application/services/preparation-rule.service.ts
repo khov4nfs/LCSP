@@ -70,6 +70,7 @@ import {
   type CatalogClient,
 } from "./legal-rule-catalog.service.js";
 import { validateSelectedOutput } from "./selected-output-validation.js";
+import { matchesCurrentPreparationInput } from "./legal-rule-catalog-shared.js";
 
 const batchItemSchema = z.strictObject({
   ruleId: z.string().uuid(),
@@ -218,7 +219,7 @@ export class PreparationRuleService {
             include: { preparationRun: true },
           });
           const same =
-            last?.inputFingerprint === preparationInputFingerprint(input);
+            !!last && matchesCurrentPreparationInput(last, input);
           if (
             last &&
             !same &&
