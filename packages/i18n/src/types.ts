@@ -4840,6 +4840,15 @@ export type PagesMessages = {
       priorResult: string;
       currentResult: string;
       resultsReadyLabel: string;
+      dispatchWaiting: string;
+      dispatchWorker: string;
+      dispatchCapacity: string;
+      dispatchStartingTitle: string;
+      dispatchStarting: string;
+      dispatchBlockedTitle: string;
+      dispatchBlocked: string;
+      dispatchBlockedNext: string;
+      dispatchUnavailable: string;
       runStateQueued: string;
       runDetailQueued: string;
       nextTitleQueued: string;

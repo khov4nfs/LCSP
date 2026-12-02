@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import React, { act } from "react";
-import { RULE_AUDIT_PROGRESS_STATES, RULE_AUDIT_STATUSES } from "@lcsp/contracts/assessment-domain";
+import { RULE_AUDIT_DISPATCH_STATES, RULE_AUDIT_PROGRESS_STATES, RULE_AUDIT_STATUSES } from "@lcsp/contracts/assessment-domain";
 import { render, click, byText } from "./support/dom.ts";
 import { setAppLocale } from "../src/lib/locale.ts";
 import { AuditProgressPanel } from "../src/features/assessment-runtime/components/molecules/audit-progress-panel.tsx";
@@ -256,4 +256,13 @@ test("request status distinguishes queue from preparation without inventing rule
   assert.match(preparing.textContent ?? "", /Pending/);
   assert.ok(preparing.querySelector('[data-slot="audit-run-spinner"]'));
   assert.equal(deriveAuditRunState([pending, RUNNING], false, RULE_AUDIT_STATUSES.RUNNING), AUDIT_RUN_STATES.RUNNING);
+});
+
+test("queued dispatch exposes worker receipt and terminal delivery failures", () => {
+  const pending = { ...RUNNING, progress: RULE_AUDIT_PROGRESS_STATES.QUEUED };
+  const waiting = mount({ items: [pending], requestStatus: RULE_AUDIT_STATUSES.QUEUED, dispatchState: RULE_AUDIT_DISPATCH_STATES.WAITING_FOR_CAPACITY });
+  assert.match(waiting.textContent ?? "", /worker received the request/);
+  const blocked = mount({ items: [pending], requestStatus: RULE_AUDIT_STATUSES.QUEUED, dispatchState: RULE_AUDIT_DISPATCH_STATES.BLOCKED });
+  assert.ok(byText(blocked, "h3", "Unable to start"));
+  assert.equal(blocked.querySelector('[data-slot="audit-run-spinner"]'), null);
 });

@@ -16,6 +16,7 @@ import {
   ASSESSMENT_ROOT_COMMAND_TYPES,
   AUTHORED_LOCALIZATION_ENTITIES,
   AUTHORED_LOCALIZATION_READINESS_STATES,
+  RULE_AUDIT_DISPATCH_STATES,
   RULE_AUDIT_EXPORT_KINDS,
   RULE_AUDIT_EXPORT_SCHEMA_VERSION,
   RULE_AUDIT_PROGRESS_STATES,
@@ -46,6 +47,7 @@ import { HttpStatus, Injectable, Logger } from "@nestjs/common";
 import {
   AssessmentAuditMode,
   AssessmentDiscoveryRunStatus,
+  OutboxStatus,
   Prisma,
 } from "@prisma/client";
 import { randomUUID } from "node:crypto";
@@ -883,6 +885,52 @@ export class AssessmentRuleAuditService {
   }
 
   /**
+   * Business purpose: Explain why a queued audit has not started Root.
+   * Business rules:
+   * - Only the latest Root command with the exact owner-authorized request binding is eligible.
+   * - Transport publication is not worker receipt; a reserved slot is not rule investigation.
+   * Execution flow:
+   * 1. Read the latest command, admission receipt and unreleased slot.
+   * 2. Verify membership and project its durable transport stage.
+   * Failure cases:
+   * - Missing or inconsistent bookkeeping returns unavailable; terminal delivery is blocked.
+   * Side effects:
+   * - Read-only diagnostic; does not dispatch, retry or change leases.
+   */
+  private async queuedDispatchState(assessmentId: string, requestId: string) {
+    const command = await this.prisma.outboxMessage.findFirst({
+      where: {
+        aggregateType: OUTBOX_AGGREGATE_TYPES.assessment,
+        aggregateId: assessmentId,
+        eventType: ASSESSMENT_ROOT_COMMAND_TYPES.ROOT_REQUESTED,
+      },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      select: {
+        status: true,
+        payload: true,
+        rootAdmissionRequest: {
+          select: {
+            deliveredAt: true,
+            completedAt: true,
+            slots: { where: { releasedAt: null }, select: { runId: true }, take: 1 },
+          },
+        },
+      },
+    });
+    if (!command || (command.payload as Prisma.JsonObject | null)?.auditRequestId !== requestId)
+      return RULE_AUDIT_DISPATCH_STATES.UNAVAILABLE;
+    const admission = command.rootAdmissionRequest;
+    if (admission?.slots.length) return RULE_AUDIT_DISPATCH_STATES.STARTING;
+    if (command.status === OutboxStatus.DLQ || command.status === OutboxStatus.CANCELLED)
+      return RULE_AUDIT_DISPATCH_STATES.BLOCKED;
+    if (admission?.completedAt) return RULE_AUDIT_DISPATCH_STATES.UNAVAILABLE;
+    if (admission?.deliveredAt) return RULE_AUDIT_DISPATCH_STATES.WAITING_FOR_CAPACITY;
+    if (command.status === OutboxStatus.PUBLISHED)
+      return RULE_AUDIT_DISPATCH_STATES.WAITING_FOR_WORKER;
+    return RULE_AUDIT_DISPATCH_STATES.WAITING_FOR_DISPATCH;
+  }
+
+  /**
    * Business purpose: Return durable selected-scope progress, including results already accepted while siblings work.
    * Business rules:
    * - Read is owner-scoped and counts only members of this immutable request.
@@ -1016,6 +1064,9 @@ export class AssessmentRuleAuditService {
       requestRevision: row.requestRevision,
       scopeMode: row.scopeMode,
       status: row.status,
+      dispatchState: row.status === RULE_AUDIT_STATUSES.QUEUED
+        ? await this.queuedDispatchState(assessmentId, requestId)
+        : undefined,
       ruleSetVersionId: row.ruleSetVersionId,
       ruleSetDigest: row.ruleSetDigest,
       repositorySnapshotId: row.repositorySnapshotId,

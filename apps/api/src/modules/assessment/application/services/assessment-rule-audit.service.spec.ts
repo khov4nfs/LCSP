@@ -12,6 +12,7 @@ import {
   ASSESSMENT_DECISION_SCOPE,
   ASSESSMENT_AUDIT_MODES,
   ASSESSMENT_DECISION_RECORD_STATES,
+  RULE_AUDIT_DISPATCH_STATES,
   RULE_AUDIT_EXPORT_KINDS,
   RULE_AUDIT_EXPORT_SCHEMA_VERSION,
   RULE_AUDIT_PROGRESS_STATES,
@@ -850,12 +851,13 @@ it("retries a failed frozen request once without clearing its execution checkpoi
 
 it("shows Rule 3 ready while Rule 9 investigates or awaits a customer answer", async () => {
   let waiting = false;
+  let pending = false;
   const row = {
     requestId: REQUEST,
     assessmentId: ASSESSMENT,
     requestRevision: 1,
     scopeMode: RULE_AUDIT_SCOPE_MODES.SELECTED_RULES,
-    status: RULE_AUDIT_STATUSES.RUNNING,
+    status: RULE_AUDIT_STATUSES.RUNNING as string,
     ruleSetVersionId: RULE_SET,
     ruleSetDigest: "digest",
     repositorySnapshotId: SNAPSHOT,
@@ -868,7 +870,17 @@ it("shows Rule 3 ready while Rule 9 investigates or awaits a customer answer", a
       { ...rules[8], ordinal: 1, reusedDecisionId: null },
     ],
   };
+  const command = {
+    status: "PENDING",
+    payload: { auditRequestId: REQUEST },
+    rootAdmissionRequest: {
+      deliveredAt: null as Date | null,
+      completedAt: null as Date | null,
+      slots: [] as { runId: string }[],
+    },
+  };
   const prisma = {
+    outboxMessage: { findFirst: () => Promise.resolve(command) },
     assessmentRuleAuditRequest: {
       findUnique: () => Promise.resolve(row),
     },
@@ -886,7 +898,7 @@ it("shows Rule 3 ready while Rule 9 investigates or awaits a customer answer", a
           },
           {
             assessmentRuleId: "Rule-9",
-            resolutionState: waiting
+            resolutionState: pending ? DECISION_RESOLUTION_STATES.PENDING : waiting
               ? DECISION_RESOLUTION_STATES.WAITING_FOR_INPUT
               : DECISION_RESOLUTION_STATES.INVESTIGATING,
             currentDecisionId: null,
@@ -950,6 +962,29 @@ it("shows Rule 3 ready while Rule 9 investigates or awaits a customer answer", a
     RULE_AUDIT_PROGRESS_STATES.WAITING_FOR_CUSTOMER,
   ]);
   expect(second.rules[0]?.decisionId).toBe(DECISION);
+  waiting = false;
+  pending = true;
+  row.status = RULE_AUDIT_STATUSES.QUEUED;
+  const phases = [
+    ["PENDING", null, [], RULE_AUDIT_DISPATCH_STATES.WAITING_FOR_DISPATCH],
+    ["PUBLISHED", null, [], RULE_AUDIT_DISPATCH_STATES.WAITING_FOR_WORKER],
+    ["PUBLISHED", new Date(), [], RULE_AUDIT_DISPATCH_STATES.WAITING_FOR_CAPACITY],
+    ["PUBLISHED", new Date(), [{ runId: randomUUID() }], RULE_AUDIT_DISPATCH_STATES.STARTING],
+    ["DLQ", null, [], RULE_AUDIT_DISPATCH_STATES.BLOCKED],
+  ] as const;
+  for (const [status, deliveredAt, slots, expected] of phases) {
+    command.status = status;
+    command.rootAdmissionRequest.deliveredAt = deliveredAt;
+    command.rootAdmissionRequest.slots = [...slots];
+    const projection = await service.request(ASSESSMENT, OWNER, randomUUID(), REQUEST);
+    expect(projection.dispatchState).toBe(expected);
+    expect(projection.rules.map((rule) => rule.progress)).toEqual([
+      RULE_AUDIT_PROGRESS_STATES.RESULT_READY, RULE_AUDIT_PROGRESS_STATES.QUEUED,
+    ]);
+  }
+  command.payload.auditRequestId = randomUUID();
+  expect((await service.request(ASSESSMENT, OWNER, randomUUID(), REQUEST)).dispatchState).toBe(RULE_AUDIT_DISPATCH_STATES.UNAVAILABLE);
+  row.status = RULE_AUDIT_STATUSES.RUNNING;
   row.rules.pop();
   const laterScope = await service.request(
     ASSESSMENT,

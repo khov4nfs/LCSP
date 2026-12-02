@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { ArrowRightIcon, LoaderCircleIcon, RotateCcwIcon } from "lucide-react";
-import { RULE_AUDIT_PROGRESS_STATES, RULE_AUDIT_STATUSES, type RuleAuditStatus } from "@lcsp/contracts/assessment-domain";
+import { RULE_AUDIT_DISPATCH_STATES, RULE_AUDIT_PROGRESS_STATES, RULE_AUDIT_STATUSES, type RuleAuditDispatchState, type RuleAuditStatus } from "@lcsp/contracts/assessment-domain";
 
 import {
   STATUS_BADGE_TONES,
@@ -88,6 +88,15 @@ const RUN_STATE_COPY: Record<
   },
 };
 
+const DISPATCH_COPY: Record<RuleAuditDispatchState, { title: string; detail: string }> = {
+  [RULE_AUDIT_DISPATCH_STATES.WAITING_FOR_DISPATCH]: { title: "runStateQueued", detail: "dispatchWaiting" },
+  [RULE_AUDIT_DISPATCH_STATES.WAITING_FOR_WORKER]: { title: "runStateQueued", detail: "dispatchWorker" },
+  [RULE_AUDIT_DISPATCH_STATES.WAITING_FOR_CAPACITY]: { title: "runStateQueued", detail: "dispatchCapacity" },
+  [RULE_AUDIT_DISPATCH_STATES.STARTING]: { title: "dispatchStartingTitle", detail: "dispatchStarting" },
+  [RULE_AUDIT_DISPATCH_STATES.BLOCKED]: { title: "dispatchBlockedTitle", detail: "dispatchBlocked" },
+  [RULE_AUDIT_DISPATCH_STATES.UNAVAILABLE]: { title: "runStateQueued", detail: "dispatchUnavailable" },
+};
+
 /** Accent rail colour of a rule card: teal when a result is ready, indigo while the rule is still in flight, danger or warning otherwise. */
 function accentClass(progress: string): string {
   switch (progress) {
@@ -125,6 +134,7 @@ export function AuditProgressPanel({
   retrying = false,
   paused = false,
   requestStatus,
+  dispatchState,
   onReviewResult,
   onViewProgress,
   onRetryRule,
@@ -136,6 +146,7 @@ export function AuditProgressPanel({
   retrying?: boolean;
   paused?: boolean;
   requestStatus?: RuleAuditStatus;
+  dispatchState?: RuleAuditDispatchState;
   onReviewResult?: (assessmentRuleId: string) => void;
   onViewProgress?: () => void;
   onRetryRule?: (assessmentRuleId: string) => void;
@@ -150,7 +161,13 @@ export function AuditProgressPanel({
     (item) => item.progress === RULE_AUDIT_PROGRESS_STATES.RESULT_READY,
   ).length;
   const runState = deriveAuditRunState(items, paused, requestStatus);
-  const stateCopy = RUN_STATE_COPY[runState];
+  const dispatchCopy = runState === AUDIT_RUN_STATES.QUEUED && dispatchState ? DISPATCH_COPY[dispatchState] : undefined;
+  const blockedDispatch = runState === AUDIT_RUN_STATES.QUEUED && dispatchState === RULE_AUDIT_DISPATCH_STATES.BLOCKED;
+  const stateCopy = {
+    ...RUN_STATE_COPY[runState],
+    ...dispatchCopy,
+    ...(blockedDispatch ? { nextTitle: "dispatchBlockedTitle", nextBody: "dispatchBlockedNext" } : {}),
+  };
   // The indicator reflects real work only: some rule is still queued or investigating and the run is neither paused nor finished.
   const isWorking =
     runState !== AUDIT_RUN_STATES.PAUSED &&
