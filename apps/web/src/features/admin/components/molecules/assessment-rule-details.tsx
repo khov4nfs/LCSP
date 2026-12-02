@@ -34,12 +34,14 @@ export function projectAssessmentRuleDetails(requirements: readonly Requirement[
 export function AssessmentRuleDetails({ details }: { details: ReturnType<typeof projectAssessmentRuleDetails> }) {
   return (
     <div className="min-w-0 space-y-3 text-sm leading-relaxed" data-testid="assessment-rule-details">
-      {(["qualifiers", "investigationGoals"] as const).filter((key) => details[key].length > 0).map((key) => (
+      {(["qualifiers", "investigationGoals"] as const).map((key) => (
         <div key={key} className="space-y-1">
           <h4 className="font-medium text-foreground">{t(key)}</h4>
-          <ul className="list-disc space-y-1 pl-5 text-foreground/90">
-            {details[key].map((item) => <li key={item} className="wrap-break-word">{item}</li>)}
-          </ul>
+          {details[key].length ? (
+            <ul className="list-disc space-y-1 pl-5 text-foreground/90">
+              {details[key].map((item) => <li key={item} className="wrap-break-word">{item}</li>)}
+            </ul>
+          ) : <p className="text-muted-foreground">—</p>}
         </div>
       ))}
     </div>

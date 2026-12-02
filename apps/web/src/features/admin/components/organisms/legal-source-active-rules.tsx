@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ARTIFACT_LIFECYCLE_STATES, APPLICABILITY_CONDITION_LOGIC } from "@lcsp/contracts/assessment";
+import { ARTIFACT_LIFECYCLE_STATES } from "@lcsp/contracts/assessment";
 import type { ComplianceRuleSetReadModel } from "@lcsp/contracts/compliance-rule-set";
 import type { LegalSourceDocumentView } from "@lcsp/contracts/legal-source";
 import { Button } from "@/components/ui/button";
@@ -25,54 +25,6 @@ function readableText(value: string, internalIds: readonly string[] = []): strin
     return "";
   }
   return text;
-}
-
-/**
- * Business purpose: Present the legal obligation and its limits without exposing a serialized engineering rule.
- * Business rules:
- * - Only the explicitly mapped published requirement supplies the normative proposition.
- * - Preserve applicability conditions, source-authored connectors, qualifiers and exceptions; never infer a pass or a new duty.
- * Execution flow:
- * 1. Project the exact requirement proposition and contextual facts through the safe display filter.
- * 2. Render scope and exceptions with distinct labels and explicit connectors when provided.
- * Failure cases:
- * - Missing or technical-only text is unavailable; no goal or qualifier substitutes for the obligation.
- * Side effects:
- * - Read-only presentation; no changes to rule or legal authority.
- */
-function ComplianceCriteria({ requirement }: { requirement: ComplianceRuleSetReadModel["legalRequirements"][number] }) {
-  const ids = [requirement.legalRequirementId];
-  const proposition = readableText(requirement.proposition, ids);
-  const conditions = requirement.applicabilityConditions.map((value) => readableText(value, ids));
-  const exceptions = requirement.exceptions.map((value) => readableText(value, ids));
-  const qualifiers = requirement.qualifiers.map((value) => readableText(value, ids));
-  const incomplete = !proposition || [...conditions, ...exceptions, ...qualifiers].some((value) => !value);
-  const logic = requirement.applicabilityLogic;
-  const required = new Set(logic?.materialConditionIndices ?? []);
-  const conditionLabel = logic?.conditionLogic === APPLICABILITY_CONDITION_LOGIC.ALL
-    ? t("conditionsAll")
-    : logic?.conditionLogic === APPLICABILITY_CONDITION_LOGIC.ANY
-      ? t("conditionsAny")
-      : t("conditions");
-  return (
-    <div className="space-y-3 text-sm leading-relaxed" data-testid="compliance-criteria">
-      <div className="space-y-1">
-        <h4 className="font-semibold">{t("complianceCriteria")}</h4>
-        {proposition ? <p className="whitespace-pre-wrap wrap-break-word">{proposition}</p> : null}
-        {incomplete ? <p className="text-muted-foreground">{t("criteriaUnavailable")}</p> : null}
-      </div>
-      {conditions.some(Boolean) ? <div className="space-y-1">
-        <h4 className="font-medium">{conditionLabel}</h4>
-        <ul className="list-disc space-y-1 pl-5">
-          {conditions.map((value, index) => value ? <li key={index}>{value}{required.has(index) ? <span className="text-muted-foreground"> ({t("requiredCondition")})</span> : null}</li> : null)}
-        </ul>
-      </div> : null}
-      {exceptions.some(Boolean) ? <div className="space-y-1">
-        <h4 className="font-medium">{t("exceptions")}</h4>
-        <ul className="list-disc space-y-1 pl-5">{exceptions.filter(Boolean).map((value, index) => <li key={index}>{value}</li>)}</ul>
-      </div> : null}
-    </div>
-  );
 }
 
 /** Join only immutable published requirements and rules through their explicit parent IDs. */
@@ -138,7 +90,7 @@ function DocumentRules({ document, versionId, ruleSet }: {
   const rows = mapActiveDocumentRules(ruleSet, versionId, document.documentId);
   const count = new Set(rows.flatMap((row) => row.rules.map((rule) => rule.assessmentRuleId))).size;
   const filtered = rows.filter(({ requirement, sources, rules }) => [
-    requirement.title, requirement.proposition, ...requirement.applicabilityConditions, ...requirement.exceptions, ...sources.map((source) => formatLocator(source.locator)), ...rules.flatMap((rule) => { const details = projectAssessmentRuleDetails([requirement], rule); return [...details.qualifiers, ...details.investigationGoals]; }),
+    requirement.title, requirement.proposition, ...sources.map((source) => formatLocator(source.locator)), ...rules.flatMap((rule) => { const details = projectAssessmentRuleDetails([requirement], rule); return [...details.qualifiers, ...details.investigationGoals]; }),
   ].join(" ").toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()));
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);
@@ -154,7 +106,7 @@ function DocumentRules({ document, versionId, ruleSet }: {
       {filtered.length === 0 ? <p className="p-4 text-sm text-muted-foreground">{rows.length === 0 ? resolveAppMessage("pages.legalSources.activeRulesEmpty") : t("noResult")}</p> : (
         <div className="divide-y">
           {filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE).map(({ requirement, sources, rules }) => (
-            <article key={requirement.legalRequirementId} className="min-w-0 space-y-3 p-4 sm:p-5" data-testid="active-rule-mapping">
+            <article key={requirement.legalRequirementId} className="grid min-w-0 gap-3 p-4 md:grid-cols-2" data-testid="active-rule-mapping">
               <div className="min-w-0 space-y-2">
                 <Link className="block text-sm font-semibold text-primary underline-offset-4 hover:underline wrap-break-word" href={`/admin/legal-source-versions/${encodeURIComponent(versionId)}/documents/${encodeURIComponent(document.id)}`}>
                   {[...new Set(sources.map((source) => readableText(formatLocator(source.locator), [source.documentId, source.chunkId, source.contentSha256])).filter(Boolean))].join(" · ") || document.title}
@@ -162,11 +114,13 @@ function DocumentRules({ document, versionId, ruleSet }: {
                 <h4 className="font-medium wrap-break-word">{readableText(requirement.title, [requirement.legalRequirementId])}</h4>
               </div>
               <div className="min-w-0 space-y-3" data-testid="active-assessment-details">
-                <ComplianceCriteria requirement={requirement} />
-                <AssessmentRuleDetails details={{
-                  qualifiers: [...new Set(rules.flatMap((rule) => projectAssessmentRuleDetails([requirement], rule).qualifiers))],
-                  investigationGoals: [...new Set(rules.flatMap((rule) => projectAssessmentRuleDetails([requirement], rule).investigationGoals))],
-                }} />
+                <div className="divide-y space-y-3">
+                  {rules.map((rule) => (
+                    <div key={rule.assessmentRuleId} className="pb-3 last:pb-0">
+                      <AssessmentRuleDetails details={projectAssessmentRuleDetails([requirement], rule)} />
+                    </div>
+                  ))}
+                </div>
               </div>
             </article>
           ))}
