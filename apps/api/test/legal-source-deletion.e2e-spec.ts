@@ -14,7 +14,7 @@ import {
 } from "./support/auth-workspace-test-helpers.js";
 import { httpRequest, successBody } from "./support/http.js";
 
-describe("Legal Source hard deletion HTTP API (e2e)", () => {
+describe("Legal Source soft deletion HTTP API (e2e)", () => {
   let app: INestApplication;
   let prisma: PrismaClient;
   let adminToken: string;
@@ -68,6 +68,14 @@ describe("Legal Source hard deletion HTTP API (e2e)", () => {
         name: "HTTP deletion source",
       },
     });
+    // The archived parent retains its version identity but must not admit new catalogs.
+    const version = await prisma.legalSourceVersion.create({
+      data: {
+        legalSourceId: source.id,
+        version: `http-delete-version-${randomUUID()}`,
+        sourceManifest: {},
+      },
+    });
     const impactResponse = await httpRequest(app)
       .get(`/admin/legal-sources/${source.id}/deletion-impact`)
       .set("Authorization", `Bearer ${adminToken}`);
@@ -96,6 +104,18 @@ describe("Legal Source hard deletion HTTP API (e2e)", () => {
     }>(deletionResponse);
     expect(result.sourceId).toBe(source.id);
     expect(result.retainedAuditEvidence).toBe(true);
+    expect(
+      await prisma.legalSourceVersion.findUnique({ where: { id: version.id } }),
+    ).not.toBeNull();
+    const catalog = await httpRequest(app)
+      .post("/admin/legal-rule-catalog")
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({
+        version: `archived-catalog-${randomUUID()}`,
+        legalSourceVersionId: version.id,
+      });
+    expect(catalog.status).toBe(409);
+    expect(catalog.body.problem.code).toBe("LEGAL_RULE_SOURCE_INELIGIBLE");
     expect(
       await prisma.legalSource.count({
         where: { id: source.id, deletedAt: { not: null } },

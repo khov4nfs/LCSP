@@ -44,6 +44,7 @@ import { AuditWriterService } from "../../../../platform/audit/audit-writer.serv
 import { OutboxRepository } from "../../../../platform/outbox/outbox.repository.js";
 import { problemException } from "../../../../platform/http/filters/error.factory.js";
 import { acquireLegalSourceLifecycleLock } from "./legal-source.service.js";
+import { archiveCatalogsForLegalSource } from "../../../legal-rule-catalog/application/services/legal-rule-catalog.service.js";
 
 // Why: A cancellation request does not prove that native preparation has stopped.
 // How: Share the canonical unresolved set with catalog and preparation guards.
@@ -383,10 +384,13 @@ export class LegalSourceDeletionService {
               },
               data: { lifecycleState: ArtifactLifecycleState.INVALID },
             });
-            await tx.legalRuleCatalogVersion.updateMany({
-              where: { legalSourceVersionId: { in: ids }, deletedAt: null },
-              data: { deletedAt, updatedBy: input.actorId },
-            });
+            // Delegate catalog metadata writes to its canonical owner without opening a second transaction.
+            await archiveCatalogsForLegalSource(
+              tx,
+              ids,
+              deletedAt,
+              input.actorId,
+            );
             await tx.legalSource.update({
               where: { id: source.id },
               data: { deletedAt },
