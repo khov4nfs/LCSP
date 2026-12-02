@@ -5,13 +5,13 @@ import googleIcon from "@/public/assets/icons/google.svg";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
-// Canonical UI variants for Google account association outcome cards.
+// Local UI-only variants for Google account association outcome cards.
 export const ASSOCIATION_RESULT_VARIANTS = {
-  pending: "PENDING",
-  linked: "LINKED",
-  conflict: "CONFLICT",
-  cancelled: "CANCELLED",
-  error: "ERROR",
+  pending: "pending",
+  linked: "linked",
+  conflict: "conflict",
+  cancelled: "cancelled",
+  error: "error",
 } as const;
 
 export type AssociationResultVariant =
