@@ -762,6 +762,7 @@ for (const locale of ["en", "vi"] as const)
       repositoryCommit: "a".repeat(40),
     };
     const db = Object.assign(store.db, {
+      $queryRaw: () => Promise.resolve([1]),
       $transaction: (
         fn: (client: Prisma.TransactionClient) => Promise<unknown>,
       ) => Promise.resolve(fn(db as never)),
