@@ -142,15 +142,29 @@ function fixture() {
         ) ?? null,
       ),
     ),
-    updateMany: jest.fn(({ where, data }: {
-      where: { assessmentId: string; status: TestRun["status"]; leaseExpiresAt: { lte: Date } };
-      data: Partial<TestRun>;
-    }) => {
-      const expired = [...rows.values()].filter((row) => row.assessmentId === where.assessmentId &&
-        row.status === where.status && row.leaseExpiresAt && row.leaseExpiresAt <= where.leaseExpiresAt.lte);
-      for (const row of expired) Object.assign(row, data);
-      return Promise.resolve({ count: expired.length });
-    }),
+    updateMany: jest.fn(
+      ({
+        where,
+        data,
+      }: {
+        where: {
+          assessmentId: string;
+          status: TestRun["status"];
+          leaseExpiresAt: { lte: Date };
+        };
+        data: Partial<TestRun>;
+      }) => {
+        const expired = [...rows.values()].filter(
+          (row) =>
+            row.assessmentId === where.assessmentId &&
+            row.status === where.status &&
+            row.leaseExpiresAt &&
+            row.leaseExpiresAt <= where.leaseExpiresAt.lte,
+        );
+        for (const row of expired) Object.assign(row, data);
+        return Promise.resolve({ count: expired.length });
+      },
+    ),
     create: jest.fn(
       ({
         data,
@@ -403,11 +417,17 @@ describe("AssessmentDiscoveryRunService pre-scope authority", () => {
     const first = (await service.start(input)).run;
     await service.claim({ assessmentId, runId: first.runId, correlationId });
     rows.get(first.runId)!.leaseExpiresAt = new Date(0);
-    expect((await service.get({ ...input, runId: first.runId })).status).toBe(AssessmentDiscoveryRunStatus.FAILED);
+    expect((await service.get({ ...input, runId: first.runId })).status).toBe(
+      AssessmentDiscoveryRunStatus.FAILED,
+    );
     const second = (await service.start(request())).run;
     expect(second.runId).not.toBe(first.runId);
-    expect(rows.get(first.runId)?.status).toBe(AssessmentDiscoveryRunStatus.FAILED);
-    await expect(service.claim({ assessmentId, runId: first.runId, correlationId })).rejects.toThrow();
+    expect(rows.get(first.runId)?.status).toBe(
+      AssessmentDiscoveryRunStatus.FAILED,
+    );
+    await expect(
+      service.claim({ assessmentId, runId: first.runId, correlationId }),
+    ).rejects.toThrow();
   });
 
   it("settles only a current failed run and allows an owner to retry with a new request key", async () => {

@@ -389,10 +389,12 @@ export class AssessmentDiscoveryRunService {
       );
     }
     // Keep polling read-only while allowing the owner to retry a run with no live lease.
-    const expiredLease = row.status === AssessmentDiscoveryRunStatus.RUNNING &&
-      row.leaseExpiresAt && row.leaseExpiresAt <= new Date()
-      ? row.leaseExpiresAt
-      : null;
+    const expiredLease =
+      row.status === AssessmentDiscoveryRunStatus.RUNNING &&
+      row.leaseExpiresAt &&
+      row.leaseExpiresAt <= new Date()
+        ? row.leaseExpiresAt
+        : null;
     return assessmentDiscoveryRunViewSchema.parse({
       runId: row.runId,
       assessmentId: row.assessmentId,
@@ -407,7 +409,9 @@ export class AssessmentDiscoveryRunService {
       startedAt: row.startedAt?.toISOString() ?? null,
       completedAt: row.completedAt?.toISOString() ?? null,
       failedAt: (expiredLease ?? row.failedAt)?.toISOString() ?? null,
-      errorCode: expiredLease ? ASSESSMENT_DOMAIN_ERROR_CODES.EXECUTION_LEASE_INVALID : row.errorCode,
+      errorCode: expiredLease
+        ? ASSESSMENT_DOMAIN_ERROR_CODES.EXECUTION_LEASE_INVALID
+        : row.errorCode,
       discovery,
     });
   }
