@@ -1,5 +1,5 @@
 import { AGENT_EXECUTION_STATES } from "@lcsp/contracts";
-import { LEGAL_RULE_CATALOG_ERRORS, LEGAL_RULE_PREPARATION_STATES } from "@lcsp/contracts/legal-rule-catalog";
+import { LEGAL_RULE_CATALOG_ERRORS, LEGAL_RULE_VALIDATION_ISSUES, LEGAL_RULE_PREPARATION_STATES } from "@lcsp/contracts/legal-rule-catalog";
 
 /**
  * Utilities for formatting legal provisions, locators, and titles for UI display.
@@ -271,7 +271,19 @@ export function resolvePreparationFailureDetails({
     return {
       title: t("failureRuleRejectedTitle"),
       description: t("failureRuleRejectedDesc"),
-      guidance: t("failureRuleRejectedGuidance"),
+      guidance: t(
+        validation?.activity_kind === "SELECTED_RULE_VALIDATION" && validation.outcome === "REJECTED"
+          ? validation.issue_code === LEGAL_RULE_VALIDATION_ISSUES.SOURCE_REFERENCE_INVALID
+            ? "failureRejectedSourceGuidance"
+            : validation.issue_code === LEGAL_RULE_VALIDATION_ISSUES.REQUIREMENT_LINK_INVALID
+              ? "failureRejectedBindingGuidance"
+              : validation.issue_code === LEGAL_RULE_VALIDATION_ISSUES.APPLICABILITY_INVALID
+                ? "failureRejectedApplicabilityGuidance"
+                : validation.issue_code === LEGAL_RULE_VALIDATION_ISSUES.IDENTITY_INVALID || validation.issue_code === LEGAL_RULE_VALIDATION_ISSUES.OUTPUT_INVALID
+                  ? "failureRejectedStructureGuidance"
+                  : "failureRuleRejectedGuidance"
+          : "failureRuleRejectedGuidance",
+      ),
       technicalCode: failureCode ?? undefined,
     };
   }

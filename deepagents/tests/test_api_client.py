@@ -226,6 +226,7 @@ def test_selected_completion_logs_only_safe_paths_and_run_identity(client, statu
         status_code=status,
         error_code=code,
         validation_paths=[field],
+        issue_code=None,
     )
 
 
@@ -417,3 +418,16 @@ def test_get_official_source_snapshot_uses_query_params(client):
     assert mock_get.call_args.kwargs["params"] == {
         "snapshot_ref": "snapshot:LAW-TEST:abcd1234ef56"
     }
+
+
+@pytest.mark.parametrize("raw_code,expected", [("SOURCE_REFERENCE_INVALID", "SOURCE_REFERENCE_INVALID"), ("PRIVATE", None), ({"private": "value"}, None)])
+def test_selected_validation_preserves_only_allowlisted_issue_category(client, raw_code, expected):
+    response = httpx.Response(422, json={"ok": False, "problem": {
+        "code": SELECTED_RULE_INVALID_RESULT,
+        "meta": {"issueCode": raw_code},
+    }})
+    with patch("tools.common.capabilities.platform.api_client.httpx.post", return_value=response):
+        with pytest.raises(WorkerCallbackError) as caught:
+            client.validate_selected_rule_output("selected-run", {"analysis": "draft"})
+    assert caught.value.issue_code == expected
+    assert caught.value.issue_paths == ()

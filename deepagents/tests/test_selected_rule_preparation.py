@@ -613,3 +613,12 @@ def test_selected_draft_preview_projects_only_business_fields(monkeypatch):
     assert preview["requirements"] == [{"title": "Duty", "description": "Preserve user control", "points": ["A regulated system"]}]
     assert preview["rules"] == [{"title": "Control", "description": "Verify the safeguard", "points": ["Review approval path"]}]
     assert "PRIVATE_" not in str(preview)
+
+
+def test_repair_uses_safe_category_and_does_not_force_non_assessable_rules():
+    rejection = WorkerCallbackError("invalid output", status_code=422, error_code=SELECTED_RULE_INVALID_RESULT, issue_code="REQUIREMENT_LINK_INVALID")
+    feedback = selected_rule._repair_messages({"ruleId": "rule"}, {}, rejection)[-1]["content"]
+    assert "Check parent requirement and criterion bindings" in feedback
+    assert "NON_ASSESSABLE with a factual nonAssessableReason" in feedback
+    assert "LEGAL_REVIEW_REQUIRED" in feedback
+    assert "Preserve every sourced operative LegalRequirement" in feedback

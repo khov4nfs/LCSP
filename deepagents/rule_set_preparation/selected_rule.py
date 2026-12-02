@@ -222,7 +222,7 @@ def _draft_rejection(api: Any, run_id: str, output: dict[str, Any], attempt: int
             raise
         if (error.status_code, error.error_code) in SELECTED_RULE_OUTPUT_REJECTIONS:
             publish_agent_stream_event("CUSTOM_PROGRESS", status="FAILED", data={
-                "activity_kind": "SELECTED_RULE_VALIDATION", "selected_attempt": attempt, "outcome": "REJECTED", "durability": "DURABLE",
+                "activity_kind": "SELECTED_RULE_VALIDATION", "selected_attempt": attempt, "outcome": "REJECTED", "issue_code": error.issue_code, "durability": "DURABLE",
             })
             return error
         logger.warning("Selected rule draft validation inconclusive run_id=%s error_type=%s status_code=%s", run_id, type(error).__name__, error.status_code)
@@ -295,16 +295,28 @@ def _repair_messages(claim_input: dict[str, Any], draft: dict[str, Any], rejecti
     - Pure; builds the conversation for one extra model call.
     """
     paths = ", ".join(rejection.issue_paths) or "output"
+    # New API responses intentionally omit internal field paths. Use only the
+    # allowlisted issue category to give the repair pass actionable feedback.
+    category_guidance = {
+        "SOURCE_REFERENCE_INVALID": "Check exact pinned source references and account for each citation as an operative source or typed context relation.",
+        "REQUIREMENT_LINK_INVALID": "Check parent requirement and criterion bindings; do not link rules to non-assessable requirements.",
+        "IDENTITY_INVALID": "Check unique identities and their selected rule prefix.",
+        "APPLICABILITY_INVALID": "Check explicit applicability mode, conditions, logic and source support.",
+        "OUTPUT_INVALID": "Check the complete structured output, operative propositions, criteria and coverage consistency.",
+    }
+    guidance = category_guidance.get(rejection.issue_code, "")
     rule_id = claim_input.get("ruleId", "<ruleId>")
     feedback = (
-        f"The previous result was rejected by structural validation at: {paths}. "
+        f"The previous result was rejected by structural validation at: {paths}. {guidance} "
         "Return one corrected, complete result for the same selected rule. Change only what is needed to fix those fields and keep the legal analysis. "
         f"Invariants: every legalRequirementId, assessmentRuleId and relationId starts with \"{rule_id}:\"; every sourceRef is copied exactly from the supplied citations "
         "(documentId, locator, contentSha256) and operativeProposition sourceRefs are a subset of the requirement's sourceRefs; "
         "every sourceRef of a requirement is used by one of its operativePropositions or by a contextRelation (kind SCOPE for a lead-in or parent provision, toSourceRef set, toLegalRequirementId null) from that requirement, otherwise remove the citation; "
         "an AssessmentRule references only requirements returned in this result and never a NON_ASSESSABLE one; "
         "a COVERED_BY_ASSESSMENT_RULES requirement needs applicabilityConditions unless its explicit applicabilityMode is UNCONDITIONAL, which requires an empty condition list and source support. "
-        "If a requirement or rule cannot be supported by the pinned source, remove it instead of inventing content."
+        "Preserve every sourced operative LegalRequirement. If it has no system-verifiable aspect, use NON_ASSESSABLE with a factual nonAssessableReason and no AssessmentRule for that requirement. "
+        "If the legal scope or assessability cannot be resolved from the pinned source, declare LEGAL_REVIEW_REQUIRED rather than forcing a rule or claiming it is non-assessable. "
+        "Never invent legal obligations, sources or evidence to satisfy validation."
     )
     return [
         {"role": "user", "content": json.dumps(claim_input, ensure_ascii=False)},
@@ -438,7 +450,7 @@ def run_selected_rule_preparation(api: Any, run_id: str, *, model: Any | None = 
         if (scope_review or rejected_output) and (checked_attempt != attempt or settling):
             publish_agent_stream_event("CUSTOM_PROGRESS", status="FAILED", data={
                 "activity_kind": "SELECTED_RULE_VALIDATION", "selected_attempt": attempt,
-                "outcome": "REVIEW_REQUIRED" if scope_review else "REJECTED", "durability": "DURABLE",
+                "outcome": "REVIEW_REQUIRED" if scope_review else "REJECTED", "issue_code": error.issue_code if isinstance(error, WorkerCallbackError) else None, "durability": "DURABLE",
             })
         # Preserve authoritative rejection separately from model/infrastructure failure.
         failure_code = (SELECTED_RULE_SCOPE_REVIEW_REQUIRED if scope_review else

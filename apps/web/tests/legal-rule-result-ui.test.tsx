@@ -442,3 +442,14 @@ test("preparation distinguishes rejected legal drafts from model failures and la
   assert.equal(resolvePreparationFailureDetails({ ...input, events: [rejection, { eventType: "MODEL_CALL_FAILED", data: { error_type: "TerminalCredentialError" } }] })?.title, "failureCredentialTitle");
   assert.equal(resolvePreparationFailureDetails({ ...input, events: [rejection, { eventType: "CUSTOM_PROGRESS", data: { activity_kind: "SELECTED_RULE_VALIDATION", outcome: "PASSED" } }] })?.title, "failureGenericTitle");
 });
+
+
+test("rejected preparation displays the safe validation category, not an unsupported legal conclusion", async () => {
+  const { resolvePreparationFailureDetails } = await import("../src/features/admin/utils/legal-rule-formatter");
+  const { LEGAL_RULE_CATALOG_ERRORS, LEGAL_RULE_VALIDATION_ISSUES } = await import("@lcsp/contracts/legal-rule-catalog");
+  const input = { failureCode: LEGAL_RULE_CATALOG_ERRORS.RESULT_INVALID, executionState: "FAILED", t: (key: string) => key };
+  const event = (issue_code: string) => ({ eventType: "CUSTOM_PROGRESS", data: { activity_kind: "SELECTED_RULE_VALIDATION", outcome: "REJECTED", issue_code } });
+  assert.equal(resolvePreparationFailureDetails({ ...input, events: [event(LEGAL_RULE_VALIDATION_ISSUES.REQUIREMENT_LINK_INVALID)] })?.guidance, "failureRejectedBindingGuidance");
+  assert.equal(resolvePreparationFailureDetails({ ...input, events: [event(LEGAL_RULE_VALIDATION_ISSUES.SOURCE_REFERENCE_INVALID)] })?.guidance, "failureRejectedSourceGuidance");
+  assert.equal(resolvePreparationFailureDetails({ ...input, events: [event("private")] })?.guidance, "failureRuleRejectedGuidance");
+});

@@ -37,6 +37,10 @@ SELECTED_RULE_OUTPUT_REJECTIONS = {
     (400, SELECTED_RULE_INVALID_CALLBACK),
     (422, SELECTED_RULE_INVALID_RESULT),
 }
+_SELECTED_RULE_ISSUE_CODES = frozenset({
+    "OUTPUT_INVALID", "SOURCE_REFERENCE_INVALID", "REQUIREMENT_LINK_INVALID",
+    "IDENTITY_INVALID", "APPLICABILITY_INVALID",
+})
 _SELECTED_RULE_OUTPUT_PATH = re.compile(r"output(?:\.[A-Za-z][A-Za-z0-9]*|\.\d+)*", re.ASCII)
 
 _PRIVACY_FLAG_KEYS = {
@@ -61,12 +65,14 @@ class WorkerCallbackError(Exception):
         status_code: int | None = None,
         error_code: str | None = None,
         issue_paths: tuple[str, ...] = (),
+        issue_code: str | None = None,
     ) -> None:
         super().__init__(message)
         self.status_code = status_code
         self.error_code = error_code
         # Bounded structural field paths only; never submitted values.
         self.issue_paths = issue_paths
+        self.issue_code = issue_code if isinstance(issue_code, str) and issue_code in _SELECTED_RULE_ISSUE_CODES else None
         self.callback_client_error = (
             status_code is not None and 400 <= status_code < 500
         )
@@ -214,11 +220,12 @@ class WorkerApiClient:
                     if error_code:
                         message = f"{error_code}: {message}"
                     issue_paths: tuple[str, ...] = ()
+                    issue_code: str | None = None
                     if (
                         path in SELECTED_RULE_OUTPUT_PATHS
                         and (resp.status_code, error_code) in SELECTED_RULE_OUTPUT_REJECTIONS
                     ):
-                        issue_paths = self._log_selected_rule_rejection(resp, payload["preparationRunId"], cid, error_code)
+                        issue_paths, issue_code = self._log_selected_rule_rejection(resp, payload["preparationRunId"], cid, error_code)
                     if resp.status_code == 400 and error_code == "COMPLIANCE_RULE_SET_SUBMIT_REQUEST_INVALID" and path in (
                         InternalPath.COMPLIANCE_RULE_SET_VALIDATIONS,
                         InternalPath.COMPLIANCE_RULE_SET_SUBMISSIONS,
@@ -244,6 +251,7 @@ class WorkerApiClient:
                         status_code=resp.status_code,
                         error_code=error_code,
                         issue_paths=issue_paths,
+                        issue_code=issue_code,
                     )
 
                 if resp.status_code >= 500:
@@ -296,13 +304,13 @@ class WorkerApiClient:
         raise WorkerCallbackError(unexpected_error_message())
 
     @staticmethod
-    def _log_selected_rule_rejection(response: httpx.Response, run_id: str, correlation_id: str, error_code: str) -> tuple[str, ...]:
+    def _log_selected_rule_rejection(response: httpx.Response, run_id: str, correlation_id: str, error_code: str) -> tuple[tuple[str, ...], str | None]:
         """Business purpose: Identify rejected selected rule results across the worker and API.
 
         Business rules:
         - Include the known run identity, correlation and problem code; only bounded output field paths may enter diagnostics.
         Execution flow:
-        1. Read validation issue paths from the problem metadata.
+        1. Read allowlisted validation issue categories and legacy issue paths from problem metadata.
         2. Log the rejection and retain only paths matching the selected output shape.
         Failure cases:
         - Missing, oversized, or unrecognized metadata still yields a rejection event with an empty list of paths.
@@ -312,6 +320,8 @@ class WorkerApiClient:
         problem = response.json().get("problem")
         meta = problem.get("meta") if isinstance(problem, dict) else None
         issues = meta.get("issues") if isinstance(meta, dict) else None
+        raw_code = meta.get("issueCode") if isinstance(meta, dict) else None
+        issue_code = raw_code if isinstance(raw_code, str) and raw_code in _SELECTED_RULE_ISSUE_CODES else None
         fields = issues.split(",") if isinstance(issues, str) and len(issues) <= 2000 else []
         paths = [field for field in fields[:20] if _SELECTED_RULE_OUTPUT_PATH.fullmatch(field)]
         logger.warning(
@@ -321,8 +331,9 @@ class WorkerApiClient:
             status_code=response.status_code,
             error_code=error_code,
             validation_paths=paths,
+            issue_code=issue_code,
         )
-        return tuple(paths)
+        return tuple(paths), issue_code
 
     def _response_error_code(self, response) -> str | None:
         """Extract a typed error code from supported API/problem response shapes."""

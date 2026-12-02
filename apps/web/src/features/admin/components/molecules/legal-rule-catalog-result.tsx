@@ -450,7 +450,7 @@ export function LegalRuleResultDialog({
     : [];
   const previous = comparable.find((row) => row.id === compareId);
   // The historical generic failure code needs the selected run’s own persisted validation events.
-  const failureRunId = selected?.executionState === A.FAILED && selected.failureCode === "SELECTED_RULE_PREPARATION_FAILED" ? selected.preparationRunId : null;
+  const failureRunId = selected?.executionState === A.FAILED ? selected.preparationRunId : null;
   const failureHistory = usePreparationActivityHistory(failureRunId);
   const failureEvents = failureRunId ? mergePreparationEvents(failureRunId, ...(failureHistory.data?.pages.map((page) => page.events) ?? [])) : undefined;
   const latest = results[0];
