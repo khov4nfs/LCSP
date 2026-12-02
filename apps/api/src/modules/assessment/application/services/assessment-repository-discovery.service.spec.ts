@@ -728,11 +728,20 @@ describe("AssessmentRepositoryDiscoveryService", () => {
       offset: 0,
       limit: 1,
     });
-    expect(evidence).toEqual(expect.objectContaining({
-      total: 1,
-      nextOffset: null,
-      items: [{ path: "apps/api/model.ts", ranges: [{ rangeId: sha("3"), startLine: 4, endLine: 4, snippet: null }] }],
-    }));
+    expect(evidence).toEqual(
+      expect.objectContaining({
+        total: 1,
+        nextOffset: null,
+        items: [
+          {
+            path: "apps/api/model.ts",
+            ranges: [
+              { rangeId: sha("3"), startLine: 4, endLine: 4, snippet: null },
+            ],
+          },
+        ],
+      }),
+    );
   });
 
   it("fails closed when persisted payload no longer matches its immutable metadata", async () => {

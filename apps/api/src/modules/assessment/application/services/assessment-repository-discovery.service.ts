@@ -918,16 +918,21 @@ export class AssessmentRepositoryDiscoveryService {
         byPath.set(range.path, group);
       }
       const pages = [...byPath].flatMap(([path, ranges]) => {
-        ranges.sort((a, b) => a.startLine - b.startLine || a.endLine - b.endLine);
-        return Array.from({ length: Math.ceil(ranges.length / 20) }, (_, index) => ({
-          path,
-          ranges: ranges.slice(index * 20, index * 20 + 20).map((range) => ({
-            rangeId: range.rangeId,
-            startLine: range.startLine,
-            endLine: range.endLine,
-            snippet: range.snippet ?? null,
-          })),
-        }));
+        ranges.sort(
+          (a, b) => a.startLine - b.startLine || a.endLine - b.endLine,
+        );
+        return Array.from(
+          { length: Math.ceil(ranges.length / 20) },
+          (_, index) => ({
+            path,
+            ranges: ranges.slice(index * 20, index * 20 + 20).map((range) => ({
+              rangeId: range.rangeId,
+              startLine: range.startLine,
+              endLine: range.endLine,
+              snippet: range.snippet ?? null,
+            })),
+          }),
+        );
       });
       if (input.offset > pages.length) {
         throw problemException(
