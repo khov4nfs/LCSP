@@ -26,8 +26,8 @@ from model_policy import resolve_agent_model
 from provider_credentials import llm_provider_timeout_seconds
 from orchestration.graph_execution import agent_graph_config
 from orchestration.agent_stream import publish_agent_stream_event
-from runtime_instruction_bundle import runtime_instruction_snapshot
-from rule_set_preparation.semantic_verifier import REVIEW_PROMPT, REVIEW_SCHEMA, review_payload, verified_checks
+from runtime_instruction_bundle import runtime_instruction, runtime_instruction_snapshot
+from rule_set_preparation.semantic_verifier import REVIEW_SCHEMA, review_payload, verified_checks
 from tools.common.capabilities.platform.api_client import (
     SELECTED_RULE_OUTPUT_REJECTIONS, SELECTED_RULE_SCOPE_REVIEW_REQUIRED, WorkerCallbackError,
 )
@@ -287,7 +287,7 @@ def _verify_selected_semantics(pinned_input: dict[str, Any], output: dict[str, A
     if remaining <= 0:
         raise TimeoutError("Selected semantic verification deadline expired")
     reviewer = create_agent(
-        model=model, tools=[], system_prompt=REVIEW_PROMPT,
+        model=model, tools=[], system_prompt=runtime_instruction("preparation.semantic-review"),
         response_format=ToolStrategy(schema=REVIEW_SCHEMA, handle_errors=False),
         middleware=[AgentRoleMiddleware("rule-set-preparation"), AgentRunBudgetMiddleware(run_quotas={}), *MODEL_GOVERNANCE_MIDDLEWARE],
         checkpointer=False,

@@ -36,80 +36,43 @@ def test_unified_prep_preserves_phase_without_scope_modes(direct_draft):
     assert "Preserve each distinct duty" in prompt or "requirement/rule candidates" in prompt
 
 
-def test_semantic_validation_rejects_ungrounded_and_contradictory_rules():
-    base_rule = {
-        "legalRequirements": [
-            {
-                "legalRequirementId": "rule-1:req",
-                "coverage": {"state": "COVERED_BY_ASSESSMENT_RULES", "nonAssessableReason": None},
-            }
-        ],
-        "assessmentRules": [{"assessmentRuleId": "rule-1:rule"}],
+def test_explicit_unresolved_scope_still_requires_legal_review():
+    with pytest.raises(WorkerCallbackError) as exc:
+        _reject_unresolved_scope({
+            "legalRequirements": [{
+                "coverage": {"state": "NON_ASSESSABLE",
+                             "nonAssessableReason": "LEGAL_REVIEW_REQUIRED: missing material source"},
+            }],
+            "assessmentRules": [],
+        })
+    assert exc.value.error_code == SELECTED_RULE_SCOPE_REVIEW_REQUIRED
+
+
+@pytest.mark.parametrize("verdict,accepted", [
+    ("UNGROUNDED", False), ("CONTRADICTORY", False),
+    ("UNCERTAIN", False), ("GROUNDED", True),
+])
+def test_independent_semantic_validation_rejects_ungrounded_and_contradictory_rules(verdict, accepted):
+    from rule_set_preparation.semantic_verifier import verified_checks
+
+    ref = {"documentId": "doc", "locator": "art-1", "contentSha256": "a" * 64}
+    draft = {
+        "legalRequirements": [{
+            "legalRequirementId": "req",
+            "coverage": {"state": "COVERED_BY_ASSESSMENT_RULES"},
+            "sourceRefs": [ref],
+        }],
+        "assessmentRules": [{"assessmentRuleId": "rule", "legalRequirementIds": ["req"]}],
     }
-    with pytest.raises(WorkerCallbackError) as exc:
-        _reject_unresolved_scope(base_rule)
-    assert exc.value.error_code == SELECTED_RULE_SCOPE_REVIEW_REQUIRED
-
-    with pytest.raises(WorkerCallbackError) as exc:
-        _reject_unresolved_scope(
-            {
-                **base_rule,
-                "semanticValidation": {
-                    "status": "PASSED",
-                    "verifier": "DEEP_AGENT_SEMANTIC_VALIDATOR",
-                    "checks": [
-                        {
-                            "assessmentRuleId": "rule-1:rule",
-                            "legalRequirementId": "rule-1:req",
-                            "verdict": "UNGROUNDED",
-                            "rationale": "Logging requirement does not require Kubernetes.",
-                            "sourceRefs": [{"documentId": "doc", "locator": "art-1", "contentSha256": "a" * 64}],
-                        }
-                    ],
-                },
-            }
-        )
-    assert exc.value.error_code == SELECTED_RULE_SCOPE_REVIEW_REQUIRED
-
-    with pytest.raises(WorkerCallbackError) as exc:
-        _reject_unresolved_scope(
-            {
-                **base_rule,
-                "semanticValidation": {
-                    "status": "PASSED",
-                    "verifier": "DEEP_AGENT_SEMANTIC_VALIDATOR",
-                    "checks": [
-                        {
-                            "assessmentRuleId": "rule-1:rule",
-                            "legalRequirementId": "rule-1:req",
-                            "verdict": "CONTRADICTORY",
-                            "rationale": "Source prohibits action; rule mandates it.",
-                            "sourceRefs": [{"documentId": "doc", "locator": "art-1", "contentSha256": "a" * 64}],
-                        }
-                    ],
-                },
-            }
-        )
-    assert exc.value.error_code == SELECTED_RULE_SCOPE_REVIEW_REQUIRED
-
-    _reject_unresolved_scope(
-        {
-            **base_rule,
-            "semanticValidation": {
-                "status": "PASSED",
-                "verifier": "DEEP_AGENT_SEMANTIC_VALIDATOR",
-                "checks": [
-                    {
-                        "assessmentRuleId": "rule-1:rule",
-                        "legalRequirementId": "rule-1:req",
-                        "verdict": "GROUNDED",
-                        "rationale": "Criterion directly verifies the cited logging duty.",
-                        "sourceRefs": [{"documentId": "doc", "locator": "art-1", "contentSha256": "a" * 64}],
-                    }
-                ],
-            },
-        }
-    )
+    check = {"assessmentRuleId": "rule", "legalRequirementId": "req",
+             "verdict": verdict, "rationale": "Independent verification", "sourceRefs": [ref]}
+    review = {
+        "decision": "APPROVED",
+        "requirements": [{"legalRequirementId": "req", "coverage": "COVERED_BY_ASSESSMENT_RULES",
+                          "rationale": "Independent classification", "sourceRefs": [ref]}],
+        "checks": [check],
+    }
+    assert verified_checks({"citations": [ref]}, draft, review) == ([check] if accepted else None)
 
 
 def test_preparation_skill_catalog_contains_only_allowlisted_local_skills():
