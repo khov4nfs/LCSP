@@ -194,12 +194,12 @@ function LegalSourceVersionWorkspace({ versionId }: { versionId: string }) {
           ["build", "pages.legalSources.buildRulesTab"],
           ["results", "pages.legalSources.resultsTab"],
         ] as const).map(([value, label]) => (
-          <Button key={value} type="button" variant="ghost" aria-pressed={tab === value} aria-controls={`source-version-${value}`} onClick={() => {
+          <button key={value} type="button" aria-pressed={tab === value} aria-controls={`source-version-${value}`} onClick={() => {
             if (value === "build") setBuildVisited(true);
             setTab(value);
-          }} className={`h-10 rounded-none border-b-2 px-4 ${tab === value ? "border-primary font-semibold text-primary" : "border-transparent text-muted-foreground"}`}>
+          }} className={`-mb-px inline-flex h-10 items-center justify-center border-b-2 bg-transparent px-4 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${tab === value ? "border-b-primary font-semibold text-primary" : "border-b-transparent text-muted-foreground hover:text-foreground"}`}>
             {t(label)}
-          </Button>
+          </button>
         ))}
       </div>
       <section id="source-version-documents" hidden={tab !== "documents"} className="space-y-4">
