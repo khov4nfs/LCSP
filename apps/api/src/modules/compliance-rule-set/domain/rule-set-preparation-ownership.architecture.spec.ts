@@ -82,9 +82,15 @@ describe("Rule Set Preparation ownership", () => {
       ),
       "utf8",
     );
-    expect(cleanup).toMatch(/ruleSetPreparationRun\.deleteMany/u);
+    // LCSP-431: retiring source authority must preserve every preparation and rule row.
+    // Assert the archive write and reject all direct destructive or preparation lifecycle writes.
+    expect(cleanup).toMatch(/legalSource\.update\(/u);
+    expect(cleanup).toMatch(/archiveCatalogsForLegalSource\(/u);
     expect(cleanup).not.toMatch(
-      /ruleSetPreparationRun\.(?:create|update|upsert)|new StartRuleSetPreparationCommand/u,
+      /\.(?:delete|deleteMany)\(|ruleSetPreparationRun\.(?:create|update|upsert)|new StartRuleSetPreparationCommand/u,
+    );
+    expect(cleanup).not.toMatch(
+      /legalRuleCatalogVersion\.(?:create|update|upsert)/u,
     );
     const activation = readFileSync(
       join(

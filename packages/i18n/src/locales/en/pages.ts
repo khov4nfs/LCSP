@@ -4306,15 +4306,15 @@ export const enPages = {
     submittingDocument: "Adding document…",
     copySha256: "Copy SHA-256",
     copySuccess: "SHA-256 copied.",
-    permanentDelete: "Permanently delete source",
-    permanentDeleteTitle: "Permanently delete this Legal Source?",
+    permanentDelete: "Archive source",
+    permanentDeleteTitle: "Archive this Legal Source?",
     permanentDeleteDescription:
-      "This permanently deletes {name}, all of its versions, associated preparation history, and generated Rule Sets. Assessment or Final Report references will block deletion. This action cannot be undone.",
+      "This removes {name} from active use. All versions, original documents, preparation history, rules, and assessment references will be retained for traceability. Unsettled work must finish before archiving.",
     loadingDeletionImpact: "Checking deletion impact…",
     deletionImpactFailed:
       "Deletion impact could not be loaded. Try again before deleting.",
     deletionCascadeSummary:
-      "This will delete {versions} version(s), {preparations} preparation run(s), and {ruleSets} generated Rule Set version(s), along with owned documents and derived data.",
+      "This archives the source and retains {versions} version(s), {preparations} preparation run(s), and {ruleSets} generated Rule Set version(s), including original documents and derived data.",
     deletionBlockers: "Deletion blockers",
     confirmSourceSlug: "Type the Legal Source slug to confirm",
     deleteSlugMismatch: "Enter the exact source slug shown above.",
@@ -4322,7 +4322,7 @@ export const enPages = {
     deletionReasonText: "Reason details",
     deletionReasonRequired: "A deletion reason is required.",
     deletingSource: "Deleting source…",
-    confirmPermanentDelete: "Permanently delete",
+    confirmPermanentDelete: "Archive source",
     deletionReasons: {
       duplicateSource: "Duplicate source",
       sourceScopeRetired: "Source scope retired",

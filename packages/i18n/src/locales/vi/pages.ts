@@ -4331,15 +4331,15 @@ export const viPages = {
     submittingDocument: "Đang thêm tài liệu…",
     copySha256: "Sao chép SHA-256",
     copySuccess: "Đã sao chép SHA-256.",
-    permanentDelete: "Xóa vĩnh viễn nguồn",
-    permanentDeleteTitle: "Xóa vĩnh viễn Nguồn pháp lý này?",
+    permanentDelete: "Lưu trữ nguồn",
+    permanentDeleteTitle: "Lưu trữ nguồn pháp lý này?",
     permanentDeleteDescription:
-      "Thao tác này sẽ xóa vĩnh viễn {name}, tất cả phiên bản, lịch sử chuẩn bị liên quan và Bộ quy tắc được tạo. Tham chiếu Đánh giá hoặc Báo cáo cuối cùng sẽ chặn việc xóa. Không thể hoàn tác.",
+      "Thao tác này ngừng sử dụng {name}. Tất cả phiên bản, tài liệu gốc, lịch sử chuẩn bị, quy tắc và tham chiếu đánh giá vẫn được giữ để truy vết. Công việc chưa hoàn tất phải được xử lý trước khi lưu trữ.",
     loadingDeletionImpact: "Đang kiểm tra ảnh hưởng của việc xóa…",
     deletionImpactFailed:
       "Không thể tải ảnh hưởng của việc xóa. Hãy thử lại trước khi xóa.",
     deletionCascadeSummary:
-      "Thao tác sẽ xóa {versions} phiên bản, {preparations} lượt chuẩn bị và {ruleSets} phiên bản Bộ quy tắc được tạo, cùng tài liệu và dữ liệu dẫn xuất thuộc nguồn.",
+      "Nguồn được lưu trữ và giữ lại {versions} phiên bản, {preparations} lượt chuẩn bị, {ruleSets} phiên bản Bộ quy tắc, cùng tài liệu gốc và dữ liệu dẫn xuất.",
     deletionBlockers: "Các điều kiện đang chặn xóa",
     confirmSourceSlug: "Nhập mã định danh của Nguồn pháp lý để xác nhận",
     deleteSlugMismatch: "Nhập chính xác mã định danh nguồn được hiển thị.",
@@ -4347,7 +4347,7 @@ export const viPages = {
     deletionReasonText: "Chi tiết lý do",
     deletionReasonRequired: "Cần cung cấp lý do xóa.",
     deletingSource: "Đang xóa nguồn…",
-    confirmPermanentDelete: "Xóa vĩnh viễn",
+    confirmPermanentDelete: "Lưu trữ nguồn",
     deletionReasons: {
       duplicateSource: "Nguồn trùng lặp",
       sourceScopeRetired: "Phạm vi nguồn đã ngừng",

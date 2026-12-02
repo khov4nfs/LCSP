@@ -4,7 +4,7 @@ import { formatLocaleDateTimeWithYear } from "@/lib/date-format";
 import { LEGAL_SOURCE_LIFECYCLE_STATUSES } from "@lcsp/contracts/legal-source";
 
 /**
- * Business purpose: Make permanent deletion scope, protected references and retained evidence reviewable.
+ * Business purpose: Make archival scope, outstanding work and retained evidence reviewable.
  * Business rules: Counts and blockers are server snapshot facts; this preview never grants deletion authority.
  * Execution flow:
  * 1. Display cascade counts, active versions, protected assessment references and retained snapshots.

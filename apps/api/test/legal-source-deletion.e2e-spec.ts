@@ -14,7 +14,7 @@ import {
 } from "./support/auth-workspace-test-helpers.js";
 import { httpRequest, successBody } from "./support/http.js";
 
-describe("Legal Source hard deletion HTTP API (e2e)", () => {
+describe("Legal Source soft deletion HTTP API (e2e)", () => {
   let app: INestApplication;
   let prisma: PrismaClient;
   let adminToken: string;
@@ -61,11 +61,19 @@ describe("Legal Source hard deletion HTTP API (e2e)", () => {
     });
   });
 
-  it("deletes a source through authenticated HTTP and retains its receipt", async () => {
+  it("archives a source through authenticated HTTP and retains its receipt", async () => {
     const source = await prisma.legalSource.create({
       data: {
         slug: `http-delete-${randomUUID()}`,
         name: "HTTP deletion source",
+      },
+    });
+    // The archived parent retains its version identity but must not admit new catalogs.
+    const version = await prisma.legalSourceVersion.create({
+      data: {
+        legalSourceId: source.id,
+        version: `http-delete-version-${randomUUID()}`,
+        sourceManifest: {},
       },
     });
     const impactResponse = await httpRequest(app)
@@ -96,9 +104,23 @@ describe("Legal Source hard deletion HTTP API (e2e)", () => {
     }>(deletionResponse);
     expect(result.sourceId).toBe(source.id);
     expect(result.retainedAuditEvidence).toBe(true);
-    expect(await prisma.legalSource.count({ where: { id: source.id } })).toBe(
-      0,
-    );
+    expect(
+      await prisma.legalSourceVersion.findUnique({ where: { id: version.id } }),
+    ).not.toBeNull();
+    const catalog = await httpRequest(app)
+      .post("/admin/legal-rule-catalog")
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({
+        version: `archived-catalog-${randomUUID()}`,
+        legalSourceVersionId: version.id,
+      });
+    expect(catalog.status).toBe(409);
+    expect(catalog.body.problem.code).toBe("LEGAL_RULE_SOURCE_INELIGIBLE");
+    expect(
+      await prisma.legalSource.count({
+        where: { id: source.id, deletedAt: { not: null } },
+      }),
+    ).toBe(1);
     expect(
       await prisma.legalSourceDeletionReceipt.count({
         where: { id: result.deletionReceiptId, actorId: adminId },

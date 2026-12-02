@@ -362,7 +362,7 @@ database(
       ).toBe(rulesBefore);
     });
 
-    it("protects catalog source pins in the existing deletion preview before any model work", async () => {
+    it("allows source archival while retaining catalog source pins before any model work", async () => {
       const source = await db.legalSourceVersion.findUniqueOrThrow({
         where: { id: sourceId },
       });
@@ -376,8 +376,8 @@ database(
         source.legalSourceId!,
         randomUUID(),
       );
-      expect(impact.eligibility.eligibleAtSnapshot).toBe(false);
-      expect(impact.eligibility.blockers).toContain(
+      expect(impact.eligibility.eligibleAtSnapshot).toBe(true);
+      expect(impact.eligibility.blockers).not.toContain(
         LEGAL_SOURCE_DELETION_BLOCKERS.catalogReferenceExists,
       );
     });

@@ -41,7 +41,7 @@
   officialProvenance: "Xuất xứ nguồn chính thức",
   provenanceMissing:
     "API quản lý chưa cung cấp số văn bản, cơ quan ban hành, mốc ngày đối chiếu và phê duyệt pháp lý. Không coi tài liệu này là căn cứ pháp lý đã xác minh.",
-  impact: "Phạm vi xóa",
+  impact: "Phạm vi lưu trữ",
   preflight:
     "Chỉ là bản xem trước. Máy chủ kiểm tra lại quyền, tham chiếu, lưu giữ và bản chụp trong giao dịch xóa.",
   snapshot: "Thời điểm tạo bản chụp",
@@ -51,10 +51,10 @@
   ruleSets: "Phiên bản bộ quy tắc",
   preparations: "Lượt chuẩn bị",
   snapshots: "Bản chụp độc lập được giữ lại",
-  auditPreserved: "Bằng chứng kiểm toán được giữ lại.",
-  deleted: "Đã xóa nguồn luật",
-  receipt: "Biên nhận xóa",
-  deletedAt: "Thời điểm xóa",
+  auditPreserved: "Tài liệu, quy tắc, lịch sử chuẩn bị và bằng chứng kiểm toán được giữ lại.",
+  deleted: "Đã lưu trữ nguồn luật",
+  receipt: "Biên nhận lưu trữ",
+  deletedAt: "Thời điểm lưu trữ",
   returnToSources: "Quay lại danh sách nguồn luật",
   stale: "Trạng thái có thể đã thay đổi. Làm mới trước khi tiếp tục.",
   activationContext:

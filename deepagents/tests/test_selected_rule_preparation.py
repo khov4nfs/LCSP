@@ -88,14 +88,20 @@ def runtime_assets(tmp_path, monkeypatch):
     source = tmp_path / "instructions/vi"
     source.mkdir(parents=True)
     (source / "preparation-selected.md").write_text("Hướng dẫn gốc", encoding="utf-8")
+    (source / "preparation-semantic-review.md").write_text("Kiểm chứng độc lập", encoding="utf-8")
+    (candidate / "preparation.semantic-review.txt").write_text("Independent reviewer fixture", encoding="utf-8")
     (tmp_path / "instructions/inventory.json").write_text(json.dumps({
         "schemaVersion": "LCSP_EN_RUNTIME_BUNDLE_V1",
         "bundleId": "test-live-instructions",
-        "requiredSourceIds": ["preparation.selected"],
+        "requiredSourceIds": ["preparation.selected", "preparation.semantic-review"],
         "entries": [{
             "sourceId": "preparation.selected",
             "vietnameseSourcePath": "instructions/vi/preparation-selected.md",
             "englishCandidatePath": "instructions/candidates/r1/preparation.selected.txt",
+        }, {
+            "sourceId": "preparation.semantic-review",
+            "vietnameseSourcePath": "instructions/vi/preparation-semantic-review.md",
+            "englishCandidatePath": "instructions/candidates/r1/preparation.semantic-review.txt",
         }],
     }), encoding="utf-8")
     instructions.clear_runtime_bundle_cache()
@@ -630,7 +636,7 @@ def test_repair_uses_safe_category_and_does_not_force_non_assessable_rules():
     ("APPROVED", "NON_ASSESSABLE", "FAILED"),
 ])
 def test_independent_review_overrides_author_self_attestation(runtime_assets, monkeypatch, decision, coverage, expected):
-    from rule_set_preparation.semantic_verifier import REVIEW_PROMPT
+    review_prompt = (runtime_assets.parent / "preparation.semantic-review.txt").read_text(encoding="utf-8")
 
     api = SelectedFixtureApi()
     original_claim = api.claim_selected_rule_preparation
@@ -656,13 +662,13 @@ def test_independent_review_overrides_author_self_attestation(runtime_assets, mo
         return SimpleNamespace(prompt=kwargs["system_prompt"])
     async def invoke(agent, payload, timeout=None):
         calls.append((agent.prompt, payload))
-        return {"structured_response": review if agent.prompt == REVIEW_PROMPT else draft}
+        return {"structured_response": review if agent.prompt == review_prompt else draft}
     monkeypatch.setattr(selected_rule, "create_agent", create)
     monkeypatch.setattr(selected_rule, "_invoke_selected_rule", invoke)
     result = selected_rule.run_selected_rule_preparation(api, "semantic", model=object())
     assert result["state"] == expected
     assert len(calls) == 2
-    assert calls[1][0] == REVIEW_PROMPT
+    assert calls[1][0] == review_prompt
     reviewer_input = calls[1][1]["messages"][0]["content"]
     assert "AUTHOR_ANALYSIS" not in reviewer_input and "AUTHOR_SELF_ATTESTATION" not in reviewer_input
     assert "Pinned legal provision" in reviewer_input

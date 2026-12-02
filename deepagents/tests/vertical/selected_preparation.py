@@ -184,14 +184,20 @@ def main():
         vi_source = Path(directory, "instructions/vi/preparation-selected.md")
         vi_source.parent.mkdir(parents=True, exist_ok=True)
         vi_source.write_text("Nguồn hướng dẫn tiếng Việt", encoding="utf-8")
+        (vi_source.parent / "preparation-semantic-review.md").write_text("Kiểm chứng độc lập", encoding="utf-8")
+        (asset.parent / "preparation.semantic-review.txt").write_text("Independent reviewer fixture", encoding="utf-8")
         (Path(directory) / "instructions/inventory.json").write_text(json.dumps({
             "schemaVersion": "LCSP_EN_RUNTIME_BUNDLE_V1",
             "bundleId": "selected-vertical-fixture",
-            "requiredSourceIds": ["preparation.selected"],
+            "requiredSourceIds": ["preparation.selected", "preparation.semantic-review"],
             "entries": [{
                 "sourceId": "preparation.selected",
                 "vietnameseSourcePath": "instructions/vi/preparation-selected.md",
                 "englishCandidatePath": "instructions/candidates/r1/preparation.selected.txt",
+            }, {
+                "sourceId": "preparation.semantic-review",
+                "vietnameseSourcePath": "instructions/vi/preparation-semantic-review.md",
+                "englishCandidatePath": "instructions/candidates/r1/preparation.semantic-review.txt",
             }],
         }), encoding="utf-8")
         instructions.clear_runtime_bundle_cache()

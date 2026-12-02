@@ -159,6 +159,8 @@ export class LegalSourceManagementService {
    */
   async listSources(): Promise<LegalSourceList> {
     const sources = await this.prisma.legalSource.findMany({
+      // Archived sources remain stored but are not operational list entries.
+      where: { deletedAt: null },
       orderBy: { createdAt: "asc" },
       include: { versions: { include: VERSION_INCLUDE } },
     });
@@ -187,7 +189,7 @@ export class LegalSourceManagementService {
     correlationId: string,
   ): Promise<LegalSourceDetail> {
     const source = await this.prisma.legalSource.findUnique({
-      where: { id: sourceId },
+      where: { id: sourceId, deletedAt: null },
       include: { versions: { include: VERSION_INCLUDE } },
     });
     if (!source) throw this.notFound(correlationId);
@@ -294,7 +296,7 @@ export class LegalSourceManagementService {
     // Invariant: A rejected or audit-failed change cannot leave an updated source row.
     await this.prisma.$transaction(async (tx) => {
       const existing = await tx.legalSource.findUnique({
-        where: { id: input.sourceId },
+        where: { id: input.sourceId, deletedAt: null },
         select: { id: true },
       });
       if (!existing) throw this.notFound(input.correlationId);
@@ -307,7 +309,7 @@ export class LegalSourceManagementService {
           : {}),
       };
       await tx.legalSource.update({
-        where: { id: input.sourceId },
+        where: { id: input.sourceId, deletedAt: null },
         data: changes,
       });
       await this.audit.writeInTx(
@@ -355,7 +357,7 @@ export class LegalSourceManagementService {
   }): Promise<LegalSourceVersionDetail> {
     const versionId = await this.prisma.$transaction(async (tx) => {
       const locked = await tx.$queryRaw<Array<{ id: string; slug: string }>>(
-        Prisma.sql`SELECT id, slug FROM "LegalSource" WHERE id = ${input.sourceId} FOR UPDATE`,
+        Prisma.sql`SELECT id, slug FROM "LegalSource" WHERE id = ${input.sourceId} AND "deletedAt" IS NULL FOR UPDATE`,
       );
       if (!locked[0]) throw this.notFound(input.correlationId);
       const draft = await tx.legalSourceVersion.findFirst({
