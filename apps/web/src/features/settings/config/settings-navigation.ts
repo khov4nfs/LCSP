@@ -20,7 +20,12 @@ export const settingsNavigationItems: SettingsNavigationItem[] = [
   {
     id: SETTINGS_SECTION_IDS.account,
     labelKey: "pages.workspace.settingsHub.sections.account",
-    keywords: ["email", "password", "mfa", "authenticator", "sessions", "oauth", "recovery"],
+    keywords: ["sessions", "oauth", "google", "linked", "devices"],
+  },
+  {
+    id: SETTINGS_SECTION_IDS.security,
+    labelKey: "pages.workspace.settingsHub.sections.security",
+    keywords: ["email", "password", "mfa", "authenticator", "recovery", "2fa"],
   },
   {
     id: SETTINGS_SECTION_IDS.privacy,

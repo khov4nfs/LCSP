@@ -169,6 +169,25 @@ test("OAuth callback normalizes outcomes: success, already_linked, cancelled, fa
       resAlreadyLinked.headers.get("location") ?? "",
       /oauth_link=already_linked/,
     );
+
+    // 6. Conflict when upstream returns 409 on direct link callback
+    globalThis.fetch = async () =>
+      Response.json(
+        { ok: false, problem: { status: 409, code: "OAUTH_ACCOUNT_CONFLICT" } },
+        { status: 409 },
+      );
+    const reqConflict = new NextRequest(
+      "http://localhost/api/auth/oauth/link/callback/google?state=valid-state&code=good-code",
+      { headers: { cookie: sessionCookie } },
+    );
+    const resConflict = await linkCallback(reqConflict, {
+      params: Promise.resolve({ provider: "google" }),
+    });
+    assert.equal(resConflict.status, 307);
+    assert.match(
+      resConflict.headers.get("location") ?? "",
+      /oauth_link=conflict/,
+    );
   } finally {
     globalThis.fetch = originalFetch;
   }

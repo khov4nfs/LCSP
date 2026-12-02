@@ -53,6 +53,7 @@ export class GetOAuthIdentitiesHandler implements IQueryHandler<GetOAuthIdentiti
       identities: identities.map((identity) => ({
         id: identity.id,
         provider: identity.provider,
+        provider_email: identity.providerEmail ?? null,
         linked_at: new Date(identity.createdAt).toISOString(),
       })),
     };

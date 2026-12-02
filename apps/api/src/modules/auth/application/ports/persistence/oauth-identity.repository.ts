@@ -14,5 +14,6 @@ export interface OAuthIdentityRepository {
     provider: string,
     providerAccountId: string,
     userId: string,
+    providerEmail?: string | null,
   ): Promise<OAuthIdentity>;
 }

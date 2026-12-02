@@ -1,19 +1,24 @@
 "use client";
 
+import { useState } from "react";
 import { resolveMessage } from "@lcsp/i18n";
 import { useHydrated } from "@/components/hooks/use-hydrated";
 import { Separator } from "@/components/ui/separator";
 import { useAuthSettingsProfileQuery } from "@/lib/api/auth-queries";
-import { AccountEmailSection } from "./account-email-section";
-import { AccountMfaSection } from "./account-mfa-section";
 import { AccountOAuthSection } from "./account-oauth-section";
 import { SessionSettingsSection } from "./session-settings-section";
 import type { AccountSecurityProps } from "../../types/account-security.types";
 
+/**
+ * Account tab panel matching Figma 30 (Sessions + Linked identities) and Figma 118 (full-pane Google linking).
+ */
 export function AccountSettingsPanel(props: AccountSecurityProps) {
   const query = useAuthSettingsProfileQuery();
   const hydrated = useHydrated();
   const profile = hydrated ? query.data : undefined;
+  // Why: When Figma 118 Link Google flow is active, hide Sessions so the link panel owns the right pane.
+  const [isGoogleLinkFlowActive, setIsGoogleLinkFlowActive] = useState(false);
+
   return (
     <div
       data-component="AccountSettingsPanel"
@@ -37,21 +42,12 @@ export function AccountSettingsPanel(props: AccountSecurityProps) {
       ) : null}
       {profile ? (
         <>
-          <AccountEmailSection
-            key={`email-${profile.user_id}`}
-            profile={profile}
-            readFailed={query.isError}
-            {...props}
-          />
-          <Separator />
-          <AccountMfaSection
-            key={`mfa-${profile.user_id}`}
-            profile={profile}
-            readFailed={query.isError}
-            readVersion={query.dataUpdatedAt}
-            {...props}
-          />
-          <Separator />
+          {!isGoogleLinkFlowActive ? (
+            <>
+              <SessionSettingsSection {...props} />
+              <Separator />
+            </>
+          ) : null}
           <AccountOAuthSection
             key={`oauth-${profile.user_id}`}
             profile={profile}
@@ -59,11 +55,12 @@ export function AccountSettingsPanel(props: AccountSecurityProps) {
             onReauthenticate={props.onReauthenticate}
             oauthLinkResult={props.oauthLinkResult}
             onDismissResult={props.onDismissResult}
+            onLinkFlowActiveChange={setIsGoogleLinkFlowActive}
           />
-          <Separator />
         </>
+      ) : !isGoogleLinkFlowActive ? (
+        <SessionSettingsSection {...props} />
       ) : null}
-      <SessionSettingsSection {...props} />
     </div>
   );
 }

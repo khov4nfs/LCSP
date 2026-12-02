@@ -168,6 +168,7 @@ export class OAuthLinkCallbackHandler implements ICommandHandler<OAuthLinkCallba
         oauthState.provider,
         claims.providerAccountId,
         command.userId,
+        claims.email,
       );
 
       if (persistedIdentity.userId !== command.userId) {

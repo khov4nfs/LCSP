@@ -172,6 +172,7 @@ export function mapOAuthIdentityRecord(record: AuthRecord): OAuthIdentity {
       authRecordMetadataString(record, "providerAccountId"),
       "OAuth provider account ID",
     ),
+    providerEmail: authRecordMetadataString(record, "providerEmail"),
     createdAt: record.createdAt.getTime(),
   });
 }
