@@ -194,7 +194,7 @@ test("validates email policy, saves through OTP and password challenges, and per
 }) => {
   const { state, errors } = await setup(page, true);
   state.requireProofs = true;
-  await page.goto("/workspace/settings?section=account");
+  await page.goto("/workspace/settings?section=security");
   const section = emailSection(page);
   await expect(
     page.getByRole("button", { name: "Refresh account information" }),
@@ -246,7 +246,7 @@ test("keeps drafts on rejected or mismatched writes and cancellation", async ({
   page,
 }) => {
   const { state } = await setup(page);
-  await page.goto("/workspace/settings?section=account");
+  await page.goto("/workspace/settings?section=security");
   const section = emailSection(page);
   await section
     .getByLabel("Recovery email", { exact: true })
@@ -290,7 +290,7 @@ test("failed confirmation read keeps the email draft and reload confirms without
 }) => {
   const { state } = await setup(page);
   state.failAfterWrite = true;
-  await page.goto("/workspace/settings?section=account");
+  await page.goto("/workspace/settings?section=security");
   const section = emailSection(page);
   await section
     .getByLabel("Recovery email", { exact: true })
@@ -316,7 +316,7 @@ test("enrolls inline, validates OTP, confirms enabled state and clears codes aft
   page,
 }) => {
   const { state, errors } = await setup(page);
-  await page.goto("/workspace/settings?section=account");
+  await page.goto("/workspace/settings?section=security");
   const section = mfaSection(page);
   await section
     .getByRole("button", { name: "Set up authenticator", exact: true })
@@ -351,7 +351,7 @@ test("disable cancellation is safe and confirmed disable completes both proofs",
 }) => {
   const { state, errors } = await setup(page, true);
   state.requireProofs = true;
-  await page.goto("/workspace/settings?section=account");
+  await page.goto("/workspace/settings?section=security");
   await page
     .getByRole("button", {
       name: "Disable two-factor authentication",
@@ -389,7 +389,7 @@ test("regenerates only after confirmation, audits downloads and discards codes o
 }) => {
   const { state, errors } = await setup(page, true);
   state.requireProofs = true;
-  await page.goto("/workspace/settings?section=account");
+  await page.goto("/workspace/settings?section=security");
   await confirm(page, "Generate new recovery codes");
   await otp(page);
   await password(page);
@@ -413,7 +413,7 @@ test("ambiguous recovery write is never retried and requires refresh", async ({
 }) => {
   const { state } = await setup(page, true);
   state.ambiguousBatch = true;
-  await page.goto("/workspace/settings?section=account");
+  await page.goto("/workspace/settings?section=security");
   await confirm(page, "Generate new recovery codes");
   await expect(mfaSection(page).getByRole("alert")).toContainText(
     "Could not confirm the result",
@@ -440,7 +440,7 @@ test("malformed successful recovery batches never expose partial codes or allow 
 }) => {
   const { state } = await setup(page, true);
   state.malformedCodes = true;
-  await page.goto("/workspace/settings?section=account");
+  await page.goto("/workspace/settings?section=security");
   await confirm(page, "Generate new recovery codes");
   await expect(mfaSection(page).getByRole("alert")).toContainText(
     "Could not confirm the result",
@@ -462,7 +462,7 @@ test("disable acknowledgement without a confirmation read never reports success"
 }) => {
   const { state } = await setup(page, true);
   state.failAfterWrite = true;
-  await page.goto("/workspace/settings?section=account");
+  await page.goto("/workspace/settings?section=security");
   await confirm(page, "Disable two-factor authentication");
   await expect(mfaSection(page).getByRole("alert")).toContainText(
     "Could not confirm the result",
@@ -482,7 +482,7 @@ test("clearing a recovery address is confirmed as null while keeping a supported
 }) => {
   const { state } = await setup(page);
   state.profile.recovery_email = security.email;
-  await page.goto("/workspace/settings?section=account");
+  await page.goto("/workspace/settings?section=security");
   await emailSection(page)
     .getByLabel("Recovery email", { exact: true })
     .fill("");
@@ -505,7 +505,7 @@ test("policy-only mismatches never report a confirmed save", async ({
   const { state } = await setup(page);
   state.profile.recovery_email = security.email;
   state.ignoreSave = true;
-  await page.goto("/workspace/settings?section=account");
+  await page.goto("/workspace/settings?section=security");
   const section = emailSection(page);
   for (const [label, option] of [
     ["Primary email address policy", "Recovery email"],
@@ -531,7 +531,7 @@ test("copies committed codes only after successful access auditing", async ({
 }) => {
   const { state } = await setup(page, true);
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-  await page.goto("/workspace/settings?section=account");
+  await page.goto("/workspace/settings?section=security");
   await confirm(page, "Generate new recovery codes");
   await page.route("**/api/auth/mfa/recovery-codes/access", (route) =>
     route.fulfill({ status: 503, json: fixture.failure }),

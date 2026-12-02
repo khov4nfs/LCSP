@@ -3111,6 +3111,7 @@ export const viPages = {
       sections: {
         general: "Chung",
         account: "Tài khoản",
+        security: "Bảo mật",
         privacy: "Quyền riêng tư",
         billing: "Thanh toán",
         usage: "Sử dụng",
@@ -3201,7 +3202,7 @@ export const viPages = {
           "Không thể liên kết provider OAuth với tài khoản này.",
       },
       connectedAccounts: {
-        title: "Tài khoản liên kết",
+        title: "Danh tính liên kết",
         description:
           "Quản lý các tài khoản bạn có thể dùng để đăng nhập vào LCSP.",
         disclaimer:
@@ -3209,20 +3210,59 @@ export const viPages = {
         connect: "Liên kết",
         connected: "Đã liên kết",
         notConnected: "Chưa liên kết",
+        notLinkedHint: "Chưa liên kết · Liên kết danh tính Google hiện có của bạn",
+        linkGoogleAccount: "Liên kết tài khoản Google",
         connecting: "Đang liên kết tài khoản…",
         linkedOn: "Đã liên kết vào {date}",
         successBanner: "Tài khoản Google của bạn đã được liên kết thành công.",
         successToast: "Liên kết tài khoản thành công",
         alreadyLinkedToast: "Tài khoản này đã được liên kết",
+        conflictToast: "Tài khoản Google thuộc về một tài khoản LCSP khác",
         failedToast: "Không thể liên kết tài khoản",
         cancelledToast: "Đã hủy liên kết tài khoản",
         sessionExpiredToast:
           "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.",
-        loadFailedTitle: "Không thể tải tài khoản liên kết",
+        loadFailedTitle: "Không thể tải danh tính liên kết",
         loadFailedDetail:
           "Không thể tải các tài khoản liên kết. Vui lòng thử lại.",
         retry: "Thử lại",
         google: "Google",
+        linkPanelTitle: "Liên kết tài khoản Google",
+        linkPanelSubtitle:
+          "Kết nối danh tính Google với tài khoản LCSP đang đăng nhập hiện tại.",
+        currentAccountLabel: "Tài khoản LCSP hiện tại",
+        googleStatusNotLinked: "Google: Chưa liên kết",
+        googleStatusLinked: "Google: Đã liên kết",
+        googleCardTitle: "Tài khoản Google",
+        googleCardDescription:
+          "Ủy quyền với Google, sau đó xác minh danh tính trả về cho LCSP.",
+        googleCardConflictNote:
+          "Nếu danh tính đã được liên kết với tài khoản khác, hệ thống sẽ báo xung đột và giữ nguyên tài khoản hiện tại.",
+        continueWithGoogle: "Tiếp tục với Google",
+        backToAccount: "Quay lại tài khoản",
+        existingMethodsNote:
+          "Các phương thức đăng nhập hiện có vẫn hoạt động bình thường cho đến khi liên kết được xác nhận.",
+        pendingTitle: "Đang chờ ủy quyền Google",
+        pendingDescription:
+          "Hoàn tất ủy quyền Google trên cửa sổ nhà cung cấp. LCSP chưa liên kết danh tính nào.",
+        pendingBadge: "Đang chờ",
+        cancelAction: "Hủy",
+        linkedTitle: "Đã liên kết tài khoản Google",
+        linkedBadge: "Đã liên kết",
+        linkedConfirmedDetail: "Liên kết đã được xác nhận.",
+        conflictTitle: "Chưa liên kết tài khoản Google",
+        conflictDescription:
+          "Danh tính Google trả về thuộc về một tài khoản LCSP khác. Các phương thức đăng nhập hiện có không thay đổi.",
+        conflictBadge: "Xung đột",
+        cancelledTitle: "Đã hủy ủy quyền",
+        cancelledDescription:
+          "Không có thay đổi nào được thực hiện với tài khoản LCSP. Bạn có thể thử lại.",
+        cancelledBadge: "Đã hủy",
+        errorDescription:
+          "Không thể hoàn tất liên kết Google. Không có thay đổi nào được thực hiện với tài khoản LCSP.",
+        errorBadge: "Lỗi",
+        tryAgain: "Thử lại",
+        dismiss: "Đóng",
       },
       appearance: {
         title: "Giao diện",

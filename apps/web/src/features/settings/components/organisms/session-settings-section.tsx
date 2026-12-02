@@ -97,17 +97,20 @@ export function SessionSettingsSection({
       aria-labelledby="settings-sessions-heading"
       aria-busy={pending}
     >
-      <div className="space-y-2">
-        <h2 id="settings-sessions-heading" className="text-lg font-semibold">
+      <div className="space-y-1.5">
+        <h2
+          id="settings-sessions-heading"
+          className="text-2xl font-semibold tracking-tight text-foreground"
+        >
           {t("pages.workspace.settingsHub.sessions.title")}
         </h2>
         <p className="text-sm text-muted-foreground">
           {t("pages.workspace.settingsHub.sessions.scopeDescription")}
         </p>
       </div>
-      <div className="flex flex-col gap-4 rounded-lg border p-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-4 rounded-lg border border-[#D9E2E9] bg-card p-5 dark:border-border sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-1">
-          <h3 className="font-medium">
+          <h3 className="text-base font-semibold text-foreground">
             {t("pages.workspace.settingsHub.sessions.logOutAllDevicesTitle")}
           </h3>
           <p className="text-sm text-muted-foreground">
@@ -116,8 +119,7 @@ export function SessionSettingsSection({
         </div>
         <Button
           type="button"
-          variant="outline"
-          className="shrink-0"
+          className="h-9 min-w-[210px] shrink-0 rounded-[7px] bg-[#B91C1C] px-4 text-sm font-medium text-white shadow-xs hover:bg-[#991B1B]"
           disabled={
             !hydrated || !profileQuery.data || profileQuery.isError || pending
           }
@@ -161,6 +163,7 @@ export function SessionSettingsSection({
         <Button
           type="button"
           variant="outline"
+          className="h-9 min-w-[177px] rounded-[7px] border-border bg-background px-4 text-sm font-medium shadow-xs hover:bg-muted/40"
           disabled={!hydrated || query.isFetching || pending}
           onClick={() => void query.refetch()}
         >
@@ -186,17 +189,27 @@ export function SessionSettingsSection({
           {t("pages.workspace.settingsHub.states.noSessions")}
         </p>
       ) : (
-        <ul className="space-y-3">
-          {query.data.map((session) => (
-            <SessionSettingsRow
-              key={session.id}
-              session={session}
-              locale={locale}
-              disabled={pending || !profileQuery.data || profileQuery.isError}
-              onRevoke={(id) => void revokeSessions(id)}
-            />
-          ))}
-        </ul>
+        <div className="overflow-hidden rounded-lg border border-[#D9E2E9] bg-card dark:border-border">
+          <div className="hidden grid-cols-[1.4fr_1fr_1fr_auto] gap-4 border-b border-[#D9E2E9] bg-muted/40 px-5 py-3 text-xs font-medium text-muted-foreground dark:border-border sm:grid">
+            <span>{t("pages.workspace.settingsHub.sessions.title")}</span>
+            <span>{t("pages.workspace.settingsHub.labels.createdAt")}</span>
+            <span>{t("pages.workspace.settingsHub.sessions.expiresAt")}</span>
+            <span className="min-w-[104px] text-right">
+              {t("pages.workspace.settingsHub.actions.revoke")}
+            </span>
+          </div>
+          <ul className="divide-y divide-border">
+            {query.data.map((session) => (
+              <SessionSettingsRow
+                key={session.id}
+                session={session}
+                locale={locale}
+                disabled={pending || !profileQuery.data || profileQuery.isError}
+                onRevoke={(id) => void revokeSessions(id)}
+              />
+            ))}
+          </ul>
+        </div>
       )}
     </section>
   );

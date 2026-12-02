@@ -220,6 +220,8 @@ export type OAuthLinkCallbackInput = z.infer<typeof oauthLinkCallbackSchema>;
 export const oauthIdentitySummarySchema = z.object({
   id: z.string().min(1),
   provider: z.string().min(1),
+  // Why: Expose the verified third-party email returned at OAuth link time so Account settings displays the real linked identity.
+  provider_email: z.string().nullable().optional(),
   linked_at: z.string().datetime(),
 });
 export type OAuthIdentitySummary = z.infer<typeof oauthIdentitySummarySchema>;

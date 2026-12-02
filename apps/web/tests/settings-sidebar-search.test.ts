@@ -62,7 +62,7 @@ test("SettingsSidebar filters tabs by localized label and keywords and supports 
   assert.equal(input.disabled, false);
 
   const initialButtons = container.querySelectorAll("nav button");
-  assert.equal(initialButtons.length, 7);
+  assert.equal(initialButtons.length, 8);
 
   // Filter by keyword ("pat" matches Connectors)
   const nativeInputValueSetter = Object.getOwnPropertyDescriptor(
@@ -94,7 +94,7 @@ test("SettingsSidebar filters tabs by localized label and keywords and supports 
   await act(async () => {
     clearBtn.click();
   });
-  assert.equal(container.querySelectorAll("nav button").length, 7);
+  assert.equal(container.querySelectorAll("nav button").length, 8);
 
   await act(async () => {
     root.unmount();

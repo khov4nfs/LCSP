@@ -105,12 +105,17 @@ export class PrismaOAuthIdentityRepository implements OAuthIdentityRepository {
     provider: string,
     providerAccountId: string,
     userId: string,
+    providerEmail?: string | null,
   ): Promise<OAuthIdentity> {
     const lookupKey = authRecordLookupKey(
       AUTH_RECORD_TYPES.oauthIdentity,
       provider,
       providerAccountId,
     );
+    // Why: Persist providerEmail in AuthRecord.metadata so GET /auth/oauth/identities returns the real linked Google email without a schema migration.
+    const metadata = providerEmail
+      ? { provider, providerAccountId, providerEmail }
+      : { provider, providerAccountId };
     const record = await this.prisma.authRecord.upsert({
       where: { lookupKey },
       create: {
@@ -118,7 +123,7 @@ export class PrismaOAuthIdentityRepository implements OAuthIdentityRepository {
         userId,
         type: AUTH_RECORD_TYPES.oauthIdentity,
         lookupKey,
-        metadata: { provider, providerAccountId },
+        metadata,
       },
       update: {},
     });

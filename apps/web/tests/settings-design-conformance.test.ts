@@ -133,7 +133,7 @@ test("workspace shell preserves interaction state when its localized navigation 
 });
 
 test("Account settings composes a responsive, actionable session section", async () => {
-  const [settings, sessions, row, account] = await Promise.all([
+  const [settings, sessions, row, account, security] = await Promise.all([
     read("../src/features/settings/components/organisms/settings-page.tsx"),
     read(
       "../src/features/settings/components/organisms/session-settings-section.tsx",
@@ -144,17 +144,23 @@ test("Account settings composes a responsive, actionable session section", async
     read(
       "../src/features/settings/components/organisms/account-settings-panel.tsx",
     ),
+    read(
+      "../src/features/settings/components/organisms/security-settings-panel.tsx",
+    ),
   ]);
   assert.match(settings, /AccountSettingsPanel/);
+  assert.match(settings, /SecuritySettingsPanel/);
   assert.match(account, /SessionSettingsSection/);
-  assert.match(account, /AccountEmailSection/);
-  assert.match(account, /AccountMfaSection/);
+  assert.match(account, /AccountOAuthSection/);
+  assert.match(security, /AccountEmailSection/);
+  assert.match(security, /AccountMfaSection/);
   assert.match(account, /data-component="AccountSettingsPanel"/);
+  assert.match(security, /data-component="SecuritySettingsPanel"/);
   assert.match(sessions, /logoutAllDescription/);
   assert.match(sessions, /query.isPending/);
   assert.match(sessions, /query.isError/);
   assert.match(sessions, /query.refetch/);
-  assert.match(row, /sm:flex-row/);
+  assert.match(row, /sm:grid-cols/);
   assert.doesNotMatch(sessions, /trustedDevicesDescription/);
 });
 

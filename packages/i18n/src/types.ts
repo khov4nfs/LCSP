@@ -2759,6 +2759,7 @@ export type PagesMessages = {
       sections: {
         general: string;
         account: string;
+        security: string;
         privacy: string;
         billing: string;
         usage: string;
@@ -2851,11 +2852,14 @@ export type PagesMessages = {
         connect: string;
         connected: string;
         notConnected: string;
+        notLinkedHint: string;
+        linkGoogleAccount: string;
         connecting: string;
         linkedOn: string;
         successBanner: string;
         successToast: string;
         alreadyLinkedToast: string;
+        conflictToast: string;
         failedToast: string;
         cancelledToast: string;
         sessionExpiredToast: string;
@@ -2863,6 +2867,34 @@ export type PagesMessages = {
         loadFailedDetail: string;
         retry: string;
         google: string;
+        linkPanelTitle: string;
+        linkPanelSubtitle: string;
+        currentAccountLabel: string;
+        googleStatusNotLinked: string;
+        googleStatusLinked: string;
+        googleCardTitle: string;
+        googleCardDescription: string;
+        googleCardConflictNote: string;
+        continueWithGoogle: string;
+        backToAccount: string;
+        existingMethodsNote: string;
+        pendingTitle: string;
+        pendingDescription: string;
+        pendingBadge: string;
+        cancelAction: string;
+        linkedTitle: string;
+        linkedBadge: string;
+        linkedConfirmedDetail: string;
+        conflictTitle: string;
+        conflictDescription: string;
+        conflictBadge: string;
+        cancelledTitle: string;
+        cancelledDescription: string;
+        cancelledBadge: string;
+        errorDescription: string;
+        errorBadge: string;
+        tryAgain: string;
+        dismiss: string;
       };
       appearance: {
         title: string;

@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import {
   ChartNoAxesCombinedIcon,
   CreditCardIcon,
+  LockIcon,
   PlugIcon,
   SearchIcon,
   SettingsIcon,
@@ -27,6 +28,7 @@ import { SettingsTab } from "../molecules/settings-tab";
 const settingsTabIcons = {
   [SETTINGS_SECTION_IDS.general]: SettingsIcon,
   [SETTINGS_SECTION_IDS.account]: UserIcon,
+  [SETTINGS_SECTION_IDS.security]: LockIcon,
   [SETTINGS_SECTION_IDS.privacy]: ShieldCheckIcon,
   [SETTINGS_SECTION_IDS.billing]: CreditCardIcon,
   [SETTINGS_SECTION_IDS.usage]: ChartNoAxesCombinedIcon,

@@ -502,7 +502,12 @@ describe("OAuthLinkCallbackHandler", () => {
     );
 
     expect("ok" in result && result.ok).toBe(true);
-    expect(linkToUser).toHaveBeenCalledWith("stub-oidc", "acct-1", "user-1");
+    expect(linkToUser).toHaveBeenCalledWith(
+      "stub-oidc",
+      "acct-1",
+      "user-1",
+      undefined,
+    );
     expect(repositories.auditRecords[0]).toMatchObject({
       event_type: AUTH_LEGACY_AUDIT_EVENT_TYPES.oauthLinkSucceeded,
       actor_id: "user-1",

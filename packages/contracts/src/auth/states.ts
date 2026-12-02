@@ -18,6 +18,7 @@ export const WORKSPACE_CAPABILITY_SOURCES = {
 export const OAUTH_LINK_OUTCOMES = {
   success: "SUCCESS",
   alreadyLinked: "ALREADY_LINKED",
+  conflict: "CONFLICT",
   cancelled: "CANCELLED",
   failed: "FAILED",
   sessionExpired: "SESSION_EXPIRED",
@@ -29,6 +30,7 @@ export type OAuthLinkOutcome =
 export const OAUTH_LINK_QUERY_RESULTS = {
   success: "success",
   alreadyLinked: "already_linked",
+  conflict: "conflict",
   cancelled: "cancelled",
   failed: "failed",
   sessionExpired: "session_expired",
