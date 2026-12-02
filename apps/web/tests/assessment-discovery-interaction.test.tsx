@@ -153,7 +153,7 @@ function makeRunView(overrides?: {
                         {
                           assessmentRuleId: "Rule-3",
                           assessmentRuleVersion: "v1",
-                          state: DISCOVERY_RULE_CANDIDATE_STATES.candidate,
+                          state: DISCOVERY_RULE_CANDIDATE_STATES.needsContext,
                           supportingUseCaseIds: [USE_CASE_ID],
                           supportingRangeIds: includeRange ? [RANGE_ID] : [],
                           supportingFactIds: [],
@@ -262,6 +262,16 @@ for (const locale of ["en", "vi"] as const) {
       assert.ok(view.textContent?.includes("src/auth/access-log.ts:12-28"));
       assert.match(view.textContent ?? "", /0 of 20 selected|Đã chọn 0 trên 20/);
       assert.equal(view.querySelectorAll("[data-rule-id]").length, 20);
+      const selectSuggested = byText<HTMLButtonElement>(view, "button", copy("ruleAudit.discovery.selectCandidateRules"));
+      assert.ok(selectSuggested && !selectSuggested.disabled);
+      click(selectSuggested);
+      await settle();
+      assert.match(view.textContent ?? "", /1 of 20 selected|Đã chọn 1 trên 20/);
+      const selectedRow = view.querySelector('[data-rule-id="Rule-3"]');
+      assert.ok(selectedRow);
+      assert.ok(selectedRow.querySelector('[aria-checked="true"], input:checked'));
+      assert.ok(view.textContent?.includes(copy("ruleAudit.discovery.suggestedSelectedCount", { count: 1 })));
+      assert.equal(byText<HTMLButtonElement>(view, "button", copy("ruleAudit.discovery.selectCandidateRules"))?.disabled, true);
       assert.equal(posts.length, 0);
       assert.equal(contextReads.length, 0);
       assert.ok(!view.textContent?.includes(QUESTION));

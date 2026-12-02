@@ -78,6 +78,7 @@ export function SuggestedRuleList({
   hasRejectedContext,
   canChooseCandidates,
   selectableCandidateIds,
+  selectedIds = [],
   onChooseCandidates,
   onLoadMore,
 }: {
@@ -92,9 +93,12 @@ export function SuggestedRuleList({
   hasRejectedContext: boolean;
   canChooseCandidates: boolean;
   selectableCandidateIds: string[];
+  selectedIds?: readonly string[];
   onChooseCandidates: (assessmentRuleIds: string[]) => void;
   onLoadMore: () => void;
 }) {
+  const remainingIds = selectableCandidateIds.filter((id) => !selectedIds.includes(id));
+  const selectedCount = candidates.filter((candidate) => selectedIds.includes(candidate.assessmentRuleId)).length;
   return (
     <Card data-slot="suggested-rule-list" className="border-border bg-card">
       <CardHeader className="gap-1 pb-3">
@@ -127,7 +131,16 @@ export function SuggestedRuleList({
                 },
               )}
             </p>
-            <ul className="max-h-72 divide-y divide-border overflow-y-auto rounded-lg border border-border">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-sm text-muted-foreground" role="status">{copy("ruleAudit.discovery.suggestedSelectedCount", { count: selectedCount })}</p>
+              {canChooseCandidates && selectableCandidateIds.length > 0 ? (
+                <Button type="button" size="sm" disabled={remainingIds.length === 0}
+                  onClick={() => onChooseCandidates(remainingIds)}>
+                  {copy("ruleAudit.discovery.selectCandidateRules")}
+                </Button>
+              ) : null}
+            </div>
+            <ul className="divide-y divide-border rounded-lg border border-border">
               {candidates.map((candidate) => {
                 const badgeKind = resolveSuggestedRuleBadgeKind({
                   candidateState: candidate.state,
@@ -147,9 +160,9 @@ export function SuggestedRuleList({
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <p className="text-sm font-medium text-foreground">
-                        {ruleNames.get(candidate.assessmentRuleId) ??
-                          candidate.assessmentRuleId}
+                        {ruleNames.get(candidate.assessmentRuleId) ?? copy("ruleAudit.discovery.unavailableRule")}
                       </p>
+                      {selectedIds.includes(candidate.assessmentRuleId) ? <span className="text-xs font-medium text-primary">{copy("ruleAudit.discovery.suggestedSelected")}</span> : null}
                       <Badge
                         variant="outline"
                         className={BADGE_CLASS_BY_KIND[badgeKind]}
@@ -163,34 +176,22 @@ export function SuggestedRuleList({
                         ? copy("ruleAudit.discovery.needsContext")
                         : copy("ruleAudit.discovery.candidate")}
                     </p>
-                    <p className="text-xs text-muted-foreground">
-                      {candidate.rationale}
-                    </p>
-                    {provenance.length > 0 ? (
-                      <p className="font-mono text-xs text-muted-foreground">
-                        {provenance
-                          .map(
-                            (item) =>
-                              `${item.path}:${item.startLine}-${item.endLine}`,
-                          )
-                          .join(", ")}
-                      </p>
-                    ) : null}
+                    <details className="text-xs text-muted-foreground">
+                      <summary className="cursor-pointer font-medium">{copy("ruleAudit.discovery.evidenceProvenanceTitle")}</summary>
+                      <p className="mt-2 wrap-break-word">{candidate.rationale}</p>
+                      {provenance.length > 0 ? (
+                        <ul className="mt-2 space-y-1">
+                          {provenance.map((item) => (
+                            <li key={item.rangeId} className="font-mono wrap-break-word">{item.path}:{item.startLine}-{item.endLine}</li>
+                          ))}
+                        </ul>
+                      ) : null}
+                    </details>
                   </li>
                 );
               })}
             </ul>
             <div className="flex flex-wrap items-center gap-2">
-              {canChooseCandidates && selectableCandidateIds.length > 0 ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => onChooseCandidates(selectableCandidateIds)}
-                >
-                  {copy("ruleAudit.discovery.selectCandidateRules")}
-                </Button>
-              ) : null}
               {hasNextPage ? (
                 <Button
                   type="button"

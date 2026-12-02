@@ -44,8 +44,18 @@ export function DiscoveryRepositoryProgress({
         : null;
   return (
     <>
-      <div role="status" className="text-sm text-muted-foreground">
-        {message}
+      <div role="status" className="flex items-start gap-3 text-sm">
+        {viewedRun ? (
+          <>
+            <span aria-hidden="true" className={viewedRun.status === ASSESSMENT_DISCOVERY_RUN_STATUSES.running
+              ? "mt-0.5 size-4 shrink-0 animate-spin rounded-full border-2 border-primary/25 border-t-primary motion-reduce:animate-none"
+              : "mt-1 size-2.5 shrink-0 rounded-full bg-current text-muted-foreground"} />
+            <div className="min-w-0 space-y-1">
+              <p className="font-medium">{copy(DISCOVERY_RUN_STATUS_COPY_KEYS[viewedRun.status])}</p>
+              {message ? <p className="text-muted-foreground">{message}</p> : null}
+            </div>
+          </>
+        ) : null}
       </div>
       {runs.length > 1 ? (
         <section

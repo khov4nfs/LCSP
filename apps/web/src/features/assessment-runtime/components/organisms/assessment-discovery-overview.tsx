@@ -52,11 +52,15 @@ export function AssessmentDiscoveryOverview({
   canDiscover,
   canChooseCandidates,
   onChooseCandidates,
+  eligibleRuleIds,
+  selectedIds = [],
 }: {
   assessmentId: string;
   rules: RuleLabel[];
   canDiscover: boolean;
   canChooseCandidates: boolean;
+  eligibleRuleIds?: readonly string[];
+  selectedIds?: readonly string[];
   onChooseCandidates: (assessmentRuleIds: string[], options: { merge: boolean }) => void;
 }) {
   const latest = useAssessmentDiscoveryLatestQuery(assessmentId);
@@ -106,13 +110,19 @@ export function AssessmentDiscoveryOverview({
     ? visibleCandidates
         .filter(
           (candidate) =>
-            candidate.state === DISCOVERY_RULE_CANDIDATE_STATES.candidate &&
-            rules.some(
+            (candidate.state === DISCOVERY_RULE_CANDIDATE_STATES.candidate ||
+              candidate.state === DISCOVERY_RULE_CANDIDATE_STATES.needsContext) &&
+            (eligibleRuleIds?.includes(candidate.assessmentRuleId) ?? rules.some(
               (rule) => rule.assessmentRuleId === candidate.assessmentRuleId,
-            ),
+            )),
         )
         .map((candidate) => candidate.assessmentRuleId)
     : [];
+  const providerCounts = new Map<string, number>();
+  for (const useCase of useCases) {
+    const provider = useCase.providerOrFramework || copy("ruleAudit.discovery.otherFeatures");
+    providerCounts.set(provider, (providerCounts.get(provider) ?? 0) + 1);
+  }
   const showStart = canDiscover && failed && !running;
   const noAi = available?.aiUseCaseCount === 0;
   const interrupted = Boolean(available && (available.knownGapCount > 0 || available.coverageImpact.truncated));
@@ -176,9 +186,15 @@ export function AssessmentDiscoveryOverview({
           </p>
         ) : null}
         <DiscoveryRepositoryProgress runs={runs} viewedKey={run?.repositoryKey ?? null} onView={setViewedKey} />
-        <div role="log" aria-label={copy("ruleAudit.discovery.title")} className="space-y-2 text-sm">
-          {messages.map((message) => <p key={message.eventId}>{message.text}</p>)}
-        </div>
+        {/* Keep the transcript scoped to the viewed run and out of the primary results flow. */}
+        {messages.length > 0 ? (
+          <details key={run?.runId} open={running && !available} className="rounded-lg border border-border px-3 py-2">
+            <summary className="cursor-pointer text-sm font-medium">{copy("ruleAudit.discovery.activityTitle")}</summary>
+            <div role="log" aria-label={copy("ruleAudit.discovery.title")} className="mt-3 space-y-2 border-l border-border pl-3 text-sm text-muted-foreground">
+              {messages.map((message) => <p key={message.eventId} className="wrap-break-word">{message.text}</p>)}
+            </div>
+          </details>
+        ) : null}
         {failed ? (
           <Alert role="status">
             <AlertDescription>
@@ -190,13 +206,19 @@ export function AssessmentDiscoveryOverview({
         {available ? (
           <div className="space-y-4 text-sm">
             {multiRepository ? <p className="text-muted-foreground">{copy("ruleAudit.discovery.viewingRepository", { repository: run?.repositoryKey ?? "" })}</p> : null}
-            <p role="status" className="text-muted-foreground">
-              {copy("ruleAudit.discovery.summary", {
-                useCases: available.aiUseCaseCount,
-                candidates: available.ruleCandidateCount,
-                gaps: available.knownGapCount,
-              })}
-            </p>
+            <dl className="grid grid-cols-2 gap-3 rounded-lg border border-border p-3 sm:grid-cols-4" aria-label={copy("ruleAudit.discovery.resultsTitle")}>
+              {([
+                ["filesScanned", available.resourceUsage.filesScanned],
+                ["featuresDetected", available.aiUseCaseCount],
+                ["rulesSuggested", available.ruleCandidateCount],
+                ["coverageGaps", available.knownGapCount],
+              ] as const).map(([label, count]) => (
+                <div key={label} className="min-w-0 space-y-1">
+                  <dt className="text-xs text-muted-foreground">{copy(`ruleAudit.discovery.${label}`)}</dt>
+                  <dd className="text-xl font-semibold tabular-nums">{count.toLocaleString()}</dd>
+                </div>
+              ))}
+            </dl>
 
             {noAi ? (
               <Alert role="status">
@@ -229,18 +251,35 @@ export function AssessmentDiscoveryOverview({
 
             {/* Discovery findings guide Root; no pre-audit answer or approval is required. */}
             {useCases.length > 0 ? (
-              <ul className="space-y-1">
-                {useCases.map((useCase) => (
-                  <li key={useCase.useCaseId}>{useCase.name}</li>
-                ))}
-              </ul>
-            ) : null}
-            {useCasePages.hasNextPage ? (
-              <Button type="button" variant="outline" size="sm"
-                disabled={useCasePages.isFetchingNextPage}
-                onClick={() => void useCasePages.fetchNextPage()}>
-                {copy("ruleAudit.discovery.loadMore")}
-              </Button>
+              <section className="space-y-3" aria-label={copy("ruleAudit.discovery.featuresDetected")}>
+                <h3 className="font-medium">{copy("ruleAudit.discovery.featuresDetected")}</h3>
+                <p className="text-xs text-muted-foreground">{copy("ruleAudit.discovery.featureCaution")}</p>
+                <div className="flex flex-wrap gap-2">
+                  {[...providerCounts].map(([provider, count]) => (
+                    <span key={provider} className="max-w-full rounded-md border border-border px-2.5 py-1.5 text-sm wrap-break-word">
+                      {provider} <span className="ml-1 text-muted-foreground tabular-nums">{count}</span>
+                    </span>
+                  ))}
+                </div>
+                <details className="rounded-lg border border-border px-3 py-2">
+                  <summary className="cursor-pointer font-medium">{copy("ruleAudit.discovery.featureDetails", { shown: useCases.length, total: available.aiUseCaseCount })}</summary>
+                  <ul className="mt-2 divide-y divide-border">
+                    {useCases.map((useCase) => (
+                      <li key={useCase.useCaseId} className="space-y-1 py-2">
+                        <p className="wrap-break-word">{useCase.name}</p>
+                        {useCase.providerOrFramework ? <p className="text-xs text-muted-foreground wrap-break-word">{useCase.providerOrFramework}</p> : null}
+                      </li>
+                    ))}
+                  </ul>
+                  {useCasePages.hasNextPage ? (
+                    <Button type="button" variant="outline" size="sm"
+                      disabled={useCasePages.isFetchingNextPage}
+                      onClick={() => void useCasePages.fetchNextPage()}>
+                      {copy("ruleAudit.discovery.loadMoreFeatures")}
+                    </Button>
+                  ) : null}
+                </details>
+              </section>
             ) : null}
 
             <SuggestedRuleList
@@ -255,7 +294,8 @@ export function AssessmentDiscoveryOverview({
               hasRejectedContext={false}
               canChooseCandidates={canChooseCandidates}
               selectableCandidateIds={selectableCandidateIds}
-              onChooseCandidates={(ids) => onChooseCandidates(ids, { merge: multiRepository })}
+              selectedIds={selectedIds}
+              onChooseCandidates={(ids) => onChooseCandidates(ids, { merge: true })}
               onLoadMore={() => void candidatePages.fetchNextPage()}
             />
           </div>

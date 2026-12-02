@@ -863,6 +863,19 @@ export type PagesMessages = {
         repositories: string;
         showRepository: string;
         viewingRepository: string;
+        activityTitle: string;
+        resultsTitle: string;
+        filesScanned: string;
+        featuresDetected: string;
+        rulesSuggested: string;
+        coverageGaps: string;
+        otherFeatures: string;
+        featureCaution: string;
+        featureDetails: string;
+        loadMoreFeatures: string;
+        suggestedSelectedCount: string;
+        suggestedSelected: string;
+        unavailableRule: string;
         statusQueued: string;
         // Separate loading from the confirmed phases of repository discovery.
         loadingMessage: string;

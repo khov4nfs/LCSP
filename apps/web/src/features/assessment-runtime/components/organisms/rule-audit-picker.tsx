@@ -491,7 +491,10 @@ export function RuleAuditPicker({
             rules={rules}
             canDiscover={!data.latestRequestId}
             canChooseCandidates={canSelect}
+            eligibleRuleIds={selectableRuleIds(rules)}
+            selectedIds={selectedIds}
             onChooseCandidates={(assessmentRuleIds, { merge }) => {
+              if (!canSelect) return;
               const eligible = new Set(selectableRuleIds(rules));
               // Suggestions of one repository are added to what the customer already chose from another.
               const chosen = merge
@@ -502,6 +505,10 @@ export function RuleAuditPicker({
                 [...new Set(chosen)].filter((id) => eligible.has(id)),
                 { shouldDirty: true, shouldValidate: true },
               );
+              // Clear view filters so the selected checkboxes are visible in the same table.
+              setSearch("");
+              setSource(RULE_FILTER_ALL);
+              setOutcome(RULE_FILTER_ALL);
             }}
           />
         </div>
