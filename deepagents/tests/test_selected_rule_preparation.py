@@ -622,3 +622,53 @@ def test_repair_uses_safe_category_and_does_not_force_non_assessable_rules():
     assert "NON_ASSESSABLE with a factual nonAssessableReason" in feedback
     assert "LEGAL_REVIEW_REQUIRED" in feedback
     assert "Preserve every sourced operative LegalRequirement" in feedback
+
+
+@pytest.mark.parametrize("decision,coverage,expected", [
+    ("APPROVED", "COVERED_BY_ASSESSMENT_RULES", "SUCCEEDED"),
+    ("REVIEW_REQUIRED", "NON_ASSESSABLE", "FAILED"),
+    ("APPROVED", "NON_ASSESSABLE", "FAILED"),
+])
+def test_independent_review_overrides_author_self_attestation(runtime_assets, monkeypatch, decision, coverage, expected):
+    from rule_set_preparation.semantic_verifier import REVIEW_PROMPT
+
+    api = SelectedFixtureApi()
+    original_claim = api.claim_selected_rule_preparation
+    ref = {"documentId": "law", "locator": "art-7::cl-1", "contentSha256": "sha256:" + "a" * 64}
+    def claim(run_id):
+        result = original_claim(run_id)
+        result["input"]["citations"] = [{**ref, "content": "Pinned legal provision"}]
+        return result
+    monkeypatch.setattr(api, "claim_selected_rule_preparation", claim)
+    draft = {
+        "analysis": "AUTHOR_ANALYSIS",
+        "legalRequirements": [{"legalRequirementId": "req", "sourceRefs": [ref],
+                               "coverage": {"state": "COVERED_BY_ASSESSMENT_RULES", "nonAssessableReason": None}}],
+        "assessmentRules": [{"assessmentRuleId": "rule", "legalRequirementIds": ["req"]}],
+        "semanticValidation": {"status": "PASSED", "verifier": "AUTHOR_SELF_ATTESTATION"},
+    }
+    check = {"assessmentRuleId": "rule", "legalRequirementId": "req", "verdict": "GROUNDED",
+             "rationale": "Independent evidence", "sourceRefs": [ref]}
+    review = {"decision": decision, "requirements": [{"legalRequirementId": "req", "coverage": coverage,
+              "rationale": "Independent classification", "sourceRefs": [ref]}], "checks": [check]}
+    calls = []
+    def create(**kwargs):
+        return SimpleNamespace(prompt=kwargs["system_prompt"])
+    async def invoke(agent, payload, timeout=None):
+        calls.append((agent.prompt, payload))
+        return {"structured_response": review if agent.prompt == REVIEW_PROMPT else draft}
+    monkeypatch.setattr(selected_rule, "create_agent", create)
+    monkeypatch.setattr(selected_rule, "_invoke_selected_rule", invoke)
+    result = selected_rule.run_selected_rule_preparation(api, "semantic", model=object())
+    assert result["state"] == expected
+    assert len(calls) == 2
+    assert calls[1][0] == REVIEW_PROMPT
+    reviewer_input = calls[1][1]["messages"][0]["content"]
+    assert "AUTHOR_ANALYSIS" not in reviewer_input and "AUTHOR_SELF_ATTESTATION" not in reviewer_input
+    assert "Pinned legal provision" in reviewer_input
+    if expected == "SUCCEEDED":
+        assert api.completions[-1][2]["semanticValidation"]["checks"] == [check]
+    else:
+        assert not api.validations
+        assert api.completions[-1][3] == SELECTED_RULE_SCOPE_REVIEW_REQUIRED
+        assert "semanticValidation" not in api.completions[-1][2]

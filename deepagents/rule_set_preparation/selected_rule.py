@@ -27,6 +27,7 @@ from provider_credentials import llm_provider_timeout_seconds
 from orchestration.graph_execution import agent_graph_config
 from orchestration.agent_stream import publish_agent_stream_event
 from runtime_instruction_bundle import runtime_instruction_snapshot
+from rule_set_preparation.semantic_verifier import REVIEW_PROMPT, REVIEW_SCHEMA, review_payload, verified_checks
 from tools.common.capabilities.platform.api_client import (
     SELECTED_RULE_OUTPUT_REJECTIONS, SELECTED_RULE_SCOPE_REVIEW_REQUIRED, WorkerCallbackError,
 )
@@ -258,26 +259,56 @@ def _reject_unresolved_scope(output: dict[str, Any]) -> None:
                     "Legal scope requires review", status_code=422,
                     error_code=SELECTED_RULE_SCOPE_REVIEW_REQUIRED,
                 )
-    rules = output.get("assessmentRules")
-    if isinstance(rules, list) and len(rules) > 0:
-        sv = output.get("semanticValidation")
-        checks = sv.get("checks") if isinstance(sv, dict) else None
-        if (
-            not isinstance(sv, dict)
-            or sv.get("status") != "PASSED"
-            or sv.get("verifier") != "DEEP_AGENT_SEMANTIC_VALIDATOR"
-            or not isinstance(checks, list)
-            or not checks
-            or any(
-                not isinstance(c, dict) or c.get("verdict") != "GROUNDED"
-                for c in checks
-            )
-        ):
-            raise WorkerCallbackError(
-                "Semantic validation failed or requires legal review",
-                status_code=422,
-                error_code=SELECTED_RULE_SCOPE_REVIEW_REQUIRED,
-            )
+
+
+def _verify_selected_semantics(pinned_input: dict[str, Any], output: dict[str, Any], model: Any, deadline: float, attempt: int) -> None:
+    """Business purpose: Verify legal assessability independently before selected-draft settlement.
+
+    Business rules:
+    - Never trust author-provided semanticValidation, even when PASSED.
+    - Nonempty drafts receive a fresh governed review graph with a separate system prompt.
+    - Semantic disagreement requires legal review; it is not a structural repair.
+    Execution flow:
+    1. Remove author attestation and check explicit ambiguity.
+    2. Invoke an isolated metered reviewer within the shared deadline.
+    3. Require complete coverage and pinned pair evidence before attaching the canonical verdict.
+    Failure cases:
+    - Mismatch or incomplete review raises SCOPE_REVIEW_REQUIRED; provider and timeout errors propagate.
+    Side effects:
+    - One governed review graph per nonempty draft and bounded progress events.
+    """
+    # Same governed role, but no author messages or verdict enter the reviewer graph.
+    output.pop("semanticValidation", None)
+    _reject_unresolved_scope(output)
+    if output.get("legalRequirements") == [] and output.get("assessmentRules") == []:
+        # The existing API rejects empty legal results; avoid spending on these drafts.
+        return
+    remaining = deadline - time.monotonic()
+    if remaining <= 0:
+        raise TimeoutError("Selected semantic verification deadline expired")
+    reviewer = create_agent(
+        model=model, tools=[], system_prompt=REVIEW_PROMPT,
+        response_format=ToolStrategy(schema=REVIEW_SCHEMA, handle_errors=False),
+        middleware=[AgentRoleMiddleware("rule-set-preparation"), AgentRunBudgetMiddleware(run_quotas={}), *MODEL_GOVERNANCE_MIDDLEWARE],
+        checkpointer=False,
+    )
+    response = asyncio.run(_invoke_selected_rule(reviewer, {
+        "messages": [{"role": "user", "content": json.dumps(review_payload(pinned_input, output), ensure_ascii=False)}],
+    }, timeout=remaining))
+    review = response.get("structured_response")
+    checks = verified_checks(pinned_input, output, review) if isinstance(review, dict) else None
+    if checks is None:
+        raise WorkerCallbackError("Independent semantic review required", status_code=422,
+                                  error_code=SELECTED_RULE_SCOPE_REVIEW_REQUIRED)
+    if checks:
+        output["semanticValidation"] = {
+            "status": "PASSED", "verifier": "DEEP_AGENT_SEMANTIC_VALIDATOR", "checks": checks,
+        }
+    publish_agent_stream_event("CUSTOM_PROGRESS", status="COMPLETED", data={
+        "activity_kind": "SELECTED_RULE_SEMANTIC_VERIFICATION", "selected_attempt": attempt,
+        "outcome": "PASSED", "durability": "DURABLE",
+        "requirement_count": len(output["legalRequirements"]), "assessment_rule_count": len(output["assessmentRules"]),
+    })
 
 
 def _repair_messages(claim_input: dict[str, Any], draft: dict[str, Any], rejection: WorkerCallbackError) -> list[dict[str, str]]:
@@ -331,12 +362,13 @@ def run_selected_rule_preparation(api: Any, run_id: str, *, model: Any | None = 
     Business rules:
     - Claim once before model work; use only the persisted selection input and a fresh context-pinned instruction snapshot.
     - Admin-selected preparation has no cumulative account call quota; existing role, model governance, usage metering and cancellation remain authoritative. The provider timeout bounds total graph time.
-    - A rejected/ambiguous result callback never causes another paid invocation or a fabricated success; the only extra invocation is the bounded pre-settlement repair of a draft the API already proved invalid.
+    - Independent semantic verification precedes settlement for nonempty drafts using the same governed role and shared deadline.
+    - A rejected/ambiguous callback never causes another paid invocation or fabricated success; bounded structural repairs are verified anew.
     Execution flow:
     1. Claim the selected run; stop duplicate delivery before model construction.
     2. Load fresh instructions, record their exact text and construct the governed agent.
     3. Invoke the bounded structured-output graph using only this rule's pinned input.
-    4. Dry-run the draft against the API's settlement validation; on a definitive structural rejection allow one bounded repair pass inside the remaining deadline.
+    4. Independently verify the draft, dry-run API validation and allow bounded, reverified structural repair inside the remaining deadline.
     5. Persist the result or safe failure through the existing API client and publish progress.
     Failure cases:
     - Duplicate claims return ALREADY_CLAIMED; instruction, model, deadline and schema failures settle only this item as FAILED with safe diagnostics.
@@ -371,8 +403,11 @@ def run_selected_rule_preparation(api: Any, run_id: str, *, model: Any | None = 
             }
             api.record_selected_rule_instructions(run_id, receipt)
             schema = json.loads(Path(__file__).with_name("selected-output.schema.json").read_text(encoding="utf-8"))
+            # The wire contract retains semanticValidation for settlement, not for the author tool.
+            schema["properties"].pop("semanticValidation", None)
+            author_model = model if model is not None else resolve_agent_model("rule-set-preparation")
             agent = create_agent(
-                model=model if model is not None else resolve_agent_model("rule-set-preparation"),
+                model=author_model,
                 tools=[], system_prompt=content,
                 response_format=ToolStrategy(schema=schema, handle_errors=False),
                 # Why: Admin-selected preparation is platform work, not a customer token allowance.
@@ -400,7 +435,7 @@ def run_selected_rule_preparation(api: Any, run_id: str, *, model: Any | None = 
                 response = asyncio.run(_invoke_selected_rule(agent, {"messages": [{"role": "user", "content": json.dumps(claim["input"], ensure_ascii=False)}]}, timeout=remaining))
                 output = _structured_output(response)
                 _publish_selected_draft(output, 1)
-                _reject_unresolved_scope(output)
+                _verify_selected_semantics(claim["input"], output, author_model, deadline, attempt)
                 for repair_index in range(_max_repairs()):
                     checked_attempt = attempt
                     rejection = _draft_rejection(api, run_id, output, attempt)
@@ -413,7 +448,7 @@ def run_selected_rule_preparation(api: Any, run_id: str, *, model: Any | None = 
                     response = asyncio.run(_invoke_selected_rule(agent, {"messages": _repair_messages(claim["input"], output, rejection)}, timeout=remaining))
                     output = _structured_output(response)
                     _publish_selected_draft(output, attempt)
-                    _reject_unresolved_scope(output)
+                    _verify_selected_semantics(claim["input"], output, author_model, deadline, attempt)
             settling = True
             api.complete_selected_rule_preparation(run_id, "SUCCEEDED", output, None)
             if checked_attempt != attempt:

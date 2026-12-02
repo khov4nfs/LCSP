@@ -306,6 +306,18 @@ describe("Reusable selected semantic scope evidence", () => {
       },
     });
 
+    for (const kind of ["duplicate", "foreign"] as const) {
+      const invalid = structuredClone(output);
+      const check = structuredClone(invalid.semanticValidation!.checks[0]!);
+      if (kind === "foreign") check.assessmentRuleId = "unrelated-rule";
+      invalid.semanticValidation!.checks.push(check);
+      await expect(
+        requireSelectedScopeAuthorization(tx, input, invalid, "cid", fixtureSourceAuthority),
+      ).rejects.toMatchObject({
+        response: { problem: { meta: { path: "output.semanticValidation" } } },
+      });
+    }
+
     const ungroundedSemantic = structuredClone(output);
     ungroundedSemantic.semanticValidation!.checks[0].verdict = "UNGROUNDED";
     await expect(
