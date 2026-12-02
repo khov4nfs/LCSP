@@ -848,12 +848,16 @@ def test_root_reuses_only_current_governed_discovery(
     }
     expected.update(override)
     submitted: list[dict[str, Any]] = []
+    messages: list[str] = []
     sandbox_backend_factory(
         claim,
         context,
         discovery_lookup=lambda: {"available": True, "discovery": expected},
         discovery_sink=submitted.append,
+        discovery_progress=messages.append,
     )
+    assert any("source index" in message for message in messages)
+    assert any("Looking for AI features" in message for message in messages) is should_scan
     assert bool(scan_calls) is should_scan
     assert bool(submitted) is should_scan
 

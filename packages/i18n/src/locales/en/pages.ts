@@ -936,7 +936,7 @@ export const enPages = {
           "Repository analysis could not finish. Retry preparation or choose rules manually; the assessment will investigate the source independently. No legal conclusion has been made.",
         error: "Could not load or start discovery. Refresh or try again.",
         summary:
-          "{useCases} AI use cases, {candidates} candidate rules, {gaps} known source gaps",
+          "We finished scanning the source. AI use cases found: {useCases}. Rules suggested for review: {candidates}. Known gaps in source coverage: {gaps}.",
         investigationOnly:
           "These are technical leads, not legal applicability or compliance decisions. Unlisted rules may still be relevant.",
         preview: "Showing {shown} of {total} candidate rules (preview only)",
@@ -947,6 +947,10 @@ export const enPages = {
         showRepository: "Show results for {repository}",
         viewingRepository: "Showing results for {repository}",
         statusQueued: "Queued",
+        // Discovery only reports milestones confirmed by the server.
+        loadingMessage: "Checking whether repository analysis has started.",
+        queuedMessage: "Your repository is waiting for a worker to start the analysis.",
+        scanMessage: "We’re reading the pinned source and looking for AI features and the code that supports them. Findings will appear here when the scan finishes.",
         statusRunning: "Scanning…",
         statusCompleted: "Done",
         statusFailed: "Failed",

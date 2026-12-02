@@ -96,3 +96,23 @@ test("the repository labels are localized", () => {
   );
   setAppLocale("en");
 });
+
+test("a single repository shows a message for its current discovery phase", () => {
+  setAppLocale("en");
+  for (const [status, expected] of [
+    [STATUS.queued, /waiting for a worker/i],
+    [STATUS.running, /looking for AI features/i],
+  ] as const) {
+    const view = render(
+      <DiscoveryRepositoryProgress
+        runs={[run("web", status, 1)]}
+        viewedKey="web"
+        onView={() => undefined}
+      />,
+    );
+    assert.match(
+      view.querySelector('[role="status"]')?.textContent ?? "",
+      expected,
+    );
+  }
+});

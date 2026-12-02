@@ -1,6 +1,9 @@
 "use client";
 
-import type { AssessmentDiscoveryRunView } from "@lcsp/contracts/assessment-domain";
+import {
+  ASSESSMENT_DISCOVERY_RUN_STATUSES,
+  type AssessmentDiscoveryRunView,
+} from "@lcsp/contracts/assessment-domain";
 import { Button } from "@/components/ui/button";
 
 import { DISCOVERY_RUN_STATUS_COPY_KEYS } from "../../config/discovery-run-status-copy";
@@ -13,10 +16,10 @@ import { copy } from "../../utils/conversation-copy";
  * - One row per repository run, in the order the repositories were pinned; the status is the API's, never inferred.
  * - Choosing a repository only changes what is displayed; it never starts a scan or selects an audit rule.
  * Execution flow:
- * 1. Render each run's repository key with its localized status.
+ * 1. Announce the selected repository's active phase and render repository controls for batches.
  * 2. Mark the viewed repository and report a pick to the parent.
  * Failure cases:
- * - Nothing renders for a single repository or an empty batch; the overview already shows that run.
+ * - Settled runs leave findings and failure feedback to the overview.
  * Side effects:
  * - None beyond calling the supplied selection callback.
  */
@@ -29,35 +32,53 @@ export function DiscoveryRepositoryProgress({
   viewedKey: string | null;
   onView: (repositoryKey: string) => void;
 }) {
-  if (runs.length < 2) return null;
+  const viewedRun =
+    runs.find((run) => (run.repositoryKey ?? run.runId) === viewedKey) ??
+    runs[0];
+  // Keep one live region mounted so polling can announce a phase change for the viewed run.
+  const message =
+    viewedRun?.status === ASSESSMENT_DISCOVERY_RUN_STATUSES.queued
+      ? copy("ruleAudit.discovery.queuedMessage")
+      : viewedRun?.status === ASSESSMENT_DISCOVERY_RUN_STATUSES.running
+        ? copy("ruleAudit.discovery.scanMessage")
+        : null;
   return (
-    <section
-      aria-label={copy("ruleAudit.discovery.repositories")}
-      className="space-y-2"
-      data-slot="discovery-repository-progress"
-    >
-      <p className="font-medium">{copy("ruleAudit.discovery.repositories")}</p>
-      <ul className="flex flex-wrap gap-2">
-        {runs.map((run) => {
-          const key = run.repositoryKey ?? run.runId;
-          return (
-            <li key={run.runId}>
-              <Button
-                type="button"
-                variant={key === viewedKey ? "secondary" : "outline"}
-                size="sm"
-                aria-pressed={key === viewedKey}
-                aria-label={copy("ruleAudit.discovery.showRepository", {
-                  repository: key,
-                })}
-                onClick={() => onView(key)}
-              >
-                {key} · {copy(DISCOVERY_RUN_STATUS_COPY_KEYS[run.status])}
-              </Button>
-            </li>
-          );
-        })}
-      </ul>
-    </section>
+    <>
+      <div role="status" className="text-sm text-muted-foreground">
+        {message}
+      </div>
+      {runs.length > 1 ? (
+        <section
+          aria-label={copy("ruleAudit.discovery.repositories")}
+          className="space-y-2"
+          data-slot="discovery-repository-progress"
+        >
+          <p className="font-medium">
+            {copy("ruleAudit.discovery.repositories")}
+          </p>
+          <ul className="flex flex-wrap gap-2">
+            {runs.map((run) => {
+              const key = run.repositoryKey ?? run.runId;
+              return (
+                <li key={run.runId}>
+                  <Button
+                    type="button"
+                    variant={key === viewedKey ? "secondary" : "outline"}
+                    size="sm"
+                    aria-pressed={key === viewedKey}
+                    aria-label={copy("ruleAudit.discovery.showRepository", {
+                      repository: key,
+                    })}
+                    onClick={() => onView(key)}
+                  >
+                    {key} · {copy(DISCOVERY_RUN_STATUS_COPY_KEYS[run.status])}
+                  </Button>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ) : null}
+    </>
   );
 }

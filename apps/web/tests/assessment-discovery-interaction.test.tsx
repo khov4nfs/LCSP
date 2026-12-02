@@ -15,7 +15,9 @@ import {
   REPOSITORY_DISCOVERY_VERSIONS,
   REPOSITORY_SCANNER_VERSIONS,
 } from "@lcsp/contracts/assessment-domain";
-import { render, settle, click, byText } from "./support/dom.ts";
+import { AGENT_STREAM_BOUNDARY_TYPES, ASSESSMENT_AGENT_STREAM_EVENT_TYPES, REPOSITORY_DISCOVERY_SSE_EVENT, REPOSITORY_DISCOVERY_STREAM_SOURCE } from "@lcsp/contracts/evidence";
+import { render, settle, click, byText, installFakeEventSource } from "./support/dom.ts";
+import { WorkspaceRuntimeProvider } from "../src/features/workspace/components/organisms/workspace-runtime-provider";
 import { setAppLocale } from "../src/lib/locale.ts";
 import { RuleAuditPicker } from "../src/features/assessment-runtime/components/organisms/rule-audit-picker.tsx";
 import { copy } from "../src/features/assessment-runtime/utils/conversation-copy.ts";
@@ -216,14 +218,39 @@ for (const locale of ["en", "vi"] as const) {
       throw new Error(`Unexpected fetch: ${url.pathname}`);
     };
     const client = createClient();
+    const stream = installFakeEventSource();
     try {
       const view = render(
         <QueryClientProvider client={client}>
-          <RuleAuditPicker assessmentId={ASSESSMENT_ID} />
+          <WorkspaceRuntimeProvider>
+            <RuleAuditPicker assessmentId={ASSESSMENT_ID} />
+          </WorkspaceRuntimeProvider>
         </QueryClientProvider>,
       );
       await settle();
-      assert.ok(view.textContent?.includes(copy("ruleAudit.discovery.running")));
+      assert.ok(view.textContent?.includes(copy("ruleAudit.discovery.scanMessage")));
+      const event = {
+        eventId: "scan-message", sequence: 1, clientSequence: null,
+        emittedAt: "2026-11-26T00:00:00.000Z",
+        assessmentId: ASSESSMENT_ID, boundaryId: ASSESSMENT_ID, runId: RUN_ID,
+        boundaryType: AGENT_STREAM_BOUNDARY_TYPES.assessment,
+        eventType: ASSESSMENT_AGENT_STREAM_EVENT_TYPES.customProgress,
+        source: REPOSITORY_DISCOVERY_STREAM_SOURCE, text: "Scanner output before completion.",
+        preparationRunId: null, correlationId: "corr", agentName: null, subagentName: null,
+        namespace: [], nodeName: null, messageId: null, toolName: null, toolCallId: null,
+        status: null, data: null,
+      };
+      // Exercise the real SSE parser and provider with two independent discovery runs.
+      act(() => {
+        const source = stream.instances.at(-1);
+        source?.emit(REPOSITORY_DISCOVERY_SSE_EVENT, event);
+        source?.emit(REPOSITORY_DISCOVERY_SSE_EVENT, event);
+        source?.emit(REPOSITORY_DISCOVERY_SSE_EVENT, { ...event, eventId: "old-message", runId: "old-run", text: "Old run output." });
+        source?.emit("workspace.runtime", {
+          emitted_at: event.emittedAt, canonical_assessments: [], canonical_events: [],
+        });
+      });
+      assert.equal(view.querySelector('[role="log"]')?.textContent, event.text);
       assert.equal(view.querySelectorAll("[data-rule-id]").length, 0);
       assert.ok(!byText(view, "button", copy("ruleAudit.discovery.start")));
       run = makeRunView();
@@ -240,6 +267,7 @@ for (const locale of ["en", "vi"] as const) {
       assert.ok(!view.textContent?.includes(QUESTION));
     } finally {
       await client.cancelQueries();
+      stream.restore();
       globalThis.fetch = originalFetch;
       client.clear();
       act(() => setAppLocale("en"));

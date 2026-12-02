@@ -942,7 +942,7 @@ export const viPages = {
           "Không hoàn tất được phân tích repository. Bạn có thể thử lại hoặc chọn quy tắc thủ công; assessment sẽ tự điều tra mã nguồn. Chưa có kết luận pháp lý.",
         error: "Không thể đọc hoặc khởi chạy Discovery. Hãy thử lại.",
         summary:
-          "{useCases} use case AI, {candidates} quy tắc đề xuất, {gaps} điểm chưa đủ bao phủ",
+          "Chúng tôi đã quét xong mã nguồn. Số trường hợp sử dụng AI tìm thấy: {useCases}. Số quy tắc đề xuất xem xét: {candidates}. Số khoảng trống đã ghi nhận trong phạm vi quét: {gaps}.",
         investigationOnly:
           "Đây chỉ là dấu hiệu kỹ thuật để điều tra, không phải kết luận áp dụng luật hay tuân thủ. Quy tắc không hiển thị vẫn có thể liên quan.",
         preview: "Đang xem trước {shown}/{total} quy tắc đề xuất",
@@ -953,6 +953,10 @@ export const viPages = {
         showRepository: "Xem kết quả của {repository}",
         viewingRepository: "Đang xem kết quả của {repository}",
         statusQueued: "Đang chờ",
+        // Chỉ hiển thị các giai đoạn đã được máy chủ xác nhận.
+        loadingMessage: "Đang kiểm tra xem quá trình phân tích kho mã đã bắt đầu chưa.",
+        queuedMessage: "Kho mã của bạn đang chờ đến lượt phân tích.",
+        scanMessage: "Chúng tôi đang đọc phiên bản mã nguồn đã chọn để tìm các tính năng AI và phần mã hỗ trợ. Kết quả sẽ xuất hiện tại đây khi quá trình quét hoàn tất.",
         statusRunning: "Đang quét…",
         statusCompleted: "Hoàn tất",
         statusFailed: "Thất bại",

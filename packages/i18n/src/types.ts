@@ -864,6 +864,10 @@ export type PagesMessages = {
         showRepository: string;
         viewingRepository: string;
         statusQueued: string;
+        // Separate loading from the confirmed phases of repository discovery.
+        loadingMessage: string;
+        queuedMessage: string;
+        scanMessage: string;
         statusRunning: string;
         statusCompleted: string;
         statusFailed: string;

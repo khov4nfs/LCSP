@@ -21,6 +21,7 @@ import { discoveryBatchHasFailure, discoveryBatchIsActive, selectDiscoveryRun } 
 import { copy } from "../../utils/conversation-copy";
 import { DiscoveryRepositoryProgress } from "../molecules/discovery-repository-progress";
 import { SuggestedRuleList } from "../molecules/suggested-rule-list";
+import { useWorkspaceRuntime } from "@/features/workspace/components/organisms/workspace-runtime-provider";
 
 type RuleLabel = {
   assessmentRuleId: string;
@@ -39,6 +40,7 @@ type RuleLabel = {
  * 1. Restore latest pin-bound run, allowing refresh and server-side polling during a scan.
  * 2. Permit a failed preparation to be retried before an audit exists.
  * 3. Show source use cases, coverage limitations and non-authoritative rule suggestions.
+ * 4. Display worker text from the owner-scoped SSE snapshot for the viewed Discovery run.
  * Failure cases:
  * - API, ownership, worker, no-AI, and incomplete-coverage failures are explicit without fabricated results.
  * Side effects:
@@ -58,6 +60,7 @@ export function AssessmentDiscoveryOverview({
   onChooseCandidates: (assessmentRuleIds: string[], options: { merge: boolean }) => void;
 }) {
   const latest = useAssessmentDiscoveryLatestQuery(assessmentId);
+  const { discoveryStreamEvents } = useWorkspaceRuntime();
   const start = useStartAssessmentDiscovery(assessmentId);
   const retryKey = useRef<string | null>(null);
   const [viewedKey, setViewedKey] = useState<string | null>(null);
@@ -69,6 +72,10 @@ export function AssessmentDiscoveryOverview({
   // The batch may contain several independent repository scans; the viewed pin controls evidence and questions.
   const runs = latest.data?.available ? latest.data.runs : [];
   const run = selectDiscoveryRun(runs, viewedKey);
+  // The workspace SSE delivers snapshots, so scope text to this assessment and run before rendering.
+  const messages = discoveryStreamEvents
+    .filter((event) => event.assessmentId === assessmentId && event.runId === run?.runId && event.text)
+    .sort((left, right) => left.sequence - right.sequence);
   const multiRepository = runs.length > 1;
   const candidatePages = useAssessmentDiscoveryCandidatesQuery(
     assessmentId,
@@ -162,12 +169,16 @@ export function AssessmentDiscoveryOverview({
             </AlertDescription>
           </Alert>
         ) : null}
-        {running || latest.isPending ? (
+        {/* The repository progress message owns queued and scanning feedback after the API responds. */}
+        {latest.isPending ? (
           <p role="status" className="text-sm text-muted-foreground">
-            {copy("ruleAudit.discovery.running")}
+            {copy("ruleAudit.discovery.loadingMessage")}
           </p>
         ) : null}
         <DiscoveryRepositoryProgress runs={runs} viewedKey={run?.repositoryKey ?? null} onView={setViewedKey} />
+        <div role="log" aria-label={copy("ruleAudit.discovery.title")} className="space-y-2 text-sm">
+          {messages.map((message) => <p key={message.eventId}>{message.text}</p>)}
+        </div>
         {failed ? (
           <Alert role="status">
             <AlertDescription>

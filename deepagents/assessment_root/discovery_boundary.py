@@ -82,6 +82,30 @@ class AssessmentDiscoveryBoundary(AgentBoundaryBase):
         if not isinstance(lease_token, str) or not _UUID.fullmatch(lease_token):
             raise NonRetryableAgentBoundaryError("discovery claim has no valid lease")
 
+        def publish_message(text: str) -> None:
+            """Business purpose: Send live scanner output to the assessment owner.
+
+            Business rules:
+            - Text is derived from scanner milestones and counts, without source excerpts.
+            - Only the claimed Discovery lease and run identify the stream.
+            Execution flow:
+            1. Send a bounded progress event through the worker callback.
+            Failure cases:
+            - Stream transport is best effort and cannot settle the scan.
+            Side effects:
+            - Can append one customer-visible message to the assessment stream.
+            """
+            self._client.post_agent_stream_event(
+                {
+                    "assessment_id": assessment_id,
+                    "run_id": run_id,
+                    "source": DISCOVERY_BOUNDARY_SOURCE,
+                    "event_type": "CUSTOM_PROGRESS",
+                    "text": text,
+                },
+                lease_token=lease_token,
+            )
+
         def save_discovery(discovery: dict[str, Any]) -> None:
             """Business purpose:
             Commit scanner output only through its current server-owned discovery lease.
@@ -95,6 +119,12 @@ class AssessmentDiscoveryBoundary(AgentBoundaryBase):
             Side effects:
             - May persist one immutable Discovery artifact and complete one run.
             """
+            # Emit counts while the lease is live. The completion callback still owns the durable result.
+            publish_message(
+                f"Discovery checked {discovery.get('scannedFileCount', 0)} files and found "
+                f"{len(discovery.get('aiUseCases', []))} AI use cases and "
+                f"{len(discovery.get('knownGaps', []))} known coverage gaps. Saving the findings."
+            )
             self._client._post_with_retry(
                 f"{base}/complete", {"leaseToken": lease_token, "discovery": discovery},
                 redact=False,
@@ -102,6 +132,8 @@ class AssessmentDiscoveryBoundary(AgentBoundaryBase):
 
         try:
             from assessment_root.boundary import sandbox_backend_factory
+            # Publish before sandbox hydration can block, so the owner can see live scanner output.
+            publish_message("I’m opening the pinned repository and looking for AI features in the source.")
             sandbox_backend_factory(
                 claim,
                 {
@@ -113,6 +145,7 @@ class AssessmentDiscoveryBoundary(AgentBoundaryBase):
                     "sourcePathPrefix": claim.get("sourcePathPrefix"),
                 },
                 discovery_sink=save_discovery,
+                discovery_progress=publish_message,
             )
         except WorkerCallbackError as error:
             if error.callback_client_error:
