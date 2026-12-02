@@ -27,7 +27,7 @@ import {
 import { setAppLocale } from "../src/lib/locale.ts";
 import { LEGAL_SOURCE_QUERY_KEYS } from "../src/lib/api/legal-source-queries.ts";
 import { LegalSourcesPage } from "../src/features/admin/components/organisms/legal-sources-page.tsx";
-import { LegalSourceVersionPage } from "../src/features/admin/components/organisms/legal-source-version-page.tsx";
+import { LegalSourceVersionPage, shortVersionLabel } from "../src/features/admin/components/organisms/legal-source-version-page.tsx";
 import { LegalSourceChunkInspectorPage } from "../src/features/admin/components/organisms/legal-source-chunk-inspector-page.tsx";
 import { LegalSourceUploadForm } from "../src/features/admin/components/molecules/legal-source-upload-form.tsx";
 import { LegalSourceImportForm } from "../src/features/admin/components/molecules/legal-source-import-form.tsx";
@@ -300,6 +300,11 @@ test("ACTIVE version is read-only and hides controls the API disallows", async (
     );
     await settle();
     assert.match(container.textContent ?? "", /This version is read-only\./);
+    assert.equal(container.querySelector("h1")?.textContent, fixtures.versionActive.source.name);
+    assert.equal(container.querySelectorAll("h1").length, 1);
+    assert.ok(buttonByText(container, "Build rules"));
+    assert.ok(buttonByText(container, "Results"));
+    assert.equal(buttonByText(container, "Results")?.getAttribute("aria-pressed"), "false");
     for (const label of [
       "Add document",
       "Activate version",
@@ -652,4 +657,10 @@ test("Legal Source version page renders CHUNK_LIMIT_EXCEEDED failure with guidan
   } finally {
     stub.restore();
   }
+});
+
+ test("version labels omit repeated source slugs without changing non-slug labels", () => {
+  assert.equal(shortVersionLabel("luat-ai-viet-nam.v1", "luat-ai-viet-nam"), "v1");
+  assert.equal(shortVersionLabel("2.0", "example"), "2.0");
+  assert.equal(shortVersionLabel("Release 2026", "example"), "Release 2026");
 });
