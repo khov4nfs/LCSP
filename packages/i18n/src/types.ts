@@ -3506,6 +3506,13 @@ export type PagesMessages = {
     latestVersionOption: string;
     noEarlierVersion: string;
     startingVersion: string;
+    buildRulesTab: string;
+    resultsTab: string;
+    resultsDescription: string;
+    resultsEmpty: string;
+    catalogLabel: string;
+    versionDetails: string;
+    resultsCount: string;
     versionSummary: string;
     versionIdLabel: string;
     copyVersionId: string;
