@@ -61,7 +61,7 @@ describe("Legal Source hard deletion HTTP API (e2e)", () => {
     });
   });
 
-  it("deletes a source through authenticated HTTP and retains its receipt", async () => {
+  it("archives a source through authenticated HTTP and retains its receipt", async () => {
     const source = await prisma.legalSource.create({
       data: {
         slug: `http-delete-${randomUUID()}`,
@@ -96,8 +96,8 @@ describe("Legal Source hard deletion HTTP API (e2e)", () => {
     }>(deletionResponse);
     expect(result.sourceId).toBe(source.id);
     expect(result.retainedAuditEvidence).toBe(true);
-    expect(await prisma.legalSource.count({ where: { id: source.id } })).toBe(
-      0,
+    expect(await prisma.legalSource.count({ where: { id: source.id, deletedAt: { not: null } } })).toBe(
+      1,
     );
     expect(
       await prisma.legalSourceDeletionReceipt.count({

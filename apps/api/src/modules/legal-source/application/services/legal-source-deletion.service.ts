@@ -28,6 +28,8 @@ import {
 import {
   AgentExecutionState,
   AssessmentLifecycleState,
+  AssessmentRuleAuditStatus,
+  ArtifactLifecycleState,
   AssessmentArtifactKind,
   LegalSourceDocumentIngestionState,
   LegalSourceLifecycleStatus,
@@ -84,7 +86,7 @@ function isRetryableTransactionConflict(error: unknown): boolean {
   );
 }
 
-/** Source deletion owns its explicit cleanup graph; every write participates in one PostgreSQL transaction. */
+/** Source archival retains the complete provenance graph; every write participates in one PostgreSQL transaction. */
 @Injectable()
 export class LegalSourceDeletionService {
   constructor(
@@ -120,23 +122,23 @@ export class LegalSourceDeletionService {
   }
 
   /**
-   * Business purpose: Permanently remove one Legal Source and its owned preparation and Rule Set trees without losing protected history.
+   * Business purpose: Soft-delete one Legal Source and withdraw its operational versions without erasing provenance or historical artifacts.
    *
    * Business rules:
-   * - Require an Admin-authorized caller, matching impact snapshot and confirmation slug, unique idempotency identity, and no protected or unsettled dependency.
-   * - A single PostgreSQL transaction owns every deletion, receipt, audit event, and deletion outbox event; unrelated sources and shared blobs remain intact.
+   * - Require an Admin-authorized caller, matching impact snapshot and confirmation slug, unique idempotency identity, and no unsettled or resumable work.
+   * - A single transaction archives the source, withdraws its versions and catalogs, and records audit/outbox evidence; all content and historical references remain intact.
    *
    * Execution flow:
    * 1. Validate and digest the request, then acquire the canonical lifecycle lock and check for a prior idempotent receipt.
    * 2. Lock the source-owned rows and outbox records in stable order, reload blockers, and verify the impact snapshot.
-   * 3. Record a transaction-local deletion receipt, settle replayable work, delete owned descendants and unreferenced blobs, then write durable audit/outbox evidence.
+   * 3. Record the deletion receipt, settle replayable work, withdraw operational authority and mark the parent deleted; then write durable audit/outbox evidence.
    * 4. Retry only bounded serialization/deadlock conflicts so a concurrent same-key request can observe the committed receipt.
    *
    * Failure cases:
    * - Stale impact, confirmation mismatch, protected references, active work, or conflicting idempotency payload return typed problems; any failure rolls the entire transaction back.
    *
    * Side effects:
-   * - Physically deletes the source-owned PostgreSQL graph and eligible blobs; preserves independent snapshots and audit/deletion receipts.
+   * - Soft-deletes the source and retires operational versions, catalogs and rule sets; preserves every original blob, graph, preparation, rule and historical reference.
    */
   async deleteSource(input: {
     sourceId: string;
@@ -183,7 +185,7 @@ export class LegalSourceDeletionService {
             }
 
             const sourceLock = await tx.$queryRaw<Array<{ id: string }>>(
-              Prisma.sql`SELECT id FROM "LegalSource" WHERE id = ${input.sourceId} FOR UPDATE`,
+              Prisma.sql`SELECT id FROM "LegalSource" WHERE id = ${input.sourceId} AND "deletedAt" IS NULL FOR UPDATE`,
             );
             if (sourceLock.length === 0) {
               throw problemException(
@@ -206,6 +208,11 @@ export class LegalSourceDeletionService {
               );
               await tx.$queryRaw(
                 Prisma.sql`SELECT id FROM "ComplianceRuleSetVersion" WHERE "legalSourceVersionId" IN (${Prisma.join(versionIds)}) ORDER BY id FOR UPDATE`,
+              );
+              // Why: selected-rule submissions serialize on the catalog row. Lock it before the final work check.
+              // Invariant: an archived catalog cannot admit a new selected-rule build.
+              await tx.$queryRaw(
+                Prisma.sql`SELECT id FROM "LegalRuleCatalogVersion" WHERE "legalSourceVersionId" IN (${Prisma.join(versionIds)}) ORDER BY id FOR UPDATE`,
               );
             }
 
@@ -257,18 +264,6 @@ export class LegalSourceDeletionService {
                   select: { id: true, blobSha256: true },
                 })
               : [];
-            const blobHashes = [
-              ...new Set(
-                documents.flatMap((document) =>
-                  document.blobSha256 ? [document.blobSha256] : [],
-                ),
-              ),
-            ].sort();
-            if (blobHashes.length) {
-              await tx.$queryRaw(
-                Prisma.sql`SELECT "sha256" FROM "LegalSourceDocumentBlob" WHERE "sha256" IN (${Prisma.join(blobHashes)}) ORDER BY "sha256" FOR UPDATE`,
-              );
-            }
             const preparations = ids.length
               ? await tx.ruleSetPreparationRun.findMany({
                   where: { legalSourceVersionId: { in: ids } },
@@ -325,9 +320,9 @@ export class LegalSourceDeletionService {
               );
             }
 
-            // The receipt is an uncommitted authorization witness for narrowly scoped immutable-row
-            // DELETE triggers. It is completed with real audit/outbox IDs before commit. Any failure
-            // rolls the receipt and every deletion back together.
+            // Why: retain a durable, idempotent receipt without granting the legacy hard-delete trigger authorization.
+            // How: only version identities are logically deleted; the physically deleted child lists stay empty.
+            // Invariant: audit, outbox, archive marker and every authority transition commit or roll back together.
             const deletionReceiptId = randomUUID();
             const receipt = await tx.legalSourceDeletionReceipt.create({
               data: {
@@ -343,17 +338,13 @@ export class LegalSourceDeletionService {
                 auditEventId: randomUUID(),
                 outboxEventId: randomUUID(),
                 deletedVersionIds: ids,
-                deletedDocumentRowIds: documents.map((document) => document.id),
-                deletedPreparationRunIds: preparationIds,
-                deletedRuleSetVersionIds: ruleSetIds,
+                deletedDocumentRowIds: [],
+                deletedPreparationRunIds: [],
+                deletedRuleSetVersionIds: [],
                 retainedIndependentSnapshotCount:
                   finalImpact.retention.independentSnapshots,
               },
             });
-            await tx.$queryRaw`
-          SELECT set_config('lcsp.source_deletion_source_id', ${source.id}, true)
-        `;
-
             if (aggregateIds.length) {
               await tx.outboxMessage.updateMany({
                 where: {
@@ -364,20 +355,30 @@ export class LegalSourceDeletionService {
               });
             }
 
-            await this.deleteRuleSetTrees(tx, ruleSetIds, preparationIds);
-            await this.deletePreparationTrees(tx, preparationIds);
-            await this.deleteSourceGraphs(tx, ids);
-            await this.deleteSourceDocuments(tx, ids, documents);
-            await tx.legalRetrievalIndex.deleteMany({
-              where: { legalSourceVersionId: { in: ids } },
+            // Why: a source must disappear from operational selection without removing immutable evidence.
+            // How: withdraw source versions, supersede active rule sets, invalidate unpublished sets, and archive live catalogs.
+            // Invariant: all original content, activation records, historical pins and preparation results remain addressable.
+            const deletedAt = receipt.deletedAt;
+            await tx.legalSourceVersion.updateMany({
+              where: { id: { in: ids }, status: { not: LegalSourceLifecycleStatus.INVALID } },
+              data: { status: LegalSourceLifecycleStatus.INVALID },
             });
-            await tx.legalSourceActivationRecord.deleteMany({
-              where: { legalSourceVersionId: { in: ids } },
+            await tx.complianceRuleSetVersion.updateMany({
+              where: { id: { in: ruleSetIds }, lifecycleState: ArtifactLifecycleState.ACTIVE },
+              data: { lifecycleState: ArtifactLifecycleState.SUPERSEDED, supersededAt: deletedAt },
             });
-            await tx.legalSourceVersion.deleteMany({
-              where: { id: { in: ids } },
+            await tx.complianceRuleSetVersion.updateMany({
+              where: { id: { in: ruleSetIds }, lifecycleState: ArtifactLifecycleState.BUILDING },
+              data: { lifecycleState: ArtifactLifecycleState.INVALID },
             });
-            await tx.legalSource.delete({ where: { id: source.id } });
+            await tx.legalRuleCatalogVersion.updateMany({
+              where: { legalSourceVersionId: { in: ids }, deletedAt: null },
+              data: { deletedAt, updatedBy: input.actorId },
+            });
+            await tx.legalSource.update({
+              where: { id: source.id },
+              data: { deletedAt },
+            });
 
             const eventId = randomUUID();
             const event = legalSourceDeletedEventSchema.parse({
@@ -422,11 +423,11 @@ export class LegalSourceDeletionService {
                   sourceId: source.id,
                   sourceSlug: source.slug,
                   deletedVersionIds: ids,
-                  deletedDocumentRowIds: documents.map(
-                    (document) => document.id,
-                  ),
-                  deletedPreparationRunIds: preparationIds,
-                  deletedRuleSetVersionIds: ruleSetIds,
+                  deletionMode: "SOFT_DELETE",
+                  retainedDocumentRowIds: documents.map((document) => document.id),
+                  retainedPreparationRunIds: preparationIds,
+                  retainedRuleSetVersionIds: ruleSetIds,
+                  previousVersionStatuses: finalImpact.versions.map(({ versionId, status }) => ({ versionId, status })),
                   reasonCode: request.reason.code,
                   reasonText: request.reason.text,
                   idempotencyKey: request.idempotencyKey,
@@ -454,10 +455,10 @@ export class LegalSourceDeletionService {
   }
 
   /**
-   * Business purpose: Build the authoritative read projection used to explain whether source-owned records can be removed safely.
+   * Business purpose: Build the authoritative read projection used to explain whether a source can be withdrawn from operational use safely.
    *
    * Business rules:
-   * - Canonical input catalogs, Assessments, reports, nonterminal jobs, active ingestion, and unsettled owned outbox work block deletion; shared blobs are counted separately.
+   * - Only unsettled or resumable work blocks archival; historical references and original blobs are retained, not deleted.
    *
    * Execution flow:
    * 1. Load the source and its versions with owned document, preparation, Rule Set, graph, and activation counts.
@@ -496,7 +497,7 @@ export class LegalSourceDeletionService {
         },
       },
     });
-    if (!source) {
+    if (!source || source.deletedAt) {
       throw problemException(
         LEGAL_SOURCE_DELETION_ERROR_CODES.sourceNotFound,
         correlationId,
@@ -552,6 +553,7 @@ export class LegalSourceDeletionService {
       graphReferences,
       cases,
       auditRequests,
+      nonterminalAuditRequests,
       finalReports,
       pendingOutbox,
       ownedOutbox,
@@ -585,6 +587,14 @@ export class LegalSourceDeletionService {
       ruleSetIds.length
         ? tx.assessmentRuleAuditRequest.count({
             where: { ruleSetVersionId: { in: ruleSetIds } },
+          })
+        : 0,
+      ruleSetIds.length
+        ? tx.assessmentRuleAuditRequest.count({
+            where: {
+              ruleSetVersionId: { in: ruleSetIds },
+              status: { notIn: [AssessmentRuleAuditStatus.COMPLETED, AssessmentRuleAuditStatus.FAILED, AssessmentRuleAuditStatus.CANCELLED] },
+            },
           })
         : 0,
       ruleSetIds.length
@@ -660,7 +670,8 @@ export class LegalSourceDeletionService {
             },
           })
         : 0,
-      this.countDeletableBlobs(tx, versionIds),
+      // All originals remain owned by their archived documents; nothing becomes garbage.
+      Promise.resolve(0),
     ]);
 
     const versionDetails = await Promise.all(
@@ -736,7 +747,6 @@ export class LegalSourceDeletionService {
                     lifecycleState: {
                       notIn: [
                         AssessmentLifecycleState.COMPLETE,
-                        AssessmentLifecycleState.FAILED,
                         AssessmentLifecycleState.CANCELLED,
                       ],
                     },
@@ -821,19 +831,10 @@ export class LegalSourceDeletionService {
       0,
     );
     const blockers = new Set<LegalSourceDeletionBlocker>();
-    if (catalogReferences > 0)
-      blockers.add(LEGAL_SOURCE_DELETION_BLOCKERS.catalogReferenceExists);
-    if (
-      cases +
-        auditRequests +
-        finalReports +
-        externalBaseReferences +
-        externalActivationReferences +
-        mixedReactivations +
-        prepAssessmentEvents >
-      0
-    )
-      blockers.add(LEGAL_SOURCE_DELETION_BLOCKERS.protectedReferenceExists);
+    // Historical references remain valid because no record is physically removed.
+    // Nonterminal and resumable assessment work must settle before authority is withdrawn.
+    if (nonterminalAuditRequests > 0 || versionDetails.some((version) => version.nonterminalAssessments > 0))
+      blockers.add(LEGAL_SOURCE_DELETION_BLOCKERS.nonterminalWorkExists);
     if (
       preparationRuns.some((run) =>
         NONTERMINAL_PREPARATION_STATES.includes(run.executionState),
@@ -985,6 +986,7 @@ export class LegalSourceDeletionService {
       ownedOutbox,
       cases,
       auditRequests,
+      nonterminalAuditRequests,
       finalReports,
       externalBaseReferences,
       externalActivationReferences,
@@ -1036,212 +1038,6 @@ export class LegalSourceDeletionService {
         blockers: [...blockers],
       },
     };
-  }
-
-  /**
-   * Business purpose: Count original blobs eligible for collection after the selected source documents are removed.
-   *
-   * Business rules:
-   * - A content-addressed blob is eligible only when no document outside the deleting versions references its digest.
-   *
-   * Execution flow:
-   * 1. Collect distinct non-null hashes owned by the selected versions.
-   * 2. Count surviving document references for each hash and return the number with none.
-   *
-   * Failure cases:
-   * - Database query failures propagate and prevent the deletion preview or transaction from claiming safe cleanup.
-   *
-   * Side effects:
-   * - Read-only count queries; blob rows are not changed by this helper.
-   */
-  private async countDeletableBlobs(tx: DeletionClient, versionIds: string[]) {
-    if (versionIds.length === 0) return 0;
-    const hashes = await tx.legalSourceDocument.findMany({
-      where: {
-        legalSourceVersionId: { in: versionIds },
-        blobSha256: { not: null },
-      },
-      select: { blobSha256: true },
-      distinct: ["blobSha256"],
-    });
-    let count = 0;
-    for (const row of hashes) {
-      if (!row.blobSha256) continue;
-      const surviving = await tx.legalSourceDocument.count({
-        where: {
-          blobSha256: row.blobSha256,
-          legalSourceVersionId: { notIn: versionIds },
-        },
-      });
-      if (surviving === 0) count += 1;
-    }
-    return count;
-  }
-
-  /**
-   * Business purpose: Remove generated Rule Set descendants owned by the source's preparation outputs before deleting their parents.
-   *
-   * Business rules:
-   * - Delete only descendants whose Rule Set Version or Preparation Run identity is in the locked source-owned set; protected assessment references have already blocked entry.
-   *
-   * Execution flow:
-   * 1. Remove semantic, provenance, grouping, requirement, and assessment-rule links.
-   * 2. Remove Rule Set activation/reactivation records that refer to those owned outputs.
-   * 3. Delete the generated Rule Set Versions after their foreign-key dependents.
-   *
-   * Failure cases:
-   * - Foreign-key or persistence failures abort the enclosing transaction and restore the complete tree.
-   *
-   * Side effects:
-   * - Deletes only the supplied owned Rule Set tree inside the caller's transaction.
-   */
-  private async deleteRuleSetTrees(
-    tx: DeletionClient,
-    ruleSetIds: string[],
-    preparationIds: string[],
-  ) {
-    if (ruleSetIds.length === 0) return;
-    const scope = { ruleSetVersionId: { in: ruleSetIds } };
-    await tx.legalSemanticClaimRelation.deleteMany({ where: scope });
-    await tx.legalSemanticClaimSource.deleteMany({ where: scope });
-    await tx.legalRequirementClaimBinding.deleteMany({ where: scope });
-    await tx.legalRequirementProvenance.deleteMany({ where: scope });
-    await tx.legalRequirementContextRelation.deleteMany({ where: scope });
-    await tx.assessmentRuleLegalRequirement.deleteMany({ where: scope });
-    await tx.ruleCatalogGroupMembership.deleteMany({ where: scope });
-    await tx.ruleCatalogGroupingProposal.deleteMany({ where: scope });
-    await tx.legalSemanticClaim.deleteMany({ where: scope });
-    await tx.legalSemanticGraph.deleteMany({ where: scope });
-    await tx.legalRequirement.deleteMany({ where: scope });
-    await tx.assessmentRule.deleteMany({ where: scope });
-    await tx.complianceRuleSetReactivationRecord.deleteMany({
-      where: {
-        OR: [
-          { targetRuleSetVersionId: { in: ruleSetIds } },
-          { previousRuleSetVersionId: { in: ruleSetIds } },
-        ],
-      },
-    });
-    await tx.complianceRuleSetActivationRecord.deleteMany({
-      where: {
-        OR: [
-          { ruleSetVersionId: { in: ruleSetIds } },
-          { previousActiveRuleSetVersionId: { in: ruleSetIds } },
-          { preparationRunId: { in: preparationIds } },
-        ],
-      },
-    });
-    await tx.complianceRuleSetVersion.deleteMany({
-      where: { id: { in: ruleSetIds } },
-    });
-  }
-
-  /**
-   * Business purpose: Remove persisted review and execution artifacts owned by the selected Preparation Runs.
-   *
-   * Business rules:
-   * - Only run IDs derived from the locked source versions are eligible; nonterminal work blocks deletion before this helper is called.
-   *
-   * Execution flow:
-   * 1. Delete source-review, scope-review, frontier, inventory, authoring-draft, and runtime-event children.
-   * 2. Delete the Preparation Run rows after their dependent records.
-   *
-   * Failure cases:
-   * - Any constraint or write failure aborts the enclosing source-deletion transaction.
-   *
-   * Side effects:
-   * - Physically deletes the supplied preparation-owned database rows only.
-   */
-  private async deletePreparationTrees(
-    tx: DeletionClient,
-    preparationIds: string[],
-  ) {
-    if (preparationIds.length === 0) return;
-    const scope = { preparationRunId: { in: preparationIds } };
-    await tx.ruleSetPreparationSourceReview.deleteMany({ where: scope });
-    await tx.ruleSetPreparationScopeReview.deleteMany({ where: scope });
-    await tx.ruleSetPreparationReviewFrontier.deleteMany({ where: scope });
-    await tx.ruleSetPreparationClaimInventory.deleteMany({ where: scope });
-    await tx.ruleSetPreparationAuthoringDraft.deleteMany({ where: scope });
-    await tx.assessmentRuntimeEvent.deleteMany({ where: scope });
-    await tx.ruleSetPreparationRun.deleteMany({
-      where: { id: { in: preparationIds } },
-    });
-  }
-
-  /**
-   * Business purpose: Remove document graph materializations owned by the source versions before removing source documents.
-   *
-   * Business rules:
-   * - Graph records are scoped by the locked version IDs and are removed only as part of the owning source deletion transaction.
-   *
-   * Execution flow:
-   * 1. Delete graph edges, chunk nodes, retrieval units, and references.
-   * 2. Defer the self-parent constraint for the transaction and delete graph nodes and materializations.
-   *
-   * Failure cases:
-   * - Constraint or database failures abort the complete deletion transaction.
-   *
-   * Side effects:
-   * - Physically deletes version-owned graph rows; does not touch independent snapshots.
-   */
-  private async deleteSourceGraphs(tx: DeletionClient, versionIds: string[]) {
-    if (versionIds.length === 0) return;
-    const scope = { legalSourceVersionId: { in: versionIds } };
-    await tx.legalDocumentReference.deleteMany({ where: scope });
-    await tx.legalDocumentChunkNode.deleteMany({ where: scope });
-    await tx.legalDocumentRetrievalUnit.deleteMany({ where: scope });
-    await tx.$executeRaw(
-      Prisma.sql`SET CONSTRAINTS "LegalNode_parent_fkey" DEFERRED`,
-    );
-    await tx.legalDocumentNode.deleteMany({ where: scope });
-    await tx.legalDocumentMaterialization.deleteMany({ where: scope });
-  }
-
-  /**
-   * Business purpose: Remove source-owned document and chunk rows while collecting only blobs that have no surviving document owner.
-   *
-   * Business rules:
-   * - Delete rows only under the selected version IDs; retain any content-addressed blob referenced by another document.
-   *
-   * Execution flow:
-   * 1. Delete chunks and source-document rows for the locked versions.
-   * 2. Recount references for each distinct original hash.
-   * 3. Delete a blob only when the remaining reference count is zero.
-   *
-   * Failure cases:
-   * - Query or delete failures propagate so the enclosing transaction restores all source rows and blobs.
-   *
-   * Side effects:
-   * - Removes owned documents/chunks and eligible orphan blobs within the caller transaction.
-   */
-  private async deleteSourceDocuments(
-    tx: DeletionClient,
-    versionIds: string[],
-    documents: Array<{ id: string; blobSha256: string | null }>,
-  ) {
-    if (versionIds.length === 0) return;
-    await tx.legalDocumentChunk.deleteMany({
-      where: { legalSourceVersionId: { in: versionIds } },
-    });
-    await tx.legalSourceDocument.deleteMany({
-      where: { legalSourceVersionId: { in: versionIds } },
-    });
-    const blobHashes = [
-      ...new Set(
-        documents.flatMap((document) =>
-          document.blobSha256 ? [document.blobSha256] : [],
-        ),
-      ),
-    ];
-    for (const sha256 of blobHashes) {
-      const remainingReferences = await tx.legalSourceDocument.count({
-        where: { blobSha256: sha256 },
-      });
-      if (remainingReferences === 0) {
-        await tx.legalSourceDocumentBlob.deleteMany({ where: { sha256 } });
-      }
-    }
   }
 
   /**

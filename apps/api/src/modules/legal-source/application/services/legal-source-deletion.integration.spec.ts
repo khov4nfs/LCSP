@@ -40,7 +40,7 @@ const database = isolated ? describe : describe.skip;
 const actorId = "lcsp365-deletion-test-operator";
 const digest = "a".repeat(64);
 
-database("Legal Source permanent deletion PostgreSQL integration", () => {
+database("Legal Source soft deletion PostgreSQL integration", () => {
   let prisma: PrismaClient;
   let service: LegalSourceDeletionService;
 
@@ -94,7 +94,7 @@ database("Legal Source permanent deletion PostgreSQL integration", () => {
     );
   });
 
-  it("deletes an active source, generated preparation tree, immutable inventory, and preserves audit/outbox receipt", async () => {
+  it("archives an active source and retains its preparation tree, immutable inventory and audit/outbox receipt", async () => {
     const sourceId = randomUUID();
     const versionId = randomUUID();
     const supersededVersionId = randomUUID();
@@ -312,23 +312,25 @@ database("Legal Source permanent deletion PostgreSQL integration", () => {
       expect.arrayContaining([versionId, supersededVersionId]),
     );
     expect(result.deletedVersionIds).toHaveLength(2);
-    expect(await prisma.legalSource.count({ where: { id: sourceId } })).toBe(0);
+    expect(await prisma.legalSource.count({ where: { id: sourceId, deletedAt: { not: null } } })).toBe(1);
+    expect((await prisma.legalSourceVersion.findUniqueOrThrow({ where: { id: versionId } })).status).toBe(LegalSourceLifecycleStatus.INVALID);
+    expect((await prisma.complianceRuleSetVersion.findUniqueOrThrow({ where: { id: ruleSetId } })).lifecycleState).toBe(ArtifactLifecycleState.SUPERSEDED);
     expect(
       await prisma.legalSourceVersion.count({ where: { id: versionId } }),
-    ).toBe(0);
+    ).toBe(1);
     expect(
       await prisma.legalSourceVersion.count({
         where: { id: supersededVersionId },
       }),
-    ).toBe(0);
+    ).toBe(1);
     expect(
       await prisma.legalSourceActivationRecord.count({
         where: { legalSourceVersionId: versionId },
       }),
-    ).toBe(0);
+    ).toBe(1);
     expect(
       await prisma.ruleSetPreparationRun.count({ where: { id: runId } }),
-    ).toBe(0);
+    ).toBe(1);
     expect(
       await prisma.legalSource.count({ where: { id: unrelatedSource.id } }),
     ).toBe(1);
@@ -349,32 +351,32 @@ database("Legal Source permanent deletion PostgreSQL integration", () => {
     ).toBe(1);
     expect(
       await prisma.complianceRuleSetVersion.count({ where: { id: ruleSetId } }),
-    ).toBe(0);
+    ).toBe(1);
     expect(
       await prisma.legalRequirement.count({
         where: { id: requirementId },
       }),
-    ).toBe(0);
+    ).toBe(1);
     expect(
       await prisma.assessmentRule.count({
         where: { id: assessmentRuleRowId },
       }),
-    ).toBe(0);
+    ).toBe(1);
     expect(
       await prisma.assessmentRuleLegalRequirement.count({
         where: { assessmentRuleRowId },
       }),
-    ).toBe(0);
+    ).toBe(1);
     expect(
       await prisma.ruleSetPreparationClaimInventory.count({
         where: { preparationRunId: runId },
       }),
-    ).toBe(0);
+    ).toBe(1);
     expect(
       await prisma.assessmentRuntimeEvent.count({
         where: { preparationRunId: runId },
       }),
-    ).toBe(0);
+    ).toBe(1);
     expect(
       (
         await prisma.outboxMessage.findUniqueOrThrow({
@@ -527,7 +529,7 @@ database("Legal Source permanent deletion PostgreSQL integration", () => {
     });
   });
 
-  it("permanently deletes a source with no versions", async () => {
+  it("archives a source with no versions", async () => {
     const source = await prisma.legalSource.create({
       data: { slug: `empty-${randomUUID()}`, name: "Empty source fixture" },
     });
@@ -549,11 +551,11 @@ database("Legal Source permanent deletion PostgreSQL integration", () => {
     });
     expect(result.deletedVersionIds).toEqual([]);
     expect(
-      await prisma.legalSource.findUnique({ where: { id: source.id } }),
-    ).toBeNull();
+      await prisma.legalSource.findUnique({ where: { id: source.id, deletedAt: { not: null } } }),
+    ).not.toBeNull();
   });
 
-  it("permanently deletes a source containing a DRAFT version", async () => {
+  it("archives a source containing a DRAFT version", async () => {
     const source = await prisma.legalSource.create({
       data: { slug: `delete-draft-${randomUUID()}`, name: "Draft source" },
     });
@@ -581,10 +583,10 @@ database("Legal Source permanent deletion PostgreSQL integration", () => {
       },
     });
     expect(
-      await prisma.legalSourceVersion.count({ where: { id: version.id } }),
-    ).toBe(0);
-    expect(await prisma.legalSource.count({ where: { id: source.id } })).toBe(
-      0,
+      await prisma.legalSourceVersion.count({ where: { id: version.id, status: LegalSourceLifecycleStatus.INVALID } }),
+    ).toBe(1);
+    expect(await prisma.legalSource.count({ where: { id: source.id, deletedAt: { not: null } } })).toBe(
+      1,
     );
   });
 
@@ -635,12 +637,12 @@ database("Legal Source permanent deletion PostgreSQL integration", () => {
         where: { idempotencyKey: request.idempotencyKey },
       }),
     ).toBe(1);
-    expect(await prisma.legalSource.count({ where: { id: source.id } })).toBe(
-      0,
+    expect(await prisma.legalSource.count({ where: { id: source.id, deletedAt: { not: null } } })).toBe(
+      1,
     );
   });
 
-  it("blocks a protected Assessment reference without partially deleting source or Rule Set data", async () => {
+  it("archives a source with a completed Assessment and preserves its pin", async () => {
     const userId = randomUUID();
     const source = await prisma.legalSource.create({
       data: {
@@ -702,26 +704,22 @@ database("Legal Source permanent deletion PostgreSQL integration", () => {
     });
 
     const impact = await service.getImpact(source.id, randomUUID());
-    await expect(
-      service.deleteSource({
-        sourceId: source.id,
-        actorId,
-        correlationId: randomUUID(),
-        request: {
-          expectedImpactEtag: impact.snapshot.etag,
-          confirmationSlug: source.slug,
-          reason: {
-            code: LEGAL_SOURCE_DELETION_REASON_CODES.developmentDataCleanup,
-            text: "Blocked protected-reference integration case",
-          },
-          idempotencyKey: randomUUID(),
+    expect(impact.eligibility.eligibleAtSnapshot).toBe(true);
+    await service.deleteSource({
+      sourceId: source.id,
+      actorId,
+      correlationId: randomUUID(),
+      request: {
+        expectedImpactEtag: impact.snapshot.etag,
+        confirmationSlug: source.slug,
+        reason: {
+          code: LEGAL_SOURCE_DELETION_REASON_CODES.sourceScopeRetired,
+          text: "Archive source while retaining completed assessment",
         },
-      }),
-    ).rejects.toMatchObject({
-      response: {
-        problem: { code: LEGAL_SOURCE_DELETION_ERROR_CODES.deletionBlocked },
+        idempotencyKey: randomUUID(),
       },
     });
+    expect(await prisma.assessmentCase.findUnique({ where: { assessmentId } })).toMatchObject({ ruleSetVersionId: ruleSet.id });
 
     expect(
       await prisma.legalSource.findUnique({ where: { id: source.id } }),
@@ -738,23 +736,7 @@ database("Legal Source permanent deletion PostgreSQL integration", () => {
       }),
     ).not.toBeNull();
 
-    await prisma.assessment.delete({ where: { id: assessmentId } });
-    await prisma.user.delete({ where: { id: userId } });
-    const retryImpact = await service.getImpact(source.id, randomUUID());
-    await service.deleteSource({
-      sourceId: source.id,
-      actorId,
-      correlationId: randomUUID(),
-      request: {
-        expectedImpactEtag: retryImpact.snapshot.etag,
-        confirmationSlug: source.slug,
-        reason: {
-          code: LEGAL_SOURCE_DELETION_REASON_CODES.developmentDataCleanup,
-          text: "Clean up after protected-reference integration case",
-        },
-        idempotencyKey: randomUUID(),
-      },
-    });
+
   });
 
   it("rolls back all source, receipt, audit and outbox writes when audit persistence fails", async () => {
@@ -947,7 +929,7 @@ database("Legal Source permanent deletion PostgreSQL integration", () => {
     ).not.toBeNull();
 
     const secondImpact = await service.getImpact(sources[1].id, randomUUID());
-    expect(secondImpact.sharedBlobs.eligibleForGarbageCollection).toBe(1);
+    expect(secondImpact.sharedBlobs.eligibleForGarbageCollection).toBe(0);
     await service.deleteSource({
       sourceId: sources[1].id,
       actorId,
@@ -964,6 +946,7 @@ database("Legal Source permanent deletion PostgreSQL integration", () => {
     });
     expect(
       await prisma.legalSourceDocumentBlob.findUnique({ where: { sha256 } }),
-    ).toBeNull();
+    ).not.toBeNull();
+    expect(await prisma.legalSourceDocument.count({ where: { id: { in: documents.map((document) => document.id) } } })).toBe(2);
   });
 });

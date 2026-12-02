@@ -478,7 +478,8 @@ export class LegalRuleCatalogService {
       return await this.prisma.$transaction(async (tx) => {
         if (
           !(await tx.legalSourceVersion.findUnique({
-            where: { id: input.legalSourceVersionId },
+            // Archived parent identities are reserved for historical reads, never new catalogs.
+            where: { id: input.legalSourceVersionId, legalSource: { is: { deletedAt: null } } },
           }))
         )
           catalogFailure(E.INELIGIBLE, cid);

@@ -1017,7 +1017,11 @@ model LegalSource {
   createdBy   String?
   createdAt   DateTime             @default(now())
   updatedAt   DateTime             @updatedAt
+  /// Soft deletion: keep original identity, versions and all provenance indefinitely.
+  deletedAt   DateTime?
   versions    LegalSourceVersion[]
+
+  @@index([deletedAt, createdAt])
 }
 
 model LegalSourceVersion {

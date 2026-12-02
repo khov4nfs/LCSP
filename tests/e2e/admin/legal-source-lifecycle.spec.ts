@@ -193,11 +193,11 @@ test("deletion blocks protected references and shows a validated receipt only af
   });
   await page.goto(`/admin/legal-sources/${fixture.source.id}`);
   await page
-    .getByRole("button", { name: "Permanently delete source", exact: true })
+    .getByRole("button", { name: "Archive source", exact: true })
     .click();
   const dialog = page.getByRole("dialog");
   const confirm = dialog.getByRole("button", {
-    name: "Permanently delete",
+    name: "Archive source",
     exact: true,
   });
   await expect(confirm).toBeDisabled();

@@ -68,7 +68,7 @@ export function LegalSourceDeleteDialog({
   }, [open, reset]);
 
   /**
-   * Business purpose: Permanently delete a source only after a current impact preview, reason and exact identity confirmation.
+   * Business purpose: Archive a source only after a current impact preview, reason and exact identity confirmation; retain its history.
    * Business rules: Fail closed on failed/loading impact or server blockers. Reuse the same idempotency key for the same request after an uncertain response; final authorization and retention checks stay transactional on the server.
    * Execution flow:
    * 1. Validate eligibility and the typed source slug against the current snapshot.

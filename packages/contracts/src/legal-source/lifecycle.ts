@@ -152,11 +152,8 @@ export const legalSourceDeletionImpactResponseSchema = z
       });
     }
     const hasProtectedReferences = impact.versions.some((version) => {
-      const references = version.references;
       return (
-        references.assessments > 0 ||
-        references.assessmentRuleAuditRequests > 0 ||
-        references.finalReports > 0 ||
+        // Historical references are retained by soft deletion; only unsettled work blocks it.
         version.nonterminalPreparations > 0 ||
         version.nonterminalAssessments > 0 ||
         version.ingestion.pendingDocuments > 0 ||
@@ -173,7 +170,7 @@ export const legalSourceDeletionImpactResponseSchema = z
         code: "custom",
         path: ["eligibility"],
         message:
-          "Protected assessment references, unsettled work, or retention holds prevent deletion eligibility",
+          "Unsettled work or retention holds prevent source archival eligibility",
       });
     }
     if (
