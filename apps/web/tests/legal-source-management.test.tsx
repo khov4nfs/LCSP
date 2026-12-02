@@ -675,6 +675,9 @@ test("published rules are visible by document on the default version view withou
   result.ruleSet.legalRequirements[0]!.operativePropositions = [{
     actor: "Operator", modality: "PROHIBITION", action: "để lộ thông tin bắt buộc bảo mật.", sourceRefs: [],
   }];
+  result.ruleSet.legalRequirements[0]!.proposition = "Không được để lộ thông tin bắt buộc bảo mật.";
+  result.ruleSet.legalRequirements[0]!.applicabilityConditions = ["Áp dụng cho bên vận hành."];
+  result.ruleSet.legalRequirements[0]!.exceptions = ["Trừ trường hợp pháp luật cho phép."];
   result.ruleSet.legalRequirements[0]!.qualifiers = ["Hành vi gây tổn hại nghiêm trọng."];
   result.ruleSet.assessmentRules[0]!.investigationGoals = ["Xác định luồng dữ liệu liên quan."];
   const document = version.documents[0]!;
@@ -719,7 +722,12 @@ test("published rules are visible by document on the default version view withou
     assert.ok(details);
     assert.ok(details.textContent?.includes("Hành vi gây tổn hại nghiêm trọng."));
     assert.ok(details.textContent?.includes("Xác định luồng dữ liệu liên quan."));
-    assert.ok(!details.textContent?.includes("Để lộ thông tin bắt buộc bảo mật."));
+    assert.match(details.textContent ?? "", /Compliance criteria/);
+    assert.ok(details.textContent?.includes("Không được để lộ thông tin bắt buộc bảo mật."));
+    assert.ok(details.textContent?.includes("Áp dụng cho bên vận hành."));
+    assert.ok(details.textContent?.includes("Trừ trường hợp pháp luật cho phép."));
+    assert.doesNotMatch(details.textContent ?? "", /Assessment Rules/);
+    assert.equal(buttonByText(container, "Results"), null);
     assert.doesNotMatch(details.textContent ?? "", /sha256|Applicability logic|LegalRequirement:/i);
     assert.ok(details.querySelectorAll("li").length >= 2);
     const row = section.querySelector('[data-testid="active-rule-mapping"]');

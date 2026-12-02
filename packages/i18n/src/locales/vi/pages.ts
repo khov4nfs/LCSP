@@ -4247,7 +4247,7 @@ export const viPages = {
     activeRulesDescription: "Các quy tắc đánh giá đã được kích hoạt cho văn bản này.",
     activeRulesEmpty: "Văn bản này chưa có quy tắc đánh giá đang hoạt động.",
     activeRulesUnavailable: "Không thể xác minh các quy tắc đang hoạt động.",
-    activeRulesCount: "Quy tắc đánh giá đang hoạt động",
+    activeRulesCount: "Quy tắc đang hoạt động",
     buildRulesTab: "Tạo quy tắc",
     resultsTab: "Kết quả",
     resultsDescription: "Đối chiếu điều khoản pháp luật và kết quả quy tắc đã kiểm định.",

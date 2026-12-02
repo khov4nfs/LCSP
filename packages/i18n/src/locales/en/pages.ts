@@ -4222,7 +4222,7 @@ export const enPages = {
     activeRulesDescription: "Published assessment rules for this document.",
     activeRulesEmpty: "No active assessment rules for this document.",
     activeRulesUnavailable: "Active rules could not be verified.",
-    activeRulesCount: "Active assessment rules",
+    activeRulesCount: "Active rules",
     buildRulesTab: "Build rules",
     resultsTab: "Results",
     resultsDescription: "Review prepared legal rules and their validated outputs together.",
