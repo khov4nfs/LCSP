@@ -97,7 +97,7 @@ export const viLegalRuleCatalog: LegalRuleCatalogMessages = {
   retryFailed: "Thử lại các rule lỗi hoặc gián đoạn",
   outcomeNotice:
     "Đã prepare nghĩa là đã tạo kết quả, không có nghĩa rule áp dụng, tuân thủ, đã được duyệt hoặc sẵn sàng để assessment.",
-  viewResult: "Xem kết quả / lịch sử",
+  viewResult: "Xem kết quả",
   regenerate: "Phân tích lại rule này",
   regenerateDescription:
     "Chỉ chạy rule này với instruction runtime mới. Các kết quả trước vẫn được giữ để xem lại.",
@@ -159,7 +159,7 @@ export const viLegalRuleCatalog: LegalRuleCatalogMessages = {
   state_NOT_PREPARED: "Chưa prepare",
   state_PREPARED: "Đã prepare",
   state_FAILED: "Lỗi / gián đoạn",
-  state_RUNNING: "Đang chờ / đang chạy",
+  state_RUNNING: "Đang xử lý",
   state_STALE: "Input đã cũ",
   state_INELIGIBLE: "Chưa đủ điều kiện",
   reason_SOURCE_UNAVAILABLE:

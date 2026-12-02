@@ -83,6 +83,47 @@ describe("M19 R2 UI invariants", () => {
     assert.doesNotMatch(view.textContent ?? "", /LR-VN-01|Điều 12|Assessment Rules:|Result revision/);
   });
 
+  it("shows the actual queued or running state and a concise result action", async () => {
+    const renderOutcome = (lastOutcome: typeof AGENT_EXECUTION_STATES.QUEUED | typeof AGENT_EXECUTION_STATES.RUNNING) =>
+      render(
+        <ul>
+          <SelectableRuleRow
+            rule={{
+              id: RULE_ID,
+              legalRuleId: "LR-VN-01",
+              title: "Log retention",
+              description: "Retain logs",
+              citationLocatorRefs: [],
+              state: LEGAL_RULE_PREPARATION_STATES.RUNNING,
+              ineligibleReason: null,
+              lastResultId: RESULT_ID,
+              lastRunId: RUN_ID,
+              lastResultRevision: 1,
+              lastOutcome,
+              assessmentRuleCount: 0,
+            }}
+            selectingForActivation={false}
+            selected={false}
+            busy={false}
+            onToggle={() => undefined}
+            onEdit={() => undefined}
+            onInspect={() => undefined}
+          />
+        </ul>,
+      );
+    for (const [outcome, label, otherLabel] of [
+      [AGENT_EXECUTION_STATES.QUEUED, "Queued", "Running"],
+      [AGENT_EXECUTION_STATES.RUNNING, "Running", "Queued"],
+    ] as const) {
+      const view = renderOutcome(outcome);
+      await settle();
+      assert.match(view.textContent ?? "", new RegExp(label));
+      assert.doesNotMatch(view.textContent ?? "", new RegExp(otherLabel, "i"));
+      assert.ok(byText(view, "button", "View result"));
+      assert.doesNotMatch(view.textContent ?? "", /result \/ history|queued \/ running/i);
+    }
+  });
+
   it("LegalRuleCatalogBatch requires confirmation dialog before cancelling a live run", async () => {
     const batchData = {
       id: BATCH_ID,

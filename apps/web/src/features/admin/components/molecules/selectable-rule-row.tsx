@@ -8,7 +8,8 @@ import { StatusBadge } from "@/components/atoms/status-badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
-import { LEGAL_RULE_PREPARATION_TONES } from "../../config/rule-set-lifecycle.config";
+import { EXECUTION_STATUS_TONES, LEGAL_RULE_PREPARATION_TONES } from "../../config/rule-set-lifecycle.config";
+import { canonicalExecutionLabel } from "@/features/workspace/utils/assessment-runtime-formatter";
 import { catalogMessage as t } from "../../utils/legal-rule-catalog-message";
 import {
   formatLegalProvisions,
@@ -20,6 +21,7 @@ import {
  *
  * Business rules:
  * - Normal catalog view offers selection for Preparation (unless ineligible); Activation filter view restricts selection to current PREPARED rules with >0 persisted Assessment Rules.
+ * - Active preparation badges use the last server-reported execution state, not the aggregate catalog filter state.
  * - Checkbox and Label share an identical `htmlFor` identifier across both modes for keyboard and assistive accessibility.
  * - Per LCSP-424 (`DEVELOPMENT_ONLY` canonical business scope), routine standalone Scope Review action buttons are not exposed on rule rows.
  *
@@ -55,6 +57,9 @@ export function SelectableRuleRow({
     : `select-${rule.id}`;
   const canSelectForActivation =
     rule.state === STATES.PREPARED && rule.assessmentRuleCount > 0;
+  // The catalog groups unresolved executions under RUNNING for filtering. Use
+  // the actual run outcome for the row badge, without changing selection policy.
+  const liveOutcome = rule.state === STATES.RUNNING ? rule.lastOutcome : null;
 
   return (
     <li
@@ -100,8 +105,8 @@ export function SelectableRuleRow({
 
           <div className="flex shrink-0 flex-wrap items-center gap-2 md:justify-end">
             <StatusBadge
-              tone={LEGAL_RULE_PREPARATION_TONES[rule.state]}
-              label={t(`state_${rule.state}`)}
+              tone={liveOutcome ? EXECUTION_STATUS_TONES[liveOutcome] : LEGAL_RULE_PREPARATION_TONES[rule.state]}
+              label={liveOutcome ? canonicalExecutionLabel(liveOutcome) : t(`state_${rule.state}`)}
             />
           </div>
         </div>

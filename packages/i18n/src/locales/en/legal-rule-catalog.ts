@@ -128,7 +128,7 @@ export const enLegalRuleCatalog = {
   retryFailed: "Retry failed or interrupted rules",
   outcomeNotice:
     "Prepared means a result was generated. It does not mean applicable, compliant, approved or assessment-ready.",
-  viewResult: "View result / history",
+  viewResult: "View result",
   regenerate: "Re-analyze this rule",
   regenerateDescription:
     "Run only this rule with fresh runtime instructions. Previous results remain inspectable.",
@@ -174,7 +174,7 @@ export const enLegalRuleCatalog = {
   state_NOT_PREPARED: "Not yet prepared",
   state_PREPARED: "Prepared",
   state_FAILED: "Failed / interrupted",
-  state_RUNNING: "Queued / running",
+  state_RUNNING: "In progress",
   state_STALE: "Stale inputs",
   state_INELIGIBLE: "Ineligible",
   reason_SOURCE_UNAVAILABLE:
