@@ -96,9 +96,11 @@ describe("Legal Source hard deletion HTTP API (e2e)", () => {
     }>(deletionResponse);
     expect(result.sourceId).toBe(source.id);
     expect(result.retainedAuditEvidence).toBe(true);
-    expect(await prisma.legalSource.count({ where: { id: source.id, deletedAt: { not: null } } })).toBe(
-      1,
-    );
+    expect(
+      await prisma.legalSource.count({
+        where: { id: source.id, deletedAt: { not: null } },
+      }),
+    ).toBe(1);
     expect(
       await prisma.legalSourceDeletionReceipt.count({
         where: { id: result.deletionReceiptId, actorId: adminId },

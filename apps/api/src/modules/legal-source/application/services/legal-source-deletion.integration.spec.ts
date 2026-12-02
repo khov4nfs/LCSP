@@ -312,9 +312,25 @@ database("Legal Source soft deletion PostgreSQL integration", () => {
       expect.arrayContaining([versionId, supersededVersionId]),
     );
     expect(result.deletedVersionIds).toHaveLength(2);
-    expect(await prisma.legalSource.count({ where: { id: sourceId, deletedAt: { not: null } } })).toBe(1);
-    expect((await prisma.legalSourceVersion.findUniqueOrThrow({ where: { id: versionId } })).status).toBe(LegalSourceLifecycleStatus.INVALID);
-    expect((await prisma.complianceRuleSetVersion.findUniqueOrThrow({ where: { id: ruleSetId } })).lifecycleState).toBe(ArtifactLifecycleState.SUPERSEDED);
+    expect(
+      await prisma.legalSource.count({
+        where: { id: sourceId, deletedAt: { not: null } },
+      }),
+    ).toBe(1);
+    expect(
+      (
+        await prisma.legalSourceVersion.findUniqueOrThrow({
+          where: { id: versionId },
+        })
+      ).status,
+    ).toBe(LegalSourceLifecycleStatus.INVALID);
+    expect(
+      (
+        await prisma.complianceRuleSetVersion.findUniqueOrThrow({
+          where: { id: ruleSetId },
+        })
+      ).lifecycleState,
+    ).toBe(ArtifactLifecycleState.SUPERSEDED);
     expect(
       await prisma.legalSourceVersion.count({ where: { id: versionId } }),
     ).toBe(1);
@@ -551,7 +567,9 @@ database("Legal Source soft deletion PostgreSQL integration", () => {
     });
     expect(result.deletedVersionIds).toEqual([]);
     expect(
-      await prisma.legalSource.findUnique({ where: { id: source.id, deletedAt: { not: null } } }),
+      await prisma.legalSource.findUnique({
+        where: { id: source.id, deletedAt: { not: null } },
+      }),
     ).not.toBeNull();
   });
 
@@ -583,11 +601,15 @@ database("Legal Source soft deletion PostgreSQL integration", () => {
       },
     });
     expect(
-      await prisma.legalSourceVersion.count({ where: { id: version.id, status: LegalSourceLifecycleStatus.INVALID } }),
+      await prisma.legalSourceVersion.count({
+        where: { id: version.id, status: LegalSourceLifecycleStatus.INVALID },
+      }),
     ).toBe(1);
-    expect(await prisma.legalSource.count({ where: { id: source.id, deletedAt: { not: null } } })).toBe(
-      1,
-    );
+    expect(
+      await prisma.legalSource.count({
+        where: { id: source.id, deletedAt: { not: null } },
+      }),
+    ).toBe(1);
   });
 
   it("settles simultaneous duplicate requests to one deletion receipt", async () => {
@@ -637,9 +659,11 @@ database("Legal Source soft deletion PostgreSQL integration", () => {
         where: { idempotencyKey: request.idempotencyKey },
       }),
     ).toBe(1);
-    expect(await prisma.legalSource.count({ where: { id: source.id, deletedAt: { not: null } } })).toBe(
-      1,
-    );
+    expect(
+      await prisma.legalSource.count({
+        where: { id: source.id, deletedAt: { not: null } },
+      }),
+    ).toBe(1);
   });
 
   it("archives a source with a completed Assessment and preserves its pin", async () => {
@@ -719,7 +743,9 @@ database("Legal Source soft deletion PostgreSQL integration", () => {
         idempotencyKey: randomUUID(),
       },
     });
-    expect(await prisma.assessmentCase.findUnique({ where: { assessmentId } })).toMatchObject({ ruleSetVersionId: ruleSet.id });
+    expect(
+      await prisma.assessmentCase.findUnique({ where: { assessmentId } }),
+    ).toMatchObject({ ruleSetVersionId: ruleSet.id });
 
     expect(
       await prisma.legalSource.findUnique({ where: { id: source.id } }),
@@ -735,8 +761,6 @@ database("Legal Source soft deletion PostgreSQL integration", () => {
         where: { id: ruleSet.id },
       }),
     ).not.toBeNull();
-
-
   });
 
   it("rolls back all source, receipt, audit and outbox writes when audit persistence fails", async () => {
@@ -947,6 +971,10 @@ database("Legal Source soft deletion PostgreSQL integration", () => {
     expect(
       await prisma.legalSourceDocumentBlob.findUnique({ where: { sha256 } }),
     ).not.toBeNull();
-    expect(await prisma.legalSourceDocument.count({ where: { id: { in: documents.map((document) => document.id) } } })).toBe(2);
+    expect(
+      await prisma.legalSourceDocument.count({
+        where: { id: { in: documents.map((document) => document.id) } },
+      }),
+    ).toBe(2);
   });
 });

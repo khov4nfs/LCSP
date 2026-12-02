@@ -479,7 +479,10 @@ export class LegalRuleCatalogService {
         if (
           !(await tx.legalSourceVersion.findUnique({
             // Archived parent identities are reserved for historical reads, never new catalogs.
-            where: { id: input.legalSourceVersionId, legalSource: { is: { deletedAt: null } } },
+            where: {
+              id: input.legalSourceVersionId,
+              legalSource: { is: { deletedAt: null } },
+            },
           }))
         )
           catalogFailure(E.INELIGIBLE, cid);

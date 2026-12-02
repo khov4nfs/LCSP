@@ -360,15 +360,27 @@ export class LegalSourceDeletionService {
             // Invariant: all original content, activation records, historical pins and preparation results remain addressable.
             const deletedAt = receipt.deletedAt;
             await tx.legalSourceVersion.updateMany({
-              where: { id: { in: ids }, status: { not: LegalSourceLifecycleStatus.INVALID } },
+              where: {
+                id: { in: ids },
+                status: { not: LegalSourceLifecycleStatus.INVALID },
+              },
               data: { status: LegalSourceLifecycleStatus.INVALID },
             });
             await tx.complianceRuleSetVersion.updateMany({
-              where: { id: { in: ruleSetIds }, lifecycleState: ArtifactLifecycleState.ACTIVE },
-              data: { lifecycleState: ArtifactLifecycleState.SUPERSEDED, supersededAt: deletedAt },
+              where: {
+                id: { in: ruleSetIds },
+                lifecycleState: ArtifactLifecycleState.ACTIVE,
+              },
+              data: {
+                lifecycleState: ArtifactLifecycleState.SUPERSEDED,
+                supersededAt: deletedAt,
+              },
             });
             await tx.complianceRuleSetVersion.updateMany({
-              where: { id: { in: ruleSetIds }, lifecycleState: ArtifactLifecycleState.BUILDING },
+              where: {
+                id: { in: ruleSetIds },
+                lifecycleState: ArtifactLifecycleState.BUILDING,
+              },
               data: { lifecycleState: ArtifactLifecycleState.INVALID },
             });
             await tx.legalRuleCatalogVersion.updateMany({
@@ -424,10 +436,14 @@ export class LegalSourceDeletionService {
                   sourceSlug: source.slug,
                   deletedVersionIds: ids,
                   deletionMode: "SOFT_DELETE",
-                  retainedDocumentRowIds: documents.map((document) => document.id),
+                  retainedDocumentRowIds: documents.map(
+                    (document) => document.id,
+                  ),
                   retainedPreparationRunIds: preparationIds,
                   retainedRuleSetVersionIds: ruleSetIds,
-                  previousVersionStatuses: finalImpact.versions.map(({ versionId, status }) => ({ versionId, status })),
+                  previousVersionStatuses: finalImpact.versions.map(
+                    ({ versionId, status }) => ({ versionId, status }),
+                  ),
                   reasonCode: request.reason.code,
                   reasonText: request.reason.text,
                   idempotencyKey: request.idempotencyKey,
@@ -593,7 +609,13 @@ export class LegalSourceDeletionService {
         ? tx.assessmentRuleAuditRequest.count({
             where: {
               ruleSetVersionId: { in: ruleSetIds },
-              status: { notIn: [AssessmentRuleAuditStatus.COMPLETED, AssessmentRuleAuditStatus.FAILED, AssessmentRuleAuditStatus.CANCELLED] },
+              status: {
+                notIn: [
+                  AssessmentRuleAuditStatus.COMPLETED,
+                  AssessmentRuleAuditStatus.FAILED,
+                  AssessmentRuleAuditStatus.CANCELLED,
+                ],
+              },
             },
           })
         : 0,
@@ -833,7 +855,10 @@ export class LegalSourceDeletionService {
     const blockers = new Set<LegalSourceDeletionBlocker>();
     // Historical references remain valid because no record is physically removed.
     // Nonterminal and resumable assessment work must settle before authority is withdrawn.
-    if (nonterminalAuditRequests > 0 || versionDetails.some((version) => version.nonterminalAssessments > 0))
+    if (
+      nonterminalAuditRequests > 0 ||
+      versionDetails.some((version) => version.nonterminalAssessments > 0)
+    )
       blockers.add(LEGAL_SOURCE_DELETION_BLOCKERS.nonterminalWorkExists);
     if (
       preparationRuns.some((run) =>
