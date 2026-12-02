@@ -5,6 +5,7 @@ import {
   ruleAuditCatalogSchema,
   AUTHORED_LOCALIZATION_READINESS_STATES,
   ruleAuditRequestViewSchema,
+  RULE_AUDIT_STATUSES,
   type SubmitRuleAudit,
 } from "@lcsp/contracts/assessment-domain";
 import { apiValidated } from "./api-request";
@@ -182,6 +183,27 @@ export function useRuleAuditRequestQuery(id: string, requestId: string | null) {
     queryKey: ruleAuditKeys.request(id, requestId ?? ""),
     enabled: Boolean(id && requestId),
     /**
+     * Business purpose: Refresh durable progress even when no stream event arrives.
+     * Business rules:
+     * - Poll only active requests while the view is foregrounded; never start execution.
+     * Execution flow:
+     * 1. Inspect the last validated request status.
+     * 2. Use a bounded interval for active work or stop for terminal work.
+     * Failure cases:
+     * - No validated request disables polling until a successful read.
+     * Side effects:
+     * - Schedules read-only request refetches.
+     */
+    refetchInterval: (query) => {
+      const status = query.state.data?.status;
+      return status === RULE_AUDIT_STATUSES.QUEUED || status === RULE_AUDIT_STATUSES.RUNNING
+        ? 5000
+        : status === RULE_AUDIT_STATUSES.WAITING_FOR_CUSTOMER || status === RULE_AUDIT_STATUSES.INTERRUPTED
+          ? 15000
+          : false;
+    },
+    refetchIntervalInBackground: false,
+    /**
      * Business purpose: Reload durable per-rule status for one frozen request.
      * Business rules:
      * - The owner API is authoritative for accepted decisions and stale state.
@@ -192,10 +214,11 @@ export function useRuleAuditRequestQuery(id: string, requestId: string | null) {
      * Side effects:
      * - Read-only owner-scoped BFF request.
      */
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       apiValidated(
         `/api/assessments/${encodeURIComponent(id)}/rule-audits/${encodeURIComponent(requestId!)}`,
         ruleAuditRequestViewSchema,
+        { signal },
       ),
   });
 }

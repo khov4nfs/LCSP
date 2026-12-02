@@ -4840,6 +4840,13 @@ export type PagesMessages = {
       priorResult: string;
       currentResult: string;
       resultsReadyLabel: string;
+      runStateQueued: string;
+      runDetailQueued: string;
+      nextTitleQueued: string;
+      nextBodyQueued: string;
+      runStatePreparing: string;
+      runDetailPreparing: string;
+      runStatusPendingInvestigation: string;
       runStateRunning: string;
       runStatePaused: string;
       runStateComplete: string;

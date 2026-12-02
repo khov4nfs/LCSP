@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import React, { act } from "react";
-import { RULE_AUDIT_PROGRESS_STATES } from "@lcsp/contracts/assessment-domain";
+import { RULE_AUDIT_PROGRESS_STATES, RULE_AUDIT_STATUSES } from "@lcsp/contracts/assessment-domain";
 import { render, click, byText } from "./support/dom.ts";
 import { setAppLocale } from "../src/lib/locale.ts";
 import { AuditProgressPanel } from "../src/features/assessment-runtime/components/molecules/audit-progress-panel.tsx";
@@ -244,4 +244,16 @@ test("run-level extra actions render beside the next-step buttons, even without 
   assert.ok(
     extra.closest("div")?.parentElement?.textContent?.includes("Results appear as each evaluation finishes"),
   );
+});
+
+test("request status distinguishes queue from preparation without inventing rule progress", () => {
+  const pending = { ...RUNNING, progress: RULE_AUDIT_PROGRESS_STATES.QUEUED };
+  const queued = mount({ items: [pending], requestStatus: RULE_AUDIT_STATUSES.QUEUED });
+  assert.ok(byText(queued, "h3", "Waiting to start"));
+  assert.equal(queued.querySelector('[data-slot="audit-run-spinner"]'), null);
+  const preparing = mount({ items: [pending], requestStatus: RULE_AUDIT_STATUSES.RUNNING });
+  assert.ok(byText(preparing, "h3", "Preparing investigation"));
+  assert.match(preparing.textContent ?? "", /Pending/);
+  assert.ok(preparing.querySelector('[data-slot="audit-run-spinner"]'));
+  assert.equal(deriveAuditRunState([pending, RUNNING], false, RULE_AUDIT_STATUSES.RUNNING), AUDIT_RUN_STATES.RUNNING);
 });

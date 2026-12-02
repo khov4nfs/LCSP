@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { ArrowRightIcon, LoaderCircleIcon, RotateCcwIcon } from "lucide-react";
-import { RULE_AUDIT_PROGRESS_STATES } from "@lcsp/contracts/assessment-domain";
+import { RULE_AUDIT_PROGRESS_STATES, RULE_AUDIT_STATUSES, type RuleAuditStatus } from "@lcsp/contracts/assessment-domain";
 
 import {
   STATUS_BADGE_TONES,
@@ -44,6 +44,18 @@ const RUN_STATE_COPY: Record<
   AuditRunState,
   { title: string; detail: string; nextTitle: string; nextBody: string }
 > = {
+  [AUDIT_RUN_STATES.QUEUED]: {
+    title: "runStateQueued",
+    detail: "runDetailQueued",
+    nextTitle: "nextTitleQueued",
+    nextBody: "nextBodyQueued",
+  },
+  [AUDIT_RUN_STATES.PREPARING]: {
+    title: "runStatePreparing",
+    detail: "runDetailPreparing",
+    nextTitle: "nextTitleRunning",
+    nextBody: "nextBodyRunning",
+  },
   [AUDIT_RUN_STATES.RUNNING]: {
     title: "runStateRunning",
     detail: "runDetailRunning",
@@ -112,6 +124,7 @@ export function AuditProgressPanel({
   items,
   retrying = false,
   paused = false,
+  requestStatus,
   onReviewResult,
   onViewProgress,
   onRetryRule,
@@ -122,6 +135,7 @@ export function AuditProgressPanel({
   items: readonly AuditProgressItem[];
   retrying?: boolean;
   paused?: boolean;
+  requestStatus?: RuleAuditStatus;
   onReviewResult?: (assessmentRuleId: string) => void;
   onViewProgress?: () => void;
   onRetryRule?: (assessmentRuleId: string) => void;
@@ -135,12 +149,13 @@ export function AuditProgressPanel({
   const readyCount = items.filter(
     (item) => item.progress === RULE_AUDIT_PROGRESS_STATES.RESULT_READY,
   ).length;
-  const runState = deriveAuditRunState(items, paused);
+  const runState = deriveAuditRunState(items, paused, requestStatus);
   const stateCopy = RUN_STATE_COPY[runState];
   // The indicator reflects real work only: some rule is still queued or investigating and the run is neither paused nor finished.
   const isWorking =
     runState !== AUDIT_RUN_STATES.PAUSED &&
     runState !== AUDIT_RUN_STATES.COMPLETE &&
+    runState !== AUDIT_RUN_STATES.QUEUED &&
     items.some(
       (item) =>
         item.progress === RULE_AUDIT_PROGRESS_STATES.QUEUED ||
@@ -215,6 +230,7 @@ export function AuditProgressPanel({
               (progress === RULE_AUDIT_PROGRESS_STATES.QUEUED ||
                 progress === RULE_AUDIT_PROGRESS_STATES.INVESTIGATING);
             const runBadge = RUN_STATUS_BADGES[progress];
+            const pendingRule = progress === RULE_AUDIT_PROGRESS_STATES.QUEUED && requestStatus === RULE_AUDIT_STATUSES.RUNNING;
 
             return (
               <li
@@ -252,13 +268,13 @@ export function AuditProgressPanel({
                   />
                   <StatusBadge
                     tone={
-                      isStopped ? STATUS_BADGE_TONES.warning : runBadge.tone
+                      isStopped ? STATUS_BADGE_TONES.warning : pendingRule ? STATUS_BADGE_TONES.muted : runBadge.tone
                     }
                     className="w-fit"
                   >
                     {isStopped
                       ? copy("state.PAUSED")
-                      : message(runBadge.labelKey)}
+                      : message(pendingRule ? "runStatusPendingInvestigation" : runBadge.labelKey)}
                   </StatusBadge>
                 </div>
                 <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3">

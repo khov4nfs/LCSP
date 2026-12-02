@@ -620,6 +620,7 @@ export function RuleAuditPicker({
             >
               {tracking && latest ? (
                 <AuditProgressPanel
+                  requestStatus={latest.status}
                   items={latest.rules.map((item) => {
                     const catalogRule = rules.find(
                       (rule) => rule.assessmentRuleId === item.assessmentRuleId,
