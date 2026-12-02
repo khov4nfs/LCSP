@@ -944,9 +944,11 @@ export function LegalRuleCatalogWorkflow({
             </p>
             <div className="rounded-lg border bg-muted/20 p-3 text-sm">
               <p className="font-medium">{t("confirmScope")}</p>
-              <p className="mt-1 text-muted-foreground">
-                {sourceVersionName ?? currentCatalog?.version} · {snapshot?.selectedCount} {t("selected")}
-              </p>
+              {snapshot ? (
+                <p className="mt-1 text-muted-foreground">
+                  {snapshot.scope.mode === MODES.ALL_MATCHING ? t("selectAll") : t("selected")}
+                </p>
+              ) : null}
               {snapshot?.scope.filters.search ? (
                 <p className="text-muted-foreground wrap-break-word">{t("search")}: {snapshot.scope.filters.search}</p>
               ) : null}
