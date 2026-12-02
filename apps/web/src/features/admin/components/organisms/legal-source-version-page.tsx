@@ -31,6 +31,7 @@ import { LegalSourceActivationDialog } from "../molecules/legal-source-activatio
 import { LegalSourceDocumentTable } from "./legal-source-document-table";
 import { LegalRuleCatalogWorkflow } from "./legal-rule-catalog-workflow";
 import { LegalSourceResults } from "./legal-source-results";
+import { LegalSourceActiveRules } from "./legal-source-active-rules";
 
 const t = (key: string) => resolveAppMessage(key as MessageKey);
 
@@ -141,7 +142,7 @@ function LegalSourceVersionWorkspace({ versionId }: { versionId: string }) {
   }
 
   return (
-    <div className="flex min-w-0 flex-col gap-5 pb-12">
+    <div className="flex min-w-0 flex-col gap-5 pb-12" data-figma-node="1968:14407" data-testid="legal-source-version-workspace">
       <header className="space-y-3">
         <Link href={`/admin/legal-sources/${encodeURIComponent(version.source.id)}`} className="inline-flex w-fit items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
           <ArrowLeftIcon className="size-4" aria-hidden="true" />
@@ -149,7 +150,7 @@ function LegalSourceVersionWorkspace({ versionId }: { versionId: string }) {
         </Link>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 space-y-2">
-            <h1 className="text-2xl font-semibold tracking-tight wrap-break-word">{version.source.name}</h1>
+            <h1 className="text-[30px] leading-9 font-semibold tracking-tight wrap-break-word">{version.source.name}</h1>
             <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
               <span>{t("pages.legalSources.versionLabel")} {versionLabel}</span>
               <LegalSourceLifecycleBadge status={version.status} />
@@ -187,7 +188,7 @@ function LegalSourceVersionWorkspace({ versionId }: { versionId: string }) {
       {version.status === LEGAL_SOURCE_LIFECYCLE_STATUSES.draft && version.blockers.length > 0 ? (
         <LegalSourceBlockerList blockers={version.blockers} />
       ) : null}
-      <div className="flex flex-wrap gap-1 border-b border-border" role="group" aria-label={t("pages.legalSources.versionDetails")}>
+      <div className="flex flex-wrap gap-2 border-b border-border" role="group" aria-label={t("pages.legalSources.versionDetails")}>
         {([
           ["documents", "pages.legalSources.documentsTitle"],
           ["build", "pages.legalSources.buildRulesTab"],
@@ -196,7 +197,7 @@ function LegalSourceVersionWorkspace({ versionId }: { versionId: string }) {
           <Button key={value} type="button" variant="ghost" aria-pressed={tab === value} aria-controls={`source-version-${value}`} onClick={() => {
             if (value === "build") setBuildVisited(true);
             setTab(value);
-          }} className={`rounded-none border-b-2 px-4 ${tab === value ? "border-primary font-semibold text-primary" : "border-transparent text-muted-foreground"}`}>
+          }} className={`h-10 rounded-none border-b-2 px-4 ${tab === value ? "border-primary font-semibold text-primary" : "border-transparent text-muted-foreground"}`}>
             {t(label)}
           </Button>
         ))}
@@ -205,8 +206,14 @@ function LegalSourceVersionWorkspace({ versionId }: { versionId: string }) {
         {version.status !== LEGAL_SOURCE_LIFECYCLE_STATUSES.draft ? (
           <p className="text-xs text-muted-foreground">{t("pages.legalSources.immutableNotice")}</p>
         ) : null}
-        <LegalSourceDocumentTable versionId={version.id} documents={version.documents} canEditEffect={version.status === LEGAL_SOURCE_LIFECYCLE_STATUSES.draft} onError={setErrorKey} />
+        <section className="space-y-3 rounded-xl border bg-card p-4">
+          <h2 className="text-lg font-semibold">{t("pages.legalSources.documentsTitle")}</h2>
+          <LegalSourceDocumentTable versionId={version.id} documents={version.documents} canEditEffect={version.status === LEGAL_SOURCE_LIFECYCLE_STATUSES.draft} onError={setErrorKey} />
+        </section>
         {version.canAddDocuments ? <LegalSourceAddDocumentPanel versionId={version.id} /> : null}
+        {tab === "documents" && version.status === LEGAL_SOURCE_LIFECYCLE_STATUSES.active ? (
+          <LegalSourceActiveRules versionId={version.id} documents={version.documents} />
+        ) : null}
       </section>
       <section id="source-version-build" hidden={tab !== "build"}>
         {buildVisited ? (
