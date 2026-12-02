@@ -204,6 +204,21 @@ for (const locale of ["en", "vi"] as const) {
       }
       if (url.pathname.endsWith("/details")) {
         const collection = url.searchParams.get("collection");
+        if (collection === DISCOVERY_DETAIL_COLLECTIONS.candidateEvidence) {
+          assert.equal(url.searchParams.get("assessmentRuleId"), "Rule-3");
+          assert.equal(url.searchParams.get("limit"), "1");
+          const offset = Number(url.searchParams.get("offset"));
+          const files = [
+            { path: "src/auth/access-log.ts", ranges: [{ rangeId: RANGE_ID, startLine: 12, endLine: 12, snippet: 'await auditStore.insert("access_logs", event);' }] },
+            { path: "src/auth/policy.ts", ranges: [{ rangeId: USE_CASE_ID, startLine: 3, endLine: 3, snippet: null }] },
+          ];
+          return Response.json({ ok: true, data: {
+            recordId: "55555555-5555-4555-8555-555555555555",
+            contentDigest: DIGEST, collection, total: files.length, offset,
+            limit: 1, nextOffset: offset + 1 < files.length ? offset + 1 : null,
+            items: files.slice(offset, offset + 1),
+          } });
+        }
         const items = run.discovery.available
           ? collection === DISCOVERY_DETAIL_COLLECTIONS.aiUseCases
             ? run.discovery.discovery.preview.aiUseCases
@@ -260,6 +275,28 @@ for (const locale of ["en", "vi"] as const) {
       await settle();
       assert.ok(view.textContent?.includes("Checkout Fraud Scorer"));
       assert.ok(!view.textContent?.includes("Access logging module detected."));
+      const summary = byText(view, "summary", copy("ruleAudit.discovery.evidenceProvenanceTitle"));
+      assert.ok(summary);
+      const disclosure = summary.closest("details");
+      assert.ok(disclosure);
+      act(() => {
+        disclosure.open = true;
+        disclosure.dispatchEvent(new Event("toggle"));
+      });
+      await settle();
+      assert.equal(disclosure.querySelector("pre code")?.textContent, 'await auditStore.insert("access_logs", event);');
+      assert.ok(disclosure.textContent?.includes(copy("ruleAudit.discovery.evidencePage", { current: 1, total: 2 })));
+      assert.equal(byText<HTMLButtonElement>(disclosure, "button", copy("ruleAudit.discovery.evidencePrevious"))?.disabled, true);
+      click(byText(disclosure, "button", copy("ruleAudit.discovery.evidenceNext")));
+      await settle();
+      assert.ok(disclosure.textContent?.includes("src/auth/policy.ts"));
+      assert.ok(disclosure.textContent?.includes(copy("ruleAudit.discovery.evidenceMissing")));
+      assert.equal(disclosure.querySelector("pre code"), null);
+      assert.ok(disclosure.textContent?.includes(copy("ruleAudit.discovery.evidencePage", { current: 2, total: 2 })));
+      assert.equal(byText<HTMLButtonElement>(disclosure, "button", copy("ruleAudit.discovery.evidenceNext"))?.disabled, true);
+      click(byText(disclosure, "button", copy("ruleAudit.discovery.evidencePrevious")));
+      await settle();
+      assert.equal(disclosure.querySelector("pre code")?.textContent, 'await auditStore.insert("access_logs", event);');
       assert.ok(!view.textContent?.includes(copy("ruleAudit.discovery.statusCompleted")));
       assert.match(view.textContent ?? "", /0 of 20 selected|Đã chọn 0 trên 20/);
       assert.equal(view.querySelectorAll("[data-rule-id]").length, 20);
