@@ -3,6 +3,7 @@
 import { Suspense, useState } from "react";
 import { ArrowLeftIcon, RefreshCwIcon } from "lucide-react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import {
   LEGAL_RETRIEVAL_INDEX_STATUSES,
   LEGAL_SOURCE_LIFECYCLE_STATUSES,
@@ -44,6 +45,11 @@ const t = (key: string) => resolveAppMessage(key as MessageKey);
  * Side effects: Reads cached API data and delegates audited mutations to domain query hooks.
  */
 export function LegalSourceVersionPage({ versionId }: { versionId: string }) {
+  return <Suspense fallback={<Skeleton className="h-72 w-full" />}><LegalSourceVersionWorkspace key={versionId} versionId={versionId} /></Suspense>;
+}
+
+function LegalSourceVersionWorkspace({ versionId }: { versionId: string }) {
+  const hasBatchLink = Boolean(useSearchParams()?.get("preparationBatchId"));
   const query = useLegalSourceVersionQuery(versionId);
   const sourceQuery = useLegalSourceQuery(query.data?.source.id ?? "");
   const discard = useDiscardLegalSourceVersionMutation(versionId);
@@ -53,8 +59,8 @@ export function LegalSourceVersionPage({ versionId }: { versionId: string }) {
   const [discardOpen, setDiscardOpen] = useState(false);
   const [errorKey, setErrorKey] = useState<string | null>(null);
   const [discarded, setDiscarded] = useState(false);
-  const [tab, setTab] = useState<"documents" | "build" | "results">("documents");
-  const [buildVisited, setBuildVisited] = useState(false);
+  const [tab, setTab] = useState<"documents" | "build" | "results">(hasBatchLink ? "build" : "documents");
+  const [buildVisited, setBuildVisited] = useState(hasBatchLink);
 
   if (query.isPending) return <Skeleton className="h-72 w-full" />;
   if (query.isError) {
@@ -218,7 +224,7 @@ export function LegalSourceVersionPage({ versionId }: { versionId: string }) {
         </summary>
         <Card>
           <CardHeader>
-            <CardTitle>{t("pages.legalSources.versionDetails")}</CardTitle>
+            <CardTitle className="sr-only">{t("pages.legalSources.versionDetails")}</CardTitle>
           </CardHeader>
           <CardContent className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
             <SummaryValue labelKey="pages.legalSources.createdAtLabel" value={formatDate(version.createdAt)} />
@@ -254,15 +260,6 @@ export function LegalSourceVersionPage({ versionId }: { versionId: string }) {
                 labelKey="pages.legalSources.activatedAtLabel"
                 value={formatDate(version.activatedAt)}
               />
-            ) : null}
-            {version.status === LEGAL_SOURCE_LIFECYCLE_STATUSES.draft &&
-            version.blockers.length > 0 ? (
-              <div className="flex flex-col gap-2 md:col-span-2 xl:col-span-3">
-                <span className="text-sm font-medium">
-                  {t("pages.legalSources.blockersLabel")}
-                </span>
-                <LegalSourceBlockerList blockers={version.blockers} />
-              </div>
             ) : null}
             {version.ruleSetCount > 0 ? (
               <p className="text-sm text-muted-foreground md:col-span-2 xl:col-span-3">
