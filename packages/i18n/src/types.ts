@@ -3506,6 +3506,10 @@ export type PagesMessages = {
     latestVersionOption: string;
     noEarlierVersion: string;
     startingVersion: string;
+    activeActionDuty: string;
+    activeActionProhibition: string;
+    activeActionPermission: string;
+    activeActionUnavailable: string;
     activeRulesTitle: string;
     activeRulesDescription: string;
     activeRulesEmpty: string;

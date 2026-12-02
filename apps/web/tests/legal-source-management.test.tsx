@@ -26,7 +26,7 @@ import {
 } from "./support/dom.ts";
 import { setAppLocale } from "../src/lib/locale.ts";
 import { complianceRuleSetResultSchema, complianceRuleSetHistorySchema } from "@lcsp/contracts/compliance-rule-set";
-import { mapActiveDocumentRules } from "../src/features/admin/components/organisms/legal-source-active-rules.tsx";
+import { mapActiveDocumentRules, projectAssessmentActions } from "../src/features/admin/components/organisms/legal-source-active-rules.tsx";
 import { LEGAL_SOURCE_QUERY_KEYS } from "../src/lib/api/legal-source-queries.ts";
 import { LegalSourcesPage } from "../src/features/admin/components/organisms/legal-sources-page.tsx";
 import { LegalSourceVersionPage, shortVersionLabel } from "../src/features/admin/components/organisms/legal-source-version-page.tsx";
@@ -709,7 +709,15 @@ test("published rules are visible by document on the default version view withou
     const section = container.querySelector('[data-testid="legal-source-active-rules"]');
     assert.ok(section);
     assert.match(section.textContent ?? "", /Active rules/);
-    assert.ok(section.textContent?.includes(result.ruleSet.assessmentRules[0]!.concept));
+    const actions = section.querySelector('[data-testid="active-assessment-actions"]');
+    assert.ok(actions);
+    assert.ok(actions.textContent?.includes(result.ruleSet.assessmentRules[0]!.criteria[0]!.statement));
+    assert.ok(!actions.textContent?.includes(result.ruleSet.assessmentRules[0]!.concept));
+    assert.ok(!actions.textContent?.includes(result.ruleSet.assessmentRules[0]!.legalIntent));
+    assert.ok(!actions.textContent?.includes(result.ruleSet.assessmentRules[0]!.applicabilityGuidance));
+    assert.doesNotMatch(actions.textContent ?? "", /Active|sha256|Applicability|LegalRequirement:/i);
+    const row = section.querySelector('[data-testid="active-rule-mapping"]');
+    assert.equal(row?.firstElementChild?.firstElementChild?.tagName, "A");
     assert.ok(section.textContent?.includes(result.ruleSet.legalRequirements[0]!.title));
     assert.ok(!section.textContent?.includes(result.ruleSet.assessmentRules[0]!.assessmentRuleId));
     assert.equal(stub.calls.some((call) => call.method === "POST"), false);
@@ -721,4 +729,29 @@ test("published rules are visible by document on the default version view withou
   } finally {
     stub.restore();
   }
+});
+
+
+test("active assessment criteria use bound actions instead of serialized normative metadata", async () => {
+  const result = complianceRuleSetResultSchema.parse(JSON.parse(await readFile(new URL("../src/public/assets/mocks/admin-compliance-rule-set-result.json", import.meta.url), "utf8")));
+  const requirement = result.ruleSet.legalRequirements[0]!;
+  const rule = result.ruleSet.assessmentRules[0]!;
+  const raw = "LegalRequirement: 036f9255-af3c-412f-ad44-7287a383e5d5:legal-requirement-1 Applicability mode: CONDITIONAL Applicability logic: {} Action: internal source sha256:abcdef";
+  const canonical = { ...rule, criteria: [{ ...rule.criteria[0]!, statement: raw, legalRequirementIds: [requirement.legalRequirementId] }] };
+  const structured = {
+    ...requirement,
+    operativePropositions: [
+      { actor: "Operator", modality: "PROHIBITION" as const, action: "Conceal mandatory disclosures.", sourceRefs: [] },
+      { actor: "Operator", modality: "DUTY" as const, action: "Maintain disclosures.", sourceRefs: [] },
+    ],
+  };
+  assert.deepEqual(projectAssessmentActions(structured, canonical), [
+    { text: "Conceal mandatory disclosures.", modality: "PROHIBITION" },
+    { text: "Maintain disclosures.", modality: "DUTY" },
+  ]);
+  assert.deepEqual(projectAssessmentActions(requirement, canonical), []);
+  assert.deepEqual(projectAssessmentActions(requirement, rule), [{ text: rule.criteria[0]!.statement }]);
+  assert.deepEqual(projectAssessmentActions(structured, { ...canonical, legalRequirementIds: ["other"] }), []);
+  assert.deepEqual(projectAssessmentActions(structured, { ...canonical, legalRequirementIds: [requirement.legalRequirementId, "other"], criteria: [{ ...canonical.criteria[0]!, legalRequirementIds: ["other"] }] }), []);
+  assert.deepEqual(projectAssessmentActions({ ...structured, operativePropositions: [{ actor: "Operator", modality: "DUTY", action: raw, sourceRefs: [] }] }, canonical), []);
 });
