@@ -31,7 +31,7 @@ export function getAuthoritativeRequestLocale(
  * Business purpose: Read owner-authorized assessment data even while a presentation translation is pending.
  * Business rules:
  * - Only opted-in GET projections may retry without locale, and only for a pending field-level localization conflict.
- * - The fallback is explicitly marked; catalog fallback remains pending for selection eligibility.
+ * - The fallback is explicitly marked; catalog fallback remains pending to distinguish original text from approved translations.
  * Execution flow:
  * 1. Validate session, assessment ID and any command body, then request the selected locale.
  * 2. For eligible pending localization conflicts, read the canonical projection and mark it before response validation.

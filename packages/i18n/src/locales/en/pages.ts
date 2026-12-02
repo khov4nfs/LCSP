@@ -914,6 +914,9 @@ export const enPages = {
         "An administrator needs to review translations for the selected language before you can run these rules.",
       localizationPending:
         "Translations for the selected language are pending. You can run these rules once the translations are approved.",
+      // The original rule remains executable without publishing the pending translation.
+      localizationPendingFallback:
+        "Translations for the selected language are pending. You can run these rules using the original legal text.",
       localizationFailed:
         "Bilingual localization for the selected language failed verification and requires administrative retry or normalization.",
       // Appended to the readiness message when any visible content uses the original language.

@@ -840,6 +840,8 @@ export type PagesMessages = {
       groupingReviewRequired: string;
       localizationReviewRequired: string;
       localizationPending: string;
+      // Pending canonical fallback is runnable without an approved display translation.
+      localizationPendingFallback: string;
       localizationFailed: string;
       // The readiness notice also explains when it is displaying original content.
       localizationOriginalShown: string;

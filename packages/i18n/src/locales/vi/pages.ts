@@ -919,6 +919,9 @@ export const viPages = {
         "Quản trị viên cần rà soát bản dịch của ngôn ngữ đang chọn trước khi bạn có thể chạy các quy tắc này.",
       localizationPending:
         "Bản dịch của ngôn ngữ đang chọn đang chờ xử lý. Bạn có thể chạy các quy tắc này sau khi bản dịch được phê duyệt.",
+      // The original rule remains executable without publishing the pending translation.
+      localizationPendingFallback:
+        "Bản dịch của ngôn ngữ đang chọn đang chờ xử lý. Bạn có thể chạy các quy tắc bằng nội dung pháp lý gốc.",
       localizationFailed:
         "Bản địa hóa cho ngôn ngữ đang chọn không đạt xác minh và cần quản trị viên thử lại hoặc chuẩn hóa.",
       // Đi cùng thông báo trạng thái khi có nội dung phải dùng nguyên văn.

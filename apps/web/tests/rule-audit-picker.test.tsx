@@ -37,12 +37,17 @@ const request = JSON.parse(
 setAppLocale("en");
 
 for (const locale of ["en", "vi"] as const) {
-  test(`${locale}: fallback on a later catalog page keeps the full catalog visible and blocks audit`, async () => {
+  test(`${locale}: fallback on a later catalog page permits canonical rule selection and audit`, async () => {
     const id = catalog.assessmentId as string;
     const originalFetch = globalThis.fetch;
     const offsets: number[] = [];
-    globalThis.fetch = async (input) => {
+    const submissions: unknown[] = [];
+    globalThis.fetch = async (input, init) => {
       const url = new URL(String(input), "http://localhost");
+      if (url.pathname.endsWith("/rule-audits") && init?.method === "POST") {
+        submissions.push(JSON.parse(String(init.body)));
+        return Response.json({ ok: true, data: request });
+      }
       if (url.pathname.endsWith("/discovery-runs/latest")) {
         return Response.json({
           ok: true,
@@ -94,18 +99,35 @@ for (const locale of ["en", "vi"] as const) {
       ].filter((alert) =>
         [
           copy("localizationFallback"),
-          copy("ruleAudit.localizationPending"),
+          copy("ruleAudit.localizationPendingFallback"),
         ].some((message) => alert.textContent?.includes(message)),
       );
       assert.equal(localizationAlerts.length, 1);
-      assert.equal(
-        view
-          .querySelector<HTMLElement>(
-            `[role="checkbox"][aria-label="${resolveAppMessage("pages.assessmentWorkspace.selectedAudit.selectAllMatching")}"]`,
-          )
-          ?.hasAttribute("data-disabled"),
-        true,
+      // Display-only fallback must not prevent choosing or running canonical rules.
+      const selectAll = view.querySelector<HTMLElement>(
+        `[role="checkbox"][aria-label="${resolveAppMessage("pages.assessmentWorkspace.selectedAudit.selectAllMatching")}"]`,
+      )!;
+      assert.equal(selectAll.hasAttribute("data-disabled"), false);
+      const start = byText<HTMLButtonElement>(
+        view, "button", resolveAppMessage("pages.assessmentWorkspace.selectedAudit.runSelected"),
       );
+      assert.equal(start?.disabled, true);
+      act(() => selectAll.click());
+      await settle();
+      assert.equal(selectAll.getAttribute("aria-checked"), "true");
+      assert.equal(start?.disabled, false);
+      act(() => selectAll.click());
+      await settle();
+      assert.equal(start?.disabled, true);
+      // A selected canonical rule must actually reach the API, not just enable the button.
+      act(() => view.querySelector<HTMLElement>('[data-rule-id="Rule-3"] [role="checkbox"]')!.click());
+      await settle();
+      click(start);
+      await settle();
+      assert.equal(submissions.length, 1);
+      assert.deepEqual((submissions[0] as { rules: unknown[] }).rules, [
+        { assessmentRuleId: "Rule-3", assessmentRuleVersion: "v1" },
+      ]);
     } finally {
       globalThis.fetch = originalFetch;
       client.clear();

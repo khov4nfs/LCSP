@@ -88,7 +88,7 @@ def test_completed_redelivery_skips_scanner(monkeypatch: pytest.MonkeyPatch) -> 
     assert len(api.requests) == 1
 
 
-def test_scanner_crash_records_failure_without_empty_success(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_scanner_crash_records_failure_without_empty_success(monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture) -> None:
     from assessment_root import boundary as root_boundary
 
     def crash(*args: Any, **kwargs: Any) -> None:
@@ -100,6 +100,10 @@ def test_scanner_crash_records_failure_without_empty_success(monkeypatch: pytest
     assert result == {"state": "FAILED", "reason": "ValueError"}
     assert api.requests[-1][0].endswith("/fail")
     assert api.requests[-1][1] == {"leaseToken": LEASE, "errorCode": "DISCOVERY_SCAN_FAILED"}
+    # Diagnostics identify the exception class without leaking source or lease data.
+    assert "ValueError" in caplog.text
+    assert "untrusted repository fixture failed" not in caplog.text
+    assert LEASE not in caplog.text
 
 
 def test_completion_transport_failure_retains_retry_authority(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -158,3 +162,14 @@ def test_permanent_discovery_result_rejection_settles_run_as_failed(
         "leaseToken": LEASE,
         "errorCode": "DISCOVERY_COMPLETION_REJECTED",
     }
+
+
+def test_discovery_never_opens_assessment_root_stream(monkeypatch: pytest.MonkeyPatch) -> None:
+    from tools.common.capabilities.agent_runtime import invocation
+
+    # Discovery is authorized by its own claim; before claim, the Root stream must not be instantiated.
+    def unexpected_config():
+        pytest.fail("discovery must not initialize Assessment Root telemetry")
+
+    monkeypatch.setattr(invocation, "load_config", unexpected_config)
+    assert invocation._agent_stream_session("assessment_discovery_requested", _message(), "corr") is None

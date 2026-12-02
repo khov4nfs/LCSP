@@ -64,7 +64,7 @@ export function useRuleAuditCatalogQuery(id: string) {
      * Business purpose: Assemble the entire pinned catalog for explicit customer selection.
      * Business rules:
      * - Every page must be read under the same captured locale and counts must match before Select all becomes available.
-     * - Showing original text blocks the audit and preserves a specific readiness blocker reported for the catalog.
+     * - Showing original text preserves the pending translation status; the picker may submit canonical rule identities.
      * Execution flow:
      * 1. Follow each next offset with the pinned locale and AbortSignal.
      * 2. Reject repeated cursors or mid-pagination locale changes.
@@ -121,7 +121,7 @@ export function useRuleAuditCatalogQuery(id: string) {
               throw new Error("Group catalog incomplete");
           return ruleAuditCatalogSchema.parse({
             ...first,
-            // Fallback blocks an otherwise ready catalog without masking its reported blocker.
+            // Fallback preserves pending presentation readiness without promoting an unapproved translation.
             ...(hasFallback
               ? {
                   localizationFallback: true,

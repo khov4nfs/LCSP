@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import re
 from typing import Any
 
@@ -11,6 +12,8 @@ from tools.common.capabilities.agent_runtime.boundary import (
     RetryableAgentBoundaryError,
 )
 from tools.common.capabilities.platform.api_client import WorkerApiClient, WorkerCallbackError
+
+_LOGGER = logging.getLogger(__name__)
 
 DISCOVERY_COMMAND = "command.assessment.discovery.requested.v1"
 DISCOVERY_BOUNDARY_SOURCE = "assessment.repository-discovery"
@@ -132,6 +135,11 @@ class AssessmentDiscoveryBoundary(AgentBoundaryBase):
                 ) from error
             raise RetryableAgentBoundaryError("discovery completion transport failed") from error
         except Exception as error:
+            # Record a bounded diagnostic, not exception text or a stack trace that may contain customer source or credentials.
+            _LOGGER.warning(
+                "DISCOVERY_SCAN_FAILED exception_type=%s correlation_id=%s",
+                type(error).__name__, correlationId,
+            )
             # A crashed scanner is not an empty or complete discovery. The API owns failure state.
             try:
                 self._client._post_with_retry(

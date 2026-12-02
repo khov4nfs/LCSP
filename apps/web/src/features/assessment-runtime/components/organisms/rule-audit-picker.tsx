@@ -80,7 +80,7 @@ export type RuleAuditPickerMode =
 
 /**
  * Business purpose: Let the customer explicitly choose a frozen rule scope in the assessment conversation.
- * Business rules: No rule is preselected; zero cannot start; Audit all is a separate deliberate action.
+ * Business rules: No rule is preselected; zero cannot start; Audit all is a separate deliberate action. A verified pending display fallback may use canonical rules without approving a translation.
  * Execution flow:
  * 1. Load every pinned catalog page and current request progress.
  * 2. Collect explicitly chosen IDs, optionally populate them from fully loaded candidate suggestions, and submit exact versions/pins.
@@ -232,13 +232,22 @@ export function RuleAuditPicker({
     data.auditMode !== ASSESSMENT_AUDIT_MODES.CUSTOMER_SELECTED
   )
     return null;
-  const canStart =
+  // Selection operates on canonical IDs, not on the readiness of display translations.
+  const canSelect =
     data.total > 0 &&
     data.excludedRuleCount === 0 &&
-    data.localizationState === AUTHORED_LOCALIZATION_READINESS_STATES.READY &&
     // A failed or cancelled run no longer locks the picker; the customer may start a new scope instead of retrying.
     (!data.latestRequestId ||
       ruleAuditAllowsNewRequest(data.latestRequestStatus));
+  // Only the BFF's explicit, pending canonical fallback is safe to run without an approved translation.
+  // Failed/review-required localization remains a blocker; the API still validates scope, pins and admission.
+  const canonicalFallbackReady =
+    data.localizationFallback === true &&
+    data.localizationState === AUTHORED_LOCALIZATION_READINESS_STATES.PENDING;
+  const canStart =
+    canSelect &&
+    (data.localizationState === AUTHORED_LOCALIZATION_READINESS_STATES.READY ||
+      canonicalFallbackReady);
   // Figma 77: the progress view shows only the run (progress + current run); Figma 76 is the selection view.
   // A new audit still cannot start mid-run because `canStart` stays false until the request completes.
   const tracking =
@@ -258,6 +267,8 @@ export function RuleAuditPicker({
     scopeMode: (typeof RULE_AUDIT_SCOPE_MODES)[keyof typeof RULE_AUDIT_SCOPE_MODES],
     ids: string[],
   ) {
+    // Native form submission must honor the same admission gate as the visible button.
+    if (!canStart || submit.isPending) return;
     const chosen = data!.rules
       .filter((rule) => ids.includes(rule.assessmentRuleId))
       .map(({ assessmentRuleId, assessmentRuleVersion }) => ({
@@ -430,9 +441,9 @@ export function RuleAuditPicker({
       ruleIds: group.ruleIds.filter((ruleId) => visibleRuleIds.has(ruleId)),
       selectLabel: copy("ruleAudit.selectGroup", { name }),
       clearLabel: copy("ruleAudit.clearGroup", { name }),
-      canSelect: canStart && complete && eligible.length > 0,
+      canSelect: canSelect && complete && eligible.length > 0,
       canClear:
-        canStart &&
+        canSelect &&
         members.some((rule) => selectedIds.includes(rule.assessmentRuleId)),
       onSelect: () =>
         form.setValue(
@@ -510,7 +521,9 @@ export function RuleAuditPicker({
                     : localizationState ===
                         AUTHORED_LOCALIZATION_READINESS_STATES.REVIEW_REQUIRED
                       ? "ruleAudit.localizationReviewRequired"
-                      : "ruleAudit.localizationPending",
+                      : canonicalFallbackReady
+                        ? "ruleAudit.localizationPendingFallback"
+                        : "ruleAudit.localizationPending",
                 )
               : copy("localizationFallback")}
             {localizationNotReady && data.localizationFallback
@@ -636,7 +649,7 @@ export function RuleAuditPicker({
                   outcomeOptions={outcomeOptions}
                   allMatchingSelected={allMatchingSelected}
                   selectAllDisabled={
-                    !canStart || selectableMatching.length === 0
+                    !canSelect || selectableMatching.length === 0
                   }
                   onSearchChange={setSearch}
                   onSourceChange={setSource}
@@ -730,7 +743,7 @@ export function RuleAuditPicker({
             assessmentId={assessmentId}
             rules={rules}
             canDiscover={!data.latestRequestId}
-            canChooseCandidates={canStart}
+            canChooseCandidates={canSelect}
             onChooseCandidates={(assessmentRuleIds, { merge }) => {
               const eligible = new Set(selectableRuleIds(rules));
               // Suggestions of one repository are added to what the customer already chose from another.
