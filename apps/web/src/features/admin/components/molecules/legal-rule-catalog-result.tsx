@@ -394,7 +394,7 @@ export function ImportedRuleResultMapping({ ruleId, resultId, catalogId, sourceV
   );
   if (history.isPending) return <p role="status">{t("loading")}</p>;
   if (history.isError) return <Alert variant="destructive"><AlertDescription>{t("error")}</AlertDescription></Alert>;
-  if (requireCurrent && history.data?.currentResultId !== resultId) return <p role="status">{t("noResult")}</p>;
+  if (requireCurrent && (history.data?.currentResultId !== resultId || (result && (result.executionState !== A.SUCCEEDED || !result.output)))) return <p role="status">{t("noResult")}</p>;
   if (!result) return <div className="space-y-2"><p role="status">{t("noResult")}</p>{history.hasNextPage ? <Button type="button" variant="outline" disabled={history.isFetchingNextPage} onClick={() => void history.fetchNextPage()}>{t("previous")}</Button> : null}</div>;
   return <LegalRuleResultRevision result={result} current={history.data?.currentResultId === resultId} documentTitles={documentTitles} />;
 }
