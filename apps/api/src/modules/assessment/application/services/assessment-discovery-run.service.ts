@@ -184,6 +184,21 @@ export class AssessmentDiscoveryRunService {
         { status: HttpStatus.CONFLICT },
       );
     }
+    // Under the same case lock used by claim, fence expired workers before starting a new batch.
+    const now = new Date();
+    await tx.assessmentDiscoveryRun.updateMany({
+      where: {
+        assessmentId: input.assessmentId,
+        status: AssessmentDiscoveryRunStatus.RUNNING,
+        leaseExpiresAt: { lte: now },
+      },
+      data: {
+        status: AssessmentDiscoveryRunStatus.FAILED,
+        failedAt: now,
+        leaseExpiresAt: null,
+        errorCode: ASSESSMENT_DOMAIN_ERROR_CODES.EXECUTION_LEASE_INVALID,
+      },
+    });
     const active = await tx.assessmentDiscoveryRun.findFirst({
       where: {
         assessmentId: input.assessmentId,
@@ -320,6 +335,7 @@ export class AssessmentDiscoveryRunService {
    * Business rules:
    * - Ownership and pinned repository coordinates are verified even for completed runs.
    * - Only a COMPLETED run can expose its exact linked artifact; no scan means UNKNOWN, not no AI.
+   * - An expired worker lease is presented as retryable. Only a new start can supersede the stale run.
    * Execution flow:
    * 1. Verify ownership and load the run under the current case pins.
    * 2. Return run metadata plus the exact content-digest-verified discovery preview if completed.
@@ -372,10 +388,15 @@ export class AssessmentDiscoveryRunService {
         { status: HttpStatus.CONFLICT },
       );
     }
+    // Keep polling read-only while allowing the owner to retry a run with no live lease.
+    const expiredLease = row.status === AssessmentDiscoveryRunStatus.RUNNING &&
+      row.leaseExpiresAt && row.leaseExpiresAt <= new Date()
+      ? row.leaseExpiresAt
+      : null;
     return assessmentDiscoveryRunViewSchema.parse({
       runId: row.runId,
       assessmentId: row.assessmentId,
-      status: row.status,
+      status: expiredLease ? AssessmentDiscoveryRunStatus.FAILED : row.status,
       attempt: row.attempt,
       repositoryKey: row.repositoryKey,
       discoveryBatchId: row.discoveryBatchId,
@@ -385,8 +406,8 @@ export class AssessmentDiscoveryRunService {
       requestedAt: row.requestedAt.toISOString(),
       startedAt: row.startedAt?.toISOString() ?? null,
       completedAt: row.completedAt?.toISOString() ?? null,
-      failedAt: row.failedAt?.toISOString() ?? null,
-      errorCode: row.errorCode,
+      failedAt: (expiredLease ?? row.failedAt)?.toISOString() ?? null,
+      errorCode: expiredLease ? ASSESSMENT_DOMAIN_ERROR_CODES.EXECUTION_LEASE_INVALID : row.errorCode,
       discovery,
     });
   }
