@@ -70,7 +70,9 @@ export function httpBodyParser(): RequestHandler {
     // callback. Match the scan callback's per-request budget without raising other limits.
     if (
       req.method === "POST" &&
-      /^\/internal\/assessment-discovery\/[\da-f-]{36}\/runs\/[\da-f-]{36}\/complete\/?$/i.test(req.path)
+      /^\/internal\/assessment-discovery\/[\da-f-]{36}\/runs\/[\da-f-]{36}\/complete\/?$/i.test(
+        req.path,
+      )
     ) {
       (json({ limit: "50mb" }) as RequestHandler)(req, res, next);
       return;

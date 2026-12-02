@@ -7,7 +7,10 @@ import {
   ASSESSMENT_LIFECYCLE_STATES,
 } from "@lcsp/contracts/assessment";
 import { ASSESSMENT_DOMAIN_ACTIVITY_LABEL_KEYS } from "@lcsp/contracts/assessment-domain";
-import { ASSESSMENT_AGENT_STREAM_EVENT_TYPES, REPOSITORY_DISCOVERY_STREAM_SOURCE } from "@lcsp/contracts/evidence";
+import {
+  ASSESSMENT_AGENT_STREAM_EVENT_TYPES,
+  REPOSITORY_DISCOVERY_STREAM_SOURCE,
+} from "@lcsp/contracts/evidence";
 import { AssessmentDiscoveryRunStatus, type Prisma } from "@prisma/client";
 import { PrismaService } from "../../../../../infrastructure/prisma/prisma.service.js";
 import { sanitizeAgentStreamValue } from "../../../../../platform/runtime-events/agent-stream-sanitizer.js";
@@ -85,7 +88,8 @@ describe("Root stream execution authorization", () => {
       runId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
     };
     const lease = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
-    const findFirst = jest.fn<(query: unknown) => Promise<unknown>>()
+    const findFirst = jest
+      .fn<(query: unknown) => Promise<unknown>>()
       .mockResolvedValueOnce(identity)
       .mockResolvedValueOnce(null);
     Object.assign(tx, { assessmentDiscoveryRun: { findFirst } });
@@ -96,15 +100,33 @@ describe("Root stream execution authorization", () => {
       event_type: ASSESSMENT_AGENT_STREAM_EVENT_TYPES.customProgress,
       text: "I found two AI features.",
     };
-    await handler.execute(new PublishAgentStreamEventCommand(input, "corr", lease));
-    expect(findFirst).toHaveBeenCalledWith(expect.objectContaining({
-      where: { ...identity, leaseToken: lease, status: AssessmentDiscoveryRunStatus.RUNNING, leaseExpiresAt: { gt: expect.any(Date) } },
-    }));
-    expect(publish.mock.calls[0]?.[0]).toMatchObject({ ...identity, text: input.text });
+    await handler.execute(
+      new PublishAgentStreamEventCommand(input, "corr", lease),
+    );
+    expect(findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          ...identity,
+          leaseToken: lease,
+          status: AssessmentDiscoveryRunStatus.RUNNING,
+          leaseExpiresAt: { gt: expect.any(Date) },
+        },
+      }),
+    );
+    expect(publish.mock.calls[0]?.[0]).toMatchObject({
+      ...identity,
+      text: input.text,
+    });
     expect(publish.mock.calls[0]?.[1]).toBe(tx);
-    await expect(handler.execute(new PublishAgentStreamEventCommand(
-      input, "corr", "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
-    ))).rejects.toMatchObject({ status: 403 });
+    await expect(
+      handler.execute(
+        new PublishAgentStreamEventCommand(
+          input,
+          "corr",
+          "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+        ),
+      ),
+    ).rejects.toMatchObject({ status: 403 });
     expect(publish).toHaveBeenCalledTimes(1);
     expect(append).not.toHaveBeenCalled();
   });

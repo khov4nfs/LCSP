@@ -113,10 +113,12 @@ export class WorkspaceRuntimeEventsController {
     // Push Discovery messages immediately through the owner-scoped journal observer.
     // A replay failure must leave canonical status and findings available.
     const messages = this.runtimeEvents.observeAgentStreamEvents(ownerId).pipe(
-      filter((event) =>
-        event.source === REPOSITORY_DISCOVERY_STREAM_SOURCE &&
-        event.eventType === ASSESSMENT_AGENT_STREAM_EVENT_TYPES.customProgress &&
-        event.text !== null,
+      filter(
+        (event) =>
+          event.source === REPOSITORY_DISCOVERY_STREAM_SOURCE &&
+          event.eventType ===
+            ASSESSMENT_AGENT_STREAM_EVENT_TYPES.customProgress &&
+          event.text !== null,
       ),
       map((event): MessageEvent => ({
         type: REPOSITORY_DISCOVERY_SSE_EVENT,

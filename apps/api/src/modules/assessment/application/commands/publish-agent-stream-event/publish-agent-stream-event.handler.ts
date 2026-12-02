@@ -93,17 +93,21 @@ export class PublishAgentStreamEventHandler implements ICommandHandler<PublishAg
             leaseToken: command.leaseToken,
           });
           const message = optionalText(payload.text);
-          const discovery = identity.success && !preparationRunId && message &&
-            payload.event_type === ASSESSMENT_AGENT_STREAM_EVENT_TYPES.customProgress
-            ? await tx.assessmentDiscoveryRun.findFirst({
-                where: {
-                  ...identity.data,
-                  status: AssessmentDiscoveryRunStatus.RUNNING,
-                  leaseExpiresAt: { gt: new Date() },
-                },
-                select: { assessmentId: true, runId: true },
-              })
-            : null;
+          const discovery =
+            identity.success &&
+            !preparationRunId &&
+            message &&
+            payload.event_type ===
+              ASSESSMENT_AGENT_STREAM_EVENT_TYPES.customProgress
+              ? await tx.assessmentDiscoveryRun.findFirst({
+                  where: {
+                    ...identity.data,
+                    status: AssessmentDiscoveryRunStatus.RUNNING,
+                    leaseExpiresAt: { gt: new Date() },
+                  },
+                  select: { assessmentId: true, runId: true },
+                })
+              : null;
           if (!discovery) {
             throw problemException(
               ASSESSMENT_DOMAIN_ERROR_CODES.EXECUTION_LEASE_INVALID,
@@ -111,13 +115,16 @@ export class PublishAgentStreamEventHandler implements ICommandHandler<PublishAg
               { status: HttpStatus.FORBIDDEN },
             );
           }
-          const event = await this.runtimeEvents.publishAgentStreamEvent({
-            ...discovery,
-            correlationId,
-            eventType: ASSESSMENT_AGENT_STREAM_EVENT_TYPES.customProgress,
-            source: REPOSITORY_DISCOVERY_STREAM_SOURCE,
-            text: message,
-          }, tx);
+          const event = await this.runtimeEvents.publishAgentStreamEvent(
+            {
+              ...discovery,
+              correlationId,
+              eventType: ASSESSMENT_AGENT_STREAM_EVENT_TYPES.customProgress,
+              source: REPOSITORY_DISCOVERY_STREAM_SOURCE,
+              text: message,
+            },
+            tx,
+          );
           return { recorded: event !== null, eventId: event?.eventId ?? null };
         }
         // Explanatory comment:
