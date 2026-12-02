@@ -43,7 +43,11 @@ import {
 } from "@lcsp/contracts/outbox";
 import { SHARED_ERROR_CODES } from "@lcsp/contracts/shared";
 import { HttpStatus, Injectable, Logger } from "@nestjs/common";
-import { AssessmentAuditMode, AssessmentDiscoveryRunStatus, Prisma } from "@prisma/client";
+import {
+  AssessmentAuditMode,
+  AssessmentDiscoveryRunStatus,
+  Prisma,
+} from "@prisma/client";
 import { randomUUID } from "node:crypto";
 import { PrismaService } from "../../../../infrastructure/prisma/prisma.service.js";
 import { AuditWriterService } from "../../../../platform/audit/audit-writer.service.js";
@@ -617,7 +621,10 @@ export class AssessmentRuleAuditService {
         where: {
           assessmentId,
           status: {
-            in: [AssessmentDiscoveryRunStatus.QUEUED, AssessmentDiscoveryRunStatus.RUNNING],
+            in: [
+              AssessmentDiscoveryRunStatus.QUEUED,
+              AssessmentDiscoveryRunStatus.RUNNING,
+            ],
           },
         },
         select: { runId: true },

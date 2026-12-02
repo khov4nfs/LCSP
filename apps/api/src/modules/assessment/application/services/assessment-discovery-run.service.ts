@@ -92,7 +92,10 @@ export class AssessmentDiscoveryRunService {
   }): Promise<AssessmentDiscoveryBatchView> {
     const runIds = await this.prisma.$transaction((tx) =>
       AssessmentDiscoveryRunService.enqueueInTx(
-        tx, input, this.outbox, this.support,
+        tx,
+        input,
+        this.outbox,
+        this.support,
       ),
     );
     return this.batchOf(input, runIds);
@@ -124,7 +127,10 @@ export class AssessmentDiscoveryRunService {
     support: AssessmentCaseSupport,
   ): Promise<string[]> {
     await support.lockCase(tx, input.assessmentId);
-    const assessment = await AssessmentDiscoveryRunService.requireOwnerInTx(tx, input);
+    const assessment = await AssessmentDiscoveryRunService.requireOwnerInTx(
+      tx,
+      input,
+    );
     const pins = await support.loadPins(
       tx,
       input.assessmentId,

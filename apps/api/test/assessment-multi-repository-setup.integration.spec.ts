@@ -493,7 +493,9 @@ describe("multi-repository assessment setup on real PostgreSQL", () => {
     // Setup itself must enqueue discovery; retrying setup must not add another batch.
     await complete(assessmentId, [web.snapshotId, api.snapshotId]);
     await complete(assessmentId, [web.snapshotId, api.snapshotId]);
-    expect(await prisma.assessmentDiscoveryRun.count({ where: { assessmentId } })).toBe(2);
+    expect(
+      await prisma.assessmentDiscoveryRun.count({ where: { assessmentId } }),
+    ).toBe(2);
     const repositoryOf = async (connectionId: string) =>
       (
         await prisma.repositoryConnection.findUniqueOrThrow({

@@ -151,9 +151,12 @@ function submitFixture() {
 
 it("does not authorize Root while automatic discovery is active", async () => {
   const f = submitFixture();
-  f.tx.assessmentDiscoveryRun.findFirst.mockResolvedValue({ runId: randomUUID() });
-  await expect(f.service.submit(ASSESSMENT, OWNER, randomUUID(), submission(["Rule-3"])))
-    .rejects.toMatchObject({ status: 409 });
+  f.tx.assessmentDiscoveryRun.findFirst.mockResolvedValue({
+    runId: randomUUID(),
+  });
+  await expect(
+    f.service.submit(ASSESSMENT, OWNER, randomUUID(), submission(["Rule-3"])),
+  ).rejects.toMatchObject({ status: 409 });
   expect(f.created).not.toHaveBeenCalled();
   expect(f.enqueued).not.toHaveBeenCalled();
 });
