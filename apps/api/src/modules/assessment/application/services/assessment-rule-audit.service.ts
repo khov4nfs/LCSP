@@ -912,19 +912,31 @@ export class AssessmentRuleAuditService {
           select: {
             deliveredAt: true,
             completedAt: true,
-            slots: { where: { releasedAt: null }, select: { runId: true }, take: 1 },
+            slots: {
+              where: { releasedAt: null },
+              select: { runId: true },
+              take: 1,
+            },
           },
         },
       },
     });
-    if (!command || (command.payload as Prisma.JsonObject | null)?.auditRequestId !== requestId)
+    if (
+      !command ||
+      (command.payload as Prisma.JsonObject | null)?.auditRequestId !==
+        requestId
+    )
       return RULE_AUDIT_DISPATCH_STATES.UNAVAILABLE;
     const admission = command.rootAdmissionRequest;
     if (admission?.slots.length) return RULE_AUDIT_DISPATCH_STATES.STARTING;
-    if (command.status === OutboxStatus.DLQ || command.status === OutboxStatus.CANCELLED)
+    if (
+      command.status === OutboxStatus.DLQ ||
+      command.status === OutboxStatus.CANCELLED
+    )
       return RULE_AUDIT_DISPATCH_STATES.BLOCKED;
     if (admission?.completedAt) return RULE_AUDIT_DISPATCH_STATES.UNAVAILABLE;
-    if (admission?.deliveredAt) return RULE_AUDIT_DISPATCH_STATES.WAITING_FOR_CAPACITY;
+    if (admission?.deliveredAt)
+      return RULE_AUDIT_DISPATCH_STATES.WAITING_FOR_CAPACITY;
     if (command.status === OutboxStatus.PUBLISHED)
       return RULE_AUDIT_DISPATCH_STATES.WAITING_FOR_WORKER;
     return RULE_AUDIT_DISPATCH_STATES.WAITING_FOR_DISPATCH;
@@ -1064,9 +1076,10 @@ export class AssessmentRuleAuditService {
       requestRevision: row.requestRevision,
       scopeMode: row.scopeMode,
       status: row.status,
-      dispatchState: row.status === RULE_AUDIT_STATUSES.QUEUED
-        ? await this.queuedDispatchState(assessmentId, requestId)
-        : undefined,
+      dispatchState:
+        row.status === RULE_AUDIT_STATUSES.QUEUED
+          ? await this.queuedDispatchState(assessmentId, requestId)
+          : undefined,
       ruleSetVersionId: row.ruleSetVersionId,
       ruleSetDigest: row.ruleSetDigest,
       repositorySnapshotId: row.repositorySnapshotId,

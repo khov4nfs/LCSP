@@ -898,9 +898,11 @@ it("shows Rule 3 ready while Rule 9 investigates or awaits a customer answer", a
           },
           {
             assessmentRuleId: "Rule-9",
-            resolutionState: pending ? DECISION_RESOLUTION_STATES.PENDING : waiting
-              ? DECISION_RESOLUTION_STATES.WAITING_FOR_INPUT
-              : DECISION_RESOLUTION_STATES.INVESTIGATING,
+            resolutionState: pending
+              ? DECISION_RESOLUTION_STATES.PENDING
+              : waiting
+                ? DECISION_RESOLUTION_STATES.WAITING_FOR_INPUT
+                : DECISION_RESOLUTION_STATES.INVESTIGATING,
             currentDecisionId: null,
             currentDecision: null,
           },
@@ -968,22 +970,41 @@ it("shows Rule 3 ready while Rule 9 investigates or awaits a customer answer", a
   const phases = [
     ["PENDING", null, [], RULE_AUDIT_DISPATCH_STATES.WAITING_FOR_DISPATCH],
     ["PUBLISHED", null, [], RULE_AUDIT_DISPATCH_STATES.WAITING_FOR_WORKER],
-    ["PUBLISHED", new Date(), [], RULE_AUDIT_DISPATCH_STATES.WAITING_FOR_CAPACITY],
-    ["PUBLISHED", new Date(), [{ runId: randomUUID() }], RULE_AUDIT_DISPATCH_STATES.STARTING],
+    [
+      "PUBLISHED",
+      new Date(),
+      [],
+      RULE_AUDIT_DISPATCH_STATES.WAITING_FOR_CAPACITY,
+    ],
+    [
+      "PUBLISHED",
+      new Date(),
+      [{ runId: randomUUID() }],
+      RULE_AUDIT_DISPATCH_STATES.STARTING,
+    ],
     ["DLQ", null, [], RULE_AUDIT_DISPATCH_STATES.BLOCKED],
   ] as const;
   for (const [status, deliveredAt, slots, expected] of phases) {
     command.status = status;
     command.rootAdmissionRequest.deliveredAt = deliveredAt;
     command.rootAdmissionRequest.slots = [...slots];
-    const projection = await service.request(ASSESSMENT, OWNER, randomUUID(), REQUEST);
+    const projection = await service.request(
+      ASSESSMENT,
+      OWNER,
+      randomUUID(),
+      REQUEST,
+    );
     expect(projection.dispatchState).toBe(expected);
     expect(projection.rules.map((rule) => rule.progress)).toEqual([
-      RULE_AUDIT_PROGRESS_STATES.RESULT_READY, RULE_AUDIT_PROGRESS_STATES.QUEUED,
+      RULE_AUDIT_PROGRESS_STATES.RESULT_READY,
+      RULE_AUDIT_PROGRESS_STATES.QUEUED,
     ]);
   }
   command.payload.auditRequestId = randomUUID();
-  expect((await service.request(ASSESSMENT, OWNER, randomUUID(), REQUEST)).dispatchState).toBe(RULE_AUDIT_DISPATCH_STATES.UNAVAILABLE);
+  expect(
+    (await service.request(ASSESSMENT, OWNER, randomUUID(), REQUEST))
+      .dispatchState,
+  ).toBe(RULE_AUDIT_DISPATCH_STATES.UNAVAILABLE);
   row.status = RULE_AUDIT_STATUSES.RUNNING;
   row.rules.pop();
   const laterScope = await service.request(
