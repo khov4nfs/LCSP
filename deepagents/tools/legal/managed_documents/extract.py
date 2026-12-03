@@ -52,9 +52,11 @@ _PDF_GAZETTE_MASTHEAD = re.compile(
     re.IGNORECASE,
 )
 _PDF_PAGE_NUMBER = re.compile(r"^\d{1,4}$")
+# Why: pypdf's visitor_text may join horizontally separated fragments without spaces (e.g. "Số40", "20269"),
+# so allow optional whitespace around issue and page numbers in the masthead pattern.
 _PDF_EXTENDED_GAZETTE_MASTHEAD = re.compile(
-    r"^(?:\d{1,4}\s+)?CÔNG\s+BÁO\s*/\s*SỐ\s+\d+(?:\s*[-–—,+]\s*\d+)*"
-    r"\s*/\s*NGÀY\s+\d{1,2}\s*[-/.]\s*\d{1,2}\s*[-/.]\s*\d{4}(?:\s+\d{1,4})?$",
+    r"^(?:\d{1,4}\s*)?CÔNG\s+BÁO\s*/\s*SỐ\s*\d+(?:\s*[-–—,+]\s*\d+)*"
+    r"\s*/\s*NGÀY\s+\d{1,2}\s*[-/.]\s*\d{1,2}\s*[-/.]\s*\d{4}(?:\s*\d{1,4})?$",
     re.IGNORECASE,
 )
 _LEGAL_PROVISION_PREFIX = re.compile(
@@ -1048,7 +1050,7 @@ def _pdf_layout_noise_keys(
         for key, _fraction, kind in page_candidates:
             if kind != "masthead":
                 continue
-            has_issue_identity = bool(re.search(r"/\s*SỐ\s+\d+\s*/\s*NGÀY\s+", key))
+            has_issue_identity = bool(re.search(r"/\s*SỐ\s*\d+\s*/\s*NGÀY\s+", key))
             if (
                 has_issue_identity
                 or (extended_mastheads and _PDF_EXTENDED_GAZETTE_MASTHEAD.fullmatch(key))
@@ -1113,11 +1115,19 @@ def _remove_positionally_confirmed_pdf_lines(text: str, keys: set[str]) -> str:
         " ".join(unicodedata.normalize("NFC", line).upper().split())
         for line in lines
     ]
+    compact_normalized = ["".join(key.split()) for key in normalized]
+    compact_keys = {"".join(key.split()) for key in keys}
     counts = {key: normalized.count(key) for key in keys}
+    compact_counts = {ck: compact_normalized.count(ck) for ck in compact_keys}
+    # Why: Compare both space-normalized and space-collapsed keys so visitor_text lines without
+    # horizontal gap spaces ("Số40", "20269") still match their native-text line ("Số 40", "2026 9").
     return "\n".join(
         line
-        for line, key in zip(lines, normalized, strict=True)
-        if key not in keys or counts.get(key, 0) != 1
+        for line, key, ckey in zip(lines, normalized, compact_normalized, strict=True)
+        if not (
+            (key in keys and counts.get(key, 0) == 1)
+            or (ckey in compact_keys and compact_counts.get(ckey, 0) == 1)
+        )
     )
 
 

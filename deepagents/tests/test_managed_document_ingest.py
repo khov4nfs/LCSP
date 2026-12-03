@@ -985,3 +985,23 @@ def test_ingest_document_is_leaf_only_and_ignores_appendix_articles():
     assert point_hierarchy["pointHeading"] == "a) Khoản 4 Điều 8."
     assert result["extraction"]["pages"][0].startswith("CHÍNH PHỦ")
     assert result["extraction"]["frontMatterCharacters"] > 0
+
+
+def test_gazette_masthead_with_collapsed_visitor_spaces_is_removed():
+    from tools.legal.managed_documents.extract import (
+        _pdf_layout_noise_keys,
+        _remove_positionally_confirmed_pdf_lines,
+    )
+
+    pages = [
+        (
+            " CÔNG BÁO/Số 40/Ngày 22-01-2026 9 \nĐiều 8. Cổng thông tin",
+            [("CÔNG BÁO/Số40/Ngày 22-01-20269", 800.5), ("Điều 8. Cổng thông tin", 700.0)],
+            0.0,
+            841.92,
+            0,
+        )
+    ]
+    keys = _pdf_layout_noise_keys(pages, extended_mastheads=True)
+    cleaned = _remove_positionally_confirmed_pdf_lines(pages[0][0], keys[0])
+    assert cleaned == "Điều 8. Cổng thông tin"

@@ -642,7 +642,7 @@ export function legalLocatorSuffix(locator: string): string | null {
  */
 export function extractDocumentHeaderText(content: string): string {
   const head = content.split(
-    /\b(?:căn\s+cứ|theo\s+đề\s+nghị|chính\s+phủ\s+ban\s+hành|quốc\s+hội\s+ban\s+hành)\b/iu,
+    /(?<![\p{L}\p{N}_])(?:căn\s+cứ|theo\s+đề\s+nghị|chính\s+phủ\s+ban\s+hành|quốc\s+hội\s+ban\s+hành)(?![\p{L}\p{N}_])/iu,
     1,
   )[0];
   return head.replace(/\s+/gu, " ").trim();
@@ -666,7 +666,7 @@ export function extractPreambleInstrumentDeclarations(
 ): Map<string, { identifier: string; label: string }> {
   const map = new Map<string, { identifier: string; label: string }>();
   const pattern =
-    /\bCăn\s+cứ\s+((?:Luật|Bộ\s+luật|Nghị\s+định|Thông\s+tư|Quyết\s+định|Nghị\s+quyết)\s+[^;\n]+?)\s+số\s+([0-9]+\/[0-9]{4}\/[A-ZĐ0-9-]+)\b/giu;
+    /(?<![\p{L}\p{N}_])Căn\s+cứ\s+((?:Luật|Bộ\s+luật|Nghị\s+định|Thông\s+tư|Quyết\s+định|Nghị\s+quyết)\s+[^;\n]+?)\s+số\s+([0-9]+\/[0-9]{4}\/[A-ZĐ0-9-]+)(?![\p{L}\p{N}_])/giu;
   for (const match of content.matchAll(pattern)) {
     const rawName = match[1].replace(/\s+/gu, " ").trim();
     const id = normalized(match[2].trim());
@@ -776,7 +776,13 @@ export function resolveRequiredInstrumentLabel(input: {
   if (!named) return undefined;
 
   const keyName = normalized(named).toLocaleLowerCase("vi");
-  const declared = declarations.get(keyName);
+  const declared =
+    declarations.get(keyName) ??
+    [...declarations.entries()]
+      .sort((a, b) => b[0].length - a[0].length)
+      .find(
+        ([k]) => keyName.startsWith(`${k} `) || keyName.startsWith(`${k},`),
+      )?.[1];
   if (declared) return declared.label;
 
   const ids = legalDocumentIdentifiers(named);
@@ -882,8 +888,19 @@ function references(nodes: LegalDocumentNode[]): LegalDocumentReference[] {
           .replace(/[:\s]+$/u, ""),
       ).toLocaleLowerCase("vi");
       if (!name) return [];
-      // 1. Prefer an explicit "Căn cứ <Name> số <ID>" preamble declaration from the origin document.
-      const declared = preambleDeclarations.get(originDocumentId)?.get(name);
+      // 1. Prefer an explicit "Căn cứ <Name> số <ID>" preamble declaration from the origin document,
+      // matching either exact name or a prefix when trailing clause words were captured (e.g. "luật trí tuệ nhân tạo, trừ...").
+      const originDecls = preambleDeclarations.get(originDocumentId);
+      const declared =
+        originDecls?.get(name) ??
+        (originDecls
+          ? [...originDecls.entries()]
+              .sort((a, b) => b[0].length - a[0].length)
+              .find(
+                ([key]) =>
+                  name.startsWith(`${key} `) || name.startsWith(`${key},`),
+              )?.[1]
+          : undefined);
       if (declared) {
         const byDeclaredId = documents
           .filter((d) =>
@@ -906,7 +923,13 @@ function references(nodes: LegalDocumentNode[]): LegalDocumentReference[] {
           const titleWithoutParen = normalized(
             d.title.replace(/\s*\([^)]*\)\s*$/u, ""),
           ).toLocaleLowerCase("vi");
-          return title === name || titleWithoutParen === name;
+          return (
+            title === name ||
+            titleWithoutParen === name ||
+            (titleWithoutParen.length >= 6 &&
+              (name.startsWith(`${titleWithoutParen} `) ||
+                name.startsWith(`${titleWithoutParen},`)))
+          );
         })
         .map((d) => d.documentId);
       if (exactMatches.length) return exactMatches;

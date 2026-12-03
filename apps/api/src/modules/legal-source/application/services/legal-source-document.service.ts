@@ -1,10 +1,3 @@
-import { HttpStatus, Injectable } from "@nestjs/common";
-import { discardDraftDocumentGraphs } from "./discard-draft-document-graph.js";
-import {
-  identifyOfficialLegalDocument,
-  resolveOfficialLegalDocument,
-  verifiedOfficialPublicationMetadata,
-} from "../../domain/official-legal-authority.js";
 import {
   AUDIT_ACTOR_TYPES,
   AUDIT_DECISIONS,
@@ -13,25 +6,25 @@ import {
 } from "@lcsp/contracts/audit";
 import { AGENTIC_TOOL_STATUSES } from "@lcsp/contracts/evidence";
 import {
+  LEGAL_SOURCE_MANAGEMENT_ERROR_CODES as Errors,
   LEGAL_SOURCE_CHUNK_STATUSES,
   LEGAL_SOURCE_DOCUMENT_CORPUS_ROLES,
-  LEGAL_SOURCE_EVENT_TYPES,
-  type UpdateLegalSourceDocumentCorpusRole,
   LEGAL_SOURCE_DOCUMENT_INGEST_COMMAND,
+  LEGAL_SOURCE_EVENT_TYPES,
   LEGAL_SOURCE_INGESTION_OUTCOMES,
-  LEGAL_SOURCE_DOCUMENT_INGESTION_STATES as States,
-  LEGAL_SOURCE_DOCUMENT_ORIGINS as Origins,
-  LEGAL_SOURCE_LIFECYCLE_STATUSES as Lifecycle,
   LEGAL_SOURCE_LIMITS,
-  LEGAL_SOURCE_MANAGEMENT_ERROR_CODES as Errors,
   LEGAL_SOURCE_STRUCTURAL_INDEX,
   LEGAL_SOURCE_STRUCTURE_PROFILES,
+  LEGAL_SOURCE_LIFECYCLE_STATUSES as Lifecycle,
+  LEGAL_SOURCE_DOCUMENT_ORIGINS as Origins,
+  LEGAL_SOURCE_DOCUMENT_INGESTION_STATES as States,
   type ImportLegalSourceDocumentRequest,
   type LegalSourceChunkPage,
   type LegalSourceChunkQuery,
-  type LegalSourceDocumentView,
   type LegalSourceDocumentCorpusRole,
+  type LegalSourceDocumentView,
   type LegalSourceIngestionResult,
+  type UpdateLegalSourceDocumentCorpusRole,
   type UpdateLegalSourceDocumentEffect,
   type UploadLegalSourceDocumentMetadata,
 } from "@lcsp/contracts/legal-source";
@@ -39,15 +32,22 @@ import {
   buildOutboxMessageInput,
   OUTBOX_AGGREGATE_TYPES,
 } from "@lcsp/contracts/outbox";
+import { HttpStatus, Injectable, Optional } from "@nestjs/common";
 import {
   LegalEffectStatus,
   LegalRetrievalIndexStatus,
   Prisma,
 } from "@prisma/client";
+import {
+  identifyOfficialLegalDocument,
+  resolveOfficialLegalDocument,
+  verifiedOfficialPublicationMetadata,
+} from "../../domain/official-legal-authority.js";
+import { discardDraftDocumentGraphs } from "./discard-draft-document-graph.js";
 
 import {
-  toPrismaLegalSourceDocumentIngestionState,
   toPrismaLegalSourceDocumentCorpusRole,
+  toPrismaLegalSourceDocumentIngestionState,
   toPrismaLegalSourceDocumentOrigin,
   toPrismaLegalSourceLifecycleStatus,
 } from "../../../../infrastructure/prisma/prisma-enum-mappers.js";
@@ -60,6 +60,8 @@ import {
   detectMediaType,
   documentIdFrom,
 } from "./document-media-type.js";
+import { LegalDocumentGraphService } from "./legal-document-graph.service.js";
+import { resolveChunkReferenceContexts } from "./legal-source-chunk-references.js";
 import {
   managedChunkId,
   sha256Ref,
@@ -69,7 +71,6 @@ import {
   validateStructure,
 } from "./legal-source-structure.js";
 import { toDocumentView } from "./legal-source-views.js";
-import { resolveChunkReferenceContexts } from "./legal-source-chunk-references.js";
 import {
   ImportRejectedError,
   SafeUrlFetcherService,
@@ -117,6 +118,7 @@ export class LegalSourceDocumentService {
     private readonly outbox: OutboxRepository,
     private readonly audit: AuditWriterService,
     private readonly fetcher: SafeUrlFetcherService,
+    @Optional() private readonly graphs?: LegalDocumentGraphService,
   ) {}
 
   /**
@@ -841,9 +843,10 @@ export class LegalSourceDocumentService {
       }),
     ]);
 
-    // Resolve outgoing cross-references from the version's latest document graph when available.
+    // Resolve outgoing cross-references from the version's latest document graph when available,
+    // materializing on demand if a recent rechunk discarded the draft graph.
     const chunkIds = rows.map((row) => row.id);
-    const graph =
+    let graph =
       chunkIds.length > 0 &&
       typeof this.prisma.legalDocumentMaterialization?.findFirst === "function"
         ? await this.prisma.legalDocumentMaterialization.findFirst({
@@ -852,6 +855,12 @@ export class LegalSourceDocumentService {
             select: { id: true },
           })
         : null;
+    if (!graph && chunkIds.length > 0 && this.graphs) {
+      const materialized = await this.graphs
+        .materialize(document.legalSourceVersionId)
+        .catch(() => null);
+      if (materialized) graph = { id: materialized.materializationId };
+    }
     const referenceContexts =
       graph &&
       typeof this.prisma.legalDocumentChunkNode?.findMany === "function" &&
@@ -899,7 +908,7 @@ export class LegalSourceDocumentService {
               nodes,
             });
           })()
-        : new Map();
+        : (new Map() as ReturnType<typeof resolveChunkReferenceContexts>);
 
     return {
       items: rows.map((row) => {

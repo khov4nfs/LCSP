@@ -18,7 +18,7 @@ import {
   type LegalLibraryVersionList,
   type LegalSourceVersionDetail,
 } from "@lcsp/contracts/legal-source";
-import { HttpStatus, Injectable } from "@nestjs/common";
+import { HttpStatus, Injectable, Optional } from "@nestjs/common";
 import { LegalRetrievalIndexStatus, Prisma } from "@prisma/client";
 
 import {
@@ -33,6 +33,7 @@ import {
   chooseDefaultBaseVersionId,
   nextLibraryVersionLabel,
 } from "../../domain/legal-library-version-policy.js";
+import { LegalDocumentGraphService } from "./legal-document-graph.service.js";
 import { isDraftCreationRace } from "./legal-library-draft-constraint.js";
 import { LegalSourceDocumentService } from "./legal-source-document.service.js";
 import {
@@ -68,6 +69,7 @@ export class LegalSourceManagementService {
     private readonly audit: AuditWriterService,
     private readonly documents: LegalSourceDocumentService,
     private readonly legalSource: LegalSourceService,
+    @Optional() private readonly graphs?: LegalDocumentGraphService,
   ) {}
 
   /**
@@ -252,7 +254,7 @@ export class LegalSourceManagementService {
       )[0] ??
       null;
     const missingReferencedInstruments =
-      await this.findMissingReferencedInstruments(versionId);
+      await this.findMissingReferencedInstruments(versionId, documents);
     return toVersionDetail({
       version,
       documents,
@@ -282,6 +284,7 @@ export class LegalSourceManagementService {
    */
   private async findMissingReferencedInstruments(
     versionId: string,
+    versionDocuments: ReadonlyArray<{ title: string }>,
   ): Promise<string[]> {
     if (
       typeof this.prisma.legalDocumentMaterialization?.findFirst !==
@@ -291,11 +294,17 @@ export class LegalSourceManagementService {
     ) {
       return [];
     }
-    const graph = await this.prisma.legalDocumentMaterialization.findFirst({
+    let graph = await this.prisma.legalDocumentMaterialization.findFirst({
       where: { legalSourceVersionId: versionId },
       orderBy: { createdAt: "desc" },
       select: { id: true },
     });
+    if (!graph && this.graphs && versionDocuments.length > 0) {
+      const materialized = await this.graphs
+        .materialize(versionId)
+        .catch(() => null);
+      if (materialized) graph = { id: materialized.materializationId };
+    }
     if (!graph) return [];
     const scope = {
       materializationId: graph.id,
@@ -320,6 +329,9 @@ export class LegalSourceManagementService {
     ]);
     if (!unresolvedRefs.length || !nodes.length) return [];
     const nodeMap = new Map(nodes.map((node) => [node.nodeId, node]));
+    const presentDocTitles = versionDocuments.map((d) =>
+      d.title.normalize("NFC").toLocaleLowerCase("vi"),
+    );
     const missing = new Set<string>();
     for (const ref of unresolvedRefs) {
       const label = resolveRequiredInstrumentLabel({
@@ -328,7 +340,19 @@ export class LegalSourceManagementService {
         text: ref.text,
         nodes: nodeMap,
       });
-      if (label) missing.add(label);
+      if (!label) continue;
+      // Do not warn that a document is missing if a document with the same name or identifier is already uploaded.
+      const normalizedLabel = label.normalize("NFC").toLocaleLowerCase("vi");
+      const baseName = normalizedLabel.split(/\s+số\s+/u, 1)[0]?.trim() ?? "";
+      const idMatch = /\b([0-9]+\/[0-9]{4}\/[a-zđ0-9-]+)\b/iu
+        .exec(label)?.[1]
+        ?.toLocaleLowerCase("vi");
+      const alreadyPresent = presentDocTitles.some(
+        (title) =>
+          (idMatch && title.includes(idMatch)) ||
+          (baseName && title.startsWith(baseName)),
+      );
+      if (!alreadyPresent) missing.add(label);
     }
     return [...missing].sort((a, b) => a.localeCompare(b, "vi"));
   }
