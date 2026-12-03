@@ -1,22 +1,22 @@
+import { AGENT_EXECUTION_STATES } from "@lcsp/contracts/assessment";
+import type { PreparationRuleHistory } from "@lcsp/contracts/legal-rule-catalog";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import React from "react";
-import { AGENT_EXECUTION_STATES } from "@lcsp/contracts/assessment";
-import type { PreparationRuleHistory } from "@lcsp/contracts/legal-rule-catalog";
-import { setAppLocale } from "../src/lib/locale.ts";
+import { LegalProvisionHeading } from "../src/features/admin/components/molecules/legal-provision-heading.tsx";
 import {
   LegalRuleResultRevision,
   LegalRuleRunActivity,
 } from "../src/features/admin/components/molecules/legal-rule-catalog-result.tsx";
-import { LegalProvisionHeading } from "../src/features/admin/components/molecules/legal-provision-heading.tsx";
 import {
   formatLegalProvisions,
   formatLocator,
   getRuleDisplayTitle,
   isIdOrSha,
 } from "../src/features/admin/utils/legal-rule-formatter.ts";
-import { installFetch, render, settle } from "./support/dom.ts";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { setAppLocale } from "../src/lib/locale.ts";
+import { render } from "./support/dom.ts";
 
 setAppLocale("vi");
 
@@ -32,7 +32,8 @@ const sampleResult = {
   createdAt: "2026-11-18T13:57:38.612Z",
   startedAt: "2026-11-18T13:57:39.000Z",
   completedAt: "2026-11-18T13:58:10.000Z",
-  inputFingerprint: "ad192eab6504e8062847d554f92565ea07f8bfd4eadefb0d89486704fe8d9a9d",
+  inputFingerprint:
+    "ad192eab6504e8062847d554f92565ea07f8bfd4eadefb0d89486704fe8d9a9d",
   input: {
     ruleId: "36900000-0000-4000-8000-000000000101",
     legalRuleId: "LR001",
@@ -44,31 +45,40 @@ const sampleResult = {
     legalSourceVersionId: "bbeb2e05-e48a-4f12-909b-dd8cf9cb45b1",
     sourceVersion: "law-set-v1",
     indexId: "36900000-0000-4000-8000-000000000003",
-    indexContentHash: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    indexContentHash:
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
     citations: [
       {
         chunkId: "chunk-secret-id-1",
         documentId: "LAW-DOC-1",
         locator: "dieu-1",
-        contentSha256: "sha256:citationhash11111111111111111111111111111111111111111111",
+        contentSha256:
+          "sha256:citationhash11111111111111111111111111111111111111111111",
         content: "Nội dung điều luật bảo mật nguồn dữ liệu.",
       },
     ],
   },
   instructionReceipt: {
-    revision: "preparation.selected@sha256:4ec5ce3abb9dcb8736ec7e6f9ca8e87dd10644eff15609a6fcf211523f810d78",
-    fingerprint: "4ec5ce3abb9dcb8736ec7e6f9ca8e87dd10644eff15609a6fcf211523f810d78",
+    revision:
+      "preparation.selected@sha256:4ec5ce3abb9dcb8736ec7e6f9ca8e87dd10644eff15609a6fcf211523f810d78",
+    fingerprint:
+      "4ec5ce3abb9dcb8736ec7e6f9ca8e87dd10644eff15609a6fcf211523f810d78",
     content: "SECRET_INSTRUCTION_CONTENT_DO_NOT_LEAK",
-    bundleFingerprint: "5ec5ce3abb9dcb8736ec7e6f9ca8e87dd10644eff15609a6fcf211523f810d79",
+    bundleFingerprint:
+      "5ec5ce3abb9dcb8736ec7e6f9ca8e87dd10644eff15609a6fcf211523f810d79",
   },
   output: {
-    analysis: "Agent đã hoàn thành phân tích quy định và tạo 1 LegalRequirement cùng 1 AssessmentRule tương ứng.",
+    analysis:
+      "Agent đã hoàn thành phân tích quy định và tạo 1 LegalRequirement cùng 1 AssessmentRule tương ứng.",
     legalRequirements: [
       {
         legalRequirementId: "req-11111111-1111-4111-8111-111111111111",
         title: "Yêu cầu lưu trữ nhật ký truy vết",
-        proposition: "Doanh nghiệp phải duy trì nhật ký kiểm toán hệ thống trong ít nhất 12 tháng.",
-        applicabilityConditions: ["Áp dụng cho mọi hệ thống xử lý dữ liệu cá nhân."],
+        proposition:
+          "Doanh nghiệp phải duy trì nhật ký kiểm toán hệ thống trong ít nhất 12 tháng.",
+        applicabilityConditions: [
+          "Áp dụng cho mọi hệ thống xử lý dữ liệu cá nhân.",
+        ],
         qualifiers: ["Thời hạn lưu trữ tối thiểu 12 tháng."],
         exceptions: ["Dữ liệu thử nghiệm phi cá nhân."],
         nonRepositoryDuty: false,
@@ -83,11 +93,14 @@ const sampleResult = {
         criteria: [
           {
             criterionId: "crit-33333333-3333-4333-8333-333333333333",
-            statement: "Cấu hình log retention phải thiết lập tối thiểu 365 ngày.",
+            statement:
+              "Cấu hình log retention phải thiết lập tối thiểu 365 ngày.",
           },
         ],
         investigationGoals: ["Đọc file cấu hình logging.conf hoặc audit.yaml."],
-        requiredEvidence: ["File cấu hình logging tồn tại và có thông số hợp lệ."],
+        requiredEvidence: [
+          "File cấu hình logging tồn tại và có thông số hợp lệ.",
+        ],
         unresolvedConditions: [],
         sourceRefs: [],
       },
@@ -108,32 +121,100 @@ test("LegalRuleResultRevision does not show any ID, catalog pins, or instruction
   const text = container.textContent ?? "";
 
   // 1. Must NOT show IDs
-  assert.equal(text.includes(sampleResult.preparationRunId), false, "Must not show preparationRunId");
-  assert.equal(text.includes(sampleResult.requestedBy), false, "Must not show requestedBy ID");
-  assert.equal(text.includes(sampleResult.batchId), false, "Must not show batchId");
-  assert.equal(text.includes("req-11111111"), false, "Must not show legalRequirementId");
-  assert.equal(text.includes("rule-22222222"), false, "Must not show assessmentRuleId");
-  assert.equal(text.includes("crit-33333333"), false, "Must not show criterionId");
-  assert.equal(text.includes("chunk-secret-id-1"), false, "Must not show chunkId");
+  assert.equal(
+    text.includes(sampleResult.preparationRunId),
+    false,
+    "Must not show preparationRunId",
+  );
+  assert.equal(
+    text.includes(sampleResult.requestedBy),
+    false,
+    "Must not show requestedBy ID",
+  );
+  assert.equal(
+    text.includes(sampleResult.batchId),
+    false,
+    "Must not show batchId",
+  );
+  assert.equal(
+    text.includes("req-11111111"),
+    false,
+    "Must not show legalRequirementId",
+  );
+  assert.equal(
+    text.includes("rule-22222222"),
+    false,
+    "Must not show assessmentRuleId",
+  );
+  assert.equal(
+    text.includes("crit-33333333"),
+    false,
+    "Must not show criterionId",
+  );
+  assert.equal(
+    text.includes("chunk-secret-id-1"),
+    false,
+    "Must not show chunkId",
+  );
 
   // 2. Must NOT show sourcePins (Catalog / nguồn đã ghim)
-  assert.equal(text.includes("Catalog / nguồn đã ghim"), false, "Must not show sourcePins header");
-  assert.equal(text.includes(sampleResult.inputFingerprint), false, "Must not show inputFingerprint");
-  assert.equal(text.includes("Chunk nguồn đã ghim"), false, "Must not show Chunk nguồn đã ghim");
-  assert.equal(text.includes("Nội dung điều luật bảo mật nguồn dữ liệu"), false, "Must not show input citation text");
+  assert.equal(
+    text.includes("Catalog / nguồn đã ghim"),
+    false,
+    "Must not show sourcePins header",
+  );
+  assert.equal(
+    text.includes(sampleResult.inputFingerprint),
+    false,
+    "Must not show inputFingerprint",
+  );
+  assert.equal(
+    text.includes("Chunk nguồn đã ghim"),
+    false,
+    "Must not show Chunk nguồn đã ghim",
+  );
+  assert.equal(
+    text.includes("Nội dung điều luật bảo mật nguồn dữ liệu"),
+    false,
+    "Must not show input citation text",
+  );
 
   // 3. Must NOT show instruction / fingerprint
-  assert.equal(text.includes("Revision / fingerprint instruction"), false, "Must not show instruction label");
+  assert.equal(
+    text.includes("Revision / fingerprint instruction"),
+    false,
+    "Must not show instruction label",
+  );
   const historicalFingerprint = sampleResult.instructionReceipt?.fingerprint;
   if (historicalFingerprint) {
-    assert.equal(text.includes(historicalFingerprint), false, "Must not show fingerprint");
+    assert.equal(
+      text.includes(historicalFingerprint),
+      false,
+      "Must not show fingerprint",
+    );
   }
-  assert.equal(text.includes("SECRET_INSTRUCTION_CONTENT_DO_NOT_LEAK"), false, "Must not show instruction content");
-  assert.equal(text.includes("Nội dung instruction chính xác"), false, "Must not show instruction section");
+  assert.equal(
+    text.includes("SECRET_INSTRUCTION_CONTENT_DO_NOT_LEAK"),
+    false,
+    "Must not show instruction content",
+  );
+  assert.equal(
+    text.includes("Nội dung instruction chính xác"),
+    false,
+    "Must not show instruction section",
+  );
 
   assert.ok(text.includes("Thời hạn lưu trữ tối thiểu 12 tháng."));
   assert.ok(text.includes("Đọc file cấu hình logging.conf hoặc audit.yaml."));
-  for (const hidden of ["Agent đã hoàn thành phân tích quy định", "Yêu cầu lưu trữ nhật ký truy vết", "Doanh nghiệp phải duy trì nhật ký kiểm toán", "Áp dụng cho mọi hệ thống xử lý dữ liệu cá nhân.", "Xác minh retention period", "Cấu hình log retention phải thiết lập", "File cấu hình logging tồn tại"]) {
+  for (const hidden of [
+    "Agent đã hoàn thành phân tích quy định",
+    "Yêu cầu lưu trữ nhật ký truy vết",
+    "Doanh nghiệp phải duy trì nhật ký kiểm toán",
+    "Áp dụng cho mọi hệ thống xử lý dữ liệu cá nhân.",
+    "Xác minh retention period",
+    "Cấu hình log retention phải thiết lập",
+    "File cấu hình logging tồn tại",
+  ]) {
     assert.ok(!text.includes(hidden), hidden);
   }
   assert.equal(container.querySelectorAll("li").length, 2);
@@ -143,7 +224,15 @@ test("preparation result uses normal page flow and retains explicit regeneration
   const fs = await import("node:fs/promises");
   const fsSync = await import("node:fs");
   const path = await import("node:path");
-  const target = ["apps/web/src", "src"].map((prefix) => path.resolve(process.cwd(), prefix, "features/admin/components/molecules/legal-rule-catalog-result.tsx")).find((candidate) => fsSync.existsSync(candidate))!;
+  const target = ["apps/web/src", "src"]
+    .map((prefix) =>
+      path.resolve(
+        process.cwd(),
+        prefix,
+        "features/admin/components/molecules/legal-rule-catalog-result.tsx",
+      ),
+    )
+    .find((candidate) => fsSync.existsSync(candidate))!;
   const source = await fs.readFile(target, "utf-8");
   assert.ok(source.includes('data-testid="preparation-result-page"'));
   assert.ok(source.includes('t("backToRuleList")'));
@@ -158,10 +247,18 @@ test("legal-rule-formatter suppresses IDs/SHAs and formats Vietnamese legal prov
   const uuid = "71dc6100-4321-4a4b-9f22-ee7cef05fe9f";
   const hexSha =
     "ad192eab6504e8062847d554f92565ea07f8bfd4eadefb0d89486704fe8d9a9d";
-  assert.equal(isIdOrSha(sourceSha), true, "src- prefix sha must be detected as id/sha");
+  assert.equal(
+    isIdOrSha(sourceSha),
+    true,
+    "src- prefix sha must be detected as id/sha",
+  );
   assert.equal(isIdOrSha(uuid), true, "UUID must be detected as id/sha");
   assert.equal(isIdOrSha(hexSha), true, "Hex SHA must be detected as id/sha");
-  assert.equal(isIdOrSha("LR001"), false, "Readable code LR001 is not an id/sha");
+  assert.equal(
+    isIdOrSha("LR001"),
+    false,
+    "Readable code LR001 is not an id/sha",
+  );
   assert.equal(isIdOrSha(""), false, "Empty string is not an id/sha");
 
   // 2. formatLocator
@@ -286,9 +383,8 @@ test("LegalRuleRunActivity renders flat, clean timeline without nested disclaime
 });
 
 test("resolvePreparationFailureDetails resolves structured diagnostic info from events and codes", async () => {
-  const { resolvePreparationFailureDetails } = await import(
-    "../src/features/admin/utils/legal-rule-formatter"
-  );
+  const { resolvePreparationFailureDetails } =
+    await import("../src/features/admin/utils/legal-rule-formatter");
   const t = (k: string) => k;
 
   // 1. TerminalCredentialError
@@ -341,46 +437,157 @@ test("resolvePreparationFailureDetails resolves structured diagnostic info from 
   assert.equal(notFailed, null);
 });
 
-
 test("preparation distinguishes rejected legal drafts from model failures and later repair attempts", async () => {
-  const { resolvePreparationFailureDetails } = await import("../src/features/admin/utils/legal-rule-formatter");
-  const { LEGAL_RULE_CATALOG_ERRORS } = await import("@lcsp/contracts/legal-rule-catalog");
-  const input = { failureCode: "SELECTED_RULE_PREPARATION_FAILED", executionState: "FAILED", t: (key: string) => key };
-  const rejection = { eventType: "CUSTOM_PROGRESS", data: { activity_kind: "SELECTED_RULE_VALIDATION", outcome: "REJECTED" } };
-  assert.equal(resolvePreparationFailureDetails({ ...input, events: [rejection] })?.title, "failureRuleRejectedTitle");
-  assert.equal(resolvePreparationFailureDetails({ ...input, failureCode: LEGAL_RULE_CATALOG_ERRORS.RESULT_INVALID })?.title, "failureRuleRejectedTitle");
-  assert.equal(resolvePreparationFailureDetails({ ...input, failureCode: LEGAL_RULE_CATALOG_ERRORS.SCOPE_REVIEW_REQUIRED })?.title, "failureLegalReviewTitle");
-  assert.equal(resolvePreparationFailureDetails({ ...input, events: [rejection, { eventType: "CUSTOM_PROGRESS", data: { activity_kind: "SELECTED_RULE_REPAIR" } }] })?.title, "failureGenericTitle");
-  assert.equal(resolvePreparationFailureDetails({ ...input, events: [rejection, { eventType: "MODEL_CALL_FAILED", data: { error_type: "TerminalCredentialError" } }] })?.title, "failureCredentialTitle");
-  assert.equal(resolvePreparationFailureDetails({ ...input, events: [rejection, { eventType: "CUSTOM_PROGRESS", data: { activity_kind: "SELECTED_RULE_VALIDATION", outcome: "PASSED" } }] })?.title, "failureGenericTitle");
+  const { resolvePreparationFailureDetails } =
+    await import("../src/features/admin/utils/legal-rule-formatter");
+  const { LEGAL_RULE_CATALOG_ERRORS } =
+    await import("@lcsp/contracts/legal-rule-catalog");
+  const input = {
+    failureCode: "SELECTED_RULE_PREPARATION_FAILED",
+    executionState: "FAILED",
+    t: (key: string) => key,
+  };
+  const rejection = {
+    eventType: "CUSTOM_PROGRESS",
+    data: { activity_kind: "SELECTED_RULE_VALIDATION", outcome: "REJECTED" },
+  };
+  assert.equal(
+    resolvePreparationFailureDetails({ ...input, events: [rejection] })?.title,
+    "failureRuleRejectedTitle",
+  );
+  assert.equal(
+    resolvePreparationFailureDetails({
+      ...input,
+      failureCode: LEGAL_RULE_CATALOG_ERRORS.RESULT_INVALID,
+    })?.title,
+    "failureRuleRejectedTitle",
+  );
+  assert.equal(
+    resolvePreparationFailureDetails({
+      ...input,
+      failureCode: LEGAL_RULE_CATALOG_ERRORS.SCOPE_REVIEW_REQUIRED,
+    })?.title,
+    "failureLegalReviewTitle",
+  );
+  assert.equal(
+    resolvePreparationFailureDetails({
+      ...input,
+      events: [
+        rejection,
+        {
+          eventType: "CUSTOM_PROGRESS",
+          data: { activity_kind: "SELECTED_RULE_REPAIR" },
+        },
+      ],
+    })?.title,
+    "failureGenericTitle",
+  );
+  assert.equal(
+    resolvePreparationFailureDetails({
+      ...input,
+      events: [
+        rejection,
+        {
+          eventType: "MODEL_CALL_FAILED",
+          data: { error_type: "TerminalCredentialError" },
+        },
+      ],
+    })?.title,
+    "failureCredentialTitle",
+  );
+  assert.equal(
+    resolvePreparationFailureDetails({
+      ...input,
+      events: [
+        rejection,
+        {
+          eventType: "CUSTOM_PROGRESS",
+          data: {
+            activity_kind: "SELECTED_RULE_VALIDATION",
+            outcome: "PASSED",
+          },
+        },
+      ],
+    })?.title,
+    "failureGenericTitle",
+  );
 });
-
 
 test("rejected preparation displays the safe validation category, not an unsupported legal conclusion", async () => {
-  const { resolvePreparationFailureDetails } = await import("../src/features/admin/utils/legal-rule-formatter");
-  const { LEGAL_RULE_CATALOG_ERRORS, LEGAL_RULE_VALIDATION_ISSUES } = await import("@lcsp/contracts/legal-rule-catalog");
-  const input = { failureCode: LEGAL_RULE_CATALOG_ERRORS.RESULT_INVALID, executionState: "FAILED", t: (key: string) => key };
-  const event = (issue_code: string) => ({ eventType: "CUSTOM_PROGRESS", data: { activity_kind: "SELECTED_RULE_VALIDATION", outcome: "REJECTED", issue_code } });
-  assert.equal(resolvePreparationFailureDetails({ ...input, events: [event(LEGAL_RULE_VALIDATION_ISSUES.REQUIREMENT_LINK_INVALID)] })?.guidance, "failureRejectedBindingGuidance");
-  assert.equal(resolvePreparationFailureDetails({ ...input, events: [event(LEGAL_RULE_VALIDATION_ISSUES.SOURCE_REFERENCE_INVALID)] })?.guidance, "failureRejectedSourceGuidance");
-  assert.equal(resolvePreparationFailureDetails({ ...input, events: [event("private")] })?.guidance, "failureRuleRejectedGuidance");
+  const { resolvePreparationFailureDetails } =
+    await import("../src/features/admin/utils/legal-rule-formatter");
+  const { LEGAL_RULE_CATALOG_ERRORS, LEGAL_RULE_VALIDATION_ISSUES } =
+    await import("@lcsp/contracts/legal-rule-catalog");
+  const input = {
+    failureCode: LEGAL_RULE_CATALOG_ERRORS.RESULT_INVALID,
+    executionState: "FAILED",
+    t: (key: string) => key,
+  };
+  const event = (issue_code: string) => ({
+    eventType: "CUSTOM_PROGRESS",
+    data: {
+      activity_kind: "SELECTED_RULE_VALIDATION",
+      outcome: "REJECTED",
+      issue_code,
+    },
+  });
+  assert.equal(
+    resolvePreparationFailureDetails({
+      ...input,
+      events: [event(LEGAL_RULE_VALIDATION_ISSUES.REQUIREMENT_LINK_INVALID)],
+    })?.guidance,
+    "failureRejectedBindingGuidance",
+  );
+  assert.equal(
+    resolvePreparationFailureDetails({
+      ...input,
+      events: [event(LEGAL_RULE_VALIDATION_ISSUES.SOURCE_REFERENCE_INVALID)],
+    })?.guidance,
+    "failureRejectedSourceGuidance",
+  );
+  assert.equal(
+    resolvePreparationFailureDetails({ ...input, events: [event("private")] })
+      ?.guidance,
+    "failureRuleRejectedGuidance",
+  );
 });
 
-
 test("pinned provision heading displays the full article, clause lead-ins and point text", () => {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  const source = "c) " + "Nội dung đầy đủ. ".repeat(100);
-  const container = render(React.createElement(QueryClientProvider, { client },
-    React.createElement(LegalProvisionHeading, {
-      versionId: sampleResult.input.legalSourceVersionId,
-      documentRowId: "", locator: "art-17::cl-2::pt-c",
-      hierarchy: { articleTitle: "Đánh dấu kỹ thuật", articleLeadIn: "Ngữ cảnh của Điều",
-        clauseHeading: "2. Các biện pháp sau:", clauseLeadIn: "Các biện pháp sau:",
-        pointHeading: "c) Nội dung đầy đủ." },
-      content: source, title: "Yêu cầu kỹ thuật",
-    }),
-  ));
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  const sourceBody = "Nội dung đầy đủ. ".repeat(100).trim();
+  const source = `c) ${sourceBody}`;
+  const container = render(
+    React.createElement(
+      QueryClientProvider,
+      { client },
+      React.createElement(LegalProvisionHeading, {
+        versionId: sampleResult.input.legalSourceVersionId,
+        documentRowId: "",
+        locator: "art-17::cl-2::pt-c",
+        hierarchy: {
+          articleTitle: "Đánh dấu kỹ thuật",
+          articleLeadIn: "Ngữ cảnh của Điều",
+          clauseHeading: "2. Các biện pháp sau:",
+          clauseLeadIn: "Các biện pháp sau:",
+          pointHeading: "c) Nội dung đầy đủ.",
+        },
+        content: source,
+        title: "Yêu cầu kỹ thuật",
+      }),
+    ),
+  );
   const text = container.textContent ?? "";
-  for (const expected of ["Điều 17", "Đánh dấu kỹ thuật", "Ngữ cảnh của Điều", "Khoản 2", "Các biện pháp sau:", "Điểm c", source, "Yêu cầu kỹ thuật"]) assert.ok(text.includes(expected), expected);
+  for (const expected of [
+    "Điều 17. Đánh dấu kỹ thuật",
+    "Ngữ cảnh của Điều",
+    "Khoản 2. Các biện pháp sau:",
+    `Điểm c. ${sourceBody}`,
+    "Yêu cầu kỹ thuật",
+  ])
+    assert.ok(text.includes(expected), expected);
+  assert.ok(!text.includes("Khoản 22."), "must not duplicate clause number");
+  assert.ok(!text.includes("Điểm cc)"), "must not duplicate point letter");
   assert.equal(text.split("Các biện pháp sau:").length, 2);
 });

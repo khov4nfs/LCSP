@@ -821,10 +821,9 @@ test("published rules are visible by document on the default version view withou
     assert.equal(row?.firstElementChild?.firstElementChild?.tagName, "A");
     const headings = [...(row?.querySelector("a")?.querySelectorAll("p") ?? [])].map((node) => node.textContent);
     assert.deepEqual(headings, [
-      "Điều 7 — Các hành vi bị nghiêm cấm",
+      "Điều 7. Các hành vi bị nghiêm cấm",
       "Khoản 2",
-      "Điểm d",
-      result.ruleSet.legalRequirements[0]!.proposition,
+      "Điểm d. Hành vi gây tổn hại nghiêm trọng.",
     ]);
     assert.doesNotMatch(section.textContent ?? "", /art-7::cl-2::pt-d/);
     assert.ok(!section.textContent?.includes(result.ruleSet.assessmentRules[0]!.assessmentRuleId));
