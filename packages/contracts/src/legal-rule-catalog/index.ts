@@ -9,7 +9,10 @@ import {
   legalRequirementSchema,
 } from "../compliance-rule-set/schemas.ts";
 import { PREPARATION_SCOPE_STAGES } from "../compliance-rule-set/scope-review.ts";
-import { LEGAL_REFERENCE_RESOLUTION_STATES } from "../legal-source/document-graph.ts";
+import {
+  LEGAL_REFERENCE_RESOLUTION_STATES,
+  legalDocumentNodeSchema,
+} from "../legal-source/document-graph.ts";
 
 export const LEGAL_RULE_PREPARATION_STATES = {
   NOT_PREPARED: "NOT_PREPARED",
@@ -289,6 +292,31 @@ export const legalRuleRegenerateSchema = z.strictObject({
   expectedResultId: id,
   useLatestInputs: z.boolean().default(false),
 });
+// Unlike the catalog preview, preparation receives every resolved target node in full.
+export const preparationReferenceContextSchema = z.strictObject({
+  materializationId: fingerprint,
+  references: z.array(z.strictObject({
+    referenceId: fingerprint,
+    fromNodeId: fingerprint,
+    text: z.string().min(1),
+    resolutionState: z.enum(LEGAL_REFERENCE_RESOLUTION_STATES),
+    target: z.strictObject({
+      documentId: z.string().min(1),
+      documentTitle: z.string(),
+      locator: z.string().min(1),
+      nodes: z.array(legalDocumentNodeSchema.pick({
+        nodeId: true,
+        structuralPath: true,
+        nodeType: true,
+        content: true,
+        legalEffectStatus: true,
+        pageStart: true,
+        pageEnd: true,
+      })).min(1),
+    }).nullable(),
+  })),
+});
+
 export const preparationRuleInputSchema = z.strictObject({
   ruleId: id,
   legalRuleId: z.string(),
@@ -301,6 +329,7 @@ export const preparationRuleInputSchema = z.strictObject({
   sourceVersion: z.string(),
   indexId: id,
   indexContentHash: z.string(),
+  referenceContext: preparationReferenceContextSchema.optional(),
   citations: z
     .array(
       z.strictObject({

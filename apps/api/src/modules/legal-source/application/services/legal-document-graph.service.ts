@@ -224,6 +224,7 @@ export class LegalDocumentGraphService {
    * Business rules:
    * - Resolve against the current graph revision and the selected document, including the resolved target documents in that version.
    * - Only the requested chunk mappings are needed; retrieval windows and unrelated documents carry no preview evidence.
+   * - A preparation transaction reads an existing materialization, optionally by its exact historical pin, and cannot create a replacement graph.
    * Execution flow:
    * 1. Reuse or materialize the selected source version's current graph.
    * 2. Load references originating from the selected document and identify their resolved target documents.
@@ -231,14 +232,31 @@ export class LegalDocumentGraphService {
    * Failure cases:
    * - Version, revision and database failures propagate through the existing graph boundary.
    * Side effects:
-   * - May persist a missing derived graph, then reads the pinned snapshot.
+   * - The picker may persist a missing derived graph; preparation transactions are read-only.
    */
   async referenceEvidence(
     legalSourceVersionId: string,
     documentId: string,
     chunkIds: string[],
+    options?: { tx: Prisma.TransactionClient; materializationId?: string },
   ) {
-    const current = await this.current(legalSourceVersionId);
+    const db = options?.tx ?? this.prisma;
+    const current = options
+      ? await db.legalDocumentMaterialization.findFirst({
+          where: options.materializationId
+            ? { id: options.materializationId, legalSourceVersionId }
+            : {
+                legalSourceVersionId,
+                parserRevision: REVISION.parserRevision,
+                materializationRevision: REVISION.materializationRevision,
+              },
+          orderBy: { createdAt: "desc" },
+        })
+      : await this.current(legalSourceVersionId);
+    if (options && !current)
+      throw problemException(ERRORS.notMaterialized, "legal-document-graph", {
+        status: HttpStatus.CONFLICT,
+      });
     const scope = {
       legalSourceVersionId,
       materializationId:
@@ -246,7 +264,7 @@ export class LegalDocumentGraphService {
         (await this.materialize(legalSourceVersionId)).materializationId,
     };
     // The graph owns target identity. A request supplies only the origin document and page chunks.
-    const references = await this.prisma.legalDocumentReference.findMany({
+    const references = await db.legalDocumentReference.findMany({
       where: { ...scope, fromNode: { documentId } },
       select: {
         referenceId: true,
@@ -265,7 +283,7 @@ export class LegalDocumentGraphService {
       ),
     ]);
     const [nodes, chunkMappings] = await Promise.all([
-      this.prisma.legalDocumentNode.findMany({
+      db.legalDocumentNode.findMany({
         where: { ...scope, documentId: { in: [...targetDocuments] } },
         select: {
           nodeId: true,
@@ -276,14 +294,17 @@ export class LegalDocumentGraphService {
           structuralPath: true,
           title: true,
           content: true,
+          legalEffectStatus: true,
+          pageStart: true,
+          pageEnd: true,
         },
       }),
-      this.prisma.legalDocumentChunkNode.findMany({
+      db.legalDocumentChunkNode.findMany({
         where: { ...scope, chunkId: { in: chunkIds }, node: { documentId } },
         select: { chunkId: true, legalDocumentNodeId: true },
       }),
     ]);
-    return { nodes, references, chunkMappings };
+    return { ...scope, nodes, references, chunkMappings };
   }
 
   /**

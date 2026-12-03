@@ -178,8 +178,11 @@ export class PreparationRuleService {
           const now = byId.get(input.ruleId)?.input;
           if (
             !now ||
-            preparationInputFingerprint(now) !==
-              preparationInputFingerprint(input)
+            now.catalogRevision !== input.catalogRevision ||
+            !matchesCurrentPreparationInput({
+              inputSnapshot: input,
+              inputFingerprint: preparationInputFingerprint(input),
+            }, now)
           )
             catalogFailure(E.STALE, cid);
         }
@@ -997,7 +1000,7 @@ export class PreparationRuleService {
         );
         const latest = items.find((item) => item.id === ruleId)?.input;
         if (!latest) catalogFailure(E.INELIGIBLE, cid);
-        input = (await this.catalogs.hydrate(tx, [latest], cid))[0];
+        input = (await this.catalogs.hydrate(tx, [latest], cid, true))[0];
       } else await this.catalogs.hydrate(tx, [input], cid);
       const selection = await tx.preparationRuleSelection.create({
         data: {

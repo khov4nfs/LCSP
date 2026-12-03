@@ -46,7 +46,7 @@ export function preparationInputFingerprint(
  * Business purpose: Check current rule material without invalidating it when an unrelated catalog row changes.
  * Business rules:
  * - Verify the original stored fingerprint, preserving immutable snapshot and manifest integrity.
- * - Ignore only catalogRevision in freshness comparison; all rule, source, index and citation pins remain binding.
+ * - Ignore catalogRevision in freshness comparison; when the current projection omits graph context, compare catalog material only after verifying the full stored fingerprint. Hydration checks the reference graph pin.
  * Execution flow:
  * 1. Parse and authenticate the stored snapshot against its original fingerprint.
  * 2. Compare the same material with the current catalog revision.
@@ -60,14 +60,15 @@ export function matchesCurrentPreparationInput(
   current: PreparationRuleInput,
 ): boolean {
   const snapshot = preparationRuleInputSchema.safeParse(stored.inputSnapshot);
-  return (
-    snapshot.success &&
-    preparationInputFingerprint(snapshot.data) === stored.inputFingerprint &&
-    preparationInputFingerprint({
-      ...snapshot.data,
-      catalogRevision: current.catalogRevision,
-    }) === preparationInputFingerprint(current)
-  );
+  if (!snapshot.success ||
+      preparationInputFingerprint(snapshot.data) !== stored.inputFingerprint)
+    return false;
+  const { referenceContext, ...catalogMaterial } = snapshot.data;
+  return preparationInputFingerprint({
+    ...catalogMaterial,
+    catalogRevision: current.catalogRevision,
+    ...(current.referenceContext !== undefined ? { referenceContext } : {}),
+  }) === preparationInputFingerprint(current);
 }
 
 /**

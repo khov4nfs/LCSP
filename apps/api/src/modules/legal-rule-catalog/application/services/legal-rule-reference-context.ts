@@ -2,6 +2,7 @@ import {
   LEGAL_RULE_REFERENCE_PREVIEW_LIMITS as LIMITS,
   type LegalRuleSourceProvision,
   type LegalRuleSourceReferenceContext,
+  type PreparationRuleInput,
 } from "@lcsp/contracts/legal-rule-catalog";
 import {
   LEGAL_DOCUMENT_NODE_TYPES as N,
@@ -22,6 +23,9 @@ type ReferenceNode = Pick<
   | "structuralPath"
   | "title"
   | "content"
+  | "legalEffectStatus"
+  | "pageStart"
+  | "pageEnd"
 >;
 type ReferenceEdge = Pick<
   LegalDocumentReference,
@@ -33,11 +37,149 @@ type ReferenceEdge = Pick<
   | "resolutionState"
 >;
 
+type ReferenceGraph = {
+  nodes: ReferenceNode[];
+  references: ReferenceEdge[];
+  chunkMappings: LegalDocumentGraph["chunkMappings"];
+};
+
+/**
+ * Business purpose: Expand one resolved legal reference to its exact structural scope.
+ * Business rules:
+ * - A point includes its legal ancestors and its own subtree, never sibling points.
+ * - A clause includes its article context and every descendant point; an article includes its entire subtree.
+ * - Follow structural parent/child identities only, not further reference edges.
+ * Execution flow:
+ * 1. Walk the legal ancestors of the resolved target.
+ * 2. Traverse the target subtree in source order, guarding against duplicate nodes.
+ * 3. Return the ordered ancestor and target nodes without truncating source content.
+ * Failure cases:
+ * - A missing parent stops ancestor traversal; repeated node identities are not visited twice.
+ * Side effects:
+ * - None. No source node or citation is modified.
+ */
+function referenceHierarchy(
+  target: ReferenceNode,
+  nodes: Map<string, ReferenceNode>,
+  children: Map<string, ReferenceNode[]>,
+): ReferenceNode[] {
+  const provisionTypes = new Set<string>([
+    N.ARTICLE, N.CLAUSE, N.PARAGRAPH, N.SUBPARAGRAPH, N.POINT, N.ITEM,
+  ]);
+  const ancestors: ReferenceNode[] = [];
+  const visited = new Set([target.nodeId]);
+  let parent = target.parentNodeId ? nodes.get(target.parentNodeId) : undefined;
+  while (
+    parent &&
+    parent.documentId === target.documentId &&
+    provisionTypes.has(parent.nodeType) &&
+    !visited.has(parent.nodeId)
+  ) {
+    ancestors.unshift(parent);
+    visited.add(parent.nodeId);
+    parent = parent.parentNodeId ? nodes.get(parent.parentNodeId) : undefined;
+  }
+  const result = [...ancestors];
+  visited.delete(target.nodeId);
+  const stack = [target];
+  while (stack.length) {
+    const node = stack.pop()!;
+    if (node.documentId !== target.documentId || visited.has(node.nodeId))
+      continue;
+    visited.add(node.nodeId);
+    result.push(node);
+    const descendants = children.get(node.nodeId) ?? [];
+    for (let index = descendants.length - 1; index >= 0; index--)
+      stack.push(descendants[index]);
+  }
+  return result;
+}
+
+/**
+ * Business purpose: Supply untruncated direct-reference context to selected rule preparation.
+ * Business rules:
+ * - References come only from exact pinned citation nodes and their legal ancestors.
+ * - Unresolved or ambiguous references remain explicit; a resolved target carries its full hierarchy.
+ * - Structural graph evidence is supplementary context and does not expand the sourceRef allowlist.
+ * Execution flow:
+ * 1. Index the graph and locate the selected citation nodes and their legal ancestors.
+ * 2. Resolve every direct reference and expand its target hierarchy in source order.
+ * 3. Return stable, deduplicated reference records with exact text and provenance.
+ * Failure cases:
+ * - A missing or ambiguous target is represented by null, not a fabricated provision.
+ * Side effects:
+ * - None. Returns an immutable-input projection.
+ */
+export function fullPreparationReferences(
+  graph: ReferenceGraph,
+  chunkIds: readonly string[],
+): NonNullable<PreparationRuleInput["referenceContext"]>["references"] {
+  const nodes = new Map(graph.nodes.map((node) => [node.nodeId, node]));
+  const children = new Map<string, ReferenceNode[]>();
+  const titles = new Map<string, string>();
+  for (const node of graph.nodes) {
+    if (node.nodeType === N.DOCUMENT) titles.set(node.documentId, node.title);
+    if (!node.parentNodeId) continue;
+    const siblings = children.get(node.parentNodeId) ?? [];
+    siblings.push(node);
+    children.set(node.parentNodeId, siblings);
+  }
+  for (const siblings of children.values())
+    siblings.sort((a, b) => a.ordinal - b.ordinal || a.nodeId.localeCompare(b.nodeId));
+  const provisionTypes = new Set<string>([
+    N.ARTICLE, N.CLAUSE, N.PARAGRAPH, N.SUBPARAGRAPH, N.POINT, N.ITEM,
+  ]);
+  const selected = new Set(chunkIds);
+  const origins = new Set<string>();
+  for (const mapping of graph.chunkMappings) {
+    if (!selected.has(mapping.chunkId)) continue;
+    let node = nodes.get(mapping.legalDocumentNodeId);
+    const seen = new Set<string>();
+    while (node && !seen.has(node.nodeId)) {
+      seen.add(node.nodeId);
+      origins.add(node.nodeId);
+      const parent = node.parentNodeId ? nodes.get(node.parentNodeId) : undefined;
+      node = parent && parent.documentId === node.documentId &&
+        provisionTypes.has(parent.nodeType) ? parent : undefined;
+    }
+  }
+  const refs = new Map<string, ReferenceEdge>();
+  for (const ref of graph.references)
+    if (origins.has(ref.fromNodeId)) refs.set(ref.referenceId, ref);
+  return [...refs.values()]
+    .sort((a, b) => a.fromNodeId.localeCompare(b.fromNodeId) ||
+      a.charStart - b.charStart || a.referenceId.localeCompare(b.referenceId))
+    .map((ref) => {
+      const target = ref.resolutionState === R.RESOLVED && ref.toNodeId
+        ? nodes.get(ref.toNodeId) : undefined;
+      return {
+        referenceId: ref.referenceId,
+        fromNodeId: ref.fromNodeId,
+        text: ref.text,
+        resolutionState: ref.resolutionState,
+        target: target ? {
+          documentId: target.documentId,
+          documentTitle: titles.get(target.documentId) ?? target.documentId,
+          locator: target.structuralPath,
+          nodes: referenceHierarchy(target, nodes, children).map((node) => ({
+            nodeId: node.nodeId,
+            structuralPath: node.structuralPath,
+            nodeType: node.nodeType,
+            content: node.content,
+            legalEffectStatus: node.legalEffectStatus,
+            pageStart: node.pageStart,
+            pageEnd: node.pageEnd,
+          })),
+        } : null,
+      };
+    });
+}
+
 /**
  * Business purpose: Preview the source text of a uniquely resolved provision cited in the catalog picker.
  * Business rules:
  * - A reference retains its original resolution state and wording. Only a resolved target contributes text.
- * - An Article or Clause includes its own text and descendant text in source order. References inside that target are not followed.
+ * - A target includes its legal ancestors and its subtree in source order. References inside that target are not followed.
  * Execution flow:
  * 1. Find the resolved target and its document title in the pinned graph.
  * 2. Walk its subtree and collect source text up to the preview character limit.
@@ -64,18 +206,14 @@ function preview(
       : undefined;
   if (!target) return { ...base, target: null };
 
-  // Use only enough source text to detect truncation, including when the target has descendants.
-  const stack = [target];
+  // Preview is bounded for display only; preparation uses the untruncated hierarchy.
   let body = "";
-  while (stack.length && body.length <= LIMITS.excerptCharacters) {
-    const node = stack.pop()!;
+  for (const node of referenceHierarchy(target, nodes, children)) {
+    if (body.length > LIMITS.excerptCharacters) break;
     const content = node.content.trim();
     if (content)
       body +=
         (body ? "\n" : "") + content.slice(0, LIMITS.excerptCharacters + 1);
-    const descendants = children.get(node.nodeId) ?? [];
-    for (let index = descendants.length - 1; index >= 0; index--)
-      stack.push(descendants[index]);
   }
   const excerpt = body
     .slice(0, LIMITS.excerptCharacters)
@@ -109,11 +247,7 @@ function preview(
 export function attachLegalRuleReferenceContext(
   items: LegalRuleSourceProvision[],
   chunkIdsByLocator: Map<string, string>,
-  graph: {
-    nodes: ReferenceNode[];
-    references: ReferenceEdge[];
-    chunkMappings: LegalDocumentGraph["chunkMappings"];
-  },
+  graph: ReferenceGraph,
 ): LegalRuleSourceProvision[] {
   const nodes = new Map(graph.nodes.map((node) => [node.nodeId, node]));
   const titles = new Map<string, string>();

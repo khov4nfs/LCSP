@@ -6,6 +6,7 @@ import {
   legalRuleSourceProvisionPageSchema,
 } from "@lcsp/contracts/legal-rule-catalog";
 import { buildLegalDocumentGraph } from "../../../legal-source/domain/document-graph.js";
+import { fullPreparationReferences } from "./legal-rule-reference-context.js";
 import {
   composeLegalSourceProvisions,
   LegalRuleCatalogService,
@@ -98,6 +99,16 @@ describe("source provisions for selected preparation", () => {
         chunks: [],
       },
     ]);
+    const full = fullPreparationReferences(graph, [sourcePoint.id]);
+    const clauseRef = full.find((ref) => ref.text.includes("khoản 1 Điều 18"));
+    expect(clauseRef?.target?.nodes.map((node) => node.content).join("\n"))
+      .toContain("Điều 18. Giám sát");
+    expect(clauseRef?.target?.nodes.map((node) => node.content).join("\n"))
+      .toContain("a) Lưu hồ sơ giám sát.");
+    const longRef = full.find((ref) => ref.target?.documentId === foreignId);
+    expect(longRef?.target?.nodes.map((node) => node.content).join("\n").length)
+      .toBeGreaterThan(ReferenceLimits.excerptCharacters);
+    expect(full.find((ref) => ref.text.includes("Điều 99"))?.target).toBeNull();
     // Resolve the fixtures as promises to match the Prisma query contract.
     const prisma = {
       legalSourceVersion: {

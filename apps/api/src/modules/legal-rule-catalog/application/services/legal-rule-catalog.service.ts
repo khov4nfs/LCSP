@@ -37,7 +37,10 @@ import { PrismaService } from "../../../../infrastructure/prisma/prisma.service.
 import { AuditWriterService } from "../../../../platform/audit/audit-writer.service.js";
 import { LegalSourceAuthorityService } from "../../../legal-source/application/services/legal-source-authority.service.js";
 import { LegalDocumentGraphService } from "../../../legal-source/application/services/legal-document-graph.service.js";
-import { attachLegalRuleReferenceContext } from "./legal-rule-reference-context.js";
+import {
+  attachLegalRuleReferenceContext,
+  fullPreparationReferences,
+} from "./legal-rule-reference-context.js";
 import {
   canonicalJson,
   sha256Hex,
@@ -1400,6 +1403,7 @@ export class LegalRuleCatalogService {
         tx,
         selected.map((item) => item.input!),
         cid,
+        true,
       );
       if (Buffer.byteLength(JSON.stringify(inputs), "utf8") > 16 * 1024 * 1024)
         catalogFailure(E.TOO_LARGE, cid, 422);
@@ -1435,13 +1439,14 @@ export class LegalRuleCatalogService {
    * Business purpose: Pin exact source bytes for selected rule execution.
    * Business rules:
    * - Every chunk/hash and any pinned hierarchy metadata must still match; content is loaded only for selected inputs and never synthesized.
+   * - New selections pin full reference hierarchies; existing reference snapshots must match their original graph before execution.
    * - New selected preparation, regeneration, model-free import and publication use admitted official originals.
    * Execution flow:
    * 1. Require source admission, then read selected chunks
    * 2. Verify stored and computed hashes
-   * 3. Validate complete snapshots.
+   * 3. Resolve full reference hierarchies and validate complete snapshots without truncating them.
    * Failure cases:
-   * - Missing/changed/empty source content rejects before dispatch.
+   * - Missing/changed/empty source content, unavailable graph evidence or oversized context rejects before dispatch.
    * Side effects:
    * - Read-only; returns source content for durable pinning.
    */
@@ -1449,6 +1454,7 @@ export class LegalRuleCatalogService {
     tx: CatalogClient,
     inputs: PreparationRuleInput[],
     cid: string,
+    includeReferenceContext = false,
   ) {
     // All selected authoring paths enter here before writing results or dispatching agents.
     // Keep historical browsing independent of admission for new work.
@@ -1494,7 +1500,7 @@ export class LegalRuleCatalogService {
       },
     });
     const byId = new Map(chunks.map((chunk) => [chunk.id, chunk]));
-    return inputs.map((input) =>
+    const hydrated = inputs.map((input) =>
       preparationRuleInputSchema.parse({
         ...input,
         citations: input.citations.map((ref) => {
@@ -1531,6 +1537,78 @@ export class LegalRuleCatalogService {
         }),
       }),
     );
+
+    // New selections pin complete reference context; historical snapshots keep their
+    // original bytes. Batch graph reads by document/version/materialization, not rule.
+    const requests = new Map<string, {
+      versionId: string;
+      documentId: string;
+      materializationId?: string;
+      chunkIds: Set<string>;
+    }>();
+    for (const input of hydrated) {
+      if (!includeReferenceContext && !input.referenceContext) continue;
+      for (const ref of input.citations) {
+        const key = canonicalJson([
+          input.legalSourceVersionId,
+          ref.documentId,
+          input.referenceContext?.materializationId ?? null,
+        ]);
+        const request = requests.get(key) ?? {
+          versionId: input.legalSourceVersionId,
+          documentId: ref.documentId,
+          materializationId: input.referenceContext?.materializationId,
+          chunkIds: new Set<string>(),
+        };
+        request.chunkIds.add(ref.chunkId);
+        requests.set(key, request);
+      }
+    }
+    const graphs = new Map<string, Awaited<ReturnType<LegalDocumentGraphService["referenceEvidence"]>>>();
+    for (const [key, request] of requests) {
+      graphs.set(key, await this.documentGraph.referenceEvidence(
+        request.versionId, request.documentId, [...request.chunkIds],
+        { tx, materializationId: request.materializationId },
+      ));
+    }
+    const enriched = hydrated.map((input) => {
+      if (!includeReferenceContext && !input.referenceContext) return input;
+      let materializationId: string | undefined;
+      const references = new Map<string, NonNullable<PreparationRuleInput["referenceContext"]>["references"][number]>();
+      for (const documentId of new Set(input.citations.map((ref) => ref.documentId))) {
+        const graph = graphs.get(canonicalJson([
+          input.legalSourceVersionId, documentId,
+          input.referenceContext?.materializationId ?? null,
+        ]));
+        if (!graph || (materializationId && materializationId !== graph.materializationId))
+          catalogFailure(E.INELIGIBLE, cid);
+        materializationId = graph.materializationId;
+        const chunkIds = input.citations.filter((ref) => ref.documentId === documentId)
+          .map((ref) => ref.chunkId);
+        const mapped = new Set(graph.chunkMappings.map((mapping) => mapping.chunkId));
+        if (chunkIds.some((chunkId) => !mapped.has(chunkId)))
+          catalogFailure(E.INELIGIBLE, cid);
+        for (const reference of fullPreparationReferences(graph, chunkIds)) {
+          if (reference.resolutionState === "RESOLVED" && !reference.target)
+            catalogFailure(E.INELIGIBLE, cid);
+          references.set(reference.referenceId, reference);
+        }
+      }
+      if (!materializationId) catalogFailure(E.INELIGIBLE, cid);
+      const referenceContext = {
+        materializationId,
+        references: [...references.values()].sort((a, b) =>
+          a.referenceId.localeCompare(b.referenceId)),
+      };
+      if (input.referenceContext &&
+          canonicalJson(input.referenceContext) !== canonicalJson(referenceContext))
+        catalogFailure(E.STALE, cid);
+      return preparationRuleInputSchema.parse({ ...input, referenceContext });
+    });
+    // Never silently trim a provision to fit an authoring request.
+    if (Buffer.byteLength(JSON.stringify(enriched), "utf8") > 16 * 1024 * 1024)
+      catalogFailure(E.TOO_LARGE, cid, 422);
+    return enriched;
   }
 
   /**
