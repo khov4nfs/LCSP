@@ -102,7 +102,7 @@ def test_semantic_coverage_requires_complete_pinned_requirement_sources(coverage
     }
     checks = [{
         "assessmentRuleId": "rule", "legalRequirementId": "req", "verdict": "GROUNDED",
-        "rationale": "Independent criterion verification", "sourceRefs": [refs["main"]],
+        "rationale": "Independent criterion verification", "sourceRefs": [refs["main"], refs["exception"]],
     }] if assessable else []
     review = {
         "decision": "APPROVED",

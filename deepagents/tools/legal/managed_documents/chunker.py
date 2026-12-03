@@ -191,7 +191,7 @@ def _compile(pattern: str) -> re.Pattern[str]:
     return re.compile(pattern, re.IGNORECASE)
 
 
-def _chunk_heading_tree(lines: list[Line], profile: dict[str, Any]) -> tuple[Chunk | None, list[Chunk], int]:
+def _chunk_heading_tree(lines: list[Line], profile: dict[str, Any], *, retain_context_chunks: bool = False) -> tuple[Chunk | None, list[Chunk], int]:
     """Return Article–Clause–Point chunks and the count of source text before the first Article.
 
     Business purpose: Build retrieval chunks from actual Article, Clause, and Point provisions while preserving source wording and hierarchy context.
@@ -299,10 +299,8 @@ def _chunk_heading_tree(lines: list[Line], profile: dict[str, Any]) -> tuple[Chu
             line.text.rstrip().endswith((".", ";", "?", "!")) for line in article_body[:-1]
         )
         if clause_chunks:
-            if article_body:
-                # Keep the original lead-in as addressable legal evidence; hierarchy alone
-                # is not a citation and must not become an independent duty.
-                independent = not article_lead_in.endswith(":") or article_has_prior_sentence
+            independent = not article_lead_in.endswith(":") or article_has_prior_sentence
+            if article_body and (independent or retain_context_chunks):
                 hierarchy = {**current_article, "independentlySubstantive": independent}
                 if not independent:
                     hierarchy["articleLeadIn"] = article_lead_in
@@ -414,9 +412,14 @@ def _chunk_heading_tree(lines: list[Line], profile: dict[str, Any]) -> tuple[Chu
                 current_clause.hierarchy["independentlySubstantive"] = True
             # A material lead-in must remain a source chunk for the child's actor,
             # scope and conditions. Only an empty numbering line is omitted.
-            if clause_is_setup_only:
-                current_clause.hierarchy["independentlySubstantive"] = False
-            if not clause_lead_in and current_clause in clause_chunks:
+            if clause_is_setup_only and retain_context_chunks:
+                # Keep the marker on the parent only; the child's operative text
+                # must not inherit a false independent-substance classification.
+                parent = Chunk(current_clause.locator, list(current_clause.lines),
+                               {**current_clause.hierarchy, "independentlySubstantive": False})
+                if current_clause in clause_chunks:
+                    clause_chunks[clause_chunks.index(current_clause)] = parent
+            if (not clause_lead_in or (clause_is_setup_only and not retain_context_chunks)) and current_clause in clause_chunks:
                 clause_chunks.remove(current_clause)
             current_point = Chunk(
                 f"{current_clause.locator}{LOCATOR_SEPARATOR}{point['locatorPrefix']}{label}",
@@ -697,7 +700,7 @@ def _split_oversized(chunk: Chunk, limit: int) -> list[Chunk]:
     return parts
 
 
-def chunk_document(pages: list[str], *, profile: str, markdown: bool = False) -> ChunkingResult:
+def chunk_document(pages: list[str], *, profile: str, markdown: bool = False, retain_context_chunks: bool = False) -> ChunkingResult:
     """Chunk extracted pages for the requested profile; ``AUTO`` picks the first configured profile that fits.
 
     Business purpose: Produce a deterministic, addressable partition of extracted legal-source text for API ingestion and later retrieval.
@@ -706,7 +709,7 @@ def chunk_document(pages: list[str], *, profile: str, markdown: bool = False) ->
     - The configured profile file owns profile order, heading patterns, locator prefixes, and maximum chunk characters.
     - AUTO selects configured Article structure when present; paragraph fallback chunks are explicitly marked UNCLASSIFIED and are not legal provision locators.
     - Extracted pages remain the lossless source. Recognized preamble and chapter heading/title lines are not Article-profile chunks; generic paragraph windows are marked UNCLASSIFIED.
-    - Hierarchy lead-ins and source page ranges remain available as metadata.
+    - Hierarchy lead-ins and source page ranges remain available as metadata. Historical corpus reproduction uses the original projection by default; managed ingestion explicitly retains exact citable context chunks.
     - Oversized chunks become bounded `::part-N` windows; repeated locators receive `::dup-N` and each stored body receives its own content hash.
     - The API's maximum chunk-count acceptance rule is enforced by the ingestion caller, not by this chunking function.
 
@@ -757,7 +760,7 @@ def chunk_document(pages: list[str], *, profile: str, markdown: bool = False) ->
         """
         spec = profiles[name]
         if spec["kind"] == "heading-tree":
-            return _chunk_heading_tree(lines, spec)
+            return _chunk_heading_tree(lines, spec, retain_context_chunks=retain_context_chunks)
         if spec["kind"] == "numbered-outline":
             return _chunk_numbered_outline(lines, spec)
         article_profile = profiles.get("ARTICLES")

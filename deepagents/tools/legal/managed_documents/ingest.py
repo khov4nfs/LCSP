@@ -66,7 +66,8 @@ def ingest_document(*, data: bytes, media_type: str, structure_profile: str, att
     try:
         extracted = extract_document(media_type, data)
         result = chunk_document(
-            extracted.pages, profile=structure_profile, markdown=media_type == MEDIA_MARKDOWN
+            extracted.pages, profile=structure_profile, markdown=media_type == MEDIA_MARKDOWN,
+            retain_context_chunks=True,
         )
     except ExtractionError as error:
         return failed(attempt, error.code)

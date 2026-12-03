@@ -94,7 +94,7 @@ def locators(result) -> list[str]:
 
 class TestHeadingTreeProfile:
     def test_splits_articles_and_clauses_with_hierarchy(self):
-        result = chunk_document([STATUTE], profile="ARTICLES")
+        result = chunk_document([STATUTE], profile="ARTICLES", retain_context_chunks=True)
 
         assert result.profile == "ARTICLES"
         assert locators(result) == [
@@ -125,7 +125,7 @@ class TestHeadingTreeProfile:
 
     def test_points_preserve_unicode_labels_continuations_and_distinct_status_addresses(self):
         text = "Article 1. Duties\n1. The following:\na) First point.\nIts continuation.\nd) Fourth.\nđ) Distinct fifth.\n2. Next clause."
-        result = chunk_document([text], profile="ARTICLES")
+        result = chunk_document([text], profile="ARTICLES", retain_context_chunks=True)
         assert locators(result) == [
             "art-1::cl-1",
             "art-1::cl-1::pt-a",
@@ -143,6 +143,10 @@ class TestHeadingTreeProfile:
         assert point_hierarchy["articleHeading"] == "Article 1. Duties"
         assert point_hierarchy["clauseNumbering"] == "1."
         assert point_hierarchy["clauseLeadIn"] == "The following:"
+        assert "independentlySubstantive" not in point_hierarchy
+        legacy = chunk_document([text], profile="ARTICLES")
+        assert locators(legacy) == locators(result)[1:]
+        assert legacy.chunks == result.chunks[1:]
         assert by_locator["art-1::cl-2"]["content"] == "2. Next clause."
 
     def test_front_matter_is_counted_but_not_emitted_as_a_provision(self):

@@ -1125,7 +1125,7 @@ export class LegalRuleCatalogService {
                 content: "",
                 // Preserve all source hierarchy metadata verbatim, not a fixed field subset.
                 ...(chunk!.hierarchy !== undefined
-                  ? { hierarchy: chunk!.hierarchy }
+                  ? { hierarchy: z.json().parse(chunk!.hierarchy) }
                   : {}),
               })),
             };

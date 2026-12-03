@@ -530,6 +530,7 @@ describe("shared human answers inside a selected audit", () => {
         answer: "Yes, a serious incident has occurred.",
         proposalStatus: HUMAN_FACT_PROPOSAL_STATUSES.pendingReview,
         proposalId: randomUUID(),
+        guardFailure: HUMAN_FACT_GUARD_FAILURES.CONTRADICTS_PRIOR_HUMAN_FACT,
       },
       {
         ...prior,

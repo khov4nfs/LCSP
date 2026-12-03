@@ -51,6 +51,7 @@ import { toSubmitResult } from "./compliance-rule-set.mappers.js";
 import { writeSemanticGraph } from "./semantic-graph.persistence.js";
 import { LegalSourceAuthorityService } from "../../../legal-source/application/services/legal-source-authority.service.js";
 import { requireSelectedScopeAuthorization } from "./selected-scope-authority.js";
+import { preparationInputFingerprint } from "../../../legal-rule-catalog/application/services/legal-rule-catalog-shared.js";
 
 const RULE_SET_SERVICE = "compliance-rule-set-service";
 
@@ -496,19 +497,7 @@ export class ComplianceRuleSetActivation {
       if (
         input.legalSourceVersionId !== ctx.legalSource.id ||
         input.ruleId !== manifest.ruleId ||
-        sha256Hex(
-          selectedCanonicalJson({
-            ...input,
-            citations: input.citations.map(
-              ({ chunkId, documentId, locator, contentSha256 }) => ({
-                chunkId,
-                documentId,
-                locator,
-                contentSha256,
-              }),
-            ),
-          }),
-        ) !== manifest.inputFingerprint ||
+        preparationInputFingerprint(input) !== manifest.inputFingerprint ||
         sha256Hex(selectedCanonicalJson(output)) !== manifest.outputDigest ||
         !output.assessmentRules.length
       )

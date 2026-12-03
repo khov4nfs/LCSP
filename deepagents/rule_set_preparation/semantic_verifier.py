@@ -45,7 +45,6 @@ REVIEW_SCHEMA = {
                     "rationale": {"type": "string", "minLength": 1, "maxLength": 4000},
                     "sourceRefs": {
                         "type": "array", "minItems": 1, "maxItems": 64, "items": _REF_SCHEMA,
-                        "description": "Cite every distinct pinned sourceRef of the requirement, including conditions and exceptions.",
                     },
                 },
                 "required": ["assessmentRuleId", "legalRequirementId", "verdict", "rationale", "sourceRefs"],
