@@ -292,4 +292,46 @@ describe("source provisions for selected preparation", () => {
       ).toEqual([{ documentId, locator: point.locator }]);
     }
   });
+
+  it("ignores an unrelated ancestor chunk whose articleTitle conflicts with the provision", () => {
+    const unrelatedArticle = {
+      ...chunk("art-1", "Điều 1. Thông tin tổ chức và hệ thống thử nghiệm\nTên tổ chức: ..."),
+      hierarchy: {
+        ...hierarchy,
+        articleNumber: "1",
+        articleTitle: "Thông tin tổ chức và hệ thống thử nghiệm",
+        articleHeading: "Điều 1. Thông tin tổ chức và hệ thống thử nghiệm",
+        articleLeadIn: "",
+        clauseNumber: undefined,
+        clauseHeading: undefined,
+        clauseNumbering: undefined,
+        clauseLeadIn: undefined,
+      },
+    };
+    const decreePoint = {
+      ...chunk("art-1::cl-1::pt-a", "a) Khoản 4 Điều 8."),
+      hierarchy: {
+        articleNumber: "1",
+        articleTitle: "Phạm vi điều chỉnh",
+        articleHeading: "Điều 1. Phạm vi điều chỉnh",
+        articleLeadIn: "",
+        clauseNumber: "1",
+        clauseHeading: "1. Nghị định này quy định chi tiết:",
+        clauseNumbering: "1.",
+        clauseLeadIn: "Nghị định này quy định chi tiết:",
+      },
+    };
+    const { items } = composeLegalSourceProvisions({
+      sourceVersionId: "source",
+      documentId,
+      documentTitle: "Nghị định",
+      chunks: [unrelatedArticle, decreePoint],
+    });
+    const composed = items.find((item) => item.locator === decreePoint.locator);
+    expect(composed?.description).toBeDefined();
+    expect(composed?.description).not.toContain("Thông tin tổ chức");
+    expect(composed?.citationLocatorRefs).toEqual([
+      { documentId, locator: decreePoint.locator },
+    ]);
+  });
 });

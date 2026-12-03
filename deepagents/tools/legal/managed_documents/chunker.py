@@ -302,7 +302,7 @@ def _signature_block_length(lines: list[Line], index: int, spec: dict[str, Any],
     return titles + 1
 
 
-def _chunk_heading_tree(lines: list[Line], profile: dict[str, Any], *, retain_context_chunks: bool = False) -> tuple[Chunk | None, list[Chunk], int]:
+def _chunk_heading_tree(lines: list[Line], profile: dict[str, Any], *, retain_context_chunks: bool = False, leaf_only: bool = False) -> tuple[Chunk | None, list[Chunk], int]:
     """Return Article–Clause–Point chunks and the count of source text before the first Article.
 
     Business purpose: Build retrieval chunks from actual Article, Clause, and Point provisions while preserving source wording and hierarchy context.
@@ -419,14 +419,17 @@ def _chunk_heading_tree(lines: list[Line], profile: dict[str, Any], *, retain_co
             line.text.rstrip().endswith((".", ";", "?", "!")) for line in article_body[:-1]
         )
         if clause_chunks:
-            independent = not article_lead_in.endswith(":") or article_has_prior_sentence
-            if article_body and (independent or retain_context_chunks):
-                hierarchy = {**current_article, "independentlySubstantive": independent}
-                if not independent or retain_context_chunks:
-                    hierarchy["articleLeadIn"] = article_lead_in
-                if retain_context_chunks:
-                    hierarchy["chunkRole"] = "CONTEXT"
-                chunks.append(Chunk(article_locator, list(intro), hierarchy))
+            # Why: In leaf-only mode, Articles with Clauses are never emitted as standalone chunks;
+            # their heading and lead-in remain in each Clause/Point's hierarchy metadata.
+            if not leaf_only:
+                independent = not article_lead_in.endswith(":") or article_has_prior_sentence
+                if article_body and (independent or retain_context_chunks):
+                    hierarchy = {**current_article, "independentlySubstantive": independent}
+                    if not independent or retain_context_chunks:
+                        hierarchy["articleLeadIn"] = article_lead_in
+                    if retain_context_chunks:
+                        hierarchy["chunkRole"] = "CONTEXT"
+                    chunks.append(Chunk(article_locator, list(intro), hierarchy))
             chunks.extend(clause_chunks)
         elif article_body:
             chunks.append(Chunk(article_locator, list(intro), dict(current_article)))
@@ -453,9 +456,11 @@ def _chunk_heading_tree(lines: list[Line], profile: dict[str, Any], *, retain_co
         - Appends at most one in-memory unclassified chunk and clears the captured introduction lines.
         """
         nonlocal chapter_intro
-        retained = preserve_unclassified(chapter_intro, chapter_info)
-        if retained is not None:
-            chunks.append(retained)
+        # Why: Leaf-only mode emits only Article/Clause/Point provisions and omits unclassified chapter intros and appendices.
+        if not leaf_only:
+            retained = preserve_unclassified(chapter_intro, chapter_info)
+            if retained is not None:
+                chunks.append(retained)
         chapter_intro = []
 
     index = 0
@@ -482,7 +487,10 @@ def _chunk_heading_tree(lines: list[Line], profile: dict[str, Any], *, retain_co
             close_chapter()
             in_appendix = True
             chapter_intro = [line]
-        elif section_re and (match := section_re.match(text)):
+        # Why: Once an appendix (PHỤ LỤC) starts, form templates inside it often use "Điều 1.", "Mục", or "Chương".
+        # How: Guard structural heading branches with `not in_appendix` so appendix forms stay in appendix mode
+        # and never collide with main-body Article locators (e.g. `art-1`).
+        elif not in_appendix and section_re and (match := section_re.match(text)):
             # A section ("Mục") heading is structure, like a chapter heading: it ends the open
             # Article and neither it nor its title becomes text of the Article's last provision.
             close_article()
@@ -497,7 +505,7 @@ def _chunk_heading_tree(lines: list[Line], profile: dict[str, Any], *, retain_co
                     or section_re.match(following)
                 ) and len(following) <= 160:
                     index += 1
-        elif chapter_re and (match := chapter_re.match(text)):
+        elif not in_appendix and chapter_re and (match := chapter_re.match(text)):
             close_article()
             close_chapter()
             in_appendix = False
@@ -509,7 +517,7 @@ def _chunk_heading_tree(lines: list[Line], profile: dict[str, Any], *, retain_co
                     index += 1
             chapter_info = {"chapterNumber": match.group(1), "chapterTitle": title}
             chapter_intro = []
-        elif match := article_re.match(text):
+        elif not in_appendix and (match := article_re.match(text)):
             close_article()
             close_chapter()
             in_appendix = False
@@ -574,14 +582,16 @@ def _chunk_heading_tree(lines: list[Line], profile: dict[str, Any], *, retain_co
                 current_clause.hierarchy["chunkRole"] = "CONTEXT"
             # A material lead-in must remain a source chunk for the child's actor,
             # scope and conditions. Only an empty numbering line is omitted.
-            if clause_is_setup_only and retain_context_chunks:
+            if clause_is_setup_only and retain_context_chunks and not leaf_only:
                 # Keep the marker on the parent only; the child's operative text
                 # must not inherit a false independent-substance classification.
                 parent = Chunk(current_clause.locator, list(current_clause.lines),
                                {**current_clause.hierarchy, "independentlySubstantive": False})
                 if current_clause in clause_chunks:
                     clause_chunks[clause_chunks.index(current_clause)] = parent
-            if (not clause_lead_in or (clause_is_setup_only and not retain_context_chunks)) and current_clause in clause_chunks:
+            # Why: In leaf-only mode, any Clause with Point children is omitted as a standalone chunk
+            # while keeping its clauseLeadIn and clauseHeading on every child Point's hierarchy.
+            if (leaf_only or not clause_lead_in or (clause_is_setup_only and not retain_context_chunks)) and current_clause in clause_chunks:
                 clause_chunks.remove(current_clause)
             point_hierarchy = {**current_clause.hierarchy, "pointLabel": label}
             if retain_context_chunks:
@@ -867,7 +877,7 @@ def _split_oversized(chunk: Chunk, limit: int) -> list[Chunk]:
     return parts
 
 
-def chunk_document(pages: list[str], *, profile: str, markdown: bool = False, retain_context_chunks: bool = False) -> ChunkingResult:
+def chunk_document(pages: list[str], *, profile: str, markdown: bool = False, retain_context_chunks: bool = False, leaf_only: bool = False) -> ChunkingResult:
     """Chunk extracted pages for the requested profile; ``AUTO`` picks the first configured profile that fits.
 
     Business purpose: Produce a deterministic, addressable partition of extracted legal-source text for API ingestion and later retrieval.
@@ -927,7 +937,7 @@ def chunk_document(pages: list[str], *, profile: str, markdown: bool = False, re
         """
         spec = profiles[name]
         if spec["kind"] == "heading-tree":
-            return _chunk_heading_tree(lines, spec, retain_context_chunks=retain_context_chunks)
+            return _chunk_heading_tree(lines, spec, retain_context_chunks=retain_context_chunks, leaf_only=leaf_only)
         if spec["kind"] == "numbered-outline":
             return _chunk_numbered_outline(lines, spec)
         article_profile = profiles.get("ARTICLES")

@@ -350,10 +350,23 @@ export function composeLegalSourceProvisions(input: {
     const clauseNumbering =
       clauseNumberingValue || (clauseNumber ? `${clauseNumber}.` : "");
     const clauseHeading = clauseHeadingValue || clauseNumbering;
+    // Why: An appendix/annex form that shares an article number (e.g. `art-1`) must never be merged
+    // as an ancestor of a main-body provision whose `articleTitle` differs.
+    const matchesArticleTitle = (candidate: SourceGroup) => {
+      const candidateTitle = hierarchyText(
+        candidate.hierarchy.articleTitle,
+        false,
+      );
+      if (!articleTitle || !candidateTitle) return true;
+      return (
+        normalizeSourceLine(candidateTitle) === normalizeSourceLine(articleTitle)
+      );
+    };
     const articleParent = sourceGroups.find(
       (candidate) =>
         candidate.segments.length === 1 &&
-        candidate.identityLocator === group.segments[0],
+        candidate.identityLocator === group.segments[0] &&
+        matchesArticleTitle(candidate),
     );
     const clauseLocator =
       group.segments.length >= 2 ? group.segments.slice(0, 2).join("::") : "";
@@ -361,7 +374,8 @@ export function composeLegalSourceProvisions(input: {
       ? sourceGroups.find(
           (candidate) =>
             candidate.segments.length === 2 &&
-            candidate.identityLocator === clauseLocator,
+            candidate.identityLocator === clauseLocator &&
+            matchesArticleTitle(candidate),
         )
       : undefined;
     const effectiveArticleContent =

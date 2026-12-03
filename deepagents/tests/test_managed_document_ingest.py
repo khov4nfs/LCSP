@@ -712,7 +712,7 @@ def test_architecture_acceptance_pdf_matches_provider_free_extraction_receipt():
 
 def test_managed_ingestion_versions_context_chunks_without_rewriting_legacy_receipts():
     text = b"Article 1. Duties\n1. The following:\na) First point.\n2. Next clause."
-    current = ingest_document(data=text, media_type=MEDIA_TEXT, structure_profile="ARTICLES", attempt=1)
+    current = ingest_document(data=text, media_type=MEDIA_TEXT, structure_profile="ARTICLES", attempt=1, leaf_only=False)
     legacy = ingest_document(data=text, media_type=MEDIA_TEXT, structure_profile="ARTICLES", attempt=1, retain_context_chunks=False)
     assert current["outcome"] == legacy["outcome"] == "READY"
     assert current["extraction"]["toolVersion"] == "1.6.0"
@@ -949,3 +949,39 @@ def test_chunker_keeps_sentence_like_page_edge_line():
     joined = "\n".join(chunk["content"] for chunk in result.chunks)
 
     assert joined.count("quá trình thực hiện Chiến lược.") == 3
+
+
+def test_ingest_document_is_leaf_only_and_ignores_appendix_articles():
+    text = (
+        "CHÍNH PHỦ\n"
+        "NGHỊ ĐỊNH Quy định chi tiết Luật Trí tuệ nhân tạo\n"
+        "Chương I\n"
+        "QUY ĐỊNH CHUNG\n"
+        "Giới thiệu chương.\n"
+        "Điều 1. Phạm vi điều chỉnh\n"
+        "Quy định chung của Điều 1.\n"
+        "1. Nghị định này quy định chi tiết:\n"
+        "a) Khoản 4 Điều 8.\n"
+        "2. Đối tượng áp dụng.\n"
+        "Điều 2. Giải thích từ ngữ\n"
+        "Nội dung Điều 2.\n"
+        "PHỤ LỤC I\n"
+        "Mẫu số 01\n"
+        "Điều 1. Thông tin tổ chức và hệ thống thử nghiệm\n"
+        "Tên tổ chức: ....\n"
+    ).encode()
+    result = ingest_document(data=text, media_type=MEDIA_TEXT, structure_profile="ARTICLES", attempt=1)
+    assert result["outcome"] == "READY"
+    assert [chunk["locator"] for chunk in result["chunks"]] == [
+        "art-1::cl-1::pt-a",
+        "art-1::cl-2",
+        "art-2",
+    ]
+    point_hierarchy = result["chunks"][0]["hierarchy"]
+    assert point_hierarchy["articleHeading"] == "Điều 1. Phạm vi điều chỉnh"
+    assert point_hierarchy["articleLeadIn"] == "Quy định chung của Điều 1."
+    assert point_hierarchy["clauseHeading"] == "1. Nghị định này quy định chi tiết:"
+    assert point_hierarchy["clauseLeadIn"] == "Nghị định này quy định chi tiết:"
+    assert point_hierarchy["pointHeading"] == "a) Khoản 4 Điều 8."
+    assert result["extraction"]["pages"][0].startswith("CHÍNH PHỦ")
+    assert result["extraction"]["frontMatterCharacters"] > 0

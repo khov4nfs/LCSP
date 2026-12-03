@@ -41,7 +41,7 @@ def failed(attempt: int, code: str) -> dict[str, Any]:
     return {"outcome": "FAILED", "attempt": attempt, "failureCode": code}
 
 
-def ingest_document(*, data: bytes, media_type: str, structure_profile: str, attempt: int, retain_context_chunks: bool = True) -> dict[str, Any]:
+def ingest_document(*, data: bytes, media_type: str, structure_profile: str, attempt: int, retain_context_chunks: bool = True, leaf_only: bool = True) -> dict[str, Any]:
     """Extract and chunk one document. Known document problems are returned as failure codes for API settlement.
 
     Business purpose: Turn one stored legal-source document into an evidence-preserving extraction manifest and addressable chunks.
@@ -69,7 +69,7 @@ def ingest_document(*, data: bytes, media_type: str, structure_profile: str, att
         extracted = extract_document(media_type, data, extended_mastheads=retain_context_chunks)
         result = chunk_document(
             extracted.pages, profile=structure_profile, markdown=media_type == MEDIA_MARKDOWN,
-            retain_context_chunks=retain_context_chunks,
+            retain_context_chunks=retain_context_chunks, leaf_only=leaf_only,
         )
     except ExtractionError as error:
         return failed(attempt, error.code)
