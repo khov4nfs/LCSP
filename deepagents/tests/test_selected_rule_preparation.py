@@ -650,7 +650,7 @@ def test_independent_review_overrides_author_self_attestation(runtime_assets, mo
         "analysis": "AUTHOR_ANALYSIS",
         "legalRequirements": [{"legalRequirementId": "req", "sourceRefs": [ref],
                                "coverage": {"state": "COVERED_BY_ASSESSMENT_RULES", "nonAssessableReason": None}}],
-        "assessmentRules": [{"assessmentRuleId": "rule", "legalRequirementIds": ["req"]}],
+        "assessmentRules": [{"assessmentRuleId": "rule", "legalRequirementIds": ["req"], "investigationGoals": ["Inspect compliance"]}],
         "semanticValidation": {"status": "PASSED", "verifier": "AUTHOR_SELF_ATTESTATION"},
     }
     check = {"assessmentRuleId": "rule", "legalRequirementId": "req", "verdict": "GROUNDED",
@@ -708,3 +708,23 @@ def test_selected_draft_full_text_parts_and_exact_source_positions(monkeypatch):
     assert rows[1]["citation_indexes"] == [1]
     assert rows[0]["citation_indexes"] == [0]
     assert "sha256:" not in str(previews)
+
+
+def test_drop_rules_without_investigation_goals():
+    from rule_set_preparation.selected_rule import _drop_rules_without_investigation_goals
+
+    output = {
+        "legalRequirements": [
+            {"legalRequirementId": "req-1", "coverage": {"state": "COVERED_BY_ASSESSMENT_RULES"}},
+            {"legalRequirementId": "req-2", "coverage": {"state": "COVERED_BY_ASSESSMENT_RULES"}},
+        ],
+        "assessmentRules": [
+            {"assessmentRuleId": "rule-empty", "legalRequirementIds": ["req-1"], "investigationGoals": []},
+            {"assessmentRuleId": "rule-valid", "legalRequirementIds": ["req-2"], "investigationGoals": ["Inspect logging"]},
+        ],
+    }
+    _drop_rules_without_investigation_goals(output)
+    assert [r["assessmentRuleId"] for r in output["assessmentRules"]] == ["rule-valid"]
+    assert output["legalRequirements"][0]["coverage"]["state"] == "NON_ASSESSABLE"
+    assert output["legalRequirements"][0]["coverage"]["nonAssessableReason"].startswith("NO_INVESTIGATION_GOALS:")
+    assert output["legalRequirements"][1]["coverage"]["state"] == "COVERED_BY_ASSESSMENT_RULES"

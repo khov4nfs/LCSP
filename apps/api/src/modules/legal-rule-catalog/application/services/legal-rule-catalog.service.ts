@@ -22,6 +22,7 @@ import {
   preparationRuleOutputSchema,
   type LegalRuleWrite,
   type LegalRuleList,
+  type LegalRuleListItem,
   type LegalRuleSelection,
   type PreparationRuleInput,
   type LegalRuleSourceProvisionBatchImport,
@@ -40,6 +41,7 @@ import { LegalDocumentGraphService } from "../../../legal-source/application/ser
 import {
   attachLegalRuleReferenceContext,
   fullPreparationReferences,
+  previewReferencesForChunks,
 } from "./legal-rule-reference-context.js";
 import {
   canonicalJson,
@@ -1039,6 +1041,35 @@ export class LegalRuleCatalogService {
       group.push(chunk);
       byProvision.set(key, group);
     }
+    // Preload reference graphs once per document so list items can surface cross-references
+    // (e.g. "khoản 1 Điều này") on the rule-selection screen without altering preparation input.
+    const listReferenceGraphs = new Map<
+      string,
+      Awaited<ReturnType<LegalDocumentGraphService["referenceEvidence"]>>
+    >();
+    if (
+      chunks.length > 0 &&
+      typeof this.documentGraph?.referenceEvidence === "function"
+    ) {
+      const chunksByDoc = new Map<string, string[]>();
+      for (const chunk of chunks) {
+        const ids = chunksByDoc.get(chunk.documentId) ?? [];
+        ids.push(chunk.id);
+        chunksByDoc.set(chunk.documentId, ids);
+      }
+      for (const [docId, docChunkIds] of chunksByDoc) {
+        try {
+          listReferenceGraphs.set(
+            docId,
+            await this.documentGraph.referenceEvidence(source.id, docId, docChunkIds, {
+              tx,
+            }),
+          );
+        } catch {
+          // Do not fail catalog listing if a source version has no materialized reference graph yet.
+        }
+      }
+    }
     const items = catalog.rules.map((rule) => {
       const explicitRefs = z
         .array(legalRuleCitationSchema)
@@ -1141,10 +1172,51 @@ export class LegalRuleCatalogService {
       const parsedOutput = last?.output
         ? preparationRuleOutputSchema.safeParse(last.output)
         : null;
+      // Count Assessment Rules from raw persisted output before preparationRuleOutputSchema's
+      // transform backfills empty investigationGoals from criteria[].statement; rules with
+      // 0 raw investigationGoals are treated as NO_ASSESSMENT_RULE (count = 0).
+      const rawAssessmentRules =
+        last?.output &&
+        typeof last.output === "object" &&
+        !Array.isArray(last.output) &&
+        Array.isArray((last.output as Record<string, unknown>).assessmentRules)
+          ? ((last.output as Record<string, unknown>)
+              .assessmentRules as unknown[])
+          : [];
       const assessmentRuleCount =
         state === S.PREPARED && parsedOutput?.success
-          ? parsedOutput.data.assessmentRules.length
+          ? rawAssessmentRules.filter((rule) => {
+              if (!rule || typeof rule !== "object" || Array.isArray(rule))
+                return false;
+              const goals = (rule as Record<string, unknown>).investigationGoals;
+              return (
+                Array.isArray(goals) &&
+                goals.some(
+                  (goal) => typeof goal === "string" && goal.trim().length > 0,
+                )
+              );
+            }).length
           : 0;
+      // Collect resolved cross-reference previews for this rule's citations when available.
+      const listRefs: NonNullable<LegalRuleListItem["referenceContext"]> = [];
+      const seenRefIds = new Set<string>();
+      for (const docId of new Set(
+        citations.flatMap((chunk) => (chunk ? [chunk.documentId] : [])),
+      )) {
+        const graph = listReferenceGraphs.get(docId);
+        if (!graph) continue;
+        const docChunkIds = citations
+          .filter((chunk): chunk is NonNullable<typeof chunk> =>
+            Boolean(chunk && chunk.documentId === docId),
+          )
+          .map((chunk) => chunk.id);
+        for (const ref of previewReferencesForChunks(graph, docChunkIds)) {
+          if (!seenRefIds.has(ref.referenceId)) {
+            seenRefIds.add(ref.referenceId);
+            listRefs.push(ref);
+          }
+        }
+      }
       return {
         id: rule.id,
         legalRuleId: rule.legalRuleId,
@@ -1158,6 +1230,7 @@ export class LegalRuleCatalogService {
         lastResultRevision: last?.revision ?? null,
         lastOutcome: last?.preparationRun.executionState ?? null,
         assessmentRuleCount,
+        ...(listRefs.length ? { referenceContext: listRefs } : {}),
         input,
       };
     });

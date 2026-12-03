@@ -50,6 +50,7 @@ import { formatLocator, resolvePreparationFailureDetails } from "../../utils/leg
 import { LEGAL_RULE_COMPARE_NONE } from "../../config/legal-rule-catalog.config";
 import { useLegalSourceVersionQuery } from "@/lib/api/legal-source-queries";
 import { LegalProvisionHeading } from "./legal-provision-heading";
+import { PreparationReferenceContextList } from "./legal-rule-reference-preview";
 import { AssessmentRuleDetails, projectAssessmentRuleDetails } from "./assessment-rule-details";
 
 type ResultRevision = PreparationRuleHistory["results"][number];
@@ -77,7 +78,11 @@ export function LegalRuleResultRevision({
   documentTitles?: Readonly<Record<string, string>>;
 }) {
   const reqs = result.output?.legalRequirements ?? [];
-  const rules = result.output?.assessmentRules ?? [];
+  // Exclude Assessment Rules that lack any readable investigation goal so they default to NO_ASSESSMENT_RULE.
+  const qualifiedRules = (result.output?.assessmentRules ?? []).flatMap((rule) => {
+    const details = projectAssessmentRuleDetails(reqs, rule);
+    return details.investigationGoals.length > 0 ? [{ rule, details }] : [];
+  });
   const failure = resolvePreparationFailureDetails({
     failureCode: result.failureCode,
     executionState: result.executionState,
@@ -93,11 +98,11 @@ export function LegalRuleResultRevision({
         </Alert>
       ) : null}
       <h3 className="text-base font-semibold">{t("assessmentRules")}</h3>
-      {rules.length ? (
+      {qualifiedRules.length ? (
         <div className="divide-y">
-          {rules.map((rule) => (
+          {qualifiedRules.map(({ rule, details }) => (
             <div key={rule.assessmentRuleId} className="py-4 first:pt-0">
-              <AssessmentRuleDetails details={projectAssessmentRuleDetails(reqs, rule)} />
+              <AssessmentRuleDetails details={details} />
             </div>
           ))}
         </div>
@@ -207,7 +212,12 @@ export function SelectedDraftOutput({ preview, input }: { preview: SelectedRuleD
               );
             })}
           </ul>
-        ) : null}
+        ) : (
+          <p className="mt-2 text-sm text-muted-foreground">
+            {t("state_NO_ASSESSMENT_RULE")}
+          </p>
+        )}
+        <PreparationReferenceContextList referenceContext={input.referenceContext} />
         {preview.ruleCount !== null && preview.ruleCount > preview.rules.length ? (
           <p className="mt-2 text-xs text-muted-foreground">{formatAppMessage("pages.complianceRuleSets.activity.moreDraftItems", { count: preview.ruleCount - preview.rules.length })}</p>
         ) : null}
@@ -563,10 +573,24 @@ export function LegalRuleResultDialog({
             <details className="py-3">
               <summary className="cursor-pointer text-sm font-medium">{t("resultLegalReviewTab")}</summary>
               <div className="mt-3 space-y-3">
-                {selected.input.citations.map((citation) => <article key={citation.chunkId} className="space-y-1 text-sm">
-                  <h4 className="font-medium">{formatLocator(citation.locator)}</h4>
-                  <p className="whitespace-pre-wrap wrap-break-word leading-relaxed">{citation.content}</p>
-                </article>)}
+                {/* Render exact hierarchical provision headings ("Điều x. / Khoản y. / Điểm z.") and drop strict ancestor duplicates. */}
+                {selected.input.citations
+                  .filter((citation, _idx, list) =>
+                    !list.some((other) => other.locator !== citation.locator && other.locator.startsWith(`${citation.locator}::`)),
+                  )
+                  .map((citation) => (
+                    <article key={citation.chunkId} className="text-sm">
+                      <LegalProvisionHeading
+                        versionId={selected.input.legalSourceVersionId}
+                        documentRowId=""
+                        locator={citation.locator}
+                        digest={citation.contentSha256}
+                        hierarchy={citation.hierarchy}
+                        content={citation.content}
+                      />
+                    </article>
+                  ))}
+                <PreparationReferenceContextList referenceContext={selected.input.referenceContext} />
               </div>
             </details>
             <details className="py-3">

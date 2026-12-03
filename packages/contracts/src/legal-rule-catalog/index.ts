@@ -828,6 +828,8 @@ export const legalRuleListItemSchema = z.object({
   lastResultRevision: z.number().int().positive().nullable(),
   lastOutcome: z.enum(AGENT_EXECUTION_STATES).nullable(),
   assessmentRuleCount: z.number().int().nonnegative(),
+  // Optional resolved cross-reference previews (e.g., "khoản 1 Điều này") for rule selection UI.
+  referenceContext: z.array(legalRuleSourceReferenceContextSchema).optional(),
 });
 export type LegalRuleListItem = z.infer<typeof legalRuleListItemSchema>;
 export const legalRuleSavedSchema = z.object({

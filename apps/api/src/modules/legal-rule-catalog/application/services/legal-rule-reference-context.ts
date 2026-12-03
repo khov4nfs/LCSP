@@ -259,6 +259,59 @@ function preview(
 }
 
 /**
+ * Business purpose: Build bounded cross-reference previews for a catalog rule's citation chunks.
+ * Business rules:
+ * - Reuse `fullPreparationReferences` so list items and preparation inputs resolve identical targets.
+ * - Bound each preview excerpt to `LIMITS.excerptCharacters` for list-view readability.
+ * Execution flow:
+ * 1. Resolve full reference targets from the pinned graph for `chunkIds`.
+ * 2. Project each target's node contents into a bounded `LegalRuleSourceReferenceContext` entry.
+ * Failure cases:
+ * - Unresolved or ambiguous targets retain `target: null`.
+ * Side effects:
+ * - None: pure read-only projection.
+ */
+export function previewReferencesForChunks(
+  graph: ReferenceGraph,
+  chunkIds: readonly string[],
+): LegalRuleSourceReferenceContext[] {
+  const full = fullPreparationReferences(graph, chunkIds);
+  return full.slice(0, LIMITS.references).map((ref) => {
+    if (!ref.target) {
+      return {
+        referenceId: ref.referenceId,
+        text: ref.text,
+        resolutionState: ref.resolutionState,
+        target: null,
+      };
+    }
+    let body = "";
+    for (const node of ref.target.nodes) {
+      if (body.length > LIMITS.excerptCharacters) break;
+      const content = node.content.trim();
+      if (content) {
+        body += (body ? "\n" : "") + content.slice(0, LIMITS.excerptCharacters + 1);
+      }
+    }
+    const excerpt = body
+      .slice(0, LIMITS.excerptCharacters)
+      .replace(/[\uD800-\uDBFF]$/u, "");
+    return {
+      referenceId: ref.referenceId,
+      text: ref.text,
+      resolutionState: ref.resolutionState,
+      target: {
+        documentId: ref.target.documentId,
+        documentTitle: ref.target.documentTitle,
+        locator: ref.target.locator,
+        excerpt,
+        truncated: excerpt.length < body.length,
+      },
+    };
+  });
+}
+
+/**
  * Business purpose: Attach direct legal-reference context to the catalog provisions on the current page.
  * Business rules:
  * - Start at the exact selected chunk nodes. A structural ancestor contributes only wording present in the composed preview.

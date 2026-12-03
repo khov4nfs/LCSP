@@ -297,6 +297,60 @@ def _draft_rejection(api: Any, run_id: str, output: dict[str, Any], attempt: int
     return None
 
 
+def _drop_rules_without_investigation_goals(output: dict[str, Any]) -> None:
+    """Business purpose: Normalize agent output immediately by dropping Assessment Rules with zero investigation goals.
+
+    Business rules:
+    - An AssessmentRule without at least one non-empty investigationGoal is not a valid AssessmentRule.
+    - Any LegalRequirement left uncovered after dropping such rules transitions to NON_ASSESSABLE with a factual reason.
+    Execution flow:
+    1. Filter output['assessmentRules'] to rules carrying at least one non-empty investigationGoal.
+    2. Collect remaining covered legalRequirementIds and mark uncovered requirements NON_ASSESSABLE.
+    Failure cases:
+    - Missing or malformed collections are left untouched for downstream schema validation.
+    Side effects:
+    - Mutates the in-memory draft dict before progress publication, semantic review, and API completion.
+    """
+    rules = output.get("assessmentRules")
+    if not isinstance(rules, list):
+        return
+    kept_rules = [
+        rule
+        for rule in rules
+        if isinstance(rule, dict)
+        and isinstance(rule.get("investigationGoals"), list)
+        and any(isinstance(goal, str) and goal.strip() for goal in rule["investigationGoals"])
+    ]
+    if len(kept_rules) == len(rules):
+        return
+    output["assessmentRules"] = kept_rules
+    covered_req_ids = {
+        req_id
+        for rule in kept_rules
+        if isinstance(rule.get("legalRequirementIds"), list)
+        for req_id in rule["legalRequirementIds"]
+        if isinstance(req_id, str)
+    }
+    requirements = output.get("legalRequirements")
+    if not isinstance(requirements, list):
+        return
+    for requirement in requirements:
+        if not isinstance(requirement, dict):
+            continue
+        req_id = requirement.get("legalRequirementId")
+        coverage = requirement.get("coverage")
+        if (
+            isinstance(req_id, str)
+            and req_id not in covered_req_ids
+            and isinstance(coverage, dict)
+            and coverage.get("state") != "NON_ASSESSABLE"
+        ):
+            requirement["coverage"] = {
+                "state": "NON_ASSESSABLE",
+                "nonAssessableReason": "NO_INVESTIGATION_GOALS: Assessment rule had no investigation goals.",
+            }
+
+
 def _reject_unresolved_scope(output: dict[str, Any]) -> None:
     """Business purpose: Stop repair of a draft that already declares legal ambiguity.
 
@@ -502,6 +556,7 @@ def run_selected_rule_preparation(api: Any, run_id: str, *, model: Any | None = 
                     raise TimeoutError("Selected rule execution deadline expired before inference")
                 response = asyncio.run(_invoke_selected_rule(agent, {"messages": [{"role": "user", "content": json.dumps(claim["input"], ensure_ascii=False)}]}, timeout=remaining))
                 output = _structured_output(response)
+                _drop_rules_without_investigation_goals(output)
                 _publish_selected_draft(output, 1, claim["input"].get("citations", []))
                 _verify_selected_semantics(claim["input"], output, author_model, deadline, attempt)
                 for repair_index in range(_max_repairs()):
@@ -515,6 +570,7 @@ def run_selected_rule_preparation(api: Any, run_id: str, *, model: Any | None = 
                     publish_agent_stream_event("CUSTOM_PROGRESS", status="RUNNING", data={"activity_kind": "SELECTED_RULE_REPAIR", "result_revision": claim["revision"], "selected_attempt": attempt, "durability": "DURABLE"})
                     response = asyncio.run(_invoke_selected_rule(agent, {"messages": _repair_messages(claim["input"], output, rejection)}, timeout=remaining))
                     output = _structured_output(response)
+                    _drop_rules_without_investigation_goals(output)
                     _publish_selected_draft(output, attempt, claim["input"].get("citations", []))
                     _verify_selected_semantics(claim["input"], output, author_model, deadline, attempt)
             settling = True

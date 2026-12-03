@@ -1,5 +1,6 @@
 "use client";
 
+import { AGENT_EXECUTION_STATES } from "@lcsp/contracts/assessment";
 import {
   LEGAL_RULE_PREPARATION_STATES as STATES,
   type LegalRuleListItem,
@@ -12,6 +13,7 @@ import { Label } from "@/components/ui/label";
 import { EXECUTION_STATUS_TONES, LEGAL_RULE_PREPARATION_TONES } from "../../config/rule-set-lifecycle.config";
 import { canonicalExecutionLabel } from "@/features/workspace/utils/assessment-runtime-formatter";
 import { catalogMessage as t } from "../../utils/legal-rule-catalog-message";
+import { LegalRuleReferencePreview } from "./legal-rule-reference-preview";
 import {
   formatLegalProvisions,
   formatLocator,
@@ -43,7 +45,6 @@ export function SelectableRuleRow({
   selected,
   busy,
   onToggle,
-  onEdit,
   onInspect,
 }: {
   rule: LegalRuleListItem;
@@ -52,7 +53,6 @@ export function SelectableRuleRow({
   selected: boolean;
   busy: boolean;
   onToggle: (rule: LegalRuleListItem) => void;
-  onEdit: (rule: LegalRuleListItem) => void;
   onInspect: (ruleId: string, resultId?: string) => void;
 }) {
   const checkboxId = selectingForActivation
@@ -106,12 +106,35 @@ export function SelectableRuleRow({
             <p className="text-sm leading-relaxed whitespace-pre-wrap text-foreground/90 wrap-break-word">
               {formatLegalProvisions(rule.description)}
             </p>
+            {rule.referenceContext?.length ? (
+              <LegalRuleReferencePreview
+                defaultOpen
+                provision={{
+                  referenceContext: rule.referenceContext,
+                  documentTitle: formatLocator(rule.title),
+                  description: rule.description,
+                }}
+              />
+            ) : null}
           </div>
 
           <div className="flex shrink-0 flex-wrap items-center gap-2 md:justify-end">
+            {/* Even when a batch run finished with SUCCEEDED, 0 qualified rules must still display NO_ASSESSMENT_RULE. */}
             <StatusBadge
-              tone={executionOutcome ? EXECUTION_STATUS_TONES[executionOutcome] : LEGAL_RULE_PREPARATION_TONES[rule.state]}
-              label={executionOutcome ? canonicalExecutionLabel(executionOutcome) : rule.state === STATES.PREPARED && rule.assessmentRuleCount === 0 ? t("state_NO_ASSESSMENT_RULE") : t(`state_${rule.state}`)}
+              tone={
+                rule.state === STATES.PREPARED && rule.assessmentRuleCount === 0 && (!executionOutcome || executionOutcome === AGENT_EXECUTION_STATES.SUCCEEDED)
+                  ? LEGAL_RULE_PREPARATION_TONES[rule.state]
+                  : executionOutcome
+                    ? EXECUTION_STATUS_TONES[executionOutcome]
+                    : LEGAL_RULE_PREPARATION_TONES[rule.state]
+              }
+              label={
+                rule.state === STATES.PREPARED && rule.assessmentRuleCount === 0 && (!executionOutcome || executionOutcome === AGENT_EXECUTION_STATES.SUCCEEDED)
+                  ? t("state_NO_ASSESSMENT_RULE")
+                  : executionOutcome
+                    ? canonicalExecutionLabel(executionOutcome)
+                    : t(`state_${rule.state}`)
+              }
             />
           </div>
         </div>
@@ -122,11 +145,8 @@ export function SelectableRuleRow({
           </p>
         ) : null}
 
-        <div className="flex flex-wrap gap-2 pt-1">
-          <Button variant="outline" size="sm" onClick={() => onEdit(rule)}>
-            {t("editRule")}
-          </Button>
-          {batchResult || rule.lastResultId ? (
+        {batchResult || rule.lastResultId ? (
+          <div className="flex flex-wrap gap-2 pt-1">
             <Button
               size="sm"
               variant="outline"
@@ -134,8 +154,8 @@ export function SelectableRuleRow({
             >
               {t("viewResult")}
             </Button>
-          ) : null}
-        </div>
+          </div>
+        ) : null}
       </div>
     </li>
   );

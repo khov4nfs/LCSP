@@ -644,4 +644,31 @@ test("selected draft output hides requirements and summary, and excludes rules w
   assert.ok(text.includes("Hệ thống AI rủi ro cao"), "qualifier text must be rendered");
   assert.ok(text.includes("Mục tiêu điều tra"), "investigationGoals heading must be rendered");
   assert.ok(text.includes("Xác định các biện pháp kỹ thuật được thiết kế hoặc vận hành."), "investigation goal text must be rendered");
+
+  const emptyRulesContainer = render(
+    React.createElement(
+      QueryClientProvider,
+      { client },
+      React.createElement(SelectedDraftOutput, {
+        preview: {
+          summary: null,
+          requirementCount: 0,
+          ruleCount: 1,
+          requirements: [],
+          rules: [
+            {
+              title: "Quy tắc không có mục tiêu điều tra",
+              description: "Không phải assessment rule.",
+              points: [],
+            },
+          ],
+        },
+        input: sampleResult.input,
+      }),
+    ),
+  );
+  assert.ok(
+    (emptyRulesContainer.textContent ?? "").includes("Không có quy tắc đánh giá"),
+    "draft with 0 qualified assessment rules must show state_NO_ASSESSMENT_RULE",
+  );
 });

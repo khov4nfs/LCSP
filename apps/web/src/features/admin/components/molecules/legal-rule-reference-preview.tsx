@@ -1,6 +1,8 @@
 import { LEGAL_REFERENCE_RESOLUTION_STATES as ReferenceStates } from "@lcsp/contracts/legal-source";
+import type { PreparationRuleInput } from "@lcsp/contracts/legal-rule-catalog";
 import type { LegalRuleReferencePreviewProps } from "../../types/legal-rule-catalog.types";
 import { catalogMessage as t } from "../../utils/legal-rule-catalog-message";
+import { formatLocator } from "../../utils/legal-rule-formatter";
 
 /**
  * Business purpose: Keep source evidence accessible when a provision's reference has no unique target.
@@ -18,7 +20,8 @@ import { catalogMessage as t } from "../../utils/legal-rule-catalog-message";
 export function LegalRuleReferencePreview({
   provision,
   sourceDocument,
-}: LegalRuleReferencePreviewProps) {
+  defaultOpen = false,
+}: LegalRuleReferencePreviewProps & { defaultOpen?: boolean }) {
   const { referenceContext, documentTitle, description } = provision;
   if (!referenceContext?.length) return null;
 
@@ -32,6 +35,7 @@ export function LegalRuleReferencePreview({
 
   return (
     <details
+      open={defaultOpen}
       className="mt-2 cursor-auto border-l pl-3 text-xs"
       onClick={(event) => event.stopPropagation()}
     >
@@ -46,7 +50,7 @@ export function LegalRuleReferencePreview({
               {target ? (
                 <>
                   <p className="break-all text-muted-foreground">
-                    {target.documentTitle} · {target.locator}
+                    {target.documentTitle} · {formatLocator(target.locator)}
                   </p>
                   <blockquote className="mt-1 whitespace-pre-wrap text-muted-foreground">
                     {target.excerpt}
@@ -90,5 +94,57 @@ export function LegalRuleReferencePreview({
         </div>
       )}
     </details>
+  );
+}
+
+/**
+ * Business purpose: Render full resolved cross-reference context from a pinned PreparationRuleInput.
+ * Business rules:
+ * - Display each referenced phrase (e.g. "khoản 1 Điều này") with its formatted target locator and full node text.
+ * - Unresolved or ambiguous references display their status without inventing target text.
+ * Execution flow:
+ * 1. Omit rendering when `referenceContext?.references` is empty.
+ * 2. Render each reference with its formatted target locator and joined node contents.
+ * Failure cases:
+ * - Missing `referenceContext` or empty `references` returns null.
+ * Side effects:
+ * - None: pure read-only display.
+ */
+export function PreparationReferenceContextList({
+  referenceContext,
+}: {
+  referenceContext?: PreparationRuleInput["referenceContext"] | null;
+}) {
+  const references = referenceContext?.references;
+  if (!references?.length) return null;
+  return (
+    <div className="mt-2 space-y-2 border-l pl-3 text-xs">
+      <p className="font-medium text-foreground">{t("referenceContext")}</p>
+      <ul className="space-y-2">
+        {references.map(({ referenceId, text, resolutionState, target }) => (
+          <li key={referenceId} className="space-y-1">
+            <p className="font-medium text-foreground">{text}</p>
+            {target ? (
+              <>
+                <p className="text-muted-foreground">
+                  {target.documentTitle} · {formatLocator(target.locator)}
+                </p>
+                <blockquote className="whitespace-pre-wrap wrap-break-word text-muted-foreground">
+                  {target.nodes.map((node) => node.content.trim()).filter(Boolean).join("\n")}
+                </blockquote>
+              </>
+            ) : (
+              <p className="text-muted-foreground">
+                {t(
+                  resolutionState === ReferenceStates.AMBIGUOUS
+                    ? "referenceAmbiguous"
+                    : "referenceUnresolved",
+                )}
+              </p>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

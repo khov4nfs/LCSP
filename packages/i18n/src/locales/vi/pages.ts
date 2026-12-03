@@ -18,7 +18,7 @@ export const viPages = {
     currentStage: "Giai đoạn Preparation đã lưu",
     blockers: "Đơn vị nguồn bị chặn",
     requirements: "Legal Requirements đã lưu",
-    rules: "Assessment Rules đã lưu",
+    rules: "Quy tắc đánh giá đã lưu",
     retryPermitted: "Được retry",
     resumePermitted: "Được resume",
     yes: "Có",
@@ -230,7 +230,7 @@ export const viPages = {
     },
     title: "Bộ quy tắc tuân thủ",
     description:
-      "Tạo Preparation Rule Set bằng cách chọn LegalRule từ nguồn đã chunk. Xem kết quả riêng từng rule, phân tích lại khi cập nhật instruction và quản lý các phiên bản bộ quy tắc dùng chung hiện có.",
+      "Tạo Preparation Rule Set bằng cách chọn quy tắc pháp lý từ nguồn đã chunk. Xem kết quả riêng từng quy tắc, phân tích lại khi cập nhật instruction và quản lý các phiên bản bộ quy tắc dùng chung hiện có.",
     active: "Bộ quy tắc đang hoạt động",
     unavailable: "Chưa có bộ quy tắc đang hoạt động",
     sourceVersion: "Phiên bản nguồn pháp lý",
@@ -418,7 +418,7 @@ export const viPages = {
       claimIdsTruncated:
         "Chỉ hiển thị danh sách mã Claim trong giới hạn truy vấn.",
       relationshipsUnavailable:
-        "API đọc đơn vị nguồn hiện tại chưa cung cấp liên kết tới Requirement và Assessment Rule.",
+        "API đọc đơn vị nguồn hiện tại chưa cung cấp liên kết tới Yêu cầu pháp lý và Quy tắc đánh giá.",
       workerOutputIntro:
         "Tab này hiển thị kết quả Source Review có cấu trúc đã được xác thực và lưu cho đơn vị đang chọn khi dữ liệu sẵn có. Đây không phải bản ghi thô của worker.",
       persistedClaimIdentifiers:
@@ -429,7 +429,7 @@ export const viPages = {
         "Hoạt động bên dưới thuộc về Preparation Run. Không gán sự kiện cho đơn vị nguồn này trừ khi dữ liệu sự kiện đã lưu nêu rõ liên kết.",
       runActivity: "Hoạt động và chẩn đoán ở cấp lượt chạy",
       draftPreviewNote:
-        "Requirements và Assessment Rules bên dưới là bản xem trước giới hạn của cùng draft đã lưu trong danh mục phía trên; tại đây chỉ hiển thị 20 mục đầu.",
+        "Yêu cầu pháp lý và Quy tắc đánh giá bên dưới là bản xem trước giới hạn của cùng bản nháp đã lưu trong danh mục phía trên; tại đây chỉ hiển thị 20 mục đầu.",
       reviewStates: {
         PENDING: "Đang chờ",
         IN_REVIEW: "Đang rà soát",
@@ -449,10 +449,10 @@ export const viPages = {
       title: "Danh mục Bộ quy tắc đã tạo",
       identifierDetails: "Định danh kỹ thuật",
       description:
-        "Xem Legal Requirements và Assessment Rules đã lưu của lượt Chuẩn bị được chọn.",
+        "Xem Yêu cầu pháp lý và Quy tắc đánh giá đã lưu của lượt Chuẩn bị được chọn.",
       collectionLabel: "Bộ sưu tập danh mục",
-      requirements: "Legal Requirements",
-      assessmentRules: "Assessment Rules",
+      requirements: "Yêu cầu pháp lý",
+      assessmentRules: "Quy tắc đánh giá",
       search: "Tìm trong bộ sưu tập này",
       searchPlaceholder: "Tìm mã định danh và nội dung đã lưu",
       revisionUnavailable: "Lượt chạy này chưa có revision kiểm kê đã lưu.",
@@ -483,7 +483,7 @@ export const viPages = {
       exceptions: "Ngoại lệ",
       coverage: "Trạng thái bao phủ đánh giá đã lưu",
       nonAssessable: "Không thể đánh giá bằng bằng chứng kho mã",
-      coveredByRules: "Được bao phủ bởi Assessment Rules đã lưu",
+      coveredByRules: "Được bao phủ bởi Quy tắc đánh giá đã lưu",
       claimIds: "Mã Claim đã lưu",
       claimLinkAuthority: "Nguồn của liên kết Claim",
       draftClaimLinks: "Liên kết Claim được khai báo trong draft",
@@ -764,7 +764,7 @@ export const viPages = {
       },
       backToPreparationCatalog: "Chuẩn bị & tạo lại quy tắc",
       regenerationHint:
-        "Mở một Legal Rule trong danh mục chuẩn bị ở trên và chọn Xem kết quả để kiểm tra lịch sử lần thử hoặc tạo lại quy tắc đó.",
+        "Mở một quy tắc pháp lý trong danh mục chuẩn bị ở trên và chọn Xem kết quả để kiểm tra lịch sử lần thử hoặc tạo lại quy tắc đó.",
       reviewLegalExcerpts: "So sánh trích dẫn pháp lý & quy tắc đã chuẩn bị",
       groupingSummaryTitle: "Tóm tắt phân nhóm quy tắc",
       originalTextUnavailableInline:

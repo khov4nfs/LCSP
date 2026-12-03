@@ -891,7 +891,6 @@ export function LegalRuleCatalogWorkflow({
                       ? toggleActivationRule(target)
                       : toggleRule(target.id)
                   }
-                  onEdit={setEditing}
                   onInspect={(ruleId, resultId) => setInspectedRule({ ruleId, resultId })}
                 />
               ))}
