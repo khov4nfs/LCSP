@@ -294,6 +294,7 @@ def _load_legal_context() -> tuple[dict[str, LegalProvisionFixture], dict[str, A
                 media_type="application/pdf",
                 structure_profile="AUTO",
                 attempt=1,
+                retain_context_chunks=False,  # Reproduce the immutable v1.3.0 research receipt.
             )
             # Reproduce the P05 artifact serialization, including chunk locators and page spans.
             artifact_hash = digest(

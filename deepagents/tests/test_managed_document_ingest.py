@@ -693,3 +693,15 @@ def test_architecture_acceptance_pdf_matches_provider_free_extraction_receipt():
     actual = ingest_document(data=(fixture / "source.pdf").read_bytes(), media_type="application/pdf", structure_profile="ARTICLES", attempt=1)
     assert actual == json.loads((fixture / "extraction.json").read_text())
     assert actual["extraction"]["pageCount"] == 3
+
+
+def test_managed_ingestion_versions_context_chunks_without_rewriting_legacy_receipts():
+    text = b"Article 1. Duties\n1. The following:\na) First point.\n2. Next clause."
+    current = ingest_document(data=text, media_type=MEDIA_TEXT, structure_profile="ARTICLES", attempt=1)
+    legacy = ingest_document(data=text, media_type=MEDIA_TEXT, structure_profile="ARTICLES", attempt=1, retain_context_chunks=False)
+    assert current["outcome"] == legacy["outcome"] == "READY"
+    assert current["extraction"]["toolVersion"] == "1.4.0"
+    assert legacy["extraction"]["toolVersion"] == "1.3.0"
+    assert current["chunks"][0]["locator"] == "art-1::cl-1"
+    assert current["chunks"][0]["hierarchy"]["independentlySubstantive"] is False
+    assert current["chunks"][1:] == legacy["chunks"]

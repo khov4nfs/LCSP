@@ -13,7 +13,8 @@ from tools.legal.managed_documents.chunker import (
 from tools.legal.managed_documents.extract import MEDIA_MARKDOWN, ExtractionError, extract_document
 
 INGEST_TOOL = "managed-document-ingest"
-INGEST_TOOL_VERSION = "1.3.0"  # 1.3: positional PDF masthead/page-number filtering and provision hierarchy context metadata
+LEGACY_INGEST_TOOL_VERSION = "1.3.0"  # Frozen November corpus receipts.
+INGEST_TOOL_VERSION = "1.4.0"  # Exact citable parent context chunks.
 
 FAILURE_UNSUPPORTED = "UNSUPPORTED_MEDIA_TYPE"
 FAILURE_EXTRACTION = "EXTRACTION_FAILED"
@@ -40,7 +41,7 @@ def failed(attempt: int, code: str) -> dict[str, Any]:
     return {"outcome": "FAILED", "attempt": attempt, "failureCode": code}
 
 
-def ingest_document(*, data: bytes, media_type: str, structure_profile: str, attempt: int) -> dict[str, Any]:
+def ingest_document(*, data: bytes, media_type: str, structure_profile: str, attempt: int, retain_context_chunks: bool = True) -> dict[str, Any]:
     """Extract and chunk one document. Known document problems are returned as failure codes for API settlement.
 
     Business purpose: Turn one stored legal-source document into an evidence-preserving extraction manifest and addressable chunks.
@@ -48,6 +49,7 @@ def ingest_document(*, data: bytes, media_type: str, structure_profile: str, att
     Business rules:
     - The caller-provided media type and structure profile determine the extraction and chunking path; Markdown marker handling is enabled only for Markdown input.
     - Extraction errors, unknown profiles, zero-chunk results, and over-limit chunk counts (>MAX_CHUNKS 20,000) become typed FAILED outcomes rather than accepted partial documents.
+    - New managed ingestion retains exact citable parent context. Explicit legacy reproduction preserves the original 1.3.0 artifact format for frozen research receipts.
     - Unexpected implementation or system errors may still propagate to the boundary, which records an extraction failure there.
 
     Execution flow:
@@ -67,7 +69,7 @@ def ingest_document(*, data: bytes, media_type: str, structure_profile: str, att
         extracted = extract_document(media_type, data)
         result = chunk_document(
             extracted.pages, profile=structure_profile, markdown=media_type == MEDIA_MARKDOWN,
-            retain_context_chunks=True,
+            retain_context_chunks=retain_context_chunks,
         )
     except ExtractionError as error:
         return failed(attempt, error.code)
@@ -84,7 +86,7 @@ def ingest_document(*, data: bytes, media_type: str, structure_profile: str, att
         "attempt": attempt,
         "extraction": {
             "tool": f"{INGEST_TOOL}:{extracted.tool}",
-            "toolVersion": INGEST_TOOL_VERSION,
+            "toolVersion": INGEST_TOOL_VERSION if retain_context_chunks else LEGACY_INGEST_TOOL_VERSION,
             "structureProfile": result.profile,
             "pageCount": extracted.page_count,
             "textSha256": sha256_ref(text),

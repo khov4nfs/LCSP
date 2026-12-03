@@ -214,6 +214,7 @@ def load_verified_vn_corpus(corpus_dir: Path = OFFICIAL_CORPUS_DIR) -> VerifiedO
             media_type="application/pdf",
             structure_profile="AUTO",
             attempt=1,
+            retain_context_chunks=False,  # Reproduce the immutable v1.3.0 research receipt.
         )
         artifact_hash = _sha256_text(json.dumps(extraction, ensure_ascii=False, indent=2) + "\n")
         if extraction["outcome"] != "READY" or artifact_hash != receipt["ingestionArtifactSha256"]:
