@@ -234,6 +234,17 @@ export function ComplianceRuleSetResultPage({
           ) : null}
           <Button
             variant="outline"
+            render={
+              <Link
+                href={`/admin/compliance-rule-sets/${ruleSet.ruleSetVersionId}/groups`}
+              />
+            }
+            nativeButton={false}
+          >
+            {t("pages.complianceRuleSets.viewByGroup")}
+          </Button>
+          <Button
+            variant="outline"
             render={<Link href="/admin/compliance-rule-sets" />}
             nativeButton={false}
           >

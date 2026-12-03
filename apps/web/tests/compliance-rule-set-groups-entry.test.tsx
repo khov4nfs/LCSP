@@ -1,0 +1,50 @@
+// The DOM globals must exist before the UI primitives are loaded, so this import stays first.
+import { render } from "./support/dom.ts";
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import React from "react";
+import { ARTIFACT_LIFECYCLE_STATES } from "@lcsp/contracts/assessment";
+import { TooltipProvider } from "../src/components/ui/tooltip.tsx";
+import { setAppLocale } from "../src/lib/locale.ts";
+import type { ComplianceRuleSetRow } from "../src/features/admin/types/compliance-rule-sets.types.ts";
+import { ComplianceRuleSetActiveCard } from "../src/features/admin/components/molecules/compliance-rule-set-active-card.tsx";
+
+setAppLocale("en");
+
+const ID = "00000000-0000-4000-8000-000000000001";
+const active: ComplianceRuleSetRow = {
+  ruleSetVersionId: ID,
+  version: "v1",
+  legalSourceVersionId: "00000000-0000-4000-8000-000000000002",
+  ruleSetDigest: "a".repeat(64),
+  lifecycleState: ARTIFACT_LIFECYCLE_STATES.ACTIVE,
+  activatedAt: "2026-12-01T00:00:00.000Z",
+  legalSourceVersion: "source-1",
+  createdAt: "2026-12-01T00:00:00.000Z",
+  supersededAt: null,
+  legalRequirementCount: 3,
+  assessmentRuleCount: 5,
+};
+
+test("the active rule set card links to the grouped view next to the result link", () => {
+  const rendered = render(
+    <TooltipProvider>
+      <ComplianceRuleSetActiveCard ruleSet={active} />
+    </TooltipProvider>,
+  );
+  const hrefs = [...rendered.querySelectorAll("a")].map((link) =>
+    link.getAttribute("href"),
+  );
+  assert.ok(hrefs.includes(`/admin/compliance-rule-sets/${ID}`));
+  assert.ok(hrefs.includes(`/admin/compliance-rule-sets/${ID}/groups`));
+  assert.match(rendered.textContent ?? "", /View by group/);
+});
+
+test("without an active rule set the card offers no grouped view", () => {
+  const rendered = render(
+    <TooltipProvider>
+      <ComplianceRuleSetActiveCard ruleSet={undefined} />
+    </TooltipProvider>,
+  );
+  assert.equal(rendered.querySelectorAll("a").length, 0);
+});

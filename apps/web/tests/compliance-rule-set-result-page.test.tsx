@@ -130,6 +130,23 @@ test("a requirement that states no exception says so instead of rendering blank"
   }
 });
 
+test("the result page links to the grouped view of the same version", async () => {
+  const stub = installFetch({ [ROUTE]: result });
+  try {
+    const rendered = open();
+    await settle();
+    const link = [...rendered.querySelectorAll("a")].find(
+      (anchor) =>
+        anchor.getAttribute("href") ===
+        `/admin/compliance-rule-sets/${ID}/groups`,
+    );
+    assert.ok(link, "links to the groups page");
+    assert.match(link.textContent ?? "", /View by group/);
+  } finally {
+    stub.restore();
+  }
+});
+
 test("a superseded version stays readable and shows when it was superseded", async () => {
   const superseded = structuredClone(result);
   superseded.ruleSet.lifecycleState = "SUPERSEDED";
