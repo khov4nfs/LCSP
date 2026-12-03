@@ -96,38 +96,6 @@ export {
   type CatalogClient,
 };
 
-/**
- * Business purpose: Withdraw live catalog identities when their owning legal source is archived.
- *
- * Business rules:
- * - Only the catalog module writes catalog lifecycle metadata; the caller owns source lifecycle authorization and locking.
- * - Preserve all rules, selections and preparation history; never physically delete any catalog row here.
- *
- * Execution flow:
- * 1. Restrict the update to live catalogs pinned to the caller's locked source versions.
- * 2. Stamp the shared archive time and initiating administrator within the source transaction.
- *
- * Failure cases:
- * - Persistence failures propagate and roll back the entire source archive transaction.
- *
- * Side effects:
- * - Updates catalog lifecycle metadata only; no rule, preparation or external worker is started.
- */
-export async function archiveCatalogsForLegalSource(
-  tx: CatalogClient,
-  versionIds: string[],
-  deletedAt: Date,
-  actorId: string,
-): Promise<void> {
-  // Why: source retirement must not reintroduce a catalog writer outside its owner.
-  // How: keep this transaction-scoped operation in the canonical catalog module.
-  // Invariant: only live catalogs in the locked source scope are withdrawn.
-  await tx.legalRuleCatalogVersion.updateMany({
-    where: { legalSourceVersionId: { in: versionIds }, deletedAt: null },
-    data: { deletedAt, updatedBy: actorId },
-  });
-}
-
 @Injectable()
 export class LegalRuleCatalogService {
   constructor(
@@ -528,11 +496,11 @@ export class LegalRuleCatalogService {
    * - A version name is unique among live catalogs only; archived catalogs release their name,
    *   so an Admin can start over after deleting a catalog whose preparation failed.
    * Execution flow:
-   * 1. Validate the source identity.
+   * 1. Check that the chosen library version exists and remains eligible for new catalogs.
    * 2. Reject a name already used by a live catalog.
    * 3. Insert the catalog and audit atomically.
    * Failure cases:
-   * - Missing or archived sources return INELIGIBLE; a live duplicate version name (including a concurrent
+   * - Missing or invalid library versions return INELIGIBLE; a live duplicate version name (including a concurrent
    *   create that wins the unique index) returns 409 VERSION_EXISTS. Nothing is partially written.
    * Side effects:
    * - Creates one catalog and an audit event; no rule or model call is created.
@@ -546,15 +514,11 @@ export class LegalRuleCatalogService {
       return await this.prisma.$transaction(async (tx) => {
         if (
           !(await tx.legalSourceVersion.findUnique({
-            // Why: older ingestion and schema-only E2E setups may have no parent yet.
-            // How: reject only an explicitly archived parent, not a valid parentless version.
-            // Invariant: archived identities cannot be used to create new catalogs.
+            // Archival marked each affected version INVALID. Use that persisted version state
+            // to keep retired content ineligible for new catalogs after the parent is removed.
             where: {
               id: input.legalSourceVersionId,
-              OR: [
-                { legalSourceId: null },
-                { legalSource: { is: { deletedAt: null } } },
-              ],
+              status: { not: LegalSourceLifecycleStatus.INVALID },
             },
           }))
         )

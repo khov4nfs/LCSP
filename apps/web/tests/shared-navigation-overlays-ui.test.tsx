@@ -143,6 +143,6 @@ describe("Shared Navigation & Quick Actions UI (Cross-module)", () => {
     const rows = document.body.querySelectorAll('[data-component="QuickActionRow"]');
     assert.equal(rows.length, 6);
     assert.equal(document.body.querySelectorAll('a[href="/admin/compliance-rule-sets"]').length, 0);
-    assert.ok(document.body.querySelector('a[href="/admin/legal-sources"]'));
+    assert.ok(document.body.querySelector('a[href="/admin/legal-source-versions"]'));
   });
 });

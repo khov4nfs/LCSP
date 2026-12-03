@@ -5,10 +5,10 @@ import { LegalSourceVersionPage } from "@/features/admin/components/organisms/le
 import { appLocale } from "@/lib/locale";
 
 export const metadata: Metadata = {
-  title: resolveMessage(appLocale, "pages.legalSources.metadataTitle"),
+  title: resolveMessage(appLocale, "pages.legalSources.versionListMetadataTitle"),
   description: resolveMessage(
     appLocale,
-    "pages.legalSources.metadataDescription",
+    "pages.legalSources.versionListMetadataDescription",
   ),
 };
 

@@ -234,8 +234,8 @@ async function run() {
   // --- 50-admin-legal-sources ---
   {
     const page = await adminContext.newPage();
-    await page.goto(`${BASE_URL}/admin/legal-sources`);
-    await page.waitForSelector('text=Legal Sources', { timeout: 8000 });
+    await page.goto(`${BASE_URL}/admin/legal-source-versions`);
+    await page.waitForSelector('text=Legal Source Versions', { timeout: 8000 });
     await sleep(600);
     await captureScreen(page, '50-admin-legal-sources');
     await page.close();
@@ -244,7 +244,7 @@ async function run() {
   // --- 51-admin-legal-source-detail ---
   {
     const page = await adminContext.newPage();
-    await page.goto(`${BASE_URL}/admin/legal-sources/11111111-1111-4111-8111-111111111111`);
+    await page.goto(`${BASE_URL}/admin/legal-source-versions/11111111-1111-4111-8111-111111111111`);
     await page.waitForSelector('text=ADMIN', { timeout: 8000 });
     await sleep(600);
     await captureScreen(page, '51-admin-legal-source-detail');

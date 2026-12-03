@@ -33,7 +33,6 @@ describe("AssessmentPinnedLegalSource CQRS (P10 P1-01 historical pinned access)"
         findUnique: () =>
           Promise.resolve({
             version: "v1-2025",
-            legalSource: { name: "Vietnamese Privacy Corpus" },
           }),
       },
       legalSourceDocument: {

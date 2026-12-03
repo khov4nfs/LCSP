@@ -91,10 +91,7 @@ function LegalLibraryContent({ library }: { library: ActiveLegalLibrary }) {
         </p>
       </header>
 
-      <LegalSourceBanner
-        version={library.version}
-        sourceName={library.sourceName}
-      />
+      <LegalSourceBanner version={library.version} />
 
       <LegalLibraryFilters
         search={search}

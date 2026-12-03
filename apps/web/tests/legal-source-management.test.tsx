@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import React, { act } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime.js";
 import {
   LEGAL_SOURCE_ERROR_CODES,
   LEGAL_SOURCE_IMPORT_REJECTION_REASONS,
@@ -10,9 +11,8 @@ import {
   LEGAL_SOURCE_STRUCTURE_PROFILES,
   LEGAL_SOURCE_CHUNK_STATUSES,
   activeLegalLibrarySchema,
+  legalLibraryVersionListSchema,
   legalSourceChunkPageSchema,
-  legalSourceDetailSchema,
-  legalSourceListSchema,
   legalSourceVersionDetailSchema,
 } from "@lcsp/contracts/legal-source";
 
@@ -29,7 +29,7 @@ import { complianceRuleSetResultSchema, complianceRuleSetHistorySchema } from "@
 import { getActiveRuleDisplayTitle, mapActiveDocumentRules } from "../src/features/admin/components/organisms/legal-source-active-rules.tsx";
 import { projectAssessmentRuleDetails } from "../src/features/admin/components/molecules/assessment-rule-details.tsx";
 import { LEGAL_SOURCE_QUERY_KEYS } from "../src/lib/api/legal-source-queries.ts";
-import { LegalSourcesPage } from "../src/features/admin/components/organisms/legal-sources-page.tsx";
+import { LegalLibraryVersionsPage } from "../src/features/admin/components/organisms/legal-library-versions-page.tsx";
 import { LegalSourceVersionPage, shortVersionLabel } from "../src/features/admin/components/organisms/legal-source-version-page.tsx";
 import { LegalSourceChunkInspectorPage } from "../src/features/admin/components/organisms/legal-source-chunk-inspector-page.tsx";
 import { LegalSourceUploadForm } from "../src/features/admin/components/molecules/legal-source-upload-form.tsx";
@@ -48,8 +48,6 @@ const fixtureText = await readFile(
 );
 const fixtureData = JSON.parse(fixtureText) as Record<string, unknown>;
 const fixtures = {
-  list: legalSourceListSchema.parse(fixtureData.list),
-  source: legalSourceDetailSchema.parse(fixtureData.source),
   versionDraft: legalSourceVersionDetailSchema.parse(fixtureData.versionDraft),
   versionActive: legalSourceVersionDetailSchema.parse(
     fixtureData.versionActive,
@@ -57,6 +55,7 @@ const fixtures = {
   versionActivatable: legalSourceVersionDetailSchema.parse(
     fixtureData.versionActivatable,
   ),
+  versionList: legalLibraryVersionListSchema.parse(fixtureData.versionList),
   library: activeLegalLibrarySchema.parse(fixtureData.library),
   chunksPageOne: legalSourceChunkPageSchema.parse(fixtureData.chunksPageOne),
   chunksPageTwo: legalSourceChunkPageSchema.parse(fixtureData.chunksPageTwo),
@@ -220,25 +219,39 @@ function failedResult(code: string, status: number, reason?: string) {
   );
 }
 
-test("Legal Sources list uses API data and create dialog validates a required name", async () => {
-  const stub = installFetch({ "GET /api/admin/legal-sources": fixtures.list });
+test("Legal Source Versions list uses API data and shows no source name", async () => {
+  const stub = installFetch({
+    "GET /api/admin/legal-source-versions": fixtures.versionList,
+  });
   try {
-    const { container } = renderWithClient(<LegalSourcesPage />);
+    const router = {
+      push: () => {},
+      replace: () => {},
+      back: () => {},
+      forward: () => {},
+      refresh: () => {},
+      prefetch: () => {},
+    };
+    const { container } = renderWithClient(
+      <AppRouterContext.Provider value={router as never}>
+        <LegalLibraryVersionsPage />
+      </AppRouterContext.Provider>,
+    );
     await settle();
-    assert.match(container.textContent ?? "", /Example Records Guide/);
-    assert.match(container.textContent ?? "", /Active v1\.0/);
-    assert.match(container.textContent ?? "", /Latest v2\.0/);
-
-    click(buttonByText(container, "Create Legal Source"));
-    await settle();
-    const form = document.body.querySelector("form");
-    assert.ok(form);
-    click(form.querySelector('button[type="submit"]'));
-    await settle();
-    assert.match(document.body.textContent ?? "", /Enter a name\./);
+    const rows = [...container.querySelectorAll("tbody tr")].map(
+      (row) => row.querySelector("a")?.textContent,
+    );
+    assert.deepEqual(rows, ["v3", "v2", "v1"]);
+    assert.ok(
+      container.querySelector(
+        `a[href="/admin/legal-source-versions/${fixtures.versionList.items[0]!.id}"]`,
+      ),
+    );
+    assert.doesNotMatch(container.textContent ?? "", /Example Records Guide/);
+    assert.doesNotMatch(container.textContent ?? "", /Create Legal Source/);
     assert.equal(
-      stub.calls.some((call) => call.method === "POST"),
-      false,
+      container.querySelector('a[href^="/admin/legal-sources"]'),
+      null,
     );
   } finally {
     stub.restore();
@@ -303,7 +316,10 @@ test("ACTIVE version is read-only and hides controls the API disallows", async (
     );
     await settle();
     assert.match(container.textContent ?? "", /This version is read-only\./);
-    assert.equal(container.querySelector("h1")?.textContent, fixtures.versionActive.source.name);
+    assert.equal(
+      container.querySelector("h1")?.textContent,
+      `Legal Source Version ${fixtures.versionActive.version}`,
+    );
     assert.equal(container.querySelectorAll("h1").length, 1);
     assert.ok(buttonByText(container, "Build rules"));
     assert.ok(buttonByText(container, "Results"));
@@ -336,7 +352,7 @@ test("activation review stays disabled while the server reports the official-cor
   const versionId = blocked.id;
   const stub = installFetch({
     [`GET /api/admin/legal-source-versions/${versionId}`]: blocked,
-    [`GET /api/admin/legal-sources/${fixtures.source.id}`]: fixtures.source,
+    "GET /api/admin/legal-source-versions": fixtures.versionList,
   });
   try {
     const { container } = renderWithClient(<LegalSourceVersionPage versionId={versionId} />);
@@ -356,7 +372,7 @@ test("activation review activates a version the server reports as ready", async 
   const versionId = ready.id;
   const stub = installFetch({
     [`GET /api/admin/legal-source-versions/${versionId}`]: ready,
-    [`GET /api/admin/legal-sources/${fixtures.source.id}`]: fixtures.source,
+    "GET /api/admin/legal-source-versions": fixtures.versionList,
     [`POST /api/admin/legal-source-versions/${versionId}/activate`]: {
       ...ready,
       status: "ACTIVE",
@@ -600,6 +616,7 @@ test("Legal Library and document reader render active API data and the empty sta
     const { container: list } = renderWithClient(<LegalLibraryPage />);
     await settle();
     assert.match(list.textContent ?? "", /Active Source Note/);
+    assert.doesNotMatch(list.textContent ?? "", /Example Records Guide/);
     assert.match(list.textContent ?? "", /Open official source/);
     assert.doesNotMatch(
       list.textContent ?? "",
@@ -615,6 +632,11 @@ test("Legal Library and document reader render active API data and the empty sta
       /Synthetic first provision content\./,
     );
     assert.equal(reader.querySelector("iframe"), null);
+    assert.equal(
+      reader.querySelector("header p")?.textContent,
+      `Legal Source Version ${fixtures.library.version}`,
+    );
+    assert.doesNotMatch(reader.textContent ?? "", /Example Records Guide/);
   } finally {
     stub.restore();
   }
@@ -630,6 +652,54 @@ test("Legal Library and document reader render active API data and the empty sta
     assert.match(container.textContent ?? "", /No active Legal Source Version/);
   } finally {
     emptyStub.restore();
+  }
+});
+
+test("pinned assessment reader eyebrow shows the version label, not a source name", async () => {
+  const assessmentId = "assessment-1";
+  const document = fixtures.library.documents[0]!;
+  const pinned = {
+    assessmentId,
+    legalSourceVersionId: fixtures.versionList.items[0]!.id,
+    sourceName: "Pinned Parent Source Name",
+    version: "legal-library.v3",
+    document: {
+      id: document.id,
+      documentId: document.documentId,
+      title: document.title,
+      sourceUrl: document.sourceUrl,
+      sourceEffectStatus: document.sourceEffectStatus,
+      effectiveDate: document.effectiveDate,
+      chunkCount: document.chunkCount,
+      hasOriginal: document.hasOriginal,
+    },
+    chunks: fixtures.chunksPageOne,
+    matchedLocator: null,
+  };
+  const stub = installFetch({
+    "GET /api/legal-library": fixtures.library,
+    [`GET /api/assessments/${assessmentId}/legal-sources/${document.id}/chunks`]:
+      pinned,
+  });
+  try {
+    const { container } = renderWithClient(
+      <LegalDocumentReaderPage
+        documentRowId={document.id}
+        assessmentId={assessmentId}
+      />,
+    );
+    await settle();
+    const header = container.querySelector("header");
+    assert.ok(header);
+    assert.equal(header.querySelector("h1")?.textContent, document.title);
+    assert.equal(
+      header.querySelector("p")?.textContent,
+      "Legal Source Version v3",
+    );
+    assert.doesNotMatch(container.textContent ?? "", /Pinned Parent Source Name/);
+    assert.doesNotMatch(container.textContent ?? "", /Legal Source:/);
+  } finally {
+    stub.restore();
   }
 });
 
@@ -664,6 +734,8 @@ test("Legal Source version page renders CHUNK_LIMIT_EXCEEDED failure with guidan
 
  test("version labels omit repeated source slugs without changing non-slug labels", () => {
   assert.equal(shortVersionLabel("luat-ai-viet-nam.v1", "luat-ai-viet-nam"), "v1");
+  assert.equal(shortVersionLabel("example-records-guide.v2", "legal-library"), "v2");
+  assert.equal(shortVersionLabel("legacy-source_v3.1", ""), "v3.1");
   assert.equal(shortVersionLabel("2.0", "example"), "2.0");
   assert.equal(shortVersionLabel("Release 2026", "example"), "Release 2026");
 });
@@ -724,7 +796,7 @@ test("published rules are visible by document on the default version view withou
       pageSize: 1,
     },
     [`GET /api/admin/legal-source-versions/${version.id}`]: version,
-    [`GET /api/admin/legal-sources/${version.source.id}`]: fixtures.source,
+    "GET /api/admin/legal-source-versions": fixtures.versionList,
     "GET /api/admin/compliance-rule-sets": history,
     [`GET /api/admin/compliance-rule-sets/${result.ruleSet.ruleSetVersionId}`]: result,
   });

@@ -4,6 +4,7 @@ import {
   Prisma,
   type PrismaClient,
   AgentExecutionState,
+  LegalSourceLifecycleStatus,
   SourceReviewState,
 } from "@prisma/client";
 import {
@@ -74,7 +75,9 @@ export async function seedRetainedReferenceBinding(db: PrismaClient) {
       create: {
         id: legalSourceVersionId,
         version: "retained-reference-binding-local-regression",
-        status: "DRAFT",
+        // Retained bindings refer to historical fixture content, not the operational draft.
+        status: LegalSourceLifecycleStatus.SUPERSEDED,
+        activatedAt: new Date(),
         sourceManifest: { synthetic: true, retainedDiagnostic: runId },
       },
     });

@@ -435,7 +435,7 @@ test("UI-03 & UI-04: buildLegalRulePresentationModel formats verbatim rule and s
     library: {
       versionId: "ver-147",
       version: "2024.12",
-      sourceName: "National Legal Database",
+      // The active version label identifies the library in strict API payloads.
       activatedAt: "2024-12-25T00:00:00.000Z",
       documents: [
         {
@@ -683,7 +683,7 @@ test("UI-03, UI-05, UI-06, UI-07, UI-09: ConversationDecisionTurn renders the en
     [`GET /api/legal-library`]: {
       versionId: "ver-147",
       version: "2024.12",
-      sourceName: "National Legal Database",
+      // The active version label identifies the library in strict API payloads.
       activatedAt: new Date().toISOString(),
       documents: [
         {

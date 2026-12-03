@@ -26,6 +26,9 @@
   activeVersion: "Phiên bản đang hoạt động",
   basedOn: "Dựa trên phiên bản",
   notRecorded: "Máy chủ chưa cung cấp",
+  activeVersionLoading: "Đang tải phiên bản đang hoạt động hiện tại…",
+  activeVersionUnavailable:
+    "Không tải được phiên bản đang hoạt động hiện tại nên chưa thể kích hoạt. Hãy tải lại trang và thử lại.",
   purpose: "Mục đích tài liệu",
   operative: "Văn bản pháp luật chính",
   reference: "Chỉ dùng tham khảo bổ trợ",

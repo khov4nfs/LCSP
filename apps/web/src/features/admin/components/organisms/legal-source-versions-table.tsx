@@ -1,4 +1,3 @@
-import { shortVersionLabel } from "../../utils/legal-source-version-label";
 import Link from "next/link";
 import { type LegalSourceVersionSummary } from "@lcsp/contracts/legal-source";
 import type { MessageKey } from "@lcsp/i18n";
@@ -6,15 +5,17 @@ import type { MessageKey } from "@lcsp/i18n";
 import { resolveAppMessage } from "@/lib/i18n";
 import { appLocale } from "@/lib/locale";
 import { LegalSourceLifecycleBadge } from "../atoms/legal-source-lifecycle-badge";
+import {
+  legalLibraryVersionHref,
+  legalLibraryVersionLabel,
+} from "../../utils/legal-library-version-overview";
 
 const t = (key: string) => resolveAppMessage(key as MessageKey);
 
 export function LegalSourceVersionsTable({
   versions,
-  sourceSlug = "",
 }: {
   versions: LegalSourceVersionSummary[];
-  sourceSlug?: string;
 }) {
   if (versions.length === 0) {
     return (
@@ -56,17 +57,20 @@ export function LegalSourceVersionsTable({
             <tr key={version.id}>
               <td className="px-4 py-3">
                 <Link
-                  href={`/admin/legal-source-versions/${encodeURIComponent(version.id)}`}
+                  href={legalLibraryVersionHref(version.id)}
                   className="font-medium text-primary underline-offset-4 hover:underline"
                 >
-                  {shortVersionLabel(version.version, sourceSlug)}
+                  {legalLibraryVersionLabel(version.version)}
                 </Link>
               </td>
               <td className="px-4 py-3">
                 <LegalSourceLifecycleBadge status={version.status} />
               </td>
               <td className="px-4 py-3">
-                {shortVersionLabel(versions.find((item) => item.id === version.basedOnVersionId)?.version ?? "—", sourceSlug)}
+                {legalLibraryVersionLabel(
+                  versions.find((item) => item.id === version.basedOnVersionId)
+                    ?.version ?? "—",
+                )}
               </td>
               <td className="px-4 py-3">
                 {version.readyDocumentCount}/{version.documentCount}

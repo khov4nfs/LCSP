@@ -27,6 +27,9 @@ export const enLegalLifecycle = {
   activeVersion: "Current active version",
   basedOn: "Based on version",
   notRecorded: "Not provided by the server",
+  activeVersionLoading: "Loading the current active version…",
+  activeVersionUnavailable:
+    "The current active version could not be loaded, so activation is unavailable. Reload the page and try again.",
   purpose: "Document purpose",
   operative: "Primary legal text",
   reference: "Supporting reference only",

@@ -21,12 +21,14 @@ export const AUDIT_EVENT_TYPES = {
   // Signed downloads are recorded before bytes leave the API, without storing bearer tokens.
   exportDownloaded: "AUDIT_EXPORT_DOWNLOADED",
   sessionExported: "ASSESSMENT_SESSION_EXPORTED",
-  // Why: Catalog mutations need one canonical audit identity across API writers and audit readers.
-  // How: Preserve the existing creation value and add an update value for transactional metadata changes.
-  // Invariant: Published audit event names remain stable for historical records.
+  // Source-level writers are retired. Keep the canonical event names for historical audit records.
   legalSourceCreated: "LEGAL_SOURCE_CREATED",
   legalSourceUpdated: "LEGAL_SOURCE_UPDATED",
   legalSourceDeleted: "LEGAL_SOURCE_DELETED",
+  // Audit each library draft creation with the stable version-level event identity.
+  legalSourceVersionCreated: "LEGAL_SOURCE_VERSION_CREATED",
+  // A discard audit is keyed by the version resource after its row is removed.
+  legalSourceVersionDiscarded: "LEGAL_SOURCE_VERSION_DISCARDED",
 } as const;
 
 /** Published audit export formats recorded in the audit ledger. */

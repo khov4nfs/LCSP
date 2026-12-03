@@ -1,5 +1,4 @@
 "use client";
-import { shortVersionLabel } from "../../utils/legal-source-version-label";
 export { shortVersionLabel } from "../../utils/legal-source-version-label";
 
 import { Suspense, useState } from "react";
@@ -16,8 +15,8 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useLegalLibraryVersionsQuery } from "@/lib/api/legal-library-version-queries";
 import {
-  useLegalSourceQuery,
   useActivateLegalSourceVersionMutation,
   useDiscardLegalSourceVersionMutation,
   useLegalSourceVersionQuery,
@@ -33,6 +32,10 @@ import { LegalSourceActivationDialog } from "../molecules/legal-source-activatio
 import { LegalSourceDocumentTable } from "./legal-source-document-table";
 import { LegalRuleCatalogWorkflow } from "./legal-rule-catalog-workflow";
 import { LegalSourceActiveRules } from "./legal-source-active-rules";
+import {
+  LEGAL_LIBRARY_VERSION_LIST_HREF,
+  legalLibraryVersionLabel,
+} from "../../utils/legal-library-version-overview";
 
 const t = (key: string) => resolveAppMessage(key as MessageKey);
 
@@ -40,7 +43,7 @@ const t = (key: string) => resolveAppMessage(key as MessageKey);
  * Business purpose: Present one immutable version identity with documents, lineage and guarded lifecycle review.
  * Business rules: Use server capability flags for document, activation and discard operations; active and historical versions are read-only. Activation is offered only when the server reports no blockers, including the official-corpus admission blocker.
  * Execution flow:
- * 1. Load the selected version and its parent source lineage.
+ * 1. Load the selected version and the library version list for its lineage and the active version.
  * 2. Present documents and technical status, then delegate draft mutations and explicit confirmations.
  * 3. Show errors without fabricating successful lifecycle transitions.
  * Failure cases: Failed loading renders retry; stale requests cannot confirm discard; a version with any server blocker keeps activation disabled.
@@ -53,7 +56,7 @@ export function LegalSourceVersionPage({ versionId }: { versionId: string }) {
 function LegalSourceVersionWorkspace({ versionId }: { versionId: string }) {
   const hasBatchLink = Boolean(useSearchParams()?.get("preparationBatchId"));
   const query = useLegalSourceVersionQuery(versionId);
-  const sourceQuery = useLegalSourceQuery(query.data?.source.id ?? "");
+  const libraryVersions = useLegalLibraryVersionsQuery();
   const discard = useDiscardLegalSourceVersionMutation(versionId);
   const activate = useActivateLegalSourceVersionMutation(versionId);
   const [activateErrorKey, setActivateErrorKey] = useState<string | null>(null);
@@ -79,7 +82,19 @@ function LegalSourceVersionWorkspace({ versionId }: { versionId: string }) {
   }
 
   const version = query.data;
-  const versionLabel = shortVersionLabel(version.version, version.source.slug);
+  const versionLabel = legalLibraryVersionLabel(version.version);
+  const versionHeading = formatAppMessage(
+    "pages.legalSources.versionHeading" as MessageKey,
+    { version: versionLabel },
+  );
+  const basedOnVersion = version.basedOnVersionId
+    ? libraryVersions.data?.items.find(
+        (item) => item.id === version.basedOnVersionId,
+      )
+    : undefined;
+  const activeLibraryVersion = libraryVersions.data?.items.find(
+    (item) => item.status === LEGAL_SOURCE_LIFECYCLE_STATUSES.active,
+  );
   if (discarded) {
     return (
       <div className="flex flex-col gap-4">
@@ -87,10 +102,10 @@ function LegalSourceVersionWorkspace({ versionId }: { versionId: string }) {
           <AlertDescription className="flex flex-wrap items-center gap-2">
             <span>{t("pages.legalSources.draftDiscarded")}</span>
             <Link
-              href={`/admin/legal-sources/${encodeURIComponent(version.source.id)}`}
+              href={LEGAL_LIBRARY_VERSION_LIST_HREF}
               className="text-primary underline-offset-4 hover:underline"
             >
-              {t("pages.legalSources.sourceLink")}
+              {t("pages.legalSources.versionListLink")}
             </Link>
           </AlertDescription>
         </Alert>
@@ -105,7 +120,7 @@ function LegalSourceVersionWorkspace({ versionId }: { versionId: string }) {
    * Business rules: Require current server canDiscard eligibility; the server rechecks references and authorization.
    * Execution flow:
    * 1. Refuse stale or ineligible client state.
-   * 2. Submit discard and show the source return link only after server success.
+   * 2. Submit discard and show the version-list return link only after server success.
    * Failure cases: Server rejection preserves the draft view and exposes the canonical error.
    * Side effects: Calls the audited discard endpoint and updates local confirmation/result state.
    */
@@ -128,7 +143,7 @@ function LegalSourceVersionWorkspace({ versionId }: { versionId: string }) {
    * 1. Refuse stale or blocked client state.
    * 2. Submit activation and close the review only after server success.
    * Failure cases: A server rejection keeps the review open with the canonical error and refreshes the version so new blockers appear.
-   * Side effects: Calls the audited activation endpoint and refreshes cached version and source data.
+   * Side effects: Calls the audited activation endpoint and refreshes cached version and version-list data.
    */
   async function activateVersion() {
     if (!version.canActivate || query.isFetching || activate.isPending) return;
@@ -145,13 +160,13 @@ function LegalSourceVersionWorkspace({ versionId }: { versionId: string }) {
   return (
     <div className="flex min-w-0 flex-col gap-5 pb-12" data-figma-node="1968:14407" data-testid="legal-source-version-workspace">
       <header className="space-y-3">
-        <Link href={`/admin/legal-sources/${encodeURIComponent(version.source.id)}`} className="inline-flex w-fit items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
+        <Link href={LEGAL_LIBRARY_VERSION_LIST_HREF} className="inline-flex w-fit items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
           <ArrowLeftIcon className="size-4" aria-hidden="true" />
-          {t("pages.admin.sidebar.navLegalSources")}
+          {t("pages.legalSources.versionListTitle")}
         </Link>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 space-y-2">
-            <h1 className="text-[30px] leading-9 font-semibold tracking-tight wrap-break-word">{version.source.name}</h1>
+            <h1 className="text-3xl leading-9 font-semibold tracking-tight wrap-break-word">{versionHeading}</h1>
             <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
               <span>{t("pages.legalSources.versionLabel")} {versionLabel}</span>
               <LegalSourceLifecycleBadge status={version.status} />
@@ -218,7 +233,7 @@ function LegalSourceVersionWorkspace({ versionId }: { versionId: string }) {
       <section id="source-version-build" hidden={tab !== "build"}>
         {buildVisited ? (
           <Suspense fallback={<Skeleton className="h-72 w-full" />}>
-            <LegalRuleCatalogWorkflow key={version.id} sourceId={version.id} sourceVersionName={`${version.source.name} · ${versionLabel}`} />
+            <LegalRuleCatalogWorkflow key={version.id} sourceId={version.id} sourceVersionName={versionHeading} />
           </Suspense>
         ) : null}
       </section>
@@ -232,8 +247,8 @@ function LegalSourceVersionWorkspace({ versionId }: { versionId: string }) {
           </CardHeader>
           <CardContent className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
             <SummaryValue labelKey="pages.legalSources.createdAtLabel" value={formatDate(version.createdAt)} />
-            {version.basedOnVersionId && sourceQuery.data?.versions.find((v) => v.id === version.basedOnVersionId) ? (
-              <SummaryValue labelKey="pages.legalLifecycle.basedOn" value={shortVersionLabel(sourceQuery.data.versions.find((v) => v.id === version.basedOnVersionId)!.version, version.source.slug)} />
+            {basedOnVersion ? (
+              <SummaryValue labelKey="pages.legalLifecycle.basedOn" value={legalLibraryVersionLabel(basedOnVersion.version)} />
             ) : null}
             <div className="flex flex-col gap-1">
               <span className="text-sm text-muted-foreground">
@@ -285,7 +300,13 @@ function LegalSourceVersionWorkspace({ versionId }: { versionId: string }) {
           if (!open) setActivateErrorKey(null);
         }}
         version={version}
-        activeVersion={sourceQuery.data?.activeVersion?.version}
+        activeVersion={
+          activeLibraryVersion
+            ? legalLibraryVersionLabel(activeLibraryVersion.version)
+            : undefined
+        }
+        activeVersionLoading={libraryVersions.isPending}
+        activeVersionUnavailable={libraryVersions.isError}
         pending={activate.isPending || query.isFetching}
         errorKey={activateErrorKey}
         onConfirm={() => void activateVersion()}
@@ -299,7 +320,7 @@ function LegalSourceVersionWorkspace({ versionId }: { versionId: string }) {
         pendingKey="pages.legalSources.discarding"
         pending={discard.isPending}
         disabled={!version.canDiscard || query.isFetching || query.isError}
-        context={`${version.source.name} · ${versionLabel}`}
+        context={versionHeading}
         destructive
         onConfirm={() => void discardVersion()}
       />

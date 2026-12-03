@@ -13,23 +13,21 @@ import {
   LEGAL_SOURCE_MANAGEMENT_ERROR_CODES as Errors,
   LEGAL_SOURCE_VERSION_BLOCKERS as Blockers,
   type ActiveLegalLibrary,
-  type CreateLegalSourceRequest,
   type CreateLegalSourceVersionRequest,
-  type LegalSourceDetail,
-  type LegalSourceList,
+  type LegalLibraryVersionList,
   type LegalSourceVersionDetail,
-  type UpdateLegalSourceRequest,
 } from "@lcsp/contracts/legal-source";
 import { LegalRetrievalIndexStatus, Prisma } from "@prisma/client";
 
 import {
+  fromPrismaLegalSourceLifecycleStatus,
   toPrismaLegalSourceDocumentIngestionState,
   toPrismaLegalSourceLifecycleStatus,
 } from "../../../../infrastructure/prisma/prisma-enum-mappers.js";
 import { PrismaService } from "../../../../infrastructure/prisma/prisma.service.js";
 import { AuditWriterService } from "../../../../platform/audit/audit-writer.service.js";
 import { problemException } from "../../../../platform/http/filters/error.factory.js";
-import { documentIdFrom } from "./document-media-type.js";
+import { isDraftCreationRace } from "./legal-library-draft-constraint.js";
 import { LegalSourceDocumentService } from "./legal-source-document.service.js";
 import {
   structuralIndexVersion,
@@ -38,98 +36,28 @@ import {
 } from "./legal-source-structure.js";
 import {
   toDocumentView,
-  toSourceDetail,
-  toSourceSummary,
   toVersionDetail,
+  toVersionSummary,
   versionBlockers,
 } from "./legal-source-views.js";
 import { LegalSourceService } from "./legal-source.service.js";
+import {
+  chooseDefaultBaseVersionId,
+  nextLibraryVersionLabel,
+} from "../../domain/legal-library-version-policy.js";
 
 const VERSION_INCLUDE = {
   documents: { select: { ingestionState: true } },
   _count: { select: { chunks: true } },
 } as const;
 
-/**
- * Business purpose: Recognize only the legal-source slug collision eligible for a generated-slug retry.
- *
- * Business rules:
- * - Only P2002 for LegalSource.slug counts; an AuditEvent failure must never trigger another source creation.
- * - The installed Prisma adapter may report the exact index in nested driver metadata.
- *
- * Execution flow:
- * 1. Check the Prisma error class, code, and model when available.
- * 2. Match the exact slug field or index in Prisma or adapter metadata.
- *
- * Failure cases:
- * - An AuditEvent P2002 or unknown target returns false, preserving the original transaction failure instead of retrying source creation.
- *
- * Side effects:
- * - None: the helper classifies an error without changing persistence or the error object.
- */
-function isSlugUniqueViolation(error: unknown): boolean {
-  if (
-    !(error instanceof Prisma.PrismaClientKnownRequestError) ||
-    error.code !== "P2002"
-  )
-    return false;
-  // Why: A failed audit insert can also report P2002 and must roll back the catalog mutation.
-  // How: Match only the slug constraint, including Prisma 7 adapter metadata.
-  // Invariant: An unrelated unique conflict is never translated into slugTaken or retried.
-  const meta = error.meta;
-  if (typeof meta?.modelName === "string" && meta.modelName !== "LegalSource")
-    return false;
-  if (Array.isArray(meta?.target))
-    return meta.target.length === 1 && meta.target[0] === "slug";
-  if (meta?.target === "LegalSource_slug_key") return true;
-  if (
-    typeof meta !== "object" ||
-    meta === null ||
-    meta.modelName !== "LegalSource"
-  )
-    return false;
-  const adapter = meta.driverAdapterError;
-  if (typeof adapter !== "object" || adapter === null || !("cause" in adapter))
-    return false;
-  const cause = adapter.cause;
-  if (
-    typeof cause !== "object" ||
-    cause === null ||
-    !("kind" in cause) ||
-    !("constraint" in cause)
-  )
-    return false;
-  const constraint = cause.constraint;
-  return (
-    cause.kind === "UniqueConstraintViolation" &&
-    typeof constraint === "object" &&
-    constraint !== null &&
-    "index" in constraint &&
-    constraint.index === "LegalSource_slug_key"
-  );
-}
+const BASE_VERSION_INCLUDE = {
+  documents: { include: { chunks: true } },
+} as const;
 
-/**
- * Business purpose: Derive a usable default slug from a legal-source name when the caller did not supply one.
- *
- * Business rules:
- * - Slugs reuse the document identifier normalization rules.
- * - A generated slug shorter than three characters receives the `-source` suffix so it is not an undersized source key.
- *
- * Execution flow:
- * 1. Normalize the source name with `documentIdFrom`.
- * 2. Return the normalized value or append the fallback suffix when it is too short.
- *
- * Failure cases:
- * - Empty or punctuation-only names inherit `documentIdFrom`'s `document` fallback.
- *
- * Side effects:
- * - None: this function derives a slug candidate and does not reserve it.
- */
-function slugFrom(name: string): string {
-  const slug = documentIdFrom(name);
-  return slug.length >= 3 ? slug : `${slug}-source`;
-}
+type BaseVersion = Prisma.LegalSourceVersionGetPayload<{
+  include: typeof BASE_VERSION_INCLUDE;
+}>;
 
 @Injectable()
 export class LegalSourceManagementService {
@@ -141,371 +69,149 @@ export class LegalSourceManagementService {
   ) {}
 
   /**
-   * Business purpose: List legal sources with their version summaries for the administration library.
+   * Business purpose: List every version of the single legal library so administrators see its whole history and whether a new draft can be started.
    *
    * Business rules:
-   * - Source rows are ordered by creation time ascending and each included version is projected through the shared summary mapper.
-   * - This method does not filter by actor; caller authorization controls who may access the management library.
+   * - All versions are listed regardless of lifecycle state, newest first, through the shared version summary mapper.
+   * - At most one draft is open in the library; while one exists `canCreateVersion` is false and `openDraftVersionId` names it.
+   * - This method does not filter by actor; the admin route guard controls who may read the library.
    *
    * Execution flow:
-   * 1. Load all sources and the document-readiness and chunk-count fields needed for version summaries.
-   * 2. Map the rows into the legal-source list contract.
+   * 1. Load all versions with the document-readiness and chunk-count fields their summaries need, newest first.
+   * 2. Map each row to a version summary.
+   * 3. Find the open DRAFT and derive `canCreateVersion` and `openDraftVersionId` from it.
    *
    * Failure cases:
-   * - Prisma read errors propagate; there is no partial or synthetic list result.
+   * - Prisma read errors and invalid stored lifecycle values propagate; there is no partial list.
+   * - An empty library is valid and returns no items with `canCreateVersion` true.
    *
    * Side effects:
-   * - None beyond read-only Prisma access and in-memory projection.
+   * - None: read-only Prisma access and in-memory projection.
    */
-  async listSources(): Promise<LegalSourceList> {
-    const sources = await this.prisma.legalSource.findMany({
-      // Archived sources remain stored but are not operational list entries.
-      where: { deletedAt: null },
-      orderBy: { createdAt: "asc" },
-      include: { versions: { include: VERSION_INCLUDE } },
+  async listVersions(): Promise<LegalLibraryVersionList> {
+    const rows = await this.prisma.legalSourceVersion.findMany({
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      include: VERSION_INCLUDE,
     });
-    return { items: sources.map(toSourceSummary) };
+    const items = rows.map(toVersionSummary);
+    const openDraft = items.find((item) => item.status === Lifecycle.draft);
+    return {
+      items,
+      canCreateVersion: openDraft === undefined,
+      openDraftVersionId: openDraft?.id ?? null,
+    };
   }
 
   /**
-   * Business purpose: Return one legal source's metadata and version lifecycle details by source identifier.
+   * Business purpose: Start the next draft of the single legal library, carrying over the ready content of the version administrators rely on so curated documents are never dropped silently.
    *
    * Business rules:
-   * - The source must exist; version readiness and active/latest status are derived from stored values by the view mapper.
-   * - This method relies on caller authorization and does not perform actor filtering itself.
+   * - Drafts are serialized library-wide by a blocking transaction-scoped advisory lock (`lcsp:legal-library-draft`), separate from the activation try-lock so a concurrent activation is not failed by draft creation.
+   * - At most one draft is open; when one exists it is returned unchanged, even when the request names a different base.
+   * - The base is the explicitly requested version (any existing version), else the ACTIVE version, else the newest SUPERSEDED version; with none the draft starts empty.
+   * - The label is `legal-library.v<N>` with the first unused ordinal from the version count plus one, keeping labels globally unique.
+   * - Only READY base documents and their chunks are copied; the library has no parent legal source to name.
    *
    * Execution flow:
-   * 1. Load the source and required version summary data by primary key.
-   * 2. Raise the source-not-found problem when absent, otherwise return the mapped source detail.
+   * 1. Take the draft advisory lock and return the open DRAFT when one exists.
+   * 2. Resolve the base version (explicit or default) and choose the next free library label.
+   * 3. Create the DRAFT with its base reference, copy READY base content, ensure its structural index when a base exists, and audit the creation.
+   * 4. Return the committed version detail; if a concurrent request won a unique-constraint race, re-read and return its open draft.
    *
    * Failure cases:
-   * - A missing source raises `sourceNotFound` with HTTP 404 and the supplied correlation identifier.
+   * - An explicit base that does not exist raises `sourceNotFound` with HTTP 404 and nothing is created.
+   * - Any copy, index, or audit failure rolls back the whole transaction.
+   * - A draft or version-label conflict with no open draft to re-read is rethrown unchanged.
    *
    * Side effects:
-   * - None beyond read-only Prisma access.
+   * - Creates the draft, copied document and chunk rows, its structural index, and a `LEGAL_SOURCE_VERSION_CREATED` audit event in one Prisma transaction.
    */
-  async getSource(
-    sourceId: string,
-    correlationId: string,
-  ): Promise<LegalSourceDetail> {
-    const source = await this.prisma.legalSource.findUnique({
-      where: { id: sourceId, deletedAt: null },
-      include: { versions: { include: VERSION_INCLUDE } },
-    });
-    if (!source) throw this.notFound(correlationId);
-    return toSourceDetail(source);
-  }
-
-  /**
-   * Business purpose: Register a named legal source and return its initial management detail.
-   *
-   * Business rules:
-   * - An explicit slug is used as supplied; otherwise the source name produces a normalized slug candidate.
-   * - Generated-slug collisions receive numbered suffixes for at most 25 attempts, while an explicit collision is a conflict.
-   * - Creation is audited under the requesting actor and correlation identifier.
-   *
-   * Execution flow:
-   * 1. Select the explicit or generated slug base.
-   * 2. Try to create the source, adding a suffix after generated-slug uniqueness conflicts.
-   * 3. Create the source and write the audit in one transaction, then reload the committed detail.
-   *
-   * Failure cases:
-   * - An explicit slug collision or exhaustion of generated candidates raises `slugTaken` with HTTP 409.
-   * - A failed audit rolls back source creation; only the exact slug constraint permits retry.
-   *
-   * Side effects:
-   * - Creates a LegalSource row and its creation AuditEvent atomically; the follow-up detail read is read-only.
-   */
-  async createSource(input: {
-    actorId: string;
-    correlationId: string;
-    request: CreateLegalSourceRequest;
-  }): Promise<LegalSourceDetail> {
-    const explicit = input.request.slug;
-    const base = explicit ?? slugFrom(input.request.name);
-    for (let attempt = 1; attempt <= 25; attempt += 1) {
-      const slug = attempt === 1 ? base : `${base}-${attempt}`;
-      try {
-        // Why: A source without its required Admin audit cannot be safely attributed or retried.
-        // How: Commit the source and audit together; only read detail after the commit.
-        // Invariant: Audit failure leaves no source row for this slug candidate.
-        const createdId = await this.prisma.$transaction(async (tx) => {
-          const created = await tx.legalSource.create({
-            data: {
-              slug,
-              name: input.request.name,
-              description: input.request.description ?? null,
-              createdBy: input.actorId,
-            },
-          });
-          await this.audit.writeInTx(
-            {
-              eventType: AUDIT_EVENT_TYPES.legalSourceCreated,
-              actorId: input.actorId,
-              resourceType: AUDIT_RESOURCE_TYPES.legalSourceVersion,
-              resourceId: created.id,
-              decision: AUDIT_DECISIONS.allow,
-              correlationId: input.correlationId,
-              payload: { legalSourceId: created.id, slug },
-            },
-            tx,
-          );
-          return created.id;
-        });
-        return this.getSource(createdId, input.correlationId);
-      } catch (error) {
-        if (!isSlugUniqueViolation(error)) throw error;
-        if (explicit) {
-          throw problemException(Errors.slugTaken, input.correlationId, {
-            status: HttpStatus.CONFLICT,
-          });
-        }
-      }
-    }
-    throw problemException(Errors.slugTaken, input.correlationId, {
-      status: HttpStatus.CONFLICT,
-    });
-  }
-
-  /**
-   * Business purpose: Update the editable name and description of an existing legal source.
-   *
-   * Business rules:
-   * - Only request fields explicitly supplied are changed; omitted name or description values are preserved.
-   * - The source identity and all version content remain unchanged by this operation.
-   *
-   * Execution flow:
-   * 1. Confirm that the source identifier exists.
-   * 2. Persist only the provided editable fields and its actor-attributed audit in one transaction.
-   * 3. Reload the committed source detail.
-   *
-   * Failure cases:
-   * - A missing source raises `sourceNotFound` with HTTP 404; audit failure rolls back the update.
-   *
-   * Side effects:
-   * - Updates the LegalSource row and writes a metadata-update AuditEvent atomically.
-   */
-  async updateSource(input: {
-    sourceId: string;
-    actorId: string;
-    correlationId: string;
-    request: UpdateLegalSourceRequest;
-  }): Promise<LegalSourceDetail> {
-    // Why: An Admin metadata change without audit loses who approved the visible source identity.
-    // How: Verify existence, update fields, and persist the audit under one transaction.
-    // Invariant: A rejected or audit-failed change cannot leave an updated source row.
-    await this.prisma.$transaction(async (tx) => {
-      const existing = await tx.legalSource.findUnique({
-        where: { id: input.sourceId, deletedAt: null },
-        select: { id: true },
-      });
-      if (!existing) throw this.notFound(input.correlationId);
-      const changes = {
-        ...(input.request.name !== undefined
-          ? { name: input.request.name }
-          : {}),
-        ...(input.request.description !== undefined
-          ? { description: input.request.description }
-          : {}),
-      };
-      await tx.legalSource.update({
-        where: { id: input.sourceId, deletedAt: null },
-        data: changes,
-      });
-      await this.audit.writeInTx(
-        {
-          eventType: AUDIT_EVENT_TYPES.legalSourceUpdated,
-          actorId: input.actorId,
-          resourceType: AUDIT_RESOURCE_TYPES.legalSourceVersion,
-          resourceId: input.sourceId,
-          decision: AUDIT_DECISIONS.allow,
-          correlationId: input.correlationId,
-          payload: { legalSourceId: input.sourceId, changes },
-        },
-        tx,
-      );
-    });
-    return this.getSource(input.sourceId, input.correlationId);
-  }
-
-  /**
-   * Business purpose: Start the next draft version of a legal source, optionally copying ready content from an earlier version.
-   *
-   * Business rules:
-   * - A source-row lock serializes version creation, and at most one open draft exists per source; repeated requests return that draft.
-   * - A requested base version must belong to the same source; only READY documents and their chunks are copied.
-   * - Version identity is generated from the source slug and the next available ordinal; creation and audit commit together.
-   *
-   * Execution flow:
-   * 1. Lock the source and return its existing DRAFT version when one is already open.
-   * 2. Resolve the optional base version, choose an unused version label, and create a new DRAFT.
-   * 3. Copy each READY base document and its chunks, then ensure a structural index when a base was supplied.
-   * 4. Write the version-created audit event in the transaction and return the committed version detail.
-   *
-   * Failure cases:
-   * - A missing source or a base version outside that source raises `sourceNotFound` with HTTP 404.
-   * - Any copy, index, or audit failure rolls back the transaction; errors from the post-commit detail read propagate.
-   *
-   * Side effects:
-   * - Creates the draft and copied source rows, derived chunks/index, and audit record inside a Prisma transaction.
-   */
-  async createVersion(input: {
-    sourceId: string;
+  async createNextVersion(input: {
     actorId: string;
     correlationId: string;
     request: CreateLegalSourceVersionRequest;
   }): Promise<LegalSourceVersionDetail> {
-    const versionId = await this.prisma.$transaction(async (tx) => {
-      const locked = await tx.$queryRaw<Array<{ id: string; slug: string }>>(
-        Prisma.sql`SELECT id, slug FROM "LegalSource" WHERE id = ${input.sourceId} AND "deletedAt" IS NULL FOR UPDATE`,
-      );
-      if (!locked[0]) throw this.notFound(input.correlationId);
-      const draft = await tx.legalSourceVersion.findFirst({
-        where: {
-          legalSourceId: input.sourceId,
-          status: toPrismaLegalSourceLifecycleStatus(Lifecycle.draft),
-        },
-        select: { id: true },
-      });
-      if (draft) return draft.id;
+    let versionId: string;
+    try {
+      versionId = await this.prisma.$transaction(async (tx) => {
+        // Why: Without a parent row to lock, two requests could each see no draft and both create one.
+        // How: A blocking library-wide advisory lock makes the second request wait and then find the first's draft.
+        // Invariant: The lock key differs from the activation try-lock, so drafts never make activation fail.
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('lcsp:legal-library-draft'))`;
+        const draft = await this.findOpenDraftId(tx);
+        if (draft) return draft;
 
-      const base = input.request.basedOnVersionId
-        ? await tx.legalSourceVersion.findFirst({
-            where: {
-              id: input.request.basedOnVersionId,
-              legalSourceId: input.sourceId,
-            },
-            include: {
-              documents: { include: { chunks: true } },
-            },
-          })
-        : null;
-      if (input.request.basedOnVersionId && !base) {
-        throw this.notFound(input.correlationId);
-      }
+        const versions = await tx.legalSourceVersion.findMany({
+          select: { id: true, version: true, status: true, createdAt: true },
+        });
+        const baseId =
+          input.request.basedOnVersionId ??
+          chooseDefaultBaseVersionId(
+            versions.map((version) => ({
+              id: version.id,
+              status: fromPrismaLegalSourceLifecycleStatus(version.status),
+              createdAt: version.createdAt,
+            })),
+          );
+        const base = baseId
+          ? await tx.legalSourceVersion.findUnique({
+              where: { id: baseId },
+              include: BASE_VERSION_INCLUDE,
+            })
+          : null;
+        if (baseId && !base) throw this.notFound(input.correlationId);
 
-      const count = await tx.legalSourceVersion.count({
-        where: { legalSourceId: input.sourceId },
-      });
-      let ordinal = count + 1;
-      let label = `${locked[0].slug}.v${ordinal}`;
-      while (
-        await tx.legalSourceVersion.findUnique({
-          where: { version: label },
-          select: { id: true },
-        })
-      ) {
-        ordinal += 1;
-        label = `${locked[0].slug}.v${ordinal}`;
-      }
-
-      const created = await tx.legalSourceVersion.create({
-        data: {
-          legalSourceId: input.sourceId,
-          version: label,
-          status: toPrismaLegalSourceLifecycleStatus(Lifecycle.draft),
-          sourceManifest: {
-            managed: true,
-            reviewRequired: false,
-            basedOnVersionId: base?.id ?? null,
-          },
-          basedOnVersionId: base?.id ?? null,
-          createdBy: input.actorId,
-        },
-      });
-
-      for (const document of base?.documents ?? []) {
-        if (
-          document.ingestionState !==
-          toPrismaLegalSourceDocumentIngestionState(States.READY)
-        )
-          continue;
-        const copy = await tx.legalSourceDocument.create({
+        const taken = new Set(versions.map((version) => version.version));
+        const label = nextLibraryVersionLabel(
+          versions.length + 1,
+          (candidate) => taken.has(candidate),
+        );
+        const created = await tx.legalSourceVersion.create({
           data: {
-            legalSourceVersionId: created.id,
-            documentId: document.documentId,
-            title: document.title,
-            sourceUrl: document.sourceUrl,
-            sourceSha256: document.sourceSha256,
-            effectiveDate: document.effectiveDate,
-            sourceEffectStatus: document.sourceEffectStatus,
-            corpusRole: document.corpusRole,
-            snapshotPath: document.snapshotPath,
-            origin: document.origin,
-            ingestionState: document.ingestionState,
-            ingestionAttempt: document.ingestionAttempt,
-            mediaType: document.mediaType,
-            originalFileName: document.originalFileName,
-            byteLength: document.byteLength,
-            blobSha256: document.blobSha256,
-            structureProfile: document.structureProfile,
-            provenance: document.provenance ?? Prisma.DbNull,
-            extraction: document.extraction ?? Prisma.DbNull,
-            createdBy: input.actorId,
-            ingestedAt: document.ingestedAt,
-          },
-        });
-        await tx.legalDocumentChunk.createMany({
-          data: document.chunks.map((chunk) => ({
-            id: managedChunkId(created.id, document.documentId, chunk.locator),
-            legalSourceVersionId: created.id,
-            legalSourceDocumentId: copy.id,
-            documentId: document.documentId,
-            locator: chunk.locator,
-            content: chunk.content,
-            contentSha256: chunk.contentSha256,
-            hierarchy: chunk.hierarchy as Prisma.InputJsonObject,
-            legalStatus: chunk.legalStatus,
-            legalEffectStatus: chunk.legalEffectStatus,
-            legalStatusSourceRef: chunk.legalStatusSourceRef,
-            pageStart: chunk.pageStart,
-            pageEnd: chunk.pageEnd,
-          })),
-        });
-      }
-      if (base) {
-        await this.documents.ensureStructuralIndex(tx, {
-          id: created.id,
-          version: created.version,
-          status: Lifecycle.draft,
-        });
-      }
-      await this.audit.writeInTx(
-        {
-          eventType: "LEGAL_SOURCE_VERSION_CREATED",
-          actorId: input.actorId,
-          resourceType: AUDIT_RESOURCE_TYPES.legalSourceVersion,
-          resourceId: created.id,
-          decision: AUDIT_DECISIONS.allow,
-          correlationId: input.correlationId,
-          payload: {
-            legalSourceId: input.sourceId,
-            version: created.version,
+            version: label,
+            status: toPrismaLegalSourceLifecycleStatus(Lifecycle.draft),
+            sourceManifest: {
+              managed: true,
+              reviewRequired: false,
+              basedOnVersionId: base?.id ?? null,
+            },
             basedOnVersionId: base?.id ?? null,
+            createdBy: input.actorId,
           },
-        },
-        tx,
-      );
-      return created.id;
-    });
+        });
+        await this.seedDraftFromBase(tx, {
+          draft: created,
+          base,
+          actorId: input.actorId,
+          correlationId: input.correlationId,
+        });
+        return created.id;
+      });
+    } catch (error) {
+      // Re-read outside the rolled-back transaction only when the version constraint names the race.
+      if (!isDraftCreationRace(error)) throw error;
+      const winner = await this.findOpenDraftId(this.prisma);
+      if (!winner) throw error;
+      versionId = winner;
+    }
     return this.getVersion(versionId, input.correlationId);
   }
 
   /**
-   * Business purpose: Return one source version's document, readiness, index, and Rule Set Preparation reference details.
+   * Business purpose: Return one library version's document, readiness, index, and Rule Set Preparation reference details.
    *
    * Business rules:
-   * - The requested version must have its parent legal source; persisted status values are translated at the Prisma boundary.
+   * - The version is the library resource; persisted status values are translated at the Prisma boundary.
    * - The current structural-index revision is preferred; when absent, the newest stored retrieval index is shown.
    * - Rule Set and Preparation references both prevent a version from being presented as freely discardable.
    *
    * Execution flow:
-   * 1. Load the version, parent source, and its retrieval-index history.
+   * 1. Load the version and its retrieval-index history.
    * 2. Load documents, Rule Set count, and Preparation-run count concurrently.
    * 3. Select the matching or newest index and project the management detail.
    *
    * Failure cases:
-   * - A missing version or parent source raises `sourceNotFound` with HTTP 404; database or mapping failures propagate.
+   * - A missing version raises `sourceNotFound` with HTTP 404; database or mapping failures propagate.
    *
    * Side effects:
    * - None beyond read-only Prisma queries and in-memory view mapping.
@@ -514,15 +220,15 @@ export class LegalSourceManagementService {
     versionId: string,
     correlationId: string,
   ): Promise<LegalSourceVersionDetail> {
+    // Version detail depends on the version and its references.
     const version = await this.prisma.legalSourceVersion.findUnique({
       where: { id: versionId },
       include: {
         ...VERSION_INCLUDE,
-        legalSource: { select: { id: true, slug: true, name: true } },
         retrievalIndexes: true,
       },
     });
-    if (!version?.legalSource) throw this.notFound(correlationId);
+    if (!version) throw this.notFound(correlationId);
     const [documents, ruleSetCount, preparationRuns] = await Promise.all([
       this.prisma.legalSourceDocument.findMany({
         where: { legalSourceVersionId: versionId },
@@ -545,7 +251,6 @@ export class LegalSourceManagementService {
       null;
     return toVersionDetail({
       version,
-      source: version.legalSource,
       documents,
       index,
       structuralValid: index?.status === LegalRetrievalIndexStatus.VALID,
@@ -654,7 +359,7 @@ export class LegalSourceManagementService {
    * 1. Lock the version and confirm that it remains DRAFT.
    * 2. Count durable Rule Set, Preparation, and activation references; reject a referenced version.
    * 3. Capture blob candidates, remove derived graph rows and the version, then delete newly orphaned blobs.
-   * 4. Write the discard audit event in the same transaction.
+   * 4. Write the discard audit event against the version identity in the same transaction.
    *
    * Failure cases:
    * - A missing version raises `sourceNotFound`; a non-draft version raises `versionImmutable`; referenced versions raise `versionInUse` (HTTP 409).
@@ -669,10 +374,9 @@ export class LegalSourceManagementService {
     correlationId: string;
   }): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
-      const rows = await tx.$queryRaw<
-        Array<{ id: string; status: string; legalSourceId: string | null }>
-      >(
-        Prisma.sql`SELECT id, status::text AS status, "legalSourceId" FROM "LegalSourceVersion" WHERE id = ${input.versionId} FOR UPDATE`,
+      // Lock only the version row so concurrent activation cannot race the discard decision.
+      const rows = await tx.$queryRaw<Array<{ id: string; status: string }>>(
+        Prisma.sql`SELECT id, status::text AS status FROM "LegalSourceVersion" WHERE id = ${input.versionId} FOR UPDATE`,
       );
       const version = rows[0];
       if (!version) throw this.notFound(input.correlationId);
@@ -713,13 +417,12 @@ export class LegalSourceManagementService {
       }
       await this.audit.writeInTx(
         {
-          eventType: "LEGAL_SOURCE_VERSION_DISCARDED",
+          eventType: AUDIT_EVENT_TYPES.legalSourceVersionDiscarded,
           actorId: input.actorId,
           resourceType: AUDIT_RESOURCE_TYPES.legalSourceVersion,
           resourceId: version.id,
           decision: AUDIT_DECISIONS.allow,
           correlationId: input.correlationId,
-          payload: { legalSourceId: version.legalSourceId },
         },
         tx,
       );
@@ -734,22 +437,22 @@ export class LegalSourceManagementService {
    * - Only the active version's document summary fields are returned; draft metadata and raw contents are excluded.
    *
    * Execution flow:
-   * 1. Load the latest active version and its source name.
+   * 1. Load the latest active version, which supplies the library's display label.
    * 2. Load its documents in creation order and map the customer-facing document fields.
    * 3. Return the active version identity, activation time, and document summaries.
    *
    * Failure cases:
    * - When no active version exists, raise `sourceNotFound` with HTTP 404.
-   * - Database read or projection errors propagate; an absent related source name falls back to the stored version label.
+   * - Database read or projection errors propagate.
    *
    * Side effects:
    * - None beyond read-only Prisma access and in-memory projection.
    */
   async getActiveLibrary(correlationId: string): Promise<ActiveLegalLibrary> {
+    // The public library label comes from the active version itself, so its lookup needs no parent relation.
     const version = await this.prisma.legalSourceVersion.findFirst({
       where: { status: toPrismaLegalSourceLifecycleStatus(Lifecycle.active) },
       orderBy: [{ activatedAt: "desc" }, { createdAt: "desc" }],
-      include: { legalSource: { select: { name: true } } },
     });
     if (!version) {
       throw problemException(Errors.sourceNotFound, correlationId, {
@@ -764,7 +467,6 @@ export class LegalSourceManagementService {
     return {
       versionId: version.id,
       version: version.version,
-      sourceName: version.legalSource?.name ?? version.version,
       activatedAt: version.activatedAt?.toISOString() ?? null,
       documents: documents.map((document) => {
         const view = toDocumentView(document, false);
@@ -781,6 +483,134 @@ export class LegalSourceManagementService {
         };
       }),
     };
+  }
+
+  /**
+   * Business purpose: Find the library's open draft so a create request returns it instead of starting a second one.
+   *
+   * Business rules:
+   * - The single legal library has at most one DRAFT version; any one found is the open draft.
+   *
+   * Execution flow:
+   * 1. Look up a DRAFT version through the supplied client (a transaction or the root client).
+   * 2. Return its identifier, or null when no draft is open.
+   *
+   * Failure cases:
+   * - Prisma read errors propagate.
+   *
+   * Side effects:
+   * - None: read-only.
+   */
+  private async findOpenDraftId(
+    client: Prisma.TransactionClient,
+  ): Promise<string | null> {
+    const draft = await client.legalSourceVersion.findFirst({
+      where: { status: toPrismaLegalSourceLifecycleStatus(Lifecycle.draft) },
+      select: { id: true },
+    });
+    return draft?.id ?? null;
+  }
+
+  /**
+   * Business purpose: Fill a newly created draft with the ready content of its base version and record who created it, so a new version starts from curated, already-validated legal text.
+   *
+   * Business rules:
+   * - Only READY base documents are copied, with their chunks under new version-qualified chunk ids; the base version is never changed.
+   * - The structural index is ensured only when a base exists; an empty draft has nothing to index.
+   * - Every draft creation writes one `LEGAL_SOURCE_VERSION_CREATED` audit event naming the actor, label and base; no parent legal source is recorded because the library has none.
+   *
+   * Execution flow:
+   * 1. Copy each READY base document onto the draft, then copy that document's chunks.
+   * 2. Ensure the draft's structural index when a base was used.
+   * 3. Write the version-created audit event in the same transaction.
+   *
+   * Failure cases:
+   * - Any copy, index, or audit failure propagates and rolls back the caller's transaction, so no partially seeded draft remains.
+   *
+   * Side effects:
+   * - Inserts document, chunk, retrieval-index, and audit rows inside the caller's transaction.
+   */
+  private async seedDraftFromBase(
+    tx: Prisma.TransactionClient,
+    input: {
+      draft: { id: string; version: string };
+      base: BaseVersion | null;
+      actorId: string;
+      correlationId: string;
+    },
+  ): Promise<void> {
+    const { draft, base } = input;
+    for (const document of base?.documents ?? []) {
+      if (
+        document.ingestionState !==
+        toPrismaLegalSourceDocumentIngestionState(States.READY)
+      )
+        continue;
+      const copy = await tx.legalSourceDocument.create({
+        data: {
+          legalSourceVersionId: draft.id,
+          documentId: document.documentId,
+          title: document.title,
+          sourceUrl: document.sourceUrl,
+          sourceSha256: document.sourceSha256,
+          effectiveDate: document.effectiveDate,
+          sourceEffectStatus: document.sourceEffectStatus,
+          corpusRole: document.corpusRole,
+          snapshotPath: document.snapshotPath,
+          origin: document.origin,
+          ingestionState: document.ingestionState,
+          ingestionAttempt: document.ingestionAttempt,
+          mediaType: document.mediaType,
+          originalFileName: document.originalFileName,
+          byteLength: document.byteLength,
+          blobSha256: document.blobSha256,
+          structureProfile: document.structureProfile,
+          provenance: document.provenance ?? Prisma.DbNull,
+          extraction: document.extraction ?? Prisma.DbNull,
+          createdBy: input.actorId,
+          ingestedAt: document.ingestedAt,
+        },
+      });
+      await tx.legalDocumentChunk.createMany({
+        data: document.chunks.map((chunk) => ({
+          id: managedChunkId(draft.id, document.documentId, chunk.locator),
+          legalSourceVersionId: draft.id,
+          legalSourceDocumentId: copy.id,
+          documentId: document.documentId,
+          locator: chunk.locator,
+          content: chunk.content,
+          contentSha256: chunk.contentSha256,
+          hierarchy: chunk.hierarchy as Prisma.InputJsonObject,
+          legalStatus: chunk.legalStatus,
+          legalEffectStatus: chunk.legalEffectStatus,
+          legalStatusSourceRef: chunk.legalStatusSourceRef,
+          pageStart: chunk.pageStart,
+          pageEnd: chunk.pageEnd,
+        })),
+      });
+    }
+    if (base) {
+      await this.documents.ensureStructuralIndex(tx, {
+        id: draft.id,
+        version: draft.version,
+        status: Lifecycle.draft,
+      });
+    }
+    await this.audit.writeInTx(
+      {
+        eventType: AUDIT_EVENT_TYPES.legalSourceVersionCreated,
+        actorId: input.actorId,
+        resourceType: AUDIT_RESOURCE_TYPES.legalSourceVersion,
+        resourceId: draft.id,
+        decision: AUDIT_DECISIONS.allow,
+        correlationId: input.correlationId,
+        payload: {
+          version: draft.version,
+          basedOnVersionId: base?.id ?? null,
+        },
+      },
+      tx,
+    );
   }
 
   /**

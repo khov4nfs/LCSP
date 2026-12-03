@@ -1,60 +1,4 @@
 {
-  "source": {
-    "id": "11111111-1111-4111-8111-111111111111",
-    "slug": "technical-ingestion-stub",
-    "name": "Technical ingestion stub",
-    "description": "UI infrastructure fixture only. No legal authority or legal acceptance evidence.",
-    "createdAt": "2026-10-01T09:00:00.000Z",
-    "versionCount": 2,
-    "activeVersion": {
-      "id": "22222222-2222-4222-8222-222222222222",
-      "version": "1.0",
-      "status": "ACTIVE",
-      "basedOnVersionId": null,
-      "createdAt": "2026-10-01T09:00:00.000Z",
-      "activatedAt": "2026-10-01T10:00:00.000Z",
-      "documentCount": 1,
-      "readyDocumentCount": 1,
-      "chunkCount": 2
-    },
-    "latestVersion": {
-      "id": "33333333-3333-4333-8333-333333333333",
-      "version": "2.0",
-      "status": "DRAFT",
-      "basedOnVersionId": "22222222-2222-4222-8222-222222222222",
-      "createdAt": "2026-10-02T09:00:00.000Z",
-      "activatedAt": null,
-      "documentCount": 5,
-      "readyDocumentCount": 2,
-      "chunkCount": 2
-    },
-    "versions": [
-      {
-        "id": "33333333-3333-4333-8333-333333333333",
-        "version": "2.0",
-        "status": "DRAFT",
-        "basedOnVersionId": "22222222-2222-4222-8222-222222222222",
-        "createdAt": "2026-10-02T09:00:00.000Z",
-        "activatedAt": null,
-        "documentCount": 5,
-        "readyDocumentCount": 2,
-        "chunkCount": 2
-      },
-      {
-        "id": "22222222-2222-4222-8222-222222222222",
-        "version": "1.0",
-        "status": "ACTIVE",
-        "basedOnVersionId": null,
-        "createdAt": "2026-10-01T09:00:00.000Z",
-        "activatedAt": "2026-10-01T10:00:00.000Z",
-        "documentCount": 1,
-        "readyDocumentCount": 1,
-        "chunkCount": 2
-      }
-    ],
-    "canCreateVersion": false,
-    "openDraftVersionId": "33333333-3333-4333-8333-333333333333"
-  },
   "version": {
     "id": "33333333-3333-4333-8333-333333333333",
     "version": "2.0",
@@ -65,11 +9,6 @@
     "documentCount": 5,
     "readyDocumentCount": 2,
     "chunkCount": 2,
-    "source": {
-      "id": "11111111-1111-4111-8111-111111111111",
-      "slug": "technical-ingestion-stub",
-      "name": "Technical ingestion stub"
-    },
     "documents": [
       {
         "id": "44444444-4444-4444-8444-444444444444",
@@ -226,11 +165,6 @@
     "documentCount": 1,
     "readyDocumentCount": 1,
     "chunkCount": 2,
-    "source": {
-      "id": "11111111-1111-4111-8111-111111111111",
-      "slug": "technical-ingestion-stub",
-      "name": "Technical ingestion stub"
-    },
     "documents": [
       {
         "id": "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
@@ -270,91 +204,32 @@
     "canDiscard": false,
     "ruleSetCount": 1
   },
-  "impact": {
-    "source": {
-      "id": "11111111-1111-4111-8111-111111111111",
-      "slug": "technical-ingestion-stub",
-      "name": "Technical ingestion stub"
-    },
-    "snapshot": {
-      "etag": "technical-ui-snapshot",
-      "generatedAt": "2026-11-28T00:00:00.000Z"
-    },
-    "preflightOnly": true,
-    "versions": [
+  "versionList": {
+    "items": [
       {
-        "versionId": "33333333-3333-4333-8333-333333333333",
+        "id": "33333333-3333-4333-8333-333333333333",
         "version": "2.0",
         "status": "DRAFT",
-        "activatedEver": false,
-        "references": {
-          "legalSourceDocuments": 0,
-          "chunks": 0,
-          "activationRecords": 0,
-          "preparationRuns": 0,
-          "ruleSetVersions": 0,
-          "assessments": 1,
-          "assessmentRuleAuditRequests": 0,
-          "finalReports": 0,
-          "provenanceReferences": 0,
-          "documentGraphMaterializations": 0
-        },
-        "ingestion": {
-          "pendingDocuments": 0,
-          "processingDocuments": 0,
-          "failedDocuments": 0,
-          "unsettledAttempts": 0,
-          "unsettledOutboxMessages": 0
-        },
-        "nonterminalPreparations": 0,
-        "nonterminalAssessments": 0
+        "basedOnVersionId": "22222222-2222-4222-8222-222222222222",
+        "createdAt": "2026-10-02T09:00:00.000Z",
+        "activatedAt": null,
+        "documentCount": 5,
+        "readyDocumentCount": 2,
+        "chunkCount": 2
+      },
+      {
+        "id": "22222222-2222-4222-8222-222222222222",
+        "version": "1.0",
+        "status": "ACTIVE",
+        "basedOnVersionId": null,
+        "createdAt": "2026-10-01T09:00:00.000Z",
+        "activatedAt": "2026-10-01T10:00:00.000Z",
+        "documentCount": 1,
+        "readyDocumentCount": 1,
+        "chunkCount": 2
       }
     ],
-    "cascade": {
-      "documents": 0,
-      "chunks": 0,
-      "activationRecords": 0,
-      "preparationRuns": 0,
-      "ruleSetVersions": 0,
-      "ownedRuleSetRecords": 0,
-      "documentGraphRecords": 0,
-      "orphanedBlobs": 0
-    },
-    "versionCounts": {
-      "total": 1,
-      "byStatus": {
-        "DRAFT": 1,
-        "ACTIVE": 0,
-        "SUPERSEDED": 0,
-        "INVALID": 0
-      }
-    },
-    "sharedBlobs": {
-      "referencedBySurvivingDocuments": 0,
-      "eligibleForGarbageCollection": 0
-    },
-    "retention": {
-      "independentSnapshots": 1,
-      "snapshotsWillBePreserved": true,
-      "auditEvidenceWillBePreserved": true,
-      "retentionHold": false
-    },
-    "eligibility": {
-      "eligibleAtSnapshot": false,
-      "blockers": [
-        "PROTECTED_REFERENCE_EXISTS"
-      ]
-    }
-  },
-  "receipt": {
-    "sourceId": "11111111-1111-4111-8111-111111111111",
-    "deletionReceiptId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
-    "deletedVersionIds": [
-      "33333333-3333-4333-8333-333333333333"
-    ],
-    "deletedAt": "2026-11-28T00:00:01.000Z",
-    "retainedIndependentSnapshotCount": 1,
-    "retainedAuditEvidence": true,
-    "idempotentReplay": false
+    "canCreateVersion": false,
+    "openDraftVersionId": "33333333-3333-4333-8333-333333333333"
   }
 }

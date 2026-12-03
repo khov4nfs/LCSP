@@ -8,6 +8,7 @@ import { SourceReviewHandler } from "./source-review.handler.js";
 import { SourceReviewCommand } from "./source-review.command.js";
 import { canonicalClaimId } from "../../../domain/claim-inventory.js";
 import {
+  REFERENCE_ONLY_TARGET_REASON,
   SOURCE_REVIEW_ACTIONS as A,
   SOURCE_REVIEW_DISPOSITIONS as D,
   SOURCE_REVIEW_GAPS as G,
@@ -117,7 +118,15 @@ database("reference-only frontier on real PostgreSQL", () => {
         claims: [claim],
         identities: { [claim.claimId]: key },
         relations: [],
-        referenceAccounting: [],
+        // Account for the outgoing reference first so this test reaches the claim-anchor guard.
+        referenceAccounting: [
+          {
+            referenceId: seed.documentGraph.references[0].referenceId,
+            material: false,
+            relationIds: [],
+            nonMaterialReason: REFERENCE_ONLY_TARGET_REASON,
+          },
+        ],
       },
     });
     expect(result).toMatchObject({

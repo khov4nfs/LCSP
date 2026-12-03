@@ -4,7 +4,24 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { python, pythonPath, sha, workerKey } from "./compliance-rule-set-stack.mjs";
 
-/** Exercise upload, original download, the production parser and ingestion callbacks without inference. */
+/**
+ * Business purpose: Exercise direct corpus import and produce resumable ingestion evidence without inference.
+ *
+ * Business rules:
+ * - A disposable stack and an authenticated administrator are required; ingestion callbacks use the worker credential.
+ * - The library version is the durable import identity. Reuse the checkpoint on retry and verify original bytes before gathering evidence.
+ *
+ * Execution flow:
+ * 1. Read the checkpoint or start the library draft and record its version ID.
+ * 2. Upload each unprocessed document and verify its original download and parser output.
+ * 3. Submit the ingestion result, set document metadata, and complete each checkpoint entry.
+ *
+ * Failure cases:
+ * - HTTP, parser, digest, or provenance failures stop the import and leave any existing checkpoint available for inspection.
+ *
+ * Side effects:
+ * - Creates or reuses a draft, writes its documents and ingestion metadata, and persists evidence to the checkpoint file.
+ */
 export async function importDirectLegalSource(stack, token, corpus, evidence) {
   const request = async (method, route, body, worker = false, mediaType = "application/json") => {
     const response = await fetch(`${stack.base}${route}`, {
@@ -20,9 +37,9 @@ export async function importDirectLegalSource(stack, token, corpus, evidence) {
   let state;
   if (existsSync(checkpoint)) state = JSON.parse(readFileSync(checkpoint));
   else {
-    const source = await request("POST", "/admin/legal-sources", { name: "LCSP-360 official eight-document acceptance corpus" });
-    const version = await request("POST", `/admin/legal-sources/${source.id}/versions`, {});
-    state = { sourceId: source.id, versionId: version.id, documents: [], pending: null };
+    // An interrupted first request can return the same open draft. The version ID is enough to resume uploads.
+    const version = await request("POST", "/admin/legal-source-versions", {});
+    state = { versionId: version.id, documents: [], pending: null };
     writeFileSync(checkpoint, JSON.stringify(state, null, 2));
   }
   const versionId = state.versionId;

@@ -8,11 +8,6 @@ import {
 import { z } from "zod";
 
 const messages = {
-  nameRequired: "pages.legalSources.validation.nameRequired",
-  nameTooLong: "pages.legalSources.validation.nameTooLong",
-  slugInvalid: "pages.legalSources.validation.slugInvalid",
-  slugTooLong: "pages.legalSources.validation.slugTooLong",
-  descriptionTooLong: "pages.legalSources.validation.descriptionTooLong",
   titleTooLong: "pages.legalSources.validation.titleTooLong",
   urlRequired: "pages.legalSources.validation.urlRequired",
   urlTooLong: "pages.legalSources.validation.urlTooLong",
@@ -24,17 +19,6 @@ const messages = {
   requestInvalid: "pages.legalSources.errors.requestInvalid",
 } as const;
 
-const nameSchema = z
-  .string()
-  .trim()
-  .min(1, messages.nameRequired)
-  .max(LEGAL_SOURCE_LIMITS.maxNameLength, messages.nameTooLong);
-const descriptionSchema = z
-  .string()
-  .trim()
-  .max(LEGAL_SOURCE_LIMITS.maxDescriptionLength, messages.descriptionTooLong)
-  .transform((value) => (value === "" ? undefined : value))
-  .optional();
 const titleSchema = z
   .string()
   .trim()
@@ -78,28 +62,6 @@ const provisionStatusesFieldSchema = z.string().transform((value, context) => {
     return undefined;
   }
   return result.data;
-});
-
-export const createLegalSourceFormSchema = z.object({
-  name: nameSchema,
-  slug: z
-    .string()
-    .trim()
-    .max(64, messages.slugTooLong)
-    .refine(
-      (value) =>
-        value === "" ||
-        (value.length >= 3 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value)),
-      messages.slugInvalid,
-    )
-    .transform((value) => (value === "" ? undefined : value))
-    .optional(),
-  description: descriptionSchema,
-});
-
-export const updateLegalSourceFormSchema = z.object({
-  name: nameSchema,
-  description: descriptionSchema,
 });
 
 export const startLegalSourceVersionFormSchema = z.object({

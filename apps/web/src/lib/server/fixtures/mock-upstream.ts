@@ -421,19 +421,15 @@ export async function getMockUpstreamResponse(
     return okResult(billingData);
   }
 
-  // 5. Admin Legal Sources
-  if (pathname === "/admin/legal-sources") {
-    const legalSourceMock = await readMockJson<{
-      list: { items: unknown[] };
-    }>("legal-source-management.json");
-    return okResult(legalSourceMock.list);
-  }
-
-  if (pathname.startsWith("/admin/legal-sources/")) {
-    const legalSourceMock = await readMockJson<{ source: unknown }>(
+  // 5. Admin Legal Source Versions (the single legal library)
+  if (
+    pathname === "/admin/legal-source-versions" &&
+    (init.method ?? "GET") === "GET"
+  ) {
+    const legalSourceMock = await readMockJson<{ versionList: unknown }>(
       "legal-source-management.json",
     );
-    return okResult(legalSourceMock.source);
+    return okResult(legalSourceMock.versionList);
   }
 
   // 6. Admin Compliance Rule Sets

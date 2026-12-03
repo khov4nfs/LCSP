@@ -132,3 +132,13 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Context / Symptom**: A grounded Rule–Requirement pair could pass while citing only one of multiple pinned requirement sources, or repeating a reference.
 - **Root Cause**: The selected semantic verifier checked subset membership and collapsed duplicates into a set; the separate requirement coverage check did not guarantee complete pair-level citations.
 - **Resolution & Invariant**: Every grounded pair must independently cite the full distinct source set of its requirement, including material conditions and exceptions. Reject duplicates and foreign references; retain the existing non-assessable path. A provider-free reproduction of the fetched function failed both negative controls and passed all three cases after the change. Full repository CI and legal semantic review are separate gates.
+
+### [2026-12-03] [LEGAL-SOURCE/DRAFT-CONFLICT] Recover Only Known Draft Constraints
+- **Context / Symptom**: Draft creation could return an open draft after a Prisma uniqueness error from the audit write.
+- **Root Cause**: The recovery path treated every `P2002` in the transaction as a competing draft insert. With the PostgreSQL Prisma 7 adapter, a version-label collision identifies its index in `meta.driverAdapterError.cause.constraint.index`.
+- **Resolution & Invariant**: Re-read the committed draft only after a conflict on the version label or the single-draft index. Keep audit and draft creation atomic, propagate unrelated uniqueness errors, and verify both legitimate recovery and audit rollback.
+
+### [2026-12-03] [DATABASE/MIGRATION-TARGET] Verify the Target Before Applying a Migration
+- **Context / Symptom**: A disposable verification command applied the single legal library migration to the development database, dropping its source parent and deletion receipt tables.
+- **Root Cause**: `prisma migrate deploy` followed a fixture edit without an explicit test `DATABASE_URL`, so Prisma loaded the development datasource from local configuration.
+- **Resolution & Invariant**: Put the disposable URL, port, and database name in the same command as `assert-disposable-database.mjs`; chain Prisma only after the guard succeeds. Check the target Prisma reports and retain it with the migration evidence.

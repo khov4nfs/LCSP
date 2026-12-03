@@ -74,16 +74,24 @@ database("reference-only document mutation on disposable PostgreSQL", () => {
     await prisma.$disconnect();
   });
   async function seed() {
-    const source = await management.createSource({
-      actorId,
-      correlationId: randomUUID(),
-      request: { name: `corpus-${randomUUID()}` },
+    // Each scenario needs its own empty DRAFT. The library keeps one open draft, so earlier drafts are
+    // retired first, and the row is inserted directly because a created draft would copy the newest
+    // retired version's documents.
+    await prisma.legalSourceVersion.updateMany({
+      where: { status: LegalSourceLifecycleStatus.DRAFT },
+      // Park prior synthetic corpora as historical fixtures before this scenario opens its draft.
+      data: {
+        status: LegalSourceLifecycleStatus.SUPERSEDED,
+        activatedAt: new Date(),
+      },
     });
-    const version = await management.createVersion({
-      sourceId: source.id,
-      actorId,
-      correlationId: randomUUID(),
-      request: {},
+    const version = await prisma.legalSourceVersion.create({
+      data: {
+        version: `corpus-${randomUUID()}`,
+        status: LegalSourceLifecycleStatus.DRAFT,
+        sourceManifest: { managed: true, reviewRequired: false },
+        createdBy: actorId,
+      },
     });
     const document = await prisma.legalSourceDocument.create({
       data: {
@@ -95,7 +103,7 @@ database("reference-only document mutation on disposable PostgreSQL", () => {
         sourceEffectStatus: "EFFECTIVE",
       },
     });
-    return { source, version, document };
+    return { version, document };
   }
   const set = (
     versionId: string,
@@ -114,11 +122,7 @@ database("reference-only document mutation on disposable PostgreSQL", () => {
     const { version, document } = await seed();
     expect(document.corpusRole).toBe(LegalSourceDocumentCorpusRole.OPERATIVE);
     const correlationId = randomUUID();
-    const controller = new LegalSourceAdminController(
-      management,
-      documents,
-      {} as never,
-    );
+    const controller = new LegalSourceAdminController(management, documents);
     const req = {
       rbacContext: { userId: actorId },
       correlationId,
@@ -269,7 +273,7 @@ database("reference-only document mutation on disposable PostgreSQL", () => {
   });
 
   it("copies the role into a new version, retaining all document content", async () => {
-    const { source, version, document } = await seed();
+    const { version, document } = await seed();
     const content = "Retained reference provision";
     await prisma.legalDocumentChunk.create({
       data: {
@@ -289,8 +293,7 @@ database("reference-only document mutation on disposable PostgreSQL", () => {
       where: { id: version.id },
       data: { status: LegalSourceLifecycleStatus.SUPERSEDED },
     });
-    const copy = await management.createVersion({
-      sourceId: source.id,
+    const copy = await management.createNextVersion({
       actorId,
       correlationId: randomUUID(),
       request: { basedOnVersionId: version.id },

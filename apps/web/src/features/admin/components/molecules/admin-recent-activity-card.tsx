@@ -93,7 +93,7 @@ export function AdminRecentActivityCard({
       case ADMIN_OVERVIEW_ACTION_KEYS.invitedUser:
         return { label: "View user", href: "/admin/users" };
       case ADMIN_OVERVIEW_ACTION_KEYS.activatedLegalSource:
-        return { label: "View source", href: "/admin/legal-sources" };
+        return { label: "View source", href: "/admin/legal-source-versions" };
       default:
         return { label: "View event", href: "/admin/overview" };
     }
@@ -187,11 +187,11 @@ export function AdminRecentActivityCard({
         ) : (
           <div>
             {/* Table Header (#1711:9049) */}
-            <div className="flex min-h-[38px] items-center bg-[#E8EEF3] px-4 text-xs font-semibold text-[#435367]">
-              <div className="w-[280px] shrink-0">Assessment / event</div>
-              <div className="w-[180px] shrink-0">Area</div>
-              <div className="w-[160px] shrink-0">Status</div>
-              <div className="w-[170px] shrink-0">Updated</div>
+            <div className="flex min-h-9.5 items-center bg-[#E8EEF3] px-4 text-xs font-semibold text-[#435367]">
+              <div className="w-70 shrink-0">Assessment / event</div>
+              <div className="w-45 shrink-0">Area</div>
+              <div className="w-40 shrink-0">Status</div>
+              <div className="w-42.5 shrink-0">Updated</div>
               <div className="flex-1 text-right">Next action</div>
             </div>
 

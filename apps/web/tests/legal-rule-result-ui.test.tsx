@@ -8,7 +8,6 @@ import {
   LegalRuleResultRevision,
   LegalRuleRunActivity,
 } from "../src/features/admin/components/molecules/legal-rule-catalog-result.tsx";
-import { LegalSourceListCard } from "../src/features/admin/components/molecules/legal-source-list-card.tsx";
 import { LegalProvisionHeading } from "../src/features/admin/components/molecules/legal-provision-heading.tsx";
 import {
   formatLegalProvisions,
@@ -283,94 +282,6 @@ test("LegalRuleRunActivity renders flat, clean timeline without nested disclaime
     detailsElements.length,
     0,
     "LegalRuleRunActivity must not contain nested <details> elements",
-  );
-});
-
-test("LegalSourceListCard suppresses duplicate active status when latest version equals active version", () => {
-  setAppLocale("vi");
-
-  const activeVersionSummary = {
-    id: "ver-1111",
-    version: "law-set.v1",
-    status: "ACTIVE" as const,
-    basedOnVersionId: null,
-    createdAt: "2026-11-18T10:00:00Z",
-    activatedAt: "2026-11-18T10:00:00Z",
-    documentCount: 9,
-    readyDocumentCount: 9,
-    chunkCount: 150,
-  };
-
-  const sourceWithSameLatest = {
-    id: "src-1111",
-    slug: "law-set",
-    name: "Luật an ninh mạng",
-    description: null,
-    createdAt: "2026-11-18T10:00:00Z",
-    versionCount: 1,
-    activeVersion: activeVersionSummary,
-    latestVersion: activeVersionSummary,
-  };
-
-  const container = render(
-    React.createElement(LegalSourceListCard, {
-      source: sourceWithSameLatest,
-    }),
-  );
-
-  const text = container.textContent ?? "";
-
-  assert.ok(!text.includes(sourceWithSameLatest.id));
-  assert.ok(!text.split("\n").some((line) => line.trim() === sourceWithSameLatest.slug));
-  // Must render the active version badge
-  assert.equal(
-    text.includes("Đang hoạt động v1"),
-    true,
-    "Must show active version badge",
-  );
-
-  // Must NOT repeat 'Mới nhất v1 · Đang hoạt động'
-  assert.equal(
-    text.includes("Mới nhất v1"),
-    false,
-    "Must not duplicate latest status when identical to active version",
-  );
-
-  // Case 2: latestVersion is different (e.g. newer DRAFT)
-  const draftVersionSummary = {
-    id: "ver-2222",
-    version: "law-set.v2",
-    status: "DRAFT" as const,
-    basedOnVersionId: "ver-1111",
-    createdAt: "2026-11-18T12:00:00Z",
-    activatedAt: null,
-    documentCount: 2,
-    readyDocumentCount: 0,
-    chunkCount: 10,
-  };
-
-  const sourceWithNewerDraft = {
-    ...sourceWithSameLatest,
-    versionCount: 2,
-    latestVersion: draftVersionSummary,
-  };
-
-  const container2 = render(
-    React.createElement(LegalSourceListCard, {
-      source: sourceWithNewerDraft,
-    }),
-  );
-
-  const text2 = container2.textContent ?? "";
-  assert.equal(
-    text2.includes("Đang hoạt động v1"),
-    true,
-    "Must show active version",
-  );
-  assert.equal(
-    text2.includes("Mới nhất v2"),
-    true,
-    "Must show newer distinct draft version",
   );
 });
 

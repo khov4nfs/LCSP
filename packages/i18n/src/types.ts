@@ -3401,7 +3401,7 @@ export type PagesMessages = {
     effectiveDateLabel: string;
     chunkCountLabel: string;
     activeVersionLabel: string;
-    sourceNameLabel: string;
+    versionEyebrow: string;
     originalViewerTitle: string;
     openOriginal: string;
     documentUnavailableTitle: string;
@@ -3432,35 +3432,10 @@ export type PagesMessages = {
     noMatchingDocuments: string;
   };
   legalSources: {
-    metadataTitle: string;
-    metadataDescription: string;
-    listTitle: string;
-    listDescription: string;
-    createSource: string;
-    createSourceTitle: string;
-    createSourceDescription: string;
-    nameLabel: string;
-    namePlaceholder: string;
-    slugLabel: string;
-    slugPlaceholder: string;
-    descriptionLabel: string;
-    descriptionPlaceholder: string;
     cancel: string;
-    submit: string;
-    submitting: string;
-    saveChanges: string;
-    saving: string;
     loadFailed: string;
     actionFailed: string;
     tryAgain: string;
-    emptyTitle: string;
-    emptyDescription: string;
-    activeVersion: string;
-    // Metric card context and search input placeholder on the Legal Sources admin page.
-    activeVersionLabel: string;
-    searchPlaceholder: string;
-    noActiveVersion: string;
-    latestVersion: string;
     noVersions: string;
     versionsTitle: string;
     versionLabel: string;
@@ -3476,9 +3451,21 @@ export type PagesMessages = {
     startVersionTitle: string;
     startVersionDescription: string;
     basedOnVersionLabel: string;
-    latestVersionOption: string;
-    noEarlierVersion: string;
+    startFromActiveVersion: string;
+    startFromSupersededVersion: string;
+    startVersionEmptyHint: string;
     startingVersion: string;
+    versionListMetadataTitle: string;
+    versionListMetadataDescription: string;
+    versionListTitle: string;
+    versionListDescription: string;
+    versionListLoadFailed: string;
+    versionListEmptyTitle: string;
+    versionListEmptyDescription: string;
+    versionListLink: string;
+    versionHeading: string;
+    startFirstVersion: string;
+    draftAlreadyOpen: string;
     activeActionDuty: string;
     activeActionProhibition: string;
     activeActionPermission: string;
@@ -3499,8 +3486,6 @@ export type PagesMessages = {
     versionIdLabel: string;
     copyVersionId: string;
     versionIdCopied: string;
-    sourceLabel: string;
-    sourceLink: string;
     indexLabel: string;
     indexValid: string;
     indexInvalid: string;
@@ -3564,34 +3549,6 @@ export type PagesMessages = {
     submittingDocument: string;
     copySha256: string;
     copySuccess: string;
-    permanentDelete: string;
-    permanentDeleteTitle: string;
-    permanentDeleteDescription: string;
-    loadingDeletionImpact: string;
-    deletionImpactFailed: string;
-    deletionCascadeSummary: string;
-    deletionBlockers: string;
-    confirmSourceSlug: string;
-    deleteSlugMismatch: string;
-    deletionReason: string;
-    deletionReasonText: string;
-    deletionReasonRequired: string;
-    deletingSource: string;
-    confirmPermanentDelete: string;
-    deletionReasons: {
-      duplicateSource: string;
-      sourceScopeRetired: string;
-      developmentDataCleanup: string;
-      other: string;
-    };
-    deletionBlockerLabels: {
-      CATALOG_REFERENCE_EXISTS: string;
-      PROTECTED_REFERENCE_EXISTS: string;
-      NONTERMINAL_WORK_EXISTS: string;
-      UNSETTLED_INGESTION_EXISTS: string;
-      UNSETTLED_OUTBOX_EXISTS: string;
-      RETENTION_HOLD_EXISTS: string;
-    };
     statuses: {
       DRAFT: string;
       ACTIVE: string;
@@ -3666,7 +3623,6 @@ export type PagesMessages = {
     errors: {
       requestFailed: string;
       requestInvalid: string;
-      slugTaken: string;
       sourceNotFound: string;
       versionImmutable: string;
       versionNotReady: string;
@@ -3679,10 +3635,6 @@ export type PagesMessages = {
       documentNotRetryable: string;
       documentNotFound: string;
       importFetchFailed: string;
-      deletionBlocked: string;
-      deletionImpactStale: string;
-      deletionConfirmationMismatch: string;
-      deletionIdempotencyConflict: string;
       importUrlRejected: {
         generic: string;
         INVALID_URL: string;
@@ -3703,11 +3655,6 @@ export type PagesMessages = {
       };
     };
     validation: {
-      nameRequired: string;
-      nameTooLong: string;
-      slugInvalid: string;
-      slugTooLong: string;
-      descriptionTooLong: string;
       titleTooLong: string;
       urlRequired: string;
       urlTooLong: string;
