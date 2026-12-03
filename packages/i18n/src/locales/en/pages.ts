@@ -507,6 +507,7 @@ export const enPages = {
     confirmPrepare: "Prepare",
     prepareNewVersion: "Prepare new version",
     viewResult: "View result",
+    viewByGroup: "View by group",
     confirmReplaceTitle: "Prepare a new rule set version?",
     confirmReplaceDescription:
       "Create a new rule set version from the current Legal Source Version. The current active version stays in use until the new version validates and activates, then it is superseded. This may consume model quota.",
@@ -663,6 +664,18 @@ export const enPages = {
       RUNTIME_ERROR: "Runtime error",
       NO_OPERATIVE_OBLIGATIONS:
         "The completed source review identifies no operative obligation, so no rule set was created",
+    },
+    groups: {
+      title: "Rules by group",
+      description:
+        "Assessment rules of this rule set, arranged by the main group declared when they were imported.",
+      backToResult: "Back to rule set result",
+      summary: "Rules per group",
+      ruleCount: "Rules: {count}",
+      ungrouped: "Ungrouped",
+      ungroupedHelp:
+        "These rules declare no main group, for example because the rule set was activated before groups were supported. Import the rules again with a grouped file and activate them to assign groups.",
+      empty: "This rule set has no assessment rules.",
     },
     result: {
       title: "Rule set result",

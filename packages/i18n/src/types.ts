@@ -504,6 +504,7 @@ export type PagesMessages = {
     confirmCancel: string;
     prepareNewVersion: string;
     viewResult: string;
+    viewByGroup: string;
     confirmReplaceTitle: string;
     confirmReplaceDescription: string;
     confirmReplace: string;
@@ -634,6 +635,16 @@ export type PagesMessages = {
       SOURCE_VERSION_UNAVAILABLE: string;
       RUNTIME_ERROR: string;
       NO_OPERATIVE_OBLIGATIONS: string;
+    };
+    groups: {
+      title: string;
+      description: string;
+      backToResult: string;
+      summary: string;
+      ruleCount: string;
+      ungrouped: string;
+      ungroupedHelp: string;
+      empty: string;
     };
     result: {
       title: string;

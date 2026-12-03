@@ -505,6 +505,7 @@ export const viPages = {
     confirmPrepare: "Chuẩn bị",
     prepareNewVersion: "Chuẩn bị phiên bản mới",
     viewResult: "Xem kết quả",
+    viewByGroup: "Xem theo nhóm",
     confirmReplaceTitle: "Chuẩn bị phiên bản bộ quy tắc mới?",
     confirmReplaceDescription:
       "Tạo phiên bản bộ quy tắc mới từ Phiên bản nguồn pháp lý hiện tại. Phiên bản đang hoạt động tiếp tục được sử dụng cho đến khi phiên bản mới vượt qua kiểm tra và được kích hoạt; sau đó phiên bản cũ sẽ được thay thế. Thao tác này có thể tiêu thụ hạn mức mô hình.",
@@ -668,6 +669,18 @@ export const viPages = {
       RUNTIME_ERROR: "Lỗi thực thi",
       NO_OPERATIVE_OBLIGATIONS:
         "Quá trình rà soát nguồn hoàn tất không xác định nghĩa vụ có tính thi hành nên không tạo bộ quy tắc",
+    },
+    groups: {
+      title: "Quy tắc theo nhóm",
+      description:
+        "Các quy tắc đánh giá của bộ quy tắc này, xếp theo nhóm chính được khai báo khi import.",
+      backToResult: "Quay lại kết quả bộ quy tắc",
+      summary: "Số quy tắc theo nhóm",
+      ruleCount: "Số quy tắc: {count}",
+      ungrouped: "Chưa gán nhóm",
+      ungroupedHelp:
+        "Các quy tắc này không khai báo nhóm chính, ví dụ do bộ quy tắc được kích hoạt trước khi hỗ trợ nhóm. Hãy import lại bằng file có nhóm rồi kích hoạt để gán nhóm.",
+      empty: "Bộ quy tắc này chưa có quy tắc đánh giá nào.",
     },
     result: {
       title: "Kết quả bộ quy tắc",
