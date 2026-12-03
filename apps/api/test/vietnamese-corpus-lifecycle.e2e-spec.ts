@@ -1,5 +1,8 @@
 import { ASSESSMENT_LIFECYCLE_STATES } from "@lcsp/contracts/assessment";
-import type { AssessmentDetail } from "@lcsp/contracts/assessment-domain";
+import {
+  RULE_CATALOG_GROUP_IDS,
+  type AssessmentDetail,
+} from "@lcsp/contracts/assessment-domain";
 import { AUTH_USER_ROLES } from "@lcsp/contracts/auth";
 import {
   LEGAL_OPERATIVE_MODALITIES,
@@ -363,6 +366,7 @@ describe("Official Vietnamese Corpus End-to-End Lifecycle (e2e) [LCSP-424]", () 
           assessmentRuleId: `${inScopeRuleId}:ar-1`,
           concept:
             "Kiểm tra tiêu chí chất lượng và cơ chế kiểm thử, kiểm định nội bộ",
+          mainGroup: RULE_CATALOG_GROUP_IDS.AI_RISK_MANAGEMENT_ASSURANCE,
           legalRequirementIds: [`${inScopeRuleId}:req-1`],
           criteria: [
             {

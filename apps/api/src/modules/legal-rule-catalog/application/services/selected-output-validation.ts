@@ -118,9 +118,10 @@ export function normalizeImportItem(
  * Business rules:
  * - Only a SUCCEEDED current result built from the same pinned input counts as identical.
  * - Identity is the legal material of the result (source, obligations, context, criteria and evidence), the same projection reviewers approve. Search hints and non-normative analysis never make a result different, so a Preparation run and an import of the same rule replace each other without noise revisions.
+ * - A declared main group is presentation metadata outside the legal-material key; a different declared group still counts as a change so re-importing a corrected group records a new revision. An output that declares no group never changes the stored group.
  * Execution flow:
  * 1. Compare the current result's input fingerprint and run state.
- * 2. Parse the stored output and compare its material key with the incoming output's.
+ * 2. Parse the stored output, compare the declared main groups, then compare its material key with the incoming output's.
  * Failure cases:
  * - No current result, a different input, a non-succeeded run, an unreadable stored output or different legal material is not identical.
  * Side effects:
@@ -144,8 +145,22 @@ export function isIdenticalCurrentResult(
   )
     return false;
   const stored = preparationRuleOutputSchema.safeParse(last.output);
+  if (!stored.success) return false;
+  // The scope key ignores presentation metadata, so a declared main group is compared on its own:
+  // an output that declares a different group is a real change, one that declares none keeps the stored group.
+  const storedGroups = new Map(
+    stored.data.assessmentRules.map((rule) => [
+      rule.assessmentRuleId,
+      rule.mainGroup,
+    ]),
+  );
+  const sameDeclaredGroups = output.assessmentRules.every(
+    (rule) =>
+      rule.mainGroup === undefined ||
+      storedGroups.get(rule.assessmentRuleId) === rule.mainGroup,
+  );
   return (
-    stored.success &&
+    sameDeclaredGroups &&
     selectedScopeKey(input, stored.data) === selectedScopeKey(input, output)
   );
 }

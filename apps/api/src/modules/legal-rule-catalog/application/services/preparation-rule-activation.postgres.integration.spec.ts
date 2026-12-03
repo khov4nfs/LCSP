@@ -25,6 +25,7 @@ import {
 } from "@lcsp/contracts/legal-rule-catalog";
 import { afterAll, beforeAll, describe, expect, it, jest } from "@jest/globals";
 import { LEGAL_SOURCE_ERROR_CODES } from "@lcsp/contracts/legal-source";
+import { RULE_CATALOG_GROUP_IDS } from "@lcsp/contracts/assessment-domain";
 
 import { LegalDocumentGraphService } from "../../../legal-source/application/services/legal-document-graph.service.js";
 import { AssessmentRuntimePreparation } from "../../../assessment/application/services/assessment-runtime-preparation.service.js";
@@ -461,6 +462,7 @@ describeDatabase(
               assessmentRuleId: rule.assessmentRuleId,
               legalRequirementIds: rule.legalRequirementIds,
               concept: rule.concept,
+              mainGroup: RULE_CATALOG_GROUP_IDS.AI_RISK_MANAGEMENT_ASSURANCE,
               criteria: rule.criteria.map((criterion) => ({
                 criterionId: criterion.criterionId,
                 legalRequirementIds: criterion.legalRequirementIds,
