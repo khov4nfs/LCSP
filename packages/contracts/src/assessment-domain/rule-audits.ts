@@ -137,6 +137,9 @@ export const ruleAuditCatalogSchema = z.strictObject({
       membership: ruleCatalogMembershipSchema.nullable().default(null),
       concept: z.string().min(1),
       summary: z.string().min(1),
+      // Older catalog responses can omit context while the backend is upgraded.
+      qualifiers: z.array(z.string()).optional(),
+      investigationGoals: z.array(z.string()).optional(),
       legalRequirements: z.array(
         z.strictObject({
           legalRequirementId: z.string().min(1),

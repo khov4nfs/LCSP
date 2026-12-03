@@ -5323,11 +5323,11 @@ export const enPages = {
     },
     overview: {
       resultsTitle: "Assessment results",
-      resultsRatio: "{ready} of {total} rules have a compliance result",
+      resultsRatio: "{ready} of {total} rules have an assessment result",
       resultsReadyLabel: "results ready",
       compliantSummary: "{compliant} compliant · {nonCompliant} non-compliant",
       pendingSummary:
-        "{needsInfo} needs information · {notRequested} not requested",
+        "{needsInfo} needs information · {notRequested} without a result",
       reviewFindings: "Review findings",
       attentionTitle: "Attention required",
       attentionBlocking:
@@ -5352,7 +5352,7 @@ export const enPages = {
       evidenceCount: "{count} items",
       evidenceCountOne: "1 item",
       missingEvidence: "Missing evidence",
-      applicableRulesTitle: "Applicable rules",
+      applicableRulesTitle: "Rules with results",
       shownOfTotal: "Showing {shown} of {total} findings",
       searchFindingsPlaceholder: "Search findings…",
       filterFindingsHint: "Filter by rule or outcome.",
@@ -5371,7 +5371,7 @@ export const enPages = {
       detailViewSource: "View source ›",
       viewEvidence: "View evidence",
       openLegalSource: "Open legal source",
-      scopeBannerLabel: "rules with a compliance result",
+      scopeBannerLabel: "rules with an assessment result",
       scopeBannerAria: "Assessment scope",
     },
     source: {
@@ -5423,6 +5423,12 @@ export const enPages = {
         "The assessment will surface questions here only when a business fact is missing.",
     },
     selectedAudit: {
+      pendingResults: "No result yet",
+      noRepositoryEvidence: "No repository evidence",
+      otherResults: "Other results",
+      // Context shown alongside each current rule run.
+      qualifiers: "Qualifiers",
+      investigationGoals: "Investigation goals",
       title: "Select rules to evaluate",
       subtitle:
         "Choose legal requirements to assess independently. Existing findings stay until a new result is ready.",

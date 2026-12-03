@@ -3,12 +3,15 @@ import type {
   RuleAuditProgressState,
 } from "./rule-selection.types";
 
+export type LegalReferenceLink = { label: string; href?: string };
+
 /** One selectable legal-requirement row of the rule selection table (Figma `LCSP Data / Selectable rule row`). */
 export interface SelectableRuleItem {
   assessmentRuleId: string;
   concept: string;
   /** Legal reference column text (document and locator, or the requirement title). */
   legalReference: string;
+  legalReferences?: readonly LegalReferenceLink[];
   progress: RuleAuditProgressState;
   /** Previous result badge: the verdict the rule held before this audit, or why it has none. */
   previousResult: PreviousResultKind;

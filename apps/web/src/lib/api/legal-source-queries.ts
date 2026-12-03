@@ -409,14 +409,17 @@ export function useLegalSourceChunkPageQuery(input: {
   documentRowId: string;
   page: number;
   pageSize: number;
+  locator?: string;
 }) {
   const query = legalSourceChunkQuerySchema.parse({
     page: input.page,
     pageSize: input.pageSize,
+    locator: input.locator,
   });
   const search = new URLSearchParams({
     page: String(query.page),
     pageSize: String(query.pageSize),
+    ...(query.locator ? { locator: query.locator } : {}),
   });
   return useQuery({
     queryKey: [
@@ -426,7 +429,10 @@ export function useLegalSourceChunkPageQuery(input: {
       ),
       query.page,
       query.pageSize,
+      // A hierarchy lookup must never reuse an unfiltered chunk page.
+      query.locator ?? null,
     ],
+    enabled: Boolean(input.versionId && input.documentRowId),
     /**
      * Business purpose: Fetch one persisted chunk page for the selected admin version and document.
      *

@@ -26,6 +26,8 @@ import { LEGAL_SOURCE_ERROR_CODES } from "@lcsp/contracts/legal-source";
 import { LEGAL_LIBRARY_CHUNK_PAGE_SIZES } from "../../config/legal-library.config";
 import { ProvisionSearch } from "../molecules/provision-search";
 
+import { PinnedProvisionContext } from "../molecules/pinned-provision-context";
+
 const t = (key: string) => resolveAppMessage(key as MessageKey);
 
 export function LegalDocumentReaderPage(props: {
@@ -297,7 +299,12 @@ function LegalDocumentReader({
                   >
                     <CardContent className="flex flex-col gap-4">
                       {/* Rationale ("Why"): Hide redundant Provision/Page range metadata row from reader cards while keeping hierarchy or a safe semantic locator fallback when hierarchy is empty. */}
-                      {Object.values(chunk.hierarchy).some(isDisplayValue) ? (
+                      {isHighlighted && assessmentId ? (
+                        <>
+                          <PinnedProvisionContext assessmentId={assessmentId} documentRowId={documentRowId} locator={chunk.locator} />
+                          <h3 className="font-semibold">{formatHumanReadableLocator(chunk.locator.split("::").at(-1) ?? chunk.locator)}</h3>
+                        </>
+                      ) : Object.values(chunk.hierarchy).some(isDisplayValue) ? (
                         <div>
                           <p className="text-sm text-muted-foreground">
                             {t("pages.legalLibrary.hierarchyLabel")}

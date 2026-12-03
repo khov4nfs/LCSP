@@ -345,6 +345,8 @@ export type UpdateLegalSourceDocumentEffect = z.infer<
 >;
 
 export const legalSourceChunkQuerySchema = z.strictObject({
+  // An exact locator narrows the read within the already authorized document.
+  locator: z.string().trim().min(1).max(512).optional(),
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce
     .number()

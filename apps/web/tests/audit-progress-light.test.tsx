@@ -56,6 +56,24 @@ test("progress shows the current run directly without a second tab list", () => 
   assert.equal(byText(view, "button", "View progress"), null);
 });
 
+test("current run cards show published context and link to the pinned provision", () => {
+  const href = "/laws/doc?locator=art-7%3A%3Acl-5&assessmentId=assessment";
+  const view = mount({
+    currentRunOnly: true,
+    requestStatus: RULE_AUDIT_STATUSES.RUNNING,
+    items: [READY, {
+      ...RUNNING,
+      legalReferences: [{ label: "Article 7, Clause 5", href }],
+      qualifiers: ["Mandatory information"],
+      investigationGoals: ["Inspect public disclosures"],
+    }],
+  });
+  assert.match(view.querySelector('[role="status"]')?.textContent ?? "", /Running · 1 \/ 2/);
+  assert.match(view.textContent ?? "", /Mandatory information/);
+  assert.match(view.textContent ?? "", /Inspect public disclosures/);
+  assert.equal(byText<HTMLAnchorElement>(view, "a", "Article 7, Clause 5")?.getAttribute("href"), href);
+});
+
 test("deriveAuditRunState: complete beats paused, paused beats failure, failure beats waiting beats running", () => {
   assert.equal(deriveAuditRunState([READY], true), AUDIT_RUN_STATES.COMPLETE);
   assert.equal(deriveAuditRunState([READY, FAILED], true), AUDIT_RUN_STATES.PAUSED);

@@ -377,6 +377,17 @@ test("Stop: RUNNING -> PAUSED ends the animation, adds a quiet notice, and Conti
   assert.equal(work(continued.turns).at(-1)?.running, true);
 });
 
+test("findings include the current accepted decision even without a decision event", () => {
+  const projection = projectConversation({
+    assessmentId: ASSESSMENT_ID,
+    events: [],
+    detail: detail({ lifecycle: LIFE.ACTIVE, decisions: true }),
+    requests: [],
+    repository: REPOSITORY,
+  });
+  assert.equal(projection.findings?.[0]?.concept, "Notice retention");
+});
+
 test("an accepted decision becomes assistant output with its readable rule name", () => {
   const projection = projectConversation({
     assessmentId: ASSESSMENT_ID,

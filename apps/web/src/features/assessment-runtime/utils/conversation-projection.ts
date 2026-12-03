@@ -4,6 +4,7 @@ import {
   ARTIFACT_LIFECYCLE_STATES,
   ASSESSMENT_ACTIVITY_OUTCOMES,
   ASSESSMENT_LIFECYCLE_STATES,
+  DECISION_RESOLUTION_STATES,
   HUMAN_RESOLUTION_REQUEST_STATUSES,
   RULE_DECISION_APPLICABILITIES,
   RULE_DECISION_COMPLIANCE_OUTCOMES,
@@ -28,6 +29,7 @@ import {
   type ConversationInput,
   type ConversationNoticeKind,
   type ConversationProjection,
+  type DecisionTurn,
   type ConversationTurn,
   type TechnicalEvent,
   type UsageTotals,
@@ -192,7 +194,7 @@ function attachRuleConcepts(
  * 2. Initialize work tracking and sort pending human answers.
  * 3. Process events chronologically, flushing answers and creating question, work, notice, and decision turns.
  * 4. Append opening, completion, and outstanding question turns as needed.
- * 5. Return immutable ConversationProjection with followKey and openRequestId.
+ * 5. Project current findings from accepted decisions in coverage, even when their events are outside the timeline window.
  *
  * Failure cases:
  * - Missing or malformed events are handled gracefully via fallback turns.
@@ -615,8 +617,26 @@ export function projectConversation(
   }
   // Resolve rule concepts last so every work turn's technical events are already built.
   attachRuleConcepts(turns, concepts);
+  // A persisted current decision can be available before its event is in the client's timeline.
+  const findings = (detail?.case?.coverage ?? []).flatMap((row): DecisionTurn[] => {
+    const record = decisions.get(row.currentDecisionId ?? "");
+    if (row.resolutionState === DECISION_RESOLUTION_STATES.INVALIDATED ||
+        record?.state !== ASSESSMENT_DECISION_RECORD_STATES.ACCEPTED ||
+        record.assessmentRuleId !== row.assessmentRuleId) return [];
+    return [{
+      kind: CONVERSATION_TURN_KINDS.DECISION,
+      id: `decision:${record.decisionId}`,
+      sequence: lastSequence,
+      at: record.createdAt,
+      decisionId: record.decisionId,
+      assessmentRuleId: row.assessmentRuleId,
+      concept: row.concept,
+      record,
+    }];
+  });
   return {
     turns,
+    findings,
     running,
     openRequestId: openRequest?.requestId ?? null,
     followKey: [

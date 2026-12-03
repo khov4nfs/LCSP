@@ -67,6 +67,7 @@ import {
   clearGroupMembers,
   filterRules,
   legalReferenceLabels,
+  legalReferenceLinks,
   selectGroupMembers,
   selectableRuleIds,
   toggleMatchingSelection,
@@ -457,6 +458,7 @@ export function RuleAuditPicker({
     assessmentRuleId: rule.assessmentRuleId,
     concept: rule.concept,
     legalReference: legalReferenceLabels(rule).join("; "),
+    legalReferences: legalReferenceLinks(rule, assessmentId),
     progress: rule.progress,
     previousResult: previousResultOf(rule),
     evidenceCount: rule.evidenceCount,
@@ -683,6 +685,10 @@ export function RuleAuditPicker({
                   assessmentRuleId: item.assessmentRuleId,
                   concept:
                     catalogRule?.concept ?? copy("decision.missingRuleTitle"),
+                  // Context follows the pinned rule throughout the run, including while it is queued.
+                  legalReferences: catalogRule ? legalReferenceLinks(catalogRule, assessmentId) : [],
+                  qualifiers: catalogRule?.qualifiers,
+                  investigationGoals: catalogRule?.investigationGoals,
                   // Previously investigating rules are queued while their checkpoint resumes.
                   progress:
                     awaitingContinuation &&

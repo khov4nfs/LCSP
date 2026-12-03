@@ -5344,10 +5344,10 @@ export const viPages = {
     },
     overview: {
       resultsTitle: "Kết quả đánh giá",
-      resultsRatio: "{ready} trên {total} quy tắc đã có kết quả tuân thủ",
+      resultsRatio: "{ready} trên {total} quy tắc đã có kết quả đánh giá",
       resultsReadyLabel: "kết quả sẵn sàng",
       compliantSummary: "{compliant} tuân thủ · {nonCompliant} không tuân thủ",
-      pendingSummary: "{needsInfo} cần thông tin · {notRequested} chưa yêu cầu",
+      pendingSummary: "{needsInfo} cần thông tin · {notRequested} chưa có kết quả",
       reviewFindings: "Xem kết quả",
       attentionTitle: "Cần xử lý",
       attentionBlocking:
@@ -5372,7 +5372,7 @@ export const viPages = {
       evidenceCount: "{count} mục",
       evidenceCountOne: "1 mục",
       missingEvidence: "Thiếu bằng chứng",
-      applicableRulesTitle: "Quy tắc áp dụng",
+      applicableRulesTitle: "Quy tắc đã có kết quả",
       shownOfTotal: "Hiển thị {shown} trên {total} kết luận",
       searchFindingsPlaceholder: "Tìm kết luận…",
       filterFindingsHint: "Lọc theo quy tắc hoặc kết quả.",
@@ -5391,7 +5391,7 @@ export const viPages = {
       detailViewSource: "Xem nguồn ›",
       viewEvidence: "Xem bằng chứng",
       openLegalSource: "Mở nguồn pháp lý",
-      scopeBannerLabel: "quy tắc đã có kết quả tuân thủ",
+      scopeBannerLabel: "quy tắc đã có kết quả đánh giá",
       scopeBannerAria: "Phạm vi đánh giá",
     },
     source: {
@@ -5445,6 +5445,12 @@ export const viPages = {
         "Hệ thống chỉ đặt câu hỏi tại đây khi thiếu thông tin nghiệp vụ.",
     },
     selectedAudit: {
+      // Context shown alongside each current rule run.
+      pendingResults: "Chưa có kết quả",
+      noRepositoryEvidence: "Không có bằng chứng từ repository",
+      otherResults: "Kết quả khác",
+      qualifiers: "Giới hạn / Định lượng",
+      investigationGoals: "Mục tiêu điều tra",
       title: "Chọn quy tắc để đánh giá",
       subtitle:
         "Chọn các yêu cầu pháp lý để đánh giá độc lập. Kết quả hiện có vẫn được giữ cho đến khi có kết quả mới.",

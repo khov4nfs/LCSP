@@ -7,6 +7,8 @@ import {
 } from "./legal-rule-presentation";
 import { previousResultOf } from "./previous-result";
 
+import type { LegalReferenceLink } from "../types/selectable-rule-list.types";
+
 type CatalogRule = RuleAuditCatalog["rules"][number];
 
 /**
@@ -67,17 +69,52 @@ export function toggleMatchingSelection(
 export function legalReferenceLabels(rule: CatalogRule): string[] {
   const labels = rule.legalRequirements.map((requirement) => {
     const source = requirement.sources[0];
-    // Customer UI never shows an internal document id or a raw locator: use the recorded title / number and a readable address.
-    return source
-      ? `${
-          source.documentTitle ??
-          source.documentNumber ??
-          extractLegalDocumentNumber(source.documentId) ??
-          copy("decision.missingLegalDocumentLabel")
-        } · ${formatHumanReadableLocator(source.locator)}`
-      : requirement.title;
+    return source ? legalSourceLabel(source) : requirement.title;
   });
   return [...new Set(labels)];
+}
+
+/**
+ * Business purpose: Give a recorded legal source a readable label in selection and progress.
+ * Business rules:
+ * - Use the recorded title or number and the source's readable address.
+ * Execution flow:
+ * 1. Resolve the document label and append the localized locator.
+ * Failure cases:
+ * - Sources without a displayable title or number use the unavailable-document label.
+ * Side effects:
+ * - Pure string formatting from the pinned catalog.
+ */
+function legalSourceLabel(source: CatalogRule["legalRequirements"][number]["sources"][number]): string {
+  const document = source.documentTitle ?? source.documentNumber ??
+    extractLegalDocumentNumber(source.documentId) ?? copy("decision.missingLegalDocumentLabel");
+  return `${document} · ${formatHumanReadableLocator(source.locator)}`;
+}
+
+/**
+ * Business purpose: Let users inspect the original provision from selection and progress.
+ * Business rules:
+ * - Links target the assessment's pinned document and exact recorded locator.
+ * Execution flow:
+ * 1. Label recorded sources and deduplicate their destinations.
+ * Failure cases:
+ * - Sources without an eligible document row keep a readable text label.
+ * Side effects:
+ * - Pure projection from the catalog without accessing or changing source data.
+ */
+export function legalReferenceLinks(rule: CatalogRule, assessmentId: string): LegalReferenceLink[] {
+  const links = new Map<string, LegalReferenceLink>();
+  for (const requirement of rule.legalRequirements) {
+    if (!requirement.sources.length) links.set(requirement.title, { label: requirement.title });
+    for (const source of requirement.sources) {
+      const label = legalSourceLabel(source);
+      const href = source.documentRowId && source.provenanceVerified !== false
+        ? `/laws/${encodeURIComponent(source.documentRowId)}?locator=${encodeURIComponent(source.locator)}&assessmentId=${encodeURIComponent(assessmentId)}`
+        : undefined;
+      links.set(href ?? label, { label, href });
+    }
+  }
+  return [...links.values()];
 }
 
 /**

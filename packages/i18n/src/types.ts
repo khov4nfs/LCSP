@@ -4807,6 +4807,12 @@ export type PagesMessages = {
       emptyBody: string;
     };
     selectedAudit: {
+      // Detail and result labels used by the selected-audit workspace.
+      pendingResults: string;
+      noRepositoryEvidence: string;
+      otherResults: string;
+      qualifiers: string;
+      investigationGoals: string;
       title: string;
       subtitle: string;
       trackingTitle: string;

@@ -12,6 +12,7 @@ import { useComplianceRuleSetHistoryQuery, useComplianceRuleSetResultQuery } fro
 import { resolveAppMessage } from "@/lib/i18n";
 import { catalogMessage as t } from "../../utils/legal-rule-catalog-message";
 import { formatLocator, isIdOrSha } from "../../utils/legal-rule-formatter";
+import { LegalProvisionHeading } from "../molecules/legal-provision-heading";
 import { AssessmentRuleDetails, projectAssessmentRuleDetails } from "../molecules/assessment-rule-details";
 
 const PAGE_SIZE = 5;
@@ -130,10 +131,12 @@ function DocumentRules({ document, versionId, ruleSet }: {
           {filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE).map(({ requirement, sources, rules }) => (
             <article key={requirement.legalRequirementId} className="grid min-w-0 gap-3 p-4 md:grid-cols-2" data-testid="active-rule-mapping">
               <div className="min-w-0 space-y-2">
-                <Link className="block text-sm font-semibold text-primary underline-offset-4 hover:underline wrap-break-word" href={`/admin/legal-source-versions/${encodeURIComponent(versionId)}/documents/${encodeURIComponent(document.id)}`}>
-                  {[...new Set(sources.map((source) => readableText(formatLocator(source.locator), [source.documentId, source.chunkId, source.contentSha256])).filter(Boolean))].join(" · ") || document.title}
-                </Link>
-                <h4 className="font-medium wrap-break-word">{getActiveRuleDisplayTitle(requirement)}</h4>
+                {/* Each exact source keeps its own article ancestry and published obligation title. */}
+                {[...new Map(sources.map((source) => [source.locator, source])).values()].map((source) => (
+                  <Link key={source.locator} className="block underline-offset-4 hover:underline" href={`/admin/legal-source-versions/${encodeURIComponent(versionId)}/documents/${encodeURIComponent(document.id)}`}>
+                    <LegalProvisionHeading versionId={versionId} documentRowId={document.id} locator={source.locator} digest={source.contentSha256} title={getActiveRuleDisplayTitle(requirement)} />
+                  </Link>
+                ))}
               </div>
               <div className="min-w-0 space-y-3" data-testid="active-assessment-details">
                 <div className="divide-y space-y-3">

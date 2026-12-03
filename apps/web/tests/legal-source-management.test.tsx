@@ -705,7 +705,24 @@ test("published rules are visible by document on the default version view withou
     }],
     preparations: [],
   });
+  const cited = result.ruleSet.legalRequirements[0]!.sources[0]!;
   const stub = installFetch({
+    [`GET /api/admin/legal-source-versions/${version.id}/documents/${document.id}/chunks`]: {
+      items: [{
+        id: cited.chunkId,
+        locator: cited.locator,
+        content: "d) Hành vi gây tổn hại nghiêm trọng.",
+        contentSha256: cited.contentSha256,
+        hierarchy: { articleTitle: "Các hành vi bị nghiêm cấm" },
+        legalEffectStatus: "EFFECTIVE",
+        legalStatusSourceRef: null,
+        pageStart: null,
+        pageEnd: null,
+      }],
+      total: 1,
+      page: 1,
+      pageSize: 1,
+    },
     [`GET /api/admin/legal-source-versions/${version.id}`]: version,
     [`GET /api/admin/legal-sources/${version.source.id}`]: fixtures.source,
     "GET /api/admin/compliance-rule-sets": history,
@@ -713,6 +730,7 @@ test("published rules are visible by document on the default version view withou
   });
   try {
     const { container } = renderWithClient(<LegalSourceVersionPage versionId={version.id} />);
+    await settle();
     await settle();
     await settle();
     const section = container.querySelector('[data-testid="legal-source-active-rules"]');
@@ -729,8 +747,13 @@ test("published rules are visible by document on the default version view withou
     assert.ok(details.querySelectorAll("li").length >= 2);
     const row = section.querySelector('[data-testid="active-rule-mapping"]');
     assert.equal(row?.firstElementChild?.firstElementChild?.tagName, "A");
-    assert.ok(row?.textContent?.includes("Điều 7, Khoản 2, Điểm d"));
-    assert.ok(row?.querySelector("h4")?.textContent?.includes(result.ruleSet.legalRequirements[0]!.proposition));
+    const headings = [...(row?.querySelector("a")?.querySelectorAll("p") ?? [])].map((node) => node.textContent);
+    assert.deepEqual(headings, [
+      "Điều 7 — Các hành vi bị nghiêm cấm",
+      "Khoản 2",
+      "Điểm d",
+      result.ruleSet.legalRequirements[0]!.proposition,
+    ]);
     assert.doesNotMatch(section.textContent ?? "", /art-7::cl-2::pt-d/);
     assert.ok(!section.textContent?.includes(result.ruleSet.assessmentRules[0]!.assessmentRuleId));
     assert.equal(stub.calls.some((call) => call.method === "POST"), false);

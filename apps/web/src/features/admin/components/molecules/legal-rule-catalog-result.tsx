@@ -48,6 +48,8 @@ import {
 import { catalogMessage as t } from "../../utils/legal-rule-catalog-message";
 import { formatLocator, resolvePreparationFailureDetails } from "../../utils/legal-rule-formatter";
 import { LEGAL_RULE_COMPARE_NONE } from "../../config/legal-rule-catalog.config";
+import { useLegalSourceVersionQuery } from "@/lib/api/legal-source-queries";
+import { LegalProvisionHeading } from "./legal-provision-heading";
 import { AssessmentRuleDetails, projectAssessmentRuleDetails } from "./assessment-rule-details";
 
 type ResultRevision = PreparationRuleHistory["results"][number];
@@ -140,7 +142,13 @@ export function ImportedRuleResultMapping({ ruleId, resultId, catalogId, sourceV
  * Side effects:
  * - Read-only display of projected run telemetry.
  */
-function SelectedDraftOutput({ preview }: { preview: SelectedRuleDraftPreview }) {
+function SelectedDraftOutput({ preview, input }: { preview: SelectedRuleDraftPreview; input: ResultRevision["input"] }) {
+  const version = useLegalSourceVersionQuery(input.legalSourceVersionId);
+  // Only the prepared citation supplies the article heading. A multi-source draft needs an exact title address.
+  const citation = input.citations.find((candidate) =>
+    candidate.locator === input.title || input.title.endsWith(` - ${candidate.locator}`)
+  ) ?? (input.citations.length === 1 ? input.citations[0] : undefined);
+  const document = version.data?.documents.find((item) => item.documentId === citation?.documentId);
   return (
     <section className="mt-3 min-w-0 space-y-3 rounded-lg border border-border/70 bg-card p-3">
       <p className="text-xs font-medium text-muted-foreground">
@@ -163,7 +171,13 @@ function SelectedDraftOutput({ preview }: { preview: SelectedRuleDraftPreview })
               <ul className="mt-2 divide-y divide-border/60">
                 {items.map((item, index) => (
                   <li className="space-y-2 py-2 first:pt-0 last:pb-0" key={index}>
-                    <p className="wrap-break-word text-sm font-medium leading-snug text-foreground">{item.title}</p>
+                    <LegalProvisionHeading
+                      versionId={input.legalSourceVersionId}
+                      documentRowId={document?.id ?? ""}
+                      locator={citation?.locator}
+                      digest={citation?.contentSha256}
+                      title={citation ? item.title.replace(/^(?:Điều|Article)\s+\d+(?:[ ,]+(?:Khoản|Clause)\s+\d+)?(?:[ ,]+(?:Điểm|Point)\s+[\p{L}\d]+)?\s+[—–-]\s+/iu, "") : item.title}
+                    />
                     {item.description ? (
                       <p className="wrap-break-word text-xs leading-relaxed text-muted-foreground">{item.description}</p>
                     ) : null}
@@ -383,7 +397,7 @@ export function LegalRuleRunActivity({ result }: { result: ResultRevision }) {
                 </div>
                 {item.details.draftPreview ? (
                   <div className="w-full min-w-0">
-                    <SelectedDraftOutput preview={item.details.draftPreview} />
+                    <SelectedDraftOutput preview={item.details.draftPreview} input={result.input} />
                   </div>
                 ) : null}
               </div>

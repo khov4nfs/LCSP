@@ -1,3 +1,4 @@
+import { z } from "zod";
 import {
   AGENT_EXECUTION_STATES,
   ASSESSMENT_LIFECYCLE_STATES,
@@ -241,7 +242,7 @@ export class AssessmentRuleAuditService {
    * - The catalog uses the assessment's immutable pins. An opted-in workspace may receive the canonical page while translation is pending.
    * Execution flow:
    * 1. Verify owner and ready pins.
-   * 2. Read the ordered page, linked legal titles and persisted request/decision state.
+   * 2. Read the ordered page, linked legal titles and qualifiers, rule investigation goals, and persisted request/decision state.
    * 3. Use reviewed translations or mark an eligible pending page as canonical.
    * Failure cases:
    * - Missing owner or pins fails closed with NOT_FOUND or PINS_NOT_READY. Translation integrity and provider failures propagate.
@@ -410,7 +411,16 @@ export class AssessmentRuleAuditService {
         visibleRules.map(async (rule) => {
           if (!locale) return rule;
           const narratives = await this.localization.projectDocument(
-            { concept: rule.concept, legalIntent: rule.legalIntent },
+            {
+              concept: rule.concept,
+              legalIntent: rule.legalIntent,
+              // Activation indexes authored fields at their persisted paths, including the nested rule contract.
+              contract: {
+                investigationGoals: z.array(z.string()).safeParse(
+                  (rule.contract as Prisma.JsonObject | null)?.investigationGoals,
+                ).data ?? [],
+              },
+            },
             locale,
             ruleSet.id,
             {
@@ -425,7 +435,10 @@ export class AssessmentRuleAuditService {
               legalRequirement: {
                 ...link.legalRequirement,
                 ...(await this.localization.projectDocument(
-                  { title: link.legalRequirement.title },
+                  {
+                    title: link.legalRequirement.title,
+                    qualifiers: link.legalRequirement.qualifiers,
+                  },
                   locale,
                   ruleSet.id,
                   {
@@ -517,6 +530,15 @@ export class AssessmentRuleAuditService {
                 (link) => link.legalRequirement.legalRequirementId,
               ),
             ),
+            // Published context comes only from the pinned rule and its explicitly linked requirements.
+            qualifiers: [...new Set(rule.legalRequirementLinks.flatMap(({ legalRequirement }) =>
+              Array.isArray(legalRequirement.qualifiers)
+                ? legalRequirement.qualifiers.filter((value): value is string => typeof value === "string" && Boolean(value.trim()))
+                : [],
+            ))],
+            investigationGoals: z.array(z.string()).safeParse(
+              (rule.contract as Prisma.JsonObject | null)?.investigationGoals,
+            ).data ?? [],
             legalRequirements: rule.legalRequirementLinks.map((link) => ({
               legalRequirementId: link.legalRequirement.legalRequirementId,
               title: link.legalRequirement.title,

@@ -58,6 +58,13 @@ export function AssessmentScopeBanner({
       count: summary.nonCompliant,
       color: "var(--outcome-non-compliant)",
     },
+    // Give accepted decisions without a compliance verdict their own metric.
+    ...(summary.otherResults ? [{
+      key: "otherResults",
+      labelKey: "otherResults",
+      count: summary.otherResults,
+      color: "var(--status-draft)",
+    }] : []),
     {
       key: "needsInformation",
       labelKey: "previousNeedsInformation",
@@ -66,7 +73,7 @@ export function AssessmentScopeBanner({
     },
     {
       key: "notRequested",
-      labelKey: "previousNotRequested",
+      labelKey: "pendingResults",
       count: summary.notRequested,
       color: "var(--status-draft)",
     },

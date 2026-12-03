@@ -17,8 +17,8 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import type { MessageKey } from "@lcsp/i18n";
 import { resolveAppMessage } from "@/lib/i18n";
-import { useRepositorySetupQuery } from "@/lib/api/assessment-domain-queries";
-import { useRuleAuditCatalogQuery } from "@/lib/api/rule-audit-queries";
+import { assessmentDomainKeys, useRepositorySetupQuery } from "@/lib/api/assessment-domain-queries";
+import { ruleAuditKeys, useRuleAuditCatalogQuery, useRuleAuditRequestQuery } from "@/lib/api/rule-audit-queries";
 import { RepositorySetupStep } from "@/features/assessment-flow/components/organisms/repository-setup-step";
 import { useWorkspaceRuntime } from "@/features/workspace/components/organisms/workspace-runtime-provider";
 import { useAssessmentConversation } from "../../hooks/use-assessment-conversation";
@@ -29,10 +29,6 @@ import {
   CUSTOMER_ASSESSMENT_STATES,
   RUN_IN_PROGRESS_STATES,
 } from "../../config/customer-assessment-states";
-import {
-  CONVERSATION_TURN_KINDS,
-  type DecisionTurn,
-} from "../../types/conversation.types";
 import { copy } from "../../utils/conversation-copy";
 import { customerAssessmentState } from "../../utils/customer-assessment-state";
 import { summarizePreviousResults } from "../../utils/previous-result";
@@ -83,6 +79,11 @@ export function AssessmentChatView({
   // A finding opened from the run cards ("Review result") is preselected in the findings list.
   const [focusRuleId, setFocusRuleId] = useState<string | null>(null);
   const ruleCatalog = useRuleAuditCatalogQuery(assessmentId);
+  const currentRun = useRuleAuditRequestQuery(assessmentId, ruleCatalog.data?.latestRequestId ?? null);
+  // Keep decision and request views fresh even on tabs where the progress panel is unmounted.
+  const currentRunSnapshot = currentRun.data
+    ? JSON.stringify([currentRun.data.requestId, currentRun.data.status, currentRun.data.rules.map(({ progress, decisionId }) => [progress, decisionId])])
+    : undefined;
   const openedActiveRun = useRef(false);
   const workspace = useWorkspaceRuntime();
   const client = useQueryClient();
@@ -96,9 +97,18 @@ export function AssessmentChatView({
     });
   }, [client, assessmentId, sequence]);
 
+  useEffect(() => {
+    if (!currentRunSnapshot) return;
+    for (const queryKey of [
+      ruleAuditKeys.catalog(assessmentId),
+      assessmentDomainKeys.detail(assessmentId),
+      assessmentDomainKeys.requests(assessmentId),
+    ]) void client.invalidateQueries({ queryKey });
+  }, [client, assessmentId, currentRunSnapshot]);
+
   // Landing, once, when the URL names no place: a run in progress opens its progress page (Figma 77), and a run that
   // waits for the customer opens the Information requests tab, because that is where the question is answered.
-  const latestRunStatus = ruleCatalog.data?.latestRequestStatus ?? null;
+  const latestRunStatus = currentRun.data?.status ?? ruleCatalog.data?.latestRequestStatus ?? null;
   const requestsPending = requests.isPending;
   const hasOpenRequest = (requests.data?.requests ?? []).some(
     (request) => request.status === HUMAN_RESOLUTION_REQUEST_STATUSES.OPEN,
@@ -197,16 +207,14 @@ export function AssessmentChatView({
   const openRequestsCount = (requests.data?.requests ?? []).filter(
     (request) => request.status.toLowerCase() === "open",
   ).length;
-  const decisionTurns = projection.turns.filter(
-    (turn): turn is DecisionTurn =>
-      turn.kind === CONVERSATION_TURN_KINDS.DECISION,
-  );
+  const decisionTurns = projection.findings;
   const applicableTurns = decisionTurns.filter(
     (turn) =>
       turn.record.decision.applicability ===
       RULE_DECISION_APPLICABILITIES.APPLICABLE,
   );
   const outcomeCounts = {
+    otherResults: decisionTurns.length - applicableTurns.length,
     compliant: applicableTurns.filter(
       (turn) =>
         turn.record.decision.applicability ===
@@ -261,8 +269,17 @@ export function AssessmentChatView({
   ]
     .filter(Boolean)
     .join(" · ");
+  // Use current durable decisions when the catalog and assessment detail arrive at different times.
+  const findingsByRule = new Map(decisionTurns.map((turn) => [turn.assessmentRuleId, turn.record]));
   const ruleOutcomeSummary = ruleCatalog.data
-    ? summarizePreviousResults(ruleCatalog.data.rules)
+    ? summarizePreviousResults(ruleCatalog.data.rules.map((rule) => {
+        const finding = findingsByRule.get(rule.assessmentRuleId);
+        return {
+          ...rule,
+          previousCompliance: finding ? finding.decision.compliance : rule.previousCompliance,
+          decisionId: finding?.decisionId ?? rule.decisionId,
+        };
+      }), { includeOtherResults: true })
     : null;
   const hasRun = Boolean(ruleCatalog.data?.latestRequestId);
   // Rule names and legal references for the information request list come from the pinned rule catalog.
@@ -285,6 +302,7 @@ export function AssessmentChatView({
         nonCompliant: ruleOutcomeSummary.nonCompliant,
         needsInfo: ruleOutcomeSummary.needsInformation,
         notRequested: ruleOutcomeSummary.notRequested,
+        otherResults: ruleOutcomeSummary.otherResults,
       }
     : outcomeCounts;
   // Figma 22: repository · selected source version, shown as the "Repository source" of the selected finding.
@@ -300,7 +318,8 @@ export function AssessmentChatView({
     !isCustomerSelected ||
     overviewCounts.compliant +
       overviewCounts.nonCompliant +
-      overviewCounts.needsInfo >
+      overviewCounts.needsInfo +
+      (overviewCounts.otherResults ?? 0) >
       0;
   const interimReportAction = hasResults ? (
     <Button

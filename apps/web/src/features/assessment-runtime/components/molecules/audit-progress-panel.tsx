@@ -34,9 +34,15 @@ import {
 } from "../../utils/audit-run-state";
 import { copy } from "../../utils/conversation-copy";
 
+import { RuleLegalReferences } from "./rule-legal-references";
+import type { LegalReferenceLink } from "../../types/selectable-rule-list.types";
+
 export interface AuditProgressItem {
   assessmentRuleId: string;
   concept: string;
+  legalReferences?: readonly LegalReferenceLink[];
+  qualifiers?: readonly string[];
+  investigationGoals?: readonly string[];
   progress: string;
   decisionId?: string | null;
   /** Verdict the rule held before this run; shown on the left of the Previous result → Current run pair. */
@@ -221,6 +227,11 @@ export function AuditProgressPanel({
         <h3 className="text-lg font-semibold text-foreground">
           {message("currentRunTitle")}
         </h3>
+        {currentRunOnly ? (
+          <p className="text-sm text-muted-foreground" role="status">
+            {message(stateCopy.title)} · {readyCount} / {items.length}
+          </p>
+        ) : null}
         {/* The workspace has a single run section, so its controls live here. */}
         {currentRunOnly && extraActions ? (
           <div className="flex flex-wrap items-center gap-2">
@@ -265,6 +276,23 @@ export function AuditProgressPanel({
               <p className="text-lg leading-snug font-semibold wrap-break-word text-foreground">
                 {item.concept}
               </p>
+              {/* Context is available before the first result so the user can inspect what is being assessed. */}
+              <dl className="space-y-2 text-sm">
+                <div>
+                  <dt className="font-medium">{message("colReference")}</dt>
+                  <dd><RuleLegalReferences references={item.legalReferences} fallback="—" /></dd>
+                </div>
+                {(["qualifiers", "investigationGoals"] as const).map((key) => (
+                  <div key={key}>
+                    <dt className="font-medium">{message(key)}</dt>
+                    <dd>{item[key]?.length ? (
+                      <ul className="list-disc space-y-1 pl-5">
+                        {item[key].map((value, index) => <li key={index}>{value}</li>)}
+                      </ul>
+                    ) : "—"}</dd>
+                  </div>
+                ))}
+              </dl>
               <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1 text-xs font-medium text-muted-foreground">
                 <span>{message("priorResult")}</span>
                 <span aria-hidden="true" />

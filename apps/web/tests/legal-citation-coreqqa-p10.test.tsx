@@ -314,7 +314,7 @@ test("P10 Findings keeps the verified exception accessible when the duty is unve
     contentSha256: "a".repeat(64),
     hasOriginal: true,
   };
-  for (const provenanceVerified of [true, false]) {
+  for (const [provenanceVerified, hasParents, hasMatchingDigest] of [[true, true, true], [true, false, true], [true, false, false], [false, false, true]]) {
     const qc = new QueryClient();
     // Supply both citations in one pinned catalog response to exercise the actual Finding detail.
     qc.setQueryData([...ruleAuditKeys.catalog(assessmentId), getAppLocaleSnapshot()], {
@@ -324,11 +324,26 @@ test("P10 Findings keeps the verified exception accessible when the duty is unve
         legalRequirements: [{
           title: "Transfer impact and exceptions",
           sources: [
-            { ...source, locator: "art-20::cl-2", rawContent: "Duty passage", provenanceVerified },
+            { ...source, locator: "art-20::cl-2::pt-c", rawContent: "Duty passage", provenanceVerified },
             { ...source, locator: "art-20::cl-6", rawContent: "Exception passage", provenanceVerified: true },
           ],
         }],
       }],
+    });
+    // Prime only the assessment-scoped exact parent reads, as a warm browser cache would.
+    if (hasParents) for (const [locator, content] of [["art-20", "Article heading from the pinned source"], ["art-20::cl-2", "Clause lead-in from the pinned source"]]) {
+      qc.setQueryData(["assessments", assessmentId, "legal-sources", documentRowId, "chunks", 1, 1, locator], { chunks: { items: [{ locator, content }] } });
+    }
+    const leaf = "art-20::cl-2::pt-c";
+    qc.setQueryData(["assessments", assessmentId, "legal-sources", documentRowId, "chunks", 1, 1, leaf], {
+      chunks: { items: [{
+        locator: leaf,
+        contentSha256: hasMatchingDigest ? source.contentSha256 : "different-digest",
+        hierarchy: {
+          articleTitle: "Article title from point metadata",
+          clauseLeadIn: "Clause lead-in from point metadata",
+        },
+      }] },
     });
     const html = renderToStaticMarkup(
       <QueryClientProvider client={qc}>
@@ -340,11 +355,18 @@ test("P10 Findings keeps the verified exception accessible when the duty is unve
     assert.match(html, /Transfer impact and exceptions/);
     assert.ok(html.includes(`/laws/${documentRowId}?locator=art-20%3A%3Acl-6&amp;assessmentId=${assessmentId}`));
     if (provenanceVerified) {
-      assert.match(html, /Duty passage/);
-      assert.match(html, /locator=art-20%3A%3Acl-2/);
+      if (hasParents) {
+        assert.match(html, /Article heading from the pinned source[\s\S]*Clause lead-in from the pinned source[\s\S]*Duty passage/);
+      } else if (hasMatchingDigest) {
+        assert.match(html, /Article title from point metadata[\s\S]*Clause lead-in from point metadata[\s\S]*Duty passage/);
+      } else {
+        assert.doesNotMatch(html, /from point metadata/);
+      }
+      assert.match(html, /Point c|Điểm c/);
+      assert.match(html, /locator=art-20%3A%3Acl-2%3A%3Apt-c/);
     } else {
       assert.match(html, /data-citation-status="UNVERIFIED"/);
-      assert.doesNotMatch(html, /Duty passage|locator=art-20%3A%3Acl-2/);
+      assert.doesNotMatch(html, /from point metadata|Article heading from the pinned source|Clause lead-in from the pinned source|Duty passage|locator=art-20%3A%3Acl-2%3A%3Apt-c/);
     }
     assert.doesNotMatch(html, /a{64}/);
   }
