@@ -1762,7 +1762,10 @@ export class LegalRuleCatalogService {
     const chunkShaByKey = new Map<string, string>();
     for (const doc of docs) {
       for (const chunk of doc.chunks) {
-        chunkShaByKey.set(`${doc.documentId}::${chunk.locator}`, chunk.contentSha256);
+        chunkShaByKey.set(
+          `${doc.documentId}::${chunk.locator}`,
+          chunk.contentSha256,
+        );
       }
     }
 
@@ -1790,7 +1793,9 @@ export class LegalRuleCatalogService {
         title: doc.title,
         corpusRole: doc.corpusRole,
         sourceEffectStatus: doc.sourceEffectStatus,
-        effectiveDate: doc.effectiveDate ? doc.effectiveDate.toISOString() : null,
+        effectiveDate: doc.effectiveDate
+          ? doc.effectiveDate.toISOString()
+          : null,
         chunks: doc.chunks.map((chunk) => ({
           locator: chunk.locator,
           contentSha256: chunk.contentSha256,
@@ -1812,11 +1817,14 @@ export class LegalRuleCatalogService {
           legalRuleId: rule.legalRuleId,
           title: rule.title,
           description: rule.description,
-          sourceRefs: rule.citationLocatorRefs.map(({ documentId, locator }) => ({
-            documentId,
-            locator,
-            contentSha256: chunkShaByKey.get(`${documentId}::${locator}`) ?? "",
-          })),
+          sourceRefs: rule.citationLocatorRefs.map(
+            ({ documentId, locator }) => ({
+              documentId,
+              locator,
+              contentSha256:
+                chunkShaByKey.get(`${documentId}::${locator}`) ?? "",
+            }),
+          ),
           legalRequirements: [],
           contextRelations: [],
           assessmentRules: [],
