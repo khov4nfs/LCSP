@@ -303,7 +303,6 @@ export function LegalSourceDocumentRow({
           open={confirmRechunk}
           onOpenChange={setConfirmRechunk}
           titleKey="pages.legalSources.rechunkTitle"
-          descriptionKey="pages.legalSources.rechunkDescription"
           confirmKey="pages.legalSources.confirmRechunk"
           pendingKey="pages.legalSources.rechunkingDocument"
           pending={rechunk.isPending}

@@ -22,12 +22,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { useLegalLibraryVersionsQuery } from "@/lib/api/legal-library-version-queries";
 import { useLegalSourceVersionQuery } from "@/lib/api/legal-source-queries";
 import {
@@ -93,12 +88,22 @@ export function LegalRuleSourcePickerDialog({
 
   const availableSources = useMemo(() => {
     if (lockedSourceVersionName !== undefined && initialLegalSourceVersionId) {
-      return [{ versionId: initialLegalSourceVersionId, displayName: lockedSourceVersionName, versionName: lockedSourceVersionName }];
+      return [
+        {
+          versionId: initialLegalSourceVersionId,
+          displayName: lockedSourceVersionName,
+          versionName: lockedSourceVersionName,
+        },
+      ];
     }
     return versionsQuery.data
       ? legalLibraryCatalogSourceOptions(versionsQuery.data)
       : [];
-  }, [versionsQuery.data, initialLegalSourceVersionId, lockedSourceVersionName]);
+  }, [
+    versionsQuery.data,
+    initialLegalSourceVersionId,
+    lockedSourceVersionName,
+  ]);
 
   const [selectedSourceVersionId, setSelectedSourceVersionId] =
     useState<string>("");
@@ -114,15 +119,21 @@ export function LegalRuleSourcePickerDialog({
     return (
       catalogsQuery.data.find(
         (c) =>
-          c.id === catalogId &&
-          c.legalSourceVersionId === effectiveVersionId,
+          c.id === catalogId && c.legalSourceVersionId === effectiveVersionId,
       ) ??
       (lockedSourceVersionName === undefined
-        ? catalogsQuery.data.find((c) => c.legalSourceVersionId === effectiveVersionId)
+        ? catalogsQuery.data.find(
+            (c) => c.legalSourceVersionId === effectiveVersionId,
+          )
         : undefined) ??
       null
     );
-  }, [catalogsQuery.data, effectiveVersionId, catalogId, lockedSourceVersionName]);
+  }, [
+    catalogsQuery.data,
+    effectiveVersionId,
+    catalogId,
+    lockedSourceVersionName,
+  ]);
 
   const versionQuery = useLegalSourceVersionQuery(effectiveVersionId);
   const documents = useMemo(
@@ -158,17 +169,12 @@ export function LegalRuleSourcePickerDialog({
   );
   const provisions = provisionsQuery.data?.items ?? [];
   const totalProvisionCount = provisionsQuery.data?.total ?? 0;
-  const alreadyInCatalogCount = provisionsQuery.data?.alreadyInCatalogCount ?? 0;
+  const alreadyInCatalogCount =
+    provisionsQuery.data?.alreadyInCatalogCount ?? 0;
   const hasNonEffectiveStatus =
     provisionsQuery.data?.limitations.some(
       (limitation) =>
         limitation.reason ===
-        LEGAL_RULE_SOURCE_PROVISION_LIMITATIONS.EFFECT_NOT_EFFECTIVE,
-    ) ?? false;
-  const hasOtherLimitations =
-    provisionsQuery.data?.limitations.some(
-      (limitation) =>
-        limitation.reason !==
         LEGAL_RULE_SOURCE_PROVISION_LIMITATIONS.EFFECT_NOT_EFFECTIVE,
     ) ?? false;
   const totalPages = Math.max(
@@ -279,8 +285,13 @@ export function LegalRuleSourcePickerDialog({
    */
   async function handleImport() {
     if (selectedProvisions.size === 0) return;
-    if (lockedSourceVersionName !== undefined &&
-      (!targetCatalog || [...selectedProvisions.values()].some((item) => item.sourceVersionId !== initialLegalSourceVersionId))) {
+    if (
+      lockedSourceVersionName !== undefined &&
+      (!targetCatalog ||
+        [...selectedProvisions.values()].some(
+          (item) => item.sourceVersionId !== initialLegalSourceVersionId,
+        ))
+    ) {
       setSaveError(t("error"));
       return;
     }
@@ -381,7 +392,7 @@ export function LegalRuleSourcePickerDialog({
               </span>
               <Select
                 value={effectiveVersionId}
-              disabled={lockedSourceVersionName !== undefined}
+                disabled={lockedSourceVersionName !== undefined}
                 onValueChange={(val) => {
                   if (!val) return;
                   setSelectedSourceVersionId(val);
@@ -391,8 +402,9 @@ export function LegalRuleSourcePickerDialog({
               >
                 <SelectTrigger className="h-8 min-w-64 text-xs font-medium">
                   <SelectValue placeholder={t("chooseSource")}>
-                    {availableSources.find((s) => s.versionId === effectiveVersionId)
-                      ?.displayName ?? t("chooseSource")}
+                    {availableSources.find(
+                      (s) => s.versionId === effectiveVersionId,
+                    )?.displayName ?? t("chooseSource")}
                   </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
@@ -427,7 +439,9 @@ export function LegalRuleSourcePickerDialog({
                   {documents.map((doc) => {
                     const isSelected = (activeDoc?.id ?? "") === doc.id;
                     const pickedCount =
-                      countsByDocId.get(`${effectiveVersionId}::${doc.documentId}`) ?? 0;
+                      countsByDocId.get(
+                        `${effectiveVersionId}::${doc.documentId}`,
+                      ) ?? 0;
                     return (
                       <button
                         key={doc.id}
@@ -481,7 +495,8 @@ export function LegalRuleSourcePickerDialog({
                       {activeDoc?.title ?? t("selectFileToViewProvisions")}
                     </h4>
                     <p className="text-xs text-muted-foreground">
-                      {totalProvisionCount} {t("eligibleLeafProvisions")} · {t("page")} {provisionPage}/{totalPages}
+                      {totalProvisionCount} {t("eligibleLeafProvisions")} ·{" "}
+                      {t("page")} {provisionPage}/{totalPages}
                       {alreadyInCatalogCount > 0
                         ? ` · ${alreadyInCatalogCount} ${t("provisionsAlreadyInCatalog")}`
                         : ""}
@@ -515,8 +530,7 @@ export function LegalRuleSourcePickerDialog({
                       disabled={
                         !countsByDocId.get(
                           `${effectiveVersionId}::${activeDoc?.documentId ?? ""}`,
-                        ) ||
-                        savingProgress !== null
+                        ) || savingProgress !== null
                       }
                     >
                       {t("deselectAll")}
@@ -526,126 +540,135 @@ export function LegalRuleSourcePickerDialog({
 
                 {/* Provisions items list */}
                 <div className="min-h-0 flex-1 divide-y overflow-y-auto pr-1">
-                {provisionsQuery.isPending ? (
-                  <div className="space-y-3 p-4">
-                    <Skeleton className="h-14 w-full" />
-                    <Skeleton className="h-14 w-full" />
-                    <Skeleton className="h-14 w-full" />
-                  </div>
-                ) : provisionsQuery.isError ? (
-                  <p className="py-8 text-center text-sm text-destructive">
-                    {t("error")}
-                  </p>
-                ) : provisions.length === 0 ? (
-                  <p className="py-8 text-center text-sm text-muted-foreground">
-                    {t(
-                      alreadyInCatalogCount > 0
-                        ? "allProvisionsAlreadyInCatalog"
-                        : hasNonEffectiveStatus
-                          ? "noEligibleEffectiveProvisions"
-                          : "noChunksInDocument",
-                    )}
-                  </p>
-                ) : (
-                  provisions.map((provision) => {
-                    const isChecked = selectedProvisions.has(provision.legalRuleId);
-                    const levelMessageKey = {
-                      [LEGAL_RULE_SOURCE_PROVISION_LEVELS.ARTICLE]: "articleLevel",
-                      [LEGAL_RULE_SOURCE_PROVISION_LEVELS.CLAUSE]: "clauseLevel",
-                      [LEGAL_RULE_SOURCE_PROVISION_LEVELS.POINT]: "pointLevel",
-                    }[provision.level];
-                    return (
-                      <div
-                        key={provision.legalRuleId}
-                        onClick={() =>
-                          activeDoc && toggleProvision(provision, activeDoc)
-                        }
-                        className={`flex cursor-pointer items-start gap-3 p-3 transition-colors hover:bg-muted/30 ${
-                          isChecked ? "bg-muted/20" : ""
-                        }`}
-                      >
-                        <Checkbox
-                          id={`rule-${provision.legalRuleId}`}
-                          checked={isChecked}
-                          onClick={(event) => event.stopPropagation()}
-                          onCheckedChange={() =>
+                  {provisionsQuery.isPending ? (
+                    <div className="space-y-3 p-4">
+                      <Skeleton className="h-14 w-full" />
+                      <Skeleton className="h-14 w-full" />
+                      <Skeleton className="h-14 w-full" />
+                    </div>
+                  ) : provisionsQuery.isError ? (
+                    <p className="py-8 text-center text-sm text-destructive">
+                      {t("error")}
+                    </p>
+                  ) : provisions.length === 0 ? (
+                    <p className="py-8 text-center text-sm text-muted-foreground">
+                      {t(
+                        alreadyInCatalogCount > 0
+                          ? "allProvisionsAlreadyInCatalog"
+                          : hasNonEffectiveStatus
+                            ? "noEligibleEffectiveProvisions"
+                            : "noChunksInDocument",
+                      )}
+                    </p>
+                  ) : (
+                    provisions.map((provision) => {
+                      const isChecked = selectedProvisions.has(
+                        provision.legalRuleId,
+                      );
+                      const levelMessageKey = {
+                        [LEGAL_RULE_SOURCE_PROVISION_LEVELS.ARTICLE]:
+                          "articleLevel",
+                        [LEGAL_RULE_SOURCE_PROVISION_LEVELS.CLAUSE]:
+                          "clauseLevel",
+                        [LEGAL_RULE_SOURCE_PROVISION_LEVELS.POINT]:
+                          "pointLevel",
+                      }[provision.level];
+                      return (
+                        <div
+                          key={provision.legalRuleId}
+                          onClick={() =>
                             activeDoc && toggleProvision(provision, activeDoc)
                           }
-                          className="mt-1"
-                        />
-                        <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-mono text-xs font-semibold text-primary">
-                              {formatLocator(provision.locator)}
-                            </span>
-                            <Badge variant="outline" className="text-xs">
-                              {t(levelMessageKey)}
-                            </Badge>
-                          </div>
-                          <p className="mt-1 text-xs font-medium text-foreground">
-                            {t("compositionPreview")}
-                          </p>
-                          <p className="mt-1 line-clamp-5 whitespace-pre-wrap text-xs leading-relaxed text-muted-foreground">
-                            {formatLegalProvisions(provision.description)}
-                          </p>
-                          {/* Match the current version and document before using its recorded web source. */}
-                          <LegalRuleReferencePreview
-                            provision={provision}
-                            sourceDocument={
-                              versionQuery.data?.id === provision.sourceVersionId &&
-                              activeDoc?.documentId === provision.documentId
-                                ? activeDoc
-                                : null
+                          className={`flex cursor-pointer items-start gap-3 p-3 transition-colors hover:bg-muted/30 ${
+                            isChecked ? "bg-muted/20" : ""
+                          }`}
+                        >
+                          <Checkbox
+                            id={`rule-${provision.legalRuleId}`}
+                            checked={isChecked}
+                            onClick={(event) => event.stopPropagation()}
+                            onCheckedChange={() =>
+                              activeDoc && toggleProvision(provision, activeDoc)
                             }
+                            className="mt-1"
                           />
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="font-mono text-xs font-semibold text-primary">
+                                {formatLocator(provision.locator)}
+                              </span>
+                              <Badge variant="outline" className="text-xs">
+                                {t(levelMessageKey)}
+                              </Badge>
+                            </div>
+                            <p className="mt-1 text-xs font-medium text-foreground">
+                              {t("compositionPreview")}
+                            </p>
+                            {/* Show full provision text without line-clamp truncation. */}
+                            <p className="mt-1 whitespace-pre-wrap text-xs leading-relaxed text-muted-foreground">
+                              {formatLegalProvisions(provision.description)}
+                            </p>
+                            {/* Match the current version and document before using its recorded web source. */}
+                            <LegalRuleReferencePreview
+                              provision={provision}
+                              sourceDocument={
+                                versionQuery.data?.id ===
+                                  provision.sourceVersionId &&
+                                activeDoc?.documentId === provision.documentId
+                                  ? activeDoc
+                                  : null
+                              }
+                            />
+                          </div>
                         </div>
-                      </div>
-                    );
-                  })
-                )}
-                {hasNonEffectiveStatus ? (
-                  <p className="border-t px-3 py-2 text-xs text-muted-foreground">
-                    {t("sourceEffectNotEligibleNotice")}
-                  </p>
-                ) : null}
-                {hasOtherLimitations ? (
-                  <p className="border-t px-3 py-2 text-xs text-muted-foreground">
-                    {t("unresolvedContentNotice")}
-                  </p>
+                      );
+                    })
+                  )}
+                  {hasNonEffectiveStatus ? (
+                    <p className="border-t px-3 py-2 text-xs text-muted-foreground">
+                      {t("sourceEffectNotEligibleNotice")}
+                    </p>
+                  ) : null}
+                </div>
+
+                {/* Pagination */}
+                {totalPages > 1 ? (
+                  <div className="flex items-center justify-between border-t pt-2 text-xs">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="h-7 text-xs"
+                      disabled={
+                        provisionPage <= 1 || provisionsQuery.isFetching
+                      }
+                      onClick={() =>
+                        setProvisionPage((p) => Math.max(1, p - 1))
+                      }
+                    >
+                      {t("previous")}
+                    </Button>
+                    <span className="text-muted-foreground">
+                      {t("page")} {provisionPage} / {totalPages}
+                    </span>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="h-7 text-xs"
+                      disabled={
+                        provisionPage >= totalPages ||
+                        provisionsQuery.isFetching
+                      }
+                      onClick={() =>
+                        setProvisionPage((p) => Math.min(totalPages, p + 1))
+                      }
+                    >
+                      {t("next")}
+                    </Button>
+                  </div>
                 ) : null}
               </div>
-
-              {/* Pagination */}
-              {totalPages > 1 ? (
-                <div className="flex items-center justify-between border-t pt-2 text-xs">
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="h-7 text-xs"
-                    disabled={provisionPage <= 1 || provisionsQuery.isFetching}
-                    onClick={() => setProvisionPage((p) => Math.max(1, p - 1))}
-                  >
-                    {t("previous")}
-                  </Button>
-                  <span className="text-muted-foreground">
-                    {t("page")} {provisionPage} / {totalPages}
-                  </span>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="h-7 text-xs"
-                    disabled={provisionPage >= totalPages || provisionsQuery.isFetching}
-                    onClick={() =>
-                      setProvisionPage((p) => Math.min(totalPages, p + 1))
-                    }
-                  >
-                    {t("next")}
-                  </Button>
-                </div>
-              ) : null}
             </div>
-          </div>
-        )}
+          )}
 
           {saveError ? (
             <p className="text-xs text-destructive">{saveError}</p>

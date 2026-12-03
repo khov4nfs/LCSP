@@ -49,7 +49,7 @@ export const viLegalRuleCatalog: LegalRuleCatalogMessages = {
   addingRulesProgress: "Đang thêm",
   deselectAll: "Bỏ chọn tất cả",
   selectedProvisionsCount: "Điều khoản đã chọn",
-  addSelectedRulesToCatalog: "Thêm các quy tắc đã chọn vào danh mục",
+  addSelectedRulesToCatalog: "Thêm",
   noDocumentsInSource: "Nguồn pháp lý này chưa có tài liệu nào.",
   noChunksInDocument: "Tài liệu này chưa có điều khoản nào được lập chỉ mục.",
   noEligibleEffectiveProvisions:

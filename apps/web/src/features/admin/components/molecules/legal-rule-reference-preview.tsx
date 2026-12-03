@@ -49,9 +49,7 @@ export function LegalRuleReferencePreview({
               <p className="font-medium text-foreground">{text}</p>
               {target ? (
                 <>
-                  <p className="break-all text-muted-foreground">
-                    {target.documentTitle} · {formatLocator(target.locator)}
-                  </p>
+                  {/* Omit raw documentTitle · structuralPath line; keep the reference text and excerpt directly readable. */}
                   <blockquote className="mt-1 whitespace-pre-wrap text-muted-foreground">
                     {target.excerpt}
                   </blockquote>
