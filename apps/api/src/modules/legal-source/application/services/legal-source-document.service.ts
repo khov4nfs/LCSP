@@ -1173,8 +1173,7 @@ export class LegalSourceDocumentService {
               hierarchy: chunk.hierarchy as Prisma.InputJsonObject,
               legalStatus: "UNKNOWN",
               legalEffectStatus:
-                provisionStatuses[chunk.locator]?.status ??
-                defaultEffectStatus,
+                provisionStatuses[chunk.locator]?.status ?? defaultEffectStatus,
               legalStatusSourceRef:
                 provisionStatuses[chunk.locator]?.sourceRef ??
                 defaultEffectSourceRef,

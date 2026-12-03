@@ -197,7 +197,13 @@ describe("LegalSourceDocumentService.updateEffect", () => {
     };
     const tx = {
       $queryRaw: jest.fn(() =>
-        Promise.resolve([{ id: versionId, version: "source.v5", status: LEGAL_SOURCE_LIFECYCLE_STATUSES.draft }]),
+        Promise.resolve([
+          {
+            id: versionId,
+            version: "source.v5",
+            status: LEGAL_SOURCE_LIFECYCLE_STATUSES.draft,
+          },
+        ]),
       ),
       legalSourceDocument: {
         findUnique: jest.fn(() => Promise.resolve(documentRow)),
@@ -212,10 +218,18 @@ describe("LegalSourceDocumentService.updateEffect", () => {
       legalDocumentMaterialization: {
         findFirst: jest.fn(() => Promise.resolve(null)),
       },
-      legalDocumentRetrievalUnit: { deleteMany: jest.fn(() => Promise.resolve({ count: 0 })) },
-      legalDocumentReference: { deleteMany: jest.fn(() => Promise.resolve({ count: 0 })) },
-      legalDocumentChunkNode: { deleteMany: jest.fn(() => Promise.resolve({ count: 0 })) },
-      legalDocumentNode: { deleteMany: jest.fn(() => Promise.resolve({ count: 0 })) },
+      legalDocumentRetrievalUnit: {
+        deleteMany: jest.fn(() => Promise.resolve({ count: 0 })),
+      },
+      legalDocumentReference: {
+        deleteMany: jest.fn(() => Promise.resolve({ count: 0 })),
+      },
+      legalDocumentChunkNode: {
+        deleteMany: jest.fn(() => Promise.resolve({ count: 0 })),
+      },
+      legalDocumentNode: {
+        deleteMany: jest.fn(() => Promise.resolve({ count: 0 })),
+      },
     };
     const prisma = {
       $transaction: jest.fn((work: (client: unknown) => unknown) => work(tx)),
