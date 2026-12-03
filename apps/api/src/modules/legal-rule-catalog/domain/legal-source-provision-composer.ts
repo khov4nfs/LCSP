@@ -60,11 +60,13 @@ export const baseLocator = (locator: string) =>
  * Side effects:
  * - Pure in-memory projection; no persisted hierarchy is changed.
  */
-export const readHierarchy = (chunk: SourceProvisionChunk): Record<string, unknown> =>
+export const readHierarchy = (
+  chunk: SourceProvisionChunk,
+): Record<string, unknown> =>
   chunk.hierarchy &&
   typeof chunk.hierarchy === "object" &&
   !Array.isArray(chunk.hierarchy)
-    ? (chunk.hierarchy as Record<string, unknown>)
+    ? chunk.hierarchy
     : {};
 
 /**
@@ -156,7 +158,9 @@ export const hasIndependentParentContent = (
   if (group.hierarchy.independentlySubstantive === false) return false;
   if (group.hierarchy.independentlySubstantive === true) return true;
   const metadataLines = new Set(
-    [heading, ...leadIn.split(/\r?\n/u)].map(normalizeSourceLine).filter(Boolean),
+    [heading, ...leadIn.split(/\r?\n/u)]
+      .map(normalizeSourceLine)
+      .filter(Boolean),
   );
   const residual = group.chunks
     .flatMap((chunk) => chunk.content.split(/\r?\n/u))
@@ -399,7 +403,8 @@ export function composeLegalSourceProvisions(input: {
     const clauseHeadingBody = clauseHeading.replace(/^\s*\d+[.)]\s*/u, "");
     const remainingClauseLeadIn =
       clauseLeadInLines.length > 0 &&
-      normalizeSourceLine(clauseLeadInLines[0]) === normalizeSourceLine(clauseHeadingBody)
+      normalizeSourceLine(clauseLeadInLines[0]) ===
+        normalizeSourceLine(clauseHeadingBody)
         ? clauseLeadInLines.slice(1).join("\n")
         : clauseLeadIn;
     const clauseContext = [clauseHeading, remainingClauseLeadIn];
