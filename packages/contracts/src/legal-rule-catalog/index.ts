@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { AGENT_EXECUTION_STATES } from "../assessment/agentic-runtime.ts";
+import { RULE_CATALOG_GROUP_IDS } from "../assessment-domain/rule-groups.ts";
 import {
   assessmentRuleAuthoringSchema,
   assessmentRuleCriterionSchema,
@@ -567,6 +568,7 @@ const assessmentRuleImportRuleSchema = assessmentRuleAuthoringSchema
     criteria: true,
   })
   .extend({
+    mainGroup: z.enum(RULE_CATALOG_GROUP_IDS),
     criteria: z
       .array(
         assessmentRuleCriterionSchema.omit({ statement: true }).extend({
