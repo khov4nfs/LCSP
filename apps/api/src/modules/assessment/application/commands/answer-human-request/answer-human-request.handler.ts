@@ -276,7 +276,8 @@ export class AnswerHumanRequestHandler implements ICommandHandler<AnswerHumanReq
             if (
               entry.answer !== null &&
               !entry.doesNotKnow &&
-              entry.proposalStatus !== HUMAN_FACT_PROPOSAL_STATUSES.pendingReview
+              entry.proposalStatus !==
+                HUMAN_FACT_PROPOSAL_STATUSES.pendingReview
             ) {
               priorAnswers.push({
                 question: prior.question,

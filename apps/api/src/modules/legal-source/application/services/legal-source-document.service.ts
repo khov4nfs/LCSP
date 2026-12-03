@@ -525,10 +525,14 @@ export class LegalSourceDocumentService {
         input.request.effectiveDate !== undefined &&
         input.request.effectiveDate !== publication.effectiveDate
       ) {
-        throw problemException(Errors.ingestionResultInvalid, input.correlationId, {
-          status: HttpStatus.UNPROCESSABLE_ENTITY,
-          meta: { reason: "OFFICIAL_COMMENCEMENT_DATE_MISMATCH" },
-        });
+        throw problemException(
+          Errors.ingestionResultInvalid,
+          input.correlationId,
+          {
+            status: HttpStatus.UNPROCESSABLE_ENTITY,
+            meta: { reason: "OFFICIAL_COMMENCEMENT_DATE_MISMATCH" },
+          },
+        );
       }
       const locators = new Set(document.chunks.map((chunk) => chunk.locator));
       if (

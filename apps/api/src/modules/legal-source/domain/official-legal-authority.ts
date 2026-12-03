@@ -155,7 +155,6 @@ export function isOfficialCorpusAdmitted(
   );
 }
 
-
 /**
  * Business purpose: Resolve verified publication metadata for the pinned AI Law original.
  * Business rules:
