@@ -70,8 +70,9 @@ def _margin_header_skeleton(normalized_key: str) -> str | None:
     Business rules:
     - Strip leading or trailing standalone page-number tokens (1-4 digits) without hardcoding publication names.
     - Exclude purely numeric lines and legal provision headings/items so substantive law is never stripped.
+    - Exclude lines that end like a sentence or list item (period, colon, semicolon, comma): a running header is a title, so such a line is body text that merely sits at a page edge.
     Execution flow:
-    1. Reject empty, numeric-only, or provision-prefixed margin lines.
+    1. Reject empty, numeric-only, sentence-like or provision-prefixed margin lines.
     2. Strip leading/trailing page numbers and return the normalized skeleton.
     Failure cases:
     - Non-header lines return None.
@@ -80,7 +81,7 @@ def _margin_header_skeleton(normalized_key: str) -> str | None:
     """
     if not normalized_key or _PDF_PAGE_NUMBER.fullmatch(normalized_key):
         return None
-    if _LEGAL_PROVISION_PREFIX.match(normalized_key):
+    if _LEGAL_PROVISION_PREFIX.match(normalized_key) or normalized_key.endswith((".", ":", ";", ",")):
         return None
     skeleton = re.sub(r"^(?:\d{1,4}\s+)|(?:\s+\d{1,4})$", "", normalized_key).strip()
     if not skeleton or _PDF_PAGE_NUMBER.fullmatch(skeleton) or _LEGAL_PROVISION_PREFIX.match(skeleton):
@@ -1037,9 +1038,10 @@ def _pdf_layout_noise_keys(
         candidates.append(page_candidates)
 
     removal_keys = [set() for _ in pages]
-    # Remove any non-provision margin line whose page-number-agnostic skeleton repeats across >= 2 pages.
+    # A running header or footer repeats on most pages; a phrase or table header repeated on a few pages is content.
+    minimum_pages = max(2, (len(pages) + 1) // 2)
     for hits in generic_margin_hits.values():
-        if len({page_idx for page_idx, _key in hits}) >= 2:
+        if len({page_idx for page_idx, _key in hits}) >= minimum_pages:
             for page_idx, key in hits:
                 removal_keys[page_idx].add(key)
     for page_index, page_candidates in enumerate(candidates):

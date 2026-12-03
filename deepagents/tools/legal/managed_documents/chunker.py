@@ -41,6 +41,7 @@ def _page_edge_skeleton(text: str) -> str | None:
     Business rules:
     - Strip leading or trailing standalone page-number tokens (1-4 digits) without hardcoding header text.
     - Exclude purely numeric lines and legal provision headings/items.
+    - Exclude lines that end like a sentence or list item (period, colon, semicolon, comma): a running header is a title, so such a line is body text that merely sits at a page edge.
     Execution flow:
     1. Uppercase and collapse whitespace for stable cross-page comparison.
     2. Strip leading/trailing page numbers and return the skeleton if non-provision.
@@ -50,7 +51,12 @@ def _page_edge_skeleton(text: str) -> str | None:
     - None: pure string normalization.
     """
     normalized = " ".join(unicodedata.normalize("NFC", text).upper().split())
-    if not normalized or re.fullmatch(r"\d{1,4}", normalized) or _LEGAL_PROVISION_PREFIX.match(normalized):
+    if (
+        not normalized
+        or re.fullmatch(r"\d{1,4}", normalized)
+        or _LEGAL_PROVISION_PREFIX.match(normalized)
+        or normalized.endswith((".", ":", ";", ","))
+    ):
         return None
     skeleton = re.sub(r"^(?:\d{1,4}\s+)|(?:\s+\d{1,4})$", "", normalized).strip()
     if not skeleton or re.fullmatch(r"\d{1,4}", skeleton) or _LEGAL_PROVISION_PREFIX.match(skeleton):
@@ -201,7 +207,9 @@ def to_lines(pages: list[str], *, strip_markdown_markers: bool = False) -> list[
                 skeleton = _page_edge_skeleton(edge_text)
                 if skeleton:
                     edge_hits.setdefault(skeleton, set()).add(index)
-    repeating_skeletons = {s for s, page_indices in edge_hits.items() if len(page_indices) >= 2}
+    # A running header or footer repeats on most pages; a phrase repeated on a few pages is content.
+    minimum_pages = max(2, (len(pages) + 1) // 2)
+    repeating_skeletons = {s for s, page_indices in edge_hits.items() if len(page_indices) >= minimum_pages}
     lines: list[Line] = []
     for index, page_texts in enumerate(page_lines_list, start=1):
         last_idx = len(page_texts) - 1

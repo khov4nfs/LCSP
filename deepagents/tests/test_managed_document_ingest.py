@@ -891,3 +891,61 @@ def test_wrapped_title_words_in_a_sentence_are_not_a_signature():
     by_locator = {chunk["locator"]: chunk["content"] for chunk in result.chunks}
 
     assert "Thủ tướng" in by_locator["art-3::cl-1"]
+
+
+def _margin_pages(margin_line: str, with_line: set[int], total: int):
+    pages = []
+    for index in range(total):
+        body = f"Nội dung trang {index}"
+        lines = [(body, 400)]
+        if index in with_line:
+            lines.append((margin_line, 780))
+        text = "\n".join(line for line, _y in sorted(lines, key=lambda item: -item[1]))
+        pages.append((text, lines, 0, 800, 0))
+    return pages
+
+
+def test_margin_line_repeated_on_few_pages_is_kept_as_source_text():
+    from tools.legal.managed_documents.extract import _pdf_layout_noise_keys
+
+    # A table header or repeated phrase on 2 of 6 pages is content, not a running header.
+    pages = _margin_pages("Đơn vị/cá", {1, 2}, 6)
+    assert all(not keys for keys in _pdf_layout_noise_keys(pages))
+
+
+def test_sentence_like_margin_line_is_never_treated_as_running_header():
+    from tools.legal.managed_documents.extract import _pdf_layout_noise_keys
+
+    pages = _margin_pages("quá trình tham gia thực hiện Chiến lược.", set(range(4)), 4)
+    assert all(not keys for keys in _pdf_layout_noise_keys(pages))
+
+
+def test_running_header_on_most_pages_is_still_removed():
+    from tools.legal.managed_documents.extract import _pdf_layout_noise_keys
+
+    pages = _margin_pages("TẠP CHÍ PHÁP LUẬT SỐ 12", {0, 1, 2, 3}, 5)
+    keys = _pdf_layout_noise_keys(pages)
+    assert any("TẠP CHÍ PHÁP LUẬT SỐ 12" in key for page_keys in keys for key in page_keys)
+
+
+def test_chunker_keeps_page_edge_text_repeated_on_few_pages():
+    pages = [f"Điều 1. Phạm vi\n1. Khoản một.\nđơn vị phụ trách" if i in (1, 2) else f"Nội dung trang {i}" for i in range(6)]
+    pages[0] = "Điều 1. Phạm vi\n1. Khoản một."
+    pages[1] = "đơn vị phụ trách\n2. Khoản hai.\nđơn vị phụ trách"
+    pages[2] = "đơn vị phụ trách\n3. Khoản ba."
+    result = chunk_document(pages, profile="ARTICLES")
+    joined = "\n".join(chunk["content"] for chunk in result.chunks)
+
+    assert joined.count("đơn vị phụ trách") == 3
+
+
+def test_chunker_keeps_sentence_like_page_edge_line():
+    pages = [
+        "Điều 1. Phạm vi\n1. Khoản một.\nquá trình thực hiện Chiến lược.",
+        "quá trình thực hiện Chiến lược.\n2. Khoản hai.",
+        "3. Khoản ba.\nquá trình thực hiện Chiến lược.",
+    ]
+    result = chunk_document(pages, profile="ARTICLES")
+    joined = "\n".join(chunk["content"] for chunk in result.chunks)
+
+    assert joined.count("quá trình thực hiện Chiến lược.") == 3

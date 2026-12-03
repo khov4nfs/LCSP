@@ -1,5 +1,6 @@
 import { useLegalSourceChunkPageQuery } from "@/lib/api/legal-source-queries";
 import { formatLocator } from "../../utils/legal-rule-formatter";
+import { reflowSourceText } from "../../utils/legal-source-text-reflow";
 
 /**
  * Business purpose: Remove duplicated Vietnamese provision prefixes from source text before inline heading rendering.
@@ -98,7 +99,9 @@ export function LegalProvisionHeading({
   const pointHeading =
     typeof metadata.pointHeading === "string" ? metadata.pointHeading : "";
   const parts = locator?.replace(/::part-\d+$/u, "").split("::") ?? [];
-  const source = content ?? chunk?.content ?? "";
+  // Display-only: the stored text keeps the PDF's hard line breaks, so join wrapped lines into readable paragraphs
+  // here. The wording is unchanged and the chunk hash still refers to the stored text.
+  const source = reflowSourceText(content ?? chunk?.content ?? "");
   const clauseBody = clauseHeading.replace(/^\s*\d+[.)]\s*/u, "").trim();
   const remainingLeadIn =
     clauseBody && clauseLeadIn.trim().startsWith(clauseBody)
@@ -123,7 +126,7 @@ export function LegalProvisionHeading({
               </p>
               {articleLeadIn && parts.length > 1 ? (
                 <p className="whitespace-pre-wrap wrap-break-word text-sm text-muted-foreground">
-                  {articleLeadIn}
+                  {reflowSourceText(articleLeadIn)}
                 </p>
               ) : null}
               {isLast && cleanTitle && source ? (
@@ -140,7 +143,9 @@ export function LegalProvisionHeading({
             : isLast
               ? source || clauseHeading
               : "";
-          const inlineBody = stripProvisionPrefix(part, rawBody);
+          const inlineBody = reflowSourceText(
+            stripProvisionPrefix(part, rawBody),
+          );
           return (
             <div key={part} className={index ? "pl-3 space-y-1" : "space-y-1"}>
               <p className="whitespace-pre-wrap wrap-break-word text-sm">
@@ -157,7 +162,9 @@ export function LegalProvisionHeading({
         }
         if (part.startsWith("pt-")) {
           const rawBody = isLast ? source || pointHeading : "";
-          const inlineBody = stripProvisionPrefix(part, rawBody);
+          const inlineBody = reflowSourceText(
+            stripProvisionPrefix(part, rawBody),
+          );
           return (
             <div key={part} className={index ? "pl-3 space-y-1" : "space-y-1"}>
               <p className="whitespace-pre-wrap wrap-break-word text-sm">
