@@ -244,6 +244,7 @@ function fixture() {
     assessmentDiscoveryRun: runQueries,
   };
   const prisma = {
+    ...tx,
     $transaction: jest.fn((callback: (client: unknown) => Promise<unknown>) =>
       callback(tx),
     ),
@@ -283,6 +284,7 @@ function fixture() {
   );
   return {
     service,
+    prisma,
     rows,
     tx,
     runQueries,
@@ -646,6 +648,20 @@ describe("AssessmentDiscoveryRunService repository sets", () => {
         correlationId,
       }),
     ).resolves.toMatchObject({ repositoryKey: "web" });
+  });
+
+  // Polling must remain available when interactive transactions cannot be acquired.
+  it("restores discovery without an interactive transaction", async () => {
+    const { service, prisma } = fixture();
+    const batch = await service.start(request());
+    prisma.$transaction.mockRejectedValue(new Error("transaction expired"));
+
+    await expect(
+      service.latest({ assessmentId, ownerId, correlationId }),
+    ).resolves.toMatchObject({
+      available: true,
+      run: { runId: batch.run.runId },
+    });
   });
 
   it("restores the whole newest batch, primary repository first", async () => {

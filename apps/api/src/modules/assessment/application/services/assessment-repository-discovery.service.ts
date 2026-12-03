@@ -529,7 +529,7 @@ export class AssessmentRepositoryDiscoveryService {
    * - The source and rule-set pins must still match the server-owned case.
    *
    * Execution flow:
-   * 1. Validate owner identity in the same read transaction.
+   * 1. Validate owner identity before resolving any artifact.
    * 2. Load current immutable pins and the exact requested discovery record if provided.
    * 3. Reuse the strict integrity-checked bounded Root projection.
    *
@@ -546,33 +546,33 @@ export class AssessmentRepositoryDiscoveryService {
     recordId?: string;
     repositoryKey?: string;
   }): Promise<RepositoryDiscoverySummary> {
-    return this.prisma.$transaction(async (tx) => {
-      const assessment = await tx.assessment.findUnique({
-        where: { id: input.assessmentId },
-        select: { ownerId: true },
-      });
-      if (!assessment || assessment.ownerId !== input.ownerId) {
-        throw problemException(
-          ASSESSMENT_DOMAIN_ERROR_CODES.RUNTIME_NOT_FOUND,
-          input.correlationId,
-          { status: HttpStatus.NOT_FOUND },
-        );
-      }
-      // An exact record names its repository itself; otherwise the caller picks a key (default: primary).
-      const pins = input.recordId
-        ? await this.pinsForRecordInTx(tx, {
-            assessmentId: input.assessmentId,
-            recordId: input.recordId,
-            correlationId: input.correlationId,
-          })
-        : await this.pinsForKeyInTx(tx, input);
-      return this.summaryForPinsInTx(
-        tx,
-        pins,
-        input.correlationId,
-        input.recordId,
-      );
+    // Digest verification and projection must not hold open a database transaction.
+    const tx = this.prisma;
+    const assessment = await tx.assessment.findUnique({
+      where: { id: input.assessmentId },
+      select: { ownerId: true },
     });
+    if (!assessment || assessment.ownerId !== input.ownerId) {
+      throw problemException(
+        ASSESSMENT_DOMAIN_ERROR_CODES.RUNTIME_NOT_FOUND,
+        input.correlationId,
+        { status: HttpStatus.NOT_FOUND },
+      );
+    }
+    // An exact record names its repository itself; otherwise the caller picks a key (default: primary).
+    const pins = input.recordId
+      ? await this.pinsForRecordInTx(tx, {
+          assessmentId: input.assessmentId,
+          recordId: input.recordId,
+          correlationId: input.correlationId,
+        })
+      : await this.pinsForKeyInTx(tx, input);
+    return this.summaryForPinsInTx(
+      tx,
+      pins,
+      input.correlationId,
+      input.recordId,
+    );
   }
 
   /**
@@ -840,21 +840,21 @@ export class AssessmentRepositoryDiscoveryService {
     offset: number;
     limit: number;
   }): Promise<RepositoryDiscoveryDetailPage> {
-    return this.prisma.$transaction(async (tx) => {
-      const assessment = await tx.assessment.findUnique({
-        where: { id: input.assessmentId },
-        select: { ownerId: true },
-      });
-      if (!assessment || assessment.ownerId !== input.ownerId) {
-        throw problemException(
-          ASSESSMENT_DOMAIN_ERROR_CODES.RUNTIME_NOT_FOUND,
-          input.correlationId,
-          { status: HttpStatus.NOT_FOUND },
-        );
-      }
-      const pins = await this.pinsForRecordInTx(tx, input);
-      return this.detailForPinsInTx(tx, pins, input);
+    // Digest verification and projection must not hold open a database transaction.
+    const tx = this.prisma;
+    const assessment = await tx.assessment.findUnique({
+      where: { id: input.assessmentId },
+      select: { ownerId: true },
     });
+    if (!assessment || assessment.ownerId !== input.ownerId) {
+      throw problemException(
+        ASSESSMENT_DOMAIN_ERROR_CODES.RUNTIME_NOT_FOUND,
+        input.correlationId,
+        { status: HttpStatus.NOT_FOUND },
+      );
+    }
+    const pins = await this.pinsForRecordInTx(tx, input);
+    return this.detailForPinsInTx(tx, pins, input);
   }
 
   /**

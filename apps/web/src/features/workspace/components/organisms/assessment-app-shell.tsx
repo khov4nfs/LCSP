@@ -186,8 +186,9 @@ export function AssessmentAppShell({
   );
 
   return (
+    // The fixed shell contains overflow so only its designated content pane scrolls.
     <div
-      className="flex h-svh min-h-0 w-full overflow-hidden bg-background"
+      className="fixed inset-0 flex min-h-0 w-full overflow-hidden bg-background"
       data-shell-screen={effectiveShellState.screen}
       data-left-sidebar={effectiveShellState.leftSidebar}
       data-right-panel={effectiveShellState.rightPanel}

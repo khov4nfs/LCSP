@@ -899,12 +899,12 @@ export class AssessmentRuntimeAuthority {
         const runtimeRunId = (turn?.contextJson as Prisma.JsonObject | null)
           ?.runtimeRunId;
         const slot =
+          // The exact claimed slot still identifies the command after capacity releases it.
           typeof runtimeRunId === "string"
             ? await tx.assessmentRootExecutionSlot.findFirst({
                 where: {
                   runId: runtimeRunId,
                   assessmentId: input.assessmentId,
-                  releasedAt: null,
                 },
               })
             : null;

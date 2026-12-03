@@ -36,6 +36,8 @@ const pipe = (schema: z.ZodType) =>
 const pageSchema = z.strictObject({
   offset: z.coerce.number().int().nonnegative().default(0),
   limit: z.coerce.number().int().min(1).max(100).default(25),
+  // The workspace can request canonical content while authored text is pending.
+  allowPendingLocalizationFallback: z.literal("true").optional(),
 });
 
 /** Owner-scoped transport for frozen customer rule audits; all business authority stays in the assessment service. */
@@ -44,6 +46,13 @@ const pageSchema = z.strictObject({
 export class AssessmentRuleAuditController {
   constructor(private readonly audits: AssessmentRuleAuditService) {}
 
+  /**
+   * Business purpose: Present the owner’s pinned catalog for review and selection.
+   * Business rules: The customer can opt into canonical text while translation is pending.
+   * Execution flow: 1. Validate pagination and pass the locale and fallback preference to the catalog service.
+   * Failure cases: Ownership, validation and ineligible localization failures propagate.
+   * Side effects: Reads the catalog without modifying rules or translations.
+   */
   @Get("rules")
   @RequireRoles(AUTH_USER_ROLES.customer)
   async catalog(
@@ -61,6 +70,7 @@ export class AssessmentRuleAuditController {
         typeof req.headers?.["x-lcsp-locale"] === "string"
           ? req.headers["x-lcsp-locale"]
           : null,
+        page.allowPendingLocalizationFallback === "true",
       ),
     );
   }

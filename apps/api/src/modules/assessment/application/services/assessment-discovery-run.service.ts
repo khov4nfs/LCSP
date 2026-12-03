@@ -350,26 +350,26 @@ export class AssessmentDiscoveryRunService {
     correlationId: string;
     runId: string;
   }): Promise<AssessmentDiscoveryRunView> {
-    const row = await this.prisma.$transaction(async (tx) => {
-      await AssessmentDiscoveryRunService.requireOwnerInTx(tx, input);
-      const pins = await this.support.loadPins(
-        tx,
-        input.assessmentId,
-        input.correlationId,
-      );
-      const found = await tx.assessmentDiscoveryRun.findUnique({
-        where: { runId: input.runId },
-      });
-      const scoped = found ? this.pinOfRun(pins, found) : null;
-      if (!found || found.assessmentId !== input.assessmentId || !scoped) {
-        throw problemException(
-          ASSESSMENT_DOMAIN_ERROR_CODES.RUNTIME_NOT_FOUND,
-          input.correlationId,
-          { status: HttpStatus.NOT_FOUND },
-        );
-      }
-      return { ...found, repositoryKey: scoped.repositoryKey };
+    // Owner and pin checks do not need an interactive transaction for these reads.
+    const tx = this.prisma;
+    await AssessmentDiscoveryRunService.requireOwnerInTx(tx, input);
+    const pins = await this.support.loadPins(
+      tx,
+      input.assessmentId,
+      input.correlationId,
+    );
+    const found = await tx.assessmentDiscoveryRun.findUnique({
+      where: { runId: input.runId },
     });
+    const scoped = found ? this.pinOfRun(pins, found) : null;
+    if (!found || found.assessmentId !== input.assessmentId || !scoped) {
+      throw problemException(
+        ASSESSMENT_DOMAIN_ERROR_CODES.RUNTIME_NOT_FOUND,
+        input.correlationId,
+        { status: HttpStatus.NOT_FOUND },
+      );
+    }
+    const row = { ...found, repositoryKey: scoped.repositoryKey };
     const discovery =
       row.status === AssessmentDiscoveryRunStatus.COMPLETED &&
       row.discoveryRecordId
@@ -437,48 +437,50 @@ export class AssessmentDiscoveryRunService {
     ownerId: string;
     correlationId: string;
   }): Promise<AssessmentDiscoveryLatestRun> {
-    const runIds = await this.prisma.$transaction(async (tx) => {
-      await AssessmentDiscoveryRunService.requireOwnerInTx(tx, input);
-      const pins = await this.support.loadPins(
-        tx,
-        input.assessmentId,
-        input.correlationId,
-      );
-      const candidates = await tx.assessmentDiscoveryRun.findMany({
-        where: {
-          assessmentId: input.assessmentId,
-          OR: pins.repositories.map((repository) => ({
-            repositorySnapshotId: repository.repositorySnapshotId,
-            repositoryId: repository.repositoryId,
-            repositoryCommit: repository.repositoryCommit.toLowerCase(),
-            sourcePathPrefix: repository.sourcePathPrefix,
-          })),
-        },
-        orderBy: [{ requestedAt: "desc" }, { runId: "desc" }],
-        take: 50,
-      });
-      const newest = candidates[0];
-      if (!newest) return [];
-      const members = newest.discoveryBatchId
+    // Owner and pin checks do not need an interactive transaction for these reads.
+    const tx = this.prisma;
+    await AssessmentDiscoveryRunService.requireOwnerInTx(tx, input);
+    const pins = await this.support.loadPins(
+      tx,
+      input.assessmentId,
+      input.correlationId,
+    );
+    const candidates = await tx.assessmentDiscoveryRun.findMany({
+      where: {
+        assessmentId: input.assessmentId,
+        OR: pins.repositories.map((repository) => ({
+          repositorySnapshotId: repository.repositorySnapshotId,
+          repositoryId: repository.repositoryId,
+          repositoryCommit: repository.repositoryCommit.toLowerCase(),
+          sourcePathPrefix: repository.sourcePathPrefix,
+        })),
+      },
+      orderBy: [{ requestedAt: "desc" }, { runId: "desc" }],
+      take: 50,
+    });
+    const newest = candidates[0];
+
+    const members = !newest
+      ? []
+      : newest.discoveryBatchId
         ? candidates.filter(
             (candidate) =>
               candidate.discoveryBatchId === newest.discoveryBatchId,
           )
         : [newest];
-      const ordinals = new Map(
-        pins.repositories.map((repository, index) => [
-          repository.repositorySnapshotId,
-          index,
-        ]),
-      );
-      return members
-        .sort(
-          (left, right) =>
-            (ordinals.get(left.repositorySnapshotId) ?? 0) -
-            (ordinals.get(right.repositorySnapshotId) ?? 0),
-        )
-        .map((run) => run.runId);
-    });
+    const ordinals = new Map(
+      pins.repositories.map((repository, index) => [
+        repository.repositorySnapshotId,
+        index,
+      ]),
+    );
+    const runIds = members
+      .sort(
+        (left, right) =>
+          (ordinals.get(left.repositorySnapshotId) ?? 0) -
+          (ordinals.get(right.repositorySnapshotId) ?? 0),
+      )
+      .map((run) => run.runId);
     if (runIds.length === 0) {
       return assessmentDiscoveryLatestRunSchema.parse({
         available: false,

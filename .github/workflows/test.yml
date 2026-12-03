@@ -530,6 +530,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Bind checkpoint fixtures to the PostgreSQL service port allocated for this matrix job.
       - name: Configure isolated Python service endpoints
         env:
           PGPORT: ${{ job.services.postgres.ports['5432'] }}
@@ -537,6 +538,7 @@ jobs:
         run: |
           printf '%s\n' \
             "LCSP_TEST_RABBITMQ_URL=amqp://guest:guest@127.0.0.1:$RABBITPORT" \
+            "LCSP_CI_CHECKPOINT_TEST_PORT=$PGPORT" \
             "LCSP_TEST_CHECKPOINT_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:$PGPORT/lcsp_worker_test" \
             "DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:$PGPORT/lcsp_worker_test?schema=public" >> "$GITHUB_ENV"
 

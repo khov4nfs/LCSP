@@ -43,11 +43,6 @@ const routes = [
     handler: getQuestions,
     data: wire.humanRequests.en,
   },
-  {
-    suffix: "/rules?offset=100&limit=100",
-    handler: getRules,
-    data: { ...catalog, offset: 100 },
-  },
 ];
 
 function localizationProblem(
@@ -104,23 +99,56 @@ for (const locale of ["en", "vi"]) {
           "Bearer test-token",
         );
         assert.equal(body.data.localizationFallback, true);
-        if (route.handler === getRules) {
-          assert.equal(
-            body.data.localizationState,
-            AUTHORED_LOCALIZATION_READINESS_STATES.PENDING,
-          );
-          assert.deepEqual(body.data.rules, catalog.rules);
-        } else {
-          assert.deepEqual(body.data, {
-            ...route.data,
-            localizationFallback: true,
-          });
-        }
+        assert.deepEqual(body.data, {
+          ...route.data,
+          localizationFallback: true,
+        });
       } finally {
         globalThis.fetch = originalFetch;
       }
     });
   }
+
+  // The catalog keeps its locale and requests canonical fallback in one upstream call.
+  test(`${locale}: rule catalog delegates pending fallback in one request`, async () => {
+    const originalFetch = globalThis.fetch;
+    let calls = 0;
+    const data = {
+      ...catalog,
+      localizationFallback: true,
+      localizationState: AUTHORED_LOCALIZATION_READINESS_STATES.PENDING,
+    };
+    globalThis.fetch = async (input, init) => {
+      calls++;
+      const url = new URL(String(input));
+      assert.equal(
+        url.searchParams.get("allowPendingLocalizationFallback"),
+        "true",
+      );
+      assert.equal(url.searchParams.get("offset"), "100");
+      assert.equal(url.searchParams.get("limit"), "100");
+      assert.equal(new Headers(init?.headers).get("x-lcsp-locale"), locale);
+      return Response.json({ ok: true, data });
+    };
+    try {
+      const response = await getRules(
+        new NextRequest(
+          `http://localhost/api/assessments/${id}/rules?offset=100&limit=100`,
+          {
+            headers: {
+              cookie: `lcsp_session=test-token; lcsp_locale=${locale}`,
+            },
+          },
+        ),
+        { params: Promise.resolve({ id }) },
+      );
+      assert.equal(response.status, 200);
+      assert.equal(calls, 1);
+      assert.deepEqual((await response.json()).data, data);
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  });
 
   test(`${locale}: failed localization, unbound conflicts and access failures never trigger fallback`, async () => {
     const originalFetch = globalThis.fetch;

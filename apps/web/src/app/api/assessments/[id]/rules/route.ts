@@ -23,10 +23,10 @@ export async function GET(
     const value = request.nextUrl.searchParams.get(key);
     if (value !== null) page.set(key, value);
   }
-  const suffix = page.size ? `/rules?${page.toString()}` : "/rules";
+  // Resolve pending localization within the first upstream request.
+  page.set("allowPendingLocalizationFallback", "true");
+  const suffix = `/rules?${page.toString()}`;
   return proxyAssessmentJson(request, (await params).id, suffix, {
     responseSchema: ruleAuditCatalogSchema,
-    allowPendingLocalizationFallback: true,
-    preservePendingCatalogReadiness: true,
   });
 }

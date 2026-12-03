@@ -162,3 +162,14 @@ it.each([
     ).toBeNull();
   },
 );
+
+// A person's ability to review output is distinct from uncertainty about a fact.
+it("accepts an explicit Vietnamese workflow capability", () => {
+  expect(
+    inspectHumanFactAnswer(
+      "Ai xem và quyết định sau khi nhận đầu ra AI?",
+      "Người dùng có thể xem và quyết định xác nhận kết quả.",
+      [],
+    ),
+  ).toBeNull();
+});

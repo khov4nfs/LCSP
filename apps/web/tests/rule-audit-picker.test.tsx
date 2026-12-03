@@ -247,20 +247,21 @@ function mountTracked(
   };
 }
 
-test("SELECT mode (default) shows the selection page and never the progress panel, even with a run in flight", async () => {
-  const { view, done } = mountTracked({});
+// An in-flight request has a persisted scope instead of an editable empty draft.
+test("SELECT mode shows the in-flight scope read-only and links to progress", async () => {
+  let viewed = 0;
+  const { view, done } = mountTracked({ onViewProgress: () => { viewed++; } });
   try {
     await settle();
-    assert.ok(
-      [...view.querySelectorAll("h2")].some(
-        (node) => node.textContent === "Select rules to evaluate",
-      ),
-    );
-    assert.ok(byText(view, "h3", "Legal requirements"));
-    assert.match(view.textContent ?? "", /0 of 20 selected/);
-    assert.ok(view.querySelector("tr[data-rule-id]"));
+    assert.ok(byText(view, "h2", "Current run"));
+    assert.match(view.textContent ?? "", /1 of 20 selected/);
+    const checkbox = view.querySelector('[data-rule-id="Rule-3"] [role="checkbox"]');
+    assert.equal(checkbox?.getAttribute("aria-checked"), "true");
+    assert.equal(checkbox?.getAttribute("aria-disabled"), "true");
+    assert.equal(byText(view, "button", "Run selected rules"), null);
     assert.equal(view.querySelector('[data-component="AuditProgressPanel"]'), null);
-    assert.equal(byText(view, "h2", "Selected-rule audit"), null);
+    click(byText(view, "button", "View progress"));
+    assert.equal(viewed, 1);
   } finally {
     done();
   }
@@ -306,7 +307,8 @@ for (const [status, enabled] of [
         "button",
         "Run selected rules",
       );
-      assert.equal(start?.disabled, !enabled);
+      if (enabled) assert.equal(start?.disabled, false);
+      else assert.equal(start, null);
     } finally {
       fetchStub.restore();
       queryClient.clear();
@@ -314,26 +316,19 @@ for (const [status, enabled] of [
   });
 }
 
-test("PROGRESS mode shows the run: tracking title, subtitle, header controls and progress panel, without table or banner", async () => {
-  const opened: Array<string | undefined> = [];
-  let previewed = 0;
+test("PROGRESS mode shows only the current run and its controls", async () => {
   const { view, done } = mountTracked({
     mode: RULE_AUDIT_PICKER_MODES.PROGRESS,
     runtimeControls: <button type="button" data-testid="run-control">Pause</button>,
-    onViewFindings: (ruleId) => opened.push(ruleId),
-    onPreviewLiveOutput: () => (previewed += 1),
   });
   try {
     await settle();
-    assert.ok(byText(view, "h2", "Selected-rule audit"));
-    assert.match(
-      view.textContent ?? "",
-      /Track the 1 selected requirements without changing unrelated results\./,
-    );
-    // The run control is hosted in the header of the progress view.
-    assert.ok(view.querySelector('[data-testid="run-control"]'));
+    assert.ok(byText(view, "h3", "Current run"));
+    assert.equal(view.querySelector('[role="progressbar"]'), null);
+    assert.equal(byText(view, "h2", "Selected-rule audit"), null);
     const panel = view.querySelector('[data-component="AuditProgressPanel"]');
     assert.ok(panel, "progress panel");
+    assert.ok(panel.querySelector('[data-testid="run-control"]'));
     assert.equal(view.querySelectorAll("li").length, 1);
     // Selection surface is absent.
     assert.equal(view.querySelector("tr[data-rule-id]"), null);
@@ -342,10 +337,9 @@ test("PROGRESS mode shows the run: tracking title, subtitle, header controls and
     assert.doesNotMatch(view.textContent ?? "", /of 20 selected/);
     // The request view's previousCompliance feeds the card's Previous result badge.
     assert.match(view.querySelector("li")?.textContent ?? "", /Non-compliant.*Queued/);
-    click(byText(view, "button", "Back to findings"));
-    click(byText(view, "button", "Preview live output"));
-    assert.deepEqual(opened, [undefined]);
-    assert.equal(previewed, 1);
+    assert.equal(byText(view, "button", "Back to findings"), null);
+    assert.equal(view.querySelector('[role="tablist"]'), null);
+    assert.ok(panel.querySelector("li"));
   } finally {
     done();
   }
@@ -435,7 +429,7 @@ test("SELECT mode keeps the results status row and run buttons out of the select
   }
 });
 
-test("PROGRESS mode hosts Retry for a failed request and the partial download beside the next-step buttons", async () => {
+test("PROGRESS mode hosts retry and partial download in the current-run header", async () => {
   const id = catalog.assessmentId as string;
   const failedRequest = {
     ...trackedRequest,
@@ -457,9 +451,9 @@ test("PROGRESS mode hosts Retry for a failed request and the partial download be
     const retry = byText<HTMLButtonElement>(view, "button", "Retry this audit");
     const partial = byText(view, "button", "Download partial selected-rule result");
     assert.ok(retry && partial, "run-level actions are present");
-    // Both sit in the "What happens next" card with Back to findings.
+    // Keep run-level actions next to the current-run heading.
     const card = retry.parentElement!;
-    assert.ok(byText(card, "button", "Back to findings"));
+    assert.ok(byText(card.parentElement!, "h3", "Current run"));
     assert.ok(card.contains(partial));
     click(retry);
     await settle();

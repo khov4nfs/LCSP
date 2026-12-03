@@ -18,7 +18,7 @@ import {
  * Business rules:
  * - An ACTIVE Assessment with a FAILED execution displays failure.
  * - Customer-selected cases with no dispatched or continuing request display selection readiness.
- * - Paused and interrupted executions display pause; other lifecycle states retain their meaning.
+ * - An active interrupted execution can be awaiting automatic continuation. An explicit pause still displays paused.
  *
  * Execution flow:
  * 1. Return unavailable when the lifecycle is absent.
@@ -43,15 +43,19 @@ export function customerAssessmentState(
     case ASSESSMENT_LIFECYCLE_STATES.PREPARING:
       return CUSTOMER_ASSESSMENT_STATES.PREPARING;
     case ASSESSMENT_LIFECYCLE_STATES.ACTIVE:
-      if (assessmentCase?.auditMode === ASSESSMENT_AUDIT_MODES.CUSTOMER_SELECTED &&
-          ((assessmentCase.auditRequestRevision === 0 && runtime?.executionState === AGENT_EXECUTION_STATES.QUEUED) ||
-           runtime?.executionState === AGENT_EXECUTION_STATES.SUCCEEDED))
+      if (
+        assessmentCase?.auditMode ===
+          ASSESSMENT_AUDIT_MODES.CUSTOMER_SELECTED &&
+        ((assessmentCase.auditRequestRevision === 0 &&
+          runtime?.executionState === AGENT_EXECUTION_STATES.QUEUED) ||
+          runtime?.executionState === AGENT_EXECUTION_STATES.SUCCEEDED)
+      )
         return CUSTOMER_ASSESSMENT_STATES.SELECTING;
       if (runtime?.executionState === AGENT_EXECUTION_STATES.FAILED) {
         return CUSTOMER_ASSESSMENT_STATES.FAILED;
       }
-      return runtime?.executionState === AGENT_EXECUTION_STATES.PAUSED ||
-        runtime?.executionState === AGENT_EXECUTION_STATES.INTERRUPTED
+      // An active checkpoint interruption can have a continuation queued.
+      return runtime?.executionState === AGENT_EXECUTION_STATES.PAUSED
         ? CUSTOMER_ASSESSMENT_STATES.PAUSED
         : CUSTOMER_ASSESSMENT_STATES.WORKING;
     case ASSESSMENT_LIFECYCLE_STATES.WAITING_FOR_HUMAN:

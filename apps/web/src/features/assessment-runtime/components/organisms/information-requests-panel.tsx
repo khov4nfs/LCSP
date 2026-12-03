@@ -3,7 +3,11 @@
 import { useState } from "react";
 import { CircleHelpIcon } from "lucide-react";
 import { HUMAN_RESOLUTION_REQUEST_STATUSES } from "@lcsp/contracts/assessment";
-import type { AssessmentHumanRequestView } from "@lcsp/contracts/assessment-domain";
+import {
+  HUMAN_FACT_GUARD_FAILURES,
+  HUMAN_FACT_PROPOSAL_STATUSES,
+  type AssessmentHumanRequestView,
+} from "@lcsp/contracts/assessment-domain";
 import type { MessageKey } from "@lcsp/i18n";
 
 import {
@@ -107,6 +111,10 @@ export function InformationRequestsPanel({
     ordered[0];
   const selectedOpen = isOpen(selected);
   const mode = structuredAnswerMode(selected);
+  // A successful submission may save a proposal while leaving the question open.
+  const latestAnswer = selected.answers.at(-1);
+  const pendingReview =
+    latestAnswer?.proposalStatus === HUMAN_FACT_PROPOSAL_STATUSES.pendingReview;
   // During catalog loading or for a missing row, use customer-facing copy instead of exposing a rule ID.
   const ruleName =
     ruleNames.get(selected.assessmentRuleId) ?? t("untitledObligation");
@@ -241,7 +249,10 @@ export function InformationRequestsPanel({
         ) : null}
 
         {/* Present exact pinned passages for the selected request before the customer answers. */}
-        <HumanRequestLegalBasis request={selected} assessmentId={assessmentId} />
+        <HumanRequestLegalBasis
+          request={selected}
+          assessmentId={assessmentId}
+        />
 
         {selectedOpen ? (
           <div
@@ -252,6 +263,16 @@ export function InformationRequestsPanel({
             <h3 className="text-sm font-semibold text-foreground">
               {t("yourAnswer")}
             </h3>
+            {pendingReview ? (
+              <p role="status" className="text-sm text-muted-foreground">
+                {t(
+                  latestAnswer.guardFailure ===
+                    HUMAN_FACT_GUARD_FAILURES.UNKNOWN_ANSWER_MUST_USE_DOES_NOT_KNOW
+                    ? "answerNeedsClarification"
+                    : "answerPendingReview",
+                )}
+              </p>
+            ) : null}
             <ResponseForm failed={failed} staleConflict={staleConflict}>
               <StructuredAnswerControl
                 mode={mode}

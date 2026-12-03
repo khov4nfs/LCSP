@@ -6,6 +6,7 @@ import {
   AUTHORED_LOCALIZATION_READINESS_STATES,
   ruleAuditRequestViewSchema,
   RULE_AUDIT_STATUSES,
+  type RuleAuditRequestView,
   type SubmitRuleAudit,
 } from "@lcsp/contracts/assessment-domain";
 import { apiValidated } from "./api-request";
@@ -179,7 +180,8 @@ async function loadPage(
  * - One read-only BFF request and query cache updates.
  */
 export function useRuleAuditRequestQuery(id: string, requestId: string | null) {
-  return useQuery({
+  // Keep the polling callback and tab consumers typed to the validated request projection.
+  return useQuery<RuleAuditRequestView>({
     queryKey: ruleAuditKeys.request(id, requestId ?? ""),
     enabled: Boolean(id && requestId),
     /**

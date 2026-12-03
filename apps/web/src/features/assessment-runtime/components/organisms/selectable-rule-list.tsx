@@ -56,12 +56,14 @@ export function SelectableRuleList({
   rules,
   groups,
   selectedIds,
+  selectionDisabled = false,
   onToggleRule,
   className,
 }: {
   rules: readonly SelectableRuleItem[];
   groups?: readonly SelectableRuleGroup[];
   selectedIds: readonly string[];
+  selectionDisabled?: boolean;
   onToggleRule: (assessmentRuleId: string) => void;
   className?: string;
 }) {
@@ -156,6 +158,8 @@ export function SelectableRuleList({
                       <Checkbox
                         aria-label={`${rule.concept} (${rule.assessmentRuleId})`}
                         checked={selected}
+                        // A persisted run can be inspected without editing its scope.
+                        disabled={selectionDisabled}
                         onCheckedChange={() =>
                           onToggleRule(rule.assessmentRuleId)
                         }

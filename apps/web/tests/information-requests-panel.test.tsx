@@ -2,6 +2,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, it } from "node:test";
 import React from "react";
+import {
+  HUMAN_FACT_PROPOSAL_STATUSES,
+  HUMAN_FACT_GUARD_FAILURES,
+} from "@lcsp/contracts/assessment-domain";
 
 import { InformationRequestsPanel } from "../src/features/assessment-runtime/components/organisms/information-requests-panel.tsx";
 import { setAppLocale } from "../src/lib/locale.ts";
@@ -164,4 +168,35 @@ describe("InformationRequestsPanel (Figma 83)", () => {
     );
     assert.match(root.textContent ?? "", /No follow-up requests/);
   });
+});
+
+// A saved proposal can leave the question open after a successful POST.
+it("explains that a saved answer still needs clarification", () => {
+  const root = render(
+    <InformationRequestsPanel
+      assessmentId={assessmentId}
+      requests={
+        [
+          {
+            ...open,
+            answers: [
+              {
+                proposalStatus: HUMAN_FACT_PROPOSAL_STATUSES.pendingReview,
+                guardFailure:
+                  HUMAN_FACT_GUARD_FAILURES.UNKNOWN_ANSWER_MUST_USE_DOES_NOT_KNOW,
+              },
+            ],
+          },
+        ] as never
+      }
+      ruleNames={names}
+      ruleReferences={references}
+      answerState={idle}
+      onAnswer={() => {}}
+    />,
+  );
+  assert.match(
+    root.querySelector('[role="status"]')?.textContent ?? "",
+    /Your answer was saved.*I don.t know/,
+  );
 });

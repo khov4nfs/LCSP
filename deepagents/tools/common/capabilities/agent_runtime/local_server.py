@@ -27,6 +27,8 @@ from typing import Any
 import anyio
 import uvicorn
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from psycopg.rows import dict_row
+from psycopg_pool import ConnectionPool
 from langchain_core.messages import BaseMessage, message_to_dict
 from langgraph.store.memory import InMemoryStore
 from langsmith_bootstrap import disable_langsmith_tracing_by_default
@@ -82,9 +84,9 @@ class LocalAgentRuntime:
             max_workers=_run_worker_count(),
             thread_name_prefix="lcsp-local-agent-run",
         )
-        self._checkpointer_context = None
+        # Checkpoint and store share the bounded pool for reconnectable persistence.
+        self._persistence_pool = None
         self._checkpointer = None
-        self._store_context = None
         self._store = store if store is not None else InMemoryStore()
         self._run_payloads: dict[tuple[str, str], dict[str, Any]] = {}
         self._database_url: str | None = None
@@ -112,11 +114,11 @@ class LocalAgentRuntime:
             self._capacity = self._capacity or RootCapacityClient()
         disable_langsmith_tracing_by_default()
         checkpointer = self._open_checkpointer()
-        if self._database_url:
+        if self._persistence_pool is not None:
             from langgraph.store.postgres import PostgresStore
 
-            self._store_context = PostgresStore.from_conn_string(self._database_url)
-            self._store = self._store_context.__enter__()
+            # Store reads must also survive replacement of a dead DB connection.
+            self._store = PostgresStore(self._persistence_pool)
             self._store.setup()
         from agent import create_root_agent
 
@@ -151,12 +153,10 @@ class LocalAgentRuntime:
         # which produced a cascade of ConnectError warnings and could lose the
         # terminal activity for an otherwise valid run.
         self._executor.shutdown(wait=True, cancel_futures=False)
-        if self._store_context is not None:
-            self._store_context.__exit__(None, None, None)
-            self._store_context = None
-        if self._checkpointer_context is not None:
-            self._checkpointer_context.__exit__(None, None, None)
-            self._checkpointer_context = None
+        # Close persistence only after the last admitted task has finished.
+        if self._persistence_pool is not None:
+            self._persistence_pool.close()
+            self._persistence_pool = None
             self._checkpointer = None
         if self._process_lock is not None:
             self._process_lock.close()
@@ -784,7 +784,7 @@ class LocalAgentRuntime:
         """Business purpose: Open the canonical saver required for durable production execution.
 
         Business rules:
-        - Production cannot use ephemeral checkpoints; the native measured saver preserves existing serialization.
+        - Production cannot use ephemeral checkpoints; the measured saver preserves serialization and checks pooled DB connections before use.
         Execution flow:
         1. Resolve the normalized checkpoint connection and open/setup native persistence.
         Failure cases:
@@ -809,9 +809,25 @@ class LocalAgentRuntime:
             from langgraph.checkpoint.memory import InMemorySaver
 
             return InMemorySaver()
-        self._checkpointer_context = MeasuredPostgresSaver.from_conn_string(checkpoint_url)
-        self._checkpointer = self._checkpointer_context.__enter__()
-        self._checkpointer.setup()
+        # A stale socket must not poison every capacity probe after PostgreSQL recovers.
+        pool = ConnectionPool(
+            checkpoint_url,
+            kwargs={"autocommit": True, "prepare_threshold": 0, "row_factory": dict_row},
+            min_size=1,
+            max_size=2,
+            timeout=10,
+            check=ConnectionPool.check_connection,
+            open=False,
+        )
+        try:
+            pool.open(wait=True, timeout=10)
+            saver = MeasuredPostgresSaver(pool)
+            saver.setup()
+        except BaseException:
+            pool.close()
+            raise
+        self._persistence_pool = pool
+        self._checkpointer = saver
         return self._checkpointer
 
     def _graph(self):

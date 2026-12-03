@@ -46,6 +46,16 @@ function mount(props: Partial<React.ComponentProps<typeof AuditProgressPanel>> =
   return render(<AuditProgressPanel items={[READY, RUNNING]} {...props} />);
 }
 
+test("progress shows the current run directly without a second tab list", () => {
+  const view = mount();
+  const progress = view.querySelector('[role="progressbar"]');
+  const current = byText(view, "h3", "Current run");
+  assert.ok(progress && current);
+  assert.ok(progress.compareDocumentPosition(current) & 4);
+  assert.equal(view.querySelector('[role="tablist"]'), null);
+  assert.equal(byText(view, "button", "View progress"), null);
+});
+
 test("deriveAuditRunState: complete beats paused, paused beats failure, failure beats waiting beats running", () => {
   assert.equal(deriveAuditRunState([READY], true), AUDIT_RUN_STATES.COMPLETE);
   assert.equal(deriveAuditRunState([READY, FAILED], true), AUDIT_RUN_STATES.PAUSED);
@@ -188,12 +198,11 @@ test("a rule waiting for the customer is announced in its own status, not as run
 });
 
 test("a completed audit reports completion and no longer says results are still arriving", () => {
-  const view = mount({ items: [READY], onViewFindings: () => {}, onPreviewLiveOutput: () => {} });
+  const view = mount({ items: [READY], onViewFindings: () => {} });
   assert.ok(byText(view, "h3", "Complete"));
   assert.ok(byText(view, "h3", "Evaluations finished"));
   assert.equal(view.querySelector('[data-slot="audit-run-spinner"]'), null);
-  // Live output preview is for a run in flight, so it is hidden once the run is complete.
-  assert.equal(byText(view, "button", "Preview live output"), null);
+  assert.equal(view.querySelector('[role="tablist"]'), null);
 });
 
 test("Back to findings exists only when the page can open the findings tab", () => {
@@ -203,15 +212,6 @@ test("Back to findings exists only when the page can open the findings tab", () 
   assert.equal(opened, 1);
   const without = mount();
   assert.equal(byText(without, "button", "Back to findings"), null);
-});
-
-test("Preview live output exists only when the page can show it and the run is not complete", () => {
-  let previewed = 0;
-  const withHandler = mount({ onPreviewLiveOutput: () => (previewed += 1) });
-  click(byText(withHandler, "button", "Preview live output"));
-  assert.equal(previewed, 1);
-  const without = mount();
-  assert.equal(byText(without, "button", "Preview live output"), null);
 });
 
 test("no rules means no panel", () => {

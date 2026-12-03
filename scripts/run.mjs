@@ -25,10 +25,6 @@ const workerPython =
   process.platform === "win32"
     ? path.join(workerRoot, ".venv", "Scripts", "python.exe")
     : path.join(workerRoot, ".venv", "bin", "python");
-const workerLangGraph =
-  process.platform === "win32"
-    ? path.join(workerRoot, ".venv", "Scripts", "langgraph.exe")
-    : path.join(workerRoot, ".venv", "bin", "langgraph");
 const rootEnv = loadDotEnv(path.join(repoRoot, ".env"));
 const defaultPhoenixTracing =
   process.env.PHOENIX_TRACING ?? rootEnv.PHOENIX_TRACING ?? "true";
@@ -70,8 +66,8 @@ const dockerJobsPerWorker = resolvePositiveInteger(
 );
 const isDarwin = process.platform === "darwin";
 const devMemoryLimits = {
-  // Nest watch needs heap headroom while Web and multiple native runs are active.
-  dev: "4608M",
+  // Leave space for Root admission to reserve worker memory and headroom after the dev services start.
+  dev: "8G",
   dev_app: "2800M",
   dev_docker: "1500M",
   agent_runtime: "2400M",
@@ -221,35 +217,29 @@ const targets = {
   },
   agent_runtime: {
     cwd: workerRoot,
-    cmd: existsSync(workerLangGraph) && !isWindows ? workerLangGraph : "uv",
-    args:
-      existsSync(workerLangGraph) && !isWindows
-        ? [
-            "dev",
-            "--no-browser",
-            "--no-reload",
-            "--allow-blocking",
-            "--n-jobs-per-worker",
-            String(agentRuntimeJobsPerWorker),
-          ]
-        : [
-            "run",
-            "--extra",
-            "dev",
-            "langgraph",
-            "dev",
-            "--no-browser",
-            "--no-reload",
-            "--allow-blocking",
-            "--n-jobs-per-worker",
-            String(agentRuntimeJobsPerWorker),
-          ],
+    // The combined runtime registers Root capacity before its bridge consumes work.
+    cmd: existsSync(workerPython) ? workerPython : "uv",
+    args: existsSync(workerPython)
+      ? ["entrypoint.py"]
+      : ["run", "--extra", "dev", "python", "entrypoint.py"],
     env: {
       ...rootEnv,
       PYTHONPATH: agentRuntimePythonPath,
       UV_CACHE_DIR: rootEnv.UV_CACHE_DIR ?? "/tmp/uv-cache",
       UV_LINK_MODE: rootEnv.UV_LINK_MODE ?? "copy",
-      LCSP_LOCAL_GRAPH_DEV: "1",
+      // Use real checkpoint persistence and capacity on the host's loopback network.
+      LCSP_AGENT_RUNTIME_MODE: "production",
+      LCSP_AGENT_RUNTIME_ROLE: "combined",
+      LCSP_AGENT_RUNTIME_HOST: "127.0.0.1",
+      PORT: "2024",
+      LANGGRAPH_CHECKPOINT_DATABASE_URL:
+        process.env.LANGGRAPH_CHECKPOINT_DATABASE_URL ??
+        rootEnv.LANGGRAPH_CHECKPOINT_DATABASE_URL ??
+        process.env.DATABASE_URL ??
+        rootEnv.DATABASE_URL,
+      LCSP_HOST_CAPACITY_FALLBACK:
+        process.env.LCSP_HOST_CAPACITY_FALLBACK ??
+        rootEnv.LCSP_HOST_CAPACITY_FALLBACK ?? "1",
       LCSP_AGENT_RUNTIME_JOBS_PER_WORKER: String(agentRuntimeJobsPerWorker),
       LCSP_REPOSITORY_SANDBOX_MEMORY:
         process.env.LCSP_REPOSITORY_SANDBOX_MEMORY ??
@@ -260,26 +250,8 @@ const targets = {
       PHOENIX_PROJECT: defaultPhoenixProject,
     },
     scrubVirtualEnv: true,
-    description: "Start LCSP LangGraph Deep Agent runtime",
+    description: "Start LCSP Agent Runtime and RabbitMQ bridge",
     healthPort: 2024,
-  },
-  agent_runtime_events: {
-    cwd: workerRoot,
-    cmd: existsSync(workerPython) ? workerPython : "uv",
-    args: existsSync(workerPython)
-      ? ["-m", agentRuntimeEventsModule]
-      : ["run", "python", "-m", agentRuntimeEventsModule],
-    env: {
-      ...rootEnv,
-      PYTHONPATH: agentRuntimePythonPath,
-      UV_CACHE_DIR: rootEnv.UV_CACHE_DIR ?? "/tmp/uv-cache",
-      UV_LINK_MODE: rootEnv.UV_LINK_MODE ?? "copy",
-      PHOENIX_TRACING: defaultPhoenixTracing,
-      PHOENIX_COLLECTOR_ENDPOINT: defaultPhoenixCollectorEndpoint,
-      PHOENIX_PROJECT: defaultPhoenixProject,
-    },
-    scrubVirtualEnv: true,
-    description: "Start LCSP Agent Runtime RabbitMQ event bridge",
   },
   docker_worker_build: {
     cwd: repoRoot,
@@ -304,7 +276,7 @@ const groups = {
   fogewise_reset: ["proxy_reset", "infra_reset"],
   dev_app: ["api", "web"],
   dev_docker: ["api_docker_workers", "web", "agent_runtime_docker"],
-  dev: ["api", "web", "agent_runtime", "agent_runtime_events", "phoenix"],
+  dev: ["api", "web", "agent_runtime", "phoenix"],
 };
 
 const selection = process.argv[2] ?? "help";
@@ -672,9 +644,8 @@ async function runGroup(name) {
     prepareAgentRuntime();
   }
 
-  let agentGenerationStartedAt;
   for (const member of longRunningMembers) {
-    let target = targets[member];
+    const target = targets[member];
     if (member === "agent_runtime") {
       if (longRunningMembers.includes("api")) {
         const apiPort = targets.api.healthPort;
@@ -685,17 +656,6 @@ async function runGroup(name) {
           throw error;
         }
       }
-      agentGenerationStartedAt = new Date().toISOString();
-    }
-    if (member === "agent_runtime_events" && agentGenerationStartedAt) {
-      target = {
-        ...target,
-        env: {
-          ...target.env,
-          LCSP_AGENT_SERVER_GENERATION_URL: "http://127.0.0.1:2024",
-          LCSP_AGENT_SERVER_GENERATION_STARTED_AT: agentGenerationStartedAt,
-        },
-      };
     }
     cleanupDockerWorkerContainer(target);
     console.log(`[run] Starting ${member}: ${target.description}`);

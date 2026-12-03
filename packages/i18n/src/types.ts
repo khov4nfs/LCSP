@@ -4795,6 +4795,9 @@ export type PagesMessages = {
       whyWeAsk: string;
       yourAnswer: string;
       statusAnswered: string;
+      // A saved proposal can leave its request unresolved.
+      answerPendingReview: string;
+      answerNeedsClarification: string;
       answeredNote: string;
       reviewFindings: string;
       viewProgress: string;

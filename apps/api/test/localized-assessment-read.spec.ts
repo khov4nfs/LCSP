@@ -900,6 +900,21 @@ for (const locale of ["en", "vi"] as const)
         await readiness(),
         AUTHORED_LOCALIZATION_READINESS_STATES.PENDING,
       );
+      // The workspace opts into canonical text without a failing preflight request.
+      const fallback = await api.get(
+        `/assessments/${assessmentId}/rules?offset=0&limit=1&allowPendingLocalizationFallback=true`,
+        locale,
+      );
+      assert.equal(fallback.status, 200);
+      const fallbackData = ruleAuditCatalogSchema.parse(
+        JSON.parse(fallback.text).data,
+      );
+      assert.equal(fallbackData.localizationFallback, true);
+      assert.equal(
+        fallbackData.localizationState,
+        AUTHORED_LOCALIZATION_READINESS_STATES.PENDING,
+      );
+      assert.equal(fallbackData.rules[0].concept, rules[0].concept);
       // Output review missing: revision exists but nobody reviewed it.
       restore();
       Object.assign(probe, {

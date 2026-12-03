@@ -14,7 +14,9 @@ import {
   ASSESSMENT_DOMAIN_AUDIT_EVENT_TYPES,
   ASSESSMENT_DOMAIN_ERROR_CODES,
   ASSESSMENT_ROOT_COMMAND_TYPES,
+  AUTHORED_LOCALIZATION_CODES,
   AUTHORED_LOCALIZATION_ENTITIES,
+  AUTHORED_LOCALIZATION_STATES,
   AUTHORED_LOCALIZATION_READINESS_STATES,
   RULE_AUDIT_DISPATCH_STATES,
   RULE_AUDIT_EXPORT_KINDS,
@@ -43,7 +45,7 @@ import {
   OUTBOX_AGGREGATE_TYPES,
 } from "@lcsp/contracts/outbox";
 import { SHARED_ERROR_CODES } from "@lcsp/contracts/shared";
-import { HttpStatus, Injectable, Logger } from "@nestjs/common";
+import { HttpException, HttpStatus, Injectable, Logger } from "@nestjs/common";
 import {
   AssessmentAuditMode,
   AssessmentDiscoveryRunStatus,
@@ -236,12 +238,13 @@ export class AssessmentRuleAuditService {
   /**
    * Business purpose: Give an owner a complete, paged choice of pinned legal rules and current progress.
    * Business rules:
-   * - The catalog uses the assessment's immutable pins, never the newly active Rule Set.
+   * - The catalog uses the assessment's immutable pins. An opted-in workspace may receive the canonical page while translation is pending.
    * Execution flow:
    * 1. Verify owner and ready pins.
    * 2. Read the ordered page, linked legal titles and persisted request/decision state.
+   * 3. Use reviewed translations or mark an eligible pending page as canonical.
    * Failure cases:
-   * - Missing owner or pins fails closed with NOT_FOUND or PINS_NOT_READY.
+   * - Missing owner or pins fails closed with NOT_FOUND or PINS_NOT_READY. Translation integrity and provider failures propagate.
    * Side effects:
    * - None; all data is read from canonical assessment tables.
    */
@@ -252,6 +255,7 @@ export class AssessmentRuleAuditService {
     offset: number,
     limit: number,
     locale: string | null = null,
+    allowPendingLocalizationFallback = false,
   ) {
     return this.prisma.$transaction(async (tx) => {
       const { assessment, domainCase, ruleSet } = await this.readyCase(
@@ -401,6 +405,7 @@ export class AssessmentRuleAuditService {
           ...(row.dependencies?.map((d) => d.assessmentRuleId) ?? []),
         ]),
       );
+      let localizationFallback = false;
       const localizedRules = await Promise.all(
         visibleRules.map(async (rule) => {
           if (!locale) return rule;
@@ -435,9 +440,31 @@ export class AssessmentRuleAuditService {
           );
           return { ...rule, ...narratives, legalRequirementLinks };
         }),
-      );
-      const localizationState =
-        typeof this.localization.scopeReadiness === "function"
+      ).catch((error: unknown) => {
+        // Only pending field-level conflicts can return the entire canonical page.
+        const body =
+          error instanceof HttpException &&
+          error.getStatus() === HttpStatus.CONFLICT
+            ? (error.getResponse() as {
+                problem?: {
+                  code?: string;
+                  meta?: { state?: string; fieldPath?: string };
+                };
+              })
+            : undefined;
+        if (
+          !allowPendingLocalizationFallback ||
+          body?.problem?.code !== AUTHORED_LOCALIZATION_CODES.INCOMPLETE ||
+          body.problem.meta?.state !== AUTHORED_LOCALIZATION_STATES.PENDING ||
+          typeof body.problem.meta.fieldPath !== "string"
+        )
+          throw error;
+        localizationFallback = true;
+        return visibleRules;
+      });
+      const localizationState = localizationFallback
+        ? AUTHORED_LOCALIZATION_READINESS_STATES.PENDING
+        : typeof this.localization.scopeReadiness === "function"
           ? await this.localization.scopeReadiness(ruleSet.id, locale)
           : AUTHORED_LOCALIZATION_READINESS_STATES.READY;
       return ruleAuditCatalogSchema.parse({
@@ -446,6 +473,7 @@ export class AssessmentRuleAuditService {
           ? RULE_CATALOG_REVIEW_STATES.APPROVED
           : RULE_CATALOG_REVIEW_STATES.REVIEW_REQUIRED,
         localizationState,
+        ...(localizationFallback ? { localizationFallback } : {}),
         excludedRuleCount: total - selectableTotal,
         assessmentId,
         auditMode: domainCase.auditMode,

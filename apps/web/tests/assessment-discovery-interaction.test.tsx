@@ -273,9 +273,16 @@ for (const locale of ["en", "vi"] as const) {
         await client.invalidateQueries({ queryKey: ["assessment", ASSESSMENT_ID, "discovery", "latest"] });
       });
       await settle();
-      assert.ok(view.textContent?.includes("Checkout Fraud Scorer"));
+      // The main table is ready and seeded before opening repository details.
+      assert.ok(!view.textContent?.includes("Checkout Fraud Scorer"));
+      assert.match(view.textContent ?? "", /1 of 20 selected|Đã chọn 1 trên 20/);
+      assert.ok(view.querySelector('[data-rule-id="Rule-3"] [aria-checked="true"], [data-rule-id="Rule-3"] input:checked'));
+      click(byText(view, "button", copy("ruleAudit.discovery.reviewDiscovery")));
+      await settle();
+      const details = document.querySelector('[role="dialog"]') as HTMLElement;
+      assert.ok(details?.textContent?.includes("Checkout Fraud Scorer"));
       assert.ok(!view.textContent?.includes("Access logging module detected."));
-      const summary = byText(view, "summary", copy("ruleAudit.discovery.evidenceProvenanceTitle"));
+      const summary = byText(details, "summary", copy("ruleAudit.discovery.evidenceProvenanceTitle"));
       assert.ok(summary);
       const disclosure = summary.closest("details");
       assert.ok(disclosure);
@@ -298,18 +305,9 @@ for (const locale of ["en", "vi"] as const) {
       await settle();
       assert.equal(disclosure.querySelector("pre code")?.textContent, 'await auditStore.insert("access_logs", event);');
       assert.ok(!view.textContent?.includes(copy("ruleAudit.discovery.statusCompleted")));
-      assert.match(view.textContent ?? "", /0 of 20 selected|Đã chọn 0 trên 20/);
       assert.equal(view.querySelectorAll("[data-rule-id]").length, 20);
-      const selectSuggested = byText<HTMLButtonElement>(view, "button", copy("ruleAudit.discovery.selectCandidateRules"));
-      assert.ok(selectSuggested && !selectSuggested.disabled);
-      click(selectSuggested);
-      await settle();
-      assert.match(view.textContent ?? "", /1 of 20 selected|Đã chọn 1 trên 20/);
-      const selectedRow = view.querySelector('[data-rule-id="Rule-3"]');
-      assert.ok(selectedRow);
-      assert.ok(selectedRow.querySelector('[aria-checked="true"], input:checked'));
-      assert.ok(view.textContent?.includes(copy("ruleAudit.discovery.suggestedSelectedCount", { count: 1 })));
-      assert.equal(byText<HTMLButtonElement>(view, "button", copy("ruleAudit.discovery.selectCandidateRules"))?.disabled, true);
+      assert.ok(details.textContent?.includes(copy("ruleAudit.discovery.suggestedSelectedCount", { count: 1 })));
+      assert.equal(byText(details, "button", copy("ruleAudit.discovery.selectCandidateRules")), null);
       assert.equal(posts.length, 0);
       assert.equal(contextReads.length, 0);
       assert.ok(!view.textContent?.includes(QUESTION));
@@ -369,15 +367,13 @@ test("no-AI, interrupted coverage, and missing evidence render explicit states w
       </QueryClientProvider>,
     );
     await settle();
-    assert.ok(view.textContent?.includes(copy("ruleAudit.discovery.noAiTitle")));
-    assert.ok(
-      view.textContent?.includes(
-        copy("ruleAudit.discovery.interruptedWarning", { gaps: 2 }),
-      ),
-    );
-    assert.ok(
-      view.textContent?.includes(copy("ruleAudit.discovery.noCandidates")),
-    );
+    click(byText(view, "button", copy("ruleAudit.discovery.reviewDiscovery")));
+    await settle();
+    const details = document.querySelector('[role="dialog"]');
+    assert.ok(details);
+    assert.ok(details?.textContent?.includes(copy("ruleAudit.discovery.noAiTitle")));
+    assert.ok(details.textContent?.includes(copy("ruleAudit.discovery.interruptedWarning", { gaps: 2 })));
+    assert.ok(details.textContent?.includes(copy("ruleAudit.discovery.noCandidates")));
     assert.equal(view.querySelectorAll("[data-rule-id]").length, 20);
   } finally {
     globalThis.fetch = originalFetch;
@@ -435,9 +431,12 @@ test("failed discovery run allows explicit retry", async () => {
     );
     await settle();
 
-    assert.ok(view.textContent?.includes(copy("ruleAudit.discovery.failed")));
+    click(byText(view, "button", copy("ruleAudit.discovery.reviewDiscovery")));
+    await settle();
+    const details = document.querySelector('[role="dialog"]') as HTMLElement;
+    assert.ok(details?.textContent?.includes(copy("ruleAudit.discovery.failed")));
     const retryBtn = byText<HTMLButtonElement>(
-      view,
+      details,
       "button",
       copy("ruleAudit.discovery.retry"),
     );
@@ -446,7 +445,7 @@ test("failed discovery run allows explicit retry", async () => {
     await settle();
 
     assert.equal(postCount, 1);
-    assert.ok(view.textContent?.includes(copy("ruleAudit.discovery.summary", { useCases: 1, candidates: 1, gaps: 0 })));
+    assert.ok(!view.textContent?.includes(copy("ruleAudit.discovery.scanMessage")));
   } finally {
     await client.cancelQueries();
     globalThis.fetch = originalFetch;

@@ -153,6 +153,8 @@ test("assessment app shell exposes the state machine and slots", async () => {
   assert.match(stateSource, /ASSESSMENT_RIGHT_PANEL_STATES/);
   assert.match(shellSource, /const \[shellState, setShellState\]/);
   assert.match(shellSource, /data-shell-screen/);
+  // The workspace owns one viewport; document scrolling must not compete with the content pane.
+  assert.match(shellSource, /fixed inset-0 flex/);
   assert.match(slotSource, /export function LeftSidebarSlot/);
   assert.match(slotSource, /export function CenterContentSlot/);
   assert.match(
