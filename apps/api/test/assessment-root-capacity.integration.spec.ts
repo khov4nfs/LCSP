@@ -1880,20 +1880,27 @@ integration(
             contextJson: { ...fixture.contextJson, runtimeRunId: runId },
           },
         });
+        const command =
+          await first.assessmentRootAdmissionRequest.findFirstOrThrow({
+            where: { assessmentId },
+            orderBy: { requestedAt: "desc" },
+          });
+        // Seed a coherent historical slot using one explicit instant.
+        // The database default would otherwise admit after the precomputed
+        // release timestamp and reject the fixture's chronology.
+        const slotAt = new Date(
+          Math.max(Date.now(), command.requestedAt.getTime()),
+        );
         await first.assessmentRootExecutionSlot.create({
           data: {
             assessmentId,
             runId,
             incarnationId,
-            commandId: (
-              await first.assessmentRootAdmissionRequest.findFirstOrThrow({
-                where: { assessmentId },
-                orderBy: { requestedAt: "desc" },
-              })
-            ).commandId,
-            requestedAt: new Date(),
-            startedAt: new Date(),
-            releasedAt: fixture === released ? new Date() : null,
+            commandId: command.commandId,
+            requestedAt: command.requestedAt,
+            admittedAt: slotAt,
+            startedAt: slotAt,
+            releasedAt: fixture === released ? slotAt : null,
           },
         });
       }
