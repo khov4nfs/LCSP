@@ -143,7 +143,10 @@ def production_runtime_bundle(*, fresh: bool = False) -> "ApprovedEnglishRuntime
     scoped = _SCOPED_RUNTIME_BUNDLE.get()
     if scoped is not None:
         return scoped
-    if _RUNTIME_BUNDLE_CACHE is not None and not fresh:
+    # In local dev (scripts/dev-full-local.sh), LCSP_DEV_RELOAD_INSTRUCTIONS=true bypasses
+    # the process-wide bundle cache between runs while active scoped snapshots remain pinned.
+    dev_reload = os.environ.get("LCSP_DEV_RELOAD_INSTRUCTIONS", "").strip().lower() in ("1", "true", "yes")
+    if _RUNTIME_BUNDLE_CACHE is not None and not fresh and not dev_reload:
         return _RUNTIME_BUNDLE_CACHE
 
     bundle, release = _load_registered_instruction_assets()

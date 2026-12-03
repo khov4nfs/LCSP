@@ -33,6 +33,8 @@ log_file="$(mktemp .cache/lcsp-local/run-XXXXXXXX.log)"
 export NEXT_PORT="${NEXT_PORT:-3002}"
 export NEXT_DIST_DIR="${NEXT_DIST_DIR:-.next/local}"
 export PHOENIX_TRACING="${PHOENIX_TRACING:-true}"
+# Automatically reload edited skills and instructions in local deepagents runs.
+export LCSP_DEV_RELOAD_INSTRUCTIONS="${LCSP_DEV_RELOAD_INSTRUCTIONS:-true}"
 printf 'LCSP startup and runtime log: %s/%s\n' "$PWD" "$log_file"
 exec > >(tee -a "$log_file") 2>&1
 
