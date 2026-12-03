@@ -210,6 +210,24 @@ describe("source provisions for selected preparation", () => {
     ).toEqual([{ documentId, locator: principle.locator }]);
   });
 
+  it("pins a retained setup-only parent without offering it as an independent rule", () => {
+    const parent = {
+      ...chunk("art-14::cl-1", `1. ${clauseLeadIn}`),
+      hierarchy: { ...hierarchy, independentlySubstantive: false },
+    };
+    const { items } = composeLegalSourceProvisions({
+      sourceVersionId: "source",
+      documentId,
+      documentTitle: "Luật Trí tuệ nhân tạo",
+      chunks: [parent, point],
+    });
+    expect(items.map((item) => item.locator)).toEqual([point.locator]);
+    expect(items[0]?.citationLocatorRefs).toEqual([
+      { documentId, locator: point.locator },
+      { documentId, locator: parent.locator },
+    ]);
+  });
+
   it("does not use an absent or non-effective lead-in as a pinned citation", () => {
     for (const chunks of [
       [point],

@@ -200,7 +200,7 @@ def _chunk_heading_tree(lines: list[Line], profile: dict[str, Any]) -> tuple[Chu
     - Heading patterns and locator prefixes come only from the selected structure profile.
     - A Clause opens only when its number is the next sequential clause; other numbered lines remain with their current provision.
     - Articles without Clauses produce Article chunks; Clauses with Points produce Point chunks, with Article and Clause lead-ins retained in hierarchy metadata.
-    - Independently substantive Article or Clause text remains its own chunk; setup-only lead-ins ending in a colon are context for child provisions.
+    - Independently substantive Article or Clause text remains its own chunk; setup-only lead-ins remain exact citable context chunks, never independent duties.
     - Preamble and chapter heading lines remain in extracted source pages and do not become legal chunks; non-heading chapter introduction text is retained as explicitly unclassified content.
 
     Execution flow:
@@ -276,12 +276,12 @@ def _chunk_heading_tree(lines: list[Line], profile: dict[str, Any]) -> tuple[Chu
 
         Business rules:
         - An Article with no Clause keeps its heading and body in one Article chunk; a heading with no body does not become a chunk.
-        - With Clauses, independently substantive Article text is retained as an Article chunk; setup-only lead-ins are carried in child hierarchy metadata.
+        - With Clauses, retain substantive Article text and setup-only lead-ins as exact Article chunks; explicitly mark context-only text.
         - Clause/Point chunks remain in source order; Point chunks carry their Clause lead-in as hierarchy context.
 
         Execution flow:
         1. Return without changes when no article is open.
-        2. Keep body-bearing Article text at Article level when no Clauses exist, or retain only independently substantive Article text above child chunks.
+        2. Keep body-bearing Article text at Article level and retain exact setup context above child chunks with a non-substantive marker.
         3. Append all collected Clause/Point chunks and reset article-local state for the next Article.
 
         Failure cases:
@@ -299,14 +299,14 @@ def _chunk_heading_tree(lines: list[Line], profile: dict[str, Any]) -> tuple[Chu
             line.text.rstrip().endswith((".", ";", "?", "!")) for line in article_body[:-1]
         )
         if clause_chunks:
-            if article_body and (not article_lead_in.endswith(":") or article_has_prior_sentence):
-                chunks.append(
-                    Chunk(
-                        article_locator,
-                        list(intro),
-                        {**current_article, "independentlySubstantive": True},
-                    )
-                )
+            if article_body:
+                # Keep the original lead-in as addressable legal evidence; hierarchy alone
+                # is not a citation and must not become an independent duty.
+                independent = not article_lead_in.endswith(":") or article_has_prior_sentence
+                hierarchy = {**current_article, "independentlySubstantive": independent}
+                if not independent:
+                    hierarchy["articleLeadIn"] = article_lead_in
+                chunks.append(Chunk(article_locator, list(intro), hierarchy))
             chunks.extend(clause_chunks)
         elif article_body:
             chunks.append(Chunk(article_locator, list(intro), dict(current_article)))
@@ -412,7 +412,11 @@ def _chunk_heading_tree(lines: list[Line], profile: dict[str, Any]) -> tuple[Chu
                 current_clause.hierarchy["clauseLeadIn"] = clause_lead_in
             elif clause_lead_in:
                 current_clause.hierarchy["independentlySubstantive"] = True
-            if (clause_is_setup_only or not clause_lead_in) and current_clause in clause_chunks:
+            # A material lead-in must remain a source chunk for the child's actor,
+            # scope and conditions. Only an empty numbering line is omitted.
+            if clause_is_setup_only:
+                current_clause.hierarchy["independentlySubstantive"] = False
+            if not clause_lead_in and current_clause in clause_chunks:
                 clause_chunks.remove(current_clause)
             current_point = Chunk(
                 f"{current_clause.locator}{LOCATOR_SEPARATOR}{point['locatorPrefix']}{label}",

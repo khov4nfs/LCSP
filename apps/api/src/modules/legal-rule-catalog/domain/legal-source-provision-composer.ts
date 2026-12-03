@@ -152,6 +152,8 @@ export const hasIndependentParentContent = (
     )
   )
     return false;
+  // Explicit setup-only markers preserve citation authority without offering a parent as a standalone rule.
+  if (group.hierarchy.independentlySubstantive === false) return false;
   if (group.hierarchy.independentlySubstantive === true) return true;
   const metadataLines = new Set(
     [heading, ...leadIn.split(/\r?\n/u)].map(normalizeSourceLine).filter(Boolean),

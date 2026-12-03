@@ -99,6 +99,7 @@ class TestHeadingTreeProfile:
         assert result.profile == "ARTICLES"
         assert locators(result) == [
             "art-1",
+            "art-2",
             "art-2::cl-1",
             "art-2::cl-1::pt-a",
             "art-2::cl-1::pt-b",
@@ -107,6 +108,8 @@ class TestHeadingTreeProfile:
         ]
         by_locator = {chunk["locator"]: chunk for chunk in result.chunks}
         assert "chap-i" not in by_locator and "front-matter" not in by_locator
+        assert by_locator["art-2"]["hierarchy"]["independentlySubstantive"] is False
+        assert by_locator["art-2"]["content"] == "Điều 2. Nghĩa vụ chung\nTổ chức thực hiện phải:"
         clause = by_locator["art-2::cl-1"]
         assert clause["hierarchy"]["articleNumber"] == "2"
         assert clause["hierarchy"]["clauseNumber"] == "1"
@@ -124,12 +127,16 @@ class TestHeadingTreeProfile:
         text = "Article 1. Duties\n1. The following:\na) First point.\nIts continuation.\nd) Fourth.\nđ) Distinct fifth.\n2. Next clause."
         result = chunk_document([text], profile="ARTICLES")
         assert locators(result) == [
+            "art-1::cl-1",
             "art-1::cl-1::pt-a",
             "art-1::cl-1::pt-d",
             "art-1::cl-1::pt-đ",
             "art-1::cl-2",
         ]
         by_locator = {chunk["locator"]: chunk for chunk in result.chunks}
+        assert by_locator["art-1::cl-1"]["content"] == "1. The following:"
+        assert by_locator["art-1::cl-1"]["hierarchy"]["independentlySubstantive"] is False
+        assert by_locator["art-1::cl-1"]["contentSha256"] == sha256_ref("1. The following:")
         assert by_locator["art-1::cl-1::pt-a"]["content"] == "a) First point.\nIts continuation."
         assert by_locator["art-1::cl-1::pt-đ"]["hierarchy"]["pointLabel"] == "đ"
         point_hierarchy = by_locator["art-1::cl-1::pt-a"]["hierarchy"]
