@@ -137,11 +137,40 @@ export function resolveChunkReferenceContexts(input: {
     input.chunkMappings.map((m) => [m.chunkId, m.legalDocumentNodeId]),
   );
 
+  const provisionTypes = new Set<string>([
+    N.ARTICLE,
+    N.CLAUSE,
+    N.PARAGRAPH,
+    N.POINT,
+  ]);
+
   for (const chunkId of input.chunkIds) {
     const nodeId = chunkToNode.get(chunkId);
     if (!nodeId) continue;
-    const refs = outgoing.get(nodeId);
-    if (!refs?.length) continue;
+
+    // Why: Leaf-only chunks (e.g. Point or Clause) omit standalone parent Article/Clause chunks,
+    // so cross-references written in a parent Article lead-in or Clause lead-in live on ancestor graph nodes.
+    // How: Walk up legal provision ancestors (Point -> Clause -> Article) with a cycle guard and collect
+    // deduplicated outgoing references in leaf-first order.
+    const refsMap = new Map<string, ChunkReferenceEdgeRow>();
+    const visited = new Set<string>();
+    let current = nodes.get(nodeId);
+    while (
+      current &&
+      !visited.has(current.nodeId) &&
+      provisionTypes.has(current.nodeType)
+    ) {
+      visited.add(current.nodeId);
+      for (const ref of outgoing.get(current.nodeId) ?? []) {
+        if (!refsMap.has(ref.referenceId)) refsMap.set(ref.referenceId, ref);
+      }
+      current = current.parentNodeId
+        ? nodes.get(current.parentNodeId)
+        : undefined;
+    }
+
+    const refs = [...refsMap.values()];
+    if (!refs.length) continue;
 
     const previews = refs.slice(0, MAX_CHUNK_REFERENCES).map((ref) => {
       const target =
