@@ -36,3 +36,21 @@ describe("Independent preparation freshness", () => {
     expect(matchesCurrentPreparationInput({ ...stored, inputSnapshot: {} }, input)).toBe(false);
   });
 });
+
+// A new source hierarchy is pinned in full, including nested metadata; old snapshots remain readable.
+it("binds complete hierarchy metadata without altering legacy fingerprints", () => {
+  const withMetadata = preparationRuleInputSchema.parse({
+    ...input,
+    citations: input.citations.map((ref) => ({ ...ref, hierarchy: {
+      articleNumber: "7", clauseNumber: "2", pointLabel: "b",
+      clauseLeadIn: "Pinned lead-in", nested: { level: "subpoint", label: "i" },
+    } })),
+  });
+  expect(withMetadata.citations[0]?.hierarchy).toEqual({
+    articleNumber: "7", clauseNumber: "2", pointLabel: "b",
+    clauseLeadIn: "Pinned lead-in", nested: { level: "subpoint", label: "i" },
+  });
+  expect(preparationInputFingerprint(withMetadata)).not.toBe(stored.inputFingerprint);
+  expect(matchesCurrentPreparationInput(stored, input)).toBe(true);
+  expect(matchesCurrentPreparationInput(stored, withMetadata)).toBe(false);
+});

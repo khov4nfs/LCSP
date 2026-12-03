@@ -15,7 +15,7 @@ export type CatalogClient = Prisma.TransactionClient;
 /**
  * Business purpose: Fingerprint pinned rule inputs independently of their display order.
  * Business rules:
- * - Source hashes bind content; the snapshot retains the exact content separately.
+ * - Source hashes bind content; the snapshot retains exact content and all recorded hierarchy metadata. Legacy snapshots without metadata retain their original digest.
  * Execution flow:
  * 1. Canonicalize identity, revisions and citations
  * 2. Hash the serialization.
@@ -35,6 +35,8 @@ export function preparationInputFingerprint(
         documentId: ref.documentId,
         locator: ref.locator,
         contentSha256: ref.contentSha256,
+        // The hierarchy is part of new authoring identity, not mutable display prose.
+        ...(ref.hierarchy !== undefined ? { hierarchy: ref.hierarchy } : {}),
       })),
     }),
   );

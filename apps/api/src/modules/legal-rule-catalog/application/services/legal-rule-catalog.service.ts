@@ -44,6 +44,8 @@ import {
 
 import {
   composeLegalSourceProvisions,
+  baseLocator,
+  parseProvisionLocator,
   type SourceProvisionChunk,
 } from "../../domain/legal-source-provision-composer.js";
 import {
@@ -59,6 +61,26 @@ import type { LegalRuleProjectionWindow } from "../types/legal-rule-projection-w
 // How: Process at most 2,000 ordered rules per database read inside one snapshot.
 // Invariant: The shared 10,000-rule catalog cap is still checked across all batches.
 const LIST_PROJECTION_BATCH_SIZE = 2000;
+
+/**
+ * Business purpose: Resolve exact structural ancestors of a selected legal citation.
+ * Business rules:
+ * - Use only unambiguous supported locator paths; duplicate structural identities must not be guessed.
+ * - A transport part is not a legal level. Siblings and descendants are never inferred.
+ * Execution flow:
+ * 1. Parse the persisted provision locator. 2. Return each strict ancestor locator.
+ * Failure cases:
+ * - Unsupported or ambiguous paths return no inferred ancestors.
+ * Side effects:
+ * - Pure projection; no source or catalog data changes.
+ */
+function preparationAncestorLocators(locator: string): string[] {
+  const parsed = parseProvisionLocator(locator);
+  if (!parsed || parsed.identityLocator !== parsed.segments.join("::")) return [];
+  return parsed.segments.slice(0, -1).map((_, index) =>
+    parsed.segments.slice(0, index + 1).join("::"),
+  );
+}
 
 export {
   composeLegalSourceProvisions,
@@ -981,15 +1003,21 @@ export class LegalRuleCatalogService {
           .map((ref) => [canonicalJson(ref), ref]),
       ).values(),
     ];
+    // Fetch exact ancestors and their transport parts, even for older manually selected leaf refs.
+    // All queries remain scoped to the same immutable source version and document.
+    const ancestorRefs = [...new Map(refs.flatMap((ref) =>
+      preparationAncestorLocators(ref.locator).map((locator) => ({ documentId: ref.documentId, locator })),
+    ).map((ref) => [canonicalJson(ref), ref])).values()];
     const chunks = refs.length
       ? await tx.legalDocumentChunk.findMany({
-          where: { legalSourceVersionId: source.id, OR: refs },
+          where: { legalSourceVersionId: source.id, OR: [...refs, ...ancestorRefs, ...ancestorRefs.map((ref) => ({ documentId: ref.documentId, locator: { startsWith: `${ref.locator}::part-` } }))] },
           select: {
             id: true,
             documentId: true,
             locator: true,
             contentSha256: true,
             legalEffectStatus: true,
+            hierarchy: true,
           },
         })
       : [];
@@ -999,20 +1027,43 @@ export class LegalRuleCatalogService {
         chunk,
       ]),
     );
+    // Index only exact ancestor locators; do not treat other prefix matches as legal context.
+    const byProvision = new Map<string, typeof chunks>();
+    for (const chunk of chunks) {
+      const key = canonicalJson([chunk.documentId, baseLocator(chunk.locator)]);
+      const group = byProvision.get(key) ?? [];
+      group.push(chunk);
+      byProvision.set(key, group);
+    }
     const items = catalog.rules.map((rule) => {
-      const citations = z
+      const explicitRefs = z
         .array(legalRuleCitationSchema)
-        .parse(rule.citationLocatorRefs)
-        .map((ref) =>
-          byLocator.get(canonicalJson([ref.documentId, ref.locator])),
-        );
+        .parse(rule.citationLocatorRefs);
+      const citations = explicitRefs.map((ref) =>
+        byLocator.get(canonicalJson([ref.documentId, ref.locator])),
+      );
+      const seen = new Set(citations.flatMap((chunk) => chunk ? [chunk.id] : []));
+      for (const ref of explicitRefs) {
+        for (const locator of preparationAncestorLocators(ref.locator)) {
+          const parents = byProvision.get(canonicalJson([ref.documentId, locator])) ?? [];
+          // Only complete effective parent groups contribute operative context; missing parents
+          // remain missing (metadata must not be promoted into a synthetic citation).
+          if (!parents.every((chunk) => chunk.legalEffectStatus === LegalEffectStatus.EFFECTIVE)) continue;
+          for (const parent of [...parents].sort((a, b) => a.locator.localeCompare(b.locator, "en", { numeric: true }))) {
+            if (!seen.has(parent.id)) {
+              citations.push(parent);
+              seen.add(parent.id);
+            }
+          }
+        }
+      }
       const reason =
         source.status !== LegalSourceLifecycleStatus.ACTIVE &&
         source.status !== LegalSourceLifecycleStatus.SUPERSEDED
           ? R.SOURCE_UNAVAILABLE
           : !index
             ? R.INDEX_UNAVAILABLE
-            : !citations.length ||
+            : !citations.length || citations.length > 64 ||
                 citations.some(
                   (ref) =>
                     !ref || !isEligibleLegalChunkStatus(ref.legalEffectStatus),
@@ -1040,6 +1091,8 @@ export class LegalRuleCatalogService {
                 locator: chunk!.locator,
                 contentSha256: chunk!.contentSha256,
                 content: "",
+                // Preserve all source hierarchy metadata verbatim, not a fixed field subset.
+                ...(chunk!.hierarchy !== undefined ? { hierarchy: chunk!.hierarchy } : {}),
               })),
             };
       const last = rule.preparation?.results[0] ?? null;
@@ -1330,7 +1383,7 @@ export class LegalRuleCatalogService {
   /**
    * Business purpose: Pin exact source bytes for selected rule execution.
    * Business rules:
-   * - Every chunk/hash must still match; content is loaded only for selected inputs and never synthesized.
+   * - Every chunk/hash and any pinned hierarchy metadata must still match; content is loaded only for selected inputs and never synthesized.
    * - New selected preparation, regeneration, model-free import and publication use admitted official originals.
    * Execution flow:
    * 1. Require source admission, then read selected chunks
@@ -1416,6 +1469,8 @@ export class LegalRuleCatalogService {
             chunk.documentId !== ref.documentId ||
             chunk.locator !== ref.locator ||
             !matchesHash ||
+            // Historical snapshots without metadata retain their original pins. New inputs bind it exactly.
+            (ref.hierarchy !== undefined && canonicalJson(ref.hierarchy) !== canonicalJson(chunk.hierarchy)) ||
             !isEligibleLegalChunkStatus(chunk.legalEffectStatus)
           )
             catalogFailure(E.INELIGIBLE, cid);

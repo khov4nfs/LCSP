@@ -309,6 +309,9 @@ export const preparationRuleInputSchema = z.strictObject({
         locator: z.string(),
         contentSha256: z.string(),
         content: z.string().min(1).max(2000000),
+        // Preserve every stored hierarchy field, including future finer levels.
+        // Metadata describes context; only exact pinned source content authorizes duties.
+        hierarchy: z.json().optional(),
       }),
     )
     .min(1)
