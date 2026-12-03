@@ -60,15 +60,19 @@ export function matchesCurrentPreparationInput(
   current: PreparationRuleInput,
 ): boolean {
   const snapshot = preparationRuleInputSchema.safeParse(stored.inputSnapshot);
-  if (!snapshot.success ||
-      preparationInputFingerprint(snapshot.data) !== stored.inputFingerprint)
+  if (
+    !snapshot.success ||
+    preparationInputFingerprint(snapshot.data) !== stored.inputFingerprint
+  )
     return false;
   const { referenceContext, ...catalogMaterial } = snapshot.data;
-  return preparationInputFingerprint({
-    ...catalogMaterial,
-    catalogRevision: current.catalogRevision,
-    ...(current.referenceContext !== undefined ? { referenceContext } : {}),
-  }) === preparationInputFingerprint(current);
+  return (
+    preparationInputFingerprint({
+      ...catalogMaterial,
+      catalogRevision: current.catalogRevision,
+      ...(current.referenceContext !== undefined ? { referenceContext } : {}),
+    }) === preparationInputFingerprint(current)
+  );
 }
 
 /**

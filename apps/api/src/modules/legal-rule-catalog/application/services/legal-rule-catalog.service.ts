@@ -1540,12 +1540,15 @@ export class LegalRuleCatalogService {
 
     // New selections pin complete reference context; historical snapshots keep their
     // original bytes. Batch graph reads by document/version/materialization, not rule.
-    const requests = new Map<string, {
-      versionId: string;
-      documentId: string;
-      materializationId?: string;
-      chunkIds: Set<string>;
-    }>();
+    const requests = new Map<
+      string,
+      {
+        versionId: string;
+        documentId: string;
+        materializationId?: string;
+        chunkIds: Set<string>;
+      }
+    >();
     for (const input of hydrated) {
       if (!includeReferenceContext && !input.referenceContext) continue;
       for (const ref of input.citations) {
@@ -1564,28 +1567,52 @@ export class LegalRuleCatalogService {
         requests.set(key, request);
       }
     }
-    const graphs = new Map<string, Awaited<ReturnType<LegalDocumentGraphService["referenceEvidence"]>>>();
+    const graphs = new Map<
+      string,
+      Awaited<ReturnType<LegalDocumentGraphService["referenceEvidence"]>>
+    >();
     for (const [key, request] of requests) {
-      graphs.set(key, await this.documentGraph.referenceEvidence(
-        request.versionId, request.documentId, [...request.chunkIds],
-        { tx, materializationId: request.materializationId },
-      ));
+      graphs.set(
+        key,
+        await this.documentGraph.referenceEvidence(
+          request.versionId,
+          request.documentId,
+          [...request.chunkIds],
+          { tx, materializationId: request.materializationId },
+        ),
+      );
     }
     const enriched = hydrated.map((input) => {
       if (!includeReferenceContext && !input.referenceContext) return input;
       let materializationId: string | undefined;
-      const references = new Map<string, NonNullable<PreparationRuleInput["referenceContext"]>["references"][number]>();
-      for (const documentId of new Set(input.citations.map((ref) => ref.documentId))) {
-        const graph = graphs.get(canonicalJson([
-          input.legalSourceVersionId, documentId,
-          input.referenceContext?.materializationId ?? null,
-        ]));
-        if (!graph || (materializationId && materializationId !== graph.materializationId))
+      const references = new Map<
+        string,
+        NonNullable<
+          PreparationRuleInput["referenceContext"]
+        >["references"][number]
+      >();
+      for (const documentId of new Set(
+        input.citations.map((ref) => ref.documentId),
+      )) {
+        const graph = graphs.get(
+          canonicalJson([
+            input.legalSourceVersionId,
+            documentId,
+            input.referenceContext?.materializationId ?? null,
+          ]),
+        );
+        if (
+          !graph ||
+          (materializationId && materializationId !== graph.materializationId)
+        )
           catalogFailure(E.INELIGIBLE, cid);
         materializationId = graph.materializationId;
-        const chunkIds = input.citations.filter((ref) => ref.documentId === documentId)
+        const chunkIds = input.citations
+          .filter((ref) => ref.documentId === documentId)
           .map((ref) => ref.chunkId);
-        const mapped = new Set(graph.chunkMappings.map((mapping) => mapping.chunkId));
+        const mapped = new Set(
+          graph.chunkMappings.map((mapping) => mapping.chunkId),
+        );
         if (chunkIds.some((chunkId) => !mapped.has(chunkId)))
           catalogFailure(E.INELIGIBLE, cid);
         for (const reference of fullPreparationReferences(graph, chunkIds)) {
@@ -1598,10 +1625,14 @@ export class LegalRuleCatalogService {
       const referenceContext = {
         materializationId,
         references: [...references.values()].sort((a, b) =>
-          a.referenceId.localeCompare(b.referenceId)),
+          a.referenceId.localeCompare(b.referenceId),
+        ),
       };
-      if (input.referenceContext &&
-          canonicalJson(input.referenceContext) !== canonicalJson(referenceContext))
+      if (
+        input.referenceContext &&
+        canonicalJson(input.referenceContext) !==
+          canonicalJson(referenceContext)
+      )
         catalogFailure(E.STALE, cid);
       return preparationRuleInputSchema.parse({ ...input, referenceContext });
     });

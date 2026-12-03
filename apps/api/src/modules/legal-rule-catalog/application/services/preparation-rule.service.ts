@@ -179,10 +179,13 @@ export class PreparationRuleService {
           if (
             !now ||
             now.catalogRevision !== input.catalogRevision ||
-            !matchesCurrentPreparationInput({
-              inputSnapshot: input,
-              inputFingerprint: preparationInputFingerprint(input),
-            }, now)
+            !matchesCurrentPreparationInput(
+              {
+                inputSnapshot: input,
+                inputFingerprint: preparationInputFingerprint(input),
+              },
+              now,
+            )
           )
             catalogFailure(E.STALE, cid);
         }

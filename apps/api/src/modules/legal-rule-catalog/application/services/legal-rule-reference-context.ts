@@ -64,7 +64,12 @@ function referenceHierarchy(
   children: Map<string, ReferenceNode[]>,
 ): ReferenceNode[] {
   const provisionTypes = new Set<string>([
-    N.ARTICLE, N.CLAUSE, N.PARAGRAPH, N.SUBPARAGRAPH, N.POINT, N.ITEM,
+    N.ARTICLE,
+    N.CLAUSE,
+    N.PARAGRAPH,
+    N.SUBPARAGRAPH,
+    N.POINT,
+    N.ITEM,
   ]);
   const ancestors: ReferenceNode[] = [];
   const visited = new Set([target.nodeId]);
@@ -125,9 +130,16 @@ export function fullPreparationReferences(
     children.set(node.parentNodeId, siblings);
   }
   for (const siblings of children.values())
-    siblings.sort((a, b) => a.ordinal - b.ordinal || a.nodeId.localeCompare(b.nodeId));
+    siblings.sort(
+      (a, b) => a.ordinal - b.ordinal || a.nodeId.localeCompare(b.nodeId),
+    );
   const provisionTypes = new Set<string>([
-    N.ARTICLE, N.CLAUSE, N.PARAGRAPH, N.SUBPARAGRAPH, N.POINT, N.ITEM,
+    N.ARTICLE,
+    N.CLAUSE,
+    N.PARAGRAPH,
+    N.SUBPARAGRAPH,
+    N.POINT,
+    N.ITEM,
   ]);
   const selected = new Set(chunkIds);
   const origins = new Set<string>();
@@ -138,39 +150,55 @@ export function fullPreparationReferences(
     while (node && !seen.has(node.nodeId)) {
       seen.add(node.nodeId);
       origins.add(node.nodeId);
-      const parent = node.parentNodeId ? nodes.get(node.parentNodeId) : undefined;
-      node = parent && parent.documentId === node.documentId &&
-        provisionTypes.has(parent.nodeType) ? parent : undefined;
+      const parent = node.parentNodeId
+        ? nodes.get(node.parentNodeId)
+        : undefined;
+      node =
+        parent &&
+        parent.documentId === node.documentId &&
+        provisionTypes.has(parent.nodeType)
+          ? parent
+          : undefined;
     }
   }
   const refs = new Map<string, ReferenceEdge>();
   for (const ref of graph.references)
     if (origins.has(ref.fromNodeId)) refs.set(ref.referenceId, ref);
   return [...refs.values()]
-    .sort((a, b) => a.fromNodeId.localeCompare(b.fromNodeId) ||
-      a.charStart - b.charStart || a.referenceId.localeCompare(b.referenceId))
+    .sort(
+      (a, b) =>
+        a.fromNodeId.localeCompare(b.fromNodeId) ||
+        a.charStart - b.charStart ||
+        a.referenceId.localeCompare(b.referenceId),
+    )
     .map((ref) => {
-      const target = ref.resolutionState === R.RESOLVED && ref.toNodeId
-        ? nodes.get(ref.toNodeId) : undefined;
+      const target =
+        ref.resolutionState === R.RESOLVED && ref.toNodeId
+          ? nodes.get(ref.toNodeId)
+          : undefined;
       return {
         referenceId: ref.referenceId,
         fromNodeId: ref.fromNodeId,
         text: ref.text,
         resolutionState: ref.resolutionState,
-        target: target ? {
-          documentId: target.documentId,
-          documentTitle: titles.get(target.documentId) ?? target.documentId,
-          locator: target.structuralPath,
-          nodes: referenceHierarchy(target, nodes, children).map((node) => ({
-            nodeId: node.nodeId,
-            structuralPath: node.structuralPath,
-            nodeType: node.nodeType,
-            content: node.content,
-            legalEffectStatus: node.legalEffectStatus,
-            pageStart: node.pageStart,
-            pageEnd: node.pageEnd,
-          })),
-        } : null,
+        target: target
+          ? {
+              documentId: target.documentId,
+              documentTitle: titles.get(target.documentId) ?? target.documentId,
+              locator: target.structuralPath,
+              nodes: referenceHierarchy(target, nodes, children).map(
+                (node) => ({
+                  nodeId: node.nodeId,
+                  structuralPath: node.structuralPath,
+                  nodeType: node.nodeType,
+                  content: node.content,
+                  legalEffectStatus: node.legalEffectStatus,
+                  pageStart: node.pageStart,
+                  pageEnd: node.pageEnd,
+                }),
+              ),
+            }
+          : null,
       };
     });
 }
