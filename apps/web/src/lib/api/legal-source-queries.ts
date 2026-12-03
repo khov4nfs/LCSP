@@ -526,6 +526,78 @@ export function useRetryLegalSourceDocumentMutation(versionId: string) {
 }
 
 /**
+ * Business purpose: Coordinate the client mutation to re-chunk an already ingested version document and refresh affected legal-source caches.
+ *
+ * Business rules:
+ * - Only a successful validated API result triggers cache changes; durable authorization, READY-state eligibility and state transitions remain on the server.
+ *
+ * Execution flow:
+ * 1. Register the mutation for POST /api/admin/legal-source-versions/{encoded versionId}/documents/{encoded documentRowId}/rechunk.
+ * 2. Replace only an existing matching document ID in cached version detail, then await version invalidation.
+ *
+ * Failure cases:
+ * - Request or response-contract failure remains a mutation error; success cache updates do not run for rejected writes.
+ *
+ * Side effects:
+ * - May send the API mutation; updates matching cached document entries and invalidates the selected version; no missing document is appended.
+ */
+export function useRechunkLegalSourceDocumentMutation(versionId: string) {
+  const client = useQueryClient();
+  const key = LEGAL_SOURCE_QUERY_KEYS.version(versionId);
+  return useMutation({
+    /**
+     * Business purpose: Request the backend to discard and rebuild the chunks of a selected READY version document from its stored original.
+     *
+     * Business rules:
+     * - Use the shared API client and server-owned authorization/lifecycle validation; validate legalSourceDocumentViewSchema.
+     *
+     * Execution flow:
+     * 1. Send POST /api/admin/legal-source-versions/{encoded versionId}/documents/{encoded documentRowId}/rechunk and return its validated success result.
+     *
+     * Failure cases:
+     * - Server rejection, transport failure or invalid response propagates to the mutation; no success value is fabricated.
+     *
+     * Side effects:
+     * - Performs the specified API write; the server owns persistence and the queued re-ingestion.
+     */
+    mutationFn: (documentRowId: string) =>
+      apiValidated(
+        `/api/admin/legal-source-versions/${encodeURIComponent(versionId)}/documents/${encodeURIComponent(documentRowId)}/rechunk`,
+        legalSourceDocumentViewSchema,
+        { method: "POST" },
+      ),
+    /**
+     * Business purpose: Refresh legal-source client state after the backend accepted the re-chunk request for a selected version document.
+     *
+     * Business rules:
+     * - Use the canonical returned resource where present; preserve absent version cache state and avoid optimistic claims before API success.
+     *
+     * Execution flow:
+     * 1. Replace only an existing matching document ID in cached version detail, then await version invalidation.
+     *
+     * Failure cases:
+     * - Cache refresh/invalidation failures propagate to TanStack mutation handling; they do not roll back an already accepted server mutation.
+     *
+     * Side effects:
+     * - Updates matching cached document entries and invalidates the selected version; no missing document is appended.
+     */
+    onSuccess: async (document) => {
+      client.setQueryData<LegalSourceVersionDetail>(key, (current) =>
+        current
+          ? {
+              ...current,
+              documents: current.documents.map((item) =>
+                item.id === document.id ? document : item,
+              ),
+            }
+          : current,
+      );
+      await client.invalidateQueries({ queryKey: key });
+    },
+  });
+}
+
+/**
  * Business purpose: Coordinate the client mutation to remove a document from the selected legal-source version and refresh affected legal-source caches.
  *
  * Business rules:

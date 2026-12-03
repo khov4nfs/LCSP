@@ -158,6 +158,7 @@
   "POST /admin/legal-rule-catalog/selections",
   "POST /admin/legal-source-versions",
   "POST /admin/legal-source-versions/:versionId/activate",
+  "POST /admin/legal-source-versions/:versionId/documents/:documentRowId/rechunk",
   "POST /admin/legal-source-versions/:versionId/documents/:documentRowId/retry",
   "POST /admin/legal-source-versions/:versionId/documents/import",
   "POST /admin/legal-source-versions/:versionId/documents/upload",

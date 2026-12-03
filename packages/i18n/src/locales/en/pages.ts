@@ -4200,6 +4200,12 @@ export const enPages = {
     downloadOriginal: "Download original",
     retryDocument: "Retry ingestion",
     retryingDocument: "Retrying…",
+    rechunkDocument: "Re-chunk",
+    rechunkingDocument: "Re-chunking…",
+    rechunkTitle: "Re-chunk this document?",
+    rechunkDescription:
+      "The document's extracted provisions will be deleted and the document will be reprocessed from its original file. It returns to processing until it finishes.",
+    confirmRechunk: "Re-chunk",
     removeDocument: "Remove document",
     removeTitle: "Remove this document?",
     removeDescription: "The document will be removed from this draft version.",
