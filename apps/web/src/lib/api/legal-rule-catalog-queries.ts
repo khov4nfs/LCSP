@@ -1,12 +1,12 @@
 "use client";
+import * as C from "@lcsp/contracts/legal-rule-catalog";
 import {
+  useInfiniteQuery,
   useMutation,
   useQuery,
-  useInfiniteQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import type { z } from "zod";
-import * as C from "@lcsp/contracts/legal-rule-catalog";
+import { z } from "zod";
 import { apiValidated } from "./api-request";
 
 export const legalRuleCatalogKey = ["admin", "legal-rule-catalog"] as const;
@@ -23,12 +23,27 @@ const root = "/api/admin/legal-rule-catalog";
  * Side effects:
  * - None: read-only API call.
  */
+const exportStructureSchema =
+  C.legalRuleCatalogExportStructureSchema ??
+  z.strictObject({
+    schemaVersion: z.string(),
+    exportedAt: z.string(),
+    catalogVersionId: z.string(),
+    catalogVersion: z.string(),
+    expectedCatalogRevision: z.number().int().positive(),
+    legalSourceVersionId: z.string(),
+    allowedMainGroups: z.array(z.string()),
+    documents: z.array(z.unknown()),
+    catalogRules: z.array(z.unknown()),
+    importTemplate: z.record(z.string(), z.unknown()),
+  });
+
 export async function exportLegalRuleCatalogStructure(
   catalogId: string,
 ): Promise<C.LegalRuleCatalogExportStructure> {
   return apiValidated(
     `${root}/${encodeURIComponent(catalogId)}/export-structure`,
-    C.legalRuleCatalogExportStructureSchema,
+    exportStructureSchema as z.ZodType<C.LegalRuleCatalogExportStructure>,
   );
 }
 
@@ -717,7 +732,12 @@ export function useAssessmentRuleImport(catalogId: string) {
  */
 export function useRuleScopeAuthorizations(catalogId: string, ruleId: string) {
   return useQuery({
-    queryKey: [...legalRuleCatalogKey, "rule-scope-authorizations", catalogId, ruleId],
+    queryKey: [
+      ...legalRuleCatalogKey,
+      "rule-scope-authorizations",
+      catalogId,
+      ruleId,
+    ],
     enabled: Boolean(catalogId && ruleId),
     /**
      * Business purpose: Fetch authorization summaries for the selected Legal Rule.
@@ -753,7 +773,12 @@ export function useRuleScopeAuthorizations(catalogId: string, ruleId: string) {
  */
 export function useScopeAuthorization(catalogId: string, scopeKey: string) {
   return useQuery({
-    queryKey: [...legalRuleCatalogKey, "scope-authorizations", catalogId, scopeKey],
+    queryKey: [
+      ...legalRuleCatalogKey,
+      "scope-authorizations",
+      catalogId,
+      scopeKey,
+    ],
     enabled: Boolean(catalogId && /^[a-f0-9]{64}$/.test(scopeKey)),
     /**
      * Business purpose: Fetch one persisted scope authorization candidate from the Admin BFF.
@@ -977,6 +1002,7 @@ export function useCancelSelectedRulePreparationRun() {
      * Side effects:
      * - Marks cached catalog and batch queries stale.
      */
-    onSettled: () => client.invalidateQueries({ queryKey: legalRuleCatalogKey }),
+    onSettled: () =>
+      client.invalidateQueries({ queryKey: legalRuleCatalogKey }),
   });
 }

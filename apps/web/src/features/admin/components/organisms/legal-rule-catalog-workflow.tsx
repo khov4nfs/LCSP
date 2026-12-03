@@ -126,6 +126,7 @@ export function LegalRuleCatalogWorkflow({
   const [pickerOpen, setPickerOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const batchId = useSearchParams()?.get("preparationBatchId") ?? null;
   const [confirming, setConfirming] = useState(false);
@@ -627,6 +628,7 @@ export function LegalRuleCatalogWorkflow({
               disabled={!rules.data || exporting}
               onClick={async () => {
                 setExporting(true);
+                setExportError(false);
                 try {
                   const payload =
                     await exportLegalRuleCatalogStructure(catalogId);
@@ -639,6 +641,8 @@ export function LegalRuleCatalogWorkflow({
                   link.download = `legal-source-structure-${catalogId}.json`;
                   link.click();
                   URL.revokeObjectURL(url);
+                } catch {
+                  setExportError(true);
                 } finally {
                   setExporting(false);
                 }
@@ -659,7 +663,7 @@ export function LegalRuleCatalogWorkflow({
         ) : null}
       </div>
       {catalogs.isPending ? <p role="status">{t("loading")}</p> : null}
-      {catalogs.isError ? (
+      {catalogs.isError || exportError ? (
         <Alert variant="destructive">
           <AlertDescription>{t("error")}</AlertDescription>
         </Alert>
