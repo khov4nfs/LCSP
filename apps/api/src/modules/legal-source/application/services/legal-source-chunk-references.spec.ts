@@ -111,4 +111,54 @@ describe("resolveChunkReferenceContexts", () => {
     ]);
     expect(refs[0]?.target?.locator).toBe("art-13::cl-4");
   });
+
+  it("populates requiredInstrument with name and number from Căn cứ preamble when target is missing", () => {
+    const docNode = makeNode({
+      nodeId: "node-doc",
+      nodeType: N.DOCUMENT,
+      title: "Nghị định 142",
+      content:
+        "CHÍNH PHỦ\nSố: 142/2026/NĐ-CP\nCăn cứ Luật Trí tuệ nhân tạo số 134/2025/QH15;",
+    });
+    const clauseNode = makeNode({
+      nodeId: "node-cl-1",
+      nodeType: N.CLAUSE,
+      parentNodeId: "node-doc",
+      structuralPath: "art-1::cl-1",
+      content:
+        "1. Nghị định này quy định chi tiết một số điều của Luật Trí tuệ nhân tạo bao gồm:",
+    });
+    const pointNode = makeNode({
+      nodeId: "node-pt-c",
+      nodeType: N.POINT,
+      parentNodeId: "node-cl-1",
+      structuralPath: "art-1::cl-1::pt-c",
+      content: "c) Khoản 7 Điều 10 về nội dung cần thông báo;",
+    });
+
+    const contexts = resolveChunkReferenceContexts({
+      chunkIds: ["chunk-pt-c"],
+      chunkMappings: [
+        { chunkId: "chunk-pt-c", legalDocumentNodeId: "node-pt-c" },
+      ],
+      nodes: [docNode, clauseNode, pointNode],
+      references: [
+        {
+          referenceId: "ref-missing-law",
+          text: "Khoản 7 Điều 10",
+          charStart: 3,
+          fromNodeId: "node-pt-c",
+          toNodeId: null,
+          resolutionState: R.UNRESOLVED,
+        },
+      ],
+    });
+
+    const refs = contexts.get("chunk-pt-c") ?? [];
+    expect(refs).toHaveLength(1);
+    expect(refs[0]?.target).toBeNull();
+    expect(refs[0]?.requiredInstrument).toBe(
+      "Luật Trí tuệ nhân tạo số 134/2025/QH15",
+    );
+  });
 });

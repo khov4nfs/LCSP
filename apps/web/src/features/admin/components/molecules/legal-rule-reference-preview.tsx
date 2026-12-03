@@ -1,8 +1,11 @@
-import { LEGAL_REFERENCE_RESOLUTION_STATES as ReferenceStates } from "@lcsp/contracts/legal-source";
 import type { PreparationRuleInput } from "@lcsp/contracts/legal-rule-catalog";
+import { LEGAL_REFERENCE_RESOLUTION_STATES as ReferenceStates } from "@lcsp/contracts/legal-source";
 import type { LegalRuleReferencePreviewProps } from "../../types/legal-rule-catalog.types";
 import { catalogMessage as t } from "../../utils/legal-rule-catalog-message";
-import { formatLegalProvisions, formatLocator } from "../../utils/legal-rule-formatter";
+import {
+  formatLegalProvisions,
+  formatLocator,
+} from "../../utils/legal-rule-formatter";
 
 /**
  * Business purpose: Keep source evidence accessible when a provision's reference has no unique target.
@@ -44,7 +47,13 @@ export function LegalRuleReferencePreview({
       </summary>
       <ul className="mt-2 space-y-2">
         {referenceContext.map(
-          ({ referenceId, text, resolutionState, target }) => (
+          ({
+            referenceId,
+            text,
+            resolutionState,
+            requiredInstrument,
+            target,
+          }) => (
             <li key={referenceId}>
               {/* Omit the raw reference phrase when a resolved excerpt already renders the target heading. */}
               {!target?.excerpt.trim() && (
@@ -63,13 +72,23 @@ export function LegalRuleReferencePreview({
                   )}
                 </>
               ) : (
-                <p className="text-muted-foreground">
-                  {t(
-                    resolutionState === ReferenceStates.AMBIGUOUS
-                      ? "referenceAmbiguous"
-                      : "referenceUnresolved",
+                <>
+                  <p className="text-muted-foreground">
+                    {t(
+                      resolutionState === ReferenceStates.AMBIGUOUS
+                        ? "referenceAmbiguous"
+                        : "referenceUnresolved",
+                    )}
+                  </p>
+                  {requiredInstrument && (
+                    <p className="mt-0.5 font-medium text-amber-700 dark:text-amber-400">
+                      {t("referenceMissingInstrument").replace(
+                        "{instrument}",
+                        requiredInstrument,
+                      )}
+                    </p>
                   )}
-                </p>
+                </>
               )}
             </li>
           ),
@@ -130,7 +149,10 @@ export function PreparationReferenceContextList({
                   {target.documentTitle} · {formatLocator(target.locator)}
                 </p>
                 <blockquote className="whitespace-pre-wrap wrap-break-word text-muted-foreground">
-                  {target.nodes.map((node) => node.content.trim()).filter(Boolean).join("\n")}
+                  {target.nodes
+                    .map((node) => node.content.trim())
+                    .filter(Boolean)
+                    .join("\n")}
                 </blockquote>
               </>
             ) : (

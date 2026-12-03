@@ -4210,6 +4210,9 @@ export const viPages = {
       "Chỉ có thể chỉnh sửa bản nháp Phiên bản nguồn pháp lý.",
     documentsTitle: "Tài liệu",
     documentsEmpty: "Chưa có tài liệu nào trong phiên bản này.",
+    missingReferencedInstrumentsTitle: "Thiếu văn bản được dẫn chiếu",
+    missingReferencedInstrumentsDescription:
+      "Các điều khoản trong phiên bản này đang dẫn chiếu tới văn bản chưa có trong danh sách tài liệu. Hãy tải lên hoặc thêm văn bản sau để hệ thống liên kết đầy đủ:",
     titleLabel: "Tiêu đề",
     originLabel: "Nguồn thêm",
     mediaTypeLabel: "Loại nội dung",

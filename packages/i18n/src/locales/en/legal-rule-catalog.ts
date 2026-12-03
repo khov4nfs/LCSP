@@ -76,6 +76,7 @@ export const enLegalRuleCatalog = {
   referenceContext: "Referenced provisions",
   referenceAmbiguous: "Several provisions match this reference.",
   referenceUnresolved: "The referenced provision could not be identified.",
+  referenceMissingInstrument: "Please provide the referenced document: {instrument}",
   // Identify the original source as the document containing the reference.
   referenceOrigin: "Document containing the reference",
   referenceOpenSource: "Open source document",

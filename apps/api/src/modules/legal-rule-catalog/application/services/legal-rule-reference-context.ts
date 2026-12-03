@@ -11,6 +11,7 @@ import {
   type LegalDocumentNode,
   type LegalDocumentReference,
 } from "@lcsp/contracts/legal-source";
+import { resolveRequiredInstrumentLabel } from "../../../legal-source/domain/document-graph.js";
 
 // A preview needs structural text and identity from the pinned graph, without retrieval windows.
 type ReferenceNode = Pick<
@@ -232,7 +233,22 @@ function preview(
     ref.resolutionState === R.RESOLVED && ref.toNodeId
       ? nodes.get(ref.toNodeId)
       : undefined;
-  if (!target) return { ...base, target: null };
+  if (!target) {
+    const requiredInstrument =
+      ref.resolutionState === R.UNRESOLVED
+        ? resolveRequiredInstrumentLabel({
+            fromNodeId: ref.fromNodeId,
+            charStart: ref.charStart,
+            text: ref.text,
+            nodes,
+          })
+        : undefined;
+    return {
+      ...base,
+      ...(requiredInstrument ? { requiredInstrument } : {}),
+      target: null,
+    };
+  }
 
   // Preview is bounded for display only; preparation uses the untruncated hierarchy.
   let body = "";

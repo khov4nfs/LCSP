@@ -1,19 +1,19 @@
-import { createHash } from "node:crypto";
 import {
-  LEGAL_DOCUMENT_GRAPH as REVISION,
-  LEGAL_DOCUMENT_NODE_TYPES as N,
-  LEGAL_GRAPH_INPUT_MODES as MODES,
-  LEGAL_REFERENCE_RESOLUTION_STATES as R,
   LEGAL_SOURCE_CHUNK_STATUSES as EFFECT,
-  legalSourceExtractionGapSchema,
-  type LegalSourceChunkStatus,
-  type LegalSourceDocumentCorpusRole,
   LEGAL_SOURCE_DOCUMENT_CORPUS_ROLES,
+  legalSourceExtractionGapSchema,
+  LEGAL_GRAPH_INPUT_MODES as MODES,
+  LEGAL_DOCUMENT_NODE_TYPES as N,
+  LEGAL_REFERENCE_RESOLUTION_STATES as R,
+  LEGAL_DOCUMENT_GRAPH as REVISION,
   type LegalDocumentGraph,
   type LegalDocumentNode,
   type LegalDocumentNodeType,
   type LegalDocumentReference,
+  type LegalSourceChunkStatus,
+  type LegalSourceDocumentCorpusRole,
 } from "@lcsp/contracts/legal-source";
+import { createHash } from "node:crypto";
 import {
   LEGAL_STRUCTURE_HEADINGS,
   LEGAL_STRUCTURE_REFERENCE,
@@ -628,6 +628,161 @@ export function legalLocatorSuffix(locator: string): string | null {
  * Side effects:
  * - None: the function builds reference records in memory and does not alter graph nodes or source content.
  */
+/**
+ * Business purpose: Extract the document's own masthead/header text above any "Căn cứ" preamble citations.
+ * Business rules:
+ * - Only lines preceding "Căn cứ" or enacting clauses belong to the document's own header so cited laws are never mistaken for the document's own identity.
+ * Execution flow:
+ * 1. Split content before the first preamble citation ("Căn cứ") or enacting phrase.
+ * 2. Collapse whitespace and trim.
+ * Failure cases:
+ * - Empty content returns an empty string.
+ * Side effects:
+ * - None: pure string extraction.
+ */
+export function extractDocumentHeaderText(content: string): string {
+  const head = content.split(
+    /\b(?:căn\s+cứ|theo\s+đề\s+nghị|chính\s+phủ\s+ban\s+hành|quốc\s+hội\s+ban\s+hành)\b/iu,
+    1,
+  )[0];
+  return head.replace(/\s+/gu, " ").trim();
+}
+
+/**
+ * Business purpose: Extract declared instrument name-to-identifier pairs from a document's "Căn cứ ..." preamble.
+ * Business rules:
+ * - Recognizes Vietnamese "Căn cứ <Instrument Name> số <Identifier>" declarations.
+ * - Preserves both the normalized instrument name key and the human-readable "<Name> số <Identifier>" label.
+ * Execution flow:
+ * 1. Scan the document preamble for "Căn cứ <Name> số <Identifier>" patterns.
+ * 2. Return a map keyed by normalized lowercase instrument name.
+ * Failure cases:
+ * - Unrecognized preamble lines are ignored without throwing.
+ * Side effects:
+ * - None: pure read-only extraction.
+ */
+export function extractPreambleInstrumentDeclarations(
+  content: string,
+): Map<string, { identifier: string; label: string }> {
+  const map = new Map<string, { identifier: string; label: string }>();
+  const pattern =
+    /\bCăn\s+cứ\s+((?:Luật|Bộ\s+luật|Nghị\s+định|Thông\s+tư|Quyết\s+định|Nghị\s+quyết)\s+[^;\n]+?)\s+số\s+([0-9]+\/[0-9]{4}\/[A-ZĐ0-9-]+)\b/giu;
+  for (const match of content.matchAll(pattern)) {
+    const rawName = match[1].replace(/\s+/gu, " ").trim();
+    const id = normalized(match[2].trim());
+    const keyName = normalized(rawName).toLocaleLowerCase("vi");
+    if (keyName && id && !map.has(keyName)) {
+      map.set(keyName, {
+        identifier: id,
+        label: `${rawName} số ${match[2].trim()}`,
+      });
+    }
+  }
+  return map;
+}
+
+/**
+ * Business purpose: Identify the missing target instrument name and number (e.g. "Luật Trí tuệ nhân tạo số 134/2025/QH15") when a cross-reference cannot be resolved in the current version.
+ * Business rules:
+ * - Inspect the reference's trailing context and ancestor structural lead-ins for an explicit external instrument name.
+ * - Cross-check the originating document's "Căn cứ <Name> số <ID>" preamble to enrich the missing label with its official identifier.
+ * Execution flow:
+ * 1. Find the originating node and its document root node.
+ * 2. Extract any named external instrument from the node suffix or ancestor lead-in.
+ * 3. Look up the normalized name in the document's preamble declarations and return the full label (or raw name).
+ * Failure cases:
+ * - Self-references ("Luật này", "Nghị định này") or missing nodes return undefined without throwing.
+ * Side effects:
+ * - None: pure in-memory inspection.
+ */
+export function resolveRequiredInstrumentLabel(input: {
+  fromNodeId: string;
+  charStart: number;
+  text: string;
+  nodes: ReadonlyMap<
+    string,
+    {
+      nodeId: string;
+      documentId: string;
+      nodeType: string;
+      parentNodeId: string | null;
+      title: string;
+      content: string;
+    }
+  >;
+}): string | undefined {
+  const originNode = input.nodes.get(input.fromNodeId);
+  if (!originNode) return undefined;
+
+  let docNode = originNode;
+  const visited = new Set<string>();
+  while (
+    docNode.nodeType !== N.DOCUMENT &&
+    docNode.parentNodeId &&
+    !visited.has(docNode.nodeId)
+  ) {
+    visited.add(docNode.nodeId);
+    const parent = input.nodes.get(docNode.parentNodeId);
+    if (!parent) break;
+    docNode = parent;
+  }
+  const declarations =
+    docNode.nodeType === N.DOCUMENT
+      ? extractPreambleInstrumentDeclarations(docNode.content)
+      : new Map<string, { identifier: string; label: string }>();
+
+  const extractNamed = (candidateText: string): string | undefined => {
+    const pattern =
+      /(?:của\s+|of\s+(?:the\s+)?)(?:luật|bộ luật|nghị định|thông tư|quyết định|law|act|decree|regulation)\s+[^.;:\n]+|(?:luật|bộ luật|nghị định|thông tư|quyết định|law|act|decree|regulation)\s+(?!này\b)[^.;:\n]+/giu;
+    for (const m of candidateText.matchAll(pattern)) {
+      const cleaned = m[0]
+        .replace(/^(?:của\s+|of\s+(?:(?:the|another)\s+)?)/iu, "")
+        .replace(/\s+(?:bao\s+gồm|gồm|như\s+sau|sau\s+đây)\s*:?\s*$/iu, "")
+        .replace(/[:\s]+$/u, "")
+        .trim();
+      if (
+        !cleaned ||
+        /^(?:luật|bộ luật|nghị định|thông tư|quyết định)\s+này$/iu.test(cleaned)
+      ) {
+        continue;
+      }
+      return cleaned;
+    }
+    return undefined;
+  };
+
+  const suffix = originNode.content
+    .slice(input.charStart + input.text.length)
+    .split(/[;\n]/u, 1)[0];
+  let named = extractNamed(suffix);
+  if (!named) {
+    let owner: typeof originNode | undefined = originNode;
+    const ownerVisited = new Set<string>();
+    while (
+      owner &&
+      owner.nodeType !== N.DOCUMENT &&
+      !ownerVisited.has(owner.nodeId)
+    ) {
+      ownerVisited.add(owner.nodeId);
+      const leadIn = owner.content.replace(/\s+/gu, " ").trim();
+      const context = owner.title || (leadIn.endsWith(":") ? leadIn : "");
+      named = extractNamed(context);
+      if (named) break;
+      owner = owner.parentNodeId
+        ? input.nodes.get(owner.parentNodeId)
+        : undefined;
+    }
+  }
+  if (!named) return undefined;
+
+  const keyName = normalized(named).toLocaleLowerCase("vi");
+  const declared = declarations.get(keyName);
+  if (declared) return declared.label;
+
+  const ids = legalDocumentIdentifiers(named);
+  return ids.length ? named : named;
+}
+
 function references(nodes: LegalDocumentNode[]): LegalDocumentReference[] {
   const byId = new Map(nodes.map((n) => [n.nodeId, n]));
   const lookup = new Map<string, LegalDocumentNode[]>();
@@ -637,8 +792,28 @@ function references(nodes: LegalDocumentNode[]): LegalDocumentReference[] {
   }
   const result: LegalDocumentReference[] = [];
   const documents = nodes.filter((n) => n.nodeType === N.DOCUMENT);
+  const headerTexts = new Map(
+    documents.map((n) => [
+      n.documentId,
+      normalized(extractDocumentHeaderText(n.content)).toLocaleLowerCase("vi"),
+    ]),
+  );
+  const preambleDeclarations = new Map(
+    documents.map((n) => [
+      n.documentId,
+      extractPreambleInstrumentDeclarations(n.content),
+    ]),
+  );
   const identifiers = new Map(
-    documents.map((n) => [n.documentId, legalDocumentIdentifiers(n.title)]),
+    documents.map((n) => [
+      n.documentId,
+      [
+        ...new Set([
+          ...legalDocumentIdentifiers(n.title),
+          ...legalDocumentIdentifiers(extractDocumentHeaderText(n.content)),
+        ]),
+      ],
+    ]),
   );
   /**
    * Business purpose: Select the document identities that may satisfy a syntactic reference found in one node.
@@ -694,7 +869,10 @@ function references(nodes: LegalDocumentNode[]): LegalDocumentReference[] {
           identifiers.get(d.documentId)!.some((id) => explicit.includes(id)),
         )
         .map((d) => d.documentId);
-    const matchNamedDocuments = (rawExpression: string) => {
+    const matchNamedDocuments = (
+      rawExpression: string,
+      originDocumentId: string,
+    ) => {
       // Strip leading prepositions and trailing Vietnamese list-introducers ("bao gồm:", "như sau:")
       // so `"của Luật Trí tuệ nhân tạo bao gồm:"` matches `"Luật Trí tuệ nhân tạo (134/2025/QH15)"`.
       const name = normalized(
@@ -704,22 +882,58 @@ function references(nodes: LegalDocumentNode[]): LegalDocumentReference[] {
           .replace(/[:\s]+$/u, ""),
       ).toLocaleLowerCase("vi");
       if (!name) return [];
+      // 1. Prefer an explicit "Căn cứ <Name> số <ID>" preamble declaration from the origin document.
+      const declared = preambleDeclarations.get(originDocumentId)?.get(name);
+      if (declared) {
+        const byDeclaredId = documents
+          .filter((d) =>
+            identifiers.get(d.documentId)!.includes(declared.identifier),
+          )
+          .map((d) => d.documentId);
+        if (byDeclaredId.length) return byDeclaredId;
+      }
+
+      const kindPrefix = (value: string) =>
+        /^(bộ\s+luật|luật|nghị\s+định|thông\s+tư|quyết\s+định|nghị\s+quyết|law|act|decree|regulation)\b/iu.exec(
+          value,
+        )?.[1];
+      const expectedKind = kindPrefix(name);
+
+      // 2. Prefer exact title match (ignoring trailing "(134/2025/QH15)") over suffix/header match.
+      const exactMatches = documents
+        .filter((d) => {
+          const title = normalized(d.title).toLocaleLowerCase("vi");
+          const titleWithoutParen = normalized(
+            d.title.replace(/\s*\([^)]*\)\s*$/u, ""),
+          ).toLocaleLowerCase("vi");
+          return title === name || titleWithoutParen === name;
+        })
+        .map((d) => d.documentId);
+      if (exactMatches.length) return exactMatches;
+
+      // 3. Suffix/header match must respect instrument kind so a Decree ("NGHỊ ĐỊNH ... Luật X")
+      // is never mistaken for the Law ("Luật X") itself.
       return documents
         .filter((d) => {
           const title = normalized(d.title).toLocaleLowerCase("vi");
           const titleWithoutParen = normalized(
             d.title.replace(/\s*\([^)]*\)\s*$/u, ""),
           ).toLocaleLowerCase("vi");
+          const header = headerTexts.get(d.documentId) ?? "";
+          const docKind = kindPrefix(title);
+          if (expectedKind && docKind && docKind !== expectedKind) {
+            return false;
+          }
           return (
             title.endsWith(name) ||
             titleWithoutParen.endsWith(name) ||
-            titleWithoutParen === name
+            header.includes(name)
           );
         })
         .map((d) => d.documentId);
     };
     if (expression) {
-      return matchNamedDocuments(expression);
+      return matchNamedDocuments(expression, node.documentId);
     }
     // Nested lists inherit an explicitly named instrument (numbered or named) from their structural lead-in, not the current document.
     let owner: LegalDocumentNode | undefined = node;
@@ -736,17 +950,18 @@ function references(nodes: LegalDocumentNode[]): LegalDocumentReference[] {
               .some((id) => headingIds.includes(id)),
           )
           .map((d) => d.documentId);
-      const ancestorNamed =
-        /(?:của\s+|of\s+(?:the\s+)?)(?:luật|bộ luật|nghị định|thông tư|quyết định|law|act|decree|regulation)\s+[^.;:\n]+/iu.exec(
-          headingContext,
-        )?.[0];
-      if (
-        ancestorNamed &&
-        !/(?:luật|bộ luật|nghị định|thông tư|quyết định)\s+này(?!\p{L})/iu.test(
-          ancestorNamed,
-        )
-      ) {
-        const matched = matchNamedDocuments(ancestorNamed);
+      const ancestorPattern =
+        /(?:của\s+|of\s+(?:the\s+)?)(?:luật|bộ luật|nghị định|thông tư|quyết định|law|act|decree|regulation)\s+[^.;:\n]+|(?:luật|bộ luật|nghị định|thông tư|quyết định|law|act|decree|regulation)\s+(?!này\b)[^.;:\n]+/giu;
+      for (const candidateMatch of headingContext.matchAll(ancestorPattern)) {
+        const candidate = candidateMatch[0];
+        if (
+          /^(?:của\s+|of\s+(?:the\s+)?)?(?:luật|bộ luật|nghị định|thông tư|quyết định)\s+này(?!\p{L})/iu.test(
+            candidate,
+          )
+        ) {
+          continue;
+        }
+        const matched = matchNamedDocuments(candidate, node.documentId);
         if (matched.length) return matched;
       }
       owner = owner.parentNodeId ? byId.get(owner.parentNodeId) : undefined;

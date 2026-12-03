@@ -432,6 +432,8 @@ export const legalSourceVersionDetailSchema = z.strictObject({
   canDiscard: z.boolean(),
   /** Rule sets prepared from this version; a referenced version is never deleted. */
   ruleSetCount: z.number().int(),
+  /** External legal instruments referenced in this version (e.g. "Luật Trí tuệ nhân tạo số 134/2025/QH15") that are missing from its documents. */
+  missingReferencedInstruments: z.array(z.string().min(1)).optional(),
 });
 export type LegalSourceVersionDetail = z.infer<
   typeof legalSourceVersionDetailSchema
@@ -442,6 +444,8 @@ export const legalSourceChunkReferenceContextSchema = z.strictObject({
   referenceId: z.string().min(1),
   text: z.string().min(1),
   resolutionState: z.enum(LEGAL_REFERENCE_RESOLUTION_STATES),
+  // Explicit instrument name & number (e.g. "Luật Trí tuệ nhân tạo số 134/2025/QH15") when target is missing from this version.
+  requiredInstrument: z.string().min(1).optional(),
   target: z
     .strictObject({
       documentId: z.string().min(1),

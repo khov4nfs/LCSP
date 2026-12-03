@@ -4,6 +4,7 @@ import {
   type LegalReferenceResolutionState,
   type LegalSourceChunkReferenceContext,
 } from "@lcsp/contracts/legal-source";
+import { resolveRequiredInstrumentLabel } from "../../domain/document-graph.js";
 
 const MAX_CHUNK_REFERENCES = 8;
 const MAX_EXCERPT_CHARACTERS = 1200;
@@ -180,10 +181,20 @@ export function resolveChunkReferenceContexts(input: {
       const resolutionState =
         ref.resolutionState as LegalReferenceResolutionState;
       if (!target) {
+        const requiredInstrument =
+          resolutionState === R.UNRESOLVED
+            ? resolveRequiredInstrumentLabel({
+                fromNodeId: ref.fromNodeId,
+                charStart: ref.charStart,
+                text: ref.text,
+                nodes,
+              })
+            : undefined;
         return {
           referenceId: ref.referenceId,
           text: ref.text,
           resolutionState,
+          ...(requiredInstrument ? { requiredInstrument } : {}),
           target: null,
         };
       }

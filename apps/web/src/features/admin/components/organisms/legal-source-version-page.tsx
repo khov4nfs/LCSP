@@ -306,6 +306,21 @@ function LegalSourceVersionWorkspace({ versionId }: { versionId: string }) {
           <h2 className="text-lg font-semibold">
             {t("pages.legalSources.documentsTitle")}
           </h2>
+          {version.missingReferencedInstruments?.length ? (
+            <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+              <p className="font-semibold">
+                {t("pages.legalSources.missingReferencedInstrumentsTitle")}
+              </p>
+              <p className="mt-1 text-xs">
+                {t("pages.legalSources.missingReferencedInstrumentsDescription")}
+              </p>
+              <ul className="mt-1.5 list-disc pl-5 text-xs font-medium">
+                {version.missingReferencedInstruments.map((instrument) => (
+                  <li key={instrument}>{instrument}</li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
           <LegalSourceDocumentTable
             versionId={version.id}
             documents={version.documents}

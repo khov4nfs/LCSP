@@ -228,6 +228,7 @@ export function toVersionDetail(input: {
   index: LegalRetrievalIndex | null;
   structuralValid: boolean;
   ruleSetCount: number;
+  missingReferencedInstruments?: string[];
 }): LegalSourceVersionDetail {
   const summary = toVersionSummary(input.version);
   const isDraft = summary.status === Lifecycle.draft;
@@ -259,5 +260,8 @@ export function toVersionDetail(input: {
     canActivate: blockers.length === 0,
     canDiscard: isDraft && input.ruleSetCount === 0,
     ruleSetCount: input.ruleSetCount,
+    ...(input.missingReferencedInstruments?.length
+      ? { missingReferencedInstruments: input.missingReferencedInstruments }
+      : {}),
   };
 }

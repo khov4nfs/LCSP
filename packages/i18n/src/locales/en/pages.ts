@@ -4190,6 +4190,9 @@ export const enPages = {
     immutableDescription: "Only a draft Legal Source Version can be changed.",
     documentsTitle: "Documents",
     documentsEmpty: "No documents have been added to this version.",
+    missingReferencedInstrumentsTitle: "Missing referenced documents",
+    missingReferencedInstrumentsDescription:
+      "Provisions in this version reference documents not yet included below. Upload or add these documents so cross-references resolve:",
     titleLabel: "Title",
     originLabel: "Origin",
     mediaTypeLabel: "Media type",

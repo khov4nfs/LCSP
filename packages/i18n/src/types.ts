@@ -3472,6 +3472,8 @@ export type PagesMessages = {
     immutableDescription: string;
     documentsTitle: string;
     documentsEmpty: string;
+    missingReferencedInstrumentsTitle: string;
+    missingReferencedInstrumentsDescription: string;
     titleLabel: string;
     originLabel: string;
     mediaTypeLabel: string;
