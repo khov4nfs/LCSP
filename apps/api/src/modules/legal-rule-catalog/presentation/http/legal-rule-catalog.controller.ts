@@ -22,6 +22,7 @@ import { RequireRoles } from "../../../../platform/rbac/decorators/require-roles
 import { WorkerApiKeyGuard } from "../../../../platform/rbac/guards/worker-api-key.guard.js";
 import type { AuthenticatedRequest } from "../../../../platform/rbac/interfaces/authenticated-request.interface.js";
 import { RbacGuard } from "../../../../platform/rbac/rbac.guard.js";
+import { ActiveBaselineService } from "../../application/services/active-baseline.service.js";
 import { LegalRuleCatalogService } from "../../application/services/legal-rule-catalog.service.js";
 import { PreparationRuleService } from "../../application/services/preparation-rule.service.js";
 
@@ -46,6 +47,7 @@ export class LegalRuleCatalogController {
   constructor(
     private readonly catalog: LegalRuleCatalogService,
     private readonly preparation: PreparationRuleService,
+    private readonly baseline: ActiveBaselineService,
   ) {}
 
   @Get()
@@ -189,6 +191,71 @@ export class LegalRuleCatalogController {
         req.rbacContext.userId,
         correlation(req),
       ),
+    );
+  }
+
+  /**
+   * Business purpose: Let an Admin see what a selected publication would add, remove or change against the ACTIVE Rule Set before confirming.
+   *
+   * Business rules:
+   * - Admin only; accepts the same body as activation and applies the same validation.
+   * - Read-only: never publishes or alters the ACTIVE version.
+   *
+   * Execution flow:
+   * 1. Validate the catalog UUID and bounded result manifest.
+   * 2. Delegate to the preview in the selected-result publisher.
+   * 3. Return the diff and whether acknowledgement will be required.
+   *
+   * Failure cases:
+   * - Invalid, stale or source-invalid selections return the shared typed problems.
+   *
+   * Side effects:
+   * - None.
+   */
+  @Post(":catalogId/assessment-rules/activation-preview")
+  @HttpCode(200)
+  async previewActivation(
+    @Param("catalogId", uuid()) catalogId: string,
+    @Body(body(C.legalRuleActivationRequestSchema))
+    request: C.LegalRuleActivationRequest,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return resultEnvelope(
+      await this.preparation.previewActivation(
+        catalogId,
+        request,
+        req.rbacContext.userId,
+        correlation(req),
+      ),
+    );
+  }
+
+  /**
+   * Business purpose: Tell an Admin which results of the ACTIVE Rule Set can be carried into a new selection unchanged.
+   *
+   * Business rules:
+   * - Admin only; read-only.
+   * - Rules are matched by stable legalRuleId so the baseline works across catalogs.
+   *
+   * Execution flow:
+   * 1. Validate the catalog UUID.
+   * 2. Resolve the baseline against that catalog's current entries.
+   * 3. Return it in the canonical success envelope.
+   *
+   * Failure cases:
+   * - A malformed catalog id is rejected by validation.
+   * - An unknown catalog returns the catalog NOT_FOUND problem only when an ACTIVE Rule Set with a selected-result manifest exists to resolve; otherwise the empty baseline is returned without checking the catalog.
+   *
+   * Side effects:
+   * - None; nothing is selected, prepared or published.
+   */
+  @Get(":catalogId/assessment-rules/active-baseline")
+  async activeBaseline(
+    @Param("catalogId", uuid()) catalogId: string,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return resultEnvelope(
+      await this.baseline.load(catalogId, correlation(req)),
     );
   }
 

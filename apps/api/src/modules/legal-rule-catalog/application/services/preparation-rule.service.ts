@@ -18,6 +18,7 @@ import {
   type AssessmentRuleImportRequest,
   type AssessmentRuleImportResult,
   // Shared contracts type activation, output collection, and rule validation.
+  type LegalRuleActivationPreview,
   type LegalRuleActivationRequest,
   type LegalRuleActivationResult,
   type PreparationRuleComplete,
@@ -218,8 +219,7 @@ export class PreparationRuleService {
             orderBy: { revision: "desc" },
             include: { preparationRun: true },
           });
-          const same =
-            !!last && matchesCurrentPreparationInput(last, input);
+          const same = !!last && matchesCurrentPreparationInput(last, input);
           if (
             last &&
             !same &&
@@ -462,6 +462,42 @@ export class PreparationRuleService {
       this.activation,
       this.scopeSourceAuthority,
     ).execute(command);
+  }
+
+  /**
+   * Business purpose: Preview a selected publication's differences from the ACTIVE Rule Set without publishing.
+   * Business rules:
+   * - Same Admin-only access and request contract as `activate`; the handler owns validation.
+   * Execution flow:
+   * 1. Build the activation command.
+   * 2. Run the handler's read-only preview.
+   * Failure cases:
+   * - Invalid or stale selections reject exactly as `activate` would.
+   * Side effects:
+   * - None; nothing is persisted and no Rule Set changes.
+   */
+  async previewActivation(
+    catalogId: string,
+    request: LegalRuleActivationRequest,
+    actor: string,
+    cid: string,
+  ): Promise<LegalRuleActivationPreview> {
+    const command = new ActivatePreparedRulesCommand(
+      catalogId,
+      request,
+      actor,
+      cid,
+    );
+    const handler =
+      this.activateHandler ??
+      new ActivatePreparedRulesHandler(
+        this.prisma,
+        this.catalogs,
+        this.sourceSnapshot,
+        this.activation,
+        this.scopeSourceAuthority,
+      );
+    return handler.preview(command);
   }
 
   /**

@@ -5,6 +5,7 @@ import type { CommandBus } from "@nestjs/cqrs";
 import type { PrismaService } from "../../../../infrastructure/prisma/prisma.service.js";
 import type { AuthenticatedRequest } from "../../../../platform/rbac/interfaces/authenticated-request.interface.js";
 import { CancelRuleSetPreparationCommand } from "../../../compliance-rule-set/application/commands/cancel-rule-set-preparation/cancel-rule-set-preparation.command.js";
+import type { ActiveBaselineService } from "../../application/services/active-baseline.service.js";
 import type { LegalRuleCatalogService } from "../../application/services/legal-rule-catalog.service.js";
 import { PreparationRuleService } from "../../application/services/preparation-rule.service.js";
 import { LegalRuleCatalogController } from "./legal-rule-catalog.controller.js";
@@ -29,6 +30,7 @@ describe("Selected-rule Admin cancellation audit actor", () => {
     const controller = new LegalRuleCatalogController(
       {} as LegalRuleCatalogService,
       service,
+      {} as ActiveBaselineService,
     );
     const request = {
       rbacContext: { userId: actorId },

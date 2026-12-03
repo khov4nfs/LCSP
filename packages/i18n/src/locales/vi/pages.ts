@@ -813,6 +813,38 @@ export const viPages = {
       authorityNotice:
         "Thao tác phụ thuộc quyền quản trị, tính hợp lệ của nguồn pháp lý và trạng thái thực tế từ máy chủ.",
     },
+    diff: {
+      title: "Thay đổi so với phiên bản trước",
+      compareAction: "So sánh với phiên bản trước",
+      noBase: "Chưa có phiên bản trước — mọi quy tắc đều là mới",
+      added: "Thêm mới",
+      removed: "Bị gỡ",
+      changed: "Thay đổi",
+      unchanged: "Không đổi",
+      filterAll: "Tất cả thay đổi",
+      empty: "Không có khác biệt",
+      zeroOverlapNote:
+        "Hai phiên bản này không có mã quy tắc nào chung, nên mọi quy tắc đều hiển thị là thêm mới hoặc bị gỡ. Có thể chúng được tạo từ các danh mục khác nhau.",
+      loading: "Đang tải bản so sánh…",
+      error: "Không thể tải bản so sánh.",
+      kind: { ADDED: "Thêm mới", REMOVED: "Bị gỡ", CHANGED: "Thay đổi" },
+      previewLoading: "Đang đối chiếu với Bộ quy tắc ĐANG HOẠT ĐỘNG hiện tại…",
+      previewError:
+        "Không thể tải bản xem trước thay đổi. Hãy mở lại phần rà soát để thử lại.",
+      removalTitle: "Lần phát hành này sẽ gỡ một số quy tắc",
+      removalDescription:
+        "{count} Quy tắc đánh giá trong Bộ quy tắc ĐANG HOẠT ĐỘNG hiện tại không có trong lần phát hành này và sẽ không còn áp dụng cho các đánh giá mới.",
+      acknowledgeLabel: "Tôi hiểu các quy tắc này sẽ bị gỡ",
+      baselineAction: "Bắt đầu từ các quy tắc ĐANG HOẠT ĐỘNG hiện tại",
+      baselineApplied:
+        "Đã chọn {selected} quy tắc từ Bộ quy tắc ĐANG HOẠT ĐỘNG. {skipped} quy tắc cần rà soát hoặc chuẩn bị.",
+      baselineUnavailable:
+        "Bộ quy tắc ĐANG HOẠT ĐỘNG hiện tại chưa có lịch sử kết quả đã chọn để bắt đầu.",
+      baselineNoneCarried:
+        "Không có kết quả nào của Bộ quy tắc ĐANG HOẠT ĐỘNG có thể giữ nguyên để mang sang. Các quy tắc này cần được rà soát hoặc chuẩn bị lại.",
+      removalRejected:
+        "Hãy xác nhận bạn chấp nhận việc gỡ các quy tắc, rồi thử lại.",
+    },
     reactivation: {
       action: "Kích hoạt lại",
       title: "Kích hoạt lại phiên bản Bộ quy tắc",

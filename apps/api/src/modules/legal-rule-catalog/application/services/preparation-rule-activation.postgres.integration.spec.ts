@@ -13,6 +13,7 @@ import {
 import {
   LEGAL_OPERATIVE_MODALITIES,
   LEGAL_REQUIREMENT_COVERAGE_STATES,
+  RULE_SET_DIFF_CHANGE_KINDS,
   complianceRuleSetPacketSchema,
 } from "@lcsp/contracts/compliance-rule-set";
 import {
@@ -657,7 +658,50 @@ describeDatabase(
       });
       expect(oldCase.ruleSetVersionId).toBe(first.ruleSetVersionId);
 
-      const replacementRequest = activationRequest(positiveOne);
+      const preview = await preparation.previewActivation(
+        catalogId,
+        activationRequest(positiveOne),
+        actorId,
+        correlationId,
+      );
+      expect(preview).toMatchObject({
+        activeRuleSetVersionId: first.ruleSetVersionId,
+        removedCount: 3,
+        requiresAcknowledgement: true,
+      });
+      expect(preview.diff.candidateRuleSetVersionId).toBeNull();
+      expect(
+        await prisma.complianceRuleSetVersion.count({
+          where: { legalSourceVersionId: sourceVersionId },
+        }),
+      ).toBe(1); // preview wrote nothing
+      expect(
+        await prisma.complianceRuleSetVersion.findMany({
+          where: { lifecycleState: "ACTIVE" },
+          select: { id: true },
+        }),
+      ).toEqual([{ id: first.ruleSetVersionId }]);
+
+      const unacknowledgedReplacement = activationRequest(positiveOne);
+      const rejectedRemoval = await preparation
+        .activate(catalogId, unacknowledgedReplacement, actorId, correlationId)
+        .catch((error: unknown) => error);
+      expect(
+        JSON.stringify(
+          (rejectedRemoval as { getResponse(): unknown }).getResponse(),
+        ),
+      ).toContain("LEGAL_RULE_REMOVAL_ACKNOWLEDGEMENT_REQUIRED");
+      expect(
+        await prisma.complianceRuleSetVersion.findMany({
+          where: { lifecycleState: "ACTIVE" },
+          select: { id: true },
+        }),
+      ).toEqual([{ id: first.ruleSetVersionId }]);
+      const replacementRequest = {
+        ...activationRequest(positiveOne),
+        acknowledgeRemovals: true,
+        expectedActiveRuleSetVersionId: first.ruleSetVersionId,
+      };
       const failingEnqueue = jest
         .spyOn(outbox, "enqueue")
         .mockRejectedValueOnce(
@@ -693,6 +737,27 @@ describeDatabase(
       expect(replacement.previousActiveRuleSetVersionId).toBe(
         first.ruleSetVersionId,
       );
+      // Parity: the digests the preview promised are the digests the real activation stored.
+      const storedDigests = new Map(
+        (
+          await prisma.assessmentRule.findMany({
+            where: { ruleSetVersionId: replacement.ruleSetVersionId },
+            select: { assessmentRuleId: true, contentDigest: true },
+          })
+        ).map((row) => [row.assessmentRuleId, row.contentDigest]),
+      );
+      const previewedAdds = preview.diff.entries.filter(
+        (entry) => entry.kind === RULE_SET_DIFF_CHANGE_KINDS.ADDED,
+      );
+      expect(storedDigests.size).toBeGreaterThan(0);
+      expect(previewedAdds.length).toBe(storedDigests.size);
+      for (const entry of previewedAdds) {
+        expect(storedDigests.has(entry.assessmentRuleId)).toBe(true);
+        expect(entry.candidateDigest).toMatch(/^[a-f0-9]{64}$/);
+        expect(entry.candidateDigest).toBe(
+          storedDigests.get(entry.assessmentRuleId),
+        );
+      }
       const activeVersions = await prisma.complianceRuleSetVersion.findMany({
         where: { lifecycleState: "ACTIVE" },
         select: { id: true },
@@ -859,6 +924,127 @@ describeDatabase(
           select: { id: true },
         }),
       ).toEqual([{ id: replacement.ruleSetVersionId }]);
+    });
+
+    it("pins a removal acknowledgement to the reviewed ACTIVE version and keeps idempotent replay and retry sound", async () => {
+      const rejectionCode = async (
+        request: ReturnType<typeof activationRequest>,
+      ) => {
+        const rejected = await preparation
+          .activate(catalogId, request, actorId, correlationId)
+          .catch((error: unknown) => error);
+        return JSON.stringify(
+          (rejected as { getResponse(): unknown }).getResponse(),
+        );
+      };
+      const activeIds = async () =>
+        (
+          await prisma.complianceRuleSetVersion.findMany({
+            where: { lifecycleState: "ACTIVE" },
+            select: { id: true },
+          })
+        ).map((row) => row.id);
+      const versionCount = () =>
+        prisma.complianceRuleSetVersion.count({
+          where: { legalSourceVersionId: sourceVersionId },
+        });
+      const [reviewedActiveId] = await activeIds();
+      expect(reviewedActiveId).toBeDefined();
+      const supersededId = (
+        await prisma.complianceRuleSetVersion.findFirstOrThrow({
+          where: {
+            legalSourceVersionId: sourceVersionId,
+            lifecycleState: "SUPERSEDED",
+          },
+          select: { id: true },
+        })
+      ).id;
+      const versionsBefore = await versionCount();
+
+      // (A-a) An acknowledgement pinned to a version that is not ACTIVE is stale.
+      const bare = activationRequest(positiveThree);
+      const staleAck = {
+        ...bare,
+        acknowledgeRemovals: true,
+        expectedActiveRuleSetVersionId: supersededId,
+      };
+      expect(await rejectionCode(staleAck)).toContain(
+        "LEGAL_RULE_REMOVAL_ACKNOWLEDGEMENT_REQUIRED",
+      );
+      expect(await activeIds()).toEqual([reviewedActiveId]);
+      expect(await versionCount()).toBe(versionsBefore);
+      expect(
+        await prisma.complianceRuleSetActivationRecord.count({
+          where: { idempotencyKey: staleAck.idempotencyKey },
+        }),
+      ).toBe(0);
+
+      // (A-b) The same request pinned to the reviewed ACTIVE version succeeds.
+      const pinned = {
+        ...staleAck,
+        expectedActiveRuleSetVersionId: reviewedActiveId,
+      };
+      const published = await preparation.activate(
+        catalogId,
+        pinned,
+        actorId,
+        correlationId,
+      );
+      expect(published).toMatchObject({
+        previousActiveRuleSetVersionId: reviewedActiveId,
+        replayed: false,
+      });
+      expect(await activeIds()).toEqual([published.ruleSetVersionId]);
+      expect(await versionCount()).toBe(versionsBefore + 1);
+
+      // (D-a) Replaying the committed key without an acknowledgement returns the original result.
+      const replayed = await preparation.activate(
+        catalogId,
+        bare,
+        actorId,
+        correlationId,
+      );
+      expect(replayed).toMatchObject({
+        ruleSetVersionId: published.ruleSetVersionId,
+        activationRecordId: published.activationRecordId,
+        replayed: true,
+      });
+      expect(await versionCount()).toBe(versionsBefore + 1);
+      expect(await activeIds()).toEqual([published.ruleSetVersionId]);
+
+      // (D-b) A guard-rejected attempt leaves no record, so a retry with the same key and an acknowledgement succeeds.
+      const retry = activationRequest(positiveOne);
+      expect(await rejectionCode(retry)).toContain(
+        "LEGAL_RULE_REMOVAL_ACKNOWLEDGEMENT_REQUIRED",
+      );
+      expect(
+        await prisma.complianceRuleSetActivationRecord.count({
+          where: { idempotencyKey: retry.idempotencyKey },
+        }),
+      ).toBe(0);
+      expect(await versionCount()).toBe(versionsBefore + 1);
+      const retried = await preparation.activate(
+        catalogId,
+        {
+          ...retry,
+          acknowledgeRemovals: true,
+          expectedActiveRuleSetVersionId: published.ruleSetVersionId,
+        },
+        actorId,
+        correlationId,
+      );
+      expect(retried).toMatchObject({
+        previousActiveRuleSetVersionId: published.ruleSetVersionId,
+        replayed: false,
+      });
+      expect(retried.ruleSetVersionId).not.toBe(published.ruleSetVersionId);
+      expect(await versionCount()).toBe(versionsBefore + 2);
+      expect(await activeIds()).toEqual([retried.ruleSetVersionId]);
+      expect(
+        await prisma.complianceRuleSetActivationRecord.count({
+          where: { idempotencyKey: retry.idempotencyKey },
+        }),
+      ).toBe(1);
     });
 
     it("serializes catalog deletion with a newly created unresolved selected-rule run", async () => {

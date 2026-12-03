@@ -144,6 +144,30 @@ test("a superseded version stays readable and shows when it was superseded", asy
   }
 });
 
+test("the comparison section is offered for ACTIVE and SUPERSEDED versions only", async () => {
+  for (const [lifecycleState, offered] of [
+    ["ACTIVE", true],
+    ["SUPERSEDED", true],
+    ["BUILDING", false],
+    ["INVALID", false],
+  ] as const) {
+    const viewed = structuredClone(result);
+    viewed.ruleSet.lifecycleState = lifecycleState;
+    const stub = installFetch({ [ROUTE]: viewed });
+    try {
+      const rendered = open();
+      await settle();
+      assert.equal(
+        rendered.querySelector('[data-testid="rule-set-diff-section"]') !== null,
+        offered,
+        lifecycleState,
+      );
+    } finally {
+      stub.restore();
+    }
+  }
+});
+
 test("an unknown version shows a not-found state without a retry loop", async () => {
   const stub = installFetch({
     [ROUTE]: Response.json(

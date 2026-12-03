@@ -62,6 +62,19 @@ const routes = [
     response: C.legalRuleActivationResultSchema,
   },
   {
+    // Read-only: lists which ACTIVE results can seed a new selection; changes nothing.
+    method: "GET",
+    pattern: /^[^/]+\/assessment-rules\/active-baseline$/,
+    response: C.activeBaselineSchema,
+  },
+  {
+    // Read-only: reuses the activation body to preview the diff against ACTIVE but never publishes.
+    method: "POST",
+    pattern: /^[^/]+\/assessment-rules\/activation-preview$/,
+    request: C.legalRuleActivationRequestSchema,
+    response: C.legalRuleActivationPreviewSchema,
+  },
+  {
     // Externally authored Assessment Rules are recorded as prepared results; activation stays a separate call.
     method: "POST",
     pattern: /^[^/]+\/assessment-rules\/import$/,

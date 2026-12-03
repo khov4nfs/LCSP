@@ -40,13 +40,16 @@ import {
 } from "@lcsp/contracts/legal-rule-catalog";
 import { FileTextIcon, Trash2Icon, UploadIcon } from "lucide-react";
 import { useSearchParams } from "next/navigation";
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
   LEGAL_RULE_FILTER_ALL,
   LEGAL_RULE_FILTER_PREPARED_WITH_ASSESSMENT_RULES,
 } from "../../config/legal-rule-catalog.config";
+import { useActivationBaselineStart } from "../../hooks/use-activation-baseline-start";
+import { useActivationRemovalGuard } from "../../hooks/use-activation-removal-guard";
 import { catalogMessage as t } from "../../utils/legal-rule-catalog-message";
 import { selectLegalRulePreparationFilter } from "../../utils/legal-rule-preparation-filter";
+import { resolveActivationFailureMessage } from "../../utils/rule-set-diff-state";
 import {
   hasWorkflowActivationSnapshotDrifted,
   type WorkflowActivationSnapshot,
@@ -55,8 +58,10 @@ import {
   LegalRuleCatalogCreateForm,
   LegalRuleCatalogRuleForm,
 } from "../molecules/legal-rule-catalog-forms";
+import { ActivationBaselineAction } from "../molecules/activation-baseline-action";
 import { LegalRuleResultDialog } from "../molecules/legal-rule-catalog-result";
 import { SelectableRuleRow } from "../molecules/selectable-rule-row";
+import { ActivationChangePreview } from "./activation-change-preview";
 import { AssessmentRuleImportDialog } from "./assessment-rule-import-dialog";
 import { LegalRuleCatalogBatch } from "./legal-rule-catalog-batch";
 import { LegalRuleSourcePickerDialog } from "./legal-rule-source-picker-dialog";
@@ -143,14 +148,41 @@ export function LegalRuleCatalogWorkflow({
     preparationRuleBatchSchema,
   );
   const activate = useLegalRuleActivation(catalogId);
+  // The preview ignores the idempotency key (the publish key is only created at confirmation time), so
+  // it gets a throwaway one that changes with the pinned snapshot.
+  const previewKey = useMemo(
+    () => (workflowActivationSnapshot ? crypto.randomUUID() : ""),
+    [workflowActivationSnapshot],
+  );
+  // Previewed only while the confirmation dialog is open on a pinned snapshot.
+  const removalGuard = useActivationRemovalGuard(
+    catalogId,
+    activationConfirming && workflowActivationSnapshot
+      ? {
+          expectedRevision: workflowActivationSnapshot.expectedRevision,
+          idempotencyKey: previewKey,
+          results: workflowActivationSnapshot.items,
+        }
+      : null,
+  );
   const activationCandidates = useLegalRuleActivationSelection(catalogId);
+  // "Start from ACTIVE" reads the whole catalog (empty search) so every baseline rule can be matched.
+  const baselineStart = useActivationBaselineStart(
+    catalogId,
+    (expectedRevision) =>
+      activationCandidates.mutateAsync({
+        filters: { search: "" },
+        expectedRevision,
+      }),
+  );
   const deleteMutation = useDeleteLegalRuleCatalog();
 
   const currentCatalog = catalogs.data?.find(
     (catalog) => catalog.id === catalogId,
   );
-  // Freeze selection controls while matching activation results are being collected across pages.
-  const selectingAllForActivation = activationCandidates.isPending;
+  // Freeze selection controls while matching activation results (or the ACTIVE baseline) are being collected.
+  const selectingAllForActivation =
+    activationCandidates.isPending || baselineStart.isPending;
   const busy =
     selection.isPending ||
     submit.isPending ||
@@ -198,6 +230,7 @@ export function LegalRuleCatalogWorkflow({
     setActivationRevision(null);
     setActivationConfirming(false);
     setActivationSuccess(null);
+    baselineStart.clearNotice();
   }
 
   /**
@@ -240,6 +273,7 @@ export function LegalRuleCatalogWorkflow({
     );
     setActivationSuccess(null);
     activationSubmissionKey.current = "";
+    baselineStart.clearNotice();
   }
 
   /**
@@ -263,6 +297,30 @@ export function LegalRuleCatalogWorkflow({
     if (!candidates) return;
 
     setActivationSelection(candidates);
+    setActivationRevision(expectedRevision);
+    setActivationSuccess(null);
+    activationSubmissionKey.current = "";
+    baselineStart.clearNotice();
+  }
+
+  /**
+   * Business purpose: Seed the activation selection with the rules the ACTIVE Rule Set already contains, so unchanged rules are not forgotten when publishing a new version.
+   * Business rules:
+   * - Only CURRENT results still identical in the catalog are selected; the selection replaces the current one at the displayed catalog revision. Nothing is published.
+   * Execution flow:
+   * 1. Compute the carry-over selection for the displayed catalog revision.
+   * 2. Replace the activation selection, pin the revision and reset any prior confirmation result and submission identity.
+   * Failure cases:
+   * - Nothing to carry over, or a failed read, leaves the current selection untouched (the unavailable notice explains the former).
+   * Side effects:
+   * - Reads the baseline and catalog candidates and updates local activation state only.
+   */
+  async function startFromActive() {
+    if (!rules.data) return;
+    const expectedRevision = rules.data.catalogRevision;
+    const next = await baselineStart.start(expectedRevision);
+    if (!next) return;
+    setActivationSelection(next);
     setActivationRevision(expectedRevision);
     setActivationSuccess(null);
     activationSubmissionKey.current = "";
@@ -391,6 +449,7 @@ export function LegalRuleCatalogWorkflow({
       catalogId,
       rules.data?.catalogRevision,
       currentActiveRuleSet?.ruleSetVersionId ?? null,
+      removalGuard.preview.data?.activeRuleSetVersionId,
     );
 
   /**
@@ -398,20 +457,23 @@ export function LegalRuleCatalogWorkflow({
    *
    * Business rules:
    * - Prevents background polling or concurrent Rule Set publications from silently shifting what the Admin reviewed and confirmed.
+   * - A new snapshot always starts with the removal acknowledgement cleared, so an earlier tick never applies to a different selection.
    *
    * Execution flow:
-   * 1. Build immutable snapshot from current `activationSelection`, `activationRevision`, and `currentActiveRuleSet`.
-   * 2. Open confirmation dialog.
+   * 1. Clear the removal acknowledgement.
+   * 2. Build immutable snapshot from current `activationSelection`, `activationRevision`, and `currentActiveRuleSet`.
+   * 3. Open confirmation dialog, which makes the read-only change preview load for that snapshot.
    *
    * Failure cases:
    * - Guards empty selection or missing revision cleanly.
    *
    * Side effects:
-   * - Updates local confirmation snapshot and dialog state.
+   * - Updates local confirmation snapshot, acknowledgement and dialog state; the preview request starts read-only.
    */
   function openActivationReview() {
     if (!activationSelection.size || activationRevision === null) return;
     activate.reset();
+    removalGuard.resetAcknowledgement();
     setWorkflowActivationSnapshot({
       catalogId,
       expectedRevision: activationRevision,
@@ -437,15 +499,18 @@ export function LegalRuleCatalogWorkflow({
    * Business rules:
    * - The stable request key and pinned result revision identities are reused after transport failure; only a validated server acknowledgement is success.
    * - Aborts confirmation when `workflowActivationDrifted` indicates live catalog or result state changed after opening the dialog.
+   * - Blocks confirmation until the server change preview has loaded and, when it reports ACTIVE rules that would be removed, the Admin has ticked the acknowledgement (`removalGuard.canConfirm`).
+   * - `acknowledgeRemovals: true` is sent only when the preview required it and the Admin ticked it, together with `expectedActiveRuleSetVersionId` (the ACTIVE version the preview was computed against); the server re-enforces the same rule and refuses an acknowledgement for a version that is no longer ACTIVE.
    *
    * Execution flow:
-   * 1. Guard drifted or missing snapshot.
-   * 2. Submit the pinned result manifest and pinned catalog revision.
+   * 1. Guard drifted or missing snapshot and a closed removal gate.
+   * 2. Submit the pinned result manifest and pinned catalog revision, plus the acknowledgement when due.
    * 3. Keep selection and idempotency identity on failure for safe retry.
-   * 4. On acknowledgement, display the published version and clear local activation selection.
+   * 4. On acknowledgement, display the published version, clear local activation selection and the removal acknowledgement.
    *
    * Failure cases:
    * - Server freshness, eligibility, source, validation, authorization, and network errors remain visible without an optimistic success state.
+   * - A rejection for a missing removal acknowledgement shows its dedicated message and re-reads the preview.
    *
    * Side effects:
    * - Requests canonical Rule Set publication; the server owns the ACTIVE lifecycle and cache invalidation.
@@ -454,7 +519,8 @@ export function LegalRuleCatalogWorkflow({
     if (
       !workflowActivationSnapshot ||
       !workflowActivationSnapshot.items.length ||
-      workflowActivationDrifted
+      workflowActivationDrifted ||
+      !removalGuard.canConfirm
     ) {
       return;
     }
@@ -465,15 +531,21 @@ export function LegalRuleCatalogWorkflow({
         expectedRevision: workflowActivationSnapshot.expectedRevision,
         idempotencyKey: activationSubmissionKey.current,
         results: workflowActivationSnapshot.items,
+        ...removalGuard.acknowledgePayload,
       })
-      .catch(() => null);
+      .catch((error: unknown) => {
+        removalGuard.refreshAfterRejection(error);
+        return null;
+      });
     if (result) {
       setActivationSuccess(result);
       setActivationConfirming(false);
       setWorkflowActivationSnapshot(null);
+      removalGuard.resetAcknowledgement();
       setActivationSelection(new Map());
       setActivationRevision(null);
       activationSubmissionKey.current = "";
+      baselineStart.clearNotice();
     }
   }
 
@@ -708,7 +780,7 @@ export function LegalRuleCatalogWorkflow({
                     : selectAll())
                 }
               >
-                {selectingAllForActivation ? t("loading") : t("selectAll")}
+                {activationCandidates.isPending ? t("loading") : t("selectAll")}
               </Button>
               <Button
                 variant="ghost"
@@ -759,6 +831,13 @@ export function LegalRuleCatalogWorkflow({
                   {t("activateSelectedAssessmentRules")}
                 </Button>
               )}
+              {selectingForActivation ? (
+                <ActivationBaselineAction
+                  disabled={busy || !rules.data}
+                  notice={baselineStart.notice}
+                  onStart={() => void startFromActive()}
+                />
+              ) : null}
             </div>
             {activationSelection.size ? (
               <p className="text-sm text-muted-foreground" role="status">
@@ -775,7 +854,8 @@ export function LegalRuleCatalogWorkflow({
             ) : null}
             <p className="text-xs text-muted-foreground">{t("acrossPages")}</p>
             {selection.isError ||
-            (selectingForActivation && activationCandidates.isError) ||
+            (selectingForActivation &&
+              (activationCandidates.isError || baselineStart.isError)) ||
             rules.isError ||
             activate.isError ||
             ruleSetHistory.isError ? (
@@ -990,7 +1070,11 @@ export function LegalRuleCatalogWorkflow({
       </Dialog>
       <Dialog
         open={activationConfirming}
-        onOpenChange={setActivationConfirming}
+        onOpenChange={(open) => {
+          // Closing the dialog by any route drops the tick so reopening starts unacknowledged.
+          if (!open) removalGuard.resetAcknowledgement();
+          setActivationConfirming(open);
+        }}
       >
         <DialogContent className="sm:max-w-lg">
           <DialogHeader className="flex flex-col gap-1.5 border-b pb-4">
@@ -1018,6 +1102,13 @@ export function LegalRuleCatalogWorkflow({
             <p className="text-sm text-muted-foreground">
               {currentActiveRuleSet?.version ?? t("noActiveRuleSet")}
             </p>
+            <ActivationChangePreview
+              isPending={removalGuard.preview.isPending}
+              isError={removalGuard.preview.isError}
+              data={removalGuard.preview.data}
+              acknowledged={removalGuard.acknowledged}
+              onAcknowledgedChange={removalGuard.setAcknowledged}
+            />
             {workflowActivationDrifted ? (
               <Alert variant="destructive">
                 <AlertDescription>
@@ -1027,7 +1118,11 @@ export function LegalRuleCatalogWorkflow({
             ) : null}
             {activate.isError || ruleSetHistory.isError ? (
               <Alert variant="destructive">
-                <AlertDescription>{t("error")}</AlertDescription>
+                <AlertDescription>
+                  {activate.isError
+                    ? resolveActivationFailureMessage(activate.error, t("error"))
+                    : t("error")}
+                </AlertDescription>
               </Alert>
             ) : null}
           </div>
@@ -1038,6 +1133,7 @@ export function LegalRuleCatalogWorkflow({
               onClick={() => {
                 setActivationConfirming(false);
                 setWorkflowActivationSnapshot(null);
+                removalGuard.resetAcknowledgement();
               }}
             >
               {t("cancel")}
@@ -1048,6 +1144,7 @@ export function LegalRuleCatalogWorkflow({
                 !workflowActivationSnapshot?.items.length ||
                 workflowActivationDrifted ||
                 !ruleSetHistory.isSuccess ||
+                !removalGuard.canConfirm ||
                 activate.isPending
               }
               onClick={() => void confirmActivation()}
