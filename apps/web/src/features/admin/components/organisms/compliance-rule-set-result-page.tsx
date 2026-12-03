@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import type { MessageKey } from "@lcsp/i18n";
 import { ARTIFACT_LIFECYCLE_STATES } from "@lcsp/contracts/assessment";
 import {
@@ -41,10 +42,15 @@ import { resolveAppMessage } from "@/lib/i18n";
 import { formatLocaleTimestamp } from "@/features/workspace/utils/assessment-runtime-formatter";
 import { LIFECYCLE_STATUS_TONES } from "../../config/rule-set-lifecycle.config";
 import type { ComplianceRuleSetResultPageProps } from "../../types/compliance-rule-set-result.types";
+import {
+  isRuleSetComparable,
+  isRuleSetComparisonRequested,
+} from "../../utils/rule-set-diff-state";
 import { ComplianceRuleSetResultAssessmentRule } from "../molecules/compliance-rule-set-result-assessment-rule";
 import { ComplianceRuleSetResultRequirement } from "../molecules/compliance-rule-set-result-requirement";
 import { RuleGroupingReview } from "./rule-grouping-review";
 import { LocalizationScopeReview } from "./localization-scope-review";
+import { RuleSetDiffSection } from "./rule-set-diff-section";
 import { RuleSetReactivationDialog } from "./rule-set-reactivation-dialog";
 
 const t = (key: string) => resolveAppMessage(key as MessageKey);
@@ -54,24 +60,27 @@ const t = (key: string) => resolveAppMessage(key as MessageKey);
  *
  * Business rules:
  * - Reactivation is offered only for `SUPERSEDED` historical versions when another version is currently `ACTIVE`; backend integrity and corpus checks stay authoritative.
+ * - The comparison with the previous version is read-only, chosen by the server, and requested only once the Admin opens it (or arrived via the compare link).
  * - Selected-rule regeneration lives inside the catalog result workflow rather than inventing a rule-lookup shortcut absent from the version payload.
  *
  * Execution flow:
  * 1. Load version detail (`useComplianceRuleSetResultQuery`) alongside rule set history (`useComplianceRuleSetHistoryQuery`) for active pointer / unresolved-preparation awareness.
  * 2. Present top navigation (`Back to rule sets`), header status, grouping/localization review sections, metadata, legal sources, requirements, assessment rules, and context relations.
  * 3. Expose `Reactivate` trigger opening `RuleSetReactivationDialog` when viewing a `SUPERSEDED` historical version.
+ * 4. Offer a collapsed comparison with the previous version (`RuleSetDiffSection`) for ACTIVE and SUPERSEDED versions only, opened initially when the URL carries `?compare=1`; nothing is requested until it is open.
  *
  * Failure cases:
  * - Missing versions (`ruleSetNotFound`) or load errors render recoverable alerts without empty stubs.
  *
  * Side effects:
- * - Read queries and optional modal reactivation mutation.
+ * - Read queries (including the on-demand comparison) and optional modal reactivation mutation.
  */
 export function ComplianceRuleSetResultPage({
   ruleSetVersionId,
 }: ComplianceRuleSetResultPageProps) {
   const result = useComplianceRuleSetResultQuery(ruleSetVersionId);
   const history = useComplianceRuleSetHistoryQuery();
+  const compareRequested = isRuleSetComparisonRequested(useSearchParams());
   const [reactivateOpen, setReactivateOpen] = useState(false);
   const [reviewedRequirementId, setReviewedRequirementId] = useState<
     string | null
@@ -268,6 +277,13 @@ export function ComplianceRuleSetResultPage({
           context={legalSourceVersion.version}
         />
       </section>
+
+      {isRuleSetComparable(ruleSet.lifecycleState) ? (
+        <RuleSetDiffSection
+          ruleSetVersionId={ruleSetVersionId}
+          initialOpen={compareRequested}
+        />
+      ) : null}
 
       <RuleGroupingReview ruleSetVersionId={ruleSetVersionId} />
       <LocalizationScopeReview scopeId={ruleSetVersionId} />

@@ -1,5 +1,6 @@
 import { AGENT_EXECUTION_STATES } from "@lcsp/contracts";
 import { LEGAL_RULE_CATALOG_ERRORS, LEGAL_RULE_VALIDATION_ISSUES, LEGAL_RULE_PREPARATION_STATES } from "@lcsp/contracts/legal-rule-catalog";
+import type { MessageKey } from "@lcsp/i18n";
 
 /**
  * Utilities for formatting legal provisions, locators, and titles for UI display.
@@ -430,4 +431,25 @@ export function resolvePreparationFailureDetails({
     model,
     errorClass: errorClass ?? errorType ?? undefined,
   };
+}
+
+/**
+ * Business purpose: Turn a rejected publication (activation) problem code into the actionable Admin message that tells them what to do next.
+ * Business rules:
+ * - Only `LEGAL_RULE_REMOVAL_ACKNOWLEDGEMENT_REQUIRED` has a dedicated message: the Admin must confirm the removed rules and resubmit. Every other code keeps the caller's generic failure copy.
+ * - The mapping is by the contract error code, never by message text, so it stays valid when the server wording changes.
+ * Execution flow:
+ * 1. Compare the problem code with the removal-acknowledgement code.
+ * 2. Return its message key, otherwise null so the caller falls back to its generic error.
+ * Failure cases:
+ * - Missing, empty or unrecognised codes return null; nothing is thrown.
+ * Side effects:
+ * - Pure function; no state mutations or external side effects.
+ */
+export function resolveActivationProblemMessageKey(
+  problemCode: string | null | undefined,
+): MessageKey | null {
+  return problemCode === LEGAL_RULE_CATALOG_ERRORS.REMOVAL_ACKNOWLEDGEMENT_REQUIRED
+    ? "pages.complianceRuleSets.diff.removalRejected"
+    : null;
 }

@@ -327,9 +327,10 @@ export function hasImportActivationSnapshotDrifted(
  *
  * Business rules:
  * - Pinned activation confirmation must match live `catalogId`, `catalogRevision`, `activeRuleSetVersionId`, and every selected row's `lastResultId`, `lastResultRevision`, positive rule count, and `PREPARED` state.
+ * - Once the server change preview has loaded, the ACTIVE version it was computed against must also equal the pinned one; otherwise the Admin reviewed removals against an out-of-date baseline.
  *
  * Execution flow:
- * 1. Compare live catalog ID, catalog revision, and active Rule Set version ID to the pinned snapshot.
+ * 1. Compare live catalog ID, catalog revision, and active Rule Set version ID to the pinned snapshot, then the previewed ACTIVE version when a preview exists.
  * 2. For any row still visible in `liveRules`, verify `state === PREPARED`, `assessmentRuleCount > 0`, and matching result identity/revision.
  *
  * Failure cases:
@@ -344,6 +345,7 @@ export function hasWorkflowActivationSnapshotDrifted(
   liveCatalogId: string,
   liveCatalogRevision: number | undefined,
   liveActiveRuleSetVersionId: string | null,
+  previewActiveRuleSetVersionId?: string | null,
 ): boolean {
   if (!snapshot) return false;
   if (liveCatalogId !== snapshot.catalogId) return true;
@@ -354,6 +356,13 @@ export function hasWorkflowActivationSnapshotDrifted(
     return true;
   }
   if (liveActiveRuleSetVersionId !== snapshot.activeRuleSetVersionId) {
+    return true;
+  }
+  // undefined means no preview has loaded yet, so there is nothing to compare.
+  if (
+    previewActiveRuleSetVersionId !== undefined &&
+    previewActiveRuleSetVersionId !== snapshot.activeRuleSetVersionId
+  ) {
     return true;
   }
   if (!liveRules) return false;

@@ -4,6 +4,7 @@ import { OutboxModule } from "../../platform/outbox/outbox.module.js";
 import { CqrsModule } from "@nestjs/cqrs";
 import { ComplianceRuleSetModule } from "../compliance-rule-set/compliance-rule-set.module.js";
 import { LegalSourceModule } from "../legal-source/legal-source.module.js";
+import { ActiveBaselineService } from "./application/services/active-baseline.service.js";
 import { LegalRuleCatalogService } from "./application/services/legal-rule-catalog.service.js";
 import { PreparationRuleService } from "./application/services/preparation-rule.service.js";
 import { LEGAL_RULE_CATALOG_COMMAND_HANDLERS } from "./application/commands/index.js";
@@ -27,6 +28,7 @@ import {
   // Invariant: Controllers keep the same public service contract while handlers own transactions.
   providers: [
     LegalRuleCatalogService,
+    ActiveBaselineService,
     ...LEGAL_RULE_CATALOG_COMMAND_HANDLERS,
     PreparationRuleService,
   ],

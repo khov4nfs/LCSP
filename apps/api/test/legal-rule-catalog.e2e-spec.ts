@@ -41,6 +41,7 @@ import { RbacContextLoader } from "../src/platform/rbac/rbac-context.loader.js";
 import { AUTHORIZATION_DECISION_REPOSITORY } from "../src/platform/rbac/authorization-decision.repository.js";
 import { WorkerApiKeyGuard } from "../src/platform/rbac/guards/worker-api-key.guard.js";
 import { LegalSourceAuthorityService } from "../src/modules/legal-source/application/services/legal-source-authority.service.js";
+import { ActiveBaselineService } from "../src/modules/legal-rule-catalog/application/services/active-baseline.service.js";
 import { LegalRuleCatalogService } from "../src/modules/legal-rule-catalog/application/services/legal-rule-catalog.service.js";
 import { PreparationRuleService } from "../src/modules/legal-rule-catalog/application/services/preparation-rule.service.js";
 import {
@@ -183,6 +184,7 @@ database(
         providers: [
           { provide: PrismaService, useValue: db },
           LegalRuleCatalogService,
+          ActiveBaselineService,
           {
             provide: LegalSourceAuthorityService,
             useValue: fixtureSourceAuthority,

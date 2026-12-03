@@ -32,6 +32,10 @@ import {
   LIFECYCLE_STATUS_TONES,
 } from "../../config/rule-set-lifecycle.config";
 import type { ComplianceRuleSetHistoryTableProps } from "../../types/compliance-rule-sets.types";
+import {
+  buildRuleSetResultHref,
+  isRuleSetComparable,
+} from "../../utils/rule-set-diff-state";
 
 const t = (key: string) => resolveAppMessage(key as MessageKey);
 
@@ -45,7 +49,7 @@ const t = (key: string) => resolveAppMessage(key as MessageKey);
  * Execution flow:
  * 1. Render empty state when no rule set versions exist.
  * 2. Filter versions by search query, lifecycle status, and legal source version and paginate bounded rows inside shared `DataTable`.
- * 3. Provide `View result` navigation and, on superseded rows, a `Reactivate` action when eligible context exists.
+ * 3. Provide `View result` navigation, a `Compare with previous version` link to the same result page opened on its comparison (shown on every row; the server answers the "no earlier version" case), and, on superseded rows, a `Reactivate` action when eligible context exists.
  *
  * Failure cases:
  * - Unactivated rows show em-dash timestamps; mismatched filters display a non-empty filter reset hint.
@@ -270,10 +274,20 @@ export function ComplianceRuleSetHistoryTable({
                   <div className="flex flex-wrap items-center gap-3">
                     <Link
                       className="text-sm font-medium text-primary underline underline-offset-4"
-                      href={`/admin/compliance-rule-sets/${ruleSet.ruleSetVersionId}`}
+                      href={buildRuleSetResultHref(ruleSet.ruleSetVersionId)}
                     >
                       {t("pages.complianceRuleSets.viewResult")}
                     </Link>
+                    {isRuleSetComparable(ruleSet.lifecycleState) ? (
+                      <Link
+                        className="text-sm font-medium text-primary underline underline-offset-4"
+                        href={buildRuleSetResultHref(ruleSet.ruleSetVersionId, {
+                          compare: true,
+                        })}
+                      >
+                        {t("pages.complianceRuleSets.diff.compareAction")}
+                      </Link>
+                    ) : null}
                     {onReactivate &&
                     ruleSet.lifecycleState ===
                       ARTIFACT_LIFECYCLE_STATES.SUPERSEDED &&

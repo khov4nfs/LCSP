@@ -809,6 +809,38 @@ export const enPages = {
       authorityNotice:
         "Actions depend on server authorization, source lifecycle eligibility, and confirmed run state.",
     },
+    diff: {
+      title: "Changes from the previous version",
+      compareAction: "Compare with previous version",
+      noBase: "No earlier version — every rule is new",
+      added: "Added",
+      removed: "Removed",
+      changed: "Changed",
+      unchanged: "Unchanged",
+      filterAll: "All changes",
+      empty: "No differences",
+      zeroOverlapNote:
+        "These versions share no rule identifiers, so every rule appears as added or removed. They were probably built from different catalogs.",
+      loading: "Loading comparison…",
+      error: "The comparison could not be loaded.",
+      kind: { ADDED: "Added", REMOVED: "Removed", CHANGED: "Changed" },
+      previewLoading: "Checking against the current ACTIVE Rule Set…",
+      previewError:
+        "The change preview could not be loaded. Reopen the review to try again.",
+      removalTitle: "This publication removes rules",
+      removalDescription:
+        "{count} Assessment Rules in the current ACTIVE Rule Set are not part of this publication and will no longer apply to new assessments.",
+      acknowledgeLabel: "I understand these rules will be removed",
+      baselineAction: "Start from current ACTIVE rules",
+      baselineApplied:
+        "{selected} rules selected from the ACTIVE Rule Set. {skipped} need review or preparation.",
+      baselineUnavailable:
+        "The current ACTIVE Rule Set has no selected-result history to start from.",
+      baselineNoneCarried:
+        "None of the ACTIVE Rule Set's results can be carried over unchanged. They need review or preparation.",
+      removalRejected:
+        "Confirm that you accept the removed rules, then try again.",
+    },
     reactivation: {
       action: "Reactivate",
       title: "Rule Set Version Reactivation",

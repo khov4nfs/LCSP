@@ -763,6 +763,31 @@ export type PagesMessages = {
       noActiveRecoveryNeeded: string;
       authorityNotice: string;
     };
+    diff: {
+      title: string;
+      compareAction: string;
+      noBase: string;
+      added: string;
+      removed: string;
+      changed: string;
+      unchanged: string;
+      filterAll: string;
+      empty: string;
+      zeroOverlapNote: string;
+      loading: string;
+      error: string;
+      kind: { ADDED: string; REMOVED: string; CHANGED: string };
+      previewLoading: string;
+      previewError: string;
+      removalTitle: string;
+      removalDescription: string;
+      acknowledgeLabel: string;
+      baselineAction: string;
+      baselineApplied: string;
+      baselineUnavailable: string;
+      baselineNoneCarried: string;
+      removalRejected: string;
+    };
     reactivation: {
       action: string;
       title: string;
