@@ -60,10 +60,14 @@ export function matchesCurrentPreparationInput(
   current: PreparationRuleInput,
 ): boolean {
   const snapshot = preparationRuleInputSchema.safeParse(stored.inputSnapshot);
-  return snapshot.success &&
+  return (
+    snapshot.success &&
     preparationInputFingerprint(snapshot.data) === stored.inputFingerprint &&
-    preparationInputFingerprint({ ...snapshot.data, catalogRevision: current.catalogRevision }) ===
-      preparationInputFingerprint(current);
+    preparationInputFingerprint({
+      ...snapshot.data,
+      catalogRevision: current.catalogRevision,
+    }) === preparationInputFingerprint(current)
+  );
 }
 
 /**

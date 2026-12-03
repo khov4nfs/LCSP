@@ -76,10 +76,11 @@ const LIST_PROJECTION_BATCH_SIZE = 2000;
  */
 function preparationAncestorLocators(locator: string): string[] {
   const parsed = parseProvisionLocator(locator);
-  if (!parsed || parsed.identityLocator !== parsed.segments.join("::")) return [];
-  return parsed.segments.slice(0, -1).map((_, index) =>
-    parsed.segments.slice(0, index + 1).join("::"),
-  );
+  if (!parsed || parsed.identityLocator !== parsed.segments.join("::"))
+    return [];
+  return parsed.segments
+    .slice(0, -1)
+    .map((_, index) => parsed.segments.slice(0, index + 1).join("::"));
 }
 
 export {
@@ -1005,12 +1006,31 @@ export class LegalRuleCatalogService {
     ];
     // Fetch exact ancestors and their transport parts, even for older manually selected leaf refs.
     // All queries remain scoped to the same immutable source version and document.
-    const ancestorRefs = [...new Map(refs.flatMap((ref) =>
-      preparationAncestorLocators(ref.locator).map((locator) => ({ documentId: ref.documentId, locator })),
-    ).map((ref) => [canonicalJson(ref), ref])).values()];
+    const ancestorRefs = [
+      ...new Map(
+        refs
+          .flatMap((ref) =>
+            preparationAncestorLocators(ref.locator).map((locator) => ({
+              documentId: ref.documentId,
+              locator,
+            })),
+          )
+          .map((ref) => [canonicalJson(ref), ref]),
+      ).values(),
+    ];
     const chunks = refs.length
       ? await tx.legalDocumentChunk.findMany({
-          where: { legalSourceVersionId: source.id, OR: [...refs, ...ancestorRefs, ...ancestorRefs.map((ref) => ({ documentId: ref.documentId, locator: { startsWith: `${ref.locator}::part-` } }))] },
+          where: {
+            legalSourceVersionId: source.id,
+            OR: [
+              ...refs,
+              ...ancestorRefs,
+              ...ancestorRefs.map((ref) => ({
+                documentId: ref.documentId,
+                locator: { startsWith: `${ref.locator}::part-` },
+              })),
+            ],
+          },
           select: {
             id: true,
             documentId: true,
@@ -1042,14 +1062,25 @@ export class LegalRuleCatalogService {
       const citations = explicitRefs.map((ref) =>
         byLocator.get(canonicalJson([ref.documentId, ref.locator])),
       );
-      const seen = new Set(citations.flatMap((chunk) => chunk ? [chunk.id] : []));
+      const seen = new Set(
+        citations.flatMap((chunk) => (chunk ? [chunk.id] : [])),
+      );
       for (const ref of explicitRefs) {
         for (const locator of preparationAncestorLocators(ref.locator)) {
-          const parents = byProvision.get(canonicalJson([ref.documentId, locator])) ?? [];
+          const parents =
+            byProvision.get(canonicalJson([ref.documentId, locator])) ?? [];
           // Only complete effective parent groups contribute operative context; missing parents
           // remain missing (metadata must not be promoted into a synthetic citation).
-          if (!parents.every((chunk) => chunk.legalEffectStatus === LegalEffectStatus.EFFECTIVE)) continue;
-          for (const parent of [...parents].sort((a, b) => a.locator.localeCompare(b.locator, "en", { numeric: true }))) {
+          if (
+            !parents.every(
+              (chunk) =>
+                chunk.legalEffectStatus === LegalEffectStatus.EFFECTIVE,
+            )
+          )
+            continue;
+          for (const parent of [...parents].sort((a, b) =>
+            a.locator.localeCompare(b.locator, "en", { numeric: true }),
+          )) {
             if (!seen.has(parent.id)) {
               citations.push(parent);
               seen.add(parent.id);
@@ -1063,7 +1094,8 @@ export class LegalRuleCatalogService {
           ? R.SOURCE_UNAVAILABLE
           : !index
             ? R.INDEX_UNAVAILABLE
-            : !citations.length || citations.length > 64 ||
+            : !citations.length ||
+                citations.length > 64 ||
                 citations.some(
                   (ref) =>
                     !ref || !isEligibleLegalChunkStatus(ref.legalEffectStatus),
@@ -1092,7 +1124,9 @@ export class LegalRuleCatalogService {
                 contentSha256: chunk!.contentSha256,
                 content: "",
                 // Preserve all source hierarchy metadata verbatim, not a fixed field subset.
-                ...(chunk!.hierarchy !== undefined ? { hierarchy: chunk!.hierarchy } : {}),
+                ...(chunk!.hierarchy !== undefined
+                  ? { hierarchy: chunk!.hierarchy }
+                  : {}),
               })),
             };
       const last = rule.preparation?.results[0] ?? null;
@@ -1470,7 +1504,9 @@ export class LegalRuleCatalogService {
             chunk.locator !== ref.locator ||
             !matchesHash ||
             // Historical snapshots without metadata retain their original pins. New inputs bind it exactly.
-            (ref.hierarchy !== undefined && canonicalJson(ref.hierarchy) !== canonicalJson(chunk.hierarchy)) ||
+            (ref.hierarchy !== undefined &&
+              canonicalJson(ref.hierarchy) !==
+                canonicalJson(chunk.hierarchy)) ||
             !isEligibleLegalChunkStatus(chunk.legalEffectStatus)
           )
             catalogFailure(E.INELIGIBLE, cid);
