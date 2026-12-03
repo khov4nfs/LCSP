@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/select";
 import { useComplianceRuleSetHistoryQuery } from "@/lib/api/compliance-rule-set-queries";
 import {
+  exportLegalRuleCatalogStructure,
   useDeleteLegalRuleCatalog,
   useLegalRuleActivation,
   useLegalRuleActivationSelection,
@@ -39,7 +40,12 @@ import {
   type LegalRuleFilter,
   type LegalRuleListItem,
 } from "@lcsp/contracts/legal-rule-catalog";
-import { FileTextIcon, Trash2Icon, UploadIcon } from "lucide-react";
+import {
+  DownloadIcon,
+  FileTextIcon,
+  Trash2Icon,
+  UploadIcon,
+} from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useMemo, useRef, useState } from "react";
 import {
@@ -120,6 +126,7 @@ export function LegalRuleCatalogWorkflow({
   const [inspectedRule, setInspectedRule] = useState<{ ruleId: string; resultId?: string } | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const batchId = useSearchParams()?.get("preparationBatchId") ?? null;
   const [confirming, setConfirming] = useState(false);
@@ -600,14 +607,41 @@ export function LegalRuleCatalogWorkflow({
           {!scoped ? <p className="text-sm text-muted-foreground">{t("description")}</p> : null}
         </div>
         {catalogId ? (
-          <Button
-            variant="outline"
-            disabled={!rules.data}
-            onClick={() => setImportOpen(true)}
-          >
-            <UploadIcon className="mr-2 size-4" />
-            {t("importAssessmentRules")}
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Export full source structure & exact locators for external preparation and JSON import. */}
+            <Button
+              variant="outline"
+              disabled={!rules.data || exporting}
+              onClick={async () => {
+                setExporting(true);
+                try {
+                  const payload = await exportLegalRuleCatalogStructure(catalogId);
+                  const blob = new Blob([JSON.stringify(payload, null, 2)], {
+                    type: "application/json",
+                  });
+                  const url = URL.createObjectURL(blob);
+                  const link = document.createElement("a");
+                  link.href = url;
+                  link.download = `legal-source-structure-${catalogId}.json`;
+                  link.click();
+                  URL.revokeObjectURL(url);
+                } finally {
+                  setExporting(false);
+                }
+              }}
+            >
+              <DownloadIcon className="mr-2 size-4" />
+              {t(exporting ? "exportingStructure" : "exportStructure")}
+            </Button>
+            <Button
+              variant="outline"
+              disabled={!rules.data}
+              onClick={() => setImportOpen(true)}
+            >
+              <UploadIcon className="mr-2 size-4" />
+              {t("importAssessmentRules")}
+            </Button>
+          </div>
         ) : null}
       </div>
       {catalogs.isPending ? <p role="status">{t("loading")}</p> : null}
@@ -617,46 +651,59 @@ export function LegalRuleCatalogWorkflow({
         </Alert>
       ) : null}
       <div className="flex flex-wrap items-end gap-3">
-        <div className="min-w-60 flex-1 space-y-2">
-          <Label>{t("catalog")}</Label>
-          <Select
-            value={catalogId}
+        {/* Replace the empty catalog selector with a direct Create catalog CTA when no catalogs exist yet. */}
+        {!catalogs.isPending && availableCatalogs.length === 0 ? (
+          <Button
+            variant="default"
             disabled={selectingAllForActivation}
-            onValueChange={(id) => {
-              setSelectedCatalogId(id ?? "");
-              setInspectedRule(null);
-              setImportOpen(false);
-              setPickerOpen(false);
-              const url = new URL(window.location.href);
-              url.searchParams.delete("preparationBatchId");
-              window.history.replaceState(null, "", url);
-              setPage(1);
-              clearSelection();
-            }}
+            onClick={() => setCreateOpen(true)}
           >
-            <SelectTrigger aria-label={t("catalog")}>
-              <SelectValue placeholder={t("chooseCatalog")}>
-                {currentCatalog
-                  ? scoped ? `${resolveAppMessage("pages.legalSources.catalogLabel")} ${availableCatalogs.findIndex((catalog) => catalog.id === currentCatalog.id) + 1} · ${t("revision")} ${currentCatalog.revision}` : `${currentCatalog.version} · ${currentCatalog.revision}`
-                  : t("chooseCatalog")}
-              </SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              {availableCatalogs.map((catalog, index) => (
-                <SelectItem key={catalog.id} value={catalog.id}>
-                  {scoped ? `${resolveAppMessage("pages.legalSources.catalogLabel")} ${index + 1} · ${t("revision")} ${catalog.revision}` : `${catalog.version} · ${catalog.revision}`}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        <Button
-          variant="outline"
-          disabled={selectingAllForActivation}
-          onClick={() => setCreateOpen(true)}
-        >
-          {t("createCatalog")}
-        </Button>
+            {t("createCatalog")}
+          </Button>
+        ) : (
+          <>
+            <div className="min-w-60 flex-1 space-y-2">
+              <Label>{t("catalog")}</Label>
+              <Select
+                value={catalogId}
+                disabled={selectingAllForActivation}
+                onValueChange={(id) => {
+                  setSelectedCatalogId(id ?? "");
+                  setInspectedRule(null);
+                  setImportOpen(false);
+                  setPickerOpen(false);
+                  const url = new URL(window.location.href);
+                  url.searchParams.delete("preparationBatchId");
+                  window.history.replaceState(null, "", url);
+                  setPage(1);
+                  clearSelection();
+                }}
+              >
+                <SelectTrigger aria-label={t("catalog")}>
+                  <SelectValue placeholder={t("chooseCatalog")}>
+                    {currentCatalog
+                      ? scoped ? `${resolveAppMessage("pages.legalSources.catalogLabel")} ${availableCatalogs.findIndex((catalog) => catalog.id === currentCatalog.id) + 1} · ${t("revision")} ${currentCatalog.revision}` : `${currentCatalog.version} · ${currentCatalog.revision}`
+                      : t("chooseCatalog")}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  {availableCatalogs.map((catalog, index) => (
+                    <SelectItem key={catalog.id} value={catalog.id}>
+                      {scoped ? `${resolveAppMessage("pages.legalSources.catalogLabel")} ${index + 1} · ${t("revision")} ${catalog.revision}` : `${catalog.version} · ${catalog.revision}`}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <Button
+              variant="outline"
+              disabled={selectingAllForActivation}
+              onClick={() => setCreateOpen(true)}
+            >
+              {t("createCatalog")}
+            </Button>
+          </>
+        )}
         {catalogId ? (
           <>
             <Button

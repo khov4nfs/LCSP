@@ -784,8 +784,11 @@ test("published rules are visible by document on the default version view withou
   try {
     const { container } = renderWithClient(<LegalSourceVersionPage versionId={version.id} />);
     await settle();
+    assert.equal(buttonByText(container, "Documents")?.getAttribute("aria-pressed"), "true");
+    click(buttonByText(container, "Active rules"));
     await settle();
     await settle();
+    assert.equal(buttonByText(container, "Active rules")?.getAttribute("aria-pressed"), "true");
     const section = container.querySelector('[data-testid="legal-source-active-rules"]');
     assert.ok(section);
     assert.match(section.textContent ?? "", /Active rules/);
@@ -809,7 +812,6 @@ test("published rules are visible by document on the default version view withou
     assert.doesNotMatch(section.textContent ?? "", /art-7::cl-2::pt-d/);
     assert.ok(!section.textContent?.includes(result.ruleSet.assessmentRules[0]!.assessmentRuleId));
     assert.equal(stub.calls.some((call) => call.method === "POST"), false);
-    assert.equal(buttonByText(container, "Documents")?.getAttribute("aria-pressed"), "true");
     assert.equal(mapActiveDocumentRules(result.ruleSet, version.id, document.documentId).length, 1);
     assert.deepEqual(mapActiveDocumentRules(result.ruleSet, version.id, "other-document"), []);
     assert.deepEqual(mapActiveDocumentRules(result.ruleSet, "other-version", document.documentId), []);

@@ -13,6 +13,26 @@ export const legalRuleCatalogKey = ["admin", "legal-rule-catalog"] as const;
 const root = "/api/admin/legal-rule-catalog";
 
 /**
+ * Business purpose: Fetch the full pinned source structure and import template JSON for external preparation.
+ * Business rules:
+ * - Validates the response against legalRuleCatalogExportStructureSchema before returning.
+ * Execution flow:
+ * 1. Request GET /api/admin/legal-rule-catalog/:catalogId/export-structure via apiValidated.
+ * Failure cases:
+ * - Missing catalog or transport errors propagate through apiValidated.
+ * Side effects:
+ * - None: read-only API call.
+ */
+export async function exportLegalRuleCatalogStructure(
+  catalogId: string,
+): Promise<C.LegalRuleCatalogExportStructure> {
+  return apiValidated(
+    `${root}/${encodeURIComponent(catalogId)}/export-structure`,
+    C.legalRuleCatalogExportStructureSchema,
+  );
+}
+
+/**
  * Business purpose: Browse complete server-composed Article–Clause–Point provision leaves for one source document.
  * Business rules:
  * - Source version, document, and page partition the cache; the server resolves ancestors from every persisted chunk.

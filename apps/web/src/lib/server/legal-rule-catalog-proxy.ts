@@ -12,6 +12,12 @@ const routes = [
   { method: "GET", pattern: /^$/, response: C.legalRuleCatalogListSchema },
   { method: "GET", pattern: /^[^/]+\/rules$/, response: C.legalRulePageSchema },
   {
+    // Read-only export of full source chunks, catalog rules, and import template JSON.
+    method: "GET",
+    pattern: /^[^/]+\/export-structure$/,
+    response: C.legalRuleCatalogExportStructureSchema,
+  },
+  {
     method: "GET",
     pattern: /^preparations\/[^/]+$/,
     response: C.preparationRuleBatchSchema,

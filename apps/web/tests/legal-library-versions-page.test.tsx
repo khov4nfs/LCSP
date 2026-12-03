@@ -187,7 +187,8 @@ test("no source name or slug is rendered", async () => {
       <LegalSourceVersionPage versionId={versionDraft.id} />,
     );
     await settle();
-    assert.ok(byText(version.container, "h1", /v2\.0|2\.0/));
+    assert.match(version.container.textContent ?? "", /v2\.0|2\.0/);
+    assert.equal(version.container.querySelector("h1"), null);
     for (const container of [list.container, version.container]) {
       const text = container.textContent ?? "";
       assert.equal(text.includes(LEGACY_NAME), false);
@@ -246,10 +247,8 @@ test("legacy slug-prefixed version labels show only the version number", async (
       (row) => row.querySelector("td")?.textContent?.trim(),
     );
     assert.deepEqual(labels, ["v3", "v2", "v1"]);
-    assert.equal(
-      version.container.querySelector("h1")?.textContent,
-      "Legal Source Version v3",
-    );
+    assert.match(version.container.textContent ?? "", /Version v3/);
+    assert.equal(version.container.querySelector("h1"), null);
     for (const container of [list.container, version.container]) {
       assert.equal((container.textContent ?? "").includes(LEGACY_SLUG), false);
     }

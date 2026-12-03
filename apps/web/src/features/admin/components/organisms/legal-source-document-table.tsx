@@ -32,6 +32,10 @@ export function LegalSourceDocumentTable({
             <th className="px-4 py-3 font-medium">
               {t("pages.legalSources.titleLabel")}
             </th>
+            {/* Separate ingestion status into its own column instead of nesting it inside the title cell. */}
+            <th className="px-4 py-3 font-medium">
+              {t("pages.legalSources.statusLabel")}
+            </th>
             <th className="px-4 py-3 font-medium">
               {t("pages.legalSources.originLabel")}
             </th>

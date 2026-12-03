@@ -158,6 +158,31 @@ export class LegalRuleCatalogController {
   }
 
   /**
+   * Business purpose: Export the full pinned source structure, catalog rules, and import template JSON for external preparation.
+   *
+   * Business rules:
+   * - Admin-only read endpoint; returns exact locators and digests without mutating catalog state.
+   *
+   * Execution flow:
+   * 1. Validate catalogId UUID and delegate to LegalRuleCatalogService.exportStructure.
+   *
+   * Failure cases:
+   * - Missing catalog returns 404 problem envelope.
+   *
+   * Side effects:
+   * - None: read-only export.
+   */
+  @Get(":catalogId/export-structure")
+  async exportStructure(
+    @Param("catalogId", uuid()) catalogId: string,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return resultEnvelope(
+      await this.catalog.exportStructure(catalogId, correlation(req)),
+    );
+  }
+
+  /**
    * Business purpose: Publish an explicitly confirmed set of prepared Assessment Rules through the canonical ACTIVE Rule Set boundary.
    *
    * Business rules:

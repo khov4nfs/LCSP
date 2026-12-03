@@ -9,6 +9,7 @@ import {
 } from "@prisma/client";
 import { z } from "zod";
 import {
+  ASSESSMENT_RULE_IMPORT_SCHEMA_VERSION,
   LEGAL_RULE_CATALOG_ERRORS as E,
   LEGAL_RULE_CATALOG_EVENTS as EVENTS,
   LEGAL_RULE_PREPARATION_STATES as S,
@@ -31,7 +32,9 @@ import {
   type LegalRuleSourceProvisionQuery,
   type LegalRuleSourceProvision,
   type LegalRuleSourceProvisionLimitation,
+  type LegalRuleCatalogExportStructure,
 } from "@lcsp/contracts/legal-rule-catalog";
+import { RULE_CATALOG_GROUP_IDS } from "@lcsp/contracts/assessment-domain";
 import { AUDIT_RESOURCE_TYPES, AUDIT_DECISIONS } from "@lcsp/contracts/audit";
 import { RULE_SET_PREPARATION_UNRESOLVED_STATES } from "@lcsp/contracts/compliance-rule-set";
 import { PrismaService } from "../../../../infrastructure/prisma/prisma.service.js";
@@ -1683,6 +1686,144 @@ export class LegalRuleCatalogService {
     if (Buffer.byteLength(JSON.stringify(enriched), "utf8") > 16 * 1024 * 1024)
       catalogFailure(E.TOO_LARGE, cid, 422);
     return enriched;
+  }
+
+  /**
+   * Business purpose: Export the full pinned legal source structure, catalog rules, and an import-ready JSON template for external rule preparation.
+   *
+   * Business rules:
+   * - Requires an existing catalog; only reads persisted documents, chunks, and rules bound to the catalog's pinned legalSourceVersionId.
+   * - Exposes exact documentId, locator, contentSha256, ruleId, and allowedMainGroups so externally prepared rules import without locator drift.
+   *
+   * Execution flow:
+   * 1. Load the catalog metadata or fail with 404 when not found.
+   * 2. Load all version documents with their ordered chunks and all catalog rules with their citationLocatorRefs.
+   * 3. Return the full structure plus a dry-run importTemplate pre-populated with exact rule and sourceRef identities.
+   *
+   * Failure cases:
+   * - Missing catalog throws NOT_FOUND via catalogFailure.
+   *
+   * Side effects:
+   * - None: read-only export query.
+   */
+  async exportStructure(
+    catalogId: string,
+    cid: string,
+  ): Promise<LegalRuleCatalogExportStructure> {
+    const catalog = await this.prisma.legalRuleCatalogVersion.findUnique({
+      where: { id: catalogId },
+      select: {
+        id: true,
+        version: true,
+        revision: true,
+        legalSourceVersionId: true,
+      },
+    });
+    if (!catalog) catalogFailure(E.NOT_FOUND, cid, 404);
+
+    const [docs, rules] = await Promise.all([
+      this.prisma.legalSourceDocument.findMany({
+        where: { legalSourceVersionId: catalog.legalSourceVersionId },
+        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+        select: {
+          id: true,
+          documentId: true,
+          title: true,
+          corpusRole: true,
+          sourceEffectStatus: true,
+          effectiveDate: true,
+          chunks: {
+            orderBy: [{ pageStart: "asc" }, { id: "asc" }],
+            select: {
+              locator: true,
+              contentSha256: true,
+              hierarchy: true,
+              content: true,
+              pageStart: true,
+              pageEnd: true,
+            },
+          },
+        },
+      }),
+      this.prisma.legalRule.findMany({
+        where: { catalogVersionId: catalog.id },
+        orderBy: [{ legalRuleId: "asc" }, { id: "asc" }],
+        select: {
+          id: true,
+          legalRuleId: true,
+          title: true,
+          description: true,
+          citationLocatorRefs: true,
+        },
+      }),
+    ]);
+
+    // Index chunk digests by documentId + locator so importTemplate carries exact sourceRef digests.
+    const chunkShaByKey = new Map<string, string>();
+    for (const doc of docs) {
+      for (const chunk of doc.chunks) {
+        chunkShaByKey.set(`${doc.documentId}::${chunk.locator}`, chunk.contentSha256);
+      }
+    }
+
+    const catalogRules = rules.map((rule) => ({
+      ruleId: rule.id,
+      legalRuleId: rule.legalRuleId,
+      title: rule.title,
+      description: rule.description,
+      citationLocatorRefs: z
+        .array(legalRuleCitationSchema)
+        .parse(rule.citationLocatorRefs),
+    }));
+
+    return {
+      schemaVersion: ASSESSMENT_RULE_IMPORT_SCHEMA_VERSION,
+      exportedAt: new Date().toISOString(),
+      catalogVersionId: catalog.id,
+      catalogVersion: catalog.version,
+      expectedCatalogRevision: catalog.revision,
+      legalSourceVersionId: catalog.legalSourceVersionId,
+      allowedMainGroups: Object.values(RULE_CATALOG_GROUP_IDS),
+      documents: docs.map((doc) => ({
+        id: doc.id,
+        documentId: doc.documentId,
+        title: doc.title,
+        corpusRole: doc.corpusRole,
+        sourceEffectStatus: doc.sourceEffectStatus,
+        effectiveDate: doc.effectiveDate ? doc.effectiveDate.toISOString() : null,
+        chunks: doc.chunks.map((chunk) => ({
+          locator: chunk.locator,
+          contentSha256: chunk.contentSha256,
+          hierarchy: (chunk.hierarchy ?? {}) as Record<string, unknown>,
+          content: chunk.content,
+          pageStart: chunk.pageStart,
+          pageEnd: chunk.pageEnd,
+        })),
+      })),
+      catalogRules,
+      importTemplate: {
+        schemaVersion: ASSESSMENT_RULE_IMPORT_SCHEMA_VERSION,
+        catalogVersionId: catalog.id,
+        expectedCatalogRevision: catalog.revision,
+        legalSourceVersionId: catalog.legalSourceVersionId,
+        dryRun: true,
+        items: catalogRules.map((rule) => ({
+          ruleId: rule.ruleId,
+          legalRuleId: rule.legalRuleId,
+          title: rule.title,
+          description: rule.description,
+          sourceRefs: rule.citationLocatorRefs.map(({ documentId, locator }) => ({
+            documentId,
+            locator,
+            contentSha256: chunkShaByKey.get(`${documentId}::${locator}`) ?? "",
+          })),
+          legalRequirements: [],
+          contextRelations: [],
+          assessmentRules: [],
+        })),
+        excludedItems: [],
+      },
+    };
   }
 
   /**

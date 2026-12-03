@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { type LegalSourceVersionSummary } from "@lcsp/contracts/legal-source";
 import type { MessageKey } from "@lcsp/i18n";
 
@@ -17,6 +20,7 @@ export function LegalSourceVersionsTable({
 }: {
   versions: LegalSourceVersionSummary[];
 }) {
+  const router = useRouter();
   if (versions.length === 0) {
     return (
       <p className="text-sm text-muted-foreground">
@@ -53,35 +57,45 @@ export function LegalSourceVersionsTable({
           </tr>
         </thead>
         <tbody className="divide-y">
-          {versions.map((version) => (
-            <tr key={version.id}>
-              <td className="px-4 py-3">
-                <Link
-                  href={legalLibraryVersionHref(version.id)}
-                  className="font-medium text-primary underline-offset-4 hover:underline"
-                >
-                  {legalLibraryVersionLabel(version.version)}
-                </Link>
-              </td>
-              <td className="px-4 py-3">
-                <LegalSourceLifecycleBadge status={version.status} />
-              </td>
-              <td className="px-4 py-3">
-                {legalLibraryVersionLabel(
-                  versions.find((item) => item.id === version.basedOnVersionId)
-                    ?.version ?? "—",
-                )}
-              </td>
-              <td className="px-4 py-3">
-                {version.readyDocumentCount}/{version.documentCount}
-              </td>
-              <td className="px-4 py-3">{version.chunkCount}</td>
-              <td className="px-4 py-3">{formatDate(version.createdAt)}</td>
-              <td className="px-4 py-3">
-                {version.activatedAt ? formatDate(version.activatedAt) : "—"}
-              </td>
-            </tr>
-          ))}
+          {versions.map((version) => {
+            const href = legalLibraryVersionHref(version.id);
+            return (
+              // Allow clicking anywhere on the version row to open its detail page while preserving the accessible Link.
+              <tr
+                key={version.id}
+                onClick={() => router.push(href)}
+                className="cursor-pointer transition-colors hover:bg-muted/40"
+              >
+                <td className="px-4 py-3">
+                  <Link
+                    href={href}
+                    onClick={(event) => event.stopPropagation()}
+                    className="font-medium text-primary underline-offset-4 hover:underline"
+                  >
+                    {legalLibraryVersionLabel(version.version)}
+                  </Link>
+                </td>
+                <td className="px-4 py-3">
+                  <LegalSourceLifecycleBadge status={version.status} />
+                </td>
+                <td className="px-4 py-3">
+                  {legalLibraryVersionLabel(
+                    versions.find(
+                      (item) => item.id === version.basedOnVersionId,
+                    )?.version ?? "—",
+                  )}
+                </td>
+                <td className="px-4 py-3">
+                  {version.readyDocumentCount}/{version.documentCount}
+                </td>
+                <td className="px-4 py-3">{version.chunkCount}</td>
+                <td className="px-4 py-3">{formatDate(version.createdAt)}</td>
+                <td className="px-4 py-3">
+                  {version.activatedAt ? formatDate(version.activatedAt) : "—"}
+                </td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>

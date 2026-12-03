@@ -16,19 +16,12 @@ export function LegalSourceAddDocumentPanel({
     <Card>
       <CardHeader>
         <CardTitle>{t("pages.legalSources.addDocument")}</CardTitle>
-        <p className="text-sm text-muted-foreground">
-          {t("pages.legalSources.addDocumentDescription")}
-        </p>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="flex flex-wrap gap-3">
+          {/* File upload only; URL import button is removed from the version panel. */}
           <LegalSourceDocumentDialog
             versionId={versionId}
-            onSuccess={() => setSubmitted(true)}
-          />
-          <LegalSourceDocumentDialog
-            versionId={versionId}
-            importFromUrl
             onSuccess={() => setSubmitted(true)}
           />
         </div>

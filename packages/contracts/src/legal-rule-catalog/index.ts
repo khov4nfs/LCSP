@@ -973,4 +973,74 @@ export const preparationRuleHistorySchema = z.object({
 export type PreparationRuleHistory = z.infer<
   typeof preparationRuleHistorySchema
 >;
+
+// Full legal source & catalog structure exported to support external rule preparation and JSON import with exact locators.
+export const legalRuleCatalogExportStructureSchema = z.strictObject({
+  schemaVersion: z.literal(ASSESSMENT_RULE_IMPORT_SCHEMA_VERSION),
+  exportedAt: z.string(),
+  catalogVersionId: id,
+  catalogVersion: z.string(),
+  expectedCatalogRevision: z.number().int().positive(),
+  legalSourceVersionId: id,
+  allowedMainGroups: z.array(z.enum(RULE_CATALOG_GROUP_IDS)),
+  documents: z.array(
+    z.strictObject({
+      id: z.string(),
+      documentId: z.string(),
+      title: z.string(),
+      corpusRole: z.string(),
+      sourceEffectStatus: z.string(),
+      effectiveDate: z.string().nullable(),
+      chunks: z.array(
+        z.strictObject({
+          locator: z.string(),
+          contentSha256: z.string(),
+          hierarchy: z.record(z.string(), z.unknown()),
+          content: z.string(),
+          pageStart: z.number().int().nullable(),
+          pageEnd: z.number().int().nullable(),
+        }),
+      ),
+    }),
+  ),
+  catalogRules: z.array(
+    z.strictObject({
+      ruleId: z.string(),
+      legalRuleId: z.string(),
+      title: z.string(),
+      description: z.string(),
+      citationLocatorRefs: z.array(legalRuleCitationSchema),
+    }),
+  ),
+  importTemplate: z.strictObject({
+    schemaVersion: z.literal(ASSESSMENT_RULE_IMPORT_SCHEMA_VERSION),
+    catalogVersionId: id,
+    expectedCatalogRevision: z.number().int().positive(),
+    legalSourceVersionId: id,
+    dryRun: z.boolean(),
+    items: z.array(
+      z.strictObject({
+        ruleId: z.string(),
+        legalRuleId: z.string(),
+        title: z.string(),
+        description: z.string(),
+        sourceRefs: z.array(
+          z.strictObject({
+            documentId: z.string(),
+            locator: z.string(),
+            contentSha256: z.string(),
+          }),
+        ),
+        legalRequirements: z.array(z.unknown()),
+        contextRelations: z.array(z.unknown()),
+        assessmentRules: z.array(z.unknown()),
+      }),
+    ),
+    excludedItems: z.array(z.unknown()),
+  }),
+});
+export type LegalRuleCatalogExportStructure = z.infer<
+  typeof legalRuleCatalogExportStructureSchema
+>;
+
 export * from "./activation-guard.ts";
