@@ -3,6 +3,7 @@ import {
   Prisma,
   AgentExecutionState,
   LegalSourceLifecycleStatus,
+  LegalSourceDocumentIngestionState,
   LegalRetrievalIndexStatus,
   LegalEffectStatus,
 } from "@prisma/client";
@@ -156,14 +157,14 @@ export class LegalRuleCatalogService {
   /**
    * Business purpose: Resolve one complete persisted document into eligible hierarchical source provisions.
    * Business rules:
-   * - Only ACTIVE or SUPERSEDED source versions with a VALID retrieval index are available to the LegalRule Catalog.
+   * - READY draft documents can supply catalog rules before activation. ACTIVE and SUPERSEDED sources still require a validated index.
    * - The document and all its chunks are loaded from the requested pinned version; the browser page never supplies ancestor content.
    * Execution flow:
-   * 1. Validate source lifecycle and retrieval-index authority.
-   * 2. Resolve the exact document and all stored chunks.
+   * 1. Validate source lifecycle and require an index for published sources.
+   * 2. Resolve the exact document, require completed ingestion for drafts, and read its stored chunks.
    * 3. Compose Article–Clause–Point leaves from persisted wording and hierarchy metadata.
    * Failure cases:
-   * - Missing versions or documents return NOT_FOUND; unavailable sources or indexes return INELIGIBLE.
+   * - Missing versions or documents return NOT_FOUND; ineligible sources, unfinished draft documents or missing required indexes return INELIGIBLE.
    * Side effects:
    * - Reads immutable source rows only and creates no catalog or LegalRule.
    */
@@ -187,9 +188,10 @@ export class LegalRuleCatalogService {
     });
     if (!source) catalogFailure(E.NOT_FOUND, cid, 404);
     if (
-      (source.status !== LegalSourceLifecycleStatus.ACTIVE &&
+      source.status !== LegalSourceLifecycleStatus.DRAFT &&
+      ((source.status !== LegalSourceLifecycleStatus.ACTIVE &&
         source.status !== LegalSourceLifecycleStatus.SUPERSEDED) ||
-      !source.retrievalIndexes.length
+        !source.retrievalIndexes.length)
     )
       catalogFailure(E.INELIGIBLE, cid);
 
@@ -200,9 +202,15 @@ export class LegalRuleCatalogService {
           documentId,
         },
       },
-      select: { id: true, documentId: true, title: true },
+      select: { id: true, documentId: true, title: true, ingestionState: true },
     });
     if (!document) catalogFailure(E.NOT_FOUND, cid, 404);
+    // Drafts can change during ingestion, so only completed documents supply selectable leaves.
+    if (
+      source.status === LegalSourceLifecycleStatus.DRAFT &&
+      document.ingestionState !== LegalSourceDocumentIngestionState.READY
+    )
+      catalogFailure(E.INELIGIBLE, cid);
 
     const chunks = await this.prisma.legalDocumentChunk.findMany({
       where: {
@@ -341,7 +349,7 @@ export class LegalRuleCatalogService {
    * 2. When a catalog is named, drop leaves it already holds so a repeat "select all" never re-adds them.
    * 3. Return each remaining leaf's stable rule id and locator in reading order.
    * Failure cases:
-   * - Missing versions or documents return NOT_FOUND; unavailable sources or indexes return INELIGIBLE.
+   * - Missing versions or documents return NOT_FOUND; ineligible sources, unfinished draft documents or missing required indexes return INELIGIBLE.
    * Side effects:
    * - Read-only; no catalog, LegalRule or graph is created or changed.
    */
@@ -506,6 +514,7 @@ export class LegalRuleCatalogService {
       },
       actor,
       cid,
+      { fromSourceProvision: true },
     );
   }
 
@@ -695,7 +704,7 @@ export class LegalRuleCatalogService {
   /**
    * Business purpose: Save an explicitly authored LegalRule while keeping downstream artifacts separate.
    * Business rules:
-   * - References must resolve to non-repealed chunks of the catalog's indexed source; edits advance the catalog revision.
+   * - References must resolve to eligible chunks of the pinned source. Only an import projected from a READY draft document can save before the source is indexed.
    * Execution flow:
    * 1. Lock revision
    * 2. Resolve citations
@@ -711,6 +720,7 @@ export class LegalRuleCatalogService {
     input: LegalRuleWrite,
     actor: string,
     cid: string,
+    options?: { fromSourceProvision: boolean },
   ) {
     return this.prisma.$transaction(async (tx) => {
       await this.lock(tx, catalogId, input.expectedRevision, cid);
@@ -730,12 +740,17 @@ export class LegalRuleCatalogService {
           },
         },
       });
+      // Only the server-projected import path can write a draft citation without an index.
       if (
-        source.status !== LegalSourceLifecycleStatus.ACTIVE &&
-        source.status !== LegalSourceLifecycleStatus.SUPERSEDED
+        !(
+          options?.fromSourceProvision &&
+          source.status === LegalSourceLifecycleStatus.DRAFT
+        ) &&
+        ((source.status !== LegalSourceLifecycleStatus.ACTIVE &&
+          source.status !== LegalSourceLifecycleStatus.SUPERSEDED) ||
+          !source.retrievalIndexes.length)
       )
         catalogFailure(E.INELIGIBLE, cid);
-      if (!source.retrievalIndexes.length) catalogFailure(E.INELIGIBLE, cid);
       const citations = await tx.legalDocumentChunk.findMany({
         where: {
           legalSourceVersionId: source.id,
@@ -806,10 +821,10 @@ export class LegalRuleCatalogService {
   /**
    * Business purpose: Save several source-derived LegalRules together so a large selection costs one catalog revision.
    * Business rules:
-   * - References must resolve to non-repealed chunks of the catalog's indexed source; the batch advances the catalog revision exactly once.
+   * - Batch imports use projected READY draft documents or an indexed ACTIVE or SUPERSEDED source. All citations must remain eligible and the batch advances the revision once.
    * - The catalog rule cap counts only rules that do not already exist.
    * Execution flow:
-   * 1. Lock the catalog at the expected revision and require an eligible, indexed source.
+   * 1. Lock the catalog at the expected revision and check its pinned source lifecycle and applicable index requirement.
    * 2. Resolve every distinct citation in one query.
    * 3. Create new rules in bulk, update existing ones, and increment the revision once.
    * 4. Write one audit receipt naming the saved rule ids.
@@ -844,9 +859,11 @@ export class LegalRuleCatalogService {
         },
       });
       if (
-        (source.status !== LegalSourceLifecycleStatus.ACTIVE &&
+        // Batch imports already project READY draft documents and recheck citations below.
+        source.status !== LegalSourceLifecycleStatus.DRAFT &&
+        ((source.status !== LegalSourceLifecycleStatus.ACTIVE &&
           source.status !== LegalSourceLifecycleStatus.SUPERSEDED) ||
-        !source.retrievalIndexes.length
+          !source.retrievalIndexes.length)
       )
         catalogFailure(E.INELIGIBLE, cid);
       // One OR query covers every distinct citation of the batch.

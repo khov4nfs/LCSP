@@ -73,7 +73,7 @@ export class LegalRuleCatalogController {
   /**
    * Business purpose: Return the server-composed eligible provision page for the LegalRule source picker.
    * Business rules:
-   * - Admin authorization applies; the requested source version must pass catalog lifecycle and retrieval-index eligibility.
+   * - Admin authorization applies; READY draft documents are selectable. Published versions must pass lifecycle and retrieval-index eligibility.
    * Execution flow:
    * 1. Validate bounded source/document/pagination query fields.
    * 2. Delegate full-document hierarchy resolution to the catalog service.
@@ -97,7 +97,7 @@ export class LegalRuleCatalogController {
   /**
    * Business purpose: Return every eligible leaf identity of one source document so the picker can select the whole open file.
    * Business rules:
-   * - Admin authorization applies; the same lifecycle and retrieval-index eligibility as the paged picker is enforced.
+   * - Admin authorization applies; the same draft document readiness and published-source eligibility as the paged picker are enforced.
    * Execution flow:
    * 1. Validate the source/document query.
    * 2. Delegate projection to the catalog service.
