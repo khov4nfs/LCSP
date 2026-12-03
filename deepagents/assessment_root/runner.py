@@ -30,7 +30,7 @@ from orchestration.agent_stream import (
     activate_agent_stream, publish_agent_stream_event,
 )
 from orchestration.graph_execution import agent_graph_config
-from runtime_instruction_bundle import root_research_bundle_pin
+from runtime_instruction_bundle import instruction_content_digest, production_runtime_bundle, root_research_bundle_pin
 from tools.common.capabilities.platform.logging import get_logger
 
 logger = get_logger(__name__)
@@ -599,6 +599,9 @@ def run_assessment_root(
             # Preserve the evaluation arm across construction/recovery; no customer-facing toggle.
             delegation_enabled=delegation_enabled,
         )
+        # Checkpoint metadata is a historical observation, not an authorization pin.
+        # Root construction and inference use this same cached/context-scoped bundle.
+        harness_bundle = production_runtime_bundle()
         graph_config = agent_graph_config({
             # Selected requests use their immutable request UUID as an isolated native root thread.
             # The root namespace stays empty; checkpoint_ns is reserved for LangGraph subgraphs.
@@ -614,6 +617,8 @@ def run_assessment_root(
                          "repository_commit": run.pins["repositoryCommit"], "source_path_prefix": run.source_path_prefix,
                          **({"repository_set_digest": run.repository_set_digest} if run.repository_set_digest else {}),
                          "case_revision": run.case_revision,
+                         "runtime_instruction_bundle_id": harness_bundle.bundle_id,
+                         "runtime_instruction_bundle_sha256": instruction_content_digest(harness_bundle),
                          **({"root_research_bundle_sha256": research_pin} if research_pin is not None else {})},
             "callbacks": [run.trace, TaskLineage(client, run.execution_id), *(extra_callbacks or [])],
         })

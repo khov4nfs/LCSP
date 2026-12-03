@@ -132,3 +132,7 @@ def test_root_checkpoint_commit_precedes_next_step(monkeypatch, tmp_path, commit
         assert result["state"] == "SUCCEEDED"
         assert next_step_observations == [True]
         assert ("finish", "SUCCEEDED") in client.calls
+        from runtime_instruction_bundle import instruction_content_digest, production_runtime_bundle
+        observed = saver.get_tuple({"configurable": {"thread_id": THREAD, "checkpoint_ns": ""}})
+        assert observed is not None
+        assert observed.metadata["runtime_instruction_bundle_sha256"] == instruction_content_digest(production_runtime_bundle())

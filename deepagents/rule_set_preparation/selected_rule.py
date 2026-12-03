@@ -26,7 +26,7 @@ from model_policy import resolve_agent_model
 from provider_credentials import llm_provider_timeout_seconds
 from orchestration.graph_execution import agent_graph_config
 from orchestration.agent_stream import publish_agent_stream_event
-from runtime_instruction_bundle import runtime_instruction, runtime_instruction_snapshot
+from runtime_instruction_bundle import instruction_content_digest, runtime_instruction, runtime_instruction_snapshot
 from rule_set_preparation.semantic_verifier import REVIEW_SCHEMA, review_payload, verified_checks
 from tools.common.capabilities.platform.api_client import (
     SELECTED_RULE_OUTPUT_REJECTIONS, SELECTED_RULE_SCOPE_REVIEW_REQUIRED, WorkerCallbackError,
@@ -418,7 +418,15 @@ def run_selected_rule_preparation(api: Any, run_id: str, *, model: Any | None = 
             )
             # Why: Instruction receipts record revision and content; the stream must not assume
             # an optional fingerprint was added by a particular API client implementation.
-            publish_agent_stream_event("CUSTOM_PROGRESS", status="RUNNING", data={"activity_kind": "SELECTED_RULE_PREPARATION", "result_revision": claim["revision"], "selected_attempt": 1, "durability": "DURABLE"})
+            # Record the effective bundle and separate reviewer fingerprint, not only author text.
+            # Stream delivery is observational; the existing instruction receipt remains authoritative.
+            publish_agent_stream_event("CUSTOM_PROGRESS", status="RUNNING", data={
+                "activity_kind": "SELECTED_RULE_PREPARATION", "result_revision": claim["revision"],
+                "selected_attempt": 1, "durability": "DURABLE",
+                "runtime_instruction_bundle_id": bundle.bundle_id,
+                "runtime_instruction_bundle_sha256": instruction_content_digest(bundle),
+                "semantic_review_sha256": __import__("hashlib").sha256(bundle.instruction("preparation.semantic-review").encode("utf-8")).hexdigest(),
+            })
             # Why: Bind authoritative server-issued preparationRunId context to the model execution thread (G-06, ADR-028).
             # Mechanism: Initialize AgentRunState with preparation_run_id and activate it around the agent invocation.
             # Invariants: Every initial and repair call requires verified preparationRunId before admission.
