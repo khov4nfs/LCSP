@@ -1117,15 +1117,23 @@ export class LegalSourceDocumentService {
           );
         }
       }
-      const provisionStatuses =
-        (
-          document.provenance as {
-            provisionStatuses?: Record<
-              string,
-              { status: LegalEffectStatus; sourceRef?: string }
-            >;
-          } | null
-        )?.provisionStatuses ?? {};
+      const provenance = document.provenance as {
+        legalEffectMetadata?: {
+          status?: LegalEffectStatus;
+          sourceRef?: string | null;
+        };
+        provisionStatuses?: Record<
+          string,
+          { status: LegalEffectStatus; sourceRef?: string }
+        >;
+      } | null;
+      const provisionStatuses = provenance?.provisionStatuses ?? {};
+      // Preserve document-level legalEffectMetadata across rechunk/re-ingestion when no per-locator override exists.
+      const defaultEffectStatus =
+        provenance?.legalEffectMetadata?.status ??
+        LEGAL_SOURCE_CHUNK_STATUSES.UNKNOWN;
+      const defaultEffectSourceRef =
+        provenance?.legalEffectMetadata?.sourceRef ?? null;
       if (
         Object.keys(provisionStatuses).some((locator) => !locators.has(locator))
       ) {
@@ -1166,9 +1174,10 @@ export class LegalSourceDocumentService {
               legalStatus: "UNKNOWN",
               legalEffectStatus:
                 provisionStatuses[chunk.locator]?.status ??
-                LEGAL_SOURCE_CHUNK_STATUSES.UNKNOWN,
+                defaultEffectStatus,
               legalStatusSourceRef:
-                provisionStatuses[chunk.locator]?.sourceRef ?? null,
+                provisionStatuses[chunk.locator]?.sourceRef ??
+                defaultEffectSourceRef,
               pageStart: chunk.pageStart,
               pageEnd: chunk.pageEnd,
             })),

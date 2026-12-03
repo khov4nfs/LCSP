@@ -192,15 +192,6 @@ function LegalSourceVersionWorkspace({ versionId }: { versionId: string }) {
                 {t("pages.legalSources.versionLabel")} {versionLabel}
               </span>
               <LegalSourceLifecycleBadge status={version.status} />
-              <span aria-hidden="true">·</span>
-              <span>
-                {version.readyDocumentCount}/{version.documentCount}{" "}
-                {t("pages.legalSources.documentsTitle")}
-              </span>
-              <span aria-hidden="true">·</span>
-              <span>
-                {version.chunkCount} {t("pages.legalSources.chunkCountLabel")}
-              </span>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">

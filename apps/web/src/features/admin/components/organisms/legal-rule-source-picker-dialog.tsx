@@ -489,19 +489,8 @@ export function LegalRuleSourcePickerDialog({
 
               {/* Right side: Provisions list */}
               <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-hidden md:col-span-8">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-2">
-                  <div className="min-w-0 flex-1">
-                    <h4 className="truncate text-sm font-semibold">
-                      {activeDoc?.title ?? t("selectFileToViewProvisions")}
-                    </h4>
-                    <p className="text-xs text-muted-foreground">
-                      {totalProvisionCount} {t("eligibleLeafProvisions")} ·{" "}
-                      {t("page")} {provisionPage}/{totalPages}
-                      {alreadyInCatalogCount > 0
-                        ? ` · ${alreadyInCatalogCount} ${t("provisionsAlreadyInCatalog")}`
-                        : ""}
-                    </p>
-                  </div>
+                {/* Omit duplicate document title and count subtitle; keep select/deselect actions aligned right. */}
+                <div className="flex flex-wrap items-center justify-end gap-2 border-b pb-2">
                   <div className="flex items-center gap-2">
                     <Button
                       size="sm"
@@ -624,7 +613,8 @@ export function LegalRuleSourcePickerDialog({
                       );
                     })
                   )}
-                  {hasNonEffectiveStatus ? (
+                  {/* Show non-effective notice only when provisions exist so empty state does not display two notices. */}
+                  {provisions.length > 0 && hasNonEffectiveStatus ? (
                     <p className="border-t px-3 py-2 text-xs text-muted-foreground">
                       {t("sourceEffectNotEligibleNotice")}
                     </p>
