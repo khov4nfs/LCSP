@@ -56,36 +56,7 @@ page.on("pageerror", (error) => {
   console.error("Browser error:", error.message);
 });
 try {
-  await page.goto(`${origin}/grouping`);
-  await page.getByText("Synthetic safeguard", { exact: true }).waitFor();
-  await page.locator("select").selectOption("ARCHITECTURE_SAFETY_BY_DESIGN");
-  await page
-    .getByLabel("English rationale")
-    .fill("Administrator reviewed the synthetic design responsibility.");
-  await page
-    .getByLabel("Vietnamese rationale")
-    .fill("Quản trị viên rà soát trách nhiệm thiết kế giả lập.");
-  await page.getByRole("button", { name: "Submit complete grouping" }).click();
-  await page.waitForFunction(() => window.__fixture.submissions.length === 1);
-  await page.waitForFunction(
-    () => !document.querySelector('button[type="submit"]').disabled,
-  );
-  await page
-    .getByLabel("English rationale")
-    .fill(
-      "Changed after submission; the old snapshot cannot be approved from this form.",
-    );
-  if (
-    !(await page
-      .getByRole("button", { name: "Approve displayed digest independently" })
-      .isDisabled())
-  )
-    throw Error("Dirty form can approve stale displayed snapshot");
   await page.setViewportSize({ width: 390, height: 844 });
-  if (
-    await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)
-  )
-    throw Error("Mobile grouping overflows");
   await page.goto(`${origin}/report`);
   await page
     .getByText("EN: Assess the requirement.", { exact: true })
@@ -235,8 +206,6 @@ try {
   if (errors.length) throw Error(JSON.stringify(errors));
   console.log(
     JSON.stringify({
-      groupingSubmission: true,
-      dirtyApprovalBlocked: true,
       mobile: true,
       reportEN_VI_EN: true,
       localizationQueueBrowser: true,

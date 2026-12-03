@@ -48,6 +48,8 @@ import {
   ASSESSMENT_AUDIT_MODES,
   RULE_CATALOG_REVIEW_STATES,
   RULE_CATALOG_GROUP_IDS,
+  RULE_CATALOG_GROUP_DEFINITIONS,
+  RULE_CATALOG_TAXONOMY_VERSION,
 } from "@lcsp/contracts/assessment-domain";
 import { ListAssessmentEventsHandler } from "../src/modules/assessment/application/queries/list-assessment-events/list-assessment-events.handler.js";
 import { ListAssessmentEventsQuery } from "../src/modules/assessment/application/queries/list-assessment-events/list-assessment-events.query.js";
@@ -740,12 +742,9 @@ for (const locale of ["en", "vi"] as const)
     const memberships = rules.map((rule, ordinal) => ({
       ...rule,
       ordinal,
-      groupId: RULE_CATALOG_GROUP_IDS.TESTING_CHANGE_ASSURANCE,
-      taxonomyVersion: "v1",
-      nameEn: "Testing",
-      nameVi: "Kiểm thử",
-      descriptionEn: "Reviewed tests",
-      descriptionVi: "Kiểm thử đã rà soát",
+      groupId: RULE_CATALOG_GROUP_IDS.AI_RISK_MANAGEMENT_ASSURANCE,
+      taxonomyVersion: RULE_CATALOG_TAXONOMY_VERSION,
+      ...RULE_CATALOG_GROUP_DEFINITIONS.AI_RISK_MANAGEMENT_ASSURANCE,
       rationaleEn: "Fixture reviewed membership",
       rationaleVi: "Phân nhóm fixture",
       actor: "DEVELOPER",

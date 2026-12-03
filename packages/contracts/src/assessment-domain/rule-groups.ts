@@ -1,14 +1,21 @@
 import { z } from "zod";
-export const RULE_CATALOG_TAXONOMY_VERSION = "LCSP_RULE_THEMES_V1" as const;
+export const RULE_CATALOG_TAXONOMY_VERSION = "LCSP_RULE_THEMES_V2" as const;
 
 export const RULE_CATALOG_GROUP_IDS = {
-  ARCHITECTURE_SAFETY_BY_DESIGN: "ARCHITECTURE_SAFETY_BY_DESIGN",
+  CONSENT_AND_NOTICE: "CONSENT_AND_NOTICE",
+  DATA_SUBJECT_RIGHTS: "DATA_SUBJECT_RIGHTS",
+  DATA_SHARING_AND_TRANSFER: "DATA_SHARING_AND_TRANSFER",
   DATA_MODEL_LIFECYCLE: "DATA_MODEL_LIFECYCLE",
   CYBERSECURITY_TECHNICAL_CONTROLS: "CYBERSECURITY_TECHNICAL_CONTROLS",
-  TESTING_CHANGE_ASSURANCE: "TESTING_CHANGE_ASSURANCE",
+  INCIDENT_AND_BREACH_RESPONSE: "INCIDENT_AND_BREACH_RESPONSE",
+  AI_RISK_MANAGEMENT_ASSURANCE: "AI_RISK_MANAGEMENT_ASSURANCE",
   USER_FACING_TRANSPARENCY: "USER_FACING_TRANSPARENCY",
   HUMAN_OVERSIGHT_INTERVENTION: "HUMAN_OVERSIGHT_INTERVENTION",
+  PROHIBITED_FUNCTIONS_CONTENT_SAFETY: "PROHIBITED_FUNCTIONS_CONTENT_SAFETY",
+  AUDIT_TRACEABILITY_ACCOUNTABILITY: "AUDIT_TRACEABILITY_ACCOUNTABILITY",
 } as const;
+export type RuleCatalogGroupId =
+  (typeof RULE_CATALOG_GROUP_IDS)[keyof typeof RULE_CATALOG_GROUP_IDS];
 export const RULE_CATALOG_REVIEW_STATES = {
   DRAFT: "DRAFT",
   APPROVED: "APPROVED",
@@ -41,52 +48,6 @@ export const ruleCatalogMembershipSchema = z.strictObject({
     )
     .min(1),
 });
-export const submitRuleCatalogGroupsSchema = z.strictObject({
-  ruleSetDigest: z.string().min(1),
-  memberships: z
-    .array(
-      ruleCatalogMembershipSchema.extend({
-        assessmentRuleId: z.string().min(1),
-        assessmentRuleVersion: z.string().min(1),
-        nameEn: z.string().min(1),
-        nameVi: z.string().min(1),
-        descriptionEn: z.string().min(1),
-        descriptionVi: z.string().min(1),
-      }),
-    )
-    .min(1)
-    .max(10000),
-});
-export const approveRuleCatalogGroupsSchema = z.strictObject({
-  membershipDigest: z.string().regex(/^[a-f0-9]{64}$/),
-  confirmsTaxonomyAndMembershipReview: z.literal(true),
-});
-export type SubmitRuleCatalogGroups = z.infer<
-  typeof submitRuleCatalogGroupsSchema
->;
-
-export const ruleGroupingProposalSchema = z.strictObject({
-  ruleSetVersionId: z.uuid(),
-  ruleSetDigest: z.string().min(1),
-  state: z.enum(RULE_CATALOG_REVIEW_STATES),
-  entries: z.array(
-    z.strictObject({
-      assessmentRuleId: z.string(),
-      assessmentRuleVersion: z.string(),
-      concept: z.string(),
-      legalIntent: z.string(),
-      actor: z.string(),
-      lifecycleStage: z.string(),
-      sourceReferences: ruleCatalogMembershipSchema.shape.sourceReferences,
-      operativePropositions: z.array(z.unknown()),
-      proposedGroupId: z.enum(RULE_CATALOG_GROUP_IDS).nullable(),
-      proposedRationaleEn: z.string().default(""),
-      proposedRationaleVi: z.string().default(""),
-      state: z.literal(RULE_CATALOG_REVIEW_STATES.REVIEW_REQUIRED),
-    }),
-  ),
-});
-export type RuleGroupingProposal = z.infer<typeof ruleGroupingProposalSchema>;
 export const ruleCatalogLedgerSchema = z.object({
   localization: z
     .object({
@@ -109,16 +70,4 @@ export const ruleCatalogLedgerSchema = z.object({
     }),
   ),
   membershipDigest: z.string().regex(/^[a-f0-9]{64}$/),
-});
-
-export const pendingRuleGroupingSchema = z.object({
-  versions: z.array(
-    z.object({
-      ruleSetVersionId: z.uuid(),
-      version: z.string(),
-      ruleSetDigest: z.string(),
-      ruleCount: z.number().int().nonnegative(),
-      state: z.literal(RULE_CATALOG_REVIEW_STATES.REVIEW_REQUIRED),
-    }),
-  ),
 });

@@ -1,32 +1,4 @@
 {
-  "proposal": {
-    "ruleSetVersionId": "11111111-1111-4111-8111-111111111111",
-    "ruleSetDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-    "state": "REVIEW_REQUIRED",
-    "entries": [
-      {
-        "assessmentRuleId": "fixture-rule",
-        "assessmentRuleVersion": "1",
-        "concept": "Synthetic safeguard",
-        "legalIntent": "Synthetic developer safeguard before release.",
-        "actor": "Synthetic developer",
-        "lifecycleStage": "DEVELOPMENT",
-        "sourceReferences": [
-          {
-            "documentId": "synthetic-fixture",
-            "locator": "fixture-1"
-          }
-        ],
-        "operativePropositions": [],
-        "proposedGroupId": null,
-        "state": "REVIEW_REQUIRED"
-      }
-    ]
-  },
-  "ledger": {
-    "memberships": [],
-    "membershipDigest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
-  },
   "localizationBacklog": {
     "counts": {
       "UNKNOWN_SOURCE": 1,
@@ -122,12 +94,12 @@
     "en": {
       "groups": [
         {
-          "groupId": "ARCHITECTURE_SAFETY_BY_DESIGN",
-          "taxonomyVersion": "LCSP_RULE_THEMES_V1",
-          "nameEn": "Architecture and Safety by Design",
-          "nameVi": "Kiến trúc và an toàn từ thiết kế",
-          "descriptionEn": "Reviewed architecture and pre-release safety responsibilities.",
-          "descriptionVi": "Trách nhiệm kiến trúc và an toàn trước phát hành đã được rà soát.",
+          "groupId": "CYBERSECURITY_TECHNICAL_CONTROLS",
+          "taxonomyVersion": "LCSP_RULE_THEMES_V2",
+          "nameEn": "Cybersecurity and technical controls",
+          "nameVi": "An ninh mạng và kiểm soát kỹ thuật",
+          "descriptionEn": "Access control, encryption, malware and intrusion defence, backup and secure system design.",
+          "descriptionVi": "Kiểm soát truy cập, mã hóa, phòng chống mã độc và xâm nhập, sao lưu và thiết kế hệ thống an toàn.",
           "count": 1,
           "ruleIds": ["rule-1"]
         }
@@ -152,9 +124,9 @@
           "assessmentRuleId": "rule-1",
           "assessmentRuleVersion": "1",
           "membership": {
-            "groupId": "ARCHITECTURE_SAFETY_BY_DESIGN",
+            "groupId": "CYBERSECURITY_TECHNICAL_CONTROLS",
             "ordinal": 0,
-            "taxonomyVersion": "LCSP_RULE_THEMES_V1",
+            "taxonomyVersion": "LCSP_RULE_THEMES_V2",
             "rationaleEn": "EN: Reviewed architecture group rationale.",
             "rationaleVi": "VI: Lý do phân nhóm kiến trúc đã được rà soát.",
             "actor": "AI System Developer",
@@ -188,12 +160,12 @@
     "vi": {
       "groups": [
         {
-          "groupId": "ARCHITECTURE_SAFETY_BY_DESIGN",
-          "taxonomyVersion": "LCSP_RULE_THEMES_V1",
-          "nameEn": "Architecture and Safety by Design",
-          "nameVi": "Kiến trúc và an toàn từ thiết kế",
-          "descriptionEn": "Reviewed architecture and pre-release safety responsibilities.",
-          "descriptionVi": "Trách nhiệm kiến trúc và an toàn trước phát hành đã được rà soát.",
+          "groupId": "CYBERSECURITY_TECHNICAL_CONTROLS",
+          "taxonomyVersion": "LCSP_RULE_THEMES_V2",
+          "nameEn": "Cybersecurity and technical controls",
+          "nameVi": "An ninh mạng và kiểm soát kỹ thuật",
+          "descriptionEn": "Access control, encryption, malware and intrusion defence, backup and secure system design.",
+          "descriptionVi": "Kiểm soát truy cập, mã hóa, phòng chống mã độc và xâm nhập, sao lưu và thiết kế hệ thống an toàn.",
           "count": 1,
           "ruleIds": ["rule-1"]
         }
@@ -218,9 +190,9 @@
           "assessmentRuleId": "rule-1",
           "assessmentRuleVersion": "1",
           "membership": {
-            "groupId": "ARCHITECTURE_SAFETY_BY_DESIGN",
+            "groupId": "CYBERSECURITY_TECHNICAL_CONTROLS",
             "ordinal": 0,
-            "taxonomyVersion": "LCSP_RULE_THEMES_V1",
+            "taxonomyVersion": "LCSP_RULE_THEMES_V2",
             "rationaleEn": "EN: Reviewed architecture group rationale.",
             "rationaleVi": "VI: Lý do phân nhóm kiến trúc đã được rà soát.",
             "actor": "AI System Developer",

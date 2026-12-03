@@ -489,12 +489,12 @@
     "en:0": {
       "groups": [
         {
-          "groupId": "TESTING_CHANGE_ASSURANCE",
-          "taxonomyVersion": "v1",
-          "nameEn": "Testing",
-          "nameVi": "Kiểm thử",
-          "descriptionEn": "Reviewed tests",
-          "descriptionVi": "Kiểm thử đã rà soát",
+          "groupId": "AI_RISK_MANAGEMENT_ASSURANCE",
+          "taxonomyVersion": "LCSP_RULE_THEMES_V2",
+          "nameEn": "AI risk management and assurance",
+          "nameVi": "Quản lý rủi ro và bảo đảm AI",
+          "descriptionEn": "Risk classification, risk controls, impact assessment, testing, controlled trials and change control.",
+          "descriptionVi": "Phân loại và kiểm soát rủi ro, đánh giá tác động, kiểm thử, thử nghiệm có kiểm soát và kiểm soát thay đổi.",
           "count": 2,
           "ruleIds": ["rule-1", "rule-2"]
         }
@@ -519,9 +519,9 @@
           "assessmentRuleId": "rule-1",
           "assessmentRuleVersion": "v1",
           "membership": {
-            "groupId": "TESTING_CHANGE_ASSURANCE",
+            "groupId": "AI_RISK_MANAGEMENT_ASSURANCE",
             "ordinal": 0,
-            "taxonomyVersion": "v1",
+            "taxonomyVersion": "LCSP_RULE_THEMES_V2",
             "rationaleEn": "Fixture reviewed membership",
             "rationaleVi": "Phân nhóm fixture",
             "actor": "DEVELOPER",
@@ -557,12 +557,12 @@
     "en:1": {
       "groups": [
         {
-          "groupId": "TESTING_CHANGE_ASSURANCE",
-          "taxonomyVersion": "v1",
-          "nameEn": "Testing",
-          "nameVi": "Kiểm thử",
-          "descriptionEn": "Reviewed tests",
-          "descriptionVi": "Kiểm thử đã rà soát",
+          "groupId": "AI_RISK_MANAGEMENT_ASSURANCE",
+          "taxonomyVersion": "LCSP_RULE_THEMES_V2",
+          "nameEn": "AI risk management and assurance",
+          "nameVi": "Quản lý rủi ro và bảo đảm AI",
+          "descriptionEn": "Risk classification, risk controls, impact assessment, testing, controlled trials and change control.",
+          "descriptionVi": "Phân loại và kiểm soát rủi ro, đánh giá tác động, kiểm thử, thử nghiệm có kiểm soát và kiểm soát thay đổi.",
           "count": 2,
           "ruleIds": ["rule-1", "rule-2"]
         }
@@ -587,9 +587,9 @@
           "assessmentRuleId": "rule-2",
           "assessmentRuleVersion": "v1",
           "membership": {
-            "groupId": "TESTING_CHANGE_ASSURANCE",
+            "groupId": "AI_RISK_MANAGEMENT_ASSURANCE",
             "ordinal": 1,
-            "taxonomyVersion": "v1",
+            "taxonomyVersion": "LCSP_RULE_THEMES_V2",
             "rationaleEn": "Fixture reviewed membership",
             "rationaleVi": "Phân nhóm fixture",
             "actor": "DEVELOPER",
@@ -625,12 +625,12 @@
     "vi:0": {
       "groups": [
         {
-          "groupId": "TESTING_CHANGE_ASSURANCE",
-          "taxonomyVersion": "v1",
-          "nameEn": "Testing",
-          "nameVi": "Kiểm thử",
-          "descriptionEn": "Reviewed tests",
-          "descriptionVi": "Kiểm thử đã rà soát",
+          "groupId": "AI_RISK_MANAGEMENT_ASSURANCE",
+          "taxonomyVersion": "LCSP_RULE_THEMES_V2",
+          "nameEn": "AI risk management and assurance",
+          "nameVi": "Quản lý rủi ro và bảo đảm AI",
+          "descriptionEn": "Risk classification, risk controls, impact assessment, testing, controlled trials and change control.",
+          "descriptionVi": "Phân loại và kiểm soát rủi ro, đánh giá tác động, kiểm thử, thử nghiệm có kiểm soát và kiểm soát thay đổi.",
           "count": 2,
           "ruleIds": ["rule-1", "rule-2"]
         }
@@ -655,9 +655,9 @@
           "assessmentRuleId": "rule-1",
           "assessmentRuleVersion": "v1",
           "membership": {
-            "groupId": "TESTING_CHANGE_ASSURANCE",
+            "groupId": "AI_RISK_MANAGEMENT_ASSURANCE",
             "ordinal": 0,
-            "taxonomyVersion": "v1",
+            "taxonomyVersion": "LCSP_RULE_THEMES_V2",
             "rationaleEn": "Fixture reviewed membership",
             "rationaleVi": "Phân nhóm fixture",
             "actor": "DEVELOPER",
@@ -693,12 +693,12 @@
     "vi:1": {
       "groups": [
         {
-          "groupId": "TESTING_CHANGE_ASSURANCE",
-          "taxonomyVersion": "v1",
-          "nameEn": "Testing",
-          "nameVi": "Kiểm thử",
-          "descriptionEn": "Reviewed tests",
-          "descriptionVi": "Kiểm thử đã rà soát",
+          "groupId": "AI_RISK_MANAGEMENT_ASSURANCE",
+          "taxonomyVersion": "LCSP_RULE_THEMES_V2",
+          "nameEn": "AI risk management and assurance",
+          "nameVi": "Quản lý rủi ro và bảo đảm AI",
+          "descriptionEn": "Risk classification, risk controls, impact assessment, testing, controlled trials and change control.",
+          "descriptionVi": "Phân loại và kiểm soát rủi ro, đánh giá tác động, kiểm thử, thử nghiệm có kiểm soát và kiểm soát thay đổi.",
           "count": 2,
           "ruleIds": ["rule-1", "rule-2"]
         }
@@ -723,9 +723,9 @@
           "assessmentRuleId": "rule-2",
           "assessmentRuleVersion": "v1",
           "membership": {
-            "groupId": "TESTING_CHANGE_ASSURANCE",
+            "groupId": "AI_RISK_MANAGEMENT_ASSURANCE",
             "ordinal": 1,
-            "taxonomyVersion": "v1",
+            "taxonomyVersion": "LCSP_RULE_THEMES_V2",
             "rationaleEn": "Fixture reviewed membership",
             "rationaleVi": "Phân nhóm fixture",
             "actor": "DEVELOPER",

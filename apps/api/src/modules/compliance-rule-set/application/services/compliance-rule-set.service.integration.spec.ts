@@ -10,7 +10,9 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import {
   AgentExecutionState as PrismaAgentExecutionState,
   PrismaClient,
+  RuleCatalogReviewState,
 } from "@prisma/client";
+import { RULE_CATALOG_GROUP_IDS } from "@lcsp/contracts/assessment-domain";
 import { ARTIFACT_LIFECYCLE_STATES } from "@lcsp/contracts/assessment";
 import { LEGAL_SOURCE_CHUNK_STATUSES } from "@lcsp/contracts/legal-source";
 import {
@@ -505,6 +507,7 @@ describeDatabase("Legal ruleSet use cases PostgreSQL integration", () => {
     });
     packet.assessmentRules.forEach((r) => {
       r.sourceRefs = [];
+      r.mainGroup = RULE_CATALOG_GROUP_IDS.DATA_MODEL_LIFECYCLE;
     });
     packet.contextRelations = packet.contextRelations.filter(
       (r) => !r.toSourceRef,
@@ -535,11 +538,9 @@ describeDatabase("Legal ruleSet use cases PostgreSQL integration", () => {
       ),
     ).toBe(true);
     expect(storedRuleSetIntegrityValid(accepted, [])).toBe(true);
-    const grouping = await prisma.ruleCatalogGroupingProposal.findUniqueOrThrow(
-      {
-        where: { ruleSetVersionId: result.ruleSetVersionId },
-      },
-    );
+    const memberships = await prisma.ruleCatalogGroupMembership.findMany({
+      where: { ruleSetVersionId: result.ruleSetVersionId },
+    });
     const sourceNode = await prisma.legalDocumentNode.findFirstOrThrow({
       where: {
         legalSourceVersionId: source.id,
@@ -554,9 +555,13 @@ describeDatabase("Legal ruleSet use cases PostgreSQL integration", () => {
       },
       select: { documentId: true, structuralPath: true },
     });
-    // The proposal retains exact legal source references from the published claim graph.
-    expect(grouping.payload).toMatchObject({
-      entries: expect.arrayContaining([
+    // Every declared group is self-approved and retains exact legal source references from the published claim graph.
+    expect(memberships).toHaveLength(accepted.assessmentRules.length);
+    expect(
+      memberships.every((m) => m.state === RuleCatalogReviewState.APPROVED),
+    ).toBe(true);
+    expect(memberships).toEqual(
+      expect.arrayContaining([
         expect.objectContaining({
           sourceReferences: expect.arrayContaining([
             {
@@ -566,7 +571,7 @@ describeDatabase("Legal ruleSet use cases PostgreSQL integration", () => {
           ]),
         }),
       ]),
-    });
+    );
     const read = await service.getActiveRuleSet(randomUUID());
     expect(read.semanticGraph!.claims.length).toBe(
       candidate.semanticGraph!.claims.length,

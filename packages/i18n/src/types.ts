@@ -189,43 +189,6 @@ export type PagesMessages = {
     no: string;
     invalid: string;
   };
-  ruleGrouping: {
-    localizationReady: string;
-    localizationPending: string;
-    localizationFailed: string;
-    submitter: string;
-    reviewer: string;
-    groupDescriptions: {
-      ARCHITECTURE_SAFETY_BY_DESIGN: string;
-      DATA_MODEL_LIFECYCLE: string;
-      CYBERSECURITY_TECHNICAL_CONTROLS: string;
-      TESTING_CHANGE_ASSURANCE: string;
-      USER_FACING_TRANSPARENCY: string;
-      HUMAN_OVERSIGHT_INTERVENTION: string;
-    };
-    title: string;
-    description: string;
-    loading: string;
-    unavailable: string;
-    unassigned: string;
-    rationaleEn: string;
-    rationaleVi: string;
-    submit: string;
-    approve: string;
-    previous: string;
-    next: string;
-    invalid: string;
-    digest: string;
-    status: string;
-    groups: {
-      ARCHITECTURE_SAFETY_BY_DESIGN: string;
-      DATA_MODEL_LIFECYCLE: string;
-      CYBERSECURITY_TECHNICAL_CONTROLS: string;
-      TESTING_CHANGE_ASSURANCE: string;
-      USER_FACING_TRANSPARENCY: string;
-      HUMAN_OVERSIGHT_INTERVENTION: string;
-    };
-  };
   complianceRuleSets: {
     resume: string;
     resuming: string;
@@ -541,6 +504,7 @@ export type PagesMessages = {
     confirmCancel: string;
     prepareNewVersion: string;
     viewResult: string;
+    viewByGroup: string;
     confirmReplaceTitle: string;
     confirmReplaceDescription: string;
     confirmReplace: string;
@@ -671,6 +635,16 @@ export type PagesMessages = {
       SOURCE_VERSION_UNAVAILABLE: string;
       RUNTIME_ERROR: string;
       NO_OPERATIVE_OBLIGATIONS: string;
+    };
+    groups: {
+      title: string;
+      description: string;
+      backToResult: string;
+      summary: string;
+      ruleCount: string;
+      ungrouped: string;
+      ungroupedHelp: string;
+      empty: string;
     };
     result: {
       title: string;

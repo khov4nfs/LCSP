@@ -157,51 +157,6 @@ export const enPages = {
     invalid:
       "Complete required review evidence and confirmations before submitting.",
   },
-  ruleGrouping: {
-    localizationReady: "Localized fields READY",
-    localizationPending: "Localized fields PENDING / review required",
-    localizationFailed: "Localized fields FAILED",
-    submitter: "Submitted by",
-    reviewer: "Approved by",
-    groupDescriptions: {
-      ARCHITECTURE_SAFETY_BY_DESIGN:
-        "Reviewed architecture and pre-release safety responsibilities.",
-      DATA_MODEL_LIFECYCLE:
-        "Reviewed technical responsibilities across data and model development.",
-      CYBERSECURITY_TECHNICAL_CONTROLS:
-        "Reviewed implementation of security safeguards and technical controls.",
-      TESTING_CHANGE_ASSURANCE:
-        "Reviewed testing and assurance responsibilities for development changes.",
-      USER_FACING_TRANSPARENCY:
-        "Reviewed development of user-facing disclosures and transparency.",
-      HUMAN_OVERSIGHT_INTERVENTION:
-        "Reviewed technical support for human oversight and intervention.",
-    },
-    title: "Review rule grouping",
-    description:
-      "Review each assignment before requesting independent approval.",
-    loading: "Loading proposal",
-    unavailable: "Grouping requires an active Development-only Rule Set.",
-    unassigned: "Select primary group",
-    rationaleEn: "English rationale",
-    rationaleVi: "Vietnamese rationale",
-    submit: "Submit complete grouping",
-    approve: "Approve displayed digest independently",
-    previous: "Previous",
-    next: "Next",
-    invalid:
-      "Resolve incomplete entries, stale pins or self-approval before continuing.",
-    digest: "Membership digest",
-    status: "Review status",
-    groups: {
-      ARCHITECTURE_SAFETY_BY_DESIGN: "Architecture and Safety by Design",
-      DATA_MODEL_LIFECYCLE: "Data and Model Lifecycle",
-      CYBERSECURITY_TECHNICAL_CONTROLS: "Cybersecurity and Technical Controls",
-      TESTING_CHANGE_ASSURANCE: "Testing and Change Assurance",
-      USER_FACING_TRANSPARENCY: "User-facing Transparency",
-      HUMAN_OVERSIGHT_INTERVENTION: "Human Oversight and Intervention",
-    },
-  },
   complianceRuleSets: {
     resume: "Resume preparation",
     resuming: "Resuming…",
@@ -552,6 +507,7 @@ export const enPages = {
     confirmPrepare: "Prepare",
     prepareNewVersion: "Prepare new version",
     viewResult: "View result",
+    viewByGroup: "View by group",
     confirmReplaceTitle: "Prepare a new rule set version?",
     confirmReplaceDescription:
       "Create a new rule set version from the current Legal Source Version. The current active version stays in use until the new version validates and activates, then it is superseded. This may consume model quota.",
@@ -708,6 +664,18 @@ export const enPages = {
       RUNTIME_ERROR: "Runtime error",
       NO_OPERATIVE_OBLIGATIONS:
         "The completed source review identifies no operative obligation, so no rule set was created",
+    },
+    groups: {
+      title: "Rules by group",
+      description:
+        "Assessment rules of this rule set, arranged by the main group declared when they were imported.",
+      backToResult: "Back to rule set result",
+      summary: "Rules per group",
+      ruleCount: "Rules: {count}",
+      ungrouped: "Ungrouped",
+      ungroupedHelp:
+        "These rules declare no main group, for example because the rule set was activated before groups were supported. Import the rules again with a grouped file and activate them to assign groups.",
+      empty: "This rule set has no assessment rules.",
     },
     result: {
       title: "Rule set result",

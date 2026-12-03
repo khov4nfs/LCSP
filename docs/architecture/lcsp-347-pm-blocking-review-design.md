@@ -78,6 +78,11 @@ fixtures with `LEGAL_REVIEW_REQUIRED`, not an assertion of legal meaning.
 
 ## 5. Rule grouping taxonomy contract
 
+> **Superseded (LCSP-428, 2026-12-03):** the six-group taxonomy and the two-person grouping
+> review below were replaced by taxonomy `LCSP_RULE_THEMES_V2` (11 groups) declared per rule
+> in the Assessment Rule import and self-approved at activation. See
+> `docs/superpowers/specs/2026-12-03-rule-main-group-in-import-design.md`.
+
 Groups are a server-owned, versioned presentation taxonomy with stable IDs:
 `ARCHITECTURE_SAFETY_BY_DESIGN`, `DATA_MODEL_LIFECYCLE`,
 `CYBERSECURITY_TECHNICAL_CONTROLS`, `TESTING_CHANGE_ASSURANCE`,

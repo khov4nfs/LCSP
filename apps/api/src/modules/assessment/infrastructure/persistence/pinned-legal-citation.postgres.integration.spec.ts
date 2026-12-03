@@ -2,6 +2,7 @@ import { ASSESSMENT_LIFECYCLE_STATES } from "@lcsp/contracts/assessment";
 import {
   ASSESSMENT_ROOT_COMMAND_TYPES,
   CITATION_ROLES,
+  RULE_CATALOG_GROUP_IDS,
   type AssessmentDetail,
 } from "@lcsp/contracts/assessment-domain";
 import { AUTH_USER_ROLES } from "@lcsp/contracts/auth";
@@ -415,6 +416,7 @@ describePostgres(
             assessmentRuleId: `${ruleId}:ar-1`,
             concept:
               "Kiểm tra hồ sơ đánh giá tác động chuyển dữ liệu xuyên biên giới và ngoại lệ khoản 6",
+            mainGroup: RULE_CATALOG_GROUP_IDS.DATA_SHARING_AND_TRANSFER,
             legalRequirementIds: [`${ruleId}:req-1`],
             criteria: [
               {

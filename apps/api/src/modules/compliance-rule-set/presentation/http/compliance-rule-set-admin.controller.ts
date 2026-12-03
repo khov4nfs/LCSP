@@ -43,11 +43,6 @@ import {
 } from "../../../../platform/http/filters/error.factory.js";
 import type { AuthenticatedRequest } from "../../../../platform/rbac/interfaces/authenticated-request.interface.js";
 import { RuleCatalogGroupsService } from "../../infrastructure/persistence/rule-catalog-groups.service.js";
-import {
-  submitRuleCatalogGroupsSchema,
-  approveRuleCatalogGroupsSchema,
-  type SubmitRuleCatalogGroups,
-} from "@lcsp/contracts/assessment-domain";
 import { ResumeRuleSetPreparationCommand } from "../../application/commands/resume-rule-set-preparation/resume-rule-set-preparation.command.js";
 import { RetryRuleSetPreparationCommand } from "../../application/commands/retry-rule-set-preparation/retry-rule-set-preparation.command.js";
 import { GetComplianceRuleSetResultQuery } from "../../application/queries/get-compliance-rule-set-result/get-compliance-rule-set-result.query.js";
@@ -77,94 +72,19 @@ export class ComplianceRuleSetAdminController {
   ) {}
 
   /**
-   * Business purpose: Surface active Development-only versions needing grouping administration.
+   * Business purpose: Expose the read-only group membership ledger of one Rule Set for authorized administration.
    * Business rules:
-   * - Controller-wide Admin authorization applies; the list grants no publication or legal approval.
+   * - Controller-wide Admin authorization applies; the read grants no taxonomy, legal or activation approval.
    * Execution flow:
-   * 1. Return the bounded server-owned pending grouping list.
+   * 1. Validate the version id and return the ledger through the shared envelope.
    * Failure cases:
    * - Authorization or persistence failures propagate through the shared problem boundary.
    * Side effects:
-   * - Reads grouping readiness only.
+   * - Read-only.
    */
-  @Get("groups/pending")
-  async pendingGroups() {
-    return resultEnvelope(await this.catalogGroups.pending());
-  }
-
   @Get(":ruleSetVersionId/groups")
   async groups(@Param("ruleSetVersionId", new ParseUUIDPipe()) id: string) {
     return resultEnvelope(await this.catalogGroups.get(id));
-  }
-
-  /**
-   * Business purpose: Open a pinned grouping proposal for authorized administrative review.
-   * Business rules:
-   * - Controller-wide Admin authorization applies; proposal generation never approves membership.
-   * Execution flow:
-   * 1. Validate version identity and return the canonical proposal through the shared envelope.
-   * Failure cases:
-   * - Inactive, foreign or stale versions reject through the domain service.
-   * Side effects:
-   * - May idempotently materialize a missing historical proposal.
-   */
-  @Get(":ruleSetVersionId/groups/proposal")
-  async proposal(
-    @Param("ruleSetVersionId", new ParseUUIDPipe()) id: string,
-    @Req() req: AuthenticatedRequest,
-  ) {
-    return resultEnvelope(
-      await this.catalogGroups.proposal(id, req.correlationId || randomUUID()),
-    );
-  }
-
-  @Post(":ruleSetVersionId/groups")
-  @HttpCode(HttpStatus.OK)
-  async submitGroups(
-    @Param("ruleSetVersionId", new ParseUUIDPipe()) id: string,
-    @Body(
-      new ZodValidationPipe(
-        submitRuleCatalogGroupsSchema,
-        COMPLIANCE_RULE_SET_ERROR_CODES.submitRequestInvalid,
-      ),
-    )
-    body: SubmitRuleCatalogGroups,
-    @Req() req: AuthenticatedRequest,
-  ) {
-    return resultEnvelope(
-      await this.catalogGroups.submit(
-        id,
-        body,
-        req.rbacContext.userId,
-        req.correlationId || randomUUID(),
-      ),
-    );
-  }
-
-  @Post(":ruleSetVersionId/groups/approval")
-  @HttpCode(HttpStatus.OK)
-  async approveGroups(
-    @Param("ruleSetVersionId", new ParseUUIDPipe()) id: string,
-    @Body(
-      new ZodValidationPipe(
-        approveRuleCatalogGroupsSchema,
-        COMPLIANCE_RULE_SET_ERROR_CODES.submitRequestInvalid,
-      ),
-    )
-    body: {
-      membershipDigest: string;
-      confirmsTaxonomyAndMembershipReview: true;
-    },
-    @Req() req: AuthenticatedRequest,
-  ) {
-    return resultEnvelope(
-      await this.catalogGroups.approve(
-        id,
-        body.membershipDigest,
-        req.rbacContext.userId,
-        req.correlationId || randomUUID(),
-      ),
-    );
   }
 
   @Get()

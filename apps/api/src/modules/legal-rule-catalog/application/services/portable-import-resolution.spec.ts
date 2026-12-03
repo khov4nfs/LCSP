@@ -6,6 +6,7 @@ import {
   assessmentRuleImportRequestSchema,
   type PreparationRuleInput,
 } from "@lcsp/contracts/legal-rule-catalog";
+import { RULE_CATALOG_GROUP_IDS } from "@lcsp/contracts/assessment-domain";
 import { sha256Hex } from "../../../assessment/domain/domain-ids.js";
 import {
   legalTextFingerprints,
@@ -120,6 +121,7 @@ function portableRequest(extra: Record<string, unknown> = {}) {
           {
             assessmentRuleId: "src-old:check-mark",
             concept: "Kiểm tra dấu",
+            mainGroup: RULE_CATALOG_GROUP_IDS.AI_RISK_MANAGEMENT_ASSURANCE,
             legalRequirementIds: [requirementId],
             criteria: [
               { criterionId: "mark", legalRequirementIds: [requirementId] },
