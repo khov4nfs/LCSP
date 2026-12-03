@@ -141,7 +141,8 @@ export function LegalRuleCatalogWorkflow({
   const currentActiveRuleSet = ruleSetHistory.data?.ruleSets.find(
     (item) => item.lifecycleState === ARTIFACT_LIFECYCLE_STATES.ACTIVE,
   );
-  const rules = useLegalRules(catalogId, { ...filters, page, limit: 50 });
+  // Keep each catalog page compact (10 rules) so pagination controls stay reachable without long vertical scrolling.
+  const rules = useLegalRules(catalogId, { ...filters, page, limit: 10 });
   // Match the visible batch without letting historical runs change activation eligibility.
   const viewedBatch = usePreparationRuleBatch(batchId).data;
   const batchResults = new Map(
@@ -969,7 +970,14 @@ export function LegalRuleCatalogWorkflow({
                 {t("previous")}
               </Button>
               <span>
-                {t("page")} {page} · {t("total")}: {rules.data?.total ?? 0}
+                {t("page")} {page}/
+                {Math.max(
+                  1,
+                  Math.ceil(
+                    (rules.data?.total ?? 0) / (rules.data?.limit ?? 10),
+                  ),
+                )}{" "}
+                · {t("total")}: {rules.data?.total ?? 0}
               </span>
               <Button
                 variant="outline"
@@ -1073,15 +1081,17 @@ export function LegalRuleCatalogWorkflow({
         <DialogContent className="sm:max-w-lg">
           <DialogHeader className="flex flex-col gap-1.5 border-b pb-4">
             <DialogTitle>{t("confirm")}</DialogTitle>
-            <DialogDescription>{t("confirmDescription")}</DialogDescription>
+            {/* Visually hide DialogDescription while preserving accessible dialog semantics. */}
+            <DialogDescription className="sr-only">
+              {t("confirm")}
+            </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 p-6">
             <p>
               {t("confirmCount")}: <strong>{snapshot?.selectedCount}</strong>
             </p>
             <p className="text-sm text-muted-foreground">
-              {scoped ? sourceVersionName : currentCatalog?.version} ·{" "}
-              {t("revision")} {snapshot?.catalogRevision}
+              {scoped ? sourceVersionName : currentCatalog?.version}
             </p>
             <div className="rounded-lg border bg-muted/20 p-3 text-sm">
               <p className="font-medium">{t("confirmScope")}</p>
