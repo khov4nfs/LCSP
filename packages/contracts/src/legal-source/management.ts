@@ -373,6 +373,8 @@ export const legalSourceDocumentViewSchema = z.strictObject({
   ingestedAt: z.string().nullable(),
   hasOriginal: z.boolean(),
   canRetry: z.boolean(),
+  /** True when a READY draft document can be re-chunked from its stored original. */
+  canRechunk: z.boolean(),
   canRemove: z.boolean(),
 });
 export type LegalSourceDocumentView = z.infer<

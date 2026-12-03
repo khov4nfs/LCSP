@@ -116,6 +116,9 @@ export function toDocumentView(
     ingestedAt: iso(row.ingestedAt),
     hasOriginal: row.blobSha256 !== null,
     canRetry: versionIsDraft && state !== States.READY,
+    // Re-chunking re-runs ingestion over the stored original, so it needs a READY draft document with that original.
+    canRechunk:
+      versionIsDraft && state === States.READY && row.blobSha256 !== null,
     canRemove: versionIsDraft,
   };
 }

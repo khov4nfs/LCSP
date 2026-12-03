@@ -663,6 +663,54 @@ database("Legal Source management on PostgreSQL", () => {
       });
     });
 
+    it("re-chunks only READY documents: drops chunks, bumps the attempt, fences stale results and rejects non-READY documents", async () => {
+      const draft = await newDraft();
+      const document = await upload(draft.id, "a.txt", `body ${randomUUID()}`);
+
+      // A PENDING document is not re-chunkable; it uses retry/ingestion instead.
+      await expect(
+        documents.rechunk({
+          versionId: draft.id,
+          documentRowId: document.id,
+          actorId: ADMIN,
+          correlationId: correlation(),
+        }),
+      ).rejects.toMatchObject({
+        response: { problem: { code: Errors.documentNotRetryable } },
+      });
+
+      await ingest(document.id, 1, ["old"]);
+      const ready = await management.getVersion(draft.id, correlation());
+      expect(ready.documents[0]).toMatchObject({
+        ingestionState: States.READY,
+        canRechunk: true,
+        canRetry: false,
+      });
+
+      const rechunked = await documents.rechunk({
+        versionId: draft.id,
+        documentRowId: document.id,
+        actorId: ADMIN,
+        correlationId: correlation(),
+      });
+      expect(rechunked).toMatchObject({
+        attempt: 2,
+        ingestionState: States.PENDING,
+        failureCode: null,
+        chunkCount: 0,
+        canRechunk: false,
+        // The original blob and effect metadata survive the rebuild.
+        hasOriginal: true,
+        sourceEffectStatus: ready.documents[0].sourceEffectStatus,
+      });
+
+      // The previous attempt answers late and is ignored.
+      const stale = await ingest(document.id, 1, ["late"]);
+      expect(stale.applied).toBe(false);
+      const current = await ingest(document.id, 2, ["new"]);
+      expect(current.applied).toBe(true);
+    });
+
     it("records CHUNK_LIMIT_EXCEEDED failure when document exceeds 20,000 chunks, blocks activation, and permits idempotent retry", async () => {
       const draft = await newDraft();
       const document = await upload(

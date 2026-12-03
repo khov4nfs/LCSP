@@ -33,6 +33,7 @@
         "ingestedAt": null,
         "hasOriginal": true,
         "canRetry": false,
+        "canRechunk": false,
         "canRemove": true
       },
       {
@@ -58,6 +59,7 @@
         "ingestedAt": null,
         "hasOriginal": true,
         "canRetry": false,
+        "canRechunk": false,
         "canRemove": true
       },
       {
@@ -86,6 +88,7 @@
         "ingestedAt": "2026-10-02T09:04:00.000Z",
         "hasOriginal": true,
         "canRetry": false,
+        "canRechunk": true,
         "canRemove": true
       },
       {
@@ -111,6 +114,7 @@
         "ingestedAt": null,
         "hasOriginal": true,
         "canRetry": true,
+        "canRechunk": false,
         "canRemove": true
       },
       {
@@ -136,6 +140,7 @@
         "ingestedAt": "2026-10-02T09:06:00.000Z",
         "hasOriginal": false,
         "canRetry": false,
+        "canRechunk": false,
         "canRemove": true
       }
     ],
@@ -189,6 +194,7 @@
         "ingestedAt": "2026-10-01T09:00:00.000Z",
         "hasOriginal": false,
         "canRetry": false,
+        "canRechunk": false,
         "canRemove": false
       }
     ],

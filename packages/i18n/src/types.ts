@@ -3482,6 +3482,11 @@ export type PagesMessages = {
     downloadOriginal: string;
     retryDocument: string;
     retryingDocument: string;
+    rechunkDocument: string;
+    rechunkingDocument: string;
+    rechunkTitle: string;
+    rechunkDescription: string;
+    confirmRechunk: string;
     removeDocument: string;
     removeTitle: string;
     removeDescription: string;

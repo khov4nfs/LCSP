@@ -16,6 +16,7 @@ import type { MessageKey } from "@lcsp/i18n";
 import { Button } from "@/components/ui/button";
 import { resolveAppMessage } from "@/lib/i18n";
 import {
+  useRechunkLegalSourceDocumentMutation,
   useRemoveLegalSourceDocumentMutation,
   useRetryLegalSourceDocumentMutation,
 } from "@/lib/api/legal-source-queries";
@@ -47,12 +48,38 @@ export function LegalSourceDocumentRow({
 }) {
   const [confirmRemove, setConfirmRemove] = useState(false);
   const [editEffect, setEditEffect] = useState(false);
+  const [confirmRechunk, setConfirmRechunk] = useState(false);
   const retry = useRetryLegalSourceDocumentMutation(versionId);
+  const rechunk = useRechunkLegalSourceDocumentMutation(versionId);
   const remove = useRemoveLegalSourceDocumentMutation(versionId);
 
   async function retryDocument() {
     try {
       await retry.mutateAsync(document.id);
+    } catch (error) {
+      onError(legalSourceErrorMessageKey(error));
+    }
+  }
+
+  /**
+   * Business purpose: Rebuild the chunks of an already ingested document from its stored original after the Admin confirmed the discard.
+   *
+   * Business rules:
+   * - Offered only when the server marks the document canRechunk (READY, DRAFT version, stored original); the server re-validates eligibility.
+   *
+   * Execution flow:
+   * 1. Request the re-chunk and close the confirmation once the server accepted it.
+   *
+   * Failure cases:
+   * - A rejected request keeps the dialog open and surfaces the localized problem message via onError.
+   *
+   * Side effects:
+   * - One re-chunk mutation; the server deletes the old chunks and queues re-ingestion.
+   */
+  async function rechunkDocument() {
+    try {
+      await rechunk.mutateAsync(document.id);
+      setConfirmRechunk(false);
     } catch (error) {
       onError(legalSourceErrorMessageKey(error));
     }
@@ -176,6 +203,18 @@ export function LegalSourceDocumentRow({
               )}
             </Button>
           ) : null}
+          {document.canRechunk ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={rechunk.isPending}
+              onClick={() => setConfirmRechunk(true)}
+            >
+              <RotateCwIcon aria-hidden="true" />
+              {t("pages.legalSources.rechunkDocument")}
+            </Button>
+          ) : null}
           {document.canRemove ? (
             <Button
               type="button"
@@ -188,6 +227,16 @@ export function LegalSourceDocumentRow({
             </Button>
           ) : null}
         </div>
+        <LegalSourceConfirmDialog
+          open={confirmRechunk}
+          onOpenChange={setConfirmRechunk}
+          titleKey="pages.legalSources.rechunkTitle"
+          descriptionKey="pages.legalSources.rechunkDescription"
+          confirmKey="pages.legalSources.confirmRechunk"
+          pendingKey="pages.legalSources.rechunkingDocument"
+          pending={rechunk.isPending}
+          onConfirm={() => void rechunkDocument()}
+        />
         <LegalSourceConfirmDialog
           open={confirmRemove}
           onOpenChange={setConfirmRemove}

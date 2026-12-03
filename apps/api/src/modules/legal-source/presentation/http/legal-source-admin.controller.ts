@@ -168,6 +168,23 @@ export class LegalSourceAdminController {
       .then(resultEnvelope);
   }
 
+  @Post("legal-source-versions/:versionId/documents/:documentRowId/rechunk")
+  @HttpCode(HttpStatus.ACCEPTED)
+  rechunk(
+    @Param("versionId", uuid()) versionId: string,
+    @Param("documentRowId", uuid()) documentRowId: string,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return this.documents
+      .rechunk({
+        versionId,
+        documentRowId,
+        actorId: req.rbacContext.userId,
+        correlationId: this.correlation(req),
+      })
+      .then(resultEnvelope);
+  }
+
   @Delete("legal-source-versions/:versionId/documents/:documentRowId")
   @HttpCode(HttpStatus.NO_CONTENT)
   async removeDocument(

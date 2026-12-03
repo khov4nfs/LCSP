@@ -304,43 +304,134 @@ export class LegalSourceDocumentService {
           },
         );
       }
-      const attempt = document.ingestionAttempt + 1;
-      await this.dropStructuralIndex(tx, version);
-      await tx.legalDocumentChunk.deleteMany({
-        where: { legalSourceDocumentId: document.id },
-      });
-      await tx.legalSourceDocument.update({
-        where: { id: document.id },
-        data: {
-          ingestionState: toPrismaLegalSourceDocumentIngestionState(
-            States.PENDING,
-          ),
-          ingestionFailureCode: null,
-          ingestionAttempt: attempt,
-          extraction: Prisma.DbNull,
-          ingestedAt: null,
-        },
-      });
-      await this.enqueueIngestion(tx, {
+      return this.restartIngestion(
+        tx,
         version,
         document,
-        attempt,
-        actorId: input.actorId,
-        correlationId: input.correlationId,
-      });
-      await this.record(
-        tx,
-        "LEGAL_SOURCE_DOCUMENT_RETRIED",
         input,
-        version.id,
-        {
-          documentRowId: document.id,
-          documentId: document.documentId,
-          attempt,
-        },
+        "LEGAL_SOURCE_DOCUMENT_RETRIED",
       );
-      return this.view(tx, document.id, true);
     });
+  }
+
+  /**
+   * Business purpose: Let an Admin re-run chunking for a document that already finished ingestion, so improved extraction/chunking rules apply to the stored original without re-uploading it.
+   *
+   * Business rules:
+   * - Only a READY document of a DRAFT version with a stored original blob and media type is eligible; non-READY documents use retry instead.
+   * - The document's identity, original blob, corpus role and legal-effect metadata are preserved; only derived chunks, the structural index and the extraction record are discarded.
+   * - Incrementing ingestionAttempt makes any in-flight result from the previous attempt stale.
+   *
+   * Execution flow:
+   * 1. Lock the DRAFT version and load the document under the same transaction.
+   * 2. Reject documents that are not READY or lack a stored original.
+   * 3. Invalidate derived chunks/index, reset the document to PENDING with a new attempt and enqueue ingestion.
+   * 4. Audit the re-chunk request and return the refreshed document view.
+   *
+   * Failure cases:
+   * - Missing document/version or immutable version rejects; documentNotRetryable returns 409 for non-READY or missing-source documents; transaction failure rolls back all writes.
+   *
+   * Side effects:
+   * - Deletes derived chunks and structural index, updates ingestion attempt/state, and transactionally writes outbox and LEGAL_SOURCE_DOCUMENT_RECHUNKED audit records.
+   */
+  async rechunk(input: {
+    versionId: string;
+    documentRowId: string;
+    actorId: string;
+    correlationId: string;
+  }): Promise<LegalSourceDocumentView> {
+    return this.prisma.$transaction(async (tx) => {
+      const version = await this.lockDraft(
+        tx,
+        input.versionId,
+        input.correlationId,
+      );
+      const document = await this.findDocument(
+        tx,
+        input.versionId,
+        input.documentRowId,
+        input.correlationId,
+      );
+      if (
+        document.ingestionState !==
+          toPrismaLegalSourceDocumentIngestionState(States.READY) ||
+        !document.blobSha256 ||
+        !document.mediaType
+      ) {
+        throw problemException(
+          Errors.documentNotRetryable,
+          input.correlationId,
+          {
+            status: HttpStatus.CONFLICT,
+          },
+        );
+      }
+      return this.restartIngestion(
+        tx,
+        version,
+        document,
+        input,
+        "LEGAL_SOURCE_DOCUMENT_RECHUNKED",
+      );
+    });
+  }
+
+  /**
+   * Business purpose: Start a fresh fenced ingestion attempt for a document whose eligibility the caller has already decided, shared by failure retry and READY re-chunk.
+   *
+   * Business rules:
+   * - The caller must hold the DRAFT version lock and have verified the document is eligible for its own use case.
+   * - Derived structure is never reused across attempts; the new attempt number fences out older worker results.
+   *
+   * Execution flow:
+   * 1. Drop the version's structural index and the document's chunks.
+   * 2. Reset the document to PENDING with the next attempt and cleared extraction/failure data.
+   * 3. Enqueue ingestion and write the use-case-specific audit event.
+   * 4. Return the refreshed document view.
+   *
+   * Failure cases:
+   * - Any write failure propagates and rolls back the caller's transaction, leaving the previous chunks intact.
+   *
+   * Side effects:
+   * - Deletes derived chunks/index, updates the document row, and writes outbox and audit records in the caller's transaction.
+   */
+  private async restartIngestion(
+    tx: Tx,
+    version: LockedVersion,
+    document: Prisma.LegalSourceDocumentGetPayload<object>,
+    input: { actorId: string; correlationId: string },
+    auditEventType: string,
+  ): Promise<LegalSourceDocumentView> {
+    const attempt = document.ingestionAttempt + 1;
+    await this.dropStructuralIndex(tx, version);
+    await tx.legalDocumentChunk.deleteMany({
+      where: { legalSourceDocumentId: document.id },
+    });
+    await tx.legalSourceDocument.update({
+      where: { id: document.id },
+      data: {
+        ingestionState: toPrismaLegalSourceDocumentIngestionState(
+          States.PENDING,
+        ),
+        ingestionFailureCode: null,
+        ingestionAttempt: attempt,
+        extraction: Prisma.DbNull,
+        ingestedAt: null,
+      },
+    });
+    await this.enqueueIngestion(tx, {
+      version,
+      document,
+      attempt,
+      actorId: input.actorId,
+      correlationId: input.correlationId,
+    });
+    await this.record(tx, auditEventType, input, version.id, {
+      documentRowId: document.id,
+      documentId: document.documentId,
+      attempt,
+    });
+    return this.view(tx, document.id, true);
   }
 
   /**

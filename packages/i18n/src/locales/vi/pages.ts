@@ -4220,6 +4220,12 @@ export const viPages = {
     downloadOriginal: "Tải tài liệu gốc",
     retryDocument: "Xử lý lại tài liệu",
     retryingDocument: "Đang xử lý lại…",
+    rechunkDocument: "Chunk lại",
+    rechunkingDocument: "Đang chunk lại…",
+    rechunkTitle: "Chunk lại tài liệu này?",
+    rechunkDescription:
+      "Các điều khoản đã tách của tài liệu sẽ bị xóa và tài liệu được xử lý lại từ tệp gốc. Tài liệu chuyển về trạng thái đang xử lý cho đến khi hoàn tất.",
+    confirmRechunk: "Chunk lại",
     removeDocument: "Xóa tài liệu",
     removeTitle: "Xóa tài liệu này?",
     removeDescription: "Tài liệu sẽ bị xóa khỏi bản nháp này.",
