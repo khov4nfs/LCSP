@@ -69,6 +69,7 @@ import {
   validateStructure,
 } from "./legal-source-structure.js";
 import { toDocumentView } from "./legal-source-views.js";
+import { resolveChunkReferenceContexts } from "./legal-source-chunk-references.js";
 import {
   ImportRejectedError,
   SafeUrlFetcherService,
@@ -727,7 +728,7 @@ export class LegalSourceDocumentService {
             }
           : {}),
       },
-      select: { id: true },
+      select: { id: true, legalSourceVersionId: true },
     });
     if (!document) {
       throw problemException(Errors.documentNotFound, input.correlationId, {
@@ -748,18 +749,83 @@ export class LegalSourceDocumentService {
         take: input.query.pageSize,
       }),
     ]);
+
+    // Resolve outgoing cross-references from the version's latest document graph when available.
+    const chunkIds = rows.map((row) => row.id);
+    const graph =
+      chunkIds.length > 0 &&
+      typeof this.prisma.legalDocumentMaterialization?.findFirst === "function"
+        ? await this.prisma.legalDocumentMaterialization.findFirst({
+            where: { legalSourceVersionId: document.legalSourceVersionId },
+            orderBy: { createdAt: "desc" },
+            select: { id: true },
+          })
+        : null;
+    const referenceContexts =
+      graph &&
+      typeof this.prisma.legalDocumentChunkNode?.findMany === "function" &&
+      typeof this.prisma.legalDocumentReference?.findMany === "function" &&
+      typeof this.prisma.legalDocumentNode?.findMany === "function"
+        ? await (async () => {
+            const scope = {
+              materializationId: graph.id,
+              legalSourceVersionId: document.legalSourceVersionId,
+            };
+            const [chunkMappings, references, nodes] = await Promise.all([
+              this.prisma.legalDocumentChunkNode.findMany({
+                where: { ...scope, chunkId: { in: chunkIds } },
+                select: { chunkId: true, legalDocumentNodeId: true },
+              }),
+              this.prisma.legalDocumentReference.findMany({
+                where: scope,
+                select: {
+                  referenceId: true,
+                  text: true,
+                  charStart: true,
+                  fromNodeId: true,
+                  toNodeId: true,
+                  resolutionState: true,
+                },
+              }),
+              this.prisma.legalDocumentNode.findMany({
+                where: scope,
+                select: {
+                  nodeId: true,
+                  documentId: true,
+                  nodeType: true,
+                  parentNodeId: true,
+                  ordinal: true,
+                  structuralPath: true,
+                  title: true,
+                  content: true,
+                },
+              }),
+            ]);
+            return resolveChunkReferenceContexts({
+              chunkIds,
+              chunkMappings,
+              references,
+              nodes,
+            });
+          })()
+        : new Map();
+
     return {
-      items: rows.map((row) => ({
-        id: row.id,
-        locator: row.locator,
-        content: row.content,
-        contentSha256: row.contentSha256,
-        hierarchy: (row.hierarchy ?? {}) as Record<string, unknown>,
-        legalEffectStatus: row.legalEffectStatus,
-        legalStatusSourceRef: row.legalStatusSourceRef,
-        pageStart: row.pageStart,
-        pageEnd: row.pageEnd,
-      })),
+      items: rows.map((row) => {
+        const refs = referenceContexts.get(row.id);
+        return {
+          id: row.id,
+          locator: row.locator,
+          content: row.content,
+          contentSha256: row.contentSha256,
+          hierarchy: (row.hierarchy ?? {}) as Record<string, unknown>,
+          legalEffectStatus: row.legalEffectStatus,
+          legalStatusSourceRef: row.legalStatusSourceRef,
+          pageStart: row.pageStart,
+          pageEnd: row.pageEnd,
+          ...(refs?.length ? { referenceContext: refs } : {}),
+        };
+      }),
       total,
       page: input.query.page,
       pageSize: input.query.pageSize,

@@ -415,23 +415,13 @@ test("upload form sends multipart fields and raw API call is validated by the cl
       fileInput,
       new File(["synthetic text"], "neutral.txt", { type: "text/plain" }),
     );
-    const title = container.querySelector<HTMLInputElement>(
-      "#legal-source-document-title",
-    );
-    assert.ok(title);
-    setInputValue(title, "Synthetic upload title");
-    const provisionStatuses = container.querySelector<HTMLTextAreaElement>(
-      "#legal-source-provision-statuses",
-    );
-    assert.ok(provisionStatuses);
-    setInputValue(
-      provisionStatuses,
-      JSON.stringify({
-        "Article 1": {
-          status: LEGAL_SOURCE_CHUNK_STATUSES.EFFECTIVE,
-          sourceRef: "metadata page 2",
-        },
-      }),
+    // Title, effective status, effective date, and provision status JSON are extracted from the file header instead of manual form inputs.
+    assert.equal(container.querySelector("#legal-source-document-title"), null);
+    assert.equal(container.querySelector("#legal-source-effect-status"), null);
+    assert.equal(container.querySelector("#legal-source-effective-date"), null);
+    assert.equal(
+      container.querySelector("#legal-source-provision-statuses"),
+      null,
     );
     click(buttonByText(container, "Upload document"));
     await settle();
@@ -444,21 +434,8 @@ test("upload form sends multipart fields and raw API call is validated by the cl
     assert.ok(requestBody);
     assert.equal((requestBody as FormData).get("file") instanceof File, true);
     assert.equal(
-      (requestBody as FormData).get("title"),
-      "Synthetic upload title",
-    );
-    assert.equal(
       (requestBody as FormData).get("structureProfile"),
       LEGAL_SOURCE_STRUCTURE_PROFILES.AUTO,
-    );
-    assert.deepEqual(
-      JSON.parse(String((requestBody as FormData).get("provisionStatuses"))),
-      {
-        "Article 1": {
-          status: LEGAL_SOURCE_CHUNK_STATUSES.EFFECTIVE,
-          sourceRef: "metadata page 2",
-        },
-      },
     );
   } finally {
     restore();
@@ -586,8 +563,12 @@ test("chunk inspector pages through the API", async () => {
       container.textContent ?? "",
       /Synthetic first provision content\./,
     );
-    assert.match(container.textContent ?? "", /Effective/);
-    assert.match(container.textContent ?? "", /Schedule A, section 1/);
+    // Technical metadata (effect status, source ref, raw locator ID, SHA-256 hash) is omitted in the hierarchical view.
+    assert.doesNotMatch(container.textContent ?? "", /Effective/);
+    assert.doesNotMatch(
+      container.textContent ?? "",
+      /Schedule A, section 1/,
+    );
     click(buttonByText(container, "Next page"));
     await settle();
     assert.match(

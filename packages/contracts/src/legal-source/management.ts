@@ -1,6 +1,9 @@
 import { z } from "zod";
 
-import { LEGAL_SOURCE_LIFECYCLE_STATUSES } from "./statuses.ts";
+import {
+  LEGAL_REFERENCE_RESOLUTION_STATES,
+  LEGAL_SOURCE_LIFECYCLE_STATUSES,
+} from "./statuses.ts";
 import { LEGAL_SOURCE_ERROR_CODES } from "./error-codes.ts";
 
 /** Where a managed document's original bytes came from. MIGRATED rows predate managed ingestion. */
@@ -432,6 +435,25 @@ export type LegalSourceVersionDetail = z.infer<
   typeof legalSourceVersionDetailSchema
 >;
 
+// Display-only resolved cross-reference preview for chunk inspection UI.
+export const legalSourceChunkReferenceContextSchema = z.strictObject({
+  referenceId: z.string().min(1),
+  text: z.string().min(1),
+  resolutionState: z.enum(LEGAL_REFERENCE_RESOLUTION_STATES),
+  target: z
+    .strictObject({
+      documentId: z.string().min(1),
+      documentTitle: z.string(),
+      locator: z.string().min(1),
+      excerpt: z.string().max(1200),
+      truncated: z.boolean(),
+    })
+    .nullable(),
+});
+export type LegalSourceChunkReferenceContext = z.infer<
+  typeof legalSourceChunkReferenceContextSchema
+>;
+
 export const legalSourceChunkViewSchema = z.strictObject({
   id: z.string(),
   locator: z.string(),
@@ -447,6 +469,7 @@ export const legalSourceChunkViewSchema = z.strictObject({
   legalStatusSourceRef: z.string().nullable(),
   pageStart: z.number().int().nullable(),
   pageEnd: z.number().int().nullable(),
+  referenceContext: z.array(legalSourceChunkReferenceContextSchema).optional(),
 });
 
 export const legalSourceChunkPageSchema = z.strictObject({

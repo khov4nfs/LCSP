@@ -75,31 +75,23 @@ export const startLegalSourceVersionFormSchema = z.object({
     .optional(),
 });
 
-export const uploadLegalSourceDocumentFormSchema = z
-  .object({
-    file: z
-      .custom<File>(
-        (value) => typeof File !== "undefined" && value instanceof File,
-        messages.fileRequired,
-      )
-      .refine(
-        (file) =>
-          file.size > 0 && file.size <= LEGAL_SOURCE_LIMITS.maxDocumentBytes,
-        "pages.legalLifecycle.fileInvalid",
-      ),
-    corpusRole: z
-      .enum(LEGAL_SOURCE_DOCUMENT_CORPUS_ROLES)
-      .default(LEGAL_SOURCE_DOCUMENT_CORPUS_ROLES.OPERATIVE),
-    title: titleSchema,
-    structureProfile: structureProfileSchema,
-    sourceEffectStatus: effectStatusSchema,
-    effectiveDate: effectiveDateSchema,
-    provisionStatusesJson: provisionStatusesFieldSchema,
-  })
-  .transform(({ provisionStatusesJson, ...metadata }) => ({
-    ...metadata,
-    provisionStatuses: provisionStatusesJson,
-  }));
+// Upload form only collects file, corpusRole, and structureProfile; title and effect metadata are extracted from the file header during ingestion.
+export const uploadLegalSourceDocumentFormSchema = z.object({
+  file: z
+    .custom<File>(
+      (value) => typeof File !== "undefined" && value instanceof File,
+      messages.fileRequired,
+    )
+    .refine(
+      (file) =>
+        file.size > 0 && file.size <= LEGAL_SOURCE_LIMITS.maxDocumentBytes,
+      "pages.legalLifecycle.fileInvalid",
+    ),
+  corpusRole: z
+    .enum(LEGAL_SOURCE_DOCUMENT_CORPUS_ROLES)
+    .default(LEGAL_SOURCE_DOCUMENT_CORPUS_ROLES.OPERATIVE),
+  structureProfile: structureProfileSchema,
+});
 
 export const importLegalSourceDocumentFormSchema = z
   .object({

@@ -129,13 +129,19 @@ export function LegalSourceFileField<TValues extends FieldValues>({
 }: {
   name: Path<TValues>;
   labelKey: string;
-  helperKey: string;
+  // Allow omitting helper text when the form does not display field-level notes.
+  helperKey?: string;
   helperValues?: Record<string, string | number>;
   accept: string;
   id: string;
 }) {
   const { control, getFieldState, formState } = useFormContext<TValues>();
   const error = getFieldState(name, formState).error?.message;
+  const describedBy = error
+    ? `${id}-error`
+    : helperKey
+      ? `${id}-helper`
+      : undefined;
   return (
     <div className="flex flex-col gap-2">
       <Label htmlFor={id}>{t(labelKey)}</Label>
@@ -152,15 +158,17 @@ export function LegalSourceFileField<TValues extends FieldValues>({
             onBlur={field.onBlur}
             onChange={(event) => field.onChange(event.currentTarget.files?.[0])}
             aria-invalid={Boolean(error)}
-            aria-describedby={error ? `${id}-error` : `${id}-helper`}
+            aria-describedby={describedBy}
           />
         )}
       />
-      <p id={`${id}-helper`} className="text-sm text-muted-foreground">
-        {helperValues
-          ? formatAppMessage(helperKey as MessageKey, helperValues)
-          : t(helperKey)}
-      </p>
+      {helperKey ? (
+        <p id={`${id}-helper`} className="text-sm text-muted-foreground">
+          {helperValues
+            ? formatAppMessage(helperKey as MessageKey, helperValues)
+            : t(helperKey)}
+        </p>
+      ) : null}
       {typeof error === "string" ? (
         <p id={`${id}-error`} className="text-sm text-destructive" role="alert">
           {t(error)}

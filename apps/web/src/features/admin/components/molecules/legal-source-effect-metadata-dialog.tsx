@@ -14,14 +14,12 @@ import {
   Dialog,
   DialogBody,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { resolveAppMessage } from "@/lib/i18n";
 import { useUpdateLegalSourceDocumentEffectMutation } from "@/lib/api/legal-source-queries";
 import { LEGAL_SOURCE_CHUNK_STATUSES as Statuses } from "@lcsp/contracts/legal-source";
@@ -109,15 +107,11 @@ export function LegalSourceEffectMetadataDialog({
         className="max-h-[90vh] overflow-y-auto sm:max-w-2xl"
         closeLabel={t("pages.legalSources.cancel")}
       >
+        {/* Omit updateEffectDescription note; keep dialog header focused on the title. */}
         <DialogHeader>
-          <div className="flex flex-col gap-2">
-            <DialogTitle>
-              {t("pages.legalSources.updateEffectTitle")}
-            </DialogTitle>
-            <DialogDescription>
-              {t("pages.legalSources.updateEffectDescription")}
-            </DialogDescription>
-          </div>
+          <DialogTitle>
+            {t("pages.legalSources.updateEffectTitle")}
+          </DialogTitle>
         </DialogHeader>
         <form onSubmit={form.handleSubmit(save)}>
           <DialogBody>
@@ -146,13 +140,11 @@ export function LegalSourceEffectMetadataDialog({
               <Label htmlFor="legal-effect-source-ref">
                 {t("pages.legalSources.effectSourceRefLabel")}
               </Label>
+              {/* Omit effectDefaultHelper note to keep the effect metadata form concise. */}
               <Input
                 id="legal-effect-source-ref"
                 {...form.register("sourceRef")}
               />
-              <p className="text-sm text-muted-foreground">
-                {t("pages.legalSources.effectDefaultHelper")}
-              </p>
               {fieldError("sourceRef") ? (
                 <p className="text-sm text-destructive">
                   {fieldError("sourceRef")}
@@ -174,22 +166,7 @@ export function LegalSourceEffectMetadataDialog({
                 </p>
               ) : null}
             </div>
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="legal-effect-overrides">
-                {t("pages.legalSources.effectOverridesLabel")}
-              </Label>
-              <Textarea
-                id="legal-effect-overrides"
-                rows={8}
-                spellCheck={false}
-                {...form.register("provisionStatuses")}
-              />
-              {fieldError("provisionStatuses") ? (
-                <p className="text-sm text-destructive">
-                  {fieldError("provisionStatuses")}
-                </p>
-              ) : null}
-            </div>
+            {/* Omit manual JSON provision overrides textarea; existing provisionStatuses remain preserved in form state. */}
           </DialogBody>
           <DialogFooter>
             <Button

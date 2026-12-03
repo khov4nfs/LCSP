@@ -9,7 +9,6 @@ import {
   Dialog,
   DialogBody,
   DialogContent,
-  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -43,16 +42,11 @@ export function LegalSourceDocumentDialog({
         className="max-h-[calc(100dvh-2rem)] overflow-y-auto"
         closeLabel={t("pages.legalSources.cancel")}
       >
+        {/* Omit purposeHelp description and versionId line because metadata is extracted from the file header and version context is already shown on the parent page. */}
         <DialogHeader className="flex-col">
           <DialogTitle>{label}</DialogTitle>
-          <DialogDescription>
-            {t("pages.legalLifecycle.purposeHelp")}
-          </DialogDescription>
         </DialogHeader>
         <DialogBody>
-          <p className="break-all text-xs text-muted-foreground">
-            {t("pages.legalLifecycle.versionId")}: {versionId}
-          </p>
           {importFromUrl ? (
             <LegalSourceImportForm
               versionId={versionId}
