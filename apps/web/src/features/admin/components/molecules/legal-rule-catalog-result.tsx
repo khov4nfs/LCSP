@@ -135,7 +135,7 @@ export function ImportedRuleResultMapping({ ruleId, resultId, catalogId, sourceV
  * - Do not display raw JSON, technical IDs, prompts or unvalidated output as accepted results.
  * - Counts reflect returned collections and are not persisted requirement or rule totals.
  * Execution flow:
- * 1. Render the available bounded summary and two grouped title collections.
+ * 1. Render the complete available summary and all grouped business fields with their exact pinned sources.
  * 2. Label the preview as a draft and preserve unavailable counts.
  * Failure cases:
  * - Missing text or lists are omitted; no synthetic output is created.
@@ -144,11 +144,7 @@ export function ImportedRuleResultMapping({ ruleId, resultId, catalogId, sourceV
  */
 function SelectedDraftOutput({ preview, input }: { preview: SelectedRuleDraftPreview; input: ResultRevision["input"] }) {
   const version = useLegalSourceVersionQuery(input.legalSourceVersionId);
-  // Only the prepared citation supplies the article heading. A multi-source draft needs an exact title address.
-  const citation = input.citations.find((candidate) =>
-    candidate.locator === input.title || input.title.endsWith(` - ${candidate.locator}`)
-  ) ?? (input.citations.length === 1 ? input.citations[0] : undefined);
-  const document = version.data?.documents.find((item) => item.documentId === citation?.documentId);
+  // Citation positions bind each draft row to this immutable input snapshot.
   return (
     <section className="mt-3 min-w-0 space-y-3 rounded-lg border border-border/70 bg-card p-3">
       <p className="text-xs font-medium text-muted-foreground">
@@ -169,28 +165,41 @@ function SelectedDraftOutput({ preview, input }: { preview: SelectedRuleDraftPre
             </div>
             {items.length ? (
               <ul className="mt-2 divide-y divide-border/60">
-                {items.map((item, index) => (
+                {items.map((item, index) => {
+                  const citations = item.citationIndexes !== undefined
+                    ? item.citationIndexes.flatMap((position) => {
+                        const citation = input.citations[position];
+                        return citation ? [citation] : [];
+                      })
+                    : input.citations.length === 1 ? input.citations : [];
+                  return (
                   <li className="space-y-2 py-2 first:pt-0 last:pb-0" key={index}>
-                    <LegalProvisionHeading
-                      versionId={input.legalSourceVersionId}
-                      documentRowId={document?.id ?? ""}
-                      locator={citation?.locator}
-                      digest={citation?.contentSha256}
-                      title={citation ? item.title.replace(/^(?:Điều|Article)\s+\d+(?:[ ,]+(?:Khoản|Clause)\s+\d+)?(?:[ ,]+(?:Điểm|Point)\s+[\p{L}\d]+)?\s+[—–-]\s+/iu, "") : item.title}
-                    />
+                    {citations.map((citation) => (
+                      <LegalProvisionHeading
+                        key={citation.chunkId}
+                        versionId={input.legalSourceVersionId}
+                        documentRowId={version.data?.documents.find((doc) => doc.documentId === citation.documentId)?.id ?? ""}
+                        locator={citation.locator}
+                        digest={citation.contentSha256}
+                        hierarchy={citation.hierarchy}
+                        content={citation.content}
+                      />
+                    ))}
+                    <p className="whitespace-pre-wrap wrap-break-word font-medium">{item.title}</p>
                     {item.description ? (
-                      <p className="wrap-break-word text-xs leading-relaxed text-muted-foreground">{item.description}</p>
+                      <p className="whitespace-pre-wrap wrap-break-word text-sm leading-relaxed text-muted-foreground">{item.description}</p>
                     ) : null}
                     {item.points.length ? (
                       <div className="space-y-1">
                         <p className="text-xs font-medium text-foreground">{t(label === "requirements" ? "conditions" : "criteria")}</p>
                         <ul className="list-disc space-y-1 pl-4 text-xs leading-relaxed text-muted-foreground">
-                          {item.points.map((point, pointIndex) => <li key={pointIndex} className="wrap-break-word">{point}</li>)}
+                          {item.points.map((point, pointIndex) => <li key={pointIndex} className="whitespace-pre-wrap wrap-break-word">{point}</li>)}
                         </ul>
                       </div>
                     ) : null}
                   </li>
-                ))}
+                  );
+                })}
               </ul>
             ) : null}
             {count !== null && count > items.length ? (
@@ -212,7 +221,7 @@ function SelectedDraftOutput({ preview, input }: { preview: SelectedRuleDraftPre
  * 1. Subscribe to the activity event stream for the rule run.
  * 2. Project events into ordered activities using `projectPreparationActivity`.
  * 3. Render a summary bar showing execution state and optional model/token metrics.
- * 4. Render a flat vertical timeline with distinct build, validation and repair steps, bounded draft previews, status and timestamp.
+ * 4. Render a flat vertical timeline with distinct build, validation and repair steps, complete available draft previews, status and timestamp.
  * 5. Provide pagination control to fetch older events if available.
  * Failure cases:
  * - When activity events fail to load or are empty, show a concise localized notice without breaking the view.

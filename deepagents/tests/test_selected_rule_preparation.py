@@ -678,3 +678,33 @@ def test_independent_review_overrides_author_self_attestation(runtime_assets, mo
         assert not api.validations
         assert api.completions[-1][3] == SELECTED_RULE_SCOPE_REVIEW_REQUIRED
         assert "semanticValidation" not in api.completions[-1][2]
+
+
+def test_selected_draft_full_text_parts_and_exact_source_positions(monkeypatch):
+    from orchestration.agent_stream import _sanitize_payload
+
+    events = []
+    monkeypatch.setattr(selected_rule, "publish_agent_stream_event", lambda *args, **kwargs: events.append(kwargs["data"]))
+    a = {"documentId": "doc-a", "locator": "art-17::cl-2::pt-c", "contentSha256": "sha256:" + "a" * 64}
+    b = {"documentId": "doc-b", "locator": "art-18::cl-1", "contentSha256": "sha256:" + "b" * 64}
+    text = "Nội dung pháp lý đầy đủ. " * 100
+    points = [f"Điều kiện {index}" for index in range(64)]
+    selected_rule._publish_selected_draft({
+        "analysis": text,
+        "legalRequirements": [
+            {"title": f"Duty {i}", "proposition": text, "applicabilityConditions": points,
+             "sourceRefs": [b if i % 2 else a]} for i in range(9)
+        ],
+        "assessmentRules": [],
+    }, 1, [a, b])
+    assert len(events) == 2
+    previews = [_sanitize_payload({"event_type": "CUSTOM_PROGRESS", "preparation_run_id": "run", "data": data})["data"]["draft_preview"] for data in events]
+    assert previews[0]["summary"] == text.strip()
+    assert [part["part_index"] for part in previews] == [0, 1]
+    rows = [row for part in previews for row in part["requirements"]]
+    assert len(rows) == 9
+    assert rows[-1]["description"] == text.strip()
+    assert rows[0]["points"] == points
+    assert rows[1]["citation_indexes"] == [1]
+    assert rows[0]["citation_indexes"] == [0]
+    assert "sha256:" not in str(previews)

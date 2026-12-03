@@ -73,7 +73,7 @@ const modelKeys = [
   "last_attempt_http_status",
 ];
 /**
- * Business purpose: Expose minimal Preparation operations telemetry and bounded selected-rule business output without prompts, reasoning or source bodies.
+ * Business purpose: Expose minimal Preparation operations telemetry and complete selected-rule business output without prompts, reasoning or source bodies.
  * Business rules:
  * - Only event identity, known operational kinds, allowlisted scalar metadata and the explicit selected-rule draft preview leave the journal; raw event text is always removed.
  * Execution flow:
@@ -180,13 +180,13 @@ function scalars(
 }
 
 /**
- * Business purpose: Project bounded user-visible selected-rule draft fields without forwarding raw model payloads.
+ * Business purpose: Project complete user-visible selected-rule draft fields without forwarding raw model payloads.
  * Business rules:
  * - Accept only the explicit summary, generated requirement titles, rule concepts and nonnegative integer counts.
- * - Redact complete text before limiting it; no prompts, source references, identifiers or nested objects are copied.
+ * - Redact text and allow only validated citation positions and transport part numbers; no prompts, raw source references or arbitrary objects are copied.
  * Execution flow:
  * 1. Validate the preview record and allowlisted text/count fields.
- * 2. Sanitize and bound text and title lists.
+ * 2. Sanitize all business text and preserve ordered transport parts.
  * Failure cases:
  * - Malformed fields are omitted and an absent record yields null.
  * Side effects:
@@ -200,8 +200,8 @@ function selectedDraftPreview(
   const output: Record<string, AssessmentRuntimeSummaryValue> = {};
   const summary = sanitizeAgentStreamText(source.summary);
   if (summary && !/^[\s]*[[{]/u.test(summary))
-    output.summary = summary.slice(0, 1200);
-  for (const key of ["requirement_count", "assessment_rule_count"]) {
+    output.summary = summary;
+  for (const key of ["requirement_count", "assessment_rule_count", "part_index", "part_count"]) {
     const count = source[key];
     if (typeof count === "number" && Number.isSafeInteger(count) && count >= 0)
       output[key] = count;
@@ -210,28 +210,33 @@ function selectedDraftPreview(
     const titles = source[key];
     if (Array.isArray(titles)) {
       const items: AssessmentRuntimeSummaryValue[] = [];
-      for (const value of titles.slice(0, 6)) {
+      for (const value of titles) {
         const row = record(value);
         const title = sanitizeAgentStreamText(row ? row.title : value);
         if (!title?.trim() || /^[\s]*[[{]/u.test(title)) continue;
         if (!row) {
           // Historical events used a plain title list.
-          items.push(title.slice(0, 200));
+          items.push(title);
           continue;
         }
         const item: Record<string, AssessmentRuntimeSummaryValue> = {
-          title: title.slice(0, 200),
+          title,
         };
         const description = sanitizeAgentStreamText(row.description);
         if (description?.trim() && !/^[\s]*[[{]/u.test(description))
-          item.description = description.slice(0, 400);
+          item.description = description;
         if (Array.isArray(row.points))
-          item.points = row.points.slice(0, 3).flatMap((point) => {
+          item.points = row.points.flatMap((point) => {
             const safe = sanitizeAgentStreamText(point);
             return safe?.trim() && !/^[\s]*[[{]/u.test(safe)
-              ? [safe.slice(0, 240)]
+              ? [safe]
               : [];
           });
+        if (Array.isArray(row.citation_indexes))
+          item.citation_indexes = [...new Set(row.citation_indexes.filter(
+            (index): index is number => typeof index === "number" &&
+              Number.isSafeInteger(index) && index >= 0 && index < 64,
+          ))];
         items.push(item);
       }
       output[key] = items;

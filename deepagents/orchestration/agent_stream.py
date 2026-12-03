@@ -426,7 +426,7 @@ _RESULT_ITEM_KEYS = ("items", "results", "matches", "files", "entries", "nodes")
 _RESULT_PARSE_MAX_BYTES = 1_000_000
 
 
-def _safe_value(value: Any, *, depth: int = MAX_STREAM_DEPTH) -> Any:
+def _safe_value(value: Any, *, depth: int = MAX_STREAM_DEPTH, collection_limit: int = MAX_STREAM_COLLECTION_ITEMS) -> Any:
     if depth <= 0:
         return {"truncated": "max_depth"}
     if value is None or isinstance(value, (bool, int, float)):
@@ -434,15 +434,15 @@ def _safe_value(value: Any, *, depth: int = MAX_STREAM_DEPTH) -> Any:
     if isinstance(value, str):
         return redact_string(value)[:MAX_STREAM_TEXT_CHARS]
     if isinstance(value, dict):
-        items = list(value.items())[:MAX_STREAM_COLLECTION_ITEMS]
+        items = list(value.items())[:collection_limit]
         return {
-            str(key): _safe_value(item, depth=depth - 1)
+            str(key): _safe_value(item, depth=depth - 1, collection_limit=collection_limit)
             for key, item in items
         }
     if isinstance(value, (list, tuple)):
         return [
-            _safe_value(item, depth=depth - 1)
-            for item in value[:MAX_STREAM_COLLECTION_ITEMS]
+            _safe_value(item, depth=depth - 1, collection_limit=collection_limit)
+            for item in value[:collection_limit]
         ]
     if hasattr(value, "model_dump"):
         try:
@@ -459,6 +459,20 @@ def _safe_value(value: Any, *, depth: int = MAX_STREAM_DEPTH) -> Any:
 
 def _sanitize_payload(payload: dict[str, Any]) -> dict[str, Any]:
     safe = _safe_value(payload)
+    data = payload.get("data")
+    # Selected draft projection supports the schema's 64 conditions/citations.
+    # Keep the general stream's depth and collection bounds unchanged.
+    if (
+        payload.get("event_type") == "CUSTOM_PROGRESS"
+        and payload.get("preparation_run_id")
+        and isinstance(data, dict)
+        and data.get("activity_kind") == "SELECTED_RULE_DRAFT_RETURNED"
+        and isinstance(data.get("draft_preview"), dict)
+        and isinstance(safe.get("data"), dict)
+    ):
+        safe["data"]["draft_preview"] = _safe_value(
+            data["draft_preview"], depth=MAX_STREAM_DEPTH, collection_limit=64,
+        )
     redacted = redact_dict(safe)
     # redact_dict blanks any key with a "token" segment (reasoning_tokens, ...).
     # Provider usage counters are numeric-only, so restore them after re-validation.

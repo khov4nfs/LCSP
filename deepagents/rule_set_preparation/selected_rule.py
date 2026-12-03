@@ -100,103 +100,122 @@ def _structured_output(response: dict[str, Any]) -> dict[str, Any]:
     return output
 
 
-def _draft_preview_text(value: Any, limit: int) -> str | None:
-    """Business purpose: Retain only readable, bounded business text for a draft preview.
+def _draft_preview_text(value: Any) -> str | None:
+    """Business purpose: Preserve readable business text without preview clipping.
 
     Business rules:
-    - Redact before truncating and reject JSON-shaped or empty text.
-
+    - Redact credentials and reject JSON-shaped or empty text.
     Execution flow:
-    1. Check the text shape and apply existing credential redaction.
-    2. Limit the resulting text to its preview field size.
-
+    1. Check the text shape and redact credentials.
     Failure cases:
-    - Invalid or absent values are omitted.
-
+    - Invalid or absent text is omitted.
     Side effects:
-    - Pure projection; no provider invocation or persistence.
+    - Pure projection; no external access.
     """
     if not isinstance(value, str) or not value.strip() or value.lstrip().startswith(("{", "[")):
         return None
-    return redact_string(value).strip()[:limit]
+    return redact_string(value).strip()
 
 
-def _draft_preview_items(rows: list[Any], *, rules: bool) -> list[dict[str, Any]]:
-    """Business purpose: Present a compact explanation of returned duties and assessment criteria.
+def _draft_preview_items(rows: list[Any], *, rules: bool, citations: list[Any] | None = None) -> list[dict[str, Any]]:
+    """Business purpose: Preserve returned business fields and exact pinned source bindings.
 
     Business rules:
-    - At most six items per group and three conditions or criteria per item.
-    - Exclude source references, identifiers, raw messages and untrusted nested objects.
-
+    - Preserve every readable row and condition or criterion.
+    - Match the complete sourceRef tuple against pinned citations; emit positions, not raw identifiers.
     Execution flow:
-    1. Select a title and the explicit proposition or legal intent.
-    2. Project applicable condition strings or criterion statements into a bounded list.
-
+    1. Project titles, descriptions and conditions or criteria.
+    2. Resolve each row's own sourceRefs against the immutable input order.
     Failure cases:
-    - Malformed rows and missing titles are omitted, preserving actual collection counts.
-
+    - Malformed rows are omitted; unmatched references never acquire inferred sources.
     Side effects:
-    - Read-only output projection with no change to validation or settlement.
+    - Pure projection; validation and settlement are unchanged.
     """
     items = []
-    for row in rows[:6]:
+    for row in rows:
         if not isinstance(row, dict):
             continue
-        title = _draft_preview_text(row.get("concept" if rules else "title"), 200)
+        title = _draft_preview_text(row.get("concept" if rules else "title"))
         if not title:
             continue
         item: dict[str, Any] = {"title": title}
-        description = _draft_preview_text(row.get("legalIntent" if rules else "proposition"), 400)
+        description = _draft_preview_text(row.get("legalIntent" if rules else "proposition"))
         if description:
             item["description"] = description
         points = row.get("criteria" if rules else "applicabilityConditions")
         if isinstance(points, list):
             item["points"] = [
-                text for point in points[:3]
+                text for point in points
                 if (text := _draft_preview_text(
-                    point.get("statement") if rules and isinstance(point, dict) else point if not rules else None,
-                    240,
+                    (point.get("statement") or point.get("investigationFocus"))
+                    if rules and isinstance(point, dict) else point if not rules else None,
                 ))
+            ]
+        if citations is not None:
+            refs = row.get("sourceRefs")
+            refs = refs if isinstance(refs, list) else []
+            item["citation_indexes"] = [
+                index for index, citation in enumerate(citations)
+                if isinstance(citation, dict) and any(
+                    isinstance(ref, dict) and all(
+                        isinstance(ref.get(key), str) and ref[key] == citation.get(key)
+                        for key in ("documentId", "locator", "contentSha256")
+                    ) for ref in refs
+                )
             ]
         items.append(item)
     return items
 
 
-def _publish_selected_draft(output: dict[str, Any], attempt: int) -> None:
-    """Business purpose: Record the returned structured business draft for selected-rule run activity.
+def _publish_selected_draft(
+    output: dict[str, Any], attempt: int, citations: list[Any] | None = None,
+) -> None:
+    """Business purpose: Deliver the returned business draft without preview truncation.
 
     Business rules:
-    - Show bounded business output only, never model messages, prompt text, raw JSON, identifiers or source bodies.
-    - A returned draft is not a validated or persisted result.
-
+    - Only allowlisted business fields and citation positions leave the worker.
+    - A returned draft remains unvalidated; split large collections into durable parts.
     Execution flow:
-    1. Select requirement titles, assessment rule concepts and the explicit analysis field.
-    2. Redact text, bound the preview and report the actual collection counts.
-    3. Publish one durable draft-returned observation for the current attempt.
-
+    1. Project redacted business fields and preserve original collection counts.
+    2. Group rows into transport pages, retaining analysis on the first page.
+    3. Publish every part with its ordinal and total for the same attempt.
     Failure cases:
-    - Malformed or absent fields are omitted; they never become an invented result.
-
+    - Malformed fields are omitted without inventing content.
     Side effects:
-    - Emits bounded run activity; the canonical result remains under API settlement authority.
+    - Emits durable activity; canonical settlement remains under API authority.
     """
     requirements = output.get("legalRequirements")
     rules = output.get("assessmentRules")
-    analysis = output.get("analysis")
-    preview: dict[str, Any] = {}
-    summary = _draft_preview_text(analysis, 1200)
-    if summary:
-        preview["summary"] = summary
-    if isinstance(requirements, list):
-        preview["requirement_count"] = len(requirements)
-        preview["requirements"] = _draft_preview_items(requirements, rules=False)
-    if isinstance(rules, list):
-        preview["assessment_rule_count"] = len(rules)
-        preview["rules"] = _draft_preview_items(rules, rules=True)
-    publish_agent_stream_event("CUSTOM_PROGRESS", status="COMPLETED", data={
-        "activity_kind": "SELECTED_RULE_DRAFT_RETURNED", "selected_attempt": attempt,
-        "draft_preview": preview, "durability": "DURABLE",
-    })
+    summary = _draft_preview_text(output.get("analysis"))
+    req_items = _draft_preview_items(requirements, rules=False, citations=citations) if isinstance(requirements, list) else []
+    rule_items = _draft_preview_items(rules, rules=True, citations=citations) if isinstance(rules, list) else []
+    pages = []
+    page: dict[str, Any] = {"requirements": [], "rules": []}
+    page_bytes = 0
+    for key, items in (("requirements", req_items), ("rules", rule_items)):
+        for item in items:
+            size = len(json.dumps(item, ensure_ascii=False).encode("utf-8"))
+            if page_bytes and (page_bytes + size > 128_000 or sum(len(rows) for rows in page.values()) >= 8):
+                pages.append(page)
+                page = {"requirements": [], "rules": []}
+                page_bytes = 0
+            page[key].append(item)
+            page_bytes += size
+    pages.append(page)
+    for index, preview in enumerate(pages):
+        if index == 0 and summary:
+            preview["summary"] = summary
+        if isinstance(requirements, list):
+            preview["requirement_count"] = len(requirements)
+        if isinstance(rules, list):
+            preview["assessment_rule_count"] = len(rules)
+        if len(pages) > 1:
+            preview["part_index"] = index
+            preview["part_count"] = len(pages)
+        publish_agent_stream_event("CUSTOM_PROGRESS", status="COMPLETED", data={
+            "activity_kind": "SELECTED_RULE_DRAFT_RETURNED", "selected_attempt": attempt,
+            "draft_preview": preview, "durability": "DURABLE",
+        })
 
 
 def _draft_rejection(api: Any, run_id: str, output: dict[str, Any], attempt: int) -> WorkerCallbackError | None:
@@ -442,7 +461,7 @@ def run_selected_rule_preparation(api: Any, run_id: str, *, model: Any | None = 
                     raise TimeoutError("Selected rule execution deadline expired before inference")
                 response = asyncio.run(_invoke_selected_rule(agent, {"messages": [{"role": "user", "content": json.dumps(claim["input"], ensure_ascii=False)}]}, timeout=remaining))
                 output = _structured_output(response)
-                _publish_selected_draft(output, 1)
+                _publish_selected_draft(output, 1, claim["input"].get("citations", []))
                 _verify_selected_semantics(claim["input"], output, author_model, deadline, attempt)
                 for repair_index in range(_max_repairs()):
                     checked_attempt = attempt
@@ -455,7 +474,7 @@ def run_selected_rule_preparation(api: Any, run_id: str, *, model: Any | None = 
                     publish_agent_stream_event("CUSTOM_PROGRESS", status="RUNNING", data={"activity_kind": "SELECTED_RULE_REPAIR", "result_revision": claim["revision"], "selected_attempt": attempt, "durability": "DURABLE"})
                     response = asyncio.run(_invoke_selected_rule(agent, {"messages": _repair_messages(claim["input"], output, rejection)}, timeout=remaining))
                     output = _structured_output(response)
-                    _publish_selected_draft(output, attempt)
+                    _publish_selected_draft(output, attempt, claim["input"].get("citations", []))
                     _verify_selected_semantics(claim["input"], output, author_model, deadline, attempt)
             settling = True
             api.complete_selected_rule_preparation(run_id, "SUCCEEDED", output, None)

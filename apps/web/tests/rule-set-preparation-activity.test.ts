@@ -425,3 +425,26 @@ test("selected output supports structured criteria and historical title strings 
   assert.equal(validation?.details.selectedAttempt, 2);
   assert.equal(validation?.status, "COMPLETED");
 });
+
+
+test("selected draft reassembles all ordered pages without clipping text or sharing citation positions", () => {
+  const summary = "Full context. ".repeat(100);
+  const description = "Full proposition. ".repeat(100);
+  const points = Array.from({ length: 64 }, (_, i) => `Condition ${i}`);
+  const rows = projectPreparationActivity([
+    event(1, T.customProgress, { data: { activity_kind: "SELECTED_RULE_DRAFT_RETURNED", selected_attempt: 1,
+      draft_preview: { part_index: 0, part_count: 2, summary, requirement_count: 9, assessment_rule_count: 0,
+        requirements: Array.from({ length: 8 }, (_, i) => ({ title: `Duty ${i}`, description, points, citation_indexes: [0] })), rules: [] } } }),
+    event(2, T.customProgress, { data: { activity_kind: "SELECTED_RULE_DRAFT_RETURNED", selected_attempt: 1,
+      draft_preview: { part_index: 1, part_count: 2, requirement_count: 9, assessment_rule_count: 0,
+        requirements: [{ title: "Duty 8", description, points, citation_indexes: [1] }], rules: [] } } }),
+  ]);
+  assert.equal(rows.length, 1);
+  const preview = rows[0]?.details.draftPreview;
+  assert.equal(preview?.summary, summary);
+  assert.equal(preview?.requirements.length, 9);
+  assert.equal(preview?.requirements[8]?.description, description);
+  assert.deepEqual(preview?.requirements[8]?.points, points);
+  assert.deepEqual(preview?.requirements[8]?.citationIndexes, [1]);
+  assert.deepEqual(preview?.requirements[0]?.citationIndexes, [0]);
+});

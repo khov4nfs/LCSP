@@ -9,6 +9,7 @@ import {
   LegalRuleRunActivity,
 } from "../src/features/admin/components/molecules/legal-rule-catalog-result.tsx";
 import { LegalSourceListCard } from "../src/features/admin/components/molecules/legal-source-list-card.tsx";
+import { LegalProvisionHeading } from "../src/features/admin/components/molecules/legal-provision-heading.tsx";
 import {
   formatLegalProvisions,
   formatLocator,
@@ -452,4 +453,23 @@ test("rejected preparation displays the safe validation category, not an unsuppo
   assert.equal(resolvePreparationFailureDetails({ ...input, events: [event(LEGAL_RULE_VALIDATION_ISSUES.REQUIREMENT_LINK_INVALID)] })?.guidance, "failureRejectedBindingGuidance");
   assert.equal(resolvePreparationFailureDetails({ ...input, events: [event(LEGAL_RULE_VALIDATION_ISSUES.SOURCE_REFERENCE_INVALID)] })?.guidance, "failureRejectedSourceGuidance");
   assert.equal(resolvePreparationFailureDetails({ ...input, events: [event("private")] })?.guidance, "failureRuleRejectedGuidance");
+});
+
+
+test("pinned provision heading displays the full article, clause lead-ins and point text", () => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const source = "c) " + "Nội dung đầy đủ. ".repeat(100);
+  const container = render(React.createElement(QueryClientProvider, { client },
+    React.createElement(LegalProvisionHeading, {
+      versionId: sampleResult.input.legalSourceVersionId,
+      documentRowId: "", locator: "art-17::cl-2::pt-c",
+      hierarchy: { articleTitle: "Đánh dấu kỹ thuật", articleLeadIn: "Ngữ cảnh của Điều",
+        clauseHeading: "2. Các biện pháp sau:", clauseLeadIn: "Các biện pháp sau:",
+        pointHeading: "c) Nội dung đầy đủ." },
+      content: source, title: "Yêu cầu kỹ thuật",
+    }),
+  ));
+  const text = container.textContent ?? "";
+  for (const expected of ["Điều 17", "Đánh dấu kỹ thuật", "Ngữ cảnh của Điều", "Khoản 2", "Các biện pháp sau:", "Điểm c", source, "Yêu cầu kỹ thuật"]) assert.ok(text.includes(expected), expected);
+  assert.equal(text.split("Các biện pháp sau:").length, 2);
 });
