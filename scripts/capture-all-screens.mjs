@@ -621,15 +621,15 @@ async function main() {
     }
   );
 
-  // 50. Admin Legal Sources (EN)
-  await captureRoute(adminContext, `${BASE_URL}/admin/legal-sources`, '50-admin-legal-sources.png', 'Admin legal sources management catalog (English)');
+  // 50. Admin Legal Source Versions list (EN)
+  await captureRoute(adminContext, `${BASE_URL}/admin/legal-source-versions`, '50-admin-legal-sources.png', 'Admin legal source version list (English)');
 
-  // 51. Admin Legal Source Detail (EN)
+  // 51. Admin Legal Source Version detail (EN)
   await captureRoute(
     adminContext,
-    `${BASE_URL}/admin/legal-sources/11111111-1111-4111-8111-111111111111`,
+    `${BASE_URL}/admin/legal-source-versions/11111111-1111-4111-8111-111111111111`,
     '51-admin-legal-source-detail.png',
-    'Admin legal source detail & versions view (English)'
+    'Admin legal source version detail view (English)'
   );
 
   // 52. Admin Compliance Rule Sets (EN)

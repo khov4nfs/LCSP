@@ -82,7 +82,8 @@ test("preparation usage scope resolves ownership on the API and cannot claim ano
 });
 test("usage navigation follows existing Admin role boundary", () => {
   assert.ok(ADMIN_NAV_ITEMS.some((x) => x.href === "/admin/usage"));
-  assert.equal(ADMIN_NAV_ITEMS.filter((x) => x.href === "/admin/legal-sources").length, 1);
+  assert.equal(ADMIN_NAV_ITEMS.filter((x) => x.href === "/admin/legal-source-versions").length, 1);
+  assert.equal(ADMIN_NAV_ITEMS.some((x) => x.href === "/admin/legal-sources"), false);
   assert.equal(ADMIN_NAV_ITEMS.some((x) => x.href === "/admin/compliance-rule-sets"), false);
   assert.equal(
     getAdminRouteRedirectPath({
@@ -105,8 +106,9 @@ test("usage navigation follows existing Admin role boundary", () => {
 });
 
  test("legal source version and document routes use the Legal Sources navigation section", () => {
-  assert.equal(resolveAdminSection("/admin/legal-source-versions/version-1")?.href, "/admin/legal-sources");
-  assert.equal(resolveAdminSection("/admin/legal-source-versions/version-1/documents/doc-1")?.href, "/admin/legal-sources");
-  assert.equal(resolveAdminSection("/admin/compliance-rule-sets/history")?.href, "/admin/legal-sources");
+  assert.equal(resolveAdminSection("/admin/legal-source-versions")?.href, "/admin/legal-source-versions");
+  assert.equal(resolveAdminSection("/admin/legal-source-versions/version-1")?.href, "/admin/legal-source-versions");
+  assert.equal(resolveAdminSection("/admin/legal-source-versions/version-1/documents/doc-1")?.href, "/admin/legal-source-versions");
+  assert.equal(resolveAdminSection("/admin/compliance-rule-sets/history")?.href, "/admin/legal-source-versions");
   assert.equal(resolveAdminSection("/admin/overview")?.href, "/admin");
 });

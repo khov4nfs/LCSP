@@ -1,3 +1,4 @@
+import { LegalSourceLifecycleStatus } from "@prisma/client";
 import {
   LEGAL_CONTEXT_RELATION_KINDS,
   LEGAL_REQUIREMENT_COVERAGE_STATES,
@@ -287,12 +288,22 @@ export function legalSourceFactory(prisma: LegalSourcePrisma, runTag: string) {
   let counter = 0;
   return async function createLegalSource(
     changed = false,
-    status: "ACTIVE" | "SUPERSEDED" | "DRAFT" = "ACTIVE",
+    status: LegalSourceLifecycleStatus = LegalSourceLifecycleStatus.ACTIVE,
   ) {
     counter += 1;
     const tag = `${runTag}-${counter}`;
     const legalSource = await prisma.legalSourceVersion.create({
-      data: { version: `legalSource-${tag}`, status, sourceManifest: {} },
+      data: {
+        version: `legalSource-${tag}`,
+        status,
+        // Active and superseded test corpus pins record activation without opening a draft.
+        activatedAt:
+          status === LegalSourceLifecycleStatus.ACTIVE ||
+          status === LegalSourceLifecycleStatus.SUPERSEDED
+            ? new Date()
+            : null,
+        sourceManifest: {},
+      },
     });
     const document = await prisma.legalSourceDocument.create({
       data: {

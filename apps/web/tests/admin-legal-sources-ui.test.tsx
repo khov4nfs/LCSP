@@ -3,10 +3,11 @@ import { afterEach, describe, it } from "node:test";
 import { JSDOM } from "jsdom";
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import {
-  LEGAL_SOURCE_LIFECYCLE_STATUSES,
-  type LegalSourceSummary,
-} from "@lcsp/contracts/legal-source";
+import { LEGAL_SOURCE_LIFECYCLE_STATUSES } from "@lcsp/contracts/legal-source";
+import { enPages } from "@lcsp/i18n/locales/en";
+import { viPages } from "@lcsp/i18n/locales/vi";
+import { getURLFromRedirectError } from "next/dist/client/components/redirect.js";
+import { isRedirectError } from "next/dist/client/components/redirect-error.js";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   url: "http://localhost/",
@@ -43,8 +44,10 @@ const {
 } = await import("../src/components/molecules/collection-metric-card.tsx");
 const { LegalSourceLifecycleBadge } =
   await import("../src/features/admin/components/atoms/legal-source-lifecycle-badge.tsx");
-const { LegalSourceListCard } =
-  await import("../src/features/admin/components/molecules/legal-source-list-card.tsx");
+const { default: LegalSourcesRoute } =
+  await import("../src/app/(admin)/admin/legal-sources/page.tsx");
+const { default: LegalSourceDetailRoute } =
+  await import("../src/app/(admin)/admin/legal-sources/[sourceId]/page.tsx");
 
 let activeRoot: Root | null = null;
 let activeContainer: HTMLDivElement | null = null;
@@ -153,40 +156,118 @@ describe("Admin Legal Sources UI components (Frames 50-51)", () => {
     );
     assert.ok(invalidEl.querySelector(".bg-status-danger-bg"));
   });
+});
 
-  it("renders LegalSourceListCard with semantic active version pill", () => {
-    const source: LegalSourceSummary = {
-      id: "src-1",
-      slug: "decree-147",
-      name: "Decree 147/2024/ND-CP",
-      description: "Internet services decree",
-      createdAt: "2026-11-20T00:00:00.000Z",
-      versionCount: 1,
-      activeVersion: {
-        id: "ver-1",
-        version: "1",
-        status: LEGAL_SOURCE_LIFECYCLE_STATUSES.active,
-        basedOnVersionId: null,
-        documentCount: 2,
-        readyDocumentCount: 2,
-        chunkCount: 24,
-        createdAt: "2026-11-20T00:00:00.000Z",
-        activatedAt: "2026-11-21T00:00:00.000Z",
-      },
-      latestVersion: {
-        id: "ver-1",
-        version: "1",
-        status: LEGAL_SOURCE_LIFECYCLE_STATUSES.active,
-        basedOnVersionId: null,
-        documentCount: 2,
-        readyDocumentCount: 2,
-        chunkCount: 24,
-        createdAt: "2026-11-20T00:00:00.000Z",
-        activatedAt: "2026-11-21T00:00:00.000Z",
-      },
-    };
-    const el = renderNode(createElement(LegalSourceListCard, { source }));
-    assert.match(el.textContent ?? "", /Decree 147\/2024\/ND-CP/);
-    assert.ok(el.querySelector(".bg-status-success-bg"));
+const LEGAL_SOURCE_VERSION_LIST_PATH = "/admin/legal-source-versions";
+
+/** Runs a retired route and returns the URL of the redirect it throws. */
+async function redirectTarget(render: () => unknown): Promise<string> {
+  try {
+    await render();
+  } catch (error) {
+    assert.ok(isRedirectError(error), `expected a redirect, got ${String(error)}`);
+    return getURLFromRedirectError(error);
+  }
+  assert.fail("the retired route rendered instead of redirecting");
+}
+
+describe("retired Legal Source admin routes", () => {
+  it("/admin/legal-sources redirects to /admin/legal-source-versions", async () => {
+    assert.equal(
+      await redirectTarget(() => LegalSourcesRoute()),
+      LEGAL_SOURCE_VERSION_LIST_PATH,
+    );
+  });
+
+  it("/admin/legal-sources/<uuid> redirects to the same list", async () => {
+    assert.equal(
+      // The page ignores the retired source id: every source detail goes to the one list.
+      await redirectTarget(() => LegalSourceDetailRoute()),
+      LEGAL_SOURCE_VERSION_LIST_PATH,
+    );
+  });
+});
+
+/** Source-level copy that belonged to the removed Legal Source list, detail, edit and deletion surfaces. */
+const REMOVED_ADMIN_SOURCE_KEYS = [
+  "metadataTitle",
+  "metadataDescription",
+  "listTitle",
+  "listDescription",
+  "createSource",
+  "createSourceTitle",
+  "createSourceDescription",
+  "nameLabel",
+  "namePlaceholder",
+  "slugLabel",
+  "slugPlaceholder",
+  "descriptionLabel",
+  "descriptionPlaceholder",
+  "submit",
+  "submitting",
+  "saveChanges",
+  "saving",
+  "emptyTitle",
+  "emptyDescription",
+  "activeVersion",
+  "noActiveVersion",
+  "latestVersion",
+  "sourceLabel",
+  "sourceLink",
+  "permanentDelete",
+  "permanentDeleteTitle",
+  "permanentDeleteDescription",
+  "loadingDeletionImpact",
+  "deletionImpactFailed",
+  "deletionCascadeSummary",
+  "deletionBlockers",
+  "confirmSourceSlug",
+  "deleteSlugMismatch",
+  "deletionReason",
+  "deletionReasonText",
+  "deletionReasonRequired",
+  "deletingSource",
+  "confirmPermanentDelete",
+  "deletionReasons",
+  "deletionBlockerLabels",
+  "errors.slugTaken",
+  "errors.deletionBlocked",
+  "errors.deletionImpactStale",
+  "errors.deletionConfirmationMismatch",
+  "errors.deletionIdempotencyConflict",
+  "validation.nameRequired",
+  "validation.nameTooLong",
+  "validation.slugInvalid",
+  "validation.slugTooLong",
+  "validation.descriptionTooLong",
+] as const;
+
+function hasMessagePath(messages: unknown, path: string): boolean {
+  let node = messages;
+  for (const segment of path.split(".")) {
+    if (typeof node !== "object" || node === null || !(segment in node)) {
+      return false;
+    }
+    node = (node as Record<string, unknown>)[segment];
+  }
+  return true;
+}
+
+describe("retired Legal Source admin copy", () => {
+  it("no admin source i18n key remains in en and vi", () => {
+    for (const [locale, pages] of [
+      ["en", enPages],
+      ["vi", viPages],
+    ] as const) {
+      const remaining = REMOVED_ADMIN_SOURCE_KEYS.filter((key) =>
+        hasMessagePath(pages.legalSources, key),
+      );
+      assert.deepEqual(remaining, [], `${locale} still has ${remaining.join(", ")}`);
+      assert.equal(
+        hasMessagePath(pages.legalLibrary, "sourceNameLabel"),
+        false,
+        `${locale} still labels a Legal Source name in the Legal Library`,
+      );
+    }
   });
 });

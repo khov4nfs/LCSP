@@ -7,7 +7,6 @@ import { OutboxModule } from "../../platform/outbox/outbox.module.js";
 import { GetActiveLegalSourceHandler } from "./application/queries/get-active-legal-source/get-active-legal-source.handler.js";
 import { CitationLocatorValidatorService } from "./application/services/citation-locator-validator.service.js";
 import { LegalSourceAuthorityService } from "./application/services/legal-source-authority.service.js";
-import { LegalSourceDeletionService } from "./application/services/legal-source-deletion.service.js";
 import { LegalSourceDocumentService } from "./application/services/legal-source-document.service.js";
 import { LegalSourceManagementService } from "./application/services/legal-source-management.service.js";
 import { LegalSourceService } from "./application/services/legal-source.service.js";
@@ -40,7 +39,6 @@ const Handlers = [GetActiveLegalSourceHandler];
     LegalSourceAuthorityService,
     LegalSourceDocumentService,
     LegalSourceManagementService,
-    LegalSourceDeletionService,
     NodeSafeFetchTransport,
     OfficialSourceSnapshotService,
     SafeUrlFetcherService,

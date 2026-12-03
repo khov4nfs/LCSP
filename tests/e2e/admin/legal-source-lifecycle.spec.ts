@@ -13,6 +13,14 @@ const fixture = JSON.parse(
   ),
 );
 const evidence = "docs/implementation-artifacts/lcsp-418";
+const VERSION_LIST_PATH = "/admin/legal-source-versions";
+
+/** Serves the version list for the list route and the fixture version for every version route. */
+function versionResponse(url: URL) {
+  return url.pathname === `/api${VERSION_LIST_PATH}`
+    ? fixture.versionList
+    : fixture.version;
+}
 
 test("version lifecycle review, document dialogs, provenance and mobile layout", async ({
   page,
@@ -48,22 +56,26 @@ test("version lifecycle review, document dialogs, provenance and mobile layout",
         json: { ok: true, data: fixture.version.documents[0] },
       });
     }
-    return route.fulfill({
-      json: {
-        ok: true,
-        data: url.pathname.includes("legal-source-versions")
-          ? fixture.version
-          : fixture.source,
-      },
-    });
+    return route.fulfill({ json: { ok: true, data: versionResponse(url) } });
   });
-  await page.goto(`/admin/legal-source-versions/${fixture.version.id}`);
+  // The single legal library is entered from its version list; no source list or name exists.
+  await page.goto(VERSION_LIST_PATH);
+  await expect(
+    page.getByRole("heading", { name: "Legal Source Versions", exact: true }),
+  ).toBeVisible();
+  await page
+    .getByRole("link", { name: fixture.version.version, exact: true })
+    .click();
+  await expect(page).toHaveURL(
+    new RegExp(`${VERSION_LIST_PATH}/${fixture.version.id}$`),
+  );
   await expect(
     page.getByRole("heading", {
-      name: fixture.version.source.name,
+      name: `Legal Source Version ${fixture.version.version}`,
       exact: true,
     }),
   ).toBeVisible();
+  await expect(page.getByText("Technical ingestion stub")).toHaveCount(0);
   await expect(page.getByText(`Version ${fixture.version.version}`, { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Documents", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("button", { name: "Build rules", exact: true })).toBeVisible();
@@ -152,7 +164,7 @@ test("version lifecycle review, document dialogs, provenance and mobile layout",
   expect(errors).toEqual([]);
 });
 
-test("deletion blocks protected references and shows a validated receipt only after confirmed deletion", async ({
+test("retired Legal Source routes redirect to the version list", async ({
   page,
   context,
 }) => {
@@ -164,96 +176,24 @@ test("deletion blocks protected references and shows a validated receipt only af
       path: "/",
     },
   ]);
-  let eligible = false;
-  let deletes = 0;
-  await page.route("**/api/admin/legal-sources**", async (route) => {
-    if (route.request().method() === "DELETE") {
-      deletes++;
-      const body = route.request().postDataJSON();
-      expect(body.confirmationSlug).toBe(fixture.source.slug);
-      expect(body.expectedImpactEtag).toBe(fixture.impact.snapshot.etag);
-      expect(body.reason.text).toBe(
-        "Remove non-legal technical transport fixture",
-      );
-      return route.fulfill({ json: { ok: true, data: fixture.receipt } });
-    }
-    const impact = structuredClone(fixture.impact);
-    if (eligible) {
-      impact.versions[0].references.assessments = 0;
-      impact.eligibility = { eligibleAtSnapshot: true, blockers: [] };
-    }
-    return route.fulfill({
+  await page.route("**/api/admin/legal-source**", (route) =>
+    route.fulfill({
       json: {
         ok: true,
-        data: route.request().url().endsWith("/deletion-impact")
-          ? impact
-          : fixture.source,
+        data: versionResponse(new URL(route.request().url())),
       },
-    });
-  });
-  await page.goto(`/admin/legal-sources/${fixture.source.id}`);
-  await page
-    .getByRole("button", { name: "Archive source", exact: true })
-    .click();
-  const dialog = page.getByRole("dialog");
-  const confirm = dialog.getByRole("button", {
-    name: "Archive source",
-    exact: true,
-  });
-  await expect(confirm).toBeDisabled();
-  await expect(dialog.getByText(/protected|assessment/i).first()).toBeVisible();
-  await page.screenshot({
-    path: `${evidence}/deletion-blocked.png`,
-    fullPage: true,
-    animations: "disabled",
-  });
-  expect(deletes).toBe(0);
-  eligible = true;
-  await dialog
-    .getByRole("button", { name: "Refresh status", exact: true })
-    .click();
-  const slugInput = dialog.getByLabel(
-    `Type "${fixture.source.slug}" to confirm`,
-    { exact: true },
+    }),
   );
-  await expect(slugInput).toHaveValue("");
-  await expect(
-    dialog.getByRole("button", { name: "Copy slug", exact: true }),
-  ).toHaveCount(0);
-  await expect(dialog.locator("code")).toHaveCount(0);
-  await expect(dialog.locator("#legal-source-delete-confirm-help")).toHaveCount(
-    0,
-  );
-  const snapshot = dialog.getByText(/^Snapshot generated at:/);
-  const expectedTimestamp = await page.evaluate(
-    (iso) =>
-      new Intl.DateTimeFormat("en", {
-        dateStyle: "medium",
-        timeStyle: "short",
-      }).format(new Date(iso)),
-    fixture.impact.snapshot.generatedAt,
-  );
-  await expect(snapshot).toContainText(expectedTimestamp);
-  await expect(snapshot).not.toContainText(fixture.impact.snapshot.generatedAt);
-  await slugInput.fill(`"${fixture.source.slug}"`);
-  await expect(confirm).toBeDisabled();
-  await dialog
-    .locator("#legal-source-delete-confirm")
-    .fill(fixture.source.slug);
-  await dialog
-    .locator("#legal-source-delete-reason-text")
-    .fill("Remove non-legal technical transport fixture");
-  await expect(confirm).toBeEnabled();
-  await confirm.click();
-  await expect(
-    page.getByText(fixture.receipt.deletionReceiptId, { exact: true }),
-  ).toBeVisible();
-  expect(deletes).toBe(1);
-  await page.screenshot({
-    path: `${evidence}/deletion-receipt.png`,
-    fullPage: true,
-    animations: "disabled",
-  });
+  for (const retired of [
+    "/admin/legal-sources",
+    "/admin/legal-sources/11111111-1111-4111-8111-111111111111",
+  ]) {
+    await page.goto(retired);
+    await expect(page).toHaveURL(new RegExp(`${VERSION_LIST_PATH}$`));
+    await expect(
+      page.getByRole("heading", { name: "Legal Source Versions", exact: true }),
+    ).toBeVisible();
+  }
 });
 
 test("Vietnamese lifecycle copy and keyboard dialog focus", async ({
@@ -273,9 +213,7 @@ test("Vietnamese lifecycle copy and keyboard dialog focus", async ({
     route.fulfill({
       json: {
         ok: true,
-        data: route.request().url().includes("legal-source-versions")
-          ? fixture.version
-          : fixture.source,
+        data: versionResponse(new URL(route.request().url())),
       },
     }),
   );

@@ -38,10 +38,10 @@ const QUICK_ACTIONS = [
     icon: Users,
   },
   {
-    id: "legal-sources",
+    id: "legal-source-versions",
     label: "Legal sources",
     description: "Manage source versions, documents and rules",
-    href: "/admin/legal-sources",
+    href: "/admin/legal-source-versions",
     icon: BookOpen,
   },
   {

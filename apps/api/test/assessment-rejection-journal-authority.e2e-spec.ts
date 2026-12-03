@@ -5,7 +5,11 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { PrismaPg } from "@prisma/adapter-pg";
-import { PrismaClient, AgentStreamBoundaryType } from "@prisma/client";
+import {
+  LegalSourceLifecycleStatus,
+  PrismaClient,
+  AgentStreamBoundaryType,
+} from "@prisma/client";
 
 import {
   TEST_DATABASE_URL,
@@ -112,7 +116,13 @@ describe("rule rejection journal authority (dedicated Postgres)", () => {
     // How: Exercise the actual preparation-run FK cascade with a persisted rejection journal row.
     // Invariant: UPDATE remains forbidden, while owner-lifecycle deletion can erase the whole tree.
     const source = await prisma.legalSourceVersion.create({
-      data: { version: `journal-delete-${randomUUID()}`, sourceManifest: {} },
+      data: {
+        version: `journal-delete-${randomUUID()}`,
+        // Journal authority uses a historical corpus pin and does not require an editable version.
+        status: LegalSourceLifecycleStatus.SUPERSEDED,
+        activatedAt: new Date(),
+        sourceManifest: {},
+      },
     });
     const runId = `journal-delete-${randomUUID()}`;
     await prisma.ruleSetPreparationRun.create({

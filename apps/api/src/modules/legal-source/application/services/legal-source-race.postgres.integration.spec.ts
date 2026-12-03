@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
 
 import { PrismaPg } from "@prisma/adapter-pg";
 import {
@@ -7,8 +8,17 @@ import {
   Prisma,
   PrismaClient,
 } from "@prisma/client";
-import { afterAll, beforeAll, describe, expect, it, jest } from "@jest/globals";
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  jest,
+} from "@jest/globals";
 
+import { OFFICIAL_LEGAL_CORPUS } from "../../domain/official-legal-authority.js";
 import { LegalSourceService } from "./legal-source.service.js";
 import { LegalSourceDocumentService } from "./legal-source-document.service.js";
 
@@ -28,6 +38,11 @@ database("Legal Source lifecycle PostgreSQL race", () => {
     await prisma.$connect();
   });
 
+  beforeEach(async () => {
+    // Each race exercises one independently locked draft in this disposable database.
+    await prisma.$executeRaw`TRUNCATE "LegalSourceVersion", "LegalSourceDocumentBlob" CASCADE`;
+  });
+
   afterAll(async () => {
     await prisma?.$disconnect();
   });
@@ -36,12 +51,8 @@ database("Legal Source lifecycle PostgreSQL race", () => {
     // Why: A Serializable snapshot can be fixed by the advisory-lock query before the version row lock is acquired.
     // How: Hold the version row, let activation take its first transaction snapshot, then delete the document and release the row.
     // Invariant: No ACTIVE version or activation record may survive with an empty corpus.
-    const source = await prisma.legalSource.create({
-      data: { slug: `race-${randomUUID()}`, name: "Race source" },
-    });
     const version = await prisma.legalSourceVersion.create({
       data: {
-        legalSourceId: source.id,
         version: `race-${randomUUID()}`,
         sourceManifest: {},
       },
@@ -169,15 +180,8 @@ database("Legal Source lifecycle PostgreSQL race", () => {
     // Why: A worker can read attempt 1 while a retry owns the version lock and advances it to attempt 2.
     // How: Force the first read before the retry commits, then let beginIngestion acquire the lock and reread.
     // Invariant: Attempt 1 cannot mark attempt 2 PROCESSING or receive its source bytes.
-    const source = await prisma.legalSource.create({
-      data: {
-        slug: `ingest-race-${randomUUID()}`,
-        name: "Ingestion race source",
-      },
-    });
     const version = await prisma.legalSourceVersion.create({
       data: {
-        legalSourceId: source.id,
         version: `ingest-race-${randomUUID()}`,
         sourceManifest: {},
       },
@@ -282,14 +286,25 @@ database("Legal Source lifecycle PostgreSQL race", () => {
     // Why: The race guard must still permit a valid activation after switching transaction isolation.
     // How: Persist one draft document, chunk and validated index, then execute the real transaction path.
     // Invariant: Normal activation commits exactly one ACTIVE version and one activation record.
-    const source = await prisma.legalSource.create({
-      data: { slug: `stable-${randomUUID()}`, name: "Stable source" },
-    });
     const version = await prisma.legalSourceVersion.create({
       data: {
-        legalSourceId: source.id,
         version: `stable-${randomUUID()}`,
         sourceManifest: {},
+      },
+    });
+    // The stable case crosses the real admission gate with the pinned official original.
+    const official = OFFICIAL_LEGAL_CORPUS[0];
+    const original = readFileSync(
+      new URL(
+        "../../../../../../../deepagents/evals/corpora/lcsp-402-vn-cong-bao-v1/01-134-2025-QH15.pdf",
+        import.meta.url,
+      ),
+    );
+    const blob = await prisma.legalSourceDocumentBlob.create({
+      data: {
+        sha256: official.sha256,
+        bytes: original,
+        byteLength: original.length,
       },
     });
     const document = await prisma.legalSourceDocument.create({
@@ -297,8 +312,9 @@ database("Legal Source lifecycle PostgreSQL race", () => {
         legalSourceVersionId: version.id,
         documentId: `stable-doc-${randomUUID()}`,
         title: "Stable document",
-        sourceUrl: "https://example.com/stable",
-        sourceSha256: "sha256:source",
+        sourceUrl: official.sourcePage,
+        sourceSha256: `sha256:${official.sha256}`,
+        blobSha256: blob.sha256,
         sourceEffectStatus: "CURRENT",
       },
     });

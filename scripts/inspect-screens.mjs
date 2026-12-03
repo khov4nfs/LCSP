@@ -135,11 +135,11 @@ async function run() {
     if (await billingTab.isVisible()) await billingTab.click();
   });
 
-  // 16. 50-admin-legal-sources
-  await inspect(adminContext, `${BASE_URL}/admin/legal-sources`, '50-admin-legal-sources');
+  // 16. 50-admin-legal-sources (the legal source version list)
+  await inspect(adminContext, `${BASE_URL}/admin/legal-source-versions`, '50-admin-legal-sources');
 
-  // 17. 51-admin-legal-source-detail
-  await inspect(adminContext, `${BASE_URL}/admin/legal-sources/11111111-1111-4111-8111-111111111111`, '51-admin-legal-source-detail');
+  // 17. 51-admin-legal-source-detail (one legal source version)
+  await inspect(adminContext, `${BASE_URL}/admin/legal-source-versions/11111111-1111-4111-8111-111111111111`, '51-admin-legal-source-detail');
 
   // 18. 52-admin-compliance-rule-sets
   await inspect(adminContext, `${BASE_URL}/admin/compliance-rule-sets`, '52-admin-compliance-rule-sets');

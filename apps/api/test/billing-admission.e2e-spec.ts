@@ -14,7 +14,7 @@ const execFileAsync = promisify(execFile);
 import type { INestApplication } from "@nestjs/common";
 import { Test, TestingModule } from "@nestjs/testing";
 import { PrismaPg } from "@prisma/adapter-pg";
-import { PrismaClient } from "@prisma/client";
+import { LegalSourceLifecycleStatus, PrismaClient } from "@prisma/client";
 import { AUTH_USER_ROLES } from "@lcsp/contracts/auth";
 import { AGENT_EXECUTION_STATES } from "@lcsp/contracts/assessment";
 import {
@@ -246,6 +246,9 @@ describe("WP8 Phase B: Server-issued Admission Control & Concurrency Slot (Postg
     const source = await prisma.legalSourceVersion.create({
       data: {
         version: `run-budget-src-${randomUUID()}`,
+        // Billing exercises a pinned preparation corpus, so its independent fixtures use history.
+        status: LegalSourceLifecycleStatus.SUPERSEDED,
+        activatedAt: new Date(),
         sourceManifest: {},
       },
     });
@@ -911,7 +914,13 @@ print("RESTART_OK")
     // How: Publish the actual CUSTOM_PROGRESS shape and inspect the persisted journal row by server event ID.
     // Invariant: Rejection evidence must remain bound to one preparation run and tool call.
     const source = await prisma.legalSourceVersion.create({
-      data: { version: `causation-${randomUUID()}`, sourceManifest: {} },
+      data: {
+        version: `causation-${randomUUID()}`,
+        // Billing exercises a pinned preparation corpus, so its independent fixtures use history.
+        status: LegalSourceLifecycleStatus.SUPERSEDED,
+        activatedAt: new Date(),
+        sourceManifest: {},
+      },
     });
     const preparationRunId = `prep-causation-${randomUUID()}`;
     const admissionId = randomUUID();
@@ -1461,7 +1470,13 @@ print("RESTART_OK")
         });
       }
       const source = await prisma.legalSourceVersion.create({
-        data: { version: randomUUID(), sourceManifest: {} },
+        data: {
+          version: randomUUID(),
+          // Billing exercises a pinned preparation corpus, so its independent fixtures use history.
+          status: LegalSourceLifecycleStatus.SUPERSEDED,
+          activatedAt: new Date(),
+          sourceManifest: {},
+        },
       });
       const run = await prisma.ruleSetPreparationRun.create({
         data: {
@@ -2411,6 +2426,9 @@ print("RESTART_OK")
     const source = await prisma.legalSourceVersion.create({
       data: {
         version: `sys-src-failclosed-${randomUUID()}`,
+        // Billing exercises a pinned preparation corpus, so its independent fixtures use history.
+        status: LegalSourceLifecycleStatus.SUPERSEDED,
+        activatedAt: new Date(),
         sourceManifest: {},
       },
     });
@@ -2480,7 +2498,13 @@ print("RESTART_OK")
 
     // 2. Seed a RuleSetPreparationRun with requestedBy: RULE_SET_PREPARATION_SYSTEM_ACTOR
     const source = await prisma.legalSourceVersion.create({
-      data: { version: `sys-src-approved-${randomUUID()}`, sourceManifest: {} },
+      data: {
+        version: `sys-src-approved-${randomUUID()}`,
+        // Billing exercises a pinned preparation corpus, so its independent fixtures use history.
+        status: LegalSourceLifecycleStatus.SUPERSEDED,
+        activatedAt: new Date(),
+        sourceManifest: {},
+      },
     });
     const prepRunId = `prep-sys-approved-${randomUUID()}`;
     await prisma.ruleSetPreparationRun.create({
@@ -2871,6 +2895,9 @@ print("RESTART_OK")
     const source = await prisma.legalSourceVersion.create({
       data: {
         version: `sys-src-worker-integ-${randomUUID()}`,
+        // Billing exercises a pinned preparation corpus, so its independent fixtures use history.
+        status: LegalSourceLifecycleStatus.SUPERSEDED,
+        activatedAt: new Date(),
         sourceManifest: {},
       },
     });
@@ -3341,6 +3368,9 @@ print(json.dumps(res))
     const source = await prisma.legalSourceVersion.create({
       data: {
         version: `sys-src-bnd-selected-${randomUUID()}`,
+        // Billing exercises a pinned preparation corpus, so its independent fixtures use history.
+        status: LegalSourceLifecycleStatus.SUPERSEDED,
+        activatedAt: new Date(),
         sourceManifest: {},
       },
     });
@@ -3477,6 +3507,9 @@ with patch("rule_set_preparation.selected_rule.resolve_agent_model", return_valu
     const source = await prisma.legalSourceVersion.create({
       data: {
         version: `sys-src-bnd-full-${randomUUID()}`,
+        // Billing exercises a pinned preparation corpus, so its independent fixtures use history.
+        status: LegalSourceLifecycleStatus.SUPERSEDED,
+        activatedAt: new Date(),
         sourceManifest: {},
       },
     });

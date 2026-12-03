@@ -23,7 +23,7 @@ const doc = (id: string, title: string, status: string, chunks: number) => ({
 const library = {
   versionId: "v1",
   version: "2024.Q4-VN",
-  sourceName: "National Legal Database",
+  // The active version label identifies the library in strict API payloads.
   activatedAt: "2024-12-25T00:00:00.000Z",
   documents: [
     doc("a", "Nghị định 147/2024/NĐ-CP", "EFFECTIVE", 154),
@@ -72,7 +72,8 @@ describe("Figma 25 Legal library", () => {
     assert.ok(banner, "version banner");
     assert.match(banner.textContent ?? "", /Active legal source version/);
     assert.match(banner.textContent ?? "", /2024\.Q4-VN/);
-    assert.match(banner.textContent ?? "", /National Legal Database/);
+    // The single legal library is identified by its version alone; no source name is shown.
+    assert.doesNotMatch(banner.textContent ?? "", /National Legal Database/);
     assert.ok(root.querySelector('input[type="search"]'), "search");
     assert.ok(
       root.querySelector('[aria-label="Filter by source effect status"]'),

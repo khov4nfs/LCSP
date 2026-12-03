@@ -24,7 +24,7 @@ class StagingRuleSetPreparationSourceContractTest(unittest.TestCase):
         self.version = {
             "id": str(UUID(int=1)),
             "status": "DRAFT",
-            "source": {"id": str(UUID(int=2))},
+            # The HTTP detail identifies the library version directly after parent retirement.
             "index": {"status": "VALID", "contentHash": "sha256:" + "a" * 64},
         }
         self.document = {
@@ -65,6 +65,8 @@ class StagingRuleSetPreparationSourceContractTest(unittest.TestCase):
         report = staging.source_status_preflight(
             self.version, self.document, self.chunks, self.pin
         )
+        self.assertEqual(report["legalSourceVersionId"], self.version["id"])
+        self.assertNotIn("legalSourceId", report)
         self.assertEqual(report["preparationGate"], "PASS")
         self.assertEqual(report["sourceStatusProvenance"], "PRESENT")
         self.assertNotIn("fixture text", str(report))
