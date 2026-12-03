@@ -180,7 +180,8 @@ describe("resolveChunkReferenceContexts", () => {
       nodeType: N.CLAUSE,
       parentNodeId: "node-doc",
       structuralPath: "art-17::cl-1",
-      content: "1. Áp dụng theo quy định tại khoản 2 Điều 11 của Luật Trí tuệ nhân tạo.",
+      content:
+        "1. Áp dụng theo quy định tại khoản 2 Điều 11 của Luật Trí tuệ nhân tạo.",
     });
     const targetLawDoc = makeNode({
       nodeId: "node-law-doc",
@@ -199,7 +200,9 @@ describe("resolveChunkReferenceContexts", () => {
 
     const contexts = resolveChunkReferenceContexts({
       chunkIds: ["chunk-pt-a"],
-      chunkMappings: [{ chunkId: "chunk-pt-a", legalDocumentNodeId: "node-pt-a" }],
+      chunkMappings: [
+        { chunkId: "chunk-pt-a", legalDocumentNodeId: "node-pt-a" },
+      ],
       nodes: [docNode, ptNode, cl1Node, targetLawDoc, targetLawCl2],
       references: [
         {
