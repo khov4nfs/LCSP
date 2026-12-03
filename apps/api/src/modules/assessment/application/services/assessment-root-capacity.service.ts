@@ -361,7 +361,11 @@ export class AssessmentRootCapacityService {
                       AND dependency."assessmentId" = a."id"
                       AND dependency."assessmentRuleId" = member."assessmentRuleId"))))
           ), FALSE))
-        OR (r."executionState"::text = ${Executions.RUNNING} AND r."leaseExpiresAt" <= (now() AT TIME ZONE 'UTC')
+        -- Incarnation reconciliation clears both lease fields; SQL NULL must
+        -- not strand the existing human-wait recovery path.
+        OR (r."executionState"::text = ${Executions.RUNNING}
+          AND ((r."leaseToken" IS NULL AND r."leaseExpiresAt" IS NULL)
+            OR r."leaseExpiresAt" <= (now() AT TIME ZONE 'UTC'))
           AND (a."lifecycleState"::text = ${Lifecycles.WAITING_FOR_HUMAN}
             OR (a."lifecycleState"::text = ${Lifecycles.BLOCKED}
               AND a."blockerReason"::text = ${BLOCKER_REASONS.HUMAN_FACT_UNRESOLVABLE}

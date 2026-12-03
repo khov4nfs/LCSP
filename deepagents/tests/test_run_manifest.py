@@ -76,3 +76,14 @@ def test_journal_reconciliation_requires_same_run_and_authoritative_complete_sou
         reconcile_usage(manifest, {**journal, "runId": "other"})
     with pytest.raises(ValueError, match="NOT_RECONCILED"):
         reconcile_usage(manifest, {**journal, "accountingState": "PARTIAL"})
+
+
+def test_runtime_manifest_hashes_loaded_bundle_not_legacy_metadata(tmp_path, monkeypatch):
+    from dataclasses import replace
+    from runtime_instruction_bundle import instruction_content_digest, production_runtime_bundle
+
+    bundle = production_runtime_bundle()
+    stale = replace(bundle, english_bundle_sha256="")
+    monkeypatch.setattr("runtime_instruction_bundle.production_runtime_bundle", lambda: stale)
+    manifest = make_manifest(tmp_path)
+    assert manifest["instructionBundle"]["enRuntimeBundleDigest"] == instruction_content_digest(stale)

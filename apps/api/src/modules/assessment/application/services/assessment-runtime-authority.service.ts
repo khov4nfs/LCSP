@@ -377,8 +377,10 @@ export class AssessmentRuntimeAuthority {
         (row.lifecycleState === ASSESSMENT_LIFECYCLE_STATES.WAITING_FOR_HUMAN ||
           blockedHumanWait) &&
         row.executionState === AGENT_EXECUTION_STATES.RUNNING &&
-        row.leaseExpiresAt !== null &&
-        row.leaseExpiresAt <= new Date();
+        // Incarnation reconciliation clears both lease fields. Treat that fenced
+        // state like expiry, without accepting a partly malformed lease.
+        ((row.leaseToken === null && row.leaseExpiresAt === null) ||
+          (row.leaseExpiresAt !== null && row.leaseExpiresAt <= new Date()));
       const reviewableLifecycle =
         row.lifecycleState === ASSESSMENT_LIFECYCLE_STATES.WAITING_FOR_HUMAN ||
         blockedHumanWait;
