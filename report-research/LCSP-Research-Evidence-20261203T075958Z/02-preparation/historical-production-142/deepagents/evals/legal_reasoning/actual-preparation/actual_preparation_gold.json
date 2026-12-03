@@ -1,0 +1,78 @@
+{
+  "evaluationTarget": "RULE_SET_PREPARATION_OUTPUT",
+  "legalSourceVersionId": "142-2026-ND-CP@pdf-sha256:b2f71e9b86a878e4e91e0f59478b893f98a7db853112de66f3a7c58cbf392e18",
+  "goldApprovalStatus": "UNREVIEWED_CANDIDATE",
+  "goldReviewerRevision": null,
+  "normativeClaims": [
+    {
+      "goldClaimId": "gold-prep-001",
+      "claimId": "prep-actual-claim-001",
+      "subject": "Nhà cung cấp hệ thống trí tuệ nhân tạo",
+      "predicate": "Lập hồ sơ phân loại rủi ro đối với hệ thống AI có rủi ro cao và rủi ro trung bình trước khi đưa hệ thống vào sử dụng",
+      "targetObligation": "Lập hồ sơ phân loại rủi ro trước khi đưa hệ thống vào sử dụng",
+      "sourceNodeIds": [
+        "c1-12-2222222222222222222222222222222222222222222222222222222222"
+      ]
+    },
+    {
+      "goldClaimId": "gold-prep-002",
+      "claimId": "prep-actual-claim-002",
+      "subject": "Nhà cung cấp hệ thống trí tuệ nhân tạo",
+      "predicate": "Bảo đảm hồ sơ phân loại rủi ro có thông tin nhận diện hệ thống: tên, phiên bản, mã định danh, tên, địa chỉ và thông tin liên hệ của nhà cung cấp",
+      "targetObligation": "Thông tin nhận diện hệ thống trong hồ sơ phân loại",
+      "sourceNodeIds": [
+        "p2a-12-444444444444444444444444444444444444444444444444444444444"
+      ]
+    },
+    {
+      "goldClaimId": "gold-prep-003",
+      "claimId": "prep-actual-claim-003",
+      "subject": "Nhà cung cấp hệ thống trí tuệ nhân tạo",
+      "predicate": "Bảo đảm hồ sơ phân loại rủi ro có nội dung quản lý rủi ro, tóm tắt biện pháp quản lý rủi ro, bảo đảm an toàn và tính minh bạch của hệ thống",
+      "targetObligation": "Hồ sơ phân loại rủi ro có nội dung quản lý rủi ro",
+      "sourceNodeIds": [
+        "p2d-12-555555555555555555555555555555555555555555555555555555555"
+      ]
+    },
+    {
+      "goldClaimId": "gold-prep-004",
+      "claimId": "prep-actual-claim-004",
+      "subject": "Nhà cung cấp và bên triển khai hệ thống trí tuệ nhân tạo",
+      "predicate": "Thông báo, đánh dấu kỹ thuật và gắn nhãn hiển thị đối với hệ thống AI và nội dung do hệ thống tạo ra",
+      "targetObligation": "Thông báo, đánh dấu kỹ thuật và gắn nhãn hiển thị",
+      "sourceNodeIds": [
+        "p2a-16-888888888888888888888888888888888888888888888888888888888"
+      ]
+    },
+    {
+      "goldClaimId": "gold-prep-005",
+      "claimId": "prep-actual-claim-005",
+      "subject": "Nhà cung cấp và bên triển khai hệ thống trí tuệ nhân tạo",
+      "predicate": "Cung cấp thông tin về mục đích sử dụng, phạm vi áp dụng, điều kiện sử dụng và các hạn chế của hệ thống AI",
+      "targetObligation": "Cung cấp thông tin về mục đích, phạm vi, điều kiện và hạn chế của hệ thống",
+      "sourceNodeIds": [
+        "p2b-16-999999999999999999999999999999999999999999999999999999999"
+      ]
+    },
+    {
+      "goldClaimId": "gold-prep-006",
+      "claimId": "prep-actual-claim-006",
+      "subject": "Nhà cung cấp hệ thống trí tuệ nhân tạo",
+      "predicate": "Bảo đảm dấu hiệu nhận diện được bằng máy đọc khi đánh dấu bằng cách tích hợp dấu hiệu nhận biết vào cấu trúc tệp tin hoặc dữ liệu nội dung",
+      "targetObligation": "Đánh dấu bằng cách tích hợp vào cấu trúc tệp tin hoặc dữ liệu nội dung",
+      "sourceNodeIds": [
+        "p2a-17-ccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      ]
+    },
+    {
+      "goldClaimId": "gold-prep-007",
+      "claimId": "prep-actual-claim-007",
+      "subject": "Nhà cung cấp hệ thống trí tuệ nhân tạo tạo ra nội dung",
+      "predicate": "Bảo đảm chức năng đánh dấu kỹ thuật được duy trì trong quá trình tạo, xuất và cung cấp nội dung",
+      "targetObligation": "Duy trì chức năng đánh dấu kỹ thuật cho nội dung do AI tạo ra",
+      "sourceNodeIds": [
+        "c4-17-dddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+      ]
+    }
+  ]
+}

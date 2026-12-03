@@ -58,7 +58,7 @@ export function LegalRuleCatalogBatch({
 }: {
   batchId: string;
   expectedCatalogId?: string;
-  onInspect: (id: string) => void;
+  onInspect: (ruleId: string, resultId: string) => void;
   onBatch: (id: string) => void;
 }) {
   const query = usePreparationRuleBatch(batchId);
@@ -175,7 +175,8 @@ export function LegalRuleCatalogBatch({
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => onInspect(item.ruleId)}
+                  // The batch row links to its exact attempt, including failed and cancelled revisions.
+                  onClick={() => onInspect(item.ruleId, item.resultId)}
                 >
                   {t("viewResult")}
                 </Button>

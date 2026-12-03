@@ -1723,6 +1723,99 @@ integration(
       }
     });
 
+    it("settles only the fenced selected audit whose current physical slot is already released", async () => {
+      const released = await enqueueHumanReview({ selected: true });
+      const running = await enqueueHumanReview({
+        selected: true,
+        answered: true,
+      });
+      for (const fixture of [released, running]) {
+        const { assessmentId, runId } = fixture.reservation;
+        await first.assessment.update({
+          where: { id: assessmentId },
+          data: { lifecycleState: AssessmentLifecycleState.ACTIVE },
+        });
+        await first.assessmentRuntime.update({
+          where: { assessmentId },
+          data: {
+            executionState: AgentExecutionState.RUNNING,
+            leaseToken: null,
+            leaseExpiresAt: null,
+          },
+        });
+        await first.assessmentCase.update({
+          where: { assessmentId },
+          data: { auditRequestRevision: 1 },
+        });
+        await first.assessmentRuleAuditRequest.update({
+          where: { requestId: fixture.auditRequestId! },
+          data: { status: RULE_AUDIT_STATUSES.RUNNING },
+        });
+        await first.assessmentRuntimeTurn.update({
+          where: { id: fixture.turnId },
+          data: {
+            state: AssessmentRuntimeControlState.RUNNING,
+            contextJson: { ...fixture.contextJson, runtimeRunId: runId },
+          },
+        });
+        await first.assessmentRootExecutionSlot.create({
+          data: {
+            assessmentId,
+            runId,
+            incarnationId,
+            commandId: (
+              await first.assessmentRootAdmissionRequest.findFirstOrThrow({
+                where: { assessmentId },
+                orderBy: { requestedAt: "desc" },
+              })
+            ).commandId,
+            requestedAt: new Date(),
+            startedAt: new Date(),
+            releasedAt: fixture === released ? new Date() : null,
+          },
+        });
+      }
+
+      await report(b, {
+        hostId: host,
+        incarnationId,
+        liveRunIds: [running.reservation.runId],
+        metrics: metrics(1),
+      });
+
+      const after = await first.assessmentRuntime.findUniqueOrThrow({
+        where: { assessmentId: released.reservation.assessmentId },
+      });
+      expect(after.executionState).toBe(AgentExecutionState.FAILED);
+      expect(after.checkpointId).toBe(released.checkpointId);
+      expect(
+        (
+          await first.assessmentRuleAuditRequest.findUniqueOrThrow({
+            where: { requestId: released.auditRequestId! },
+          })
+        ).status,
+      ).toBe(RULE_AUDIT_STATUSES.FAILED);
+      expect(
+        (
+          await first.assessmentRuntimeTurn.findUniqueOrThrow({
+            where: { id: released.turnId },
+          })
+        ).state,
+      ).toBe(AssessmentRuntimeControlState.COMPLETED);
+      expect(
+        (
+          await first.assessmentRuleAuditRequest.findUniqueOrThrow({
+            where: { requestId: running.auditRequestId! },
+          })
+        ).status,
+      ).toBe(RULE_AUDIT_STATUSES.RUNNING);
+      expect(
+        await first.assessmentHumanRequest.count({
+          where: { assessmentId: released.reservation.assessmentId },
+        }),
+      ).toBe(1);
+    });
+
     it("recovers a lost release receipt using the consistent live-run snapshot", async () => {
       const one = await enqueue();
       await a.reserve(one);

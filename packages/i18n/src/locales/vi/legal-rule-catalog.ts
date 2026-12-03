@@ -76,10 +76,11 @@ export const viLegalRuleCatalog: LegalRuleCatalogMessages = {
   total: "Rule khớp bộ lọc",
   eligible: "Rule đủ điều kiện",
   confirm: "Xác nhận preparation",
-  confirmCount: "Số rule chính xác sẽ chuẩn bị",
+  confirmCount: "Số quy tắc đã chọn",
   confirmScope: "Phạm vi lựa chọn đã lưu",
+  // Batch confirmation explains revision history and shared in-flight work.
   confirmDescription:
-    "Bộ kết quả gồm đúng các ID canonical và input đã ghim này. Kết quả thành công có input giống nhau được dùng lại; chọn Phân tích lại để tạo revision mới.",
+    "Các quy tắc đã chọn sẽ được chuẩn bị thành phiên bản mới. Kết quả cũ vẫn có trong lịch sử. Nếu một quy tắc đang được xử lý với cùng đầu vào, hệ thống sẽ dùng lượt chạy đó.",
   cancel: "Hủy",
   error:
     "Yêu cầu thất bại. Tải lại catalog và thử lại; lựa chọn đã cũ cần được bỏ chọn và chọn lại.",

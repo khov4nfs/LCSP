@@ -622,6 +622,75 @@ export class AssessmentRootCapacityService {
   }
 
   /**
+   * Business purpose: Make an abandoned selected audit eligible for the owner's existing retry action.
+   * Business rules:
+   * - Require the current turn, exact selected request and a started, released physical slot. Both lease fields must be cleared and no replacement slot may exist.
+   * - Keep the ACTIVE assessment, accepted decisions, human answers and checkpoint intact.
+   * Execution flow:
+   * 1. Under the capacity lock, lock eligible runtime rows and skip concurrent runtime writers.
+   * 2. Mark the runtime and selected request failed, close the interrupted turn and retire the old admission.
+   * Failure cases:
+   * - A missing, live or mismatched slot leaves the assessment unchanged. A transaction failure rolls back the settlement.
+   * Side effects:
+   * - Updates runtime bookkeeping only. A new Root command requires an explicit owner retry.
+   */
+  private async settleAbandonedSelectedAudits(tx: Prisma.TransactionClient) {
+    // The released slot proves quiescence. A cleared or expired lease alone cannot prove that a worker exited.
+    await tx.$executeRaw`
+      WITH abandoned AS (
+        SELECT r."assessmentId", r."currentAuditRequestId" AS "requestId",
+          t.id AS "turnId", s."commandId", s."releasedAt"
+        FROM "AssessmentRuntime" r
+        JOIN "Assessment" a ON a.id = r."assessmentId"
+        JOIN "AssessmentCase" c ON c."assessmentId" = r."assessmentId"
+        JOIN "AssessmentRuleAuditRequest" audit
+          ON audit."requestId" = r."currentAuditRequestId"
+          AND audit."assessmentId" = r."assessmentId"
+          AND audit."requestRevision" = c."auditRequestRevision"
+        JOIN "AssessmentRuntimeTurn" t ON t.id = r."currentExecutionId"::text
+          AND t."assessmentId" = r."assessmentId" AND t."threadId" = r."threadId"::text
+          AND t."contextJson"->>'auditRequestId' = audit."requestId"::text
+        JOIN "AssessmentRootExecutionSlot" s
+          ON s."runId"::text = t."contextJson"->>'runtimeRunId'
+          AND s."assessmentId" = r."assessmentId"
+        JOIN "AssessmentRootAdmissionRequest" previous ON previous."commandId" = s."commandId"
+          AND previous."assessmentId" = r."assessmentId" AND previous."completedAt" IS NULL
+        WHERE a."lifecycleState"::text = ${Lifecycles.ACTIVE}
+          AND c."auditMode"::text = ${ASSESSMENT_AUDIT_MODES.CUSTOMER_SELECTED}
+          AND audit.status::text = ${RULE_AUDIT_STATUSES.RUNNING}
+          AND r."executionState"::text = ${Executions.RUNNING}
+          AND r."leaseToken" IS NULL AND r."leaseExpiresAt" IS NULL
+          AND t.boundary = ${ASSESSMENT_ROOT_BOUNDARY} AND t.state::text = ${Controls.running}
+          AND s."startedAt" IS NOT NULL AND s."releasedAt" IS NOT NULL
+          AND NOT EXISTS (
+            SELECT 1 FROM "AssessmentRootExecutionSlot" live
+            WHERE live."assessmentId" = r."assessmentId" AND live."releasedAt" IS NULL
+          )
+          AND NOT EXISTS (
+            SELECT 1 FROM "AssessmentRootAdmissionRequest" newer
+            WHERE newer."assessmentId" = r."assessmentId" AND newer."completedAt" IS NULL
+              AND newer."requestedAt" > previous."requestedAt"
+          )
+        FOR UPDATE OF r SKIP LOCKED
+      ), failed AS (
+        UPDATE "AssessmentRuntime" r SET "executionState" = ${Executions.FAILED}::"AgentExecutionState",
+          "updatedAt" = clock_timestamp()
+        FROM abandoned x WHERE r."assessmentId" = x."assessmentId"
+        RETURNING x."requestId", x."turnId", x."commandId", x."releasedAt"
+      ), closed_turns AS (
+        -- Preserve the turn timestamp: native checkpoint recovery uses it as a provenance bound.
+        UPDATE "AssessmentRuntimeTurn" t SET state = ${Controls.completed}::"AssessmentRuntimeControlState"
+        FROM failed f WHERE t.id = f."turnId"
+      ), retired AS (
+        UPDATE "AssessmentRootAdmissionRequest" a SET "completedAt" = f."releasedAt"
+        FROM failed f WHERE a."commandId" = f."commandId" AND a."completedAt" IS NULL
+      )
+      UPDATE "AssessmentRuleAuditRequest" audit SET status = ${RULE_AUDIT_STATUSES.FAILED}::"AssessmentRuleAuditStatus"
+      FROM failed f WHERE audit."requestId" = f."requestId"
+    `;
+  }
+
+  /**
    * Business purpose: Settle physical admission intent only after proven native quiescence.
    * Business rules:
    * - Settled commands, including an acknowledged failed Root outcome, are consumed; unsettled crashes retain broker retry.
@@ -788,7 +857,7 @@ export class AssessmentRootCapacityService {
    * Failure cases:
    * - Stale owner/out-of-order report or DB errors reject; no live Root is cancelled or freed by a timer.
    * Side effects:
-   * - Updates operational measurements/ceiling/history and releases only proven quiescent reservations.
+   * - Updates operational measurements and releases only proven quiescent reservations. Settles fenced selected audits without dispatching a retry.
    */
   async report(input: z.infer<typeof rootCapacityReportSchema>) {
     return this.prisma.$transaction(
@@ -813,6 +882,7 @@ export class AssessmentRootCapacityService {
           });
         }
         const recovered = await this.reconcile(tx, input.liveRunIds);
+        await this.settleAbandonedSelectedAudits(tx);
         const policy = rootCapacityPolicySchema.parse(row.policy);
         const database = await this.measurements(tx, input.metrics);
         const now = new Date();

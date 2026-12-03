@@ -1,0 +1,563 @@
+{
+  "local134": [
+    {
+      "locator": "art-7::cl-1",
+      "sourceChunks": [
+        "4fbafeb5-7dda-41f7-898d-e508a2be366b::nghi-dinh-134::art-7::cl-1"
+      ],
+      "selectedAttempts": [
+        {
+          "preparationRunId": "921e645f-7d42-4afb-8746-5dac015bae7f",
+          "resultId": "02904c8f-5cd4-4f91-aad8-e5f6e4515484",
+          "inputFingerprint": "7328d5fc976d0640fdb697ebebee5b80a1aac31bcbd03203fa1d2a1d80266fa2",
+          "selectionLocator": "art-7::cl-1",
+          "sourceRefs": [
+            {
+              "documentId": "nghi-dinh-134",
+              "locator": "art-7::cl-1",
+              "chunkId": "4fbafeb5-7dda-41f7-898d-e508a2be366b::nghi-dinh-134::art-7::cl-1",
+              "contentSha256": "sha256:b2014fc5d8c45ec79aedab1945f5050879c43df0894f0f7b536e282941b81d60"
+            }
+          ],
+          "terminalState": "FAILED",
+          "failureCode": "SELECTED_RULE_PREPARATION_FAILED",
+          "hasStoredOutput": false,
+          "outputRequirementCount": null,
+          "outputRuleCount": null,
+          "accountingMethod": "RECORDED_INPUT_AND_OUTPUT; locator parsed from persisted target title"
+        },
+        {
+          "preparationRunId": "c21b2d3a-081d-42a8-86d7-6f639c41ca0f",
+          "resultId": "65d076b8-d05a-4e9c-9de9-251994f9f8c3",
+          "inputFingerprint": "7328d5fc976d0640fdb697ebebee5b80a1aac31bcbd03203fa1d2a1d80266fa2",
+          "selectionLocator": "art-7::cl-1",
+          "sourceRefs": [
+            {
+              "documentId": "nghi-dinh-134",
+              "locator": "art-7::cl-1",
+              "chunkId": "4fbafeb5-7dda-41f7-898d-e508a2be366b::nghi-dinh-134::art-7::cl-1",
+              "contentSha256": "sha256:b2014fc5d8c45ec79aedab1945f5050879c43df0894f0f7b536e282941b81d60"
+            }
+          ],
+          "terminalState": "FAILED",
+          "failureCode": "LEGAL_RULE_SCOPE_REVIEW_REQUIRED",
+          "hasStoredOutput": false,
+          "outputRequirementCount": null,
+          "outputRuleCount": null,
+          "accountingMethod": "RECORDED_INPUT_AND_OUTPUT; locator parsed from persisted target title"
+        },
+        {
+          "preparationRunId": "4ede1156-496b-4406-a1f2-63e222e83555",
+          "resultId": "8e3737c0-74a8-4d73-8624-98acd2ab07ef",
+          "inputFingerprint": "7328d5fc976d0640fdb697ebebee5b80a1aac31bcbd03203fa1d2a1d80266fa2",
+          "selectionLocator": "art-7::cl-1",
+          "sourceRefs": [
+            {
+              "documentId": "nghi-dinh-134",
+              "locator": "art-7::cl-1",
+              "chunkId": "4fbafeb5-7dda-41f7-898d-e508a2be366b::nghi-dinh-134::art-7::cl-1",
+              "contentSha256": "sha256:b2014fc5d8c45ec79aedab1945f5050879c43df0894f0f7b536e282941b81d60"
+            }
+          ],
+          "terminalState": "FAILED",
+          "failureCode": "SELECTED_RULE_PREPARATION_FAILED",
+          "hasStoredOutput": false,
+          "outputRequirementCount": null,
+          "outputRuleCount": null,
+          "accountingMethod": "RECORDED_INPUT_AND_OUTPUT; locator parsed from persisted target title"
+        },
+        {
+          "preparationRunId": "db654c87-bb06-45db-b7b9-b9037aaaa1f9",
+          "resultId": "d5618c6d-323c-48c2-b980-fc74bea1cdcd",
+          "inputFingerprint": "7328d5fc976d0640fdb697ebebee5b80a1aac31bcbd03203fa1d2a1d80266fa2",
+          "selectionLocator": "art-7::cl-1",
+          "sourceRefs": [
+            {
+              "documentId": "nghi-dinh-134",
+              "locator": "art-7::cl-1",
+              "chunkId": "4fbafeb5-7dda-41f7-898d-e508a2be366b::nghi-dinh-134::art-7::cl-1",
+              "contentSha256": "sha256:b2014fc5d8c45ec79aedab1945f5050879c43df0894f0f7b536e282941b81d60"
+            }
+          ],
+          "terminalState": "SUCCEEDED",
+          "failureCode": null,
+          "hasStoredOutput": true,
+          "outputRequirementCount": 1,
+          "outputRuleCount": 0,
+          "accountingMethod": "RECORDED_INPUT_AND_OUTPUT; locator parsed from persisted target title"
+        },
+        {
+          "preparationRunId": "2ab60d56-80c4-4c4e-ae61-776205c20a5a",
+          "resultId": "ef3bb91c-90bf-49ba-a2bb-e34046bd86a8",
+          "inputFingerprint": "7328d5fc976d0640fdb697ebebee5b80a1aac31bcbd03203fa1d2a1d80266fa2",
+          "selectionLocator": "art-7::cl-1",
+          "sourceRefs": [
+            {
+              "documentId": "nghi-dinh-134",
+              "locator": "art-7::cl-1",
+              "chunkId": "4fbafeb5-7dda-41f7-898d-e508a2be366b::nghi-dinh-134::art-7::cl-1",
+              "contentSha256": "sha256:b2014fc5d8c45ec79aedab1945f5050879c43df0894f0f7b536e282941b81d60"
+            }
+          ],
+          "terminalState": "SUCCEEDED",
+          "failureCode": null,
+          "hasStoredOutput": true,
+          "outputRequirementCount": 1,
+          "outputRuleCount": 1,
+          "accountingMethod": "RECORDED_INPUT_AND_OUTPUT; locator parsed from persisted target title"
+        }
+      ],
+      "status": "AVAILABLE"
+    },
+    {
+      "locator": "art-7::cl-2::pt-b",
+      "sourceChunks": [
+        "4fbafeb5-7dda-41f7-898d-e508a2be366b::nghi-dinh-134::art-7::cl-2::pt-b"
+      ],
+      "selectedAttempts": [
+        {
+          "preparationRunId": "0e4393c5-873f-4aa5-bcaf-e620adf69af2",
+          "resultId": "3bbf38e1-620c-4843-bdc1-300e505782df",
+          "inputFingerprint": "a3802f6ad8a765d72e7e060722e3a1012da43e9eff3fa20d1adf24f94fdbafd8",
+          "selectionLocator": "art-7::cl-2::pt-b",
+          "sourceRefs": [
+            {
+              "documentId": "nghi-dinh-134",
+              "locator": "art-7::cl-2::pt-b",
+              "chunkId": "4fbafeb5-7dda-41f7-898d-e508a2be366b::nghi-dinh-134::art-7::cl-2::pt-b",
+              "contentSha256": "sha256:2fcb72f8cf2f8578ba7b1c7923db7cf3d24b8ce589138edaf75241f54569bf41"
+            }
+          ],
+          "terminalState": "SUCCEEDED",
+          "failureCode": null,
+          "hasStoredOutput": true,
+          "outputRequirementCount": 1,
+          "outputRuleCount": 1,
+          "accountingMethod": "RECORDED_INPUT_AND_OUTPUT; locator parsed from persisted target title"
+        },
+        {
+          "preparationRunId": "fa517164-72ea-4771-9475-96c6b905dfdc",
+          "resultId": "5eea5c5c-d98e-4dd6-a17b-2c25e044a757",
+          "inputFingerprint": "a3802f6ad8a765d72e7e060722e3a1012da43e9eff3fa20d1adf24f94fdbafd8",
+          "selectionLocator": "art-7::cl-2::pt-b",
+          "sourceRefs": [
+            {
+              "documentId": "nghi-dinh-134",
+              "locator": "art-7::cl-2::pt-b",
+              "chunkId": "4fbafeb5-7dda-41f7-898d-e508a2be366b::nghi-dinh-134::art-7::cl-2::pt-b",
+              "contentSha256": "sha256:2fcb72f8cf2f8578ba7b1c7923db7cf3d24b8ce589138edaf75241f54569bf41"
+            }
+          ],
+          "terminalState": "FAILED",
+          "failureCode": "SELECTED_RULE_PREPARATION_FAILED",
+          "hasStoredOutput": false,
+          "outputRequirementCount": null,
+          "outputRuleCount": null,
+          "accountingMethod": "RECORDED_INPUT_AND_OUTPUT; locator parsed from persisted target title"
+        }
+      ],
+      "status": "AVAILABLE"
+    },
+    {
+      "locator": "art-7::cl-2::pt-c",
+      "sourceChunks": [
+        "4fbafeb5-7dda-41f7-898d-e508a2be366b::nghi-dinh-134::art-7::cl-2::pt-c"
+      ],
+      "selectedAttempts": [
+        {
+          "preparationRunId": "ce425b4c-4524-4cfb-916d-cfb24fc499d0",
+          "resultId": "300bbfe9-a5ca-4f0e-b0ab-ef50e141da9a",
+          "inputFingerprint": "6d5e36b22bfb27a541ae269c21a0c4dddeef9fa8f3293bf9638a0330d5943e7a",
+          "selectionLocator": "art-7::cl-2::pt-c",
+          "sourceRefs": [
+            {
+              "documentId": "nghi-dinh-134",
+              "locator": "art-7::cl-2::pt-c",
+              "chunkId": "4fbafeb5-7dda-41f7-898d-e508a2be366b::nghi-dinh-134::art-7::cl-2::pt-c",
+              "contentSha256": "sha256:2fb0cdd0bb87a744880c6c1f90021fc317da5b8e264eb149d35de430ec8248bd"
+            }
+          ],
+          "terminalState": "FAILED",
+          "failureCode": "SELECTED_RULE_PREPARATION_FAILED",
+          "hasStoredOutput": false,
+          "outputRequirementCount": null,
+          "outputRuleCount": null,
+          "accountingMethod": "RECORDED_INPUT_AND_OUTPUT; locator parsed from persisted target title"
+        },
+        {
+          "preparationRunId": "1ec0545c-461e-412f-90dc-01d0d2f3b87a",
+          "resultId": "e5d1a02c-8b35-48ad-86dc-77d912916944",
+          "inputFingerprint": "6d5e36b22bfb27a541ae269c21a0c4dddeef9fa8f3293bf9638a0330d5943e7a",
+          "selectionLocator": "art-7::cl-2::pt-c",
+          "sourceRefs": [
+            {
+              "documentId": "nghi-dinh-134",
+              "locator": "art-7::cl-2::pt-c",
+              "chunkId": "4fbafeb5-7dda-41f7-898d-e508a2be366b::nghi-dinh-134::art-7::cl-2::pt-c",
+              "contentSha256": "sha256:2fb0cdd0bb87a744880c6c1f90021fc317da5b8e264eb149d35de430ec8248bd"
+            }
+          ],
+          "terminalState": "SUCCEEDED",
+          "failureCode": null,
+          "hasStoredOutput": true,
+          "outputRequirementCount": 1,
+          "outputRuleCount": 1,
+          "accountingMethod": "RECORDED_INPUT_AND_OUTPUT; locator parsed from persisted target title"
+        }
+      ],
+      "status": "AVAILABLE"
+    },
+    {
+      "locator": "art-7::cl-2::pt-d",
+      "sourceChunks": [
+        "4fbafeb5-7dda-41f7-898d-e508a2be366b::nghi-dinh-134::art-7::cl-2::pt-d"
+      ],
+      "selectedAttempts": [
+        {
+          "preparationRunId": "d3eadea1-f104-47ee-9094-0d4862d86815",
+          "resultId": "89a5447f-93fa-464d-b308-d318fc5fad0e",
+          "inputFingerprint": "ba1f613af8018c1bd7b0e3435d3773f246a7b5960c97f7b6dffffd0cd4dfe772",
+          "selectionLocator": "art-7::cl-2::pt-d",
+          "sourceRefs": [
+            {
+              "documentId": "nghi-dinh-134",
+              "locator": "art-7::cl-2::pt-d",
+              "chunkId": "4fbafeb5-7dda-41f7-898d-e508a2be366b::nghi-dinh-134::art-7::cl-2::pt-d",
+              "contentSha256": "sha256:e6ddbd149b54731eead1e0b4b5d11b60c06bd789aa0b55e4e7afe47900a81959"
+            }
+          ],
+          "terminalState": "FAILED",
+          "failureCode": "SELECTED_RULE_PREPARATION_FAILED",
+          "hasStoredOutput": false,
+          "outputRequirementCount": null,
+          "outputRuleCount": null,
+          "accountingMethod": "RECORDED_INPUT_AND_OUTPUT; locator parsed from persisted target title"
+        },
+        {
+          "preparationRunId": "55058f70-6a9b-43e6-b96a-6fbbb488355a",
+          "resultId": "97d735d0-79d0-4f4c-b0fa-8ccae6cf3ab8",
+          "inputFingerprint": "ba1f613af8018c1bd7b0e3435d3773f246a7b5960c97f7b6dffffd0cd4dfe772",
+          "selectionLocator": "art-7::cl-2::pt-d",
+          "sourceRefs": [
+            {
+              "documentId": "nghi-dinh-134",
+              "locator": "art-7::cl-2::pt-d",
+              "chunkId": "4fbafeb5-7dda-41f7-898d-e508a2be366b::nghi-dinh-134::art-7::cl-2::pt-d",
+              "contentSha256": "sha256:e6ddbd149b54731eead1e0b4b5d11b60c06bd789aa0b55e4e7afe47900a81959"
+            }
+          ],
+          "terminalState": "SUCCEEDED",
+          "failureCode": null,
+          "hasStoredOutput": true,
+          "outputRequirementCount": 1,
+          "outputRuleCount": 1,
+          "accountingMethod": "RECORDED_INPUT_AND_OUTPUT; locator parsed from persisted target title"
+        }
+      ],
+      "status": "AVAILABLE"
+    },
+    {
+      "locator": "art-7::cl-3",
+      "sourceChunks": [
+        "4fbafeb5-7dda-41f7-898d-e508a2be366b::nghi-dinh-134::art-7::cl-3"
+      ],
+      "selectedAttempts": [
+        {
+          "preparationRunId": "cfc4d771-970a-4b2a-b4f9-ba89b9732930",
+          "resultId": "00854c4e-1909-486c-a04a-84011f79bd4c",
+          "inputFingerprint": "5321796781603ceacd8f02c25e35fd192114e91af5480f31236ccbcb8acdf647",
+          "selectionLocator": "art-7::cl-3",
+          "sourceRefs": [
+            {
+              "documentId": "nghi-dinh-134",
+              "locator": "art-7::cl-3",
+              "chunkId": "4fbafeb5-7dda-41f7-898d-e508a2be366b::nghi-dinh-134::art-7::cl-3",
+              "contentSha256": "sha256:8b182ec8b0969ed33dbad5be48c37340a6b409dcb1c74224b1ba86d6e10d17bb"
+            }
+          ],
+          "terminalState": "SUCCEEDED",
+          "failureCode": null,
+          "hasStoredOutput": true,
+          "outputRequirementCount": 1,
+          "outputRuleCount": 1,
+          "accountingMethod": "RECORDED_INPUT_AND_OUTPUT; locator parsed from persisted target title"
+        },
+        {
+          "preparationRunId": "7021280d-160d-4052-a925-7c532e9a78df",
+          "resultId": "a313a5a4-7f78-455d-ab31-d7e94666496a",
+          "inputFingerprint": "5321796781603ceacd8f02c25e35fd192114e91af5480f31236ccbcb8acdf647",
+          "selectionLocator": "art-7::cl-3",
+          "sourceRefs": [
+            {
+              "documentId": "nghi-dinh-134",
+              "locator": "art-7::cl-3",
+              "chunkId": "4fbafeb5-7dda-41f7-898d-e508a2be366b::nghi-dinh-134::art-7::cl-3",
+              "contentSha256": "sha256:8b182ec8b0969ed33dbad5be48c37340a6b409dcb1c74224b1ba86d6e10d17bb"
+            }
+          ],
+          "terminalState": "FAILED",
+          "failureCode": "SELECTED_RULE_PREPARATION_FAILED",
+          "hasStoredOutput": false,
+          "outputRequirementCount": null,
+          "outputRuleCount": null,
+          "accountingMethod": "RECORDED_INPUT_AND_OUTPUT; locator parsed from persisted target title"
+        }
+      ],
+      "status": "AVAILABLE"
+    },
+    {
+      "locator": "art-7::cl-5",
+      "sourceChunks": [
+        "4fbafeb5-7dda-41f7-898d-e508a2be366b::nghi-dinh-134::art-7::cl-5"
+      ],
+      "selectedAttempts": [
+        {
+          "preparationRunId": "5d691f82-09a3-4127-9a5a-79d04199d056",
+          "resultId": "89cbabf5-5d85-46c4-8ca9-35e983c0eb1f",
+          "inputFingerprint": "1d2f5e1d2ce222c60506d3569d4968ee5108f05bd0bd20bf5a2ced1916958b5b",
+          "selectionLocator": "art-7::cl-5",
+          "sourceRefs": [
+            {
+              "documentId": "nghi-dinh-134",
+              "locator": "art-7::cl-5",
+              "chunkId": "4fbafeb5-7dda-41f7-898d-e508a2be366b::nghi-dinh-134::art-7::cl-5",
+              "contentSha256": "sha256:ab4658f74c956f2c72fb56983898f5378eabcc5f329139b9d9a2af37d276f82a"
+            }
+          ],
+          "terminalState": "FAILED",
+          "failureCode": "SELECTED_RULE_PREPARATION_FAILED",
+          "hasStoredOutput": false,
+          "outputRequirementCount": null,
+          "outputRuleCount": null,
+          "accountingMethod": "RECORDED_INPUT_AND_OUTPUT; locator parsed from persisted target title"
+        },
+        {
+          "preparationRunId": "b9170132-407f-4b72-8ed1-77d15f5cc79c",
+          "resultId": "c6aeeb18-4591-4d88-b38f-8d2808ab9697",
+          "inputFingerprint": "1d2f5e1d2ce222c60506d3569d4968ee5108f05bd0bd20bf5a2ced1916958b5b",
+          "selectionLocator": "art-7::cl-5",
+          "sourceRefs": [
+            {
+              "documentId": "nghi-dinh-134",
+              "locator": "art-7::cl-5",
+              "chunkId": "4fbafeb5-7dda-41f7-898d-e508a2be366b::nghi-dinh-134::art-7::cl-5",
+              "contentSha256": "sha256:ab4658f74c956f2c72fb56983898f5378eabcc5f329139b9d9a2af37d276f82a"
+            }
+          ],
+          "terminalState": "SUCCEEDED",
+          "failureCode": null,
+          "hasStoredOutput": true,
+          "outputRequirementCount": 1,
+          "outputRuleCount": 1,
+          "accountingMethod": "RECORDED_INPUT_AND_OUTPUT; locator parsed from persisted target title"
+        }
+      ],
+      "status": "AVAILABLE"
+    },
+    {
+      "locator": "art-4::cl-2",
+      "sourceChunks": [
+        "4fbafeb5-7dda-41f7-898d-e508a2be366b::nghi-dinh-134::art-4::cl-2"
+      ],
+      "selectedAttempts": [
+        {
+          "preparationRunId": "81725fe0-6cef-4d7e-844b-df489bfdffb1",
+          "resultId": "3e31c3df-7494-4c5a-a02c-cf8ca1544745",
+          "inputFingerprint": "5b826186109823710a909caf656907666a05236ce58b4013559914ee69977696",
+          "selectionLocator": "art-4::cl-2",
+          "sourceRefs": [
+            {
+              "documentId": "nghi-dinh-134",
+              "locator": "art-4::cl-2",
+              "chunkId": "4fbafeb5-7dda-41f7-898d-e508a2be366b::nghi-dinh-134::art-4::cl-2",
+              "contentSha256": "sha256:5f67851be8c5db003167eecf4db85844d094cc4881dbb976c957110f0d9906ee"
+            }
+          ],
+          "terminalState": "SUCCEEDED",
+          "failureCode": null,
+          "hasStoredOutput": true,
+          "outputRequirementCount": 1,
+          "outputRuleCount": 1,
+          "accountingMethod": "RECORDED_INPUT_AND_OUTPUT; locator parsed from persisted target title"
+        },
+        {
+          "preparationRunId": "242d6571-63f6-4ce8-995c-3f196d5a95b0",
+          "resultId": "ed47b1d1-e123-43d7-b83d-68e4c07dca92",
+          "inputFingerprint": "5b826186109823710a909caf656907666a05236ce58b4013559914ee69977696",
+          "selectionLocator": "art-4::cl-2",
+          "sourceRefs": [
+            {
+              "documentId": "nghi-dinh-134",
+              "locator": "art-4::cl-2",
+              "chunkId": "4fbafeb5-7dda-41f7-898d-e508a2be366b::nghi-dinh-134::art-4::cl-2",
+              "contentSha256": "sha256:5f67851be8c5db003167eecf4db85844d094cc4881dbb976c957110f0d9906ee"
+            }
+          ],
+          "terminalState": "FAILED",
+          "failureCode": "SELECTED_RULE_PREPARATION_FAILED",
+          "hasStoredOutput": false,
+          "outputRequirementCount": null,
+          "outputRuleCount": null,
+          "accountingMethod": "RECORDED_INPUT_AND_OUTPUT; locator parsed from persisted target title"
+        }
+      ],
+      "status": "AVAILABLE"
+    }
+  ],
+  "article7Clause1RecordedRationales": [
+    {
+      "preparationRunId": "921e645f-7d42-4afb-8746-5dac015bae7f",
+      "resultId": "02904c8f-5cd4-4f91-aad8-e5f6e4515484",
+      "inputFingerprint": "7328d5fc976d0640fdb697ebebee5b80a1aac31bcbd03203fa1d2a1d80266fa2",
+      "selectionLocator": "art-7::cl-1",
+      "sourceRefs": [
+        {
+          "documentId": "nghi-dinh-134",
+          "locator": "art-7::cl-1",
+          "chunkId": "4fbafeb5-7dda-41f7-898d-e508a2be366b::nghi-dinh-134::art-7::cl-1",
+          "contentSha256": "sha256:b2014fc5d8c45ec79aedab1945f5050879c43df0894f0f7b536e282941b81d60"
+        }
+      ],
+      "terminalState": "FAILED",
+      "failureCode": "SELECTED_RULE_PREPARATION_FAILED",
+      "hasStoredOutput": false,
+      "outputRequirementCount": null,
+      "outputRuleCount": null,
+      "accountingMethod": "RECORDED_INPUT_AND_OUTPUT; locator parsed from persisted target title",
+      "recordedRunFailureReason": "RUNTIME_ERROR",
+      "recordedAnalysis": null,
+      "recordedSemanticVerifier": null,
+      "generatedRuleIds": [],
+      "independentLegalAcceptance": "NOT_VERIFIED"
+    },
+    {
+      "preparationRunId": "c21b2d3a-081d-42a8-86d7-6f639c41ca0f",
+      "resultId": "65d076b8-d05a-4e9c-9de9-251994f9f8c3",
+      "inputFingerprint": "7328d5fc976d0640fdb697ebebee5b80a1aac31bcbd03203fa1d2a1d80266fa2",
+      "selectionLocator": "art-7::cl-1",
+      "sourceRefs": [
+        {
+          "documentId": "nghi-dinh-134",
+          "locator": "art-7::cl-1",
+          "chunkId": "4fbafeb5-7dda-41f7-898d-e508a2be366b::nghi-dinh-134::art-7::cl-1",
+          "contentSha256": "sha256:b2014fc5d8c45ec79aedab1945f5050879c43df0894f0f7b536e282941b81d60"
+        }
+      ],
+      "terminalState": "FAILED",
+      "failureCode": "LEGAL_RULE_SCOPE_REVIEW_REQUIRED",
+      "hasStoredOutput": false,
+      "outputRequirementCount": null,
+      "outputRuleCount": null,
+      "accountingMethod": "RECORDED_INPUT_AND_OUTPUT; locator parsed from persisted target title",
+      "recordedRunFailureReason": "RUNTIME_ERROR",
+      "recordedAnalysis": null,
+      "recordedSemanticVerifier": null,
+      "generatedRuleIds": [],
+      "independentLegalAcceptance": "NOT_VERIFIED"
+    },
+    {
+      "preparationRunId": "4ede1156-496b-4406-a1f2-63e222e83555",
+      "resultId": "8e3737c0-74a8-4d73-8624-98acd2ab07ef",
+      "inputFingerprint": "7328d5fc976d0640fdb697ebebee5b80a1aac31bcbd03203fa1d2a1d80266fa2",
+      "selectionLocator": "art-7::cl-1",
+      "sourceRefs": [
+        {
+          "documentId": "nghi-dinh-134",
+          "locator": "art-7::cl-1",
+          "chunkId": "4fbafeb5-7dda-41f7-898d-e508a2be366b::nghi-dinh-134::art-7::cl-1",
+          "contentSha256": "sha256:b2014fc5d8c45ec79aedab1945f5050879c43df0894f0f7b536e282941b81d60"
+        }
+      ],
+      "terminalState": "FAILED",
+      "failureCode": "SELECTED_RULE_PREPARATION_FAILED",
+      "hasStoredOutput": false,
+      "outputRequirementCount": null,
+      "outputRuleCount": null,
+      "accountingMethod": "RECORDED_INPUT_AND_OUTPUT; locator parsed from persisted target title",
+      "recordedRunFailureReason": "RUNTIME_ERROR",
+      "recordedAnalysis": null,
+      "recordedSemanticVerifier": null,
+      "generatedRuleIds": [],
+      "independentLegalAcceptance": "NOT_VERIFIED"
+    },
+    {
+      "preparationRunId": "db654c87-bb06-45db-b7b9-b9037aaaa1f9",
+      "resultId": "d5618c6d-323c-48c2-b980-fc74bea1cdcd",
+      "inputFingerprint": "7328d5fc976d0640fdb697ebebee5b80a1aac31bcbd03203fa1d2a1d80266fa2",
+      "selectionLocator": "art-7::cl-1",
+      "sourceRefs": [
+        {
+          "documentId": "nghi-dinh-134",
+          "locator": "art-7::cl-1",
+          "chunkId": "4fbafeb5-7dda-41f7-898d-e508a2be366b::nghi-dinh-134::art-7::cl-1",
+          "contentSha256": "sha256:b2014fc5d8c45ec79aedab1945f5050879c43df0894f0f7b536e282941b81d60"
+        }
+      ],
+      "terminalState": "SUCCEEDED",
+      "failureCode": null,
+      "hasStoredOutput": true,
+      "outputRequirementCount": 1,
+      "outputRuleCount": 0,
+      "accountingMethod": "RECORDED_INPUT_AND_OUTPUT; locator parsed from persisted target title",
+      "recordedRunFailureReason": null,
+      "recordedAnalysis": "Nguồn được cung cấp chỉ thiết lập một điều cấm: chủ thể không được lợi dụng hoặc chiếm đoạt hệ thống trí tuệ nhân tạo để thực hiện hành vi vi phạm pháp luật hoặc xâm phạm quyền, lợi ích hợp pháp của tổ chức, cá nhân. Đây là nghĩa vụ pháp lý có yếu tố mục đích (để thực hiện) và phụ thuộc vào việc hành vi đích thực sự vi phạm pháp luật hoặc xâm phạm quyền, lợi ích hợp pháp. Bản thân các dấu hiệu kỹ thuật như khả năng thực thi, đường dẫn gọi, quyền truy cập, sự kiện đáng ngờ hoặc việc thiếu kiểm soát không chứng minh được mục đích hay tính trái pháp luật của hành vi đích. Vì vậy không có hành vi kỹ thuật độc lập nào có thể được đánh giá chỉ bằng mã nguồn, cấu hình, kiểm thử hoặc hiện vật vận hành; yêu cầu được bảo lưu là NON_ASSESSABLE và không phát sinh AssessmentRule. Không có nguồn ghim nào khác để thiết lập nghĩa vụ kiểm soát, giám sát, ngăn chặn hoặc bảo vệ riêng. Ngữ cảnh pháp lý: điều khoản nằm dưới tiêu đề về các hành vi bị nghiêm cấm, nhưng tiêu đề không mở rộng nội dung điều cấm. Thiếu căn cứ: chưa có nguồn ghim về định nghĩa “lợi dụng”, “chiếm đoạt”, “hệ thống trí tuệ nhân tạo”, hành vi vi phạm pháp luật, hoặc quyền và lợi ích hợp pháp; việc thiếu các nguồn này không được dùng để suy diễn thêm nghĩa vụ kỹ thuật.",
+      "recordedSemanticVerifier": null,
+      "generatedRuleIds": [],
+      "independentLegalAcceptance": "NOT_VERIFIED"
+    },
+    {
+      "preparationRunId": "2ab60d56-80c4-4c4e-ae61-776205c20a5a",
+      "resultId": "ef3bb91c-90bf-49ba-a2bb-e34046bd86a8",
+      "inputFingerprint": "7328d5fc976d0640fdb697ebebee5b80a1aac31bcbd03203fa1d2a1d80266fa2",
+      "selectionLocator": "art-7::cl-1",
+      "sourceRefs": [
+        {
+          "documentId": "nghi-dinh-134",
+          "locator": "art-7::cl-1",
+          "chunkId": "4fbafeb5-7dda-41f7-898d-e508a2be366b::nghi-dinh-134::art-7::cl-1",
+          "contentSha256": "sha256:b2014fc5d8c45ec79aedab1945f5050879c43df0894f0f7b536e282941b81d60"
+        }
+      ],
+      "terminalState": "SUCCEEDED",
+      "failureCode": null,
+      "hasStoredOutput": true,
+      "outputRequirementCount": 1,
+      "outputRuleCount": 1,
+      "accountingMethod": "RECORDED_INPUT_AND_OUTPUT; locator parsed from persisted target title",
+      "recordedRunFailureReason": null,
+      "recordedAnalysis": "Ngữ cảnh pháp lý: Khoản 1 Điều 7 thiết lập một điều cấm trực tiếp đối với việc lợi dụng hoặc chiếm đoạt hệ thống trí tuệ nhân tạo nhằm thực hiện hành vi vi phạm pháp luật hoặc xâm phạm quyền, lợi ích hợp pháp của tổ chức, cá nhân. Nguồn không giới hạn điều cấm riêng cho nhà cung cấp, nhà triển khai hay chủ sở hữu; do đó actor được giữ ở mức tổng quát theo hành vi mà nguồn nêu. Có thể điều tra các dấu hiệu kỹ thuật về việc sử dụng hoặc kiểm soát hệ thống và tác động liên quan, nhưng mã nguồn, cấu hình, kiểm thử hoặc nhật ký không tự mình chứng minh mục đích, việc vi phạm pháp luật thực tế, hoặc việc xâm phạm quyền và lợi ích hợp pháp. Thiếu căn cứ: citation đã ghim không cung cấp lead-in, định nghĩa hoặc ngoại lệ để làm rõ thêm phạm vi actor hay các thuật ngữ nêu trên. Kết quả này không phải là kết luận về khả năng áp dụng hay tuân thủ đối với khách hàng.",
+      "recordedSemanticVerifier": {
+        "checks": [
+          {
+            "verdict": "GROUNDED",
+            "rationale": "Quy tắc chỉ điều tra dấu hiệu kỹ thuật của việc sử dụng hoặc kiểm soát hệ thống và tác động liên quan, phù hợp với hành vi bị cấm trong khoản 1; không tạo thêm nghĩa vụ kỹ thuật, không giả định mục đích hoặc kết luận vi phạm từ bằng chứng đơn lẻ.",
+            "sourceRefs": [
+              {
+                "locator": "art-7::cl-1",
+                "documentId": "nghi-dinh-134",
+                "contentSha256": "sha256:b2014fc5d8c45ec79aedab1945f5050879c43df0894f0f7b536e282941b81d60"
+              }
+            ],
+            "assessmentRuleId": "c43b6159-81a9-4ffe-89d7-b63b9ae5ccf4:ar-ai-misuse-or-appropriation-prohibition",
+            "legalRequirementId": "c43b6159-81a9-4ffe-89d7-b63b9ae5ccf4:src-496a20f4f4cc6f6349bee238a5c4010d8ea3c472db512b09f193c8dc7c1d0355"
+          }
+        ],
+        "status": "PASSED",
+        "verifier": "DEEP_AGENT_SEMANTIC_VALIDATOR"
+      },
+      "generatedRuleIds": [
+        "c43b6159-81a9-4ffe-89d7-b63b9ae5ccf4:ar-ai-misuse-or-appropriation-prohibition"
+      ],
+      "independentLegalAcceptance": "NOT_VERIFIED"
+    }
+  ],
+  "historical142": {
+    "locators": [
+      "art-12",
+      "art-16",
+      "art-17"
+    ],
+    "archive": "02-preparation/historical-production-142/",
+    "mode": "PRODUCTION_DERIVED_NORMALIZED_EXPORT"
+  }
+}

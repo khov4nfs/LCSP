@@ -438,17 +438,19 @@ export function LegalRuleRunActivity({ result }: { result: ResultRevision }) {
  */
 export function LegalRuleResultDialog({
   ruleId,
+  initialResultId,
   onClose,
   onBatch,
 }: {
   ruleId: string;
   catalogId?: string;
+  initialResultId?: string;
   onClose: () => void;
   onBatch: (id: string) => void;
 }) {
   const history = usePreparationRuleHistory(ruleId);
   const regenerate = useLegalRuleCommand(`/rules/${ruleId}/regenerate`, preparationRuleBatchSchema);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(initialResultId ?? null);
   const [compareId, setCompareId] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [latestInputs, setLatestInputs] = useState(false);
@@ -458,7 +460,10 @@ export function LegalRuleResultDialog({
   // Failed or incomplete attempts are execution history, not comparable result versions.
   const versions = results.filter((row) => row.executionState === A.SUCCEEDED && row.output !== null);
   const current = versions.find((row) => row.id === history.data?.currentResultId);
-  const selected = versions.find((row) => row.id === selectedId) ?? current ?? versions[0] ?? results[0];
+  // An explicit attempt can be unsuccessful or on an older page. Never substitute another revision.
+  const selected = selectedId
+    ? results.find((row) => row.id === selectedId)
+    : current ?? versions[0] ?? results[0];
   const comparable = selected && versions.some((row) => row.id === selected.id)
     ? versions.filter((row) => row.revision < selected.revision)
     : [];
@@ -472,6 +477,8 @@ export function LegalRuleResultDialog({
     Boolean(latest && isPreparationActivityLive(latest.executionState));
   const queuedAttemptNumber = (latest?.revision ?? 0) + 1;
   const awaitingBatch = Boolean(requestedBatchId && latest?.batchId !== requestedBatchId);
+  // Keep the displayed badge and its batch link on the inspected revision.
+  const displayedAttempt = selectedId ? selected : latest;
   return (
     <section className="min-w-0 space-y-5" aria-label={t("viewResult")} data-testid="preparation-result-page">
       <header className="space-y-3 border-b pb-4">
@@ -490,10 +497,10 @@ export function LegalRuleResultDialog({
             {t("regenerate")}
           </Button>
         </div>
-        {awaitingBatch || (latest && (isPreparationActivityLive(latest.executionState) || latest.id !== current?.id)) ? (
+        {awaitingBatch || (displayedAttempt && (selectedId || isPreparationActivityLive(displayedAttempt.executionState) || displayedAttempt.id !== current?.id)) ? (
           <div data-testid="latest-attempt-regeneration-card" role="status" className="flex flex-wrap items-center justify-between gap-2 text-sm">
-            <span>{awaitingBatch ? t("resultRegenerationQueuedBadge").replace("{attempt}", String(queuedAttemptNumber)) : latest ? `${t("attemptLabel")} ${latest.revision} · ${canonicalExecutionLabel(latest.executionState)}` : t("loading")}</span>
-            {requestedBatchId || latest ? <Button type="button" size="sm" variant="outline" onClick={() => onBatch(requestedBatchId ?? latest!.batchId)}>{t("openBatchRun")}</Button> : null}
+            <span>{awaitingBatch ? t("resultRegenerationQueuedBadge").replace("{attempt}", String(queuedAttemptNumber)) : displayedAttempt ? `${t("attemptLabel")} ${displayedAttempt.revision} · ${canonicalExecutionLabel(displayedAttempt.executionState)}` : t("loading")}</span>
+            {requestedBatchId || displayedAttempt ? <Button type="button" size="sm" variant="outline" onClick={() => onBatch(requestedBatchId ?? displayedAttempt!.batchId)}>{t("openBatchRun")}</Button> : null}
           </div>
         ) : null}
       </header>
@@ -511,7 +518,7 @@ export function LegalRuleResultDialog({
                   {versions.length > 0 ? (
                     <div className="min-w-0 space-y-1">
                       <Label>{t("chooseRevision")}</Label>
-                      <Select value={selected.id} onValueChange={(value) => { setSelectedId(value); setCompareId(null); }}>
+                      <Select value={versions.some((row) => row.id === selected.id) ? selected.id : undefined} onValueChange={(value) => { setSelectedId(value); setCompareId(null); }}>
                         <SelectTrigger className="w-full" aria-label={t("chooseRevision")}>
                           <SelectValue>{t("revision")} {selected.revision}</SelectValue>
                         </SelectTrigger>
@@ -555,7 +562,16 @@ export function LegalRuleResultDialog({
             </details>
           </div>
         </>
-      ) : <p className="text-sm text-muted-foreground">{t("noResult")}</p>}
+      ) : (
+        <div className="space-y-2">
+          <p role="status">{t("noResult")}</p>
+          {history.hasNextPage ? (
+            <Button size="sm" variant="outline" disabled={history.isFetchingNextPage} onClick={() => void history.fetchNextPage()}>
+              {t("loadOlder")}
+            </Button>
+          ) : null}
+        </div>
+      )}
         <Dialog open={confirming} onOpenChange={setConfirming}>
           <DialogContent className="sm:max-w-md">
             <DialogHeader className="flex flex-col gap-1.5 border-b border-border/70 pb-4">

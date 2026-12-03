@@ -1,0 +1,1885 @@
+{
+  "schemaVersion": "LCSP_RESEARCH_EVIDENCE_MANIFEST_V1",
+  "snapshotAt": "2026-12-03T08:02:42.930Z",
+  "packagedAt": "2026-12-03T08:12:07.857604+00:00",
+  "checkoutCommit": "8add8a48be687d9c920096dc124ede15def0e4d4",
+  "source": "Scoped local PostgreSQL and checked-in research archive",
+  "assessmentIds": [
+    "4a8339a6-69d9-41af-86d4-559da86fb50f"
+  ],
+  "databaseRowCounts": {
+    "scope": 1,
+    "AssessmentCaseRepository": 1,
+    "RepositorySnapshot": 1,
+    "AssessmentCase": 1,
+    "ComplianceRuleSetVersion": 4,
+    "Assessment": 1,
+    "AssessmentRuleAuditRequest": 1,
+    "AssessmentDecisionCoverage": 6,
+    "AssessmentRuleDecision": 2,
+    "AssessmentEvidence": 12,
+    "AssessmentCaseFact": 7,
+    "AssessmentHumanRequest": 7,
+    "AssessmentHumanRequestDependency": 11,
+    "AssessmentHumanFactProposal": 9,
+    "AssessmentFactNeed": 7,
+    "AssessmentCaseFactEvidence": 7,
+    "AssessmentDecisionFactDependency": 4,
+    "AssessmentDecisionEvidenceDependency": 0,
+    "AssessmentRepositoryDiscovery": 1,
+    "AssessmentRepositoryDiscoveryExpansion": 0,
+    "AssessmentDiscoveryRun": 7,
+    "AssessmentDiscoveryInterviewProposal": 0,
+    "AssessmentEvent": 113,
+    "RepositoryScanJob": 1,
+    "AssessmentRootAdmissionRequest": 8,
+    "AssessmentRootExecutionSlot": 9,
+    "AssessmentRuntime": 1,
+    "AssessmentRuleAuditItem": 6,
+    "checkpoints": 789,
+    "LegalSourceVersion": 1,
+    "LegalSourceDocument": 1,
+    "LegalDocumentChunk": 212,
+    "LegalDocumentMaterialization": 1,
+    "LegalDocumentNode": 265,
+    "LegalDocumentReference": 22,
+    "LegalDocumentChunkNode": 212,
+    "LegalSourceActivationRecord": 1,
+    "LegalSource": 1,
+    "RuleSetPreparationRun": 25,
+    "PreparationRuleResult": 25,
+    "RuleSetPreparationClaimInventory": 0,
+    "RuleSetPreparationAuthoringDraft": 0,
+    "RuleSetPreparationReviewFrontier": 0,
+    "RuleSetPreparationSourceReview": 0,
+    "RuleSetPreparationScopeReview": 0,
+    "SelectedRuleScopeAuthorization": 0,
+    "LegalRequirement": 24,
+    "LegalRequirementProvenance": 24,
+    "LegalRequirementContextRelation": 0,
+    "LegalRequirementClaimBinding": 0,
+    "AssessmentRule": 24,
+    "AssessmentRuleLegalRequirement": 24,
+    "LegalSemanticGraph": 0,
+    "LegalSemanticClaim": 0,
+    "LegalSemanticClaimSource": 0,
+    "LegalSemanticClaimRelation": 0,
+    "ComplianceRuleSetActivationRecord": 4,
+    "RuleCatalogGroupingProposal": 4,
+    "ComplianceRuleSetReactivationRecord": 0,
+    "AssessmentRuntimeEvent": 505,
+    "BillableInvocationAdmission": 71,
+    "LlmUsageEvent": 71,
+    "ModelUsageReceipt": 62,
+    "ModelOutputEvaluation": 62,
+    "BillingReconciliationCase": 2,
+    "OutboxMessage": 129,
+    "snapshot": 1
+  },
+  "files": [
+    {
+      "path": "00-provenance/execution-manifest.json",
+      "sha256": "eb869c0c0d5fde31f753293418ad9f20da20bcc03c18328f1487271ac0efcddb",
+      "bytes": 112977,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "PostgreSQL run, instruction receipt, repository and provider admission linkage plus local checkout identity",
+      "recordCount": 1,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "00-provenance/implementation-index.json",
+      "sha256": "a40ee6154aec73138731d07cf9bb6093f72313673eed29fa6929c8120a9bfe35",
+      "bytes": 3321,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Current repository source digests and canonical static model route parser",
+      "recordCount": 1,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "01-legal-sources/chunk-node-links.jsonl",
+      "sha256": "a918d1ff6d68c58bc78157e9b0eacbdf90c64242dd9ab7f08a5c430d025a7bed",
+      "bytes": 69249,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "PostgreSQL LegalDocumentChunkNode",
+      "recordCount": 212,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "01-legal-sources/historical-corpus/deepagents/evals/corpora/lcsp-402-vn-cong-bao-v1/SHA256SUMS",
+      "sha256": "9a502c0e604db1405d36d92046ec796b0d765a08236f134507bd9545e59ff73f",
+      "bytes": 785,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Checked-in archive deepagents/evals/corpora/lcsp-402-vn-cong-bao-v1/SHA256SUMS",
+      "recordCount": null,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "01-legal-sources/historical-corpus/deepagents/evals/corpora/lcsp-402-vn-cong-bao-v1/ingestion-receipt.json",
+      "sha256": "c0a86dea7c6e439c2033ed186e710fb7ca802b21c761c05cfb81e0a8fa1b8813",
+      "bytes": 6800,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Checked-in archive deepagents/evals/corpora/lcsp-402-vn-cong-bao-v1/ingestion-receipt.json",
+      "recordCount": 1,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "01-legal-sources/historical-corpus/deepagents/evals/corpora/lcsp-402-vn-cong-bao-v1/manifest.json",
+      "sha256": "a98227492c327f3e3c34a931d39756a0e44affc9afccc95b52d3dcc583dd37b6",
+      "bytes": 4897,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Checked-in archive deepagents/evals/corpora/lcsp-402-vn-cong-bao-v1/manifest.json",
+      "recordCount": 1,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "01-legal-sources/source-chunks.jsonl",
+      "sha256": "cc6a653ec878bec88fb4fda170393a9774ce2c567a7b73b9f2dda9e1a454fc6d",
+      "bytes": 298588,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "PostgreSQL LegalDocumentChunk",
+      "recordCount": 212,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "01-legal-sources/source-inventory.json",
+      "sha256": "f1a24a5b5890d2105f50dd28c53cd6dda3f0bd11b399f5b1b0d4f4e1cc169a4b",
+      "bytes": 72688,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "PostgreSQL legal-source models and repository corpus manifest",
+      "recordCount": 1,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "01-legal-sources/source-nodes.jsonl",
+      "sha256": "9bcfb151d90381b336cbafe6613e0d59356cd6ec0c2d21f37820772faf5261c5",
+      "bytes": 289275,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "PostgreSQL LegalDocumentNode",
+      "recordCount": 265,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "01-legal-sources/source-references.jsonl",
+      "sha256": "7788a64e236074961cf508a42305cefb193a97ab8004261dcc97309c1b153c43",
+      "bytes": 12065,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "PostgreSQL LegalDocumentReference",
+      "recordCount": 22,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "01-legal-sources/source-validation-report.json",
+      "sha256": "6fc70ac5b2bcc9a5e567ba200a6b5ea7ecee2db74dde0c13e4ecaee9c9a4c135",
+      "bytes": 3314,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Derived mechanical checks on recorded bytes and IDs; historical corpus file digests",
+      "recordCount": 1,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "02-preparation/activation-decisions.jsonl",
+      "sha256": "002e239afe02f7cbd46113fcff8cd56baaf9db1822af6593ec2bd6ad3a632df2",
+      "bytes": 11466,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "PostgreSQL ComplianceRuleSetActivationRecord",
+      "recordCount": 4,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "02-preparation/assessment-rules.jsonl",
+      "sha256": "5d91c05fdee872d43bc2af0be5c55196db6244a9bf5fcdf316aeec1c31489ef9",
+      "bytes": 359100,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "PostgreSQL AssessmentRule",
+      "recordCount": 24,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "02-preparation/authoring-drafts.jsonl",
+      "sha256": "4bb6d3c32f2dc907f1ffb4b6a2a700d9924df8b580f700fea6ba117254f7a52d",
+      "bytes": 167,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "PostgreSQL RuleSetPreparationAuthoringDraft",
+      "recordCount": 0,
+      "status": "NOT_RECORDED"
+    },
+    {
+      "path": "02-preparation/claim-inventories.jsonl",
+      "sha256": "af4686f8aedd9c409b1114298871def77b956f43ebb31c1ecb324fc5ef309efb",
+      "bytes": 167,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "PostgreSQL RuleSetPreparationClaimInventory",
+      "recordCount": 0,
+      "status": "NOT_RECORDED"
+    },
+    {
+      "path": "02-preparation/claim-requirement-rule-lineage.json",
+      "sha256": "25bd1d80939a107822fcd4304758d62cdf77603883da510e781aef23b7a9786e",
+      "bytes": 36946,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "PostgreSQL canonical lineage tables and separately indexed historical receipt",
+      "recordCount": 1,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "02-preparation/excluded-legal-nodes.jsonl",
+      "sha256": "0333905f81dd2e01cc2d150ebcb71ac67ea318aac066f1cd3b9c4f4687d838d4",
+      "bytes": 284,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "PostgreSQL source review frontier and dispositions",
+      "recordCount": 0,
+      "status": "NOT_RECORDED"
+    },
+    {
+      "path": "02-preparation/execution-traces.jsonl",
+      "sha256": "210c362cbe8dec2a6c370bd86e7dfdaa4ca6927d790a38b57853539366b10be8",
+      "bytes": 477242,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "PostgreSQL preparation boundary journal, sanitized stream envelope",
+      "recordCount": 316,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "02-preparation/grouping-proposals.jsonl",
+      "sha256": "7653b5eea0996e7c66c0d32181f335d54cb285f198aafc3a77bd0d4cb171aba0",
+      "bytes": 47372,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "PostgreSQL RuleCatalogGroupingProposal",
+      "recordCount": 4,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "02-preparation/historical-production-142/deepagents/evals/legal_reasoning/actual-preparation/actual_preparation_annotations.jsonl",
+      "sha256": "14590d6a3d8f76e670088f45caf5dd7f1610fe1433528dbe59b734498d2e92c3",
+      "bytes": 4194,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Checked-in archive deepagents/evals/legal_reasoning/actual-preparation/actual_preparation_annotations.jsonl",
+      "recordCount": 7,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "02-preparation/historical-production-142/deepagents/evals/legal_reasoning/actual-preparation/actual_preparation_gold.json",
+      "sha256": "d38b4eabd8a80fdd851c5e801c44febffb468da4483763f309f5c320e31ab862",
+      "bytes": 4316,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Checked-in archive deepagents/evals/legal_reasoning/actual-preparation/actual_preparation_gold.json",
+      "recordCount": 1,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "02-preparation/historical-production-142/deepagents/evals/legal_reasoning/actual-preparation/actual_preparation_judgments.json",
+      "sha256": "c156196d6a6405793f849e1d5639080df6b005aec63d28daf1ddb8a583ef01ac",
+      "bytes": 7663,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Checked-in archive deepagents/evals/legal_reasoning/actual-preparation/actual_preparation_judgments.json",
+      "recordCount": 1,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "02-preparation/historical-production-142/deepagents/evals/legal_reasoning/actual-preparation/actual_preparation_manifest.json",
+      "sha256": "87cc14a30a03d09f8055b136d91a40f218600e266181bd421072c9480cb4bd1f",
+      "bytes": 1278,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Checked-in archive deepagents/evals/legal_reasoning/actual-preparation/actual_preparation_manifest.json",
+      "recordCount": 1,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "02-preparation/historical-production-142/deepagents/evals/legal_reasoning/actual-preparation/actual_preparation_normalization_receipt.json",
+      "sha256": "af4aa2354f81e04389e269eda9224ca34d30443d845ae6d9929a2916d6e412d0",
+      "bytes": 5843,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Checked-in archive deepagents/evals/legal_reasoning/actual-preparation/actual_preparation_normalization_receipt.json",
+      "recordCount": 1,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "02-preparation/historical-production-142/deepagents/evals/legal_reasoning/actual-preparation/actual_preparation_output.json",
+      "sha256": "1e63f89ad422dd12db1dc0e0b28652245954f886eab18d845b3aaee20b5e46fb",
+      "bytes": 10646,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Checked-in archive deepagents/evals/legal_reasoning/actual-preparation/actual_preparation_output.json",
+      "recordCount": 1,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "02-preparation/historical-production-142/deepagents/evals/legal_reasoning/actual-preparation/actual_preparation_raw_sanitized_export.json",
+      "sha256": "b7892888446852e795f0e7bd6415d29bbf83de62026a9508f8cc6f898873595d",
+      "bytes": 9270,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Checked-in archive deepagents/evals/legal_reasoning/actual-preparation/actual_preparation_raw_sanitized_export.json",
+      "recordCount": 1,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "02-preparation/historical-production-142/deepagents/evals/legal_reasoning/actual-preparation/actual_source_graph.json",
+      "sha256": "876679cdac3947144b618faf00f3ec6f28a38822acb3e60e00e5167ac7a905dd",
+      "bytes": 14986,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Checked-in archive deepagents/evals/legal_reasoning/actual-preparation/actual_source_graph.json",
+      "recordCount": 1,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "02-preparation/legal-claims.jsonl",
+      "sha256": "869d0539da19bfe63dd2a461d697bde38c434660cc73657cebd82fb492954de9",
+      "bytes": 153,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "PostgreSQL LegalSemanticClaim",
+      "recordCount": 0,
+      "status": "NOT_RECORDED"
+    },
+    {
+      "path": "02-preparation/legal-requirements.jsonl",
+      "sha256": "b2e4d65444b2b7285d0914581cf507ac43f9f935dd81d27c0b45a396473bd9ab",
+      "bytes": 53256,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "PostgreSQL LegalRequirement",
+      "recordCount": 24,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "02-preparation/preparation-summary.md",
+      "sha256": "7d3eadebf03625aa4c56609d572407d36e00f5cf4414fcf7c5a4d2b1fb5e947d",
+      "bytes": 813,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Derived counts and source identities",
+      "recordCount": null,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "02-preparation/reactivation-decisions.jsonl",
+      "sha256": "ea7ef60c006eb2c46d7817e53021e1b6abe4912d0947b4eca00afb3d2e7acc9d",
+      "bytes": 170,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "PostgreSQL ComplianceRuleSetReactivationRecord",
+      "recordCount": 0,
+      "status": "NOT_RECORDED"
+    },
+    {
+      "path": "02-preparation/regression-cases.json",
+      "sha256": "86b6cc27f7ef6e209c5d0326505d03765206cb3a8ee22e86f8f2721f7ed01ed4",
+      "bytes": 27293,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "PostgreSQL exact locator candidates and separate checked-in LCSP-400 archive",
+      "recordCount": 1,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "02-preparation/review-frontiers.jsonl",
+      "sha256": "c3b0a7a92ede876cd921e9ab79864c7ef804930adb632eab9d05986799c6dbf5",
+      "bytes": 167,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "PostgreSQL RuleSetPreparationReviewFrontier",
+      "recordCount": 0,
+      "status": "NOT_RECORDED"
+    },
+    {
+      "path": "02-preparation/runs.jsonl",
+      "sha256": "97350dd42927a87ae3adc8b45bad1d02f1404c78159b8a14c5c3da1253dc32ad",
+      "bytes": 453910,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "PostgreSQL RuleSetPreparationRun and PreparationRuleResult",
+      "recordCount": 25,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "02-preparation/scope-reviews.jsonl",
+      "sha256": "c884c7f1545a63bb7bbadd7016f83c027f0649a48463af371e21cb5a43dc0bf3",
+      "bytes": 164,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "PostgreSQL RuleSetPreparationScopeReview",
+      "recordCount": 0,
+      "status": "NOT_RECORDED"
+    },
+    {
+      "path": "02-preparation/selected-input-accounting.jsonl",
+      "sha256": "7164ec5ee65d53289e44f13a9ca5972708a09340ddcc6c18a43a084ed6b4d1c3",
+      "bytes": 18170,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Derived from verified joins of PostgreSQL selected-rule results and runs",
+      "recordCount": 25,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "02-preparation/selected-rule-authority.jsonl",
+      "sha256": "6cbae50265c652a4aafd9c53c5482a926d92ea79afbd737b13135afa2d2f4820",
+      "bytes": 165,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "PostgreSQL SelectedRuleScopeAuthorization",
+      "recordCount": 0,
+      "status": "NOT_RECORDED"
+    },
+    {
+      "path": "02-preparation/semantic-verification.jsonl",
+      "sha256": "2461f6708210b81aa76e4f927b14acbf250e974e20eca08f9de1b32317bcf16c",
+      "bytes": 15392,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "PostgreSQL PreparationRuleResult.output.semanticValidation and failureCode",
+      "recordCount": 25,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "02-preparation/source-review-by-node.jsonl",
+      "sha256": "4c87805350a9da7d60750fc4583d18b09a5a41bd77659b8a52dbe184c32b9307",
+      "bytes": 165,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "PostgreSQL RuleSetPreparationSourceReview",
+      "recordCount": 0,
+      "status": "NOT_RECORDED"
+    },
+    {
+      "path": "03-assessment/assessment-summary.md",
+      "sha256": "49acf61eb19d706dfcd5035a6c8e9d9ce8f7bff894216177366d5ea16cb4d2de",
+      "bytes": 521,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Derived census from local database snapshot",
+      "recordCount": null,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "03-assessment/assessments.jsonl",
+      "sha256": "1eb778f46589b7d4da6d66fd22bd6262b78f0f418b9d84836be20804ba9dd2dd",
+      "bytes": 2226,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "PostgreSQL Assessment, AssessmentCase, pinned repository and runtime records",
+      "recordCount": 1,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "03-assessment/audit-requests.jsonl",
+      "sha256": "b8e03cb541ebcd9c37cd41e3aecbdd34b3e1b686a9301202e9a1ca16736da113",
+      "bytes": 2086,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "PostgreSQL AssessmentRuleAuditRequest and immutable items",
+      "recordCount": 1,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "03-assessment/decision-dependencies.json",
+      "sha256": "f6d5ec5a66649286d1fbce5b654e2b4e892da5c41b87c9930f97be5dbc2ec2f0",
+      "bytes": 821,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "PostgreSQL canonical dependency links",
+      "recordCount": 1,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "03-assessment/decision-history.jsonl",
+      "sha256": "690fa52706ccd7a4d5f055d058c804898d62885cce1e29d10fc9f09f1fb5f8b0",
+      "bytes": 5451,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "PostgreSQL AssessmentRuleDecision",
+      "recordCount": 2,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "03-assessment/legal-citations.jsonl",
+      "sha256": "debbf976958317166b5b5e7c806df118fa72355af9fd7e02bd86e260b777b486",
+      "bytes": 17713,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "PostgreSQL immutable requirement provenance and structured RuleDecision references",
+      "recordCount": 26,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "03-assessment/repository-discovery.jsonl",
+      "sha256": "1f05756e3b5fc3bb9845aadfcfe6cef79429949ce8fdb0bd941eaf9fe9e6afbd",
+      "bytes": 38546550,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "PostgreSQL discovery/scanner rows; candidates retain their original status and authority",
+      "recordCount": 9,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "03-assessment/repository-evidence.jsonl",
+      "sha256": "4348ded655ee52eea564f16bc3ea28907d9254493402bb1eccf2fe7e1b8e3c63",
+      "bytes": 26124,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Stored AssessmentEvidence and separately labeled read-only git extraction for authorized repository ranges",
+      "recordCount": 12,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "03-assessment/rule-decisions.jsonl",
+      "sha256": "5d38b86d67a411695e4504d4b4b4be2244cfe7a21a3466ac6538bfb0830be6b2",
+      "bytes": 8065,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "PostgreSQL current coverage and linked decision records, no inferred verdict",
+      "recordCount": 6,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "04-hitl/answers.jsonl",
+      "sha256": "117d00915b8c993f6b19ea3521b827274e2e2fcf645ea9f51ca563b9b9d03494",
+      "bytes": 6205,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "PostgreSQL AssessmentHumanRequest.answers, preserving stored text after privacy filter",
+      "recordCount": 9,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "04-hitl/confirmed-facts.jsonl",
+      "sha256": "70bfaa22b1fb8d0271daa35abc650c8b550091953f2730d46589a631cd3f584f",
+      "bytes": 5274,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "PostgreSQL AssessmentCaseFact",
+      "recordCount": 7,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "04-hitl/decision-fact-verification.jsonl",
+      "sha256": "499bc07412e8138fc6fe3bbc1840662aa987daaf9187aef02e2cda01bd3440fa",
+      "bytes": 952,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Exact CONFIRMED_FACT references in recorded verdicts checked against canonical facts, dependencies and accepted HITL answers",
+      "recordCount": 4,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "04-hitl/decision-impact.jsonl",
+      "sha256": "da92e73da21dd59642756a3c9d5fcd355a9e7750222e5e1e34b74958fd402d44",
+      "bytes": 1300,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Derived exact ID joins over canonical decision dependencies and resolved questions",
+      "recordCount": 4,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "04-hitl/fact-evidence-links.jsonl",
+      "sha256": "1356828544f08b068a0f0a89d40c97f3348b33f5f180f29b2f21a786fbae95ce",
+      "bytes": 1127,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "PostgreSQL AssessmentCaseFactEvidence",
+      "recordCount": 7,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "04-hitl/fact-needs.jsonl",
+      "sha256": "59f87f7f25d28e9cb13ee0ee2a7f80d16189aa7ffad54bd947c980e3e0b864bc",
+      "bytes": 6844,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "PostgreSQL AssessmentFactNeed",
+      "recordCount": 7,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "04-hitl/fact-proposals.jsonl",
+      "sha256": "dfdbc65a308e7e101bcca4619608f1c4bdd3e2d565ec4167fdfff3be57f7dd28",
+      "bytes": 7717,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "PostgreSQL AssessmentHumanFactProposal",
+      "recordCount": 9,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "04-hitl/hitl-summary.md",
+      "sha256": "927824f3fb5f50c2747d85cc5129f959cf30471d0c1cc3da3d2afea0d0c3c648",
+      "bytes": 524,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Derived counts and disclosed limitations",
+      "recordCount": null,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "04-hitl/question-rule-dependencies.jsonl",
+      "sha256": "f094f58d35c3270cac4ade15c5fd9936695d4814d4a448232979d2372b7c1758",
+      "bytes": 2955,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "PostgreSQL AssessmentHumanRequestDependency",
+      "recordCount": 11,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "04-hitl/questions.jsonl",
+      "sha256": "b6e47709b369ec3c7b58916c6f0fb5964f96b7d8103277c820a904a5644d1ce2",
+      "bytes": 21706,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "PostgreSQL AssessmentHumanRequest",
+      "recordCount": 7,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "04-hitl/resume-traces.jsonl",
+      "sha256": "03ed09be5c57e352771fdd99818f5d27cf753699efb6fd55d926494b855118e2",
+      "bytes": 19373,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "PostgreSQL canonical human-resolution and execution transition events; checkpoint links are in questions.jsonl and 05-agent-traces",
+      "recordCount": 31,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "05-agent-traces/checkpoint-events.jsonl",
+      "sha256": "0e5e3b2bc33c680257ac9515378eb2e5dc97269ae1c5dc84162b382e7589b24f",
+      "bytes": 225510,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "PostgreSQL checkpoints",
+      "recordCount": 789,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "05-agent-traces/memory-events.jsonl",
+      "sha256": "e1564a181dabf4a397133c79c49aa86a38cbe81366ca6e1ef89c16fc54d98960",
+      "bytes": 197,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Journal typed event projection; absence does not establish feature disuse",
+      "recordCount": 0,
+      "status": "NOT_RECORDED"
+    },
+    {
+      "path": "05-agent-traces/planning-events.jsonl",
+      "sha256": "e1564a181dabf4a397133c79c49aa86a38cbe81366ca6e1ef89c16fc54d98960",
+      "bytes": 197,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Journal typed event projection; absence does not establish feature disuse",
+      "recordCount": 0,
+      "status": "NOT_RECORDED"
+    },
+    {
+      "path": "05-agent-traces/reconciliation-events.jsonl",
+      "sha256": "e1564a181dabf4a397133c79c49aa86a38cbe81366ca6e1ef89c16fc54d98960",
+      "bytes": 197,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Journal typed event projection; absence does not establish feature disuse",
+      "recordCount": 0,
+      "status": "NOT_RECORDED"
+    },
+    {
+      "path": "05-agent-traces/root-events.jsonl",
+      "sha256": "5c9887799a3e277e3d6dcf6e9e517cbeb35d3c5e3d447654fdd04993697dd282",
+      "bytes": 839784,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Canonical assessment events and journal records not explicitly attributed to a subagent; role may be unknown",
+      "recordCount": 618,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "05-agent-traces/skill-usage.jsonl",
+      "sha256": "e1564a181dabf4a397133c79c49aa86a38cbe81366ca6e1ef89c16fc54d98960",
+      "bytes": 197,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Journal typed event projection; absence does not establish feature disuse",
+      "recordCount": 0,
+      "status": "NOT_RECORDED"
+    },
+    {
+      "path": "05-agent-traces/subagent-events.jsonl",
+      "sha256": "6e0b212ad5feada84dbe016b2cadd93f9e814546129368325e383d07711ad382",
+      "bytes": 186,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Stored journal with explicit agent-role or subagent event type",
+      "recordCount": 0,
+      "status": "NOT_RECORDED"
+    },
+    {
+      "path": "05-agent-traces/tool-calls.jsonl",
+      "sha256": "1c9a3a34411c1e695aef442614b484d74b6d1d54a5d63584b044e68110df5844",
+      "bytes": 18789,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Stored tool lifecycle events; output details allowlisted",
+      "recordCount": 14,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "06-harness/ablation-results.json",
+      "sha256": "19edd2cd87ad77b7e5e6906fe135116a5f2354340c06ffa3d71ed0345688cb6b",
+      "bytes": 338,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Local source and checked-in research indexes",
+      "recordCount": 1,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "06-harness/baseline-config.json",
+      "sha256": "cbcf97591b98b668851768a2356f2aad55497bf9ec954570abafaebf7d890048",
+      "bytes": 301047,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Canonical instruction loader without its release composition; pre-merge Git revision is a source baseline",
+      "recordCount": 1,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "06-harness/comparison-report.md",
+      "sha256": "afa898307cda9787d3b5abd79f3e13f6182a9cb4a35bf787161a7e35802467cb",
+      "bytes": 843,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Canonical loader source, Git and exported per-run receipts",
+      "recordCount": null,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "06-harness/component-diffs.json",
+      "sha256": "1e253c6c09807c62b3e3b455249703400e040f43281f7a7792fb0a1c18ed2755",
+      "bytes": 278164,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Exact canonical composed/uncomposed instruction strings and local Git changes",
+      "recordCount": 1,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "06-harness/compositions.jsonl",
+      "sha256": "5265c7149d1ad1018abb2fb7a313d7ca02a55b528675721979d74ef81dbe0692",
+      "bytes": 290,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Repository research package, research trace index and local database schema",
+      "recordCount": 0,
+      "status": "NOT_RECORDED"
+    },
+    {
+      "path": "06-harness/current-config.json",
+      "sha256": "21ed33c7bf3d3741ecce1ddea5805a42f37f21f915021e6c62501e2f50c62224",
+      "bytes": 305550,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Canonical production_runtime_bundle(fresh=True), no assessment/model execution",
+      "recordCount": 1,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "06-harness/experience-library.jsonl",
+      "sha256": "5265c7149d1ad1018abb2fb7a313d7ca02a55b528675721979d74ef81dbe0692",
+      "bytes": 290,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Repository research package, research trace index and local database schema",
+      "recordCount": 0,
+      "status": "NOT_RECORDED"
+    },
+    {
+      "path": "06-harness/owner-review-receipts.json",
+      "sha256": "376278623b7799c9c968856f3110d2f0ee551ef84fb1162f4f1e553f6c5a2169",
+      "bytes": 1092,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Checked-in owner attestation and canonical instruction inventory",
+      "recordCount": 1,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "06-harness/probes.jsonl",
+      "sha256": "5265c7149d1ad1018abb2fb7a313d7ca02a55b528675721979d74ef81dbe0692",
+      "bytes": 290,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Repository research package, research trace index and local database schema",
+      "recordCount": 0,
+      "status": "NOT_RECORDED"
+    },
+    {
+      "path": "06-harness/proposals.jsonl",
+      "sha256": "5265c7149d1ad1018abb2fb7a313d7ca02a55b528675721979d74ef81dbe0692",
+      "bytes": 290,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Repository research package, research trace index and local database schema",
+      "recordCount": 0,
+      "status": "NOT_RECORDED"
+    },
+    {
+      "path": "06-harness/runtime-adoption.jsonl",
+      "sha256": "b1eb8cda9f21d702929dac9b51c8f39985a54430e213f3234ae03c1c095dd29b",
+      "bytes": 7935,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Per-run availability ledger. Current static composition is not a historical load receipt.",
+      "recordCount": 26,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "07-reliability/dispatch-history.jsonl",
+      "sha256": "b9d2e0dd76c259c75d9e62aa661d1dacb6a0d1798688bbf3adb85c62ab3565ce",
+      "bytes": 57181,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "PostgreSQL operational outbox and physical slot records",
+      "recordCount": 146,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "07-reliability/incomplete-runs.jsonl",
+      "sha256": "812731ff89fb9bd583624dceaf854dd4052825a101fa1dd05222a0fc9a99b11d",
+      "bytes": 65364,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Stored terminal or incomplete outcomes; retains failures and cancellations",
+      "recordCount": 16,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "07-reliability/lease-history.jsonl",
+      "sha256": "5475142f43ea39ddbdfa91cc7952e9bba2057e90fdc695f161038a2eb9d9a730",
+      "bytes": 714,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "PostgreSQL AssessmentRuntime; no lease-renewal journal verified",
+      "recordCount": 1,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "07-reliability/recovery-events.jsonl",
+      "sha256": "b37e188c684e29c09846ce7b051f49cd3208a79590827826c7ecbd8a49d9013d",
+      "bytes": 22179,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Canonical transitions and typed runtime failure/recovery journal entries",
+      "recordCount": 33,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "07-reliability/runtime-diagnostics.md",
+      "sha256": "f7518234d5240d895224f7cc000c214de9b2b2f8c9cc1fcb7d4b986fe2cd4704",
+      "bytes": 1033,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Read-only state comparisons, explicit cause limitation",
+      "recordCount": null,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "07-reliability/runtime-events.jsonl",
+      "sha256": "dc8b4e30f5ba9a8961c55b5cc1778773b54c5bc157fd097155242cc01568f763",
+      "bytes": 75056,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "PostgreSQL AssessmentEvent",
+      "recordCount": 113,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "08-telemetry/billing-reconciliation.json",
+      "sha256": "a6d4eae479188b3c112db1029fdf65f55c9be5a7d04b2cf14532c1b4613da8f5",
+      "bytes": 83757,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "PostgreSQL receipt and reconciliation metadata; wallet/account IDs excluded",
+      "recordCount": 1,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "08-telemetry/model-output-evaluations.jsonl",
+      "sha256": "3df2c8b0a175b5c75fc1f75dd2a70bbb1cef27a2640930655cf250bcd3135e49",
+      "bytes": 30795,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "PostgreSQL ModelOutputEvaluation",
+      "recordCount": 62,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "08-telemetry/model-usage.jsonl",
+      "sha256": "9cd7b8d2ec697c5238ee6f883b84d6d56d95bce1353143d0b546db6122e6500e",
+      "bytes": 120598,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "PostgreSQL LlmUsageEvent",
+      "recordCount": 71,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "08-telemetry/performance-summary.csv",
+      "sha256": "406dd4ac51d79ca2501b62b8c298c8b37d65cc0938cf246a42a396a8d4631055",
+      "bytes": 2408,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Same projection as run-performance.jsonl",
+      "recordCount": 26,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "08-telemetry/provider-admissions.jsonl",
+      "sha256": "dc1fdfe21a4928a288df3dfe7bc08edd5dc7cf8d8de0604b961f1167dc215236",
+      "bytes": 53084,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "PostgreSQL BillableInvocationAdmission",
+      "recordCount": 71,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "08-telemetry/provider-cost.jsonl",
+      "sha256": "eaae604d645b4dd0cd47ae06483f83907e9c9b413dbe4911717450f6822b466c",
+      "bytes": 20661,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Persisted usage cost unit fields. No currency conversion or substitution for null.",
+      "recordCount": 71,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "08-telemetry/run-performance.jsonl",
+      "sha256": "1bdbdf0bb7d92509c8a2305e44981c79d32bae43ee1ae7965e1a05681dc64914",
+      "bytes": 6513,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Derived elapsed differences on recorded timestamps only; sum of invocation durations is not wall-clock active duration",
+      "recordCount": 26,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "09-evaluation/archived-receipts/deepagents/evals/corpora/lcsp-402-vn-cong-bao-v1/README.md",
+      "sha256": "2ebadb48938e545bc692341507fdd6e13293e57aef50e2f49bffccee22c6201b",
+      "bytes": 3037,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Checked-in archive deepagents/evals/corpora/lcsp-402-vn-cong-bao-v1/README.md",
+      "recordCount": null,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "09-evaluation/archived-receipts/deepagents/evals/corpora/lcsp-402-vn-cong-bao-v1/ingestion-receipt.json",
+      "sha256": "c0a86dea7c6e439c2033ed186e710fb7ca802b21c761c05cfb81e0a8fa1b8813",
+      "bytes": 6800,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Checked-in archive deepagents/evals/corpora/lcsp-402-vn-cong-bao-v1/ingestion-receipt.json",
+      "recordCount": 1,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "09-evaluation/archived-receipts/deepagents/evals/reports/legal-retrieval-v1/manifest.json",
+      "sha256": "d62064469a5e8dfbdd1175f7d25b5d1d6f2123d33e28b7a557c5e8b68648fe35",
+      "bytes": 1250,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Checked-in archive deepagents/evals/reports/legal-retrieval-v1/manifest.json",
+      "recordCount": 1,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "09-evaluation/archived-receipts/deepagents/evals/reports/legal-retrieval-v1/report.json",
+      "sha256": "0cb00364f546130ff416973de171714773d41eedd3f12fb87a7c0ce3ac1f3cff",
+      "bytes": 12605,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Checked-in archive deepagents/evals/reports/legal-retrieval-v1/report.json",
+      "recordCount": 1,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "09-evaluation/archived-receipts/deepagents/evals/reports/legal-retrieval-v1/report.md",
+      "sha256": "d15f9331dfd8c486d8b389906497a350dbe7587025a5a1c6216400229c9a3f98",
+      "bytes": 1162,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Checked-in archive deepagents/evals/reports/legal-retrieval-v1/report.md",
+      "recordCount": null,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "09-evaluation/archived-receipts/deepagents/evals/reports/legal-traceability-v1/manifest.json",
+      "sha256": "fa17d9c47327a082c4c90c64c4694c59408bb02da5511a6ea2af04280105d10f",
+      "bytes": 1984,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Checked-in archive deepagents/evals/reports/legal-traceability-v1/manifest.json",
+      "recordCount": 1,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "09-evaluation/archived-receipts/deepagents/evals/reports/legal-traceability-v1/report.json",
+      "sha256": "41d822560fb985f95a47a10d66d153bf769d1a15d99db0f1ebd7a2befce33f70",
+      "bytes": 9482,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Checked-in archive deepagents/evals/reports/legal-traceability-v1/report.json",
+      "recordCount": 1,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "09-evaluation/archived-receipts/deepagents/evals/reports/legal-traceability-v1/report.md",
+      "sha256": "5703ccc6378ecbffbfaa4fb66ed86e9414ad675cc33157fa1c388442b1ddf13f",
+      "bytes": 1646,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Checked-in archive deepagents/evals/reports/legal-traceability-v1/report.md",
+      "recordCount": null,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "09-evaluation/archived-receipts/deepagents/evals/reports/p18-adaptive-ablation-v1/ablation_report.json",
+      "sha256": "2761e8f7d0f1fdbe345f6c99ca7dea9ccf531ff03984144e963dca4b9716eaa1",
+      "bytes": 44036,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Checked-in archive deepagents/evals/reports/p18-adaptive-ablation-v1/ablation_report.json",
+      "recordCount": 1,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "09-evaluation/archived-receipts/deepagents/evals/reports/p19-context-retention-r2/ablation_report.json",
+      "sha256": "3bbbfaa4bcf5d306749aedc1620eab2b4dd80182c71ecb00100447a93bf7ea40",
+      "bytes": 31927,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Checked-in archive deepagents/evals/reports/p19-context-retention-r2/ablation_report.json",
+      "recordCount": 1,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "09-evaluation/archived-receipts/deepagents/evals/reports/p19-context-retention-r3/ablation_report.json",
+      "sha256": "d17717e3667d39dd1eba7b3ddef117339ce78ed845b97f51002cde4fdb894716",
+      "bytes": 56258,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Checked-in archive deepagents/evals/reports/p19-context-retention-r3/ablation_report.json",
+      "recordCount": 1,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "09-evaluation/archived-receipts/deepagents/evals/reports/p19-context-retention-v1/ablation_report.json",
+      "sha256": "0c9b58efec882a1213fcae885c83bcc860aad1b1f6ee034bb31410a55d76012b",
+      "bytes": 23349,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Checked-in archive deepagents/evals/reports/p19-context-retention-v1/ablation_report.json",
+      "recordCount": 1,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "09-evaluation/archived-receipts/deepagents/evals/reports/pilot-b1-v1/ARCHIVED_STATUS.md",
+      "sha256": "0ac4d499a8ef8068dff207acd1f95fecb55433222ee0cae56187aa53e3f86b10",
+      "bytes": 583,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Checked-in archive deepagents/evals/reports/pilot-b1-v1/ARCHIVED_STATUS.md",
+      "recordCount": null,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "09-evaluation/archived-receipts/deepagents/evals/reports/pilot-b1-vn-v1/report.json",
+      "sha256": "a2983f1494a61c1ff56dc4c3ba08891b12f620cd9dedfdf67450912a681aa169",
+      "bytes": 8046,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Checked-in archive deepagents/evals/reports/pilot-b1-vn-v1/report.json",
+      "recordCount": 1,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "09-evaluation/archived-receipts/deepagents/evals/reports/pilot-v1/ARCHIVED_STATUS.md",
+      "sha256": "26a3388f10eeef61b8ebb3c2c0529577b19fc769756593298abed0ff1f99cdd0",
+      "bytes": 577,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Checked-in archive deepagents/evals/reports/pilot-v1/ARCHIVED_STATUS.md",
+      "recordCount": null,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "09-evaluation/archived-receipts/deepagents/evals/reports/pilot-vn-v1/report.json",
+      "sha256": "e03241ee7520f68bfed6ad19c860c89a895a221867d027371f6137afbe1d91b0",
+      "bytes": 7784,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Checked-in archive deepagents/evals/reports/pilot-vn-v1/report.json",
+      "recordCount": 1,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "09-evaluation/archived-receipts/deepagents/evals/reports/policy-baseline-v1/report.md",
+      "sha256": "a9f12e7cd91a37399d88b84220b2d4f8ae4035febd20b182aff07f35d21c3963",
+      "bytes": 4876,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Checked-in archive deepagents/evals/reports/policy-baseline-v1/report.md",
+      "recordCount": null,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "09-evaluation/archived-receipts/deepagents/evals/reports/repository-retrieval-v1/report.md",
+      "sha256": "3902528b581d362ae91fccad38773fb2434a341cdee11a17b4a23a318b6443c1",
+      "bytes": 7519,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Checked-in archive deepagents/evals/reports/repository-retrieval-v1/report.md",
+      "recordCount": null,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "09-evaluation/archived-receipts/deepagents/evals/reports/repository-retrieval-v2/report.md",
+      "sha256": "827d8e462b2da0c073cde7452242550bbe3834f22d9ded117e0b82d6822b7dcb",
+      "bytes": 5191,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Checked-in archive deepagents/evals/reports/repository-retrieval-v2/report.md",
+      "recordCount": null,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "09-evaluation/archived-receipts/deepagents/evals/reports/xtrareg-gdpr-v1/report.md",
+      "sha256": "6c773a141d4676995abf1f0f4c483b639a75894ca8054be6cc3290f7c87d002d",
+      "bytes": 2557,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Checked-in archive deepagents/evals/reports/xtrareg-gdpr-v1/report.md",
+      "recordCount": null,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "09-evaluation/archived-receipts/deepagents/evals/reports/xtrareg-vn-v1/report.md",
+      "sha256": "7f5a11acb9a80a6424e77b8a60d568e27b860e3a058345d557c901930889770c",
+      "bytes": 2408,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Checked-in archive deepagents/evals/reports/xtrareg-vn-v1/report.md",
+      "recordCount": null,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "09-evaluation/archived-receipts/docs/research/LCSP-400-executable-obligation-matrix.md",
+      "sha256": "a69640d811d2c9b0adfd18cc550e542d5d41bfd58cd7248afe10d3f78f6f7f20",
+      "bytes": 12122,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Checked-in archive docs/research/LCSP-400-executable-obligation-matrix.md",
+      "recordCount": null,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "09-evaluation/archived-receipts/docs/research/LCSP-400-legal-reasoning-rubric.md",
+      "sha256": "642accf1b280624e93a69e8198f8178d5a58fb7a9f8b0b7a38277861d69d032d",
+      "bytes": 13914,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Checked-in archive docs/research/LCSP-400-legal-reasoning-rubric.md",
+      "recordCount": null,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "09-evaluation/archived-receipts/docs/research/LCSP-400-production-evidence-acquisition-report.md",
+      "sha256": "e0cb60343f2e068f43108105e16d17fa251906eee6b0205f1ea936b5c5a42e58",
+      "bytes": 15441,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Checked-in archive docs/research/LCSP-400-production-evidence-acquisition-report.md",
+      "recordCount": null,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "09-evaluation/archived-receipts/docs/research/LCSP-403-adaptive-investigation-ablation-report.md",
+      "sha256": "47de56efd895d0df6db8c1b6dc145e08f8d6a841c5eb7adff2269e50d6654bf5",
+      "bytes": 7072,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Checked-in archive docs/research/LCSP-403-adaptive-investigation-ablation-report.md",
+      "recordCount": null,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "09-evaluation/archived-receipts/docs/research/LCSP-404-context-retention-report.md",
+      "sha256": "4f4b2436195e907ebcf41bb846307a2533de37d443df6b410b6a88c848335135",
+      "bytes": 31864,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Checked-in archive docs/research/LCSP-404-context-retention-report.md",
+      "recordCount": null,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "09-evaluation/archived-receipts/docs/research/LCSP-405-grounded-hitl-candidate.md",
+      "sha256": "1167ebaeb4926ff30fe640e9e5aeb4b573bcf5c94c86cee79662c3e9eb50c425",
+      "bytes": 3138,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Checked-in archive docs/research/LCSP-405-grounded-hitl-candidate.md",
+      "recordCount": null,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "09-evaluation/archived-receipts/docs/research/LCSP-406-delegated-reconciliation-candidate.md",
+      "sha256": "00fa4e76681571c47b7227de428abf587b80a6a7398b184e3ed2f8bb3654ff83",
+      "bytes": 3152,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Checked-in archive docs/research/LCSP-406-delegated-reconciliation-candidate.md",
+      "recordCount": null,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "09-evaluation/archived-receipts/docs/research/LCSP-407-comparative-benchmark-candidate.md",
+      "sha256": "e60bef6d6fabc1977a65d7423f4a6e70754201b63758affd0da0363c983577fa",
+      "bytes": 2395,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Checked-in archive docs/research/LCSP-407-comparative-benchmark-candidate.md",
+      "recordCount": null,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "09-evaluation/archived-receipts/docs/research/LCSP-410-legal-action-state-fidelity-candidate.md",
+      "sha256": "bf983dae3840f4b52a7ab05a54914b3f560416d530302d91f68c461226a32b1d",
+      "bytes": 2731,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Checked-in archive docs/research/LCSP-410-legal-action-state-fidelity-candidate.md",
+      "recordCount": null,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "09-evaluation/archived-receipts/docs/research/LCSP-414-cross-artifact-traceability-candidate.md",
+      "sha256": "b0966da1123aba5d2dee01dce6ed1efe16f48fa529d3b84aa7c67fba1d2d79c5",
+      "bytes": 2131,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Checked-in archive docs/research/LCSP-414-cross-artifact-traceability-candidate.md",
+      "recordCount": null,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "09-evaluation/comparative-results.json",
+      "sha256": "9d157ea2278a9fbbe6fb0304cf2060812ef578e484ea4b20a888074d30f6870c",
+      "bytes": 19871,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Research trace index with distinct original execution mode",
+      "recordCount": 1,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "09-evaluation/historical-scripted-archive/api-esm.exit",
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "bytes": 2,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Verified historical LCSP-428 tarball member; original recorded execution mode",
+      "recordCount": null,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "09-evaluation/historical-scripted-archive/baseline-browser.exit",
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "bytes": 2,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Verified historical LCSP-428 tarball member; original recorded execution mode",
+      "recordCount": null,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "09-evaluation/historical-scripted-archive/baseline-common.exit",
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "bytes": 2,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Verified historical LCSP-428 tarball member; original recorded execution mode",
+      "recordCount": null,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "09-evaluation/historical-scripted-archive/baseline-fixtures/test_p12_end_to_end_paired_b1_0/e2e-paired/B1/manifest.json",
+      "sha256": "45b81126a0154b21f947077bbc097a9274be35c10c39039e5ed98bc838f0d59c",
+      "bytes": 9591,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Verified historical LCSP-428 tarball member; original recorded execution mode",
+      "recordCount": null,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "09-evaluation/historical-scripted-archive/baseline-fixtures/test_p12_end_to_end_paired_b1_0/e2e-paired/B2/manifest.json",
+      "sha256": "77b9be8c409c2039f579642e96798115764b50b54fe0d5066b7bf6390d3e7095",
+      "bytes": 9780,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Verified historical LCSP-428 tarball member; original recorded execution mode",
+      "recordCount": null,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "09-evaluation/historical-scripted-archive/baseline-fixtures/test_p12_end_to_end_paired_b1_0/e2e-paired/B4/manifest.json",
+      "sha256": "e30f7124e8dcc74c1f605db168f3bc43fd7e8769a12cefd97beb0fc95ba53553",
+      "bytes": 13297,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Verified historical LCSP-428 tarball member; original recorded execution mode",
+      "recordCount": null,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "09-evaluation/historical-scripted-archive/baseline-fixtures/test_p12_end_to_end_paired_b1_0/e2e-paired/B5/manifest.json",
+      "sha256": "a59613904375142132b1083c9e9dea1a3ab62d0270ffbcecfc4aaddd64162ced",
+      "bytes": 12602,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Verified historical LCSP-428 tarball member; original recorded execution mode",
+      "recordCount": null,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "09-evaluation/historical-scripted-archive/baseline-fixtures/test_p12_end_to_end_paired_b1_0/e2e-paired/comparative-report.json",
+      "sha256": "f3b3b0f6201fa182d988533e9016c95d403553385987149330d13bbc2a465607",
+      "bytes": 66901,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Verified historical LCSP-428 tarball member; original recorded execution mode",
+      "recordCount": null,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "09-evaluation/historical-scripted-archive/baseline-fixtures/test_run_s01_integration_smoke0/s01/cross-artifact-report.json",
+      "sha256": "75c69ab6804e6f4ed5f12a7f83bc7adc7917a5aabb8319725133599a938ecdcc",
+      "bytes": 10595,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Verified historical LCSP-428 tarball member; original recorded execution mode",
+      "recordCount": null,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "09-evaluation/historical-scripted-archive/baseline-fixtures/test_run_s01_integration_smoke0/s01/manifest.json",
+      "sha256": "c9a424876c2cc23a59c671a8c86faa62436a0b3ee8c075d87271b6c609812320",
+      "bytes": 11934,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Verified historical LCSP-428 tarball member; original recorded execution mode",
+      "recordCount": null,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "09-evaluation/historical-scripted-archive/baseline-fixtures/test_run_s01_integration_smoke0/s01/traces/s01-conflicting_t0_RESUME_FINAL.json",
+      "sha256": "fd9f141620f036605e2b530619622180a7c4527506df4f26994442dd14c87697",
+      "bytes": 41872,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Verified historical LCSP-428 tarball member; original recorded execution mode",
+      "recordCount": null,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "09-evaluation/historical-scripted-archive/baseline-fixtures/test_run_s01_integration_smoke0/s01/traces/s01-conflicting_t0_WAITING_FOR_HUMAN.json",
+      "sha256": "8151b5c173587415eb8a31f804bda78342e6312d253e82029e85e5516f499bb0",
+      "bytes": 35953,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Verified historical LCSP-428 tarball member; original recorded execution mode",
+      "recordCount": null,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "09-evaluation/historical-scripted-archive/baseline-fixtures/test_run_s01_integration_smoke0/s01/traces/s01-consistent_t0_INITIAL.json",
+      "sha256": "449882ccaf15dcce90db85237d214a82af0ffe21e56cd264b2b03c2322fcf294",
+      "bytes": 40911,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Verified historical LCSP-428 tarball member; original recorded execution mode",
+      "recordCount": null,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "09-evaluation/historical-scripted-archive/baseline-fixtures/test_run_s01_integration_smoke0/s01/traces/s01-missing-deployment_t0_WAITING_FOR_HUMAN.json",
+      "sha256": "a6e420d5b5cdd2659edc43a943373693acf1b5d0e842257e478ae30b96eda5e1",
+      "bytes": 36110,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Verified historical LCSP-428 tarball member; original recorded execution mode",
+      "recordCount": null,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "09-evaluation/historical-scripted-archive/concurrency-green.exit",
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "bytes": 2,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Verified historical LCSP-428 tarball member; original recorded execution mode",
+      "recordCount": null,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "09-evaluation/historical-scripted-archive/corpus.exit",
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "bytes": 2,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Verified historical LCSP-428 tarball member; original recorded execution mode",
+      "recordCount": null,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "09-evaluation/historical-scripted-archive/current.exit",
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "bytes": 2,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Verified historical LCSP-428 tarball member; original recorded execution mode",
+      "recordCount": null,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "09-evaluation/historical-scripted-archive/final-fixtures/test_p12_end_to_end_paired_b1_0/e2e-paired/B1/manifest.json",
+      "sha256": "45b81126a0154b21f947077bbc097a9274be35c10c39039e5ed98bc838f0d59c",
+      "bytes": 9591,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Verified historical LCSP-428 tarball member; original recorded execution mode",
+      "recordCount": null,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "09-evaluation/historical-scripted-archive/final-fixtures/test_p12_end_to_end_paired_b1_0/e2e-paired/B2/manifest.json",
+      "sha256": "77b9be8c409c2039f579642e96798115764b50b54fe0d5066b7bf6390d3e7095",
+      "bytes": 9780,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Verified historical LCSP-428 tarball member; original recorded execution mode",
+      "recordCount": null,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "09-evaluation/historical-scripted-archive/final-fixtures/test_p12_end_to_end_paired_b1_0/e2e-paired/B4/manifest.json",
+      "sha256": "01c152b91742ccc5b22bb7761dcba481c31dbb18589babf5cdfd744cf34f8c00",
+      "bytes": 13297,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Verified historical LCSP-428 tarball member; original recorded execution mode",
+      "recordCount": null,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "09-evaluation/historical-scripted-archive/final-fixtures/test_p12_end_to_end_paired_b1_0/e2e-paired/B5/manifest.json",
+      "sha256": "b71cebd1ee2586b1533613a0d860769149fe142a0071ae77b2329e768bc65439",
+      "bytes": 12602,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Verified historical LCSP-428 tarball member; original recorded execution mode",
+      "recordCount": null,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "09-evaluation/historical-scripted-archive/final-fixtures/test_p12_end_to_end_paired_b1_0/e2e-paired/comparative-report.json",
+      "sha256": "13b0ae2715637abad12138d0c03917c341c23ba4e0ad2acdd23a4027e855746b",
+      "bytes": 66922,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Verified historical LCSP-428 tarball member; original recorded execution mode",
+      "recordCount": null,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "09-evaluation/historical-scripted-archive/final-fixtures/test_run_s01_integration_smoke0/s01/cross-artifact-report.json",
+      "sha256": "3f34577d69bf5e7679f634c20510480e0af14faa172cd9b8ee844751d440b5e0",
+      "bytes": 10594,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Verified historical LCSP-428 tarball member; original recorded execution mode",
+      "recordCount": null,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "09-evaluation/historical-scripted-archive/final-fixtures/test_run_s01_integration_smoke0/s01/manifest.json",
+      "sha256": "f753c5064628663049e381404ae31cd4301d06911c664968d99136ddd7baef07",
+      "bytes": 11934,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Verified historical LCSP-428 tarball member; original recorded execution mode",
+      "recordCount": null,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "09-evaluation/historical-scripted-archive/final-fixtures/test_run_s01_integration_smoke0/s01/traces/s01-conflicting_t0_RESUME_FINAL.json",
+      "sha256": "ab7d30a83fd1dc4e6733f76c17778aa434a636af53e6e36a26c98a6399bc8a25",
+      "bytes": 41872,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Verified historical LCSP-428 tarball member; original recorded execution mode",
+      "recordCount": null,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "09-evaluation/historical-scripted-archive/final-fixtures/test_run_s01_integration_smoke0/s01/traces/s01-conflicting_t0_WAITING_FOR_HUMAN.json",
+      "sha256": "89b4a468e25d488d5188b03e40f640bd2d648afab0c57e2f7a78d1db79b17743",
+      "bytes": 35953,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Verified historical LCSP-428 tarball member; original recorded execution mode",
+      "recordCount": null,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "09-evaluation/historical-scripted-archive/final-fixtures/test_run_s01_integration_smoke0/s01/traces/s01-consistent_t0_INITIAL.json",
+      "sha256": "24b35bac9af2ce036602fcf6c96d66d77e8ada155d25f408ddf838189a9bad8f",
+      "bytes": 40911,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Verified historical LCSP-428 tarball member; original recorded execution mode",
+      "recordCount": null,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "09-evaluation/historical-scripted-archive/final-fixtures/test_run_s01_integration_smoke0/s01/traces/s01-missing-deployment_t0_WAITING_FOR_HUMAN.json",
+      "sha256": "42475a7571adec3b1799f29e0e0967d142fd04dcee07c2ffa30d34681031678b",
+      "bytes": 36109,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Verified historical LCSP-428 tarball member; original recorded execution mode",
+      "recordCount": null,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "09-evaluation/historical-scripted-archive/final.exit",
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "bytes": 2,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Verified historical LCSP-428 tarball member; original recorded execution mode",
+      "recordCount": null,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "09-evaluation/historical-scripted-archive/focused.exit",
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "bytes": 2,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Verified historical LCSP-428 tarball member; original recorded execution mode",
+      "recordCount": null,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "09-evaluation/historical-scripted-archive/group1-corrected.exit",
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "bytes": 2,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Verified historical LCSP-428 tarball member; original recorded execution mode",
+      "recordCount": null,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "09-evaluation/historical-scripted-archive/group1.exit",
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "bytes": 2,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Verified historical LCSP-428 tarball member; original recorded execution mode",
+      "recordCount": null,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "09-evaluation/historical-scripted-archive/group2.exit",
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "bytes": 2,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Verified historical LCSP-428 tarball member; original recorded execution mode",
+      "recordCount": null,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "09-evaluation/historical-scripted-archive/group3-4.exit",
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "bytes": 2,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Verified historical LCSP-428 tarball member; original recorded execution mode",
+      "recordCount": null,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "09-evaluation/historical-scripted-archive/p03.exit",
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "bytes": 2,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Verified historical LCSP-428 tarball member; original recorded execution mode",
+      "recordCount": null,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "09-evaluation/historical-scripted-archive/p10-browser.exit",
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "bytes": 2,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Verified historical LCSP-428 tarball member; original recorded execution mode",
+      "recordCount": null,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "09-evaluation/historical-scripted-archive/p10-pg.exit",
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "bytes": 2,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Verified historical LCSP-428 tarball member; original recorded execution mode",
+      "recordCount": null,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "09-evaluation/historical-scripted-archive/prompt-green.exit",
+      "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "bytes": 2,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Verified historical LCSP-428 tarball member; original recorded execution mode",
+      "recordCount": null,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "09-evaluation/historical-scripted-archive/prompt-red.exit",
+      "sha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "bytes": 2,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Verified historical LCSP-428 tarball member; original recorded execution mode",
+      "recordCount": null,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "09-evaluation/metrics.csv",
+      "sha256": "0975b32e027483bbd4e27f70dbc588333737a9fb714e7dc131c2990812c12c80",
+      "bytes": 13288,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Same projection as metrics.json",
+      "recordCount": 49,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "09-evaluation/metrics.json",
+      "sha256": "2efa97357c039d0af9ba65f613647c87561b567b238428559804f365c696397c",
+      "bytes": 24645,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Derived mechanical metrics and explicit independent scoring gates",
+      "recordCount": 49,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "09-evaluation/negative-results.json",
+      "sha256": "258f5210505b4c3ab87480825f8fdc92d9d821e53d0f6dd054e510892fe217c5",
+      "bytes": 18918,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Canonical archived risk statements and current persisted non-success observations",
+      "recordCount": 1,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "09-evaluation/scoring-limitations.md",
+      "sha256": "b53b92528545977733c99e222d67fe9043bf3801a902cbdb68387a06858cff19",
+      "bytes": 278,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Evaluation admission decision and count methodology",
+      "recordCount": null,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "10-human-review/assessment-review.csv",
+      "sha256": "1f6b4003e1f45d468874bade52d0023f857d6a99109a1753228e983232a17ba5",
+      "bytes": 5169,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Current coverage, legal provenance and explicit stored decision dependency joins",
+      "recordCount": 6,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "10-human-review/hitl-review.csv",
+      "sha256": "df598039c167ebef6ae6db131e455c9394aad60e02d13fd231850eefa0c18d4e",
+      "bytes": 10716,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Stored questions/answers and exact fact linkage; reviewer fields blank",
+      "recordCount": 9,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "10-human-review/preparation-review.csv",
+      "sha256": "0f9a17b7358af2db47a71d8089ac51dda11d486fe0677161bf9f295e2a337428",
+      "bytes": 132732,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "One row per stored selected Preparation attempt; reviewer fields blank",
+      "recordCount": 25,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "10-human-review/review-instructions.md",
+      "sha256": "fb9d406d8caf97eba7c7845c412d8b82f4f514e8d9f83adcf10b04d9384aab36",
+      "bytes": 370,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Review package instructions",
+      "recordCount": null,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "11-research-coverage/acceptance-matrix.csv",
+      "sha256": "f08c62a16a8db3e002ca141a757fdbf30b1d579b85b1a9626f1db7d82d7df9ef",
+      "bytes": 75712,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Same rows as acceptance-matrix.json",
+      "recordCount": 74,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "11-research-coverage/acceptance-matrix.json",
+      "sha256": "eab4bbcd53a38b0da95f35cd2892c65717f7cc2d958aa843c3d47ea87bae5ef8",
+      "bytes": 98787,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Archived acceptance text/status with export-specific artifact references; Jira states are not semantic acceptance",
+      "recordCount": 74,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "11-research-coverage/archived-receipt-hashes.json",
+      "sha256": "2b4fd818138c362a58fbdda83a05c865d0e81524463632f5f81c814c9a352f07",
+      "bytes": 7307,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Checked-in research index digests compared against the pinned Git blob bytes",
+      "recordCount": 21,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "11-research-coverage/lcsp428-receipt-integrity.json",
+      "sha256": "6b8614a34d819d830a76c091616c51d095685a1124395c8bd0641f1e8b90f35a",
+      "bytes": 6835,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "SHA-256 validation of the indexed local archive and selected structured report members; logs and source diffs withheld",
+      "recordCount": 1,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "11-research-coverage/references/docs/research/LCSP-400-production-evidence-acquisition-report.md",
+      "sha256": "e0cb60343f2e068f43108105e16d17fa251906eee6b0205f1ea936b5c5a42e58",
+      "bytes": 15441,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Checked-in archive docs/research/LCSP-400-production-evidence-acquisition-report.md",
+      "recordCount": null,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "11-research-coverage/references/docs/research/LCSP-final-research-decision-matrix.json",
+      "sha256": "82cb4b19be1751ec0d528829a005e7e34124d5fae0743f3a9adcb1ed9146d28e",
+      "bytes": 19034,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Checked-in archive docs/research/LCSP-final-research-decision-matrix.json",
+      "recordCount": 1,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "11-research-coverage/references/docs/research/LCSP-final-research-evaluation.md",
+      "sha256": "385d33aea70b022ea873870299db2d500f70038994009b9c38aa914731aa1a1f",
+      "bytes": 19720,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Checked-in archive docs/research/LCSP-final-research-evaluation.md",
+      "recordCount": null,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "11-research-coverage/references/docs/research/LCSP-final-research-inventory.json",
+      "sha256": "fda74de846eec3783d80f1dd20f38695e1cfd25ff357d8c33e5c97afad821e9c",
+      "bytes": 104815,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Checked-in archive docs/research/LCSP-final-research-inventory.json",
+      "recordCount": 1,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "11-research-coverage/references/docs/research/LCSP-final-trace-and-results-index.json",
+      "sha256": "00f2ebc53b1a11301e3d6439b6c605db50bb5c62ee8bea5301e307ace4413e61",
+      "bytes": 221107,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Checked-in archive docs/research/LCSP-final-trace-and-results-index.json",
+      "recordCount": 1,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "11-research-coverage/references/docs/research/governed-recursive-harness-optimization.md",
+      "sha256": "b96c4104afb83a6f05ef694d2631274afa571be7c1cfa6750aab4cad3397ead9",
+      "bytes": 21506,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Checked-in archive docs/research/governed-recursive-harness-optimization.md",
+      "recordCount": null,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "11-research-coverage/remaining-gaps.md",
+      "sha256": "38d79178e63c9a81a55981519f7306137dd5da79078550bcd4dca7de09456f28",
+      "bytes": 487,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Synthesis of archived criteria and current export authority",
+      "recordCount": null,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "README.md",
+      "sha256": "59743aa8f7878289602381a0891ce78f0fe9d801fd7c934e8895e77441ac4faa",
+      "bytes": 2920,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Derived snapshot and evidence inventory",
+      "recordCount": null,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "export-limitations.md",
+      "sha256": "bf69b52e146a9413f106fcd813f74fb8e729427d6b4bcc247e035f46fb991164",
+      "bytes": 1788,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Export scope, privacy and denominator policy",
+      "recordCount": null,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "export-script/inspect-harness.py",
+      "sha256": "fab7551bcb682f8c5d8b533448fd04aee38d001a165715a873d741188efddb15",
+      "bytes": 1839,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Reproducible export tooling",
+      "recordCount": null,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "export-script/package-evidence.py",
+      "sha256": "b17d073913cacd24945115b5938a4ccac8f001b5f7a7221c1c4b71b75de88ef0",
+      "bytes": 68159,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Reproducible export tooling",
+      "recordCount": null,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "export-script/read-snapshot.cjs",
+      "sha256": "c74576599467d700c753c8dc7682d4166ecc8b144d2b748447d8c7624a7bb337",
+      "bytes": 12812,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Reproducible export tooling",
+      "recordCount": null,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "export-script/run.sh",
+      "sha256": "e60dcff72e967f131322646e5bc3c4d3ea9ed7835225be67434c46e3be893a87",
+      "bytes": 1436,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Reproducible export tooling",
+      "recordCount": null,
+      "status": "AVAILABLE"
+    },
+    {
+      "path": "export-validation.json",
+      "sha256": "259b669d45cf9019c085fd30959308f23ff74e581d4fb5e0be4271928e09d848",
+      "bytes": 13827,
+      "schemaVersion": "LCSP_RESEARCH_EVIDENCE_V1",
+      "source": "Executed format, integrity, secret-pattern and canonical offline validator results",
+      "recordCount": 1,
+      "status": "AVAILABLE"
+    }
+  ],
+  "missingOrWithheldEvidence": {
+    "02-preparation/legal-claims.jsonl": {
+      "recordKind": "AVAILABILITY",
+      "status": "NOT_RECORDED",
+      "reason": "No matching rows in the checked source",
+      "checked": "PostgreSQL LegalSemanticClaim"
+    },
+    "02-preparation/claim-inventories.jsonl": {
+      "recordKind": "AVAILABILITY",
+      "status": "NOT_RECORDED",
+      "reason": "No matching rows in the checked source",
+      "checked": "PostgreSQL RuleSetPreparationClaimInventory"
+    },
+    "02-preparation/authoring-drafts.jsonl": {
+      "recordKind": "AVAILABILITY",
+      "status": "NOT_RECORDED",
+      "reason": "No matching rows in the checked source",
+      "checked": "PostgreSQL RuleSetPreparationAuthoringDraft"
+    },
+    "02-preparation/review-frontiers.jsonl": {
+      "recordKind": "AVAILABILITY",
+      "status": "NOT_RECORDED",
+      "reason": "No matching rows in the checked source",
+      "checked": "PostgreSQL RuleSetPreparationReviewFrontier"
+    },
+    "02-preparation/source-review-by-node.jsonl": {
+      "recordKind": "AVAILABILITY",
+      "status": "NOT_RECORDED",
+      "reason": "No matching rows in the checked source",
+      "checked": "PostgreSQL RuleSetPreparationSourceReview"
+    },
+    "02-preparation/scope-reviews.jsonl": {
+      "recordKind": "AVAILABILITY",
+      "status": "NOT_RECORDED",
+      "reason": "No matching rows in the checked source",
+      "checked": "PostgreSQL RuleSetPreparationScopeReview"
+    },
+    "02-preparation/selected-rule-authority.jsonl": {
+      "recordKind": "AVAILABILITY",
+      "status": "NOT_RECORDED",
+      "reason": "No matching rows in the checked source",
+      "checked": "PostgreSQL SelectedRuleScopeAuthorization"
+    },
+    "02-preparation/reactivation-decisions.jsonl": {
+      "recordKind": "AVAILABILITY",
+      "status": "NOT_RECORDED",
+      "reason": "No matching rows in the checked source",
+      "checked": "PostgreSQL ComplianceRuleSetReactivationRecord"
+    },
+    "02-preparation/excluded-legal-nodes.jsonl": {
+      "recordKind": "AVAILABILITY",
+      "status": "NOT_RECORDED",
+      "reason": "Selected-rule runs have no exhaustive node-level exclusion ledger. See selected-input-accounting.jsonl for the observed targets and terminal states.",
+      "checked": "PostgreSQL source review frontier and dispositions"
+    },
+    "05-agent-traces/subagent-events.jsonl": {
+      "recordKind": "AVAILABILITY",
+      "status": "NOT_RECORDED",
+      "reason": "No matching rows in the checked source",
+      "checked": "Stored journal with explicit agent-role or subagent event type"
+    },
+    "05-agent-traces/skill-usage.jsonl": {
+      "recordKind": "AVAILABILITY",
+      "status": "NOT_RECORDED",
+      "reason": "No matching rows in the checked source",
+      "checked": "Journal typed event projection; absence does not establish feature disuse"
+    },
+    "05-agent-traces/planning-events.jsonl": {
+      "recordKind": "AVAILABILITY",
+      "status": "NOT_RECORDED",
+      "reason": "No matching rows in the checked source",
+      "checked": "Journal typed event projection; absence does not establish feature disuse"
+    },
+    "05-agent-traces/memory-events.jsonl": {
+      "recordKind": "AVAILABILITY",
+      "status": "NOT_RECORDED",
+      "reason": "No matching rows in the checked source",
+      "checked": "Journal typed event projection; absence does not establish feature disuse"
+    },
+    "05-agent-traces/reconciliation-events.jsonl": {
+      "recordKind": "AVAILABILITY",
+      "status": "NOT_RECORDED",
+      "reason": "No matching rows in the checked source",
+      "checked": "Journal typed event projection; absence does not establish feature disuse"
+    },
+    "06-harness/proposals.jsonl": {
+      "recordKind": "AVAILABILITY",
+      "status": "NOT_RECORDED",
+      "reason": "No durable production optimization lifecycle rows located. Source-defined fixture catalogs and tests are not production attempts.",
+      "checked": "Repository research package, research trace index and local database schema"
+    },
+    "06-harness/probes.jsonl": {
+      "recordKind": "AVAILABILITY",
+      "status": "NOT_RECORDED",
+      "reason": "No durable production optimization lifecycle rows located. Source-defined fixture catalogs and tests are not production attempts.",
+      "checked": "Repository research package, research trace index and local database schema"
+    },
+    "06-harness/compositions.jsonl": {
+      "recordKind": "AVAILABILITY",
+      "status": "NOT_RECORDED",
+      "reason": "No durable production optimization lifecycle rows located. Source-defined fixture catalogs and tests are not production attempts.",
+      "checked": "Repository research package, research trace index and local database schema"
+    },
+    "06-harness/experience-library.jsonl": {
+      "recordKind": "AVAILABILITY",
+      "status": "NOT_RECORDED",
+      "reason": "No durable production optimization lifecycle rows located. Source-defined fixture catalogs and tests are not production attempts.",
+      "checked": "Repository research package, research trace index and local database schema"
+    }
+  },
+  "manifestSelfDigest": "checksums.sha256",
+  "checksumIndexSelfDigest": "ZIP SHA-256 supplied separately"
+}

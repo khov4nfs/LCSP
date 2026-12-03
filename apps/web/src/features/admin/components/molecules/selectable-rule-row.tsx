@@ -3,6 +3,7 @@
 import {
   LEGAL_RULE_PREPARATION_STATES as STATES,
   type LegalRuleListItem,
+  preparationRuleBatchSchema,
 } from "@lcsp/contracts/legal-rule-catalog";
 import { StatusBadge } from "@/components/atoms/status-badge";
 import { Button } from "@/components/ui/button";
@@ -37,6 +38,7 @@ import {
  */
 export function SelectableRuleRow({
   rule,
+  batchResult,
   selectingForActivation,
   selected,
   busy,
@@ -45,12 +47,13 @@ export function SelectableRuleRow({
   onInspect,
 }: {
   rule: LegalRuleListItem;
+  batchResult?: ReturnType<typeof preparationRuleBatchSchema.parse>["items"][number];
   selectingForActivation: boolean;
   selected: boolean;
   busy: boolean;
   onToggle: (rule: LegalRuleListItem) => void;
   onEdit: (rule: LegalRuleListItem) => void;
-  onInspect: (ruleId: string) => void;
+  onInspect: (ruleId: string, resultId?: string) => void;
 }) {
   const checkboxId = selectingForActivation
     ? `activate-${rule.id}`
@@ -59,7 +62,9 @@ export function SelectableRuleRow({
     rule.state === STATES.PREPARED && rule.assessmentRuleCount > 0;
   // The catalog groups unresolved executions under RUNNING for filtering. Use
   // the actual run outcome for the row badge, without changing selection policy.
-  const executionOutcome = rule.state === STATES.RUNNING || rule.state === STATES.FAILED ? rule.lastOutcome : null;
+  // For batch members both lists display the exact same execution, even for historical batches.
+  const executionOutcome = batchResult?.executionState ??
+    (rule.state === STATES.RUNNING || rule.state === STATES.FAILED ? rule.lastOutcome : null);
 
   return (
     <li
@@ -121,11 +126,11 @@ export function SelectableRuleRow({
           <Button variant="outline" size="sm" onClick={() => onEdit(rule)}>
             {t("editRule")}
           </Button>
-          {rule.lastResultId ? (
+          {batchResult || rule.lastResultId ? (
             <Button
               size="sm"
               variant="outline"
-              onClick={() => onInspect(rule.id)}
+              onClick={() => onInspect(rule.id, batchResult?.resultId ?? rule.lastResultId ?? undefined)}
             >
               {t("viewResult")}
             </Button>

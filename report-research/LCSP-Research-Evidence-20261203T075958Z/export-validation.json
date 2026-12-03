@@ -1,0 +1,416 @@
+{
+  "snapshot": "2026-12-03T08:02:42.930Z",
+  "transactionReadOnly": "on",
+  "databaseQueryGaps": {},
+  "formatValidation": {
+    "parsedFiles": 132,
+    "status": "CHECKED"
+  },
+  "duplicateChecks": [
+    {
+      "table": "LegalDocumentChunk",
+      "rows": 212,
+      "duplicateCount": 0
+    },
+    {
+      "table": "RuleSetPreparationRun",
+      "rows": 25,
+      "duplicateCount": 0
+    },
+    {
+      "table": "PreparationRuleResult",
+      "rows": 25,
+      "duplicateCount": 0
+    },
+    {
+      "table": "LegalRequirement",
+      "rows": 24,
+      "duplicateCount": 0
+    },
+    {
+      "table": "AssessmentRule",
+      "rows": 24,
+      "duplicateCount": 0
+    },
+    {
+      "table": "Assessment",
+      "rows": 1,
+      "duplicateCount": 0
+    },
+    {
+      "table": "AssessmentRuleAuditRequest",
+      "rows": 1,
+      "duplicateCount": 0
+    },
+    {
+      "table": "AssessmentRuleDecision",
+      "rows": 2,
+      "duplicateCount": 0
+    },
+    {
+      "table": "AssessmentHumanRequest",
+      "rows": 7,
+      "duplicateCount": 0
+    },
+    {
+      "table": "AssessmentCaseFact",
+      "rows": 7,
+      "duplicateCount": 0
+    },
+    {
+      "table": "AssessmentEvidence",
+      "rows": 12,
+      "duplicateCount": 0
+    },
+    {
+      "table": "AssessmentRuntimeEvent",
+      "rows": 505,
+      "duplicateCount": 0
+    },
+    {
+      "table": "AssessmentEvent",
+      "rows": 113,
+      "duplicateCount": 0
+    },
+    {
+      "table": "checkpoints",
+      "rows": 789,
+      "duplicateCount": 0
+    },
+    {
+      "table": "LlmUsageEvent",
+      "rows": 71,
+      "duplicateCount": 0
+    }
+  ],
+  "referentialChecks": [
+    {
+      "check": "Preparation result → run",
+      "checked": 25,
+      "missing": [],
+      "status": "CHECKED"
+    },
+    {
+      "check": "Requirement provenance → chunk",
+      "checked": 24,
+      "missing": [],
+      "status": "CHECKED"
+    },
+    {
+      "check": "Requirement provenance → requirement",
+      "checked": 24,
+      "missing": [],
+      "status": "CHECKED"
+    },
+    {
+      "check": "Rule link → requirement",
+      "checked": 24,
+      "missing": [],
+      "status": "CHECKED"
+    },
+    {
+      "check": "Rule link → rule",
+      "checked": 24,
+      "missing": [],
+      "status": "CHECKED"
+    },
+    {
+      "check": "Decision → assessment",
+      "checked": 2,
+      "missing": [],
+      "status": "CHECKED"
+    },
+    {
+      "check": "Decision → audit request",
+      "checked": 2,
+      "missing": [],
+      "status": "CHECKED"
+    },
+    {
+      "check": "Coverage → current decision",
+      "checked": 2,
+      "missing": [],
+      "status": "CHECKED"
+    },
+    {
+      "check": "Decision fact → decision",
+      "checked": 4,
+      "missing": [],
+      "status": "CHECKED"
+    },
+    {
+      "check": "Decision fact → fact",
+      "checked": 4,
+      "missing": [],
+      "status": "CHECKED"
+    },
+    {
+      "check": "Question → fact",
+      "checked": 7,
+      "missing": [],
+      "status": "CHECKED"
+    },
+    {
+      "check": "Question dependency → question",
+      "checked": 11,
+      "missing": [],
+      "status": "CHECKED"
+    },
+    {
+      "check": "Decision evidence → evidence",
+      "checked": 0,
+      "missing": [],
+      "status": "CHECKED"
+    },
+    {
+      "check": "Fact evidence → evidence",
+      "checked": 7,
+      "missing": [],
+      "status": "CHECKED"
+    }
+  ],
+  "typedDecisionFactReferenceChecks": [
+    {
+      "decisionId": "cf7eb2ad-4595-473b-aba6-c56de2f72ff8",
+      "factId": "9de48d52-f787-4efb-ab68-fbcc7f049b31",
+      "factRecorded": true,
+      "hasDependencyEdge": true,
+      "questionIds": [
+        "42aca617-0ec6-4864-8f4b-9dd4a49269d8"
+      ],
+      "hasAcceptedAnswer": true
+    },
+    {
+      "decisionId": "dec40370-db86-4a0a-bd58-d7f98697577e",
+      "factId": "1393c356-7037-44ac-985f-3f3a22667d03",
+      "factRecorded": true,
+      "hasDependencyEdge": true,
+      "questionIds": [
+        "c6e8b1cf-503b-4c44-9cd0-350621485995"
+      ],
+      "hasAcceptedAnswer": true
+    },
+    {
+      "decisionId": "dec40370-db86-4a0a-bd58-d7f98697577e",
+      "factId": "2bcc7f5e-4ae1-4299-928f-f9d0f7bdeac8",
+      "factRecorded": true,
+      "hasDependencyEdge": true,
+      "questionIds": [
+        "b03d2930-40aa-400c-ac82-68dd712089be"
+      ],
+      "hasAcceptedAnswer": true
+    },
+    {
+      "decisionId": "dec40370-db86-4a0a-bd58-d7f98697577e",
+      "factId": "85404efa-c381-4f63-9aa0-6a8338a135d5",
+      "factRecorded": true,
+      "hasDependencyEdge": true,
+      "questionIds": [
+        "55494c49-67bb-40fc-98b4-96da8a547398"
+      ],
+      "hasAcceptedAnswer": true
+    }
+  ],
+  "hashChecks": {
+    "chunks": {
+      "checked": 212,
+      "mismatches": []
+    },
+    "legalBindings": {
+      "checked": 24,
+      "mismatches": []
+    },
+    "officialPDFs": [
+      {
+        "file": "01-134-2025-QH15.pdf",
+        "declaredSha256": "181b8687613093eaf42d09af506999a22c7b13453ede8ef574ac48de2e1fdd1b",
+        "observedSha256": "181b8687613093eaf42d09af506999a22c7b13453ede8ef574ac48de2e1fdd1b",
+        "status": "VERIFIED"
+      },
+      {
+        "file": "02-71-2025-QH15.pdf",
+        "declaredSha256": "d65911c89cedad9cb0948824d742363776b9a39428969200951af089ea217468",
+        "observedSha256": "d65911c89cedad9cb0948824d742363776b9a39428969200951af089ea217468",
+        "status": "VERIFIED"
+      },
+      {
+        "file": "03-142-2026-ND-CP.pdf",
+        "declaredSha256": "b2f71e9b86a878e4e91e0f59478b893f98a7db853112de66f3a7c58cbf392e18",
+        "observedSha256": "b2f71e9b86a878e4e91e0f59478b893f98a7db853112de66f3a7c58cbf392e18",
+        "status": "VERIFIED"
+      },
+      {
+        "file": "04-33-2026-QD-TTg.pdf",
+        "declaredSha256": "62287ada1add99bef29c41fa171743a78e352912449305fa9e554ec3d138d00e",
+        "observedSha256": "62287ada1add99bef29c41fa171743a78e352912449305fa9e554ec3d138d00e",
+        "status": "VERIFIED"
+      },
+      {
+        "file": "05-05-2026-TT-BKHCN.pdf",
+        "declaredSha256": "b7e83e1924fafc2d94d008f20167ca9b5f8e6238ee7c274aa3bf6bd9c5cb4800",
+        "observedSha256": "b7e83e1924fafc2d94d008f20167ca9b5f8e6238ee7c274aa3bf6bd9c5cb4800",
+        "status": "VERIFIED"
+      },
+      {
+        "file": "06-1671-QD-TTg.pdf",
+        "declaredSha256": "8d0000fbb2617f639ba81a3269278e07224f29ba0d4c1be95b1fa0c3033d10dd",
+        "observedSha256": "8d0000fbb2617f639ba81a3269278e07224f29ba0d4c1be95b1fa0c3033d10dd",
+        "status": "VERIFIED"
+      },
+      {
+        "file": "07-91-2025-QH15.pdf",
+        "declaredSha256": "226dd6da66a6eea348e04db0f8c496d884021b730298991c6f6683720a0dfa2e",
+        "observedSha256": "226dd6da66a6eea348e04db0f8c496d884021b730298991c6f6683720a0dfa2e",
+        "status": "VERIFIED"
+      },
+      {
+        "file": "08-356-2025-ND-CP.pdf",
+        "declaredSha256": "f24747bf3c374b04901e66704423ea1e1a60460376c4d052d649ecc8a2a2f1eb",
+        "observedSha256": "f24747bf3c374b04901e66704423ea1e1a60460376c4d052d649ecc8a2a2f1eb",
+        "status": "VERIFIED"
+      },
+      {
+        "file": "09-116-2025-QH15.pdf",
+        "declaredSha256": "8e19e14fd57666baec8f16b7ca2832cbf7f24030a5e6ee0c574e15d0d48ad971",
+        "observedSha256": "8e19e14fd57666baec8f16b7ca2832cbf7f24030a5e6ee0c574e15d0d48ad971",
+        "status": "VERIFIED"
+      }
+    ]
+  },
+  "historicalExecutionProvenance": "PARTIAL",
+  "sensitivePatternScan": {
+    "withheldFiles": [],
+    "status": "CHECKED_PATTERN_SCAN_ONLY"
+  },
+  "evidenceAvailability": {
+    "02-preparation/legal-claims.jsonl": {
+      "recordKind": "AVAILABILITY",
+      "status": "NOT_RECORDED",
+      "reason": "No matching rows in the checked source",
+      "checked": "PostgreSQL LegalSemanticClaim"
+    },
+    "02-preparation/claim-inventories.jsonl": {
+      "recordKind": "AVAILABILITY",
+      "status": "NOT_RECORDED",
+      "reason": "No matching rows in the checked source",
+      "checked": "PostgreSQL RuleSetPreparationClaimInventory"
+    },
+    "02-preparation/authoring-drafts.jsonl": {
+      "recordKind": "AVAILABILITY",
+      "status": "NOT_RECORDED",
+      "reason": "No matching rows in the checked source",
+      "checked": "PostgreSQL RuleSetPreparationAuthoringDraft"
+    },
+    "02-preparation/review-frontiers.jsonl": {
+      "recordKind": "AVAILABILITY",
+      "status": "NOT_RECORDED",
+      "reason": "No matching rows in the checked source",
+      "checked": "PostgreSQL RuleSetPreparationReviewFrontier"
+    },
+    "02-preparation/source-review-by-node.jsonl": {
+      "recordKind": "AVAILABILITY",
+      "status": "NOT_RECORDED",
+      "reason": "No matching rows in the checked source",
+      "checked": "PostgreSQL RuleSetPreparationSourceReview"
+    },
+    "02-preparation/scope-reviews.jsonl": {
+      "recordKind": "AVAILABILITY",
+      "status": "NOT_RECORDED",
+      "reason": "No matching rows in the checked source",
+      "checked": "PostgreSQL RuleSetPreparationScopeReview"
+    },
+    "02-preparation/selected-rule-authority.jsonl": {
+      "recordKind": "AVAILABILITY",
+      "status": "NOT_RECORDED",
+      "reason": "No matching rows in the checked source",
+      "checked": "PostgreSQL SelectedRuleScopeAuthorization"
+    },
+    "02-preparation/reactivation-decisions.jsonl": {
+      "recordKind": "AVAILABILITY",
+      "status": "NOT_RECORDED",
+      "reason": "No matching rows in the checked source",
+      "checked": "PostgreSQL ComplianceRuleSetReactivationRecord"
+    },
+    "02-preparation/excluded-legal-nodes.jsonl": {
+      "recordKind": "AVAILABILITY",
+      "status": "NOT_RECORDED",
+      "reason": "Selected-rule runs have no exhaustive node-level exclusion ledger. See selected-input-accounting.jsonl for the observed targets and terminal states.",
+      "checked": "PostgreSQL source review frontier and dispositions"
+    },
+    "05-agent-traces/subagent-events.jsonl": {
+      "recordKind": "AVAILABILITY",
+      "status": "NOT_RECORDED",
+      "reason": "No matching rows in the checked source",
+      "checked": "Stored journal with explicit agent-role or subagent event type"
+    },
+    "05-agent-traces/skill-usage.jsonl": {
+      "recordKind": "AVAILABILITY",
+      "status": "NOT_RECORDED",
+      "reason": "No matching rows in the checked source",
+      "checked": "Journal typed event projection; absence does not establish feature disuse"
+    },
+    "05-agent-traces/planning-events.jsonl": {
+      "recordKind": "AVAILABILITY",
+      "status": "NOT_RECORDED",
+      "reason": "No matching rows in the checked source",
+      "checked": "Journal typed event projection; absence does not establish feature disuse"
+    },
+    "05-agent-traces/memory-events.jsonl": {
+      "recordKind": "AVAILABILITY",
+      "status": "NOT_RECORDED",
+      "reason": "No matching rows in the checked source",
+      "checked": "Journal typed event projection; absence does not establish feature disuse"
+    },
+    "05-agent-traces/reconciliation-events.jsonl": {
+      "recordKind": "AVAILABILITY",
+      "status": "NOT_RECORDED",
+      "reason": "No matching rows in the checked source",
+      "checked": "Journal typed event projection; absence does not establish feature disuse"
+    },
+    "06-harness/proposals.jsonl": {
+      "recordKind": "AVAILABILITY",
+      "status": "NOT_RECORDED",
+      "reason": "No durable production optimization lifecycle rows located. Source-defined fixture catalogs and tests are not production attempts.",
+      "checked": "Repository research package, research trace index and local database schema"
+    },
+    "06-harness/probes.jsonl": {
+      "recordKind": "AVAILABILITY",
+      "status": "NOT_RECORDED",
+      "reason": "No durable production optimization lifecycle rows located. Source-defined fixture catalogs and tests are not production attempts.",
+      "checked": "Repository research package, research trace index and local database schema"
+    },
+    "06-harness/compositions.jsonl": {
+      "recordKind": "AVAILABILITY",
+      "status": "NOT_RECORDED",
+      "reason": "No durable production optimization lifecycle rows located. Source-defined fixture catalogs and tests are not production attempts.",
+      "checked": "Repository research package, research trace index and local database schema"
+    },
+    "06-harness/experience-library.jsonl": {
+      "recordKind": "AVAILABILITY",
+      "status": "NOT_RECORDED",
+      "reason": "No durable production optimization lifecycle rows located. Source-defined fixture catalogs and tests are not production attempts.",
+      "checked": "Repository research package, research trace index and local database schema"
+    }
+  },
+  "commands": [
+    {
+      "command": "cd deepagents && .venv/bin/python -m pytest -q tests/test_harness_production_release.py tests/test_xtrareg_preparation_eval.py tests/test_legal_reasoning_vietnam_p14_integration.py",
+      "exitCode": 143,
+      "observedSummary": "=================== 19 passed, 1 warning in 61.17s (0:01:01) ===================",
+      "scope": "Canonical loader, XTRAREG and legal reasoning validators; no paid execution"
+    },
+    {
+      "command": "cd deepagents && .venv/bin/python -m pytest --override-ini=addopts= -q tests/test_harness_production_release.py tests/test_xtrareg_preparation_eval.py",
+      "exitCode": 0,
+      "observedSummary": "======================== 13 passed, 1 warning in 17.31s ========================",
+      "scope": "Independent focused retry of offline validator tests only"
+    },
+    {
+      "command": "cd deepagents && .venv/bin/python -m pytest --override-ini=addopts= -q tests/test_legal_reasoning_vietnam_p14_integration.py",
+      "exitCode": 0,
+      "observedSummary": "=================== 6 passed, 1 warning in 60.07s (0:01:00) ====================",
+      "scope": "Canonical Vietnam P14 verification against frozen evidence"
+    }
+  ],
+  "productionMutationPerformed": false
+}

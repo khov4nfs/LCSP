@@ -1,0 +1,1 @@
+{"recordKind": "AVAILABILITY", "status": "NOT_RECORDED", "reason": "Selected-rule runs have no exhaustive node-level exclusion ledger. See selected-input-accounting.jsonl for the observed targets and terminal states.", "checked": "PostgreSQL source review frontier and dispositions"}

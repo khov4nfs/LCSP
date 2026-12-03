@@ -27,6 +27,7 @@ import {
   useLegalRuleCatalogs,
   useLegalRuleCommand,
   useLegalRules,
+  usePreparationRuleBatch,
 } from "@/lib/api/legal-rule-catalog-queries";
 import { ARTIFACT_LIFECYCLE_STATES } from "@lcsp/contracts/assessment";
 import {
@@ -116,7 +117,7 @@ export function LegalRuleCatalogWorkflow({
   const [editing, setEditing] = useState<LegalRuleListItem | null | undefined>(
     undefined,
   );
-  const [inspectedRule, setInspectedRule] = useState<string | null>(null);
+  const [inspectedRule, setInspectedRule] = useState<{ ruleId: string; resultId?: string } | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -134,6 +135,13 @@ export function LegalRuleCatalogWorkflow({
     (item) => item.lifecycleState === ARTIFACT_LIFECYCLE_STATES.ACTIVE,
   );
   const rules = useLegalRules(catalogId, { ...filters, page, limit: 50 });
+  // Match the visible batch without letting historical runs change activation eligibility.
+  const viewedBatch = usePreparationRuleBatch(batchId).data;
+  const batchResults = new Map(
+    viewedBatch?.scope.catalogVersionId === catalogId && !filters.withAssessmentRules
+      ? viewedBatch.items.map((item) => [item.ruleId, item] as const)
+      : [],
+  );
   const isCatalogEmpty =
     rules.data?.total === 0 &&
     !filters.search &&
@@ -569,8 +577,9 @@ export function LegalRuleCatalogWorkflow({
   if (inspectedRule) {
     return (
       <LegalRuleResultDialog
-        key={inspectedRule}
-        ruleId={inspectedRule}
+        key={inspectedRule.resultId ?? inspectedRule.ruleId}
+        ruleId={inspectedRule.ruleId}
+        initialResultId={inspectedRule.resultId}
         catalogId={catalogId}
         onClose={() => { setInspectedRule(null); void rules.refetch(); }}
         onBatch={(id) => { showBatch(id); setInspectedRule(null); void rules.refetch(); }}
@@ -869,6 +878,7 @@ export function LegalRuleCatalogWorkflow({
                 <SelectableRuleRow
                   key={rule.id}
                   rule={rule}
+                  batchResult={batchResults.get(rule.id)}
                   selectingForActivation={selectingForActivation}
                   selected={
                     selectingForActivation
@@ -882,7 +892,7 @@ export function LegalRuleCatalogWorkflow({
                       : toggleRule(target.id)
                   }
                   onEdit={setEditing}
-                  onInspect={setInspectedRule}
+                  onInspect={(ruleId, resultId) => setInspectedRule({ ruleId, resultId })}
                 />
               ))}
             </ul>
@@ -920,7 +930,7 @@ export function LegalRuleCatalogWorkflow({
           key={batchId}
           batchId={batchId}
           expectedCatalogId={scoped ? catalogId : undefined}
-          onInspect={setInspectedRule}
+          onInspect={(ruleId, resultId) => setInspectedRule({ ruleId, resultId })}
           onBatch={showBatch}
         />
       ) : null}

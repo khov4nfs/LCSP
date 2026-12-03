@@ -107,10 +107,11 @@ export const enLegalRuleCatalog = {
   total: "Matching rules",
   eligible: "Eligible rules",
   confirm: "Confirm preparation",
-  confirmCount: "Exact number of selected rules",
+  confirmCount: "Number of selected rules",
   confirmScope: "Persisted selection scope",
+  // Batch confirmation explains revision history and shared in-flight work.
   confirmDescription:
-    "The build contains exactly these canonical IDs and pinned inputs. Successful results for identical inputs are reused; use Re-analyze to generate a new revision.",
+    "Preparation creates new versions for the selected rules. Prior results stay available in history. If a rule is already being processed with the same inputs, its existing run is reused.",
   cancel: "Cancel",
   error:
     "The request failed. Refresh the catalog and retry; stale selections must be cleared and selected again.",
