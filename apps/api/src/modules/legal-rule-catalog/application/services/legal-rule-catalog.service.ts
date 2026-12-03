@@ -1061,9 +1061,14 @@ export class LegalRuleCatalogService {
         try {
           listReferenceGraphs.set(
             docId,
-            await this.documentGraph.referenceEvidence(source.id, docId, docChunkIds, {
-              tx,
-            }),
+            await this.documentGraph.referenceEvidence(
+              source.id,
+              docId,
+              docChunkIds,
+              {
+                tx,
+              },
+            ),
           );
         } catch {
           // Do not fail catalog listing if a source version has no materialized reference graph yet.
@@ -1188,7 +1193,8 @@ export class LegalRuleCatalogService {
           ? rawAssessmentRules.filter((rule) => {
               if (!rule || typeof rule !== "object" || Array.isArray(rule))
                 return false;
-              const goals = (rule as Record<string, unknown>).investigationGoals;
+              const goals = (rule as Record<string, unknown>)
+                .investigationGoals;
               return (
                 Array.isArray(goals) &&
                 goals.some(

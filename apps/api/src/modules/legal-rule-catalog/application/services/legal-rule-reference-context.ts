@@ -290,7 +290,8 @@ export function previewReferencesForChunks(
       if (body.length > LIMITS.excerptCharacters) break;
       const content = node.content.trim();
       if (content) {
-        body += (body ? "\n" : "") + content.slice(0, LIMITS.excerptCharacters + 1);
+        body +=
+          (body ? "\n" : "") + content.slice(0, LIMITS.excerptCharacters + 1);
       }
     }
     const excerpt = body
