@@ -8,6 +8,7 @@ import { click, render, settle } from "./support/dom.ts";
 import { setAppLocale } from "../src/lib/locale.ts";
 import { TooltipProvider } from "../src/components/ui/tooltip.tsx";
 import { AppSidebar } from "../src/features/workspace/components/organisms/app-sidebar.tsx";
+import { useWorkspaceUiStore } from "../src/features/workspace/stores/workspace-ui-store.ts";
 import { ShellHeaderMain } from "../src/features/workspace/components/molecules/shell-header-main.tsx";
 import { ShellNavigationSheet } from "../src/features/workspace/components/molecules/shell-navigation-sheet.tsx";
 
@@ -22,7 +23,6 @@ const NAVIGATION_LABEL_KEYS = [
   "pages.appShell.followUpRequests",
   "pages.appShell.legalLibrary",
   "pages.appShell.reports",
-  "pages.appShell.artifacts",
   "pages.appShell.settings",
 ] as const;
 
@@ -142,4 +142,60 @@ test("shell header truncates a long breadcrumb and keeps the actions as a separa
     actions.querySelector("button")?.textContent,
     t("pages.appShell.quickActions"),
   );
+});
+
+test("platform section collapse button toggles platform navigation links while keeping New accessible", async () => {
+  useWorkspaceUiStore.getState().setPlatformSectionCollapsed(false);
+  const container = render(
+    <TooltipProvider>
+      <AppSidebar
+        accountControl={<span data-testid="account" />}
+        assessments={[]}
+        onBack={noop}
+        onForward={noop}
+        onOpenSettings={noop}
+        onSearch={noop}
+        onSignOut={noop}
+        onToggleCollapse={noop}
+        pathname="/workspace"
+        signOutPending={false}
+      />
+    </TooltipProvider>,
+  );
+  await settle();
+
+  const trigger = container.querySelector<HTMLButtonElement>(
+    '[data-platform-collapse-trigger="true"]',
+  );
+  assert.ok(trigger, "platform collapse button is present");
+  assert.equal(trigger.getAttribute("aria-expanded"), "true");
+  assert.equal(
+    trigger.getAttribute("aria-label"),
+    t("pages.appShell.platformCollapse"),
+  );
+  const triggerIcon = trigger.querySelector("svg");
+  assert.ok(triggerIcon?.classList.contains("rotate-0"));
+  assert.ok(container.querySelector('a[href="/assessments"]'));
+
+  click(trigger);
+  await settle();
+
+  assert.equal(trigger.getAttribute("aria-expanded"), "false");
+  assert.equal(
+    trigger.getAttribute("aria-label"),
+    t("pages.appShell.platformExpand"),
+  );
+  assert.ok(trigger.querySelector("svg")?.classList.contains("rotate-180"));
+  assert.equal(container.querySelector('a[href="/assessments"]'), null);
+  assert.ok(
+    container.querySelector('a[href="/assessments/new"]'),
+    "New assessment link remains visible when Platform is collapsed",
+  );
+
+  click(trigger);
+  await settle();
+
+  assert.equal(trigger.getAttribute("aria-expanded"), "true");
+  assert.ok(container.querySelector('a[href="/assessments"]'));
+  useWorkspaceUiStore.getState().setPlatformSectionCollapsed(false);
 });
