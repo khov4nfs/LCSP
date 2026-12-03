@@ -456,6 +456,7 @@ integration(
         await first.outboxMessage.deleteMany({
           where: { aggregateId: { in: ids } },
         });
+        await first.repositoryConnection.deleteMany({ where: { userId: { in: owners } } });
         await first.user.deleteMany({ where: { id: { in: owners } } });
       }
       await app?.close();
@@ -515,6 +516,7 @@ integration(
         selected?: boolean;
         answered?: boolean;
         latest?: Record<string, unknown>;
+        pinnedRuleSetId?: string;
       } = {},
     ) {
       const demand = await enqueue();
@@ -525,12 +527,45 @@ integration(
       const turnId = randomUUID();
       const auditRequestId = options.selected ? randomUUID() : null;
       const ruleId = "review-selected-rule";
+      // A recovery fixture that transitions back to ACTIVE must obey the real pin guards.
+      const snapshotId = options.pinnedRuleSetId ? randomUUID() : null;
+      const scanJobId = snapshotId ? randomUUID() : null;
+      if (snapshotId && scanJobId) {
+        const connectionId = randomUUID();
+        await first.repositoryConnection.create({
+          data: {
+            id: connectionId, assessmentId: demand.assessmentId, userId: owners[0],
+            installationId: connectionId, repositoryId: connectionId,
+            repositoryName: "capacity-fixture", repositoryFullName: "fixture/capacity",
+            defaultBranch: "main", permissions: { contents: "READ" }, status: "ACTIVE",
+          },
+        });
+        await first.repositorySnapshot.create({
+          data: {
+            id: snapshotId, assessmentId: demand.assessmentId, connectionId,
+            repositoryId: connectionId, repositoryFullName: "fixture/capacity",
+            branch: "main", ref: "refs/heads/main", commitSha: "c".repeat(40),
+            providerMetadata: { source: "test" }, actorId: owners[0], status: "READY",
+          },
+        });
+        await first.repositoryScanJob.create({
+          data: {
+            id: scanJobId, assessmentId: demand.assessmentId, snapshotId,
+            idempotencyKey: scanJobId, triggerSource: "MANUAL", status: "COMPLETED",
+            attemptCount: 1, correlationId: randomUUID(),
+          },
+        });
+      }
       await first.assessmentCase.create({
         data: {
           assessmentId: demand.assessmentId,
           auditMode: options.selected
             ? ASSESSMENT_AUDIT_MODES.CUSTOMER_SELECTED
             : ASSESSMENT_AUDIT_MODES.LEGACY_FULL,
+          ...(options.pinnedRuleSetId && snapshotId && scanJobId
+            ? { ruleSetVersionId: options.pinnedRuleSetId, repositorySnapshotId: snapshotId,
+                repositoryScanJobId: scanJobId, repositoryCommit: "c".repeat(40), pinnedAt: new Date() }
+            : {}),
         },
       });
       if (auditRequestId) {
@@ -543,9 +578,9 @@ integration(
             requestDigest: "a".repeat(64),
             scopeMode: RULE_AUDIT_SCOPE_MODES.SELECTED_RULES,
             status: RULE_AUDIT_STATUSES.WAITING_FOR_CUSTOMER,
-            ruleSetVersionId: "capacity-fixture-rule-set",
+            ruleSetVersionId: options.pinnedRuleSetId ?? "capacity-fixture-rule-set",
             ruleSetDigest: "b".repeat(64),
-            repositorySnapshotId: "capacity-fixture-snapshot",
+            repositorySnapshotId: snapshotId ?? "capacity-fixture-snapshot",
             repositoryCommit: "c".repeat(40),
             rules: {
               create: {
@@ -555,6 +590,12 @@ integration(
               },
             },
           },
+        });
+      }
+      if (options.pinnedRuleSetId) {
+        await first.assessmentDecisionCoverage.create({
+          data: { assessmentId: demand.assessmentId, assessmentRuleId: ruleId,
+            ruleSetVersionId: options.pinnedRuleSetId, assessmentRuleVersion: "1" },
         });
       }
       const contextJson = auditRequestId
@@ -1724,10 +1765,25 @@ integration(
     });
 
     it("settles only the fenced selected audit whose current physical slot is already released", async () => {
-      const released = await enqueueHumanReview({ selected: true });
+      const source = await first.legalSourceVersion.create({
+        data: { version: `capacity-source-${suffix}`, status: "ACTIVE", sourceManifest: {} },
+      });
+      const ruleSet = await first.complianceRuleSetVersion.create({
+        data: { version: `capacity-rules-${suffix}`, legalSourceVersionId: source.id,
+          lifecycleState: "ACTIVE", ruleSetDigest: "b".repeat(64),
+          validationOutcome: "PASSED", validatedAt: new Date(), activatedAt: new Date() },
+      });
+      await first.assessmentRule.create({
+        data: { ruleSetVersionId: ruleSet.id, assessmentRuleId: "review-selected-rule",
+          assessmentRuleVersion: "1", concept: "Fixture", legalIntent: "Fixture",
+          applicabilityGuidance: "Fixture", criteria: [], contract: {},
+          sourceFingerprint: "a".repeat(64), contentDigest: "b".repeat(64), ordinal: 0 },
+      });
+      const released = await enqueueHumanReview({ selected: true, pinnedRuleSetId: ruleSet.id });
       const running = await enqueueHumanReview({
         selected: true,
         answered: true,
+        pinnedRuleSetId: ruleSet.id,
       });
       for (const fixture of [released, running]) {
         const { assessmentId, runId } = fixture.reservation;
@@ -1814,6 +1870,10 @@ integration(
           where: { assessmentId: released.reservation.assessmentId },
         }),
       ).toBe(1);
+      await first.complianceRuleSetVersion.update({
+        where: { id: ruleSet.id }, data: { lifecycleState: "SUPERSEDED", supersededAt: new Date() },
+      });
+      await first.legalSourceVersion.update({ where: { id: source.id }, data: { status: "SUPERSEDED" } });
     });
 
     it("recovers a lost release receipt using the consistent live-run snapshot", async () => {
