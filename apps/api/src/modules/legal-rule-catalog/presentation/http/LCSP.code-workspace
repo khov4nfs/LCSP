@@ -1,0 +1,18 @@
+{
+	"folders": [
+		{
+			"path": "../../../../../../.."
+		},
+		{
+			"path": "../../../../../../../../LCSP-import-work"
+		},
+		{
+			"path": "../../../../../../../../LegalRule"
+		}
+	],
+  "settings": {
+    "git.ignoreLimitWarning": true,
+    "python-envs.defaultEnvManager": "ms-python.python:venv",
+    "js/ts.tsserver.maxMemory": 2048
+  }
+}
