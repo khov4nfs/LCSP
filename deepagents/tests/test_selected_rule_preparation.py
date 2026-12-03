@@ -728,3 +728,74 @@ def test_drop_rules_without_investigation_goals():
     assert output["legalRequirements"][0]["coverage"]["state"] == "NON_ASSESSABLE"
     assert output["legalRequirements"][0]["coverage"]["nonAssessableReason"].startswith("NO_INVESTIGATION_GOALS:")
     assert output["legalRequirements"][1]["coverage"]["state"] == "COVERED_BY_ASSESSMENT_RULES"
+
+
+def test_normalize_assessment_rule_hints_strips_abstract_graph_noise_and_deduplicates():
+    from rule_set_preparation.selected_rule import _normalize_assessment_rule_hints
+
+    output = {
+        "assessmentRules": [
+            {
+                "assessmentRuleId": "rule-1",
+                "mainGroup": "INCIDENT_AND_BREACH_RESPONSE",
+                "keywords": ["circuit_breaker", "circuit_breaker", "fallback"],
+                "investigationGoals": ["Check handler", "Check handler"],
+                "requiredEvidence": [
+                    "Source code and tests for incident mitigation",
+                    "Bằng chứng vận hành thực tế khi có sự cố",
+                ],
+                "supportingEvidence": ["Tài liệu hướng dẫn vận hành"],
+                "graphQueries": [{"name": "abstract"}],
+                "startingNodeTypes": ["AI_SYSTEM", "SERVICE"],
+                "targetNodeTypes": ["MITIGATION_CONTROL"],
+                "edgeStrategies": ["IMPLEMENTS"],
+            }
+        ]
+    }
+    _normalize_assessment_rule_hints(output)
+    rule = output["assessmentRules"][0]
+    assert rule["keywords"] == ["circuit_breaker", "fallback"]
+    assert rule["investigationGoals"] == ["Check handler"]
+    assert rule["requiredEvidence"] == ["Source code and tests for incident mitigation"]
+    for removed_key in (
+        "supportingEvidence",
+        "graphQueries",
+        "startingNodeTypes",
+        "targetNodeTypes",
+        "edgeStrategies",
+    ):
+        assert removed_key not in rule
+
+
+def test_normalize_assessment_rule_hints_strips_extended_non_repo_evidence_categories():
+    from rule_set_preparation.selected_rule import _normalize_assessment_rule_hints
+
+    output = {
+        "assessmentRules": [
+            {
+                "assessmentRuleId": "rule-ext-non-repo",
+                "requiredEvidence": [
+                    "Source code implementing machine-readable watermark embedding",
+                    "Hợp đồng SLA và thỏa thuận thương mại với đối tác",
+                    "Biên bản đào tạo nhân sự và quyết định thành lập hội đồng đạo đức",
+                    "Chứng từ bảo hiểm trách nhiệm dân sự và bồi thường thiệt hại",
+                    "Hồ sơ đăng ký cơ chế thử nghiệm có kiểm soát (sandbox) và chứng nhận hợp quy",
+                    "Báo cáo sự cố gửi Bộ Khoa học và Công nghệ",
+                    "Quy chế nội bộ tổ chức và quy trình quản trị ngoài hệ thống",
+                    "Biên bản kiểm định hạ tầng vật lý trung tâm dữ liệu",
+                    "Third-party vendor contract and SLA agreement",
+                    "HR training records and ethics committee charter",
+                    "Insurance policy and tax incentive approval",
+                    "Regulatory filing and conformity certificate",
+                    "Physical facility inspection report",
+                    "Configuration, schema, and tests for risk classification",
+                ],
+            }
+        ]
+    }
+    _normalize_assessment_rule_hints(output)
+    assert output["assessmentRules"][0]["requiredEvidence"] == [
+        "Source code implementing machine-readable watermark embedding",
+        "Configuration, schema, and tests for risk classification",
+    ]
+

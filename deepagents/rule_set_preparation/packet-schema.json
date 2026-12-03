@@ -1118,6 +1118,7 @@
                 }
               },
               "startingNodeTypes": {
+                "default": [],
                 "maxItems": 64,
                 "type": "array",
                 "items": {
@@ -1127,6 +1128,7 @@
                 }
               },
               "targetNodeTypes": {
+                "default": [],
                 "maxItems": 64,
                 "type": "array",
                 "items": {
@@ -1136,6 +1138,7 @@
                 }
               },
               "edgeStrategies": {
+                "default": [],
                 "maxItems": 64,
                 "type": "array",
                 "items": {
@@ -1145,6 +1148,7 @@
                 }
               },
               "graphQueries": {
+                "default": [],
                 "maxItems": 64,
                 "type": "array",
                 "items": {
@@ -1256,6 +1260,7 @@
                 }
               },
               "supportingEvidence": {
+                "default": [],
                 "maxItems": 64,
                 "type": "array",
                 "items": {
@@ -1335,16 +1340,11 @@
               "concept",
               "criteria",
               "investigationGoals",
-              "startingNodeTypes",
-              "targetNodeTypes",
-              "edgeStrategies",
-              "graphQueries",
               "keywords",
               "commonApis",
               "commonLibraries",
               "patterns",
               "requiredEvidence",
-              "supportingEvidence",
               "negativeEvidence"
             ],
             "additionalProperties": false

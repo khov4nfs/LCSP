@@ -354,18 +354,19 @@ export const assessmentRuleSchema = z
       .min(1)
       .max(COMPLIANCE_RULE_SET_LIMITS.maxListItems),
     investigationGoals: derivedTextListSchema,
-    startingNodeTypes: shortTextListSchema,
-    targetNodeTypes: shortTextListSchema,
-    edgeStrategies: shortTextListSchema,
+    startingNodeTypes: shortTextListSchema.default([]),
+    targetNodeTypes: shortTextListSchema.default([]),
+    edgeStrategies: shortTextListSchema.default([]),
     graphQueries: z
       .array(engineeringGraphQuerySchema)
-      .max(COMPLIANCE_RULE_SET_LIMITS.maxListItems),
+      .max(COMPLIANCE_RULE_SET_LIMITS.maxListItems)
+      .default([]),
     keywords: shortTextListSchema,
     commonApis: shortTextListSchema,
     commonLibraries: shortTextListSchema,
     patterns: shortTextListSchema,
     requiredEvidence: derivedTextListSchema,
-    supportingEvidence: derivedTextListSchema,
+    supportingEvidence: derivedTextListSchema.default([]),
     negativeEvidence: derivedTextListSchema,
     unresolvedConditions: derivedTextListSchema.describe(
       "Applicability conditions that repository evidence cannot establish, phrased as customer-answerable facts (never as a legal verdict).",

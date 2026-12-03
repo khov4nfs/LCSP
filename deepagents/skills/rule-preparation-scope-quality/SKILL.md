@@ -31,7 +31,17 @@ A positive candidate is not approved merely because its topic is security or dat
 
 **Must keep:** all system-relevant obligations across development, deployment, and operation (design-time safety, training/data governance, deployment configuration, logging, monitoring, operational controls), along with the scope/risk threshold in a parent lead-in.
 
-**Must exclude from AssessmentRules:** an administrative power held solely by a public authority, an optional sandbox permission, a voluntary recommendation, or a purely external/physical act with no system-verifiable aspect (preserve as `NON_ASSESSABLE` with factual `nonAssessableReason`).
+**Must exclude from AssessmentRules (`NON_ASSESSABLE`, `nonRepositoryDuty=true`):**
+- Real-world production operations outside the repository (live human oversight, incident drills, runtime operational logs).
+- Legal paperwork, administrative procedures, licensing/registration, risk-classification or conformity dossiers, controlled sandbox applications, and one-stop portal filings.
+- External regulatory filings or incident reports to ministries/authorities and inspection/audit submissions.
+- Organizational governance, HR, staffing/training, ethics committees, and internal organizational policies/SOPs outside the repo.
+- Commercial contracts, SLA agreements, procurement/tendering, and third-party vendor terms.
+- Financial/tax/fee matters, AI development funds, support vouchers/incentives, liability insurance, civil compensation, and administrative penalties.
+- Physical infrastructure, hardware facilities, data-center/equipment inspections, and AI clusters outside code/IaC.
+- Public-authority powers, national strategies, statutory list issuance, international cooperation, optional sandbox permissions, or voluntary recommendations.
+
+Never put any of these non-repository categories in `investigationGoals` or `requiredEvidence`—limit repository evidence strictly to source code, configuration, schemas, prompts, models, tests, CI/CD, and IaC.
 
 **Must split:** a mixed clause with separately regulated technical and external/administrative duties. Keep every operative source claim in the full ledger and attach the correct context.
 

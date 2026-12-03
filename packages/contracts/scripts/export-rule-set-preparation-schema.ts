@@ -72,9 +72,19 @@ const selectedAuthoringSchema = preparationRuleOutputSchema.in.safeExtend({
     .max(LEGAL_RULE_LIMITS.preparedArtifacts),
   assessmentRules: z
     .array(
-      assessmentRuleAuthoringSchema.safeExtend({
-        sourceRefs: sourceRefs.unwrap().min(1),
-      }),
+      // Omit abstract graph-node hints and external supportingEvidence from the LLM's output schema;
+      // the repository auditor uses direct code search (keywords, APIs, libraries, patterns, investigationGoals).
+      assessmentRuleAuthoringSchema
+        .omit({
+          startingNodeTypes: true,
+          targetNodeTypes: true,
+          edgeStrategies: true,
+          graphQueries: true,
+          supportingEvidence: true,
+        })
+        .safeExtend({
+          sourceRefs: sourceRefs.unwrap().min(1),
+        }),
     )
     .max(LEGAL_RULE_LIMITS.preparedArtifacts),
 });

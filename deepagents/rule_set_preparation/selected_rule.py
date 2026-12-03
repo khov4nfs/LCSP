@@ -5,6 +5,7 @@ import asyncio
 import json
 import logging
 import os
+import re
 import time
 from pathlib import Path
 from typing import Any
@@ -297,6 +298,81 @@ def _draft_rejection(api: Any, run_id: str, output: dict[str, Any], attempt: int
     return None
 
 
+# Why: Preparation LLMs sometimes emit non-repository evidence hints (operational logs, legal dossiers,
+# contracts/SLA, HR/training/ethics councils, financial/insurance/tax/compensation, physical facility
+# inspections, external regulatory filings, or organizational SOPs) that cannot be verified in a code repo.
+# How: Strip any requiredEvidence item matching these non-repository categories during normalization while
+# preserving repo-verifiable items (source code, config, schema, prompt, model, test, CI/CD, IaC).
+# Invariant: Never leaves requiredEvidence empty if all items matched (keeps original list as fallback).
+_NON_REPO_EVIDENCE_HINT = re.compile(
+    r"(?:"
+    r"bằng\s+chứng\s+vận\s+hành|vận\s+hành\s+thực\s+tế|hướng\s+dẫn\s+vận\s+hành|runtime\s+operational\s+evidence|"
+    r"hồ\s+sơ\s+pháp\s+lý|hồ\s+sơ\s+đăng\s+ký|chứng\s+nhận\s+hợp\s+quy|thử\s+nghiệm\s+có\s+kiểm\s+soát|conformity\s+certificate|regulatory\s+filing|"
+    r"báo\s+cáo\s+.*bộ\s+|báo\s+cáo\s+cơ\s+quan|nộp\s+hồ\s+sơ|cổng\s+thông\s+tin\s+một\s+cửa|"
+    r"hợp\s+đồng|thỏa\s+thuận\s+thương\s+mại|vendor\s+contract|\bsla\s+agreement\b|"
+    r"đào\s+tạo\s+nhân\s+sự|hội\s+đồng\s+đạo\s+đức|hr\s+training|ethics\s+committee|"
+    r"bảo\s+hiểm\s+trách\s+nhiệm|bồi\s+thường\s+thiệt\s+hại|ưu\s+đãi\s+thuế|quỹ\s+phát\s+triển|insurance\s+policy|tax\s+incentive|"
+    r"quy\s+chế\s+nội\s+bộ|chính\s+sách\s+nội\s+bộ|external\s+organizational\s+policies|organizational\s+sop|"
+    r"hạ\s+tầng\s+vật\s+lý|kiểm\s+định\s+hạ\s+tầng|biên\s+bản\s+kiểm\s+tra|physical\s+facility\s+inspection|"
+    r"tài\s+liệu\s+kiến\s+trúc"
+    r")",
+    re.IGNORECASE,
+)
+
+
+def _normalize_assessment_rule_hints(output: dict[str, Any]) -> None:
+    """Business purpose: Strip abstract graph-query noise and non-repository evidence hints from generated AssessmentRules.
+
+    Business rules:
+    - Repository assessment uses direct code search (keywords, patterns, APIs, libraries), never fabricated abstract graph node types.
+    - Purely operational/external-paperwork lines are stripped from requiredEvidence/supportingEvidence when repository-verifiable items remain.
+    - Deduplicate string hint arrays while preserving order.
+
+    Execution flow:
+    1. Iterate over output['assessmentRules'].
+    2. Clear graphQueries, startingNodeTypes, targetNodeTypes, edgeStrategies to [].
+    3. Deduplicate keywords, patterns, investigationGoals, commonApis, commonLibraries, requiredEvidence, supportingEvidence, negativeEvidence, and drop non-repository evidence noise.
+
+    Failure cases:
+    - Missing or non-list fields are left untouched without raising.
+
+    Side effects:
+    - Mutates the in-memory draft dict before validation and completion.
+    """
+    rules = output.get("assessmentRules")
+    if not isinstance(rules, list):
+        return
+    for rule in rules:
+        if not isinstance(rule, dict):
+            continue
+        for removed_key in (
+            "graphQueries",
+            "startingNodeTypes",
+            "targetNodeTypes",
+            "edgeStrategies",
+            "supportingEvidence",
+        ):
+            rule.pop(removed_key, None)
+        for list_key in (
+            "keywords",
+            "patterns",
+            "investigationGoals",
+            "commonApis",
+            "commonLibraries",
+            "requiredEvidence",
+            "negativeEvidence",
+        ):
+            items = rule.get(list_key)
+            if not isinstance(items, list):
+                continue
+            deduped = list(dict.fromkeys(item.strip() for item in items if isinstance(item, str) and item.strip()))
+            if list_key == "requiredEvidence":
+                filtered = [item for item in deduped if not _NON_REPO_EVIDENCE_HINT.search(item)]
+                if filtered:
+                    deduped = filtered
+            rule[list_key] = deduped
+
+
 def _drop_rules_without_investigation_goals(output: dict[str, Any]) -> None:
     """Business purpose: Normalize agent output immediately by dropping Assessment Rules with zero investigation goals.
 
@@ -557,6 +633,7 @@ def run_selected_rule_preparation(api: Any, run_id: str, *, model: Any | None = 
                 response = asyncio.run(_invoke_selected_rule(agent, {"messages": [{"role": "user", "content": json.dumps(claim["input"], ensure_ascii=False)}]}, timeout=remaining))
                 output = _structured_output(response)
                 _drop_rules_without_investigation_goals(output)
+                _normalize_assessment_rule_hints(output)
                 _publish_selected_draft(output, 1, claim["input"].get("citations", []))
                 _verify_selected_semantics(claim["input"], output, author_model, deadline, attempt)
                 for repair_index in range(_max_repairs()):

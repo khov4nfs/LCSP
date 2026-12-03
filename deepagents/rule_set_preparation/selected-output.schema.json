@@ -467,100 +467,6 @@
               "minLength": 1
             }
           },
-          "startingNodeTypes": {
-            "maxItems": 64,
-            "type": "array",
-            "items": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 512
-            }
-          },
-          "targetNodeTypes": {
-            "maxItems": 64,
-            "type": "array",
-            "items": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 512
-            }
-          },
-          "edgeStrategies": {
-            "maxItems": 64,
-            "type": "array",
-            "items": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 512
-            }
-          },
-          "graphQueries": {
-            "maxItems": 64,
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "name": {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 512
-                },
-                "startNodeTypes": {
-                  "maxItems": 64,
-                  "type": "array",
-                  "items": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 512
-                  }
-                },
-                "direction": {
-                  "type": "string",
-                  "enum": [
-                    "FORWARD",
-                    "BACKWARD",
-                    "BOTH"
-                  ]
-                },
-                "followEdges": {
-                  "maxItems": 64,
-                  "type": "array",
-                  "items": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 512
-                  }
-                },
-                "stopNodeTypes": {
-                  "maxItems": 64,
-                  "type": "array",
-                  "items": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 512
-                  }
-                },
-                "semanticTypes": {
-                  "maxItems": 64,
-                  "type": "array",
-                  "items": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 512
-                  }
-                }
-              },
-              "required": [
-                "name",
-                "startNodeTypes",
-                "direction",
-                "followEdges",
-                "stopNodeTypes",
-                "semanticTypes"
-              ],
-              "additionalProperties": false
-            }
-          },
           "keywords": {
             "maxItems": 64,
             "type": "array",
@@ -598,14 +504,6 @@
             }
           },
           "requiredEvidence": {
-            "maxItems": 64,
-            "type": "array",
-            "items": {
-              "type": "string",
-              "minLength": 1
-            }
-          },
-          "supportingEvidence": {
             "maxItems": 64,
             "type": "array",
             "items": {
@@ -685,16 +583,11 @@
           "concept",
           "criteria",
           "investigationGoals",
-          "startingNodeTypes",
-          "targetNodeTypes",
-          "edgeStrategies",
-          "graphQueries",
           "keywords",
           "commonApis",
           "commonLibraries",
           "patterns",
           "requiredEvidence",
-          "supportingEvidence",
           "negativeEvidence",
           "sourceRefs"
         ],

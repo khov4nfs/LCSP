@@ -30,7 +30,17 @@ Một rule không đạt chất lượng chỉ vì chủ đề có vẻ thuộc 
 
 **Phải giữ:** nghĩa vụ thiết kế biện pháp an toàn của nhà cung cấp dù phải hoàn thành trước khi đưa sản phẩm vào sử dụng; nghĩa vụ của người phát triển trong khoản có nhiều chủ thể; phạm vi/rủi ro cao được xác định tại câu dẫn.
 
-**Loại khỏi catalog development:** nghĩa vụ chỉ dành cho người thực hiện vận hành, thẩm quyền quản lý của Nhà nước, quyền thử nghiệm tùy chọn hoặc chính sách khuyến khích. Loại khỏi catalog không có nghĩa nghĩa vụ bị bãi bỏ.
+**Loại khỏi catalog (không tạo `AssessmentRule`, giữ `NON_ASSESSABLE` với `nonRepositoryDuty=true`):**
+- Nghĩa vụ vận hành thực tế ngoài repo (giám sát con người khi chạy production, diễn tập sự cố, lưu vết vận hành thực tế).
+- Hồ sơ pháp lý, thủ tục hành chính, đăng ký/cấp phép, hồ sơ phân loại rủi ro/đánh giá sự phù hợp, tham gia cơ chế thử nghiệm có kiểm soát (sandbox), thông báo lên cổng thông tin một cửa.
+- Báo cáo định kỳ/báo cáo sự cố gửi cơ quan nhà nước (Bộ KH&CN, cơ quan quản lý) hoặc phục vụ thanh tra, kiểm tra.
+- Quản trị tổ chức, nhân sự, đào tạo/bồi dưỡng, thành lập hội đồng đạo đức, chính sách/quy chế nội bộ (SOP) ngoài repo.
+- Hợp đồng thương mại, thỏa thuận SLA, mua sắm/đấu thầu, chuỗi cung ứng với đối tác/bên thứ ba.
+- Tài chính, thuế, phí, Quỹ phát triển AI, Phiếu hỗ trợ, ưu đãi/tài trợ, bảo hiểm trách nhiệm, bồi thường thiệt hại dân sự, xử phạt vi phạm hành chính.
+- Hạ tầng vật lý, thiết bị phần cứng, kiểm định cơ sở vật chất/trung tâm dữ liệu, cụm liên kết AI ngoài code/IaC.
+- Thẩm quyền quản lý nhà nước, chiến lược quốc gia, ban hành danh mục hệ thống rủi ro cao, hợp tác quốc tế, quyền thử nghiệm tùy chọn hoặc chính sách khuyến khích.
+
+Không sinh `investigationGoals` hay `requiredEvidence` yêu cầu các hạng mục ngoài repo nêu trên (chỉ giữ `source code`, `config`, `schema`, `prompt`, `model`, `test`, `CI/CD`, `IaC`). Loại khỏi catalog không có nghĩa nghĩa vụ bị bãi bỏ.
 
 **Phải tách:** một khoản có trách nhiệm kỹ thuật khi phát triển và trách nhiệm thương mại/vận hành riêng. Mọi claim có thật vẫn được ghi nhận trong full-source ledger; chỉ phần development được phép xuất hiện ở projection đã qua validator và human review.
 
