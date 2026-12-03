@@ -154,3 +154,31 @@ export function isOfficialCorpusAdmitted(
     })
   );
 }
+
+
+/**
+ * Business purpose: Resolve verified publication metadata for the pinned AI Law original.
+ * Business rules:
+ * - Match the original bytes, not an administrator's title, filename or untrusted document number.
+ * - Only independently checked publication metadata is returned; other corpus entries keep their declarations.
+ * Execution flow:
+ * 1. Identify the exact official original digest.
+ * 2. Return the publication title and original statutory commencement date.
+ * Failure cases:
+ * - Unknown or other originals return undefined; no current legal-effect status is inferred.
+ * Side effects:
+ * - Pure lookup; never rewrites existing versioned sources.
+ */
+export function verifiedOfficialPublicationMetadata(
+  digest: string,
+): { title: string; effectiveDate: string } | undefined {
+  // Official Gazette: https://congbao.chinhphu.vn/van-ban/luat-so-134-2025-qh15-468694/61695.htm
+  // Commencement is not a determination of current legal effect.
+  if (identifyOfficialLegalDocument(digest)?.number !== "134-2025-QH15") {
+    return undefined;
+  }
+  return {
+    title: "Luật Trí tuệ nhân tạo (134/2025/QH15)",
+    effectiveDate: "2026-03-01",
+  };
+}

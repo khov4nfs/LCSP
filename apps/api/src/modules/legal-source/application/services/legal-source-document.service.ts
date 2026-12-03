@@ -3,6 +3,7 @@ import { discardDraftDocumentGraphs } from "./discard-draft-document-graph.js";
 import {
   identifyOfficialLegalDocument,
   resolveOfficialLegalDocument,
+  verifiedOfficialPublicationMetadata,
 } from "../../domain/official-legal-authority.js";
 import {
   AUDIT_ACTOR_TYPES,
@@ -474,6 +475,7 @@ export class LegalSourceDocumentService {
    * Business rules:
    * - Require a locked DRAFT version and READY document; provision overrides must cite existing chunk locators.
    * - Stored metadata is a declaration, not an independent legal-effect determination.
+   * - A verified original commencement date cannot be replaced by a conflicting administrator declaration.
    *
    * Execution flow:
    * 1. Validate target document and override locators.
@@ -512,6 +514,20 @@ export class LegalSourceDocumentService {
       if (!document) {
         throw problemException(Errors.documentNotFound, input.correlationId, {
           status: HttpStatus.NOT_FOUND,
+        });
+      }
+      // Keep statutory commencement separate from current/provision effect overrides.
+      const publication = verifiedOfficialPublicationMetadata(
+        document.blobSha256 ?? "",
+      );
+      if (
+        publication &&
+        input.request.effectiveDate !== undefined &&
+        input.request.effectiveDate !== publication.effectiveDate
+      ) {
+        throw problemException(Errors.ingestionResultInvalid, input.correlationId, {
+          status: HttpStatus.UNPROCESSABLE_ENTITY,
+          meta: { reason: "OFFICIAL_COMMENCEMENT_DATE_MISMATCH" },
         });
       }
       const locators = new Set(document.chunks.map((chunk) => chunk.locator));
@@ -1091,6 +1107,7 @@ export class LegalSourceDocumentService {
    * Business rules:
    * - Reject empty/oversized/unsupported content and enforce per-version count and duplicate-byte limits under a DRAFT version lock.
    * - Store blobs by SHA-256, allocate a collision-free document ID and preserve provided source provenance.
+   * - Use verified publication title and commencement date when the immutable original has checked metadata; do not infer current effect.
    *
    * Execution flow:
    * 1. Validate bytes and detected media type, then hash the original content.
@@ -1132,6 +1149,9 @@ export class LegalSourceDocumentService {
     // Recognize a known original even when an Admin uploads the PDF directly.
     // Unknown draft bytes are not assigned an official authority identity.
     const official = identifyOfficialLegalDocument(sha256);
+    // The pinned original, not a manually entered title/date, identifies the law.
+    const publication = verifiedOfficialPublicationMetadata(sha256);
+    const effectiveDate = publication?.effectiveDate ?? input.effectiveDate;
 
     return this.prisma.$transaction(async (tx) => {
       const version = await this.lockDraft(
@@ -1169,7 +1189,9 @@ export class LegalSourceDocumentService {
       });
 
       const title =
-        input.title ?? input.fileName.replace(/\.[A-Za-z0-9]{1,8}$/u, "");
+        publication?.title ??
+        input.title ??
+        input.fileName.replace(/\.[A-Za-z0-9]{1,8}$/u, "");
       const taken = new Set(existing.map((document) => document.documentId));
       const base = documentIdFrom(title);
       let documentId = base;
@@ -1187,8 +1209,8 @@ export class LegalSourceDocumentService {
           sourceUrl: official?.sourcePage ?? input.sourceUrl,
           sourceSha256: `sha256:${sha256}`,
           sourceEffectStatus: input.sourceEffectStatus ?? NOT_STATED,
-          effectiveDate: input.effectiveDate
-            ? new Date(`${input.effectiveDate}T00:00:00.000Z`)
+          effectiveDate: effectiveDate
+            ? new Date(`${effectiveDate}T00:00:00.000Z`)
             : null,
           origin: toPrismaLegalSourceDocumentOrigin(input.origin),
           ingestionState: toPrismaLegalSourceDocumentIngestionState(
@@ -1207,6 +1229,9 @@ export class LegalSourceDocumentService {
                   officialPublication: official.sourcePage,
                   originalDownload: official.downloadUrl,
                   documentNumber: official.number,
+                  ...(publication
+                    ? { verifiedPublicationMetadata: publication }
+                    : {}),
                 }
               : {}),
           },
