@@ -1,4 +1,5 @@
 import {
+  ADMIN_OVERVIEW_ACTION_KEYS,
   AUTH_ACCOUNT_STATUSES,
   AUTH_AUDIT_EVENT_TYPES,
 } from "@lcsp/contracts/auth";
@@ -105,7 +106,8 @@ export async function getMockUpstreamResponse(
         {
           id: "evt-1",
           eventType: AUTH_AUDIT_EVENT_TYPES.authAdminUserSuspended,
-          actionKey: "pages.admin.overview.recentActivity.suspendedAccount",
+          // Use canonical ADMIN_OVERVIEW_ACTION_KEYS expected by AdminRecentActivityCard.
+          actionKey: ADMIN_OVERVIEW_ACTION_KEYS.suspendedAccount,
           occurredAt: "2026-09-11T10:24:00.000Z",
           adminEmail: "admin@example.com",
           adminName: "Admin",
@@ -114,7 +116,7 @@ export async function getMockUpstreamResponse(
         {
           id: "evt-2",
           eventType: "LEGAL_SOURCE_VERSION_ACTIVATED",
-          actionKey: "pages.admin.overview.recentActivity.activatedLegalSource",
+          actionKey: ADMIN_OVERVIEW_ACTION_KEYS.activatedLegalSource,
           occurredAt: "2026-09-11T09:05:00.000Z",
           adminEmail: "admin@example.com",
           adminName: "Admin",

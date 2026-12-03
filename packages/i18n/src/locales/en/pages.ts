@@ -305,6 +305,8 @@ export const enPages = {
       runStatus: "Preparation status",
       observedModelCalls: "Model calls observed in loaded history",
       observedTokenUsage: "Token usage observed",
+      // Fallback label when run-level activity history has no recorded token usage.
+      notReported: "Not reported",
       activityHistoryMayBeIncomplete:
         "Historical events may be incomplete. Figures shown cover the loaded run-level event history only.",
       openRunActivity: "Open Run Activity",
@@ -2091,6 +2093,9 @@ export const enPages = {
       bentoCard2Description:
         "Prompt system operators and compliance reviewers solely when source code cannot resolve business intent.",
       bentoCard2Badge: "Bounded Context",
+      // Supporting detail shown inside the second home-page bento card.
+      bentoCard2Detail:
+        "Structured clarification requests capture operator decisions with full audit attribution.",
       bentoCard3Title: "Deterministic Rule Engines",
       bentoCard3Description:
         "Evaluate compliance against validated statutory criteria, EU AI Act risk tiers, and custom corporate policies.",
@@ -4170,6 +4175,9 @@ export const enPages = {
     emptyDescription:
       "Create a Legal Source to begin managing its versions and documents.",
     activeVersion: "Active v{version}",
+    // Metric card context and search input placeholder on the Legal Sources admin page.
+    activeVersionLabel: "Active version",
+    searchPlaceholder: "Search legal sources…",
     noActiveVersion: "No active version",
     latestVersion: "Latest v{version} · {status}",
     noVersions: "No versions",

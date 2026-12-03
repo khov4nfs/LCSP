@@ -304,6 +304,8 @@ export const viPages = {
       runStatus: "Trạng thái lượt chuẩn bị",
       observedModelCalls: "Lượt gọi mô hình trong lịch sử đã tải",
       observedTokenUsage: "Lượng token được ghi nhận",
+      // Nhãn dự phòng khi lịch sử hoạt động cấp lượt chạy chưa ghi nhận lượng token.
+      notReported: "Chưa được báo cáo",
       activityHistoryMayBeIncomplete:
         "Lịch sử sự kiện có thể chưa đầy đủ. Số liệu chỉ tính các sự kiện cấp lượt chạy đã tải.",
       openRunActivity: "Mở Hoạt động lượt chạy",
@@ -2094,6 +2096,9 @@ export const viPages = {
       bentoCard2Description:
         "Chỉ đặt câu hỏi cho người vận hành và chuyên viên tuân thủ khi mã nguồn không thể giải quyết mục đích nghiệp vụ.",
       bentoCard2Badge: "Bối cảnh có giới hạn",
+      // Chi tiết bổ sung hiển thị trong thẻ bento thứ hai trên trang chủ.
+      bentoCard2Detail:
+        "Yêu cầu làm rõ có cấu trúc ghi nhận quyết định của người vận hành kèm đầy đủ dấu vết kiểm toán.",
       bentoCard3Title: "Công cụ quy tắc tất định",
       bentoCard3Description:
         "Đánh giá sự tuân thủ dựa trên các tiêu chí luật định, phân cấp rủi ro Đạo luật AI của EU và chính sách nội bộ doanh nghiệp.",
@@ -4188,6 +4193,9 @@ export const viPages = {
     emptyDescription:
       "Tạo Nguồn pháp lý để bắt đầu quản lý phiên bản và tài liệu.",
     activeVersion: "Đang hoạt động v{version}",
+    // Ngữ cảnh thẻ chỉ số và placeholder tìm kiếm trên trang quản trị Nguồn pháp lý.
+    activeVersionLabel: "Phiên bản đang hoạt động",
+    searchPlaceholder: "Tìm nguồn pháp lý…",
     noActiveVersion: "Chưa có phiên bản hoạt động",
     latestVersion: "Mới nhất v{version} · {status}",
     noVersions: "Chưa có phiên bản",

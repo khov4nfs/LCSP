@@ -72,10 +72,12 @@ export function AdminAdministrativeActionsCard({
                 ? STATUS_BADGE_TONES.danger
                 : STATUS_BADGE_TONES.success
             }
+            // Match the canonical SCREAMING_SNAKE_CASE status keys in pages.admin.usersList.statuses
+            // so the badge resolves translated text instead of falling back to the raw key.
             label={resolveAppMessage(
-              (isSuspended
-                ? "pages.admin.userDirectory.statuses.suspended"
-                : "pages.admin.userDirectory.statuses.active") as MessageKey,
+              isSuspended
+                ? "pages.admin.usersList.statuses.SUSPENDED"
+                : "pages.admin.usersList.statuses.ACTIVE",
             )}
             showDot
           />

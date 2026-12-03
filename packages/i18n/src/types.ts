@@ -438,6 +438,8 @@ export type PagesMessages = {
       runStatus: string;
       observedModelCalls: string;
       observedTokenUsage: string;
+      // Fallback label when run-level activity history has no recorded token usage.
+      notReported: string;
       activityHistoryMayBeIncomplete: string;
       openRunActivity: string;
       runOverviewTitle: string;
@@ -1901,6 +1903,8 @@ export type PagesMessages = {
       bentoCard2Title: string;
       bentoCard2Description: string;
       bentoCard2Badge: string;
+      // Supporting detail shown inside the second home-page bento card.
+      bentoCard2Detail: string;
       bentoCard3Title: string;
       bentoCard3Description: string;
       bentoCard3Badge: string;
@@ -3452,6 +3456,9 @@ export type PagesMessages = {
     emptyTitle: string;
     emptyDescription: string;
     activeVersion: string;
+    // Metric card context and search input placeholder on the Legal Sources admin page.
+    activeVersionLabel: string;
+    searchPlaceholder: string;
     noActiveVersion: string;
     latestVersion: string;
     noVersions: string;
