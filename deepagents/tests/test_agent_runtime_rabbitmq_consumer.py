@@ -733,11 +733,22 @@ def test_configure_channel_declares_durable_retry_queue_back_to_original_queue()
             "x-dead-letter-routing-key": "lcsp.agent_runtime.test.test_boundary",
         },
     } in channel.declared
+    # The capped capacity retry must return to the same durable work queue.
+    assert {
+        "queue": "lcsp.agent_runtime.test.test_boundary.retry.60000ms",
+        "durable": True,
+        "arguments": {
+            "x-message-ttl": 60000,
+            "x-dead-letter-exchange": "",
+            "x-dead-letter-routing-key": "lcsp.agent_runtime.test.test_boundary",
+        },
+    } in channel.declared
     assert {declaration["queue"] for declaration in channel.declared} == {
         "lcsp.agent_runtime.test.test_boundary",
         "lcsp.agent_runtime.test.test_boundary.retry.30000ms",
         "lcsp.agent_runtime.test.test_boundary.retry.2000ms",
         "lcsp.agent_runtime.test.test_boundary.retry.15000ms",
+        "lcsp.agent_runtime.test.test_boundary.retry.60000ms",
     }
     assert channel.deleted == []
     assert channel.bound == [

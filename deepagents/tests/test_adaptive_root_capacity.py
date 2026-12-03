@@ -363,6 +363,27 @@ def test_capacity_refusal_uses_delivery_specific_confirmed_delay_without_spendin
     assert channel.nacked == ([] if confirmed else [(7, True)])
 
 
+def test_repeated_capacity_refusals_back_off_without_spending_failure_attempts():
+    channel = FakeChannel()
+    future = Future()
+    future.set_exception(RootCapacityUnavailable())
+    properties = SimpleNamespace(headers={
+        rabbitmq_consumer.AGENT_RUNTIME_ATTEMPT_HEADER: 3,
+        "x-correlation-id": "fixture",
+    })
+    for delay in (15_000, 30_000, 60_000, 60_000):
+        rabbitmq_consumer._settle_delivery(
+            channel=channel, delivery_tag=7, routing_key="root",
+            queue_name="fixture.root", properties=properties, completed=future,
+        )
+        publication = channel.published[-1]
+        assert publication["routing_key"].endswith(f"retry.{delay}ms")
+        properties = publication["properties"]
+        assert properties.headers[rabbitmq_consumer.AGENT_RUNTIME_ATTEMPT_HEADER] == 3
+        assert properties.headers["x-correlation-id"] == "fixture"
+
+
+
 def test_obsolete_duplicate_never_invokes_or_retries_a_root(monkeypatch):
     def obsolete(*_args, **_kwargs):
         raise RootCommandObsolete()
