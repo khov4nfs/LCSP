@@ -62,10 +62,10 @@ export function groupRulesByMainGroup(
  * 1. Prefix the group id, or the fixed ungrouped token.
  *
  * Failure cases:
- * - None.
+ * - A null group id yields the fixed ungrouped anchor, so no input can produce a missing or duplicate anchor.
  *
  * Side effects:
- * - Pure.
+ * - Pure string building; nothing is read from or written to any service.
  */
 export function ruleSetGroupAnchorId(groupId: RuleCatalogGroupId | null) {
   return `rule-group-${groupId ?? "UNGROUPED"}`;
@@ -83,10 +83,10 @@ export function ruleSetGroupAnchorId(groupId: RuleCatalogGroupId | null) {
  * 2. Otherwise pick the Vietnamese or English label pair of the group.
  *
  * Failure cases:
- * - None: every taxonomy id has a definition.
+ * - None can occur: every taxonomy id has a definition, and the ungrouped bucket returns null for the caller to translate.
  *
  * Side effects:
- * - Pure.
+ * - Pure lookup in the shared taxonomy definitions; nothing is read from or written to any service.
  */
 export function ruleSetGroupText(
   groupId: RuleCatalogGroupId | null,
