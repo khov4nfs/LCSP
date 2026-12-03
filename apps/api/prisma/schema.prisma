@@ -149,12 +149,17 @@ enum AuthoredLocalizationEntity {
 }
 
 enum RuleCatalogGroupId {
-  ARCHITECTURE_SAFETY_BY_DESIGN
+  CONSENT_AND_NOTICE
+  DATA_SUBJECT_RIGHTS
+  DATA_SHARING_AND_TRANSFER
   DATA_MODEL_LIFECYCLE
   CYBERSECURITY_TECHNICAL_CONTROLS
-  TESTING_CHANGE_ASSURANCE
+  INCIDENT_AND_BREACH_RESPONSE
+  AI_RISK_MANAGEMENT_ASSURANCE
   USER_FACING_TRANSPARENCY
   HUMAN_OVERSIGHT_INTERVENTION
+  PROHIBITED_FUNCTIONS_CONTENT_SAFETY
+  AUDIT_TRACEABILITY_ACCOUNTABILITY
 }
 enum RuleCatalogReviewState {
   DRAFT
@@ -185,15 +190,6 @@ model RuleCatalogGroupMembership {
   createdAt DateTime @default(now())
   @@unique([ruleSetVersionId, assessmentRuleId])
   @@index([ruleSetVersionId, state, groupId, ordinal])
-}
-
-model RuleCatalogGroupingProposal {
-  ruleSetVersionId String @id
-  ruleSetDigest String
-  payload Json
-  state RuleCatalogReviewState @default(REVIEW_REQUIRED)
-  createdAt DateTime @default(now())
-  ruleSet ComplianceRuleSetVersion @relation(fields: [ruleSetVersionId], references: [id], onDelete: Restrict, onUpdate: NoAction)
 }
 
 model AuthoredLocalizationRequest {
@@ -2269,7 +2265,6 @@ model RuleSetPreparationRun {
 }
 
 model ComplianceRuleSetVersion {
-  groupingProposal RuleCatalogGroupingProposal?
   id                      String                                @id @default(uuid())
   version                 String                                @unique
   legalSourceVersionId    String
