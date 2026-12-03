@@ -622,8 +622,6 @@
     "apps/web/src/features/admin/utils/rule-set-preparation-activity.ts::statusOf": "7dc6e14242d0270463a88e1edbe8951ce8d2df90dc018d4ecbccbf54b445c71c",
     "apps/web/src/features/admin/utils/rule-set-preparation-activity.ts::stringValue": "a0768919afbf07665874fc4ad2e3d416cbb5fe5c03565b1e24fcd5ba2d52fb91",
     "apps/web/src/features/admin/utils/rule-set-preparation-activity.ts::toolLabel": "7bf0b2bffa53ad53a9290db3ac53363e858bd787e4c8879f9354c0e8acb2de79",
-    "apps/web/src/features/artifacts/utils/artifact-routes.ts::buildArtifactOpenTarget": "74efc964f2fd24ea691257e35ea3d369978401e861d5c3cd2994e5aa6850cb5a",
-    "apps/web/src/features/artifacts/utils/artifact-search.ts::filterArtifactGroups": "c8fe727f9a778b06c26ea6ecbae50985fd348483100e1e97a77ac82ad5b2447d",
     "apps/web/src/features/assessment-flow/utils/repository-setup-history.ts::deriveRepositorySetupAnswer": "a66bb5eba9da73a13b1418da3b57c24cf6a131ec62be6295c6dfe7b7899b9373",
     "apps/web/src/features/assessment-runtime/hooks/use-assessment-conversation.ts::useAssessmentConversation": "74549af2f7acc33c37b4b52008a0f74e7b633ffe90874943be23d2086905e8f1",
     "apps/web/src/features/assessment-runtime/hooks/use-structured-answer-submit.ts::useStructuredAnswerSubmit": "b377c272803822961263c767fe65997690fd98ed8bd3997fe8ce493e6f1c74df",
