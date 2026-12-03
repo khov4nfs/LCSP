@@ -50,6 +50,9 @@ DEFAULT_QUEUE_PREFIX = "lcsp.agent_runtime.boundary"
 DEFAULT_RECONNECT_DELAY_SECONDS = 2.0
 DEFAULT_REQUEUE_DELAY_SECONDS = 2.0
 ROOT_ADMISSION_REQUEUE_SECONDS = 15.0
+# Bound persistent capacity polling without consuming the execution retry budget.
+ROOT_CAPACITY_RETRY_DELAYS = (ROOT_ADMISSION_REQUEUE_SECONDS, 30.0, 60.0)
+ROOT_CAPACITY_RETRY_HEADER = "lcsp-root-capacity-retry-step"
 DEFAULT_FALLBACK_MAX_REDELIVERIES = 3
 AGENT_RUNTIME_ATTEMPT_HEADER = "x-lcsp-agent-runtime-attempt"
 DEFAULT_API_READY_TIMEOUT_SECONDS = 60.0
@@ -508,7 +511,7 @@ def _configure_channel(
             fallback_max_redeliveries=fallback_max_redeliveries,
         )
         channel.queue_declare(queue=binding.queue_name, durable=True)
-        for retry_delay_seconds in sorted({DEFAULT_REQUEUE_DELAY_SECONDS, ROOT_ADMISSION_REQUEUE_SECONDS, *retry_delays_seconds}):
+        for retry_delay_seconds in sorted({DEFAULT_REQUEUE_DELAY_SECONDS, *ROOT_CAPACITY_RETRY_DELAYS, *retry_delays_seconds}):
             channel.queue_declare(
                 queue=_retry_queue_name(binding.queue_name, retry_delay_seconds),
                 durable=True,
@@ -903,7 +906,7 @@ def _settle_delivery(
     """Business purpose: Settle only this delivery on its original RabbitMQ connection thread.
 
     Business rules:
-    - Global capacity refusal uses confirmed durable delay without incrementing failure attempts.
+    - Global capacity refusal uses confirmed durable, capped backoff without incrementing failure attempts.
     - Successful dispatch ACKs only after terminal execution; errors retain established bounded retry handling.
     Execution flow:
     1. Verify the original channel, then ACK completed work or confirmed admission deferral.
@@ -930,9 +933,17 @@ def _settle_delivery(
             return
 
         if isinstance(error, RootCapacityUnavailable):
+            # Carry the delay across broker deliveries and worker restarts while
+            # leaving execution attempts and the original message intact.
+            headers = getattr(properties, "headers", None) or {}
+            step = headers.get(ROOT_CAPACITY_RETRY_HEADER)
+            last_step = len(ROOT_CAPACITY_RETRY_DELAYS) - 1
+            step = min(max(step, 0), last_step) if type(step) is int else 0
             confirmed = _publish_retry_delivery(
-                channel=channel, retry_queue=_retry_queue_name(queue_name, ROOT_ADMISSION_REQUEUE_SECONDS),
+                channel=channel,
+                retry_queue=_retry_queue_name(queue_name, ROOT_CAPACITY_RETRY_DELAYS[step]),
                 properties=properties, body=body, attempt=_delivery_attempt(properties),
+                capacity_retry_step=min(step + 1, last_step),
             )
             if confirmed:
                 channel.basic_ack(delivery_tag=delivery_tag)
@@ -1232,9 +1243,24 @@ def _property_value(properties: Any | None, name: str) -> Any:
     return getattr(properties, name, None) if properties is not None else None
 
 
-def _retry_properties(properties: Any | None, attempt: int) -> pika.BasicProperties:
+def _retry_properties(
+    properties: Any | None, attempt: int, capacity_retry_step: int | None = None,
+) -> pika.BasicProperties:
+    """Business purpose: Preserve the durable command and trace identity across retries.
+    Business rules:
+    - Capacity deferral and execution failure use independent counters.
+    Execution flow: 1. Copy message headers and record the supplied retry state.
+    2. Preserve message metadata and mark the retry persistent.
+    Failure cases:
+    - Broker serialization rejects values it cannot encode.
+    Side effects:
+    - Returns new message properties without touching the delivered message.
+    """
     headers = dict(getattr(properties, "headers", None) or {})
     headers[AGENT_RUNTIME_ATTEMPT_HEADER] = attempt
+    # Only capacity deferrals advance this independent counter.
+    if capacity_retry_step is not None:
+        headers[ROOT_CAPACITY_RETRY_HEADER] = capacity_retry_step
     preserved_names = (
         "content_type",
         "content_encoding",
@@ -1261,13 +1287,23 @@ def _publish_retry_delivery(
     properties: Any | None,
     body: bytes,
     attempt: int,
+    capacity_retry_step: int | None = None,
 ) -> bool:
+    """Business purpose: Preserve queued work until its delayed replacement is confirmed.
+    Business rules:
+    - A retry must target a declared queue and require broker confirmation.
+    Execution flow: 1. Build persistent delivery properties. 2. Publish to the delay queue.
+    Failure cases:
+    - A refusal or AMQP error returns false so the caller retains the original.
+    Side effects:
+    - Publishes one delayed copy and leaves ACK/NACK to the caller.
+    """
     try:
         result = channel.basic_publish(
             exchange="",
             routing_key=retry_queue,
             body=body,
-            properties=_retry_properties(properties, attempt),
+            properties=_retry_properties(properties, attempt, capacity_retry_step),
             mandatory=True,
         )
     except pika.exceptions.AMQPError:
