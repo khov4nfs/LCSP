@@ -44,6 +44,19 @@ Trước khi tạo rule, xác định hành vi hoặc kết quả kỹ thuật c
 - Với nghĩa vụ thuần vật lý, tổ chức bên ngoài hoặc thẩm quyền cơ quan nhà nước không thể kiểm chứng qua hệ thống, giữ LegalRequirement có căn cứ nguồn với coverage.state=NON_ASSESSABLE và nonAssessableReason thực tế. Gán nonRepositoryDuty=true khi việc xác minh nghĩa vụ cần chứng cứ về hành vi bên ngoài mà repo không thể xác lập; các trường hợp khác gán theo chứng cứ thực sự cần. Không tạo AssessmentRule cho requirement NON_ASSESSABLE. Với nghĩa vụ có thể đánh giá, giữ nhu cầu chứng cứ bên ngoài có ý nghĩa; chỉ giữ nhu cầu đó ở vai trò chứng cứ bổ sung. AssessmentRule không tham chiếu requirement NON_ASSESSABLE. Cả hai mảng chỉ rỗng khi nguồn chưa xác lập nghĩa vụ thuộc rule đang chuẩn bị; nêu lý do trong analysis.
 - Không tự xuất semanticValidation: reviewer độc lập kiểm tra bản nháp với nguồn đã pin và cung cấp kết quả. Nếu phạm vi pháp lý còn mơ hồ, gắn LEGAL_REVIEW_REQUIRED: thay vì ép sinh rule.
 - Chọn ID/chọn tất cả chỉ chọn đầu vào cho Preparation. AssessmentRule và criteria tham chiếu requirement cha trong cùng kết quả. Mọi sourceRef phải khớp citation đã pin; sourceRefs trong operativePropositions cũng phải có trong requirement cha. Bắt đầu ID của requirement, rule và relation bằng ruleId đã cấp cùng dấu hai chấm. Bỏ legalIntent, applicabilityGuidance và criterion statement vì các trường này được suy ra. investigationGoals, requiredEvidence và investigationFocus chỉ mô tả cách tìm chứng cứ.
+- **Bắt buộc gán `mainGroup` cho mọi `AssessmentRule`:** Chọn **đúng một** giá trị trong 11 mã chuẩn sau đây phù hợp nhất với hành vi quy phạm chính của rule (tuyệt đối không tự đặt tên ngoài danh sách):
+  - `CONSENT_AND_NOTICE`: Thu nhận, ghi nhận và tôn trọng sự đồng ý (gồm đồng ý của người giám hộ); thông báo cho chủ thể dữ liệu về việc xử lý dữ liệu cá nhân.
+  - `DATA_SUBJECT_RIGHTS`: Tiếp nhận và xử lý yêu cầu xem, chỉnh sửa, xóa, rút đồng ý và hạn chế xử lý, kèm kênh và thời hạn.
+  - `DATA_SHARING_AND_TRANSFER`: Cung cấp cho bên thứ ba, chuyển xuyên biên giới, công khai và dùng dữ liệu cho quảng cáo.
+  - `DATA_MODEL_LIFECYCLE`: Giới hạn thu thập, đúng mục đích, chất lượng, nguồn gốc, lưu trữ, xóa và khử nhận dạng dữ liệu, gồm dữ liệu huấn luyện.
+  - `CYBERSECURITY_TECHNICAL_CONTROLS`: Kiểm soát truy cập, mã hóa, phòng chống mã độc và xâm nhập, sao lưu và thiết kế hệ thống an toàn.
+  - `INCIDENT_AND_BREACH_RESPONSE`: Phát hiện, ghi nhận, ngăn chặn và thông báo sự cố cùng vi phạm dữ liệu cá nhân.
+  - `AI_RISK_MANAGEMENT_ASSURANCE`: Phân loại và kiểm soát rủi ro AI, đánh giá tác động và hợp quy, kiểm thử, thử nghiệm có kiểm soát, hồ sơ kỹ thuật và kiểm soát thay đổi.
+  - `USER_FACING_TRANSPARENCY`: Công bố tương tác AI, năng lực và giới hạn; gắn nhãn hoặc thủy vân nội dung do AI tạo ra (gồm cấm tẩy xóa dấu bắt buộc).
+  - `HUMAN_OVERSIGHT_INTERVENTION`: Hỗ trợ kỹ thuật cho giám sát, can thiệp, ghi đè và quyết định cuối cùng của con người, gồm cấm cản trở cơ chế giám sát.
+  - `PROHIBITED_FUNCTIONS_CONTENT_SAFETY`: Chức năng AI bị cấm; ngăn nội dung gây hại, lừa dối hoặc phân biệt đối xử; bảo vệ trẻ em và nhóm dễ bị tổn thương.
+  - `AUDIT_TRACEABILITY_ACCOUNTABILITY`: Nhật ký, truy vết, lưu bằng chứng, phân định trách nhiệm, đầu mối đăng ký và tiếp nhận khiếu nại.
+  - **Quy tắc phân định khi giao thoa:** Thông báo xử lý dữ liệu cá nhân -> `CONSENT_AND_NOTICE` (không dùng `USER_FACING_TRANSPARENCY`); gắn nhãn AI và cấm tẩy xóa dấu bắt buộc -> `USER_FACING_TRANSPARENCY`; cấm cản trở giám sát con người -> `HUMAN_OVERSIGHT_INTERVENTION`; chất lượng/lưu trữ/xóa dữ liệu huấn luyện -> `DATA_MODEL_LIFECYCLE`; phân loại rủi ro/kiểm thử/kiểm soát thay đổi mô hình -> `AI_RISK_MANAGEMENT_ASSURANCE`; đồng ý của cha mẹ/người giám hộ -> `CONSENT_AND_NOTICE`, nội dung gây hại trẻ em -> `PROHIBITED_FUNCTIONS_CONTENT_SAFETY`.
 
 ## Ví dụ khi các đoạn tương ứng được pin
 

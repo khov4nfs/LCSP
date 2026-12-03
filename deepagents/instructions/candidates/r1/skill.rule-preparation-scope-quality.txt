@@ -17,6 +17,7 @@ A fully pinned and source-accounted LegalSourceVersion; frozen or validated clai
 6. Limit technical criteria to the law's actual predicate; neither a named library, API nor file is mandatory without a legal basis.
 7. Keep repository evidence separate from true external performance; do not fabricate customer context.
 8. Verify semantic correspondence between each AssessmentRule criterion, its parent LegalRequirement, and the pinned legal source before marking `semanticValidation` as PASSED.
+9. Assign `mainGroup` on every AssessmentRule using one of the 11 canonical taxonomy values (`CONSENT_AND_NOTICE`, `DATA_SUBJECT_RIGHTS`, `DATA_SHARING_AND_TRANSFER`, `DATA_MODEL_LIFECYCLE`, `CYBERSECURITY_TECHNICAL_CONTROLS`, `INCIDENT_AND_BREACH_RESPONSE`, `AI_RISK_MANAGEMENT_ASSURANCE`, `USER_FACING_TRANSPARENCY`, `HUMAN_OVERSIGHT_INTERVENTION`, `PROHIBITED_FUNCTIONS_CONTENT_SAFETY`, `AUDIT_TRACEABILITY_ACCOUNTABILITY`) matching its primary obligation.
 
 ## Negative control corpus
 Use source-independent controls: a lead-in that governs several points versus a standalone obligation; a mixed developer/operator clause; a statutory permission versus a duty; a public-authority power versus a private obligation; Vietnamese Unicode point đ; a section heading accidentally joined to the preceding clause; and unresolved, expired or stale references. Named-law examples belong exclusively to source-pinned evaluation cases.

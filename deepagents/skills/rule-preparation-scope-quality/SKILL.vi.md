@@ -16,6 +16,7 @@ Server sở hữu target scope, pinned legal source/claims có trace và draft/c
 6. Chỉ phần repository-verifiable của MIXED được đưa thành technical criterion; external vẫn là duty trong legal ledger.
 7. Không tạo API, framework, sản phẩm hay hồ sơ kỹ thuật bắt buộc nếu luật không có predicate đó.
 8. Tài liệu scope review phải có source hash, version, reviewer; gate API chưa hỗ trợ DEVELOPMENT_ONLY thì không được activate scoped Rule Set.
+9. Mỗi AssessmentRule phải khai báo đúng một `mainGroup` thuộc 11 giá trị chuẩn (`CONSENT_AND_NOTICE`, `DATA_SUBJECT_RIGHTS`, `DATA_SHARING_AND_TRANSFER`, `DATA_MODEL_LIFECYCLE`, `CYBERSECURITY_TECHNICAL_CONTROLS`, `INCIDENT_AND_BREACH_RESPONSE`, `AI_RISK_MANAGEMENT_ASSURANCE`, `USER_FACING_TRANSPARENCY`, `HUMAN_OVERSIGHT_INTERVENTION`, `PROHIBITED_FUNCTIONS_CONTENT_SAFETY`, `AUDIT_TRACEABILITY_ACCOUNTABILITY`) phù hợp nhất với nghĩa vụ chính.
 
 ## Negative controls
 Kiểm tra tổng quát, không gắn cứng số luật: câu dẫn có phạm vi chung khác nghĩa vụ độc lập; khoản hỗn hợp developer/operator; PERMISSION khác DUTY; thẩm quyền Nhà nước khác nghĩa vụ của chủ thể phát triển; chữ điểm đ Unicode; heading chảy vào khoản trước; cross-reference chưa pin và bãi bỏ một phần. Ví dụ theo từng đạo luật phải nằm trong eval fixture đã pin.

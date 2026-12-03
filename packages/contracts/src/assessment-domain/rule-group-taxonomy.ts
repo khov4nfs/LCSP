@@ -18,9 +18,9 @@ export const RULE_CATALOG_GROUP_DEFINITIONS: Readonly<
     nameEn: "Consent and notice",
     nameVi: "Đồng ý và thông báo xử lý dữ liệu",
     descriptionEn:
-      "Obtaining, recording and honouring consent, and telling data subjects what is processed and why.",
+      "Obtaining, recording and honouring consent (including guardian consent), and notifying data subjects of personal data processing.",
     descriptionVi:
-      "Thu nhận, ghi nhận và tôn trọng sự đồng ý; thông báo cho chủ thể dữ liệu về nội dung và mục đích xử lý.",
+      "Thu nhận, ghi nhận và tôn trọng sự đồng ý (gồm đồng ý của người giám hộ); thông báo cho chủ thể dữ liệu về việc xử lý dữ liệu cá nhân.",
   },
   [RULE_CATALOG_GROUP_IDS.DATA_SUBJECT_RIGHTS]: {
     nameEn: "Data subject rights",
@@ -42,9 +42,9 @@ export const RULE_CATALOG_GROUP_DEFINITIONS: Readonly<
     nameEn: "Data and model lifecycle",
     nameVi: "Vòng đời dữ liệu và mô hình",
     descriptionEn:
-      "Collection limits, purpose, quality, provenance, retention, deletion and de-identification of data, including training data.",
+      "Collection limits, purpose limitation, data quality, provenance, retention, deletion and de-identification of data and training datasets.",
     descriptionVi:
-      "Giới hạn thu thập, mục đích, chất lượng, nguồn gốc, lưu trữ, xóa và khử nhận dạng dữ liệu, gồm dữ liệu huấn luyện.",
+      "Giới hạn thu thập, đúng mục đích, chất lượng, nguồn gốc, lưu trữ, xóa và khử nhận dạng dữ liệu, gồm dữ liệu huấn luyện.",
   },
   [RULE_CATALOG_GROUP_IDS.CYBERSECURITY_TECHNICAL_CONTROLS]: {
     nameEn: "Cybersecurity and technical controls",
@@ -66,41 +66,41 @@ export const RULE_CATALOG_GROUP_DEFINITIONS: Readonly<
     nameEn: "AI risk management and assurance",
     nameVi: "Quản lý rủi ro và bảo đảm AI",
     descriptionEn:
-      "Risk classification, risk controls, impact assessment, testing, controlled trials and change control.",
+      "AI risk classification, risk controls, impact and conformity assessment, testing, controlled trials, technical documentation and change control.",
     descriptionVi:
-      "Phân loại và kiểm soát rủi ro, đánh giá tác động, kiểm thử, thử nghiệm có kiểm soát và kiểm soát thay đổi.",
+      "Phân loại và kiểm soát rủi ro AI, đánh giá tác động và hợp quy, kiểm thử, thử nghiệm có kiểm soát, hồ sơ kỹ thuật và kiểm soát thay đổi.",
   },
   [RULE_CATALOG_GROUP_IDS.USER_FACING_TRANSPARENCY]: {
     nameEn: "AI transparency and labeling",
     nameVi: "Minh bạch và gắn nhãn AI",
     descriptionEn:
-      "Disclosing AI use, capabilities and limits, and labeling AI-generated content.",
+      "Disclosing AI interaction, capabilities and limits, and labeling or watermarking AI-generated content (including preserving required marks).",
     descriptionVi:
-      "Công bố việc dùng AI, năng lực và giới hạn, và gắn nhãn nội dung do AI tạo ra.",
+      "Công bố tương tác AI, năng lực và giới hạn; gắn nhãn hoặc thủy vân nội dung do AI tạo ra (gồm cấm tẩy xóa dấu bắt buộc).",
   },
   [RULE_CATALOG_GROUP_IDS.HUMAN_OVERSIGHT_INTERVENTION]: {
     nameEn: "Human oversight and intervention",
     nameVi: "Giám sát và can thiệp của con người",
     descriptionEn:
-      "Technical support for human monitoring, intervention and final decisions.",
+      "Technical support for human monitoring, intervention, override and final decisions, including prohibiting obstruction of human control.",
     descriptionVi:
-      "Hỗ trợ kỹ thuật cho giám sát, can thiệp và quyết định cuối cùng của con người.",
+      "Hỗ trợ kỹ thuật cho giám sát, can thiệp, ghi đè và quyết định cuối cùng của con người, gồm cấm cản trở cơ chế giám sát.",
   },
   [RULE_CATALOG_GROUP_IDS.PROHIBITED_FUNCTIONS_CONTENT_SAFETY]: {
     nameEn: "Prohibited functions and content safety",
     nameVi: "Chức năng bị cấm và an toàn nội dung",
     descriptionEn:
-      "No prohibited functions; preventing harmful, deceptive or discriminatory content and protecting children and vulnerable groups.",
+      "Prohibited AI functions and preventing harmful, deceptive or discriminatory content, protecting children and vulnerable groups.",
     descriptionVi:
-      "Không có chức năng bị cấm; ngăn nội dung gây hại, lừa dối hoặc phân biệt đối xử; bảo vệ trẻ em và nhóm dễ bị tổn thương.",
+      "Chức năng AI bị cấm; ngăn nội dung gây hại, lừa dối hoặc phân biệt đối xử; bảo vệ trẻ em và nhóm dễ bị tổn thương.",
   },
   [RULE_CATALOG_GROUP_IDS.AUDIT_TRACEABILITY_ACCOUNTABILITY]: {
     nameEn: "Audit trail and accountability",
     nameVi: "Nhật ký, truy vết và giải trình",
     descriptionEn:
-      "Logs, traceability, evidence retention, assigned responsibility and complaint handling.",
+      "Logs, traceability, evidence retention, assigned responsibility, registration hooks and complaint handling.",
     descriptionVi:
-      "Nhật ký, truy vết, lưu bằng chứng, phân định trách nhiệm và tiếp nhận khiếu nại.",
+      "Nhật ký, truy vết, lưu bằng chứng, phân định trách nhiệm, đầu mối đăng ký và tiếp nhận khiếu nại.",
   },
 };
 
