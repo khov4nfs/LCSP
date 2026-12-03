@@ -1,7 +1,13 @@
 "use client";
 
-import { useState } from "react";
-import Link from "next/link";
+import {
+  LEGAL_SOURCE_DOCUMENT_FAILURE_CODES,
+  LEGAL_SOURCE_DOCUMENT_INGESTION_STATES,
+  LEGAL_SOURCE_DOCUMENT_ORIGINS,
+  type LegalSourceDocumentFailureCode,
+  type LegalSourceDocumentView,
+} from "@lcsp/contracts/legal-source";
+import type { MessageKey } from "@lcsp/i18n";
 import {
   DownloadIcon,
   EyeIcon,
@@ -9,14 +15,8 @@ import {
   RotateCwIcon,
   Trash2Icon,
 } from "lucide-react";
-import {
-  LEGAL_SOURCE_DOCUMENT_ORIGINS,
-  LEGAL_SOURCE_DOCUMENT_FAILURE_CODES,
-  LEGAL_SOURCE_DOCUMENT_INGESTION_STATES,
-  type LegalSourceDocumentFailureCode,
-  type LegalSourceDocumentView,
-} from "@lcsp/contracts/legal-source";
-import type { MessageKey } from "@lcsp/i18n";
+import Link from "next/link";
+import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -25,12 +25,12 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { resolveAppMessage } from "@/lib/i18n";
 import {
   useRechunkLegalSourceDocumentMutation,
   useRemoveLegalSourceDocumentMutation,
   useRetryLegalSourceDocumentMutation,
 } from "@/lib/api/legal-source-queries";
+import { resolveAppMessage } from "@/lib/i18n";
 import { appLocale } from "@/lib/locale";
 import {
   LEGAL_SOURCE_EFFECT_STATUS_MESSAGE_KEYS,
@@ -38,10 +38,10 @@ import {
   LEGAL_SOURCE_ORIGIN_MESSAGE_KEYS,
 } from "../../config/legal-source-display.config";
 import { legalSourceErrorMessageKey } from "../../lib/legal-source-errors";
-import { LegalSourceConfirmDialog } from "./legal-source-confirm-dialog";
-import { LegalSourceEffectMetadataDialog } from "./legal-source-effect-metadata-dialog";
-import { LegalSourceDocumentProvenance } from "./legal-source-document-provenance";
 import { LegalSourceIngestionBadge } from "../atoms/legal-source-ingestion-badge";
+import { LegalSourceConfirmDialog } from "./legal-source-confirm-dialog";
+import { LegalSourceDocumentProvenance } from "./legal-source-document-provenance";
+import { LegalSourceEffectMetadataDialog } from "./legal-source-effect-metadata-dialog";
 
 const t = (key: string) => resolveAppMessage(key as MessageKey);
 
@@ -393,7 +393,7 @@ function LegalSourceProvenanceValue({
   value: string;
 }) {
   return (
-    <div className="break-words">
+    <div className="wrap-break-word">
       <dt className="font-medium text-foreground">{t(labelKey)}</dt>
       <dd>{value}</dd>
     </div>

@@ -270,8 +270,8 @@ export const viLegalRuleCatalog: LegalRuleCatalogMessages = {
   failureGenericGuidance:
     "Bấm 'Phân tích lại quy tắc này' để thử lại hoặc kiểm tra nhật ký hoạt động bên dưới.",
   importAssessmentRules: "Nhập quy tắc đánh giá",
-  exportStructure: "Xuất cấu trúc",
-  exportingStructure: "Đang xuất...",
+  exportStructure: "Xuất dữ liệu quy tắc",
+  exportingStructure: "Đang xuất dữ liệu...",
   importDialogTitle: "Nhập quy tắc đánh giá từ tệp dữ liệu",
   importDialogDescription:
     "Tải lên một hoặc nhiều tệp quy tắc đánh giá đã soạn cho danh mục này. Hãy kiểm tra trước; không có gì được ghi cho đến khi bạn xác nhận. Kết quả nhập mới chỉ ở trạng thái đã chuẩn bị — cần kích hoạt riêng.",

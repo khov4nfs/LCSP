@@ -255,7 +255,7 @@ export const enLegalRuleCatalog = {
   failureGenericGuidance:
     "Click 'Regenerate this rule' to retry or inspect run activity logs below.",
   importAssessmentRules: "Import Assessment Rules",
-  exportStructure: "Export structure",
+  exportStructure: "Export rule data",
   exportingStructure: "Exporting...",
   importDialogTitle: "Import Assessment Rules",
   importDialogDescription:
