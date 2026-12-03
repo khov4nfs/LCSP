@@ -702,7 +702,7 @@ def test_architecture_acceptance_pdf_matches_provider_free_extraction_receipt():
     # New hierarchy metadata is not retroactively added to the frozen receipt.
     actual = ingest_document(data=data, media_type="application/pdf", structure_profile="ARTICLES", attempt=1)
     assert actual["outcome"] == "READY"
-    assert actual["extraction"] == {**expected["extraction"], "toolVersion": "1.5.0"}
+    assert actual["extraction"] == {**expected["extraction"], "toolVersion": "1.6.0"}
     for old in expected["chunks"]:
         current = next(chunk for chunk in actual["chunks"] if chunk["locator"] == old["locator"])
         assert current["content"] == old["content"]
@@ -715,7 +715,7 @@ def test_managed_ingestion_versions_context_chunks_without_rewriting_legacy_rece
     current = ingest_document(data=text, media_type=MEDIA_TEXT, structure_profile="ARTICLES", attempt=1)
     legacy = ingest_document(data=text, media_type=MEDIA_TEXT, structure_profile="ARTICLES", attempt=1, retain_context_chunks=False)
     assert current["outcome"] == legacy["outcome"] == "READY"
-    assert current["extraction"]["toolVersion"] == "1.5.0"
+    assert current["extraction"]["toolVersion"] == "1.6.0"
     assert legacy["extraction"]["toolVersion"] == "1.3.0"
     assert current["chunks"][0]["locator"] == "art-1::cl-1"
     assert current["chunks"][0]["hierarchy"]["independentlySubstantive"] is False
@@ -779,3 +779,115 @@ def test_generic_repeating_page_headers_stripped_in_extract_and_chunker():
     assert "Nội dung khoản 1." in all_content
     assert "Nội dung khoản 2." in all_content
     assert "Nội dung khoản 3." in all_content
+
+
+SECTIONED_STATUTE = """\
+Chương II
+HẠ TẦNG
+Điều 20. Hạ tầng công nghiệp
+1. Nhà nước đầu tư hạ tầng.
+2. Chính phủ quy định chi tiết Điều này.
+Mục 4
+HẠ TẦNG CÔNG NGHIỆP CÔNG NGHỆ SỐ
+Điều 21. Khu công nghệ số
+Khu công nghệ số được ưu đãi theo quy định.
+Mục 5. HỖ TRỢ ĐẦU TƯ
+Điều 22. Hỗ trợ
+Nhà nước hỗ trợ đầu tư.
+"""
+
+
+def test_section_heading_closes_article_and_is_not_chunk_text():
+    result = chunk_document([SECTIONED_STATUTE], profile="ARTICLES")
+    by_locator = {chunk["locator"]: chunk["content"] for chunk in result.chunks}
+
+    assert by_locator["art-20::cl-2"] == "2. Chính phủ quy định chi tiết Điều này."
+    assert by_locator["art-21"].endswith("theo quy định.")
+    assert all("Mục" not in text and "HẠ TẦNG CÔNG NGHIỆP" not in text for text in by_locator.values())
+    assert not any(locator.startswith("unstructured-") for locator in by_locator)
+
+
+def test_body_line_starting_with_muc_is_not_a_section_heading():
+    result = chunk_document(
+        ["Điều 1. Phạm vi\n1. Nội dung.\nMục 4 Điều này áp dụng cho mọi tổ chức.\n2. Nội dung hai."],
+        profile="ARTICLES",
+    )
+    by_locator = {chunk["locator"]: chunk["content"] for chunk in result.chunks}
+
+    assert "Mục 4 Điều này áp dụng cho mọi tổ chức." in by_locator["art-1::cl-1"]
+
+
+def test_appendix_heading_closes_article_and_keeps_appendix_as_unclassified_source():
+    result = chunk_document(
+        [
+            "Điều 5. Hiệu lực\n1. Thông tư có hiệu lực từ ngày ký.\n2. Báo cáo vướng mắc về Bộ.\nBỘ TRƯỞNG\nPHỤ LỤC I\n"
+            "HƯỚNG DẪN SỬ DỤNG\nNội dung hướng dẫn phụ lục.\nPHỤ LỤC II\nMẪU PHIẾU\nNội dung mẫu phiếu."
+        ],
+        profile="ARTICLES",
+    )
+    by_locator = {chunk["locator"]: chunk for chunk in result.chunks}
+
+    assert "PHỤ LỤC" not in by_locator["art-5::cl-2"]["content"]
+    appendix_text = "\n".join(c["content"] for loc, c in by_locator.items() if loc.startswith("unstructured-"))
+    assert "Nội dung hướng dẫn phụ lục." in appendix_text and "Nội dung mẫu phiếu." in appendix_text
+    assert all(c["hierarchy"].get("structureClassification") == "UNCLASSIFIED" for loc, c in by_locator.items() if loc.startswith("unstructured-"))
+
+
+def test_wrapped_appendix_cross_reference_stays_inside_its_clause():
+    result = chunk_document(
+        [
+            "Điều 3. Tổ chức thực hiện\n1. Thực hiện nhiệm vụ theo\nPhụ lục II\n"
+            "ban hành kèm theo Quyết định này.\n2. Báo cáo định kỳ."
+        ],
+        profile="ARTICLES",
+    )
+    by_locator = {chunk["locator"]: chunk["content"] for chunk in result.chunks}
+
+    assert "ban hành kèm theo Quyết định này." in by_locator["art-3::cl-1"]
+    assert "art-3::cl-2" in by_locator
+    assert not any(locator.startswith("unstructured-") for locator in by_locator)
+
+
+SIGNED_CIRCULAR = (
+    "Điều 5. Trách nhiệm thi hành\n"
+    "1. Thông tư có hiệu lực từ ngày ký.\n"
+    "2. Trong quá trình thực hiện, nếu phát sinh khó khăn, vướng mắc, đề nghị\n"
+    "các cơ quan, tổ chức, cá nhân phản ánh về Bộ Khoa học và Công nghệ để nghiên\n"
+    "cứu, sửa đổi, bổ sung cho phù hợp./.\n"
+    "BỘ TRƯỞNG\n"
+    "Nguyễn Mạnh Hùng\n"
+    "PHỤ LỤC I\n"
+    "HƯỚNG DẪN SỬ DỤNG\n"
+    "b) Bảo đảm minh bạch phù hợp.\n"
+)
+
+
+@pytest.mark.parametrize(
+    "signature",
+    [
+        "BỘ TRƯỞNG\nNguyễn Mạnh Hùng",
+        "TM. CHÍNH PHỦ\nKT. THỦ TƯỚNG\nPHÓ THỦ TƯỚNG\nHồ Quốc Dũng",
+        "CHỦ TỊCH QUỐC HỘI\nTrần Thanh Mẫn",
+    ],
+)
+def test_signature_block_is_not_part_of_the_last_provision(signature):
+    text = SIGNED_CIRCULAR.replace("BỘ TRƯỞNG\nNguyễn Mạnh Hùng", signature)
+    result = chunk_document([text], profile="ARTICLES")
+    by_locator = {chunk["locator"]: chunk["content"] for chunk in result.chunks}
+
+    assert by_locator["art-5::cl-1"] == "1. Thông tư có hiệu lực từ ngày ký."
+    assert by_locator["art-5::cl-2"].endswith("sửa đổi, bổ sung cho phù hợp./.")
+    joined = "\n".join(by_locator.values())
+    for fragment in signature.split("\n"):
+        assert fragment not in joined
+    assert "PHỤ LỤC I" in joined  # appendix stays citable source, never part of the Article
+
+
+def test_wrapped_title_words_in_a_sentence_are_not_a_signature():
+    result = chunk_document(
+        ["Điều 3. Thẩm quyền\n1. Việc này do\nThủ tướng\nChính phủ quyết định.\n2. Báo cáo định kỳ."],
+        profile="ARTICLES",
+    )
+    by_locator = {chunk["locator"]: chunk["content"] for chunk in result.chunks}
+
+    assert "Thủ tướng" in by_locator["art-3::cl-1"]

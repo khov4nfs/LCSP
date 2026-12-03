@@ -237,6 +237,63 @@ def _compile(pattern: str) -> re.Pattern[str]:
     return re.compile(pattern, re.IGNORECASE)
 
 
+def _signature_block_length(lines: list[Line], index: int, spec: dict[str, Any], boundaries: list[re.Pattern[str]]) -> int:
+    """Return how many source lines form a signing block starting at `index`, or 0 when none does.
+
+    Business purpose: Keep the signature of a promulgated text (an authority title and the signer's name) out of the last legal provision it follows.
+
+    Business rules:
+    - A signing block is one to `maxTitleLines` short upper-case lines without digits or closing punctuation (authority and role titles) followed by a person-name line.
+    - A name line is two to five words that each start with a capital letter, is not entirely upper case, has no digits or sentence punctuation and stays within the profile's character limit.
+    - The block must end the text: it is followed by nothing or by a structural heading (chapter, section, appendix or article). Anything else is body text, so wrapped words inside a sentence, a heading and its title, or a form field are never taken for a signature.
+    - No institution or person is named in code or configuration; only the layout of a signing block is recognised.
+
+    Execution flow:
+    1. Count consecutive short upper-case title lines that are not themselves structural headings.
+    2. Require a plausible person-name line right after them.
+    3. Require the end of the text or a structural heading right after the name.
+    4. Return the number of title lines plus the name line.
+
+    Failure cases:
+    - A missing title, implausible name or any other text after the name returns 0 so the text stays in its provision.
+
+    Side effects:
+    - None: pure inspection of source lines.
+    """
+    titles = 0
+    max_titles = int(spec.get("maxTitleLines", 4))
+    max_title_characters = int(spec.get("maxTitleCharacters", 60))
+    while index + titles < len(lines) and titles < max_titles:
+        text = lines[index + titles].text.strip()
+        if (
+            not text
+            or len(text) > max_title_characters
+            or text != text.upper()
+            or text == text.lower()
+            or any(ch.isdigit() for ch in text)
+            or text.endswith((":", ";", ",", "."))
+            or any(boundary.match(text) for boundary in boundaries)
+        ):
+            break
+        titles += 1
+    if titles == 0 or index + titles >= len(lines):
+        return 0
+    name = lines[index + titles].text.strip()
+    low, high = spec.get("nameWordRange", [2, 5])
+    words = name.split()
+    if (
+        len(name) > int(spec.get("maxNameCharacters", 40))
+        or name == name.upper()
+        or not low <= len(words) <= high
+        or any(not word[:1].isupper() or any(ch.isdigit() or ch in ".,;:()" for ch in word) for word in words)
+    ):
+        return 0
+    after = index + titles + 1
+    if after < len(lines) and not any(boundary.match(lines[after].text.strip()) for boundary in boundaries):
+        return 0
+    return titles + 1
+
+
 def _chunk_heading_tree(lines: list[Line], profile: dict[str, Any], *, retain_context_chunks: bool = False) -> tuple[Chunk | None, list[Chunk], int]:
     """Return Article–Clause–Point chunks and the count of source text before the first Article.
 
@@ -248,10 +305,12 @@ def _chunk_heading_tree(lines: list[Line], profile: dict[str, Any], *, retain_co
     - Articles without Clauses produce Article chunks; Clauses with Points produce Point chunks, with Article and Clause lead-ins retained in hierarchy metadata.
     - Independently substantive Article or Clause text remains its own chunk; setup-only lead-ins remain exact citable context chunks, never independent duties.
     - Preamble and chapter heading lines remain in extracted source pages and do not become legal chunks; non-heading chapter introduction text is retained as explicitly unclassified content.
+    - A signing-authority block (title lines plus signer name) after the last provision ends the Article and is not provision text.
+    - A section (Mục) heading and its title end the open Article and are never body text of its last Clause or Point; an appendix (PHỤ LỤC) heading ends the Article too and the appendix body is retained as unclassified source, so appendix list items or table rows are never mistaken for provisions of the preceding Article. A wrapped cross-reference to an appendix (next line continues in lower case) is body text, not a heading.
 
     Execution flow:
-    1. Compile the selected profile's Article, Clause, Point, and optional chapter patterns.
-    2. Walk source lines in order, recording chapter metadata while excluding chapter heading lines from chunk bodies.
+    1. Compile the selected profile's Article, Clause, Point, and optional chapter, section and appendix patterns.
+    2. Walk source lines in order, recording chapter metadata while excluding chapter and section heading lines from chunk bodies and closing the open Article at every section or appendix boundary.
     3. Assign Article, sequential Clause, and Point text to the deepest applicable chunk and attach parent lead-ins as hierarchy context.
     4. Retain non-heading chapter introduction text as unclassified, close all provisions, and report pre-Article source length.
 
@@ -263,11 +322,17 @@ def _chunk_heading_tree(lines: list[Line], profile: dict[str, Any], *, retain_co
     """
     levels = {level["name"]: level for level in profile["levels"]}
     chapter = levels.get("chapter")
+    section = levels.get("section")
+    appendix = levels.get("appendix")
+    signature = levels.get("signature")
     article = levels["article"]
     clause = levels["clause"]
     point = levels.get("point")
     chapter_re = _compile(chapter["pattern"]) if chapter else None
+    section_re = _compile(section["pattern"]) if section else None
+    appendix_re = _compile(appendix["pattern"]) if appendix else None
     article_re = _compile(article["pattern"])
+    boundary_res = [r for r in (chapter_re, section_re, appendix_re, article_re) if r is not None]
     clause_re = _compile(clause["pattern"])
     point_re = _compile(point["pattern"]) if point else None
     article_prefix, clause_prefix = article["locatorPrefix"], clause["locatorPrefix"]
@@ -283,6 +348,7 @@ def _chunk_heading_tree(lines: list[Line], profile: dict[str, Any], *, retain_co
     current_point: Chunk | None = None
     last_clause = 0
     unclassified_number = 0
+    in_appendix = False
 
     def preserve_unclassified(source_lines: list[Line], metadata: dict[str, Any]) -> Chunk | None:
         """Retain non-heading source text without assigning it an Article–Clause–Point identity.
@@ -388,9 +454,45 @@ def _chunk_heading_tree(lines: list[Line], profile: dict[str, Any], *, retain_co
     while index < len(lines):
         line = lines[index]
         text = line.text
-        if chapter_re and (match := chapter_re.match(text)):
+        following_text = lines[index + 1].text if index + 1 < len(lines) else ""
+        # A wrapped cross-reference ("... theo / Phụ lục I / ban hành kèm ...") continues in lower case;
+        # a real appendix heading is followed by its title or content, never by a lower-case continuation.
+        signature_span = (
+            _signature_block_length(lines, index, signature, boundary_res)
+            if signature and not in_appendix and current_article is not None
+            else 0
+        )
+        if signature_span:
+            # The signing block ends the Article; neither the title nor the signer's name belongs to its last provision.
             close_article()
             close_chapter()
+            index += signature_span - 1
+        elif appendix_re and appendix_re.match(text) and not following_text[:1].islower():
+            # An appendix heading ends the last Article; the appendix body stays citable source,
+            # explicitly unclassified, instead of being folded into the preceding Clause or Point.
+            close_article()
+            close_chapter()
+            in_appendix = True
+            chapter_intro = [line]
+        elif section_re and (match := section_re.match(text)):
+            # A section ("Mục") heading is structure, like a chapter heading: it ends the open
+            # Article and neither it nor its title becomes text of the Article's last provision.
+            close_article()
+            close_chapter()
+            in_appendix = False
+            if not match.group(2).strip() and section.get("titleOnNextLine") and index + 1 < len(lines):
+                following = lines[index + 1].text
+                if not (
+                    article_re.match(following)
+                    or clause_re.match(following)
+                    or (chapter_re and chapter_re.match(following))
+                    or section_re.match(following)
+                ) and len(following) <= 160:
+                    index += 1
+        elif chapter_re and (match := chapter_re.match(text)):
+            close_article()
+            close_chapter()
+            in_appendix = False
             title = match.group(2).strip()
             if not title and chapter.get("titleOnNextLine") and index + 1 < len(lines):
                 following = lines[index + 1].text
@@ -402,6 +504,7 @@ def _chunk_heading_tree(lines: list[Line], profile: dict[str, Any], *, retain_co
         elif match := article_re.match(text):
             close_article()
             close_chapter()
+            in_appendix = False
             number = match.group(1)
             current_article = {
                 **chapter_info,
@@ -485,7 +588,7 @@ def _chunk_heading_tree(lines: list[Line], profile: dict[str, Any], *, retain_co
             clause_chunks.append(current_point)
         elif current_article is not None:
             (current_point.lines if current_point else current_clause.lines if current_clause else intro).append(line)
-        elif chapter_info:
+        elif chapter_info or in_appendix:
             chapter_intro.append(line)
         else:
             front.append(line)

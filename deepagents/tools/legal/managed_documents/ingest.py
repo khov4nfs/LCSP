@@ -14,7 +14,7 @@ from tools.legal.managed_documents.extract import MEDIA_MARKDOWN, ExtractionErro
 
 INGEST_TOOL = "managed-document-ingest"
 LEGACY_INGEST_TOOL_VERSION = "1.3.0"  # Frozen November corpus receipts.
-INGEST_TOOL_VERSION = "1.5.0"  # Leaf selection metadata and expanded PDF margin recognition.
+INGEST_TOOL_VERSION = "1.6.0"  # Section (Mục) and appendix boundaries no longer fold into the preceding provision.
 
 FAILURE_UNSUPPORTED = "UNSUPPORTED_MEDIA_TYPE"
 FAILURE_EXTRACTION = "EXTRACTION_FAILED"
