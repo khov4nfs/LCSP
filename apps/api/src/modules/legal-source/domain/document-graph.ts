@@ -694,22 +694,40 @@ function references(nodes: LegalDocumentNode[]): LegalDocumentReference[] {
           identifiers.get(d.documentId)!.some((id) => explicit.includes(id)),
         )
         .map((d) => d.documentId);
-    if (expression) {
+    const matchNamedDocuments = (rawExpression: string) => {
+      // Strip leading prepositions and trailing Vietnamese list-introducers ("bao gồm:", "như sau:")
+      // so `"của Luật Trí tuệ nhân tạo bao gồm:"` matches `"Luật Trí tuệ nhân tạo (134/2025/QH15)"`.
       const name = normalized(
-        expression.replace(/^(?:của\s+|of\s+(?:(?:the|another)\s+)?)/iu, ""),
+        rawExpression
+          .replace(/^(?:của\s+|of\s+(?:(?:the|another)\s+)?)/iu, "")
+          .replace(/\s+(?:bao\s+gồm|gồm|như\s+sau|sau\s+đây)\s*:?\s*$/iu, "")
+          .replace(/[:\s]+$/u, ""),
       ).toLocaleLowerCase("vi");
-      const matches = documents.filter((d) =>
-        normalized(d.title).toLocaleLowerCase("vi").endsWith(name),
-      );
-      return matches.map((d) => d.documentId);
+      if (!name) return [];
+      return documents
+        .filter((d) => {
+          const title = normalized(d.title).toLocaleLowerCase("vi");
+          const titleWithoutParen = normalized(
+            d.title.replace(/\s*\([^)]*\)\s*$/u, ""),
+          ).toLocaleLowerCase("vi");
+          return (
+            title.endsWith(name) ||
+            titleWithoutParen.endsWith(name) ||
+            titleWithoutParen === name
+          );
+        })
+        .map((d) => d.documentId);
+    };
+    if (expression) {
+      return matchNamedDocuments(expression);
     }
-    // Nested lists inherit an explicitly named instrument from their structural lead-in, not the current document.
+    // Nested lists inherit an explicitly named instrument (numbered or named) from their structural lead-in, not the current document.
     let owner: LegalDocumentNode | undefined = node;
     while (owner && owner.nodeType !== N.DOCUMENT) {
-      const leadIn = owner.content.split("\n", 1)[0].trim();
-      const headingIds = legalDocumentIdentifiers(
-        owner.title || (leadIn.endsWith(":") ? leadIn : ""),
-      );
+      const leadIn = owner.content.replace(/\s+/gu, " ").trim();
+      const headingContext =
+        owner.title || (leadIn.endsWith(":") ? leadIn : "");
+      const headingIds = legalDocumentIdentifiers(headingContext);
       if (headingIds.length)
         return documents
           .filter((d) =>
@@ -718,6 +736,19 @@ function references(nodes: LegalDocumentNode[]): LegalDocumentReference[] {
               .some((id) => headingIds.includes(id)),
           )
           .map((d) => d.documentId);
+      const ancestorNamed =
+        /(?:của\s+|of\s+(?:the\s+)?)(?:luật|bộ luật|nghị định|thông tư|quyết định|law|act|decree|regulation)\s+[^.;:\n]+/iu.exec(
+          headingContext,
+        )?.[0];
+      if (
+        ancestorNamed &&
+        !/(?:luật|bộ luật|nghị định|thông tư|quyết định)\s+này(?!\p{L})/iu.test(
+          ancestorNamed,
+        )
+      ) {
+        const matched = matchNamedDocuments(ancestorNamed);
+        if (matched.length) return matched;
+      }
       owner = owner.parentNodeId ? byId.get(owner.parentNodeId) : undefined;
     }
     return [node.documentId];

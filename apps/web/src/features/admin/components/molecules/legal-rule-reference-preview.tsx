@@ -2,7 +2,7 @@ import { LEGAL_REFERENCE_RESOLUTION_STATES as ReferenceStates } from "@lcsp/cont
 import type { PreparationRuleInput } from "@lcsp/contracts/legal-rule-catalog";
 import type { LegalRuleReferencePreviewProps } from "../../types/legal-rule-catalog.types";
 import { catalogMessage as t } from "../../utils/legal-rule-catalog-message";
-import { formatLocator } from "../../utils/legal-rule-formatter";
+import { formatLegalProvisions, formatLocator } from "../../utils/legal-rule-formatter";
 
 /**
  * Business purpose: Keep source evidence accessible when a provision's reference has no unique target.
@@ -22,7 +22,7 @@ export function LegalRuleReferencePreview({
   sourceDocument,
   defaultOpen = false,
 }: LegalRuleReferencePreviewProps & { defaultOpen?: boolean }) {
-  const { referenceContext, documentTitle, description } = provision;
+  const { referenceContext, description } = provision;
   if (!referenceContext?.length) return null;
 
   const showSource = referenceContext.some(({ target }) => !target);
@@ -46,12 +46,15 @@ export function LegalRuleReferencePreview({
         {referenceContext.map(
           ({ referenceId, text, resolutionState, target }) => (
             <li key={referenceId}>
-              <p className="font-medium text-foreground">{text}</p>
+              {/* Omit the raw reference phrase when a resolved excerpt already renders the target heading. */}
+              {!target?.excerpt.trim() && (
+                <p className="font-medium text-foreground">{text}</p>
+              )}
               {target ? (
                 <>
                   {/* Omit raw documentTitle · structuralPath line; keep the reference text and excerpt directly readable. */}
                   <blockquote className="mt-1 whitespace-pre-wrap text-muted-foreground">
-                    {target.excerpt}
+                    {formatLegalProvisions(target.excerpt)}
                   </blockquote>
                   {target.truncated && (
                     <p className="text-muted-foreground">
@@ -75,9 +78,8 @@ export function LegalRuleReferencePreview({
       {showSource && (
         <div className="mt-3 space-y-1 border-t pt-2">
           <p className="font-medium text-foreground">{t("referenceOrigin")}</p>
-          <p className="text-muted-foreground">{documentTitle}</p>
           <blockquote className="max-h-48 overflow-auto whitespace-pre-wrap text-muted-foreground">
-            {description}
+            {formatLegalProvisions(description)}
           </blockquote>
           {externalSource && (
             <a

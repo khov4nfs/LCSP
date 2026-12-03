@@ -451,4 +451,24 @@ describe("Legal Document AST: structural interpretation only", () => {
     expect(g.references.length).toBeGreaterThanOrEqual(1500);
     expect(performance.now() - start).toBeLessThan(5000);
   });
+  it("inherits named instrument without number from Clause lead-in down to child Points", () => {
+    const decree = {
+      ...document([
+        "Điều 1. Phạm vi điều chỉnh\n1. Nghị định này quy định chi tiết một số điều của Luật Trí tuệ nhân tạo bao gồm:\nc) Khoản 7 Điều 10 về nội dung cần thông báo;\nĐiều 10. Nội dung khác\n1. Một.\n2. Hai.",
+      ]),
+      documentId: "decree",
+      title: "NGHỊ ĐỊNH Quy định chi tiết một số điều và biện pháp thi hành Luật Trí tuệ nhân tạo",
+    };
+    const law = {
+      ...document(["Điều 10. Phân loại rủi ro\n7. Nội dung cần thông báo."]),
+      documentId: "law",
+      title: "Luật Trí tuệ nhân tạo (134/2025/QH15)",
+    };
+    const graph = buildLegalDocumentGraph(version, [decree, law]);
+    const ref = graph.references.find((r) => r.text === "Khoản 7 Điều 10")!;
+    expect(ref.resolutionState).toBe(R.RESOLVED);
+    expect(graph.nodes.find((n) => n.nodeId === ref.toNodeId)?.documentId).toBe(
+      "law",
+    );
+  });
 });

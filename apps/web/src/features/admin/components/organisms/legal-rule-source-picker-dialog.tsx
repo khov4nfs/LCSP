@@ -590,9 +590,6 @@ export function LegalRuleSourcePickerDialog({
                                 {t(levelMessageKey)}
                               </Badge>
                             </div>
-                            <p className="mt-1 text-xs font-medium text-foreground">
-                              {t("compositionPreview")}
-                            </p>
                             {/* Show full provision text without line-clamp truncation. */}
                             <p className="mt-1 whitespace-pre-wrap text-xs leading-relaxed text-muted-foreground">
                               {formatLegalProvisions(provision.description)}
