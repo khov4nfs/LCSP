@@ -1,17 +1,22 @@
+import {
+  findReconciliation,
+  findReconciliationDecision,
+  upsertReconciliation,
+} from "../../../infrastructure/persistence/admission-reconciliation.store.js";
 /**
  * Rationale ("Why"): G-07 BillingReconciliationCase Audited Decision Handler.
  * Mechanism ("How"): Dispatched by CommandBus from BillingAdminReconciliationController.
  * Enforces admin role and explicit billing:reconciliation:decision action permission.
- * Validates cryptographically signed provider log evidence for CONFIRM_NO_USAGE using ReconciliationArtifactService.
- * Adheres strictly to ADR-028 lock ordering: BillingWallet -> BillableInvocationAdmission -> BillingReconciliationCase.
+ * Authorized Admins may close unresolved work manually with a rationale; no provider signature is required.
+ * Adheres strictly to ADR-028 lock ordering: Decision key -> BillingWallet/Platform -> BillableInvocationAdmission.
  * Fingerprints entire business payload (decision + rationale + artifactId) for tamper-proof idempotency replay and conflict detection.
  * Enforces state transition matrix within transaction lock boundary.
- * Persists decision receipt in BillingReconciliationDecisionReceipt with unique constraint on idempotencyKey.
+ * Persists decision receipt in AuditEvent decision replay with unique constraint on idempotencyKey.
  * Invariants & Constraints: Atomic state updates across Admission, Case, Receipt, and AuditEvent; zero exposure on CONFIRM_NO_USAGE;
  * strict lock ordering prevents database deadlocks.
  */
 
-import { createHash, randomUUID } from "node:crypto";
+import { createHash } from "node:crypto";
 import { CommandHandler, type ICommandHandler } from "@nestjs/cqrs";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { BillingReconciliationState } from "@prisma/client";
@@ -29,7 +34,6 @@ import {
 } from "@lcsp/contracts/billing";
 import { PrismaService } from "../../../../../infrastructure/prisma/prisma.service.js";
 import { problemException } from "../../../../../platform/http/filters/error.factory.js";
-import { ReconciliationArtifactService } from "../../shared/reconciliation-artifact.service.js";
 import { DecideBillingReconciliationCaseCommand } from "./decide-billing-reconciliation-case.command.js";
 
 /**
@@ -105,21 +109,18 @@ export class DecideBillingReconciliationCaseHandler implements ICommandHandler<
   DecideBillingReconciliationCaseCommand,
   ReconciliationCaseDecisionResponse
 > {
-  constructor(
-    private readonly prisma: PrismaService,
-    private readonly artifactService: ReconciliationArtifactService,
-  ) {}
+  constructor(private readonly prisma: PrismaService) {}
 
   /**
    * Business purpose: Execute an audited Admin decision on an open or in-review BillingReconciliationCase.
    *
    * Business rules:
    * - Caller must possess admin role and explicit billing:reconciliation:decision action permission.
-   * - Must validate cryptographic provider log evidence when confirming no usage (CONFIRM_NO_USAGE) using ReconciliationArtifactService.
+   * - Manual Admin decisions require a rationale; provider artifact/signature fields are not evidence authority.
    * - Cannot confirm no-usage if admission is still IN_FLIGHT.
-   * - Follows ADR-028 Line 136 lock acquisition sequence: BillingWallet -> BillableInvocationAdmission -> BillingReconciliationCase.
+   * - Follows ADR-028 Line 136 lock acquisition sequence: Decision key -> BillingWallet/Platform -> BillableInvocationAdmission.
    * - Enforces state transition matrix within transaction lock boundary; terminal states reject further decisions with 409.
-   * - Idempotent by idempotencyKey backed by unique BillingReconciliationDecisionReceipt: identical payload fingerprint returns historical snapshot; conflicting payload returns 409.
+   * - Idempotent by idempotencyKey backed by unique AuditEvent decision replay: identical payload fingerprint returns historical snapshot; conflicting payload returns 409.
    * - On CONFIRM_NO_USAGE, resets admission maximumExposureMicrocredits to 0 and marks slot released.
    * - On MAINTAIN_EXPOSURE, retains exposure and transitions case to EVIDENCE_PENDING.
    * - On FLAG_INTEGRITY_REVIEW, retains exposure and transitions case to INTEGRITY_REVIEW.
@@ -132,12 +133,12 @@ export class DecideBillingReconciliationCaseHandler implements ICommandHandler<
    * 4. Look up case and linked admission; reject with 404 if missing.
    * 5. Check if admission is already settled; reject with 409 if settled.
    * 6. Check if admission is IN_FLIGHT; reject with 409 if confirming no usage.
-   * 7. Open transaction and acquire locks in ADR-028 order: Wallet -> Admission -> ReconciliationCase.
-   * 8. Check idempotency receipt within lock boundary; return historical response if replay, 409 if conflict.
+   * 7. Open transaction and acquire locks in ADR-028 order: Decision key -> Wallet/Platform -> Admission.
+   * 8. Check immutable decision replay within lock boundary; return historical response if replay, 409 if conflict.
    * 9. Enforce state transition matrix against locked case state; reject terminal (409) or disallowed transitions (409).
-   * 10. If CONFIRM_NO_USAGE, authoritatively verify provider log artifact using ReconciliationArtifactService.
+   * 10. Apply the authorized manual decision without requesting provider cryptographic evidence.
    * 11. Update Admission (if CONFIRM_NO_USAGE) and BillingReconciliationCase state.
-   * 12. Persist unique BillingReconciliationDecisionReceipt and immutable AuditEvent.
+   * 12. Persist unique AuditEvent decision replay and immutable AuditEvent.
    * 13. Return validated ReconciliationCaseDecisionResponse.
    *
    * Failure cases:
@@ -148,11 +149,9 @@ export class DecideBillingReconciliationCaseHandler implements ICommandHandler<
    * - 409 BILLING_RECONCILIATION_ALREADY_RESOLVED if case is in a terminal resolved state.
    * - 409 BILLING_RECONCILIATION_CASE_INVALID_STATE if transition is disallowed by state matrix.
    * - 409 BILLING_IDEMPOTENCY_CONFLICT if same idempotency key is replayed with divergent payload or across cases.
-   * - 422 BILLING_INVALID_RECONCILIATION_EVIDENCE if provider artifact is missing, unverified, tampered, or contains dispatched logs.
-   * - 422 BILLING_INCOMPLETE_RECONCILIATION_WINDOW if coverage window does not completely enfold the potential dispatch window or watermark is missing/unfinalized.
    *
    * Side effects:
-   * - Atomically updates BillableInvocationAdmission (exposure/state), BillingReconciliationCase, creates BillingReconciliationDecisionReceipt, and writes AuditEvent.
+   * - Atomically updates BillableInvocationAdmission (exposure/state), BillingReconciliationCase, creates AuditEvent decision replay, and writes AuditEvent.
    * - Locks a customer wallet or the platform sponsorship aggregate before the admission, according to funding principal.
    */
   async execute(
@@ -183,10 +182,10 @@ export class DecideBillingReconciliationCaseHandler implements ICommandHandler<
     });
 
     // 3. Early check on existing receipt (if already committed)
-    const existingReceipt =
-      await this.prisma.billingReconciliationDecisionReceipt.findUnique({
-        where: { idempotencyKey: payload.idempotencyKey },
-      });
+    const existingReceipt = await findReconciliationDecision(
+      this.prisma,
+      payload.idempotencyKey,
+    );
     if (existingReceipt) {
       if (
         existingReceipt.caseId !== caseId ||
@@ -198,14 +197,11 @@ export class DecideBillingReconciliationCaseHandler implements ICommandHandler<
           { status: HttpStatus.CONFLICT },
         );
       }
-      return existingReceipt.responseSnapshot as ReconciliationCaseDecisionResponse;
+      return existingReceipt.responseSnapshot;
     }
 
     // 4. Case Existence Check
-    const reconCase = await this.prisma.billingReconciliationCase.findUnique({
-      where: { caseId },
-      include: { admission: true },
-    });
+    const reconCase = await findReconciliation(this.prisma, { caseId });
 
     if (!reconCase) {
       throw problemException(BILLING_ERROR_CODES.notFound, correlationId, {
@@ -236,9 +232,11 @@ export class DecideBillingReconciliationCaseHandler implements ICommandHandler<
 
     // 7. ADR-028 Strict Lock Sequence within Database Transaction
     // Rationale ("Why"): ADR-028 Line 136 defines the global locking hierarchy:
-    // Wallet/Platform -> Admission -> ReconciliationCase to prevent deadlocks across concurrent billing ops.
+    // Decision key -> Wallet/Platform -> Admission to prevent deadlocks across concurrent billing ops.
     try {
       return await this.prisma.$transaction(async (tx) => {
+        // Serialize a global retry key before wallet/admission locks, including requests targeting different cases.
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`billing-recon-decision:${payload.idempotencyKey}`}))`;
         // Wallet-free case decisions must serialize with wallet-free settlement before taking the admission lock.
         if (
           reconCase.admission.fundingPrincipal ===
@@ -320,21 +318,8 @@ export class DecideBillingReconciliationCaseHandler implements ICommandHandler<
           );
         }
 
-        // Step 7c: Lock BillingReconciliationCase FOR UPDATE
-        const [lockedCase] = await tx.$queryRaw<
-          Array<{
-            caseId: string;
-            state: string;
-            providerLogArtifactId: string | null;
-            auditRationale: string | null;
-            version: number;
-          }>
-        >`
-          SELECT "caseId", state, "providerLogArtifactId", "auditRationale", version
-          FROM "BillingReconciliationCase"
-          WHERE "caseId" = ${caseId}
-          FOR UPDATE
-        `;
+        // The already-locked admission now owns the case; no second aggregate lock is needed.
+        const lockedCase = await findReconciliation(tx, { caseId });
         if (!lockedCase) {
           throw problemException(BILLING_ERROR_CODES.notFound, correlationId, {
             status: HttpStatus.NOT_FOUND,
@@ -342,10 +327,10 @@ export class DecideBillingReconciliationCaseHandler implements ICommandHandler<
         }
 
         // Step 7d: Idempotency Check inside Lock Boundary
-        const txExistingReceipt =
-          await tx.billingReconciliationDecisionReceipt.findUnique({
-            where: { idempotencyKey: payload.idempotencyKey },
-          });
+        const txExistingReceipt = await findReconciliationDecision(
+          tx,
+          payload.idempotencyKey,
+        );
 
         if (txExistingReceipt) {
           if (
@@ -359,7 +344,7 @@ export class DecideBillingReconciliationCaseHandler implements ICommandHandler<
             );
           }
 
-          return txExistingReceipt.responseSnapshot as ReconciliationCaseDecisionResponse;
+          return txExistingReceipt.responseSnapshot;
         }
 
         // Step 7e: State Transition Matrix Enforcement
@@ -380,116 +365,9 @@ export class DecideBillingReconciliationCaseHandler implements ICommandHandler<
           );
         }
 
-        // Step 7f: Evidence Validation for new CONFIRM_NO_USAGE decisions
-        if (
-          payload.decision === RECONCILIATION_DECISION_ACTIONS.confirmNoUsage
-        ) {
-          if (!payload.providerLogArtifactId) {
-            throw problemException(
-              BILLING_ERROR_CODES.invalidReconciliationEvidence,
-              correlationId,
-              { status: HttpStatus.UNPROCESSABLE_ENTITY },
-            );
-          }
-
-          const artifact = await tx.providerLogArtifact.findUnique({
-            where: { artifactId: payload.providerLogArtifactId },
-          });
-
-          if (!artifact || !artifact.verified) {
-            throw problemException(
-              BILLING_ERROR_CODES.invalidReconciliationEvidence,
-              correlationId,
-              { status: HttpStatus.UNPROCESSABLE_ENTITY },
-            );
-          }
-
-          // Unified potential dispatch window formula (identical to ResolveBillableInvocationNoUsageHandler):
-          // Start: strictly <= admittedAt
-          // End: if consumed, must cover at least 300s timeout after consumedAt or expiresAt, whichever is later.
-          const potentialDispatchStart = lockedAdmission.admittedAt;
-          const potentialDispatchEnd = lockedAdmission.consumedAt
-            ? new Date(
-                Math.max(
-                  lockedAdmission.expiresAt.getTime(),
-                  lockedAdmission.consumedAt.getTime() + 300_000,
-                ),
-              )
-            : lockedAdmission.expiresAt;
-
-          // Use shared ReconciliationArtifactService to authoritatively verify integrity, watermark, cryptographic signature, and window
-          const verification = await this.artifactService.verifyArtifact({
-            artifactId: artifact.artifactId,
-            expectedSha256: artifact.sha256,
-            expectedProvider: reconCase.provider,
-            correlationId:
-              reconCase.providerCorrelationId ||
-              reconCase.admission.correlationId,
-            potentialDispatchStart,
-            potentialDispatchEnd,
-            coverageStart: artifact.coverageStart,
-            coverageEnd: artifact.coverageEnd,
-          });
-
-          if (!verification.verified) {
-            if (
-              verification.error === "incomplete_coverage" ||
-              verification.error === "window_out_of_bounds" ||
-              verification.error === "future_watermark"
-            ) {
-              throw problemException(
-                BILLING_ERROR_CODES.incompleteReconciliationWindow,
-                correlationId,
-                { status: HttpStatus.UNPROCESSABLE_ENTITY },
-              );
-            }
-            throw problemException(
-              BILLING_ERROR_CODES.invalidReconciliationEvidence,
-              correlationId,
-              { status: HttpStatus.UNPROCESSABLE_ENTITY },
-            );
-          }
-
-          // Also scan log entries for invocationId match to prevent edge-case dispatch
-          let entries: Array<{ correlationId?: string; requestId?: string }>;
-          try {
-            // Why: Provider log JSON is untrusted; validate its shape before deciding no usage.
-            const parsedEntries: unknown = JSON.parse(artifact.rawContent);
-            if (
-              !Array.isArray(parsedEntries) ||
-              !parsedEntries.every(
-                (entry: unknown) =>
-                  typeof entry === "object" &&
-                  entry !== null &&
-                  ("correlationId" in entry
-                    ? typeof entry.correlationId === "string"
-                    : true),
-              )
-            )
-              throw new Error("Invalid provider log entries");
-            entries = parsedEntries as Array<{
-              correlationId?: string;
-              requestId?: string;
-            }>;
-          } catch {
-            throw problemException(
-              BILLING_ERROR_CODES.invalidReconciliationEvidence,
-              correlationId,
-              { status: HttpStatus.UNPROCESSABLE_ENTITY },
-            );
-          }
-
-          const dispatched = entries.some(
-            (e) => e.correlationId === reconCase.invocationId,
-          );
-          if (dispatched) {
-            throw problemException(
-              BILLING_ERROR_CODES.invalidReconciliationEvidence,
-              correlationId,
-              { status: HttpStatus.UNPROCESSABLE_ENTITY },
-            );
-          }
-        }
+        // In the basic billing workflow, an authorized human Admin owns the manual decision.
+        // Provider signatures are not a prerequisite; worker reports still cannot execute this RBAC-protected command.
+        // No-usage closure never refunds or debits a wallet and still rejects active/settled invocations above.
 
         // Step 7g: State Transitions & Slot Release
         let newState: string;
@@ -535,15 +413,17 @@ export class DecideBillingReconciliationCaseHandler implements ICommandHandler<
 
         const decidedAt = new Date().toISOString();
 
-        // Step 7h: Update BillingReconciliationCase
-        await tx.billingReconciliationCase.update({
-          where: { caseId },
-          data: {
+        // Step 7h: Update reconciliation metadata on the locked admission
+        await upsertReconciliation(tx, {
+          where: { invocationId: reconCase.invocationId },
+          create: reconCase,
+          update: {
             state: newState as BillingReconciliationState,
             resolvedBy: rbacContext.userId,
             resolvedAt: new Date(decidedAt),
             auditRationale: payload.auditRationale,
-            providerLogArtifactId: payload.providerLogArtifactId ?? null,
+            // Compatibility metadata cannot be represented as verified evidence for a manual decision.
+            providerLogArtifactId: null,
             version: { increment: 1 },
           },
         });
@@ -573,25 +453,11 @@ export class DecideBillingReconciliationCaseHandler implements ICommandHandler<
           );
         }
 
-        // Step 7j: Persist unique BillingReconciliationDecisionReceipt for idempotency
-        await tx.billingReconciliationDecisionReceipt.create({
-          data: {
-            id: randomUUID(),
-            caseId,
-            idempotencyKey: payload.idempotencyKey,
-            requestFingerprint,
-            decision: payload.decision,
-            auditRationale: payload.auditRationale,
-            providerLogArtifactId: payload.providerLogArtifactId ?? null,
-            decidedBy: rbacContext.userId,
-            responseSnapshot: parsed.data,
-          },
-        });
-
         // Step 7k: Record immutable AuditEvent
         await tx.auditEvent.create({
           data: {
-            id: randomUUID(),
+            // One immutable event is both decision history and the exact lost-response replay receipt.
+            id: `billing-recon-decision:${payload.idempotencyKey}`,
             eventType: BILLING_AUDIT_EVENT_TYPES.reconciliationDecided,
             actorId: rbacContext.userId,
             resourceId: caseId,
@@ -604,7 +470,8 @@ export class DecideBillingReconciliationCaseHandler implements ICommandHandler<
               newState,
               slotReleased,
               auditRationale: payload.auditRationale,
-              providerLogArtifactId: payload.providerLogArtifactId ?? null,
+              // Compatibility metadata cannot be represented as verified evidence for a manual decision.
+              providerLogArtifactId: null,
               decidedAt,
               responseSnapshot: parsed.data,
             },
@@ -621,10 +488,10 @@ export class DecideBillingReconciliationCaseHandler implements ICommandHandler<
         "code" in err &&
         (err as { code: string }).code === "P2002"
       ) {
-        const existingReceipt =
-          await this.prisma.billingReconciliationDecisionReceipt.findUnique({
-            where: { idempotencyKey: payload.idempotencyKey },
-          });
+        const existingReceipt = await findReconciliationDecision(
+          this.prisma,
+          payload.idempotencyKey,
+        );
 
         if (existingReceipt) {
           if (
@@ -638,7 +505,7 @@ export class DecideBillingReconciliationCaseHandler implements ICommandHandler<
             );
           }
 
-          return existingReceipt.responseSnapshot as ReconciliationCaseDecisionResponse;
+          return existingReceipt.responseSnapshot;
         }
       }
 

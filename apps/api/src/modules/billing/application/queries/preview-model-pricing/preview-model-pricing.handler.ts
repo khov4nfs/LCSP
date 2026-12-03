@@ -283,45 +283,11 @@ export class PreviewModelPricingHandler implements IQueryHandler<PreviewModelPri
       );
     }
 
-    if (input.draftId !== undefined) {
-      const draft = await this.repo.findDraftById(input.draftId);
-      if (!draft) {
-        throw new ModelPricingNotFoundError(
-          `Model tariff draft '${input.draftId}' was not found`,
-        );
-      }
-      assertCompatibleTariffScope(
-        draft.scope,
-        draft.provider,
-        draft.resolvedModel,
-        normalizedProvider,
-        resolvedModel,
+    // Drafts are no longer pricing authority; preview accepts immutable snapshots, inline rates or the active assignment.
+    if (input.draftId !== undefined)
+      throw new InvalidBillingInputError(
+        "Draft preview is retired; use snapshotId or rates",
       );
-      const charge = this.calculatorService.calculateCharge({
-        usage,
-        ratesMicrocreditsPerMillion: toMicrocreditTariffRates(draft),
-      });
-      const warnings = ["PREVIEW_USING_UNPUBLISHED_DRAFT"];
-      if (draft.scope !== MODEL_PRICING_SCOPES.exactModel) {
-        warnings.push(`FALLBACK_SCOPE_${draft.scope}`);
-      }
-      return {
-        provider: normalizedProvider,
-        resolvedModel,
-        allowlisted: true,
-        resolvedScope: draft.scope,
-        normalizedScopeKey: draft.normalizedScopeKey,
-        source: MODEL_PRICING_PREVIEW_SOURCES.draft,
-        draftId: draft.id,
-        snapshotId: draft.publishedSnapshotId,
-        assignmentId: null,
-        chargeMicrocredits: charge.chargeMicrocredits.toString(),
-        chargeCreditsDecimal: charge.chargeCreditsDecimal,
-        effectiveRates: toModelTariffRateScheduleView(draft),
-        warnings,
-        debitMode,
-      };
-    }
 
     if (input.snapshotId !== undefined) {
       const snapshot = await this.repo.findSnapshotById(input.snapshotId);

@@ -1,3 +1,8 @@
+import { reconciliationFixtures } from "./support/reconciliation-fixture.js";
+import { PrismaService } from "../src/infrastructure/prisma/prisma.service.js";
+// Shared receipt storage must not double-count calls or debit telemetry.
+import { createUsageTelemetry } from "../src/modules/billing/infrastructure/persistence/prisma-usage-telemetry.js";
+import { UsageAnalyticsReader } from "../src/modules/billing/application/shared/usage-analytics.reader.js";
 /**
  * WP8 Phase D Acceptance Tests: Production Debit, Atomic Commit, Recovery & Rollout Authority Pinning
  *
@@ -170,22 +175,16 @@ describe("WP8 Phase D: Production Debit, Atomic Commit, Recovery & Rollout Autho
     await prisma.$executeRawUnsafe(`
       TRUNCATE TABLE
         "OutboxMessage",
-        "ModelOutputEvaluation",
         "ModelUsageReceipt",
-        "ProviderLogArtifact",
-        "BillingReconciliationCase",
         "BillableInvocationAdmission",
-        "PlatformSponsorshipPolicySnapshot",
         "CustomerModelTariffAssignment",
         "CustomerModelTariffSnapshot",
-        "CustomerModelTariffDraft",
-        "BillingReservationInvocationClaim",
-        "BillingReservation",
         "CreditLedgerEntry",
         "BillingWallet"
       CASCADE;
     `);
-    await prisma.auditEvent.deleteMany();
+    // Dedicated-test DB guard already ran; clear immutable replay fixtures without weakening their UPDATE/DELETE trigger.
+    await prisma.$executeRawUnsafe('TRUNCATE TABLE "AuditEvent" CASCADE');
 
     await resetAuthWorkspaceDatabase(prisma);
     const seeded = await seedAuthWorkspaceFixture(prisma);
@@ -573,6 +572,38 @@ describe("WP8 Phase D: Production Debit, Atomic Commit, Recovery & Rollout Autho
     assert.ok(
       outbox,
       "OutboxMessage for usage settlement must be created in the same atomic transaction",
+    );
+    // The same physical invocation has both an observation and a financial receipt.
+    // Their independent identities prevent unique-key collisions and duplicate analytics/debits.
+    const observed = await createUsageTelemetry(prisma, {
+      userId: customerUserId,
+      invocationId: admission.invocationId,
+      provider: "anthropic",
+      model: "nghi/claude-sonnet-4.6",
+      inputTokens: 1000n,
+      outputTokens: 500n,
+      totalTokens: 1500n,
+    });
+    assert.equal(observed.invocationId, admission.invocationId);
+    const analytics = await new UsageAnalyticsReader(
+      prisma as unknown as PrismaService,
+    ).read({ page: 1, pageSize: 25 });
+    assert.equal(analytics.summary.calls, 1);
+    assert.equal(analytics.summary.tokens.totalTokens.known, "1500");
+    assert.equal(analytics.items[0]?.id, observed.id);
+    assert.equal(analytics.items[0]?.invocationId, admission.invocationId);
+    const financialTotal = await prisma.modelUsageReceipt.aggregate({
+      _sum: { chargedMicrocredits: true, debitedMicrocredits: true },
+    });
+    assert.equal(financialTotal._sum.chargedMicrocredits, 45_000n);
+    assert.equal(financialTotal._sum.debitedMicrocredits, 45_000n);
+    assert.equal(
+      (
+        await prisma.billingWallet.findUniqueOrThrow({
+          where: { id: customerWalletId },
+        })
+      ).balanceMicrocredits,
+      wallet?.balanceMicrocredits,
     );
   });
 
@@ -979,7 +1010,7 @@ describe("WP8 Phase D: Production Debit, Atomic Commit, Recovery & Rollout Autho
     );
 
     // No reconciliation case should be opened
-    const reconCase = await prisma.billingReconciliationCase.findUnique({
+    const reconCase = await reconciliationFixtures(prisma).cases.findUnique({
       where: { invocationId: admission.invocationId },
     });
     assert.equal(
@@ -1023,7 +1054,7 @@ describe("WP8 Phase D: Production Debit, Atomic Commit, Recovery & Rollout Autho
     assert.equal(dbAdm?.state, ADMISSION_STATES.DISPATCH_UNKNOWN);
 
     // 2. BillingReconciliationCase must be created in OPEN state
-    const reconCase = await prisma.billingReconciliationCase.findUnique({
+    const reconCase = await reconciliationFixtures(prisma).cases.findUnique({
       where: { invocationId: admission.invocationId },
     });
     assert.ok(
@@ -2378,30 +2409,8 @@ describe("WP8 Phase D: Production Debit, Atomic Commit, Recovery & Rollout Autho
   it("RED Test D6f: serializes concurrent retry requests with different attemptOrdinals (e.g. attempt 2 vs 3) so exactly one wins", async () => {
     const logicalOpId = "op-d6f-platform-concurrent-diff-ordinals";
 
-    // 1. Ensure active PlatformSponsorshipPolicySnapshot exists
-    await prisma.platformSponsorshipPolicySnapshot.upsert({
-      where: {
-        policyName_policyVersion_provider_resolvedModel: {
-          policyName: "RULE_SET_PREPARATION_SYSTEM",
-          policyVersion: "v1",
-          provider: "anthropic",
-          resolvedModel: "nghi/claude-sonnet-4.6",
-        },
-      },
-      update: {
-        inputMicrocreditsPerMillion: 3_000_000n,
-        outputMicrocreditsPerMillion: 15_000_000n,
-      },
-      create: {
-        policyName: "RULE_SET_PREPARATION_SYSTEM",
-        policyVersion: "v1",
-        provider: "anthropic",
-        resolvedModel: "nghi/claude-sonnet-4.6",
-        inputMicrocreditsPerMillion: 3_000_000n,
-        outputMicrocreditsPerMillion: 15_000_000n,
-        effectiveFrom: new Date(Date.now() - 3600_000),
-      },
-    });
+    // Shared published pricing is already available for the system run.
+    // Sponsored calls now use the published tariff fixture above.
 
     // 2. Create SYSTEM-owned RuleSetPreparationRun (qualifies for platform sponsorship)
     const legalSource = await prisma.legalSourceVersion.create({
@@ -2621,30 +2630,8 @@ describe("WP8 Phase D: Production Debit, Atomic Commit, Recovery & Rollout Autho
     );
 
     // 2. Platform sponsored settlement check
-    // Ensure active PlatformSponsorshipPolicySnapshot exists
-    await prisma.platformSponsorshipPolicySnapshot.upsert({
-      where: {
-        policyName_policyVersion_provider_resolvedModel: {
-          policyName: "RULE_SET_PREPARATION_SYSTEM",
-          policyVersion: "v1",
-          provider: "anthropic",
-          resolvedModel: "nghi/claude-sonnet-4.6",
-        },
-      },
-      update: {
-        inputMicrocreditsPerMillion: 3_000_000n,
-        outputMicrocreditsPerMillion: 15_000_000n,
-      },
-      create: {
-        policyName: "RULE_SET_PREPARATION_SYSTEM",
-        policyVersion: "v1",
-        provider: "anthropic",
-        resolvedModel: "nghi/claude-sonnet-4.6",
-        inputMicrocreditsPerMillion: 3_000_000n,
-        outputMicrocreditsPerMillion: 15_000_000n,
-        effectiveFrom: new Date(Date.now() - 3600_000),
-      },
-    });
+    // Shared published pricing is already available for the system run.
+    // Sponsored calls now use the published tariff fixture above.
 
     const legalSource = await prisma.legalSourceVersion.create({
       data: {
@@ -2744,17 +2731,8 @@ describe("WP8 Phase D: Production Debit, Atomic Commit, Recovery & Rollout Autho
       rolloutMode: BILLING_ROLLOUT_MODES.SHADOW_SETTLEMENT,
       debitMode: MODEL_USAGE_DEBIT_MODES.SHADOW,
     });
-    await prisma.platformSponsorshipPolicySnapshot.create({
-      data: {
-        policyName: "RULE_SET_PREPARATION_SYSTEM",
-        policyVersion: "d8b",
-        provider: "anthropic",
-        resolvedModel: "nghi/claude-sonnet-4.6",
-        inputMicrocreditsPerMillion: 3_000_000n,
-        outputMicrocreditsPerMillion: 15_000_000n,
-        effectiveFrom: new Date(Date.now() - 3_600_000),
-      },
-    });
+    // Sponsored calls now use the published tariff fixture above.
+
     const source = await prisma.legalSourceVersion.create({
       data: { version: `fixture-d8b-${Date.now()}`, sourceManifest: {} },
     });
@@ -2823,7 +2801,9 @@ describe("WP8 Phase D: Production Debit, Atomic Commit, Recovery & Rollout Autho
       }),
       null,
     );
-    const reconCase = await prisma.billingReconciliationCase.findUniqueOrThrow({
+    const reconCase = await reconciliationFixtures(
+      prisma,
+    ).cases.findUniqueOrThrow({
       where: { invocationId: admission.invocationId },
     });
     assert.equal(reconCase.state, RECONCILIATION_CASE_STATES.INTEGRITY_REVIEW);
@@ -2904,7 +2884,7 @@ describe("WP8 Phase D: Production Debit, Atomic Commit, Recovery & Rollout Autho
     );
 
     // BillingReconciliationCase MUST be committed in database with state INTEGRITY_REVIEW
-    const reconCase = await prisma.billingReconciliationCase.findUnique({
+    const reconCase = await reconciliationFixtures(prisma).cases.findUnique({
       where: { invocationId: admission.invocationId },
     });
     assert.ok(

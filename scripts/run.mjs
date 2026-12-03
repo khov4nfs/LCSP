@@ -1023,7 +1023,14 @@ function dockerWorkerEnv() {
       "1",
     // The API compiles in watch mode alongside the worker; allow for its cold start.
     LCSP_AGENT_RUNTIME_API_READY_TIMEOUT_SECONDS: "300",
-    LCSP_MACHINE_ID: dockerDevMachineId(),
+    // Why: an existing local capacity registry is fenced to the worker identity in deepagents/.env.
+    // How: reuse that configured identity before deriving a new dev identity from the current hostname.
+    // Invariant: the API still rejects a genuinely different host; this only keeps the same local worker stable.
+    LCSP_MACHINE_ID:
+      process.env.LCSP_MACHINE_ID ??
+      rootEnv.LCSP_MACHINE_ID ??
+      loadDotEnv(path.join(workerRoot, ".env")).LCSP_MACHINE_ID ??
+      dockerDevMachineId(),
     LCSP_AGENT_SERVER_GENERATION_URL: "http://127.0.0.1:2024",
     LCSP_AGENT_SERVER_GENERATION_STARTED_AT: new Date().toISOString(),
     ...(dockerModelRoutesFile()

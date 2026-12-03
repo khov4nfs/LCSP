@@ -7,6 +7,7 @@ import {
 import { Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import type { AppConfig } from "../../../../config/config.types.js";
+import { assertLocalModelUsageDebitTarget } from "../../../../config/config.js";
 
 export type BillingRolloutAuthority = {
   rolloutMode: BillingRolloutMode;
@@ -25,7 +26,7 @@ export class BillingRolloutAuthorityService {
    *
    * Business rules:
    * - Production authority is derived strictly from validated ConfigService (`modelUsageDebit.mode`), never raw process.env.
-   * - In Phase A-C, configuration fails closed on MODEL_USAGE_DEBIT=ON at boot until all WP8 gates (G-01..G-07) are formally approved.
+   * - ON is permitted only for development on the exact local billing datasource; production remains blocked.
    * - Test overrides are strictly forbidden in production (`process.env.NODE_ENV === 'production'`).
    * - Rollout authority progression is monotonic: TELEMETRY_ONLY -> SHADOW_PRICING -> ADMISSION_REQUIRED -> SHADOW_SETTLEMENT -> DEBIT_ENABLED.
    * - When debit mode is OFF, rollout mode is ADMISSION_REQUIRED.
@@ -35,18 +36,18 @@ export class BillingRolloutAuthorityService {
    * Execution flow:
    * 1. Inspect whether an isolated test override is active in non-production environment; if so, return it.
    * 2. Read `modelUsageDebit.mode` from validated ConfigService.
-   * 3. Map SHADOW to SHADOW_SETTLEMENT / SHADOW; default and all other modes map to ADMISSION_REQUIRED / OFF.
+   * 3. For ON recheck the local target before issuing DEBIT_ENABLED; map SHADOW to SHADOW_SETTLEMENT and OFF to ADMISSION_REQUIRED.
    * 4. Return immutable BillingRolloutAuthority object.
    *
    * Failure cases:
-   * - Throws Error if test override is evaluated while running in production environment.
+   * - Throws Error for an ON target outside local development or a production test override.
    *
    * Side effects:
    * - Pure accessor; zero database or stateful side effects.
    */
   // Rationale ("Why"): Enforces the startup boot gate and prevents unvalidated runtime environment bypasses.
   // Mechanism ("How"): Reads ConfigService by default, with an isolated test-only setter restricted to non-production.
-  // Invariants: Production never issues DEBIT_ENABLED/ON while WP8 enablement gates are incomplete.
+  // Invariants: Configured ON never grants authority outside the verified local test datasource.
   getActiveRolloutAuthority(): BillingRolloutAuthority {
     if (this.testOverride) {
       if (process.env.NODE_ENV === "production") {
@@ -61,6 +62,18 @@ export class BillingRolloutAuthorityService {
       this.configService.get("modelUsageDebit", { infer: true })?.mode ??
       MODEL_USAGE_DEBIT_MODES.OFF;
 
+    if (mode === MODEL_USAGE_DEBIT_MODES.ON) {
+      // Revalidate even for injected config: a mock or direct consumer must not
+      // accidentally issue production debit authority by skipping boot validation.
+      assertLocalModelUsageDebitTarget(
+        this.configService.get("nodeEnv", { infer: true }),
+        this.configService.get("database", { infer: true }).url,
+      );
+      return {
+        rolloutMode: BILLING_ROLLOUT_MODES.DEBIT_ENABLED,
+        debitMode: MODEL_USAGE_DEBIT_MODES.ON,
+      };
+    }
     if (mode === MODEL_USAGE_DEBIT_MODES.SHADOW) {
       return {
         rolloutMode: BILLING_ROLLOUT_MODES.SHADOW_SETTLEMENT,

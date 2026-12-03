@@ -108,12 +108,6 @@ function createBackfillFakePrisma(
         return { count: 0 };
       }),
     },
-    billingReservation: {
-      findMany: jest.fn(async () => {
-        await Promise.resolve();
-        return [];
-      }),
-    },
   };
 
   return { client, rows, findManyCalls, updateManyCalls, disconnect };

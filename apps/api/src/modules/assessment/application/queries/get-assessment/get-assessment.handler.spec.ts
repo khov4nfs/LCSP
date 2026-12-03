@@ -58,7 +58,7 @@ function handler(row: unknown) {
   const findUnique = jest.fn<() => Promise<unknown>>().mockResolvedValue(row);
   const tx = {
     assessment: { findUnique },
-    llmUsageEvent: {
+    modelUsageReceipt: {
       aggregate: jest.fn<() => Promise<unknown>>().mockResolvedValue({
         _sum: { inputTokens: null, outputTokens: null, totalTokens: null },
         _count: { id: 0, inputTokens: 0, outputTokens: 0, totalTokens: 0 },

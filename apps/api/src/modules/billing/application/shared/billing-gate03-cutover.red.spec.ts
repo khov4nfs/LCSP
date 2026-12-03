@@ -18,8 +18,17 @@ import type {
   BillingTransactionRepositories,
   CreditLedgerPort,
   LedgerRecord,
-  LegacyReservationRecord,
 } from "../../domain/repositories/billing-transaction.port.js";
+
+// Historical fixture only; runtime no longer exposes an allocation repository.
+type LegacyReservationRecord = {
+  id: string;
+  userId: string;
+  walletId: string;
+  remainingCredits: bigint;
+  assessmentId: string | null;
+  status: string;
+};
 
 type MockWalletState = {
   id: string;
@@ -91,7 +100,7 @@ function createHarness(
       .map((r) => ({ ...r }));
   });
 
-  const repos: BillingTransactionRepositories = {
+  const repos = {
     wallet: {
       findForUser: jest.fn(async (userId: string) => {
         await Promise.resolve();
@@ -743,7 +752,7 @@ describe("GATE-03 Microcredit Migration & Cutover (RED Suite)", () => {
     expect(wallet?.version).toBe(1);
   });
 
-  it("R2-B: Cutover rejects with BillingDomainError when a pending RESERVED row exists even if reservedCredits is 0n", async () => {
+  it("R2-B: Cutover uses the migrated wallet and ledger without reading retired allocations", async () => {
     const h = createHarness(
       [
         {
@@ -783,13 +792,15 @@ describe("GATE-03 Microcredit Migration & Cutover (RED Suite)", () => {
       ],
     );
 
-    await expect(h.cutoverService.cutoverWallet("w-1", 1)).rejects.toThrow(
-      BillingDomainError,
-    );
+    // The migration must have drained real rows; this obsolete repository must not be read.
+    await expect(
+      h.cutoverService.cutoverWallet("w-1", 1),
+    ).resolves.toMatchObject({ accountingUnitVersion: 2 });
+    expect(h.listReservedSpy).not.toHaveBeenCalled();
 
     const wallet = await h.repos.wallet.findForUser("u-1");
-    expect(wallet?.accountingUnitVersion).toBe(1);
-    expect(wallet?.version).toBe(1);
+    expect(wallet?.accountingUnitVersion).toBe(2);
+    expect(wallet?.version).toBe(2);
   });
 
   it("R2-C: Concurrent reservation before lock acquisition is caught inside runForUser lock boundary without calling CAS or zeroing reservedCredits", async () => {
@@ -888,19 +899,17 @@ describe("GATE-03 Microcredit Migration & Cutover (RED Suite)", () => {
     );
 
     let concurrentPromise: Promise<void> | undefined;
-    const origListReserved = h.listReservedSpy;
-    h.repos.reservation.listReservedForWallet = jest.fn(
-      async (walletId: string) => {
-        timeline.push("cutover:check-reservations");
-        // Launch a concurrent reservation attempt while cutover holds the user lock.
-        concurrentPromise = h.tx.runForUser("u-1", async () => {
-          await Promise.resolve();
-          timeline.push("concurrent:reservation-write");
-        });
-        await new Promise((r) => setTimeout(r, 15));
-        return await origListReserved(walletId);
-      },
-    );
+    const origListLedger = h.repos.ledger.listForWallet;
+    h.repos.ledger.listForWallet = jest.fn(async (walletId: string) => {
+      timeline.push("cutover:read-ledger");
+      // Launch a concurrent reservation attempt while cutover holds the user lock.
+      concurrentPromise = h.tx.runForUser("u-1", async () => {
+        await Promise.resolve();
+        timeline.push("concurrent:reservation-write");
+      });
+      await new Promise((r) => setTimeout(r, 15));
+      return await origListLedger(walletId);
+    });
     const origCas = h.compareAndSetSpy;
     h.repos.wallet.compareAndSetProjection = jest.fn(
       async (
@@ -919,7 +928,7 @@ describe("GATE-03 Microcredit Migration & Cutover (RED Suite)", () => {
     expect(cutoverResult.accountingUnitVersion).toBe(2);
     expect(h.runForUserCalls).toEqual(["u-1", "u-1"]);
     expect(timeline).toEqual([
-      "cutover:check-reservations",
+      "cutover:read-ledger",
       "cutover:cas",
       "concurrent:reservation-write",
     ]);

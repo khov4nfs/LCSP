@@ -326,9 +326,10 @@ describe("WP8 Phase B2 model pricing admin contracts", () => {
             inputTokens: "1000000",
             outputTokens: "500000",
           },
+          // Draft preview is explicitly retired; keep this negative regression.
           draftId: "draft-1",
         }).success,
-      ).toBe(true);
+      ).toBe(false);
 
       // Naive datetime rejected
       expect(
@@ -481,9 +482,10 @@ describe("WP8 Phase B2 model pricing admin contracts", () => {
           auditReason: "Supersede with draft publish",
           effectiveFrom: "2026-12-01T00:00:00Z",
           replacementDraftId: "draft-2",
+          // Draft replacement is superseded by immutable snapshot replacement.
           expectedDraftVersion: 2,
         }).success,
-      ).toBe(true);
+      ).toBe(false);
 
       // Neither replacement provided rejected
       expect(

@@ -231,7 +231,7 @@ describe("BillingUsageKernel provider token telemetry", () => {
       outputTokens: 5n,
       reasoningTokens: 3n,
       status: LLM_USAGE_STATUSES.SETTLED,
-      runtimePolicySnapshotId: "snap",
+      effectiveRuntimeModel: REPORTED,
     });
     for (const monetary of [
       "pricingSnapshotId",
@@ -288,7 +288,7 @@ describe("BillingUsageKernel provider token telemetry", () => {
     expect(create).not.toHaveBeenCalled();
   });
 
-  it("derives the runtime policy snapshot from the reported model without any seed", async () => {
+  it("verifies and stores inline runtime metadata without a snapshot table", async () => {
     const ensure = jest
       .fn<(input: unknown) => Promise<unknown>>()
       .mockResolvedValue({
@@ -308,15 +308,15 @@ describe("BillingUsageKernel provider token telemetry", () => {
     });
   });
 
-  it("stores usage without a snapshot when no effective runtime model is reported", async () => {
+  it("keeps runtime metadata absent when no effective model is reported", async () => {
     const ensure = jest.fn<(input: unknown) => Promise<unknown>>();
     const { record, create } = harness(ensure);
     await record();
     expect(ensure).not.toHaveBeenCalled();
-    expect(create.mock.calls[0][0].runtimePolicySnapshotId).toBeUndefined();
+    expect(create.mock.calls[0][0].effectiveRuntimeModel).toBeUndefined();
   });
 
-  it("propagates a conflicting immutable snapshot", async () => {
+  it("rejects a conflicting role/version identity in recorded usage", async () => {
     const ensure = jest
       .fn<(input: unknown) => Promise<unknown>>()
       .mockRejectedValue(new BillingDomainError("already bound"));

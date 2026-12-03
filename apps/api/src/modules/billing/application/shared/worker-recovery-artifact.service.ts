@@ -34,7 +34,7 @@ export class WorkerRecoveryArtifactService {
    * Failure cases:
    * - Missing admission, mismatched identity, expired material or conflicting terminal mutation fails closed.
    * Side effects:
-   * - Reads, writes, or deletes short-lived PostgreSQL recovery artifacts; never settles billing or decrypts content.
+   * - Reads/writes short-lived recovery ciphertext and durable invocation-owned tool IDs; never settles billing or decrypts content.
    */
   // Why: A local worker SQLite file is lost when its container is replaced.
   // How: Keep opaque AEAD ciphertext next to the authoritative admission, with exact identity checks.
@@ -58,35 +58,30 @@ export class WorkerRecoveryArtifactService {
       throw problemException(code, correlationId, { status });
     };
     if (input.operation === WORKER_RECOVERY_OPERATIONS.putCausation) {
-      const admission =
-        await this.prisma.billableInvocationAdmission.findUnique({
-          where: { id: input.admissionId! },
-          select: { invocationId: true, runId: true },
-        });
-      if (
-        !admission ||
-        admission.invocationId !== input.invocationId ||
-        admission.runId !== input.runId
-      ) {
+      // Keep one origin set on its invocation, independent of short-lived ciphertext cleanup.
+      // PostgreSQL merges against the locked current array in one UPDATE, so concurrent batches and replay cannot lose or duplicate IDs.
+      // Bind all identity fields in the write itself; a foreign run/invocation never mutates the admission.
+      // This identifier-only update deliberately preserves the financial state/version and lease authority.
+      const changed = await this.prisma.$executeRaw`
+        UPDATE "BillableInvocationAdmission" AS a
+        SET "emittedToolCallIds"=ARRAY(
+          SELECT DISTINCT origin FROM unnest(a."emittedToolCallIds" || ARRAY(
+            SELECT jsonb_array_elements_text(${JSON.stringify(input.toolCallIds!)}::jsonb)
+          )) AS emitted(origin) ORDER BY origin
+        )
+        WHERE a.id=${input.admissionId!} AND a."invocationId"=${input.invocationId!} AND a."runId"=${input.runId!}
+      `;
+      if (changed !== 1)
         fail(BILLING_ERROR_CODES.ownershipMismatch, HttpStatus.FORBIDDEN);
-      }
-      // Why: Reused provider tool IDs must remain ambiguous rather than overwriting their first origin.
-      // How: Persist one row per physical invocation with unique replay idempotency.
-      // Invariant: The record contains IDs only, never model text or a fabricated domain verdict.
-      await this.prisma.workerToolCallCausation.createMany({
-        data: input.toolCallIds!.map((toolCallId) => ({
-          admissionId: input.admissionId!,
-          invocationId: input.invocationId!,
-          runId: input.runId!,
-          toolCallId,
-        })),
-        skipDuplicates: true,
-      });
       return { stored: true };
     }
     if (input.operation === WORKER_RECOVERY_OPERATIONS.findCausation) {
-      const rows = await this.prisma.workerToolCallCausation.findMany({
-        where: { runId: input.runId!, toolCallId: input.toolCallId! },
+      // Reused IDs across physical invocations remain ambiguous; never pick a first origin.
+      const rows = await this.prisma.billableInvocationAdmission.findMany({
+        where: {
+          runId: input.runId!,
+          emittedToolCallIds: { has: input.toolCallId! },
+        },
         select: { invocationId: true },
         take: 2,
       });

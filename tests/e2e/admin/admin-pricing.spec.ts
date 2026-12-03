@@ -109,8 +109,8 @@ test.describe("Admin Model Pricing read-only workbench (WP8 Phase B2)", () => {
 
     // Drafts (non-authoritative) & immutable snapshots & allowlist
     const draftsTable = page.getByTestId("admin-pricing-drafts-table");
-    await expect(draftsTable).toBeVisible();
-    await expect(draftsTable).toContainText("Non-authoritative");
+    // Legacy draft payloads must not restore the retired UI surface.
+    await expect(draftsTable).toHaveCount(0);
     const snapshotsTable = page.getByTestId("admin-pricing-snapshots-table");
     await expect(snapshotsTable).toBeVisible();
     await expect(snapshotsTable).toContainText("Immutable");
@@ -127,24 +127,6 @@ test.describe("Admin Model Pricing read-only workbench (WP8 Phase B2)", () => {
         /^(create|new tariff|edit|publish|supersede|delete|save|remove)$/i,
       );
     }
-
-    // Inspect Draft Dialog (operationalAssumptions + copy ID announcement + Escape)
-    await draftsTable
-      .locator('button[data-pricing-inspect="DRAFT"]')
-      .first()
-      .click();
-    const draftDialog = page.getByRole("dialog");
-    await expect(draftDialog).toBeVisible();
-    await expect(draftDialog).toContainText("Non-authoritative");
-    await expect(draftDialog).toContainText(
-      "Anthropic / OpenAI Official Reference Sheet",
-    );
-    await draftDialog.getByRole("button", { name: "Copy ID" }).click();
-    await expect(pricingPage.locator('[aria-live="polite"]')).toContainText(
-      "draft_pricing_openai_mini",
-    );
-    await page.keyboard.press("Escape");
-    await expect(draftDialog).toHaveCount(0);
 
     // Inspect Immutable Snapshot Dialog + Escape
     await snapshotsTable
@@ -228,7 +210,8 @@ test.describe("Admin Model Pricing read-only workbench (WP8 Phase B2)", () => {
     const scrollRegions = page.locator(
       '[data-testid="admin-pricing-page"] [role="region"][tabindex="0"]',
     );
-    expect(await scrollRegions.count()).toBeGreaterThanOrEqual(5);
+    // Four remaining tables retain keyboard-scrollable regions after the draft table is retired.
+    await expect(scrollRegions).toHaveCount(4);
 
     await page.setViewportSize({ width: 320, height: 640 });
     const reflowOverflow = await page.evaluate(() => ({

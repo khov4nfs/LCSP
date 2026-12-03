@@ -156,7 +156,7 @@ test("toAdminPricingQuery omits blank values and passes adminModelPricingOvervie
   assert.equal(adminModelPricingOverviewQuerySchema.safeParse(query).success, true);
 });
 
-test("AdminPricingPage renders posture banner, precedence coverage, assignments, drafts, snapshots, and zero mutation controls", async (t) => {
+test("AdminPricingPage renders posture banner, precedence coverage, assignments, snapshots, and zero mutation controls", async (t) => {
   setAppLocale("en");
   const mockOverview = await loadMockOverview();
   const { calls, restore } = installFetch({
@@ -197,7 +197,8 @@ test("AdminPricingPage renders posture banner, precedence coverage, assignments,
     assert.match(text, /Superseded/i);
 
     // Drafts & Snapshots
-    assert.match(text, /Draft/i);
+    // Retired draft records must not be offered even if an older cached payload contains them.
+    assert.equal(root.querySelector('[data-pricing-inspect="DRAFT"]'), null);
     assert.match(text, /Immutable/i);
 
     // Microcredits formatted as grouped integers + decimal credits
@@ -231,7 +232,7 @@ test("AdminPricingPage renders posture banner, precedence coverage, assignments,
   }
 });
 
-test("AdminPricingPage opens read-only inspection Dialog for drafts with operationalAssumptions and immutable snapshots", async (t) => {
+test("AdminPricingPage opens read-only inspection Dialog for immutable snapshots without draft controls", async (t) => {
   setAppLocale("en");
   const mockOverview = await loadMockOverview();
   const { restore } = installFetch({
@@ -255,33 +256,7 @@ test("AdminPricingPage opens read-only inspection Dialog for drafts with operati
       "Expected inspect buttons for pricing records",
     );
 
-    const draftInspect = inspectButtons.find(
-      (btn) => btn.getAttribute("data-pricing-inspect") === "DRAFT",
-    );
-    assert.ok(draftInspect, "Expected DRAFT inspect button");
-    click(draftInspect);
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 30));
-    });
-    await settle();
-
-    let dialog = document.body.querySelector('[role="dialog"]');
-    assert.ok(dialog, "Expected Dialog to open for draft");
-    assert.match(dialog.textContent ?? "", /Non-authoritative/i);
-    assert.match(
-      dialog.textContent ?? "",
-      new RegExp(
-        mockOverview.drafts[0]?.operationalAssumptions?.providerPriceSource ??
-          "Anthropic",
-      ),
-    );
-
-    const closeBtn = dialog.querySelector('[data-slot="dialog-close"]');
-    click(closeBtn);
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 30));
-    });
-    await settle();
+    let dialog: Element | null;
 
     const snapshotInspect = inspectButtons.find(
       (btn) => btn.getAttribute("data-pricing-inspect") === "SNAPSHOT",

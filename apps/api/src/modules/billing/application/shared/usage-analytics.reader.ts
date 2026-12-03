@@ -1,3 +1,5 @@
+// Shared storage keeps observations separate from financial settlement authority.
+import { MODEL_USAGE_RECORD_KINDS } from "@lcsp/contracts/billing";
 import { Injectable } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import {
@@ -48,10 +50,13 @@ export class UsageAnalyticsReader {
   async read(f: AdminUsageQuery): Promise<AdminUsageAnalytics> {
     const to = new Date(f.to ?? Date.now());
     const from = new Date(f.from ?? to.getTime() - 30 * 86400000);
+    // Count observations once, excluding financial receipts for the same physical invocation.
     const predicates = [
+      Prisma.sql`u."recordKind" = ${MODEL_USAGE_RECORD_KINDS.TELEMETRY}::"ModelUsageRecordKind"`,
       Prisma.sql`u."occurredAt" >= ${from} AND u."occurredAt" <= ${to}`,
     ];
-    const where: Prisma.LlmUsageEventWhereInput = {
+    const where: Prisma.ModelUsageReceiptWhereInput = {
+      recordKind: MODEL_USAGE_RECORD_KINDS.TELEMETRY,
       occurredAt: { gte: from, lte: to },
     };
     for (const field of [
@@ -87,7 +92,7 @@ export class UsageAnalyticsReader {
       'incompleteCostInvocations', count(*) FILTER (WHERE coalesce(u."referenceCostSnapshot"->>'status','') != ${REFERENCE_COST_STATUSES.COMPLETE}),
       'tokens', jsonb_build_object(${Prisma.join(tokenMetrics)}),
       'costAttodollars', coalesce(sum((u."referenceCostSnapshot"->>'knownCostAttodollars')::numeric),0)::text
-    ) AS summary FROM "LlmUsageEvent" u CROSS JOIN LATERAL (VALUES
+    ) AS summary FROM "ModelUsageReceipt" u CROSS JOIN LATERAL (VALUES
       ('SUMMARY', 'ALL'), (${USAGE_ANALYTICS_DIMENSIONS.PROVIDER}, u.provider),
       (${USAGE_ANALYTICS_DIMENSIONS.MODEL}, coalesce(u."referenceCostSnapshot"->>'canonicalModel', u.model)),
       (${USAGE_ANALYTICS_DIMENSIONS.AGENT_ROLE}, u."agentRole"),
@@ -98,7 +103,7 @@ export class UsageAnalyticsReader {
     const result = await this.prisma.$transaction(
       async (tx) => {
         const aggregates = await tx.$queryRaw<Aggregate[]>(aggregate);
-        const items = await tx.llmUsageEvent.findMany({
+        const items = await tx.modelUsageReceipt.findMany({
           where,
           orderBy: [{ occurredAt: "desc" }, { id: "desc" }],
           skip: (f.page - 1) * f.pageSize,
@@ -171,13 +176,13 @@ export class UsageAnalyticsReader {
           summary: convert(x),
         })),
       items: result.items.map((x) => ({
-        id: x.id,
-        invocationId: x.invocationId,
+        id: x.telemetryEventId!,
+        invocationId: x.observedInvocationId!,
         runId: x.runId,
         assessmentId: x.assessmentId,
         agentRole: x.agentRole,
-        provider: x.provider,
-        model: x.model,
+        provider: x.provider!,
+        model: x.model!,
         attemptStatus: x.attemptStatus,
         failureClass: x.failureClass,
         occurredAt: x.occurredAt.toISOString(),

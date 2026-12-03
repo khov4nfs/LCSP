@@ -1,3 +1,4 @@
+import { reconciliationFixtures } from "./support/reconciliation-fixture.js";
 /**
  * WP8 G-07 Transaction Compensation & Debit Linking Acceptance Tests (Postgres E2E)
  *
@@ -146,7 +147,6 @@ describe("WP8 G-07 Transaction Compensation & Debit Linking (Postgres E2E)", () 
       TRUNCATE TABLE
         "OutboxMessage",
         "ModelUsageReceipt",
-        "BillingReconciliationCase",
         "BillableInvocationAdmission",
         "CreditLedgerEntry",
         "BillingWallet",
@@ -287,7 +287,7 @@ describe("WP8 G-07 Transaction Compensation & Debit Linking (Postgres E2E)", () 
   it("G07-PREVIEW-RED: case detail exposes the server-verified debit and remaining compensable amount", async () => {
     const { admission, debitEntry } = await seedEligibleDebit(10_000_000n);
     const caseId = `case-preview-${randomUUID()}`;
-    await prisma.billingReconciliationCase.create({
+    await reconciliationFixtures(prisma).cases.create({
       data: {
         caseId,
         invocationId: admission.invocationId,

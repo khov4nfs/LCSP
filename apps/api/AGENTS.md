@@ -113,6 +113,8 @@ const doc = await prisma.document.findFirst({
 ---
 
 ## 4. Verification Checklist (Before declaring complete)
+
+- [ ] Version-2 top-ups retain fractional model debits by projecting from microcredits, never legacy deltaCredits. Reservation retirement preserves history, releases holds without adding ledger credit, and rolls back on inconsistent wallet/hold/ledger data.
 - [ ] For assessment technical targets, verify the publish handler drops credential-like values before generic stream redaction and that both the journal input and canonical activity omit the target while preserving duration and result counts.
 - [ ] When an additive migration backfills an existing canonical table, update historical migration proofs to compare pre-existing fields across deploy and verify the new fields through dedicated constraints or integration tests.
 
@@ -156,3 +158,13 @@ const doc = await prisma.document.findFirst({
 - [ ] For Admin overview, aggregate bounded buckets from Assessment creation and durable COMPLETE lifecycle events in PostgreSQL; never infer completion from `Assessment.updatedAt` or hydrate the full system-wide period in Node.js.
 - [ ] For Audit exports, require a configured signing secret at startup; count and measure payload bytes in PostgreSQL before fetching JSON, read bounded keyset pages, serialize version allocation, commit export plus audit atomically, verify the artifact digest after JSONB storage, and persist download audit before returning bytes.
 - [ ] Keep pure unit specs (`*.spec.ts` in `apps/api/src`) free of real PostgreSQL connections (`PrismaClient`, `Pool`, `Client`, `PrismaPg`, `ensure-test-postgres`); name DB-backed specs `*.postgres.spec.ts` or `*.integration.spec.ts` and verify with `node scripts/check-unit-test-isolation.mjs`.
+
+- [ ] When reading or updating shared ModelUsageReceipt storage, scope observation analytics/counters/assessment detachment to TELEMETRY; preserve original telemetryEventId/observedInvocationId and never count financial settlement as another call. Test same-invocation telemetry + settlement for one analytics call, one debit and immutable financial receipt.
+
+- [ ] When webhook ingress shares PaymentTransaction, keep processingComplete=false until atomic reconciliation commits; exclude pending rows from Admin reads/mutations/reporting. Verify signed concurrent callbacks create one receipt/outbox, replay credits once, and wallet rollback preserves the pending receipt and stable webhook alias.
+
+- [ ] For sponsored system invocations, derive eligibility from persisted SYSTEM run context and pin shared published pricing independently of funding. Verify no customer wallet/ledger debit under ON; legacy sponsorship JSON must retain exact bigint rates and reject missing/mismatched pins rather than repricing historical usage.
+
+- [ ] For invocation-owned reconciliation, persist case key/state/JSON together on admission and retain stable historical case IDs. Combine missing-wallet integrity transition with case metadata in one UPDATE; D9 must commit integrity review and return422 without dropping FK checks. Decision replay in AuditEvent needs its own UPDATE/DELETE immutability check plus global-key serialization before wallet/platform/admission locks; an existing audit table is not automatically immutable for every event type. Provider log archives are read-only historical metadata, not worker release authority.
+
+- [ ] For invocation-owned tool origins, use atomic set-union scoped by admission/invocation/run and preserve financial state/version. Test concurrent batches/replay/empty batches, reject foreign scope, return null for reused IDs across invocations, and retain origins after ciphertext TTL cleanup. Do not replace immutable receipt tool-call evidence with mutable origin metadata; verify recovery through a fresh Python process and preserve zero provider redispatch.

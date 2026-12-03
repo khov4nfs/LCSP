@@ -4484,8 +4484,8 @@ export type PagesMessages = {
         coverageGapsSubtitle: string;
         activeAssignments: string;
         assignmentsSubtitle: string;
-        draftsAndSnapshots: string;
-        draftsAndSnapshotsSubtitle: string;
+        snapshots: string;
+        snapshotsSubtitle: string;
       };
       filters: {
         title: string;

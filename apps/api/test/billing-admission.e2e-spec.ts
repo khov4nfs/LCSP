@@ -1,3 +1,13 @@
+import {
+  WORKER_RECOVERY_OPERATIONS,
+  WORKER_RECOVERY_KINDS,
+} from "@lcsp/contracts/billing";
+import { PrismaRunSafetyState } from "../src/modules/billing/infrastructure/persistence/prisma-run-safety-state.js";
+import {
+  readOutputEvaluation,
+  seedOutputEvaluation,
+} from "./support/output-evaluation-fixture.js";
+import { MODEL_USAGE_RECORD_KINDS } from "@lcsp/contracts/billing";
 // The tariff, worker fixture and request must use the same configured provider alias.
 import * as assert from "node:assert/strict";
 import { createHash, randomUUID } from "node:crypto";
@@ -150,21 +160,16 @@ describe("WP8 Phase B: Server-issued Admission Control & Concurrency Slot (Postg
       ALTER TABLE "BillableInvocationAdmission" ENABLE TRIGGER "BillableInvocationAdmission_initial_exposure_insert";
       ALTER TABLE "BillableInvocationAdmission" ENABLE TRIGGER "BillableInvocationAdmission_initial_exposure_immutable";
       TRUNCATE TABLE
-        "RunSafetyBudget",
-        "ModelOutputEvaluation",
         "ModelUsageReceipt",
         "BillableInvocationAdmission",
-        "PlatformSponsorshipPolicySnapshot",
         "CustomerModelTariffAssignment",
         "CustomerModelTariffSnapshot",
-        "CustomerModelTariffDraft",
-        "BillingReservationInvocationClaim",
-        "BillingReservation",
         "CreditLedgerEntry",
         "BillingWallet"
       CASCADE;
     `);
-    await prisma.auditEvent.deleteMany();
+    // Dedicated-test DB guard already ran; clear immutable replay fixtures without weakening their UPDATE/DELETE trigger.
+    await prisma.$executeRawUnsafe('TRUNCATE TABLE "AuditEvent" CASCADE');
     await resetAuthWorkspaceDatabase(prisma);
     const fixture = await seedAuthWorkspaceFixture(prisma);
     customerUserId = fixture.approvedUser.id;
@@ -361,7 +366,7 @@ print("RESTART_OK")
           requestedModel: policy.model,
           resolvedProvider: policy.provider,
           resolvedModel: policy.model,
-          runtimePolicyVersion: "RULE_SET_PREPARATION_SYSTEM@1.0",
+          runtimePolicyVersion: "WP8_PILOT_V1",
           appliedMaxOutputTokens: 100,
           maximumExposureMicrocredits: 0n,
           initialExposureMicrocredits: 1n,
@@ -437,7 +442,8 @@ print("RESTART_OK")
       successBody<{ unresolvedAttempts: number }>(snapshot).unresolvedAttempts,
       1,
     );
-    assert.equal(await prisma.runSafetyAttempt.count({ where: { runId } }), 1);
+    const journal = new PrismaRunSafetyState(prisma, runId);
+    assert.equal((await journal.attempts()).length, 1);
     // Why: Provider usage above the pinned physical bound is an integrity breach, not free capacity.
     // How: Report a late over-bound receipt and inspect both durable unknown exposure and run stop state.
     // Invariant: A replacement worker must not gain another model call after this breach.
@@ -448,17 +454,18 @@ print("RESTART_OK")
     });
     assert.equal(breach.status, 200);
     assert.equal(successBody<{ state: string }>(breach).state, "STOPPED");
-    const retained = await prisma.runSafetyAttempt.findUniqueOrThrow({
-      where: { runId_attemptId: { runId, attemptId: winningId } },
-    });
+    const retained = (await journal.attempts()).find(
+      (a) => a.attemptId === winningId,
+    )!;
     assert.equal(retained.state, "OUTCOME_UNKNOWN");
     assert.equal(retained.inputExposure, 100n);
     // Why: PostgreSQL JSONB may reorder keys when a lost settlement response is retried.
     // How: Replay the same measured usage with reversed object key order on a separate physical attempt.
     // Invariant: Canonically identical evidence is idempotent and cannot be rejected as a conflict.
     const replayId = randomUUID();
-    await prisma.runSafetyAttempt.create({
-      data: {
+    await prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${runId}, 0))`;
+      return new PrismaRunSafetyState(tx, runId).writeAttempt(replayId, {
         runId,
         attemptId: replayId,
         state: "IN_FLIGHT",
@@ -466,7 +473,7 @@ print("RESTART_OK")
         inputExposure: 100n,
         outputExposure: 100n,
         history: [],
-      },
+      });
     });
     const firstSettle = await send({
       operation: "SETTLE",
@@ -474,11 +481,9 @@ print("RESTART_OK")
       usage: { inputTokensIncludingCache: 5, outputTokens: 1 },
     });
     assert.equal(firstSettle.status, 200);
-    const persistedUsage = (
-      await prisma.runSafetyAttempt.findUniqueOrThrow({
-        where: { runId_attemptId: { runId, attemptId: replayId } },
-      })
-    ).usage;
+    const persistedUsage = (await journal.attempts()).find(
+      (a) => a.attemptId === replayId,
+    )!.usage;
     const reversedUsage = JSON.stringify(persistedUsage).startsWith(
       '{"inputTokensIncludingCache"',
     )
@@ -518,7 +523,7 @@ print("RESTART_OK")
         requestedModel: policy.model,
         resolvedProvider: policy.provider,
         resolvedModel: policy.model,
-        runtimePolicyVersion: "RULE_SET_PREPARATION_SYSTEM@1.0",
+        runtimePolicyVersion: "WP8_PILOT_V1",
         appliedMaxOutputTokens: 100,
         maximumExposureMicrocredits: 0n,
         initialExposureMicrocredits: 1n,
@@ -547,8 +552,8 @@ print("RESTART_OK")
       RUN_SAFETY_ERROR_CODES.legacyStateRequiresReconciliation,
     );
     assert.equal(
-      await prisma.runSafetyBudget.count({ where: { runId: legacyRunId } }),
-      0,
+      await new PrismaRunSafetyState(prisma, legacyRunId).read(),
+      null,
     );
   });
 
@@ -615,8 +620,11 @@ print("RESTART_OK")
       .set("x-worker-api-key", WORKER_TEST_API_KEY)
       .send(payload);
     assert.equal(replay.status, 201);
-    const beforeCompletion = await prisma.llmUsageEvent.findFirstOrThrow({
-      where: { invocationId },
+    const beforeCompletion = await prisma.modelUsageReceipt.findFirstOrThrow({
+      where: {
+        recordKind: MODEL_USAGE_RECORD_KINDS.TELEMETRY,
+        observedInvocationId: invocationId,
+      },
     });
     assert.equal(beforeCompletion.occurredAt.toISOString(), payload.occurredAt);
     assert.equal(beforeCompletion.agentRole, payload.agentRole);
@@ -631,8 +639,11 @@ print("RESTART_OK")
         totalTokens: "15",
       });
     assert.equal(completed.status, 201, JSON.stringify(completed.body));
-    const rows = await prisma.llmUsageEvent.findMany({
-      where: { invocationId },
+    const rows = await prisma.modelUsageReceipt.findMany({
+      where: {
+        recordKind: MODEL_USAGE_RECORD_KINDS.TELEMETRY,
+        observedInvocationId: invocationId,
+      },
     });
     assert.equal(rows.length, 1);
     assert.equal(rows[0]?.attemptStatus, MODEL_ATTEMPT_STATUSES.COMPLETED);
@@ -673,11 +684,162 @@ print("RESTART_OK")
     assert.equal(stdout.trim(), "TELEMETRY_OK");
     assert.equal(existsSync(localJournal), false);
     assert.equal(
-      await prisma.llmUsageEvent.count({
-        where: { invocationId: workerInvocationId },
+      await prisma.modelUsageReceipt.count({
+        where: {
+          recordKind: MODEL_USAGE_RECORD_KINDS.TELEMETRY,
+          observedInvocationId: workerInvocationId,
+        },
       }),
       1,
     );
+  });
+
+  it("S8 preserves unique tool origins on admission across retries, concurrent writes and ciphertext cleanup", async () => {
+    const seed = async (runId: string) => {
+      const id = randomUUID();
+      const invocationId = randomUUID();
+      await prisma.billableInvocationAdmission.create({
+        data: {
+          id,
+          invocationId,
+          admissionRequestId: randomUUID(),
+          requestFingerprint: "s8-fixture",
+          logicalOperationId: randomUUID(),
+          fundingPrincipal: ADMISSION_FUNDING_PRINCIPALS.PLATFORM_SPONSORED,
+          runId,
+          agentRole: "test-worker",
+          operationType: "MODEL_CALL",
+          requestedModel: "nghi/claude-sonnet-4.6",
+          resolvedProvider: "anthropic",
+          resolvedModel: "nghi/claude-sonnet-4.6",
+          runtimePolicyVersion: "test",
+          appliedMaxOutputTokens: 100,
+          maximumExposureMicrocredits: 0n,
+          initialExposureMicrocredits: 1n,
+          capabilityDigest: "a".repeat(64),
+          state: ADMISSION_STATES.IN_FLIGHT,
+          expiresAt: new Date(Date.now() + 300000),
+          correlationId: randomUUID(),
+        },
+      });
+      return { id, invocationId, runId };
+    };
+    const first = await seed(defaultRunId);
+    const operation = (payload: object) =>
+      httpRequest(app)
+        .post("/internal/billing/recovery/operate")
+        .set("x-worker-api-key", WORKER_TEST_API_KEY)
+        .send(payload);
+    const write = (origin: typeof first, toolCallIds: string[]) => ({
+      operation: WORKER_RECOVERY_OPERATIONS.putCausation,
+      kind: WORKER_RECOVERY_KINDS.toolCausation,
+      admissionId: origin.id,
+      invocationId: origin.invocationId,
+      runId: origin.runId,
+      toolCallIds,
+    });
+    const lookup = async (runId: string, toolCallId: string) => {
+      const res = await operation({
+        operation: WORKER_RECOVERY_OPERATIONS.findCausation,
+        kind: WORKER_RECOVERY_KINDS.toolCausation,
+        runId,
+        toolCallId,
+      });
+      assert.equal(res.status, 200);
+      return successBody<{ invocationId: string | null }>(res).invocationId;
+    };
+    // Appending two disjoint batches must preserve both under concurrent delivery; replay never duplicates an ID.
+    const delivered = await Promise.all([
+      operation(write(first, ["tool-shared", "tool-a"])),
+      operation(write(first, ["tool-b"])),
+    ]);
+    for (const res of delivered) assert.equal(res.status, 200);
+    assert.equal(
+      (await operation(write(first, ["tool-shared", "tool-a"]))).status,
+      200,
+    );
+    assert.equal((await operation(write(first, []))).status, 200);
+    const stored = await prisma.billableInvocationAdmission.findUniqueOrThrow({
+      where: { id: first.id },
+    });
+    assert.deepEqual(stored.emittedToolCallIds, [
+      "tool-a",
+      "tool-b",
+      "tool-shared",
+    ]);
+    assert.equal(stored.version, 1);
+    assert.equal(stored.state, ADMISSION_STATES.IN_FLIGHT);
+    assert.equal(stored.maximumExposureMicrocredits, 0n);
+    assert.equal(await prisma.modelUsageReceipt.count(), 0);
+    assert.equal(await lookup(defaultRunId, "tool-shared"), first.invocationId);
+    assert.equal(
+      (
+        await operation({
+          ...write(first, ["forged-tool"]),
+          invocationId: randomUUID(),
+        })
+      ).status,
+      403,
+    );
+    assert.equal(
+      (
+        await operation({
+          ...write(first, ["forged-tool"]),
+          runId: "foreign-run",
+        })
+      ).status,
+      403,
+    );
+    assert.equal(await lookup(defaultRunId, "forged-tool"), null);
+    assert.equal(
+      (
+        await httpRequest(app)
+          .post("/internal/billing/recovery/operate")
+          .send(write(first, ["forged-tool"]))
+      ).status,
+      401,
+    );
+    const second = await seed(defaultRunId);
+    const otherRun = await seed("another-run");
+    assert.equal((await operation(write(second, ["tool-shared"]))).status, 200);
+    assert.equal(
+      (await operation(write(otherRun, ["tool-shared"]))).status,
+      200,
+    );
+    assert.equal(await lookup(defaultRunId, "tool-shared"), null);
+    assert.equal(
+      await lookup("another-run", "tool-shared"),
+      otherRun.invocationId,
+    );
+    // ID-only provenance outlives short-lived encrypted response artifacts and must not disappear on their TTL sweep.
+    await prisma.workerRecoveryArtifact.create({
+      data: {
+        admissionId: first.id,
+        invocationId: first.invocationId,
+        runId: defaultRunId,
+        kind: WORKER_RECOVERY_KINDS.modelResponse,
+        stepId: "s8-step",
+        ciphertext: "synthetic-ciphertext",
+        expiresAt: new Date(Date.now() - 1000),
+      },
+    });
+    assert.equal(
+      (
+        await operation({
+          operation: WORKER_RECOVERY_OPERATIONS.purgeExpired,
+          kind: WORKER_RECOVERY_KINDS.modelResponse,
+        })
+      ).status,
+      200,
+    );
+    assert.equal(
+      await prisma.workerRecoveryArtifact.count({
+        where: { admissionId: first.id },
+      }),
+      0,
+    );
+    assert.equal(await lookup(defaultRunId, "tool-a"), first.invocationId);
+    assert.equal(await prisma.creditLedgerEntry.count(), 0);
   });
 
   it("stores encrypted worker recovery material through the guarded API and binds it to admission", async () => {
@@ -1005,7 +1167,7 @@ print("RESTART_OK")
         requestedModel: "nghi/claude-sonnet-4.6",
         resolvedProvider: "anthropic",
         resolvedModel: "nghi/claude-sonnet-4.6",
-        runtimePolicyVersion: "RULE_SET_PREPARATION_SYSTEM@1.0",
+        runtimePolicyVersion: "WP8_PILOT_V1",
         appliedMaxOutputTokens: 100,
         maximumExposureMicrocredits: 0n,
         initialExposureMicrocredits: 1n,
@@ -1022,7 +1184,7 @@ print("RESTART_OK")
         invocationId,
         providerCompletionState: "COMPLETED",
         operationType: "PREPARATION",
-        runtimePolicyVersion: "RULE_SET_PREPARATION_SYSTEM@1.0",
+        runtimePolicyVersion: "WP8_PILOT_V1",
         toolCallIds: ["call-a"],
         calculatedMicrocredits: 1n,
         debitedMicrocredits: 0n,
@@ -1030,7 +1192,7 @@ print("RESTART_OK")
         settledAt: new Date(),
       },
     });
-    await prisma.modelOutputEvaluation.create({
+    await seedOutputEvaluation(prisma, {
       data: {
         admissionId,
         invocationId,
@@ -1062,7 +1224,7 @@ print("RESTART_OK")
         requestedModel: "nghi/claude-sonnet-4.6",
         resolvedProvider: "anthropic",
         resolvedModel: "nghi/claude-sonnet-4.6",
-        runtimePolicyVersion: "RULE_SET_PREPARATION_SYSTEM@1.0",
+        runtimePolicyVersion: "WP8_PILOT_V1",
         appliedMaxOutputTokens: 100,
         maximumExposureMicrocredits: 0n,
         initialExposureMicrocredits: 1n,
@@ -1079,7 +1241,7 @@ print("RESTART_OK")
         invocationId: otherInvocationId,
         providerCompletionState: "COMPLETED",
         operationType: "PREPARATION",
-        runtimePolicyVersion: "RULE_SET_PREPARATION_SYSTEM@1.0",
+        runtimePolicyVersion: "WP8_PILOT_V1",
         toolCallIds: ["call-a"],
         calculatedMicrocredits: 1n,
         debitedMicrocredits: 0n,
@@ -1087,7 +1249,7 @@ print("RESTART_OK")
         settledAt: new Date(),
       },
     });
-    await prisma.modelOutputEvaluation.create({
+    await seedOutputEvaluation(prisma, {
       data: {
         admissionId: otherAdmissionId,
         invocationId: otherInvocationId,
@@ -1128,7 +1290,7 @@ print("RESTART_OK")
     assert.equal(wrongPhysicalReceipt.status, 403);
     assert.equal(
       (
-        await prisma.modelOutputEvaluation.findUnique({
+        await readOutputEvaluation(prisma, {
           where: { invocationId: otherInvocationId },
         })
       )?.evaluationState,
@@ -1136,7 +1298,7 @@ print("RESTART_OK")
     );
     assert.equal(
       (
-        await prisma.modelOutputEvaluation.findUnique({
+        await readOutputEvaluation(prisma, {
           where: { invocationId },
         })
       )?.evaluationState,
@@ -1149,7 +1311,7 @@ print("RESTART_OK")
     assert.equal(decided.status, 200);
     assert.equal(
       (
-        await prisma.modelOutputEvaluation.findUnique({
+        await readOutputEvaluation(prisma, {
           where: { invocationId },
         })
       )?.evaluationState,
@@ -1259,7 +1421,7 @@ print("RESTART_OK")
         requestedModel: "nghi/claude-sonnet-4.6",
         resolvedProvider: "anthropic",
         resolvedModel: "nghi/claude-sonnet-4.6",
-        runtimePolicyVersion: "RULE_SET_PREPARATION_SYSTEM@1.0",
+        runtimePolicyVersion: "WP8_PILOT_V1",
         appliedMaxOutputTokens: 100,
         maximumExposureMicrocredits: 0n,
         initialExposureMicrocredits: 1n,
@@ -1276,7 +1438,7 @@ print("RESTART_OK")
         invocationId: secondInvocationId,
         providerCompletionState: "COMPLETED",
         operationType: "PREPARATION",
-        runtimePolicyVersion: "RULE_SET_PREPARATION_SYSTEM@1.0",
+        runtimePolicyVersion: "WP8_PILOT_V1",
         toolCallIds: ["call-a"],
         calculatedMicrocredits: 1n,
         debitedMicrocredits: 0n,
@@ -1284,7 +1446,7 @@ print("RESTART_OK")
         settledAt: new Date(),
       },
     });
-    await prisma.modelOutputEvaluation.create({
+    await seedOutputEvaluation(prisma, {
       data: {
         admissionId: secondAdmissionId,
         invocationId: secondInvocationId,
@@ -1306,8 +1468,8 @@ print("RESTART_OK")
       });
     assert.equal(secondVerdict.status, 200);
     const [firstEvaluation, secondEvaluation] = await Promise.all([
-      prisma.modelOutputEvaluation.findUnique({ where: { invocationId } }),
-      prisma.modelOutputEvaluation.findUnique({
+      readOutputEvaluation(prisma, { where: { invocationId } }),
+      readOutputEvaluation(prisma, {
         where: { invocationId: secondInvocationId },
       }),
     ]);
@@ -1347,7 +1509,7 @@ print("RESTART_OK")
     assert.equal(unboundVerdict.status, 403);
     assert.equal(
       (
-        await prisma.modelOutputEvaluation.findUnique({
+        await readOutputEvaluation(prisma, {
           where: { invocationId: otherInvocationId },
         })
       )?.evaluationState,
@@ -1539,8 +1701,8 @@ print("RESTART_OK")
         where: { invocationId: data.invocationId },
         include: { admission: true },
       });
-      assert.equal(receipt.admission.userId, admin.id);
-      assert.equal(receipt.admission.walletId, null);
+      assert.equal(receipt.admission!.userId, admin.id);
+      assert.equal(receipt.admission!.walletId, null);
       assert.equal(receipt.inputTokens, 100n);
       assert.equal(receipt.outputTokens, 40n);
       if (hasTariff) {
@@ -2406,7 +2568,7 @@ print("RESTART_OK")
     assert.equal(data.state, ADMISSION_STATES.IN_FLIGHT);
   });
 
-  it("rejects PLATFORM_SPONSORED call with HTTP 403 when no approved PlatformSponsorshipPolicySnapshot exists (fail closed)", async () => {
+  it("rejects PLATFORM_SPONSORED call when no published tariff coverage exists", async () => {
     // 1. Seed a RuleSetPreparationRun with requestedBy: RULE_SET_PREPARATION_SYSTEM_ACTOR
     const source = await prisma.legalSourceVersion.create({
       data: {
@@ -2440,43 +2602,25 @@ print("RESTART_OK")
       outputTokensUpperBound: 4096,
     };
 
-    // Why: ADR-028 & AD-07: Platform sponsorship requires an approved, active PlatformSponsorshipPolicySnapshot.
-    // Mechanism: If no active policy snapshot exists for the provider and model, admission MUST fail closed with 403.
-    // Invariants: Server authority must NEVER fallback to customer tariff or admit unbacked platform work.
+    // Keep server-owned run authority but remove current price coverage; missing price still fails closed.
+    await prisma.customerModelTariffAssignment.updateMany({
+      data: { effectiveTo: new Date(Date.now() - 100) },
+    });
     const res = await httpRequest(app)
       .post("/internal/billing/admission/request")
       .set("x-worker-api-key", WORKER_TEST_API_KEY)
       .send(req);
 
+    assert.equal(res.status, 422);
     assert.equal(
-      res.status,
-      403,
-      `Expected 403 Forbidden for platform sponsored call without approved sponsorship policy, got ${res.status}`,
-    );
-    const problem = problemBody(res);
-    assert.equal(
-      problem.code,
-      BILLING_ERROR_CODES.admissionContextMismatch,
-      "Expected admissionContextMismatch for unapproved platform sponsorship request",
+      problemBody(res).code,
+      BILLING_ERROR_CODES.modelPricingNoCoverage,
     );
   });
 
-  it("admits PLATFORM_SPONSORED call using pinned PlatformSponsorshipPolicySnapshot rates, not customer tariff", async () => {
-    // 1. Seed an approved PlatformSponsorshipPolicySnapshot with distinct platform rates
-    const policySnapshot =
-      await prisma.platformSponsorshipPolicySnapshot.create({
-        data: {
-          policyName: "RULE_SET_PREPARATION_SYSTEM",
-          policyVersion: "1.0",
-          provider: "anthropic",
-          resolvedModel: "nghi/claude-sonnet-4.6",
-          description:
-            "Authoritative platform sponsorship policy for system rule preparation",
-          inputMicrocreditsPerMillion: 15_000_000n,
-          outputMicrocreditsPerMillion: 45_000_000n,
-          effectiveFrom: new Date(Date.now() - 3600_000),
-        },
-      });
+  it("admits PLATFORM_SPONSORED call using the shared pinned tariff without a customer wallet", async () => {
+    // Shared published pricing is already available; no separate sponsorship setup is needed.
+    // Sponsored calls now use the published tariff fixture above.
 
     // 2. Seed a RuleSetPreparationRun with requestedBy: RULE_SET_PREPARATION_SYSTEM_ACTOR
     const source = await prisma.legalSourceVersion.create({
@@ -2524,14 +2668,13 @@ print("RESTART_OK")
       ADMISSION_FUNDING_PRINCIPALS.PLATFORM_SPONSORED,
     );
 
-    // Invariant: Customer tariff fields MUST be null for platform-sponsored calls
-    assert.equal(data.tariffSnapshotId, null);
-    assert.equal(data.tariffAssignmentId, null);
-    assert.equal(data.sponsorshipPolicySnapshotId, policySnapshot.id);
+    // A price reference never grants permission to debit a customer wallet.
+    assert.equal(data.tariffSnapshotId, publishedSnapshotId);
+    assert.equal(data.tariffAssignmentId, publishedAssignmentId);
+    assert.equal(data.sponsorshipPolicySnapshotId, null);
 
-    // Expected exposure based on policy snapshot rates (15M in, 45M out):
-    // (1000 * 15_000_000 + 4096 * 45_000_000 + 999_999) / 1_000_000 = 199_320n
-    const expectedExposureMicrocredits = 199_320n;
+    // Shared 3M input / 15M output pricing gives 1000*3 + 4096*15 microcredits.
+    const expectedExposureMicrocredits = 64_440n;
     assert.equal(
       BigInt(data.maximumExposureMicrocredits),
       expectedExposureMicrocredits,
@@ -2545,119 +2688,47 @@ print("RESTART_OK")
     assert.ok(dbRecord);
     assert.equal(dbRecord.walletId, null);
     assert.equal(dbRecord.userId, null);
-    assert.equal(dbRecord.tariffSnapshotId, null);
-    assert.equal(dbRecord.tariffAssignmentId, null);
-    assert.equal(dbRecord.sponsorshipPolicySnapshotId, policySnapshot.id);
+    assert.equal(dbRecord.tariffSnapshotId, publishedSnapshotId);
+    assert.equal(dbRecord.tariffAssignmentId, publishedAssignmentId);
+    assert.equal(dbRecord.sponsorshipPolicySnapshotId, null);
     assert.equal(
       dbRecord.maximumExposureMicrocredits,
       expectedExposureMicrocredits,
     );
-    assert.equal(
-      dbRecord.runtimePolicyVersion,
-      "RULE_SET_PREPARATION_SYSTEM@1.0",
+    assert.equal(dbRecord.runtimePolicyVersion, "WP8_PILOT_V1");
+  });
+
+  it("keeps shared published tariff snapshots immutable for sponsored work", async () => {
+    // System sponsorship uses the same immutable catalog; changing a price requires a new snapshot.
+    await assert.rejects(
+      prisma.customerModelTariffSnapshot.update({
+        where: { id: publishedSnapshotId },
+        data: { inputMicrocreditsPerMillion: 1n },
+      }),
+      /append-only|immutable/i,
+    );
+    await assert.rejects(
+      prisma.customerModelTariffSnapshot.delete({
+        where: { id: publishedSnapshotId },
+      }),
+      /append-only|immutable/i,
     );
   });
 
-  it("enforces immutability on PlatformSponsorshipPolicySnapshot (rejects UPDATE and DELETE)", async () => {
-    // 1. Seed a snapshot
-    const policySnapshot =
-      await prisma.platformSponsorshipPolicySnapshot.create({
+  it("rejects overlapping shared price assignments used by sponsored work", async () => {
+    // Reusing the catalog retains its existing interval exclusion rather than adding a second policy lifecycle.
+    await assert.rejects(
+      prisma.customerModelTariffAssignment.create({
         data: {
-          policyName: `IMMUTABLE_TEST_${randomUUID().slice(0, 8)}`,
-          policyVersion: "1.0",
-          provider: "anthropic",
-          resolvedModel: "nghi/claude-sonnet-4.6",
-          description: "Immutable snapshot test",
-          inputMicrocreditsPerMillion: 10_000_000n,
-          outputMicrocreditsPerMillion: 30_000_000n,
-          effectiveFrom: new Date(),
+          tariffSnapshotId: publishedSnapshotId,
+          scope: MODEL_PRICING_SCOPES.exactModel,
+          normalizedScopeKey: "EXACT_MODEL:anthropic:nghi/claude-sonnet-4.6",
+          effectiveFrom: new Date(Date.now() - 1000),
+          effectiveTo: null,
+          createdBy: "system-test",
         },
-      });
-
-    // 2. Attempt UPDATE -> must be rejected by PostgreSQL trigger
-    await assert.rejects(
-      async () => {
-        await prisma.platformSponsorshipPolicySnapshot.update({
-          where: { id: policySnapshot.id },
-          data: { description: "Mutated description" },
-        });
-      },
-      (err: Error) => {
-        assert.match(
-          err.message,
-          /PlatformSponsorshipPolicySnapshot rows are append-only/i,
-        );
-        return true;
-      },
-      "Expected PostgreSQL trigger to prevent UPDATE on PlatformSponsorshipPolicySnapshot",
-    );
-
-    // 3. Attempt DELETE -> must be rejected by PostgreSQL trigger
-    await assert.rejects(
-      async () => {
-        await prisma.platformSponsorshipPolicySnapshot.delete({
-          where: { id: policySnapshot.id },
-        });
-      },
-      (err: Error) => {
-        assert.match(
-          err.message,
-          /PlatformSponsorshipPolicySnapshot rows are append-only/i,
-        );
-        return true;
-      },
-      "Expected PostgreSQL trigger to prevent DELETE on PlatformSponsorshipPolicySnapshot",
-    );
-  });
-
-  it("enforces non-overlapping validity intervals on PlatformSponsorshipPolicySnapshot via GiST exclusion constraint", async () => {
-    const sharedPolicyName = `NO_OVERLAP_${randomUUID().slice(0, 8)}`;
-    const now = Date.now();
-
-    // 1. Seed policy A with interval [now - 2 hours, now + 1 hour)
-    await prisma.platformSponsorshipPolicySnapshot.create({
-      data: {
-        policyName: sharedPolicyName,
-        policyVersion: "1.0",
-        provider: "anthropic",
-        resolvedModel: "nghi/claude-sonnet-4.6",
-        description: "Initial sponsorship policy snapshot",
-        inputMicrocreditsPerMillion: 12_000_000n,
-        outputMicrocreditsPerMillion: 36_000_000n,
-        effectiveFrom: new Date(now - 7200_000),
-        effectiveTo: new Date(now + 3600_000),
-      },
-    });
-
-    // 2. Attempt to seed policy B with an overlapping interval [now, now + 2 hours) for the SAME scope
-    // Why: ADR-028 & Root Cause: At any given point in time, there MUST be at most one authoritative
-    // policy snapshot for a given (policyName, provider, resolvedModel). Overlapping intervals create ambiguity.
-    // Mechanism: PostgreSQL btree_gist EXCLUDE USING gist constraint prevents overlapping half-open intervals [effectiveFrom, effectiveTo).
-    // Invariants: Database rejects overlapping policies with exclusion constraint error.
-    await assert.rejects(
-      async () => {
-        await prisma.platformSponsorshipPolicySnapshot.create({
-          data: {
-            policyName: sharedPolicyName,
-            policyVersion: "2.0",
-            provider: "anthropic",
-            resolvedModel: "nghi/claude-sonnet-4.6",
-            description: "Overlapping sponsorship policy snapshot",
-            inputMicrocreditsPerMillion: 14_000_000n,
-            outputMicrocreditsPerMillion: 42_000_000n,
-            effectiveFrom: new Date(now), // Overlaps with Policy A!
-            effectiveTo: new Date(now + 7200_000),
-          },
-        });
-      },
-      (err: Error) => {
-        assert.match(
-          err.message,
-          /exclusion constraint|PlatformSponsorshipPolicySnapshot_no_overlap/i,
-        );
-        return true;
-      },
-      "Expected PostgreSQL EXCLUDE constraint to reject overlapping PlatformSponsorshipPolicySnapshot intervals",
+      }),
+      /exclusion constraint|no_overlap/i,
     );
   });
 
@@ -2886,18 +2957,7 @@ print("RESTART_OK")
       },
     });
 
-    const activePolicy = await prisma.platformSponsorshipPolicySnapshot.create({
-      data: {
-        policyName: "RULE_SET_PREPARATION_SYSTEM",
-        policyVersion: `WP8_PREPARATION_${randomUUID()}`,
-        provider: "anthropic",
-        resolvedModel: "nghi/claude-sonnet-4.6",
-        inputMicrocreditsPerMillion: 3_000_000n,
-        outputMicrocreditsPerMillion: 15_000_000n,
-        effectiveFrom: new Date(Date.now() - 3600_000),
-        effectiveTo: null,
-      },
-    });
+    // Sponsored calls now use the published tariff fixture above.
 
     // 3. Execute python runner invoking WorkerApiClient and UsageMeteringMiddleware with real HTTP
     const pythonScript = `
@@ -2985,7 +3045,8 @@ print(json.dumps({"success": True, "calls": len(model.calls)}))
         admission.state === ADMISSION_STATES.SETTLED,
       "Admission must be transitioned to IN_FLIGHT, OUTCOME_UNKNOWN, or SETTLED by worker execution",
     );
-    assert.equal(admission.sponsorshipPolicySnapshotId, activePolicy.id);
+    assert.equal(admission.tariffSnapshotId, publishedSnapshotId);
+    assert.equal(admission.sponsorshipPolicySnapshotId, null);
     assert.equal(admission.requestedModel, "nghi/claude-sonnet-4.6");
     assert.ok(admission.consumedAt !== null, "consumedAt must be stamped");
   });
@@ -3356,18 +3417,7 @@ print(json.dumps(res))
       },
     });
 
-    const activePolicy = await prisma.platformSponsorshipPolicySnapshot.create({
-      data: {
-        policyName: "RULE_SET_PREPARATION_SYSTEM",
-        policyVersion: `WP8_PREPARATION_SEL_${randomUUID()}`,
-        provider: "anthropic",
-        resolvedModel: "nghi/claude-sonnet-4.6",
-        inputMicrocreditsPerMillion: 3_000_000n,
-        outputMicrocreditsPerMillion: 15_000_000n,
-        effectiveFrom: new Date(Date.now() - 3600_000),
-        effectiveTo: null,
-      },
-    });
+    // Sponsored calls now use the published tariff fixture above.
 
     const resultId = `res-bnd-sel-${randomUUID()}`;
 
@@ -3459,7 +3509,8 @@ with patch("rule_set_preparation.selected_rule.resolve_agent_model", return_valu
         admission.state === ADMISSION_STATES.SETTLED,
       `Admission state was ${admission.state}`,
     );
-    assert.equal(admission.sponsorshipPolicySnapshotId, activePolicy.id);
+    assert.equal(admission.tariffSnapshotId, publishedSnapshotId);
+    assert.equal(admission.sponsorshipPolicySnapshotId, null);
     assert.ok(
       admission.initialExposureMicrocredits !== null,
       "initialExposureMicrocredits must be stamped",
@@ -3492,21 +3543,7 @@ with patch("rule_set_preparation.selected_rule.resolve_agent_model", return_valu
       },
     });
 
-    const activePolicy = await prisma.platformSponsorshipPolicySnapshot.create({
-      data: {
-        policyName: "RULE_SET_PREPARATION_SYSTEM",
-        policyVersion: `WP8_PREPARATION_FULL_${randomUUID()}`,
-        provider: "anthropic",
-        // Why: GovernedRunnerModel in the full-source E2E subprocess resolves to claude-sonnet-4-6.
-        // How: Align the seeded sponsorship policy snapshot with that exact resolvedModel so admission matches.
-        // Invariant: Keeps BOLA/policy-context verification strict without false BILLING_ADMISSION_CONTEXT_MISMATCH.
-        resolvedModel: "claude-sonnet-4-6",
-        inputMicrocreditsPerMillion: 3_000_000n,
-        outputMicrocreditsPerMillion: 15_000_000n,
-        effectiveFrom: new Date(Date.now() - 3600_000),
-        effectiveTo: null,
-      },
-    });
+    // Sponsored calls now use the published tariff fixture above.
 
     const pythonScript = `
 import asyncio
@@ -3543,6 +3580,12 @@ class DummyPatch:
         os.environ[k] = v
 
 setup_governed_runner(DummyPatch())
+# Keep Python's identity guard and the server allowlist on the same canonical fixture route.
+from conftest import use_model_routes
+use_model_routes(DummyPatch(), {
+    "routes": {"primary": {"provider": "anthropic", "protocol": "anthropic", "model": "nghi/claude-sonnet-4.6", "options": {"max_output_tokens": 4096, "context_window_tokens": 1000000}}},
+    "roles": {"default": "primary", "rule-set-preparation": "primary", "claim-author": "primary"},
+})
 # Why: Importing Python test fixtures loads conftest, which clears dotenv-owned environment keys.
 # How: Restore the dedicated test key and SQLite path after fixture imports, before any admission.
 # Invariant: Full-source calls must persist an encrypted capability before consume or dispatch.
@@ -3564,7 +3607,8 @@ client.source_review_operation = lambda *args, **kwargs: {
 }
 
 timeline = []
-model = GovernedRunnerModel()
+# Match the canonical route authorized by the live server, rather than a Python-only fixture alias.
+model = GovernedRunnerModel(model_name="nghi/claude-sonnet-4.6")
 model.timeline = timeline
 
 original_tools = preparation_agent.build_rule_set_tools
@@ -3653,7 +3697,8 @@ with TemporaryDirectory(prefix="lcsp-billing-preparation-") as recovery, \\
         admission.state === ADMISSION_STATES.SETTLED,
       `Admission state was ${admission.state}`,
     );
-    assert.equal(admission.sponsorshipPolicySnapshotId, activePolicy.id);
+    assert.equal(admission.tariffSnapshotId, publishedSnapshotId);
+    assert.equal(admission.sponsorshipPolicySnapshotId, null);
     assert.ok(
       admission.initialExposureMicrocredits !== null,
       "initialExposureMicrocredits must be stamped",

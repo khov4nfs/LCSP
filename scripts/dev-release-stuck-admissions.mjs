@@ -53,15 +53,11 @@ export async function releaseStuckAdmissions({
         version: { increment: 1 },
       },
     }),
-    prisma.billingReconciliationCase.updateMany({
-      where: { admissionId: { in: ids }, state: "OPEN" },
-      data: {
-        state: "CONFIRMED_NO_USAGE",
-        resolvedAt: now,
-        resolvedBy: "dev-release-stuck-admissions",
-        auditRationale: "Local development: orphaned in-flight call released.",
-      },
-    }),
+    // Preserve the local-only cleanup behavior while merging closure metadata onto the invocation itself.
+    prisma.$executeRaw`UPDATE "BillableInvocationAdmission"
+      SET "reconciliationState"='CONFIRMED_NO_USAGE', "reconciliationUpdatedAt"=${now},
+      "reconciliationData"="reconciliationData" || ${JSON.stringify({ state: "CONFIRMED_NO_USAGE", resolvedAt: now.toISOString(), resolvedBy: "dev-release-stuck-admissions", auditRationale: "Local development: orphaned in-flight call released.", updatedAt: now.toISOString() })}::jsonb
+      WHERE "reconciliationState"='OPEN' AND id=ANY(${ids}::text[])`,
   ]);
   return {
     released: stuck.map((admission) => ({

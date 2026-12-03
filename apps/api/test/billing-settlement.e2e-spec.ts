@@ -1,3 +1,4 @@
+import { reconciliationFixtures } from "./support/reconciliation-fixture.js";
 /**
  * WP8 Phase C Acceptance Tests: Shadow Settlement, Token Accounting & Reconciliation Boundaries
  *
@@ -38,7 +39,6 @@ import {
   BILLING_INTEGRITY_REASONS,
   MODEL_PRICING_SCOPES,
   MODEL_USAGE_DEBIT_MODES,
-  OUTPUT_EVALUATION_STATES,
   PROVIDER_COMPLETION_STATES,
   RECONCILIATION_CASE_STATES,
   TOKEN_BUCKET_POLICIES,
@@ -53,7 +53,6 @@ import {
 
 import { AppModule } from "../src/app.module.js";
 import type { SignInSuccess } from "../src/modules/auth/application/contracts/auth/sign-in.contract.js";
-import { ReconciliationArtifactService } from "../src/modules/billing/application/shared/reconciliation-artifact.service.js";
 import {
   TEST_DATABASE_URL,
   ensureMigratedSchema,
@@ -91,10 +90,7 @@ function ensureIdempotentMigrateDeploy(): void {
 describe("WP8 Phase C: Shadow Settlement, Token Accounting & Reconciliation Boundaries (Postgres e2e)", () => {
   let app: INestApplication;
   let prisma: PrismaClient;
-  let artifactService: ReconciliationArtifactService;
   let adminToken: string;
-  let adminUserId: string;
-  let customerToken: string;
   let customerUserId: string;
   let customerWalletId: string;
   let assessmentId: string;
@@ -120,7 +116,6 @@ describe("WP8 Phase C: Shadow Settlement, Token Accounting & Reconciliation Boun
 
     app = moduleFixture.createNestApplication();
     await app.init();
-    artifactService = app.get(ReconciliationArtifactService);
   });
 
   afterAll(async () => {
@@ -132,41 +127,24 @@ describe("WP8 Phase C: Shadow Settlement, Token Accounting & Reconciliation Boun
   beforeEach(async () => {
     await prisma.$executeRawUnsafe(`
       TRUNCATE TABLE
-        "ModelOutputEvaluation",
         "ModelUsageReceipt",
-        "ProviderLogArtifact",
-        "BillingReconciliationCase",
         "BillableInvocationAdmission",
-        "PlatformSponsorshipPolicySnapshot",
         "CustomerModelTariffAssignment",
         "CustomerModelTariffSnapshot",
-        "CustomerModelTariffDraft",
-        "BillingReservationInvocationClaim",
-        "BillingReservation",
         "CreditLedgerEntry",
         "BillingWallet"
       CASCADE;
     `);
-    await prisma.auditEvent.deleteMany();
+    // Dedicated-test DB guard already ran; clear immutable replay fixtures without weakening their UPDATE/DELETE trigger.
+    await prisma.$executeRawUnsafe('TRUNCATE TABLE "AuditEvent" CASCADE');
     await resetAuthWorkspaceDatabase(prisma);
     const fixture = await seedAuthWorkspaceFixture(prisma);
     customerUserId = fixture.approvedUser.id;
-    // Why: The reconciliation audit must identify the authenticated Admin fixture,
-    // not a generic role label that cannot establish who made the decision.
-    adminUserId = fixture.noMembershipUser.id;
-
     const adminSignIn = await httpRequest(app).post("/auth/sign-in").send({
       email: "nomembership@acme.test",
       password: "NoMembership123!",
     });
     adminToken = successBody<SignInSuccess>(adminSignIn).session_token ?? "";
-
-    const customerSignIn = await httpRequest(app).post("/auth/sign-in").send({
-      email: "manager@acme.test",
-      password: "CorrectHorseBatteryStaple!",
-    });
-    customerToken =
-      successBody<SignInSuccess>(customerSignIn).session_token ?? "";
 
     // Customer wallet initialized with 100,000,000 microcredits (100 credits)
     const wallet = await prisma.billingWallet.create({
@@ -406,17 +384,12 @@ describe("WP8 Phase C: Shadow Settlement, Token Accounting & Reconciliation Boun
     assert.equal(settleData.state, ADMISSION_STATES.SETTLED);
     assert.equal(settleData.slotReleased, true);
 
-    // Why: A provider receipt proves usage, while downstream schema/domain acceptance has not run yet.
-    // How: Verify a separate evaluation row is pinned to the settled physical invocation.
-    // Invariant: Settlement must never fabricate ACCEPTED or DOMAIN_REJECTED from provider completion.
-    const evaluation = await prisma.modelOutputEvaluation.findUnique({
-      where: { invocationId: admission.invocationId },
-    });
-    assert.equal(evaluation?.admissionId, admission.admissionId);
-    assert.equal(
-      evaluation?.evaluationState,
-      OUTPUT_EVALUATION_STATES.NOT_EVALUATED,
-    );
+    // Provider completion does not invent a downstream acceptance verdict or require another table write.
+    const evaluatedAdmission =
+      await prisma.billableInvocationAdmission.findUniqueOrThrow({
+        where: { id: admission.admissionId },
+      });
+    assert.equal(evaluatedAdmission.outputEvaluation, null);
 
     // Assert audit event persisted in database
     const audit = await prisma.auditEvent.findFirst({
@@ -623,7 +596,7 @@ describe("WP8 Phase C: Shadow Settlement, Token Accounting & Reconciliation Boun
     assert.equal(body.slotReleased, false);
 
     // Verify reconciliation case opened in OPEN state
-    const reconCase = await prisma.billingReconciliationCase.findUnique({
+    const reconCase = await reconciliationFixtures(prisma).cases.findUnique({
       where: { invocationId: admission.invocationId },
     });
     assert.ok(reconCase, "BillingReconciliationCase must be created");
@@ -811,7 +784,9 @@ describe("WP8 Phase C: Shadow Settlement, Token Accounting & Reconciliation Boun
       }),
       null,
     );
-    const reconCase = await prisma.billingReconciliationCase.findUniqueOrThrow({
+    const reconCase = await reconciliationFixtures(
+      prisma,
+    ).cases.findUniqueOrThrow({
       where: { invocationId: admission.invocationId },
     });
     assert.equal(reconCase.state, RECONCILIATION_CASE_STATES.INTEGRITY_REVIEW);
@@ -925,7 +900,7 @@ describe("WP8 Phase C: Shadow Settlement, Token Accounting & Reconciliation Boun
     assert.equal(body.slotReleased, false);
 
     // Verify reconciliation case opened in INTEGRITY_REVIEW
-    const reconCase = await prisma.billingReconciliationCase.findUnique({
+    const reconCase = await reconciliationFixtures(prisma).cases.findUnique({
       where: { invocationId: admission.invocationId },
     });
     assert.ok(reconCase, "BillingReconciliationCase must be created");
@@ -1022,7 +997,7 @@ describe("WP8 Phase C: Shadow Settlement, Token Accounting & Reconciliation Boun
     assert.equal(body.slotReleased, false);
 
     // Verify reconciliation case routed to INTEGRITY_REVIEW with recorded anomaly
-    const reconCase = await prisma.billingReconciliationCase.findUnique({
+    const reconCase = await reconciliationFixtures(prisma).cases.findUnique({
       where: { invocationId: admission.invocationId },
     });
     assert.ok(reconCase, "BillingReconciliationCase must be created");
@@ -1299,684 +1274,17 @@ describe("WP8 Phase C: Shadow Settlement, Token Accounting & Reconciliation Boun
   // -------------------------------------------------------------------------
   // RED Test 3C: Audited Provider Reconciliation for DISPATCH_UNKNOWN
   // -------------------------------------------------------------------------
-  it("RED Test 3C: resolves DISPATCH_UNKNOWN to CONFIRMED_NO_USAGE ONLY with Admin RBAC and comprehensive provider log coverage", async () => {
-    const admission = await requestAdmissionHelper("req-settle-recon-audit");
-    await consumeAdmissionHelper(admission);
-
-    // Move to DISPATCH_UNKNOWN first
-    await httpRequest(app)
-      .post("/internal/billing/usage/settle")
-      .set("x-worker-api-key", WORKER_TEST_API_KEY)
-      .send({
-        admissionId: admission.admissionId,
-        invocationId: admission.invocationId,
-        capabilityToken: admission.capabilityToken,
-        attemptOrdinal: 1,
-        providerCompletionState: PROVIDER_COMPLETION_STATES.OUTCOME_UNKNOWN,
-      });
-
-    // Subcase 3C.0: Automated provider reconciliation is CLOSED by default in operational posture
-    const defaultClosedRes = await httpRequest(app)
-      .post("/admin/billing/reconciliation/resolve-no-usage")
-      .set("Authorization", `Bearer ${adminToken}`)
-      .send({
-        caseId: `case-${admission.invocationId}`,
-        invocationId: admission.invocationId,
-        provider: "anthropic",
-        providerCorrelationId: `corr-${admission.invocationId}`,
-        providerLogArtifactId: "art-initial-check",
-        providerLogArchiveSha256: "0".repeat(64),
-        providerLogCoverageStart: new Date().toISOString(),
-        providerLogCoverageEnd: new Date().toISOString(),
-        auditRationale: "Checking default closed posture",
-      });
-    assert.equal(
-      defaultClosedRes.status,
-      422,
-      "Automated provider reconciliation must be closed by default in operational posture",
-    );
-    assert.equal(
-      problemBody(defaultClosedRes).code,
-      BILLING_ERROR_CODES.providerCorrelationUnsupported,
-    );
-
-    // Explicitly enable automated reconciliation gate for test execution
-    process.env.PROVIDER_RECONCILIATION_AUTOMATED_RELEASE = "ON";
-
-    try {
-      // Backdate admission to simulate an invocation whose potential dispatch window has elapsed into the past
-      const nowMs = Date.now();
-      const pastAdmittedAt = new Date(nowMs - 3600_000); // 1 hour ago
-      const pastConsumedAt = new Date(nowMs - 3500_000);
-      const pastExpiresAt = new Date(nowMs - 3000_000);
-      await prisma.billableInvocationAdmission.update({
-        where: { id: admission.admissionId },
-        data: {
-          admittedAt: pastAdmittedAt,
-          consumedAt: pastConsumedAt,
-          expiresAt: pastExpiresAt,
-        },
-      });
-
-      const dbAdmBefore = await prisma.billableInvocationAdmission.findUnique({
-        where: { invocationId: admission.invocationId },
-      });
-
-      const coverageStart = new Date(nowMs - 4000_000);
-      const coverageEnd = new Date(nowMs - 1000);
-      const finalizedWatermark = new Date(nowMs - 1000); // Sealed 1s ago (<= now and >= potentialDispatchEnd)
-
-      // Register authentic provider Ed25519 keypair for Anthropic with AUDITED authority
-      const anthropicKeypair =
-        artifactService.generateAndRegisterProviderKeyPair(
-          "anthropic",
-          "key-anthropic-prod-v1",
-          true, // isAudited = true
-        );
-
-      const makeSignedArtifactParams = (params: {
-        artifactId: string;
-        provider?: string;
-        coverageStart: Date;
-        coverageEnd: Date;
-        finalizedWatermark?: Date;
-        entries?: any[];
-        tamperSignature?: string;
-        keyPem?: string;
-        keyId?: string;
-      }) => {
-        const provider = params.provider ?? "anthropic";
-        const entries = params.entries ?? [];
-        const rawContent = JSON.stringify(entries);
-        const sha256 = crypto
-          .createHash("sha256")
-          .update(rawContent)
-          .digest("hex");
-        const watermark = params.finalizedWatermark ?? params.coverageEnd;
-        const statement = artifactService.computeCanonicalStatement({
-          provider,
-          artifactId: params.artifactId,
-          sha256,
-          coverageStart: params.coverageStart,
-          coverageEnd: params.coverageEnd,
-          finalizedWatermark: watermark,
-        });
-        const signingPem = params.keyPem ?? anthropicKeypair.privateKeyPem;
-        const signingId = params.keyId ?? anthropicKeypair.keyId;
-        const signature =
-          params.tamperSignature ??
-          artifactService.signArtifactStatement(statement, signingPem);
-        return {
-          artifactId: params.artifactId,
-          provider,
-          signingKeyId: signingId,
-          providerSignature: signature,
-          coverageStart: params.coverageStart,
-          coverageEnd: params.coverageEnd,
-          finalizedWatermark: watermark,
-          entries,
-        };
-      };
-
-      // Register a valid trusted provider audit log artifact with ZERO entries matching admission.correlationId
-      // Durably persisted in PostgreSQL with authentic Ed25519 cryptographic signature and finalized watermark
-      const validArtifactParams = makeSignedArtifactParams({
-        artifactId: `art-anthropic-audit-${admission.invocationId}`,
-        provider: "anthropic",
-        coverageStart,
-        coverageEnd,
-        finalizedWatermark,
-        entries: [
-          {
-            requestId: "req-prov-1",
-            timestamp: new Date(nowMs - 3800_000).toISOString(),
-            correlationId: "other-correlation-id-aaa",
-          },
-          {
-            requestId: "req-prov-2",
-            timestamp: new Date(nowMs - 3400_000).toISOString(),
-            correlationId: "other-correlation-id-bbb",
-          },
-        ],
-      });
-      const validArtifact =
-        await artifactService.ingestVerifiedProviderLog(validArtifactParams);
-      assert.equal(
-        validArtifact.verified,
-        true,
-        "Validly signed provider artifact must be verified",
-      );
-
-      const baseReconPayload = {
-        caseId: `case-${admission.invocationId}`,
-        invocationId: admission.invocationId,
-        provider: "anthropic",
-        providerCorrelationId: `corr-${admission.invocationId}`,
-        providerLogArtifactId: validArtifact.artifactId,
-        providerLogArchiveSha256: validArtifact.sha256,
-        providerLogCoverageStart: coverageStart.toISOString(),
-        providerLogCoverageEnd: coverageEnd.toISOString(),
-        auditRationale:
-          "Audited Anthropic access logs archive: zero requests matched correlationId in temporal window",
-      };
-
-      // Subcase 3C.1: Admin RBAC enforcement (401 unauthenticated, 403 non-admin, 403 worker key)
-      const unauthRes = await httpRequest(app)
-        .post("/admin/billing/reconciliation/resolve-no-usage")
-        .send(baseReconPayload);
-      assert.equal(
-        unauthRes.status,
-        401,
-        "Reconciliation endpoint must reject unauthenticated requests with 401",
-      );
-
-      const workerAuthRes = await httpRequest(app)
-        .post("/admin/billing/reconciliation/resolve-no-usage")
-        .set("x-worker-api-key", WORKER_TEST_API_KEY)
-        .send(baseReconPayload);
-      assert.ok(
-        workerAuthRes.status === 401 || workerAuthRes.status === 403,
-        "Reconciliation endpoint must reject worker api key without admin session",
-      );
-
-      const customerAuthRes = await httpRequest(app)
-        .post("/admin/billing/reconciliation/resolve-no-usage")
-        .set("Authorization", `Bearer ${customerToken}`)
-        .send(baseReconPayload);
-      assert.equal(
-        customerAuthRes.status,
-        403,
-        "Reconciliation endpoint must reject non-admin users with 403",
-      );
-
-      // Subcase 3C.2: Authority check - provider does NOT support client-side correlation IDs
-      const unsupportedProviderRes = await httpRequest(app)
+  it("S7 keeps the retired signed-provider resolution route unavailable to workers and Admins", async () => {
+    // Manual Admin decisions now use cases/:id/decide; no flag can re-enable an artifact-based release path.
+    for (const enabled of ["OFF", "ON"]) {
+      process.env.PROVIDER_RECONCILIATION_AUTOMATED_RELEASE = enabled;
+      const response = await httpRequest(app)
         .post("/admin/billing/reconciliation/resolve-no-usage")
         .set("Authorization", `Bearer ${adminToken}`)
-        .send({
-          ...baseReconPayload,
-          provider: "mock-unsupported-provider",
-        });
-      assert.equal(
-        unsupportedProviderRes.status,
-        422,
-        "Must reject resolution for providers without correlation logging",
-      );
-      assert.equal(
-        problemBody(unsupportedProviderRes).code,
-        BILLING_ERROR_CODES.providerCorrelationUnsupported,
-      );
-
-      // Subcase 3C.3a: Fake artifact ID (not found in trusted store)
-      const fakeArtifactRes = await httpRequest(app)
-        .post("/admin/billing/reconciliation/resolve-no-usage")
-        .set("Authorization", `Bearer ${adminToken}`)
-        .send({
-          ...baseReconPayload,
-          providerLogArtifactId: "art-completely-fake-nonexistent",
-        });
-      assert.equal(
-        fakeArtifactRes.status,
-        422,
-        "Must reject fake/unregistered artifact IDs",
-      );
-      assert.equal(
-        problemBody(fakeArtifactRes).code,
-        BILLING_ERROR_CODES.invalidReconciliationEvidence,
-      );
-
-      // Subcase 3C.3a1: Test key without audited authority produces verified=false and fails
-      const unauditedKeypair =
-        artifactService.generateAndRegisterProviderKeyPair(
-          "anthropic",
-          "key-unaudited-fixture",
-          false, // isAudited = false
-        );
-      const unauditedArtifact = await artifactService.ingestVerifiedProviderLog(
-        makeSignedArtifactParams({
-          artifactId: `art-anthropic-unaudited-${admission.invocationId}`,
-          coverageStart,
-          coverageEnd,
-          finalizedWatermark,
-          keyPem: unauditedKeypair.privateKeyPem,
-          keyId: unauditedKeypair.keyId,
-        }),
-      );
-      assert.equal(
-        unauditedArtifact.verified,
-        false,
-        "Unaudited keypair must produce verified=false",
-      );
-      const unauditedRes = await httpRequest(app)
-        .post("/admin/billing/reconciliation/resolve-no-usage")
-        .set("Authorization", `Bearer ${adminToken}`)
-        .send({
-          ...baseReconPayload,
-          providerLogArtifactId: unauditedArtifact.artifactId,
-          providerLogArchiveSha256: unauditedArtifact.sha256,
-        });
-      assert.equal(
-        unauditedRes.status,
-        422,
-        "Must reject resolution for artifact signed with unaudited key",
-      );
-      assert.equal(
-        problemBody(unauditedRes).code,
-        BILLING_ERROR_CODES.invalidReconciliationEvidence,
-      );
-
-      // Subcase 3C.3a2: Non-empty but cryptographically invalid signature (fails closed)
-      const invalidSigArtifact =
-        await artifactService.ingestVerifiedProviderLog(
-          makeSignedArtifactParams({
-            artifactId: `art-anthropic-invalid-sig-${admission.invocationId}`,
-            coverageStart,
-            coverageEnd,
-            finalizedWatermark,
-            tamperSignature: Buffer.from(
-              "non-empty-bogus-signature-bytes-not-valid-ed25519",
-            ).toString("base64"),
-          }),
-        );
-      assert.equal(
-        invalidSigArtifact.verified,
-        false,
-        "Non-empty but cryptographically invalid signature must fail to verified=false",
-      );
-      const invalidSigRes = await httpRequest(app)
-        .post("/admin/billing/reconciliation/resolve-no-usage")
-        .set("Authorization", `Bearer ${adminToken}`)
-        .send({
-          ...baseReconPayload,
-          providerLogArtifactId: invalidSigArtifact.artifactId,
-          providerLogArchiveSha256: invalidSigArtifact.sha256,
-        });
-      assert.equal(
-        invalidSigRes.status,
-        422,
-        "Must reject unverified artifacts with cryptographically invalid signatures",
-      );
-      assert.equal(
-        problemBody(invalidSigRes).code,
-        BILLING_ERROR_CODES.invalidReconciliationEvidence,
-      );
-
-      // Subcase 3C.3a3: Ingest caller attempting to self-assert verified: true (server ignores and verifies crypto)
-      const selfAssertedParams = {
-        ...makeSignedArtifactParams({
-          artifactId: `art-anthropic-self-asserted-${admission.invocationId}`,
-          coverageStart,
-          coverageEnd,
-          finalizedWatermark,
-          tamperSignature: Buffer.from(
-            "forged-signature-with-self-asserted-flag",
-          ).toString("base64"),
-        }),
-        verified: true, // Caller attempts to forge verified flag!
-      };
-      const selfAssertedArtifact =
-        await artifactService.ingestVerifiedProviderLog(selfAssertedParams);
-      assert.equal(
-        selfAssertedArtifact.verified,
-        false,
-        "Server MUST ignore caller self-asserted verified=true",
-      );
-      const selfAssertedRes = await httpRequest(app)
-        .post("/admin/billing/reconciliation/resolve-no-usage")
-        .set("Authorization", `Bearer ${adminToken}`)
-        .send({
-          ...baseReconPayload,
-          providerLogArtifactId: selfAssertedArtifact.artifactId,
-          providerLogArchiveSha256: selfAssertedArtifact.sha256,
-        });
-      assert.equal(
-        selfAssertedRes.status,
-        422,
-        "Must reject self-asserted unverified artifact",
-      );
-      assert.equal(
-        problemBody(selfAssertedRes).code,
-        BILLING_ERROR_CODES.invalidReconciliationEvidence,
-      );
-
-      // Subcase 3C.3a4: Attempt to overwrite an existing verified artifact (Immutability enforcement)
-      await assert.rejects(
-        async () => {
-          await artifactService.ingestVerifiedProviderLog(validArtifactParams);
-        },
-        /already exists and is immutable/,
-        "Service must strictly reject attempts to overwrite existing artifactId",
-      );
-
-      // Subcase 3C.3b: Fake hash on registered artifact
-      const fakeHashRes = await httpRequest(app)
-        .post("/admin/billing/reconciliation/resolve-no-usage")
-        .set("Authorization", `Bearer ${adminToken}`)
-        .send({
-          ...baseReconPayload,
-          providerLogArchiveSha256: "0".repeat(64),
-        });
-      assert.equal(
-        fakeHashRes.status,
-        422,
-        "Must reject mismatched SHA-256 artifact hashes",
-      );
-      assert.equal(
-        problemBody(fakeHashRes).code,
-        BILLING_ERROR_CODES.invalidReconciliationEvidence,
-      );
-
-      // Subcase 3C.3c: Artifact containing a dispatched request matching admission.correlationId
-      const dispatchedArtifact =
-        await artifactService.ingestVerifiedProviderLog(
-          makeSignedArtifactParams({
-            artifactId: `art-anthropic-dispatched-${admission.invocationId}`,
-            provider: "anthropic",
-            coverageStart,
-            coverageEnd,
-            finalizedWatermark,
-            entries: [
-              {
-                requestId: "req-prov-dispatched-1",
-                timestamp: new Date(nowMs - 3500_000).toISOString(),
-                correlationId: dbAdmBefore?.correlationId, // Request actually reached provider!
-              },
-            ],
-          }),
-        );
-      assert.equal(dispatchedArtifact.verified, true);
-      const dispatchedRes = await httpRequest(app)
-        .post("/admin/billing/reconciliation/resolve-no-usage")
-        .set("Authorization", `Bearer ${adminToken}`)
-        .send({
-          ...baseReconPayload,
-          providerLogArtifactId: dispatchedArtifact.artifactId,
-          providerLogArchiveSha256: dispatchedArtifact.sha256,
-        });
-      assert.equal(
-        dispatchedRes.status,
-        422,
-        "Must reject no-usage claim if provider logs prove request was dispatched",
-      );
-      assert.equal(
-        problemBody(dispatchedRes).code,
-        BILLING_ERROR_CODES.invalidReconciliationEvidence,
-      );
-
-      // Subcase 3C.4a: Coverage window incomplete (coverageEnd is before potentialDispatchEnd)
-      const truncatedWindowRes = await httpRequest(app)
-        .post("/admin/billing/reconciliation/resolve-no-usage")
-        .set("Authorization", `Bearer ${adminToken}`)
-        .send({
-          ...baseReconPayload,
-          providerLogCoverageStart: new Date(nowMs - 4000_000).toISOString(),
-          providerLogCoverageEnd: new Date(nowMs - 3400_000).toISOString(), // Ended before potentialDispatchEnd (-3200_000)!
-        });
-      assert.equal(
-        truncatedWindowRes.status,
-        422,
-        "Must reject resolution when provider log coverage window is incomplete",
-      );
-      assert.equal(
-        problemBody(truncatedWindowRes).code,
-        BILLING_ERROR_CODES.incompleteReconciliationWindow,
-      );
-
-      // Subcase 3C.4b: Log finalized watermark ends before potential dispatch timeout (watermark only at -3400s, dispatch requires -3200s)
-      const incompleteWatermarkArtifact =
-        await artifactService.ingestVerifiedProviderLog(
-          makeSignedArtifactParams({
-            artifactId: `art-anthropic-incomplete-watermark-${admission.invocationId}`,
-            coverageStart,
-            coverageEnd,
-            finalizedWatermark: new Date(nowMs - 3400_000), // Watermark seals only up to -3400s!
-          }),
-        );
-      assert.equal(incompleteWatermarkArtifact.verified, true);
-      const incompleteWatermarkRes = await httpRequest(app)
-        .post("/admin/billing/reconciliation/resolve-no-usage")
-        .set("Authorization", `Bearer ${adminToken}`)
-        .send({
-          ...baseReconPayload,
-          providerLogArtifactId: incompleteWatermarkArtifact.artifactId,
-          providerLogArchiveSha256: incompleteWatermarkArtifact.sha256,
-        });
-      assert.equal(
-        incompleteWatermarkRes.status,
-        422,
-        "Must reject resolution when provider log watermark has not sealed past potential dispatch timeout",
-      );
-      assert.equal(
-        problemBody(incompleteWatermarkRes).code,
-        BILLING_ERROR_CODES.incompleteReconciliationWindow,
-      );
-
-      // Subcase 3C.4c: Future watermark (> current time) is strictly rejected
-      const futureWatermarkArtifact =
-        await artifactService.ingestVerifiedProviderLog(
-          makeSignedArtifactParams({
-            artifactId: `art-anthropic-future-watermark-${admission.invocationId}`,
-            coverageStart,
-            coverageEnd: new Date(nowMs + 3600_000),
-            finalizedWatermark: new Date(nowMs + 3600_000), // In the future!
-          }),
-        );
-      assert.equal(futureWatermarkArtifact.verified, true);
-      const futureWatermarkRes = await httpRequest(app)
-        .post("/admin/billing/reconciliation/resolve-no-usage")
-        .set("Authorization", `Bearer ${adminToken}`)
-        .send({
-          ...baseReconPayload,
-          providerLogArtifactId: futureWatermarkArtifact.artifactId,
-          providerLogArchiveSha256: futureWatermarkArtifact.sha256,
-          providerLogCoverageEnd: new Date(nowMs + 3600_000).toISOString(),
-        });
-      assert.equal(
-        futureWatermarkRes.status,
-        422,
-        "Must reject resolution when provider log watermark is in the future",
-      );
-      assert.equal(
-        problemBody(futureWatermarkRes).code,
-        BILLING_ERROR_CODES.incompleteReconciliationWindow,
-      );
-
-      // Subcase 3C.5: Valid comprehensive provider log verification succeeds with Admin authorization
-      const validRes = await httpRequest(app)
-        .post("/admin/billing/reconciliation/resolve-no-usage")
-        .set("Authorization", `Bearer ${adminToken}`)
-        .send(baseReconPayload);
-
-      assert.equal(validRes.status, 200);
-
-      // Admission must be CONFIRMED_NO_USAGE and slot released
-      const dbAdm = await prisma.billableInvocationAdmission.findUnique({
-        where: { invocationId: admission.invocationId },
-      });
-      assert.equal(dbAdm?.state, ADMISSION_STATES.CONFIRMED_NO_USAGE);
-      assert.equal(dbAdm?.maximumExposureMicrocredits, 0n);
-
-      // BillingReconciliationCase must be CONFIRMED_NO_USAGE in DB
-      const dbCase = await prisma.billingReconciliationCase.findUnique({
-        where: { invocationId: admission.invocationId },
-      });
-      assert.ok(dbCase, "BillingReconciliationCase record must exist in DB");
-      assert.equal(dbCase.state, "CONFIRMED_NO_USAGE");
-      // Why: Persist the real Admin actor ID so later audits can attribute the
-      // no-usage decision instead of accepting an untraceable role literal.
-      assert.equal(dbCase.resolvedBy, adminUserId);
-
-      // Next admission request on wallet must now SUCCEED
-      const freedRes = await requestAdmissionHelper("req-recon-freed-slot");
-      assert.equal(freedRes.state, ADMISSION_STATES.ADMITTED);
-
-      // Cancel freedRes so wallet slot is available for next scenario
-      await httpRequest(app)
-        .post("/internal/billing/admission/cancel")
-        .set("x-worker-api-key", WORKER_TEST_API_KEY)
-        .send({
-          admissionId: freedRes.admissionId,
-          invocationId: freedRes.invocationId,
-          capabilityToken: freedRes.capabilityToken,
-          cancellationReason: "cleanup_freed_slot",
-        });
-
-      // -----------------------------------------------------------------------
-      // Subcase 3C.6: Competing late settlement vs reconciliation decision
-      // -----------------------------------------------------------------------
-      // Scenario 1: Late settlement arrives AFTER reconciliation confirmed no usage
-      // Late settlement must fail closed with 409 Conflict and NOT overwrite CONFIRMED_NO_USAGE
-      const lateSettleAttempt = await httpRequest(app)
-        .post("/internal/billing/usage/settle")
-        .set("x-worker-api-key", WORKER_TEST_API_KEY)
-        .send({
-          admissionId: admission.admissionId,
-          invocationId: admission.invocationId,
-          capabilityToken: admission.capabilityToken,
-          attemptOrdinal: 1,
-          providerCompletionState: PROVIDER_COMPLETION_STATES.COMPLETED,
-          inputTokens: 500,
-          outputTokens: 50,
-          totalTokens: 550,
-        });
-      assert.equal(
-        lateSettleAttempt.status,
-        409,
-        "Late settlement must be rejected with 409 when reconciliation already closed as CONFIRMED_NO_USAGE",
-      );
-      assert.equal(
-        problemBody(lateSettleAttempt).code,
-        BILLING_ERROR_CODES.reconciliationAlreadyResolved,
-      );
-
-      // ADR-028 Line 157: Terminal precedence preserves CONFIRMED_NO_USAGE
-      const dbAdmPreserved =
-        await prisma.billableInvocationAdmission.findUnique({
-          where: { invocationId: admission.invocationId },
-        });
-      assert.equal(dbAdmPreserved?.state, ADMISSION_STATES.CONFIRMED_NO_USAGE);
-      assert.equal(dbAdmPreserved?.maximumExposureMicrocredits, 0n);
-
-      // Durably committed to BillingReconciliationCase under INTEGRITY_REVIEW with conflictingPayload and conflictDetectedAt
-      const dbCaseReview = await prisma.billingReconciliationCase.findUnique({
-        where: { invocationId: admission.invocationId },
-      });
-      assert.ok(
-        dbCaseReview,
-        "BillingReconciliationCase record must exist in DB",
-      );
-      assert.equal(dbCaseReview.state, "INTEGRITY_REVIEW");
-      assert.ok(
-        dbCaseReview.conflictDetectedAt !== null,
-        "conflictDetectedAt must be recorded",
-      );
-      assert.ok(
-        dbCaseReview.conflictingPayload !== null,
-        "conflictingPayload must be recorded",
-      );
-      const recordedConflict = dbCaseReview.conflictingPayload as Record<
-        string,
-        unknown
-      >;
-      assert.equal(recordedConflict.inputTokens, 500);
-      assert.equal(recordedConflict.outputTokens, 50);
-
-      // Wallet balance remains completely untouched (no ledger debit occurred)
-      const walletAfter = await prisma.billingWallet.findUnique({
-        where: { userId: customerUserId },
-      });
-      assert.equal(walletAfter?.balanceMicrocredits, 100_000_000n);
-
-      // Scenario 2: Late settlement arrives BEFORE reconciliation decision
-      // Create new invocation, move to DISPATCH_UNKNOWN, then settle it
-      const lateSettledAdmission = await requestAdmissionHelper(
-        "req-late-settle-first",
-      );
-      await consumeAdmissionHelper(lateSettledAdmission);
-
-      // Move to DISPATCH_UNKNOWN
-      await httpRequest(app)
-        .post("/internal/billing/usage/settle")
-        .set("x-worker-api-key", WORKER_TEST_API_KEY)
-        .send({
-          admissionId: lateSettledAdmission.admissionId,
-          invocationId: lateSettledAdmission.invocationId,
-          capabilityToken: lateSettledAdmission.capabilityToken,
-          attemptOrdinal: 1,
-          providerCompletionState: PROVIDER_COMPLETION_STATES.OUTCOME_UNKNOWN,
-        });
-
-      // Late settlement arrives and wins: transitions to SETTLED
-      const lateSettledRes = await httpRequest(app)
-        .post("/internal/billing/usage/settle")
-        .set("x-worker-api-key", WORKER_TEST_API_KEY)
-        .send({
-          admissionId: lateSettledAdmission.admissionId,
-          invocationId: lateSettledAdmission.invocationId,
-          capabilityToken: lateSettledAdmission.capabilityToken,
-          attemptOrdinal: 1,
-          providerCompletionState: PROVIDER_COMPLETION_STATES.COMPLETED,
-          inputTokens: 200,
-          outputTokens: 20,
-          totalTokens: 220,
-        });
-      assert.equal(lateSettledRes.status, 200);
-
-      // Backdate lateSettledAdmission so dispatch window is in the past
-      await prisma.billableInvocationAdmission.update({
-        where: { id: lateSettledAdmission.admissionId },
-        data: {
-          admittedAt: pastAdmittedAt,
-          consumedAt: pastConsumedAt,
-          expiresAt: pastExpiresAt,
-        },
-      });
-
-      // Now Admin attempts to resolve as CONFIRMED_NO_USAGE on the settled invocation
-      const lateReconArtifact = await artifactService.ingestVerifiedProviderLog(
-        makeSignedArtifactParams({
-          artifactId: `art-anthropic-late-recon-${lateSettledAdmission.invocationId}`,
-          provider: "anthropic",
-          coverageStart: new Date(nowMs - 4000_000),
-          coverageEnd: new Date(nowMs - 1000),
-          finalizedWatermark: new Date(nowMs - 1000),
-          entries: [],
-        }),
-      );
-
-      const lateReconRes = await httpRequest(app)
-        .post("/admin/billing/reconciliation/resolve-no-usage")
-        .set("Authorization", `Bearer ${adminToken}`)
-        .send({
-          caseId: `case-${lateSettledAdmission.invocationId}`,
-          invocationId: lateSettledAdmission.invocationId,
-          provider: "anthropic",
-          providerCorrelationId: `corr-${lateSettledAdmission.invocationId}`,
-          providerLogArtifactId: lateReconArtifact.artifactId,
-          providerLogArchiveSha256: lateReconArtifact.sha256,
-          providerLogCoverageStart: new Date(nowMs - 4000_000).toISOString(),
-          providerLogCoverageEnd: new Date(nowMs - 1000).toISOString(),
-          auditRationale: "Late attempt to mark settled invocation as no usage",
-        });
-
-      assert.equal(
-        lateReconRes.status,
-        409,
-        "Reconciliation resolve-no-usage must fail closed with 409 when admission was already SETTLED",
-      );
-      assert.equal(
-        problemBody(lateReconRes).code,
-        BILLING_ERROR_CODES.admissionAlreadySettled,
-      );
-
-      // Verify admission state remains SETTLED and was not overwritten
-      const dbAdmSettled = await prisma.billableInvocationAdmission.findUnique({
-        where: { invocationId: lateSettledAdmission.invocationId },
-      });
-      assert.equal(dbAdmSettled?.state, ADMISSION_STATES.SETTLED);
-    } finally {
-      delete process.env.PROVIDER_RECONCILIATION_AUTOMATED_RELEASE;
+        .send({});
+      assert.equal(response.status, 404);
     }
+    process.env.PROVIDER_RECONCILIATION_AUTOMATED_RELEASE = "OFF";
   });
 
   // -------------------------------------------------------------------------

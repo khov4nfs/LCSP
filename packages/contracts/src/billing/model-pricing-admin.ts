@@ -326,7 +326,7 @@ function validatePreviewSourceSelection(
     Number(input.draftId !== undefined) +
     Number(input.snapshotId !== undefined) +
     Number(input.rates !== undefined);
-  if (sourceCount > 1) {
+  if (input.draftId !== undefined || sourceCount > 1) {
     ctx.addIssue({
       code: "custom",
       message: "Provide at most one of draftId, snapshotId, or rates",
@@ -405,7 +405,8 @@ function validateSupersedeReplacementTarget(
   // Invariants: Historical snapshots remain immutable regardless of whether a draft or existing snapshot replaces the assignment.
   const hasDraft = input.replacementDraftId !== undefined;
   const hasSnapshot = input.replacementSnapshotId !== undefined;
-  if (hasDraft === hasSnapshot) {
+  // Only immutable snapshots may replace pricing after draft retirement.
+  if (hasDraft || !hasSnapshot) {
     ctx.addIssue({
       code: "custom",
       message:
@@ -755,3 +756,16 @@ export const adminModelPricingOverviewResponseSchema = z.strictObject({
 export type AdminModelPricingOverviewResponse = z.infer<
   typeof adminModelPricingOverviewResponseSchema
 >;
+
+// Direct pricing reuses the same scope/rate checks; callers no longer need a draft ID or client-generated fingerprint.
+export const createModelTariffSnapshotSchema = z.strictObject({
+  ...createModelTariffDraftSchema.shape,
+  replacesAssignmentId: nonEmptyText.max(200).optional(),
+  idempotencyKey: nonEmptyText.max(200),
+  auditReason: nonEmptyText.max(500),
+  effectiveFrom: isoUtcDateTimeSchema,
+  effectiveTo: isoUtcDateTimeSchema.nullable().optional(),
+}).omit({operationalAssumptions: true}).superRefine(validateDraftRatesAndScope).superRefine(validateUtcEffectiveInterval);
+export type CreateModelTariffSnapshotInput = z.infer<typeof createModelTariffSnapshotSchema>;
+export const createModelTariffSnapshotResponseSchema = publishModelTariffDraftResponseSchema.omit({draft: true});
+export type CreateModelTariffSnapshotResponse = z.infer<typeof createModelTariffSnapshotResponseSchema>;

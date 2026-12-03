@@ -9,7 +9,7 @@ import { SePayWebhookIngressService } from "../src/modules/billing/infrastructur
 import type { OutboxMessageInput } from "@lcsp/contracts/outbox";
 import {
   TEST_DATABASE_URL,
-  pushPrismaSchema,
+  ensureMigratedSchema,
 } from "./support/auth-workspace-test-helpers.js";
 
 const secret = "sepay-rollback-test-secret";
@@ -51,7 +51,7 @@ describe("SePay webhook transaction rollback (integration)", () => {
 
   beforeAll(async () => {
     process.env.DATABASE_URL = TEST_DATABASE_URL;
-    pushPrismaSchema();
+    await ensureMigratedSchema();
     prisma = new PrismaClient({ adapter: new PrismaPg(TEST_DATABASE_URL) });
     prismaService = new PrismaService();
     await prisma.$connect();
@@ -84,7 +84,7 @@ describe("SePay webhook transaction rollback (integration)", () => {
     ).rejects.toThrow("TEST_INJECTED_OUTBOX_FAILURE");
     expect(enqueue).toHaveBeenCalled();
     expect(
-      await prisma.sePayWebhookEvent.count({
+      await prisma.paymentTransaction.count({
         where: { providerTransactionId },
       }),
     ).toBe(0);
@@ -100,11 +100,14 @@ describe("SePay webhook transaction rollback (integration)", () => {
         callback: (tx: Prisma.TransactionClient) => Promise<T>,
       ) =>
         prismaService.$transaction((tx) => {
-          const findWebhookEvent = tx.sePayWebhookEvent.findUnique.bind(
-            tx.sePayWebhookEvent,
-          ) as unknown as Prisma.TransactionClient["sePayWebhookEvent"]["findUnique"];
+          const findWebhookEvent = tx.paymentTransaction.findUnique.bind(
+            tx.paymentTransaction,
+          ) as unknown as Prisma.TransactionClient["paymentTransaction"]["findUnique"];
           const transactionClient = {
-            sePayWebhookEvent: {
+            $executeRaw: tx.$executeRaw.bind(
+              tx,
+            ) as unknown as Prisma.TransactionClient["$executeRaw"],
+            paymentTransaction: {
               findUnique: findWebhookEvent,
               create: () =>
                 Promise.reject(new Error("TEST_INJECTED_PERSISTENCE_FAILURE")),
@@ -124,7 +127,7 @@ describe("SePay webhook transaction rollback (integration)", () => {
     ).rejects.toThrow("TEST_INJECTED_PERSISTENCE_FAILURE");
     expect(enqueue).not.toHaveBeenCalled();
     expect(
-      await prisma.sePayWebhookEvent.count({
+      await prisma.paymentTransaction.count({
         where: { providerTransactionId },
       }),
     ).toBe(0);

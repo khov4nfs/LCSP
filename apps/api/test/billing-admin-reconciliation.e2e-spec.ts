@@ -1,3 +1,4 @@
+import { MODEL_USAGE_RECORD_KINDS } from "@lcsp/contracts/billing";
 import * as assert from "node:assert/strict";
 
 import type { INestApplication } from "@nestjs/common";
@@ -20,7 +21,7 @@ import type { PrismaService } from "../src/infrastructure/prisma/prisma.service.
 import type { SignInSuccess } from "../src/modules/auth/application/contracts/auth/sign-in.contract.js";
 import {
   TEST_DATABASE_URL,
-  pushPrismaSchema,
+  ensureMigratedSchema,
   resetAuthWorkspaceDatabase,
   seedAuthWorkspaceFixture,
 } from "./support/auth-workspace-test-helpers.js";
@@ -36,7 +37,7 @@ describe("Admin billing reconciliation (e2e)", () => {
 
   beforeAll(async () => {
     process.env.DATABASE_URL = TEST_DATABASE_URL;
-    pushPrismaSchema();
+    await ensureMigratedSchema();
     prisma = new PrismaClient({ adapter: new PrismaPg(TEST_DATABASE_URL) });
     await prisma.$connect();
     const moduleFixture: TestingModule = await Test.createTestingModule({
@@ -49,10 +50,11 @@ describe("Admin billing reconciliation (e2e)", () => {
   beforeEach(async () => {
     await prisma.paymentTransaction.deleteMany();
     await prisma.creditLedgerEntry.deleteMany();
-    await prisma.llmUsageEvent.deleteMany();
+    await prisma.modelUsageReceipt.deleteMany({
+      where: { recordKind: MODEL_USAGE_RECORD_KINDS.TELEMETRY },
+    });
     await prisma.billingOrder.deleteMany();
     await prisma.billingWallet.deleteMany();
-    await prisma.sePayWebhookEvent.deleteMany();
     await prisma.auditEvent.deleteMany();
     await resetAuthWorkspaceDatabase(prisma);
     await seedAuthWorkspaceFixture(prisma);
@@ -81,19 +83,6 @@ describe("Admin billing reconciliation (e2e)", () => {
       },
     });
     orderId = order.id;
-    const webhook = await prisma.sePayWebhookEvent.create({
-      data: {
-        provider: "SEPAY",
-        providerTransactionId: "TX-ADMIN-E2E",
-        securityAcceptedAt: new Date(),
-        sanitizedPayload: {
-          providerTransactionId: "TX-ADMIN-E2E",
-          paymentCode: "UNKNOWN-ADMIN",
-          amountMinorUnits: "100000",
-          transferDirection: "IN",
-        },
-      },
-    });
     const payment = await prisma.paymentTransaction.create({
       data: {
         provider: "SEPAY",
@@ -102,7 +91,15 @@ describe("Admin billing reconciliation (e2e)", () => {
         reconciliationStatus: PAYMENT_RECONCILIATION_STATUSES.UNMATCHED,
         reconciliationReason:
           PAYMENT_RECONCILIATION_REASONS.UNMATCHED_PAYMENT_CODE,
-        webhookEventId: webhook.id,
+        // A completed decision and its verified callback metadata share one row.
+        webhookEventId: "admin-e2e-webhook",
+        securityAcceptedAt: new Date(),
+        sanitizedPayload: {
+          providerTransactionId: "TX-ADMIN-E2E",
+          paymentCode: "UNKNOWN-ADMIN",
+          amountMinorUnits: "100000",
+          transferDirection: "IN",
+        },
       },
     });
     paymentId = payment.id;
@@ -268,7 +265,9 @@ describe("Admin billing reconciliation (e2e)", () => {
   it("reconciles persisted top-ups, usage debits, liabilities, and durable duplicate facts", async () => {
     await prisma.paymentTransaction.deleteMany();
     await prisma.creditLedgerEntry.deleteMany();
-    await prisma.llmUsageEvent.deleteMany();
+    await prisma.modelUsageReceipt.deleteMany({
+      where: { recordKind: MODEL_USAGE_RECORD_KINDS.TELEMETRY },
+    });
     await prisma.billingOrder.deleteMany();
     await prisma.billingWallet.deleteMany();
 

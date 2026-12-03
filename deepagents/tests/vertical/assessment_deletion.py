@@ -240,8 +240,8 @@ def main() -> None:
             assert call("GET", "/assessments/" + targets[0]["assessmentId"] + "/artifacts/" + artifact["id"] + "/download",
                         token=owner_token).status_code == 404
             assert all(not (Path(config["storageRoot"]) / "chunks" / chunk).exists() for chunk in artifact["chunks"])
-            usage = db.execute('SELECT "assessmentId","invocationId","totalTokens"::text AS tokens,"chargedCredits"::text AS credits '
-                               'FROM "LlmUsageEvent" WHERE id=%s', (config["usageId"],)).fetchone()
+            usage = db.execute('SELECT "assessmentId","observedInvocationId" AS "invocationId","totalTokens"::text AS tokens,"chargedCredits"::text AS credits '
+                               'FROM "ModelUsageReceipt" WHERE "recordKind"=\'TELEMETRY\' AND "telemetryEventId"=%s', (config["usageId"],)).fetchone()
             assert usage == {"assessmentId": None, "invocationId": config["usageId"], "tokens": "12", "credits": "3"}
             passed("immutable report bytes/metadata are erased; invocation/token/cost ledger survives detached")
             assert assessment_rows(db, survivor["assessmentId"]) == protected_rows

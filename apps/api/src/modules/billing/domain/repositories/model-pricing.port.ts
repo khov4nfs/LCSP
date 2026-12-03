@@ -9,7 +9,7 @@ import type {
 export const MODEL_PRICING_REPOSITORY = Symbol("MODEL_PRICING_REPOSITORY");
 
 /**
- * Pure domain record representing a mutable `CustomerModelTariffDraft` row.
+ * Legacy view shape retained for cached contract compatibility; no draft table or runtime writer remains.
  */
 export type ModelTariffDraftRecord = {
   id: string;
@@ -206,8 +206,10 @@ export type SupersedeModelTariffAssignmentRepoResult = {
  * advisory scope locking, and transactional audit logging from NestJS CQRS handlers.
  */
 export interface ModelPricingRepositoryPort {
+  createSnapshot(
+    input: CreateModelTariffSnapshotRepoInput,
+  ): Promise<CreateModelTariffSnapshotRepoResult>;
   getDbUtcNow(): Promise<Date>;
-  findDraftById(draftId: string): Promise<ModelTariffDraftRecord | null>;
   findSnapshotById(
     snapshotId: string,
   ): Promise<ModelTariffSnapshotRecord | null>;
@@ -220,16 +222,23 @@ export interface ModelPricingRepositoryPort {
   listActiveAssignmentsAt(
     effectiveAt: Date,
   ): Promise<readonly ActiveModelTariffCandidateRecord[]>;
-  createDraft(
-    input: CreateModelTariffDraftRepoInput,
-  ): Promise<ModelTariffDraftRecord>;
-  updateDraft(
-    input: UpdateModelTariffDraftRepoInput,
-  ): Promise<ModelTariffDraftRecord>;
-  publishDraft(
-    input: PublishModelTariffDraftRepoInput,
-  ): Promise<PublishModelTariffDraftRepoResult>;
   supersedeAssignment(
     input: SupersedeModelTariffAssignmentRepoInput,
   ): Promise<SupersedeModelTariffAssignmentRepoResult>;
 }
+
+// Snapshot creation has no mutable draft dependency and computes its own server-owned fingerprint.
+export type CreateModelTariffSnapshotRepoInput = Omit<
+  CreateModelTariffDraftRepoInput,
+  "operationalAssumptions"
+> & {
+  replacesAssignmentId?: string;
+  effectiveFrom: Date;
+  effectiveTo: Date | null;
+  idempotencyKey: string;
+  auditReason: string;
+};
+export type CreateModelTariffSnapshotRepoResult = Omit<
+  PublishModelTariffDraftRepoResult,
+  "draft"
+>;

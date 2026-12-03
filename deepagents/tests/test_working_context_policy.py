@@ -58,7 +58,7 @@ def test_resolve_working_context_policy_role_differences():
 
     # Assessment Root defaults
     assert root_policy.output_headroom_tokens == 8192
-    assert root_policy.trigger == (TRIGGER_MODE_FRACTION, 0.80)
+    assert root_policy.trigger == (TRIGGER_MODE_TOKENS, 100_000)
     assert root_policy.keep == (KEEP_MODE_MESSAGES, 10)
     assert root_policy.trim_tokens_to_summarize == 8192
 
@@ -84,12 +84,35 @@ def test_resolve_working_context_policy_without_profile():
     model = DummyModelWithoutProfile()
 
     root_policy = resolve_working_context_policy(ROLE_ASSESSMENT_ROOT, model)
-    assert root_policy.trigger == (TRIGGER_MODE_TOKENS, 140000)
+    assert root_policy.trigger == (TRIGGER_MODE_TOKENS, 100_000)
     assert root_policy.keep == (KEEP_MODE_MESSAGES, 10)
 
     researcher_policy = resolve_working_context_policy(ROLE_REPOSITORY_RESEARCHER, model)
     assert researcher_policy.trigger == (TRIGGER_MODE_TOKENS, 70000)
     assert researcher_policy.keep == (KEEP_MODE_MESSAGES, 6)
+
+
+def test_assessment_root_large_provider_window_does_not_defer_compaction():
+    # Why: The configured one-million-token route previously pushed compaction to
+    # 800k tokens, so ordinary assessment calls repeatedly paid for the full history.
+    # How: Keep a conservative 100k cost-control ceiling for the large route.
+    # Invariants: Provider output headroom and its actual context capacity stay intact.
+    model = DummyModelWithProfile(max_input_tokens=1_000_000, max_output_tokens=65_536)
+    policy = resolve_working_context_policy(ROLE_ASSESSMENT_ROOT, model)
+
+    assert policy.trigger == (TRIGGER_MODE_TOKENS, 100_000)
+    assert policy.output_headroom_tokens == 65_536
+    assert policy.max_working_context_tokens == 1_000_000
+
+
+def test_assessment_root_small_window_keeps_fractional_headroom():
+    # Why: A fixed 100k trigger cannot fire for a model with an 80k input window.
+    # How: Use 80% of smaller declared windows before applying the cost ceiling.
+    # Invariants: Compaction still precedes the provider's context boundary.
+    policy = resolve_working_context_policy(
+        ROLE_ASSESSMENT_ROOT, DummyModelWithProfile(max_input_tokens=80_000)
+    )
+    assert policy.trigger == (TRIGGER_MODE_TOKENS, 64_000)
 
 
 def test_resolve_working_context_policy_adapts_output_headroom():
@@ -111,14 +134,14 @@ def test_resolve_working_context_policy_malformed_options_fail_closed():
 
 
 def test_resolve_working_context_policy_env_overrides(monkeypatch):
-    monkeypatch.setenv("LCSP_WORKING_CONTEXT_TRIGGER_FRACTION", "0.65")
+    monkeypatch.setenv("LCSP_WORKING_CONTEXT_TRIGGER_TOKENS", "48_000")
     monkeypatch.setenv("LCSP_WORKING_CONTEXT_KEEP_MESSAGES", "4")
     monkeypatch.setenv("LCSP_WORKING_CONTEXT_OUTPUT_HEADROOM", "12000")
 
     model = DummyModelWithProfile()
     policy = resolve_working_context_policy(ROLE_ASSESSMENT_ROOT, model)
 
-    assert policy.trigger == (TRIGGER_MODE_FRACTION, 0.65)
+    assert policy.trigger == (TRIGGER_MODE_TOKENS, 48_000)
     assert policy.keep == (KEEP_MODE_MESSAGES, 4)
     assert policy.output_headroom_tokens == 12000
 

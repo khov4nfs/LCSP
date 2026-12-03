@@ -127,3 +127,93 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Context / Symptom**: CI `Web lint and production build` failed with `TS2322: Type '() => void' is not assignable to type '() => Promise<void>'` on `onRestore` in `AdminUserDetailPage`, alongside earlier ESLint errors (`react-hooks/set-state-in-effect` and `@typescript-eslint/no-explicit-any`).
 - **Root Cause**: Scoped unit tests (`tsx --test`) do not run full Next.js TypeScript checking (`next build`) or ESLint rules, so mismatched async callback return types and strict React/TS lint rules were only caught on CI.
 - **Resolution & Invariant**: Always run `pnpm --filter @lcsp/web lint` and `pnpm --filter @lcsp/web build` locally after modifying `apps/web` components or pages before pushing a PR. Match `() => Promise<void>` callback contracts (or type them as `() => void | Promise<void>`) and avoid synchronous `setState` in `useEffect` or `any` casts in tests.
+
+### [2026-12-03] [ASSESSMENT/LOCAL-DOCKER-WORKER-IDENTITY] Keep Docker Socket Access and Root Host Identity Stable
+- **Context / Symptom**: The first local assessment smoke stopped before model dispatch: `langgraph dev` did not report Root capacity; Docker worker then failed socket access and registration with `SERVER_HOST_MISMATCH`.
+- **Root Cause**: Docker Desktop presented the mounted socket as gid 0 while macOS reported the host symlink as gid 20. The Docker launcher also derived a new machine ID from the current hostname instead of using the configured worker ID already pinned in the local capacity registry.
+- **Resolution & Invariant**: On macOS join both socket groups and prefer the configured `LCSP_MACHINE_ID` before deriving a new development ID. Keep the API host fence intact. Verify the non-root worker can reach Docker, registers fresh capacity, and uses the existing pending Root command without creating a second assessment request.
+
+### [2026-12-03] [ASSESSMENT/ROOT-CONTEXT-COST] Provider Window Is Not a Spending Target
+- **Context / Symptom**: A local Assessment Root run grew from roughly 30k to 131k input tokens per settled call; repeated history dominated token spend before the provider quota failed.
+- **Root Cause**: Root compaction used 80% of a configured one-million-token context window, so ordinary runs never reached the summarization trigger.
+- **Resolution & Invariant**: Use a Root-only working-context trigger at the smaller of 100k tokens or 80% of a declared smaller input window, with the existing governed summary and pin-preservation path. The first 40k attempt was too aggressive without cost measurements; keep the trigger tunable and compare per-call input and summarization usage before claiming actual savings. Do not confuse provider context capacity with an acceptable billing cost.
+
+### [2026-12-03] [BILLING/LOCAL-DEBIT-TARGET] Validate Debit Target at Boot and Issuance
+- **Context / Symptom**: Setting ON in the local dotenv did not activate debit; boot validation rejected it and rollout authority defaulted to OFF.
+- **Root Cause**: Configuration and admission authority still enforced earlier OFF/SHADOW delivery phases.
+- **Resolution & Invariant**: Permit configured ON only with explicit development and the exact PostgreSQL target 127.0.0.1:5432/lcsp_local; validate at both boot and admission authority resolution. Never infer an active debit posture from dotenv or health alone, and never upgrade previously issued SHADOW admissions.
+
+### [2026-12-03] [BILLING/LEGACY-TABLE-RETIREMENT] Preserve Linked History Without Duplicate Tables
+- **Context / Symptom**: Shared-wallet billing retained old pricing and reservation-claim tables without production callers, but integration fixtures and cleanup still depended on their schema.
+- **Root Cause**: Compatibility storage and fixtures survived after admission/tariff settlement replaced the original flow.
+- **Resolution & Invariant**: Archive linked old price/claim history on existing parent records before dropping child tables. Serialize bigint/decimal values as JSON strings, retain unrelated metadata and update test cleanup. Verify both data-preserving PostgreSQL migration and the complete migration chain before deployment; generated clients must match the deployed schema.
+
+### [2026-12-03] [BILLING/SHARED-WALLET-PROJECTION] Never Restore Spent Microcredits During a Top-Up
+- **Context / Symptom**: A version-2 wallet with 100 credits and a 1.5-credit usage debit projected 110 available credits after a 10-credit top-up, although its microcredit ledger represented 108.5 credits.
+- **Root Cause**: Rebuilding whole-credit availability still summed legacy deltaCredits, which does not represent microcredit-only usage debits.
+- **Resolution & Invariant**: Version-2 projections derive available whole credits from the signed microcredit ledger; retain signed debt in balanceMicrocredits and clamp availability at zero. Retiring assessment holds must return existing availability without inserting another credit. Keep RED/GREEN regressions for no reservation dependency and top-ups after fractional debit.
+
+### [2026-12-03] [BILLING/INLINE-RUNTIME-POLICY] Preserve Routing Identity When Retiring a Snapshot Table
+- **Context / Symptom**: Routing policy required a separate table and usage foreign key even though reports need only per-invocation metadata.
+- **Root Cause**: Policy normalization persisted as an extra aggregate after server admission became the authority for billable execution.
+- **Resolution & Invariant**: Store effective routing identity with usage, preserve UTC timestamps during migration and serialize role/version checks across independent runs. Do not fabricate paid admissions or settled receipts for legacy telemetry when reducing tables; missing metadata stays unknown and telemetry never changes wallet balance.
+
+### [2026-12-03] [BILLING/USAGE-CONSOLIDATION] Observations Are Not Financial Receipts
+- **Context / Symptom**: Simplifying billing tables requires retaining legacy usage without admission and mutable STARTED/FAILED attempts alongside append-only financial settlement.
+- **Root Cause**: Both records describe the same invocation but have different authority and mutation rules; a direct copy would collide on invocation identity or inflate charged totals.
+- **Resolution & Invariant**: Use TELEMETRY/SETTLEMENT kinds in ModelUsageReceipt, namespace telemetry storage identity while preserving public event/invocation IDs, and retain observed legacy amounts separately from zero real debit fields. Scope analytics, runtime budgets and assessment detachment to TELEMETRY. Preserve settlement immutability and test coexistence against real PostgreSQL: one observed call, one debit, unchanged wallet after telemetry insertion. Convert legacy timestamp-without-time-zone explicitly from UTC; unknown operation/token metadata remains null.
+
+### [2026-12-03] [BILLING/INLINE-RUNTIME-STATE] Retire Tables Without Resetting Run Allowance
+- **Context / Symptom**: Billing simplification removes mandatory NOT_EVALUATED rows and the separate run safety budget/attempt tables.
+- **Root Cause**: Runtime observations and safety state were represented as separate aggregates although they belong to an existing admission or preparation run.
+- **Resolution & Invariant**: Archive existing evaluations on their matching admission and keep null for new unevaluated output. Store the complete preparation safety journal on its run, retain the same transaction lock, fingerprint and unresolved bigint exposure, and reject migration with unbound history. Verify competing last-slot admission, replacement-worker snapshot, breach retention and lost-response replay through live HTTP/PostgreSQL; reducing table count must never reset consumed allowance or authorize provider redispatch.
+
+### [2026-12-03] [BILLING/DIRECT-PRICING-CONTRACT] Direct Price Creation Must Preserve Atomicity and Strict Projection
+- **Context / Symptom**: Replacing draft/publish with direct snapshot creation initially spread repository results into the response, adding dbUtcNow outside the strict wire contract.
+- **Root Cause**: A persistence result includes transaction context that the shared API schema does not expose.
+- **Resolution & Invariant**: Use explicit snapshot/assignment/audit/replay projection and parse real HTTP output with the shared strict schema. Serialize idempotency keys before writes, keep scope/version locking and database interval exclusion, and verify overlap rolls back snapshot creation without changing wallets. Retire the old draft table only after all existing consumers move.
+
+### [2026-12-03] [BILLING/DRAFT-RETIREMENT-CALLERS] Move Operator Scripts and Preserve Price Replacement Before Dropping Drafts
+- **Context / Symptom**: A snapshot-only UI and create-snapshot endpoint do not alone replace the old draft/publish lifecycle; dev seed imports legacy commands through operations.ts, and an active open-ended assignment prevents inserting a new overlapping price.
+- **Root Cause**: Caller discovery limited to HTTP/UI misses operator entry points; create-with-assignment is insufficient for changing an active price.
+- **Resolution & Invariant**: Move the seed to direct creation, add explicit atomic replacement of the prior assignment, reject retroactive changes and verify immutable old snapshots/idempotent replay. Archive unpublished candidates without making them billable authority. Keep unready retirement SQL outside Prisma migration discovery until all legacy callers/tests are migrated and retirement is approved/verified.
+
+### [2026-12-03] [BILLING/RETIRED-PRICING-TESTS] Preserve Financial Assertions While Replacing Obsolete Transport
+- **Context / Symptom**: Retiring draft APIs invalidates test setup and mutable-draft expectations, while overlap, historical integrity, race and pricing-parity checks remain valid.
+- **Root Cause**: Acceptance tests combined the old transport workflow with independent financial invariants; replacing the entire test tail would obscure lost coverage.
+- **Resolution & Invariant**: Move each named scenario to direct snapshot fixtures, remove only superseded draft-CAS expectations, and retain canonical calculator/kernel parity, immutable UPDATE/DELETE guards, no-coverage fail-closed, retroactive rejection and concurrent 201/409 outcomes. Archive candidates exactly before drop; never invent published authority for an unpublished draft. Schema/client/runtime must deploy together.
+
+
+### [2026-12-03] [BILLING/WEBHOOK-CONSOLIDATION] Pending Receipt Is Not a Completed Financial Decision
+- **Context / Symptom**: SePay ingress and reconciliation are consolidated into PaymentTransaction to remove a redundant table.
+- **Root Cause**: The old kernel treats an existing payment as an idempotent completed result; a new durable callback row would therefore skip crediting unless pending is represented explicitly. Admin UNMATCHED queries would also expose unprocessed callbacks.
+- **Resolution & Invariant**: Persist pending ingress with processingComplete=false, promote the same row within the atomic wallet/order/ledger transaction, and expose only completed decisions through Admin/financial ports. Share the payment identity lock across ingress/worker. Preserve the old unique webhook alias for queued work, archive all old receipts, and reject accepted orphans without valid amounts. Regression tests must cover parallel signed delivery, single credit on replay, and pending retention after wallet rollback.
+
+
+### [2026-12-03] [BILLING/INLINE-SPONSORSHIP] Pricing Reference Does Not Authorize Customer Debit
+- **Context / Symptom**: Simplifying system sponsorship removes its separate policy price table and reuses the published model catalog.
+- **Root Cause**: Eligibility, pricing reference and actual funding were coupled to the old sponsorship snapshot, adding a second pricing lifecycle and making historical settlement dependent on a retired table.
+- **Resolution & Invariant**: Resolve sponsorship only from server-owned run context; pin the shared published tariff for new calls while keeping PLATFORM_SPONSORED user/wallet null and prohibiting customer debit. Preserve old policy/rate JSON on its admission as exact decimal strings with matching id/provider/model, and retain archive/immutable pin guards. Align Python fixture route identities with the live server allowlist rather than bypass either identity guard. A reference tariff is not a claim of actual provider invoice cost.
+
+
+### [2026-12-03] [BILLING/MANUAL-RECONCILIATION] Human Closure Is Not Worker-Verified Provider Evidence
+- **Context / Symptom**: The basic billing scope permits an authorized Admin to close unresolved test usage manually, but the old API/UI demanded cryptographically signed provider artifacts.
+- **Root Cause**: Operator authority was coupled to a provider log-verification workflow, preventing a simple manual decision even with valid RBAC and rationale.
+- **Resolution & Invariant**: Permit the protected Admin decision without signatures, require rationale, retain IN_FLIGHT/SETTLED guards, lock ordering and idempotent replay, and never treat an optional client artifact ID as verified evidence. A manual no-usage closure does not debit/refund a wallet or prove the provider did not bill. Worker self-certification remains prohibited; compensation retains its original-debit ceiling. Verify the production form and retry identity in a real browser, and distinguish partial API/UI completion from physical table retirement.
+
+
+### [2026-12-03] [BILLING/INLINE-RECONCILIATION-FK] Combine Integrity Transition With Invocation-Owned Case Metadata
+- **Context / Symptom**: After moving case metadata onto admission, D9's intentionally broken wallet link returned500 instead of committing integrity review and returning422.
+- **Root Cause**: Updating the same tuple twice within one transaction made PostgreSQL revalidate the pre-existing corrupt wallet FK on the second update; the old separate case table did not touch that tuple again.
+- **Resolution & Invariant**: Commit the fail-closed admission transition and its case metadata in one UPDATE. Never disable FK enforcement or weaken the permanent D9 reproducer. Keep wallet/ledger untouched and return422 only after durable integrity state commits.
+
+### [2026-12-03] [BILLING/REPLAY-AUDIT-STORAGE] AuditEvent Is Not Automatically Immutable for Every Event Type
+- **Context / Symptom**: Replacing the decision-receipt table with existing AuditEvent storage initially allowed direct UPDATE/DELETE of a lost-response replay record.
+- **Root Cause**: Existing audit immutability covered compensation only, not reconciliation decisions.
+- **Resolution & Invariant**: Give each decision one deterministic audit primary key, serialize the global idempotency key before wallet/admission locks, validate fingerprint/case/response before replay, and protect that event type with a database immutability trigger. Archive old receipts without re-executing decisions. Verify same/different case races, late receipts, manual Admin authority, and DB tampering independently of provider signatures.
+
+
+### [2026-12-03] [BILLING/INLINE-TOOL-ORIGINS] Durable Identifier Provenance Must Not Expire With Ciphertext
+- **Context / Symptom**: Removing the last dedicated tool-causation table must preserve physical origin lookup across worker replacement, retry and response cleanup.
+- **Root Cause**: Ciphertext artifacts have a shorter lifetime than provenance; a naive array append also loses the old table's uniqueness guarantee or overwrites concurrent batches.
+- **Resolution & Invariant**: Keep identifier-only emittedToolCallIds on the bound admission, merge union/distinct atomically under the exact admission/invocation/run predicate, and keep financial state/version unchanged. Lookup must remain run-scoped and return null for reused IDs across physical invocations. Preserve the independently immutable receipt tool-call evidence. Archive old row identities before drop; verify concurrent append/replay, empty batches, scope rejection, ciphertext TTL cleanup and cross-process HTTP recovery without local SQLite or provider redispatch.

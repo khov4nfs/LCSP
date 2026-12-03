@@ -20,7 +20,6 @@ import { AdminPricingPostureBanner } from "../molecules/admin-pricing-posture-ba
 import { AdminPricingAllowlistTable } from "./admin-pricing-allowlist-table";
 import { AdminPricingAssignmentsTable } from "./admin-pricing-assignments-table";
 import { AdminPricingCoverageTable } from "./admin-pricing-coverage-table";
-import { AdminPricingDraftsTable } from "./admin-pricing-drafts-table";
 import { AdminPricingSnapshotsTable } from "./admin-pricing-snapshots-table";
 import { DEFAULT_ADMIN_PRICING_FILTERS } from "../../config/admin-pricing.config";
 import {
@@ -34,9 +33,14 @@ import {
 import { filterAdminPricingOverview } from "../../utils/admin-pricing-format";
 
 /**
- * Read-only Admin Model Pricing workbench orchestrating posture banner, KPIs,
- * RHF filter bar, precedence-ordered coverage, versioned assignments, drafts,
- * immutable snapshots, runtime allowlist, and detail inspection dialog.
+ * Business purpose: Let Admin inspect effective and historical immutable prices without a draft workflow.
+ * Business rules:
+ * - This surface is read-only; legacy cached drafts are never presented as prices or mutation controls.
+ * Execution flow: 1. Query the overview. 2. Filter coverage/assignments/snapshots. 3. Inspect snapshot details.
+ * Failure cases:
+ * - Failed reads render an error instead of fabricated rates; empty filters can be reset.
+ * Side effects:
+ * - Reads through the BFF/query cache and updates local filters/inspection state only.
  */
 export function AdminPricingPage() {
   const locale = useSyncExternalStore(
@@ -224,11 +228,11 @@ export function AdminPricingPage() {
             />
             <AdminOverviewMetricCard
               label={resolveAppMessage(
-                "pages.admin.pricing.metrics.draftsAndSnapshots",
+                "pages.admin.pricing.metrics.snapshots",
               )}
-              value={`${data.drafts.length} / ${data.snapshots.length}`}
+              value={String(data.snapshots.length)}
               subtitle={resolveAppMessage(
-                "pages.admin.pricing.metrics.draftsAndSnapshotsSubtitle",
+                "pages.admin.pricing.metrics.snapshotsSubtitle",
               )}
             />
           </section>
@@ -259,17 +263,7 @@ export function AdminPricingPage() {
             onCopyId={handleCopyId}
           />
 
-          <AdminPricingDraftsTable
-            drafts={filtered.drafts}
-            hasActiveFilters={filtered.hasActiveFilters}
-            locale={locale}
-            onResetFilters={handleResetFilters}
-            onInspect={(item) =>
-              setInspectTarget({ kind: PRICING_DETAIL_KINDS.draft, item })
-            }
-            onCopyId={handleCopyId}
-          />
-
+          {/* Pricing now uses immutable snapshots; retired drafts are not an actionable surface. */}
           <AdminPricingSnapshotsTable
             snapshots={filtered.snapshots}
             hasActiveFilters={filtered.hasActiveFilters}

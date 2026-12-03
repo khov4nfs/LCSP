@@ -153,6 +153,20 @@ def json_default(value):
 
 
 def main() -> None:
+    """Business purpose: Report observed preparation usage after storage consolidation.
+
+    Business rules:
+    - Read TELEMETRY only; financial settlement rows do not count as additional model calls.
+
+    Execution flow:
+    1. Validate arguments, query observations and enqueue windows, then export qualified totals.
+
+    Failure cases:
+    - Invalid run IDs or database failures abort; missing usage remains unknown.
+
+    Side effects:
+    - Read-only database transaction and local report output; no model calls or wallet changes.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run-id", type=UUID)
     parser.add_argument("--output-dir", type=Path)
@@ -188,8 +202,10 @@ def main() -> None:
     with psycopg.connect(os.environ["DATABASE_URL"], row_factory=dict_row) as connection:
         with connection.transaction():
             connection.execute("SET TRANSACTION READ ONLY")
-            fields = ["id", "provider", "model", "invocationId", "providerResponseId", *TOKEN_FIELDS, "runId", "agentRole", "status", "attemptStatus", "failureClass", "availabilityReason", "reservationId", "pricingSnapshotId", "runtimePolicySnapshotId", "chargedCredits", "providerCostCredits", "customerChargeVnd", "occurredAt"]
-            query = 'SELECT ' + ','.join('"' + field + '"' for field in fields) + ' FROM "LlmUsageEvent" WHERE "runId"=%s ORDER BY "occurredAt",id'
+            fields = ["id", "provider", "model", "invocationId", "providerResponseId", *TOKEN_FIELDS, "runId", "agentRole", "status", "attemptStatus", "failureClass", "availabilityReason", "reservationId", "pricingSnapshotId", "effectiveRuntimeModel", "chargedCredits", "providerCostCredits", "customerChargeVnd", "occurredAt"]
+            # Preserve original observation IDs; financial receipts must not inflate token/call totals.
+            aliases = {"id": '"telemetryEventId" AS id', "invocationId": '"observedInvocationId" AS "invocationId"'}
+            query = 'SELECT ' + ','.join(aliases.get(field, '"' + field + '"') for field in fields) + ' FROM "ModelUsageReceipt" WHERE "recordKind"=\'TELEMETRY\' AND "runId"=%s ORDER BY "occurredAt",id'
             records = connection.execute(query, (run_id,)).fetchall()
             requests = connection.execute('SELECT id,"createdAt",payload::jsonb->>\'correlationId\' AS "correlationId" FROM "OutboxMessage" WHERE "eventType"=\'command.compliance-rule-set.preparation.requested.v1\' AND payload::jsonb->>\'preparationRunId\'=%s ORDER BY "createdAt",id', (run_id,)).fetchall()
             zone = connection.execute("SHOW TIME ZONE").fetchone()

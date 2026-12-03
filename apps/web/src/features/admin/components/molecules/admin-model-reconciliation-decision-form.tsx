@@ -7,7 +7,6 @@ import {
   type BillingReconciliationCaseDetailResponse,
 } from "@lcsp/contracts/billing";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { resolveAppMessage } from "@/lib/i18n";
 import {
@@ -25,17 +24,15 @@ type Props = {
 
 /**
  * Business purpose: Collect an auditable Admin decision for one uncertain model invocation.
- * Business rules: No-usage release is unavailable without a verified provider artifact; the API remains authoritative.
+ * Business rules: A manual Admin decision requires a rationale; the API enforces role, state and idempotency without provider signatures.
  * Execution flow: 1. Bind fields to a strict shared schema. 2. Require rationale. 3. Submit one idempotent decision.
  * Failure cases: Invalid inputs stay local; mutation failures remain visible to the parent dialog.
  * Side effects: Calls the parent's decision mutation; no direct wallet or ledger writes.
  */
 export function AdminModelReconciliationDecisionForm({
-  detail,
   onSubmit,
   isSubmitting,
 }: Props) {
-  const verified = detail.evidenceArtifact?.verified === true;
   const form = useForm<AdminModelReconciliationDecisionFormData>({
     resolver: zodResolver(adminModelReconciliationDecisionFormSchema),
     mode: "onChange",
@@ -43,9 +40,6 @@ export function AdminModelReconciliationDecisionForm({
       decision: RECONCILIATION_DECISION_ACTIONS.maintainExposure,
       idempotencyKey: crypto.randomUUID(),
       auditRationale: "",
-      providerLogArtifactId: verified
-        ? detail.evidenceArtifact?.artifactId
-        : undefined,
     },
   });
 
@@ -73,9 +67,8 @@ export function AdminModelReconciliationDecisionForm({
     }
   }
 
-  // Why: Only independent verified provider evidence can authorize a no-usage slot release.
-  // How: Disable that choice until a verified artifact is present; retain backend validation for authority.
-  // Invariant: Worker-only claims and unverified artifacts cannot be selected as proof in this form.
+  // Manual closure is a human Admin action; no artifact field is sent as supposedly verified evidence.
+  // The server independently rejects unauthorized, active or settled invocations and preserves retry identity.
   return (
     <FormProvider {...form}>
       <form
@@ -108,10 +101,7 @@ export function AdminModelReconciliationDecisionForm({
                 "pages.admin.modelReconciliation.decision.escalate",
               )}
             </option>
-            <option
-              value={RECONCILIATION_DECISION_ACTIONS.confirmNoUsage}
-              disabled={!verified}
-            >
+            <option value={RECONCILIATION_DECISION_ACTIONS.confirmNoUsage}>
               {resolveAppMessage(
                 "pages.admin.modelReconciliation.decision.confirmNoUsage",
               )}
@@ -129,20 +119,6 @@ export function AdminModelReconciliationDecisionForm({
             aria-invalid={Boolean(form.formState.errors.auditRationale)}
           />
         </label>
-        {verified ? (
-          <label className="block space-y-1">
-            <span>
-              {resolveAppMessage(
-                "pages.admin.modelReconciliation.decision.artifactId",
-              )}
-            </span>
-            <Input
-              {...form.register("providerLogArtifactId")}
-              defaultValue={detail.evidenceArtifact?.artifactId}
-              readOnly
-            />
-          </label>
-        ) : null}
         <Button
           type="submit"
           disabled={isSubmitting || !form.formState.isValid}

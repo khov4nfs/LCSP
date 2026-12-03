@@ -1,3 +1,5 @@
+// Shared storage keeps observations separate from financial settlement authority.
+import { MODEL_USAGE_RECORD_KINDS } from "@lcsp/contracts/billing";
 import { createHash } from "node:crypto";
 import { HttpException, HttpStatus, Injectable } from "@nestjs/common";
 import type { AuthUserRole } from "@lcsp/contracts/auth";
@@ -130,8 +132,12 @@ export class AssessmentSessionExportLoader {
         where: { assessmentId: input.assessmentId },
         orderBy: [{ runId: "asc" }, { sequence: "asc" }],
       }),
-      this.prisma.llmUsageEvent.findMany({
-        where: { assessmentId: input.assessmentId },
+      this.prisma.modelUsageReceipt.findMany({
+        // Export observations only; settlement rows would duplicate token counters.
+        where: {
+          recordKind: MODEL_USAGE_RECORD_KINDS.TELEMETRY,
+          assessmentId: input.assessmentId,
+        },
         orderBy: { occurredAt: "asc" },
       }),
       this.prisma.assessmentEvent.findMany({
@@ -285,7 +291,7 @@ export class AssessmentSessionExportLoader {
       citedFileObservations: fileEvidence.citedFileObservations,
       modelUsageEvents: usages.map((usage) => ({
         runId: usage.runId ?? null,
-        invocationId: usage.invocationId ?? null,
+        invocationId: usage.observedInvocationId ?? null,
         provider: usage.provider,
         model: usage.model,
         status: usage.status ?? null,

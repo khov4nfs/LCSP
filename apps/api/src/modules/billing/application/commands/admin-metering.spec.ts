@@ -1,3 +1,4 @@
+import { RULE_SET_PREPARATION_SYSTEM_ACTOR } from "@lcsp/contracts/compliance-rule-set";
 import { describe, expect, it, jest } from "@jest/globals";
 import { AUTH_ACCOUNT_STATUSES, AUTH_USER_ROLES } from "@lcsp/contracts/auth";
 import {
@@ -24,7 +25,6 @@ import {
 import type { ModelPricingRepositoryPort } from "../../domain/repositories/model-pricing.port.js";
 import type { BillingRolloutAuthorityService } from "../shared/billing-rollout-authority.service.js";
 import type { ModelPricingCalculatorService } from "../shared/model-pricing-calculator.service.js";
-import type { ReconciliationArtifactService } from "../shared/reconciliation-artifact.service.js";
 import { DecideBillingReconciliationCaseCommand } from "./decide-billing-reconciliation-case/decide-billing-reconciliation-case.command.js";
 import { DecideBillingReconciliationCaseHandler } from "./decide-billing-reconciliation-case/decide-billing-reconciliation-case.handler.js";
 import { RequestBillableInvocationAdmissionCommand } from "./request-billable-invocation-admission/request-billable-invocation-admission.command.js";
@@ -140,6 +140,38 @@ function admissionFixture() {
   );
   return { payload, tx, findUnique, calculator, handler };
 }
+
+describe("Platform sponsorship without a separate policy table", () => {
+  it("pins the shared published tariff for a server-owned run without allocating a customer wallet", async () => {
+    const { handler, payload, tx } = admissionFixture();
+    tx.ruleSetPreparationRun.findUnique.mockResolvedValue({
+      requestedBy: RULE_SET_PREPARATION_SYSTEM_ACTOR,
+    });
+    // The old separate lookup returns no policy; the run and published tariff are sufficient in the simplified flow.
+    const legacyLookup = resolved(null);
+    Object.assign(tx, {
+      platformSponsorshipPolicySnapshot: { findFirst: legacyLookup },
+    });
+    const result = await handler.execute(
+      new RequestBillableInvocationAdmissionCommand(payload),
+    );
+    expect(result.data).toMatchObject({
+      fundingPrincipal: ADMISSION_FUNDING_PRINCIPALS.PLATFORM_SPONSORED,
+      tariffSnapshotId: "tariff",
+      sponsorshipPolicySnapshotId: null,
+    });
+    expect(tx.billableInvocationAdmission.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        walletId: null,
+        userId: null,
+        tariffSnapshotId: "tariff",
+        maximumExposureMicrocredits: 1800n,
+      }),
+    });
+    expect(tx.$queryRaw).not.toHaveBeenCalled();
+    expect(legacyLookup).not.toHaveBeenCalled();
+  });
+});
 
 describe("Admin admission authority", () => {
   it.each([true, false])(
@@ -308,11 +340,10 @@ function settlementFixture(priced: boolean) {
       create: resolved({}),
       findUnique: resolved<Record<string, unknown> | null>(null),
     },
-    modelOutputEvaluation: { create: resolved({}) },
-    billableInvocationAdmission: { update: resolved({}) },
-    billingReconciliationCase: {
-      updateMany: resolved({}),
-      upsert: resolved({}),
+    billableInvocationAdmission: {
+      update: resolved({}),
+      findMany: resolved([]),
+      findUniqueOrThrow: resolved(admission),
     },
     auditEvent: { create: resolved({}) },
     billingWallet: { update: resolved({}) },
@@ -343,6 +374,49 @@ function settlementFixture(priced: boolean) {
   };
   return { admission, tx, calculator, handler, payload };
 }
+
+describe("Inline legacy sponsorship settlement", () => {
+  it("settles the rates preserved on admission without a policy-table lookup or customer debit", async () => {
+    const { handler, admission, tx, payload, calculator } =
+      settlementFixture(false);
+    Object.assign(admission, {
+      fundingPrincipal: ADMISSION_FUNDING_PRINCIPALS.PLATFORM_SPONSORED,
+      sponsorshipPolicySnapshotId: "legacy-policy",
+      sponsorshipPolicy: {
+        id: "legacy-policy",
+        provider: "anthropic",
+        resolvedModel: "model",
+        inputMicrocreditsPerMillion: "3000000",
+        outputMicrocreditsPerMillion: "15000000",
+      },
+      resolvedModel: "model",
+    });
+    const legacyLookup = resolved(null);
+    Object.assign(tx, {
+      platformSponsorshipPolicySnapshot: { findUnique: legacyLookup },
+    });
+    const result = await handler.execute(
+      new SettleBillableInvocationUsageCommand(payload),
+    );
+    expect(result).toMatchObject({
+      settled: true,
+      calculatedMicrocredits: "900",
+      debitedMicrocredits: "0",
+      chargedMicrocredits: "0",
+    });
+    expect(calculator.calculateCharge).toHaveBeenCalledWith(
+      expect.objectContaining({
+        ratesMicrocreditsPerMillion: expect.objectContaining({
+          input: 3000000n,
+          output: 15000000n,
+        }),
+      }),
+    );
+    expect(legacyLookup).not.toHaveBeenCalled();
+    expect(tx.creditLedgerEntry.create).not.toHaveBeenCalled();
+    expect(tx.billingWallet.update).not.toHaveBeenCalled();
+  });
+});
 
 describe("Admin settlement authority", () => {
   it.each(["priced", "unpriced", "unsupported-bucket", "incomplete-rates"])(
@@ -379,12 +453,25 @@ describe("Admin settlement authority", () => {
           debitedMicrocredits: 0n,
         }),
       });
-      expect(tx.modelOutputEvaluation.create).toHaveBeenCalledTimes(1);
+      // Settlement changes admission state without manufacturing an evaluation verdict.
+      expect(tx.billableInvocationAdmission.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.not.objectContaining({
+            outputEvaluation: expect.anything(),
+          }),
+        }),
+      );
       expect(tx.auditEvent.create).toHaveBeenCalledTimes(1);
       expect(tx.billingWallet.update).not.toHaveBeenCalled();
       expect(tx.creditLedgerEntry.create).not.toHaveBeenCalled();
       expect(tx.outboxMessage.create).not.toHaveBeenCalled();
-      expect(tx.billingReconciliationCase.upsert).not.toHaveBeenCalled();
+      expect(tx.billableInvocationAdmission.update).not.toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            reconciliationState: expect.anything(),
+          }),
+        }),
+      );
 
       const receipt = tx.modelUsageReceipt.create.mock.calls[0]?.[0] as {
         data: Record<string, unknown>;
@@ -421,9 +508,11 @@ describe("Admin settlement authority", () => {
       state: ADMISSION_STATES.OUTCOME_UNKNOWN,
     });
     expect(tx.modelUsageReceipt.create).not.toHaveBeenCalled();
-    expect(tx.billingReconciliationCase.upsert).toHaveBeenCalledWith(
+    expect(tx.billableInvocationAdmission.update).toHaveBeenCalledWith(
       expect.objectContaining({
-        update: { version: { increment: 1 } },
+        data: expect.objectContaining({
+          reconciliationState: RECONCILIATION_CASE_STATES.OPEN,
+        }),
       }),
     );
   });
@@ -446,16 +535,38 @@ it("locks the same wallet-free operation before reading an admin reconciliation 
     $queryRaw: resolved([]),
   };
   const prisma = {
-    billingReconciliationDecisionReceipt: { findUnique: resolved(null) },
-    billingReconciliationCase: {
+    auditEvent: { findUnique: resolved(null) },
+    billableInvocationAdmission: {
       findUnique: resolved({
-        state: RECONCILIATION_CASE_STATES.OPEN,
-        admission: {
-          id: "admission",
-          logicalOperationId: "operation",
-          state: ADMISSION_STATES.OUTCOME_UNKNOWN,
-          fundingPrincipal: ADMISSION_FUNDING_PRINCIPALS.ADMIN_METERED,
-          walletId: null,
+        id: "admission",
+        invocationId: "invocation",
+        logicalOperationId: "operation",
+        state: ADMISSION_STATES.OUTCOME_UNKNOWN,
+        fundingPrincipal: ADMISSION_FUNDING_PRINCIPALS.ADMIN_METERED,
+        walletId: null,
+        reconciliationCaseId: "case",
+        reconciliationState: RECONCILIATION_CASE_STATES.OPEN,
+        reconciliationUpdatedAt: now,
+        reconciliationData: {
+          id: "case",
+          caseId: "case",
+          invocationId: "invocation",
+          admissionId: "admission",
+          state: RECONCILIATION_CASE_STATES.OPEN,
+          provider: "anthropic",
+          providerCorrelationId: "correlation",
+          providerLogArtifactId: null,
+          providerLogArchiveSha256: null,
+          coverageStart: null,
+          coverageEnd: null,
+          resolvedAt: null,
+          resolvedBy: null,
+          auditRationale: null,
+          conflictingPayload: null,
+          conflictDetectedAt: null,
+          version: 1,
+          createdAt: now.toISOString(),
+          updatedAt: now.toISOString(),
         },
       }),
     },
@@ -463,7 +574,6 @@ it("locks the same wallet-free operation before reading an admin reconciliation 
   };
   const handler = new DecideBillingReconciliationCaseHandler(
     prisma as unknown as PrismaService,
-    {} as ReconciliationArtifactService,
   );
   await expect(
     handler.execute(

@@ -4960,10 +4960,10 @@ export const enPages = {
         flagIntegrityReview: "Flag integrity review",
         escalate: "Escalate",
         confirmNoUsage:
-          "Confirm no usage (verified provider evidence required)",
+          "Confirm no usage (manual decision)",
         auditRationale: "Audit rationale (at least 10 characters)",
         artifactId: "Verified provider artifact ID",
-        submit: "Submit audited decision",
+        submit: "Submit manual decision",
         success:
           "Decision recorded. Refresh the case to inspect its new state.",
         error: "The decision was not recorded. Review the case and retry.",
@@ -5061,9 +5061,9 @@ export const enPages = {
         coverageGapsSubtitle: "Allowlisted models missing an active tariff",
         activeAssignments: "Active & scheduled",
         assignmentsSubtitle: "Effective or upcoming UTC assignment intervals",
-        draftsAndSnapshots: "Drafts & snapshots",
-        draftsAndSnapshotsSubtitle:
-          "Mutable drafts vs immutable tariff history",
+        snapshots: "Price snapshots",
+        snapshotsSubtitle:
+          "Immutable tariff history",
       },
       filters: {
         title: "Filter pricing policies",
