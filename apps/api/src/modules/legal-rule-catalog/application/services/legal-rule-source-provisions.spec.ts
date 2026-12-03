@@ -210,6 +210,36 @@ describe("source provisions for selected preparation", () => {
     ).toEqual([{ documentId, locator: principle.locator }]);
   });
 
+  it("offers only the deepest provisions even when the parent is substantive", () => {
+    const parentArticle = {
+      ...article,
+      content: article.content + "\nQuy định chung phải được áp dụng.",
+      hierarchy: { ...hierarchy, independentlySubstantive: true },
+    };
+    const parentClause = {
+      ...chunk("art-14::cl-1", "1. Điều kiện chung phải được đáp ứng."),
+      hierarchy: { ...hierarchy, independentlySubstantive: true },
+    };
+    const { items } = composeLegalSourceProvisions({
+      sourceVersionId: "source",
+      documentId,
+      documentTitle: "Luật Trí tuệ nhân tạo",
+      chunks: [parentArticle, parentClause, point, sibling, principle],
+    });
+    expect(items.map((item) => item.locator)).toEqual([
+      principle.locator,
+      point.locator,
+      sibling.locator,
+    ]);
+    expect(items[1].description).toContain(parentArticle.content);
+    expect(items[1].description).toContain(parentClause.content);
+    expect(items[1].citationLocatorRefs.map((ref) => ref.locator)).toEqual([
+      point.locator,
+      parentClause.locator,
+      parentArticle.locator,
+    ]);
+  });
+
   it("pins a retained setup-only parent without offering it as an independent rule", () => {
     const parent = {
       ...chunk("art-14::cl-1", `1. ${clauseLeadIn}`),

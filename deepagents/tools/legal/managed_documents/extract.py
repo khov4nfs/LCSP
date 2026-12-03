@@ -52,6 +52,11 @@ _PDF_GAZETTE_MASTHEAD = re.compile(
     re.IGNORECASE,
 )
 _PDF_PAGE_NUMBER = re.compile(r"^\d{1,4}$")
+_PDF_EXTENDED_GAZETTE_MASTHEAD = re.compile(
+    r"^(?:\d{1,4}\s+)?CÔNG\s+BÁO\s*/\s*SỐ\s+\d+(?:\s*[-–—,+]\s*\d+)*"
+    r"\s*/\s*NGÀY\s+\d{1,2}\s*[-/.]\s*\d{1,2}\s*[-/.]\s*\d{4}(?:\s+\d{1,4})?$",
+    re.IGNORECASE,
+)
 
 
 class ExtractionError(Exception):
@@ -953,6 +958,8 @@ def _pdf_native_page_text(page: Any) -> tuple[str, list[tuple[str, float]], floa
 
 def _pdf_layout_noise_keys(
     pages: list[tuple[str, list[tuple[str, float]], float, float, int]],
+    *,
+    extended_mastheads: bool = True,
 ) -> list[set[str]]:
     """Business purpose: Identify only strongly corroborated PDF publication headers and printed page numbers.
 
@@ -986,7 +993,9 @@ def _pdf_layout_noise_keys(
                 margin = "top" if fraction >= 0.88 else "bottom" if fraction <= 0.12 else ""
                 if not margin:
                     continue
-                if _PDF_GAZETTE_MASTHEAD.fullmatch(key):
+                if _PDF_GAZETTE_MASTHEAD.fullmatch(key) or (
+                    extended_mastheads and _PDF_EXTENDED_GAZETTE_MASTHEAD.fullmatch(key)
+                ):
                     page_candidates.append((key, fraction, "masthead"))
                     masthead_pages.setdefault(key, set()).add(page_index)
                 elif _PDF_PAGE_NUMBER.fullmatch(key):
@@ -999,7 +1008,11 @@ def _pdf_layout_noise_keys(
             if kind != "masthead":
                 continue
             has_issue_identity = bool(re.search(r"/\s*SỐ\s+\d+\s*/\s*NGÀY\s+", key))
-            if has_issue_identity or len(masthead_pages.get(key, set())) >= 2:
+            if (
+                has_issue_identity
+                or (extended_mastheads and _PDF_EXTENDED_GAZETTE_MASTHEAD.fullmatch(key))
+                or len(masthead_pages.get(key, set())) >= 2
+            ):
                 removal_keys[page_index].add(key)
 
     numbered: list[tuple[int, int, str]] = []
@@ -1015,7 +1028,11 @@ def _pdf_layout_noise_keys(
             continue
         consistent_peer = any(
             peer_page != page_index
-            and peer_margin == margin
+            and (peer_margin == margin or (extended_mastheads and any(
+                kind == "masthead" for _key, _fraction, kind in candidates[page_index]
+            ) and any(
+                kind == "masthead" for _key, _fraction, kind in candidates[peer_page]
+            )))
             and page_number - page_index == peer_number - peer_page
             for peer_page, peer_number, peer_margin in numbered
         )
@@ -1063,7 +1080,7 @@ def _remove_positionally_confirmed_pdf_lines(text: str, keys: set[str]) -> str:
     )
 
 
-def _pdf_pages(data: bytes) -> tuple[list[str], bool]:
+def _pdf_pages(data: bytes, *, extended_mastheads: bool = True) -> tuple[list[str], bool]:
     """Business purpose: Read legal PDF text with bounded pagination and OCR for image-bearing pages lacking text.
 
     Business rules:
@@ -1090,7 +1107,7 @@ def _pdf_pages(data: bytes) -> tuple[list[str], bool]:
         if len(reader.pages) > MAX_PDF_PAGES:
             raise ExtractionError("EXTRACTION_FAILED")
         page_records = [_pdf_native_page_text(page) for page in reader.pages]
-        noise_keys = _pdf_layout_noise_keys(page_records)
+        noise_keys = _pdf_layout_noise_keys(page_records, extended_mastheads=extended_mastheads)
         pages = [
             _remove_positionally_confirmed_pdf_lines(record[0], noise_keys[index])
             for index, record in enumerate(page_records)
@@ -1111,7 +1128,7 @@ def _pdf_pages(data: bytes) -> tuple[list[str], bool]:
         raise ExtractionError("EXTRACTION_FAILED") from error
 
 
-def extract_document(media_type: str, data: bytes) -> ExtractedDocument:
+def extract_document(media_type: str, data: bytes, *, extended_mastheads: bool = True) -> ExtractedDocument:
     """Text of the document, page by page where the format has pages.
 
     Business purpose: Produce format-aware legal text and explicit extraction gaps for a stored supported document.
@@ -1129,7 +1146,7 @@ def extract_document(media_type: str, data: bytes) -> ExtractedDocument:
     - May use local PDF/OCR temporary files; returns extraction data for API persistence without modifying stored source bytes.
     """
     if media_type == MEDIA_PDF:
-        raw_pages, ocr_used = _pdf_pages(data)
+        raw_pages, ocr_used = _pdf_pages(data, extended_mastheads=extended_mastheads)
         pages = [clean_text(page) for page in raw_pages]
         # A page with no text may be scanned content that this extractor cannot read: report it, never guess.
         gaps = [{"page": number, "kind": GAP_NO_TEXT_LAYER} for number, page in enumerate(pages, start=1) if not page.strip()]

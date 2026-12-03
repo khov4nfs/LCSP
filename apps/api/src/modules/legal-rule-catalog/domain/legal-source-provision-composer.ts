@@ -184,13 +184,13 @@ export const hasIndependentParentContent = (
  * Business purpose: Project eligible Article–Clause–Point leaf provisions with their exact applicable parent context for source import.
  * Business rules:
  * - Only EFFECTIVE Article, Clause or Point chunks with a classified hierarchy can become source rules.
- * - A parent with descendants is selectable only when its own chunk contains provision text beyond its structural heading and setup lead-in.
- * - Parent headings and lead-ins come from metadata; independently substantive parent chunks remain distinct selectable rules.
+ * - Only the deepest provision in each branch is selectable; ancestor chunks remain citation context regardless of independent substance.
+ * - Parent headings and lead-ins come from metadata and exact effective ancestor chunks.
  * - Exact EFFECTIVE ancestor chunks are included as context for the selected provision. Siblings, unrelated provisions and non-effective ancestor groups are excluded.
  * - Split chunks collapse to one logical provision while each persisted part remains an exact citation reference.
  * Execution flow:
  * 1. Group eligible persisted chunk parts by their locator without the transport-only part suffix.
- * 2. Determine descendants and retain only legal leaves or explicitly substantive parent provisions.
+ * 2. Determine descendants and retain only legal leaves.
  * 3. Compose recorded Article heading/lead-in, Clause heading/lead-in and the selected leaf in reading order with exact line de-duplication.
  * 4. Cite the selected provision and its effective ancestors within the existing bound; return the stable identity and context limitations.
  * Failure cases:
@@ -301,6 +301,7 @@ export function composeLegalSourceProvisions(input: {
     // Why: A group has descendants exactly when it is a strict prefix of another group's path.
     // How: The prefix set was built once up front, replacing a rescan of every group per group.
     const hasDescendant = parentPrefixes.has(group.segments.join("\u0000"));
+    if (hasDescendant || group.hierarchy.chunkRole === "CONTEXT") continue;
     const articleNumberValue = hierarchyText(
       group.hierarchy.articleNumber,
       true,
@@ -363,27 +364,25 @@ export function composeLegalSourceProvisions(input: {
             candidate.identityLocator === clauseLocator,
         )
       : undefined;
-    const independentArticle = hasIndependentParentContent(
-      articleParent,
-      articleHeading,
-      articleLeadIn,
-    );
-    const independentClause = hasIndependentParentContent(
-      clauseParent,
-      clauseHeading,
-      clauseLeadIn,
-    );
-    if (
-      hasDescendant &&
-      !(group.segments.length === 1 ? independentArticle : independentClause)
-    )
-      continue;
+    const effectiveArticleContent =
+      articleParent !== group &&
+      articleParent?.chunks.every(
+        (chunk) => chunk.legalEffectStatus === LegalEffectStatus.EFFECTIVE,
+      )
+        ? contentOf(articleParent)
+        : "";
+    const effectiveClauseContent =
+      clauseParent !== group &&
+      clauseParent?.chunks.every(
+        (chunk) => chunk.legalEffectStatus === LegalEffectStatus.EFFECTIVE,
+      )
+        ? contentOf(clauseParent)
+        : "";
 
     const sourceContent = contentOf(group);
     const ownHeading =
       group.segments.length === 1 ? articleHeading : clauseNumbering;
     if (
-      !hasDescendant &&
       group.segments.length < 3 &&
       ownHeading &&
       sourceContent
@@ -415,12 +414,10 @@ export function composeLegalSourceProvisions(input: {
     const contextKeys = new Set<string>();
     for (const value of [
       articleHeading,
-      group.segments.length >= 2 && independentArticle ? "" : articleLeadIn,
+      effectiveArticleContent || articleLeadIn,
       ...(group.segments.length >= 2
-        ? group.segments.length === 3
-          ? independentClause
-            ? [clauseNumbering]
-            : [clauseHeading, remainingClauseLeadIn]
+        ? effectiveClauseContent
+          ? [effectiveClauseContent]
           : clauseContext
         : []),
       sourceContent,

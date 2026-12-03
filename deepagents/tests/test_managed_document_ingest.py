@@ -146,7 +146,11 @@ class TestHeadingTreeProfile:
         assert "independentlySubstantive" not in point_hierarchy
         legacy = chunk_document([text], profile="ARTICLES")
         assert locators(legacy) == locators(result)[1:]
-        assert legacy.chunks == result.chunks[1:]
+        assert [
+            (chunk["locator"], chunk["contentSha256"]) for chunk in legacy.chunks
+        ] == [
+            (chunk["locator"], chunk["contentSha256"]) for chunk in result.chunks[1:]
+        ]
         assert by_locator["art-1::cl-2"]["content"] == "2. Next clause."
 
     def test_front_matter_is_counted_but_not_emitted_as_a_provision(self):
@@ -695,13 +699,14 @@ def test_architecture_acceptance_pdf_matches_provider_free_extraction_receipt():
     # Keep the frozen v1.3 receipt verifiable without rewriting historical evidence.
     legacy = ingest_document(data=data, media_type="application/pdf", structure_profile="ARTICLES", attempt=1, retain_context_chunks=False)
     assert legacy == expected
-    # This synthetic instrument has no additional context-only parent chunks;
-    # its current extraction must differ from the legacy receipt only in version.
+    # New hierarchy metadata is not retroactively added to the frozen receipt.
     actual = ingest_document(data=data, media_type="application/pdf", structure_profile="ARTICLES", attempt=1)
-    assert actual == {
-        **expected,
-        "extraction": {**expected["extraction"], "toolVersion": "1.4.0"},
-    }
+    assert actual["outcome"] == "READY"
+    assert actual["extraction"] == {**expected["extraction"], "toolVersion": "1.5.0"}
+    for old in expected["chunks"]:
+        current = next(chunk for chunk in actual["chunks"] if chunk["locator"] == old["locator"])
+        assert current["content"] == old["content"]
+        assert current["contentSha256"] == old["contentSha256"]
     assert actual["extraction"]["pageCount"] == 3
 
 
@@ -710,8 +715,34 @@ def test_managed_ingestion_versions_context_chunks_without_rewriting_legacy_rece
     current = ingest_document(data=text, media_type=MEDIA_TEXT, structure_profile="ARTICLES", attempt=1)
     legacy = ingest_document(data=text, media_type=MEDIA_TEXT, structure_profile="ARTICLES", attempt=1, retain_context_chunks=False)
     assert current["outcome"] == legacy["outcome"] == "READY"
-    assert current["extraction"]["toolVersion"] == "1.4.0"
+    assert current["extraction"]["toolVersion"] == "1.5.0"
     assert legacy["extraction"]["toolVersion"] == "1.3.0"
     assert current["chunks"][0]["locator"] == "art-1::cl-1"
     assert current["chunks"][0]["hierarchy"]["independentlySubstantive"] is False
-    assert current["chunks"][1:] == legacy["chunks"]
+    assert current["chunks"][0]["hierarchy"]["chunkRole"] == "CONTEXT"
+    assert [
+        (chunk["locator"], chunk["contentSha256"]) for chunk in current["chunks"][1:]
+    ] == [
+        (chunk["locator"], chunk["contentSha256"]) for chunk in legacy["chunks"]
+    ]
+    assert current["chunks"][1]["hierarchy"]["pointHeading"] == "a) First point."
+    assert "chunkRole" not in current["chunks"][1]["hierarchy"]
+
+
+def test_pdf_margin_multi_issue_header_and_alternating_page_numbers():
+    from tools.legal.managed_documents.extract import (
+        _pdf_layout_noise_keys, _remove_positionally_confirmed_pdf_lines,
+    )
+
+    masthead = "CÔNG BÁO/SỐ 123 + 124/NGÀY 01-02-2026"
+    pages = [
+        (f"{masthead}\n12\nĐiều 1. Phạm vi\nNội dung pháp luật.",
+         [(masthead, 760), ("12", 760), ("Điều 1. Phạm vi", 690), ("Nội dung pháp luật.", 650)], 0, 800, 0),
+        (f"{masthead}\nNội dung tiếp theo.\n13",
+         [(masthead, 760), ("Nội dung tiếp theo.", 680), ("13", 30)], 0, 800, 0),
+    ]
+    keys = _pdf_layout_noise_keys(pages)
+    assert _remove_positionally_confirmed_pdf_lines(pages[0][0], keys[0]) == "Điều 1. Phạm vi\nNội dung pháp luật."
+    assert _remove_positionally_confirmed_pdf_lines(pages[1][0], keys[1]) == "Nội dung tiếp theo."
+    # Identical wording in a body quotation must not be removed by a margin match.
+    assert masthead in _remove_positionally_confirmed_pdf_lines(f"{masthead}\n{masthead}", keys[0])

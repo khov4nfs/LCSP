@@ -302,8 +302,10 @@ def _chunk_heading_tree(lines: list[Line], profile: dict[str, Any], *, retain_co
             independent = not article_lead_in.endswith(":") or article_has_prior_sentence
             if article_body and (independent or retain_context_chunks):
                 hierarchy = {**current_article, "independentlySubstantive": independent}
-                if not independent:
+                if not independent or retain_context_chunks:
                     hierarchy["articleLeadIn"] = article_lead_in
+                if retain_context_chunks:
+                    hierarchy["chunkRole"] = "CONTEXT"
                 chunks.append(Chunk(article_locator, list(intro), hierarchy))
             chunks.extend(clause_chunks)
         elif article_body:
@@ -385,7 +387,7 @@ def _chunk_heading_tree(lines: list[Line], profile: dict[str, Any], *, retain_co
                 "clauseHeading": line.text,
                 "clauseNumbering": clause_numbering.group(0).strip() if clause_numbering else f"{number}.",
             }
-            if article_lead_in and article_is_setup_only:
+            if article_lead_in and (article_is_setup_only or retain_context_chunks):
                 clause_hierarchy["articleLeadIn"] = article_lead_in
             current_clause = Chunk(
                 f"{article_locator}{LOCATOR_SEPARATOR}{clause_prefix}{number}",
@@ -410,6 +412,9 @@ def _chunk_heading_tree(lines: list[Line], profile: dict[str, Any], *, retain_co
                 current_clause.hierarchy["clauseLeadIn"] = clause_lead_in
             elif clause_lead_in:
                 current_clause.hierarchy["independentlySubstantive"] = True
+            if retain_context_chunks:
+                current_clause.hierarchy["clauseLeadIn"] = clause_lead_in
+                current_clause.hierarchy["chunkRole"] = "CONTEXT"
             # A material lead-in must remain a source chunk for the child's actor,
             # scope and conditions. Only an empty numbering line is omitted.
             if clause_is_setup_only and retain_context_chunks:
@@ -421,10 +426,15 @@ def _chunk_heading_tree(lines: list[Line], profile: dict[str, Any], *, retain_co
                     clause_chunks[clause_chunks.index(current_clause)] = parent
             if (not clause_lead_in or (clause_is_setup_only and not retain_context_chunks)) and current_clause in clause_chunks:
                 clause_chunks.remove(current_clause)
+            point_hierarchy = {**current_clause.hierarchy, "pointLabel": label}
+            if retain_context_chunks:
+                point_hierarchy.pop("chunkRole", None)
+                point_hierarchy.pop("independentlySubstantive", None)
+                point_hierarchy["pointHeading"] = line.text
             current_point = Chunk(
                 f"{current_clause.locator}{LOCATOR_SEPARATOR}{point['locatorPrefix']}{label}",
                 [line],
-                {**current_clause.hierarchy, "pointLabel": label},
+                point_hierarchy,
             )
             clause_chunks.append(current_point)
         elif current_article is not None:

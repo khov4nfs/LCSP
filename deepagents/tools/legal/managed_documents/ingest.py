@@ -14,7 +14,7 @@ from tools.legal.managed_documents.extract import MEDIA_MARKDOWN, ExtractionErro
 
 INGEST_TOOL = "managed-document-ingest"
 LEGACY_INGEST_TOOL_VERSION = "1.3.0"  # Frozen November corpus receipts.
-INGEST_TOOL_VERSION = "1.4.0"  # Exact citable parent context chunks.
+INGEST_TOOL_VERSION = "1.5.0"  # Leaf selection metadata and expanded PDF margin recognition.
 
 FAILURE_UNSUPPORTED = "UNSUPPORTED_MEDIA_TYPE"
 FAILURE_EXTRACTION = "EXTRACTION_FAILED"
@@ -66,7 +66,7 @@ def ingest_document(*, data: bytes, media_type: str, structure_profile: str, att
     - None: extraction and chunk records are computed in memory; this function does not call the API or persist ingestion state.
     """
     try:
-        extracted = extract_document(media_type, data)
+        extracted = extract_document(media_type, data, extended_mastheads=retain_context_chunks)
         result = chunk_document(
             extracted.pages, profile=structure_profile, markdown=media_type == MEDIA_MARKDOWN,
             retain_context_chunks=retain_context_chunks,
