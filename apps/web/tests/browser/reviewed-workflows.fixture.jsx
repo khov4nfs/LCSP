@@ -4,7 +4,6 @@ import { RuleSetPreparationList } from "../../src/features/admin/components/orga
 import preparation from "../../src/public/assets/mocks/preparation-observability.json";
 import { createRoot } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { RuleGroupingReview } from "../../src/features/admin/components/organisms/rule-grouping-review";
 import { LocalizationOperationsQueue } from "../../src/features/admin/components/organisms/localization-operations-queue";
 import { AssessmentReportView } from "../../src/features/assessment-runtime/components/organisms/assessment-report-view";
 import { RuleAuditPicker } from "../../src/features/assessment-runtime/components/organisms/rule-audit-picker";
@@ -17,14 +16,11 @@ import reports from "../../src/public/assets/mocks/localized-assessment-wire.jso
 import artifact from "../../src/public/assets/mocks/reviewed-report-browser.json";
 import { problemEnvelope } from "../../src/lib/api/problem-envelope";
 import { AUTHORED_LOCALIZATION_CODES } from "@lcsp/contracts/assessment-domain";
-import { COMPLIANCE_RULE_SET_ERROR_CODES } from "@lcsp/contracts/compliance-rule-set";
-const id = grouping.proposal.ruleSetVersionId;
+const id = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
 const client = new QueryClient({
   defaultOptions: { queries: { retry: false, staleTime: Infinity } },
 });
-let ledger = grouping.ledger;
 const state = {
-  submissions: [],
   localizationSubmissions: [],
   delay: false,
   release: null,
@@ -147,33 +143,6 @@ globalThis.fetch = async (input, init) => {
         : grouping.localizationBacklog,
     });
   }
-  if (url.includes("/groups")) {
-    if (init?.method === "POST") {
-      const body = JSON.parse(String(init.body));
-      state.submissions.push(body);
-      if (url.endsWith("/approval"))
-        return Response.json(
-          problemEnvelope(
-            COMPLIANCE_RULE_SET_ERROR_CODES.submitRequestInvalid,
-            409,
-          ),
-          { status: 409 },
-        );
-      ledger = {
-        memberships: body.memberships.map((row) => ({
-          ...row,
-          state: "DRAFT",
-          submittedBy: "isolated-admin",
-          approvedBy: null,
-        })),
-        membershipDigest: "c".repeat(64),
-      };
-    }
-    return Response.json({
-      ok: true,
-      data: url.endsWith("/proposal") ? grouping.proposal : ledger,
-    });
-  }
   const locale = new Headers(init?.headers).get("x-lcsp-locale") ?? "en";
   if (state.delay && locale === "vi")
     await new Promise((resolve) => (state.release = resolve));
@@ -217,7 +186,7 @@ createRoot(document.getElementById("root")).render(
       ) : pathname === "/catalog" ? (
         <RuleAuditPicker assessmentId={id} />
       ) : (
-        <RuleGroupingReview ruleSetVersionId={id} />
+        <LocalizationOperationsQueue />
       )}
     </QueryClientProvider>
   </LocaleProvider>,

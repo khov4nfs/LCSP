@@ -80,9 +80,6 @@ test("M19 lifecycle: filters historical rule sets, enforces reactivation attesta
   await page.route("**/api/admin/compliance-rule-sets", (route) =>
     route.fulfill({ json: { ok: true, data: historyState } }),
   );
-  await page.route("**/api/admin/compliance-rule-sets/groups/pending", (route) =>
-    route.fulfill({ json: { ok: true, data: { versions: [] } } }),
-  );
   await page.route("**/api/admin/localization**", (route) =>
     route.fulfill({
       json: {
@@ -225,9 +222,6 @@ test("M19 workflow: JSON dry-run check -> stale reset -> import -> explicit acti
         },
       },
     }),
-  );
-  await page.route("**/api/admin/compliance-rule-sets/groups/pending", (route) =>
-    route.fulfill({ json: { ok: true, data: { versions: [] } } }),
   );
   await page.route("**/api/admin/localization**", (route) =>
     route.fulfill({

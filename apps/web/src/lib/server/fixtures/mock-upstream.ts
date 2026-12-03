@@ -458,27 +458,6 @@ export async function getMockUpstreamResponse(
     return okResult(m19.reactivationReceipt);
   }
 
-  if (pathname === "/admin/compliance-rule-sets/groups/pending") {
-    return okResult({ versions: [] });
-  }
-
-  if (pathname.includes("/groups/proposal")) {
-    return okResult({
-      ruleSetVersionId: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
-      ruleSetDigest: "a".repeat(64),
-      state: "REVIEW_REQUIRED",
-      entries: [],
-    });
-  }
-
-  if (pathname.includes("/groups")) {
-    return okResult({
-      localization: { ready: 5, pending: 0, failed: 0 },
-      memberships: [],
-      membershipDigest: "a".repeat(64),
-    });
-  }
-
   if (pathname.endsWith("/source-units")) {
     const m19 = await readMockJson<{ sourceUnitsPage: unknown }>(
       "admin/m19-preparation-lifecycle.json",
