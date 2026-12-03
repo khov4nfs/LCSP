@@ -34,6 +34,8 @@ export class CreateModelTariffSnapshotHandler implements ICommandHandler<CreateM
     // The server owns normalized identity and publication fingerprint; no client-supplied actor is accepted.
     const result = await this.repo.createSnapshot({
       ...validateModelTariffInput(input, this.allowlist, this.calculator),
+      // Immediate publication is resolved inside the locked persistence transaction.
+      applyImmediately: input.applyImmediately,
       effectiveFrom: new Date(input.effectiveFrom),
       effectiveTo: input.effectiveTo ? new Date(input.effectiveTo) : null,
       replacesAssignmentId: input.replacesAssignmentId,

@@ -48,6 +48,7 @@ export function AdminPricingFiltersForm({
   }
 
   return (
+    // Grid labels establish a shared baseline; actions occupy their own row instead of stretching one field.
     <Card className="rounded-lg border border-border bg-card shadow-none">
       <CardHeader className="pb-3">
         <CardTitle className="text-sm font-medium">
@@ -58,12 +59,15 @@ export function AdminPricingFiltersForm({
         <FormProvider {...form}>
           <form
             onSubmit={form.handleSubmit(onApply)}
-            className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5"
+            className="grid items-start gap-3 sm:grid-cols-2 lg:grid-cols-4"
             data-testid="admin-pricing-filters-form"
           >
-            <label className="space-y-1.5 text-xs font-medium text-foreground">
-              <span>{resolveAppMessage("pages.admin.pricing.filters.provider")}</span>
+            <label className="grid min-w-0 gap-1.5 text-xs font-medium text-foreground">
+              <span>
+                {resolveAppMessage("pages.admin.pricing.filters.provider")}
+              </span>
               <Input
+                className="h-10 bg-background"
                 type="text"
                 placeholder={resolveAppMessage(
                   "pages.admin.pricing.filters.providerPlaceholder",
@@ -72,11 +76,12 @@ export function AdminPricingFiltersForm({
               />
             </label>
 
-            <label className="space-y-1.5 text-xs font-medium text-foreground">
+            <label className="grid min-w-0 gap-1.5 text-xs font-medium text-foreground">
               <span>
                 {resolveAppMessage("pages.admin.pricing.filters.resolvedModel")}
               </span>
               <Input
+                className="h-10 bg-background"
                 type="text"
                 placeholder={resolveAppMessage(
                   "pages.admin.pricing.filters.resolvedModelPlaceholder",
@@ -85,13 +90,15 @@ export function AdminPricingFiltersForm({
               />
             </label>
 
-            <label className="space-y-1.5 text-xs font-medium text-foreground">
-              <span>{resolveAppMessage("pages.admin.pricing.filters.scope")}</span>
+            <label className="grid min-w-0 gap-1.5 text-xs font-medium text-foreground">
+              <span>
+                {resolveAppMessage("pages.admin.pricing.filters.scope")}
+              </span>
               <select
                 aria-label={resolveAppMessage(
                   "pages.admin.pricing.filters.scope",
                 )}
-                className="h-8 w-full rounded-md border border-input bg-background px-2.5 text-sm text-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                className="h-10 w-full min-w-0 rounded-lg border border-input bg-background px-2.5 text-sm text-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
                 {...form.register("scope")}
               >
                 <option value="">
@@ -105,13 +112,15 @@ export function AdminPricingFiltersForm({
               </select>
             </label>
 
-            <label className="space-y-1.5 text-xs font-medium text-foreground">
-              <span>{resolveAppMessage("pages.admin.pricing.filters.status")}</span>
+            <label className="grid min-w-0 gap-1.5 text-xs font-medium text-foreground">
+              <span>
+                {resolveAppMessage("pages.admin.pricing.filters.status")}
+              </span>
               <select
                 aria-label={resolveAppMessage(
                   "pages.admin.pricing.filters.status",
                 )}
-                className="h-8 w-full rounded-md border border-input bg-background px-2.5 text-sm text-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                className="h-10 w-full min-w-0 rounded-lg border border-input bg-background px-2.5 text-sm text-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
                 {...form.register("status")}
               >
                 <option value="">
@@ -127,7 +136,7 @@ export function AdminPricingFiltersForm({
               </select>
             </label>
 
-            <div className="flex flex-col justify-end gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-3 sm:col-span-2 lg:col-span-4">
               <label className="inline-flex min-h-6 items-center gap-2 text-xs font-medium text-foreground">
                 <input
                   type="checkbox"
@@ -159,9 +168,11 @@ export function AdminPricingFiltersForm({
             {Object.keys(form.formState.errors).length > 0 ? (
               <p
                 role="alert"
-                className="text-xs text-destructive sm:col-span-2 lg:col-span-5"
+                className="text-xs text-destructive sm:col-span-2 lg:col-span-4"
               >
-                {resolveAppMessage("pages.admin.pricing.filters.invalidFilters")}
+                {resolveAppMessage(
+                  "pages.admin.pricing.filters.invalidFilters",
+                )}
               </p>
             ) : null}
           </form>

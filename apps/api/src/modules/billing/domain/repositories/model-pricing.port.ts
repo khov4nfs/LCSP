@@ -232,6 +232,8 @@ export type CreateModelTariffSnapshotRepoInput = Omit<
   CreateModelTariffDraftRepoInput,
   "operationalAssumptions"
 > & {
+  // Explicit immediate mode uses the publication transaction clock while preserving replay fingerprint stability.
+  applyImmediately?: boolean;
   replacesAssignmentId?: string;
   effectiveFrom: Date;
   effectiveTo: Date | null;

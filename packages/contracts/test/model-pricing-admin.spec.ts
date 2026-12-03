@@ -382,7 +382,7 @@ describe("WP8 Phase B2 model pricing admin contracts", () => {
         }).success,
       ).toBe(true);
 
-      // debitMode: "ON" rejected
+      // Admin reporting/preview accepts the actual ON posture without authorizing debit.
       expect(
         previewModelPricingResponseSchema.safeParse({
           provider: "anthropic",
@@ -411,7 +411,7 @@ describe("WP8 Phase B2 model pricing admin contracts", () => {
           warnings: [],
           debitMode: MODEL_USAGE_DEBIT_MODES.ON,
         }).success,
-      ).toBe(false);
+      ).toBe(true);
     });
 
     it("validates publishModelTariffDraftSchema and rejects naive datetimes and effectiveTo <= effectiveFrom", () => {
@@ -647,16 +647,17 @@ describe("WP8 Phase B2 model pricing admin contracts", () => {
       };
 
       expect(
-        adminModelPricingOverviewResponseSchema.safeParse(validOverview).success,
+        adminModelPricingOverviewResponseSchema.safeParse(validOverview)
+          .success,
       ).toBe(true);
 
-      // debitMode: "ON" rejected
+      // Admin reporting/preview accepts the actual ON posture without authorizing debit.
       expect(
         adminModelPricingOverviewResponseSchema.safeParse({
           ...validOverview,
           debitMode: MODEL_USAGE_DEBIT_MODES.ON,
         }).success,
-      ).toBe(false);
+      ).toBe(true);
 
       // Unknown top-level key rejected
       expect(
@@ -689,7 +690,9 @@ describe("WP8 Phase B2 model pricing admin contracts", () => {
     });
 
     it("rejects leading-zero rate strings in nonNegativeMicrocreditIntegerStringSchema while accepting canonical '0' and positive integers", () => {
-      expect(nonNegativeMicrocreditIntegerStringSchema.safeParse("0").success).toBe(true);
+      expect(
+        nonNegativeMicrocreditIntegerStringSchema.safeParse("0").success,
+      ).toBe(true);
       expect(
         nonNegativeMicrocreditIntegerStringSchema.safeParse("3000000").success,
       ).toBe(true);
@@ -701,7 +704,8 @@ describe("WP8 Phase B2 model pricing admin contracts", () => {
         nonNegativeMicrocreditIntegerStringSchema.safeParse("01").success,
       ).toBe(false);
       expect(
-        nonNegativeMicrocreditIntegerStringSchema.safeParse("0003000000").success,
+        nonNegativeMicrocreditIntegerStringSchema.safeParse("0003000000")
+          .success,
       ).toBe(false);
       expect(
         nonNegativeMicrocreditIntegerStringSchema.safeParse("-1").success,

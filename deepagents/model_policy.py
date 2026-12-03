@@ -41,7 +41,7 @@ disable_langsmith_tracing_by_default()
 
 from anthropic_stream_usage import init_chat_model
 
-from model_routes_config import DUAL_PROTOCOL_PROVIDERS, DUAL_PROTOCOLS, PROTOCOLS, read_model_routes
+from model_routes_config import DUAL_PROTOCOL_PROVIDERS, DUAL_PROTOCOLS, PROTOCOLS, read_model_routes, parse_model_routes
 from provider_credentials import (
     apx_base_url,
     credential_init_kwargs,
@@ -119,6 +119,8 @@ class ResolvedModelConfig:
     model: str
     options: dict[str, Any] = field(default_factory=dict)
     fallback_route_ids: tuple[str, ...] = ()
+    # Provider credentials stay in memory and are excluded from repr and audit snapshots.
+    managed_transport: dict[str, Any] | None = field(default=None, repr=False, compare=False)
 
 
 @dataclass(frozen=True)
@@ -126,8 +128,19 @@ class ModelRoutes:
     routes: dict[str, dict[str, Any]]
     roles: dict[str, str]
     fallbacks: dict[str, tuple[str, ...]]
+    managed_transports: dict[str, dict[str, Any]] = field(default_factory=dict, repr=False)
 
     def config(self, route_id: str, role: str = "") -> ResolvedModelConfig:
+        """Business purpose: Pin model identity and managed transport for one agent role.
+        Business rules:
+        - Credentials are kept in a repr-hidden field, not in route options or policy snapshots.
+        Execution flow:
+        1. Resolve the route. 2. Copy its inference identity. 3. Bind the matching managed transport.
+        Failure cases:
+        - A route id missing from the validated map raises KeyError before model dispatch.
+        Side effects:
+        - Returns an in-memory configuration; performs no HTTP request or database write.
+        """
         route = self.routes[route_id]
         return ResolvedModelConfig(
             role=role,
@@ -137,6 +150,7 @@ class ModelRoutes:
             model=route["model"],
             options=route["options"],
             fallback_route_ids=self.fallbacks.get(route_id, ()),
+            managed_transport=self.managed_transports.get(route_id),
         )
 
 
@@ -236,7 +250,22 @@ def _load(path: Path) -> ModelRoutes:
 
 
 def load_model_routes() -> ModelRoutes:
-    """Validated route config of the active file, cached per resolved path; fails closed."""
+    """Business purpose: Resolve the active model authority without silently mixing Admin and file configuration.
+    Business rules:
+    - SERVER source must succeed through NestJS; YAML is used only by the explicit FILE bootstrap source.
+    Execution flow: 1. Check source. 2. Fetch managed configuration or validate the selected file.
+    Failure cases:
+    - An unsupported authority source or failed internal HTTP read raises RuntimeError without trying file or environment credentials.
+    Side effects:
+    - May read routing metadata and credentials from the authenticated internal API.
+    """
+    # Worker infrastructure selects the authority once; provider/model/key values themselves come from Admin.
+    source = os.getenv("AI_CONFIGURATION_SOURCE", "FILE").strip().upper()
+    if source == "SERVER":
+        from managed_ai_configuration import load_managed_model_routes
+        return load_managed_model_routes(tuple(_PROVIDERS))
+    if source != "FILE":
+        raise RuntimeError("Invalid AI configuration source")
     override = (os.environ.get(ROUTES_FILE_ENV) or "").strip()
     return _load(Path(override).resolve() if override else DEFAULT_ROUTES_FILE)
 
@@ -292,12 +321,20 @@ def _init_kwargs(config: ResolvedModelConfig) -> dict[str, object]:
 
 
 def build_model(config: ResolvedModelConfig):
-    """Build the chat model for one resolved route: adapter kwargs, options, credentials."""
+    """Business purpose: Construct a model with the credential and endpoint bound to its resolved route.
+    Business rules:
+    - A managed route never reads provider credentials from environment or token pools.
+    Execution flow: 1. Build inference options. 2. Apply pinned managed transport or explicit legacy credentials. 3. Attach safe route identity.
+    Failure cases:
+    - Invalid configuration propagates before provider dispatch.
+    Side effects:
+    - Creates SDK clients in memory; performs no inference or persistence.
+    """
     model = init_chat_model(
         f"{config.protocol}:{config.model}",
         **{
             **_init_kwargs(config),
-            **credential_init_kwargs(config.provider),
+            **(config.managed_transport if config.managed_transport is not None else credential_init_kwargs(config.provider)),
         },  # one merge: no duplicate-kwarg TypeError
     )
     return attach_model_route(model, config)

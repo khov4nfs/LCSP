@@ -7,7 +7,6 @@ import {
   TOKEN_BUCKET_POLICIES,
 } from "@lcsp/contracts/billing";
 import type { AppConfig } from "../../../../../config/config.types.js";
-import { BillingDomainError } from "../../../domain/billing.errors.js";
 import type { ModelPricingRepositoryPort } from "../../../domain/repositories/model-pricing.port.js";
 import { ModelPricingCalculatorService } from "../../shared/model-pricing-calculator.service.js";
 import { RuntimeModelAllowlistService } from "../../shared/runtime-model-allowlist.service.js";
@@ -222,8 +221,9 @@ fallbacks: {}
       calculator,
       makeConfig(MODEL_USAGE_DEBIT_MODES.ON),
     );
-    await expect(
-      handlerOn.execute(new GetModelPricingOverviewQuery({})),
-    ).rejects.toBeInstanceOf(BillingDomainError);
+    // ON is reported by read-only Admin queries; this does not authorize or execute a wallet debit.
+    expect(
+      (await handlerOn.execute(new GetModelPricingOverviewQuery({}))).debitMode,
+    ).toBe(MODEL_USAGE_DEBIT_MODES.ON);
   });
 });

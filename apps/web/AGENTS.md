@@ -120,3 +120,5 @@ export async function requestUpstreamApi(path: string, options: RequestInit) {
 - [ ] For PAT dialog changes, verify dismissal during step-up prevents a later write and a failed post-save read retries only the status read.
 - [ ] For nested Settings confirmation dialogs at narrow or enlarged text sizes, verify child content remains readable inside the scroll body and Escape restores focus to a mounted parent control.
 - [ ] For Admin dashboards, render real zero metrics and empty charts as zero/empty; never substitute fixture totals through truthy fallbacks. Match every displayed metric label to its persisted source.
+
+- For Admin provider-key forms, verify key fields and mutation variables clear after successful save; existing keys are never read back, and blank optional agent roles inherit the required default.

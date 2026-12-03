@@ -4,6 +4,7 @@ import {
   MODEL_USAGE_DEBIT_MODES,
   PRICING_ASSIGNMENT_STATUSES,
   TOKEN_BUCKET_POLICIES,
+  type ModelUsageDebitMode,
   type CustomerTariffDraftStatus,
   type ModelPricingScope,
   type PricingAssignmentStatus,
@@ -84,9 +85,34 @@ export const TOKEN_BUCKET_POLICY_LABEL_KEYS: Record<
 };
 
 export const PRICING_DEBIT_MODE_LABEL_KEYS = {
+  [MODEL_USAGE_DEBIT_MODES.ON]: "pages.admin.pricing.debitModeValues.ON",
   [MODEL_USAGE_DEBIT_MODES.OFF]: "pages.admin.pricing.debitModeValues.OFF",
-  [MODEL_USAGE_DEBIT_MODES.SHADOW]: "pages.admin.pricing.debitModeValues.SHADOW",
-} as const satisfies Record<
-  typeof MODEL_USAGE_DEBIT_MODES.OFF | typeof MODEL_USAGE_DEBIT_MODES.SHADOW,
-  MessageKey
->;
+  [MODEL_USAGE_DEBIT_MODES.SHADOW]:
+    "pages.admin.pricing.debitModeValues.SHADOW",
+} as const satisfies Record<ModelUsageDebitMode, MessageKey>;
+
+// UI-only navigation keeps the large read-only tables accessible without stacking them vertically.
+export const PRICING_VIEW_IDS = {
+  coverage: "COVERAGE",
+  assignments: "ASSIGNMENTS",
+  snapshots: "SNAPSHOTS",
+  models: "MODELS",
+} as const;
+export const PRICING_VIEW_OPTIONS = [
+  {
+    value: PRICING_VIEW_IDS.coverage,
+    label: "pages.admin.pricing.navigation.coverage",
+  },
+  {
+    value: PRICING_VIEW_IDS.assignments,
+    label: "pages.admin.pricing.navigation.assignments",
+  },
+  {
+    value: PRICING_VIEW_IDS.snapshots,
+    label: "pages.admin.pricing.navigation.snapshots",
+  },
+  {
+    value: PRICING_VIEW_IDS.models,
+    label: "pages.admin.pricing.navigation.models",
+  },
+] as const satisfies readonly { value: string; label: MessageKey }[];

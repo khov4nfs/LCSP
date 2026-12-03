@@ -323,7 +323,8 @@ export class PrismaModelPricingRepository implements ModelPricingRepositoryPort 
       actorId,
       correlationId,
       idempotencyKey,
-      effectiveFrom,
+      effectiveFrom: requestedEffectiveFrom,
+      applyImmediately,
       effectiveTo,
       auditReason,
       replacesAssignmentId,
@@ -334,7 +335,10 @@ export class PrismaModelPricingRepository implements ModelPricingRepositoryPort 
         JSON.stringify(
           {
             price,
-            effectiveFrom: effectiveFrom.toISOString(),
+            ...(applyImmediately ? { applyImmediately: true } : {}),
+            effectiveFrom: applyImmediately
+              ? null
+              : requestedEffectiveFrom.toISOString(),
             effectiveTo: effectiveTo?.toISOString() ?? null,
             auditReason,
             actorId,
@@ -348,6 +352,10 @@ export class PrismaModelPricingRepository implements ModelPricingRepositoryPort 
     return this.runTxWithRetry(async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('direct-model-tariff'), hashtext(${idempotencyKey}))`;
       const dbUtcNow = await this.readDbUtcNow(tx);
+      // This timestamp is transaction-authoritative; a UI “apply now” cannot become retroactive during network latency.
+      const effectiveFrom = applyImmediately
+        ? dbUtcNow
+        : requestedEffectiveFrom;
       const existing = await tx.customerModelTariffSnapshot.findUnique({
         where: { idempotencyKey },
       });

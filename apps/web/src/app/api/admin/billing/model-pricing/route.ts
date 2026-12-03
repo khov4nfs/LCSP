@@ -22,7 +22,7 @@ import { upstreamRequest } from "@/lib/server/upstream-request";
  *   authoritative for Admin RBAC verification.
  * - Blank query parameters are omitted before validation, unknown or malformed filter parameters
  *   fail closed with HTTP 400, and upstream responses must strictly match
- *   `adminModelPricingOverviewResponseSchema` (forbidding `debitMode: "ON"`).
+ *   `adminModelPricingOverviewResponseSchema` (including the configured OFF, SHADOW or ON posture).
  *
  * Execution flow:
  * 1. Extract or generate an `x-correlation-id` header for distributed traceability.
@@ -34,7 +34,7 @@ import { upstreamRequest } from "@/lib/server/upstream-request";
  * Failure cases:
  * - Missing session cookie returns HTTP 401 (`AUTH_SESSION_INVALID`) without calling upstream.
  * - Invalid or unknown query parameters return HTTP 400 (`BILLING_VALIDATION_FAILED`) with `correlationId`.
- * - Upstream errors propagate their RFC 7807 problem envelope; schema mismatches or `debitMode: "ON"`
+ * - Upstream errors propagate their RFC 7807 problem envelope; schema mismatches or malformed posture
  *   fail closed with HTTP 502 (`UPSTREAM_RESPONSE_INVALID`).
  *
  * Side effects:

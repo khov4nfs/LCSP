@@ -172,6 +172,8 @@ const targets = {
     oneshot: true,
   },
   api: {
+    // Only NestJS is allowed to receive the AI credential encryption master.
+    keepAiEncryptionKey: true,
     cwd: repoRoot,
     cmd: "pnpm",
     args: ["--dir", "apps/api", "start:dev"],
@@ -181,6 +183,7 @@ const targets = {
     healthPort: Number(rootEnv.PORT ?? process.env.PORT ?? "3000"),
   },
   api_docker_workers: {
+    keepAiEncryptionKey: true,
     cwd: repoRoot,
     cmd: "pnpm",
     args: ["--dir", "apps/api", "start:dev"],
@@ -760,7 +763,7 @@ function spawnTarget(target) {
  * Failure cases:
  * - Disabled compatibility or other platforms leave NODE_OPTIONS unchanged.
  * Side effects:
- * - Returns a new environment object without mutating process.env or launching a process.
+ * - Returns a new environment object without mutating process.env or launching a process; strips the AI encryption master from worker targets.
  */
 function buildSpawnEnv(target) {
   const env = Object.fromEntries(
@@ -768,9 +771,13 @@ function buildSpawnEnv(target) {
       ([, value]) => value !== undefined && value !== null,
     ),
   );
+  // Browser tooling and workers do not decrypt the database credential envelopes.
+  if (!target.keepAiEncryptionKey) delete env.AI_CONFIGURATION_ENCRYPTION_KEY;
   hardenLangSmithEnv(env);
 
   if (target.scrubVirtualEnv) {
+    // The provider-key encryption master belongs to NestJS, never the worker environment.
+    delete env.AI_CONFIGURATION_ENCRYPTION_KEY;
     const virtualEnv = env.VIRTUAL_ENV;
     delete env.VIRTUAL_ENV;
 
@@ -925,6 +932,8 @@ function dockerWorkerEnv() {
     ? ["LLM_PROVIDER_TIMEOUT_SECONDS"]
     : [];
   const selectedKeys = [
+    // Workers select the Admin authority without receiving provider keys through launcher configuration.
+    "AI_CONFIGURATION_SOURCE",
     "LOG_LEVEL",
     "NODE_ENV",
     "ORCHESTRATION_DEBUG",

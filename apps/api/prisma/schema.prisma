@@ -3285,3 +3285,11 @@ model RuleSetPreparationScopeReview {
   @@id([preparationRunId,inventoryRevision])
   @@index([legalSourceVersionId,state])
 }
+
+// Admin-owned model routing and encrypted provider credentials; not a financial record.
+model AiConfiguration {
+  id String @id
+  version Int @default(1)
+  data Json
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+}

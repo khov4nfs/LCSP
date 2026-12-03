@@ -217,3 +217,16 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Context / Symptom**: Removing the last dedicated tool-causation table must preserve physical origin lookup across worker replacement, retry and response cleanup.
 - **Root Cause**: Ciphertext artifacts have a shorter lifetime than provenance; a naive array append also loses the old table's uniqueness guarantee or overwrites concurrent batches.
 - **Resolution & Invariant**: Keep identifier-only emittedToolCallIds on the bound admission, merge union/distinct atomically under the exact admission/invocation/run predicate, and keep financial state/version unchanged. Lookup must remain run-scoped and return null for reused IDs across physical invocations. Preserve the independently immutable receipt tool-call evidence. Archive old row identities before drop; verify concurrent append/replay, empty batches, scope rejection, ciphertext TTL cleanup and cross-process HTTP recovery without local SQLite or provider redispatch.
+
+## 2026-12-03 — Admin AI configuration and default-role form binding
+
+- **Context / Symptom**: The new Admin AI form failed validation in Chrome when optional agent-role selectors were left blank; Admin price reads also rejected an already configured ON environment.
+- **Root Cause**: Empty select values were treated as model ids, and Phase B2 read-only posture restrictions survived into the management UI.
+- **Resolution & Invariant**: Normalize only blank optional role mappings to inheritance, then run the same shared validation requiring a valid default model. Read/preview schemas may report ON without granting debit authority. Provider keys remain encrypted, excluded from public views and raw HTTP traces; managed routes cannot fall back to environment credential pools.
+- **Verification**: Permanent shared-form regression test, Chrome desktop/mobile save/key-clear checks, dedicated-Postgres Admin/worker authorization and ciphertext assertions, plus ON read reproducer. Start the API before SERVER-mode workers so initial model loading can read configuration. Validate transport keywords against the installed SDK: current Gemini uses base_url, not deprecated client_options; keep its endpoint-binding reproducer and reuse NO_SDK_RETRY_MAX_RETRIES (Gemini attempts=1; OpenAI/Anthropic retries=0). Native-client identity tests must cover all offered protocols.
+
+### [2026-12-04] [WEB/PRICING-LAYOUT] Keep Pricing Tasks Separate From the Overview
+- **Context / Symptom**: The Admin pricing page stacked a full creation form, filters and four large tables; mixed select/input heights produced uneven field baselines.
+- **Root Cause**: Secondary workflows were always expanded and labels used inconsistent block/grid sizing.
+- **Resolution & Invariant**: Open creation only through an accessible dialog; expose one active pricing table through keyboard-accessible shared tabs. Keep the immutable history, exact conversion and failed-submit input retention unchanged. Use matching control heights and grid labels; allow table-local horizontal scroll without page overflow.
+- **Verification**: Preserve the production-page RED/GREEN reproducer; browser-check desktop/mobile panel visibility, keyboard tabs, uniform field geometry and failed-submit retention with isolated HTTP fixtures.

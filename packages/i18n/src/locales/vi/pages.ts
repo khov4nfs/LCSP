@@ -1316,8 +1316,7 @@ export const viPages = {
           "Không ghi nhận được mức sử dụng, nên lượt chạy đã dừng để tránh tính phí sai.",
         PLATFORM_INTEGRITY_ERROR:
           "Dữ liệu đã lưu không qua được kiểm tra toàn vẹn.",
-        CHECKPOINT_NOT_AUTHORIZED:
-          "Không tiếp tục được từ điểm lưu trước đó.",
+        CHECKPOINT_NOT_AUTHORIZED: "Không tiếp tục được từ điểm lưu trước đó.",
         CAPACITY_UNAVAILABLE: "Hệ thống đang hết năng lực xử lý.",
         INTERNAL_ERROR: "Đã xảy ra lỗi nội bộ.",
       },
@@ -3210,7 +3209,8 @@ export const viPages = {
         connect: "Liên kết",
         connected: "Đã liên kết",
         notConnected: "Chưa liên kết",
-        notLinkedHint: "Chưa liên kết · Liên kết danh tính Google hiện có của bạn",
+        notLinkedHint:
+          "Chưa liên kết · Liên kết danh tính Google hiện có của bạn",
         linkGoogleAccount: "Liên kết tài khoản Google",
         connecting: "Đang liên kết tài khoản…",
         linkedOn: "Đã liên kết vào {date}",
@@ -3416,8 +3416,7 @@ export const viPages = {
         copyPaymentCode: "Sao chép mã",
         transferExactAmountNotice:
           "Chuyển đúng số tiền với mã tham chiếu này; trạng thái được xác minh bởi SePay.",
-        awaitingConfirmationNotice:
-          "Đang chờ xác nhận · đơn hàng minh họa",
+        awaitingConfirmationNotice: "Đang chờ xác nhận · đơn hàng minh họa",
         checkPaymentStatus: "Kiểm tra trạng thái thanh toán",
         checkingPaymentStatus: "Đang kiểm tra trạng thái...",
         pendingPaymentHint:
@@ -4242,15 +4241,18 @@ export const viPages = {
     activeActionDuty: "Phải thực hiện",
     activeActionProhibition: "Không được",
     activeActionPermission: "Được phép",
-    activeActionUnavailable: "Chưa có nội dung hành động dễ đọc cho quy tắc này.",
+    activeActionUnavailable:
+      "Chưa có nội dung hành động dễ đọc cho quy tắc này.",
     activeRulesTitle: "Quy tắc đang hoạt động",
-    activeRulesDescription: "Các quy tắc đánh giá đã được kích hoạt cho văn bản này.",
+    activeRulesDescription:
+      "Các quy tắc đánh giá đã được kích hoạt cho văn bản này.",
     activeRulesEmpty: "Văn bản này chưa có quy tắc đánh giá đang hoạt động.",
     activeRulesUnavailable: "Không thể xác minh các quy tắc đang hoạt động.",
     activeRulesCount: "Quy tắc đánh giá đang hoạt động",
     buildRulesTab: "Tạo quy tắc",
     resultsTab: "Kết quả",
-    resultsDescription: "Đối chiếu điều khoản pháp luật và kết quả quy tắc đã kiểm định.",
+    resultsDescription:
+      "Đối chiếu điều khoản pháp luật và kết quả quy tắc đã kiểm định.",
     resultsEmpty: "Chưa có kết quả đã chuẩn bị trong danh mục này.",
     catalogLabel: "Danh mục",
     versionDetails: "Chi tiết phiên bản",
@@ -5048,22 +5050,82 @@ export const viPages = {
         CLOSED: "Đã đóng",
       },
     },
+    // AI management copy is shared by the settings and pricing forms.
+    aiConfiguration: {
+      applyNow: "Áp dụng ngay (theo giờ database)",
+      check: "Kiểm tra kết nối đã lưu (không gọi model)",
+      checkOk: "Kết nối xác thực thành công",
+      checkFailed:
+        "Kiểm tra thất bại hoặc provider không hỗ trợ danh sách model",
+
+      title: "Cấu hình AI",
+      description:
+        "Quản lý kết nối provider, model và phân công agent. Key được mã hóa và không đọc lại được.",
+      connections: "Kết nối provider",
+      models: "Model",
+      roles: "Model cho agent",
+      addConnection: "Thêm kết nối",
+      addModel: "Thêm model",
+      save: "Lưu cấu hình",
+      saved: "Đã lưu cấu hình",
+      error:
+        "Không thể lưu. Kiểm tra trường bắt buộc, phiên bản và khóa mã hóa trên server.",
+      loading: "Đang tải cấu hình…",
+      reload: "Tải lại",
+      name: "Tên",
+      id: "Mã định danh",
+      protocol: "Giao thức API",
+      baseUrl: "Endpoint HTTPS",
+      apiKey: "API key (để trống để giữ key đã lưu)",
+      keyPresent: "Đã có key",
+      enabled: "Bật",
+      connection: "Kết nối provider",
+      model: "Model ID chính xác",
+      context: "Token context window",
+      output: "Token output tối đa",
+      streaming: "Streaming",
+      remove: "Xóa",
+      choose: "Chọn…",
+      priceTitle: "Tạo hoặc thay giá model",
+      priceHint:
+        "Giá bên dưới là credits cho 1 triệu token. Không dùng dấu phân tách hàng nghìn; dùng dấu chấm cho phần thập phân (104940 hoặc 0.5). Lưu tạo phiên bản giá mới, không đổi model của agent.",
+      inputPrice: "Giá input",
+      outputPrice: "Giá output",
+      cachePrice: "Giá cache read (trống = không hỗ trợ)",
+      cacheWritePrice: "Giá cache write (trống = không hỗ trợ)",
+      reasoningPrice: "Giá reasoning riêng (trống = đã gồm trong output)",
+      effectiveFrom: "Hiệu lực từ (giờ địa phương)",
+      replaces: "Assignment cần thay (ID, không bắt buộc)",
+      reason: "Lý do",
+      savePrice: "Lưu giá mới",
+      prices: "Xem lịch sử giá",
+      settings: "Quản lý model và key AI",
+      priceSaved: "Đã lưu giá mới",
+      priceError:
+        "Không thể lưu giá. Kiểm tra thời điểm hiệu lực và assignment chồng lấn.",
+      defaultRole: "Model mặc định",
+      roleHint:
+        "Role chưa chọn dùng model mặc định. Không chọn được kết nối/model đã tắt.",
+      validation: "Vui lòng kiểm tra trường bắt buộc và các liên kết model.",
+    },
     pricing: {
+      navigation: { createPrice: "Thêm giá mới", coverage: "Giá hiện tại", assignments: "Kỳ hiệu lực", snapshots: "Lịch sử giá", models: "Model" },
       title: "Bảng giá mô hình",
       description:
-        "Chế độ chỉ đọc để kiểm tra độ phủ biểu giá hiệu lực, phân công theo lịch và đã thay thế, bản nháp có thể chỉnh sửa và bản chụp bất biến đã xuất bản.",
+        "Quản lý giá model, xem độ phủ giá hiệu lực, lịch áp dụng và lịch sử bất biến.",
       loading: "Đang tải chính sách bảng giá mô hình…",
       errorTitle: "Không thể tải bảng giá mô hình",
       errorDescription:
         "Không thể tải chính sách bảng giá mô hình từ dịch vụ thanh toán. Hệ thống không tự tổng hợp mức giá dự phòng.",
       retry: "Thử lại",
       refresh: "Làm mới",
-      readOnlyBadge: "Chỉ đọc",
+      readOnlyBadge: "Lịch sử giá bất biến",
       readOnlyNotice:
-        "Giao diện quản trị giai đoạn B2 chỉ hỗ trợ xem. Việc tạo bản nháp, cập nhật, xuất bản và thay thế phân công được thực hiện qua Admin API.",
+        "Dùng form để tạo hoặc thay giá. Nội dung snapshot giá đã lưu không bị ghi đè.",
       postureBannerAria: "Trạng thái khấu trừ sử dụng mô hình và mốc UTC",
       debitModeLabel: "MODEL_USAGE_DEBIT",
       debitModeValues: {
+        ON: "ON — Đang bật khấu trừ ví",
         OFF: "OFF — Tắt khấu trừ ví trực tiếp",
         SHADOW: "SHADOW — Chỉ tính toán đối chiếu ngầm",
       },
@@ -5325,7 +5387,8 @@ export const viPages = {
       detailStepEvidence: "Bằng chứng trong mã nguồn đã liên kết",
       detailExcerptLabel: "{source} · trích đoạn",
       detailExcerptUnavailable: "Chưa có nguyên văn pháp lý cho yêu cầu này.",
-      detailNoEvidence: "Chưa có bằng chứng mã nguồn nào được liên kết với kết quả này.",
+      detailNoEvidence:
+        "Chưa có bằng chứng mã nguồn nào được liên kết với kết quả này.",
       detailViewSource: "Xem nguồn ›",
       viewEvidence: "Xem bằng chứng",
       openLegalSource: "Mở nguồn pháp lý",
@@ -5351,10 +5414,13 @@ export const viPages = {
     },
     requests: {
       listTitle: "Yêu cầu thông tin",
-      openCountOne: "{count} yêu cầu đang mở · liên kết với một nghĩa vụ pháp lý",
-      openCountMany: "{count} yêu cầu đang mở · liên kết với các nghĩa vụ pháp lý",
+      openCountOne:
+        "{count} yêu cầu đang mở · liên kết với một nghĩa vụ pháp lý",
+      openCountMany:
+        "{count} yêu cầu đang mở · liên kết với các nghĩa vụ pháp lý",
       howUsedTitle: "Cách sử dụng yêu cầu",
-      howUsedBody: "Một câu hỏi đang mở không phải là kết luận tuân thủ. Câu trả lời của bạn được gắn với quy tắc bị ảnh hưởng.",
+      howUsedBody:
+        "Một câu hỏi đang mở không phải là kết luận tuân thủ. Câu trả lời của bạn được gắn với quy tắc bị ảnh hưởng.",
       noCompleted: "Chưa có câu trả lời nào hoàn tất trong đánh giá này.",
       completedCount: "{count} câu trả lời đã hoàn tất trong đánh giá này.",
       requiredTitle: "Cần bổ sung thông tin",
@@ -5421,24 +5487,33 @@ export const viPages = {
       runStateComplete: "Hoàn tất",
       runStateAttention: "Cần xử lý",
       runStateWaiting: "Đang chờ thông tin của bạn",
-      runDetailRunning: "Có thể mở các kết quả đã hoàn tất ngay bây giờ trong khi các quy tắc còn lại tiếp tục chạy.",
-      runDetailPaused: "Tiến trình đã được lưu. Hãy tiếp tục đánh giá để hoàn tất các quy tắc còn lại.",
+      runDetailRunning:
+        "Có thể mở các kết quả đã hoàn tất ngay bây giờ trong khi các quy tắc còn lại tiếp tục chạy.",
+      runDetailPaused:
+        "Tiến trình đã được lưu. Hãy tiếp tục đánh giá để hoàn tất các quy tắc còn lại.",
       runDetailComplete: "Mọi quy tắc đã chọn đều có kết quả.",
-      runDetailAttention: "Một số quy tắc chưa hoàn tất. Các kết quả đã xong vẫn khả dụng; hãy thử lại các quy tắc còn lại.",
-      runDetailWaiting: "Một số quy tắc cần thêm thông tin từ bạn trước khi hoàn tất.",
+      runDetailAttention:
+        "Một số quy tắc chưa hoàn tất. Các kết quả đã xong vẫn khả dụng; hãy thử lại các quy tắc còn lại.",
+      runDetailWaiting:
+        "Một số quy tắc cần thêm thông tin từ bạn trước khi hoàn tất.",
       currentRunTitle: "Lượt chạy hiện tại",
       currentRunLabel: "Lượt chạy hiện tại",
       otherRulesRetained: "Các quy tắc khác giữ nguyên kết quả hiện có.",
       nextTitleRunning: "Kết quả xuất hiện khi từng đánh giá hoàn tất",
-      nextBodyRunning: "Mở một kết quả đã hoàn tất để đối chiếu yêu cầu pháp lý gốc, bằng chứng và lập luận. Các đánh giá và quy tắc khác không bị ảnh hưởng.",
+      nextBodyRunning:
+        "Mở một kết quả đã hoàn tất để đối chiếu yêu cầu pháp lý gốc, bằng chứng và lập luận. Các đánh giá và quy tắc khác không bị ảnh hưởng.",
       nextTitlePaused: "Tiếp tục từ nơi bạn đã dừng",
-      nextBodyPaused: "Các kết quả đã hoàn tất vẫn khả dụng. Tiếp tục sẽ chạy tiếp cùng đánh giá này từ tiến trình đã lưu.",
+      nextBodyPaused:
+        "Các kết quả đã hoàn tất vẫn khả dụng. Tiếp tục sẽ chạy tiếp cùng đánh giá này từ tiến trình đã lưu.",
       nextTitleAttention: "Một số quy tắc cần thử lại",
-      nextBodyAttention: "Các kết quả đã xong vẫn khả dụng. Hãy thử lại các quy tắc chưa hoàn tất; các đánh giá và quy tắc khác không bị ảnh hưởng.",
+      nextBodyAttention:
+        "Các kết quả đã xong vẫn khả dụng. Hãy thử lại các quy tắc chưa hoàn tất; các đánh giá và quy tắc khác không bị ảnh hưởng.",
       nextTitleWaiting: "Cần thông tin từ bạn",
-      nextBodyWaiting: "Hãy trả lời các câu hỏi đang mở để các quy tắc đang chờ có thể hoàn tất. Các kết quả đã xong vẫn khả dụng.",
+      nextBodyWaiting:
+        "Hãy trả lời các câu hỏi đang mở để các quy tắc đang chờ có thể hoàn tất. Các kết quả đã xong vẫn khả dụng.",
       nextTitleDone: "Các đánh giá đã hoàn tất",
-      nextBodyDone: "Mở bất kỳ kết quả nào để đối chiếu yêu cầu pháp lý gốc, bằng chứng và lập luận. Các đánh giá và quy tắc khác không bị ảnh hưởng.",
+      nextBodyDone:
+        "Mở bất kỳ kết quả nào để đối chiếu yêu cầu pháp lý gốc, bằng chứng và lập luận. Các đánh giá và quy tắc khác không bị ảnh hưởng.",
       backToFindings: "Quay lại kết luận",
       selectRules: "Chọn quy tắc",
       viewInterimReport: "Xem báo cáo tạm thời",
@@ -5449,7 +5524,8 @@ export const viPages = {
       previousNonCompliant: "Không tuân thủ",
       previousNeedsInformation: "Cần thông tin",
       previousNotRequested: "Chưa yêu cầu",
-      nonCompliantSelectedHint: "Đã chọn {count} quy tắc trước đó không tuân thủ để đánh giá lại.",
+      nonCompliantSelectedHint:
+        "Đã chọn {count} quy tắc trước đó không tuân thủ để đánh giá lại.",
       runStatusReady: "Sẵn sàng",
       runStatusRunning: "Đang chạy",
       runStatusQueued: "Đang chờ",

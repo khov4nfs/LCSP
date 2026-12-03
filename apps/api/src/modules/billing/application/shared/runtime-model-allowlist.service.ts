@@ -1,3 +1,4 @@
+import { AiConfigurationService } from "../../../ai-configuration/ai-configuration.service.js";
 import { Injectable, Optional } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { existsSync, readFileSync } from "node:fs";
@@ -33,6 +34,7 @@ export class RuntimeModelAllowlistService {
     @Optional()
     private readonly configService?: ConfigService<AppConfig, true>,
     @Optional() private readonly options?: RuntimeModelAllowlistOptions,
+    @Optional() private readonly aiConfiguration?: AiConfigurationService,
   ) {}
 
   /**
@@ -164,6 +166,29 @@ export class RuntimeModelAllowlistService {
       return this.cachedRoutes;
     }
 
+    // Once Admin configuration exists it replaces YAML; disabled or malformed routes cannot fall back.
+    const managed = this.aiConfiguration?.routes();
+    if (managed) {
+      const entries = Object.entries(managed.routes).map(
+        ([routeId, route]) => ({
+          routeId,
+          provider: route.provider,
+          protocol: route.protocol,
+          model: route.model,
+        }),
+      );
+      return {
+        entries,
+        allowlistedModels: [...new Set(entries.map((entry) => entry.model))],
+        roles: managed.roles,
+        fallbacks: {},
+      };
+    }
+
+    // SERVER mode without a managed record is unconfigured, not permission to resurrect a YAML model.
+    if (this.aiConfiguration && process.env.AI_CONFIGURATION_SOURCE?.trim().toUpperCase() === "SERVER") {
+      return {entries:[],allowlistedModels:[],roles:{},fallbacks:{}};
+    }
     const resolvedPath = this.resolveRoutesFilePath();
     if (this.cachedSourceKey === resolvedPath && this.cachedRoutes) {
       return this.cachedRoutes;

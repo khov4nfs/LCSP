@@ -528,10 +528,7 @@ export const previewModelPricingResponseSchema = z.strictObject({
   effectiveRates: modelTariffRateScheduleViewSchema,
   warnings: z.array(z.string()),
   // Invariant: `debitMode` strictly forbids `"ON"` while MODEL_USAGE_DEBIT=OFF is enforced.
-  debitMode: z.enum([
-    MODEL_USAGE_DEBIT_MODES.OFF,
-    MODEL_USAGE_DEBIT_MODES.SHADOW,
-  ]),
+  debitMode: z.enum(MODEL_USAGE_DEBIT_MODES),
 });
 
 export type PreviewModelPricingResponse = z.infer<
@@ -740,11 +737,8 @@ export type AdminModelPricingOverviewQuery = z.infer<
 
 /** Read-only Admin Model Pricing overview payload shared by NestJS API and Next.js BFF. */
 export const adminModelPricingOverviewResponseSchema = z.strictObject({
-  // Invariant: `debitMode` rejects `ON` across API and BFF while MODEL_USAGE_DEBIT=OFF holds.
-  debitMode: z.enum([
-    MODEL_USAGE_DEBIT_MODES.OFF,
-    MODEL_USAGE_DEBIT_MODES.SHADOW,
-  ]),
+  // Reporting the active mode does not grant debit authority; Admin reads/preview work in every configured mode.
+  debitMode: z.enum(MODEL_USAGE_DEBIT_MODES),
   dbUtcNow: isoUtcDateTimeSchema,
   allowlistedModels: z.array(modelPricingAllowlistedModelViewSchema),
   coverage: z.array(modelPricingCoverageRowSchema),
@@ -758,14 +752,25 @@ export type AdminModelPricingOverviewResponse = z.infer<
 >;
 
 // Direct pricing reuses the same scope/rate checks; callers no longer need a draft ID or client-generated fingerprint.
-export const createModelTariffSnapshotSchema = z.strictObject({
-  ...createModelTariffDraftSchema.shape,
-  replacesAssignmentId: nonEmptyText.max(200).optional(),
-  idempotencyKey: nonEmptyText.max(200),
-  auditReason: nonEmptyText.max(500),
-  effectiveFrom: isoUtcDateTimeSchema,
-  effectiveTo: isoUtcDateTimeSchema.nullable().optional(),
-}).omit({operationalAssumptions: true}).superRefine(validateDraftRatesAndScope).superRefine(validateUtcEffectiveInterval);
-export type CreateModelTariffSnapshotInput = z.infer<typeof createModelTariffSnapshotSchema>;
-export const createModelTariffSnapshotResponseSchema = publishModelTariffDraftResponseSchema.omit({draft: true});
-export type CreateModelTariffSnapshotResponse = z.infer<typeof createModelTariffSnapshotResponseSchema>;
+export const createModelTariffSnapshotSchema = z
+  .strictObject({
+    // Immediate activation is resolved by the transaction DB clock, never by a browser timestamp.
+    applyImmediately: z.boolean().optional(),
+    ...createModelTariffDraftSchema.shape,
+    replacesAssignmentId: nonEmptyText.max(200).optional(),
+    idempotencyKey: nonEmptyText.max(200),
+    auditReason: nonEmptyText.max(500),
+    effectiveFrom: isoUtcDateTimeSchema,
+    effectiveTo: isoUtcDateTimeSchema.nullable().optional(),
+  })
+  .omit({ operationalAssumptions: true })
+  .superRefine(validateDraftRatesAndScope)
+  .superRefine(validateUtcEffectiveInterval);
+export type CreateModelTariffSnapshotInput = z.infer<
+  typeof createModelTariffSnapshotSchema
+>;
+export const createModelTariffSnapshotResponseSchema =
+  publishModelTariffDraftResponseSchema.omit({ draft: true });
+export type CreateModelTariffSnapshotResponse = z.infer<
+  typeof createModelTariffSnapshotResponseSchema
+>;

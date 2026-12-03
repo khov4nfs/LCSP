@@ -802,8 +802,7 @@ export const enPages = {
       resumeRun: "Resume run",
       cancelRun: "Cancel run",
       actionsColumn: "Action",
-      countsSummary:
-        "{completed} / {total} units reviewed · {blocked} blocked",
+      countsSummary: "{completed} / {total} units reviewed · {blocked} blocked",
       noActiveRecoveryNeeded:
         "This terminal run requires no recovery action. Open Source Analysis or Generated Catalog to inspect persisted outputs.",
       authorityNotice:
@@ -863,7 +862,8 @@ export const enPages = {
           "Historical versions with zero Assessment Rules are not eligible for reactivation.",
         staleReviewContext:
           "Server version state changed after this dialog opened. Refresh review to re-pin the current active and target versions.",
-        generic: "Reactivation failed. Refresh and verify server preconditions.",
+        generic:
+          "Reactivation failed. Refresh and verify server preconditions.",
       },
     },
   },
@@ -1302,14 +1302,16 @@ export const enPages = {
           "The repository snapshot is not available.",
       },
       failureReasons: {
-        MODEL_PROVIDER_UNAVAILABLE: "The AI model service could not be reached.",
+        MODEL_PROVIDER_UNAVAILABLE:
+          "The AI model service could not be reached.",
         MODEL_CALL_FAILED: "An AI model call did not succeed.",
         REPOSITORY_INDEX_FAILED: "The repository could not be indexed.",
         REPOSITORY_SANDBOX_UNAVAILABLE:
           "The repository reading environment could not start.",
         USAGE_RECORDING_FAILED:
           "Usage could not be recorded, so the run stopped to avoid incorrect billing.",
-        PLATFORM_INTEGRITY_ERROR: "Stored data did not pass an integrity check.",
+        PLATFORM_INTEGRITY_ERROR:
+          "Stored data did not pass an integrity check.",
         CHECKPOINT_NOT_AUTHORIZED:
           "The run could not continue from its previous checkpoint.",
         CAPACITY_UNAVAILABLE: "The system is out of processing capacity.",
@@ -4225,7 +4227,8 @@ export const enPages = {
     activeRulesCount: "Active assessment rules",
     buildRulesTab: "Build rules",
     resultsTab: "Results",
-    resultsDescription: "Review prepared legal rules and their validated outputs together.",
+    resultsDescription:
+      "Review prepared legal rules and their validated outputs together.",
     resultsEmpty: "No prepared results in this catalog.",
     catalogLabel: "Catalog",
     versionDetails: "Version details",
@@ -4872,8 +4875,7 @@ export const enPages = {
         reasonHint:
           "Recorded with your account and the old and new values (8 to 500 characters).",
         review: "Review change",
-        capacityInvalid:
-          "Enter a whole number within the allowed range.",
+        capacityInvalid: "Enter a whole number within the allowed range.",
         capacityUnchanged: "Enter a value different from the current capacity.",
         reasonTooShort: "Describe the reason in at least 8 characters.",
         reasonTooLong: "Keep the reason within 500 characters.",
@@ -4892,8 +4894,7 @@ export const enPages = {
       recorded: {
         title: "Capacity change recorded",
         body: "Capacity {previous} to {next}; active reservations {active}.",
-        history:
-          "History records previous value, new value, actor and reason.",
+        history: "History records previous value, new value, actor and reason.",
         back: "Back to capacity",
       },
       reservations: {
@@ -4942,8 +4943,7 @@ export const enPages = {
         refresh: "Load latest values",
       },
       errors: {
-        unauthorized:
-          "You are not authorized to change processing capacity.",
+        unauthorized: "You are not authorized to change processing capacity.",
         invalid:
           "The change was rejected as invalid. Check the value and reason, then try again.",
         generic: "The capacity change was not recorded. Try again.",
@@ -4959,8 +4959,7 @@ export const enPages = {
         maintainExposure: "Maintain exposure",
         flagIntegrityReview: "Flag integrity review",
         escalate: "Escalate",
-        confirmNoUsage:
-          "Confirm no usage (manual decision)",
+        confirmNoUsage: "Confirm no usage (manual decision)",
         auditRationale: "Audit rationale (at least 10 characters)",
         artifactId: "Verified provider artifact ID",
         submit: "Submit manual decision",
@@ -5027,22 +5026,81 @@ export const enPages = {
         CLOSED: "Closed",
       },
     },
+    // AI management copy is shared by the settings and pricing forms.
+    aiConfiguration: {
+      applyNow: "Apply immediately (database time)",
+      check: "Check saved connection (no model call)",
+      checkOk: "Connection authenticated",
+      checkFailed: "Check failed or models-list endpoint unsupported",
+
+      title: "AI configuration",
+      description:
+        "Manage provider connections, models and agent assignments. Keys are encrypted and cannot be read back.",
+      connections: "Provider connections",
+      models: "Models",
+      roles: "Agent models",
+      addConnection: "Add connection",
+      addModel: "Add model",
+      save: "Save configuration",
+      saved: "Configuration saved",
+      error:
+        "Unable to save. Check required fields, current version and server encryption setup.",
+      loading: "Loading configuration…",
+      reload: "Reload",
+      name: "Name",
+      id: "Identifier",
+      protocol: "API protocol",
+      baseUrl: "HTTPS endpoint",
+      apiKey: "API key (leave empty to keep existing key)",
+      keyPresent: "Key configured",
+      enabled: "Enabled",
+      connection: "Provider connection",
+      model: "Exact model ID",
+      context: "Context window tokens",
+      output: "Maximum output tokens",
+      streaming: "Streaming",
+      remove: "Remove",
+      choose: "Select…",
+      priceTitle: "Create or replace model price",
+      priceHint:
+        "Rates below are credits per 1 million tokens. Use no thousands separators and a dot for decimals (104940 or 0.5). Saving creates a new immutable price; it does not change the model used by agents.",
+      inputPrice: "Input price",
+      outputPrice: "Output price",
+      cachePrice: "Cache read price (blank = unsupported)",
+      cacheWritePrice: "Cache write price (blank = unsupported)",
+      reasoningPrice: "Separate reasoning price (blank = included in output)",
+      effectiveFrom: "Effective from (local time)",
+      replaces: "Assignment to replace (optional ID)",
+      reason: "Reason",
+      savePrice: "Save new price",
+      prices: "View price history",
+      settings: "Manage AI models and keys",
+      priceSaved: "New price saved",
+      priceError:
+        "Unable to save price. Check the effective time and overlapping assignments.",
+      defaultRole: "Default model",
+      roleHint:
+        "Unselected roles use the default model. Disabled connections/models cannot be selected.",
+      validation: "Please check the required fields and model references.",
+    },
     pricing: {
+      navigation: { createPrice: "New price", coverage: "Current prices", assignments: "Effective periods", snapshots: "Price history", models: "Models" },
       title: "Model pricing",
       description:
-        "Read-only inspection of effective customer tariff coverage, scheduled and superseded assignments, mutable drafts, and immutable published snapshots.",
+        "Manage model prices and inspect active coverage, scheduled assignments and immutable history.",
       loading: "Loading model pricing policies…",
       errorTitle: "Unable to load model pricing",
       errorDescription:
         "Model pricing policies could not be loaded from the billing service. No fallback rates are synthesized.",
       retry: "Retry",
       refresh: "Refresh",
-      readOnlyBadge: "Read-only",
+      readOnlyBadge: "Immutable price history",
       readOnlyNotice:
-        "Phase B2 Admin Web UI is strictly read-only. Tariff creation, draft updates, publishing, and assignment superseding are executed through the Admin API.",
+        "Create or replace prices using the form. Existing snapshot values are never overwritten.",
       postureBannerAria: "Model usage debit posture and UTC reference",
       debitModeLabel: "MODEL_USAGE_DEBIT",
       debitModeValues: {
+        ON: "ON — Wallet deduction enabled",
         OFF: "OFF — Live wallet deduction disabled",
         SHADOW: "SHADOW — Shadow calculation only",
       },
@@ -5062,8 +5120,7 @@ export const enPages = {
         activeAssignments: "Active & scheduled",
         assignmentsSubtitle: "Effective or upcoming UTC assignment intervals",
         snapshots: "Price snapshots",
-        snapshotsSubtitle:
-          "Immutable tariff history",
+        snapshotsSubtitle: "Immutable tariff history",
       },
       filters: {
         title: "Filter pricing policies",
@@ -5305,7 +5362,8 @@ export const enPages = {
       detailStepWhy: "Why this rule applies",
       detailStepEvidence: "Linked repository evidence",
       detailExcerptLabel: "{source} · excerpt",
-      detailExcerptUnavailable: "The original legal text is not available for this requirement.",
+      detailExcerptUnavailable:
+        "The original legal text is not available for this requirement.",
       detailNoEvidence: "No repository evidence is linked to this result.",
       detailViewSource: "View source ›",
       viewEvidence: "View evidence",
@@ -5335,7 +5393,8 @@ export const enPages = {
       openCountOne: "{count} open request · linked to a legal obligation",
       openCountMany: "{count} open requests · linked to legal obligations",
       howUsedTitle: "How requests are used",
-      howUsedBody: "An open question is not a compliance finding. Your response is connected to the affected rule.",
+      howUsedBody:
+        "An open question is not a compliance finding. Your response is connected to the affected rule.",
       noCompleted: "No completed responses in this assessment.",
       completedCount: "{count} completed responses in this assessment.",
       requiredTitle: "Information required",
@@ -5402,24 +5461,33 @@ export const enPages = {
       runStateComplete: "Complete",
       runStateAttention: "Needs attention",
       runStateWaiting: "Waiting for your input",
-      runDetailRunning: "Completed results can be opened now while the remaining rules keep running.",
-      runDetailPaused: "Progress saved. Continue the assessment to finish the remaining rules.",
+      runDetailRunning:
+        "Completed results can be opened now while the remaining rules keep running.",
+      runDetailPaused:
+        "Progress saved. Continue the assessment to finish the remaining rules.",
       runDetailComplete: "Every selected rule has a result.",
-      runDetailAttention: "Some rules did not finish. Completed results stay available; retry the others.",
-      runDetailWaiting: "Some rules need more information from you before they can finish.",
+      runDetailAttention:
+        "Some rules did not finish. Completed results stay available; retry the others.",
+      runDetailWaiting:
+        "Some rules need more information from you before they can finish.",
       currentRunTitle: "Current run",
       currentRunLabel: "Current run",
       otherRulesRetained: "Other rules retain their existing results.",
       nextTitleRunning: "Results appear as each evaluation finishes",
-      nextBodyRunning: "Open a completed result to compare the original legal requirement, evidence and reasoning. Other assessments and rules are unaffected.",
+      nextBodyRunning:
+        "Open a completed result to compare the original legal requirement, evidence and reasoning. Other assessments and rules are unaffected.",
       nextTitlePaused: "Continue where you left off",
-      nextBodyPaused: "Completed results remain available. Continuing picks up the same assessment from the progress already saved.",
+      nextBodyPaused:
+        "Completed results remain available. Continuing picks up the same assessment from the progress already saved.",
       nextTitleAttention: "Some rules need a retry",
-      nextBodyAttention: "Completed results stay available. Retry the rules that did not finish; other assessments and rules are unaffected.",
+      nextBodyAttention:
+        "Completed results stay available. Retry the rules that did not finish; other assessments and rules are unaffected.",
       nextTitleWaiting: "Your input is needed",
-      nextBodyWaiting: "Answer the open questions so the waiting rules can finish. Completed results stay available.",
+      nextBodyWaiting:
+        "Answer the open questions so the waiting rules can finish. Completed results stay available.",
       nextTitleDone: "Evaluations finished",
-      nextBodyDone: "Open any result to compare the original legal requirement, evidence and reasoning. Other assessments and rules are unaffected.",
+      nextBodyDone:
+        "Open any result to compare the original legal requirement, evidence and reasoning. Other assessments and rules are unaffected.",
       backToFindings: "Back to findings",
       selectRules: "Select rules",
       viewInterimReport: "View interim report",
@@ -5430,7 +5498,8 @@ export const enPages = {
       previousNonCompliant: "Non-compliant",
       previousNeedsInformation: "Needs information",
       previousNotRequested: "Not requested",
-      nonCompliantSelectedHint: "{count} previously non-compliant rules selected for re-evaluation.",
+      nonCompliantSelectedHint:
+        "{count} previously non-compliant rules selected for re-evaluation.",
       runStatusReady: "Ready",
       runStatusRunning: "Running",
       runStatusQueued: "Queued",
