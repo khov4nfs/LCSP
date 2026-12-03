@@ -94,7 +94,10 @@ describe("materializeApprovedGroupMemberships", () => {
               claim: {
                 sources: [
                   {
-                    sourceNode: { documentId: "doc-2", structuralPath: "art-9" },
+                    sourceNode: {
+                      documentId: "doc-2",
+                      structuralPath: "art-9",
+                    },
                   },
                 ],
               },

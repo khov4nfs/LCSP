@@ -139,7 +139,14 @@ export function isIdenticalCurrentResult(
   output: PreparationRuleOutput,
 ): boolean {
   if (
-    (last.inputFingerprint !== fingerprint && !matchesCurrentPreparationInput({ inputSnapshot: last.inputSnapshot, inputFingerprint: last.inputFingerprint }, input)) ||
+    (last.inputFingerprint !== fingerprint &&
+      !matchesCurrentPreparationInput(
+        {
+          inputSnapshot: last.inputSnapshot,
+          inputFingerprint: last.inputFingerprint,
+        },
+        input,
+      )) ||
     last.preparationRun.executionState !== A.SUCCEEDED ||
     !last.output
   )

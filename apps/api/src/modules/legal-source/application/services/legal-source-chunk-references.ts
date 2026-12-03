@@ -148,7 +148,8 @@ export function resolveChunkReferenceContexts(input: {
         ref.resolutionState === R.RESOLVED && ref.toNodeId
           ? nodes.get(ref.toNodeId)
           : undefined;
-      const resolutionState = ref.resolutionState as LegalReferenceResolutionState;
+      const resolutionState =
+        ref.resolutionState as LegalReferenceResolutionState;
       if (!target) {
         return {
           referenceId: ref.referenceId,
