@@ -28,6 +28,34 @@ LOCATOR_SEPARATOR = "::"
 FRONT_MATTER_LOCATOR = "front-matter"
 MAX_CHUNKS = 20000  # the API contract refuses more
 _SPACES = re.compile(r"[ \t]+")
+_LEGAL_PROVISION_PREFIX = re.compile(
+    r"^(?:ĐIỀU|KHOẢN|ĐIỂM|CHƯƠNG|MỤC|PHẦN|PHỤ\s+LỤC|ARTICLE|CLAUSE|POINT|CHAPTER|SECTION|ANNEX)\b"
+    r"|^\d+[.)]\s|^[A-ZĐ]+[.)]\s",
+    re.IGNORECASE,
+)
+
+
+def _page_edge_skeleton(text: str) -> str | None:
+    """Business purpose: Normalize a page-edge line to detect repeating running headers/footers across pages.
+
+    Business rules:
+    - Strip leading or trailing standalone page-number tokens (1-4 digits) without hardcoding header text.
+    - Exclude purely numeric lines and legal provision headings/items.
+    Execution flow:
+    1. Uppercase and collapse whitespace for stable cross-page comparison.
+    2. Strip leading/trailing page numbers and return the skeleton if non-provision.
+    Failure cases:
+    - Empty, numeric-only, or provision-prefixed lines return None.
+    Side effects:
+    - None: pure string normalization.
+    """
+    normalized = " ".join(unicodedata.normalize("NFC", text).upper().split())
+    if not normalized or re.fullmatch(r"\d{1,4}", normalized) or _LEGAL_PROVISION_PREFIX.match(normalized):
+        return None
+    skeleton = re.sub(r"^(?:\d{1,4}\s+)|(?:\s+\d{1,4})$", "", normalized).strip()
+    if not skeleton or re.fullmatch(r"\d{1,4}", skeleton) or _LEGAL_PROVISION_PREFIX.match(skeleton):
+        return None
+    return skeleton
 
 
 class UnknownStructureProfile(ValueError):
@@ -157,14 +185,32 @@ def to_lines(pages: list[str], *, strip_markdown_markers: bool = False) -> list[
     - None: normalized Line objects are created in memory and the extracted pages are not changed.
     """
     paged = len(pages) > 1
-    lines: list[Line] = []
-    for index, page in enumerate(pages, start=1):
+    page_lines_list: list[list[str]] = []
+    edge_hits: dict[str, set[int]] = {}
+    for index, page in enumerate(pages):
+        page_texts: list[str] = []
         for raw in page.split("\n"):
             text = _SPACES.sub(" ", raw).strip()
             if strip_markdown_markers:
                 text = re.sub(r"^#{1,6}\s+", "", text)
             if text:
-                lines.append(Line(text, index if paged else None))
+                page_texts.append(text)
+        page_lines_list.append(page_texts)
+        if paged and page_texts:
+            for edge_text in (page_texts[0], page_texts[-1]):
+                skeleton = _page_edge_skeleton(edge_text)
+                if skeleton:
+                    edge_hits.setdefault(skeleton, set()).add(index)
+    repeating_skeletons = {s for s, page_indices in edge_hits.items() if len(page_indices) >= 2}
+    lines: list[Line] = []
+    for index, page_texts in enumerate(page_lines_list, start=1):
+        last_idx = len(page_texts) - 1
+        for pos, text in enumerate(page_texts):
+            if paged and (pos == 0 or pos == last_idx):
+                skeleton = _page_edge_skeleton(text)
+                if skeleton and skeleton in repeating_skeletons:
+                    continue
+            lines.append(Line(text, index if paged else None))
     return lines
 
 

@@ -746,3 +746,36 @@ def test_pdf_margin_multi_issue_header_and_alternating_page_numbers():
     assert _remove_positionally_confirmed_pdf_lines(pages[1][0], keys[1]) == "Nội dung tiếp theo."
     # Identical wording in a body quotation must not be removed by a margin match.
     assert masthead in _remove_positionally_confirmed_pdf_lines(f"{masthead}\n{masthead}", keys[0])
+
+
+def test_generic_repeating_page_headers_stripped_in_extract_and_chunker():
+    from tools.legal.managed_documents.chunker import chunk_document
+    from tools.legal.managed_documents.extract import (
+        _pdf_layout_noise_keys, _remove_positionally_confirmed_pdf_lines,
+    )
+
+    # Arbitrary non-hardcoded running header with alternating page numbers in margin.
+    pages_geo = [
+        ("TẠP CHÍ PHÁP LUẬT / SỐ 12 / NGÀY 01-02-2026 14\nĐiều 15. Quản lý\n1. Nội dung một.",
+         [("TẠP CHÍ PHÁP LUẬT / SỐ 12 / NGÀY 01-02-2026 14", 760), ("Điều 15. Quản lý", 690), ("1. Nội dung một.", 650)], 0, 800, 0),
+        ("15 TẠP CHÍ PHÁP LUẬT / SỐ 12 / NGÀY 01-02-2026\n2. Nội dung hai.",
+         [("15 TẠP CHÍ PHÁP LUẬT / SỐ 12 / NGÀY 01-02-2026", 760), ("2. Nội dung hai.", 650)], 0, 800, 0),
+    ]
+    keys = _pdf_layout_noise_keys(pages_geo)
+    assert _remove_positionally_confirmed_pdf_lines(pages_geo[0][0], keys[0]) == "Điều 15. Quản lý\n1. Nội dung một."
+    assert _remove_positionally_confirmed_pdf_lines(pages_geo[1][0], keys[1]) == "2. Nội dung hai."
+
+    # Chunker must also strip repeating page-edge headers without hardcoding any publication name.
+    chunked = chunk_document(
+        [
+            "Điều 15. Quản lý hệ thống\n1. Nội dung khoản 1.\nCÔNG BÁO/Số 278/Ngày 18-05-2026 14",
+            "CÔNG BÁO/Số 278/Ngày 18-05-2026 15\n2. Nội dung khoản 2.",
+            "CÔNG BÁO/Số 278/Ngày 18-05-2026 16\n3. Nội dung khoản 3.",
+        ],
+        profile="ARTICLES",
+    )
+    all_content = "\n".join(c["content"] for c in chunked.chunks)
+    assert "CÔNG BÁO" not in all_content
+    assert "Nội dung khoản 1." in all_content
+    assert "Nội dung khoản 2." in all_content
+    assert "Nội dung khoản 3." in all_content

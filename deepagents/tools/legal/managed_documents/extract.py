@@ -57,6 +57,35 @@ _PDF_EXTENDED_GAZETTE_MASTHEAD = re.compile(
     r"\s*/\s*NGÀY\s+\d{1,2}\s*[-/.]\s*\d{1,2}\s*[-/.]\s*\d{4}(?:\s+\d{1,4})?$",
     re.IGNORECASE,
 )
+_LEGAL_PROVISION_PREFIX = re.compile(
+    r"^(?:ĐIỀU|KHOẢN|ĐIỂM|CHƯƠNG|MỤC|PHẦN|PHỤ\s+LỤC|ARTICLE|CLAUSE|POINT|CHAPTER|SECTION|ANNEX)\b"
+    r"|^\d+[.)]\s|^[A-ZĐ]+[.)]\s",
+    re.IGNORECASE,
+)
+
+
+def _margin_header_skeleton(normalized_key: str) -> str | None:
+    """Business purpose: Derive a page-number-agnostic skeleton for generic repeating PDF margin headers/footers.
+
+    Business rules:
+    - Strip leading or trailing standalone page-number tokens (1-4 digits) without hardcoding publication names.
+    - Exclude purely numeric lines and legal provision headings/items so substantive law is never stripped.
+    Execution flow:
+    1. Reject empty, numeric-only, or provision-prefixed margin lines.
+    2. Strip leading/trailing page numbers and return the normalized skeleton.
+    Failure cases:
+    - Non-header lines return None.
+    Side effects:
+    - None: pure string normalization.
+    """
+    if not normalized_key or _PDF_PAGE_NUMBER.fullmatch(normalized_key):
+        return None
+    if _LEGAL_PROVISION_PREFIX.match(normalized_key):
+        return None
+    skeleton = re.sub(r"^(?:\d{1,4}\s+)|(?:\s+\d{1,4})$", "", normalized_key).strip()
+    if not skeleton or _PDF_PAGE_NUMBER.fullmatch(skeleton) or _LEGAL_PROVISION_PREFIX.match(skeleton):
+        return None
+    return skeleton
 
 
 class ExtractionError(Exception):
@@ -983,6 +1012,7 @@ def _pdf_layout_noise_keys(
     """
     candidates: list[list[tuple[str, float, str]]] = []
     masthead_pages: dict[str, set[int]] = {}
+    generic_margin_hits: dict[tuple[str, str], list[tuple[int, str]]] = {}
     for page_index, (_text, lines, lower_y, upper_y, rotation) in enumerate(pages):
         page_candidates: list[tuple[str, float, str]] = []
         height = upper_y - lower_y
@@ -1000,9 +1030,18 @@ def _pdf_layout_noise_keys(
                     masthead_pages.setdefault(key, set()).add(page_index)
                 elif _PDF_PAGE_NUMBER.fullmatch(key):
                     page_candidates.append((key, fraction, margin))
+                else:
+                    skeleton = _margin_header_skeleton(key)
+                    if skeleton:
+                        generic_margin_hits.setdefault((margin, skeleton), []).append((page_index, key))
         candidates.append(page_candidates)
 
     removal_keys = [set() for _ in pages]
+    # Remove any non-provision margin line whose page-number-agnostic skeleton repeats across >= 2 pages.
+    for hits in generic_margin_hits.values():
+        if len({page_idx for page_idx, _key in hits}) >= 2:
+            for page_idx, key in hits:
+                removal_keys[page_idx].add(key)
     for page_index, page_candidates in enumerate(candidates):
         for key, _fraction, kind in page_candidates:
             if kind != "masthead":
