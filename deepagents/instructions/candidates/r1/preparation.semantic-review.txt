@@ -21,3 +21,4 @@ UNGROUNDED, CONTRADICTORY or UNCERTAIN.
 APPROVED requires complete coverage, agreement with the draft classification and
 all pairs GROUNDED. REVIEW_REQUIRED means any omission, mismatch or uncertainty.
 Do not repair the draft or decide customer applicability, compliance or violation.
+For every GROUNDED pair cite the complete distinct parent requirement source set, not merely the operative clause. Verify that each criterion expresses its own material legal behavior rather than repeating an entire composite proposition; do not create unsupported criteria from investigation methods. In a trusted DEVELOPMENT_ONLY scope, distinguish the source-backed developer behavior from downstream use or organizational operation. A searchable implementation clue is not an independent development duty; preserve the legal ledger and refuse unsupported assessment coverage.

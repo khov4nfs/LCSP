@@ -20,3 +20,13 @@ Provider-free isolated reproduction of the fetched function: before 2 failed / 1
 - LCSP-428/429: retain failed/incomplete attempts, require independent reviewed gold and authorized matched comparisons; do not mark unmeasured semantic metrics as passed.
 
 No data mutation, new provider call, raw evidence publication, automatic promotion or Jira status change is part of this follow-up.
+
+## Consolidated second increment (same PR)
+
+- HITL: exclude explicit pending-review responses from the historical contradiction guard; keep legacy resolved-response behavior and preserve audit history. Root instructions require predicate-level answer sufficiency, separate collection/processing/use and legal authority, and bounded evidence reuse. These are implementation changes, not measured accuracy gains.
+- Legal source: normalize new imports of the exact pinned AI Law original using Official Gazette metadata (Luật Trí tuệ nhân tạo, 134/2025/QH15, commencement 2026-03-01); reject conflicting draft commencement edits. Other documents and current-effect declarations are unchanged. Existing active versions require a corrected version using the canonical source workflow, not a destructive rewrite.
+- Runtime: align missing-lease human-wait admission SQL and Root claim handling with incarnation reconciliation (both lease fields cleared); preserve current capacity, thread, checkpoint and billing gates. This does not establish why the observed ACTIVE assessment stalled.
+- Harness²: manifest fingerprint derives from actual loaded bundle bytes; Root checkpoints record effective bundle identity and digest; selected Preparation emits bundle and verifier fingerprints through the existing bounded stream. These are prospective observations, not historical receipts or a matched LIVE benchmark. The stream can be lost; checkpoint metadata alone is not proof of all skills/subagents/memory usage.
+- Semantic review: require full pair citations, independent criterion semantics and trusted scope distinctions. The current Article 7(1) example already states the intended non-assessable behavior; actual legal consistency requires a fresh authorized experiment.
+
+Regression tests were authored. Repository test execution is pending CI; no independent review or paid provider execution was performed. SourceNerve workspace access was unavailable. The archive can support retrospective mechanical metrics only; no semantic scores were invented.
