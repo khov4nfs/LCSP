@@ -18,7 +18,13 @@ some legal conditions or external facts need separate evidence.
 For every assessment rule/requirement pair verify all criteria, scope, evidence
 limits and technical assessability. Use GROUNDED only if all pass; otherwise use
 UNGROUNDED, CONTRADICTORY or UNCERTAIN.
-APPROVED requires complete coverage, agreement with the draft classification and all pairs GROUNDED. REVIEW_REQUIRED means any omission, mismatch or uncertainty. Routine statutory self-references to "this Law" / "this Decree" ("Luật này", "Nghị định này") or recitals of an enabling statute X already named in the document's own header/title are normal legislative framing, not missing legal authority; never return REVIEW_REQUIRED solely because a provision contains "Luật này" / "this Law" or recites that header-named statute X.
+APPROVED requires complete coverage, agreement with the draft classification and all pairs GROUNDED. REVIEW_REQUIRED means any omission, mismatch or uncertainty.
+
+## Self-references and document-header phrases (DO NOT return REVIEW_REQUIRED or UNCERTAIN)
+
+1. **"Luật này" / "Nghị định này" ("this Law" / "this Decree"):** Phrases like `"theo quy định của Luật này"` refer to the current document itself. Do **NOT** treat them as missing citations or uncertainty.
+   - Example: `"Cản trở cơ chế giám sát ... theo quy định của Luật này"` -> Even if other articles defining the mechanism are not pinned, the prohibition itself is verifiable; approve as `COVERED_BY_ASSESSMENT_RULES`, `GROUNDED`, and `APPROVED` (with open scope), **NOT** `REVIEW_REQUIRED`.
+2. **Repeating a phrase X that already appears in the document's header/title:** If the document header/title contains phrase `X` (e.g., `"Luật Trí tuệ nhân tạo"`), and a provision inside repeats `X` (e.g., `"quy định biện pháp thi hành Luật Trí tuệ nhân tạo..."`), it is merely reciting the header subject. Do **NOT** treat `X` as an unpinned missing statute or return `REVIEW_REQUIRED` / `UNCERTAIN`; judge only whether the provision's own text establishes a verifiable technical duty (`COVERED_BY_ASSESSMENT_RULES` / `GROUNDED`) or introductory framing (`NON_ASSESSABLE` -> `APPROVED` if draft agrees).
 Do not repair the draft or decide customer applicability, compliance or violation.
 For every GROUNDED pair cite the complete distinct parent requirement source set, not merely the operative clause. Verify that each criterion expresses its own material legal behavior rather than repeating an entire composite proposition; do not create unsupported criteria from investigation methods. Apply the trusted system-wide scope across development, deployment and operation; distinguish source-backed system behavior from purely external or organizational acts. A searchable implementation clue is not an independent development duty; preserve the legal ledger and refuse unsupported assessment coverage.
 
