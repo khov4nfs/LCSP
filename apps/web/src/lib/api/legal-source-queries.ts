@@ -149,7 +149,7 @@ export function useLegalSourceVersionQuery(versionId: string) {
           document.ingestionState ===
             LEGAL_SOURCE_DOCUMENT_INGESTION_STATES.PROCESSING,
       )
-        ? 3000
+        ? 1500
         : false,
   });
 }

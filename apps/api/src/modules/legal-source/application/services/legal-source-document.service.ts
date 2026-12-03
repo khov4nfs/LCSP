@@ -1050,7 +1050,7 @@ export class LegalSourceDocumentService {
     result: LegalSourceIngestionResult;
     correlationId: string;
   }): Promise<{ applied: boolean; state: string }> {
-    return this.prisma.$transaction(async (tx) => {
+    const outcome = await this.prisma.$transaction(async (tx) => {
       const found = await tx.legalSourceDocument.findUnique({
         where: { id: input.documentRowId },
       });
@@ -1212,8 +1212,20 @@ export class LegalSourceDocumentService {
         },
       });
       await this.ensureStructuralIndex(tx, version);
-      return { applied: true, state: States.READY };
+      return { applied: true, state: States.READY, versionId: version.id };
     });
+    // Eagerly rebuild the draft version graph in the background once ingestion commits so
+    // chunk inspection and missing-document banners respond immediately without blocking GET requests.
+    if (
+      outcome.applied &&
+      outcome.state === States.READY &&
+      "versionId" in outcome &&
+      typeof outcome.versionId === "string" &&
+      this.graphs
+    ) {
+      void this.graphs.materialize(outcome.versionId).catch(() => null);
+    }
+    return { applied: outcome.applied, state: outcome.state };
   }
 
   /**

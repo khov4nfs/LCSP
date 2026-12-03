@@ -284,7 +284,7 @@ export class LegalSourceManagementService {
    */
   private async findMissingReferencedInstruments(
     versionId: string,
-    versionDocuments: ReadonlyArray<{ title: string }>,
+    versionDocuments: ReadonlyArray<{ title: string; ingestionState: string }>,
   ): Promise<string[]> {
     if (
       typeof this.prisma.legalDocumentMaterialization?.findFirst !==
@@ -299,7 +299,14 @@ export class LegalSourceManagementService {
       orderBy: { createdAt: "desc" },
       select: { id: true },
     });
-    if (!graph && this.graphs && versionDocuments.length > 0) {
+    const allReady =
+      versionDocuments.length > 0 &&
+      versionDocuments.every(
+        (doc) =>
+          doc.ingestionState ===
+          toPrismaLegalSourceDocumentIngestionState(States.READY),
+      );
+    if (!graph && this.graphs && allReady) {
       const materialized = await this.graphs
         .materialize(versionId)
         .catch(() => null);
