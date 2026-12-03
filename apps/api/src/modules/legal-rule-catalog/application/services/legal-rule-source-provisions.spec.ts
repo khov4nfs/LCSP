@@ -1,6 +1,10 @@
 import { describe, expect, it } from "@jest/globals";
 import { LegalEffectStatus, LegalSourceLifecycleStatus } from "@prisma/client";
-import { LEGAL_REFERENCE_RESOLUTION_STATES as ReferenceStates } from "@lcsp/contracts/legal-source";
+import {
+  LEGAL_DOCUMENT_NODE_TYPES as N,
+  LEGAL_REFERENCE_RESOLUTION_STATES as R,
+  LEGAL_REFERENCE_RESOLUTION_STATES as ReferenceStates,
+} from "@lcsp/contracts/legal-source";
 import {
   LEGAL_RULE_REFERENCE_PREVIEW_LIMITS as ReferenceLimits,
   legalRuleSourceProvisionPageSchema,
@@ -336,5 +340,125 @@ describe("source provisions for selected preparation", () => {
     expect(composed?.citationLocatorRefs).toEqual([
       { documentId, locator: decreePoint.locator },
     ]);
+  });
+
+  it("includes transitive 2-hop deep references in fullPreparationReferences", () => {
+    const graph = {
+      materializationId: "mat-deep",
+      legalSourceVersionId: "source",
+      version: 1,
+      contentHash: "hash-deep",
+      createdAt: "2026-01-01T00:00:00.000Z",
+      limitations: [],
+      nodes: [
+        {
+          nodeId: "doc-1",
+          documentId,
+          nodeType: N.DOCUMENT,
+          parentNodeId: null,
+          ordinal: 0,
+          label: "doc",
+          title: "Nghị định 142",
+          structuralPath: "/document/doc",
+          content: "",
+          contentHash: "h0",
+          legalEffectStatus: LegalEffectStatus.EFFECTIVE,
+          legalStatusSourceRef: null,
+          pageStart: 1,
+          pageEnd: 1,
+          charStart: 0,
+          charEnd: 0,
+        },
+        {
+          nodeId: "node-pt-a",
+          documentId,
+          nodeType: N.POINT,
+          parentNodeId: "doc-1",
+          ordinal: 1,
+          label: "a",
+          title: "",
+          structuralPath: "art-17::cl-5::pt-a",
+          content: "a) Nghĩa vụ theo khoản 1 Điều này;",
+          contentHash: "h1",
+          legalEffectStatus: LegalEffectStatus.EFFECTIVE,
+          legalStatusSourceRef: null,
+          pageStart: 1,
+          pageEnd: 1,
+          charStart: 0,
+          charEnd: 34,
+        },
+        {
+          nodeId: "node-cl-1",
+          documentId,
+          nodeType: N.CLAUSE,
+          parentNodeId: "doc-1",
+          ordinal: 2,
+          label: "1",
+          title: "",
+          structuralPath: "art-17::cl-1",
+          content: "1. Áp dụng theo khoản 2 Điều 11.",
+          contentHash: "h2",
+          legalEffectStatus: LegalEffectStatus.EFFECTIVE,
+          legalStatusSourceRef: null,
+          pageStart: 1,
+          pageEnd: 1,
+          charStart: 35,
+          charEnd: 67,
+        },
+        {
+          nodeId: "node-cl-2",
+          documentId,
+          nodeType: N.CLAUSE,
+          parentNodeId: "doc-1",
+          ordinal: 3,
+          label: "2",
+          title: "",
+          structuralPath: "art-11::cl-2",
+          content: "2. Nội dung Điều 11 Khoản 2.",
+          contentHash: "h3",
+          legalEffectStatus: LegalEffectStatus.EFFECTIVE,
+          legalStatusSourceRef: null,
+          pageStart: 1,
+          pageEnd: 1,
+          charStart: 68,
+          charEnd: 96,
+        },
+      ],
+      chunkMappings: [
+        {
+          chunkId: "chunk-pt-a",
+          documentId,
+          locator: "art-17::cl-5::pt-a",
+          legalDocumentNodeId: "node-pt-a",
+        },
+      ],
+      references: [
+        {
+          referenceId: "ref-hop-1",
+          fromNodeId: "node-pt-a",
+          toNodeId: "node-cl-1",
+          text: "khoản 1",
+          charStart: 16,
+          charEnd: 23,
+          resolutionState: R.RESOLVED,
+          candidateNodeIds: ["node-cl-1"],
+        },
+        {
+          referenceId: "ref-hop-2",
+          fromNodeId: "node-cl-1",
+          toNodeId: "node-cl-2",
+          text: "khoản 2 Điều 11",
+          charStart: 16,
+          charEnd: 31,
+          resolutionState: R.RESOLVED,
+          candidateNodeIds: ["node-cl-2"],
+        },
+      ],
+    };
+
+    const full = fullPreparationReferences(graph, ["chunk-pt-a"]);
+    expect(new Set(full.map((r) => r.referenceId))).toEqual(
+      new Set(["ref-hop-1", "ref-hop-2"]),
+    );
   });
 });

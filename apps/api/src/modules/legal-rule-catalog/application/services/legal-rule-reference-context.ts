@@ -163,8 +163,40 @@ export function fullPreparationReferences(
     }
   }
   const refs = new Map<string, ReferenceEdge>();
-  for (const ref of graph.references)
-    if (origins.has(ref.fromNodeId)) refs.set(ref.referenceId, ref);
+  // Why: A referenced provision (e.g. Clause 1) frequently cites another provision (e.g. Clause 2 Art 11).
+  // How: Perform a bounded BFS (up to depth 3) from the origin nodes across resolved target subtrees with cycle guards.
+  const MAX_REF_DEPTH = 3;
+  const MAX_TOTAL_REFS = 32;
+  let frontier = new Set<string>(origins);
+  const visitedTargets = new Set<string>();
+  const enqueueSubtree = (rootId: string, targetSet: Set<string>) => {
+    const stack = [rootId];
+    while (stack.length > 0) {
+      const id = stack.pop()!;
+      if (visitedTargets.has(id)) continue;
+      visitedTargets.add(id);
+      targetSet.add(id);
+      for (const child of children.get(id) ?? []) {
+        stack.push(child.nodeId);
+      }
+    }
+  };
+  for (
+    let depth = 0;
+    depth < MAX_REF_DEPTH && frontier.size > 0 && refs.size < MAX_TOTAL_REFS;
+    depth += 1
+  ) {
+    const nextFrontier = new Set<string>();
+    for (const ref of graph.references) {
+      if (!frontier.has(ref.fromNodeId) || refs.has(ref.referenceId)) continue;
+      refs.set(ref.referenceId, ref);
+      if (refs.size >= MAX_TOTAL_REFS) break;
+      if (ref.resolutionState === R.RESOLVED && ref.toNodeId) {
+        enqueueSubtree(ref.toNodeId, nextFrontier);
+      }
+    }
+    frontier = nextFrontier;
+  }
   return [...refs.values()]
     .sort(
       (a, b) =>

@@ -151,23 +151,61 @@ export function resolveChunkReferenceContexts(input: {
 
     // Why: Leaf-only chunks (e.g. Point or Clause) omit standalone parent Article/Clause chunks,
     // so cross-references written in a parent Article lead-in or Clause lead-in live on ancestor graph nodes.
-    // How: Walk up legal provision ancestors (Point -> Clause -> Article) with a cycle guard and collect
-    // deduplicated outgoing references in leaf-first order.
+    // Furthermore, a resolved target may itself reference another provision (deep ref).
+    // How: Walk up legal provision ancestors to seed the frontier, then run bounded BFS (depth <= 3)
+    // across resolved targets and their subtrees with cycle and count guards.
     const refsMap = new Map<string, ChunkReferenceEdgeRow>();
-    const visited = new Set<string>();
+    const frontier = new Set<string>();
+    const visitedAncestors = new Set<string>();
     let current = nodes.get(nodeId);
     while (
       current &&
-      !visited.has(current.nodeId) &&
+      !visitedAncestors.has(current.nodeId) &&
       provisionTypes.has(current.nodeType)
     ) {
-      visited.add(current.nodeId);
-      for (const ref of outgoing.get(current.nodeId) ?? []) {
-        if (!refsMap.has(ref.referenceId)) refsMap.set(ref.referenceId, ref);
-      }
+      visitedAncestors.add(current.nodeId);
+      frontier.add(current.nodeId);
       current = current.parentNodeId
         ? nodes.get(current.parentNodeId)
         : undefined;
+    }
+
+    const MAX_REF_DEPTH = 3;
+    const visitedTargets = new Set<string>();
+    const enqueueSubtree = (rootId: string, targetSet: Set<string>) => {
+      const stack = [rootId];
+      while (stack.length > 0) {
+        const id = stack.pop()!;
+        if (visitedTargets.has(id)) continue;
+        visitedTargets.add(id);
+        targetSet.add(id);
+        for (const child of children.get(id) ?? []) {
+          stack.push(child.nodeId);
+        }
+      }
+    };
+    let activeFrontier = frontier;
+    for (
+      let depth = 0;
+      depth < MAX_REF_DEPTH &&
+      activeFrontier.size > 0 &&
+      refsMap.size < MAX_CHUNK_REFERENCES;
+      depth += 1
+    ) {
+      const nextFrontier = new Set<string>();
+      for (const candidateNodeId of activeFrontier) {
+        for (const ref of outgoing.get(candidateNodeId) ?? []) {
+          if (!refsMap.has(ref.referenceId)) {
+            refsMap.set(ref.referenceId, ref);
+            if (refsMap.size >= MAX_CHUNK_REFERENCES) break;
+          }
+          if (ref.resolutionState === R.RESOLVED && ref.toNodeId) {
+            enqueueSubtree(ref.toNodeId, nextFrontier);
+          }
+        }
+        if (refsMap.size >= MAX_CHUNK_REFERENCES) break;
+      }
+      activeFrontier = nextFrontier;
     }
 
     const refs = [...refsMap.values()];

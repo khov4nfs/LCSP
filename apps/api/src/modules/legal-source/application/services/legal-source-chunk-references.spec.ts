@@ -161,4 +161,68 @@ describe("resolveChunkReferenceContexts", () => {
       "Luật Trí tuệ nhân tạo số 134/2025/QH15",
     );
   });
+
+  it("follows transitive 2-hop references (ref inside ref) with cycle protection", () => {
+    const docNode = makeNode({
+      nodeId: "node-doc",
+      nodeType: N.DOCUMENT,
+      title: "Nghị định 142",
+    });
+    const ptNode = makeNode({
+      nodeId: "node-pt-a",
+      nodeType: N.POINT,
+      parentNodeId: "node-doc",
+      structuralPath: "art-17::cl-5::pt-a",
+      content: "a) Thực hiện nghĩa vụ quy định tại khoản 1 Điều này;",
+    });
+    const cl1Node = makeNode({
+      nodeId: "node-cl-1",
+      nodeType: N.CLAUSE,
+      parentNodeId: "node-doc",
+      structuralPath: "art-17::cl-1",
+      content: "1. Áp dụng theo quy định tại khoản 2 Điều 11 của Luật Trí tuệ nhân tạo.",
+    });
+    const targetLawDoc = makeNode({
+      nodeId: "node-law-doc",
+      documentId: targetDocId,
+      nodeType: N.DOCUMENT,
+      title: "Luật Trí tuệ nhân tạo",
+    });
+    const targetLawCl2 = makeNode({
+      nodeId: "node-law-art11-cl2",
+      documentId: targetDocId,
+      nodeType: N.CLAUSE,
+      parentNodeId: "node-law-doc",
+      structuralPath: "art-11::cl-2",
+      content: "2. Nội dung khoản 2 Điều 11 Luật Trí tuệ nhân tạo.",
+    });
+
+    const contexts = resolveChunkReferenceContexts({
+      chunkIds: ["chunk-pt-a"],
+      chunkMappings: [{ chunkId: "chunk-pt-a", legalDocumentNodeId: "node-pt-a" }],
+      nodes: [docNode, ptNode, cl1Node, targetLawDoc, targetLawCl2],
+      references: [
+        {
+          referenceId: "ref-hop-1",
+          text: "khoản 1",
+          charStart: 36,
+          fromNodeId: "node-pt-a",
+          toNodeId: "node-cl-1",
+          resolutionState: R.RESOLVED,
+        },
+        {
+          referenceId: "ref-hop-2",
+          text: "khoản 2 Điều 11",
+          charStart: 31,
+          fromNodeId: "node-cl-1",
+          toNodeId: "node-law-art11-cl2",
+          resolutionState: R.RESOLVED,
+        },
+      ],
+    });
+
+    const refs = contexts.get("chunk-pt-a") ?? [];
+    expect(refs.map((r) => r.referenceId)).toEqual(["ref-hop-1", "ref-hop-2"]);
+    expect(refs[1]?.target?.locator).toBe("art-11::cl-2");
+  });
 });
