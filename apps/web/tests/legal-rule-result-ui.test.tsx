@@ -8,6 +8,7 @@ import { LegalProvisionHeading } from "../src/features/admin/components/molecule
 import {
   LegalRuleResultRevision,
   LegalRuleRunActivity,
+  SelectedDraftOutput,
 } from "../src/features/admin/components/molecules/legal-rule-catalog-result.tsx";
 import {
   formatLegalProvisions,
@@ -590,4 +591,57 @@ test("pinned provision heading displays the full article, clause lead-ins and po
   assert.ok(!text.includes("Khoản 22."), "must not duplicate clause number");
   assert.ok(!text.includes("Điểm cc)"), "must not duplicate point letter");
   assert.equal(text.split("Các biện pháp sau:").length, 2);
+});
+
+test("selected draft output hides requirements and summary, and excludes rules without investigation goals", () => {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  const longRuleDescription = "Kiểm tra biện pháp kỹ thuật và quản lý rủi ro chi tiết. ".repeat(10).trim();
+  const rawSummary = "## Nghĩa vụ pháp lý\nKhoản 2 điểm d Điều 15 quy định...";
+  const container = render(
+    React.createElement(
+      QueryClientProvider,
+      { client },
+      React.createElement(SelectedDraftOutput, {
+        preview: {
+          summary: rawSummary,
+          requirementCount: 1,
+          ruleCount: 2,
+          requirements: [
+            {
+              title: "Áp dụng biện pháp đối với rủi ro đã được xác định",
+              description: "Mô tả yêu cầu pháp lý không hiển thị.",
+              points: ["Điều kiện áp dụng đầy đủ"],
+            },
+          ],
+          rules: [
+            {
+              title: "Biện pháp kỹ thuật hoặc biện pháp quản lý",
+              description: longRuleDescription,
+              points: ["Tiêu chí kiểm tra đầy đủ"],
+              qualifiers: ["Hệ thống AI rủi ro cao"],
+              investigationGoals: ["Xác định các biện pháp kỹ thuật được thiết kế hoặc vận hành."],
+            },
+            {
+              title: "Quy tắc không có mục tiêu điều tra",
+              description: "Không phải assessment rule.",
+              points: [],
+            },
+          ],
+        },
+        input: sampleResult.input,
+      }),
+    ),
+  );
+  const text = container.textContent ?? "";
+  assert.ok(!text.includes("## Nghĩa vụ pháp lý"), "raw markdown summary must be hidden");
+  assert.ok(!text.includes("Yêu cầu pháp lý được tạo"), "requirements card must be hidden");
+  assert.ok(!text.includes("Mô tả yêu cầu pháp lý không hiển thị."), "requirement item must be hidden");
+  assert.ok(!text.includes("Quy tắc không có mục tiêu điều tra"), "rule without investigationGoals must be excluded");
+  assert.ok(text.includes(longRuleDescription), "full assessment rule description must be rendered");
+  assert.ok(text.includes("Giới hạn / Định lượng"), "qualifiers heading must be rendered");
+  assert.ok(text.includes("Hệ thống AI rủi ro cao"), "qualifier text must be rendered");
+  assert.ok(text.includes("Mục tiêu điều tra"), "investigationGoals heading must be rendered");
+  assert.ok(text.includes("Xác định các biện pháp kỹ thuật được thiết kế hoặc vận hành."), "investigation goal text must be rendered");
 });

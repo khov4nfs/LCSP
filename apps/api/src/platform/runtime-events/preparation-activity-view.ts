@@ -234,6 +234,16 @@ function selectedDraftPreview(
             const safe = sanitizeAgentStreamText(point);
             return safe?.trim() && !/^[\s]*[[{]/u.test(safe) ? [safe] : [];
           });
+        // Forward allowlisted qualifiers and investigation goals for AssessmentRule preview cards.
+        for (const listKey of ["qualifiers", "investigation_goals"] as const) {
+          const listValue = row[listKey];
+          if (Array.isArray(listValue)) {
+            item[listKey] = listValue.flatMap((entry) => {
+              const safe = sanitizeAgentStreamText(entry);
+              return safe?.trim() && !/^[\s]*[[{]/u.test(safe) ? [safe] : [];
+            });
+          }
+        }
         if (Array.isArray(row.citation_indexes))
           item.citation_indexes = [
             ...new Set(

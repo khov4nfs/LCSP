@@ -117,8 +117,9 @@ export const viLegalRuleCatalog: LegalRuleCatalogMessages = {
   initiatedBy: "Người khởi chạy",
   timestamp: "Thời điểm tạo / hoàn tất",
   analysis: "Phân tích",
-  requirements: "LegalRequirement được tạo",
-  assessmentRules: "AssessmentRule được tạo",
+  // Dùng tên tiếng Việt tự nhiên thay cho tên định danh kỹ thuật trong giao diện.
+  requirements: "Yêu cầu pháp lý được tạo",
+  assessmentRules: "Quy tắc đánh giá được tạo",
   conditions: "Điều kiện áp dụng",
   qualifiers: "Giới hạn / Định lượng",
   exceptions: "Ngoại lệ",

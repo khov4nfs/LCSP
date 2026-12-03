@@ -67,7 +67,14 @@ export type PreparationActivity = {
   details: PreparationActivityDetails;
 };
 
-export type SelectedRuleDraftItem = { title: string; description: string | null; points: string[]; citationIndexes?: number[] };
+export type SelectedRuleDraftItem = {
+  title: string;
+  description: string | null;
+  points: string[];
+  qualifiers?: string[];
+  investigationGoals?: string[];
+  citationIndexes?: number[];
+};
 
 export type SelectedRuleDraftPreview = {
   summary: string | null;
@@ -846,10 +853,19 @@ function readSelectedDraftItems(value: unknown): SelectedRuleDraftItem[] {
       ? row.points.filter((point): point is string =>
           typeof point === "string" && !!point.trim() && !/^\s*[\[{]/u.test(point))
       : [];
+    const readTextList = (raw: unknown): string[] | undefined =>
+      Array.isArray(raw)
+        ? raw.filter((entry): entry is string =>
+            typeof entry === "string" && !!entry.trim() && !/^\s*[\[{]/u.test(entry))
+        : undefined;
+    const qualifiers = readTextList(row?.qualifiers);
+    const investigationGoals = readTextList(row?.investigation_goals);
     items.push({
       title,
       description: description && !/^\s*[\[{]/u.test(description) ? description : null,
       points,
+      ...(qualifiers ? { qualifiers } : {}),
+      ...(investigationGoals ? { investigationGoals } : {}),
       ...(Array.isArray(row?.citation_indexes) ? {
         citationIndexes: [...new Set(row.citation_indexes.filter(
           (index): index is number => typeof index === "number" &&

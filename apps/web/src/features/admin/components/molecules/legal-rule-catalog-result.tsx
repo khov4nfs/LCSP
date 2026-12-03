@@ -142,71 +142,75 @@ export function ImportedRuleResultMapping({ ruleId, resultId, catalogId, sourceV
  * Side effects:
  * - Read-only display of projected run telemetry.
  */
-function SelectedDraftOutput({ preview, input }: { preview: SelectedRuleDraftPreview; input: ResultRevision["input"] }) {
+export function SelectedDraftOutput({ preview, input }: { preview: SelectedRuleDraftPreview; input: ResultRevision["input"] }) {
   const version = useLegalSourceVersionQuery(input.legalSourceVersionId);
+  // Only rules with at least one readable investigation goal qualify as Assessment Rules;
+  // Legal Requirements are omitted from this draft preview.
+  const qualifiedRules = preview.rules.flatMap((item) => {
+    const details = projectAssessmentRuleDetails(
+      item.qualifiers?.length
+        ? [{ legalRequirementId: "__draft__", qualifiers: item.qualifiers }]
+        : [],
+      {
+        legalRequirementIds: item.qualifiers?.length ? ["__draft__"] : [],
+        investigationGoals: item.investigationGoals?.length
+          ? item.investigationGoals
+          : item.points,
+      },
+    );
+    return details.investigationGoals.length > 0 ? [{ item, details }] : [];
+  });
+  const count =
+    preview.ruleCount !== null && preview.ruleCount > preview.rules.length
+      ? preview.ruleCount
+      : qualifiedRules.length;
   // Citation positions bind each draft row to this immutable input snapshot.
   return (
     <section className="mt-3 min-w-0 space-y-3 rounded-lg border border-border/70 bg-card p-3">
       <p className="text-xs font-medium text-muted-foreground">
         {resolveAppMessage("pages.complianceRuleSets.activity.selectedDraftNotice")}
       </p>
-      {preview.summary ? (
-        <p className="whitespace-pre-wrap wrap-break-word text-sm leading-relaxed text-foreground">{preview.summary}</p>
-      ) : null}
-      <div className="grid gap-2 sm:grid-cols-2">
-        {[
-          { label: "requirements" as const, count: preview.requirementCount, items: preview.requirements },
-          { label: "assessmentRules" as const, count: preview.ruleCount, items: preview.rules },
-        ].map(({ label, count, items }) => (
-          <div key={label} className="min-w-0 rounded-md bg-muted/40 p-3">
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h5 className="text-xs font-semibold text-foreground">{t(label)}</h5>
-              {count !== null ? <span className="text-lg font-semibold tabular-nums text-foreground">{count}</span> : null}
-            </div>
-            {items.length ? (
-              <ul className="mt-2 divide-y divide-border/60">
-                {items.map((item, index) => {
-                  const citations = item.citationIndexes !== undefined
-                    ? item.citationIndexes.flatMap((position) => {
-                        const citation = input.citations[position];
-                        return citation ? [citation] : [];
-                      })
-                    : input.citations.length === 1 ? input.citations : [];
-                  return (
-                  <li className="space-y-2 py-2 first:pt-0 last:pb-0" key={index}>
-                    {citations.map((citation) => (
-                      <LegalProvisionHeading
-                        key={citation.chunkId}
-                        versionId={input.legalSourceVersionId}
-                        documentRowId={version.data?.documents.find((doc) => doc.documentId === citation.documentId)?.id ?? ""}
-                        locator={citation.locator}
-                        digest={citation.contentSha256}
-                        hierarchy={citation.hierarchy}
-                        content={citation.content}
-                      />
-                    ))}
-                    <p className="whitespace-pre-wrap wrap-break-word font-medium">{item.title}</p>
-                    {item.description ? (
-                      <p className="whitespace-pre-wrap wrap-break-word text-sm leading-relaxed text-muted-foreground">{item.description}</p>
-                    ) : null}
-                    {item.points.length ? (
-                      <div className="space-y-1">
-                        <p className="text-xs font-medium text-foreground">{t(label === "requirements" ? "conditions" : "criteria")}</p>
-                        <ul className="list-disc space-y-1 pl-4 text-xs leading-relaxed text-muted-foreground">
-                          {item.points.map((point, pointIndex) => <li key={pointIndex} className="whitespace-pre-wrap wrap-break-word">{point}</li>)}
-                        </ul>
-                      </div>
-                    ) : null}
-                  </li>
-                  );
-                })}
-              </ul>
-            ) : null}
-            {count !== null && count > items.length ? (
-              <p className="mt-2 text-xs text-muted-foreground">{formatAppMessage("pages.complianceRuleSets.activity.moreDraftItems", { count: count - items.length })}</p>
-            ) : null}
-          </div>
-        ))}
+      {/* Omit raw analysis markdown (preview.summary) and Legal Requirements so only qualified Assessment Rules render in full. */}
+      <div className="min-w-0 rounded-md bg-muted/40 p-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h5 className="text-xs font-semibold text-foreground">{t("assessmentRules")}</h5>
+          <span className="text-lg font-semibold tabular-nums text-foreground">{count}</span>
+        </div>
+        {qualifiedRules.length ? (
+          <ul className="mt-2 divide-y divide-border/60">
+            {qualifiedRules.map(({ item, details }, index) => {
+              const citations = item.citationIndexes !== undefined
+                ? item.citationIndexes.flatMap((position) => {
+                    const citation = input.citations[position];
+                    return citation ? [citation] : [];
+                  })
+                : input.citations.length === 1 ? input.citations : [];
+              return (
+              <li className="space-y-2 py-2 first:pt-0 last:pb-0" key={index}>
+                {citations.map((citation) => (
+                  <LegalProvisionHeading
+                    key={citation.chunkId}
+                    versionId={input.legalSourceVersionId}
+                    documentRowId={version.data?.documents.find((doc) => doc.documentId === citation.documentId)?.id ?? ""}
+                    locator={citation.locator}
+                    digest={citation.contentSha256}
+                    hierarchy={citation.hierarchy}
+                    content={citation.content}
+                  />
+                ))}
+                <p className="whitespace-pre-wrap wrap-break-word font-medium">{item.title}</p>
+                {item.description ? (
+                  <p className="whitespace-pre-wrap wrap-break-word text-sm leading-relaxed text-muted-foreground">{item.description}</p>
+                ) : null}
+                <AssessmentRuleDetails details={details} />
+              </li>
+              );
+            })}
+          </ul>
+        ) : null}
+        {preview.ruleCount !== null && preview.ruleCount > preview.rules.length ? (
+          <p className="mt-2 text-xs text-muted-foreground">{formatAppMessage("pages.complianceRuleSets.activity.moreDraftItems", { count: preview.ruleCount - preview.rules.length })}</p>
+        ) : null}
       </div>
     </section>
   );

@@ -117,15 +117,23 @@ def _draft_preview_text(value: Any) -> str | None:
     return redact_string(value).strip()
 
 
-def _draft_preview_items(rows: list[Any], *, rules: bool, citations: list[Any] | None = None) -> list[dict[str, Any]]:
+def _draft_preview_items(
+    rows: list[Any],
+    *,
+    rules: bool,
+    citations: list[Any] | None = None,
+    qualifiers_by_req_id: dict[str, list[str]] | None = None,
+) -> list[dict[str, Any]]:
     """Business purpose: Preserve returned business fields and exact pinned source bindings.
 
     Business rules:
     - Preserve every readable row and condition or criterion.
+    - For assessment rules, also project linked requirement qualifiers and investigation goals.
     - Match the complete sourceRef tuple against pinned citations; emit positions, not raw identifiers.
     Execution flow:
     1. Project titles, descriptions and conditions or criteria.
-    2. Resolve each row's own sourceRefs against the immutable input order.
+    2. For rules, collect deduplicated qualifiers from linked requirements and investigation goals.
+    3. Resolve each row's own sourceRefs against the immutable input order.
     Failure cases:
     - Malformed rows are omitted; unmatched references never acquire inferred sources.
     Side effects:
@@ -151,6 +159,29 @@ def _draft_preview_items(rows: list[Any], *, rules: bool, citations: list[Any] |
                     if rules and isinstance(point, dict) else point if not rules else None,
                 ))
             ]
+        if rules:
+            raw_qualifiers: list[str] = []
+            if isinstance(row.get("qualifiers"), list):
+                raw_qualifiers.extend(
+                    text for q in row["qualifiers"] if (text := _draft_preview_text(q))
+                )
+            if qualifiers_by_req_id and isinstance(row.get("legalRequirementIds"), list):
+                for req_id in row["legalRequirementIds"]:
+                    if isinstance(req_id, str):
+                        raw_qualifiers.extend(qualifiers_by_req_id.get(req_id, []))
+            if raw_qualifiers:
+                item["qualifiers"] = list(dict.fromkeys(raw_qualifiers))
+            raw_goals = row.get("investigationGoals")
+            goals: list[str] = []
+            if isinstance(raw_goals, list):
+                goals.extend(text for goal in raw_goals if (text := _draft_preview_text(goal)))
+            if not goals and isinstance(points, list):
+                goals.extend(
+                    text for point in points
+                    if isinstance(point, dict) and (text := _draft_preview_text(point.get("investigationFocus")))
+                )
+            if goals:
+                item["investigation_goals"] = list(dict.fromkeys(goals))
         if citations is not None:
             refs = row.get("sourceRefs")
             refs = refs if isinstance(refs, list) else []
@@ -187,8 +218,18 @@ def _publish_selected_draft(
     requirements = output.get("legalRequirements")
     rules = output.get("assessmentRules")
     summary = _draft_preview_text(output.get("analysis"))
+    qualifiers_by_req_id: dict[str, list[str]] = {}
+    if isinstance(requirements, list):
+        for req in requirements:
+            if isinstance(req, dict) and isinstance(req.get("legalRequirementId"), str) and isinstance(req.get("qualifiers"), list):
+                qualifiers_by_req_id[req["legalRequirementId"]] = [
+                    text for q in req["qualifiers"] if (text := _draft_preview_text(q))
+                ]
     req_items = _draft_preview_items(requirements, rules=False, citations=citations) if isinstance(requirements, list) else []
-    rule_items = _draft_preview_items(rules, rules=True, citations=citations) if isinstance(rules, list) else []
+    rule_items = (
+        _draft_preview_items(rules, rules=True, citations=citations, qualifiers_by_req_id=qualifiers_by_req_id)
+        if isinstance(rules, list) else []
+    )
     pages = []
     page: dict[str, Any] = {"requirements": [], "rules": []}
     page_bytes = 0
