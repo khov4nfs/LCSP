@@ -125,4 +125,11 @@ def retrieve_shared_heuristics(query: Annotated[str, Field(min_length=2, max_len
     store = get_store()
     if store is None:
         return {"authority": HEURISTIC_AUTHORITY, "heuristics": [], "warning": "native learning Store is unavailable"}
-    return {"authority": HEURISTIC_AUTHORITY, "heuristics": retrieve_heuristics(store, query)}
+    results = retrieve_heuristics(store, query)
+    # Observe actual guarded memory retrieval, without the search query or heuristic text.
+    from orchestration.agent_stream import publish_agent_stream_event
+    publish_agent_stream_event("CUSTOM_PROGRESS", status="COMPLETED", data={
+        "activity_kind": "HARNESS_MEMORY_RETRIEVAL", "durability": "DURABLE",
+        "result_count": len(results), "authority": HEURISTIC_AUTHORITY,
+    })
+    return {"authority": HEURISTIC_AUTHORITY, "heuristics": results}

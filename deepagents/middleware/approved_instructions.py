@@ -82,11 +82,22 @@ class ApprovedSummaryInstructions(AgentMiddleware):
             from evals.run_manifest import build_runtime_manifest, stable_hash
             receipt = build_runtime_manifest(**self.receipt_context(), model=request.model,
                 prompts={"resolved_system_message": text, "summary_template": template}, tools=[], skill_hashes={})
-            receipt["resolvedInstructionEntriesSha256"] = {identity: bundle.entries[identity].english_runtime_sha256 for identity in identities}
+            # Fingerprint actual loaded bytes rather than optional legacy digest metadata.
+            receipt["resolvedInstructionEntriesSha256"] = {identity: sha256(bundle.instruction(identity).encode("utf-8")).hexdigest() for identity in identities}
             receipt["summaryTemplateSha256"] = sha256(template.encode("utf-8")).hexdigest()
             receipt["manifestSha256"] = stable_hash({key: value for key, value in receipt.items() if key != "manifestSha256"})
             if self.receipt_sink is not None:
                 self.receipt_sink(receipt)
+            # This event establishes that a governed summary request was prepared,
+            # not that the provider succeeded or the resulting summary was retained.
+            from orchestration.agent_stream import publish_agent_stream_event
+            publish_agent_stream_event("CUSTOM_PROGRESS", status="RUNNING", data={
+                "activity_kind": "HARNESS_SUMMARY_REQUEST", "durability": "DURABLE",
+                "manifest_sha256": receipt["manifestSha256"],
+                "runtime_instruction_bundle_sha256": receipt["instructionBundle"]["enRuntimeBundleDigest"],
+                "summary_template_sha256": receipt["summaryTemplateSha256"],
+                "component": receipt["component"],
+            })
         return request
 
     def wrap_model_call(self, request, handler):
@@ -264,13 +275,28 @@ class ApprovedInstructionMiddleware(AgentMiddleware):
                 skill_hashes={name: sha256(bundle.instruction("skill." + name).encode("utf-8")).hexdigest() for name in names})
             manifest = settle_runtime_manifest(manifest, selected_skill_hashes=selected)
             manifest["toolSchemasSha256"] = {item["function"]["name"]: sha256(json.dumps(item["function"]["parameters"], sort_keys=True, separators=(",", ":")).encode("utf-8")).hexdigest() for item in tools}
-            manifest["resolvedInstructionEntriesSha256"] = {identity: bundle.entries[identity].english_runtime_sha256 for identity in source_ids}
+            # The receipt follows the resolved request even for composed runtime entries.
+            manifest["resolvedInstructionEntriesSha256"] = {identity: sha256(bundle.instruction(identity).encode("utf-8")).hexdigest() for identity in source_ids}
             if todo_instruction is not None:
                 manifest["resolvedInstructionEntriesSha256"]["framework.injected-policy:todo_system"] = sha256(todo_instruction.encode("utf-8")).hexdigest()
             from evals.run_manifest import stable_hash
             manifest["manifestSha256"] = stable_hash({key: value for key, value in manifest.items() if key != "manifestSha256"})
             if self.receipt_sink is not None:
                 self.receipt_sink(manifest)
+            # A configuration receipt links to this invocation through the existing
+            # stream boundary. Export only hashes and counts, never request contents.
+            from orchestration.agent_stream import publish_agent_stream_event
+            publish_agent_stream_event("CUSTOM_PROGRESS", status="RUNNING", data={
+                "activity_kind": "HARNESS_MODEL_REQUEST", "durability": "DURABLE",
+                "manifest_sha256": manifest["manifestSha256"],
+                "runtime_instruction_bundle_sha256": manifest["instructionBundle"]["enRuntimeBundleDigest"],
+                "resolved_system_sha256": manifest["promptsSha256"]["resolved_system_message"],
+                "tool_schema_set_sha256": stable_hash(manifest["toolSchemasSha256"]),
+                "selected_skill_set_sha256": stable_hash(manifest["selectedSkillsSha256"]),
+                "selected_skill_count": len(manifest["selectedSkillsSha256"]),
+                "configured_tool_count": len(tools), "message_count": len(messages),
+                "component": manifest["component"],
+            })
             receipt_dir = os.environ.get("LCSP_EVAL_MANIFEST_DIR")
             if receipt_dir:
                 from evals.run_manifest import save_runtime_manifest

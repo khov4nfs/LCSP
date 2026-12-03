@@ -83,7 +83,14 @@ class TaskLineage(BaseCallbackHandler):
             logger.warning("ASSESSMENT_TASK_ACTIVITY_REJECTED", code=error.code)
 
     def on_tool_start(self, serialized, input_str, *, run_id, **kwargs):  # noqa: ANN001
-        if (serialized or {}).get("name") != "task":
+        name = (serialized or {}).get("name")
+        # Planning is observed at the native tool callback; never export todo text.
+        if name == "write_todos":
+            publish_agent_stream_event("CUSTOM_PROGRESS", status="RUNNING", data={
+                "activity_kind": "HARNESS_PLANNING_INVOCATION", "durability": "DURABLE",
+                "callback_id": str(run_id),
+            })
+        if name != "task":
             return
         child = str(uuid.uuid4())
         task_id = str(kwargs.get("tool_call_id") or run_id)[:200]
