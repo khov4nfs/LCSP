@@ -189,11 +189,13 @@ it("rejects malformed and JSON-shaped preview fields instead of exposing raw out
   ).not.toHaveProperty("draft_preview");
 });
 
-
 it("preserves complete selected draft business text, all conditions and only valid citation positions", () => {
   const summary = "Full legal context. ".repeat(100);
   const description = "Full proposition. ".repeat(100);
-  const points = Array.from({ length: 64 }, (_, i) => `Condition ${i} ${"word ".repeat(60)}`);
+  const points = Array.from(
+    { length: 64 },
+    (_, i) => `Condition ${i} ${"word ".repeat(60)}`,
+  );
   const input = {
     ...event,
     data: {
@@ -202,13 +204,26 @@ it("preserves complete selected draft business text, all conditions and only val
         summary,
         part_index: 0,
         part_count: 2,
-        requirements: Array.from({ length: 8 }, () => ({ title: "Duty", description, points, citation_indexes: [1, 63, 64, -1, "PRIVATE"] })),
+        requirements: Array.from({ length: 8 }, () => ({
+          title: "Duty",
+          description,
+          points,
+          citation_indexes: [1, 63, 64, -1, "PRIVATE"],
+        })),
       },
     },
   };
   expect(preparationActivityView(input)?.data).toMatchObject({
-    draft_preview: { summary, part_index: 0, part_count: 2,
-      requirements: Array.from({ length: 8 }, () => ({ title: "Duty", description, points, citation_indexes: [1, 63] })),
+    draft_preview: {
+      summary,
+      part_index: 0,
+      part_count: 2,
+      requirements: Array.from({ length: 8 }, () => ({
+        title: "Duty",
+        description,
+        points,
+        citation_indexes: [1, 63],
+      })),
     },
   });
 });

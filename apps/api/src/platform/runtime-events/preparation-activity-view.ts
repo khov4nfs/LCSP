@@ -199,9 +199,13 @@ function selectedDraftPreview(
   if (!source) return null;
   const output: Record<string, AssessmentRuntimeSummaryValue> = {};
   const summary = sanitizeAgentStreamText(source.summary);
-  if (summary && !/^[\s]*[[{]/u.test(summary))
-    output.summary = summary;
-  for (const key of ["requirement_count", "assessment_rule_count", "part_index", "part_count"]) {
+  if (summary && !/^[\s]*[[{]/u.test(summary)) output.summary = summary;
+  for (const key of [
+    "requirement_count",
+    "assessment_rule_count",
+    "part_index",
+    "part_count",
+  ]) {
     const count = source[key];
     if (typeof count === "number" && Number.isSafeInteger(count) && count >= 0)
       output[key] = count;
@@ -228,15 +232,20 @@ function selectedDraftPreview(
         if (Array.isArray(row.points))
           item.points = row.points.flatMap((point) => {
             const safe = sanitizeAgentStreamText(point);
-            return safe?.trim() && !/^[\s]*[[{]/u.test(safe)
-              ? [safe]
-              : [];
+            return safe?.trim() && !/^[\s]*[[{]/u.test(safe) ? [safe] : [];
           });
         if (Array.isArray(row.citation_indexes))
-          item.citation_indexes = [...new Set(row.citation_indexes.filter(
-            (index): index is number => typeof index === "number" &&
-              Number.isSafeInteger(index) && index >= 0 && index < 64,
-          ))];
+          item.citation_indexes = [
+            ...new Set(
+              row.citation_indexes.filter(
+                (index): index is number =>
+                  typeof index === "number" &&
+                  Number.isSafeInteger(index) &&
+                  index >= 0 &&
+                  index < 64,
+              ),
+            ),
+          ];
         items.push(item);
       }
       output[key] = items;
