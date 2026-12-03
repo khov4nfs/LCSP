@@ -122,6 +122,23 @@ def effect_status_request(pin: dict) -> dict:
 
 
 def source_status_preflight(version: dict, document: dict, chunks: dict, pin: dict) -> dict:
+    """Business purpose: Publish evidence that the pinned synthetic corpus is ready for preparation.
+
+    Business rules:
+    - The fingerprint, legal effect, provision set and status provenance must match the pinned fixture.
+    - The library version directly identifies the corpus and must have a valid structural index.
+
+    Execution flow:
+    1. Check document readiness, effect and content identity.
+    2. Verify the expected provision locators and their effect provenance.
+    3. Require a valid structural index and return the bounded evidence summary.
+
+    Failure cases:
+    - Missing or mismatched evidence raises an error before activation.
+
+    Side effects:
+    - Pure evidence projection. Does not activate a version or write any files.
+    """
     require(version.get("status") in {"DRAFT", "ACTIVE"}, "mini source version is not activatable")
     require(document.get("ingestionState") == "READY", "mini source document is not READY")
     require(document.get("sourceSha256") == pin["sourceSha256"], "mini source digest changed")
@@ -139,8 +156,8 @@ def source_status_preflight(version: dict, document: dict, chunks: dict, pin: di
     require(isinstance(index, dict) and index.get("status") == "VALID" and
             isinstance(index.get("contentHash"), str) and index["contentHash"].startswith("sha256:"),
             "mini source structural validation is not valid")
+    # Pin the gating evidence directly to the library version used for activation.
     return {
-        "legalSourceId": version["source"]["id"],
         "legalSourceVersionId": version["id"],
         "documentRowId": document["id"],
         "sourceSha256": pin["sourceSha256"],
@@ -176,39 +193,49 @@ def activate_source(access: dict, version_id: str, idempotency_key: str,
 
 
 def run(stack, access: dict) -> dict:
+    """Business purpose: Verify the disposable mini library corpus drives one real preparation and activation.
+
+    Business rules:
+    - Use a verified disposable stack and authenticate as an administrator before uploading the synthetic corpus.
+    - The version pin and durable activation latch bound the run to one corpus and one activation.
+    - Never publish the evidence as a production or legal-readiness result.
+
+    Execution flow:
+    1. Verify the stack, create or resume its library draft, and pin the document.
+    2. Wait for ingestion and verify provision status, structure and absence of prior model calls.
+    3. Activate once, check idempotent replay, and observe the resulting preparation and Rule Set.
+    4. Compare the active result with PostgreSQL and return bounded evidence.
+
+    Failure cases:
+    - Reject mismatched identities or provenance, failed ingestion, duplicate starts and missing or invalid lifecycle evidence.
+    - Readiness and preparation deadlines bound observation without cancelling the real workflow.
+
+    Side effects:
+    - Creates or reuses a draft, uploads its fixture, records local evidence and invokes preparation on the disposable stack.
+    """
     verify_stack(stack, access)
     raw, pin = fixture_input()
     control_path = stack.private / "rule-set-preparation-control.json"
     if not control_path.exists():
         require(stack.sql('SELECT count(*) FROM "LegalSourceVersion";') == "0" and
                 stack.sql('SELECT count(*) FROM "RuleSetPreparationRun";') == "0", "fresh fixture scope is not empty")
-        control = {"sourceSlug": f"lcsp360-mini-{stack.run_id}",
-                   "idempotencyKey": f"release-staging-legal-{stack.run_id}"}
+        # A run-scoped activation key ties a fresh or resumed draft to this disposable stack.
+        control = {"idempotencyKey": f"release-staging-legal-{stack.run_id}"}
         staging.write_json(control_path, control, private=True)
     control = staging.json_file(control_path)
-    require(control["sourceSlug"] == f"lcsp360-mini-{stack.run_id}" and
-            control["idempotencyKey"] == f"release-staging-legal-{stack.run_id}", "fixture control mismatch")
+    require(control["idempotencyKey"] == f"release-staging-legal-{stack.run_id}", "fixture control mismatch")
     token = admin_session(access)
-    if not control.get("legalSourceId"):
-        source = admin_data(access, token, "/admin/legal-sources", method="POST", body={
-            "name": f"SYNTHETIC TEST FIXTURE - LCSP-360 Mini Source {stack.run_id}",
-            "slug": control["sourceSlug"],
-            "description": "Synthetic test fixture for disposable Rule Set Preparation acceptance; not real legislation.",
-        })
-        control["legalSourceId"] = str(UUID(source["id"]))
-        staging.write_json(control_path, control, private=True)
-    legal_source_id = control["legalSourceId"]
     if not control.get("legalSourceVersionId"):
-        version = admin_data(access, token, f"/admin/legal-sources/{legal_source_id}/versions",
+        # One draft can be reopened after an interrupted request without recreating any parent metadata.
+        version = admin_data(access, token, "/admin/legal-source-versions",
                              method="POST", body={})
         control["legalSourceVersionId"] = str(UUID(version["id"]))
         staging.write_json(control_path, control, private=True)
     legal_source_version_id = control["legalSourceVersionId"]
     version_route = f"/admin/legal-source-versions/{legal_source_version_id}"
     version_detail = admin_data(access, token, version_route)
-    require(version_detail.get("id") == legal_source_version_id and
-            version_detail.get("source", {}).get("id") == legal_source_id,
-            "mini source/version identity differs from the recorded fixture")
+    require(version_detail.get("id") == legal_source_version_id,
+            "mini library version identity differs from the recorded fixture")
     document = next((item for item in version_detail["documents"]
                      if item.get("sourceSha256") == pin["sourceSha256"]), None)
     if document is None:
@@ -238,9 +265,9 @@ def run(stack, access: dict) -> dict:
                    f"{version_route}/documents/{document_row_id}/effect",
                    method="PATCH", body=effect_status_request(pin))
     version_detail = admin_data(access, token, version_route)
-    require(version_detail.get("id") == legal_source_version_id and
-            version_detail.get("source", {}).get("id") == legal_source_id,
-            "mini source/version identity changed before activation")
+    # Readiness and activation must use the exact same recorded version.
+    require(version_detail.get("id") == legal_source_version_id,
+            "mini library version identity changed before activation")
     document = next((item for item in version_detail["documents"]
                      if item.get("id") == document_row_id), None)
     require(document is not None, "mini source document disappeared")
@@ -309,7 +336,7 @@ def run(stack, access: dict) -> dict:
     data = active["data"]
     return {"scope": "CANONICAL_NATIVE_DISPOSABLE_MINI_PREPARATION", "status": "PASS_RUNTIME_MECHANICS",
             "runId": stack.run_id, "preparationRunId": run_id, "ruleSetVersionId": state["rule_setId"],
-            "legalSourceId": legal_source_id, "legalSourceVersionId": legal_source_version_id,
+            "legalSourceVersionId": legal_source_version_id,
             "sourceSha256": pin["sourceSha256"], "sourceChunks": len(chunks["items"]),
             "legalRequirements": len(data["legalRequirements"]), "assessmentRules": len(data["assessmentRules"]),
             "contextRelations": len(data["contextRelations"]), "nativeCheckpointCount": checkpoints,

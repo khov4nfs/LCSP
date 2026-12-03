@@ -262,5 +262,33 @@
   {
     "method": "POST",
     "path": "internal/legal-rule-catalog/corpus/:versionId/preparation-callback"
+  },
+  {
+    "method": "GET",
+    "path": "admin/legal-sources"
+  },
+  {
+    "method": "POST",
+    "path": "admin/legal-sources"
+  },
+  {
+    "method": "GET",
+    "path": "admin/legal-sources/:sourceId"
+  },
+  {
+    "method": "PATCH",
+    "path": "admin/legal-sources/:sourceId"
+  },
+  {
+    "method": "GET",
+    "path": "admin/legal-sources/:sourceId/deletion-impact"
+  },
+  {
+    "method": "DELETE",
+    "path": "admin/legal-sources/:sourceId"
+  },
+  {
+    "method": "POST",
+    "path": "admin/legal-sources/:sourceId/versions"
   }
 ]

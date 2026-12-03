@@ -65,8 +65,11 @@ const id = () => `00000000-0000-4000-8000-${String(++seq).padStart(12, "0")}`;
 
 async function legalSource(name, status) {
   const c = id();
+  // The two corpus pins represent published history, with an activation timestamp for each.
   await q(
-    `INSERT INTO "LegalSourceVersion"(id, version, status, "sourceManifest") VALUES ($1,$2,$3::"LegalSourceLifecycleStatus",'{}')`,
+    `INSERT INTO "LegalSourceVersion"(id, version, status, "sourceManifest", "activatedAt")
+     VALUES ($1,$2,$3::"LegalSourceLifecycleStatus",'{}',
+       CASE WHEN $3 IN ('ACTIVE', 'SUPERSEDED') THEN CURRENT_TIMESTAMP END)`,
     [c, name, status],
   );
   const d = id();

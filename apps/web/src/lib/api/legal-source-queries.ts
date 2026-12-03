@@ -7,51 +7,23 @@ import {
 import {
   LEGAL_SOURCE_DOCUMENT_INGESTION_STATES,
   activeLegalLibrarySchema,
-  deleteLegalSourceRequestSchema,
-  deleteLegalSourceResponseSchema,
   legalSourceChunkPageSchema,
   legalSourceChunkQuerySchema,
-  legalSourceDeletionImpactResponseSchema,
-  legalSourceDetailSchema,
   legalSourceDocumentViewSchema,
-  legalSourceListSchema,
   legalSourceVersionDetailSchema,
   type ActiveLegalLibrary,
-  type CreateLegalSourceRequest,
-  type CreateLegalSourceVersionRequest,
-  type DeleteLegalSourceRequest,
-  type DeleteLegalSourceResponse,
   type ImportLegalSourceDocumentRequest,
   type LegalSourceChunkPage,
-  type LegalSourceDetail,
   type LegalSourceDocumentView,
-  type LegalSourceList,
   type LegalSourceVersionDetail,
   type UpdateLegalSourceDocumentEffect,
-  type UpdateLegalSourceRequest,
 } from "@lcsp/contracts/legal-source";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { apiNoContent, apiValidated } from "./api-request";
+import { LEGAL_LIBRARY_VERSION_QUERY_KEYS } from "./legal-library-version-queries";
 
 export const LEGAL_SOURCE_QUERY_KEYS = {
-  adminList: ["admin", "legal-sources"] as const,
-  /**
-   * Business purpose: Isolate cached admin legal-source detail by source identity.
-   *
-   * Business rules:
-   * - Keep the admin/legal-sources namespace and supplied sourceId in the key; a key is not authorization.
-   *
-   * Execution flow:
-   * 1. Return the immutable source-detail query key.
-   *
-   * Failure cases:
-   * - Empty identifiers are not rejected here; the consuming detail query controls whether fetching is enabled.
-   *
-   * Side effects:
-   * - Pure cache-key construction; no API call or cache mutation.
-   */
-  source: (sourceId: string) => ["admin", "legal-sources", sourceId] as const,
   /**
    * Business purpose: Isolate cached admin legal-source version detail by version identity.
    *
@@ -112,212 +84,6 @@ export const LEGAL_SOURCE_QUERY_KEYS = {
   libraryChunks: (documentRowId: string) =>
     ["legal-library", "documents", documentRowId, "chunks"] as const,
 } as const;
-
-/**
- * Business purpose: Keep the admin legal-source list available through the shared validated API client.
- *
- * Business rules:
- * - All admin list consumers share the canonical adminList cache key; API authorization stays on the server.
- *
- * Execution flow:
- * 1. Register the list query using the canonical key and legal-source list schema.
- *
- * Failure cases:
- * - Request or response-schema failures remain query errors; no successful list is fabricated.
- *
- * Side effects:
- * - Registers a TanStack query that may fetch and cache admin legal-source metadata.
- */
-export function useLegalSourceListQuery() {
-  return useQuery({
-    queryKey: LEGAL_SOURCE_QUERY_KEYS.adminList,
-    /**
-     * Business purpose: Fetch the canonical admin legal-source list for its query cache.
-     *
-     * Business rules:
-     * - Use the shared API envelope/session layer and validate the returned legalSourceListSchema.
-     *
-     * Execution flow:
-     * 1. Request /api/admin/legal-sources and return its validated list.
-     *
-     * Failure cases:
-     * - Authorization, transport or response-schema errors reject the query instead of returning an empty successful list.
-     *
-     * Side effects:
-     * - Performs an API GET; the query owner manages caching.
-     */
-    queryFn: () =>
-      apiValidated("/api/admin/legal-sources", legalSourceListSchema),
-  });
-}
-
-/**
- * Business purpose: Load and cache one selected admin legal source.
- *
- * Business rules:
- * - Scope cache identity to sourceId and disable fetching when sourceId is empty.
- *
- * Execution flow:
- * 1. Register the selected source's validated detail query and eligibility flag.
- *
- * Failure cases:
- * - Server and response-schema errors remain query errors; an empty selection issues no request.
- *
- * Side effects:
- * - Registers a query that may read and cache the selected source.
- */
-export function useLegalSourceQuery(sourceId: string) {
-  return useQuery({
-    queryKey: LEGAL_SOURCE_QUERY_KEYS.source(sourceId),
-    /**
-     * Business purpose: Fetch one admin legal-source detail without embedding raw identifiers into a URL.
-     *
-     * Business rules:
-     * - Encode sourceId and validate the response as legalSourceDetailSchema through the shared API client.
-     *
-     * Execution flow:
-     * 1. Request the selected admin source detail and return the validated result.
-     *
-     * Failure cases:
-     * - Unavailable/unauthorized source, transport or malformed response rejects the query.
-     *
-     * Side effects:
-     * - Performs an API GET; does not change source lifecycle.
-     */
-    queryFn: () =>
-      apiValidated(
-        `/api/admin/legal-sources/${encodeURIComponent(sourceId)}`,
-        legalSourceDetailSchema,
-      ),
-    enabled: Boolean(sourceId),
-  });
-}
-
-/**
- * Business purpose: Load the current server-derived impact preview while the Admin deletion dialog is open.
- *
- * Business rules:
- * - Do not fetch for an empty source ID or closed dialog; zero stale time ensures reopening requests a fresh preflight.
- *
- * Execution flow:
- * 1. Key the query by source identity and deletion-impact role.
- * 2. Validate the shared API response before exposing it to the dialog.
- *
- * Failure cases:
- * - API, authentication, and schema errors remain query errors for the UI to present.
- *
- * Side effects:
- * - Reads and caches impact data only; it never authorizes or performs deletion.
- */
-export function useLegalSourceDeletionImpactQuery(
-  sourceId: string,
-  enabled: boolean,
-) {
-  return useQuery({
-    queryKey: [...LEGAL_SOURCE_QUERY_KEYS.source(sourceId), "deletion-impact"],
-    /**
-     * Business purpose: Retrieve the current deletion-impact preview for the active source dialog.
-     *
-     * Business rules:
-     * - The request uses the shared authenticated client and validates the canonical impact contract.
-     *
-     * Execution flow:
-     * 1. Request the source-scoped deletion-impact BFF route.
-     * 2. Parse the response before placing it in query cache.
-     *
-     * Failure cases:
-     * - Authentication, network, upstream, and schema failures remain query errors for the dialog.
-     *
-     * Side effects:
-     * - Reads and caches preview data; does not mutate source state or grant deletion authority.
-     */
-    queryFn: () =>
-      apiValidated(
-        `/api/admin/legal-sources/${encodeURIComponent(sourceId)}/deletion-impact`,
-        legalSourceDeletionImpactResponseSchema,
-      ),
-    enabled: Boolean(sourceId) && enabled,
-    staleTime: 0,
-  });
-}
-
-/**
- * Business purpose: Submit a confirmed Legal Source deletion and reconcile the affected client cache after server success.
- *
- * Business rules:
- * - Shared schemas validate request and receipt; server-side RBAC and transactional checks remain authoritative.
- *
- * Execution flow:
- * 1. Send the validated DELETE request through the shared API client.
- * 2. On success, refresh the Admin list and remove the deleted source's cached query subtree.
- *
- * Failure cases:
- * - Request, server blocker, transport, or response-contract errors remain mutation errors and preserve the existing cache.
- *
- * Side effects:
- * - Performs one API deletion request; on confirmed success invalidates list data and removes only the deleted source cache.
- */
-export function useDeleteLegalSourceMutation(sourceId: string) {
-  const client = useQueryClient();
-  return useMutation<
-    DeleteLegalSourceResponse,
-    Error,
-    DeleteLegalSourceRequest
-  >({
-    /**
-     * Business purpose: Submit the Admin's explicit deletion confirmation to the server.
-     *
-     * Business rules:
-     * - Validate the request against the shared schema and rely on server RBAC, stale-snapshot, and dependency enforcement.
-     *
-     * Execution flow:
-     * 1. Serialize the confirmed request and send DELETE through the shared API client.
-     * 2. Validate the returned durable deletion receipt.
-     *
-     * Failure cases:
-     * - Invalid input, blocked dependencies, stale impact, authorization, transport, and response errors reject the mutation.
-     *
-     * Side effects:
-     * - Sends one request; it does not optimistically remove cached source data.
-     */
-    mutationFn: (request) =>
-      apiValidated(
-        `/api/admin/legal-sources/${encodeURIComponent(sourceId)}`,
-        deleteLegalSourceResponseSchema,
-        {
-          method: "DELETE",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify(deleteLegalSourceRequestSchema.parse(request)),
-        },
-      ),
-    /**
-     * Business purpose: Reconcile client navigation data after the API confirms permanent source deletion.
-     *
-     * Business rules:
-     * - Cache cleanup runs only on successful mutation; failed deletion preserves list and detail data for review.
-     *
-     * Execution flow:
-     * 1. Invalidate the Admin Legal Source list so deleted membership is fetched again.
-     * 2. Remove only the deleted source's detail query subtree.
-     *
-     * Failure cases:
-     * - Cache invalidation errors are surfaced by TanStack Query and do not imply the server transaction rolled back.
-     *
-     * Side effects:
-     * - Updates client cache state; performs no additional backend mutation.
-     */
-    onSuccess: async () => {
-      await Promise.all([
-        client.invalidateQueries({
-          queryKey: LEGAL_SOURCE_QUERY_KEYS.adminList,
-        }),
-        client.removeQueries({
-          queryKey: LEGAL_SOURCE_QUERY_KEYS.source(sourceId),
-        }),
-      ]);
-    },
-  });
-}
 
 /**
  * Business purpose: Keep selected legal-source version detail current while document ingestion is active.
@@ -550,200 +316,6 @@ export function useLegalLibraryChunkPageQuery(input: {
         legalSourceChunkPageSchema,
       ),
     enabled: Boolean(input.documentRowId) && (input.enabled ?? true),
-  });
-}
-
-/**
- * Business purpose: Coordinate the client mutation to create a legal source and refresh affected legal-source caches.
- *
- * Business rules:
- * - Only a successful validated API result triggers cache changes; durable authorization and state transitions remain on the server.
- *
- * Execution flow:
- * 1. Register the mutation for POST /api/admin/legal-sources.
- * 2. Invalidate the admin legal-source list after creation.
- *
- * Failure cases:
- * - Request or response-contract failure remains a mutation error; success cache updates do not run for rejected writes.
- *
- * Side effects:
- * - May send the API mutation; Invalidates adminList only; the backend owns durable creation.
- */
-export function useCreateLegalSourceMutation() {
-  const client = useQueryClient();
-  return useMutation({
-    /**
-     * Business purpose: Request the backend to create a legal source.
-     *
-     * Business rules:
-     * - Use the shared API client and server-owned authorization/lifecycle validation; validate legalSourceDetailSchema. Serialize the typed request body as JSON with its content type.
-     *
-     * Execution flow:
-     * 1. Send POST /api/admin/legal-sources and return its validated success result.
-     *
-     * Failure cases:
-     * - Server rejection, transport failure or invalid response propagates to the mutation; no success value is fabricated.
-     *
-     * Side effects:
-     * - Performs the specified API write; the server owns persistence and any queued ingestion or lifecycle effects.
-     */
-    mutationFn: (body: CreateLegalSourceRequest) =>
-      apiValidated("/api/admin/legal-sources", legalSourceDetailSchema, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify(body),
-      }),
-    /**
-     * Business purpose: Refresh legal-source client state after the backend accepted the request to create a legal source.
-     *
-     * Business rules:
-     * - Use the canonical returned resource where present; preserve absent version cache state and avoid optimistic claims before API success.
-     *
-     * Execution flow:
-     * 1. Invalidate the admin legal-source list after creation.
-     *
-     * Failure cases:
-     * - Cache refresh/invalidation failures propagate to TanStack mutation handling; they do not roll back an already accepted server mutation.
-     *
-     * Side effects:
-     * - Invalidates adminList only; the backend owns durable creation.
-     */
-    onSuccess: () =>
-      client.invalidateQueries({ queryKey: LEGAL_SOURCE_QUERY_KEYS.adminList }),
-  });
-}
-
-/**
- * Business purpose: Coordinate the client mutation to update the selected legal source and refresh affected legal-source caches.
- *
- * Business rules:
- * - Only a successful validated API result triggers cache changes; durable authorization and state transitions remain on the server.
- *
- * Execution flow:
- * 1. Register the mutation for PATCH /api/admin/legal-sources/{encoded sourceId}.
- * 2. Replace the selected source cache with the returned canonical detail, then invalidate adminList.
- *
- * Failure cases:
- * - Request or response-contract failure remains a mutation error; success cache updates do not run for rejected writes.
- *
- * Side effects:
- * - May send the API mutation; Writes the selected source-detail cache and invalidates adminList.
- */
-export function useUpdateLegalSourceMutation(sourceId: string) {
-  const client = useQueryClient();
-  return useMutation({
-    /**
-     * Business purpose: Request the backend to update the selected legal source.
-     *
-     * Business rules:
-     * - Use the shared API client and server-owned authorization/lifecycle validation; validate legalSourceDetailSchema. Serialize the typed request body as JSON with its content type.
-     *
-     * Execution flow:
-     * 1. Send PATCH /api/admin/legal-sources/{encoded sourceId} and return its validated success result.
-     *
-     * Failure cases:
-     * - Server rejection, transport failure or invalid response propagates to the mutation; no success value is fabricated.
-     *
-     * Side effects:
-     * - Performs the specified API write; the server owns persistence and any queued ingestion or lifecycle effects.
-     */
-    mutationFn: (body: UpdateLegalSourceRequest) =>
-      apiValidated(
-        `/api/admin/legal-sources/${encodeURIComponent(sourceId)}`,
-        legalSourceDetailSchema,
-        {
-          method: "PATCH",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify(body),
-        },
-      ),
-    /**
-     * Business purpose: Refresh legal-source client state after the backend accepted the request to update the selected legal source.
-     *
-     * Business rules:
-     * - Use the canonical returned resource where present; preserve absent version cache state and avoid optimistic claims before API success.
-     *
-     * Execution flow:
-     * 1. Replace the selected source cache with the returned canonical detail, then invalidate adminList.
-     *
-     * Failure cases:
-     * - Cache refresh/invalidation failures propagate to TanStack mutation handling; they do not roll back an already accepted server mutation.
-     *
-     * Side effects:
-     * - Writes the selected source-detail cache and invalidates adminList.
-     */
-    onSuccess: (detail) => {
-      client.setQueryData(LEGAL_SOURCE_QUERY_KEYS.source(sourceId), detail);
-      return client.invalidateQueries({
-        queryKey: LEGAL_SOURCE_QUERY_KEYS.adminList,
-      });
-    },
-  });
-}
-
-/**
- * Business purpose: Coordinate the client mutation to create a draft version under the selected legal source and refresh affected legal-source caches.
- *
- * Business rules:
- * - Only a successful validated API result triggers cache changes; durable authorization and state transitions remain on the server.
- *
- * Execution flow:
- * 1. Register the mutation for POST /api/admin/legal-sources/{encoded sourceId}/versions.
- * 2. Invalidate the selected source detail so its version list is refreshed.
- *
- * Failure cases:
- * - Request or response-contract failure remains a mutation error; success cache updates do not run for rejected writes.
- *
- * Side effects:
- * - May send the API mutation; Invalidates the selected source-detail cache.
- */
-export function useCreateLegalSourceVersionMutation(sourceId: string) {
-  const client = useQueryClient();
-  return useMutation({
-    /**
-     * Business purpose: Request the backend to create a draft version under the selected legal source.
-     *
-     * Business rules:
-     * - Use the shared API client and server-owned authorization/lifecycle validation; validate legalSourceVersionDetailSchema. Serialize the typed request body as JSON with its content type.
-     *
-     * Execution flow:
-     * 1. Send POST /api/admin/legal-sources/{encoded sourceId}/versions and return its validated success result.
-     *
-     * Failure cases:
-     * - Server rejection, transport failure or invalid response propagates to the mutation; no success value is fabricated.
-     *
-     * Side effects:
-     * - Performs the specified API write; the server owns persistence and any queued ingestion or lifecycle effects.
-     */
-    mutationFn: (body: CreateLegalSourceVersionRequest) =>
-      apiValidated(
-        `/api/admin/legal-sources/${encodeURIComponent(sourceId)}/versions`,
-        legalSourceVersionDetailSchema,
-        {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify(body),
-        },
-      ),
-    /**
-     * Business purpose: Refresh legal-source client state after the backend accepted the request to create a draft version under the selected legal source.
-     *
-     * Business rules:
-     * - Use the canonical returned resource where present; preserve absent version cache state and avoid optimistic claims before API success.
-     *
-     * Execution flow:
-     * 1. Invalidate the selected source detail so its version list is refreshed.
-     *
-     * Failure cases:
-     * - Cache refresh/invalidation failures propagate to TanStack mutation handling; they do not roll back an already accepted server mutation.
-     *
-     * Side effects:
-     * - Invalidates the selected source-detail cache.
-     */
-    onSuccess: () =>
-      client.invalidateQueries({
-        queryKey: LEGAL_SOURCE_QUERY_KEYS.source(sourceId),
-      }),
   });
 }
 
@@ -1099,13 +671,13 @@ export function useUpdateLegalSourceDocumentEffectMutation(versionId: string) {
  *
  * Execution flow:
  * 1. Register the mutation for POST /api/admin/legal-source-versions/{encoded versionId}/activate.
- * 2. Cache the canonical activated version, then await parallel invalidation of adminList and its owning source detail.
+ * 2. Cache the canonical activated version, then await invalidation of the legal library version list.
  *
  * Failure cases:
  * - Request or response-contract failure remains a mutation error; success cache updates do not run for rejected writes.
  *
  * Side effects:
- * - May send the API mutation; Writes version detail and invalidates adminList plus the returned version's source cache.
+ * - May send the API mutation; Writes version detail and invalidates the legal library version list.
  */
 export function useActivateLegalSourceVersionMutation(versionId: string) {
   const client = useQueryClient();
@@ -1138,24 +710,19 @@ export function useActivateLegalSourceVersionMutation(versionId: string) {
      * - Use the canonical returned resource where present; preserve absent version cache state and avoid optimistic claims before API success.
      *
      * Execution flow:
-     * 1. Cache the canonical activated version, then await parallel invalidation of adminList and its owning source detail.
+     * 1. Cache the canonical activated version, then await invalidation of the legal library version list, whose active and superseded statuses changed.
      *
      * Failure cases:
      * - Cache refresh/invalidation failures propagate to TanStack mutation handling; they do not roll back an already accepted server mutation.
      *
      * Side effects:
-     * - Writes version detail and invalidates adminList plus the returned version's source cache.
+     * - Writes version detail and invalidates the legal library version list.
      */
     onSuccess: async (version) => {
       client.setQueryData(LEGAL_SOURCE_QUERY_KEYS.version(versionId), version);
-      await Promise.all([
-        client.invalidateQueries({
-          queryKey: LEGAL_SOURCE_QUERY_KEYS.adminList,
-        }),
-        client.invalidateQueries({
-          queryKey: LEGAL_SOURCE_QUERY_KEYS.source(version.source.id),
-        }),
-      ]);
+      await client.invalidateQueries({
+        queryKey: LEGAL_LIBRARY_VERSION_QUERY_KEYS.list,
+      });
     },
   });
 }
@@ -1168,13 +735,13 @@ export function useActivateLegalSourceVersionMutation(versionId: string) {
  *
  * Execution flow:
  * 1. Register the mutation for DELETE /api/admin/legal-source-versions/{encoded versionId}.
- * 2. Invalidate the admin legal-source list after discard succeeds.
+ * 2. Invalidate the legal library version list after discard succeeds.
  *
  * Failure cases:
  * - Request or response-contract failure remains a mutation error; success cache updates do not run for rejected writes.
  *
  * Side effects:
- * - May send the API mutation; Invalidates adminList; no optimistic version removal or unrelated cache mutation occurs.
+ * - May send the API mutation; Invalidates the legal library version list; no optimistic version removal or unrelated cache mutation occurs.
  */
 export function useDiscardLegalSourceVersionMutation(versionId: string) {
   const client = useQueryClient();
@@ -1208,16 +775,18 @@ export function useDiscardLegalSourceVersionMutation(versionId: string) {
      * - Use the canonical returned resource where present; preserve absent version cache state and avoid optimistic claims before API success.
      *
      * Execution flow:
-     * 1. Invalidate the admin legal-source list after discard succeeds.
+     * 1. Invalidate the legal library version list after discard succeeds, so the discarded draft disappears and a new draft may be started.
      *
      * Failure cases:
      * - Cache refresh/invalidation failures propagate to TanStack mutation handling; they do not roll back an already accepted server mutation.
      *
      * Side effects:
-     * - Invalidates adminList; no optimistic version removal or unrelated cache mutation occurs.
+     * - Invalidates the legal library version list; no optimistic version removal or unrelated cache mutation occurs.
      */
     onSuccess: () =>
-      client.invalidateQueries({ queryKey: LEGAL_SOURCE_QUERY_KEYS.adminList }),
+      client.invalidateQueries({
+        queryKey: LEGAL_LIBRARY_VERSION_QUERY_KEYS.list,
+      }),
   });
 }
 
@@ -1252,8 +821,6 @@ function withDocument(
   };
 }
 
-export type LegalSourceListData = LegalSourceList;
-export type LegalSourceDetailData = LegalSourceDetail;
 export type LegalSourceVersionData = LegalSourceVersionDetail;
 export type LegalSourceLibraryData = ActiveLegalLibrary;
 export type LegalSourceChunkPageData = LegalSourceChunkPage;

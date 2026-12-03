@@ -60,38 +60,16 @@ describe("Rule Set Preparation ownership", () => {
 
   it("keeps the Legal Source lifecycle observational and preparation starts explicit", () => {
     const catalog = sourceFiles(join(SRC, "modules", "legal-source"));
-    const ownedCleanupPath =
-      "modules/legal-source/application/services/legal-source-deletion.service.ts";
+    // The single legal library has no source archival path, so no legal-source file touches preparation.
     expect(
       withMatch(catalog, /compliance-rule-set|RuleSetPreparation/u),
-    ).toEqual([ownedCleanupPath]);
+    ).toEqual([]);
     expect(
       withMatch(
         catalog,
         /StartRuleSetPreparationCommand|RetryRuleSetPreparationCommand|StartRuleSetPreparationHandler|RetryRuleSetPreparationHandler/u,
       ),
     ).toEqual([]);
-    const cleanup = readFileSync(
-      join(
-        SRC,
-        "modules",
-        "legal-source",
-        "application",
-        "services",
-        "legal-source-deletion.service.ts",
-      ),
-      "utf8",
-    );
-    // LCSP-431: retiring source authority must preserve every preparation and rule row.
-    // Assert the archive write and reject all direct destructive or preparation lifecycle writes.
-    expect(cleanup).toMatch(/legalSource\.update\(/u);
-    expect(cleanup).toMatch(/archiveCatalogsForLegalSource\(/u);
-    expect(cleanup).not.toMatch(
-      /\.(?:delete|deleteMany)\(|ruleSetPreparationRun\.(?:create|update|upsert)|new StartRuleSetPreparationCommand/u,
-    );
-    expect(cleanup).not.toMatch(
-      /legalRuleCatalogVersion\.(?:create|update|upsert)/u,
-    );
     const activation = readFileSync(
       join(
         SRC,

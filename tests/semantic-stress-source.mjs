@@ -10,7 +10,6 @@ import { LegalSourceDocumentService } from "./dist/src/modules/legal-source/appl
 import { SafeUrlFetcherService } from "./dist/src/modules/legal-source/application/services/safe-url-fetcher.service.js";
 import { structuralIntegrityRef } from "./dist/src/modules/legal-source/application/services/legal-source-structure.js";
 import {
-  createLegalSourceRequestSchema,
   createLegalSourceVersionRequestSchema,
   uploadLegalSourceDocumentMetadataSchema,
   legalSourceIngestionResultSchema,
@@ -73,17 +72,8 @@ try {
       0,
       "Fresh isolated source inventory required",
     );
-    const source = await management.createSource({
-      actorId,
-      correlationId,
-      request: createLegalSourceRequestSchema.parse({
-        name: "Synthetic semantic-stress test instrument",
-        slug: `semantic-stress-${control.runId}`,
-        description: control.legalSource.provenance,
-      }),
-    });
-    const version = await management.createVersion({
-      sourceId: source.id,
+    // The isolated library starts empty, and fixture provenance still comes from the document upload.
+    const version = await management.createNextVersion({
       actorId,
       correlationId,
       request: createLegalSourceVersionRequestSchema.parse({}),
@@ -180,7 +170,7 @@ try {
         ...(chunks.length === 12
           ? { SEMANTIC_CLOSURE_INPUT_CONTRACT: "PASS" }
           : {}),
-        sourceId: source.id,
+        // The evidence binds the retained provisions to their version and document row.
         versionId: version.id,
         version: version.version,
         documentId: stored.documentId,

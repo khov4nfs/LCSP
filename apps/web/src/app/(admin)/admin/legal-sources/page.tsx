@@ -1,17 +1,11 @@
-import type { Metadata } from "next";
-import { resolveMessage } from "@lcsp/i18n";
+import { redirect } from "next/navigation";
 
-import { LegalSourcesPage } from "@/features/admin/components/organisms/legal-sources-page";
-import { appLocale } from "@/lib/locale";
+import { LEGAL_LIBRARY_VERSION_LIST_HREF } from "@/features/admin/utils/legal-library-version-overview";
 
-export const metadata: Metadata = {
-  title: resolveMessage(appLocale, "pages.legalSources.metadataTitle"),
-  description: resolveMessage(
-    appLocale,
-    "pages.legalSources.metadataDescription",
-  ),
-};
-
-export default function LegalSourcesRoute() {
-  return <LegalSourcesPage />;
+/**
+ * Retired Legal Source list route: the single legal library has no source list, so old
+ * bookmarks are sent to the Legal Source Version list.
+ */
+export default function LegalSourcesRoute(): never {
+  redirect(LEGAL_LIBRARY_VERSION_LIST_HREF);
 }

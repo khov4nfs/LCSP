@@ -4110,7 +4110,7 @@ export const enPages = {
     effectiveDateLabel: "Effective date",
     chunkCountLabel: "Provisions",
     activeVersionLabel: "Active Legal Source Version",
-    sourceNameLabel: "Legal Source",
+    versionEyebrow: "Legal Source Version {version}",
     originalViewerTitle: "Original document",
     openOriginal: "Open original in a new tab",
     documentUnavailableTitle: "Document unavailable",
@@ -4144,34 +4144,10 @@ export const enPages = {
     pageLabel: "Page {page} of {totalPages}",
   },
   legalSources: {
-    metadataTitle: "Legal Sources | LCSP Admin",
-    metadataDescription: "Manage Legal Sources, versions, and documents.",
-    listTitle: "Legal Sources",
-    listDescription: "Manage shared legal material used to prepare Rule Sets.",
-    createSource: "Create Legal Source",
-    createSourceTitle: "Create Legal Source",
-    createSourceDescription:
-      "Add a Legal Source and then create a version to add documents.",
-    nameLabel: "Name",
-    namePlaceholder: "For example, Employment regulations",
-    slugLabel: "Slug",
-    slugPlaceholder: "employment-regulations",
-    descriptionLabel: "Description",
-    descriptionPlaceholder: "Optional description",
     cancel: "Cancel",
-    submit: "Create Legal Source",
-    submitting: "Creating…",
-    saveChanges: "Save changes",
-    saving: "Saving…",
     loadFailed: "Legal Sources could not be loaded.",
     actionFailed: "The action could not be completed.",
     tryAgain: "Try again",
-    emptyTitle: "No Legal Sources yet",
-    emptyDescription:
-      "Create a Legal Source to begin managing its versions and documents.",
-    activeVersion: "Active v{version}",
-    noActiveVersion: "No active version",
-    latestVersion: "Latest v{version} · {status}",
     noVersions: "No versions",
     versionsTitle: "Versions",
     versionLabel: "Version",
@@ -4186,11 +4162,27 @@ export const enPages = {
     openDraftVersion: "Open draft version",
     startVersionTitle: "Start a Legal Source Version",
     startVersionDescription:
-      "A new draft starts from the selected earlier version, or from the latest version by default.",
+      "A new draft starts from the selected earlier version, or by default from the current active version (else the latest superseded one).",
     basedOnVersionLabel: "Start from version",
-    latestVersionOption: "Latest version (v{version})",
-    noEarlierVersion: "Start without an earlier version",
+    startFromActiveVersion: "Start from the current active version ({version})",
+    startFromSupersededVersion: "Start from the latest superseded version ({version})",
+    startVersionEmptyHint: "No earlier version can be copied, so the new draft starts empty.",
     startingVersion: "Starting…",
+    versionListMetadataTitle: "Legal Source Versions | LCSP Admin",
+    versionListMetadataDescription:
+      "Manage Legal Source Versions and their documents.",
+    versionListTitle: "Legal Source Versions",
+    versionListDescription:
+      "Manage the versions of the shared legal material used to prepare Rule Sets.",
+    versionListLoadFailed: "Legal Source Versions could not be loaded.",
+    versionListEmptyTitle: "No Legal Source Versions yet",
+    versionListEmptyDescription:
+      "Start the first draft version to begin adding documents.",
+    versionListLink: "View Legal Source Versions",
+    versionHeading: "Legal Source Version {version}",
+    startFirstVersion: "Start first draft version",
+    draftAlreadyOpen:
+      "A draft version is already open. Finish or discard it before starting another.",
     activeActionDuty: "Required",
     activeActionProhibition: "Prohibited",
     activeActionPermission: "Permitted",
@@ -4212,8 +4204,6 @@ export const enPages = {
     versionIdLabel: "Legal Source Version ID",
     copyVersionId: "Copy version ID",
     versionIdCopied: "Version ID copied",
-    sourceLabel: "Legal Source",
-    sourceLink: "View Legal Source",
     indexLabel: "Structure validation",
     indexValid: "Valid",
     indexInvalid: "Not valid",
@@ -4284,41 +4274,6 @@ export const enPages = {
     submittingDocument: "Adding document…",
     copySha256: "Copy SHA-256",
     copySuccess: "SHA-256 copied.",
-    permanentDelete: "Archive source",
-    permanentDeleteTitle: "Archive this Legal Source?",
-    permanentDeleteDescription:
-      "This removes {name} from active use. All versions, original documents, preparation history, rules, and assessment references will be retained for traceability. Unsettled work must finish before archiving.",
-    loadingDeletionImpact: "Checking deletion impact…",
-    deletionImpactFailed:
-      "Deletion impact could not be loaded. Try again before deleting.",
-    deletionCascadeSummary:
-      "This archives the source and retains {versions} version(s), {preparations} preparation run(s), and {ruleSets} generated Rule Set version(s), including original documents and derived data.",
-    deletionBlockers: "Deletion blockers",
-    confirmSourceSlug: "Type the Legal Source slug to confirm",
-    deleteSlugMismatch: "Enter the exact source slug shown above.",
-    deletionReason: "Reason",
-    deletionReasonText: "Reason details",
-    deletionReasonRequired: "A deletion reason is required.",
-    deletingSource: "Deleting source…",
-    confirmPermanentDelete: "Archive source",
-    deletionReasons: {
-      duplicateSource: "Duplicate source",
-      sourceScopeRetired: "Source scope retired",
-      developmentDataCleanup: "Development data cleanup",
-      other: "Other",
-    },
-    deletionBlockerLabels: {
-      CATALOG_REFERENCE_EXISTS:
-        "A canonical Legal Rule catalog pins this source and its preparation history.",
-      PROTECTED_REFERENCE_EXISTS:
-        "Protected Assessment, report, or external history references this source.",
-      NONTERMINAL_WORK_EXISTS:
-        "Preparation or Assessment work is still active or resumable.",
-      UNSETTLED_INGESTION_EXISTS:
-        "Document ingestion is pending or processing.",
-      UNSETTLED_OUTBOX_EXISTS: "A worker currently owns unsettled source work.",
-      RETENTION_HOLD_EXISTS: "A retention hold prevents deletion.",
-    },
     statuses: {
       DRAFT: "Draft",
       ACTIVE: "Active",
@@ -4397,7 +4352,6 @@ export const enPages = {
     errors: {
       requestFailed: "The request could not be completed. Try again.",
       requestInvalid: "Check the information and try again.",
-      slugTaken: "This slug is already in use.",
       sourceNotFound: "This Legal Source could not be found.",
       versionImmutable: "This version is read-only.",
       versionNotReady:
@@ -4412,14 +4366,6 @@ export const enPages = {
       documentNotRetryable: "This document cannot be retried.",
       documentNotFound: "This document could not be found.",
       importFetchFailed: "The document could not be fetched from that URL.",
-      deletionBlocked:
-        "This Legal Source has protected references or unsettled work and cannot be deleted.",
-      deletionImpactStale:
-        "The deletion impact changed. Review the updated details and try again.",
-      deletionConfirmationMismatch:
-        "The confirmation did not match this Legal Source.",
-      deletionIdempotencyConflict:
-        "This deletion request conflicts with a previous request. Refresh and review the impact again.",
       importUrlRejected: {
         generic: "This URL cannot be imported.",
         INVALID_URL: "Enter a valid URL.",
@@ -4441,11 +4387,6 @@ export const enPages = {
       },
     },
     validation: {
-      nameRequired: "Enter a name.",
-      nameTooLong: "Use no more than 120 characters.",
-      slugInvalid: "Use lowercase letters, numbers, and single hyphens.",
-      slugTooLong: "Use no more than 64 characters.",
-      descriptionTooLong: "Use no more than 500 characters.",
       titleTooLong: "Use no more than 240 characters.",
       urlRequired: "Enter a URL.",
       urlTooLong: "Use no more than 2048 characters.",

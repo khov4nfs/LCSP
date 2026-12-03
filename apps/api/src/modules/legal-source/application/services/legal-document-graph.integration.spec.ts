@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
+import { LegalSourceLifecycleStatus } from "@prisma/client";
 import {
   LEGAL_GRAPH_TRAVERSALS as T,
   LEGAL_DOCUMENT_NODE_TYPES as N,
@@ -41,6 +42,17 @@ database("Legal graph derived-index lifecycle on isolated PostgreSQL", () => {
     graph.nodes.find((n) => n.nodeType === N.ARTICLE && n.label === label)!;
   beforeAll(async () => {
     await prisma.$connect();
+    // Release a fixture draft left by an interrupted run of this dedicated graph suite.
+    await prisma.legalSourceVersion.updateMany({
+      where: {
+        version: { startsWith: "graph-" },
+        status: LegalSourceLifecycleStatus.DRAFT,
+      },
+      data: {
+        status: LegalSourceLifecycleStatus.SUPERSEDED,
+        activatedAt: new Date(),
+      },
+    });
     const tag = randomUUID();
     const version = await prisma.legalSourceVersion.create({
       data: { version: `graph-${tag}`, sourceManifest: {} },
@@ -48,7 +60,13 @@ database("Legal graph derived-index lifecycle on isolated PostgreSQL", () => {
     versionId = version.id;
     otherVersion = (
       await prisma.legalSourceVersion.create({
-        data: { version: `other-${tag}`, sourceManifest: {} },
+        // Cross-version lookups compare against a historical pin without opening another draft.
+        data: {
+          version: `other-${tag}`,
+          status: LegalSourceLifecycleStatus.SUPERSEDED,
+          activatedAt: new Date(),
+          sourceManifest: {},
+        },
       })
     ).id;
     const document = await prisma.legalSourceDocument.create({
@@ -89,7 +107,20 @@ database("Legal graph derived-index lifecycle on isolated PostgreSQL", () => {
     graph = await service.materialize(versionId);
   });
   afterAll(async () => {
-    await prisma.$disconnect();
+    try {
+      if (versionId) {
+        // Preserve the graph proof and release the draft slot for the next run.
+        await prisma.legalSourceVersion.update({
+          where: { id: versionId },
+          data: {
+            status: LegalSourceLifecycleStatus.SUPERSEDED,
+            activatedAt: new Date(),
+          },
+        });
+      }
+    } finally {
+      await prisma.$disconnect();
+    }
   });
   it("rebuilds idempotently and preserves source content/digests, Rule Sets, Preparations, pins and outbox", async () => {
     const counts = async () =>
@@ -260,7 +291,13 @@ database("Legal graph derived-index lifecycle on isolated PostgreSQL", () => {
   it("exports real persisted extraction gaps to the pinned graph consumer", async () => {
     const label = randomUUID();
     const source = await prisma.legalSourceVersion.create({
-      data: { version: `partial-${label}`, sourceManifest: {} },
+      // Extraction gaps are read from a pinned historical corpus while the main draft stays open.
+      data: {
+        version: `partial-${label}`,
+        status: LegalSourceLifecycleStatus.SUPERSEDED,
+        activatedAt: new Date(),
+        sourceManifest: {},
+      },
     });
     const text = "Article 1. The first page contains extractable text.";
     const document = await prisma.legalSourceDocument.create({
@@ -293,7 +330,8 @@ database("Legal graph derived-index lifecycle on isolated PostgreSQL", () => {
     });
     const built = await service.materialize(source.id);
     const persisted = await service.export(source.id);
-    expect(persisted).toEqual(built);
+    // The persisted read supplies the reference-only list even when the built graph omits it.
+    expect(persisted).toEqual({ ...built, referenceOnlyDocumentIds: [] });
     expect(persisted?.extractionGaps).toEqual([
       { documentId: document.documentId, kind: "NO_TEXT_LAYER", page: 2 },
     ]);

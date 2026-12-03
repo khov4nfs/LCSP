@@ -1,7 +1,6 @@
 import { isOfficialCorpusAdmitted } from "../../domain/official-legal-authority.js";
 import type {
   LegalRetrievalIndex,
-  LegalSource,
   LegalSourceDocument,
   LegalSourceVersion,
 } from "@prisma/client";
@@ -10,9 +9,7 @@ import {
   LEGAL_SOURCE_LIFECYCLE_STATUSES as Lifecycle,
   LEGAL_SOURCE_LIMITS,
   LEGAL_SOURCE_VERSION_BLOCKERS as Blockers,
-  type LegalSourceDetail,
   type LegalSourceDocumentView,
-  type LegalSourceSummary,
   type LegalSourceVersionDetail,
   type LegalSourceVersionBlocker,
   type LegalSourceVersionSummary,
@@ -159,77 +156,6 @@ export function toVersionSummary(row: VersionRow): LegalSourceVersionSummary {
 }
 
 /**
- * Business purpose: Present a legal source's identity and version history as a customer-facing summary.
- *
- * Business rules:
- * - Versions are ordered newest first by their creation timestamp.
- * - The active version is selected by the mapped ACTIVE lifecycle state; no version is treated as active when none has that state.
- *
- * Execution flow:
- * 1. Map each included version and sort the summaries by creation time descending.
- * 2. Return source identity, total version count, the active summary if present, and the latest summary if present.
- *
- * Failure cases:
- * - Invalid persisted lifecycle values propagate through the shared mapper; an empty version list returns null active/latest values.
- *
- * Side effects:
- * - None: mapping sorts a newly created summary array and does not mutate the source's version list.
- */
-export function toSourceSummary(
-  source: LegalSource & { versions: VersionRow[] },
-): LegalSourceSummary {
-  const summaries = source.versions
-    .map(toVersionSummary)
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  return {
-    id: source.id,
-    slug: source.slug,
-    name: source.name,
-    description: source.description,
-    createdAt: source.createdAt.toISOString(),
-    versionCount: summaries.length,
-    activeVersion:
-      summaries.find((version) => version.status === Lifecycle.active) ?? null,
-    latestVersion: summaries[0] ?? null,
-  };
-}
-
-/**
- * Business purpose: Add version-creation capability information to a legal-source summary.
- *
- * Business rules:
- * - A source can create another version only when its history contains no DRAFT version.
- * - The open draft identifier is null when no draft exists.
- *
- * Execution flow:
- * 1. Build the source summary and sort mapped versions newest first.
- * 2. Find the draft version and derive `canCreateVersion` and `openDraftVersionId` from that state.
- *
- * Failure cases:
- * - Invalid stored lifecycle states fail during mapping; a source with no versions remains representable.
- *
- * Side effects:
- * - None: this function constructs a read-only projection from the supplied source.
- */
-export function toSourceDetail(
-  source: LegalSource & { versions: VersionRow[] },
-): LegalSourceDetail {
-  const summary = toSourceSummary(source);
-  const versions = source.versions
-    .map(toVersionSummary)
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  const openDraft = versions.find(
-    (version) => version.status === Lifecycle.draft,
-  );
-  return {
-    ...summary,
-    versions,
-    canCreateVersion: openDraft === undefined,
-    openDraftVersionId: openDraft?.id ?? null,
-  };
-}
-
-/**
  * Business purpose: Report the stored-state blockers that prevent a legal-source version from activation.
  *
  * Business rules:
@@ -277,6 +203,7 @@ export function versionBlockers(input: {
  * Business purpose: Build the management view that tells administrators what a version contains and whether lifecycle actions are available.
  *
  * Business rules:
+ * - The version summary supplies the management identity after parent source retirement.
  * - Activation is allowed only when the stored-state blocker list is empty.
  * - Documents can be added only to a DRAFT version below the configured document limit.
  * - A version can be discarded only while it is DRAFT and has no Rule Set or Preparation references.
@@ -294,7 +221,6 @@ export function versionBlockers(input: {
  */
 export function toVersionDetail(input: {
   version: VersionRow;
-  source: Pick<LegalSource, "id" | "slug" | "name">;
   documents: DocumentRow[];
   index: LegalRetrievalIndex | null;
   structuralValid: boolean;
@@ -310,8 +236,8 @@ export function toVersionDetail(input: {
     officialCorpusAdmitted: isOfficialCorpusAdmitted(input.documents),
   });
   return {
+    // The shared summary carries the version identity and counts required by the strict detail contract.
     ...summary,
-    source: input.source,
     documents: input.documents
       .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
       .map((document) => toDocumentView(document, isDraft)),

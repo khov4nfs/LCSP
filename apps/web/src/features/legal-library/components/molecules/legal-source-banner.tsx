@@ -1,5 +1,6 @@
 import type { MessageKey } from "@lcsp/i18n";
 
+import { legalLibraryVersionLabel } from "@/features/admin/utils/legal-library-version-overview";
 import { resolveAppMessage } from "@/lib/i18n";
 
 const t = (key: string) =>
@@ -8,23 +9,18 @@ const t = (key: string) =>
 /**
  * Business purpose: Show which legal source version the library is currently serving (Figma `25` banner `Active legal source version`), so a customer always knows which edition of the law an assessment would be checked against.
  * Business rules:
- * - The version and source name are the ones recorded on the active legal source version; nothing is rewritten.
+ * - The legal library is a single version line, so the active version is identified by its short version label alone; no Legal Source name is shown.
+ * - The stored version label is not rewritten; only a library or legacy source prefix is hidden.
  * - The note states that document metadata and provisions keep their original source.
  * Execution flow:
- * 1. Render the label and the version.
- * 2. Render the source name and the note.
+ * 1. Render the label and the short version label.
+ * 2. Render the note.
  * Failure cases:
- * - A missing source name omits that line without error.
+ * - A label without a recognizable prefix is shown as stored.
  * Side effects:
  * - Pure presentation.
  */
-export function LegalSourceBanner({
-  version,
-  sourceName,
-}: {
-  version: string;
-  sourceName?: string | null;
-}) {
+export function LegalSourceBanner({ version }: { version: string }) {
   return (
     <section
       data-slot="legal-source-banner"
@@ -32,12 +28,9 @@ export function LegalSourceBanner({
     >
       <p className="text-sm">{t("bannerLabel")}</p>
       <p className="text-3xl leading-tight font-semibold text-bento-heading">
-        {version}
+        {legalLibraryVersionLabel(version)}
       </p>
-      <p className="text-sm">
-        {sourceName ? `${t("sourceNameLabel")}: ${sourceName} · ` : ""}
-        {t("bannerNote")}
-      </p>
+      <p className="text-sm">{t("bannerNote")}</p>
     </section>
   );
 }

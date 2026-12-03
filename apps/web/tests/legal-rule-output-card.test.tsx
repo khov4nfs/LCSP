@@ -85,7 +85,7 @@ const CATALOG = {
 const LIBRARY = {
   versionId: "ver-147",
   version: "2024.12",
-  sourceName: "National Legal Database",
+  // The active version label identifies the library in strict API payloads.
   activatedAt: new Date().toISOString(),
   documents: [
     {

@@ -1,7 +1,7 @@
 import "dotenv/config";
 import { randomUUID } from "node:crypto";
 import { PrismaPg } from "@prisma/adapter-pg";
-import { PrismaClient } from "@prisma/client";
+import { LegalSourceLifecycleStatus, PrismaClient } from "@prisma/client";
 import { AUTH_USER_ROLES, USER_ACCESS_STATUSES } from "@lcsp/contracts/auth";
 import { hashSecretSync } from "../src/modules/auth/infrastructure/security/security.utils.ts";
 
@@ -50,35 +50,32 @@ async function main() {
     });
   }
 
-  // 2. Seed a Legal Source Version (Draft & Active)
-  // These seed writes establish sample versions; later steps do not consume the returned rows.
+  // 2. Seed an active version and history. Overview data leaves the operational draft slot free.
   await prisma.legalSourceVersion.upsert({
     where: { version: "v2.5.0-2026" },
     create: {
       id: randomUUID(),
       version: "v2.5.0-2026",
-      status: "ACTIVE",
+      status: LegalSourceLifecycleStatus.ACTIVE,
       activatedAt: new Date(Date.now() - 5 * 24 * 3600 * 1000),
       sourceManifest: {},
     },
     update: {
-      status: "ACTIVE",
+      status: LegalSourceLifecycleStatus.ACTIVE,
       activatedAt: new Date(Date.now() - 5 * 24 * 3600 * 1000),
     },
   });
 
   await prisma.legalSourceVersion.upsert({
-    where: { version: "v2.6.0-draft" },
+    where: { version: "v2.4.0-2026" },
     create: {
       id: randomUUID(),
-      version: "v2.6.0-draft",
-      status: "DRAFT",
-      createdAt: new Date(),
+      version: "v2.4.0-2026",
+      status: LegalSourceLifecycleStatus.SUPERSEDED,
+      activatedAt: new Date(Date.now() - 10 * 24 * 3600 * 1000),
       sourceManifest: {},
     },
-    update: {
-      status: "DRAFT",
-    },
+    update: {},
   });
 
   // 3. Seed some assessments

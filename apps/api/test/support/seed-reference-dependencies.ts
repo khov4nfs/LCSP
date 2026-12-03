@@ -1,4 +1,7 @@
-import { LegalSourceDocumentCorpusRole } from "@prisma/client";
+import {
+  LegalSourceDocumentCorpusRole,
+  LegalSourceLifecycleStatus,
+} from "@prisma/client";
 /** Test-only reconstruction. The bridge enforces an exact owned local DB before calling this. */
 import { readFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
@@ -157,7 +160,9 @@ export async function seedReferenceDependencies(
         create: {
           id: version,
           version: "dependency-model-" + version,
-          status: "DRAFT",
+          // Reference-dependency proofs pin imported history and leave the operational draft slot free.
+          status: LegalSourceLifecycleStatus.SUPERSEDED,
+          activatedAt: new Date(),
           sourceManifest: { synthetic: true },
         },
       });

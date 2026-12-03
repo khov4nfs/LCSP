@@ -25,6 +25,7 @@ export class GetAssessmentPinnedLegalSourceChunksHandler implements IQueryHandle
    * Business rules:
    * - Enforces owner-scoped BOLA check (`assessment.ownerId === actor.userId`).
    * - Scopes document lookup strictly to `AssessmentCase.ruleSetVersionId -> legalSourceVersionId`, allowing historical assessments to read their pinned version after v2 activation.
+   * - Labels the source with the document title; there is no separate legal source parent name, so the pinned version label travels in `version`.
    *
    * Execution flow:
    * 1. Verify assessment ownership and resolve the pinned `legalSourceVersionId`.
@@ -77,7 +78,7 @@ export class GetAssessmentPinnedLegalSourceChunksHandler implements IQueryHandle
       const [versionMeta, doc] = await Promise.all([
         tx.legalSourceVersion.findUnique({
           where: { id: ruleSet.legalSourceVersionId },
-          select: { version: true, legalSource: { select: { name: true } } },
+          select: { version: true },
         }),
         tx.legalSourceDocument.findFirst({
           where: {
@@ -142,7 +143,7 @@ export class GetAssessmentPinnedLegalSourceChunksHandler implements IQueryHandle
     return assessmentPinnedLegalSourceChunksResponseSchema.parse({
       assessmentId: input.assessmentId,
       legalSourceVersionId: resolved.legalSourceVersionId,
-      sourceName: resolved.versionMeta.legalSource?.name ?? resolved.doc.title,
+      sourceName: resolved.doc.title,
       version: resolved.versionMeta.version,
       document: {
         id: resolved.doc.id,

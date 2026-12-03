@@ -1,6 +1,6 @@
 import { computeRepositorySetDigest } from "@lcsp/contracts/assessment-domain";
 import { PrismaPg } from "@prisma/adapter-pg";
-import { PrismaClient } from "@prisma/client";
+import { LegalSourceLifecycleStatus, PrismaClient } from "@prisma/client";
 import { ServiceUnavailableException } from "@nestjs/common";
 import {
   afterAll,
@@ -187,7 +187,9 @@ describe("AssessmentTrackingLoader Real PostgreSQL Integration & SQL Parity", ()
         data: {
           id: legalSourceId,
           version: `legalSource-${testSuffix}`,
-          status: "ACTIVE",
+          // SQL parity exercises an activated historical pin instead of an editable draft.
+          status: LegalSourceLifecycleStatus.ACTIVE,
+          activatedAt: new Date(),
           sourceManifest: {},
         },
       });

@@ -4127,7 +4127,7 @@ export const viPages = {
     effectiveDateLabel: "Ngày có hiệu lực",
     chunkCountLabel: "Điều khoản",
     activeVersionLabel: "Phiên bản nguồn pháp lý đang hoạt động",
-    sourceNameLabel: "Nguồn pháp lý",
+    versionEyebrow: "Phiên bản nguồn pháp lý {version}",
     originalViewerTitle: "Tài liệu gốc",
     openOriginal: "Mở bản gốc trong tab mới",
     documentUnavailableTitle: "Tài liệu không khả dụng",
@@ -4161,35 +4161,10 @@ export const viPages = {
     pageLabel: "Trang {page} / {totalPages}",
   },
   legalSources: {
-    metadataTitle: "Nguồn pháp lý | Quản trị LCSP",
-    metadataDescription: "Quản lý Nguồn pháp lý, phiên bản và tài liệu.",
-    listTitle: "Nguồn pháp lý",
-    listDescription:
-      "Quản lý tài liệu pháp lý dùng chung để chuẩn bị Bộ quy tắc.",
-    createSource: "Tạo Nguồn pháp lý",
-    createSourceTitle: "Tạo Nguồn pháp lý",
-    createSourceDescription:
-      "Thêm Nguồn pháp lý, sau đó tạo phiên bản để thêm tài liệu.",
-    nameLabel: "Tên",
-    namePlaceholder: "Ví dụ: Quy định lao động",
-    slugLabel: "Định danh URL",
-    slugPlaceholder: "quy-dinh-lao-dong",
-    descriptionLabel: "Mô tả",
-    descriptionPlaceholder: "Mô tả không bắt buộc",
     cancel: "Hủy",
-    submit: "Tạo Nguồn pháp lý",
-    submitting: "Đang tạo…",
-    saveChanges: "Lưu thay đổi",
-    saving: "Đang lưu…",
     loadFailed: "Không thể tải Nguồn pháp lý.",
     actionFailed: "Không thể hoàn tất thao tác.",
     tryAgain: "Thử lại",
-    emptyTitle: "Chưa có Nguồn pháp lý",
-    emptyDescription:
-      "Tạo Nguồn pháp lý để bắt đầu quản lý phiên bản và tài liệu.",
-    activeVersion: "Đang hoạt động v{version}",
-    noActiveVersion: "Chưa có phiên bản hoạt động",
-    latestVersion: "Mới nhất v{version} · {status}",
     noVersions: "Chưa có phiên bản",
     versionsTitle: "Phiên bản",
     versionLabel: "Phiên bản",
@@ -4204,11 +4179,27 @@ export const viPages = {
     openDraftVersion: "Mở phiên bản nháp",
     startVersionTitle: "Bắt đầu Phiên bản nguồn pháp lý",
     startVersionDescription:
-      "Bản nháp mới bắt đầu từ phiên bản trước đã chọn hoặc mặc định từ phiên bản mới nhất.",
+      "Bản nháp mới bắt đầu từ phiên bản trước đã chọn, hoặc mặc định từ phiên bản đang hoạt động (nếu không có thì từ phiên bản đã được thay thế mới nhất).",
     basedOnVersionLabel: "Bắt đầu từ phiên bản",
-    latestVersionOption: "Phiên bản mới nhất (v{version})",
-    noEarlierVersion: "Bắt đầu mà không dùng phiên bản trước",
+    startFromActiveVersion: "Bắt đầu từ phiên bản đang hoạt động ({version})",
+    startFromSupersededVersion: "Bắt đầu từ phiên bản đã được thay thế mới nhất ({version})",
+    startVersionEmptyHint: "Chưa có phiên bản trước nào để sao chép nên bản nháp mới bắt đầu trống.",
     startingVersion: "Đang bắt đầu…",
+    versionListMetadataTitle: "Phiên bản nguồn pháp lý | Quản trị LCSP",
+    versionListMetadataDescription:
+      "Quản lý Phiên bản nguồn pháp lý và tài liệu.",
+    versionListTitle: "Phiên bản nguồn pháp lý",
+    versionListDescription:
+      "Quản lý các phiên bản tài liệu pháp lý dùng chung để chuẩn bị Bộ quy tắc.",
+    versionListLoadFailed: "Không thể tải Phiên bản nguồn pháp lý.",
+    versionListEmptyTitle: "Chưa có Phiên bản nguồn pháp lý",
+    versionListEmptyDescription:
+      "Bắt đầu phiên bản nháp đầu tiên để thêm tài liệu.",
+    versionListLink: "Xem Phiên bản nguồn pháp lý",
+    versionHeading: "Phiên bản nguồn pháp lý {version}",
+    startFirstVersion: "Bắt đầu phiên bản nháp đầu tiên",
+    draftAlreadyOpen:
+      "Đã có một phiên bản nháp đang mở. Hãy hoàn tất hoặc hủy bản nháp đó trước khi bắt đầu phiên bản khác.",
     activeActionDuty: "Phải thực hiện",
     activeActionProhibition: "Không được",
     activeActionPermission: "Được phép",
@@ -4232,8 +4223,6 @@ export const viPages = {
     versionIdLabel: "ID phiên bản Legal Source",
     copyVersionId: "Sao chép ID phiên bản",
     versionIdCopied: "Đã sao chép ID phiên bản",
-    sourceLabel: "Nguồn pháp lý",
-    sourceLink: "Xem Nguồn pháp lý",
     indexLabel: "Kiểm tra cấu trúc",
     indexValid: "Hợp lệ",
     indexInvalid: "Không hợp lệ",
@@ -4304,42 +4293,6 @@ export const viPages = {
     submittingDocument: "Đang thêm tài liệu…",
     copySha256: "Sao chép SHA-256",
     copySuccess: "Đã sao chép SHA-256.",
-    permanentDelete: "Lưu trữ nguồn",
-    permanentDeleteTitle: "Lưu trữ nguồn pháp lý này?",
-    permanentDeleteDescription:
-      "Thao tác này ngừng sử dụng {name}. Tất cả phiên bản, tài liệu gốc, lịch sử chuẩn bị, quy tắc và tham chiếu đánh giá vẫn được giữ để truy vết. Công việc chưa hoàn tất phải được xử lý trước khi lưu trữ.",
-    loadingDeletionImpact: "Đang kiểm tra ảnh hưởng của việc xóa…",
-    deletionImpactFailed:
-      "Không thể tải ảnh hưởng của việc xóa. Hãy thử lại trước khi xóa.",
-    deletionCascadeSummary:
-      "Nguồn được lưu trữ và giữ lại {versions} phiên bản, {preparations} lượt chuẩn bị, {ruleSets} phiên bản Bộ quy tắc, cùng tài liệu gốc và dữ liệu dẫn xuất.",
-    deletionBlockers: "Các điều kiện đang chặn xóa",
-    confirmSourceSlug: "Nhập mã định danh của Nguồn pháp lý để xác nhận",
-    deleteSlugMismatch: "Nhập chính xác mã định danh nguồn được hiển thị.",
-    deletionReason: "Lý do",
-    deletionReasonText: "Chi tiết lý do",
-    deletionReasonRequired: "Cần cung cấp lý do xóa.",
-    deletingSource: "Đang xóa nguồn…",
-    confirmPermanentDelete: "Lưu trữ nguồn",
-    deletionReasons: {
-      duplicateSource: "Nguồn trùng lặp",
-      sourceScopeRetired: "Phạm vi nguồn đã ngừng",
-      developmentDataCleanup: "Dọn dữ liệu phát triển",
-      other: "Khác",
-    },
-    deletionBlockerLabels: {
-      CATALOG_REFERENCE_EXISTS:
-        "Catalog Legal Rule chuẩn đang ghim nguồn này và lịch sử chuẩn bị.",
-      PROTECTED_REFERENCE_EXISTS:
-        "Có Đánh giá, báo cáo hoặc lịch sử bên ngoài được bảo vệ tham chiếu đến nguồn này.",
-      NONTERMINAL_WORK_EXISTS:
-        "Lượt chuẩn bị hoặc Đánh giá vẫn đang chạy hoặc có thể tiếp tục.",
-      UNSETTLED_INGESTION_EXISTS:
-        "Tài liệu đang chờ xử lý hoặc đang được xử lý.",
-      UNSETTLED_OUTBOX_EXISTS:
-        "Worker hiện đang sở hữu công việc chưa hoàn tất của nguồn.",
-      RETENTION_HOLD_EXISTS: "Có yêu cầu lưu giữ dữ liệu nên không thể xóa.",
-    },
     statuses: {
       DRAFT: "Bản nháp",
       ACTIVE: "Đang hoạt động",
@@ -4418,7 +4371,6 @@ export const viPages = {
     errors: {
       requestFailed: "Không thể hoàn tất yêu cầu. Vui lòng thử lại.",
       requestInvalid: "Hãy kiểm tra thông tin và thử lại.",
-      slugTaken: "Định danh này đã được sử dụng.",
       sourceNotFound: "Không tìm thấy Nguồn pháp lý này.",
       versionImmutable: "Phiên bản này chỉ đọc.",
       versionNotReady:
@@ -4433,14 +4385,6 @@ export const viPages = {
       documentNotRetryable: "Không thể xử lý lại tài liệu này.",
       documentNotFound: "Không tìm thấy tài liệu này.",
       importFetchFailed: "Không thể tải tài liệu từ URL đó.",
-      deletionBlocked:
-        "Nguồn pháp lý có tham chiếu được bảo vệ hoặc công việc chưa hoàn tất nên không thể xóa.",
-      deletionImpactStale:
-        "Tác động xóa đã thay đổi. Hãy xem lại thông tin mới rồi thử lại.",
-      deletionConfirmationMismatch:
-        "Nội dung xác nhận không khớp với Nguồn pháp lý này.",
-      deletionIdempotencyConflict:
-        "Yêu cầu xóa này xung đột với yêu cầu trước đó. Hãy tải lại và xem lại tác động xóa.",
       importUrlRejected: {
         generic: "Không thể nhập từ URL này.",
         INVALID_URL: "Hãy nhập URL hợp lệ.",
@@ -4461,11 +4405,6 @@ export const viPages = {
       },
     },
     validation: {
-      nameRequired: "Hãy nhập tên.",
-      nameTooLong: "Tên không được vượt quá 120 ký tự.",
-      slugInvalid: "Dùng chữ thường, chữ số và dấu gạch nối đơn.",
-      slugTooLong: "Định danh không được vượt quá 64 ký tự.",
-      descriptionTooLong: "Mô tả không được vượt quá 500 ký tự.",
       titleTooLong: "Tiêu đề không được vượt quá 240 ký tự.",
       urlRequired: "Hãy nhập URL.",
       urlTooLong: "URL không được vượt quá 2048 ký tự.",

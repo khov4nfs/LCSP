@@ -1008,28 +1008,11 @@ model GitHubAppInstallState {
   user         User        @relation("GitHubAppInstallStateUser", fields: [userId], references: [id], onDelete: Restrict)
 }
 
-/// Admin-managed parent of an ordered family of immutable Legal Source Versions.
-model LegalSource {
-  id          String               @id @default(uuid())
-  slug        String               @unique
-  name        String
-  description String?
-  createdBy   String?
-  createdAt   DateTime             @default(now())
-  updatedAt   DateTime             @updatedAt
-  /// Soft deletion: keep original identity, versions and all provenance indefinitely.
-  deletedAt   DateTime?
-  versions    LegalSourceVersion[]
-
-  @@index([deletedAt, createdAt])
-}
-
+/// The library is the version history itself. A partial PostgreSQL index admits one open draft.
 model LegalSourceVersion {
   ruleCatalogVersions LegalRuleCatalogVersion[]
   selectedScopeAuthorizations SelectedRuleScopeAuthorization[]
   id                     String                        @id @default(uuid())
-  /// Always set: a database trigger assigns a parent when an insert names none (older callers).
-  legalSourceId          String?
   version                String                        @unique
   status                 LegalSourceLifecycleStatus    @default(DRAFT)
   sourceManifest         Json
@@ -1038,7 +1021,6 @@ model LegalSourceVersion {
   createdBy              String?
   createdAt              DateTime                      @default(now())
   activatedAt            DateTime?
-  legalSource            LegalSource?                  @relation(fields: [legalSourceId], references: [id], onDelete: Restrict)
   documents              LegalSourceDocument[]
   chunks                 LegalDocumentChunk[]
   activations            LegalSourceActivationRecord[]
@@ -1048,7 +1030,6 @@ model LegalSourceVersion {
   documentMaterializations LegalDocumentMaterialization[]
 
   @@index([status, createdAt])
-  @@index([legalSourceId, createdAt])
 }
 
 model LegalRetrievalIndex {
@@ -1140,29 +1121,6 @@ model LegalSourceSnapshot {
   @@index([catalogSourceRef, createdAt])
   @@index([documentId, createdAt])
   @@index([contentSha256])
-}
-
-/// Durable proof of a completed source deletion; intentionally has no FK to the deleted source.
-model LegalSourceDeletionReceipt {
-  id                                String                         @id @default(uuid())
-  sourceId                          String
-  sourceSlug                        String
-  idempotencyKey                    String                         @unique
-  requestDigest                     String
-  reasonCode                        LegalSourceDeletionReasonCode
-  reasonText                        String
-  actorId                           String
-  correlationId                     String
-  auditEventId                      String                         @unique
-  outboxEventId                     String                         @unique
-  deletedVersionIds                 Json
-  deletedDocumentRowIds             Json
-  deletedPreparationRunIds          Json
-  deletedRuleSetVersionIds          Json
-  retainedIndependentSnapshotCount Int                            @default(0)
-  deletedAt                         DateTime                       @default(now())
-
-  @@index([sourceId, deletedAt])
 }
 
 model LegalDocumentChunk {
@@ -1415,13 +1373,6 @@ enum LegalSourceLifecycleStatus {
   ACTIVE
   INVALID
   SUPERSEDED
-}
-
-enum LegalSourceDeletionReasonCode {
-  DUPLICATE_SOURCE
-  SOURCE_SCOPE_RETIRED
-  DEVELOPMENT_DATA_CLEANUP
-  OTHER
 }
 
 enum LegalSourceDocumentOrigin {

@@ -2,8 +2,21 @@ import { randomUUID } from "node:crypto";
 
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@prisma/client";
-import { AUDIT_EVENT_TYPES } from "@lcsp/contracts/audit";
-import { afterAll, beforeAll, describe, expect, it } from "@jest/globals";
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+} from "@jest/globals";
+import {
+  AUDIT_ACTOR_TYPES,
+  AUDIT_DECISIONS,
+  AUDIT_EVENT_SCHEMA_VERSION,
+  AUDIT_EVENT_TYPES,
+  AUDIT_REDACTION_STATUSES,
+} from "@lcsp/contracts/audit";
 
 import { AuditWriterService } from "../../../../platform/audit/audit-writer.service.js";
 import { LegalSourceManagementService } from "./legal-source-management.service.js";
@@ -16,7 +29,10 @@ const dedicated =
   url.pathname === "/lcsp_legal_source_race_test";
 const database = dedicated ? describe : describe.skip;
 
-database("Legal Source catalog audit PostgreSQL transaction", () => {
+// Assert the same published identifier consumed by historical audit exports.
+const VERSION_CREATED = AUDIT_EVENT_TYPES.legalSourceVersionCreated;
+
+database("Legal library draft audit PostgreSQL transaction", () => {
   let prisma: PrismaClient;
   let service: LegalSourceManagementService;
 
@@ -31,15 +47,22 @@ database("Legal Source catalog audit PostgreSQL transaction", () => {
     );
   });
 
+  beforeEach(async () => {
+    // The library is the whole version table: each scenario starts empty, with no open draft or base.
+    // Reset the sole draft slot via the version table and its owned rows.
+    await prisma.$executeRawUnsafe(
+      'TRUNCATE "LegalSourceVersion", "LegalSourceDocumentBlob", "OutboxMessage" CASCADE',
+    );
+  });
+
   afterAll(async () => {
     await prisma?.$disconnect();
   });
 
-  it("rolls back catalog creation when audit persistence fails", async () => {
-    // Why: A visible source without Admin audit evidence must never survive a failed write.
+  it("rolls back draft creation when audit persistence fails", async () => {
+    // Why: A draft without Admin audit evidence must never survive a failed write.
     // How: Force the audit writer to reject inside a real PostgreSQL transaction.
-    // Invariant: The source insert is rolled back with the audit failure.
-    const slug = `audit-create-${randomUUID()}`;
+    // Invariant: The draft insert is rolled back with the audit failure.
     const failing = new LegalSourceManagementService(
       prisma as never,
       {
@@ -49,91 +72,66 @@ database("Legal Source catalog audit PostgreSQL transaction", () => {
       {} as never,
     );
     await expect(
-      failing.createSource({
+      failing.createNextVersion({
         actorId: randomUUID(),
         correlationId: randomUUID(),
-        request: { name: "Atomic source", slug },
+        request: {},
       }),
     ).rejects.toThrow("audit unavailable");
-    expect(await prisma.legalSource.count({ where: { slug } })).toBe(0);
+    expect(await prisma.legalSourceVersion.count()).toBe(0);
   });
 
-  it("commits update with actor-attributed audit and rolls it back on audit failure", async () => {
-    // Why: Source metadata controls the identity Admins and customers see.
-    // How: Inspect a successful update and then reject a second audit in the same database.
-    // Invariant: The failed second update cannot alter the committed name or add an audit.
+  it("commits a draft with its actor-attributed creation audit", async () => {
+    // Why: Starting a library version changes what Admins can curate next and must be attributable.
+    // How: Create the first draft and read its audit event back from PostgreSQL.
+    // Invariant: The audit names the actor, correlation, label and base, and no parent legal source.
     const actorId = randomUUID();
     const correlationId = randomUUID();
-    const source = await service.createSource({
+    const draft = await service.createNextVersion({
       actorId,
       correlationId,
-      request: {
-        name: "Original source",
-        slug: `audit-update-${randomUUID()}`,
-      },
-    });
-    await service.updateSource({
-      sourceId: source.id,
-      actorId,
-      correlationId,
-      request: { name: "Accepted source" },
+      request: {},
     });
     const event = await prisma.auditEvent.findFirst({
       where: {
-        eventType: AUDIT_EVENT_TYPES.legalSourceUpdated,
-        resourceId: source.id,
+        eventType: VERSION_CREATED,
+        resourceId: draft.id,
         correlationId,
       },
     });
-    expect(event).toMatchObject({ actorId, resourceId: source.id });
-    const failing = new LegalSourceManagementService(
-      prisma as never,
-      {
-        writeInTx: () => Promise.reject(new Error("audit unavailable")),
-      } as never,
-      {} as never,
-      {} as never,
-    );
-    await expect(
-      failing.updateSource({
-        sourceId: source.id,
-        actorId,
-        correlationId: randomUUID(),
-        request: { name: "Rejected source" },
-      }),
-    ).rejects.toThrow("audit unavailable");
-    expect(
-      await prisma.legalSource.findUnique({
-        where: { id: source.id },
-        select: { name: true },
-      }),
-    ).toEqual({ name: "Accepted source" });
+    expect(event).toMatchObject({ actorId, resourceId: draft.id });
+    // The writer adds the canonical envelope while persisting the version-specific payload.
+    expect(event?.payload).toEqual({
+      version: draft.version,
+      basedOnVersionId: null,
+      actor: { id: actorId, type: AUDIT_ACTOR_TYPES.user },
+      redactionStatus: AUDIT_REDACTION_STATUSES.none,
+      result: AUDIT_DECISIONS.allow,
+      schemaVersion: AUDIT_EVENT_SCHEMA_VERSION,
+    });
   });
 
-  it("retries only the generated slug after a real unique-index collision", async () => {
-    // Why: Tight P2002 classification must still allow the catalog's numbered-slug behavior.
-    // How: Create two sources with the same name against PostgreSQL's LegalSource slug index.
-    // Invariant: Each committed source has one matching creation audit and a distinct slug.
-    const name = `Collision ${randomUUID()}`;
+  it("returns the open draft to a second request without a second creation audit", async () => {
+    // Why: Repeated clicks or retries must not start a second draft or record a creation twice.
+    // How: Request the next version twice against the same empty library.
+    // Invariant: One draft and one creation audit exist.
     const actorId = randomUUID();
-    const first = await service.createSource({
+    const first = await service.createNextVersion({
       actorId,
       correlationId: randomUUID(),
-      request: { name },
+      request: {},
     });
-    const second = await service.createSource({
+    const second = await service.createNextVersion({
       actorId,
       correlationId: randomUUID(),
-      request: { name },
+      request: {},
     });
-    expect(second.slug).toBe(`${first.slug}-2`);
+    expect(second.id).toBe(first.id);
+    expect(await prisma.legalSourceVersion.count()).toBe(1);
     expect(
       await prisma.auditEvent.count({
-        where: {
-          eventType: AUDIT_EVENT_TYPES.legalSourceCreated,
-          resourceId: { in: [first.id, second.id] },
-        },
+        where: { eventType: VERSION_CREATED, resourceId: first.id },
       }),
-    ).toBe(2);
+    ).toBe(1);
   });
 });

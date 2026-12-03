@@ -94,8 +94,8 @@ test("source picker shows original evidence for a missing reference and imports 
   ]);
   const sourceVersionId = fixture.catalog.legalSourceVersionId;
   const doc = source.versionActive.documents[0];
-  await page.route("**/api/admin/legal-sources", (route) =>
-    route.fulfill({ json: { ok: true, data: source.list } }),
+  await page.route("**/api/admin/legal-source-versions", (route) =>
+    route.fulfill({ json: { ok: true, data: source.versionList } }),
   );
   await page.route(
     `**/api/admin/legal-source-versions/${sourceVersionId}`,

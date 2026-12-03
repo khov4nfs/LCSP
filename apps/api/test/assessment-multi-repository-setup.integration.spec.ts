@@ -1,5 +1,5 @@
 import { PrismaPg } from "@prisma/adapter-pg";
-import { PrismaClient } from "@prisma/client";
+import { LegalSourceLifecycleStatus, PrismaClient } from "@prisma/client";
 import {
   afterAll,
   beforeAll,
@@ -274,7 +274,9 @@ describe("multi-repository assessment setup on real PostgreSQL", () => {
         data: {
           id: legalSourceId,
           version: `legalSource-${suffix}`,
-          status: "ACTIVE",
+          // The Assessment pins an activated corpus and leaves the operational draft slot free.
+          status: LegalSourceLifecycleStatus.ACTIVE,
+          activatedAt: new Date(),
           sourceManifest: {},
         },
       });

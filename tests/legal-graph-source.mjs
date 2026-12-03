@@ -11,7 +11,6 @@ import { LegalDocumentGraphService } from "./dist/src/modules/legal-source/appli
 import { SafeUrlFetcherService } from "./dist/src/modules/legal-source/application/services/safe-url-fetcher.service.js";
 import { structuralIntegrityRef } from "./dist/src/modules/legal-source/application/services/legal-source-structure.js";
 import {
-  createLegalSourceRequestSchema,
   createLegalSourceVersionRequestSchema,
   uploadLegalSourceDocumentMetadataSchema,
   legalSourceIngestionResultSchema,
@@ -67,17 +66,8 @@ try {
         page.split(/\s+/u).filter(Boolean).join(" "),
         fixture.pages[index].split(/\s+/u).filter(Boolean).join(" "),
       );
-    const source = await management.createSource({
-      actorId,
-      correlationId,
-      request: createLegalSourceRequestSchema.parse({
-        name: fixture.title,
-        slug: `legal-graph-${control.runId}`,
-        description: fixture.provenance,
-      }),
-    });
-    const version = await management.createVersion({
-      sourceId: source.id,
+    // The isolated library is empty, so starting its first version creates the graph fixture's draft.
+    const version = await management.createNextVersion({
       actorId,
       correlationId,
       request: createLegalSourceVersionRequestSchema.parse({}),
@@ -167,7 +157,7 @@ try {
     console.log(
       JSON.stringify({
         LEGAL_GRAPH_INPUT_CONTRACT: "PASS",
-        sourceId: source.id,
+        // The evidence pins the exact version later passed to the activation run.
         versionId: version.id,
         documentId: document.documentId,
         documentRowId: document.id,

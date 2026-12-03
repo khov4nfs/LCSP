@@ -1,5 +1,5 @@
 import { describe, expect, it, jest } from "@jest/globals";
-import { Prisma } from "@prisma/client";
+import { LegalSourceLifecycleStatus, Prisma } from "@prisma/client";
 import { LEGAL_RULE_CATALOG_ERRORS } from "@lcsp/contracts/legal-rule-catalog";
 import { LegalRuleCatalogService } from "./legal-rule-catalog.service.js";
 import type { PrismaService } from "../../../../infrastructure/prisma/prisma.service.js";
@@ -12,6 +12,7 @@ describe("LegalRuleCatalogService.create", () => {
   function createService(options: {
     liveDuplicate?: boolean;
     createError?: Error;
+    sourceStatus?: LegalSourceLifecycleStatus;
   }) {
     const create = jest.fn((_args: unknown) => {
       void _args;
@@ -24,7 +25,15 @@ describe("LegalRuleCatalogService.create", () => {
     });
     const tx = {
       legalSourceVersion: {
-        findUnique: jest.fn(() => Promise.resolve({ id: "s" })),
+        findUnique: jest.fn(
+          (query: Prisma.LegalSourceVersionFindUniqueArgs) => {
+            // Exercise the persistence filter against an existing retired version.
+            const status = query.where.status;
+            const excluded =
+              typeof status === "object" && status.not === options.sourceStatus;
+            return Promise.resolve(excluded ? null : { id: "s" });
+          },
+        ),
       },
       legalRuleCatalogVersion: { findFirst, create },
     };
@@ -73,6 +82,17 @@ describe("LegalRuleCatalogService.create", () => {
     await expect(service.create(input, "admin", "cid")).rejects.toMatchObject(
       versionExists,
     );
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it("rejects an invalid version without reintroducing a source parent lookup", async () => {
+    // Legacy archival retired every version as INVALID. The version is the remaining authority.
+    const { service, create } = createService({
+      sourceStatus: LegalSourceLifecycleStatus.INVALID,
+    });
+    await expect(service.create(input, "admin", "cid")).rejects.toMatchObject({
+      response: { problem: { code: LEGAL_RULE_CATALOG_ERRORS.INELIGIBLE } },
+    });
     expect(create).not.toHaveBeenCalled();
   });
 
