@@ -802,8 +802,7 @@ export const enPages = {
       resumeRun: "Resume run",
       cancelRun: "Cancel run",
       actionsColumn: "Action",
-      countsSummary:
-        "{completed} / {total} units reviewed · {blocked} blocked",
+      countsSummary: "{completed} / {total} units reviewed · {blocked} blocked",
       noActiveRecoveryNeeded:
         "This terminal run requires no recovery action. Open Source Analysis or Generated Catalog to inspect persisted outputs.",
       authorityNotice:
@@ -895,7 +894,8 @@ export const enPages = {
           "Historical versions with zero Assessment Rules are not eligible for reactivation.",
         staleReviewContext:
           "Server version state changed after this dialog opened. Refresh review to re-pin the current active and target versions.",
-        generic: "Reactivation failed. Refresh and verify server preconditions.",
+        generic:
+          "Reactivation failed. Refresh and verify server preconditions.",
       },
     },
   },
@@ -914,6 +914,9 @@ export const enPages = {
         "An administrator needs to review translations for the selected language before you can run these rules.",
       localizationPending:
         "Translations for the selected language are pending. You can run these rules once the translations are approved.",
+      // The original rule remains executable without publishing the pending translation.
+      localizationPendingFallback:
+        "Translations for the selected language are pending. You can run these rules using the original legal text.",
       localizationFailed:
         "Bilingual localization for the selected language failed verification and requires administrative retry or normalization.",
       // Appended to the readiness message when any visible content uses the original language.
@@ -923,29 +926,49 @@ export const enPages = {
       description:
         "Only the rules you request will be investigated. Unrequested rules have no audit decision.",
       discovery: {
-        title: "Explore this repository before choosing rules",
+        title: "Repository analysis",
         description:
-          "Run a read-only source scan to find AI use cases and investigation candidates. You remain in control of the audit scope.",
+          "LCSP automatically analyzes the pinned repository to identify AI features and prepare investigation context. You remain in control of the audit scope.",
         start: "Discover AI use cases",
         retry: "Retry repository discovery",
         running: "Discovering source code and relevant controls…",
         failed:
-          "Repository discovery could not finish. No legal conclusion has been made.",
+          "Repository analysis could not finish. Retry preparation or choose rules manually; the assessment will investigate the source independently. No legal conclusion has been made.",
         error: "Could not load or start discovery. Refresh or try again.",
         summary:
-          "{useCases} AI use cases, {candidates} candidate rules, {gaps} known source gaps",
+          "We finished scanning the source. AI use cases found: {useCases}. Rules suggested for review: {candidates}. Known gaps in source coverage: {gaps}.",
         investigationOnly:
           "These are technical leads, not legal applicability or compliance decisions. Unlisted rules may still be relevant.",
         preview: "Showing {shown} of {total} candidate rules (preview only)",
         allCandidates:
           "All {total} candidate rules (investigative suggestions only)",
-        selectCandidateRules: "Select suggested rules (review before auditing)",
+        selectCandidateRules: "Select suggested rules",
         repositories: "Repositories",
         showRepository: "Show results for {repository}",
         viewingRepository: "Showing results for {repository}",
+        activityTitle: "Analysis activity",
+        resultsTitle: "Repository analysis results",
+        filesScanned: "Files scanned",
+        featuresDetected: "Potential AI features",
+        rulesSuggested: "Suggested rules",
+        coverageGaps: "Coverage gaps",
+        otherFeatures: "Other AI signals",
+        featureCaution:
+          "Source signals are investigation leads, not confirmed production features. Counts below reflect the loaded results.",
+        featureDetails: "View detected features ({shown} of {total})",
+        loadMoreFeatures: "Load more features",
+        suggestedSelectedCount: "{count} suggested rules selected below",
+        suggestedSelected: "Selected",
+        unavailableRule: "Rule unavailable in current scope",
         statusQueued: "Queued",
-        statusRunning: "Scanning…",
-        statusCompleted: "Done",
+        // Discovery only reports milestones confirmed by the server.
+        loadingMessage: "Checking whether repository analysis has started.",
+        queuedMessage:
+          "Your repository is waiting for a worker to start the analysis.",
+        scanMessage:
+          "We’re reading the pinned source and looking for AI features and the code that supports them. Findings will appear here when the scan finishes.",
+        statusRunning: "Running",
+        statusCompleted: "Completed",
         statusFailed: "Failed",
         selectCandidateRulesFromRepository:
           "Add suggested rules from {repository} (review before auditing)",
@@ -1011,7 +1034,12 @@ export const enPages = {
         suggestedRulesBadgeNeedsContext: "Needs context",
         suggestedRulesBadgeConfirmed: "Confirmed",
         suggestedRulesBadgeReview: "Review",
-        evidenceProvenanceTitle: "Evidence provenance",
+        evidenceProvenanceTitle: "Source evidence",
+        evidenceLoading: "Loading source evidence…",
+        evidencePrevious: "Previous",
+        evidenceNext: "Next",
+        evidencePage: "Page {current} of {total}",
+        evidenceLines: "Lines {start}–{end}",
         evidenceMissing: "No direct source range attached for this item.",
         noAiTitle: "No AI use cases found in this repository snapshot",
         noAiBody:
@@ -1334,14 +1362,16 @@ export const enPages = {
           "The repository snapshot is not available.",
       },
       failureReasons: {
-        MODEL_PROVIDER_UNAVAILABLE: "The AI model service could not be reached.",
+        MODEL_PROVIDER_UNAVAILABLE:
+          "The AI model service could not be reached.",
         MODEL_CALL_FAILED: "An AI model call did not succeed.",
         REPOSITORY_INDEX_FAILED: "The repository could not be indexed.",
         REPOSITORY_SANDBOX_UNAVAILABLE:
           "The repository reading environment could not start.",
         USAGE_RECORDING_FAILED:
           "Usage could not be recorded, so the run stopped to avoid incorrect billing.",
-        PLATFORM_INTEGRITY_ERROR: "Stored data did not pass an integrity check.",
+        PLATFORM_INTEGRITY_ERROR:
+          "Stored data did not pass an integrity check.",
         CHECKPOINT_NOT_AUTHORIZED:
           "The run could not continue from its previous checkpoint.",
         CAPACITY_UNAVAILABLE: "The system is out of processing capacity.",
@@ -4257,7 +4287,8 @@ export const enPages = {
     activeRulesCount: "Active assessment rules",
     buildRulesTab: "Build rules",
     resultsTab: "Results",
-    resultsDescription: "Review prepared legal rules and their validated outputs together.",
+    resultsDescription:
+      "Review prepared legal rules and their validated outputs together.",
     resultsEmpty: "No prepared results in this catalog.",
     catalogLabel: "Catalog",
     versionDetails: "Version details",
@@ -4904,8 +4935,7 @@ export const enPages = {
         reasonHint:
           "Recorded with your account and the old and new values (8 to 500 characters).",
         review: "Review change",
-        capacityInvalid:
-          "Enter a whole number within the allowed range.",
+        capacityInvalid: "Enter a whole number within the allowed range.",
         capacityUnchanged: "Enter a value different from the current capacity.",
         reasonTooShort: "Describe the reason in at least 8 characters.",
         reasonTooLong: "Keep the reason within 500 characters.",
@@ -4924,8 +4954,7 @@ export const enPages = {
       recorded: {
         title: "Capacity change recorded",
         body: "Capacity {previous} to {next}; active reservations {active}.",
-        history:
-          "History records previous value, new value, actor and reason.",
+        history: "History records previous value, new value, actor and reason.",
         back: "Back to capacity",
       },
       reservations: {
@@ -4974,8 +5003,7 @@ export const enPages = {
         refresh: "Load latest values",
       },
       errors: {
-        unauthorized:
-          "You are not authorized to change processing capacity.",
+        unauthorized: "You are not authorized to change processing capacity.",
         invalid:
           "The change was rejected as invalid. Check the value and reason, then try again.",
         generic: "The capacity change was not recorded. Try again.",
@@ -5337,7 +5365,8 @@ export const enPages = {
       detailStepWhy: "Why this rule applies",
       detailStepEvidence: "Linked repository evidence",
       detailExcerptLabel: "{source} · excerpt",
-      detailExcerptUnavailable: "The original legal text is not available for this requirement.",
+      detailExcerptUnavailable:
+        "The original legal text is not available for this requirement.",
       detailNoEvidence: "No repository evidence is linked to this result.",
       detailViewSource: "View source ›",
       viewEvidence: "View evidence",
@@ -5367,7 +5396,8 @@ export const enPages = {
       openCountOne: "{count} open request · linked to a legal obligation",
       openCountMany: "{count} open requests · linked to legal obligations",
       howUsedTitle: "How requests are used",
-      howUsedBody: "An open question is not a compliance finding. Your response is connected to the affected rule.",
+      howUsedBody:
+        "An open question is not a compliance finding. Your response is connected to the affected rule.",
       noCompleted: "No completed responses in this assessment.",
       completedCount: "{count} completed responses in this assessment.",
       requiredTitle: "Information required",
@@ -5377,6 +5407,11 @@ export const enPages = {
       whyWeAsk: "Why we ask",
       yourAnswer: "Your answer",
       statusAnswered: "Answered",
+      // A saved but unresolved response needs feedback beside the answer form.
+      answerPendingReview:
+        "Your answer was saved for review. This request remains open.",
+      answerNeedsClarification:
+        "Your answer was saved, but this request still needs a confirmed fact. Clarify your answer or select “I don’t know”.",
       answeredNote:
         "Your answer is recorded and linked to {rule}. The result stays as it is until the rule is evaluated again.",
       reviewFindings: "Review findings",
@@ -5429,29 +5464,61 @@ export const enPages = {
       priorResult: "Previous result",
       currentResult: "Current result",
       resultsReadyLabel: "results ready",
+      dispatchWaiting: "Waiting for the execution command to be published.",
+      dispatchWorker:
+        "The command was published; worker receipt has not been recorded.",
+      dispatchCapacity:
+        "The worker received the request; execution admission is pending.",
+      dispatchStartingTitle: "Starting execution",
+      dispatchStarting:
+        "Execution capacity is reserved. Waiting for the assessment to start.",
+      dispatchBlockedTitle: "Unable to start",
+      dispatchBlocked:
+        "The command reached a terminal delivery state. No new investigation has been confirmed.",
+      dispatchBlockedNext:
+        "Contact an administrator to check command delivery. Existing results remain available.",
+      dispatchUnavailable:
+        "Dispatch progress is unavailable. The request has not confirmed a start.",
+      runStateQueued: "Waiting to start",
+      runDetailQueued: "Your request is saved. Waiting for execution to start.",
+      nextTitleQueued: "Waiting for execution",
+      nextBodyQueued: "Progress updates automatically when the request starts.",
+      runStatePreparing: "Preparing investigation",
+      runDetailPreparing:
+        "The assessment has started. Remaining rules have not yet entered individual investigation.",
+      runStatusPendingInvestigation: "Pending",
       runStateRunning: "Running",
       runStatePaused: "Paused",
       runStateComplete: "Complete",
       runStateAttention: "Needs attention",
       runStateWaiting: "Waiting for your input",
-      runDetailRunning: "Completed results can be opened now while the remaining rules keep running.",
-      runDetailPaused: "Progress saved. Continue the assessment to finish the remaining rules.",
+      runDetailRunning:
+        "Completed results can be opened now while the remaining rules keep running.",
+      runDetailPaused:
+        "Progress saved. Continue the assessment to finish the remaining rules.",
       runDetailComplete: "Every selected rule has a result.",
-      runDetailAttention: "Some rules did not finish. Completed results stay available; retry the others.",
-      runDetailWaiting: "Some rules need more information from you before they can finish.",
+      runDetailAttention:
+        "Some rules did not finish. Completed results stay available; retry the others.",
+      runDetailWaiting:
+        "Some rules need more information from you before they can finish.",
       currentRunTitle: "Current run",
       currentRunLabel: "Current run",
       otherRulesRetained: "Other rules retain their existing results.",
       nextTitleRunning: "Results appear as each evaluation finishes",
-      nextBodyRunning: "Open a completed result to compare the original legal requirement, evidence and reasoning. Other assessments and rules are unaffected.",
+      nextBodyRunning:
+        "Open a completed result to compare the original legal requirement, evidence and reasoning. Other assessments and rules are unaffected.",
       nextTitlePaused: "Continue where you left off",
-      nextBodyPaused: "Completed results remain available. Continuing picks up the same assessment from the progress already saved.",
+      nextBodyPaused:
+        "Completed results remain available. Continuing picks up the same assessment from the progress already saved.",
       nextTitleAttention: "Some rules need a retry",
-      nextBodyAttention: "Completed results stay available. Retry the rules that did not finish; other assessments and rules are unaffected.",
+      nextBodyAttention:
+        "Completed results stay available. Retry the rules that did not finish; other assessments and rules are unaffected.",
       nextTitleWaiting: "Your input is needed",
-      nextBodyWaiting: "Answer the open questions so the waiting rules can finish. Completed results stay available.",
+      nextBodyWaiting:
+        "Answer the open questions so the waiting rules can finish. Completed results stay available.",
       nextTitleDone: "Evaluations finished",
-      nextBodyDone: "Open any result to compare the original legal requirement, evidence and reasoning. Other assessments and rules are unaffected.",
+      nextBodyDone:
+        "Open any result to compare the original legal requirement, evidence and reasoning. Other assessments and rules are unaffected.",
       backToFindings: "Back to findings",
       selectRules: "Select rules",
       viewInterimReport: "View interim report",
@@ -5462,7 +5529,8 @@ export const enPages = {
       previousNonCompliant: "Non-compliant",
       previousNeedsInformation: "Needs information",
       previousNotRequested: "Not requested",
-      nonCompliantSelectedHint: "{count} previously non-compliant rules selected for re-evaluation.",
+      nonCompliantSelectedHint:
+        "{count} previously non-compliant rules selected for re-evaluation.",
       runStatusReady: "Ready",
       runStatusRunning: "Running",
       runStatusQueued: "Queued",

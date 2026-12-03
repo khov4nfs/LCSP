@@ -47,7 +47,7 @@ test("each repository shows its own scan status and lets the customer pick whose
   const web = byText<HTMLButtonElement>(
     view,
     "button",
-    `web · ${copy("ruleAudit.discovery.statusCompleted")}`,
+    "web",
   );
   const api = byText<HTMLButtonElement>(
     view,
@@ -56,6 +56,7 @@ test("each repository shows its own scan status and lets the customer pick whose
   );
   assert.ok(web && api);
   assert.equal(web.getAttribute("aria-pressed"), "true");
+  assert.ok(!view.textContent?.includes(copy("ruleAudit.discovery.statusCompleted")));
   assert.equal(api.getAttribute("aria-pressed"), "false");
   click(api);
   assert.deepEqual(picked, ["api"]);
@@ -95,4 +96,24 @@ test("the repository labels are localized", () => {
     copy("ruleAudit.discovery.statusFailed", {}, "en"),
   );
   setAppLocale("en");
+});
+
+test("a single repository shows a message for its current discovery phase", () => {
+  setAppLocale("en");
+  for (const [status, expected] of [
+    [STATUS.queued, /waiting for a worker/i],
+    [STATUS.running, /looking for AI features/i],
+  ] as const) {
+    const view = render(
+      <DiscoveryRepositoryProgress
+        runs={[run("web", status, 1)]}
+        viewedKey="web"
+        onView={() => undefined}
+      />,
+    );
+    assert.match(
+      view.querySelector('[role="status"]')?.textContent ?? "",
+      expected,
+    );
+  }
 });

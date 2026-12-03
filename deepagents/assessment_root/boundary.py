@@ -29,6 +29,7 @@ def sandbox_backend_factory(
     *,
     discovery_sink: Callable[[dict[str, Any]], Any] | None = None,
     discovery_lookup: Callable[[], dict[str, Any]] | None = None,
+    discovery_progress: Callable[[str], None] | None = None,
 ):
     """Business purpose: Mount the Assessment's pinned source on its durable Root thread for native investigation.
 
@@ -40,6 +41,7 @@ def sandbox_backend_factory(
     - Graph lookup and versioned discovery are investigation aids bound to this same hydrated source, not legal authority.
     - A previously persisted discovery may be reused only after the API verifies its owner, immutable source coordinates and graph index version.
     - When supplied and no reusable discovery exists, the governed sink must durably accept the validated artifact before model investigation starts.
+    - An optional Discovery observer receives source-safe milestones as they happen.
 
     Execution flow:
     1. Resolve the thread sandbox and hydrate every pinned repository with source-view limitations.
@@ -78,6 +80,9 @@ def sandbox_backend_factory(
         pins,
         assessment_id=context["assessmentId"],
     )
+    # Emit after hydration and before the potentially long graph operation.
+    if discovery_progress is not None:
+        discovery_progress("The pinned snapshot is ready. I’m preparing its source index.")
     # The Root's graph tools query the Codebase Memory index of the hydrated snapshot; index it
     # before the Root starts (reused when current) so a run never silently lacks the graph.
     if layout.multi:
@@ -145,6 +150,9 @@ def sandbox_backend_factory(
             source_path_prefix=pin.source_path_prefix,
             **profile_arguments,
         )
+    # Report only that indexing has returned. The graph may be unavailable and scanning can still continue.
+    if discovery_progress is not None:
+        discovery_progress("I’ve checked the repository structure and dependencies.")
     primary = pins[0]
     primary_repository_id = repository_id_of(primary)
     # A separate customer-authorized Discovery may already have completed on this
@@ -187,7 +195,11 @@ def sandbox_backend_factory(
 
     if not layout.multi:
         if discovery_lookup is not None and reusable_discovery(primary, discovery_lookup()):
+            if discovery_progress is not None:
+                discovery_progress("I found saved findings for this exact snapshot and source index.")
             return RuntimeRepositoryFilesystemBackend(read_only_repository=True), activate_repository_backend(thread_backend, layout)
+        if discovery_progress is not None:
+            discovery_progress("Looking for AI features and tracing how the source uses them.")
         discovery = ensure_repository_discovery(
             thread_backend,
             repository_id=primary_repository_id,
@@ -205,6 +217,8 @@ def sandbox_backend_factory(
     for pin in pins:
         if discovery_lookup is not None and reusable_discovery(pin, discovery_lookup(pin.key)):
             continue
+        if discovery_progress is not None:
+            discovery_progress("Looking for AI features in the next pinned repository.")
         discovery = ensure_repository_discovery(
             thread_backend,
             repository_id=repository_id_of(pin),

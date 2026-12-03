@@ -5,6 +5,8 @@ import {
   ruleAuditCatalogSchema,
   AUTHORED_LOCALIZATION_READINESS_STATES,
   ruleAuditRequestViewSchema,
+  RULE_AUDIT_STATUSES,
+  type RuleAuditRequestView,
   type SubmitRuleAudit,
 } from "@lcsp/contracts/assessment-domain";
 import { apiValidated } from "./api-request";
@@ -64,7 +66,7 @@ export function useRuleAuditCatalogQuery(id: string) {
      * Business purpose: Assemble the entire pinned catalog for explicit customer selection.
      * Business rules:
      * - Every page must be read under the same captured locale and counts must match before Select all becomes available.
-     * - Showing original text blocks the audit and preserves a specific readiness blocker reported for the catalog.
+     * - Showing original text preserves the pending translation status; the picker may submit canonical rule identities.
      * Execution flow:
      * 1. Follow each next offset with the pinned locale and AbortSignal.
      * 2. Reject repeated cursors or mid-pagination locale changes.
@@ -121,7 +123,7 @@ export function useRuleAuditCatalogQuery(id: string) {
               throw new Error("Group catalog incomplete");
           return ruleAuditCatalogSchema.parse({
             ...first,
-            // Fallback blocks an otherwise ready catalog without masking its reported blocker.
+            // Fallback preserves pending presentation readiness without promoting an unapproved translation.
             ...(hasFallback
               ? {
                   localizationFallback: true,
@@ -178,9 +180,31 @@ async function loadPage(
  * - One read-only BFF request and query cache updates.
  */
 export function useRuleAuditRequestQuery(id: string, requestId: string | null) {
-  return useQuery({
+  // Keep the polling callback and tab consumers typed to the validated request projection.
+  return useQuery<RuleAuditRequestView>({
     queryKey: ruleAuditKeys.request(id, requestId ?? ""),
     enabled: Boolean(id && requestId),
+    /**
+     * Business purpose: Refresh durable progress even when no stream event arrives.
+     * Business rules:
+     * - Poll only active requests while the view is foregrounded; never start execution.
+     * Execution flow:
+     * 1. Inspect the last validated request status.
+     * 2. Use a bounded interval for active work or stop for terminal work.
+     * Failure cases:
+     * - No validated request disables polling until a successful read.
+     * Side effects:
+     * - Schedules read-only request refetches.
+     */
+    refetchInterval: (query) => {
+      const status = query.state.data?.status;
+      return status === RULE_AUDIT_STATUSES.QUEUED || status === RULE_AUDIT_STATUSES.RUNNING
+        ? 5000
+        : status === RULE_AUDIT_STATUSES.WAITING_FOR_CUSTOMER || status === RULE_AUDIT_STATUSES.INTERRUPTED
+          ? 15000
+          : false;
+    },
+    refetchIntervalInBackground: false,
     /**
      * Business purpose: Reload durable per-rule status for one frozen request.
      * Business rules:
@@ -192,10 +216,11 @@ export function useRuleAuditRequestQuery(id: string, requestId: string | null) {
      * Side effects:
      * - Read-only owner-scoped BFF request.
      */
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       apiValidated(
         `/api/assessments/${encodeURIComponent(id)}/rule-audits/${encodeURIComponent(requestId!)}`,
         ruleAuditRequestViewSchema,
+        { signal },
       ),
   });
 }

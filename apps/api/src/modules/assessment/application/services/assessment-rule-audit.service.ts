@@ -14,8 +14,11 @@ import {
   ASSESSMENT_DOMAIN_AUDIT_EVENT_TYPES,
   ASSESSMENT_DOMAIN_ERROR_CODES,
   ASSESSMENT_ROOT_COMMAND_TYPES,
+  AUTHORED_LOCALIZATION_CODES,
   AUTHORED_LOCALIZATION_ENTITIES,
+  AUTHORED_LOCALIZATION_STATES,
   AUTHORED_LOCALIZATION_READINESS_STATES,
+  RULE_AUDIT_DISPATCH_STATES,
   RULE_AUDIT_EXPORT_KINDS,
   RULE_AUDIT_EXPORT_SCHEMA_VERSION,
   RULE_AUDIT_PROGRESS_STATES,
@@ -42,8 +45,13 @@ import {
   OUTBOX_AGGREGATE_TYPES,
 } from "@lcsp/contracts/outbox";
 import { SHARED_ERROR_CODES } from "@lcsp/contracts/shared";
-import { HttpStatus, Injectable, Logger } from "@nestjs/common";
-import { AssessmentAuditMode, Prisma } from "@prisma/client";
+import { HttpException, HttpStatus, Injectable, Logger } from "@nestjs/common";
+import {
+  AssessmentAuditMode,
+  AssessmentDiscoveryRunStatus,
+  OutboxStatus,
+  Prisma,
+} from "@prisma/client";
 import { randomUUID } from "node:crypto";
 import { PrismaService } from "../../../../infrastructure/prisma/prisma.service.js";
 import { AuditWriterService } from "../../../../platform/audit/audit-writer.service.js";
@@ -230,12 +238,13 @@ export class AssessmentRuleAuditService {
   /**
    * Business purpose: Give an owner a complete, paged choice of pinned legal rules and current progress.
    * Business rules:
-   * - The catalog uses the assessment's immutable pins, never the newly active Rule Set.
+   * - The catalog uses the assessment's immutable pins. An opted-in workspace may receive the canonical page while translation is pending.
    * Execution flow:
    * 1. Verify owner and ready pins.
    * 2. Read the ordered page, linked legal titles and persisted request/decision state.
+   * 3. Use reviewed translations or mark an eligible pending page as canonical.
    * Failure cases:
-   * - Missing owner or pins fails closed with NOT_FOUND or PINS_NOT_READY.
+   * - Missing owner or pins fails closed with NOT_FOUND or PINS_NOT_READY. Translation integrity and provider failures propagate.
    * Side effects:
    * - None; all data is read from canonical assessment tables.
    */
@@ -246,6 +255,7 @@ export class AssessmentRuleAuditService {
     offset: number,
     limit: number,
     locale: string | null = null,
+    allowPendingLocalizationFallback = false,
   ) {
     return this.prisma.$transaction(async (tx) => {
       const { assessment, domainCase, ruleSet } = await this.readyCase(
@@ -253,6 +263,10 @@ export class AssessmentRuleAuditService {
         assessmentId,
         ownerId,
         correlationId,
+      );
+      // Serialize scope admission with Discovery start/settlement under the same case lock.
+      await tx.$queryRaw(
+        Prisma.sql`SELECT 1 FROM "AssessmentCase" WHERE "assessmentId" = ${assessmentId} FOR UPDATE`,
       );
       void assessment;
       const [total, rules, allItems, coverage, openRequests, latestRequest] =
@@ -391,6 +405,7 @@ export class AssessmentRuleAuditService {
           ...(row.dependencies?.map((d) => d.assessmentRuleId) ?? []),
         ]),
       );
+      let localizationFallback = false;
       const localizedRules = await Promise.all(
         visibleRules.map(async (rule) => {
           if (!locale) return rule;
@@ -425,9 +440,31 @@ export class AssessmentRuleAuditService {
           );
           return { ...rule, ...narratives, legalRequirementLinks };
         }),
-      );
-      const localizationState =
-        typeof this.localization.scopeReadiness === "function"
+      ).catch((error: unknown) => {
+        // Only pending field-level conflicts can return the entire canonical page.
+        const body =
+          error instanceof HttpException &&
+          error.getStatus() === HttpStatus.CONFLICT
+            ? (error.getResponse() as {
+                problem?: {
+                  code?: string;
+                  meta?: { state?: string; fieldPath?: string };
+                };
+              })
+            : undefined;
+        if (
+          !allowPendingLocalizationFallback ||
+          body?.problem?.code !== AUTHORED_LOCALIZATION_CODES.INCOMPLETE ||
+          body.problem.meta?.state !== AUTHORED_LOCALIZATION_STATES.PENDING ||
+          typeof body.problem.meta.fieldPath !== "string"
+        )
+          throw error;
+        localizationFallback = true;
+        return visibleRules;
+      });
+      const localizationState = localizationFallback
+        ? AUTHORED_LOCALIZATION_READINESS_STATES.PENDING
+        : typeof this.localization.scopeReadiness === "function"
           ? await this.localization.scopeReadiness(ruleSet.id, locale)
           : AUTHORED_LOCALIZATION_READINESS_STATES.READY;
       return ruleAuditCatalogSchema.parse({
@@ -436,6 +473,7 @@ export class AssessmentRuleAuditService {
           ? RULE_CATALOG_REVIEW_STATES.APPROVED
           : RULE_CATALOG_REVIEW_STATES.REVIEW_REQUIRED,
         localizationState,
+        ...(localizationFallback ? { localizationFallback } : {}),
         excludedRuleCount: total - selectableTotal,
         assessmentId,
         auditMode: domainCase.auditMode,
@@ -538,6 +576,7 @@ export class AssessmentRuleAuditService {
    * Business purpose: Freeze a customer's exact audit choice and authorize one Root dispatch.
    * Business rules:
    * - Only the owner of a ready customer-selected assessment can start a nonempty, current, wholly pinned scope; one active request and one Root lease exist at a time.
+   * - An active Discovery batch must settle before a new audit may be authorized; terminal failures remain recoverable by Root.
    * - A new scope may follow a COMPLETED, FAILED or CANCELLED request, so an abandoned failed run never forces a retry; it is superseded because retry only accepts the request bound to the current audit revision.
    * - Accepted decisions at the current case revision are reusable; older decisions require an exact complete dependency ledger so unrelated new facts do not force redundant assessment.
    * Execution flow:
@@ -602,6 +641,27 @@ export class AssessmentRuleAuditService {
       )
         throw problemException(
           ASSESSMENT_DOMAIN_ERROR_CODES.DECISION_REVISION_STALE,
+          correlationId,
+          { status: HttpStatus.CONFLICT },
+        );
+      // Never start Root against a half-finished discovery batch. Historical cases
+      // without a run and terminal failed scans may still be audited: Root performs
+      // its own governed discovery when a valid reusable artifact is unavailable.
+      const activeDiscovery = await tx.assessmentDiscoveryRun.findFirst({
+        where: {
+          assessmentId,
+          status: {
+            in: [
+              AssessmentDiscoveryRunStatus.QUEUED,
+              AssessmentDiscoveryRunStatus.RUNNING,
+            ],
+          },
+        },
+        select: { runId: true },
+      });
+      if (activeDiscovery)
+        throw problemException(
+          ASSESSMENT_DOMAIN_ERROR_CODES.EXECUTION_LEASE_HELD,
           correlationId,
           { status: HttpStatus.CONFLICT },
         );
@@ -853,6 +913,64 @@ export class AssessmentRuleAuditService {
   }
 
   /**
+   * Business purpose: Explain why a queued audit has not started Root.
+   * Business rules:
+   * - Only the latest Root command with the exact owner-authorized request binding is eligible.
+   * - Transport publication is not worker receipt; a reserved slot is not rule investigation.
+   * Execution flow:
+   * 1. Read the latest command, admission receipt and unreleased slot.
+   * 2. Verify membership and project its durable transport stage.
+   * Failure cases:
+   * - Missing or inconsistent bookkeeping returns unavailable; terminal delivery is blocked.
+   * Side effects:
+   * - Read-only diagnostic; does not dispatch, retry or change leases.
+   */
+  private async queuedDispatchState(assessmentId: string, requestId: string) {
+    const command = await this.prisma.outboxMessage.findFirst({
+      where: {
+        aggregateType: OUTBOX_AGGREGATE_TYPES.assessment,
+        aggregateId: assessmentId,
+        eventType: ASSESSMENT_ROOT_COMMAND_TYPES.ROOT_REQUESTED,
+      },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      select: {
+        status: true,
+        payload: true,
+        rootAdmissionRequest: {
+          select: {
+            deliveredAt: true,
+            completedAt: true,
+            slots: {
+              where: { releasedAt: null },
+              select: { runId: true },
+              take: 1,
+            },
+          },
+        },
+      },
+    });
+    if (
+      !command ||
+      (command.payload as Prisma.JsonObject | null)?.auditRequestId !==
+        requestId
+    )
+      return RULE_AUDIT_DISPATCH_STATES.UNAVAILABLE;
+    const admission = command.rootAdmissionRequest;
+    if (admission?.slots.length) return RULE_AUDIT_DISPATCH_STATES.STARTING;
+    if (
+      command.status === OutboxStatus.DLQ ||
+      command.status === OutboxStatus.CANCELLED
+    )
+      return RULE_AUDIT_DISPATCH_STATES.BLOCKED;
+    if (admission?.completedAt) return RULE_AUDIT_DISPATCH_STATES.UNAVAILABLE;
+    if (admission?.deliveredAt)
+      return RULE_AUDIT_DISPATCH_STATES.WAITING_FOR_CAPACITY;
+    if (command.status === OutboxStatus.PUBLISHED)
+      return RULE_AUDIT_DISPATCH_STATES.WAITING_FOR_WORKER;
+    return RULE_AUDIT_DISPATCH_STATES.WAITING_FOR_DISPATCH;
+  }
+
+  /**
    * Business purpose: Return durable selected-scope progress, including results already accepted while siblings work.
    * Business rules:
    * - Read is owner-scoped and counts only members of this immutable request.
@@ -986,6 +1104,10 @@ export class AssessmentRuleAuditService {
       requestRevision: row.requestRevision,
       scopeMode: row.scopeMode,
       status: row.status,
+      dispatchState:
+        row.status === RULE_AUDIT_STATUSES.QUEUED
+          ? await this.queuedDispatchState(assessmentId, requestId)
+          : undefined,
       ruleSetVersionId: row.ruleSetVersionId,
       ruleSetDigest: row.ruleSetDigest,
       repositorySnapshotId: row.repositorySnapshotId,

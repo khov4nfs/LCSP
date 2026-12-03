@@ -1,3 +1,4 @@
+import { InfoIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { resolveAppMessage } from "@/lib/i18n";
 import { appLocale } from "@/lib/locale";
@@ -22,6 +23,7 @@ export function RuleSelectionToolbar({
   groupSummary,
   nonCompliantSelectedCount = 0,
   disabled = false,
+  readOnly = false,
   onClearSelection,
   onReviewDiscovery,
 }: {
@@ -31,6 +33,7 @@ export function RuleSelectionToolbar({
   /** Selected rules whose previous result is non-compliant; reported as a re-evaluation hint (Figma 76). */
   nonCompliantSelectedCount?: number;
   disabled?: boolean;
+  readOnly?: boolean;
   onClearSelection: () => void;
   onReviewDiscovery?: () => void;
 }) {
@@ -74,9 +77,12 @@ export function RuleSelectionToolbar({
         >
           {countLabel}
         </p>
-        <p className="text-sm text-bento-muted">
-          {groupSummary ? `${hint} · ${groupSummary}` : hint}
-        </p>
+        {/* An active run shows its saved count without draft instructions. */}
+        {!readOnly ? (
+          <p className="text-sm text-bento-muted">
+            {groupSummary ? `${hint} · ${groupSummary}` : hint}
+          </p>
+        ) : null}
       </div>
 
       <div className="flex shrink-0 flex-wrap items-center gap-2">
@@ -85,24 +91,28 @@ export function RuleSelectionToolbar({
             type="button"
             variant="outline"
             onClick={onReviewDiscovery}
+            aria-haspopup="dialog"
             className="bg-card text-foreground"
           >
+            <InfoIcon aria-hidden="true" />
             {resolveAppMessage(
               "pages.assessmentConversation.ruleAudit.discovery.reviewDiscovery",
             )}
           </Button>
         ) : null}
-        <Button
-          type="button"
-          variant="outline"
-          disabled={disabled || selectedCount === 0}
-          onClick={onClearSelection}
-          className="bg-card text-foreground"
-        >
-          {resolveAppMessage(
-            "pages.assessmentWorkspace.selectedAudit.clearSelection",
-          )}
-        </Button>
+        {!readOnly ? (
+          <Button
+            type="button"
+            variant="outline"
+            disabled={disabled || selectedCount === 0}
+            onClick={onClearSelection}
+            className="bg-card text-foreground"
+          >
+            {resolveAppMessage(
+              "pages.assessmentWorkspace.selectedAudit.clearSelection",
+            )}
+          </Button>
+        ) : null}
       </div>
     </section>
   );

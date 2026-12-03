@@ -78,6 +78,28 @@ describe("Assessment decision workspace components (Frames 20-22, 40-41, 82-84, 
     assert.doesNotMatch(htmlVi, /scope-banner-slot/);
   });
 
+  it("orders tabs by the assessment workflow", () => {
+    const html = renderToStaticMarkup(
+      <AssessmentWorkspaceLayout
+        title="acme/notice-service"
+        activeTab={ASSESSMENT_WORKSPACE_TABS.progress}
+        onTabChange={() => {}}
+        openRequestsCount={0}
+        showProgress
+        showSelection
+      >
+        <div data-testid="active-run">Run progress</div>
+      </AssessmentWorkspaceLayout>,
+    );
+    assert.match(html, /role="tab" aria-selected="true"[^>]*>View progress<\/button>/);
+    assert.match(html, /role="tab" aria-selected="false"[^>]*>Select rules<\/button>/);
+    assert.match(html, /role="tabpanel"><div data-testid="active-run">/);
+    assert.deepEqual(
+      Array.from(html.matchAll(/role="tab"[^>]*>([^<]+)<\/button>/g), (match) => match[1]),
+      ["Overview", "Select rules", "View progress", "Information requests", "Findings", "Source &amp; evidence"],
+    );
+  });
+
   it("renders AssessmentOutcomeSummary with donut counts, attention card, and scope", () => {
     const html = renderToStaticMarkup(
       <AssessmentOutcomeSummary

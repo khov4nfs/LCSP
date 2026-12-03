@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import {
   STATUS_BADGE_TONES,
   StatusBadge,
@@ -20,6 +21,7 @@ interface ScopeMetric {
  * Business rules:
  * - Counts come only from the pinned rule catalog summary; the banner never infers a verdict for a rule without one.
  * - `Needs information` is flagged beside the headline only when at least one rule is waiting on the customer.
+ * - An optional runtime-control slot uses the caller’s existing execution permissions.
  * - With zero rules the banner shows `0 / 0` and an empty bar instead of dividing by zero.
  * Execution flow:
  * 1. Show `rules with a compliance result / total rules` as the headline.
@@ -32,8 +34,10 @@ interface ScopeMetric {
  */
 export function AssessmentScopeBanner({
   summary,
+  controls,
 }: {
   summary: PreviousResultSummary;
+  controls?: ReactNode;
 }) {
   const label = (key: string) =>
     resolveAppMessage(
@@ -113,6 +117,8 @@ export function AssessmentScopeBanner({
             </div>
           ))}
         </dl>
+        {/* Host the run controls beside the shared assessment metrics. */}
+        {controls ? <div className="shrink-0">{controls}</div> : null}
       </div>
       <div aria-hidden="true" className="flex h-2.5 w-full gap-0.5">
         {summary.total > 0

@@ -919,6 +919,9 @@ export const viPages = {
         "Quản trị viên cần rà soát bản dịch của ngôn ngữ đang chọn trước khi bạn có thể chạy các quy tắc này.",
       localizationPending:
         "Bản dịch của ngôn ngữ đang chọn đang chờ xử lý. Bạn có thể chạy các quy tắc này sau khi bản dịch được phê duyệt.",
+      // The original rule remains executable without publishing the pending translation.
+      localizationPendingFallback:
+        "Bản dịch của ngôn ngữ đang chọn đang chờ xử lý. Bạn có thể chạy các quy tắc bằng nội dung pháp lý gốc.",
       localizationFailed:
         "Bản địa hóa cho ngôn ngữ đang chọn không đạt xác minh và cần quản trị viên thử lại hoặc chuẩn hóa.",
       // Đi cùng thông báo trạng thái khi có nội dung phải dùng nguyên văn.
@@ -928,28 +931,47 @@ export const viPages = {
       description:
         "Chỉ các quy tắc bạn yêu cầu mới được điều tra. Quy tắc chưa yêu cầu chưa có kết luận đánh giá.",
       discovery: {
-        title: "Khám phá repository trước khi chọn quy tắc",
+        title: "Phân tích repository",
         description:
-          "Quét source chỉ đọc để tìm ứng dụng AI và quy tắc cần điều tra. Bạn vẫn là người xác nhận phạm vi đánh giá.",
+          "LCSP tự động phân tích repository đã chọn để nhận diện tính năng AI và chuẩn bị ngữ cảnh điều tra. Bạn vẫn quyết định phạm vi đánh giá.",
         start: "Khám phá các use case AI",
         retry: "Thử lại khám phá repository",
         running:
           "Đang tìm hiểu source code và các biện pháp kiểm soát liên quan…",
         failed:
-          "Không hoàn tất được khám phá repository. Hệ thống chưa đưa ra kết luận pháp lý.",
+          "Không hoàn tất được phân tích repository. Bạn có thể thử lại hoặc chọn quy tắc thủ công; assessment sẽ tự điều tra mã nguồn. Chưa có kết luận pháp lý.",
         error: "Không thể đọc hoặc khởi chạy Discovery. Hãy thử lại.",
         summary:
-          "{useCases} use case AI, {candidates} quy tắc đề xuất, {gaps} điểm chưa đủ bao phủ",
+          "Chúng tôi đã quét xong mã nguồn. Số trường hợp sử dụng AI tìm thấy: {useCases}. Số quy tắc đề xuất xem xét: {candidates}. Số khoảng trống đã ghi nhận trong phạm vi quét: {gaps}.",
         investigationOnly:
           "Đây chỉ là dấu hiệu kỹ thuật để điều tra, không phải kết luận áp dụng luật hay tuân thủ. Quy tắc không hiển thị vẫn có thể liên quan.",
         preview: "Đang xem trước {shown}/{total} quy tắc đề xuất",
         allCandidates: "Đã tải đủ {total} quy tắc gợi ý (chỉ phục vụ điều tra)",
-        selectCandidateRules:
-          "Chọn các quy tắc gợi ý (kiểm tra lại trước khi đánh giá)",
+        selectCandidateRules: "Chọn quy tắc gợi ý",
         repositories: "Repository",
         showRepository: "Xem kết quả của {repository}",
         viewingRepository: "Đang xem kết quả của {repository}",
+        activityTitle: "Hoạt động phân tích",
+        resultsTitle: "Kết quả phân tích repository",
+        filesScanned: "Tệp đã quét",
+        featuresDetected: "Tính năng AI tiềm năng",
+        rulesSuggested: "Quy tắc gợi ý",
+        coverageGaps: "Khoảng trống bao phủ",
+        otherFeatures: "Dấu hiệu AI khác",
+        featureCaution:
+          "Dấu hiệu từ mã nguồn chỉ hỗ trợ điều tra, chưa xác nhận là tính năng production. Số lượng bên dưới tính trên kết quả đã tải.",
+        featureDetails: "Xem tính năng phát hiện ({shown}/{total})",
+        loadMoreFeatures: "Xem thêm tính năng",
+        suggestedSelectedCount: "Đã chọn {count} quy tắc gợi ý ở bên dưới",
+        suggestedSelected: "Đã chọn",
+        unavailableRule: "Quy tắc không có trong phạm vi hiện tại",
         statusQueued: "Đang chờ",
+        // Chỉ hiển thị các giai đoạn đã được máy chủ xác nhận.
+        loadingMessage:
+          "Đang kiểm tra xem quá trình phân tích kho mã đã bắt đầu chưa.",
+        queuedMessage: "Kho mã của bạn đang chờ đến lượt phân tích.",
+        scanMessage:
+          "Chúng tôi đang đọc phiên bản mã nguồn đã chọn để tìm các tính năng AI và phần mã hỗ trợ. Kết quả sẽ xuất hiện tại đây khi quá trình quét hoàn tất.",
         statusRunning: "Đang quét…",
         statusCompleted: "Hoàn tất",
         statusFailed: "Thất bại",
@@ -1019,7 +1041,12 @@ export const viPages = {
         suggestedRulesBadgeNeedsContext: "Cần ngữ cảnh",
         suggestedRulesBadgeConfirmed: "Đã xác nhận",
         suggestedRulesBadgeReview: "Xem xét",
-        evidenceProvenanceTitle: "Nguồn gốc bằng chứng",
+        evidenceProvenanceTitle: "Bằng chứng mã nguồn",
+        evidenceLoading: "Đang tải bằng chứng mã nguồn…",
+        evidencePrevious: "Trước",
+        evidenceNext: "Tiếp",
+        evidencePage: "Trang {current}/{total}",
+        evidenceLines: "Dòng {start}–{end}",
         evidenceMissing: "Chưa có đoạn mã nguồn trực tiếp gắn với mục này.",
         noAiTitle: "Không tìm thấy use case AI trong snapshot repository này",
         noAiBody:
@@ -1348,8 +1375,7 @@ export const viPages = {
           "Không ghi nhận được mức sử dụng, nên lượt chạy đã dừng để tránh tính phí sai.",
         PLATFORM_INTEGRITY_ERROR:
           "Dữ liệu đã lưu không qua được kiểm tra toàn vẹn.",
-        CHECKPOINT_NOT_AUTHORIZED:
-          "Không tiếp tục được từ điểm lưu trước đó.",
+        CHECKPOINT_NOT_AUTHORIZED: "Không tiếp tục được từ điểm lưu trước đó.",
         CAPACITY_UNAVAILABLE: "Hệ thống đang hết năng lực xử lý.",
         INTERNAL_ERROR: "Đã xảy ra lỗi nội bộ.",
       },
@@ -3242,7 +3268,8 @@ export const viPages = {
         connect: "Liên kết",
         connected: "Đã liên kết",
         notConnected: "Chưa liên kết",
-        notLinkedHint: "Chưa liên kết · Liên kết danh tính Google hiện có của bạn",
+        notLinkedHint:
+          "Chưa liên kết · Liên kết danh tính Google hiện có của bạn",
         linkGoogleAccount: "Liên kết tài khoản Google",
         connecting: "Đang liên kết tài khoản…",
         linkedOn: "Đã liên kết vào {date}",
@@ -3448,8 +3475,7 @@ export const viPages = {
         copyPaymentCode: "Sao chép mã",
         transferExactAmountNotice:
           "Chuyển đúng số tiền với mã tham chiếu này; trạng thái được xác minh bởi SePay.",
-        awaitingConfirmationNotice:
-          "Đang chờ xác nhận · đơn hàng minh họa",
+        awaitingConfirmationNotice: "Đang chờ xác nhận · đơn hàng minh họa",
         checkPaymentStatus: "Kiểm tra trạng thái thanh toán",
         checkingPaymentStatus: "Đang kiểm tra trạng thái...",
         pendingPaymentHint:
@@ -4274,15 +4300,18 @@ export const viPages = {
     activeActionDuty: "Phải thực hiện",
     activeActionProhibition: "Không được",
     activeActionPermission: "Được phép",
-    activeActionUnavailable: "Chưa có nội dung hành động dễ đọc cho quy tắc này.",
+    activeActionUnavailable:
+      "Chưa có nội dung hành động dễ đọc cho quy tắc này.",
     activeRulesTitle: "Quy tắc đang hoạt động",
-    activeRulesDescription: "Các quy tắc đánh giá đã được kích hoạt cho văn bản này.",
+    activeRulesDescription:
+      "Các quy tắc đánh giá đã được kích hoạt cho văn bản này.",
     activeRulesEmpty: "Văn bản này chưa có quy tắc đánh giá đang hoạt động.",
     activeRulesUnavailable: "Không thể xác minh các quy tắc đang hoạt động.",
     activeRulesCount: "Quy tắc đánh giá đang hoạt động",
     buildRulesTab: "Tạo quy tắc",
     resultsTab: "Kết quả",
-    resultsDescription: "Đối chiếu điều khoản pháp luật và kết quả quy tắc đã kiểm định.",
+    resultsDescription:
+      "Đối chiếu điều khoản pháp luật và kết quả quy tắc đã kiểm định.",
     resultsEmpty: "Chưa có kết quả đã chuẩn bị trong danh mục này.",
     catalogLabel: "Danh mục",
     versionDetails: "Chi tiết phiên bản",
@@ -5357,7 +5386,8 @@ export const viPages = {
       detailStepEvidence: "Bằng chứng trong mã nguồn đã liên kết",
       detailExcerptLabel: "{source} · trích đoạn",
       detailExcerptUnavailable: "Chưa có nguyên văn pháp lý cho yêu cầu này.",
-      detailNoEvidence: "Chưa có bằng chứng mã nguồn nào được liên kết với kết quả này.",
+      detailNoEvidence:
+        "Chưa có bằng chứng mã nguồn nào được liên kết với kết quả này.",
       detailViewSource: "Xem nguồn ›",
       viewEvidence: "Xem bằng chứng",
       openLegalSource: "Mở nguồn pháp lý",
@@ -5383,10 +5413,13 @@ export const viPages = {
     },
     requests: {
       listTitle: "Yêu cầu thông tin",
-      openCountOne: "{count} yêu cầu đang mở · liên kết với một nghĩa vụ pháp lý",
-      openCountMany: "{count} yêu cầu đang mở · liên kết với các nghĩa vụ pháp lý",
+      openCountOne:
+        "{count} yêu cầu đang mở · liên kết với một nghĩa vụ pháp lý",
+      openCountMany:
+        "{count} yêu cầu đang mở · liên kết với các nghĩa vụ pháp lý",
       howUsedTitle: "Cách sử dụng yêu cầu",
-      howUsedBody: "Một câu hỏi đang mở không phải là kết luận tuân thủ. Câu trả lời của bạn được gắn với quy tắc bị ảnh hưởng.",
+      howUsedBody:
+        "Một câu hỏi đang mở không phải là kết luận tuân thủ. Câu trả lời của bạn được gắn với quy tắc bị ảnh hưởng.",
       noCompleted: "Chưa có câu trả lời nào hoàn tất trong đánh giá này.",
       completedCount: "{count} câu trả lời đã hoàn tất trong đánh giá này.",
       requiredTitle: "Cần bổ sung thông tin",
@@ -5396,6 +5429,11 @@ export const viPages = {
       whyWeAsk: "Vì sao chúng tôi hỏi",
       yourAnswer: "Câu trả lời của bạn",
       statusAnswered: "Đã trả lời",
+      // A saved but unresolved response needs feedback beside the answer form.
+      answerPendingReview:
+        "Câu trả lời đã được lưu để xem xét. Yêu cầu này vẫn đang mở.",
+      answerNeedsClarification:
+        "Câu trả lời đã được lưu, nhưng yêu cầu vẫn cần thông tin xác nhận. Hãy làm rõ câu trả lời hoặc chọn “Tôi không biết”.",
       answeredNote:
         "Câu trả lời của bạn đã được ghi nhận và gắn với {rule}. Kết quả giữ nguyên cho đến khi quy tắc được đánh giá lại.",
       reviewFindings: "Xem kết quả",
@@ -5448,29 +5486,59 @@ export const viPages = {
       priorResult: "Kết quả trước",
       currentResult: "Kết quả hiện tại",
       resultsReadyLabel: "kết quả sẵn sàng",
+      dispatchWaiting: "Đang chờ gửi lệnh thực thi.",
+      dispatchWorker: "Lệnh đã được gửi; chưa ghi nhận worker tiếp nhận.",
+      dispatchCapacity: "Worker đã nhận yêu cầu; đang chờ cấp quyền thực thi.",
+      dispatchStartingTitle: "Đang khởi động thực thi",
+      dispatchStarting:
+        "Đã dành tài nguyên thực thi. Đang chờ lượt đánh giá bắt đầu.",
+      dispatchBlockedTitle: "Không thể bắt đầu",
+      dispatchBlocked:
+        "Lệnh thực thi đã kết thúc ở trạng thái không chuyển giao được. Chưa xác nhận điều tra mới.",
+      dispatchBlockedNext:
+        "Liên hệ quản trị viên để kiểm tra việc chuyển giao lệnh. Kết quả hiện có vẫn khả dụng.",
+      dispatchUnavailable:
+        "Chưa có thông tin chuyển giao. Yêu cầu chưa xác nhận bắt đầu.",
+      runStateQueued: "Đang chờ bắt đầu",
+      runDetailQueued: "Yêu cầu đã được lưu. Đang chờ bắt đầu thực thi.",
+      nextTitleQueued: "Đang chờ thực thi",
+      nextBodyQueued: "Tiến độ tự cập nhật khi yêu cầu bắt đầu.",
+      runStatePreparing: "Đang chuẩn bị điều tra",
+      runDetailPreparing:
+        "Lượt đánh giá đã bắt đầu. Các quy tắc còn lại chưa bắt đầu điều tra riêng.",
+      runStatusPendingInvestigation: "Chờ điều tra",
       runStateRunning: "Đang chạy",
       runStatePaused: "Đã tạm dừng",
       runStateComplete: "Hoàn tất",
       runStateAttention: "Cần xử lý",
       runStateWaiting: "Đang chờ thông tin của bạn",
-      runDetailRunning: "Có thể mở các kết quả đã hoàn tất ngay bây giờ trong khi các quy tắc còn lại tiếp tục chạy.",
-      runDetailPaused: "Tiến trình đã được lưu. Hãy tiếp tục đánh giá để hoàn tất các quy tắc còn lại.",
+      runDetailRunning:
+        "Có thể mở các kết quả đã hoàn tất ngay bây giờ trong khi các quy tắc còn lại tiếp tục chạy.",
+      runDetailPaused:
+        "Tiến trình đã được lưu. Hãy tiếp tục đánh giá để hoàn tất các quy tắc còn lại.",
       runDetailComplete: "Mọi quy tắc đã chọn đều có kết quả.",
-      runDetailAttention: "Một số quy tắc chưa hoàn tất. Các kết quả đã xong vẫn khả dụng; hãy thử lại các quy tắc còn lại.",
-      runDetailWaiting: "Một số quy tắc cần thêm thông tin từ bạn trước khi hoàn tất.",
+      runDetailAttention:
+        "Một số quy tắc chưa hoàn tất. Các kết quả đã xong vẫn khả dụng; hãy thử lại các quy tắc còn lại.",
+      runDetailWaiting:
+        "Một số quy tắc cần thêm thông tin từ bạn trước khi hoàn tất.",
       currentRunTitle: "Lượt chạy hiện tại",
       currentRunLabel: "Lượt chạy hiện tại",
       otherRulesRetained: "Các quy tắc khác giữ nguyên kết quả hiện có.",
       nextTitleRunning: "Kết quả xuất hiện khi từng đánh giá hoàn tất",
-      nextBodyRunning: "Mở một kết quả đã hoàn tất để đối chiếu yêu cầu pháp lý gốc, bằng chứng và lập luận. Các đánh giá và quy tắc khác không bị ảnh hưởng.",
+      nextBodyRunning:
+        "Mở một kết quả đã hoàn tất để đối chiếu yêu cầu pháp lý gốc, bằng chứng và lập luận. Các đánh giá và quy tắc khác không bị ảnh hưởng.",
       nextTitlePaused: "Tiếp tục từ nơi bạn đã dừng",
-      nextBodyPaused: "Các kết quả đã hoàn tất vẫn khả dụng. Tiếp tục sẽ chạy tiếp cùng đánh giá này từ tiến trình đã lưu.",
+      nextBodyPaused:
+        "Các kết quả đã hoàn tất vẫn khả dụng. Tiếp tục sẽ chạy tiếp cùng đánh giá này từ tiến trình đã lưu.",
       nextTitleAttention: "Một số quy tắc cần thử lại",
-      nextBodyAttention: "Các kết quả đã xong vẫn khả dụng. Hãy thử lại các quy tắc chưa hoàn tất; các đánh giá và quy tắc khác không bị ảnh hưởng.",
+      nextBodyAttention:
+        "Các kết quả đã xong vẫn khả dụng. Hãy thử lại các quy tắc chưa hoàn tất; các đánh giá và quy tắc khác không bị ảnh hưởng.",
       nextTitleWaiting: "Cần thông tin từ bạn",
-      nextBodyWaiting: "Hãy trả lời các câu hỏi đang mở để các quy tắc đang chờ có thể hoàn tất. Các kết quả đã xong vẫn khả dụng.",
+      nextBodyWaiting:
+        "Hãy trả lời các câu hỏi đang mở để các quy tắc đang chờ có thể hoàn tất. Các kết quả đã xong vẫn khả dụng.",
       nextTitleDone: "Các đánh giá đã hoàn tất",
-      nextBodyDone: "Mở bất kỳ kết quả nào để đối chiếu yêu cầu pháp lý gốc, bằng chứng và lập luận. Các đánh giá và quy tắc khác không bị ảnh hưởng.",
+      nextBodyDone:
+        "Mở bất kỳ kết quả nào để đối chiếu yêu cầu pháp lý gốc, bằng chứng và lập luận. Các đánh giá và quy tắc khác không bị ảnh hưởng.",
       backToFindings: "Quay lại kết luận",
       selectRules: "Chọn quy tắc",
       viewInterimReport: "Xem báo cáo tạm thời",
@@ -5481,7 +5549,8 @@ export const viPages = {
       previousNonCompliant: "Không tuân thủ",
       previousNeedsInformation: "Cần thông tin",
       previousNotRequested: "Chưa yêu cầu",
-      nonCompliantSelectedHint: "Đã chọn {count} quy tắc trước đó không tuân thủ để đánh giá lại.",
+      nonCompliantSelectedHint:
+        "Đã chọn {count} quy tắc trước đó không tuân thủ để đánh giá lại.",
       runStatusReady: "Sẵn sàng",
       runStatusRunning: "Đang chạy",
       runStatusQueued: "Đang chờ",

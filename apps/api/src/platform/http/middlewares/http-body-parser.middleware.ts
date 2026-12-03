@@ -66,6 +66,17 @@ export function httpBodyParser(): RequestHandler {
       (json({ limit: "50mb" }) as RequestHandler)(req, res, next);
       return;
     }
+    // Each repository has its own Discovery run and submits its full artifact in one
+    // callback. Match the scan callback's per-request budget without raising other limits.
+    if (
+      req.method === "POST" &&
+      /^\/internal\/assessment-discovery\/[\da-f-]{36}\/runs\/[\da-f-]{36}\/complete\/?$/i.test(
+        req.path,
+      )
+    ) {
+      (json({ limit: "50mb" }) as RequestHandler)(req, res, next);
+      return;
+    }
     (json({ limit: "1mb" }) as RequestHandler)(req, res, next);
   };
 }

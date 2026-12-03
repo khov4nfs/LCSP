@@ -1,13 +1,13 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowLeftIcon } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   ASSESSMENT_AUDIT_MODES,
   RULE_AUDIT_STATUSES,
 } from "@lcsp/contracts/assessment-domain";
 import {
+  AGENT_EXECUTION_STATES,
   ASSESSMENT_LIFECYCLE_STATES,
   HUMAN_RESOLUTION_REQUEST_STATUSES,
   RULE_DECISION_APPLICABILITIES,
@@ -15,12 +15,6 @@ import {
 } from "@lcsp/contracts/assessment";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
 import type { MessageKey } from "@lcsp/i18n";
 import { resolveAppMessage } from "@/lib/i18n";
 import { useRepositorySetupQuery } from "@/lib/api/assessment-domain-queries";
@@ -30,10 +24,7 @@ import { useWorkspaceRuntime } from "@/features/workspace/components/organisms/w
 import { useAssessmentConversation } from "../../hooks/use-assessment-conversation";
 import { useAssessmentPageLocation } from "../../hooks/use-assessment-page-location";
 import { useStructuredAnswerSubmit } from "../../hooks/use-structured-answer-submit";
-import {
-  ASSESSMENT_PAGE_VIEWS,
-  type AssessmentPageView,
-} from "../../config/assessment-page-views";
+import { ASSESSMENT_PAGE_VIEWS } from "../../config/assessment-page-views";
 import {
   CUSTOMER_ASSESSMENT_STATES,
   RUN_IN_PROGRESS_STATES,
@@ -49,7 +40,6 @@ import { legalReferenceLabels } from "../../utils/rule-selection";
 import { AssessmentInteractionBar } from "../molecules/assessment-interaction-bar";
 import { AssessmentScopeBanner } from "../molecules/assessment-scope-banner";
 import { AssessmentRuntimeControls } from "../molecules/assessment-runtime-controls";
-import { AssessmentConversation } from "./assessment-conversation";
 import { AssessmentOutcomeSummary } from "./assessment-outcome-summary";
 import {
   ASSESSMENT_WORKSPACE_TABS,
@@ -81,16 +71,19 @@ export function AssessmentChatView({
   const { location, navigate, land } = useAssessmentPageLocation(
     Boolean(targetRequestId),
   );
-  const activeTab = location.tab;
   const view = location.view;
+  // Older selection and progress links open the same workspace tab as new navigation.
+  const activeTab =
+    view === ASSESSMENT_PAGE_VIEWS.PROGRESS
+      ? ASSESSMENT_WORKSPACE_TABS.progress
+      : view === ASSESSMENT_PAGE_VIEWS.SELECT
+        ? ASSESSMENT_WORKSPACE_TABS.select
+        : location.tab;
   const setActiveTab = (tab: AssessmentWorkspaceTab) => navigate({ tab });
-  const setView = (next: AssessmentPageView) => navigate({ view: next });
   // A finding opened from the run cards ("Review result") is preselected in the findings list.
   const [focusRuleId, setFocusRuleId] = useState<string | null>(null);
   const ruleCatalog = useRuleAuditCatalogQuery(assessmentId);
   const openedActiveRun = useRef(false);
-  // The conversation / live output sits under the information requests and is opened by "Preview live output".
-  const [activityOpen, setActivityOpen] = useState(false);
   const workspace = useWorkspaceRuntime();
   const client = useQueryClient();
   const sequence =
@@ -123,7 +116,7 @@ export function AssessmentChatView({
       land(
         hasOpenRequest
           ? { tab: ASSESSMENT_WORKSPACE_TABS.requests }
-          : { view: ASSESSMENT_PAGE_VIEWS.PROGRESS },
+          : { tab: ASSESSMENT_WORKSPACE_TABS.progress },
       );
       return;
     }
@@ -132,7 +125,7 @@ export function AssessmentChatView({
       latestRunStatus === RULE_AUDIT_STATUSES.QUEUED ||
       latestRunStatus === RULE_AUDIT_STATUSES.RUNNING
     )
-      land({ view: ASSESSMENT_PAGE_VIEWS.PROGRESS });
+      land({ tab: ASSESSMENT_WORKSPACE_TABS.progress });
   }, [
     latestRunStatus,
     requestsPending,
@@ -344,43 +337,31 @@ export function AssessmentChatView({
     />
   );
 
+  // Active interruption after a resolved question waits for automatic continuation.
+  const awaitingContinuation =
+    assessment.lifecycle.state === ASSESSMENT_LIFECYCLE_STATES.ACTIVE &&
+    assessment.runtime.executionState === AGENT_EXECUTION_STATES.INTERRUPTED &&
+    openRequestsCount === 0;
   const selectionSurface = (
     mode:
       | typeof RULE_AUDIT_PICKER_MODES.SELECT
       | typeof RULE_AUDIT_PICKER_MODES.PROGRESS,
   ) => (
-    <div
-      data-surface="assessment-workspace"
-      className="h-full min-h-0 overflow-y-auto px-4 py-6 sm:px-6"
-    >
-      <div className="flex w-full flex-col gap-4">
-        {mode === RULE_AUDIT_PICKER_MODES.SELECT ? (
-          <div>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => setView(ASSESSMENT_PAGE_VIEWS.WORKSPACE)}
-            >
-              <ArrowLeftIcon className="mr-1.5 size-4" aria-hidden="true" />
-              {scopeMessage("backToFindings")}
-            </Button>
-          </div>
-        ) : null}
-        <RuleAuditPicker
-          assessmentId={assessmentId}
-          mode={mode}
-          paused={state === CUSTOMER_ASSESSMENT_STATES.PAUSED}
-          runtimeControls={runtimeControls}
-          onRunStarted={() => setView(ASSESSMENT_PAGE_VIEWS.PROGRESS)}
-          onViewFindings={(ruleId) => {
-            setFocusRuleId(ruleId ?? null);
-            navigate({ tab: ASSESSMENT_WORKSPACE_TABS.findings });
-          }}
-          onPreviewLiveOutput={() => setActivityOpen(true)}
-        />
-      </div>
-    </div>
+    // The progress view renders run cards directly beneath its progress summary.
+    <RuleAuditPicker
+      assessmentId={assessmentId}
+      mode={mode}
+      paused={state === CUSTOMER_ASSESSMENT_STATES.PAUSED}
+      runtimeControls={ruleOutcomeSummary ? undefined : runtimeControls}
+      awaitingContinuation={awaitingContinuation}
+      onRunStarted={() => setActiveTab(ASSESSMENT_WORKSPACE_TABS.progress)}
+      // An open audit shows its frozen selection and can link to its live status.
+      onViewProgress={() => setActiveTab(ASSESSMENT_WORKSPACE_TABS.progress)}
+      onViewFindings={(ruleId) => {
+        setFocusRuleId(ruleId ?? null);
+        navigate({ tab: ASSESSMENT_WORKSPACE_TABS.findings });
+      }}
+    />
   );
 
   return (
@@ -410,222 +391,188 @@ export function AssessmentChatView({
           : ""}
       </p>
 
-      {isCustomerSelected && view === ASSESSMENT_PAGE_VIEWS.SELECT ? (
-        selectionSurface(RULE_AUDIT_PICKER_MODES.SELECT)
-      ) : isCustomerSelected && view === ASSESSMENT_PAGE_VIEWS.PROGRESS ? (
-        selectionSurface(RULE_AUDIT_PICKER_MODES.PROGRESS)
-      ) : (
-        <AssessmentWorkspaceLayout
-          title={
-            isCustomerSelected && findingsActive
-              ? scopeMessage("trackingTitle")
-              : assessment.name
-          }
-          subtitle={scopeSubtitle || undefined}
-          actions={
-            !isCustomerSelected ? (
-              <>
-                {runtimeControls}
-                {interimReportAction}
-              </>
-            ) : findingsActive ? (
-              <>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setView(ASSESSMENT_PAGE_VIEWS.SELECT)}
-                >
-                  {scopeMessage("selectRules")}
-                </Button>
-                <Button
-                  type="button"
-                  disabled={!hasRun}
-                  onClick={() => setView(ASSESSMENT_PAGE_VIEWS.PROGRESS)}
-                >
-                  {scopeMessage("reviewSelection")}
-                </Button>
-              </>
-            ) : activeTab === ASSESSMENT_WORKSPACE_TABS.overview ? (
-              <>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setView(ASSESSMENT_PAGE_VIEWS.SELECT)}
-                >
-                  {resolveAppMessage(
-                    "pages.assessmentWorkspace.overview.auditSelectedRules",
-                  )}
-                </Button>
-                {interimReportAction}
-              </>
-            ) : (
-              interimReportAction
-            )
-          }
-          banner={
-            isCustomerSelected && ruleOutcomeSummary ? (
-              <AssessmentScopeBanner summary={ruleOutcomeSummary} />
-            ) : null
-          }
-          activeTab={activeTab}
-          onTabChange={setActiveTab}
-          openRequestsCount={openRequestsCount}
-          // The sticky status bar carries Stop / Continue for a run in progress, so it follows the customer across every tab while
-          // the run is active or waiting; once the run is finished it only stays on Information requests (Figma 78 has none).
-          interactionBar={
-            activeTab === ASSESSMENT_WORKSPACE_TABS.requests ||
-            RUN_IN_PROGRESS_STATES.has(state) ? (
-              <AssessmentInteractionBar
-                assessment={assessment}
-                state={state}
-                onRefresh={() => {
-                  void detail.refetch();
-                  void requests.refetch();
-                  void events.refetch();
-                }}
-              />
-            ) : undefined
-          }
-        >
-          {activeTab === ASSESSMENT_WORKSPACE_TABS.overview ? (
-            <AssessmentOutcomeSummary
-              assessmentId={assessmentId}
-              counts={overviewCounts}
-              openRequestQuestion={openRequest?.question}
-              repositoryName={repositoryName}
-              commitSha={commitSha}
-              legalSourceVersion={legalSourceVersion}
-              onReviewFindings={() =>
-                setActiveTab(ASSESSMENT_WORKSPACE_TABS.findings)
-              }
-              onAnswerRequest={
-                openRequest
-                  ? () => setActiveTab(ASSESSMENT_WORKSPACE_TABS.requests)
-                  : undefined
-              }
-              onViewSourceEvidence={() =>
-                setActiveTab(ASSESSMENT_WORKSPACE_TABS.source)
-              }
-              onAuditSelectedRules={
-                isCustomerSelected
-                  ? () => setView(ASSESSMENT_PAGE_VIEWS.SELECT)
+      <AssessmentWorkspaceLayout
+        title={
+          isCustomerSelected && findingsActive
+            ? scopeMessage("trackingTitle")
+            : assessment.name
+        }
+        subtitle={scopeSubtitle || undefined}
+        actions={
+          !isCustomerSelected ? (
+            <>
+              {runtimeControls}
+              {interimReportAction}
+            </>
+          ) : findingsActive ? (
+            <>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setActiveTab(ASSESSMENT_WORKSPACE_TABS.select)}
+              >
+                {scopeMessage("selectRules")}
+              </Button>
+              <Button
+                type="button"
+                disabled={!hasRun}
+                onClick={() => setActiveTab(ASSESSMENT_WORKSPACE_TABS.progress)}
+              >
+                {scopeMessage("reviewSelection")}
+              </Button>
+            </>
+          ) : activeTab === ASSESSMENT_WORKSPACE_TABS.overview ? (
+            <>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setActiveTab(ASSESSMENT_WORKSPACE_TABS.select)}
+              >
+                {resolveAppMessage(
+                  "pages.assessmentWorkspace.overview.auditSelectedRules",
+                )}
+              </Button>
+              {interimReportAction}
+            </>
+          ) : (
+            interimReportAction
+          )
+        }
+        banner={
+          // Keep the shared assessment summary above every tab, including progress.
+          isCustomerSelected && ruleOutcomeSummary ? (
+            <AssessmentScopeBanner
+              summary={ruleOutcomeSummary}
+              controls={
+                activeTab === ASSESSMENT_WORKSPACE_TABS.progress
+                  ? runtimeControls
                   : undefined
               }
             />
-          ) : activeTab === ASSESSMENT_WORKSPACE_TABS.findings ? (
+          ) : null
+        }
+        activeTab={activeTab}
+        onTabChange={setActiveTab}
+        openRequestsCount={openRequestsCount}
+        showSelection={isCustomerSelected}
+        showProgress={
+          isCustomerSelected &&
+          (hasRun || activeTab === ASSESSMENT_WORKSPACE_TABS.progress)
+        }
+        // Selected-rule audits keep controls in the progress panel and answers in their tabs.
+        interactionBar={
+          !isCustomerSelected &&
+          (activeTab === ASSESSMENT_WORKSPACE_TABS.requests ||
+            RUN_IN_PROGRESS_STATES.has(state)) ? (
+            <AssessmentInteractionBar
+              assessment={assessment}
+              state={state}
+              onRefresh={() => {
+                void detail.refetch();
+                void requests.refetch();
+                void events.refetch();
+              }}
+            />
+          ) : undefined
+        }
+      >
+        {activeTab === ASSESSMENT_WORKSPACE_TABS.overview ? (
+          <AssessmentOutcomeSummary
+            assessmentId={assessmentId}
+            counts={overviewCounts}
+            openRequestQuestion={openRequest?.question}
+            repositoryName={repositoryName}
+            commitSha={commitSha}
+            legalSourceVersion={legalSourceVersion}
+            onReviewFindings={() =>
+              setActiveTab(ASSESSMENT_WORKSPACE_TABS.findings)
+            }
+            onAnswerRequest={
+              openRequest
+                ? () => setActiveTab(ASSESSMENT_WORKSPACE_TABS.requests)
+                : undefined
+            }
+            onViewSourceEvidence={() =>
+              setActiveTab(ASSESSMENT_WORKSPACE_TABS.source)
+            }
+            onAuditSelectedRules={
+              isCustomerSelected
+                ? () => setActiveTab(ASSESSMENT_WORKSPACE_TABS.select)
+                : undefined
+            }
+          />
+        ) : activeTab === ASSESSMENT_WORKSPACE_TABS.select &&
+          isCustomerSelected ? (
+          selectionSurface(RULE_AUDIT_PICKER_MODES.SELECT)
+        ) : activeTab === ASSESSMENT_WORKSPACE_TABS.progress &&
+          isCustomerSelected ? (
+          selectionSurface(RULE_AUDIT_PICKER_MODES.PROGRESS)
+        ) : activeTab === ASSESSMENT_WORKSPACE_TABS.findings ? (
+          <FindingList
+            key={focusRuleId ?? "findings"}
+            turns={decisionTurns}
+            initialRuleId={focusRuleId}
+          />
+        ) : activeTab === ASSESSMENT_WORKSPACE_TABS.source ? (
+          // Figma 22: the rule navigator beside the selected rule's source & evidence; the technical record stays one disclosure below.
+          <div className="space-y-4">
             <FindingList
-              key={focusRuleId ?? "findings"}
+              key={focusRuleId ?? "source"}
               turns={decisionTurns}
               initialRuleId={focusRuleId}
-            />
-          ) : activeTab === ASSESSMENT_WORKSPACE_TABS.source ? (
-            // Figma 22: the rule navigator beside the selected rule's source & evidence; the technical record stays one disclosure below.
-            <div className="space-y-4">
-              <FindingList
-                key={focusRuleId ?? "source"}
-                turns={decisionTurns}
-                initialRuleId={focusRuleId}
-                renderDetail={(turn) => (
-                  <SourceEvidenceDetail
-                    turn={turn}
-                    repositoryLabel={repositorySourceLabel}
-                  />
-                )}
-              />
-              <details className="rounded-xl border border-border bg-card shadow-xs">
-                <summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-foreground select-none">
-                  {resolveAppMessage(
-                    "pages.assessmentWorkspace.source.technicalProvenance",
-                  )}
-                </summary>
-                <div className="border-t border-border p-4">
-                  <AssessmentProvenanceView
-                    assessmentId={assessmentId}
-                    embedded
-                  />
-                </div>
-              </details>
-            </div>
-          ) : (
-            <div className="space-y-4">
-              <InformationRequestsPanel
-                // Citation links must carry the assessment pin through the legal reader.
-                assessmentId={assessmentId}
-                requests={requests.data?.requests ?? []}
-                ruleNames={ruleNames}
-                ruleReferences={ruleReferences}
-                preselectedRequestId={targetRequestId}
-                answerState={{
-                  pending: answer.pending,
-                  failed: answer.failed,
-                  staleConflict: answer.staleConflict,
-                  submittingRequestId: answer.submittingRequestId,
-                  failedRequestId: answer.failedRequestId,
-                  staleConflictRequestId: answer.staleConflictRequestId,
-                }}
-                onAnswer={(value, req) => void answer.submit(value, req)}
-                onViewFindings={
-                  isCustomerSelected
-                    ? () =>
-                        navigate({ tab: ASSESSMENT_WORKSPACE_TABS.findings })
-                    : undefined
-                }
-                onViewProgress={
-                  isCustomerSelected && RUN_IN_PROGRESS_STATES.has(state)
-                    ? () => setView(ASSESSMENT_PAGE_VIEWS.PROGRESS)
-                    : undefined
-                }
-              />
-            </div>
-          )}
-        </AssessmentWorkspaceLayout>
-      )}
-      {/* Live output and the conversation open beside the page (from "Preview live output"), so the progress page keeps its place. */}
-      <Sheet open={activityOpen} onOpenChange={setActivityOpen}>
-        <SheetContent side="right" className="w-full gap-0 sm:max-w-xl">
-          <SheetHeader>
-            <SheetTitle>
-              {resolveAppMessage(
-                "pages.assessmentWorkspace.requests.activityTitle",
+              renderDetail={(turn) => (
+                <SourceEvidenceDetail
+                  turn={turn}
+                  repositoryLabel={repositorySourceLabel}
+                />
               )}
-            </SheetTitle>
-          </SheetHeader>
-          <div className="min-h-0 flex-1 overflow-y-auto p-4">
-            <AssessmentConversation
+            />
+            <details className="rounded-xl border border-border bg-card shadow-xs">
+              <summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-foreground select-none">
+                {resolveAppMessage(
+                  "pages.assessmentWorkspace.source.technicalProvenance",
+                )}
+              </summary>
+              <div className="border-t border-border p-4">
+                <AssessmentProvenanceView
+                  assessmentId={assessmentId}
+                  embedded
+                />
+              </div>
+            </details>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            <InformationRequestsPanel
+              // Citation links must carry the assessment pin through the legal reader.
               assessmentId={assessmentId}
-              projection={projection}
-              targetRequestId={targetRequestId}
-              answerPending={answer.pending}
-              answerFailed={answer.failed}
-              answerStaleConflict={answer.staleConflict}
-              submittingRequestId={answer.submittingRequestId}
-              failedRequestId={answer.failedRequestId}
-              staleConflictRequestId={answer.staleConflictRequestId}
+              requests={requests.data?.requests ?? []}
+              ruleNames={ruleNames}
+              ruleReferences={ruleReferences}
+              preselectedRequestId={targetRequestId}
+              answerState={{
+                pending: answer.pending,
+                failed: answer.failed,
+                staleConflict: answer.staleConflict,
+                submittingRequestId: answer.submittingRequestId,
+                failedRequestId: answer.failedRequestId,
+                staleConflictRequestId: answer.staleConflictRequestId,
+              }}
               onAnswer={(value, req) => void answer.submit(value, req)}
-              footer={
-                requests.isError || events.isError ? (
-                  <Alert variant="destructive">
-                    <AlertDescription>
-                      {resolveAppMessage(
-                        "pages.agenticAssessment.requestFailed",
-                      )}{" "}
-                      <Button
-                        variant="outline"
-                        onClick={() => {
-                          void requests.refetch();
-                          void events.refetch();
-                        }}
-                      >
-                        {resolveAppMessage("pages.agenticAssessment.retry")}
-                      </Button>
-                    </AlertDescription>
-                  </Alert>
-                ) : null
+              onViewFindings={
+                isCustomerSelected
+                  ? () => navigate({ tab: ASSESSMENT_WORKSPACE_TABS.findings })
+                  : undefined
+              }
+              onViewProgress={
+                isCustomerSelected && RUN_IN_PROGRESS_STATES.has(state)
+                  ? () => setActiveTab(ASSESSMENT_WORKSPACE_TABS.progress)
+                  : undefined
               }
             />
           </div>
-        </SheetContent>
-      </Sheet>
+        )}
+      </AssessmentWorkspaceLayout>
     </main>
   );
 }

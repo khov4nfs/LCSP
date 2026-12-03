@@ -528,7 +528,8 @@ def _retryable_remote_task_error(
 
     Business rules:
     - Retry authority is bound to explicit boundaries with a bounded source-work retry policy.
-    - Managed-document API status and typed retry errors are recognized only for managed-document ingestion.
+    - Managed-document API status is recognized only for managed-document ingestion.
+    - Discovery may defer its own typed transient failure, including a lease held by an earlier worker.
     - Assessment Root and Rule Set Preparation boundaries must NEVER acquire managed-document retry authority.
     - Remote task error strings are diagnostic evidence only, never standalone authorization.
     - Retry only explicit boundary-appropriate transient markers, managed-document 429/5xx, or allowlisted transports.
@@ -545,12 +546,17 @@ def _retryable_remote_task_error(
     Side effects:
     - None; this helper does not log or expose the remote error message.
     """
-    if boundary_name not in BOUNDED_SOURCE_TRANSPORT_RETRY_BOUNDARIES:
-        return None
     if not isinstance(raw_error, str):
         return None
     error_prefix = raw_error.split("(", 1)[0].split(":", 1)[0].strip()
     error_type = error_prefix.rsplit(".", 1)[-1]
+    # Discovery owns its bounded broker schedule; do not turn a live lease conflict into a dead letter.
+    if boundary_name == "assessment_discovery_requested":
+        if error_type == "RetryableAgentBoundaryError":
+            return "Discovery reported a retryable dependency failure"
+        return None
+    if boundary_name not in BOUNDED_SOURCE_TRANSPORT_RETRY_BOUNDARIES:
+        return None
     if (
         boundary_name in MANAGED_DOCUMENT_INGEST_BOUNDARIES
         and error_type == "RetryableAgentBoundaryError"

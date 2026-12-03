@@ -7,7 +7,6 @@ import {
   ASSESSMENT_DOMAIN_ERROR_CODES,
   AUTHORED_LOCALIZATION_CODES,
   AUTHORED_LOCALIZATION_STATES,
-  AUTHORED_LOCALIZATION_READINESS_STATES,
   claimAssessmentRootRequestSchema,
 } from "@lcsp/contracts/assessment-domain";
 import { isSupportedResponseLanguage } from "@lcsp/contracts/shared/locale";
@@ -31,7 +30,7 @@ export function getAuthoritativeRequestLocale(
  * Business purpose: Read owner-authorized assessment data even while a presentation translation is pending.
  * Business rules:
  * - Only opted-in GET projections may retry without locale, and only for a pending field-level localization conflict.
- * - The fallback is explicitly marked; catalog fallback remains pending for selection eligibility.
+ * - The fallback is explicitly marked; catalog fallback remains pending to distinguish original text from approved translations.
  * Execution flow:
  * 1. Validate session, assessment ID and any command body, then request the selected locale.
  * 2. For eligible pending localization conflicts, read the canonical projection and mark it before response validation.
@@ -49,7 +48,6 @@ export async function proxyAssessmentJson(
     bodySchema?: z.ZodType;
     responseSchema?: z.ZodType;
     allowPendingLocalizationFallback?: boolean;
-    preservePendingCatalogReadiness?: boolean;
   } = {},
 ) {
   const session = requireSessionToken(request);
@@ -108,16 +106,8 @@ export async function proxyAssessmentJson(
   if (!upstream.ok || !options.responseSchema) return upstreamJson(upstream);
   const parsed = options.responseSchema.safeParse(
     usedFallback && upstream.data && typeof upstream.data === "object"
-      ? {
-          ...upstream.data,
-          localizationFallback: true,
-          ...(options.preservePendingCatalogReadiness
-            ? {
-                localizationState:
-                  AUTHORED_LOCALIZATION_READINESS_STATES.PENDING,
-              }
-            : {}),
-        }
+      ? // Only detail and human-request reads need the proxy to mark fallback.
+        { ...upstream.data, localizationFallback: true }
       : upstream.data,
   );
   return parsed.success

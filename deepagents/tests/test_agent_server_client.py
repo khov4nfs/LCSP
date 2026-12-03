@@ -336,6 +336,18 @@ def test_terminal_agent_server_task_error_preserves_only_allowlisted_retry_autho
             agent_server_client._raise_for_terminal_run("error", state)
 
 
+def test_discovery_lease_conflict_survives_hosted_boundary_dispatch():
+    state = {"tasks": [{"error": "RetryableAgentBoundaryError('discovery lease is still owned')"}]}
+    with pytest.raises(RetryableAgentBoundaryError):
+        agent_server_client._raise_for_terminal_run(
+            "error", state, boundary_name="assessment_discovery_requested"
+        )
+    with pytest.raises(agent_server_client.AgentServerRunError):
+        agent_server_client._raise_for_terminal_run(
+            "error", state, boundary_name="assessment_root_requested"
+        )
+
+
 def test_s01_managed_document_503_remains_retryable():
     state = {"tasks": [{"error": "IngestionApiError('HTTP_503 (503)')"}]}
     with pytest.raises(RetryableAgentBoundaryError, match="HTTP status 503"):

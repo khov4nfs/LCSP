@@ -840,6 +840,8 @@ export type PagesMessages = {
       groupingReviewRequired: string;
       localizationReviewRequired: string;
       localizationPending: string;
+      // Pending canonical fallback is runnable without an approved display translation.
+      localizationPendingFallback: string;
       localizationFailed: string;
       // The readiness notice also explains when it is displaying original content.
       localizationOriginalShown: string;
@@ -861,7 +863,24 @@ export type PagesMessages = {
         repositories: string;
         showRepository: string;
         viewingRepository: string;
+        activityTitle: string;
+        resultsTitle: string;
+        filesScanned: string;
+        featuresDetected: string;
+        rulesSuggested: string;
+        coverageGaps: string;
+        otherFeatures: string;
+        featureCaution: string;
+        featureDetails: string;
+        loadMoreFeatures: string;
+        suggestedSelectedCount: string;
+        suggestedSelected: string;
+        unavailableRule: string;
         statusQueued: string;
+        // Separate loading from the confirmed phases of repository discovery.
+        loadingMessage: string;
+        queuedMessage: string;
+        scanMessage: string;
         statusRunning: string;
         statusCompleted: string;
         statusFailed: string;
@@ -918,6 +937,11 @@ export type PagesMessages = {
         suggestedRulesBadgeConfirmed: string;
         suggestedRulesBadgeReview: string;
         evidenceProvenanceTitle: string;
+        evidenceLoading: string;
+        evidencePrevious: string;
+        evidenceNext: string;
+        evidencePage: string;
+        evidenceLines: string;
         evidenceMissing: string;
         noAiTitle: string;
         noAiBody: string;
@@ -4771,6 +4795,9 @@ export type PagesMessages = {
       whyWeAsk: string;
       yourAnswer: string;
       statusAnswered: string;
+      // A saved proposal can leave its request unresolved.
+      answerPendingReview: string;
+      answerNeedsClarification: string;
       answeredNote: string;
       reviewFindings: string;
       viewProgress: string;
@@ -4816,6 +4843,22 @@ export type PagesMessages = {
       priorResult: string;
       currentResult: string;
       resultsReadyLabel: string;
+      dispatchWaiting: string;
+      dispatchWorker: string;
+      dispatchCapacity: string;
+      dispatchStartingTitle: string;
+      dispatchStarting: string;
+      dispatchBlockedTitle: string;
+      dispatchBlocked: string;
+      dispatchBlockedNext: string;
+      dispatchUnavailable: string;
+      runStateQueued: string;
+      runDetailQueued: string;
+      nextTitleQueued: string;
+      nextBodyQueued: string;
+      runStatePreparing: string;
+      runDetailPreparing: string;
+      runStatusPendingInvestigation: string;
       runStateRunning: string;
       runStatePaused: string;
       runStateComplete: string;

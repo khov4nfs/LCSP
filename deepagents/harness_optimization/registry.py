@@ -24,7 +24,7 @@ GuidanceId = Literal["root_evidence", "root_hitl", "root_applicability",
 class ResearchVersion(ResearchModel):
     """Only catalog IDs, bundle digests and comparison pins are persisted."""
 
-    component: Literal["ASSESSMENT_ROOT", "LEGAL_PREPARATION"]
+    component: Literal["ASSESSMENT_ROOT", "RULE_SET_PREPARATION"]
     base_bundle: Digest
     resolved_bundle: Digest
     guidance: tuple[GuidanceId, ...] = Field(max_length=8)

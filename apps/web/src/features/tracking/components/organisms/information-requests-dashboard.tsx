@@ -196,13 +196,15 @@ export function InformationRequestsDashboard() {
 
       <section
         aria-label={trackingMessage("requestsPageTitle")}
-        className="grid gap-4 sm:grid-cols-2 xl:grid-cols-[1.5fr_1fr_1fr_1fr]"
+        className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
       >
+        {/* Keep the open count highlighted while matching the adjacent card layout. */}
         <NextMetricCard
           label={trackingMessage("openRequestsMetricLabel")}
           value={openRequestsCount.toLocaleString(appLocale)}
           context={trackingMessage("openRequestsMetricContext")}
           variant={NEXT_METRIC_VARIANTS.attention}
+          stacked
         />
         <NextMetricCard
           label={trackingMessage("requestsAnsweredMetricLabel")}

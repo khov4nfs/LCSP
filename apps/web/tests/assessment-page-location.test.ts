@@ -23,6 +23,16 @@ describe("assessment page location (URL keeps the customer's place)", () => {
   });
 
   it("restores a named tab or standalone page and marks it explicit", () => {
+    assert.equal(
+      parseAssessmentLocation(q("tab=progress"), false).tab,
+      ASSESSMENT_WORKSPACE_TABS.progress,
+    );
+    assert.equal(
+      assessmentLocationQuery(q("tab=overview&view=select"), {
+        tab: ASSESSMENT_WORKSPACE_TABS.select,
+      }),
+      "tab=select",
+    );
     const tab = parseAssessmentLocation(q("tab=findings"), false);
     assert.equal(tab.tab, ASSESSMENT_WORKSPACE_TABS.findings);
     assert.equal(tab.explicit, true);

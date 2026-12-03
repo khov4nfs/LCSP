@@ -203,6 +203,29 @@ try {
       owner.token,
     );
     eq(setup.status, 201, JSON.stringify(setup.body));
+    if (auditMode === "CUSTOMER_SELECTED") {
+      // The local scripted Root fixture has no independent discovery scanner.
+      // Settle its lease through the real worker protocol before audit admission.
+      const route = `/assessments/${id}/discovery-runs/latest`;
+      const latest = await http("GET", route, undefined, owner.token);
+      eq(latest.status, 200, JSON.stringify(latest.body));
+      ok(latest.body.data.available, "setup enqueues discovery");
+      eq(latest.body.data.runs.length, 1);
+      const [run] = latest.body.data.runs;
+      eq(run.status, "QUEUED");
+      const workerRoute = `/internal/assessment-discovery/${id}/runs/${run.runId}`;
+      const claim = await http("POST", `${workerRoute}/claim`, undefined, undefined, true);
+      eq(claim.status, 200, JSON.stringify(claim.body));
+      eq(claim.body.data.alreadyCompleted, false);
+      const failed = await http("POST", `${workerRoute}/fail`, {
+        leaseToken: claim.body.data.leaseToken,
+        errorCode: "VERTICAL_FIXTURE_SCANNER_UNAVAILABLE",
+      }, undefined, true);
+      eq(failed.status, 200, JSON.stringify(failed.body));
+      const settled = await http("GET", route, undefined, owner.token);
+      eq(settled.status, 200, JSON.stringify(settled.body));
+      eq(settled.body.data.runs[0].status, "FAILED");
+    }
     return id;
   };
   // BROWSER customer Stop/Continue uses native checkpoints of the Root, separate from human waits.

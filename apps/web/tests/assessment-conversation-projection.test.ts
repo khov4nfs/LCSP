@@ -442,6 +442,8 @@ test("customer state collapses lifecycle and execution into one customer word", 
   };
   assert.equal(state(LIFE.PREPARING, EXEC.QUEUED), STATE.PREPARING);
   assert.equal(state(LIFE.ACTIVE, EXEC.RUNNING), STATE.WORKING);
+  // A resolved human checkpoint can remain interrupted until the worker picks up its continuation.
+  assert.equal(state(LIFE.ACTIVE, EXEC.INTERRUPTED), STATE.WORKING);
   assert.equal(state(LIFE.WAITING_FOR_HUMAN, EXEC.PAUSED), STATE.WAITING);
   assert.equal(state(LIFE.PAUSED, EXEC.PAUSED), STATE.PAUSED);
   assert.equal(state(LIFE.FINALIZING, EXEC.RUNNING), STATE.FINALIZING);

@@ -1,11 +1,14 @@
 import {
   RULE_AUDIT_PROGRESS_STATES,
   RULE_AUDIT_STATUSES,
+  type RuleAuditStatus,
 } from "@lcsp/contracts/assessment-domain";
 
 /** Customer-facing state of one selected-rule audit run (Figma `77` Running, `77A` Paused). */
 export const AUDIT_RUN_STATES = {
   RUNNING: RULE_AUDIT_STATUSES.RUNNING,
+  QUEUED: RULE_AUDIT_STATUSES.QUEUED,
+  PREPARING: "PREPARING",
   PAUSED: "PAUSED",
   WAITING: "WAITING",
   ATTENTION: "ATTENTION",
@@ -21,11 +24,11 @@ export type AuditRunState =
  * - A run is complete only when every requested rule has a result; completeness outranks a stale paused flag.
  * - A paused assessment is reported as paused even when some rules failed: pausing keeps saved progress and resuming is the next customer action.
  * - A failed or interrupted rule outranks waiting-for-input and running, because it needs an explicit retry.
- * - Waiting-for-input is reported only when no rule is still queued or investigating; otherwise the run is still running.
+ * - The durable request status distinguishes waiting for execution from preparation before an individual investigation. Without a request status, derive waiting from the rules.
  * - No fake progress: an empty run is reported as running only because no result exists yet; the panel itself renders nothing for it.
  * Execution flow:
  * 1. Count ready, failed/interrupted, waiting and still-running rules from durable per-rule progress.
- * 2. Return COMPLETE, PAUSED, ATTENTION, WAITING or RUNNING in that precedence order.
+ * 2. Prioritize completed, paused and failed outcomes, then authoritative request status and per-rule fallback.
  * Failure cases:
  * - Unknown or NOT_SELECTED/STALE progress states count as neither ready nor running and fall through to RUNNING.
  * - An empty run never completes; it is reported as RUNNING.
@@ -35,6 +38,7 @@ export type AuditRunState =
 export function deriveAuditRunState(
   items: readonly { progress: string }[],
   paused: boolean,
+  requestStatus?: RuleAuditStatus,
 ): AuditRunState {
   const total = items.length;
   const ready = items.filter(
@@ -47,7 +51,10 @@ export function deriveAuditRunState(
       item.progress === RULE_AUDIT_PROGRESS_STATES.FAILED ||
       item.progress === RULE_AUDIT_PROGRESS_STATES.INTERRUPTED,
   );
-  if (failed) return AUDIT_RUN_STATES.ATTENTION;
+  if (failed || requestStatus === RULE_AUDIT_STATUSES.FAILED || requestStatus === RULE_AUDIT_STATUSES.CANCELLED) return AUDIT_RUN_STATES.ATTENTION;
+  if (requestStatus === RULE_AUDIT_STATUSES.QUEUED) return AUDIT_RUN_STATES.QUEUED;
+  if (requestStatus === RULE_AUDIT_STATUSES.WAITING_FOR_CUSTOMER) return AUDIT_RUN_STATES.WAITING;
+  if (requestStatus === RULE_AUDIT_STATUSES.RUNNING && items.some((item) => item.progress === RULE_AUDIT_PROGRESS_STATES.QUEUED) && !items.some((item) => item.progress === RULE_AUDIT_PROGRESS_STATES.INVESTIGATING)) return AUDIT_RUN_STATES.PREPARING;
   const working = items.some(
     (item) =>
       item.progress === RULE_AUDIT_PROGRESS_STATES.QUEUED ||

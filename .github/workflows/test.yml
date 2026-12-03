@@ -505,7 +505,7 @@ jobs:
       rabbitmq:
         image: rabbitmq:4-management
         ports:
-          - 5679:5672
+          - 5672
         options: >-
           --health-cmd "rabbitmq-diagnostics -q ping"
           --health-interval 10s
@@ -518,20 +518,29 @@ jobs:
           POSTGRES_PASSWORD: postgres
           POSTGRES_DB: lcsp_worker_test
         ports:
-          - 55436:5432
+          - 5432
         options: >-
           --health-cmd "pg_isready -U postgres -d lcsp_worker_test"
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
-    env:
-      LCSP_TEST_RABBITMQ_URL: amqp://guest:guest@127.0.0.1:5679
-      LCSP_TEST_CHECKPOINT_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:55436/lcsp_worker_test
     defaults:
       run:
         working-directory: deepagents
     steps:
       - uses: actions/checkout@v4
+
+      # Bind checkpoint fixtures to the PostgreSQL service port allocated for this matrix job.
+      - name: Configure isolated Python service endpoints
+        env:
+          PGPORT: ${{ job.services.postgres.ports['5432'] }}
+          RABBITPORT: ${{ job.services.rabbitmq.ports['5672'] }}
+        run: |
+          printf '%s\n' \
+            "LCSP_TEST_RABBITMQ_URL=amqp://guest:guest@127.0.0.1:$RABBITPORT" \
+            "LCSP_CI_CHECKPOINT_TEST_PORT=$PGPORT" \
+            "LCSP_TEST_CHECKPOINT_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:$PGPORT/lcsp_worker_test" \
+            "DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:$PGPORT/lcsp_worker_test?schema=public" >> "$GITHUB_ENV"
 
       - name: Provision pinned P18 and R4 provenance files
         working-directory: .
@@ -577,8 +586,6 @@ jobs:
 
       - name: Build runtime packages and Prisma client
         working-directory: .
-        env:
-          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:55436/lcsp_worker_test?schema=public
         run: |
           pnpm run build:runtime-packages
           pnpm --filter @lcsp/api prisma:generate
@@ -618,7 +625,7 @@ jobs:
         if: matrix.shard == 1
         env:
           # Scope the worker database to P19. Paid-response acknowledgement tests require their own database.
-          LCSP_CHECKPOINT_ACK_TEST_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:55436/lcsp_worker_test
+          LCSP_CHECKPOINT_ACK_TEST_DATABASE_URL: ${{ env.LCSP_TEST_CHECKPOINT_DATABASE_URL }}
         run: pytest -q tests/test_context_retention_p19.py::test_p19_r3_postgres_durable_checkpoint_roundtrip
 
       - name: Test Python workers (shard ${{ matrix.shard }}/2)

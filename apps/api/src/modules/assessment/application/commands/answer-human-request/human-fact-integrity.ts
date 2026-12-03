@@ -23,7 +23,7 @@ export interface HumanFactResponse {
  * silently replacing unknown or conflicting HITL facts in the same assessment.
  *
  * Business rules:
- * - Explicit uncertainty and common English/Vietnamese hedged operational assertions cannot become accepted facts, regardless of topic.
+ * - Explicit uncertainty and hedged operational assertions cannot become accepted facts. A stated ability to review and decide is not a hedge.
  * - Additional polarity/conflict classification is limited to the supported high-impact topics.
  * - Unknown incident/breach and unknown *formal* security classification must
  *   use doesNotKnow so they cannot be accepted as affirmative/refuting evidence.
@@ -65,9 +65,15 @@ export function inspectHumanFactAnswer(
     /\b(?:(?:i )?(?:do not|don't) know|i am not sure|i'm not sure|unknown|not sure|khong biet|khong ro|chua xac dinh|chua ro)\b/u.test(
       normalized,
     );
+  // In this phrase, “có thể” describes the reviewer's ability, not uncertainty.
+  // Strip it only for hedge detection and keep the submitted fact text verbatim.
+  const hedgeText = normalized.replace(
+    /\bco the (?=xem va quyet dinh\b)/gu,
+    "",
+  );
   const materiallyHedged =
     /\b(?:may (?:have|be|still|not|already|currently)|might|could|possibly|perhaps|probably|potentially|uncertain|unconfirmed|unverified|not confirmed|cannot confirm|can't confirm|unable to verify|we believe|we think|it seems|appears to|as far as i know|to our knowledge|co the|co le|co kha nang|duong nhu|hinh nhu|co ve|chua xac nhan|khong the xac nhan|chua kiem chung|chua duoc xac minh|chua chac|khong chac|khong dam chac|theo toi biet|toi nghi|chung toi nghi)\b/u.test(
-      normalized,
+      hedgeText,
     );
   if (explicitlyUnknown || materiallyHedged) {
     return HUMAN_FACT_GUARD_FAILURES.UNKNOWN_ANSWER_MUST_USE_DOES_NOT_KNOW;

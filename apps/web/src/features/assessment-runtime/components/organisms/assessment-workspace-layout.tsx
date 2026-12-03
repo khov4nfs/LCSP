@@ -7,6 +7,8 @@ import { cn } from "@/lib/utils";
 export const ASSESSMENT_WORKSPACE_TABS = {
   overview: "overview",
   findings: "findings",
+  select: "select",
+  progress: "progress",
   requests: "requests",
   source: "source",
 } as const;
@@ -18,6 +20,7 @@ export type AssessmentWorkspaceTab =
  * Business purpose: Render the canonical Assessment Decision Workspace shell and `LCSP shadcn / Assessment tabs` (`1709:7794`) matching Figma Frame 78 (title, source subtitle, actions, scope banner, tabs).
  * Business rules:
  * - Provides keyboard-accessible tabs (`Overview`, `Findings`, `Information requests`, `Source & evidence`) sharing the same assessment context.
+ * - Shows the audit progress tab for assessments with an available run or an explicit progress link.
  * - Marks `data-surface="assessment-workspace"` so `CenterContentSlot` expands to full available width.
  * Execution flow:
  * 1. Render workspace header with the title, the repository / source subtitle and the supplied actions.
@@ -38,6 +41,8 @@ export function AssessmentWorkspaceLayout({
   openRequestsCount,
   children,
   interactionBar,
+  showProgress = false,
+  showSelection = false,
 }: {
   title: string;
   subtitle?: string;
@@ -48,22 +53,45 @@ export function AssessmentWorkspaceLayout({
   openRequestsCount: number;
   children: ReactNode;
   interactionBar?: ReactNode;
+  showProgress?: boolean;
+  showSelection?: boolean;
 }) {
   const tabs: Array<{ id: AssessmentWorkspaceTab; label: string }> = [
     {
       id: ASSESSMENT_WORKSPACE_TABS.overview,
       label: resolveAppMessage("pages.assessmentWorkspace.tabs.overview"),
     },
-    {
-      id: ASSESSMENT_WORKSPACE_TABS.findings,
-      label: resolveAppMessage("pages.assessmentWorkspace.tabs.findings"),
-    },
+    // Order the tabs by the assessment workflow, with supporting evidence last.
+    ...(showSelection
+      ? [
+          {
+            id: ASSESSMENT_WORKSPACE_TABS.select,
+            label: resolveAppMessage(
+              "pages.assessmentWorkspace.selectedAudit.selectRules",
+            ),
+          },
+        ]
+      : []),
+    ...(showProgress
+      ? [
+          {
+            id: ASSESSMENT_WORKSPACE_TABS.progress,
+            label: resolveAppMessage(
+              "pages.assessmentWorkspace.selectedAudit.viewProgress",
+            ),
+          },
+        ]
+      : []),
     {
       id: ASSESSMENT_WORKSPACE_TABS.requests,
       label:
         openRequestsCount > 0
           ? `${resolveAppMessage("pages.assessmentWorkspace.tabs.requests")} (${openRequestsCount})`
           : resolveAppMessage("pages.assessmentWorkspace.tabs.requests"),
+    },
+    {
+      id: ASSESSMENT_WORKSPACE_TABS.findings,
+      label: resolveAppMessage("pages.assessmentWorkspace.tabs.findings"),
     },
     {
       id: ASSESSMENT_WORKSPACE_TABS.source,

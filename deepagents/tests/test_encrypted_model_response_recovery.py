@@ -25,7 +25,12 @@ def test_paid_response_continues_native_graph_after_worker_process_restart(tmp_p
     if database_url is None:
         pytest.skip("Dedicated Prompt 8 checkpoint PostgreSQL URL is required")
     target = urlparse(database_url)
-    if target.scheme not in {"postgres", "postgresql"} or target.hostname != "127.0.0.1" or (target.port, target.path) not in {(55490, "/assessment_prompt8_test"), (55436, "/lcsp_worker_test")}:
+    # CI gives each worker shard its own ephemeral service port.
+    ci_port = os.environ.get("LCSP_CI_CHECKPOINT_TEST_PORT")
+    allowed_targets = {(55490, "/assessment_prompt8_test"), (55436, "/lcsp_worker_test")}
+    if os.environ.get("GITHUB_ACTIONS") == "true" and ci_port and ci_port.isdecimal():
+        allowed_targets.add((int(ci_port), "/lcsp_worker_test"))
+    if target.scheme not in {"postgres", "postgresql"} or target.hostname != "127.0.0.1" or (target.port, target.path) not in allowed_targets:
         raise RuntimeError("Prompt 8 checkpoint test requires an approved dedicated loopback test database")
     # Why: Prisma's schema query parameter is not part of libpq's connection URI vocabulary.
     # How: Keep the already-validated database target and pass only its connection portion to psycopg.

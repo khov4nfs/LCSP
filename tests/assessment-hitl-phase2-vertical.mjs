@@ -20,6 +20,7 @@ import {
 } from "@lcsp/contracts/assessment";
 import {
   ASSESSMENT_AUDIT_MODES,
+  ASSESSMENT_DISCOVERY_RUN_STATUSES,
   RULE_AUDIT_SCOPE_MODES,
   ASSESSMENT_EVIDENCE_TYPES,
   ASSESSMENT_DOMAIN_ERROR_CODES,
@@ -247,6 +248,20 @@ try {
     );
     eq(setup.status, 201, JSON.stringify(setup.body));
     if (auditMode === ASSESSMENT_AUDIT_MODES.CUSTOMER_SELECTED) {
+      // The scripted Root fixture has no scanner; settle Discovery through its lease API.
+      const discovery = await http("GET", `/assessments/${id}/discovery-runs/latest`, undefined, owner.token);
+      eq(discovery.status, 200, JSON.stringify(discovery.body));
+      eq(discovery.body.data.runs.length, 1);
+      const [run] = discovery.body.data.runs;
+      eq(run.status, ASSESSMENT_DISCOVERY_RUN_STATUSES.queued);
+      const discoveryWorker = `/internal/assessment-discovery/${id}/runs/${run.runId}`;
+      const claim = await http("POST", `${discoveryWorker}/claim`, undefined, undefined, true);
+      eq(claim.status, 200, JSON.stringify(claim.body));
+      const failed = await http("POST", `${discoveryWorker}/fail`, {
+        leaseToken: claim.body.data.leaseToken,
+        errorCode: "VERTICAL_FIXTURE_SCANNER_UNAVAILABLE",
+      }, undefined, true);
+      eq(failed.status, 200, JSON.stringify(failed.body));
       const catalog = await http("GET", `/assessments/${id}/rules?offset=0&limit=100`, undefined, owner.token);
       eq(catalog.status, 200, JSON.stringify(catalog.body));
       const pins = catalog.body.data;
