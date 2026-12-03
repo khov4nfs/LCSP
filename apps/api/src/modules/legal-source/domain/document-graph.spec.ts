@@ -457,7 +457,8 @@ describe("Legal Document AST: structural interpretation only", () => {
         "Điều 1. Phạm vi điều chỉnh\n1. Nghị định này quy định chi tiết một số điều của Luật Trí tuệ nhân tạo bao gồm:\nc) Khoản 7 Điều 10 về nội dung cần thông báo;\nĐiều 10. Nội dung khác\n1. Một.\n2. Hai.",
       ]),
       documentId: "decree",
-      title: "NGHỊ ĐỊNH Quy định chi tiết một số điều và biện pháp thi hành Luật Trí tuệ nhân tạo",
+      title:
+        "NGHỊ ĐỊNH Quy định chi tiết một số điều và biện pháp thi hành Luật Trí tuệ nhân tạo",
     };
     const law = {
       ...document(["Điều 10. Phân loại rủi ro\n7. Nội dung cần thông báo."]),
