@@ -30,9 +30,9 @@ import {
 } from "../../utils/legal-library-version-overview";
 import { LegalSourceLifecycleBadge } from "../atoms/legal-source-lifecycle-badge";
 import { LegalSourceActivationDialog } from "../molecules/legal-source-activation-dialog";
-import { LegalSourceAddDocumentPanel } from "../molecules/legal-source-add-document-panel";
 import { LegalSourceBlockerList } from "../molecules/legal-source-blocker-list";
 import { LegalSourceConfirmDialog } from "../molecules/legal-source-confirm-dialog";
+import { LegalSourceDocumentDialog } from "../molecules/legal-source-document-dialog";
 import { LegalRuleCatalogWorkflow } from "./legal-rule-catalog-workflow";
 import { LegalSourceActiveRules } from "./legal-source-active-rules";
 import { LegalSourceDocumentTable } from "./legal-source-document-table";
@@ -204,6 +204,13 @@ function LegalSourceVersionWorkspace({ versionId }: { versionId: string }) {
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            {/* Place file upload action in the header bar alongside activation and draft controls. */}
+            {version.canAddDocuments ? (
+              <LegalSourceDocumentDialog
+                versionId={version.id}
+                onSuccess={() => void query.refetch()}
+              />
+            ) : null}
             {version.status === LEGAL_SOURCE_LIFECYCLE_STATUSES.draft ? (
               <Button
                 type="button"
@@ -317,9 +324,6 @@ function LegalSourceVersionWorkspace({ versionId }: { versionId: string }) {
             onError={setErrorKey}
           />
         </section>
-        {version.canAddDocuments ? (
-          <LegalSourceAddDocumentPanel versionId={version.id} />
-        ) : null}
       </section>
       {/* Dedicated top-level tab for Active rules on active versions. */}
       {version.status === LEGAL_SOURCE_LIFECYCLE_STATUSES.active ? (

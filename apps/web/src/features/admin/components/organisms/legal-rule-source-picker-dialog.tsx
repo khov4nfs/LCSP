@@ -25,8 +25,8 @@ import {
 import {
   Dialog,
   DialogContent,
+  DialogFooter,
   DialogTitle,
-  DialogDescription,
 } from "@/components/ui/dialog";
 import { useLegalLibraryVersionsQuery } from "@/lib/api/legal-library-version-queries";
 import { useLegalSourceVersionQuery } from "@/lib/api/legal-source-queries";
@@ -364,14 +364,11 @@ export function LegalRuleSourcePickerDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="flex h-[88vh] max-h-[90vh] max-w-[95vw] flex-col gap-0 overflow-hidden rounded-2xl border border-border/70 bg-card p-0 sm:max-w-5xl">
-        {/* Header with clean vertical title & description, inheriting top rounded corners */}
+        {/* Header with clean title, omitting redundant helper description. */}
         <div className="flex flex-col gap-1.5 rounded-t-2xl border-b border-border/70 bg-muted/30 px-6 py-5 pr-14">
           <DialogTitle className="text-lg font-semibold tracking-tight text-foreground">
             {t("sourcePickerTitle")}
           </DialogTitle>
-          <DialogDescription className="text-xs leading-relaxed text-muted-foreground">
-            {t("sourcePickerDescription")}
-          </DialogDescription>
         </div>
 
         {/* Content body takes remaining vertical space */}
@@ -411,11 +408,6 @@ export function LegalRuleSourcePickerDialog({
                 </SelectContent>
               </Select>
             </div>
-            {targetCatalog ? (
-              <Badge variant="outline" className="text-xs">
-                Catalog: {targetCatalog.version} · rev {targetCatalog.revision}
-              </Badge>
-            ) : null}
           </div>
 
           {versionQuery.isPending ? (

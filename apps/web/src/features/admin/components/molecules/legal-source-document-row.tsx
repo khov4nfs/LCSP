@@ -105,7 +105,6 @@ export function LegalSourceDocumentRow({
   }
 
   const adminDocumentPath = `/api/admin/legal-source-versions/${encodeURIComponent(versionId)}/documents/${encodeURIComponent(document.id)}`;
-  const displayTitle = resolveDocumentHeaderTitle(document);
   const failureKey = getFailureKey(document.failureCode);
   const effectStatusKey =
     LEGAL_SOURCE_EFFECT_STATUS_MESSAGE_KEYS[
@@ -120,7 +119,7 @@ export function LegalSourceDocumentRow({
     <tr className="group/row transition-colors hover:bg-muted/30">
       <td className="min-w-56 px-4 py-4 align-top">
         <div className="flex flex-col gap-2">
-          <span className="font-medium">{displayTitle}</span>
+          <span className="font-medium">{document.title}</span>
           {/* Compact pill for legal effect status and effective date without redundant label prefix. */}
           <span className="inline-flex w-fit items-center gap-1.5 whitespace-nowrap rounded-md border border-border/60 bg-muted/40 px-2 py-0.5 text-xs text-muted-foreground">
             <span className="font-medium text-foreground">
@@ -416,36 +415,6 @@ function getFailureKey(code: string | null): string | undefined {
     (value) => value === code,
   ) as LegalSourceDocumentFailureCode | undefined;
   return knownCode ? LEGAL_SOURCE_FAILURE_MESSAGE_KEYS[knownCode] : undefined;
-}
-
-/**
- * Derive a readable legal document title from extracted page-1 header lines when the stored title is only a filename slug.
- */
-function resolveDocumentHeaderTitle(document: LegalSourceDocumentView): string {
-  // Keep authored/official titles intact when they already contain spaces.
-  if (/\s/u.test(document.title.trim())) return document.title;
-  const pages = document.extraction?.pages;
-  if (!Array.isArray(pages) || typeof pages[0] !== "string") {
-    return document.title;
-  }
-  const lines = pages[0]
-    .split(/\r?\n/u)
-    .map((line) => line.trim())
-    .filter(Boolean)
-    .slice(0, 30);
-  const typeIndex = lines.findIndex((line) =>
-    /^(LUẬT|NGHỊ ĐỊNH|THÔNG TƯ|QUYẾT ĐỊNH|NGHỊ QUYẾT|PHÁP LỆNH|CHỈ THỊ)\b/iu.test(
-      line,
-    ),
-  );
-  if (typeIndex < 0) return document.title;
-  const parts: string[] = [lines[typeIndex]];
-  for (let i = typeIndex + 1; i < Math.min(lines.length, typeIndex + 5); i += 1) {
-    const line = lines[i];
-    if (/^(Căn cứ|Chương\s+|Điều\s+|Phần\s+|Mục\s+)/iu.test(line)) break;
-    parts.push(line);
-  }
-  return parts.join(" ") || document.title;
 }
 
 function formatBytes(bytes: number | null) {

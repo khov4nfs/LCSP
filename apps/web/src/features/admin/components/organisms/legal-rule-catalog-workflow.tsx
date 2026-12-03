@@ -1,5 +1,4 @@
 "use client";
-import { resolveAppMessage } from "@/lib/i18n";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -30,6 +29,7 @@ import {
   useLegalRules,
   usePreparationRuleBatch,
 } from "@/lib/api/legal-rule-catalog-queries";
+import { resolveAppMessage } from "@/lib/i18n";
 import { ARTIFACT_LIFECYCLE_STATES } from "@lcsp/contracts/assessment";
 import {
   LEGAL_RULE_SELECTION_MODES as MODES,
@@ -56,16 +56,13 @@ import { useActivationBaselineStart } from "../../hooks/use-activation-baseline-
 import { useActivationRemovalGuard } from "../../hooks/use-activation-removal-guard";
 import { catalogMessage as t } from "../../utils/legal-rule-catalog-message";
 import { selectLegalRulePreparationFilter } from "../../utils/legal-rule-preparation-filter";
-import { resolveActivationFailureMessage } from "../../utils/rule-set-diff-state";
 import {
   hasWorkflowActivationSnapshotDrifted,
   type WorkflowActivationSnapshot,
 } from "../../utils/m19-import-activation-state";
-import {
-  LegalRuleCatalogCreateForm,
-  LegalRuleCatalogRuleForm,
-} from "../molecules/legal-rule-catalog-forms";
+import { resolveActivationFailureMessage } from "../../utils/rule-set-diff-state";
 import { ActivationBaselineAction } from "../molecules/activation-baseline-action";
+import { LegalRuleCatalogCreateForm } from "../molecules/legal-rule-catalog-forms";
 import { LegalRuleResultDialog } from "../molecules/legal-rule-catalog-result";
 import { SelectableRuleRow } from "../molecules/selectable-rule-row";
 import { ActivationChangePreview } from "./activation-change-preview";
@@ -103,7 +100,9 @@ export function LegalRuleCatalogWorkflow({
   );
   const catalogId =
     availableCatalogs.find((catalog) => catalog.id === selectedCatalogId)?.id ||
-    availableCatalogs.find((catalog) => catalog.legalSourceVersionId === sourceId)?.id ||
+    availableCatalogs.find(
+      (catalog) => catalog.legalSourceVersionId === sourceId,
+    )?.id ||
     availableCatalogs[0]?.id ||
     "";
   const [page, setPage] = useState(1);
@@ -120,10 +119,10 @@ export function LegalRuleCatalogWorkflow({
   const [activationSuccess, setActivationSuccess] =
     useState<LegalRuleActivationResult | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
-  const [editing, setEditing] = useState<LegalRuleListItem | null | undefined>(
-    undefined,
-  );
-  const [inspectedRule, setInspectedRule] = useState<{ ruleId: string; resultId?: string } | null>(null);
+  const [inspectedRule, setInspectedRule] = useState<{
+    ruleId: string;
+    resultId?: string;
+  } | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [exporting, setExporting] = useState(false);
@@ -145,7 +144,8 @@ export function LegalRuleCatalogWorkflow({
   // Match the visible batch without letting historical runs change activation eligibility.
   const viewedBatch = usePreparationRuleBatch(batchId).data;
   const batchResults = new Map(
-    viewedBatch?.scope.catalogVersionId === catalogId && !filters.withAssessmentRules
+    viewedBatch?.scope.catalogVersionId === catalogId &&
+      !filters.withAssessmentRules
       ? viewedBatch.items.map((item) => [item.ruleId, item] as const)
       : [],
   );
@@ -588,8 +588,15 @@ export function LegalRuleCatalogWorkflow({
         ruleId={inspectedRule.ruleId}
         initialResultId={inspectedRule.resultId}
         catalogId={catalogId}
-        onClose={() => { setInspectedRule(null); void rules.refetch(); }}
-        onBatch={(id) => { showBatch(id); setInspectedRule(null); void rules.refetch(); }}
+        onClose={() => {
+          setInspectedRule(null);
+          void rules.refetch();
+        }}
+        onBatch={(id) => {
+          showBatch(id);
+          setInspectedRule(null);
+          void rules.refetch();
+        }}
       />
     );
   }
@@ -603,8 +610,14 @@ export function LegalRuleCatalogWorkflow({
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="text-lg font-semibold">{scoped ? resolveAppMessage("pages.legalSources.buildRulesTab") : t("title")}</h2>
-          {!scoped ? <p className="text-sm text-muted-foreground">{t("description")}</p> : null}
+          <h2 className="text-lg font-semibold">
+            {scoped
+              ? resolveAppMessage("pages.legalSources.buildRulesTab")
+              : t("title")}
+          </h2>
+          {!scoped ? (
+            <p className="text-sm text-muted-foreground">{t("description")}</p>
+          ) : null}
         </div>
         {catalogId ? (
           <div className="flex flex-wrap items-center gap-2">
@@ -615,7 +628,8 @@ export function LegalRuleCatalogWorkflow({
               onClick={async () => {
                 setExporting(true);
                 try {
-                  const payload = await exportLegalRuleCatalogStructure(catalogId);
+                  const payload =
+                    await exportLegalRuleCatalogStructure(catalogId);
                   const blob = new Blob([JSON.stringify(payload, null, 2)], {
                     type: "application/json",
                   });
@@ -682,14 +696,18 @@ export function LegalRuleCatalogWorkflow({
                 <SelectTrigger aria-label={t("catalog")}>
                   <SelectValue placeholder={t("chooseCatalog")}>
                     {currentCatalog
-                      ? scoped ? `${resolveAppMessage("pages.legalSources.catalogLabel")} ${availableCatalogs.findIndex((catalog) => catalog.id === currentCatalog.id) + 1} · ${t("revision")} ${currentCatalog.revision}` : `${currentCatalog.version} · ${currentCatalog.revision}`
+                      ? scoped
+                        ? `${resolveAppMessage("pages.legalSources.catalogLabel")} ${availableCatalogs.findIndex((catalog) => catalog.id === currentCatalog.id) + 1} (v${currentCatalog.revision})`
+                        : `${currentCatalog.version} (v${currentCatalog.revision})`
                       : t("chooseCatalog")}
                   </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   {availableCatalogs.map((catalog, index) => (
                     <SelectItem key={catalog.id} value={catalog.id}>
-                      {scoped ? `${resolveAppMessage("pages.legalSources.catalogLabel")} ${index + 1} · ${t("revision")} ${catalog.revision}` : `${catalog.version} · ${catalog.revision}`}
+                      {scoped
+                        ? `${resolveAppMessage("pages.legalSources.catalogLabel")} ${index + 1} (v${catalog.revision})`
+                        : `${catalog.version} (v${catalog.revision})`}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -714,13 +732,7 @@ export function LegalRuleCatalogWorkflow({
               <FileTextIcon className="mr-2 size-4" />
               {t("browseSourceDocuments")}
             </Button>
-            <Button
-              variant="outline"
-              disabled={!rules.data}
-              onClick={() => setEditing(null)}
-            >
-              {t("addRule")}
-            </Button>
+            {/* Omit manual addRule button; rules are added from source documents or JSON import. */}
             <Button
               variant="outline"
               className="text-destructive hover:bg-destructive/10 hover:text-destructive"
@@ -761,9 +773,6 @@ export function LegalRuleCatalogWorkflow({
               >
                 <FileTextIcon className="mr-2 size-4" />
                 {t("browseSourceDocuments")}
-              </Button>
-              <Button variant="outline" onClick={() => setEditing(null)}>
-                {t("manualAddRule")}
               </Button>
             </div>
           </div>
@@ -938,7 +947,9 @@ export function LegalRuleCatalogWorkflow({
                       ? toggleActivationRule(target)
                       : toggleRule(target.id)
                   }
-                  onInspect={(ruleId, resultId) => setInspectedRule({ ruleId, resultId })}
+                  onInspect={(ruleId, resultId) =>
+                    setInspectedRule({ ruleId, resultId })
+                  }
                 />
               ))}
             </ul>
@@ -976,17 +987,17 @@ export function LegalRuleCatalogWorkflow({
           key={batchId}
           batchId={batchId}
           expectedCatalogId={scoped ? catalogId : undefined}
-          onInspect={(ruleId, resultId) => setInspectedRule({ ruleId, resultId })}
+          onInspect={(ruleId, resultId) =>
+            setInspectedRule({ ruleId, resultId })
+          }
           onBatch={showBatch}
         />
       ) : null}
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
         <DialogContent className="sm:max-w-lg">
+          {/* Omit createCatalogDescription helper text inside the create catalog dialog. */}
           <DialogHeader className="flex flex-col gap-1.5 border-b pb-4">
             <DialogTitle>{t("createCatalog")}</DialogTitle>
-            <DialogDescription>
-              {t("createCatalogDescription")}
-            </DialogDescription>
           </DialogHeader>
           <div className="p-6">
             <LegalRuleCatalogCreateForm
@@ -1053,30 +1064,7 @@ export function LegalRuleCatalogWorkflow({
           </div>
         </DialogContent>
       </Dialog>
-      <Dialog
-        open={editing !== undefined}
-        onOpenChange={(open) => {
-          if (!open) setEditing(undefined);
-        }}
-      >
-        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
-          <DialogHeader className="flex flex-col gap-1.5 border-b pb-4">
-            <DialogTitle>{editing ? t("editRule") : t("addRule")}</DialogTitle>
-            <DialogDescription>{t("citationHelp")}</DialogDescription>
-          </DialogHeader>
-          <div className="p-6">
-            {editing !== undefined && rules.data ? (
-              <LegalRuleCatalogRuleForm
-                key={editing?.id ?? "NEW"}
-                catalogId={catalogId}
-                revision={rules.data.catalogRevision}
-                rule={editing}
-                onSaved={() => setEditing(undefined)}
-              />
-            ) : null}
-          </div>
-        </DialogContent>
-      </Dialog>
+      {/* Manual rule creation/editing dialog removed; rules come from source document selection or JSON import. */}
       <Dialog open={confirming} onOpenChange={setConfirming}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader className="flex flex-col gap-1.5 border-b pb-4">
@@ -1088,17 +1076,22 @@ export function LegalRuleCatalogWorkflow({
               {t("confirmCount")}: <strong>{snapshot?.selectedCount}</strong>
             </p>
             <p className="text-sm text-muted-foreground">
-              {scoped ? sourceVersionName : currentCatalog?.version} · {t("revision")} {snapshot?.catalogRevision}
+              {scoped ? sourceVersionName : currentCatalog?.version} ·{" "}
+              {t("revision")} {snapshot?.catalogRevision}
             </p>
             <div className="rounded-lg border bg-muted/20 p-3 text-sm">
               <p className="font-medium">{t("confirmScope")}</p>
               {snapshot ? (
                 <p className="mt-1 text-muted-foreground">
-                  {snapshot.scope.mode === MODES.ALL_MATCHING ? t("selectAll") : t("selected")}
+                  {snapshot.scope.mode === MODES.ALL_MATCHING
+                    ? t("selectAll")
+                    : t("selected")}
                 </p>
               ) : null}
               {snapshot?.scope.filters.search ? (
-                <p className="text-muted-foreground wrap-break-word">{t("search")}: {snapshot.scope.filters.search}</p>
+                <p className="text-muted-foreground wrap-break-word">
+                  {t("search")}: {snapshot.scope.filters.search}
+                </p>
               ) : null}
             </div>
             {submit.isError ? (
@@ -1176,7 +1169,10 @@ export function LegalRuleCatalogWorkflow({
               <Alert variant="destructive">
                 <AlertDescription>
                   {activate.isError
-                    ? resolveActivationFailureMessage(activate.error, t("error"))
+                    ? resolveActivationFailureMessage(
+                        activate.error,
+                        t("error"),
+                      )
                     : t("error")}
                 </AlertDescription>
               </Alert>

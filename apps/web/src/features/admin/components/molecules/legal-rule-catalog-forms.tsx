@@ -1,6 +1,17 @@
 "use client";
-import { useEffect, useMemo } from "react";
-import { FormProvider, useForm, useWatch } from "react-hook-form";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { ApiRequestError } from "@/lib/api/api-request";
+import { useLegalLibraryVersionsQuery } from "@/lib/api/legal-library-version-queries";
+import { useLegalRuleCommand } from "@/lib/api/legal-rule-catalog-queries";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   LEGAL_RULE_CATALOG_ERRORS,
@@ -8,19 +19,8 @@ import {
   legalRuleSavedSchema,
   type LegalRuleListItem,
 } from "@lcsp/contracts/legal-rule-catalog";
-import { Button } from "@/components/ui/button";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectTrigger,
-  SelectValue,
-  SelectContent,
-  SelectItem,
-} from "@/components/ui/select";
-import { ApiRequestError } from "@/lib/api/api-request";
-import { useLegalRuleCommand } from "@/lib/api/legal-rule-catalog-queries";
-import { useLegalLibraryVersionsQuery } from "@/lib/api/legal-library-version-queries";
+import { useEffect, useMemo } from "react";
+import { FormProvider, useForm, useWatch } from "react-hook-form";
 import {
   legalRuleCatalogFormSchema,
   legalRuleFormSchema,
@@ -59,7 +59,13 @@ export function LegalRuleCatalogCreateForm({
   const versionsQuery = useLegalLibraryVersionsQuery();
   const availableSources = useMemo(() => {
     if (sourceVersionName !== undefined) {
-      return [{ versionId: sourceId, displayName: sourceVersionName, versionName: sourceVersionName }];
+      return [
+        {
+          versionId: sourceId,
+          displayName: sourceVersionName,
+          versionName: sourceVersionName,
+        },
+      ];
     }
     return versionsQuery.data
       ? legalLibraryCatalogSourceOptions(versionsQuery.data)
@@ -108,7 +114,13 @@ export function LegalRuleCatalogCreateForm({
       <form
         className="grid gap-4 pt-1"
         onSubmit={form.handleSubmit(async (input) => {
-          const result = await save.mutateAsync(sourceVersionName !== undefined ? { ...input, legalSourceVersionId: sourceId } : input).catch(() => null);
+          const result = await save
+            .mutateAsync(
+              sourceVersionName !== undefined
+                ? { ...input, legalSourceVersionId: sourceId }
+                : input,
+            )
+            .catch(() => null);
           if (result) onCreated(result.id);
         })}
       >
@@ -146,7 +158,7 @@ export function LegalRuleCatalogCreateForm({
             </SelectContent>
           </Select>
         </div>
-        <LegalRuleCatalogField name="version" label="version" />
+        {/* Catalog version is auto-generated from the selected source version name, so hide the manual version input. */}
         {sourceVersionName === undefined ? (
           <LegalRuleCatalogField name="legalSourceVersionId" label="sourceId" />
         ) : null}

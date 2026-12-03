@@ -54,7 +54,7 @@ export const enLegalRuleCatalog = {
     "Select eligible legal leaves and review their composed Article, Clause, and Point context before importing.",
   documentsInSource: "Document files",
   provisionsInFile: "Provisions / rules in file",
-  selectAllInDocument: "Select all in file",
+  selectAllInDocument: "Select all",
   selectingAllInDocument: "Selecting…",
   selectAllInDocumentFailed: "Could not load this file's provisions. Please try again.",
   provisionsAlreadyInCatalog: "provisions already in the catalog (hidden)",

@@ -1174,6 +1174,10 @@ export class LegalSourceDocumentService {
             })),
         });
       }
+      const extractedTitle = extractDocumentHeaderTitle(
+        document.title,
+        (input.result.extraction as { pages?: unknown }).pages,
+      );
       await tx.legalSourceDocument.update({
         where: { id: document.id },
         data: {
@@ -1184,6 +1188,10 @@ export class LegalSourceDocumentService {
           ingestedAt: new Date(),
           structureProfile: input.result.extraction.structureProfile,
           extraction: input.result.extraction,
+          // Persist the extracted header title once during ingestion so UI queries read it directly from DB.
+          ...(extractedTitle !== document.title
+            ? { title: extractedTitle }
+            : {}),
         },
       });
       await this.ensureStructuralIndex(tx, version);
@@ -1733,4 +1741,54 @@ export class LegalSourceDocumentService {
     }
     return version;
   }
+}
+
+/**
+ * Business purpose: Extract the real Vietnamese legal document title from page-1 header text during ingestion when the stored title is only a filename slug.
+ *
+ * Business rules:
+ * - Preserves already-authored or official publication titles that contain whitespace.
+ * - Only extracts from extracted page-1 text starting at a Vietnamese legal instrument heading (LUẬT, NGHỊ ĐỊNH, etc.) up to the body lead-in.
+ *
+ * Execution flow:
+ * 1. Return currentTitle immediately if it already contains whitespace or pages[0] is missing.
+ * 2. Scan the first 30 non-empty lines of page 1 for a legal instrument heading and collect following title lines until Căn cứ/Chương/Điều/Phần/Mục.
+ * 3. Return the joined title or fall back to currentTitle.
+ *
+ * Failure cases:
+ * - Unrecognized headers or non-array pages return currentTitle unchanged without throwing.
+ *
+ * Side effects:
+ * - None: pure string helper.
+ */
+function extractDocumentHeaderTitle(
+  currentTitle: string,
+  pages: unknown,
+): string {
+  if (/\s/u.test(currentTitle.trim())) return currentTitle;
+  if (!Array.isArray(pages) || typeof pages[0] !== "string") {
+    return currentTitle;
+  }
+  const lines = pages[0]
+    .split(/\r?\n/u)
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .slice(0, 30);
+  const typeIndex = lines.findIndex((line) =>
+    /^(LUẬT|NGHỊ ĐỊNH|THÔNG TƯ|QUYẾT ĐỊNH|NGHỊ QUYẾT|PHÁP LỆNH|CHỈ THỊ)\b/iu.test(
+      line,
+    ),
+  );
+  if (typeIndex < 0) return currentTitle;
+  const parts: string[] = [lines[typeIndex]];
+  for (
+    let i = typeIndex + 1;
+    i < Math.min(lines.length, typeIndex + 5);
+    i += 1
+  ) {
+    const line = lines[i];
+    if (/^(Căn cứ|Chương\s+|Điều\s+|Phần\s+|Mục\s+)/iu.test(line)) break;
+    parts.push(line);
+  }
+  return parts.join(" ") || currentTitle;
 }
