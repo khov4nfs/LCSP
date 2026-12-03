@@ -173,6 +173,8 @@ test("platform section collapse button toggles platform navigation links while k
     trigger.getAttribute("aria-label"),
     t("pages.appShell.platformCollapse"),
   );
+  const triggerIcon = trigger.querySelector("svg");
+  assert.ok(triggerIcon?.classList.contains("rotate-0"));
   assert.ok(container.querySelector('a[href="/assessments"]'));
 
   click(trigger);
@@ -183,6 +185,7 @@ test("platform section collapse button toggles platform navigation links while k
     trigger.getAttribute("aria-label"),
     t("pages.appShell.platformExpand"),
   );
+  assert.ok(trigger.querySelector("svg")?.classList.contains("rotate-180"));
   assert.equal(container.querySelector('a[href="/assessments"]'), null);
   assert.ok(
     container.querySelector('a[href="/assessments/new"]'),

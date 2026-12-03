@@ -163,11 +163,12 @@ export function AppSidebar({
                     data-platform-collapse-trigger="true"
                     type="button"
                   >
+                    {/* Why: Point chevron upward (rotate-180) when Platform is collapsed and downward (rotate-0) when expanded. */}
                     <ChevronDownIcon
                       aria-hidden="true"
                       className={cn(
                         "size-4 transition-transform duration-150",
-                        platformSectionCollapsed ? "-rotate-90" : "rotate-0",
+                        platformSectionCollapsed ? "rotate-180" : "rotate-0",
                       )}
                     />
                   </CollapsibleTrigger>
