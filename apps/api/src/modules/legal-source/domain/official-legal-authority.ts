@@ -164,7 +164,7 @@ export function isOfficialCorpusAdmitted(
  * 1. Identify the exact official original digest.
  * 2. Return the publication title and original statutory commencement date.
  * Failure cases:
- * - Unknown or other originals return undefined; no current legal-effect status is inferred.
+ * - Return undefined for an unrecognized digest or another official original; never infer current legal-effect status.
  * Side effects:
  * - Pure lookup; never rewrites existing versioned sources.
  */

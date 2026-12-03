@@ -1802,10 +1802,24 @@ integration(
           sourceManifest: {},
         },
       });
+      // Use a real, completed preparation origin to satisfy the publication
+      // constraint without bypassing it in the capacity-recovery fixture.
+      const preparation = await first.ruleSetPreparationRun.create({
+        data: {
+          idempotencyKey: `capacity-preparation-${suffix}`,
+          legalSourceVersionId: source.id,
+          requestedBy: owners[0],
+          correlationId: `capacity-preparation-${suffix}`,
+          executionState: AgentExecutionState.SUCCEEDED,
+          startedAt: new Date(),
+          completedAt: new Date(),
+        },
+      });
       const ruleSet = await first.complianceRuleSetVersion.create({
         data: {
           version: `capacity-rules-${suffix}`,
           legalSourceVersionId: source.id,
+          preparationRunId: preparation.id,
           lifecycleState: "ACTIVE",
           ruleSetDigest: "b".repeat(64),
           validationOutcome: "PASSED",

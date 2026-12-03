@@ -690,8 +690,18 @@ class TestLawAgnostic:
 def test_architecture_acceptance_pdf_matches_provider_free_extraction_receipt():
     import json
     fixture = Path(__file__).resolve().parents[2] / "tests/fixtures/legal-graph"
-    actual = ingest_document(data=(fixture / "source.pdf").read_bytes(), media_type="application/pdf", structure_profile="ARTICLES", attempt=1)
-    assert actual == json.loads((fixture / "extraction.json").read_text())
+    data = (fixture / "source.pdf").read_bytes()
+    expected = json.loads((fixture / "extraction.json").read_text())
+    # Keep the frozen v1.3 receipt verifiable without rewriting historical evidence.
+    legacy = ingest_document(data=data, media_type="application/pdf", structure_profile="ARTICLES", attempt=1, retain_context_chunks=False)
+    assert legacy == expected
+    # This synthetic instrument has no additional context-only parent chunks;
+    # its current extraction must differ from the legacy receipt only in version.
+    actual = ingest_document(data=data, media_type="application/pdf", structure_profile="ARTICLES", attempt=1)
+    assert actual == {
+        **expected,
+        "extraction": {**expected["extraction"], "toolVersion": "1.4.0"},
+    }
     assert actual["extraction"]["pageCount"] == 3
 
 

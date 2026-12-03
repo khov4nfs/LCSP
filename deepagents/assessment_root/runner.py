@@ -83,6 +83,20 @@ class TaskLineage(BaseCallbackHandler):
             logger.warning("ASSESSMENT_TASK_ACTIVITY_REJECTED", code=error.code)
 
     def on_tool_start(self, serialized, input_str, *, run_id, **kwargs):  # noqa: ANN001
+        """Business purpose: Observe native planning and delegated Root work without exposing tool inputs.
+
+        Business rules:
+        - Record planning invocation metadata only; never publish todo contents.
+        - Associate each delegated task with a child execution under the claimed Root.
+        Execution flow:
+        1. Identify the native tool from its serialized metadata.
+        2. Publish bounded planning telemetry for the planning tool.
+        3. For a task delegation, allocate child lineage and emit its start activity.
+        Failure cases:
+        - Ignore unrelated or unnamed tools; rejected task activity is logged by the best-effort emitter.
+        Side effects:
+        - Publishes planning telemetry or records child lineage and sends start activity.
+        """
         name = (serialized or {}).get("name")
         # Planning is observed at the native tool callback; never export todo text.
         if name == "write_todos":
