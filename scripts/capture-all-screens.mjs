@@ -289,9 +289,6 @@ async function main() {
   // 27. Workspace Reports (EN)
   await captureRoute(customerContext, `${BASE_URL}/workspace/reports`, '27-workspace-reports.png', 'Workspace reports archive (English)');
 
-  // 28. Workspace Artifacts (EN)
-  await captureRoute(customerContext, `${BASE_URL}/artifacts`, '28-workspace-artifacts.png', 'Workspace statutory audit artifacts explorer (English)');
-
   // ==========================================
   // PART 3: COMPLETE SETTINGS MODALS & VIEWS (EN)
   // ==========================================

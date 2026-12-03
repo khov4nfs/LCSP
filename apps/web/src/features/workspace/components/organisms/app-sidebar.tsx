@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { PlusIcon, SettingsIcon, SwatchBookIcon } from "lucide-react";
+import { ChevronDownIcon, PlusIcon, SettingsIcon } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 
 import { LCSPLogo } from "@/components/atoms/lcsp-logo";
@@ -9,13 +9,25 @@ import {
   LCSP_LOGO_SIZES,
   LCSP_LOGO_VARIANTS,
 } from "@/components/types/lcsp-logo.types";
+import {
+  Collapsible,
+  CollapsiblePanel,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { getAssessmentActiveHref } from "@/lib/api/workspace-client";
 import {
   SETTINGS_SECTION_IDS,
   type SettingsSectionId,
 } from "@/features/settings/types/settings.types";
 import { resolveAppMessage } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
 import { primaryNavigation } from "../../config/app-shell-navigation";
+import { useWorkspaceUiStore } from "../../stores/workspace-ui-store";
 
 import {
   DEFAULT_RECENT_FILTERS,
@@ -77,8 +89,17 @@ export function AppSidebar({
     [assessments, filters],
   );
   const newActive = pathname === "/assessments/new";
-  const artifactsActive =
-    pathname === "/artifacts" || pathname.startsWith("/artifacts/");
+  const platformSectionCollapsed = useWorkspaceUiStore(
+    (state) => state.platformSectionCollapsed,
+  );
+  const setPlatformSectionCollapsed = useWorkspaceUiStore(
+    (state) => state.setPlatformSectionCollapsed,
+  );
+  const platformToggleLabel = resolveAppMessage(
+    platformSectionCollapsed
+      ? "pages.appShell.platformExpand"
+      : "pages.appShell.platformCollapse",
+  );
 
   function updateFilter<Value extends string>(
     key: RecentFilterKey,
@@ -123,58 +144,81 @@ export function AppSidebar({
       />
 
       <div className="shrink-0 px-2 pt-3">
-        <p className="mb-1.5 px-2 text-xs font-semibold text-sidebar-foreground/65">
-          {resolveAppMessage("pages.appShell.platformSection")}
-        </p>
-        <div className="flex flex-col gap-1">
-          {primaryNavigation
-            .filter((item) => item.href !== "/artifacts")
-            .map((item) => {
-            const Icon = item.icon;
-            const active =
-              "exact" in item && item.exact
-                ? pathname === item.href
-                : pathname === item.href || pathname.startsWith(`${item.href}/`);
-            const label = resolveAppMessage(
-              item.labelKey as Parameters<typeof resolveAppMessage>[0],
-            );
-            return (
-              <SidebarNavItem
-                key={item.href}
-                active={active}
-                href={item.href}
-                icon={<Icon className="size-4" />}
-                label={label}
-                tooltip={label}
-                variant={SIDEBAR_NAV_ITEM_VARIANTS.nav}
-                onNavigate={onNavigate}
+        {/* Why: Allow users to collapse Platform navigation links to allocate more vertical space to Recents.
+            How: Drive Base UI Collapsible from workspace UI store so collapse state persists across route remounts while keeping "+ New" accessible. */}
+        <Collapsible
+          open={!platformSectionCollapsed}
+          onOpenChange={(open) => setPlatformSectionCollapsed(!open)}
+        >
+          <div className="mb-1 flex h-7 items-center justify-between pl-2">
+            <p className="text-xs font-semibold text-sidebar-foreground/65">
+              {resolveAppMessage("pages.appShell.platformSection")}
+            </p>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <CollapsibleTrigger
+                    aria-label={platformToggleLabel}
+                    className="flex size-7 cursor-pointer items-center justify-center rounded-md text-sidebar-foreground/70 outline-none transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring"
+                    data-platform-collapse-trigger="true"
+                    type="button"
+                  >
+                    <ChevronDownIcon
+                      aria-hidden="true"
+                      className={cn(
+                        "size-4 transition-transform duration-150",
+                        platformSectionCollapsed ? "-rotate-90" : "rotate-0",
+                      )}
+                    />
+                  </CollapsibleTrigger>
+                }
               />
-            );
-          })}
-          <SidebarNavItem
-            active={artifactsActive}
-            href="/artifacts"
-            icon={<SwatchBookIcon className="size-4" />}
-            label={resolveAppMessage("pages.appShell.artifacts")}
-            tooltip={resolveAppMessage("pages.appShell.artifacts")}
-            variant={SIDEBAR_NAV_ITEM_VARIANTS.nav}
-            onNavigate={onNavigate}
-          />
-          {onOpenSettings ? (
-            <SidebarNavItem
-              active={pathname === "/workspace/settings"}
-              icon={<SettingsIcon className="size-4" />}
-              label={resolveAppMessage("pages.appShell.settings")}
-              tooltip={resolveAppMessage("pages.appShell.settings")}
-              variant={SIDEBAR_NAV_ITEM_VARIANTS.nav}
-              onClick={() => onOpenSettings(SETTINGS_SECTION_IDS.general)}
-            />
-          ) : null}
-        </div>
+              <TooltipContent>{platformToggleLabel}</TooltipContent>
+            </Tooltip>
+          </div>
+
+          <CollapsiblePanel>
+            <div className="flex flex-col gap-1">
+              {primaryNavigation.map((item) => {
+                const Icon = item.icon;
+                const active =
+                  "exact" in item && item.exact
+                    ? pathname === item.href
+                    : pathname === item.href ||
+                      pathname.startsWith(`${item.href}/`);
+                const label = resolveAppMessage(
+                  item.labelKey as Parameters<typeof resolveAppMessage>[0],
+                );
+                return (
+                  <SidebarNavItem
+                    key={item.href}
+                    active={active}
+                    href={item.href}
+                    icon={<Icon className="size-4" />}
+                    label={label}
+                    tooltip={label}
+                    variant={SIDEBAR_NAV_ITEM_VARIANTS.nav}
+                    onNavigate={onNavigate}
+                  />
+                );
+              })}
+              {onOpenSettings ? (
+                <SidebarNavItem
+                  active={pathname === "/workspace/settings"}
+                  icon={<SettingsIcon className="size-4" />}
+                  label={resolveAppMessage("pages.appShell.settings")}
+                  tooltip={resolveAppMessage("pages.appShell.settings")}
+                  variant={SIDEBAR_NAV_ITEM_VARIANTS.nav}
+                  onClick={() => onOpenSettings(SETTINGS_SECTION_IDS.general)}
+                />
+              ) : null}
+            </div>
+          </CollapsiblePanel>
+        </Collapsible>
 
         <SidebarNavItem
           active={newActive}
-          className="mt-2.5"
+          className={platformSectionCollapsed ? "mt-1.5" : "mt-2.5"}
           href="/assessments/new"
           icon={
             <span className="flex size-4.5 items-center justify-center rounded-full border border-sidebar-border">

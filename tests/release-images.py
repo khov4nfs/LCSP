@@ -237,7 +237,7 @@ def self_check(rules: dict) -> None:
 
     good = [("app/deepagents/agent.py", b"canonical"),
             ("app/scripts/check-canonical-terminology.mjs", b"preparation-callback/"),
-            ("app/apps/web/src/app/(workspace)/artifacts/page.tsx", b"canonical"),
+            ("app/apps/web/src/app/(workspace)/assessments/page.tsx", b"canonical"),
             ("app/.env.example", b"example"),
             ("app/deepagents/.env.example", b"example")]
     assert fixture(good)["status"] == "PASS"
