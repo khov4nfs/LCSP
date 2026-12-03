@@ -359,7 +359,8 @@ export function composeLegalSourceProvisions(input: {
       );
       if (!articleTitle || !candidateTitle) return true;
       return (
-        normalizeSourceLine(candidateTitle) === normalizeSourceLine(articleTitle)
+        normalizeSourceLine(candidateTitle) ===
+        normalizeSourceLine(articleTitle)
       );
     };
     const articleParent = sourceGroups.find(

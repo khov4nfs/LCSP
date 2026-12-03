@@ -295,7 +295,10 @@ describe("source provisions for selected preparation", () => {
 
   it("ignores an unrelated ancestor chunk whose articleTitle conflicts with the provision", () => {
     const unrelatedArticle = {
-      ...chunk("art-1", "Điều 1. Thông tin tổ chức và hệ thống thử nghiệm\nTên tổ chức: ..."),
+      ...chunk(
+        "art-1",
+        "Điều 1. Thông tin tổ chức và hệ thống thử nghiệm\nTên tổ chức: ...",
+      ),
       hierarchy: {
         ...hierarchy,
         articleNumber: "1",
