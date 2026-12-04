@@ -6,6 +6,8 @@ export const enLegalRuleCatalog = {
   emptyCatalog:
     "No Legal Rule catalog is available. Create a catalog to continue.",
   createCatalog: "Create catalog",
+  // Prefix of the suggested catalog name; the form appends the next free number ("Catalog 1", "Catalog 2", ...).
+  catalogNamePrefix: "Catalog",
   createCatalogDescription:
     "Choose a legal source version. All eligible rules from that version will be added to the new catalog.",
   catalogSourceIneligible:

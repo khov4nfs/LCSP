@@ -7,6 +7,8 @@ export const viLegalRuleCatalog: LegalRuleCatalogMessages = {
   emptyCatalog:
     "Chưa có danh mục quy tắc pháp lý. Tạo danh mục để tiếp tục.",
   createCatalog: "Tạo danh mục",
+  // Prefix of the suggested catalog name; the form appends the next free number ("Danh mục 1", "Danh mục 2", ...).
+  catalogNamePrefix: "Danh mục",
   createCatalogDescription:
     "Chọn phiên bản nguồn pháp lý. Mọi quy tắc đủ điều kiện từ phiên bản đó sẽ được thêm vào danh mục mới.",
   catalogSourceIneligible:
