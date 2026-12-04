@@ -763,6 +763,31 @@ export type PagesMessages = {
       noActiveRecoveryNeeded: string;
       authorityNotice: string;
     };
+    diff: {
+      title: string;
+      compareAction: string;
+      noBase: string;
+      added: string;
+      removed: string;
+      changed: string;
+      unchanged: string;
+      filterAll: string;
+      empty: string;
+      zeroOverlapNote: string;
+      loading: string;
+      error: string;
+      kind: { ADDED: string; REMOVED: string; CHANGED: string };
+      previewLoading: string;
+      previewError: string;
+      removalTitle: string;
+      removalDescription: string;
+      acknowledgeLabel: string;
+      baselineAction: string;
+      baselineApplied: string;
+      baselineUnavailable: string;
+      baselineNoneCarried: string;
+      removalRejected: string;
+    };
     reactivation: {
       action: string;
       title: string;
@@ -815,6 +840,8 @@ export type PagesMessages = {
       groupingReviewRequired: string;
       localizationReviewRequired: string;
       localizationPending: string;
+      // Pending canonical fallback is runnable without an approved display translation.
+      localizationPendingFallback: string;
       localizationFailed: string;
       // The readiness notice also explains when it is displaying original content.
       localizationOriginalShown: string;
@@ -836,7 +863,24 @@ export type PagesMessages = {
         repositories: string;
         showRepository: string;
         viewingRepository: string;
+        activityTitle: string;
+        resultsTitle: string;
+        filesScanned: string;
+        featuresDetected: string;
+        rulesSuggested: string;
+        coverageGaps: string;
+        otherFeatures: string;
+        featureCaution: string;
+        featureDetails: string;
+        loadMoreFeatures: string;
+        suggestedSelectedCount: string;
+        suggestedSelected: string;
+        unavailableRule: string;
         statusQueued: string;
+        // Separate loading from the confirmed phases of repository discovery.
+        loadingMessage: string;
+        queuedMessage: string;
+        scanMessage: string;
         statusRunning: string;
         statusCompleted: string;
         statusFailed: string;
@@ -893,6 +937,11 @@ export type PagesMessages = {
         suggestedRulesBadgeConfirmed: string;
         suggestedRulesBadgeReview: string;
         evidenceProvenanceTitle: string;
+        evidenceLoading: string;
+        evidencePrevious: string;
+        evidenceNext: string;
+        evidencePage: string;
+        evidenceLines: string;
         evidenceMissing: string;
         noAiTitle: string;
         noAiBody: string;
@@ -1435,89 +1484,6 @@ export type PagesMessages = {
     required: string;
     unavailable: string;
   };
-  artifacts: {
-    title: string;
-    newArtifact: string;
-    loading: string;
-    emptyTitle: string;
-    emptyDescription: string;
-    open: string;
-    search: string;
-    searchPlaceholder: string;
-    closeSearch: string;
-    tabs: { all: string; yours: string; shared_with_you: string };
-    status: {
-      ready: string;
-      waiting: string;
-      updating: string;
-      paused: string;
-      unavailable: string;
-    };
-    types: {
-      businessContext: string;
-      programEvidenceGraph: string;
-      investigationNotes: string;
-      remediationPatch: string;
-      verificationReport: string;
-      finalReport: string;
-    };
-    viewer: {
-      close: string;
-      loading: string;
-      unavailable: string;
-      generated: string;
-      updated: string;
-      revision: string;
-      sourceVersion: string;
-      pgeVersion: string;
-      confirmedContext: string;
-      unknownContext: string;
-      confirmed: string;
-      unknown: string;
-      dimensionAiUsage: string;
-      dimensionOperationalProcess: string;
-      dimensionDecisionInfluence: string;
-      dimensionHumanOversight: string;
-      dimensionAffectedSubjects: string;
-      dimensionDataCategories: string;
-      noStatements: string;
-      investigationSummary: string;
-      candidateRules: string;
-      selectedRules: string;
-      investigatedRules: string;
-      pendingRules: string;
-      waitingRules: string;
-      domainLimitedRules: string;
-      runtimeFailedRules: string;
-      executionStatus: string;
-      assessmentOutcome: string;
-      evidenceQuality: string;
-      findings: string;
-      evidenceReferences: string;
-      sourceAnchors: string;
-      limitations: string;
-      customerContextRequested: string;
-      customerContextResolved: string;
-      yes: string;
-      no: string;
-      noRules: string;
-      inProgress: string;
-      completed: string;
-      interrupted: string;
-      compliant: string;
-      nonCompliant: string;
-      unknownOutcome: string;
-      evidenceBacked: string;
-      insufficientEvidence: string;
-      requirementMet: string;
-      requirementNotMet: string;
-      unresolved: string;
-      runtimeError: string;
-      waitingForContext: string;
-      pending: string;
-      notApplicable: string;
-    };
-  };
   appShell: {
     productName: string;
     backToWebsite: string;
@@ -1535,8 +1501,6 @@ export type PagesMessages = {
     overview: string;
     assessments: string;
     new: string;
-    artifacts: string;
-    artifactsUnavailable: string;
     recents: string;
     connectors: string;
     accountMenu: string;
@@ -1661,6 +1625,8 @@ export type PagesMessages = {
     documents: string;
     legalLibrary: string;
     platformSection: string;
+    platformCollapse: string;
+    platformExpand: string;
     followUpRequests: string;
     reports: string;
     accountPreferences: string;
@@ -3434,7 +3400,7 @@ export type PagesMessages = {
     effectiveDateLabel: string;
     chunkCountLabel: string;
     activeVersionLabel: string;
-    sourceNameLabel: string;
+    versionEyebrow: string;
     originalViewerTitle: string;
     openOriginal: string;
     documentUnavailableTitle: string;
@@ -3465,32 +3431,10 @@ export type PagesMessages = {
     noMatchingDocuments: string;
   };
   legalSources: {
-    metadataTitle: string;
-    metadataDescription: string;
-    listTitle: string;
-    listDescription: string;
-    createSource: string;
-    createSourceTitle: string;
-    createSourceDescription: string;
-    nameLabel: string;
-    namePlaceholder: string;
-    slugLabel: string;
-    slugPlaceholder: string;
-    descriptionLabel: string;
-    descriptionPlaceholder: string;
     cancel: string;
-    submit: string;
-    submitting: string;
-    saveChanges: string;
-    saving: string;
     loadFailed: string;
     actionFailed: string;
     tryAgain: string;
-    emptyTitle: string;
-    emptyDescription: string;
-    activeVersion: string;
-    noActiveVersion: string;
-    latestVersion: string;
     noVersions: string;
     versionsTitle: string;
     versionLabel: string;
@@ -3506,9 +3450,21 @@ export type PagesMessages = {
     startVersionTitle: string;
     startVersionDescription: string;
     basedOnVersionLabel: string;
-    latestVersionOption: string;
-    noEarlierVersion: string;
+    startFromActiveVersion: string;
+    startFromSupersededVersion: string;
+    startVersionEmptyHint: string;
     startingVersion: string;
+    versionListMetadataTitle: string;
+    versionListMetadataDescription: string;
+    versionListTitle: string;
+    versionListDescription: string;
+    versionListLoadFailed: string;
+    versionListEmptyTitle: string;
+    versionListEmptyDescription: string;
+    versionListLink: string;
+    versionHeading: string;
+    startFirstVersion: string;
+    draftAlreadyOpen: string;
     activeActionDuty: string;
     activeActionProhibition: string;
     activeActionPermission: string;
@@ -3529,8 +3485,6 @@ export type PagesMessages = {
     versionIdLabel: string;
     copyVersionId: string;
     versionIdCopied: string;
-    sourceLabel: string;
-    sourceLink: string;
     indexLabel: string;
     indexValid: string;
     indexInvalid: string;
@@ -3594,34 +3548,6 @@ export type PagesMessages = {
     submittingDocument: string;
     copySha256: string;
     copySuccess: string;
-    permanentDelete: string;
-    permanentDeleteTitle: string;
-    permanentDeleteDescription: string;
-    loadingDeletionImpact: string;
-    deletionImpactFailed: string;
-    deletionCascadeSummary: string;
-    deletionBlockers: string;
-    confirmSourceSlug: string;
-    deleteSlugMismatch: string;
-    deletionReason: string;
-    deletionReasonText: string;
-    deletionReasonRequired: string;
-    deletingSource: string;
-    confirmPermanentDelete: string;
-    deletionReasons: {
-      duplicateSource: string;
-      sourceScopeRetired: string;
-      developmentDataCleanup: string;
-      other: string;
-    };
-    deletionBlockerLabels: {
-      CATALOG_REFERENCE_EXISTS: string;
-      PROTECTED_REFERENCE_EXISTS: string;
-      NONTERMINAL_WORK_EXISTS: string;
-      UNSETTLED_INGESTION_EXISTS: string;
-      UNSETTLED_OUTBOX_EXISTS: string;
-      RETENTION_HOLD_EXISTS: string;
-    };
     statuses: {
       DRAFT: string;
       ACTIVE: string;
@@ -3696,7 +3622,6 @@ export type PagesMessages = {
     errors: {
       requestFailed: string;
       requestInvalid: string;
-      slugTaken: string;
       sourceNotFound: string;
       versionImmutable: string;
       versionNotReady: string;
@@ -3709,10 +3634,6 @@ export type PagesMessages = {
       documentNotRetryable: string;
       documentNotFound: string;
       importFetchFailed: string;
-      deletionBlocked: string;
-      deletionImpactStale: string;
-      deletionConfirmationMismatch: string;
-      deletionIdempotencyConflict: string;
       importUrlRejected: {
         generic: string;
         INVALID_URL: string;
@@ -3733,11 +3654,6 @@ export type PagesMessages = {
       };
     };
     validation: {
-      nameRequired: string;
-      nameTooLong: string;
-      slugInvalid: string;
-      slugTooLong: string;
-      descriptionTooLong: string;
       titleTooLong: string;
       urlRequired: string;
       urlTooLong: string;
@@ -4813,6 +4729,9 @@ export type PagesMessages = {
       whyWeAsk: string;
       yourAnswer: string;
       statusAnswered: string;
+      // A saved proposal can leave its request unresolved.
+      answerPendingReview: string;
+      answerNeedsClarification: string;
       answeredNote: string;
       reviewFindings: string;
       viewProgress: string;
@@ -4822,6 +4741,12 @@ export type PagesMessages = {
       emptyBody: string;
     };
     selectedAudit: {
+      // Detail and result labels used by the selected-audit workspace.
+      pendingResults: string;
+      noRepositoryEvidence: string;
+      otherResults: string;
+      qualifiers: string;
+      investigationGoals: string;
       title: string;
       subtitle: string;
       trackingTitle: string;
@@ -4858,6 +4783,22 @@ export type PagesMessages = {
       priorResult: string;
       currentResult: string;
       resultsReadyLabel: string;
+      dispatchWaiting: string;
+      dispatchWorker: string;
+      dispatchCapacity: string;
+      dispatchStartingTitle: string;
+      dispatchStarting: string;
+      dispatchBlockedTitle: string;
+      dispatchBlocked: string;
+      dispatchBlockedNext: string;
+      dispatchUnavailable: string;
+      runStateQueued: string;
+      runDetailQueued: string;
+      nextTitleQueued: string;
+      nextBodyQueued: string;
+      runStatePreparing: string;
+      runDetailPreparing: string;
+      runStatusPendingInvestigation: string;
       runStateRunning: string;
       runStatePaused: string;
       runStateComplete: string;

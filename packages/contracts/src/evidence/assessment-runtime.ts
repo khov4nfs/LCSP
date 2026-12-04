@@ -71,6 +71,10 @@ export const ASSESSMENT_AGENT_STREAM_EVENT_TYPES = {
   log: "LOG",
 } as const;
 
+// Discovery text shares the assessment stream but has its own run and lease.
+export const REPOSITORY_DISCOVERY_STREAM_SOURCE = "assessment.repository-discovery";
+export const REPOSITORY_DISCOVERY_SSE_EVENT = "workspace.discovery.message";
+
 export const AGENT_STREAM_BOUNDARY_TYPES = {
   assessment: "ASSESSMENT",
   ruleSetPreparation: "RULE_SET_PREPARATION",

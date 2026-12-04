@@ -7,7 +7,7 @@ export const CAPACITY_FLOW_STEPS = {
   recorded: "RECORDED",
 } as const;
 
-/** Local UI outcome of a rejected capacity change, mapped from the API problem code. */
+/** UI-only outcomes, mapped from API problem codes; not domain lifecycle states. */
 export const CAPACITY_CHANGE_OUTCOMES = {
   conflict: "conflict",
   unauthorized: "unauthorized",
@@ -15,7 +15,7 @@ export const CAPACITY_CHANGE_OUTCOMES = {
   failed: "failed",
 } as const;
 
-/** Local display status of an open reservation, derived from whether its execution has started. */
+/** UI-only labels derived from startedAt, not persisted reservation lifecycle states. */
 export const RESERVATION_DISPLAY_STATUSES = {
   reserved: "reserved",
   running: "running",

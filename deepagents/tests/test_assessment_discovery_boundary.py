@@ -24,6 +24,10 @@ class _Api:
         self.completed = completed
         self.requests: list[tuple[str, dict[str, Any]]] = []
         self.complete_error: Exception | None = None
+        self.messages: list[tuple[dict, str | None]] = []
+
+    def post_agent_stream_event(self, payload: dict, *, lease_token: str | None = None) -> None:
+        self.messages.append((payload, lease_token))
 
     def _post_with_retry(self, path: str, payload: dict[str, Any], *, redact: bool) -> dict[str, Any]:
         assert redact is False
@@ -63,7 +67,11 @@ def test_discovery_scans_pinned_source_and_settles_with_original_lease(monkeypat
     api = _Api()
     captured: dict[str, Any] = {}
 
-    def scan(claim: dict[str, Any], context: dict[str, Any], *, discovery_sink: Any) -> None:
+    def scan(claim: dict[str, Any], context: dict[str, Any], *, discovery_sink: Any, discovery_progress: Any) -> None:
+        # The first text must arrive before the scanner returns.
+        assert api.messages[0][0]["text"]
+        discovery_progress("The pinned snapshot is ready.")
+        assert api.messages[-1][0]["text"] == "The pinned snapshot is ready."
         captured.update({"claim": claim, "context": context})
         discovery_sink({"discoveryVersion": "LCSP_DISCOVERY_V1", "sourceRanges": []})
 
@@ -74,6 +82,8 @@ def test_discovery_scans_pinned_source_and_settles_with_original_lease(monkeypat
     assert len(api.requests) == 2
     assert api.requests[1][1]["leaseToken"] == LEASE
     assert api.requests[1][1]["discovery"]["sourceRanges"] == []
+    assert len(api.messages) == 3
+    assert all(message["run_id"] == RUN and lease == LEASE for message, lease in api.messages)
 
 
 def test_completed_redelivery_skips_scanner(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -88,7 +98,7 @@ def test_completed_redelivery_skips_scanner(monkeypatch: pytest.MonkeyPatch) -> 
     assert len(api.requests) == 1
 
 
-def test_scanner_crash_records_failure_without_empty_success(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_scanner_crash_records_failure_without_empty_success(monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture) -> None:
     from assessment_root import boundary as root_boundary
 
     def crash(*args: Any, **kwargs: Any) -> None:
@@ -100,12 +110,16 @@ def test_scanner_crash_records_failure_without_empty_success(monkeypatch: pytest
     assert result == {"state": "FAILED", "reason": "ValueError"}
     assert api.requests[-1][0].endswith("/fail")
     assert api.requests[-1][1] == {"leaseToken": LEASE, "errorCode": "DISCOVERY_SCAN_FAILED"}
+    # Diagnostics identify the exception class without leaking source or lease data.
+    assert "ValueError" in caplog.text
+    assert "untrusted repository fixture failed" not in caplog.text
+    assert LEASE not in caplog.text
 
 
 def test_completion_transport_failure_retains_retry_authority(monkeypatch: pytest.MonkeyPatch) -> None:
     from assessment_root import boundary as root_boundary
 
-    def scan(claim: dict[str, Any], context: dict[str, Any], *, discovery_sink: Any) -> None:
+    def scan(claim: dict[str, Any], context: dict[str, Any], *, discovery_sink: Any, discovery_progress: Any) -> None:
         discovery_sink({"discoveryVersion": "LCSP_DISCOVERY_V1"})
 
     monkeypatch.setattr(root_boundary, "sandbox_backend_factory", scan)
@@ -141,7 +155,7 @@ def test_permanent_discovery_result_rejection_settles_run_as_failed(
 ) -> None:
     from assessment_root import boundary as root_boundary
 
-    def scan(claim: dict[str, Any], context: dict[str, Any], *, discovery_sink: Any) -> None:
+    def scan(claim: dict[str, Any], context: dict[str, Any], *, discovery_sink: Any, discovery_progress: Any) -> None:
         discovery_sink({"discoveryVersion": "LCSP_DISCOVERY_V1"})
 
     monkeypatch.setattr(root_boundary, "sandbox_backend_factory", scan)
@@ -158,3 +172,14 @@ def test_permanent_discovery_result_rejection_settles_run_as_failed(
         "leaseToken": LEASE,
         "errorCode": "DISCOVERY_COMPLETION_REJECTED",
     }
+
+
+def test_discovery_never_opens_assessment_root_stream(monkeypatch: pytest.MonkeyPatch) -> None:
+    from tools.common.capabilities.agent_runtime import invocation
+
+    # Discovery is authorized by its own claim; before claim, the Root stream must not be instantiated.
+    def unexpected_config():
+        pytest.fail("discovery must not initialize Assessment Root telemetry")
+
+    monkeypatch.setattr(invocation, "load_config", unexpected_config)
+    assert invocation._agent_stream_session("assessment_discovery_requested", _message(), "corr") is None

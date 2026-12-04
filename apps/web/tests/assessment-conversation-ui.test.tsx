@@ -13,12 +13,15 @@ import React from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   AGENT_EXECUTION_STATES as EXEC,
+  ASSESSMENT_ACTIVITY_OUTCOMES,
+  ASSESSMENT_ACTIVITY_TOOL_CATEGORIES,
   ASSESSMENT_LIFECYCLE_STATES as LIFE,
 } from "@lcsp/contracts/assessment";
 import { HUMAN_RESOLUTION_CONTROL_TYPES } from "@lcsp/contracts/assessment-domain";
 import { resolveMessage } from "@lcsp/i18n";
 import { setAppLocale } from "../src/lib/locale.ts";
 import { AssessmentConversation } from "../src/features/assessment-runtime/components/organisms/assessment-conversation.tsx";
+import { CONVERSATION_TURN_KINDS } from "../src/features/assessment-runtime/types/conversation.types";
 import { AssessmentContextPanel } from "../src/features/assessment-runtime/components/organisms/assessment-context-panel.tsx";
 import { AssessmentInteractionBar } from "../src/features/assessment-runtime/components/molecules/assessment-interaction-bar.tsx";
 import { customerAssessmentState } from "../src/features/assessment-runtime/utils/customer-assessment-state.ts";
@@ -115,6 +118,29 @@ test("the conversation owns the chronological activity: compact work disclosure,
   const outside = view.cloneNode(true) as HTMLElement;
   outside.querySelectorAll('[data-slot="technical-details"]').forEach((node) => node.remove());
   assert.doesNotMatch(outside.textContent ?? "", /ACTIVITY_RECORDED|assessment\.activity\./);
+});
+
+test("the output timeline shows public text and omits raw repository activity", () => {
+  const value = projection();
+  const work = value.turns.find((turn) => turn.kind === CONVERSATION_TURN_KINDS.WORK);
+  assert.ok(work);
+  const event = work.technical[0];
+  assert.ok(event);
+  work.technical = [
+    ...work.technical,
+    { ...event, eventId: "read", detail: {
+      toolCategory: ASSESSMENT_ACTIVITY_TOOL_CATEGORIES.READ_FILE,
+      outcome: ASSESSMENT_ACTIVITY_OUTCOMES.COMPLETED,
+      target: "src/policy.ts",
+    } },
+    { ...event, eventId: "summary", summary: "The policy filters incoming records." },
+  ];
+  const view = render(<AssessmentConversation projection={value} answerPending={false}
+    answerFailed={false} onAnswer={noop} outputTimeline />);
+  assert.doesNotMatch(view.textContent ?? "", /src\/policy\.ts/);
+  assert.ok(byText(view, "p", "The policy filters incoming records."));
+  assert.equal(view.querySelector('[data-slot="technical-details"]'), null);
+  assert.equal(view.querySelectorAll("time").length, 1);
 });
 
 test("a settled turn collapses to 'Worked for …' with no spinner anywhere", () => {

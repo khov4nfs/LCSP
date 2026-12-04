@@ -267,10 +267,21 @@ export class AssessmentRootCapacityService {
       SELECT a."id" AS "assessmentId", command."requestedAt",
         command."payload"->>'idempotencyKey' AS "commandKey"
       FROM pending_commands command
-      JOIN "Assessment" a ON a."id" = command."assessmentId"
-      JOIN "AssessmentRuntime" r ON r."assessmentId" = a."id"
-      LEFT JOIN "AssessmentCase" c ON c."assessmentId" = a."id"
-      LEFT JOIN "AssessmentRuntimeTurn" t ON t."id" = r."currentExecutionId"::text
+      -- Resolve each candidate through unique keys before applying the lifecycle ORs.
+      -- The single-row probes avoid repeated broad joins under the admission lock
+      -- when statistics lag after a large batch of commands is queued.
+      JOIN LATERAL (
+        SELECT * FROM "Assessment" WHERE "id" = command."assessmentId" LIMIT 1
+      ) a ON TRUE
+      JOIN LATERAL (
+        SELECT * FROM "AssessmentRuntime" WHERE "assessmentId" = a."id" LIMIT 1
+      ) r ON TRUE
+      LEFT JOIN LATERAL (
+        SELECT "auditMode" FROM "AssessmentCase" WHERE "assessmentId" = a."id" LIMIT 1
+      ) c ON TRUE
+      LEFT JOIN LATERAL (
+        SELECT * FROM "AssessmentRuntimeTurn" WHERE "id" = r."currentExecutionId"::text LIMIT 1
+      ) t ON TRUE
       LEFT JOIN owner_history ON owner_history."ownerId" = a."ownerId"
       WHERE (a."lifecycleState"::text = ${Lifecycles.ACTIVE}
         OR (a."lifecycleState"::text = ${Lifecycles.PAUSED} AND t."state"::text = ${Controls.resumeRequested})

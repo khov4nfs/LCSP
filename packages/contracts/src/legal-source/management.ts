@@ -113,11 +113,10 @@ export type LegalSourceStructureProfile =
   (typeof LEGAL_SOURCE_STRUCTURE_PROFILES)[keyof typeof LEGAL_SOURCE_STRUCTURE_PROFILES];
 
 export const LEGAL_SOURCE_LIMITS = {
+  // Limits apply to the version's document operations after parent metadata retirement.
   maxDocumentBytes: 25 * 1024 * 1024,
   maxDocumentsPerVersion: 100,
   maxChunksPerDocument: 20000,
-  maxNameLength: 120,
-  maxDescriptionLength: 500,
   maxTitleLength: 240,
   maxUrlLength: 2048,
   maxEffectStatusLength: 80,
@@ -138,7 +137,7 @@ export type LegalSourceVersionBlocker =
 export const LEGAL_SOURCE_MANAGEMENT_ERROR_CODES = {
   requestInvalid: "LEGAL_SOURCE_REQUEST_INVALID",
   sourceNotFound: LEGAL_SOURCE_ERROR_CODES.sourceNotFound,
-  slugTaken: "LEGAL_SOURCE_SLUG_TAKEN",
+  // Version and document operations retain their existing problem codes after source retirement.
   documentNotFound: "LEGAL_SOURCE_DOCUMENT_NOT_FOUND",
   versionImmutable: "LEGAL_SOURCE_VERSION_IMMUTABLE",
   versionNotReady: "LEGAL_SOURCE_VERSION_NOT_READY",
@@ -215,45 +214,9 @@ const optionalText = (max: number) =>
     .transform((value) => (value === "" ? undefined : value))
     .optional();
 
-const slugSchema = z
-  .string()
-  .trim()
-  .toLowerCase()
-  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
-  .min(3)
-  .max(64);
-
-export const createLegalSourceRequestSchema = z.strictObject({
-  name: z.string().trim().min(1).max(LEGAL_SOURCE_LIMITS.maxNameLength),
-  slug: slugSchema.optional(),
-  description: optionalText(LEGAL_SOURCE_LIMITS.maxDescriptionLength),
-});
-export type CreateLegalSourceRequest = z.infer<
-  typeof createLegalSourceRequestSchema
->;
-
-export const updateLegalSourceRequestSchema = z
-  .strictObject({
-    name: z
-      .string()
-      .trim()
-      .min(1)
-      .max(LEGAL_SOURCE_LIMITS.maxNameLength)
-      .optional(),
-    description: optionalText(LEGAL_SOURCE_LIMITS.maxDescriptionLength),
-  })
-  .refine(
-    (value) => value.name !== undefined || value.description !== undefined,
-    {
-      message: "Nothing to update",
-    },
-  );
-export type UpdateLegalSourceRequest = z.infer<
-  typeof updateLegalSourceRequestSchema
->;
-
+// Admin draft creation accepts only a version pin within the single library.
 export const createLegalSourceVersionRequestSchema = z.strictObject({
-  /** Start from the documents of an earlier version of the same source instead of an empty draft. */
+  /** Start from the documents of any existing version instead of an empty draft. */
   basedOnVersionId: z.uuid().optional(),
 });
 export type CreateLegalSourceVersionRequest = z.infer<
@@ -345,6 +308,8 @@ export type UpdateLegalSourceDocumentEffect = z.infer<
 >;
 
 export const legalSourceChunkQuerySchema = z.strictObject({
+  // An exact locator narrows the read within the already authorized document.
+  locator: z.string().trim().min(1).max(512).optional(),
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce
     .number()
@@ -438,39 +403,22 @@ export type LegalSourceVersionSummary = z.infer<
   typeof legalSourceVersionSummarySchema
 >;
 
-export const legalSourceSummarySchema = z.strictObject({
-  id: z.string(),
-  slug: z.string(),
-  name: z.string(),
-  description: z.string().nullable(),
-  createdAt: z.string(),
-  versionCount: z.number().int(),
-  activeVersion: legalSourceVersionSummarySchema.nullable(),
-  latestVersion: legalSourceVersionSummarySchema.nullable(),
-});
-export type LegalSourceSummary = z.infer<typeof legalSourceSummarySchema>;
+/** Prefix of the auto-generated version label of the single legal library (e.g. `legal-library.v3`). */
+export const LEGAL_LIBRARY_VERSION_LABEL_PREFIX = "legal-library";
 
-export const legalSourceListSchema = z.strictObject({
-  items: z.array(legalSourceSummarySchema),
-});
-export type LegalSourceList = z.infer<typeof legalSourceListSchema>;
-
-export const legalSourceDetailSchema = z.strictObject({
-  ...legalSourceSummarySchema.shape,
-  versions: z.array(legalSourceVersionSummarySchema),
-  /** Whether a new draft version can be started (no other draft is open for this source). */
+export const legalLibraryVersionListSchema = z.strictObject({
+  items: z.array(legalSourceVersionSummarySchema),
+  /** Whether a new draft version can be started (no other draft is open). */
   canCreateVersion: z.boolean(),
   openDraftVersionId: z.string().nullable(),
 });
-export type LegalSourceDetail = z.infer<typeof legalSourceDetailSchema>;
+export type LegalLibraryVersionList = z.infer<
+  typeof legalLibraryVersionListSchema
+>;
 
+// The version is the admin detail identity. Strict parsing rejects former parent-source payloads.
 export const legalSourceVersionDetailSchema = z.strictObject({
   ...legalSourceVersionSummarySchema.shape,
-  source: z.strictObject({
-    id: z.string(),
-    slug: z.string(),
-    name: z.string(),
-  }),
   documents: z.array(legalSourceDocumentViewSchema),
   index: legalSourceIndexViewSchema.nullable(),
   blockers: z.array(blockerSchema),
@@ -509,11 +457,10 @@ export const legalSourceChunkPageSchema = z.strictObject({
 });
 export type LegalSourceChunkPage = z.infer<typeof legalSourceChunkPageSchema>;
 
-/** Public (customer-facing) view of the one active Legal Source Version. */
+/** Public view of the active Legal Source Version, named by its version label. */
 export const activeLegalLibrarySchema = z.strictObject({
   versionId: z.string(),
   version: z.string(),
-  sourceName: z.string(),
   activatedAt: z.string().nullable(),
   documents: z.array(
     z.strictObject({

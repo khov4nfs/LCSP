@@ -20,7 +20,7 @@ import {
 } from "@/components/ui/select";
 import { ApiRequestError } from "@/lib/api/api-request";
 import { useLegalRuleCommand } from "@/lib/api/legal-rule-catalog-queries";
-import { useLegalSourceListQuery } from "@/lib/api/legal-source-queries";
+import { useLegalLibraryVersionsQuery } from "@/lib/api/legal-library-version-queries";
 import {
   legalRuleCatalogFormSchema,
   legalRuleFormSchema,
@@ -30,6 +30,7 @@ import type {
   CatalogFormValues,
   RuleFormValues,
 } from "../../types/legal-rule-catalog.types";
+import { legalLibraryCatalogSourceOptions } from "../../utils/legal-library-version-overview";
 import { catalogMessage as t } from "../../utils/legal-rule-catalog-message";
 import { LegalRuleCatalogField } from "./legal-rule-catalog-field";
 
@@ -55,23 +56,15 @@ export function LegalRuleCatalogCreateForm({
   sourceVersionName?: string;
   onCreated: (id: string) => void;
 }) {
-  const sourcesQuery = useLegalSourceListQuery();
+  const versionsQuery = useLegalLibraryVersionsQuery();
   const availableSources = useMemo(() => {
     if (sourceVersionName !== undefined) {
       return [{ versionId: sourceId, displayName: sourceVersionName, versionName: sourceVersionName }];
     }
-    return (sourcesQuery.data?.items ?? []).flatMap((src) => {
-      const v = src.activeVersion ?? src.latestVersion;
-      if (!v) return [];
-      return [
-        {
-          versionId: v.id,
-          displayName: `${src.name} · ${v.version}`,
-          versionName: v.version,
-        },
-      ];
-    });
-  }, [sourcesQuery.data, sourceId, sourceVersionName]);
+    return versionsQuery.data
+      ? legalLibraryCatalogSourceOptions(versionsQuery.data)
+      : [];
+  }, [versionsQuery.data, sourceId, sourceVersionName]);
 
   const form = useForm<CatalogFormValues>({
     resolver: zodResolver(legalRuleCatalogFormSchema),

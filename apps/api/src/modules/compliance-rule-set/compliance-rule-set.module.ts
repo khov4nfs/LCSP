@@ -26,6 +26,8 @@ import { CancelRuleSetPreparationHandler } from "./application/commands/cancel-r
 import { GetActiveComplianceRuleSetHandler } from "./application/queries/get-active-compliance-rule-set/get-active-compliance-rule-set.handler.js";
 import { GetComplianceRuleSetVersionHandler } from "./application/queries/get-compliance-rule-set-version/get-compliance-rule-set-version.handler.js";
 import { GetComplianceRuleSetResultHandler } from "./application/queries/get-compliance-rule-set-result/get-compliance-rule-set-result.handler.js";
+import { GetComplianceRuleSetDiffHandler } from "./application/queries/get-compliance-rule-set-diff/get-compliance-rule-set-diff.handler.js";
+import { ComplianceRuleSetDiffLoader } from "./infrastructure/persistence/compliance-rule-set-diff.loader.js";
 import { ValidateComplianceRuleSetHandler } from "./application/commands/validate-compliance-rule-set/validate-compliance-rule-set.handler.js";
 import { LegalSourceSnapshotLoader } from "./infrastructure/persistence/legal-source-snapshot.service.js";
 import { ComplianceRuleSetActivation } from "./infrastructure/persistence/compliance-rule-set-activation.service.js";
@@ -82,6 +84,8 @@ import { ReactivateComplianceRuleSetHandler } from "./application/commands/react
     GetActiveComplianceRuleSetHandler,
     GetComplianceRuleSetVersionHandler,
     GetComplianceRuleSetResultHandler,
+    GetComplianceRuleSetDiffHandler,
+    ComplianceRuleSetDiffLoader,
   ],
   exports: [ComplianceRuleSetActivation, LegalSourceSnapshotLoader],
 })

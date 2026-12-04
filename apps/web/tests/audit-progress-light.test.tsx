@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import React, { act } from "react";
-import { RULE_AUDIT_PROGRESS_STATES } from "@lcsp/contracts/assessment-domain";
+import { RULE_AUDIT_DISPATCH_STATES, RULE_AUDIT_PROGRESS_STATES, RULE_AUDIT_STATUSES } from "@lcsp/contracts/assessment-domain";
 import { render, click, byText } from "./support/dom.ts";
 import { setAppLocale } from "../src/lib/locale.ts";
 import { AuditProgressPanel } from "../src/features/assessment-runtime/components/molecules/audit-progress-panel.tsx";
@@ -45,6 +45,34 @@ function mount(props: Partial<React.ComponentProps<typeof AuditProgressPanel>> =
   act(() => setAppLocale("en"));
   return render(<AuditProgressPanel items={[READY, RUNNING]} {...props} />);
 }
+
+test("progress shows the current run directly without a second tab list", () => {
+  const view = mount();
+  const progress = view.querySelector('[role="progressbar"]');
+  const current = byText(view, "h3", "Current run");
+  assert.ok(progress && current);
+  assert.ok(progress.compareDocumentPosition(current) & 4);
+  assert.equal(view.querySelector('[role="tablist"]'), null);
+  assert.equal(byText(view, "button", "View progress"), null);
+});
+
+test("current run cards show published context and link to the pinned provision", () => {
+  const href = "/laws/doc?locator=art-7%3A%3Acl-5&assessmentId=assessment";
+  const view = mount({
+    currentRunOnly: true,
+    requestStatus: RULE_AUDIT_STATUSES.RUNNING,
+    items: [READY, {
+      ...RUNNING,
+      legalReferences: [{ label: "Article 7, Clause 5", href }],
+      qualifiers: ["Mandatory information"],
+      investigationGoals: ["Inspect public disclosures"],
+    }],
+  });
+  assert.match(view.querySelector('[role="status"]')?.textContent ?? "", /Running · 1 \/ 2/);
+  assert.match(view.textContent ?? "", /Mandatory information/);
+  assert.match(view.textContent ?? "", /Inspect public disclosures/);
+  assert.equal(byText<HTMLAnchorElement>(view, "a", "Article 7, Clause 5")?.getAttribute("href"), href);
+});
 
 test("deriveAuditRunState: complete beats paused, paused beats failure, failure beats waiting beats running", () => {
   assert.equal(deriveAuditRunState([READY], true), AUDIT_RUN_STATES.COMPLETE);
@@ -188,12 +216,11 @@ test("a rule waiting for the customer is announced in its own status, not as run
 });
 
 test("a completed audit reports completion and no longer says results are still arriving", () => {
-  const view = mount({ items: [READY], onViewFindings: () => {}, onPreviewLiveOutput: () => {} });
+  const view = mount({ items: [READY], onViewFindings: () => {} });
   assert.ok(byText(view, "h3", "Complete"));
   assert.ok(byText(view, "h3", "Evaluations finished"));
   assert.equal(view.querySelector('[data-slot="audit-run-spinner"]'), null);
-  // Live output preview is for a run in flight, so it is hidden once the run is complete.
-  assert.equal(byText(view, "button", "Preview live output"), null);
+  assert.equal(view.querySelector('[role="tablist"]'), null);
 });
 
 test("Back to findings exists only when the page can open the findings tab", () => {
@@ -203,15 +230,6 @@ test("Back to findings exists only when the page can open the findings tab", () 
   assert.equal(opened, 1);
   const without = mount();
   assert.equal(byText(without, "button", "Back to findings"), null);
-});
-
-test("Preview live output exists only when the page can show it and the run is not complete", () => {
-  let previewed = 0;
-  const withHandler = mount({ onPreviewLiveOutput: () => (previewed += 1) });
-  click(byText(withHandler, "button", "Preview live output"));
-  assert.equal(previewed, 1);
-  const without = mount();
-  assert.equal(byText(without, "button", "Preview live output"), null);
 });
 
 test("no rules means no panel", () => {
@@ -244,4 +262,25 @@ test("run-level extra actions render beside the next-step buttons, even without 
   assert.ok(
     extra.closest("div")?.parentElement?.textContent?.includes("Results appear as each evaluation finishes"),
   );
+});
+
+test("request status distinguishes queue from preparation without inventing rule progress", () => {
+  const pending = { ...RUNNING, progress: RULE_AUDIT_PROGRESS_STATES.QUEUED };
+  const queued = mount({ items: [pending], requestStatus: RULE_AUDIT_STATUSES.QUEUED });
+  assert.ok(byText(queued, "h3", "Waiting to start"));
+  assert.equal(queued.querySelector('[data-slot="audit-run-spinner"]'), null);
+  const preparing = mount({ items: [pending], requestStatus: RULE_AUDIT_STATUSES.RUNNING });
+  assert.ok(byText(preparing, "h3", "Preparing investigation"));
+  assert.match(preparing.textContent ?? "", /Pending/);
+  assert.ok(preparing.querySelector('[data-slot="audit-run-spinner"]'));
+  assert.equal(deriveAuditRunState([pending, RUNNING], false, RULE_AUDIT_STATUSES.RUNNING), AUDIT_RUN_STATES.RUNNING);
+});
+
+test("queued dispatch exposes worker receipt and terminal delivery failures", () => {
+  const pending = { ...RUNNING, progress: RULE_AUDIT_PROGRESS_STATES.QUEUED };
+  const waiting = mount({ items: [pending], requestStatus: RULE_AUDIT_STATUSES.QUEUED, dispatchState: RULE_AUDIT_DISPATCH_STATES.WAITING_FOR_CAPACITY });
+  assert.match(waiting.textContent ?? "", /worker received the request/);
+  const blocked = mount({ items: [pending], requestStatus: RULE_AUDIT_STATUSES.QUEUED, dispatchState: RULE_AUDIT_DISPATCH_STATES.BLOCKED });
+  assert.ok(byText(blocked, "h3", "Unable to start"));
+  assert.equal(blocked.querySelector('[data-slot="audit-run-spinner"]'), null);
 });

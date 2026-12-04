@@ -66,6 +66,18 @@ export function ruleAuditAllowsNewRequest(
     RULE_AUDIT_NEW_REQUEST_ALLOWED_STATUSES as readonly string[]
   ).includes(latestStatus);
 }
+/** Durable transport stage; never a legal verdict or a grant of execution authority. */
+export const RULE_AUDIT_DISPATCH_STATES = {
+  WAITING_FOR_DISPATCH: "WAITING_FOR_DISPATCH",
+  WAITING_FOR_WORKER: "WAITING_FOR_WORKER",
+  WAITING_FOR_CAPACITY: "WAITING_FOR_CAPACITY",
+  STARTING: "STARTING",
+  BLOCKED: "BLOCKED",
+  UNAVAILABLE: "UNAVAILABLE",
+} as const;
+export type RuleAuditDispatchState =
+  (typeof RULE_AUDIT_DISPATCH_STATES)[keyof typeof RULE_AUDIT_DISPATCH_STATES];
+
 export const RULE_AUDIT_PROGRESS_STATES = {
   NOT_SELECTED: "NOT_SELECTED",
   QUEUED: "QUEUED",
@@ -125,6 +137,9 @@ export const ruleAuditCatalogSchema = z.strictObject({
       membership: ruleCatalogMembershipSchema.nullable().default(null),
       concept: z.string().min(1),
       summary: z.string().min(1),
+      // Older catalog responses can omit context while the backend is upgraded.
+      qualifiers: z.array(z.string()).optional(),
+      investigationGoals: z.array(z.string()).optional(),
       legalRequirements: z.array(
         z.strictObject({
           legalRequirementId: z.string().min(1),
@@ -171,6 +186,7 @@ export const ruleAuditRequestViewSchema = z.strictObject({
   requestRevision: z.number().int().positive(),
   scopeMode: z.enum(RULE_AUDIT_SCOPE_MODES),
   status: z.enum(RULE_AUDIT_STATUSES),
+  dispatchState: z.enum(RULE_AUDIT_DISPATCH_STATES).optional(),
   ruleSetVersionId: z.uuid(),
   ruleSetDigest: z.string().min(1),
   repositorySnapshotId: z.string().min(1),

@@ -13,6 +13,7 @@ import type {
 /** Verdict and progress of one rule, as returned by the rule audit catalog or request view. */
 export interface PreviousResultInput {
   progress: RuleAuditProgressState;
+  decisionId?: string | null;
   previousCompliance?: RuleAuditCatalog["rules"][number]["previousCompliance"];
 }
 
@@ -53,13 +54,14 @@ export interface PreviousResultSummary {
   nonCompliant: number;
   needsInformation: number;
   notRequested: number;
+  otherResults?: number;
 }
 
 /**
  * Business purpose: Summarise how many pinned rules are compliant, non-compliant, waiting on the customer or not yet requested, for the dark "Assessment scope" banner (Figma 78) and the selection footer.
  * Business rules:
  * - Counts come only from the rules supplied, which are the complete pinned catalog; rules are never double counted.
- * - A rule "has a compliance result" only when its verdict is COMPLIANT or NON_COMPLIANT.
+ * - Aggregate views may include other accepted decisions in the ready total, without assigning a compliance verdict.
  * Execution flow:
  * 1. Classify each rule with its previous result.
  * 2. Count each class and the rules that carry a verdict.
@@ -70,6 +72,7 @@ export interface PreviousResultSummary {
  */
 export function summarizePreviousResults(
   rules: readonly PreviousResultInput[],
+  { includeOtherResults = false } = {},
 ): PreviousResultSummary {
   const summary: PreviousResultSummary = {
     total: rules.length,
@@ -89,7 +92,11 @@ export function summarizePreviousResults(
       summary.withResult += 1;
     } else if (kind === PREVIOUS_RESULT_KINDS.NEEDS_INFORMATION)
       summary.needsInformation += 1;
-    else summary.notRequested += 1;
+    else if (includeOtherResults && rule.decisionId) {
+      // A current accepted decision can record applicability or uncertainty without a compliance verdict.
+      summary.otherResults = (summary.otherResults ?? 0) + 1;
+      summary.withResult += 1;
+    } else summary.notRequested += 1;
   }
   return summary;
 }

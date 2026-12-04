@@ -39,7 +39,7 @@ def test_exact_registry_replay_does_not_authorize_live(tmp_path, preparation):
     component = Component.PREPARATION_SKILLS if preparation else Component.SKILLS
     candidate = build_component_bundle(baseline, base, (component,), preparation=preparation)
     registry = ResearchRegistry(tmp_path)
-    family = "LEGAL_PREPARATION" if preparation else "ASSESSMENT_ROOT"
+    family = "RULE_SET_PREPARATION" if preparation else "ASSESSMENT_ROOT"
     parent = registry.put_version(ResearchVersion(component=family, base_bundle=base,
                                    resolved_bundle=base, common_pins="a" * 64, guidance=()))
     version = ResearchVersion(component=family, base_bundle=base,

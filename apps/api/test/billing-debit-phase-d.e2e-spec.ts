@@ -46,7 +46,11 @@ import { fileURLToPath } from "node:url";
 import type { INestApplication } from "@nestjs/common";
 import { Test, TestingModule } from "@nestjs/testing";
 import { PrismaPg } from "@prisma/adapter-pg";
-import { PrismaClient, CreditLedgerSource } from "@prisma/client";
+import {
+  LegalSourceLifecycleStatus,
+  PrismaClient,
+  CreditLedgerSource,
+} from "@prisma/client";
 // Why: Platform-sponsored fixtures must use the same canonical actor as production admission.
 // How: Bind the preparation requester to the shared contract value instead of a legacy alias.
 // Invariant: These tests exercise platform sponsorship, not an unfunded customer wallet.
@@ -2416,6 +2420,9 @@ describe("WP8 Phase D: Production Debit, Atomic Commit, Recovery & Rollout Autho
     const legalSource = await prisma.legalSourceVersion.create({
       data: {
         version: `fixture-d6f-${Date.now()}`,
+        // Settlement is pinned to historical preparation content and does not own the draft slot.
+        status: LegalSourceLifecycleStatus.SUPERSEDED,
+        activatedAt: new Date(),
         sourceManifest: {},
       },
     });
@@ -2636,6 +2643,9 @@ describe("WP8 Phase D: Production Debit, Atomic Commit, Recovery & Rollout Autho
     const legalSource = await prisma.legalSourceVersion.create({
       data: {
         version: `fixture-d8-${Date.now()}`,
+        // Settlement is pinned to historical preparation content and does not own the draft slot.
+        status: LegalSourceLifecycleStatus.SUPERSEDED,
+        activatedAt: new Date(),
         sourceManifest: {},
       },
     });
@@ -2734,7 +2744,13 @@ describe("WP8 Phase D: Production Debit, Atomic Commit, Recovery & Rollout Autho
     // Sponsored calls now use the published tariff fixture above.
 
     const source = await prisma.legalSourceVersion.create({
-      data: { version: `fixture-d8b-${Date.now()}`, sourceManifest: {} },
+      data: {
+        version: `fixture-d8b-${Date.now()}`,
+        // Settlement is pinned to historical preparation content and does not own the draft slot.
+        status: LegalSourceLifecycleStatus.SUPERSEDED,
+        activatedAt: new Date(),
+        sourceManifest: {},
+      },
     });
     const prepRun = await prisma.ruleSetPreparationRun.create({
       data: {

@@ -17,6 +17,7 @@ import {
   useLegalLibraryChunkPageQuery,
 } from "@/lib/api/legal-source-queries";
 import { formatAppMessage, resolveAppMessage } from "@/lib/i18n";
+import { legalLibraryVersionLabel } from "@/features/admin/utils/legal-library-version-overview";
 import {
   formatHumanReadableLocator,
   normalizeLegalExcerptForDisplay,
@@ -25,6 +26,8 @@ import { cn } from "@/lib/utils";
 import { LEGAL_SOURCE_ERROR_CODES } from "@lcsp/contracts/legal-source";
 import { LEGAL_LIBRARY_CHUNK_PAGE_SIZES } from "../../config/legal-library.config";
 import { ProvisionSearch } from "../molecules/provision-search";
+
+import { PinnedProvisionContext } from "../molecules/pinned-provision-context";
 
 const t = (key: string) => resolveAppMessage(key as MessageKey);
 
@@ -131,9 +134,6 @@ function LegalDocumentReader({
   const document = isPinnedAssessmentMode
     ? pinnedQuery.data!.document
     : activeDocument!;
-  const sourceName = isPinnedAssessmentMode
-    ? pinnedQuery.data!.sourceName
-    : library.data!.sourceName;
   const sourceVersion = isPinnedAssessmentMode
     ? pinnedQuery.data!.version
     : library.data!.version;
@@ -165,8 +165,9 @@ function LegalDocumentReader({
       </Link>
       <header className="flex flex-col gap-3">
         <p className="text-sm text-muted-foreground">
-          {t("pages.legalLibrary.sourceNameLabel")}: {sourceName} ·{" "}
-          {sourceVersion}
+          {formatAppMessage("pages.legalLibrary.versionEyebrow" as MessageKey, {
+            version: legalLibraryVersionLabel(sourceVersion),
+          })}
         </p>
         <h1 className="text-3xl font-semibold">{document.title}</h1>
         <dl className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
@@ -297,7 +298,12 @@ function LegalDocumentReader({
                   >
                     <CardContent className="flex flex-col gap-4">
                       {/* Rationale ("Why"): Hide redundant Provision/Page range metadata row from reader cards while keeping hierarchy or a safe semantic locator fallback when hierarchy is empty. */}
-                      {Object.values(chunk.hierarchy).some(isDisplayValue) ? (
+                      {isHighlighted && assessmentId ? (
+                        <>
+                          <PinnedProvisionContext assessmentId={assessmentId} documentRowId={documentRowId} locator={chunk.locator} />
+                          <h3 className="font-semibold">{formatHumanReadableLocator(chunk.locator.split("::").at(-1) ?? chunk.locator)}</h3>
+                        </>
+                      ) : Object.values(chunk.hierarchy).some(isDisplayValue) ? (
                         <div>
                           <p className="text-sm text-muted-foreground">
                             {t("pages.legalLibrary.hierarchyLabel")}

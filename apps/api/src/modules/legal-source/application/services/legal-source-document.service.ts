@@ -679,7 +679,7 @@ export class LegalSourceDocumentService {
    *
    * Execution flow:
    * 1. Find the scoped document or reject it.
-   * 2. Count and retrieve chunks ordered by page then identity.
+   * 2. Count and retrieve chunks ordered by page then identity, matching the exact locator when supplied.
    * 3. Return their content/provenance and requested pagination.
    *
    * Failure cases:
@@ -714,7 +714,11 @@ export class LegalSourceDocumentService {
         status: HttpStatus.NOT_FOUND,
       });
     }
-    const where = { legalSourceDocumentId: document.id };
+    // Keep the exact locator constrained to the document that passed the version and access guards.
+    const where = {
+      legalSourceDocumentId: document.id,
+      ...(input.query.locator ? { locator: input.query.locator } : {}),
+    };
     const [total, rows] = await Promise.all([
       this.prisma.legalDocumentChunk.count({ where }),
       this.prisma.legalDocumentChunk.findMany({

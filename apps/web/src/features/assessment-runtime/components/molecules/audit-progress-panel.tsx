@@ -1,6 +1,12 @@
 import type { ReactNode } from "react";
 import { ArrowRightIcon, LoaderCircleIcon, RotateCcwIcon } from "lucide-react";
-import { RULE_AUDIT_PROGRESS_STATES } from "@lcsp/contracts/assessment-domain";
+import {
+  RULE_AUDIT_DISPATCH_STATES,
+  RULE_AUDIT_PROGRESS_STATES,
+  RULE_AUDIT_STATUSES,
+  type RuleAuditDispatchState,
+  type RuleAuditStatus,
+} from "@lcsp/contracts/assessment-domain";
 
 import {
   STATUS_BADGE_TONES,
@@ -28,9 +34,15 @@ import {
 } from "../../utils/audit-run-state";
 import { copy } from "../../utils/conversation-copy";
 
+import { RuleLegalReferences } from "./rule-legal-references";
+import type { LegalReferenceLink } from "../../types/selectable-rule-list.types";
+
 export interface AuditProgressItem {
   assessmentRuleId: string;
   concept: string;
+  legalReferences?: readonly LegalReferenceLink[];
+  qualifiers?: readonly string[];
+  investigationGoals?: readonly string[];
   progress: string;
   decisionId?: string | null;
   /** Verdict the rule held before this run; shown on the left of the Previous result → Current run pair. */
@@ -44,6 +56,18 @@ const RUN_STATE_COPY: Record<
   AuditRunState,
   { title: string; detail: string; nextTitle: string; nextBody: string }
 > = {
+  [AUDIT_RUN_STATES.QUEUED]: {
+    title: "runStateQueued",
+    detail: "runDetailQueued",
+    nextTitle: "nextTitleQueued",
+    nextBody: "nextBodyQueued",
+  },
+  [AUDIT_RUN_STATES.PREPARING]: {
+    title: "runStatePreparing",
+    detail: "runDetailPreparing",
+    nextTitle: "nextTitleRunning",
+    nextBody: "nextBodyRunning",
+  },
   [AUDIT_RUN_STATES.RUNNING]: {
     title: "runStateRunning",
     detail: "runDetailRunning",
@@ -76,6 +100,36 @@ const RUN_STATE_COPY: Record<
   },
 };
 
+const DISPATCH_COPY: Record<
+  RuleAuditDispatchState,
+  { title: string; detail: string }
+> = {
+  [RULE_AUDIT_DISPATCH_STATES.WAITING_FOR_DISPATCH]: {
+    title: "runStateQueued",
+    detail: "dispatchWaiting",
+  },
+  [RULE_AUDIT_DISPATCH_STATES.WAITING_FOR_WORKER]: {
+    title: "runStateQueued",
+    detail: "dispatchWorker",
+  },
+  [RULE_AUDIT_DISPATCH_STATES.WAITING_FOR_CAPACITY]: {
+    title: "runStateQueued",
+    detail: "dispatchCapacity",
+  },
+  [RULE_AUDIT_DISPATCH_STATES.STARTING]: {
+    title: "dispatchStartingTitle",
+    detail: "dispatchStarting",
+  },
+  [RULE_AUDIT_DISPATCH_STATES.BLOCKED]: {
+    title: "dispatchBlockedTitle",
+    detail: "dispatchBlocked",
+  },
+  [RULE_AUDIT_DISPATCH_STATES.UNAVAILABLE]: {
+    title: "runStateQueued",
+    detail: "dispatchUnavailable",
+  },
+};
+
 /** Accent rail colour of a rule card: teal when a result is ready, indigo while the rule is still in flight, danger or warning otherwise. */
 function accentClass(progress: string): string {
   switch (progress) {
@@ -96,51 +150,69 @@ function accentClass(progress: string): string {
  * Business rules:
  * - Progress is shown only from persisted per-rule state; no simulated or estimated progress is ever drawn.
  * - Completed rules (`RESULT_READY`) expose `Review result` immediately without waiting for remaining rules to finish.
- * - Rules still in flight expose `View progress`; failed or interrupted rules expose `Retry` without auto-retrying or discarding completed findings, and retry is disabled while a retry is pending so it cannot be submitted twice.
+ * - Rules still in flight expose `View progress` when a destination is supplied; failed or interrupted rules expose `Retry` without auto-retrying or discarding completed findings, and retry is disabled while a retry is pending so it cannot be submitted twice.
  * - Pausing keeps completed results visible; the Pause / Resume control is supplied by the page header and is not hosted here.
- * - Other rules outside this run keep their existing results.
+ * - The workspace progress tab shows only the current run with its actions. Other rules keep their existing results.
  * Execution flow:
  * 1. Count ready rules and derive the run state (running, paused, waiting, attention, complete) from the per-rule progress.
  * 2. Render the banner with `ready / total`, the state headline and detail, the work indicator and a progress bar.
- * 3. Render one card per rule with its previous result, its current-run status and its action, then the next-step guidance with `Back to findings` and `Preview live output`.
+ * 3. Show next-step guidance above the current run and render each rule with its previous result, current status and available action.
  * Failure cases:
  * - Empty `items` renders nothing.
  * Side effects:
- * - Invokes `onReviewResult(assessmentRuleId)`, `onViewProgress()`, `onRetryRule(assessmentRuleId)`, `onViewFindings()` or `onPreviewLiveOutput()`; otherwise presentational.
+ * - Invokes `onReviewResult(assessmentRuleId)`, `onViewProgress()`, `onRetryRule(assessmentRuleId)`, `onViewFindings()`.
  */
 export function AuditProgressPanel({
   items,
   retrying = false,
   paused = false,
+  requestStatus,
+  dispatchState,
   onReviewResult,
   onViewProgress,
   onRetryRule,
   onViewFindings,
-  onPreviewLiveOutput,
   extraActions,
+  currentRunOnly = false,
 }: {
   items: readonly AuditProgressItem[];
   retrying?: boolean;
   paused?: boolean;
+  requestStatus?: RuleAuditStatus;
+  dispatchState?: RuleAuditDispatchState;
   onReviewResult?: (assessmentRuleId: string) => void;
   onViewProgress?: () => void;
   onRetryRule?: (assessmentRuleId: string) => void;
   onViewFindings?: () => void;
-  onPreviewLiveOutput?: () => void;
   /** Further run-level actions (retry the request, download the partial result) shown beside the next-step buttons. */
   extraActions?: ReactNode;
+  currentRunOnly?: boolean;
 }) {
   if (items.length === 0) return null;
 
   const readyCount = items.filter(
     (item) => item.progress === RULE_AUDIT_PROGRESS_STATES.RESULT_READY,
   ).length;
-  const runState = deriveAuditRunState(items, paused);
-  const stateCopy = RUN_STATE_COPY[runState];
+  const runState = deriveAuditRunState(items, paused, requestStatus);
+  const dispatchCopy =
+    runState === AUDIT_RUN_STATES.QUEUED && dispatchState
+      ? DISPATCH_COPY[dispatchState]
+      : undefined;
+  const blockedDispatch =
+    runState === AUDIT_RUN_STATES.QUEUED &&
+    dispatchState === RULE_AUDIT_DISPATCH_STATES.BLOCKED;
+  const stateCopy = {
+    ...RUN_STATE_COPY[runState],
+    ...dispatchCopy,
+    ...(blockedDispatch
+      ? { nextTitle: "dispatchBlockedTitle", nextBody: "dispatchBlockedNext" }
+      : {}),
+  };
   // The indicator reflects real work only: some rule is still queued or investigating and the run is neither paused nor finished.
   const isWorking =
     runState !== AUDIT_RUN_STATES.PAUSED &&
     runState !== AUDIT_RUN_STATES.COMPLETE &&
+    runState !== AUDIT_RUN_STATES.QUEUED &&
     items.some(
       (item) =>
         item.progress === RULE_AUDIT_PROGRESS_STATES.QUEUED ||
@@ -149,6 +221,152 @@ export function AuditProgressPanel({
   const message = (key: string) =>
     resolveAppMessage(`${SELECTED_AUDIT}${key}` as MessageKey);
 
+  const currentRun = (
+    <div className="rounded-xl border border-border bg-card p-4 shadow-md">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h3 className="text-lg font-semibold text-foreground">
+          {message("currentRunTitle")}
+        </h3>
+        {currentRunOnly ? (
+          <p className="text-sm text-muted-foreground" role="status">
+            {message(stateCopy.title)} · {readyCount} / {items.length}
+          </p>
+        ) : null}
+        {/* The workspace has a single run section, so its controls live here. */}
+        {currentRunOnly && extraActions ? (
+          <div className="flex flex-wrap items-center gap-2">
+            {extraActions}
+          </div>
+        ) : null}
+      </div>
+      <ul className="mt-3 grid gap-4 md:grid-cols-2">
+        {items.map((item) => {
+          const progress = item.progress as RuleAuditProgressState;
+          const isReady = progress === RULE_AUDIT_PROGRESS_STATES.RESULT_READY;
+          const isFailed =
+            progress === RULE_AUDIT_PROGRESS_STATES.FAILED ||
+            progress === RULE_AUDIT_PROGRESS_STATES.INTERRUPTED;
+          // While the assessment is paused, work that was queued or investigating is stopped, so it is labelled Paused rather than Running.
+          const isStopped =
+            paused &&
+            (progress === RULE_AUDIT_PROGRESS_STATES.QUEUED ||
+              progress === RULE_AUDIT_PROGRESS_STATES.INVESTIGATING);
+          const runBadge = RUN_STATUS_BADGES[progress];
+          const pendingRule =
+            progress === RULE_AUDIT_PROGRESS_STATES.QUEUED &&
+            requestStatus === RULE_AUDIT_STATUSES.RUNNING;
+
+          return (
+            <li
+              key={item.assessmentRuleId}
+              className={cn(
+                "relative flex min-w-0 flex-col gap-4 rounded-xl border p-4 pl-5",
+                isReady
+                  ? "border-brand/25 bg-brand-mint/40"
+                  : "border-status-info-border bg-status-info-bg/60",
+              )}
+            >
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "absolute top-4 left-0 h-8 w-0.75 rounded-xs",
+                  accentClass(item.progress),
+                )}
+              />
+              <p className="text-lg leading-snug font-semibold wrap-break-word text-foreground">
+                {item.concept}
+              </p>
+              {/* Context is available before the first result so the user can inspect what is being assessed. */}
+              <dl className="space-y-2 text-sm">
+                <div>
+                  <dt className="font-medium">{message("colReference")}</dt>
+                  <dd><RuleLegalReferences references={item.legalReferences} fallback="—" /></dd>
+                </div>
+                {(["qualifiers", "investigationGoals"] as const).map((key) => (
+                  <div key={key}>
+                    <dt className="font-medium">{message(key)}</dt>
+                    <dd>{item[key]?.length ? (
+                      <ul className="list-disc space-y-1 pl-5">
+                        {item[key].map((value, index) => <li key={index}>{value}</li>)}
+                      </ul>
+                    ) : "—"}</dd>
+                  </div>
+                ))}
+              </dl>
+              <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1 text-xs font-medium text-muted-foreground">
+                <span>{message("priorResult")}</span>
+                <span aria-hidden="true" />
+                <span>{message("currentRunLabel")}</span>
+                <StatusBadge
+                  tone={PREVIOUS_RESULT_TONES[item.previousResult]}
+                  className="w-fit"
+                >
+                  {message(PREVIOUS_RESULT_LABEL_KEYS[item.previousResult])}
+                </StatusBadge>
+                <ArrowRightIcon
+                  className="size-5 text-muted-foreground"
+                  aria-hidden="true"
+                />
+                <StatusBadge
+                  tone={
+                    isStopped
+                      ? STATUS_BADGE_TONES.warning
+                      : pendingRule
+                        ? STATUS_BADGE_TONES.muted
+                        : runBadge.tone
+                  }
+                  className="w-fit"
+                >
+                  {isStopped
+                    ? copy("state.PAUSED")
+                    : message(
+                        pendingRule
+                          ? "runStatusPendingInvestigation"
+                          : runBadge.labelKey,
+                      )}
+                </StatusBadge>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
+                {isReady && item.decisionId && onReviewResult ? (
+                  <Button
+                    type="button"
+                    onClick={() => onReviewResult(item.assessmentRuleId)}
+                  >
+                    {message("reviewResult")}
+                  </Button>
+                ) : isFailed && onRetryRule ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={retrying}
+                    onClick={() => onRetryRule(item.assessmentRuleId)}
+                  >
+                    <RotateCcwIcon
+                      className="mr-1.5 size-3.5"
+                      aria-hidden="true"
+                    />
+                    {copy("ruleAudit.retry")}
+                  </Button>
+                ) : !isReady && onViewProgress ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={onViewProgress}
+                  >
+                    {message("viewProgress")}
+                  </Button>
+                ) : null}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="mt-3 text-sm text-muted-foreground">
+        {message("otherRulesRetained")}
+      </p>
+    </div>
+  );
+
   return (
     <section
       aria-label={message("progressTitle")}
@@ -156,178 +374,76 @@ export function AuditProgressPanel({
       data-component="AuditProgressPanel"
       data-run-state={runState}
     >
-      <div className="rounded-2xl bg-linear-to-r from-bento-from to-bento-to p-5 text-bento-foreground shadow-md">
-        <div className="relative flex flex-wrap items-start gap-x-16 gap-y-4 pr-12">
-          <div className="min-w-40 shrink-0">
-            <p className="text-4xl leading-tight font-semibold text-bento-heading">
-              {readyCount.toLocaleString(appLocale)} /{" "}
-              {items.length.toLocaleString(appLocale)}
-            </p>
-            <p className="text-sm">{message("resultsReadyLabel")}</p>
-          </div>
-          <div className="min-w-0 flex-1 basis-64 space-y-1">
-            <h3 className="text-xl font-semibold text-bento-foreground">
-              {message(stateCopy.title)}
-            </h3>
-            <p className="text-sm">{message(stateCopy.detail)}</p>
-          </div>
-          {isWorking ? (
-            <LoaderCircleIcon
-              data-slot="audit-run-spinner"
-              className="absolute top-0 right-0 size-9 animate-spin text-bento-accent motion-reduce:animate-none"
-              aria-hidden="true"
-            />
-          ) : null}
-        </div>
-        <div
-          role="progressbar"
-          aria-label={message("progressTitle")}
-          aria-valuemin={0}
-          aria-valuemax={items.length}
-          aria-valuenow={readyCount}
-          aria-valuetext={message("resultsReadySummary")
-            .replace("{ready}", readyCount.toLocaleString(appLocale))
-            .replace("{total}", items.length.toLocaleString(appLocale))}
-          className="mt-5 h-2.5 overflow-hidden rounded-full bg-bento-border"
-        >
-          <div
-            className="h-full rounded-full bg-bento-accent transition-[width] motion-reduce:transition-none"
-            style={{ width: `${(readyCount / items.length) * 100}%` }}
-          />
-        </div>
-      </div>
-
-      <div className="rounded-xl border border-border bg-card p-4 shadow-md">
-        <h3 className="text-lg font-semibold text-foreground">
-          {message("currentRunTitle")}
-        </h3>
-        <ul className="mt-3 grid gap-4 md:grid-cols-2">
-          {items.map((item) => {
-            const progress = item.progress as RuleAuditProgressState;
-            const isReady =
-              progress === RULE_AUDIT_PROGRESS_STATES.RESULT_READY;
-            const isFailed =
-              progress === RULE_AUDIT_PROGRESS_STATES.FAILED ||
-              progress === RULE_AUDIT_PROGRESS_STATES.INTERRUPTED;
-            // While the assessment is paused, work that was queued or investigating is stopped, so it is labelled Paused rather than Running.
-            const isStopped =
-              paused &&
-              (progress === RULE_AUDIT_PROGRESS_STATES.QUEUED ||
-                progress === RULE_AUDIT_PROGRESS_STATES.INVESTIGATING);
-            const runBadge = RUN_STATUS_BADGES[progress];
-
-            return (
-              <li
-                key={item.assessmentRuleId}
-                className={cn(
-                  "relative flex min-w-0 flex-col gap-4 rounded-xl border p-4 pl-5",
-                  isReady
-                    ? "border-brand/25 bg-brand-mint/40"
-                    : "border-status-info-border bg-status-info-bg/60",
-                )}
-              >
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    "absolute top-4 left-0 h-8 w-0.75 rounded-xs",
-                    accentClass(item.progress),
-                  )}
-                />
-                <p className="text-lg leading-snug font-semibold wrap-break-word text-foreground">
-                  {item.concept}
+      {!currentRunOnly ? (
+        <>
+          <div className="rounded-2xl bg-linear-to-r from-bento-from to-bento-to p-5 text-bento-foreground shadow-md">
+            <div className="relative flex flex-wrap items-start gap-x-16 gap-y-4 pr-12">
+              <div className="min-w-40 shrink-0">
+                <p className="text-4xl leading-tight font-semibold text-bento-heading">
+                  {readyCount.toLocaleString(appLocale)} /{" "}
+                  {items.length.toLocaleString(appLocale)}
                 </p>
-                <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1 text-xs font-medium text-muted-foreground">
-                  <span>{message("priorResult")}</span>
-                  <span aria-hidden="true" />
-                  <span>{message("currentRunLabel")}</span>
-                  <StatusBadge
-                    tone={PREVIOUS_RESULT_TONES[item.previousResult]}
-                    className="w-fit"
-                  >
-                    {message(PREVIOUS_RESULT_LABEL_KEYS[item.previousResult])}
-                  </StatusBadge>
-                  <ArrowRightIcon
-                    className="size-5 text-muted-foreground"
-                    aria-hidden="true"
-                  />
-                  <StatusBadge
-                    tone={
-                      isStopped ? STATUS_BADGE_TONES.warning : runBadge.tone
-                    }
-                    className="w-fit"
-                  >
-                    {isStopped
-                      ? copy("state.PAUSED")
-                      : message(runBadge.labelKey)}
-                  </StatusBadge>
-                </div>
-                <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
-                  {isReady && item.decisionId && onReviewResult ? (
-                    <Button
-                      type="button"
-                      onClick={() => onReviewResult(item.assessmentRuleId)}
-                    >
-                      {message("reviewResult")}
-                    </Button>
-                  ) : isFailed && onRetryRule ? (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      disabled={retrying}
-                      onClick={() => onRetryRule(item.assessmentRuleId)}
-                    >
-                      <RotateCcwIcon
-                        className="mr-1.5 size-3.5"
-                        aria-hidden="true"
-                      />
-                      {copy("ruleAudit.retry")}
-                    </Button>
-                  ) : !isReady && onViewProgress ? (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={onViewProgress}
-                    >
-                      {message("viewProgress")}
-                    </Button>
-                  ) : null}
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-        <p className="mt-3 text-sm text-muted-foreground">
-          {message("otherRulesRetained")}
-        </p>
-      </div>
-
-      <div className="space-y-2 rounded-2xl border border-border bg-brand-mint/50 p-5">
-        <h3 className="text-lg font-semibold text-foreground">
-          {message(stateCopy.nextTitle)}
-        </h3>
-        <p className="text-sm text-muted-foreground">
-          {message(stateCopy.nextBody)}
-        </p>
-        {onViewFindings || onPreviewLiveOutput || extraActions ? (
-          <div className="flex flex-wrap items-center gap-3 pt-2">
-            {onViewFindings ? (
-              <Button type="button" variant="outline" onClick={onViewFindings}>
-                {message("backToFindings")}
-              </Button>
-            ) : null}
-            {onPreviewLiveOutput && runState !== AUDIT_RUN_STATES.COMPLETE ? (
-              <Button
-                type="button"
-                variant="outline"
-                onClick={onPreviewLiveOutput}
-              >
-                {message("previewLiveOutput")}
-              </Button>
-            ) : null}
-            {extraActions}
+                <p className="text-sm">{message("resultsReadyLabel")}</p>
+              </div>
+              <div className="min-w-0 flex-1 basis-64 space-y-1">
+                <h3 className="text-xl font-semibold text-bento-foreground">
+                  {message(stateCopy.title)}
+                </h3>
+                <p className="text-sm">{message(stateCopy.detail)}</p>
+              </div>
+              {isWorking ? (
+                <LoaderCircleIcon
+                  data-slot="audit-run-spinner"
+                  className="absolute top-0 right-0 size-9 animate-spin text-bento-accent motion-reduce:animate-none"
+                  aria-hidden="true"
+                />
+              ) : null}
+            </div>
+            <div
+              role="progressbar"
+              aria-label={message("progressTitle")}
+              aria-valuemin={0}
+              aria-valuemax={items.length}
+              aria-valuenow={readyCount}
+              aria-valuetext={message("resultsReadySummary")
+                .replace("{ready}", readyCount.toLocaleString(appLocale))
+                .replace("{total}", items.length.toLocaleString(appLocale))}
+              className="mt-5 h-2.5 overflow-hidden rounded-full bg-bento-border"
+            >
+              <div
+                className="h-full rounded-full bg-bento-accent transition-[width] motion-reduce:transition-none"
+                style={{ width: `${(readyCount / items.length) * 100}%` }}
+              />
+            </div>
           </div>
-        ) : null}
-      </div>
+
+          <div className="space-y-2 rounded-2xl border border-border bg-brand-mint/50 p-5">
+            <h3 className="text-lg font-semibold text-foreground">
+              {message(stateCopy.nextTitle)}
+            </h3>
+            <p className="text-sm text-muted-foreground">
+              {message(stateCopy.nextBody)}
+            </p>
+            {onViewFindings || extraActions ? (
+              <div className="flex flex-wrap items-center gap-3 pt-2">
+                {onViewFindings ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={onViewFindings}
+                  >
+                    {message("backToFindings")}
+                  </Button>
+                ) : null}
+                {extraActions}
+              </div>
+            ) : null}
+          </div>
+        </>
+      ) : null}
+
+      {/* Always keep the persisted rule cards visible. */}
+      {currentRun}
     </section>
   );
 }

@@ -53,9 +53,17 @@ test("agent runtime disables LangSmith control-plane env unless explicitly enabl
   assert.match(source, /LANGCHAIN_TRACING_V2 = "false"/u);
 });
 
-test("agent runtime sets explicit local LangGraph concurrency", () => {
+test("local dev starts the capacity-aware runtime and its bridge together", () => {
+  const target = source.slice(source.indexOf("  agent_runtime: {"), source.indexOf("  docker_worker_build: {"));
+  assert.match(target, /entrypoint\.py/u);
+  assert.match(target, /LCSP_AGENT_RUNTIME_MODE: "production"/u);
+  assert.match(target, /LCSP_AGENT_RUNTIME_ROLE: "combined"/u);
+  assert.match(target, /LCSP_AGENT_RUNTIME_HOST: "127\.0\.0\.1"/u);
+  assert.match(source, /dev: \["api", "web", "agent_runtime", "phoenix"\]/u);
+});
+
+test("agent runtime sets explicit local runtime concurrency", () => {
   assert.match(source, /LCSP_AGENT_RUNTIME_JOBS_PER_WORKER/u);
-  assert.match(source, /--n-jobs-per-worker/u);
   assert.match(source, /resolvePositiveInteger/u);
   // A second broker slot must have a matching local LangGraph slot by default.
   assert.match(
@@ -64,9 +72,9 @@ test("agent runtime sets explicit local LangGraph concurrency", () => {
   );
 });
 
-test("the full dev scope leaves heap headroom for Nest watch and runtime", () => {
+test("the full dev scope reserves headroom for one Root alongside the dev services", () => {
   const memoryLimits = /const devMemoryLimits = \{([^}]+)\}/u.exec(source)?.[1];
-  assert.match(memoryLimits ?? "", /\bdev: "4608M"/u);
+  assert.match(memoryLimits ?? "", /\bdev: "8G"/u);
 });
 
 test("local native runs and recovery start only after Nest accepts callbacks", () => {

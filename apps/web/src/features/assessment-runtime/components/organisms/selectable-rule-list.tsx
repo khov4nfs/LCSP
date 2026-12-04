@@ -35,6 +35,8 @@ import type {
 } from "../../types/selectable-rule-list.types";
 import { EvidenceCountText } from "../molecules/evidence-count-text";
 
+import { RuleLegalReferences } from "../molecules/rule-legal-references";
+
 const SELECTED_AUDIT = "pages.assessmentWorkspace.selectedAudit.";
 
 /**
@@ -56,12 +58,14 @@ export function SelectableRuleList({
   rules,
   groups,
   selectedIds,
+  selectionDisabled = false,
   onToggleRule,
   className,
 }: {
   rules: readonly SelectableRuleItem[];
   groups?: readonly SelectableRuleGroup[];
   selectedIds: readonly string[];
+  selectionDisabled?: boolean;
   onToggleRule: (assessmentRuleId: string) => void;
   className?: string;
 }) {
@@ -150,12 +154,13 @@ export function SelectableRuleList({
                 >
                   <DataTableCell className="px-3 font-medium sm:px-4">
                     <label
-                      title={rule.summary}
                       className="flex cursor-pointer items-center gap-3 text-foreground"
                     >
                       <Checkbox
                         aria-label={`${rule.concept} (${rule.assessmentRuleId})`}
                         checked={selected}
+                        // A persisted run can be inspected without editing its scope.
+                        disabled={selectionDisabled}
                         onCheckedChange={() =>
                           onToggleRule(rule.assessmentRuleId)
                         }
@@ -163,13 +168,6 @@ export function SelectableRuleList({
                       <span className="min-w-0">
                         <span className="block max-w-36 truncate sm:max-w-none">
                           {rule.concept}
-                        </span>
-                        {/* Below sm the reference column is folded under the title so the status stays on screen. */}
-                        <span
-                          title={rule.legalReference}
-                          className="block max-w-36 truncate text-xs font-normal text-muted-foreground sm:hidden"
-                        >
-                          {rule.legalReference}
                         </span>
                       </span>
                       {rule.summary || rule.context ? (
@@ -180,17 +178,16 @@ export function SelectableRuleList({
                         </span>
                       ) : null}
                     </label>
+                    {/* Keep mobile links outside the checkbox label so navigation never toggles selection. */}
+                    <div className="mt-1 pl-7 text-xs font-normal text-muted-foreground sm:hidden">
+                      <RuleLegalReferences references={rule.legalReferences} fallback={rule.legalReference} />
+                    </div>
                   </DataTableCell>
                   <DataTableCell
                     tone={DATA_TABLE_CELL_TONES.muted}
                     className="hidden sm:table-cell"
                   >
-                    <span
-                      title={rule.legalReference}
-                      className="block max-w-72 truncate"
-                    >
-                      {rule.legalReference}
-                    </span>
+                    <RuleLegalReferences references={rule.legalReferences} fallback={rule.legalReference} />
                   </DataTableCell>
                   <DataTableCell className="px-3 sm:px-4">
                     <StatusBadge
@@ -206,7 +203,10 @@ export function SelectableRuleList({
                     rule.evidenceCount === null ? (
                       <span className="text-muted-foreground">—</span>
                     ) : (
-                      <EvidenceCountText evidenceCount={rule.evidenceCount} />
+                      // Zero references can accompany a final result without any outstanding customer request.
+                      rule.evidenceCount === 0
+                        ? resolveAppMessage("pages.assessmentWorkspace.selectedAudit.noRepositoryEvidence")
+                        : <EvidenceCountText evidenceCount={rule.evidenceCount} />
                     )}
                   </DataTableCell>
                 </DataTableRow>

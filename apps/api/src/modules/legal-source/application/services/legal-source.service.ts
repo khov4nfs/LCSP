@@ -51,6 +51,7 @@ import type {
 } from "../contracts/legal-source.contract.js";
 
 import { LegalSourceAuthorityService } from "./legal-source-authority.service.js";
+import { isDraftCreationRace } from "./legal-library-draft-constraint.js";
 
 const SAFE_MANIFEST_REF = /^[a-z][a-z0-9-]{0,63}:[A-Za-z0-9._:-]{1,180}$/;
 const LEGAL_SOURCE_ACTIVATION_SERVICE = "legal-source-activation-service";
@@ -69,6 +70,21 @@ export class LegalSourceService {
     private readonly authority: LegalSourceAuthorityService = new LegalSourceAuthorityService(),
   ) {}
 
+  /**
+   * Business purpose: Persist a worker-validated corpus as the library's open draft.
+   * Business rules:
+   * - Persist only structurally eligible legal chunks from a mechanically trusted source.
+   * - A matching empty draft can be hydrated; a different open draft belongs to its existing authoring flow.
+   * Execution flow:
+   * 1. Validate the proposed corpus and return the current active version when the contents match.
+   * 2. Check whether the requested version can be created or hydrated.
+   * 3. Write the version, documents, and chunks as one transaction.
+   * Failure cases:
+   * - Invalid source input returns 422. A used version label or the occupied draft slot returns the canonical ingest conflict.
+   * - A persistence failure rolls back the entire draft write.
+   * Side effects:
+   * - Writes a complete draft corpus and its ingestion provenance. A no-change replay performs no writes.
+   */
   async ingestDraft(input: IngestLegalSourceRequest) {
     const selectedInput = this.selectDatabaseLegalChunks(input);
     this.validateIngest(selectedInput);
@@ -127,39 +143,53 @@ export class LegalSourceService {
       changeSet,
     };
 
-    return this.prisma.$transaction(async (tx) => {
-      const legalSource = canHydratePreparation
-        ? await tx.legalSourceVersion.update({
-            where: { id: existing.id },
-            data: { sourceManifest: enrichedManifest },
-          })
-        : await tx.legalSourceVersion.create({
-            data: {
-              version: selectedInput.version,
-              sourceManifest: enrichedManifest,
-              status: toPrismaLegalSourceLifecycleStatus(
-                LEGAL_SOURCE_LIFECYCLE_STATUSES.draft,
-              ),
-            },
-          });
+    return this.prisma
+      .$transaction(async (tx) => {
+        const legalSource = canHydratePreparation
+          ? await tx.legalSourceVersion.update({
+              where: { id: existing.id },
+              data: { sourceManifest: enrichedManifest },
+            })
+          : await tx.legalSourceVersion.create({
+              data: {
+                version: selectedInput.version,
+                sourceManifest: enrichedManifest,
+                status: toPrismaLegalSourceLifecycleStatus(
+                  LEGAL_SOURCE_LIFECYCLE_STATUSES.draft,
+                ),
+              },
+            });
 
-      for (const document of selectedInput.documents) {
-        await this.createDocument(tx, legalSource.id, document);
-      }
+        for (const document of selectedInput.documents) {
+          await this.createDocument(tx, legalSource.id, document);
+        }
 
-      return {
-        id: legalSource.id,
-        version: legalSource.version,
-        status: LEGAL_SOURCE_LIFECYCLE_STATUSES.draft,
-        documentCount: selectedInput.documents.length,
-        chunkCount: selectedInput.documents.reduce(
-          (count, document) => count + document.chunks.length,
-          0,
-        ),
-        noChanges: false,
-        changeSet,
-      };
-    });
+        return {
+          id: legalSource.id,
+          version: legalSource.version,
+          status: LEGAL_SOURCE_LIFECYCLE_STATUSES.draft,
+          documentCount: selectedInput.documents.length,
+          chunkCount: selectedInput.documents.reduce(
+            (count, document) => count + document.chunks.length,
+            0,
+          ),
+          noChanges: false,
+          changeSet,
+        };
+      })
+      .catch((error: unknown) => {
+        // The database arbitrates draft creation across worker ingestion and the admin flow.
+        // Translate only version-owned uniqueness errors after the failed write has rolled back.
+        if (!isDraftCreationRace(error)) throw error;
+        throw problemException(
+          LEGAL_SOURCE_ERROR_CODES.legalSourceIngestInvalid,
+          "legal-source-ingest",
+          {
+            status: HttpStatus.CONFLICT,
+            meta: { version: selectedInput.version },
+          },
+        );
+      });
   }
 
   /**

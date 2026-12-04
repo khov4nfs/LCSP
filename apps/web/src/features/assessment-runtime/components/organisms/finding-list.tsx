@@ -26,6 +26,7 @@ import { FindingNavigatorRow } from "../molecules/finding-navigator-row";
 import { FindingDetailPanel } from "./finding-detail-panel";
 
 /** Outcome key used for a decision whose compliance is missing or not one of the recorded outcomes. */
+const NOT_APPLICABLE = RULE_DECISION_APPLICABILITIES.NOT_APPLICABLE;
 const UNDETERMINED = "UNDETERMINED";
 
 /**
@@ -65,10 +66,10 @@ export function RuleOutputMessage({
  * - Shows missing evidence distinctly on each row when there are no evidence references.
  * - Shows a "shown of total" count only when some decisions are hidden because they are not applicable.
  * Execution flow:
- * 1. Filter `turns` to `APPLICABLE` rules, then by the search text and outcome.
+ * 1. Filter current findings by search text and recorded outcome, including applicability decisions.
  * 2. Track the selected finding (optionally preselected by `initialRuleId`) and render the navigator beside `RuleOutputMessage`, or beside the caller's own detail (Source & evidence).
  * Failure cases:
- * - Empty applicable findings renders a clean `Empty` state; a filter without a match renders an empty list while the detail keeps the last valid finding.
+ * - Empty findings renders a clean `Empty` state; a filter without a match renders an empty list while the detail keeps the last valid finding.
  * Side effects:
  * - Local selection and filter state only; reads the cached rule catalog.
  */
@@ -82,17 +83,12 @@ export function FindingList({
   /** Detail card shown beside the navigator; defaults to the finding result detail (Figma 78), Source & evidence passes its own (Figma 22). */
   renderDetail?: (turn: DecisionTurn) => ReactNode;
 }) {
-  const applicableTurns = turns.filter(
-    (turn) =>
-      turn.record.decision.applicability ===
-      RULE_DECISION_APPLICABILITIES.APPLICABLE,
-  );
   const [selectedRuleId, setSelectedRuleId] = useState<string | null>(
     initialRuleId ?? null,
   );
   const [search, setSearch] = useState("");
   const [outcome, setOutcome] = useState(RULE_FILTER_ALL);
-  const assessmentId = applicableTurns[0]?.record.assessmentId ?? "";
+  const assessmentId = turns[0]?.record.assessmentId ?? "";
   const catalog = useRuleAuditCatalogQuery(assessmentId);
   const referenceByRule = useMemo(
     () =>
@@ -105,7 +101,7 @@ export function FindingList({
     [catalog.data],
   );
 
-  if (applicableTurns.length === 0) {
+  if (turns.length === 0) {
     return (
       <Empty className="rounded-xl border border-border bg-card p-8">
         <EmptyHeader>
@@ -122,6 +118,7 @@ export function FindingList({
 
   /** Only a recorded outcome is shown as one; anything else is reported as undetermined. */
   const outcomeOf = (turn: DecisionTurn): string =>
+    turn.record.decision.applicability === NOT_APPLICABLE ? NOT_APPLICABLE :
     turn.record.decision.compliance &&
     COMPLIANCE_OUTCOME_TONES[turn.record.decision.compliance]
       ? turn.record.decision.compliance
@@ -131,7 +128,7 @@ export function FindingList({
     turn.concept?.trim() ||
     resolveAppMessage("pages.assessmentConversation.decision.missingRuleTitle");
   const term = search.trim().toLocaleLowerCase();
-  const visibleTurns = applicableTurns.filter((turn) => {
+  const visibleTurns = turns.filter((turn) => {
     if (outcome !== RULE_FILTER_ALL && outcomeOf(turn) !== outcome)
       return false;
     if (!term) return true;
@@ -140,15 +137,15 @@ export function FindingList({
       referenceByRule.get(turn.record.assessmentRuleId) ?? "",
     ].some((value) => value.toLocaleLowerCase().includes(term));
   });
-  const outcomeOptions = [...new Set(applicableTurns.map(outcomeOf))].map(
+  const outcomeOptions = [...new Set(turns.map(outcomeOf))].map(
     (value) => ({ value, label: copy(`decision.outcomes.${value}`) }),
   );
   const activeTurn =
-    applicableTurns.find(
+    turns.find(
       (turn) => turn.record.assessmentRuleId === selectedRuleId,
     ) ??
     visibleTurns[0] ??
-    applicableTurns[0];
+    turns[0];
 
   return (
     <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,394px)_minmax(0,1fr)]">
@@ -217,7 +214,7 @@ export function FindingList({
         >
           {formatAppMessage("pages.assessmentWorkspace.findings.shownOfTotal", {
             shown: visibleTurns.length.toLocaleString(appLocale),
-            total: applicableTurns.length.toLocaleString(appLocale),
+            total: turns.length.toLocaleString(appLocale),
           })}
         </p>
       </section>

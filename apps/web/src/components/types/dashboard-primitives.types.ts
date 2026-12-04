@@ -54,6 +54,8 @@ export type NextMetricCardProps = {
   value: string | number;
   context: string;
   variant?: NextMetricVariant;
+  /** Align with analytics cards while retaining the selected status colors. */
+  stacked?: boolean;
   href?: string;
   onAction?: () => void;
   ariaLabel?: string;

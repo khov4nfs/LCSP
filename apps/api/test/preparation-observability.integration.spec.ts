@@ -77,6 +77,9 @@ const url = process.env.LCSP_TEST_LOCALIZATION_DATABASE_URL;
       const source = await first.legalSourceVersion.create({
         data: {
           version: `observability-fixture-${randomUUID()}`,
+          // Persisted journal replay reads historical corpus pins and leaves the draft slot free.
+          status: LegalSourceLifecycleStatus.SUPERSEDED,
+          activatedAt: new Date(),
           sourceManifest: {},
         },
       });

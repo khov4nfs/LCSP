@@ -73,18 +73,12 @@ type Seed = {
   expectedReferences?: number;
 };
 async function seed(input: Seed) {
-  // Same Prisma fixture pattern as review-frontier-bridge; preserve source bytes and hashes.
-  const source = await db.legalSource.create({
-    data: {
-      slug: "fbd-eval-" + randomUUID(),
-      name: "Phase 5 isolated evaluation",
-    },
-  });
+  // Imported diagnostic snapshots are historical and preserve the operational draft slot.
   const version = await db.legalSourceVersion.create({
     data: {
-      legalSourceId: source.id,
       version: "fbd-eval-" + randomUUID(),
-      status: LegalSourceLifecycleStatus.DRAFT,
+      status: LegalSourceLifecycleStatus.SUPERSEDED,
+      activatedAt: new Date(),
       sourceManifest: {
         purpose: "claim-discovery-diagnostic",
         exportedVersion: "c5579ca5-748a-499d-b5d1-327f9e39ef17",

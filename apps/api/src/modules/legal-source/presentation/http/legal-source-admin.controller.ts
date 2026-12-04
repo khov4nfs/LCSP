@@ -22,26 +22,19 @@ import type { Response } from "express";
 import type { z } from "zod";
 import { AUTH_USER_ROLES } from "@lcsp/contracts/auth";
 import {
-  createLegalSourceRequestSchema,
   createLegalSourceVersionRequestSchema,
   importLegalSourceDocumentRequestSchema,
   LEGAL_SOURCE_MANAGEMENT_ERROR_CODES as Errors,
   legalSourceChunkQuerySchema,
-  updateLegalSourceRequestSchema,
   updateLegalSourceDocumentEffectSchema,
   updateLegalSourceDocumentCorpusRoleSchema,
   type UpdateLegalSourceDocumentCorpusRole,
   uploadLegalSourceDocumentMetadataSchema,
-  type CreateLegalSourceRequest,
   type CreateLegalSourceVersionRequest,
   type ImportLegalSourceDocumentRequest,
   type LegalSourceChunkQuery,
-  type UpdateLegalSourceRequest,
   type UpdateLegalSourceDocumentEffect,
   type UploadLegalSourceDocumentMetadata,
-  deleteLegalSourceRequestSchema,
-  type DeleteLegalSourceRequest,
-  legalSourceDeletionImpactResponseSchema,
 } from "@lcsp/contracts/legal-source";
 
 import type { AuthenticatedRequest } from "../../../../platform/rbac/interfaces/authenticated-request.interface.js";
@@ -52,7 +45,6 @@ import { RequireRoles } from "../../../../platform/rbac/decorators/require-roles
 import { RbacGuard } from "../../../../platform/rbac/rbac.guard.js";
 import { LegalSourceDocumentService } from "../../application/services/legal-source-document.service.js";
 import { LegalSourceManagementService } from "../../application/services/legal-source-management.service.js";
-import { LegalSourceDeletionService } from "../../application/services/legal-source-deletion.service.js";
 
 const validated = (schema: z.ZodTypeAny) =>
   new ZodValidationPipe(
@@ -63,9 +55,9 @@ const validated = (schema: z.ZodTypeAny) =>
 const uuid = () => new ParseUUIDPipe();
 
 /**
- * Administration of Legal Sources: the parent a family of immutable versions hangs from, the
- * documents of a draft version, and the explicit activation. Controllers only transport; every
- * rule (immutability, SSRF guard, ingestion states) lives in the services.
+ * Administration of the single legal library: its versions, the documents of a draft version, and
+ * the explicit activation. Controllers only transport; every rule (immutability, SSRF guard,
+ * ingestion states) lives in the services.
  */
 @Controller("admin")
 @UseGuards(RbacGuard)
@@ -74,103 +66,27 @@ export class LegalSourceAdminController {
   constructor(
     private readonly management: LegalSourceManagementService,
     private readonly documents: LegalSourceDocumentService,
-    private readonly deletion: LegalSourceDeletionService,
   ) {}
 
   private correlation(req: AuthenticatedRequest): string {
     return req.correlationId || randomUUID();
   }
 
-  @Get("legal-sources")
-  list() {
-    return this.management.listSources().then(resultEnvelope);
+  // Declared before the `:versionId` routes so the collection path is never read as an identifier.
+  @Get("legal-source-versions")
+  listVersions() {
+    return this.management.listVersions().then(resultEnvelope);
   }
 
-  @Post("legal-sources")
+  @Post("legal-source-versions")
   @HttpCode(HttpStatus.CREATED)
-  create(
-    @Body(validated(createLegalSourceRequestSchema))
-    request: CreateLegalSourceRequest,
-    @Req() req: AuthenticatedRequest,
-  ) {
-    return this.management
-      .createSource({
-        actorId: req.rbacContext.userId,
-        correlationId: this.correlation(req),
-        request,
-      })
-      .then(resultEnvelope);
-  }
-
-  @Get("legal-sources/:sourceId")
-  detail(
-    @Param("sourceId", uuid()) sourceId: string,
-    @Req() req: AuthenticatedRequest,
-  ) {
-    return this.management
-      .getSource(sourceId, this.correlation(req))
-      .then(resultEnvelope);
-  }
-
-  @Get("legal-sources/:sourceId/deletion-impact")
-  async deletionImpact(
-    @Param("sourceId", uuid()) sourceId: string,
-    @Req() req: AuthenticatedRequest,
-  ) {
-    const impact = await this.deletion.getImpact(
-      sourceId,
-      this.correlation(req),
-    );
-    return resultEnvelope(
-      legalSourceDeletionImpactResponseSchema.parse(impact),
-    );
-  }
-
-  @Delete("legal-sources/:sourceId")
-  async deleteSource(
-    @Param("sourceId", uuid()) sourceId: string,
-    @Body(validated(deleteLegalSourceRequestSchema))
-    request: DeleteLegalSourceRequest,
-    @Req() req: AuthenticatedRequest,
-  ) {
-    return this.deletion
-      .deleteSource({
-        sourceId,
-        actorId: req.rbacContext.userId,
-        correlationId: this.correlation(req),
-        request,
-      })
-      .then(resultEnvelope);
-  }
-
-  @Patch("legal-sources/:sourceId")
-  update(
-    @Param("sourceId", uuid()) sourceId: string,
-    @Body(validated(updateLegalSourceRequestSchema))
-    request: UpdateLegalSourceRequest,
-    @Req() req: AuthenticatedRequest,
-  ) {
-    return this.management
-      .updateSource({
-        sourceId,
-        actorId: req.rbacContext.userId,
-        correlationId: this.correlation(req),
-        request,
-      })
-      .then(resultEnvelope);
-  }
-
-  @Post("legal-sources/:sourceId/versions")
-  @HttpCode(HttpStatus.CREATED)
-  createVersion(
-    @Param("sourceId", uuid()) sourceId: string,
+  createNextVersion(
     @Body(validated(createLegalSourceVersionRequestSchema))
     request: CreateLegalSourceVersionRequest,
     @Req() req: AuthenticatedRequest,
   ) {
     return this.management
-      .createVersion({
-        sourceId,
+      .createNextVersion({
         actorId: req.rbacContext.userId,
         correlationId: this.correlation(req),
         request,

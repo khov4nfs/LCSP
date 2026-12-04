@@ -35,6 +35,8 @@ export const LEGAL_RULE_CATALOG_ERRORS = {
   RESULT_INVALID: "LEGAL_RULE_RESULT_INVALID",
   SCOPE_REVIEW_REQUIRED: "LEGAL_RULE_SCOPE_REVIEW_REQUIRED",
   VERSION_EXISTS: "LEGAL_RULE_CATALOG_VERSION_EXISTS",
+  REMOVAL_ACKNOWLEDGEMENT_REQUIRED:
+    "LEGAL_RULE_REMOVAL_ACKNOWLEDGEMENT_REQUIRED",
 } as const;
 // Why: Public validation diagnostics must not expose the nested authoring schema or item indexes.
 // How: API responses use this bounded category set while keeping exact paths server-side.
@@ -833,8 +835,20 @@ export const legalRuleActivationRequestSchema = z
       )
       .min(1)
       .max(LEGAL_RULE_LIMITS.catalogRules),
+    acknowledgeRemovals: z.boolean().optional(),
+    expectedActiveRuleSetVersionId: z.uuid().optional(),
   })
   .superRefine((request, context) => {
+    if (
+      request.acknowledgeRemovals === true &&
+      request.expectedActiveRuleSetVersionId === undefined
+    )
+      context.addIssue({
+        code: "custom",
+        path: ["expectedActiveRuleSetVersionId"],
+        message:
+          "An acknowledgement must name the ACTIVE Rule Set version it reviewed",
+      });
     const ruleIds = new Set(request.results.map((item) => item.ruleId));
     const resultIds = new Set(request.results.map((item) => item.resultId));
     if (
@@ -923,3 +937,4 @@ export const preparationRuleHistorySchema = z.object({
 export type PreparationRuleHistory = z.infer<
   typeof preparationRuleHistorySchema
 >;
+export * from "./activation-guard.ts";

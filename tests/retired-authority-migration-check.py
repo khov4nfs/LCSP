@@ -437,7 +437,14 @@ def main() -> int:
                     assert not db.execute('SELECT 1 FROM "OutboxMessage" WHERE "eventType"=\'command.legal-corpus.recovery.requested.v1\'').fetchone()
                     assert not db.execute('SELECT 1 FROM "AuditEvent" WHERE id=\'old-catalog\'').fetchone()
                     assert db.execute('SELECT "resourceType" FROM "AuditEvent" WHERE id=\'corpus\'').fetchone()["resourceType"] == "LEGAL_SOURCE_VERSION"
-                    assert not db.execute('SELECT 1 FROM "LegalSourceVersion" WHERE "legalSourceId" IS NULL LIMIT 1').fetchone()
+                    # The final deploy retires the parent relationship while the digest below still
+                    # proves that version identities and their historical facts survive the upgrade.
+                    assert not db.execute(
+                        "SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema() "
+                        "AND table_name = 'LegalSourceVersion' AND column_name = 'legalSourceId'"
+                    ).fetchone()
+                    for table in ("LegalSource", "LegalSourceDeletionReceipt"):
+                        assert db.execute("SELECT to_regclass(%s) AS relation", (f'"{table}"',)).fetchone()["relation"] is None
                     assert preserved_database(db, state, renamed=True) == preserved, "canonical data changed across final deploy"
                 assert [saver.get_tuple(config) for config in protected] == originals
                 passed("populated synthetic post-CUTOVER upgrade drops 29 V1 tables and creates empty LCSP-369 catalog inputs; canonical owner/Case/Root/accounting/source unchanged")

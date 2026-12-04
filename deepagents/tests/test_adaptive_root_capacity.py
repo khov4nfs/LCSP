@@ -36,6 +36,49 @@ def test_fault_harness_rejects_unowned_or_traversing_paths_before_reading(input_
     assert "Owned LCSP-364 fixture input required" in result.stderr
 
 
+# A severed idle database session must be replaced before the next checkpoint read.
+def test_checkpoint_saver_uses_a_validated_connection_pool(monkeypatch):
+    from psycopg_pool import ConnectionPool
+
+    configured = "postgresql://127.0.0.1/lcsp"
+    monkeypatch.setenv("LANGGRAPH_CHECKPOINT_DATABASE_URL", configured)
+    options = {}
+
+    class TestPool:
+        check_connection = staticmethod(ConnectionPool.check_connection)
+
+        def __init__(self, conninfo, **kwargs):
+            options.update(conninfo=conninfo, **kwargs)
+
+        def open(self, *, wait, timeout):
+            assert wait and timeout > 0
+
+    saver = SimpleNamespace(setup=lambda: None)
+    monkeypatch.setattr(local_server, "ConnectionPool", TestPool, raising=False)
+    monkeypatch.setattr(
+        local_server, "MeasuredPostgresSaver",
+        SimpleNamespace(
+            from_conn_string=lambda _: SimpleNamespace(__enter__=lambda: saver),
+        ),
+    )
+    # A callable saver factory records which pool supplies checkpoint operations.
+    class TestSaver:
+        from_conn_string = staticmethod(local_server.MeasuredPostgresSaver.from_conn_string)
+
+        def __new__(cls, conn):
+            assert isinstance(conn, TestPool)
+            return saver
+
+    monkeypatch.setattr(local_server, "MeasuredPostgresSaver", TestSaver)
+    runtime = local_server.LocalAgentRuntime()
+    try:
+        assert runtime._open_checkpointer() is saver
+        assert options["check"] is ConnectionPool.check_connection
+        assert options["max_size"] == 2
+    finally:
+        runtime._executor.shutdown()
+
+
 class CapacityProtocol:
     def __init__(self, admitted=True):
         self.admitted = admitted
@@ -318,6 +361,27 @@ def test_capacity_refusal_uses_delivery_specific_confirmed_delay_without_spendin
     assert channel.published[0]["properties"].headers[rabbitmq_consumer.AGENT_RUNTIME_ATTEMPT_HEADER] == 3
     assert channel.acked == ([7] if confirmed else [])
     assert channel.nacked == ([] if confirmed else [(7, True)])
+
+
+def test_repeated_capacity_refusals_back_off_without_spending_failure_attempts():
+    channel = FakeChannel()
+    future = Future()
+    future.set_exception(RootCapacityUnavailable())
+    properties = SimpleNamespace(headers={
+        rabbitmq_consumer.AGENT_RUNTIME_ATTEMPT_HEADER: 3,
+        "x-correlation-id": "fixture",
+    })
+    for delay in (15_000, 30_000, 60_000, 60_000):
+        rabbitmq_consumer._settle_delivery(
+            channel=channel, delivery_tag=7, routing_key="root",
+            queue_name="fixture.root", properties=properties, completed=future,
+        )
+        publication = channel.published[-1]
+        assert publication["routing_key"].endswith(f"retry.{delay}ms")
+        properties = publication["properties"]
+        assert properties.headers[rabbitmq_consumer.AGENT_RUNTIME_ATTEMPT_HEADER] == 3
+        assert properties.headers["x-correlation-id"] == "fixture"
+
 
 
 def test_obsolete_duplicate_never_invokes_or_retries_a_root(monkeypatch):

@@ -13,6 +13,7 @@ import {
   Prisma,
   UserAccessStatus,
 } from "@prisma/client";
+import { AUDIT_EVENT_TYPES } from "@lcsp/contracts/audit";
 import { LEGAL_DOCUMENT_GRAPH } from "@lcsp/contracts/legal-source";
 import { PrismaService } from "../src/infrastructure/prisma/prisma.service.js";
 import { AuditWriterService } from "../src/platform/audit/audit-writer.service.js";
@@ -122,12 +123,9 @@ try {
   });
   assert.equal(base.version, "vn-ai-official-2026.v3");
   assert.equal(base.status, LegalSourceLifecycleStatus.ACTIVE);
-  assert(base.legalSourceId);
+  // Any open draft in the library blocks this curated copy, regardless of where it originated.
   const existing = await p.legalSourceVersion.findMany({
-    where: {
-      legalSourceId: base.legalSourceId,
-      status: LegalSourceLifecycleStatus.DRAFT,
-    },
+    where: { status: LegalSourceLifecycleStatus.DRAFT },
     include: { documents: { select: { documentId: true } } },
   });
   if (existing.length) {
@@ -161,8 +159,8 @@ try {
       },
       select: { id: true, role: true, accessStatus: true },
     });
+    // Protect all existing library versions and their materialization rows across execution.
     const historical = await p.legalSourceVersion.findMany({
-      where: { legalSourceId: base.legalSourceId },
       select: { id: true, version: true, status: true },
       orderBy: { version: "asc" },
     });
@@ -241,8 +239,8 @@ try {
     if (process.argv.includes("--execute")) {
       const management = app.get(LegalSourceManagementService);
       const documents = app.get(LegalSourceDocumentService);
-      const draft = await management.createVersion({
-        sourceId: base.legalSourceId,
+      // Keep the reviewed base pin when creating a draft through the library-wide lock.
+      const draft = await management.createNextVersion({
         actorId: actor.id,
         correlationId,
         request: { basedOnVersionId: baseId },
@@ -259,7 +257,7 @@ try {
         where: {
           resourceId: draft.id,
           correlationId,
-          eventType: "LEGAL_SOURCE_VERSION_CREATED",
+          eventType: AUDIT_EVENT_TYPES.legalSourceVersionCreated,
         },
       });
       assert(

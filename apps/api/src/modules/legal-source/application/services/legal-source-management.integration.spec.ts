@@ -41,8 +41,11 @@ import {
   type SafeUrlFetcherService,
 } from "./safe-url-fetcher.service.js";
 
-// Activation supersedes every other ACTIVE version, so this proof owns a whole database.
-// Run: DATABASE_URL=postgresql://…@127.0.0.1:55445/lcsp_legal_source_mgmt_test?schema=public
+// The single legal library is the whole version table and activation supersedes every other ACTIVE
+// version, so this proof owns a whole database and resets the library before each test.
+// Run: LCSP_TEST_POSTGRES_PORT=55445 LCSP_TEST_POSTGRES_DB=lcsp_legal_source_mgmt_test node ./test/scripts/ensure-test-postgres.mjs
+//      DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:55445/lcsp_legal_source_mgmt_test?schema=public pnpm exec prisma migrate deploy
+//      DATABASE_URL=… NODE_OPTIONS=--experimental-vm-modules pnpm exec jest --config jest.config.ts <this file>
 const url = new URL(process.env.DATABASE_URL ?? "postgresql://unused/unused");
 const isolated =
   url.hostname === "127.0.0.1" &&
@@ -84,7 +87,6 @@ database("Legal Source management on PostgreSQL", () => {
   let management: LegalSourceManagementService;
   let documents: LegalSourceDocumentService;
   let fetcher: { fetch: jest.Mock<(url: string) => Promise<FetchedDocument>> };
-  let counter = 0;
 
   const correlation = () => `corr-${randomUUID()}`;
 
@@ -111,30 +113,20 @@ database("Legal Source management on PostgreSQL", () => {
 
   beforeEach(async () => {
     fetcher.fetch.mockReset();
-    // Drafts and unreferenced versions are disposable here; ACTIVE ones are superseded by the test that
-    // activates, never deleted.
-    await prisma.outboxMessage.deleteMany({
-      where: { eventType: LEGAL_SOURCE_DOCUMENT_INGEST_COMMAND },
-    });
+    // The library allows one open draft, and activated versions are immutable row by row, so each
+    // test starts from an empty library.
+    // Reset the sole draft slot via the version table and its owned rows.
+    await prisma.$executeRawUnsafe(
+      'TRUNCATE "LegalSourceVersion", "LegalSourceDocumentBlob", "OutboxMessage" CASCADE',
+    );
   });
 
   afterAll(async () => {
     await prisma.$disconnect();
   });
 
-  async function newSource(
-    name = `Source ${(counter += 1)} ${randomUUID().slice(0, 6)}`,
-  ) {
-    return management.createSource({
-      actorId: ADMIN,
-      correlationId: correlation(),
-      request: { name },
-    });
-  }
-
-  async function newDraft(sourceId: string, basedOnVersionId?: string) {
-    return management.createVersion({
-      sourceId,
+  async function newDraft(basedOnVersionId?: string) {
+    return management.createNextVersion({
       actorId: ADMIN,
       correlationId: correlation(),
       request: { basedOnVersionId },
@@ -181,7 +173,6 @@ database("Legal Source management on PostgreSQL", () => {
   }
 
   async function readyDraft(
-    sourceId: string,
     name: string,
     locators = ["p-1", "p-2"],
     provisionStatuses?: Record<
@@ -189,7 +180,7 @@ database("Legal Source management on PostgreSQL", () => {
       { status: LegalSourceChunkStatus; sourceRef: string }
     >,
   ) {
-    const draft = await newDraft(sourceId);
+    const draft = await newDraft();
     const document = await upload(
       draft.id,
       `${name}.txt`,
@@ -201,68 +192,27 @@ database("Legal Source management on PostgreSQL", () => {
     return { versionId: draft.id, documentRowId: document.id };
   }
 
-  describe("sources and versions", () => {
-    it("creates a source with a slug from its name and refuses an explicit duplicate slug", async () => {
-      const first = await management.createSource({
-        actorId: ADMIN,
-        correlationId: correlation(),
-        request: {
-          name: "Quy định mẫu",
-          slug: `mau-${randomUUID().slice(0, 6)}`,
-        },
-      });
-      expect(first.slug).toMatch(/^mau-/);
-      expect(first.versions).toEqual([]);
-      expect(first.canCreateVersion).toBe(true);
-
-      await expect(
-        management.createSource({
-          actorId: ADMIN,
-          correlationId: correlation(),
-          request: { name: "Another", slug: first.slug },
-        }),
-      ).rejects.toMatchObject({
-        response: { problem: { code: Errors.slugTaken } },
-      });
-
-      const derivedA = await newSource("Same Name Twice");
-      const derivedB = await newSource("Same Name Twice");
-      expect(derivedA.slug).not.toBe(derivedB.slug);
-    });
-
-    it("keeps one open draft per source and numbers versions by source", async () => {
-      const source = await newSource();
-      const draft = await newDraft(source.id);
+  describe("library versions", () => {
+    it("keeps one open draft in the library and labels it as a library version", async () => {
+      const draft = await newDraft();
       expect(draft.status).toBe(Lifecycle.draft);
-      expect(draft.version).toBe(`${source.slug}.v1`);
+      expect(draft.version).toBe("legal-library.v1");
       expect(draft.canAddDocuments).toBe(true);
       expect(draft.blockers).toEqual([Blockers.NO_DOCUMENTS]);
+      expect(draft).not.toHaveProperty("source");
 
-      const again = await newDraft(source.id);
+      const again = await newDraft();
       expect(again.id).toBe(draft.id);
-      const detail = await management.getSource(source.id, correlation());
-      expect(detail.versions).toHaveLength(1);
-      expect(detail.canCreateVersion).toBe(false);
-      expect(detail.openDraftVersionId).toBe(draft.id);
-    });
-
-    it("assigns a parent source to a version inserted without one (older callers)", async () => {
-      const legacy = await prisma.legalSourceVersion.create({
-        data: {
-          version: `legacy-${randomUUID().slice(0, 8)}`,
-          sourceManifest: {},
-        },
-        include: { legalSource: true },
-      });
-      expect(legacy.legalSourceId).not.toBeNull();
-      expect(legacy.legalSource?.name).toBe(legacy.version);
+      const list = await management.listVersions();
+      expect(list.items.map((item) => item.id)).toEqual([draft.id]);
+      expect(list.canCreateVersion).toBe(false);
+      expect(list.openDraftVersionId).toBe(draft.id);
     });
   });
 
   describe("adding documents", () => {
     it("stores the original once, queues ingestion and exposes the pending state", async () => {
-      const source = await newSource();
-      const draft = await newDraft(source.id);
+      const draft = await newDraft();
 
       const document = await upload(
         draft.id,
@@ -299,8 +249,7 @@ database("Legal Source management on PostgreSQL", () => {
     });
 
     it("refuses duplicates, unsupported bytes, empty files and oversize files", async () => {
-      const source = await newSource();
-      const draft = await newDraft(source.id);
+      const draft = await newDraft();
       await upload(draft.id, "a.txt", "same words");
 
       await expect(
@@ -347,8 +296,7 @@ database("Legal Source management on PostgreSQL", () => {
     });
 
     it("gives two documents with the same title distinct ids", async () => {
-      const source = await newSource();
-      const draft = await newDraft(source.id);
+      const draft = await newDraft();
       const first = await upload(draft.id, "Law.txt", "first body");
       const second = await upload(
         draft.id,
@@ -360,8 +308,7 @@ database("Legal Source management on PostgreSQL", () => {
     });
 
     it("imports a URL as a snapshot with provenance and never re-fetches it", async () => {
-      const source = await newSource();
-      const draft = await newDraft(source.id);
+      const draft = await newDraft();
       fetcher.fetch.mockResolvedValue({
         bytes: text("<!doctype html><html><body>Quy định</body></html>"),
         contentType: "text/html",
@@ -410,8 +357,7 @@ database("Legal Source management on PostgreSQL", () => {
     });
 
     it("imports the owner-approved official page as its pinned original PDF", async () => {
-      const source = await newSource();
-      const draft = await newDraft(source.id);
+      const draft = await newDraft();
       const official = OFFICIAL_LEGAL_CORPUS[0];
       const original = readFileSync(
         new URL(
@@ -459,8 +405,7 @@ database("Legal Source management on PostgreSQL", () => {
     });
 
     it("rejects substituted bytes for a known official page before persistence", async () => {
-      const source = await newSource();
-      const draft = await newDraft(source.id);
+      const draft = await newDraft();
       const official = OFFICIAL_LEGAL_CORPUS[0];
       fetcher.fetch.mockResolvedValue({
         bytes: text("Unrelated bytes; not a legal source"),
@@ -494,8 +439,7 @@ database("Legal Source management on PostgreSQL", () => {
     });
 
     it("turns a rejected import into a problem and keeps nothing", async () => {
-      const source = await newSource();
-      const draft = await newDraft(source.id);
+      const draft = await newDraft();
       fetcher.fetch.mockRejectedValue(
         new ImportRejectedError(Reasons.ADDRESS_NOT_PUBLIC),
       );
@@ -525,8 +469,7 @@ database("Legal Source management on PostgreSQL", () => {
 
   describe("ingestion results", () => {
     it("rejects retained structural text whose hash differs from the extraction receipt", async () => {
-      const source = await newSource();
-      const draft = await newDraft(source.id);
+      const draft = await newDraft();
       const document = await upload(
         draft.id,
         "hash.txt",
@@ -552,8 +495,7 @@ database("Legal Source management on PostgreSQL", () => {
       ).toBe(0);
     });
     it("writes version-qualified chunks, marks the document READY and validates the version", async () => {
-      const source = await newSource();
-      const draft = await newDraft(source.id);
+      const draft = await newDraft();
       const document = await upload(draft.id, "a.txt", `body ${randomUUID()}`);
 
       const applied = await ingest(document.id, 1, ["sec-1", "sec-2", "sec-3"]);
@@ -588,8 +530,7 @@ database("Legal Source management on PostgreSQL", () => {
     });
 
     it("persists per-provision effect only when pinned source metadata supplies it", async () => {
-      const source = await newSource();
-      const draft = await newDraft(source.id);
+      const draft = await newDraft();
       const supplied = {
         "p-effective": {
           status: "EFFECTIVE" as const,
@@ -636,8 +577,7 @@ database("Legal Source management on PostgreSQL", () => {
     });
 
     it("ignores a stale or duplicated result and keeps the newer outcome", async () => {
-      const source = await newSource();
-      const draft = await newDraft(source.id);
+      const draft = await newDraft();
       const document = await upload(draft.id, "a.txt", `body ${randomUUID()}`);
 
       await documents.recordIngestionResult({
@@ -675,8 +615,7 @@ database("Legal Source management on PostgreSQL", () => {
     });
 
     it("records a failure with its code, blocks activation, and allows a retry only until READY", async () => {
-      const source = await newSource();
-      const draft = await newDraft(source.id);
+      const draft = await newDraft();
       const document = await upload(draft.id, "a.txt", `body ${randomUUID()}`);
 
       await documents.recordIngestionResult({
@@ -725,8 +664,7 @@ database("Legal Source management on PostgreSQL", () => {
     });
 
     it("records CHUNK_LIMIT_EXCEEDED failure when document exceeds 20,000 chunks, blocks activation, and permits idempotent retry", async () => {
-      const source = await newSource();
-      const draft = await newDraft(source.id);
+      const draft = await newDraft();
       const document = await upload(
         draft.id,
         "oversized.txt",
@@ -797,8 +735,7 @@ database("Legal Source management on PostgreSQL", () => {
     });
 
     it("rejects a result whose chunk hash does not match its text", async () => {
-      const source = await newSource();
-      const draft = await newDraft(source.id);
+      const draft = await newDraft();
       const document = await upload(draft.id, "a.txt", `body ${randomUUID()}`);
       const result = readyResult(1, [{ locator: "x", content: "text" }]);
       if (result.outcome !== "READY") throw new Error("fixture");
@@ -819,11 +756,7 @@ database("Legal Source management on PostgreSQL", () => {
     });
 
     it("removing a document drops its chunks and the version's validation", async () => {
-      const source = await newSource();
-      const { versionId, documentRowId } = await readyDraft(
-        source.id,
-        "removable",
-      );
+      const { versionId, documentRowId } = await readyDraft("removable");
       expect(
         (await management.getVersion(versionId, correlation())).index?.status,
       ).toBe("VALID");
@@ -867,8 +800,7 @@ database("Legal Source management on PostgreSQL", () => {
 
       // The approved original bytes are real; the structural callback is a
       // deliberately small fixture because this test proves admission, not extraction quality.
-      const source = await newSource();
-      const draft = await newDraft(source.id);
+      const draft = await newDraft();
       const official = OFFICIAL_LEGAL_CORPUS[0];
       const original = readFileSync(
         new URL(
@@ -901,16 +833,7 @@ database("Legal Source management on PostgreSQL", () => {
         }),
       ).toMatchObject({ blobSha256: official.sha256 });
 
-      const foreign = await readyDraft(source.id, "foreign");
-      const mixed = await newDraft(source.id, draft.id);
-      const extra = await upload(
-        mixed.id,
-        "foreign.txt",
-        "Unapproved foreign authority",
-      );
-      await ingest(extra.id, 1, ["p-1", "p-2"]);
-
-      for (const versionId of [foreign.versionId, mixed.id]) {
+      const refuseAdmission = async (versionId: string) => {
         const preview = await management.getVersion(versionId, correlation());
         expect(preview.index?.status).toBe("VALID");
         expect(preview.canActivate).toBe(false);
@@ -946,7 +869,41 @@ database("Legal Source management on PostgreSQL", () => {
             },
           }),
         ).toBe(0);
+      };
+
+      // A draft holding only an unapproved document: the copied official original is removed first.
+      const foreign = await newDraft();
+      expect(foreign.basedOnVersionId).toBe(draft.id);
+      for (const copied of foreign.documents) {
+        await documents.remove({
+          versionId: foreign.id,
+          documentRowId: copied.id,
+          actorId: ADMIN,
+          correlationId: correlation(),
+        });
       }
+      const alone = await upload(
+        foreign.id,
+        "foreign.txt",
+        "Unapproved foreign authority",
+      );
+      await ingest(alone.id, 1, ["p-1", "p-2"]);
+      await refuseAdmission(foreign.id);
+      await management.discard({
+        versionId: foreign.id,
+        actorId: ADMIN,
+        correlationId: correlation(),
+      });
+
+      // A draft mixing the approved original with an unapproved document.
+      const mixed = await newDraft(draft.id);
+      const extra = await upload(
+        mixed.id,
+        "foreign.txt",
+        "Unapproved foreign authority",
+      );
+      await ingest(extra.id, 1, ["p-1", "p-2"]);
+      await refuseAdmission(mixed.id);
       expect(
         await prisma.legalSourceVersion.findUniqueOrThrow({
           where: { id: draft.id },
@@ -955,8 +912,7 @@ database("Legal Source management on PostgreSQL", () => {
     });
 
     it("activates a validated draft, supersedes the previous active version, and freezes it", async () => {
-      const source = await newSource();
-      const first = await readyDraft(source.id, "first");
+      const first = await readyDraft("first");
       const activatedFirst = await management.activate({
         versionId: first.versionId,
         actorId: ADMIN,
@@ -1028,9 +984,8 @@ database("Legal Source management on PostgreSQL", () => {
         }),
       ).rejects.toThrow(/LEGAL_SOURCE_VERSION_IMMUTABLE/u);
 
-      // A second source activates over it: the platform keeps one active version.
-      const other = await newSource();
-      const second = await readyDraft(other.id, "second");
+      // The next library version activates over it: the platform keeps one active version.
+      const second = await readyDraft("second");
       await management.activate({
         versionId: second.versionId,
         actorId: ADMIN,
@@ -1045,8 +1000,7 @@ database("Legal Source management on PostgreSQL", () => {
     });
 
     it("starts a new draft from an earlier version without touching it, with its own chunk ids", async () => {
-      const source = await newSource();
-      const base = await readyDraft(source.id, "carried", ["art-1", "art-2"], {
+      const base = await readyDraft("carried", ["art-1", "art-2"], {
         "art-1": { status: "REPEALED", sourceRef: "metadata:repeal" },
       });
       await management.activate({
@@ -1055,11 +1009,11 @@ database("Legal Source management on PostgreSQL", () => {
         correlationId: correlation(),
       });
 
-      const next = await newDraft(source.id, base.versionId);
+      const next = await newDraft(base.versionId);
 
       expect(next.id).not.toBe(base.versionId);
       expect(next.basedOnVersionId).toBe(base.versionId);
-      expect(next.version).toBe(`${source.slug}.v2`);
+      expect(next.version).toBe("legal-library.v2");
       expect(next.documents).toHaveLength(1);
       expect(next.documents[0]).toMatchObject({
         ingestionState: States.READY,
@@ -1125,8 +1079,7 @@ database("Legal Source management on PostgreSQL", () => {
 
   describe("discarding drafts", () => {
     it("deletes an unreferenced draft and its orphaned originals", async () => {
-      const source = await newSource();
-      const { versionId, documentRowId } = await readyDraft(source.id, "temp");
+      const { versionId, documentRowId } = await readyDraft("temp");
       await new LegalDocumentGraphService(
         prisma as unknown as PrismaService,
       ).materialize(versionId);
@@ -1165,20 +1118,21 @@ database("Legal Source management on PostgreSQL", () => {
           where: { sha256: document.blobSha256! },
         }),
       ).toBe(0);
-      expect(
-        (await management.getSource(source.id, correlation())).canCreateVersion,
-      ).toBe(true);
+      expect(await management.listVersions()).toEqual({
+        items: [],
+        canCreateVersion: true,
+        openDraftVersionId: null,
+      });
     });
 
     it("keeps an original that another version still references", async () => {
-      const source = await newSource();
-      const base = await readyDraft(source.id, "shared");
+      const base = await readyDraft("shared");
       await management.activate({
         versionId: base.versionId,
         actorId: ADMIN,
         correlationId: correlation(),
       });
-      const copy = await newDraft(source.id, base.versionId);
+      const copy = await newDraft(base.versionId);
       const sha = (
         await prisma.legalSourceDocument.findFirstOrThrow({
           where: { legalSourceVersionId: copy.id },
@@ -1197,8 +1151,7 @@ database("Legal Source management on PostgreSQL", () => {
     });
 
     it("refuses to delete a draft that a Preparation run points at", async () => {
-      const source = await newSource();
-      const draft = await newDraft(source.id);
+      const draft = await newDraft();
       await prisma.ruleSetPreparationRun.create({
         data: {
           idempotencyKey: `pin-${randomUUID()}`,
@@ -1227,12 +1180,11 @@ database("Legal Source management on PostgreSQL", () => {
 
   describe("reading", () => {
     it("serves chunks page by page and the stored original", async () => {
-      const source = await newSource();
-      const { versionId, documentRowId } = await readyDraft(
-        source.id,
-        "readable",
-        ["p-1", "p-2", "p-3"],
-      );
+      const { versionId, documentRowId } = await readyDraft("readable", [
+        "p-1",
+        "p-2",
+        "p-3",
+      ]);
 
       const page = await documents.listChunks({
         documentRowId,
@@ -1275,8 +1227,7 @@ database("Legal Source management on PostgreSQL", () => {
     });
 
     it("lists the active library with document metadata after activation", async () => {
-      const source = await newSource();
-      const { versionId } = await readyDraft(source.id, "public");
+      const { versionId } = await readyDraft("public");
       await management.activate({
         versionId,
         actorId: ADMIN,
@@ -1286,7 +1237,7 @@ database("Legal Source management on PostgreSQL", () => {
       const library = await management.getActiveLibrary(correlation());
 
       expect(library.versionId).toBe(versionId);
-      expect(library.sourceName).toBe(source.name);
+      expect(library.version).toBe("legal-library.v1");
       expect(library.documents).toHaveLength(1);
       expect(library.documents[0]).toMatchObject({
         chunkCount: 2,

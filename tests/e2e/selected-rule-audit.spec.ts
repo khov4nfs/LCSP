@@ -184,6 +184,31 @@ test("localization review shows one notice and waits for approval before audit",
   expect(state.sent).toHaveLength(0);
 });
 
+test("pending display translation permits bulk selection and canonical audit", async ({
+  page,
+}) => {
+  // A real Chromium flow must submit the exact canonical selection, not approve the translation.
+  const state = await openSelectedAudit(page, {
+    localizationState: AUTHORED_LOCALIZATION_READINESS_STATES.PENDING,
+    localizationFallback: true,
+  });
+  await expect(
+    page.getByRole("status").filter({
+      hasText: enPages.assessmentConversation.ruleAudit.localizationPendingFallback,
+    }),
+  ).toBeVisible();
+  const start = page.getByRole("button", { name: "Run selected rules" });
+  await expect(start).toBeDisabled();
+  await page.getByRole("checkbox", { name: "Select all matching" }).click();
+  await expect(page.getByText("20 of 20 selected")).toBeVisible();
+  await expect(start).toBeEnabled();
+  await start.click();
+  await expect.poll(() => state.sent.length).toBe(1);
+  expect(
+    (state.sent[0] as { rules: Array<{ assessmentRuleId: string; assessmentRuleVersion: string }> }).rules,
+  ).toEqual(catalog.rules.map(({ assessmentRuleId, assessmentRuleVersion }: { assessmentRuleId: string; assessmentRuleVersion: string }) => ({ assessmentRuleId, assessmentRuleVersion })));
+});
+
 test("customer chooses Rule 3 from twenty without an implicit full audit", async ({
   page,
 }) => {

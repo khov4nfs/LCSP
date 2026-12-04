@@ -94,8 +94,8 @@ test("source picker shows original evidence for a missing reference and imports 
   ]);
   const sourceVersionId = fixture.catalog.legalSourceVersionId;
   const doc = source.versionActive.documents[0];
-  await page.route("**/api/admin/legal-sources", (route) =>
-    route.fulfill({ json: { ok: true, data: source.list } }),
+  await page.route("**/api/admin/legal-source-versions", (route) =>
+    route.fulfill({ json: { ok: true, data: source.versionList } }),
   );
   await page.route(
     `**/api/admin/legal-source-versions/${sourceVersionId}`,
@@ -239,6 +239,29 @@ test("activation Select all includes later pages in one confirmed request", asyn
         },
       });
     },
+  );
+  // Confirmation stays disabled until the pinned selection's preview is ready.
+  await page.route("**/assessment-rules/activation-preview", (route) =>
+    route.fulfill({
+      json: {
+        ok: true,
+        data: {
+          activeRuleSetVersionId: null,
+          removedCount: 0,
+          requiresAcknowledgement: false,
+          diff: {
+            baseRuleSetVersionId: null,
+            candidateRuleSetVersionId: null,
+            added: 0,
+            removed: 0,
+            changed: 0,
+            unchanged: 0,
+            overlap: 0,
+            entries: [],
+          },
+        },
+      },
+    }),
   );
   await page.route("**/assessment-rules/activate", (route) => {
     activations.push(route.request().postDataJSON());

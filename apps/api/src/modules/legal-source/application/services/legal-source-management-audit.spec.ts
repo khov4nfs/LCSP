@@ -3,28 +3,42 @@ import { Prisma } from "@prisma/client";
 
 import { LegalSourceManagementService } from "./legal-source-management.service.js";
 
+/** An empty library: no open draft, no version to use as a base. */
+function emptyLibraryTransaction(
+  create: jest.Mock<() => Promise<{ id: string; version: string }>>,
+) {
+  return {
+    $executeRaw: jest.fn<() => Promise<number>>().mockResolvedValue(1),
+    legalSourceVersion: {
+      findFirst: jest.fn<() => Promise<null>>().mockResolvedValue(null),
+      findMany: jest.fn<() => Promise<never[]>>().mockResolvedValue([]),
+      findUnique: jest.fn<() => Promise<null>>().mockResolvedValue(null),
+      create,
+    },
+  };
+}
+
 describe("Legal Source Admin audit authority", () => {
-  it("does not persist a new source when its creation audit fails", async () => {
-    // Why: A failed audit must not leave an Admin-created source that a retry cannot explain.
+  it("does not persist a new draft version when its creation audit fails", async () => {
+    // Why: A failed audit must not leave an Admin-created draft that a retry cannot explain.
     // How: Model a transaction's pending row separately from the committed row.
-    // Invariant: Source and audit are one durable decision.
+    // Invariant: Draft and audit are one durable decision.
     let committed: object | null = null;
     let pending: object | null = null;
-    const createRoot = jest
-      .fn<() => Promise<{ id: string }>>()
+    const create = jest
+      .fn<() => Promise<{ id: string; version: string }>>()
       .mockImplementation(() => {
-        committed = { id: "source-1" };
-        return Promise.resolve({ id: "source-1" });
+        pending = { id: "version-1" };
+        return Promise.resolve({
+          id: "version-1",
+          version: "legal-library.v1",
+        });
       });
-    const createInTx = jest
-      .fn<() => Promise<{ id: string }>>()
-      .mockImplementation(() => {
-        pending = { id: "source-1" };
-        return Promise.resolve({ id: "source-1" });
-      });
-    const tx = { legalSource: { create: createInTx } };
+    const tx = emptyLibraryTransaction(create);
     const prisma = {
-      legalSource: { create: createRoot },
+      legalSourceVersion: {
+        findFirst: jest.fn<() => Promise<null>>().mockResolvedValue(null),
+      },
       $transaction: async (work: (client: typeof tx) => Promise<unknown>) => {
         const value = await work(tx);
         committed = pending;
@@ -32,9 +46,6 @@ describe("Legal Source Admin audit authority", () => {
       },
     };
     const audit = {
-      write: jest
-        .fn<() => Promise<void>>()
-        .mockRejectedValue(new Error("audit unavailable")),
       writeInTx: jest
         .fn<() => Promise<void>>()
         .mockRejectedValue(new Error("audit unavailable")),
@@ -47,67 +58,21 @@ describe("Legal Source Admin audit authority", () => {
     );
 
     await expect(
-      service.createSource({
+      service.createNextVersion({
         actorId: "admin-1",
         correlationId: "red-test",
-        request: { name: "Audit fenced source" },
+        request: {},
       }),
     ).rejects.toThrow("audit unavailable");
-    expect(
-      createRoot.mock.calls.length + createInTx.mock.calls.length,
-    ).toBeGreaterThan(0);
-    expect(
-      audit.write.mock.calls.length + audit.writeInTx.mock.calls.length,
-    ).toBeGreaterThan(0);
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(audit.writeInTx).toHaveBeenCalledTimes(1);
     expect(committed).toBeNull();
   });
 
-  it("records an Admin metadata update in the audit log", async () => {
-    // Why: A name or description change alters what customers see as the Legal Source identity.
-    // How: Exercise the application service with a valid source and observe the audit boundary.
-    // Invariant: An Admin mutation must be attributable to its actor and correlation ID.
-    const findUnique = jest
-      .fn<() => Promise<{ id: string }>>()
-      .mockResolvedValue({ id: "source-1" });
-    const update = jest
-      .fn<() => Promise<{ id: string }>>()
-      .mockResolvedValue({ id: "source-1" });
-    const tx = { legalSource: { findUnique, update } };
-    const prisma = {
-      legalSource: { findUnique, update },
-      $transaction: async (work: (client: typeof tx) => Promise<unknown>) =>
-        work(tx),
-    };
-    const audit = {
-      write: jest.fn<() => Promise<void>>().mockResolvedValue(undefined),
-      writeInTx: jest.fn<() => Promise<void>>().mockResolvedValue(undefined),
-    };
-    const service = new LegalSourceManagementService(
-      prisma as never,
-      audit as never,
-      {} as never,
-      {} as never,
-    );
-    jest
-      .spyOn(service, "getSource")
-      .mockResolvedValue({ id: "source-1" } as never);
-
-    await service.updateSource({
-      sourceId: "source-1",
-      actorId: "admin-1",
-      correlationId: "red-test",
-      request: { name: "Corrected source name" },
-    });
-    expect(update).toHaveBeenCalledTimes(1);
-    expect(
-      audit.write.mock.calls.length + audit.writeInTx.mock.calls.length,
-    ).toBeGreaterThan(0);
-  });
-
-  it("does not treat an audit uniqueness error as a slug collision", async () => {
-    // Why: A broad P2002 catch can retry source creation after the audit insert fails.
-    // How: Raise an AuditEvent uniqueness error inside the transaction.
-    // Invariant: Only LegalSource.slug conflicts may choose another generated slug.
+  it("does not treat an audit uniqueness error as a lost draft race", async () => {
+    // Why: A broad P2002 catch could hide an audit failure behind a re-read of the open draft.
+    // How: Raise an AuditEvent uniqueness error as a concurrent draft becomes visible.
+    // Invariant: An audit conflict must propagate even if a draft could be re-read.
     const auditError = new Prisma.PrismaClientKnownRequestError(
       "Audit unique conflict",
       {
@@ -117,15 +82,17 @@ describe("Legal Source Admin audit authority", () => {
       },
     );
     const create = jest
+      .fn<() => Promise<{ id: string; version: string }>>()
+      .mockResolvedValue({ id: "version-1", version: "legal-library.v1" });
+    const tx = emptyLibraryTransaction(create);
+    const reread = jest
       .fn<() => Promise<{ id: string }>>()
-      .mockResolvedValue({ id: "source-1" });
-    const tx = { legalSource: { create } };
+      .mockResolvedValue({ id: "other-draft" });
     const prisma = {
-      legalSource: { create },
+      legalSourceVersion: { findFirst: reread },
       $transaction: (work: (client: typeof tx) => Promise<unknown>) => work(tx),
     };
     const audit = {
-      write: jest.fn<() => Promise<void>>().mockRejectedValue(auditError),
       writeInTx: jest.fn<() => Promise<void>>().mockRejectedValue(auditError),
     };
     const service = new LegalSourceManagementService(
@@ -134,14 +101,75 @@ describe("Legal Source Admin audit authority", () => {
       {} as never,
       {} as never,
     );
+    const otherDraft = { id: "other-draft" } as Awaited<
+      ReturnType<typeof service.getVersion>
+    >;
+    jest.spyOn(service, "getVersion").mockResolvedValue(otherDraft);
 
     await expect(
-      service.createSource({
+      service.createNextVersion({
         actorId: "admin-1",
         correlationId: "red-test",
-        request: { name: "Audit collision source" },
+        request: {},
       }),
     ).rejects.toBe(auditError);
     expect(create).toHaveBeenCalledTimes(1);
+    expect(reread).not.toHaveBeenCalled();
   });
+
+  it.each([
+    { target: ["version"] },
+    {
+      driverAdapterError: {
+        cause: {
+          kind: "UniqueConstraintViolation",
+          constraint: { index: "LegalSourceVersion_single_draft_key" },
+        },
+      },
+    },
+  ])(
+    "re-reads the open draft for a library version uniqueness conflict",
+    async (meta) => {
+      // The explicit version index is present today and the draft index is added by the migration.
+      // Both identify writes to the library version, so committed winner lookup can safely recover.
+      const uniqueError = new Prisma.PrismaClientKnownRequestError(
+        "Version unique conflict",
+        {
+          code: "P2002",
+          clientVersion: "7.10.1",
+          meta: { modelName: "LegalSourceVersion", ...meta },
+        },
+      );
+      const reread = jest
+        .fn<() => Promise<{ id: string }>>()
+        .mockResolvedValue({ id: "winner" });
+      const service = new LegalSourceManagementService(
+        {
+          legalSourceVersion: { findFirst: reread },
+          $transaction: jest
+            .fn<() => Promise<never>>()
+            .mockRejectedValue(uniqueError),
+        } as never,
+        {} as never,
+        {} as never,
+        {} as never,
+      );
+      const detail = { id: "winner" } as Awaited<
+        ReturnType<typeof service.getVersion>
+      >;
+      const getVersion = jest
+        .spyOn(service, "getVersion")
+        .mockResolvedValue(detail);
+
+      await expect(
+        service.createNextVersion({
+          actorId: "admin-1",
+          correlationId: "race",
+          request: {},
+        }),
+      ).resolves.toEqual(detail);
+      expect(reread).toHaveBeenCalledTimes(1);
+      expect(getVersion).toHaveBeenCalledWith(detail.id, "race");
+    },
+  );
 });

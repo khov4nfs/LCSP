@@ -50,7 +50,7 @@ export function AdminOperationalPrioritiesCard({
       title: "4 legal reviews pending",
       category: "Translation / preparation review",
       count: 4,
-      href: "/admin/legal-sources",
+      href: "/admin/legal-source-versions",
       tone: "warning",
     },
   ];
@@ -121,7 +121,7 @@ export function AdminOperationalPrioritiesCard({
           value={totalLegalSources ?? 184}
           context="Published and draft documents"
           variant={NEXT_METRIC_VARIANTS.ready}
-          href="/admin/legal-sources"
+          href="/admin/legal-source-versions"
         />
       </div>
     </div>

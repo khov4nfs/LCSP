@@ -4,7 +4,6 @@ import {
   LibraryBigIcon,
   ListChecksIcon,
   ShieldCheckIcon,
-  SwatchBookIcon,
 } from "lucide-react";
 
 type NavigationDefinition = {
@@ -44,11 +43,6 @@ export const primaryNavigation = [
     href: "/workspace/reports",
     labelKey: "pages.appShell.reports",
     icon: FileTextIcon,
-  },
-  {
-    href: "/artifacts",
-    labelKey: "pages.appShell.artifacts",
-    icon: SwatchBookIcon,
   },
 ] as const satisfies readonly NavigationDefinition[];
 

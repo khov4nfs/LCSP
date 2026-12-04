@@ -183,6 +183,7 @@ export type ConversationInput = {
 
 export type ConversationProjection = {
   turns: ConversationTurn[];
+  findings: DecisionTurn[];
   /** The canonical runtime is executing: only then may the last work turn animate. */
   running: boolean;
   /** The OPEN human request that the next answer belongs to. */

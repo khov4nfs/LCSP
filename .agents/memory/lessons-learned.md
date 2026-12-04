@@ -266,3 +266,12 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: The local-only target policy was enforced at both entry points; changing only the environment variable could not issue debit authority.
 - **Resolution & Invariant**: Permit the requested production/lcsp_prod pair only on PostgreSQL at 127.0.0.1:5432, alongside the existing development/lcsp_local pair. Reuse the same target validator for schema, direct config and rollout authority. Preserve OFF by default, invalid-mode rejection, pinned admission authority and the production test-override ban. This code change does not enable a deployment, migrate wallets or alter the CLI target policy.
 - **Verification**: RED tests reproduced both blocks before the change; scoped configuration/Billing regressions pass for the approved production pair and reject wrong hosts, ports, databases and environment pairs without opening production connections.
+### [2026-12-03] [LEGAL-SOURCE/DRAFT-CONFLICT] Recover Only Known Draft Constraints
+- **Context / Symptom**: Draft creation could return an open draft after a Prisma uniqueness error from the audit write.
+- **Root Cause**: The recovery path treated every `P2002` in the transaction as a competing draft insert. With the PostgreSQL Prisma 7 adapter, a version-label collision identifies its index in `meta.driverAdapterError.cause.constraint.index`.
+- **Resolution & Invariant**: Re-read the committed draft only after a conflict on the version label or the single-draft index. Keep audit and draft creation atomic, propagate unrelated uniqueness errors, and verify both legitimate recovery and audit rollback.
+
+### [2026-12-03] [DATABASE/MIGRATION-TARGET] Verify the Target Before Applying a Migration
+- **Context / Symptom**: A disposable verification command applied the single legal library migration to the development database, dropping its source parent and deletion receipt tables.
+- **Root Cause**: `prisma migrate deploy` followed a fixture edit without an explicit test `DATABASE_URL`, so Prisma loaded the development datasource from local configuration.
+- **Resolution & Invariant**: Put the disposable URL, port, and database name in the same command as `assert-disposable-database.mjs`; chain Prisma only after the guard succeeds. Check the target Prisma reports and retain it with the migration evidence.

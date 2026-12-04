@@ -36,17 +36,26 @@ const baseCatalog = JSON.parse(
 );
 const ASSESSMENT_ID = ready.case.decisions[0].assessmentId as string;
 
-/** Rule-1 cites a legal document the library knows; Rule-2 cites one it does not. */
+/** Rule-1 has a verified pinned citation; Rule-2 has only a legal reference. */
+const PINNED_DOCUMENT_ROW = "22222222-2222-4222-8222-222222222222";
 const REFERENCE_1 = "147/2024/NĐ-CP · Điều 23, Khoản 2, Điểm b";
 const REFERENCE_2 = "200/2024/NĐ-CP · Điều 5";
 const catalog = {
   ...baseCatalog,
   rules: baseCatalog.rules.map((rule: { assessmentRuleId: string }) => {
-    const sources: Record<string, { documentId: string; locator: string }> = {
-      "Rule-1": { documentId: "147/2024/NĐ-CP", locator: "art-23::cl-2::pt-b" },
+    const sources = {
+      "Rule-1": {
+        documentId: "147/2024/NĐ-CP",
+        locator: "art-23::cl-2::pt-b",
+        documentRowId: PINNED_DOCUMENT_ROW,
+        legalSourceVersionId: "55555555-5555-4555-8555-555555555555",
+        contentSha256: "fixture-digest",
+        provenanceVerified: true,
+        rawContent: "Pinned point text",
+      },
       "Rule-2": { documentId: "200/2024/NĐ-CP", locator: "art-5" },
     };
-    const source = sources[rule.assessmentRuleId];
+    const source = sources[rule.assessmentRuleId as keyof typeof sources];
     return {
       ...rule,
       previousCompliance: null,
@@ -68,7 +77,7 @@ const catalog = {
 const library = {
   versionId: "ver-147",
   version: "2024.12",
-  sourceName: "National Legal Database",
+  // The active version label identifies the library in strict API payloads.
   activatedAt: "2024-12-25T00:00:00.000Z",
   documents: [
     {
@@ -221,12 +230,12 @@ describe("Figma 78 findings navigator", () => {
     assert.match(third.textContent ?? "", /Missing evidence/);
   });
 
-  it("lists the applicable rules under a titled navigator with search, an outcome filter and a count footer", async () => {
+  it("lists completed rules under a titled navigator with search, an outcome filter and a count footer", async () => {
     const root = await mount([
       turn("Rule-1", "Account-log retention", "NON_COMPLIANT", 2),
       turn("Rule-2", "Privacy notice", "COMPLIANT", 1),
     ]);
-    assert.ok(byText(root, "h2", /Applicable rules/));
+    assert.ok(byText(root, "h2", /Rules with results/));
     assert.match(root.textContent ?? "", /Filter by rule or outcome\./);
     const search = root.querySelector<HTMLInputElement>(
       'input[aria-label="Search findings…"]',
@@ -245,25 +254,26 @@ describe("Figma 78 findings navigator", () => {
     );
   });
 
-  it("counts only applicable findings in the footer, so a hidden non-applicable decision is not part of the total", async () => {
-    const hidden = turn("Rule-3", "Not relevant", "COMPLIANT", 0) as {
+  it("includes accepted non-applicable findings in the result count", async () => {
+    const notApplicable = turn("Rule-3", "Not relevant", "COMPLIANT", 0) as {
       record: { decision: { applicability: string } };
     };
-    hidden.record.decision.applicability =
+    notApplicable.record.decision.applicability =
       RULE_DECISION_APPLICABILITIES.NOT_APPLICABLE;
     const root = await mount([
       turn("Rule-1", "Account-log retention", "NON_COMPLIANT", 2),
       turn("Rule-2", "Privacy notice", "COMPLIANT", 1),
-      hidden as never,
+      notApplicable as never,
     ]);
-    assert.equal(rows(root).length, 2);
-    assert.match(root.textContent ?? "", /Showing 2 of 2 findings/);
+    assert.equal(rows(root).length, 3);
+    assert.match(rows(root)[2]?.textContent ?? "", /Not applicable/i);
+    assert.match(root.textContent ?? "", /Showing 3 of 3 findings/);
     setAppLocale("vi");
     const vi = await mount([
       turn("Rule-1", "Account-log retention", "NON_COMPLIANT", 2),
-      hidden as never,
+      notApplicable as never,
     ]);
-    assert.match(vi.textContent ?? "", /Hiển thị 1 trên 1 kết luận/);
+    assert.match(vi.textContent ?? "", /Hiển thị 2 trên 2 kết luận/);
   });
 
   it("search narrows the list by rule name or catalog legal reference and the footer follows", async () => {
@@ -454,7 +464,7 @@ describe("Figma 78 result detail", () => {
     assert.ok(viewer());
   });
 
-  it("offers Open legal source only when the library knows the document", async () => {
+  it("offers Open legal source only when the citation has verified pins", async () => {
     const root = await mount([
       turn("Rule-1", "Account-log retention", "NON_COMPLIANT", 2),
       turn("Rule-2", "Privacy notice", "COMPLIANT", 1),
@@ -464,8 +474,8 @@ describe("Figma 78 result detail", () => {
       "a",
       "Open legal source",
     );
-    assert.ok(link, "147/2024/NĐ-CP is in the legal library");
-    assert.equal(link.getAttribute("href"), "/laws/doc-row-147");
+    assert.ok(link, "the first citation is verified and pinned");
+    assert.equal(link.getAttribute("href"), `/laws/${PINNED_DOCUMENT_ROW}?locator=art-23%3A%3Acl-2%3A%3Apt-b&assessmentId=${ASSESSMENT_ID}`);
     click(rows(root)[1]!);
     assert.equal(
       byText(detailOf(root), "a", "Open legal source"),
@@ -480,12 +490,12 @@ describe("Figma 78 result detail", () => {
       turn("Rule-1", "Account-log retention", "NON_COMPLIANT", 2),
     ]);
     const text = root.textContent ?? "";
-    assert.match(text, /Quy tắc áp dụng/);
+    assert.match(text, /Quy tắc đã có kết quả/);
     assert.match(text, /Yêu cầu pháp lý gốc/);
     assert.match(text, /Mở nguồn pháp lý/);
     assert.doesNotMatch(
       text,
-      /Applicable rules|linked evidence|Original legal requirement/,
+      /Rules with results|linked evidence|Original legal requirement/,
     );
   });
 });

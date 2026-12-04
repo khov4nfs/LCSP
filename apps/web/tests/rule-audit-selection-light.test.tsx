@@ -86,6 +86,31 @@ const rowIds = (view: HTMLElement) =>
 const button = (view: HTMLElement, name: string) =>
   byText<HTMLButtonElement>(view, "button", name);
 
+test("legal reference opens the pinned provision without toggling the rule", async () => {
+  const firstRule = catalog.rules[0];
+  const documentRowId = "00000000-0000-4000-8000-000000000017";
+  const locator = "art-7::cl-5";
+  const source = { documentId: "law-134", documentTitle: "Luật 134", documentRowId, locator };
+  const { view, done } = mount({
+    [`GET /api/assessments/${id}/rules`]: {
+      ...catalog,
+      rules: [{
+        ...firstRule,
+        legalRequirements: [{ legalRequirementId: "requirement-1", title: "Requirement", sources: [source] }],
+      }, ...catalog.rules.slice(1)],
+    },
+  });
+  try {
+    await settle();
+    const link = rows(view).find((row) => row.dataset.ruleId === firstRule.assessmentRuleId)
+      ?.querySelector<HTMLAnchorElement>("a");
+    assert.equal(link?.getAttribute("href"), `/laws/${documentRowId}?locator=${encodeURIComponent(locator)}&assessmentId=${encodeURIComponent(id)}`);
+    assert.equal(link?.target, "_blank");
+  } finally {
+    done();
+  }
+});
+
 test("Figma 76/95: the selection step is a titled page with a count banner and a legal requirements table", async () => {
   setAppLocale("en");
   const { view, done } = mount();
@@ -364,7 +389,7 @@ test("Figma overlay 1737:14015: choosing a legal source lists only its rules and
   }
 });
 
-test("Figma 76: Previous result shows a verdict badge per rule and Evidence shows count, missing evidence or a dash", async () => {
+test("Figma 76: Previous result shows a verdict badge per rule and Evidence distinguishes zero references from an unrecorded count", async () => {
   setAppLocale("en");
   const { view, done } = mount();
   try {
@@ -379,7 +404,7 @@ test("Figma 76: Previous result shows a verdict badge per rule and Evidence show
     assert.match(compliant[3], /2/);
     const nonCompliant = cells("Rule-3");
     assert.match(nonCompliant[2], /^Non-compliant$/);
-    assert.match(nonCompliant[3], /Missing evidence/);
+    assert.match(nonCompliant[3], /No repository evidence/);
     assert.match(cells("Rule-7")[2], /^Needs information$/);
     const requested = cells("Rule-1");
     assert.match(requested[2], /^Not requested$/);

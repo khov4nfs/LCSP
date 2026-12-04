@@ -813,6 +813,38 @@ export const viPages = {
       authorityNotice:
         "Thao tác phụ thuộc quyền quản trị, tính hợp lệ của nguồn pháp lý và trạng thái thực tế từ máy chủ.",
     },
+    diff: {
+      title: "Thay đổi so với phiên bản trước",
+      compareAction: "So sánh với phiên bản trước",
+      noBase: "Chưa có phiên bản trước — mọi quy tắc đều là mới",
+      added: "Thêm mới",
+      removed: "Bị gỡ",
+      changed: "Thay đổi",
+      unchanged: "Không đổi",
+      filterAll: "Tất cả thay đổi",
+      empty: "Không có khác biệt",
+      zeroOverlapNote:
+        "Hai phiên bản này không có mã quy tắc nào chung, nên mọi quy tắc đều hiển thị là thêm mới hoặc bị gỡ. Có thể chúng được tạo từ các danh mục khác nhau.",
+      loading: "Đang tải bản so sánh…",
+      error: "Không thể tải bản so sánh.",
+      kind: { ADDED: "Thêm mới", REMOVED: "Bị gỡ", CHANGED: "Thay đổi" },
+      previewLoading: "Đang đối chiếu với Bộ quy tắc ĐANG HOẠT ĐỘNG hiện tại…",
+      previewError:
+        "Không thể tải bản xem trước thay đổi. Hãy mở lại phần rà soát để thử lại.",
+      removalTitle: "Lần phát hành này sẽ gỡ một số quy tắc",
+      removalDescription:
+        "{count} Quy tắc đánh giá trong Bộ quy tắc ĐANG HOẠT ĐỘNG hiện tại không có trong lần phát hành này và sẽ không còn áp dụng cho các đánh giá mới.",
+      acknowledgeLabel: "Tôi hiểu các quy tắc này sẽ bị gỡ",
+      baselineAction: "Bắt đầu từ các quy tắc ĐANG HOẠT ĐỘNG hiện tại",
+      baselineApplied:
+        "Đã chọn {selected} quy tắc từ Bộ quy tắc ĐANG HOẠT ĐỘNG. {skipped} quy tắc cần rà soát hoặc chuẩn bị.",
+      baselineUnavailable:
+        "Bộ quy tắc ĐANG HOẠT ĐỘNG hiện tại chưa có lịch sử kết quả đã chọn để bắt đầu.",
+      baselineNoneCarried:
+        "Không có kết quả nào của Bộ quy tắc ĐANG HOẠT ĐỘNG có thể giữ nguyên để mang sang. Các quy tắc này cần được rà soát hoặc chuẩn bị lại.",
+      removalRejected:
+        "Hãy xác nhận bạn chấp nhận việc gỡ các quy tắc, rồi thử lại.",
+    },
     reactivation: {
       action: "Kích hoạt lại",
       title: "Kích hoạt lại phiên bản Bộ quy tắc",
@@ -887,6 +919,9 @@ export const viPages = {
         "Quản trị viên cần rà soát bản dịch của ngôn ngữ đang chọn trước khi bạn có thể chạy các quy tắc này.",
       localizationPending:
         "Bản dịch của ngôn ngữ đang chọn đang chờ xử lý. Bạn có thể chạy các quy tắc này sau khi bản dịch được phê duyệt.",
+      // The original rule remains executable without publishing the pending translation.
+      localizationPendingFallback:
+        "Bản dịch của ngôn ngữ đang chọn đang chờ xử lý. Bạn có thể chạy các quy tắc bằng nội dung pháp lý gốc.",
       localizationFailed:
         "Bản địa hóa cho ngôn ngữ đang chọn không đạt xác minh và cần quản trị viên thử lại hoặc chuẩn hóa.",
       // Đi cùng thông báo trạng thái khi có nội dung phải dùng nguyên văn.
@@ -896,28 +931,47 @@ export const viPages = {
       description:
         "Chỉ các quy tắc bạn yêu cầu mới được điều tra. Quy tắc chưa yêu cầu chưa có kết luận đánh giá.",
       discovery: {
-        title: "Khám phá repository trước khi chọn quy tắc",
+        title: "Phân tích repository",
         description:
-          "Quét source chỉ đọc để tìm ứng dụng AI và quy tắc cần điều tra. Bạn vẫn là người xác nhận phạm vi đánh giá.",
+          "LCSP tự động phân tích repository đã chọn để nhận diện tính năng AI và chuẩn bị ngữ cảnh điều tra. Bạn vẫn quyết định phạm vi đánh giá.",
         start: "Khám phá các use case AI",
         retry: "Thử lại khám phá repository",
         running:
           "Đang tìm hiểu source code và các biện pháp kiểm soát liên quan…",
         failed:
-          "Không hoàn tất được khám phá repository. Hệ thống chưa đưa ra kết luận pháp lý.",
+          "Không hoàn tất được phân tích repository. Bạn có thể thử lại hoặc chọn quy tắc thủ công; assessment sẽ tự điều tra mã nguồn. Chưa có kết luận pháp lý.",
         error: "Không thể đọc hoặc khởi chạy Discovery. Hãy thử lại.",
         summary:
-          "{useCases} use case AI, {candidates} quy tắc đề xuất, {gaps} điểm chưa đủ bao phủ",
+          "Chúng tôi đã quét xong mã nguồn. Số trường hợp sử dụng AI tìm thấy: {useCases}. Số quy tắc đề xuất xem xét: {candidates}. Số khoảng trống đã ghi nhận trong phạm vi quét: {gaps}.",
         investigationOnly:
           "Đây chỉ là dấu hiệu kỹ thuật để điều tra, không phải kết luận áp dụng luật hay tuân thủ. Quy tắc không hiển thị vẫn có thể liên quan.",
         preview: "Đang xem trước {shown}/{total} quy tắc đề xuất",
         allCandidates: "Đã tải đủ {total} quy tắc gợi ý (chỉ phục vụ điều tra)",
-        selectCandidateRules:
-          "Chọn các quy tắc gợi ý (kiểm tra lại trước khi đánh giá)",
+        selectCandidateRules: "Chọn quy tắc gợi ý",
         repositories: "Repository",
         showRepository: "Xem kết quả của {repository}",
         viewingRepository: "Đang xem kết quả của {repository}",
+        activityTitle: "Hoạt động phân tích",
+        resultsTitle: "Kết quả phân tích repository",
+        filesScanned: "Tệp đã quét",
+        featuresDetected: "Tính năng AI tiềm năng",
+        rulesSuggested: "Quy tắc gợi ý",
+        coverageGaps: "Khoảng trống bao phủ",
+        otherFeatures: "Dấu hiệu AI khác",
+        featureCaution:
+          "Dấu hiệu từ mã nguồn chỉ hỗ trợ điều tra, chưa xác nhận là tính năng production. Số lượng bên dưới tính trên kết quả đã tải.",
+        featureDetails: "Xem tính năng phát hiện ({shown}/{total})",
+        loadMoreFeatures: "Xem thêm tính năng",
+        suggestedSelectedCount: "Đã chọn {count} quy tắc gợi ý ở bên dưới",
+        suggestedSelected: "Đã chọn",
+        unavailableRule: "Quy tắc không có trong phạm vi hiện tại",
         statusQueued: "Đang chờ",
+        // Chỉ hiển thị các giai đoạn đã được máy chủ xác nhận.
+        loadingMessage:
+          "Đang kiểm tra xem quá trình phân tích kho mã đã bắt đầu chưa.",
+        queuedMessage: "Kho mã của bạn đang chờ đến lượt phân tích.",
+        scanMessage:
+          "Chúng tôi đang đọc phiên bản mã nguồn đã chọn để tìm các tính năng AI và phần mã hỗ trợ. Kết quả sẽ xuất hiện tại đây khi quá trình quét hoàn tất.",
         statusRunning: "Đang quét…",
         statusCompleted: "Hoàn tất",
         statusFailed: "Thất bại",
@@ -987,7 +1041,12 @@ export const viPages = {
         suggestedRulesBadgeNeedsContext: "Cần ngữ cảnh",
         suggestedRulesBadgeConfirmed: "Đã xác nhận",
         suggestedRulesBadgeReview: "Xem xét",
-        evidenceProvenanceTitle: "Nguồn gốc bằng chứng",
+        evidenceProvenanceTitle: "Bằng chứng mã nguồn",
+        evidenceLoading: "Đang tải bằng chứng mã nguồn…",
+        evidencePrevious: "Trước",
+        evidenceNext: "Tiếp",
+        evidencePage: "Trang {current}/{total}",
+        evidenceLines: "Dòng {start}–{end}",
         evidenceMissing: "Chưa có đoạn mã nguồn trực tiếp gắn với mục này.",
         noAiTitle: "Không tìm thấy use case AI trong snapshot repository này",
         noAiBody:
@@ -1570,94 +1629,6 @@ export const viPages = {
     required: "Nhập giá trị hợp lệ.",
     unavailable: "Chưa cấu hình gửi lời mời. Liên hệ người vận hành nền tảng.",
   },
-  artifacts: {
-    title: "Artifacts",
-    newArtifact: "Artifact mới",
-    loading: "Đang tải artifacts...",
-    emptyTitle: "Chưa có artifact",
-    emptyDescription: "Tạo assessment để bắt đầu xây dựng artifact tuân thủ.",
-    open: "Mở",
-    search: "Tìm artifact",
-    searchPlaceholder: "Tìm artifact...",
-    closeSearch: "Đóng tìm kiếm",
-    tabs: {
-      all: "Tất cả",
-      yours: "Của bạn",
-      shared_with_you: "Được chia sẻ với bạn",
-    },
-    status: {
-      ready: "Sẵn sàng",
-      waiting: "Đang chờ",
-      updating: "Đang cập nhật",
-      paused: "Tạm dừng",
-      unavailable: "Không khả dụng",
-    },
-    types: {
-      businessContext: "Bối cảnh nghiệp vụ",
-      programEvidenceGraph: "Đồ thị bằng chứng",
-      investigationNotes: "Ghi chú điều tra",
-      remediationPatch: "Bản vá remediation",
-      verificationReport: "Báo cáo xác minh",
-      finalReport: "Báo cáo cuối cùng",
-    },
-    viewer: {
-      close: "Đóng artifact",
-      loading: "Đang tải artifact...",
-      unavailable:
-        "Artifact này chưa khả dụng cho trạng thái assessment hiện tại.",
-      generated: "Được tạo",
-      updated: "Cập nhật",
-      revision: "Phiên bản ngữ cảnh",
-      sourceVersion: "Phiên bản nguồn",
-      pgeVersion: "Phiên bản bằng chứng",
-      confirmedContext: "Bối cảnh nghiệp vụ đã xác nhận",
-      unknownContext: "Bối cảnh chưa giải quyết hoặc chưa biết",
-      confirmed: "Đã xác nhận",
-      unknown: "Chưa biết",
-      dimensionAiUsage: "Khả năng AI hoặc tự động hóa",
-      dimensionOperationalProcess: "Quy trình vận hành hoặc nghiệp vụ",
-      dimensionDecisionInfluence: "Hành động hoặc quyết định bị ảnh hưởng",
-      dimensionHumanOversight: "Giám sát hoặc phê duyệt của con người",
-      dimensionAffectedSubjects: "Đối tượng hoặc quy trình bị ảnh hưởng",
-      dimensionDataCategories: "Nhóm dữ liệu và nguồn dữ liệu bên ngoài",
-      noStatements: "Chưa có phát biểu bối cảnh nghiệp vụ đã xác nhận.",
-      investigationSummary: "Tóm tắt điều tra",
-      candidateRules: "Yêu cầu ứng viên",
-      selectedRules: "Yêu cầu được chọn",
-      investigatedRules: "Yêu cầu đã điều tra",
-      pendingRules: "Đang chờ",
-      waitingRules: "Chờ thêm ngữ cảnh",
-      domainLimitedRules: "Bị giới hạn bởi bằng chứng",
-      runtimeFailedRules: "Lỗi runtime",
-      executionStatus: "Trạng thái thực thi",
-      assessmentOutcome: "Kết quả assessment",
-      evidenceQuality: "Chất lượng bằng chứng",
-      findings: "Kết quả điều tra",
-      evidenceReferences: "Tham chiếu bằng chứng",
-      sourceAnchors: "Điểm neo nguồn",
-      limitations: "Giới hạn",
-      customerContextRequested: "Đã yêu cầu thêm ngữ cảnh khách hàng",
-      customerContextResolved: "Ngữ cảnh khách hàng đã được giải quyết",
-      yes: "Có",
-      no: "Không",
-      noRules: "Chưa có chi tiết yêu cầu đã điều tra.",
-      inProgress: "Đang thực hiện",
-      completed: "Hoàn tất",
-      interrupted: "Bị gián đoạn",
-      compliant: "Tuân thủ",
-      nonCompliant: "Không tuân thủ",
-      unknownOutcome: "Chưa xác định",
-      evidenceBacked: "Có bằng chứng hỗ trợ",
-      insufficientEvidence: "Chưa đủ bằng chứng",
-      requirementMet: "Đáp ứng yêu cầu",
-      requirementNotMet: "Không đáp ứng yêu cầu",
-      unresolved: "Chưa giải quyết / chưa đủ bằng chứng",
-      runtimeError: "Lỗi runtime",
-      waitingForContext: "Đang chờ ngữ cảnh khách hàng",
-      pending: "Đang chờ",
-      notApplicable: "Không áp dụng",
-    },
-  },
   appShell: {
     productName: "LCSP",
     backToWebsite: "Back to website",
@@ -1675,8 +1646,6 @@ export const viPages = {
     overview: "Tổng quan",
     assessments: "Assessment",
     new: "Mới",
-    artifacts: "Artifacts",
-    artifactsUnavailable: "Màn hình Artifacts hiện chưa khả dụng.",
     recents: "Gần đây",
     connectors: "Connectors",
     accountMenu: "Menu tài khoản",
@@ -1803,6 +1772,8 @@ export const viPages = {
     documents: "Tài liệu",
     legalLibrary: "Thư viện pháp lý",
     platformSection: "Nền tảng",
+    platformCollapse: "Thu gọn mục Nền tảng",
+    platformExpand: "Mở rộng mục Nền tảng",
     followUpRequests: "Yêu cầu theo dõi",
     reports: "Báo cáo",
     accountPreferences: "Tài khoản & tùy chọn",
@@ -4159,7 +4130,7 @@ export const viPages = {
     effectiveDateLabel: "Ngày có hiệu lực",
     chunkCountLabel: "Điều khoản",
     activeVersionLabel: "Phiên bản nguồn pháp lý đang hoạt động",
-    sourceNameLabel: "Nguồn pháp lý",
+    versionEyebrow: "Phiên bản nguồn pháp lý {version}",
     originalViewerTitle: "Tài liệu gốc",
     openOriginal: "Mở bản gốc trong tab mới",
     documentUnavailableTitle: "Tài liệu không khả dụng",
@@ -4193,35 +4164,10 @@ export const viPages = {
     pageLabel: "Trang {page} / {totalPages}",
   },
   legalSources: {
-    metadataTitle: "Nguồn pháp lý | Quản trị LCSP",
-    metadataDescription: "Quản lý Nguồn pháp lý, phiên bản và tài liệu.",
-    listTitle: "Nguồn pháp lý",
-    listDescription:
-      "Quản lý tài liệu pháp lý dùng chung để chuẩn bị Bộ quy tắc.",
-    createSource: "Tạo Nguồn pháp lý",
-    createSourceTitle: "Tạo Nguồn pháp lý",
-    createSourceDescription:
-      "Thêm Nguồn pháp lý, sau đó tạo phiên bản để thêm tài liệu.",
-    nameLabel: "Tên",
-    namePlaceholder: "Ví dụ: Quy định lao động",
-    slugLabel: "Định danh URL",
-    slugPlaceholder: "quy-dinh-lao-dong",
-    descriptionLabel: "Mô tả",
-    descriptionPlaceholder: "Mô tả không bắt buộc",
     cancel: "Hủy",
-    submit: "Tạo Nguồn pháp lý",
-    submitting: "Đang tạo…",
-    saveChanges: "Lưu thay đổi",
-    saving: "Đang lưu…",
     loadFailed: "Không thể tải Nguồn pháp lý.",
     actionFailed: "Không thể hoàn tất thao tác.",
     tryAgain: "Thử lại",
-    emptyTitle: "Chưa có Nguồn pháp lý",
-    emptyDescription:
-      "Tạo Nguồn pháp lý để bắt đầu quản lý phiên bản và tài liệu.",
-    activeVersion: "Đang hoạt động v{version}",
-    noActiveVersion: "Chưa có phiên bản hoạt động",
-    latestVersion: "Mới nhất v{version} · {status}",
     noVersions: "Chưa có phiên bản",
     versionsTitle: "Phiên bản",
     versionLabel: "Phiên bản",
@@ -4236,11 +4182,27 @@ export const viPages = {
     openDraftVersion: "Mở phiên bản nháp",
     startVersionTitle: "Bắt đầu Phiên bản nguồn pháp lý",
     startVersionDescription:
-      "Bản nháp mới bắt đầu từ phiên bản trước đã chọn hoặc mặc định từ phiên bản mới nhất.",
+      "Bản nháp mới bắt đầu từ phiên bản trước đã chọn, hoặc mặc định từ phiên bản đang hoạt động (nếu không có thì từ phiên bản đã được thay thế mới nhất).",
     basedOnVersionLabel: "Bắt đầu từ phiên bản",
-    latestVersionOption: "Phiên bản mới nhất (v{version})",
-    noEarlierVersion: "Bắt đầu mà không dùng phiên bản trước",
+    startFromActiveVersion: "Bắt đầu từ phiên bản đang hoạt động ({version})",
+    startFromSupersededVersion: "Bắt đầu từ phiên bản đã được thay thế mới nhất ({version})",
+    startVersionEmptyHint: "Chưa có phiên bản trước nào để sao chép nên bản nháp mới bắt đầu trống.",
     startingVersion: "Đang bắt đầu…",
+    versionListMetadataTitle: "Phiên bản nguồn pháp lý | Quản trị LCSP",
+    versionListMetadataDescription:
+      "Quản lý Phiên bản nguồn pháp lý và tài liệu.",
+    versionListTitle: "Phiên bản nguồn pháp lý",
+    versionListDescription:
+      "Quản lý các phiên bản tài liệu pháp lý dùng chung để chuẩn bị Bộ quy tắc.",
+    versionListLoadFailed: "Không thể tải Phiên bản nguồn pháp lý.",
+    versionListEmptyTitle: "Chưa có Phiên bản nguồn pháp lý",
+    versionListEmptyDescription:
+      "Bắt đầu phiên bản nháp đầu tiên để thêm tài liệu.",
+    versionListLink: "Xem Phiên bản nguồn pháp lý",
+    versionHeading: "Phiên bản nguồn pháp lý {version}",
+    startFirstVersion: "Bắt đầu phiên bản nháp đầu tiên",
+    draftAlreadyOpen:
+      "Đã có một phiên bản nháp đang mở. Hãy hoàn tất hoặc hủy bản nháp đó trước khi bắt đầu phiên bản khác.",
     activeActionDuty: "Phải thực hiện",
     activeActionProhibition: "Không được",
     activeActionPermission: "Được phép",
@@ -4264,8 +4226,6 @@ export const viPages = {
     versionIdLabel: "ID phiên bản Legal Source",
     copyVersionId: "Sao chép ID phiên bản",
     versionIdCopied: "Đã sao chép ID phiên bản",
-    sourceLabel: "Nguồn pháp lý",
-    sourceLink: "Xem Nguồn pháp lý",
     indexLabel: "Kiểm tra cấu trúc",
     indexValid: "Hợp lệ",
     indexInvalid: "Không hợp lệ",
@@ -4336,42 +4296,6 @@ export const viPages = {
     submittingDocument: "Đang thêm tài liệu…",
     copySha256: "Sao chép SHA-256",
     copySuccess: "Đã sao chép SHA-256.",
-    permanentDelete: "Lưu trữ nguồn",
-    permanentDeleteTitle: "Lưu trữ nguồn pháp lý này?",
-    permanentDeleteDescription:
-      "Thao tác này ngừng sử dụng {name}. Tất cả phiên bản, tài liệu gốc, lịch sử chuẩn bị, quy tắc và tham chiếu đánh giá vẫn được giữ để truy vết. Công việc chưa hoàn tất phải được xử lý trước khi lưu trữ.",
-    loadingDeletionImpact: "Đang kiểm tra ảnh hưởng của việc xóa…",
-    deletionImpactFailed:
-      "Không thể tải ảnh hưởng của việc xóa. Hãy thử lại trước khi xóa.",
-    deletionCascadeSummary:
-      "Nguồn được lưu trữ và giữ lại {versions} phiên bản, {preparations} lượt chuẩn bị, {ruleSets} phiên bản Bộ quy tắc, cùng tài liệu gốc và dữ liệu dẫn xuất.",
-    deletionBlockers: "Các điều kiện đang chặn xóa",
-    confirmSourceSlug: "Nhập mã định danh của Nguồn pháp lý để xác nhận",
-    deleteSlugMismatch: "Nhập chính xác mã định danh nguồn được hiển thị.",
-    deletionReason: "Lý do",
-    deletionReasonText: "Chi tiết lý do",
-    deletionReasonRequired: "Cần cung cấp lý do xóa.",
-    deletingSource: "Đang xóa nguồn…",
-    confirmPermanentDelete: "Lưu trữ nguồn",
-    deletionReasons: {
-      duplicateSource: "Nguồn trùng lặp",
-      sourceScopeRetired: "Phạm vi nguồn đã ngừng",
-      developmentDataCleanup: "Dọn dữ liệu phát triển",
-      other: "Khác",
-    },
-    deletionBlockerLabels: {
-      CATALOG_REFERENCE_EXISTS:
-        "Catalog Legal Rule chuẩn đang ghim nguồn này và lịch sử chuẩn bị.",
-      PROTECTED_REFERENCE_EXISTS:
-        "Có Đánh giá, báo cáo hoặc lịch sử bên ngoài được bảo vệ tham chiếu đến nguồn này.",
-      NONTERMINAL_WORK_EXISTS:
-        "Lượt chuẩn bị hoặc Đánh giá vẫn đang chạy hoặc có thể tiếp tục.",
-      UNSETTLED_INGESTION_EXISTS:
-        "Tài liệu đang chờ xử lý hoặc đang được xử lý.",
-      UNSETTLED_OUTBOX_EXISTS:
-        "Worker hiện đang sở hữu công việc chưa hoàn tất của nguồn.",
-      RETENTION_HOLD_EXISTS: "Có yêu cầu lưu giữ dữ liệu nên không thể xóa.",
-    },
     statuses: {
       DRAFT: "Bản nháp",
       ACTIVE: "Đang hoạt động",
@@ -4450,7 +4374,6 @@ export const viPages = {
     errors: {
       requestFailed: "Không thể hoàn tất yêu cầu. Vui lòng thử lại.",
       requestInvalid: "Hãy kiểm tra thông tin và thử lại.",
-      slugTaken: "Định danh này đã được sử dụng.",
       sourceNotFound: "Không tìm thấy Nguồn pháp lý này.",
       versionImmutable: "Phiên bản này chỉ đọc.",
       versionNotReady:
@@ -4465,14 +4388,6 @@ export const viPages = {
       documentNotRetryable: "Không thể xử lý lại tài liệu này.",
       documentNotFound: "Không tìm thấy tài liệu này.",
       importFetchFailed: "Không thể tải tài liệu từ URL đó.",
-      deletionBlocked:
-        "Nguồn pháp lý có tham chiếu được bảo vệ hoặc công việc chưa hoàn tất nên không thể xóa.",
-      deletionImpactStale:
-        "Tác động xóa đã thay đổi. Hãy xem lại thông tin mới rồi thử lại.",
-      deletionConfirmationMismatch:
-        "Nội dung xác nhận không khớp với Nguồn pháp lý này.",
-      deletionIdempotencyConflict:
-        "Yêu cầu xóa này xung đột với yêu cầu trước đó. Hãy tải lại và xem lại tác động xóa.",
       importUrlRejected: {
         generic: "Không thể nhập từ URL này.",
         INVALID_URL: "Hãy nhập URL hợp lệ.",
@@ -4493,11 +4408,6 @@ export const viPages = {
       },
     },
     validation: {
-      nameRequired: "Hãy nhập tên.",
-      nameTooLong: "Tên không được vượt quá 120 ký tự.",
-      slugInvalid: "Dùng chữ thường, chữ số và dấu gạch nối đơn.",
-      slugTooLong: "Định danh không được vượt quá 64 ký tự.",
-      descriptionTooLong: "Mô tả không được vượt quá 500 ký tự.",
       titleTooLong: "Tiêu đề không được vượt quá 240 ký tự.",
       urlRequired: "Hãy nhập URL.",
       urlTooLong: "URL không được vượt quá 2048 ký tự.",
@@ -5360,10 +5270,10 @@ export const viPages = {
     },
     overview: {
       resultsTitle: "Kết quả đánh giá",
-      resultsRatio: "{ready} trên {total} quy tắc đã có kết quả tuân thủ",
+      resultsRatio: "{ready} trên {total} quy tắc đã có kết quả đánh giá",
       resultsReadyLabel: "kết quả sẵn sàng",
       compliantSummary: "{compliant} tuân thủ · {nonCompliant} không tuân thủ",
-      pendingSummary: "{needsInfo} cần thông tin · {notRequested} chưa yêu cầu",
+      pendingSummary: "{needsInfo} cần thông tin · {notRequested} chưa có kết quả",
       reviewFindings: "Xem kết quả",
       attentionTitle: "Cần xử lý",
       attentionBlocking:
@@ -5388,7 +5298,7 @@ export const viPages = {
       evidenceCount: "{count} mục",
       evidenceCountOne: "1 mục",
       missingEvidence: "Thiếu bằng chứng",
-      applicableRulesTitle: "Quy tắc áp dụng",
+      applicableRulesTitle: "Quy tắc đã có kết quả",
       shownOfTotal: "Hiển thị {shown} trên {total} kết luận",
       searchFindingsPlaceholder: "Tìm kết luận…",
       filterFindingsHint: "Lọc theo quy tắc hoặc kết quả.",
@@ -5407,7 +5317,7 @@ export const viPages = {
       detailViewSource: "Xem nguồn ›",
       viewEvidence: "Xem bằng chứng",
       openLegalSource: "Mở nguồn pháp lý",
-      scopeBannerLabel: "quy tắc đã có kết quả tuân thủ",
+      scopeBannerLabel: "quy tắc đã có kết quả đánh giá",
       scopeBannerAria: "Phạm vi đánh giá",
     },
     source: {
@@ -5445,6 +5355,11 @@ export const viPages = {
       whyWeAsk: "Vì sao chúng tôi hỏi",
       yourAnswer: "Câu trả lời của bạn",
       statusAnswered: "Đã trả lời",
+      // A saved but unresolved response needs feedback beside the answer form.
+      answerPendingReview:
+        "Câu trả lời đã được lưu để xem xét. Yêu cầu này vẫn đang mở.",
+      answerNeedsClarification:
+        "Câu trả lời đã được lưu, nhưng yêu cầu vẫn cần thông tin xác nhận. Hãy làm rõ câu trả lời hoặc chọn “Tôi không biết”.",
       answeredNote:
         "Câu trả lời của bạn đã được ghi nhận và gắn với {rule}. Kết quả giữ nguyên cho đến khi quy tắc được đánh giá lại.",
       reviewFindings: "Xem kết quả",
@@ -5456,6 +5371,12 @@ export const viPages = {
         "Hệ thống chỉ đặt câu hỏi tại đây khi thiếu thông tin nghiệp vụ.",
     },
     selectedAudit: {
+      // Context shown alongside each current rule run.
+      pendingResults: "Chưa có kết quả",
+      noRepositoryEvidence: "Không có bằng chứng từ repository",
+      otherResults: "Kết quả khác",
+      qualifiers: "Giới hạn / Định lượng",
+      investigationGoals: "Mục tiêu điều tra",
       title: "Chọn quy tắc để đánh giá",
       subtitle:
         "Chọn các yêu cầu pháp lý để đánh giá độc lập. Kết quả hiện có vẫn được giữ cho đến khi có kết quả mới.",
@@ -5497,6 +5418,27 @@ export const viPages = {
       priorResult: "Kết quả trước",
       currentResult: "Kết quả hiện tại",
       resultsReadyLabel: "kết quả sẵn sàng",
+      dispatchWaiting: "Đang chờ gửi lệnh thực thi.",
+      dispatchWorker: "Lệnh đã được gửi; chưa ghi nhận worker tiếp nhận.",
+      dispatchCapacity: "Worker đã nhận yêu cầu; đang chờ cấp quyền thực thi.",
+      dispatchStartingTitle: "Đang khởi động thực thi",
+      dispatchStarting:
+        "Đã dành tài nguyên thực thi. Đang chờ lượt đánh giá bắt đầu.",
+      dispatchBlockedTitle: "Không thể bắt đầu",
+      dispatchBlocked:
+        "Lệnh thực thi đã kết thúc ở trạng thái không chuyển giao được. Chưa xác nhận điều tra mới.",
+      dispatchBlockedNext:
+        "Liên hệ quản trị viên để kiểm tra việc chuyển giao lệnh. Kết quả hiện có vẫn khả dụng.",
+      dispatchUnavailable:
+        "Chưa có thông tin chuyển giao. Yêu cầu chưa xác nhận bắt đầu.",
+      runStateQueued: "Đang chờ bắt đầu",
+      runDetailQueued: "Yêu cầu đã được lưu. Đang chờ bắt đầu thực thi.",
+      nextTitleQueued: "Đang chờ thực thi",
+      nextBodyQueued: "Tiến độ tự cập nhật khi yêu cầu bắt đầu.",
+      runStatePreparing: "Đang chuẩn bị điều tra",
+      runDetailPreparing:
+        "Lượt đánh giá đã bắt đầu. Các quy tắc còn lại chưa bắt đầu điều tra riêng.",
+      runStatusPendingInvestigation: "Chờ điều tra",
       runStateRunning: "Đang chạy",
       runStatePaused: "Đã tạm dừng",
       runStateComplete: "Hoàn tất",

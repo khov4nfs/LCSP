@@ -106,14 +106,32 @@ def activate_source(access: dict, legal_source_id: str, idempotency_key: str) ->
 
 
 def seed_sql(legal_source_id: str, version: str, fixture: dict, pin: dict, *, status: str = "DRAFT") -> str:
+    """Business purpose: Build the synthetic corpus precondition for release preparation tests.
+
+    Business rules:
+    - The fixture starts in the one available draft slot or represents an already activated corpus.
+    - Document digests and provision locators remain pinned to the fixture inputs.
+
+    Execution flow:
+    1. Verify the requested state and construct the version and document statements.
+    2. Add the pinned chunks and their valid structural index to the same transaction.
+
+    Failure cases:
+    - Reject unsupported lifecycle states before returning SQL.
+
+    Side effects:
+    - Returns SQL for the caller's disposable stack. It performs no writes itself.
+    """
     require(status in {"DRAFT", "ACTIVE"}, "unsupported synthetic legal_source precondition status")
     document_id = str(uuid4())
     digest = hashlib.sha256(json.dumps(fixture, sort_keys=True).encode()).hexdigest()
     manifest = json.dumps({"synthetic": True, "scope": "RELEASE_REVIEWED_SYNTHETIC_PREPARATION_FIXTURE",
                            "sourceSha256": pin["sourceSha256"], "officialSourceAcquisition": "NOT_RUN"})
+    # An active fixture already represents published history. A draft has no activation date.
+    activated_at = "now()" if status == "ACTIVE" else "NULL"
     statements = ["BEGIN; SET LOCAL standard_conforming_strings = on;",
-        f'INSERT INTO "LegalSourceVersion"(id,version,status,"sourceManifest") VALUES '
-        f'({quote(legal_source_id)},{quote(version)},{quote(status)},{quote(manifest)}::jsonb);',
+        f'INSERT INTO "LegalSourceVersion"(id,version,status,"sourceManifest","activatedAt") VALUES '
+        f'({quote(legal_source_id)},{quote(version)},{quote(status)},{quote(manifest)}::jsonb,{activated_at});',
         'INSERT INTO "LegalSourceDocument"(id,"legalSourceVersionId","documentId",title,"sourceUrl",'
         f'"sourceSha256","sourceEffectStatus") VALUES ({quote(document_id)},{quote(legal_source_id)},'
         f'{quote(pin["documentId"])},\'Reviewed synthetic notice\',\'https://example.invalid/release-synthetic\','

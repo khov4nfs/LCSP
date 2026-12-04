@@ -51,6 +51,7 @@ import {
 import { ResumeRuleSetPreparationCommand } from "../../application/commands/resume-rule-set-preparation/resume-rule-set-preparation.command.js";
 import { RetryRuleSetPreparationCommand } from "../../application/commands/retry-rule-set-preparation/retry-rule-set-preparation.command.js";
 import { GetComplianceRuleSetResultQuery } from "../../application/queries/get-compliance-rule-set-result/get-compliance-rule-set-result.query.js";
+import { GetComplianceRuleSetDiffQuery } from "../../application/queries/get-compliance-rule-set-diff/get-compliance-rule-set-diff.query.js";
 import { ListComplianceRuleSetHistoryQuery } from "../../application/queries/list-compliance-rule-set-history/list-compliance-rule-set-history.query.js";
 import { CancelRuleSetPreparationCommand } from "../../application/commands/cancel-rule-set-preparation/cancel-rule-set-preparation.command.js";
 import { ReactivateComplianceRuleSetCommand } from "../../application/commands/reactivate-compliance-rule-set/reactivate-compliance-rule-set.command.js";
@@ -186,6 +187,41 @@ export class ComplianceRuleSetAdminController {
           ruleSetVersionId,
           req.correlationId || randomUUID(),
           locale,
+        ),
+      )
+      .then(resultEnvelope);
+  }
+
+  /**
+   * Business purpose: Show how a stored Rule Set differs from the version it replaced, or from an explicitly chosen version.
+   *
+   * Business rules:
+   * - Controller-wide Admin authorization applies; both versions must be ACTIVE or SUPERSEDED history.
+   * - Rules match by assessmentRuleId and compare by content digest.
+   *
+   * Execution flow:
+   * 1. Validate the version UUID and the optional `against` UUID.
+   * 2. Dispatch the diff query and return the shared success envelope.
+   *
+   * Failure cases:
+   * - A missing or non-readable version returns 404 COMPLIANCE_RULE_SET_NOT_FOUND; a malformed `against` is rejected by validation with 400.
+   *
+   * Side effects:
+   * - Read-only; no Rule Set, activation or audit state is changed.
+   */
+  @Get(":ruleSetVersionId/diff")
+  diff(
+    @Param("ruleSetVersionId", new ParseUUIDPipe()) ruleSetVersionId: string,
+    @Query("against", new ParseUUIDPipe({ optional: true }))
+    against: string | undefined,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return this.queries
+      .execute(
+        new GetComplianceRuleSetDiffQuery(
+          ruleSetVersionId,
+          against ?? null,
+          req.correlationId || randomUUID(),
         ),
       )
       .then(resultEnvelope);

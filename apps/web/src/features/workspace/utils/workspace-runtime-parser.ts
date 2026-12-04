@@ -8,9 +8,21 @@ import {
   type WorkspaceRuntimeContextValue,
 } from "../types/workspace-runtime.types.ts";
 
+/**
+ * Business purpose: Restore canonical assessment data from a workspace SSE snapshot.
+ * Business rules:
+ * - The snapshot only replaces canonical data. Discovery messages are accumulated by the subscriber.
+ * Execution flow:
+ * 1. Decode and validate the snapshot.
+ * 2. Index the canonical rows by assessment.
+ * Failure cases:
+ * - Malformed snapshots return null.
+ * Side effects:
+ * - Read-only projection of the supplied snapshot.
+ */
 export function parseRuntimeEvent(
   data: string,
-): WorkspaceRuntimeContextValue | null {
+): Omit<WorkspaceRuntimeContextValue, "discoveryStreamEvents"> | null {
   let value: unknown;
   try {
     value = JSON.parse(data);

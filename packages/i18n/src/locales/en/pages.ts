@@ -808,6 +808,38 @@ export const enPages = {
       authorityNotice:
         "Actions depend on server authorization, source lifecycle eligibility, and confirmed run state.",
     },
+    diff: {
+      title: "Changes from the previous version",
+      compareAction: "Compare with previous version",
+      noBase: "No earlier version — every rule is new",
+      added: "Added",
+      removed: "Removed",
+      changed: "Changed",
+      unchanged: "Unchanged",
+      filterAll: "All changes",
+      empty: "No differences",
+      zeroOverlapNote:
+        "These versions share no rule identifiers, so every rule appears as added or removed. They were probably built from different catalogs.",
+      loading: "Loading comparison…",
+      error: "The comparison could not be loaded.",
+      kind: { ADDED: "Added", REMOVED: "Removed", CHANGED: "Changed" },
+      previewLoading: "Checking against the current ACTIVE Rule Set…",
+      previewError:
+        "The change preview could not be loaded. Reopen the review to try again.",
+      removalTitle: "This publication removes rules",
+      removalDescription:
+        "{count} Assessment Rules in the current ACTIVE Rule Set are not part of this publication and will no longer apply to new assessments.",
+      acknowledgeLabel: "I understand these rules will be removed",
+      baselineAction: "Start from current ACTIVE rules",
+      baselineApplied:
+        "{selected} rules selected from the ACTIVE Rule Set. {skipped} need review or preparation.",
+      baselineUnavailable:
+        "The current ACTIVE Rule Set has no selected-result history to start from.",
+      baselineNoneCarried:
+        "None of the ACTIVE Rule Set's results can be carried over unchanged. They need review or preparation.",
+      removalRejected:
+        "Confirm that you accept the removed rules, then try again.",
+    },
     reactivation: {
       action: "Reactivate",
       title: "Rule Set Version Reactivation",
@@ -882,6 +914,9 @@ export const enPages = {
         "An administrator needs to review translations for the selected language before you can run these rules.",
       localizationPending:
         "Translations for the selected language are pending. You can run these rules once the translations are approved.",
+      // The original rule remains executable without publishing the pending translation.
+      localizationPendingFallback:
+        "Translations for the selected language are pending. You can run these rules using the original legal text.",
       localizationFailed:
         "Bilingual localization for the selected language failed verification and requires administrative retry or normalization.",
       // Appended to the readiness message when any visible content uses the original language.
@@ -891,29 +926,49 @@ export const enPages = {
       description:
         "Only the rules you request will be investigated. Unrequested rules have no audit decision.",
       discovery: {
-        title: "Explore this repository before choosing rules",
+        title: "Repository analysis",
         description:
-          "Run a read-only source scan to find AI use cases and investigation candidates. You remain in control of the audit scope.",
+          "LCSP automatically analyzes the pinned repository to identify AI features and prepare investigation context. You remain in control of the audit scope.",
         start: "Discover AI use cases",
         retry: "Retry repository discovery",
         running: "Discovering source code and relevant controls…",
         failed:
-          "Repository discovery could not finish. No legal conclusion has been made.",
+          "Repository analysis could not finish. Retry preparation or choose rules manually; the assessment will investigate the source independently. No legal conclusion has been made.",
         error: "Could not load or start discovery. Refresh or try again.",
         summary:
-          "{useCases} AI use cases, {candidates} candidate rules, {gaps} known source gaps",
+          "We finished scanning the source. AI use cases found: {useCases}. Rules suggested for review: {candidates}. Known gaps in source coverage: {gaps}.",
         investigationOnly:
           "These are technical leads, not legal applicability or compliance decisions. Unlisted rules may still be relevant.",
         preview: "Showing {shown} of {total} candidate rules (preview only)",
         allCandidates:
           "All {total} candidate rules (investigative suggestions only)",
-        selectCandidateRules: "Select suggested rules (review before auditing)",
+        selectCandidateRules: "Select suggested rules",
         repositories: "Repositories",
         showRepository: "Show results for {repository}",
         viewingRepository: "Showing results for {repository}",
+        activityTitle: "Analysis activity",
+        resultsTitle: "Repository analysis results",
+        filesScanned: "Files scanned",
+        featuresDetected: "Potential AI features",
+        rulesSuggested: "Suggested rules",
+        coverageGaps: "Coverage gaps",
+        otherFeatures: "Other AI signals",
+        featureCaution:
+          "Source signals are investigation leads, not confirmed production features. Counts below reflect the loaded results.",
+        featureDetails: "View detected features ({shown} of {total})",
+        loadMoreFeatures: "Load more features",
+        suggestedSelectedCount: "{count} suggested rules selected below",
+        suggestedSelected: "Selected",
+        unavailableRule: "Rule unavailable in current scope",
         statusQueued: "Queued",
-        statusRunning: "Scanning…",
-        statusCompleted: "Done",
+        // Discovery only reports milestones confirmed by the server.
+        loadingMessage: "Checking whether repository analysis has started.",
+        queuedMessage:
+          "Your repository is waiting for a worker to start the analysis.",
+        scanMessage:
+          "We’re reading the pinned source and looking for AI features and the code that supports them. Findings will appear here when the scan finishes.",
+        statusRunning: "Running",
+        statusCompleted: "Completed",
         statusFailed: "Failed",
         selectCandidateRulesFromRepository:
           "Add suggested rules from {repository} (review before auditing)",
@@ -979,7 +1034,12 @@ export const enPages = {
         suggestedRulesBadgeNeedsContext: "Needs context",
         suggestedRulesBadgeConfirmed: "Confirmed",
         suggestedRulesBadgeReview: "Review",
-        evidenceProvenanceTitle: "Evidence provenance",
+        evidenceProvenanceTitle: "Source evidence",
+        evidenceLoading: "Loading source evidence…",
+        evidencePrevious: "Previous",
+        evidenceNext: "Next",
+        evidencePage: "Page {current} of {total}",
+        evidenceLines: "Lines {start}–{end}",
         evidenceMissing: "No direct source range attached for this item.",
         noAiTitle: "No AI use cases found in this repository snapshot",
         noAiBody:
@@ -1569,91 +1629,6 @@ export const enPages = {
     unavailable:
       "Invitation delivery is not configured. Contact the platform operator.",
   },
-  artifacts: {
-    title: "Artifacts",
-    newArtifact: "New artifact",
-    loading: "Loading artifacts...",
-    emptyTitle: "No artifacts yet",
-    emptyDescription:
-      "Create an assessment to start building compliance artifacts.",
-    open: "Open",
-    search: "Search artifacts",
-    searchPlaceholder: "Search artifacts...",
-    closeSearch: "Close search",
-    tabs: { all: "All", yours: "Yours", shared_with_you: "Shared with you" },
-    status: {
-      ready: "Ready",
-      waiting: "Waiting",
-      updating: "Updating",
-      paused: "Paused",
-      unavailable: "Unavailable",
-    },
-    types: {
-      businessContext: "Business context",
-      programEvidenceGraph: "Evidence graph",
-      investigationNotes: "Investigation notes",
-      remediationPatch: "Remediation patch",
-      verificationReport: "Verification report",
-      finalReport: "Final report",
-    },
-    viewer: {
-      close: "Close artifact",
-      loading: "Loading artifact...",
-      unavailable:
-        "This artifact is not available for the current assessment state.",
-      generated: "Generated",
-      updated: "Updated",
-      revision: "Context revision",
-      sourceVersion: "Source version",
-      pgeVersion: "Evidence version",
-      confirmedContext: "Confirmed business context",
-      unknownContext: "Unresolved or unknown context",
-      confirmed: "Confirmed",
-      unknown: "Unknown",
-      dimensionAiUsage: "AI or automated capability",
-      dimensionOperationalProcess: "Operational or business process",
-      dimensionDecisionInfluence: "Actions or decisions influenced",
-      dimensionHumanOversight: "Human oversight or approval",
-      dimensionAffectedSubjects: "Affected people or processes",
-      dimensionDataCategories: "Data categories and external sources",
-      noStatements: "No confirmed business-context statements are available.",
-      investigationSummary: "Investigation summary",
-      candidateRules: "Candidate requirements",
-      selectedRules: "Selected requirements",
-      investigatedRules: "Investigated requirements",
-      pendingRules: "Pending",
-      waitingRules: "Waiting for context",
-      domainLimitedRules: "Evidence-limited",
-      runtimeFailedRules: "Runtime failures",
-      executionStatus: "Execution status",
-      assessmentOutcome: "Assessment outcome",
-      evidenceQuality: "Evidence quality",
-      findings: "Investigation findings",
-      evidenceReferences: "Evidence references",
-      sourceAnchors: "Source anchors",
-      limitations: "Limitations",
-      customerContextRequested: "Additional customer context requested",
-      customerContextResolved: "Customer context resolved",
-      yes: "Yes",
-      no: "No",
-      noRules: "No investigated requirement details are available yet.",
-      inProgress: "In progress",
-      completed: "Completed",
-      interrupted: "Interrupted",
-      compliant: "Compliant",
-      nonCompliant: "Non-compliant",
-      unknownOutcome: "Unknown",
-      evidenceBacked: "Evidence-backed",
-      insufficientEvidence: "Insufficient evidence",
-      requirementMet: "Requirement met",
-      requirementNotMet: "Requirement not met",
-      unresolved: "Unresolved / insufficient evidence",
-      runtimeError: "Runtime failure",
-      waitingForContext: "Waiting for customer context",
-      pending: "Pending",
-      notApplicable: "Not applicable",
-    },
-  },
   appShell: {
     productName: "LCSP",
     backToWebsite: "Back to website",
@@ -1671,8 +1646,6 @@ export const enPages = {
     overview: "Overview",
     assessments: "Assessments",
     new: "New",
-    artifacts: "Artifacts",
-    artifactsUnavailable: "Artifacts view is not available yet.",
     recents: "Recents",
     connectors: "Connectors",
     accountMenu: "Account menu",
@@ -1798,6 +1771,8 @@ export const enPages = {
     documents: "Documents",
     legalLibrary: "Legal library",
     platformSection: "Platform",
+    platformCollapse: "Collapse platform navigation",
+    platformExpand: "Expand platform navigation",
     followUpRequests: "Follow-up requests",
     reports: "Reports",
     accountPreferences: "Account & preferences",
@@ -4138,7 +4113,7 @@ export const enPages = {
     effectiveDateLabel: "Effective date",
     chunkCountLabel: "Provisions",
     activeVersionLabel: "Active Legal Source Version",
-    sourceNameLabel: "Legal Source",
+    versionEyebrow: "Legal Source Version {version}",
     originalViewerTitle: "Original document",
     openOriginal: "Open original in a new tab",
     documentUnavailableTitle: "Document unavailable",
@@ -4172,34 +4147,10 @@ export const enPages = {
     pageLabel: "Page {page} of {totalPages}",
   },
   legalSources: {
-    metadataTitle: "Legal Sources | LCSP Admin",
-    metadataDescription: "Manage Legal Sources, versions, and documents.",
-    listTitle: "Legal Sources",
-    listDescription: "Manage shared legal material used to prepare Rule Sets.",
-    createSource: "Create Legal Source",
-    createSourceTitle: "Create Legal Source",
-    createSourceDescription:
-      "Add a Legal Source and then create a version to add documents.",
-    nameLabel: "Name",
-    namePlaceholder: "For example, Employment regulations",
-    slugLabel: "Slug",
-    slugPlaceholder: "employment-regulations",
-    descriptionLabel: "Description",
-    descriptionPlaceholder: "Optional description",
     cancel: "Cancel",
-    submit: "Create Legal Source",
-    submitting: "Creating…",
-    saveChanges: "Save changes",
-    saving: "Saving…",
     loadFailed: "Legal Sources could not be loaded.",
     actionFailed: "The action could not be completed.",
     tryAgain: "Try again",
-    emptyTitle: "No Legal Sources yet",
-    emptyDescription:
-      "Create a Legal Source to begin managing its versions and documents.",
-    activeVersion: "Active v{version}",
-    noActiveVersion: "No active version",
-    latestVersion: "Latest v{version} · {status}",
     noVersions: "No versions",
     versionsTitle: "Versions",
     versionLabel: "Version",
@@ -4214,11 +4165,27 @@ export const enPages = {
     openDraftVersion: "Open draft version",
     startVersionTitle: "Start a Legal Source Version",
     startVersionDescription:
-      "A new draft starts from the selected earlier version, or from the latest version by default.",
+      "A new draft starts from the selected earlier version, or by default from the current active version (else the latest superseded one).",
     basedOnVersionLabel: "Start from version",
-    latestVersionOption: "Latest version (v{version})",
-    noEarlierVersion: "Start without an earlier version",
+    startFromActiveVersion: "Start from the current active version ({version})",
+    startFromSupersededVersion: "Start from the latest superseded version ({version})",
+    startVersionEmptyHint: "No earlier version can be copied, so the new draft starts empty.",
     startingVersion: "Starting…",
+    versionListMetadataTitle: "Legal Source Versions | LCSP Admin",
+    versionListMetadataDescription:
+      "Manage Legal Source Versions and their documents.",
+    versionListTitle: "Legal Source Versions",
+    versionListDescription:
+      "Manage the versions of the shared legal material used to prepare Rule Sets.",
+    versionListLoadFailed: "Legal Source Versions could not be loaded.",
+    versionListEmptyTitle: "No Legal Source Versions yet",
+    versionListEmptyDescription:
+      "Start the first draft version to begin adding documents.",
+    versionListLink: "View Legal Source Versions",
+    versionHeading: "Legal Source Version {version}",
+    startFirstVersion: "Start first draft version",
+    draftAlreadyOpen:
+      "A draft version is already open. Finish or discard it before starting another.",
     activeActionDuty: "Required",
     activeActionProhibition: "Prohibited",
     activeActionPermission: "Permitted",
@@ -4240,8 +4207,6 @@ export const enPages = {
     versionIdLabel: "Legal Source Version ID",
     copyVersionId: "Copy version ID",
     versionIdCopied: "Version ID copied",
-    sourceLabel: "Legal Source",
-    sourceLink: "View Legal Source",
     indexLabel: "Structure validation",
     indexValid: "Valid",
     indexInvalid: "Not valid",
@@ -4312,41 +4277,6 @@ export const enPages = {
     submittingDocument: "Adding document…",
     copySha256: "Copy SHA-256",
     copySuccess: "SHA-256 copied.",
-    permanentDelete: "Archive source",
-    permanentDeleteTitle: "Archive this Legal Source?",
-    permanentDeleteDescription:
-      "This removes {name} from active use. All versions, original documents, preparation history, rules, and assessment references will be retained for traceability. Unsettled work must finish before archiving.",
-    loadingDeletionImpact: "Checking deletion impact…",
-    deletionImpactFailed:
-      "Deletion impact could not be loaded. Try again before deleting.",
-    deletionCascadeSummary:
-      "This archives the source and retains {versions} version(s), {preparations} preparation run(s), and {ruleSets} generated Rule Set version(s), including original documents and derived data.",
-    deletionBlockers: "Deletion blockers",
-    confirmSourceSlug: "Type the Legal Source slug to confirm",
-    deleteSlugMismatch: "Enter the exact source slug shown above.",
-    deletionReason: "Reason",
-    deletionReasonText: "Reason details",
-    deletionReasonRequired: "A deletion reason is required.",
-    deletingSource: "Deleting source…",
-    confirmPermanentDelete: "Archive source",
-    deletionReasons: {
-      duplicateSource: "Duplicate source",
-      sourceScopeRetired: "Source scope retired",
-      developmentDataCleanup: "Development data cleanup",
-      other: "Other",
-    },
-    deletionBlockerLabels: {
-      CATALOG_REFERENCE_EXISTS:
-        "A canonical Legal Rule catalog pins this source and its preparation history.",
-      PROTECTED_REFERENCE_EXISTS:
-        "Protected Assessment, report, or external history references this source.",
-      NONTERMINAL_WORK_EXISTS:
-        "Preparation or Assessment work is still active or resumable.",
-      UNSETTLED_INGESTION_EXISTS:
-        "Document ingestion is pending or processing.",
-      UNSETTLED_OUTBOX_EXISTS: "A worker currently owns unsettled source work.",
-      RETENTION_HOLD_EXISTS: "A retention hold prevents deletion.",
-    },
     statuses: {
       DRAFT: "Draft",
       ACTIVE: "Active",
@@ -4425,7 +4355,6 @@ export const enPages = {
     errors: {
       requestFailed: "The request could not be completed. Try again.",
       requestInvalid: "Check the information and try again.",
-      slugTaken: "This slug is already in use.",
       sourceNotFound: "This Legal Source could not be found.",
       versionImmutable: "This version is read-only.",
       versionNotReady:
@@ -4440,14 +4369,6 @@ export const enPages = {
       documentNotRetryable: "This document cannot be retried.",
       documentNotFound: "This document could not be found.",
       importFetchFailed: "The document could not be fetched from that URL.",
-      deletionBlocked:
-        "This Legal Source has protected references or unsettled work and cannot be deleted.",
-      deletionImpactStale:
-        "The deletion impact changed. Review the updated details and try again.",
-      deletionConfirmationMismatch:
-        "The confirmation did not match this Legal Source.",
-      deletionIdempotencyConflict:
-        "This deletion request conflicts with a previous request. Refresh and review the impact again.",
       importUrlRejected: {
         generic: "This URL cannot be imported.",
         INVALID_URL: "Enter a valid URL.",
@@ -4469,11 +4390,6 @@ export const enPages = {
       },
     },
     validation: {
-      nameRequired: "Enter a name.",
-      nameTooLong: "Use no more than 120 characters.",
-      slugInvalid: "Use lowercase letters, numbers, and single hyphens.",
-      slugTooLong: "Use no more than 64 characters.",
-      descriptionTooLong: "Use no more than 500 characters.",
       titleTooLong: "Use no more than 240 characters.",
       urlRequired: "Enter a URL.",
       urlTooLong: "Use no more than 2048 characters.",
@@ -5335,11 +5251,11 @@ export const enPages = {
     },
     overview: {
       resultsTitle: "Assessment results",
-      resultsRatio: "{ready} of {total} rules have a compliance result",
+      resultsRatio: "{ready} of {total} rules have an assessment result",
       resultsReadyLabel: "results ready",
       compliantSummary: "{compliant} compliant · {nonCompliant} non-compliant",
       pendingSummary:
-        "{needsInfo} needs information · {notRequested} not requested",
+        "{needsInfo} needs information · {notRequested} without a result",
       reviewFindings: "Review findings",
       attentionTitle: "Attention required",
       attentionBlocking:
@@ -5364,7 +5280,7 @@ export const enPages = {
       evidenceCount: "{count} items",
       evidenceCountOne: "1 item",
       missingEvidence: "Missing evidence",
-      applicableRulesTitle: "Applicable rules",
+      applicableRulesTitle: "Rules with results",
       shownOfTotal: "Showing {shown} of {total} findings",
       searchFindingsPlaceholder: "Search findings…",
       filterFindingsHint: "Filter by rule or outcome.",
@@ -5383,7 +5299,7 @@ export const enPages = {
       detailViewSource: "View source ›",
       viewEvidence: "View evidence",
       openLegalSource: "Open legal source",
-      scopeBannerLabel: "rules with a compliance result",
+      scopeBannerLabel: "rules with an assessment result",
       scopeBannerAria: "Assessment scope",
     },
     source: {
@@ -5419,6 +5335,11 @@ export const enPages = {
       whyWeAsk: "Why we ask",
       yourAnswer: "Your answer",
       statusAnswered: "Answered",
+      // A saved but unresolved response needs feedback beside the answer form.
+      answerPendingReview:
+        "Your answer was saved for review. This request remains open.",
+      answerNeedsClarification:
+        "Your answer was saved, but this request still needs a confirmed fact. Clarify your answer or select “I don’t know”.",
       answeredNote:
         "Your answer is recorded and linked to {rule}. The result stays as it is until the rule is evaluated again.",
       reviewFindings: "Review findings",
@@ -5430,6 +5351,12 @@ export const enPages = {
         "The assessment will surface questions here only when a business fact is missing.",
     },
     selectedAudit: {
+      pendingResults: "No result yet",
+      noRepositoryEvidence: "No repository evidence",
+      otherResults: "Other results",
+      // Context shown alongside each current rule run.
+      qualifiers: "Qualifiers",
+      investigationGoals: "Investigation goals",
       title: "Select rules to evaluate",
       subtitle:
         "Choose legal requirements to assess independently. Existing findings stay until a new result is ready.",
@@ -5471,6 +5398,29 @@ export const enPages = {
       priorResult: "Previous result",
       currentResult: "Current result",
       resultsReadyLabel: "results ready",
+      dispatchWaiting: "Waiting for the execution command to be published.",
+      dispatchWorker:
+        "The command was published; worker receipt has not been recorded.",
+      dispatchCapacity:
+        "The worker received the request; execution admission is pending.",
+      dispatchStartingTitle: "Starting execution",
+      dispatchStarting:
+        "Execution capacity is reserved. Waiting for the assessment to start.",
+      dispatchBlockedTitle: "Unable to start",
+      dispatchBlocked:
+        "The command reached a terminal delivery state. No new investigation has been confirmed.",
+      dispatchBlockedNext:
+        "Contact an administrator to check command delivery. Existing results remain available.",
+      dispatchUnavailable:
+        "Dispatch progress is unavailable. The request has not confirmed a start.",
+      runStateQueued: "Waiting to start",
+      runDetailQueued: "Your request is saved. Waiting for execution to start.",
+      nextTitleQueued: "Waiting for execution",
+      nextBodyQueued: "Progress updates automatically when the request starts.",
+      runStatePreparing: "Preparing investigation",
+      runDetailPreparing:
+        "The assessment has started. Remaining rules have not yet entered individual investigation.",
+      runStatusPendingInvestigation: "Pending",
       runStateRunning: "Running",
       runStatePaused: "Paused",
       runStateComplete: "Complete",

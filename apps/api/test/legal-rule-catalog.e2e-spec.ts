@@ -17,8 +17,6 @@ import {
   LegalRetrievalIndexStatus,
   LegalEffectStatus,
 } from "@prisma/client";
-import { LEGAL_SOURCE_DELETION_BLOCKERS } from "@lcsp/contracts/legal-source";
-import { LegalSourceDeletionService } from "../src/modules/legal-source/application/services/legal-source-deletion.service.js";
 import { AUTH_USER_ROLES } from "@lcsp/contracts/auth";
 import {
   LEGAL_RULE_SELECTION_MODES as M,
@@ -41,6 +39,7 @@ import { RbacContextLoader } from "../src/platform/rbac/rbac-context.loader.js";
 import { AUTHORIZATION_DECISION_REPOSITORY } from "../src/platform/rbac/authorization-decision.repository.js";
 import { WorkerApiKeyGuard } from "../src/platform/rbac/guards/worker-api-key.guard.js";
 import { LegalSourceAuthorityService } from "../src/modules/legal-source/application/services/legal-source-authority.service.js";
+import { ActiveBaselineService } from "../src/modules/legal-rule-catalog/application/services/active-baseline.service.js";
 import { LegalRuleCatalogService } from "../src/modules/legal-rule-catalog/application/services/legal-rule-catalog.service.js";
 import { PreparationRuleService } from "../src/modules/legal-rule-catalog/application/services/preparation-rule.service.js";
 import {
@@ -183,6 +182,7 @@ database(
         providers: [
           { provide: PrismaService, useValue: db },
           LegalRuleCatalogService,
+          ActiveBaselineService,
           {
             provide: LegalSourceAuthorityService,
             useValue: fixtureSourceAuthority,
@@ -247,6 +247,8 @@ database(
         data: {
           version: `lcsp369-${tag}`,
           status: LegalSourceLifecycleStatus.ACTIVE,
+          // Catalog preparation pins an activated corpus without consuming the library draft slot.
+          activatedAt: new Date(),
           sourceManifest: {},
           integrityManifestRef: `integrity:${tag}`,
         },
@@ -360,26 +362,6 @@ database(
       expect(
         await db.legalRule.count({ where: { catalogVersionId: catalogId } }),
       ).toBe(rulesBefore);
-    });
-
-    it("allows source archival while retaining catalog source pins before any model work", async () => {
-      const source = await db.legalSourceVersion.findUniqueOrThrow({
-        where: { id: sourceId },
-      });
-      expect(source.legalSourceId).not.toBeNull();
-      const deletion = new LegalSourceDeletionService(
-        db,
-        new AuditWriterService(db),
-        new OutboxRepository(db),
-      );
-      const impact = await deletion.getImpact(
-        source.legalSourceId!,
-        randomUUID(),
-      );
-      expect(impact.eligibility.eligibleAtSnapshot).toBe(true);
-      expect(impact.eligibility.blockers).not.toContain(
-        LEGAL_SOURCE_DELETION_BLOCKERS.catalogReferenceExists,
-      );
     });
 
     it("enforces Admin/session and worker authentication independently", async () => {

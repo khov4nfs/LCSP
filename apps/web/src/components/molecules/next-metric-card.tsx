@@ -55,6 +55,7 @@ export function NextMetricCard({
   value,
   context,
   variant = NEXT_METRIC_VARIANTS.embedded,
+  stacked,
   href,
   onAction,
   ariaLabel,
@@ -62,12 +63,13 @@ export function NextMetricCard({
 }: NextMetricCardProps) {
   const styles = VARIANT_STYLES[variant];
   const isInteractive = Boolean(href || onAction);
-  const isEmbedded = variant === NEXT_METRIC_VARIANTS.embedded;
+  // Stacked metrics share spacing and typography independently of status color.
+  const isStacked = stacked ?? (variant === NEXT_METRIC_VARIANTS.embedded);
 
-  const content = isEmbedded ? (
+  const content = isStacked ? (
     <div className="flex h-full flex-col justify-between gap-2">
       <div className="flex items-start justify-between gap-2">
-        <span className={cn("truncate", styles.label)}>{label}</span>
+        <span className={cn("truncate", styles.label, "text-xs")}>{label}</span>
         {isInteractive ? (
           <ArrowUpRightIcon
             className={cn(
@@ -79,7 +81,7 @@ export function NextMetricCard({
         ) : null}
       </div>
       <div className="flex items-baseline gap-3">
-        <p className={styles.value}>{value}</p>
+        <p className={cn(styles.value, "text-3xl")}>{value}</p>
         <span className={cn("min-w-0 flex-1 truncate", styles.context)}>
           {context}
         </span>
@@ -108,7 +110,7 @@ export function NextMetricCard({
 
   const sharedClassName = cn(
     "group block w-full rounded-lg text-left transition-colors duration-150 motion-reduce:transition-none",
-    isEmbedded ? "min-h-23 p-3.5" : "px-3.5 py-2.5",
+    isStacked ? "min-h-23 p-3.5" : "px-3.5 py-2.5",
     isInteractive
       ? "cursor-pointer hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       : "",

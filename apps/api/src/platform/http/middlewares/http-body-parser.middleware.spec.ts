@@ -125,6 +125,29 @@ describe("httpBodyParser (route-specific JSON and raw body limits)", () => {
     expect(res.status).toBe(413);
   });
 
+  it("admits separate large results for multiple repositories on the Discovery completion callback", async () => {
+    const base =
+      "/internal/assessment-discovery/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/runs";
+    const firstRun = `${base}/bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb`;
+    const secondRun = `${base}/cccccccc-cccc-4ccc-8ccc-cccccccccccc`;
+    app.post(`${base}/:runId/:action`, (_req, res) => res.json({ ok: true }));
+    const prefix = '{"discovery":"';
+    const suffix = '"}';
+    const payload = (bytes: number) =>
+      prefix + "x".repeat(bytes - prefix.length - suffix.length) + suffix;
+    const post = (route: string, bytes: number) =>
+      request(app).post(route).type("json").send(payload(bytes));
+
+    expect((await post(firstRun + "/complete", 7_932_589)).status).toBe(200);
+    expect((await post(secondRun + "/complete", 18 * 1024 * 1024)).status).toBe(
+      200,
+    );
+    expect(
+      (await post(secondRun + "/complete", 50 * 1024 * 1024 + 1)).status,
+    ).toBe(413);
+    expect((await post(firstRun + "/fail", 7_932_589)).status).toBe(413);
+  }, 15_000);
+
   it("accepts small payload <= 1 MiB on unconfigured internal endpoints", async () => {
     const smallData = "x".repeat(10 * 1024); // 10 KB
     const res = await request(app)

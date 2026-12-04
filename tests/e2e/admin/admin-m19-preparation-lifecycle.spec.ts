@@ -298,6 +298,29 @@ test("M19 workflow: JSON dry-run check -> stale reset -> import -> explicit acti
       });
     },
   );
+  // Confirmation stays disabled until the pinned selection's preview is ready.
+  await page.route("**/assessment-rules/activation-preview", (route) =>
+    route.fulfill({
+      json: {
+        ok: true,
+        data: {
+          activeRuleSetVersionId: prepFixture.activeRuleSet.ruleSetVersionId,
+          removedCount: 0,
+          requiresAcknowledgement: false,
+          diff: {
+            baseRuleSetVersionId: prepFixture.activeRuleSet.ruleSetVersionId,
+            candidateRuleSetVersionId: null,
+            added: 0,
+            removed: 0,
+            changed: 0,
+            unchanged: 0,
+            overlap: 0,
+            entries: [],
+          },
+        },
+      },
+    }),
+  );
   await page.route(
     `**/api/admin/legal-rule-catalog/${catalogFixture.catalog.id}/assessment-rules/activate`,
     async (route) => {

@@ -293,7 +293,19 @@ export async function startStack({
   const post = (route, body, key = workerKey) => call("POST", route, body, key);
   const get = (route, key = workerKey) => call("GET", route, undefined, key);
 
-  /** Seeds one pinned legalSource (document + chunks + VALID retrieval index). chunks: {locator, content, contentSha256}. */
+  /**
+   * Business purpose: Build a pinned legal corpus for the disposable Rule Set stack.
+   * Business rules:
+   * - The source bytes must match the requested digest and the version must carry the requested lifecycle state.
+   * - Active and superseded versions represent published history and carry an activation timestamp.
+   * Execution flow:
+   * 1. Validate the source digest, then insert the corpus version and its original and document metadata.
+   * 2. Insert pinned chunks and the valid retrieval index for that version.
+   * Failure cases:
+   * - Invalid digests or database constraints stop fixture creation before a preparation can use it.
+   * Side effects:
+   * - Writes fixture rows to the disposable stack database and returns the version identifier.
+   */
   async function seedLegalSource({
     name,
     status,
@@ -322,8 +334,11 @@ export async function startStack({
       "sourceSha256 must match the original source bytes",
     );
     const legalSourceId = randomUUID();
+    // Published fixture history must remain distinguishable from the one open library draft.
     await q(
-      `INSERT INTO "LegalSourceVersion"(id, version, status, "sourceManifest") VALUES ($1,$2,$3::"LegalSourceLifecycleStatus",'{}')`,
+      `INSERT INTO "LegalSourceVersion"(id, version, status, "sourceManifest", "activatedAt")
+       VALUES ($1,$2,$3::"LegalSourceLifecycleStatus",'{}',
+         CASE WHEN $3 IN ('ACTIVE', 'SUPERSEDED') THEN CURRENT_TIMESTAMP END)`,
       [legalSourceId, name, status],
     );
     const documentRow = randomUUID();

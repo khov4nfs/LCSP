@@ -28,10 +28,8 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-import {
-  useLegalSourceVersionQuery,
-  useLegalSourceListQuery,
-} from "@/lib/api/legal-source-queries";
+import { useLegalLibraryVersionsQuery } from "@/lib/api/legal-library-version-queries";
+import { useLegalSourceVersionQuery } from "@/lib/api/legal-source-queries";
 import {
   legalRuleCatalogKey,
   useLegalRuleCatalogs,
@@ -40,6 +38,7 @@ import {
   useImportLegalRuleSourceProvisions,
 } from "@/lib/api/legal-rule-catalog-queries";
 import { ApiRequestError, apiValidated } from "@/lib/api/api-request";
+import { legalLibraryCatalogSourceOptions } from "../../utils/legal-library-version-overview";
 import { catalogMessage as t } from "../../utils/legal-rule-catalog-message";
 import { LegalRuleReferencePreview } from "../molecules/legal-rule-reference-preview";
 import {
@@ -89,25 +88,17 @@ export function LegalRuleSourcePickerDialog({
   onImported,
 }: LegalRuleSourcePickerDialogProps) {
   const queryClient = useQueryClient();
-  const sourcesQuery = useLegalSourceListQuery();
+  const versionsQuery = useLegalLibraryVersionsQuery();
   const catalogsQuery = useLegalRuleCatalogs();
 
   const availableSources = useMemo(() => {
     if (lockedSourceVersionName !== undefined && initialLegalSourceVersionId) {
       return [{ versionId: initialLegalSourceVersionId, displayName: lockedSourceVersionName, versionName: lockedSourceVersionName }];
     }
-    return (sourcesQuery.data?.items ?? []).flatMap((src) => {
-      const v = src.activeVersion ?? src.latestVersion;
-      if (!v) return [];
-      return [
-        {
-          versionId: v.id,
-          displayName: `${src.name} · ${v.version}`,
-          versionName: v.version,
-        },
-      ];
-    });
-  }, [sourcesQuery.data, initialLegalSourceVersionId, lockedSourceVersionName]);
+    return versionsQuery.data
+      ? legalLibraryCatalogSourceOptions(versionsQuery.data)
+      : [];
+  }, [versionsQuery.data, initialLegalSourceVersionId, lockedSourceVersionName]);
 
   const [selectedSourceVersionId, setSelectedSourceVersionId] =
     useState<string>("");

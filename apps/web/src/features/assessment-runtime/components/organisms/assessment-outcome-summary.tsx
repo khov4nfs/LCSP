@@ -13,6 +13,7 @@ export interface OutcomeCounts {
   nonCompliant: number;
   needsInfo: number;
   notRequested: number;
+  otherResults?: number;
 }
 
 /**
@@ -52,12 +53,14 @@ export function AssessmentOutcomeSummary({
   onViewSourceEvidence: () => void;
   onAuditSelectedRules?: () => void;
 }) {
-  const readyCount = counts.compliant + counts.nonCompliant;
+  const otherResults = counts.otherResults ?? 0;
+  // Count accepted applicability or undetermined findings without folding them into compliance.
+  const readyCount = counts.compliant + counts.nonCompliant + otherResults;
   const totalCount =
     counts.compliant +
     counts.nonCompliant +
     counts.needsInfo +
-    counts.notRequested;
+    counts.notRequested + otherResults;
 
   const segments = [
     {
@@ -72,6 +75,12 @@ export function AssessmentOutcomeSummary({
       count: counts.nonCompliant,
       color: "var(--outcome-non-compliant)",
     },
+    ...(otherResults ? [{
+      key: "otherResults",
+      label: resolveAppMessage("pages.assessmentWorkspace.selectedAudit.otherResults"),
+      count: otherResults,
+      color: "var(--status-draft)",
+    }] : []),
     {
       key: "needsInfo",
       label: resolveAppMessage("pages.workspace.tracking.statusNeedsInfo"),
@@ -138,6 +147,7 @@ export function AssessmentOutcomeSummary({
               </p>
               <div className="space-y-1 text-sm text-bento-muted">
                 <p>{compliantLabel}</p>
+                {otherResults ? <p>{otherResults.toLocaleString(appLocale)} · {resolveAppMessage("pages.assessmentWorkspace.selectedAudit.otherResults")}</p> : null}
                 <p>{pendingLabel}</p>
               </div>
 

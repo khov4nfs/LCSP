@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { createInterface } from "node:readline";
 import { createHash, randomUUID } from "node:crypto";
 import { PrismaPg } from "@prisma/adapter-pg";
-import { PrismaClient } from "@prisma/client";
+import { LegalSourceLifecycleStatus, PrismaClient } from "@prisma/client";
 import {
   sourceReviewOperationSchema,
   claimInventoryOperationSchema,
@@ -142,7 +142,9 @@ async function invoke(input: BridgeInput) {
       source = await db.legalSourceVersion.create({
         data: {
           version: "frontier-small-" + randomUUID(),
-          status: "DRAFT",
+          // Diagnostic runs pin historical content so distinct fixtures can coexist.
+          status: LegalSourceLifecycleStatus.SUPERSEDED,
+          activatedAt: new Date(),
           sourceManifest: {
             synthetic: true,
             purpose: "claim-discovery-diagnostic",

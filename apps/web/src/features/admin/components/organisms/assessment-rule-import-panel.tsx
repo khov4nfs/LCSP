@@ -34,6 +34,7 @@ import type {
 } from "../../types/legal-rule-catalog.types";
 import { assessmentRuleImportErrorMessage } from "../../utils/assessment-rule-import-error";
 import { catalogMessage as t } from "../../utils/legal-rule-catalog-message";
+import { resolveActivationFailureMessage } from "../../utils/rule-set-diff-state";
 import {
   buildImportCheckSnapshotKey,
   buildSelectedActivationManifest,
@@ -44,6 +45,8 @@ import {
   parseAssessmentRuleImportBatch,
   type ImportActivationSnapshot,
 } from "../../utils/m19-import-activation-state";
+import { useActivationRemovalGuard } from "../../hooks/use-activation-removal-guard";
+import { ActivationChangePreview } from "./activation-change-preview";
 import { AssessmentRuleImportFileRow } from "../molecules/assessment-rule-import-file-row";
 import { ImportedRuleResultMapping } from "../molecules/legal-rule-catalog-result";
 
@@ -55,6 +58,7 @@ import { ImportedRuleResultMapping } from "../molecules/legal-rule-catalog-resul
  * - Multi-file writes track sequential server revisions (`expectedCatalogRevision` vs running revision) and surface honest `PARTIAL` status if an earlier file commits before a later failure (never falsely claiming atomic rollback).
  * - Imported rules require explicit Admin selection of eligible results (`assessmentRuleCount > 0`) before `Review activation`; zero-rule or excluded entries stay unselectable.
  * - Activation pins an immutable confirmation snapshot (`committedCatalogRevision`, `activeRuleSetVersion`, `resultsManifest`, `idempotencyKey`) and never runs automatically or invokes AI preparation agents.
+ * - Confirmation shows the server's read-only change preview against the ACTIVE Rule Set and stays disabled until it loads; when ACTIVE rules would be removed the Admin must tick an acknowledgement, and only then is `acknowledgeRemovals: true` sent.
  *
  * Execution flow:
  * 1. Read selected JSON files with sequence-guarded async handling, validate contracts, and reject duplicates.
@@ -117,6 +121,18 @@ export function AssessmentRuleImportPanel({
   const [activationResult, setActivationResult] =
     useState<LegalRuleActivationResult | null>(null);
   const chooseSequenceRef = useRef(0);
+  // The preview is requested only while the confirm step is open on a pinned snapshot, so cancelling
+  // the review (which keeps the snapshot in memory) stops asking the server about it.
+  const removalGuard = useActivationRemovalGuard(
+    catalogId,
+    stage === STAGES.ACTIVATION_CONFIRMING && activationSnapshot
+      ? {
+          expectedRevision: activationSnapshot.committedCatalogRevision,
+          idempotencyKey: activationSnapshot.idempotencyKey,
+          results: activationSnapshot.resultsManifest,
+        }
+      : null,
+  );
 
   const parsed = useMemo(
     () =>
@@ -217,7 +233,7 @@ export function AssessmentRuleImportPanel({
   /**
    * Business purpose: Invalidate earlier dry-run, candidate selection, or activation snapshots whenever file inputs or self-attestation choices change.
    * Business rules: An import or activation may only proceed from fresh verification over current inputs.
-   * Execution flow: Reset post-idle stage to `IDLE`, clear outcomes, checked snapshot, selection, and activation snapshot.
+   * Execution flow: Reset post-idle stage to `IDLE`, clear outcomes, checked snapshot, selection, activation snapshot, and the removal acknowledgement.
    * Failure cases: Pure local state reset.
    * Side effects: Resets local component state.
    */
@@ -229,13 +245,14 @@ export function AssessmentRuleImportPanel({
     setCommittedCount(0);
     setActivationSnapshot(null);
     setActivationResult(null);
+    removalGuard.resetAcknowledgement();
   }
 
   /**
    * Business purpose: Load selected local JSON files cleanly with async stale-read protection.
    * Business rules:
    * - Newer file selections cancel stale async FileReader completions via `chooseSequenceRef`.
-   * - Choosing files always clears previous dry-run checks, selections, and activation snapshots.
+   * - Choosing files always clears previous dry-run checks, selections, activation snapshots, and removal acknowledgements.
    * Execution flow: 1. Capture monotonic sequence ID. 2. Read file text async. 3. Abort if superseded, otherwise replace `documents` and reset pipeline state.
    * Failure cases: Unreadable files resolve to empty list triggering required-files validation.
    * Side effects: Reads local browser File handles only.
@@ -258,6 +275,7 @@ export function AssessmentRuleImportPanel({
     setCommittedCount(0);
     setActivationSnapshot(null);
     setActivationResult(null);
+    removalGuard.resetAcknowledgement();
     form.setValue("documents", chosen, { shouldValidate: true });
   }
 
@@ -284,6 +302,7 @@ export function AssessmentRuleImportPanel({
     setCommittedCount(0);
     setActivationSnapshot(null);
     setActivationResult(null);
+    removalGuard.resetAcknowledgement();
     let failed = false;
     let committedDocs = 0;
     let runningRevision = checkedSnapshot?.catalogRevision ?? catalogRevision;
@@ -387,9 +406,10 @@ export function AssessmentRuleImportPanel({
    * Business purpose: Freeze an immutable confirmation snapshot from selected eligible imported rules before presenting activation confirmation.
    * Business rules:
    * - Requires non-empty selected eligible rules and an exact committed server `catalogRevision`.
-   * Execution flow: Capture snapshot (`catalogId`, `openedAtCatalogRevision`, `committedCatalogRevision`, `activeRuleSetVersion`, `resultsManifest`, `idempotencyKey`) and transition to `ACTIVATION_CONFIRMING`.
+   * - A new snapshot always starts with the removal acknowledgement cleared, so an earlier tick never applies to a different selection.
+   * Execution flow: Clear the acknowledgement, capture snapshot (`catalogId`, `openedAtCatalogRevision`, `committedCatalogRevision`, `activeRuleSetVersion`, `resultsManifest`, `idempotencyKey`) and transition to `ACTIVATION_CONFIRMING`, which makes the change preview load for that snapshot.
    * Failure cases: Guards missing selection or uncommitted revision cleanly.
-   * Side effects: Updates `activationSnapshot` and stage.
+   * Side effects: Updates `activationSnapshot`, acknowledgement and stage; the preview request starts read-only.
    */
   function openActivationReview() {
     if (
@@ -399,6 +419,8 @@ export function AssessmentRuleImportPanel({
       return;
     }
     activate.reset();
+    // A tick belongs to one pinned snapshot; a fresh review always starts unacknowledged.
+    removalGuard.resetAcknowledgement();
     setActivationSnapshot({
       catalogId,
       openedAtCatalogRevision: catalogRevision,
@@ -415,24 +437,32 @@ export function AssessmentRuleImportPanel({
    * Business purpose: Confirm activation using strictly the pinned immutable confirmation snapshot unless live state drifted.
    * Business rules:
    * - Blocks submission when `activationSnapshot` is missing or `isActivationStale` is true.
+   * - Blocks submission until the server change preview has loaded and, when it reports ACTIVE rules that would be removed, the Admin has ticked the acknowledgement (`removalGuard.canConfirm`).
+   * - `acknowledgeRemovals: true` is sent only when the preview required it and the Admin ticked it, together with `expectedActiveRuleSetVersionId` (the ACTIVE version the preview was computed against); the server re-enforces the same rule and refuses an acknowledgement for a version that is no longer ACTIVE.
    * - Reuses the pinned `idempotencyKey` and `committedCatalogRevision` on network retry without invoking any preparation agent.
-   * Execution flow: 1. Validate snapshot freshness. 2. POST `/assessment-rules/activate`. 3. Record result and transition to `ACTIVATED`.
-   * Failure cases: Rejections retain the snapshot and surface the error alert.
+   * Execution flow: 1. Validate snapshot freshness and the removal gate. 2. POST `/assessment-rules/activate` with the pinned manifest and, when due, the acknowledgement. 3. Record result, clear the acknowledgement and transition to `ACTIVATED`.
+   * Failure cases: Rejections retain the snapshot and surface the error alert (the dedicated message for a missing removal acknowledgement, which also re-reads the preview).
    * Side effects: Publishes a new ACTIVE Rule Set on the backend.
    */
   async function confirmImportedActivation() {
-    if (!activationSnapshot || isActivationStale) return;
+    if (!activationSnapshot || isActivationStale || !removalGuard.canConfirm)
+      return;
     const res = await activate
       .mutateAsync({
         expectedRevision: activationSnapshot.committedCatalogRevision,
         idempotencyKey: activationSnapshot.idempotencyKey,
         results: activationSnapshot.resultsManifest,
+        ...removalGuard.acknowledgePayload,
       })
-      .catch(() => null);
+      .catch((error: unknown) => {
+        removalGuard.refreshAfterRejection(error);
+        return null;
+      });
     if (res) {
       setActivationResult(res);
       setStage(STAGES.ACTIVATED);
       setActivationSnapshot(null);
+      removalGuard.resetAcknowledgement();
     }
   }
 
@@ -855,6 +885,13 @@ export function AssessmentRuleImportPanel({
               <strong>{activeRuleSetCount ?? 0}</strong> (
               {activationSnapshot.activeRuleSetVersion ?? t("noActiveRuleSet")})
             </p>
+            <ActivationChangePreview
+              isPending={removalGuard.preview.isPending}
+              isError={removalGuard.preview.isError}
+              data={removalGuard.preview.data}
+              acknowledged={removalGuard.acknowledged}
+              onAcknowledgedChange={removalGuard.setAcknowledged}
+            />
             {isActivationStale ? (
               <Alert variant="destructive" data-testid="import-activation-stale-alert">
                 <AlertTitle>{t("importStaleActivationTitle")}</AlertTitle>
@@ -865,7 +902,9 @@ export function AssessmentRuleImportPanel({
             ) : null}
             {activate.isError ? (
               <Alert variant="destructive">
-                <AlertDescription>{t("error")}</AlertDescription>
+                <AlertDescription>
+                  {resolveActivationFailureMessage(activate.error, t("error"))}
+                </AlertDescription>
               </Alert>
             ) : null}
           </div>
@@ -920,9 +959,11 @@ export function AssessmentRuleImportPanel({
                 type="button"
                 variant="outline"
                 disabled={activate.isPending}
-                onClick={() =>
-                  setStage(committedCount > 0 && hasFailedOutcome ? STAGES.PARTIAL : STAGES.DONE)
-                }
+                onClick={() => {
+                  // Leaving the review drops any tick so reopening starts unacknowledged.
+                  removalGuard.resetAcknowledgement();
+                  setStage(committedCount > 0 && hasFailedOutcome ? STAGES.PARTIAL : STAGES.DONE);
+                }}
               >
                 {t("importCancelActivation")}
               </Button>
@@ -933,7 +974,8 @@ export function AssessmentRuleImportPanel({
                   activate.isPending ||
                   isActivationStale ||
                   !activationSnapshot ||
-                  activationSnapshot.resultsManifest.length === 0
+                  activationSnapshot.resultsManifest.length === 0 ||
+                  !removalGuard.canConfirm
                 }
                 onClick={() => void confirmImportedActivation()}
               >

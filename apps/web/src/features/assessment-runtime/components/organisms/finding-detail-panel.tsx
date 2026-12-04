@@ -16,13 +16,14 @@ import {
   useRepositorySetupQuery,
 } from "@/lib/api/assessment-domain-queries";
 import { useRuleAuditCatalogQuery } from "@/lib/api/rule-audit-queries";
+import { PinnedProvisionContext } from "@/features/legal-library/components/molecules/pinned-provision-context";
 import { resolveAppMessage } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 import type { DecisionTurn } from "../../types/conversation.types";
 import type { LegalRuleCitationItem } from "../../types/legal-rule-output.types";
 import { copy } from "../../utils/conversation-copy";
-import { buildLegalRulePresentationModel } from "../../utils/legal-rule-presentation";
+import { buildLegalRulePresentationModel, formatHumanReadableLocator } from "../../utils/legal-rule-presentation";
 import { EvidenceLinkCard } from "../molecules/evidence-link-card";
 import { EvidenceRelationshipViewer } from "../molecules/evidence-relationship-viewer";
 import { LegalExcerptQuote } from "../molecules/legal-excerpt-quote";
@@ -57,7 +58,7 @@ function pinnedFindingCitation(citation: LegalRuleCitationItem | undefined) {
  * Business rules:
  * - The verdict, rationale, legal text and evidence come only from the recorded decision, the pinned legal library and the assessment evidence; nothing is rewritten or invented.
  * - A result without linked evidence says so instead of showing an empty gap as complete.
- * - The primary action retains its original citation. Additional passages have their own historical pins and verification state.
+ * - The primary action retains its verified citation and reads its exact parent provisions from the same pinned document. Additional passages have independent verification.
  * Execution flow:
  * 1. Build the presentation model from the decision turn and assessment, pinned catalog and provenance queries.
  * 2. Render the header, the conclusion box and the three numbered trace steps along the trace rail.
@@ -200,11 +201,25 @@ export function FindingDetailPanel({ turn }: { turn: DecisionTurn }) {
                 <p className="text-xs font-medium text-brand-deep">
                   {t("detailExcerptLabel").replace("{source}", sourceLabel)}
                 </p>
-                <LegalExcerptQuote
-                  documentRowId={null}
-                  locator={pinnedCitation?.locator ?? ""}
-                  verifiedText={pinnedCitation?.rawContent}
-                />
+                {/* Give the verified excerpt its legal context without falling back to the current library. */}
+                {pinnedCitation?.documentRowId ? (
+                  <div className="space-y-3">
+                    <PinnedProvisionContext
+                      assessmentId={assessmentId}
+                      documentRowId={pinnedCitation.documentRowId}
+                      locator={pinnedCitation.locator}
+                      contentSha256={pinnedCitation.contentSha256 ?? undefined}
+                    />
+                    <p className="font-semibold">
+                      {formatHumanReadableLocator(pinnedCitation.locator.split("::").at(-1) ?? pinnedCitation.locator)}
+                    </p>
+                    <LegalExcerptQuote
+                      documentRowId={null}
+                      locator={pinnedCitation.locator}
+                      verifiedText={pinnedCitation.rawContent}
+                    />
+                  </div>
+                ) : <LegalExcerptQuote documentRowId={null} locator="" />}
                 {primaryCitation?.provenanceVerified === false ? (
                   <p
                     data-citation-status={CITATION_VIEW_STATES.UNVERIFIED}

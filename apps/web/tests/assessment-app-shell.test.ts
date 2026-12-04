@@ -153,6 +153,8 @@ test("assessment app shell exposes the state machine and slots", async () => {
   assert.match(stateSource, /ASSESSMENT_RIGHT_PANEL_STATES/);
   assert.match(shellSource, /const \[shellState, setShellState\]/);
   assert.match(shellSource, /data-shell-screen/);
+  // The workspace owns one viewport; document scrolling must not compete with the content pane.
+  assert.match(shellSource, /fixed inset-0 flex/);
   assert.match(slotSource, /export function LeftSidebarSlot/);
   assert.match(slotSource, /export function CenterContentSlot/);
   assert.match(
@@ -327,6 +329,14 @@ test("right sidebar layout keeps the center pane shrinkable and overflow-contain
     html,
     /data-testid="runtime-scroll" class="min-h-0 flex-1 overflow-y-auto px-4 py-4"/,
   );
+  assert.match(
+    html,
+    /has-data-\[surface=assessment-workspace\]:px-0/,
+  );
+  assert.match(
+    html,
+    /has-data-\[surface=repository-setup\]:px-0/,
+  );
 });
 
 test("right assessment sidebar uses canonical state instead of F03/F04 screen branching", async () => {
@@ -373,6 +383,9 @@ test("assessment app shell mounts the single shared AppSidebar through the left 
   assert.match(sidebarSource, /SidebarAccountMount/);
   assert.match(sidebarSource, /SidebarHeaderControls/);
   assert.match(sidebarSource, /SidebarNavItem/);
+  assert.match(sidebarSource, /data-platform-collapse-trigger="true"/);
+  assert.match(sidebarSource, /pages\.appShell\.platformCollapse/);
+  assert.match(sidebarSource, /pages\.appShell\.platformExpand/);
   await assert.rejects(readFile(legacySidebarAssessmentListPath, "utf8"), {
     code: "ENOENT",
   });
@@ -389,8 +402,6 @@ test("app sidebar keeps navigation contracts without legacy assessment routes", 
   assert.match(sidebarSource, /href="\/assessments\/new"/);
   assert.match(combined, /getAssessmentActiveHref\(assessment\)/);
   assert.match(combined, /aria-current=\{active \? "page" : undefined\}/);
-  assert.match(sidebarSource, /href="\/artifacts"/);
-  assert.match(sidebarSource, /active={artifactsActive}/);
   assert.match(navItemSource, /aria-disabled=\{disabled \|\| undefined\}/);
   assert.doesNotMatch(
     combined,

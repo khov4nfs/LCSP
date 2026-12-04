@@ -1,4 +1,5 @@
 import { HttpException } from "@nestjs/common";
+import { AGENT_EXECUTION_STATES } from "@lcsp/contracts/assessment";
 import { jest } from "@jest/globals";
 import { randomUUID } from "node:crypto";
 import { AssessmentRuntimeAuthority } from "./assessment-runtime-authority.service.js";
@@ -189,4 +190,59 @@ describe("AssessmentRuntimeAuthority authorizeInTx lease validation", () => {
     expect(result.assessmentId).toBe(assessmentId);
     expect(result.lifecycleState).toBe("ACTIVE");
   });
+});
+
+// Capacity can acknowledge quiescence before a crashed worker settles its last lease.
+it("quarantines the current Root command after its exact slot was released", async () => {
+  const releasedSlot = { commandId: "root-command", releasedAt: new Date() };
+  const runId = randomUUID();
+  const assessmentId = randomUUID();
+  const stopAtQuarantine = new Error("quarantine write reached");
+  const tx = {
+    assessmentRuntimeTurn: {
+      findUnique: async () => ({ contextJson: { runtimeRunId: runId } }),
+    },
+    assessmentRootExecutionSlot: {
+      findFirst: async ({ where }: { where: { releasedAt?: null } }) =>
+        where.releasedAt === null ? null : releasedSlot,
+    },
+    outboxMessage: {
+      update: jest
+        .fn<() => Promise<never>>()
+        .mockRejectedValue(stopAtQuarantine),
+    },
+  };
+  const authority = new AssessmentRuntimeAuthority(
+    {
+      $transaction: (work: (client: typeof tx) => unknown) => work(tx),
+    } as never,
+    {} as never,
+    {} as never,
+    {} as never,
+  );
+  jest.spyOn(authority, "authorizeInTx").mockResolvedValue({
+    assessmentId,
+    threadId: randomUUID(),
+    executionId: randomUUID(),
+    auditRequestId: null,
+    lifecycleState: "ACTIVE",
+    lifecycleRevision: 1,
+    blockerReason: null,
+    blockerReference: null,
+  });
+
+  await expect(
+    authority.finishExecution({
+      assessmentId,
+      leaseToken: randomUUID(),
+      correlationId: randomUUID(),
+      toState: AGENT_EXECUTION_STATES.FAILED,
+      recoveryRequired: true,
+    }),
+  ).rejects.toBe(stopAtQuarantine);
+  expect(tx.outboxMessage.update).toHaveBeenCalledWith(
+    expect.objectContaining({
+      where: { id: releasedSlot.commandId },
+    }),
+  );
 });

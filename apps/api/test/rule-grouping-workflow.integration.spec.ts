@@ -2,6 +2,7 @@ import { describe, it, expect, beforeAll, afterAll } from "@jest/globals";
 import { randomUUID, createHash } from "node:crypto";
 import {
   PrismaClient,
+  LegalSourceLifecycleStatus,
   ArtifactLifecycleState,
   AgentExecutionState,
   RuleSetPreparationFailureReason,
@@ -78,7 +79,13 @@ integration("persisted grouping proposal and independent review", () => {
   it("creates no proposal for failed Preparation and rejects a foreign digest", async () => {
     const tag = randomUUID();
     const source = await db.legalSourceVersion.create({
-      data: { version: `failed-group-fixture-${tag}`, sourceManifest: {} },
+      data: {
+        version: `failed-group-fixture-${tag}`,
+        // Grouping pins immutable corpus history while the Rule Set and proposal own their lifecycle.
+        status: LegalSourceLifecycleStatus.SUPERSEDED,
+        activatedAt: new Date(),
+        sourceManifest: {},
+      },
     });
     const run = await db.ruleSetPreparationRun.create({
       data: {
@@ -120,7 +127,13 @@ integration("persisted grouping proposal and independent review", () => {
     const text =
       "Synthetic test instrument: a developer shall implement a test-only safeguard before release.";
     const source = await db.legalSourceVersion.create({
-      data: { version: `group-fixture-${tag}`, sourceManifest: {} },
+      data: {
+        version: `group-fixture-${tag}`,
+        // Grouping pins immutable corpus history while the Rule Set and proposal own their lifecycle.
+        status: LegalSourceLifecycleStatus.SUPERSEDED,
+        activatedAt: new Date(),
+        sourceManifest: {},
+      },
     });
     const document = await db.legalSourceDocument.create({
       data: {

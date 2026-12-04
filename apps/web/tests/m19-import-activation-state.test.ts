@@ -211,6 +211,21 @@ describe("M19 import and activation integrity state", () => {
     );
   });
 
+  it("treats a preview computed against a different ACTIVE version than the pinned one as drift", () => {
+    const snapshot = {
+      catalogId: CATALOG_ID,
+      expectedRevision: 8,
+      activeRuleSetVersionId: SOURCE_V1,
+      items: [{ ruleId: RULE_A, resultId: RESULT_A, revision: 1 }],
+    };
+    const drifted = (previewActive?: string | null) =>
+      hasWorkflowActivationSnapshotDrifted(snapshot, undefined, CATALOG_ID, 8, SOURCE_V1, previewActive);
+    assert.equal(drifted(undefined), false, "no preview yet: nothing to compare");
+    assert.equal(drifted(SOURCE_V1), false);
+    assert.equal(drifted("00000000-0000-4000-8000-0000000000ff"), true);
+    assert.equal(drifted(null), true, "ACTIVE disappeared since the snapshot");
+  });
+
   it("classifies official LCSP-425 Vietnamese Cong bao documents vs synthetic/foreign document IDs", () => {
     assert.equal(
       classifyLegalSourceProvenance([

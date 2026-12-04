@@ -178,6 +178,9 @@ def test_local_agent_server_requires_checkpoint_database_in_production(
     monkeypatch.delenv("LANGGRAPH_CHECKPOINT_DATABASE_URL", raising=False)
     monkeypatch.delenv("POSTGRES_URI", raising=False)
 
+    # CI supplies a generic database fallback, so remove it for the missing-URL case.
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+
     with pytest.raises(RuntimeError, match="LANGGRAPH_CHECKPOINT_DATABASE_URL"):
         local_server.LocalAgentRuntime()._open_checkpointer()
 
@@ -213,17 +216,18 @@ def test_local_agent_runtime_close_drains_runs_before_checkpointer_shutdown() ->
         def shutdown(self, *, wait: bool, cancel_futures: bool) -> None:
             order.append(("executor", wait, cancel_futures))
 
-    class FakeCheckpointerContext:
-        def __exit__(self, *_args) -> None:
+    # A pooled saver must stay open until the executor drains.
+    class FakePersistencePool:
+        def close(self) -> None:
             order.append("checkpointer")
 
     runtime = local_server.LocalAgentRuntime()
     runtime._executor = FakeExecutor()  # type: ignore[assignment]
-    runtime._checkpointer_context = FakeCheckpointerContext()
+    runtime._persistence_pool = FakePersistencePool()
     runtime._checkpointer = object()
 
     runtime.close()
 
     assert order == [("executor", True, False), "checkpointer"]
-    assert runtime._checkpointer_context is None
+    assert runtime._persistence_pool is None
     assert runtime._checkpointer is None

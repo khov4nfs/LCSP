@@ -130,6 +130,7 @@ export const DISCOVERY_GAP_REASONS = {
 export const DISCOVERY_DETAIL_COLLECTIONS = {
   aiUseCases: "AI_USE_CASES",
   ruleCandidates: "RULE_CANDIDATES",
+  candidateEvidence: "CANDIDATE_EVIDENCE",
   knownGaps: "KNOWN_GAPS",
   unsupportedLanguages: "UNSUPPORTED_LANGUAGES",
   unresolvedCalls: "UNRESOLVED_CALLS",
@@ -616,6 +617,7 @@ export type RepositoryDiscoveryRangePage = z.infer<
 export const repositoryDiscoveryDetailPageQuerySchema = z.strictObject({
   recordId: z.uuid(),
   collection: z.enum(DISCOVERY_DETAIL_COLLECTIONS),
+  assessmentRuleId: z.string().trim().min(1).max(500).optional(),
   offset: z.coerce.number().int().min(0).default(0),
   limit: z.coerce.number().int().min(1).max(100).default(25),
 });
@@ -642,6 +644,18 @@ export const repositoryDiscoveryDetailPageSchema = z.discriminatedUnion(
     repositoryDiscoveryDetailPageBaseSchema.extend({
       collection: z.literal(DISCOVERY_DETAIL_COLLECTIONS.ruleCandidates),
       items: z.array(repositoryRuleCandidateSchema).max(100),
+    }),
+    repositoryDiscoveryDetailPageBaseSchema.extend({
+      collection: z.literal(DISCOVERY_DETAIL_COLLECTIONS.candidateEvidence),
+      items: z.array(z.strictObject({
+        path: pathSchema,
+        ranges: z.array(z.strictObject({
+          rangeId: sha256Schema,
+          startLine: z.number().int().min(1),
+          endLine: z.number().int().min(1),
+          snippet: z.string().max(4000).nullable(),
+        })).min(1).max(20),
+      })).max(1),
     }),
     repositoryDiscoveryDetailPageBaseSchema.extend({
       collection: z.literal(DISCOVERY_DETAIL_COLLECTIONS.knownGaps),

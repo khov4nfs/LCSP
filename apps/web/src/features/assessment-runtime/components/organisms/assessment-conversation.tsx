@@ -15,6 +15,7 @@ import { ConversationNoticeTurn } from "../molecules/conversation-notice-turn";
 import { ConversationOpeningTurn } from "../molecules/conversation-opening-turn";
 import { ConversationQuestionTurn } from "../molecules/conversation-question-turn";
 import { ConversationWorkTurn } from "../molecules/conversation-work-turn";
+import { ConversationOutputTimeline } from "../molecules/conversation-output-timeline";
 
 type AssessmentConversationProps = {
   assessmentId?: string | null;
@@ -33,6 +34,8 @@ type AssessmentConversationProps = {
   footer?: ReactNode;
   intro?: ReactNode;
   targetRequestId?: string;
+  /** The live audit tab presents published output and repository actions as a timeline. */
+  outputTimeline?: boolean;
 };
 
 /**
@@ -53,6 +56,7 @@ export function AssessmentConversation({
   footer,
   intro,
   targetRequestId,
+  outputTimeline = false,
 }: AssessmentConversationProps) {
   return (
     <AssessmentTranscript
@@ -61,20 +65,27 @@ export function AssessmentConversation({
       live="off"
     >
       {intro}
-      {projection.turns.map((turn) => (
-        <div key={turn.id} data-turn-kind={turn.kind}>
-          {renderTurn(turn, {
-            assessmentId,
-            answerPending,
-            answerFailed,
-            answerStaleConflict,
-            submittingRequestId,
-            failedRequestId,
-            staleConflictRequestId,
-            onAnswer,
-          })}
-        </div>
-      ))}
+      {/* The focused tab skips the opening banner and preserves interactive user turns. */}
+      {projection.turns
+        .filter(
+          (turn) =>
+            !outputTimeline || turn.kind !== CONVERSATION_TURN_KINDS.OPENING,
+        )
+        .map((turn) => (
+          <div key={turn.id} data-turn-kind={turn.kind}>
+            {renderTurn(turn, {
+              assessmentId,
+              answerPending,
+              answerFailed,
+              answerStaleConflict,
+              submittingRequestId,
+              failedRequestId,
+              staleConflictRequestId,
+              onAnswer,
+              outputTimeline,
+            })}
+          </div>
+        ))}
       {footer}
     </AssessmentTranscript>
   );
@@ -90,6 +101,7 @@ function renderTurn(
     submittingRequestId?: string | null;
     failedRequestId?: string | null;
     staleConflictRequestId?: string | null;
+    outputTimeline: boolean;
     onAnswer: (
       answer: StructuredAnswer,
       request: AssessmentHumanRequestView,
@@ -100,7 +112,11 @@ function renderTurn(
     case CONVERSATION_TURN_KINDS.OPENING:
       return <ConversationOpeningTurn turn={turn} />;
     case CONVERSATION_TURN_KINDS.WORK:
-      return <ConversationWorkTurn turn={turn} />;
+      return context.outputTimeline ? (
+        <ConversationOutputTimeline turn={turn} />
+      ) : (
+        <ConversationWorkTurn turn={turn} />
+      );
     case CONVERSATION_TURN_KINDS.QUESTION:
       return (
         <ConversationQuestionTurn
