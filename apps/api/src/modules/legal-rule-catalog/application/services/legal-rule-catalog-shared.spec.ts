@@ -117,7 +117,10 @@ it("accepts previously pinned referenceContext when current transitive graph is 
   const changedMat = { materializationId: "mat-2", references: [ref1, ref2] };
   const changedRef = {
     materializationId: "mat-1",
-    references: [{ ...ref1, target: { ...ref1.target, content: "Edited" } }, ref2],
+    references: [
+      { ...ref1, target: { ...ref1.target, content: "Edited" } },
+      ref2,
+    ],
   };
 
   expect(isCompatibleReferenceContext(pinned, expanded)).toBe(true);
