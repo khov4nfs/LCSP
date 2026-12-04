@@ -1,6 +1,8 @@
 """Internal NestJS adapter for Admin-managed model configuration; never caches secrets on disk."""
 from __future__ import annotations
 import os
+import asyncio
+import logging
 from typing import Any
 from urllib.parse import urlparse
 import httpx
@@ -8,6 +10,11 @@ import yaml
 from provider_credentials import NO_SDK_RETRY_MAX_RETRIES
 from model_routes_config import parse_model_routes
 from tools.common.capabilities.platform.correlation import get_correlationId
+
+
+
+class ManagedAiConfigurationPending(RuntimeError):
+    """The authenticated configuration endpoint is temporarily unavailable."""
 
 
 def load_managed_model_routes(providers: tuple[str, ...]) -> Any:
@@ -29,6 +36,9 @@ def load_managed_model_routes(providers: tuple[str, ...]) -> Any:
         raise RuntimeError("Managed AI configuration is unavailable")
     try:
         response = httpx.get(base + "/internal/ai-configuration", headers={"X-Worker-Api-Key": worker_key, "X-Correlation-Id": get_correlationId()}, timeout=10, follow_redirects=False, trust_env=False)
+        # Only availability failures permit waiting; invalid authentication remains fatal.
+        if response.status_code == 503:
+            raise ManagedAiConfigurationPending("Managed AI configuration is not ready")
         response.raise_for_status()
         body = response.json()
         if body.get("ok") is not True:
@@ -50,6 +60,39 @@ def load_managed_model_routes(providers: tuple[str, ...]) -> Any:
             transport["base_url"] = connection["baseUrl"]
             transports[route_id] = transport
         return ModelRoutes(routes, roles, fallbacks, transports)
+    except (ManagedAiConfigurationPending, httpx.TransportError):
+        # Never retain HTTP exception chains containing credential-bearing request objects.
+        raise ManagedAiConfigurationPending("Managed AI configuration is not ready") from None
     except Exception:
         # Exception chains may contain HTTP headers or response fragments: do not expose them to logs.
         raise RuntimeError("Managed AI configuration is unavailable") from None
+
+
+async def wait_for_managed_ai_configuration() -> None:
+    """Business purpose: Keep a newly deployed runtime alive until Admin configuration is available.
+
+    Business rules:
+    - Only SERVER mode waits; authentication, malformed bundles and other failures remain fatal.
+    - Waiting makes internal configuration reads only, with no model calls or wallet changes.
+    Execution flow:
+    1. Read the managed routes before importing the agent or starting execution recovery.
+    2. Retry explicit availability failures every fifteen seconds, stopping immediately on success.
+    Failure cases:
+    - Non-availability errors propagate; cancellation interrupts the asynchronous wait.
+    Side effects:
+    - Reads the internal API and emits credential-free waiting/ready logs.
+    """
+    if os.getenv("AI_CONFIGURATION_SOURCE", "FILE").strip().upper() != "SERVER":
+        return
+    from model_policy import _PROVIDERS
+
+    log = logging.getLogger(__name__)
+    while True:
+        try:
+            # Offload the bounded HTTP read so startup cancellation remains responsive.
+            await asyncio.to_thread(load_managed_model_routes, tuple(_PROVIDERS))
+            log.info("AI_CONFIGURATION_READY")
+            return
+        except ManagedAiConfigurationPending:
+            log.warning("AI_CONFIGURATION_WAITING retry_in_seconds=15")
+            await asyncio.sleep(15)
