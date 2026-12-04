@@ -261,6 +261,8 @@ export const legalRuleCatalogWriteSchema = z.strictObject({
 });
 export const legalRuleFilterSchema = z.strictObject({
   search: z.string().trim().max(128).default(""),
+  // List reads and selection snapshots use the same exact citation document identity.
+  documentId: legalRuleCitationSchema.shape.documentId.optional(),
   state: z.enum(LEGAL_RULE_PREPARATION_STATES).optional(),
   withAssessmentRules: z
     .preprocess(

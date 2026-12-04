@@ -41,6 +41,7 @@ import {
   useLegalRules,
   usePreparationRuleBatch,
 } from "@/lib/api/legal-rule-catalog-queries";
+import { useLegalSourceVersionQuery } from "@/lib/api/legal-source-queries";
 import { resolveAppMessage } from "@/lib/i18n";
 import { ARTIFACT_LIFECYCLE_STATES } from "@lcsp/contracts/assessment";
 import {
@@ -80,17 +81,17 @@ import {
 } from "../../utils/m19-import-activation-state";
 import { resolveActivationFailureMessage } from "../../utils/rule-set-diff-state";
 import { LegalRuleCatalogCreateForm } from "../molecules/legal-rule-catalog-forms";
+import { LegalRuleDocumentFilter } from "../molecules/legal-rule-document-filter";
 import { LegalRuleResultDialog } from "../molecules/legal-rule-catalog-result";
 import { SelectableRuleRow } from "../molecules/selectable-rule-row";
 import { ActivationChangePreview } from "./activation-change-preview";
 import { AssessmentRuleImportDialog } from "./assessment-rule-import-dialog";
 import { LegalRuleCatalogBatch } from "./legal-rule-catalog-batch";
-import { LegalRuleSourcePickerDialog } from "./legal-rule-source-picker-dialog";
 
 /**
  * Business purpose: Build a Preparation Rule Set from explicitly selected canonical rules after chunking.
  * Business rules:
- * - No rule starts selected. Build and activation selections persist across server pages and filters. The toolbar and the state filter open the same activation selection mode.
+ * - No rule starts selected. Build and activation selections persist across server pages and filters, including file changes within the pinned source. The toolbar and the state filter open the same activation selection mode.
  * - Assessment Rule filtering and activation candidates reflect only current successful persisted outputs. Selecting all in activation mode includes every matching page.
  * Execution flow:
  * 1. Choose/edit the catalog
@@ -140,7 +141,6 @@ export function LegalRuleCatalogWorkflow({
     ruleId: string;
     resultId?: string;
   } | null>(null);
-  const [pickerOpen, setPickerOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState(false);
@@ -172,6 +172,7 @@ export function LegalRuleCatalogWorkflow({
     rules.data?.total === 0 &&
     !filters.search &&
     !filters.state &&
+    !filters.documentId &&
     !filters.withAssessmentRules;
   const selection = useLegalRuleCommand(
     "/selections",
@@ -213,6 +214,18 @@ export function LegalRuleCatalogWorkflow({
 
   const currentCatalog = catalogs.data?.find(
     (catalog) => catalog.id === catalogId,
+  );
+  // Offer files from the catalog's pinned source, even when another source version is active.
+  const catalogSource = useLegalSourceVersionQuery(
+    currentCatalog?.legalSourceVersionId ?? "",
+  );
+  const sourceDocuments = catalogSource.data?.documents ?? [];
+  const snapshotDocumentId =
+    snapshot?.scope.mode === MODES.ALL_MATCHING
+      ? snapshot.scope.filters.documentId
+      : undefined;
+  const snapshotDocument = sourceDocuments.find(
+    (document) => document.documentId === snapshotDocumentId,
   );
   // Freeze selection controls while matching activation results (or the ACTIVE baseline) are being collected.
   const selectingAllForActivation =
@@ -577,6 +590,22 @@ export function LegalRuleCatalogWorkflow({
     setPage(1);
   }
 
+  /**
+   * Business purpose: Browse the catalog's rules for one source file without losing checked rules.
+   * Business rules:
+   * - The chosen file belongs to the catalog's pinned version. Clearing it shows all files.
+   * Execution flow:
+   * 1. Update the document filter and return to the first matching page.
+   * Failure cases:
+   * - List failures remain visible through the existing catalog request error.
+   * Side effects:
+   * - Changes the list query only. Existing checked rules and acknowledged selection scopes are retained.
+   */
+  function changeDocumentFilter(documentId: string | undefined) {
+    setFilters((current) => ({ ...current, documentId }));
+    setPage(1);
+  }
+
   if (inspectedRule) {
     return (
       <LegalRuleResultDialog
@@ -636,11 +665,11 @@ export function LegalRuleCatalogWorkflow({
                   setSelectedCatalogId(id ?? "");
                   setInspectedRule(null);
                   setImportOpen(false);
-                  setPickerOpen(false);
                   const url = new URL(window.location.href);
                   url.searchParams.delete("preparationBatchId");
                   window.history.replaceState(null, "", url);
-                  setPage(1);
+                  // A document ID only has meaning in the newly selected catalog's source.
+                  changeDocumentFilter(undefined);
                   clearSelection();
                 }}
               >
@@ -679,15 +708,7 @@ export function LegalRuleCatalogWorkflow({
           )}
           {catalogId ? (
             <>
-              <Button
-                size="sm"
-                variant="default"
-                disabled={!catalogId}
-                onClick={() => setPickerOpen(true)}
-              >
-                <FileTextIcon className="mr-1.5 size-4" />
-                {t("browseSourceDocuments")}
-              </Button>
+              {/* Source rules arrive at creation; these actions operate on the resulting catalog. */}
               <DropdownMenu>
                 <DropdownMenuTrigger
                   render={
@@ -782,19 +803,15 @@ export function LegalRuleCatalogWorkflow({
                 {t("emptyCatalogRules")}
               </p>
             </div>
-            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-              <Button
-                variant="default"
-                disabled={!catalogId}
-                onClick={() => setPickerOpen(true)}
-              >
-                <FileTextIcon className="mr-2 size-4" />
-                {t("browseSourceDocuments")}
-              </Button>
-            </div>
           </div>
         ) : (
           <>
+            <LegalRuleDocumentFilter
+              documents={sourceDocuments}
+              documentId={filters.documentId}
+              disabled={busy}
+              onChange={changeDocumentFilter}
+            />
             {/* Unified Gmail-style search bar + inline status filter */}
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
               <div className="relative flex-1">
@@ -1131,9 +1148,10 @@ export function LegalRuleCatalogWorkflow({
       ) : null}
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
         <DialogContent className="sm:max-w-lg">
-          {/* Omit createCatalogDescription helper text inside the create catalog dialog. */}
+          {/* Tell the Admin that creation imports all eligible rules from the chosen version. */}
           <DialogHeader className="flex flex-col gap-1.5 border-b pb-4">
             <DialogTitle>{t("createCatalog")}</DialogTitle>
+            <DialogDescription>{t("createCatalogDescription")}</DialogDescription>
           </DialogHeader>
           <div className="p-6">
             <LegalRuleCatalogCreateForm
@@ -1142,7 +1160,7 @@ export function LegalRuleCatalogWorkflow({
               onCreated={(id) => {
                 setSelectedCatalogId(id);
                 setCreateOpen(false);
-                setPage(1);
+                changeDocumentFilter(undefined);
                 clearSelection();
               }}
             />
@@ -1187,7 +1205,7 @@ export function LegalRuleCatalogWorkflow({
                   if (res) {
                     setDeleteOpen(false);
                     setSelectedCatalogId("");
-                    setPage(1);
+                    changeDocumentFilter(undefined);
                     clearSelection();
                   }
                 }}
@@ -1229,6 +1247,15 @@ export function LegalRuleCatalogWorkflow({
               {snapshot?.scope.filters.search ? (
                 <p className="text-muted-foreground wrap-break-word">
                   {t("search")}: {snapshot.scope.filters.search}
+                </p>
+              ) : null}
+              {/* Show the acknowledged file scope even when the list is now browsing another file. */}
+              {snapshotDocumentId ? (
+                <p className="text-muted-foreground wrap-break-word">
+                  {t("filterBySourceFile")}:{" "}
+                  {snapshotDocument?.originalFileName ??
+                    snapshotDocument?.title ??
+                    snapshotDocumentId}
                 </p>
               ) : null}
             </div>
@@ -1355,22 +1382,6 @@ export function LegalRuleCatalogWorkflow({
           legalSourceVersionId={currentCatalog?.legalSourceVersionId ?? null}
           activeRuleSetVersion={currentActiveRuleSet?.version ?? null}
           activeRuleSetCount={currentActiveRuleSet?.assessmentRuleCount ?? null}
-        />
-      ) : null}
-      {pickerOpen && catalogId ? (
-        <LegalRuleSourcePickerDialog
-          open={pickerOpen}
-          onOpenChange={setPickerOpen}
-          catalogId={catalogId}
-          catalogRevision={
-            rules.data?.catalogRevision ?? currentCatalog?.revision ?? 1
-          }
-          initialLegalSourceVersionId={currentCatalog?.legalSourceVersionId}
-          lockedSourceVersionName={sourceVersionName}
-          onImported={() => {
-            void rules.refetch();
-            void catalogs.refetch();
-          }}
         />
       ) : null}
     </section>

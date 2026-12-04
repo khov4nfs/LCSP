@@ -338,12 +338,17 @@ database(
         },
       });
       indexId = index.id;
-      const created = await post("", {
-        version: `catalog-${tag}`,
-        legalSourceVersionId: sourceId,
-      }).expect(201);
-      catalogId = responseData(created, C.legalRuleCatalogSchema).id;
-      revision = responseData(created, C.legalRuleCatalogSchema).revision;
+      // Seed the preparation fixture directly so its counts measure only the explicitly authored test rules.
+      const fixtureCatalog = await db.legalRuleCatalogVersion.create({
+        data: {
+          version: `catalog-${tag}`,
+          legalSourceVersionId: sourceId,
+          createdBy: actor,
+          updatedBy: actor,
+        },
+      });
+      catalogId = fixtureCatalog.id;
+      revision = fixtureCatalog.revision;
       ruleIds = [];
       for (let index = 1; index <= 52; index++) {
         const saved = await post(`/${catalogId}/rules`, {
@@ -383,6 +388,27 @@ database(
         });
       await app?.close();
       await db?.$disconnect();
+    });
+
+    it("creates and persists the chosen source's rules in the initial catalog revision", async () => {
+      const created = await post("", {
+        version: `populated-catalog-${tag}`,
+        legalSourceVersionId: sourceId,
+      }).expect(201);
+      const populated = responseData(created, C.legalRuleCatalogSchema);
+      // Inspect persisted rules to verify the create response represents a fully initialized catalog.
+      expect(populated.legalSourceVersionId).toBe(sourceId);
+      expect(populated.revision).toBe(1);
+      expect(
+        await db.legalRule.findMany({ where: { catalogVersionId: populated.id } }),
+      ).toEqual([
+        expect.objectContaining({
+          authoredBy: actor,
+          citationLocatorRefs: [
+            { documentId: sourceRef.documentId, locator: sourceRef.locator },
+          ],
+        }),
+      ]);
     });
 
     it("does not author, select or dispatch anything on chunk/source activation", async () => {

@@ -155,7 +155,7 @@ export function useLegalRuleCatalogs() {
  * Business rules:
  * - Browsing and bulk selection use the same authenticated list projection and validated page contract.
  * Execution flow:
- * 1. Serialize the catalog's search, filter, and page parameters.
+ * 1. Serialize the catalog's search, document, state, and page parameters.
  * 2. Request and validate the matching page through the shared API client.
  * Failure cases:
  * - Request and schema failures reject the read.
@@ -169,7 +169,11 @@ function readLegalRulePage(catalogId: string, query: C.LegalRuleList) {
     search: query.search,
   });
   if (query.state) params.set("state", query.state);
+  // Carry the exact file ID through every server page, including bulk activation reads.
+  if (query.documentId) params.set("documentId", query.documentId);
   if (query.withAssessmentRules) params.set("withAssessmentRules", "true");
+  // Send the exact document identity so every page uses the same file scope.
+  if (query.documentId) params.set("documentId", query.documentId);
   return apiValidated(
     `${root}/${encodeURIComponent(catalogId)}/rules?${params}`,
     C.legalRulePageSchema,

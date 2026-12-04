@@ -37,15 +37,15 @@ import { LegalRuleCatalogField } from "./legal-rule-catalog-field";
 /**
  * Business purpose: Create an explicit catalog as the first step of the integrated Preparation workflow.
  * Business rules:
- * - Admin supplies the source/version; the API never creates source-derived LegalRule records.
+ * - Admin names a catalog and pins the source version. The API populates the rules from that version.
  * Execution flow:
  * 1. Validate the form
- * 2. Submit once
- * 3. Select the acknowledged catalog.
+ * 2. Submit the chosen source and catalog name together.
+ * 3. Select the catalog after the API confirms initialization.
  * Failure cases:
  * - Validation and API failures remain visible and keep form input.
  * Side effects:
- * - An explicitly submitted catalog API mutation.
+ * - Creates a populated catalog through one API mutation. Does not start preparation.
  */
 export function LegalRuleCatalogCreateForm({
   sourceId,
@@ -103,12 +103,20 @@ export function LegalRuleCatalogCreateForm({
     name: "legalSourceVersionId",
   });
   const save = useLegalRuleCommand("", legalRuleCatalogSchema);
-  // A taken version name is actionable (rename or delete the old catalog), unlike a generic failure.
+  // Valid source selection and distinct errors let the Admin correct the source or name without losing form input.
+  const selectedSource = availableSources.find(
+    (source) => source.versionId === selectedLegalSourceVersionId,
+  );
+  const problemCode =
+    save.error instanceof ApiRequestError ? save.error.problemCode : null;
   const saveErrorKey =
-    save.error instanceof ApiRequestError &&
-    save.error.problemCode === LEGAL_RULE_CATALOG_ERRORS.VERSION_EXISTS
+    problemCode === LEGAL_RULE_CATALOG_ERRORS.VERSION_EXISTS
       ? "versionExists"
-      : "error";
+      : problemCode === LEGAL_RULE_CATALOG_ERRORS.INELIGIBLE
+        ? "catalogSourceIneligible"
+        : problemCode === LEGAL_RULE_CATALOG_ERRORS.TOO_LARGE
+          ? "catalogSourceTooLarge"
+          : "error";
   return (
     <FormProvider {...form}>
       <form
@@ -135,7 +143,8 @@ export function LegalRuleCatalogCreateForm({
                 shouldValidate: true,
               });
               const match = availableSources.find((s) => s.versionId === val);
-              if (match) {
+              // Use the source's suggested name only until the Admin enters a name of their own.
+              if (match && !form.getFieldState("version").isDirty) {
                 form.setValue("version", `${match.versionName}-catalog`, {
                   shouldValidate: true,
                 });
@@ -144,9 +153,7 @@ export function LegalRuleCatalogCreateForm({
           >
             <SelectTrigger aria-label={t("sourceSelectLabel")}>
               <SelectValue placeholder={t("chooseSource")}>
-                {availableSources.find(
-                  (s) => s.versionId === selectedLegalSourceVersionId,
-                )?.displayName ?? t("chooseSource")}
+                {selectedSource?.displayName ?? t("chooseSource")}
               </SelectValue>
             </SelectTrigger>
             <SelectContent>
@@ -158,16 +165,14 @@ export function LegalRuleCatalogCreateForm({
             </SelectContent>
           </Select>
         </div>
-        {/* Catalog version is auto-generated from the selected source version name, so hide the manual version input. */}
-        {sourceVersionName === undefined ? (
-          <LegalRuleCatalogField name="legalSourceVersionId" label="sourceId" />
-        ) : null}
+        {/* A suggested name can be edited to create another catalog from the same version. */}
+        <LegalRuleCatalogField name="version" label="version" />
         {save.isError ? (
           <Alert variant="destructive">
             <AlertDescription>{t(saveErrorKey)}</AlertDescription>
           </Alert>
         ) : null}
-        <Button disabled={save.isPending} type="submit">
+        <Button disabled={save.isPending || !selectedSource} type="submit">
           {save.isPending ? t("loading") : t("create")}
         </Button>
       </form>

@@ -257,17 +257,33 @@ test("legacy slug-prefixed version labels show only the version number", async (
   }
 });
 
-test("rule catalogs are offered the active version, or the newest one, by its short label", () => {
+test("catalog creation offers the active version first and keeps other non-retired versions selectable", () => {
   const active = versionList.items.find(
     (item) => item.status === LEGAL_SOURCE_LIFECYCLE_STATUSES.active,
   )!;
-  assert.deepEqual(legalLibraryCatalogSourceOptions(versionList), [
-    {
-      versionId: active.id,
-      displayName: legalLibraryVersionLabel(active.version),
-      versionName: active.version,
-    },
-  ]);
+  const retired = {
+    ...active,
+    id: "retired-version",
+    status: LEGAL_SOURCE_LIFECYCLE_STATUSES.invalid,
+  };
+  // Retired versions stay hidden even if they are newer than the active version.
+  const options = legalLibraryCatalogSourceOptions({
+    ...versionList,
+    items: [...versionList.items, retired],
+  });
+  assert.deepEqual(options[0], {
+    versionId: active.id,
+    displayName: legalLibraryVersionLabel(active.version),
+    versionName: active.version,
+  });
+  assert.deepEqual(
+    new Set(options.map(({ versionId }) => versionId)),
+    new Set(
+      versionList.items
+        .filter(({ status }) => status !== LEGAL_SOURCE_LIFECYCLE_STATUSES.invalid)
+        .map(({ id }) => id),
+    ),
+  );
 
   const withoutActive: LegalLibraryVersionList = {
     ...versionList,

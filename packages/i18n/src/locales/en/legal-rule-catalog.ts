@@ -4,11 +4,16 @@ export const enLegalRuleCatalog = {
     "Choose canonical Legal Rules from the indexed source. Prepare only your selection, then inspect or regenerate each result independently.",
   catalog: "Legal Rule catalog",
   chooseCatalog: "Choose a catalog",
+  // Catalog creation now imports the rules from the chosen version.
   emptyCatalog:
-    "No Legal Rule catalog is available. Create a catalog and explicitly add rules to continue.",
+    "No Legal Rule catalog is available. Create a catalog to continue.",
   createCatalog: "Create catalog",
   createCatalogDescription:
-    "Select an indexed legal source to create a new rule catalog.",
+    "Choose a legal source version. All eligible rules from that version will be added to the new catalog.",
+  catalogSourceIneligible:
+    "Choose a source version with completed documents and eligible rules. Published versions also need a validated index.",
+  catalogSourceTooLarge:
+    "This source version has more eligible rules than a catalog can hold. Choose another version.",
   version: "Catalog version",
   sourceId: "Chunked Legal Source version ID",
   sourceIdHelp:
@@ -26,6 +31,9 @@ export const enLegalRuleCatalog = {
   save: "Save rule",
   saved: "Rule saved",
   search: "Search rules",
+  // File controls filter the catalog by the source documents it cites.
+  filterBySourceFile: "Filter by source file",
+  allSourceFiles: "All files",
   status: "Preparation state",
   allStates: "All states",
   preparedWithAssessmentRules: "Prepared with Assessment Rules",
@@ -47,7 +55,7 @@ export const enLegalRuleCatalog = {
   empty: "No rules match these filters.",
   emptyCatalogRulesTitle: "This catalog has no rules yet",
   emptyCatalogRules:
-    "Click the button below to browse documents and automatically add legal rules from the indexed source.",
+    "Create a catalog from a source version to import its eligible rules.",
   browseSourceDocuments: "Pick rules from source documents",
   sourcePickerTitle: "Select Legal Rules from source documents",
   sourcePickerDescription:

@@ -5,11 +5,16 @@ export const viLegalRuleCatalog: LegalRuleCatalogMessages = {
     "Chọn quy tắc pháp lý trong danh mục của nguồn đã tách điều khoản và lập chỉ mục. Chỉ chuẩn bị các quy tắc đã chọn; xem hoặc phân tích lại từng kết quả độc lập.",
   catalog: "Danh mục quy tắc pháp lý",
   chooseCatalog: "Chọn danh mục",
+  // Catalog creation now imports the rules from the chosen version.
   emptyCatalog:
-    "Chưa có danh mục quy tắc pháp lý. Tạo danh mục và thêm quy tắc để tiếp tục.",
+    "Chưa có danh mục quy tắc pháp lý. Tạo danh mục để tiếp tục.",
   createCatalog: "Tạo danh mục",
   createCatalogDescription:
-    "Chọn nguồn pháp lý đã được lập chỉ mục để tạo danh mục quy tắc mới.",
+    "Chọn phiên bản nguồn pháp lý. Mọi quy tắc đủ điều kiện từ phiên bản đó sẽ được thêm vào danh mục mới.",
+  catalogSourceIneligible:
+    "Chọn phiên bản nguồn có tài liệu đã xử lý xong và có quy tắc đủ điều kiện. Phiên bản đã công bố cần có chỉ mục đã được xác thực.",
+  catalogSourceTooLarge:
+    "Phiên bản nguồn này có nhiều quy tắc đủ điều kiện hơn giới hạn của danh mục. Hãy chọn phiên bản khác.",
   version: "Phiên bản danh mục",
   sourceId: "Mã phiên bản nguồn pháp lý đã tách điều khoản",
   sourceIdHelp:
@@ -27,12 +32,15 @@ export const viLegalRuleCatalog: LegalRuleCatalogMessages = {
   save: "Lưu quy tắc",
   saved: "Đã lưu quy tắc",
   search: "Tìm quy tắc",
+  // File controls filter the catalog by the source documents it cites.
+  filterBySourceFile: "Lọc theo tệp nguồn",
+  allSourceFiles: "Tất cả tệp",
   status: "Trạng thái chuẩn bị",
   allStates: "Tất cả trạng thái",
   empty: "Không có quy tắc khớp bộ lọc.",
   emptyCatalogRulesTitle: "Danh mục chưa có quy tắc nào",
   emptyCatalogRules:
-    "Bấm nút bên dưới để duyệt các tài liệu và tự động chọn các điều khoản pháp lý đưa vào danh mục.",
+    "Tạo danh mục từ một phiên bản nguồn để nhập các quy tắc đủ điều kiện.",
   browseSourceDocuments: "Chọn quy tắc từ tài liệu nguồn",
   sourcePickerTitle: "Chọn quy tắc pháp lý từ tài liệu nguồn pháp lý",
   sourcePickerDescription:

@@ -1,5 +1,10 @@
 import { describe, expect, it, jest } from "@jest/globals";
-import { LegalSourceLifecycleStatus, Prisma } from "@prisma/client";
+import {
+  LegalEffectStatus,
+  LegalSourceDocumentIngestionState,
+  LegalSourceLifecycleStatus,
+  Prisma,
+} from "@prisma/client";
 import { LEGAL_RULE_CATALOG_ERRORS } from "@lcsp/contracts/legal-rule-catalog";
 import { LegalRuleCatalogService } from "./legal-rule-catalog.service.js";
 import type { PrismaService } from "../../../../infrastructure/prisma/prisma.service.js";
@@ -13,6 +18,8 @@ describe("LegalRuleCatalogService.create", () => {
     liveDuplicate?: boolean;
     createError?: Error;
     sourceStatus?: LegalSourceLifecycleStatus;
+    noEligibleRules?: boolean;
+    unfinished?: boolean;
   }) {
     const create = jest.fn((_args: unknown) => {
       void _args;
@@ -23,7 +30,20 @@ describe("LegalRuleCatalogService.create", () => {
       void _args;
       return Promise.resolve(options.liveDuplicate ? { id: "existing" } : null);
     });
+    const createMany = jest.fn((_args: unknown) =>
+      Promise.resolve({ count: 2 }),
+    );
+    const documents = ["law-a", "law-b"].map((documentId) => ({
+      documentId,
+      title: documentId,
+      ingestionState: options.unfinished
+        ? LegalSourceDocumentIngestionState.PROCESSING
+        : LegalSourceDocumentIngestionState.READY,
+    }));
     const tx = {
+      $queryRaw: jest.fn(() =>
+        Promise.resolve([{ id: input.legalSourceVersionId }]),
+      ),
       legalSourceVersion: {
         findUnique: jest.fn(
           (query: Prisma.LegalSourceVersionFindUniqueArgs) => {
@@ -31,10 +51,47 @@ describe("LegalRuleCatalogService.create", () => {
             const status = query.where.status;
             const excluded =
               typeof status === "object" && status.not === options.sourceStatus;
-            return Promise.resolve(excluded ? null : { id: "s" });
+            return Promise.resolve(
+              excluded
+                ? null
+                : {
+                    id: input.legalSourceVersionId,
+                    status:
+                      options.sourceStatus ?? LegalSourceLifecycleStatus.DRAFT,
+                    retrievalIndexes: [],
+                  },
+            );
           },
         ),
       },
+      legalSourceDocument: {
+        findMany: jest.fn(() => Promise.resolve(documents)),
+      },
+      legalDocumentChunk: {
+        findMany: jest.fn((query: Prisma.LegalDocumentChunkFindManyArgs) =>
+          Promise.resolve([
+            {
+              id: "article",
+              documentId: query.where?.documentId,
+              locator: "art-2",
+              content: "The operator must retain a software event log.",
+              hierarchy: {},
+              legalEffectStatus: options.noEligibleRules
+                ? LegalEffectStatus.UNKNOWN
+                : LegalEffectStatus.EFFECTIVE,
+            },
+            {
+              id: "unknown",
+              documentId: query.where?.documentId,
+              locator: "art-3",
+              content: "A provision whose effect is unknown.",
+              hierarchy: {},
+              legalEffectStatus: LegalEffectStatus.UNKNOWN,
+            },
+          ]),
+        ),
+      },
+      legalRule: { createMany },
       legalRuleCatalogVersion: { findFirst, create },
     };
     const prisma = {
@@ -50,6 +107,7 @@ describe("LegalRuleCatalogService.create", () => {
         {} as LegalDocumentGraphService,
       ),
       create,
+      createMany,
       findFirst,
     };
   }
@@ -64,8 +122,8 @@ describe("LegalRuleCatalogService.create", () => {
     },
   };
 
-  it("creates a catalog when no live catalog uses the version name", async () => {
-    const { service, findFirst } = createService({});
+  it("creates a catalog with every eligible rule from the pinned source", async () => {
+    const { service, findFirst, createMany } = createService({});
     await expect(service.create(input, "admin", "cid")).resolves.toEqual({
       id: "catalog-1",
       revision: 1,
@@ -75,7 +133,31 @@ describe("LegalRuleCatalogService.create", () => {
       where: { version: "v1", deletedAt: null },
       select: { id: true },
     });
+    // Both documents contribute their effective leaf and omit their unknown leaf.
+    expect(createMany).toHaveBeenCalledWith({
+      data: ["law-a", "law-b"].map((documentId) =>
+        expect.objectContaining({
+          catalogVersionId: "catalog-1",
+          authoredBy: "admin",
+          citationLocatorRefs: [{ documentId, locator: "art-2" }],
+        }),
+      ),
+    });
   });
+
+  it.each([{ noEligibleRules: true }, { unfinished: true }])(
+    "rejects a source that cannot populate a complete catalog: %j",
+    async (options) => {
+      const { service, create, createMany } = createService(options);
+      await expect(service.create(input, "admin", "cid")).rejects.toMatchObject(
+        {
+          response: { problem: { code: LEGAL_RULE_CATALOG_ERRORS.INELIGIBLE } },
+        },
+      );
+      expect(create).not.toHaveBeenCalled();
+      expect(createMany).not.toHaveBeenCalled();
+    },
+  );
 
   it("rejects a live duplicate version with 409 instead of a 500", async () => {
     const { service, create } = createService({ liveDuplicate: true });

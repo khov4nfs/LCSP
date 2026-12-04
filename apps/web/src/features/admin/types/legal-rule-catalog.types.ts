@@ -31,3 +31,13 @@ export type AssessmentRuleImportFormValues = z.infer<
 export type AssessmentRuleImportOutcome =
   | { kind: "RESULT"; result: AssessmentRuleImportResult }
   | { kind: "ERROR"; message: string };
+// The filter needs only version-scoped document identity and a readable label.
+export interface LegalRuleDocumentFilterProps {
+  documents: readonly Pick<
+    LegalSourceDocumentView,
+    "documentId" | "title" | "originalFileName"
+  >[];
+  documentId: string | undefined;
+  disabled: boolean;
+  onChange: (documentId: string | undefined) => void;
+}

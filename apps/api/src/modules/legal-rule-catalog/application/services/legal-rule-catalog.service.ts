@@ -22,6 +22,7 @@ import {
   preparationRuleInputSchema,
   preparationRuleOutputSchema,
   type LegalRuleWrite,
+  type LegalRuleFilter,
   type LegalRuleList,
   type LegalRuleListItem,
   type LegalRuleSelection,
@@ -57,6 +58,7 @@ import {
   parseProvisionLocator,
   type SourceProvisionChunk,
 } from "../../domain/legal-source-provision-composer.js";
+import { orderLegalRuleIdsBySource } from "../../domain/legal-rule-source-order.js";
 import {
   catalogFailure,
   isEligibleLegalChunkStatus,
@@ -70,6 +72,17 @@ import type { LegalRuleProjectionWindow } from "../types/legal-rule-projection-w
 // How: Process at most 2,000 ordered rules per database read inside one snapshot.
 // Invariant: The shared 10,000-rule catalog cap is still checked across all batches.
 const LIST_PROJECTION_BATCH_SIZE = 2000;
+
+// Creation and individual imports need the same persisted wording and hierarchy to produce identical rules.
+const SOURCE_PROVISION_CHUNK_SELECT = {
+  id: true,
+  documentId: true,
+  locator: true,
+  content: true,
+  contentSha256: true,
+  hierarchy: true,
+  legalEffectStatus: true,
+} satisfies Prisma.LegalDocumentChunkSelect;
 
 /**
  * Business purpose: Resolve exact structural ancestors of a selected legal citation.
@@ -194,15 +207,7 @@ export class LegalRuleCatalogService {
         documentId: document.documentId,
       },
       orderBy: { locator: "asc" },
-      select: {
-        id: true,
-        documentId: true,
-        locator: true,
-        content: true,
-        contentSha256: true,
-        hierarchy: true,
-        legalEffectStatus: true,
-      },
+      select: SOURCE_PROVISION_CHUNK_SELECT,
     });
     // Keep exact persisted locator-to-chunk identity available for graph evidence.
     return {
@@ -495,20 +500,20 @@ export class LegalRuleCatalogService {
   }
 
   /**
-   * Business purpose: Create an editable canonical catalog bound to a real source version.
+   * Business purpose: Create an editable canonical catalog populated from the chosen library version.
    * Business rules:
-   * - Chunking never calls this writer; only explicit Admin input names the catalog.
-   * - A version name is unique among live catalogs only; archived catalogs release their name,
-   *   so an Admin can start over after deleting a catalog whose preparation failed.
+   * - An Admin pins one version. Drafts must have completed ingestion; published versions also require a validated index.
+   * - Only eligible provision leaves become rules, using the same projection as source imports.
+   * - A version name is unique among live catalogs only. The catalog rule limit applies to initialization.
    * Execution flow:
-   * 1. Check that the chosen library version exists and remains eligible for new catalogs.
-   * 2. Reject a name already used by a live catalog.
-   * 3. Insert the catalog and audit atomically.
+   * 1. Lock the chosen library version against concurrent ingestion and check source eligibility.
+   * 2. Reject a live duplicate and compose rules from each source document.
+   * 3. Insert the catalog, rules and audit together at the initial revision.
    * Failure cases:
-   * - Missing or invalid library versions return INELIGIBLE; a live duplicate version name (including a concurrent
-   *   create that wins the unique index) returns 409 VERSION_EXISTS. Nothing is partially written.
+   * - Ineligible versions, unfinished ingestion or zero eligible rules return INELIGIBLE. A catalog over the cap returns TOO_LARGE.
+   * - A live duplicate name returns 409 VERSION_EXISTS, including a concurrent winner. Persistence failures roll back all writes.
    * Side effects:
-   * - Creates one catalog and an audit event; no rule or model call is created.
+   * - Creates one catalog, its source-derived rules and one audit event. Preparation remains an explicit action.
    */
   async create(
     input: { version: string; legalSourceVersionId: string },
@@ -517,15 +522,30 @@ export class LegalRuleCatalogService {
   ) {
     try {
       return await this.prisma.$transaction(async (tx) => {
-        if (
-          !(await tx.legalSourceVersion.findUnique({
-            // Archival marked each affected version INVALID. Use that persisted version state
-            // to keep retired content ineligible for new catalogs after the parent is removed.
-            where: {
-              id: input.legalSourceVersionId,
-              status: { not: LegalSourceLifecycleStatus.INVALID },
+        // Source mutations lock this same row. Hold it while projecting so a draft cannot change underneath the seed.
+        await tx.$queryRaw`SELECT id FROM "LegalSourceVersion" WHERE id = ${input.legalSourceVersionId} FOR UPDATE`;
+        const source = await tx.legalSourceVersion.findUnique({
+          where: {
+            id: input.legalSourceVersionId,
+            status: { not: LegalSourceLifecycleStatus.INVALID },
+          },
+          include: {
+            retrievalIndexes: {
+              where: {
+                status: LegalRetrievalIndexStatus.VALID,
+                validatedAt: { not: null },
+                validationManifestRef: { not: null },
+              },
+              take: 1,
             },
-          }))
+          },
+        });
+        if (
+          !source ||
+          (source.status !== LegalSourceLifecycleStatus.DRAFT &&
+            ((source.status !== LegalSourceLifecycleStatus.ACTIVE &&
+              source.status !== LegalSourceLifecycleStatus.SUPERSEDED) ||
+              source.retrievalIndexes.length === 0))
         )
           catalogFailure(E.INELIGIBLE, cid);
         if (
@@ -535,11 +555,64 @@ export class LegalRuleCatalogService {
           })
         )
           catalogFailure(E.VERSION_EXISTS, cid, 409);
+        // Reject unfinished documents before creating anything so the catalog represents the whole chosen version.
+        const documents = await tx.legalSourceDocument.findMany({
+          where: { legalSourceVersionId: source.id },
+          orderBy: { documentId: "asc" },
+          select: { documentId: true, title: true, ingestionState: true },
+        });
+        if (
+          documents.some(
+            ({ ingestionState }) =>
+              ingestionState !== LegalSourceDocumentIngestionState.READY,
+          )
+        )
+          catalogFailure(E.INELIGIBLE, cid);
+
+        // Project one complete document at a time so hierarchy is preserved and the rule cap never silently truncates.
+        const rules: LegalRuleSourceProvision[] = [];
+        for (const document of documents) {
+          const chunks = await tx.legalDocumentChunk.findMany({
+            where: {
+              legalSourceVersionId: source.id,
+              documentId: document.documentId,
+            },
+            orderBy: { locator: "asc" },
+            select: SOURCE_PROVISION_CHUNK_SELECT,
+          });
+          const { items } = composeLegalSourceProvisions({
+            sourceVersionId: source.id,
+            documentId: document.documentId,
+            documentTitle: document.title,
+            chunks,
+          });
+          if (rules.length + items.length > LEGAL_RULE_LIMITS.catalogRules)
+            catalogFailure(E.TOO_LARGE, cid);
+          for (const item of items) rules.push(item);
+        }
+        if (rules.length === 0) catalogFailure(E.INELIGIBLE, cid);
+
         const catalog = await tx.legalRuleCatalogVersion.create({
           data: { ...input, createdBy: actor, updatedBy: actor },
         });
+        // Persist only canonical rule fields with exact source citations. Initialization owns the first revision.
+        await tx.legalRule.createMany({
+          data: rules.map(
+            ({ legalRuleId, title, description, citationLocatorRefs }) => ({
+              catalogVersionId: catalog.id,
+              legalRuleId,
+              title,
+              description,
+              citationLocatorRefs,
+              authoredBy: actor,
+              updatedBy: actor,
+            }),
+          ),
+        });
         await this.record(tx, EVENTS.SAVED, catalog.id, actor, cid, {
           revision: catalog.revision,
+          legalSourceVersionId: source.id,
+          importedCount: rules.length,
         });
         return catalog;
       });
@@ -929,7 +1002,7 @@ export class LegalRuleCatalogService {
   /**
    * Business purpose: Project eligibility and preparation freshness from canonical rows.
    * Business rules:
-   * - No model calls; a VALID index and every exact citation are required. Counts reflect the latest parseable persisted output; PREPARED additionally requires a successful run and a matching current input snapshot, source pin, and fingerprint.
+   * - No model calls; a VALID index and every exact citation are required. A list window preserves its requested rule order. Counts reflect the latest parseable persisted output; PREPARED additionally requires a successful run and a matching current input snapshot, source pin, and fingerprint.
    * Execution flow:
    * 1. Read catalog/rules/latest results
    * 2. Resolve chunk metadata in one query
@@ -962,9 +1035,10 @@ export class LegalRuleCatalogService {
           },
         },
         rules: {
+          // List callers provide an ordered ID window; existing selection callers still read the full catalog.
+          where: window ? { id: { in: [...window.ruleIds] } } : undefined,
           orderBy: { legalRuleId: "asc" },
-          skip: window?.skip,
-          take: window?.take ?? LEGAL_RULE_LIMITS.catalogRules + 1,
+          take: window ? undefined : LEGAL_RULE_LIMITS.catalogRules + 1,
           include: {
             preparation: {
               include: {
@@ -982,6 +1056,13 @@ export class LegalRuleCatalogService {
     if (!catalog) catalogFailure(E.NOT_FOUND, cid, 404);
     if (!window && catalog.rules.length > LEGAL_RULE_LIMITS.catalogRules)
       catalogFailure(E.TOO_LARGE, cid);
+    if (window) {
+      // Database IN predicates do not preserve input order. Restore the page order inside the same snapshot.
+      const position = new Map(window.ruleIds.map((id, index) => [id, index]));
+      catalog.rules.sort(
+        (left, right) => position.get(left.id)! - position.get(right.id)!,
+      );
+    }
     const source = catalog.legalSourceVersion;
     const index = source.retrievalIndexes[0];
     const refs = [
@@ -1231,7 +1312,8 @@ export class LegalRuleCatalogService {
         legalRuleId: rule.legalRuleId,
         title: rule.title,
         description: rule.description,
-        citationLocatorRefs: rule.citationLocatorRefs,
+        // Use validated locators so the list and selection can match exact source document IDs.
+        citationLocatorRefs: explicitRefs,
         state,
         ineligibleReason: reason,
         lastResultId: last?.id ?? null,
@@ -1249,11 +1331,11 @@ export class LegalRuleCatalogService {
   /**
    * Business purpose: Page searchable rule eligibility on the server, independently of browser selection.
    * Business rules:
-   * - Filtering never changes a previously persisted selection. Unfiltered totals use database counts; derived state and filtered totals are accumulated across bounded windows in one snapshot.
+   * - Filtering never changes a previously persisted selection. Pages follow the pinned source's document and provision order. Ordinary and file-only browsing hydrate only the requested page.
    * Execution flow:
-   * 1. For ordinary browsing, count catalog and eligible rules in PostgreSQL and project the requested page.
-   * 2. For derived filters, read ordered catalog rules in bounded windows under RepeatableRead and count matching rows.
-   * 3. Retain only the requested page and return exact totals.
+   * 1. Read and order only rule IDs and citation metadata under RepeatableRead.
+   * 2. For ordinary or file-only browsing, count eligible rules in PostgreSQL and project the requested page.
+   * 3. For search and derived filters, read ordered rules in bounded windows and retain only the requested page.
    * Failure cases:
    * - Missing/oversized catalogs reject without an invented empty result.
    * Side effects:
@@ -1265,18 +1347,43 @@ export class LegalRuleCatalogService {
     // Invariant: RepeatableRead prevents catalog changes from shifting offset windows during one response.
     return this.prisma.$transaction(
       async (tx) => {
+        // Resolve the complete order from compact metadata before requesting any rule content or preparation results.
+        const sourceOrder = await tx.legalRuleCatalogVersion.findUnique({
+          where: { id: catalogId, deletedAt: null },
+          select: {
+            id: true,
+            version: true,
+            revision: true,
+            legalSourceVersionId: true,
+            legalSourceVersion: {
+              select: {
+                documents: {
+                  orderBy: [{ createdAt: "asc" }, { documentId: "asc" }],
+                  select: { documentId: true },
+                },
+              },
+            },
+            rules: {
+              take: LEGAL_RULE_LIMITS.catalogRules + 1,
+              select: { id: true, legalRuleId: true, citationLocatorRefs: true },
+            },
+          },
+        });
+        if (!sourceOrder) catalogFailure(E.NOT_FOUND, cid, 404);
+        if (sourceOrder.rules.length > LEGAL_RULE_LIMITS.catalogRules)
+          catalogFailure(E.TOO_LARGE, cid);
+        const ids = orderLegalRuleIdsBySource(
+          sourceOrder.rules,
+          sourceOrder.legalSourceVersion.documents,
+          query.documentId,
+        );
+        const pageStart = (query.page - 1) * query.limit;
         if (!query.search && !query.state && !query.withAssessmentRules) {
           // Why: Browsing without a derived-state filter does not need to hydrate every rule to count them.
           // How: Count catalog membership and source/citation eligibility in PostgreSQL, then project only the requested page.
           // Invariant: The same pinned source, VALID index and EFFECTIVE/UNKNOWN chunk rules decide eligibility as entries().
-          const total = await tx.legalRule.count({
-            where: { catalogVersionId: catalogId },
-          });
-          if (total > LEGAL_RULE_LIMITS.catalogRules)
-            catalogFailure(E.TOO_LARGE, cid);
           const page = await this.entries(tx, catalogId, cid, {
-            skip: (query.page - 1) * query.limit,
-            take: query.limit,
+            ruleIds: ids.slice(pageStart, pageStart + query.limit),
           });
           const eligibleRows = await tx.$queryRaw<Array<{ eligible: bigint }>>(
             Prisma.sql`
@@ -1285,6 +1392,11 @@ export class LegalRuleCatalogService {
               JOIN "LegalRuleCatalogVersion" AS catalog ON catalog."id" = rule."catalogVersionId"
               JOIN "LegalSourceVersion" AS source ON source."id" = catalog."legalSourceVersionId"
               WHERE catalog."id" = ${catalogId}
+                ${query.documentId ? Prisma.sql`
+                  AND rule."citationLocatorRefs" @> jsonb_build_array(
+                    jsonb_build_object('documentId', ${query.documentId}::text)
+                  )
+                ` : Prisma.empty}
                 AND source."status"::text IN (${LegalSourceLifecycleStatus.ACTIVE}, ${LegalSourceLifecycleStatus.SUPERSEDED})
                 AND EXISTS (
                   SELECT 1 FROM "LegalRetrievalIndex" AS index_row
@@ -1319,7 +1431,7 @@ export class LegalRuleCatalogService {
             catalogVersion: page.catalog.version,
             catalogRevision: page.catalog.revision,
             legalSourceVersionId: page.catalog.legalSourceVersionId,
-            total,
+            total: ids.length,
             eligibleTotal: Number(eligibleRows[0]?.eligible ?? 0),
             page: query.page,
             limit: query.limit,
@@ -1328,23 +1440,14 @@ export class LegalRuleCatalogService {
             ),
           };
         }
-        let catalog: Awaited<
-          ReturnType<LegalRuleCatalogService["entries"]>
-        >["catalog"];
-        let scanned = 0;
         let total = 0;
         let eligibleTotal = 0;
         const pageItems: ReturnType<LegalRuleCatalogService["filter"]> = [];
-        const pageStart = (query.page - 1) * query.limit;
-        while (true) {
+        // Catalog metadata was read with the sort keys, so an empty file needs no rule projection.
+        for (let start = 0; start < ids.length; start += LIST_PROJECTION_BATCH_SIZE) {
           const batch = await this.entries(tx, catalogId, cid, {
-            skip: scanned,
-            take: LIST_PROJECTION_BATCH_SIZE,
+            ruleIds: ids.slice(start, start + LIST_PROJECTION_BATCH_SIZE),
           });
-          catalog = batch.catalog;
-          scanned += batch.items.length;
-          if (scanned > LEGAL_RULE_LIMITS.catalogRules)
-            catalogFailure(E.TOO_LARGE, cid);
           const matching = this.filter(batch.items, query);
           for (const item of matching) {
             if (!item.ineligibleReason) eligibleTotal += 1;
@@ -1352,13 +1455,12 @@ export class LegalRuleCatalogService {
               pageItems.push(item);
             total += 1;
           }
-          if (batch.items.length < LIST_PROJECTION_BATCH_SIZE) break;
         }
         return {
-          catalogVersionId: catalog.id,
-          catalogVersion: catalog.version,
-          catalogRevision: catalog.revision,
-          legalSourceVersionId: catalog.legalSourceVersionId,
+          catalogVersionId: sourceOrder.id,
+          catalogVersion: sourceOrder.version,
+          catalogRevision: sourceOrder.revision,
+          legalSourceVersionId: sourceOrder.legalSourceVersionId,
           total,
           eligibleTotal,
           page: query.page,
@@ -1373,7 +1475,7 @@ export class LegalRuleCatalogService {
   /**
    * Business purpose: Apply the same server filter to page reads and Select all matching.
    * Business rules:
-   * - Search spans stable identity, title, description and citation text; state filtering is exact. Assessment Rule filtering requires a current PREPARED result with a non-zero persisted rule count.
+   * - Search spans stable identity, title, description and citation text; state and cited-document filtering are exact. A rule citing several documents belongs to each. Assessment Rule filtering requires a current PREPARED result with a non-zero persisted rule count.
    * Execution flow:
    * 1. Normalize search
    * 2. Retain matching entries.
@@ -1387,18 +1489,23 @@ export class LegalRuleCatalogService {
       legalRuleId: string;
       title: string;
       description: string;
-      citationLocatorRefs: unknown;
+      citationLocatorRefs: LegalRuleListItem["citationLocatorRefs"];
       state: string;
       assessmentRuleCount: number;
     },
   >(
     items: T[],
-    query: Pick<LegalRuleList, "search" | "state" | "withAssessmentRules">,
+    query: LegalRuleFilter,
   ): T[] {
     const search = query.search.toLocaleLowerCase("en-US");
     return items.filter(
       (item) =>
         (!query.state || item.state === query.state) &&
+        // Match explicit citations only; references discovered during preparation do not refile a rule.
+        (!query.documentId ||
+          item.citationLocatorRefs.some(
+            (ref) => ref.documentId === query.documentId,
+          )) &&
         (!query.withAssessmentRules ||
           (item.state === S.PREPARED && item.assessmentRuleCount > 0)) &&
         (!search ||
