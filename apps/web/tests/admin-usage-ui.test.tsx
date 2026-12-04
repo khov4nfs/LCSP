@@ -39,6 +39,9 @@ Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {
   value: true,
 });
 
+const { setAppLocale } = await import("../src/lib/locale.ts");
+setAppLocale("en");
+
 const { AdminUsageMetrics } =
   await import("../src/features/admin/components/molecules/admin-usage-metrics.tsx");
 const { AdminUsageInvocations } =
@@ -114,7 +117,8 @@ describe("Admin AI Usage UI components (Frame 56)", () => {
       createElement(AdminUsageMetrics, { summary: makeSummary() }),
     );
     assert.equal(el.querySelectorAll("[data-usage-total]").length, 4);
-    assert.match(el.textContent ?? "", /1[.,]240[.,]000/);
+    assert.doesNotMatch(el.textContent ?? "", /1[.,]240[.,]000|Cache read|P95/);
+    assert.match(el.textContent ?? "", /Average response time/);
     assert.match(el.textContent ?? "", /%/);
   });
 
@@ -153,6 +157,8 @@ describe("Admin AI Usage UI components (Frame 56)", () => {
       createElement(AdminUsageInvocations, { items: report.items }),
     );
     assert.match(el.textContent ?? "", /123[,.]456789/);
+    assert.doesNotMatch(el.querySelector("thead")?.textContent ?? "", /Input|Cache|Output/);
+    assert.match(el.querySelector("tbody")?.textContent ?? "", /Demo assessment/);
     assert.doesNotMatch(el.textContent ?? "", /USD|\$|₫|VND/);
   });
 

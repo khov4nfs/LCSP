@@ -82,6 +82,7 @@ try {
     await expect(settings.locator('[role="tabpanel"]:visible')).toHaveCount(1);
     // Editors are absent until selected, so list height does not grow with the field count.
     await expect(settings.locator('fieldset')).toHaveCount(0);
+    await expect(settings.getByRole("button",{name:"Trang sau",exact:true})).toHaveCount(0);
     const editFirst = async () => {
       const modelTab = await settings.getByTestId("ai-tab-models").getAttribute("aria-selected") === "true";
       await settings.getByRole("button", {name:modelTab ? "Chỉnh sửa: Test model" : "Chỉnh sửa: Test provider", exact:true}).click({timeout:5000});
@@ -195,6 +196,7 @@ try {
       await expect(list.locator("tbody tr")).toHaveCount(2);
       await list.getByRole("searchbox").fill(tab.endsWith("models") ? "Fixture model 12" : "Fixture connection 12");
       await expect(list.locator("tbody tr")).toHaveCount(1);
+      await expect(list.getByRole("button",{name:"Trang sau",exact:true})).toHaveCount(0);
       await list.getByRole("button",{name:/^Chỉnh sửa:/}).click();
       await expect(page.getByRole("dialog").locator(tab.endsWith("models") ? '[name="models.11.name"]' : '[name="connections.11.name"]')).toBeVisible();
       await page.keyboard.press("Escape");

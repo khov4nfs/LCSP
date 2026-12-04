@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { useAdminUsageNavigation } from "../../hooks/use-admin-usage-navigation";
 import { AdminUsageAlerts } from "../molecules/admin-usage-alerts";
 import { USAGE_MODEL_GROUPS } from "../../config/admin-usage.config";
 import { useState } from "react";
@@ -15,7 +16,6 @@ import {
   type AdminUsageQuery,
 } from "@lcsp/contracts/billing";
 import type { MessageKey } from "@lcsp/i18n";
-import { getAppLocaleSnapshot } from "@/lib/locale";
 import { resolveAppMessage } from "@/lib/i18n";
 import { useAdminUsageQuery } from "@/lib/api/admin-usage-queries";
 import { Button } from "@/components/ui/button";
@@ -34,14 +34,9 @@ import {
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import {
   USAGE_DASHBOARD_TABS,
-  USAGE_CHART_METRICS,
   USAGE_PERIODS,
 } from "../../config/admin-usage.config";
-import {
-  rankUsage,
-  usagePeriod,
-  type UsageChartMetric,
-} from "../../utils/admin-usage-charts";
+import { rankUsage, usagePeriod } from "../../utils/admin-usage-charts";
 import {
   AdminUsageBarChart,
   AdminUsageTrend,
@@ -53,13 +48,8 @@ export function AdminUsagePage() {
   const [query, setQuery] = useState<AdminUsageQuery>(() =>
     usagePeriod(adminUsageQuerySchema.parse({}), 7),
   );
-  const [tab, setTab] = useState<string>(USAGE_DASHBOARD_TABS.overview);
-  const [metric, setMetric] = useState<UsageChartMetric>(
-    USAGE_CHART_METRICS.tokens,
-  );
-  const [modelGroup, setModelGroup] = useState<string>(
-    USAGE_ANALYTICS_DIMENSIONS.AGENT_ROLE,
-  );
+  const { tab, setTab, metric, setMetric, modelGroup, setModelGroup } =
+    useAdminUsageNavigation();
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [period, setPeriod] = useState<number | null>(7);
   const { data, isLoading, isFetching, isError, refetch } =
@@ -103,16 +93,21 @@ export function AdminUsagePage() {
    * - Changes the report query and active tab only.
    */
   function drillGroup(key: string, dimension: string) {
+    // User ranking uses the existing email-backed owner drilldown, never the model filter.
+    if (dimension === USAGE_ANALYTICS_DIMENSIONS.USER) {
+      drillUser(key);
+      return;
+    }
     const field =
       dimension === USAGE_ANALYTICS_DIMENSIONS.AGENT_ROLE
         ? "agentRole"
         : dimension === USAGE_ANALYTICS_DIMENSIONS.PROVIDER
-        ? "provider"
-        : dimension === USAGE_ANALYTICS_DIMENSIONS.FEATURE
-          ? "operationType"
-          : dimension === USAGE_ANALYTICS_DIMENSIONS.ASSESSMENT
-            ? "assessmentId"
-            : "model";
+          ? "provider"
+          : dimension === USAGE_ANALYTICS_DIMENSIONS.FEATURE
+            ? "operationType"
+            : dimension === USAGE_ANALYTICS_DIMENSIONS.ASSESSMENT
+              ? "assessmentId"
+              : "model";
     setQuery((current) => ({ ...current, [field]: key, page: 1 }));
     setTab(USAGE_DASHBOARD_TABS.history);
   }
@@ -264,14 +259,6 @@ export function AdminUsagePage() {
               className="space-y-4"
             >
               <AdminUsageMetrics summary={data.summary} />
-              {data.summary.tokens.totalTokens.unknownInvocations > 0 ? (
-                <p className="text-xs text-muted-foreground">
-                  {m("usageUnknownInvocations")}:{" "}
-                  {new Intl.NumberFormat(getAppLocaleSnapshot()).format(
-                    data.summary.tokens.totalTokens.unknownInvocations,
-                  )}
-                </p>
-              ) : null}
               {/* The overview compares system usage with its top consumers in one desktop row; model analysis stays in its own tab. */}
               <div className="grid gap-4 lg:grid-cols-2">
                 <AdminUsageTrend report={data} metric={metric} />
@@ -287,16 +274,6 @@ export function AdminUsagePage() {
                   onSelect={drillUser}
                 />
               </div>
-            </TabsContent>
-            <TabsContent value={USAGE_DASHBOARD_TABS.users}>
-              <AdminUsageRanking
-                key={`users-${query.from}-${query.to}-${metric}`}
-                rows={data.breakdowns}
-                dimension={USAGE_ANALYTICS_DIMENSIONS.USER}
-                metric={metric}
-                title={m("topUsers")}
-                onSelect={drillUser}
-              />
             </TabsContent>
             <TabsContent
               value={USAGE_DASHBOARD_TABS.models}
@@ -323,13 +300,15 @@ export function AdminUsagePage() {
                 dimension={modelGroup}
                 metric={metric}
                 title={m(
-                  modelGroup === USAGE_ANALYTICS_DIMENSIONS.AGENT_ROLE
-                    ? "topAgents"
-                    : modelGroup === USAGE_ANALYTICS_DIMENSIONS.PROVIDER
-                    ? "topProviders"
-                    : modelGroup === USAGE_ANALYTICS_DIMENSIONS.FEATURE
-                      ? "topFeatures"
-                      : "topModels",
+                  modelGroup === USAGE_ANALYTICS_DIMENSIONS.USER
+                    ? "topUsers"
+                    : modelGroup === USAGE_ANALYTICS_DIMENSIONS.AGENT_ROLE
+                      ? "topAgents"
+                      : modelGroup === USAGE_ANALYTICS_DIMENSIONS.PROVIDER
+                        ? "topProviders"
+                        : modelGroup === USAGE_ANALYTICS_DIMENSIONS.FEATURE
+                          ? "topFeatures"
+                          : "topModels",
                 )}
                 onSelect={(key) => drillGroup(key, modelGroup)}
               />

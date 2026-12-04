@@ -52,7 +52,9 @@ export function AdminAiRecordList({ records, onEdit }: AdminAiRecordListProps) {
         <Input
           id={id}
           type="search"
-            onKeyDown={(event) => { if (event.key === "Enter") event.preventDefault(); }}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") event.preventDefault();
+          }}
           value={search}
           className="h-11 sm:h-10"
           onChange={(event) => {
@@ -114,37 +116,43 @@ export function AdminAiRecordList({ records, onEdit }: AdminAiRecordListProps) {
           </TableBody>
         </Table>
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs tabular-nums text-muted-foreground" role="status">
-          {formatAppMessage("pages.admin.aiConfiguration.collection.page", {
-            page: current + 1,
-            pages,
-            count: filtered.length,
-          })}
-        </p>
-        <div className="flex gap-1">
-          <ActionButton
-            type="button"
-            variant="outline"
-            size="icon"
-            className="size-11"
-            icon={ChevronLeftIcon}
-            aria-label={t("previous")}
-            disabled={current === 0}
-            onClick={() => setPage(current - 1)}
-          />
-          <ActionButton
-            type="button"
-            variant="outline"
-            size="icon"
-            className="size-11"
-            icon={ChevronRightIcon}
-            aria-label={t("next")}
-            disabled={current + 1 >= pages}
-            onClick={() => setPage(current + 1)}
-          />
+      {/* Single-page results have no navigation action to display. */}
+      {pages > 1 ? (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p
+            className="text-xs tabular-nums text-muted-foreground"
+            role="status"
+          >
+            {formatAppMessage("pages.admin.aiConfiguration.collection.page", {
+              page: current + 1,
+              pages,
+              count: filtered.length,
+            })}
+          </p>
+          <div className="flex gap-1">
+            <ActionButton
+              type="button"
+              variant="outline"
+              size="icon"
+              className="size-11"
+              icon={ChevronLeftIcon}
+              aria-label={t("previous")}
+              disabled={current === 0}
+              onClick={() => setPage(current - 1)}
+            />
+            <ActionButton
+              type="button"
+              variant="outline"
+              size="icon"
+              className="size-11"
+              icon={ChevronRightIcon}
+              aria-label={t("next")}
+              disabled={current + 1 >= pages}
+              onClick={() => setPage(current + 1)}
+            />
+          </div>
         </div>
-      </div>
+      ) : null}
     </div>
   );
 }

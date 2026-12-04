@@ -79,7 +79,9 @@ export function AdminPricingAllowlistTable({
           <Input
             id={id}
             type="search"
-            onKeyDown={(event) => { if (event.key === "Enter") event.preventDefault(); }}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") event.preventDefault();
+            }}
             value={search}
             onChange={(event) => {
               setSearch(event.target.value);
@@ -153,12 +155,24 @@ export function AdminPricingAllowlistTable({
                     </TableCell>
                   </TableRow>
                 ))}
-                {!visible.length ? <TableRow><TableCell colSpan={4} className="py-8 text-center text-muted-foreground">{resolveAppMessage("pages.admin.aiConfiguration.collection.empty")}</TableCell></TableRow> : null}
+                {!visible.length ? (
+                  <TableRow>
+                    <TableCell
+                      colSpan={4}
+                      className="py-8 text-center text-muted-foreground"
+                    >
+                      {resolveAppMessage(
+                        "pages.admin.aiConfiguration.collection.empty",
+                      )}
+                    </TableCell>
+                  </TableRow>
+                ) : null}
               </TableBody>
             </Table>
           </div>
         )}
-        {models.length ? (
+        {/* Single-page results have no navigation action to display. */}
+      {pages > 1 ? (
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p
               className="text-xs tabular-nums text-muted-foreground"

@@ -3950,6 +3950,8 @@ export type PagesMessages = {
   admin: {
     actions: { saving: string; checking: string; copied: string; copyFailed: string; unsaved: string; refreshing: string; refreshed: string; savedCheckHint: string; usageFilters: string; tokenDetails: string; referenceCostHint: string; resetFilters: string; };
     usage: {
+      context: string;
+      peakUsage: string;
       featureAssessment: string;
       featurePreparation: string;
       featureSummary: string;
@@ -4072,6 +4074,7 @@ export type PagesMessages = {
       group: string;
       PROVIDER: string;
       MODEL: string;
+      USER: string;
       AGENT_ROLE: string;
       WORKFLOW: string;
       DAY: string;

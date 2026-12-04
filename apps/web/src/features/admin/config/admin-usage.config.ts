@@ -44,17 +44,9 @@ export const DEFAULT_USAGE_FILTERS = {
   maxDurationMs: "",
 } as const;
 
+// History answers who, where, result and charge; priced token buckets stay in inspection.
 export const USAGE_INVOCATION_COLUMNS = [
-  "occurredAt",
-  "model",
-  "status",
-  "userEmail",
-  "durationMs",
-  "inputTokensIncludingCache",
-  "cachedInputTokens",
-  "outputTokens",
-  "creditsUsed",
-  "details",
+  "occurredAt", "context", "agentRole", "model", "status", "creditsUsed", "durationMs", "details",
 ] as const;
 export const USAGE_INVOCATION_DETAILS = [
   "invocationId",
@@ -85,10 +77,9 @@ export const USAGE_DETAIL_TOKEN_FIELDS = [
   "totalTokens",
 ] as const;
 
-// A shared tab/metric source keeps navigation and chart controls consistent.
+// Three operator tasks keep overview, analysis and history distinct; full user rankings live in analysis.
 export const USAGE_DASHBOARD_TABS = {
   overview: "OVERVIEW",
-  users: "USERS",
   models: "MODELS",
   history: "HISTORY",
 } as const;
@@ -101,6 +92,7 @@ export const USAGE_PERIODS = [1, 7, 30] as const;
 export const USAGE_TIME_GRAINS = { auto: "AUTO", month: "MONTH" } as const;
 // Agent and feature are separate observed dimensions, never inferred from model assignments.
 export const USAGE_MODEL_GROUPS = [
+  USAGE_ANALYTICS_DIMENSIONS.USER,
   USAGE_ANALYTICS_DIMENSIONS.AGENT_ROLE,
   USAGE_ANALYTICS_DIMENSIONS.MODEL,
   USAGE_ANALYTICS_DIMENSIONS.PROVIDER,
@@ -125,3 +117,11 @@ export const USAGE_FEATURE_LABEL_KEYS: Readonly<Record<string, string>> = {
   [USAGE_OPERATION_TYPES.agentModel]: "featureAgent",
   [USAGE_OPERATION_TYPES.unknown]: "UNKNOWN",
 };
+
+// Existing chart tokens distinguish categories; zero categories stay in the legend without a fake slice.
+export const USAGE_DONUT_COLORS = [
+  "var(--chart-1)", "var(--chart-2)", "var(--chart-3)", "var(--chart-4)", "var(--chart-5)",
+  "color-mix(in oklab, var(--chart-1) 65%, var(--background))",
+  "color-mix(in oklab, var(--chart-2) 65%, var(--background))",
+  "color-mix(in oklab, var(--chart-5) 65%, var(--background))",
+] as const;

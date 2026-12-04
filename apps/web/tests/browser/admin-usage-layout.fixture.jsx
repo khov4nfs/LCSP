@@ -7,7 +7,7 @@ import policyFixture from "../../src/public/assets/mocks/admin-usage-alert-setti
 import { AdminUsagePage } from "../../src/features/admin/components/organisms/admin-usage-page";
 import { setAppLocale } from "../../src/lib/locale";
 import usage from "../../src/public/assets/mocks/admin-usage.json";
-setAppLocale("vi");
+setAppLocale(new URL(location.href).searchParams.get("locale") === "en" ? "en" : "vi");
 window.__usageRequests = [];
 window.__usageSettingsWrites = [];
 let policy = structuredClone(policyFixture);

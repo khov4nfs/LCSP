@@ -1,4 +1,5 @@
 "use client";
+import { formatUsageLatency } from "../../utils/admin-usage-display";
 import { usageAgentLabel } from "../../utils/admin-usage-labels";
 import { USAGE_METADATA_SOURCES } from "@lcsp/contracts/billing";
 import { USAGE_FEATURE_LABEL_KEYS } from "../../config/admin-usage.config";
@@ -54,7 +55,7 @@ export function AdminUsageInvocations({ items }: UsageInvocationsProps) {
   return (
     <>
       {/* Mobile records keep identity and the inspect action visible together; the desktop table remains available at wider widths. */}
-      <div className="space-y-3 md:hidden">
+      <div className="grid gap-3 md:grid-cols-2 xl:hidden">
         {items.map((item) => (
           <article
             key={item.id}
@@ -62,6 +63,7 @@ export function AdminUsageInvocations({ items }: UsageInvocationsProps) {
           >
             <div>
               <p className="break-all font-medium">{item.model}</p>
+              <p className="mt-1 break-words text-sm text-muted-foreground">{item.assessmentName ?? (item.assessmentId ? m("assessmentUnavailable") : m("platform"))}</p>
               <p className="break-all text-sm text-muted-foreground">
                 {item.provider} · {usageAgentLabel(item.agentRole)}
               </p>
@@ -80,8 +82,9 @@ export function AdminUsageInvocations({ items }: UsageInvocationsProps) {
                 </dd>
               </div>
             </dl>
+            <p className="break-words text-xs text-muted-foreground">{item.userEmail ?? (item.userId ? m("userUnavailable") : m("platform"))}</p>
             <p className="break-all text-xs text-muted-foreground">
-              {formatUsageDateTime(item.occurredAt, locale)}
+              {formatUsageDateTime(item.occurredAt, locale)} · {formatUsageLatency(item.durationMs, locale)}
             </p>
             {/* Icon-only action keeps its accessible name and keyboard tooltip; the hit target remains touch-sized. */}
             <Tooltip>
@@ -106,10 +109,10 @@ export function AdminUsageInvocations({ items }: UsageInvocationsProps) {
         ) : null}
       </div>
       <div
-        className="hidden overflow-x-auto rounded-lg border border-border bg-card md:block"
+        className="hidden rounded-lg border border-border bg-card xl:block"
         data-component="AdminUsageInvocations"
       >
-        <table className="w-full text-left text-sm">
+        <table className="w-full table-fixed text-left text-sm">
           <caption className="sr-only">{m("invocations")}</caption>
           <thead className="bg-muted/30 text-xs text-muted-foreground">
             <tr>
@@ -126,52 +129,15 @@ export function AdminUsageInvocations({ items }: UsageInvocationsProps) {
                 <td className="p-3">
                   {formatUsageDateTime(item.occurredAt, locale)}
                 </td>
-                <td className="max-w-64 break-words p-3">
-                  <span className="font-medium">{item.model}</span>
-                  <span className="block text-xs text-muted-foreground">
-                    {usageAgentLabel(item.agentRole)}
-                  </span>
+                <td className="max-w-52 p-3">
+                  <p className="break-words font-medium">{item.userEmail ?? (item.userId ? m("userUnavailable") : m("platform"))}</p>
+                  <p className="mt-0.5 break-words text-xs text-muted-foreground">{item.assessmentName ?? (item.assessmentId ? m("assessmentUnavailable") : "—")}</p>
                 </td>
-                <td className="p-3">
-                  <span>{m(item.attemptStatus ?? "UNKNOWN")}</span>
-                  {item.failureClass ? (
-                    <span className="block max-w-40 break-words text-xs text-muted-foreground">
-                      {item.failureClass}
-                    </span>
-                  ) : null}
-                </td>
-                <td className="max-w-48 break-words p-3">
-                  {item.userEmail ??
-                    (item.userId ? m("userUnavailable") : m("platform"))}
-                </td>
-                <td className="whitespace-nowrap p-3 tabular-nums">
-                  {item.durationMs == null
-                    ? "—"
-                    : new Intl.NumberFormat(locale, {
-                        style: "unit",
-                        unit: "millisecond",
-                        maximumFractionDigits: 0,
-                      }).format(item.durationMs)}
-                </td>
-                {/* Token buckets are adjacent to their settled charge; missing telemetry stays distinct from zero. */}
-                {(
-                  [
-                    "inputTokensIncludingCache",
-                    "cachedInputTokens",
-                    "outputTokens",
-                  ] as const
-                ).map((key) => (
-                  <td key={key} className="p-3 tabular-nums">
-                    {item.tokens[key] == null
-                      ? "—"
-                      : formatUsageCount(item.tokens[key], locale)}
-                  </td>
-                ))}
-                <td className="p-3">
-                  {item.debitedMicrocredits == null
-                    ? m("notSettled")
-                    : formatUsageCredits(item.debitedMicrocredits, locale)}
-                </td>
+                <td className="max-w-44 break-words p-3">{usageAgentLabel(item.agentRole)}</td>
+                <td className="max-w-48 break-all p-3 font-medium">{item.model}</td>
+                <td className="p-3"><span>{m(item.attemptStatus ?? "UNKNOWN")}</span></td>
+                <td className="whitespace-nowrap p-3 font-medium tabular-nums">{item.debitedMicrocredits == null ? m("notSettled") : formatUsageCredits(item.debitedMicrocredits, locale)}</td>
+                <td className="whitespace-nowrap p-3 tabular-nums">{formatUsageLatency(item.durationMs, locale)}</td>
                 <td className="p-3">
                   <Tooltip>
                     <TooltipTrigger
@@ -254,13 +220,7 @@ export function AdminUsageInvocations({ items }: UsageInvocationsProps) {
                 <div>
                   <dt className="text-muted-foreground">{m("durationMs")}</dt>
                   <dd>
-                    {selected.durationMs == null
-                      ? "—"
-                      : new Intl.NumberFormat(locale, {
-                          style: "unit",
-                          unit: "millisecond",
-                          maximumFractionDigits: 0,
-                        }).format(selected.durationMs)}
+                    {formatUsageLatency(selected.durationMs, locale)}
                   </dd>
                   <dd className="text-xs text-muted-foreground">
                     {m(
