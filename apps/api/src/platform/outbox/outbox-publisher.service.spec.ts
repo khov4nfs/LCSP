@@ -1,6 +1,7 @@
 import { jest } from "@jest/globals";
 import { AUDIT_DECISIONS, AUDIT_RESOURCE_TYPES } from "@lcsp/contracts/audit";
 import { ASSESSMENT_EVENT_TYPES } from "@lcsp/contracts/assessment";
+import { NOTIFICATION_OUTBOX_EVENT_TYPES } from "@lcsp/contracts/notifications";
 import {
   GITHUB_INTEGRATION_ERROR_CODES,
   GITHUB_INTEGRATION_EVENT_TYPES,
@@ -20,6 +21,7 @@ import type { Prisma } from "@prisma/client";
 
 import type { AuditWriterService } from "../audit/audit-writer.service.js";
 import { authorizationDecisionKey } from "../rbac/authorization-decision-key.js";
+import type { NotificationOutboxDeliverer } from "./notification-outbox-deliverer.port.js";
 import { OutboxMessageEntity } from "./outbox-message.entity.js";
 import { OutboxPublisherService } from "./outbox-publisher.service.js";
 import type { OutboxRepository } from "./outbox.repository.js";
@@ -811,5 +813,119 @@ describe("OutboxPublisherService", () => {
 
     // Two ticks fired before destroy (at 100ms and 200ms); none after.
     expect(withPendingBatch).toHaveBeenCalledTimes(2);
+  });
+
+  it("dispatches NOTIFICATION_OUTBOX_EVENT_TYPES.humanInputEmail via NotificationOutboxDeliverer and marks published", async () => {
+    const emailOutboxMessage = makeMessage({
+      id: "notif-outbox-1",
+      aggregateType: OUTBOX_AGGREGATE_TYPES.notification,
+      aggregateId: "notif-1",
+      eventType: NOTIFICATION_OUTBOX_EVENT_TYPES.humanInputEmail,
+      payload: {
+        notificationId: "notif-1",
+        recipientUserId: "user-1",
+        assessmentId: "assessment-1",
+        humanRequestId: "request-1",
+        questionCount: 2,
+      },
+    });
+    const withPendingBatch = jest
+      .fn<WithPendingBatchFn>()
+      .mockResolvedValue(null);
+    const withPendingBatchByEventType = jest
+      .fn<WithPendingBatchByEventTypeFn>()
+      .mockImplementation(async (eventType, _batchSize, handler) => {
+        if (eventType === NOTIFICATION_OUTBOX_EVENT_TYPES.humanInputEmail) {
+          return handler([emailOutboxMessage], {} as Prisma.TransactionClient);
+        }
+        return null;
+      });
+    const markPublished = jest
+      .fn<MarkPublishedFn>()
+      .mockResolvedValue(undefined);
+    const markFailure = jest.fn<MarkFailureFn>().mockResolvedValue(undefined);
+    const deliverHumanInputEmail = jest
+      .fn<NotificationOutboxDeliverer["deliverHumanInputEmail"]>()
+      .mockResolvedValue(undefined);
+
+    const service = new OutboxPublisherService(
+      makeOutboxRepository({
+        withPendingBatch,
+        withPendingBatchByEventType,
+        markPublished,
+        markFailure,
+      }),
+      makeRabbitMqClient({
+        ensureConnected: jest
+          .fn<EnsureConnectedFn>()
+          .mockResolvedValue(undefined),
+      }),
+      makeConfigService({}),
+      makeAuditWriter(),
+      { deliverHumanInputEmail },
+    );
+
+    await service.poll();
+
+    expect(deliverHumanInputEmail).toHaveBeenCalledTimes(1);
+    expect(deliverHumanInputEmail).toHaveBeenCalledWith(
+      emailOutboxMessage,
+      expect.anything(),
+    );
+    expect(markPublished).toHaveBeenCalledWith(
+      expect.anything(),
+      "notif-outbox-1",
+      expect.any(Date),
+    );
+    expect(markFailure).not.toHaveBeenCalled();
+  });
+
+  it("marks failure for retry when NotificationOutboxDeliverer throws on SMTP error", async () => {
+    const emailOutboxMessage = makeMessage({
+      id: "notif-outbox-fail",
+      aggregateType: OUTBOX_AGGREGATE_TYPES.notification,
+      aggregateId: "notif-1",
+      eventType: NOTIFICATION_OUTBOX_EVENT_TYPES.humanInputEmail,
+      payload: { notificationId: "notif-1" },
+      attempts: 0,
+    });
+    const withPendingBatchByEventType = jest
+      .fn<WithPendingBatchByEventTypeFn>()
+      .mockImplementation(async (_eventType, _batchSize, handler) =>
+        handler([emailOutboxMessage], {} as Prisma.TransactionClient),
+      );
+    const markFailure = jest.fn<MarkFailureFn>().mockResolvedValue(undefined);
+    const deliverHumanInputEmail = jest
+      .fn<NotificationOutboxDeliverer["deliverHumanInputEmail"]>()
+      .mockRejectedValue(new Error("SMTP ECONNREFUSED"));
+
+    const service = new OutboxPublisherService(
+      makeOutboxRepository({
+        withPendingBatch: jest.fn<WithPendingBatchFn>().mockResolvedValue(null),
+        withPendingBatchByEventType,
+        markPublished: jest.fn<MarkPublishedFn>(),
+        markFailure,
+      }),
+      makeRabbitMqClient({
+        ensureConnected: jest
+          .fn<EnsureConnectedFn>()
+          .mockResolvedValue(undefined),
+      }),
+      makeConfigService({ "outbox.maxAttempts": 5 }),
+      makeAuditWriter(),
+      { deliverHumanInputEmail },
+    );
+
+    await service.poll();
+
+    expect(markFailure).toHaveBeenCalledWith(
+      expect.anything(),
+      "notif-outbox-fail",
+      1,
+      5,
+      "SMTP ECONNREFUSED",
+      expect.any(Date),
+      expect.any(Date),
+    );
   });
 });

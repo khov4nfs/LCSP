@@ -2698,6 +2698,33 @@ export type PagesMessages = {
         requestFailedDetail: string;
       };
     };
+    notifications: {
+      inputNeededTitle: string;
+      inputNeededSingle: string;
+      inputNeededMultiple: string;
+      openAssessmentAction: string;
+      tabAlertSingle: string;
+      tabAlertMultiple: string;
+      tabUnreadTitle: string;
+      fallbackAssessmentName: string;
+      bellAriaLabel: string;
+      centerTitle: string;
+      markAllRead: string;
+      markRead: string;
+      emptyTitle: string;
+      emptyDescription: string;
+      loadError: string;
+      retry: string;
+      statusOpen: string;
+      statusResolved: string;
+      statusSuperseded: string;
+      statusCancelled: string;
+      unreadDotLabel: string;
+      justNow: string;
+      minutesAgo: string;
+      hoursAgo: string;
+      daysAgo: string;
+    };
     settingsHub: {
       description: string;
       sections: {
@@ -2891,6 +2918,21 @@ export type PagesMessages = {
         notificationsSaved: string;
         assessmentCompletions: string;
         assessmentCompletionsDescription: string;
+        humanInputAlerts: string;
+        humanInputAlertsDescription: string;
+        desktopNotifications: string;
+        desktopNotificationsDescription: string;
+        desktopPermissionGranted: string;
+        desktopPermissionDenied: string;
+        desktopPermissionDefault: string;
+        desktopPermissionUnsupported: string;
+        desktopPermissionDeniedNotice: string;
+        desktopPermissionNotGrantedNotice: string;
+        emailNotifications: string;
+        emailNotificationsDescription: string;
+        enableDesktopButton: string;
+        notificationsLoadError: string;
+        notificationsSaveError: string;
       };
       privacy: {
         title: string;

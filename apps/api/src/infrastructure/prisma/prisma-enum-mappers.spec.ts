@@ -17,6 +17,8 @@ import {
   LegalSourceLifecycleStatus as PrismaLegalSourceLifecycleStatus,
   ModelPricingScope as PrismaModelPricingScope,
   ModelUsageDebitMode as PrismaModelUsageDebitMode,
+  NotificationResolutionState as PrismaNotificationResolutionState,
+  NotificationType as PrismaNotificationType,
   OutboxAggregateType as PrismaOutboxAggregateType,
   OutboxStatus as PrismaOutboxStatus,
   OutputEvaluationState as PrismaOutputEvaluationState,
@@ -69,6 +71,12 @@ import {
   LEGAL_SOURCE_LIFECYCLE_STATUSES,
 } from "@lcsp/contracts/legal-source";
 import {
+  NOTIFICATION_RESOLUTION_STATES,
+  NOTIFICATION_TYPES,
+  type NotificationResolutionState,
+  type NotificationType,
+} from "@lcsp/contracts/notifications";
+import {
   OUTBOX_AGGREGATE_TYPES,
   OUTBOX_STATUSES,
 } from "@lcsp/contracts/outbox";
@@ -90,6 +98,8 @@ import {
   fromPrismaLegalSourceLifecycleStatus,
   fromPrismaModelPricingScope,
   fromPrismaModelUsageDebitMode,
+  fromPrismaNotificationResolutionState,
+  fromPrismaNotificationType,
   fromPrismaOutboxAggregateType,
   fromPrismaOutboxStatus,
   fromPrismaOutputEvaluationState,
@@ -116,6 +126,8 @@ import {
   toPrismaLegalSourceLifecycleStatus,
   toPrismaModelPricingScope,
   toPrismaModelUsageDebitMode,
+  toPrismaNotificationResolutionState,
+  toPrismaNotificationType,
   toPrismaOutboxAggregateType,
   toPrismaOutboxStatus,
   toPrismaOutputEvaluationState,
@@ -619,6 +631,41 @@ describe("prisma-enum-mappers", () => {
         fromPrismaOutboxAggregateType(PrismaOutboxAggregateType.BILLING_WALLET),
       ).toBe(OUTBOX_AGGREGATE_TYPES.billingWallet);
     });
+
+    it("maps NotificationType, NotificationResolutionState, and OutboxAggregateType.NOTIFICATION", () => {
+      for (const value of Object.values(NOTIFICATION_TYPES)) {
+        const prismaVal = toPrismaNotificationType(value);
+        expect(fromPrismaNotificationType(prismaVal)).toBe(value);
+      }
+      for (const value of Object.values(NOTIFICATION_RESOLUTION_STATES)) {
+        const prismaVal = toPrismaNotificationResolutionState(value);
+        expect(fromPrismaNotificationResolutionState(prismaVal)).toBe(value);
+      }
+      expect(
+        toPrismaOutboxAggregateType(OUTBOX_AGGREGATE_TYPES.notification),
+      ).toBe(PrismaOutboxAggregateType.NOTIFICATION);
+      expect(
+        fromPrismaOutboxAggregateType(PrismaOutboxAggregateType.NOTIFICATION),
+      ).toBe(OUTBOX_AGGREGATE_TYPES.notification);
+      expect(() =>
+        toPrismaNotificationType("UNKNOWN_TYPE" as unknown as NotificationType),
+      ).toThrow("Unsupported notification type");
+      expect(() =>
+        fromPrismaNotificationType(
+          "UNKNOWN_PRISMA_TYPE" as unknown as PrismaNotificationType,
+        ),
+      ).toThrow("Unsupported Prisma notification type");
+      expect(() =>
+        toPrismaNotificationResolutionState(
+          "UNKNOWN_STATE" as unknown as NotificationResolutionState,
+        ),
+      ).toThrow("Unsupported notification resolution state");
+      expect(() =>
+        fromPrismaNotificationResolutionState(
+          "UNKNOWN_PRISMA_STATE" as unknown as PrismaNotificationResolutionState,
+        ),
+      ).toThrow("Unsupported Prisma notification resolution state");
+    });
   });
 
   describe("WP8 Mappers Prototype-Key Hardening (Object.hasOwn RED Test)", () => {
@@ -653,6 +700,10 @@ describe("prisma-enum-mappers", () => {
           fromPrismaCustomerTariffDraftStatus,
           toPrismaBillingReconciliationState,
           fromPrismaBillingReconciliationState,
+          toPrismaNotificationType,
+          fromPrismaNotificationType,
+          toPrismaNotificationResolutionState,
+          fromPrismaNotificationResolutionState,
         ];
 
         for (const mapper of mappers) {

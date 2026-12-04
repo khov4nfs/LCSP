@@ -118,6 +118,9 @@
   "GET /legal-library",
   "GET /legal-library/documents/:documentRowId/chunks",
   "GET /legal-library/documents/:documentRowId/original",
+  "GET /notifications",
+  "GET /notifications/preferences",
+  "GET /notifications/unread-count",
   "GET /provider-credentials",
   "GET /workspace/runtime-events",
   "PATCH /admin/billing/reconciliation/:paymentId/reject",
@@ -128,6 +131,8 @@
   "PATCH /auth/capabilities",
   "PATCH /auth/privacy",
   "PATCH /auth/profile",
+  "PATCH /notifications/:id/read",
+  "PATCH /notifications/preferences",
   "POST /admin/ai-configuration/connections/:id/check",
   "POST /admin/ai-configuration/models/:id/check",
   "POST /admin/assessment-root-capacity",
@@ -254,6 +259,7 @@
   "POST /internal/rbac/preflight",
   "POST /internal/repository-snapshots/:snapshotId/archive/ack/:scanJobId",
   "POST /internal/repository-snapshots/:snapshotId/archive/reconcile/:scanJobId",
+  "POST /notifications/read-all",
   "POST /provider-credentials",
   "PUT /admin/ai-configuration"
 ]

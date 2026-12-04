@@ -53,6 +53,7 @@ import { AuditModule } from "../audit/audit.module.js";
 import { BillingModule } from "../billing/billing.module.js";
 import { ComplianceRuleSetModule } from "../compliance-rule-set/compliance-rule-set.module.js";
 import { LegalSourceModule } from "../legal-source/legal-source.module.js";
+import { NotificationsModule } from "../notifications/notifications.module.js";
 import { AcceptAssessmentEvidenceHandler } from "./application/commands/accept-assessment-evidence/accept-assessment-evidence.handler.js";
 import { AcceptAssessmentFactHandler } from "./application/commands/accept-assessment-fact/accept-assessment-fact.handler.js";
 import { ClaimAssessmentRootHandler } from "./application/commands/claim-assessment-root/claim-assessment-root.handler.js";
@@ -122,6 +123,7 @@ import { AssessmentController } from "./presentation/http/assessment.controller.
     BillingModule,
     ComplianceRuleSetModule,
     LegalSourceModule,
+    NotificationsModule,
     AuthoredLocalizationModule,
     StorageModule,
   ],

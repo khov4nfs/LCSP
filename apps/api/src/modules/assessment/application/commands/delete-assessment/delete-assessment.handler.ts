@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { HttpStatus, Inject } from "@nestjs/common";
+import { HttpStatus, Inject, Optional } from "@nestjs/common";
 import { CommandHandler, type ICommandHandler } from "@nestjs/cqrs";
 import {
   ASSESSMENT_ERROR_CODES,
@@ -17,6 +17,8 @@ import {
   AUDIT_ACTOR_TYPES,
 } from "@lcsp/contracts/audit";
 import { OUTBOX_AGGREGATE_TYPES } from "@lcsp/contracts/outbox";
+import { NOTIFICATION_RESOLUTION_STATES } from "@lcsp/contracts/notifications";
+import { NotificationLifecycleService } from "../../../../notifications/application/services/notification-lifecycle.service.js";
 import { Prisma } from "@prisma/client";
 import { AssessmentLifecycleCoordinator } from "../../services/assessment-lifecycle-coordinator.service.js";
 import {
@@ -62,6 +64,8 @@ export class DeleteAssessmentHandler implements ICommandHandler<DeleteAssessment
     @Inject(ASSESSMENT_RUNTIME_ERASURE)
     private readonly runtimeErasure: AssessmentRuntimeErasurePort,
     private readonly storage: ArtifactStorageService,
+    @Optional()
+    private readonly notificationLifecycle?: NotificationLifecycleService,
   ) {}
 
   /**
@@ -278,10 +282,26 @@ export class DeleteAssessmentHandler implements ICommandHandler<DeleteAssessment
           },
         });
       }
+      const openHumanRequests =
+        this.notificationLifecycle &&
+        typeof tx.assessmentHumanRequest.findMany === "function"
+          ? await tx.assessmentHumanRequest.findMany({
+              where: { assessmentId: assessment.id, status: HumanRequest.OPEN },
+              select: { requestId: true },
+            })
+          : [];
       await tx.assessmentHumanRequest.updateMany({
         where: { assessmentId: assessment.id, status: HumanRequest.OPEN },
         data: { status: HumanRequest.CANCELLED },
       });
+      if (openHumanRequests.length > 0 && this.notificationLifecycle) {
+        await this.notificationLifecycle.syncHumanRequestResolutionInTx(tx, {
+          assessmentId: assessment.id,
+          humanRequestIds: openHumanRequests.map((item) => item.requestId),
+          toResolutionState: NOTIFICATION_RESOLUTION_STATES.cancelled,
+          resolvedAt: new Date(),
+        });
+      }
       return {
         alreadyDeleted: false as const,
         fenceToken: deletionFence.token,

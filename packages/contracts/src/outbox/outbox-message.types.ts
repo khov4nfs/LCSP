@@ -52,6 +52,10 @@ export const OUTBOX_AGGREGATE_TYPES = {
   complianceRuleSetVersion: "COMPLIANCE_RULE_SET_VERSION",
   repositoryScanJob: "REPOSITORY_SCAN_JOB",
   repositorySnapshot: "REPOSITORY_SNAPSHOT",
+  // Why: Enables durable transactional outbox emission for customer HITL notifications.
+  // How: Canonical SCREAMING_SNAKE_CASE value aligned 1:1 with Prisma OutboxAggregateType.NOTIFICATION.
+  // Invariants: Mapped exhaustively in apps/api prisma-enum-mappers.ts.
+  notification: "NOTIFICATION",
 } as const;
 
 export type OutboxStatus =

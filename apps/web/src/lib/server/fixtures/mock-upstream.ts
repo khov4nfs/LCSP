@@ -742,6 +742,72 @@ export async function getMockUpstreamResponse(
     return okResult(workspaceMock.library);
   }
 
+  // 14. HITL Notifications (Notification Center + Preferences mock mode support)
+  if (pathname === "/notifications" || pathname.startsWith("/notifications/")) {
+    const mockNotifications = await readMockJson<{
+      items: Array<Record<string, unknown>>;
+      total: number;
+      unreadCount: number;
+      openCount: number;
+      hasMore: boolean;
+      preferences: Record<string, unknown>;
+    }>("notifications.json");
+
+    if (pathname === "/notifications/unread-count") {
+      return okResult({
+        unreadCount: mockNotifications.unreadCount,
+        openCount: mockNotifications.openCount,
+      });
+    }
+
+    if (pathname === "/notifications/preferences") {
+      if (init.method === "PATCH") {
+        let body: Record<string, unknown> = {};
+        if (typeof init.body === "string") {
+          body = JSON.parse(init.body) as Record<string, unknown>;
+        } else if (init.body && typeof init.body === "object") {
+          body = init.body as unknown as Record<string, unknown>;
+        }
+        return okResult({
+          ...mockNotifications.preferences,
+          ...body,
+        });
+      }
+      return okResult(mockNotifications.preferences);
+    }
+
+    if (pathname === "/notifications/read-all" && init.method === "POST") {
+      return okResult({
+        updatedCount: mockNotifications.unreadCount,
+        unreadCount: 0,
+        openCount: mockNotifications.openCount,
+      });
+    }
+
+    if (pathname.endsWith("/read") && init.method === "PATCH") {
+      const id = pathname.split("/")[2];
+      const existing =
+        mockNotifications.items.find((item) => item.id === id) ??
+        mockNotifications.items[0];
+      return okResult({
+        notification: {
+          ...existing,
+          readAt: new Date().toISOString(),
+        },
+        unreadCount: 0,
+        openCount: mockNotifications.openCount,
+      });
+    }
+
+    return okResult({
+      items: mockNotifications.items,
+      total: mockNotifications.total,
+      unreadCount: mockNotifications.unreadCount,
+      openCount: mockNotifications.openCount,
+      hasMore: mockNotifications.hasMore,
+    });
+  }
+
   return null;
 }
 

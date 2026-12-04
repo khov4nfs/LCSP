@@ -3048,6 +3048,36 @@ export const viPages = {
           "Không thể cập nhật cài đặt an toàn lúc này. Vui lòng thử lại.",
       },
     },
+    notifications: {
+      inputNeededTitle: "Assessment cần thêm thông tin",
+      inputNeededSingle:
+        "{assessmentName} đang chờ bạn bổ sung thông tin để tiếp tục.",
+      inputNeededMultiple:
+        "{assessmentName} có {count} câu hỏi mới đang chờ bạn phản hồi.",
+      openAssessmentAction: "Xem yêu cầu",
+      tabAlertSingle: "(1) LCSP",
+      tabAlertMultiple: "({count}) LCSP",
+      tabUnreadTitle: "({count}) LCSP",
+      fallbackAssessmentName: "Assessment",
+      bellAriaLabel: "Thông báo",
+      centerTitle: "Thông báo",
+      markAllRead: "Đánh dấu tất cả đã đọc",
+      markRead: "Đánh dấu đã đọc",
+      emptyTitle: "Đã xem hết thông báo",
+      emptyDescription:
+        "Thông báo sẽ xuất hiện tại đây khi assessment cần bạn bổ sung thông tin.",
+      loadError: "Không thể tải danh sách thông báo.",
+      retry: "Thử lại",
+      statusOpen: "Cần phản hồi",
+      statusResolved: "Đã xử lý",
+      statusSuperseded: "Đã thay thế",
+      statusCancelled: "Đã hủy",
+      unreadDotLabel: "Thông báo chưa đọc",
+      justNow: "Vừa xong",
+      minutesAgo: "{count} phút trước",
+      hoursAgo: "{count} giờ trước",
+      daysAgo: "{count} ngày trước",
+    },
     settingsHub: {
       description:
         "Quản lý định danh tài khoản, MFA, khôi phục, phiên đăng nhập và repository đã liên kết theo đúng flow bảo mật hiện tại của LCSP.",
@@ -3266,6 +3296,26 @@ export const viPages = {
         assessmentCompletions: "Hoàn tất assessment",
         assessmentCompletionsDescription:
           "Thông báo trong ứng dụng khi assessment chạy lâu hoàn tất.",
+        humanInputAlerts: "Thông báo yêu cầu bổ sung thông tin",
+        humanInputAlertsDescription:
+          "Hiển thị popup ở góc trên bên phải và thông báo trên thanh tab trình duyệt khi assessment cần bạn trả lời.",
+        desktopNotifications: "Thông báo popup Windows / desktop",
+        desktopNotificationsDescription:
+          "Hiển thị thông báo popup ở góc dưới bên phải màn hình khi LCSP đang mở nhưng bạn làm việc trên cửa sổ khác.",
+        desktopPermissionGranted: "Đã cấp quyền trình duyệt",
+        desktopPermissionDenied: "Đang bị chặn trong trình duyệt",
+        desktopPermissionDefault: "Cần cấp quyền trình duyệt",
+        desktopPermissionUnsupported: "Trình duyệt không hỗ trợ",
+        desktopPermissionDeniedNotice:
+          "Thông báo desktop đang bị trình duyệt chặn. Vui lòng bật quyền thông báo cho trang web trong cài đặt trình duyệt.",
+        desktopPermissionNotGrantedNotice:
+          "Bạn chưa cấp quyền hiển thị thông báo desktop trên trình duyệt.",
+        emailNotifications: "Email thông báo bổ sung thông tin",
+        emailNotificationsDescription:
+          "Gửi email kèm đường dẫn truy cập thẳng tới assessment khi cần bạn bổ sung thông tin.",
+        enableDesktopButton: "Bật thông báo desktop",
+        notificationsLoadError: "Không thể tải cài đặt thông báo.",
+        notificationsSaveError: "Không thể cập nhật cài đặt thông báo.",
       },
       privacy: {
         title: "Quyền riêng tư",

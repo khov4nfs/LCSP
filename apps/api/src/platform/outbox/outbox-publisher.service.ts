@@ -14,10 +14,13 @@ import {
   RBAC_REASON_CODES,
 } from "@lcsp/contracts/rbac";
 import { OUTBOX_AUDIT_EVENT_TYPES } from "@lcsp/contracts/outbox";
+import { NOTIFICATION_OUTBOX_EVENT_TYPES } from "@lcsp/contracts/notifications";
 import {
   HttpException,
+  Inject,
   Injectable,
   Logger,
+  Optional,
   type OnModuleDestroy,
   type OnModuleInit,
 } from "@nestjs/common";
@@ -30,6 +33,10 @@ import { OutboxMessageEntity } from "./outbox-message.entity.js";
 import { OutboxRepository } from "./outbox.repository.js";
 import type { RabbitMqMessageHeaders } from "./rabbitmq.client.js";
 import { RabbitMqClient } from "./rabbitmq.client.js";
+import {
+  NOTIFICATION_OUTBOX_DELIVERER,
+  type NotificationOutboxDeliverer,
+} from "./notification-outbox-deliverer.port.js";
 
 /**
  * Polls transactional outbox messages, publishes them to RabbitMQ, and records retry or DLQ outcomes.
@@ -53,6 +60,9 @@ export class OutboxPublisherService implements OnModuleInit, OnModuleDestroy {
     private readonly rabbitMqClient: RabbitMqClient,
     private readonly configService: ConfigService,
     private readonly auditWriter: AuditWriterService,
+    @Optional()
+    @Inject(NOTIFICATION_OUTBOX_DELIVERER)
+    private readonly notificationDeliverer?: NotificationOutboxDeliverer,
   ) {}
 
   /**
@@ -149,6 +159,36 @@ export class OutboxPublisherService implements OnModuleInit, OnModuleDestroy {
           }
         },
       );
+
+      if (this.notificationDeliverer) {
+        // Local HITL email delivery also runs independently of RabbitMQ availability so
+        // broker outages never delay customer email alerts, while reusing outbox retry/DLQ.
+        await this.outboxRepository.withPendingBatchByEventType(
+          NOTIFICATION_OUTBOX_EVENT_TYPES.humanInputEmail,
+          batchSize,
+          async (messages, tx) => {
+            for (const message of messages) {
+              const now = new Date();
+              try {
+                await this.notificationDeliverer!.deliverHumanInputEmail(
+                  message,
+                  tx,
+                );
+                await this.outboxRepository.markPublished(tx, message.id, now);
+              } catch (error) {
+                await this.recordDeliveryFailure({
+                  error,
+                  message,
+                  maxAttempts,
+                  now,
+                  failures,
+                  tx,
+                });
+              }
+            }
+          },
+        );
+      }
 
       await this.outboxRepository.withPendingBatch(
         batchSize,
