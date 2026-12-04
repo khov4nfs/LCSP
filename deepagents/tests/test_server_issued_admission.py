@@ -965,3 +965,87 @@ def test_unverified_model_route_identity_fails_closed_zero_admission_zero_provid
     assert exc_info.value.reason == "UNBOUND_MODEL_ROUTE"
     assert len(mock_client.admission_requests) == 0, "Zero server admission requests when model route identity is unverified"
     assert len(provider_calls) == 0, "Zero provider model calls when model route identity is unverified"
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("asynchronous", [False, True])
+async def test_quota_rejection_closes_server_slot_without_usage(monkeypatch, asynchronous):
+    """A real structured HTTP rejection must close the physical attempt in sync and async paths."""
+    import anthropic
+    import httpx
+
+    client = MockWorkerApiClient()
+    client.settle_invocation_usage = MagicMock(return_value={
+        "state": "CONFIRMED_NO_USAGE", "slotReleased": True, "settled": False,
+    })
+    monkeypatch.setattr("tools.common.capabilities.platform.api_client.WorkerApiClient", lambda *a, **k: client)
+    middleware = UsageMeteringMiddleware()
+    request = _valid_model_request()
+    body = {"type": "error", "error": {"type": "quota_exceeded", "message": "quota exhausted"}}
+    response = httpx.Response(402, json=body, request=httpx.Request("POST", "https://provider.example/v1/messages"))
+    failure = anthropic.APIStatusError("quota exhausted", response=response, body=body)
+
+    def invoke(_request):
+        raise failure
+
+    async def ainvoke(_request):
+        raise failure
+
+    with pytest.raises(anthropic.APIStatusError) as caught:
+        if asynchronous:
+            await middleware.awrap_model_call(request, ainvoke)
+        else:
+            middleware.wrap_model_call(request, invoke)
+    assert caught.value is failure
+    client.settle_invocation_usage.assert_called_once()
+    payload = client.settle_invocation_usage.call_args.args[0]
+    assert payload["providerCompletionState"] == "FAILED"
+    assert payload["responseStatus"] == "402"
+    assert payload["finishReason"] == "QUOTA_EXCEEDED"
+    assert not any(key in payload for key in ("inputTokens", "outputTokens", "totalTokens"))
+    assert middleware._get_recovery_store().get_in_flight_admission(payload["admissionId"]) is None
+
+
+@pytest.mark.parametrize("status,body", [
+    (402, {"error": {"type": "different_error", "message": "quota_exceeded"}}),
+    (500, {"error": {"type": "quota_exceeded"}}),
+    (402, {"error": {"type": "quota_exceeded"}, "usage": {"input_tokens": 1}}),
+])
+def test_other_provider_failures_never_claim_quota_no_usage(monkeypatch, status, body):
+    """Messages, generic failures and usage-bearing responses cannot authorize the exception."""
+    import anthropic
+    import httpx
+
+    client = MockWorkerApiClient()
+    client.settle_invocation_usage = MagicMock()
+    monkeypatch.setattr("tools.common.capabilities.platform.api_client.WorkerApiClient", lambda *a, **k: client)
+    middleware = UsageMeteringMiddleware()
+    failure = anthropic.APIStatusError("quota_exceeded", response=httpx.Response(status, json=body, request=httpx.Request("POST", "https://provider.example/v1/messages")), body=body)
+    with pytest.raises(anthropic.APIStatusError):
+        middleware.wrap_model_call(_valid_model_request(), lambda _req: (_ for _ in ()).throw(failure))
+    client.settle_invocation_usage.assert_not_called()
+
+
+def test_quota_rejection_lost_callback_recovers_without_provider_redispatch(monkeypatch):
+    """A callback outage keeps bounded refusal evidence and replay closes it without another inference."""
+    import anthropic
+    import httpx
+    from middleware.capability_recovery import recover_in_flight_capabilities
+
+    client = MockWorkerApiClient()
+    client.settle_invocation_usage = MagicMock(side_effect=RuntimeError("callback unavailable"))
+    monkeypatch.setattr("tools.common.capabilities.platform.api_client.WorkerApiClient", lambda *a, **k: client)
+    middleware = UsageMeteringMiddleware()
+    body = {"error": {"type": "quota_exceeded"}}
+    failure = anthropic.APIStatusError("quota", response=httpx.Response(402, json=body, request=httpx.Request("POST", "https://provider.example/v1/messages")), body=body)
+    provider = MagicMock(side_effect=failure)
+    with pytest.raises(anthropic.APIStatusError):
+        middleware.wrap_model_call(_valid_model_request(), provider)
+    store = middleware._get_recovery_store()
+    assert store.get_in_flight_admission("adm-1") is not None
+    payload = client.settle_invocation_usage.call_args.args[0]
+    client.settle_invocation_usage = MagicMock(return_value={"state": "CONFIRMED_NO_USAGE", "slotReleased": True})
+    client.cancel_invocation_admission = MagicMock(side_effect=AssertionError("No pre-consume cancellation allowed"))
+    recover_in_flight_capabilities(None, None, client, recovery_store=store)
+    assert client.settle_invocation_usage.call_args.args[0] == payload
+    assert provider.call_count == 1
+    assert store.get_in_flight_admission("adm-1") is None

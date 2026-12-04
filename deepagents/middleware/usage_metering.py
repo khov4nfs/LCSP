@@ -2007,6 +2007,41 @@ class UsageMeteringMiddleware(AgentMiddleware):
             status = "FAILED" if type(code) is int and 400 <= code <= 599 else "OUTCOME_UNKNOWN"
             state.record_attempt(model, invocation_id, status, agent_role=active_agent_role(), error=error)
 
+    def _settle_provider_failure(self, admission: dict[str, Any], invocation_id: str, error: BaseException) -> None:
+        """Business purpose: Close a structured quota refusal without charging or leaving the shared wallet slot stuck.
+
+        Business rules:
+
+        - Only the provider adapter's exact quota rejection qualifies; original inference errors still propagate.
+        Execution flow: 1. Classify refusal. 2. Commit bounded evidence. 3. Send settlement. 4. Remove recovery only on terminal release.
+        Failure cases:
+        - Callback/storage errors retain recovery material; other failures never claim no usage.
+        Side effects:
+        - May persist encrypted refusal evidence and close a server admission; never retries inference or changes a wallet locally.
+        """
+        from middleware.provider_rejection import quota_rejection_evidence
+
+        evidence = quota_rejection_evidence(error)
+        if evidence is None:
+            return
+        # Persist before callback so lost responses can replay the same fingerprint without redispatching the provider.
+        try:
+            store = self._get_recovery_store()
+            client = admission.get("_api_client")
+            if store is None or client is None:
+                return
+            store.record_usage_evidence(invocation_id, {"providerRejection": evidence})
+            result = client.settle_invocation_usage({
+                "admissionId": admission["admissionId"], "invocationId": invocation_id,
+                "capabilityToken": admission["capabilityToken"],
+                "attemptOrdinal": admission.get("attemptOrdinal", 1), **evidence,
+            })
+            if result.get("state") == "CONFIRMED_NO_USAGE" and result.get("slotReleased") is True:
+                store.remove_admission_recovery(admission["admissionId"])
+        except Exception as callback_error:
+            # Keep the original provider error visible and the durable envelope available for callback recovery.
+            logger.warning("PROVIDER_REJECTION_CALLBACK_DEFERRED", invocation_id=invocation_id, error_type=type(callback_error).__name__)
+
     @staticmethod
     def _cancel_unconsumed_server_admission(client, store, admission, reason: str, run_id: str) -> None:
         """Business purpose: Release an unconsumed server slot when local authorization prevents provider dispatch.
@@ -2295,6 +2330,8 @@ class UsageMeteringMiddleware(AgentMiddleware):
             pass
         if isinstance(admission, dict):
             admission["_api_client"] = client
+            # Bind the server callback to this physical retry ordinal, matching the durable recovery envelope.
+            admission["attemptOrdinal"] = attempt_ordinal
             admission["_prepared_request"] = prepared_request
         return admission
 
@@ -2309,7 +2346,7 @@ class UsageMeteringMiddleware(AgentMiddleware):
         1. Prepare/admit the request and start safe heartbeat telemetry.
         2. On a server-confirmed SETTLED replay, return the matching encrypted answer without provider dispatch.
         3. Otherwise invoke through the cancellable boundary, store the answer and causation, then record usage.
-        4. On failure preserve unknown exposure and cancellation/failure telemetry; on success settle and return the answer.
+        4. Close structured quota refusals without charge; preserve unknown exposure for other failures and settle successful answers.
         Failure cases:
         - Admission, provider, control or durability failures propagate; cancellation emits STOPPED and never fabricates a completed response.
         Side effects:
@@ -2356,6 +2393,7 @@ class UsageMeteringMiddleware(AgentMiddleware):
             check_agent_execution_active()
         except BaseException as error:
             self._unknown(invocation_id, model, error)
+            self._settle_provider_failure(admission, invocation_id, error)
             from langgraph.errors import NodeCancelledError
             from orchestration.agent_stream import AgentStreamInterrupted
             cancelled = isinstance(error, (AgentStreamInterrupted, asyncio.CancelledError, NodeCancelledError))
@@ -2378,7 +2416,7 @@ class UsageMeteringMiddleware(AgentMiddleware):
         1. Prepare the request and ask for server admission in a worker thread.
         2. Restore a matching paid response on terminal replay or await one governed provider inference.
         3. Commit encrypted response and causation before usage settlement in worker threads.
-        4. Preserve unknown exposure on failure or publish successful completion.
+        4. Close structured quota refusals without charge, retain exposure for other failures, or publish successful completion.
         Failure cases:
         - Admission, provider, control and durability errors propagate; late responses retain their original settlement identity.
         Side effects:
@@ -2432,6 +2470,7 @@ class UsageMeteringMiddleware(AgentMiddleware):
             check_agent_execution_active()
         except BaseException as error:
             await physical_to_thread(self._unknown, invocation_id, model, error)
+            await physical_to_thread(self._settle_provider_failure, admission, invocation_id, error)
             from langgraph.errors import NodeCancelledError
             from orchestration.agent_stream import AgentStreamInterrupted
             cancelled = isinstance(error, (AgentStreamInterrupted, asyncio.CancelledError, NodeCancelledError))

@@ -5,6 +5,7 @@ import {
 import { legacySponsorshipRates } from "../../shared/legacy-sponsorship-rates.js";
 import * as crypto from "node:crypto";
 import { HttpStatus, Injectable } from "@nestjs/common";
+import type { BillableInvocationAdmission } from "@prisma/client";
 import { CommandHandler, type ICommandHandler } from "@nestjs/cqrs";
 import { AUDIT_DECISIONS, AUDIT_RESOURCE_TYPES } from "@lcsp/contracts/audit";
 import {
@@ -17,6 +18,7 @@ import {
   CREDIT_LEDGER_SOURCES,
   MODEL_USAGE_DEBIT_MODES,
   PROVIDER_COMPLETION_STATES,
+  PROVIDER_REJECTION_REASONS,
   RECONCILIATION_CASE_STATES,
   TOKEN_BUCKET_POLICIES,
   deriveAdmissionCapabilityDigest,
@@ -57,6 +59,73 @@ export type SettleUsageExecutionResult = {
   paymentRequired: boolean;
   settledAt: string | null;
 };
+
+/**
+ * Business purpose: Recognize the narrow provider quota refusal that cannot consume model usage.
+ * Business rules:
+ * - Require FAILED, HTTP 402 and the adapter-normalized quota code; any usage or pre-socket claim remains ambiguous.
+ * Execution flow: 1. Match the structured refusal. 2. Reject token/tool evidence and generic worker claims.
+ * Failure cases:
+ * - Other HTTP statuses, error codes, partial responses and timeouts return false.
+ * Side effects:
+ * - Pure classification; authentication and admission state are checked by the caller.
+ */
+function isQuotaRejection(
+  payload: BillableInvocationSettlementRequest,
+): boolean {
+  // This approved exception trusts the authenticated provider adapter, never an arbitrary failure message.
+  return (
+    payload.providerCompletionState === PROVIDER_COMPLETION_STATES.FAILED &&
+    payload.responseStatus === "402" &&
+    payload.finishReason === PROVIDER_REJECTION_REASONS.quotaExceeded &&
+    !payload.workerClaimedPreSocketError &&
+    payload.workerClaimFailureCategory === undefined &&
+    payload.workerClaimTimestamp === undefined &&
+    payload.workerClaimSignature === undefined &&
+    !payload.toolCallIds?.length &&
+    [
+      payload.inputTokens,
+      payload.outputTokens,
+      payload.totalTokens,
+      payload.cachedInputTokens,
+      payload.cacheWriteTokens,
+      payload.cacheWrite5mTokens,
+      payload.cacheWrite1hTokens,
+      payload.reasoningTokens,
+    ].every((value) => value === undefined)
+  );
+}
+
+/**
+ * Business purpose: Return the stable nonbillable terminal result for an accepted quota refusal.
+ * Business rules:
+ * - No usage receipt or wallet debit exists; only the invocation slot is released.
+ * Execution flow: 1. Preserve pinned rollout/debit authority. 2. Return zero charge and the original closure instant.
+ * Failure cases:
+ * - This projection cannot authorize closure; callers must verify fingerprint and state first.
+ * Side effects:
+ * - Pure response projection.
+ */
+function quotaRejectionResult(admission: {
+  rolloutMode: string;
+  debitMode: string;
+  settledAt: Date | null;
+}): SettleUsageExecutionResult {
+  // A closed rejection is distinct from a paid SETTLED receipt and never requests customer payment.
+  return {
+    settled: false,
+    state: ADMISSION_STATES.CONFIRMED_NO_USAGE,
+    rolloutMode: admission.rolloutMode,
+    debitMode: admission.debitMode,
+    calculatedMicrocredits: "0",
+    debitedMicrocredits: "0",
+    shadowMicrocredits: null,
+    chargedMicrocredits: "0",
+    slotReleased: true,
+    paymentRequired: false,
+    settledAt: admission.settledAt?.toISOString() ?? null,
+  };
+}
 
 /**
  * Business purpose: Compute deterministic settlement fingerprint for idempotent replay detection and conflict rejection.
@@ -171,7 +240,7 @@ export class SettleBillableInvocationUsageHandler implements ICommandHandler<
    *      Settles strictly under pinned issuance debit authority (OFF stays OFF, SHADOW stays SHADOW, ON debits only when active authority is ON).
    *      ON settlement pins the post-debit payment-required decision on its immutable receipt for final-call checkpointing and replay.
    *      Transitions admission to SETTLED, releases slot, updates reconciliation case to SETTLED_WITH_USAGE, and records AuditEvent.
-   *   7. Any failure, timeout, or worker pre-socket error claim transitions to DISPATCH_UNKNOWN or OUTCOME_UNKNOWN,
+   *   7. A fresh structured HTTP 402 quota refusal closes without charge; all other failure, timeout, or worker pre-socket error claims transition to DISPATCH_UNKNOWN or OUTCOME_UNKNOWN,
    *      retaining maximum exposure, keeping slot held, and opening a BillingReconciliationCase.
    *
    * Execution flow:
@@ -234,6 +303,14 @@ export class SettleBillableInvocationUsageHandler implements ICommandHandler<
     const now = new Date();
     const settlementFingerprint = computeSettlementFingerprint(payload);
 
+    // Exact lost-response replay of this narrow refusal is terminal; conflicting late evidence still follows review.
+    if (
+      admission.state === ADMISSION_STATES.CONFIRMED_NO_USAGE &&
+      isQuotaRejection(payload) &&
+      admission.settlementFingerprint === settlementFingerprint
+    ) {
+      return quotaRejectionResult(admission);
+    }
     // Check terminal precedence: if already CONFIRMED_NO_USAGE, route to BILLING_INTEGRITY_REVIEW
     if (admission.state === ADMISSION_STATES.CONFIRMED_NO_USAGE) {
       // ADR-028 Line 157: Terminal precedence prevents an unaudited late callback from rewriting a reviewed no-usage outcome.
@@ -424,9 +501,21 @@ export class SettleBillableInvocationUsageHandler implements ICommandHandler<
 
       // Lock admission row FOR UPDATE second (strictly following ADR-028 lock ordering)
       const [lockedAdmission] = await tx.$queryRaw<
-        Array<{ id: string; state: string; version: number }>
+        Array<
+          Pick<
+            BillableInvocationAdmission,
+            | "id"
+            | "state"
+            | "version"
+            | "settlementFingerprint"
+            | "reconciliationCaseId"
+            | "rolloutMode"
+            | "debitMode"
+            | "settledAt"
+          >
+        >
       >`
-        SELECT id, state, version
+        SELECT id, state, version, "settlementFingerprint", "reconciliationCaseId", "rolloutMode", "debitMode", "settledAt"
         FROM "BillableInvocationAdmission"
         WHERE id = ${admission.id}
         FOR UPDATE
@@ -441,6 +530,13 @@ export class SettleBillableInvocationUsageHandler implements ICommandHandler<
       }
 
       if (lockedAdmission.state === ADMISSION_STATES.CONFIRMED_NO_USAGE) {
+        // Concurrent identical callbacks must return the closure committed by their winner.
+        if (
+          isQuotaRejection(payload) &&
+          lockedAdmission.settlementFingerprint === settlementFingerprint
+        ) {
+          return quotaRejectionResult(lockedAdmission);
+        }
         // Late race conflict: reconciliation committed while we were waiting for row lock.
         // Return conflict sentinel so we can commit update to BillingReconciliationCase outside tx
         // without transaction rollback.
@@ -1109,6 +1205,47 @@ export class SettleBillableInvocationUsageHandler implements ICommandHandler<
           paymentRequired,
           settledAt: now.toISOString(),
         };
+      }
+
+      // Only a fresh IN_FLIGHT refusal may use the approved adapter exception; prior unknown/review states retain exposure.
+      if (
+        isQuotaRejection(payload) &&
+        lockedAdmission.state === ADMISSION_STATES.IN_FLIGHT &&
+        !lockedAdmission.reconciliationCaseId &&
+        !lockedAdmission.settlementFingerprint
+      ) {
+        const closed = await tx.billableInvocationAdmission.update({
+          where: { id: admission.id },
+          data: {
+            state: ADMISSION_STATES.CONFIRMED_NO_USAGE,
+            maximumExposureMicrocredits: 0n,
+            settledAt: now,
+            settlementFingerprint,
+            version: { increment: 1 },
+          },
+        });
+        await tx.auditEvent.create({
+          data: {
+            id: crypto.randomUUID(),
+            actorId: admission.userId,
+            eventType: BILLING_AUDIT_EVENT_TYPES.usageSettled,
+            resourceType: toPrismaAuditResourceType(
+              AUDIT_RESOURCE_TYPES.httpRoute,
+            ),
+            resourceId: admission.walletId ?? admission.id,
+            decision: toPrismaAuthDecision(AUDIT_DECISIONS.allow),
+            correlationId,
+            payload: {
+              admissionId: admission.id,
+              invocationId: admission.invocationId,
+              state: ADMISSION_STATES.CONFIRMED_NO_USAGE,
+              reason: PROVIDER_REJECTION_REASONS.quotaExceeded,
+              responseStatus: "402",
+              debitedMicrocredits: "0",
+            },
+          },
+        });
+        return quotaRejectionResult(closed);
       }
 
       // Branch B: FAILED / Worker abort claim
