@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useState } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { ARTIFACT_LIFECYCLE_STATES } from "@lcsp/contracts/assessment";
 import { RULE_SET_PREPARATION_UNRESOLVED_STATES } from "@lcsp/contracts/compliance-rule-set";
@@ -20,6 +21,7 @@ import {
   type ComplianceRuleSetView,
 } from "../../config/rule-set-lifecycle.config";
 import type { ComplianceRuleSetRow } from "../../types/compliance-rule-sets.types";
+import { LEGAL_LIBRARY_VERSION_LIST_HREF } from "../../config/legal-library-version.config";
 import { AdminPageHeader } from "../molecules/admin-page-header";
 import { ComplianceRuleSetActiveCard } from "../molecules/compliance-rule-set-active-card";
 import { ComplianceRuleSetHistoryTable } from "./compliance-rule-set-history-table";
@@ -125,13 +127,16 @@ function ComplianceRuleSetsContent({
   const activeCount = history.data.ruleSets.filter(
     (item) => item.lifecycleState === ARTIFACT_LIFECYCLE_STATES.ACTIVE,
   ).length;
-  const supersededCount = Math.max(0, history.data.ruleSets.length - activeCount);
+  const supersededCount = Math.max(
+    0,
+    history.data.ruleSets.length - activeCount,
+  );
   const hasUnresolvedPreparation = history.data.preparations.some((run) =>
     (RULE_SET_PREPARATION_UNRESOLVED_STATES as readonly string[]).includes(
       run.executionState,
     ),
   );
-  const trailVersions = history.data.ruleSets.slice(0, 3);
+  const latestPreparation = history.data.preparations[0];
 
   const viewTabs: Array<{
     id: ComplianceRuleSetView;
@@ -166,6 +171,14 @@ function ComplianceRuleSetsContent({
       data-component="ComplianceRuleSetsPage"
       data-figma-node="1662:4788"
     >
+      <Link
+        className="w-fit text-sm font-medium text-primary underline underline-offset-4"
+        href={LEGAL_LIBRARY_VERSION_LIST_HREF}
+        data-testid="compliance-back-to-legal-sources"
+      >
+        {t("pages.complianceRuleSets.backToLegalSources")}
+      </Link>
+
       <AdminPageHeader
         title={t("pages.complianceRuleSets.title")}
         description={t("pages.complianceRuleSets.description")}
@@ -181,50 +194,52 @@ function ComplianceRuleSetsContent({
         }
       />
 
-      <section
-        aria-label={t("pages.complianceRuleSets.history")}
-        className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-4"
-      >
-        <CollectionMetricCard
-          variant={COLLECTION_METRIC_VARIANTS.spotlight}
-          label={t("pages.complianceRuleSets.title")}
-          value={history.data.ruleSets.length}
-          context={t("pages.complianceRuleSets.history")}
-          segments={[
-            {
-              key: "active",
-              count: activeCount,
-              toneClassName: "bg-bento-accent",
-            },
-            {
-              key: "superseded",
-              count: supersededCount,
-              toneClassName: "bg-muted-foreground/50",
-            },
-          ]}
-        />
-        <CollectionMetricCard
-          variant={COLLECTION_METRIC_VARIANTS.indicator}
-          tone={COLLECTION_METRIC_TONES.success}
-          label={t("pages.complianceRuleSets.states.ACTIVE")}
-          value={active ? active.version : "—"}
-          context={`${active?.assessmentRuleCount ?? 0} ${t("pages.complianceRuleSets.assessmentRules")}`}
-        />
-        <CollectionMetricCard
-          variant={COLLECTION_METRIC_VARIANTS.indicator}
-          tone={COLLECTION_METRIC_TONES.primary}
-          label={t("pages.complianceRuleSets.requirements")}
-          value={active?.legalRequirementCount ?? 0}
-          context={history.data.preparation.legalSourceVersion ?? "—"}
-        />
-        <CollectionMetricCard
-          variant={COLLECTION_METRIC_VARIANTS.indicator}
-          tone={COLLECTION_METRIC_TONES.warning}
-          label={t("pages.complianceRuleSets.preparations")}
-          value={history.data.preparations.length}
-          context={t("pages.complianceRuleSets.sourceVersion")}
-        />
-      </section>
+      {activeView === COMPLIANCE_RULE_SET_VIEWS.RULE_SETS ? (
+        <section
+          aria-label={t("pages.complianceRuleSets.versionsTitle")}
+          className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-4"
+        >
+          <CollectionMetricCard
+            variant={COLLECTION_METRIC_VARIANTS.spotlight}
+            label={t("pages.complianceRuleSets.title")}
+            value={history.data.ruleSets.length}
+            context={t("pages.complianceRuleSets.versionsTitle")}
+            segments={[
+              {
+                key: "active",
+                count: activeCount,
+                toneClassName: "bg-bento-accent",
+              },
+              {
+                key: "superseded",
+                count: supersededCount,
+                toneClassName: "bg-muted-foreground/50",
+              },
+            ]}
+          />
+          <CollectionMetricCard
+            variant={COLLECTION_METRIC_VARIANTS.indicator}
+            tone={COLLECTION_METRIC_TONES.success}
+            label={t("pages.complianceRuleSets.states.ACTIVE")}
+            value={active ? active.version : "—"}
+            context={`${active?.assessmentRuleCount ?? 0} ${t("pages.complianceRuleSets.assessmentRules")}`}
+          />
+          <CollectionMetricCard
+            variant={COLLECTION_METRIC_VARIANTS.indicator}
+            tone={COLLECTION_METRIC_TONES.primary}
+            label={t("pages.complianceRuleSets.requirements")}
+            value={active?.legalRequirementCount ?? 0}
+            context={history.data.preparation.legalSourceVersion ?? "—"}
+          />
+          <CollectionMetricCard
+            variant={COLLECTION_METRIC_VARIANTS.indicator}
+            tone={COLLECTION_METRIC_TONES.warning}
+            label={t("pages.complianceRuleSets.preparations")}
+            value={history.data.preparations.length}
+            context={`${t("pages.complianceRuleSets.sourceVersion")}: ${latestPreparation?.legalSourceVersion ?? "—"}`}
+          />
+        </section>
+      ) : null}
 
       <nav
         aria-label={t("pages.complianceRuleSets.title")}
@@ -283,49 +298,12 @@ function ComplianceRuleSetsContent({
         <div role="tabpanel" className="min-w-0 max-w-full space-y-6">
           <ComplianceRuleSetActiveCard ruleSet={active} />
 
-          <div className="flex flex-wrap items-center gap-3">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() =>
-                setSelectedView(COMPLIANCE_RULE_SET_VIEWS.RECOVERY_HISTORY)
-              }
-            >
-              {t("pages.complianceRuleSets.jumpToPreparations")}
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() =>
-                setSelectedView(COMPLIANCE_RULE_SET_VIEWS.PREPARE_RULES)
-              }
-            >
-              {t("pages.complianceRuleSets.prepareRulesCta")}
-            </Button>
-          </div>
-
-          {trailVersions.length > 0 ? (
-            <section className="min-w-0 space-y-1">
-              <h2 className="text-sm font-semibold text-foreground">
-                {t("pages.complianceRuleSets.versionFilters.breadcrumbTitle")}
-              </h2>
-              <p className="text-xs text-muted-foreground wrap-break-word">
-                {trailVersions
-                  .map(
-                    (item) =>
-                      `${item.version} · ${t(`pages.complianceRuleSets.states.${item.lifecycleState}`)}`,
-                  )
-                  .join(" / ")}
-              </p>
-            </section>
-          ) : null}
-
           <section
             id="historical-versions"
             className="flex min-w-0 max-w-full flex-col gap-3"
           >
             <h2 className="text-base font-semibold">
-              {t("pages.complianceRuleSets.history")}
+              {t("pages.complianceRuleSets.versionsTitle")}
             </h2>
             <ComplianceRuleSetHistoryTable
               ruleSets={history.data.ruleSets}

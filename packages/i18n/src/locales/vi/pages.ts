@@ -748,8 +748,8 @@ export const viPages = {
       governance: "Quản trị & bản địa hóa",
     },
     prepareRulesCta: "Chuẩn bị quy tắc",
-    jumpToPreparations: "Lịch sử chuẩn bị",
-    jumpToVersions: "Các phiên bản lịch sử",
+    backToLegalSources: "Quay lại phiên bản nguồn pháp lý",
+    versionsTitle: "Các phiên bản bộ quy tắc",
     versionFilters: {
       searchPlaceholder: "Tìm theo phiên bản hoặc nguồn pháp lý…",
       allStatuses: "Tất cả trạng thái",
@@ -760,7 +760,6 @@ export const viPages = {
       next: "Sau",
       pageOf: "Trang {page} / {pages}",
       noMatchingVersions: "Không có phiên bản bộ quy tắc nào khớp với bộ lọc.",
-      breadcrumbTitle: "Bộ quy tắc đang hoạt động và các phiên bản lịch sử",
       approvedHistorical: "Lịch sử đã phê duyệt",
     },
     recovery: {

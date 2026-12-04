@@ -332,7 +332,7 @@ export function ComplianceRuleSetResultPage({
               variant="outline"
               size="sm"
               render={
-                <Link href="/admin/compliance-rule-sets#prepare-compliance-rules" />
+                <Link href="/admin/compliance-rule-sets?view=prepare" />
               }
               nativeButton={false}
             >

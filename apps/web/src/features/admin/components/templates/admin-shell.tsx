@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { Fragment, useState, useSyncExternalStore } from "react";
 import { PanelLeftIcon } from "lucide-react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
@@ -22,7 +22,7 @@ import { getAppLocaleSnapshot, subscribeToAppLocale } from "@/lib/locale";
 import { useAdminDesktop } from "../../hooks/use-admin-desktop";
 import type { AdminShellProps } from "../../types/admin-shell.types";
 import { AdminSidebar } from "./admin-sidebar";
-import { resolveAdminSection } from "../../config/admin-sidebar.config";
+import { resolveAdminBreadcrumb } from "../../config/admin-sidebar.config";
 import { AdminQuickActionsDialog } from "../molecules/admin-quick-actions-dialog";
 
 export function AdminShell({ children }: AdminShellProps) {
@@ -33,7 +33,7 @@ export function AdminShell({ children }: AdminShellProps) {
   );
   const desktop = useAdminDesktop();
   const pathname = usePathname() ?? "/admin";
-  const section = resolveAdminSection(pathname);
+  const breadcrumb = resolveAdminBreadcrumb(pathname);
   const [navigationOpen, setNavigationOpen] = useState(false);
 
   return (
@@ -51,8 +51,23 @@ export function AdminShell({ children }: AdminShellProps) {
           <header className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-border bg-card px-4">
             <div className="flex min-w-0 items-center gap-2 text-sm">
               <Link href="/admin" className="shrink-0 text-muted-foreground hover:text-foreground">Admin</Link>
-              <span aria-hidden="true">/</span>
-              <span className="truncate font-medium">{section ? resolveAppMessage(section.labelKey) : null}</span>
+              {breadcrumb.map((crumb) => (
+                <Fragment key={crumb.labelKey}>
+                  <span aria-hidden="true">/</span>
+                  {crumb.href ? (
+                    <Link
+                      href={crumb.href}
+                      className="shrink-0 text-muted-foreground hover:text-foreground"
+                    >
+                      {resolveAppMessage(crumb.labelKey)}
+                    </Link>
+                  ) : (
+                    <span aria-current="page" className="truncate font-medium">
+                      {resolveAppMessage(crumb.labelKey)}
+                    </span>
+                  )}
+                </Fragment>
+              ))}
             </div>
             <AdminQuickActionsDialog />
           </header>
