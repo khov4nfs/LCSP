@@ -15,6 +15,7 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@prisma/client";
 import {
   LEGAL_SOURCE_DOCUMENT_INGEST_COMMAND,
+  LEGAL_SOURCE_CHUNK_STATUSES,
   LEGAL_SOURCE_ERROR_CODES,
   LEGAL_SOURCE_INGESTION_OUTCOMES as Outcomes,
   LEGAL_SOURCE_DOCUMENT_INGESTION_STATES as States,
@@ -471,56 +472,64 @@ database("Legal Source management on PostgreSQL", () => {
     it.each([
       {
         fileName: "05-2026-TT-BKHCN.txt",
-        header: "Số: 05/2026/TT-BKHCN\nTHÔNG TƯ\nBan hành Khung đạo đức trí tuệ nhân tạo quốc gia",
+        header:
+          "Số: 05/2026/TT-BKHCN\nTHÔNG TƯ\nBan hành Khung đạo đức trí tuệ nhân tạo quốc gia",
         legacyTitle: "05-2026-TT-BKHCN",
-        expectedTitle: "THÔNG TƯ Ban hành Khung đạo đức trí tuệ nhân tạo quốc gia",
+        expectedTitle:
+          "THÔNG TƯ Ban hành Khung đạo đức trí tuệ nhân tạo quốc gia",
       },
       {
         fileName: "91-2025-QH15.txt",
-        header: "Luật số: 91/2025/QH15\nCỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM\nĐộc lập - Tự do - Hạnh phúc\nLUẬT BẢO VỆ DỮ LIỆU CÁ NHÂN",
-        legacyTitle: "Luật số: 91/2025/QH15 CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM Độc lập - Tự do - Hạnh phúc LUẬT BẢO VỆ DỮ LIỆU CÁ NHÂN",
+        header:
+          "Luật số: 91/2025/QH15\nCỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM\nĐộc lập - Tự do - Hạnh phúc\nLUẬT BẢO VỆ DỮ LIỆU CÁ NHÂN",
+        legacyTitle:
+          "Luật số: 91/2025/QH15 CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM Độc lập - Tự do - Hạnh phúc LUẬT BẢO VỆ DỮ LIỆU CÁ NHÂN",
         expectedTitle: "LUẬT BẢO VỆ DỮ LIỆU CÁ NHÂN",
       },
-    ])("uses the instrument heading from $fileName for new and existing documents", async ({
-      fileName,
-      header,
-      legacyTitle,
-      expectedTitle,
-    }) => {
-      const draft = await newDraft();
-      const provision = "Điều 1. Phạm vi điều chỉnh";
-      const page = `${header}\nCăn cứ Hiến pháp;\n${provision}`;
-      const document = await upload(draft.id, fileName, page);
-      const result = readyResult(1, [{ locator: "art-1", content: provision }]);
-      result.extraction.pages = [page];
-      result.extraction.textSha256 = sha256Ref(page);
+    ])(
+      "uses the instrument heading from $fileName for new and existing documents",
+      async ({ fileName, header, legacyTitle, expectedTitle }) => {
+        const draft = await newDraft();
+        const provision = "Điều 1. Phạm vi điều chỉnh";
+        const page = `${header}\nCăn cứ Hiến pháp;\n${provision}`;
+        const document = await upload(draft.id, fileName, page);
+        const result = readyResult(1, [
+          { locator: "art-1", content: provision },
+        ]);
+        result.extraction.pages = [page];
+        result.extraction.textSha256 = sha256Ref(page);
 
-      await documents.recordIngestionResult({
-        documentRowId: document.id,
-        correlationId: correlation(),
-        result,
-      });
-      expect(await prisma.legalSourceDocument.findUniqueOrThrow({
-        where: { id: document.id },
-      })).toMatchObject({ title: expectedTitle });
+        await documents.recordIngestionResult({
+          documentRowId: document.id,
+          correlationId: correlation(),
+          result,
+        });
+        expect(
+          await prisma.legalSourceDocument.findUniqueOrThrow({
+            where: { id: document.id },
+          }),
+        ).toMatchObject({ title: expectedTitle });
 
-      // Simulate a row ingested before the fix. Its existing chunk must stay pinned.
-      await prisma.legalSourceDocument.update({
-        where: { id: document.id },
-        data: { title: legacyTitle },
-      });
-      const detail = await management.getVersion(draft.id, correlation());
-      expect(detail.documents).toEqual([
-        expect.objectContaining({ title: expectedTitle, chunkCount: 1 }),
-      ]);
-      expect(await prisma.legalSourceDocument.findUniqueOrThrow({
-        where: { id: document.id },
-        include: { chunks: true },
-      })).toMatchObject({
-        title: legacyTitle,
-        chunks: [{ locator: "art-1", contentSha256: sha256Ref(provision) }],
-      });
-    });
+        // Simulate a row ingested before the fix. Its existing chunk must stay pinned.
+        await prisma.legalSourceDocument.update({
+          where: { id: document.id },
+          data: { title: legacyTitle },
+        });
+        const detail = await management.getVersion(draft.id, correlation());
+        expect(detail.documents).toEqual([
+          expect.objectContaining({ title: expectedTitle, chunkCount: 1 }),
+        ]);
+        expect(
+          await prisma.legalSourceDocument.findUniqueOrThrow({
+            where: { id: document.id },
+            include: { chunks: true },
+          }),
+        ).toMatchObject({
+          title: legacyTitle,
+          chunks: [{ locator: "art-1", contentSha256: sha256Ref(provision) }],
+        });
+      },
+    );
 
     it("rejects retained structural text whose hash differs from the extraction receipt", async () => {
       const draft = await newDraft();
@@ -719,7 +728,14 @@ database("Legal Source management on PostgreSQL", () => {
 
     it("re-chunks only READY documents: drops chunks, bumps the attempt, fences stale results and rejects non-READY documents", async () => {
       const draft = await newDraft();
-      const document = await upload(draft.id, "a.txt", `body ${randomUUID()}`);
+      // Rechunk a legacy ingestion with no retained pages. The new attempt
+      // must cite both the decision's heading date and its signing clause.
+      const clause =
+        "Quyết định này có hiệu lực thi hành kể từ ngày ký ban hành.";
+      const signingLine = "Hà Nội, ngày 15 tháng 01 năm 2099";
+      const article = `Điều 8. Điều khoản thi hành\n${clause}`;
+      const original = `Số: 1671/QĐ-TTg\n${signingLine}\nQUYẾT ĐỊNH\n${article}`;
+      const document = await upload(draft.id, "a.txt", original);
 
       // A PENDING document is not re-chunkable; it uses retry/ingestion instead.
       await expect(
@@ -733,7 +749,26 @@ database("Legal Source management on PostgreSQL", () => {
         response: { problem: { code: Errors.documentNotRetryable } },
       });
 
-      await ingest(document.id, 1, ["old"]);
+      await ingest(document.id, 1, ["art-8", "art-9"]);
+      // The new explicit rechunk request can replace the reviewed document
+      // default, while a separately cited ruling stays on its original locator.
+      await documents.updateEffect({
+        versionId: draft.id,
+        documentRowId: document.id,
+        actorId: ADMIN,
+        correlationId: correlation(),
+        request: {
+          status: LEGAL_SOURCE_CHUNK_STATUSES.REPEALED,
+          sourceRef: "Previous document review",
+          effectiveDate: "2098-01-15",
+          provisionStatuses: {
+            "art-9": {
+              status: LEGAL_SOURCE_CHUNK_STATUSES.EFFECTIVE,
+              sourceRef: "Separate provision review",
+            },
+          },
+        },
+      });
       const ready = await management.getVersion(draft.id, correlation());
       expect(ready.documents[0]).toMatchObject({
         ingestionState: States.READY,
@@ -756,13 +791,71 @@ database("Legal Source management on PostgreSQL", () => {
         // The original blob and effect metadata survive the rebuild.
         hasOriginal: true,
         sourceEffectStatus: ready.documents[0].sourceEffectStatus,
+        effectiveDate: "2098-01-15T00:00:00.000Z",
       });
 
       // The previous attempt answers late and is ignored.
       const stale = await ingest(document.id, 1, ["late"]);
       expect(stale.applied).toBe(false);
-      const current = await ingest(document.id, 2, ["new"]);
+      const result = readyResult(2, [
+        { locator: "art-8", content: article },
+        { locator: "art-9", content: "text of art-9" },
+      ]);
+      const current = await documents.recordIngestionResult({
+        documentRowId: document.id,
+        correlationId: correlation(),
+        result: {
+          ...result,
+          extraction: {
+            ...result.extraction,
+            pages: [original],
+            textSha256: sha256Ref(original),
+            characterCount: original.length,
+          },
+          chunks: result.chunks.map((chunk) => ({
+            ...chunk,
+            pageStart: 1,
+            pageEnd: 1,
+          })),
+        },
+      });
       expect(current.applied).toBe(true);
+      const backfilled = await management.getVersion(draft.id, correlation());
+      expect(backfilled.documents[0]).toMatchObject({
+        ingestionState: States.READY,
+        effectiveDate: "2099-01-15T00:00:00.000Z",
+        sourceEffectStatus: LEGAL_SOURCE_CHUNK_STATUSES.FUTURE,
+        provenance: {
+          extractedCommencement: {
+            locator: "art-8",
+            excerpt: clause,
+            signingDateSource: { page: 1, excerpt: signingLine },
+          },
+        },
+      });
+      expect(backfilled.documents[0].provenance).not.toHaveProperty(
+        "legalEffectMetadata",
+      );
+      const chunkPage = await documents.listChunks({
+        versionId: draft.id,
+        documentRowId: document.id,
+        query: { page: 1, pageSize: 10 },
+        correlationId: correlation(),
+      });
+      expect(chunkPage.items).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            locator: "art-8",
+            legalEffectStatus: LEGAL_SOURCE_CHUNK_STATUSES.FUTURE,
+            legalStatusSourceRef: `${clause} ${signingLine}`,
+          }),
+          expect.objectContaining({
+            locator: "art-9",
+            legalEffectStatus: LEGAL_SOURCE_CHUNK_STATUSES.EFFECTIVE,
+            legalStatusSourceRef: "Separate provision review",
+          }),
+        ]),
+      );
     });
 
     it("records CHUNK_LIMIT_EXCEEDED failure when document exceeds 20,000 chunks, blocks activation, and permits idempotent retry", async () => {

@@ -16,6 +16,31 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: The page filter used the active document, but row selections and submission manifests shared one catalog-wide state.
 - **Resolution & Invariant**: Pin document actions to document-scoped selections. Catalog-wide actions deduplicate selections across documents or fetch an explicit whole-catalog batch before confirmation.
 
+### [2026-12-05] [LEGAL-SOURCE/COMMENCEMENT] Separate statutory start from current effect
+- **Context / Symptom**: Initial upload and rechunk left a missing date unset even when extracted pages contained a document-wide commencement clause.
+- **Root Cause**: The shared ingestion result handler used retained pages for document titles and reused existing legal-effect metadata, but never read the commencement clause.
+- **Resolution & Invariant**: Extract dates from validated pages and commit the date with its citation. Keep verified dates and explicit reviews authoritative. Project a future start using the Vietnamese calendar without inferring effective chunk status after that date.
+
+### [2026-12-05] [LEGAL-SOURCE/CODE-SELF-REFERENCE] Recognize commencement wording in codes
+- **Context / Symptom**: Rechunk left the date blank for an otherwise eligible commencement sentence beginning with “Bộ luật này”.
+- **Root Cause**: The parser's explicit list of self-references recognized “Luật này” but omitted “Bộ luật này”.
+- **Resolution & Invariant**: Include the self-reference used by a code while retaining the demonstrative guard against dates that apply to a separately named instrument. Verify both parsing and the ingestion result write.
+
+### [2026-12-05] [LEGAL-SOURCE/DECISION-SIGNING-DATE] Resolve commencement tied to signing
+- **Context / Symptom**: The uploaded decision 1671/QĐ-TTg reached READY with a blank date despite a signing clause and a dated masthead.
+- **Root Cause**: The parser required a calendar date in the commencement sentence and never consulted the decision masthead.
+- **Resolution & Invariant**: Resolve a self-referential signing clause only with one first-page decision number and one dated masthead line before the title. Retain both citations and keep current-effect confirmation separate.
+
+### [2026-12-05] [LEGAL-SOURCE/DATE-BASED-STATUS] Honor the configured date default in the modal
+- **Context / Symptom**: An elapsed start date left the modal at UNKNOWN after the user authorized using the date for the default status.
+- **Root Cause**: The document projection retained UNKNOWN after commencement and the modal initialized exclusively from saved reviews.
+- **Resolution & Invariant**: Use the Vietnamese calendar for the FUTURE-to-EFFECTIVE read boundary, preserve saved reviews, and prefill the modal from the same projected status and source citation. Chunk changes still go through the existing legal-effect save.
+
+### [2026-12-05] [LEGAL-SOURCE/RECHUNK-EFFECT-REFRESH] Scope overwrite permission to a worker attempt
+- **Context / Symptom**: An explicit rechunk still kept the reviewed document date and status after the user chose to refresh both from the file.
+- **Root Cause**: Upload, retry, and rechunk shared a results handler with no durable indication of which attempt could replace the reviewed defaults.
+- **Resolution & Invariant**: Fence the refresh to a rechunk attempt and its retries. Apply date and status with validated evidence in the same transaction as the new chunks. Preserve locator-level reviews and reapply confirmed legal relations.
+
 ### [2026-12-04] [LEGAL-SOURCE/TITLE-EXTRACTION] Recognize Vietnamese instrument headings
 - **Context / Symptom**: Thông tư 05 kept its file label, while Luật 91 displayed the national masthead as part of its title.
 - **Root Cause**: The heading regex used an ASCII word boundary after Ư and accepted the law-number line as the heading.

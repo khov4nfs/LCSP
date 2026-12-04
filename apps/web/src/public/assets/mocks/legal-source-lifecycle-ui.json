@@ -75,11 +75,22 @@
         "byteLength": 8192,
         "sourceUrl": "",
         "sourceSha256": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
-        "sourceEffectStatus": "UNKNOWN",
-        "effectiveDate": null,
+        "sourceEffectStatus": "EFFECTIVE",
+        "effectiveDate": "2026-08-28T00:00:00.000Z",
         "structureProfile": "ARTICLES",
         "chunkCount": 2,
-        "provenance": null,
+        "provenance": {
+          "extractedCommencement": {
+            "date": "2026-08-28",
+            "article": "3",
+            "locator": "art-3",
+            "excerpt": "Quyết định này có hiệu lực thi hành kể từ ngày ký ban hành.",
+            "signingDateSource": {
+              "page": 1,
+              "excerpt": "Hà Nội, ngày 28 tháng 8 năm 2026"
+            }
+          }
+        },
         "extraction": {
           "structureProfile": "ARTICLES",
           "pageCount": 2

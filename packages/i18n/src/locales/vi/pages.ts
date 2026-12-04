@@ -4283,8 +4283,9 @@ export const viPages = {
     rechunkDocument: "Chunk lại",
     rechunkingDocument: "Đang chunk lại…",
     rechunkTitle: "Chunk lại tài liệu này?",
+    // Surface the effect of replacing the stored document defaults at confirmation time.
     rechunkDescription:
-      "Các điều khoản đã tách của tài liệu sẽ bị xóa và tài liệu được xử lý lại từ tệp gốc. Tài liệu chuyển về trạng thái đang xử lý cho đến khi hoàn tất.",
+      "Tài liệu sẽ được tách điều khoản lại từ tệp gốc. Nếu xác định được ngày hiệu lực, ngày và trạng thái hiệu lực mặc định đã lưu sẽ được thay thế.",
     confirmRechunk: "Chunk lại",
     removeDocument: "Xóa tài liệu",
     removeTitle: "Xóa tài liệu này?",

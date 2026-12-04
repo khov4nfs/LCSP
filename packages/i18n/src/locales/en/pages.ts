@@ -4262,8 +4262,9 @@ export const enPages = {
     rechunkDocument: "Re-chunk",
     rechunkingDocument: "Re-chunking…",
     rechunkTitle: "Re-chunk this document?",
+    // Surface the effect of replacing the stored document defaults at confirmation time.
     rechunkDescription:
-      "The document's extracted provisions will be deleted and the document will be reprocessed from its original file. It returns to processing until it finishes.",
+      "The provisions will be rebuilt from the original file. If a commencement date can be established, it replaces the saved date and recalculates the default legal status.",
     confirmRechunk: "Re-chunk",
     removeDocument: "Remove document",
     removeTitle: "Remove this document?",

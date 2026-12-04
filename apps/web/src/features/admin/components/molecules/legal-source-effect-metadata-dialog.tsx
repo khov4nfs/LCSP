@@ -38,17 +38,41 @@ function record(value: unknown): Record<string, unknown> | undefined {
     : undefined;
 }
 
+/**
+ * Business purpose: Prefill the administrator's legal-effect form from the legal source.
+ * Business rules:
+ * - Use a saved review first, then the API's date-based default.
+ * - A default from file evidence must carry the cited clause and any signing-date excerpt.
+ * Execution flow:
+ * 1. Resolve the supported status and its existing review or source reference.
+ * 2. Load the document date and any saved provision overrides into the form.
+ * Failure cases:
+ * - An unsupported status uses UNKNOWN. A missing or oversized reference remains editable in the form.
+ * Side effects:
+ * - Pure form initialization. Saving the form is the administrator's separate decision.
+ */
 function initialValues(
   document: LegalSourceDocumentView,
 ): LegalSourceEffectFormInput {
   const provenance = record(document.provenance);
   const effect = record(provenance?.legalEffectMetadata);
-  const status = effect?.status;
+  const proposedStatus = effect?.status ?? document.sourceEffectStatus;
+  const status =
+    statusValues.find((value) => value === proposedStatus) ?? Statuses.UNKNOWN;
+  let sourceRef = typeof effect?.sourceRef === "string" ? effect.sourceRef : "";
+  if (!effect && status !== Statuses.UNKNOWN) {
+    // Reuse the file citations so the prefilled status can be saved with evidence.
+    const evidence = record(provenance?.extractedCommencement);
+    const signingDate = record(evidence?.signingDateSource);
+    const reference =
+      [evidence?.excerpt, signingDate?.excerpt]
+        .filter((value): value is string => typeof value === "string")
+        .join(" ") || document.sourceUrl;
+    if (reference.length <= 500) sourceRef = reference;
+  }
   return {
-    status: statusValues.includes(status as LegalSourceChunkStatus)
-      ? (status as LegalSourceChunkStatus)
-      : Statuses.UNKNOWN,
-    sourceRef: typeof effect?.sourceRef === "string" ? effect.sourceRef : "",
+    status,
+    sourceRef,
     effectiveDate: document.effectiveDate?.slice(0, 10) ?? "",
     provisionStatuses: JSON.stringify(
       provenance?.provisionStatuses ?? {},
@@ -109,9 +133,7 @@ export function LegalSourceEffectMetadataDialog({
       >
         {/* Omit updateEffectDescription note; keep dialog header focused on the title. */}
         <DialogHeader>
-          <DialogTitle>
-            {t("pages.legalSources.updateEffectTitle")}
-          </DialogTitle>
+          <DialogTitle>{t("pages.legalSources.updateEffectTitle")}</DialogTitle>
         </DialogHeader>
         <form onSubmit={form.handleSubmit(save)}>
           <DialogBody>
