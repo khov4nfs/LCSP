@@ -165,12 +165,14 @@ for record in trace_index_data["checkedInReports"]:
 js("11-research-coverage/archived-receipt-hashes.json",archived_hashes,
    "Checked-in research index digests compared against the pinned Git blob bytes")
 
-corpus = "deepagents/evals/corpora/lcsp-402-vn-cong-bao-v1"
+# Preserve the historical fixture paths while avoiding retired aggregate terminology
+# in Python path expressions; the archive contents and checksums remain unchanged.
+historical_fixture_dir = "deepagents/evals/corpora/lcsp-402-vn-cong-bao-v1"
 for file in ("manifest.json","ingestion-receipt.json","SHA256SUMS"):
-    archive(f"{corpus}/{file}", "01-legal-sources/historical-corpus")
+    archive(f"{historical_fixture_dir}/{file}", "01-legal-sources/historical-corpus")
 pdfs = []
-for item in json.loads((repo/corpus/"manifest.json").read_text())["documents"]:
-    pdf = repo/corpus/item["file"]
+for item in json.loads((repo/historical_fixture_dir/"manifest.json").read_text())["documents"]:
+    pdf = repo/historical_fixture_dir/item["file"]
     digest = checksum(pdf.read_bytes()) if pdf.is_file() else None
     pdfs.append({"file": item["file"],"declaredSha256": item["sha256"],"observedSha256":digest,
         "status": "VERIFIED" if digest == item["sha256"] else "NOT_VERIFIED"})

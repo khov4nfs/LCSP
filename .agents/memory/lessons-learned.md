@@ -385,3 +385,9 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Context / Symptom**: Reload reset the selected usage tab; compact side-by-side tables and capped legends forced internal scroll despite available page width.
 - **Root Cause**: Navigation existed only in component state and chart/table layout constrained their content independently.
 - **Resolution & Invariant**: Restore validated tab/group/metric from URL before writing URL state, preserving native router history state. Keep large donuts, unrestricted legends and full-width responsive tables; mobile records wrap instead of creating internal scrollbars.
+
+## 2026-12-05 — Managed AI configuration startup availability
+- **Context / Symptom**: A newly deployed SERVER-mode agent exited before Admin could save its first AI configuration.
+- **Root Cause**: Agent import resolves managed routes synchronously during runtime startup; a missing configuration returns HTTP 503 and aborts the process.
+- **Resolution & Invariant**: Await authenticated configuration availability before agent import and capacity registration. Retry only transport availability failures and HTTP 503 every fifteen seconds; authentication, invalid bundles and runtime/persistence failures remain fatal. Waiting must never dispatch a model or change wallet state.
+- **Verification**: Startup retry, fatal status classification, lifecycle ordering, cancellation and FILE-mode bypass tests; managed-route and cancel/resume regression suites. HTTP runtime readiness remains unavailable until initialization completes.

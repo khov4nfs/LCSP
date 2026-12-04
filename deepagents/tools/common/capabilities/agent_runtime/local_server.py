@@ -894,6 +894,22 @@ class LocalAgentRuntime:
 
 @asynccontextmanager
 async def lifespan(app: Starlette):
+    """Business purpose: Start serving executions only after managed AI configuration is ready.
+
+    Business rules:
+    - Pending configuration cannot register capacity or recover executions; infrastructure errors remain fatal.
+    Execution flow:
+    1. Wait for managed settings. 2. Start the authoritative runtime. 3. Drain it on shutdown.
+    Failure cases:
+    - Cancellation interrupts waiting; startup errors propagate without advertising readiness.
+    Side effects:
+    - Starts and closes runtime resources only after configuration availability is verified.
+    """
+    # Keep startup pending instead of crashing when Admin has not configured AI yet.
+    # No runs, persistence recovery or capacity registration start before this gate.
+    from managed_ai_configuration import wait_for_managed_ai_configuration
+
+    await wait_for_managed_ai_configuration()
     runtime = LocalAgentRuntime()
     runtime.start()
     app.state.runtime = runtime
