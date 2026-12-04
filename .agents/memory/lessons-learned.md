@@ -325,3 +325,8 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Context / Symptom**: Usage receipts had no durationMs and most operations were generic or missing, although worker completion events already held measured duration_ms.
 - **Root Cause**: Reporting read receipt fields only; durable AssessmentRuntimeEvent agentStreamEvent metadata was not linked into analytics.
 - **Resolution & Invariant**: Recover only terminal MODEL_CALL_COMPLETED measurements matching settlement_invocation_id plus runId and assessmentId. Conflicting valid duplicate durations remain unknown. Prefer recorded specific operations, then specific runtime evidence, then coarse assessment/preparation context with explicit CONTEXT_INFERRED provenance. Use the same expressions for filters, aggregates and detail rows; never rewrite financial receipts or estimate timing from tokens. Verify recovery coverage, metadata provenance, unchanged debit authority and browser badges.
+
+### [2026-12-04] [TOOLING/SVG-LITERAL-CONTEXT] Scope presentation keyword exemptions by AST context
+- **Context / Symptom**: The contract-literal gate rejected valid SVG fill and preserveAspectRatio values equal to the domain string none.
+- **Root Cause**: The scanner compared every string value without distinguishing standard SVG attributes from business values.
+- **Resolution & Invariant**: Exempt only exact none attribute initializers on the supported SVG tag/attribute pairs. Business properties, unrelated SVG attributes, HTML nodes and custom components remain checked. Preserve the canonical value set and verify the four context regression cases.

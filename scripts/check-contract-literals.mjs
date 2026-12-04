@@ -3,6 +3,7 @@ import { extname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import ts from "typescript";
+import { isSvgPresentationLiteral } from "./lib/contract-literal-context.mjs";
 
 import {
   ASSESSMENT_ERROR_CODES,
@@ -142,7 +143,8 @@ for (const sourceRoot of sourceRoots) {
       if (
         (ts.isStringLiteral(node) ||
           ts.isNoSubstitutionTemplateLiteral(node)) &&
-        canonicalValues.has(node.text)
+        canonicalValues.has(node.text) &&
+        !isSvgPresentationLiteral(node)
       ) {
         if (!(
           isTestFile &&
