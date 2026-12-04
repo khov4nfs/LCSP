@@ -708,8 +708,8 @@ export type PagesMessages = {
       governance: string;
     };
     prepareRulesCta: string;
-    jumpToPreparations: string;
-    jumpToVersions: string;
+    backToLegalSources: string;
+    versionsTitle: string;
     versionFilters: {
       searchPlaceholder: string;
       allStatuses: string;
@@ -720,7 +720,6 @@ export type PagesMessages = {
       next: string;
       pageOf: string;
       noMatchingVersions: string;
-      breadcrumbTitle: string;
       approvedHistorical: string;
     };
     recovery: {

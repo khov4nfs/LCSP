@@ -870,7 +870,7 @@ test("View result is offered for the active version, a succeeded run and a super
     const ruleSetLinks = [...rendered.querySelectorAll("a")].map((link) =>
       link.getAttribute("href"),
     );
-    assert.ok(ruleSetLinks.filter((href) => href === viewHref(RULE_SET_V1)).length >= 2);
+    assert.ok(ruleSetLinks.filter((href) => href === viewHref(RULE_SET_V1)).length >= 1);
     assert.ok(ruleSetLinks.includes(viewHref(RULE_SET_OLD)));
     assert.match(rendered.textContent ?? "", /Superseded/);
     const recoveryTab = rendered.querySelector<HTMLButtonElement>(
@@ -883,6 +883,24 @@ test("View result is offered for the active version, a succeeded run and a super
       link.getAttribute("href"),
     );
     assert.ok(recoveryLinks.includes(viewHref(RULE_SET_V1)));
+  } finally {
+    stub.restore();
+  }
+});
+
+test("the Rule Sets tab links back to Legal Source Versions and has no duplicated tab-jump buttons", async () => {
+  const stub = installFetch({ "GET /api/admin/compliance-rule-sets": history });
+  try {
+    const rendered = page(COMPLIANCE_RULE_SET_VIEWS.RULE_SETS);
+    await settle();
+    const back = rendered.querySelector(
+      "[data-testid='compliance-back-to-legal-sources']",
+    );
+    assert.equal(back?.getAttribute("href"), "/admin/legal-source-versions");
+    const buttonLabels = [...rendered.querySelectorAll("button")].map(
+      (button) => button.textContent?.trim(),
+    );
+    assert.ok(!buttonLabels.includes("Preparation history"));
   } finally {
     stub.restore();
   }

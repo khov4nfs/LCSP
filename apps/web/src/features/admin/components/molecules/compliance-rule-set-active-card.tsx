@@ -1,6 +1,7 @@
 import type { MessageKey } from "@lcsp/i18n";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -84,19 +85,19 @@ export function ComplianceRuleSetActiveCard({
               </div>
             ))}
           </dl>
-          <div className="mt-4 flex flex-wrap items-center gap-4">
-            <Link
-              className="text-sm font-medium text-primary underline underline-offset-4"
-              href={`/admin/compliance-rule-sets/${ruleSet.ruleSetVersionId}`}
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              nativeButton={false}
+              render={
+                <Link
+                  href={`/admin/compliance-rule-sets/${ruleSet.ruleSetVersionId}`}
+                />
+              }
             >
               {t("pages.complianceRuleSets.viewResult")}
-            </Link>
-            <Link
-              className="text-sm font-medium text-primary underline underline-offset-4"
-              href={`/admin/compliance-rule-sets/${ruleSet.ruleSetVersionId}/groups`}
-            >
-              {t("pages.complianceRuleSets.viewByGroup")}
-            </Link>
+            </Button>
           </div>
         </CardContent>
       ) : null}

@@ -26,7 +26,7 @@ const active: ComplianceRuleSetRow = {
   assessmentRuleCount: 5,
 };
 
-test("the active rule set card links to the grouped view next to the result link", () => {
+test("the active rule set card links only to the result page; grouped view is reached from the result page", () => {
   const rendered = render(
     <TooltipProvider>
       <ComplianceRuleSetActiveCard ruleSet={active} />
@@ -36,8 +36,8 @@ test("the active rule set card links to the grouped view next to the result link
     link.getAttribute("href"),
   );
   assert.ok(hrefs.includes(`/admin/compliance-rule-sets/${ID}`));
-  assert.ok(hrefs.includes(`/admin/compliance-rule-sets/${ID}/groups`));
-  assert.match(rendered.textContent ?? "", /View by group/);
+  assert.ok(!hrefs.includes(`/admin/compliance-rule-sets/${ID}/groups`));
+  assert.doesNotMatch(rendered.textContent ?? "", /View by group/);
 });
 
 test("without an active rule set the card offers no grouped view", () => {

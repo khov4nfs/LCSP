@@ -744,8 +744,8 @@ export const enPages = {
       governance: "Governance & localization",
     },
     prepareRulesCta: "Prepare rules",
-    jumpToPreparations: "Preparation history",
-    jumpToVersions: "Historical versions",
+    backToLegalSources: "Back to legal source versions",
+    versionsTitle: "Rule set versions",
     versionFilters: {
       searchPlaceholder: "Search versions or sources…",
       allStatuses: "All statuses",
@@ -756,7 +756,6 @@ export const enPages = {
       next: "Next",
       pageOf: "Page {page} of {pages}",
       noMatchingVersions: "No rule set versions match the current filters.",
-      breadcrumbTitle: "Active rule set and historical versions",
       approvedHistorical: "Historical approved",
     },
     recovery: {
