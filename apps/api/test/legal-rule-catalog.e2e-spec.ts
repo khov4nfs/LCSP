@@ -400,7 +400,9 @@ database(
       expect(populated.legalSourceVersionId).toBe(sourceId);
       expect(populated.revision).toBe(1);
       expect(
-        await db.legalRule.findMany({ where: { catalogVersionId: populated.id } }),
+        await db.legalRule.findMany({
+          where: { catalogVersionId: populated.id },
+        }),
       ).toEqual([
         expect.objectContaining({
           authoredBy: actor,

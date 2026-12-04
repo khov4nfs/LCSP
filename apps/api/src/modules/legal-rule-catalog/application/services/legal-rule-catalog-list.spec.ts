@@ -53,9 +53,7 @@ describe("LegalRuleCatalogService.list bounded projection", () => {
       const window = args[3]!;
       return {
         catalog: catalog as never,
-        items: window.ruleIds.map((id) =>
-          all.find((item) => item.id === id)!,
-        ) as never,
+        items: window.ruleIds.map((id) => all.find((item) => item.id === id)!),
       };
     });
 

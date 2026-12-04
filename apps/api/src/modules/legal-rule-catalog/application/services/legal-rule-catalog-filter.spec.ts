@@ -89,22 +89,24 @@ describe("LegalRuleCatalogService.filter", () => {
     });
     // The same predicate drives browsing and all-matching selection, including cross-document rules.
     expect(
-      service.filter(
-        [
-          fromFile(items[0], "law-1"),
-          fromFile({ ...items[0], id: "different-file" }, "law-10"),
-          fromFile(items[1], "law-1"),
-          {
-            ...items[0],
-            id: "cross-document",
-            citationLocatorRefs: [
-              { documentId: "law-10", locator: "art-1" },
-              { documentId: "law-1", locator: "art-2" },
-            ],
-          },
-        ],
-        query,
-      ).map(({ id }) => id),
+      service
+        .filter(
+          [
+            fromFile(items[0], "law-1"),
+            fromFile({ ...items[0], id: "different-file" }, "law-10"),
+            fromFile(items[1], "law-1"),
+            {
+              ...items[0],
+              id: "cross-document",
+              citationLocatorRefs: [
+                { documentId: "law-10", locator: "art-1" },
+                { documentId: "law-1", locator: "art-2" },
+              ],
+            },
+          ],
+          query,
+        )
+        .map(({ id }) => id),
     ).toEqual(["with-rules", "cross-document"]);
   });
 });

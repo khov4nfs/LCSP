@@ -1365,7 +1365,11 @@ export class LegalRuleCatalogService {
             },
             rules: {
               take: LEGAL_RULE_LIMITS.catalogRules + 1,
-              select: { id: true, legalRuleId: true, citationLocatorRefs: true },
+              select: {
+                id: true,
+                legalRuleId: true,
+                citationLocatorRefs: true,
+              },
             },
           },
         });
@@ -1392,11 +1396,15 @@ export class LegalRuleCatalogService {
               JOIN "LegalRuleCatalogVersion" AS catalog ON catalog."id" = rule."catalogVersionId"
               JOIN "LegalSourceVersion" AS source ON source."id" = catalog."legalSourceVersionId"
               WHERE catalog."id" = ${catalogId}
-                ${query.documentId ? Prisma.sql`
+                ${
+                  query.documentId
+                    ? Prisma.sql`
                   AND rule."citationLocatorRefs" @> jsonb_build_array(
                     jsonb_build_object('documentId', ${query.documentId}::text)
                   )
-                ` : Prisma.empty}
+                `
+                    : Prisma.empty
+                }
                 AND source."status"::text IN (${LegalSourceLifecycleStatus.ACTIVE}, ${LegalSourceLifecycleStatus.SUPERSEDED})
                 AND EXISTS (
                   SELECT 1 FROM "LegalRetrievalIndex" AS index_row
@@ -1444,7 +1452,11 @@ export class LegalRuleCatalogService {
         let eligibleTotal = 0;
         const pageItems: ReturnType<LegalRuleCatalogService["filter"]> = [];
         // Catalog metadata was read with the sort keys, so an empty file needs no rule projection.
-        for (let start = 0; start < ids.length; start += LIST_PROJECTION_BATCH_SIZE) {
+        for (
+          let start = 0;
+          start < ids.length;
+          start += LIST_PROJECTION_BATCH_SIZE
+        ) {
           const batch = await this.entries(tx, catalogId, cid, {
             ruleIds: ids.slice(start, start + LIST_PROJECTION_BATCH_SIZE),
           });
@@ -1493,10 +1505,7 @@ export class LegalRuleCatalogService {
       state: string;
       assessmentRuleCount: number;
     },
-  >(
-    items: T[],
-    query: LegalRuleFilter,
-  ): T[] {
+  >(items: T[], query: LegalRuleFilter): T[] {
     const search = query.search.toLocaleLowerCase("en-US");
     return items.filter(
       (item) =>
