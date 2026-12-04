@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import { describe, expect, it } from "@jest/globals";
 import { LEGAL_SOURCE_CHUNK_STATUSES as Status } from "@lcsp/contracts/legal-source";
 
@@ -16,6 +18,32 @@ describe("extractDocumentCommencement", () => {
   ];
   const signingClause =
     "Quyết định này có hiệu lực thi hành kể từ ngày ký ban hành.";
+
+  // Guard the reported CodeQL finding directly because line normalization hides
+  // the redundant whitespace quantifiers from tests of extraction behavior.
+  it("bounds whitespace in the article heading pattern", () => {
+    const source = readFileSync(
+      new URL("./legal-source-document-commencement.ts", import.meta.url),
+      "utf8",
+    );
+    const pattern = /^const ARTICLE = (.+);$/m.exec(source)?.[1];
+    expect(pattern).toBeDefined();
+    expect(pattern).not.toMatch(/\\s[+*]/u);
+  });
+
+  // OCR and Markdown headings can contain tabs, which normalize before matching.
+  it.each([
+    "##\tĐiều\t10a\t:\tHiệu lực thi hành",
+    "Điều 10a.Hiệu lực thi hành",
+  ])(
+    "recognizes a normalized article heading with a numbered suffix (%s)",
+    (heading) => {
+      const clause = "Luật này có hiệu lực từ ngày 01/01/2030.";
+      expect(
+        extractDocumentCommencement([`${heading}\n${clause}`], []),
+      ).toMatchObject({ article: "10a", date: "2030-01-01", excerpt: clause });
+    },
+  );
 
   // Publication signatures and cited dates must never substitute for the decision's own masthead.
   it("uses the decision masthead when its commencement clause refers to the signing date", () => {

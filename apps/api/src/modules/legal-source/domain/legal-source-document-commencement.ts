@@ -4,8 +4,9 @@ import { LEGAL_SOURCE_CHUNK_STATUSES } from "@lcsp/contracts/legal-source";
 export const UNSTATED_DOCUMENT_EFFECT_STATUS = "NOT_STATED";
 const { EFFECTIVE, FUTURE, UNKNOWN } = LEGAL_SOURCE_CHUNK_STATUSES;
 
-// Limit extraction to an explicit main-body commencement article and a sentence about this instrument.
-const ARTICLE = /^(?:#{1,6}\s+)?Điều\s+(\d{1,4}[a-z]?)\s*[.:]\s*(.*)$/iu;
+// Match the single spaces produced by line normalization so the heading parser
+// cannot backtrack over whitespace runs in extracted document text.
+const ARTICLE = /^(?:#{1,6} )?Điều (\d{1,4}[a-z]?) ?[.:] ?(.*)$/iu;
 const TITLE =
   /^(?:Hiệu lực(?: thi hành)?(?: và (?:trách nhiệm thi hành|tổ chức thực hiện))?|Điều khoản thi hành)\.?$/iu;
 const SECTION_END =
