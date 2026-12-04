@@ -799,3 +799,28 @@ def test_normalize_assessment_rule_hints_strips_extended_non_repo_evidence_categ
         "Configuration, schema, and tests for risk classification",
     ]
 
+
+def test_normalize_assessment_rule_hints_sanitizes_non_repo_phrases_in_investigation_goals():
+    from rule_set_preparation.selected_rule import _normalize_assessment_rule_hints
+
+    output = {
+        "assessmentRules": [
+            {
+                "assessmentRuleId": "rule-goals-clean",
+                "investigationGoals": [
+                    "Kiểm tra việc duy trì cơ chế qua mã nguồn, cấu hình, kiểm thử và bằng chứng vận hành",
+                    "Thu thập hồ sơ pháp lý và biên bản đào tạo nhân sự ngoài hệ thống",
+                    "Verify watermark configuration and unit tests",
+                ],
+                "requiredEvidence": [
+                    "Source code and tests",
+                ],
+            }
+        ]
+    }
+    _normalize_assessment_rule_hints(output)
+    assert output["assessmentRules"][0]["investigationGoals"] == [
+        "Kiểm tra việc duy trì cơ chế qua mã nguồn, cấu hình, kiểm thử",
+        "Verify watermark configuration and unit tests",
+    ]
+

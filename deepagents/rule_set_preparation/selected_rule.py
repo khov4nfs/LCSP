@@ -320,18 +320,28 @@ _NON_REPO_EVIDENCE_HINT = re.compile(
 )
 
 
+_NON_REPO_TRAILING_CLAUSE = re.compile(
+    r"(?:,|\s+(?:và|hoặc|and|or))\s+(?:"
+    r"bằng\s+chứng\s+vận\s+hành|vận\s+hành\s+thực\s+tế|hồ\s+sơ\s+pháp\s+lý|"
+    r"runtime\s+operational\s+evidence|external\s+organizational\s+policies"
+    r")\.?$",
+    re.IGNORECASE,
+)
+
+
 def _normalize_assessment_rule_hints(output: dict[str, Any]) -> None:
     """Business purpose: Strip abstract graph-query noise and non-repository evidence hints from generated AssessmentRules.
 
     Business rules:
     - Repository assessment uses direct code search (keywords, patterns, APIs, libraries), never fabricated abstract graph node types.
-    - Purely operational/external-paperwork lines are stripped from requiredEvidence/supportingEvidence when repository-verifiable items remain.
+    - Purely operational/external-paperwork lines are stripped from requiredEvidence and investigationGoals when repository-verifiable items remain.
+    - Trailing non-repository clauses (e.g. "và bằng chứng vận hành") are trimmed from investigationGoals so semantic review never rejects repo goals.
     - Deduplicate string hint arrays while preserving order.
 
     Execution flow:
     1. Iterate over output['assessmentRules'].
-    2. Clear graphQueries, startingNodeTypes, targetNodeTypes, edgeStrategies to [].
-    3. Deduplicate keywords, patterns, investigationGoals, commonApis, commonLibraries, requiredEvidence, supportingEvidence, negativeEvidence, and drop non-repository evidence noise.
+    2. Remove deprecated graph-query and supportingEvidence keys.
+    3. Deduplicate hint arrays, trim trailing non-repo clauses from investigationGoals, and filter out purely non-repo requiredEvidence/investigationGoals.
 
     Failure cases:
     - Missing or non-list fields are left untouched without raising.
@@ -365,8 +375,13 @@ def _normalize_assessment_rule_hints(output: dict[str, Any]) -> None:
             items = rule.get(list_key)
             if not isinstance(items, list):
                 continue
-            deduped = list(dict.fromkeys(item.strip() for item in items if isinstance(item, str) and item.strip()))
-            if list_key == "requiredEvidence":
+            cleaned_items = [
+                _NON_REPO_TRAILING_CLAUSE.sub("", item).strip() if list_key == "investigationGoals" else item.strip()
+                for item in items
+                if isinstance(item, str) and item.strip()
+            ]
+            deduped = list(dict.fromkeys(item for item in cleaned_items if item))
+            if list_key in ("requiredEvidence", "investigationGoals"):
                 filtered = [item for item in deduped if not _NON_REPO_EVIDENCE_HINT.search(item)]
                 if filtered:
                     deduped = filtered
