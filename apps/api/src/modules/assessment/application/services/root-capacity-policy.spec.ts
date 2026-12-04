@@ -99,7 +99,11 @@ describe("LCSP-364 bottleneck controller", () => {
     [{ serverSlots: 2 }, policy, Reasons.physical],
     [
       { memoryAvailableBytes: 6 * gib, cgroupMemoryAvailableBytes: 6 * gib },
-      { ...policy, memoryHeadroomBytes: 2 * gib, rootMemoryReserveBytes: 2 * gib },
+      {
+        ...policy,
+        memoryHeadroomBytes: 2 * gib,
+        rootMemoryReserveBytes: 2 * gib,
+      },
       Reasons.memory,
     ],
     [{}, { ...policy, maximum: 2 }, Reasons.full],

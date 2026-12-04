@@ -689,7 +689,9 @@ export class AssessmentRepositoryDiscoveryService {
       // Rationale: Multiple payload->'...' expressions in one SELECT detoast the 100+ MB TOAST
       // column independently per expression, causing Postgres OOM kills. LATERAL jsonb_to_record
       // detoasts d.payload exactly once and splits top-level keys before slicing previews.
-      const rows = await tx.$queryRaw<ProjectedDiscoverySummaryRow[]>(Prisma.sql`
+      const rows = await tx.$queryRaw<
+        ProjectedDiscoverySummaryRow[]
+      >(Prisma.sql`
         SELECT
           d."recordId",
           d."assessmentId",
@@ -828,23 +830,31 @@ export class AssessmentRepositoryDiscoveryService {
               invocationRangeIds: useCase.invocationRangeIds.slice(0, 10),
               unresolvedQuestions: useCase.unresolvedQuestions.slice(0, 5),
             })),
-            ruleCandidates: projected.previewRuleCandidates.map((candidate) => ({
-              assessmentRuleId: candidate.assessmentRuleId,
-              assessmentRuleVersion: candidate.assessmentRuleVersion,
-              state: candidate.state,
-              supportingUseCaseIds: candidate.supportingUseCaseIds.slice(0, 10),
-              supportingRangeIds: candidate.supportingRangeIds.slice(0, 10),
-              supportingFactIds: candidate.supportingFactIds.slice(0, 10),
-              matchedTerms: candidate.matchedTerms.slice(0, 20),
-              applicabilityElements: candidate.applicabilityElements.slice(
-                0,
-                5,
-              ),
-              unresolvedConditions: candidate.unresolvedConditions.slice(0, 5),
-              rationale: candidate.rationale.slice(0, 1_000),
-              limitations: candidate.limitations.slice(0, 5),
-              authorizesAssessment: candidate.authorizesAssessment,
-            })),
+            ruleCandidates: projected.previewRuleCandidates.map(
+              (candidate) => ({
+                assessmentRuleId: candidate.assessmentRuleId,
+                assessmentRuleVersion: candidate.assessmentRuleVersion,
+                state: candidate.state,
+                supportingUseCaseIds: candidate.supportingUseCaseIds.slice(
+                  0,
+                  10,
+                ),
+                supportingRangeIds: candidate.supportingRangeIds.slice(0, 10),
+                supportingFactIds: candidate.supportingFactIds.slice(0, 10),
+                matchedTerms: candidate.matchedTerms.slice(0, 20),
+                applicabilityElements: candidate.applicabilityElements.slice(
+                  0,
+                  5,
+                ),
+                unresolvedConditions: candidate.unresolvedConditions.slice(
+                  0,
+                  5,
+                ),
+                rationale: candidate.rationale.slice(0, 1_000),
+                limitations: candidate.limitations.slice(0, 5),
+                authorizesAssessment: candidate.authorizesAssessment,
+              }),
+            ),
             knownGaps: projected.previewKnownGaps,
             unsupportedLanguages: projected.previewUnsupportedLanguages,
             unresolvedCalls: projected.previewUnresolvedCalls,
@@ -1290,8 +1300,7 @@ export class AssessmentRepositoryDiscoveryService {
           total: pages.length,
           offset: input.offset,
           limit: 1,
-          nextOffset:
-            input.offset + 1 < pages.length ? input.offset + 1 : null,
+          nextOffset: input.offset + 1 < pages.length ? input.offset + 1 : null,
           items: pages.slice(input.offset, input.offset + 1),
         });
       }
