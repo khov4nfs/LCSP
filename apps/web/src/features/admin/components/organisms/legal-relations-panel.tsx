@@ -61,10 +61,10 @@ export function LegalRelationsPanel({
     <section className="space-y-3 rounded-xl border bg-card p-4">
       <div>
         <h2 className="text-lg font-semibold">
-          {t(`${LEGAL_RELATION_I18N_ROOT}.title`)}
+          {t(`${LEGAL_RELATION_I18N_ROOT}title`)}
         </h2>
         <p className="mt-1 text-xs text-muted-foreground">
-          {t(`${LEGAL_RELATION_I18N_ROOT}.description`)}
+          {t(`${LEGAL_RELATION_I18N_ROOT}description`)}
         </p>
       </div>
       {errorKey ? (
@@ -76,7 +76,7 @@ export function LegalRelationsPanel({
       {query.isError ? (
         <Alert variant="destructive">
           <AlertDescription className="flex items-center justify-between gap-3">
-            <span>{t(`${LEGAL_RELATION_I18N_ROOT}.loadFailed`)}</span>
+            <span>{t(`${LEGAL_RELATION_I18N_ROOT}loadFailed`)}</span>
             <Button variant="outline" onClick={() => void query.refetch()}>
               {t("pages.legalSources.tryAgain")}
             </Button>
@@ -85,10 +85,10 @@ export function LegalRelationsPanel({
       ) : null}
       {query.isSuccess ? (
         <Tabs defaultValue={LEGAL_RELATION_TABS[0]}>
-          <TabsList aria-label={t(`${LEGAL_RELATION_I18N_ROOT}.title`)}>
+          <TabsList aria-label={t(`${LEGAL_RELATION_I18N_ROOT}title`)}>
             {LEGAL_RELATION_TABS.map((tab) => (
               <TabsTrigger key={tab} value={tab}>
-                {t(`${LEGAL_RELATION_I18N_ROOT}.tabs.${tab}`)}
+                {t(`${LEGAL_RELATION_I18N_ROOT}tabs.${tab}`)}
               </TabsTrigger>
             ))}
           </TabsList>
@@ -101,7 +101,7 @@ export function LegalRelationsPanel({
               <TabsContent key={tab} value={tab} keepMounted={false}>
                 {relations.length === 0 ? (
                   <p className="text-sm text-muted-foreground">
-                    {t(`${LEGAL_RELATION_I18N_ROOT}.empty`)}
+                    {t(`${LEGAL_RELATION_I18N_ROOT}empty`)}
                   </p>
                 ) : (
                   <LegalRelationList

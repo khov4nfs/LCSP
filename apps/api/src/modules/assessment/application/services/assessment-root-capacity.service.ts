@@ -62,8 +62,10 @@ export class AssessmentRootCapacityService {
    * Business purpose: Serialize Root admission and controller decisions across all API replicas.
    * Business rules:
    * - One permanent singleton row is the lock authority; environment policy seeds it only once.
+   * - An invalid later seed cannot block or alter a persisted policy; legacy normalization requires readable override settings.
    * Execution flow:
    * 1. Create the control row if absent and lock the committed row for this transaction.
+   * 2. Normalize legacy memory defaults only when explicit environment overrides can be checked safely.
    * Failure cases:
    * - Invalid initial policy or database errors abort the transaction without admitting work.
    * Side effects:
@@ -100,15 +102,27 @@ export class AssessmentRootCapacityService {
     // override them, normalize those two fields to the current schema defaults inside the lock.
     const parsedPolicy = rootCapacityPolicySchema.safeParse(row.policy);
     const legacyTwoGiB = 2 * 1024 ** 3;
-    const envOverrides = JSON.parse(
-      process.env.LCSP_ROOT_CAPACITY_POLICY ?? "{}",
-    ) as Record<string, unknown>;
+    // A later invalid seed must not disable an already audited durable policy.
+    // Skip optional legacy normalization when overrides cannot be read; initial seeding above stays strict.
+    let envOverrides: unknown;
+    try {
+      envOverrides = JSON.parse(process.env.LCSP_ROOT_CAPACITY_POLICY ?? "{}");
+    } catch {
+      return row;
+    }
+    if (
+      !envOverrides ||
+      typeof envOverrides !== "object" ||
+      Array.isArray(envOverrides)
+    ) {
+      return row;
+    }
     if (
       parsedPolicy.success &&
       parsedPolicy.data.memoryHeadroomBytes === legacyTwoGiB &&
       parsedPolicy.data.rootMemoryReserveBytes === legacyTwoGiB &&
-      envOverrides.memoryHeadroomBytes === undefined &&
-      envOverrides.rootMemoryReserveBytes === undefined
+      !("memoryHeadroomBytes" in envOverrides) &&
+      !("rootMemoryReserveBytes" in envOverrides)
     ) {
       const upgraded = rootCapacityPolicySchema.parse({
         ...parsedPolicy.data,

@@ -40,6 +40,12 @@ export const aiConnectionSchema = z.strictObject({
   enabled: z.boolean(),
   apiKey: z.string().trim().min(8).max(8192).optional(),
 });
+// A draft check accepts only connection identity and credentials; it cannot save models or agent assignments.
+export const aiConnectionCheckRequestSchema = aiConnectionSchema.pick({
+  id: true, protocol: true, baseUrl: true, apiKey: true,
+}).strict();
+export type AiConnectionCheckRequest = z.infer<typeof aiConnectionCheckRequestSchema>;
+
 export const aiModelSchema = z.strictObject({
   id,
   name: z.string().trim().min(1).max(100),

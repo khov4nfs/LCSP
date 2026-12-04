@@ -43,6 +43,33 @@ const m19Fixture = JSON.parse(
   ),
 );
 
+const { versionDraft: sourceVersion } = JSON.parse(
+  await readFile(
+    new URL("../../../apps/web/src/public/assets/mocks/legal-source-management.json", import.meta.url),
+    "utf8",
+  ),
+);
+
+test.beforeEach(async ({ page }) => {
+  // The catalog now waits for its pinned source document before querying rules.
+  // Serve that dependency explicitly; never enable import against an unscoped catalog.
+  await page.route(/\/api\/admin\/legal-source-versions\/[^/?]+$/, (route) =>
+    route.fulfill({
+      json: {
+        ok: true,
+        data: {
+          ...sourceVersion,
+          id: new URL(route.request().url()).pathname.split("/").at(-1),
+          documents: [{
+            ...sourceVersion.documents[2],
+            documentId: catalogFixture.rules[0].citationLocatorRefs[0].documentId,
+          }],
+        },
+      },
+    }),
+  );
+});
+
 const en = enPages.complianceRuleSets;
 const enCat = enPages.legalRuleCatalog;
 const vi = viPages.complianceRuleSets;

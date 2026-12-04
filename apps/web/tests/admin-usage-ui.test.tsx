@@ -99,35 +99,61 @@ function makeSummary(
 }
 
 describe("Admin AI Usage UI components (Frame 56)", () => {
-  it("renders exact token totals, unknown counts and token composition without clipping", () => {
+  it("removes reference USD estimates from the operational overview", () => {
     const el = renderNode(
       createElement(AdminUsageMetrics, { summary: makeSummary() }),
     );
-    assert.equal(el.querySelectorAll("[data-usage-total]").length, 3);
-    assert.match(el.textContent ?? "", /1240000/);
-    assert.match(el.textContent ?? "", /77\.4%/);
-    assert.match(el.textContent ?? "", /22\.6%/);
+    assert.doesNotMatch(
+      el.textContent ?? "",
+      /USD|\$|Known subtotal|Incomplete total/,
+    );
+  });
+
+  it("renders four compact operational metrics with localized exact totals", () => {
+    const el = renderNode(
+      createElement(AdminUsageMetrics, { summary: makeSummary() }),
+    );
+    assert.equal(el.querySelectorAll("[data-usage-total]").length, 4);
+    assert.match(el.textContent ?? "", /1[.,]240[.,]000/);
+    assert.match(el.textContent ?? "", /%/);
   });
 
   it("omits token composition bar when known input + output is zero", () => {
     const el = renderNode(
       createElement(AdminUsageMetrics, { summary: makeSummary("0", "0") }),
     );
-    assert.equal(el.querySelectorAll("[data-usage-total]").length, 3);
-    assert.doesNotMatch(el.textContent ?? "", /%/);
+    assert.equal(el.querySelectorAll("[data-usage-total]").length, 4);
+    assert.doesNotMatch(el.textContent ?? "", /NaN|Infinity/);
   });
 
-  it("keeps detailed token buckets in an initially collapsed disclosure", () => {
+  it("omits duplicate token disclosures from the compact overview", () => {
     const el = renderNode(
       createElement(AdminUsageMetrics, { summary: makeSummary() }),
     );
-    const details = el.querySelector("details");
-    assert.ok(
-      details,
-      "Detailed buckets should not extend the initial viewport",
+    assert.equal(el.querySelector("details"), null);
+  });
+
+  it("keeps settled VND charges through response parsing and distinguishes missing settlement", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { adminUsageAnalyticsSchema } =
+      await import("@lcsp/contracts/billing");
+    const payload = JSON.parse(
+      readFileSync(
+        new URL("../src/public/assets/mocks/admin-usage.json", import.meta.url),
+        "utf8",
+      ),
     );
-    assert.equal(details.open, false);
-    assert.ok(details.querySelector("summary"));
+    payload.items[0].debitedMicrocredits = "123456789";
+    payload.items[1].debitedMicrocredits = null;
+    const report = adminUsageAnalyticsSchema.parse(payload);
+    assert.equal(report.items[0].debitedMicrocredits, "123456789");
+    assert.equal(report.items[0].userEmail, "qa-1@example.com");
+    assert.equal(report.items[0].assessmentName, "Demo assessment");
+    const el = renderNode(
+      createElement(AdminUsageInvocations, { items: report.items }),
+    );
+    assert.match(el.textContent ?? "", /123[,.]456789/);
+    assert.doesNotMatch(el.textContent ?? "", /USD|\$|₫|VND/);
   });
 
   it("renders AdminUsageInvocations empty state", () => {

@@ -14,7 +14,7 @@ import {
   type AiConfigurationView,
 } from "@lcsp/contracts/shared";
 import { ActionButton } from "@/components/molecules/action-button";
-import { PlusIcon, Trash2Icon, CableIcon } from "lucide-react";
+import { PlusIcon, Trash2Icon } from "lucide-react";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { resolveAppMessage } from "@/lib/i18n";
 import {
@@ -22,7 +22,7 @@ import {
   toAdminAiForm,
   normalizeAdminAiRoles,
 } from "../../schemas/admin-ai-configuration.schema";
-import { useCheckAdminAiConnection } from "@/lib/api/admin-ai-queries";
+import { AdminAiConnectionCheck } from "../molecules/admin-ai-connection-check";
 import {
   NEW_AI_MODEL_OPTIONS,
   AI_SETTINGS_TABS,
@@ -32,7 +32,7 @@ import { AdminAiSelect } from "../molecules/admin-ai-fields";
 import { AdminAiConnectionFields } from "../molecules/admin-ai-connection-fields";
 import { AdminAiModelFields } from "../molecules/admin-ai-model-fields";
 import type { MessageKey } from "@lcsp/i18n";
-import { AdminAiSaveBar } from "../molecules/admin-ai-save-bar";
+import { AdminAiSaveBar, AdminAiSaveButton } from "../molecules/admin-ai-save-bar";
 import { AdminAiModelProbe } from "../molecules/admin-ai-model-probe";
 
 /**
@@ -51,7 +51,6 @@ export function AdminAiConfigurationForm({
   onSave: (data: AiConfigurationWrite) => Promise<AiConfigurationView>;
   pending: boolean;
 }) {
-  const check = useCheckAdminAiConnection();
   const form = useForm<AiConfigurationWrite>({
     // Blank optional roles still inherit the required default through the same canonical validation path.
     resolver: (values, context, options) =>
@@ -184,33 +183,9 @@ export function AdminAiConfigurationForm({
                         ?.hasApiKey
                     }
                   />
-                  <p className="text-xs text-muted-foreground">
-                    {resolveAppMessage("pages.admin.actions.savedCheckHint")}
-                  </p>
+                  <AdminAiConnectionCheck index={index} />
                   <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
-                    {initial.connections.some((c) => c.id === field.id) ? (
-                      <ActionButton
-                        icon={CableIcon}
-                        busy={check.isPending && check.variables === field.id}
-                        complete={
-                          check.isSuccess &&
-                          check.variables === field.id &&
-                          check.data.connected
-                        }
-                        busyLabel={resolveAppMessage(
-                          "pages.admin.actions.checking",
-                        )}
-                        className="min-h-11 max-w-full whitespace-normal rounded-md sm:min-h-9"
-                        type="button"
-                        variant="outline"
-                        disabled={check.isPending}
-                        onClick={() => check.mutate(field.id)}
-                      >
-                        {t("check")}
-                      </ActionButton>
-                    ) : (
-                      <span />
-                    )}
+                    <AdminAiSaveButton pending={pending} saved={saved} />
                     <ActionButton
                       icon={Trash2Icon}
                       className="min-h-11 rounded-md text-destructive sm:min-h-9"
@@ -222,15 +197,6 @@ export function AdminAiConfigurationForm({
                       {t("remove")}
                     </ActionButton>
                   </div>
-                  {check.variables === field.id && check.isSuccess ? (
-                    <p role="status" className="text-sm text-foreground">
-                      {t(check.data.connected ? "checkOk" : "checkFailed")}
-                    </p>
-                  ) : check.variables === field.id && check.isError ? (
-                    <p role="alert" className="text-sm text-destructive">
-                      {t("checkFailed")}
-                    </p>
-                  ) : null}
                 </fieldset>
               ))}
             </section>
@@ -274,6 +240,7 @@ export function AdminAiConfigurationForm({
                   />
                   <div className="flex flex-wrap items-start justify-between gap-3 border-t border-border pt-3">
                     {/* Test persisted identities only; local edits must be saved before any credentialed provider call. */}
+                    <AdminAiSaveButton pending={pending} saved={saved} />
                     <AdminAiModelProbe
                       id={field.id}
                       disabled={

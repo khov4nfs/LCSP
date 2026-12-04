@@ -200,8 +200,13 @@ try {
     await expect(settings.locator('[name="connections.0.apiKey"]')).toHaveValue(
       "replacement-test-secret",
     );
+    // Draft authentication must use typed credentials before any configuration save.
+    await settings.getByRole("button", { name: "Kiểm tra kết nối", exact: true }).click();
+    await expect(settings.getByRole("status").filter({ hasText: "Kết nối xác thực thành công" })).toBeVisible();
+    assert.equal(await page.evaluate(() => window.__submissions.length), 0);
+    assert.equal(await page.evaluate(() => window.__connectionChecks[0].apiKey), "replacement-test-secret");
     await page
-      .getByRole("button", { name: "Lưu cấu hình", exact: true })
+      .getByTestId("ai-save-bar").getByRole("button", { name: "Lưu cấu hình", exact: true })
       .click();
     try {
       await page
@@ -225,7 +230,7 @@ try {
     );
     await page
       .getByRole("button", {
-        name: "Kiểm tra kết nối đã lưu (không gọi model)",
+        name: "Kiểm tra kết nối",
       })
       .click();
     await page

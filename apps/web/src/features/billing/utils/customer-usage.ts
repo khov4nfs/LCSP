@@ -102,3 +102,21 @@ export function formatUsageDateTime(
     timeStyle: "short",
   }).format(new Date(value));
 }
+
+/**
+ * Business purpose: Display settled wallet usage in credits instead of its cash-value equivalent.
+ * Business rules:
+ * - Preserve all six microcredit decimals and locale grouping without floating point conversion.
+ * Execution flow: 1. Convert microcredits to exact decimal credits. 2. Group the integer and localize the fractional separator.
+ * Failure cases:
+ * - Invalid integer input rejects formatting; absent settlements are handled by the caller.
+ * Side effects:
+ * - Pure presentation formatting; never mutates wallet balance or pricing.
+ */
+export function formatUsageCredits(value: string, locale: Locale): string {
+  // Formatting the integer as BigInt retains precision even for large wallet charges.
+  const [whole, fraction] = formatMicrocreditsToDecimal(BigInt(value)).split(".");
+  const formatter = new Intl.NumberFormat(locale);
+  const decimal = formatter.formatToParts(1.1).find((part) => part.type === "decimal")!.value;
+  return formatter.format(BigInt(whole!)) + (fraction ? decimal + fraction : "");
+}

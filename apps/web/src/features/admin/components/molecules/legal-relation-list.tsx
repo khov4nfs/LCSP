@@ -68,13 +68,13 @@ export function LegalRelationList({
             {/* A prior rejection is advisory and can coexist with the current review state. */}
             {relation.changedSinceRejection ? (
               <Badge variant="outline">
-                {t(`${LEGAL_RELATION_I18N_ROOT}.changedSinceRejection`)}
+                {t(`${LEGAL_RELATION_I18N_ROOT}changedSinceRejection`)}
               </Badge>
             ) : null}
             {relation.effectiveDate ? (
               <span className="text-xs text-muted-foreground">
                 {formatAppMessage(
-                  `${LEGAL_RELATION_I18N_ROOT}.effectiveDateLabel` as MessageKey,
+                  `${LEGAL_RELATION_I18N_ROOT}effectiveDateLabel` as MessageKey,
                   { date: relation.effectiveDate },
                 )}
               </span>
@@ -83,7 +83,7 @@ export function LegalRelationList({
           <dl className="grid gap-1 sm:grid-cols-2">
             <div>
               <dt className="text-xs text-muted-foreground">
-                {t(`${LEGAL_RELATION_I18N_ROOT}.fromLabel`)}
+                {t(`${LEGAL_RELATION_I18N_ROOT}fromLabel`)}
               </dt>
               <dd className="font-mono text-xs break-all">
                 {relation.fromDocumentId} {relation.fromLocator ?? ""}
@@ -91,18 +91,18 @@ export function LegalRelationList({
             </div>
             <div>
               <dt className="text-xs text-muted-foreground">
-                {t(`${LEGAL_RELATION_I18N_ROOT}.toLabel`)}
+                {t(`${LEGAL_RELATION_I18N_ROOT}toLabel`)}
               </dt>
               <dd className="font-mono text-xs break-all">
                 {relation.toDocumentId
                   ? `${relation.toDocumentId} ${relation.toLocator ?? ""}`
-                  : `${t(`${LEGAL_RELATION_I18N_ROOT}.unresolvedTarget`)}: ${relation.targetText}`}
+                  : `${t(`${LEGAL_RELATION_I18N_ROOT}unresolvedTarget`)}: ${relation.targetText}`}
               </dd>
             </div>
           </dl>
           <p>
             <span className="text-xs text-muted-foreground">
-              {t(`${LEGAL_RELATION_I18N_ROOT}.evidenceLabel`)}:{" "}
+              {t(`${LEGAL_RELATION_I18N_ROOT}evidenceLabel`)}:{" "}
             </span>
             {relation.evidenceText}
           </p>

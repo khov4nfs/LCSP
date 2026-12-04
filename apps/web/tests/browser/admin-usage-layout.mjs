@@ -96,18 +96,68 @@ try {
           ),
         ),
       );
-      const filters = page.locator("details").first();
-      await expect(filters).not.toHaveAttribute("open", "");
-      await filters.locator("summary").click();
-      await expect(filters.locator("input").first()).toBeVisible();
+      const filterButton = page.getByRole("button", { name: "Bộ lọc", exact: true });
+      await expect(filterButton).toBeVisible();
+      const before = await page.getByRole("tab", { name: "Tổng quan", exact: true }).boundingBox();
+      await filterButton.click();
+      const filters = page.getByRole("dialog", { name: "Bộ lọc", exact: true });
+      await expect(filters).toBeVisible();
+      await expect(filters.locator("input").first()).toBeFocused();
+      await expect(filters.getByLabel("Email người dùng", { exact: true })).toHaveAttribute("type", "email");
+      await expect(filters.locator('[name="userId"], [name="runId"]')).toHaveCount(0);
+      await expect(filters.getByLabel("Assessment", { exact: true }).locator('option[value="assessment-a"]')).toHaveText("Demo assessment");
+      const during = await page.locator('[role="tab"]').first().boundingBox();
+      assert.ok(Math.abs(before.y - during.y) <= 1, "Opening filters must not shift chart tabs");
+      const requestCount = await page.evaluate(() => window.__usageRequests.length);
+      await filters.locator('[name="model"]').fill("unsaved-filter-draft");
+      await checkVisibleTextContrast(page, '[role="dialog"]');
+      await page.keyboard.press("Escape");
+      await expect(filters).toHaveCount(0);
+      await expect(filterButton).toBeFocused();
+      const after = await page.getByRole("tab", { name: "Tổng quan", exact: true }).boundingBox();
+      assert.ok(Math.abs(before.y - after.y) <= 1, "Filter modal must not shift the dashboard");
+      assert.equal(await page.evaluate(() => window.__usageRequests.length), requestCount, "Cancel must not apply draft filters");
+      await filterButton.click();
+      await expect(filters.locator('[name="model"]')).not.toHaveValue("unsaved-filter-draft");
       await filters.getByRole("button", { name: /Áp dụng/ }).click();
-      await filters.locator("summary").click();
-      const buckets = page.locator(
-        '[data-component="AdminUsageMetrics"] details',
-      );
-      await buckets.locator("summary").click();
-      await expect(buckets.locator("dl")).toBeVisible();
-      await buckets.locator("summary").click();
+      await expect(filters).toHaveCount(0);
+      await expect(filterButton).toBeFocused();
+      // Charts operate on full-period aggregates; only the active tab occupies vertical space.
+      await expect(page.getByRole("tab", { name: "Tổng quan", exact: true })).toBeVisible();
+      await page.getByRole("tab", { name: "Tổng quan", exact: true }).click();
+      await expect(page.getByTestId("usage-trend")).toBeVisible();
+      const overview = page.getByRole("tabpanel", { name: "Tổng quan", exact: true });
+      await expect(overview.getByRole("heading", { name: "Model sử dụng nhiều nhất", exact: true })).toHaveCount(0);
+      if (width >= 1024) {
+        const trend = await overview.getByTestId("usage-trend").boundingBox();
+        const users = await overview.getByRole("heading", { name: "Người dùng sử dụng nhiều nhất", exact: true }).locator("..").boundingBox();
+        assert.ok(Math.abs(trend.y - users.y) <= 1, "Token trend and top users must share one desktop row");
+      }
+
+      await page.getByRole("button", { name: "Credits đã dùng", exact: true }).click();
+      await page.getByRole("button", { name: "Tổng token", exact: true }).click();
+      await page.getByRole("tab", { name: "Người dùng", exact: true }).click();
+      await expect(page.getByRole("table", { name: "Người dùng sử dụng nhiều nhất", exact: true })).toBeVisible();
+      await page.getByRole("tabpanel", { name: "Người dùng", exact: true }).getByRole("button", { name: /qa-1@example.com:/ }).first().click();
+      await expect(page.getByRole("tab", { name: "Lịch sử", exact: true })).toHaveAttribute("aria-selected", "true");
+      assert.ok(await page.evaluate(() => window.__usageRequests.some((url) => url.includes("userEmail=qa-1%40example.com"))));
+      await filterButton.click();
+      await expect(filters.getByLabel("Email người dùng", { exact: true })).toHaveValue("qa-1@example.com");
+      await page.keyboard.press("Escape");
+      await page.getByRole("button", { name: "Bỏ bộ lọc phạm vi", exact: true }).click();
+      await page.getByRole("tab", { name: "Model", exact: true }).click();
+      await page.getByLabel("Phân bổ theo", { exact: true }).selectOption("PROVIDER");
+      await expect(page.getByRole("table", { name: "Mức sử dụng theo provider", exact: true })).toBeVisible();
+      await page.getByLabel("Phân bổ theo", { exact: true }).selectOption("FEATURE");
+      await expect(page.getByRole("table", { name: "Mức sử dụng theo tính năng", exact: true })).toBeVisible();
+      await page.getByRole("tab", { name: "Tổng quan", exact: true }).click();
+      await page.getByLabel("Nhóm thời gian", { exact: true }).selectOption("MONTH");
+      await page.getByRole("button", { name: "Credits đã dùng", exact: true }).click();
+      await expect(page.getByRole("heading", { name: "Credits sử dụng theo thời gian", exact: true })).toBeVisible();
+      await page.getByRole("button", { name: "Tổng token", exact: true }).click();
+      await page.getByRole("tab", { name: "Lịch sử", exact: true }).click();
+      await page.getByLabel("Assessment", { exact: true }).selectOption("assessment-a");
+      assert.ok(await page.evaluate(()=>window.__usageRequests.some(url=>url.includes("assessmentId=assessment-a"))));
       const inspect = page
         .getByRole("button", { name: /Chi tiết lượt gọi/ })
         .first();
@@ -115,6 +165,8 @@ try {
       await expect(inspect.locator("svg")).toHaveCount(1);
       await inspect.click();
       await expect(page.getByRole("dialog")).toBeVisible();
+      await expect(page.getByRole("dialog").getByText("Suy luận từ ngữ cảnh thực thi", { exact: true })).toBeVisible();
+      await expect(page.getByRole("dialog").getByText("Khôi phục từ sự kiện runtime", { exact: true })).toBeVisible();
       await page.keyboard.press("Escape");
       await expect(page.getByRole("dialog")).toHaveCount(0);
       await page.screenshot({
@@ -125,8 +177,32 @@ try {
     assert.deepEqual(errors, []);
     await page.close();
     console.log(
-      `Chrome ${width}: usage filters, token disclosure, detail dialog, light/dark and overflow PASS`,
+      `Chrome ${width}: usage charts, four tabs, user drilldown, detail dialog, light/dark and overflow PASS`,
     );
+  }
+  {
+    const page=await browser.newPage({viewport:{width:390,height:1000}});
+    await page.goto(`http://127.0.0.1:${server.address().port}/?alerts=1`);
+    await expect(page.getByRole("status").filter({hasText:"Cảnh báo sử dụng hôm nay"})).toBeVisible();
+    await expect(page.getByText(/Đã đạt ngưỡng ngân sách credits:/)).toBeVisible();
+    await checkVisibleTextContrast(page);
+    await page.close();
+    console.log("Chrome: daily credit/error warning display PASS");
+  }
+  for(const width of [1440,320]) {
+    const page=await browser.newPage({viewport:{width,height:1000}});
+    const errors=[];page.on("pageerror",error=>errors.push(error.message));
+    await page.goto(`http://127.0.0.1:${server.address().port}/?settings=1`);
+    await page.getByRole("heading",{name:"Cài đặt cảnh báo sử dụng",exact:true}).waitFor();
+    await page.getByRole("checkbox",{name:"Bật cảnh báo trên dashboard"}).check();
+    await page.getByLabel("Ngân sách credits mỗi ngày",{exact:true}).fill("1.25");
+    await page.getByRole("button",{name:"Lưu cài đặt cảnh báo",exact:true}).click();
+    await expect(page.getByRole("status")).toHaveText("Đã lưu cài đặt cảnh báo");
+    assert.equal(await page.evaluate(()=>window.__usageSettingsWrites[0].dailyCreditLimit),"1.25");
+    await checkVisibleTextContrast(page);
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+    assert.deepEqual(errors,[]);await page.close();
+    console.log(`Chrome ${width}: shared warning policy form/save PASS`);
   }
 } finally {
   await browser?.close();

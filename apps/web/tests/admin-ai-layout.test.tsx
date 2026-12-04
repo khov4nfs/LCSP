@@ -59,6 +59,9 @@ test("AI settings separates connection, model and role editing without exposing 
     html.indexOf('data-testid="ai-save-bar"') < html.indexOf('role="tablist"'),
     "Save must be discoverable above the editable tasks, not only after a long model form",
   );
+  // Every editable connection must offer a nearby save action, without scrolling back to the page header.
+  const firstConnection = html.match(/<fieldset[\s\S]*?<\/fieldset>/)?.[0] ?? "";
+  assert.match(firstConnection, /Save configuration/);
   assert.ok(html.includes('type="password"'));
   assert.ok(!html.includes('value="replacement-test-secret"'));
 });

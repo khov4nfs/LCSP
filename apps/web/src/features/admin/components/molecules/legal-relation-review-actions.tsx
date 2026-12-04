@@ -43,7 +43,7 @@ export function LegalRelationReviewActions({
           disabled={pending}
           onClick={() => onReview(LEGAL_RELATION_REVIEW_STATES.CONFIRMED)}
         >
-          {t(`${LEGAL_RELATION_I18N_ROOT}.confirm`)}
+          {t(`${LEGAL_RELATION_I18N_ROOT}confirm`)}
         </Button>
       ) : null}
       {reviewState !== LEGAL_RELATION_REVIEW_STATES.REJECTED ? (
@@ -53,7 +53,7 @@ export function LegalRelationReviewActions({
           disabled={pending}
           onClick={() => onReview(LEGAL_RELATION_REVIEW_STATES.REJECTED)}
         >
-          {t(`${LEGAL_RELATION_I18N_ROOT}.reject`)}
+          {t(`${LEGAL_RELATION_I18N_ROOT}reject`)}
         </Button>
       ) : null}
     </div>

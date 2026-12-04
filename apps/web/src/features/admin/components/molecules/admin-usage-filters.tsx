@@ -9,35 +9,67 @@ import { FilterIcon } from "lucide-react";
 import { resolveAppMessage } from "@/lib/i18n";
 import {
   adminUsageFiltersSchema,
+  toUsageFilterDefaults,
   type AdminUsageFilters,
 } from "../../schemas/admin-usage.schema";
-import {
-  DEFAULT_USAGE_FILTERS,
-  USAGE_FILTER_FIELDS,
-} from "../../config/admin-usage.config";
+import { USAGE_FILTER_FIELDS } from "../../config/admin-usage.config";
 import type { UsageFiltersProps } from "../../types/admin-usage.types";
-export function AdminUsageFiltersForm({ onApply }: UsageFiltersProps) {
+export function AdminUsageFiltersForm({
+  onApply,
+  query,
+  assessments = [],
+  emails = [],
+}: UsageFiltersProps) {
   const form = useForm<AdminUsageFilters>({
     resolver: zodResolver(adminUsageFiltersSchema),
-    defaultValues: DEFAULT_USAGE_FILTERS,
+    defaultValues: toUsageFilterDefaults(query),
   });
   const m = (key: string) =>
     resolveAppMessage(`pages.admin.usage.${key}` as MessageKey);
   return (
     <form
       onSubmit={form.handleSubmit(onApply)}
-      className="grid gap-3 sm:grid-cols-3 lg:grid-cols-5"
+      className="grid gap-3 sm:grid-cols-2"
     >
       {USAGE_FILTER_FIELDS.map((field) => (
         <label key={field} className="space-y-1 text-sm">
           <span>{m(field)}</span>
-          <Input
-            className="min-h-11 sm:min-h-10"
-            type={field === "from" || field === "to" ? "date" : "text"}
-            {...form.register(field)}
-          />
+          {field === "assessmentId" ? (
+            <select
+              aria-label={m(field)}
+              className="min-h-11 w-full rounded-md border border-input bg-background px-3 sm:min-h-10"
+              {...form.register(field)}
+            >
+              <option value="">{m("allAssessments")}</option>
+              {assessments
+                .filter((item) => item.key !== "UNKNOWN")
+                .map((item) => (
+                  <option key={item.key} value={item.key}>
+                    {item.label ?? m("assessmentUnavailable")}
+                  </option>
+                ))}
+            </select>
+          ) : (
+            <Input
+              className="min-h-11 sm:min-h-10"
+              type={
+                field === "from" || field === "to"
+                  ? "date"
+                  : field === "userEmail"
+                    ? "email"
+                    : "text"
+              }
+              list={field === "userEmail" ? "usage-user-emails" : undefined}
+              {...form.register(field)}
+            />
+          )}
         </label>
       ))}
+      <datalist id="usage-user-emails">
+        {emails.map((email) => (
+          <option key={email} value={email} />
+        ))}
+      </datalist>
       <label className="space-y-1 text-sm">
         <span>{m("status")}</span>
         <select
@@ -61,7 +93,7 @@ export function AdminUsageFiltersForm({ onApply }: UsageFiltersProps) {
         {m("apply")}
       </Button>
       {Object.keys(form.formState.errors).length ? (
-        <p role="alert" className="text-sm text-destructive sm:col-span-3">
+        <p role="alert" className="text-sm text-destructive sm:col-span-2">
           {m("invalidFilters")}
         </p>
       ) : null}

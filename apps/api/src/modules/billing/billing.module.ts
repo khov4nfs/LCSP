@@ -1,3 +1,4 @@
+import { UsageAlertSettingsService } from "./application/shared/usage-alert-settings.service.js";
 import { CreateModelTariffSnapshotHandler } from "./application/commands/create-model-tariff-snapshot/create-model-tariff-snapshot.handler.js";
 import { Module } from "@nestjs/common";
 import { CqrsModule } from "@nestjs/cqrs";
@@ -107,6 +108,7 @@ import { RunSafetyBudgetService } from "./application/shared/run-safety-budget.s
     RunSafetyBudgetService,
     GetAdminUsageHandler,
     UsageAnalyticsReader,
+    UsageAlertSettingsService,
     GetCustomerUsageHandler,
     PrismaBillingTransaction,
     {

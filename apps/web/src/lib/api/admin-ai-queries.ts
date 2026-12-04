@@ -262,3 +262,52 @@ export function useCheckAdminAiModel() {
     },
   });
 }
+
+/**
+ * Business purpose: Check unsaved connection credentials without persisting configuration.
+ * Business rules:
+ * - Secret mutation variables are cleared on success and failure; no automatic retries.
+ * Execution flow: 1. Submit the draft through BFF. 2. Parse the safe check result.
+ * Failure cases:
+ * - Validation, authentication and network failures reject the check.
+ * Side effects:
+ * - Calls the provider authentication endpoint through API; never saves settings.
+ */
+export function useCheckAdminAiConnectionDraft() {
+  const mutation = useMutation({
+    gcTime: 0,
+    retry: false,
+    /**
+     * Business purpose: Check draft credentials and discard secret request state.
+     * Business rules:
+     * - No persistence or retries; only safe connection status is returned.
+     * Execution flow: 1. Await the connection check. 2. Return safe status and clear transient state.
+     * Failure cases:
+     * - Authentication and network errors propagate to the form.
+     * Side effects:
+     * - Performs an explicit authenticated check without saving configuration.
+     */
+    mutationFn: async (input: import("@lcsp/contracts/shared").AiConnectionCheckRequest) => {
+      // Keep secret transport in the shared authenticated client; only safe status leaves the API.
+      const response = await apiRequest("/api/admin/ai-configuration/connections/check", {
+        method: "POST", body: JSON.stringify(input),
+      });
+      if (!response.ok) throw new Error(SHARED_ERROR_CODES.validationFailed);
+      return aiConnectionCheckSchema.parse(response.payload);
+    },
+  });
+  return { ...mutation,
+    /**
+     * Business purpose: Check draft credentials and discard secret request state.
+     * Business rules:
+     * - No persistence or retries; only safe connection status is returned.
+     * Execution flow: 1. Await the connection check. 2. Return safe status and clear transient state.
+     * Failure cases:
+     * - Authentication and network errors propagate to the form.
+     * Side effects:
+     * - Performs an explicit authenticated check without saving configuration.
+     */
+mutateAsync: async (input: import("@lcsp/contracts/shared").AiConnectionCheckRequest) => {
+    try { return await mutation.mutateAsync(input); } finally { mutation.reset(); }
+  } };
+}

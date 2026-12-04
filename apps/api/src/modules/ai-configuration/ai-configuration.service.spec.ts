@@ -25,6 +25,18 @@ const modelProbe = jest.fn((input: unknown) => {
 jest.unstable_mockModule("./ai-model-probe.js", () => ({
   probeAiModel: modelProbe,
 }));
+const connectionRequest = jest.fn(
+  (
+    _url: unknown,
+    _options: unknown,
+    callback: (response: { statusCode: number; destroy: () => void }) => void,
+  ) => ({
+    setTimeout: jest.fn(),
+    on: jest.fn(),
+    end: () => callback({ statusCode: 200, destroy: jest.fn() }),
+  }),
+);
+jest.unstable_mockModule("node:https", () => ({ request: connectionRequest }));
 const { AiConfigurationService } =
   await import("./ai-configuration.service.js");
 const input = {
@@ -55,6 +67,37 @@ const input = {
 };
 
 describe("Admin AI configuration", () => {
+  it("checks unsaved connection credentials without persisting or echoing them", async () => {
+    const repo = {
+      read: jest.fn(() => Promise.resolve(null)),
+      save: jest.fn(),
+    };
+    const service = new AiConfigurationService(
+      repo as unknown as AiConfigurationRepository,
+      new ConfigService(),
+    );
+    const { id, protocol, baseUrl, apiKey } = input.connections[0];
+    connectionRequest.mockClear();
+    const result = await service.checkConnectionDraft(
+      { id, protocol, baseUrl, apiKey },
+      "draft-check",
+    );
+    expect(result).toEqual({ connected: true, status: 200 });
+    expect(repo.save).not.toHaveBeenCalled();
+    expect(JSON.stringify(result)).not.toContain(apiKey);
+    expect(service.view().version).toBe(0);
+    expect(connectionRequest).toHaveBeenCalledWith(
+      expect.any(URL),
+      expect.objectContaining({
+        headers: expect.objectContaining({
+          "x-api-key": apiKey,
+          "x-correlation-id": "draft-check",
+        }),
+      }),
+      expect.any(Function),
+    );
+  });
+
   it("probes only an enabled saved model with its decrypted saved key", async () => {
     let row: AiConfigurationRow | null = null;
     const repo = {
