@@ -13,6 +13,8 @@ import type { Response } from "express";
 import { AUTH_USER_ROLES } from "@lcsp/contracts/auth";
 import {
   aiConfigurationWriteSchema,
+  aiConnectionCheckRequestSchema,
+  type AiConnectionCheckRequest,
   SHARED_ERROR_CODES,
   type AiConfigurationWrite,
 } from "@lcsp/contracts/shared";
@@ -56,6 +58,36 @@ export class AiConfigurationController {
   get() {
     return resultEnvelope(this.service.view());
   }
+  /**
+   * Business purpose: Let Admin test draft endpoint/key values without saving system configuration.
+   * Business rules:
+   * - Class-level Admin RBAC and strict connection-only validation apply; credentials never enter the response.
+   * Execution flow: 1. Validate the draft. 2. Delegate the read-only check. 3. Return safe status.
+   * Failure cases:
+   * - Invalid input, unauthorized callers and invalid targets retain the standard problem envelope.
+   * Side effects:
+   * - One provider models-list request; no persistence or model generation.
+   */
+  @Post("connections/check")
+  async checkDraft(
+    @Body(
+      new ZodValidationPipe(
+        aiConnectionCheckRequestSchema,
+        SHARED_ERROR_CODES.validationFailed,
+      ),
+    )
+    body: AiConnectionCheckRequest,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    // A draft diagnostic is separate from PUT and cannot mutate the running configuration.
+    return resultEnvelope(
+      await this.service.checkConnectionDraft(
+        body,
+        req.correlationId ?? "ai-draft-check",
+      ),
+    );
+  }
+
   /**
    * Business purpose: Let Admin verify a saved provider connection without spending model tokens.
    * Business rules:

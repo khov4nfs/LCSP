@@ -3901,9 +3901,79 @@ export type PagesMessages = {
   admin: {
     actions: { saving: string; checking: string; copied: string; copyFailed: string; unsaved: string; refreshing: string; refreshed: string; savedCheckHint: string; usageFilters: string; tokenDetails: string; referenceCostHint: string; resetFilters: string; };
     usage: {
+      featureAssessment: string;
+      featurePreparation: string;
+      featureSummary: string;
+      featureTransform: string;
+      featureSynthesis: string;
+      featureSourceReader: string;
+      featureAgent: string;
+      RECORDED: string;
+      RUNTIME_EVENT: string;
+      CONTEXT_INFERRED: string;
+      inferredFeatureInvocations: string;
+      recoveredLatencyInvocations: string;
+
+      userEmail: string;
+      assessmentUnavailable: string;
+      userUnavailable: string;
+
+      averageDurationMs: string;
+      p95DurationMs: string;
+      errorRate: string;
+      durationMs: string;
+      operationType: string;
+      minDurationMs: string;
+      maxDurationMs: string;
+      topProviders: string;
+      topFeatures: string;
+      FEATURE: string;
+      groupBy: string;
+      allAssessments: string;
+      trendCredits: string;
+      timeGrain: string;
+      monthly: string;
+      automaticGrain: string;
+      invalidAlertSettings: string;
+      alertSettings: string;
+      backToUsage: string;
+      alertsEnabled: string;
+      dailyTokenLimit: string;
+      dailyCreditLimit: string;
+      warningPercent: string;
+      errorRateLimit: string;
+      minimumRequests: string;
+      alertPolicyHint: string;
+      saveAlerts: string;
+      alertsSaved: string;
+      alertsSaveFailed: string;
+      alertsUnavailable: string;
+      alertsTitle: string;
+      alertTOKENS: string;
+      alertCREDITS: string;
+      alertERRORS: string;
+
+      taboverview: string;
+      tabusers: string;
+      tabmodels: string;
+      tabhistory: string;
+      trend: string;
+      topUsers: string;
+      topModels: string;
+      period1: string;
+      period7: string;
+      period30: string;
+      clearScope: string;
+      platform: string;
+      needsAttention: string;
+      missingTokens: string;
+
       title: string;
       description: string;
       overview: string;
+      creditsUsed: string;
+      notSettled: string;
+      technicalDetails: string;
       estimatedCost: string;
       knownSubtotal: string;
       incomplete: string;
@@ -4415,6 +4485,7 @@ export type PagesMessages = {
       settingsUi: { connectionsHint: string; modelsHint: string; identifier: string; newConnection: string; newModel: string; inheritDefault: string; saveHint: string; loadError: string; loadErrorHint: string; roleLabels: { root: string; assessmentRoot: string; repositoryResearcher: string; ruleSetPreparation: string; responseTransform: string; claimAuthor: string; }; };
       applyNow: string;
       check: string;
+      draftCheckHint: string;
       checkOk: string;
       checkFailed: string;
       title: string;

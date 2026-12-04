@@ -52,69 +52,18 @@
       }
     },
     "knownEstimatedCostUsd": "0.001",
-    "estimatedCostUsd": null
+    "estimatedCostUsd": null,
+    "debitedMicrocredits": "123456789",
+    "missingSettlementInvocations": 1,
+    "averageDurationMs": 1200.5,
+    "p95DurationMs": 3200,
+    "inferredFeatureInvocations": 1,
+    "recoveredLatencyInvocations": 1
   },
   "breakdowns": [
     {
       "dimension": "PROVIDER",
       "key": "provider-a",
-      "summary": {
-        "calls": 2,
-        "successfulResponses": 1,
-        "failedAttempts": 1,
-        "unresolvedAttempts": 0,
-        "usageUnknownInvocations": 1,
-        "unpricedInvocations": 1,
-        "incompleteCostInvocations": 1,
-        "tokens": {
-          "inputTokens": {
-            "known": "0",
-            "unknownInvocations": 2
-          },
-          "inputTokensIncludingCache": {
-            "known": "0",
-            "unknownInvocations": 2
-          },
-          "cachedInputTokens": {
-            "known": "0",
-            "unknownInvocations": 2
-          },
-          "cacheWriteTokens": {
-            "known": "0",
-            "unknownInvocations": 2
-          },
-          "cacheWrite5mTokens": {
-            "known": "0",
-            "unknownInvocations": 2
-          },
-          "cacheWrite1hTokens": {
-            "known": "0",
-            "unknownInvocations": 2
-          },
-          "outputTokens": {
-            "known": "0",
-            "unknownInvocations": 2
-          },
-          "visibleOutputTokens": {
-            "known": "0",
-            "unknownInvocations": 2
-          },
-          "reasoningTokens": {
-            "known": "0",
-            "unknownInvocations": 2
-          },
-          "totalTokens": {
-            "known": "9007199254740993",
-            "unknownInvocations": 1
-          }
-        },
-        "knownEstimatedCostUsd": "0.001",
-        "estimatedCostUsd": null
-      }
-    },
-    {
-      "dimension": "MODEL",
-      "key": "model-a",
       "summary": {
         "calls": 2,
         "successfulResponses": 1,
@@ -225,6 +174,916 @@
         "knownEstimatedCostUsd": "0.001",
         "estimatedCostUsd": null
       }
+    },
+    {
+      "dimension": "USER",
+      "key": "reviewer-a",
+      "label": "qa-1@example.com",
+      "summary": {
+        "calls": 2,
+        "successfulResponses": 1,
+        "failedAttempts": 1,
+        "unresolvedAttempts": 0,
+        "usageUnknownInvocations": 1,
+        "unpricedInvocations": 1,
+        "incompleteCostInvocations": 1,
+        "tokens": {
+          "inputTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "inputTokensIncludingCache": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "cachedInputTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "cacheWriteTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "cacheWrite5mTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "cacheWrite1hTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "outputTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "visibleOutputTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "reasoningTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "totalTokens": {
+            "known": "500000",
+            "unknownInvocations": 1
+          }
+        },
+        "knownEstimatedCostUsd": "0.001",
+        "estimatedCostUsd": null,
+        "debitedMicrocredits": "123456789",
+        "missingSettlementInvocations": 1
+      }
+    },
+    {
+      "dimension": "USER",
+      "key": "reviewer-b",
+      "label": "qa-2@example.com",
+      "summary": {
+        "calls": 2,
+        "successfulResponses": 1,
+        "failedAttempts": 1,
+        "unresolvedAttempts": 0,
+        "usageUnknownInvocations": 1,
+        "unpricedInvocations": 1,
+        "incompleteCostInvocations": 1,
+        "tokens": {
+          "inputTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "inputTokensIncludingCache": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "cachedInputTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "cacheWriteTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "cacheWrite5mTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "cacheWrite1hTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "outputTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "visibleOutputTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "reasoningTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "totalTokens": {
+            "known": "250000",
+            "unknownInvocations": 1
+          }
+        },
+        "knownEstimatedCostUsd": "0.001",
+        "estimatedCostUsd": null,
+        "debitedMicrocredits": "61728394",
+        "missingSettlementInvocations": 1
+      }
+    },
+    {
+      "dimension": "USER",
+      "key": "reviewer-c",
+      "label": "qa-3@example.com",
+      "summary": {
+        "calls": 2,
+        "successfulResponses": 1,
+        "failedAttempts": 1,
+        "unresolvedAttempts": 0,
+        "usageUnknownInvocations": 1,
+        "unpricedInvocations": 1,
+        "incompleteCostInvocations": 1,
+        "tokens": {
+          "inputTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "inputTokensIncludingCache": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "cachedInputTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "cacheWriteTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "cacheWrite5mTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "cacheWrite1hTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "outputTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "visibleOutputTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "reasoningTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "totalTokens": {
+            "known": "166666",
+            "unknownInvocations": 1
+          }
+        },
+        "knownEstimatedCostUsd": "0.001",
+        "estimatedCostUsd": null,
+        "debitedMicrocredits": "41152263",
+        "missingSettlementInvocations": 1
+      }
+    },
+    {
+      "dimension": "MODEL",
+      "key": "gemini-1.5-pro",
+      "label": null,
+      "summary": {
+        "calls": 2,
+        "successfulResponses": 1,
+        "failedAttempts": 1,
+        "unresolvedAttempts": 0,
+        "usageUnknownInvocations": 1,
+        "unpricedInvocations": 1,
+        "incompleteCostInvocations": 1,
+        "tokens": {
+          "inputTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "inputTokensIncludingCache": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "cachedInputTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "cacheWriteTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "cacheWrite5mTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "cacheWrite1hTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "outputTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "visibleOutputTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "reasoningTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "totalTokens": {
+            "known": "500000",
+            "unknownInvocations": 1
+          }
+        },
+        "knownEstimatedCostUsd": "0.001",
+        "estimatedCostUsd": null,
+        "debitedMicrocredits": "123456789",
+        "missingSettlementInvocations": 1
+      }
+    },
+    {
+      "dimension": "MODEL",
+      "key": "claude-3-7-sonnet",
+      "label": null,
+      "summary": {
+        "calls": 2,
+        "successfulResponses": 1,
+        "failedAttempts": 1,
+        "unresolvedAttempts": 0,
+        "usageUnknownInvocations": 1,
+        "unpricedInvocations": 1,
+        "incompleteCostInvocations": 1,
+        "tokens": {
+          "inputTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "inputTokensIncludingCache": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "cachedInputTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "cacheWriteTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "cacheWrite5mTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "cacheWrite1hTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "outputTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "visibleOutputTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "reasoningTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "totalTokens": {
+            "known": "250000",
+            "unknownInvocations": 1
+          }
+        },
+        "knownEstimatedCostUsd": "0.001",
+        "estimatedCostUsd": null,
+        "debitedMicrocredits": "61728394",
+        "missingSettlementInvocations": 1
+      }
+    },
+    {
+      "dimension": "DAY",
+      "key": "2026-11-02",
+      "summary": {
+        "calls": 2,
+        "successfulResponses": 1,
+        "failedAttempts": 1,
+        "unresolvedAttempts": 0,
+        "usageUnknownInvocations": 1,
+        "unpricedInvocations": 1,
+        "incompleteCostInvocations": 1,
+        "tokens": {
+          "inputTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "inputTokensIncludingCache": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "cachedInputTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "cacheWriteTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "cacheWrite5mTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "cacheWrite1hTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "outputTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "visibleOutputTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "reasoningTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "totalTokens": {
+            "known": "20000",
+            "unknownInvocations": 0
+          }
+        },
+        "knownEstimatedCostUsd": "0.001",
+        "estimatedCostUsd": null,
+        "debitedMicrocredits": "123456789",
+        "missingSettlementInvocations": 1
+      }
+    },
+    {
+      "dimension": "DAY",
+      "key": "2026-11-06",
+      "summary": {
+        "calls": 2,
+        "successfulResponses": 1,
+        "failedAttempts": 1,
+        "unresolvedAttempts": 0,
+        "usageUnknownInvocations": 1,
+        "unpricedInvocations": 1,
+        "incompleteCostInvocations": 1,
+        "tokens": {
+          "inputTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "inputTokensIncludingCache": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "cachedInputTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "cacheWriteTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "cacheWrite5mTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "cacheWrite1hTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "outputTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "visibleOutputTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "reasoningTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "totalTokens": {
+            "known": "60000",
+            "unknownInvocations": 0
+          }
+        },
+        "knownEstimatedCostUsd": "0.001",
+        "estimatedCostUsd": null,
+        "debitedMicrocredits": "123456789",
+        "missingSettlementInvocations": 1
+      }
+    },
+    {
+      "dimension": "DAY",
+      "key": "2026-11-10",
+      "summary": {
+        "calls": 2,
+        "successfulResponses": 1,
+        "failedAttempts": 1,
+        "unresolvedAttempts": 0,
+        "usageUnknownInvocations": 1,
+        "unpricedInvocations": 1,
+        "incompleteCostInvocations": 1,
+        "tokens": {
+          "inputTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "inputTokensIncludingCache": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "cachedInputTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "cacheWriteTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "cacheWrite5mTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "cacheWrite1hTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "outputTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "visibleOutputTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "reasoningTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "totalTokens": {
+            "known": "100000",
+            "unknownInvocations": 0
+          }
+        },
+        "knownEstimatedCostUsd": "0.001",
+        "estimatedCostUsd": null,
+        "debitedMicrocredits": "123456789",
+        "missingSettlementInvocations": 1
+      }
+    },
+    {
+      "dimension": "DAY",
+      "key": "2026-11-16",
+      "summary": {
+        "calls": 2,
+        "successfulResponses": 1,
+        "failedAttempts": 1,
+        "unresolvedAttempts": 0,
+        "usageUnknownInvocations": 1,
+        "unpricedInvocations": 1,
+        "incompleteCostInvocations": 1,
+        "tokens": {
+          "inputTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "inputTokensIncludingCache": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "cachedInputTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "cacheWriteTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "cacheWrite5mTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "cacheWrite1hTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "outputTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "visibleOutputTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "reasoningTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "totalTokens": {
+            "known": "160000",
+            "unknownInvocations": 0
+          }
+        },
+        "knownEstimatedCostUsd": "0.001",
+        "estimatedCostUsd": null,
+        "debitedMicrocredits": "123456789",
+        "missingSettlementInvocations": 1
+      }
+    },
+    {
+      "dimension": "PROVIDER",
+      "key": "google",
+      "label": null,
+      "summary": {
+        "calls": 2,
+        "successfulResponses": 1,
+        "failedAttempts": 1,
+        "unresolvedAttempts": 0,
+        "usageUnknownInvocations": 1,
+        "unpricedInvocations": 1,
+        "incompleteCostInvocations": 1,
+        "tokens": {
+          "inputTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "inputTokensIncludingCache": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "cachedInputTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "cacheWriteTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "cacheWrite5mTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "cacheWrite1hTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "outputTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "visibleOutputTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "reasoningTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "totalTokens": {
+            "known": "9007199254740993",
+            "unknownInvocations": 1
+          }
+        },
+        "knownEstimatedCostUsd": "0.001",
+        "estimatedCostUsd": null,
+        "debitedMicrocredits": "123456789",
+        "missingSettlementInvocations": 1,
+        "averageDurationMs": 1200.5,
+        "p95DurationMs": 3200
+      }
+    },
+    {
+      "dimension": "PROVIDER",
+      "key": "anthropic",
+      "label": null,
+      "summary": {
+        "calls": 2,
+        "successfulResponses": 1,
+        "failedAttempts": 1,
+        "unresolvedAttempts": 0,
+        "usageUnknownInvocations": 1,
+        "unpricedInvocations": 1,
+        "incompleteCostInvocations": 1,
+        "tokens": {
+          "inputTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "inputTokensIncludingCache": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "cachedInputTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "cacheWriteTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "cacheWrite5mTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "cacheWrite1hTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "outputTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "visibleOutputTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "reasoningTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "totalTokens": {
+            "known": "9007199254740993",
+            "unknownInvocations": 1
+          }
+        },
+        "knownEstimatedCostUsd": "0.001",
+        "estimatedCostUsd": null,
+        "debitedMicrocredits": "123456789",
+        "missingSettlementInvocations": 1,
+        "averageDurationMs": 1200.5,
+        "p95DurationMs": 3200
+      }
+    },
+    {
+      "dimension": "FEATURE",
+      "key": "LOCALIZATION",
+      "label": null,
+      "summary": {
+        "calls": 2,
+        "successfulResponses": 1,
+        "failedAttempts": 1,
+        "unresolvedAttempts": 0,
+        "usageUnknownInvocations": 1,
+        "unpricedInvocations": 1,
+        "incompleteCostInvocations": 1,
+        "tokens": {
+          "inputTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "inputTokensIncludingCache": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "cachedInputTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "cacheWriteTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "cacheWrite5mTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "cacheWrite1hTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "outputTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "visibleOutputTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "reasoningTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "totalTokens": {
+            "known": "9007199254740993",
+            "unknownInvocations": 1
+          }
+        },
+        "knownEstimatedCostUsd": "0.001",
+        "estimatedCostUsd": null,
+        "debitedMicrocredits": "123456789",
+        "missingSettlementInvocations": 1,
+        "averageDurationMs": 1200.5,
+        "p95DurationMs": 3200,
+        "inferredFeatureInvocations": 1
+      }
+    },
+    {
+      "dimension": "FEATURE",
+      "key": "ASSESSMENT_ROOT",
+      "label": null,
+      "summary": {
+        "calls": 2,
+        "successfulResponses": 1,
+        "failedAttempts": 1,
+        "unresolvedAttempts": 0,
+        "usageUnknownInvocations": 1,
+        "unpricedInvocations": 1,
+        "incompleteCostInvocations": 1,
+        "tokens": {
+          "inputTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "inputTokensIncludingCache": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "cachedInputTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "cacheWriteTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "cacheWrite5mTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "cacheWrite1hTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "outputTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "visibleOutputTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "reasoningTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "totalTokens": {
+            "known": "9007199254740993",
+            "unknownInvocations": 1
+          }
+        },
+        "knownEstimatedCostUsd": "0.001",
+        "estimatedCostUsd": null,
+        "debitedMicrocredits": "123456789",
+        "missingSettlementInvocations": 1,
+        "averageDurationMs": 1200.5,
+        "p95DurationMs": 3200,
+        "inferredFeatureInvocations": 1
+      }
+    },
+    {
+      "dimension": "ASSESSMENT",
+      "key": "assessment-a",
+      "label": "Demo assessment",
+      "summary": {
+        "calls": 2,
+        "successfulResponses": 1,
+        "failedAttempts": 1,
+        "unresolvedAttempts": 0,
+        "usageUnknownInvocations": 1,
+        "unpricedInvocations": 1,
+        "incompleteCostInvocations": 1,
+        "tokens": {
+          "inputTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "inputTokensIncludingCache": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "cachedInputTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "cacheWriteTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "cacheWrite5mTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "cacheWrite1hTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "outputTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "visibleOutputTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "reasoningTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "totalTokens": {
+            "known": "9007199254740993",
+            "unknownInvocations": 1
+          }
+        },
+        "knownEstimatedCostUsd": "0.001",
+        "estimatedCostUsd": null,
+        "debitedMicrocredits": "123456789",
+        "missingSettlementInvocations": 1,
+        "averageDurationMs": 1200.5,
+        "p95DurationMs": 3200
+      }
+    },
+    {
+      "dimension": "MONTH",
+      "key": "2026-11",
+      "label": null,
+      "summary": {
+        "calls": 2,
+        "successfulResponses": 1,
+        "failedAttempts": 1,
+        "unresolvedAttempts": 0,
+        "usageUnknownInvocations": 1,
+        "unpricedInvocations": 1,
+        "incompleteCostInvocations": 1,
+        "tokens": {
+          "inputTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "inputTokensIncludingCache": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "cachedInputTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "cacheWriteTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "cacheWrite5mTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "cacheWrite1hTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "outputTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "visibleOutputTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "reasoningTokens": {
+            "known": "0",
+            "unknownInvocations": 2
+          },
+          "totalTokens": {
+            "known": "9007199254740993",
+            "unknownInvocations": 1
+          }
+        },
+        "knownEstimatedCostUsd": "0.001",
+        "estimatedCostUsd": null,
+        "debitedMicrocredits": "123456789",
+        "missingSettlementInvocations": 1,
+        "averageDurationMs": 1200.5,
+        "p95DurationMs": 3200
+      }
     }
   ],
   "items": [
@@ -251,7 +1110,15 @@
         "totalTokens": "9007199254740993"
       },
       "referenceCost": null,
-      "occurredAt": "2026-11-18T01:15:00.000Z"
+      "occurredAt": "2026-11-18T01:15:00.000Z",
+      "userId": "reviewer-a",
+      "userLabel": "qa-1@example.com",
+      "durationMs": 1200,
+      "operationType": "ASSESSMENT",
+      "userEmail": "qa-1@example.com",
+      "assessmentName": "Demo assessment",
+      "operationTypeSource": "CONTEXT_INFERRED",
+      "durationSource": "RUNTIME_EVENT"
     },
     {
       "id": "inv-admin-02",
@@ -276,7 +1143,15 @@
         "totalTokens": null
       },
       "referenceCost": null,
-      "occurredAt": "2026-11-18T01:45:00.000Z"
+      "occurredAt": "2026-11-18T01:45:00.000Z",
+      "userId": "reviewer-a",
+      "userLabel": "qa-1@example.com",
+      "durationMs": 1300,
+      "operationType": "SUMMARIZATION",
+      "userEmail": "qa-1@example.com",
+      "assessmentName": "Demo assessment",
+      "operationTypeSource": "RECORDED",
+      "durationSource": "RECORDED"
     }
   ],
   "page": 1,

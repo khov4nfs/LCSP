@@ -2,7 +2,12 @@ import { z } from "zod";
 import {
   adminUsageQuerySchema,
   MODEL_ATTEMPT_STATUSES,
+  type AdminUsageQuery,
 } from "@lcsp/contracts/billing";
+import {
+  DEFAULT_USAGE_FILTERS,
+  USAGE_FILTER_FIELDS,
+} from "../config/admin-usage.config";
 const text = z.string().trim().max(200);
 export const adminUsageFiltersSchema = z
   .object({
@@ -12,8 +17,13 @@ export const adminUsageFiltersSchema = z
     model: text,
     agentRole: text,
     assessmentId: text,
-    runId: text,
-    userId: text,
+    userEmail: z.union([
+      z.string().trim().toLowerCase().pipe(z.email()),
+      z.literal(""),
+    ]),
+    operationType: text,
+    minDurationMs: z.string().regex(/^\d*$/),
+    maxDurationMs: z.string().regex(/^\d*$/),
     attemptStatus: z.union([z.enum(MODEL_ATTEMPT_STATUSES), z.literal("")]),
   })
   .refine((x) => adminUsageQuerySchema.safeParse(toUsageQuery(x)).success);
@@ -48,4 +58,32 @@ export function toUsageQuery(values: Record<string, string>) {
             : v.trim(),
       ]),
   );
+}
+
+/**
+ * Business purpose: Populate a newly opened filter dialog with the currently applied report scope.
+ * Business rules:
+ * - Draft edits stay local until submit; reopening after cancellation restores applied filters rather than stale draft values.
+ * - UTC timestamps map to date inputs and blank filters retain the canonical form shape.
+ * Execution flow: 1. Start with empty form defaults. 2. Copy applied filters. 3. Convert timestamps to UTC date strings.
+ * Failure cases:
+ * - Query values must already pass the shared query schema; undefined query produces empty defaults.
+ * Side effects:
+ * - Pure form initialization without changing query state or issuing requests.
+ */
+export function toUsageFilterDefaults(
+  query?: AdminUsageQuery,
+): AdminUsageFilters {
+  // A dialog remount must not silently discard model/user filters introduced by chart drilldown.
+  const values: AdminUsageFilters = { ...DEFAULT_USAGE_FILTERS };
+  for (const field of USAGE_FILTER_FIELDS) {
+    const value = query?.[field]?.toString();
+    values[field] = value
+      ? field === "from" || field === "to"
+        ? value.slice(0, 10)
+        : value
+      : "";
+  }
+  values.attemptStatus = query?.attemptStatus ?? "";
+  return values;
 }

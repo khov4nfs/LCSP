@@ -290,3 +290,38 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Context / Symptom**: A production test provider returned structured HTTP 402 `quota_exceeded`; the last financial admission stayed IN_FLIGHT and blocked the wallet after 17 valid settlements.
 - **Root Cause**: Worker failure telemetry did not settle the financial admission; the generic FAILED callback deliberately retained all exposure, including an explicit provider refusal before inference.
 - **Resolution & Invariant**: Operator-approved narrow adapter exception: only SDK status-error HTTP 402 with structured `error.type=quota_exceeded` and no usage evidence normalizes to FAILED/402/QUOTA_EXCEEDED. Authenticated capability-bound settlement closes a fresh IN_FLIGHT admission without receipt/debit; fingerprinted replay is stable under the admission lock. Durable refusal evidence recovers lost callbacks without inference. Timeouts, generic 402, mixed token evidence, worker pre-socket claims and previously unknown/reviewed cases remain held. Verify sync/async, ON/SHADOW, concurrent replay, unchanged wallet and next admission. Deploy API before worker; historical ambiguous records still need reconciliation.
+
+### [2026-12-04] [ADMIN/AI-DRAFT-CHECK] Check the entered connection before saving
+- **Context / Symptom**: New connection rows lacked a check action, while the only save action was distant from the edited fields.
+- **Root Cause**: The UI exposed only the saved-ID check endpoint and rendered save only in the form header.
+- **Resolution & Invariant**: Offer inline full-configuration save and explicit draft authentication checks. Never reuse a stored key for a changed destination/protocol; never persist draft checks or retain secrets in mutation cache. Invalidate status on edits and ignore stale responses. Verify unsaved credentials through the real browser before save, plus API checks without repository writes.
+
+### [2026-12-04] [ADMIN/USAGE-SETTLED-CHARGES] Preserve settled debit in Admin usage contracts
+- **Context / Symptom**: Admin usage displayed Unpriced and incomplete USD subtotals despite settlement records existing.
+- **Root Cause**: The screen used the separate official-price reference catalog; the Admin invocation schema omitted debitedMicrocredits already emitted by the reader, so parsing stripped actual settlement amounts.
+- **Resolution & Invariant**: Preserve nullable debitedMicrocredits in the response schema and display exact settled VND using prepaid credit parity. Missing settlement stays missing; zero is a recorded zero debit. Never apply current tariffs retroactively or treat partial reference estimates as billed costs. Verify response parsing and displayed nonzero, missing, and zero charges.
+
+### [2026-12-04] [ADMIN/USAGE-UNFILTERED-SETTLEMENT] Do not require a customer filter for authorized Admin settlement reads
+- **Context / Symptom**: Every Admin usage row displayed Not settled when no user filter was selected.
+- **Root Cause**: Settlement lookup required f.userId, although the authorized Admin report legitimately spans multiple users.
+- **Resolution & Invariant**: Read settlements for the current page's invocation IDs even without a user filter. Preserve admission.userId filtering whenever the Customer report supplies its authenticated owner. Verify nonzero, zero, and absent settlements for both scopes; never substitute zero for absent receipts.
+
+### [2026-12-04] [ADMIN/USAGE-CHART-WINDOW] Aggregate charts before pagination and preserve gaps
+- **Context / Symptom**: Admin needs user/model rankings and token trends without a long invocation table or incomplete page-based totals.
+- **Root Cause**: The invocation page is only twenty observations; using it as a chart source would hide other activity and mis-rank users.
+- **Resolution & Invariant**: Aggregate user/model/UTC hour/day and actual settled credits in PostgreSQL over the whole filtered window. Keep Customer owner filters, separate system activity from user rankings, and preserve missing-token gaps instead of interpolating usage. Sort integer totals with BigInt and round only chart geometry. Verify SQL aggregate parity and page independence read-only; verify all tabs, tooltips and drilldown in Chrome.
+
+### [2026-12-04] [ADMIN/USAGE-WARNINGS] Keep daily warning policy independent from reporting and runtime enforcement
+- **Context / Symptom**: Usage reporting needs latency/feature drilldown and shared daily budget/error warnings without reintroducing hard runtime limits.
+- **Root Cause**: Page-scoped or browser-only warning totals would change with filters and differ between Admins; unknown historical metadata must not be inferred.
+- **Resolution & Invariant**: Use DB UTC clock for daily totals, an isolated versioned JSON settings record, disabled defaults, and explicit Admin writes. A warning never blocks calls, switches models or sends external notifications. Read latency/operation from stored receipt metadata, use the same joined predicates for page rows and aggregates, and preserve missing measurements. Verify exact microcredit thresholds, minimum error sample size, stale-write 409 with the original correlation ID, filter parity and transaction rollback.
+
+### [2026-12-04] [ADMIN/USAGE-IDENTITY-LABELS] Separate readable identities from internal filtering IDs
+- **Context / Symptom**: Admin usage showed an account display name under a User ID heading and required opaque user/run IDs in the filter form.
+- **Root Cause**: Presentation reused persistence field labels and preferred display names without exposing the corresponding email identity.
+- **Resolution & Invariant**: Use normalized, case-insensitive email search and show emails consistently in user rankings, history and request details. Choose assessments by stored names, retain IDs only as option values/technical references, and never invent labels for deleted resources. Email remains an AND predicate alongside authenticated owner scope in both aggregate and page SQL. Verify real PostgreSQL email parity/isolation and browser filter/drilldown behavior.
+
+### [2026-12-04] [USAGE/HISTORICAL-EVIDENCE] Check durable runtime events before assuming historical latency is unavailable
+- **Context / Symptom**: Usage receipts had no durationMs and most operations were generic or missing, although worker completion events already held measured duration_ms.
+- **Root Cause**: Reporting read receipt fields only; durable AssessmentRuntimeEvent agentStreamEvent metadata was not linked into analytics.
+- **Resolution & Invariant**: Recover only terminal MODEL_CALL_COMPLETED measurements matching settlement_invocation_id plus runId and assessmentId. Conflicting valid duplicate durations remain unknown. Prefer recorded specific operations, then specific runtime evidence, then coarse assessment/preparation context with explicit CONTEXT_INFERRED provenance. Use the same expressions for filters, aggregates and detail rows; never rewrite financial receipts or estimate timing from tokens. Verify recovery coverage, metadata provenance, unchanged debit authority and browser badges.

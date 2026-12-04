@@ -11,6 +11,7 @@ import { GET } from "../src/app/api/admin/usage/route.ts";
 import {
   adminUsageFiltersSchema,
   toUsageQuery,
+  toUsageFilterDefaults,
 } from "../src/features/admin/schemas/admin-usage.schema.ts";
 import { DEFAULT_USAGE_FILTERS } from "../src/features/admin/config/admin-usage.config.ts";
 import { ADMIN_NAV_ITEMS, resolveAdminSection } from "../src/features/admin/config/admin-sidebar.config.ts";
@@ -111,4 +112,35 @@ test("usage navigation follows existing Admin role boundary", () => {
   assert.equal(resolveAdminSection("/admin/legal-source-versions/version-1/documents/doc-1")?.href, "/admin/legal-source-versions");
   assert.equal(resolveAdminSection("/admin/compliance-rule-sets/history")?.href, "/admin/legal-source-versions");
   assert.equal(resolveAdminSection("/admin/overview")?.href, "/admin");
+});
+
+test("Admin usage defaults to twenty rows on initial load and filter reset", () => {
+  assert.equal(adminUsageQuerySchema.parse({}).pageSize, 20);
+  assert.equal(adminUsageQuerySchema.parse(toUsageQuery(DEFAULT_USAGE_FILTERS)).pageSize, 20);
+});
+
+test("filter modal initializes from applied scope without mutating the report query", () => {
+  const query = adminUsageQuerySchema.parse({ from: "2026-12-01T10:00:00Z", to: "2026-12-04T10:00:00Z", model: "example-model", userId: "owner", userEmail: "qa-1@example.com", page: 2 });
+  const draft = toUsageFilterDefaults(query);
+  assert.equal(draft.from, "2026-12-01");
+  assert.equal(draft.to, "2026-12-04");
+  assert.equal(draft.model, "example-model");
+  assert.equal(draft.userEmail, "qa-1@example.com");
+  draft.model = "another-model";
+  assert.equal(query.model, "example-model");
+});
+
+test("warning policy BFF rejects unauthenticated reads and writes", async () => {
+  const route = await import("../src/app/api/admin/usage/alert-settings/route.ts");
+  assert.equal((await route.GET(new NextRequest("http://localhost/api/admin/usage/alert-settings"))).status, 401);
+  assert.equal((await route.PUT(new NextRequest("http://localhost/api/admin/usage/alert-settings", { method: "PUT" }))).status, 401);
+});
+
+test("Admin user filters use email rather than exposing opaque user or run IDs", async () => {
+  const { USAGE_FILTER_FIELDS } = await import("../src/features/admin/config/admin-usage.config.ts");
+  const query = adminUsageQuerySchema.parse({ userEmail: "  QA-1@Example.com  " });
+  assert.equal("userEmail" in query ? query.userEmail : undefined, "qa-1@example.com");
+  assert.equal((USAGE_FILTER_FIELDS as readonly string[]).includes("userId"), false);
+  assert.equal((USAGE_FILTER_FIELDS as readonly string[]).includes("runId"), false);
+  assert.equal((USAGE_FILTER_FIELDS as readonly string[]).includes("userEmail"), true);
 });

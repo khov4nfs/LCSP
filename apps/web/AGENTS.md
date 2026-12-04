@@ -122,3 +122,5 @@ export async function requestUpstreamApi(path: string, options: RequestInit) {
 - [ ] For Admin dashboards, render real zero metrics and empty charts as zero/empty; never substitute fixture totals through truthy fallbacks. Match every displayed metric label to its persisted source.
 
 - For Admin provider-key forms, verify key fields and mutation variables clear after successful save; existing keys are never read back, and blank optional agent roles inherit the required default.
+- For usage charts, rank full-period API aggregates rather than paginated invocations; preserve missing-token gaps, exact integer labels, and the date window when drilling into history.
+- In Admin usage, filter users by normalized email and choose assessments by name; keep opaque IDs in technical details only. Verify chart drilldown prepopulates the email filter and missing resources never fall back to a raw ID in business labels.

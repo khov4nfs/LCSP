@@ -6,6 +6,8 @@ import {
   AI_PROTOCOLS,
   AI_RUNTIME_PROVIDER,
   aiConfigurationWriteSchema,
+  aiConnectionCheckRequestSchema,
+  type AiConnectionCheckRequest,
   aiConfigurationViewSchema,
   type AiConfigurationWrite,
   type AiConfigurationView,
@@ -219,6 +221,74 @@ export class AiConfigurationService implements OnModuleInit {
       throw problemException(SHARED_ERROR_CODES.notFound, correlationId, {
         status: 404,
       });
+    return this.probeConnection(connection, correlationId);
+  }
+  /**
+   * Business purpose: Verify an Admin's draft provider connection before saving or activating it.
+   * Business rules:
+   * - Reuse a stored key only for the unchanged connection id, endpoint and protocol; otherwise require an explicit draft key.
+   * Execution flow: 1. Validate the narrow input. 2. Resolve only the matching credential. 3. Run the public HTTPS models check.
+   * Failure cases:
+   * - Invalid fields or missing credentials reject with 422; provider/network failures return safe status only.
+   * Side effects:
+   * - One credentialed models-list request; no database write, inference or runtime configuration change.
+   */
+  async checkConnectionDraft(
+    input: AiConnectionCheckRequest,
+    correlationId: string,
+  ) {
+    const parsed = aiConnectionCheckRequestSchema.safeParse(input);
+    if (!parsed.success)
+      throw problemException(
+        SHARED_ERROR_CODES.validationFailed,
+        correlationId,
+        { status: 422 },
+      );
+    const draft = parsed.data;
+    const stored = this.current
+      ? storedSchema
+          .parse(this.current.data)
+          .connections.find((c) => c.id === draft.id)
+      : undefined;
+    // Never forward an existing secret to a changed destination merely because the browser supplied its old id.
+    const apiKey =
+      draft.apiKey ??
+      (stored &&
+      stored.baseUrl === draft.baseUrl &&
+      stored.protocol === draft.protocol
+        ? decryptAiKey(
+            stored.encryptedKey,
+            stored.id,
+            this.config.get<string>("AI_CONFIGURATION_ENCRYPTION_KEY", ""),
+          )
+        : undefined);
+    if (!apiKey)
+      throw problemException(
+        SHARED_ERROR_CODES.validationFailed,
+        correlationId,
+        { status: 422 },
+      );
+    return this.probeConnection({ ...draft, apiKey }, correlationId);
+  }
+  /**
+   * Business purpose: Check provider authentication consistently for saved and draft connections.
+   * Business rules:
+   * - Only public HTTPS targets are accepted; pin DNS and never follow redirects with credentials.
+   * Execution flow: 1. Resolve the endpoint. 2. GET its native models endpoint. 3. Discard the body and return status.
+   * Failure cases:
+   * - DNS, TLS, timeout and authentication errors produce a safe unsuccessful result.
+   * Side effects:
+   * - One bounded external read; no inference, persistence or secret logging.
+   */
+  private async probeConnection(
+    connection: {
+      baseUrl: string;
+      protocol: AiConnectionCheckRequest["protocol"];
+      apiKey: string;
+    },
+    correlationId: string,
+  ): Promise<{ connected: boolean; status: number | null }> {
+    // Both UI paths share the same SSRF and credential forwarding boundary.
     try {
       const target = await resolvePublicAiEndpoint(connection.baseUrl);
       const path = target.url.pathname.replace(/\/$/, "");

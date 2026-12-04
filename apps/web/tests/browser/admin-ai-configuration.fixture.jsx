@@ -14,6 +14,7 @@ window.__prices = [];
 window.__modelProbes = [];
 let saved = structuredClone(initial);
 const scenario = new URLSearchParams(location.search).get("scenario");
+window.__connectionChecks = [];
 window.fetch = async (url, options) => {
   if (String(url).includes("/models/") && String(url).endsWith("/check")) {
     window.__modelProbes.push(String(url));
@@ -25,8 +26,10 @@ window.fetch = async (url, options) => {
         : responses.modelProbe,
     });
   }
-  if (String(url).endsWith("/check"))
+  if (String(url).endsWith("/check")) {
+    window.__connectionChecks.push(JSON.parse(options.body));
     return Response.json({ ok: true, data: responses.connectionCheck });
+  }
   if (String(url).includes("model-pricing")) {
     if (options?.method === "POST") {
       window.__prices.push(JSON.parse(options.body));

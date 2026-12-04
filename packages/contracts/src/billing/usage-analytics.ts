@@ -9,6 +9,10 @@ export const MODEL_ATTEMPT_STATUSES = {
 export type ModelAttemptStatus =
   (typeof MODEL_ATTEMPT_STATUSES)[keyof typeof MODEL_ATTEMPT_STATUSES];
 
+// Historical enrichment is reported with provenance and never rewrites billing receipts.
+export const USAGE_METADATA_SOURCES = { recorded: "RECORDED", runtime: "RUNTIME_EVENT", inferred: "CONTEXT_INFERRED", unknown: "UNKNOWN" } as const;
+export const USAGE_OPERATION_TYPES = { agentModel: "AGENT_MODEL", unknown: "UNKNOWN", summarization: "SUMMARIZATION", responseTransform: "RESPONSE_TRANSFORM", synthesis: "SYNTHESIS", sourceReader: "SOURCE_READER" } as const;
+export const USAGE_INFERRED_FEATURES = { assessment: "ASSESSMENT", preparation: "RULE_SET_PREPARATION" } as const;
 export const REFERENCE_COST_STATUSES = {
   COMPLETE: "COMPLETE",
   PARTIAL: "PARTIAL",
@@ -20,7 +24,12 @@ export const USAGE_ANALYTICS_DIMENSIONS = {
   MODEL: "MODEL",
   AGENT_ROLE: "AGENT_ROLE",
   WORKFLOW: "WORKFLOW",
+  FEATURE: "FEATURE",
+  ASSESSMENT: "ASSESSMENT",
+  MONTH: "MONTH",
   DAY: "DAY",
+  HOUR: "HOUR",
+  USER: "USER",
   STATUS: "STATUS",
 } as const;
 export const REFERENCE_COST_BASIS = "OFFICIAL_MODEL_PRICING";
@@ -52,14 +61,20 @@ export const adminUsageQuerySchema = z
     assessmentId: text.optional(),
     runId: text.optional(),
     userId: text.optional(),
+    // Admin search accepts normalized email; authenticated Customer owner scope remains a separate AND condition.
+    userEmail: z.string().trim().toLowerCase().pipe(z.email().max(254)).optional(),
     attemptStatus: z.enum(MODEL_ATTEMPT_STATUSES).optional(),
+    operationType: text.optional(),
+    minDurationMs: z.coerce.number().int().nonnegative().optional(),
+    maxDurationMs: z.coerce.number().int().nonnegative().optional(),
     page: z.coerce.number().int().min(1).max(100000).default(1),
-    pageSize: z.coerce.number().int().min(1).max(100).default(25),
+    // Keep the operational usage log readable on initial load and after applying filters.
+    pageSize: z.coerce.number().int().min(1).max(100).default(20),
   })
   .superRefine((x, ctx) => {
     const to = x.to ? Date.parse(x.to) : Date.now();
     const from = x.from ? Date.parse(x.from) : to - 30 * 86400000;
-    if (from > to || to - from > 90 * 86400000)
+    if ((x.minDurationMs !== undefined && x.maxDurationMs !== undefined && x.minDurationMs > x.maxDurationMs) || from > to || to - from > 90 * 86400000)
       ctx.addIssue({
         code: "custom",
         message: "Usage period must be ordered and at most 90 days",
@@ -89,6 +104,13 @@ const metric = z.object({
   unknownInvocations: z.number().int().nonnegative(),
 });
 export const usageAnalyticsSummarySchema = z.object({
+  inferredFeatureInvocations: z.number().int().nonnegative().optional(),
+  recoveredLatencyInvocations: z.number().int().nonnegative().optional(),
+  averageDurationMs: z.number().nonnegative().nullable().optional(),
+  p95DurationMs: z.number().nonnegative().nullable().optional(),
+  // Financial aggregates remain separate from official-price estimates and expose missing settlements explicitly.
+  debitedMicrocredits: count.optional(),
+  missingSettlementInvocations: z.number().int().nonnegative().optional(),
   calls: z.number().int().nonnegative(),
   successfulResponses: z.number().int().nonnegative(),
   failedAttempts: z.number().int().nonnegative(),
@@ -102,6 +124,16 @@ export const usageAnalyticsSummarySchema = z.object({
 });
 export type UsageAnalyticsSummary = z.infer<typeof usageAnalyticsSummarySchema>;
 export const adminUsageInvocationSchema = z.object({
+  durationSource: z.enum(USAGE_METADATA_SOURCES).optional(),
+  operationTypeSource: z.enum(USAGE_METADATA_SOURCES).optional(),
+  userId: z.string().nullable().optional(),
+  userLabel: z.string().nullable().optional(),
+  userEmail: z.string().nullable().optional(),
+  assessmentName: z.string().nullable().optional(),
+  durationMs: z.number().int().nonnegative().nullable().optional(),
+  operationType: z.string().nullable().optional(),
+  // Preserve the settled debit already emitted by the reader; absent settlement is never displayed as zero.
+  debitedMicrocredits: count.nullable().optional(),
   id: z.string(),
   invocationId: z.string(),
   runId: z.string().nullable(),
@@ -123,6 +155,7 @@ export const adminUsageAnalyticsSchema = z.object({
     z.object({
       dimension: z.enum(USAGE_ANALYTICS_DIMENSIONS),
       key: z.string(),
+      label: z.string().nullable().optional(),
       summary: usageAnalyticsSummarySchema,
     }),
   ),
