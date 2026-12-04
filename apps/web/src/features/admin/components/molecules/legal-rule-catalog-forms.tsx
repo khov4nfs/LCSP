@@ -11,7 +11,10 @@ import {
 } from "@/components/ui/select";
 import { ApiRequestError } from "@/lib/api/api-request";
 import { useLegalLibraryVersionsQuery } from "@/lib/api/legal-library-version-queries";
-import { useLegalRuleCommand } from "@/lib/api/legal-rule-catalog-queries";
+import {
+  useLegalRuleCatalogs,
+  useLegalRuleCommand,
+} from "@/lib/api/legal-rule-catalog-queries";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   LEGAL_RULE_CATALOG_ERRORS,
@@ -31,6 +34,7 @@ import type {
   RuleFormValues,
 } from "../../types/legal-rule-catalog.types";
 import { legalLibraryCatalogSourceOptions } from "../../utils/legal-library-version-overview";
+import { suggestCatalogVersionName } from "../../utils/legal-rule-catalog-name";
 import { catalogMessage as t } from "../../utils/legal-rule-catalog-message";
 import { LegalRuleCatalogField } from "./legal-rule-catalog-field";
 
@@ -38,6 +42,7 @@ import { LegalRuleCatalogField } from "./legal-rule-catalog-field";
  * Business purpose: Create an explicit catalog as the first step of the integrated Preparation workflow.
  * Business rules:
  * - Admin names a catalog and pins the source version. The API populates the rules from that version.
+ * - The name is pre-filled with the next free sequential name ("Danh mục 1", "Danh mục 2", ...) until the Admin types their own.
  * Execution flow:
  * 1. Validate the form
  * 2. Submit the chosen source and catalog name together.
@@ -90,13 +95,23 @@ export function LegalRuleCatalogCreateForm({
           shouldValidate: true,
         });
       }
-      if (match && !form.getValues("version")) {
-        form.setValue("version", `${match.versionName}-catalog`, {
-          shouldValidate: true,
-        });
-      }
     }
   }, [availableSources, sourceId, form]);
+
+  // Pre-fill the next free sequential name once the existing names are known; never overwrite a name the Admin typed.
+  const existingCatalogs = useLegalRuleCatalogs();
+  const suggestedName = existingCatalogs.isSuccess
+    ? suggestCatalogVersionName(
+        t("catalogNamePrefix"),
+        existingCatalogs.data.map((catalog) => catalog.version),
+      )
+    : null;
+  const versionTyped = Boolean(form.formState.dirtyFields.version);
+  useEffect(() => {
+    if (suggestedName && !versionTyped) {
+      form.setValue("version", suggestedName, { shouldValidate: true });
+    }
+  }, [suggestedName, versionTyped, form]);
 
   const selectedLegalSourceVersionId = useWatch({
     control: form.control,
@@ -142,13 +157,6 @@ export function LegalRuleCatalogCreateForm({
               form.setValue("legalSourceVersionId", val, {
                 shouldValidate: true,
               });
-              const match = availableSources.find((s) => s.versionId === val);
-              // Use the source's suggested name only until the Admin enters a name of their own.
-              if (match && !form.getFieldState("version").isDirty) {
-                form.setValue("version", `${match.versionName}-catalog`, {
-                  shouldValidate: true,
-                });
-              }
             }}
           >
             <SelectTrigger aria-label={t("sourceSelectLabel")}>
@@ -165,7 +173,7 @@ export function LegalRuleCatalogCreateForm({
             </SelectContent>
           </Select>
         </div>
-        {/* A suggested name can be edited to create another catalog from the same version. */}
+        {/* The suggested sequential name can be edited before creating the catalog. */}
         <LegalRuleCatalogField name="version" label="version" />
         {save.isError ? (
           <Alert variant="destructive">
