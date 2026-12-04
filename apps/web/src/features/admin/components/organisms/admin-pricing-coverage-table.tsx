@@ -1,12 +1,7 @@
 "use client";
-
-import { CheckCircle2Icon, CopyIcon, EyeIcon } from "lucide-react";
 import type { ModelPricingCoverageRow } from "@lcsp/contracts/billing";
 import type { Locale } from "@lcsp/contracts/shared";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import {
   Table,
   TableBody,
@@ -16,55 +11,37 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatLocaleDateTimeWithYear } from "@/lib/date-format";
-import { formatAppMessage, resolveAppMessage } from "@/lib/i18n";
-import { PricingScopeBadge } from "../atoms/pricing-scope-badge";
-import { TOKEN_BUCKET_POLICY_LABEL_KEYS } from "../../config/admin-pricing.config";
-import { formatMicrocreditRate } from "../../utils/admin-pricing-format";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyTitle,
+} from "@/components/ui/empty";
+import { resolveAppMessage } from "@/lib/i18n";
+import {
+  PricingModelIdentity,
+  PricingRate,
+  PricingCoverageState,
+} from "../molecules/admin-pricing-model";
+import { AdminPricingRecordActions } from "../molecules/admin-pricing-record-actions";
+import { PRICING_DETAIL_KINDS } from "../../types/admin-pricing.types";
 
-type AdminPricingCoverageTableProps = {
+type Props = {
   rows: readonly ModelPricingCoverageRow[];
   hasActiveFilters: boolean;
   locale: Locale;
   onResetFilters: () => void;
   onInspect: (row: ModelPricingCoverageRow) => void;
   onCopyId: (id: string) => void;
+  copiedId?: string | null;
 };
 
-function RateCell({
-  microcredits,
-  locale,
-}: {
-  microcredits: string | null;
-  locale: Locale;
-}) {
-  if (microcredits === null) {
-    return (
-      <span className="text-muted-foreground">
-        {resolveAppMessage("pages.admin.pricing.labels.none")}
-      </span>
-    );
-  }
-  const formatted = formatMicrocreditRate(microcredits, locale);
-  return (
-    <div className="space-y-0.5 font-mono tabular-nums">
-      <div className="text-xs font-medium text-foreground">
-        {formatted.microcreditsFormatted}{" "}
-        <span className="text-muted-foreground">
-          {resolveAppMessage("pages.admin.pricing.labels.microcreditsUnit")}
-        </span>
-      </div>
-      <div className="text-xs text-muted-foreground">
-        {formatAppMessage("pages.admin.pricing.labels.creditsPerMillion", {
-          credits: formatted.creditsDecimal,
-        })}
-      </div>
-    </div>
-  );
-}
-
 /**
- * Precedence-ordered effective pricing coverage table (`EXACT_MODEL` -> `PROVIDER_DEFAULT` -> `GLOBAL_DEFAULT` -> gap).
+ * Business purpose: Help Admin compare current model prices and inspect the evidence behind each rate.
+ * Business rules: Only server-resolved coverage is shown; mobile records and desktop rows represent the same model and pinned prices.
+ * Execution flow: 1. Explain the pricing unit. 2. Show a relevant empty state or prices. 3. Open existing inspection/copy actions.
+ * Failure cases: Coverage gaps stay visibly unavailable; filtered-empty state offers reset without fabricating prices.
+ * Side effects: Read-only rendering; explicit actions delegate to the existing inspection and clipboard handlers.
  */
 export function AdminPricingCoverageTable({
   rows,
@@ -73,67 +50,68 @@ export function AdminPricingCoverageTable({
   onResetFilters,
   onInspect,
   onCopyId,
-}: AdminPricingCoverageTableProps) {
-  const none = resolveAppMessage("pages.admin.pricing.labels.none");
-  const openEnded = resolveAppMessage("pages.admin.pricing.labels.openEnded");
-
+  copiedId,
+}: Props) {
+  // The comparison surface emphasizes model plus input/output prices; scope, policy and exact microcredits live in inspection.
   return (
-    <Card className="rounded-lg border border-border bg-card shadow-none">
-      <CardHeader>
-        <CardTitle className="text-base font-semibold">
+    <section
+      className="min-w-0 space-y-4"
+      aria-label={resolveAppMessage(
+        "pages.admin.pricing.sections.coverageTitle",
+      )}
+    >
+      <header className="flex flex-col gap-1 px-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
+        <h2 className="text-base font-semibold text-foreground">
           {resolveAppMessage("pages.admin.pricing.sections.coverageTitle")}
-        </CardTitle>
-        <CardDescription>
-          {resolveAppMessage(
-            "pages.admin.pricing.sections.coverageDescription",
-          )}
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        {rows.length === 0 ? (
-          <Empty
-            className="border border-dashed border-border py-8"
-            data-testid={
-              hasActiveFilters
-                ? "admin-pricing-coverage-filter-empty"
-                : "admin-pricing-coverage-empty"
-            }
-          >
-            <EmptyHeader>
-              <EmptyTitle>
-                {resolveAppMessage(
-                  hasActiveFilters
-                    ? "pages.admin.pricing.emptyStates.filterEmptyTitle"
-                    : "pages.admin.pricing.emptyStates.noCoverageTitle",
-                )}
-              </EmptyTitle>
-              <EmptyDescription>
-                {resolveAppMessage(
-                  hasActiveFilters
-                    ? "pages.admin.pricing.emptyStates.filterEmptyDescription"
-                    : "pages.admin.pricing.emptyStates.noCoverageDescription",
-                )}
-              </EmptyDescription>
-            </EmptyHeader>
-            {hasActiveFilters ? (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={onResetFilters}
-              >
-                {resolveAppMessage("pages.admin.pricing.filters.reset")}
-              </Button>
-            ) : null}
-          </Empty>
-        ) : (
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          {resolveAppMessage("pages.admin.pricing.workbench.unitExplanation")}
+        </p>
+      </header>
+      {rows.length === 0 ? (
+        <Empty
+          className="rounded-lg border border-dashed border-border py-12"
+          data-testid={
+            hasActiveFilters
+              ? "admin-pricing-coverage-filter-empty"
+              : "admin-pricing-coverage-empty"
+          }
+        >
+          <EmptyHeader>
+            <EmptyTitle>
+              {resolveAppMessage(
+                hasActiveFilters
+                  ? "pages.admin.pricing.emptyStates.filterEmptyTitle"
+                  : "pages.admin.pricing.emptyStates.noCoverageTitle",
+              )}
+            </EmptyTitle>
+            <EmptyDescription>
+              {resolveAppMessage(
+                hasActiveFilters
+                  ? "pages.admin.pricing.emptyStates.filterEmptyDescription"
+                  : "pages.admin.pricing.emptyStates.noCoverageDescription",
+              )}
+            </EmptyDescription>
+          </EmptyHeader>
+          {hasActiveFilters ? (
+            <Button
+              className="min-h-11"
+              variant="outline"
+              onClick={onResetFilters}
+            >
+              {resolveAppMessage("pages.admin.pricing.filters.reset")}
+            </Button>
+          ) : null}
+        </Empty>
+      ) : (
+        <>
           <div
             role="region"
             tabIndex={0}
             aria-label={resolveAppMessage(
               "pages.admin.pricing.sections.coverageTableRegionAria",
             )}
-            className="overflow-x-auto rounded-md border border-border focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+            className="hidden overflow-x-auto rounded-lg border border-border bg-card outline-none focus-visible:ring-2 focus-visible:ring-ring lg:block"
           >
             <Table data-testid="admin-pricing-coverage-table">
               <TableCaption className="sr-only">
@@ -142,40 +120,24 @@ export function AdminPricingCoverageTable({
                 )}
               </TableCaption>
               <TableHeader>
-                <TableRow>
-                  <TableHead scope="col">
-                    {resolveAppMessage("pages.admin.pricing.columns.provider")}
-                  </TableHead>
-                  <TableHead scope="col">
+                <TableRow className="bg-muted/40">
+                  <TableHead className="px-5 py-3" scope="col">
                     {resolveAppMessage("pages.admin.pricing.columns.model")}
                   </TableHead>
-                  <TableHead scope="col">
+                  <TableHead className="px-5 py-3 text-right" scope="col">
+                    {resolveAppMessage("pages.admin.pricing.columns.inputRate")}
+                  </TableHead>
+                  <TableHead className="px-5 py-3 text-right" scope="col">
+                    {resolveAppMessage(
+                      "pages.admin.pricing.columns.outputRate",
+                    )}
+                  </TableHead>
+                  <TableHead className="px-5 py-3" scope="col">
                     {resolveAppMessage(
                       "pages.admin.pricing.columns.fallbackSource",
                     )}
                   </TableHead>
-                  <TableHead scope="col">
-                    {resolveAppMessage(
-                      "pages.admin.pricing.columns.coverageStatus",
-                    )}
-                  </TableHead>
-                  <TableHead scope="col">
-                    {resolveAppMessage("pages.admin.pricing.columns.inputRate")}
-                  </TableHead>
-                  <TableHead scope="col">
-                    {resolveAppMessage("pages.admin.pricing.columns.outputRate")}
-                  </TableHead>
-                  <TableHead scope="col">
-                    {resolveAppMessage(
-                      "pages.admin.pricing.columns.secondaryBuckets",
-                    )}
-                  </TableHead>
-                  <TableHead scope="col">
-                    {resolveAppMessage(
-                      "pages.admin.pricing.columns.effectiveInterval",
-                    )}
-                  </TableHead>
-                  <TableHead scope="col">
+                  <TableHead className="px-5 py-3 text-right" scope="col">
                     {resolveAppMessage("pages.admin.pricing.columns.actions")}
                   </TableHead>
                 </TableRow>
@@ -183,133 +145,100 @@ export function AdminPricingCoverageTable({
               <TableBody>
                 {rows.map((row) => (
                   <TableRow
-                    key={`${row.provider}:${row.resolvedModel}:${row.normalizedScopeKey}`}
+                    key={`${row.provider}:${row.resolvedModel}`}
+                    className="hover:bg-muted/30"
                   >
-                    <TableCell className="font-medium text-foreground">
-                      {row.provider}
+                    <TableCell className="max-w-72 px-5 py-5 whitespace-normal">
+                      <PricingModelIdentity row={row} />
                     </TableCell>
-                    <TableCell className="font-mono text-xs text-foreground">
-                      {row.resolvedModel}
-                    </TableCell>
-                    <TableCell>
-                      <PricingScopeBadge scope={row.fallbackSource} />
-                    </TableCell>
-                    <TableCell>
-                      {row.hasCoverage ? (
-                        <Badge
-                          variant="outline"
-                          className="rounded-sm border-admin-status-active-border bg-admin-status-active-surface text-admin-status-active-foreground"
-                        >
-                          <CheckCircle2Icon aria-hidden="true" />
-                          <span>
-                            {resolveAppMessage(
-                              "pages.admin.pricing.labels.covered",
-                            )}
-                            {row.snapshotVersion !== null
-                              ? ` · v${row.snapshotVersion}`
-                              : ""}
-                          </span>
-                        </Badge>
-                      ) : (
-                        <PricingScopeBadge scope={null} />
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      <RateCell
+                    <TableCell className="px-5 py-5 text-right">
+                      <PricingRate
                         microcredits={
                           row.rates?.inputMicrocreditsPerMillion ?? null
                         }
                         locale={locale}
                       />
                     </TableCell>
-                    <TableCell>
-                      <RateCell
+                    <TableCell className="px-5 py-5 text-right">
+                      <PricingRate
                         microcredits={
                           row.rates?.outputMicrocreditsPerMillion ?? null
                         }
                         locale={locale}
                       />
                     </TableCell>
-                    <TableCell className="text-xs text-muted-foreground">
-                      {row.rates ? (
-                        <div className="space-y-0.5">
-                          <div>
-                            {resolveAppMessage(
-                              TOKEN_BUCKET_POLICY_LABEL_KEYS[
-                                row.rates.reasoningPolicy
-                              ],
-                            )}
-                          </div>
-                          <div>
-                            {resolveAppMessage(
-                              TOKEN_BUCKET_POLICY_LABEL_KEYS[
-                                row.rates.cachedInputPolicy
-                              ],
-                            )}
-                          </div>
-                        </div>
-                      ) : (
-                        none
-                      )}
+                    <TableCell className="px-5 py-5">
+                      <PricingCoverageState row={row} />
                     </TableCell>
-                    <TableCell className="text-xs tabular-nums">
-                      {row.hasCoverage && row.effectiveFrom ? (
-                        <div className="space-y-0.5">
-                          <div>
-                            {formatLocaleDateTimeWithYear(
-                              row.effectiveFrom,
-                              locale,
-                            )}
-                          </div>
-                          <div className="text-muted-foreground">
-                            {row.effectiveTo
-                              ? formatLocaleDateTimeWithYear(
-                                  row.effectiveTo,
-                                  locale,
-                                )
-                              : openEnded}
-                          </div>
-                        </div>
-                      ) : (
-                        none
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex items-center gap-1.5">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          data-pricing-inspect="COVERAGE"
-                          onClick={() => onInspect(row)}
-                        >
-                          <EyeIcon aria-hidden="true" />
-                          <span>
-                            {resolveAppMessage(
-                              "pages.admin.pricing.labels.inspect",
-                            )}
-                          </span>
-                        </Button>
-                        {row.snapshotId ? (
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon-sm"
-                            aria-label={`${resolveAppMessage("pages.admin.pricing.labels.copyId")}: ${row.snapshotId}`}
-                            onClick={() => onCopyId(row.snapshotId!)}
-                          >
-                            <CopyIcon aria-hidden="true" />
-                          </Button>
-                        ) : null}
-                      </div>
+                    <TableCell className="px-5 py-5">
+                      <AdminPricingRecordActions
+                        kind={PRICING_DETAIL_KINDS.coverage}
+                        id={row.snapshotId}
+                        copiedId={copiedId}
+                        onInspect={() => onInspect(row)}
+                        onCopyId={onCopyId}
+                      />
                     </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
           </div>
-        )}
-      </CardContent>
-    </Card>
+          {/* A real mobile record layout keeps model identity, rates and the inspect action in view without horizontal scrolling. */}
+          <div
+            data-testid="pricing-mobile-models"
+            className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card lg:hidden"
+          >
+            {rows.map((row) => (
+              <article
+                key={`${row.provider}:${row.resolvedModel}`}
+                className="space-y-4 p-4"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <PricingModelIdentity row={row} />
+                  <AdminPricingRecordActions
+                    kind={PRICING_DETAIL_KINDS.coverage}
+                    onInspect={() => onInspect(row)}
+                  />
+                </div>
+                <dl className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <dt className="text-xs text-muted-foreground">
+                      {resolveAppMessage(
+                        "pages.admin.pricing.columns.inputRate",
+                      )}
+                    </dt>
+                    <dd>
+                      <PricingRate
+                        microcredits={
+                          row.rates?.inputMicrocreditsPerMillion ?? null
+                        }
+                        locale={locale}
+                      />
+                    </dd>
+                  </div>
+                  <div className="space-y-2">
+                    <dt className="text-xs text-muted-foreground">
+                      {resolveAppMessage(
+                        "pages.admin.pricing.columns.outputRate",
+                      )}
+                    </dt>
+                    <dd>
+                      <PricingRate
+                        microcredits={
+                          row.rates?.outputMicrocreditsPerMillion ?? null
+                        }
+                        locale={locale}
+                      />
+                    </dd>
+                  </div>
+                </dl>
+                <PricingCoverageState row={row} />
+              </article>
+            ))}
+          </div>
+        </>
+      )}
+    </section>
   );
 }

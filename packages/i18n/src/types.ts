@@ -3953,6 +3953,7 @@ export type PagesMessages = {
     setupDisclaimer: string;
   };
   admin: {
+    actions: { saving: string; checking: string; copied: string; copyFailed: string; unsaved: string; refreshing: string; refreshed: string; savedCheckHint: string; usageFilters: string; tokenDetails: string; referenceCostHint: string; resetFilters: string; };
     usage: {
       title: string;
       description: string;
@@ -4456,6 +4457,16 @@ export type PagesMessages = {
       };
     };
     aiConfiguration: {
+      probe: string;
+      probeHint: string;
+      probeOk: string;
+      probeFailed: string;
+      probeSave: string;
+      connectionsTab: string;
+      rolesTab: string;
+      identifierHint: string;
+      closeIdentifier: string;
+      settingsUi: { connectionsHint: string; modelsHint: string; identifier: string; newConnection: string; newModel: string; inheritDefault: string; saveHint: string; loadError: string; loadErrorHint: string; roleLabels: { root: string; assessmentRoot: string; repositoryResearcher: string; ruleSetPreparation: string; responseTransform: string; claimAuthor: string; }; };
       applyNow: string;
       check: string;
       checkOk: string;
@@ -4506,6 +4517,7 @@ export type PagesMessages = {
       validation: string;
     };
     pricing: {
+      workbench: { models: string; gaps: string; assignments: string; snapshots: string; creditsPerMillion: string; unitExplanation: string; noAssignedPrice: string; filtersApplied: string; };
       navigation: { createPrice: string; coverage: string; assignments: string; snapshots: string; models: string; };
       title: string;
       description: string;

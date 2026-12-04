@@ -230,3 +230,27 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause**: Secondary workflows were always expanded and labels used inconsistent block/grid sizing.
 - **Resolution & Invariant**: Open creation only through an accessible dialog; expose one active pricing table through keyboard-accessible shared tabs. Keep the immutable history, exact conversion and failed-submit input retention unchanged. Use matching control heights and grid labels; allow table-local horizontal scroll without page overflow.
 - **Verification**: Preserve the production-page RED/GREEN reproducer; browser-check desktop/mobile panel visibility, keyboard tabs, uniform field geometry and failed-submit retention with isolated HTTP fixtures.
+
+### [2026-12-04] [WEB/PRICING-WORKBENCH] Verify Contrast and Preserve Navigation Across Data Reloads
+- **Context / Symptom**: The Pricing redesign's browser audit measured small green scope/active labels at 3.43:1; applying filters also closed the optional filter panel.
+- **Root Cause**: Semantic green did not ensure text contrast, and uncontrolled tab/filter state lived inside a subtree replaced by a new query key.
+- **Resolution & Invariant**: Use theme ink for small success labels while retaining text/icon meaning. Own active-tab/open-filter state at page level so reloads do not reset the workbench. Keep price math, immutable history and error-retained input unchanged.
+- **Verification**: Real Chrome regression covers filter/reset across reloads and measured contrast for all pricing tabs/forms in both themes at 1440/768/390/320px; minimum settled text ratio is 5.60:1. Measure after theme transitions finish; transition-none is verified through transition-property, not the unused duration value.
+
+### [2026-12-04] [WEB/AI-IDENTIFIER] Keep Internal-ID Editing Out of the Toggle Row
+- **Context / Symptom**: Opening the technical identifier shifted the Bật/Streaming row. A browser test also found that temporarily renaming/restoring a model ID left the default-model select visibly blank.
+- **Root Cause**: The inline disclosure shared an items-center flex row; the native uncontrolled select lost its selection while its referenced option temporarily disappeared.
+- **Resolution & Invariant**: Edit internal IDs in a shared labelled dialog while retaining RHF context, not an expanding toggle row. Use controlled selects tied to RHF so option-list reconciliation does not override stored references. Do not auto-rename related IDs; canonical reference validation and blank-role normalization remain authoritative.
+- **Verification**: Browser RED/GREEN verifies unchanged connection/model fieldset height at 1440/768/390/320px, retained ID edits across close/reopen, restored default selection, normal save/key clearing and light/dark dialog contrast.
+
+### [2026-12-04] [WEB/ADMIN-ACTION-FEEDBACK] Reflect Confirmed Effects and Preserve Narrow-Screen Evidence
+- **Context / Symptom**: Pricing copy silently failed when clipboard access was denied, save was below long forms, and usage metric context widened the mobile grid.
+- **Root Cause**: UI feedback did not await the clipboard result; actions had inconsistent placement/state; intrinsic grid sizing and fixed inline metric context hid telemetry on narrow screens.
+- **Resolution & Invariant**: Show success only after the effect resolves, surface failures, place save before task panels and stop showing saved after new edits. Keep exact token values and unknown counts visible in zero-minimum tracks; use mobile invocation records. Saved-key connection checks must never be described as successful model inference.
+- **Verification**: Permanent clipboard denial/success browser test, save placement and action pending/completion tests, usage disclosure tests and real Chrome checks at 1440/768/390/320 in both themes with AA text contrast and no page overflow.
+
+### [2026-12-04] [ADMIN/AI-MODEL-PROBE] Test the Operation the Admin Needs
+- **Context / Symptom**: A successful models-list check did not answer whether the configured model could generate output.
+- **Root Cause**: Provider credential discovery was presented as the primary operational check, although inference access and model identity are separate capabilities.
+- **Resolution & Invariant**: Provide an explicit per-model generation probe using persisted identity and key, small output, timeout, no retry and masked results. Success requires generated text. Clearly disclose provider charges and prevent probing unsaved edits; never confuse connection discovery with model-call success.
+- **Verification**: Native protocol request tests, empty-200/error-body rejection, response-size/deadline tests, saved-key authority test, BFF/session contract tests and Chrome pending/success/failure/dirty-state checks. Automated verification uses fixtures and does not spend provider tokens.

@@ -2,6 +2,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   aiConnectionCheckSchema,
+  aiModelProbeResultSchema,
   aiConfigurationViewSchema,
   aiConfigurationWriteSchema,
   type AiConfigurationWrite,
@@ -217,6 +218,47 @@ export function useCheckAdminAiConnection() {
           response.problemCode ?? SHARED_ERROR_CODES.upstreamUnavailable,
         );
       return aiConnectionCheckSchema.parse(response.payload);
+    },
+  });
+}
+
+/**
+ * Business purpose: Run an explicit saved-model inference diagnostic for Admin.
+ * Business rules:
+ * - Never retry automatically; only a saved model id is sent and no provider key enters browser state.
+ * Execution flow: 1. POST through BFF. 2. Validate safe inference result.
+ * Failure cases:
+ * - Auth/network failures reject; provider failures return connected false and a safe status.
+ * Side effects:
+ * - One provider call may consume billed tokens; no customer wallet mutation.
+ */
+export function useCheckAdminAiModel() {
+  return useMutation({
+    retry: false,
+    /**
+     * Business purpose: Submit one explicit short inference probe.
+     * Business rules:
+     * - Saved server configuration alone selects endpoint and key.
+     * Execution flow: 1. POST empty input. 2. Reject problems. 3. Parse status and timing.
+     * Failure cases:
+     * - Malformed or failed upstream envelopes reject the mutation.
+     * Side effects:
+     * - One potentially billable provider inference via NestJS.
+     */
+    mutationFn: async (id: string) => {
+      const response = await apiRequest(
+        `/api/admin/ai-configuration/models/${encodeURIComponent(id)}/check`,
+        {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: "{}",
+        },
+      );
+      if (!response.ok)
+        throw new Error(
+          response.problemCode ?? SHARED_ERROR_CODES.upstreamUnavailable,
+        );
+      return aiModelProbeResultSchema.parse(response.payload);
     },
   });
 }

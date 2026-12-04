@@ -1,6 +1,5 @@
 "use client";
 
-import { CopyIcon, EyeIcon } from "lucide-react";
 import type { ModelTariffAssignmentView } from "@lcsp/contracts/billing";
 import type { Locale } from "@lcsp/contracts/shared";
 import { Button } from "@/components/ui/button";
@@ -30,6 +29,8 @@ import { formatLocaleDateTimeWithYear } from "@/lib/date-format";
 import { formatAppMessage, resolveAppMessage } from "@/lib/i18n";
 import { PricingScopeBadge } from "../atoms/pricing-scope-badge";
 import { PricingAssignmentStatusBadge } from "../atoms/pricing-status-badge";
+import { AdminPricingRecordActions } from "../molecules/admin-pricing-record-actions";
+import { PRICING_DETAIL_KINDS } from "../../types/admin-pricing.types";
 
 type AdminPricingAssignmentsTableProps = {
   assignments: readonly ModelTariffAssignmentView[];
@@ -38,6 +39,7 @@ type AdminPricingAssignmentsTableProps = {
   onResetFilters: () => void;
   onInspect: (assignment: ModelTariffAssignmentView) => void;
   onCopyId: (id: string) => void;
+  copiedId?: string | null;
 };
 
 /**
@@ -50,6 +52,7 @@ export function AdminPricingAssignmentsTable({
   onResetFilters,
   onInspect,
   onCopyId,
+  copiedId,
 }: AdminPricingAssignmentsTableProps) {
   const none = resolveAppMessage("pages.admin.pricing.labels.none");
   const openEnded = resolveAppMessage("pages.admin.pricing.labels.openEnded");
@@ -198,31 +201,13 @@ export function AdminPricingAssignmentsTable({
                       ) : null}
                     </TableCell>
                     <TableCell>
-                      <div className="flex items-center gap-1.5">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          data-pricing-inspect="ASSIGNMENT"
-                          onClick={() => onInspect(assignment)}
-                        >
-                          <EyeIcon aria-hidden="true" />
-                          <span>
-                            {resolveAppMessage(
-                              "pages.admin.pricing.labels.inspect",
-                            )}
-                          </span>
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon-sm"
-                          aria-label={`${resolveAppMessage("pages.admin.pricing.labels.copyId")}: ${assignment.id}`}
-                          onClick={() => onCopyId(assignment.id)}
-                        >
-                          <CopyIcon aria-hidden="true" />
-                        </Button>
-                      </div>
+                      <AdminPricingRecordActions
+                        kind={PRICING_DETAIL_KINDS.assignment}
+                        id={assignment.id}
+                        copiedId={copiedId}
+                        onInspect={() => onInspect(assignment)}
+                        onCopyId={onCopyId}
+                      />
                     </TableCell>
                   </TableRow>
                 ))}

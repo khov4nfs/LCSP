@@ -20,6 +20,12 @@ export const USAGE_SUMMARY_FIELDS = [
   "usageUnknownInvocations",
   "unpricedInvocations",
 ] as const;
+// Primary totals stay separate from the full accounting bucket inventory shown on demand.
+export const USAGE_PRIMARY_TOKEN_FIELDS = [
+  "totalTokens",
+  "inputTokens",
+  "outputTokens",
+] as const;
 export { USAGE_TOKEN_FIELDS, USAGE_ANALYTICS_DIMENSIONS };
 export const DEFAULT_USAGE_FILTERS = {
   from: "",

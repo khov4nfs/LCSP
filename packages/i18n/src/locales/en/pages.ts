@@ -4484,6 +4484,7 @@ export const enPages = {
     },
   },
   admin: {
+    actions: { saving: "Saving…", checking: "Checking…", copied: "Copied", copyFailed: "Unable to copy the ID. Check clipboard permissions and try again.", unsaved: "You have unsaved changes", refreshing: "Refreshing…", refreshed: "Data refreshed", savedCheckHint: "Checks the saved provider key against the models-list endpoint. This does not verify model inference.", usageFilters: "Filter usage", tokenDetails: "Token breakdown", referenceCostHint: "Reference estimate in USD, not a wallet charge.", resetFilters: "Reset filters" },
     usage: {
       title: "AI token usage",
       description:
@@ -5028,6 +5029,16 @@ export const enPages = {
     },
     // AI management copy is shared by the settings and pricing forms.
     aiConfiguration: {
+      probe: "Test model call",
+      probeHint: "Sends one short request using the saved model and key. May incur a small provider charge; no customer wallet debit.",
+      probeOk: "Model responded successfully",
+      probeFailed: "Model call failed or returned no usable text",
+      probeSave: "Save your changes before testing this model.",
+      connectionsTab: "Connections",
+      rolesTab: "Assignments",
+      identifierHint: "This internal ID links connections, models and agent assignments. It is not the provider's model ID. Usually no change is needed; update related references if you rename it.",
+      closeIdentifier: "Close identifier",
+      settingsUi: { connectionsHint: "Manage provider endpoints and keys. Connection checks use the saved settings and do not call a model.", modelsHint: "Bind each exact model ID to a provider connection. Pricing is managed separately.", identifier: "Technical identifier", newConnection: "New connection", newModel: "New model", inheritDefault: "Use the default model", saveHint: "Save once to apply connections, models and agent assignments together.", loadError: "Unable to load AI settings", loadErrorHint: "Reload to try again. No default provider credentials have been substituted.", roleLabels: { root: "Root orchestration", assessmentRoot: "Assessment orchestration", repositoryResearcher: "Repository research", ruleSetPreparation: "Rule set preparation", responseTransform: "Response formatting", claimAuthor: "Assessment claims" } },
       applyNow: "Apply immediately (database time)",
       check: "Check saved connection (no model call)",
       checkOk: "Connection authenticated",
@@ -5035,7 +5046,7 @@ export const enPages = {
 
       title: "AI configuration",
       description:
-        "Manage provider connections, models and agent assignments. Keys are encrypted and cannot be read back.",
+        "Manage provider connections, models and agent assignments. Keys are stored encrypted and are not shown again in the Admin interface.",
       connections: "Provider connections",
       models: "Models",
       roles: "Agent models",
@@ -5084,6 +5095,7 @@ export const enPages = {
       validation: "Please check the required fields and model references.",
     },
     pricing: {
+      workbench: { models: "model routes", gaps: "without a price", assignments: "effective periods", snapshots: "price versions", creditsPerMillion: "credits / 1M tokens", unitExplanation: "Customer rates in credits per 1 million tokens", noAssignedPrice: "Add a price before using this model", filtersApplied: "Applied" },
       navigation: { createPrice: "New price", coverage: "Current prices", assignments: "Effective periods", snapshots: "Price history", models: "Models" },
       title: "Model pricing",
       description:
@@ -5100,9 +5112,9 @@ export const enPages = {
       postureBannerAria: "Model usage debit posture and UTC reference",
       debitModeLabel: "MODEL_USAGE_DEBIT",
       debitModeValues: {
-        ON: "ON — Wallet deduction enabled",
-        OFF: "OFF — Live wallet deduction disabled",
-        SHADOW: "SHADOW — Shadow calculation only",
+        ON: "ON: Wallet deduction enabled",
+        OFF: "OFF: Live wallet deduction disabled",
+        SHADOW: "SHADOW: Shadow calculation only",
       },
       dbUtcNowLabel: "Database UTC now",
       statusAnnouncement: {

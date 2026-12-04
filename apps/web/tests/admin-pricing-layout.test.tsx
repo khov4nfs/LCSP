@@ -36,4 +36,12 @@ test("pricing keeps creation on demand and exposes a single active table panel",
   assert.ok(markup.includes('data-testid="open-model-price-form"'));
   assert.equal((markup.match(/role="tab"/g) ?? []).length, 4);
   assert.equal((markup.match(/aria-selected="true"/g) ?? []).length, 1);
+  assert.ok(
+    markup.includes('data-testid="pricing-operational-summary"'),
+    "Operational counts belong in one compact summary, not four dashboard cards",
+  );
+  assert.ok(
+    markup.includes('data-testid="pricing-mobile-models"'),
+    "Phone users need model-first records instead of a squeezed desktop table",
+  );
 });

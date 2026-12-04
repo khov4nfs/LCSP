@@ -1,5 +1,7 @@
 "use client";
 import { useState } from "react";
+import { RefreshCwIcon, SlidersHorizontalIcon } from "lucide-react";
+import { ActionButton } from "@/components/molecules/action-button";
 import {
   adminUsageQuerySchema,
   USAGE_ANALYTICS_DIMENSIONS,
@@ -22,20 +24,43 @@ export function AdminUsagePage() {
   const [dimension, setDimension] = useState<string>(
     USAGE_ANALYTICS_DIMENSIONS.PROVIDER,
   );
-  const { data, isLoading, isError, refetch } = useAdminUsageQuery(query);
+  const { data, isLoading, isFetching, isError, refetch } =
+    useAdminUsageQuery(query);
   const m = (key: string) =>
     resolveAppMessage(`pages.admin.usage.${key}` as MessageKey);
   return (
     <div className="space-y-6" data-testid="admin-usage-page">
-      <header>
-        <h1 className="text-3xl font-semibold">{m("title")}</h1>
-        <p className="mt-2 text-sm text-muted-foreground">{m("description")}</p>
+      <header className="flex flex-wrap items-start justify-between gap-4 border-b border-border pb-5">
+        <div>
+          <h1 className="text-3xl font-semibold">{m("title")}</h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            {m("description")}
+          </p>
+        </div>
+        <ActionButton
+          icon={RefreshCwIcon}
+          variant="outline"
+          busy={isFetching}
+          busyLabel={resolveAppMessage("pages.admin.actions.refreshing")}
+          onClick={() => void refetch()}
+        >
+          {resolveAppMessage("pages.admin.aiConfiguration.reload")}
+        </ActionButton>
       </header>
-      <AdminUsageFiltersForm
-        onApply={(filters) =>
-          setQuery(adminUsageQuerySchema.parse(toUsageQuery(filters)))
-        }
-      />
+      {/* Keep the filter form mounted so collapsing it never discards unsubmitted values. */}
+      <details className="rounded-lg border border-border bg-card">
+        <summary className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-4 py-3 text-sm font-medium hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring">
+          <SlidersHorizontalIcon className="size-4" aria-hidden="true" />
+          {resolveAppMessage("pages.admin.actions.usageFilters")}
+        </summary>
+        <div className="border-t border-border p-4">
+          <AdminUsageFiltersForm
+            onApply={(filters) =>
+              setQuery(adminUsageQuerySchema.parse(toUsageQuery(filters)))
+            }
+          />
+        </div>
+      </details>
       {isLoading ? <p role="status">{m("loading")}</p> : null}
       {isError ? (
         <div role="alert">
@@ -53,7 +78,7 @@ export function AdminUsagePage() {
                 aria-label={m("breakdown")}
                 value={dimension}
                 onChange={(e) => setDimension(e.target.value)}
-                className="h-8 rounded-lg border bg-background px-2"
+                className="min-h-11 rounded-md border bg-background px-3 text-sm sm:min-h-10"
               >
                 {Object.values(USAGE_ANALYTICS_DIMENSIONS).map((k) => (
                   <option key={k} value={k}>

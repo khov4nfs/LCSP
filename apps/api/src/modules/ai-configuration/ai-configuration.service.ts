@@ -18,6 +18,7 @@ import {
 } from "./ai-configuration.repository.js";
 import { encryptAiKey, decryptAiKey } from "./ai-configuration-secret.js";
 import { resolvePublicAiEndpoint } from "./ai-endpoint.js";
+import { probeAiModel } from "./ai-model-probe.js";
 const storedSchema = z.strictObject({
   connections: z.array(
     aiConfigurationWriteSchema.shape.connections.element
@@ -35,6 +36,27 @@ export class AiConfigurationService implements OnModuleInit {
     private readonly repository: AiConfigurationRepository,
     private readonly config: ConfigService,
   ) {}
+  /**
+   * Business purpose: Test actual inference for a saved model rather than provider key discovery.
+   * Business rules: Only enabled saved models/connections are eligible; unsaved browser configuration and raw secrets are never accepted.
+   * Execution flow: 1. Refresh saved authority. 2. Resolve model and decrypted connection. 3. Delegate one bounded probe.
+   * Failure cases: Missing/disabled model or connection yields 404; provider failure returns safe probe metadata.
+   * Side effects: One provider inference may incur provider charges; no customer wallet changes.
+   */
+  async checkModel(id: string, correlationId: string) {
+    // Always use persisted identity/key so the browser cannot turn this into an arbitrary credentialed proxy.
+    await this.refresh();
+    const runtime = this.runtime(correlationId);
+    const model = runtime.models.find((m) => m.id === id && m.enabled);
+    const connection = runtime.connections.find(
+      (c) => c.id === model?.connectionId,
+    );
+    if (!model || !connection)
+      throw problemException(SHARED_ERROR_CODES.notFound, correlationId, {
+        status: 404,
+      });
+    return probeAiModel({ connection, model: model.model, correlationId });
+  }
   /**
    * Business purpose: Initialize the routing authority before the API serves requests.
    * Business rules:
@@ -62,7 +84,10 @@ export class AiConfigurationService implements OnModuleInit {
     // Each request refreshes shared authority so multiple API instances observe saved configuration.
     const row = await this.repository.read();
     // Deleting configuration must revoke the cached authority, not keep serving its previous secrets.
-    if (!row) { this.current = null; return; }
+    if (!row) {
+      this.current = null;
+      return;
+    }
     storedSchema.parse(row.data);
     if (!this.current || (row && row.version >= this.current.version))
       this.current = row;

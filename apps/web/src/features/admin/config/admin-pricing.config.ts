@@ -11,6 +11,13 @@ import {
   type TokenBucketPolicy,
 } from "@lcsp/contracts/billing";
 import type { MessageKey } from "@lcsp/i18n";
+import {
+  TagsIcon,
+  CalendarRangeIcon,
+  HistoryIcon,
+  BoxesIcon,
+  type LucideIcon,
+} from "lucide-react";
 
 /**
  * Default filter form values for the read-only Admin Model Pricing workbench.
@@ -101,18 +108,26 @@ export const PRICING_VIEW_IDS = {
 export const PRICING_VIEW_OPTIONS = [
   {
     value: PRICING_VIEW_IDS.coverage,
+    icon: TagsIcon,
     label: "pages.admin.pricing.navigation.coverage",
   },
   {
     value: PRICING_VIEW_IDS.assignments,
+    icon: CalendarRangeIcon,
     label: "pages.admin.pricing.navigation.assignments",
   },
   {
     value: PRICING_VIEW_IDS.snapshots,
+    icon: HistoryIcon,
     label: "pages.admin.pricing.navigation.snapshots",
   },
   {
     value: PRICING_VIEW_IDS.models,
+    icon: BoxesIcon,
     label: "pages.admin.pricing.navigation.models",
   },
-] as const satisfies readonly { value: string; label: MessageKey }[];
+] as const satisfies readonly {
+  value: string;
+  label: MessageKey;
+  icon: LucideIcon;
+}[];

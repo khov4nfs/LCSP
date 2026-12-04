@@ -114,3 +114,9 @@ export const aiConnectionCheckSchema = z.strictObject({
   connected: z.boolean(),
   status: z.number().int().nullable(),
 });
+// Inference diagnostics expose only a validated success flag and timing, never provider content or keys.
+export const aiModelProbeRequestSchema = z.strictObject({});
+export const aiModelProbeResultSchema = aiConnectionCheckSchema.extend({
+  latencyMs: z.number().int().nonnegative(),
+});
+export type AiModelProbeResult = z.infer<typeof aiModelProbeResultSchema>;

@@ -6,7 +6,13 @@ import type {
 } from "../../types/admin-usage.types";
 import type { MessageKey } from "@lcsp/i18n";
 import { resolveAppMessage } from "@/lib/i18n";
-import { Button } from "@/components/ui/button";
+import { EyeIcon } from "lucide-react";
+import { ActionButton } from "@/components/molecules/action-button";
+import {
+  Tooltip,
+  TooltipTrigger,
+  TooltipContent,
+} from "@/components/ui/tooltip";
 import {
   Dialog,
   DialogContent,
@@ -38,8 +44,60 @@ export function AdminUsageInvocations({ items }: UsageInvocationsProps) {
     resolveAppMessage(`pages.admin.usage.${key}` as MessageKey);
   return (
     <>
+      {/* Mobile records keep identity and the inspect action visible together; the desktop table remains available at wider widths. */}
+      <div className="space-y-3 md:hidden">
+        {items.map((item) => (
+          <article
+            key={item.id}
+            className="space-y-3 rounded-lg border border-border bg-card p-4"
+          >
+            <div>
+              <p className="break-all font-medium">{item.model}</p>
+              <p className="break-all text-sm text-muted-foreground">
+                {item.provider} · {item.agentRole}
+              </p>
+            </div>
+            <dl className="grid grid-cols-2 gap-3 text-sm">
+              <div>
+                <dt className="text-muted-foreground">{m("status")}</dt>
+                <dd>{m(item.attemptStatus ?? "UNKNOWN")}</dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground">{m("estimatedCost")}</dt>
+                <dd>
+                  {item.referenceCost?.estimatedCostUsd == null
+                    ? m(item.referenceCost?.status ?? "UNPRICED")
+                    : `$${item.referenceCost.estimatedCostUsd}`}
+                </dd>
+              </div>
+            </dl>
+            <p className="break-all text-xs text-muted-foreground">
+              {new Date(item.occurredAt).toISOString()}
+            </p>
+            {/* Icon-only action keeps its accessible name and keyboard tooltip; the hit target remains touch-sized. */}
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <ActionButton
+                    icon={EyeIcon}
+                    variant="outline"
+                    size="icon"
+                    className="size-11 p-0"
+                    onClick={() => select(item)}
+                    aria-label={`${m("details")} ${item.invocationId}`}
+                  />
+                }
+              />
+              <TooltipContent>{m("details")}</TooltipContent>
+            </Tooltip>
+          </article>
+        ))}
+        {!items.length ? (
+          <p className="p-4 text-sm text-muted-foreground">{m("empty")}</p>
+        ) : null}
+      </div>
       <div
-        className="overflow-x-auto rounded-xl border border-border bg-card"
+        className="hidden overflow-x-auto rounded-lg border border-border bg-card md:block"
         data-component="AdminUsageInvocations"
       >
         <table className="w-full text-left text-sm">
@@ -69,13 +127,21 @@ export function AdminUsageInvocations({ items }: UsageInvocationsProps) {
                     : `$${item.referenceCost.estimatedCostUsd}`}
                 </td>
                 <td className="p-3">
-                  <Button
-                    variant="outline"
-                    onClick={() => select(item)}
-                    aria-label={`${m("details")} ${item.invocationId}`}
-                  >
-                    {m("details")}
-                  </Button>
+                  <Tooltip>
+                    <TooltipTrigger
+                      render={
+                        <ActionButton
+                          icon={EyeIcon}
+                          variant="outline"
+                          size="icon"
+                          className="size-11 p-0"
+                          onClick={() => select(item)}
+                          aria-label={`${m("details")} ${item.invocationId}`}
+                        />
+                      }
+                    />
+                    <TooltipContent>{m("details")}</TooltipContent>
+                  </Tooltip>
                 </td>
               </tr>
             ))}

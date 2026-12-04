@@ -132,6 +132,7 @@
   "PATCH /auth/privacy",
   "PATCH /auth/profile",
   "POST /admin/ai-configuration/connections/:id/check",
+  "POST /admin/ai-configuration/models/:id/check",
   "POST /admin/assessment-root-capacity",
   "POST /admin/assessments/:assessmentId/budget-extension",
   "POST /admin/billing/compensate",

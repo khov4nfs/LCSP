@@ -3,7 +3,8 @@ import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
+import { ActionButton } from "@/components/molecules/action-button";
+import { SaveIcon } from "lucide-react";
 import { resolveAppMessage } from "@/lib/i18n";
 import {
   useAdminAiConfiguration,
@@ -85,7 +86,7 @@ export function AdminModelPriceForm() {
         <label className="grid min-w-0 gap-1.5 text-sm font-medium sm:col-span-2 lg:col-span-3">
           <span>{t("model")}</span>
           <select
-            className="h-10 w-full min-w-0 rounded-lg border border-input bg-background px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+            className="h-11 w-full min-w-0 cursor-pointer rounded-md border border-muted-foreground bg-background px-2.5 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 sm:h-10 sm:text-sm"
             {...form.register("modelId")}
           >
             <option value="">{t("choose")}</option>
@@ -99,7 +100,7 @@ export function AdminModelPriceForm() {
               )
               .map((m) => (
                 <option key={m.id} value={m.id}>
-                  {m.name} — {m.model}
+                  {m.name}: {m.model}
                 </option>
               ))}
           </select>
@@ -113,13 +114,13 @@ export function AdminModelPriceForm() {
               {t(field.label)}
             </span>
             <Input
-              className="h-10 bg-background font-mono tabular-nums"
+              className="h-11 rounded-md border-muted-foreground bg-background tabular-nums sm:h-10"
               inputMode="decimal"
               {...form.register(field.name)}
             />
           </label>
         ))}
-        <label className="flex h-10 items-center gap-2 rounded-lg border border-input bg-muted/30 px-3 text-sm font-medium sm:col-span-2 lg:col-span-3">
+        <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-border bg-muted/30 px-3 py-2 text-sm font-medium sm:col-span-2 lg:col-span-3">
           <input
             type="checkbox"
             className="size-4 shrink-0 accent-primary"
@@ -130,7 +131,7 @@ export function AdminModelPriceForm() {
         <label className="grid min-w-0 gap-1.5 text-sm font-medium">
           <span>{t("effectiveFrom")}</span>
           <Input
-            className="h-10 bg-background"
+            className="h-11 rounded-md border-muted-foreground bg-background sm:h-10"
             type="datetime-local"
             disabled={!!applyImmediately}
             {...form.register("effectiveFrom")}
@@ -139,7 +140,7 @@ export function AdminModelPriceForm() {
         <label className="grid min-w-0 gap-1.5 text-sm font-medium lg:col-span-2">
           <span>{t("replaces")}</span>
           <select
-            className="h-10 w-full min-w-0 rounded-lg border border-input bg-background px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+            className="h-11 w-full min-w-0 cursor-pointer rounded-md border border-muted-foreground bg-background px-2.5 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 sm:h-10 sm:text-sm"
             {...form.register("replacesAssignmentId")}
           >
             <option value="">{t("choose")}</option>
@@ -147,7 +148,7 @@ export function AdminModelPriceForm() {
               .filter((a) => !a.cancelledAt)
               .map((a) => (
                 <option key={a.id} value={a.id}>
-                  {a.normalizedScopeKey} — {a.id}
+                  {a.normalizedScopeKey}: {a.id}
                 </option>
               ))}
           </select>
@@ -155,7 +156,7 @@ export function AdminModelPriceForm() {
         <label className="grid min-w-0 gap-1.5 text-sm font-medium sm:col-span-2 lg:col-span-3">
           <span>{t("reason")}</span>
           <Input
-            className="h-10 bg-background"
+            className="h-11 rounded-md border-muted-foreground bg-background sm:h-10"
             {...form.register("auditReason")}
           />
         </label>
@@ -182,13 +183,17 @@ export function AdminModelPriceForm() {
             {t("priceSaved")}
           </p>
         ) : null}
-        <Button
-          className="h-10 w-full sm:col-span-2 sm:justify-self-end lg:col-span-3 sm:w-auto"
+        <ActionButton
+          icon={SaveIcon}
+          busy={mutation.isPending}
+          complete={mutation.isSuccess}
+          busyLabel={resolveAppMessage("pages.admin.actions.saving")}
+          className="h-11 w-full rounded-md sm:col-span-2 sm:h-10 sm:w-auto sm:justify-self-end lg:col-span-3"
           type="submit"
           disabled={mutation.isPending || !config.data}
         >
           {t("savePrice")}
-        </Button>
+        </ActionButton>
       </form>
     </section>
   );

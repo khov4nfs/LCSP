@@ -1,4 +1,8 @@
 {
+  "modelProbe": {"connected":true,"status":200,"latencyMs":124},
+  "modelProbeFailure": {"connected":false,"status":401,"latencyMs":42},
+  "emptyConfiguration": {"version":0,"connections":[],"models":[],"roles":{}},
+  "configurationLoadError": {"ok":false,"problem":{"type":"about:blank","status":503,"code":"UPSTREAM_UNAVAILABLE","titleKey":"auth.errors.serviceUnavailable.title","detailKey":"auth.errors.serviceUnavailable.detail","requiredAction":"NONE","correlationId":"browser-ai-load-error"}},
   "connectionCheck": {
     "connected": true,
     "status": 200

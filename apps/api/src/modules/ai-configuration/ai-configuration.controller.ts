@@ -30,6 +30,19 @@ import { AiConfigurationService } from "./ai-configuration.service.js";
 export class AiConfigurationController {
   constructor(private readonly service: AiConfigurationService) {}
   /**
+   * Business purpose: Let Admin confirm actual generation from a saved model.
+   * Business rules: Class-level Admin RBAC applies; only the saved model id is accepted.
+   * Execution flow: 1. Authorize. 2. Delegate bounded inference. 3. Return safe status and timing.
+   * Failure cases: Unknown models and provider failures retain masked standard responses.
+   * Side effects: One provider inference, potentially billed by the provider; no customer debit.
+   */
+  @Post("models/:id/check")
+  async checkModel(@Param("id") id: string, @Req() req: AuthenticatedRequest) {
+    return resultEnvelope(
+      await this.service.checkModel(id, req.correlationId ?? "ai-model-check"),
+    );
+  }
+  /**
    * Business purpose: Let Admin inspect system models and configured-key presence.
    * Business rules:
    * - Only Admin may read this secret-free view.

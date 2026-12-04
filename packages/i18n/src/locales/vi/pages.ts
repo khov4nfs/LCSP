@@ -4508,6 +4508,7 @@ export const viPages = {
     },
   },
   admin: {
+    actions: { saving: "Đang lưu…", checking: "Đang kiểm tra…", copied: "Đã sao chép", copyFailed: "Không thể sao chép mã. Kiểm tra quyền clipboard rồi thử lại.", unsaved: "Có thay đổi chưa lưu", refreshing: "Đang tải lại…", refreshed: "Đã tải lại dữ liệu", savedCheckHint: "Kiểm tra key provider đã lưu qua API danh sách model. Kết quả này chưa xác nhận gọi model thành công.", usageFilters: "Lọc dữ liệu sử dụng", tokenDetails: "Chi tiết token", referenceCostHint: "Ước tính tham khảo bằng USD, không phải tiền đã trừ ví.", resetFilters: "Đặt lại bộ lọc" },
     usage: {
       title: "Sử dụng token AI",
       description:
@@ -5052,6 +5053,16 @@ export const viPages = {
     },
     // AI management copy is shared by the settings and pricing forms.
     aiConfiguration: {
+      probe: "Gọi thử model",
+      probeHint: "Gửi một yêu cầu ngắn bằng model và key đã lưu. Có thể phát sinh phí nhỏ từ provider; không trừ ví khách hàng.",
+      probeOk: "Model đã trả lời thành công",
+      probeFailed: "Gọi model thất bại hoặc không nhận được nội dung trả lời",
+      probeSave: "Lưu thay đổi trước khi gọi thử model này.",
+      connectionsTab: "Kết nối",
+      rolesTab: "Phân công",
+      identifierHint: "Mã nội bộ dùng để liên kết kết nối, model và phân công agent. Đây không phải model ID của provider. Thường không cần sửa; nếu đổi mã, cần cập nhật các tham chiếu liên quan.",
+      closeIdentifier: "Đóng mã định danh",
+      settingsUi: { connectionsHint: "Quản lý endpoint và API key của provider. Kiểm tra kết nối dùng cấu hình đã lưu và không gọi model.", modelsHint: "Gắn đúng model ID với kết nối provider. Bảng giá được quản lý riêng.", identifier: "Mã định danh kỹ thuật", newConnection: "Kết nối mới", newModel: "Model mới", inheritDefault: "Dùng model mặc định", saveHint: "Lưu một lần để áp dụng kết nối, model và phân công agent cùng nhau.", loadError: "Không tải được cấu hình AI", loadErrorHint: "Tải lại để thử tiếp. Hệ thống không tự thay bằng key hoặc provider mặc định.", roleLabels: { root: "Điều phối chung", assessmentRoot: "Điều phối assessment", repositoryResearcher: "Nghiên cứu repository", ruleSetPreparation: "Chuẩn bị rule set", responseTransform: "Định dạng câu trả lời", claimAuthor: "Lập luận đánh giá" } },
       applyNow: "Áp dụng ngay (theo giờ database)",
       check: "Kiểm tra kết nối đã lưu (không gọi model)",
       checkOk: "Kết nối xác thực thành công",
@@ -5060,7 +5071,7 @@ export const viPages = {
 
       title: "Cấu hình AI",
       description:
-        "Quản lý kết nối provider, model và phân công agent. Key được mã hóa và không đọc lại được.",
+        "Quản lý kết nối provider, model và phân công agent. API key được lưu mã hóa và không hiển thị lại trên trang quản trị.",
       connections: "Kết nối provider",
       models: "Model",
       roles: "Model cho agent",
@@ -5109,6 +5120,7 @@ export const viPages = {
       validation: "Vui lòng kiểm tra trường bắt buộc và các liên kết model.",
     },
     pricing: {
+      workbench: { models: "tuyến model", gaps: "model chưa có giá", assignments: "kỳ đang/sắp áp dụng", snapshots: "phiên bản giá", creditsPerMillion: "credit / 1 triệu token", unitExplanation: "Giá khách hàng tính bằng credit cho 1 triệu token", noAssignedPrice: "Cần thêm giá trước khi sử dụng model", filtersApplied: "Đang áp dụng" },
       navigation: { createPrice: "Thêm giá mới", coverage: "Giá hiện tại", assignments: "Kỳ hiệu lực", snapshots: "Lịch sử giá", models: "Model" },
       title: "Bảng giá mô hình",
       description:
@@ -5125,9 +5137,9 @@ export const viPages = {
       postureBannerAria: "Trạng thái khấu trừ sử dụng mô hình và mốc UTC",
       debitModeLabel: "MODEL_USAGE_DEBIT",
       debitModeValues: {
-        ON: "ON — Đang bật khấu trừ ví",
-        OFF: "OFF — Tắt khấu trừ ví trực tiếp",
-        SHADOW: "SHADOW — Chỉ tính toán đối chiếu ngầm",
+        ON: "ON: Đang bật khấu trừ ví",
+        OFF: "OFF: Tắt khấu trừ ví trực tiếp",
+        SHADOW: "SHADOW: Chỉ tính toán đối chiếu ngầm",
       },
       dbUtcNowLabel: "Thời gian UTC cơ sở dữ liệu",
       statusAnnouncement: {

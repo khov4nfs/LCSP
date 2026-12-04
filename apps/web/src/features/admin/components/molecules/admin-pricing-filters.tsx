@@ -49,8 +49,8 @@ export function AdminPricingFiltersForm({
 
   return (
     // Grid labels establish a shared baseline; actions occupy their own row instead of stretching one field.
-    <Card className="rounded-lg border border-border bg-card shadow-none">
-      <CardHeader className="pb-3">
+    <Card className="gap-3 rounded-lg border-0 bg-muted/30 py-4 shadow-none">
+      <CardHeader className="sr-only">
         <CardTitle className="text-sm font-medium">
           {resolveAppMessage("pages.admin.pricing.filters.title")}
         </CardTitle>
@@ -67,7 +67,7 @@ export function AdminPricingFiltersForm({
                 {resolveAppMessage("pages.admin.pricing.filters.provider")}
               </span>
               <Input
-                className="h-10 bg-background"
+                className="h-11 rounded-md border-muted-foreground bg-background sm:h-10"
                 type="text"
                 placeholder={resolveAppMessage(
                   "pages.admin.pricing.filters.providerPlaceholder",
@@ -81,7 +81,7 @@ export function AdminPricingFiltersForm({
                 {resolveAppMessage("pages.admin.pricing.filters.resolvedModel")}
               </span>
               <Input
-                className="h-10 bg-background"
+                className="h-11 rounded-md border-muted-foreground bg-background sm:h-10"
                 type="text"
                 placeholder={resolveAppMessage(
                   "pages.admin.pricing.filters.resolvedModelPlaceholder",
@@ -98,7 +98,7 @@ export function AdminPricingFiltersForm({
                 aria-label={resolveAppMessage(
                   "pages.admin.pricing.filters.scope",
                 )}
-                className="h-10 w-full min-w-0 rounded-lg border border-input bg-background px-2.5 text-sm text-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                className="h-11 w-full min-w-0 cursor-pointer rounded-md border border-muted-foreground bg-background px-2.5 text-sm text-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none sm:h-10"
                 {...form.register("scope")}
               >
                 <option value="">
@@ -120,7 +120,7 @@ export function AdminPricingFiltersForm({
                 aria-label={resolveAppMessage(
                   "pages.admin.pricing.filters.status",
                 )}
-                className="h-10 w-full min-w-0 rounded-lg border border-input bg-background px-2.5 text-sm text-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                className="h-11 w-full min-w-0 cursor-pointer rounded-md border border-muted-foreground bg-background px-2.5 text-sm text-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none sm:h-10"
                 {...form.register("status")}
               >
                 <option value="">
@@ -151,13 +151,18 @@ export function AdminPricingFiltersForm({
               </label>
 
               <div className="flex flex-wrap items-center gap-2">
-                <Button type="submit" size="sm">
+                <Button
+                  className="min-h-11 rounded-md sm:min-h-9"
+                  type="submit"
+                  size="sm"
+                >
                   {resolveAppMessage("pages.admin.pricing.filters.apply")}
                 </Button>
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
+                  className="min-h-11 rounded-md sm:min-h-9"
                   onClick={handleReset}
                 >
                   {resolveAppMessage("pages.admin.pricing.filters.reset")}

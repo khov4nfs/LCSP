@@ -18,6 +18,13 @@ jest.unstable_mockModule("./ai-endpoint.js", () => ({
     }),
   ),
 }));
+const modelProbe = jest.fn((input: unknown) => {
+  void input;
+  return Promise.resolve({ connected: true, status: 200, latencyMs: 12 });
+});
+jest.unstable_mockModule("./ai-model-probe.js", () => ({
+  probeAiModel: modelProbe,
+}));
 const { AiConfigurationService } =
   await import("./ai-configuration.service.js");
 const input = {
@@ -48,6 +55,38 @@ const input = {
 };
 
 describe("Admin AI configuration", () => {
+  it("probes only an enabled saved model with its decrypted saved key", async () => {
+    let row: AiConfigurationRow | null = null;
+    const repo = {
+      read: () => Promise.resolve(row),
+      save: (_version: number, data: unknown) => {
+        row = { version: 1, data };
+        return Promise.resolve(true);
+      },
+    };
+    const service = new AiConfigurationService(
+      repo as AiConfigurationRepository,
+      new ConfigService({ AI_CONFIGURATION_ENCRYPTION_KEY: "a".repeat(64) }),
+    );
+    await service.save(input, "save");
+    modelProbe.mockClear();
+    await expect(
+      service.checkModel("sonnet", "probe-correlation"),
+    ).resolves.toMatchObject({ connected: true });
+    expect(modelProbe).toHaveBeenCalledWith(
+      expect.objectContaining({
+        model: "sample-model",
+        correlationId: "probe-correlation",
+        connection: expect.objectContaining({
+          apiKey: "private-provider-secret",
+        }),
+      }),
+    );
+    await expect(
+      service.checkModel("not-saved", "probe-correlation"),
+    ).rejects.toThrow();
+    expect(modelProbe).toHaveBeenCalledTimes(1);
+  });
   it("rejects broken roles, duplicate identities and credential-bearing URLs", () => {
     expect(
       aiConfigurationWriteSchema.safeParse({
@@ -146,11 +185,22 @@ describe("Admin AI configuration", () => {
   });
 });
 
-it("clears a deleted configuration instead of continuing to expose its cached provider credential",async()=>{
-  let row:AiConfigurationRow|null=null;
-  const repo={read:()=>Promise.resolve(row),save:(version:number,data:unknown)=>{row={version:version+1,data};return Promise.resolve(true);}};
-  const service=new AiConfigurationService(repo as AiConfigurationRepository,new ConfigService({AI_CONFIGURATION_ENCRYPTION_KEY:"d".repeat(64)}));
-  await service.save(input,"test");row=null;await service.refresh();
+it("clears a deleted configuration instead of continuing to expose its cached provider credential", async () => {
+  let row: AiConfigurationRow | null = null;
+  const repo = {
+    read: () => Promise.resolve(row),
+    save: (version: number, data: unknown) => {
+      row = { version: version + 1, data };
+      return Promise.resolve(true);
+    },
+  };
+  const service = new AiConfigurationService(
+    repo as AiConfigurationRepository,
+    new ConfigService({ AI_CONFIGURATION_ENCRYPTION_KEY: "d".repeat(64) }),
+  );
+  await service.save(input, "test");
+  row = null;
+  await service.refresh();
   expect(service.view().version).toBe(0);
-  expect(()=>service.runtime("test")).toThrow();
+  expect(() => service.runtime("test")).toThrow();
 });
