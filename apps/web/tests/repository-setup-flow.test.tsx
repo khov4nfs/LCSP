@@ -244,7 +244,7 @@ describe("Repository setup UI components", () => {
     assert.match(layoutHtml, /Complete assessment setup/);
     assert.match(layoutHtml, /Repository setup needs attention/);
     assert.match(layoutHtml, /Assessment summary/);
-    assert.match(layoutHtml, /Setup status is not a legal compliance result/);
+    assert.doesNotMatch(layoutHtml, /Setup status is not a legal compliance result/);
     assert.match(layoutHtml, /Retry safely/);
     assert.match(layoutHtml, /Setup failed/);
   });

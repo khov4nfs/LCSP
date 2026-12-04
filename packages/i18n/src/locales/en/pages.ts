@@ -876,6 +876,11 @@ export const enPages = {
       selectGroup: "Select group: {name}",
       clearGroup: "Clear group: {name}",
       selectedGroups: "Groups selected: {count}/{total}",
+      chooseGroupTitle: "Choose a rule group",
+      backToGroups: "All groups",
+      viewGroupRules: "View rules",
+      groupSelectedCount: "{selected}/{total} selected",
+      suggestedInGroup: "{count} suggested",
       actorStage: "Actor: {actor} · Stage: {stage}",
       developmentStage: "Development",
       groupingReviewRequired:

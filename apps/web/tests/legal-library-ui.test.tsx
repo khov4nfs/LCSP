@@ -36,9 +36,9 @@ describe("Legal Library UI components (Frames 25-26)", () => {
     );
 
     assert.match(html, /Decree 147\/2024\/ND-CP/);
-    assert.match(html, /EFFECTIVE/);
-    assert.match(html, /2024-12-25/);
-    assert.match(html, /42/);
+    assert.doesNotMatch(html, /EFFECTIVE/);
+    assert.doesNotMatch(html, /2024-12-25/);
+    assert.doesNotMatch(html, /42/);
     assert.match(html, /\/laws\/doc-1/);
     assert.match(html, /https:\/\/example\.gov\.vn\/decree-147/);
     assert.match(html, /Read document/);

@@ -73,8 +73,13 @@ import {
   toggleMatchingSelection,
   toggleRuleSelection,
 } from "../../utils/rule-selection";
+import { ChevronLeftIcon } from "lucide-react";
 import { AuditProgressPanel } from "../molecules/audit-progress-panel";
 import { RuleFilterBar } from "../molecules/rule-filter-bar";
+import {
+  RuleGroupSelector,
+  type RuleGroupSummaryCard,
+} from "../molecules/rule-group-selector";
 import { RuleSelectionHeader } from "../molecules/rule-selection-header";
 import { RuleSelectionToolbar } from "../molecules/rule-selection-toolbar";
 import { SelectableRuleList } from "./selectable-rule-list";
@@ -143,6 +148,9 @@ export function RuleAuditPicker({
   const [exporting, setExporting] = useState(false);
   const [exportFailed, setExportFailed] = useState(false);
   const [discoveryOpen, setDiscoveryOpen] = useState(false);
+  // Why: Multi-group catalogs start in group-selection mode before drilling into a single group's rules.
+  const [activeGroupId, setActiveGroupId] = useState<string | null>(null);
+  const [suggestedRuleIds, setSuggestedRuleIds] = useState<string[]>([]);
   const selectionEdited = useRef(false);
   const replay = useRef<{ digest: string; key: string } | null>(null);
   const exportKey = useRef<string | null>(null);
@@ -209,6 +217,10 @@ export function RuleAuditPicker({
         outcome: activeOutcome,
       }),
     [rules, data, search, activeSource, activeOutcome],
+  );
+  const suggestedIdSet = useMemo(
+    () => new Set(suggestedRuleIds),
+    [suggestedRuleIds],
   );
   if (catalog.isPending)
     return <p role="status">{copy("ruleAudit.loading")}</p>;
@@ -445,15 +457,6 @@ export function RuleAuditPicker({
   const allMatchingSelected =
     selectableMatching.length > 0 &&
     selectableMatching.every((ruleId) => selectedIds.includes(ruleId));
-  const selectedGroupSummary =
-    data.groups.length > 0
-      ? copy("ruleAudit.selectedGroups", {
-          count: data.groups.filter((group) =>
-            group.ruleIds.some((ruleId) => selectedIds.includes(ruleId)),
-          ).length,
-          total: data.groups.length,
-        })
-      : undefined;
   const items: SelectableRuleItem[] = filtered.map((rule) => ({
     assessmentRuleId: rule.assessmentRuleId,
     concept: rule.concept,
@@ -464,6 +467,9 @@ export function RuleAuditPicker({
     evidenceCount: rule.evidenceCount,
     decisionId: rule.decisionId,
     summary: rule.summary,
+    suggested: suggestedIdSet.has(rule.assessmentRuleId),
+    qualifiers: rule.qualifiers,
+    investigationGoals: rule.investigationGoals,
     context: rule.membership
       ? copy("ruleAudit.actorStage", {
           actor: rule.membership.actor,
@@ -499,6 +505,21 @@ export function RuleAuditPicker({
         editSelection(clearGroupMembers(selectedIds, group.ruleIds)),
     };
   });
+  const groupSummaryCards: RuleGroupSummaryCard[] = groupBands.map((band) => {
+    const rawGroup = data.groups.find((g) => g.groupId === band.groupId);
+    const groupIds = rawGroup?.ruleIds ?? band.ruleIds;
+    return {
+      ...band,
+      selectedCount: groupIds.filter((id) => selectedIds.includes(id)).length,
+      suggestedCount: groupIds.filter((id) => suggestedIdSet.has(id)).length,
+    };
+  });
+  const activeGroup = activeGroupId
+    ? groupSummaryCards.find((g) => g.groupId === activeGroupId) ?? null
+    : null;
+  const activeGroupItems = activeGroup
+    ? items.filter((item) => activeGroup.ruleIds.includes(item.assessmentRuleId))
+    : items;
   const filtersActive =
     search.trim() !== "" ||
     activeSource !== RULE_FILTER_ALL ||
@@ -534,6 +555,8 @@ export function RuleAuditPicker({
               runId={run.runId}
               eligibleIds={eligibleIds}
               onDefaults={(ids) => {
+                // Why: Always track Discovery-suggested IDs for UI badges and preselect them before manual edits.
+                setSuggestedRuleIds((prev) => [...new Set([...prev, ...ids])]);
                 if (selectionEdited.current) return;
                 form.setValue("selectedRuleIds", [
                   ...new Set([...form.getValues("selectedRuleIds"), ...ids]),
@@ -544,18 +567,45 @@ export function RuleAuditPicker({
         : null}
       {!tracking && !discoveryPending && discoveryRuns.length > 0 ? (
         <Dialog open={discoveryOpen} onOpenChange={setDiscoveryOpen}>
-          <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-4xl">
+          <DialogContent className="max-h-[85dvh] sm:max-w-4xl">
             <DialogHeader>
               <DialogTitle>
                 {copy("ruleAudit.discovery.reviewDiscovery")}
               </DialogTitle>
             </DialogHeader>
-            <AssessmentDiscoveryOverview
-              assessmentId={assessmentId}
-              rules={rules}
-              canDiscover={!data.latestRequestId}
-              selectedIds={selectedIds}
-            />
+            {/* Why: DialogContent uses flex-col + overflow-hidden, so the body wrapper must own min-h-0 flex-1 overflow-y-auto to scroll. */}
+            <div className="min-h-0 flex-1 overflow-y-auto">
+              <AssessmentDiscoveryOverview
+                assessmentId={assessmentId}
+                rules={rules.map((rule) => {
+                  const group = data.groups.find((item) =>
+                    item.ruleIds.includes(rule.assessmentRuleId),
+                  );
+                  return {
+                    assessmentRuleId: rule.assessmentRuleId,
+                    concept: rule.concept,
+                    groupName: group
+                      ? locale === "vi"
+                        ? group.nameVi
+                        : group.nameEn
+                      : undefined,
+                    legalReference: legalReferenceLabels(rule).join("; "),
+                    legalReferences: legalReferenceLinks(rule, assessmentId),
+                    qualifiers: rule.qualifiers,
+                    investigationGoals: rule.investigationGoals,
+                  };
+                })}
+                canDiscover={!data.latestRequestId}
+                canSelect={canSelect}
+                selectedIds={selectedIds}
+                onToggleRule={(ruleId) =>
+                  editSelection(toggleRuleSelection(selectedIds, ruleId))
+                }
+                onChooseCandidates={(ids) =>
+                  editSelection([...new Set([...selectedIds, ...ids])])
+                }
+              />
+            </div>
           </DialogContent>
         </Dialog>
       ) : null}
@@ -611,25 +661,19 @@ export function RuleAuditPicker({
               }
             />
           ) : null}
-          {!tracking && (localizationNotReady || data.localizationFallback) ? (
+          {/* Why: Only show localization alert when readiness actually blocks execution (FAILED / REVIEW_REQUIRED), omitting pending fallback notes. */}
+          {!tracking &&
+          (localizationState === AUTHORED_LOCALIZATION_READINESS_STATES.FAILED ||
+            localizationState ===
+              AUTHORED_LOCALIZATION_READINESS_STATES.REVIEW_REQUIRED) ? (
             <Alert role="status">
               <AlertDescription>
-                {localizationNotReady
-                  ? copy(
-                      localizationState ===
-                        AUTHORED_LOCALIZATION_READINESS_STATES.FAILED
-                        ? "ruleAudit.localizationFailed"
-                        : localizationState ===
-                            AUTHORED_LOCALIZATION_READINESS_STATES.REVIEW_REQUIRED
-                          ? "ruleAudit.localizationReviewRequired"
-                          : canonicalFallbackReady
-                            ? "ruleAudit.localizationPendingFallback"
-                            : "ruleAudit.localizationPending",
-                    )
-                  : copy("localizationFallback")}
-                {localizationNotReady && data.localizationFallback
-                  ? ` ${copy("ruleAudit.localizationOriginalShown")}`
-                  : null}
+                {copy(
+                  localizationState ===
+                    AUTHORED_LOCALIZATION_READINESS_STATES.FAILED
+                    ? "ruleAudit.localizationFailed"
+                    : "ruleAudit.localizationReviewRequired",
+                )}
               </AlertDescription>
             </Alert>
           ) : null}
@@ -664,7 +708,6 @@ export function RuleAuditPicker({
               readOnly={activeRun}
               selectedCount={selectedIds.length}
               totalCount={data.total}
-              groupSummary={selectedGroupSummary}
               nonCompliantSelectedCount={selectedNonCompliant}
               onClearSelection={() => editSelection([])}
               onReviewDiscovery={
@@ -771,7 +814,46 @@ export function RuleAuditPicker({
                       }
                     />
                   </div>
-                  {items.length > 0 ? (
+                  {groupBands.length > 1 && !filtersActive ? (
+                    activeGroup ? (
+                      <div className="border-t border-border">
+                        <div className="flex flex-wrap items-center justify-between gap-2 bg-muted/20 px-4 py-2.5">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setActiveGroupId(null)}
+                          >
+                            <ChevronLeftIcon data-icon="inline-start" aria-hidden="true" />
+                            <span>{copy("ruleAudit.backToGroups")}</span>
+                          </Button>
+                          <p className="text-xs text-muted-foreground">
+                            {copy("ruleAudit.groupSelectedCount", {
+                              selected: activeGroup.selectedCount,
+                              total: activeGroup.count,
+                            })}
+                          </p>
+                        </div>
+                        <SelectableRuleList
+                          className="rounded-none border-x-0 border-b-0"
+                          rules={activeGroupItems}
+                          groups={[activeGroup]}
+                          selectedIds={selectedIds}
+                          selectionDisabled={!canSelect}
+                          onToggleRule={(ruleId) =>
+                            editSelection(
+                              toggleRuleSelection(selectedIds, ruleId),
+                            )
+                          }
+                        />
+                      </div>
+                    ) : (
+                      <RuleGroupSelector
+                        groups={groupSummaryCards}
+                        onOpenGroup={setActiveGroupId}
+                      />
+                    )
+                  ) : items.length > 0 ? (
                     <SelectableRuleList
                       className="rounded-none border-x-0 border-b-0"
                       rules={items}
@@ -802,28 +884,9 @@ export function RuleAuditPicker({
                       />
                     </div>
                   )}
-                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-4">
-                    <p className="text-xs text-muted-foreground">
-                      {resolveAppMessage(
-                        "pages.assessmentWorkspace.selectedAudit.scopeSummary",
-                      )
-                        .replace(
-                          "{total}",
-                          data.total.toLocaleString(appLocale),
-                        )
-                        .replace(
-                          "{ready}",
-                          scopeSummary.withResult.toLocaleString(appLocale),
-                        )
-                        .replace(
-                          "{pending}",
-                          Math.max(
-                            scopeSummary.total - scopeSummary.withResult,
-                            0,
-                          ).toLocaleString(appLocale),
-                        )}
-                    </p>
-                    {canStart ? (
+                  {/* Why: Omit the secondary scopeSummary note; keep only the "Audit all" footer action when eligible. */}
+                  {canStart ? (
+                    <div className="flex flex-wrap items-center justify-end gap-3 border-t border-border px-4 py-4">
                       <Button
                         type="button"
                         variant="outline"
@@ -834,8 +897,8 @@ export function RuleAuditPicker({
                       >
                         {copy("ruleAudit.auditAll")}
                       </Button>
-                    ) : null}
-                  </div>
+                    </div>
+                  ) : null}
                 </div>
               )}
               {submit.isError ? (

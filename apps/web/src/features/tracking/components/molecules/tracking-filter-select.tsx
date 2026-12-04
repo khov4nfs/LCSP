@@ -21,8 +21,10 @@ export function TrackingFilterSelect({
   className,
 }: TrackingFilterSelectProps) {
   return (
-    <div className="grid gap-1">
-      <Label htmlFor={id}>{label}</Label>
+    <div className="flex items-center">
+      <Label htmlFor={id} className="sr-only">
+        {label}
+      </Label>
       <Select
         value={value || TRACKING_FILTER_ALL_VALUE}
         onValueChange={(selectedValue) => {
@@ -36,7 +38,11 @@ export function TrackingFilterSelect({
         <SelectTrigger id={id} className={className}>
           <SelectValue placeholder={placeholder} />
         </SelectTrigger>
-        <SelectContent>
+        {/* Why: Expand dropdown width to fit option labels without clipping and anchor cleanly below the trigger. */}
+        <SelectContent
+          alignItemWithTrigger={false}
+          className="w-auto max-w-80 min-w-(--anchor-width)"
+        >
           <SelectItem value={TRACKING_FILTER_ALL_VALUE}>
             {placeholder}
           </SelectItem>

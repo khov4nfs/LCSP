@@ -118,7 +118,8 @@ test("mobile navigation sheet closes on Escape", async () => {
 });
 
 test("shell header truncates a long breadcrumb and keeps the actions as a separated sibling", () => {
-  const longBreadcrumb = `${t("pages.appShell.workspaceNavigation")} / ${"Assessment with a very long name ".repeat(6)}`;
+  const longCurrent = "Assessment with a very long name ".repeat(6).trim();
+  const longBreadcrumb = `${t("pages.appShell.workspaceNavigation")} / ${longCurrent}`;
   const container = render(
     <ShellHeaderMain
       breadcrumb={longBreadcrumb}
@@ -128,12 +129,14 @@ test("shell header truncates a long breadcrumb and keeps the actions as a separa
   const crumb = container.querySelector('[data-slot="shell-header-breadcrumb"]');
   const actions = container.querySelector('[data-slot="shell-header-actions"]');
   assert.ok(crumb && actions);
-  // Breadcrumb shrinks (min-w-0 flex-1) and its text ellipsizes instead of overlapping.
+  // Breadcrumb shrinks (min-w-0 flex-1) and its current page segment ellipsizes instead of overlapping.
   assert.ok(crumb.classList.contains("min-w-0"));
   assert.ok(crumb.classList.contains("flex-1"));
-  const text = crumb.querySelector("p");
-  assert.ok(text?.classList.contains("truncate"));
-  assert.equal(text?.textContent, longBreadcrumb);
+  const rootLink = crumb.querySelector('[data-slot="breadcrumb-link"]');
+  assert.equal(rootLink?.textContent, t("pages.appShell.workspaceNavigation"));
+  const page = crumb.querySelector('[data-slot="breadcrumb-page"]');
+  assert.ok(page?.classList.contains("truncate"));
+  assert.equal(page?.textContent, longCurrent);
   // Actions never shrink, sit directly after the breadcrumb and keep a gap from it.
   assert.equal(crumb.nextElementSibling, actions);
   assert.ok(actions.classList.contains("shrink-0"));

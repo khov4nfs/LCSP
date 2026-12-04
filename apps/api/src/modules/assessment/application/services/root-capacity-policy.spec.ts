@@ -99,7 +99,11 @@ describe("LCSP-364 bottleneck controller", () => {
     [{ serverSlots: 2 }, policy, Reasons.physical],
     [
       { memoryAvailableBytes: 6 * gib, cgroupMemoryAvailableBytes: 6 * gib },
-      policy,
+      {
+        ...policy,
+        memoryHeadroomBytes: 2 * gib,
+        rootMemoryReserveBytes: 2 * gib,
+      },
       Reasons.memory,
     ],
     [{}, { ...policy, maximum: 2 }, Reasons.full],
@@ -365,5 +369,31 @@ describe("LCSP-364 bottleneck controller", () => {
       expect(current.effective).toBeGreaterThanOrEqual(0);
       expect(current.effective).toBeLessThanOrEqual(policy.maximum);
     }
+  });
+
+  it("admits root runs under realistic dev memory (~3.46 GiB free, ~20 MiB sandboxes) using default policy thresholds", () => {
+    const defaultPolicy = rootCapacityPolicySchema.parse({});
+    const decision = decideRootCapacity(
+      defaultPolicy,
+      state(0),
+      {
+        ...runtime(),
+        activeNativeRuns: 0,
+        activeNativeRoots: 0,
+        reservedRootRuns: 0,
+        memoryAvailableBytes: Math.round(3.46 * gib),
+        cgroupMemoryAvailableBytes: Math.round(5.27 * gib),
+        sandboxMemoryBytes: 34 * 1024 ** 2,
+        largestSandboxMemoryBytes: 20 * 1024 ** 2,
+      },
+      {
+        ...database(),
+        activeReservations: 0,
+      },
+      epoch,
+    );
+
+    expect(decision.effective).toBeGreaterThanOrEqual(1);
+    expect(decision.reason).not.toBe(Reasons.memory);
   });
 });

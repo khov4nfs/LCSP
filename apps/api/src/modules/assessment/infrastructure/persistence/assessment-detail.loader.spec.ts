@@ -1,6 +1,7 @@
 // Keep owner scoping and telemetry-only totals after storage consolidation.
 import { MODEL_USAGE_RECORD_KINDS } from "@lcsp/contracts/billing";
 import { authoredLocalizationFixture } from "../../../../../test/support/authored-localization.fixture.js";
+import { HttpException } from "@nestjs/common";
 import { expect, it, jest } from "@jest/globals";
 import { AUTH_USER_ROLES } from "@lcsp/contracts/auth";
 import {
@@ -51,6 +52,40 @@ function fixture() {
     .mockResolvedValue(1);
   const tx = {
     assessment: { findUnique, findMany, count },
+    complianceRuleSetVersion: {
+      findUnique: jest.fn(() =>
+        Promise.resolve({
+          id: "33333333-3333-4333-8333-333333333333",
+          ruleSetKey: "VN_AI_LAW",
+          version: "1.0.0",
+          versionNumber: 1,
+          status: "ACTIVE",
+          ruleSetDigest: "sha256:" + "a".repeat(64),
+          legalSourceVersion: { version: "2025-01-01" },
+          _count: { rules: 1, assessmentRules: 1 },
+          rules: [
+            {
+              assessmentRuleId: "RULE-1",
+              assessmentRuleVersion: "1.0.0",
+              concept: "Risk management for high-risk AI",
+              contentDigest: "sha256:" + "b".repeat(64),
+            },
+          ],
+        }),
+      ),
+    },
+    assessmentRule: {
+      findMany: jest.fn(() =>
+        Promise.resolve([
+          {
+            assessmentRuleId: "RULE-1",
+            assessmentRuleVersion: "1.0.0",
+            concept: "Risk management for high-risk AI",
+            contentDigest: "sha256:" + "b".repeat(64),
+          },
+        ]),
+      ),
+    },
     modelUsageReceipt: { aggregate },
   };
   const localization = authoredLocalizationFixture();
@@ -628,4 +663,67 @@ it("projects decision customer-visible rationales to VI while preserving technic
     expect(storedFacts[5]?.statement).toBe("Backup retention period: 30 days");
     expect(storedFacts[6]?.statement).toBe("Encryption at rest: AES-256");
   }
+});
+
+it("falls back to canonical rule concepts when rule concept localization is PENDING", async () => {
+  const { loader, row, localization } = fixture();
+  (row as Record<string, unknown>).domainCase = {
+    caseRevision: 1,
+    auditRequestRevision: 1,
+    auditMode: ASSESSMENT_AUDIT_MODES.CUSTOMER_SELECTED,
+    ruleSetVersionId: "33333333-3333-4333-8333-333333333333",
+    repositorySnapshotId: "44444444-4444-4444-8444-444444444444",
+    repositoryScanJobId: "55555555-5555-4555-8555-555555555555",
+    repositoryCommit: "a".repeat(40),
+    facts: [],
+    artifacts: [],
+    humanRequests: [],
+    coverage: [
+      {
+        assessmentRuleId: "RULE-1",
+        assessmentRuleVersion: "1.0.0",
+        resolutionState: "PENDING",
+        decisionRevision: 0,
+        currentDecisionId: null,
+        currentDecision: null,
+      },
+    ],
+    ruleSetVersion: {
+      id: "rule-set-version-1",
+      ruleSetKey: "VN_AI_LAW",
+      versionNumber: 1,
+      status: "ACTIVE",
+      ruleSetDigest: "sha256:" + "a".repeat(64),
+      rules: [
+        {
+          assessmentRuleId: "RULE-1",
+          assessmentRuleVersion: "1.0.0",
+          concept: "Risk management for high-risk AI",
+          contentDigest: "sha256:" + "b".repeat(64),
+          summary: null,
+          legalReferences: [],
+          qualifiers: [],
+          investigationGoals: [],
+        },
+      ],
+    },
+  };
+  const conflict = new HttpException(
+    {
+      ok: false,
+      problem: {
+        code: "AUTHORED_LOCALIZATION_INCOMPLETE",
+        meta: { locale: "vi", fieldPath: "/concept", state: "PENDING" },
+      },
+    },
+    409,
+  );
+  jest
+    .spyOn(localization.projection, "projectRuleConcepts")
+    .mockRejectedValueOnce(conflict);
+
+  const result = await loader.load({ ...input, locale: "vi" });
+  expect(result.case?.coverage[0]?.concept).toBe(
+    "Risk management for high-risk AI",
+  );
 });

@@ -101,7 +101,7 @@ export function RepositorySetupLayout({
 
       <SetupStepper steps={steps} onStepSelect={onStepSelect} />
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,1fr)_408px]">
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,1fr)_408px]">
         <section
           aria-label={stepTitle}
           className="flex flex-col overflow-hidden rounded-xl border border-border bg-card shadow-sm"
@@ -140,14 +140,8 @@ export function RepositorySetupLayout({
             ) : null}
           </div>
 
-          <div className="flex flex-1 flex-col justify-between gap-4 p-5">
-            <div>{children}</div>
-            <p className="text-xs text-muted-foreground">
-              {resolveAppMessage(
-                "pages.assessmentFlow.statusRows.progressRetained",
-              )}
-            </p>
-          </div>
+          {/* Why: Keep the step card height compact around its form controls without a bottom progress-retained footer note. */}
+          <div className="p-5">{children}</div>
         </section>
 
         <aside
@@ -168,7 +162,8 @@ export function RepositorySetupLayout({
             </div>
           </div>
 
-          <div className="flex flex-1 flex-col justify-between gap-5 p-5">
+          {/* Why: Omit the "what next" and legal-disclaimer footer block from the setup summary card. */}
+          <div className="p-5">
             <dl className="space-y-4">
               <div className="border-l-2 border-brand pl-3">
                 <dt className="text-xs text-muted-foreground">
@@ -219,24 +214,6 @@ export function RepositorySetupLayout({
                 </dd>
               </div>
             </dl>
-
-            <div className="space-y-3 border-t border-border pt-4">
-              <div>
-                <p className="text-sm font-medium text-foreground">
-                  {resolveAppMessage(
-                    "pages.assessmentFlow.summary.whatNextTitle",
-                  )}
-                </p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {resolveAppMessage(
-                    "pages.assessmentFlow.summary.whatNextBody",
-                  )}
-                </p>
-              </div>
-              <p className="text-xs text-muted-foreground">
-                {resolveAppMessage("pages.assessmentFlow.summary.disclaimer")}
-              </p>
-            </div>
           </div>
         </aside>
       </div>

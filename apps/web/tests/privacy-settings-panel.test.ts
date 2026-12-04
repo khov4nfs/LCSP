@@ -202,15 +202,15 @@ test("PrivacySettingsPanel renders Vietnamese localized copy", async () => {
     "Contains Vietnamese improve models title",
   );
   assert.ok(
-    textContent.includes("Siêu dữ liệu kho mã nguồn"),
+    textContent.includes("Siêu dữ liệu mã nguồn"),
     "Contains translated Vietnamese repository metadata title",
   );
   assert.ok(
-    textContent.includes("Xuất dữ liệu assessment"),
+    textContent.includes("Xuất dữ liệu đánh giá"),
     "Contains Vietnamese export data title",
   );
   assert.ok(
-    textContent.includes("Giới hạn chia sẻ assessment"),
+    textContent.includes("Giới hạn chia sẻ đánh giá"),
     "Contains Vietnamese restricted assessment sharing title",
   );
   assert.ok(
