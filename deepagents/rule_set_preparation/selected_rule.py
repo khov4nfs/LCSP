@@ -488,6 +488,22 @@ def _verify_selected_semantics(pinned_input: dict[str, Any], output: dict[str, A
     review = response.get("structured_response")
     checks = verified_checks(pinned_input, output, review) if isinstance(review, dict) else None
     if checks is None:
+        # Why: Log compact diagnostic metadata (decision, coverage states, pair verdicts) without source text
+        # so future LEGAL_RULE_SCOPE_REVIEW_REQUIRED failures can be traced immediately.
+        review_decision = review.get("decision") if isinstance(review, dict) else type(review).__name__
+        req_coverages = [
+            row.get("coverage") for row in (review.get("requirements") or []) if isinstance(row, dict)
+        ] if isinstance(review, dict) else []
+        pair_verdicts = [
+            chk.get("verdict") for chk in (review.get("checks") or []) if isinstance(chk, dict)
+        ] if isinstance(review, dict) else []
+        logger.warning(
+            "Selected semantic verification rejected attempt=%s decision=%s req_coverages=%s pair_verdicts=%s",
+            attempt,
+            review_decision,
+            req_coverages,
+            pair_verdicts,
+        )
         raise WorkerCallbackError("Independent semantic review required", status_code=422,
                                   error_code=SELECTED_RULE_SCOPE_REVIEW_REQUIRED)
     if checks:

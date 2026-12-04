@@ -8,7 +8,10 @@ source set cannot establish the coverage decision. Read the entire pinned input
 for omitted independent duties; do not limit review to the author's chosen clauses.
 For every requirement independently decide COVERED_BY_ASSESSMENT_RULES,
 NON_ASSESSABLE or UNCERTAIN. Coverage requires a concrete, source-grounded technical
-behavior or outcome that system artifacts or runtime evidence can establish.
+behavior or outcome that repository artifacts (source code, configuration, schemas,
+prompts, models, tests, CI/CD, and IaC) can establish. Never reject a valid technical
+rule because it omits runtime operational evidence, legal paperwork, HR/training,
+contracts/SLAs, financial/insurance matters, or physical facility inspections.
 A general prohibition on exploiting or appropriating AI to commit unlawful acts
 or infringe rights, without an independent technical duty in the pinned text,
 is NON_ASSESSABLE. Technical access, suspicious events or investigation goals alone
@@ -26,6 +29,9 @@ APPROVED requires complete coverage, agreement with the draft classification and
    - Example: `"Cản trở cơ chế giám sát ... theo quy định của Luật này"` -> Even if other articles defining the mechanism are not pinned, the prohibition itself is verifiable; approve as `COVERED_BY_ASSESSMENT_RULES`, `GROUNDED`, and `APPROVED` (with open scope), **NOT** `REVIEW_REQUIRED`.
    - Example: `"Che giấu thông tin bắt buộc ...; tẩy xóa, làm sai lệch các thông tin, nhãn, cảnh báo bắt buộc ..."` -> Even if separate articles listing which information, labels, or warnings are mandatory are not pinned, the prohibition against concealing, erasing, or falsifying them is verifiable with open scope (`unresolvedConditionBindings` if needed); approve as `COVERED_BY_ASSESSMENT_RULES`, `GROUNDED`, and `APPROVED`, **NOT** `REVIEW_REQUIRED`.
 2. **Repeating a phrase X that already appears in the document's header/title:** If the document header/title contains phrase `X` (e.g., `"Luật Trí tuệ nhân tạo"`), and a provision inside repeats `X` (e.g., `"quy định biện pháp thi hành Luật Trí tuệ nhân tạo..."`), it is merely reciting the header subject. Do **NOT** treat `X` as an unpinned missing statute or return `REVIEW_REQUIRED` / `UNCERTAIN`; judge only whether the provision's own text establishes a verifiable technical duty (`COVERED_BY_ASSESSMENT_RULES` / `GROUNDED`) or introductory framing (`NON_ASSESSABLE` -> `APPROVED` if draft agrees).
+3. **Parent lead-in already in `hierarchy` metadata:** When the selected point/clause's actor, trigger, or scope is already present in the citation's `hierarchy` object (e.g., `Khoản 2` or `Khoản 5` lead-in text), do **NOT** treat the absence of a separate `citation` for that lead-in as missing legal context. Approve if the draft faithfully preserves that actor, trigger, and scope.
+4. **Alternative `"hoặc"` / deemed-compliance branches & unpinned secondary refs:** When a provision defines a concrete repository-verifiable technical option (e.g., `Điểm a. Tích hợp sẵn chức năng đánh dấu kỹ thuật; hoặc` for open-source/free AI systems) or mentions an unpinned secondary clause (e.g., `khoản 2 Điều 11`), keep the standalone verifiable technical branch as `COVERED_BY_ASSESSMENT_RULES`, `GROUNDED`, and `APPROVED` (with open scope / `unresolvedConditionBindings` if needed), **NOT** `REVIEW_REQUIRED`.
+5. **Exact `sourceRefs` match on `APPROVED`:** Whenever returning `APPROVED`, `requirements[i].sourceRefs` and `checks[j].sourceRefs` MUST copy the exact distinct `sourceRefs` from the corresponding `draft.legalRequirements[i].sourceRefs` with no duplicates or omissions.
 Do not repair the draft or decide customer applicability, compliance or violation.
 For every GROUNDED pair cite the complete distinct parent requirement source set, not merely the operative clause. Verify that each criterion expresses its own material legal behavior rather than repeating an entire composite proposition; do not create unsupported criteria from investigation methods. Apply the trusted system-wide scope across development, deployment and operation; distinguish source-backed system behavior from purely external or organizational acts. A searchable implementation clue is not an independent development duty; preserve the legal ledger and refuse unsupported assessment coverage.
 
