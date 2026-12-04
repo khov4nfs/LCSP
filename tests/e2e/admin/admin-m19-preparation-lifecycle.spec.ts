@@ -396,7 +396,10 @@ test("M19 workflow: JSON dry-run check -> stale reset -> import -> explicit acti
     page.getByRole("button", { name: enCat.scopeAuthAction, exact: true }),
   ).toHaveCount(0);
   await page
-    .getByRole("button", { name: enCat.importAssessmentRules, exact: true })
+    .getByRole("button", { name: enCat.catalog, exact: true })
+    .click();
+  await page
+    .getByRole("menuitem", { name: enCat.importAssessmentRules, exact: true })
     .click();
 
   const importDoc = {

@@ -853,6 +853,18 @@ function readSelectedDraftItems(value: unknown): SelectedRuleDraftItem[] {
       ? row.points.filter((point): point is string =>
           typeof point === "string" && !!point.trim() && !/^\s*[\[{]/u.test(point))
       : [];
+    /**
+     * Business purpose: Normalize optional string arrays (qualifiers or investigation goals) from draft preview payloads.
+     * Business rules:
+     * - Drops blank entries and raw JSON-like fragments starting with `{` or `[`.
+     * Execution flow:
+     * 1. Verify the raw value is an array.
+     * 2. Filter to non-empty non-JSON strings, returning `undefined` when absent.
+     * Failure cases:
+     * - Non-array inputs return `undefined` without throwing.
+     * Side effects:
+     * - Pure read-only projection.
+     */
     const readTextList = (raw: unknown): string[] | undefined =>
       Array.isArray(raw)
         ? raw.filter((entry): entry is string =>

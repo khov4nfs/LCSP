@@ -352,6 +352,18 @@ export function composeLegalSourceProvisions(input: {
     const clauseHeading = clauseHeadingValue || clauseNumbering;
     // Why: An appendix/annex form that shares an article number (e.g. `art-1`) must never be merged
     // as an ancestor of a main-body provision whose `articleTitle` differs.
+    /**
+     * Business purpose: Prevent annex/appendix articles with identical article numbers from merging into main-body provisions.
+     * Business rules:
+     * - When both the leaf and candidate ancestor declare an `articleTitle`, their normalized titles must match.
+     * Execution flow:
+     * 1. Extract and normalize the candidate's `articleTitle`.
+     * 2. Return true when either title is absent, otherwise compare normalized strings.
+     * Failure cases:
+     * - Pure predicate; never throws.
+     * Side effects:
+     * - Pure read-only comparison.
+     */
     const matchesArticleTitle = (candidate: SourceGroup) => {
       const candidateTitle = hierarchyText(
         candidate.hierarchy.articleTitle,

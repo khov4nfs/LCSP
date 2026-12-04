@@ -731,6 +731,18 @@ export function resolveRequiredInstrumentLabel(input: {
       ? extractPreambleInstrumentDeclarations(docNode.content)
       : new Map<string, { identifier: string; label: string }>();
 
+  /**
+   * Business purpose: Extract a named external legal instrument phrase from reference suffix or ancestor lead-in text.
+   * Business rules:
+   * - Ignores self-references ("Luật này", "Nghị định này") and strips leading prepositions or list introducers.
+   * Execution flow:
+   * 1. Scan `candidateText` for Vietnamese or English instrument-type patterns.
+   * 2. Clean leading prepositions and trailing list-introducer suffixes, returning the first non-self-referential match.
+   * Failure cases:
+   * - Returns `undefined` when no external instrument phrase is matched.
+   * Side effects:
+   * - Pure read-only text extraction.
+   */
   const extractNamed = (candidateText: string): string | undefined => {
     const pattern =
       /(?:của\s+|of\s+(?:the\s+)?)(?:luật|bộ luật|nghị định|thông tư|quyết định|law|act|decree|regulation)\s+[^.;:\n]+|(?:luật|bộ luật|nghị định|thông tư|quyết định|law|act|decree|regulation)\s+(?!này\b)[^.;:\n]+/giu;
@@ -789,6 +801,19 @@ export function resolveRequiredInstrumentLabel(input: {
   return ids.length ? named : named;
 }
 
+/**
+ * Business purpose: Resolve internal and cross-document legal references across parsed document nodes.
+ * Business rules:
+ * - Resolves self-references to the origin document and external references via preamble declarations, identifiers, or normalized titles.
+ * Execution flow:
+ * 1. Index all document nodes by document ID and normalized unit key.
+ * 2. Extract candidate citation expressions from each node and resolve target nodes within matched documents.
+ * 3. Emit deduplicated `LegalDocumentReference` edges with resolution state.
+ * Failure cases:
+ * - Unmatched external instruments or missing target units are recorded as unresolved references rather than thrown.
+ * Side effects:
+ * - Pure in-memory graph construction.
+ */
 function references(nodes: LegalDocumentNode[]): LegalDocumentReference[] {
   const byId = new Map(nodes.map((n) => [n.nodeId, n]));
   const lookup = new Map<string, LegalDocumentNode[]>();
@@ -875,6 +900,19 @@ function references(nodes: LegalDocumentNode[]): LegalDocumentReference[] {
           identifiers.get(d.documentId)!.some((id) => explicit.includes(id)),
         )
         .map((d) => d.documentId);
+    /**
+     * Business purpose: Match an external instrument expression against documents in the legal source corpus.
+     * Business rules:
+     * - Prefers explicit preamble declarations from the origin document, then exact normalized titles, before header-based matches.
+     * Execution flow:
+     * 1. Normalize the raw expression by stripping prepositions and trailing list introducers.
+     * 2. Check origin preamble declarations for a matching identifier.
+     * 3. Fall back to exact title and instrument-kind matching across corpus documents.
+     * Failure cases:
+     * - Empty expressions or unmatched titles return an empty document ID list.
+     * Side effects:
+     * - Pure read-only lookup.
+     */
     const matchNamedDocuments = (
       rawExpression: string,
       originDocumentId: string,
@@ -910,6 +948,18 @@ function references(nodes: LegalDocumentNode[]): LegalDocumentReference[] {
         if (byDeclaredId.length) return byDeclaredId;
       }
 
+      /**
+       * Business purpose: Extract the leading legal instrument kind keyword (e.g. Law, Decree, Circular) for compatibility filtering.
+       * Business rules:
+       * - Matches only at the start of the normalized instrument name.
+       * Execution flow:
+       * 1. Execute the anchored instrument-kind regex on `value`.
+       * 2. Return the matched kind token or `undefined`.
+       * Failure cases:
+       * - Non-matching strings return `undefined`.
+       * Side effects:
+       * - Pure read-only helper.
+       */
       const kindPrefix = (value: string) =>
         /^(bộ\s+luật|luật|nghị\s+định|thông\s+tư|quyết\s+định|nghị\s+quyết|law|act|decree|regulation)\b/iu.exec(
           value,

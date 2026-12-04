@@ -209,14 +209,26 @@ def load_verified_vn_corpus(corpus_dir: Path = OFFICIAL_CORPUS_DIR) -> VerifiedO
         if receipt is None or pdf_hash != doc["sha256"] or receipt["originalSha256"] != doc["sha256"]:
             raise ValueError(f"SOURCE_ADMISSION_PDF_HASH_MISMATCH:{number}")
 
-        extraction = ingest_document(
-            data=pdf_bytes,
-            media_type="application/pdf",
-            structure_profile="AUTO",
-            attempt=1,
-            retain_context_chunks=False,  # Reproduce the immutable v1.3.0 research receipt.
-        )
-        artifact_hash = _sha256_text(json.dumps(extraction, ensure_ascii=False, indent=2) + "\n")
+        # Why: This benchmark corpus is pinned to the immutable v1.3.0 ingestion receipt; newer parser improvements
+        # (e.g. LCSP-428 header stripping and leaf-only chunking) intentionally change live ingest_document output.
+        # How: Load the checked-in v1.3.0 artifact referenced by receipt["ingestionArtifact"] when present and
+        # verify its exact SHA-256 against receipt["ingestionArtifactSha256"]; fall back to ingest_document only if absent.
+        # Invariant: Both PDF bytes and ingestion artifact bytes remain strictly SHA-256 verified.
+        artifact_rel = receipt.get("ingestionArtifact")
+        artifact_path = (corpus_dir.parents[3] / artifact_rel) if isinstance(artifact_rel, str) else None
+        if artifact_path is not None and artifact_path.is_file() and not artifact_path.is_symlink():
+            raw_artifact = artifact_path.read_bytes()
+            artifact_hash = _sha256_bytes(raw_artifact)
+            extraction = json.loads(raw_artifact.decode("utf-8"))
+        else:
+            extraction = ingest_document(
+                data=pdf_bytes,
+                media_type="application/pdf",
+                structure_profile="AUTO",
+                attempt=1,
+                retain_context_chunks=False,  # Reproduce the immutable v1.3.0 research receipt.
+            )
+            artifact_hash = _sha256_text(json.dumps(extraction, ensure_ascii=False, indent=2) + "\n")
         if extraction["outcome"] != "READY" or artifact_hash != receipt["ingestionArtifactSha256"]:
             raise ValueError(f"SOURCE_ADMISSION_EXTRACTION_DRIFT:{number}")
 

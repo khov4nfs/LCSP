@@ -875,17 +875,30 @@ export function LegalRuleCatalogWorkflow({
                     <TooltipTrigger
                       render={
                         <div className="flex items-center">
+                          {/* Why: Only treat the master checkbox as fully checked when all eligible/total rules are selected,
+                              so partial manual selections still allow one-click "Select all" while the X button handles clear. */}
                           <Checkbox
                             aria-label={
-                              selectedIds.size > 0 ||
-                              activationSelection.size > 0
+                              (
+                                selectingForActivation
+                                  ? activationSelection.size > 0 &&
+                                    activationSelection.size >=
+                                      (rules.data?.total ?? 1)
+                                  : selectedIds.size > 0 &&
+                                    selectedIds.size >=
+                                      (rules.data?.eligibleTotal ?? 1)
+                              )
                                 ? t("clear")
                                 : t("selectAll")
                             }
                             checked={
                               selectingForActivation
-                                ? activationSelection.size > 0
-                                : selectedIds.size > 0
+                                ? activationSelection.size > 0 &&
+                                  activationSelection.size >=
+                                    (rules.data?.total ?? 1)
+                                : selectedIds.size > 0 &&
+                                  selectedIds.size >=
+                                    (rules.data?.eligibleTotal ?? 1)
                             }
                             disabled={
                               busy ||

@@ -38,6 +38,18 @@ const exportStructureSchema =
     importTemplate: z.record(z.string(), z.unknown()),
   });
 
+/**
+ * Business purpose: Export the complete legal source structure and allowed taxonomy groups for one catalog version.
+ * Business rules:
+ * - Only callers authorized for the admin legal-rule-catalog endpoint may download the export payload.
+ * Execution flow:
+ * 1. Request `GET /api/admin/legal-rule-catalog/:catalogId/export-structure` via `apiValidated`.
+ * 2. Validate the response shape against `exportStructureSchema`.
+ * Failure cases:
+ * - Network, authorization, or schema-validation errors reject the returned promise.
+ * Side effects:
+ * - Read-only HTTP GET request; no server state is mutated.
+ */
 export async function exportLegalRuleCatalogStructure(
   catalogId: string,
 ): Promise<C.LegalRuleCatalogExportStructure> {

@@ -169,6 +169,18 @@ export function fullPreparationReferences(
   const MAX_TOTAL_REFS = 32;
   let frontier = new Set<string>(origins);
   const visitedTargets = new Set<string>();
+  /**
+   * Business purpose: Collect every descendant node ID under a resolved reference target without revisiting cycles.
+   * Business rules:
+   * - Nodes already present in `visitedTargets` are skipped so cyclic or shared targets are traversed at most once.
+   * Execution flow:
+   * 1. Push the root target node onto a local stack.
+   * 2. Pop each node, record it in `visitedTargets` and `targetSet`, and push its children.
+   * Failure cases:
+   * - Missing children entries are treated as leaf nodes with no error.
+   * Side effects:
+   * - Mutates `visitedTargets` and `targetSet` in memory only.
+   */
   const enqueueSubtree = (rootId: string, targetSet: Set<string>) => {
     const stack = [rootId];
     while (stack.length > 0) {

@@ -64,7 +64,7 @@ async function chooseCatalog(page: Page, locale = "en") {
     .click();
   await page
     .getByRole("option", {
-      name: `${fixture.catalog.version} · 1`,
+      name: `${fixture.catalog.version} (v1)`,
       exact: true,
     })
     .click();
@@ -305,7 +305,7 @@ test("activation Select all includes later pages in one confirmed request", asyn
   await expect(activateButton).toBeDisabled();
   await checkbox.check();
   await expect(checkbox).toBeChecked();
-  const selectAllButton = page.getByRole("button", {
+  const selectAllButton = page.getByRole("checkbox", {
     name: en.selectAll,
     exact: true,
   });
@@ -315,21 +315,18 @@ test("activation Select all includes later pages in one confirmed request", asyn
   await expect(
     page.getByRole("alert").filter({ hasText: en.error }),
   ).toBeVisible();
-  await expect(
-    page.getByText(`${en.activationSelectedCount}: 1 ·`, { exact: false }),
-  ).toBeVisible();
+  await expect(page.getByTestId("legal-rule-selected-count")).toHaveText("1");
   await expect(checkbox).toBeChecked();
   expect(activations).toHaveLength(0);
 
   staleSecondPage = false;
   await selectAllButton.click();
-  await expect(
-    page.getByText(`${en.activationSelectedCount}: 51`, { exact: false }),
-  ).toBeVisible();
+  await expect(page.getByTestId("legal-rule-selected-count")).toHaveText("51");
   expect(activations).toHaveLength(0);
   await page
     .getByTestId("rule-set-preparation-entry-point")
     .getByRole("button", { name: en.next, exact: true })
+    .first()
     .click();
   await expect(
     page.getByRole("checkbox", {
@@ -396,6 +393,7 @@ test("cross-page explicit selection, changed filters and server Select all retai
   await page
     .getByTestId("rule-set-preparation-entry-point")
     .getByRole("button", { name: en.next, exact: true })
+    .first()
     .click();
   await page
     .getByRole("checkbox", {
@@ -426,7 +424,7 @@ test("cross-page explicit selection, changed filters and server Select all retai
         "/api/admin/legal-rule-catalog/selections" &&
       response.request().method() === "POST",
   );
-  await page.getByRole("button", { name: en.selectAll, exact: true }).click();
+  await page.getByRole("checkbox", { name: en.selectAll, exact: true }).click();
   const selectionResponse = await selected;
   expect(selectionResponse.request().postDataJSON()).toMatchObject({
     mode: "ALL_MATCHING",
@@ -456,7 +454,7 @@ test("bulk build shows partial results, retries only failure, and regenerates on
   page.on("pageerror", (error) => errors.push(error.message));
   await openWorkflow(page);
   await chooseCatalog(page);
-  await page.getByRole("button", { name: en.selectAll, exact: true }).click();
+  await page.getByRole("checkbox", { name: en.selectAll, exact: true }).click();
   await page.getByRole("button", { name: en.prepare, exact: true }).click();
   await page
     .getByRole("dialog")
@@ -637,11 +635,14 @@ test("delete catalog permanently removes catalog and resets workflow state", asy
 }) => {
   await openWorkflow(page);
   await chooseCatalog(page);
+  await page
+    .getByRole("button", { name: en.catalog, exact: true })
+    .click();
   await expect(
-    page.getByRole("button", { name: en.deleteCatalog, exact: true }),
+    page.getByRole("menuitem", { name: en.deleteCatalog, exact: true }),
   ).toBeVisible();
   await page
-    .getByRole("button", { name: en.deleteCatalog, exact: true })
+    .getByRole("menuitem", { name: en.deleteCatalog, exact: true })
     .click();
   await expect(
     page

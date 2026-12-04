@@ -270,7 +270,7 @@ export class LegalSourceManagementService {
    *
    * Business rules:
    * - Inspect only the latest graph materialization for the version when available.
-   * - Deduplicate and sort missing instrument labels (e.g. "Luật Trí tuệ nhân tạo số 134/2025/QH15") for display on the Documents tab.
+   * - Deduplicate and sort missing instrument labels (e.g. a referenced instrument title) for display on the Documents tab.
    *
    * Execution flow:
    * 1. Load the latest materialization for the version; return empty if none exists.

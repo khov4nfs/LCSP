@@ -172,6 +172,18 @@ export function resolveChunkReferenceContexts(input: {
 
     const MAX_REF_DEPTH = 3;
     const visitedTargets = new Set<string>();
+    /**
+     * Business purpose: Collect all descendant node IDs under a resolved reference target for bounded deep-reference expansion.
+     * Business rules:
+     * - Skips any node already in `visitedTargets` so cyclic cross-references terminate cleanly.
+     * Execution flow:
+     * 1. Initialize a DFS stack with `rootId`.
+     * 2. Visit each unvisited node, record it in `visitedTargets` and `targetSet`, and enqueue its children.
+     * Failure cases:
+     * - Missing child lists are treated as leaf nodes.
+     * Side effects:
+     * - Mutates `visitedTargets` and `targetSet` in memory only.
+     */
     const enqueueSubtree = (rootId: string, targetSet: Set<string>) => {
       const stack = [rootId];
       while (stack.length > 0) {

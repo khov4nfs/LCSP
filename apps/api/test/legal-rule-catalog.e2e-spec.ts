@@ -13,10 +13,12 @@ import { CommandBus } from "@nestjs/cqrs";
 import request from "supertest";
 import {
   AgentExecutionState as A,
+  LegalDocumentNodeType,
   LegalSourceLifecycleStatus,
   LegalRetrievalIndexStatus,
   LegalEffectStatus,
 } from "@prisma/client";
+import { LEGAL_DOCUMENT_GRAPH } from "@lcsp/contracts/legal-source";
 import { AUTH_USER_ROLES } from "@lcsp/contracts/auth";
 import {
   LEGAL_RULE_SELECTION_MODES as M,
@@ -283,6 +285,45 @@ database(
           hierarchy: {},
           legalStatus: "ACTIVE",
           legalEffectStatus: LegalEffectStatus.EFFECTIVE,
+        },
+      });
+      // Why: `select()` hydrates full reference context from `LegalDocumentGraphService.referenceEvidence`,
+      // which requires a materialized graph + chunk mapping for the pinned source version.
+      const materialization = await db.legalDocumentMaterialization.create({
+        data: {
+          legalSourceVersionId: sourceId,
+          parserRevision: LEGAL_DOCUMENT_GRAPH.parserRevision,
+          materializationRevision: LEGAL_DOCUMENT_GRAPH.materializationRevision,
+          sourceDigest: hash(content),
+          graphDigest: hash(content),
+          inputModes: [],
+        },
+      });
+      const nodeId = `lcsp369-node-${tag}`;
+      await db.legalDocumentNode.create({
+        data: {
+          nodeId,
+          materializationId: materialization.id,
+          legalSourceVersionId: sourceId,
+          documentId: document.documentId,
+          nodeType: LegalDocumentNodeType.ARTICLE,
+          ordinal: 0,
+          label: "Điều 1",
+          title: "Điều 1",
+          structuralPath: "/art-1",
+          sourcePath: `/${document.documentId}/art-1`,
+          content,
+          contentFingerprint: `sha256:${hash(content)}`,
+          legalEffectStatus: LegalEffectStatus.EFFECTIVE,
+          legalStatusSourceRefs: [],
+        },
+      });
+      await db.legalDocumentChunkNode.create({
+        data: {
+          materializationId: materialization.id,
+          legalSourceVersionId: sourceId,
+          chunkId: `lcsp369-chunk-${tag}`,
+          legalDocumentNodeId: nodeId,
         },
       });
       const index = await db.legalRetrievalIndex.create({
