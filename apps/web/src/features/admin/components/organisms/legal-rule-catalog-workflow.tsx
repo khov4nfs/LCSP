@@ -70,10 +70,17 @@ import { useMemo, useRef, useState } from "react";
 import {
   LEGAL_RULE_FILTER_ALL,
   LEGAL_RULE_FILTER_PREPARED_WITH_ASSESSMENT_RULES,
+  LEGAL_RULE_WORKFLOW_MODES,
 } from "../../config/legal-rule-catalog.config";
 import { useActivationBaselineStart } from "../../hooks/use-activation-baseline-start";
 import { useActivationRemovalGuard } from "../../hooks/use-activation-removal-guard";
 import { catalogMessage as t } from "../../utils/legal-rule-catalog-message";
+import { catalogWideSelection, isCatalogBulkScope } from "../../utils/catalog-scoped-selection";
+import type {
+  CatalogScopedSelection,
+  LegalRuleWorkflowMode,
+} from "../../types/legal-rule-catalog.types";
+import { formatLegalDocumentTitle } from "../../utils/legal-rule-formatter";
 import { selectLegalRulePreparationFilter } from "../../utils/legal-rule-preparation-filter";
 import {
   hasWorkflowActivationSnapshotDrifted,
@@ -81,8 +88,10 @@ import {
 } from "../../utils/m19-import-activation-state";
 import { resolveActivationFailureMessage } from "../../utils/rule-set-diff-state";
 import { LegalRuleCatalogCreateForm } from "../molecules/legal-rule-catalog-forms";
+import { LegalRuleCatalogSelectionBar } from "../molecules/legal-rule-catalog-selection-bar";
 import { LegalRuleResultDialog } from "../molecules/legal-rule-catalog-result";
 import { LegalRuleDocumentFilter } from "../molecules/legal-rule-document-filter";
+import { LegalRuleModeSwitch } from "../molecules/legal-rule-mode-switch";
 import { SelectableRuleRow } from "../molecules/selectable-rule-row";
 import { ActivationChangePreview } from "./activation-change-preview";
 import { AssessmentRuleImportDialog } from "./assessment-rule-import-dialog";
@@ -91,7 +100,7 @@ import { LegalRuleCatalogBatch } from "./legal-rule-catalog-batch";
 /**
  * Business purpose: Build a Preparation Rule Set from explicitly selected canonical rules after chunking.
  * Business rules:
- * - No rule starts selected. Build and activation selections persist across server pages and filters, including file changes within the pinned source. The toolbar and the state filter open the same activation selection mode.
+ * - Each document tab retains its own preparation and activation selections. Whole-catalog actions operate on the deduplicated selection or an explicit catalog-wide bulk selection.
  * - Assessment Rule filtering and activation candidates reflect only current successful persisted outputs. Selecting all in activation mode includes every matching page.
  * Execution flow:
  * 1. Choose/edit the catalog
@@ -124,14 +133,13 @@ export function LegalRuleCatalogWorkflow({
     availableCatalogs[0]?.id ||
     "";
   const [page, setPage] = useState(1);
-  const [filters, setFilters] = useState<LegalRuleFilter>({ search: "" });
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-  const [selectedRevision, setSelectedRevision] = useState<number | null>(null);
-  const [activationSelection, setActivationSelection] = useState<
-    Map<string, LegalRuleListItem>
-  >(new Map());
-  const [activationRevision, setActivationRevision] = useState<number | null>(
-    null,
+  const [filterPreferences, setFilters] = useState<LegalRuleFilter>({ search: "" });
+  // Key local selections by document. Null is reserved for the explicit whole-catalog action.
+  const [buildSelections, setBuildSelections] = useState(
+    () => new Map<string | null, CatalogScopedSelection<string>>(),
+  );
+  const [activationSelections, setActivationSelections] = useState(
+    () => new Map<string | null, CatalogScopedSelection<LegalRuleListItem>>(),
   );
   const [activationConfirming, setActivationConfirming] = useState(false);
   const [activationSuccess, setActivationSuccess] =
@@ -158,8 +166,22 @@ export function LegalRuleCatalogWorkflow({
   const currentActiveRuleSet = ruleSetHistory.data?.ruleSets.find(
     (item) => item.lifecycleState === ARTIFACT_LIFECYCLE_STATES.ACTIVE,
   );
+  const currentCatalog = availableCatalogs.find((catalog) => catalog.id === catalogId);
+  const catalogSource = useLegalSourceVersionQuery(
+    currentCatalog?.legalSourceVersionId ?? "",
+  );
+  const sourceDocuments = catalogSource.data?.documents ?? [];
+  // Choose the first pinned document until the Admin chooses another tab. Never query an unscoped page while loading.
+  const activeDocument =
+    sourceDocuments.find((document) => document.documentId === filterPreferences.documentId) ??
+    sourceDocuments[0];
+  const filters = { ...filterPreferences, documentId: activeDocument?.documentId };
   // Keep each catalog page compact (10 rules) so pagination controls stay reachable without long vertical scrolling.
-  const rules = useLegalRules(catalogId, { ...filters, page, limit: 10 });
+  const rules = useLegalRules(activeDocument ? catalogId : "", {
+    ...filters,
+    page,
+    limit: 10,
+  });
   // Match the visible batch without letting historical runs change activation eligibility.
   const viewedBatch = usePreparationRuleBatch(batchId).data;
   const batchResults = new Map(
@@ -168,12 +190,6 @@ export function LegalRuleCatalogWorkflow({
       ? viewedBatch.items.map((item) => [item.ruleId, item] as const)
       : [],
   );
-  const isCatalogEmpty =
-    rules.data?.total === 0 &&
-    !filters.search &&
-    !filters.state &&
-    !filters.documentId &&
-    !filters.withAssessmentRules;
   const selection = useLegalRuleCommand(
     "/selections",
     legalRuleSelectionResultSchema,
@@ -212,18 +228,7 @@ export function LegalRuleCatalogWorkflow({
   );
   const deleteMutation = useDeleteLegalRuleCatalog();
 
-  const currentCatalog = catalogs.data?.find(
-    (catalog) => catalog.id === catalogId,
-  );
-  // Offer files from the catalog's pinned source, even when another source version is active.
-  const catalogSource = useLegalSourceVersionQuery(
-    currentCatalog?.legalSourceVersionId ?? "",
-  );
-  const sourceDocuments = catalogSource.data?.documents ?? [];
-  const snapshotDocumentId =
-    snapshot?.scope.mode === MODES.ALL_MATCHING
-      ? snapshot.scope.filters.documentId
-      : undefined;
+  const snapshotDocumentId = snapshot?.scope.filters.documentId;
   const snapshotDocument = sourceDocuments.find(
     (document) => document.documentId === snapshotDocumentId,
   );
@@ -236,6 +241,31 @@ export function LegalRuleCatalogWorkflow({
     activate.isPending ||
     selectingAllForActivation;
   const selectingForActivation = filters.withAssessmentRules === true;
+  const workflowMode: LegalRuleWorkflowMode = selectingForActivation
+    ? LEGAL_RULE_WORKFLOW_MODES.ACTIVATE
+    : LEGAL_RULE_WORKFLOW_MODES.PREPARE;
+  const documentScope = activeDocument?.documentId ?? null;
+  const documentBuild = documentScope === null ? undefined : buildSelections.get(documentScope);
+  const documentActivation = documentScope === null ? undefined : activationSelections.get(documentScope);
+  const catalogBuild = catalogWideSelection(buildSelections);
+  const catalogActivation = catalogWideSelection(activationSelections);
+  // The catalog toolbar still has a revision when the active document page is loading.
+  const displayedCatalogRevision = rules.data?.catalogRevision ?? currentCatalog?.revision;
+  const visibleSelection = selectingForActivation ? documentActivation : documentBuild;
+  // A selection from another tab or search must never make this tab's master checkbox look checked.
+  const allInDocumentSelected =
+    visibleSelection?.revision === rules.data?.catalogRevision &&
+    isCatalogBulkScope(visibleSelection?.bulkFilters, filters);
+  // The catalog-wide summary follows the active mode; the other mode keeps its selection untouched.
+  const catalogSelection = selectingForActivation ? catalogActivation : catalogBuild;
+  const catalogBulkSelected = selectingForActivation
+    ? activationSelections.has(null)
+    : buildSelections.has(null);
+  const catalogCanSubmit = selectingForActivation
+    ? catalogActivation.rules.size > 0 &&
+      catalogActivation.revision !== null &&
+      ruleSetHistory.isSuccess
+    : catalogBuild.rules.size > 0 && catalogBuild.revision !== null;
 
   /**
    * Business purpose: Keep the acknowledged Preparation Rule Set reopenable after a page refresh.
@@ -266,14 +296,126 @@ export function LegalRuleCatalogWorkflow({
    * - Updates local UI state.
    */
   function clearSelection() {
-    setSelectedIds(new Set());
-    setSelectedRevision(null);
+    setBuildSelections(new Map());
     setSnapshot(null);
-    setActivationSelection(new Map());
-    setActivationRevision(null);
+    setActivationSelections(new Map());
     setActivationConfirming(false);
     setActivationSuccess(null);
     baselineStart.clearNotice();
+  }
+
+  /**
+   * Business purpose: Deselect only the active document and mode.
+   * Business rules:
+   * - Selections in other documents and the whole-catalog bulk selection are retained.
+   * Execution flow:
+   * 1. Remove the active document from the current mode's selections.
+   * Failure cases:
+   * - Without an active document there is no group to clear.
+   * Side effects:
+   * - Changes local selection state without preparing or activating rules.
+   */
+  function clearDocumentSelection() {
+    if (documentScope === null) return;
+    if (selectingForActivation) {
+      setActivationSelections((current) => {
+        const next = new Map(current);
+        next.delete(documentScope);
+        return next;
+      });
+    } else {
+      setBuildSelections((current) => {
+        const next = new Map(current);
+        next.delete(documentScope);
+        return next;
+      });
+    }
+  }
+
+  /**
+   * Business purpose: Escalate the active mode from "this document" to every document of the catalog.
+   * Business rules:
+   * - Preparation and activation retain independent catalog-wide selections; only the active mode is replaced.
+   * Execution flow:
+   * 1. Load all eligible rules (Preparation) or all prepared results (Activation) without a document filter.
+   * Failure cases:
+   * - A failed server read leaves the selections in each document intact.
+   * Side effects:
+   * - Updates the catalog-wide selection; no preparation or publication happens until confirmation.
+   */
+  function selectCatalogRules(forActivation: boolean) {
+    void (forActivation ? selectAllActivationRules(null) : selectAll(null));
+  }
+
+  /**
+   * Business purpose: Undo the "select all documents" choice of the active mode without touching per-document choices.
+   * Business rules:
+   * - Only the explicit whole-catalog selection is removed; document selections and the other mode are retained.
+   * Execution flow:
+   * 1. Drop the whole-catalog scope from the active mode's selections.
+   * Failure cases:
+   * - None; this is local selection state only.
+   * Side effects:
+   * - Updates local UI state; nothing is prepared or published.
+   */
+  function deselectCatalogRules(forActivation: boolean) {
+    if (forActivation) {
+      setActivationSelections((current) => {
+        const next = new Map(current);
+        next.delete(null);
+        return next;
+      });
+    } else {
+      setBuildSelections((current) => {
+        const next = new Map(current);
+        next.delete(null);
+        return next;
+      });
+    }
+  }
+
+  /**
+   * Business purpose: Discard the whole catalog-wide selection of the active mode in one step.
+   * Business rules:
+   * - The summary count is the union of document and catalog selections, so clearing drops all of them for that mode.
+   * - The other mode's selection and any confirmed batch are untouched.
+   * Execution flow:
+   * 1. Empty the mode's selections and invalidate its pending confirmation snapshot.
+   * Failure cases:
+   * - None; this is local selection state only.
+   * Side effects:
+   * - Updates local UI state; nothing is prepared or published.
+   */
+  function clearCatalogSelection(forActivation: boolean) {
+    if (forActivation) {
+      setActivationSelections(new Map());
+      setActivationSuccess(null);
+      activationSubmissionKey.current = "";
+      baselineStart.clearNotice();
+    } else {
+      setBuildSelections(new Map());
+      setSnapshot(null);
+    }
+  }
+
+  /**
+   * Business purpose: Let the Admin switch between preparing rules and activating prepared results with one explicit choice.
+   * Business rules:
+   * - Activation mode uses the server's prepared-with-results filter; Preparation mode returns to all states.
+   * - Both modes keep their own selections, so switching never loses checked rules.
+   * Execution flow:
+   * 1. Apply the matching preparation filter and return to the first page.
+   * Failure cases:
+   * - None; an unchanged mode is ignored by the switch.
+   * Side effects:
+   * - Updates the list query only.
+   */
+  function changeWorkflowMode(mode: LegalRuleWorkflowMode) {
+    changePreparationFilter(
+      mode === LEGAL_RULE_WORKFLOW_MODES.ACTIVATE
+        ? LEGAL_RULE_FILTER_PREPARED_WITH_ASSESSMENT_RULES
+        : LEGAL_RULE_FILTER_ALL,
+    );
   }
 
   /**
@@ -299,21 +441,25 @@ export function LegalRuleCatalogWorkflow({
       rule.assessmentRuleCount <= 0 ||
       !rule.lastResultId ||
       !rule.lastResultRevision ||
-      !rules.data
+      !rules.data ||
+      documentScope === null
     )
       return;
     if (
-      activationRevision !== null &&
-      activationRevision !== rules.data.catalogRevision
+      documentActivation &&
+      documentActivation.revision !== rules.data.catalogRevision
     )
       return;
-    const next = new Map(activationSelection);
+    const next = new Map(documentActivation?.rules);
     if (next.has(rule.id)) next.delete(rule.id);
     else next.set(rule.id, rule);
-    setActivationSelection(next);
-    setActivationRevision(
-      next.size ? (activationRevision ?? rules.data.catalogRevision) : null,
-    );
+    const revision = rules.data.catalogRevision;
+    setActivationSelections((current) => {
+      const scopes = new Map(current);
+      if (next.size) scopes.set(documentScope, { rules: next, revision });
+      else scopes.delete(documentScope);
+      return scopes;
+    });
     setActivationSuccess(null);
     activationSubmissionKey.current = "";
     baselineStart.clearNotice();
@@ -322,7 +468,7 @@ export function LegalRuleCatalogWorkflow({
   /**
    * Business purpose: Select every prepared result matching the Admin's current catalog filters for one confirmation.
    * Business rules:
-   * - A complete bulk selection replaces the current activation selection. The displayed catalog revision and exact result identities are retained for server revalidation.
+   * - A complete bulk selection replaces only the requested scope. The displayed catalog revision and exact result identities are retained for server revalidation.
    * Execution flow:
    * 1. Request the complete set of matching prepared results at the displayed catalog revision.
    * 2. Replace the checked results and pin their catalog revision once the read succeeds.
@@ -331,16 +477,22 @@ export function LegalRuleCatalogWorkflow({
    * Side effects:
    * - Reads catalog data and updates local activation state. Publication requires explicit confirmation.
    */
-  async function selectAllActivationRules() {
-    if (!rules.data?.total) return;
-    const expectedRevision = rules.data.catalogRevision;
+  async function selectAllActivationRules(scope: string | null) {
+    const expectedRevision = scope === null ? displayedCatalogRevision : rules.data?.catalogRevision;
+    if (expectedRevision === undefined || (scope !== null && !rules.data?.total)) return;
+    const scopeFilters = scope === null
+      ? { search: "", withAssessmentRules: true }
+      : { ...filters, documentId: scope };
     const candidates = await activationCandidates
-      .mutateAsync({ filters, expectedRevision })
+      .mutateAsync({ filters: scopeFilters, expectedRevision })
       .catch(() => null);
     if (!candidates) return;
 
-    setActivationSelection(candidates);
-    setActivationRevision(expectedRevision);
+    setActivationSelections((current) => new Map(current).set(scope, {
+      rules: candidates,
+      revision: expectedRevision,
+      bulkFilters: scopeFilters,
+    }));
     setActivationSuccess(null);
     activationSubmissionKey.current = "";
     baselineStart.clearNotice();
@@ -349,7 +501,7 @@ export function LegalRuleCatalogWorkflow({
   /**
    * Business purpose: Toggle one canonical ID while preserving selection on other server pages.
    * Business rules:
-   * - Ineligible rows are disabled; the first selected page pins the expected catalog revision.
+   * - Ineligible rows are disabled; the first selection in a document pins the expected catalog revision.
    * Execution flow:
    * 1. Copy the ID set
    * 2. Toggle this ID
@@ -360,20 +512,23 @@ export function LegalRuleCatalogWorkflow({
    * - Updates local selection only; no model work or preparation artifact.
    */
   function toggleRule(id: string) {
-    const next = new Set(selectedIds);
+    if (documentScope === null || !rules.data) return;
+    const revision = documentBuild?.revision ?? rules.data.catalogRevision;
+    const next = new Map(documentBuild?.rules);
     if (next.has(id)) next.delete(id);
-    else next.add(id);
-    setSelectedIds(next);
-    setSnapshot(null);
-    setSelectedRevision(
-      next.size ? (selectedRevision ?? rules.data!.catalogRevision) : null,
-    );
+    else next.set(id, id);
+    setBuildSelections((current) => {
+      const scopes = new Map(current);
+      if (next.size) scopes.set(documentScope, { rules: next, revision });
+      else scopes.delete(documentScope);
+      return scopes;
+    });
   }
 
   /**
    * Business purpose: Resolve all matching eligible IDs across the complete server result set.
    * Business rules:
-   * - This explicit action replaces the local selection with the exact server snapshot, independent of page size.
+   * - This action replaces only the requested document or whole-catalog selection with the exact server snapshot.
    * Execution flow:
    * 1. Request an all-matching preview
    * 2. Retain acknowledged IDs, revision and scope.
@@ -382,28 +537,35 @@ export function LegalRuleCatalogWorkflow({
    * Side effects:
    * - Persists a selection preview only; no preparation dispatch.
    */
-  async function selectAll() {
-    if (!rules.data) return;
+  async function selectAll(scope: string | null) {
+    const expectedRevision = scope === null ? displayedCatalogRevision : rules.data?.catalogRevision;
+    if (expectedRevision === undefined) return;
+    const scopeFilters = scope === null
+      ? { search: "" }
+      : { ...filters, documentId: scope };
     const result = await selection
       .mutateAsync({
         catalogVersionId: catalogId,
-        expectedRevision: rules.data.catalogRevision,
+        expectedRevision,
         mode: MODES.ALL_MATCHING,
-        filters,
+        filters: scopeFilters,
         ruleIds: [],
       })
       .catch(() => null);
     if (result) {
-      setSelectedIds(new Set(result.ruleIds));
-      setSelectedRevision(result.catalogRevision);
-      setSnapshot(result);
+      setBuildSelections((current) => new Map(current).set(scope, {
+        rules: new Map(result.ruleIds.map((id) => [id, id])),
+        revision: result.catalogRevision,
+        bulkFilters: scopeFilters,
+        preview: result,
+      }));
     }
   }
 
   /**
    * Business purpose: Present an exact persisted selection for confirmation before dispatch.
    * Business rules:
-   * - Empty selections cannot submit; unchanged all-matching selections retain their original filter scope.
+   * - Use only the requested document or catalog scope. Unchanged bulk selections retain their original filter scope.
    * Execution flow:
    * 1. Reuse or persist the exact selected IDs
    * 2. Create one stable submission key
@@ -413,17 +575,18 @@ export function LegalRuleCatalogWorkflow({
    * Side effects:
    * - May persist a selection preview and changes local confirmation state.
    */
-  async function previewSelection() {
-    if (!selectedIds.size || !selectedRevision) return;
+  async function previewSelection(scope: string | null) {
+    const chosen = scope === null ? catalogBuild : buildSelections.get(scope);
+    if (!chosen?.rules.size || chosen.revision === null) return;
     const result =
-      snapshot ??
+      chosen.preview ??
       (await selection
         .mutateAsync({
           catalogVersionId: catalogId,
-          expectedRevision: selectedRevision,
+          expectedRevision: chosen.revision,
           mode: MODES.EXPLICIT,
-          filters,
-          ruleIds: [...selectedIds],
+          filters: scope === null ? { search: "" } : { ...filters, documentId: scope },
+          ruleIds: [...chosen.rules.keys()],
         })
         .catch(() => null));
     if (result) {
@@ -440,7 +603,7 @@ export function LegalRuleCatalogWorkflow({
    * Execution flow:
    * 1. Send selection and request key
    * 2. Show the acknowledged build
-   * 3. Clear the consumed local selection.
+   * 3. Clear the consumed preparation scope while retaining unrelated document selections.
    * Failure cases:
    * - Failed submissions retain the same confirmation and request key for safe replay.
    * Side effects:
@@ -457,7 +620,14 @@ export function LegalRuleCatalogWorkflow({
     if (result) {
       showBatch(result.id);
       setConfirming(false);
-      clearSelection();
+      const scope = snapshot.scope.filters.documentId;
+      setBuildSelections((current) => {
+        if (!scope) return new Map();
+        const next = new Map(current);
+        next.delete(scope);
+        return next;
+      });
+      setSnapshot(null);
     }
   }
 
@@ -481,7 +651,7 @@ export function LegalRuleCatalogWorkflow({
    *
    * Execution flow:
    * 1. Clear the removal acknowledgement.
-   * 2. Build immutable snapshot from current `activationSelection`, `activationRevision`, and `currentActiveRuleSet`.
+   * 2. Build an immutable snapshot from the selected scope and the current ACTIVE Rule Set.
    * 3. Open confirmation dialog, which makes the read-only change preview load for that snapshot.
    *
    * Failure cases:
@@ -490,15 +660,17 @@ export function LegalRuleCatalogWorkflow({
    * Side effects:
    * - Updates local confirmation snapshot, acknowledgement and dialog state; the preview request starts read-only.
    */
-  function openActivationReview() {
-    if (!activationSelection.size || activationRevision === null) return;
+  function openActivationReview(scope: string | null) {
+    const chosen = scope === null ? catalogActivation : activationSelections.get(scope);
+    if (!chosen?.rules.size || chosen.revision === null) return;
     activate.reset();
     removalGuard.resetAcknowledgement();
     setWorkflowActivationSnapshot({
       catalogId,
-      expectedRevision: activationRevision,
+      documentId: scope ?? undefined,
+      expectedRevision: chosen.revision,
       activeRuleSetVersionId: currentActiveRuleSet?.ruleSetVersionId ?? null,
-      items: [...activationSelection.values()].flatMap((rule) =>
+      items: [...chosen.rules.values()].flatMap((rule) =>
         rule.lastResultId && rule.lastResultRevision
           ? [
               {
@@ -562,8 +734,13 @@ export function LegalRuleCatalogWorkflow({
       setActivationConfirming(false);
       setWorkflowActivationSnapshot(null);
       removalGuard.resetAcknowledgement();
-      setActivationSelection(new Map());
-      setActivationRevision(null);
+      const scope = workflowActivationSnapshot.documentId;
+      setActivationSelections((current) => {
+        if (!scope) return new Map();
+        const next = new Map(current);
+        next.delete(scope);
+        return next;
+      });
       activationSubmissionKey.current = "";
       baselineStart.clearNotice();
     }
@@ -589,7 +766,7 @@ export function LegalRuleCatalogWorkflow({
   /**
    * Business purpose: Browse the catalog's rules for one source file without losing checked rules.
    * Business rules:
-   * - The chosen file belongs to the catalog's pinned version. Clearing it shows all files.
+   * - The chosen file belongs to the catalog's pinned version. Clearing the preference selects that version's first document.
    * Execution flow:
    * 1. Update the document filter and return to the first matching page.
    * Failure cases:
@@ -629,19 +806,14 @@ export function LegalRuleCatalogWorkflow({
       data-figma-node="1726:12444"
       aria-label={t("title")}
     >
-      {/* Why: Mirror Gmail's clean 3-tier hierarchy: compact header+catalog bar, unified search+filter row, and integrated list card with master checkbox + top-right pagination. */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="text-lg font-semibold">
-            {scoped
-              ? resolveAppMessage("pages.legalSources.buildRulesTab")
-              : t("title")}
-          </h2>
-          {!scoped ? (
-            <p className="text-sm text-muted-foreground">{t("description")}</p>
-          ) : null}
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
+      {/* Keep the version and creation controls on the title row when there is room, with wrapping on narrow screens. */}
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <h2 className="min-w-0 text-lg font-semibold">
+          {scoped
+            ? resolveAppMessage("pages.legalSources.buildRulesTab")
+            : t("title")}
+        </h2>
+        <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
           {!catalogs.isPending && availableCatalogs.length === 0 ? (
             <Button
               size="sm"
@@ -656,7 +828,7 @@ export function LegalRuleCatalogWorkflow({
             <>
               <Select
                 value={catalogId}
-                disabled={selectingAllForActivation}
+                disabled={busy}
                 onValueChange={(id) => {
                   setSelectedCatalogId(id ?? "");
                   setInspectedRule(null);
@@ -670,7 +842,7 @@ export function LegalRuleCatalogWorkflow({
                 }}
               >
                 <SelectTrigger
-                  className="h-9 min-w-48"
+                  className="h-8 min-w-0 max-w-full sm:min-w-36"
                   aria-label={t("catalog")}
                 >
                   <SelectValue placeholder={t("chooseCatalog")}>
@@ -774,7 +946,7 @@ export function LegalRuleCatalogWorkflow({
         </div>
       </div>
       {catalogs.isPending ? <p role="status">{t("loading")}</p> : null}
-      {catalogs.isError || exportError ? (
+      {catalogs.isError || catalogSource.isError || exportError ? (
         <Alert variant="destructive">
           <AlertDescription>{t("error")}</AlertDescription>
         </Alert>
@@ -782,8 +954,16 @@ export function LegalRuleCatalogWorkflow({
       {catalogs.isSuccess && availableCatalogs.length === 0 ? (
         <p role="status">{t("emptyCatalog")}</p>
       ) : null}
-      {catalogId ? (
-        isCatalogEmpty ? (
+      {activeDocument ? (
+        <LegalRuleModeSwitch
+          mode={workflowMode}
+          disabled={busy}
+          onChange={changeWorkflowMode}
+        />
+      ) : null}
+      {catalogId && catalogSource.isPending ? <p role="status">{t("loading")}</p> : null}
+      {catalogId && catalogSource.isSuccess ? (
+        !activeDocument ? (
           <div
             role="status"
             className="flex flex-col items-center justify-center gap-4 rounded-xl border border-dashed border-border/70 bg-muted/15 p-12 text-center"
@@ -801,13 +981,20 @@ export function LegalRuleCatalogWorkflow({
             </div>
           </div>
         ) : (
-          <>
-            <LegalRuleDocumentFilter
-              documents={sourceDocuments}
-              documentId={filters.documentId}
-              disabled={busy}
-              onChange={changeDocumentFilter}
-            />
+          <LegalRuleDocumentFilter
+            documents={sourceDocuments}
+            documentId={activeDocument.documentId}
+            disabled={busy}
+            onChange={changeDocumentFilter}
+            allDocuments={{
+              checked: catalogBulkSelected,
+              disabled: busy || displayedCatalogRevision === undefined,
+              onCheckedChange: (checked) =>
+                checked
+                  ? selectCatalogRules(selectingForActivation)
+                  : deselectCatalogRules(selectingForActivation),
+            }}
+          >
             {/* Unified Gmail-style search bar + inline status filter */}
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
               <div className="relative flex-1">
@@ -820,7 +1007,7 @@ export function LegalRuleCatalogWorkflow({
                   value={filters.search}
                   disabled={selectingAllForActivation}
                   onChange={(event) => {
-                    setFilters({ ...filters, search: event.target.value });
+                    setFilters((current) => ({ ...current, search: event.target.value }));
                     setPage(1);
                   }}
                 />
@@ -871,8 +1058,8 @@ export function LegalRuleCatalogWorkflow({
               </Alert>
             ) : null}
             {selection.isError ||
-            (selectingForActivation &&
-              (activationCandidates.isError || baselineStart.isError)) ||
+            activationCandidates.isError ||
+            (selectingForActivation && baselineStart.isError) ||
             rules.isError ||
             activate.isError ||
             ruleSetHistory.isError ? (
@@ -888,32 +1075,11 @@ export function LegalRuleCatalogWorkflow({
                     <TooltipTrigger
                       render={
                         <div className="flex items-center">
-                          {/* Why: Only treat the master checkbox as fully checked when all eligible/total rules are selected,
-                              so partial manual selections still allow one-click "Select all" while the X button handles clear. */}
                           <Checkbox
-                            aria-label={
-                              (
-                                selectingForActivation
-                                  ? activationSelection.size > 0 &&
-                                    activationSelection.size >=
-                                      (rules.data?.total ?? 1)
-                                  : selectedIds.size > 0 &&
-                                    selectedIds.size >=
-                                      (rules.data?.eligibleTotal ?? 1)
-                              )
-                                ? t("clear")
-                                : t("selectAll")
-                            }
-                            checked={
-                              selectingForActivation
-                                ? activationSelection.size > 0 &&
-                                  activationSelection.size >=
-                                    (rules.data?.total ?? 1)
-                                : selectedIds.size > 0 &&
-                                  selectedIds.size >=
-                                    (rules.data?.eligibleTotal ?? 1)
-                            }
+                            aria-label={t(allInDocumentSelected ? "clear" : "selectAll")}
+                            checked={catalogBulkSelected || allInDocumentSelected}
                             disabled={
+                              catalogBulkSelected ||
                               busy ||
                               activationCandidates.isPending ||
                               !(selectingForActivation
@@ -923,10 +1089,10 @@ export function LegalRuleCatalogWorkflow({
                             onCheckedChange={(checked) => {
                               if (checked) {
                                 void (selectingForActivation
-                                  ? selectAllActivationRules()
-                                  : selectAll());
+                                  ? selectAllActivationRules(activeDocument.documentId)
+                                  : selectAll(activeDocument.documentId));
                               } else {
-                                clearSelection();
+                                clearDocumentSelection();
                               }
                             }}
                           />
@@ -934,26 +1100,31 @@ export function LegalRuleCatalogWorkflow({
                       }
                     />
                     <TooltipContent>
-                      {selectedIds.size > 0 || activationSelection.size > 0
-                        ? t("clear")
-                        : t("selectAll")}
+                      {t(allInDocumentSelected ? "clear" : "selectAll")}
                     </TooltipContent>
                   </Tooltip>
                   <span
                     className="inline-flex items-center gap-1 rounded-md border bg-background px-2 py-0.5 text-xs"
                     role="status"
                   >
-                    <span className="text-muted-foreground">
-                      {t("selected")}:
-                    </span>
-                    {/* Why: Reflect the active mode's selection set so activation mode does not show 0 when activationSelection has items. */}
-                    <strong data-testid="legal-rule-selected-count">
-                      {selectingForActivation
-                        ? activationSelection.size
-                        : selectedIds.size}
-                    </strong>
+                    {catalogBulkSelected ? (
+                      // Every document is selected, so a per-document number would only disagree with the summary.
+                      <strong data-testid="legal-rule-all-documents-selected">
+                        {t("allDocumentsSelected")}
+                      </strong>
+                    ) : (
+                      <>
+                        <span className="text-muted-foreground">
+                          {t("selected")}:
+                        </span>
+                        {/* The count belongs to this document and mode, independently of the catalog-wide toolbar. */}
+                        <strong data-testid="legal-rule-selected-count">
+                          {visibleSelection?.rules.size ?? 0}
+                        </strong>
+                      </>
+                    )}
                   </span>
-                  {selectedIds.size > 0 || activationSelection.size > 0 ? (
+                  {visibleSelection?.rules.size && !catalogBulkSelected ? (
                     <Tooltip>
                       <TooltipTrigger
                         render={
@@ -962,7 +1133,7 @@ export function LegalRuleCatalogWorkflow({
                             variant="ghost"
                             aria-label={t("clear")}
                             disabled={busy}
-                            onClick={clearSelection}
+                            onClick={clearDocumentSelection}
                           />
                         }
                       >
@@ -972,38 +1143,25 @@ export function LegalRuleCatalogWorkflow({
                     </Tooltip>
                   ) : null}
                   {!selectingForActivation ? (
-                    <>
-                      <Button
-                        size="sm"
-                        disabled={!selectedIds.size || busy}
-                        onClick={() => void previewSelection()}
-                      >
-                        {busy ? t("loading") : t("prepare")}
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        disabled={busy}
-                        onClick={() =>
-                          changePreparationFilter(
-                            LEGAL_RULE_FILTER_PREPARED_WITH_ASSESSMENT_RULES,
-                          )
-                        }
-                      >
-                        {t("choosePreparedRulesToActivate")}
-                      </Button>
-                    </>
+                    <Button
+                      size="sm"
+                      disabled={!documentBuild?.rules.size || catalogBulkSelected || busy}
+                      onClick={() => void previewSelection(activeDocument.documentId)}
+                    >
+                      {busy ? t("loading") : t("prepare")}
+                    </Button>
                   ) : (
                     // Why: Remove the "start from current ACTIVE rules" baseline button per UX request; keep direct activation of selected rules.
                     <Button
                       size="sm"
                       variant="destructive"
                       disabled={
-                        !activationSelection.size ||
+                        !documentActivation?.rules.size ||
+                        catalogBulkSelected ||
                         !ruleSetHistory.isSuccess ||
                         busy
                       }
-                      onClick={openActivationReview}
+                      onClick={() => openActivationReview(activeDocument.documentId)}
                     >
                       {t("activateSelectedAssessmentRules")}
                     </Button>
@@ -1057,6 +1215,11 @@ export function LegalRuleCatalogWorkflow({
                   </Tooltip>
                 </div>
               </div>
+              {catalogBulkSelected ? (
+                <p className="border-b bg-primary/5 px-3 py-2 text-sm text-muted-foreground">
+                  {t("allDocumentsSelectedHint")}
+                </p>
+              ) : null}
               {rules.isPending ? (
                 <p className="p-4 text-sm text-muted-foreground" role="status">
                   {t("loading")}
@@ -1069,12 +1232,10 @@ export function LegalRuleCatalogWorkflow({
                     rule={rule}
                     batchResult={batchResults.get(rule.id)}
                     selectingForActivation={selectingForActivation}
-                    selected={
-                      selectingForActivation
-                        ? activationSelection.has(rule.id)
-                        : selectedIds.has(rule.id)
-                    }
+                    selected={visibleSelection?.rules.has(rule.id) ?? false}
+                    allDocumentsSelected={catalogBulkSelected}
                     busy={busy}
+                    sourceDocumentTitle={activeDocument.title}
                     onToggle={(target) =>
                       selectingForActivation
                         ? toggleActivationRule(target)
@@ -1092,7 +1253,14 @@ export function LegalRuleCatalogWorkflow({
                 </p>
               ) : null}
               <div className="flex flex-wrap items-center justify-between gap-2 border-t bg-muted/15 px-3 py-2 text-xs text-muted-foreground">
-                <span>{t("acrossPages")}</span>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  {rules.data ? (
+                    <span role="status">
+                      {t("total")}: <strong>{rules.data.total}</strong>
+                    </span>
+                  ) : null}
+                  <span>{t("acrossPages")}</span>
+                </div>
                 <div className="flex items-center gap-1 tabular-nums">
                   <span className="mr-1">
                     {t("page")} {page}/
@@ -1128,8 +1296,23 @@ export function LegalRuleCatalogWorkflow({
                 </div>
               </div>
             </div>
-          </>
+          </LegalRuleDocumentFilter>
         )
+      ) : null}
+      {/* One sticky summary for the active mode, visible whichever document tab is open. */}
+      {activeDocument && catalogSelection.rules.size > 0 ? (
+        <LegalRuleCatalogSelectionBar
+          mode={workflowMode}
+          count={catalogSelection.rules.size}
+          disabled={busy || displayedCatalogRevision === undefined}
+          canSubmit={catalogCanSubmit}
+          onClear={() => clearCatalogSelection(selectingForActivation)}
+          onSubmit={() =>
+            selectingForActivation
+              ? openActivationReview(null)
+              : void previewSelection(null)
+          }
+        />
       ) : null}
       {batchId && (!scoped || catalogId) ? (
         <LegalRuleCatalogBatch
@@ -1251,11 +1434,11 @@ export function LegalRuleCatalogWorkflow({
               {snapshotDocumentId ? (
                 <p className="text-muted-foreground wrap-break-word">
                   {t("filterBySourceFile")}:{" "}
-                  {snapshotDocument?.originalFileName ??
-                    snapshotDocument?.title ??
-                    snapshotDocumentId}
+                  {snapshotDocument
+                    ? formatLegalDocumentTitle(snapshotDocument.title)
+                    : snapshotDocumentId}
                 </p>
-              ) : null}
+              ) : <p className="text-muted-foreground">{t("catalogWideActions")}</p>}
             </div>
             {submit.isError ? (
               <Alert variant="destructive">
@@ -1291,6 +1474,15 @@ export function LegalRuleCatalogWorkflow({
         <DialogContent className="sm:max-w-xl">
           <DialogHeader className="border-b px-6 py-4">
             <DialogTitle>{t("activateConfirmTitle")}</DialogTitle>
+            <DialogDescription>
+              {workflowActivationSnapshot?.documentId
+                ? formatLegalDocumentTitle(
+                    sourceDocuments.find((document) =>
+                      document.documentId === workflowActivationSnapshot.documentId
+                    )?.title ?? workflowActivationSnapshot.documentId,
+                  )
+                : t("catalogWideActions")}
+            </DialogDescription>
           </DialogHeader>
           {/* Why: Show only the server change preview and removal warning inside the confirmation dialog to avoid duplicate count strips. */}
           <div className="max-h-96 space-y-4 overflow-y-auto p-6">

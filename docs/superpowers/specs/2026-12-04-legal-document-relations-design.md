@@ -72,7 +72,7 @@ the amended text, (3) some references that should resolve do not.
   (`pnpm run check:business-logic-docs`), all customer copy via `@lcsp/i18n` keys (en and vi), Atomic Design
   placement, forms with react-hook-form and zod, Tailwind v4.3 built-ins, forward-only migrations.
 - Relations are derived data of one `LegalSourceVersion` and must be reproducible from the pinned documents.
-- A change of effect status is a legal-significance change: it must never happen silently from heuristics alone.
+- A change of effect status is a legal-significance change: it must never happen silently from heuristics alone. **Superseded by the auto-confirm amendment below.**
 
 ## Approaches considered
 
@@ -172,7 +172,7 @@ relations with kind, counterpart, evidence text and review state, and let an aut
    shown as a relation only.
 6. **Classifier edges.** A reference takes the nearest governing lead-in above it (a point under a "Bãi bỏ" article
    is a repeal). Mixed-action lists are classified per reference. Anything the rules cannot classify becomes `CITES`.
-   `REPEALS`, `REPLACES`, `AMENDS` always start as `SUGGESTED`.
+   `REPEALS`, `REPLACES`, `AMENDS` are auto-confirmed unless an administrator rejected them (see amendment below).
 7. **`REPLACES` of a whole instrument** targets the document (no node) and propagates to every node and chunk of
    that document, only when the target document is in the library.
 8. **API and UI surface.** One list endpoint filtered by document or node, plus confirm and reject; relations are
@@ -182,8 +182,14 @@ relations with kind, counterpart, evidence text and review state, and let an aut
 
 **Confirmations carry over to the next version.** A relation keeps its `CONFIRMED` or `REJECTED`
 state in a new draft when its match key is unchanged (acting document number and locator, evidence hash, target
-document number and locator); a partial match returns to `SUGGESTED`. Without this, every new version forces
+document number and locator); a partial match returns to the default (auto-confirmed for `REPEALS`, `REPLACES`, `AMENDS`). Without this, every new version forces
 re-confirming the same repeals while copied chunk statuses point at relations that no longer exist.
+
+When there is no exact decision, a previous rejection with the same loose key sets
+`changedSinceRejection` and shows a badge alongside the default review state. The loose
+key includes the relation kind and both document numbers and locators. It excludes the
+evidence hash and granularity. Rechunking that changes either locator cannot be detected
+by this key. Older decisions without a loose key also cannot trigger the badge.
 
 ## Left to the builder
 
@@ -197,3 +203,23 @@ unresolved counts above.
 - Chương IV and similar container targets must map to chunks reliably; not yet verified.
 - Documents may lack an effective date; how admins supply it is not covered here.
 - The measurement used extracted PDF text, not the full ingest-and-materialise path; counts may differ in the app.
+
+## Amendment: auto-confirm, reject to opt out (2026-12-04, owner request)
+
+The owner no longer wants to click "Confirm" on every suggested relation. The default is now inverted:
+
+- With no stored decision, `AMENDS`, `REPEALS` and `REPLACES` count as `CONFIRMED` (`resolveRelationReviewState`
+  in `domain/legal-relation-effects.ts`). Informational kinds stay `SUGGESTED`.
+- An administrator who wants to change the outcome presses **Reject**. A `REJECTED` decision is stored by match key
+  exactly as before, survives rebuilds, carries into the next draft on an exact match key, and can be undone with
+  **Confirm**.
+- All existing guards in the effect planner still apply: resolved target, acting document effective date, manual
+  status wins, DRAFT-only writes.
+- Effects are applied by the existing hooks (document ingest, effect update, removal, finalisation). Because no
+  decision is needed any more, `apply` is skipped only for a draft with fewer than two documents and no
+  relation-set chunk, instead of "no `CONFIRMED` decision".
+- Only a rejection is audited. Auto-confirmation writes no audit event because no actor acted.
+
+**Accepted risk:** the classifier is rule-based, so a mis-classified "Bãi bỏ" now repeals a provision in the draft
+(and, once activated, removes it from rule sources) until an administrator rejects it. This supersedes the earlier
+constraint that a status change must never happen silently from heuristics alone.

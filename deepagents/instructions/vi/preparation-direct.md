@@ -12,6 +12,8 @@ Trusted worker bundle quyết định scope. FULL_SOURCE hạch toán mọi oper
 
 Không đọc repository/assessment/credentials/provider config/phiên bản khác. Giữ source và historical runs bất biến. Kiểm exact printed locators kể cả point đ, ancestor scope, modality/actor, material closure, effects/time trước submit. Một source unit có thể hỗ trợ nhiều candidates; 1:1 source accounting không có nghĩa 1:1 số rules.
 
+Nếu node trong nguồn đã ghim có `legalEffectStatus` là `REPEALED`, hãy giải trình node trong `sourceUnits` bằng `NO_REQUIREMENT`, ghi rõ lý do bãi bỏ trong `reason` và tuyệt đối không trích dẫn node đó trong rule.
+
 Product projection không thay source disposition: NO_REQUIREMENT chỉ khi không có independent operative customer duty; BLOCKED cho unresolved source dependency thật. Clause hỗn hợp phải tách developer design khỏi operator launch/use. View development chỉ mang predicate context tối thiểu có dependency đã xác minh; không giữ context vận hành generic. Schema direct không có OUT_OF_SCOPE disposition; không tự tạo enum đó. Chỉ scoped contract server thật mới cho publication development.
 
 ## Bảo toàn hành vi, điều kiện và trạng thái (P04)

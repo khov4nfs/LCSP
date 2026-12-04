@@ -114,14 +114,15 @@ database("Legal relation service", () => {
   it("materialization stores typed relations for a multi-document version", async () => {
     // Why: Administrators need to see how the uploaded laws relate to each other.
     // How: Materialize a draft holding Law 71, Law 134 and Law 116.
-    // Invariant: Law 134 Điều 33 yields five REPEALS into Law 71; Law 116 yields phrase amendments.
+    // Invariant: Law 134 Điều 33 yields five REPEALS into Law 71, auto-confirmed without any administrator click;
+    // Law 116 yields phrase amendments.
     const version = await seedDraft();
     await graphs.materialize(version.id);
     const views = await list(version.id);
     expect(repeals(views)).toHaveLength(5);
     expect(
       repeals(views).every(
-        (v) => v.reviewState === S.SUGGESTED && v.toDocumentId === "law-71",
+        (v) => v.reviewState === S.CONFIRMED && v.toDocumentId === "law-71",
       ),
     ).toBe(true);
     expect(
@@ -134,33 +135,38 @@ database("Legal relation service", () => {
     ).toBeGreaterThan(0);
   });
 
-  it("a confirmed decision survives a graph rebuild", async () => {
-    // Why: Every draft change discards the derived graph; decisions must not be lost with it.
-    // How: Confirm one repeal, discard the graph, materialize again.
-    // Invariant: The same relation id is CONFIRMED after the rebuild.
+  it("a rejected decision survives a graph rebuild", async () => {
+    // Why: Every draft change discards the derived graph; an administrator's opt-out must not be lost with it.
+    // How: Reject one auto-confirmed repeal, discard the graph, materialize again.
+    // Invariant: The same relation id is REJECTED after the rebuild while the others stay auto-confirmed.
     const version = await seedDraft();
     await graphs.materialize(version.id);
     const target = repeals(await list(version.id))[0];
     const reviewed = await relations.review({
       versionId: version.id,
       relationId: target.id,
-      decision: S.CONFIRMED,
+      decision: S.REJECTED,
       actorId,
       correlationId: randomUUID(),
     });
-    expect(reviewed.reviewState).toBe(S.CONFIRMED);
+    expect(reviewed.reviewState).toBe(S.REJECTED);
     await prisma.$transaction((tx) =>
       discardDraftDocumentGraphs(tx, version.id),
     );
     await graphs.materialize(version.id);
-    const after = (await list(version.id)).find((v) => v.id === target.id);
-    expect(after?.reviewState).toBe(S.CONFIRMED);
+    const afterAll = await list(version.id);
+    expect(afterAll.find((v) => v.id === target.id)?.reviewState).toBe(
+      S.REJECTED,
+    );
+    expect(
+      repeals(afterAll).filter((v) => v.reviewState === S.CONFIRMED),
+    ).toHaveLength(4);
   });
 
-  it("decisions carry into the next draft only on an exact match key", async () => {
+  it("carries exact decisions and flags changed rejections in the next draft", async () => {
     // Why: Re-confirming the same repeals in every version would be busywork, but a changed statement must be re-read.
-    // How: Confirm the first and third repeal, activate, create the next draft with Law 134's third repeal wording changed.
-    // Invariant: Unchanged evidence stays CONFIRMED; changed evidence returns to SUGGESTED.
+    // How: Reject two repeals, activate, create the next draft with Law 134's third repeal wording changed.
+    // Invariant: Unchanged evidence stays REJECTED; changed evidence is auto-confirmed with a warning.
     const version = await seedDraft();
     await graphs.materialize(version.id);
     const byText = (views: LegalDocumentRelationView[], text: string) =>
@@ -173,7 +179,7 @@ database("Legal relation service", () => {
       await relations.review({
         versionId: version.id,
         relationId: view.id,
-        decision: S.CONFIRMED,
+        decision: S.REJECTED,
         actorId,
         correlationId: randomUUID(),
       });
@@ -210,10 +216,16 @@ database("Legal relation service", () => {
     const afterAll = await list(next.id);
     expect(repeals(afterAll)).toHaveLength(5);
     expect(
-      repeals(afterAll).filter((v) => v.reviewState === S.CONFIRMED),
+      repeals(afterAll).filter((v) => v.reviewState === S.REJECTED),
     ).toHaveLength(1);
-    expect(byText(afterAll, "khoản 9 Điều 3").reviewState).toBe(S.CONFIRMED);
-    expect(byText(afterAll, "khoản 6 Điều 12").reviewState).toBe(S.SUGGESTED);
+    expect(byText(afterAll, "khoản 9 Điều 3")).toMatchObject({
+      reviewState: S.REJECTED,
+      changedSinceRejection: false,
+    });
+    expect(byText(afterAll, "khoản 6 Điều 12")).toMatchObject({
+      reviewState: S.CONFIRMED,
+      changedSinceRejection: true,
+    });
   });
 
   it("review on a non-DRAFT version fails with versionImmutable", async () => {

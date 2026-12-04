@@ -31,6 +31,8 @@ const relation = legalDocumentRelationSchema.parse({
   effectiveDate: "2026-03-01",
   effectEligibility: LEGAL_RELATION_EFFECT_STATES.ACTIVE,
   conflict: false,
+  // This fixture has no prior rejection warning to forward.
+  changedSinceRejection: false,
 });
 
 function listContext(id: string = versionId) {

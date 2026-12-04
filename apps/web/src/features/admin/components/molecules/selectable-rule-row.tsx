@@ -16,7 +16,7 @@ import { catalogMessage as t } from "../../utils/legal-rule-catalog-message";
 import { LegalRuleReferencePreview } from "./legal-rule-reference-preview";
 import {
   formatLegalProvisions,
-  formatLocator,
+  formatCatalogProvisionTitle,
 } from "../../utils/legal-rule-formatter";
 
 /**
@@ -27,6 +27,8 @@ import {
  * - Active preparation badges use the last server-reported execution state, not the aggregate catalog filter state.
  * - Checkbox and Label share an identical `htmlFor` identifier across both modes for keyboard and assistive accessibility.
  * - Per LCSP-424 (`DEVELOPMENT_ONLY` canonical business scope), routine standalone Scope Review action buttons are not exposed on rule rows.
+ * - In a document tab, the generated title keeps its provision locator and omits the repeated instrument name.
+ * - While every document is selected, selectable rows show as checked and locked; the whole-catalog selection is the only control, so a row can never disagree with what will be submitted.
  *
  * Execution flow:
  * 1. Render the mode-appropriate selection checkbox or omit when ineligible for activation.
@@ -43,7 +45,9 @@ export function SelectableRuleRow({
   batchResult,
   selectingForActivation,
   selected,
+  allDocumentsSelected,
   busy,
+  sourceDocumentTitle,
   onToggle,
   onInspect,
 }: {
@@ -51,13 +55,22 @@ export function SelectableRuleRow({
   batchResult?: ReturnType<typeof preparationRuleBatchSchema.parse>["items"][number];
   selectingForActivation: boolean;
   selected: boolean;
+  // True while the whole-catalog selection covers this row, so it is displayed checked and locked.
+  allDocumentsSelected: boolean;
   busy: boolean;
+  sourceDocumentTitle?: string;
   onToggle: (rule: LegalRuleListItem) => void;
   onInspect: (ruleId: string, resultId?: string) => void;
 }) {
   const checkboxId = selectingForActivation
     ? `activate-${rule.id}`
     : `select-${rule.id}`;
+  // One displayed title keeps the row heading and checkbox label in sync.
+  const displayTitle = formatCatalogProvisionTitle(
+    rule.title,
+    rule.legalRuleId,
+    sourceDocumentTitle,
+  );
   const canSelectForActivation =
     rule.state === STATES.PREPARED && rule.assessmentRuleCount > 0;
   // The catalog groups unresolved executions under RUNNING for filtering. Use
@@ -77,18 +90,18 @@ export function SelectableRuleRow({
           canSelectForActivation ? (
             <Checkbox
               id={checkboxId}
-              aria-label={`${t("selectForActivation")} ${formatLocator(rule.title)}`}
-              checked={selected}
-              disabled={busy}
+              aria-label={`${t("selectForActivation")} ${displayTitle}`}
+              checked={allDocumentsSelected || selected}
+              disabled={allDocumentsSelected || busy}
               onCheckedChange={() => onToggle(rule)}
             />
           ) : null
         ) : (
           <Checkbox
             id={checkboxId}
-            aria-label={`${t("selectRule")} ${formatLocator(rule.title)}`}
-            checked={selected}
-            disabled={Boolean(rule.ineligibleReason) || busy}
+            aria-label={`${t("selectRule")} ${displayTitle}`}
+            checked={selected || (allDocumentsSelected && !rule.ineligibleReason)}
+            disabled={Boolean(rule.ineligibleReason) || allDocumentsSelected || busy}
             onCheckedChange={() => onToggle(rule)}
           />
         )}
@@ -101,7 +114,7 @@ export function SelectableRuleRow({
               htmlFor={checkboxId}
               className="block font-semibold text-foreground wrap-break-word"
             >
-              {formatLocator(rule.title)}
+              {displayTitle}
             </Label>
             <p className="text-sm leading-relaxed whitespace-pre-wrap text-foreground/90 wrap-break-word">
               {formatLegalProvisions(rule.description)}
@@ -111,7 +124,7 @@ export function SelectableRuleRow({
                 defaultOpen
                 provision={{
                   referenceContext: rule.referenceContext,
-                  documentTitle: formatLocator(rule.title),
+                  documentTitle: displayTitle,
                   description: rule.description,
                 }}
               />

@@ -1,11 +1,7 @@
 import { Injectable, Optional } from "@nestjs/common";
+import { LegalSourceLifecycleStatus, Prisma } from "@prisma/client";
 import {
-  LegalRelationReviewState as PrismaReviewState,
-  LegalSourceLifecycleStatus,
-  Prisma,
-} from "@prisma/client";
-import {
-  LEGAL_RELATION_REVIEW_STATES as S,
+  LEGAL_RELATION_REVIEW_STATES,
   type LegalRelationEffectState,
   type LegalRelationGranularity,
   type LegalRelationKind,
@@ -22,6 +18,7 @@ import { discardDraftDocumentGraphs } from "./discard-draft-document-graph.js";
 import { LegalDocumentGraphService } from "./legal-document-graph.service.js";
 import {
   planRelationEffects,
+  resolveRelationReviewState,
   type NodeEffectState,
   type RelationEffectPlan,
 } from "../../domain/legal-relation-effects.js";
@@ -31,6 +28,8 @@ export interface EvaluatedRelation {
   kind: LegalRelationKind;
   granularity: LegalRelationGranularity | null;
   reviewState: LegalRelationReviewState;
+  // Report previous rejections independently of the current review state.
+  changedSinceRejection: boolean;
   fromDocumentId: string;
   fromNodeId: string;
   toDocumentId: string | null;
@@ -62,15 +61,18 @@ export class LegalRelationEffectsService {
    * effect and which are waiting, blocked or informational.
    *
    * Business rules:
-   * - A relation's review state comes from the administrator's decision with the same match key; no decision
-   *   means SUGGESTED.
+   * - A relation's review state comes from the administrator's decision with the same match key; with no decision,
+   *   AMENDS, REPEALS and REPLACES count as CONFIRMED (auto-confirmed, rejecting is the opt-out) and informational
+   *   kinds stay SUGGESTED.
+   * - With no exact decision, a prior rejection at the same loose key is informational only.
    * - The acting document is the citing document; its effective date decides whether the relation already acts.
    * - Planning follows the pure effect planner; nothing is persisted here.
    *
    * Execution flow:
    * 1. Load the materialization's relations, the version's decisions and the citing documents' effective dates.
    * 2. Load nodes, chunk mappings and the current chunk effect state.
-   * 3. Run the planner at the supplied moment and return the relations with their effect states.
+   * 3. Apply exact review decisions and flag relations with matching loose rejection history.
+   * 4. Run the planner at the supplied moment and return the relations with their effect states.
    *
    * Failure cases:
    * - Database errors propagate; an empty graph yields an empty evaluation.
@@ -120,6 +122,17 @@ export class LegalRelationEffectsService {
       },
     });
     const decisionOf = new Map(decisions.map((d) => [d.matchKey, d.decision]));
+    // Index rejections within the requested version. Legacy null keys cannot signal a match.
+    const rejectedLooseKeys = new Set<string>();
+    for (const decision of decisions) {
+      if (
+        decision.looseKey !== null &&
+        fromPrismaLegalRelationReviewState(decision.decision) ===
+          LEGAL_RELATION_REVIEW_STATES.REJECTED
+      ) {
+        rejectedLooseKeys.add(decision.looseKey);
+      }
+    }
     const effectiveDateOf = new Map(
       documents.map((d) => [d.documentId, d.effectiveDate]),
     );
@@ -142,15 +155,23 @@ export class LegalRelationEffectsService {
     }
     const relations: EvaluatedRelation[] = rows.map((row) => {
       const decision = decisionOf.get(row.matchKey);
+      const kind = fromPrismaLegalRelationKind(row.kind);
       return {
         id: row.id,
-        kind: fromPrismaLegalRelationKind(row.kind),
+        kind,
         granularity: row.granularity
           ? fromPrismaLegalRelationGranularity(row.granularity)
           : null,
-        reviewState: decision
-          ? fromPrismaLegalRelationReviewState(decision)
-          : S.SUGGESTED,
+        // Without an administrator decision, reviewable kinds are auto-confirmed; rejecting is the opt-out.
+        reviewState: resolveRelationReviewState(
+          kind,
+          decision ? fromPrismaLegalRelationReviewState(decision) : null,
+        ),
+        // An exact decision closes the warning for this evidence, whatever the verdict.
+        changedSinceRejection:
+          decision === undefined &&
+          row.looseKey !== null &&
+          rejectedLooseKeys.has(row.looseKey),
         fromDocumentId: row.fromDocumentId,
         fromNodeId: row.fromNodeId,
         toDocumentId: row.toDocumentId,
@@ -197,7 +218,7 @@ export class LegalRelationEffectsService {
    * - Writing statuses invalidates the derived graph, which is rebuilt from the new statuses on next use.
    *
    * Execution flow:
-   * 1. Skip sealed versions and drafts with neither a confirmed decision nor a relation-set chunk.
+   * 1. Skip sealed versions and drafts with a single document and no relation-set chunk (no relation can exist).
    * 2. Rebuild the draft's graph from the transaction's rows, evaluate relations at the supplied moment and plan writes.
    * 3. Apply the writes grouped by their target state and discard the (now stale) derived graph.
    *
@@ -222,16 +243,15 @@ export class LegalRelationEffectsService {
     });
     if (version?.status !== LegalSourceLifecycleStatus.DRAFT)
       return { written: 0, states: new Map() };
-    // Without a confirmed decision or a chunk a relation set earlier there is nothing to apply or restore.
-    const [confirmed, relationSet] = await Promise.all([
-      tx.legalDocumentRelationDecision.count({
-        where: { legalSourceVersionId, decision: PrismaReviewState.CONFIRMED },
-      }),
+    // Relations are auto-confirmed, so a missing decision no longer means "nothing to apply". Relations link two
+    // documents, so a one-document version with no chunk a relation set earlier has nothing to apply or restore.
+    const [documents, relationSet] = await Promise.all([
+      tx.legalSourceDocument.count({ where: { legalSourceVersionId } }),
       tx.legalDocumentChunk.count({
         where: { legalSourceVersionId, legalEffectRelationId: { not: null } },
       }),
     ]);
-    if (confirmed === 0 && relationSet === 0)
+    if (documents < 2 && relationSet === 0)
       return { written: 0, states: new Map() };
     // The graph is rebuilt from the transaction's own rows, so effects never depend on a stale or missing graph.
     let materializationId: string;

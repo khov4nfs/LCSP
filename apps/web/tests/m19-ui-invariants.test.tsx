@@ -66,6 +66,7 @@ describe("M19 R2 UI invariants", () => {
           }}
           selectingForActivation={false}
           selected={false}
+          allDocumentsSelected={false}
           busy={false}
           onToggle={() => undefined}
           onInspect={() => undefined}
@@ -103,6 +104,7 @@ describe("M19 R2 UI invariants", () => {
             }}
             selectingForActivation={false}
             selected={false}
+            allDocumentsSelected={false}
             busy={false}
             onToggle={() => undefined}
             onInspect={() => undefined}

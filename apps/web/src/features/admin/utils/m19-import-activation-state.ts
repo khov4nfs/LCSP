@@ -74,6 +74,8 @@ export interface ImportActivationSnapshot {
 
 export interface WorkflowActivationSnapshot {
   catalogId: string;
+  // Omitted for an activation intentionally reviewed across the whole catalog.
+  documentId?: string;
   expectedRevision: number;
   activeRuleSetVersionId: string | null;
   items: LegalRuleActivationResultInput[];

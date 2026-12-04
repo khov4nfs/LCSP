@@ -56,6 +56,37 @@ export function relationMatchKey(parts: RelationMatchKeyParts): string {
 }
 
 /**
+ * Business purpose: Recognize a previously rejected legal relation after its evidence changes.
+ *
+ * Business rules:
+ * - Use the relation kind, official document numbers and structural locators.
+ * - Exclude evidence and granularity. Only the exact match key can apply a review decision.
+ *
+ * Execution flow:
+ * 1. Serialize the kind and citing and cited document positions in a fixed order.
+ * 2. Hash the ordered parts with SHA-256.
+ *
+ * Failure cases:
+ * - Unresolved positions are encoded as null. A changed locator yields a different key.
+ *
+ * Side effects:
+ * - None. This function only computes a key.
+ */
+export function relationLooseKey(parts: RelationMatchKeyParts): string {
+  return createHash("sha256")
+    .update(
+      JSON.stringify([
+        parts.kind,
+        parts.fromDocumentNumber,
+        parts.fromLocator,
+        parts.toDocumentNumber,
+        parts.toLocator,
+      ]),
+    )
+    .digest("hex");
+}
+
+/**
  * Business purpose: Name a document by its official instrument number so the same law keeps the same
  * identity across library versions even when its stored document id changes.
  *

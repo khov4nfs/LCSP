@@ -1304,6 +1304,8 @@ model LegalDocumentRelation {
   evidenceText         String
   evidenceSha256       String
   matchKey             String
+  /// Optional for older graphs. Used only to surface prior rejections after a rebuild.
+  looseKey             String?
   createdAt            DateTime @default(now())
   materialization      LegalDocumentMaterialization @relation(fields: [materializationId, legalSourceVersionId], references: [id, legalSourceVersionId], onDelete: Restrict, onUpdate: Restrict)
 
@@ -1318,12 +1320,15 @@ model LegalDocumentRelation {
 model LegalDocumentRelationDecision {
   legalSourceVersionId String
   matchKey             String
+  /// Carries rejection history across drafts without changing the exact decision key.
+  looseKey             String?
   decision             LegalRelationReviewState
   decidedBy            String
   decidedAt            DateTime @default(now())
   legalSourceVersion   LegalSourceVersion @relation(fields: [legalSourceVersionId], references: [id], onDelete: Cascade)
 
   @@id([legalSourceVersionId, matchKey])
+  @@index([legalSourceVersionId, looseKey], map: "LegalRelationDecision_loose_idx")
 }
 
 /// Additive mapping preserves historical immutable chunk IDs and existing provenance FKs.

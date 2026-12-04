@@ -2,6 +2,7 @@ import { LegalEffectStatus } from "@prisma/client";
 import {
   LEGAL_RELATION_EFFECT_STATES as E,
   LEGAL_RELATION_KINDS as K,
+  LEGAL_RELATION_REVIEWABLE_KINDS,
   LEGAL_RELATION_REVIEW_STATES as S,
   type LegalRelationEffectState,
   type LegalRelationGranularity,
@@ -66,6 +67,76 @@ export interface ChunkEffectWrite {
  */
 export const legalRelationSourceRef = (relationId: string): string =>
   `legal-relation:${relationId}`;
+
+/**
+ * Business purpose: Decide the review state of a derived legal relation so repeals, replacements and amendments
+ * take legal effect automatically and an administrator only intervenes to reject one that is wrong.
+ *
+ * Business rules:
+ * - A stored administrator decision (CONFIRMED or REJECTED) always wins over the default.
+ * - Without a decision, AMENDS, REPEALS and REPLACES are treated as CONFIRMED; rejecting is the opt-out.
+ * - Informational kinds (LEGAL_BASIS, IMPLEMENTS, CITES) need no review and stay SUGGESTED.
+ * - The effect planner still applies its own guards (resolved target, acting effective date, manual status), so
+ *   auto-confirmation never repeals anything that a confirmed relation could not repeal.
+ *
+ * Execution flow:
+ * 1. Return the administrator's decision when one exists.
+ * 2. Otherwise return CONFIRMED for a reviewable kind and SUGGESTED for an informational kind.
+ *
+ * Failure cases:
+ * - Nothing is thrown; an unknown kind falls into the informational default and cannot change legal effect.
+ *
+ * Side effects:
+ * - None: pure decision; persistence of the resulting legal effect stays with the caller.
+ */
+export const resolveRelationReviewState = (
+  kind: LegalRelationKind,
+  decision: LegalRelationReviewState | null | undefined,
+): LegalRelationReviewState =>
+  decision ??
+  (LEGAL_RELATION_REVIEWABLE_KINDS.has(kind) ? S.CONFIRMED : S.SUGGESTED);
+
+export interface RelationEffectCounts {
+  active: number;
+  pendingEffectiveDate: number;
+  blockedByManualStatus: number;
+}
+
+/**
+ * Business purpose: Summarise how many auto-confirmed relations change legal effect, wait for an effective date or
+ * are overruled by a manual status, so activation can be audited and an administrator can be warned.
+ *
+ * Business rules:
+ * - Only the three effect states that matter to an administrator are counted; relations that never act on legal
+ *   effect (NOT_APPLICABLE) are ignored.
+ *
+ * Execution flow:
+ * 1. Walk the evaluated effect state of every relation once.
+ * 2. Increment the matching counter and return the three totals.
+ *
+ * Failure cases:
+ * - Nothing is thrown; an empty evaluation yields zero counts.
+ *
+ * Side effects:
+ * - None: pure counting over the supplied evaluation.
+ */
+export const countRelationEffectStates = (
+  states: ReadonlyMap<string, LegalRelationEffectState>,
+): RelationEffectCounts => {
+  const counts: RelationEffectCounts = {
+    active: 0,
+    pendingEffectiveDate: 0,
+    blockedByManualStatus: 0,
+  };
+  for (const state of states.values()) {
+    if (state === E.ACTIVE) counts.active += 1;
+    else if (state === E.PENDING_EFFECTIVE_DATE)
+      counts.pendingEffectiveDate += 1;
+    else if (state === E.BLOCKED_BY_MANUAL_STATUS)
+      counts.blockedByManualStatus += 1;
+  }
+  return counts;
+};
 
 export interface RelationEffectPlan {
   writes: ChunkEffectWrite[];

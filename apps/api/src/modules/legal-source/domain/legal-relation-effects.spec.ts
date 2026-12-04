@@ -7,7 +7,9 @@ import {
   LEGAL_RELATION_REVIEW_STATES as S,
 } from "@lcsp/contracts/legal-source";
 import {
+  countRelationEffectStates,
   planRelationEffects,
+  resolveRelationReviewState,
   type NodeEffectState,
   type RelationEffectInput,
 } from "./legal-relation-effects.js";
@@ -257,5 +259,55 @@ describe("planRelationEffects", () => {
       expect(plan.writes).toEqual([]);
       expect(plan.states.get("rel-1")).toBe(E.NOT_APPLICABLE);
     }
+  });
+});
+
+describe("resolveRelationReviewState", () => {
+  it("auto-confirms every reviewable kind that has no administrator decision", () => {
+    // Invariant: Reviewable relations act by default; an administrator opts out by rejecting.
+    for (const kind of [K.AMENDS, K.REPEALS, K.REPLACES]) {
+      expect(resolveRelationReviewState(kind, null)).toBe(S.CONFIRMED);
+    }
+  });
+
+  it("keeps informational kinds suggested because they need no review", () => {
+    for (const kind of [K.LEGAL_BASIS, K.IMPLEMENTS, K.CITES]) {
+      expect(resolveRelationReviewState(kind, null)).toBe(S.SUGGESTED);
+    }
+  });
+
+  it("an administrator decision always beats the default", () => {
+    expect(resolveRelationReviewState(K.REPEALS, S.REJECTED)).toBe(S.REJECTED);
+    expect(resolveRelationReviewState(K.REPEALS, S.CONFIRMED)).toBe(
+      S.CONFIRMED,
+    );
+  });
+});
+
+describe("countRelationEffectStates", () => {
+  it("counts relations that act, wait for a date or are blocked, and ignores the rest", () => {
+    // Why: Activation is audited with how many auto-confirmed relations changed or will change legal effect.
+    const counts = countRelationEffectStates(
+      new Map([
+        ["r1", E.ACTIVE],
+        ["r2", E.ACTIVE],
+        ["r3", E.PENDING_EFFECTIVE_DATE],
+        ["r4", E.BLOCKED_BY_MANUAL_STATUS],
+        ["r5", E.NOT_APPLICABLE],
+      ]),
+    );
+    expect(counts).toEqual({
+      active: 2,
+      pendingEffectiveDate: 1,
+      blockedByManualStatus: 1,
+    });
+  });
+
+  it("returns zero counts for an empty evaluation", () => {
+    expect(countRelationEffectStates(new Map())).toEqual({
+      active: 0,
+      pendingEffectiveDate: 0,
+      blockedByManualStatus: 0,
+    });
   });
 });

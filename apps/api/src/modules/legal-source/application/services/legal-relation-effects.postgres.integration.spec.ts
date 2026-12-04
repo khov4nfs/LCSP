@@ -190,15 +190,22 @@ database("Legal relation effects", () => {
       where: { legalSourceVersionId: versionId, locator },
     });
 
-  it("confirming Law 134 Điều 33 marks Law 71 Chương IV chunks REPEALED and they stop being eligible", async () => {
-    // Why: A repealed AI chapter must stop being usable as a rule source.
-    // How: Confirm the Chương IV repeal while Law 134 has a past effective date.
-    // Invariant: Điều 41-42 chunks become REPEALED with their recorded status; Điều 33 of Law 71 is untouched.
+  it("Law 134 Điều 33 repeals Law 71 Chương IV with no confirmation click and the chunks stop being eligible", async () => {
+    // Why: A repealed AI chapter must stop being usable as a rule source without an administrator confirming it.
+    // How: Leave the Chương IV repeal undecided while Law 134 has a past effective date, then apply effects.
+    // Invariant: The relation is auto-confirmed; Điều 41-42 chunks become REPEALED with their recorded status and
+    // Điều 33 of Law 71 is untouched.
     const { version } = await seed();
     const target = chapterIv(await list(version.id));
-    expect(target.effectEligibility).toBe(E.NOT_APPLICABLE);
-    const reviewed = await confirm(version.id, target.id);
-    expect(reviewed.effectEligibility).toBe(E.ACTIVE);
+    expect(target.reviewState).toBe(S.CONFIRMED);
+    expect(target.effectEligibility).toBe(E.ACTIVE);
+    const applied = await prisma.$transaction((tx) =>
+      effects.apply(tx, {
+        legalSourceVersionId: version.id,
+        evaluatedAt: new Date(),
+      }),
+    );
+    expect(applied.written).toBeGreaterThan(0);
     for (const locator of ["art-41::cl-1", "art-42::cl-1"]) {
       const chunk = await chunkOf(version.id, locator);
       expect(chunk).toMatchObject({
@@ -305,6 +312,53 @@ database("Legal relation effects", () => {
     expect((await chunkOf(version.id, "art-41::cl-1")).legalEffectStatus).toBe(
       LegalEffectStatus.REPEALED,
     );
+  });
+
+  it("activation audits how many auto-confirmed relations act on legal effect", async () => {
+    // Why: Repeals now act without a click, so finalisation must leave a trace of what it let through.
+    // How: Activate a draft whose acting document is already in force.
+    // Invariant: One audit event carries the counts and reports the repeals as acting, none as waiting.
+    const dated = await seed();
+    const correlationId = randomUUID();
+    await management.activate({
+      versionId: dated.version.id,
+      actorId,
+      correlationId,
+    });
+    const event = await prisma.auditEvent.findFirstOrThrow({
+      where: {
+        eventType: "LEGAL_SOURCE_RELATION_EFFECTS_APPLIED",
+        resourceId: dated.version.id,
+        correlationId,
+      },
+    });
+    expect(event.payload).toMatchObject({
+      active: expect.any(Number),
+      pendingEffectiveDate: 0,
+    });
+    expect((event.payload as { active: number }).active).toBeGreaterThan(0);
+
+  });
+
+  it("activation audits an auto-confirmed repeal that is still waiting for its effective date", async () => {
+    // Why: An undated acting document silently does nothing, so the audit trail must show it as waiting.
+    const undated = await seed(null);
+    const correlationId = randomUUID();
+    await management.activate({
+      versionId: undated.version.id,
+      actorId,
+      correlationId,
+    });
+    const event = await prisma.auditEvent.findFirstOrThrow({
+      where: {
+        eventType: "LEGAL_SOURCE_RELATION_EFFECTS_APPLIED",
+        correlationId,
+      },
+    });
+    expect(event.payload).toMatchObject({ active: 0 });
+    expect(
+      (event.payload as { pendingEffectiveDate: number }).pendingEffectiveDate,
+    ).toBeGreaterThan(0);
   });
 
   it("apply is idempotent on a draft", async () => {

@@ -4406,16 +4406,33 @@ export const viPages = {
     relations: {
       title: "Quan hệ pháp lý",
       description:
-        "Cách các văn bản trong phiên bản này bãi bỏ, sửa đổi, hướng dẫn hoặc dẫn chiếu lẫn nhau. Hãy xác nhận hoặc từ chối các đề xuất bãi bỏ và sửa đổi.",
+        "Cách các văn bản trong phiên bản này bãi bỏ, sửa đổi, hướng dẫn hoặc dẫn chiếu lẫn nhau. Các quan hệ bãi bỏ và sửa đổi được tự động xác nhận; hãy từ chối quan hệ nào chưa đúng.",
       empty: "Không tìm thấy quan hệ nào.",
       loadFailed: "Không thể tải các quan hệ.",
       evidenceLabel: "Căn cứ",
       fromLabel: "Dẫn từ",
       toLabel: "Tác động tới",
       unresolvedTarget: "Không có trong thư viện này",
+      // Group labels describe the tabs independently of each card's exact relation kind.
+      tabs: {
+        references: "Dẫn chiếu",
+        amendments: "Sửa đổi",
+        repeals: "Bãi bỏ",
+      },
+      // Tell reviewers when the current evidence differs from a prior rejection.
+      changedSinceRejection: "Đã thay đổi kể từ khi bạn từ chối",
       effectiveDateLabel: "Có hiệu lực từ {date}",
       confirm: "Xác nhận",
       reject: "Từ chối",
+      activationSummary: {
+        title: "Tác động của quan hệ pháp lý khi kích hoạt",
+        acting:
+          "{count} quan hệ bãi bỏ hoặc thay thế được tự động xác nhận sẽ đánh dấu các quy định đích hết hiệu lực. Từ chối quan hệ nào chưa đúng trước khi kích hoạt.",
+        waitingForDate:
+          "{count} quan hệ đang chờ ngày có hiệu lực của văn bản dẫn nên chưa có tác dụng. Hãy bổ sung ngày hiệu lực nếu cần.",
+        blocked:
+          "{count} quan hệ bị chặn bởi trạng thái do quản trị viên đặt cho quy định.",
+      },
       kind: {
         LEGAL_BASIS: "Căn cứ pháp lý",
         IMPLEMENTS: "Hướng dẫn thi hành",

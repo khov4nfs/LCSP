@@ -5,6 +5,7 @@ import React from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime.js";
 import {
+  LEGAL_RELATION_KINDS,
   LEGAL_SOURCE_LIFECYCLE_STATUSES,
   legalDocumentRelationListSchema,
   legalSourceVersionDetailSchema,
@@ -14,6 +15,7 @@ import {
 import { buttons, byText, click, installFetch, render, settle } from "./support/dom.ts";
 import { setAppLocale } from "../src/lib/locale.ts";
 import { LegalRelationList } from "../src/features/admin/components/molecules/legal-relation-list.tsx";
+import { LegalRelationEffectSummaryNotice } from "../src/features/admin/components/molecules/legal-relation-effect-summary-notice.tsx";
 import { LegalRelationsPanel } from "../src/features/admin/components/organisms/legal-relations-panel.tsx";
 import { LegalSourceVersionPage } from "../src/features/admin/components/organisms/legal-source-version-page.tsx";
 
@@ -68,6 +70,21 @@ test("confirm and reject are offered only for reviewable relations on a draft", 
   assert.equal(buttons(sealed).length, 0);
 });
 
+test("shows the changed-since-rejection badge only for a flagged relation", () => {
+  // Auto-confirmed relations can still need attention after their evidence changes.
+  const container = render(
+    <LegalRelationList
+      relations={[{ ...pendingRepeal, changedSinceRejection: true }, blockedAmend]}
+      canReview={false}
+      pendingRelationId={null}
+      onReview={() => {}}
+    />,
+  );
+  const [changed, unchanged] = container.querySelectorAll("li");
+  assert.match(changed?.textContent ?? "", /Changed since you rejected it/);
+  assert.doesNotMatch(unchanged?.textContent ?? "", /Changed since you rejected it/);
+});
+
 test("pending date and manual-status conflict are shown as warnings", () => {
   const container = render(
     <LegalRelationList
@@ -81,6 +98,44 @@ test("pending date and manual-status conflict are shown as warnings", () => {
   assert.match(container.textContent ?? "", /Blocked by a manual provision status/);
 });
 
+test("panel groups every relation kind under References, Amendments or Repeals", async () => {
+  const stub = installFetch({
+    [LIST_ROUTE]: [
+      ...relations,
+      { ...legalBasis, id: "implemented", kind: LEGAL_RELATION_KINDS.IMPLEMENTS },
+      { ...legalBasis, id: "cited", kind: LEGAL_RELATION_KINDS.CITES },
+      { ...pendingRepeal, id: "replaced", kind: LEGAL_RELATION_KINDS.REPLACES },
+    ],
+  });
+  try {
+    const container = renderWithClient(<LegalRelationsPanel versionId={versionId} canReview />);
+    await settle();
+    const tabs = [...container.querySelectorAll('[role="tab"]')];
+    assert.deepEqual(tabs.map((tab) => tab.textContent), ["References", "Amendments", "Repeals"]);
+    assert.equal(tabs[0]?.getAttribute("aria-selected"), "true");
+
+    // Inspect the kind badge at the start of each relation card in the selected panel.
+    for (const [index, expected] of [
+      ["Legal basis", "Implements", "Cites"],
+      ["Amends"],
+      ["Repeals", "Repeals", "Replaces"],
+    ].entries()) {
+      click(tabs[index]!);
+      const panel = document.getElementById(tabs[index]!.getAttribute("aria-controls")!);
+      assert.equal(tabs[index]!.getAttribute("aria-selected"), "true");
+      assert.deepEqual(
+        [...(panel?.querySelectorAll("li") ?? [])].map(
+          (card) => card.firstElementChild?.firstElementChild?.textContent,
+        ),
+        expected,
+      );
+    }
+    assert.equal(stub.calls.length, 1);
+  } finally {
+    stub.restore();
+  }
+});
+
 test("panel confirms a relation through the review route and refetches the list", async () => {
   const stub = installFetch({
     [LIST_ROUTE]: relations,
@@ -89,14 +144,16 @@ test("panel confirms a relation through the review route and refetches the list"
   try {
     const container = renderWithClient(<LegalRelationsPanel versionId={versionId} canReview />);
     await settle();
-    const confirmButtons = buttons(container).filter((b) => b.textContent === "Confirm");
-    assert.equal(confirmButtons.length, 1);
-    click(confirmButtons[0]!);
+    const repealsTab = byText(container, '[role="tab"]', "Repeals");
+    click(repealsTab);
+    const panel = document.getElementById(repealsTab!.getAttribute("aria-controls")!);
+    click(byText(panel!, "button", "Confirm"));
     await settle();
     const post = stub.calls.find((call) => call.method === "POST");
     assert.ok(post);
     assert.equal(post.body, JSON.stringify({ decision: "CONFIRMED" }));
     assert.equal(stub.calls.filter((call) => call.method === "GET").length >= 2, true);
+    assert.equal(repealsTab!.getAttribute("aria-selected"), "true");
   } finally {
     stub.restore();
   }
@@ -152,6 +209,8 @@ test("version page shows the relations panel and offers decisions only on a draf
     const container = renderVersionPage(draftVersion.id);
     await settle();
     assert.ok(byText(container, "h2", "Legal relations"));
+    // Review controls belong to the active group on both draft and sealed pages.
+    click(byText(container, '[role="tab"]', "Repeals"));
     assert.equal(buttons(container).filter((b) => b.textContent === "Confirm").length, 1);
   } finally {
     draftStub.restore();
@@ -166,8 +225,23 @@ test("version page shows the relations panel and offers decisions only on a draf
     const container = renderVersionPage(draftVersion.id);
     await settle();
     assert.ok(byText(container, "h2", "Legal relations"));
+    click(byText(container, '[role="tab"]', "Repeals"));
     assert.equal(buttons(container).filter((b) => b.textContent === "Confirm").length, 0);
   } finally {
     sealedStub.restore();
   }
+});
+
+test("activation summary lists only the effects that apply and renders nothing when none do", () => {
+  const container = render(
+    <LegalRelationEffectSummaryNotice summary={{ acting: 2, waitingForDate: 1, blocked: 0 }} />,
+  );
+  assert.match(container.textContent ?? "", /2 auto-confirmed repeal or replacement relation\(s\)/);
+  assert.match(container.textContent ?? "", /1 relation\(s\) are waiting for the acting document's effective date/);
+  assert.doesNotMatch(container.textContent ?? "", /blocked by a status/);
+  document.body.replaceChildren();
+  const empty = render(
+    <LegalRelationEffectSummaryNotice summary={{ acting: 0, waitingForDate: 0, blocked: 0 }} />,
+  );
+  assert.equal(empty.textContent, "");
 });

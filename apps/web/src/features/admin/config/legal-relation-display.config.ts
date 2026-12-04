@@ -12,6 +12,18 @@ import {
 
 const ROOT = "pages.legalSources.relations";
 
+// These UI groups cover every contract kind while preserving the kind shown on each card.
+export const LEGAL_RELATION_TABS = ["references", "amendments", "repeals"] as const;
+
+export const LEGAL_RELATION_TAB_BY_KIND = {
+  [LEGAL_RELATION_KINDS.LEGAL_BASIS]: "references",
+  [LEGAL_RELATION_KINDS.IMPLEMENTS]: "references",
+  [LEGAL_RELATION_KINDS.CITES]: "references",
+  [LEGAL_RELATION_KINDS.AMENDS]: "amendments",
+  [LEGAL_RELATION_KINDS.REPEALS]: "repeals",
+  [LEGAL_RELATION_KINDS.REPLACES]: "repeals",
+} satisfies Record<LegalRelationKind, (typeof LEGAL_RELATION_TABS)[number]>;
+
 /** i18n keys of every relation kind; the record type forces a label for each contract value. */
 export const LEGAL_RELATION_KIND_LABEL_KEYS = Object.fromEntries(
   Object.values(LEGAL_RELATION_KINDS).map((kind) => [kind, `${ROOT}.kind.${kind}`]),

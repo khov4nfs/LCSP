@@ -14,7 +14,7 @@ import { LEGAL_RELATION_I18N_ROOT } from "../../config/legal-relation-display.co
 const t = (key: string) => resolveAppMessage(key as MessageKey);
 
 /**
- * Business purpose: Let an Administrator confirm or reject one suggested repeal, replacement or amendment.
+ * Business purpose: Let an Administrator reject an auto-confirmed repeal, replacement or amendment, or confirm it again.
  * Business rules:
  * - The action that would repeat the current decision is hidden, so a decision can always be changed but never
  *   re-sent as a no-op; the server still decides whether the decision is allowed.

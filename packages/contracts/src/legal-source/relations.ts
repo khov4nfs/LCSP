@@ -78,6 +78,8 @@ export const legalDocumentRelationSchema = z.object({
   kind: z.enum(enumValues(LEGAL_RELATION_KINDS)),
   granularity: z.enum(enumValues(LEGAL_RELATION_GRANULARITIES)).nullable(),
   reviewState: z.enum(enumValues(LEGAL_RELATION_REVIEW_STATES)),
+  // Expose the warning independently of the review state used to evaluate legal effects.
+  changedSinceRejection: z.boolean(),
   fromDocumentId: z.string().min(1),
   fromNodeId: z.string().min(1),
   fromLocator: z.string().nullable(),

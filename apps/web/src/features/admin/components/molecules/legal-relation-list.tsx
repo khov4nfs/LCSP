@@ -28,9 +28,10 @@ const t = (key: string) => resolveAppMessage(key as MessageKey);
  * - Review actions appear only when the version is editable and the relation kind can change legal effect.
  * - A relation whose effect is waiting for a date or blocked by a manual status is shown with a visible warning.
  * - Targets outside the library are named as such instead of being hidden.
+ * - A relation flagged by the API shows a badge alongside its current review state.
  * Execution flow:
  * 1. Render one card per relation: kind, granularity, review state, source, target and the evidence text.
- * 2. Add the effect warning and, when allowed, the confirm and reject actions.
+ * 2. Add the prior-rejection badge, effect warning and permitted review actions when applicable.
  * Failure cases:
  * - An empty list renders nothing; the parent owns empty and error states.
  * Side effects:
@@ -64,6 +65,12 @@ export function LegalRelationList({
             <Badge variant="secondary">
               {t(LEGAL_RELATION_REVIEW_STATE_LABEL_KEYS[relation.reviewState])}
             </Badge>
+            {/* A prior rejection is advisory and can coexist with the current review state. */}
+            {relation.changedSinceRejection ? (
+              <Badge variant="outline">
+                {t(`${LEGAL_RELATION_I18N_ROOT}.changedSinceRejection`)}
+              </Badge>
+            ) : null}
             {relation.effectiveDate ? (
               <span className="text-xs text-muted-foreground">
                 {formatAppMessage(

@@ -44,6 +44,7 @@ import {
   verifiedOfficialPublicationMetadata,
 } from "../../domain/official-legal-authority.js";
 import { discardDraftDocumentGraphs } from "./discard-draft-document-graph.js";
+import { extractDocumentHeaderTitle } from "../../domain/legal-source-document-title.js";
 
 import {
   toPrismaLegalSourceDocumentCorpusRole,
@@ -1049,17 +1050,18 @@ export class LegalSourceDocumentService {
    * Business rules:
    * - Ignore stale attempts, non-draft versions and already READY documents; failed outcomes cannot become successful extraction.
    * - Accepted pages/chunks require matching hashes, unique locators, bounded content and valid status-override locators.
+   * - A usable official heading replaces a file-name title or a legacy masthead in an accepted extraction.
    *
    * Execution flow:
    * 1. Lock and recheck document/attempt eligibility.
    * 2. Persist failure state or validate extracted text and all chunks before replacing derived data.
-   * 3. Write chunks in bounded batches, mark the document READY and rebuild a valid structural index when possible.
+   * 3. Write chunks in bounded batches, save the display title, mark the document READY and rebuild a valid structural index when possible.
    *
    * Failure cases:
    * - Missing document returns 404; invalid text/chunk hash, duplicate locator, oversized/NUL content or unknown status locator returns ingestionResultInvalid 422; transaction errors roll back writes.
    *
    * Side effects:
-   * - Updates ingestion state/extraction, replaces chunks and draft graph/index authority; stale callbacks return applied:false without those mutations.
+   * - Updates ingestion state, extraction and eligible titles, replaces chunks and draft graph/index authority; stale callbacks return applied:false without those mutations.
    */
   async recordIngestionResult(input: {
     documentRowId: string;
@@ -1547,7 +1549,8 @@ export class LegalSourceDocumentService {
    * relation decisions after a draft document, status, date or role changes.
    *
    * Business rules:
-   * - Only a DRAFT version is touched and only when a decision or a relation-set chunk exists.
+   * - Only a DRAFT version is touched, and only when it holds at least two documents or a relation-set chunk.
+   * - Repeals, replacements and amendments are auto-confirmed unless an administrator rejected them.
    * - Effect is evaluated at the moment of the change, using the transaction's own uncommitted rows.
    *
    * Execution flow:
@@ -1812,54 +1815,4 @@ export class LegalSourceDocumentService {
     }
     return version;
   }
-}
-
-/**
- * Business purpose: Extract the real Vietnamese legal document title from page-1 header text during ingestion when the stored title is only a filename slug.
- *
- * Business rules:
- * - Preserves already-authored or official publication titles that contain whitespace.
- * - Only extracts from extracted page-1 text starting at a Vietnamese legal instrument heading (LUẬT, NGHỊ ĐỊNH, etc.) up to the body lead-in.
- *
- * Execution flow:
- * 1. Return currentTitle immediately if it already contains whitespace or pages[0] is missing.
- * 2. Scan the first 30 non-empty lines of page 1 for a legal instrument heading and collect following title lines until Căn cứ/Chương/Điều/Phần/Mục.
- * 3. Return the joined title or fall back to currentTitle.
- *
- * Failure cases:
- * - Unrecognized headers or non-array pages return currentTitle unchanged without throwing.
- *
- * Side effects:
- * - None: pure string helper.
- */
-function extractDocumentHeaderTitle(
-  currentTitle: string,
-  pages: unknown,
-): string {
-  if (/\s/u.test(currentTitle.trim())) return currentTitle;
-  if (!Array.isArray(pages) || typeof pages[0] !== "string") {
-    return currentTitle;
-  }
-  const lines = pages[0]
-    .split(/\r?\n/u)
-    .map((line) => line.trim())
-    .filter(Boolean)
-    .slice(0, 30);
-  const typeIndex = lines.findIndex((line) =>
-    /^(LUẬT|NGHỊ ĐỊNH|THÔNG TƯ|QUYẾT ĐỊNH|NGHỊ QUYẾT|PHÁP LỆNH|CHỈ THỊ)\b/iu.test(
-      line,
-    ),
-  );
-  if (typeIndex < 0) return currentTitle;
-  const parts: string[] = [lines[typeIndex]];
-  for (
-    let i = typeIndex + 1;
-    i < Math.min(lines.length, typeIndex + 5);
-    i += 1
-  ) {
-    const line = lines[i];
-    if (/^(Căn cứ|Chương\s+|Điều\s+|Phần\s+|Mục\s+)/iu.test(line)) break;
-    parts.push(line);
-  }
-  return parts.join(" ") || currentTitle;
 }

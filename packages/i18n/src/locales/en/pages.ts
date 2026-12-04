@@ -4386,16 +4386,33 @@ export const enPages = {
     relations: {
       title: "Legal relations",
       description:
-        "How the documents of this version repeal, amend, implement or cite each other. Confirm or reject suggested repeals and amendments.",
+        "How the documents of this version repeal, amend, implement or cite each other. Repeals and amendments are confirmed automatically; reject any that are wrong.",
       empty: "No relations were found.",
       loadFailed: "Relations could not be loaded.",
       evidenceLabel: "Evidence",
       fromLabel: "Cited from",
       toLabel: "Affects",
       unresolvedTarget: "Not in this library",
+      // Group labels describe the tabs independently of each card's exact relation kind.
+      tabs: {
+        references: "References",
+        amendments: "Amendments",
+        repeals: "Repeals",
+      },
+      // Tell reviewers when the current evidence differs from a prior rejection.
+      changedSinceRejection: "Changed since you rejected it",
       effectiveDateLabel: "In force from {date}",
       confirm: "Confirm",
       reject: "Reject",
+      activationSummary: {
+        title: "Legal relation effects on activation",
+        acting:
+          "{count} auto-confirmed repeal or replacement relation(s) will mark their target provisions repealed. Reject any that are wrong before activating.",
+        waitingForDate:
+          "{count} relation(s) are waiting for the acting document's effective date and have no effect yet. Add the date if needed.",
+        blocked:
+          "{count} relation(s) are blocked by a status an administrator set on the provision.",
+      },
       kind: {
         LEGAL_BASIS: "Legal basis",
         IMPLEMENTS: "Implements",

@@ -3655,9 +3655,23 @@ export type PagesMessages = {
       fromLabel: string;
       toLabel: string;
       unresolvedTarget: string;
+      // Every locale provides names for all three relation tabs.
+      tabs: {
+        references: string;
+        amendments: string;
+        repeals: string;
+      };
+      // Require the rejection warning in every locale.
+      changedSinceRejection: string;
       effectiveDateLabel: string;
       confirm: string;
       reject: string;
+      activationSummary: {
+        title: string;
+        acting: string;
+        waitingForDate: string;
+        blocked: string;
+      };
       kind: {
         LEGAL_BASIS: string;
         IMPLEMENTS: string;

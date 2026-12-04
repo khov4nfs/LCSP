@@ -7,12 +7,17 @@ import { LEGAL_RELATION_DIRECTIONS } from "@lcsp/contracts/legal-source";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   useLegalRelationsQuery,
   useReviewLegalRelationMutation,
 } from "@/lib/api/legal-relation-queries";
 import { resolveAppMessage } from "@/lib/i18n";
-import { LEGAL_RELATION_I18N_ROOT } from "../../config/legal-relation-display.config";
+import {
+  LEGAL_RELATION_I18N_ROOT,
+  LEGAL_RELATION_TABS,
+  LEGAL_RELATION_TAB_BY_KIND,
+} from "../../config/legal-relation-display.config";
 import { legalSourceErrorMessageKey } from "../../lib/legal-source-errors";
 import { LegalRelationList } from "../molecules/legal-relation-list";
 
@@ -20,14 +25,16 @@ const t = (key: string) => resolveAppMessage(key as MessageKey);
 
 /**
  * Business purpose: Let an Administrator see how the documents of a Legal Source Version repeal, amend,
- * implement and cite each other, and confirm or reject the suggested repeals and amendments.
+ * implement and cite each other, and reject any auto-confirmed repeal or amendment that is wrong.
  * Business rules:
  * - Relations, review state and legal-effect consequences are server decisions; this panel never edits them
  *   locally and only offers decisions while the version is a draft.
  * - A document filter narrows the list to relations that start or end at that document.
+ * - Every relation belongs to one display tab according to its kind.
  * Execution flow:
- * 1. Load the version's relations (optionally for one document) and show loading, error or empty states.
- * 2. Send the chosen decision and show the server's error text when it is rejected; the list refetches on success.
+ * 1. Load the version's relations (optionally for one document) and show loading or error states.
+ * 2. Show the matching relations or empty state in each tab using the same query result.
+ * 3. Send the chosen decision and show the server's error text when it is rejected; the list refetches on success.
  * Failure cases:
  * - Load failures show an alert with retry; rejected decisions show the mapped error message and change nothing.
  * Side effects:
@@ -76,28 +83,49 @@ export function LegalRelationsPanel({
           </AlertDescription>
         </Alert>
       ) : null}
-      {query.isSuccess && query.data.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          {t(`${LEGAL_RELATION_I18N_ROOT}.empty`)}
-        </p>
-      ) : null}
-      {query.isSuccess && query.data.length > 0 ? (
-        <LegalRelationList
-          relations={query.data}
-          canReview={canReview}
-          pendingRelationId={pendingId}
-          onReview={(relationId, decision) => {
-            setErrorKey(null);
-            setPendingId(relationId);
-            review.mutate(
-              { relationId, decision },
-              {
-                onError: (error) => setErrorKey(legalSourceErrorMessageKey(error)),
-                onSettled: () => setPendingId(null),
-              },
+      {query.isSuccess ? (
+        <Tabs defaultValue={LEGAL_RELATION_TABS[0]}>
+          <TabsList aria-label={t(`${LEGAL_RELATION_I18N_ROOT}.title`)}>
+            {LEGAL_RELATION_TABS.map((tab) => (
+              <TabsTrigger key={tab} value={tab}>
+                {t(`${LEGAL_RELATION_I18N_ROOT}.tabs.${tab}`)}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+          {LEGAL_RELATION_TABS.map((tab) => {
+            // All tabs share the same document filter, query cache and review mutation.
+            const relations = query.data.filter(
+              (relation) => LEGAL_RELATION_TAB_BY_KIND[relation.kind] === tab,
             );
-          }}
-        />
+            return (
+              <TabsContent key={tab} value={tab} keepMounted={false}>
+                {relations.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">
+                    {t(`${LEGAL_RELATION_I18N_ROOT}.empty`)}
+                  </p>
+                ) : (
+                  <LegalRelationList
+                    relations={relations}
+                    canReview={canReview}
+                    pendingRelationId={pendingId}
+                    onReview={(relationId, decision) => {
+                      setErrorKey(null);
+                      setPendingId(relationId);
+                      review.mutate(
+                        { relationId, decision },
+                        {
+                          onError: (error) =>
+                            setErrorKey(legalSourceErrorMessageKey(error)),
+                          onSettled: () => setPendingId(null),
+                        },
+                      );
+                    }}
+                  />
+                )}
+              </TabsContent>
+            );
+          })}
+        </Tabs>
       ) : null}
     </section>
   );

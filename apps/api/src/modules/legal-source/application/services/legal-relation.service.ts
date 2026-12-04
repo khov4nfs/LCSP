@@ -43,12 +43,13 @@ export class LegalRelationService {
    * Business rules:
    * - Relations belong to the version's current document graph; a missing graph is materialized first.
    * - Review state comes from stored administrator decisions matched by the relation's match key.
+   * - The changed-since-rejection flag exposes prior rejection history independently of review state.
    * - A document or node filter keeps relations that start or end there, restricted by the requested direction.
    *
    * Execution flow:
    * 1. Confirm the version exists and obtain its current materialization.
    * 2. Evaluate relations and their effect states: now for a DRAFT, the activation moment for a sealed version.
-   * 3. Project the relations with locators and filter by document, node and direction.
+   * 3. Project the relations with locators and rejection warnings, filtered by document, node and direction.
    *
    * Failure cases:
    * - A missing version raises `sourceNotFound` (HTTP 404); database errors propagate.
@@ -143,6 +144,8 @@ export class LegalRelationService {
           kind: relation.kind,
           granularity: relation.granularity,
           reviewState: relation.reviewState,
+          // Preserve the advisory flag from evaluation alongside the effective review state.
+          changedSinceRejection: relation.changedSinceRejection,
           fromDocumentId: relation.fromDocumentId,
           fromNodeId: relation.fromNodeId,
           fromLocator: paths.get(relation.fromNodeId) ?? null,
@@ -170,12 +173,13 @@ export class LegalRelationService {
    * - Only a DRAFT version can be reviewed; a live or historical version never changes under active rule sets.
    * - Only AMENDS, REPEALS and REPLACES relations are reviewable; informational kinds are not.
    * - The decision is stored by the relation's match key so it survives graph rebuilds and carries to the next draft.
+   * - The loose key records the relation's position so later evidence changes can surface a prior rejection.
    * - Every decision is audited in the same transaction as the decision.
    *
    * Execution flow:
    * 1. Lock the version and require DRAFT status.
    * 2. Find the relation in the version and require a reviewable kind.
-   * 3. Upsert the decision, write the audit event and apply the resulting legal effect to the draft's chunks.
+   * 3. Upsert the decision with its loose key, audit it and apply the resulting effect to the draft's chunks.
    * 4. Return the refreshed relation view.
    *
    * Failure cases:
@@ -237,10 +241,18 @@ export class LegalRelationService {
         create: {
           legalSourceVersionId: input.versionId,
           matchKey: relation.matchKey,
+          // Snapshot the position for future rejection warnings while the exact key owns the decision.
+          looseKey: relation.looseKey,
           decision,
           decidedBy: input.actorId,
         },
-        update: { decision, decidedBy: input.actorId, decidedAt: new Date() },
+        update: {
+          // Refresh the position if an exact decision was created before loose keys existed.
+          looseKey: relation.looseKey,
+          decision,
+          decidedBy: input.actorId,
+          decidedAt: new Date(),
+        },
       });
       await this.audit.writeInTx(
         {
