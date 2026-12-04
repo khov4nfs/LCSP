@@ -38,6 +38,9 @@ export const BILLING_ROLLOUT_MODES = {
 export type BillingRolloutMode =
   (typeof BILLING_ROLLOUT_MODES)[keyof typeof BILLING_ROLLOUT_MODES];
 
+// Authenticated worker adapters normalize only a structured pre-execution provider quota refusal.
+export const PROVIDER_REJECTION_REASONS = { quotaExceeded: "QUOTA_EXCEEDED" } as const;
+
 /**
  * Canonical provider-level completion states, kept separate from downstream output quality
  * evaluation (`OUTPUT_EVALUATION_STATES`). Mirrors `deepagents/middleware/usage_metering.py`.

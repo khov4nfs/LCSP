@@ -8,7 +8,7 @@ Business rules:
 - The recovery adapter supplies authenticated ciphertext bound to admission, invocation, and run IDs.
 - Only terminal acknowledgement removes the record from the accessible recovery set.
 - OUTCOME_UNKNOWN responses (settled: false, slotReleased: false) retain the envelope.
-- If crash occurred before usage evidence was committed, reports OUTCOME_UNKNOWN, never fabricates receipts.
+- Structured quota refusal evidence replays the exact nonbillable callback; absent usage/refusal evidence reports OUTCOME_UNKNOWN.
 
 Execution flow:
 1. Resolve the server-backed recovery adapter.
@@ -237,7 +237,7 @@ def recover_in_flight_capabilities(
     3. For each admission, decrypt capability envelope.
     4. Check for verified complete token usage evidence via extract_verified_token_evidence().
     5. If evidence verified: call settle_invocation_usage(COMPLETED).
-    6. If no usage evidence exists: attempt cancel_invocation_admission(). If 200 OK, delete envelope; if 409 Conflict, fall back to settle_invocation_usage(OUTCOME_UNKNOWN) and retain envelope.
+    6. Replay durable quota refusals without inference; if no usage evidence exists: attempt cancel_invocation_admission(). If 200 OK, delete envelope; if 409 Conflict, fall back to settle_invocation_usage(OUTCOME_UNKNOWN) and retain envelope.
     7. Return list of settlement and cancellation responses.
 
     Failure cases:
@@ -270,6 +270,18 @@ def recover_in_flight_capabilities(
         attempt_ordinal = admission.get("attemptOrdinal", 1)
 
         raw_usage = store.get_usage_evidence(inv_id)
+        # Replay only adapter-verified refusal evidence; never redispatch a paid model during recovery.
+        from middleware.provider_rejection import verified_quota_rejection
+        rejection = verified_quota_rejection(raw_usage)
+        if rejection is not None:
+            response = api_client.settle_invocation_usage({
+                "admissionId": adm_id, "invocationId": inv_id, "capabilityToken": cap_token,
+                "attemptOrdinal": attempt_ordinal, **rejection,
+            })
+            results.append(response)
+            if response.get("state") == "CONFIRMED_NO_USAGE" and response.get("slotReleased") is True:
+                store.remove_admission_recovery(adm_id)
+            continue
         verified_evidence = extract_verified_token_evidence(raw_usage)
         # Why: A crash must not drop the exact tool-call causation IDs pinned by live settlement.
         # How: Preserve only bounded canonical IDs from the durable usage record.

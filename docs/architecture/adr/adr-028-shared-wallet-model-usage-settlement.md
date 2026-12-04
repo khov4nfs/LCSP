@@ -266,3 +266,9 @@ Financial outbox events include immutable event ID, aggregate ID/version, event 
 - Numeric maximum exposure and concurrency policy (`G-04`).
 - Exact database/table/index layout beyond the invariants above; implementation spec and Prisma migrations own the final shape.
 - Paid-tool tariff units, receipt identity and refund semantics.
+
+### 2026-12-04 — Approved narrow quota-refusal exception
+
+An authenticated worker provider adapter may report a nonbillable pre-inference quota rejection only from an SDK HTTP status error with status 402 and structured `error.type=quota_exceeded`. It sends the existing settlement callback with FAILED, responseStatus `402`, finishReason `QUOTA_EXCEEDED`, and no token or tool-call evidence. This is an explicit trust in the server-managed adapter's classification, not independent provider reconciliation or a general permission to trust worker cancellation claims.
+
+A fresh IN_FLIGHT admission without prior reconciliation may close as CONFIRMED_NO_USAGE under the normal wallet/admission lock hierarchy. It releases current exposure, preserves initial exposure, records the reason and fingerprint, creates no usage receipt/debit, and returns an idempotent terminal response. The worker persists bounded refusal evidence before callback and deletes recovery material only after terminal server acknowledgment. Generic HTTP 402, timeout/stream failures, mixed usage, pre-socket self-attestation, or previously unknown/reviewed outcomes keep the existing reconciliation behavior. Historical unresolved invocations are not automatically reclassified. Deploy API support before the worker adapter.

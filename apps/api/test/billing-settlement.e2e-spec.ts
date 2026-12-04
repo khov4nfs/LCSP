@@ -40,6 +40,7 @@ import {
   MODEL_PRICING_SCOPES,
   MODEL_USAGE_DEBIT_MODES,
   PROVIDER_COMPLETION_STATES,
+  PROVIDER_REJECTION_REASONS,
   RECONCILIATION_CASE_STATES,
   TOKEN_BUCKET_POLICIES,
   computeWorkerPreSocketRejectionHmac,
@@ -1138,6 +1139,130 @@ describe("WP8 Phase C: Shadow Settlement, Token Accounting & Reconciliation Boun
   // -------------------------------------------------------------------------
   // RED Test 3A: Worker reports abort without durable proof -> DISPATCH_UNKNOWN
   // -------------------------------------------------------------------------
+  it("closes explicit quota rejection without debit, replays safely and allows another admission", async () => {
+    const admission = await requestAdmissionHelper("quota-rejected");
+    await consumeAdmissionHelper(admission);
+    const before = await prisma.billingWallet.findUniqueOrThrow({
+      where: { id: customerWalletId },
+    });
+    const payload = {
+      admissionId: admission.admissionId,
+      invocationId: admission.invocationId,
+      capabilityToken: admission.capabilityToken,
+      attemptOrdinal: 1,
+      providerCompletionState: PROVIDER_COMPLETION_STATES.FAILED,
+      responseStatus: "402",
+      finishReason: PROVIDER_REJECTION_REASONS.quotaExceeded,
+    };
+    const settle = (body = payload) =>
+      httpRequest(app)
+        .post("/internal/billing/usage/settle")
+        .set("x-worker-api-key", WORKER_TEST_API_KEY)
+        .send(body);
+    // Both callbacks enter before closure to exercise the under-lock replay path.
+    const [response, concurrent] = await Promise.all([settle(), settle()]);
+    assert.equal(concurrent.status, 200);
+    assert.deepEqual(successBody(concurrent), successBody(response));
+    assert.equal(response.status, 200);
+    const result = successBody<BillableInvocationSettlementResponse>(response);
+    assert.equal(result.state, ADMISSION_STATES.CONFIRMED_NO_USAGE);
+    assert.equal(result.slotReleased, true);
+    assert.equal(result.debitedMicrocredits, "0");
+    const replay = await settle();
+    assert.equal(replay.status, 200);
+    assert.deepEqual(successBody(replay), result);
+    const after = await prisma.billingWallet.findUniqueOrThrow({
+      where: { id: customerWalletId },
+    });
+    assert.equal(after.balanceMicrocredits, before.balanceMicrocredits);
+    assert.equal(
+      await prisma.modelUsageReceipt.count({
+        where: { admissionId: admission.admissionId },
+      }),
+      0,
+    );
+    assert.equal(
+      await prisma.creditLedgerEntry.count({
+        where: { admissionId: admission.admissionId },
+      }),
+      0,
+    );
+    const persisted =
+      await prisma.billableInvocationAdmission.findUniqueOrThrow({
+        where: { id: admission.admissionId },
+      });
+    assert.equal(persisted.maximumExposureMicrocredits, 0n);
+    assert.equal(
+      persisted.initialExposureMicrocredits?.toString(),
+      admission.maximumExposureMicrocredits,
+    );
+    await requestAdmissionHelper("after-quota-rejected");
+  });
+
+  it.each([
+    { responseStatus: "402", finishReason: "OTHER_ERROR" },
+    {
+      responseStatus: "500",
+      finishReason: PROVIDER_REJECTION_REASONS.quotaExceeded,
+    },
+    {
+      responseStatus: "402",
+      finishReason: PROVIDER_REJECTION_REASONS.quotaExceeded,
+      inputTokens: 1,
+    },
+    {
+      responseStatus: "402",
+      finishReason: PROVIDER_REJECTION_REASONS.quotaExceeded,
+      workerClaimedPreSocketError: true,
+    },
+  ])("keeps ambiguous provider failures blocked: %j", async (failure) => {
+    const admission = await requestAdmissionHelper("ambiguous-quota");
+    await consumeAdmissionHelper(admission);
+    const response = await httpRequest(app)
+      .post("/internal/billing/usage/settle")
+      .set("x-worker-api-key", WORKER_TEST_API_KEY)
+      .send({
+        admissionId: admission.admissionId,
+        invocationId: admission.invocationId,
+        capabilityToken: admission.capabilityToken,
+        attemptOrdinal: 1,
+        providerCompletionState: PROVIDER_COMPLETION_STATES.FAILED,
+        ...failure,
+      });
+    assert.equal(response.status, 200);
+    assert.equal(
+      successBody<BillableInvocationSettlementResponse>(response).slotReleased,
+      false,
+    );
+    const persisted =
+      await prisma.billableInvocationAdmission.findUniqueOrThrow({
+        where: { id: admission.admissionId },
+      });
+    assert.equal(persisted.state, ADMISSION_STATES.DISPATCH_UNKNOWN);
+    assert.equal(
+      persisted.maximumExposureMicrocredits.toString(),
+      admission.maximumExposureMicrocredits,
+    );
+    // A later quota-shaped callback cannot rewrite an already ambiguous dispatch into no usage.
+    const late = await httpRequest(app)
+      .post("/internal/billing/usage/settle")
+      .set("x-worker-api-key", WORKER_TEST_API_KEY)
+      .send({
+        admissionId: admission.admissionId,
+        invocationId: admission.invocationId,
+        capabilityToken: admission.capabilityToken,
+        attemptOrdinal: 1,
+        providerCompletionState: PROVIDER_COMPLETION_STATES.FAILED,
+        responseStatus: "402",
+        finishReason: PROVIDER_REJECTION_REASONS.quotaExceeded,
+      });
+    assert.equal(late.status, 200);
+    assert.equal(
+      successBody<BillableInvocationSettlementResponse>(late).slotReleased,
+      false,
+    );
+  });
+
   it("RED Test 3A: transitions unverified abort to DISPATCH_UNKNOWN, retains exposure, and keeps slot blocked", async () => {
     const admission = await requestAdmissionHelper(
       "req-settle-unverified-abort",

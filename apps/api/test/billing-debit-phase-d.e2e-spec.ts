@@ -64,6 +64,7 @@ import {
   MODEL_PRICING_SCOPES,
   MODEL_USAGE_DEBIT_MODES,
   PROVIDER_COMPLETION_STATES,
+  PROVIDER_REJECTION_REASONS,
   RECONCILIATION_CASE_STATES,
   TOKEN_BUCKET_POLICIES,
   type BillableInvocationAdmissionRequest,
@@ -464,6 +465,54 @@ describe("WP8 Phase D: Production Debit, Atomic Commit, Recovery & Rollout Autho
   // -------------------------------------------------------------------------
   // RED Test D1b: Atomic 5-Record Commit on Success under DEBIT_ENABLED
   // -------------------------------------------------------------------------
+  it("releases quota refusal under ON without touching wallet or debit ledger", async () => {
+    rolloutAuthority.setTestRolloutOverride({
+      rolloutMode: BILLING_ROLLOUT_MODES.DEBIT_ENABLED,
+      debitMode: MODEL_USAGE_DEBIT_MODES.ON,
+    });
+    const admission = await requestAdmissionHelper("on-quota-refusal");
+    await consumeAdmissionHelper(admission);
+    const before = await prisma.billingWallet.findUniqueOrThrow({
+      where: { id: customerWalletId },
+    });
+    const response = await httpRequest(app)
+      .post("/internal/billing/usage/settle")
+      .set("x-worker-api-key", WORKER_TEST_API_KEY)
+      .send({
+        admissionId: admission.admissionId,
+        invocationId: admission.invocationId,
+        capabilityToken: admission.capabilityToken,
+        attemptOrdinal: 1,
+        providerCompletionState: PROVIDER_COMPLETION_STATES.FAILED,
+        responseStatus: "402",
+        finishReason: PROVIDER_REJECTION_REASONS.quotaExceeded,
+      });
+    assert.equal(response.status, 200);
+    const result = successBody<BillableInvocationSettlementResponse>(response);
+    assert.equal(result.debitMode, MODEL_USAGE_DEBIT_MODES.ON);
+    assert.equal(result.state, ADMISSION_STATES.CONFIRMED_NO_USAGE);
+    assert.equal(result.slotReleased, true);
+    assert.equal(
+      await prisma.creditLedgerEntry.count({
+        where: { admissionId: admission.admissionId },
+      }),
+      0,
+    );
+    assert.equal(
+      await prisma.modelUsageReceipt.count({
+        where: { admissionId: admission.admissionId },
+      }),
+      0,
+    );
+    assert.deepEqual(
+      await prisma.billingWallet.findUniqueOrThrow({
+        where: { id: customerWalletId },
+      }),
+      before,
+    );
+    await requestAdmissionHelper("on-after-quota-refusal");
+  });
+
   it("RED Test D1b: commits receipt, ledger, wallet projection, audit, and outbox atomically under DEBIT_ENABLED", async () => {
     rolloutAuthority.setTestRolloutOverride({
       rolloutMode: BILLING_ROLLOUT_MODES.DEBIT_ENABLED,
