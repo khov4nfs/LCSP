@@ -61,6 +61,7 @@ import {
 import { orderLegalRuleIdsBySource } from "../../domain/legal-rule-source-order.js";
 import {
   catalogFailure,
+  IMPORTED_RULE_RUN_KEY_PREFIX,
   isEligibleLegalChunkStatus,
   preparationInputFingerprint,
   matchesCurrentPreparationInput,
@@ -108,6 +109,7 @@ function preparationAncestorLocators(locator: string): string[] {
 export {
   composeLegalSourceProvisions,
   catalogFailure,
+  IMPORTED_RULE_RUN_KEY_PREFIX,
   isEligibleLegalChunkStatus,
   preparationInputFingerprint,
   type SourceProvisionChunk,
@@ -1003,6 +1005,7 @@ export class LegalRuleCatalogService {
    * Business purpose: Project eligibility and preparation freshness from canonical rows.
    * Business rules:
    * - No model calls; a VALID index and every exact citation are required. A list window preserves its requested rule order. Counts reflect the latest parseable persisted output; PREPARED additionally requires a successful run and a matching current input snapshot, source pin, and fingerprint.
+   * - Model-free imports count validated Assessment Rules without investigation goals. Worker results must carry an explicit goal to count.
    * Execution flow:
    * 1. Read catalog/rules/latest results
    * 2. Resolve chunk metadata in one query
@@ -1261,9 +1264,11 @@ export class LegalRuleCatalogService {
       const parsedOutput = last?.output
         ? preparationRuleOutputSchema.safeParse(last.output)
         : null;
-      // Count Assessment Rules from raw persisted output before preparationRuleOutputSchema's
-      // transform backfills empty investigationGoals from criteria[].statement; rules with
-      // 0 raw investigationGoals are treated as NO_ASSESSMENT_RULE (count = 0).
+      // The import contract omits worker goals. Check the server-generated run key
+      // so stored imports count and worker outputs still require an explicit goal.
+      const isImportedResult =
+        last?.preparationRun.idempotencyKey ===
+        `${IMPORTED_RULE_RUN_KEY_PREFIX}${last?.preparationRuleId}:${last?.revision}`;
       const rawAssessmentRules =
         last?.output &&
         typeof last.output === "object" &&
@@ -1274,18 +1279,21 @@ export class LegalRuleCatalogService {
           : [];
       const assessmentRuleCount =
         state === S.PREPARED && parsedOutput?.success
-          ? rawAssessmentRules.filter((rule) => {
-              if (!rule || typeof rule !== "object" || Array.isArray(rule))
-                return false;
-              const goals = (rule as Record<string, unknown>)
-                .investigationGoals;
-              return (
-                Array.isArray(goals) &&
-                goals.some(
-                  (goal) => typeof goal === "string" && goal.trim().length > 0,
-                )
-              );
-            }).length
+          ? isImportedResult
+            ? parsedOutput.data.assessmentRules.length
+            : rawAssessmentRules.filter((rule) => {
+                if (!rule || typeof rule !== "object" || Array.isArray(rule))
+                  return false;
+                const goals = (rule as Record<string, unknown>)
+                  .investigationGoals;
+                return (
+                  Array.isArray(goals) &&
+                  goals.some(
+                    (goal) =>
+                      typeof goal === "string" && goal.trim().length > 0,
+                  )
+                );
+              }).length
           : 0;
       // Collect resolved cross-reference previews for this rule's citations when available.
       const listRefs: NonNullable<LegalRuleListItem["referenceContext"]> = [];

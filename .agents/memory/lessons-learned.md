@@ -142,3 +142,8 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Context / Symptom**: A disposable verification command applied the single legal library migration to the development database, dropping its source parent and deletion receipt tables.
 - **Root Cause**: `prisma migrate deploy` followed a fixture edit without an explicit test `DATABASE_URL`, so Prisma loaded the development datasource from local configuration.
 - **Resolution & Invariant**: Put the disposable URL, port, and database name in the same command as `assert-disposable-database.mjs`; chain Prisma only after the guard succeeds. Check the target Prisma reports and retain it with the migration evidence.
+
+### [2026-12-04] [PREPARATION/IMPORT-ACTIVATION] Count imported rules by their persisted origin
+- **Context / Symptom**: The Vietnamese corpus API lifecycle imported a validated Assessment Rule successfully, then activation returned 422.
+- **Root Cause**: The catalog projection applied the worker investigation-goal requirement to model-free imports, whose contract omits those goals.
+- **Resolution & Invariant**: A current successful import identified by its server-generated run key counts its validated rules. Worker output still requires explicit investigation goals. Verify import through activation in `apps/api/test/vietnamese-corpus-lifecycle.e2e-spec.ts`.

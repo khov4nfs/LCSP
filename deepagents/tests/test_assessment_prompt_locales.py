@@ -51,11 +51,12 @@ def test_root_has_full_en_and_vi_instructions_not_just_language_directive() -> N
     assert "coding agent" in ROOT_INSTRUCTIONS_VI.lower()
 
 
-@pytest.mark.parametrize("locale,expected", [
-    ("en", RESEARCHER_PROMPT), ("vi", RESEARCHER_PROMPT),
-    ("EN", RESEARCHER_PROMPT), ("VI", RESEARCHER_PROMPT),
-])
-def test_researcher_prompt_selects_exact_checked_in_language(locale: str, expected: str) -> None:
+@pytest.mark.parametrize("locale", ["en", "vi", "EN", "VI"])
+def test_researcher_uses_the_approved_runtime_prompt_in_each_locale(locale: str) -> None:
+    from runtime_instruction_bundle import runtime_instruction
+
+    # Runtime selects the same approved researcher bundle for every locale.
+    expected = runtime_instruction("repository-researcher.system")
     assert researcher_prompt_for_locale(locale) == expected
     assert "read-only" in RESEARCHER_PROMPT.lower()
     assert "chỉ đọc" in RESEARCHER_PROMPT_VI.lower()
@@ -182,7 +183,8 @@ def test_scoped_development_rules_are_not_legal_exemptions() -> None:
     assert "## Phân biệt giai đoạn trách nhiệm và phạm vi quy tắc" in ROOT_INSTRUCTIONS_VI
     assert "not an exception to legislation" in ROOT_INSTRUCTIONS
     assert "không phải ngoại lệ luật" in ROOT_INSTRUCTIONS_VI
-    assert "native human-fact path" in ROOT_INSTRUCTIONS
-    assert "native HITL" in ROOT_INSTRUCTIONS_VI
-    assert "Rule Set Preparation and server validation" in ROOT_INSTRUCTIONS
-    assert "Preparation" in ROOT_INSTRUCTIONS_VI
+    # Preserve the restriction against requesting non-repository paperwork and operations.
+    assert "call `open_human_request` to ask about non-repository obligations" in ROOT_INSTRUCTIONS
+    assert "không gọi `open_human_request` để hỏi" in ROOT_INSTRUCTIONS_VI
+    assert "existing human-fact path" in ROOT_INSTRUCTIONS
+    assert "HITL native" in ROOT_INSTRUCTIONS_VI

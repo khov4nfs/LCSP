@@ -29,6 +29,7 @@ import {
 import { LegalSourceAuthorityService } from "../../../../legal-source/application/services/legal-source-authority.service.js";
 import {
   catalogFailure,
+  IMPORTED_RULE_RUN_KEY_PREFIX,
   preparationInputFingerprint,
 } from "../../services/legal-rule-catalog-shared.js";
 import { LegalRuleCatalogService } from "../../services/legal-rule-catalog.service.js";
@@ -435,7 +436,7 @@ export class ImportAssessmentRulesHandler implements ICommandHandler<ImportAsses
           const now = new Date();
           const run = await tx.ruleSetPreparationRun.create({
             data: {
-              idempotencyKey: `imported-rule:${artifact.id}:${revision}`,
+              idempotencyKey: `${IMPORTED_RULE_RUN_KEY_PREFIX}${artifact.id}:${revision}`, // Pins the run's model-free origin.
               executionContract: PreparationExecutionContract.SELECTED_RULE_V1,
               legalSourceVersionId: input.legalSourceVersionId,
               requestedBy: actor,

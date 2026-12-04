@@ -268,7 +268,8 @@ test("source file filters keep checked rules and scope Select all", async ({
   await expect(page.getByTestId("legal-rule-selected-count")).toHaveText("1");
   await files.getByRole("button", { name: en.allSourceFiles }).click();
   await expect(first).toBeChecked();
-  await page.getByRole("checkbox", { name: en.clear, exact: true }).uncheck();
+  // Clear selection is an action button even when only one file was selected.
+  await page.getByRole("button", { name: en.clear, exact: true }).click();
 
   await files
     .getByRole("button", { name: documents[1].originalFileName })
@@ -425,7 +426,8 @@ test("activation Select all includes later pages in one confirmed request", asyn
     .click();
   await expect(
     page.getByRole("checkbox", {
-      name: `${en.selectForActivation} ${preparedRules[50].title}`,
+      // The second UI page begins at rule 11.
+      name: `${en.selectForActivation} ${preparedRules[10].title}`,
       exact: true,
     }),
   ).toBeChecked();
@@ -485,11 +487,20 @@ test("cross-page explicit selection, changed filters and server Select all retai
       exact: true,
     })
     .check();
-  await page
+  // The ineligible rule is on page six with ten rules per UI page.
+  const nextPage = page
     .getByTestId("rule-set-preparation-entry-point")
     .getByRole("button", { name: en.next, exact: true })
-    .first()
-    .click();
+    .first();
+  for (const firstIndex of [10, 20, 30, 40, 50]) {
+    await nextPage.click();
+    await expect(
+      page.getByRole("checkbox", {
+        name: ruleCheckboxName(fixture.rules[firstIndex]),
+        exact: true,
+      }),
+    ).toBeVisible();
+  }
   await page
     .getByRole("checkbox", {
       name: ruleCheckboxName(fixture.rules[50]),

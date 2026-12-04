@@ -163,6 +163,9 @@ describe("Official Vietnamese Corpus End-to-End Lifecycle (e2e) [LCSP-424]", () 
       },
     });
 
+    // Seed the same structural locator format as the corpus parser so catalog creation can project these provisions.
+    const inScopeLocator = "art-3::cl-1::pt-b";
+    const outOfScopeLocator = "art-5::cl-2";
     const inScopeChunkId = "vn-chunk-art-3-1b";
     const outOfScopeChunkId = "vn-chunk-art-5-2";
 
@@ -187,7 +190,7 @@ describe("Official Vietnamese Corpus End-to-End Lifecycle (e2e) [LCSP-424]", () 
             chunks: [
               {
                 id: inScopeChunkId,
-                locator: "Điều 3 khoản 1 điểm b",
+                locator: inScopeLocator,
                 content: inScopeChunkText,
                 contentSha256: `sha256:${sha256(inScopeChunkText)}`,
                 hierarchy: { article: "3", clause: "1", point: "b" },
@@ -195,7 +198,7 @@ describe("Official Vietnamese Corpus End-to-End Lifecycle (e2e) [LCSP-424]", () 
               },
               {
                 id: outOfScopeChunkId,
-                locator: "Điều 5 khoản 2",
+                locator: outOfScopeLocator,
                 content: outOfScopeChunkText,
                 contentSha256: `sha256:${sha256(outOfScopeChunkText)}`,
                 hierarchy: { article: "5", clause: "2" },
@@ -276,7 +279,7 @@ describe("Official Vietnamese Corpus End-to-End Lifecycle (e2e) [LCSP-424]", () 
         citationLocatorRefs: [
           {
             documentId: "05-2026-TT-BKHCN",
-            locator: "Điều 3 khoản 1 điểm b",
+            locator: inScopeLocator,
           },
         ],
       });
@@ -301,7 +304,7 @@ describe("Official Vietnamese Corpus End-to-End Lifecycle (e2e) [LCSP-424]", () 
         citationLocatorRefs: [
           {
             documentId: "05-2026-TT-BKHCN",
-            locator: "Điều 5 khoản 2",
+            locator: outOfScopeLocator,
           },
         ],
       });
@@ -320,12 +323,12 @@ describe("Official Vietnamese Corpus End-to-End Lifecycle (e2e) [LCSP-424]", () 
 
     const inScopeRef = {
       documentId: "05-2026-TT-BKHCN",
-      locator: "Điều 3 khoản 1 điểm b",
+      locator: inScopeLocator,
       contentSha256: `sha256:${sha256(inScopeChunkText)}`,
     };
     const outOfScopeRef = {
       documentId: "05-2026-TT-BKHCN",
-      locator: "Điều 5 khoản 2",
+      locator: outOfScopeLocator,
       contentSha256: `sha256:${sha256(outOfScopeChunkText)}`,
     };
 

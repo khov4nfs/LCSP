@@ -102,8 +102,9 @@ def test_selected_prompt_keeps_authority_nationalsecurity_and_document_only_duti
         "Nghĩa vụ nằm ngoài phạm vi đánh giá repository",
         "Chủ thể là cơ quan công quyền",
         "Chủ quản hệ thống an ninh quốc gia",
-        "Chỉ có bằng chứng là tài liệu",
-        "không bao giờ là bằng chứng duy nhất của một AssessmentRule",
+        # The localized prompt makes the exclusion explicit in the evidence fields.
+        "Vận hành thực tế hoặc hồ sơ pháp lý thuần túy",
+        "Không bao giờ đưa \"bằng chứng vận hành thực tế\" hoặc \"hồ sơ/tài liệu ngoại hệ thống\" vào `investigationGoals` hoặc `requiredEvidence`",
     ):
         assert phrase in vi, phrase
     assert "do not exclude an assessable duty solely because repository evidence is insufficient" not in en

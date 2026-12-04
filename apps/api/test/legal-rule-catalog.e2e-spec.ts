@@ -291,6 +291,8 @@ database(
       // which requires a materialized graph + chunk mapping for the pinned source version.
       const materialization = await db.legalDocumentMaterialization.create({
         data: {
+          // Reference context validates materialization identities as SHA-256 hex.
+          id: hash(`lcsp369-materialization-${tag}`),
           legalSourceVersionId: sourceId,
           parserRevision: LEGAL_DOCUMENT_GRAPH.parserRevision,
           materializationRevision: LEGAL_DOCUMENT_GRAPH.materializationRevision,

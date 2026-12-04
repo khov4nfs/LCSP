@@ -493,8 +493,8 @@
           "taxonomyVersion": "LCSP_RULE_THEMES_V2",
           "nameEn": "AI risk management and assurance",
           "nameVi": "Quản lý rủi ro và bảo đảm AI",
-          "descriptionEn": "Risk classification, risk controls, impact assessment, testing, controlled trials and change control.",
-          "descriptionVi": "Phân loại và kiểm soát rủi ro, đánh giá tác động, kiểm thử, thử nghiệm có kiểm soát và kiểm soát thay đổi.",
+          "descriptionEn": "AI risk classification, risk controls, impact and conformity assessment, testing, controlled trials, technical documentation and change control.",
+          "descriptionVi": "Phân loại và kiểm soát rủi ro AI, đánh giá tác động và hợp quy, kiểm thử, thử nghiệm có kiểm soát, hồ sơ kỹ thuật và kiểm soát thay đổi.",
           "count": 2,
           "ruleIds": ["rule-1", "rule-2"]
         }
@@ -561,8 +561,8 @@
           "taxonomyVersion": "LCSP_RULE_THEMES_V2",
           "nameEn": "AI risk management and assurance",
           "nameVi": "Quản lý rủi ro và bảo đảm AI",
-          "descriptionEn": "Risk classification, risk controls, impact assessment, testing, controlled trials and change control.",
-          "descriptionVi": "Phân loại và kiểm soát rủi ro, đánh giá tác động, kiểm thử, thử nghiệm có kiểm soát và kiểm soát thay đổi.",
+          "descriptionEn": "AI risk classification, risk controls, impact and conformity assessment, testing, controlled trials, technical documentation and change control.",
+          "descriptionVi": "Phân loại và kiểm soát rủi ro AI, đánh giá tác động và hợp quy, kiểm thử, thử nghiệm có kiểm soát, hồ sơ kỹ thuật và kiểm soát thay đổi.",
           "count": 2,
           "ruleIds": ["rule-1", "rule-2"]
         }
@@ -629,8 +629,8 @@
           "taxonomyVersion": "LCSP_RULE_THEMES_V2",
           "nameEn": "AI risk management and assurance",
           "nameVi": "Quản lý rủi ro và bảo đảm AI",
-          "descriptionEn": "Risk classification, risk controls, impact assessment, testing, controlled trials and change control.",
-          "descriptionVi": "Phân loại và kiểm soát rủi ro, đánh giá tác động, kiểm thử, thử nghiệm có kiểm soát và kiểm soát thay đổi.",
+          "descriptionEn": "AI risk classification, risk controls, impact and conformity assessment, testing, controlled trials, technical documentation and change control.",
+          "descriptionVi": "Phân loại và kiểm soát rủi ro AI, đánh giá tác động và hợp quy, kiểm thử, thử nghiệm có kiểm soát, hồ sơ kỹ thuật và kiểm soát thay đổi.",
           "count": 2,
           "ruleIds": ["rule-1", "rule-2"]
         }
@@ -697,8 +697,8 @@
           "taxonomyVersion": "LCSP_RULE_THEMES_V2",
           "nameEn": "AI risk management and assurance",
           "nameVi": "Quản lý rủi ro và bảo đảm AI",
-          "descriptionEn": "Risk classification, risk controls, impact assessment, testing, controlled trials and change control.",
-          "descriptionVi": "Phân loại và kiểm soát rủi ro, đánh giá tác động, kiểm thử, thử nghiệm có kiểm soát và kiểm soát thay đổi.",
+          "descriptionEn": "AI risk classification, risk controls, impact and conformity assessment, testing, controlled trials, technical documentation and change control.",
+          "descriptionVi": "Phân loại và kiểm soát rủi ro AI, đánh giá tác động và hợp quy, kiểm thử, thử nghiệm có kiểm soát, hồ sơ kỹ thuật và kiểm soát thay đổi.",
           "count": 2,
           "ruleIds": ["rule-1", "rule-2"]
         }

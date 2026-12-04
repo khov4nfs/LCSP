@@ -25,6 +25,10 @@ _bmad/
 **/out/
 /output/*
 !/output/readiness_template.docx
+# The official corpus receipt pins these historical extraction bytes for clean CI checkouts.
+!/output/lcsp-402-ingestion/
+/output/lcsp-402-ingestion/*
+!/output/lcsp-402-ingestion/*.ingestion.json
 **/coverage/
 **/build/
 **.log

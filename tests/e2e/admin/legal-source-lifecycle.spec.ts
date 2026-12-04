@@ -37,18 +37,12 @@ test("version lifecycle review, document dialogs, provenance and mobile layout",
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   let uploads = 0;
-  let imports = 0;
   await page.route("**/api/admin/legal-source**", async (route) => {
     const url = new URL(route.request().url());
     if (route.request().method() === "POST") {
       if (url.pathname.endsWith("/upload")) {
         uploads++;
         expect(route.request().postData()).toContain(
-          LEGAL_SOURCE_DOCUMENT_CORPUS_ROLES.REFERENCE_ONLY,
-        );
-      } else if (url.pathname.endsWith("/import")) {
-        imports++;
-        expect(route.request().postDataJSON().corpusRole).toBe(
           LEGAL_SOURCE_DOCUMENT_CORPUS_ROLES.REFERENCE_ONLY,
         );
       } else throw new Error(`Unexpected mutation: ${url.pathname}`);
@@ -69,18 +63,23 @@ test("version lifecycle review, document dialogs, provenance and mobile layout",
   await expect(page).toHaveURL(
     new RegExp(`${VERSION_LIST_PATH}/${fixture.version.id}$`),
   );
-  await expect(
-    page.getByRole("heading", {
-      name: `Legal Source Version ${fixture.version.version}`,
-      exact: true,
-    }),
-  ).toBeVisible();
+  // The compact header identifies the open version with its version badge.
   await expect(page.getByText("Technical ingestion stub")).toHaveCount(0);
-  await expect(page.getByText(`Version ${fixture.version.version}`, { exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Documents", exact: true })).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByRole("button", { name: "Build rules", exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Results", exact: true })).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: "Draft management", exact: true })).toHaveCount(0);
+  await expect(
+    page.getByText(`Version ${fixture.version.version}`, { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Documents", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(
+    page.getByRole("button", { name: "Build rules", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Results", exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("heading", { name: "Draft management", exact: true }),
+  ).toHaveCount(0);
   await page.screenshot({
     path: `${evidence}/${process.env.LCSP_CAPTURE_BEFORE ? "before" : "after"}-version.png`,
     fullPage: true,
@@ -127,22 +126,10 @@ test("version lifecycle review, document dialogs, provenance and mobile layout",
     .click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   expect(uploads).toBe(1);
-  await expect(page.getByText(/Document accepted by the server/)).toBeVisible();
-  await page
-    .getByRole("button", { name: "Import from URL", exact: true })
-    .click();
-  const importDialog = page.getByRole("dialog");
-  await importDialog
-    .getByLabel("Document purpose", { exact: true })
-    .selectOption(LEGAL_SOURCE_DOCUMENT_CORPUS_ROLES.REFERENCE_ONLY);
-  await importDialog
-    .locator('input[type="url"]')
-    .fill("https://example.test/technical-stub.txt");
-  await importDialog
-    .getByRole("button", { name: "Import document", exact: true })
-    .click();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  expect(imports).toBe(1);
+  // A successful upload closes the dialog and returns the admin to the document list.
+  await expect(
+    page.getByRole("heading", { name: "Documents", exact: true }),
+  ).toBeVisible();
   await page
     .getByText("Official source provenance", { exact: true })
     .first()

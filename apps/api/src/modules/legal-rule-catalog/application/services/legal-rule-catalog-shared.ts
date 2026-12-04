@@ -12,6 +12,9 @@ import {
 
 export type CatalogClient = Prisma.TransactionClient;
 
+// Persisted run key namespace identifies model-free imports, including historical revisions.
+export const IMPORTED_RULE_RUN_KEY_PREFIX = "imported-rule:";
+
 /**
  * Business purpose: Fingerprint pinned rule inputs independently of their display order.
  * Business rules:
