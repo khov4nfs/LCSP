@@ -1,3 +1,5 @@
+// Shared storage keeps observations separate from financial settlement authority.
+import { MODEL_USAGE_RECORD_KINDS } from "@lcsp/contracts/billing";
 import {
   BadRequestException,
   Injectable,
@@ -3517,8 +3519,10 @@ SELECT
       });
 
     // 3. Unreconciled usage: token usage events not settled or missing telemetry tokens
-    const unreconciledRows = await this.prisma.llmUsageEvent.findMany({
+    const unreconciledRows = await this.prisma.modelUsageReceipt.findMany({
+      // A settlement receipt is not another telemetry attempt.
       where: {
+        recordKind: MODEL_USAGE_RECORD_KINDS.TELEMETRY,
         OR: [
           { status: { not: LLM_USAGE_STATUSES.SETTLED } },
           { totalTokens: null },
@@ -3532,9 +3536,9 @@ SELECT
 
     const unreconciledUsage: AdminTrackingUnreconciledUsage[] =
       unreconciledRows.map((u) => ({
-        eventId: u.id,
+        eventId: u.telemetryEventId!,
         assessmentId: u.assessmentId,
-        model: u.model,
+        model: u.model!,
         promptTokens: u.inputTokens != null ? Number(u.inputTokens) : null,
         completionTokens:
           u.outputTokens != null ? Number(u.outputTokens) : null,
@@ -3659,8 +3663,9 @@ SELECT
           ],
         },
       }),
-      this.prisma.llmUsageEvent.count({
+      this.prisma.modelUsageReceipt.count({
         where: {
+          recordKind: MODEL_USAGE_RECORD_KINDS.TELEMETRY,
           OR: [
             { status: { not: LLM_USAGE_STATUSES.SETTLED } },
             { totalTokens: null },

@@ -505,7 +505,54 @@ describe("config()", () => {
     });
   });
 
-  describe("WP8 MODEL_USAGE_DEBIT = OFF Config Gate (RED Tests)", () => {
+  describe("MODEL_USAGE_DEBIT configuration", () => {
+    it("accepts explicit ON on a production PostgreSQL datasource through both configuration entry points", () => {
+      const production = {
+        ...VALID_ENV,
+        NODE_ENV: "production",
+        DATABASE_URL: "postgresql://user:pass@127.0.0.1:5432/lcsp_prod",
+        MODEL_USAGE_DEBIT: " ON ",
+      };
+      expect(validate(production).error).toBeUndefined();
+      Object.assign(process.env, production);
+      expect(config().modelUsageDebit.mode).toBe(MODEL_USAGE_DEBIT_MODES.ON);
+      for (const url of [
+        "postgresql://user:pass@remote.example:5432/lcsp_prod",
+        "postgresql://user:pass@127.0.0.1:5432/other_prod",
+        "postgresql://user:pass@127.0.0.1:55432/lcsp_prod",
+      ]) {
+        expect(
+          validate({ ...production, DATABASE_URL: url }).error,
+        ).toBeDefined();
+        process.env.DATABASE_URL = url;
+        expect(() => config()).toThrow("MODEL_USAGE_DEBIT");
+      }
+    });
+    it("permits ON only for development on the exact local billing database", () => {
+      // Local debit is an explicit test operation; neither production nor a remote
+      // datasource may inherit this permission from MODEL_USAGE_DEBIT alone.
+      const local = {
+        ...VALID_ENV,
+        NODE_ENV: "development",
+        DATABASE_URL: "postgresql://user:pass@127.0.0.1:5432/lcsp_local",
+        MODEL_USAGE_DEBIT: MODEL_USAGE_DEBIT_MODES.ON,
+      };
+      expect(validate(local).error).toBeUndefined();
+      Object.assign(process.env, local);
+      expect(config().modelUsageDebit.mode).toBe(MODEL_USAGE_DEBIT_MODES.ON);
+      for (const overrides of [
+        { NODE_ENV: "production" },
+        {
+          DATABASE_URL: "postgresql://user:pass@remote.example:5432/lcsp_local",
+        },
+        { DATABASE_URL: "postgresql://user:pass@127.0.0.1:5432/lcsp_prod" },
+        { DATABASE_URL: "postgresql://user:pass@127.0.0.1:55432/lcsp_local" },
+      ]) {
+        expect(validate({ ...local, ...overrides }).error).toBeDefined();
+        Object.assign(process.env, local, overrides);
+        expect(() => config()).toThrow("MODEL_USAGE_DEBIT");
+      }
+    });
     it("defaults MODEL_USAGE_DEBIT to OFF when unset or blank in schema and config()", () => {
       const unset = validate(VALID_ENV);
       expect(unset.error).toBeUndefined();

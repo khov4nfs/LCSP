@@ -5,6 +5,7 @@ import { MODEL_ATTEMPT_STATUSES } from "@lcsp/contracts/billing";
 import type { MessageKey } from "@lcsp/i18n";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { FilterIcon } from "lucide-react";
 import { resolveAppMessage } from "@/lib/i18n";
 import {
   adminUsageFiltersSchema,
@@ -31,6 +32,7 @@ export function AdminUsageFiltersForm({ onApply }: UsageFiltersProps) {
         <label key={field} className="space-y-1 text-sm">
           <span>{m(field)}</span>
           <Input
+            className="min-h-11 sm:min-h-10"
             type={field === "from" || field === "to" ? "date" : "text"}
             {...form.register(field)}
           />
@@ -40,7 +42,7 @@ export function AdminUsageFiltersForm({ onApply }: UsageFiltersProps) {
         <span>{m("status")}</span>
         <select
           {...form.register("attemptStatus")}
-          className="h-8 w-full rounded-lg border border-input bg-background px-2"
+          className="min-h-11 w-full rounded-md border border-input bg-background px-3 sm:min-h-10"
         >
           <option value="">{m("all")}</option>
           {Object.values(MODEL_ATTEMPT_STATUSES).map((s) => (
@@ -50,7 +52,12 @@ export function AdminUsageFiltersForm({ onApply }: UsageFiltersProps) {
           ))}
         </select>
       </label>
-      <Button type="submit" className="self-end">
+      {/* Match field height and give filter application the same explicit action affordance as other admin tools. */}
+      <Button
+        type="submit"
+        className="min-h-11 gap-2 self-end rounded-md sm:min-h-10"
+      >
+        <FilterIcon className="size-4" aria-hidden="true" />
         {m("apply")}
       </Button>
       {Object.keys(form.formState.errors).length ? (

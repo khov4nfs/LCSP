@@ -23,6 +23,16 @@ const BILLING_ADMIN_EXPORT_BATCH_SIZE = 500;
 export class GetBillingAdminExportHandler implements IQueryHandler<GetBillingAdminExportQuery> {
   constructor(private readonly prisma: PrismaService) {}
 
+  /**
+   * Business purpose: Export completed payment decisions for the selected Admin reporting period.
+   * Business rules:
+   * - Pending webhook ingress is excluded; existing gateway/status filters and stable pagination remain enforced.
+   * Execution flow: 1. Build completed-payment filters. 2. Read cursor batches in one reporting transaction. 3. Map the export contract.
+   * Failure cases:
+   * - Database failure aborts the export without returning a partial successful report.
+   * Side effects:
+   * - Read-only transaction; wallet balances, ledger and payment states remain unchanged.
+   */
   async execute(
     query: GetBillingAdminExportQuery,
   ): Promise<BillingAdminExportReport> {
@@ -30,6 +40,8 @@ export class GetBillingAdminExportHandler implements IQueryHandler<GetBillingAdm
     const now = query.now ?? new Date();
     const from = periodStart(now, input.period);
     const where: Prisma.PaymentTransactionWhereInput = {
+      // Pending callbacks belong to worker processing, not completed payment reports.
+      processingComplete: true,
       receivedAt: { gte: from, lte: now },
       ...(input.status !== BILLING_ADMIN_PAYMENT_FILTERS.all
         ? { reconciliationStatus: input.status }

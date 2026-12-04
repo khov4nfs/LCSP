@@ -8,7 +8,6 @@ import {
   BillingIdempotencyConflictError,
   BillingConcurrencyError,
   InsufficientCreditError,
-  InvalidReservationTransitionError,
   OwnershipMismatchError,
 } from "../../domain/billing.errors.js";
 import { calculateBillingProjection } from "../../domain/billing-projection.js";
@@ -120,57 +119,21 @@ export class BillingAccountingKernel {
     });
   }
   /**
-   * Drains held credit from a reservation created before model use stopped
-   * debiting. New reservations are never created; this only returns old holds.
+   * Business purpose: Return a wallet projection for support and payment checks.
+   * Business rules:
+   * - Only this user's ledger contributes; allocations no longer reduce availability.
+   * Execution flow: 1. Serialize by user. 2. Find the wallet. 3. Calculate its ledger projection.
+   * Failure cases:
+   * - Missing wallet or ledger read failures propagate without writes.
+   * Side effects:
+   * - Read-only access inside a user transaction; no ledger credit or refund.
    */
-  releaseReservation(i: {
-    userId: string;
-    reservationId: string;
-    assessmentId?: string;
-  }) {
-    return this.transactions.runForUser(
-      i.userId,
-      async ({ wallet, ledger, reservation }) => {
-        const r = await reservation.findForUser(i.userId, i.reservationId);
-        if (!r)
-          throw new OwnershipMismatchError(
-            "Reservation does not belong to user",
-          );
-        if (i.assessmentId && r.assessmentId !== i.assessmentId)
-          throw new OwnershipMismatchError(
-            "Reservation does not belong to the assessment",
-          );
-        if (r.status === "RELEASED") return { reservationId: r.id };
-        if (r.status !== "RESERVED")
-          throw new InvalidReservationTransitionError(
-            "Reservation is already terminal",
-          );
-        const w = await wallet.findForUser(i.userId);
-        if (!w || w.id !== r.walletId)
-          throw new OwnershipMismatchError("Wallet does not belong to user");
-        if (
-          !(await reservation.releaseReserved({
-            reservationId: r.id,
-            timestamp: new Date(),
-          }))
-        )
-          throw new InvalidReservationTransitionError(
-            "Reservation transition raced",
-          );
-        await this.reconcile(wallet, ledger, reservation, w, w.version);
-        return { reservationId: r.id };
-      },
-    );
-  }
   rebuildProjection(userId: string) {
-    return this.transactions.runForUser(
-      userId,
-      async ({ wallet, ledger, reservation }) => {
-        const w = await wallet.findForUser(userId);
-        if (!w) throw new OwnershipMismatchError("Wallet does not exist");
-        return this.projection(ledger, reservation, w.id);
-      },
-    );
+    return this.transactions.runForUser(userId, async ({ wallet, ledger }) => {
+      const w = await wallet.findForUser(userId);
+      if (!w) throw new OwnershipMismatchError("Wallet does not exist");
+      return this.projection(ledger, w.id, w.accountingUnitVersion ?? 1);
+    });
   }
   /**
    * Business purpose: Validate wallet ownership and idempotency, append a ledger entry, and
@@ -199,10 +162,7 @@ export class BillingAccountingKernel {
    * - Inserts one `CreditLedgerEntry` and updates `BillingWallet` projection via `compareAndSetProjection`.
    */
   private async append(
-    r: Pick<
-      BillingTransactionRepositories,
-      "wallet" | "ledger" | "reservation"
-    >,
+    r: Pick<BillingTransactionRepositories, "wallet" | "ledger">,
     i: {
       userId: string;
       walletId: string;
@@ -238,7 +198,11 @@ export class BillingAccountingKernel {
         throw new BillingIdempotencyConflictError("Ledger replay differs");
       return old;
     }
-    const before = await this.projection(r.ledger, r.reservation, i.walletId);
+    const before = await this.projection(
+      r.ledger,
+      i.walletId,
+      w.accountingUnitVersion ?? 1,
+    );
     if (before.availableBalance + i.deltaCredits < 0n)
       throw new InsufficientCreditError("Insufficient available credits");
     // Why: Microcredit-aware writes (such as order top-ups) must preserve a cutover wallet's
@@ -256,7 +220,11 @@ export class BillingAccountingKernel {
         ? { ...i, accountingUnitVersion: resolvedAccountingUnitVersion }
         : i,
     );
-    const after = await this.projection(r.ledger, r.reservation, i.walletId);
+    const after = await this.projection(
+      r.ledger,
+      i.walletId,
+      resolvedAccountingUnitVersion,
+    );
     const balanceMicrocredits =
       i.deltaMicrocredits !== undefined
         ? this.calculateMicrocreditBalance(
@@ -311,63 +279,37 @@ export class BillingAccountingKernel {
     }
     return total;
   }
-  private async projection(
-    l: BillingTransactionRepositories["ledger"],
-    r: BillingTransactionRepositories["reservation"],
-    walletId: string,
-  ) {
-    const [le, re] = await Promise.all([
-      l.listForWallet(walletId),
-      r.listReservedForWallet(walletId),
-    ]);
-    return calculateBillingProjection(
-      le.map((x) => x.deltaCredits),
-      re.map((x) => x.remainingCredits),
-    );
-  }
   /**
-   * Business purpose:
-   * Synchronizes wallet balance projection (credits, reservations, and microcredits)
-   * with the immutable ledger and reservation states using optimistic concurrency control.
-   *
+   * Business purpose: Rebuild the shared-wallet projection from its ledger.
    * Business rules:
-   * - Must preserve both legacy availableCredits and balanceMicrocredits projections in exact parity.
-   * - Must fail atomically if another concurrent transaction has modified the wallet projection version.
-   * - accountingUnitVersion must be maintained across projection updates without unintended downgrades.
-   *
-   * Execution flow:
-   * 1. Calculate projected available and reserved credit balances from ledger and reservation records.
-   * 2. Calculate projected total microcredits from the complete ledger history.
-   * 3. Execute compare-and-set on the wallet projection with expectedVersion.
-   * 4. If CAS returns false (version mismatch), throw BillingConcurrencyError to trigger retry or abort.
-   *
+   * - Assessment allocations no longer withhold credit; reserved balance is zero.
+   * - Version-2 wallets use the signed microcredit ledger, including fractional usage debits.
+   * Execution flow: 1. Read this wallet's entries. 2. Sum ledger deltas. 3. Return its projection.
    * Failure cases:
-   * - Throws BillingConcurrencyError when expectedVersion does not match current wallet version.
-   *
+   * - Ledger read errors propagate; no synthetic balance is returned.
    * Side effects:
-   * - Atomically updates the BillingWallet row's projection balances and increments version by 1.
+   * - Read-only ledger access; no wallet mutation.
    */
-  private async reconcile(
-    w: BillingTransactionRepositories["wallet"],
-    l: BillingTransactionRepositories["ledger"],
-    r: BillingTransactionRepositories["reservation"],
-    account: { id: string; version: number; accountingUnitVersion?: number },
-    expectedVersion = account.version + 1,
+  private async projection(
+    ledger: BillingTransactionRepositories["ledger"],
+    walletId: string,
+    accountingUnitVersion: number,
   ) {
-    const p = await this.projection(l, r, account.id);
-    const balanceMicrocredits = this.calculateMicrocreditBalance(
-      await l.listForWallet(account.id),
+    // The prerequisite migration returns old holds and archives reservation history.
+    const entries = await ledger.listForWallet(walletId);
+    if (accountingUnitVersion === 2) {
+      // Microcredit-only model debits must survive later top-ups. Legacy whole
+      // credits omit fractional usage; available credit is clamped while debt stays signed.
+      const ledgerBalance =
+        this.calculateMicrocreditBalance(entries) / MICROCREDITS_PER_CREDIT;
+      return {
+        ledgerBalance,
+        reservedBalance: 0n,
+        availableBalance: ledgerBalance > 0n ? ledgerBalance : 0n,
+      };
+    }
+    return calculateBillingProjection(
+      entries.map((entry) => entry.deltaCredits),
     );
-    if (
-      !(await w.compareAndSetProjection({
-        walletId: account.id,
-        expectedVersion,
-        availableCredits: p.availableBalance,
-        reservedCredits: p.reservedBalance,
-        balanceMicrocredits,
-        accountingUnitVersion: account.accountingUnitVersion ?? 1,
-      }))
-    )
-      throw new BillingConcurrencyError("Wallet projection changed");
   }
 }

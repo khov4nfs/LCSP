@@ -16,10 +16,23 @@ class FixtureConnection:
     def __init__(self, usage):
         self.usage = usage
         self.calls = 0
+        self.queries = []
 
     def execute(self, _query, _params=None):
         self.calls += 1
+        self.queries.append(_query.as_string() if hasattr(_query, "as_string") else str(_query))
         return [{"row": self.usage.copy()}] if self.calls == 5 else []
+
+
+def test_post_consolidation_proof_reads_telemetry_receipts_under_original_identity():
+    """The post-deploy proof must not query the retired physical table or settlement rows."""
+    connection = FixtureConnection({"id": "release-usage", "model": "synthetic"})
+    MODULE.preserved_database(connection, {"live": "live", "other": "other"}, renamed=True)
+    query = connection.queries[4]
+    assert 'FROM "ModelUsageReceipt"' in query
+    assert "TELEMETRY" in query
+    for field in ("telemetryEventId", "observedInvocationId", "telemetryAdmissionId", "observedChargeMicrocredits"):
+        assert field in query
 
 
 def test_added_nullable_usage_columns_do_not_change_canonical_fixture_digest():

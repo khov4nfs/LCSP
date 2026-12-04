@@ -1,3 +1,4 @@
+import { CreateModelTariffSnapshotHandler } from "./application/commands/create-model-tariff-snapshot/create-model-tariff-snapshot.handler.js";
 import { Module } from "@nestjs/common";
 import { CqrsModule } from "@nestjs/cqrs";
 import { ConfigModule, ConfigService } from "@nestjs/config";
@@ -54,10 +55,7 @@ import { MODEL_PRICING_REPOSITORY } from "./domain/repositories/model-pricing.po
 import { PrismaModelPricingRepository } from "./infrastructure/persistence/prisma-model-pricing.repository.js";
 import { RuntimeModelAllowlistService } from "./application/shared/runtime-model-allowlist.service.js";
 import { ModelPricingCalculatorService } from "./application/shared/model-pricing-calculator.service.js";
-import { CreateModelTariffDraftHandler } from "./application/commands/create-model-tariff-draft/create-model-tariff-draft.handler.js";
-import { PublishModelTariffDraftHandler } from "./application/commands/publish-model-tariff-draft/publish-model-tariff-draft.handler.js";
 import { SupersedeModelTariffAssignmentHandler } from "./application/commands/supersede-model-tariff-assignment/supersede-model-tariff-assignment.handler.js";
-import { UpdateModelTariffDraftHandler } from "./application/commands/update-model-tariff-draft/update-model-tariff-draft.handler.js";
 import { RequestBillableInvocationAdmissionHandler } from "./application/commands/request-billable-invocation-admission/request-billable-invocation-admission.handler.js";
 import { ConsumeBillableInvocationAdmissionHandler } from "./application/commands/consume-billable-invocation-admission/consume-billable-invocation-admission.handler.js";
 import { HeartbeatBillableInvocationAdmissionHandler } from "./application/commands/heartbeat-billable-invocation-admission/heartbeat-billable-invocation-admission.handler.js";
@@ -66,15 +64,12 @@ import { SettleBillableInvocationUsageHandler } from "./application/commands/set
 import { SweepExpiredInvocationLeasesHandler } from "./application/commands/sweep-expired-invocation-leases/sweep-expired-invocation-leases.handler.js";
 import { CompensateBillingDebitHandler } from "./application/commands/compensate-billing-debit/compensate-billing-debit.handler.js";
 import { BillingReconciliationSweeperService } from "./infrastructure/scheduling/billing-reconciliation-sweeper.service.js";
-import { ResolveBillableInvocationNoUsageHandler } from "./application/commands/resolve-billable-invocation-no-usage/resolve-billable-invocation-no-usage.handler.js";
 import { DecideBillingReconciliationCaseHandler } from "./application/commands/decide-billing-reconciliation-case/decide-billing-reconciliation-case.handler.js";
 import { ListBillingReconciliationCasesHandler } from "./application/queries/list-billing-reconciliation-cases/list-billing-reconciliation-cases.handler.js";
 import { GetBillingReconciliationCaseDetailHandler } from "./application/queries/get-billing-reconciliation-case-detail/get-billing-reconciliation-case-detail.handler.js";
 import { GetModelPricingOverviewHandler } from "./application/queries/get-model-pricing-overview/get-model-pricing-overview.handler.js";
-import { GetModelTariffDraftHandler } from "./application/queries/get-model-tariff-draft/get-model-tariff-draft.handler.js";
 import { GetModelTariffSnapshotHandler } from "./application/queries/get-model-tariff-snapshot/get-model-tariff-snapshot.handler.js";
 import { PreviewModelPricingHandler } from "./application/queries/preview-model-pricing/preview-model-pricing.handler.js";
-import { ReconciliationArtifactService } from "./application/shared/reconciliation-artifact.service.js";
 import { BillingRolloutAuthorityService } from "./application/shared/billing-rollout-authority.service.js";
 import { CustomerUsageController } from "./presentation/http/customer-usage.controller.js";
 import { BillingWorkerRecoveryController } from "./presentation/http/billing-worker-recovery.controller.js";
@@ -125,10 +120,9 @@ import { RunSafetyBudgetService } from "./application/shared/run-safety-budget.s
     },
     RuntimeModelAllowlistService,
     ModelPricingCalculatorService,
-    CreateModelTariffDraftHandler,
-    PublishModelTariffDraftHandler,
+    // Direct snapshot creation replaces the multi-request draft workflow incrementally.
+    CreateModelTariffSnapshotHandler,
     SupersedeModelTariffAssignmentHandler,
-    UpdateModelTariffDraftHandler,
     RequestBillableInvocationAdmissionHandler,
     ConsumeBillableInvocationAdmissionHandler,
     HeartbeatBillableInvocationAdmissionHandler,
@@ -137,12 +131,10 @@ import { RunSafetyBudgetService } from "./application/shared/run-safety-budget.s
     SweepExpiredInvocationLeasesHandler,
     CompensateBillingDebitHandler,
     BillingReconciliationSweeperService,
-    ResolveBillableInvocationNoUsageHandler,
     DecideBillingReconciliationCaseHandler,
     ListBillingReconciliationCasesHandler,
     GetBillingReconciliationCaseDetailHandler,
     GetModelPricingOverviewHandler,
-    GetModelTariffDraftHandler,
     GetModelTariffSnapshotHandler,
     PreviewModelPricingHandler,
     BillingAccountingKernel,
@@ -181,14 +173,12 @@ import { RunSafetyBudgetService } from "./application/shared/run-safety-budget.s
     ResolveBillingPaymentHandler,
     RecordLlmUsageHandler,
     ReconcileAcceptedSePayWebhookHandler,
-    ReconciliationArtifactService,
     BillingRolloutAuthorityService,
   ],
   exports: [
     BillingAccountingKernel,
     BillingPaymentKernel,
     BillingCutoverService,
-    ReconciliationArtifactService,
     BillingRolloutAuthorityService,
   ],
 })

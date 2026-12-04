@@ -21,7 +21,8 @@ export function CustomerUsageHistory({
       <h3 id="customer-usage-history-heading" className="font-semibold">
         {resolveMessage(locale, "pages.workspace.settingsHub.usage.history")}
       </h3>
-      <ul className="space-y-3">
+      {/* Shared dividers keep scan lines aligned across many calls while preserving each record's accessible field labels. */}
+      <ul className="divide-y overflow-hidden rounded-xl border bg-card">
         {report.items.map((item) => (
           <li key={item.id}>
             <CustomerUsageHistoryRow locale={locale} item={item} />

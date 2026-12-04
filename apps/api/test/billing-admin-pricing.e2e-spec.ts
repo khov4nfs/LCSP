@@ -1,3 +1,7 @@
+import { BillingUsageKernel } from "../src/modules/billing/application/shared/billing-usage.kernel.js";
+import type { BillingTransactionPort } from "../src/modules/billing/domain/repositories/billing-transaction.port.js";
+import type { CreateModelTariffSnapshotResponse } from "@lcsp/contracts/billing";
+import { createModelTariffSnapshotResponseSchema } from "@lcsp/contracts/billing";
 // The tariff, worker fixture and request must use the same configured provider alias.
 import * as assert from "node:assert/strict";
 import { mkdirSync } from "node:fs";
@@ -9,34 +13,19 @@ import type { INestApplication } from "@nestjs/common";
 import { Test, TestingModule } from "@nestjs/testing";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@prisma/client";
-import { AUDIT_RESOURCE_TYPES } from "@lcsp/contracts/audit";
 import {
   BILLING_ERROR_CODES,
-  CUSTOMER_TARIFF_DRAFT_STATUSES,
-  MODEL_PRICING_PREVIEW_SOURCES,
   MODEL_PRICING_SCOPES,
-  MODEL_PRICING_AUDIT_EVENT_TYPES,
   MODEL_USAGE_DEBIT_MODES,
-  PRICING_ASSIGNMENT_STATUSES,
   TOKEN_BUCKET_POLICIES,
   calculateMicrocreditCharge,
-  type AdminModelPricingOverviewResponse,
-  type ModelTariffDraftView,
   type ModelTariffSnapshotView,
   type PreviewModelPricingResponse,
-  type PublishModelTariffDraftResponse,
-  type SupersedeModelTariffAssignmentResponse,
 } from "@lcsp/contracts/billing";
 
 import { AppModule } from "../src/app.module.js";
 import type { SignInSuccess } from "../src/modules/auth/application/contracts/auth/sign-in.contract.js";
-import {
-  MODEL_PRICING_FINGERPRINT_ACTIONS,
-  computeModelPricingRequestFingerprint,
-} from "../src/modules/billing/domain/model-pricing-fingerprint.js";
-import { BillingUsageKernel } from "../src/modules/billing/application/shared/billing-usage.kernel.js";
 import { ModelPricingInvalidIntervalError } from "../src/modules/billing/domain/billing.errors.js";
-import type { BillingTransactionPort } from "../src/modules/billing/domain/repositories/billing-transaction.port.js";
 import { mapPrismaModelPricingPersistenceError } from "../src/modules/billing/infrastructure/persistence/prisma-model-pricing-error.js";
 import {
   TEST_DATABASE_URL,
@@ -117,22 +106,19 @@ describe("Admin model pricing governance (Postgres e2e)", () => {
 
   beforeEach(async () => {
     // Why: PostgreSQL requires every referencing table in a TRUNCATE statement, and
-    // recovery artifacts and tool-call causation also reference admissions. Enumerating the exact WP8 tables
+    // recovery artifacts also reference admissions; tool-call IDs now live on the admission itself. Enumerating the exact WP8 tables
     // keeps this test reset bounded; CASCADE could silently clear unrelated fixtures.
     // TRUNCATE preserves the immutable snapshot UPDATE/DELETE trigger invariant.
     await prisma.$executeRawUnsafe(`
       TRUNCATE TABLE
         "WorkerRecoveryArtifact",
-        "WorkerToolCallCausation",
-        "BillingReconciliationCase",
-        "ModelOutputEvaluation",
         "ModelUsageReceipt",
         "BillableInvocationAdmission",
         "CustomerModelTariffAssignment",
-        "CustomerModelTariffSnapshot",
-        "CustomerModelTariffDraft"
+        "CustomerModelTariffSnapshot"
     `);
-    await prisma.auditEvent.deleteMany();
+    // Dedicated-test DB guard already ran; clear immutable replay fixtures without weakening their UPDATE/DELETE trigger.
+    await prisma.$executeRawUnsafe('TRUNCATE TABLE "AuditEvent" CASCADE');
     await resetAuthWorkspaceDatabase(prisma);
     await seedAuthWorkspaceFixture(prisma);
 
@@ -155,7 +141,182 @@ describe("Admin model pricing governance (Postgres e2e)", () => {
     await prisma.$disconnect();
   });
 
-  it("enforces Admin RBAC (401 unauthenticated, 403 non-admin) across all 8 endpoints", async () => {
+  it("S4A creates immutable pricing directly without a draft, with replay and atomic overlap rejection", async () => {
+    const path = "/admin/billing/model-pricing/snapshots";
+    const body = {
+      scope: MODEL_PRICING_SCOPES.globalDefault,
+      inputMicrocreditsPerMillion: "3000000",
+      outputMicrocreditsPerMillion: "15000000",
+      reasoningPolicy: TOKEN_BUCKET_POLICIES.includedInOutput,
+      idempotencyKey: "direct-price-1",
+      auditReason: "Direct pricing test",
+      effectiveFrom: new Date(Date.now() + 60_000).toISOString(),
+    };
+    assert.equal((await httpRequest(app).post(path).send(body)).status, 401);
+    assert.equal(
+      (
+        await httpRequest(app)
+          .post(path)
+          .set("Authorization", `Bearer ${customerToken}`)
+          .send(body)
+      ).status,
+      403,
+    );
+    const before = await Promise.all([
+      prisma.billingWallet.count(),
+      prisma.creditLedgerEntry.count(),
+    ]);
+    const create = (payload: Record<string, unknown>) =>
+      httpRequest(app)
+        .post(path)
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send(payload);
+    // Simulate a lost response retry arriving concurrently: only one price may be inserted.
+    const [response, concurrentReplay] = await Promise.all([
+      create(body),
+      create(body),
+    ]);
+    assert.equal(concurrentReplay.status, 201);
+    assert.equal(response.status, 201, JSON.stringify(response.body));
+    createModelTariffSnapshotResponseSchema.parse(successBody(response));
+    const first = successBody<{
+      snapshot: ModelTariffSnapshotView;
+      assignment: { id: string };
+    }>(response);
+    assert.equal(
+      successBody<{ snapshot: { id: string } }>(concurrentReplay).snapshot.id,
+      first.snapshot.id,
+    );
+    assert.equal(first.snapshot.sourceDraftId, null);
+    assert.equal(first.snapshot.inputMicrocreditsPerMillion, "3000000");
+    // The dropped table cannot receive new candidates.
+    const [retired] = await prisma.$queryRaw<
+      Array<{ name: string | null }>
+    >`SELECT to_regclass('public."CustomerModelTariffDraft"')::text AS name`;
+    assert.equal(retired.name, null);
+    // The shared strict Zod pipe uses HTTP 400 for malformed transport payloads.
+    const forgedActor = await create({ ...body, actorId: "forged-admin" });
+    assert.equal(forgedActor.status, 400);
+    assert.equal(
+      problemBody(forgedActor).code,
+      BILLING_ERROR_CODES.validationFailed,
+    );
+    assert.equal(
+      (await create({ ...body, effectiveFrom: "invalid-date" })).status,
+      400,
+    );
+    const replay = await create(
+      Object.fromEntries(Object.entries(body).reverse()),
+    );
+    assert.equal(replay.status, 201);
+    assert.equal(
+      successBody<{ snapshot: { id: string } }>(replay).snapshot.id,
+      first.snapshot.id,
+    );
+    assert.equal(
+      (await create({ ...body, outputMicrocreditsPerMillion: "16000000" }))
+        .status,
+      409,
+    );
+    assert.equal(
+      (await create({ ...body, idempotencyKey: "overlap-new-price" })).status,
+      409,
+    );
+    assert.equal(await prisma.customerModelTariffSnapshot.count(), 1);
+    assert.equal(await prisma.customerModelTariffAssignment.count(), 1);
+    assert.deepEqual(
+      await Promise.all([
+        prisma.billingWallet.count(),
+        prisma.creditLedgerEntry.count(),
+      ]),
+      before,
+    );
+    await assert.rejects(
+      prisma.customerModelTariffSnapshot.update({
+        where: { id: first.snapshot.id },
+        data: { inputMicrocreditsPerMillion: 1n },
+      }),
+    );
+  });
+
+  it("S4B replaces active pricing atomically without drafts or retroactive history changes", async () => {
+    const create = (body: Record<string, unknown>) =>
+      httpRequest(app)
+        .post("/admin/billing/model-pricing/snapshots")
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send(body);
+    const base = {
+      scope: MODEL_PRICING_SCOPES.globalDefault,
+      inputMicrocreditsPerMillion: "1000000",
+      outputMicrocreditsPerMillion: "2000000",
+      reasoningPolicy: TOKEN_BUCKET_POLICIES.includedInOutput,
+      auditReason: "Change price",
+      effectiveFrom: new Date(Date.now() - 3600000).toISOString(),
+      idempotencyKey: "old-direct-price",
+    };
+    const initial = await create(base);
+    assert.equal(initial.status, 201);
+    const old = successBody<{
+      snapshot: { id: string };
+      assignment: { id: string };
+    }>(initial);
+    const changed = {
+      ...base,
+      inputMicrocreditsPerMillion: "3000000",
+      effectiveFrom: new Date(Date.now() + 60000).toISOString(),
+      idempotencyKey: "replacement-direct-price",
+      replacesAssignmentId: old.assignment.id,
+    };
+    const invalid = await create({
+      ...changed,
+      effectiveFrom: new Date(Date.now() - 1800000).toISOString(),
+    });
+    assert.equal(invalid.status, 422);
+    const response = await create(changed);
+    assert.equal(response.status, 201, JSON.stringify(response.body));
+    const next = successBody<{
+      snapshot: { id: string };
+      assignment: { id: string };
+    }>(response);
+    const previous =
+      await prisma.customerModelTariffAssignment.findUniqueOrThrow({
+        where: { id: old.assignment.id },
+      });
+    assert.equal(previous.effectiveTo?.toISOString(), changed.effectiveFrom);
+    assert.equal(previous.supersededByAssignmentId, next.assignment.id);
+    assert.equal(
+      (
+        await prisma.customerModelTariffSnapshot.findUniqueOrThrow({
+          where: { id: old.snapshot.id },
+        })
+      ).inputMicrocreditsPerMillion,
+      1000000n,
+    );
+    const replay = await create(changed);
+    assert.equal(replay.status, 201);
+    assert.equal(
+      successBody<{ snapshot: { id: string } }>(replay).snapshot.id,
+      next.snapshot.id,
+    );
+    assert.equal(await prisma.customerModelTariffSnapshot.count(), 2);
+  });
+
+  const directTestPrice = (overrides: Record<string, unknown> = {}) =>
+    httpRequest(app)
+      .post("/admin/billing/model-pricing/snapshots")
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({
+        scope: MODEL_PRICING_SCOPES.globalDefault,
+        inputMicrocreditsPerMillion: "1000000",
+        outputMicrocreditsPerMillion: "5000000",
+        reasoningPolicy: TOKEN_BUCKET_POLICIES.includedInOutput,
+        idempotencyKey: "base-direct",
+        auditReason: "Snapshot-only test",
+        effectiveFrom: new Date(Date.now() - 3600000).toISOString(),
+        ...overrides,
+      });
+
+  it("enforces Admin RBAC across every remaining pricing endpoint", async () => {
     const routes: Array<{
       method: "get" | "post" | "patch";
       path: string;
@@ -194,6 +355,27 @@ describe("Admin model pricing governance (Postgres e2e)", () => {
       },
     ];
 
+    const retiredRoutes = routes.filter((route) =>
+      route.path.includes("/drafts"),
+    );
+    for (const route of retiredRoutes) {
+      const response = await httpRequest(app)
+        [route.method](route.path)
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send(route.body ?? {});
+      assert.equal(response.status, 404);
+    }
+    // Only the four draft endpoints were retired; retain authorization assertions for every live route.
+    routes.splice(
+      0,
+      routes.length,
+      ...routes.filter((route) => !route.path.includes("/drafts")),
+      {
+        method: "post",
+        path: "/admin/billing/model-pricing/snapshots",
+        body: {},
+      },
+    );
     for (const route of routes) {
       const unauthReq = httpRequest(app)[route.method](route.path);
       const unauthRes = route.body
@@ -223,748 +405,259 @@ describe("Admin model pricing governance (Postgres e2e)", () => {
     }
   });
 
-  it("supports draft CRUD with optimistic versioning, atomic publish + AuditEvent, idempotent replay, conflict detection, and preview parity", async () => {
-    const createRes = await httpRequest(app)
-      .post("/admin/billing/model-pricing/drafts")
-      .set("Authorization", `Bearer ${adminToken}`)
-      .send({
-        scope: MODEL_PRICING_SCOPES.exactModel,
-        provider: "ANTHROPIC",
-        resolvedModel: "nghi/claude-sonnet-4.6",
-        inputMicrocreditsPerMillion: "3000000",
-        outputMicrocreditsPerMillion: "15000000",
-        reasoningPolicy: TOKEN_BUCKET_POLICIES.includedInOutput,
-        cachedInputPolicy: TOKEN_BUCKET_POLICIES.separateRate,
-        cachedInputMicrocreditsPerMillion: "300000",
-        cacheWritePolicy: TOKEN_BUCKET_POLICIES.unsupported,
-        operationalAssumptions: {
-          providerPriceSource: "Anthropic Direct",
-          notes: "WP8 Phase B2 initial draft",
-        },
-      });
-    assert.equal(createRes.status, 201);
-    const createdDraft = successBody<ModelTariffDraftView>(createRes);
-    assert.equal(createdDraft.status, CUSTOMER_TARIFF_DRAFT_STATUSES.draft);
-    assert.equal(createdDraft.version, 1);
-    assert.equal(
-      createdDraft.normalizedScopeKey,
-      "EXACT_MODEL:anthropic:nghi/claude-sonnet-4.6",
-    );
-
-    const getDraftRes = await httpRequest(app)
-      .get(`/admin/billing/model-pricing/drafts/${createdDraft.id}`)
-      .set("Authorization", `Bearer ${adminToken}`);
-    assert.equal(getDraftRes.status, 200);
-    assert.equal(
-      successBody<ModelTariffDraftView>(getDraftRes).id,
-      createdDraft.id,
-    );
-
-    const updateRes = await httpRequest(app)
-      .patch(`/admin/billing/model-pricing/drafts/${createdDraft.id}`)
-      .set("Authorization", `Bearer ${adminToken}`)
-      .send({
-        expectedVersion: 1,
-        inputMicrocreditsPerMillion: "3200000",
-      });
-    assert.equal(updateRes.status, 200);
-    const updatedDraft = successBody<ModelTariffDraftView>(updateRes);
-    assert.equal(updatedDraft.version, 2);
-    assert.equal(updatedDraft.inputMicrocreditsPerMillion, "3200000");
-
-    // Stale version update must fail with 409 MODEL_PRICING_STALE_DRAFT
-    const staleUpdateRes = await httpRequest(app)
-      .patch(`/admin/billing/model-pricing/drafts/${createdDraft.id}`)
-      .set("Authorization", `Bearer ${adminToken}`)
-      .send({
-        expectedVersion: 1,
-        inputMicrocreditsPerMillion: "3300000",
-      });
-    assert.equal(staleUpdateRes.status, 409);
-    const staleProblem = problemBody(staleUpdateRes);
-    assert.equal(staleProblem.status, 409);
-    assert.equal(staleProblem.code, BILLING_ERROR_CODES.modelPricingStaleDraft);
-
-    // Publish atomically
-    const effectiveFrom = new Date(Date.now() - 60_000).toISOString();
-    const publishAuditReason = "Publish initial Anthropic Claude Sonnet tariff";
-    const publishFingerprint = computeModelPricingRequestFingerprint({
-      action: MODEL_PRICING_FINGERPRINT_ACTIONS.publishDraft,
-      draftId: updatedDraft.id,
-      expectedDraftVersion: 2,
+  it("creates immutable prices directly with atomic audit, idempotent replay, conflict detection, and kernel/preview parity", async () => {
+    // Mutable draft CAS is superseded; verify immutable versions, audit, replay, payload conflict and canonical preview instead.
+    const rates = {
       scope: MODEL_PRICING_SCOPES.exactModel,
       provider: "anthropic",
       resolvedModel: "nghi/claude-sonnet-4.6",
-      effectiveFrom,
-      effectiveTo: null,
-      auditReason: publishAuditReason,
-      rates: {
-        inputMicrocreditsPerMillion: "3200000",
-        outputMicrocreditsPerMillion: "15000000",
-        reasoningPolicy: TOKEN_BUCKET_POLICIES.includedInOutput,
-        cachedInputPolicy: TOKEN_BUCKET_POLICIES.separateRate,
-        cachedInputMicrocreditsPerMillion: "300000",
-        cacheWritePolicy: TOKEN_BUCKET_POLICIES.unsupported,
-      },
-    });
-
-    const publishPayload = {
-      idempotencyKey: "e2e-pub-key-1",
-      requestFingerprint: publishFingerprint,
-      auditReason: publishAuditReason,
-      expectedDraftVersion: 2,
-      effectiveFrom,
-      effectiveTo: null,
+      inputMicrocreditsPerMillion: "3200000",
+      outputMicrocreditsPerMillion: "15000000",
+      reasoningPolicy: TOKEN_BUCKET_POLICIES.includedInOutput,
+      cachedInputPolicy: TOKEN_BUCKET_POLICIES.separateRate,
+      cachedInputMicrocreditsPerMillion: "300000",
     };
-
-    const publishRes = await httpRequest(app)
-      .post(`/admin/billing/model-pricing/drafts/${updatedDraft.id}/publish`)
-      .set("Authorization", `Bearer ${adminToken}`)
-      .send(publishPayload);
-    assert.equal(publishRes.status, 201);
-    const published = successBody<PublishModelTariffDraftResponse>(publishRes);
-    assert.equal(published.idempotentReplay, false);
+    const body = {
+      ...rates,
+      idempotencyKey: "direct-parity",
+      auditReason: "Direct exact tariff",
+      effectiveFrom: new Date(Date.now() - 60000).toISOString(),
+    };
+    const send = (payload: Record<string, unknown>) =>
+      httpRequest(app)
+        .post("/admin/billing/model-pricing/snapshots")
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send(payload);
+    const res = await send(body);
+    assert.equal(res.status, 201);
+    const created = successBody<CreateModelTariffSnapshotResponse>(res);
+    assert.equal(created.snapshot.version, 1);
+    assert.equal(created.snapshot.sourceDraftId, null);
+    assert.ok(
+      await prisma.auditEvent.findUnique({
+        where: { id: created.auditEventId },
+      }),
+    );
+    const replay = await send(body);
+    assert.equal(replay.status, 201);
     assert.equal(
-      published.draft.status,
-      CUSTOMER_TARIFF_DRAFT_STATUSES.published,
-    );
-    assert.equal(published.snapshot.version, 1);
-    assert.equal(
-      published.assignment.status,
-      PRICING_ASSIGNMENT_STATUSES.active,
-    );
-
-    const auditRows = await prisma.auditEvent.findMany({
-      where: {
-        id: published.auditEventId,
-      },
-    });
-    assert.equal(auditRows.length, 1);
-    assert.equal(
-      auditRows[0]?.eventType,
-      MODEL_PRICING_AUDIT_EVENT_TYPES.published,
+      successBody<CreateModelTariffSnapshotResponse>(replay).snapshot.id,
+      created.snapshot.id,
     );
     assert.equal(
-      auditRows[0]?.resourceType,
-      AUDIT_RESOURCE_TYPES.customerModelTariff,
+      (await send({ ...body, inputMicrocreditsPerMillion: "3300000" })).status,
+      409,
     );
-    assert.equal(auditRows[0]?.actorId, "user-3");
-
-    // Get snapshot endpoint
-    const snapshotRes = await httpRequest(app)
-      .get(`/admin/billing/model-pricing/snapshots/${published.snapshot.id}`)
-      .set("Authorization", `Bearer ${adminToken}`);
-    assert.equal(snapshotRes.status, 200);
-    assert.equal(
-      successBody<ModelTariffSnapshotView>(snapshotRes).id,
-      published.snapshot.id,
-    );
-
-    // Exact idempotent replay succeeds with idempotentReplay: true and no duplicate rows
-    const replayRes = await httpRequest(app)
-      .post(`/admin/billing/model-pricing/drafts/${updatedDraft.id}/publish`)
-      .set("Authorization", `Bearer ${adminToken}`)
-      .send(publishPayload);
-    assert.equal(replayRes.status, 201);
-    const replayed = successBody<PublishModelTariffDraftResponse>(replayRes);
-    assert.equal(replayed.idempotentReplay, true);
-    assert.equal(replayed.snapshot.id, published.snapshot.id);
-    assert.equal(replayed.assignment.id, published.assignment.id);
-    assert.equal(replayed.auditEventId, published.auditEventId);
-    assert.equal(await prisma.customerModelTariffSnapshot.count(), 1);
-    assert.equal(await prisma.customerModelTariffAssignment.count(), 1);
-
-    // Conflicting payload with same idempotencyKey returns 409 BILLING_IDEMPOTENCY_CONFLICT
-    const conflictRes = await httpRequest(app)
-      .post(`/admin/billing/model-pricing/drafts/${updatedDraft.id}/publish`)
-      .set("Authorization", `Bearer ${adminToken}`)
-      .send({
-        ...publishPayload,
-        auditReason: "Conflicting altered reason",
-      });
-    assert.equal(conflictRes.status, 409);
-    const conflictProblem = problemBody(conflictRes);
-    assert.equal(conflictProblem.status, 409);
-    assert.equal(conflictProblem.code, BILLING_ERROR_CODES.idempotencyConflict);
-
-    // Editing a PUBLISHED draft returns 409 MODEL_PRICING_IMMUTABLE_SNAPSHOT
-    const editPublishedRes = await httpRequest(app)
-      .patch(`/admin/billing/model-pricing/drafts/${updatedDraft.id}`)
-      .set("Authorization", `Bearer ${adminToken}`)
-      .send({
-        expectedVersion: published.draft.version,
-        inputMicrocreditsPerMillion: "9999999",
-      });
-    assert.equal(editPublishedRes.status, 409);
-    assert.equal(
-      problemBody(editPublishedRes).code,
-      BILLING_ERROR_CODES.modelPricingImmutableSnapshot,
-    );
-
-    // Overview reflects coverage, debitMode=OFF, active assignment, snapshot, draft
-    const overviewRes = await httpRequest(app)
-      .get("/admin/billing/model-pricing")
-      .set("Authorization", `Bearer ${adminToken}`);
-    assert.equal(overviewRes.status, 200);
-    const overview =
-      successBody<AdminModelPricingOverviewResponse>(overviewRes);
-    assert.equal(overview.debitMode, MODEL_USAGE_DEBIT_MODES.OFF);
-    assert.equal(overview.snapshots.length, 1);
-    assert.equal(overview.assignments.length, 1);
-    assert.equal(overview.drafts.length, 1);
-    const claudeCoverage = overview.coverage.find(
-      (row) =>
-        row.provider === "anthropic" &&
-        row.resolvedModel === "nghi/claude-sonnet-4.6",
-    );
-    assert.ok(claudeCoverage);
-    assert.equal(claudeCoverage.hasCoverage, true);
-    assert.equal(claudeCoverage.resolvedScope, MODEL_PRICING_SCOPES.exactModel);
-
-    // Preview matches exact integer math of BillingUsageKernel & calculateMicrocreditCharge
-    const previewRes = await httpRequest(app)
+    const preview = await httpRequest(app)
       .post("/admin/billing/model-pricing/preview")
       .set("Authorization", `Bearer ${adminToken}`)
       .send({
-        provider: "anthropic",
-        resolvedModel: "nghi/claude-sonnet-4.6",
+        provider: rates.provider,
+        resolvedModel: rates.resolvedModel,
         usage: {
           inputTokens: "1234",
           outputTokens: "567",
           cachedInputTokens: "89",
         },
       });
-    assert.equal(previewRes.status, 200);
-    const preview = successBody<PreviewModelPricingResponse>(previewRes);
-    assert.equal(preview.debitMode, MODEL_USAGE_DEBIT_MODES.OFF);
+    assert.equal(preview.status, 200);
+    const result = successBody<PreviewModelPricingResponse>(preview);
+    assert.equal(result.snapshotId, created.snapshot.id);
     assert.equal(
-      preview.source,
-      MODEL_PRICING_PREVIEW_SOURCES.activeAssignment,
+      result.chargeMicrocredits,
+      calculateMicrocreditCharge({
+        usage: {
+          inputTokens: 1234n,
+          outputTokens: 567n,
+          cachedInputTokens: 89n,
+        },
+        ratesMicrocreditsPerMillion: {
+          input: 3200000n,
+          output: 15000000n,
+          reasoningPolicy: TOKEN_BUCKET_POLICIES.includedInOutput,
+          cachedInputPolicy: TOKEN_BUCKET_POLICIES.separateRate,
+          cachedInput: 300000n,
+          cacheWritePolicy: TOKEN_BUCKET_POLICIES.unsupported,
+        },
+      }).toString(),
     );
-    assert.equal(preview.snapshotId, published.snapshot.id);
-
-    const kernel = new BillingUsageKernel(
-      {} as unknown as BillingTransactionPort,
-    );
-    const rates = {
-      input: 3_200_000n,
-      output: 15_000_000n,
+    // Preserve the former preview-versus-admission parity assertion after switching away from draft fixtures.
+    const kernelRates = {
+      input: 3200000n,
+      output: 15000000n,
       reasoningPolicy: TOKEN_BUCKET_POLICIES.includedInOutput,
       cachedInputPolicy: TOKEN_BUCKET_POLICIES.separateRate,
-      cachedInput: 300_000n,
+      cachedInput: 300000n,
       cacheWritePolicy: TOKEN_BUCKET_POLICIES.unsupported,
     };
-    const kernelAdmission = kernel.issueModelUsageAdmission({
+    const kernelAdmission = new BillingUsageKernel(
+      {} as unknown as BillingTransactionPort,
+    ).issueModelUsageAdmission({
       invocationId: "inv-e2e-parity",
       walletId: "wallet-1",
-      spendableMicrocredits: 100_000_000n,
+      spendableMicrocredits: 100000000n,
       inFlightCount: 0,
-      resolvedModel: "nghi/claude-sonnet-4.6",
-      provider: "anthropic",
-      allowlistedModels: ["nghi/claude-sonnet-4.6"],
+      resolvedModel: rates.resolvedModel,
+      provider: rates.provider,
+      allowlistedModels: [rates.resolvedModel],
       availableScopes: [MODEL_PRICING_SCOPES.exactModel],
-      pricingSnapshotId: published.snapshot.id,
+      pricingSnapshotId: created.snapshot.id,
       maxInputTokens: 1234n,
       maxOutputTokens: 567n,
       maxCachedInputTokens: 89n,
-      ratesMicrocreditsPerMillion: rates,
+      ratesMicrocreditsPerMillion: kernelRates,
     });
-    const expectedCharge = calculateMicrocreditCharge({
-      usage: {
-        inputTokens: 1234n,
-        outputTokens: 567n,
-        cachedInputTokens: 89n,
-      },
-      ratesMicrocreditsPerMillion: rates,
-    });
-    assert.equal(preview.chargeMicrocredits, expectedCharge.toString());
     assert.equal(
-      preview.chargeMicrocredits,
+      result.chargeMicrocredits,
       kernelAdmission.maximumExposureMicrocredits.toString(),
     );
-
-    // Unlisted model fails closed with 422 MODEL_PRICING_UNLISTED_MODEL even if GLOBAL_DEFAULT exists
-    const unlistedRes = await httpRequest(app)
-      .post("/admin/billing/model-pricing/preview")
-      .set("Authorization", `Bearer ${adminToken}`)
-      .send({
-        provider: "anthropic",
-        resolvedModel: "claude-unlisted-99",
-        usage: { inputTokens: "100", outputTokens: "50" },
-      });
-    assert.equal(unlistedRes.status, 422);
+    const unlisted = await send({
+      ...body,
+      resolvedModel: "not-allowlisted",
+      idempotencyKey: "invalid-model",
+    });
+    assert.equal(unlisted.status, 422);
     assert.equal(
-      problemBody(unlistedRes).code,
+      problemBody(unlisted).code,
       BILLING_ERROR_CODES.modelPricingUnlistedModel,
     );
   });
 
   it("blocks overlapping [effectiveFrom, effectiveTo) intervals at Postgres 23P01 and allows adjacent intervals", async () => {
-    const t1 = "2027-01-01T00:00:00.000Z";
-    const t2 = "2027-02-01T00:00:00.000Z";
-    const tOverlap = "2027-01-15T00:00:00.000Z";
-
-    const createDraft = async (inputRate: string) => {
-      const res = await httpRequest(app)
-        .post("/admin/billing/model-pricing/drafts")
-        .set("Authorization", `Bearer ${adminToken}`)
-        .send({
-          scope: MODEL_PRICING_SCOPES.globalDefault,
-          inputMicrocreditsPerMillion: inputRate,
-          outputMicrocreditsPerMillion: "10000000",
-          reasoningPolicy: TOKEN_BUCKET_POLICIES.includedInOutput,
-          cachedInputPolicy: TOKEN_BUCKET_POLICIES.unsupported,
-          cacheWritePolicy: TOKEN_BUCKET_POLICIES.unsupported,
-        });
-      return successBody<ModelTariffDraftView>(res);
-    };
-
-    const draftA = await createDraft("1000000");
-    const fpA = computeModelPricingRequestFingerprint({
-      action: MODEL_PRICING_FINGERPRINT_ACTIONS.publishDraft,
-      draftId: draftA.id,
-      expectedDraftVersion: 1,
-      scope: MODEL_PRICING_SCOPES.globalDefault,
+    const t1 = "2027-01-01T00:00:00.000Z",
+      t2 = "2027-02-01T00:00:00.000Z",
+      overlap = "2027-01-15T00:00:00.000Z";
+    const first = await directTestPrice({
+      idempotencyKey: "window-a",
       effectiveFrom: t1,
       effectiveTo: t2,
-      auditReason: "Window A",
-      rates: {
-        inputMicrocreditsPerMillion: "1000000",
-        outputMicrocreditsPerMillion: "10000000",
-        reasoningPolicy: TOKEN_BUCKET_POLICIES.includedInOutput,
-        cachedInputPolicy: TOKEN_BUCKET_POLICIES.unsupported,
-        cacheWritePolicy: TOKEN_BUCKET_POLICIES.unsupported,
-      },
     });
-    const pubA = await httpRequest(app)
-      .post(`/admin/billing/model-pricing/drafts/${draftA.id}/publish`)
-      .set("Authorization", `Bearer ${adminToken}`)
-      .send({
-        idempotencyKey: "overlap-pub-a",
-        requestFingerprint: fpA,
-        auditReason: "Window A",
-        expectedDraftVersion: 1,
-        effectiveFrom: t1,
-        effectiveTo: t2,
-      });
-    assert.equal(pubA.status, 201);
-
-    // Overlapping [tOverlap, null) must trigger Postgres 23P01 -> 409 MODEL_PRICING_OVERLAP_CONFLICT with rollback
-    const draftB = await createDraft("2000000");
-    const fpB = computeModelPricingRequestFingerprint({
-      action: MODEL_PRICING_FINGERPRINT_ACTIONS.publishDraft,
-      draftId: draftB.id,
-      expectedDraftVersion: 1,
-      scope: MODEL_PRICING_SCOPES.globalDefault,
-      effectiveFrom: tOverlap,
-      effectiveTo: null,
-      auditReason: "Overlapping window",
-      rates: {
-        inputMicrocreditsPerMillion: "2000000",
-        outputMicrocreditsPerMillion: "10000000",
-        reasoningPolicy: TOKEN_BUCKET_POLICIES.includedInOutput,
-        cachedInputPolicy: TOKEN_BUCKET_POLICIES.unsupported,
-        cacheWritePolicy: TOKEN_BUCKET_POLICIES.unsupported,
-      },
+    assert.equal(first.status, 201);
+    const conflict = await directTestPrice({
+      idempotencyKey: "window-b",
+      effectiveFrom: overlap,
     });
-    const overlapRes = await httpRequest(app)
-      .post(`/admin/billing/model-pricing/drafts/${draftB.id}/publish`)
-      .set("Authorization", `Bearer ${adminToken}`)
-      .send({
-        idempotencyKey: "overlap-pub-b",
-        requestFingerprint: fpB,
-        auditReason: "Overlapping window",
-        expectedDraftVersion: 1,
-        effectiveFrom: tOverlap,
-        effectiveTo: null,
-      });
-    assert.equal(overlapRes.status, 409);
+    assert.equal(conflict.status, 409);
     assert.equal(
-      problemBody(overlapRes).code,
+      problemBody(conflict).code,
       BILLING_ERROR_CODES.modelPricingOverlapConflict,
     );
-    // Transaction rolled back cleanly: only 1 snapshot exists
     assert.equal(await prisma.customerModelTariffSnapshot.count(), 1);
-
-    // Adjacent [t2, null) must succeed
-    const fpAdjacent = computeModelPricingRequestFingerprint({
-      action: MODEL_PRICING_FINGERPRINT_ACTIONS.publishDraft,
-      draftId: draftB.id,
-      expectedDraftVersion: 1,
-      scope: MODEL_PRICING_SCOPES.globalDefault,
+    const adjacent = await directTestPrice({
+      idempotencyKey: "adjacent",
       effectiveFrom: t2,
-      effectiveTo: null,
-      auditReason: "Adjacent window",
-      rates: {
-        inputMicrocreditsPerMillion: "2000000",
-        outputMicrocreditsPerMillion: "10000000",
-        reasoningPolicy: TOKEN_BUCKET_POLICIES.includedInOutput,
-        cachedInputPolicy: TOKEN_BUCKET_POLICIES.unsupported,
-        cacheWritePolicy: TOKEN_BUCKET_POLICIES.unsupported,
-      },
     });
-    const adjRes = await httpRequest(app)
-      .post(`/admin/billing/model-pricing/drafts/${draftB.id}/publish`)
-      .set("Authorization", `Bearer ${adminToken}`)
-      .send({
-        idempotencyKey: "adjacent-pub-b",
-        requestFingerprint: fpAdjacent,
-        auditReason: "Adjacent window",
-        expectedDraftVersion: 1,
-        effectiveFrom: t2,
-        effectiveTo: null,
-      });
-    assert.equal(adjRes.status, 201);
+    assert.equal(adjacent.status, 201);
     assert.equal(await prisma.customerModelTariffAssignment.count(), 2);
   });
 
   it("supersedes active assignment without mutating historical snapshots and enforces CustomerModelTariffSnapshot_immutable trigger", async () => {
-    const tStart = new Date(Date.now() - 3_600_000).toISOString();
-    const tSupersede = new Date(Date.now() + 60_000).toISOString();
-
-    const d1 = successBody<ModelTariffDraftView>(
-      await httpRequest(app)
-        .post("/admin/billing/model-pricing/drafts")
-        .set("Authorization", `Bearer ${adminToken}`)
-        .send({
-          scope: MODEL_PRICING_SCOPES.globalDefault,
-          inputMicrocreditsPerMillion: "1000000",
-          outputMicrocreditsPerMillion: "5000000",
-          reasoningPolicy: TOKEN_BUCKET_POLICIES.includedInOutput,
-          cachedInputPolicy: TOKEN_BUCKET_POLICIES.unsupported,
-          cacheWritePolicy: TOKEN_BUCKET_POLICIES.unsupported,
-        }),
-    );
-
-    const fp1 = computeModelPricingRequestFingerprint({
-      action: MODEL_PRICING_FINGERPRINT_ACTIONS.publishDraft,
-      draftId: d1.id,
-      expectedDraftVersion: 1,
-      scope: MODEL_PRICING_SCOPES.globalDefault,
-      effectiveFrom: tStart,
-      effectiveTo: null,
-      auditReason: "Initial global v1",
-      rates: {
-        inputMicrocreditsPerMillion: "1000000",
-        outputMicrocreditsPerMillion: "5000000",
-        reasoningPolicy: TOKEN_BUCKET_POLICIES.includedInOutput,
-        cachedInputPolicy: TOKEN_BUCKET_POLICIES.unsupported,
-        cacheWritePolicy: TOKEN_BUCKET_POLICIES.unsupported,
-      },
+    const start = new Date(Date.now() - 3600000).toISOString(),
+      change = new Date(Date.now() + 60000).toISOString();
+    const init = await directTestPrice({ effectiveFrom: start });
+    assert.equal(init.status, 201);
+    const first = successBody<CreateModelTariffSnapshotResponse>(init);
+    const before = await prisma.customerModelTariffSnapshot.findUniqueOrThrow({
+      where: { id: first.snapshot.id },
     });
-
-    const pub1 = successBody<PublishModelTariffDraftResponse>(
-      await httpRequest(app)
-        .post(`/admin/billing/model-pricing/drafts/${d1.id}/publish`)
-        .set("Authorization", `Bearer ${adminToken}`)
-        .send({
-          idempotencyKey: "sup-init-1",
-          requestFingerprint: fp1,
-          auditReason: "Initial global v1",
-          expectedDraftVersion: 1,
-          effectiveFrom: tStart,
-          effectiveTo: null,
-        }),
-    );
-
-    const snapshotBefore =
-      await prisma.customerModelTariffSnapshot.findUniqueOrThrow({
-        where: { id: pub1.snapshot.id },
-      });
-
-    // Verify DB trigger blocks direct UPDATE and DELETE on CustomerModelTariffSnapshot
     await assert.rejects(
-      () =>
-        prisma.customerModelTariffSnapshot.update({
-          where: { id: pub1.snapshot.id },
-          data: { auditReason: "tamper attempt" },
-        }),
+      prisma.customerModelTariffSnapshot.update({
+        where: { id: first.snapshot.id },
+        data: { auditReason: "tamper" },
+      }),
       /append-only/i,
     );
     await assert.rejects(
-      () =>
-        prisma.customerModelTariffSnapshot.delete({
-          where: { id: pub1.snapshot.id },
-        }),
+      prisma.customerModelTariffSnapshot.delete({
+        where: { id: first.snapshot.id },
+      }),
       /append-only/i,
     );
-
-    // Create replacement draft and supersede assignment
-    const d2 = successBody<ModelTariffDraftView>(
-      await httpRequest(app)
-        .post("/admin/billing/model-pricing/drafts")
-        .set("Authorization", `Bearer ${adminToken}`)
-        .send({
-          scope: MODEL_PRICING_SCOPES.globalDefault,
-          inputMicrocreditsPerMillion: "2000000",
-          outputMicrocreditsPerMillion: "8000000",
-          reasoningPolicy: TOKEN_BUCKET_POLICIES.includedInOutput,
-          cachedInputPolicy: TOKEN_BUCKET_POLICIES.unsupported,
-          cacheWritePolicy: TOKEN_BUCKET_POLICIES.unsupported,
-        }),
-    );
-
-    const supFp = computeModelPricingRequestFingerprint({
-      action: MODEL_PRICING_FINGERPRINT_ACTIONS.supersedeAssignment,
-      assignmentId: pub1.assignment.id,
-      effectiveFrom: tSupersede,
-      effectiveTo: null,
-      replacementDraftId: d2.id,
-      replacementSnapshotId: null,
-      auditReason: "Upgrade global tariff to v2",
-    });
-
-    const supRes = await httpRequest(app)
-      .post(
-        `/admin/billing/model-pricing/assignments/${pub1.assignment.id}/supersede`,
-      )
-      .set("Authorization", `Bearer ${adminToken}`)
-      .send({
-        idempotencyKey: "sup-exec-1",
-        requestFingerprint: supFp,
-        auditReason: "Upgrade global tariff to v2",
-        expectedAssignmentVersion: 1,
-        effectiveFrom: tSupersede,
-        effectiveTo: null,
-        replacementDraftId: d2.id,
-        expectedDraftVersion: 1,
+    const payload = {
+      idempotencyKey: "replace-v2",
+      effectiveFrom: change,
+      replacesAssignmentId: first.assignment.id,
+      inputMicrocreditsPerMillion: "2000000",
+    };
+    const res = await directTestPrice(payload);
+    assert.equal(res.status, 201);
+    const next = successBody<CreateModelTariffSnapshotResponse>(res);
+    assert.equal(next.snapshot.version, 2);
+    const previous =
+      await prisma.customerModelTariffAssignment.findUniqueOrThrow({
+        where: { id: first.assignment.id },
       });
-    assert.equal(supRes.status, 201);
-    const superseded =
-      successBody<SupersedeModelTariffAssignmentResponse>(supRes);
-    assert.equal(superseded.idempotentReplay, false);
-    assert.equal(superseded.supersededAssignment.effectiveTo, tSupersede);
-    assert.equal(
-      superseded.supersededAssignment.supersededByAssignmentId,
-      superseded.replacementAssignment.id,
-    );
-    assert.equal(superseded.replacementSnapshot.version, 2);
-
-    const snapshotAfter =
+    assert.equal(previous.effectiveTo?.toISOString(), change);
+    assert.equal(previous.supersededByAssignmentId, next.assignment.id);
+    assert.deepEqual(
       await prisma.customerModelTariffSnapshot.findUniqueOrThrow({
-        where: { id: pub1.snapshot.id },
-      });
-    assert.deepEqual(snapshotAfter, snapshotBefore);
-
-    // Replay supersede with same idempotencyKey + expectedAssignmentVersion=1
-    const supReplayRes = await httpRequest(app)
-      .post(
-        `/admin/billing/model-pricing/assignments/${pub1.assignment.id}/supersede`,
-      )
-      .set("Authorization", `Bearer ${adminToken}`)
-      .send({
-        idempotencyKey: "sup-exec-1",
-        requestFingerprint: supFp,
-        auditReason: "Upgrade global tariff to v2",
-        expectedAssignmentVersion: 1,
-        effectiveFrom: tSupersede,
-        effectiveTo: null,
-        replacementDraftId: d2.id,
-        expectedDraftVersion: 1,
-      });
-    assert.equal(supReplayRes.status, 201);
+        where: { id: first.snapshot.id },
+      }),
+      before,
+    );
+    const replay = await directTestPrice(payload);
+    assert.equal(replay.status, 201);
     assert.equal(
-      successBody<SupersedeModelTariffAssignmentResponse>(supReplayRes)
-        .idempotentReplay,
+      successBody<CreateModelTariffSnapshotResponse>(replay).idempotentReplay,
       true,
     );
   });
 
   it("rejects retroactive supersede with effectiveFrom between target.effectiveFrom and dbUtcNow, preserving historical resolution", async () => {
-    // Why: Ensure an active assignment cannot have its historical pricing rewritten by picking a past effectiveFrom (target.effectiveFrom < tMid < dbUtcNow).
-    // How: Set up active assignment from 1 hour ago (tStart), attempt to supersede with tMid (30 mins ago).
-    // Invariants: Must return 422 MODEL_PRICING_INVALID_INTERVAL, rollback cleanly, and historical preview at tMid must resolve to original snapshot.
-    const tStart = new Date(Date.now() - 3_600_000).toISOString();
-    const tMid = new Date(Date.now() - 1_800_000).toISOString();
-
-    const d1 = successBody<ModelTariffDraftView>(
-      await httpRequest(app)
-        .post("/admin/billing/model-pricing/drafts")
-        .set("Authorization", `Bearer ${adminToken}`)
-        .send({
-          scope: MODEL_PRICING_SCOPES.globalDefault,
-          inputMicrocreditsPerMillion: "1000000",
-          outputMicrocreditsPerMillion: "5000000",
-          reasoningPolicy: TOKEN_BUCKET_POLICIES.includedInOutput,
-          cachedInputPolicy: TOKEN_BUCKET_POLICIES.unsupported,
-          cacheWritePolicy: TOKEN_BUCKET_POLICIES.unsupported,
-        }),
-    );
-
-    const fp1 = computeModelPricingRequestFingerprint({
-      action: MODEL_PRICING_FINGERPRINT_ACTIONS.publishDraft,
-      draftId: d1.id,
-      expectedDraftVersion: 1,
-      scope: MODEL_PRICING_SCOPES.globalDefault,
-      effectiveFrom: tStart,
-      effectiveTo: null,
-      auditReason: "Initial active tariff",
-      rates: {
-        inputMicrocreditsPerMillion: "1000000",
-        outputMicrocreditsPerMillion: "5000000",
-        reasoningPolicy: TOKEN_BUCKET_POLICIES.includedInOutput,
-        cachedInputPolicy: TOKEN_BUCKET_POLICIES.unsupported,
-        cacheWritePolicy: TOKEN_BUCKET_POLICIES.unsupported,
-      },
+    const start = new Date(Date.now() - 3600000).toISOString(),
+      mid = new Date(Date.now() - 1800000).toISOString();
+    const res = await directTestPrice({ effectiveFrom: start });
+    assert.equal(res.status, 201);
+    const first = successBody<CreateModelTariffSnapshotResponse>(res);
+    const rejected = await directTestPrice({
+      idempotencyKey: "retro",
+      replacesAssignmentId: first.assignment.id,
+      effectiveFrom: mid,
+      inputMicrocreditsPerMillion: "9000000",
     });
-
-    const pub1 = successBody<PublishModelTariffDraftResponse>(
-      await httpRequest(app)
-        .post(`/admin/billing/model-pricing/drafts/${d1.id}/publish`)
-        .set("Authorization", `Bearer ${adminToken}`)
-        .send({
-          idempotencyKey: "pub-retro-1",
-          requestFingerprint: fp1,
-          auditReason: "Initial active tariff",
-          expectedDraftVersion: 1,
-          effectiveFrom: tStart,
-          effectiveTo: null,
-        }),
-    );
-
-    // Create replacement draft
-    const d2 = successBody<ModelTariffDraftView>(
-      await httpRequest(app)
-        .post("/admin/billing/model-pricing/drafts")
-        .set("Authorization", `Bearer ${adminToken}`)
-        .send({
-          scope: MODEL_PRICING_SCOPES.globalDefault,
-          inputMicrocreditsPerMillion: "9000000",
-          outputMicrocreditsPerMillion: "90000000",
-          reasoningPolicy: TOKEN_BUCKET_POLICIES.includedInOutput,
-          cachedInputPolicy: TOKEN_BUCKET_POLICIES.unsupported,
-          cacheWritePolicy: TOKEN_BUCKET_POLICIES.unsupported,
-        }),
-    );
-
-    const retroFp = computeModelPricingRequestFingerprint({
-      action: MODEL_PRICING_FINGERPRINT_ACTIONS.supersedeAssignment,
-      assignmentId: pub1.assignment.id,
-      effectiveFrom: tMid,
-      effectiveTo: null,
-      replacementDraftId: d2.id,
-      replacementSnapshotId: null,
-      auditReason: "Attempt retroactive pricing rewrite",
-    });
-
-    const retroRes = await httpRequest(app)
-      .post(
-        `/admin/billing/model-pricing/assignments/${pub1.assignment.id}/supersede`,
-      )
-      .set("Authorization", `Bearer ${adminToken}`)
-      .send({
-        idempotencyKey: "sup-retro-1",
-        requestFingerprint: retroFp,
-        auditReason: "Attempt retroactive pricing rewrite",
-        expectedAssignmentVersion: 1,
-        effectiveFrom: tMid,
-        effectiveTo: null,
-        replacementDraftId: d2.id,
-        expectedDraftVersion: 1,
-      });
-
-    // Must be rejected with 422 MODEL_PRICING_INVALID_INTERVAL
-    assert.equal(retroRes.status, 422);
-    const retroProblem = problemBody(retroRes);
-    assert.equal(retroProblem.status, 422);
+    assert.equal(rejected.status, 422);
     assert.equal(
-      retroProblem.code,
+      problemBody(rejected).code,
       BILLING_ERROR_CODES.modelPricingInvalidInterval,
     );
-
-    // Verify historical pricing query at tMid still resolves to original snapshot pub1.snapshot.id
-    const previewAtMid = await httpRequest(app)
+    const preview = await httpRequest(app)
       .post("/admin/billing/model-pricing/preview")
       .set("Authorization", `Bearer ${adminToken}`)
       .send({
         provider: "anthropic",
         resolvedModel: "nghi/claude-sonnet-4.6",
-        effectiveAt: tMid,
+        effectiveAt: mid,
         usage: { inputTokens: "1000", outputTokens: "1000" },
       });
-    assert.equal(previewAtMid.status, 200);
-    const previewData = successBody<PreviewModelPricingResponse>(previewAtMid);
-    assert.equal(previewData.snapshotId, pub1.snapshot.id);
-    assert.equal(
-      previewData.effectiveRates.inputMicrocreditsPerMillion,
-      "1000000",
-    );
-
-    // Verify original assignment was untouched
-    const assignmentInDb =
+    assert.equal(preview.status, 200);
+    const result = successBody<PreviewModelPricingResponse>(preview);
+    assert.equal(result.snapshotId, first.snapshot.id);
+    assert.equal(result.effectiveRates.inputMicrocreditsPerMillion, "1000000");
+    const assignment =
       await prisma.customerModelTariffAssignment.findUniqueOrThrow({
-        where: { id: pub1.assignment.id },
+        where: { id: first.assignment.id },
       });
-    assert.equal(assignmentInDb.supersededByAssignmentId, null);
-    assert.equal(assignmentInDb.effectiveTo, null);
+    assert.equal(assignment.supersededByAssignmentId, null);
+    assert.equal(assignment.effectiveTo, null);
   });
 
   it("handles concurrent publish race cleanly with one 201 and one 409 conflict", async () => {
-    const createDraft = async () =>
-      successBody<ModelTariffDraftView>(
-        await httpRequest(app)
-          .post("/admin/billing/model-pricing/drafts")
-          .set("Authorization", `Bearer ${adminToken}`)
-          .send({
-            scope: MODEL_PRICING_SCOPES.providerDefault,
-            provider: "anthropic",
-            inputMicrocreditsPerMillion: "2500000",
-            outputMicrocreditsPerMillion: "12000000",
-            reasoningPolicy: TOKEN_BUCKET_POLICIES.includedInOutput,
-            cachedInputPolicy: TOKEN_BUCKET_POLICIES.unsupported,
-            cacheWritePolicy: TOKEN_BUCKET_POLICIES.unsupported,
-          }),
-      );
-
-    const [d1, d2] = await Promise.all([createDraft(), createDraft()]);
-    const effectiveFrom = "2027-03-01T00:00:00.000Z";
-
-    const buildPubPayload = (draftId: string, key: string) => ({
-      idempotencyKey: key,
-      requestFingerprint: computeModelPricingRequestFingerprint({
-        action: MODEL_PRICING_FINGERPRINT_ACTIONS.publishDraft,
-        draftId,
-        expectedDraftVersion: 1,
-        scope: MODEL_PRICING_SCOPES.providerDefault,
-        provider: "anthropic",
-        effectiveFrom,
-        effectiveTo: null,
-        auditReason: "Concurrent race test",
-        rates: {
-          inputMicrocreditsPerMillion: "2500000",
-          outputMicrocreditsPerMillion: "12000000",
-          reasoningPolicy: TOKEN_BUCKET_POLICIES.includedInOutput,
-          cachedInputPolicy: TOKEN_BUCKET_POLICIES.unsupported,
-          cacheWritePolicy: TOKEN_BUCKET_POLICIES.unsupported,
-        },
-      }),
-      auditReason: "Concurrent race test",
-      expectedDraftVersion: 1,
-      effectiveFrom,
-      effectiveTo: null,
-    });
-
-    const [res1, res2] = await Promise.all([
-      httpRequest(app)
-        .post(`/admin/billing/model-pricing/drafts/${d1.id}/publish`)
-        .set("Authorization", `Bearer ${adminToken}`)
-        .send(buildPubPayload(d1.id, "race-key-1")),
-      httpRequest(app)
-        .post(`/admin/billing/model-pricing/drafts/${d2.id}/publish`)
-        .set("Authorization", `Bearer ${adminToken}`)
-        .send(buildPubPayload(d2.id, "race-key-2")),
+    const effectiveFrom = new Date(Date.now() + 60000).toISOString();
+    const results = await Promise.all([
+      directTestPrice({ idempotencyKey: "race-a", effectiveFrom }),
+      directTestPrice({ idempotencyKey: "race-b", effectiveFrom }),
     ]);
-
-    assert.deepEqual(
-      [res1.status, res2.status].sort((a, b) => a - b),
-      [201, 409],
+    assert.deepEqual(results.map((r) => r.status).sort(), [201, 409]);
+    assert.equal(
+      problemBody(results.find((r) => r.status === 409)!).code,
+      BILLING_ERROR_CODES.modelPricingOverlapConflict,
     );
+    assert.equal(await prisma.customerModelTariffSnapshot.count(), 1);
     assert.equal(await prisma.customerModelTariffAssignment.count(), 1);
   });
 
   it("enforces 23514 invalid interval constraint, fail-closed missing coverage (zero 1.8x), and scheduled assignment cancellation on supersede", async () => {
-    // 1. Missing coverage fails closed with 422 MODEL_PRICING_NO_COVERAGE (never synthesizes 1.8x)
-    const noCoverageRes = await httpRequest(app)
+    const missing = await httpRequest(app)
       .post("/admin/billing/model-pricing/preview")
       .set("Authorization", `Bearer ${adminToken}`)
       .send({
@@ -972,131 +665,36 @@ describe("Admin model pricing governance (Postgres e2e)", () => {
         resolvedModel: "nghi/claude-sonnet-4.6",
         usage: { inputTokens: "1000", outputTokens: "500" },
       });
-    assert.equal(noCoverageRes.status, 422);
+    assert.equal(missing.status, 422);
     assert.equal(
-      problemBody(noCoverageRes).code,
+      problemBody(missing).code,
       BILLING_ERROR_CODES.modelPricingNoCoverage,
     );
-
-    // 2. Inverted interval on publish is rejected at HTTP validation boundary
-    const draftRes = await httpRequest(app)
-      .post("/admin/billing/model-pricing/drafts")
-      .set("Authorization", `Bearer ${adminToken}`)
-      .send({
-        scope: MODEL_PRICING_SCOPES.globalDefault,
-        inputMicrocreditsPerMillion: "1000000",
-        outputMicrocreditsPerMillion: "5000000",
-        reasoningPolicy: TOKEN_BUCKET_POLICIES.includedInOutput,
-        cachedInputPolicy: TOKEN_BUCKET_POLICIES.unsupported,
-        cacheWritePolicy: TOKEN_BUCKET_POLICIES.unsupported,
-      });
-    assert.equal(draftRes.status, 201);
-    const draft = successBody<ModelTariffDraftView>(draftRes);
-
-    const tFuture1 = "2027-06-01T00:00:00.000Z";
-    const tFuture2 = "2027-05-01T00:00:00.000Z";
-    const badIntervalRes = await httpRequest(app)
-      .post(`/admin/billing/model-pricing/drafts/${draft.id}/publish`)
-      .set("Authorization", `Bearer ${adminToken}`)
-      .send({
-        idempotencyKey: "bad-interval-1",
-        requestFingerprint: "a".repeat(64),
-        auditReason: "Invalid interval check",
-        expectedDraftVersion: 1,
-        effectiveFrom: tFuture1,
-        effectiveTo: tFuture2,
-      });
-    assert.equal(badIntervalRes.status, 400);
-    assert.equal(
-      problemBody(badIntervalRes).code,
-      BILLING_ERROR_CODES.validationFailed,
-    );
-
-    // 3. Publish a valid SCHEDULED assignment and verify Postgres 23514 CHECK constraint directly
-    const fpSched = computeModelPricingRequestFingerprint({
-      action: MODEL_PRICING_FINGERPRINT_ACTIONS.publishDraft,
-      draftId: draft.id,
-      expectedDraftVersion: 1,
-      scope: MODEL_PRICING_SCOPES.globalDefault,
-      effectiveFrom: tFuture1,
-      effectiveTo: null,
-      auditReason: "Scheduled window",
-      rates: {
-        inputMicrocreditsPerMillion: "1000000",
-        outputMicrocreditsPerMillion: "5000000",
-        reasoningPolicy: TOKEN_BUCKET_POLICIES.includedInOutput,
-        cachedInputPolicy: TOKEN_BUCKET_POLICIES.unsupported,
-        cacheWritePolicy: TOKEN_BUCKET_POLICIES.unsupported,
-      },
-    });
-    const pubSchedRes = await httpRequest(app)
-      .post(`/admin/billing/model-pricing/drafts/${draft.id}/publish`)
-      .set("Authorization", `Bearer ${adminToken}`)
-      .send({
-        idempotencyKey: "sched-pub-1",
-        requestFingerprint: fpSched,
-        auditReason: "Scheduled window",
-        expectedDraftVersion: 1,
-        effectiveFrom: tFuture1,
-        effectiveTo: null,
-      });
-    assert.equal(pubSchedRes.status, 201);
-    const pubSched = successBody<PublishModelTariffDraftResponse>(pubSchedRes);
-    assert.equal(
-      pubSched.assignment.status,
-      PRICING_ASSIGNMENT_STATUSES.scheduled,
-    );
-
+    const later = new Date(Date.now() + 600000).toISOString(),
+      earlier = new Date(Date.now() + 300000).toISOString();
+    const initial = await directTestPrice({ effectiveFrom: later });
+    assert.equal(initial.status, 201);
+    const first = successBody<CreateModelTariffSnapshotResponse>(initial);
     await assert.rejects(async () => {
       try {
-        await prisma.customerModelTariffAssignment.create({
-          data: {
-            tariffSnapshotId: pubSched.snapshot.id,
-            scope: MODEL_PRICING_SCOPES.globalDefault,
-            normalizedScopeKey: "GLOBAL_DEFAULT",
-            effectiveFrom: new Date(tFuture1),
-            effectiveTo: new Date(tFuture2),
-            createdBy: "user-3",
-          },
-        });
-      } catch (err) {
-        mapPrismaModelPricingPersistenceError(err);
+        await prisma.$executeRaw`INSERT INTO "CustomerModelTariffAssignment" (id,"tariffSnapshotId",scope,"normalizedScopeKey","effectiveFrom","effectiveTo","createdBy") VALUES ('invalid-interval',${first.snapshot.id},'GLOBAL_DEFAULT','GLOBAL_DEFAULT',${new Date(later)},${new Date(earlier)},'test')`;
+      } catch (error) {
+        mapPrismaModelPricingPersistenceError(error);
       }
     }, ModelPricingInvalidIntervalError);
-
-    // 4. Supersede a SCHEDULED assignment with an earlier effectiveFrom cancels it cleanly via cancelledAt
-    const fpSupSched = computeModelPricingRequestFingerprint({
-      action: MODEL_PRICING_FINGERPRINT_ACTIONS.supersedeAssignment,
-      assignmentId: pubSched.assignment.id,
-      effectiveFrom: tFuture2,
-      effectiveTo: null,
-      replacementDraftId: null,
-      replacementSnapshotId: pubSched.snapshot.id,
-      auditReason: "Bring scheduled window forward",
+    const replacement = await directTestPrice({
+      idempotencyKey: "cancel-scheduled",
+      replacesAssignmentId: first.assignment.id,
+      effectiveFrom: earlier,
     });
-    const supSchedRes = await httpRequest(app)
-      .post(
-        `/admin/billing/model-pricing/assignments/${pubSched.assignment.id}/supersede`,
-      )
-      .set("Authorization", `Bearer ${adminToken}`)
-      .send({
-        idempotencyKey: "sched-sup-1",
-        requestFingerprint: fpSupSched,
-        auditReason: "Bring scheduled window forward",
-        expectedAssignmentVersion: 1,
-        effectiveFrom: tFuture2,
-        effectiveTo: null,
-        replacementSnapshotId: pubSched.snapshot.id,
-      });
-    assert.equal(supSchedRes.status, 201);
-    const supSched =
-      successBody<SupersedeModelTariffAssignmentResponse>(supSchedRes);
-    assert.ok(supSched.supersededAssignment.cancelledAt);
-    assert.equal(
-      supSched.supersededAssignment.status,
-      PRICING_ASSIGNMENT_STATUSES.superseded,
+    assert.equal(replacement.status, 201);
+    assert.ok(
+      (
+        await prisma.customerModelTariffAssignment.findUniqueOrThrow({
+          where: { id: first.assignment.id },
+        })
+      ).cancelledAt,
     );
-    assert.equal(supSched.replacementAssignment.effectiveFrom, tFuture2);
-    assert.equal(supSched.replacementSnapshot.id, pubSched.snapshot.id);
+    assert.equal(await prisma.customerModelTariffSnapshot.count(), 2);
   });
 });

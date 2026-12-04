@@ -6,14 +6,18 @@ import {
   dockerSocketGroupArgs,
 } from "./docker-socket-access.mjs";
 
-test("a host socket's own gid grants container access on Linux and macOS", () => {
+test("a Linux host socket's own gid grants container access", () => {
   assert.deepEqual(
     dockerSocketGroupArgs({ platform: "linux", hostSocketGid: 998 }),
     ["--group-add", "998"],
   );
+});
+
+test("macOS Docker Desktop allows the container socket's root group", () => {
+  // Docker Desktop presents the bind-mounted socket as root:root inside Linux even when the macOS symlink targets gid 20.
   assert.deepEqual(
     dockerSocketGroupArgs({ platform: "darwin", hostSocketGid: 20 }),
-    ["--group-add", "20"],
+    ["--group-add", "20", "--group-add", "0"],
   );
 });
 

@@ -3,6 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { resolveMessage } from "@lcsp/i18n";
 import { FormProvider, useForm } from "react-hook-form";
+import { ListFilterIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -68,6 +69,7 @@ export function CustomerUsageFiltersForm({
 
   return (
     <FormProvider {...form}>
+      {/* The quick period and submit action share a toolbar; field drafts still apply only through the existing RHF resolver. */}
       <Card>
         <CardContent>
           <form
@@ -79,36 +81,39 @@ export function CustomerUsageFiltersForm({
               "pages.workspace.settingsHub.usage.filters",
             )}
           >
-            <div
-              className="flex flex-wrap items-center gap-2"
-              role="group"
-              aria-label={resolveMessage(
-                locale,
-                "pages.workspace.settingsHub.usage.period",
-              )}
-            >
-              {CUSTOMER_USAGE_PERIODS.map((days) => (
-                <Button
-                  key={days}
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => applyPeriod(days)}
-                >
-                  {resolveMessage(
-                    locale,
-                    "pages.workspace.settingsHub.usage.days",
-                  ).replace("{days}", String(days))}
-                </Button>
-              ))}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div
+                className="flex flex-wrap items-center gap-2"
+                role="group"
+                aria-label={resolveMessage(
+                  locale,
+                  "pages.workspace.settingsHub.usage.period",
+                )}
+              >
+                {CUSTOMER_USAGE_PERIODS.map((days) => (
+                  <Button
+                    key={days}
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => applyPeriod(days)}
+                  >
+                    {resolveMessage(
+                      locale,
+                      "pages.workspace.settingsHub.usage.days",
+                    ).replace("{days}", String(days))}
+                  </Button>
+                ))}
+              </div>
+              <Button type="submit" size="sm">
+                <ListFilterIcon aria-hidden="true" className="size-4" />
+                {resolveMessage(
+                  locale,
+                  "pages.workspace.settingsHub.usage.apply",
+                )}
+              </Button>
             </div>
             <CustomerUsageFilterFields />
-            <Button type="submit">
-              {resolveMessage(
-                locale,
-                "pages.workspace.settingsHub.usage.apply",
-              )}
-            </Button>
           </form>
         </CardContent>
       </Card>

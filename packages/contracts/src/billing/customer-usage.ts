@@ -72,7 +72,11 @@ export const customerUsageInvocationSchema = adminUsageInvocationSchema
     tokens: true,
     occurredAt: true,
   })
-  .extend({ referenceCost: customerUsageReferenceCostSchema.nullable() });
+  .extend({
+    referenceCost: customerUsageReferenceCostSchema.nullable(),
+    // Confirmed wallet debit, not telemetry's observed charge or a USD estimate. Older API responses remain explicitly unknown.
+    debitedMicrocredits: z.string().regex(/^\d+$/).nullable().default(null),
+  });
 export const customerUsageAnalyticsSchema = adminUsageAnalyticsSchema
   .pick({
     from: true,

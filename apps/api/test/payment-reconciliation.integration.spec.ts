@@ -1,3 +1,7 @@
+import { ConfigService } from "@nestjs/config";
+import { OutboxRepository } from "../src/platform/outbox/outbox.repository.js";
+import { SePayWebhookIngressService } from "../src/modules/billing/infrastructure/security/sepay-webhook-ingress.js";
+import { MODEL_USAGE_RECORD_KINDS } from "@lcsp/contracts/billing";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@prisma/client";
 import {
@@ -8,7 +12,7 @@ import {
   expect,
   it,
 } from "@jest/globals";
-import { randomUUID } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
 import { AUDIT_ACTOR_TYPES } from "@lcsp/contracts/audit";
 import {
   BILLING_AUDIT_EVENT_TYPES,
@@ -26,11 +30,12 @@ import { PrismaBillingTransaction } from "../src/modules/billing/infrastructure/
 import { PrismaService } from "../src/infrastructure/prisma/prisma.service.js";
 import {
   TEST_DATABASE_URL,
-  pushPrismaSchema,
+  ensureMigratedSchema,
 } from "./support/auth-workspace-test-helpers.js";
 
 describe("payment reconciliation", () => {
   let prisma: PrismaClient;
+  let prismaService: PrismaService;
   let payments: BillingPaymentKernel;
   let accounting: BillingAccountingKernel;
   let admin: ResolveBillingPaymentHandler;
@@ -44,34 +49,33 @@ describe("payment reconciliation", () => {
 
   beforeAll(async () => {
     process.env.DATABASE_URL = TEST_DATABASE_URL;
-    pushPrismaSchema();
+    // Exercise deployed migrations, including retirement guards, without resetting schema.
+    await ensureMigratedSchema();
     prisma = new PrismaClient({ adapter: new PrismaPg(TEST_DATABASE_URL) });
     await prisma.$connect();
-    accounting = new BillingAccountingKernel(
-      new PrismaBillingTransaction(new PrismaService()),
-    );
-    payments = new BillingPaymentKernel(
-      new PrismaBillingTransaction(new PrismaService()),
-      accounting,
-    );
-    admin = new ResolveBillingPaymentHandler(
-      new PrismaBillingTransaction(new PrismaService()),
-      accounting,
-    );
+    // Share and close the test-owned service pool instead of leaving hidden connections alive.
+    prismaService = new PrismaService();
+    const transaction = new PrismaBillingTransaction(prismaService);
+    accounting = new BillingAccountingKernel(transaction);
+    payments = new BillingPaymentKernel(transaction, accounting);
+    admin = new ResolveBillingPaymentHandler(transaction, accounting);
   });
   beforeEach(async () => {
-    await prisma.llmUsageEvent.deleteMany();
-    await prisma.billingReservation.deleteMany();
+    await prisma.modelUsageReceipt.deleteMany({
+      where: { recordKind: MODEL_USAGE_RECORD_KINDS.TELEMETRY },
+    });
     await prisma.creditLedgerEntry.deleteMany();
     await prisma.paymentTransaction.deleteMany();
     await prisma.billingOrder.deleteMany();
-    await prisma.sePayWebhookEvent.deleteMany();
     await prisma.billingWallet.deleteMany();
     await prisma.user.deleteMany({
       where: { email: { endsWith: "@test.invalid" } },
     });
   });
-  afterAll(async () => prisma?.$disconnect());
+  afterAll(async () => {
+    await prismaService?.$disconnect();
+    await prisma?.$disconnect();
+  });
 
   async function setupOrder(
     status: BillingOrderStatus = BILLING_ORDER_STATUSES.PENDING_PAYMENT,
@@ -95,6 +99,94 @@ describe("payment reconciliation", () => {
       });
     return { a, wallet, order };
   }
+
+  it("promotes one signed concurrent callback receipt and credits exactly once on worker replay", async () => {
+    const { a, order } = await setupOrder();
+    const secret = "s5-callback-test-secret";
+    const service = new PrismaService();
+    try {
+      const ingress = new SePayWebhookIngressService(
+        service,
+        new OutboxRepository(service),
+        {
+          get: (key: string, fallback?: unknown) =>
+            key === "sepay.webhookSecret" ? secret : fallback,
+        } as ConfigService,
+      );
+      const providerTransactionId = `TX-S5-${randomUUID()}`;
+      const timestamp = String(Math.floor(Date.now() / 1000));
+      const rawBody = Buffer.from(
+        JSON.stringify({
+          id: providerTransactionId,
+          transferAmount: "100000",
+          transferType: "in",
+          code: order.paymentCode,
+        }),
+      );
+      const signature = `sha256=${createHmac("sha256", secret)
+        .update(`${timestamp}.${rawBody.toString("utf8")}`)
+        .digest("hex")}`;
+      const input = {
+        rawBody,
+        timestamp,
+        signature,
+        now: new Date(Number(timestamp) * 1000),
+      };
+      // Real database locking must serialize two deliveries into one receipt and one outbox intent.
+      const outboxBefore = await prisma.outboxMessage.count();
+      const deliveries = await Promise.all([
+        ingress.accept(input),
+        ingress.accept(input),
+      ]);
+      expect(deliveries.filter((result) => !result.duplicate)).toHaveLength(1);
+      const receipt = await prisma.paymentTransaction.findUniqueOrThrow({
+        where: {
+          provider_providerTransactionId: {
+            provider: "SEPAY",
+            providerTransactionId,
+          },
+        },
+      });
+      expect(receipt.processingComplete).toBe(false);
+      expect(receipt.webhookEventId).toBe(receipt.id);
+      expect(receipt.securityAcceptedAt).not.toBeNull();
+      expect(await prisma.outboxMessage.count()).toBe(outboxBefore + 1);
+      expect(
+        await prisma.creditLedgerEntry.count({
+          where: { billingOrderId: order.id },
+        }),
+      ).toBe(0);
+      const first = await payments.reconcileAcceptedWebhook(receipt.id);
+      const replay = await payments.reconcileAcceptedWebhook(receipt.id);
+      expect(first?.id).toBe(receipt.id);
+      expect(replay?.id).toBe(receipt.id);
+      expect(
+        await prisma.paymentTransaction.count({
+          where: { providerTransactionId },
+        }),
+      ).toBe(1);
+      const completed = await prisma.paymentTransaction.findUniqueOrThrow({
+        where: { id: receipt.id },
+      });
+      expect(completed.processingComplete).toBe(true);
+      expect(completed.integrityHash).toBe(receipt.integrityHash);
+      expect(completed.processedAt).not.toBeNull();
+      expect(
+        await prisma.creditLedgerEntry.count({
+          where: { billingOrderId: order.id },
+        }),
+      ).toBe(1);
+      expect(
+        (
+          await prisma.billingWallet.findUniqueOrThrow({
+            where: { userId: a.id },
+          })
+        ).availableCredits,
+      ).toBe(500n);
+    } finally {
+      await service.$disconnect();
+    }
+  });
 
   it("credits a matched payment exactly once", async () => {
     const { a, order } = await setupOrder();
@@ -191,7 +283,7 @@ describe("payment reconciliation", () => {
       }),
     ).toBe(1);
     expect(
-      await prisma.sePayWebhookEvent.count({
+      await prisma.paymentTransaction.count({
         where: { provider: "SEPAY", providerTransactionId: "TX-SAME" },
       }),
     ).toBe(1);
@@ -417,25 +509,15 @@ describe("payment reconciliation", () => {
       idempotencyKey: "projection-user-b-credit",
       source: "TEST",
     });
-    // Legacy held credit still counts against the available balance.
-    await prisma.billingReservation.create({
-      data: {
-        userId: ownerA.a.id,
-        walletId: ownerA.wallet.id,
-        amountCredits: 40n,
-        remainingCredits: 40n,
-        status: "RESERVED",
-      },
-    });
-
+    // Each shared wallet projects its own ledger with no per-assessment holds.
     const [projectionA, projectionB] = await Promise.all([
       accounting.rebuildProjection(ownerA.a.id),
       accounting.rebuildProjection(ownerB.a.id),
     ]);
     expect(projectionA).toEqual({
       ledgerBalance: 100n,
-      availableBalance: 60n,
-      reservedBalance: 40n,
+      availableBalance: 100n,
+      reservedBalance: 0n,
     });
     expect(projectionB).toEqual({
       ledgerBalance: 200n,
@@ -488,8 +570,14 @@ describe("payment reconciliation", () => {
 
   it("replays an accepted reconciliation work item without a second financial effect", async () => {
     const { order } = await setupOrder();
-    const event = await prisma.sePayWebhookEvent.create({
+    // Seed the durable pending ingress row before exercising the real worker reconciliation.
+    const eventId = randomUUID();
+    const event = await prisma.paymentTransaction.create({
       data: {
+        id: eventId,
+        webhookEventId: eventId,
+        amountMinorUnits: 100000n,
+        processingComplete: false,
         provider: "SEPAY",
         providerTransactionId: "TX-ACCEPTED-REPLAY",
         securityAcceptedAt: new Date(),
@@ -514,7 +602,7 @@ describe("payment reconciliation", () => {
     ).toBe(1);
     expect(
       (
-        await prisma.sePayWebhookEvent.findUniqueOrThrow({
+        await prisma.paymentTransaction.findUniqueOrThrow({
           where: { id: event.id },
         })
       ).processedAt,

@@ -121,9 +121,9 @@ export class SupersedeModelTariffAssignmentHandler implements ICommandHandler<Su
 
     const hasDraft = input.replacementDraftId !== undefined;
     const hasSnapshot = input.replacementSnapshotId !== undefined;
-    if (hasDraft === hasSnapshot) {
+    if (hasDraft || !hasSnapshot) {
       throw new InvalidBillingInputError(
-        "Exactly one of replacementDraftId or replacementSnapshotId must be provided",
+        "An immutable replacementSnapshotId is required; draft targets are retired",
       );
     }
 

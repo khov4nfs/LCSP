@@ -1,3 +1,5 @@
+// Shared storage keeps observations separate from financial settlement authority.
+import { MODEL_USAGE_RECORD_KINDS } from "@lcsp/contracts/billing";
 import { randomUUID } from "node:crypto";
 import { CommandHandler, type ICommandHandler } from "@nestjs/cqrs";
 import { HttpStatus } from "@nestjs/common";
@@ -235,11 +237,13 @@ export class PublishAgentStreamEventHandler implements ICommandHandler<PublishAg
           // Display counters from the persisted usage authority, never from model/tool text.
           const usage =
             isModel && invocationId
-              ? await tx.llmUsageEvent.findFirst({
+              ? await tx.modelUsageReceipt.findFirst({
+                  // Bind the original physical invocation, not the namespaced storage ID.
                   where: {
+                    recordKind: MODEL_USAGE_RECORD_KINDS.TELEMETRY,
                     assessmentId: event.assessmentId,
                     runId: executionId,
-                    invocationId,
+                    observedInvocationId: invocationId,
                   },
                   select: {
                     inputTokens: true,

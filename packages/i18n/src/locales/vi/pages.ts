@@ -3388,8 +3388,11 @@ export const viPages = {
       },
       usage: {
         title: "Mức sử dụng token AI",
+        // Reference estimates are not the wallet ledger; ON-mode debit remains visible through Billing.
         description:
-          "Mức sử dụng model đã ghi nhận của tài khoản và chi phí tham chiếu bằng USD theo giá tiêu chuẩn chính thức. Ước tính chưa gồm thuế và phí ngoài token. Mức sử dụng model không trừ số dư ví LCSP.",
+          "Theo dõi lượt gọi model, token và khoản thực trừ bằng VND.",
+        actualChargeVnd: "Đã trừ (VND)",
+        noRecordedCharge: "Chưa ghi nhận khoản trừ",
         creditUsage: "Credits đã dùng",
         balance: "Số dư hiện tại",
         spendingLimit: "Giới hạn chi tiêu",
@@ -3431,7 +3434,7 @@ export const viPages = {
         empty:
           "Chưa ghi nhận lượt gọi model phù hợp khoảng thời gian và bộ lọc này.",
         utcNotice:
-          "Bộ lọc ngày và nhóm theo ngày dùng UTC. Thời điểm lượt gọi dùng múi giờ trình duyệt. Báo cáo đến muộn có thể xuất hiện sau khi làm mới; token chưa xác định không được tính là 0 hoặc tự suy ra.",
+          "Bộ lọc ngày dùng UTC. Giờ gọi theo múi giờ của bạn.",
         sellingPrice: "Giá bán LCSP ước tính (USD)",
         sellingPriceNotice:
           "Chi phí tham chiếu × {multiplier}. Chỉ là ước tính, chưa trừ ví. Chính sách áp dụng cho báo cáo đang xem, không phải khoản thu trong quá khứ.",
@@ -4400,6 +4403,7 @@ export const viPages = {
     },
   },
   admin: {
+    actions: { saving: "Đang lưu…", checking: "Đang kiểm tra…", copied: "Đã sao chép", copyFailed: "Không thể sao chép mã. Kiểm tra quyền clipboard rồi thử lại.", unsaved: "Có thay đổi chưa lưu", refreshing: "Đang tải lại…", refreshed: "Đã tải lại dữ liệu", savedCheckHint: "Kiểm tra key provider đã lưu qua API danh sách model. Kết quả này chưa xác nhận gọi model thành công.", usageFilters: "Lọc dữ liệu sử dụng", tokenDetails: "Chi tiết token", referenceCostHint: "Ước tính tham khảo bằng USD, không phải tiền đã trừ ví.", resetFilters: "Đặt lại bộ lọc" },
     usage: {
       title: "Sử dụng token AI",
       description:
@@ -4877,10 +4881,10 @@ export const viPages = {
         maintainExposure: "Giữ mức phơi nhiễm",
         flagIntegrityReview: "Chuyển rà soát toàn vẹn",
         escalate: "Chuyển cấp",
-        confirmNoUsage: "Xác nhận không sử dụng (cần bằng chứng đã xác thực)",
+        confirmNoUsage: "Xác nhận không sử dụng (quyết định thủ công)",
         auditRationale: "Lý do kiểm toán (ít nhất 10 ký tự)",
         artifactId: "Mã bằng chứng nhà cung cấp đã xác thực",
-        submit: "Gửi quyết định có kiểm toán",
+        submit: "Gửi quyết định thủ công",
         success: "Đã ghi quyết định. Làm mới hồ sơ để xem trạng thái mới.",
         error: "Chưa ghi được quyết định. Kiểm tra hồ sơ và thử lại.",
       },
@@ -4942,24 +4946,95 @@ export const viPages = {
         CLOSED: "Đã đóng",
       },
     },
+    // AI management copy is shared by the settings and pricing forms.
+    aiConfiguration: {
+      probe: "Gọi thử model",
+      probeHint: "Gửi một yêu cầu ngắn bằng model và key đã lưu. Có thể phát sinh phí nhỏ từ provider; không trừ ví khách hàng.",
+      probeOk: "Model đã trả lời thành công",
+      probeFailed: "Gọi model thất bại hoặc không nhận được nội dung trả lời",
+      probeSave: "Lưu thay đổi trước khi gọi thử model này.",
+      connectionsTab: "Kết nối",
+      rolesTab: "Phân công",
+      identifierHint: "Mã nội bộ dùng để liên kết kết nối, model và phân công agent. Đây không phải model ID của provider. Thường không cần sửa; nếu đổi mã, cần cập nhật các tham chiếu liên quan.",
+      closeIdentifier: "Đóng mã định danh",
+      settingsUi: { connectionsHint: "Quản lý endpoint và API key của provider. Kiểm tra kết nối dùng cấu hình đã lưu và không gọi model.", modelsHint: "Gắn đúng model ID với kết nối provider. Bảng giá được quản lý riêng.", identifier: "Mã định danh kỹ thuật", newConnection: "Kết nối mới", newModel: "Model mới", inheritDefault: "Dùng model mặc định", saveHint: "Lưu một lần để áp dụng kết nối, model và phân công agent cùng nhau.", loadError: "Không tải được cấu hình AI", loadErrorHint: "Tải lại để thử tiếp. Hệ thống không tự thay bằng key hoặc provider mặc định.", roleLabels: { root: "Điều phối chung", assessmentRoot: "Điều phối assessment", repositoryResearcher: "Nghiên cứu repository", ruleSetPreparation: "Chuẩn bị rule set", responseTransform: "Định dạng câu trả lời", claimAuthor: "Lập luận đánh giá" } },
+      applyNow: "Áp dụng ngay (theo giờ database)",
+      check: "Kiểm tra kết nối đã lưu (không gọi model)",
+      checkOk: "Kết nối xác thực thành công",
+      checkFailed:
+        "Kiểm tra thất bại hoặc provider không hỗ trợ danh sách model",
+
+      title: "Cấu hình AI",
+      description:
+        "Quản lý kết nối provider, model và phân công agent. API key được lưu mã hóa và không hiển thị lại trên trang quản trị.",
+      connections: "Kết nối provider",
+      models: "Model",
+      roles: "Model cho agent",
+      addConnection: "Thêm kết nối",
+      addModel: "Thêm model",
+      save: "Lưu cấu hình",
+      saved: "Đã lưu cấu hình",
+      error:
+        "Không thể lưu. Kiểm tra trường bắt buộc, phiên bản và khóa mã hóa trên server.",
+      loading: "Đang tải cấu hình…",
+      reload: "Tải lại",
+      name: "Tên",
+      id: "Mã định danh",
+      protocol: "Giao thức API",
+      baseUrl: "Endpoint HTTPS",
+      apiKey: "API key (để trống để giữ key đã lưu)",
+      keyPresent: "Đã có key",
+      enabled: "Bật",
+      connection: "Kết nối provider",
+      model: "Model ID chính xác",
+      context: "Token context window",
+      output: "Token output tối đa",
+      streaming: "Streaming",
+      remove: "Xóa",
+      choose: "Chọn…",
+      priceTitle: "Tạo hoặc thay giá model",
+      priceHint:
+        "Giá bên dưới là credits cho 1 triệu token. Không dùng dấu phân tách hàng nghìn; dùng dấu chấm cho phần thập phân (104940 hoặc 0.5). Lưu tạo phiên bản giá mới, không đổi model của agent.",
+      inputPrice: "Giá input",
+      outputPrice: "Giá output",
+      cachePrice: "Giá cache read (trống = không hỗ trợ)",
+      cacheWritePrice: "Giá cache write (trống = không hỗ trợ)",
+      reasoningPrice: "Giá reasoning riêng (trống = đã gồm trong output)",
+      effectiveFrom: "Hiệu lực từ (giờ địa phương)",
+      replaces: "Assignment cần thay (ID, không bắt buộc)",
+      reason: "Lý do",
+      savePrice: "Lưu giá mới",
+      prices: "Xem lịch sử giá",
+      settings: "Quản lý model và key AI",
+      priceSaved: "Đã lưu giá mới",
+      priceError:
+        "Không thể lưu giá. Kiểm tra thời điểm hiệu lực và assignment chồng lấn.",
+      defaultRole: "Model mặc định",
+      roleHint:
+        "Role chưa chọn dùng model mặc định. Không chọn được kết nối/model đã tắt.",
+      validation: "Vui lòng kiểm tra trường bắt buộc và các liên kết model.",
+    },
     pricing: {
+      workbench: { models: "tuyến model", gaps: "model chưa có giá", assignments: "kỳ đang/sắp áp dụng", snapshots: "phiên bản giá", creditsPerMillion: "credit / 1 triệu token", unitExplanation: "Giá khách hàng tính bằng credit cho 1 triệu token", noAssignedPrice: "Cần thêm giá trước khi sử dụng model", filtersApplied: "Đang áp dụng" },
+      navigation: { createPrice: "Thêm giá mới", coverage: "Giá hiện tại", assignments: "Kỳ hiệu lực", snapshots: "Lịch sử giá", models: "Model" },
       title: "Bảng giá mô hình",
       description:
-        "Chế độ chỉ đọc để kiểm tra độ phủ biểu giá hiệu lực, phân công theo lịch và đã thay thế, bản nháp có thể chỉnh sửa và bản chụp bất biến đã xuất bản.",
+        "Quản lý giá model, xem độ phủ giá hiệu lực, lịch áp dụng và lịch sử bất biến.",
       loading: "Đang tải chính sách bảng giá mô hình…",
       errorTitle: "Không thể tải bảng giá mô hình",
       errorDescription:
         "Không thể tải chính sách bảng giá mô hình từ dịch vụ thanh toán. Hệ thống không tự tổng hợp mức giá dự phòng.",
       retry: "Thử lại",
       refresh: "Làm mới",
-      readOnlyBadge: "Chỉ đọc",
+      readOnlyBadge: "Lịch sử giá bất biến",
       readOnlyNotice:
-        "Giao diện quản trị giai đoạn B2 chỉ hỗ trợ xem. Việc tạo bản nháp, cập nhật, xuất bản và thay thế phân công được thực hiện qua Admin API.",
+        "Dùng form để tạo hoặc thay giá. Nội dung snapshot giá đã lưu không bị ghi đè.",
       postureBannerAria: "Trạng thái khấu trừ sử dụng mô hình và mốc UTC",
       debitModeLabel: "MODEL_USAGE_DEBIT",
       debitModeValues: {
-        OFF: "OFF — Tắt khấu trừ ví trực tiếp",
-        SHADOW: "SHADOW — Chỉ tính toán đối chiếu ngầm",
+        ON: "ON: Đang bật khấu trừ ví",
+        OFF: "OFF: Tắt khấu trừ ví trực tiếp",
+        SHADOW: "SHADOW: Chỉ tính toán đối chiếu ngầm",
       },
       dbUtcNowLabel: "Thời gian UTC cơ sở dữ liệu",
       statusAnnouncement: {
@@ -4977,8 +5052,8 @@ export const viPages = {
           "Mô hình được phép nhưng chưa có biểu giá hiệu lực",
         activeAssignments: "Đang hiệu lực & sắp áp dụng",
         assignmentsSubtitle: "Khoảng thời gian UTC đang chạy hoặc theo lịch",
-        draftsAndSnapshots: "Bản nháp & bản chụp",
-        draftsAndSnapshotsSubtitle: "Bản nháp làm việc và lịch sử bất biến",
+        snapshots: "Các phiên bản giá",
+        snapshotsSubtitle: "Lịch sử biểu giá không bị ghi đè",
       },
       filters: {
         title: "Lọc chính sách bảng giá",

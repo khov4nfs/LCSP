@@ -293,7 +293,6 @@ export class DeleteAssessmentHandler implements ICommandHandler<DeleteAssessment
       return { assessment_id: assessment.id, deleted: true };
     }
 
-    let releasedReservations: string[];
     try {
       // External systems cannot join the PostgreSQL transaction. The durable
       // composite-FK fence keeps ownership immutable without holding a database
@@ -355,11 +354,7 @@ export class DeleteAssessmentHandler implements ICommandHandler<DeleteAssessment
         token: revocation.fenceToken,
         correlationId: command.correlationId,
       });
-      releasedReservations =
-        await this.billingRetention.releaseActiveReservations({
-          assessmentId: assessment.id,
-          userId: assessment.ownerId,
-        });
+      // Shared-wallet credit is independent of assessment deletion; no allocation refund occurs.
       await this.renewDeletionLease({
         assessmentId: assessment.id,
         ownerId: assessment.ownerId,
@@ -444,7 +439,6 @@ export class DeleteAssessmentHandler implements ICommandHandler<DeleteAssessment
             redactionStatus: AUDIT_REDACTION_STATUSES.none,
             payload: {
               assessmentId: assessment.id,
-              releasedReservations,
             },
           },
           tx,

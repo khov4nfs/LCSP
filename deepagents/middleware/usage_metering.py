@@ -1878,6 +1878,13 @@ class UsageMeteringMiddleware(AgentMiddleware):
         - Writes diagnostic logs and may create an overridden request object; no provider call occurs.
         """
         check_agent_execution_active()
+        # New physical calls resolve Admin settings before admission. Existing in-flight calls retain their model instance.
+        # A disabled route or unavailable server fails here; no old environment key/model is dispatched instead.
+        if os.getenv("AI_CONFIGURATION_SOURCE", "FILE").strip().upper() == "SERVER":
+            from model_policy import resolve_agent_model, model_route_config
+            previous_route = model_route_config(request.model)
+            role = active_agent_role() or (previous_route.role if previous_route else None) or "default"
+            request = request.override(model=resolve_agent_model(role))
         model = request.model
         assert_model_identity(model)
         metrics = check_request_context(request, model)
@@ -2384,7 +2391,11 @@ class UsageMeteringMiddleware(AgentMiddleware):
                 object.__setattr__(request, "_lcsp_attempt_tracker", tracker)
             except Exception:
                 pass
-        request, model = self._prepare(request)
+        # Managed configuration performs internal HTTP; keep that synchronous SDK preparation off the shared event loop.
+        if os.getenv("AI_CONFIGURATION_SOURCE", "FILE").strip().upper() == "SERVER":
+            request, model = await physical_to_thread(self._prepare, request)
+        else:
+            request, model = self._prepare(request)
         if not hasattr(request, "_lcsp_attempt_tracker"):
             try:
                 object.__setattr__(request, "_lcsp_attempt_tracker", tracker)

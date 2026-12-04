@@ -162,10 +162,11 @@ function fixture() {
         ]),
       ),
     },
-    llmUsageEvent: {
+    modelUsageReceipt: {
       findMany: jest.fn(() =>
         Promise.resolve([
           {
+            observedInvocationId: "original-invocation",
             status: LLM_USAGE_STATUSES.SETTLED,
             provider: "anthropic",
             model: "fixture-model",
@@ -252,6 +253,9 @@ describe("AssessmentSessionExportLoader", () => {
     expect(result.assessmentResults.legalEvidence.selectedAuditRuleCount).toBe(
       1,
     );
+    expect(result.executionHistory.modelUsageEvents[0].invocationId).toBe(
+      "original-invocation",
+    );
     expect(result.tokenUsage.totalTokens).toBe(1500);
     expect(result.tokenUsage.cachedTokens).toBeNull();
     expect(result.executionMetrics.activeDurationMs).toBeNull();
@@ -298,7 +302,7 @@ describe("AssessmentSessionExportLoader", () => {
     await expect(f.loader.load(f.input)).rejects.toThrow("owner denied");
     expect(f.prisma.assessment.findUnique).not.toHaveBeenCalled();
     expect(f.prisma.repositorySnapshot.findFirst).not.toHaveBeenCalled();
-    expect(f.prisma.llmUsageEvent.findMany).not.toHaveBeenCalled();
+    expect(f.prisma.modelUsageReceipt.findMany).not.toHaveBeenCalled();
   });
 
   it("exports independently persisted telemetry when only the final report is invalid", async () => {
@@ -319,6 +323,9 @@ describe("AssessmentSessionExportLoader", () => {
     expect(result.assessmentResults.finalReport).toBeNull();
     expect(result.assessmentResults.finalReportStatus).toBe(
       ASSESSMENT_SESSION_REPORT_STATES.UNAVAILABLE,
+    );
+    expect(result.executionHistory.modelUsageEvents[0].invocationId).toBe(
+      "original-invocation",
     );
     expect(result.tokenUsage.totalTokens).toBe(1500);
   });

@@ -1,3 +1,5 @@
+import type { ReconciliationRecord as BillingReconciliationCase } from "../src/modules/billing/infrastructure/persistence/admission-reconciliation.store.js";
+import { reconciliationFixtures } from "./support/reconciliation-fixture.js";
 /**
  * WP8 BillingReconciliationCase Administration & Audited Resolution Acceptance Tests (Postgres E2E)
  *
@@ -53,15 +55,13 @@ import { Test, TestingModule } from "@nestjs/testing";
 import { PrismaPg } from "@prisma/adapter-pg";
 import {
   PrismaClient,
+  type Prisma,
   type BillableInvocationAdmission,
-  type BillingReconciliationCase,
   type BillingReconciliationState,
-  type ProviderLogArtifact,
 } from "@prisma/client";
 
 import { AppModule } from "../src/app.module.js";
 import type { SignInSuccess } from "../src/modules/auth/application/contracts/auth/sign-in.contract.js";
-import { ReconciliationArtifactService } from "../src/modules/billing/application/shared/reconciliation-artifact.service.js";
 import { createAuthSessionRecord } from "./support/auth-record-test-helpers.js";
 import {
   TEST_DATABASE_URL,
@@ -97,13 +97,11 @@ function ensureIdempotentMigrateDeploy(): void {
 describe("WP8 BillingReconciliationCase Administration & Audited Resolution (Postgres E2E)", () => {
   let app: INestApplication;
   let prisma: PrismaClient;
-  let artifactService: ReconciliationArtifactService;
   let adminToken: string;
   let adminUserId: string;
   let customerToken: string;
   let customerUserId: string;
   let customerWalletId: string;
-  let anthropicKeypair: { keyId: string; privateKeyPem: string };
 
   beforeAll(async () => {
     process.env.DATABASE_URL = TEST_DATABASE_URL;
@@ -124,17 +122,6 @@ describe("WP8 BillingReconciliationCase Administration & Audited Resolution (Pos
 
     app = moduleFixture.createNestApplication();
     await app.init();
-
-    artifactService = app.get(ReconciliationArtifactService);
-
-    // Register test Ed25519 keypair for Anthropic
-    const keyId = "key-anthropic-recon-test-2026";
-    const keypair = artifactService.generateAndRegisterProviderKeyPair(
-      "anthropic",
-      keyId,
-      true,
-    );
-    anthropicKeypair = { keyId, privateKeyPem: keypair.privateKeyPem };
   });
 
   afterAll(async () => {
@@ -147,9 +134,6 @@ describe("WP8 BillingReconciliationCase Administration & Audited Resolution (Pos
       TRUNCATE TABLE
         "OutboxMessage",
         "ModelUsageReceipt",
-        "ProviderLogArtifact",
-        "BillingReconciliationDecisionReceipt",
-        "BillingReconciliationCase",
         "BillableInvocationAdmission",
         "CreditLedgerEntry",
         "BillingWallet",
@@ -263,7 +247,7 @@ describe("WP8 BillingReconciliationCase Administration & Audited Resolution (Pos
       },
     });
 
-    const reconCase = await prisma.billingReconciliationCase.create({
+    const reconCase = await reconciliationFixtures(prisma).cases.create({
       data: {
         caseId,
         invocationId,
@@ -287,7 +271,7 @@ describe("WP8 BillingReconciliationCase Administration & Audited Resolution (Pos
   }
 
   /**
-   * Helper: Creates a verified, cryptographically signed ProviderLogArtifact in PostgreSQL.
+   * Helper: Seeds archived provider metadata for read-only history checks; it grants no signature or release authority.
    */
   async function seedVerifiedProviderLog(params: {
     artifactId: string;
@@ -296,46 +280,34 @@ describe("WP8 BillingReconciliationCase Administration & Audited Resolution (Pos
     entries?: unknown[];
     finalizedWatermark?: Date;
     provider?: string;
-  }): Promise<ProviderLogArtifact> {
-    const provider = params.provider ?? "anthropic";
-    const entries = params.entries ?? [];
-    const rawContent = JSON.stringify(entries);
-    const sha256 = crypto.createHash("sha256").update(rawContent).digest("hex");
-    const watermark = params.finalizedWatermark ?? params.coverageEnd;
-
-    const statement = artifactService.computeCanonicalStatement({
-      provider,
+  }) {
+    // This is archived test metadata, not live verification authority or a provider-signing channel.
+    const rawContent = JSON.stringify(params.entries ?? []);
+    const artifact = {
+      id: params.artifactId,
       artifactId: params.artifactId,
-      sha256,
+      provider: params.provider ?? "anthropic",
+      sha256: crypto.createHash("sha256").update(rawContent).digest("hex"),
       coverageStart: params.coverageStart,
       coverageEnd: params.coverageEnd,
-      finalizedWatermark: watermark,
-    });
-
-    const signature = crypto
-      .sign(
-        null,
-        Buffer.from(statement, "utf8"),
-        anthropicKeypair.privateKeyPem,
-      )
-      .toString("base64");
-
-    return prisma.providerLogArtifact.create({
+      rawContent,
+      verified: true,
+      ingestedAt: new Date(),
+    };
+    await prisma.auditEvent.create({
       data: {
-        artifactId: params.artifactId,
-        provider,
-        source: "PROVIDER_EXPORT_VERIFIED",
-        signingKeyId: anthropicKeypair.keyId,
-        providerSignature: signature,
-        sha256,
-        coverageStart: params.coverageStart,
-        coverageEnd: params.coverageEnd,
-        finalizedWatermark: watermark,
-        rawContent,
-        verified: true,
-        ingestedBy: "system-test",
+        id: `legacy-provider-log:${params.artifactId}`,
+        eventType: "BILLING_PROVIDER_LOG_ARCHIVED",
+        correlationId: "reconciliation-fixture",
+        resourceId: params.artifactId,
+        payload: {
+          legacyProviderLogArtifact: JSON.parse(
+            JSON.stringify(artifact),
+          ) as Prisma.InputJsonValue,
+        },
       },
     });
+    return artifact;
   }
 
   // =========================================================================
@@ -567,7 +539,7 @@ describe("WP8 BillingReconciliationCase Administration & Audited Resolution (Pos
     assert.equal(dbAdm.state, ADMISSION_STATES.DISPATCH_UNKNOWN);
 
     // Verify BillingReconciliationCase was opened in OPEN state
-    const reconCase = await prisma.billingReconciliationCase.findUnique({
+    const reconCase = await reconciliationFixtures(prisma).cases.findUnique({
       where: { invocationId: admission.invocationId },
     });
     assert.ok(
@@ -602,7 +574,7 @@ describe("WP8 BillingReconciliationCase Administration & Audited Resolution (Pos
     });
 
     // Update reconCase with artifact linkage
-    await prisma.billingReconciliationCase.update({
+    await reconciliationFixtures(prisma).cases.update({
       where: { caseId: reconCase.caseId },
       data: {
         providerLogArtifactId: artifact.artifactId,
@@ -687,10 +659,124 @@ describe("WP8 BillingReconciliationCase Administration & Audited Resolution (Pos
       successBody<ReconciliationCaseDecisionResponse>(decideRes).slotReleased,
       false,
     );
-    const savedCase = await prisma.billingReconciliationCase.findUniqueOrThrow({
+    const savedCase = await reconciliationFixtures(
+      prisma,
+    ).cases.findUniqueOrThrow({
       where: { caseId: reconCase.caseId },
     });
     assert.equal(savedCase.state, RECONCILIATION_CASE_STATES.EVIDENCE_PENDING);
+  });
+
+  it("S7B keeps the AuditEvent decision replay immutable at the database boundary", async () => {
+    const { reconCase, admission } = await seedReconciliationCase();
+    const idempotencyKey = `immutable-decision-${admission.invocationId}`;
+    const res = await httpRequest(app)
+      .post(`/admin/billing/reconciliation/cases/${reconCase.caseId}/decide`)
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({
+        decision: RECONCILIATION_DECISION_ACTIONS.maintainExposure,
+        idempotencyKey,
+        auditRationale:
+          "Operator retains exposure while checking provider outcome.",
+      });
+    assert.equal(res.status, 200);
+    const where = { id: `billing-recon-decision:${idempotencyKey}` };
+    await assert.rejects(
+      prisma.auditEvent.update({
+        where,
+        data: { resourceId: "tampered-case" },
+      }),
+      /reconciliation decision.*immutable/i,
+    );
+    await assert.rejects(
+      prisma.auditEvent.delete({ where }),
+      /reconciliation decision.*immutable/i,
+    );
+  });
+
+  it("S7B stores case identity and state directly on its admission", async () => {
+    const { reconCase, admission } = await seedReconciliationCase();
+    const stored = await prisma.billableInvocationAdmission.findUniqueOrThrow({
+      where: { id: admission.id },
+    });
+    // A legacy-only case row is no longer sufficient: the invocation is the reconciliation aggregate.
+    const inline = stored as unknown as Record<string, unknown>;
+    assert.equal(inline.reconciliationCaseId, reconCase.caseId);
+    assert.equal(inline.reconciliationState, RECONCILIATION_CASE_STATES.OPEN);
+    assert.ok(inline.reconciliationData);
+  });
+
+  it("S7B persists decision replay in the existing immutable AuditEvent history", async () => {
+    const { reconCase, admission } = await seedReconciliationCase();
+    const idempotencyKey = `inline-replay-${admission.invocationId}`;
+    const payload = {
+      decision: RECONCILIATION_DECISION_ACTIONS.maintainExposure,
+      idempotencyKey,
+      auditRationale:
+        "Admin keeps unresolved exposure while checking the invocation.",
+    };
+    const first = await httpRequest(app)
+      .post(`/admin/billing/reconciliation/cases/${reconCase.caseId}/decide`)
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send(payload);
+    assert.equal(first.status, 200);
+    const audit = await prisma.auditEvent.findUnique({
+      where: { id: `billing-recon-decision:${idempotencyKey}` },
+    });
+    assert.ok(
+      audit,
+      "Decision replay must not require a separate receipt table",
+    );
+    const replay = await httpRequest(app)
+      .post(`/admin/billing/reconciliation/cases/${reconCase.caseId}/decide`)
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send(payload);
+    assert.equal(replay.status, 200);
+    assert.deepEqual(successBody(replay), successBody(first));
+  });
+
+  it("S7 manual Admin decision releases unresolved exposure without provider cryptographic artifacts", async () => {
+    const { reconCase, admission } = await seedReconciliationCase();
+    const payload: ReconciliationCaseDecisionRequest = {
+      decision: RECONCILIATION_DECISION_ACTIONS.confirmNoUsage,
+      idempotencyKey: `manual-simple-${admission.invocationId}`,
+      auditRationale:
+        "Operator checked this test invocation and chooses to close it without a customer charge.",
+    };
+    // The simplified workflow authorizes a human Admin decision, never a worker's unsigned no-usage claim.
+    const walletBefore = await prisma.billingWallet.findUniqueOrThrow({
+      where: { id: customerWalletId },
+    });
+    const ledgerBefore = await prisma.creditLedgerEntry.count();
+    const res = await httpRequest(app)
+      .post(`/admin/billing/reconciliation/cases/${reconCase.caseId}/decide`)
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send(payload);
+    assert.equal(res.status, 200);
+    assert.equal(
+      successBody<ReconciliationCaseDecisionResponse>(res).slotReleased,
+      true,
+    );
+    const updated = await prisma.billableInvocationAdmission.findUniqueOrThrow({
+      where: { id: admission.id },
+    });
+    assert.equal(updated.state, ADMISSION_STATES.CONFIRMED_NO_USAGE);
+    assert.equal(updated.maximumExposureMicrocredits, 0n);
+    const replay = await httpRequest(app)
+      .post(`/admin/billing/reconciliation/cases/${reconCase.caseId}/decide`)
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send(payload);
+    assert.equal(replay.status, 200);
+    assert.deepEqual(successBody(replay), successBody(res));
+    assert.equal(await prisma.creditLedgerEntry.count(), ledgerBefore);
+    assert.equal(
+      (
+        await prisma.billingWallet.findUniqueOrThrow({
+          where: { id: customerWalletId },
+        })
+      ).balanceMicrocredits,
+      walletBefore.balanceMicrocredits,
+    );
   });
 
   it("RECON-RED-04: Admin manual decision succeeds when PROVIDER_RECONCILIATION_AUTOMATED_RELEASE=OFF, releasing slot and recording audit event", async () => {
@@ -757,10 +843,11 @@ describe("WP8 BillingReconciliationCase Administration & Audited Resolution (Pos
       "Exposure must be zeroed out",
     );
 
-    const updatedCase =
-      await prisma.billingReconciliationCase.findUniqueOrThrow({
-        where: { caseId: reconCase.caseId },
-      });
+    const updatedCase = await reconciliationFixtures(
+      prisma,
+    ).cases.findUniqueOrThrow({
+      where: { caseId: reconCase.caseId },
+    });
     assert.equal(
       updatedCase.state,
       RECONCILIATION_CASE_STATES.CONFIRMED_NO_USAGE,
@@ -790,348 +877,44 @@ describe("WP8 BillingReconciliationCase Administration & Audited Resolution (Pos
   // =========================================================================
   // RECON-RED-05: Missing or Malformed Evidence (Bằng chứng thiếu / sai)
   // =========================================================================
-  it("RECON-RED-05a: Decision fails closed with 422 BILLING_INVALID_RECONCILIATION_EVIDENCE when provider log artifact is missing or corrupt", async () => {
-    const { reconCase, admission } = await seedReconciliationCase();
-
-    const payload: ReconciliationCaseDecisionRequest = {
-      decision: RECONCILIATION_DECISION_ACTIONS.confirmNoUsage,
-      idempotencyKey: `recon-corrupt-art-${admission.invocationId}`,
-      auditRationale: "Admin attempt with non-existent artifact",
-      providerLogArtifactId: "art-non-existent-99999",
-    };
-
-    const res = await httpRequest(app)
-      .post(`/admin/billing/reconciliation/cases/${reconCase.caseId}/decide`)
-      .set("Authorization", `Bearer ${adminToken}`)
-      .send(payload);
-
-    assert.equal(res.status, 422, "Missing artifact must fail closed with 422");
-    assert.equal(
-      problemBody(res).code,
-      BILLING_ERROR_CODES.invalidReconciliationEvidence,
-    );
-  });
-
-  it("RECON-RED-05b: Decision fails closed with 422 BILLING_INCOMPLETE_RECONCILIATION_WINDOW when coverage window is insufficient", async () => {
-    const { reconCase, admission, admittedAt } = await seedReconciliationCase();
-
-    // Coverage starts AFTER admittedAt -> incomplete coverage window!
-    const coverageStart = new Date(admittedAt.getTime() + 60_000);
-    const coverageEnd = new Date(Date.now() - 60_000);
-
-    const artifact = await seedVerifiedProviderLog({
-      artifactId: `art-window-gap-${admission.invocationId}`,
-      coverageStart,
-      coverageEnd,
-      entries: [],
-    });
-
-    const payload: ReconciliationCaseDecisionRequest = {
-      decision: RECONCILIATION_DECISION_ACTIONS.confirmNoUsage,
-      idempotencyKey: `recon-window-gap-${admission.invocationId}`,
-      auditRationale: "Admin attempt with window starting after admittedAt",
-      providerLogArtifactId: artifact.artifactId,
-    };
-
-    const res = await httpRequest(app)
-      .post(`/admin/billing/reconciliation/cases/${reconCase.caseId}/decide`)
-      .set("Authorization", `Bearer ${adminToken}`)
-      .send(payload);
-
-    assert.equal(
-      res.status,
-      422,
-      "Insufficient coverage window must fail closed with 422",
-    );
-    assert.equal(
-      problemBody(res).code,
-      BILLING_ERROR_CODES.incompleteReconciliationWindow,
-    );
-  });
-
-  it("RECON-RED-05c: Decision fails closed with 422 BILLING_INVALID_RECONCILIATION_EVIDENCE when provider log contains matching dispatched correlation ID", async () => {
-    const { reconCase, admission, correlationId, admittedAt } =
-      await seedReconciliationCase();
-
-    const coverageStart = new Date(admittedAt.getTime() - 60_000);
-    const coverageEnd = new Date(Date.now() - 60_000);
-
-    // Provider log contains the invocation's correlation ID -> dispatch actually happened!
-    const artifact = await seedVerifiedProviderLog({
-      artifactId: `art-dispatched-found-${admission.invocationId}`,
-      coverageStart,
-      coverageEnd,
-      entries: [
-        {
-          requestId: "req-actual-dispatch-01",
-          timestamp: new Date(admittedAt.getTime() + 5000).toISOString(),
-          correlationId, // Request actually dispatched!
-        },
-      ],
-    });
-
-    const payload: ReconciliationCaseDecisionRequest = {
-      decision: RECONCILIATION_DECISION_ACTIONS.confirmNoUsage,
-      idempotencyKey: `recon-dispatch-found-${admission.invocationId}`,
-      auditRationale:
-        "Attempting to claim no-usage despite dispatched log entry",
-      providerLogArtifactId: artifact.artifactId,
-    };
-
-    const res = await httpRequest(app)
-      .post(`/admin/billing/reconciliation/cases/${reconCase.caseId}/decide`)
-      .set("Authorization", `Bearer ${adminToken}`)
-      .send(payload);
-
-    assert.equal(
-      res.status,
-      422,
-      "Dispatched log record must fail closed with 422",
-    );
-    assert.equal(
-      problemBody(res).code,
-      BILLING_ERROR_CODES.invalidReconciliationEvidence,
-    );
-  });
-
-  it("RECON-RED-05d: Decision fails closed with 422 BILLING_INVALID_RECONCILIATION_EVIDENCE when artifact has verified=true but hash mismatch", async () => {
-    const { reconCase, admission, admittedAt } = await seedReconciliationCase();
-    const coverageStart = new Date(admittedAt.getTime() - 60_000);
-    const coverageEnd = new Date(Date.now() - 60_000);
-
-    // Create an artifact where rawContent produces a different SHA256 than stored sha256
-    const artifact = await prisma.providerLogArtifact.create({
-      data: {
-        artifactId: `art-tampered-hash-${admission.invocationId}`,
-        provider: "anthropic",
-        source: "PROVIDER_EXPORT_VERIFIED",
-        signingKeyId: anthropicKeypair.keyId,
-        providerSignature: "dummy-sig",
-        sha256:
-          "0000000000000000000000000000000000000000000000000000000000000000",
-        coverageStart,
-        coverageEnd,
-        finalizedWatermark: coverageEnd,
-        rawContent: JSON.stringify([]),
-        verified: true, // Marked verified in DB, but content hash differs!
-        ingestedBy: "system-test",
-      },
-    });
-
-    const res = await httpRequest(app)
-      .post(`/admin/billing/reconciliation/cases/${reconCase.caseId}/decide`)
-      .set("Authorization", `Bearer ${adminToken}`)
-      .send({
-        decision: RECONCILIATION_DECISION_ACTIONS.confirmNoUsage,
-        idempotencyKey: `idem-tampered-hash-${admission.invocationId}`,
-        auditRationale: "Attempting decision with tampered content hash",
-        providerLogArtifactId: artifact.artifactId,
+  it.each([undefined, "missing-artifact", "unverified-artifact"])(
+    "S7 manual closure does not require or claim verification of provider artifact %s",
+    async (providerLogArtifactId) => {
+      const { reconCase, admission } = await seedReconciliationCase();
+      // These replace the superseded signature/hash/window checks for the manual Admin route only.
+      // Worker self-certification and active/settled invocation guards remain independently covered.
+      const res = await httpRequest(app)
+        .post(`/admin/billing/reconciliation/cases/${reconCase.caseId}/decide`)
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({
+          decision: RECONCILIATION_DECISION_ACTIONS.confirmNoUsage,
+          idempotencyKey: `manual-artifact-optional-${admission.invocationId}`,
+          auditRationale:
+            "Admin chooses to close this unresolved test invocation without charging a customer.",
+          ...(providerLogArtifactId ? { providerLogArtifactId } : {}),
+        });
+      assert.equal(res.status, 200);
+      assert.equal(
+        successBody<ReconciliationCaseDecisionResponse>(res).slotReleased,
+        true,
+      );
+      const saved = await reconciliationFixtures(
+        prisma,
+      ).cases.findUniqueOrThrow({
+        where: { caseId: reconCase.caseId },
       });
+      assert.equal(saved.providerLogArtifactId, null);
+      assert.equal(
+        (
+          await prisma.billableInvocationAdmission.findUniqueOrThrow({
+            where: { id: admission.id },
+          })
+        ).maximumExposureMicrocredits,
+        0n,
+      );
+    },
+  );
 
-    assert.equal(
-      res.status,
-      422,
-      "Tampered artifact hash must fail closed with 422",
-    );
-    assert.equal(
-      problemBody(res).code,
-      BILLING_ERROR_CODES.invalidReconciliationEvidence,
-    );
-  });
-
-  it("RECON-RED-05e: Decision fails closed with 422 BILLING_INVALID_RECONCILIATION_EVIDENCE when artifact provider does not match case/admission provider", async () => {
-    const { reconCase, admission, admittedAt } = await seedReconciliationCase();
-    const coverageStart = new Date(admittedAt.getTime() - 60_000);
-    const coverageEnd = new Date(Date.now() - 60_000);
-
-    // Provider is openai, but case provider is anthropic!
-    const rawContent = JSON.stringify([]);
-    const sha256 = crypto.createHash("sha256").update(rawContent).digest("hex");
-    const artifact = await prisma.providerLogArtifact.create({
-      data: {
-        artifactId: `art-provider-mismatch-${admission.invocationId}`,
-        provider: "openai", // Case expects anthropic!
-        source: "PROVIDER_EXPORT_VERIFIED",
-        providerSignature: "dummy-sig",
-        sha256,
-        coverageStart,
-        coverageEnd,
-        finalizedWatermark: coverageEnd,
-        rawContent,
-        verified: true,
-        ingestedBy: "system-test",
-      },
-    });
-
-    const res = await httpRequest(app)
-      .post(`/admin/billing/reconciliation/cases/${reconCase.caseId}/decide`)
-      .set("Authorization", `Bearer ${adminToken}`)
-      .send({
-        decision: RECONCILIATION_DECISION_ACTIONS.confirmNoUsage,
-        idempotencyKey: `idem-provider-mismatch-${admission.invocationId}`,
-        auditRationale: "Attempting decision with mismatched provider artifact",
-        providerLogArtifactId: artifact.artifactId,
-      });
-
-    assert.equal(
-      res.status,
-      422,
-      "Mismatched provider artifact must fail closed with 422",
-    );
-    assert.equal(
-      problemBody(res).code,
-      BILLING_ERROR_CODES.invalidReconciliationEvidence,
-    );
-  });
-
-  it("RECON-RED-05f: Decision fails closed with 422 BILLING_INCOMPLETE_RECONCILIATION_WINDOW when watermark is missing or unfinalized", async () => {
-    const { reconCase, admission, admittedAt } = await seedReconciliationCase();
-    const coverageStart = new Date(admittedAt.getTime() - 60_000);
-    const coverageEnd = new Date(Date.now() - 60_000);
-
-    // Watermark is null (unfinalized export)
-    const rawContent = JSON.stringify([]);
-    const sha256 = crypto.createHash("sha256").update(rawContent).digest("hex");
-    const artifact = await prisma.providerLogArtifact.create({
-      data: {
-        artifactId: `art-missing-watermark-${admission.invocationId}`,
-        provider: "anthropic",
-        source: "PROVIDER_EXPORT_VERIFIED",
-        providerSignature: "dummy-sig",
-        sha256,
-        coverageStart,
-        coverageEnd,
-        finalizedWatermark: null, // Missing watermark!
-        rawContent,
-        verified: true,
-        ingestedBy: "system-test",
-      },
-    });
-
-    const res = await httpRequest(app)
-      .post(`/admin/billing/reconciliation/cases/${reconCase.caseId}/decide`)
-      .set("Authorization", `Bearer ${adminToken}`)
-      .send({
-        decision: RECONCILIATION_DECISION_ACTIONS.confirmNoUsage,
-        idempotencyKey: `idem-missing-watermark-${admission.invocationId}`,
-        auditRationale: "Attempting decision with unwatermarked artifact",
-        providerLogArtifactId: artifact.artifactId,
-      });
-
-    assert.equal(
-      res.status,
-      422,
-      "Missing watermark must fail closed with 422",
-    );
-    assert.equal(
-      problemBody(res).code,
-      BILLING_ERROR_CODES.incompleteReconciliationWindow,
-    );
-  });
-
-  it("RECON-RED-05g: Decision fails closed with 422 BILLING_INVALID_RECONCILIATION_EVIDENCE when artifact has valid hash and verified=true but forged providerSignature", async () => {
-    const { reconCase, admission, admittedAt } = await seedReconciliationCase();
-    const coverageStart = new Date(admittedAt.getTime() - 60_000);
-    const coverageEnd = new Date(Date.now() - 60_000);
-
-    // Artifact has perfectly valid rawContent & sha256, verified=true in PostgreSQL, but forged providerSignature
-    const rawContent = JSON.stringify([]);
-    const sha256 = crypto.createHash("sha256").update(rawContent).digest("hex");
-    const artifact = await prisma.providerLogArtifact.create({
-      data: {
-        artifactId: `art-forged-signature-${admission.invocationId}`,
-        provider: "anthropic",
-        source: "PROVIDER_EXPORT_VERIFIED",
-        signingKeyId: anthropicKeypair.keyId,
-        providerSignature: "dummy-forged-signature-base64", // Forged signature!
-        sha256, // Valid hash!
-        coverageStart,
-        coverageEnd,
-        finalizedWatermark: coverageEnd,
-        rawContent,
-        verified: true, // Marked verified=true in DB, but signature is forged!
-        ingestedBy: "system-test",
-      },
-    });
-
-    const res = await httpRequest(app)
-      .post(`/admin/billing/reconciliation/cases/${reconCase.caseId}/decide`)
-      .set("Authorization", `Bearer ${adminToken}`)
-      .send({
-        decision: RECONCILIATION_DECISION_ACTIONS.confirmNoUsage,
-        idempotencyKey: `idem-forged-signature-${admission.invocationId}`,
-        auditRationale: "Attempting decision with forged provider signature",
-        providerLogArtifactId: artifact.artifactId,
-      });
-
-    assert.equal(
-      res.status,
-      422,
-      "Forged provider signature must fail closed with 422",
-    );
-    assert.equal(
-      problemBody(res).code,
-      BILLING_ERROR_CODES.invalidReconciliationEvidence,
-    );
-  });
-
-  it("RECON-RED-05h: Decision fails closed with 422 BILLING_INCOMPLETE_RECONCILIATION_WINDOW when admission was consumed and coverageEnd is before consumedAt + 300s", async () => {
-    const now = Date.now();
-    // Backdate admission: admitted 15m ago, expired 10m ago, consumed 9m ago
-    // consumedAt + 300s = 9m ago + 5m = 4m ago
-    const admittedAt = new Date(now - 900_000);
-    const expiresAt = new Date(now - 600_000);
-    const consumedAt = new Date(now - 540_000); // 9m ago
-    // Required minimum coverageEnd = max(expiresAt, consumedAt + 300s) = now - 240_000 (4m ago)
-
-    const { reconCase, admission } = await seedReconciliationCase();
-    await prisma.billableInvocationAdmission.update({
-      where: { id: admission.id },
-      data: {
-        admittedAt,
-        expiresAt,
-        consumedAt,
-      },
-    });
-
-    // Provide an artifact whose coverage ends at now - 400_000 (6.6m ago).
-    // Note: now - 400_000 is AFTER expiresAt (now - 600_000), but BEFORE consumedAt + 300s (now - 240_000)!
-    const coverageStart = new Date(admittedAt.getTime() - 60_000);
-    const coverageEnd = new Date(now - 400_000);
-
-    const artifact = await seedVerifiedProviderLog({
-      artifactId: `art-consumed-timeout-gap-${admission.invocationId}`,
-      coverageStart,
-      coverageEnd,
-      finalizedWatermark: coverageEnd,
-      entries: [],
-    });
-
-    const res = await httpRequest(app)
-      .post(`/admin/billing/reconciliation/cases/${reconCase.caseId}/decide`)
-      .set("Authorization", `Bearer ${adminToken}`)
-      .send({
-        decision: RECONCILIATION_DECISION_ACTIONS.confirmNoUsage,
-        idempotencyKey: `idem-consumed-gap-${admission.invocationId}`,
-        auditRationale:
-          "Attempting decision with log ending before consumedAt + 300s",
-        providerLogArtifactId: artifact.artifactId,
-      });
-
-    assert.equal(
-      res.status,
-      422,
-      "Coverage window ending before consumedAt + 300s must fail closed with 422",
-    );
-    assert.equal(
-      problemBody(res).code,
-      BILLING_ERROR_CODES.incompleteReconciliationWindow,
-    );
-  });
-
-  // =========================================================================
-  // RECON-RED-06: Holding vs Releasing Slot
-  // =========================================================================
   it("RECON-RED-06: Holding vs releasing slot: CONFIRM_NO_USAGE releases slot, FLAG_INTEGRITY_REVIEW retains exposure", async () => {
     // Scenario A: CONFIRM_NO_USAGE releases slot
     const caseA = await seedReconciliationCase({
@@ -1202,10 +985,11 @@ describe("WP8 BillingReconciliationCase Administration & Audited Resolution (Pos
       4_000_000n,
       "FLAG_INTEGRITY_REVIEW must strictly retain maximum exposure",
     );
-    const caseBUpdated =
-      await prisma.billingReconciliationCase.findUniqueOrThrow({
-        where: { caseId: caseB.reconCase.caseId },
-      });
+    const caseBUpdated = await reconciliationFixtures(
+      prisma,
+    ).cases.findUniqueOrThrow({
+      where: { caseId: caseB.reconCase.caseId },
+    });
     assert.equal(
       caseBUpdated.state,
       RECONCILIATION_CASE_STATES.INTEGRITY_REVIEW,
@@ -1284,12 +1068,10 @@ describe("WP8 BillingReconciliationCase Administration & Audited Resolution (Pos
       problemBody(conflict).code,
       BILLING_ERROR_CODES.reconciliationAlreadyResolved,
     );
-    const receipts = await prisma.billingReconciliationDecisionReceipt.findMany(
-      {
-        where: { caseId: reconCase.caseId },
-        select: { idempotencyKey: true },
-      },
-    );
+    const receipts = await reconciliationFixtures(prisma).decisions.findMany({
+      where: { caseId: reconCase.caseId },
+      select: { idempotencyKey: true },
+    });
     assert.deepEqual(receipts, [{ idempotencyKey: winningKey }]);
   });
 
@@ -1440,10 +1222,11 @@ describe("WP8 BillingReconciliationCase Administration & Audited Resolution (Pos
     );
 
     // Conflicting evidence appended to INTEGRITY_REVIEW, wallet remains untouched
-    const updatedCase =
-      await prisma.billingReconciliationCase.findUniqueOrThrow({
-        where: { caseId: reconCase.caseId },
-      });
+    const updatedCase = await reconciliationFixtures(
+      prisma,
+    ).cases.findUniqueOrThrow({
+      where: { caseId: reconCase.caseId },
+    });
     assert.equal(
       updatedCase.state,
       RECONCILIATION_CASE_STATES.INTEGRITY_REVIEW,
@@ -1551,7 +1334,7 @@ describe("WP8 BillingReconciliationCase Administration & Audited Resolution (Pos
       },
     });
 
-    const reconCase = await prisma.billingReconciliationCase.create({
+    const reconCase = await reconciliationFixtures(prisma).cases.create({
       data: {
         caseId,
         invocationId,

@@ -227,12 +227,12 @@ export class BillingCutoverService {
   /**
    * Business purpose: Execute the official cutover transition for a verified wallet from legacy
    *   accounting unit (`accountingUnitVersion = 1`) to microcredit authority (`accountingUnitVersion = 2`)
-   *   while fencing against active reservations and concurrent writes.
+   *   while fencing against residual holds from incomplete migration and concurrent writes.
    *
    * Business rules:
-   * - Must execute wallet read, pending reservation check, reconciliation audit, and CAS update
+   * - Must execute wallet read, residual held-balance check, reconciliation audit, and CAS update
    *   inside the same per-user transaction and advisory lock boundary (`runInWalletTransaction`).
-   * - Rejects cutover if `wallet.reservedCredits !== 0n` or any `RESERVED` reservation row exists;
+   * - Rejects cutover if `wallet.reservedCredits !== 0n`;
    *   never zeros `reservedCredits` to bypass an active hold.
    * - Must pass per-wallet reconciliation with status `MATCH` before cutover can proceed.
    * - Uses optimistic concurrency control (`expectedVersion`) to fence against stale callers.
@@ -240,8 +240,8 @@ export class BillingCutoverService {
    * Execution flow:
    * 1. Look up the target wallet to resolve its owning `userId` for per-user locking.
    * 2. Enter `runInWalletTransaction(initialWallet.userId, ...)` to acquire the serialized user lock.
-   * 3. Re-read wallet, pending `RESERVED` reservations, and ledger entries inside the lock.
-   * 4. Reject with `BillingDomainError` if any reserved credits or pending reservations exist, or if
+   * 3. Re-read wallet, ledger entries and any residual held balance inside the lock.
+   * 4. Reject with `BillingDomainError` if any reserved credits or residual held balance exists, or if
    *    reconciliation status is not `MATCH`.
    * 5. Atomically CAS `accountingUnitVersion` to `2` while preserving `wallet.reservedCredits`.
    *
@@ -260,11 +260,9 @@ export class BillingCutoverService {
     walletId: string;
     accountingUnitVersion: number;
   }> {
-    // Why: Checking reservations or reconciliation outside a user lock lets a concurrent reservation
-    // slip in before cutover CAS, and hardcoding reservedCredits=0n silently destroys held balances.
-    // How: Resolve userId, then re-read wallet + pending RESERVED rows + ledger inside runInWalletTransaction
-    // before running evaluateReconciliation and compareAndSetProjection.
-    // Invariants: reservedCredits is never zeroed during cutover; no concurrent reservation can interleave.
+    // Why: Retirement drains holds once; cutover must reject a leftover marker instead of clearing it.
+    // How: Read the wallet and ledger under the same user lock before the version CAS.
+    // Invariants: No allocation-table read remains, and residual holds never silently disappear.
     const initialWallet = await this.findWalletById(walletId);
     if (!initialWallet) {
       throw new BillingDomainError("Wallet does not exist");
@@ -278,11 +276,10 @@ export class BillingCutoverService {
           throw new BillingDomainError("Wallet does not exist");
         }
 
-        const pendingReservations =
-          await txRepos.reservation.listReservedForWallet(walletId);
-        if (wallet.reservedCredits !== 0n || pendingReservations.length > 0) {
+        // Residual holds mean prerequisite reservation retirement is incomplete.
+        if (wallet.reservedCredits !== 0n) {
           throw new BillingDomainError(
-            "Cannot cutover wallet while reserved credits or pending reservations exist; release reservations first.",
+            "Cannot cutover wallet while reserved credits or residual held balance exists; release reservations first.",
           );
         }
 
@@ -331,7 +328,7 @@ export class BillingCutoverService {
    *
    * Business rules:
    * - Executes inside the per-user transaction and advisory lock boundary (`runInWalletTransaction`).
-   * - Rejects rollback if `wallet.reservedCredits !== 0n` or any pending `RESERVED` reservation exists.
+   * - Rejects rollback if `wallet.reservedCredits !== 0n`.
    * - Rejects rollback if `balanceMicrocredits < 0n` or `balanceMicrocredits % 1_000_000n !== 0n`.
    * - Rejects rollback if any ledger entry is unmigrated (`deltaMicrocredits == null`), represents
    *   microcredit-only activity (`MODEL_USAGE_DEBIT`, `COMPENSATION`, `GOODWILL_CREDIT`,
@@ -344,14 +341,14 @@ export class BillingCutoverService {
    *
    * Execution flow:
    * 1. Look up the target wallet to resolve its owning `userId` for per-user locking.
-   * 2. Inside `runInWalletTransaction`, re-read wallet, ledger entries, and pending reservations.
-   * 3. Validate absence of reservations, whole-credit non-negative microcredit balance, and absence
+   * 2. Inside `runInWalletTransaction`, re-read wallet, ledger entries, and residual held balances.
+   * 3. Validate absence of residual holds, whole-credit non-negative microcredit balance, and absence
    *    of unmigrated or microcredit-only ledger entries while summing both legacy and microcredit deltas.
    * 4. Verify exact three-way parity between `availableCredits`, `sum(deltaCredits)`, and `balanceMicrocredits`.
    * 5. Atomically CAS `accountingUnitVersion` to `1` preserving existing balance columns intact.
    *
    * Failure cases:
-   * - Throws `BillingDomainError` if wallet is missing, has reservations, fractional/negative
+   * - Throws `BillingDomainError` if wallet is missing, has residual holds, fractional/negative
    *   microcredits, any microcredit-only ledger entry, unmigrated entries, or legacy/microcredit drift.
    * - Throws `BillingConcurrencyError` if wallet version changed concurrently.
    *
@@ -384,14 +381,11 @@ export class BillingCutoverService {
           throw new BillingDomainError("Wallet does not exist");
         }
 
-        const [entries, pendingReservations] = await Promise.all([
-          txRepos.ledger.listForWallet(walletId),
-          txRepos.reservation.listReservedForWallet(walletId),
-        ]);
-
-        if (wallet.reservedCredits !== 0n || pendingReservations.length > 0) {
+        // Old allocation rows have already been reconciled by the migration.
+        const entries = await txRepos.ledger.listForWallet(walletId);
+        if (wallet.reservedCredits !== 0n) {
           throw new BillingDomainError(
-            "Cannot rollback wallet while reserved credits or pending reservations exist.",
+            "Cannot rollback wallet while reserved credits or residual held balance exists.",
           );
         }
 
@@ -582,13 +576,13 @@ export class BillingCutoverService {
    * Business rules:
    * - Delegates to `this.transactions.runForUser(userId, ...)` so NestJS DI and test harnesses
    *   enforce the canonical per-user lock boundary.
-   * - If `txRepos` omits `wallet`/`ledger`/`reservation` (for example in standalone CLI tooling
+   * - If `txRepos` omits `wallet`/`ledger` (for example in standalone CLI tooling
    *   wired with a no-op transaction port) and `this.prisma` is available, opens an explicit
    *   `this.prisma.$transaction` with `pg_advisory_xact_lock(hashtext(userId))`.
    *
    * Execution flow:
    * 1. Invoke `this.transactions.runForUser(userId, ...)`.
-   * 2. Use `txRepos` directly when `wallet`, `ledger`, and `reservation` ports are present.
+   * 2. Use `txRepos` directly when `wallet` and `ledger` ports are present.
    * 3. Otherwise fall back to `PrismaBillingTransaction.runForUser(userId, operation)` over `this.prisma`.
    *
    * Failure cases:
@@ -600,19 +594,16 @@ export class BillingCutoverService {
   private async runInWalletTransaction<T>(
     userId: string,
     operation: (
-      repos: Pick<
-        BillingTransactionRepositories,
-        "wallet" | "ledger" | "reservation"
-      >,
+      repos: Pick<BillingTransactionRepositories, "wallet" | "ledger">,
     ) => Promise<T>,
   ): Promise<T> {
-    // Why: Cutover and rollback must serialize with concurrent billing mutations (reservations,
-    // top-ups, settlements) using the same per-user pg_advisory_xact_lock(hashtext(userId)) boundary.
+    // Why: Cutover and rollback still serialize with top-ups and settlement;
+    // the retired allocation repository is no longer needed to acquire that lock.
     // How: Prefer BillingTransactionPort.runForUser when full repositories are provided; fall back to
     // PrismaBillingTransaction.runForUser when invoked with a minimal transaction stub + PrismaService.
     // Invariants: Never runs cutover/rollback validation and CAS outside a user-locked transaction.
     return this.transactions.runForUser(userId, async (txRepos) => {
-      if (txRepos?.wallet && txRepos?.ledger && txRepos?.reservation) {
+      if (txRepos?.wallet && txRepos?.ledger) {
         return operation(txRepos);
       }
 

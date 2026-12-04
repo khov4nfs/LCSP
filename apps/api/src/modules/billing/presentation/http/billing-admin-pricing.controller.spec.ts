@@ -53,8 +53,11 @@ describe("BillingAdminPricingController", () => {
       data: { debitMode: MODEL_USAGE_DEBIT_MODES.OFF },
     });
 
-    const createRes = await controller.createDraft(
+    const createRes = await controller.createSnapshot(
       {
+        idempotencyKey: "direct-controller",
+        auditReason: "Test direct price",
+        effectiveFrom: "2026-12-03T00:00:00Z",
         scope: MODEL_PRICING_SCOPES.globalDefault,
         inputMicrocreditsPerMillion: "1000000",
         outputMicrocreditsPerMillion: "2000000",

@@ -25,6 +25,13 @@ type PricingAssignmentStatusBadgeProps = {
   className?: string;
 };
 
+/**
+ * Business purpose: Distinguish current, scheduled and superseded price intervals during inspection.
+ * Business rules: Display the supplied canonical assignment status without inferring financial state.
+ * Execution flow: 1. Resolve the label. 2. Select the corresponding text and icon treatment.
+ * Failure cases: An unsupported typed status is not synthesized or used to change assignment authority.
+ * Side effects: Read-only presentation.
+ */
 export function PricingAssignmentStatusBadge({
   status,
   className,
@@ -32,11 +39,12 @@ export function PricingAssignmentStatusBadge({
   const label = resolveAppMessage(PRICING_ASSIGNMENT_STATUS_LABEL_KEYS[status]);
 
   if (status === PRICING_ASSIGNMENT_STATUSES.active) {
+    // Theme ink preserves small-label contrast in both themes; the text and check mark still convey the active state.
     return (
       <Badge
         variant="outline"
         className={cn(
-          "rounded-sm border-admin-status-active-border bg-admin-status-active-surface text-admin-status-active-foreground",
+          "rounded-sm border-admin-status-active-border bg-admin-status-active-surface text-foreground",
           className,
         )}
       >

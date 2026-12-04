@@ -283,22 +283,37 @@ export function createConfigValidationSchema(workspaceRoot = process.cwd()) {
       .default(60_000),
     LCSP_ARTIFACT_STORAGE_PATH: Joi.string().trim().allow("").default(""),
     LCSP_SNAPSHOT_ARCHIVE_CACHE_DIR: Joi.string().trim().allow("").default(""),
-    // Why: WP8 Phase A/A2 keeps live model-usage debiting gated OFF by default while allowing
-    // SHADOW calculations and failing closed if ON is configured prematurely.
-    // How: Trim and empty-default MODEL_USAGE_DEBIT to OFF; allow only OFF or SHADOW.
-    // Invariants: Production cannot boot with MODEL_USAGE_DEBIT=ON in Phase A/A2.
+    // Local debit trials require ON; the object validator below also checks the
+    // exact environment/database pair: development lcsp_local or the authorized production lcsp_prod deployment.
     MODEL_USAGE_DEBIT: Joi.string()
       .trim()
       .empty("")
-      .valid(MODEL_USAGE_DEBIT_MODES.OFF, MODEL_USAGE_DEBIT_MODES.SHADOW)
+      .valid(
+        MODEL_USAGE_DEBIT_MODES.OFF,
+        MODEL_USAGE_DEBIT_MODES.SHADOW,
+        MODEL_USAGE_DEBIT_MODES.ON,
+      )
       .default(MODEL_USAGE_DEBIT_MODES.OFF)
       .messages({
-        "any.only":
-          '"MODEL_USAGE_DEBIT" must be OFF or SHADOW (ON is blocked until WP8 enablement gates are closed)',
+        "any.only": '"MODEL_USAGE_DEBIT" must be OFF, SHADOW or ON',
       }),
   })
     .unknown(true)
     .custom((env: Record<string, unknown>, helpers) => {
+      // Apply the same target fence for schema and direct config() consumers.
+      if (env.MODEL_USAGE_DEBIT === MODEL_USAGE_DEBIT_MODES.ON) {
+        try {
+          assertLocalModelUsageDebitTarget(
+            String(env.NODE_ENV),
+            String(env.DATABASE_URL),
+          );
+        } catch {
+          return helpers.message({
+            custom:
+              '"MODEL_USAGE_DEBIT=ON" requires 127.0.0.1:5432 with development/lcsp_local or production/lcsp_prod',
+          });
+        }
+      }
       const activeVersion = env.GITHUB_CLI_CREDENTIAL_KEK_ACTIVE_VERSION;
       const encodedKeyring = env.GITHUB_CLI_CREDENTIAL_KEK_KEYRING;
       if (typeof activeVersion !== "string" || activeVersion.length === 0) {
@@ -468,12 +483,54 @@ function parseBoolean(
 }
 
 /**
- * Parses WP8 MODEL_USAGE_DEBIT rollout mode and fails closed on ON or invalid strings.
- *
- * Why: Direct config() callers (including unit tests and non-Joi harnesses) must enforce
- * the same Phase A/A2 MODEL_USAGE_DEBIT = OFF gate as Joi schema validation.
- * How: Trims input, defaults unset/blank values to OFF, accepts OFF or SHADOW, and throws on ON/unknown values.
- * Invariants: Never returns MODEL_USAGE_DEBIT_MODES.ON in Phase A/A2.
+ * Business purpose: Permit explicit debit on the authorized local test and server production databases.
+ * Business rules:
+ * - ON requires PostgreSQL on IPv4 loopback port 5432, paired as development/lcsp_local or production/lcsp_prod.
+ * Execution flow: 1. Parse the target. 2. Match the environment and database pair. 3. Reject all other targets.
+ * Failure cases:
+ * - Throws a sanitized error for malformed URLs, remote hosts, other ports or unapproved environment/database pairs.
+ * Side effects:
+ * - Pure validation; opens no connection and changes no configuration.
+ */
+export function assertLocalModelUsageDebitTarget(
+  nodeEnv: string,
+  databaseUrl: string,
+): void {
+  // Never attach raw datasource URLs to validation errors: they contain credentials.
+  let target: URL;
+  try {
+    target = new URL(databaseUrl);
+  } catch {
+    throw new Error(
+      "MODEL_USAGE_DEBIT=ON requires a valid authorized datasource",
+    );
+  }
+  // Production opt-in is scoped to the user's named server database, not a blanket relaxation for arbitrary deployments.
+  // Both startup and runtime reuse this exact fence; explicit ON does not grant permission to any remote or differently named DB.
+  const permittedPair =
+    (nodeEnv === NODE_ENVS.development && target.pathname === "/lcsp_local") ||
+    (nodeEnv === NODE_ENVS.production && target.pathname === "/lcsp_prod");
+  if (
+    !permittedPair ||
+    !["postgres:", "postgresql:"].includes(target.protocol) ||
+    target.hostname !== "127.0.0.1" ||
+    target.port !== "5432"
+  ) {
+    throw new Error(
+      "MODEL_USAGE_DEBIT=ON requires 127.0.0.1:5432 with development/lcsp_local or production/lcsp_prod",
+    );
+  }
+}
+
+/**
+ * Business purpose: Resolve the requested debit posture for application startup.
+ * Business rules:
+ * - Default to OFF; explicit ON is restricted to the authorized environment/database pair.
+ * Execution flow: 1. Trim the value. 2. Validate ON target. 3. Return a canonical mode.
+ * Failure cases:
+ * - Rejects unknown modes and unauthorized ON targets before startup.
+ * Side effects:
+ * - Reads process configuration only; performs no wallet operations.
  */
 function parseModelUsageDebitMode(
   value: string | undefined,
@@ -482,6 +539,14 @@ function parseModelUsageDebitMode(
     return MODEL_USAGE_DEBIT_MODES.OFF;
   }
   const trimmed = value.trim();
+  if (trimmed === MODEL_USAGE_DEBIT_MODES.ON) {
+    // Direct config() consumers must obey the same fence as Joi boot validation.
+    assertLocalModelUsageDebitTarget(
+      process.env.NODE_ENV ?? "",
+      process.env.DATABASE_URL ?? "",
+    );
+    return MODEL_USAGE_DEBIT_MODES.ON;
+  }
   if (trimmed.length === 0) {
     return MODEL_USAGE_DEBIT_MODES.OFF;
   }
@@ -491,9 +556,7 @@ function parseModelUsageDebitMode(
   ) {
     return trimmed;
   }
-  throw new Error(
-    '"MODEL_USAGE_DEBIT" must be OFF or SHADOW (ON is blocked until WP8 enablement gates are closed)',
-  );
+  throw new Error('"MODEL_USAGE_DEBIT" must be OFF, SHADOW or ON');
 }
 
 /**

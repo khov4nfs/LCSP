@@ -78,10 +78,10 @@ test.describe("Admin Model Pricing read-only workbench (WP8 Phase B2)", () => {
 
     // Posture banner: MODEL_USAGE_DEBIT=OFF + Read-only notice + DB UTC clock
     const debitBadge = page.getByTestId("pricing-debit-mode-badge");
-    await expect(debitBadge).toContainText("MODEL_USAGE_DEBIT=OFF");
-    await expect(pricingPage).toContainText("Read-only");
-    await expect(page.getByTestId("pricing-db-utc-now")).toContainText(
-      "2026-11-26T00:00:00.000Z",
+    await expect(debitBadge).toContainText(/MODEL_USAGE_DEBIT\s+OFF/);
+    await expect(pricingPage).toContainText("Immutable price history");
+    await expect(page.getByTestId("pricing-db-utc-now").locator("time")).toHaveAttribute(
+      "datetime", "2026-11-26T00:00:00.000Z",
     );
 
     // Coverage precedence table: EXACT_MODEL -> PROVIDER_DEFAULT -> GLOBAL_DEFAULT -> Coverage gap
@@ -98,6 +98,8 @@ test.describe("Admin Model Pricing read-only workbench (WP8 Phase B2)", () => {
     await expect(coverageRows.nth(3)).toContainText("Coverage gap");
     await expect(coverageRows.nth(3)).toContainText("gpt-4o-mini");
 
+    // Each dataset is now selected explicitly; hidden tab panels are not missing data.
+    await page.getByRole("tab", { name: "Effective periods", exact: true }).click();
     // Versioned assignments (ACTIVE, SCHEDULED, SUPERSEDED)
     const assignmentsTable = page.getByTestId(
       "admin-pricing-assignments-table",
@@ -109,43 +111,12 @@ test.describe("Admin Model Pricing read-only workbench (WP8 Phase B2)", () => {
 
     // Drafts (non-authoritative) & immutable snapshots & allowlist
     const draftsTable = page.getByTestId("admin-pricing-drafts-table");
-    await expect(draftsTable).toBeVisible();
-    await expect(draftsTable).toContainText("Non-authoritative");
+    // Legacy draft payloads must not restore the retired UI surface.
+    await expect(draftsTable).toHaveCount(0);
+    await page.getByRole("tab", { name: "Price history", exact: true }).click();
     const snapshotsTable = page.getByTestId("admin-pricing-snapshots-table");
     await expect(snapshotsTable).toBeVisible();
     await expect(snapshotsTable).toContainText("Immutable");
-    await expect(
-      page.getByTestId("admin-pricing-allowlist-table"),
-    ).toBeVisible();
-
-    // Strictly read-only: zero mutation buttons inside the pricing page
-    const controlLabels = await pricingPage
-      .locator("button, a")
-      .allTextContents();
-    for (const label of controlLabels) {
-      expect(label.trim()).not.toMatch(
-        /^(create|new tariff|edit|publish|supersede|delete|save|remove)$/i,
-      );
-    }
-
-    // Inspect Draft Dialog (operationalAssumptions + copy ID announcement + Escape)
-    await draftsTable
-      .locator('button[data-pricing-inspect="DRAFT"]')
-      .first()
-      .click();
-    const draftDialog = page.getByRole("dialog");
-    await expect(draftDialog).toBeVisible();
-    await expect(draftDialog).toContainText("Non-authoritative");
-    await expect(draftDialog).toContainText(
-      "Anthropic / OpenAI Official Reference Sheet",
-    );
-    await draftDialog.getByRole("button", { name: "Copy ID" }).click();
-    await expect(pricingPage.locator('[aria-live="polite"]')).toContainText(
-      "draft_pricing_openai_mini",
-    );
-    await page.keyboard.press("Escape");
-    await expect(draftDialog).toHaveCount(0);
-
     // Inspect Immutable Snapshot Dialog + Escape
     await snapshotsTable
       .locator('button[data-pricing-inspect="SNAPSHOT"]')
@@ -157,6 +128,10 @@ test.describe("Admin Model Pricing read-only workbench (WP8 Phase B2)", () => {
     await page.keyboard.press("Escape");
     await expect(snapshotDialog).toHaveCount(0);
 
+    await page.getByRole("tab", { name: "Models", exact: true }).click();
+    await expect(page.getByTestId("admin-pricing-allowlist-table")).toBeVisible();
+    await page.getByRole("tab", { name: "Current prices", exact: true }).click();
+    await page.getByTestId("pricing-toggle-filters").click();
     // Filter to scope=PROVIDER_DEFAULT + Apply -> 200 & scoped row
     const filterForm = page.getByTestId("admin-pricing-filters-form");
     const scopedFilterResponse = page.waitForResponse(
@@ -214,8 +189,9 @@ test.describe("Admin Model Pricing read-only workbench (WP8 Phase B2)", () => {
     await page.goto("/admin/pricing");
     await expect(page.getByTestId("admin-pricing-page")).toBeVisible();
     await expect(
-      page.getByTestId("admin-pricing-coverage-table"),
+      page.getByTestId("pricing-mobile-models"),
     ).toBeVisible();
+    await expect(page.getByTestId("pricing-mobile-models").locator("article")).toHaveCount(4);
 
     const mobileOverflow = await page.evaluate(() => ({
       scrollWidth: document.documentElement.scrollWidth,
@@ -228,7 +204,14 @@ test.describe("Admin Model Pricing read-only workbench (WP8 Phase B2)", () => {
     const scrollRegions = page.locator(
       '[data-testid="admin-pricing-page"] [role="region"][tabindex="0"]',
     );
-    expect(await scrollRegions.count()).toBeGreaterThanOrEqual(5);
+    // Non-coverage tabs retain focusable table regions; coverage uses mobile cards.
+    for (const name of ["Effective periods", "Price history", "Models"]) {
+      await page.getByRole("tab", { name, exact: true }).click();
+      const visibleRegion = scrollRegions.filter({ visible: true });
+      await expect(visibleRegion).toHaveCount(1);
+      await visibleRegion.focus();
+      await expect(visibleRegion).toBeFocused();
+    }
 
     await page.setViewportSize({ width: 320, height: 640 });
     const reflowOverflow = await page.evaluate(() => ({

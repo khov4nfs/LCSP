@@ -17,7 +17,6 @@ export const CUSTOMER_USAGE_FILTER_FIELDS = [
 ] as const;
 export const CUSTOMER_USAGE_SUMMARY_FIELDS = [
   "calls",
-  "successfulResponses",
   "failedAttempts",
   "unresolvedAttempts",
 ] as const;

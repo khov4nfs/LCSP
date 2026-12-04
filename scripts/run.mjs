@@ -200,6 +200,8 @@ const targets = {
     oneshot: true,
   },
   api: {
+    // Only NestJS is allowed to receive the AI credential encryption master.
+    keepAiEncryptionKey: true,
     cwd: repoRoot,
     cmd: "pnpm",
     args: ["--dir", "apps/api", "start:dev"],
@@ -209,6 +211,7 @@ const targets = {
     healthPort: Number(rootEnv.PORT ?? process.env.PORT ?? "3000"),
   },
   api_docker_workers: {
+    keepAiEncryptionKey: true,
     cwd: repoRoot,
     cmd: "pnpm",
     args: ["--dir", "apps/api", "start:dev"],
@@ -759,7 +762,7 @@ function spawnTarget(target) {
  * Failure cases:
  * - Disabled compatibility or other platforms leave NODE_OPTIONS unchanged.
  * Side effects:
- * - Returns a new environment object without mutating process.env or launching a process.
+ * - Returns a new environment object without mutating process.env or launching a process; strips the AI encryption master from worker targets.
  */
 function buildSpawnEnv(target) {
   const env = Object.fromEntries(
@@ -767,9 +770,13 @@ function buildSpawnEnv(target) {
       ([, value]) => value !== undefined && value !== null,
     ),
   );
+  // Browser tooling and workers do not decrypt the database credential envelopes.
+  if (!target.keepAiEncryptionKey) delete env.AI_CONFIGURATION_ENCRYPTION_KEY;
   hardenLangSmithEnv(env);
 
   if (target.scrubVirtualEnv) {
+    // The provider-key encryption master belongs to NestJS, never the worker environment.
+    delete env.AI_CONFIGURATION_ENCRYPTION_KEY;
     const virtualEnv = env.VIRTUAL_ENV;
     delete env.VIRTUAL_ENV;
 
@@ -924,6 +931,8 @@ function dockerWorkerEnv() {
     ? ["LLM_PROVIDER_TIMEOUT_SECONDS"]
     : [];
   const selectedKeys = [
+    // Workers select the Admin authority without receiving provider keys through launcher configuration.
+    "AI_CONFIGURATION_SOURCE",
     "LOG_LEVEL",
     "NODE_ENV",
     "ORCHESTRATION_DEBUG",
@@ -1022,7 +1031,14 @@ function dockerWorkerEnv() {
       "1",
     // The API compiles in watch mode alongside the worker; allow for its cold start.
     LCSP_AGENT_RUNTIME_API_READY_TIMEOUT_SECONDS: "300",
-    LCSP_MACHINE_ID: dockerDevMachineId(),
+    // Why: an existing local capacity registry is fenced to the worker identity in deepagents/.env.
+    // How: reuse that configured identity before deriving a new dev identity from the current hostname.
+    // Invariant: the API still rejects a genuinely different host; this only keeps the same local worker stable.
+    LCSP_MACHINE_ID:
+      process.env.LCSP_MACHINE_ID ??
+      rootEnv.LCSP_MACHINE_ID ??
+      loadDotEnv(path.join(workerRoot, ".env")).LCSP_MACHINE_ID ??
+      dockerDevMachineId(),
     LCSP_AGENT_SERVER_GENERATION_URL: "http://127.0.0.1:2024",
     LCSP_AGENT_SERVER_GENERATION_STARTED_AT: new Date().toISOString(),
     ...(dockerModelRoutesFile()

@@ -236,7 +236,6 @@ test(
     for (const model of [
       admin.billingOrder,
       admin.paymentTransaction,
-      admin.sePayWebhookEvent,
     ])
       assert.equal(await model.count(), 0);
   },

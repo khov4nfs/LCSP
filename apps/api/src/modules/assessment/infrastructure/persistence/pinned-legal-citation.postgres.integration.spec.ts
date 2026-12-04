@@ -12,6 +12,7 @@ import {
 } from "@lcsp/contracts/compliance-rule-set";
 import * as C from "@lcsp/contracts/legal-rule-catalog";
 import {
+  LEGAL_DOCUMENT_GRAPH,
   LEGAL_SOURCE_LIFECYCLE_STATUSES,
   LEGAL_SOURCE_TRUST_POLICIES,
 } from "@lcsp/contracts/legal-source";
@@ -19,6 +20,7 @@ import type { INestApplication } from "@nestjs/common";
 import { Test, TestingModule } from "@nestjs/testing";
 import { PrismaPg } from "@prisma/adapter-pg";
 import {
+  LegalDocumentNodeType,
   LegalEffectStatus,
   LegalSourceDocumentCorpusRole,
   PreparationScopeReviewState,
@@ -296,6 +298,53 @@ describePostgres(
           legalStatusSourceRef: officialDoc.sourcePage,
         },
       });
+      // Why: `POST /admin/legal-rule-catalog/selections` hydrates referenceContext via
+      // `LegalDocumentGraphService.referenceEvidence`, which requires a materialized graph & chunk mappings.
+      const v1Materialization = await prisma.legalDocumentMaterialization.create({
+        data: {
+          id: randomUUID(),
+          legalSourceVersionId: v1Source.id,
+          parserRevision: LEGAL_DOCUMENT_GRAPH.parserRevision,
+          materializationRevision: LEGAL_DOCUMENT_GRAPH.materializationRevision,
+          sourceDigest: pdfDigest,
+          graphDigest: pdfDigest,
+          inputModes: [],
+        },
+      });
+      const v1ChunksForGraph = [
+        { chunkId: art1ChunkId, locator: "art-1::cl-1", content: art1Text },
+        { chunkId: art20Cl2ChunkId, locator: "art-20::cl-2", content: art20Cl2Text },
+        { chunkId: art20Cl6ChunkId, locator: "art-20::cl-6", content: art20Cl6Text },
+      ];
+      for (const [ordinal, entry] of v1ChunksForGraph.entries()) {
+        const nodeId = `p10-v1-node-${ordinal}-${randomUUID()}`;
+        await prisma.legalDocumentNode.create({
+          data: {
+            nodeId,
+            materializationId: v1Materialization.id,
+            legalSourceVersionId: v1Source.id,
+            documentId: "91-2025-QH15",
+            nodeType: LegalDocumentNodeType.CLAUSE,
+            ordinal,
+            label: entry.locator,
+            title: entry.locator,
+            structuralPath: `/${entry.locator}`,
+            sourcePath: `/91-2025-QH15/${entry.locator}`,
+            content: entry.content,
+            contentFingerprint: sha256Ref(entry.content),
+            legalEffectStatus: LegalEffectStatus.EFFECTIVE,
+            legalStatusSourceRefs: [],
+          },
+        });
+        await prisma.legalDocumentChunkNode.create({
+          data: {
+            materializationId: v1Materialization.id,
+            legalSourceVersionId: v1Source.id,
+            chunkId: entry.chunkId,
+            legalDocumentNodeId: nodeId,
+          },
+        });
+      }
       const v1Doc = await prisma.legalSourceDocument.findFirstOrThrow({
         where: {
           legalSourceVersionId: v1Source.id,

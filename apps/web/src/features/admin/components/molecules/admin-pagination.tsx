@@ -31,23 +31,23 @@ export function AdminPagination({
     <div
       data-figma-node="1701:6622"
       data-figma-name="LCSP Data / Pagination / First page"
-      className="flex w-full items-center justify-between pt-4"
+      className="flex w-full flex-wrap items-center justify-between gap-3 pt-4"
     >
       {/* Left: Page Status */}
-      <span className="text-[11.5px] text-muted-foreground">
+      <span className="text-xs text-muted-foreground">
         {pageOfTemplate
           .replace("{page}", String(page))
           .replace("{totalPages}", String(Math.max(1, totalPages)))}
       </span>
 
-      {/* Right: Prev & Next Buttons */}
+      {/* Wrap the controls at narrow widths instead of forcing the page wider than the viewport. */}
       <div className="flex items-center gap-3">
         <Button
           type="button"
           variant="outline"
           onClick={() => onPageChange(page - 1)}
           disabled={!canPrevious}
-          className="h-9 w-30 rounded-[10px] border-border bg-secondary text-[12.5px] font-medium text-secondary-foreground hover:bg-secondary/80 shadow-xs disabled:opacity-40"
+          className="min-h-11 rounded-md border-border bg-secondary text-xs font-medium text-secondary-foreground shadow-xs hover:bg-secondary/80 disabled:opacity-40 sm:min-h-9"
         >
           <ChevronLeftIcon className="size-4 mr-1" />
           {previousLabel}
@@ -58,7 +58,7 @@ export function AdminPagination({
           variant="outline"
           onClick={() => onPageChange(page + 1)}
           disabled={!canNext}
-          className="h-9 w-32.5 rounded-[10px] border-border bg-secondary text-[12.5px] font-medium text-secondary-foreground hover:bg-secondary/80 shadow-xs disabled:opacity-40"
+          className="min-h-11 rounded-md border-border bg-secondary text-xs font-medium text-secondary-foreground shadow-xs hover:bg-secondary/80 disabled:opacity-40 sm:min-h-9"
         >
           {nextLabel}
           <ChevronRightIcon className="size-4 ml-1" />

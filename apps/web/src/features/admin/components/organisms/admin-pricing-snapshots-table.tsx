@@ -1,6 +1,6 @@
 "use client";
 
-import { CopyIcon, EyeIcon, LockIcon } from "lucide-react";
+import { LockIcon } from "lucide-react";
 import type { ModelTariffSnapshotView } from "@lcsp/contracts/billing";
 import type { Locale } from "@lcsp/contracts/shared";
 import { Badge } from "@/components/ui/badge";
@@ -31,6 +31,8 @@ import { formatLocaleDateTimeWithYear } from "@/lib/date-format";
 import { formatAppMessage, resolveAppMessage } from "@/lib/i18n";
 import { PricingScopeBadge } from "../atoms/pricing-scope-badge";
 import { formatMicrocreditRate } from "../../utils/admin-pricing-format";
+import { AdminPricingRecordActions } from "../molecules/admin-pricing-record-actions";
+import { PRICING_DETAIL_KINDS } from "../../types/admin-pricing.types";
 
 type AdminPricingSnapshotsTableProps = {
   snapshots: readonly ModelTariffSnapshotView[];
@@ -39,6 +41,7 @@ type AdminPricingSnapshotsTableProps = {
   onResetFilters: () => void;
   onInspect: (snapshot: ModelTariffSnapshotView) => void;
   onCopyId: (id: string) => void;
+  copiedId?: string | null;
 };
 
 /**
@@ -51,6 +54,7 @@ export function AdminPricingSnapshotsTable({
   onResetFilters,
   onInspect,
   onCopyId,
+  copiedId,
 }: AdminPricingSnapshotsTableProps) {
   return (
     <Card className="rounded-lg border border-border bg-card shadow-none">
@@ -129,7 +133,9 @@ export function AdminPricingSnapshotsTable({
                     {resolveAppMessage("pages.admin.pricing.columns.inputRate")}
                   </TableHead>
                   <TableHead scope="col">
-                    {resolveAppMessage("pages.admin.pricing.columns.outputRate")}
+                    {resolveAppMessage(
+                      "pages.admin.pricing.columns.outputRate",
+                    )}
                   </TableHead>
                   <TableHead scope="col">
                     {resolveAppMessage(
@@ -214,31 +220,13 @@ export function AdminPricingSnapshotsTable({
                         {snapshot.auditReason}
                       </TableCell>
                       <TableCell>
-                        <div className="flex items-center gap-1.5">
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            data-pricing-inspect="SNAPSHOT"
-                            onClick={() => onInspect(snapshot)}
-                          >
-                            <EyeIcon aria-hidden="true" />
-                            <span>
-                              {resolveAppMessage(
-                                "pages.admin.pricing.labels.inspect",
-                              )}
-                            </span>
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon-sm"
-                            aria-label={`${resolveAppMessage("pages.admin.pricing.labels.copyId")}: ${snapshot.id}`}
-                            onClick={() => onCopyId(snapshot.id)}
-                          >
-                            <CopyIcon aria-hidden="true" />
-                          </Button>
-                        </div>
+                        <AdminPricingRecordActions
+                          kind={PRICING_DETAIL_KINDS.snapshot}
+                          id={snapshot.id}
+                          copiedId={copiedId}
+                          onInspect={() => onInspect(snapshot)}
+                          onCopyId={onCopyId}
+                        />
                       </TableCell>
                     </TableRow>
                   );

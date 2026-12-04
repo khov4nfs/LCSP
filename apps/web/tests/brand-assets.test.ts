@@ -124,7 +124,13 @@ test("admin routes do not carry a separate brand implementation", async () => {
   );
   const combined = sources.join("\n");
 
-  assert.doesNotMatch(combined, /ShieldCheckIcon|Lucide|>\s*LCSP\s*</);
+  // Functional pricing icons may use Lucide types; the logo invariant belongs to the actual brand-bearing shells.
+  assert.doesNotMatch(combined, />\s*LCSP\s*</);
+  for (const file of adminFiles.filter((file) => /templates\/admin-(shell|sidebar)\.tsx$/.test(file))) {
+    const shell = await readFile(file, "utf8");
+    assert.match(shell, /<LCSPLogo/);
+    assert.doesNotMatch(shell, /ShieldCheckIcon|Lucide|>\s*LCSP\s*</);
+  }
   assert.match(combined, /LCSPLogo/);
 });
 

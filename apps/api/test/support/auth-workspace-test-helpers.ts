@@ -1,3 +1,4 @@
+import { MODEL_USAGE_RECORD_KINDS } from "@lcsp/contracts/billing";
 import { AUTH_USER_ROLES } from "@lcsp/contracts/auth";
 import {
   GITHUB_REPOSITORY_PERMISSION_LEVELS,
@@ -428,7 +429,9 @@ export async function resetAuthWorkspaceDatabase(
   await prisma.repositorySnapshot.deleteMany();
   await prisma.repositoryConnection.deleteMany();
   // Billing suites leave usage rows tied to the assessment and owner in this disposable database.
-  await prisma.llmUsageEvent.deleteMany();
+  await prisma.modelUsageReceipt.deleteMany({
+    where: { recordKind: MODEL_USAGE_RECORD_KINDS.TELEMETRY },
+  });
   await prisma.assessment.deleteMany();
   await prisma.outboxMessage.deleteMany();
   await prisma.auditEvent.deleteMany();
@@ -436,7 +439,6 @@ export async function resetAuthWorkspaceDatabase(
   await prisma.authRecord.deleteMany();
   await prisma.billableInvocationAdmission.deleteMany();
   await prisma.creditLedgerEntry.deleteMany();
-  await prisma.billingReservation.deleteMany();
   await prisma.billingWallet.deleteMany();
   await prisma.user.deleteMany();
 }

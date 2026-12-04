@@ -1,3 +1,6 @@
+import { MODEL_USAGE_RECORD_KINDS } from "@lcsp/contracts/billing";
+// Seed observations through the same adapter used by production.
+import { createTelemetryFixture } from "./support/usage-telemetry-fixture.js";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@prisma/client";
 import {
@@ -11,7 +14,7 @@ import {
 import { randomUUID } from "node:crypto";
 import {
   TEST_DATABASE_URL,
-  pushPrismaSchema,
+  ensureMigratedSchema,
 } from "./support/auth-workspace-test-helpers.js";
 import { BillingAccountingKernel } from "../src/modules/billing/application/shared/billing-accounting.kernel.js";
 import { PrismaBillingTransaction } from "../src/modules/billing/infrastructure/persistence/prisma-billing-transaction.js";
@@ -20,6 +23,7 @@ import { BillingPaymentKernel } from "../src/modules/billing/application/shared/
 
 describe("billing persistence constraints", () => {
   let prisma: PrismaClient;
+  let prismaService: PrismaService;
   let accounting: BillingAccountingKernel;
   let payments: BillingPaymentKernel;
   const user = (suffix: string) => ({
@@ -32,31 +36,32 @@ describe("billing persistence constraints", () => {
 
   beforeAll(async () => {
     process.env.DATABASE_URL = TEST_DATABASE_URL;
-    pushPrismaSchema();
+    // Exercise deployed migrations, including retirement guards, without resetting schema.
+    await ensureMigratedSchema();
     prisma = new PrismaClient({ adapter: new PrismaPg(TEST_DATABASE_URL) });
     await prisma.$connect();
-    accounting = new BillingAccountingKernel(
-      new PrismaBillingTransaction(new PrismaService()),
-    );
-    payments = new BillingPaymentKernel(
-      new PrismaBillingTransaction(new PrismaService()),
-      accounting,
-    );
+    // Share a test-owned pool so all fixture connections are closed at teardown.
+    prismaService = new PrismaService();
+    const transaction = new PrismaBillingTransaction(prismaService);
+    accounting = new BillingAccountingKernel(transaction);
+    payments = new BillingPaymentKernel(transaction, accounting);
   });
   beforeEach(async () => {
-    await prisma.llmUsageEvent.deleteMany();
-    await prisma.billingReservation.deleteMany();
+    await prisma.modelUsageReceipt.deleteMany({
+      where: { recordKind: MODEL_USAGE_RECORD_KINDS.TELEMETRY },
+    });
     await prisma.creditLedgerEntry.deleteMany();
     await prisma.paymentTransaction.deleteMany();
     await prisma.billingOrder.deleteMany();
-    await prisma.sePayWebhookEvent.deleteMany();
     await prisma.billingWallet.deleteMany();
-    await prisma.modelPricingSnapshot.deleteMany();
     await prisma.user.deleteMany({
       where: { email: { endsWith: "@test.invalid" } },
     });
   });
-  afterAll(async () => prisma?.$disconnect());
+  afterAll(async () => {
+    await prismaService?.$disconnect();
+    await prisma?.$disconnect();
+  });
 
   it("enforces wallet ownership and one wallet per user", async () => {
     const a = user("a");
@@ -202,44 +207,43 @@ describe("billing persistence constraints", () => {
   it("allows unmatched payments and nullable response IDs, while preserving pricing references", async () => {
     const a = user("a");
     await prisma.user.create({ data: a });
-    const v1 = await prisma.modelPricingSnapshot.create({
-      data: {
-        provider: "openai",
-        model: "m",
-        version: 1,
-        effectiveAt: new Date(),
-        inputPricePerMillion: "1.00000000",
-        outputPricePerMillion: "2.00000000",
-        providerCurrency: "VND",
-        customerCurrency: "VND",
-        markupBps: 0n,
-      },
-    });
-    const v2 = await prisma.modelPricingSnapshot.create({
-      data: {
-        provider: "openai",
-        model: "m",
-        version: 2,
-        effectiveAt: new Date(),
-        inputPricePerMillion: "3.00000000",
-        outputPricePerMillion: "4.00000000",
-        providerCurrency: "VND",
-        customerCurrency: "VND",
-        markupBps: 0n,
-      },
-    });
-    const usage = await prisma.llmUsageEvent.create({
+    // Old pricing rows are archived on telemetry; tariff snapshots remain the
+    // authority for new settlement. This fixture exercises historical reads only.
+    const legacyPrice = {
+      id: "legacy-price-v1",
+      provider: "openai",
+      model: "m",
+      version: 1,
+      effectiveAt: new Date(),
+      inputPricePerMillion: "1.00000000",
+      outputPricePerMillion: "2.00000000",
+      providerCurrency: "VND",
+      customerCurrency: "VND",
+      markupBps: "0",
+    };
+    const usage = await createTelemetryFixture(prisma, {
       data: {
         userId: a.id,
         provider: "openai",
         model: "m",
         invocationId: "inv-1",
-        pricingSnapshotId: v1.id,
+        pricingSnapshotId: legacyPrice.id,
+        referenceCostSnapshot: {
+          legacyModelPricingSnapshot: {
+            ...legacyPrice,
+            effectiveAt: legacyPrice.effectiveAt.toISOString(),
+          },
+        },
       },
     });
-    expect(usage.pricingSnapshotId).toBe(v1.id);
-    expect(v2.id).not.toBe(v1.id);
-    await prisma.llmUsageEvent.create({
+    expect(usage.pricingSnapshotId).toBe(legacyPrice.id);
+    expect(usage.referenceCostSnapshot).toMatchObject({
+      legacyModelPricingSnapshot: {
+        inputPricePerMillion: "1.00000000",
+        outputPricePerMillion: "2.00000000",
+      },
+    });
+    await createTelemetryFixture(prisma, {
       data: {
         userId: a.id,
         provider: "openai",
@@ -254,15 +258,27 @@ describe("billing persistence constraints", () => {
         amountMinorUnits: 10n,
       },
     });
-    await prisma.sePayWebhookEvent.create({
-      data: { provider: "SEPAY", providerTransactionId: "WEBHOOK-TX-1" },
+    await prisma.paymentTransaction.create({
+      // Pending receipt uniqueness remains enforced on the provider identity.
+      data: {
+        provider: "SEPAY",
+        providerTransactionId: "WEBHOOK-TX-1",
+        amountMinorUnits: 10n,
+        processingComplete: false,
+      },
     });
     await expect(
-      prisma.sePayWebhookEvent.create({
-        data: { provider: "SEPAY", providerTransactionId: "WEBHOOK-TX-1" },
+      prisma.paymentTransaction.create({
+        // Pending receipt uniqueness remains enforced on the provider identity.
+        data: {
+          provider: "SEPAY",
+          providerTransactionId: "WEBHOOK-TX-1",
+          amountMinorUnits: 10n,
+          processingComplete: false,
+        },
       }),
     ).rejects.toMatchObject({ code: "P2002" });
-    await prisma.llmUsageEvent.create({
+    await createTelemetryFixture(prisma, {
       data: {
         userId: a.id,
         provider: "openai",
@@ -271,7 +287,7 @@ describe("billing persistence constraints", () => {
         providerResponseId: null,
       },
     });
-    await prisma.llmUsageEvent.create({
+    await createTelemetryFixture(prisma, {
       data: {
         userId: a.id,
         provider: "openai",
@@ -282,7 +298,7 @@ describe("billing persistence constraints", () => {
     });
   });
 
-  it("requires ownership foreign keys and persists reservation lifecycle values", async () => {
+  it("requires ownership foreign keys after allocation-table retirement", async () => {
     const a = user("a");
     await prisma.user.create({ data: a });
     const wallet = await prisma.billingWallet.create({
@@ -311,12 +327,7 @@ describe("billing persistence constraints", () => {
       }),
     ).rejects.toMatchObject({ code: "P2003" });
     await expect(
-      prisma.billingReservation.create({
-        data: { userId: "missing", walletId: wallet.id, amountCredits: 1n },
-      }),
-    ).rejects.toMatchObject({ code: "P2003" });
-    await expect(
-      prisma.llmUsageEvent.create({
+      createTelemetryFixture(prisma, {
         data: {
           userId: "missing",
           provider: "openai",
@@ -325,15 +336,11 @@ describe("billing persistence constraints", () => {
         },
       }),
     ).rejects.toMatchObject({ code: "P2003" });
-    const reservation = await prisma.billingReservation.create({
-      data: {
-        userId: a.id,
-        walletId: wallet.id,
-        amountCredits: 10n,
-        status: "RESERVED",
-      },
-    });
-    expect(reservation.status).toBe("RESERVED");
+    // The physical reservation schema is gone; ownership still protects active billing entities.
+    const [retired] = await prisma.$queryRaw<
+      Array<{ name: string | null }>
+    >`SELECT to_regclass('public."BillingReservation"')::text AS name`;
+    expect(retired.name).toBeNull();
   });
 
   it("reconciles matched, unmatched, mismatch, and terminal-order payments atomically", async () => {
@@ -398,7 +405,7 @@ describe("billing persistence constraints", () => {
     expect(review.reconciliationStatus).toBe("NEEDS_REVIEW");
   });
 
-  it("drains a legacy reservation exactly once and returns its held credit", async () => {
+  it("rebuilds shared-wallet availability without allocations or extra ledger credits", async () => {
     const a = user("lifecycle");
     await prisma.user.create({ data: a });
     const wallet = await accounting.getOrCreateWallet(a.id);
@@ -409,23 +416,15 @@ describe("billing persistence constraints", () => {
       idempotencyKey: "life-seed",
       source: "TEST",
     });
-    // Held-credit rows exist only from before model use stopped debiting.
-    const legacy = await prisma.billingReservation.create({
-      data: {
-        userId: a.id,
-        walletId: wallet.id,
-        amountCredits: 40n,
-        remainingCredits: 40n,
-        status: "RESERVED",
-      },
-    });
-    const releaseResults = await Promise.allSettled([
-      accounting.releaseReservation({ userId: a.id, reservationId: legacy.id }),
-      accounting.releaseReservation({ userId: a.id, reservationId: legacy.id }),
+    // Hold release is now a one-time schema migration, not a runtime operation.
+    const projections = await Promise.all([
+      accounting.rebuildProjection(a.id),
+      accounting.rebuildProjection(a.id),
     ]);
-    expect(
-      releaseResults.filter((result) => result.status === "fulfilled"),
-    ).toHaveLength(2);
+    expect(projections).toEqual([
+      { ledgerBalance: 100n, availableBalance: 100n, reservedBalance: 0n },
+      { ledgerBalance: 100n, availableBalance: 100n, reservedBalance: 0n },
+    ]);
     const finalWallet = await prisma.billingWallet.findUniqueOrThrow({
       where: { userId: a.id },
     });

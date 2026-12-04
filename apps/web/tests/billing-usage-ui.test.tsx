@@ -112,11 +112,26 @@ afterEach(() => {
 
 describe("Billing and Usage UI components (Frames 32-33)", () => {
   it("validates VND top-up amounts with billingTopUpSchema", () => {
-    assert.equal(billingTopUpSchema.safeParse({ amountVnd: "10000" }).success, true);
-    assert.equal(billingTopUpSchema.safeParse({ amountVnd: "1000000" }).success, true);
-    assert.equal(billingTopUpSchema.safeParse({ amountVnd: "9999" }).success, false);
-    assert.equal(billingTopUpSchema.safeParse({ amountVnd: "abc" }).success, false);
-    assert.equal(billingTopUpSchema.safeParse({ amountVnd: "" }).success, false);
+    assert.equal(
+      billingTopUpSchema.safeParse({ amountVnd: "10000" }).success,
+      true,
+    );
+    assert.equal(
+      billingTopUpSchema.safeParse({ amountVnd: "1000000" }).success,
+      true,
+    );
+    assert.equal(
+      billingTopUpSchema.safeParse({ amountVnd: "9999" }).success,
+      false,
+    );
+    assert.equal(
+      billingTopUpSchema.safeParse({ amountVnd: "abc" }).success,
+      false,
+    );
+    assert.equal(
+      billingTopUpSchema.safeParse({ amountVnd: "" }).success,
+      false,
+    );
   });
 
   it("renders WalletBalanceCard with NextMetricCard embedded variant in EN and VI", () => {
@@ -314,7 +329,7 @@ describe("Billing and Usage UI components (Frames 32-33)", () => {
     assert.equal(openedId, "101");
   });
 
-  it("renders CustomerUsageSummary with NextMetricCard KPIs and token totals", () => {
+  it("renders customer activity and tokens without USD summary estimates", () => {
     const el = renderNode(
       createElement(CustomerUsageSummary, {
         locale: EN_LOCALE,
@@ -330,7 +345,10 @@ describe("Billing and Usage UI components (Frames 32-33)", () => {
             inputTokens: { known: "120000", unknownInvocations: 0 },
             outputTokens: { known: "36000", unknownInvocations: 0 },
             totalTokens: { known: "156000", unknownInvocations: 0 },
-            inputTokensIncludingCache: { known: "120000", unknownInvocations: 0 },
+            inputTokensIncludingCache: {
+              known: "120000",
+              unknownInvocations: 0,
+            },
             cachedInputTokens: { known: "0", unknownInvocations: 0 },
             cacheWriteTokens: { known: "0", unknownInvocations: 0 },
             cacheWrite5mTokens: { known: "0", unknownInvocations: 0 },
@@ -341,15 +359,18 @@ describe("Billing and Usage UI components (Frames 32-33)", () => {
           estimatedCostUsd: "1.25",
           knownEstimatedCostUsd: "1.25",
         },
-        sellingPrice: {
-          version: "lcsp-usage-1.2-v1",
-          multiplier: "1.2",
-          estimatedTotalUsd: "1.50",
-          knownSubtotalUsd: "1.50",
-        },
       }),
     );
-    assert.ok(el.querySelectorAll(".bg-bento-card").length >= 2);
+    // The compact summary retains recorded counts and omits the retired estimate cards.
+    assert.equal(
+      el.querySelectorAll('[data-component="CustomerUsageSellingPrice"]')
+        .length,
+      0,
+    );
+    assert.doesNotMatch(
+      el.textContent ?? "",
+      /selling estimate|Reference estimate|Known subtotal|Reference cost ×/,
+    );
     assert.match(el.textContent ?? "", /24/);
     assert.match(el.textContent ?? "", /156,000/);
   });

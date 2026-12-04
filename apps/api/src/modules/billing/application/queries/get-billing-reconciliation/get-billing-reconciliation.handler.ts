@@ -7,10 +7,22 @@ import { GetBillingReconciliationQuery } from "./get-billing-reconciliation.quer
 export class GetBillingReconciliationHandler implements IQueryHandler<GetBillingReconciliationQuery> {
   constructor(private readonly prisma: PrismaService) {}
 
+  /**
+   * Business purpose: Loads a completed payment decision and its verified receipt metadata.
+   * Business rules:
+   * - Pending callback ingress is excluded until worker reconciliation completes; existing Admin authorization remains required.
+   * Execution flow:
+   * 1. Build the completed-payment predicate. 2. Read matching records. 3. Return the existing reporting contract.
+   * Failure cases:
+   * - Missing detail records and persistence failures retain the existing failure behavior.
+   * Side effects:
+   * - Read-only; no wallet balance, ledger entry or payment state is changed.
+   */
   async execute(query: GetBillingReconciliationQuery) {
-    const row = await this.prisma.paymentTransaction.findUnique({
-      where: { id: query.paymentId },
-      include: { billingOrder: true, user: true, webhookEvent: true },
+    const row = await this.prisma.paymentTransaction.findFirst({
+      // Pending ingress must not become an Admin reconciliation decision.
+      where: { id: query.paymentId, processingComplete: true },
+      include: { billingOrder: true, user: true },
     });
     if (!row) throw new Error("PAYMENT_NOT_FOUND");
     return {
@@ -35,11 +47,12 @@ export class GetBillingReconciliationHandler implements IQueryHandler<GetBilling
             creditedAt: row.billingOrder.creditedAt,
           }
         : null,
-      webhookEvent: row.webhookEvent
+      // Preserve the response contract using receipt metadata on the payment itself.
+      webhookEvent: row.webhookEventId
         ? {
-            id: row.webhookEvent.id,
-            securityAcceptedAt: row.webhookEvent.securityAcceptedAt,
-            processedAt: row.webhookEvent.processedAt,
+            id: row.webhookEventId,
+            securityAcceptedAt: row.securityAcceptedAt,
+            processedAt: row.processedAt,
           }
         : null,
     };

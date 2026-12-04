@@ -8,6 +8,7 @@ import {
   USAGE_TOKEN_FIELDS,
   calculateMicrocreditCharge,
   estimateOfficialReferenceCost,
+  effectiveRuntimeModelSchema,
   projectSignedWalletBalance,
   resolveEffectivePricingScope,
   type MicrocreditTariffRates,
@@ -189,8 +190,8 @@ export class BillingUsageKernel {
    *   effective-model metadata.
    * 2. Resolve an existing invocation, reconcile a later attempt outcome or verify an exact
    *   completed replay.
-   * 3. For a new invocation, reject duplicate response ownership and resolve the immutable
-   *   routing-policy snapshot if supplied.
+   * 3. For a new invocation, reject duplicate response ownership and verify supplied routing
+   *   metadata against existing role/version identities without creating a snapshot row.
    * 4. Persist only reported token fields, attempt metadata and the reference estimate, marking
    *   unavailable usage explicitly.
    *
@@ -201,7 +202,7 @@ export class BillingUsageKernel {
    *   provider usage is UNAVAILABLE rather than invented zero usage.
    *
    * Side effects:
-   * - Creates or updates usage receipts and may ensure a routing-policy snapshot inside the
+   * - Creates or updates usage and inline routing metadata inside the
    *   transaction; never reserves/debits credits or invokes a model.
    */
   recordUsage(i: LlmUsageRecordInput) {
@@ -220,6 +221,20 @@ export class BillingUsageKernel {
         i.runId,
       );
       if (existing) {
+        // A lost-response retry cannot silently relabel an already recorded model route.
+        if (i.effectiveRuntimeModel && existing.effectiveRuntimeModel) {
+          const saved = effectiveRuntimeModelSchema.parse(
+            existing.effectiveRuntimeModel,
+          );
+          assertMatchesEffectiveRuntimeModel(
+            {
+              role: i.agentRole,
+              ...saved,
+              effectiveAt: new Date(saved.effectiveAt),
+            },
+            i.effectiveRuntimeModel,
+          );
+        }
         if (
           existing.provider !== i.provider ||
           existing.model !== i.model ||
@@ -312,9 +327,8 @@ export class BillingUsageKernel {
             "Provider response already recorded",
           );
       }
-      // The authenticated internal worker callback reports the content-addressed
-      // cfg-<hash> policy; its immutable snapshot is derived on first sight.
-      let runtimePolicySnapshotId: string | undefined;
+      // Keep exact routing metadata on the invocation instead of a separate snapshot row.
+      // The transaction-scoped verifier still rejects a reused version with a different identity.
       if (i.effectiveRuntimeModel) {
         const selected = await repos.runtimePolicy.ensure({
           role: i.agentRole,
@@ -324,7 +338,6 @@ export class BillingUsageKernel {
           effectiveAt: new Date(i.effectiveRuntimeModel.effectiveAt),
         });
         assertMatchesEffectiveRuntimeModel(selected, i.effectiveRuntimeModel);
-        runtimePolicySnapshotId = selected.id;
       }
       const reportedNothing = TOKEN_FIELDS.every(
         (field) => i[field] === undefined,
@@ -357,7 +370,7 @@ export class BillingUsageKernel {
         reasoningTokens: i.reasoningTokens,
         // Informational provider total; never rebuilt from the other buckets.
         totalTokens: i.totalTokens,
-        runtimePolicySnapshotId,
+        effectiveRuntimeModel: i.effectiveRuntimeModel,
         status: reportedNothing
           ? LLM_USAGE_STATUSES.UNAVAILABLE
           : LLM_USAGE_STATUSES.SETTLED,

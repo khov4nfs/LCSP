@@ -1,3 +1,5 @@
+// Shared storage keeps observations separate from financial settlement authority.
+import { MODEL_USAGE_RECORD_KINDS } from "@lcsp/contracts/billing";
 import { fromPrismaLegalSourceDocumentCorpusRole } from "../../../../../infrastructure/prisma/prisma-enum-mappers.js";
 import {
   COMPLIANCE_RULE_SET_ERROR_CODES,
@@ -211,9 +213,12 @@ export class ClaimRuleSetPreparationHandler implements ICommandHandler<ClaimRule
           identities: true,
         },
       });
-    const usageAggregate = this.prisma.llmUsageEvent?.aggregate
-      ? await this.prisma.llmUsageEvent.aggregate({
-          where: { runId: run.id },
+    const usageAggregate = this.prisma.modelUsageReceipt?.aggregate
+      ? await this.prisma.modelUsageReceipt.aggregate({
+          where: {
+            recordKind: MODEL_USAGE_RECORD_KINDS.TELEMETRY,
+            runId: run.id,
+          },
           _sum: {
             inputTokens: true,
             outputTokens: true,
@@ -225,9 +230,10 @@ export class ClaimRuleSetPreparationHandler implements ICommandHandler<ClaimRule
         })
       : null;
 
-    const unmeasuredEventsCount = this.prisma.llmUsageEvent?.count
-      ? await this.prisma.llmUsageEvent.count({
+    const unmeasuredEventsCount = this.prisma.modelUsageReceipt?.count
+      ? await this.prisma.modelUsageReceipt.count({
           where: {
+            recordKind: MODEL_USAGE_RECORD_KINDS.TELEMETRY,
             runId: run.id,
             OR: [{ totalTokens: null }, { totalTokens: 0n }],
           },

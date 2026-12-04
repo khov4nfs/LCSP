@@ -1,9 +1,6 @@
 import { resolveMessage } from "@lcsp/i18n";
 
-import { Card, CardContent } from "@/components/ui/card";
-
 import {
-  CUSTOMER_USAGE_COST_LABELS,
   CUSTOMER_USAGE_STATUS_LABELS,
   CUSTOMER_USAGE_VISIBLE_TOKENS,
   CUSTOMER_USAGE_LABELS,
@@ -12,6 +9,7 @@ import type { CustomerUsageHistoryRowProps } from "../../types/customer-usage.ty
 import {
   formatUsageCount,
   formatUsageDateTime,
+  formatUsageChargeVnd,
 } from "../../utils/customer-usage";
 
 export function CustomerUsageHistoryRow({
@@ -19,90 +17,74 @@ export function CustomerUsageHistoryRow({
   item,
 }: CustomerUsageHistoryRowProps) {
   return (
-    <Card className="min-w-0">
-      <CardContent>
-        <dl className="grid gap-2 text-sm sm:grid-cols-2">
-          <div>
-            <dt className="text-muted-foreground">
-              {resolveMessage(
-                locale,
-                "pages.workspace.settingsHub.usage.occurredAt",
-              )}
-            </dt>
-            <dd>
-              <time dateTime={item.occurredAt}>
-                {formatUsageDateTime(item.occurredAt, locale)}
-              </time>
-            </dd>
-          </div>
-          <div>
-            <dt className="text-muted-foreground">
-              {resolveMessage(
-                locale,
-                "pages.workspace.settingsHub.usage.status",
-              )}
-            </dt>
-            <dd>
-              {resolveMessage(
-                locale,
-                item.attemptStatus
-                  ? CUSTOMER_USAGE_STATUS_LABELS[item.attemptStatus]
-                  : "pages.workspace.settingsHub.usage.unknown",
-              )}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-muted-foreground">
-              {resolveMessage(
-                locale,
-                "pages.workspace.settingsHub.usage.provider",
-              )}
-            </dt>
-            <dd className="wrap-anywhere">{item.provider}</dd>
-          </div>
-          <div>
-            <dt className="text-muted-foreground">
-              {resolveMessage(
-                locale,
-                "pages.workspace.settingsHub.usage.model",
-              )}
-            </dt>
-            <dd className="wrap-anywhere">{item.model}</dd>
-          </div>
-          {CUSTOMER_USAGE_VISIBLE_TOKENS.map((field) => (
-            <div key={field}>
-              <dt className="text-muted-foreground">
-                {resolveMessage(locale, CUSTOMER_USAGE_LABELS[field])}
-              </dt>
-              <dd className="wrap-anywhere tabular-nums">
-                {item.tokens[field] === null
-                  ? resolveMessage(
-                      locale,
-                      "pages.workspace.settingsHub.usage.unknown",
-                    )
-                  : formatUsageCount(item.tokens[field], locale)}
-              </dd>
-            </div>
-          ))}
-          <div>
-            <dt className="text-muted-foreground">
-              {resolveMessage(
-                locale,
-                "pages.workspace.settingsHub.usage.estimatedCost",
-              )}
+    // Repeated calls read as compact records, with consistent columns and separators rather than a tall card per invocation.
+    <div className="min-w-0 px-4 py-4 sm:px-5">
+      <dl className="grid grid-cols-2 gap-x-5 gap-y-3 text-sm lg:grid-cols-4">
+        <div>
+          <dt className="mb-1 text-xs text-muted-foreground">
+            {resolveMessage(
+              locale,
+              "pages.workspace.settingsHub.usage.occurredAt",
+            )}
+          </dt>
+          <dd>
+            <time dateTime={item.occurredAt}>
+              {formatUsageDateTime(item.occurredAt, locale)}
+            </time>
+          </dd>
+        </div>
+        <div>
+          <dt className="mb-1 text-xs text-muted-foreground">
+            {resolveMessage(locale, "pages.workspace.settingsHub.usage.status")}
+          </dt>
+          <dd>
+            {resolveMessage(
+              locale,
+              item.attemptStatus
+                ? CUSTOMER_USAGE_STATUS_LABELS[item.attemptStatus]
+                : "pages.workspace.settingsHub.usage.unknown",
+            )}
+          </dd>
+        </div>
+        <div>
+          <dt className="mb-1 text-xs text-muted-foreground">
+            {resolveMessage(locale, "pages.workspace.settingsHub.usage.model")}
+          </dt>
+          <dd className="wrap-anywhere font-medium">{item.model}</dd>
+        </div>
+        {CUSTOMER_USAGE_VISIBLE_TOKENS.map((field) => (
+          <div key={field}>
+            <dt className="mb-1 text-xs text-muted-foreground">
+              {resolveMessage(locale, CUSTOMER_USAGE_LABELS[field])}
             </dt>
             <dd className="wrap-anywhere tabular-nums">
-              {item.referenceCost?.estimatedCostUsd ??
-                resolveMessage(
-                  locale,
-                  item.referenceCost
-                    ? CUSTOMER_USAGE_COST_LABELS[item.referenceCost.status]
-                    : "pages.workspace.settingsHub.usage.unknown",
-                )}
+              {item.tokens[field] === null
+                ? resolveMessage(
+                    locale,
+                    "pages.workspace.settingsHub.usage.unknown",
+                  )
+                : formatUsageCount(item.tokens[field], locale)}
             </dd>
           </div>
-        </dl>
-      </CardContent>
-    </Card>
+        ))}
+        <div>
+          <dt className="mb-1 text-xs text-muted-foreground">
+            {resolveMessage(
+              locale,
+              "pages.workspace.settingsHub.usage.actualChargeVnd",
+            )}
+          </dt>
+          <dd className="wrap-anywhere tabular-nums">
+            {/* Only the owner-scoped settlement supplies this amount; missing reference pricing is irrelevant. */}
+            {item.debitedMicrocredits === null
+              ? resolveMessage(
+                  locale,
+                  "pages.workspace.settingsHub.usage.noRecordedCharge",
+                )
+              : formatUsageChargeVnd(item.debitedMicrocredits, locale)}
+          </dd>
+        </div>
+      </dl>
+    </div>
   );
 }

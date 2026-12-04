@@ -1,3 +1,5 @@
+// Keep owner scoping and telemetry-only totals after storage consolidation.
+import { MODEL_USAGE_RECORD_KINDS } from "@lcsp/contracts/billing";
 import { authoredLocalizationFixture } from "../../../../../test/support/authored-localization.fixture.js";
 import { expect, it, jest } from "@jest/globals";
 import { AUTH_USER_ROLES } from "@lcsp/contracts/auth";
@@ -49,7 +51,7 @@ function fixture() {
     .mockResolvedValue(1);
   const tx = {
     assessment: { findUnique, findMany, count },
-    llmUsageEvent: { aggregate },
+    modelUsageReceipt: { aggregate },
   };
   const localization = authoredLocalizationFixture();
   const loader = new AssessmentDetailLoader(
@@ -80,7 +82,11 @@ it("returns all invocation totals without depending on bounded event history", a
   });
   expect(aggregate.mock.calls[0]).toEqual([
     expect.objectContaining({
-      where: { assessmentId, userId: input.sessionUserId },
+      where: {
+        recordKind: MODEL_USAGE_RECORD_KINDS.TELEMETRY,
+        assessmentId,
+        userId: input.sessionUserId,
+      },
     }),
   ]);
 });

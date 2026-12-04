@@ -232,7 +232,14 @@ def preserved_database(conn, state: dict, *, renamed: bool = False) -> str:
         for row in value["LegalSourceVersion"]:
             for column in ("basedOnVersionId", "createdBy", "legalSourceId"):
                 row["row"].pop(column, None)
-    value["LlmUsageEvent"] = list(conn.execute('SELECT to_jsonb(t)-\'assessmentId\' AS row FROM "LlmUsageEvent" t ORDER BY id'))
+    # Compare the same observations after their physical consolidation; settlement rows are separate financial authority.
+    # Restore all renamed telemetry identities and UTC timestamp semantics before comparing the original field set.
+    usage_query = '''SELECT (to_jsonb(t)-'assessmentId') || jsonb_build_object(
+        'id',t."telemetryEventId",'invocationId',t."observedInvocationId",
+        'admissionId',t."telemetryAdmissionId",'chargedMicrocredits',t."observedChargeMicrocredits",
+        'createdAt',t."createdAt" AT TIME ZONE 'UTC') AS row
+        FROM "ModelUsageReceipt" t WHERE "recordKind"='TELEMETRY' ORDER BY "telemetryEventId"''' if renamed else 'SELECT to_jsonb(t)-\'assessmentId\' AS row FROM "LlmUsageEvent" t ORDER BY id'
+    value["LlmUsageEvent"] = list(conn.execute(usage_query))
     if not renamed:
         # Why: Later telemetry and WP8 billing migrations add nullable columns after this
         # historical fixture snapshot. How: Give the pre-deploy projection those same
@@ -245,6 +252,11 @@ def preserved_database(conn, state: dict, *, renamed: bool = False) -> str:
                            "finishReason", "logicalOperationId", "modelStep", "operationType", "pricingResolution",
                            "protocol", "providerCompletionState"):
                 row["row"][column] = None
+        state["usage_columns"] = sorted({key for row in value["LlmUsageEvent"] for key in row["row"]})
+    elif "usage_columns" in state:
+        # New storage-only fields do not rewrite the historical observation; every original value still participates in the digest.
+        for row in value["LlmUsageEvent"]:
+            row["row"] = {key: row["row"].get(key) for key in state["usage_columns"]}
     value["rootTurns"] = list(conn.execute('SELECT to_jsonb(t) AS row FROM "AssessmentRuntimeTurn" t '
                                          "WHERE boundary='ASSESSMENT_ROOT' ORDER BY id"))
     return purge.digest(value)
@@ -433,7 +445,7 @@ def main() -> int:
                         else:
                             assert relation is None
                     assert not db.execute('SELECT 1 FROM "Assessment" WHERE id=%s', (state["terminal"],)).fetchone()
-                    assert db.execute('SELECT "assessmentId" FROM "LlmUsageEvent" WHERE id=\'release-usage\'').fetchone()["assessmentId"] is None
+                    assert db.execute('SELECT "assessmentId" FROM "ModelUsageReceipt" WHERE "recordKind"=\'TELEMETRY\' AND "telemetryEventId"=\'release-usage\'').fetchone()["assessmentId"] is None
                     assert not db.execute('SELECT 1 FROM "OutboxMessage" WHERE "eventType"=\'command.legal-corpus.recovery.requested.v1\'').fetchone()
                     assert not db.execute('SELECT 1 FROM "AuditEvent" WHERE id=\'old-catalog\'').fetchone()
                     assert db.execute('SELECT "resourceType" FROM "AuditEvent" WHERE id=\'corpus\'').fetchone()["resourceType"] == "LEGAL_SOURCE_VERSION"

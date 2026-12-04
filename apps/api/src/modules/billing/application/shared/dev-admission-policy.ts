@@ -1,4 +1,8 @@
-import { ADMISSION_STATES, type AdmissionState } from "@lcsp/contracts/billing";
+import {
+  ADMISSION_STATES,
+  RECONCILIATION_CASE_STATES,
+  type AdmissionState,
+} from "@lcsp/contracts/billing";
 
 export const DEV_ALLOW_RESAMPLE_AFTER_SETTLE_ENV =
   "LCSP_DEV_ALLOW_RESAMPLE_AFTER_SETTLE";
@@ -52,17 +56,10 @@ interface DevReleaseTransaction {
       };
     }): Promise<unknown>;
   };
-  billingReconciliationCase: {
-    updateMany(args: {
-      where: { admissionId: { in: string[] }; state: "OPEN" };
-      data: {
-        state: "CONFIRMED_NO_USAGE";
-        resolvedAt: Date;
-        resolvedBy: string;
-        auditRationale: string;
-      };
-    }): Promise<unknown>;
-  };
+  $executeRaw(
+    query: TemplateStringsArray,
+    ...values: unknown[]
+  ): Promise<unknown>;
 }
 
 /**
@@ -109,16 +106,21 @@ export async function devReleaseUnresolvedAttempts<
       version: { increment: 1 },
     },
   });
-  await tx.billingReconciliationCase.updateMany({
-    where: { admissionId: { in: ids }, state: "OPEN" },
-    data: {
-      state: "CONFIRMED_NO_USAGE",
-      resolvedAt: now,
-      resolvedBy: "dev-resample-release",
-      auditRationale:
-        "Local development: failed attempt released so the operation can be re-sampled.",
-    },
+  // Merge only development-release metadata into the invocation-owned case; preserve its original history.
+  const closed = RECONCILIATION_CASE_STATES.CONFIRMED_NO_USAGE;
+  const patch = JSON.stringify({
+    state: closed,
+    resolvedAt: now.toISOString(),
+    resolvedBy: "dev-resample-release",
+    auditRationale:
+      "Local development: failed attempt released so the operation can be re-sampled.",
+    updatedAt: now.toISOString(),
   });
+  await tx.$executeRaw`UPDATE "BillableInvocationAdmission"
+    SET "reconciliationState"=${closed}::"BillingReconciliationState", "reconciliationUpdatedAt"=${now},
+      "reconciliationData"="reconciliationData" || ${patch}::jsonb || jsonb_build_object('version', COALESCE(("reconciliationData"->>'version')::int,0)+1)
+    WHERE id=ANY(${ids}::text[]) AND "reconciliationState"=${RECONCILIATION_CASE_STATES.OPEN}::"BillingReconciliationState"`;
+
   return attempts.map((attempt) =>
     ids.includes(attempt.id)
       ? { ...attempt, state: ADMISSION_STATES.CONFIRMED_NO_USAGE }

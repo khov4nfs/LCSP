@@ -23,7 +23,7 @@ import { apiQueryKeys } from "./query-keys";
  * 2. Execute the read-only BFF loader inside `queryFn` and return the typed query state.
  *
  * Failure cases:
- * - BFF HTTP failures, schema mismatches, or `debitMode: "ON"` payloads surface as query errors so
+ * - BFF HTTP failures, schema mismatches, or malformed payloads surface as query errors so
  *   the UI fails closed with an error alert rather than showing fallback rates.
  *
  * Side effects:
@@ -56,7 +56,7 @@ export function useAdminModelPricingOverviewQuery(
     queryFn: async () => {
       // Why: Enforce contract compliance on both outgoing filter parameters and incoming BFF payloads.
       // How: Parse query via Zod, omit undefined keys from URLSearchParams, call shared `apiRequest`, and validate response.
-      // Invariants: Zero mutation requests and strict rejection of uncontracted fields or `debitMode: "ON"`.
+      // Invariants: Zero mutation requests and strict rejection of uncontracted fields or malformed posture.
       const validatedQuery = adminModelPricingOverviewQuerySchema.parse(query);
       const params = new URLSearchParams(
         Object.entries(validatedQuery)

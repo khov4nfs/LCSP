@@ -80,9 +80,6 @@ export interface BillingGate03PrismaClient {
     } | null>;
     updateMany: (args: unknown) => Promise<{ count: number }>;
   };
-  billingReservation: {
-    findMany: (args: unknown) => Promise<unknown[]>;
-  };
 }
 
 export interface BillingGate03CliDeps {

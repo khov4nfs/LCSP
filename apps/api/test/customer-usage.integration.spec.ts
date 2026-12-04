@@ -1,3 +1,6 @@
+import { MODEL_USAGE_RECORD_KINDS } from "@lcsp/contracts/billing";
+// Seed observations through the same adapter used by production.
+import { createTelemetryFixtures } from "./support/usage-telemetry-fixture.js";
 import { randomUUID } from "node:crypto";
 import { beforeAll, afterAll, describe, expect, it } from "@jest/globals";
 import { PrismaPg } from "@prisma/adapter-pg";
@@ -49,7 +52,7 @@ describe("Customer Usage persisted isolation and aggregation", () => {
         failedLoginCount: 0,
       })),
     });
-    await prisma.llmUsageEvent.createMany({
+    await createTelemetryFixtures(prisma, {
       data: ids.map((id, index) => ({
         id,
         userId: index < 2 ? ownerA : index === 2 ? ownerB : null,
@@ -69,7 +72,12 @@ describe("Customer Usage persisted isolation and aggregation", () => {
   });
   afterAll(async () => {
     if (!prisma) return;
-    await prisma.llmUsageEvent.deleteMany({ where: { id: { in: ids } } });
+    await prisma.modelUsageReceipt.deleteMany({
+      where: {
+        recordKind: MODEL_USAGE_RECORD_KINDS.TELEMETRY,
+        telemetryEventId: { in: ids },
+      },
+    });
     await prisma.user.deleteMany({ where: { id: { in: [ownerA, ownerB] } } });
     await prisma.$disconnect();
   });
@@ -114,12 +122,11 @@ describe("Customer Usage persisted isolation and aggregation", () => {
     expect(empty.items).toEqual([]);
   });
 
-  it("retains Admin visibility and never creates wallets, reservations or ledger entries", async () => {
+  it("retains Admin visibility without creating wallets or ledger entries", async () => {
     const before = await Promise.all([
       prisma.billingWallet.count(),
-      prisma.billingReservation.count(),
       prisma.creditLedgerEntry.count(),
-      prisma.llmUsageEvent.count(),
+      prisma.modelUsageReceipt.count(),
     ]);
     const admin = await new GetAdminUsageHandler(reader).execute(
       new GetAdminUsageQuery({ ...filters, pageSize: 25 }),
@@ -132,9 +139,8 @@ describe("Customer Usage persisted isolation and aggregation", () => {
     ).toBe(true);
     const after = await Promise.all([
       prisma.billingWallet.count(),
-      prisma.billingReservation.count(),
       prisma.creditLedgerEntry.count(),
-      prisma.llmUsageEvent.count(),
+      prisma.modelUsageReceipt.count(),
     ]);
     expect(after).toEqual(before);
   });

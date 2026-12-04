@@ -1,3 +1,8 @@
+import {
+  upsertReconciliation,
+  updateReconciliations,
+} from "../../../infrastructure/persistence/admission-reconciliation.store.js";
+import { legacySponsorshipRates } from "../../shared/legacy-sponsorship-rates.js";
 import * as crypto from "node:crypto";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { CommandHandler, type ICommandHandler } from "@nestjs/cqrs";
@@ -11,7 +16,6 @@ import {
   BILLING_ROLLOUT_MODES,
   CREDIT_LEDGER_SOURCES,
   MODEL_USAGE_DEBIT_MODES,
-  OUTPUT_EVALUATION_STATES,
   PROVIDER_COMPLETION_STATES,
   RECONCILIATION_CASE_STATES,
   TOKEN_BUCKET_POLICIES,
@@ -32,8 +36,6 @@ import {
   toPrismaBillingReconciliationState,
   toPrismaCreditLedgerSource,
   toPrismaOutboxAggregateType,
-  toPrismaOutputEvaluationState,
-  toPrismaProviderCompletionState,
 } from "../../../../../infrastructure/prisma/prisma-enum-mappers.js";
 import { problemException } from "../../../../../platform/http/filters/error.factory.js";
 import { ModelPricingIncompleteRatesError } from "../../../domain/billing.errors.js";
@@ -237,25 +239,27 @@ export class SettleBillableInvocationUsageHandler implements ICommandHandler<
       // ADR-028 Line 157: Terminal precedence prevents an unaudited late callback from rewriting a reviewed no-usage outcome.
       // Late conflicting evidence is appended to BILLING_INTEGRITY_REVIEW; it cannot debit until an explicit versioned audited reopen.
       // The original no-usage decision remains immutable history.
-      await this.prisma.billingReconciliationCase.updateMany({
-        where: { invocationId: admission.invocationId },
-        data: {
-          state: RECONCILIATION_CASE_STATES.INTEGRITY_REVIEW,
-          conflictingPayload: {
-            reportedAttemptOrdinal: payload.attemptOrdinal,
-            providerCompletionState: payload.providerCompletionState,
-            inputTokens: payload.inputTokens ?? 0,
-            outputTokens: payload.outputTokens ?? 0,
-            totalTokens: payload.totalTokens ?? 0,
-            durationMs: payload.durationMs ?? null,
-            providerResponseId: payload.providerResponseId ?? null,
-            finishReason: payload.finishReason ?? null,
-            reportedAt: now.toISOString(),
+      await this.prisma.$transaction((tx) =>
+        updateReconciliations(tx, {
+          where: { invocationId: admission.invocationId },
+          data: {
+            state: RECONCILIATION_CASE_STATES.INTEGRITY_REVIEW,
+            conflictingPayload: {
+              reportedAttemptOrdinal: payload.attemptOrdinal,
+              providerCompletionState: payload.providerCompletionState,
+              inputTokens: payload.inputTokens ?? 0,
+              outputTokens: payload.outputTokens ?? 0,
+              totalTokens: payload.totalTokens ?? 0,
+              durationMs: payload.durationMs ?? null,
+              providerResponseId: payload.providerResponseId ?? null,
+              finishReason: payload.finishReason ?? null,
+              reportedAt: now.toISOString(),
+            },
+            conflictDetectedAt: now,
+            version: { increment: 1 },
           },
-          conflictDetectedAt: now,
-          version: { increment: 1 },
-        },
-      });
+        }),
+      );
 
       throw problemException(
         BILLING_ERROR_CODES.reconciliationAlreadyResolved,
@@ -316,16 +320,15 @@ export class SettleBillableInvocationUsageHandler implements ICommandHandler<
           // Fail closed: customer admission lacking walletId cannot settle; route to integrity review
           // Rationale: We commit the transition to BILLING_INTEGRITY_REVIEW and reconciliation case,
           // then return a failure flag so the outer handler throws HTTP 422 with the state safely persisted.
-          await tx.billableInvocationAdmission.update({
-            where: { id: admission.id },
-            data: {
+          // A corrupt wallet FK must not be revalidated by a second update of the same tuple.
+          // Commit the integrity state and its case metadata in one admission UPDATE before returning 422.
+          await upsertReconciliation(tx, {
+            admissionTransition: {
               state: toPrismaAdmissionState(
                 ADMISSION_STATES.BILLING_INTEGRITY_REVIEW,
               ),
               version: { increment: 1 },
             },
-          });
-          await tx.billingReconciliationCase.upsert({
             where: { invocationId: admission.invocationId },
             create: {
               id: crypto.randomUUID(),
@@ -373,16 +376,15 @@ export class SettleBillableInvocationUsageHandler implements ICommandHandler<
         if (!foundWallet) {
           // Fail closed: wallet row not found under row lock; route to integrity review
           // Rationale: Commits BILLING_INTEGRITY_REVIEW and BillingReconciliationCase before HTTP 422 rejection.
-          await tx.billableInvocationAdmission.update({
-            where: { id: admission.id },
-            data: {
+          // A corrupt wallet FK must not be revalidated by a second update of the same tuple.
+          // Commit the integrity state and its case metadata in one admission UPDATE before returning 422.
+          await upsertReconciliation(tx, {
+            admissionTransition: {
               state: toPrismaAdmissionState(
                 ADMISSION_STATES.BILLING_INTEGRITY_REVIEW,
               ),
               version: { increment: 1 },
             },
-          });
-          await tx.billingReconciliationCase.upsert({
             where: { invocationId: admission.invocationId },
             create: {
               id: crypto.randomUUID(),
@@ -514,7 +516,7 @@ export class SettleBillableInvocationUsageHandler implements ICommandHandler<
             },
           });
 
-          await tx.billingReconciliationCase.upsert({
+          await upsertReconciliation(tx, {
             where: { invocationId: admission.invocationId },
             create: {
               caseId: `case-${admission.invocationId}`,
@@ -572,18 +574,12 @@ export class SettleBillableInvocationUsageHandler implements ICommandHandler<
             };
           }
         } else if (admission.sponsorshipPolicySnapshotId) {
-          const policy = await tx.platformSponsorshipPolicySnapshot.findUnique({
-            where: { id: admission.sponsorshipPolicySnapshotId },
+          // Historical calls retain their original platform rates; new sponsored calls use the pinned tariff above.
+          rates = legacySponsorshipRates(admission.sponsorshipPolicy, {
+            id: admission.sponsorshipPolicySnapshotId,
+            provider: admission.resolvedProvider,
+            model: admission.resolvedModel,
           });
-          if (policy) {
-            rates = {
-              input: policy.inputMicrocreditsPerMillion,
-              output: policy.outputMicrocreditsPerMillion,
-              reasoningPolicy: TOKEN_BUCKET_POLICIES.unsupported,
-              cachedInputPolicy: TOKEN_BUCKET_POLICIES.unsupported,
-              cacheWritePolicy: TOKEN_BUCKET_POLICIES.unsupported,
-            };
-          }
         }
 
         // Missing pricing holds monetary settlement. Admin metering can store confirmed usage without a price.
@@ -599,7 +595,7 @@ export class SettleBillableInvocationUsageHandler implements ICommandHandler<
             },
           });
 
-          await tx.billingReconciliationCase.upsert({
+          await upsertReconciliation(tx, {
             where: { invocationId: admission.invocationId },
             create: {
               caseId: `case-${admission.invocationId}`,
@@ -689,7 +685,7 @@ export class SettleBillableInvocationUsageHandler implements ICommandHandler<
               version: { increment: 1 },
             },
           });
-          await tx.billingReconciliationCase.upsert({
+          await upsertReconciliation(tx, {
             where: { invocationId: admission.invocationId },
             create: {
               caseId: `case-${admission.invocationId}`,
@@ -820,7 +816,7 @@ export class SettleBillableInvocationUsageHandler implements ICommandHandler<
             },
           });
 
-          await tx.billingReconciliationCase.upsert({
+          await upsertReconciliation(tx, {
             where: { invocationId: admission.invocationId },
             create: {
               caseId: `case-${admission.invocationId}`,
@@ -1042,24 +1038,8 @@ export class SettleBillableInvocationUsageHandler implements ICommandHandler<
           },
         });
 
-        // Why: Confirmed provider usage does not prove the output passed downstream schema or domain checks.
-        // How: Create a separate evaluation record for this exact physical invocation in the settlement transaction.
-        // Invariant: Billing remains based on provider usage; no acceptance verdict is invented during settlement.
-        await tx.modelOutputEvaluation.create({
-          data: {
-            invocationId: admission.invocationId,
-            admissionId: admission.id,
-            operationType: admission.operationType,
-            evaluationState: toPrismaOutputEvaluationState(
-              OUTPUT_EVALUATION_STATES.NOT_EVALUATED,
-            ),
-            providerCompletionState: toPrismaProviderCompletionState(
-              payload.providerCompletionState,
-            ),
-            correlationId,
-          },
-        });
-
+        // Settlement records provider usage only. An absent outputEvaluation means no downstream verdict,
+        // avoiding an extra mandatory NOT_EVALUATED write while preserving financial atomicity.
         await tx.billableInvocationAdmission.update({
           where: { id: admission.id },
           data: {
@@ -1073,7 +1053,7 @@ export class SettleBillableInvocationUsageHandler implements ICommandHandler<
         });
 
         // Update reconciliation case if one exists
-        await tx.billingReconciliationCase.updateMany({
+        await updateReconciliations(tx, {
           where: { invocationId: admission.invocationId },
           data: {
             state: RECONCILIATION_CASE_STATES.SETTLED_WITH_USAGE,
@@ -1143,7 +1123,7 @@ export class SettleBillableInvocationUsageHandler implements ICommandHandler<
           },
         });
 
-        await tx.billingReconciliationCase.upsert({
+        await upsertReconciliation(tx, {
           where: { invocationId: admission.invocationId },
           create: {
             caseId: `case-${admission.invocationId}`,
@@ -1186,7 +1166,7 @@ export class SettleBillableInvocationUsageHandler implements ICommandHandler<
         },
       });
 
-      await tx.billingReconciliationCase.upsert({
+      await upsertReconciliation(tx, {
         where: { invocationId: admission.invocationId },
         create: {
           caseId: `case-${admission.invocationId}`,
@@ -1229,25 +1209,27 @@ export class SettleBillableInvocationUsageHandler implements ICommandHandler<
     }
 
     if ("raceConflict" in result) {
-      await this.prisma.billingReconciliationCase.updateMany({
-        where: { invocationId: admission.invocationId },
-        data: {
-          state: RECONCILIATION_CASE_STATES.INTEGRITY_REVIEW,
-          conflictingPayload: {
-            reportedAttemptOrdinal: payload.attemptOrdinal,
-            providerCompletionState: payload.providerCompletionState,
-            inputTokens: payload.inputTokens ?? 0,
-            outputTokens: payload.outputTokens ?? 0,
-            totalTokens: payload.totalTokens ?? 0,
-            durationMs: payload.durationMs ?? null,
-            providerResponseId: payload.providerResponseId ?? null,
-            finishReason: payload.finishReason ?? null,
-            reportedAt: now.toISOString(),
+      await this.prisma.$transaction((tx) =>
+        updateReconciliations(tx, {
+          where: { invocationId: admission.invocationId },
+          data: {
+            state: RECONCILIATION_CASE_STATES.INTEGRITY_REVIEW,
+            conflictingPayload: {
+              reportedAttemptOrdinal: payload.attemptOrdinal,
+              providerCompletionState: payload.providerCompletionState,
+              inputTokens: payload.inputTokens ?? 0,
+              outputTokens: payload.outputTokens ?? 0,
+              totalTokens: payload.totalTokens ?? 0,
+              durationMs: payload.durationMs ?? null,
+              providerResponseId: payload.providerResponseId ?? null,
+              finishReason: payload.finishReason ?? null,
+              reportedAt: now.toISOString(),
+            },
+            conflictDetectedAt: now,
+            version: { increment: 1 },
           },
-          conflictDetectedAt: now,
-          version: { increment: 1 },
-        },
-      });
+        }),
+      );
 
       throw problemException(
         BILLING_ERROR_CODES.reconciliationAlreadyResolved,

@@ -59,6 +59,8 @@ export class GetBillingAdminDashboardHandler implements IQueryHandler<GetBilling
     trendFrom.setUTCHours(0, 0, 0, 0);
     trendFrom.setUTCDate(trendFrom.getUTCDate() - 6);
     const paymentWhere: Prisma.PaymentTransactionWhereInput = {
+      // Pending callbacks belong to worker processing, not completed payment reports.
+      processingComplete: true,
       receivedAt: { gte: from, lte: now },
       ...(input.status !== BILLING_ADMIN_PAYMENT_FILTERS.all
         ? { reconciliationStatus: input.status }
@@ -85,12 +87,16 @@ export class GetBillingAdminDashboardHandler implements IQueryHandler<GetBilling
       }),
       this.prisma.paymentTransaction.count({
         where: {
+          // Keep pending callback ingress out of Admin decision counts.
+          processingComplete: true,
           reconciliationStatus: { in: [...OPEN_RECONCILIATION_STATUSES] },
           receivedAt: { gte: from, lte: now },
         },
       }),
       this.prisma.paymentTransaction.count({
         where: {
+          // Keep pending callback ingress out of Admin decision counts.
+          processingComplete: true,
           reconciliationStatus: PAYMENT_RECONCILIATION_STATUSES.DUPLICATE,
           receivedAt: { gte: from, lte: now },
         },

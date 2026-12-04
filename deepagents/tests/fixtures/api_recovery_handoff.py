@@ -7,6 +7,7 @@ import sys
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
+from langchain_core.messages import AIMessage
 from middleware.api_capability_recovery import ApiCapabilityRecoveryStore
 from middleware.envelope_encryption import WorkerEnvelopeKeyring
 from middleware.usage_metering import AgentRunState
@@ -34,6 +35,8 @@ def main() -> None:
         store.record_model_response(admission_id, invocation_id, run_id, "step-1", {"result": "paid-answer"},
                                     datetime.now(timezone.utc) + timedelta(hours=1))
         store.record_usage_evidence(invocation_id, {"inputTokens": 2, "outputTokens": 3, "totalTokens": 5})
+        # The origin index is invocation-owned and must survive replacement of this Python process.
+        store.record_physical_tool_call_causation(run_id, invocation_id, AIMessage(content="", tool_calls=[{"id": "tool-cross-process", "name": "fixture", "args": {}}]))
         print("WRITE_OK")
     elif mode == "read-pending":
         admission = store.get_in_flight_admission(admission_id)
@@ -42,6 +45,8 @@ def main() -> None:
         assert pending is not None and pending["response"] == {"result": "paid-answer"}
         assert store.get_usage_evidence(invocation_id) == {"inputTokens": 2, "outputTokens": 3, "totalTokens": 5}
         assert store.get_terminal_model_response_record(run_id, "step-1") is None
+        # A fresh process uses the production HTTP lookup, without restoring a worker-local database.
+        assert store.find_physical_invocation_for_tool_call(run_id, "tool-cross-process") == invocation_id
         print("PENDING_OK")
     elif mode == "read-terminal":
         store.mark_model_response_terminal(admission_id)

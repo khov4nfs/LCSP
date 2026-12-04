@@ -281,6 +281,7 @@ def _resolve_preparation_admission_policies(
         model_route_config,
         attach_model_route,
         provider_init_kwargs,
+        build_model,
     )
     from provider_credentials import provider_tokens
     from middleware.paid_admission import (
@@ -371,12 +372,15 @@ def _resolve_preparation_admission_policies(
         if not isinstance(in_b, int) or in_b <= 0 or not isinstance(out_b, int) or out_b <= 0:
             raise PaidAdmissionError("UNVERIFIED_PROVIDER_BOUNDS", run_id)
 
-        tokens = provider_tokens(cfg.provider)
+        # Managed preparation routes use the same pinned Admin key as actual dispatch, never legacy env pools.
+        tokens = (cfg.managed_transport["api_key"],) if cfg.managed_transport is not None else provider_tokens(cfg.provider)
         for token in tokens:
             try:
                 kwargs = provider_init_kwargs(cfg.provider, cfg.protocol)
                 base_url = kwargs.get("base_url")
-                if cfg.protocol == "openai":
+                if cfg.managed_transport is not None:
+                    m_inst = build_model(cfg)
+                elif cfg.protocol == "openai":
                     from langchain_openai import ChatOpenAI
                     m_inst = ChatOpenAI(model=cfg.model, api_key=token, base_url=base_url, max_retries=0)
                 elif cfg.protocol == "anthropic":

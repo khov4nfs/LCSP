@@ -302,8 +302,7 @@ model User {
   billingWallet             BillingWallet?
   billingOrders             BillingOrder[]
   creditLedgerEntries       CreditLedgerEntry[]
-  billingReservations       BillingReservation[]
-  llmUsageEvents            LlmUsageEvent[]
+  usageTelemetry           ModelUsageReceipt[]
   paymentTransactions       PaymentTransaction[]
   assessmentFactNeeds       AssessmentFactNeed[]          @relation("AssessmentFactNeedTenantOwner")
   // WP8 direct-credit admission linkage (optional owner for customer-funded invocations).
@@ -446,8 +445,7 @@ model Assessment {
   repositorySnapshots    RepositorySnapshot[]
   runtimeEvents          AssessmentRuntimeEvent[]
   runtimeTurns           AssessmentRuntimeTurn[]
-  billingReservations    BillingReservation[]
-  llmUsageEvents         LlmUsageEvent[]
+  usageTelemetry        ModelUsageReceipt[]
   runtime                AssessmentRuntime?
   events                 AssessmentEvent[]
   domainCase             AssessmentCase?
@@ -1450,11 +1448,6 @@ enum PaymentReconciliationReason {
   DUPLICATE_PROVIDER_TRANSACTION
 }
 
-enum BillingReservationStatus {
-  RESERVED
-  SETTLED
-  RELEASED
-}
 
 enum ModelAttemptStatus {
   STARTED
@@ -1478,13 +1471,14 @@ model BillingWallet {
   // Kept additive alongside legacy *Credits columns so pre-cutover writers remain compatible.
   balanceMicrocredits          BigInt                        @default(0)
   accountingUnitVersion        Int                           @default(1)
+  // Archived allocation history; new billing uses the shared wallet directly.
+  legacyReservationHistory     Json?
   version                      Int                           @default(0)
   reservationAutoRefillEnabled Boolean                       @default(false)
   createdAt                    DateTime                      @default(now())
   updatedAt                    DateTime                      @updatedAt
   user                         User                          @relation(fields: [userId], references: [id], onDelete: Restrict)
   ledgerEntries                CreditLedgerEntry[]
-  reservations                 BillingReservation[]
   admissions                   BillableInvocationAdmission[]
 }
 
@@ -1509,24 +1503,13 @@ model BillingOrder {
   @@index([userId, status, createdAt])
 }
 
-model SePayWebhookEvent {
-  id                    String    @id @default(uuid())
-  provider              String
-  providerTransactionId String
+model PaymentTransaction {
+  // A verified callback is persisted here before reconciliation; pending rows cannot be treated as completed payments.
+  processingComplete    Boolean @default(true)
   sanitizedPayload      Json?
   integrityHash         String?
   securityAcceptedAt    DateTime?
-  receivedAt            DateTime  @default(now())
   processedAt           DateTime?
-  createdAt             DateTime  @default(now())
-
-  paymentTransaction PaymentTransaction?
-
-  @@unique([provider, providerTransactionId])
-  @@index([receivedAt])
-}
-
-model PaymentTransaction {
   id                    String                       @id @default(uuid())
   provider              String
   providerTransactionId String
@@ -1536,6 +1519,7 @@ model PaymentTransaction {
   reconciliationVersion Int                          @default(0)
   userId                String?
   billingOrderId        String?
+  // Stable scalar receipt alias preserves existing queued callback identifiers after table consolidation.
   webhookEventId        String?                      @unique
   receivedAt            DateTime                     @default(now())
   reconciledAt          DateTime?
@@ -1543,7 +1527,6 @@ model PaymentTransaction {
   updatedAt             DateTime                     @updatedAt
   user                  User?                        @relation(fields: [userId], references: [id], onDelete: Restrict)
   billingOrder          BillingOrder?                @relation(fields: [billingOrderId], references: [id], onDelete: Restrict)
-  webhookEvent          SePayWebhookEvent?           @relation(fields: [webhookEventId], references: [id], onDelete: Restrict)
 
   @@unique([provider, providerTransactionId])
   @@index([userId, createdAt])
@@ -1583,165 +1566,13 @@ model CreditLedgerEntry {
   @@index([originalLedgerEntryId])
 }
 
-model BillingReservation {
-  id                   String                              @id @default(uuid())
-  userId               String
-  walletId             String
-  workspaceId          String?
-  assessmentId         String?
-  scanJobId            String?
-  threadId             String?
-  runId                String?
-  provider             String?
-  model                String?
-  invocationId         String?
-  modelInvocationId    String?
-  amountCredits        BigInt
-  initialAmountCredits BigInt?
-  remainingCredits     BigInt                              @default(0)
-  maxInvocations       BigInt                              @default(1)
-  invocationsStarted   BigInt                              @default(0)
-  status               BillingReservationStatus            @default(RESERVED)
-  idempotencyKey       String?
-  settledAt            DateTime?
-  releasedAt           DateTime?
-  createdAt            DateTime                            @default(now())
-  updatedAt            DateTime                            @updatedAt
-  user                 User                                @relation(fields: [userId], references: [id], onDelete: Restrict)
-  wallet               BillingWallet                       @relation(fields: [walletId], references: [id], onDelete: Restrict)
-  assessment           Assessment?                         @relation(fields: [assessmentId], references: [id], onDelete: Restrict)
-  usageEvents          LlmUsageEvent[]
-  invocationClaims     BillingReservationInvocationClaim[]
 
-  @@unique([userId, idempotencyKey])
-  @@index([assessmentId, runId])
-  @@index([scanJobId])
-  @@index([threadId])
-  @@index([invocationId])
-  @@index([modelInvocationId])
-  @@index([userId, status, createdAt])
-  @@index([walletId, status])
-}
 
-model BillingReservationInvocationClaim {
-  id                       String             @id @default(uuid())
-  reservationId            String
-  invocationId             String
-  authorizedChargeCredits  BigInt             @default(0)
-  authorizationFingerprint String?
-  settledAt                DateTime?
-  createdAt                DateTime           @default(now())
-  reservation              BillingReservation @relation(fields: [reservationId], references: [id], onDelete: Cascade)
-
-  @@unique([reservationId, invocationId])
-  @@index([invocationId])
-  @@index([reservationId, settledAt])
-}
-
-model ModelPricingSnapshot {
-  id                         String          @id @default(uuid())
-  provider                   String
-  model                      String
-  inputPricePerMillion       Decimal         @db.Decimal(20, 8)
-  cachedInputPricePerMillion Decimal?        @db.Decimal(20, 8)
-  cacheWritePricePerMillion  Decimal?        @db.Decimal(20, 8)
-  outputPricePerMillion      Decimal         @db.Decimal(20, 8)
-  reasoningPricePerMillion   Decimal?        @db.Decimal(20, 8)
-  // Immutable composite authority for provider cost, customer markup, and FX.
-  // Legacy snapshots may omit composite fields; settlement rejects them.
-  providerCurrency           String?
-  customerCurrency           String?
-  markupBps                  BigInt?
-  fxRateVndNumerator         BigInt?
-  fxRateVndDenominator       BigInt?
-  version                    Int
-  effectiveAt                DateTime
-  createdAt                  DateTime        @default(now())
-  usageEvents                LlmUsageEvent[]
-
-  @@unique([provider, model, version])
-  @@index([provider, model, effectiveAt])
-}
-
-model RuntimeModelPolicySnapshot {
-  id            String          @id @default(uuid())
-  role          String
-  provider      String
-  model         String
-  policyVersion String
-  effectiveAt   DateTime
-  createdAt     DateTime        @default(now())
-  usageEvents   LlmUsageEvent[]
-
-  @@unique([role, policyVersion])
-  @@index([role, effectiveAt])
-}
-
-model LlmUsageEvent {
-  id                      String                      @id @default(uuid())
-  userId                  String?
-  assessmentId            String?
-  runId                   String?
-  agentRole               String                      @default("LEGACY")
-  provider                String
-  model                   String
-  invocationId            String
-  status                  LlmUsageStatus              @default(SETTLED)
-  availabilityReason      String?
-  providerResponseId      String?
-  attemptStatus              ModelAttemptStatus?
-  failureClass               String?
-  referenceCostSnapshot      Json?
-  inputTokensIncludingCache  BigInt?
-  cacheWrite5mTokens         BigInt?
-  cacheWrite1hTokens         BigInt?
-  visibleOutputTokens        BigInt?
-  inputTokens             BigInt?
-  cachedInputTokens       BigInt?
-  cacheWriteTokens        BigInt?
-  outputTokens            BigInt?
-  reasoningTokens         BigInt?
-  totalTokens             BigInt?
-  pricingSnapshotId       String?
-  runtimePolicySnapshotId String?
-  providerCostCredits     BigInt?
-  customerChargeVnd       BigInt?
-  reservationId           String?
-  chargedCredits          BigInt?
-  // WP8 additive nullable telemetry columns (keeps existing LlmUsageEvent writers unaffected).
-  operationType           String?
-  protocol                String?
-  appliedMaxOutputTokens  Int?
-  finishReason            String?
-  providerCompletionState ProviderCompletionState?
-  durationMs              Int?
-  modelStep               Int?
-  attemptOrdinal          Int?
-  logicalOperationId      String?
-  admissionId             String?
-  pricingResolution       ModelPricingScope?
-  chargedMicrocredits     BigInt?
-  occurredAt              DateTime                    @default(now())
-  createdAt               DateTime                    @default(now())
-  user                    User?                        @relation(fields: [userId], references: [id], onDelete: Restrict)
-  assessment              Assessment?                 @relation(fields: [assessmentId], references: [id], onDelete: Restrict)
-  pricingSnapshot         ModelPricingSnapshot?       @relation(fields: [pricingSnapshotId], references: [id], onDelete: Restrict)
-  runtimePolicySnapshot   RuntimeModelPolicySnapshot? @relation(fields: [runtimePolicySnapshotId], references: [id], onDelete: Restrict)
-  reservation             BillingReservation?         @relation(fields: [reservationId], references: [id], onDelete: Restrict)
-
-  @@index([occurredAt])
-  @@unique([userId, invocationId])
-  @@unique([provider, providerResponseId])
-  @@index([assessmentId, runId, createdAt])
-  @@index([reservationId, createdAt])
-  @@index([userId, createdAt])
-  @@index([provider, model, createdAt])
-}
 
 // ---------------------------------------------------------------------------
 // WP8 Direct-Credit Tariff, Per-Invocation Admission, Receipt & Evaluation
-// Legacy ModelPricingSnapshot, BillingReservation, BillingReservationInvocationClaim,
-// and RuntimeModelPolicySnapshot remain untouched (REFERENCE_ONLY / compatibility-drain).
+// Runtime routing metadata and observations are inline on receipt storage.
+// Old price/claim child tables have been retired into parent-record history.
 // ---------------------------------------------------------------------------
 
 enum ModelPricingScope {
@@ -1823,33 +1654,7 @@ enum CreditLedgerSource {
 
 /// Mutable operational tariff draft authored by ADMIN. Never billable directly;
 /// publishing copies immutable direct-credit microcredit rates into CustomerModelTariffSnapshot.
-model CustomerModelTariffDraft {
-  id                               String                    @id @default(uuid())
-  scope                            ModelPricingScope
-  provider                         String?
-  resolvedModel                    String?
-  normalizedScopeKey               String
-  status                           CustomerTariffDraftStatus @default(DRAFT)
-  version                          Int                       @default(1)
-  inputMicrocreditsPerMillion      BigInt
-  outputMicrocreditsPerMillion     BigInt
-  reasoningPolicy                  TokenBucketPolicy
-  reasoningMicrocreditsPerMillion  BigInt?
-  cachedInputPolicy                TokenBucketPolicy         @default(UNSUPPORTED)
-  cachedInputMicrocreditsPerMillion BigInt?
-  cacheWritePolicy                 TokenBucketPolicy         @default(UNSUPPORTED)
-  cacheWriteMicrocreditsPerMillion BigInt?
-  cacheWrite5mMicrocreditsPerMillion BigInt?
-  cacheWrite1hMicrocreditsPerMillion BigInt?
-  operationalAssumptions           Json?
-  publishedSnapshotId              String?                   @unique
-  createdBy                        String
-  updatedBy                        String
-  createdAt                        DateTime                  @default(now()) @db.Timestamptz(3)
-  updatedAt                        DateTime                  @updatedAt @db.Timestamptz(3)
 
-  @@index([normalizedScopeKey, status, updatedAt])
-}
 
 /// Immutable append-only direct-credit tariff authority (enforced by PostgreSQL trigger).
 /// Rates are expressed strictly in microcredits per 1M tokens (no runtime FX or markup).
@@ -1936,6 +1741,8 @@ model BillableInvocationAdmission {
   tariffSnapshotId            String?
   tariffAssignmentId          String?
   pricingResolution           ModelPricingScope?
+  // Legacy policy identity and exact rate data stay pinned on existing admissions after table retirement.
+  sponsorshipPolicy           Json?
   sponsorshipPolicySnapshotId String?
   runtimePolicyVersion        String
   rolloutMode                 BillingRolloutMode             @default(TELEMETRY_ONLY)
@@ -1961,15 +1768,20 @@ model BillableInvocationAdmission {
   assessment                  Assessment?                        @relation(fields: [assessmentId], references: [id], onDelete: Restrict)
   tariffSnapshot              CustomerModelTariffSnapshot?       @relation(fields: [tariffSnapshotId], references: [id], onDelete: Restrict)
   tariffAssignment            CustomerModelTariffAssignment?     @relation(fields: [tariffAssignmentId], references: [id], onDelete: Restrict)
-  sponsorshipPolicySnapshot   PlatformSponsorshipPolicySnapshot? @relation(fields: [sponsorshipPolicySnapshotId], references: [id], onDelete: Restrict)
   usageReceipt                ModelUsageReceipt?
-  outputEvaluation            ModelOutputEvaluation?
-  reconciliationCase          BillingReconciliationCase?
+  // Historical output verdict only; null means no downstream evaluation was performed.
+  outputEvaluation            Json?
+  // Reconciliation belongs to this invocation; scalar keys support indexed Admin filtering while JSON preserves historical metadata.
+  reconciliationCaseId        String? @unique
+  reconciliationState         BillingReconciliationState?
+  reconciliationUpdatedAt     DateTime? @db.Timestamptz(3)
+  reconciliationData          Json?
   // Why: A replacement worker must recover encrypted capability and model output through the API.
   // How: PostgreSQL owns the short-lived ciphertext rows tied to this admission.
   // Invariant: No worker-local recovery database is required for billable invocation recovery.
   recoveryArtifacts           WorkerRecoveryArtifact[]
-  toolCallCausation            WorkerToolCallCausation[]
+  // Identifier-only tool origins survive response-ciphertext TTL; settlement receipt evidence remains independently immutable.
+  emittedToolCallIds           String[] @default([])
 
   @@unique([logicalOperationId, attemptOrdinal])
   @@index([walletId, state])
@@ -1978,20 +1790,15 @@ model BillableInvocationAdmission {
   @@index([state, admittedAt])
   @@index([state, inFlightLeaseExpiresAt])
   @@index([sponsorshipPolicySnapshotId])
+  @@index([reconciliationState, reconciliationUpdatedAt])
+  @@index([runId])
+  @@index([emittedToolCallIds], type: Gin)
 }
 
 // Why: Run token/call ceilings must survive worker replacement independently of wallet admission.
 // How: One lockable row owns the pinned envelope and its physical attempt reservations.
 // Invariant: This table does not authorize billing or provider dispatch by itself.
-model RunSafetyBudget {
-  runId       String             @id
-  fingerprint String
-  envelope    Json
-  stopped     String?
-  attempts    RunSafetyAttempt[]
-  createdAt   DateTime           @default(now()) @db.Timestamptz(3)
-  updatedAt   DateTime           @updatedAt @db.Timestamptz(3)
-}
+
 
 enum RunSafetyAttemptState {
   ADMITTED
@@ -2001,20 +1808,7 @@ enum RunSafetyAttemptState {
   DENIED
 }
 
-model RunSafetyAttempt {
-  runId          String
-  attemptId      String
-  state          RunSafetyAttemptState
-  identity       Json
-  inputExposure  BigInt
-  outputExposure BigInt
-  usage          Json?
-  history        Json
-  budget         RunSafetyBudget @relation(fields: [runId], references: [runId], onDelete: Restrict)
 
-  @@id([runId, attemptId])
-  @@index([runId, state])
-}
 
 /// Short-lived worker-encrypted recovery material, never plaintext capability or model output.
 model WorkerRecoveryArtifact {
@@ -2043,53 +1837,25 @@ enum WorkerRecoveryArtifactKind {
   MODEL_RESPONSE
 }
 
-/// Minimal origin evidence for model-emitted tool calls; provider IDs may be reused across physical calls.
-model WorkerToolCallCausation {
-  id           String @id @default(uuid())
-  admissionId  String
-  invocationId String
-  runId        String
-  toolCallId   String
-  admission    BillableInvocationAdmission @relation(fields: [admissionId], references: [id], onDelete: Cascade)
-
-  @@unique([runId, toolCallId, invocationId])
-  @@index([runId, toolCallId])
-  @@index([admissionId])
-}
-
-/// Immutable authority for approved system-owned provider work such as ownerless Rule Set Preparation.
-/// It pins provider-cost/exposure policy and records usage/cost/audit/outbox without customer tariff resolution or wallet debit.
-model PlatformSponsorshipPolicySnapshot {
-  id                           String                        @id @default(uuid())
-  policyName                   String
-  policyVersion                String
-  description                  String?
-  provider                     String
-  resolvedModel                String
-  inputMicrocreditsPerMillion  BigInt
-  outputMicrocreditsPerMillion BigInt
-  effectiveFrom                DateTime                      @default(now()) @db.Timestamptz(3)
-  effectiveTo                  DateTime?                     @db.Timestamptz(3)
-  createdAt                    DateTime                      @default(now()) @db.Timestamptz(3)
-  admissions                   BillableInvocationAdmission[]
-
-  @@unique([policyName, policyVersion, provider, resolvedModel])
-  @@index([policyName, provider, resolvedModel, effectiveFrom, effectiveTo])
-}
-
 /// Immutable provider usage & settlement receipt linked 1:1 to BillableInvocationAdmission.
 /// Stores non-overlapping token buckets and operational metadata without raw prompt/response/source.
+// TELEMETRY remains mutable for late usage; SETTLEMENT remains append-only.
+enum ModelUsageRecordKind {
+  TELEMETRY
+  SETTLEMENT
+}
+
 model ModelUsageReceipt {
   id                       String                      @id @default(uuid())
-  admissionId              String                      @unique
+  admissionId              String?                     @unique
   invocationId             String                      @unique
-  providerCompletionState  ProviderCompletionState
+  providerCompletionState  ProviderCompletionState?
   finishReason             String?
   responseStatus           String?
   appliedMaxOutputTokens   Int?
-  operationType            String
+  operationType            String?
   routeProtocol            String?
-  runtimePolicyVersion     String
+  runtimePolicyVersion     String?
   durationMs               Int?
   modelStep                Int?
   attemptOrdinal           Int?
@@ -2117,35 +1883,52 @@ model ModelUsageReceipt {
   settlementIdempotencyKey String?                     @unique
   settledAt                DateTime?                   @db.Timestamptz(3)
   createdAt                DateTime                    @default(now()) @db.Timestamptz(3)
-  admission                BillableInvocationAdmission @relation(fields: [admissionId], references: [id], onDelete: Restrict)
+  admission                BillableInvocationAdmission? @relation(fields: [admissionId], references: [id], onDelete: Restrict)
 
+  // Separate observations from immutable settlement rows without introducing another table.
+  recordKind               ModelUsageRecordKind        @default(SETTLEMENT)
+  telemetryEventId          String?                     @unique
+  observedInvocationId      String?
+  telemetryAdmissionId      String?
+  observedChargeMicrocredits BigInt?
+  userId                   String?
+  assessmentId             String?
+  runId                    String?
+  agentRole                String                      @default("LEGACY")
+  provider                 String?
+  model                    String?
+  status                   LlmUsageStatus?
+  availabilityReason       String?
+  attemptStatus            ModelAttemptStatus?
+  failureClass             String?
+  referenceCostSnapshot    Json?
+  inputTokensIncludingCache BigInt?
+  pricingSnapshotId        String?
+  effectiveRuntimeModel    Json?
+  providerCostCredits      BigInt?
+  customerChargeVnd        BigInt?
+  reservationId            String?
+  chargedCredits           BigInt?
+  protocol                 String?
+  logicalOperationId       String?
+  pricingResolution        ModelPricingScope?
+  occurredAt               DateTime                    @default(now())
+  user                     User? @relation(fields: [userId], references: [id], onDelete: Restrict)
+  assessment               Assessment? @relation(fields: [assessmentId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, observedInvocationId])
+  @@unique([provider, providerResponseId])
+  @@index([recordKind, occurredAt])
+  @@index([assessmentId, runId, createdAt])
+  @@index([userId, createdAt])
+  @@index([provider, model, createdAt])
   @@index([providerResponseId])
   @@index([operationType, runtimePolicyVersion, createdAt])
 }
 
 /// AD-12 downstream output evaluation record stored separately from ModelUsageReceipt
 /// so provider completion state (TRUNCATED/MAX_TOKENS) remains decoupled from domain evaluation.
-model ModelOutputEvaluation {
-  id                      String                       @id @default(uuid())
-  invocationId            String                       @unique
-  admissionId             String?                      @unique
-  operationType           String
-  evaluationState         OutputEvaluationState        @default(NOT_EVALUATED)
-  providerCompletionState ProviderCompletionState?
-  evaluatorVersion        String?
-  // Why: A repeated worker callback must replay one persisted evaluator event without changing the verdict.
-  // How: Store the server-journal event identity and a fingerprint of exact callback fields.
-  // Invariant: Conflicting callbacks never overwrite a completed evaluation.
-  evaluatorEventId        String?                      @unique
-  evaluationFingerprint   String?
-  reasonCode              String?
-  correlationId           String
-  evaluatedAt             DateTime                     @default(now()) @db.Timestamptz(3)
-  createdAt               DateTime                     @default(now()) @db.Timestamptz(3)
-  admission               BillableInvocationAdmission? @relation(fields: [admissionId], references: [id], onDelete: Restrict)
 
-  @@index([evaluationState, evaluatedAt])
-}
 
 enum BillingReconciliationState {
   OPEN
@@ -2157,70 +1940,6 @@ enum BillingReconciliationState {
   CLOSED
 }
 
-/// Operations aggregate for DISPATCH_UNKNOWN, OUTCOME_UNKNOWN, over-exposure, and conflicting evidence (ADR-028 Line 155).
-model BillingReconciliationCase {
-  id                       String                      @id @default(uuid())
-  caseId                   String                      @unique
-  invocationId             String                      @unique
-  admissionId              String                      @unique
-  state                    BillingReconciliationState  @default(OPEN)
-  provider                 String
-  providerCorrelationId   String
-  providerLogArtifactId   String?
-  providerLogArchiveSha256 String?
-  coverageStart            DateTime?                   @db.Timestamptz(3)
-  coverageEnd              DateTime?                   @db.Timestamptz(3)
-  resolvedAt               DateTime?                   @db.Timestamptz(3)
-  resolvedBy               String?
-  auditRationale           String?
-  conflictingPayload       Json?
-  conflictDetectedAt       DateTime?                   @db.Timestamptz(3)
-  version                  Int                         @default(1)
-  createdAt                DateTime                    @default(now()) @db.Timestamptz(3)
-  updatedAt                DateTime                    @updatedAt @db.Timestamptz(3)
-  admission                BillableInvocationAdmission @relation(fields: [admissionId], references: [id], onDelete: Restrict)
-
-  @@index([state])
-  @@index([admissionId])
-}
-
-/// Durable, unique idempotency receipt for BillingReconciliationCase administrative decisions.
-model BillingReconciliationDecisionReceipt {
-  id                    String   @id @default(uuid())
-  caseId                String
-  idempotencyKey        String   @unique
-  requestFingerprint    String
-  decision              String
-  auditRationale        String
-  providerLogArtifactId String?
-  decidedBy             String
-  responseSnapshot      Json
-  createdAt             DateTime @default(now()) @db.Timestamptz(3)
-
-  @@index([caseId])
-}
-
-/// Durable, server-authenticated provider audit log artifact for independent reconciliation.
-model ProviderLogArtifact {
-  id                 String    @id @default(uuid())
-  artifactId         String    @unique
-  provider           String
-  source             String    @default("PROVIDER_EXPORT_VERIFIED")
-  signingKeyId       String?
-  providerSignature  String
-  sha256             String
-  coverageStart      DateTime  @db.Timestamptz(3)
-  coverageEnd        DateTime  @db.Timestamptz(3)
-  finalizedWatermark DateTime? @db.Timestamptz(3)
-  rawContent         String    @db.Text
-  verified           Boolean   @default(false)
-  ingestedBy         String    @default("system")
-  ingestedAt         DateTime  @default(now()) @db.Timestamptz(3)
-
-  @@index([provider, coverageStart, coverageEnd])
-  @@index([sha256])
-}
-
 // ---------------------------------------------------------------------------
 // Compliance rule set (expand-only). One Rule Set Preparation run authors one
 // complete LegalRequirement + AssessmentRule set against one pinned immutable
@@ -2230,6 +1949,8 @@ model ProviderLogArtifact {
 // ---------------------------------------------------------------------------
 
 model RuleSetPreparationRun {
+  // One run owns its pinned safety envelope and attempts, serialized under the run advisory lock.
+  runSafetyState Json?
   selectedRuleResult PreparationRuleResult?
   executionContract PreparationExecutionContract @default(CLAIM_INVENTORY_V1)
   scopeReviews RuleSetPreparationScopeReview[]
@@ -3509,4 +3230,12 @@ model RuleSetPreparationScopeReview {
 
   @@id([preparationRunId,inventoryRevision])
   @@index([legalSourceVersionId,state])
+}
+
+// Admin-owned model routing and encrypted provider credentials; not a financial record.
+model AiConfiguration {
+  id String @id
+  version Int @default(1)
+  data Json
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
 }

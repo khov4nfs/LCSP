@@ -66,10 +66,6 @@ describe("zero-retention assessment deletion command", () => {
     phases.push("artifact");
     return Promise.resolve();
   });
-  const release = jest.fn(() => {
-    phases.push("release");
-    return Promise.resolve(["reservation"]);
-  });
   const detach = jest.fn(() => {
     phases.push("detach");
     return Promise.resolve();
@@ -268,7 +264,7 @@ describe("zero-retention assessment deletion command", () => {
     { findById, findByIdForOwner } as unknown as AssessmentRepository,
     prisma as unknown as PrismaService,
     { writeInTx: audit } as unknown as AuditWriterService,
-    { releaseActiveReservations: release, detachAssessment: detach },
+    { detachAssessment: detach },
     {
       transitionVerifiedInTx: lifecycle,
     } as unknown as AssessmentLifecycleCoordinator,
@@ -310,7 +306,6 @@ describe("zero-retention assessment deletion command", () => {
       "requests",
       "erase",
       "artifact",
-      "release",
       "sanitize",
       "receipt",
       "detach",
@@ -401,7 +396,6 @@ describe("zero-retention assessment deletion command", () => {
     });
 
     expect(erase).not.toHaveBeenCalled();
-    expect(release).not.toHaveBeenCalled();
     expect(remove).not.toHaveBeenCalled();
   });
 
@@ -444,7 +438,6 @@ describe("zero-retention assessment deletion command", () => {
     });
 
     expect(erase).not.toHaveBeenCalled();
-    expect(release).not.toHaveBeenCalled();
     expect(remove).not.toHaveBeenCalled();
   });
 
@@ -457,7 +450,6 @@ describe("zero-retention assessment deletion command", () => {
     });
 
     expect(erase).not.toHaveBeenCalled();
-    expect(release).not.toHaveBeenCalled();
   });
 
   it("keeps the committed revocation and does not delete when external cleanup fails", async () => {
@@ -467,7 +459,6 @@ describe("zero-retention assessment deletion command", () => {
     );
     expect(phases).toEqual(["lifecycle", "revoke", "requests"]);
     expect(remove).not.toHaveBeenCalled();
-    expect(release).not.toHaveBeenCalled();
     expect(exists).toBe(true);
     expect(expireDeletionFence).toHaveBeenCalledWith({
       where: { assessmentId, ownerId, token: expect.any(String) },

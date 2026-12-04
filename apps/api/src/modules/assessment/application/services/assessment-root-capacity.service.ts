@@ -1,3 +1,5 @@
+// Shared storage keeps observations separate from financial settlement authority.
+import { MODEL_USAGE_RECORD_KINDS } from "@lcsp/contracts/billing";
 import { performance } from "node:perf_hooks";
 import { createHash } from "node:crypto";
 import { Injectable, HttpStatus } from "@nestjs/common";
@@ -792,8 +794,9 @@ export class AssessmentRootCapacityService {
           THEN NULL ELSE COALESCE(sum("totalTokens") FILTER (WHERE "occurredAt" >= now() - interval '1 minute'), 0)::text END AS tokens,
         CASE WHEN count(*) FILTER (WHERE "attemptStatus" != 'STARTED' AND "chargedCredits" IS NULL) > 0
           THEN NULL ELSE sum("chargedCredits")::text END AS settled
-      FROM "LlmUsageEvent" WHERE "createdAt" >= now() - interval '1 hour'
-        OR "attemptStatus" IN ('STARTED', 'OUTCOME_UNKNOWN')`;
+      FROM "ModelUsageReceipt" WHERE "recordKind" = ${MODEL_USAGE_RECORD_KINDS.TELEMETRY}::"ModelUsageRecordKind"
+        AND ("createdAt" >= now() - interval '1 hour'
+        OR "attemptStatus" IN ('STARTED', 'OUTCOME_UNKNOWN'))`;
     const [slots] = await tx.$queryRaw<
       Array<{
         active: number;
@@ -809,8 +812,7 @@ export class AssessmentRootCapacityService {
         percentile_cont(0.95) WITHIN GROUP (ORDER BY extract(epoch FROM ("startedAt" - "requestedAt")) * 1000)
           FILTER (WHERE "startedAt" >= now() - interval '1 hour') AS p95
       FROM "AssessmentRootExecutionSlot"`;
-    const [reserved] = await tx.$queryRaw<Array<{ credits: string }>>`
-      SELECT COALESCE(sum("remainingCredits"), 0)::text AS credits FROM "BillingReservation" WHERE "status" = 'RESERVED'`;
+    // Shared-wallet billing has no financial allocations; physical execution slots remain tracked above.
     return {
       sampledAt: new Date().toISOString(),
       source: Sources.database,
@@ -838,7 +840,7 @@ export class AssessmentRootCapacityService {
       completionsLastMinute: slots.completed,
       dispatchWaitP50Ms: slots.p50,
       dispatchWaitP95Ms: slots.p95,
-      reservedCredits: reserved.credits,
+      reservedCredits: "0",
       settledCredits: usage.settled,
     };
   }
