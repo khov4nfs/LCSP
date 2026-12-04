@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { afterEach, test } from "node:test";
 // The DOM globals must exist before the UI primitives (base-ui dialog) are loaded, so this import stays first.
 import { byText, click, render, settle } from "./support/dom.ts";
@@ -543,6 +544,10 @@ test("import panel: a server rejection for missing acknowledgement shows its ded
 
 const catalogRoot = "/api/admin/legal-rule-catalog";
 const catalogRevision = 5;
+// The workflow can fetch rule pages only after the catalog's pinned source supplies a document.
+const { versionDraft: sourceVersion } = JSON.parse(
+  await readFile(new URL("../src/public/assets/mocks/legal-source-management.json", import.meta.url), "utf8"),
+);
 const preparedRule = {
   id: RULE,
   legalRuleId: "rule-1",
@@ -606,6 +611,11 @@ function rulePage({ url }: Call) {
 }
 
 const workflowRoutes = (extra: Record<string, Route>) => ({
+  [`GET /api/admin/legal-source-versions/${SOURCE}`]: ok({
+    ...sourceVersion,
+    id: SOURCE,
+    documents: [sourceVersion.documents[2]],
+  }),
   [`GET ${catalogRoot}`]: ok([
     {
       id: CATALOG,

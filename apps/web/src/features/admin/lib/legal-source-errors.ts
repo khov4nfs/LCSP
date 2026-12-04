@@ -32,6 +32,10 @@ const errorMessageKeys: Record<string, string> = {
     "pages.legalSources.errors.documentNotFound",
   [LEGAL_SOURCE_MANAGEMENT_ERROR_CODES.importFetchFailed]:
     "pages.legalSources.errors.importFetchFailed",
+  [LEGAL_SOURCE_MANAGEMENT_ERROR_CODES.relationNotFound]:
+    "pages.legalSources.errors.relationNotFound",
+  [LEGAL_SOURCE_MANAGEMENT_ERROR_CODES.relationNotReviewable]:
+    "pages.legalSources.errors.relationNotReviewable",
 };
 
 export function legalSourceErrorMessageKey(error: unknown): string {

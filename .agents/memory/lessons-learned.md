@@ -11,6 +11,16 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Resolution & Invariant**: Durable rule and regression evidence.
 ```
 
+### [2026-12-04] [WEB/CATALOG-SELECTION] Bind selection to the toolbar scope
+- **Context / Symptom**: Selecting a rule in one legal document enabled preparation in another document tab.
+- **Root Cause**: The page filter used the active document, but row selections and submission manifests shared one catalog-wide state.
+- **Resolution & Invariant**: Pin document actions to document-scoped selections. Catalog-wide actions deduplicate selections across documents or fetch an explicit whole-catalog batch before confirmation.
+
+### [2026-12-04] [LEGAL-SOURCE/TITLE-EXTRACTION] Recognize Vietnamese instrument headings
+- **Context / Symptom**: Thông tư 05 kept its file label, while Luật 91 displayed the national masthead as part of its title.
+- **Root Cause**: The heading regex used an ASCII word boundary after Ư and accepted the law-number line as the heading.
+- **Resolution & Invariant**: Match explicit heading separators and skip law-number metadata. Resolve titles from retained pages on read so existing versions keep their chunk locators and hashes.
+
 ### [2026-11-29] [ASSESSMENT/DISCOVERY-BATCH-TESTS] Test fixtures must return the batch contract
 - **Context / Symptom**: Discovery interaction tests stalled after the latest and start endpoints changed to one run per pinned repository.
 - **Root Cause**: The browser mocks still returned a single run, so client schema parsing rejected both responses and the test waited for UI that could never render.

@@ -1393,4 +1393,122 @@ describe("AssessmentRepositoryDiscoveryService repository sets", () => {
       }),
     ).rejects.toThrow();
   });
+
+  it("projects summary counts and previews via $queryRaw without fetching full payload", async () => {
+    const { service, tx } = fixture();
+    const artifact = discovery();
+    const recordId = randomUUID();
+    const queryRaw = jest.fn(async () => [
+      {
+        recordId,
+        assessmentId,
+        repositorySnapshotId,
+        repositoryId: artifact.repositoryId,
+        repositoryCommit: artifact.commitSha.toLowerCase(),
+        sourcePathPrefix: artifact.sourcePathPrefix,
+        scannerVersion: artifact.scannerVersion,
+        discoveryVersion: artifact.discoveryVersion,
+        scannerSignature: artifact.scannerSignature,
+        graphIndexVersion: artifact.graphIndexVersion,
+        cacheIdentity: artifact.cacheIdentity,
+        contentDigest: artifact.contentDigest,
+        createdAt: new Date("2026-12-04T12:00:00.000Z"),
+        discoveryId: artifact.discoveryId,
+        payloadRepositoryId: artifact.repositoryId,
+        payloadCommitSha: artifact.commitSha,
+        payloadSourcePathPrefix: artifact.sourcePathPrefix,
+        payloadScannerVersion: artifact.scannerVersion,
+        payloadDiscoveryVersion: artifact.discoveryVersion,
+        payloadScannerSignature: artifact.scannerSignature,
+        payloadGraphIndexVersion: artifact.graphIndexVersion,
+        payloadCacheIdentity: artifact.cacheIdentity,
+        payloadContentDigest: artifact.contentDigest,
+        resourceLedger: artifact.resourceLedger,
+        sourceRangeCount: artifact.sourceRanges.length,
+        aiUseCaseCount: artifact.aiUseCases.length,
+        ruleCandidateCount: artifact.ruleCandidates.length,
+        knownGapCount: artifact.knownGaps.length,
+        unsupportedLanguageCount: artifact.unsupportedLanguages.length,
+        unresolvedCallCount: artifact.unresolvedCalls.length,
+        previewRanges: artifact.sourceRanges.slice(0, 5),
+        previewAiUseCases: artifact.aiUseCases.slice(0, 5),
+        previewRuleCandidates: artifact.ruleCandidates.slice(0, 5),
+        previewKnownGaps: artifact.knownGaps.slice(0, 5),
+        previewUnsupportedLanguages: artifact.unsupportedLanguages.slice(0, 5),
+        previewUnresolvedCalls: artifact.unresolvedCalls.slice(0, 5),
+      },
+    ]);
+    (tx as unknown as { $queryRaw: typeof queryRaw }).$queryRaw = queryRaw;
+
+    const summary = await service.getSummary({
+      assessmentId,
+      leaseToken: randomUUID(),
+      correlationId: "corr-projected-summary",
+    });
+
+    expect(queryRaw).toHaveBeenCalledTimes(1);
+    expect(tx.assessmentRepositoryDiscovery.findFirst).not.toHaveBeenCalled();
+    expect(summary.available).toBe(true);
+    expect(summary.discovery?.recordId).toBe(recordId);
+    expect(summary.discovery?.sourceRangeCount).toBe(
+      artifact.sourceRanges.length,
+    );
+  });
+
+  it("projects only the requested collection via $queryRaw in getDetailPage", async () => {
+    const { service, tx } = fixture();
+    const artifact = discovery();
+    const saved = await service.save({
+      assessmentId,
+      leaseToken: randomUUID(),
+      correlationId: "corr-projected-detail-save",
+      discovery: artifact,
+    });
+    const recordId = saved.recordId;
+    tx.assessmentRepositoryDiscovery.findFirst.mockClear();
+    const queryRaw = jest.fn(async () => [
+      {
+        recordId,
+        assessmentId,
+        repositorySnapshotId,
+        repositoryId: artifact.repositoryId,
+        repositoryCommit: artifact.commitSha.toLowerCase(),
+        sourcePathPrefix: artifact.sourcePathPrefix,
+        scannerVersion: artifact.scannerVersion,
+        discoveryVersion: artifact.discoveryVersion,
+        scannerSignature: artifact.scannerSignature,
+        graphIndexVersion: artifact.graphIndexVersion,
+        cacheIdentity: artifact.cacheIdentity,
+        contentDigest: artifact.contentDigest,
+        createdAt: new Date("2026-12-04T12:00:00.000Z"),
+        discoveryId: artifact.discoveryId,
+        payloadRepositoryId: artifact.repositoryId,
+        payloadCommitSha: artifact.commitSha,
+        payloadSourcePathPrefix: artifact.sourcePathPrefix,
+        payloadScannerVersion: artifact.scannerVersion,
+        payloadDiscoveryVersion: artifact.discoveryVersion,
+        payloadScannerSignature: artifact.scannerSignature,
+        payloadGraphIndexVersion: artifact.graphIndexVersion,
+        payloadCacheIdentity: artifact.cacheIdentity,
+        payloadContentDigest: artifact.contentDigest,
+        collectionItems: artifact.aiUseCases,
+      },
+    ]);
+    (tx as unknown as { $queryRaw: typeof queryRaw }).$queryRaw = queryRaw;
+
+    const page = await service.getDetailPage({
+      assessmentId,
+      leaseToken: randomUUID(),
+      correlationId: "corr-projected-detail",
+      recordId,
+      collection: "AI_USE_CASES",
+      offset: 0,
+      limit: 100,
+    });
+
+    expect(queryRaw).toHaveBeenCalledTimes(1);
+    expect(tx.assessmentRepositoryDiscovery.findFirst).toHaveBeenCalledTimes(1);
+    expect(page.recordId).toBe(recordId);
+    expect(page.total).toBe(artifact.aiUseCases.length);
+  });
 });

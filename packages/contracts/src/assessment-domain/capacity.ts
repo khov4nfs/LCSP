@@ -61,8 +61,12 @@ export const rootCapacityPolicySchema = z
     scaleDownCooldownSeconds: positive.default(60),
     hysteresisSamples: z.number().int().min(1).max(20).default(3),
     metricTtlSeconds: positive.min(10).max(600).default(60),
-    memoryHeadroomBytes: positive.default(2 * 1024 ** 3),
-    rootMemoryReserveBytes: positive.default(2 * 1024 ** 3),
+    // Rationale: 2 GiB headroom + 2 GiB per-Root reserve starved 16 GiB hosts with ~3.5 GiB free
+    // memory down to effective=0 (MEMORY_PRESSURE), even when actual Root sandboxes used <50 MiB.
+    // Mechanism: Reserve 1 GiB host/cgroup headroom and 512 MiB baseline per Root; larger active
+    // sandboxes still scale per-Root cost via max(rootMemoryReserveBytes, largestSandboxMemoryBytes).
+    memoryHeadroomBytes: positive.default(1024 ** 3),
+    rootMemoryReserveBytes: positive.default(512 * 1024 ** 2),
     diskHeadroomBytes: positive.default(4 * 1024 ** 3),
     cpuPressureLimit: positive.max(1).default(0.75),
     diskPressureLimit: positive.max(1).default(0.25),

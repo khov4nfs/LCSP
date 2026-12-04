@@ -71,12 +71,7 @@ export function WorkspaceDashboard() {
                 "pages.workspace.tracking.overviewTitle" as MessageKey,
               )}
             </h1>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {resolveMessage(
-                appLocale,
-                "pages.workspace.tracking.bentoSubtitle" as MessageKey,
-              )}
-            </p>
+            {/* Why: Omit the secondary bentoSubtitle line directly below the overview heading per UI cleanup request. */}
           </div>
 
           <div className="flex shrink-0 flex-wrap items-center gap-2.5">

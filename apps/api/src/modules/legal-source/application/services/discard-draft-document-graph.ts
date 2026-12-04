@@ -11,7 +11,7 @@ import { Prisma, LegalSourceLifecycleStatus } from "@prisma/client";
  * Execution flow:
  * 1. Return without writes when the version has no graph materialization.
  * 2. Load the version lifecycle and reject any non-DRAFT source.
- * 3. Delete references, chunk mappings, retrieval units, nodes, and finally the materialization.
+ * 3. Delete relations, references, chunk mappings, retrieval units, nodes, and finally the materialization (reviewer decisions are kept).
  *
  * Failure cases:
  * - With an existing materialization, a missing version or non-DRAFT status fails the enclosing transaction; without a materialization this helper returns before checking the version. Foreign-key violations prevent unsafe deletion.
@@ -35,6 +35,8 @@ export async function discardDraftDocumentGraphs(
   if (source.status !== LegalSourceLifecycleStatus.DRAFT)
     throw new Error("Only a DRAFT source may discard derived document graphs");
   const scope = { legalSourceVersionId };
+  // Derived relations go first; reviewer decisions are durable and stay.
+  await tx.legalDocumentRelation.deleteMany({ where: scope });
   await tx.legalDocumentReference.deleteMany({ where: scope });
   await tx.legalDocumentChunkNode.deleteMany({ where: scope });
   await tx.legalDocumentRetrievalUnit.deleteMany({ where: scope });

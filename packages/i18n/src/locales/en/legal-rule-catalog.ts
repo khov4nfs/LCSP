@@ -1,7 +1,5 @@
 export const enLegalRuleCatalog = {
   title: "Build a Preparation Rule Set",
-  description:
-    "Choose canonical Legal Rules from the indexed source. Prepare only your selection, then inspect or regenerate each result independently.",
   catalog: "Legal Rule catalog",
   chooseCatalog: "Choose a catalog",
   // Catalog creation now imports the rules from the chosen version.
@@ -32,15 +30,32 @@ export const enLegalRuleCatalog = {
   saved: "Rule saved",
   search: "Search rules",
   // File controls filter the catalog by the source documents it cites.
-  filterBySourceFile: "Filter by source file",
-  allSourceFiles: "All files",
+  // Tabs and selection confirmation identify the legal document by its title.
+  filterBySourceFile: "Source document",
+  // Distinguish actions across the catalog from actions in one document.
+  catalogWideActions: "All source documents",
+  catalogPreparationHeading: "Rule preparation",
+  catalogActivationHeading: "Result activation",
+  catalogPrepareAction: "Prepare",
+  catalogActivateAction: "Activate",
+  catalogSelectedCount: "{count} selected",
+  // The mode switch decides whether the list is used to prepare rules or to activate prepared results.
+  workflowMode: "Workflow step",
+  // One checkbox above the document list selects every document at once.
+  selectAllDocuments: "Select all documents",
+  allDocumentsSelected: "All documents selected",
+  allDocumentsSelectedHint:
+    "Every document is selected. To choose individual documents, clear \"Select all documents\" in the list on the left.",
+  clearCatalogRules: "Clear whole-catalog rule selection",
+  clearCatalogPreparedRules: "Clear whole-catalog result selection",
+  prepareCatalogSelection: "Prepare selected rules across documents",
+  activateCatalogSelection: "Activate selected results across documents",
   status: "Preparation state",
   allStates: "All states",
   preparedWithAssessmentRules: "Prepared with Assessment Rules",
   assessmentRuleCount: "Assessment Rules",
   selectForActivation: "Select for activation",
   // Entry point to select prepared results before publishing.
-  choosePreparedRulesToActivate: "Choose prepared rules to activate",
   activateSelectedAssessmentRules: "Activate selected Assessment Rules",
   activationSelectedCount: "Selected prepared results",
   activateConfirmTitle: "Activate selected Assessment Rules?",

@@ -35,32 +35,26 @@ export interface RuleFilterOption {
  */
 export function RuleFilterBar({
   search,
-  source,
   outcome,
-  sourceOptions,
   outcomeOptions,
   allMatchingSelected,
   selectAllDisabled,
   onSearchChange,
-  onSourceChange,
   onOutcomeChange,
   onToggleSelectAll,
 }: {
   search: string;
-  source: string;
+  source?: string;
   outcome: string;
-  sourceOptions: readonly RuleFilterOption[];
+  sourceOptions?: readonly RuleFilterOption[];
   outcomeOptions: readonly RuleFilterOption[];
   allMatchingSelected: boolean;
   selectAllDisabled: boolean;
   onSearchChange: (value: string) => void;
-  onSourceChange: (value: string) => void;
+  onSourceChange?: (value: string) => void;
   onOutcomeChange: (value: string) => void;
   onToggleSelectAll: () => void;
 }) {
-  const allSources = resolveAppMessage(
-    "pages.assessmentWorkspace.selectedAudit.filterAllSources",
-  );
   const allOutcomes = resolveAppMessage(
     "pages.assessmentWorkspace.selectedAudit.filterAllOutcomes",
   );
@@ -96,30 +90,7 @@ export function RuleFilterBar({
           className="h-8.5 rounded-md bg-card pl-9 shadow-xs"
         />
       </div>
-      <Select
-        value={source}
-        onValueChange={(value) => onSourceChange(String(value))}
-      >
-        <SelectTrigger
-          aria-label={resolveAppMessage(
-            "pages.assessmentWorkspace.selectedAudit.filterSourceLabel",
-          )}
-          className="w-full rounded-md bg-card text-foreground shadow-xs data-[size=default]:h-8.5 sm:w-44 @3xl:w-55"
-        >
-          <SelectValue>{labelOf(sourceOptions, source, allSources)}</SelectValue>
-        </SelectTrigger>
-        <SelectContent
-          alignItemWithTrigger={false}
-          className="w-auto max-w-80 min-w-(--anchor-width)"
-        >
-          <SelectItem value={RULE_FILTER_ALL}>{allSources}</SelectItem>
-          {sourceOptions.map((option) => (
-            <SelectItem key={option.value} value={option.value}>
-              {option.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+      {/* Why: Omit the "All legal sources" dropdown filter per UI cleanup request while keeping outcome filter. */}
       <Select
         value={outcome}
         onValueChange={(value) => onOutcomeChange(String(value))}

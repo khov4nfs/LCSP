@@ -801,6 +801,10 @@ export function resolveRequiredInstrumentLabel(input: {
   return ids.length ? named : named;
 }
 
+/** The line after a locator that continues it with the instrument it belongs to. */
+const WRAPPED_INSTRUMENT_LINE =
+  /^\n[ \t]*((?:của|of)\s+(?:the\s+)?(?:luật|bộ luật|nghị định|thông tư|quyết định|law|act|decree|regulation)\s[^\n]*)/iu;
+
 /**
  * Business purpose: Resolve internal and cross-document legal references across parsed document nodes.
  * Business rules:
@@ -871,7 +875,13 @@ function references(nodes: LegalDocumentNode[]): LegalDocumentReference[] {
     start: number,
     end: number,
   ) => {
-    const suffix = node.content.slice(end).split(/[;\n]/u, 1)[0];
+    const rest = node.content.slice(end);
+    let suffix = rest.split(/[;\n]/u, 1)[0];
+    // A PDF line wrap can fall between a locator and the instrument it names ("khoản 1 Điều 8⏎của Nghị định số …").
+    // The next line continues the suffix only when it opens with "của <instrument keyword>".
+    const next = rest.slice(suffix.length).match(WRAPPED_INSTRUMENT_LINE);
+    if (next && !suffix.trim())
+      suffix = `${suffix} ${next[1].split(/[;\n]/u, 1)[0]}`;
     const prefix = node.content.slice(0, start).split(/[;\n]/u).at(-1) ?? "";
     // A shared trailing instrument applies to a syntactic list of provision locators.
     // `of the <Name>` / `of another <Name>` names some other instrument even when its name does not start with a keyword.

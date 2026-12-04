@@ -1,8 +1,6 @@
 import type { LegalRuleCatalogMessages } from "../en/legal-rule-catalog.ts";
 export const viLegalRuleCatalog: LegalRuleCatalogMessages = {
   title: "Tạo bộ quy tắc chuẩn bị",
-  description:
-    "Chọn quy tắc pháp lý trong danh mục của nguồn đã tách điều khoản và lập chỉ mục. Chỉ chuẩn bị các quy tắc đã chọn; xem hoặc phân tích lại từng kết quả độc lập.",
   catalog: "Danh mục quy tắc pháp lý",
   chooseCatalog: "Chọn danh mục",
   // Catalog creation now imports the rules from the chosen version.
@@ -33,8 +31,26 @@ export const viLegalRuleCatalog: LegalRuleCatalogMessages = {
   saved: "Đã lưu quy tắc",
   search: "Tìm quy tắc",
   // File controls filter the catalog by the source documents it cites.
-  filterBySourceFile: "Lọc theo tệp nguồn",
-  allSourceFiles: "Tất cả tệp",
+  // Tabs and selection confirmation identify the legal document by its title.
+  filterBySourceFile: "Văn bản nguồn",
+  // Distinguish actions across the catalog from actions in one document.
+  catalogWideActions: "Toàn bộ văn bản",
+  catalogPreparationHeading: "Chuẩn bị quy tắc",
+  catalogActivationHeading: "Kích hoạt kết quả",
+  catalogPrepareAction: "Chuẩn bị",
+  catalogActivateAction: "Kích hoạt",
+  catalogSelectedCount: "Đã chọn {count}",
+  // The mode switch decides whether the list is used to prepare rules or to activate prepared results.
+  workflowMode: "Bước thao tác",
+  // One checkbox above the document list selects every document at once.
+  selectAllDocuments: "Chọn tất cả văn bản",
+  allDocumentsSelected: "Đã chọn tất cả văn bản",
+  allDocumentsSelectedHint:
+    "Đang chọn tất cả văn bản. Muốn chọn riêng từng văn bản, hãy bỏ tick \"Chọn tất cả văn bản\" ở danh sách bên trái.",
+  clearCatalogRules: "Bỏ lựa chọn quy tắc toàn catalog",
+  clearCatalogPreparedRules: "Bỏ lựa chọn kết quả toàn catalog",
+  prepareCatalogSelection: "Chuẩn bị quy tắc đã chọn ở mọi văn bản",
+  activateCatalogSelection: "Kích hoạt kết quả đã chọn ở mọi văn bản",
   status: "Trạng thái chuẩn bị",
   allStates: "Tất cả trạng thái",
   empty: "Không có quy tắc khớp bộ lọc.",
@@ -158,7 +174,6 @@ export const viLegalRuleCatalog: LegalRuleCatalogMessages = {
   selectForActivation: "Chọn để kích hoạt",
   activateSelectedAssessmentRules: "Kích hoạt quy tắc đánh giá đã chọn",
   // Matches the activation entry point in the default catalog view.
-  choosePreparedRulesToActivate: "Chọn quy tắc đã chuẩn bị để kích hoạt",
   activationSelectedCount: "Số kết quả đã chuẩn bị được chọn",
   activateConfirmTitle: "Kích hoạt quy tắc đánh giá đã chọn?",
   activateConfirmDescription:

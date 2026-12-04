@@ -259,7 +259,7 @@ test("DashboardBento reconciles populated and empty states in EN and VI", () => 
   const viText = viRoot.textContent ?? "";
   assert.match(viText, /Phạm vi đánh giá pháp lý/);
   assert.match(viText, /Cần bạn xử lý/);
-  assert.match(viText, /Assessment gần đây/);
+  assert.match(viText, /Đánh giá gần đây/);
   assert.doesNotMatch(viText, /NaN/);
 });
 

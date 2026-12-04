@@ -4,7 +4,6 @@ import type { ActiveLegalLibrary } from "@lcsp/contracts/legal-source";
 import type { MessageKey } from "@lcsp/i18n";
 
 import { resolveAppMessage } from "@/lib/i18n";
-import { appLocale } from "@/lib/locale";
 import { cn } from "@/lib/utils";
 
 type LegalLibraryDocument = ActiveLegalLibrary["documents"][number];
@@ -52,17 +51,9 @@ export function LegalDocumentCard({
             <h2 className="text-base font-semibold leading-snug text-foreground">
               {document.title}
             </h2>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {document.sourceEffectStatus}
-            </p>
+            {/* Why: Omit sourceEffectStatus and effectiveDate/chunkCount metadata lines from the card summary. */}
           </div>
         </div>
-
-        <p className="text-xs text-muted-foreground">
-          {t("pages.legalLibrary.documentMeta")
-            .replace("{date}", document.effectiveDate ?? "—")
-            .replace("{count}", document.chunkCount.toLocaleString(appLocale))}
-        </p>
       </div>
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3 text-sm font-medium">

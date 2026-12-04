@@ -2,7 +2,7 @@
 import { Fragment } from "react";
 
 import { StatusBadge } from "@/components/atoms/status-badge";
-import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   DataTable,
@@ -113,31 +113,15 @@ export function SelectableRuleList({
                 <TableCell colSpan={columnCount} className="px-4 py-2">
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                     <div className="min-w-0 flex-1">
+                      {/* Why: Omit trailing group rule count from the group band heading. */}
                       <p className="text-sm font-semibold text-foreground">
-                        {group.name} · {group.count}
+                        {group.name}
                       </p>
                       <p className="text-xs text-muted-foreground">
                         {group.description}
                       </p>
                     </div>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      disabled={!group.canSelect}
-                      onClick={group.onSelect}
-                    >
-                      {group.selectLabel}
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      disabled={!group.canClear}
-                      onClick={group.onClear}
-                    >
-                      {group.clearLabel}
-                    </Button>
+                    {/* Why: Omit inline group-level select/clear buttons from the table band per UI cleanup request. */}
                   </div>
                 </TableCell>
               </TableRow>
@@ -165,10 +149,17 @@ export function SelectableRuleList({
                           onToggleRule(rule.assessmentRuleId)
                         }
                       />
-                      <span className="min-w-0">
+                      <span className="min-w-0 flex items-center gap-2">
                         <span className="block max-w-36 truncate sm:max-w-none">
                           {rule.concept}
                         </span>
+                        {rule.suggested ? (
+                          <Badge variant="secondary" className="shrink-0">
+                            {resolveAppMessage(
+                              "pages.assessmentConversation.ruleAudit.discovery.suggestedRulesBadgeSuggested",
+                            )}
+                          </Badge>
+                        ) : null}
                       </span>
                       {rule.summary || rule.context ? (
                         <span className="sr-only">
@@ -178,10 +169,32 @@ export function SelectableRuleList({
                         </span>
                       ) : null}
                     </label>
-                    {/* Keep mobile links outside the checkbox label so navigation never toggles selection. */}
+                    {/* Keep mobile links and rule details outside the checkbox label so interaction stays clean. */}
                     <div className="mt-1 pl-7 text-xs font-normal text-muted-foreground sm:hidden">
                       <RuleLegalReferences references={rule.legalReferences} fallback={rule.legalReference} />
                     </div>
+                    {rule.qualifiers?.length || rule.investigationGoals?.length ? (
+                      <dl className="mt-2 flex flex-col gap-1.5 pl-7 text-xs font-normal text-muted-foreground">
+                        {(["qualifiers", "investigationGoals"] as const).map((key) =>
+                          rule[key]?.length ? (
+                            <div key={key}>
+                              <dt className="font-medium text-foreground/85">
+                                {resolveAppMessage(
+                                  `${SELECTED_AUDIT}${key}` as MessageKey,
+                                )}
+                              </dt>
+                              <dd className="mt-0.5">
+                                <ul className="flex list-disc flex-col gap-0.5 pl-4">
+                                  {rule[key].map((value, index) => (
+                                    <li key={index}>{value}</li>
+                                  ))}
+                                </ul>
+                              </dd>
+                            </div>
+                          ) : null,
+                        )}
+                      </dl>
+                    ) : null}
                   </DataTableCell>
                   <DataTableCell
                     tone={DATA_TABLE_CELL_TONES.muted}

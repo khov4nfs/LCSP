@@ -210,6 +210,27 @@ def test_unified_system_scope_prompts_align_across_phases():
     assert "NO_REQUIREMENT" in direct
 
 
+def test_runtime_preparation_prompts_account_for_repealed_nodes():
+    """Keep repealed nodes accounted for without citing them in rules."""
+    from runtime_instruction_bundle import runtime_instruction
+
+    for entry, disposition in (
+        ("preparation.common", "noClaims"),
+        ("preparation.direct", "NO_REQUIREMENT"),
+    ):
+        policy = next(
+            (
+                line
+                for line in runtime_instruction(entry).splitlines()
+                if "`legalEffectStatus` is `REPEALED`" in line
+            ),
+            "",
+        )
+        assert disposition in policy, entry
+        assert "record the repeal as the reason" in policy, entry
+        assert "never cite that node in a rule" in policy, entry
+
+
 def test_material_context_skill_requires_verified_material_link():
     en = read_preparation_skill("rule-preparation-material-context", "en")["body"]
     assert "Unrelated context must not leak" in en

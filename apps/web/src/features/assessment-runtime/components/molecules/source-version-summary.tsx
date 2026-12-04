@@ -35,6 +35,8 @@ export function SourceVersionSummary({
   className?: string;
 }) {
   const shortCommit = commitSha?.trim().slice(0, 12);
+  // Why: Display only the short version tag (e.g. "legal-library.v5" -> "v5") and link directly to /laws.
+  const shortLegalVersion = formatShortLegalVersion(legalSourceVersion);
 
   return (
     <div
@@ -62,12 +64,15 @@ export function SourceVersionSummary({
 
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
           <ScaleIcon className="size-3.5 shrink-0" aria-hidden="true" />
-          <span className="truncate">
+          <Link
+            href="/laws"
+            className="truncate underline-offset-4 transition-colors hover:text-foreground hover:underline"
+          >
             {resolveAppMessage(
               "pages.assessmentWorkspace.overview.legalSourcePrefix",
-            )}{" "}
-            · {legalSourceVersion ?? "—"}
-          </span>
+            )}
+            : {shortLegalVersion ?? "—"}
+          </Link>
         </div>
       </div>
 
@@ -110,4 +115,11 @@ export function SourceVersionSummary({
       </div>
     </div>
   );
+}
+
+function formatShortLegalVersion(version?: string | null): string | null {
+  const trimmed = version?.trim();
+  if (!trimmed) return null;
+  const match = trimmed.match(/(?:^|[.:])(v\d+(?:\.\d+)*)$/i);
+  return match ? match[1] : trimmed;
 }
