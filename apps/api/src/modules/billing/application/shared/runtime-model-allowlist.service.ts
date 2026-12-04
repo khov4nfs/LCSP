@@ -186,8 +186,11 @@ export class RuntimeModelAllowlistService {
     }
 
     // SERVER mode without a managed record is unconfigured, not permission to resurrect a YAML model.
-    if (this.aiConfiguration && process.env.AI_CONFIGURATION_SOURCE?.trim().toUpperCase() === "SERVER") {
-      return {entries:[],allowlistedModels:[],roles:{},fallbacks:{}};
+    if (
+      this.aiConfiguration &&
+      process.env.AI_CONFIGURATION_SOURCE?.trim().toUpperCase() === "SERVER"
+    ) {
+      return { entries: [], allowlistedModels: [], roles: {}, fallbacks: {} };
     }
     const resolvedPath = this.resolveRoutesFilePath();
     if (this.cachedSourceKey === resolvedPath && this.cachedRoutes) {

@@ -58,7 +58,9 @@ describe("Admin AI configuration (dedicated PostgreSQL HTTP)", () => {
     if (prisma) {
       // The dedicated-test guard already ran; do not leak a fake managed allowlist into subsequent billing suites.
       await prisma.$executeRaw`DELETE FROM "AiConfiguration" WHERE id=${AI_CONFIGURATION_ID}`;
-      await prisma.$executeRawUnsafe('TRUNCATE TABLE "CustomerModelTariffAssignment", "CustomerModelTariffSnapshot" CASCADE');
+      await prisma.$executeRawUnsafe(
+        'TRUNCATE TABLE "CustomerModelTariffAssignment", "CustomerModelTariffSnapshot" CASCADE',
+      );
       await prisma.$disconnect();
     }
   });
