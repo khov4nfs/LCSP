@@ -314,6 +314,9 @@ _NON_REPO_EVIDENCE_HINT = re.compile(
     r"bảo\s+hiểm\s+trách\s+nhiệm|bồi\s+thường\s+thiệt\s+hại|ưu\s+đãi\s+thuế|quỹ\s+phát\s+triển|insurance\s+policy|tax\s+incentive|"
     r"quy\s+chế\s+nội\s+bộ|chính\s+sách\s+nội\s+bộ|external\s+organizational\s+policies|organizational\s+sop|"
     r"hạ\s+tầng\s+vật\s+lý|kiểm\s+định\s+hạ\s+tầng|biên\s+bản\s+kiểm\s+tra|physical\s+facility\s+inspection|"
+    r"chữ\s+ký\s+số|chữ\s+ký\s+điện\s+tử|bảo\s+trì\s+định\s+kỳ|kiểm\s+thử\s+định\s+kỳ|diễn\s+tập\s+vận\s+hành|digital\s+signature|periodic\s+maintenance|"
+    r"đấu\s+thầu|mua\s+sắm\s+công|bảo\s+hiểm\s+dân\s+sự|khuyến\s+khích\s+tự\s+nguyện|tác\s+phẩm\s+điện\s+ảnh|cổng\s+thông\s+tin\s+điện\s+tử\s+một\s+cửa|civil\s+liability|"
+    r"giấy\s+chứng\s+nhận\s+đủ\s+điều\s+kiện|nhân\s+sự\s+bảo\s+vệ\s+dữ\s+liệu|hồ\s+sơ\s+đánh\s+giá\s+tác\s+động|khu\s+công\s+nghệ\s+số|dpia\s+dossier|business\s+license|"
     r"tài\s+liệu\s+kiến\s+trúc"
     r")",
     re.IGNORECASE,

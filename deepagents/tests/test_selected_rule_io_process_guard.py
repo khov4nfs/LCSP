@@ -156,8 +156,8 @@ def test_semantic_review_prompt_allows_hierarchy_lead_ins_and_repo_only_evidence
     assert "Never reject a valid technical" in en
     assert "Parent lead-in already in `hierarchy` metadata" in en
     assert "deemed-compliance branches & unpinned secondary refs" in en
-    assert "Permitted technical implementation measures" in en
+    assert "Approve `NON_ASSESSABLE` (`assessmentRules: []`)" in en
     assert "hiện vật trong repository (mã nguồn, cấu hình, schema" in vi
     assert "Câu dẫn cấp cha đã có trong `hierarchy`" in vi
     assert "dẫn chiếu thứ cấp chưa pin" in vi
-    assert "Biện pháp kỹ thuật được phép lựa chọn" in vi
+    assert "Chấp thuận `NON_ASSESSABLE` (`assessmentRules: []`)" in vi
