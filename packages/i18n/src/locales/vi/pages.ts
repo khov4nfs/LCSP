@@ -3053,6 +3053,36 @@ export const viPages = {
           "Không thể cập nhật cài đặt an toàn lúc này. Vui lòng thử lại.",
       },
     },
+    notifications: {
+      inputNeededTitle: "Assessment cần thêm thông tin",
+      inputNeededSingle:
+        "{assessmentName} đang chờ bạn bổ sung thông tin để tiếp tục.",
+      inputNeededMultiple:
+        "{assessmentName} có {count} câu hỏi mới đang chờ bạn phản hồi.",
+      openAssessmentAction: "Xem yêu cầu",
+      tabAlertSingle: "(1) LCSP",
+      tabAlertMultiple: "({count}) LCSP",
+      tabUnreadTitle: "({count}) LCSP",
+      fallbackAssessmentName: "Assessment",
+      bellAriaLabel: "Thông báo",
+      centerTitle: "Thông báo",
+      markAllRead: "Đánh dấu tất cả đã đọc",
+      markRead: "Đánh dấu đã đọc",
+      emptyTitle: "Đã xem hết thông báo",
+      emptyDescription:
+        "Thông báo sẽ xuất hiện tại đây khi assessment cần bạn bổ sung thông tin.",
+      loadError: "Không thể tải danh sách thông báo.",
+      retry: "Thử lại",
+      statusOpen: "Cần phản hồi",
+      statusResolved: "Đã xử lý",
+      statusSuperseded: "Đã thay thế",
+      statusCancelled: "Đã hủy",
+      unreadDotLabel: "Thông báo chưa đọc",
+      justNow: "Vừa xong",
+      minutesAgo: "{count} phút trước",
+      hoursAgo: "{count} giờ trước",
+      daysAgo: "{count} ngày trước",
+    },
     settingsHub: {
       description:
         "Quản lý định danh tài khoản, MFA, khôi phục, phiên đăng nhập và mã nguồn đã liên kết theo đúng flow bảo mật hiện tại của LCSP.",
@@ -3271,6 +3301,26 @@ export const viPages = {
         assessmentCompletions: "Hoàn tất đánh giá",
         assessmentCompletionsDescription:
           "Thông báo trong ứng dụng khi đánh giá chạy lâu hoàn tất.",
+        humanInputAlerts: "Thông báo yêu cầu bổ sung thông tin",
+        humanInputAlertsDescription:
+          "Hiển thị popup ở góc trên bên phải và thông báo trên thanh tab trình duyệt khi assessment cần bạn trả lời.",
+        desktopNotifications: "Thông báo popup Windows / desktop",
+        desktopNotificationsDescription:
+          "Hiển thị thông báo popup ở góc dưới bên phải màn hình khi LCSP đang mở nhưng bạn làm việc trên cửa sổ khác.",
+        desktopPermissionGranted: "Đã cấp quyền trình duyệt",
+        desktopPermissionDenied: "Đang bị chặn trong trình duyệt",
+        desktopPermissionDefault: "Cần cấp quyền trình duyệt",
+        desktopPermissionUnsupported: "Trình duyệt không hỗ trợ",
+        desktopPermissionDeniedNotice:
+          "Thông báo desktop đang bị trình duyệt chặn. Vui lòng bật quyền thông báo cho trang web trong cài đặt trình duyệt.",
+        desktopPermissionNotGrantedNotice:
+          "Bạn chưa cấp quyền hiển thị thông báo desktop trên trình duyệt.",
+        emailNotifications: "Email thông báo bổ sung thông tin",
+        emailNotificationsDescription:
+          "Gửi email kèm đường dẫn truy cập thẳng tới assessment khi cần bạn bổ sung thông tin.",
+        enableDesktopButton: "Bật thông báo desktop",
+        notificationsLoadError: "Không thể tải cài đặt thông báo.",
+        notificationsSaveError: "Không thể cập nhật cài đặt thông báo.",
       },
       privacy: {
         title: "Quyền riêng tư",
@@ -4358,11 +4408,69 @@ export const viPages = {
     contentLabel: "Nội dung",
     chunkHashLabel: "Mã băm điều khoản",
     emptyChunks: "Không có điều khoản.",
+    relations: {
+      title: "Quan hệ pháp lý",
+      description:
+        "Cách các văn bản trong phiên bản này bãi bỏ, sửa đổi, hướng dẫn hoặc dẫn chiếu lẫn nhau. Các quan hệ bãi bỏ và sửa đổi được tự động xác nhận; hãy từ chối quan hệ nào chưa đúng.",
+      empty: "Không tìm thấy quan hệ nào.",
+      loadFailed: "Không thể tải các quan hệ.",
+      evidenceLabel: "Căn cứ",
+      fromLabel: "Dẫn từ",
+      toLabel: "Tác động tới",
+      unresolvedTarget: "Không có trong thư viện này",
+      // Group labels describe the tabs independently of each card's exact relation kind.
+      tabs: {
+        references: "Dẫn chiếu",
+        amendments: "Sửa đổi",
+        repeals: "Bãi bỏ",
+      },
+      // Tell reviewers when the current evidence differs from a prior rejection.
+      changedSinceRejection: "Đã thay đổi kể từ khi bạn từ chối",
+      effectiveDateLabel: "Có hiệu lực từ {date}",
+      confirm: "Xác nhận",
+      reject: "Từ chối",
+      activationSummary: {
+        title: "Tác động của quan hệ pháp lý khi kích hoạt",
+        acting:
+          "{count} quan hệ bãi bỏ hoặc thay thế được tự động xác nhận sẽ đánh dấu các quy định đích hết hiệu lực. Từ chối quan hệ nào chưa đúng trước khi kích hoạt.",
+        waitingForDate:
+          "{count} quan hệ đang chờ ngày có hiệu lực của văn bản dẫn nên chưa có tác dụng. Hãy bổ sung ngày hiệu lực nếu cần.",
+        blocked:
+          "{count} quan hệ bị chặn bởi trạng thái do quản trị viên đặt cho quy định.",
+      },
+      kind: {
+        LEGAL_BASIS: "Căn cứ pháp lý",
+        IMPLEMENTS: "Hướng dẫn thi hành",
+        AMENDS: "Sửa đổi",
+        REPEALS: "Bãi bỏ",
+        REPLACES: "Thay thế",
+        CITES: "Dẫn chiếu",
+      },
+      granularity: {
+        PROVISION: "quy định",
+        PHRASE: "cụm từ",
+      },
+      reviewState: {
+        SUGGESTED: "Đề xuất",
+        CONFIRMED: "Đã xác nhận",
+        REJECTED: "Đã từ chối",
+      },
+      effect: {
+        NOT_APPLICABLE: "Không ảnh hưởng đến hiệu lực",
+        PENDING_EFFECTIVE_DATE:
+          "Chờ ngày có hiệu lực của văn bản dẫn",
+        ACTIVE: "Các quy định đích được đánh dấu hết hiệu lực",
+        BLOCKED_BY_MANUAL_STATUS:
+          "Bị chặn bởi trạng thái do quản trị viên đặt cho quy định",
+      },
+    },
     errors: {
       requestFailed: "Không thể hoàn tất yêu cầu. Vui lòng thử lại.",
       requestInvalid: "Hãy kiểm tra thông tin và thử lại.",
       sourceNotFound: "Không tìm thấy Nguồn pháp lý này.",
       versionImmutable: "Phiên bản này chỉ đọc.",
+      relationNotFound: "Không tìm thấy quan hệ này.",
+      relationNotReviewable: "Loại quan hệ này không cần quyết định.",
       versionNotReady:
         "Phiên bản chưa sẵn sàng. Hãy kiểm tra các điều kiện kích hoạt.",
       versionInUse:

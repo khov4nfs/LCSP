@@ -25,7 +25,7 @@ import {
   AUDIT_REDACTION_STATUSES,
   AUDIT_RESOURCE_TYPES,
 } from "@lcsp/contracts/audit";
-import { HttpStatus } from "@nestjs/common";
+import { HttpStatus, Optional } from "@nestjs/common";
 import { CommandHandler, type ICommandHandler } from "@nestjs/cqrs";
 import type { Prisma } from "@prisma/client";
 import { PrismaService } from "../../../../../infrastructure/prisma/prisma.service.js";
@@ -50,6 +50,7 @@ import {
 } from "../../../infrastructure/persistence/assessment-human-request-dependencies.js";
 import { OpenHumanRequestsBatchCommand } from "./open-human-requests-batch.command.js";
 import { evidenceBelongsToPinnedSet } from "../../../domain/decision-validator.js";
+import { NotificationLifecycleService } from "../../../../notifications/application/services/notification-lifecycle.service.js";
 
 @CommandHandler(OpenHumanRequestsBatchCommand)
 export class OpenHumanRequestsBatchHandler implements ICommandHandler<OpenHumanRequestsBatchCommand> {
@@ -60,6 +61,8 @@ export class OpenHumanRequestsBatchHandler implements ICommandHandler<OpenHumanR
     private readonly events: AssessmentEventAppender,
     private readonly audit: AuditWriterService,
     private readonly coordinator: AssessmentLifecycleCoordinator,
+    @Optional()
+    private readonly notificationLifecycle?: NotificationLifecycleService,
   ) {}
 
   /**
@@ -129,6 +132,7 @@ export class OpenHumanRequestsBatchHandler implements ICommandHandler<OpenHumanR
       );
 
       const results: OpenAssessmentHumanRequestResult[] = [];
+      const newlyOpenedRequestIds: string[] = [];
       let hasWaiting = false;
       const assessmentOwner = requests.some((request) => request.factNeed)
         ? await tx.assessment.findUniqueOrThrow({
@@ -472,7 +476,9 @@ export class OpenHumanRequestsBatchHandler implements ICommandHandler<OpenHumanR
                   assessmentRuleId: dependency.assessmentRuleId,
                 },
               },
-              data: { resolutionState: DECISION_RESOLUTION_STATES.INVALIDATED },
+              data: {
+                resolutionState: DECISION_RESOLUTION_STATES.INVALIDATED,
+              },
             });
             coverage.resolutionState = DECISION_RESOLUTION_STATES.INVALIDATED;
           }
@@ -520,6 +526,9 @@ export class OpenHumanRequestsBatchHandler implements ICommandHandler<OpenHumanR
               requestDigest,
             },
           });
+          if (!source && waiting) {
+            newlyOpenedRequestIds.push(requestId);
+          }
           if (factNeed) {
             createdRequestIdsByFactNeed.set(factNeed.factNeedId, requestId);
           }
@@ -633,6 +642,20 @@ export class OpenHumanRequestsBatchHandler implements ICommandHandler<OpenHumanR
           [AGENTIC_RUNTIME_TRANSITION_GUARDS.OPEN_MATERIAL_HUMAN_REQUEST],
           ROOT_AUDIT_ACTOR,
         );
+      }
+
+      // Why: Persist Notification records and email outbox delivery intent atomically inside the HumanRequest creation transaction.
+      // How: Pass genuinely new request IDs and a stable per-batch key to NotificationLifecycleService inside `tx`.
+      // Invariant: Idempotent replays skip this block; transaction rollbacks automatically roll back notification and outbox rows.
+      if (newlyOpenedRequestIds.length > 0 && this.notificationLifecycle) {
+        const batchKey = `${run.executionId ?? input.assessmentId}:${requests[0]?.idempotencyKey ?? newlyOpenedRequestIds[0]}`;
+        await this.notificationLifecycle.recordHumanRequestBatchInTx(tx, {
+          assessmentId: input.assessmentId,
+          batchKey,
+          humanRequestIds: newlyOpenedRequestIds,
+          correlationId: input.correlationId,
+          actorId: ROOT_AUDIT_ACTOR.id,
+        });
       }
 
       return { requests: results };

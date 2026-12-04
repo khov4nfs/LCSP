@@ -9,3 +9,4 @@ export * from "./document-graph.ts";
 export * from "./document-display.ts";
 
 export * from "./review-frontier.ts";
+export * from "./relations.ts";

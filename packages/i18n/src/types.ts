@@ -2703,6 +2703,33 @@ export type PagesMessages = {
         requestFailedDetail: string;
       };
     };
+    notifications: {
+      inputNeededTitle: string;
+      inputNeededSingle: string;
+      inputNeededMultiple: string;
+      openAssessmentAction: string;
+      tabAlertSingle: string;
+      tabAlertMultiple: string;
+      tabUnreadTitle: string;
+      fallbackAssessmentName: string;
+      bellAriaLabel: string;
+      centerTitle: string;
+      markAllRead: string;
+      markRead: string;
+      emptyTitle: string;
+      emptyDescription: string;
+      loadError: string;
+      retry: string;
+      statusOpen: string;
+      statusResolved: string;
+      statusSuperseded: string;
+      statusCancelled: string;
+      unreadDotLabel: string;
+      justNow: string;
+      minutesAgo: string;
+      hoursAgo: string;
+      daysAgo: string;
+    };
     settingsHub: {
       description: string;
       sections: {
@@ -2896,6 +2923,21 @@ export type PagesMessages = {
         notificationsSaved: string;
         assessmentCompletions: string;
         assessmentCompletionsDescription: string;
+        humanInputAlerts: string;
+        humanInputAlertsDescription: string;
+        desktopNotifications: string;
+        desktopNotificationsDescription: string;
+        desktopPermissionGranted: string;
+        desktopPermissionDenied: string;
+        desktopPermissionDefault: string;
+        desktopPermissionUnsupported: string;
+        desktopPermissionDeniedNotice: string;
+        desktopPermissionNotGrantedNotice: string;
+        emailNotifications: string;
+        emailNotificationsDescription: string;
+        enableDesktopButton: string;
+        notificationsLoadError: string;
+        notificationsSaveError: string;
       };
       privacy: {
         title: string;
@@ -3609,11 +3651,56 @@ export type PagesMessages = {
     contentLabel: string;
     chunkHashLabel: string;
     emptyChunks: string;
+    relations: {
+      title: string;
+      description: string;
+      empty: string;
+      loadFailed: string;
+      evidenceLabel: string;
+      fromLabel: string;
+      toLabel: string;
+      unresolvedTarget: string;
+      // Every locale provides names for all three relation tabs.
+      tabs: {
+        references: string;
+        amendments: string;
+        repeals: string;
+      };
+      // Require the rejection warning in every locale.
+      changedSinceRejection: string;
+      effectiveDateLabel: string;
+      confirm: string;
+      reject: string;
+      activationSummary: {
+        title: string;
+        acting: string;
+        waitingForDate: string;
+        blocked: string;
+      };
+      kind: {
+        LEGAL_BASIS: string;
+        IMPLEMENTS: string;
+        AMENDS: string;
+        REPEALS: string;
+        REPLACES: string;
+        CITES: string;
+      };
+      granularity: { PROVISION: string; PHRASE: string };
+      reviewState: { SUGGESTED: string; CONFIRMED: string; REJECTED: string };
+      effect: {
+        NOT_APPLICABLE: string;
+        PENDING_EFFECTIVE_DATE: string;
+        ACTIVE: string;
+        BLOCKED_BY_MANUAL_STATUS: string;
+      };
+    };
     errors: {
       requestFailed: string;
       requestInvalid: string;
       sourceNotFound: string;
       versionImmutable: string;
+      relationNotFound: string;
+      relationNotReviewable: string;
       versionNotReady: string;
       versionInUse: string;
       documentUnsupportedMediaType: string;

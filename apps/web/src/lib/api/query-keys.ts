@@ -83,6 +83,73 @@ export const apiQueryKeys = {
     assessments: () => ["assessments"] as const,
     selection: () => ["mock-workspace-selection"] as const,
   },
+  notifications: {
+    /**
+     * Business purpose: Root TanStack Query key for invalidating all notification queries.
+     *
+     * Business rules:
+     * - Matches list, unread count, and preferences sub-keys under `notifications`.
+     *
+     * Execution flow:
+     * 1. Return static root tuple `["notifications"]`.
+     *
+     * Failure cases:
+     * - Returns deterministic root tuple without throwing runtime errors.
+     *
+     * Side effects:
+     * - Pure function returning an immutable query key tuple without network or storage side effects.
+     */
+    all: () => ["notifications"] as const,
+    /**
+     * Business purpose: Scoped query key for paginated notification lists and filters.
+     *
+     * Business rules:
+     * - Includes normalized pagination/filter object so distinct views cache separately.
+     *
+     * Execution flow:
+     * 1. Return tuple with optional parameter object.
+     *
+     * Failure cases:
+     * - Missing parameter objects default safely to an empty filter record.
+     *
+     * Side effects:
+     * - Pure function returning an immutable query key tuple without network or storage side effects.
+     */
+    list: (params?: { limit?: number; offset?: number; unreadOnly?: boolean }) =>
+      ["notifications", "list", params ?? {}] as const,
+    /**
+     * Business purpose: Query key for authoritative unread/open notification counts.
+     *
+     * Business rules:
+     * - Shared across NotificationBell, tab badge controller, and Settings focus refreshes.
+     *
+     * Execution flow:
+     * 1. Return tuple `["notifications", "unread-count"]`.
+     *
+     * Failure cases:
+     * - Returns deterministic key tuple without throwing runtime errors.
+     *
+     * Side effects:
+     * - Pure function returning an immutable query key tuple without network or storage side effects.
+     */
+    unreadCount: () => ["notifications", "unread-count"] as const,
+    /**
+     * Business purpose: Query key for persisted account notification channel preferences.
+     *
+     * Business rules:
+     * - Shared between Settings toggles and runtime HITL alert routing.
+     *
+     * Execution flow:
+     * 1. Return tuple `["notifications", "preferences"]`.
+     *
+     * Failure cases:
+     * - Returns deterministic key tuple without throwing runtime errors.
+     *
+     * Side effects:
+     * - Pure function returning an immutable query key tuple without network or storage side effects.
+     */
+    preferences: () => ["notifications", "preferences"] as const,
+  },
   admin: {
     /**
      * Business purpose: Separate Admin usage cache entries by their complete filter parameters.

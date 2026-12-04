@@ -1,3 +1,4 @@
+import { Optional } from "@nestjs/common";
 import { CommandHandler, type ICommandHandler } from "@nestjs/cqrs";
 import type { OpenAssessmentHumanRequestResult } from "@lcsp/contracts/assessment-domain";
 import { PrismaService } from "../../../../../infrastructure/prisma/prisma.service.js";
@@ -9,6 +10,7 @@ import { AssessmentRuntimeAuthority } from "../../services/assessment-runtime-au
 import { OpenHumanRequestCommand } from "./open-human-request.command.js";
 import { OpenHumanRequestsBatchCommand } from "./open-human-requests-batch.command.js";
 import { OpenHumanRequestsBatchHandler } from "./open-human-requests-batch.handler.js";
+import { NotificationLifecycleService } from "../../../../notifications/application/services/notification-lifecycle.service.js";
 
 @CommandHandler(OpenHumanRequestCommand)
 export class OpenHumanRequestHandler implements ICommandHandler<OpenHumanRequestCommand> {
@@ -21,6 +23,8 @@ export class OpenHumanRequestHandler implements ICommandHandler<OpenHumanRequest
     private readonly events: AssessmentEventAppender,
     private readonly audit: AuditWriterService,
     private readonly coordinator: AssessmentLifecycleCoordinator,
+    @Optional()
+    notificationLifecycle?: NotificationLifecycleService,
   ) {
     // Explanatory comment:
     // Delegate single human requests to OpenHumanRequestsBatchHandler wrapped in a 1-item batch.
@@ -32,6 +36,7 @@ export class OpenHumanRequestHandler implements ICommandHandler<OpenHumanRequest
       events,
       audit,
       coordinator,
+      notificationLifecycle,
     );
   }
 

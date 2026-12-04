@@ -10,6 +10,7 @@ import {
   type LegalDocumentGraph,
   type LegalGraphQuery,
 } from "@lcsp/contracts/legal-source";
+import { synchronizeLegalRelations } from "./legal-relation-sync.js";
 import { PrismaService } from "../../../../infrastructure/prisma/prisma.service.js";
 import { problemException } from "../../../../platform/http/filters/error.factory.js";
 import {
@@ -90,7 +91,7 @@ export class LegalDocumentGraphService {
    * Execution flow:
    * 1. Lock the version, load its documents and chunks in stable order, and build the deterministic graph.
    * 2. Reuse a matching materialization or reject a digest conflict for an existing identity.
-   * 3. Create the materialization and insert nodes, references, chunk mappings, and retrieval units in bounded batches.
+   * 3. Create the materialization and insert nodes, references, chunk mappings, retrieval units and derived legal relations in bounded batches.
    *
    * Failure cases:
    * - A missing source version raises `sourceNotFound`; conflicting graph content raises `revisionConflict`.
@@ -101,94 +102,121 @@ export class LegalDocumentGraphService {
    */
   async materialize(legalSourceVersionId: string): Promise<LegalDocumentGraph> {
     return this.prisma.$transaction(
-      async (tx) => {
-        await tx.$queryRaw(
-          Prisma.sql`SELECT 1 AS locked FROM pg_advisory_xact_lock(hashtext('lcsp:legal-document-graph'), hashtext(${legalSourceVersionId}))`,
-        );
-        await tx.$queryRaw(
-          Prisma.sql`SELECT id FROM "LegalSourceVersion" WHERE id=${legalSourceVersionId} FOR SHARE`,
-        );
-        const source = await tx.legalSourceVersion.findUnique({
-          where: { id: legalSourceVersionId },
-          select: {
-            documents: {
-              orderBy: { documentId: "asc" },
-              include: { chunks: { orderBy: { locator: "asc" } } },
-            },
-          },
-        });
-        if (!source)
-          throw problemException(
-            ERRORS.sourceNotFound,
-            "legal-document-graph",
-            { status: HttpStatus.NOT_FOUND },
-          );
-        const graph = buildLegalDocumentGraph(
-          legalSourceVersionId,
-          source.documents,
-        );
-        const existing = await tx.legalDocumentMaterialization.findUnique({
-          where: { id: graph.materializationId },
-        });
-        if (existing) {
-          if (existing.graphDigest !== graph.graphDigest)
-            throw problemException(
-              ERRORS.revisionConflict,
-              "legal-document-graph",
-              { status: HttpStatus.CONFLICT },
-            );
-          return graph;
-        }
-        await tx.legalDocumentMaterialization.create({
-          data: {
-            id: graph.materializationId,
-            legalSourceVersionId,
-            parserRevision: graph.parserRevision,
-            materializationRevision: graph.materializationRevision,
-            sourceDigest: graph.sourceDigest,
-            graphDigest: graph.graphDigest,
-            inputModes: graph.inputModes,
-          },
-        });
-        // Parent FKs are deferred by the migration, permitting bounded batch insertion in tree order.
-        await tx.$executeRaw(
-          Prisma.sql`SET CONSTRAINTS "LegalNode_parent_fkey" DEFERRED`,
-        );
-        for (const batch of batches(graph.nodes))
-          await tx.legalDocumentNode.createMany({
-            data: batch.map((node) => ({
-              ...node,
-              materializationId: graph.materializationId,
-            })),
-          });
-        for (const batch of batches(graph.references))
-          await tx.legalDocumentReference.createMany({
-            data: batch.map((ref) => ({
-              ...ref,
-              materializationId: graph.materializationId,
-              legalSourceVersionId,
-            })),
-          });
-        for (const batch of batches(graph.chunkMappings))
-          await tx.legalDocumentChunkNode.createMany({
-            data: batch.map((mapping) => ({
-              ...mapping,
-              materializationId: graph.materializationId,
-              legalSourceVersionId,
-            })),
-          });
-        for (const batch of batches(graph.retrievalUnits))
-          await tx.legalDocumentRetrievalUnit.createMany({
-            data: batch.map((unit) => ({
-              ...unit,
-              materializationId: graph.materializationId,
-              legalSourceVersionId,
-            })),
-          });
-        return graph;
-      },
+      (tx) => this.materializeInTx(tx, legalSourceVersionId),
       { maxWait: 10000, timeout: 120000 },
     );
+  }
+
+  /**
+   * Business purpose: Build and persist the derived document graph inside a transaction the caller already owns, so
+   * a mutation that needs a graph consistent with its own uncommitted changes can have one.
+   *
+   * Business rules:
+   * - The same locking, reuse and conflict rules as `materialize` apply; only the transaction boundary differs.
+   * - The caller decides the transaction's timeout; materializing a large corpus can take many seconds.
+   *
+   * Execution flow:
+   * 1. Lock the version, read its documents and chunks and build the graph.
+   * 2. Reuse an identical stored materialization or insert nodes, references, mappings, retrieval units and relations.
+   *
+   * Failure cases:
+   * - A missing version raises `sourceNotFound`; conflicting graph content raises `revisionConflict`; any database
+   *   error propagates and rolls back the caller's whole transaction.
+   *
+   * Side effects:
+   * - Creates one derived materialization and its graph rows through the supplied transaction.
+   */
+  async materializeInTx(
+    tx: Prisma.TransactionClient,
+    legalSourceVersionId: string,
+  ): Promise<LegalDocumentGraph> {
+    await tx.$queryRaw(
+      Prisma.sql`SELECT 1 AS locked FROM pg_advisory_xact_lock(hashtext('lcsp:legal-document-graph'), hashtext(${legalSourceVersionId}))`,
+    );
+    await tx.$queryRaw(
+      Prisma.sql`SELECT id FROM "LegalSourceVersion" WHERE id=${legalSourceVersionId} FOR SHARE`,
+    );
+    const source = await tx.legalSourceVersion.findUnique({
+      where: { id: legalSourceVersionId },
+      select: {
+        documents: {
+          orderBy: { documentId: "asc" },
+          include: { chunks: { orderBy: { locator: "asc" } } },
+        },
+      },
+    });
+    if (!source)
+      throw problemException(ERRORS.sourceNotFound, "legal-document-graph", {
+        status: HttpStatus.NOT_FOUND,
+      });
+    const graph = buildLegalDocumentGraph(
+      legalSourceVersionId,
+      source.documents,
+    );
+    const existing = await tx.legalDocumentMaterialization.findUnique({
+      where: { id: graph.materializationId },
+    });
+    if (existing) {
+      if (existing.graphDigest !== graph.graphDigest)
+        throw problemException(
+          ERRORS.revisionConflict,
+          "legal-document-graph",
+          { status: HttpStatus.CONFLICT },
+        );
+      return graph;
+    }
+    await tx.legalDocumentMaterialization.create({
+      data: {
+        id: graph.materializationId,
+        legalSourceVersionId,
+        parserRevision: graph.parserRevision,
+        materializationRevision: graph.materializationRevision,
+        sourceDigest: graph.sourceDigest,
+        graphDigest: graph.graphDigest,
+        inputModes: graph.inputModes,
+      },
+    });
+    // Parent FKs are deferred by the migration, permitting bounded batch insertion in tree order.
+    await tx.$executeRaw(
+      Prisma.sql`SET CONSTRAINTS "LegalNode_parent_fkey" DEFERRED`,
+    );
+    for (const batch of batches(graph.nodes))
+      await tx.legalDocumentNode.createMany({
+        data: batch.map((node) => ({
+          ...node,
+          materializationId: graph.materializationId,
+        })),
+      });
+    for (const batch of batches(graph.references))
+      await tx.legalDocumentReference.createMany({
+        data: batch.map((ref) => ({
+          ...ref,
+          materializationId: graph.materializationId,
+          legalSourceVersionId,
+        })),
+      });
+    for (const batch of batches(graph.chunkMappings))
+      await tx.legalDocumentChunkNode.createMany({
+        data: batch.map((mapping) => ({
+          ...mapping,
+          materializationId: graph.materializationId,
+          legalSourceVersionId,
+        })),
+      });
+    for (const batch of batches(graph.retrievalUnits))
+      await tx.legalDocumentRetrievalUnit.createMany({
+        data: batch.map((unit) => ({
+          ...unit,
+          materializationId: graph.materializationId,
+          legalSourceVersionId,
+        })),
+      });
+    await synchronizeLegalRelations(tx, {
+      legalSourceVersionId,
+      materializationId: graph.materializationId,
+      graph,
+    });
+    return graph;
   }
 
   /**

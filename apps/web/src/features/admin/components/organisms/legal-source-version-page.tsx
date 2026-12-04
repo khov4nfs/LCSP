@@ -2,6 +2,7 @@
 export { shortVersionLabel } from "../../utils/legal-source-version-label";
 
 import {
+  LEGAL_RELATION_DIRECTIONS,
   LEGAL_RETRIEVAL_INDEX_STATUSES,
   LEGAL_SOURCE_LIFECYCLE_STATUSES,
 } from "@lcsp/contracts/legal-source";
@@ -9,13 +10,14 @@ import type { MessageKey } from "@lcsp/i18n";
 import { ArrowLeftIcon, RefreshCwIcon } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useState } from "react";
+import { Suspense, useMemo, useState } from "react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useLegalLibraryVersionsQuery } from "@/lib/api/legal-library-version-queries";
+import { useLegalRelationsQuery } from "@/lib/api/legal-relation-queries";
 import {
   useActivateLegalSourceVersionMutation,
   useDiscardLegalSourceVersionMutation,
@@ -24,6 +26,7 @@ import {
 import { formatAppMessage, resolveAppMessage } from "@/lib/i18n";
 import { appLocale } from "@/lib/locale";
 import { legalSourceErrorMessageKey } from "../../lib/legal-source-errors";
+import { summarizeLegalRelationEffects } from "../../utils/legal-relation-effect-summary";
 import {
   LEGAL_LIBRARY_VERSION_LIST_HREF,
   legalLibraryVersionLabel,
@@ -35,6 +38,7 @@ import { LegalSourceConfirmDialog } from "../molecules/legal-source-confirm-dial
 import { LegalSourceDocumentDialog } from "../molecules/legal-source-document-dialog";
 import { LegalRuleCatalogWorkflow } from "./legal-rule-catalog-workflow";
 import { LegalSourceActiveRules } from "./legal-source-active-rules";
+import { LegalRelationsPanel } from "./legal-relations-panel";
 import { LegalSourceDocumentTable } from "./legal-source-document-table";
 
 const t = (key: string) => resolveAppMessage(key as MessageKey);
@@ -70,6 +74,15 @@ function LegalSourceVersionWorkspace({ versionId }: { versionId: string }) {
   const libraryVersions = useLegalLibraryVersionsQuery();
   const discard = useDiscardLegalSourceVersionMutation(versionId);
   const activate = useActivateLegalSourceVersionMutation(versionId);
+  // Same query as the relations panel, so the activation dialog reuses its cache instead of fetching twice.
+  const relations = useLegalRelationsQuery(versionId, {
+    direction: LEGAL_RELATION_DIRECTIONS.BOTH,
+  });
+  const relationEffectSummary = useMemo(
+    () =>
+      relations.data ? summarizeLegalRelationEffects(relations.data) : undefined,
+    [relations.data],
+  );
   const [activateErrorKey, setActivateErrorKey] = useState<string | null>(null);
   const [activateOpen, setActivateOpen] = useState(false);
   const [discardOpen, setDiscardOpen] = useState(false);
@@ -330,6 +343,11 @@ function LegalSourceVersionWorkspace({ versionId }: { versionId: string }) {
             onError={setErrorKey}
           />
         </section>
+        {/* Relations are derived from the documents above; decisions are possible only on a draft. */}
+        <LegalRelationsPanel
+          versionId={version.id}
+          canReview={version.status === LEGAL_SOURCE_LIFECYCLE_STATUSES.draft}
+        />
       </section>
       {/* Dedicated top-level tab for Active rules on active versions. */}
       {version.status === LEGAL_SOURCE_LIFECYCLE_STATUSES.active ? (
@@ -435,6 +453,7 @@ function LegalSourceVersionWorkspace({ versionId }: { versionId: string }) {
         }
         activeVersionLoading={libraryVersions.isPending}
         activeVersionUnavailable={libraryVersions.isError}
+        relationEffectSummary={relationEffectSummary}
         pending={activate.isPending || query.isFetching}
         errorKey={activateErrorKey}
         onConfirm={() => void activateVersion()}

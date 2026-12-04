@@ -1,0 +1,339 @@
+import { randomUUID } from "node:crypto";
+import { describe, expect, it, jest } from "@jest/globals";
+import {
+  NOTIFICATION_OUTBOX_EVENT_TYPES,
+  NOTIFICATION_RESOLUTION_STATES,
+  NOTIFICATION_TYPES,
+} from "@lcsp/contracts/notifications";
+import { OUTBOX_AGGREGATE_TYPES } from "@lcsp/contracts/outbox";
+import { HttpStatus } from "@nestjs/common";
+import { Prisma } from "@prisma/client";
+
+import type { PrismaService } from "../../../../infrastructure/prisma/prisma.service.js";
+import type { OutboxRepository } from "../../../../platform/outbox/outbox.repository.js";
+import { MarkNotificationReadCommand } from "../../application/commands/mark-notification-read/mark-notification-read.command.js";
+import { MarkNotificationReadHandler } from "../../application/commands/mark-notification-read/mark-notification-read.handler.js";
+import { PrismaNotificationsRepository } from "./prisma-notifications.repository.js";
+
+describe("PrismaNotificationsRepository & MarkNotificationReadHandler", () => {
+  const ownerA = "owner-user-a";
+  const ownerB = "owner-user-b";
+  const assessmentId = "assessment-1";
+  const requestId1 = "11111111-1111-4111-8111-111111111111";
+  const requestId2 = "22222222-2222-4222-8222-222222222222";
+
+  function buildFixture(options?: { emailEnabled?: boolean }) {
+    const notifications: Array<Record<string, unknown>> = [];
+    let preference: Record<string, unknown> | null =
+      options?.emailEnabled === undefined
+        ? null
+        : {
+            userId: ownerA,
+            inAppEnabled: true,
+            emailEnabled: options.emailEnabled,
+            desktopEnabled: false,
+            locale: "vi",
+          };
+
+    const enqueue = jest.fn<(...args: unknown[]) => Promise<string>>(() =>
+      Promise.resolve("outbox-msg-1"),
+    );
+
+    const tx = {
+      assessment: {
+        findUniqueOrThrow: jest.fn(() =>
+          Promise.resolve({
+            id: assessmentId,
+            ownerId: ownerA,
+            name: "Core AI Assessment",
+          }),
+        ),
+      },
+      notification: {
+        findMany: jest.fn(({ where }: { where: Record<string, unknown> }) => {
+          const dedupeIn = (where.dedupeKey as { in?: string[] } | undefined)
+            ?.in;
+          if (dedupeIn) {
+            return Promise.resolve(
+              notifications
+                .filter((row) => dedupeIn.includes(row.dedupeKey as string))
+                .map((row) => ({ dedupeKey: row.dedupeKey })),
+            );
+          }
+          return Promise.resolve(
+            notifications.filter(
+              (row) => row.recipientUserId === where.recipientUserId,
+            ),
+          );
+        }),
+        createMany: jest.fn(
+          ({ data }: { data: Array<Record<string, unknown>> }) => {
+            for (const entry of data) {
+              if (
+                !notifications.some(
+                  (existing) => existing.dedupeKey === entry.dedupeKey,
+                )
+              ) {
+                notifications.push({
+                  id: randomUUID(),
+                  ...entry,
+                  createdAt: new Date("2026-12-04T10:00:00.000Z"),
+                  readAt: null,
+                  resolvedAt: null,
+                  assessment: { name: "Core AI Assessment" },
+                });
+              }
+            }
+            return Promise.resolve({ count: data.length });
+          },
+        ),
+        updateMany: jest.fn(
+          ({
+            where,
+            data,
+          }: {
+            where: Record<string, unknown>;
+            data: Record<string, unknown>;
+          }) => {
+            let count = 0;
+            for (const row of notifications) {
+              const matchesRecipient =
+                where.recipientUserId === undefined ||
+                row.recipientUserId === where.recipientUserId;
+              const matchesAssessment =
+                where.assessmentId === undefined ||
+                row.assessmentId === where.assessmentId;
+              const requestIn = (
+                where.humanRequestId as { in?: string[] } | undefined
+              )?.in;
+              const matchesRequest =
+                !requestIn || requestIn.includes(row.humanRequestId as string);
+              const matchesState =
+                where.resolutionState === undefined ||
+                row.resolutionState === where.resolutionState;
+              const matchesReadNull =
+                where.readAt === undefined ||
+                (where.readAt === null && row.readAt === null);
+
+              if (
+                matchesRecipient &&
+                matchesAssessment &&
+                matchesRequest &&
+                matchesState &&
+                matchesReadNull
+              ) {
+                Object.assign(row, data);
+                count += 1;
+              }
+            }
+            return Promise.resolve({ count });
+          },
+        ),
+        findFirst: jest.fn(
+          ({ where }: { where: { id: string; recipientUserId: string } }) =>
+            Promise.resolve(
+              notifications.find(
+                (row) =>
+                  row.id === where.id &&
+                  row.recipientUserId === where.recipientUserId,
+              ) ?? null,
+            ),
+        ),
+        update: jest.fn(
+          ({
+            where,
+            data,
+          }: {
+            where: { id: string };
+            data: Record<string, unknown>;
+          }) => {
+            const row = notifications.find((item) => item.id === where.id)!;
+            Object.assign(row, data);
+            return Promise.resolve(row);
+          },
+        ),
+        count: jest.fn(({ where }: { where: Record<string, unknown> }) =>
+          Promise.resolve(
+            notifications.filter((row) => {
+              if (
+                where.recipientUserId &&
+                row.recipientUserId !== where.recipientUserId
+              ) {
+                return false;
+              }
+              if (where.readAt === null && row.readAt !== null) {
+                return false;
+              }
+              if (
+                where.resolutionState &&
+                row.resolutionState !== where.resolutionState
+              ) {
+                return false;
+              }
+              return true;
+            }).length,
+          ),
+        ),
+      },
+      notificationPreference: {
+        findUnique: jest.fn(() => Promise.resolve(preference)),
+        upsert: jest.fn(
+          ({
+            create,
+            update,
+          }: {
+            create: Record<string, unknown>;
+            update: Record<string, unknown>;
+          }) => {
+            preference = preference ? { ...preference, ...update } : create;
+            return Promise.resolve(preference);
+          },
+        ),
+      },
+    };
+
+    const prisma = {
+      ...tx,
+      $transaction: async <T>(fn: (client: typeof tx) => Promise<T>) => fn(tx),
+    } as unknown as PrismaService;
+
+    const outbox = { enqueue } as unknown as OutboxRepository;
+    const repository = new PrismaNotificationsRepository(prisma, outbox);
+
+    return {
+      repository,
+      tx: tx as unknown as Prisma.TransactionClient,
+      notifications,
+      enqueue,
+    };
+  }
+
+  it("creates one notification per batch request for the Assessment owner, enqueues one consolidated email, and deduplicates replays", async () => {
+    const f = buildFixture();
+
+    const first = await f.repository.recordHumanRequestBatchInTx(f.tx, {
+      assessmentId,
+      batchKey: "exec-1:key-1",
+      humanRequestIds: [requestId1, requestId2],
+      correlationId: "corr-batch-1",
+      actorId: "system",
+    });
+
+    expect(first).toEqual({ createdCount: 2, emailQueued: true });
+    expect(f.notifications).toHaveLength(2);
+    expect(f.notifications[0]?.recipientUserId).toBe(ownerA);
+    expect(f.notifications[0]?.type).toBe(
+      NOTIFICATION_TYPES.humanInputRequired,
+    );
+    expect(f.notifications[0]?.resolutionState).toBe(
+      NOTIFICATION_RESOLUTION_STATES.open,
+    );
+    expect(f.enqueue).toHaveBeenCalledTimes(1);
+    expect(f.enqueue).toHaveBeenCalledWith(
+      expect.objectContaining({
+        aggregateType: OUTBOX_AGGREGATE_TYPES.notification,
+        aggregateId: assessmentId,
+        eventType: NOTIFICATION_OUTBOX_EVENT_TYPES.humanInputEmail,
+        idempotencyKey: `hitl-email:${assessmentId}:exec-1:key-1`,
+      }),
+      f.tx,
+    );
+
+    // Idempotent replay creates zero additional notifications or outbox emails.
+    const replay = await f.repository.recordHumanRequestBatchInTx(f.tx, {
+      assessmentId,
+      batchKey: "exec-1:key-1",
+      humanRequestIds: [requestId1, requestId2],
+      correlationId: "corr-batch-1",
+      actorId: "system",
+    });
+    expect(replay).toEqual({ createdCount: 0, emailQueued: false });
+    expect(f.notifications).toHaveLength(2);
+    expect(f.enqueue).toHaveBeenCalledTimes(1);
+  });
+
+  it("skips enqueueing email outbox job when owner disabled emailEnabled preference", async () => {
+    const f = buildFixture({ emailEnabled: false });
+
+    const res = await f.repository.recordHumanRequestBatchInTx(f.tx, {
+      assessmentId,
+      batchKey: "exec-2:key-1",
+      humanRequestIds: [requestId1],
+      correlationId: "corr-2",
+      actorId: "system",
+    });
+
+    expect(res).toEqual({ createdCount: 1, emailQueued: false });
+    expect(f.notifications).toHaveLength(1);
+    expect(f.enqueue).not.toHaveBeenCalled();
+  });
+
+  it("resolves notifications independently from readAt and handles SUPERSEDED / CANCELLED", async () => {
+    const f = buildFixture();
+    await f.repository.recordHumanRequestBatchInTx(f.tx, {
+      assessmentId,
+      batchKey: "exec-3:key-1",
+      humanRequestIds: [requestId1, requestId2],
+      correlationId: "corr-3",
+      actorId: "system",
+    });
+
+    // Resolve request 1 while it is still unread -> readAt remains null.
+    const resolvedAt = new Date("2026-12-04T11:00:00.000Z");
+    const updated = await f.repository.resolveByHumanRequestIdsInTx(f.tx, {
+      assessmentId,
+      humanRequestIds: [requestId1],
+      toResolutionState: NOTIFICATION_RESOLUTION_STATES.resolved,
+      resolvedAt,
+    });
+    expect(updated).toBe(1);
+    expect(f.notifications[0]?.resolutionState).toBe(
+      NOTIFICATION_RESOLUTION_STATES.resolved,
+    );
+    expect(f.notifications[0]?.resolvedAt).toEqual(resolvedAt);
+    expect(f.notifications[0]?.readAt).toBeNull();
+
+    // Mark notification 2 read while still OPEN -> resolutionState remains OPEN.
+    await f.repository.markReadForOwner({
+      id: f.notifications[1]?.id as string,
+      ownerId: ownerA,
+      readAt: new Date("2026-12-04T11:05:00.000Z"),
+    });
+    expect(f.notifications[1]?.readAt).not.toBeNull();
+    expect(f.notifications[1]?.resolutionState).toBe(
+      NOTIFICATION_RESOLUTION_STATES.open,
+    );
+
+    // Cancel remaining open request 2 -> resolutionState transitions to CANCELLED, readAt preserved.
+    await f.repository.resolveByHumanRequestIdsInTx(f.tx, {
+      assessmentId,
+      humanRequestIds: [requestId2],
+      toResolutionState: NOTIFICATION_RESOLUTION_STATES.cancelled,
+      resolvedAt: new Date("2026-12-04T11:10:00.000Z"),
+    });
+    expect(f.notifications[1]?.resolutionState).toBe(
+      NOTIFICATION_RESOLUTION_STATES.cancelled,
+    );
+    expect(f.notifications[1]?.readAt).not.toBeNull();
+  });
+
+  it("rejects cross-owner markRead attempts with 404 NOTIFICATION_NOT_FOUND", async () => {
+    const f = buildFixture();
+    await f.repository.recordHumanRequestBatchInTx(f.tx, {
+      assessmentId,
+      batchKey: "exec-4:key-1",
+      humanRequestIds: [requestId1],
+      correlationId: "corr-4",
+      actorId: "system",
+    });
+
+    const handler = new MarkNotificationReadHandler(f.repository);
+    const notifId = f.notifications[0]?.id as string;
+
+    await expect(
+      handler.execute(
+        new MarkNotificationReadCommand(ownerB, notifId, "corr-bola"),
+      ),
+    ).rejects.toMatchObject({ status: HttpStatus.NOT_FOUND });
+  });
+});

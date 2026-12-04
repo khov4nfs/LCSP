@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/dialog";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import type { MessageKey } from "@lcsp/i18n";
+import { LegalRelationEffectSummaryNotice } from "./legal-relation-effect-summary-notice";
 import { LegalSourceReadinessChecklist } from "./legal-source-readiness-checklist";
 import { legalLibraryVersionLabel } from "../../utils/legal-library-version-overview";
 
@@ -24,6 +25,7 @@ export function LegalSourceActivationDialog({
   activeVersion,
   activeVersionLoading = false,
   activeVersionUnavailable = false,
+  relationEffectSummary,
   pending,
   errorKey,
   onConfirm,
@@ -67,6 +69,9 @@ export function LegalSourceActivationDialog({
             </p>
           )}
           <LegalSourceReadinessChecklist version={version} />
+          {relationEffectSummary ? (
+            <LegalRelationEffectSummaryNotice summary={relationEffectSummary} />
+          ) : null}
           {errorKey ? (
             <Alert variant="destructive">
               <AlertDescription>{t(errorKey as MessageKey)}</AlertDescription>

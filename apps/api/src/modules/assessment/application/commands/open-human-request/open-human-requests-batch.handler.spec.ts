@@ -1,4 +1,4 @@
-import { describe, expect, it } from "@jest/globals";
+import { describe, expect, it, jest } from "@jest/globals";
 import {
   ASSESSMENT_LIFECYCLE_STATES,
   DECISION_RESOLUTION_STATES,
@@ -13,11 +13,16 @@ import {
   type FactNeedInput,
   type OpenAssessmentHumanRequest,
 } from "@lcsp/contracts/assessment-domain";
+import type { NotificationLifecycleService } from "../../../../notifications/application/services/notification-lifecycle.service.js";
+import type { RecordHumanRequestBatchInput } from "../../../../notifications/application/ports/persistence/notifications.repository.port.js";
 import { AssessmentRuntimeAuthority } from "../../services/assessment-runtime-authority.service.js";
 import { OpenHumanRequestsBatchCommand } from "./open-human-requests-batch.command.js";
 import { OpenHumanRequestsBatchHandler } from "./open-human-requests-batch.handler.js";
 
-function fixture(selectedRuleIds: string[] | null = null) {
+function fixture(
+  selectedRuleIds: string[] | null = null,
+  notificationLifecycle?: NotificationLifecycleService,
+) {
   const assessmentId = "assessment-1";
   const threadId = "thread-1";
   const requests: Record<string, unknown>[] = [];
@@ -264,6 +269,7 @@ function fixture(selectedRuleIds: string[] | null = null) {
         transitions.push(value);
       },
     } as never,
+    notificationLifecycle,
   );
 
   const makeRequest = (
@@ -446,5 +452,41 @@ describe("OpenHumanRequestsBatchHandler", () => {
       status: 403,
     });
     expect(f.requests).toHaveLength(0);
+  });
+
+  it("records notifications transactionally for newly opened requests and skips idempotent replays", async () => {
+    const recordHumanRequestBatchInTx = jest.fn<
+      (
+        tx: unknown,
+        input: RecordHumanRequestBatchInput,
+      ) => Promise<{ createdCount: number; emailQueued: boolean }>
+    >(() => Promise.resolve({ createdCount: 1, emailQueued: true }));
+    const f = fixture(null, {
+      recordHumanRequestBatchInTx,
+    } as unknown as NotificationLifecycleService);
+    const req1 = f.makeRequest("RULE-A", "notify-key-1");
+
+    const command = new OpenHumanRequestsBatchCommand(
+      f.assessmentId,
+      "lease-token",
+      { requests: [req1] },
+      "corr-notify",
+    );
+
+    const first = await f.handler.execute(command);
+
+    expect(recordHumanRequestBatchInTx).toHaveBeenCalledTimes(1);
+    expect(recordHumanRequestBatchInTx).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        assessmentId: f.assessmentId,
+        humanRequestIds: [first.requests[0]?.requestId],
+        correlationId: "corr-notify",
+      }),
+    );
+
+    // Replay with the same idempotencyKey must not re-create notifications.
+    await f.handler.execute(command);
+    expect(recordHumanRequestBatchInTx).toHaveBeenCalledTimes(1);
   });
 });

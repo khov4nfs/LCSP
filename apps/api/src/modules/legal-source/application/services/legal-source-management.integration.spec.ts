@@ -468,6 +468,60 @@ database("Legal Source management on PostgreSQL", () => {
   });
 
   describe("ingestion results", () => {
+    it.each([
+      {
+        fileName: "05-2026-TT-BKHCN.txt",
+        header: "Số: 05/2026/TT-BKHCN\nTHÔNG TƯ\nBan hành Khung đạo đức trí tuệ nhân tạo quốc gia",
+        legacyTitle: "05-2026-TT-BKHCN",
+        expectedTitle: "THÔNG TƯ Ban hành Khung đạo đức trí tuệ nhân tạo quốc gia",
+      },
+      {
+        fileName: "91-2025-QH15.txt",
+        header: "Luật số: 91/2025/QH15\nCỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM\nĐộc lập - Tự do - Hạnh phúc\nLUẬT BẢO VỆ DỮ LIỆU CÁ NHÂN",
+        legacyTitle: "Luật số: 91/2025/QH15 CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM Độc lập - Tự do - Hạnh phúc LUẬT BẢO VỆ DỮ LIỆU CÁ NHÂN",
+        expectedTitle: "LUẬT BẢO VỆ DỮ LIỆU CÁ NHÂN",
+      },
+    ])("uses the instrument heading from $fileName for new and existing documents", async ({
+      fileName,
+      header,
+      legacyTitle,
+      expectedTitle,
+    }) => {
+      const draft = await newDraft();
+      const provision = "Điều 1. Phạm vi điều chỉnh";
+      const page = `${header}\nCăn cứ Hiến pháp;\n${provision}`;
+      const document = await upload(draft.id, fileName, page);
+      const result = readyResult(1, [{ locator: "art-1", content: provision }]);
+      result.extraction.pages = [page];
+      result.extraction.textSha256 = sha256Ref(page);
+
+      await documents.recordIngestionResult({
+        documentRowId: document.id,
+        correlationId: correlation(),
+        result,
+      });
+      expect(await prisma.legalSourceDocument.findUniqueOrThrow({
+        where: { id: document.id },
+      })).toMatchObject({ title: expectedTitle });
+
+      // Simulate a row ingested before the fix. Its existing chunk must stay pinned.
+      await prisma.legalSourceDocument.update({
+        where: { id: document.id },
+        data: { title: legacyTitle },
+      });
+      const detail = await management.getVersion(draft.id, correlation());
+      expect(detail.documents).toEqual([
+        expect.objectContaining({ title: expectedTitle, chunkCount: 1 }),
+      ]);
+      expect(await prisma.legalSourceDocument.findUniqueOrThrow({
+        where: { id: document.id },
+        include: { chunks: true },
+      })).toMatchObject({
+        title: legacyTitle,
+        chunks: [{ locator: "art-1", contentSha256: sha256Ref(provision) }],
+      });
+    });
+
     it("rejects retained structural text whose hash differs from the extraction receipt", async () => {
       const draft = await newDraft();
       const document = await upload(

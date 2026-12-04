@@ -3038,6 +3038,35 @@ export const enPages = {
           "Security settings could not be updated right now. Please try again.",
       },
     },
+    notifications: {
+      inputNeededTitle: "Input needed for assessment",
+      inputNeededSingle: "{assessmentName} is waiting for your answer to continue.",
+      inputNeededMultiple:
+        "{assessmentName} has {count} new questions waiting for your answer.",
+      openAssessmentAction: "View request",
+      tabAlertSingle: "(1) LCSP",
+      tabAlertMultiple: "({count}) LCSP",
+      tabUnreadTitle: "({count}) LCSP",
+      fallbackAssessmentName: "Assessment",
+      bellAriaLabel: "Notifications",
+      centerTitle: "Notifications",
+      markAllRead: "Mark all as read",
+      markRead: "Mark as read",
+      emptyTitle: "All caught up",
+      emptyDescription:
+        "You will see alerts here whenever an assessment needs your input.",
+      loadError: "Unable to load notifications.",
+      retry: "Retry",
+      statusOpen: "Action needed",
+      statusResolved: "Resolved",
+      statusSuperseded: "Superseded",
+      statusCancelled: "Cancelled",
+      unreadDotLabel: "Unread notification",
+      justNow: "Just now",
+      minutesAgo: "{count}m ago",
+      hoursAgo: "{count}h ago",
+      daysAgo: "{count}d ago",
+    },
     settingsHub: {
       description:
         "Manage account identity, MFA, recovery, sessions, and linked repositories with the current LCSP security flow.",
@@ -3253,6 +3282,26 @@ export const enPages = {
         assessmentCompletions: "Assessment completions",
         assessmentCompletionsDescription:
           "Notify in-app when long-running assessments finish.",
+        humanInputAlerts: "Human-in-the-loop alerts",
+        humanInputAlertsDescription:
+          "Show top-right popups and browser tab notifications when an assessment needs your input.",
+        desktopNotifications: "Windows / desktop popups",
+        desktopNotificationsDescription:
+          "Show native bottom-right desktop notifications when LCSP is open while you work in another window.",
+        desktopPermissionGranted: "Browser permission granted",
+        desktopPermissionDenied: "Blocked in browser settings",
+        desktopPermissionDefault: "Permission required",
+        desktopPermissionUnsupported: "Not supported in this browser",
+        desktopPermissionDeniedNotice:
+          "Desktop notifications are blocked by your browser. Allow notifications in site settings to enable them.",
+        desktopPermissionNotGrantedNotice:
+          "Browser permission was not granted for desktop notifications.",
+        emailNotifications: "HITL email notifications",
+        emailNotificationsDescription:
+          "Send an email with a direct assessment link whenever an assessment needs your input.",
+        enableDesktopButton: "Enable desktop notifications",
+        notificationsLoadError: "Unable to load notification preferences.",
+        notificationsSaveError: "Unable to update notification preferences.",
       },
       privacy: {
         title: "Privacy",
@@ -4339,11 +4388,68 @@ export const enPages = {
     contentLabel: "Content",
     chunkHashLabel: "Provision hash",
     emptyChunks: "No provisions are available.",
+    relations: {
+      title: "Legal relations",
+      description:
+        "How the documents of this version repeal, amend, implement or cite each other. Repeals and amendments are confirmed automatically; reject any that are wrong.",
+      empty: "No relations were found.",
+      loadFailed: "Relations could not be loaded.",
+      evidenceLabel: "Evidence",
+      fromLabel: "Cited from",
+      toLabel: "Affects",
+      unresolvedTarget: "Not in this library",
+      // Group labels describe the tabs independently of each card's exact relation kind.
+      tabs: {
+        references: "References",
+        amendments: "Amendments",
+        repeals: "Repeals",
+      },
+      // Tell reviewers when the current evidence differs from a prior rejection.
+      changedSinceRejection: "Changed since you rejected it",
+      effectiveDateLabel: "In force from {date}",
+      confirm: "Confirm",
+      reject: "Reject",
+      activationSummary: {
+        title: "Legal relation effects on activation",
+        acting:
+          "{count} auto-confirmed repeal or replacement relation(s) will mark their target provisions repealed. Reject any that are wrong before activating.",
+        waitingForDate:
+          "{count} relation(s) are waiting for the acting document's effective date and have no effect yet. Add the date if needed.",
+        blocked:
+          "{count} relation(s) are blocked by a status an administrator set on the provision.",
+      },
+      kind: {
+        LEGAL_BASIS: "Legal basis",
+        IMPLEMENTS: "Implements",
+        AMENDS: "Amends",
+        REPEALS: "Repeals",
+        REPLACES: "Replaces",
+        CITES: "Cites",
+      },
+      granularity: {
+        PROVISION: "provision",
+        PHRASE: "wording",
+      },
+      reviewState: {
+        SUGGESTED: "Suggested",
+        CONFIRMED: "Confirmed",
+        REJECTED: "Rejected",
+      },
+      effect: {
+        NOT_APPLICABLE: "No effect on legal status",
+        PENDING_EFFECTIVE_DATE:
+          "Waiting for the citing document's effective date",
+        ACTIVE: "Target provisions are marked repealed",
+        BLOCKED_BY_MANUAL_STATUS: "Blocked by a manual provision status",
+      },
+    },
     errors: {
       requestFailed: "The request could not be completed. Try again.",
       requestInvalid: "Check the information and try again.",
       sourceNotFound: "This Legal Source could not be found.",
       versionImmutable: "This version is read-only.",
+      relationNotFound: "This relation could not be found.",
+      relationNotReviewable: "This kind of relation does not need a decision.",
       versionNotReady:
         "This version is not ready. Review the activation requirements.",
       versionInUse:

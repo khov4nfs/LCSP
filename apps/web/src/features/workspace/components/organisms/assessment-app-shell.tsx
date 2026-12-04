@@ -7,6 +7,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState, useSyncExternalStore, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
+import { NotificationBell } from "@/features/notifications/components/organisms/notification-bell";
 import { SettingsModal } from "@/features/settings/components/organisms/settings-modal";
 import {
   SETTINGS_SECTION_IDS,
@@ -259,6 +260,8 @@ export function AssessmentAppShell({
             breadcrumb={headerBreadcrumb}
             actions={
               <>
+                <NotificationBell />
+
                 <Button
                   type="button"
                   variant="outline"

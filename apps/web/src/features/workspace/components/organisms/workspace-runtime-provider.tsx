@@ -18,6 +18,7 @@ import {
   WORKSPACE_RUNTIME_CONNECTION_STATES,
   type WorkspaceRuntimeContextValue,
 } from "../../types/workspace-runtime.types";
+import { useHumanInputNotifications } from "../../hooks/use-human-input-notifications";
 export { WORKSPACE_RUNTIME_CONNECTION_STATES };
 const initialRuntime: WorkspaceRuntimeContextValue = {
   connectionState: WORKSPACE_RUNTIME_CONNECTION_STATES.connecting,
@@ -45,6 +46,11 @@ export function WorkspaceRuntimeProvider({
   const [runtime, setRuntime] = useState(initialRuntime);
   const client = useQueryClient();
   const fingerprint = useRef<string | null>(null);
+  useHumanInputNotifications({
+    emittedAt: runtime.emittedAt,
+    canonicalAssessments: runtime.canonicalAssessments,
+    canonicalEvents: runtime.canonicalEvents,
+  });
   useEffect(() => {
     const source = new EventSource("/api/workspace/runtime-events");
     source.addEventListener(

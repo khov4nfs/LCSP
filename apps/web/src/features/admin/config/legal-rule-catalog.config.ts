@@ -5,6 +5,35 @@ export const LEGAL_RULE_FILTER_PREPARED_WITH_ASSESSMENT_RULES =
   "PREPARED_WITH_ASSESSMENT_RULES";
 export const LEGAL_RULE_COMPARE_NONE = "NONE";
 
+// UI-local workflow modes: the Admin either prepares rules or activates prepared results.
+export const LEGAL_RULE_WORKFLOW_MODES = {
+  PREPARE: "PREPARE",
+  ACTIVATE: "ACTIVATE",
+} as const;
+
+// Message keys per mode. Short visible labels stay compact; the long names are kept for assistive technology.
+export const LEGAL_RULE_WORKFLOW_MODE_CONFIG = {
+  [LEGAL_RULE_WORKFLOW_MODES.PREPARE]: {
+    heading: "catalogPreparationHeading",
+    clear: "clearCatalogRules",
+    submit: "catalogPrepareAction",
+    submitLabel: "prepareCatalogSelection",
+    variant: "default",
+  },
+  [LEGAL_RULE_WORKFLOW_MODES.ACTIVATE]: {
+    heading: "catalogActivationHeading",
+    clear: "clearCatalogPreparedRules",
+    submit: "catalogActivateAction",
+    submitLabel: "activateCatalogSelection",
+    variant: "destructive",
+  },
+} as const;
+
+// Keep common abbreviations intact when normalizing an all-uppercase instrument title.
+export const LEGAL_DOCUMENT_TITLE_ABBREVIATIONS: ReadonlySet<string> = new Set([
+  "AI", "BKHCN", "CP", "NĐ", "NQ", "QĐ", "QH", "TT", "TTG", "UBND", "VBHN",
+]);
+
 // A UI-local cap on one import run; each document is still limited to 256 items by the API contract.
 export const ASSESSMENT_RULE_IMPORT_MAX_FILES = 32;
 // Mirrors the import contract's bounded self-attestation reason.

@@ -28,11 +28,26 @@ export class MailService {
   }
 
   /**
-   * Sends an email using the lazily created Nodemailer SMTP transporter.
+   * Business purpose: Transmit an application email over the configured SMTP transport.
    *
-   * @param options - Message recipients, content, subject, and optional sender override.
+   * Business rules:
+   * - Requires complete SMTP host and sender configuration from runtime `ConfigService`.
+   * - Forwards optional inline MIME attachments (such as Content-ID brand images) only when supplied.
+   *
+   * Execution flow:
+   * 1. Validate normalized SMTP configuration via `readConfig()`.
+   * 2. Acquire or lazily initialize the cached Nodemailer transporter.
+   * 3. Invoke `transporter.sendMail` with sender, recipient, subject, text/html bodies, and optional attachments.
+   *
+   * Failure cases:
+   * - Throws `"SMTP is not configured"` when host or default sender is missing.
+   * - Propagates Nodemailer transport failures to callers for retry or error handling.
+   *
+   * Side effects:
+   * - Dispatches an outbound SMTP message over the network and caches the Nodemailer transporter instance.
+   *
+   * @param options - Message recipients, content, subject, optional sender override, and optional attachments.
    * @returns Delivery metadata returned by Nodemailer.
-   * @throws When SMTP is not configured.
    */
   async send(options: MailMessage): Promise<MailSendResult> {
     const config = this.readConfig();
@@ -47,6 +62,7 @@ export class MailService {
       subject: options.subject,
       text: options.text,
       html: options.html,
+      ...(options.attachments ? { attachments: options.attachments } : {}),
     });
   }
 
@@ -122,12 +138,20 @@ export class MailService {
   }
 }
 
+export type MailAttachment = {
+  filename: string;
+  content: Buffer | string;
+  cid?: string;
+  contentType?: string;
+};
+
 export type MailMessage = {
   from?: string;
   to: string;
   subject: string;
   text: string;
   html: string;
+  attachments?: MailAttachment[];
 };
 
 export type MailSendResult = {

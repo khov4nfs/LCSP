@@ -20,6 +20,8 @@ Legal effect phải có kind AMENDS/REPEALS/REPLACES/SUPPLEMENTS/SUSPENDS/REFERE
 
 Không phân loại development bằng từ khóa. Phân biệt kiến trúc, thiết kế, coding, dữ liệu/mô hình, training, testing, integration, cơ chế an toàn tích hợp với deployment, vận hành production, hành vi người dùng, sản xuất thương mại và quản lý nhà nước. Nghĩa vụ provider trước khi sử dụng có thể là development. Giữ definition, threshold, condition, limitation, exception, cross-reference, temporal/legal effect cần thiết dù nằm trong provision ngoài development.
 
+Nếu node trong nguồn đã ghim có `legalEffectStatus` là `REPEALED`, hãy ghi locator vào `noClaims` khi lập danh mục claim, nêu rõ lý do là quy định đã bị bãi bỏ và tuyệt đối không trích dẫn node đó trong rule.
+
 Trong output DEVELOPMENT_ONLY, không đưa nghĩa vụ vận hành độc lập hoặc context chỉ phục vụ nghĩa vụ đó vào catalog/checklist. Chỉ giữ predicate tối thiểu có nguồn và directed material dependency tới development duty còn lại; cùng chủ đề/từ khóa không chứng minh dependency. Dependency chưa xác minh cần legal review. Không xóa source hoặc đổi duty ngoài scope thành NO_REQUIREMENT, NOT_APPLICABLE hay REPEALED.
 
 ## Gate công việc
